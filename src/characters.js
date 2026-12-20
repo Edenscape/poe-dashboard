@@ -539,7 +539,7 @@ dash.draw('basic_view', (box) => {
     make('p', 'nj-class', ['Level ' + (row.level || '?'), row.asc || row.cls].filter(Boolean).join(' ')),
     make('p', 'nj-meta', 'Added ' + fmtDate(row.added_at)));
   const act = make('div', 'nj-hcols');
-  const rm = make('button', 'pg-btn nj-remove' + (removeArm === row.id ? ' nj-armed' : ''), removeArm === row.id ? 'Click again to remove' : 'Remove from my list');
+  const rm = make('button', 'pg-btn nj-remove' + (removeArm === row.id ? ' nj-armed' : ''), removeArm === row.id ? 'Click again to delete' : 'Delete character');
   rm.type = 'button';
   rm.addEventListener('click', async () => {
     if (removeArm !== row.id) { removeArm = row.id; dash.draw('basic_view'); return; }
@@ -659,3 +659,33 @@ dash.draw('basic_view', (box) => {
   box.append(sk);
 });
 
+
+// ----- delete an added character (Build tab, this character's settings). Two clicks, so one slip deletes nothing.
+let delArm = null, delMsg = '';
+dash.draw('char_delete', (box) => {
+  box.replaceChildren();
+  const id = activeChar();
+  if (!id) { box.append(make('p', 'nj-sethelp', 'Your main character comes from your Path of Building file and stays on the dashboard.')); return; }
+  const row = (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id);
+  if (!row) return;
+  const info = make('div', 'nj-setinfo');
+  info.append(make('span', 'nj-setname', 'Delete this character'), make('p', 'nj-sethelp', 'Removes ' + (row.name || 'this character') + ' and its analysis from your list for good. It cannot be undone; you can add the build again from its code.'));
+  const ctl = make('div', 'nj-setctl');
+  const armed = delArm === id;
+  const b = make('button', 'pg-btn nj-remove' + (armed ? ' nj-armed' : ''), armed ? 'Click again to delete' : 'Delete character');
+  b.type = 'button';
+  b.addEventListener('click', async () => {
+    if (delArm !== id) { delArm = id; delMsg = ''; dash.draw('char_delete'); setTimeout(() => { if (delArm === id) { delArm = null; dash.draw('char_delete'); } }, 5000); return; }
+    b.disabled = true;
+    try {
+      const db = await claude.use('db');
+      if (!db) throw new Error('Saving is not available in this view.');
+      await db.doc((await storePath()) + '/' + id).delete();
+      delArm = null; delMsg = '';
+      rememberChar(null); setChar(null); showView('home');
+    } catch (e) { delArm = null; delMsg = 'Not deleted: ' + ((e && e.message) || 'unknown error'); dash.draw('char_delete'); }
+  });
+  ctl.append(b);
+  if (delMsg) ctl.append(make('p', 'pg-bad nj-sethelp', delMsg));
+  const r = make('div', 'nj-setrow nj-dangerrow'); r.append(info, ctl); box.append(r);
+});

@@ -394,99 +394,7 @@
     <div class="nj-pb"><div id="ex-est" data-draw="ex_est" data-source="c_extra">—</div></div>
   </section>
   </details>
-  </div>
-  <div class="nj-tab" data-tab="tree" role="tabpanel" hidden>
-  <section class="nj-panel" id="sec-treemap">
-    <h2 class="pg-h2">Your passive tree</h2>
-    <div class="nj-pb">
-      <p class="pg-sub">Drag to move, pinch or Ctrl-scroll to zoom, tap a node to read it.</p>
-      <div class="tm-bar">
-        <div class="tm-grp" role="group" aria-label="Current or recommended tree">
-          <button type="button" class="tm-btn on" data-tmplan="cur" aria-pressed="true">Current</button><button type="button" class="tm-btn" data-tmplan="rec" aria-pressed="false">Recommended</button>
-        </div>
-        <div class="tm-grp" role="group" aria-label="Which points to show">
-          <button type="button" class="tm-btn on" data-tmshow="all" aria-pressed="true">All</button><button type="button" class="tm-btn" data-tmshow="core" aria-pressed="false">Core</button><button type="button" class="tm-btn" data-tmshow="set1" aria-pressed="false">Set 1</button><button type="button" class="tm-btn" data-tmshow="set2" aria-pressed="false">Set 2</button><button type="button" class="tm-btn" data-tmshow="set3" aria-pressed="false">Set 3</button>
-        </div>
-        <div class="tm-grp" role="group" aria-label="Which part of the tree">
-          <button type="button" class="tm-btn on" data-tmview="tree" aria-pressed="true">Passive tree</button><button type="button" class="tm-btn" data-tmview="asc" aria-pressed="false">Ascendancy</button>
-        </div>
-        <input type="search" id="tm-find" class="tm-find" placeholder="Find a node, e.g. sword damage" aria-label="Find a node by its name or what it does" autocomplete="off" spellcheck="false">
-      </div>
-      <p class="pg-note tm-plan" id="tm-plan-msg" data-draw="tm_plan_msg" data-source="c_treemap c_upgrades" aria-live="polite">—</p>
-      <p class="pg-note tm-msg" data-draw="tm_find_msg" data-source="c_treemap" aria-live="polite">—</p>
-      <div class="tm-stage">
-        <div class="tm-box" data-draw="tree_map" data-source="c_treemap" role="group" aria-label="Map of the passive tree with the nodes you took coloured by weapon set. The table below lists the same notable nodes." data-canvas-label="Passive tree map. Arrow keys move the view, plus and minus zoom, zero fits your build.">—</div>
-        <div class="tm-zoom" role="group" aria-label="Zoom">
-          <button type="button" class="tm-zb" id="tm-in" aria-label="Zoom in">+</button><button type="button" class="tm-zb" id="tm-out" aria-label="Zoom out">&minus;</button><button type="button" class="tm-zb tm-zw" id="tm-fit">My build</button><button type="button" class="tm-zb tm-zw" id="tm-all">Whole tree</button>
-        </div>
-      </div>
-      <ul class="tm-key">
-        <li><i class="tm-dot tm-d-core"></i>Core, in every weapon set</li>
-        <li><i class="tm-dot tm-d-set1"></i>Weapon set 1</li>
-        <li><i class="tm-dot tm-d-set2"></i>Weapon set 2</li>
-        <li><i class="tm-dot tm-d-set3"></i>Weapon set 3</li>
-        <li><i class="tm-dot tm-d-add"></i>Recommended: take</li>
-        <li><i class="tm-dot tm-d-drop"></i>Recommended: drop</li>
-        <li><i class="tm-dot tm-d-off"></i>Not taken</li>
-        <li><i class="tm-dot tm-d-hit"></i>Search match</li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="nj-panel" id="sec-passpicks" hidden>
-    <h2 class="pg-h2">Best passives to take next</h2>
-    <div class="nj-pb">
-      <p class="pg-sub">Reachable notables ranked per point. Sheet-only damage rows are overstated for bosses.</p>
-      <div class="pg-wrap">
-        <table class="pg-tbl" id="passpicks-table" data-source="c_picks" data-row-key="name">
-          <thead><tr>
-            <th data-field="kind">For</th>
-            <th data-field="name">Notable</th>
-            <th class="pg-num" data-field="points">Points</th>
-            <th data-field="stats">What it gives</th>
-            <th class="pg-num" data-field="gain">Gain</th>
-            <th class="pg-num" data-field="gold">Respec gold</th>
-          </tr></thead>
-          <tbody data-draw="pass_body"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <section class="nj-panel" id="sec-points">
-    <h2 class="pg-h2">Where your points go</h2>
-    <div class="nj-pb">
-      <p class="pg-sub" data-draw="points_sent" data-source="c_tree">—</p>
-      <div class="nj-ptwrap" data-draw="tree_points" data-source="c_tree" role="group" aria-label="Passive points in the core and in each weapon set">—</div>
-    </div>
-  </section>
-
-  <section class="nj-panel" id="sec-picks">
-    <h2 class="pg-h2">Keystones and notables</h2>
-    <div class="nj-pb">
-      <p class="pg-sub">Tap a name to find it on the map. With Recommended on, green is new and struck out is dropped.</p>
-      <div class="tm-pgroups" id="picks-list" data-draw="tree_picks" data-source="c_treemap c_upgrades">—</div>
-    </div>
-  </section>
-
-  <details class="nj-panel nj-log" id="sec-tree">
-    <summary class="nj-log-sum"><span class="nj-log-title">Passive points table</span> <span class="nj-log-meta">Core, weapon sets and masteries</span></summary>
-    <div class="nj-pb">
-      <div class="pg-wrap">
-        <table class="pg-tbl" id="tree-table" data-source="c_tree" data-row-key="label">
-          <thead><tr>
-            <th data-field="label">Part</th>
-            <th class="pg-num" data-field="points">Points</th>
-            <th data-field="mastery">Weapon mastery</th>
-            <th data-field="note">Note</th>
-          </tr></thead>
-          <tbody data-draw="tree_body"></tbody>
-        </table>
-      </div>
-    </div>
-  </details>
-
-  <section class="nj-panel" id="sec-config">
+    <section class="nj-panel" id="sec-config">
     <h2 class="pg-h2">Path of Building config</h2>
     <div class="nj-pb">
       <p class="pg-sub">PoB’s Configuration tab, starting from the build’s own settings. Changes save straight away.</p>
@@ -581,8 +489,101 @@
         </div>
       </div>
       <p class="nj-setnote nj-setmsg" data-draw="set_msg" aria-live="polite">—</p>
+      <div class="nj-setlist" data-draw="char_delete" data-source="uploads roster"></div>
     </div>
   </section>
+  </div>
+  <div class="nj-tab" data-tab="tree" role="tabpanel" hidden>
+  <section class="nj-panel" id="sec-treemap">
+    <h2 class="pg-h2">Your passive tree</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Drag to move, pinch or Ctrl-scroll to zoom, tap a node to read it.</p>
+      <div class="tm-bar">
+        <div class="tm-grp" role="group" aria-label="Current or recommended tree">
+          <button type="button" class="tm-btn on" data-tmplan="cur" aria-pressed="true">Current</button><button type="button" class="tm-btn" data-tmplan="rec" aria-pressed="false">Recommended</button>
+        </div>
+        <div class="tm-grp" role="group" aria-label="Which points to show">
+          <button type="button" class="tm-btn on" data-tmshow="all" aria-pressed="true">All</button><button type="button" class="tm-btn" data-tmshow="core" aria-pressed="false">Core</button><button type="button" class="tm-btn" data-tmshow="set1" aria-pressed="false">Set 1</button><button type="button" class="tm-btn" data-tmshow="set2" aria-pressed="false">Set 2</button><button type="button" class="tm-btn" data-tmshow="set3" aria-pressed="false">Set 3</button>
+        </div>
+        <div class="tm-grp" role="group" aria-label="Which part of the tree">
+          <button type="button" class="tm-btn on" data-tmview="tree" aria-pressed="true">Passive tree</button><button type="button" class="tm-btn" data-tmview="asc" aria-pressed="false">Ascendancy</button>
+        </div>
+        <input type="search" id="tm-find" class="tm-find" placeholder="Find a node, e.g. sword damage" aria-label="Find a node by its name or what it does" autocomplete="off" spellcheck="false">
+      </div>
+      <p class="pg-note tm-plan" id="tm-plan-msg" data-draw="tm_plan_msg" data-source="c_treemap c_upgrades" aria-live="polite">—</p>
+      <p class="pg-note tm-msg" data-draw="tm_find_msg" data-source="c_treemap" aria-live="polite">—</p>
+      <div class="tm-stage">
+        <div class="tm-box" data-draw="tree_map" data-source="c_treemap" role="group" aria-label="Map of the passive tree with the nodes you took coloured by weapon set. The table below lists the same notable nodes." data-canvas-label="Passive tree map. Arrow keys move the view, plus and minus zoom, zero fits your build.">—</div>
+        <div class="tm-zoom" role="group" aria-label="Zoom">
+          <button type="button" class="tm-zb" id="tm-in" aria-label="Zoom in">+</button><button type="button" class="tm-zb" id="tm-out" aria-label="Zoom out">&minus;</button><button type="button" class="tm-zb tm-zw" id="tm-fit">My build</button><button type="button" class="tm-zb tm-zw" id="tm-all">Whole tree</button>
+        </div>
+      </div>
+      <ul class="tm-key">
+        <li><i class="tm-dot tm-d-core"></i>Core, in every weapon set</li>
+        <li><i class="tm-dot tm-d-set1"></i>Weapon set 1</li>
+        <li><i class="tm-dot tm-d-set2"></i>Weapon set 2</li>
+        <li><i class="tm-dot tm-d-set3"></i>Weapon set 3</li>
+        <li><i class="tm-dot tm-d-add"></i>Recommended: take</li>
+        <li><i class="tm-dot tm-d-drop"></i>Recommended: drop</li>
+        <li><i class="tm-dot tm-d-off"></i>Not taken</li>
+        <li><i class="tm-dot tm-d-hit"></i>Search match</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="nj-panel" id="sec-passpicks" hidden>
+    <h2 class="pg-h2">Best passives to take next</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Reachable notables ranked per point. Sheet-only damage rows are overstated for bosses.</p>
+      <div class="pg-wrap">
+        <table class="pg-tbl" id="passpicks-table" data-source="c_picks" data-row-key="name">
+          <thead><tr>
+            <th data-field="kind">For</th>
+            <th data-field="name">Notable</th>
+            <th class="pg-num" data-field="points">Points</th>
+            <th data-field="stats">What it gives</th>
+            <th class="pg-num" data-field="gain">Gain</th>
+            <th class="pg-num" data-field="gold">Respec gold</th>
+          </tr></thead>
+          <tbody data-draw="pass_body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="nj-panel" id="sec-points">
+    <h2 class="pg-h2">Where your points go</h2>
+    <div class="nj-pb">
+      <p class="pg-sub" data-draw="points_sent" data-source="c_tree">—</p>
+      <div class="nj-ptwrap" data-draw="tree_points" data-source="c_tree" role="group" aria-label="Passive points in the core and in each weapon set">—</div>
+    </div>
+  </section>
+
+  <section class="nj-panel" id="sec-picks">
+    <h2 class="pg-h2">Keystones and notables</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Tap a name to find it on the map. With Recommended on, green is new and struck out is dropped.</p>
+      <div class="tm-pgroups" id="picks-list" data-draw="tree_picks" data-source="c_treemap c_upgrades">—</div>
+    </div>
+  </section>
+
+  <details class="nj-panel nj-log" id="sec-tree">
+    <summary class="nj-log-sum"><span class="nj-log-title">Passive points table</span> <span class="nj-log-meta">Core, weapon sets and masteries</span></summary>
+    <div class="nj-pb">
+      <div class="pg-wrap">
+        <table class="pg-tbl" id="tree-table" data-source="c_tree" data-row-key="label">
+          <thead><tr>
+            <th data-field="label">Part</th>
+            <th class="pg-num" data-field="points">Points</th>
+            <th data-field="mastery">Weapon mastery</th>
+            <th data-field="note">Note</th>
+          </tr></thead>
+          <tbody data-draw="tree_body"></tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
   </div>
   </div>
   <div class="nj-view" id="view-settings" data-view="settings" hidden>

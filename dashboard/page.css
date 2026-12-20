@@ -989,3 +989,7 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
 .nj-spark { flex: 0 0 140px; width: 140px; height: 34px; }
 .nj-spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .nj-spark circle { fill: var(--accent); }
+/* delete character */
+.nj-dangerrow { margin-top: 10px; border-top: 1px solid color-mix(in srgb, var(--color-bad) 30%, transparent); padding-top: 12px; }
+.nj-dangerrow .nj-remove { color: #f19a93; border-color: color-mix(in srgb, var(--color-bad) 45%, transparent); }
+.nj-dangerrow .nj-remove.nj-armed { color: #fff; background: var(--color-bad); border-color: var(--color-bad); }
