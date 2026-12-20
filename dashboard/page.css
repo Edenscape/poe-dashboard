@@ -935,3 +935,39 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
 .nj-pccmd { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .nj-pccmd code { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; font-size: 12.5px; padding: 7px 10px; border-radius: 8px; background: rgba(0,0,0,.35); border: 1px solid var(--line); }
 .nj-pccmd .nj-btn { padding: 6px 12px; font-size: 12px; }
+
+/* ===================== Revamp (Dec 2026): phone first ===================== */
+/* tabs share the width evenly, so all five fit on a phone without sideways scrolling */
+.nj-nav { scroll-snap-type: x proximity; }
+@media (max-width: 640px) {
+  .pg { padding-left: 10px; padding-right: 10px; }
+  /* compact page headers: small portrait beside the name, buttons in one row */
+  .nj-head { padding: 14px 14px 12px; gap: 10px 12px; border-radius: 16px; margin-bottom: 10px; }
+  .nj-head .nj-portrait { flex: 0 0 46px; width: 46px; height: 46px; padding: 9px; border-radius: 14px; }
+  .nj-head .nj-id { flex: 1 1 0; min-width: 0; }
+  .nj-head .nj-league { display: none; }
+  .nj-head .nj-name { font-size: 22px; line-height: 1.15; }
+  .nj-head .nj-class { font-size: 14px; margin-top: 2px; }
+  .nj-head .nj-meta { font-size: 11.5px; }
+  .nj-head .pg-sub { font-size: 13px; margin: 2px 0 0; }
+  .nj-head > .nj-hact, .nj-head .nj-hcols { flex: 1 0 100%; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
+  .nj-head .nj-btn, .nj-head .pg-btn { padding: 7px 12px; font-size: 12.5px; }
+  .nj-head .nj-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+  /* tabs */
+  .nj-nav { width: 100%; max-width: 100%; top: 4px; gap: 2px; padding: 3px; margin-bottom: 12px; }
+  .nj-tabbtn { flex: 1 1 auto; padding: 8px 4px; font-size: 12.5px; text-align: center; }
+  .nj-tabbtn.on::before { display: none; }
+  .nj-tabbtn .nj-badge { margin-left: 4px; min-width: 16px; height: 16px; font-size: 10px; line-height: 16px; padding: 0 4px; }
+  /* Build health: one compact row per check */
+  #checks-table tr { grid-template-columns: auto 1fr auto; gap: 2px 10px; padding: 10px 12px; align-items: baseline; }
+  #checks-table td::before { display: none; content: none; }
+  #checks-table td:nth-child(1), #checks-table td:nth-child(2), #checks-table td:nth-child(3) { grid-column: auto; }
+  #checks-table td:nth-child(1) { font-size: 12px; white-space: nowrap; }
+  #checks-table td:nth-child(2) { font-weight: 600; }
+  #checks-table td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; }
+  #checks-table td:nth-child(4) { display: none; }
+  #checks-table td:nth-child(5) { grid-column: 1 / -1; font-size: 12.5px; color: var(--fg-3); }
+  /* section panels breathe less on a small screen */
+  .nj-panel > .pg-h2 { padding: 10px 14px; }
+  .nj-pb { padding: 12px 14px; }
+}
