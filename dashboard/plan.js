@@ -1,0 +1,480 @@
+/* ===================== Do next, tab badges, points chart, start-on ===================== */
+const DONE_COST = { Done: 1, Skip: 1, Keep: 1 };
+const byRank = (a, b) => Number(a.rank) - Number(b.rank);
+function openUpgrades() {
+  const r = rowsOf('c_upgrades');
+  if (!r) return null;
+  const open = r.filter((d) => !DONE_COST[d.cost]).sort(byRank);
+  return open.filter((d) => d.do_now).concat(open.filter((d) => !d.do_now));
+}
+function clip(text, n) {
+  const t = String(text == null ? '' : text).trim();
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n), sp = cut.lastIndexOf(' ');
+  return cut.slice(0, sp > n * 0.6 ? sp : n).replace(/[\s,;:.]+$/, '') + '\u2026';
+}
+
+dash.draw('do_next', (box) => {
+  box.replaceChildren();
+  if (dash.data('c_upgrades').status === 'error') { box.append(make('span', 'pg-err', 'The upgrade list did not load.')); return; }
+  const rows = openUpgrades();
+  if (!rows) { box.append(make('span', 'pg-note', 'Loading\u2026')); return; }
+  if (!rows.length) { box.append(make('p', 'pg-note', 'Everything on your upgrade list is done or skipped.')); return; }
+  rows.slice(0, 3).forEach((d, i) => {
+    const card = make('article', 'nj-nc' + (d.do_now ? ' nj-nc-hot' : ''));
+    card.append(make('div', 'nj-nn', String(i + 1)));
+    const body = make('div', 'nj-nb');
+    const top = make('div', 'nj-nt');
+    top.append(make('b', null, d.upgrade), chip(d.cost, 'pg-c-' + String(d.cost).toLowerCase().split(' ')[0]));
+    if (d.slot) top.append(make('span', 'nj-nslot', d.slot));
+    body.append(top);
+    const dt = make('p', 'nj-nd', clip(d.detail, 190));
+    if (String(d.detail || '').length > 190) dt.title = String(d.detail);
+    body.append(dt);
+    if (isAdded() && (d.gain_map != null || d.gain_ehp != null)) {
+      const g = make('div', 'nj-ng');
+      if (d.gain_map != null) g.append(make('b', null, signPct(d.gain_map)), ' DPS');
+      if (d.gain_ehp != null) g.append(d.gain_map != null ? '  \u00b7  ' : '', make('b', null, signPct(d.gain_ehp)), ' EHP');
+      body.append(g);
+    } else if (!isAdded() && (d.gain_map != null || d.gain_boss != null)) {
+      const g = make('div', 'nj-ng');
+      if (d.gain_map != null) g.append(make('b', null, signPct(d.gain_map)), ' mapping DPS');
+      if (d.gain_boss != null) g.append(d.gain_map != null ? '  \u00b7  ' : '', make('b', null, signPct(d.gain_boss)), ' boss DPS');
+      body.append(g);
+    }
+    const lk = [1, 2, 3].filter((n) => /^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(d['link' + n + '_url'] || ''))).slice(0, 2);
+    if (lk.length) {
+      const links = make('div', 'pg-links');
+      lk.forEach((n) => { const a = make('a', null, d['link' + n + '_label'] || 'Trade search'); a.href = capUrl(d['link' + n + '_url']); a.target = '_blank'; a.rel = 'noopener'; links.append(a); });
+      body.append(links);
+    }
+    card.append(body);
+    box.append(card);
+  });
+});
+document.querySelectorAll('#go-upgrades').forEach((b) => b.addEventListener('click', () => selectTab('upgrades')));
+
+dash.draw('badge_upgrades', (el) => {
+  const r = rowsOf('c_upgrades');
+  const n = r ? r.filter((d) => d.do_now && !DONE_COST[d.cost]).length : 0;
+  el.textContent = String(n); el.hidden = n === 0;
+  el.title = n + (n === 1 ? ' upgrade to do now' : ' upgrades to do now');
+});
+dash.draw('badge_health', (el) => {
+  const r = rowsOf('c_checks');
+  const n = r ? r.filter((d) => d.status === 'warn').length : 0;
+  el.textContent = String(n); el.hidden = n === 0;
+  el.title = n + (n === 1 ? ' check to look at' : ' checks to look at');
+});
+
+// ---------- passive points
+function pointParts() {
+  const r = rowsOf('c_tree');
+  if (!r) return null;
+  const core = r.find((x) => x.kind === 'core'), pool = r.find((x) => x.kind === 'pool'), sets = r.filter((x) => x.kind === 'set');
+  if (!core) return null;
+  const cm = pool ? /up to (\d+)/.exec(String(pool.note || '')) : null;
+  return { core, pool, sets, cap: cm ? Number(cm[1]) : 30, big: sets.length ? Math.max.apply(null, sets.map((x) => Number(x.points))) : 0 };
+}
+dash.draw('points_sent', (el) => {
+  const P = pointParts();
+  if (!P) { el.textContent = dash.data('c_tree').status === 'error' ? 'The passive point numbers did not load.' : ''; return; }
+  if (!P.sets.length) {
+    const pn = P.pool ? Number(P.pool.points) : Number(P.core.points), left = pn - Number(P.core.points);
+    // pn is the most this level allows with every campaign book: a ceiling, not proof that points are missing
+    el.textContent = 'You use ' + P.core.points + ' points' + (left > 0 ? ' (up to ' + pn + ' at this level with every campaign book).' : '.') + ' No points sit in a weapon set.';
+    return;
+  }
+  const free = P.sets.map((s, i) => ({ n: i + 1, free: P.big - Number(s.points) })).filter((x) => x.free > 0);
+  el.textContent = 'You use ' + (Number(P.core.points) + P.big) + ' points: ' + P.core.points + ' in the core plus ' + P.big + ' from your largest weapon set. '
+    + (free.length
+      ? free.map((x) => 'Weapon set ' + x.n + ' can take ' + x.free + ' more point' + (x.free === 1 ? '' : 's') + ' without costing a pool point').join(', and ') + '.'
+      : 'Your weapon sets are all the same size, so any new point in one costs a pool point.');
+});
+dash.draw('tree_points', (box) => {
+  box.replaceChildren();
+  const P = pointParts();
+  if (!P) { box.append(make('span', 'pg-err', dash.data('c_tree').status === 'error' ? 'The passive point numbers did not load.' : 'Loading\u2026')); return; }
+  const A = make('div', 'pg-bars'), B = make('div', 'pg-bars');
+  const poolN = P.pool ? Number(P.pool.points) : Number(P.core.points);
+  box.append(make('div', 'nj-sh', 'Core, shared by every weapon set'), A);
+  if (P.sets.length) box.append(make('div', 'nj-sh', 'Weapon sets, up to ' + P.cap + ' points each'), B);
+  const of = (txt) => make('small', null, txt);
+  barRows(A, [{
+    label: 'Core', value: Number(P.core.points), where: 'label=' + encodeURIComponent(P.core.label), color: TM_COL.core, extra: of('of ' + poolN + ' pool'),
+    tip: P.core.label + ': ' + P.core.points + ' points. With your largest weapon set (' + P.big + ') that is ' + (Number(P.core.points) + P.big) + ' of a pool of at least ' + poolN + '.'
+  }], { max: poolN, source: 'c_tree', field: 'points' });
+  barRows(B, P.sets.map((s, i) => {
+    const free = P.big - Number(s.points);
+    return {
+      label: 'Set ' + (i + 1), value: Number(s.points), where: 'label=' + encodeURIComponent(s.label), color: TM_COL['set' + (i + 1)], extra: of('of ' + P.cap),
+      tip: s.label + ': ' + s.points + ' points' + (s.mastery ? ', ' + s.mastery + ' mastery' : '') + '. ' + (free > 0 ? free + ' more would cost no pool point.' : 'It is as big as your largest set.')
+    };
+  }), { max: P.cap, source: 'c_tree', field: 'points' });
+});
+
+// ---------- Settings: where the page opens (called from the one dash.onData in the settings block)
+document.querySelectorAll('#set-start').forEach((el) => el.addEventListener('change', () => saveSettings({ start: el.value === 'home' || START_KEYS.indexOf(el.value) < 0 ? null : el.value })));
+applyStart();
+
+/* ===================== Upgrade plan (roadmap) and change log ===================== */
+const SLOT_WORDS = ['amulet', 'gloves', 'ring', 'boots', 'helmet', 'helm', 'belt', 'body', 'weapon', 'shield', 'quiver', 'focus', 'jewel', 'flask', 'charm'];
+function slotWord(t) {
+  const x = String(t || '').toLowerCase();
+  return SLOT_WORDS.find((w) => x.indexOf(w) >= 0) || '';
+}
+const FREE_COST = { Points: 1, Spirit: 1, Free: 1, Gems: 1, Respec: 1, Swap: 1, Use: 1 };
+dash.calc('roadmap', {
+  inputs: ['c_ladder', 'c_tiers', 'prices', 'budget'],
+  title: 'Upgrade plan within your budget',
+  description: 'The measured, stacked upgrade steps in order. Gear steps take the price you typed on the gear search for that slot whose measured gain is closest to the step; each step goes in if it fits what is left of the divine budget.',
+  fn: (ladder, tiers, prices, budget) => {
+    const bud = (budget && budget[0] && Number(budget[0].div) > 0) ? Number(budget[0].div) : DEFAULT_BUDGET;
+    const pm = {};
+    if (prices && prices[0]) Object.keys(prices[0]).forEach((k) => { if (k !== 'id' && Number(prices[0][k]) > 0) pm[k] = Number(prices[0][k]); });
+    const L = (ladder || []).slice().sort((a, b) => a.step - b.step);
+    if (!L.length) return [];
+    const base = L[0];
+    let spent = 0, broken = false;
+    const out = [];
+    L.slice(1).forEach((r, i) => {
+      const prev = L[i];
+      const step_pct = prev.dps_map ? Math.round((r.dps_map / prev.dps_map - 1) * 1000) / 10 : null;
+      const free = !!FREE_COST[r.cost] || /passive|point/i.test(r.label);
+      let price = null, key = '', search = '';
+      if (!free) {
+        const w = slotWord(r.label);
+        const cands = (tiers || []).filter((t) => w && slotWord(t.slot) === w);
+        cands.sort((a, b) => Math.abs((a.gain_map ?? 0) - step_pct) - Math.abs((b.gain_map ?? 0) - step_pct) || ((pm[a.key] || 1e9) - (pm[b.key] || 1e9)));
+        const t = cands[0];
+        if (t) { key = t.key; search = t.slot + ', ' + String(t.tier).toLowerCase(); price = pm[t.key] || null; }
+      }
+      let status;
+      if (free) status = 'In plan';
+      else if (price == null) status = 'Needs a price';
+      else if (spent + price <= bud + 1e-9) { status = 'In plan'; spent += price; }
+      else status = 'Over budget';
+      const counts = status === 'In plan' && !broken;
+      if (status !== 'In plan') broken = true;
+      out.push({
+        step: r.step, label: String(r.label).replace(/^\+\s*/, ''), kind: free ? 'No divines' : 'Gear', price: price, search: search, tier_key: key,
+        running_div: Math.round(spent * 10) / 10, status: status, reached: counts,
+        dps: r.dps_map, ehp: r.ehp != null ? r.ehp : null, step_pct: step_pct,
+        total_pct: base.dps_map ? Math.round((r.dps_map / base.dps_map - 1) * 1000) / 10 : null, note: r.note || ''
+      });
+    });
+    return out;
+  }
+});
+dash.calc('roadmap_sum', {
+  inputs: ['roadmap', 'c_ladder', 'c_tiers', 'prices', 'budget'],
+  title: 'Upgrade plan summary',
+  description: 'Budget, divines the plan spends, DPS before and at the last step the plan reaches with every earlier step in, and the best value single buy (gain per divine among priced gear searches that fit the budget).',
+  fn: (plan, ladder, tiers, prices, budget) => {
+    const bud = (budget && budget[0] && Number(budget[0].div) > 0) ? Number(budget[0].div) : DEFAULT_BUDGET;
+    const pm = {};
+    if (prices && prices[0]) Object.keys(prices[0]).forEach((k) => { if (k !== 'id' && Number(prices[0][k]) > 0) pm[k] = Number(prices[0][k]); });
+    const L = (ladder || []).slice().sort((a, b) => a.step - b.step);
+    if (!L.length) return [];
+    const reached = (plan || []).filter((p) => p.reached);
+    const last = reached.length ? reached[reached.length - 1] : null;
+    const inPlan = (plan || []).filter((p) => p.status === 'In plan');
+    let best = null;
+    (tiers || []).forEach((t) => {
+      const p = pm[t.key], g = t.gain_map;
+      if (!(p > 0) || g == null || p > bud) return;
+      const v = g / p;
+      if (!best || v > best.v) best = { v, t, p };
+    });
+    const freeSteps = (plan || []).filter((p) => p.kind === 'No divines').sort((a, b) => (b.step_pct || 0) - (a.step_pct || 0));
+    return [{
+      budget: bud, spent: inPlan.reduce((a, p) => a + (p.kind === 'Gear' ? p.price || 0 : 0), 0),
+      steps_total: (plan || []).length, steps_in: inPlan.length, steps_reached: reached.length,
+      unpriced: (plan || []).filter((p) => p.status === 'Needs a price').length,
+      over: (plan || []).filter((p) => p.status === 'Over budget').length,
+      dps_start: L[0].dps_map, dps_end: last ? last.dps : L[0].dps_map, gain_pct: last ? last.total_pct : 0,
+      best_label: best ? best.t.slot + ', ' + String(best.t.tier).toLowerCase() : '', best_need: best ? best.t.need : '',
+      best_price: best ? best.p : null, best_gain: best ? best.t.gain_map : null, best_per_div: best ? Math.round(best.v * 100) / 100 : null,
+      best_url: best ? best.t.url : '',
+      free_label: freeSteps.length ? freeSteps[0].label : '', free_gain: freeSteps.length ? freeSteps[0].step_pct : null
+    }];
+  }
+});
+function rmMark(el, src, field, where) { el.dataset.source = src; el.dataset.field = field; el.dataset.where = where; return el; }
+function rmNum(text, src, field, where, cls) { return rmMark(make('b', cls || null, text), src, field, where); }
+dash.draw('rm_sent', (el) => {
+  const r = rowsOf('roadmap_sum');
+  if (!r) { el.textContent = dash.data('roadmap_sum').status === 'loading' ? '\u2014' : 'The plan did not load.'; return; }
+  el.replaceChildren();
+  if (!r[0]) { el.textContent = 'This character has no measured upgrade steps yet. Press Analyse to measure them.'; return; }
+  const s = r[0], w = 'step=';
+  const word = isAdded() ? 'sustainable DPS' : 'mapping DPS';
+  const b = (t, f) => { const x = make('b', null, t); x.dataset.source = 'roadmap_sum'; x.dataset.field = f; x.dataset.row = '0'; return x; };
+  el.append('With ', b(fmtDiv(s.budget), 'budget'), ' divines, ', b(String(s.steps_reached), 'steps_reached'), ' of ', b(String(s.steps_total), 'steps_total'),
+    ' measured steps fit in a row, spending ', b(fmtDiv(s.spent), 'spent'), ' div and taking ' + word + ' from ', b(fmtInt(s.dps_start), 'dps_start'), ' to ', b(fmtInt(s.dps_end), 'dps_end'), ' (', b(signPct(s.gain_pct), 'gain_pct'), ').');
+  if (s.unpriced) el.append(' ', b(String(s.unpriced), 'unpriced'), s.unpriced === 1 ? ' gear step needs a price before it can count.' : ' gear steps need a price before they can count.');
+});
+dash.draw('rm_best', (el) => {
+  const r = rowsOf('roadmap_sum');
+  el.replaceChildren();
+  if (!r || !r[0]) { el.hidden = true; return; }
+  el.hidden = false;
+  const s = r[0];
+  const mk = (t, f, cls) => { const x = make('b', cls || null, t); x.dataset.source = 'roadmap_sum'; x.dataset.field = f; x.dataset.row = '0'; return x; };
+  if (s.free_label) {
+    const c = make('div', 'nj-rm-card');
+    c.append(make('div', 'nj-rm-k', 'Do first, no divines'), make('div', 'nj-rm-t', s.free_label));
+    const g = make('div', 'nj-rm-g'); g.append(mk(signPct(s.free_gain), 'free_gain', 'pg-good'), ' DPS in the measured order');
+    c.append(g); el.append(c);
+  }
+  const c2 = make('div', 'nj-rm-card nj-rm-card-best');
+  c2.append(make('div', 'nj-rm-k', 'Best single buy'));
+  if (s.best_label) {
+    c2.append(mk(s.best_label, 'best_label', 'nj-rm-t'));
+    c2.append(make('div', 'nj-rm-need', s.best_need));
+    const g = make('div', 'nj-rm-g');
+    g.append(mk(signPct(s.best_gain), 'best_gain', 'pg-good'), ' DPS for ', mk(fmtDiv(s.best_price), 'best_price'), ' div, ', mk(fmtDec(s.best_per_div) + '%', 'best_per_div'), ' per divine');
+    c2.append(g);
+    if (safeTradeUrl(s.best_url)) { const a = make('a', 'nj-rm-a', 'Open the search'); a.href = capUrl(s.best_url); a.target = '_blank'; a.rel = 'noopener'; c2.append(a); }
+  } else {
+    c2.append(make('div', 'nj-rm-need', 'Type the top listing price on a gear search below and the best value buy for your budget shows here.'));
+  }
+  el.append(c2);
+});
+const RM_CLS = { 'In plan': 'pg-c-fits', 'Needs a price': 'pg-c-unpriced', 'Over budget': 'pg-c-over' };
+dash.draw('rm_list', (ol) => {
+  const r = rowsOf('roadmap');
+  ol.replaceChildren();
+  if (!r) { if (dash.data('roadmap').status === 'error') ol.append(make('li', 'pg-err', 'The plan did not load.')); return; }
+  const ups = rowsOf('c_upgrades') || [];
+  let warned = false;
+  r.forEach((p) => {
+    const w = 'step=' + p.step;
+    const li = make('li', 'nj-rm-step' + (p.reached ? ' nj-rm-yes' : ' nj-rm-out'));
+    const head = make('div', 'nj-rm-head');
+    head.append(make('span', 'nj-rm-n', String(p.step)), make('b', 'nj-rm-label', p.label));
+    head.append(chip(p.status, RM_CLS[p.status] || ''));
+    li.append(head);
+    const nums = make('div', 'nj-rm-nums');
+    const cost = make('span', 'nj-rm-cost');
+    if (p.kind === 'Gear') {
+      cost.append(p.price != null ? rmNum(fmtDiv(p.price) + ' div', 'roadmap', 'price', w) : make('span', 'pg-note', 'no price yet'));
+      if (p.search) cost.append(make('small', null, ' \u00b7 ' + p.search));
+    } else cost.append(make('span', null, 'No divines (gold or a gem swap)'));
+    nums.append(cost);
+    const run = make('span', 'nj-rm-run'); run.append('Spent so far ', rmNum(fmtDiv(p.running_div), 'roadmap', 'running_div', w), ' div');
+    const d = make('span', 'nj-rm-dps'); d.append(rmNum(fmtInt(p.dps), 'roadmap', 'dps', w), ' DPS ', rmNum(signPct(p.step_pct), 'roadmap', 'step_pct', w, 'pg-good'), ' this step, ', rmNum(signPct(p.total_pct), 'roadmap', 'total_pct', w), ' total');
+    if (p.ehp != null && isAdded()) { d.append(' \u00b7 EHP ', rmNum(fmtInt(p.ehp), 'roadmap', 'ehp', w)); }
+    nums.append(d, run);
+    li.append(nums);
+    if (!p.reached && !warned) {
+      warned = true;
+      li.append(make('p', 'nj-rm-warn', p.status === 'Over budget'
+        ? 'This step does not fit what is left of the budget. The steps after it were measured with it in, so their DPS is a little high without it.'
+        : 'Type this search\u2019s top listing price in the table below to place it. Until then the steps after it are not counted.'));
+    }
+    const u = ups.find((x) => !DONE_COST[x.cost] && ((p.kind === 'Gear' && slotWord(x.slot) && slotWord(x.slot) === slotWord(p.label)) || (p.kind !== 'Gear' && p.label.toLowerCase().indexOf(String(x.upgrade).split(':')[0].toLowerCase()) >= 0)));
+    const det = make('details', 'nj-rm-det');
+    det.append(make('summary', null, 'Why and how'));
+    if (p.note) det.append(make('p', null, p.note));
+    if (u && u.detail) det.append(make('p', null, u.detail));
+    if (u) {
+      const lk = [1, 2, 3].filter((n) => safeTradeUrl(u['link' + n + '_url']));
+      if (lk.length) { const box = make('div', 'pg-links'); lk.forEach((n) => { const a = make('a', null, u['link' + n + '_label'] || 'Trade search'); a.href = capUrl(u['link' + n + '_url']); a.target = '_blank'; a.rel = 'noopener'; box.append(a); }); det.append(box); }
+    }
+    li.append(det);
+    ol.append(li);
+  });
+});
+dash.draw('rm_extra', (box) => {
+  const r = rowsOf('roadmap'), ups = rowsOf('c_upgrades');
+  box.replaceChildren();
+  if (!r || !ups) return;
+  const taken = new Set(r.map((p) => slotWord(p.label)).filter(Boolean));
+  const rest = ups.filter((u) => !DONE_COST[u.cost] && u.cost === 'Gear' && slotWord(u.slot) && !taken.has(slotWord(u.slot)));
+  if (!rest.length) return;
+  box.append(make('div', 'nj-rm-k', 'Bigger buys not in the measured plan yet'));
+  const ul = make('ul', 'nj-rm-ul');
+  rest.forEach((u) => {
+    const li = make('li');
+    li.append(make('b', null, u.upgrade), ' ', chip(u.confidence || 'Untested', 'pg-c-unpriced'));
+    const lk = [1, 2, 3].filter((n) => safeTradeUrl(u['link' + n + '_url']));
+    if (lk.length) { const a = make('a', 'nj-rm-a', 'Search'); a.href = capUrl(u['link' + lk[0] + '_url']); a.target = '_blank'; a.rel = 'noopener'; li.append(' ', a); }
+    ul.append(li);
+  });
+  box.append(ul, make('p', 'pg-note', 'Press Analyse to measure these on top of the plan.'));
+});
+let rmMsg = '';
+dash.draw('rm_bud_msg', (el) => { el.textContent = rmMsg; });
+document.querySelectorAll('#rm-bud-save').forEach((btn) => btn.addEventListener('click', async () => {
+  rmMsg = await saveBudget(document.querySelector('#rm-bud'), btn); dash.draw('rm_bud_msg');
+}));
+dash.draw('upg_count', (el) => { const r = rowsOf('c_upgrades'); el.textContent = r ? String(r.length) : '\u2014'; });
+
+// ----- change log
+let LOG = { f: 'all', all: false, msg: '' };
+function logRows() {
+  const r = rowsOf('changelog');
+  if (!r) return null;
+  return r.filter((x) => x && x.at && x.area !== 'Build').slice().sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+function logDay(iso) {
+  const d = new Date(String(iso).length <= 10 ? iso + 'T12:00:00Z' : iso);
+  return isNaN(d) ? String(iso) : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+}
+function logTime(iso) {
+  if (String(iso).length <= 10) return '';
+  const d = new Date(iso);
+  return isNaN(d) ? '' : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+}
+dash.draw('log_meta', (el) => {
+  const r = logRows();
+  if (!r) { el.textContent = dash.data('changelog').status === 'error' ? 'did not load' : '\u2014'; return; }
+  el.textContent = r.length ? r.length + (r.length === 1 ? ' entry, latest ' : ' entries, latest ') + logDay(r[0].at) : 'no entries yet';
+});
+dash.draw('log_list', (box) => {
+  const all = logRows();
+  box.replaceChildren();
+  if (!all) { if (dash.data('changelog').status === 'error') box.append(make('p', 'pg-err', 'The change log did not load.')); return; }
+  const r = all.filter((x) => LOG.f === 'all' || x.area === LOG.f);
+  if (!r.length) { box.append(make('p', 'pg-note', 'Nothing logged here yet.')); }
+  const shown = LOG.all ? r : r.slice(0, 6);
+  let day = null, ul = null;
+  shown.forEach((x) => {
+    const dk = logDay(x.at);
+    if (dk !== day) { day = dk; box.append(make('div', 'nj-log-day', dk)); ul = make('ul', 'nj-log-ul'); box.append(ul); }
+    const li = make('li', 'nj-log-item');
+    const head = make('details', 'nj-log-det');
+    const sm = make('summary');
+    const t = logTime(x.at);
+    if (t) sm.append(make('span', 'nj-log-time', t));
+    sm.append(chip(x.area || 'Note', 'nj-log-a-' + String(x.area || 'note').toLowerCase().split(' ')[0]));
+    if (x.character) sm.append(make('span', 'nj-log-char', x.character));
+    sm.append(make('span', 'nj-log-t', x.title || ''));
+    if (x.dps_map != null && x.dps_map !== '') { const n = make('b', 'nj-log-dps', fmtInt(Number(x.dps_map)) + ' DPS'); n.dataset.source = 'changelog'; n.dataset.field = 'dps_map'; n.dataset.where = 'id=' + encodeURIComponent(x.id); sm.append(n); }
+    head.append(sm);
+    if (x.detail) head.append(make('p', null, x.detail)); else head.classList.add('nj-log-nodet');
+    li.append(head); ul.append(li);
+  });
+  document.querySelectorAll('#log-more').forEach((b) => { b.hidden = r.length <= 6; b.querySelectorAll('[data-logm]').forEach((s) => { s.hidden = (s.dataset.logm === 'less') !== !!LOG.all; }); });
+  document.querySelectorAll('.nj-logf').forEach((b) => { const on = b.dataset.logf === LOG.f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+});
+dash.draw('log_msg', (el) => { el.textContent = LOG.msg; });
+document.querySelectorAll('.nj-logf').forEach((b) => b.addEventListener('click', () => { LOG.f = b.dataset.logf; LOG.all = false; dash.draw('log_list'); }));
+document.querySelectorAll('#log-more').forEach((b) => b.addEventListener('click', () => { LOG.all = !LOG.all; dash.draw('log_list'); }));
+document.querySelectorAll('#log-add').forEach((f) => f.addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  const inp = f.querySelector('#log-text');
+  const txt = inp ? inp.value.trim() : '';
+  if (!txt) { LOG.msg = 'Type a note first.'; dash.draw('log_msg'); return; }
+  try {
+    const db = await claude.use('db');
+    await db.collection('data/team/changelog').add({ at: new Date().toISOString(), area: 'Note', title: txt.slice(0, 300), detail: '', character: '' });
+    if (inp) inp.value = '';
+    LOG.msg = 'Added.';
+  } catch (e) { LOG.msg = 'Not saved: only an editor of this dashboard can add notes.'; }
+  dash.draw('log_msg');
+}));
+
+
+/* ===================== At a glance (Overview): headline, what needs attention, key findings ===================== */
+dash.calc('c_findings', {
+  inputs: ['uploads', 'maindoc'],
+  title: 'Key findings',
+  description: 'The headline and findings from the analysis of the character on screen.',
+  fn: (uploads, maindoc) => {
+    const { a } = whatifOf(uploads, maindoc);
+    const out = [];
+    if (a.headline) out.push({ n: 0, kind: 'headline', text: String(a.headline) });
+    (Array.isArray(a.findings) ? a.findings : []).forEach((f, i) => out.push({ n: i + 1, kind: 'finding', text: String(f) }));
+    return out;
+  }
+});
+dash.calc('c_bosses', {
+  inputs: ['uploads', 'maindoc'],
+  title: 'Pinnacle boss check',
+  description: 'poe2brain\u2019s boss check for the character on screen: the hit to survive and the biggest one survived.',
+  fn: (uploads, maindoc) => {
+    const { a } = whatifOf(uploads, maindoc);
+    const x = a.extra || (a.detail && a.detail.extra) || {};
+    return (x.bosses || []).map((b) => ({ boss: b.boss, meets: !!b.meets, slam_type: b.slam_type || '', slam_target: b.slam_target, survived: b.max_hits ? b.max_hits[b.slam_type || 'physical'] : null, fix: b.fix || '' }));
+  }
+});
+const pctEnc = (v) => String(v).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D');
+dash.draw('glance_head', (el) => {
+  const r = rowsOf('c_findings');
+  const h = r && r.find((x) => x.kind === 'headline');
+  el.textContent = h ? h.text : (r ? 'Not analysed yet. Press Analyse to get damage, defence and upgrade advice.' : '\u2014');
+  if (h) el.setAttribute('data-row', String(r.indexOf(h))); else el.removeAttribute('data-row');
+});
+dash.draw('glance_find', (el) => {
+  const r = rowsOf('c_findings') || [];
+  el.replaceChildren();
+  r.forEach((x, i) => {
+    if (x.kind !== 'finding') return;
+    const li = make('li', null, x.text);
+    li.setAttribute('data-source', 'c_findings'); li.setAttribute('data-field', 'text'); li.setAttribute('data-row', String(i));
+    el.append(li);
+  });
+  const d = el.closest('details');
+  if (d) d.hidden = !el.children.length;
+});
+const ATT_SHORT = { 'Largest physical hit survived': 'Physical max hit', 'Net life regeneration per second': 'Net life regen', 'Unselected quest rewards': 'Quest rewards unpicked', 'Strength (weapon set 1)': 'Strength', 'Intelligence (weapon set 3)': 'Intelligence' };
+dash.draw('glance_att', (el) => {
+  const ck = rowsOf('c_checks') || [], bs = rowsOf('c_bosses') || [];
+  el.replaceChildren();
+  const chip = (cls, label, valNode, tip, tab) => {
+    const b = make('button', 'nj-chip ' + cls); b.type = 'button';
+    b.append(make('span', 'nj-chip-l', label));
+    if (valNode) b.append(valNode);
+    if (tip) b.title = tip;
+    b.addEventListener('click', () => selectTab(tab || 'health'));
+    el.append(b);
+  };
+  const failing = bs.filter((b) => !b.meets);
+  if (failing.length) {
+    const b0 = failing[0], i0 = bs.indexOf(b0);
+    const v = make('span', 'nj-chip-v');
+    const s1 = make('b', null, fmtInt(b0.survived)); s1.setAttribute('data-source', 'c_bosses'); s1.setAttribute('data-field', 'survived'); s1.setAttribute('data-row', String(i0));
+    const s2 = make('b', null, fmtInt(b0.slam_target)); s2.setAttribute('data-source', 'c_bosses'); s2.setAttribute('data-field', 'slam_target'); s2.setAttribute('data-row', String(i0));
+    v.append(s1, ' of ', s2);
+    chip('nj-chip-bad', 'Pinnacle slam (' + (b0.slam_type || 'physical') + ')', v, (failing.length === bs.length ? 'Below the benchmark for every boss checked.' : 'Below the benchmark for ' + failing.map((b) => b.boss).join(', ') + '.') + (b0.fix ? ' Closest fix: ' + b0.fix + '.' : ''), 'health');
+  }
+  // the Pinnacle slam chip already shows the physical max hit, so its check is not repeated
+  ck.filter((c) => (c.status === 'warn' || c.status === 'bad') && !(failing.length && /physical hit survived|physical max hit/i.test(String(c.check)))).forEach((c) => {
+    const v = c.value == null ? null : make('span', 'nj-chip-v');
+    if (!v) { chip(c.status === 'bad' ? 'nj-chip-bad' : 'nj-chip-warn', ATT_SHORT[c.check] || c.check, null, c.note || '', /quest/i.test(c.check) ? 'config' : 'health'); return; }
+    const n = make('b', null, (typeof c.value === 'number' ? fmtInt(c.value) : String(c.value ?? '\u2014')) + (c.unit || ''));
+    n.setAttribute('data-source', 'c_checks'); n.setAttribute('data-field', 'value'); n.setAttribute('data-where', 'check=' + pctEnc(c.check));
+    v.append(n);
+    // a capped resistance shows how far over its cap it is; older analyses only say it in the note
+    const ocm = c.over_cap != null ? null : /(\d+(?:\.\d+)?) over the cap/i.exec(String(c.note || ''));
+    const oc = c.over_cap != null ? Number(c.over_cap) : (ocm ? Number(ocm[1]) : null);
+    if (oc != null && isFinite(oc) && oc > 0) {
+      const o = make('b', null, '+' + fmtInt(oc) + (c.unit || ''));
+      if (c.over_cap != null) { o.setAttribute('data-source', 'c_checks'); o.setAttribute('data-field', 'over_cap'); o.setAttribute('data-where', 'check=' + pctEnc(c.check)); }
+      v.append(' \u00b7 ', o, ' over cap');
+    } else if (c.target != null && c.target !== '' && c.target !== 0) v.append(' / ' + fmtInt(c.target) + (c.unit || ''));
+    chip(c.status === 'bad' ? 'nj-chip-bad' : 'nj-chip-warn', ATT_SHORT[c.check] || c.check, v, c.note || '', /quest/i.test(c.check) ? 'config' : 'health');
+  });
+  if (!el.children.length && ck.length) el.append(make('span', 'nj-chip nj-chip-ok', 'Every health check passes'));
+});
+
+document.querySelectorAll('#code-save-analyse').forEach((btn) => btn.addEventListener('click', async () => {
+  const sv = document.querySelector('#code-save');
+  if (!sv) return;
+  if (viewOnly()) { sv.click(); return; }
+  btn.disabled = true;
+  const before = codeMsg;
+  sv.click();
+  for (let i = 0; i < 100 && sv.disabled !== false; i++) await new Promise((r) => setTimeout(r, 100));
+  await new Promise((r) => setTimeout(r, 50));
+  for (let i = 0; i < 100 && !/^Saved:/.test(codeMsg); i++) { if (/^Not saved|^Paste/.test(codeMsg)) break; await new Promise((r) => setTimeout(r, 100)); }
+  if (/^Saved:/.test(codeMsg)) {
+    for (let i = 0; i < 50; i++) { const M = metaRow(); if (M && M.code) break; await new Promise((r) => setTimeout(r, 100)); }
+    const M = metaRow();
+    if (M) await analyseNow(M, null);
+  }
+  btn.disabled = false;
+}));
+
