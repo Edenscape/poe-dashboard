@@ -109,7 +109,7 @@
   </section>
 
   <nav class="nj-nav" role="tablist" aria-label="Sections">
-    <button type="button" role="tab" class="nj-tabbtn on" data-tab="overview" aria-selected="true">Overview</button><button type="button" role="tab" class="nj-tabbtn" data-tab="upgrades" aria-selected="false" tabindex="-1">Upgrade next<span class="nj-badge" data-draw="badge_upgrades" data-source="c_upgrades" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="skills" aria-selected="false" tabindex="-1">Skills</button><button type="button" role="tab" class="nj-tabbtn" data-tab="health" aria-selected="false" tabindex="-1">Build health<span class="nj-badge nj-badge-warn" data-draw="badge_health" data-source="c_checks" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="tree" aria-selected="false" tabindex="-1">Passive tree</button><button type="button" role="tab" class="nj-tabbtn" data-tab="config" aria-selected="false" tabindex="-1">Config</button><button type="button" role="tab" class="nj-tabbtn" data-tab="settings" aria-selected="false" tabindex="-1">Settings</button>
+    <button type="button" role="tab" class="nj-tabbtn on" data-tab="overview" aria-selected="true">Overview</button><button type="button" role="tab" class="nj-tabbtn" data-tab="upgrades" aria-selected="false" tabindex="-1">Upgrades<span class="nj-badge" data-draw="badge_upgrades" data-source="c_upgrades" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="skills" aria-selected="false" tabindex="-1">Skills</button><button type="button" role="tab" class="nj-tabbtn" data-tab="tree" aria-selected="false" tabindex="-1">Passives</button><button type="button" role="tab" class="nj-tabbtn" data-tab="health" aria-selected="false" tabindex="-1">Build<span class="nj-badge nj-badge-warn" data-draw="badge_health" data-source="c_checks" hidden>—</span></button>
   </nav>
 
   <p class="pg-stale" id="stale" data-draw="stale" data-source="c_run">—</p>
@@ -478,8 +478,6 @@
     </div>
   </details>
 
-  </div>
-  <div class="nj-tab" data-tab="config" role="tabpanel" hidden>
   <section class="nj-panel" id="sec-config">
     <h2 class="pg-h2">Path of Building config</h2>
     <div class="nj-pb">
@@ -505,8 +503,6 @@
       <div class="cfg-list" id="cfg-list" data-draw="cfg_panel" data-source="configopts c_meta"></div>
     </div>
   </section>
-  </div>
-  <div class="nj-tab" data-tab="settings" role="tabpanel" hidden>
   <section class="nj-panel" id="sec-charset">
     <h2 class="pg-h2">Settings for <span data-draw="charset_name" data-source="roster">—</span></h2>
     <div class="nj-pb">
@@ -537,11 +533,10 @@
           <div class="nj-setctl">
             <select id="cs-tab" class="nj-input nj-select">
               <option value="overview">Overview</option>
-              <option value="upgrades">Upgrade next</option>
+              <option value="upgrades">Upgrades</option>
               <option value="skills">Skills</option>
-              <option value="health">Build health</option>
-              <option value="tree">Passive tree</option>
-              <option value="config">Config</option>
+              <option value="health">Build</option>
+              <option value="tree">Passives</option>
             </select>
           </div>
         </div>
@@ -683,10 +678,10 @@
               <option value="home">The characters list</option>
               <option value="craft">Crafting</option>
               <option value="overview">Overview</option>
-              <option value="upgrades">Upgrade next</option>
+              <option value="upgrades">Upgrades</option>
               <option value="skills">Skills</option>
-              <option value="health">Build health</option>
-              <option value="tree">Passive tree</option>
+              <option value="health">Build</option>
+              <option value="tree">Passives</option>
             </select>
             <span class="nj-setnote">Takes effect the next time you open the page.</span>
           </div>

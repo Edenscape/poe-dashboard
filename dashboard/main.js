@@ -28,7 +28,7 @@ const ACCENTS = {
   frost: ['#56c6f7', '#1ea7e8', '#b3e6fd', '#03131c'], ember: ['#fb8a3c', '#ea6a12', '#fdc39b', '#1c0a02'],
   arcane: ['#b8a1fb', '#8b6cf4', '#ddd2fe', '#130b27'], crimson: ['#f76680', '#e11d48', '#fdb2c0', '#1f0309'],
 };
-const TAB_KEYS = ['overview', 'upgrades', 'skills', 'health', 'tree', 'config'];
+const TAB_KEYS = ['overview', 'upgrades', 'skills', 'tree', 'health'];
 const ACCENT_NAMES = { emerald: 'Emerald', gold: 'Gold', frost: 'Frost', ember: 'Ember', arcane: 'Arcane', crimson: 'Crimson' };
 function accentOf(key) { return Object.prototype.hasOwnProperty.call(ACCENTS, key) ? key : 'emerald'; }
 function setAccentVars(el, key) { const a = ACCENTS[accentOf(key)]; ['--acc', '--acc-2', '--acc-hi', '--acc-ink'].forEach((v, i) => el.style.setProperty(v, a[i])); }
@@ -1304,7 +1304,7 @@ function buildHome(box) {
     const ic = make('div', 'nj-cicon'); ic.innerHTML = '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.swords + '</svg>';
     const id = make('div', 'nj-cid');
     id.append(make('div', 'nj-cname', c.name), make('div', 'nj-csub', ['Level ' + (c.level || '?'), c.asc || c.cls].filter(Boolean).join(' ')));
-    top.append(ic, id, make('span', 'nj-cchip ' + (full || c.status === 'Analysed' ? 'nj-cchip-on' : ''), c.status));
+    top.append(ic, id, make('span', 'nj-cchip ' + (full || c.status === 'Analysed' ? 'nj-cchip-on' : ''), full ? 'Analysed' : c.status));
     card.append(top);
     const meta = [c.main_skill ? 'Main skill: ' + c.main_skill : '', c.league].filter(Boolean).join(' \u00b7 ');
     if (meta) card.append(make('div', 'nj-cmeta', meta));
@@ -2506,10 +2506,16 @@ if (tmFind) {
 }
 
 const TABS = Array.from(document.querySelectorAll('.nj-tabbtn'));
+/* Five tabs. Build ('health') holds the health checks, PoB config, and this character's own settings; older links
+   to the config or settings tabs open Build at that part. */
+const TAB_ALIAS = { config: ['health', 'sec-config'], settings: ['health', 'sec-charset'], update: ['health', null] };
 function selectTab(id) {
+  const al = TAB_ALIAS[id]; let jump = null;
+  if (al) { id = al[0]; jump = al[1]; }
   TABS.forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
   document.querySelectorAll('.nj-tab').forEach((t) => { const on = t.dataset.tab === id; t.classList.toggle('on', on); t.hidden = !on; });
   if (id === 'tree') { tmDraw(); dash.draw('tm_find_msg'); }
+  if (jump) { const el = document.getElementById(jump); if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
 }
 TABS.forEach((b, i) => {
   b.addEventListener('click', () => selectTab(b.dataset.tab));
