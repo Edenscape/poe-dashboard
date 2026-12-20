@@ -1,0 +1,211 @@
+/* ===== src/more.js ===== */
+/* ===================== more.js: loaded after main.js (main.js is near the 256 KB document limit) =====================
+Added 21 Dec 2026: focus switch, before a boss, then vs now, compare characters, price alerts.
+Everything here only registers its own drawings and listeners and calls main.js's functions; main.js never calls into it. */
+
+let focusLocal = null;
+dash.draw('focus_switch', (el) => {
+el.replaceChildren();
+const cur = focusLocal && focusLocal.key === charKey() ? focusLocal.v : focusKey();
+el.append(make('span', 'nj-fsw-l', 'Playing for'));
+[['map', 'Mapping'], ['boss', 'Bosses']].forEach(([v, t]) => {
+const b = make('button', 'nj-fsw' + (cur === v ? ' on' : ''), t); b.type = 'button';
+b.setAttribute('aria-pressed', cur === v ? 'true' : 'false');
+b.title = v === 'map' ? 'Sort mapping picks first; boss-only picks drop to the bottom and count half in the budget plan' : 'Sort boss picks first; mapping-only picks drop to the bottom';
+b.addEventListener('click', async () => {
+if (cur === v) return;
+focusLocal = { key: charKey(), v };
+dash.draw('focus_switch');
+try { await saveChar({ focus: v }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
+focusLocal = null;
+['focus_switch', 'upg_body', 'budget_pick', 'do_next'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+toast(v === 'map' ? 'Sorted for mapping.' : 'Sorted for bosses.');
+});
+el.append(b);
+});
+});
+
+dash.draw('boss_check', (el) => {
+el.replaceChildren();
+const doc = charDoc() || {}, a = asObj(doc.analysis) || {}, D = a.detail || {};
+if (!D.kpis) { el.append(make('p', 'pg-note', 'Analyse this character to get its boss checklist.')); return; }
+const ul = make('ul', 'nj-bcheck');
+const add = (state, text, note) => { const li = make('li', 'nj-bc-' + state); li.append(make('span', 'nj-bc-mark', state === 'ok' ? '\u2713' : state === 'bad' ? '!' : '\u2022')); const t = make('span'); t.append(text); if (note) t.append(make('span', 'nj-bc-note', ' ' + note)); li.append(t); ul.append(li); };
+const checks = rowsOf('c_checks') || [];
+const res = checks.filter((c) => /resist/i.test(String(c.area || '') + ' ' + String(c.check || '')));
+const resBad = res.filter((c) => c.status === 'bad' || c.status === 'warn');
+if (res.length) add(resBad.length ? 'bad' : 'ok', resBad.length ? 'Resistances: ' + resBad.map((c) => c.check + ' ' + c.value + (c.unit || '') + ' of ' + c.target + (c.unit || '')).join(', ') : 'Resistances capped', resBad.length ? 'Fix these before a pinnacle fight.' : '');
+checks.filter((c) => !/resist/i.test(String(c.area || '') + ' ' + String(c.check || '')) && (c.status === 'bad' || c.status === 'warn')).slice(0, 4)
+.forEach((c) => add(c.status === 'bad' ? 'bad' : 'warn', c.check + (c.value != null && c.value !== '' ? ': ' + c.value + (c.unit || '') + (c.target != null && c.target !== '' ? ' of ' + c.target + (c.unit || '') : '') : ''), c.note || ''));
+const cov = (rowsOf('c_coverage') || []).filter((c) => /charm|flask/i.test(String(c.area || '')));
+if (cov.length) {
+const filled = cov.filter((c) => String(c.verdict).toLowerCase() !== 'empty');
+const empty = cov.length - filled.length;
+add(empty ? 'warn' : 'ok', 'Flasks and charms: ' + (filled.map((c) => c.item || c.slot).join(', ') || 'none'), empty ? empty + ' slot' + (empty === 1 ? '' : 's') + ' empty.' : '');
+}
+const off = buffsOff(doc);
+if (off.length) add('warn', 'Switched off on the Skills tab: ' + off.join(', '), 'Turn them back on if you run them for bosses.');
+if (D.basis) add('info', 'The boss number assumes: ', D.basis);
+const k = D.kpis;
+if (k.sustainable_dps != null) add('info', 'Boss DPS ' + fmtInt(k.sustainable_dps) + (k.ehp != null ? ', EHP ' + fmtInt(k.ehp) : ''), '');
+el.append(ul);
+});
+
+let thenAt = null;
+dash.draw('then_now', (el) => {
+el.replaceChildren();
+const h = historyOf(charDoc());
+if (h.length < 2) { el.append(make('p', 'pg-note', 'After the next analysis you can compare it with this one here.')); return; }
+const now = h[h.length - 1], past = h.slice(0, -1);
+if (!thenAt || !past.some((p) => p.at === thenAt)) thenAt = past[0].at;
+const then = past.find((p) => p.at === thenAt);
+const when = (iso) => { try { return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return String(iso).slice(0, 10); } };
+const lab = make('label', 'nj-tn-pick'); lab.append('Compare the latest analysis with ');
+const sel = make('select', 'nj-input'); sel.setAttribute('aria-label', 'Earlier analysis');
+past.slice().reverse().forEach((p) => { const o = make('option', null, when(p.at)); o.value = p.at; if (p.at === thenAt) o.selected = true; sel.append(o); });
+sel.addEventListener('change', () => { thenAt = sel.value; dash.draw('then_now'); });
+lab.append(sel); el.append(lab);
+const tbl = make('table', 'pg-tbl nj-tntbl');
+const hd = make('tr'); ['', 'Then', 'Now', 'Change'].forEach((t) => hd.append(make('th', t ? 'pg-num' : null, t)));
+const th = make('thead'); th.append(hd); tbl.append(th);
+const tb = make('tbody');
+[['Boss DPS', 'sus_dps'], ['Sheet DPS', 'sheet_dps'], ['EHP', 'ehp'], ['Life', 'life'], ['Largest physical hit', 'phys'], ['Level', 'level']].forEach(([t, key]) => {
+const a = then[key], b = now[key];
+if (typeof a !== 'number' && typeof b !== 'number') return;
+const tr = make('tr'); tr.append(make('td', 'pg-strong', t), make('td', 'pg-num', typeof a === 'number' ? fmtInt(a) : '\u2014'), make('td', 'pg-num', typeof b === 'number' ? fmtInt(b) : '\u2014'));
+const ch = typeof a === 'number' && typeof b === 'number' && a ? (b / a - 1) * 100 : null;
+tr.append(make('td', 'pg-num ' + (ch == null ? '' : ch >= 0 ? 'pg-good' : 'pg-bad'), ch == null ? '\u2014' : signPct(ch)));
+tb.append(tr);
+});
+tbl.append(tb); el.append(tbl);
+const ga = then.gear && typeof then.gear === 'object' ? then.gear : null, gb = now.gear && typeof now.gear === 'object' ? now.gear : null;
+if (ga && gb) {
+const slots = Array.from(new Set(Object.keys(ga).concat(Object.keys(gb)))).filter((s) => ga[s] !== gb[s]);
+if (slots.length) {
+const ul = make('ul', 'nj-tngear');
+slots.forEach((s) => { const li = make('li'); li.append(make('b', null, s + ': '), (ga[s] || 'empty') + ' \u2192 ' + (gb[s] || 'empty')); ul.append(li); });
+el.append(make('p', 'pg-sub', 'Gear swapped since then:'), ul);
+} else el.append(make('p', 'nj-setnote', 'Same gear in every slot.'));
+} else el.append(make('p', 'nj-setnote', 'Gear is compared for analyses from 21 Dec 2026 on.'));
+});
+
+let cmpA = null, cmpB = null;
+const cmpProfiles = {};
+function cmpProfile(code) {
+if (!code) return null;
+if (cmpProfiles[code] !== undefined) return cmpProfiles[code];
+cmpProfiles[code] = undefined;
+decodeOnce(code).then((P) => { cmpProfiles[code] = P || null; dash.draw('compare'); });
+return undefined;
+}
+function cmpDoc(id) {
+if (id === 'main') return (rowsOf('maindoc') || [])[0] || null;
+return (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id) || null;
+}
+dash.draw('compare', (el) => {
+el.replaceChildren();
+const r = rowsOf('roster') || [];
+if (r.length < 2) { el.append(make('p', 'pg-note', 'Add a second character to compare two side by side.')); return; }
+if (!r.some((x) => x.id === cmpA)) cmpA = r[0].id;
+if (!r.some((x) => x.id === cmpB) || cmpB === cmpA) cmpB = (r.find((x) => x.id !== cmpA) || r[1]).id;
+const pick = (val, set) => {
+const s = make('select', 'nj-input'); s.setAttribute('aria-label', 'Character');
+r.forEach((x) => { const o = make('option', null, x.name || x.id); o.value = x.id; if (x.id === val) o.selected = true; s.append(o); });
+s.addEventListener('change', () => { set(s.value); dash.draw('compare'); });
+return s;
+};
+const top = make('div', 'nj-cmp-pick');
+top.append(pick(cmpA, (v) => { cmpA = v; }), make('span', 'nj-cmp-vs', 'vs'), pick(cmpB, (v) => { cmpB = v; }));
+el.append(top);
+const A = r.find((x) => x.id === cmpA), B = r.find((x) => x.id === cmpB);
+const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+const boss = (x) => num(x.sus_dps) != null ? x.sus_dps : num(x.dps_boss);
+const rows = [['Class', (x) => [x.cls, x.asc].filter(Boolean).join(' \u00b7 '), false], ['Level', (x) => x.level, false], ['Main skill', (x) => x.main_skill, false],
+['Boss DPS', boss, true], ['EHP', (x) => num(x.ehp), true], ['Life', (x) => num(x.life), true]];
+const tbl = make('table', 'pg-tbl nj-cmptbl'), tb = make('tbody');
+const hd = make('tr'); hd.append(make('th', null, ''), make('th', null, A.name || A.id), make('th', null, B.name || B.id));
+const th = make('thead'); th.append(hd); tbl.append(th);
+rows.forEach(([t, f, isNum]) => {
+const a = f(A), b = f(B);
+const tr = make('tr'); tr.append(make('td', 'pg-strong', t));
+[[a, b], [b, a]].forEach(([v, w]) => {
+const better = isNum && typeof v === 'number' && typeof w === 'number' && v > w;
+tr.append(make('td', (isNum ? 'pg-num' : '') + (better ? ' pg-good' : ''), v == null || v === '' ? '\u2014' : isNum ? fmtInt(v) : String(v)));
+});
+tb.append(tr);
+});
+const da = cmpDoc(cmpA), db = cmpDoc(cmpB);
+const pa = cmpProfile(da && da.code), pb = cmpProfile(db && db.code);
+if (pa && pb) {
+const order = ['Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Amulet', 'Ring 1', 'Ring 2', 'Belt'];
+order.forEach((s) => {
+const ia = pa.items[s], ib = pb.items[s];
+if (!ia && !ib) return;
+const tr = make('tr', 'nj-cmpgear'); tr.append(make('td', null, s));
+[ia, ib].forEach((it) => { const td = make('td', it ? 'nj-rar-' + it.rarity : null, it ? it.name : '\u2014'); if (it && it.base && it.base !== it.name) td.append(make('span', 'nj-cmpbase', ' ' + it.base)); tr.append(td); });
+tb.append(tr);
+});
+} else if (pa === undefined || pb === undefined) {
+const tr = make('tr'); const td = make('td', 'pg-note', 'Reading the gear\u2026'); td.colSpan = 3; tr.append(td); tb.append(tr);
+}
+tbl.append(tb); el.append(tbl);
+});
+
+function allUpgrades() {
+const out = [];
+const take = (id, name, doc) => {
+const a = asObj(doc && doc.analysis) || {}, up = (a.detail && a.detail.upgrades) || [];
+const got = (() => { const c = settingsNow().chars; const v = c && c[id] && c[id].got; return Array.isArray(v) ? v : []; })();
+up.forEach((d) => { if (d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep' && got.indexOf(gotKey(d)) < 0) out.push({ id, name, d }); });
+};
+const m = (rowsOf('maindoc') || [])[0];
+if (m && ownerView()) take('main', m.name || 'Duelist', m);
+(charRows(rowsOf('uploads') || []) || []).forEach((u) => take(u.id, u.name, u));
+return out;
+}
+let alertsSeenLocal = null;
+function priceAlerts() {
+const U = uniqMap(); if (!U) return null;
+const seen = alertsSeenLocal || (settingsNow().uq_seen && typeof settingsNow().uq_seen === 'object' ? settingsNow().uq_seen : {});
+const bud = budgetDiv(), out = [], have = new Set();
+allUpgrades().forEach(({ id, name, d }) => {
+uniquesIn([d.upgrade, d.detail].join(' ')).forEach((u) => {
+if (!(u in U.m) || have.has(u + '|' + id)) return;
+const now = U.m[u], was = typeof seen[u] === 'number' ? seen[u] : null;
+const dropped = was != null && now <= was * 0.85, fits = now <= bud;
+if (!fits) return;
+if (was != null && !dropped) return;  // seen at this price already
+have.add(u + '|' + id);
+out.push({ u, now, was, dropped, char: name, id, d });
+});
+});
+return out.sort((a, b) => (b.dropped - a.dropped) || (a.now - b.now));
+}
+dash.draw('price_alerts', (el) => {
+el.replaceChildren();
+el.hidden = true;
+const A = priceAlerts();
+if (!A || !A.length) return;
+el.hidden = false;
+el.append(make('div', 'nj-pa-h', 'Price alerts: ' + A.length + ' unique' + (A.length === 1 ? '' : 's') + ' from your upgrade lists fit your ' + fmtDiv(budgetDiv()) + ' div budget'));
+const ul = make('ul', 'nj-pa');
+A.slice(0, 6).forEach((x) => {
+const li = make('li');
+li.append(make('b', null, x.u), ' ' + (x.now < 10 ? x.now.toFixed(2).replace(/\.?0+$/, '') : Math.round(x.now)) + ' div');
+if (x.dropped) li.append(make('span', 'nj-pa-drop', ' down from ' + (x.was < 10 ? x.was.toFixed(2).replace(/\.?0+$/, '') : Math.round(x.was))));
+li.append(make('span', 'nj-setnote', ' \u00b7 ' + x.char + ', upgrade #' + x.d.rank));
+ul.append(li);
+});
+el.append(ul);
+const b = make('button', 'pg-btn', 'Seen these'); b.type = 'button';
+b.title = 'Hide these until their price drops again';
+b.addEventListener('click', async () => {
+const U = uniqMap(); if (!U) return;
+const cur = Object.assign({}, settingsNow().uq_seen || {});
+A.forEach((x) => { cur[x.u] = U.m[x.u]; });
+alertsSeenLocal = cur; dash.draw('price_alerts');
+try { await saveSettings({ uq_seen: cur }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
+alertsSeenLocal = null;
+});
+el.append(b);
+});

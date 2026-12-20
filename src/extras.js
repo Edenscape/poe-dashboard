@@ -95,30 +95,8 @@ dash.draw('budget_pick', (el) => {
   if (notes.length) el.append(make('p', 'nj-setnote', notes.join('; ') + '. Change the budget in Settings.'));
 });
 
-// ----- Copy a short summary of the open character, for Discord or a friend
-function summaryText() {
-  const run = (rowsOf('c_run') || [])[0] || {}, M = metaRow() || {};
-  const name = M.name || run.name || 'My character';
-  const line = run.class_line || [M.cls, M.asc, M.level ? 'level ' + M.level : '', M.main_skill].filter(Boolean).join(' \u00b7 ');
-  const n = (v) => (typeof v === 'number' && isFinite(v) ? fmtInt(v) : null);
-  const stats = [];
-  if (n(run.sus_dps)) stats.push('Boss DPS ' + n(run.sus_dps));
-  if (n(run.sheet_dps)) stats.push('Sheet DPS ' + n(run.sheet_dps));
-  if (n(run.ehp)) stats.push('EHP ' + n(run.ehp));
-  if (n(run.life)) stats.push('Life ' + n(run.life));
-  const out = ['**' + name + '**' + (line ? ' \u2014 ' + line : '')];
-  if (stats.length) out.push(stats.join(' | '));
-  const up = (rowsOf('c_upgrades') || []).filter((d) => d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep' && !isGot(d)).slice(0, 3);
-  if (up.length) {
-    out.push('Next up:');
-    up.forEach((d) => {
-      const g = typeof d.gain_map === 'number' ? ' (' + signPct(d.gain_map) + ' DPS)' : typeof d.gain_ehp === 'number' ? ' (' + signPct(d.gain_ehp) + ' EHP)' : '';
-      out.push('- ' + d.upgrade + g);
-    });
-  }
-  return out.join('\n');
-}
-document.querySelectorAll('#char-share').forEach((b) => b.addEventListener('click', () => copyText(summaryText(), 'Summary copied: paste it anywhere.')));
+// ----- Copy summary in the character header: the same text as Progress's Copy a build summary
+document.querySelectorAll('#char-share').forEach((b) => b.addEventListener('click', () => copyText(buildSummary(), 'Summary copied: paste it anywhere.')));
 
 // ----- Analysis finished: a notice when a character's analysis completes while the page is open
 let doneSeen = null;
@@ -139,3 +117,17 @@ dash.onData(() => {
   doneSeen = now;
 });
 document.addEventListener('visibilitychange', () => { try { if (!document.hidden) document.title = document.title.replace(/^\u2713 /, ''); } catch (e) { /* optional */ } });
+
+// ----- Paper doll: the best open upgrade for a slot (not ticked off), as a gain badge on its tile
+function slotBest(slot, up) {
+  const s = String(slot || '').toLowerCase();
+  let best = null;
+  (up || []).forEach((u) => {
+    if (u.cost === 'Done' || u.cost === 'Skip' || u.cost === 'Keep' || isGot(u)) return;
+    const us = String(u.slot || '').toLowerCase();
+    if (!us || !(us === s || (us === 'ring' && /^ring/.test(s)) || (us === 'body armour' && s === 'body armour'))) return;
+    const g = Math.max(typeof u.gain_map === 'number' ? u.gain_map : 0, typeof u.gain_ehp === 'number' ? u.gain_ehp : 0);
+    if (g > 0 && (!best || g > best.g)) best = { g, u };
+  });
+  return best;
+}

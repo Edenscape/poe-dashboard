@@ -1,5 +1,5 @@
 {
- "version": "2026-12-20T13:24:29Z",
+ "version": "2026-12-20T14:14:23Z",
  "origin_slug": "75fcd5a4-11ae-44eb-a6fe-172c345d4928",
  "origin_url": "https://claude.ai/artifact/Fa3Bx4ezu4ntCkEJmwDQeB",
  "files": [
@@ -7,6 +7,7 @@
   "craft.css",
   "art.js",
   "main.js",
+  "more.js",
   "craft_engine.js",
   "craft_app.js",
   "index.html"

@@ -354,7 +354,8 @@ dash.draw('upg_body', (tb) => {
   tb.replaceChildren();
   if (!r) return;
   const hideIt = hideDone();
-  r.forEach((d) => {
+  const fk = focusKey(), offF = (d) => ((fk === 'map' && d.fits === 'boss') || (fk === 'boss' && d.fits === 'map') ? 1 : 0);
+  r.slice().sort((a, b) => offF(a) - offF(b)).forEach((d) => {
     if (!upgShown(d)) return;
     if (hideIt && UPG_F !== 'Keep' && (d.cost === 'Done' || d.cost === 'Skip')) return;
     const tr = make('tr', d.do_now ? 'pg-hot' : (d.cost === 'Skip' || d.cost === 'Done') ? 'pg-skip' : '');
@@ -639,6 +640,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     if (pic) { b.classList.add('nj-hasart'); const im = make('img'); im.src = pic; im.alt = ''; im.draggable = false; b.append(im); }
     else b.innerHTML = '<svg viewBox="0 0 64 64" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">' + (ICONS[it.icon] || ICONS.jewel) + '</svg>';
     if (it.priority === 'High') b.append(make('span', 'nj-dot'));
+    if (typeof slotBest === 'function') { const sb = slotBest(it.slot, up); if (sb) { const t = make('span', 'nj-tgain ' + (sb.g >= 10 ? 'hi' : sb.g >= 4 ? 'mid' : 'lo'), '+' + (sb.g < 10 ? sb.g.toFixed(1) : Math.round(sb.g)) + '%'); t.title = 'Best open upgrade: #' + sb.u.rank + ' ' + sb.u.upgrade; b.append(t); b.title = it.name + ' \u2014 best open upgrade +' + sb.g.toFixed(1) + '%'; } }
     b.addEventListener('mouseenter', () => showDetail(it));
     b.addEventListener('focus', () => showDetail(it));
     b.addEventListener('mouseleave', () => showDetail(sel()));

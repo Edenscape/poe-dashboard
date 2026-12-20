@@ -350,7 +350,7 @@ function uniqChips(d, texts) {
 }
 
 // ----- Arrange the Overview tab: hide sections or move them, per character (saved in your settings)
-const OV_SECS = [['sec-glance', 'At a glance'], ['sec-donext', 'Do next'], ['sec-progress', 'Progress'], ['kpis', 'Headline numbers'], ['sec-gear', 'Equipment'], ['sec-res', 'Stats'], ['sec-defence', 'The biggest hit you survive']];
+const OV_SECS = [['sec-glance', 'At a glance'], ['sec-donext', 'Do next'], ['sec-boss', 'Before a boss'], ['sec-progress', 'Progress'], ['kpis', 'Headline numbers'], ['sec-gear', 'Equipment'], ['sec-res', 'Stats'], ['sec-defence', 'The biggest hit you survive']];
 function ovLayout() {
   const c = charSet() || {};
   const hide = Array.isArray(c.ov_hide) ? c.ov_hide : [];

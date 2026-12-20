@@ -1086,3 +1086,43 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
 .nj-bplan .nj-bmeta { color: var(--fg-2); font-size: 13px; }
 .nj-bplan .nj-fits { margin-left: 6px; }
 .chip.cr-stale { border-color: var(--color-warn, #d93); color: var(--color-warn, #d93); }
+
+/* ----- 21 Dec 2026, second batch: focus switch, before a boss, then and now, compare, price alerts, slot gains, phone */
+.nj-fswitch { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; flex-wrap: wrap; }
+.nj-fsw-l { font-size: 12px; color: var(--fg-2); margin-right: 4px; }
+.nj-fsw { padding: 3px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--fg-2); font: inherit; font-size: 12px; cursor: pointer; }
+.nj-fsw.on { border-color: var(--acc); background: var(--acc); color: var(--acc-ink, #fff); font-weight: 600; }
+.nj-bcheck { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.nj-bcheck li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; align-items: start; line-height: 1.45; }
+.nj-bc-mark { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; font-weight: 700; border: 1px solid var(--line-strong); color: var(--fg-2); }
+.nj-bc-ok .nj-bc-mark { border-color: var(--color-good, #3c9); color: var(--color-good, #3c9); }
+.nj-bc-bad .nj-bc-mark { border-color: var(--color-bad, #e55); color: var(--color-bad, #e55); }
+.nj-bc-warn .nj-bc-mark { border-color: var(--color-warn, #d93); color: var(--color-warn, #d93); }
+.nj-bc-note { color: var(--fg-2); font-size: 13px; }
+.nj-tn-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0 8px; font-size: 13px; color: var(--fg-2); }
+.nj-tntbl, .nj-cmptbl { width: 100%; }
+.nj-tngear { margin: 4px 0; padding-left: 20px; font-size: 13px; }
+.nj-cmp-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.nj-cmp-vs { color: var(--fg-2); font-size: 12px; }
+.nj-cmptbl td { vertical-align: top; }
+.nj-cmpgear td:first-child { color: var(--fg-2); }
+.nj-cmpbase { color: var(--fg-2); font-size: 12px; }
+.nj-palerts { margin: 10px 0; padding: 10px 14px; border-left: 3px solid var(--color-good, #3c9); }
+.nj-pa-h { font-weight: 650; margin-bottom: 4px; }
+.nj-pa { margin: 4px 0 8px; padding-left: 20px; }
+.nj-pa li { margin: 2px 0; }
+.nj-pa-drop { color: var(--color-good, #3c9); font-weight: 600; }
+.nj-tile { position: relative; }
+.nj-tgain { position: absolute; right: 2px; bottom: 2px; padding: 0 4px; border-radius: 6px; font-size: 10px; font-weight: 700; line-height: 15px; background: rgba(0,0,0,.6); color: #ddd; pointer-events: none; }
+.nj-tgain.hi { background: var(--color-good, #2a8); color: #fff; }
+.nj-tgain.mid { background: rgba(60,160,110,.55); color: #fff; }
+@media (max-width: 600px) {
+  .nj-cards { grid-template-columns: 1fr !important; }
+  .nj-panel { padding-left: 10px; padding-right: 10px; }
+  .nj-hcols { flex-wrap: wrap; gap: 6px; }
+  .nj-btns { flex-wrap: wrap; }
+  .nj-eq { grid-template-columns: 1fr !important; }
+  .nj-vchart { overflow-x: auto; }
+  .nj-cmptbl, .nj-tntbl { font-size: 13px; }
+  #sec-tree, #sec-value .pg-sub { font-size: 13px; }
+}

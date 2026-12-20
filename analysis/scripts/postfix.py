@@ -54,7 +54,12 @@ if a.current:
         def point(an):
             d = an.get('detail') or {}; k = d.get('kpis') or {}
             ph = next((x.get('max_hit') for x in d.get('defence') or [] if 'phys' in str(x.get('type', '')).lower()), None)
-            return {'at': an.get('done_at'), 'sus_dps': k.get('sustainable_dps'), 'ehp': k.get('ehp'), 'life': k.get('life'), 'phys': ph} if an.get('done_at') and k.get('sustainable_dps') is not None else None
+            if not (an.get('done_at') and k.get('sustainable_dps') is not None): return None
+            gear = {c.get('slot'): c.get('item') for c in d.get('coverage') or [] if str(c.get('area', '')).startswith('Gear') and c.get('slot') and c.get('item')}
+            p = {'at': an.get('done_at'), 'sus_dps': k.get('sustainable_dps'), 'sheet_dps': k.get('sheet_dps'), 'ehp': k.get('ehp'), 'life': k.get('life'), 'phys': ph}
+            if cur.get('level'): p['level'] = cur.get('level')
+            if gear: p['gear'] = gear   # the dashboard's Then and now compares these slot by slot
+            return p
         for an in (old, doc.get('analysis', {})):   # the previous analysis too, if history never had it
             pt = point(an)
             if pt and not any(x.get('at') == pt['at'] for x in h): h.append(pt)

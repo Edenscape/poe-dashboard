@@ -55,7 +55,12 @@
     </section>
 
     <p class="pg-note nj-homemsg" id="home-msg" data-draw="home_msg" aria-live="polite"></p>
+    <div class="nj-panel nj-palerts" data-draw="price_alerts" data-source="uniq_prices uploads maindoc settings budget" aria-live="polite" hidden></div>
     <div class="nj-cards" data-draw="home_cards" data-source="roster">—</div>
+    <details class="nj-panel nj-log" id="home-compare">
+      <summary class="nj-log-sum"><span class="nj-log-title">Compare two characters</span></summary>
+      <div class="nj-pb" data-draw="compare" data-source="roster uploads maindoc">—</div>
+    </details>
   </div>
 
   <div class="nj-view" id="view-char" data-view="char" hidden>
@@ -92,6 +97,7 @@
     </div>
     <div class="nj-hact">
       <div class="nj-btns"><button type="button" class="nj-btn" id="char-analyse">Analyse</button><button type="button" class="nj-btn nj-ghost" id="code-open">Update code</button><button type="button" class="nj-btn nj-ghost" id="char-share" title="Copy a short summary of this character: stats and the next three upgrades">Copy summary</button><button type="button" class="nj-btn nj-ghost nj-refresh" id="dash-refresh" title="Reload every table on this page from the dashboard store">Refresh</button></div>
+      <div class="nj-fswitch" role="group" aria-label="Playing for" data-draw="focus_switch" data-source="settings">—</div>
       <small class="nj-rmsg" id="dash-refresh-msg" data-draw="refresh_msg" data-source="c_run" aria-live="polite">—</small>
       <div class="nj-btns" data-for="file" data-draw="links" data-source="c_run">—</div>
     </div>
@@ -133,6 +139,11 @@
     </div>
   </section>
 
+  <section class="nj-panel" id="sec-boss">
+    <h2 class="pg-h2">Before a boss</h2>
+    <div class="nj-pb" data-draw="boss_check" data-source="uploads maindoc c_checks c_coverage">—</div>
+  </section>
+
   <section class="nj-panel" id="sec-progress">
     <h2 class="pg-h2">Progress</h2>
     <div class="nj-pb">
@@ -140,6 +151,10 @@
       <details class="nj-changes" id="what-changed">
         <summary>What changed <span class="nj-chsum" data-draw="changes_sum" data-source="uploads maindoc">—</span></summary>
         <div data-draw="changes" data-source="uploads maindoc c_treemap">—</div>
+      </details>
+      <details class="nj-changes" id="then-now">
+        <summary>Then and now</summary>
+        <div data-draw="then_now" data-source="uploads maindoc">—</div>
       </details>
       <div class="nj-nextfoot"><button type="button" class="pg-btn" id="copy-summary">Copy a build summary</button> <span class="pg-note" data-draw="copy_msg" aria-live="polite"></span></div>
     </div>
@@ -804,5 +819,6 @@
 </div>
 <script src="art.js"></script>
 <script src="main.js"></script>
+<script src="more.js"></script>
 <script src="craft_engine.js"></script>
 <script src="craft_app.js"></script>
