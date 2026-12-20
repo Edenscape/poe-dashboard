@@ -5,8 +5,13 @@ usage: assemble.py --mods <run_modules out_dir> --plan plan.json --measured meas
                    [--whatif whatif.json] [--budget 100] [--code-file code.txt] [--prev-analysis prev.json] --out doc.json
 
 plan.json adds to stack_plan.py's keys:
+ "coverage": [ {"area": "Gear|Charms and flasks|Skills", "slot": "Belt | Charm 1 | War Banner", "item": "what is there now",
+                "verdict": "Upgrade|Option|Keep|Empty|Drop", "note": "why, in a sentence (uniques considered, trigger, trade-off)", "rank": <upgrade row rank or null>}, ...],
  "rows": [ {"key": "<a step or alone key, for measured gains>", "upgrade": "...", "slot": "Gloves", "cost": "Free|Points|Gear|Keep|Skip|Cheap",
             "do_now": true, "detail": "prose; {dps} {ehp} {sus} {prev_sus} are filled from the measurement",
+            "why": "why this pick for this build, beyond the number (what it fixes, why it beats the alternatives)",
+            "tradeoff": "what it costs or gives up, and when not to take it (mapping vs bosses, defence vs damage)",
+            "fits": "map|boss|both",                         # who it helps: the page flags boss-only picks for mappers
             "ladder": "+ Gloves: 16% attack speed",          # steps only: the plan line on the Upgrades tab
             "cap": 20,                                         # gear: budget share in div (a cap, never a price)
             "links": [{"label": "16%+ attack speed, +2 melee, 100+ life", "cat": "gloves",
@@ -22,13 +27,15 @@ Writes {"analysis": {...}} ready for db_write_files merge (status done, hashes, 
 import argparse, base64, datetime, json, os, re, subprocess, sys
 ap = argparse.ArgumentParser()
 for k in ('--mods', '--plan', '--measured', '--poe2', '--out'): ap.add_argument(k, required=True)
-ap.add_argument('--whatif'); ap.add_argument('--budget', type=float, default=100); ap.add_argument('--code-file'); ap.add_argument('--config-json', default='{}')
+ap.add_argument('--whatif'); ap.add_argument('--budget', type=float, default=100); ap.add_argument('--code-file'); ap.add_argument('--prev-code-file', help='the code the previous analysis measured (analysis.code_analysed before this run)'); ap.add_argument('--config-json', default='{}')
+ap.add_argument('--buffs-off', default='', help='Spirit buffs the player marked off, comma separated (the doc\'s buffs_off)')
 ap.add_argument('--engine', default='poe2brain 0.10.0 with Path of Building 2 (01b8050), offline (no live trade prices)')
-a = ap.parse_args(); here = os.path.dirname(os.path.abspath(__file__))
+a = ap.parse_args(); a.buffs_off = [b.strip() for b in a.buffs_off.split(',') if b.strip()]; here = os.path.dirname(os.path.abspath(__file__))
 def J(n):
     try: return json.load(open(os.path.join(a.mods, n + '.json')))
     except Exception: return None
 L, A, H, S, SU = J('load'), J('audit'), J('hcaudit'), J('spirit'), J('supports')
+X = open(os.path.join(a.mods, 'build_used.xml')).read() if os.path.exists(os.path.join(a.mods, 'build_used.xml')) else None
 ND = {u['name']: u for u in (J('nodes_dps') or {}).get('upgrades', [])}
 NE = {u['name']: u for u in (J('nodes_ehp') or {}).get('upgrades', [])}
 P, M = json.load(open(a.plan)), json.load(open(a.measured))
@@ -70,6 +77,11 @@ for i, r in enumerate(P['rows'], 1):
     else:
         row['gain_dps'], row['gain_ehp'] = r.get('gain_dps', '\u2014'), r.get('gain_ehp', '\u2014'); ex = {}
     row['detail'] = fill(r.get('detail', ''), ex)
+    # the reasoning the player asked for (20 Dec 2026): why this pick for this build, what it costs or gives up, and
+    # whether it helps mapping, bosses or both. Required on every row that is not Done or Keep.
+    for k in ('why', 'tradeoff'):
+        if r.get(k): row[k] = fill(r[k], ex)
+    if r.get('fits') in ('map', 'boss', 'both'): row['fits'] = r['fits']
     if r.get('links'): row['links'] = links(r)
     rows.append(row)
     if r.get('key') in steps:
@@ -83,8 +95,31 @@ checks = []
 for k in ('fire', 'cold', 'lightning'):
     v, o = L[k + '_resist'], ov(k); checks.append({'check': k.capitalize() + ' resistance', 'area': 'Resists', 'value': v, 'target': 75, 'unit': '%', 'over_cap': o if v >= 75 else 0, 'status': 'ok' if v >= 75 and o >= 10 else 'warn', 'note': ('Capped, %d over the cap.' % o) if v >= 75 else '%d short of the cap.' % (75 - v)})
 checks.append({'check': 'Chaos resistance', 'area': 'Resists', 'value': L['chaos_resist'], 'target': 75, 'unit': '%', 'status': 'ok' if L['chaos_resist'] >= 75 else 'warn', 'note': 'Chaos max hit %s.' % f(mh['chaos'])})
+# Attributes per weapon set (weapon_sets.py): PoB adds every gem's requirement to the set it measures, also gems used
+# only in another set, so a set-3 warcry reads as an unmet requirement on set 1. Each set is judged on its own.
+WS = {}
+if X:
+    _ws = os.path.join(a.mods, 'weapon_sets.json')
+    _cmd = [sys.executable, '-X', 'utf8', os.path.join(here, 'weapon_sets.py'), '--poe2', a.poe2, '--xml', os.path.join(a.mods, 'build_used.xml'), '--out', _ws]
+    if a.buffs_off and os.path.exists(os.path.join(a.mods, 'build_all_on.xml')): _cmd += ['--all-on-xml', os.path.join(a.mods, 'build_all_on.xml'), '--buffs-off', ','.join(a.buffs_off)]
+    subprocess.run(_cmd, capture_output=True)
+    try: WS = json.load(open(_ws))
+    except Exception: WS = {}
+SETS = WS.get('sets') or []
+attr_ok = True
 for k, nm in (('str', 'Strength'), ('dex', 'Dexterity'), ('int', 'Intelligence')):
-    h, q = L[k + '_total'], L['req_' + k]; checks.append({'check': nm, 'area': 'Attributes', 'value': h, 'target': q, 'unit': '', 'status': 'bad' if h < q else 'warn' if h - q <= 5 else 'ok', 'note': ('%d short.' % (q - h)) if h < q else '%d spare.' % (h - q)})
+    if SETS:
+        need = [x for x in SETS if (x[k][1] or 0) > 0]
+        bind = min(need, key=lambda x: x[k][0] - x[k][1]) if need else SETS[0]
+        h, q = bind[k]
+        per = '; '.join('set %d: %d of %d%s' % (x['set'], x[k][0], x[k][1], (' (' + ', '.join(x['only']) + ')') if x['only'] and x is bind else '') for x in SETS)
+        note = (('%d short in weapon set %d. ' % (q - h, bind['set'])) if h < q else ('%d spare in weapon set %d, the tightest. ' % (h - q, bind['set']))) + 'Each set only needs its own: ' + per + '.'
+        checks.append({'check': nm, 'area': 'Attributes', 'value': h, 'target': q, 'unit': '', 'weapon_set': bind['set'], 'per_set': [{'set': x['set'], 'have': x[k][0], 'need': x[k][1]} for x in SETS],
+                       'status': 'bad' if h < q else 'warn' if h - q <= 5 else 'ok', 'note': note})
+    else:
+        h, q = L[k + '_total'], L['req_' + k]
+        checks.append({'check': nm, 'area': 'Attributes', 'value': h, 'target': q, 'unit': '', 'status': 'bad' if h < q else 'warn' if h - q <= 5 else 'ok', 'note': ('%d short.' % (q - h)) if h < q else '%d spare.' % (h - q)})
+    attr_ok = attr_ok and checks[-1]['status'] != 'bad'
 checks.append({'check': 'Spirit used', 'area': 'Resources', 'value': L['spirit_reserved'], 'target': L['spirit_total'], 'unit': '', 'status': 'ok' if L['spirit_reserved'] <= L['spirit_total'] else 'bad', 'note': ', '.join('%s %s' % (b['label'], b['total_reserved']) for b in S['spirit_breakdown']) + '.'})
 if not L.get('mana_sustainable', True):
     checks.append({'check': 'Mana per second, regen against cost', 'area': 'Resources', 'value': round(L['mana_regen'], 1), 'target': round(L['mana_per_second_cost'], 1), 'unit': '/s', 'status': 'warn', 'note': 'The main skill costs %s Mana a use at %.2f uses a second.' % (f(L['mana_cost']), L['attack_cast_speed'])})
@@ -105,6 +140,7 @@ for c in checks:
 rk = {'critical': 0, 'high': 1, 'medium': 2, 'info': 3}
 clip = lambda t, n: (lambda s: s if len(s) <= n else s[:n].rsplit(' ', 1)[0].rstrip(' ,;:.') + '\u2026')(' '.join(str(t).split()))
 risks = [{'severity': r['severity'], 'title': r['title'], 'summary': clip(r['summary'], 260), 'mitigation': clip(r.get('mitigation', ''), 200)} for r in sorted(H['rip_risks'], key=lambda r: rk.get(r['severity'], 9))]
+if SETS and attr_ok: risks = [r for r in risks if not r['title'].startswith('Unmet Attribute Requirements')]
 
 vs = {x['skill_name']: round(x['value_score']) for x in S['selected_skills']}
 skills = [{'skill': L['main_skill'], 'kind': 'Main attack', 'supports': ', '.join(x['name'] for x in SU['current_support_impacts']), 'spirit_cost': None, 'spirit_now': 0, 'spirit_rec': 0, 'verdict': 'Keep',
@@ -116,6 +152,11 @@ for b in S['spirit_breakdown']:
 _buffs = [r for r in skills if r['kind'] == 'Spirit buff']
 if _buffs and L.get('spirit_total') and L['spirit_total'] >= sum(r['spirit_now'] or 0 for r in _buffs):
     for r in _buffs: r['verdict'], r['spirit_rec'] = 'Keep', r['spirit_now']
+for name in a.buffs_off:  # switched off on the dashboard: prep_build.py measured without them
+    if name in {r['skill'] for r in skills}: continue
+    cost = WS.get('buff_costs', {}).get(name)
+    skills.append({'skill': name, 'kind': 'Spirit buff', 'supports': '', 'spirit_cost': cost, 'spirit_now': 0, 'spirit_rec': 0, 'verdict': 'Off', 'buff_off': True,
+                   'note': N.get('skills', {}).get(name) or ('You have it switched off, so every number here is without it.' + (' It costs %s Spirit.' % cost if cost else ''))})
 nb = S.get('next_breakpoint') or {}
 if nb.get('target_skill') and nb['target_skill'] not in {r['skill'] for r in skills}: skills.append({'skill': nb['target_skill'], 'kind': 'Spirit buff, not in your file', 'supports': '', 'spirit_cost': nb.get('target_skill_cost'), 'spirit_now': 0, 'spirit_rec': 0, 'verdict': 'Option', 'note': N.get('skills', {}).get(nb['target_skill']) or 'Needs %s more Spirit. %s' % (nb.get('additional_spirit_needed'), (nb.get('ways_to_gain') or [''])[0])})
 supports = [{'name': x['name'], 'contribution_pct': round(x['dps_contribution_pct'], 1), 'note': N.get('supports', {}).get(x['name']) or (('Without it DPS falls %.1f%%.' % abs(x['dps_loss_pct'])) if x['dps_contribution_pct'] else 'PoB shows no change from removing it.')} for x in SU['current_support_impacts']]
@@ -127,7 +168,6 @@ def plist(D, key):
         g = ('%s %s (sustainable)' % (sp(al['dps_pct'] if key == 'dps' else al['ehp_pct']), 'DPS' if key == 'dps' else 'EHP')) if al else '%s per point on the sheet' % sp(u['per_point_pct'])
         out.append({'name': n, 'points': u['path_dist'], 'stats': '; '.join(u['stats'][:3]), 'gain': g, 'gold': u.get('respec_gold_if_swapped')})
     return out
-X = open(os.path.join(a.mods, 'build_used.xml')).read() if os.path.exists(os.path.join(a.mods, 'build_used.xml')) else None
 tree = {'rows': [{'label': 'Notables taken', 'points': len(L['notables']), 'note': ', '.join(L['notables'])}, {'label': 'Ascendancy notables', 'points': len(L['ascendancy_notables']), 'note': ', '.join(L['ascendancy_notables'])}]}
 if pts: tree['rows'].insert(0, {'label': 'Points allocated', 'points': pts['in_code'], 'note': 'In your code.' + (' PoB drops %s on load; their effects are counted as custom modifiers.' % ', '.join(pts['dropped']) if pts.get('dropped') else '')})
 
@@ -151,6 +191,17 @@ detail = {'built_at': now, 'basis': 'Sustainable Pinnacle setup unless a row say
           'ladder': ladder, 'checks': checks, 'risks': risks, 'skills': skills, 'supports': supports, 'upgrades': rows, 'tree': tree,
           'passives_defence': plist(NE, 'ehp'), 'passives_damage': plist(ND, 'dps'), 'extra': EX}
 if X: detail['tree_nodes'] = [int(i) for i in re.search(r'<Spec [^>]*nodes="([^"]*)"', X).group(1).split(',') if i]
+# Everything checked (asked 20 Dec 2026): every equipped slot (charms and flasks too) and every skill group gets a verdict.
+COV = []
+for c in P.get('coverage') or []:
+    COV.append({'area': c.get('area', ''), 'slot': c.get('slot', ''), 'item': c.get('item', ''), 'verdict': c.get('verdict', 'Keep'),
+                'note': fill(c.get('note', ''), {}), 'rank': c.get('rank')})
+_cin = os.path.join(a.mods, 'coverage_input.json')
+if os.path.exists(_cin):
+    _ci = json.load(open(_cin)); _have = {c['slot'] for c in COV}
+    _miss = [s_ for s_ in _ci.get('slots', []) if s_ not in _have] + [g[1] for g in _ci.get('groups', []) if g[1] not in _have]
+    if _miss: print('WARNING coverage has no verdict for: ' + ', '.join(_miss), file=sys.stderr)
+detail['coverage'] = COV
 if a.whatif: detail['whatif'] = json.load(open(a.whatif))
 def fnv(s):
     h = 0x811c9dc5; b = s.encode('utf-16-le')
@@ -159,8 +210,14 @@ def fnv(s):
 cfg = json.loads(a.config_json or '{}')
 an = {'status': 'done', 'done_at': now, 'engine': a.engine, 'budget_used': '%g divine, from the dashboard budget setting' % a.budget,
       'config_hash': fnv(json.dumps(sorted(cfg.items()), separators=(',', ':'))), 'headline': fill(T.get('headline', '')), 'findings': [fill(s) for s in T.get('findings', [])],
-      'detail': detail, 'progress': {'__delete__': True}}
-if a.code_file: an['code_hash'] = fnv(open(a.code_file).read())
+      'detail': detail, 'buffs_off': sorted(a.buffs_off), 'progress': {'__delete__': True}}
+if a.code_file:
+    _code = open(a.code_file).read()
+    an['code_hash'] = fnv(_code)
+    an['code_analysed'] = _code  # the dashboard diffs it against the next code and the next analysis ("What changed")
+if a.prev_code_file and os.path.exists(a.prev_code_file):
+    _pc = open(a.prev_code_file).read().strip()
+    if _pc and (not a.code_file or _pc != _code): an['prev_code'] = _pc
 json.dump({'analysis': an}, open(a.out, 'w'), ensure_ascii=False)
 print('%d bytes; %d rows, %d ladder steps, %d checks' % (len(json.dumps(an)), len(rows), len(ladder), len(checks)))
 for r in rows: print(' %2d %-48s %-6s %8s %8s%s' % (r['rank'], r['upgrade'][:48], r['cost'], r['gain_dps'], r['gain_ehp'], '  ' + r['detail_warn'] if r.get('detail_warn') else ''))

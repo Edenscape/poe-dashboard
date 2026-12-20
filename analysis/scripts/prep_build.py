@@ -1,7 +1,7 @@
 """prep_build.py: turn a dashboard PoB code (or XML) into an XML this poe2brain/PoB version reads correctly, and prove it
 gives stable numbers.
 
-usage: prep_build.py --poe2 <poe2> --out <dir> (--code-file <file> | --xml <file>) [--prev-code-file <file>] [--skill-group N]
+usage: prep_build.py --poe2 <poe2> --out <dir> (--code-file <file> | --xml <file>) [--prev-code-file <file>] [--skill-group N] [--buffs-off "A,B"]
 
 Writes <dir>/build.xml and <dir>/prep.json (fixes applied, quest keys it could not read, the drift test, the load stats).
 Fixes, each applied only when the export needs it (newer PoB exports, from about Dec 2026):
@@ -21,6 +21,7 @@ from fresh import exe, load_path, tmp
 ap = argparse.ArgumentParser()
 ap.add_argument('--poe2', required=True); ap.add_argument('--out', required=True)
 ap.add_argument('--code-file'); ap.add_argument('--xml'); ap.add_argument('--prev-code-file'); ap.add_argument('--skill-group')
+ap.add_argument('--buffs-off', default='', help="Spirit buffs the player switched off on the dashboard (the doc's buffs_off), comma separated")
 a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
 def dec(c):
     c = c.strip().replace('-', '+').replace('_', '/'); c += '=' * (-len(c) % 4)
@@ -58,6 +59,22 @@ if newq:
         x = x[:j] + '\n' + '\n'.join(carried) + x[j:]; fixes.append('quest choices carried over from the previous code (%d)' % len(carried))
     else:
         unread = newq
+off = [b.strip() for b in a.buffs_off.split(',') if b.strip()]
+if off:
+    # the game's export cannot say which Spirit buffs are running, so the player marks them on the dashboard; a buff marked
+    # off is switched off here (its whole gem group), so DPS, EHP and Spirit are measured without it.
+    # build_all_on.xml keeps the build as exported, for the buffs' Spirit costs (weapon_sets.py).
+    open(os.path.join(a.out, 'build_all_on.xml'), 'w').write(x)
+    done = []
+    def _off(m):
+        names = re.findall(r'nameSpec="([^"]*)"', m.group(0))
+        if names and names[0].replace('&apos;', "'") in off:
+            done.append(names[0]); return m.group(0).replace('enabled="true"', 'enabled="false"')
+        return m.group(0)
+    x = re.sub(r'<Skill [^>]*>.*?</Skill>', _off, x, flags=re.S)
+    fixes.append('Spirit buffs switched off as marked on the dashboard: ' + (', '.join(sorted(set(done))) or 'none found'))
+    missing = [b for b in off if b not in {n.replace('&apos;', "'") for n in done}]
+    if missing: fixes.append('marked off but not in this build: ' + ', '.join(missing))
 open(os.path.join(a.out, 'build.xml'), 'w').write(x)
 
 def audit(slot):

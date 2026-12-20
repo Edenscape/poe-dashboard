@@ -993,3 +993,82 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
 .nj-dangerrow { margin-top: 10px; border-top: 1px solid color-mix(in srgb, var(--color-bad) 30%, transparent); padding-top: 12px; }
 .nj-dangerrow .nj-remove { color: #f19a93; border-color: color-mix(in srgb, var(--color-bad) 45%, transparent); }
 .nj-dangerrow .nj-remove.nj-armed { color: #fff; background: var(--color-bad); border-color: var(--color-bad); }
+/* upgrade reasons: why, trade-off, and who a pick helps */
+.nj-why { margin-top: 6px; display: grid; gap: 3px; font-size: 12.5px; color: var(--fg-2); }
+.nj-why p { margin: 0; }
+.nj-why b, .nj-nwhy b { color: var(--fg); font-weight: 600; }
+.nj-nwhy { margin-top: 3px; }
+.nj-fits { justify-self: start; display: inline-block; padding: 1px 9px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 11px; color: var(--fg-2); white-space: nowrap; }
+.nj-fits-both { border-color: var(--accent-line); color: var(--acc-hi); }
+.nj-fits-off { border-color: var(--color-warn); color: var(--color-warn); }
+/* Spirit buff on/off switch on a skill card */
+.nj-bufft { margin-left: auto; padding: 2px 11px; font: inherit; font-size: 11.5px; font-weight: 600; color: var(--fg-3); background: transparent; border: 1px solid var(--line-strong); border-radius: 999px; cursor: pointer; }
+.nj-bufft-on { color: var(--acc-ink); background: var(--acc); border-color: var(--acc); }
+.nj-bufft:hover { border-color: var(--accent-line); }
+.nj-bufft:disabled { opacity: .5; cursor: default; }
+.nj-v-off { opacity: .72; }
+.nj-covrank { margin-left: 4px; font-size: 11.5px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+#cov-fold { margin-top: 12px; }
+/* ----- quality of life (21 Dec 2026): toast, shortcuts card, what's new badge, copy link ----- */
+.nj-toast { position: fixed; left: 50%; bottom: 22px; z-index: 60; max-width: min(92vw, 520px); padding: 9px 16px; border-radius: 10px; background: var(--fg); color: var(--bg, #111); font-size: 13.5px; line-height: 1.4; box-shadow: 0 6px 24px rgba(0,0,0,.28); opacity: 0; pointer-events: none; transform: translate(-50%, 8px); transition: opacity .18s, transform .18s; }
+.nj-toast.on { opacity: 1; transform: translate(-50%, 0); }
+.nj-keys { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.45); }
+.nj-keys[hidden] { display: none; }
+.nj-keys-box { width: min(480px, 100%); max-height: 86vh; overflow: auto; padding: 18px 20px; border-radius: 14px; background: var(--nj-card, var(--bg, #16161c)); border: 1px solid var(--line-strong); box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+.nj-keys-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.nj-keys-head .pg-h2 { margin: 0; }
+.nj-keys-dl { display: grid; grid-template-columns: max-content 1fr; gap: 7px 14px; margin: 0 0 12px; font-size: 13.5px; }
+.nj-keys-dl dt { white-space: nowrap; }
+.nj-keys-dl dd { margin: 0; color: var(--fg-2); }
+.nj-keys kbd, .nj-keysbtn kbd { display: inline-block; min-width: 1.5em; padding: 1px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; font: 600 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; text-align: center; color: var(--fg); background: transparent; }
+.nj-keysbtn { margin-left: 8px; }
+.nj-newwrap:empty { display: none; }
+.nj-newbadge { padding: 4px 11px; border: 1px solid var(--acc); border-radius: 999px; background: transparent; color: var(--acc-hi, var(--acc)); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.nj-newbadge:hover { background: var(--acc); color: var(--acc-ink, #fff); }
+.nj-copylink { margin-left: 4px; padding: 0 7px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--fg-3); font: inherit; font-size: 11px; line-height: 1.6; cursor: pointer; }
+.nj-copylink:hover { color: var(--fg); border-color: var(--accent-line, var(--acc)); }
+@media (prefers-reduced-motion: reduce) { .nj-toast { transition: none; } }
+/* ----- 21 Dec 2026: Craft this, unique prices, What changed, Arrange this tab, stacked upgrade cards ----- */
+.nj-craftbtn { display: inline-block; margin: 6px 0 0; padding: 2px 10px; border: 1px solid var(--acc); border-radius: 999px; background: transparent; color: var(--acc-hi, var(--acc)); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.nj-craftbtn:hover { background: var(--acc); color: var(--acc-ink, #fff); }
+.nj-uqrow { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-top: 6px; }
+.nj-uqp { display: inline-flex; align-items: baseline; gap: 3px; padding: 1px 8px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 11.5px; color: var(--fg-2); white-space: nowrap; }
+.nj-uqp b { color: var(--fg); font-variant-numeric: tabular-nums; }
+.nj-th .nj-uqp { margin-top: 6px; }
+.nj-uqper { padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--acc-hi, var(--acc)); border: 1px solid var(--accent-line, var(--acc)); white-space: nowrap; }
+.nj-changes { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 10px; }
+.nj-changes > summary { cursor: pointer; font-weight: 600; }
+.nj-chsum { font-weight: 400; color: var(--fg-3); font-size: 12.5px; margin-left: 6px; }
+.nj-chset { margin-top: 10px; }
+.nj-chh { margin: 0 0 4px; font-size: 13px; color: var(--fg-2); }
+.nj-chnums { margin: 0 0 6px; font-size: 13px; }
+.nj-chlist { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; }
+.nj-chlist li { margin: 2px 0; }
+.nj-userhide { display: none !important; }
+.nj-tab.on.nj-ordered { display: flex; flex-direction: column; }
+.nj-ovlist { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 4px; max-width: 460px; }
+.nj-ovrow { display: flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.nj-ovname { flex: 1; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.nj-ovmv { width: 28px; height: 26px; border: 1px solid var(--line-strong); border-radius: 6px; background: transparent; color: var(--fg); cursor: pointer; }
+.nj-ovmv:disabled { opacity: .35; cursor: default; }
+@media (max-width: 680px) {
+  #upgrades-table thead { display: none; }
+  #upgrades-table, #upgrades-table tbody, #upgrades-table tr, #upgrades-table td { display: block; width: auto; }
+  #upgrades-table tr { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+  #upgrades-table td { padding: 3px 0; border: 0; text-align: left; }
+  #upgrades-table td.pg-num[data-label]::before, #upgrades-table td[data-label="Cost"]::before, #upgrades-table td[data-label="Evidence"]::before { content: attr(data-label) ": "; color: var(--fg-3); font-weight: 400; }
+  #upgrades-table td:first-child { font-weight: 700; color: var(--fg-3); }
+}
+.nj-vchart { position: relative; }
+.nj-vsvg { display: block; overflow: visible; }
+.nj-vax text { fill: var(--fg-3); font-size: 11px; }
+.nj-vax line, .nj-vax path { stroke: var(--line-strong); }
+.nj-vdot { stroke-width: 1.5; }
+.nj-vdot.nj-vdps { fill: var(--acc); stroke: var(--acc); }
+.nj-vdot.nj-vehp { fill: var(--nj-card, var(--bg, #16161c)); stroke: var(--acc); }
+.nj-vlbl { font-size: 9.5px; font-weight: 700; pointer-events: none; }
+.nj-vlbl.nj-vdps { fill: var(--acc-ink, #fff); }
+.nj-vlbl.nj-vehp { fill: var(--fg); }
+.nj-vpt { cursor: default; outline: none; }
+.nj-vpt:focus .nj-vdot, .nj-vpt:hover .nj-vdot { stroke-width: 3; }
+.nj-vtip { position: absolute; z-index: 5; max-width: 220px; padding: 6px 9px; border-radius: 8px; background: var(--fg); color: var(--bg, #111); font-size: 12px; line-height: 1.35; pointer-events: none; transition: opacity .12s; }

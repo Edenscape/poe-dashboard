@@ -1,0 +1,630 @@
+{
+ "version": "2026-12-20T13:24:29Z",
+ "origin_slug": "75fcd5a4-11ae-44eb-a6fe-172c345d4928",
+ "origin_url": "https://claude.ai/artifact/Fa3Bx4ezu4ntCkEJmwDQeB",
+ "files": [
+  "page.css",
+  "craft.css",
+  "art.js",
+  "main.js",
+  "craft_engine.js",
+  "craft_app.js",
+  "index.html"
+ ],
+ "url_marker": "const DASH_URL=\"https://claude.ai/artifact/Fa3Bx4ezu4ntCkEJmwDQeB\"",
+ "assets": [
+  {
+   "name": "asctrees.json",
+   "id": "1f9468f32e5bdebc0ed2408f53dbf6f6",
+   "dataset": "asctrees"
+  },
+  {
+   "name": "configopts.json",
+   "id": "6b7be8028ba2ff0d1ca6bc6f1436ac2a",
+   "dataset": "configopts"
+  },
+  {
+   "name": "cr_g_body_armours.json",
+   "id": "c887e2cd21f136b7a86c8cb10b1e2b15",
+   "dataset": "cr_g_body_armours"
+  },
+  {
+   "name": "cr_g_boots.json",
+   "id": "26c6ee4b0343443fb6ae0d644d5dec9b",
+   "dataset": "cr_g_boots"
+  },
+  {
+   "name": "cr_g_gloves.json",
+   "id": "3a0d7d8c4df37279ed4cecd28b024ee8",
+   "dataset": "cr_g_gloves"
+  },
+  {
+   "name": "cr_g_helmets.json",
+   "id": "5a9048b2659a6755def191532ef0d8b4",
+   "dataset": "cr_g_helmets"
+  },
+  {
+   "name": "cr_g_jewellery.json",
+   "id": "de4a8645363a2af68dba891264d70c6b",
+   "dataset": "cr_g_jewellery"
+  },
+  {
+   "name": "cr_g_jewels.json",
+   "id": "b06f32afd29cece029b18778d3e5b628",
+   "dataset": "cr_g_jewels"
+  },
+  {
+   "name": "cr_g_offhand.json",
+   "id": "d321fa95ca1dca2e7fc0a17080ec58f0",
+   "dataset": "cr_g_offhand"
+  },
+  {
+   "name": "cr_g_weapons1.json",
+   "id": "a256d3fcf671671aea2c0ae562d938e4",
+   "dataset": "cr_g_weapons1"
+  },
+  {
+   "name": "cr_g_weapons2.json",
+   "id": "970a0a5d6bd716a2d460ad4c584225f2",
+   "dataset": "cr_g_weapons2"
+  },
+  {
+   "name": "cr_index.json",
+   "id": "11865998ae1f8665c4d47935f65f1542",
+   "dataset": "cr_index"
+  },
+  {
+   "name": "cr_prices.json",
+   "id": "9ba910ad98115cc40dbfc51c4c0f946f",
+   "dataset": "cr_prices"
+  },
+  {
+   "name": "cr_stats.json",
+   "id": "c681ab3ebfcb4ec13d563aa9a5eb1c98",
+   "dataset": "cr_stats"
+  },
+  {
+   "name": "cr_trade.json",
+   "id": "8992a545d571fee85db1c8bb00a1de52",
+   "dataset": "cr_trade"
+  },
+  {
+   "name": "treemap.json",
+   "id": "dd6c318109d23927f82b712e4a65bc03",
+   "dataset": "treemap"
+  },
+  {
+   "name": "uniques.json",
+   "id": "abc37f920d38d84ee057434aff62966d",
+   "dataset": "uniq_prices"
+  }
+ ],
+ "datasets": [
+  {
+   "id": "asctrees",
+   "doc": {
+    "description": "Every ascendancy\u2019s nodes from Path of Building\u2019s PoE2 tree data, so each character shows its own ascendancy.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "asctrees.json",
+     "url": "{{asset:asctrees}}"
+    },
+    "title": "Ascendancy trees",
+    "updated": {
+     "at": "2026-12-19T06:38:38Z",
+     "by": "Claude"
+    }
+   }
+  },
+  {
+   "id": "budget",
+   "doc": {
+    "description": "The budget you set on the Upgrade next tab, kept just for you.",
+    "source": {
+     "kind": "store",
+     "path": "data/users/me/budget"
+    },
+    "title": "Your divine budget"
+   }
+  },
+  {
+   "id": "changelog",
+   "doc": {
+    "description": "Changes to your builds, this dashboard and the crafting advisor, newest first. Claude adds entries; you can add notes.",
+    "source": {
+     "kind": "store",
+     "path": "data/team/changelog"
+    },
+    "title": "Change log"
+   }
+  },
+  {
+   "id": "checks",
+   "doc": {
+    "description": "Empty in a copy: in the original this holds the owner\u2019s own character.",
+    "schedule": "Rebuilt when you ask Claude to refresh from your PoB file",
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "checks.json",
+     "url": "{{empty}}"
+    },
+    "staleAfterHours": 72,
+    "title": "Build health checks"
+   }
+  },
+  {
+   "id": "configopts",
+   "doc": {
+    "description": "The options of Path of Building\u2019s Configuration tab, with the rule PoB uses to show each one.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "configopts.json",
+     "url": "{{asset:configopts}}"
+    },
+    "title": "PoB config options",
+    "updated": {
+     "at": "2026-12-19T06:53:06Z",
+     "by": "Claude"
+    }
+   }
+  },
+  {
+   "id": "cr_g_body_armours",
+   "doc": {
+    "description": "Mod pools and weights for body armours.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "cr_g_body_armours.json",
+     "url": "{{asset:cr_g_body_armours}}"
+    },
+    "title": "Crafting: body armour mods",
+    "updated": {
+     "at": "2026-12-19T23:40:00Z",
+     "by": "Claude, from poe2brain data"
+    }
+   }
+  },
+  {
+   "id": "cr_g_boots",
+   "doc": {
+    "description": "Mod pools and weights for boots.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "cr_g_boots.json",
+     "url": "{{asset:cr_g_boots}}"
+    },
+    "title": "Crafting: boots mods",
+    "updated": {
+     "at": "2026-12-19T23:40:00Z",
+     "by": "Claude, from poe2brain data"
+    }
+   }
+  },
+  {
+   "id": "cr_g_gloves",
+   "doc": {
+    "description": "Mod pools and weights for gloves.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "cr_g_gloves.json",
+     "url": "{{asset:cr_g_gloves}}"
+    },
+    "title": "Crafting: gloves mods",
+    "updated": {
+     "at": "2026-12-19T23:40:00Z",
+     "by": "Claude, from poe2brain data"
+    }
+   }
+  },
+  {
+   "id": "cr_g_helmets",
+   "doc": {
+    "description": "Mod pools and weights for helmets.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "cr_g_helmets.json",
+     "url": "{{asset:cr_g_helmets}}"
+    },
+    "title": "Crafting: helmet mods",
+    "updated": {
+     "at": "2026-12-19T23:40:00Z",
+     "by": "Claude, from poe2brain data"
+    }
+   }
+  },
+  {
+   "id": "cr_g_jewellery",
+   "doc": {
+    "description": "Mod pools and weights for rings, amulets and belts.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "cr_g_jewellery.json",
+     "url": "{{asset:cr_g_jewellery}}"
+    },
+    "title": "Crafting: ring, amulet and belt mods",
+    "updated": {
+     "at": "2026-12-19T23:40:00Z",
+     "by": "Claude, from poe2brain data"
+    }
+   }
+  },
+  {
+   "id": "cr_g_jewels",
+   "doc": {
+    "description": "Mod pools and weights for jewels: Emerald, Ruby, Sapphire, Diamond and the four Time-Lost jewels.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "cr_g_jewels.json",
+     "url": "{{asset:cr_g_jewels}}"
+    },
+    "title": "Crafting: jewel mods",
+    "updated": {
+     "at": "2026-12-20T04:40:00Z",
+     "by": "Claude, from poe2brain data"
+    }
+   }
+  },
+  {
+   "id": "cr_g_offhand",
+   "doc": {
+    "description": "Mod pools and weights for shields, bucklers, foci and quivers.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "cr_g_offhand.json",
+     "url": "{{asset:cr_g_offhand}}"
+    },
+    "title": "Crafting: shield, focus and quiver mods",
+    "updated": {
+     "at": "2026-12-19T23:40:00Z",
+     "by": "Claude, from poe2brain data"
+    }
+   }
+  },
+  {
+   "id": "cr_g_weapons1",
+   "doc": {
+    "description": "Mod pools and weights for one-handed weapons, wands and sceptres.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "cr_g_weapons1.json",
+     "url": "{{asset:cr_g_weapons1}}"
+    },
+    "title": "Crafting: one-handed weapon mods",
+    "updated": {
+     "at": "2026-12-19T23:40:00Z",
+     "by": "Claude, from poe2brain data"
+    }
+   }
+  },
+  {
+   "id": "cr_g_weapons2",
+   "doc": {
+    "description": "Mod pools and weights for two-handed weapons, bows, crossbows, staves and talismans.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "cr_g_weapons2.json",
+     "url": "{{asset:cr_g_weapons2}}"
+    },
+    "title": "Crafting: two-handed and ranged weapon mods",
+    "updated": {
+     "at": "2026-12-19T23:40:00Z",
+     "by": "Claude, from poe2brain data"
+    }
+   }
+  },
+  {
+   "id": "cr_index",
+   "doc": {
+    "description": "Item bases, crafting currency and omens for the crafting advisor, from poe2brain's PoE2 1.0 data.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "cr_index.json",
+     "url": "{{asset:cr_index}}"
+    },
+    "title": "Crafting: bases, currency and omens",
+    "updated": {
+     "at": "2026-12-20T04:40:00Z",
+     "by": "Claude, from poe2brain data"
+    }
+   }
+  },
+  {
+   "id": "cr_prices",
+   "doc": {
+    "description": "Live currency prices the crafting advisor starts from: poe.ninja's PoE2 currency exchange, read 20 Dec 2026 13:17 UTC, Forgemarks and Bloodmarks included; edit them in its price table.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "cr_prices.json",
+     "url": "{{asset:cr_prices}}"
+    },
+    "title": "Crafting: currency prices",
+    "updated": {
+     "at": "2026-12-20T13:17:22Z",
+     "by": "Claude, from poe.ninja"
+    }
+   }
+  },
+  {
+   "id": "cr_stats",
+   "doc": {
+    "description": "Trade-site stat ids to mod text, used to read each character's gear searches.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "cr_stats.json",
+     "url": "{{asset:cr_stats}}"
+    },
+    "title": "Crafting: stat wording",
+    "updated": {
+     "at": "2026-12-19T23:40:00Z",
+     "by": "Claude, from poe2brain data"
+    }
+   }
+  },
+  {
+   "id": "cr_trade",
+   "doc": {
+    "description": "Mod text to trade-site stat ids, for the crafting advisor's trade searches.",
+    "fixed": true,
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "cr_trade.json",
+     "url": "{{asset:cr_trade}}"
+    },
+    "title": "Crafting: trade stat ids",
+    "updated": {
+     "at": "2026-12-19T23:40:00Z",
+     "by": "Claude, from poe2brain data"
+    }
+   }
+  },
+  {
+   "id": "defence",
+   "doc": {
+    "description": "Empty in a copy: in the original this holds the owner\u2019s own character.",
+    "schedule": "Rebuilt when you ask Claude to refresh from your PoB file",
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "defence.json",
+     "url": "{{empty}}"
+    },
+    "staleAfterHours": 72,
+    "title": "Largest hit survivable"
+   }
+  },
+  {
+   "id": "gear",
+   "doc": {
+    "description": "Empty in a copy: in the original this holds the owner\u2019s own character.",
+    "schedule": "Rebuilt when you ask Claude to refresh from your PoB file",
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "gear.json",
+     "url": "{{empty}}"
+    },
+    "staleAfterHours": 72,
+    "title": "Gear and flags"
+   }
+  },
+  {
+   "id": "gems",
+   "doc": {
+    "description": "Empty in a copy: in the original this holds the owner\u2019s own character.",
+    "schedule": "Rebuilt when you ask Claude to refresh from your PoB file",
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "gems.json",
+     "url": "{{empty}}"
+    },
+    "staleAfterHours": 72,
+    "title": "Skill gems and supports"
+   }
+  },
+  {
+   "id": "ladder",
+   "doc": {
+    "description": "Empty in a copy: in the original this holds the owner\u2019s own character.",
+    "schedule": "Rebuilt when you ask Claude to refresh from your PoB file",
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "ladder.json",
+     "url": "{{empty}}"
+    },
+    "staleAfterHours": 72,
+    "title": "DPS ladder from PoB runs"
+   }
+  },
+  {
+   "id": "maindoc",
+   "doc": {
+    "description": "The build code you paste for the Duelist, its config changes and its analysis.",
+    "source": {
+     "kind": "store",
+     "path": "data/team/meta"
+    },
+    "title": "Duelist build code and config"
+   }
+  },
+  {
+   "id": "prices",
+   "doc": {
+    "description": "The cheapest listing price you typed in for each gear search, kept just for you.",
+    "source": {
+     "kind": "store",
+     "path": "data/users/me/prices"
+    },
+    "title": "Prices you saw"
+   }
+  },
+  {
+   "id": "run",
+   "doc": {
+    "description": "Empty in a copy: in the original this holds the owner\u2019s own character.",
+    "schedule": "Rebuilt when you ask Claude to refresh from your PoB file",
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "run.json",
+     "url": "{{empty}}"
+    },
+    "staleAfterHours": 72,
+    "title": "Snapshot details"
+   }
+  },
+  {
+   "id": "settings",
+   "doc": {
+    "description": "Listing status, max Spirit and display choices you set on the Settings tab, kept just for you.",
+    "source": {
+     "kind": "store",
+     "path": "data/users/me/settings"
+    },
+    "title": "Your dashboard settings"
+   }
+  },
+  {
+   "id": "skills",
+   "doc": {
+    "description": "Empty in a copy: in the original this holds the owner\u2019s own character.",
+    "schedule": "Rebuilt when you ask Claude to refresh from your PoB file",
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "skills.json",
+     "url": "{{empty}}"
+    },
+    "staleAfterHours": 72,
+    "title": "Skills and Spirit budget"
+   }
+  },
+  {
+   "id": "tiers",
+   "doc": {
+    "description": "Empty in a copy: in the original this holds the owner\u2019s own character.",
+    "schedule": "Rebuilt when you ask Claude to refresh from your PoB file",
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "tiers.json",
+     "url": "{{empty}}"
+    },
+    "staleAfterHours": 72,
+    "title": "Gear searches by tier"
+   }
+  },
+  {
+   "id": "tree",
+   "doc": {
+    "description": "Empty in a copy: in the original this holds the owner\u2019s own character.",
+    "schedule": "Rebuilt when you ask Claude to refresh from your PoB file",
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "tree.json",
+     "url": "{{empty}}"
+    },
+    "staleAfterHours": 72,
+    "title": "Passive points"
+   }
+  },
+  {
+   "id": "treemap",
+   "doc": {
+    "description": "Every node of the passive tree with its position, effect and which of your weapon sets took it.",
+    "schedule": "Rebuilt when you ask Claude to refresh from your PoB file",
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "treemap.json",
+     "url": "{{asset:treemap}}"
+    },
+    "staleAfterHours": 72,
+    "title": "Passive tree map",
+    "updated": {
+     "at": "2026-12-18T19:33:00Z",
+     "by": "Claude, from your PoB file"
+    }
+   }
+  },
+  {
+   "id": "uniq_prices",
+   "doc": {
+    "description": "What each unique sells for on poe.ninja, in divines (the most-listed variant), used to price unique suggestions.",
+    "link": "https://poe.ninja/poe2/economy/conquerorsofwraeclast/unique-accessories",
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "uniques.json",
+     "url": "{{asset:uniq_prices}}"
+    },
+    "title": "Unique item prices",
+    "updated": {
+     "at": "2026-12-20T13:20:00Z",
+     "by": "Claude, from poe.ninja"
+    }
+   }
+  },
+  {
+   "id": "upgrades",
+   "doc": {
+    "description": "Empty in a copy: in the original this holds the owner\u2019s own character.",
+    "schedule": "Rebuilt when you ask Claude to refresh from your PoB file",
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "upgrades.json",
+     "url": "{{empty}}"
+    },
+    "staleAfterHours": 72,
+    "title": "Upgrade list with PoB gains"
+   }
+  },
+  {
+   "id": "uploads",
+   "doc": {
+    "description": "Characters saved with the Add a character box on the home page.",
+    "source": {
+     "kind": "store",
+     "path": "data/users/me/dashboard/characters"
+    },
+    "title": "Characters you added"
+   }
+  }
+ ],
+ "docs": [
+  "data/team/analysis_kit"
+ ]
+}

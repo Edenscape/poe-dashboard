@@ -90,7 +90,9 @@ function changedSince(doc, a, analysedAt) {
   if (!analysedAt) return { code: false, config: false };
   const code = !!doc.code && (a.code_hash ? fnv(String(doc.code)) !== a.code_hash : !!(doc.code_at && doc.code_at > analysedAt));
   const config = cfgHash(cfgOf(doc.config_json)) !== (a.config_hash || cfgHash({}));
-  return { code, config };
+  // Spirit buffs switched on or off since the analysis (Skills tab) also need a new Analyse
+  const buffs = JSON.stringify(buffsOff(doc).slice().sort()) !== JSON.stringify((Array.isArray(a.buffs_off) ? a.buffs_off : []).slice().sort());
+  return { code, config: config || buffs, cfg: config, buffs };
 }
 // one row about the character on screen: its code, when it changed, when it was analysed, and what differs since
 dash.calc('c_meta', {
@@ -107,7 +109,7 @@ dash.calc('c_meta', {
       return [{ id: 'main', path: MAIN_DOC, exists: !!maindoc[0], code: m.code || '', code_at: m.code_at || null, analysed_at: analysed || null,
         status: a.status === 'requested' || a.status === 'running' ? a.status : 'done', requested_at: a.requested_at || null, progress: a.progress || null, last_error: typeof a.last_error === 'string' ? a.last_error : null,
         code_changed: ch.code, config_json: JSON.stringify(cfg), config_n: Object.keys(cfg).length,
-        config_changed: ch.config }];
+        config_changed: ch.cfg, buffs_changed: ch.buffs }];
     }
     const u = (charRows(uploads) || []).find((x) => x.id === id);
     if (!u) return [];
@@ -115,7 +117,7 @@ dash.calc('c_meta', {
     return [{ id: u.id, path: STORE_PATH + '/' + u.id, exists: true, code: u.code || '', code_at: u.code_at || u.added_at || null, analysed_at: a.done_at || null,
       status: a.status === 'requested' || a.status === 'running' ? a.status : a.status === 'done' ? 'done' : 'none', requested_at: a.requested_at || null, progress: a.progress || null, last_error: typeof a.last_error === 'string' ? a.last_error : null,
       code_changed: ch.code, config_json: JSON.stringify(cfg), config_n: Object.keys(cfg).length,
-      config_changed: ch.config }];
+      config_changed: ch.cfg, buffs_changed: ch.buffs }];
   }
 });
 function metaRow() { const r = rowsOf('c_meta'); return r && r[0] ? r[0] : null; }
@@ -132,7 +134,7 @@ dash.draw('code_status', (el) => {
   if (!M) { el.textContent = '\u2014'; return; }
   el.append(make('span', null, 'Analysed ' + (M.analysed_at ? ageText(M.analysed_at) : 'not yet')), make('span', 'nj-sep', ' \u00b7 '),
     make('span', null, 'code updated ' + (M.code_at ? ageText(M.code_at) : 'never')));
-  const what = [M.code_changed ? 'new code' : '', M.config_changed ? M.config_n + ' config setting' + (M.config_n === 1 ? '' : 's') : ''].filter(Boolean);
+  const what = [M.code_changed ? 'new code' : '', M.config_changed ? M.config_n + ' config setting' + (M.config_n === 1 ? '' : 's') : '', M.buffs_changed ? 'Spirit buffs switched on or off' : ''].filter(Boolean);
   if (M.status === 'running') { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Analysing now')); }
   else if (M.status === 'requested') { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Analysis requested: send the message in the Claude chat')); }
   else if (what.length) { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Changed since the analysis: ' + what.join(', '))); }

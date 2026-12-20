@@ -32,6 +32,7 @@
     sinAnnul: 'Omen of Sinistral Annulment', dexAnnul: 'Omen of Dextral Annulment',
     light: 'Omen of Light', echoes: 'Omen of Abyssal Echoes',
     sinNecro: 'Omen of Sinistral Necromancy', dexNecro: 'Omen of Dextral Necromancy',
+    sinCryst: 'Omen of Sinistral Crystallisation', dexCryst: 'Omen of Dextral Crystallisation',
   };
   const REVEAL_OP = 'Reveal at the Well of Souls';
   /** Chaos Orbs one item may take in a plan. Spamming Chaos until something lands is not a craft, so it is capped. */
@@ -253,6 +254,8 @@
     function omenFlags(names) {
       const f = { side: null, boss: null, whittling: false, light: false, echoes: false, greaterExalt: false, greaterAnnul: false };
       for (const n of names || []) {
+        if (n === OM.sinCryst) { f.side = PREFIX; continue; }   // next Alloy / Perfect Essence removes only a prefix
+        if (n === OM.dexCryst) { f.side = SUFFIX; continue; }   // ... only a suffix
         const o = OMENS.get(n); if (!o) continue;
         if (o.side) f.side = o.side;
         if (o.boss) f.boss = o.boss;
@@ -679,7 +682,7 @@
     }
     function sideOmen(kind, side) {
       if (!side) return null;
-      const m = { exalt: [OM.sinExalt, OM.dexExalt], erase: [OM.sinErase, OM.dexErase], annul: [OM.sinAnnul, OM.dexAnnul], necro: [OM.sinNecro, OM.dexNecro] }[kind];
+      const m = { exalt: [OM.sinExalt, OM.dexExalt], erase: [OM.sinErase, OM.dexErase], annul: [OM.sinAnnul, OM.dexAnnul], necro: [OM.sinNecro, OM.dexNecro], cryst: [OM.sinCryst, OM.dexCryst] }[kind];
       return side === PREFIX ? m[0] : m[1];
     }
     function missingTargets(state, targets) { return targets.filter(t => !targetSatisfied(state, t)); }
@@ -709,6 +712,8 @@
       else if (p.opener === 'tar') { add(TIER_NAMES.transmute[p.to]); add(TIER_NAMES.augment[p.to]); add(TIER_NAMES.regal[p.to]); }
       else if (p.opener && p.opener.startsWith('ess:')) { add(TIER_NAMES.transmute[0]); add(p.opener.slice(4)); }
       if (p.fracture) add('Fracturing Orb');
+      if (p.forcedOp && p.cryst) add(TIER_NAMES.exalt[p.t], ['Omen of Sinistral/Dextral Exaltation'], 'only if there is no junk mod yet: adds one on the side away from the target');
+      if (p.forcedOp) add(p.forcedOp, p.cryst ? [np && np.cryst.length ? oneOf(np.cryst) : 'Omen of Sinistral/Dextral Crystallisation'] : [], 'removes ' + (p.cryst ? 'a junk mod on that side' : 'a random mod') + ' and adds its own target mod, once there is junk to remove');
       add(TIER_NAMES.exalt[p.t], p.sided ? [np && np.exalt.length ? oneOf(np.exalt) : 'Omen of Sinistral/Dextral Exaltation'] : []);
       if (p.forge != null) add(p.forgeName + ' on a junk mod', [], 'swaps it for a fractured reveal at the Reforging Bench');
       if (p.fix === 'chaos') {
@@ -725,10 +730,10 @@
     function allowedRoute(p, ex) {
       if (!ex) return true;
       const d = p.desec && !p.desec.reveal ? p.desec : null;
-      if (ex.omens && (p.sided || p.whittle || p.erase || p.fix === 'annul' || (p.desec && (p.desec.echoes || (d && (d.sided || d.boss || d.reset)))))) return false;
+      if (ex.omens && (p.sided || p.cryst || p.whittle || p.erase || p.fix === 'annul' || (p.desec && (p.desec.echoes || (d && (d.sided || d.boss || d.reset)))))) return false;
       if (ex.desec && d) return false;
       if (ex.forge && p.forge != null) return false;
-      if (ex.essence && p.opener && p.opener.startsWith('ess:')) return false;
+      if (ex.essence && ((p.opener && p.opener.startsWith('ess:')) || p.forcedOp)) return false;
       if (ex.fracture && p.fracture) return false;
       if (ex.chaos && p.fix === 'chaos') return false;
       return true;
@@ -738,11 +743,17 @@
       const ctx = buildCtx(state, targets);
       const miss = missingTargets(state, targets); const pool = miss.length ? miss : targets;
       const sidesOf = ts => [PREFIX, SUFFIX].filter(sd => ts.some(t => t.side === sd));
-      const out = { exalt: [], erase: [], annul: [], necro: [], boss: null, echoes: false, light: false, whittle: false, bossTargets: [] };
+      const out = { exalt: [], erase: [], annul: [], necro: [], cryst: [], boss: null, echoes: false, light: false, whittle: false, bossTargets: [] };
       const all = sidesOf(pool);
       if (p.sided) out.exalt = all.map(sd => sideOmen('exalt', sd));
       if (p.fix === 'chaos') { out.whittle = !!p.whittle; if (p.erase) out.erase = all.map(sd => sideOmen('erase', sd)); }
       if (p.fix === 'annul') out.annul = all.map(sd => sideOmen('annul', sd));
+      if (p.cryst) {  // the removal goes to the side holding junk: usually the side with fewer targets
+        const nP = targets.filter(t => t.side === PREFIX).length, nS = targets.filter(t => t.side === SUFFIX).length;
+        out.cryst = [sideOmen('cryst', nP <= nS ? PREFIX : SUFFIX)];
+        const fop = OPS.get(p.forcedOp), fm = fop && forcedMod(state, fop);
+        if (fm) out.exalt = [...new Set(out.exalt.concat([sideOmen('exalt', fm.side === PREFIX ? SUFFIX : PREFIX)]))];
+      }
       if (p.desec) {
         out.echoes = !!p.desec.echoes;
         if (!p.desec.reveal) {
@@ -799,6 +810,22 @@
       if (p.desec && p.desec.reset && state.mods.some(x => x.de) && !state.mods.some(x => x.de && targets.some(t => t.ids.has(x.m.id)))) {
         // need an annul with Omen of Light
         return { op: 'Orb of Annulment', omens: [OM.light] };
+      }
+      // Alloy / Perfect Essence: removes a mod and adds its own guaranteed mod. Use it once a junk mod is there to remove,
+      // with a Crystallisation omen pointing the removal at the side that has junk (on the forced mod's side if that is full).
+      if (p.forcedOp) {
+        const fop = OPS.get(p.forcedOp), fm = fop && forcedMod(state, fop);
+        if (fm && miss.some(t => t.ids.has(fm.id))) {
+          const junk = sd => state.mods.filter(x => !x.fr && x.m.side === sd && !targets.some(t => t.ids.has(x.m.id))).length;
+          const [mp, ms] = maxSlots(state, 'rare'); const [pc, sc] = counts(state);
+          const full = fm.side === PREFIX ? pc >= mp : sc >= ms;
+          let sd = full ? fm.side : (junk(PREFIX) >= junk(SUFFIX) ? PREFIX : SUFFIX);
+          if (junk(sd) > 0) return { op: p.forcedOp, omens: p.cryst ? [sideOmen('cryst', sd)] : [] };
+          // no junk to remove yet: exalt onto the side away from the forced mod (Sinistral/Dextral Exaltation), so the
+          // Crystallised removal has something to take that is not a target (poe2brain's planner does the same)
+          const away = fm.side === PREFIX ? SUFFIX : PREFIX, room = away === PREFIX ? mp - pc : ms - sc;
+          if (p.cryst && room > 0 && !(fm.side === PREFIX ? pc >= mp : sc >= ms)) return { op: TIER_NAMES.exalt[p.t], omens: [sideOmen('exalt', away)] };
+        }
       }
       // fill phase: exalt toward a missing target that still has room on its side
       const fillable = miss.filter(t => open[t.side] > 0);
@@ -925,6 +952,18 @@
           }
         }
       }
+      // Alloys and Perfect Essences whose guaranteed mod is a missing target, plain or with a Crystallisation omen
+      const crystOk = P(OM.sinCryst) != null && P(OM.dexCryst) != null;
+      for (const op of DATA.operators) {
+        if (op.kind !== 'perfect_essence_or_alloy' || !op.forced || !op.forced[slug] || P(op.name) == null) continue;
+        const fm = forcedMod({ slug, base: state.base, mods: [] }, op);
+        if (!fm || !targets.some(t => t.ids.has(fm.id))) continue;
+        for (const o of openers) for (const t of [0, 1]) for (const cryst of (crystOk ? [false, true] : [false])) {
+          const p = { opener: o.opener, to: o.to || 0, t, tc: 0, sided: false, fix: 'none', whittle: false, erase: false, fracture: false, desec: desecOptions[0], forcedOp: op.name, cryst };
+          if (!allowedRoute(p, opts && opts.exclude)) continue;
+          p.name = strategyName(p); out.push(p);
+        }
+      }
       return out;
     }
     function ctx_desecHas(slug, t) {
@@ -1036,6 +1075,14 @@
       // keep a few of the highest single-attempt success rates too (they matter when the budget is tight)
       const byP = results.filter(r => r.p1 > 0 && !seen.has(r.p.name)).sort((a, b) => b.p1 - a.p1);
       for (const r of byP) { if (seen.has(r.p.name)) continue; seen.add(r.p.name); finalists.push(r); if (finalists.length >= keep + 4) break; }
+      // Always keep the best omen route and the best Forgemark route as options, even when they cost more than the
+      // leaders: the page then shows what they would cost instead of silently leaving them out (asked 21 Dec 2026).
+      const usesOmens = p => !!(p.sided || p.cryst || p.whittle || p.erase || p.fix === 'annul' || (p.desec && (p.desec.echoes || p.desec.sided || p.desec.boss || p.desec.reset)));
+      for (const pick of [r => usesOmens(r.p), r => r.p.forge != null]) {
+        if (finalists.some(pick)) continue;
+        const best = results.find(r => r.prelim !== Infinity && pick(r) && !seen.has(r.p.name));
+        if (best) { seen.add(best.p.name); finalists.push(best); }
+      }
       const n2 = opts.n2 || 1500; const ranked = [];
       const wilson = (k, n) => { if (!n) return [0, 1]; const z = 1.645, ph = k / n, d = 1 + z * z / n, c = ph + z * z / (2 * n), h = z * Math.sqrt(ph * (1 - ph) / n + z * z / (4 * n * n)); return [Math.max(0, (c - h) / d), Math.min(1, (c + h) / d)]; };
       const key = {
@@ -1074,7 +1121,7 @@
       }
       ranked.sort((a, b) => key(a) - key(b));
       for (const r of ranked) delete r.sim;
-      return { ranked, evaluated, ctx, restartEx, S, F, V };
+      return { ranked, evaluated, ctx, restartEx, S, F, V, forgeUnpriced: forgeOpsFor(state.slug).filter(o => P(o.name) == null).map(o => o.name) };
     }
     function planAll(state, targets, opts) { const g = planSteps(state, targets, opts); let r; while (!(r = g.next()).done); return r.value; }
     /** Async runner for the browser: slices work so the page stays responsive. */

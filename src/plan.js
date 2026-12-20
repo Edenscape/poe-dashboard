@@ -41,6 +41,9 @@ dash.draw('do_next', (box) => {
     const dt = make('p', 'nj-nd', clip(d.detail, 190));
     if (String(d.detail || '').length > 190) dt.title = String(d.detail);
     body.append(dt);
+    if (d.why) { const w = make('p', 'nj-nd nj-nwhy'); w.append(make('b', null, 'Why: '), clip(d.why, 170)); if (String(d.why).length > 170) w.title = String(d.why); body.append(w); }
+    if (d.tradeoff) { const w = make('p', 'nj-nd nj-nwhy'); w.append(make('b', null, 'Trade-off: '), clip(d.tradeoff, 170)); if (String(d.tradeoff).length > 170) w.title = String(d.tradeoff); body.append(w); }
+    if (d.fits === 'boss' && focusKey() === 'map') top.append(make('span', 'nj-fits nj-fits-boss nj-fits-off', 'Bosses only'));
     if (isAdded() && (d.gain_map != null || d.gain_ehp != null)) {
       const g = make('div', 'nj-ng');
       if (d.gain_map != null) g.append(make('b', null, signPct(d.gain_map)), ' DPS');
@@ -304,6 +307,7 @@ dash.draw('rm_list', (ol) => {
     det.append(make('summary', null, 'Why and how'));
     if (p.note) det.append(make('p', null, p.note));
     if (u && u.detail) det.append(make('p', null, u.detail));
+    if (u) upgReasons(det, u);
     if (u) {
       const lk = [1, 2, 3].filter((n) => safeTradeUrl(u['link' + n + '_url']));
       if (lk.length) { const box = make('div', 'pg-links'); lk.forEach((n) => { const a = make('a', null, u['link' + n + '_label'] || 'Trade search'); a.href = capUrl(u['link' + n + '_url']); a.target = '_blank'; a.rel = 'noopener'; box.append(a); }); det.append(box); }

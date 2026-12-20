@@ -21,6 +21,7 @@ async function setupLoad() {
   } catch (e) { /* the checklist still shows, unticked */ }
   setupLoaded = true;
   dash.draw('setup_list');
+  dash.draw('own_copy');
   if (setupEdit === true) { try { dash.refresh('maindoc'); } catch (e) { /* the Duelist shows on the next refresh */ } }
   else if (VIEW === 'char' && !activeChar()) showView('home');
 }
@@ -205,4 +206,28 @@ document.querySelectorAll('#ask-clear').forEach((b) => b.addEventListener('click
 // Enter sends, Shift+Enter makes a new line, as in a chat
 document.querySelectorAll('#ask-q').forEach((q) => q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); askSend(); } }));
 askSample().then(() => dash.draw('ask_note'));
+// Keep the Ask bubble in the corner of the screen. Something above it can stop position: fixed from working (it then
+// scrolls with the page), so after every scroll, resize or open/close it measures where it is and moves back by the
+// difference. When fixed positioning works the difference is 0 and nothing moves.
+(function keepAskDock() {
+  let raf = 0;
+  function place() {
+    raf = 0;
+    document.querySelectorAll('.nj-askdock').forEach((d) => {
+      const cs = getComputedStyle(d);
+      d.style.transform = '';
+      const r = d.getBoundingClientRect();
+      if (!r.width && !r.height) return;
+      const vw = document.documentElement.clientWidth || window.innerWidth, vh = window.innerHeight || document.documentElement.clientHeight;
+      const dx = Math.round((vw - (parseFloat(cs.right) || 0)) - r.right), dy = Math.round((vh - (parseFloat(cs.bottom) || 0)) - r.bottom);
+      if (dx || dy) d.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+    });
+  }
+  const soon = () => { if (!raf) raf = requestAnimationFrame(place); };
+  document.addEventListener('scroll', soon, { capture: true, passive: true });
+  window.addEventListener('resize', soon, { passive: true });
+  if (window.ResizeObserver) document.querySelectorAll('.nj-askdock').forEach((d) => new ResizeObserver(soon).observe(d));
+  document.addEventListener('click', () => setTimeout(soon, 0), true);
+  soon(); setTimeout(soon, 500);
+})();
 

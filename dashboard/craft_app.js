@@ -272,7 +272,7 @@ Unrevealed Prefix Modifier (desecrated)
   }
   function omenList(np) {
     if (!np) return [];
-    const l = [].concat(np.necro, np.boss ? [np.boss] : [], np.echoes ? ['Omen of Abyssal Echoes'] : [], np.light ? ['Omen of Light'] : [], np.exalt, np.whittle ? ['Omen of Whittling'] : [], np.erase, np.annul);
+    const l = [].concat(np.necro, np.boss ? [np.boss] : [], np.echoes ? ['Omen of Abyssal Echoes'] : [], np.light ? ['Omen of Light'] : [], np.exalt, np.whittle ? ['Omen of Whittling'] : [], np.erase, np.annul, np.cryst || []);
     return [...new Set(l)];
   }
   function describePolicy(p, state, np) {
@@ -457,6 +457,23 @@ Unrevealed Prefix Modifier (desecrated)
     else { const sk = effectiveSort(V); $('#res-sub').textContent = `${V == null ? R.length + ' best routes' : R.length + ' route' + (R.length === 1 ? '' : 's') + ' worth crafting'}${hidden ? ` (${hidden} hidden)` : ''} · ${res.partial ? 'still refining' : 'sorted by ' + (sk === 'fit' ? ({ ev: 'expected profit', cps: 'cost per finished item', budget: 'chance inside budget', p0: 'chance on this item' }[o.rankBy || (V != null ? 'ev' : 'cps')]) : SORTS[sk].label)}`; }
     let h = ''; const sortKey = effectiveSort(V);
     const goalLine = (() => { if (!STATE || !TARGETS.length) return ''; const miss = ENG.missingTargets(STATE, TARGETS); return miss.length ? `<p class="note goal-line"><b>Desired outcome:</b> ${miss.map(t => esc(goalName(t))).join(' + ')}${miss.length < TARGETS.length ? ` <span>(already has ${TARGETS.length - miss.length} of ${TARGETS.length})</span>` : ''}</p>` : ''; })();
+    // Omen and Forgemark routes are always tried; say where the best of each landed, or why none could be planned.
+    (() => {
+      const ex = readEx(), out = [], top = R.slice(0, 6);
+      const lead = R[0] && R[0].comb && R[0].comb.expected;
+      const line = (label, pick, off, why) => {
+        if (off) { out.push(`<b>${label}:</b> left out (ticked under Leave out).`); return; }
+        const b = R0.filter(pick).sort((a, c) => (a.comb.expected ?? 1e18) - (c.comb.expected ?? 1e18))[0];
+        if (!b) { out.push(`<b>${label}:</b> ${why}`); return; }
+        if (top.includes(b)) return;
+        const at = R.indexOf(b), more = lead != null && b.comb.expected != null ? b.comb.expected - lead : null;
+        out.push(`<b>${label}:</b> best is ${esc(b.title || b.name)} at ${b.comb.expected == null ? 'n/a' : money(b.comb.expected)} per finished item${more != null && more > 0 ? ` (${money(more)} more than the top route)` : ''}${at < 0 ? ', hidden as not worth crafting' : ` (route ${at + 1})`}.`);
+      };
+      line('Omens', r => omenList(r.omens).length > 0, ex.omens, 'no omen route reaches these targets on this item.');
+      const fu = (res.forgeUnpriced || []);
+      line('Forgemarks', r => r.p && r.p.forge != null, ex.forge, fu.length && STATE && STATE.rarity === 'rare' ? 'no price for ' + fu.map(esc).join(', ') + ' (add one in the price table).' : 'none fits this item (they need a rare with nothing fractured yet).');
+      if (out.length) h += `<p class="note alt-line">${out.join('<br>')}</p>`;
+    })();
     R.forEach((r, i) => {
       if (i === 6) h += `<details style="margin-top:10px"><summary>${R.length - 6} more routes</summary>`;
       const c = r.comb, a = r.A0;
@@ -918,6 +935,7 @@ Unrevealed Prefix Modifier (desecrated)
   // ---------- wiring ----------
   let refreshSeq = 0;
   /** Re-read the pasted item. The item type's mod pool is fetched first when it has not been loaded yet. */
+  let AUTO_FILL = false;
   async function refreshAll(keepResult) {
     const seq = ++refreshSeq;
     const slug = ENG.detectSlug($('#item-text').value || '');
@@ -926,7 +944,15 @@ Unrevealed Prefix Modifier (desecrated)
       try { await ensureGroup(slug); } catch (e) { if (seq === refreshSeq) $('#item-view').innerHTML = '<div class="errbox">Could not load the mod data for this item type. Check your connection and paste the item again.</div>'; return; }
       if (seq !== refreshSeq) return;
     }
-    parseCurrent(); renderItem(); renderTargets(); renderComps(); renderExplore();
+    parseCurrent();
+    // a newly pasted item gets the most wanted mods as targets, unless the player picked their own for it
+    if (AUTO_FILL && STATE) {
+      AUTO_FILL = false;
+      const sig = STATE.slug + '|' + ((INFO && INFO.base && INFO.base.n) || '') + '|' + ((INFO && INFO.name) || '') + '|' + STATE.mods.map(x => x.m ? x.m.id : '?').join(',');
+      if (sig !== S.autoSig && (!S.targets.length || S.autoTargets)) { const note = autoFillTargets(); if (note) $('#plan-note').textContent = note; }
+      S.autoSig = sig;
+    }
+    renderItem(); renderTargets(); renderComps(); renderExplore();
     if (!keepResult) { $('#verdict').innerHTML = ''; PLAN_VERDICT = null; $('#results').innerHTML = '<p class="note">Pick targets and press Plan crafts.</p>'; $('#res-sub').textContent = ''; }
     renderTriage();
   }
@@ -953,7 +979,7 @@ Unrevealed Prefix Modifier (desecrated)
     runPlan();
   }
   function bind() {
-    $('#item-text').addEventListener('input', () => { S.targets = S.targets || []; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; renderTrack(); refreshAll(false); persist(); });
+    $('#item-text').addEventListener('input', () => { S.targets = S.targets || []; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; AUTO_FILL = true; renderTrack(); refreshAll(false); persist(); });
     $('#comps-text').addEventListener('input', () => { renderComps(); persist(); });
     for (const id of ['#e-budget', '#e-value', '#e-cur', '#e-salv', '#e-rank', '#e-cap', '#e-chaos', '#e-rate', '#e-sellmin']) $(id).addEventListener('input', persist);
     $('#e-sellmin').addEventListener('input', () => { if (lastResult) renderResults(lastResult, lastOpts || econOpts()); else renderTriage(); });
@@ -993,8 +1019,65 @@ Unrevealed Prefix Modifier (desecrated)
       if (e.target.id === 'rv-bone') S.reveal.bone = e.target.value; if (e.target.id === 'rv-boss') S.reveal.boss = e.target.value || null; if (e.target.id === 'rv-side') S.reveal.side = e.target.value;
       refreshAll(false); persist();
     });
+    // Mods most wanted on each kind of item, best first: what buyers search for and builds stack. It is matched against the
+    // mods this base can actually roll (its own pool), so armour bases only get the defences they carry. General demand, not
+    // live prices.
+    const DEMAND = {
+      ring: [/to level of all/, /maximum life$/, /to all elemental resistances/, /increased attack speed/, /increased cast speed/, /adds .* damage to attacks/, /critical (hit )?chance/, /to (fire|cold|lightning) resistance/, /chaos resistance/, /rarity of items/, /to all attributes/, /to (strength|dexterity|intelligence)$/, /maximum mana$/],
+      amulet: [/to level of all/, /to spirit|maximum spirit/, /maximum life$/, /increased maximum life/, /maximum energy shield$/, /critical (hit )?(chance|damage)/, /increased cast speed/, /to all attributes/, /to all elemental resistances/, /to (fire|cold|lightning) resistance/, /chaos resistance/, /rarity of items/],
+      belt: [/maximum life$/, /to (fire|cold|lightning) resistance/, /to all elemental resistances/, /chaos resistance/, /to armour|increased armour/, /to strength$/, /charm|flask/, /rarity of items/],
+      gloves: [/to level of all/, /increased attack speed/, /adds .* damage to attacks/, /critical (hit )?(chance|damage)/, /maximum life$/, /increased (armour|evasion|energy shield)/, /to (fire|cold|lightning) resistance/, /chaos resistance/, /accuracy/, /life (gained|leech)|leeches/, /to (strength|dexterity|intelligence)$/],
+      boots: [/movement speed/, /maximum life$/, /increased (armour|evasion|energy shield)/, /to (fire|cold|lightning) resistance/, /chaos resistance/, /to spirit/, /to (strength|dexterity|intelligence)$/, /rarity of items/],
+      helmet: [/to level of all/, /to spirit/, /maximum life$/, /increased (armour|evasion|energy shield)/, /maximum energy shield$/, /to (fire|cold|lightning) resistance/, /chaos resistance/, /rarity of items/, /accuracy/, /to (strength|dexterity|intelligence)$/],
+      body: [/to level of all/, /to spirit/, /maximum life$/, /increased (armour|evasion|energy shield)/, /maximum energy shield$/, /to (fire|cold|lightning) resistance/, /chaos resistance/, /to (strength|dexterity|intelligence)$/],
+      attack: [/to level of all/, /increased physical damage/, /adds .* physical damage/, /increased attack speed/, /critical (hit )?chance/, /critical (damage|hit) bonus|critical damage/, /adds .* (fire|cold|lightning) damage/, /gain .* as extra/, /leeches|life leech/, /accuracy/],
+      caster: [/to level of all/, /spell damage/, /increased cast speed/, /gain .* as extra/, /critical (hit )?chance/, /critical (damage|hit) bonus|critical damage/, /(fire|cold|lightning|chaos) damage/, /maximum energy shield$/, /maximum mana$/, /mana regeneration/],
+      shield: [/to level of all/, /maximum life$/, /block/, /increased (armour|evasion|energy shield)/, /to (fire|cold|lightning) resistance/, /to all elemental resistances/, /chaos resistance/, /to (strength|dexterity|intelligence)$/],
+      quiver: [/to level of all/, /increased attack speed/, /critical (hit )?chance/, /critical (damage|hit) bonus|critical damage/, /adds .* damage to attacks/, /projectile/, /accuracy/, /maximum life$/],
+      jewel: [/increased attack speed|increased cast speed/, /critical (hit )?(chance|damage)|critical damage/, /increased (physical|elemental|fire|cold|lightning|chaos|attack|spell|melee|projectile|minion) damage/, /increased maximum life|maximum energy shield/, /to all elemental resistances|resistance/, /area of effect/, /skill speed/],
+      other: [/to level of all/, /maximum life$/, /resistance/]
+    };
+    const DEMAND_WORD = { ring: 'rings', amulet: 'amulets', belt: 'belts', gloves: 'gloves', boots: 'boots', helmet: 'helmets', body: 'body armours', attack: 'attack weapons', caster: 'caster weapons and foci', shield: 'shields', quiver: 'quivers', jewel: 'jewels', other: 'this kind of item' };
+    function demandKind(slug) {
+      const x = String(slug || '').toLowerCase();
+      if (/ring/.test(x)) return 'ring'; if (/amulet/.test(x)) return 'amulet'; if (/belt/.test(x)) return 'belt';
+      if (/glove/.test(x)) return 'gloves'; if (/boot/.test(x)) return 'boots'; if (/helmet/.test(x)) return 'helmet'; if (/body/.test(x)) return 'body';
+      if (/shield|buckler/.test(x)) return 'shield'; if (/quiver/.test(x)) return 'quiver';
+      if (/wand|stave|staff|sceptre|foci|focus/.test(x)) return 'caster';
+      if (/jewel|diamond|emerald|ruby|sapphire/.test(x)) return 'jewel';
+      if (/sword|axe|mace|bow|crossbow|spear|flail|dagger|claw|quarterstaff|talisman/.test(x)) return 'attack';
+      return 'other';
+    }
+    /** Where a mod family sits in the wanted list for this kind of item (lower is better; Infinity = not wanted). */
+    function demandRank(f, kind) {
+      const L = DEMAND[kind] || DEMAND.other, txt = String((f.tiers[0] && f.tiers[0].txt) || '').toLowerCase().replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim();
+      for (let i = 0; i < L.length; i++) if (L[i].test(txt)) return i;
+      return Infinity;
+    }
+    /** Fill the targets for a freshly pasted item: keep the wanted mods it already has (at their tier), then add the two
+        most wanted mods that still fit, the Playing now character's wants first. Never replaces targets the player chose. */
+    function autoFillTargets() {
+      if (!STATE) return '';
+      const kind = demandKind(STATE.slug), fams = ENG.familyList(STATE.slug, STATE.ilvl);
+      S.targets = [];
+      for (const x of STATE.mods) {
+        if (!x.m || x.de || S.targets.some(t => t.fam === x.m.fam)) continue;
+        const f = fams.find(y => y.fam === x.m.fam); if (f && demandRank(f, kind) < Infinity) S.targets.push({ fam: x.m.fam, maxTier: x.m.tier });
+      }
+      const kept = S.targets.length, added = [];
+      for (let i = 0; i < 2; i++) {
+        parseCurrent(); const pick = addModPick(true); if (!pick) break;
+        S.targets.push({ fam: pick.f.fam, maxTier: pick.tier });
+        const tt = pick.f.tiers.find(t => t.tier === pick.tier) || pick.f.tiers[0]; added.push(tt.txt + ' (T' + pick.tier + '+)');
+      }
+      S.autoTargets = true; parseCurrent();
+      if (!kept && !added.length) return '';
+      return 'Targets filled in for ' + DEMAND_WORD[kind] + ': ' + (kept ? 'kept ' + kept + ' wanted mod' + (kept === 1 ? '' : 's') + ' already on it' : '') + (kept && added.length ? ', ' : '') + (added.length ? 'added ' + added.join(' and ') : '') + '. Change, add or clear them as you like.';
+    }
+    ROOT.__crAutoFill = autoFillTargets;
     $('#btn-addt').onclick = () => {
       if (!STATE) return;
+      S.autoTargets = false;
       const pick = addModPick();
       if (!pick) { $('#plan-note').textContent = 'Nothing else this item can roll fits: every open affix slot is taken by the item or your targets.'; return; }
       S.targets.push({ fam: pick.f.fam, maxTier: pick.tier }); parseCurrent(); renderTargets(); renderExplore(); renderComps(); persist();
@@ -1002,8 +1085,9 @@ Unrevealed Prefix Modifier (desecrated)
       $('#plan-note').textContent = 'Added ' + tt.txt + ', tier ' + pick.tier + ' or better (' + pick.why + '). Change it in the list if you want another.';
     };
     /** The next target worth adding: what the "Playing now" character's upgrade searches want on this slot, on a side the item
-        still has room for, at the loosest tier that meets the search's minimum; failing that, life, then the most common mod. */
-    function addModPick() {
+        still has room for, at the loosest tier that meets the search's minimum; then the mods most wanted on this kind of item
+        (DEMAND, best first); failing that, life, then the most common mod. strict: only character wants and wanted mods. */
+    function addModPick(strict) {
       const fams = ENG.familyList(STATE.slug, STATE.ilvl).filter(f => !f.desecOnly && !S.targets.some(t => t.fam === f.fam) && !STATE.mods.some(x => x.m && x.m.fam === f.fam));
       const rar = STATE.rarity, b = STATE.base || {};
       const cap = { prefix: rar === 'normal' ? b.mp : rar === 'magic' ? 1 : b.mp, suffix: rar === 'normal' ? b.ms : rar === 'magic' ? 1 : b.ms };
@@ -1029,20 +1113,24 @@ Unrevealed Prefix Modifier (desecrated)
         const f = open.find(x => x.tiers.some(t => w.phrases.some(p => String(t.txt).toLowerCase().indexOf(p) >= 0)));
         if (f) return { f, tier: tierFor(f, w.min), why: c.name + ' wants ' + (w.label || 'it') + ' on ' + slot };
       }
+      const kind = demandKind(STATE.slug);
+      const wanted = open.map(f => ({ f, r: demandRank(f, kind) })).filter(x => x.r < Infinity).sort((a, b2) => a.r - b2.r);
+      if (wanted.length) return { f: wanted[0].f, tier: tierFor(wanted[0].f, null), why: 'one of the most wanted mods on ' + DEMAND_WORD[kind] };
+      if (strict) return null;
       const life = open.find(x => x.fam === 'IncreasedLife');
       if (life) return { f: life, tier: tierFor(life, null), why: 'life, nothing your character wants fits here' };
       const common = open.slice().sort((a, b2) => (b2.tiers[0].w || 0) - (a.tiers[0].w || 0))[0];
       return { f: common, tier: tierFor(common, null), why: 'the most common mod this item can roll' };
     }
-    $('#btn-keep').onclick = () => { if (!STATE) return; S.targets = STATE.mods.filter(x => x.m && !x.de).map(x => ({ fam: x.m.fam, maxTier: x.m.tier })); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); };
+    $('#btn-keep').onclick = () => { if (!STATE) return; S.autoTargets = false; S.targets = STATE.mods.filter(x => x.m && !x.de).map(x => ({ fam: x.m.fam, maxTier: x.m.tier })); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); };
     $('#btn-clear').onclick = () => { S.targets = []; parseCurrent(); renderItem(); renderTargets(); renderExplore(); persist(); };
     $('#targets').addEventListener('change', e => {
-      const i = +e.target.dataset.i;
+      const i = +e.target.dataset.i; S.autoTargets = false;
       if (e.target.classList.contains('tsel-f')) { const f = ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === e.target.value); S.targets[i] = { fam: e.target.value, maxTier: Math.min(2, Math.max(...f.tiers.map(t => t.tier))) }; }
       if (e.target.classList.contains('tsel-t')) S.targets[i].maxTier = +e.target.value;
       parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist();
     });
-    $('#targets').addEventListener('click', e => { const b = e.target.closest('.tdel'); if (!b) return; S.targets.splice(+b.dataset.i, 1); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); });
+    $('#targets').addEventListener('click', e => { const b = e.target.closest('.tdel'); if (!b) return; S.autoTargets = false; S.targets.splice(+b.dataset.i, 1); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); });
     $('#comps-view').addEventListener('click', e => {
       const u = e.target.closest('[data-use]'); if (u) { const card = u.closest('.stat'); const txt = card.querySelector('.v').textContent.trim(); if (parseAmt(txt) != null) { $(u.dataset.use === 'value' ? '#e-value' : '#e-cur').value = txt.replace(/\s+(div|c|ex)$/, '$1'); persist(); $('#plan-note').textContent = 'Money updated from comps. Press Plan crafts again.'; } return; }
       const a = e.target.closest('[data-addfam]'); if (a && STATE) { if (!S.targets.some(t => t.fam === a.dataset.addfam)) S.targets.push({ fam: a.dataset.addfam, maxTier: +a.dataset.tier }); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); }
@@ -1084,9 +1172,9 @@ Unrevealed Prefix Modifier (desecrated)
     $('#foot').innerHTML = `<details><summary>Sources, limits and what is not modelled</summary><ul class="lim">
       <li>Mod pools, weights and crafting rules come from <a href="https://github.com/lifan-builds/poe2brain" target="_blank" rel="noopener">poe2brain</a> (GPL-3.0), re-implemented here for rings, amulets, belts, armour, shields, foci, weapons, quivers and jewels. One-step odds match poe2brain exactly.</li>
       <li>Chances for whole routes, and for any pick-of-three Well of Souls reveal, are simulation estimates.</li>
-      <li>Currency prices are a dated snapshot from poe.ninja's currency exchange; edit them in the price table. This page cannot read live listings, so market values come from the comps you paste.</li>
+      <li>Currency prices are read from poe.ninja's currency exchange (the date at the top says when); edit them in the price table. This page cannot read live listings, so market values come from the comps you paste.</li>
       <li>Waystones, tablets, relics, flasks and charms are not supported: they use different crafting rules.</li>
-      <li>Forgemarks (Conquerors of Wraeclast) replace the chosen mod with a fractured reveal from the normal pool, no bench fee is counted, and they are only planned once you enter a price.</li>
+      <li>Forgemarks (Conquerors of Wraeclast) replace the chosen mod with a fractured reveal from the normal pool, no bench fee is counted, and they are only planned when they have a price (poe.ninja's Forgemarks and Bloodmarks list supplies them).</li>
       <li>Not modelled: Bloodmarks (the Bloodforged suffix pool is not in poe2brain's data), Upgrading Forgemarks, and Omen of Putrefaction (a desecration that wipes the item and leaves up to 6 unrevealed modifiers).</li></ul></details>`;
     bind(); renderPrices(); await refreshAll(false);
     if (S.targets.length && STATE) runPlan();
@@ -1106,6 +1194,38 @@ Unrevealed Prefix Modifier (desecrated)
   /** Called by the dashboard when a character's analysis changes: rebuild the targets and the picker. */
   let STATS = null;
   ROOT.__crChars = () => { if (!ENG || !STATS) return; CHARS = API.chars(STATS); fillPicker(); renderTriage(); };
+  /** "Craft this" on the dashboard's upgrade list: start from a white base of the item that upgrade replaces (or the base its
+      trade search names) with the search's mods as targets, then plan. Returns a short message, or '' when it worked. */
+  ROOT.__crLoad = async (req) => {
+    for (let i = 0; i < 40 && !(ENG && CHARS); i++) await new Promise(r => setTimeout(r, 150));
+    if (!ENG) return 'The crafting data is still loading: try again in a moment.';
+    const ch = ((CHARS && CHARS.characters) || []).find(c => c.id === req.char);
+    const ts = ch ? ch.targets.filter(t => t.rank === req.rank) : [];
+    const t = ts.find(x => x.gain != null) || ts[0];
+    const base = (t && t.base) || req.base;
+    if (!base) return 'That upgrade names no item base, so there is nothing to craft from.';
+    S.playing = req.char || S.playing;
+    $('#item-text').value = 'Rarity: Normal\n' + base + '\n--------\nItem Level: ' + (req.ilvl || 82) + '\n';
+    S.targets = []; S.autoTargets = false; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null;
+    await refreshAll(false);
+    if (!STATE) return 'The crafting advisor does not know the base ' + base + '.';
+    const fams = ENG.familyList(STATE.slug, STATE.ilvl).filter(f => !f.desecOnly);
+    const hi = x => { const n = String(x.txt).match(/\(?([\d.]+)(?:-([\d.]+))?\)?/); return n ? Number(n[2] || n[1]) : 0; };
+    const missed = [];
+    for (const w of ((t && t.wants) || [])) {
+      const f = fams.find(x => x.tiers.some(tt => w.phrases.some(ph => String(tt.txt).toLowerCase().indexOf(ph) >= 0)));
+      if (!f) { missed.push(w.label); continue; }
+      if (S.targets.some(x => x.fam === f.fam)) continue;
+      const ok = w.min == null ? [] : f.tiers.filter(tt => hi(tt) >= w.min).map(tt => tt.tier);
+      const worst = Math.max(...f.tiers.map(tt => tt.tier));
+      S.targets.push({ fam: f.fam, maxTier: w.min == null ? Math.min(2, worst) : ok.length ? Math.max(...ok) : Math.min(...f.tiers.map(tt => tt.tier)) });
+    }
+    if (!S.targets.length) { const note = ROOT.__crAutoFill ? ROOT.__crAutoFill() : ''; $('#plan-note').textContent = note || 'No target from that upgrade can roll on ' + base + '.'; }
+    else $('#plan-note').textContent = 'From ' + (ch ? ch.name + '\u2019s ' : '') + 'upgrade ' + req.rank + ': a white ' + base + ' with its trade search\u2019s mods as targets.' + (missed.length ? ' Not craftable here: ' + missed.join(', ') + ' (buy those, or they come from runes or implicits).' : '');
+    parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); fillPicker(); renderTriage(); persist();
+    if (S.targets.length) runPlan(false);
+    return '';
+  };
   ROOT.innerHTML = MARKUP;
   boot();
 };

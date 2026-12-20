@@ -79,6 +79,53 @@ for fn in sorted(os.listdir(O)):
             k = 'dps_per_unit' if o == 'dps' else 'ehp_per_unit'
             ws = sorted(W['weights'], key=lambda w: -(w['weight'] or 0))[:4]
             p('WEIGHTS %-11s %s: ' % (slot, o) + '; '.join('%s [%s-%s] w%.1f' % (w['stat_label'][:40], w['roll_min'], w['roll_max'], w['weight'] or 0) for w in ws))
+# --- full coverage: every equipped slot, the uniques that fit it, charms and flasks with their triggers, every skill group
+CI = J('coverage_input') or {}
+ITEMS = {}
+if len(sys.argv) > 2:
+    import html as _h2
+    XT = open(sys.argv[2]).read()
+    bodies = {m.group(1): _h2.unescape(m.group(2)) for m in re.finditer(r'<Item id="(\d+)"[^>]*>(.*?)</Item>', XT, re.S)}
+    _act = re.search(r'<ItemSet [^>]*id="%s"[^>]*>(.*?)</ItemSet>' % ((re.search(r'<Items [^>]*activeItemSet="(\d+)"', XT) or [None, '1'])[1]), XT, re.S)
+    for m0 in re.finditer(r'<Slot [^>]*>', _act.group(1) if _act else XT):
+        _i, _n = re.search(r'itemId="(\d+)"', m0.group(0)), re.search(r'name="([^"]*)"', m0.group(0))
+        if not (_i and _n): continue
+        nm, iid = _h2.unescape(_n.group(1)), _i.group(1)
+        if iid == '0': ITEMS.setdefault(nm, None); continue
+        ls = [l.strip() for l in bodies.get(iid, '').split('\n') if l.strip() and not l.strip().startswith('<')]
+        rar = next((l.split(':', 1)[1].strip().title() for l in ls if l.startswith('Rarity:')), '?')
+        ri = next((i for i, l in enumerate(ls) if l.startswith('Rarity:')), -1)
+        name = ' / '.join(l for l in ls[ri + 1:ri + 3] if not META.match(l)) if ri >= 0 else '?'
+        ITEMS[nm] = {'name': name, 'rarity': rar, 'corrupted': any(l == 'Corrupted' for l in ls), 'trigger': next((l for l in ls if l.startswith('Used when')), '')}
+if ITEMS:
+    p('COVERAGE (every slot must get a verdict in plan.coverage; EMPTY slots are an option too)')
+    for nm, it in ITEMS.items():
+        if re.match(r'(Arm|Leg) \d', nm): continue
+        if it is None:
+            # Ring 3, Charm 4-6 and Prospero's Coins exist only when something grants them; PoB lists them regardless
+            if re.match(r'(Charm [1-3]|Flask|Ring [12]|Belt|Amulet|Helmet|Gloves|Boots|Body|Weapon 1$)', nm): p('  %-16s EMPTY' % nm)
+            continue
+        p('  %-16s %s [%s%s]%s' % (nm, it['name'][:60], it['rarity'], ', corrupted' if it['corrupted'] else '', ('  trigger: ' + it['trigger']) if it['trigger'] else ''))
+for fn in sorted(os.listdir(O)):
+    if not (fn.startswith('u_') and fn.endswith('.json')): continue
+    U = J(fn[:-5])
+    if not U or not U.get('ranked'): continue
+    rk = U['ranked']
+    dps = sorted([x for x in rk if (x['delta'].get('CombinedDPS') or 0) > 0], key=lambda x: -x['delta']['CombinedDPS'])[:3]
+    ehp = sorted([x for x in rk if (x['delta'].get('TotalEHP') or 0) > 0], key=lambda x: -x['delta']['TotalEHP'])[:3]
+    def _u(x):
+        d = x['delta']; res = [k[:-6] + ' %+g' % d[k] for k in ('FireResist', 'ColdResist', 'LightningResist', 'ChaosResist') if d.get(k)]
+        av = x.get('attribute_violations') or {}
+        return '%s (%s) DPS %+s EHP %+s%s%s' % (x['name'], x['base_type'], f(d.get('CombinedDPS')), f(d.get('TotalEHP')), (' res ' + ','.join(res)) if res else '', (' ATTR SHORT ' + json.dumps(av)) if av else '')
+    p('UNIQUES %-14s (%d fit; sheet, before prices and conditions) dps: %s | ehp: %s' % (U.get('equipment_slot'), U.get('candidate_count', len(rk)), '; '.join(map(_u, dps)) or 'none gain', '; '.join(map(_u, ehp)) or 'none gain'))
+for fn in sorted(os.listdir(O)):
+    if not (fn.startswith('sup_g') and fn.endswith('.json')): continue
+    SG = J(fn[:-5])
+    if not SG: continue
+    cur = SG.get('current_support_impacts') or []
+    cand = [c for c in (SG.get('candidates') or []) if (c.get('dps_pct') or 0) > 0.05 or (c.get('ehp_delta') or 0) > 1][:4]
+    p('SKILL GROUP %s %s: supports %s | best legal swaps: %s' % (SG.get('group_index'), SG.get('active_skill_label'), ', '.join('%s %.1f%%' % (c['name'], c.get('dps_contribution_pct') or 0) for c in cur) or 'none',
+      '; '.join('%s%s DPS %+.1f%% EHP %+s' % (c['name'], (' for ' + c['replaces_gem']) if c.get('replaces_gem') else '', c.get('dps_pct') or 0, f(c.get('ehp_delta'))) for c in cand) or 'none better'))
 FG = J('fixgaps')
 if FG: p('FIX-GAPS ' + json.dumps(FG)[:400])
 for b in ('boss_arbiter', 'boss_xesht'):

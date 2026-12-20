@@ -51,6 +51,8 @@ function mainU(maindoc) {
   if (!a || !a.detail || !a.detail.kpis) return null;
   return Object.assign({}, m, { id: 'main', analysis: a });
 }
+// Spirit buffs the player switched off (a list of skill names on the character's document)
+function buffsOff(doc) { const v = doc && doc.buffs_off; const a = Array.isArray(v) ? v : typeof v === 'string' && v ? (() => { try { return JSON.parse(v); } catch (e) { return []; } })() : []; return a.filter((x) => typeof x === 'string'); }
 function isAdded() { return activeChar() !== null || !!mainU(rowsOf('maindoc') || []); }
 function pctOf(s) {
   if (s == null) return null;
@@ -87,10 +89,19 @@ const ADAPT = {
   defence: (u) => (u.analysis.detail.defence || []).map((d) => ({ type: d.type, max_map: d.max_hit, max_boss: d.max_hit })),
   skills: (u) => {
     const k = u.analysis.detail.kpis || {};
-    return (u.analysis.detail.skills || []).map((s, i) => ({
-      order: i + 1, skill: s.skill, kind: s.kind, level: '', supports: s.supports || '', spirit_saved: s.spirit_now, spirit_rec: s.spirit_rec,
-      spirit_cost: s.spirit_cost, verdict: s.verdict, note: s.note, max_spirit: k.spirit_total
-    }));
+    // Spirit buffs the player marked off on the Skills tab (the game's export cannot say which are on): applied here
+    // at once, so the meter is right before the next analysis measures the build without them
+    const off = new Set(buffsOff(u)), was = new Set(Array.isArray(u.analysis.buffs_off) ? u.analysis.buffs_off : []);
+    return (u.analysis.detail.skills || []).map((s, i) => {
+      const buff = /spirit buff/i.test(String(s.kind || '')) && !/not in your file/i.test(String(s.kind || '')) && (s.spirit_cost || 0) > 0;
+      const isOff = buff && off.has(s.skill), turnedOn = buff && !isOff && (was.has(s.skill) || s.buff_off);
+      const now = isOff ? 0 : turnedOn ? s.spirit_cost : s.spirit_now;
+      return {
+        order: i + 1, skill: s.skill, kind: s.kind, level: '', supports: s.supports || '', spirit_saved: now, spirit_rec: isOff ? 0 : turnedOn ? s.spirit_cost : s.spirit_rec,
+        spirit_cost: s.spirit_cost, verdict: isOff ? 'Off' : (s.verdict === 'Off' ? 'Keep' : s.verdict), note: isOff && !s.buff_off ? 'Switched off: press Analyse to measure the build without it.' : turnedOn ? 'Switched back on: press Analyse to measure it.' : s.note,
+        max_spirit: k.spirit_total, is_buff: buff, buff_off: isOff
+      };
+    });
   },
   gear: () => [],
   checks: (u) => (u.analysis.detail.checks || []).map((c) => Object.assign({ unit: '' }, c)),
@@ -124,7 +135,8 @@ const ADAPT = {
       rank: d.rank, upgrade: d.upgrade, slot: d.slot || (d.cost === 'Points' ? 'Passives' : d.cost === 'Spirit' ? 'Skill gems' : ''),
       detail: d.detail, gain_map: pctOf(d.gain_dps), gain_boss: pctOf(d.gain_dps), gain_ehp: pctOf(d.gain_ehp),
       gain_dps_text: d.gain_dps && d.gain_dps !== '\u2014' ? String(d.gain_dps) : '', gain_ehp_text: d.gain_ehp && d.gain_ehp !== '\u2014' ? String(d.gain_ehp) : '',
-      cost: d.cost, confidence: d.evidence, source: d.evidence, do_now: !!d.do_now
+      cost: d.cost, confidence: d.evidence, source: d.evidence, do_now: !!d.do_now,
+      why: d.why || '', tradeoff: d.tradeoff || '', fits: d.fits || ''
     };
     (d.links || []).slice(0, 3).forEach((l, i) => { o['link' + (i + 1) + '_label'] = l.label; o['link' + (i + 1) + '_url'] = l.url; });
     return o;
@@ -147,6 +159,10 @@ const ADAPT = {
     const ord = { critical: 0, high: 1, medium: 2, info: 3 };
     return (u.analysis.detail.risks || []).slice().sort((a, b) => (ord[a.severity] ?? 9) - (ord[b.severity] ?? 9));
   },
+  // every gear slot, charm, flask and skill group the analysis weighed, with its verdict (asked 20 Dec 2026)
+  coverage: (u) => (u.analysis.detail.coverage || []).map((c, i) => ({
+    order: i + 1, area: c.area || '', slot: c.slot || '', item: c.item || '', verdict: c.verdict || '', note: c.note || '', rank: c.rank == null ? '' : c.rank
+  })),
   picks: (u) => {
     const D = u.analysis.detail;
     return (D.passives_defence || []).map((p) => Object.assign({ kind: 'Survival' }, p)).concat((D.passives_damage || []).map((p) => Object.assign({ kind: 'Damage' }, p)));
@@ -177,6 +193,7 @@ dash.calc('c_risks', { inputs: ['uploads', 'maindoc'], title: 'Risks the audit f
   const ord = { critical: 0, high: 1, medium: 2, info: 3 };
   return ((a.extra && a.extra.risks) || []).slice().sort((x, y) => (ord[x.severity] ?? 9) - (ord[y.severity] ?? 9));
 } });
+dash.calc('c_coverage', { inputs: ['uploads', 'maindoc'], title: 'Everything checked', description: 'Each gear slot, charm, flask and skill group the analysis weighed, and its verdict.', fn: (uploads, maindoc) => charTable('coverage', [], uploads, maindoc) });
 dash.calc('c_picks', { inputs: ['uploads', 'maindoc'], title: 'Best passives to take next', description: 'An added character\u2019s ranked notables; the Duelist\u2019s are in its upgrade list.', fn: (uploads, maindoc) => charTable('picks', [], uploads, maindoc) });
 
 function make(tag, cls, text) {
@@ -292,6 +309,44 @@ dash.draw('links', (el) => {
 });
 
 function chip(text, cls) { return make('span', 'pg-chip ' + cls, text); }
+// Everything that was checked: one row per slot or skill group, linked to its upgrade row when it has one.
+const COV_CLS = { upgrade: 'pg-c-swap', option: 'pg-c-option', keep: 'pg-c-keep', empty: 'pg-c-check', drop: 'pg-c-drop' };
+dash.draw('cov_body', (el) => {
+  el.replaceChildren();
+  const r = rowsOf('c_coverage');
+  if (!r) return;
+  r.forEach((d) => {
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-row', String(d.order - 1));
+    const v = make('td'), vc = String(d.verdict || '').toLowerCase();
+    v.append(chip(d.verdict || '\u2014', COV_CLS[vc] || 'pg-c-keep'));
+    if (d.rank !== '' && d.rank != null) v.append(make('span', 'nj-covrank', ' #' + d.rank));
+    const nt = make('td', 'pg-detail', d.note);
+    { const uc = uniqChips(null, [d.item, d.note]); if (uc) nt.append(uc); }
+    tr.append(make('td', null, d.area), make('td', 'pg-strong', d.slot), make('td', null, d.item), v, nt);
+    el.append(tr);
+  });
+});
+dash.draw('cov_count', (el) => { const r = rowsOf('c_coverage'); el.textContent = r ? String(r.length) : '\u2014'; });
+dash.draw('cov_empty', (el) => {
+  const r = rowsOf('c_coverage');
+  el.textContent = r && !r.length ? 'This analysis predates the full check of every slot and skill. Press Analyse to get it.' : '';
+});
+// Why a pick, what it gives up, and who it helps (mapping, bosses or both): written by the analysis for each row.
+const FITS = { map: 'Mapping', boss: 'Bosses', both: 'Mapping and bosses' };
+function upgReasons(el, d) {
+  if (!d.why && !d.tradeoff && !d.fits) return;
+  const box = make('div', 'nj-why');
+  if (d.fits && FITS[d.fits]) {
+    const off = d.fits === 'boss' && focusKey() === 'map';
+    const f = make('span', 'nj-fits nj-fits-' + d.fits + (off ? ' nj-fits-off' : ''), 'Helps: ' + FITS[d.fits]);
+    if (off) f.title = 'This character is set to mapping (Settings): this pick is for bosses.';
+    box.append(f);
+  }
+  if (d.why) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); box.append(p); }
+  if (d.tradeoff) { const p = make('p'); p.append(make('b', null, 'Trade-off: '), d.tradeoff); box.append(p); }
+  el.append(box);
+}
 
 dash.draw('upg_body', (tb) => {
   const r = rowsOf('c_upgrades');
@@ -306,11 +361,23 @@ dash.draw('upg_body', (tb) => {
     tr.append(make('td', 'pg-num', String(d.rank)));
     tr.append(make('td', 'pg-strong', d.upgrade));
     const dt = make('td', 'pg-detail', d.detail);
+    upgReasons(dt, d);
+    { const uc = uniqChips(d, [d.upgrade, d.detail, d.why, d.tradeoff]); if (uc) dt.append(uc); }
     const lk = [1, 2, 3].filter((i) => /^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(d['link' + i + '_url'] || '')));
     if (lk.length) {
       const box = make('div', 'pg-links');
-      lk.forEach((i) => { const a = make('a', null, d['link' + i + '_label'] || 'Trade search'); a.href = capUrl(d['link' + i + '_url']); a.target = '_blank'; a.rel = 'noopener'; box.append(a); });
+      lk.forEach((i) => {
+        const a = make('a', null, d['link' + i + '_label'] || 'Trade search'); a.href = capUrl(d['link' + i + '_url']); a.target = '_blank'; a.rel = 'noopener'; box.append(a);
+        const cp = make('button', 'nj-copylink', 'Copy'); cp.type = 'button'; cp.title = 'Copy this trade search link'; cp.setAttribute('aria-label', 'Copy the link for ' + a.textContent);
+        cp.addEventListener('click', () => copyText(a.href, 'Trade link copied.')); box.append(cp);
+      });
       dt.append(box);
+    }
+    if (isGearRow(d)) {
+      const cb = make('button', 'nj-craftbtn', 'Craft this'); cb.type = 'button';
+      cb.title = 'Open the crafting advisor on a white base for this slot, with these mods as targets';
+      cb.addEventListener('click', () => craftThis(d));
+      dt.append(cb);
     }
     tr.append(dt);
     const est = d.scen === 'estimate' ? '\u2248' : '';
@@ -322,6 +389,10 @@ dash.draw('upg_body', (tb) => {
     c.append(chip(d.cost, 'pg-c-' + String(d.cost).toLowerCase().split(' ')[0]));
     tr.append(c);
     tr.append(make('td', null, d.confidence));
+    { // labels for the stacked layout on narrow screens (the column headings are hidden there)
+      const th = Array.from((tb.closest('table') || document).querySelectorAll('thead th')).map((h) => { const v = Array.from(h.querySelectorAll('span')).find((x) => !x.hidden); return (v || h).textContent.trim(); });
+      Array.from(tr.children).forEach((td, k) => { if (th[k]) td.dataset.label = th[k]; });
+    }
     tb.append(tr);
   });
 });
@@ -439,7 +510,8 @@ dash.draw('stats_panel', (el) => {
   sec('Character');
   const added = isAdded();
   const st = get('Strength (weapon set 1)') || get('Strength'), dx = get('Dexterity'), it = get('Intelligence (weapon set 3)') || get('Intelligence');
-  if (st && dx && it) line('Attributes', triple([[fmtInt(st.value), '#e0564f'], [fmtInt(dx.value), '#5bbf6a'], [fmtInt(it.value), '#5aa7e8']]), added ? 'Strength needs ' + st.target + ', Dexterity ' + dx.target + ', Intelligence ' + it.target + '.' : 'Strength is for weapon set 1 and needs ' + st.target + '. Intelligence is in weapon set 3 only and needs ' + it.target + '.');
+  const setWord = (c) => (c.weapon_set && Array.isArray(c.per_set) && c.per_set.length > 1 ? ' (weapon set ' + c.weapon_set + ')' : '');
+  if (st && dx && it) line('Attributes', triple([[fmtInt(st.value), '#e0564f'], [fmtInt(dx.value), '#5bbf6a'], [fmtInt(it.value), '#5aa7e8']]), added ? 'Strength needs ' + st.target + setWord(st) + ', Dexterity ' + dx.target + setWord(dx) + ', Intelligence ' + it.target + setWord(it) + '. Each weapon set only has to meet its own.' : 'Strength is for weapon set 1 and needs ' + st.target + '. Intelligence is in weapon set 3 only and needs ' + it.target + '.');
   const pp = get('Passive points used');
   if (pp) line('Passive points', txt(fmtInt(pp.value) + ' / ' + fmtInt(pp.target)));
   sec('Defensive');
@@ -530,6 +602,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     const head = make('div', 'nj-th nj-rar-' + it.rarity);
     head.append(make('div', 'nj-tn', it.name));
     if (it.base && it.base !== it.name) head.append(make('div', 'nj-tb', it.base));
+    if (it.rarity === 'unique') { const pc = priceChip(it.name); if (pc) head.append(pc); }
     detail.append(head);
     const body = make('div', 'nj-tbody');
     const meta = make('div', 'nj-tmeta', it.slot + (it.corrupted ? ' \u00b7 Corrupted' : ''));
@@ -687,6 +760,7 @@ dash.draw('skill_cards', (box) => {
     foot.append(chip(verdict, 'pg-c-' + vcls), make('span', 'nj-snote', note || ''));
     c.append(foot);
     box.append(c);
+    return c;
   };
   let i = 0;
   const lq = (a) => (a.quality ? a.level + ' / ' + a.quality : String(a.level || ''));
@@ -697,7 +771,8 @@ dash.draw('skill_cards', (box) => {
     const lvl = a ? lq(a) : (m ? m[1] + ' / ' + m[2] : '');
     const sp = d.spirit_cost != null ? d.spirit_cost : d.spirit_saved;
     const sups = g ? g.supports.map((s) => s.name) : String(d.supports || '').split(', ').map((s) => s.trim()).filter((s) => s && s !== 'No supports');
-    card(i++, d.skill, lvl, [d.kind, sp ? sp + ' Spirit' : 'no Spirit'].filter(Boolean).join(' \u00b7 '), sups, d.verdict, String(d.verdict).toLowerCase(), d.note);
+    const c = card(i++, d.skill, lvl, [d.kind, sp ? sp + ' Spirit' : 'no Spirit'].filter(Boolean).join(' \u00b7 '), sups, d.verdict, String(d.verdict).toLowerCase(), d.note);
+    if (d.is_buff) c.querySelector('.nj-skill-top').append(buffToggle(d.skill, !d.buff_off));
   });
   // the same group can be socketed once per weapon set: show it once, with how many copies
   const sig = (g) => g.active.map((x) => x.name).join('|') + '#' + g.supports.map((s) => s.name).join('|');
@@ -710,6 +785,31 @@ dash.draw('skill_cards', (box) => {
   });
 });
 
+// On/off switch on each Spirit buff's card. The game's export cannot say which buffs are running, so the player says;
+// saved on the character's document (buffs_off), shown at once, and the next Analyse measures the build that way.
+let buffMsg = '';
+function buffToggle(name, on) {
+  const b = make('button', 'nj-bufft' + (on ? ' nj-bufft-on' : ''), on ? 'On' : 'Off');
+  b.type = 'button';
+  b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  b.title = on ? 'Running in game. Click if you keep it off.' : 'Off in game. Click if you run it.';
+  b.addEventListener('click', async () => {
+    const M = metaRow();
+    if (!M) return;
+    b.disabled = true;
+    const cur = new Set(buffsOff(currentCharDoc()));
+    if (on) cur.add(name); else cur.delete(name);
+    try { await writeCharDoc(M, { buffs_off: Array.from(cur).sort() }); buffMsg = ''; }
+    catch (e) { buffMsg = 'Not saved: ' + ((e && e.message) || 'unknown error'); b.disabled = false; }
+    dash.draw('spirit_sent');
+  });
+  return b;
+}
+function currentCharDoc() {
+  const id = activeChar();
+  if (!id) return (rowsOf('maindoc') || [])[0] || {};
+  return (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id) || {};
+}
 dash.draw('kpi_spirit', (el) => {
   const r = rowsOf('c_skills');
   el.replaceChildren();
@@ -724,6 +824,7 @@ dash.draw('kpi_spirit', (el) => {
 dash.draw('spirit_sent', (el) => {
   const r = rowsOf('c_skills');
   if (!r) { el.textContent = ''; return; }
+  if (buffMsg) { el.textContent = buffMsg; return; }
   const max = maxSpirit();
   const saved = r.reduce((s, x) => s + (x.spirit_saved || 0), 0);
   const use = r.filter((x) => (x.spirit_rec || 0) > 0).map((x) => x.skill);
@@ -741,7 +842,7 @@ dash.draw('spirit_sent', (el) => {
     return;
   }
   if (rec > max) { el.textContent = 'Your max Spirit is ' + max + ', but even the recommended set costs ' + rec + '. Something has to come off: press Analyse to re-plan the buffs for ' + max + ' Spirit.'; return; }
-  el.textContent = 'PoB cannot tell which Spirit buffs you have on, so if every one were on at once they would cost ' + saved + ' of ' + max + ' Spirit. A set that fits together is ' + use.join(', ') + ' (' + rec + ')' + (drop.length ? ', with ' + drop.join(', ') + ' left off' : '') + '.';
+  el.textContent = 'Your build code cannot say which Spirit buffs you have on, so if every one were on at once they would cost ' + saved + ' of ' + max + ' Spirit. A set that fits together is ' + use.join(', ') + ' (' + rec + ')' + (drop.length ? ', with ' + drop.join(', ') + ' left off' : '') + '.';
 });
 
 dash.draw('chk_body', (tb) => {

@@ -51,7 +51,8 @@ function ownerAsk(req) {
 function ownerBox(req) {
   const box = make('span', 'nj-owner');
   box.append(make('span', 'nj-owner-p', 'Only the owner of this dashboard can save to it. You can look at everything, but a code or an analysis from you can\u2019t be saved here, and a Claude chat on your own account can\u2019t write to someone else\u2019s dashboard, so starting the analysis yourself would not fill this page in.'));
-  if (!req.code) { box.append(make('span', 'nj-owner-p', 'Send the owner your Path of Building code (Import/Export Build, then Generate): they can add it and press Analyse.')); return box; }
+  const own = () => { const r = make('span', 'nj-owner-btns'); r.append(make('span', 'nj-owner-p', 'Or make your own copy of this dashboard, and your own Claude analyses your characters in it.'), copyBtn('Make my own copy', false)); return r; };
+  if (!req.code) { box.append(make('span', 'nj-owner-p', 'Send the owner your Path of Building code (Import/Export Build, then Generate): they can add it and press Analyse.'), own()); return box; }
   box.append(make('span', 'nj-owner-p', 'Send the owner this request instead. Your build code is in it, so they can add it and press Analyse, and the results show here for you too.'));
   const b = make('button', 'pg-btn', req.copied ? 'Copied' : 'Copy the request'); b.type = 'button';
   b.addEventListener('click', async () => {
@@ -65,6 +66,7 @@ function ownerBox(req) {
   if (req.copied === true) box.append(make('span', 'nj-owner-p pg-good', 'Copied. Paste it in a message to the owner.'));
   if (req.copied === false) box.append(make('span', 'nj-owner-p', 'Copying isn\u2019t allowed here, so select the text below and copy it yourself.'));
   if (req.showText) { const t = make('textarea', 'nj-owner-text'); t.readOnly = true; t.rows = 4; t.value = ownerAsk(req); t.setAttribute('aria-label', 'Request for the dashboard owner'); box.append(t); }
+  box.append(own());
   return box;
 }
 let ownerReqUp = null, ownerReqCode = null, ownerReqBasic = null;
@@ -171,7 +173,8 @@ function parseProfile(xml) {
   const tree = doc.querySelector('Tree');
   const specs = tree ? Array.from(tree.querySelectorAll(':scope > Spec')) : [];
   const spec = specs[(parseInt(tree && tree.getAttribute('activeSpec'), 10) || 1) - 1] || specs[0];
-  if (spec) P.nodes = (spec.getAttribute('nodes') || '').split(',').filter(Boolean).length;
+  P.nodeIds = spec ? (spec.getAttribute('nodes') || '').split(',').filter(Boolean) : [];
+  if (spec) P.nodes = P.nodeIds.length;
   const itemsEl = doc.querySelector('Items');
   if (itemsEl) {
     const text = {};

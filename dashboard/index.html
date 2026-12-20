@@ -13,7 +13,7 @@
         <h1 class="nj-name">Characters</h1>
         <p class="nj-class"><b data-draw="num" data-fmt="int" data-source="roster_count" data-field="n" data-row="0">—</b> on your list. Open one to see its dashboard.</p>
       </div>
-      <div class="nj-hcols"><button type="button" class="nj-btn nj-ghost" data-go="craft">Crafting</button><button type="button" class="nj-btn nj-ghost" id="home-settings">Settings</button><button type="button" class="nj-btn nj-refresh" id="home-refresh" title="Reload every table on this page from the dashboard store">Refresh</button><button type="button" class="nj-btn nj-addbtn" id="add-toggle" aria-expanded="false">Add a character</button></div>
+      <div class="nj-hcols"><button type="button" class="nj-btn nj-ghost" data-go="craft">Crafting</button><button type="button" class="nj-btn nj-ghost" id="home-settings">Settings</button><span class="nj-newwrap" data-draw="new_badge" data-source="changelog settings"></span><button type="button" class="nj-btn nj-refresh" id="home-refresh" title="Reload every table on this page from the dashboard store">Refresh</button><button type="button" class="nj-btn nj-addbtn" id="add-toggle" aria-expanded="false">Add a character</button></div>
     </header>
 
     <section class="nj-panel nj-add" id="add-panel" hidden aria-labelledby="add-h">
@@ -137,6 +137,10 @@
     <h2 class="pg-h2">Progress</h2>
     <div class="nj-pb">
       <div class="nj-prog" data-draw="progress" data-source="uploads maindoc">—</div>
+      <details class="nj-changes" id="what-changed">
+        <summary>What changed <span class="nj-chsum" data-draw="changes_sum" data-source="uploads maindoc">—</span></summary>
+        <div data-draw="changes" data-source="uploads maindoc c_treemap">—</div>
+      </details>
       <div class="nj-nextfoot"><button type="button" class="pg-btn" id="copy-summary">Copy a build summary</button> <span class="pg-note" data-draw="copy_msg" aria-live="polite"></span></div>
     </div>
   </section>
@@ -199,7 +203,11 @@
     <p>PoB cannot value some things on your build: the Heightened Charges support (you dropped it), the effects of the Determination mastery, and the three Frenzy-charge notables, which I modelled by hand. I did not verify the in-game cost of respeccing or changing a weapon mastery.</p>
     <p>Each upgrade row is measured alone against your current build. The ladder shows the measured total when they are stacked, which is why the steps do not add up exactly. The passive pool is a floor: your saved tree uses 118 points, so the real pool is at least that.</p>
   </details>
-  </div>
+    <details class="nj-panel nj-log nj-custom" id="ov-custom">
+    <summary class="nj-log-sum"><span class="nj-log-title">Arrange this tab</span> <span class="nj-log-meta">show, hide or move the sections above, for this character</span></summary>
+    <div class="nj-pb" data-draw="ov_custom" data-source="settings">—</div>
+  </details>
+</div>
   <div class="nj-tab" data-tab="upgrades" role="tabpanel" hidden>
   <section class="nj-panel" id="sec-roadmap" data-embeddable>
     <h2 class="pg-h2">Your upgrade plan</h2>
@@ -243,6 +251,13 @@
     </div>
   </section>
 
+  <section class="nj-panel" id="sec-value" data-embeddable>
+    <h2 class="pg-h2">Gain against cost</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Each dot is one upgrade, numbered as in the list: higher gains more, further left costs less. Gear sits at its trade search&rsquo;s price cap (what you would pay at most) or, for a unique, its poe.ninja price; passives and gems cost nothing. Filled dots gain damage, hollow ones gain EHP.</p>
+      <div class="nj-vchart" data-draw="value_chart" data-source="c_upgrades uniq_prices">—</div>
+    </div>
+  </section>
   <section class="nj-panel" id="sec-next">
     <h2 class="pg-h2">Every upgrade, one at a time</h2>
     <details class="nj-pb nj-fold" id="upg-fold">
@@ -267,6 +282,23 @@
       </div>
       <p class="pg-note nj-hidnote" id="upg-hidden" data-draw="upg_hidden_note" data-source="c_upgrades settings">—</p>
       <p class="pg-err" data-draw="err" data-source="c_upgrades"></p>
+    </details>
+    <details class="nj-pb nj-fold" id="cov-fold">
+      <summary class="nj-fold-sum">Everything that was checked (<span data-draw="cov_count" data-source="c_coverage">—</span> slots and skills)</summary>
+      <p class="pg-sub">Every gear slot, charm, flask and skill group was weighed, uniques for each slot included. Ones with an upgrade point to its row; the rest say why they stay.</p>
+      <div class="pg-wrap">
+        <table class="pg-tbl" id="coverage-table" data-source="c_coverage" data-row-key="order">
+          <thead><tr>
+            <th data-field="area">Area</th>
+            <th data-field="slot">Slot or skill</th>
+            <th data-field="item">Now</th>
+            <th data-field="verdict">Verdict</th>
+            <th data-field="note">Why</th>
+          </tr></thead>
+          <tbody data-draw="cov_body"></tbody>
+        </table>
+      </div>
+      <p class="pg-note" data-draw="cov_empty" data-source="c_coverage">—</p>
     </details>
   </section>
 
@@ -598,7 +630,7 @@
   <section class="nj-panel" id="sec-settings">
     <h2 class="pg-h2">Look and feel</h2>
     <div class="nj-pb">
-      <p class="pg-sub">Saved just for you. Changes apply straight away.</p>
+      <p class="pg-sub">Saved just for you. Changes apply straight away. <button type="button" class="pg-btn nj-keysbtn" id="keys-open">Keyboard shortcuts <kbd>?</kbd></button></p>
       <div class="nj-setlist">
         <div class="nj-setrow">
           <div class="nj-setinfo">
@@ -715,6 +747,10 @@
       <p class="nj-setnote" id="data-msg" data-draw="data_msg" aria-live="polite">—</p>
     </div>
   </section>
+  <details class="nj-panel nj-log" id="own-copy">
+    <summary class="nj-log-sum"><span class="nj-log-title">Your own copy of this dashboard</span></summary>
+    <div class="nj-pb" data-draw="own_copy">—</div>
+  </details>
   <details class="nj-panel nj-log" id="changelog">
     <summary class="nj-log-sum"><span class="nj-log-title">Change log: updates to these tools</span> <span class="nj-log-meta" data-draw="log_meta" data-source="changelog">—</span></summary>
     <div class="nj-pb">
@@ -742,6 +778,26 @@
     <div class="cr-host" id="craft" data-draw="craft_app" data-source="cr_index cr_prices cr_trade cr_stats uploads maindoc">—</div>
   </div>
   <button type="button" class="nj-top" id="go-top" hidden aria-label="Back to top">&uarr;</button>
+  <div class="nj-toast" data-draw="toast" role="status" aria-live="polite"></div>
+  <div class="nj-keys" id="keys-help" role="dialog" aria-labelledby="keys-h" hidden>
+    <div class="nj-keys-box">
+      <div class="nj-keys-head"><h2 class="pg-h2" id="keys-h">Keyboard shortcuts</h2><button type="button" class="nj-askx" id="keys-close" aria-label="Close">&#x2715;</button></div>
+      <dl class="nj-keys-dl">
+        <dt><kbd>1</kbd>&ndash;<kbd>5</kbd></dt><dd>Switch tabs on a character</dd>
+        <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous or next character, staying on the same tab</dd>
+        <dt><kbd>a</kbd></dt><dd>Analyse this character</dd>
+        <dt><kbd>u</kbd></dt><dd>Update this character&rsquo;s build code</dd>
+        <dt><kbd>/</kbd></dt><dd>Find: passive search, config search, or the crafting item box</dd>
+        <dt><kbd>h</kbd> <kbd>c</kbd> <kbd>s</kbd></dt><dd>Characters, Crafting, Settings</dd>
+        <dt><kbd>r</kbd></dt><dd>Refresh the data on this page</dd>
+        <dt><kbd>t</kbd></dt><dd>Back to the top</dd>
+        <dt><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dt><dd>Plan crafts, in the crafting advisor</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Close this card or an open panel</dd>
+        <dt><kbd>?</kbd></dt><dd>Show or hide this card</dd>
+      </dl>
+      <p class="pg-note">Paste anywhere (with no box selected): a build code opens Update code on a character, or Add a character on the home page; an item copied from the game opens the crafting advisor with it.</p>
+    </div>
+  </div>
 </div>
 <script src="art.js"></script>
 <script src="main.js"></script>
