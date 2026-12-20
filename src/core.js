@@ -136,7 +136,7 @@ const ADAPT = {
       detail: d.detail, gain_map: pctOf(d.gain_dps), gain_boss: pctOf(d.gain_dps), gain_ehp: pctOf(d.gain_ehp),
       gain_dps_text: d.gain_dps && d.gain_dps !== '\u2014' ? String(d.gain_dps) : '', gain_ehp_text: d.gain_ehp && d.gain_ehp !== '\u2014' ? String(d.gain_ehp) : '',
       cost: d.cost, confidence: d.evidence, source: d.evidence, do_now: !!d.do_now,
-      why: d.why || '', tradeoff: d.tradeoff || '', fits: d.fits || ''
+      why: d.why || '', tradeoff: d.tradeoff || '', fits: d.fits || '', nodes: d.nodes || null, pay: d.pay || ''
     };
     (d.links || []).slice(0, 3).forEach((l, i) => { o['link' + (i + 1) + '_label'] = l.label; o['link' + (i + 1) + '_url'] = l.url; });
     return o;
@@ -335,7 +335,8 @@ dash.draw('cov_empty', (el) => {
 // Why a pick, what it gives up, and who it helps (mapping, bosses or both): written by the analysis for each row.
 const FITS = { map: 'Mapping', boss: 'Bosses', both: 'Mapping and bosses' };
 function upgReasons(el, d) {
-  if (!d.why && !d.tradeoff && !d.fits) return;
+  const pts = d.cost === 'Points' && !['Done', 'Skip', 'Keep'].includes(d.cost);
+  if (!d.why && !d.tradeoff && !d.fits && !pts) return;
   const box = make('div', 'nj-why');
   if (d.fits && FITS[d.fits]) {
     const off = d.fits === 'boss' && focusKey() === 'map';
@@ -345,6 +346,8 @@ function upgReasons(el, d) {
   }
   if (d.why) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); box.append(p); }
   if (d.tradeoff) { const p = make('p'); p.append(make('b', null, 'Trade-off: '), d.tradeoff); box.append(p); }
+  // every passive point comes from somewhere: say what pays for it, or that the analysis did not say
+  if (pts) { const p = make('p', d.pay || pointsSource(d) ? '' : 'nj-paywarn'); p.append(make('b', null, 'Points: '), d.pay || pointsSource(d) || 'the analysis did not say which points pay for this. Analyse again to get it.'); box.append(p); }
   el.append(box);
 }
 

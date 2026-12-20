@@ -1126,3 +1126,4 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
   .nj-cmptbl, .nj-tntbl { font-size: 13px; }
   #sec-tree, #sec-value .pg-sub { font-size: 13px; }
 }
+.nj-why p.nj-paywarn { color: var(--color-warn, #d93); }

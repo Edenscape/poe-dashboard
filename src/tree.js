@@ -47,6 +47,13 @@ function tmHits(list) {
 // Node ids written in a row's text are used as given (before "pay with" / "drop" they are taken, after it dropped);
 // a row with no ids gets the shortest path on the map from your tree to the notable it names.
 const TM_PLAN = { rows: null, ups: null, out: null };
+/** Where a passive change's points come from, when an older analysis only said it in words ("as you level", "levels 95 to 98"). */
+function pointsSource(u) {
+  if (u && u.pay) return u.pay;
+  const t = String((u && u.upgrade) || '') + ' ' + String((u && u.detail) || '');
+  if (/as you level|from level(?:ling|s)? \d|levels? \d+ (?:to|-) \d+/i.test(t)) return 'from levelling, as the row says.';
+  return '';
+}
 function tmPlan(rows, ups) {
   if (TM_PLAN.rows === rows && TM_PLAN.ups === ups && TM_PLAN.out) return TM_PLAN.out;
   const byId = new Map(rows.map((r) => [Number(r.id), r]));
@@ -90,19 +97,24 @@ function tmPlan(rows, ups) {
     let n = 0; have.forEach((i) => { if (!seen.has(i) && String((byId.get(i) || {}).kind) !== 'Class start') n += 1; });
     return n;
   };
+  // passives that already have no path on this map (weapon-set passives, quest rewards, nodes PoB drops): not the change's fault
+  const cutBase = cutOff([], []);
   (ups || []).filter((u) => u.cost === 'Points' && u.do_now).forEach((u) => {
     const text = String(u.detail || '');
+    const N = u.nodes && typeof u.nodes === 'object' ? u.nodes : null;  // the analysis's own node lists (from 21 Dec 2026)
     const cut = text.search(/pay (?:for it )?with|by dropping|\bdrop(?:ping)? (?:the )?(?:\w+ )?nodes?\b|respec out/i);
-    let a = idsIn(cut >= 0 ? text.slice(0, cut) : text).filter((n) => !taken.has(n));
-    const d = cut >= 0 ? idsIn(text.slice(cut)).filter((n) => taken.has(n)) : [];
-    let how = 'ids';
+    let a = N ? (N.add || []).map(Number).filter((n) => byId.has(n) && !taken.has(n)) : idsIn(cut >= 0 ? text.slice(0, cut) : text).filter((n) => !taken.has(n));
+    const d = N ? (N.drop || []).map(Number).filter((n) => taken.has(n)) : cut >= 0 ? idsIn(text.slice(cut)).filter((n) => taken.has(n)) : [];
+    let how = N ? 'analysis' : 'ids';
     const name = String(u.upgrade || '').split(/\s*[(:]/)[0].trim();
-    if (!a.length) {
+    if (!N && !a.length) {
       const tgt = rows.find((r) => Number(r.asc) !== 1 && String(r.name || '').toLowerCase() === name.toLowerCase());
       if (tgt && !taken.has(Number(tgt.id))) { a = pathTo(Number(tgt.id)); how = 'path'; }
     }
-    const lost = cutOff(d, a);
+    const lost = Math.max(0, cutOff(d, a) - cutBase);
     if (lost) { items.push({ name, add: a.length, drop: d.length, how, cut: lost }); return; }
+    // points come from somewhere, always: nodes dropped, or points still to come from levelling
+    if (a.length > d.length && !(N && (N.from_levels || N.from_free)) && !pointsSource(u)) { items.push({ name, add: a.length, drop: d.length, how, unpaid: a.length - d.length }); return; }
     a.forEach((n) => add.add(n)); d.forEach((n) => drop.add(n));
     items.push({ name, add: a.length, drop: d.length, how, checked: start != null });
   });
@@ -121,9 +133,10 @@ dash.draw('tm_plan_msg', (el) => {
   if (TM.plan !== 'rec') { el.textContent = 'Your tree as saved. Switch to Recommended to see the passive changes your upgrade list marks to do now.'; return; }
   const P = tmPlan(rows, rowsOf('c_upgrades') || []);
   if (!P.items.length) { el.textContent = 'Nothing on the upgrade list is a passive change to do now, so the recommended tree is the same as your current one.'; return; }
-  const ok = P.items.filter((x) => !x.cut), bad = P.items.filter((x) => x.cut);
+  const ok = P.items.filter((x) => !x.cut && !x.unpaid), bad = P.items.filter((x) => x.cut), unpaid = P.items.filter((x) => x.unpaid);
   el.textContent = (ok.length ? 'Recommended: ' + ok.map((x) => x.name + (x.add || x.drop ? ' (take ' + x.add + (x.drop ? ', drop ' + x.drop : '') + ')' : ' (not found on the map)')).join('; ') + '. ' : 'Nothing to change on the map. ')
     + bad.map((x) => x.name + ' is left out: dropping its nodes would cut ' + x.cut + ' of your passives off from your class start, so it cannot be right.').join(' ') + (bad.length ? ' ' : '')
+    + unpaid.map((x) => x.name + ' is left out: it takes ' + x.unpaid + ' more point' + (x.unpaid === 1 ? '' : 's') + ' than it gives up and the analysis did not say where they come from. Analyse again.').join(' ') + (unpaid.length ? ' ' : '')
     + (P.items.some((x) => x.how === 'path') ? 'Where the upgrade list names no nodes, the route is the shortest path on the map from your tree, so check it in Path of Building before you respec.' : '');
 });
 

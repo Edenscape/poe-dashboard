@@ -83,6 +83,18 @@ for i, r in enumerate(P['rows'], 1):
         if r.get(k): row[k] = fill(r[k], ex)
     if r.get('fits') in ('map', 'boss', 'both'): row['fits'] = r['fits']
     if r.get('links'): row['links'] = links(r)
+    # where the points come from (ALWAYS, owner 21 Dec 2026): stack_plan.py's record of what pays for the change. The
+    # dashboard draws "nodes" on the Recommended tree and shows "pay" on the row.
+    pt = (M.get('points') or {}).get(r.get('key'))
+    if pt:
+        row['nodes'] = {'add': pt['alloc'], 'drop': pt['dealloc']}
+        bits = []
+        if pt.get('dealloc'): bits.append('dropping ' + ', '.join(pt.get('drop_names') or map(str, pt['dealloc'])))
+        if pt.get('from_levels'): bits.append('%d point%s from levelling (level %s to %s)' % (pt['from_levels'], '' if pt['from_levels'] == 1 else 's', *pt['levels'])); row['nodes']['from_levels'] = pt['from_levels']
+        if pt.get('from_free'): bits.append('%d point%s you said are free' % (pt['from_free'], '' if pt['from_free'] == 1 else 's'))
+        row['pay'] = 'Paid for by ' + ' and '.join(bits) + '.'
+    elif r.get('cost') == 'Points' and r.get('cost') not in ('Skip', 'Done', 'Keep'):
+        sys.exit('row %d (%s) is a passive change with no measured alloc in the plan: every passive suggestion names its nodes and what pays for them' % (i, r.get('upgrade')))
     rows.append(row)
     if r.get('key') in steps:
         s = steps[r['key']]

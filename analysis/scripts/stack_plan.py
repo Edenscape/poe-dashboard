@@ -6,7 +6,7 @@ plan.json:
 {"skill_group": 7,
  "steps": [   # stacked in this order: zero-divine steps first, then gear by gain per divine
    {"key": "gem", "gem_swap": ["Heightened Charges", "Rapid Attacks II"]},          # in the main skill's group
-   {"key": "calamity", "alloc": [28044, 28835, 56847]},                               # passive path from nodes output
+   {"key": "calamity", "alloc": [28044, 28835, 56847], "points_from": "levels"},      # passive path; points from levelling
    {"key": "gloves", "slot": "Gloves", "replace": [["89% increased Energy Shield", "16% increased Attack Speed"]]}],
  "alone": [   # measured one at a time on the unchanged build (options, alternatives, skips)
    {"key": "acceleration", "alloc": [ ... ]},
@@ -17,6 +17,9 @@ Writes, for "base", every step (cumulative) and every alone entry: sheet DPS, su
 life, attributes against requirements, resistances, and gain percentages against the row before (steps) or the base
 (alone). A change that drops an attribute below its requirement or a capped resistance below 75 is flagged in "breaks".
 Any dealloc is checked with treecheck.py when --tree is given; a cut tree is flagged and not measured.
+Every passive point comes from somewhere: a change that takes more passives than it drops needs "points_from": "levels"
+(the points from levelling to 100; stacked steps share them) or, only when the player said so, "points_free" in the plan
+with "points_free_why". Otherwise the run stops before measuring. "points" in the output says what pays for each change.
 Gem swaps take the new gem's XML from another group in the build that already uses it; otherwise give
 "gem_xml": "<Gem .../>" in the step.
 """
@@ -85,8 +88,58 @@ def breaks(r, base):
     b += [k + ' res' for k in ('fire', 'cold', 'lightning') if r['res'][k] < 75 <= base['res'][k]]
     if r['spirit'][0] > r['spirit'][1]: b.append('spirit')
     return b
+# ----- Every passive point comes from somewhere (owner, 21 Dec 2026: ALWAYS). A change that takes passives must say what
+# pays for them: nodes given up ("dealloc", a respec) or the points still to come from levelling ("points_from": "levels",
+# up to level 100). The player can add others only by saying so ("points_free": n with "points_free_why"). Ascendancy
+# points are their own pool. A plan that breaks this stops here, before anything is measured.
+lv = re.search(r'<Build [^>]*?level="(\d+)"', X0); LEVEL = int(lv.group(1)) if lv else None
+LEVEL_PTS = max(0, 100 - LEVEL) if LEVEL else 0
+spec_nodes = set(int(i) for i in (re.search(r'<Spec [^>]*? nodes="([^"]*)"', X0) or re.search(r'()', '')).group(1).split(',') if i)
+ASC = set()
+if a.tree:
+    try:
+        T = json.load(open(a.tree, encoding='utf-8'))
+        ASC = {int(k) for k, n in T.get('nodes', {}).items() if str(k).isdigit() and (n.get('ascendancyName') or n.get('isAscendancyStart'))}
+        NAMES = {int(k): n.get('name', '') for k, n in T.get('nodes', {}).items() if str(k).isdigit()}
+    except Exception: NAMES = {}
+else: NAMES = {}
+FREE = int(plan.get('points_free') or 0)
+if FREE and not plan.get('points_free_why'): sys.exit('plan.json: points_free needs points_free_why (what the player said); never assume unspent points')
+def pay(c, used):
+    '''(error or None, record) for one change; used = level/free points already taken by earlier stacked steps.'''
+    al = [n for n in c.get('alloc', []) if int(n) not in spec_nodes]; de = [n for n in c.get('dealloc', []) if int(n) in spec_nodes]
+    if not al and not de: return None, None
+    rec = {'alloc': al, 'dealloc': de, 'drop_names': [NAMES.get(int(n), str(n)) for n in de]}
+    for pool in ('main', 'asc'):
+        inp = (lambda n: int(n) in ASC) if pool == 'asc' else (lambda n: int(n) not in ASC)
+        need = len([n for n in al if inp(n)]) - len([n for n in de if inp(n)])
+        if need <= 0: continue
+        if pool == 'asc': return '%s takes %d more ascendancy point(s) than it gives up: drop ascendancy nodes for it (dealloc)' % (c['key'], need), rec
+        src = c.get('points_from')
+        if src == 'levels':
+            left = LEVEL_PTS - used['levels']
+            if need > left: return '%s needs %d points from levelling but only %d are left (level %s, then up to 100%s): drop nodes for the rest (dealloc)' % (c['key'], need, left, LEVEL, ', after earlier steps' if used['levels'] else ''), rec
+            used['levels'] += need; rec['from_levels'] = need; rec['levels'] = [LEVEL + used['levels'] - need + 1, LEVEL + used['levels']]
+        elif src == 'free':
+            left = FREE - used['free']
+            if need > left: return '%s needs %d free points but the player named only %d' % (c['key'], need, left), rec
+            used['free'] += need; rec['from_free'] = need
+        else:
+            return '%s takes %d more passive point(s) than it gives up and names no source: add "dealloc" (the nodes to drop, checked with --tree), or "points_from": "levels" when the points come from levelling (%d left)' % (c['key'], need, LEVEL_PTS), rec
+    return None, rec
+errs, out_pts, used = [], {}, {'levels': 0, 'free': 0}
+for c in plan.get('steps', []):
+    e, rec = pay(c, used)
+    if e: errs.append(e)
+    if rec: out_pts[c['key']] = rec
+for c in plan.get('alone', []):
+    e, rec = pay(c, {'levels': 0, 'free': 0})
+    if e: errs.append(e)
+    if rec: out_pts[c['key']] = rec
+if errs: sys.exit('Points must come from somewhere:\n  ' + '\n  '.join(errs))
+
 pc = lambda n, d: round((n / d - 1) * 100, 1) if d else None
-out = {'base': measure(X0), 'steps': [], 'alone': []}
+out = {'base': measure(X0), 'steps': [], 'alone': [], 'points': out_pts, 'level': LEVEL}
 print('base', json.dumps(out['base']), flush=True)
 x, prev = X0, out['base']
 for c in plan.get('steps', []):
