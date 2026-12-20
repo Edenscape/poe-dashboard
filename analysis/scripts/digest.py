@@ -1,0 +1,105 @@
+"""digest.py <out_dir> [build.xml]: one compact text page with every number the analysis needs, from run_modules.sh's JSON files.
+Read this instead of probing the JSON files one by one."""
+import json, os, re, sys
+KEEP = re.compile(r'Spirit|Movement Speed|to (Strength|Dexterity|Intelligence|all Attributes)', re.I)  # never replace these
+META = re.compile(r'(Base ID|UniqueID|Unique ID|Item Level|Quality|Sockets|LevelReq|Implicits|Rarity|Rare Name Word IDs):')
+O = sys.argv[1]
+UNIQ = set()
+if len(sys.argv) > 2:  # names of unique items, whose lines cannot be replaced
+    import html as _h
+    for body in re.findall(r'<Item id="\d+"[^>]*>(.*?)</Item>', open(sys.argv[2]).read(), re.S):
+        ls = [l.strip() for l in _h.unescape(body).split('\n') if l.strip()]
+        for i, l in enumerate(ls):
+            if l.startswith('Rarity:'):
+                if 'UNIQUE' in l.upper() and i + 1 < len(ls): UNIQ.add(ls[i + 1])
+                break
+def J(n):
+    try: return json.load(open(os.path.join(O, n + '.json')))
+    except Exception: return None
+f = lambda v: '-' if v is None else format(int(round(v)), ',')
+out = []
+p = out.append
+L, A, H, S = J('load'), J('audit'), J('hcaudit'), J('spirit')
+if L:
+    p('BUILD %s %s L%s, main %s (group %s)' % (L['class_name'], L['ascendancy_name'], L['level'], L['main_skill'], L.get('calculated_skill_group')))
+    p('  life %s es %s ehp %s | res F%g C%g L%g Ch%g (overcap %g/%g/%g) | evade %g%% deflect %g%% armour %s phys red %g%%' % (
+        f(L['life']), f(L['energy_shield']), f(L['total_ehp']), L['fire_resist'], L['cold_resist'], L['lightning_resist'], L['chaos_resist'],
+        L['fire_resist_overcap'], L['cold_resist_overcap'], L['lightning_resist_overcap'], L['evade_chance'], L['deflect_chance'], f(L['armour']), L['physical_damage_reduction']))
+    p('  str %s/%s dex %s/%s int %s/%s | spirit %s/%s | mana regen %.1f vs cost %.1f/s (%s per use) | %.2f uses/s crit %.1f%% x%.2f move %+.0f%%' % (
+        L['str_total'], L['req_str'], L['dex_total'], L['req_dex'], L['int_total'], L['req_int'], L['spirit_reserved'], L['spirit_total'],
+        L['mana_regen'], L['mana_per_second_cost'], f(L['mana_cost']), L['attack_cast_speed'], L['crit_chance'], L['crit_multiplier'], (L['movement_speed_mod'] - 1) * 100))
+    p('  notables: ' + ', '.join(L['notables'])); p('  ascendancy: ' + ', '.join(L['ascendancy_notables']))
+if A:
+    s, r = A['sustainable_pinnacle_stats'], A['raw_stats']
+    p('AUDIT sheet %s | sustainable %s (%+.1f%% inflation) | sustainable EHP %s | phys max hit %s' % (f(r['effective_dps']), f(s['effective_dps']), A['dps_inflation_pct'], f(s['total_ehp']), f(s.get('phys_max_hit'))))
+    p('  flags: ' + '; '.join('%s %+.1f%%' % (x['flag'], x['dps_inflation_pct']) for x in A['stripped_flags'] if x.get('dps_inflation_pct') is not None))
+    p('  attribute margins %s | overcaps %s' % (A.get('attribute_margins'), A.get('resist_overcaps')))
+    if A.get('unselected_quest_rewards'): p('  unselected quests: ' + ', '.join(q['source'] for q in A['unselected_quest_rewards']))
+    for w in A['warnings']: p('  ! ' + w[:220])
+if H:
+    p('DEFENCE max hits ' + ', '.join('%s %s' % (k, f(v)) for k, v in H['max_hits'].items()))
+    for x in H['rip_risks']: p('  RISK %s: %s' % (x['severity'], x['title'][:150]))
+    for x in H['top_defensive_passives'][:6]: p('  def passive %s (%s pts, %+.1f%% EHP, %s gold): %s' % (x['name'], x['path_dist'], x['ehp_pct'], f(x.get('respec_gold_cost')), '; '.join(x['stats'])[:140]))
+if S:
+    p('SPIRIT ' + ', '.join('%s %s' % (b['label'], b['total_reserved']) for b in S['spirit_breakdown']) + ' | next: %s' % json.dumps(S.get('next_breakpoint'))[:300])
+    p('  value scores: ' + ', '.join('%s %d' % (x['skill_name'], x['value_score']) for x in S['selected_skills']))
+SU = J('supports')
+if SU:
+    p('SUPPORTS (main skill) ' + ', '.join('%s %.1f%%' % (x['name'], x['dps_contribution_pct']) for x in SU['current_support_impacts']))
+    p('  baseline in the support run: %s (should equal the sheet; if not, the build is drifting)' % f(SU['current_support_impacts'][0]['dps_before'] if SU['current_support_impacts'] else None))
+    p('  NOTE: the swap search is unreliable on drifting builds; measure any gem swap you recommend with stack_plan.py')
+for nm in ('nodes_dps', 'nodes_ehp'):
+    N = J(nm)
+    if N:
+        p(nm.upper())
+        for u in N['upgrades'][:10]: p('  %s (%s pts) %+.2f%%/pt, path %s, gold %s: %s' % (u['name'], u['path_dist'], u['per_point_pct'], u.get('path_node_ids'), f(u.get('respec_gold_if_swapped')), '; '.join(u['stats'][:3])[:150]))
+R = J('respec_dps')
+if R and R.get('improved'):
+    g = R['improved']; b = R['before']
+    p('RESPEC drop %s add %s (%s points, %s gold): DPS %s -> %s, EHP %s -> %s (sheet; check the tree with treecheck.py)' % (g['removed'], g['added'], g['points'], f(g['respec_gold']), f(b['CombinedDPS']), f(g['after']['CombinedDPS']), f(b['TotalEHP']), f(g['after']['TotalEHP'])))
+G = J('gearscore')
+if G:
+    p('GEAR LINES (removal delta: DPS / EHP; DEAD = no loss either way and replaceable)')
+    for it in G['items']:
+        uniq = it['name'].split(',')[0].strip() in UNIQ
+        p('  [%s] %s%s' % (it['equipment_slot'], it['name'], ' (unique: lines are fixed)' if uniq else ''))
+        for m in it['lines'] or []:
+            if m['group'] == 'rune': continue  # rune text is aggregated oddly in this view; runes are judged elsewhere
+            if META.match(m['text']): continue
+            d = m['removal_delta'] or {}; dps, ehp = d.get('CombinedDPS', 0) or 0, d.get('TotalEHP', 0) or 0
+            miss = [k[7:-6] for k in d if k.startswith('Missing') and d[k]]
+            dead = not uniq and not KEEP.search(m['text']) and not re.match(r'(Charm|Flask|Jewel|Prospero)', it['equipment_slot']) and abs(dps) < 1 and abs(ehp) < 1 and not miss and m['group'] not in ('implicit', 'rune', 'enchant') and not m.get('must_not_remove') and 'fractured' not in m['group']
+            p('    %-9s %-52s %8s %7s%s%s' % (m['group'], m['text'][:52], f(dps), f(ehp), ' NEEDED:' + ','.join(miss) if miss else '', '  DEAD' if dead else ''))
+for fn in sorted(os.listdir(O)):
+    if fn.startswith('w_') and fn.endswith('_dps.json'):
+        slot = fn[2:-9]
+        for o in ('dps', 'ehp'):
+            W = J('w_%s_%s' % (slot, o))
+            if not W: continue
+            k = 'dps_per_unit' if o == 'dps' else 'ehp_per_unit'
+            ws = sorted(W['weights'], key=lambda w: -(w['weight'] or 0))[:4]
+            p('WEIGHTS %-11s %s: ' % (slot, o) + '; '.join('%s [%s-%s] w%.1f' % (w['stat_label'][:40], w['roll_min'], w['roll_max'], w['weight'] or 0) for w in ws))
+FG = J('fixgaps')
+if FG: p('FIX-GAPS ' + json.dumps(FG)[:400])
+for b in ('boss_arbiter', 'boss_xesht'):
+    B = J(b)
+    if B:
+        h = B.get('hc_slam_benchmark') or {}
+        p('BOSS %s: %s slam target %s, survived %s, meets %s, fix %s' % (B['boss'], h.get('damage_type'), f(h.get('target')), f(B['max_hits'].get(h.get('damage_type', 'physical'))), h.get('meets_target'), (h.get('fix') or {}).get('notable')))
+for o in ('optimize_dps', 'optimize_ehp'):
+    X = J(o)
+    if X:
+        for c in X.get('changes', []): p('OPT %s %s: %s | DPS %+.0f EHP %+.0f (sheet)' % (o[9:], c.get('stage'), json.dumps(c.get('change'))[:160], (c.get('delta') or {}).get('CombinedDPS', 0), (c.get('delta') or {}).get('TotalEHP', 0)))
+AB = J('ablate_all')
+if AB:
+    p('ABLATE (what each piece is worth; node rows that orphan nodes are path cuts, ignore them)')
+    for e in AB['entries']:
+        if e.get('orphaned_nodes'): continue
+        p('  %s %s: DPS %+.1f%% EHP %+.1f%%' % (e['kind'], e['label'], e['dps_delta_pct'] or 0, e['ehp_delta_pct'] or 0))
+AC = J('auditcard')
+if AC:
+    p('AUDIT-CARD (offline model, not PoB runs) spend %s div, EHP %+.1f%%, bottlenecks %s' % (AC.get('estimated_spend_divine'), AC.get('combined_ehp_pct') or 0, json.dumps(AC.get('bottlenecks'))[:200]))
+    for u in AC.get('top_upgrades') or []: p('  ' + json.dumps(u)[:260])
+fails = [fn[:-4] for fn in os.listdir(O) if fn.endswith('.err') and os.path.getsize(os.path.join(O, fn)) > 0 and not os.path.getsize(os.path.join(O, fn[:-4] + '.json'))]
+if fails: p('FAILED MODULES: ' + ', '.join(fails))
+print('\n'.join(out))

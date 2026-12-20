@@ -1,0 +1,288 @@
+{
+ "skill_group": 7,
+ "steps": [
+  {
+   "key": "gem",
+   "gem_swap": [
+    "Heightened Charges",
+    "Rapid Attacks II"
+   ]
+  },
+  {
+   "key": "coming_calamity",
+   "alloc": [
+    28044,
+    28835,
+    56847
+   ]
+  },
+  {
+   "key": "gloves",
+   "slot": "Gloves",
+   "replace": [
+    [
+     "89% increased Energy Shield",
+     "16% increased Attack Speed"
+    ]
+   ]
+  },
+  {
+   "key": "amulet",
+   "slot": "Amulet",
+   "replace": [
+    [
+     "18% increased maximum Energy Shield",
+     "+3 to Level of all Melee Skills"
+    ]
+   ]
+  },
+  {
+   "key": "ring2",
+   "slot": "Ring 2",
+   "replace": [
+    [
+     "+25 to Accuracy Rating",
+     "6% increased Skill Speed"
+    ]
+   ]
+  },
+  {
+   "key": "ring1",
+   "slot": "Ring 1",
+   "replace": [
+    [
+     "35% increased Chaos Damage",
+     "6% increased Skill Speed"
+    ]
+   ]
+  }
+ ],
+ "alone": [
+  {
+   "key": "acceleration",
+   "alloc": [
+    43082,
+    3431,
+    5305
+   ]
+  },
+  {
+   "key": "agile_succession",
+   "alloc": [
+    56493,
+    47895,
+    43877
+   ]
+  },
+  {
+   "key": "assassinate",
+   "alloc": [
+    34168,
+    55088
+   ]
+  },
+  {
+   "key": "enduring_deflection",
+   "alloc": [
+    42103,
+    331,
+    32891
+   ]
+  },
+  {
+   "key": "trained_deflection",
+   "alloc": [
+    52180,
+    30736,
+    20044,
+    2560,
+    53272
+   ]
+  },
+  {
+   "key": "melding",
+   "alloc": [
+    3215,
+    62436,
+    48030,
+    11672,
+    47177
+   ]
+  },
+  {
+   "key": "lucidity",
+   "alloc": [
+    51891,
+    62936,
+    49976
+   ]
+  },
+  {
+   "key": "respec",
+   "alloc": [
+    630
+   ],
+   "dealloc": [
+    63064
+   ]
+  },
+  {
+   "key": "belt_mana",
+   "slot": "Belt",
+   "replace": [
+    [
+     "12 to 18 Physical Thorns damage",
+     "15% of Damage is taken from Mana before Life"
+    ]
+   ]
+  }
+ ],
+ "rows": [
+  {
+   "key": "gem",
+   "upgrade": "Swap Heightened Charges for Rapid Attacks II on Eviscerate",
+   "slot": "Skill gems",
+   "cost": "Free",
+   "do_now": true,
+   "ladder": "+ Rapid Attacks II in place of Heightened Charges",
+   "detail": "PoB gives Heightened Charges nothing on this build, and Rapid Attacks II in its place lifts sustainable DPS from {prev_sus} to {sus}. It is already on Engage; check the game lets you socket a second copy."
+  },
+  {
+   "key": "coming_calamity",
+   "upgrade": "Coming Calamity (3 points)",
+   "slot": "Passives",
+   "cost": "Points",
+   "do_now": true,
+   "ladder": "+ Coming Calamity (3 passive points)",
+   "detail": "Always on while both Heralds run. Uses the 2 unspent points plus one."
+  },
+  {
+   "key": "gloves",
+   "upgrade": "Gloves with 16%+ attack speed and +2 melee",
+   "slot": "Gloves",
+   "cost": "Gear",
+   "do_now": true,
+   "cap": 20,
+   "ladder": "+ Gloves: 16% attack speed",
+   "detail": "Attack speed in place of the 89% Energy Shield line: {dps} sustainable DPS on top of the steps before it, {ehp} EHP. Budget cap 20 div, a cap and not a price.",
+   "links": [
+    {
+     "label": "16%+ attack speed, +2 melee, 100+ life",
+     "cat": "gloves",
+     "stats": [
+      "#% increased Attack Speed >= 16",
+      "# to Level of all Melee Skills >= 2",
+      "# to maximum Life >= 100"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "amulet",
+   "upgrade": "Amulet with +3 melee levels",
+   "slot": "Amulet",
+   "cost": "Gear",
+   "cap": 40,
+   "ladder": "+ Amulet: +3 melee levels",
+   "detail": "+3 melee in place of the 18% Energy Shield line: {dps} DPS, {ehp} EHP. Keep +46 Spirit and +18 to all attributes.",
+   "links": [
+    {
+     "label": "+3 melee, 40+ Spirit, 15+ all attributes",
+     "cat": "amulet",
+     "stats": [
+      "# to Level of all Melee Skills >= 3",
+      "# to Spirit >= 40",
+      "# to all Attributes >= 15"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ring2",
+   "upgrade": "Ring 2 with 5 to 6% skill speed",
+   "slot": "Ring 2",
+   "cost": "Gear",
+   "cap": 12,
+   "ladder": "+ Ring 2: skill speed",
+   "detail": "Skill speed in place of accuracy: {dps}.",
+   "links": [
+    {
+     "label": "5%+ skill speed, 30%+ lightning res, 25+ Dex, 70+ life",
+     "cat": "ring",
+     "stats": [
+      "#% increased Skill Speed >= 5",
+      "#% to Lightning Resistance >= 30",
+      "# to Dexterity >= 25",
+      "# to maximum Life >= 70"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "ring1",
+   "upgrade": "Ring 1 with 5 to 6% skill speed",
+   "slot": "Ring 1",
+   "cost": "Gear",
+   "cap": 12,
+   "ladder": "+ Ring 1: skill speed",
+   "detail": "Skill speed in place of chaos damage: {dps}.",
+   "links": [
+    {
+     "label": "5%+ skill speed, 30%+ lightning res, 25+ Dex, 70+ life",
+     "cat": "ring",
+     "stats": [
+      "#% increased Skill Speed >= 5",
+      "#% to Lightning Resistance >= 30",
+      "# to Dexterity >= 25",
+      "# to maximum Life >= 70"
+     ]
+    }
+   ]
+  },
+  {
+   "key": "acceleration",
+   "upgrade": "Acceleration (3 points)",
+   "slot": "Passives",
+   "cost": "Points",
+   "detail": "6% skill speed, no conditions."
+  },
+  {
+   "key": "enduring_deflection",
+   "upgrade": "Enduring Deflection (3 points)",
+   "slot": "Passives",
+   "cost": "Points",
+   "detail": "Best survival notable without Mana."
+  },
+  {
+   "key": "lucidity",
+   "upgrade": "Lucidity (3 points)",
+   "slot": "Passives",
+   "cost": "Skip",
+   "detail": "Shows {ehp} EHP but needs Mana that runs dry."
+  },
+  {
+   "key": "respec",
+   "upgrade": "Respec Mystic Stance into Critical Damage",
+   "slot": "Passives",
+   "cost": "Points",
+   "detail": "{dps} DPS for about 5,509 gold."
+  }
+ ],
+ "text": {
+  "headline": "Sustainable boss DPS is about {sus}, not the {sheet} on the sheet. Physical max hit is only {phys}.",
+  "summary": [
+   "Sustainable Pinnacle DPS is {sus} against {sheet} on the sheet.",
+   "Plan: {top_sus} sustainable ({top_pct}) for {top_ehp_pct} EHP; caps add up to {cap_total} div."
+  ],
+  "findings": [
+   "Inflation {infl}.",
+   "Max hits: physical {phys}, elemental {ele}, chaos {chaos}."
+  ]
+ },
+ "notes": {
+  "supports": {
+   "Heightened Charges": "PoB shows no change; Rapid Attacks II in this socket measures higher."
+  }
+ },
+ "basis_extra": "Coins moved into PoB’s coin slots and socketed-rune lines removed so this PoB version reads the new export."
+}

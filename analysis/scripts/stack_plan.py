@@ -1,0 +1,102 @@
+"""stack_plan.py: measure an upgrade plan on the sustainable setup, each change on a fresh load, in one run.
+
+usage: stack_plan.py --poe2 <poe2> --xml <build.xml> --plan <plan.json> --out <measured.json> [--tree <tree.json>]
+
+plan.json:
+{"skill_group": 7,
+ "steps": [   # stacked in this order: zero-divine steps first, then gear by gain per divine
+   {"key": "gem", "gem_swap": ["Heightened Charges", "Rapid Attacks II"]},          # in the main skill's group
+   {"key": "calamity", "alloc": [28044, 28835, 56847]},                               # passive path from nodes output
+   {"key": "gloves", "slot": "Gloves", "replace": [["89% increased Energy Shield", "16% increased Attack Speed"]]}],
+ "alone": [   # measured one at a time on the unchanged build (options, alternatives, skips)
+   {"key": "acceleration", "alloc": [ ... ]},
+   {"key": "respec", "alloc": [630], "dealloc": [63064]},
+   {"key": "belt_mana", "slot": "Belt", "replace": [["12 to 18 Physical Thorns damage", "15% of Damage is taken from Mana before Life"]]}]}
+
+Writes, for "base", every step (cumulative) and every alone entry: sheet DPS, sustainable DPS and EHP, physical max hit,
+life, attributes against requirements, resistances, and gain percentages against the row before (steps) or the base
+(alone). A change that drops an attribute below its requirement or a capped resistance below 75 is flagged in "breaks".
+Any dealloc is checked with treecheck.py when --tree is given; a cut tree is flagged and not measured.
+Gem swaps take the new gem's XML from another group in the build that already uses it; otherwise give
+"gem_xml": "<Gem .../>" in the step.
+"""
+import argparse, html, json, os, re, subprocess, sys, time
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+from fresh import exe, load_path, tmp
+ap = argparse.ArgumentParser()
+for k in ('--poe2', '--xml', '--plan', '--out'): ap.add_argument(k, required=True)
+ap.add_argument('--tree')
+a = ap.parse_args()
+here = os.path.dirname(os.path.abspath(__file__))
+plan = json.load(open(a.plan)); G = str(plan.get('skill_group', ''))
+X0 = open(a.xml).read()
+
+def slot_item(x, slot):
+    for tag in re.findall(r'<Slot [^>]*/>', x):
+        n = re.search(r'name="([^"]*)"', tag); i = re.search(r'itemId="(\d+)"', tag)
+        if n and i and html.unescape(n.group(1)) == slot: return i.group(1)
+    raise SystemExit('no item in slot %s' % slot)
+def replace_lines(x, slot, pairs):
+    iid = slot_item(x, slot); m = re.search(r'(<Item id="%s"[^>]*>)(.*?)(</Item>)' % iid, x, re.S); body = m.group(2)
+    for old, new in pairs:
+        oe, ne = html.escape(old, quote=False), html.escape(new, quote=False)
+        if oe not in body: raise SystemExit('%s: line not found: %s' % (slot, old))
+        body = body.replace(oe, ne, 1)
+    return x[:m.start(2)] + body + x[m.end(2):]
+def nodes(x, add=(), rem=()):
+    m = re.search(r'(<Spec [^>]*? nodes=")([^"]*)(")', x); ids = [i for i in m.group(2).split(',') if i]
+    ids = [i for i in ids if int(i) not in set(rem)] + [str(i) for i in add if str(i) not in ids]
+    return x[:m.start(2)] + ','.join(ids) + x[m.end(2):]
+def gem_swap(x, old, new, gem_xml=None):
+    groups = re.findall(r'<Skill [^>]*>.*?</Skill>', x, re.S)
+    g = groups[int(G) - 1] if G else next(s for s in groups if 'mainActiveSkill' in s)
+    og = re.search(r'<Gem [^>]*nameSpec="%s"[^>]*/>' % re.escape(html.escape(old, quote=True).replace('&#x27;', '&apos;')), g)
+    if not og: raise SystemExit('gem not in main group: %s' % old)
+    if not gem_xml:
+        ng = re.search(r'<Gem [^>]*nameSpec="%s"[^>]*/>' % re.escape(html.escape(new, quote=True).replace('&#x27;', '&apos;')), x)
+        if not ng: raise SystemExit('no XML for gem %s: give gem_xml' % new)
+        gem_xml = ng.group(0)
+    return x.replace(g, g.replace(og.group(0), gem_xml, 1), 1)
+def apply(x, c):
+    if c.get('gem_swap'): x = gem_swap(x, *c['gem_swap'], c.get('gem_xml'))
+    if c.get('alloc') or c.get('dealloc'): x = nodes(x, c.get('alloc', []), c.get('dealloc', []))
+    if c.get('slot'): x = replace_lines(x, c['slot'], c['replace'])
+    return x
+def cut(c):
+    if not (a.tree and c.get('dealloc')): return False
+    r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(here, 'treecheck.py'), a.xml, a.tree, 'x:' + ','.join(map(str, c['dealloc']))], capture_output=True, text=True, encoding='utf-8', errors='replace')
+    try: return any(v for t in json.loads(r.stdout)['tests'].values() for v in t.values())  # orphaned nodes per weapon set
+    except Exception: return True  # could not check: treat as cut
+def measure(x):
+    sl = 'sp' + str(time.time_ns())[-9:]; path = tmp('%s.xml' % sl)
+    open(path, 'w').write(x)
+    subprocess.run([sys.executable, '-X', 'utf8', os.path.join(here, 'fresh.py'), a.poe2, path, sl] + ([G] if G else []), check=True)
+    L = json.load(open(load_path(sl), encoding='utf-8'))
+    keep = os.environ.get('POE2BRAIN_AUDIT_KEEP', '')  # flags the boss setup keeps on (audit_keep.py), e.g. useFrenzyCharges,customMods
+    cmd = ([os.path.join(os.path.dirname(a.poe2), 'python'), os.path.join(here, 'audit_keep.py'), '--slot', sl, '--keep', keep] + (['--group', G] if G else [])
+           if keep else [a.poe2, 'pob', 'audit', '--slot', sl, '--json', '--full'])
+    d = json.loads(subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300).stdout.strip().splitlines()[-1])
+    s = d['sustainable_pinnacle_stats']
+    return {'sheet': round(d['raw_stats']['effective_dps']), 'sus': round(s['effective_dps']), 'ehp': round(s['total_ehp']), 'phys': s.get('phys_max_hit'),
+            'life': L['life'], 'es': L['energy_shield'], 'attrs': {k: [L[k + '_total'], L['req_' + k]] for k in ('str', 'dex', 'int')},
+            'res': {k: L[k + '_resist'] for k in ('fire', 'cold', 'lightning', 'chaos')}, 'spirit': [L['spirit_reserved'], L['spirit_total']]}
+def breaks(r, base):
+    b = [k for k, (have, need) in r['attrs'].items() if have < need and base['attrs'][k][0] >= base['attrs'][k][1]]
+    b += [k + ' res' for k in ('fire', 'cold', 'lightning') if r['res'][k] < 75 <= base['res'][k]]
+    if r['spirit'][0] > r['spirit'][1]: b.append('spirit')
+    return b
+pc = lambda n, d: round((n / d - 1) * 100, 1) if d else None
+out = {'base': measure(X0), 'steps': [], 'alone': []}
+print('base', json.dumps(out['base']), flush=True)
+x, prev = X0, out['base']
+for c in plan.get('steps', []):
+    if cut(c): out['steps'].append({'key': c['key'], 'error': 'cuts the tree'}); print(c['key'], 'CUTS THE TREE'); continue
+    x = apply(x, c); r = measure(x)
+    r.update(key=c['key'], dps_pct=pc(r['sus'], prev['sus']), ehp_pct=pc(r['ehp'], prev['ehp']), total_pct=pc(r['sus'], out['base']['sus']), breaks=breaks(r, out['base']))
+    out['steps'].append(r); prev = r; print(c['key'], r['sus'], r['dps_pct'], r['ehp_pct'], r['breaks'], flush=True)
+for c in plan.get('alone', []):
+    if cut(c): out['alone'].append({'key': c['key'], 'error': 'cuts the tree'}); print(c['key'], 'CUTS THE TREE'); continue
+    r = measure(apply(X0, c))
+    r.update(key=c['key'], dps_pct=pc(r['sus'], out['base']['sus']), ehp_pct=pc(r['ehp'], out['base']['ehp']), breaks=breaks(r, out['base']))
+    out['alone'].append(r); print(c['key'], r['sus'], r['dps_pct'], r['ehp_pct'], r['breaks'], flush=True)
+json.dump(out, open(a.out, 'w'), indent=1)

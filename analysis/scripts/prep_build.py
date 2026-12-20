@@ -1,0 +1,78 @@
+"""prep_build.py: turn a dashboard PoB code (or XML) into an XML this poe2brain/PoB version reads correctly, and prove it
+gives stable numbers.
+
+usage: prep_build.py --poe2 <poe2> --out <dir> (--code-file <file> | --xml <file>) [--prev-code-file <file>] [--skill-group N]
+
+Writes <dir>/build.xml and <dir>/prep.json (fixes applied, quest keys it could not read, the drift test, the load stats).
+Fixes, each applied only when the export needs it (newer PoB exports, from about Dec 2026):
+  * coin slots named "Coin 1/2" are renamed to "Prospero's Coin 1/2" (otherwise the coins' stats are ignored)
+  * "{stats:{...}}" metadata tags and "Prefix:/Suffix:" affix-id lines are removed (text lines carry the stats)
+  * "Rune: X" socket lines are removed when the item already lists its rune mod lines ({rune} tags): this PoB version
+    re-adds socketed runes on every recalculation, so DPS and EHP drift upward with each module call
+  * quest choices saved under the new keys (questG4_..., questTattoo..., etc.) are unreadable here; if the previous code
+    is given, its questAct... choices are carried over (they are the player's; fixed rewards stay at PoB's default, taken),
+    otherwise they are listed for the user
+Then the drift test: fresh load, audit, gear-score, audit again on the same slot. Any change over 0.5% means some
+item still re-applies itself; stop and bisect items (replace one item at a time with a stable version) before measuring.
+"""
+import argparse, base64, json, re, subprocess, sys, time, zlib, os
+import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+from fresh import exe, load_path, tmp
+ap = argparse.ArgumentParser()
+ap.add_argument('--poe2', required=True); ap.add_argument('--out', required=True)
+ap.add_argument('--code-file'); ap.add_argument('--xml'); ap.add_argument('--prev-code-file'); ap.add_argument('--skill-group')
+a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
+def dec(c):
+    c = c.strip().replace('-', '+').replace('_', '/'); c += '=' * (-len(c) % 4)
+    return zlib.decompress(base64.b64decode(c)).decode()
+x = dec(open(a.code_file).read()) if a.code_file else open(a.xml).read()
+fixes, unread = [], []
+n = len(re.findall(r'<Slot name="Coin [12]"', x))
+if n:
+    x = re.sub(r'<Slot name="Coin ([12])"', r'<Slot name="Prospero&apos;s Coin \1"', x); fixes.append('coin slots renamed (%d)' % n)
+x, n = re.subn(r'\{stats:\{[^{}]*\}\}', '', x)
+if n: fixes.append('stats tags removed (%d)' % n)
+def clean_item(m):
+    body = m.group(2); lines = body.split('\n'); out = []; dropped = 0
+    has_rune_lines = '{rune}' in body
+    for l in lines:
+        s = l.strip()
+        if re.match(r'(Prefix|Suffix): ', s): dropped += 1; continue
+        if has_rune_lines and s.startswith('Rune: '): dropped += 1; continue
+        out.append(l)
+    clean_item.n += dropped
+    return m.group(1) + '\n'.join(out) + m.group(3)
+clean_item.n = 0
+x = re.sub(r'(<Item id="\d+"[^>]*>)(.*?)(</Item>)', clean_item, x, flags=re.S)
+if clean_item.n: fixes.append('affix-id and socketed-rune lines removed (%d)' % clean_item.n)
+cfg = x[x.find('<Config'):x.find('</Config>')]
+newq = [k for k in re.findall(r'<Input name="(quest[^"]*)"', cfg) if not k.startswith('questAct') and not k.startswith('questInterlude')]
+if newq:
+    carried = []
+    if a.prev_code_file:
+        xo = dec(open(a.prev_code_file).read()); co = xo[xo.find('<Config'):xo.find('</Config>')]
+        # choices only (string inputs): a fixed reward the old file had off may have been taken since; PoB defaults those to on
+        carried = [i for i in re.findall(r'<Input [^>]*?/>', co, re.S) if re.search(r'name="quest(Act|Interlude)', i) and ' string=' in i]
+    if carried:
+        i = x.index('<ConfigSet'); j = x.index('>', i) + 1
+        x = x[:j] + '\n' + '\n'.join(carried) + x[j:]; fixes.append('quest choices carried over from the previous code (%d)' % len(carried))
+    else:
+        unread = newq
+open(os.path.join(a.out, 'build.xml'), 'w').write(x)
+
+def audit(slot):
+    d = json.loads(subprocess.run([exe(a.poe2), 'pob', 'audit', '--slot', slot, '--json', '--full'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300).stdout)
+    s = d['sustainable_pinnacle_stats']; return round(d['raw_stats']['effective_dps']), round(s['effective_dps']), round(s['total_ehp'])
+here = os.path.dirname(os.path.abspath(__file__)); slot = 'prep' + str(time.time_ns())[-8:]
+subprocess.run([sys.executable, '-X', 'utf8', os.path.join(here, 'fresh.py'), a.poe2, os.path.join(a.out, 'build.xml'), slot] + ([a.skill_group] if a.skill_group else []), check=True)
+L = json.load(open(load_path(slot), encoding='utf-8'))
+first = audit(slot)
+subprocess.run([exe(a.poe2), 'pob', 'eval-item', '--gear-score', '--slot', slot, '--json', '--full'], capture_output=True, timeout=600)
+second = audit(slot)
+drift = max(abs(b / f - 1) * 100 for f, b in zip(first, second) if f)
+rep = {'fixes': fixes, 'quest_keys_unread': unread, 'drift_pct': round(drift, 2), 'stable': drift < 0.5, 'audit_first': first, 'audit_after_gearscore': second,
+       'skill_groups': L.get('skill_groups'),
+       'load': {k: L.get(k) for k in ('class_name', 'ascendancy_name', 'level', 'main_skill', 'combined_dps', 'life', 'energy_shield', 'total_ehp', 'str_total', 'req_str', 'dex_total', 'req_dex', 'int_total', 'req_int', 'spirit_total', 'spirit_reserved')}}
+json.dump(rep, open(os.path.join(a.out, 'prep.json'), 'w'), indent=1)
+print(json.dumps({k: rep[k] for k in ('fixes', 'quest_keys_unread', 'drift_pct', 'stable', 'audit_first')}))
+if not rep['stable']: sys.exit('UNSTABLE: numbers drift %.1f%% between calls; bisect items before measuring anything' % drift)

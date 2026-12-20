@@ -1,0 +1,745 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<link rel="stylesheet" href="page.css">
+<link rel="stylesheet" href="craft.css">
+
+<div class="pg">
+  <div class="pg-loadbar" id="load-bar" data-draw="load_bar" data-source="uploads maindoc run ladder settings budget" role="progressbar" aria-label="Loading"></div>
+  <div class="nj-view on" id="view-home" data-view="home">
+    <header class="nj-head" id="home-head">
+      <div class="nj-portrait" data-draw="portrait" data-source="run" aria-hidden="true"></div>
+      <div class="nj-id">
+        <p class="nj-league">Path of Exile 2</p>
+        <h1 class="nj-name">Characters</h1>
+        <p class="nj-class"><b data-draw="num" data-fmt="int" data-source="roster_count" data-field="n" data-row="0">—</b> on your list. Open one to see its dashboard.</p>
+      </div>
+      <div class="nj-hcols"><button type="button" class="nj-btn nj-ghost" data-go="craft">Crafting</button><button type="button" class="nj-btn nj-ghost" id="home-settings">Settings</button><button type="button" class="nj-btn nj-refresh" id="home-refresh" title="Reload every table on this page from the dashboard store">Refresh</button><button type="button" class="nj-btn nj-addbtn" id="add-toggle" aria-expanded="false">Add a character</button></div>
+    </header>
+
+    <section class="nj-panel nj-add" id="add-panel" hidden aria-labelledby="add-h">
+      <div class="ob-head">
+        <h2 class="pg-h2" id="add-h">Add a character</h2>
+        <button type="button" class="ob-x" id="up-cancel" aria-label="Close">&times;</button>
+      </div>
+      <ol class="ob-steps">
+        <li class="ob-step on" data-obstep="1" aria-current="step"><span class="ob-n">1</span>Copy the build</li>
+        <li class="ob-step" data-obstep="2"><span class="ob-n">2</span>Check and save</li>
+        <li class="ob-step" data-obstep="3"><span class="ob-n">3</span>Analyse</li>
+      </ol>
+      <div class="nj-pb">
+        <div class="ob-pane" data-obpane="1">
+          <ol class="ob-how">
+            <li>Open the build in <b>Path of Building (PoE2)</b>. For a character on your account, import it there first.</li>
+            <li>Press <b>Import/Export Build</b>, then <b>Generate</b>, then <b>Copy</b>.</li>
+            <li>Paste it below. It&rsquo;s read straight away.</li>
+          </ol>
+          <textarea class="pg-code" id="up-code" rows="4" spellcheck="false" aria-label="Path of Building code or build XML" placeholder="Paste the build code here"></textarea>
+          <p class="ob-or"><span>or</span></p>
+          <label class="ob-file">Choose a saved build file (.xml)<input type="file" id="up-file" accept=".xml,.txt,text/xml,text/plain"></label>
+          <p class="pg-note ob-msg" data-draw="up_msg" aria-live="polite"></p>
+          <div class="pg-btns"><button type="button" class="nj-btn" id="up-read">Next</button></div>
+          <p class="pg-note">The code is read in your browser. Once you save it, anyone who can open this dashboard can see the character.</p>
+        </div>
+        <div class="ob-pane" data-obpane="2" hidden>
+          <p class="pg-sub">This is what the build says. Check it&rsquo;s the right one and give it a name.</p>
+          <div data-draw="upload_preview"></div>
+          <label class="nj-lab ob-name">Name on your list<input type="text" id="up-name" class="nj-input" maxlength="60"></label>
+          <div class="pg-btns"><button type="button" class="pg-btn" id="up-back">Back</button><button type="button" class="nj-btn" id="up-save">Save character</button></div>
+          <p class="pg-note" data-draw="up_save_msg" aria-live="polite"></p>
+        </div>
+        <div class="ob-pane" data-obpane="3" hidden>
+          <div data-draw="up_done"></div>
+          <p class="pg-sub">The analysis runs the build through Path of Building and every poe2brain module for damage, defence, Spirit and upgrades that fit your divine budget. Claude does it in a chat on your own Claude account, with nothing to install: the button opens one with the message already written. Send it, and the character&rsquo;s full dashboard fills in by itself in about 10 minutes. You can also press Analyse on its page any time later.</p>
+        </div>
+      </div>
+    </section>
+
+    <p class="pg-note nj-homemsg" id="home-msg" data-draw="home_msg" aria-live="polite"></p>
+    <div class="nj-cards" data-draw="home_cards" data-source="roster">—</div>
+  </div>
+
+  <div class="nj-view" id="view-char" data-view="char" hidden>
+  <div class="nj-askdock">
+    <section class="nj-askpanel" id="ask-panel" role="dialog" aria-label="Ask for advice" hidden>
+      <header class="nj-askhead">
+        <span class="nj-askavatar" aria-hidden="true">✦</span>
+        <span class="nj-asktitle"><b>Ask for advice</b><span class="nj-asksub">about this character's gear, gems and passives</span></span>
+        <button type="button" class="nj-askx" id="ask-clear" title="Start a new chat" aria-label="Start a new chat">↺</button>
+        <button type="button" class="nj-askx" id="ask-close" title="Close" aria-label="Close the chat">✕</button>
+      </header>
+      <div class="nj-ask-log" data-draw="ask_log" data-source="c_run c_upgrades c_checks c_skills" aria-live="polite"></div>
+      <p class="nj-ask-hello">Ask anything about this character: a drop you found, which gem to swap, where to spend points. Claude answers with its analysis, budget and Spirit in hand.</p>
+      <div class="nj-ask-row">
+        <textarea id="ask-q" class="nj-ask-q" rows="1" aria-label="Your question" placeholder="Type a question…"></textarea>
+        <button type="button" class="nj-asksend" id="ask-go" aria-label="Send">➤</button>
+      </div>
+      <p class="nj-ask-note" data-draw="ask_note">—</p>
+    </section>
+    <button type="button" class="nj-askfab" id="ask-open" aria-controls="ask-panel" aria-expanded="false" title="Ask for advice">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg>
+      <span>Ask</span>
+    </button>
+  </div>
+  <div class="nj-crumb"><button type="button" class="nj-back" data-go="home">&larr; Characters</button><select class="dash-select nj-charpick" id="char-pick" data-draw="char_pick" data-source="roster" aria-label="Switch character"></select></div>
+  <header class="nj-head" id="top">
+    <div class="nj-portrait" data-draw="portrait" data-source="c_run" aria-hidden="true"></div>
+    <div class="nj-id">
+      <p class="nj-league"><span data-for="main"><span data-draw="num" data-fmt="text" data-source="c_run" data-field="league" data-row="0">—</span> league</span><span data-for="added" hidden>Path of Exile 2</span></p>
+      <h1 class="nj-name"><span data-for="main">Eviscerate Duelist</span><span data-for="added" hidden data-draw="char_name" data-source="c_run">—</span></h1>
+      <p class="nj-class" data-draw="head_sub" data-source="c_run">—</p>
+      <p class="nj-meta" data-draw="code_status" data-source="c_meta">—</p>
+      <p class="nj-meta" data-for="file">PoB file saved <span data-draw="num" data-fmt="date" data-source="c_run" data-field="file_modified" data-row="0">—</span></p>
+    </div>
+    <div class="nj-hact">
+      <div class="nj-btns"><button type="button" class="nj-btn" id="char-analyse">Analyse</button><button type="button" class="nj-btn nj-ghost" id="code-open">Update code</button><button type="button" class="nj-btn nj-ghost nj-refresh" id="dash-refresh" title="Reload every table on this page from the dashboard store">Refresh</button></div>
+      <small class="nj-rmsg" id="dash-refresh-msg" data-draw="refresh_msg" data-source="c_run" aria-live="polite">—</small>
+      <div class="nj-btns" data-for="file" data-draw="links" data-source="c_run">—</div>
+    </div>
+  </header>
+  <div class="an-wrap" id="an-progress" data-draw="an_progress" data-source="c_meta"></div>
+
+  <section class="nj-panel" id="sec-code" hidden>
+    <h2 class="pg-h2">Update the build code</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">In Path of Building, Import/Export Build, then Generate and copy the code. Paste it here and save. Save and analyse saves it and opens a Claude chat with the analysis request written: just send it.</p>
+      <textarea class="pg-code" id="code-in" rows="4" spellcheck="false" aria-label="Path of Building code" placeholder="Paste a PoB code here"></textarea>
+      <div class="pg-btns"><button type="button" class="pg-btn" id="code-save">Save code</button><button type="button" class="pg-btn" id="code-save-analyse">Save and analyse</button><button type="button" class="pg-btn" id="code-cancel">Close</button></div>
+      <p class="pg-note" id="code-msg" data-draw="code_msg" data-source="c_meta" aria-live="polite">—</p>
+    </div>
+  </section>
+
+  <nav class="nj-nav" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" class="nj-tabbtn on" data-tab="overview" aria-selected="true">Overview</button><button type="button" role="tab" class="nj-tabbtn" data-tab="upgrades" aria-selected="false" tabindex="-1">Upgrade next<span class="nj-badge" data-draw="badge_upgrades" data-source="c_upgrades" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="skills" aria-selected="false" tabindex="-1">Skills</button><button type="button" role="tab" class="nj-tabbtn" data-tab="health" aria-selected="false" tabindex="-1">Build health<span class="nj-badge nj-badge-warn" data-draw="badge_health" data-source="c_checks" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="tree" aria-selected="false" tabindex="-1">Passive tree</button><button type="button" role="tab" class="nj-tabbtn" data-tab="config" aria-selected="false" tabindex="-1">Config</button><button type="button" role="tab" class="nj-tabbtn" data-tab="settings" aria-selected="false" tabindex="-1">Settings</button>
+  </nav>
+
+  <p class="pg-stale" id="stale" data-draw="stale" data-source="c_run">—</p>
+  <p class="pg-stale" id="scen-note" data-draw="scen_note" data-source="c_scenario" role="status">—</p>
+
+  <div class="nj-tab on" data-tab="overview" role="tabpanel">
+  <section class="nj-glance" id="sec-glance" data-embeddable aria-label="At a glance">
+    <p class="nj-gl-head" data-draw="glance_head" data-source="c_findings" data-field="text">—</p>
+    <div class="nj-att" data-draw="glance_att" data-source="c_checks c_bosses"></div>
+    <details class="nj-gl-more">
+      <summary>Key findings</summary>
+      <ul class="nj-findings" data-draw="glance_find" data-source="c_findings"></ul>
+    </details>
+  </section>
+
+  <section class="nj-panel nj-next" id="sec-donext">
+    <h2 class="pg-h2">Do next</h2>
+    <div class="nj-pb">
+      <div class="nj-nextlist" data-draw="do_next" data-source="c_upgrades budget settings">—</div>
+      <div class="nj-nextfoot"><button type="button" class="pg-btn" id="go-upgrades">See every upgrade</button></div>
+    </div>
+  </section>
+
+  <section class="pg-kpis" id="kpis" aria-label="Headline numbers">
+    <div class="pg-card nj-stat" id="kpi-saved" data-embeddable>
+      <div class="pg-kl"><span data-for="main">Mapping DPS now</span><span data-for="added" hidden>Sustainable DPS now</span></div>
+      <div class="pg-kn" data-draw="num" data-fmt="int" data-source="c_ladder" data-field="dps_map" data-where="step=0">—</div>
+      <div class="pg-kd"><span data-for="main">Boss <b data-draw="num" data-fmt="int" data-source="c_ladder" data-field="dps_boss" data-where="step=0">—</b></span><span data-for="added" hidden>Sheet <b data-draw="num" data-fmt="int" data-source="c_run" data-field="sheet_dps" data-row="0">—</b></span></div>
+    </div>
+    <div class="pg-card nj-stat" id="kpi-plan" data-embeddable>
+      <div class="pg-kl">After the next steps</div>
+      <div class="pg-kn" data-draw="num" data-fmt="int" data-source="gains" data-field="top_dps_map" data-row="0">—</div>
+      <div class="pg-kd"><b class="pg-good" data-draw="num" data-fmt="pct" data-source="gains" data-field="top_vs_saved" data-row="0">—</b> vs now</div>
+    </div>
+    <div class="pg-card nj-stat" id="kpi-life" data-embeddable>
+      <div class="pg-kl">Life</div>
+      <div class="pg-kn" data-draw="num" data-fmt="int" data-source="c_run" data-field="life" data-row="0">—</div>
+      <div class="pg-kd">EHP <b data-draw="num" data-fmt="int" data-source="c_run" data-field="ehp" data-row="0">—</b></div>
+    </div>
+    <div class="pg-card nj-stat" id="kpi-weak" data-embeddable data-draw="kpi_weak" data-source="c_defence">—</div>
+    <div class="pg-card nj-stat" id="kpi-spirit" data-embeddable data-draw="kpi_spirit" data-source="c_skills settings">—</div>
+  </section>
+
+  <div class="nj-main">
+    <section class="nj-panel" id="sec-gear">
+      <h2 class="pg-h2">Equipment</h2>
+      <div class="nj-pb">
+        <p class="pg-sub">Tap an item to read it. Green dot: upgrade first. I, II, III switch weapon set.</p>
+        <div data-draw="gear_cards" data-source="c_gear c_upgrades budget settings"></div>
+      </div>
+    </section>
+    <div class="nj-col">
+      <section class="nj-panel" id="sec-res" data-embeddable>
+        <h2 class="pg-h2">Stats</h2>
+        <div class="nj-pb" data-draw="stats_panel" data-source="c_checks c_defence c_run c_skills c_ladder settings"></div>
+      </section>
+      <section class="nj-panel" id="sec-defence" data-embeddable>
+        <h2 class="pg-h2">The biggest hit you survive</h2>
+        <div class="nj-pb">
+          <p class="pg-sub">The shortest bar is what kills you first.</p>
+          <div class="pg-bars" id="def-bars" data-draw="def_bars" data-source="c_defence" role="img" aria-label="Bar chart of the largest single hit survivable for each damage type"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <details class="pg-det" id="notes-added" data-for="added" hidden>
+    <summary>How these numbers were made, and what they cannot tell you</summary>
+    <p>Every number is a Path of Building run made with poe2brain from this character’s build code, not an in-game measurement. Damage is shown two ways: the sheet number, which is what PoB shows with every assumption in the build switched on, and the sustainable number, which drops what the build cannot keep up (charges it cannot sustain, mana it cannot pay). Gains are percentages of the sustainable number.</p>
+    <p>Gear rows were measured by swapping one line on the item worn, then stacked one after another in the order shown, which is why the ladder total is not the rows added up. The trade links come from poe2brain’s trade module with a divine cap from your budget; no live prices were read.</p>
+    <p>Config changes use the toggles and presets measured during the analysis. A combination that was not measured is an estimate, and the page says so. PoB cannot value some effects (on-kill effects, some charms and supports), so those show as no measured change rather than useless.</p>
+  </details>
+  <details class="pg-det" id="notes" data-for="file">
+    <summary>How these numbers were made, and what they cannot tell you</summary>
+    <p>Every DPS number is a Path of Building run, not an in-game measurement. Mapping runs use no boss, Rage at maximum, three Frenzy Charges and a planted War Banner at 50 Valour. Boss runs use a Pinnacle boss with the same setup. Max-hit numbers use the mapping setup, with the boss column using 10 Scavenged Plating stacks.</p>
+    <p>Gear steps are modelled by editing the item text in PoB (a rune, a soul core, an anoint, a set of glove mods) and measuring the change. No prices were checked: the official trade site, poe.ninja and the economy feeds were all blocked from the session that built this page, and the trade site shows a bot check I may not pass. The trade links were built by poe2brain's trade module, sorted cheapest first; the page adds your divine budget as the price cap and your listing status from Settings (Instant Buyout and In Person until you change it), so the top listing is the cheapest one you can afford. The DPS per divine column uses the prices you type in, not prices I read. The Gear cost label is my estimate of effort, not a price. The crafting odds for the amulet come from poe2brain's craft module, and an earlier ranking of gloves as the first upgrade (before you bought them) was confirmed by its audit-card module.</p>
+    <p>Spirit costs were measured in PoB by switching each skill on alone, with and without its supports, then testing the combinations that fit in 100 Spirit. PoB shows no effect for Herald of Ash and Cannibalism II (both now off your build) or most of War Banner's supports, but it cannot value their life on kill, explosions or Glory, so treat those as "no measured effect" rather than "useless".</p>
+    <p>The equipment icons are generic black and white outline drawings of each slot, not the game's item art. The cold resistance figure includes a +5% you told me you have and PoB does not count.</p>
+    <p>PoB cannot value some things on your build: the Heightened Charges support (you dropped it), the effects of the Determination mastery, and the three Frenzy-charge notables, which I modelled by hand. I did not verify the in-game cost of respeccing or changing a weapon mastery.</p>
+    <p>Each upgrade row is measured alone against your current build. The ladder shows the measured total when they are stacked, which is why the steps do not add up exactly. The passive pool is a floor: your saved tree uses 118 points, so the real pool is at least that.</p>
+  </details>
+  </div>
+  <div class="nj-tab" data-tab="upgrades" role="tabpanel" hidden>
+  <section class="nj-panel" id="sec-roadmap" data-embeddable>
+    <h2 class="pg-h2">Your upgrade plan</h2>
+    <div class="nj-pb">
+      <p class="pg-sub nj-rm-sent" data-draw="rm_sent" data-source="roadmap_sum">—</p>
+      <div class="nj-rm-bar">
+        <label class="nj-rm-lab" for="rm-bud">Divine budget</label>
+        <input class="nj-input nj-rm-in" id="rm-bud" type="number" min="0" step="0.5" inputmode="decimal" placeholder="div" aria-label="Divine budget for the plan">
+        <button type="button" class="pg-btn" id="rm-bud-save">Use this budget</button>
+        <small class="nj-rm-msg" data-draw="rm_bud_msg" aria-live="polite"></small>
+      </div>
+      <div class="nj-rm-best" id="rm-best" data-draw="rm_best" data-source="roadmap_sum">—</div>
+      <ol class="nj-rm-list" id="rm-list" data-draw="rm_list" data-source="roadmap roadmap_sum"></ol>
+      <div class="nj-rm-extra" data-draw="rm_extra" data-source="c_upgrades roadmap"></div>
+      <p class="pg-note">Each step is measured on top of the ones before it. Divine figures are prices you typed, never ones I read.</p>
+    </div>
+  </section>
+
+  <section class="nj-panel" id="sec-budget" data-embeddable>
+    <h2 class="pg-h2">Best buys for your budget</h2>
+    <div class="nj-pb">
+      <p class="pg-sub" id="bud-sent" data-draw="budget_sent" data-source="budget c_tiers prices">—</p>
+      <p class="pg-note" id="tiers-note" data-draw="tiers_note" data-source="c_tiers budget">—</p>
+      <div class="nj-budget"><button type="button" class="pg-btn" id="go-settings">Change budget or listing status in Settings</button></div>
+      <div class="pg-wrap">
+        <table class="pg-tbl" id="tiers-table" data-source="c_tiers" data-row-key="key">
+          <thead><tr>
+            <th data-field="slot">Search</th>
+            <th data-field="need">What to look for</th>
+            <th class="pg-num" data-field="gain_map"><span data-for="main">Mapping DPS</span><span data-for="added" hidden>DPS</span></th>
+            <th class="pg-num" data-field="gain_boss"><span data-for="main">Boss DPS</span><span data-for="added" hidden>EHP</span></th>
+            <th class="pg-num">Top listing (div)</th>
+            <th class="pg-num">DPS per div</th>
+            <th>Budget</th>
+            <th>Trade search</th>
+          </tr></thead>
+          <tbody data-draw="tier_body"></tbody>
+        </table>
+      </div>
+      <p class="pg-err" data-draw="tiers_err" data-source="c_tiers"></p>
+    </div>
+  </section>
+
+  <section class="nj-panel" id="sec-next">
+    <h2 class="pg-h2">Every upgrade, one at a time</h2>
+    <details class="nj-pb nj-fold" id="upg-fold">
+      <summary class="nj-fold-sum">Show the full list, each idea measured on its own against your build (<span data-draw="upg_count" data-source="c_upgrades">—</span> rows)</summary>
+      <p class="pg-sub">Green rows are the ones to do now. Trade links come from poe2brain, capped at your budget; no live prices were read.</p>
+      <div class="upg-filter" role="group" aria-label="Show upgrades">
+        <button type="button" class="tm-btn on" data-upf="all" aria-pressed="true">All</button><button type="button" class="tm-btn" data-upf="now" aria-pressed="false">Do now</button><button type="button" class="tm-btn" data-upf="Gear" aria-pressed="false">Gear</button><button type="button" class="tm-btn" data-upf="Points" aria-pressed="false">Points</button><button type="button" class="tm-btn" data-upf="Free" aria-pressed="false">Free</button><button type="button" class="tm-btn" data-upf="Gems" aria-pressed="false">Gems</button><button type="button" class="tm-btn" data-upf="Keep" aria-pressed="false">Keep and done</button>
+      </div>
+      <div class="pg-wrap">
+        <table class="pg-tbl" id="upgrades-table" data-source="c_upgrades" data-row-key="rank">
+          <thead><tr>
+            <th class="pg-num" data-field="rank">#</th>
+            <th data-field="upgrade">Upgrade</th>
+            <th data-field="detail">Why and how</th>
+            <th class="pg-num" data-field="gain_map"><span data-for="main">Mapping DPS</span><span data-for="added" hidden>DPS</span></th>
+            <th class="pg-num" data-field="gain_boss"><span data-for="main">Boss DPS</span><span data-for="added" hidden>EHP</span></th>
+            <th data-field="cost">Cost</th>
+            <th data-field="confidence">Evidence</th>
+          </tr></thead>
+          <tbody data-draw="upg_body"></tbody>
+        </table>
+      </div>
+      <p class="pg-note nj-hidnote" id="upg-hidden" data-draw="upg_hidden_note" data-source="c_upgrades settings">—</p>
+      <p class="pg-err" data-draw="err" data-source="c_upgrades"></p>
+    </details>
+  </section>
+
+  <section class="nj-panel nj-wide" id="sec-ladder" data-embeddable>
+    <h2 class="pg-h2">Where the DPS comes from</h2>
+    <div class="nj-pb">
+      <p class="pg-sub"><span data-for="main">Mapping DPS after each step, cumulative. Point at a bar for the boss number and what changed.</span><span data-for="added" hidden>Sustainable DPS after each step, cumulative, in the order the upgrades were measured. Point at a bar for EHP and what changed.</span></p>
+      <div class="pg-bars" id="ladder-bars" data-draw="ladder_bars" data-source="c_ladder steps" role="img" aria-label="Bar chart of mapping DPS after each upgrade step, from your build now to the next steps"></div>
+    </div>
+  </section>
+
+  </div>
+  <div class="nj-tab" data-tab="skills" role="tabpanel" hidden>
+  <section class="nj-panel" id="sec-spirit">
+    <h2 class="pg-h2">Skills</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Spirit used against your maximum (the white line).</p>
+      <p class="pg-sent" id="spirit-sent" data-draw="spirit_sent" data-source="c_skills settings">—</p>
+      <div data-draw="spirit_meter" data-source="c_skills settings"></div>
+      <div class="nj-skills" data-draw="skill_cards" data-source="c_skills"></div>
+    </div>
+  </section>
+
+  <section class="nj-panel" id="sec-skills">
+    <h2 class="pg-h2">Skill gems and supports</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Green rows are swaps worth making. No change can mean PoB cannot value it, not that it is useless.</p>
+      <div class="pg-wrap">
+        <table class="pg-tbl" id="gems-table" data-source="c_gems" data-row-key="order">
+          <thead><tr>
+            <th data-field="action">Action</th>
+            <th data-field="skill">Skill</th>
+            <th data-field="now">Now</th>
+            <th data-field="advice">Recommendation</th>
+            <th class="pg-num" data-field="gain_map"><span data-for="main">Mapping DPS</span><span data-for="added" hidden>DPS</span></th>
+            <th class="pg-num" data-field="gain_boss"><span data-for="main">Boss DPS</span><span data-for="added" hidden>Boss</span></th>
+            <th class="pg-num" data-field="gain_ehp">EHP</th>
+            <th data-field="evidence">Evidence</th>
+          </tr></thead>
+          <tbody data-draw="gems_body"></tbody>
+        </table>
+      </div>
+      <p class="pg-err" data-draw="gems_err" data-source="c_gems"></p>
+    </div>
+  </section>
+
+  
+
+  </div>
+  <div class="nj-tab" data-tab="health" role="tabpanel" hidden>
+  <section class="nj-panel" id="sec-health">
+    <h2 class="pg-h2">Build health</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Amber means worth a look, not broken.</p>
+      <div class="pg-wrap">
+        <table class="pg-tbl" id="checks-table" data-source="c_checks" data-row-key="check">
+          <thead><tr>
+            <th data-field="status">Status</th>
+            <th data-field="check">Check</th>
+            <th class="pg-num" data-field="value">Now</th>
+            <th class="pg-num" data-field="target">Needs</th>
+            <th data-field="note">Note</th>
+          </tr></thead>
+          <tbody data-draw="chk_body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="nj-panel" id="sec-risks" hidden>
+    <h2 class="pg-h2">Risks the audit flagged</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">From poe2brain’s hardcore audit, most serious first.</p>
+      <div class="pg-wrap">
+        <table class="pg-tbl" id="risks-table" data-source="c_risks" data-row-key="title">
+          <thead><tr>
+            <th data-field="severity">Severity</th>
+            <th data-field="title">Risk</th>
+            <th data-field="summary">What it means</th>
+            <th data-field="mitigation">What to do</th>
+          </tr></thead>
+          <tbody data-draw="risk_body"></tbody>
+        </table>
+      </div>
+      <p class="pg-note" id="basis-added" data-draw="char_basis" data-source="c_run">—</p>
+    </div>
+  </section>
+
+  <section class="nj-panel" id="sec-boss">
+    <h2 class="pg-h2">Pinnacle boss readiness</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Sustainable damage and biggest hit against the hardcore slam benchmark. No time-to-kill yet.</p>
+      <div id="ex-boss" data-draw="ex_boss" data-source="c_extra">—</div>
+    </div>
+  </section>
+  <section class="nj-panel" id="sec-sus">
+    <h2 class="pg-h2">Sheet against a real boss fight</h2>
+    <div class="nj-pb"><div id="ex-sus" data-draw="ex_sus" data-source="c_extra">—</div></div>
+  </section>
+  <details class="nj-panel nj-log nj-morechk" id="more-checks">
+    <summary class="nj-log-sum"><span class="nj-log-title">More poe2brain checks</span> <span class="nj-log-meta">What carries the build, optimiser, runes, gaps</span></summary>
+  <section class="nj-panel" id="sec-contrib">
+    <h2 class="pg-h2">What carries the build</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">The biggest losses when each piece is removed.</p>
+      <div id="ex-contrib" data-draw="ex_contrib" data-source="c_extra">—</div>
+    </div>
+  </section>
+  <section class="nj-panel" id="sec-opt">
+    <h2 class="pg-h2">What the optimiser would change</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Up to 4 passive points, supports and gem levels, on the sheet.</p>
+      <div id="ex-opt" data-draw="ex_opt" data-source="c_extra">—</div>
+    </div>
+  </section>
+  <section class="nj-panel" id="sec-runes">
+    <h2 class="pg-h2">Runes and soul cores</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">poe2brain’s socket picks for damage, defence and resistance gaps.</p>
+      <div id="ex-runes" data-draw="ex_runes" data-source="c_extra">—</div>
+    </div>
+  </section>
+  <section class="nj-panel" id="sec-est">
+    <h2 class="pg-h2">Gaps and budget picks</h2>
+    <div class="nj-pb"><div id="ex-est" data-draw="ex_est" data-source="c_extra">—</div></div>
+  </section>
+  </details>
+  </div>
+  <div class="nj-tab" data-tab="tree" role="tabpanel" hidden>
+  <section class="nj-panel" id="sec-treemap">
+    <h2 class="pg-h2">Your passive tree</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Drag to move, pinch or Ctrl-scroll to zoom, tap a node to read it.</p>
+      <div class="tm-bar">
+        <div class="tm-grp" role="group" aria-label="Current or recommended tree">
+          <button type="button" class="tm-btn on" data-tmplan="cur" aria-pressed="true">Current</button><button type="button" class="tm-btn" data-tmplan="rec" aria-pressed="false">Recommended</button>
+        </div>
+        <div class="tm-grp" role="group" aria-label="Which points to show">
+          <button type="button" class="tm-btn on" data-tmshow="all" aria-pressed="true">All</button><button type="button" class="tm-btn" data-tmshow="core" aria-pressed="false">Core</button><button type="button" class="tm-btn" data-tmshow="set1" aria-pressed="false">Set 1</button><button type="button" class="tm-btn" data-tmshow="set2" aria-pressed="false">Set 2</button><button type="button" class="tm-btn" data-tmshow="set3" aria-pressed="false">Set 3</button>
+        </div>
+        <div class="tm-grp" role="group" aria-label="Which part of the tree">
+          <button type="button" class="tm-btn on" data-tmview="tree" aria-pressed="true">Passive tree</button><button type="button" class="tm-btn" data-tmview="asc" aria-pressed="false">Ascendancy</button>
+        </div>
+        <input type="search" id="tm-find" class="tm-find" placeholder="Find a node, e.g. sword damage" aria-label="Find a node by its name or what it does" autocomplete="off" spellcheck="false">
+      </div>
+      <p class="pg-note tm-plan" id="tm-plan-msg" data-draw="tm_plan_msg" data-source="c_treemap c_upgrades" aria-live="polite">—</p>
+      <p class="pg-note tm-msg" data-draw="tm_find_msg" data-source="c_treemap" aria-live="polite">—</p>
+      <div class="tm-stage">
+        <div class="tm-box" data-draw="tree_map" data-source="c_treemap" role="group" aria-label="Map of the passive tree with the nodes you took coloured by weapon set. The table below lists the same notable nodes." data-canvas-label="Passive tree map. Arrow keys move the view, plus and minus zoom, zero fits your build.">—</div>
+        <div class="tm-zoom" role="group" aria-label="Zoom">
+          <button type="button" class="tm-zb" id="tm-in" aria-label="Zoom in">+</button><button type="button" class="tm-zb" id="tm-out" aria-label="Zoom out">&minus;</button><button type="button" class="tm-zb tm-zw" id="tm-fit">My build</button><button type="button" class="tm-zb tm-zw" id="tm-all">Whole tree</button>
+        </div>
+      </div>
+      <ul class="tm-key">
+        <li><i class="tm-dot tm-d-core"></i>Core, in every weapon set</li>
+        <li><i class="tm-dot tm-d-set1"></i>Weapon set 1</li>
+        <li><i class="tm-dot tm-d-set2"></i>Weapon set 2</li>
+        <li><i class="tm-dot tm-d-set3"></i>Weapon set 3</li>
+        <li><i class="tm-dot tm-d-add"></i>Recommended: take</li>
+        <li><i class="tm-dot tm-d-drop"></i>Recommended: drop</li>
+        <li><i class="tm-dot tm-d-off"></i>Not taken</li>
+        <li><i class="tm-dot tm-d-hit"></i>Search match</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="nj-panel" id="sec-passpicks" hidden>
+    <h2 class="pg-h2">Best passives to take next</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Reachable notables ranked per point. Sheet-only damage rows are overstated for bosses.</p>
+      <div class="pg-wrap">
+        <table class="pg-tbl" id="passpicks-table" data-source="c_picks" data-row-key="name">
+          <thead><tr>
+            <th data-field="kind">For</th>
+            <th data-field="name">Notable</th>
+            <th class="pg-num" data-field="points">Points</th>
+            <th data-field="stats">What it gives</th>
+            <th class="pg-num" data-field="gain">Gain</th>
+            <th class="pg-num" data-field="gold">Respec gold</th>
+          </tr></thead>
+          <tbody data-draw="pass_body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="nj-panel" id="sec-points">
+    <h2 class="pg-h2">Where your points go</h2>
+    <div class="nj-pb">
+      <p class="pg-sub" data-draw="points_sent" data-source="c_tree">—</p>
+      <div class="nj-ptwrap" data-draw="tree_points" data-source="c_tree" role="group" aria-label="Passive points in the core and in each weapon set">—</div>
+    </div>
+  </section>
+
+  <section class="nj-panel" id="sec-picks">
+    <h2 class="pg-h2">Keystones and notables</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Tap a name to find it on the map. With Recommended on, green is new and struck out is dropped.</p>
+      <div class="tm-pgroups" id="picks-list" data-draw="tree_picks" data-source="c_treemap c_upgrades">—</div>
+    </div>
+  </section>
+
+  <details class="nj-panel nj-log" id="sec-tree">
+    <summary class="nj-log-sum"><span class="nj-log-title">Passive points table</span> <span class="nj-log-meta">Core, weapon sets and masteries</span></summary>
+    <div class="nj-pb">
+      <div class="pg-wrap">
+        <table class="pg-tbl" id="tree-table" data-source="c_tree" data-row-key="label">
+          <thead><tr>
+            <th data-field="label">Part</th>
+            <th class="pg-num" data-field="points">Points</th>
+            <th data-field="mastery">Weapon mastery</th>
+            <th data-field="note">Note</th>
+          </tr></thead>
+          <tbody data-draw="tree_body"></tbody>
+        </table>
+      </div>
+    </div>
+  </details>
+
+  </div>
+  <div class="nj-tab" data-tab="config" role="tabpanel" hidden>
+  <section class="nj-panel" id="sec-config">
+    <h2 class="pg-h2">Path of Building config</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">PoB’s Configuration tab, starting from the build’s own settings. Changes save straight away.</p>
+      <p class="pg-note" id="cfg-status" data-draw="cfg_status" data-source="c_meta" aria-live="polite">—</p>
+      <p class="pg-stale" id="cfg-scen" data-draw="scen_note" data-source="c_scenario" aria-live="polite">—</p>
+      <div class="nj-setrow cfg-quests" id="cfg-quest-row">
+        <div class="nj-setinfo">
+          <span class="nj-setname">Quest rewards</span>
+          <p class="nj-sethelp" data-draw="quest_sum" data-source="c_meta c_checks">—</p>
+        </div>
+        <div class="nj-setctl">
+          <label class="nj-switch"><input type="checkbox" id="cfg-quests" disabled><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Take every reward</span></label>
+        </div>
+      </div>
+      <div class="cfg-presets" id="cfg-presets" data-draw="cfg_presets" data-source="uploads maindoc c_meta"></div>
+      <div class="cfg-bar">
+        <input type="search" id="cfg-find" class="tm-find" placeholder="Find an option, e.g. frozen" aria-label="Find a config option" autocomplete="off" spellcheck="false">
+        <label class="cfg-all"><input type="checkbox" id="cfg-all"> Show every option</label>
+        <label class="cfg-all"><input type="checkbox" id="cfg-changed"> Only changed</label>
+        <button type="button" class="pg-btn" id="cfg-reset">Back to the build’s settings</button>
+      </div>
+      <div class="cfg-list" id="cfg-list" data-draw="cfg_panel" data-source="configopts c_meta"></div>
+    </div>
+  </section>
+  </div>
+  <div class="nj-tab" data-tab="settings" role="tabpanel" hidden>
+  <section class="nj-panel" id="sec-charset">
+    <h2 class="pg-h2">Settings for <span data-draw="charset_name" data-source="roster">—</span></h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Only this character. The budget, trade listings, text size and the rest are in the dashboard's own settings. <button type="button" class="pg-btn nj-setjump" data-go="settings">Dashboard settings</button></p>
+      <div class="nj-setlist">
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <span class="nj-setname" id="cs-theme-l">Colour theme</span>
+            <p class="nj-sethelp">This character's accent colour, on its card and its pages.</p>
+          </div>
+          <div class="nj-setctl">
+            <div class="nj-swatches" role="radiogroup" aria-labelledby="cs-theme-l">
+              <label class="nj-sw nj-sw-def"><input type="radio" name="cs-theme" value=""><span class="nj-swdot" aria-hidden="true"></span><span>Dashboard theme</span></label>
+              <label class="nj-sw" data-sw="emerald"><input type="radio" name="cs-theme" value="emerald"><span class="nj-swdot" aria-hidden="true"></span><span>Emerald</span></label>
+              <label class="nj-sw" data-sw="gold"><input type="radio" name="cs-theme" value="gold"><span class="nj-swdot" aria-hidden="true"></span><span>Gold</span></label>
+              <label class="nj-sw" data-sw="frost"><input type="radio" name="cs-theme" value="frost"><span class="nj-swdot" aria-hidden="true"></span><span>Frost</span></label>
+              <label class="nj-sw" data-sw="ember"><input type="radio" name="cs-theme" value="ember"><span class="nj-swdot" aria-hidden="true"></span><span>Ember</span></label>
+              <label class="nj-sw" data-sw="arcane"><input type="radio" name="cs-theme" value="arcane"><span class="nj-swdot" aria-hidden="true"></span><span>Arcane</span></label>
+              <label class="nj-sw" data-sw="crimson"><input type="radio" name="cs-theme" value="crimson"><span class="nj-swdot" aria-hidden="true"></span><span>Crimson</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <label class="nj-setname" for="cs-tab">Open this character on</label>
+            <p class="nj-sethelp">The tab you land on when you open it from its card.</p>
+          </div>
+          <div class="nj-setctl">
+            <select id="cs-tab" class="nj-input nj-select">
+              <option value="overview">Overview</option>
+              <option value="upgrades">Upgrade next</option>
+              <option value="skills">Skills</option>
+              <option value="health">Build health</option>
+              <option value="tree">Passive tree</option>
+              <option value="config">Config</option>
+            </select>
+          </div>
+        </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <label class="nj-setname" for="set-focus">Rank best buys by</label>
+            <p class="nj-sethelp">Which damage figure the DPS per divine column and the best-value pick use. Boss falls back to mapping for rows with no boss number.</p>
+          </div>
+          <div class="nj-setctl">
+            <select id="set-focus" class="nj-input nj-select">
+              <option value="map">Mapping DPS</option>
+              <option value="boss">Boss DPS</option>
+            </select>
+          </div>
+        </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <span class="nj-setname">Hide finished upgrades</span>
+            <p class="nj-sethelp">Takes the rows marked Done or Skip out of this character’s Upgrade next table.</p>
+          </div>
+          <div class="nj-setctl">
+            <label class="nj-switch"><input type="checkbox" id="set-hide"><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Hide Done and Skip rows</span></label>
+          </div>
+        </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <label class="nj-setname" for="set-spirit">Maximum Spirit</label>
+            <p class="nj-sethelp">This character’s Spirit total in game. Leave it empty to use what its latest analysis measured.</p>
+          </div>
+          <div class="nj-setctl">
+            <span class="nj-setfield"><input type="number" id="set-spirit" class="nj-input nj-pin" min="1" max="1000" step="1" inputmode="numeric" placeholder="auto"><span class="nj-unit">Spirit</span></span>
+            <button type="button" class="pg-btn" id="set-spirit-save">Save Spirit</button>
+          </div>
+        </div>
+      </div>
+      <p class="nj-setnote nj-setmsg" data-draw="set_msg" aria-live="polite">—</p>
+    </div>
+  </section>
+  </div>
+  </div>
+  <div class="nj-view" id="view-settings" data-view="settings" hidden>
+    <div class="nj-crumb"><button type="button" class="nj-back" data-go="home">&larr; Characters</button></div>
+    <header class="nj-head nj-sethead">
+      <div class="nj-id">
+        <p class="nj-league">Dashboard</p>
+        <h1 class="nj-name">Settings</h1>
+        <p class="nj-class">For the whole dashboard. Each character has its own settings too: the gear button on its card.</p>
+      </div>
+    </header>
+  <section class="nj-panel" id="sec-settings">
+    <h2 class="pg-h2">Look and feel</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Saved just for you. Changes apply straight away.</p>
+      <div class="nj-setlist">
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <span class="nj-setname" id="set-theme-l">Colour theme</span>
+            <p class="nj-sethelp">The accent colour for buttons, tabs, bars and highlights everywhere. A character can use its own colour from its card's settings. Gains and good numbers stay green.</p>
+          </div>
+          <div class="nj-setctl">
+            <div class="nj-swatches" role="radiogroup" aria-labelledby="set-theme-l">
+              <label class="nj-sw" data-sw="emerald"><input type="radio" name="set-theme" value="emerald"><span class="nj-swdot" aria-hidden="true"></span><span>Emerald</span></label>
+              <label class="nj-sw" data-sw="gold"><input type="radio" name="set-theme" value="gold"><span class="nj-swdot" aria-hidden="true"></span><span>Gold</span></label>
+              <label class="nj-sw" data-sw="frost"><input type="radio" name="set-theme" value="frost"><span class="nj-swdot" aria-hidden="true"></span><span>Frost</span></label>
+              <label class="nj-sw" data-sw="ember"><input type="radio" name="set-theme" value="ember"><span class="nj-swdot" aria-hidden="true"></span><span>Ember</span></label>
+              <label class="nj-sw" data-sw="arcane"><input type="radio" name="set-theme" value="arcane"><span class="nj-swdot" aria-hidden="true"></span><span>Arcane</span></label>
+              <label class="nj-sw" data-sw="crimson"><input type="radio" name="set-theme" value="crimson"><span class="nj-swdot" aria-hidden="true"></span><span>Crimson</span></label>
+            </div>
+          </div>
+        </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <span class="nj-setname">Text size</span>
+            <p class="nj-sethelp">Makes every word and number on the page a little bigger.</p>
+          </div>
+          <div class="nj-setctl">
+            <label class="nj-switch"><input type="checkbox" id="set-large"><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Larger text</span></label>
+          </div>
+        </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <span class="nj-setname">Compact layout</span>
+            <p class="nj-sethelp">Tighter spacing in tables and panels, so more fits on screen.</p>
+          </div>
+          <div class="nj-setctl">
+            <label class="nj-switch"><input type="checkbox" id="set-compact"><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Use compact spacing</span></label>
+          </div>
+        </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <span class="nj-setname">Item pictures</span>
+            <p class="nj-sethelp">Shows the poe.ninja art for each piece of gear on the Gear tab. Turn it off to go back to plain black and white outlines. Anything without art always shows an outline.</p>
+          </div>
+          <div class="nj-setctl">
+            <label class="nj-switch"><input type="checkbox" id="set-art" checked><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Show item art</span></label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="nj-panel" id="sec-trade">
+    <h2 class="pg-h2">Trade searches and start page</h2>
+    <div class="nj-pb">
+      <p class="nj-setsum" id="set-sum" data-draw="settings_sum" data-source="budget settings">—</p>
+      <div class="nj-setlist">
+        <div class="nj-setrow" id="set-row-budget">
+          <div class="nj-setinfo">
+            <label class="nj-setname" for="bud-in">Divine budget</label>
+            <p class="nj-sethelp">The most you want to spend on one piece. Every trade search is capped at this price, and the best-buys table ranks within it.</p>
+            <p class="nj-setnote" data-draw="tiers_note" data-source="c_tiers budget">—</p>
+          </div>
+          <div class="nj-setctl">
+            <span class="nj-setfield"><input type="number" id="bud-in" class="nj-input nj-pin" min="0" step="0.5" inputmode="decimal" placeholder="6"><span class="nj-unit">div</span></span>
+            <button type="button" class="pg-btn" id="bud-save">Save budget</button>
+            <span class="nj-setnote nj-budmsg" id="bud-msg" data-draw="bud_msg" aria-live="polite">—</span>
+          </div>
+        </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <label class="nj-setname" for="set-listing">Trade listing status</label>
+            <p class="nj-sethelp">Which listings the trade searches show. Instant buyout and in person is the usual choice. Any also shows sellers who are offline.</p>
+          </div>
+          <div class="nj-setctl">
+            <select id="set-listing" class="nj-input nj-select">
+              <option value="available">Instant buyout and in person</option>
+              <option value="securable">Instant buyout only</option>
+              <option value="online">Online</option>
+              <option value="any">Any, offline sellers too</option>
+            </select>
+          </div>
+        </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <label class="nj-setname" for="set-start">Open the dashboard on</label>
+            <p class="nj-sethelp">Where this page starts when you open it. Choose Crafting to check a drop straight away, or a tab to go straight to the character you last opened.</p>
+          </div>
+          <div class="nj-setctl">
+            <select id="set-start" class="nj-input nj-select">
+              <option value="home">The characters list</option>
+              <option value="craft">Crafting</option>
+              <option value="overview">Overview</option>
+              <option value="upgrades">Upgrade next</option>
+              <option value="skills">Skills</option>
+              <option value="health">Build health</option>
+              <option value="tree">Passive tree</option>
+            </select>
+            <span class="nj-setnote">Takes effect the next time you open the page.</span>
+          </div>
+        </div>
+      </div>
+      <p class="nj-setnote nj-setmsg" data-draw="set_msg" aria-live="polite">—</p>
+    </div>
+  </section>
+  <section class="nj-panel" id="sec-setup">
+    <h2 class="pg-h2">Setup checklist</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">What you need before Analyse works for you.</p>
+      <div class="nj-setuplist" data-draw="setup_list">—</div>
+      <p class="pg-note" id="setup-msg" aria-live="polite"></p>
+    </div>
+  </section>
+  <section class="nj-panel" id="sec-saved">
+    <h2 class="pg-h2">Your saved data</h2>
+    <div class="nj-pb">
+      <p class="pg-sub" data-draw="saved_sum" data-source="prices budget settings">—</p>
+      <div class="nj-setctl" data-draw="data_buttons" data-source="prices budget settings">—</div>
+      <p class="nj-setnote" id="data-msg" data-draw="data_msg" aria-live="polite">—</p>
+    </div>
+  </section>
+  <details class="nj-panel nj-log" id="changelog">
+    <summary class="nj-log-sum"><span class="nj-log-title">Change log: updates to these tools</span> <span class="nj-log-meta" data-draw="log_meta" data-source="changelog">—</span></summary>
+    <div class="nj-pb">
+      <div class="nj-log-filters" role="group" aria-label="Show changes to">
+        <button type="button" class="nj-logf on" data-logf="all" aria-pressed="true">Both tools</button><button type="button" class="nj-logf" data-logf="Dashboard" aria-pressed="false">This dashboard</button><button type="button" class="nj-logf" data-logf="Crafting advisor" aria-pressed="false">Crafting advisor</button><button type="button" class="nj-logf" data-logf="Note" aria-pressed="false">My notes</button>
+      </div>
+      <div class="nj-log-list" data-draw="log_list" data-source="changelog"></div>
+      <div class="nj-log-foot"><button type="button" class="pg-btn" id="log-more" hidden><span data-logm="more">Show all changes</span><span data-logm="less" hidden>Show only the latest</span></button></div>
+      <form class="nj-log-add" id="log-add">
+        <label class="nj-rm-lab" for="log-text">Add a note</label>
+        <input class="nj-input nj-log-in" id="log-text" maxlength="300" placeholder="e.g. Want the plan to show EHP too" autocomplete="off">
+        <button type="submit" class="pg-btn">Add</button>
+        <small class="nj-rm-msg" data-draw="log_msg" aria-live="polite"></small>
+      </form>
+    </div>
+  </details>
+  </div>
+  <div class="nj-view" id="view-basic" data-view="basic" hidden>
+    <div class="nj-crumb"><button type="button" class="nj-back" data-go="home">&larr; Characters</button></div>
+    <div data-draw="basic_view" data-source="uploads">—</div>
+  </div>
+  <div class="nj-view" id="view-craft" data-view="craft" hidden>
+    <div class="nj-crumb"><button type="button" class="nj-back" data-go="home">&larr; Characters</button></div>
+    <p class="pg-sub">Paste an item from the game to see whether to keep, sell, craft or vendor it. Upgrades are checked against the gear searches in your characters' latest analyses.</p>
+    <div class="cr-host" id="craft" data-draw="craft_app" data-source="cr_index cr_prices cr_trade cr_stats uploads maindoc">—</div>
+  </div>
+  <button type="button" class="nj-top" id="go-top" hidden aria-label="Back to top">&uarr;</button>
+</div>
+<script src="art.js"></script>
+<script src="main.js"></script>
+<script src="craft_engine.js"></script>
+<script src="craft_app.js"></script>

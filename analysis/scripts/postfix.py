@@ -1,0 +1,42 @@
+#!/usr/bin/env python3
+"""postfix.py --doc doc.json --build build.xml --tree pob/src/TreeData/1_0/tree.json
+Fills in what assemble.py cannot know from the module outputs, in place, and prints what it changed:
+  - detail.tree_sets {set1,set2,set3: [node ids]} from <WeaponSet1..3 nodes>, which the tree map colours by;
+  - detail.tree.rows with kind core / set / pool (core = Spec nodes in no weapon set, leaving out ascendancy,
+    quest-reward and class-start nodes; pool = core + the largest set). Existing rows are kept as kind info.
+Builds without weapon-set passives are left as they are. Never fails the run: a problem is printed and skipped."""
+import argparse, json, re, sys
+a = argparse.ArgumentParser(); a.add_argument('--doc', required=True); a.add_argument('--build', required=True); a.add_argument('--tree')
+a = a.parse_args()
+doc = json.load(open(a.doc)); D = doc.get('analysis', doc).get('detail', doc.get('detail'))
+if D is None: sys.exit('no analysis.detail in ' + a.doc)
+x = open(a.build, encoding='utf-8', errors='replace').read()
+ids = lambda s: [int(n) for n in s.split(',') if n.strip().isdigit()]
+sets = {}
+for m in re.finditer(r'<WeaponSet([123])\b[^>]*\bnodes="([^"]*)"', x):
+    if ids(m.group(2)): sets['set' + m.group(1)] = ids(m.group(2))
+done = []
+if not sets:
+    print('no weapon-set passives: tree rows left as they are')
+else:
+    D['tree_sets'] = sets; done.append('tree_sets ' + ', '.join('%s %d' % (k, len(v)) for k, v in sorted(sets.items())))
+    spec = re.search(r'<Spec\b[^>]*\bnodes="([^"]*)"', x); spec = ids(spec.group(1)) if spec else []
+    skip = set()
+    try:
+        N = json.load(open(a.tree))['nodes']
+        for k, v in N.items():
+            if v.get('ascendancyName') or v.get('isFreeAllocate') or 'classStartIndex' in v or v.get('isAscendancyStart'):
+                if str(k).isdigit(): skip.add(int(k))
+    except Exception as e:
+        print('tree.json not read (%s): core count includes ascendancy and quest nodes' % e)
+    inset = set(n for v in sets.values() for n in v)
+    core = [n for n in spec if n not in inset and n not in skip]
+    T = D.setdefault('tree', {}); old = [dict(r, kind=r.get('kind') or 'info') for r in T.get('rows', []) if r.get('kind') not in ('core', 'set', 'pool')]
+    rows = [{'label': 'Passive tree, every weapon set', 'kind': 'core', 'points': len(core), 'mastery': '', 'note': 'Points shared by all weapon sets.'}]
+    for k in sorted(sets):
+        rows.append({'label': 'Weapon set ' + k[-1], 'kind': 'set', 'points': len([n for n in sets[k] if n not in skip]), 'mastery': '', 'note': ''})
+    big = max(len([n for n in v if n not in skip]) for v in sets.values())
+    rows.append({'label': 'Passive point pool', 'kind': 'pool', 'points': len(core) + big, 'mastery': '', 'note': 'Core plus the largest weapon set.'})
+    T['rows'] = rows + old; done.append('tree rows: core %d, pool %d' % (len(core), len(core) + big))
+json.dump(doc, open(a.doc, 'w'), ensure_ascii=False)
+print('; '.join(done) or 'nothing changed')
