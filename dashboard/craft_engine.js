@@ -419,11 +419,8 @@
           const [mp, ms] = maxSlots(n, 'rare'); const [pc, sc] = counts(n);
           const full = n.mods.length >= mp + ms ||
             (fl.side === PREFIX && pc >= mp) || (fl.side === SUFFIX && sc >= ms);
-          if (full) {
-            const rem = removableIdx(n, { side: fl.side });
-            if (!rem.length) return { state, ok: false, why: 'nothing to overwrite' };
-            n.mods.splice(rem[Math.floor(rng() * rem.length)], 1);
-          }
+          // desecration only adds a modifier: it never removes one, so it needs an open slot on the side it adds to
+          if (full) return { state, ok: false, why: 'no open slot (desecration adds a modifier and never removes one)' };
           const src = fl.boss ? 'desecrated' : 'desecrated_combined';
           const pool = eligiblePool(n, { source: src, side: fl.side, floor, boss: fl.boss });
           const sel = desecChoose(pool, rng, want, fl.echoes);
@@ -685,6 +682,11 @@
       const m = { exalt: [OM.sinExalt, OM.dexExalt], erase: [OM.sinErase, OM.dexErase], annul: [OM.sinAnnul, OM.dexAnnul], necro: [OM.sinNecro, OM.dexNecro], cryst: [OM.sinCryst, OM.dexCryst] }[kind];
       return side === PREFIX ? m[0] : m[1];
     }
+    // A side omen only earns its price when the orb could otherwise land on the other side: an add needs room on the other
+    // side, a removal needs something removable there. Otherwise the result is the same without it (21 Dec 2026).
+    const otherSide = sd => (sd === PREFIX ? SUFFIX : PREFIX);
+    function addOmenNeeded(state, sd) { return !!sd && openOn(state)[otherSide(sd)] > 0; }
+    function removeOmenNeeded(state, sd) { return !!sd && state.mods.some(x => x.m && !x.fr && x.m.side === otherSide(sd)); }
     function missingTargets(state, targets) { return targets.filter(t => !targetSatisfied(state, t)); }
     function openOn(state) { const [mp, ms] = maxSlots(state, 'rare'); const [pc, sc] = counts(state); return { prefix: mp - pc, suffix: ms - sc }; }
     function bossFor(targets, slug) {
@@ -712,9 +714,9 @@
       else if (p.opener === 'tar') { add(TIER_NAMES.transmute[p.to]); add(TIER_NAMES.augment[p.to]); add(TIER_NAMES.regal[p.to]); }
       else if (p.opener && p.opener.startsWith('ess:')) { add(TIER_NAMES.transmute[0]); add(p.opener.slice(4)); }
       if (p.fracture) add('Fracturing Orb');
-      if (p.forcedOp && p.cryst) add(TIER_NAMES.exalt[p.t], ['Omen of Sinistral/Dextral Exaltation'], 'only if there is no junk mod yet: adds one on the side away from the target');
+      if (p.forcedOp && p.cryst) add(TIER_NAMES.exalt[p.t], np && !np.exalt.length ? [] : ['Omen of Sinistral/Dextral Exaltation'], 'only if there is no junk mod yet: adds one on the side away from the target');
       if (p.forcedOp) add(p.forcedOp, p.cryst ? [np && np.cryst.length ? oneOf(np.cryst) : 'Omen of Sinistral/Dextral Crystallisation'] : [], 'removes ' + (p.cryst ? 'a junk mod on that side' : 'a random mod') + ' and adds its own target mod, once there is junk to remove');
-      add(TIER_NAMES.exalt[p.t], p.sided ? [np && np.exalt.length ? oneOf(np.exalt) : 'Omen of Sinistral/Dextral Exaltation'] : []);
+      add(TIER_NAMES.exalt[p.t], p.sided && !(np && !np.exalt.length) ? [np && np.exalt.length ? oneOf(np.exalt) : 'Omen of Sinistral/Dextral Exaltation'] : []);
       if (p.forge != null) add(p.forgeName + ' on a junk mod', [], 'swaps it for a fractured reveal at the Reforging Bench');
       if (p.fix === 'chaos') {
         const oms = []; if (p.whittle) oms.push(OM.whittling);
@@ -745,14 +747,14 @@
       const sidesOf = ts => [PREFIX, SUFFIX].filter(sd => ts.some(t => t.side === sd));
       const out = { exalt: [], erase: [], annul: [], necro: [], cryst: [], boss: null, echoes: false, light: false, whittle: false, bossTargets: [] };
       const all = sidesOf(pool);
-      if (p.sided) out.exalt = all.map(sd => sideOmen('exalt', sd));
+      if (p.sided) out.exalt = all.filter(sd => addOmenNeeded(state, sd)).map(sd => sideOmen('exalt', sd));
       if (p.fix === 'chaos') { out.whittle = !!p.whittle; if (p.erase) out.erase = all.map(sd => sideOmen('erase', sd)); }
       if (p.fix === 'annul') out.annul = all.map(sd => sideOmen('annul', sd));
       if (p.cryst) {  // the removal goes to the side holding junk: usually the side with fewer targets
         const nP = targets.filter(t => t.side === PREFIX).length, nS = targets.filter(t => t.side === SUFFIX).length;
         out.cryst = [sideOmen('cryst', nP <= nS ? PREFIX : SUFFIX)];
         const fop = OPS.get(p.forcedOp), fm = fop && forcedMod(state, fop);
-        if (fm) out.exalt = [...new Set(out.exalt.concat([sideOmen('exalt', fm.side === PREFIX ? SUFFIX : PREFIX)]))];
+        if (fm && addOmenNeeded(state, otherSide(fm.side))) out.exalt = [...new Set(out.exalt.concat([sideOmen('exalt', otherSide(fm.side))]))];
       }
       if (p.desec) {
         out.echoes = !!p.desec.echoes;
@@ -760,7 +762,7 @@
           const open = openOn(state);
           let dm = pool.filter(t => ctx.inDesecPool.get(t) && (state.rarity !== 'rare' || open[t.side] > 0));
           if (!dm.length) dm = pool.filter(t => ctx.inDesecPool.get(t));
-          if (p.desec.sided) out.necro = sidesOf(dm).map(sd => sideOmen('necro', sd));
+          if (p.desec.sided) out.necro = sidesOf(dm).filter(sd => addOmenNeeded(state, sd)).map(sd => sideOmen('necro', sd));
           if (p.desec.boss) { out.boss = BOSS_OMEN[p.desec.boss]; out.bossTargets = pool.filter(t => t.desecOnly); }
           out.light = !!p.desec.reset;
         }
@@ -800,7 +802,7 @@
         if (dm.length) {
           const t = dm[0]; const sd = t.side;
           const omens = [];
-          if (p.desec.sided) omens.push(sideOmen('necro', sd));
+          if (p.desec.sided && addOmenNeeded(state, sd)) omens.push(sideOmen('necro', sd));
           if (p.desec.boss) omens.push(BOSS_OMEN[p.desec.boss]);
           if (p.desec.echoes) omens.push(OM.echoes);
           return { op: p.desec.bone, omens };
@@ -820,11 +822,11 @@
           const [mp, ms] = maxSlots(state, 'rare'); const [pc, sc] = counts(state);
           const full = fm.side === PREFIX ? pc >= mp : sc >= ms;
           let sd = full ? fm.side : (junk(PREFIX) >= junk(SUFFIX) ? PREFIX : SUFFIX);
-          if (junk(sd) > 0) return { op: p.forcedOp, omens: p.cryst ? [sideOmen('cryst', sd)] : [] };
+          if (junk(sd) > 0) return { op: p.forcedOp, omens: p.cryst && removeOmenNeeded(state, sd) ? [sideOmen('cryst', sd)] : [] };
           // no junk to remove yet: exalt onto the side away from the forced mod (Sinistral/Dextral Exaltation), so the
           // Crystallised removal has something to take that is not a target (poe2brain's planner does the same)
           const away = fm.side === PREFIX ? SUFFIX : PREFIX, room = away === PREFIX ? mp - pc : ms - sc;
-          if (p.cryst && room > 0 && !(fm.side === PREFIX ? pc >= mp : sc >= ms)) return { op: TIER_NAMES.exalt[p.t], omens: [sideOmen('exalt', away)] };
+          if (p.cryst && room > 0 && !(fm.side === PREFIX ? pc >= mp : sc >= ms)) return { op: TIER_NAMES.exalt[p.t], omens: addOmenNeeded(state, away) ? [sideOmen('exalt', away)] : [] };
         }
       }
       // fill phase: exalt toward a missing target that still has room on its side
@@ -836,7 +838,7 @@
           const cnt = { prefix: 0, suffix: 0 }; for (const t of fillable) cnt[t.side]++;
           side = cnt.prefix >= cnt.suffix ? PREFIX : SUFFIX; if (!cnt[side]) side = cnt.prefix ? PREFIX : SUFFIX;
         }
-        const omens = side ? [sideOmen('exalt', side)] : [];
+        const omens = addOmenNeeded(state, side) ? [sideOmen('exalt', side)] : [];
         return { op: TIER_NAMES.exalt[p.t], omens };
       }
       // fix phase
@@ -855,14 +857,14 @@
         if (p.whittle) omens.push(OM.whittling);
         if (p.erase) {
           // erase on the side that is full of junk and where a target is missing
-          const full = miss.find(t => open[t.side] <= 0); if (full) omens.push(sideOmen('erase', full.side));
+          const full = miss.find(t => open[t.side] <= 0); if (full && removeOmenNeeded(state, full.side)) omens.push(sideOmen('erase', full.side));
         }
         return { op: TIER_NAMES.chaos[p.tc], omens };
       }
       if (p.fix === 'annul') {
         const full = miss.find(t => open[t.side] <= 0);
         if (!full) return null;
-        return { op: 'Orb of Annulment', omens: [sideOmen('annul', full.side)] };
+        return { op: 'Orb of Annulment', omens: removeOmenNeeded(state, full.side) ? [sideOmen('annul', full.side)] : [] };
       }
       return null;
     }
@@ -1077,7 +1079,7 @@
       for (const r of byP) { if (seen.has(r.p.name)) continue; seen.add(r.p.name); finalists.push(r); if (finalists.length >= keep + 4) break; }
       // Always keep the best omen route and the best Forgemark route as options, even when they cost more than the
       // leaders: the page then shows what they would cost instead of silently leaving them out (asked 21 Dec 2026).
-      const usesOmens = p => !!(p.sided || p.cryst || p.whittle || p.erase || p.fix === 'annul' || (p.desec && (p.desec.echoes || p.desec.sided || p.desec.boss || p.desec.reset)));
+      const usesOmens = p => { const np = omenPlan(p, state, targets); return !!(np.exalt.length || np.erase.length || np.annul.length || np.necro.length || np.cryst.length || np.boss || np.echoes || np.light || np.whittle); };
       for (const pick of [r => usesOmens(r.p), r => r.p.forge != null]) {
         if (finalists.some(pick)) continue;
         const best = results.find(r => r.prelim !== Infinity && pick(r) && !seen.has(r.p.name));
@@ -1121,6 +1123,8 @@
       }
       ranked.sort((a, b) => key(a) - key(b));
       for (const r of ranked) delete r.sim;
+      // a route whose omen is never needed on this item reads the same as the plain one: keep the better of the two
+      { const seenT = new Set(); for (let i = 0; i < ranked.length; i++) { if (seenT.has(ranked[i].title)) { ranked.splice(i, 1); i--; } else seenT.add(ranked[i].title); } }
       return { ranked, evaluated, ctx, restartEx, S, F, V, forgeUnpriced: forgeOpsFor(state.slug).filter(o => P(o.name) == null).map(o => o.name) };
     }
     function planAll(state, targets, opts) { const g = planSteps(state, targets, opts); let r; while (!(r = g.next()).done); return r.value; }
@@ -1175,6 +1179,8 @@
         const op = OPS.get(action.op); if (!op) return null; const floor = op.floor || 1;
         if (op.kind === 'desecration_bone') {
           if (n.mods.some(x => x.de)) return null;
+          { const [mp, ms] = maxSlots(n, 'rare'); const [pc, sc] = counts(n);   // no open slot: desecration never removes a modifier
+            if (n.mods.length >= mp + ms || (fl.side === PREFIX && pc >= mp) || (fl.side === SUFFIX && sc >= ms)) return null; }
           p = eligiblePool(n, { source: fl.boss ? 'desecrated' : 'desecrated_combined', side: fl.side, floor, boss: fl.boss });
         } else {
           if (op.kind === 'transmute') n.rarity = 'magic'; if (op.kind === 'regal') n.rarity = 'rare';
