@@ -2,7 +2,7 @@
 
 All strings are plain text. The page escapes them. Trade urls are only shown when they start with `https://www.pathofexile.com/trade2/search/`.
 
-Character doc (`data/users/<user id>/characters/<id>`):
+Character doc (`data/users/<user id>/dashboard/characters/<id>`):
 - `analysis.status`: `requested` | `done`; `analysis.done_at`, `engine`, `budget_used`, `headline`, `findings[]` (short strings), `detail` (below).
 
 `detail`:
