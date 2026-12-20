@@ -1,10 +1,20 @@
 /* ===================== Do next, tab badges, points chart, start-on ===================== */
 const DONE_COST = { Done: 1, Skip: 1, Keep: 1 };
 const byRank = (a, b) => Number(a.rank) - Number(b.rank);
+/* Upgrade checklist: steps the player ticks as done are saved with this character's settings, just for them. */
+function doneKey(d) { return String(d.rank) + ':' + String(d.upgrade || '').slice(0, 60); }
+function doneMap() { const v = charSet().done; return v && typeof v === 'object' ? v : {}; }
+function isDone(d) { return !!doneMap()[doneKey(d)]; }
+async function setDone(d, on) {
+  const cur = Object.assign({}, doneMap());
+  if (on) cur[doneKey(d)] = new Date().toISOString(); else delete cur[doneKey(d)];
+  await saveChar({ done: Object.keys(cur).length ? cur : null });
+  ['do_next', 'badge_upgrades'].forEach((n) => dash.draw(n));
+}
 function openUpgrades() {
   const r = rowsOf('c_upgrades');
   if (!r) return null;
-  const open = r.filter((d) => !DONE_COST[d.cost]).sort(byRank);
+  const open = r.filter((d) => !DONE_COST[d.cost] && !isDone(d)).sort(byRank);
   return open.filter((d) => d.do_now).concat(open.filter((d) => !d.do_now));
 }
 function clip(text, n) {
@@ -48,9 +58,25 @@ dash.draw('do_next', (box) => {
       lk.forEach((n) => { const a = make('a', null, d['link' + n + '_label'] || 'Trade search'); a.href = capUrl(d['link' + n + '_url']); a.target = '_blank'; a.rel = 'noopener'; links.append(a); });
       body.append(links);
     }
+    const done = make('button', 'nj-donebtn', '\u2713 Done'); done.type = 'button'; done.title = 'Tick this off your list';
+    done.addEventListener('click', () => { done.disabled = true; setDone(d, true); });
+    body.append(done);
     card.append(body);
     box.append(card);
   });
+  // what has been ticked off, with a way to undo it
+  const all = rowsOf('c_upgrades') || [], ticked = all.filter(isDone).sort(byRank);
+  if (ticked.length) {
+    const f = document.createElement('details'); f.className = 'nj-donelist';
+    const sm = document.createElement('summary'); sm.textContent = ticked.length + ' done';
+    f.append(sm);
+    ticked.forEach((d) => {
+      const row = make('div', 'nj-donerow'); const u = make('button', 'pg-btn', 'Undo'); u.type = 'button';
+      u.addEventListener('click', () => { u.disabled = true; setDone(d, false); });
+      row.append(make('span', null, '\u2713 ' + d.upgrade), u); f.append(row);
+    });
+    box.append(f);
+  }
 });
 document.querySelectorAll('#go-upgrades').forEach((b) => b.addEventListener('click', () => selectTab('upgrades')));
 
@@ -478,3 +504,86 @@ document.querySelectorAll('#code-save-analyse').forEach((btn) => btn.addEventLis
   btn.disabled = false;
 }));
 
+
+/* ===================== Progress over time and the build summary ===================== */
+// Each analysis appends {at, sus_dps, ehp, life, phys} to the character's history (see the analysis guide), so the
+// page can show how boss DPS and EHP moved. Until there are two points it says so.
+function charDoc() {
+  const id = activeChar();
+  if (!id) return (rowsOf('maindoc') || [])[0] || null;
+  return (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id) || null;
+}
+function historyOf(doc) {
+  if (!doc) return [];
+  let h = doc.history;
+  if (typeof h === 'string') { try { h = JSON.parse(h); } catch (e) { h = null; } }
+  const out = Array.isArray(h) ? h.filter((p) => p && p.at) : [];
+  const a = asObj(doc.analysis) || {}, k = (a.detail && a.detail.kpis) || {};
+  if (a.done_at && !out.some((p) => p.at === a.done_at) && k.sustainable_dps != null) {
+    const ph = ((a.detail && a.detail.defence) || []).find((d) => /phys/i.test(d.type || ''));
+    out.push({ at: a.done_at, sus_dps: k.sustainable_dps, ehp: k.ehp, life: k.life, phys: ph ? ph.max_hit : null });
+  }
+  return out.sort((x, y) => String(x.at).localeCompare(String(y.at)));
+}
+function sparkline(vals) {
+  const W = 140, H = 34, n = vals.length, lo = Math.min(...vals), hi = Math.max(...vals), sp = hi - lo || 1;
+  const pts = vals.map((v, i) => [n === 1 ? W / 2 : (i * (W - 6)) / (n - 1) + 3, H - 4 - ((v - lo) / sp) * (H - 8)]);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'nj-spark'); svg.setAttribute('aria-hidden', 'true');
+  const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+  pl.setAttribute('points', pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' '));
+  svg.append(pl);
+  const last = pts[pts.length - 1], c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+  c.setAttribute('cx', last[0]); c.setAttribute('cy', last[1]); c.setAttribute('r', 3); svg.append(c);
+  return svg;
+}
+dash.draw('progress', (box) => {
+  box.replaceChildren();
+  const h = historyOf(charDoc());
+  if (!h.length) { box.append(make('p', 'pg-note', 'Analyse this character to start tracking its progress.')); return; }
+  if (h.length < 2) { box.append(make('p', 'pg-note', 'One analysis so far. After the next one, this shows how boss DPS, EHP and your largest physical hit have moved.')); }
+  const when = (iso) => { try { return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
+  [['Boss DPS', 'sus_dps'], ['EHP', 'ehp'], ['Largest physical hit', 'phys']].forEach(([label, key]) => {
+    const pts = h.filter((p) => typeof p[key] === 'number');
+    if (!pts.length) return;
+    const vals = pts.map((p) => p[key]), first = vals[0], last = vals[vals.length - 1];
+    const row = make('div', 'nj-progrow');
+    const txt = make('div', 'nj-progtxt');
+    txt.append(make('span', 'nj-progk', label), make('b', null, fmtInt(last)));
+    if (vals.length > 1 && first) {
+      const ch = (last / first - 1) * 100;
+      txt.append(make('span', 'nj-progch ' + (ch >= 0 ? 'pg-good' : 'pg-bad'), (ch >= 0 ? '+' : '') + ch.toFixed(1) + '% since ' + when(pts[0].at)));
+    }
+    row.append(txt);
+    if (vals.length > 1) row.append(sparkline(vals));
+    box.append(row);
+  });
+});
+
+// a plain-text summary to paste in Discord or a forum post
+let copyMsg = '';
+dash.draw('copy_msg', (el) => { el.textContent = copyMsg; });
+function buildSummary() {
+  const doc = charDoc() || {}, a = asObj(doc.analysis) || {}, D = a.detail || {}, k = D.kpis || {};
+  const run = (rowsOf('c_run') || [])[0] || {};
+  const name = doc.name || run.name || 'My character';
+  const lines = [name + ' \u2014 Level ' + (doc.level || run.level || '?') + ' ' + (doc.asc || doc.cls || '') + (doc.main_skill ? ' (' + doc.main_skill + ')' : '')];
+  const ph = (D.defence || []).find((d) => /phys/i.test(d.type || ''));
+  const nums = [];
+  if (k.sustainable_dps != null) nums.push('Boss DPS ' + fmtInt(k.sustainable_dps));
+  if (k.ehp != null) nums.push('EHP ' + fmtInt(k.ehp));
+  if (k.life != null) nums.push('Life ' + fmtInt(k.life));
+  if (ph) nums.push('Phys max hit ' + fmtInt(ph.max_hit));
+  if (nums.length) lines.push(nums.join(' \u00b7 '));
+  const res = (D.checks || []).filter((c) => /resistance/i.test(c.check || '')).map((c) => String(c.check).split(' ')[0] + ' ' + c.value + (c.over_cap ? ' (+' + c.over_cap + ')' : ''));
+  if (res.length) lines.push('Res: ' + res.join(', '));
+  const next = (openUpgrades() || []).slice(0, 3).map((d, i) => (i + 1) + ') ' + d.upgrade + (d.gain_map ? ' (' + signPct(d.gain_map) + ' DPS)' : d.gain_ehp ? ' (' + signPct(d.gain_ehp) + ' EHP)' : ''));
+  if (next.length) lines.push('Next: ' + next.join('  '));
+  if (a.done_at) lines.push('Analysed ' + new Date(a.done_at).toLocaleDateString() + ' with poe2brain and Path of Building');
+  return lines.join('\n');
+}
+document.querySelectorAll('#copy-summary').forEach((b) => b.addEventListener('click', async () => {
+  const t = buildSummary();
+  try { await navigator.clipboard.writeText(t); copyMsg = 'Copied. Paste it anywhere.'; } catch (e) { copyMsg = 'Copy was blocked by the browser.'; }
+  dash.draw('copy_msg'); setTimeout(() => { copyMsg = ''; dash.draw('copy_msg'); }, 3000);
+}));

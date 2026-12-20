@@ -251,7 +251,9 @@ dash.draw('tiers_note', (el) => {
 // the saved settings document, with writes that have not come back yet laid over it
 function settingsNow() {
   const r = rowsOf('settings'), out = {};
-  if (r && r[0]) Object.keys(r[0]).forEach((k) => { if (k !== 'id') out[k] = r[0][k]; });
+  // saved objects (the per-character settings in chars) come back from the store as JSON text: read them back
+  const back = (v) => { if (typeof v === 'string' && /^[[{]/.test(v)) { try { return JSON.parse(v); } catch (e) { return v; } } return v; };
+  if (r && r[0]) Object.keys(r[0]).forEach((k) => { if (k !== 'id') out[k] = back(r[0][k]); });
   Object.keys(LOCAL).forEach((k) => { if (LOCAL[k] == null) delete out[k]; else out[k] = LOCAL[k]; });
   return out;
 }

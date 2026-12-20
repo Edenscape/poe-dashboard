@@ -971,3 +971,21 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
   .nj-panel > .pg-h2 { padding: 10px 14px; }
   .nj-pb { padding: 12px 14px; }
 }
+/* upgrade checklist */
+.nj-donebtn { margin-top: 8px; padding: 5px 12px; font: inherit; font-size: 12px; color: var(--fg-2); background: transparent; border: 1px solid var(--line-strong); border-radius: 999px; cursor: pointer; }
+.nj-donebtn:hover { color: var(--fg); border-color: var(--accent-line); background: var(--accent-soft); }
+.nj-donelist { margin-top: 10px; font-size: 13px; color: var(--fg-3); }
+.nj-donelist > summary { cursor: pointer; }
+.nj-donerow { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.nj-donerow .pg-btn { padding: 3px 10px; font-size: 12px; }
+/* progress */
+.nj-prog { display: grid; gap: 10px; }
+.nj-progrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.nj-progrow:last-child { border-bottom: 0; }
+.nj-progtxt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; min-width: 0; }
+.nj-progk { color: var(--fg-3); font-size: 12px; width: 100%; }
+.nj-progtxt b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.nj-progch { font-size: 12px; }
+.nj-spark { flex: 0 0 140px; width: 140px; height: 34px; }
+.nj-spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.nj-spark circle { fill: var(--accent); }
