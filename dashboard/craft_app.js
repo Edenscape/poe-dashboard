@@ -974,7 +974,9 @@ Unrevealed Prefix Modifier (desecrated)
       AUTO_FILL = false;
       const sig = STATE.slug + '|' + ((INFO && INFO.base && INFO.base.n) || '') + '|' + ((INFO && INFO.name) || '') + '|' + STATE.mods.map(x => x.m ? x.m.id : '?').join(',');
       const isNew = sig !== S.autoSig;
-      if (isNew && (!S.targets.length || S.autoTargets)) { const note = autoFillTargets(); if (note) $('#plan-note').textContent = note; }
+      const fl = ENG.familyList(STATE.slug, STATE.ilvl);
+      const foreign = S.targets.some(t => !fl.some(f => f.fam === t.fam)) || (S.targetsSlug && S.targetsSlug !== STATE.slug);
+      if (isNew && (!S.targets.length || S.autoTargets || foreign)) { const note = autoFillTargets(); if (note) $('#plan-note').textContent = note; }
       S.autoSig = sig;
       if (isNew && INFO && INFO.base) rememberItem();
     }
@@ -1096,14 +1098,14 @@ Unrevealed Prefix Modifier (desecrated)
         S.targets.push({ fam: pick.f.fam, maxTier: pick.tier });
         const tt = pick.f.tiers.find(t => t.tier === pick.tier) || pick.f.tiers[0]; added.push(tt.txt + ' (T' + pick.tier + '+)');
       }
-      S.autoTargets = true; parseCurrent();
-      if (!kept && !added.length) return '';
+      S.autoTargets = true; S.targetsSlug = STATE.slug; parseCurrent();
+      if (!kept && !added.length) return 'Nothing on the wanted list for ' + DEMAND_WORD[kind] + ' fits this item: add targets with + Add mod.';
       return 'Targets filled in for ' + DEMAND_WORD[kind] + ': ' + (kept ? 'kept ' + kept + ' wanted mod' + (kept === 1 ? '' : 's') + ' already on it' : '') + (kept && added.length ? ', ' : '') + (added.length ? 'added ' + added.join(' and ') : '') + '. Change, add or clear them as you like.';
     }
     ROOT.__crAutoFill = autoFillTargets;
     $('#btn-addt').onclick = () => {
       if (!STATE) return;
-      S.autoTargets = false;
+      S.autoTargets = false; S.targetsSlug = STATE.slug;
       const pick = addModPick();
       if (!pick) { $('#plan-note').textContent = 'Nothing else this item can roll fits: every open affix slot is taken by the item or your targets.'; return; }
       S.targets.push({ fam: pick.f.fam, maxTier: pick.tier }); parseCurrent(); renderTargets(); renderExplore(); renderComps(); persist();
@@ -1116,7 +1118,8 @@ Unrevealed Prefix Modifier (desecrated)
     function addModPick(strict) {
       const fams = ENG.familyList(STATE.slug, STATE.ilvl).filter(f => !f.desecOnly && !S.targets.some(t => t.fam === f.fam) && !STATE.mods.some(x => x.m && x.m.fam === f.fam));
       const rar = STATE.rarity, b = STATE.base || {};
-      const cap = { prefix: rar === 'normal' ? b.mp : rar === 'magic' ? 1 : b.mp, suffix: rar === 'normal' ? b.ms : rar === 'magic' ? 1 : b.ms };
+      // every plan takes a normal or magic item to rare first (Alchemy or Regal), so the room is the rare's
+      const cap = { prefix: b.mp, suffix: b.ms };
       const used = { prefix: 0, suffix: 0 };
       STATE.mods.forEach(x => { if (x.m) used[x.m.side] = (used[x.m.side] || 0) + 1; });
       S.targets.forEach(t => { const f = ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === t.fam); if (f && !STATE.mods.some(x => x.m && x.m.fam === t.fam)) used[f.side] = (used[f.side] || 0) + 1; });
