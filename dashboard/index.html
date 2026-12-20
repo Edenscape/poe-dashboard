@@ -91,7 +91,7 @@
       <p class="nj-meta" data-for="file">PoB file saved <span data-draw="num" data-fmt="date" data-source="c_run" data-field="file_modified" data-row="0">—</span></p>
     </div>
     <div class="nj-hact">
-      <div class="nj-btns"><button type="button" class="nj-btn" id="char-analyse">Analyse</button><button type="button" class="nj-btn nj-ghost" id="code-open">Update code</button><button type="button" class="nj-btn nj-ghost nj-refresh" id="dash-refresh" title="Reload every table on this page from the dashboard store">Refresh</button></div>
+      <div class="nj-btns"><button type="button" class="nj-btn" id="char-analyse">Analyse</button><button type="button" class="nj-btn nj-ghost" id="code-open">Update code</button><button type="button" class="nj-btn nj-ghost" id="char-share" title="Copy a short summary of this character: stats and the next three upgrades">Copy summary</button><button type="button" class="nj-btn nj-ghost nj-refresh" id="dash-refresh" title="Reload every table on this page from the dashboard store">Refresh</button></div>
       <small class="nj-rmsg" id="dash-refresh-msg" data-draw="refresh_msg" data-source="c_run" aria-live="polite">—</small>
       <div class="nj-btns" data-for="file" data-draw="links" data-source="c_run">—</div>
     </div>
@@ -256,6 +256,9 @@
     <div class="nj-pb">
       <p class="pg-sub">Each dot is one upgrade, numbered as in the list: higher gains more, further left costs less. Gear sits at its trade search&rsquo;s price cap (what you would pay at most) or, for a unique, its poe.ninja price; passives and gems cost nothing. Filled dots gain damage, hollow ones gain EHP.</p>
       <div class="nj-vchart" data-draw="value_chart" data-source="c_upgrades uniq_prices">—</div>
+      <h3 class="pg-h3">Best use of your budget</h3>
+      <p class="pg-sub">The upgrades that fit your divine budget together, best gain per divine first, one per gear slot; free ones are always in. Tick an upgrade off with Got it in the list below and this plan moves on.</p>
+      <div class="nj-bpick" data-draw="budget_pick" data-source="c_upgrades uniq_prices settings budget">—</div>
     </div>
   </section>
   <section class="nj-panel" id="sec-next">

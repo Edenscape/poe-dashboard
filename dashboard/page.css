@@ -1072,3 +1072,17 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
 .nj-vpt { cursor: default; outline: none; }
 .nj-vpt:focus .nj-vdot, .nj-vpt:hover .nj-vdot { stroke-width: 3; }
 .nj-vtip { position: absolute; z-index: 5; max-width: 220px; padding: 6px 9px; border-radius: 8px; background: var(--fg); color: var(--bg, #111); font-size: 12px; line-height: 1.35; pointer-events: none; transition: opacity .12s; }
+
+/* ----- Overnight batch 21 Dec 2026: Got it, budget plan, own copy */
+.pg-h3 { margin: 18px 0 4px; font-size: 14px; font-weight: 650; color: var(--fg-1, inherit); }
+.nj-gotbtn { display: inline-block; margin: 6px 0 0 6px; padding: 2px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--fg-2); font: inherit; font-size: 12px; cursor: pointer; }
+.nj-gotbtn:hover { border-color: var(--acc); color: var(--acc-hi, var(--acc)); }
+.nj-gotbtn.on { border-color: var(--color-good, #3c9); color: var(--color-good, #3c9); font-weight: 600; }
+#upgrades-table tr.nj-got > td { opacity: 0.55; }
+#upgrades-table tr.nj-got > td:nth-child(2) { text-decoration: line-through; }
+#upgrades-table tr.nj-got .nj-gotbtn { opacity: 1; }
+.nj-bplan { margin: 6px 0 4px; padding-left: 22px; }
+.nj-bplan li { margin: 4px 0; line-height: 1.45; }
+.nj-bplan .nj-bmeta { color: var(--fg-2); font-size: 13px; }
+.nj-bplan .nj-fits { margin-left: 6px; }
+.chip.cr-stale { border-color: var(--color-warn, #d93); color: var(--color-warn, #d93); }

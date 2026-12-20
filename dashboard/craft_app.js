@@ -1168,7 +1168,7 @@ Unrevealed Prefix Modifier (desecrated)
     SNAP = Object.assign({}, ENG.priceTable);
     for (const [n, v] of Object.entries(S.prices || {})) ENG.setPrice(n, v);
     $('#item-text').value = S.itemText; $('#comps-text').value = S.compsText || ''; applyEcon();
-    $('#meta').innerHTML = `<span class="chip">League <b>${esc(BUNDLE.prices.league)}</b></span><span class="chip">Prices <b>${esc(BUNDLE.prices.fetchedAt.slice(0, 10))}</b></span><span class="chip">Mod data <b>PoE2 ${esc((ENG.DATA.meta && ENG.DATA.meta.patch) || '1.0.0')} via poe2brain</b></span>`;
+    $('#meta').innerHTML = `<span class="chip">League <b>${esc(BUNDLE.prices.league)}</b></span>${(() => { const h = (Date.now() - Date.parse(BUNDLE.prices.fetchedAt)) / 36e5; const st = isFinite(h) && h > 36; return `<span class="chip${st ? ' cr-stale' : ''}" title="${st ? 'The nightly price refresh has not run for a while: prices may be off' : 'Read from poe.ninja'}">Prices <b>${esc(BUNDLE.prices.fetchedAt.slice(0, 10))}</b>${st ? ` (${Math.round(h / 24)} day${Math.round(h / 24) === 1 ? '' : 's'} old)` : ''}</span>`; })()}<span class="chip">Mod data <b>PoE2 ${esc((ENG.DATA.meta && ENG.DATA.meta.patch) || '1.0.0')} via poe2brain</b></span>`;
     $('#foot').innerHTML = `<details><summary>Sources, limits and what is not modelled</summary><ul class="lim">
       <li>Mod pools, weights and crafting rules come from <a href="https://github.com/lifan-builds/poe2brain" target="_blank" rel="noopener">poe2brain</a> (GPL-3.0), re-implemented here for rings, amulets, belts, armour, shields, foci, weapons, quivers and jewels. One-step odds match poe2brain exactly.</li>
       <li>Chances for whole routes, and for any pick-of-three Well of Souls reveal, are simulation estimates.</li>

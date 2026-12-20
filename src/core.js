@@ -379,6 +379,7 @@ dash.draw('upg_body', (tb) => {
       cb.addEventListener('click', () => craftThis(d));
       dt.append(cb);
     }
+    if (typeof gotBtn === 'function' && d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep') { dt.append(gotBtn(d)); if (isGot(d)) tr.classList.add('nj-got'); }
     tr.append(dt);
     const est = d.scen === 'estimate' ? '\u2248' : '';
     const gm = make('td', 'pg-num', d.gain_map == null ? (added && d.gain_dps_text ? d.gain_dps_text : '—') : est + signPct(d.gain_map));
