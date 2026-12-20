@@ -309,12 +309,15 @@ let UQ = null;
 function uniqMap() {
   const d = dash.data('uniq_prices');
   if (d.status !== 'ok' || !Array.isArray(d.data)) return null;
-  if (UQ && UQ.src === d.data) return UQ;
-  const m = {};
+  // Lineage support gems are priced the same way (their own dataset, from poe.ninja's exchange)
+  let lin = null; try { const l = dash.data('lineage_prices'); lin = l && l.status === 'ok' && Array.isArray(l.data) ? l.data : null; } catch (e) { lin = null; }
+  if (UQ && UQ.src === d.data && UQ.lin === lin) return UQ;
+  const m = {}, gem = {};
   d.data.forEach((r) => { const v = Number(r && r.div); if (r && r.name && isFinite(v)) m[r.name] = v; });
+  (lin || []).forEach((r) => { const v = Number(r && r.div); if (r && r.name && isFinite(v)) { m[r.name] = v; gem[r.name] = true; } });
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const names = Object.keys(m).filter((n) => !UQ_STOP.has(n) && n.length > 3).sort((a, b) => b.length - a.length);
-  UQ = { src: d.data, m, rx: names.length ? new RegExp('(?:^|[^A-Za-z\'\u00C0-\u024F])(' + names.map(esc).join('|') + ')(?![A-Za-z])', 'g') : null };
+  UQ = { src: d.data, lin, gem, m, rx: names.length ? new RegExp('(?:^|[^A-Za-z\'\u00C0-\u024F])(' + names.map(esc).join('|') + ')(?![A-Za-z])', 'g') : null };
   return UQ;
 }
 function uniquesIn(text) {
@@ -327,9 +330,10 @@ function uniquesIn(text) {
 function priceChip(name) {
   const U = uniqMap(); if (!U || !(name in U.m)) return null;
   const c = make('span', 'nj-uqp');
-  c.title = 'poe.ninja price of ' + name + ' (the most-listed version)';
+  const isGem = !!(U.gem && U.gem[name]);
+  c.title = isGem ? 'poe.ninja price of the Lineage support gem ' + name : 'poe.ninja price of ' + name + ' (the most-listed version)';
   const v = make('b', null, String(U.m[name]));
-  v.dataset.source = 'uniq_prices'; v.dataset.field = 'div'; v.dataset.where = 'name=' + encodeURIComponent(name).replace(/%20/g, ' ');
+  v.dataset.source = isGem ? 'lineage_prices' : 'uniq_prices'; v.dataset.field = 'div'; v.dataset.where = 'name=' + encodeURIComponent(name).replace(/%20/g, ' ');
   c.append(name + ' ', v, ' div');
   return c;
 }

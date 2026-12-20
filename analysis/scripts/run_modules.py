@@ -65,8 +65,9 @@ for s in SLOTS:
     # every unique that fits the slot, measured in place of what is there (delta has DPS, EHP and resistances)
     r('u_%s' % sk(s), 300, 'pob', 'eval-item', '--rank-uniques', s, '--limit', '60', '--slot', 'SLOT', '--json')
 for gi, gname in GROUPS:
-    if str(gi) == str(G): continue  # the main skill's group is the plain 'supports' run above
-    r('sup_g%d' % gi, 300, 'pob', 'supports', '--group', str(gi), '--top', '5', '--best-swap', '--slot', 'SLOT', '--json')  # legal swaps, not a 7th socket
+    # every group, the main skill's too: legal swaps (--best-swap replaces the weakest support, not a 7th socket), and a long
+    # list so lineage.py can find the Lineage supports that fit the budget (a run takes seconds; --top only trims the output)
+    r('sup_g%d' % gi, 300, 'pob', 'supports', '--group', str(gi), '--top', '80', '--best-swap', '--slot', 'SLOT', '--json', '--full')
 open(os.path.join(O, 'coverage_input.json'), 'w', encoding='utf-8').write(json.dumps({'slots': SLOTS, 'groups': GROUPS}))
 d = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'digest.py'), O, X], capture_output=True, text=True, encoding='utf-8', errors='replace')
 open(os.path.join(O, 'digest.txt'), 'w', encoding='utf-8').write(d.stdout)

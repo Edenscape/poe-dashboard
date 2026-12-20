@@ -1,5 +1,5 @@
 {
- "version": "2026-12-20T14:14:23Z",
+ "version": "2026-12-20T18:34:09Z",
  "origin_slug": "75fcd5a4-11ae-44eb-a6fe-172c345d4928",
  "origin_url": "https://claude.ai/artifact/Fa3Bx4ezu4ntCkEJmwDQeB",
  "files": [
@@ -98,6 +98,11 @@
    "name": "uniques.json",
    "id": "abc37f920d38d84ee057434aff62966d",
    "dataset": "uniq_prices"
+  },
+  {
+   "name": "lineage_prices.json",
+   "id": "efd549231cfff1e9512e8bc0268346f5",
+   "dataset": "lineage_prices"
   }
  ],
  "datasets": [
@@ -622,6 +627,24 @@
      "path": "data/users/me/dashboard/characters"
     },
     "title": "Characters you added"
+   }
+  },
+  {
+   "id": "lineage_prices",
+   "doc": {
+    "title": "Lineage support gem prices",
+    "description": "What each Lineage support gem sells for on poe.ninja's PoE2 currency exchange, in divines, used to price Lineage gem suggestions against the budget.",
+    "link": "https://poe.ninja/poe2/economy/conquerorsofwraeclast/lineage-support-gems",
+    "source": {
+     "format": "json",
+     "kind": "file",
+     "name": "lineage_prices.json",
+     "url": "{{asset:lineage_prices}}"
+    },
+    "updated": {
+     "at": "2026-12-20T18:31:13Z",
+     "by": "Claude, from poe.ninja"
+    }
    }
   }
  ],

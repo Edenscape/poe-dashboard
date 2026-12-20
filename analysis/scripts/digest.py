@@ -123,7 +123,7 @@ for fn in sorted(os.listdir(O)):
     SG = J(fn[:-5])
     if not SG: continue
     cur = SG.get('current_support_impacts') or []
-    cand = [c for c in (SG.get('candidates') or []) if (c.get('dps_pct') or 0) > 0.05 or (c.get('ehp_delta') or 0) > 1][:4]
+    cand = [c for c in (SG.get('candidates') or []) if not c.get('is_lineage') and ((c.get('dps_pct') or 0) > 0.05 or (c.get('ehp_delta') or 0) > 1)][:4]  # Lineage supports: lineage.py, with prices
     p('SKILL GROUP %s %s: supports %s | best legal swaps: %s' % (SG.get('group_index'), SG.get('active_skill_label'), ', '.join('%s %.1f%%' % (c['name'], c.get('dps_contribution_pct') or 0) for c in cur) or 'none',
       '; '.join('%s%s DPS %+.1f%% EHP %+s' % (c['name'], (' for ' + c['replaces_gem']) if c.get('replaces_gem') else '', c.get('dps_pct') or 0, f(c.get('ehp_delta'))) for c in cand) or 'none better'))
 FG = J('fixgaps')

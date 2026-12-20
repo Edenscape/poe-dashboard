@@ -187,7 +187,7 @@ el.hidden = true;
 const A = priceAlerts();
 if (!A || !A.length) return;
 el.hidden = false;
-el.append(make('div', 'nj-pa-h', 'Price alerts: ' + A.length + ' unique' + (A.length === 1 ? '' : 's') + ' from your upgrade lists fit your ' + fmtDiv(budgetDiv()) + ' div budget'));
+el.append(make('div', 'nj-pa-h', 'Price alerts: ' + A.length + (A.length === 1 ? ' unique or Lineage gem' : ' uniques and Lineage gems') + ' from your upgrade lists fit your ' + fmtDiv(budgetDiv()) + ' div budget'));
 const ul = make('ul', 'nj-pa');
 A.slice(0, 6).forEach((x) => {
 const li = make('li');
