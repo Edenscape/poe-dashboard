@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 
 BASE = 'https://poe.ninja/poe2/api'
 EXCHANGE = ['Currency', 'Fragments', 'Abyss', 'Essences', 'Ritual', 'Runes', 'SoulCores', 'Expedition', 'Delirium',
-            'UncutGems', 'LineageSupportGems', 'Idols', 'Breach', 'Verisium']
+            'UncutGems', 'LineageSupportGems', 'Idols', 'Breach', 'Verisium', 'Forgemarks']
 UNIQUES = ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueFlasks', 'UniqueCharms', 'UniqueJewels']
 
 
