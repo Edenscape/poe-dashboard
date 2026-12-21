@@ -1,6 +1,6 @@
 /* Crafting advisor, folded into the dashboard (was its own artifact). The engine is in craft_engine.js;
  * item data comes from the cr_* datasets; character targets are built from each character's analysis. */
-const MARKUP = "\n<header class=\"top\"><div class=\"wrap\">\n  <h1>Crafting advisor</h1>\n  <div class=\"hr\"><div class=\"meta\" id=\"meta\"></div></div>\n</div></header>\n\n<main class=\"wrap grid\">\n  <div class=\"col\" id=\"left\">\n    <section class=\"panel\" id=\"p-item\">\n      <header><h2>1 \u00b7 Item</h2><span class=\"sub\">Ctrl+C on the item in game, paste here</span></header>\n      <textarea id=\"item-text\" spellcheck=\"false\" aria-label=\"Item text\" placeholder=\"Paste an item here, or press an example button below.\"></textarea>\n      <div class=\"row\" style=\"margin-top:8px\">\n        <button class=\"btn small\" id=\"btn-clear-item\" type=\"button\">Clear</button>\n        <button class=\"btn small\" id=\"btn-example\" type=\"button\">Load example ring</button>\n        <button class=\"btn small\" id=\"btn-example2\" type=\"button\">Example amulet</button>\n        <button class=\"btn small\" id=\"btn-example3\" type=\"button\">Example white belt</button>\n        <button class=\"btn small\" id=\"btn-example4\" type=\"button\">Example unrevealed mod</button>\n        <select class=\"btn small\" id=\"ex-more\" aria-label=\"More example items\">\n          <option value=\"\">More examples\u2026</option>\n          <optgroup label=\"Armour\"><option value=\"body\">Body armour</option><option value=\"helmet\">Helmet</option><option value=\"gloves\">Gloves</option><option value=\"boots\">Boots</option></optgroup>\n          <optgroup label=\"Off-hand\"><option value=\"shield\">Shield</option><option value=\"focus\">Focus</option><option value=\"quiver\">Quiver</option></optgroup>\n          <optgroup label=\"Weapons\"><option value=\"bow\">Bow</option><option value=\"wand\">Wand</option><option value=\"staff\">Staff</option><option value=\"sword\">One hand sword</option><option value=\"twosword\">Two hand sword</option></optgroup>\n          <optgroup label=\"Other\"><option value=\"jewel\">Jewel</option></optgroup>\n        </select>\n        <span class=\"note\" id=\"example-note\"></span>\n      </div>\n      <div class=\"row\" id=\"recent\" style=\"margin-top:6px\"></div>\n      <div id=\"item-view\"></div>\n    </section>\n\n    <section class=\"panel\" id=\"p-targets\">\n      <header><h2>2 \u00b7 Target mods</h2><span class=\"sub\">all of these must end up on the item</span></header>\n      <div id=\"targets\"></div>\n      <div class=\"row\">\n        <button class=\"btn small\" id=\"btn-addt\" type=\"button\">+ Add mod</button>\n        <button class=\"btn small\" id=\"btn-keep\" type=\"button\">Use current mods as targets</button>\n        <button class=\"btn small\" id=\"btn-clear\" type=\"button\">Clear</button>\n      </div>\n      <div class=\"row\" style=\"margin-top:8px\" id=\"trade-links\"></div>\n    </section>\n\n    <section class=\"panel\" id=\"p-econ\">\n      <header><h2>3 \u00b7 Money</h2><span class=\"sub\">in divines; type c or ex for chaos or exalted (5c, 30ex)</span></header>\n      <div class=\"fgrid\">\n        <label class=\"f\">Budget for this craft<input type=\"text\" id=\"e-budget\" autocomplete=\"off\" placeholder=\"10 div if blank\"></label>\n        <label class=\"f\">Finished item sells for<input type=\"text\" id=\"e-value\" autocomplete=\"off\" placeholder=\"from comps\"></label>\n        <label class=\"f\">This item is worth now<input type=\"text\" id=\"e-cur\" autocomplete=\"off\" placeholder=\"0\"></label>\n        <label class=\"f\">A failed result sells for<input type=\"text\" id=\"e-salv\" autocomplete=\"off\" placeholder=\"0\"></label>\n        <label class=\"f\">Rank plans by\n          <select id=\"e-rank\">\n            <option value=\"auto\">Best fit (auto)</option>\n            <option value=\"ev\">Expected profit</option>\n            <option value=\"cps\">Cheapest per finished item</option>\n            <option value=\"budget\">Chance inside budget</option>\n            <option value=\"p0\">Chance on this item</option>\n          </select></label>\n        <label class=\"f\">Stop spending at<input type=\"text\" id=\"e-cap\" autocomplete=\"off\" placeholder=\"150 div if blank\"></label>\n        <label class=\"f\">Most Chaos Orbs per item<input type=\"number\" id=\"e-chaos\" min=\"0\" max=\"10\" step=\"1\" placeholder=\"2 if blank\"></label>\n        <label class=\"f\">Worth crafting from<input type=\"text\" id=\"e-rate\" autocomplete=\"off\" placeholder=\"1 div profit if blank\"></label>\n        <label class=\"f\">Sell only from<input type=\"text\" id=\"e-sellmin\" autocomplete=\"off\" placeholder=\"1c if blank\"></label>\n      </div>\n      <fieldset class=\"filters\" id=\"x-filters\">\n        <legend>Leave out routes that use</legend>\n        <label class=\"chk\"><input type=\"checkbox\" id=\"x-omens\"><span>Omens</span></label>\n        <label class=\"chk\"><input type=\"checkbox\" id=\"x-desec\"><span>Desecration</span></label>\n        <label class=\"chk\"><input type=\"checkbox\" id=\"x-forge\"><span>Forgemarks</span></label>\n        <label class=\"chk\"><input type=\"checkbox\" id=\"x-essence\"><span>Essences</span></label>\n        <label class=\"chk\"><input type=\"checkbox\" id=\"x-fracture\"><span>Fracturing</span></label>\n      </fieldset>\n      <p class=\"note\" style=\"margin:8px 0\">\"Worth crafting from\" is the smallest average profit that is worth a few minutes between maps. Below that, or with a margin under 15% of what you put in, the verdict says to sell the item as it is, and those routes are not listed. \"Sell only from\" is the least an item must be worth before the advice is to sell it; below that it says vendor (1 chaos if blank). A plain number means divines; add c for chaos, as in 3c. \"Worth now\" is also the price of a replacement if an attempt fails and you try again on another copy.</p>\n      <div class=\"row\"><button class=\"btn primary\" id=\"btn-plan\" type=\"button\">Plan crafts</button><span class=\"note\" id=\"plan-note\"></span></div>\n      <div class=\"prog\" style=\"margin-top:8px\" aria-hidden=\"true\"><i id=\"prog\"></i></div>\n    </section>\n  </div>\n\n  <div class=\"col\" id=\"right\">\n    <section class=\"panel\" id=\"p-triage\">\n      <header><h2>Keep, sell, craft or vendor?</h2><label class=\"f inline tri-pick\">Playing now <select id=\"tri-char\" aria-label=\"Character you are playing now\"><option value=\"main\">Eviscerate Duelist</option></select></label><span class=\"sub\" id=\"tri-sub\"></span></header>\n      <div id=\"triage\"><p class=\"note\">Paste an item to check it against your characters first.</p></div>\n    </section>\n    <div id=\"verdict\" tabindex=\"-1\"></div>\n    <section class=\"panel\" id=\"p-track\" hidden>\n      <header><h2>Step check</h2><span class=\"sub\" id=\"trk-sub\"></span><button class=\"btn small\" id=\"trk-stop\" type=\"button\">Stop tracking</button></header>\n      <div id=\"trk\"></div>\n    </section>\n    <section class=\"panel\" id=\"p-results\">\n      <header><h2>Ranked plans</h2><span class=\"sub\" id=\"res-sub\"></span></header>\n      <div class=\"row sortbar\" id=\"sortbar\">\n        <label class=\"f inline\">Sort by\n          <select id=\"res-sort\" aria-describedby=\"sort-note\">\n            <option value=\"fit\">Best fit (planner's order)</option>\n            <option value=\"p0\">Success rate on this item</option>\n            <option value=\"roi\" data-v=\"1\">Return on investment</option>\n            <option value=\"ev\" data-v=\"1\">Expected profit</option>\n            <option value=\"ppf\" data-v=\"1\">Profit per finished item</option>\n            <option value=\"cps\">Cheapest per finished item</option>\n            <option value=\"attempt\">Cheapest per attempt</option>\n            <option value=\"budget\">Chance inside budget</option>\n            <option value=\"p95\">Safest worst case (95% cost)</option>\n          </select></label>\n        <span class=\"note\" id=\"sort-note\"></span>\n      </div>\n      <div id=\"results\"><p class=\"note\">Pick targets and press Plan crafts.</p></div>\n    </section>\n\n    <section class=\"panel\" id=\"p-market\">\n      <header><h2>Market comps</h2><span class=\"sub\">what similar items actually sell for</span></header>\n      <p class=\"note\" style=\"margin-top:0\">Open the trade search, copy a few listings (hover each, Ctrl+C), and add a line like <span class=\"num\">Price: 12 divine</span> under each. Plain lines such as <span class=\"num\">12 div</span> also count, though they cannot be checked against your targets.</p>\n      <textarea id=\"comps-text\" spellcheck=\"false\" aria-label=\"Pasted comps\" style=\"min-height:110px\"></textarea>\n      <div id=\"comps-view\"></div>\n    </section>\n\n    <section class=\"panel\" id=\"p-explore\">\n      <header><h2>Next step odds</h2><span class=\"sub\">exact chances for one orb on this item</span></header>\n      <div class=\"row\" id=\"ex-controls\"></div>\n      <div id=\"ex-view\"></div>\n    </section>\n\n    <section class=\"panel\" id=\"p-prices\">\n      <header><h2>Currency prices</h2><span class=\"sub\" id=\"price-sub\"></span></header>\n      <details><summary>Show and edit prices used in the plans</summary>\n        <div class=\"row\" style=\"margin-bottom:8px\"><input type=\"search\" id=\"price-filter\" placeholder=\"Filter prices\" aria-label=\"Filter prices\"><button class=\"btn small\" id=\"btn-pricereset\" type=\"button\">Reset to snapshot</button><span class=\"note\">Prices are in exalted orbs. Anything left blank counts as unavailable.</span></div>\n        <div class=\"pgrid\" id=\"price-grid\"></div>\n      </details>\n    </section>\n  </div>\n</main>\n<div class=\"wrap\"><footer id=\"foot\"></footer></div>\n\n";
+const MARKUP = "\n<header class=\"top\"><div class=\"wrap\">\n  <h1>Crafting advisor</h1>\n  <div class=\"hr\"><div class=\"meta\" id=\"meta\"></div></div>\n</div></header>\n\n<main class=\"wrap grid\">\n  <div class=\"col\" id=\"left\">\n    <section class=\"panel\" id=\"p-item\">\n      <header><h2>1 \u00b7 Item</h2><span class=\"sub\">Ctrl+C on the item in game, paste here</span></header>\n      <textarea id=\"item-text\" spellcheck=\"false\" aria-label=\"Item text\" placeholder=\"Paste an item here, or press an example button below.\"></textarea>\n      <div class=\"row\" style=\"margin-top:8px\">\n        <button class=\"btn small\" id=\"btn-clear-item\" type=\"button\">Clear</button>\n        <button class=\"btn small\" id=\"btn-example\" type=\"button\">Load example ring</button>\n        <button class=\"btn small\" id=\"btn-example2\" type=\"button\">Example amulet</button>\n        <button class=\"btn small\" id=\"btn-example3\" type=\"button\">Example white belt</button>\n        <button class=\"btn small\" id=\"btn-example4\" type=\"button\">Example unrevealed mod</button>\n        <select class=\"btn small\" id=\"ex-more\" aria-label=\"More example items\">\n          <option value=\"\">More examples\u2026</option>\n          <optgroup label=\"Armour\"><option value=\"body\">Body armour</option><option value=\"helmet\">Helmet</option><option value=\"gloves\">Gloves</option><option value=\"boots\">Boots</option></optgroup>\n          <optgroup label=\"Off-hand\"><option value=\"shield\">Shield</option><option value=\"focus\">Focus</option><option value=\"quiver\">Quiver</option></optgroup>\n          <optgroup label=\"Weapons\"><option value=\"bow\">Bow</option><option value=\"wand\">Wand</option><option value=\"staff\">Staff</option><option value=\"sword\">One hand sword</option><option value=\"twosword\">Two hand sword</option></optgroup>\n          <optgroup label=\"Other\"><option value=\"jewel\">Jewel</option></optgroup>\n        </select>\n        <span class=\"note\" id=\"example-note\"></span>\n      </div>\n      <div class=\"row\" id=\"recent\" style=\"margin-top:6px\"></div>\n      <div id=\"item-view\"></div>\n    </section>\n\n    <section class=\"panel\" id=\"p-targets\">\n      <header><h2>2 \u00b7 Target mods</h2><span class=\"sub\">all of these must end up on the item</span></header>\n      <div id=\"targets\"></div>\n      <div class=\"row\">\n        <button class=\"btn small\" id=\"btn-addt\" type=\"button\">+ Add mod</button>\n        <button class=\"btn small\" id=\"btn-keep\" type=\"button\">Use current mods as targets</button>\n        <button class=\"btn small\" id=\"btn-clear\" type=\"button\">Clear</button>\n      </div>\n      <div class=\"row\" style=\"margin-top:8px\" id=\"trade-links\"></div>\n    </section>\n\n    <section class=\"panel\" id=\"p-econ\">\n      <header><h2>3 \u00b7 Money</h2><span class=\"sub\">in divines; type c or ex for chaos or exalted (5c, 30ex)</span></header>\n      <div class=\"fgrid\">\n        <label class=\"f\">Budget for this craft<input type=\"text\" id=\"e-budget\" autocomplete=\"off\" placeholder=\"10 div if blank\"></label>\n        <label class=\"f\">Finished item sells for<input type=\"text\" id=\"e-value\" autocomplete=\"off\" placeholder=\"from comps\"></label>\n        <label class=\"f\">This item is worth now<input type=\"text\" id=\"e-cur\" autocomplete=\"off\" placeholder=\"0\"></label>\n        <label class=\"f\">A failed result sells for<input type=\"text\" id=\"e-salv\" autocomplete=\"off\" placeholder=\"0\"></label>\n        <label class=\"f\">Rank plans by\n          <select id=\"e-rank\">\n            <option value=\"auto\">Best fit (auto)</option>\n            <option value=\"ev\">Expected profit</option>\n            <option value=\"cps\">Cheapest per finished item</option>\n            <option value=\"budget\">Chance inside budget</option>\n            <option value=\"p0\">Chance on this item</option>\n          </select></label>\n        <label class=\"f\">Stop spending at<input type=\"text\" id=\"e-cap\" autocomplete=\"off\" placeholder=\"150 div if blank\"></label>\n        <label class=\"f\">Most Chaos Orbs per item<input type=\"number\" id=\"e-chaos\" min=\"0\" max=\"10\" step=\"1\" placeholder=\"2 if blank\"></label>\n        <label class=\"f\">Worth crafting from<input type=\"text\" id=\"e-rate\" autocomplete=\"off\" placeholder=\"1 div profit if blank\"></label>\n        <label class=\"f\">Sell only from<input type=\"text\" id=\"e-sellmin\" autocomplete=\"off\" placeholder=\"1c if blank\"></label>\n      </div>\n      <fieldset class=\"filters\" id=\"x-filters\">\n        <legend>Leave out routes that use</legend>\n        <label class=\"chk\"><input type=\"checkbox\" id=\"x-omens\"><span>Omens</span></label>\n        <label class=\"chk\"><input type=\"checkbox\" id=\"x-desec\"><span>Desecration</span></label>\n        <label class=\"chk\"><input type=\"checkbox\" id=\"x-forge\"><span>Forgemarks</span></label>\n        <label class=\"chk\"><input type=\"checkbox\" id=\"x-essence\"><span>Essences</span></label>\n        <label class=\"chk\"><input type=\"checkbox\" id=\"x-fracture\"><span>Fracturing</span></label>\n      </fieldset>\n      <p class=\"note\" style=\"margin:8px 0\">\"Worth crafting from\" is the smallest average profit that is worth a few minutes between maps. Below that, or with a margin under 15% of what you put in, the verdict says to sell the item as it is, and those routes are not listed. \"Sell only from\" is the least an item must be worth before the advice is to sell it; below that it says vendor (1 chaos if blank). A plain number means divines; add c for chaos, as in 3c. \"Worth now\" is also the price of a replacement if an attempt fails and you try again on another copy.</p>\n      <div class=\"row\"><button class=\"btn primary\" id=\"btn-plan\" type=\"button\">Plan crafts</button><span class=\"note\" id=\"plan-note\"></span></div>\n      <div class=\"prog\" style=\"margin-top:8px\" aria-hidden=\"true\"><i id=\"prog\"></i></div>\n    </section>\n  </div>\n\n  <div class=\"col\" id=\"right\">\n    <section class=\"panel\" id=\"p-triage\">\n      <header><h2>Keep, sell, craft or vendor?</h2><label class=\"f inline tri-pick\">Playing now <select id=\"tri-char\" aria-label=\"Character you are playing now\"><option value=\"main\">Eviscerate Duelist</option></select></label><span class=\"sub\" id=\"tri-sub\"></span></header>\n      <div id=\"triage\"><p class=\"note\">Paste an item to check it against your characters first.</p></div>\n    </section>\n    <div id=\"verdict\" tabindex=\"-1\"></div>\n    <section class=\"panel\" id=\"p-track\" hidden>\n      <header><h2>Step check</h2><span class=\"sub\" id=\"trk-sub\"></span><button class=\"btn small\" id=\"trk-stop\" type=\"button\">Stop tracking</button></header>\n      <div id=\"trk\"></div>\n    </section>\n    <section class=\"panel\" id=\"p-results\">\n      <header><h2>Ranked plans</h2><span class=\"sub\" id=\"res-sub\"></span></header>\n      <div class=\"row sortbar\" id=\"sortbar\">\n        <label class=\"f inline\">Sort by\n          <select id=\"res-sort\" aria-describedby=\"sort-note\">\n            <option value=\"fit\">Best fit (planner's order)</option>\n            <option value=\"p0\">Success rate on this item</option>\n            <option value=\"roi\" data-v=\"1\">Return on investment</option>\n            <option value=\"ev\" data-v=\"1\">Expected profit</option>\n            <option value=\"ppf\" data-v=\"1\">Profit per finished item</option>\n            <option value=\"cps\">Cheapest per finished item</option>\n            <option value=\"attempt\">Cheapest per attempt</option>\n            <option value=\"budget\">Chance inside budget</option>\n            <option value=\"p95\">Safest worst case (95% cost)</option>\n          </select></label>\n        <span class=\"note\" id=\"sort-note\"></span>\n      </div>\n      <div id=\"results\"><p class=\"note\">Pick targets and press Plan crafts.</p></div>\n    </section>\n\n    <section class=\"panel\" id=\"p-reroll\" hidden>\n      <header><h2>Reroll options</h2><span class=\"sub\" id=\"rr-sub\"></span></header>\n      <div id=\"reroll\"></div>\n    </section>\n\n    <section class=\"panel\" id=\"p-market\">\n      <header><h2>Market comps</h2><span class=\"sub\">what similar items actually sell for</span></header>\n      <p class=\"note\" style=\"margin-top:0\">Open the trade search, copy a few listings (hover each, Ctrl+C), and add a line like <span class=\"num\">Price: 12 divine</span> under each. Plain lines such as <span class=\"num\">12 div</span> also count, though they cannot be checked against your targets.</p>\n      <textarea id=\"comps-text\" spellcheck=\"false\" aria-label=\"Pasted comps\" style=\"min-height:110px\"></textarea>\n      <div id=\"comps-view\"></div>\n    </section>\n\n    <section class=\"panel\" id=\"p-explore\">\n      <header><h2>Next step odds</h2><span class=\"sub\">exact chances for one orb on this item</span></header>\n      <div class=\"row\" id=\"ex-controls\"></div>\n      <div id=\"ex-view\"></div>\n    </section>\n\n    <section class=\"panel\" id=\"p-prices\">\n      <header><h2>Currency prices</h2><span class=\"sub\" id=\"price-sub\"></span></header>\n      <details><summary>Show and edit prices used in the plans</summary>\n        <div class=\"row\" style=\"margin-bottom:8px\"><input type=\"search\" id=\"price-filter\" placeholder=\"Filter prices\" aria-label=\"Filter prices\"><button class=\"btn small\" id=\"btn-pricereset\" type=\"button\">Reset to snapshot</button><span class=\"note\">Prices are in exalted orbs. Anything left blank counts as unavailable.</span></div>\n        <div class=\"pgrid\" id=\"price-grid\"></div>\n      </details>\n    </section>\n  </div>\n</main>\n<div class=\"wrap\"><footer id=\"foot\"></footer></div>\n\n";
 /* PoE2 crafting advisor: page logic. Engine is in engine.js; data/index.json holds bases, currency and omens, and each item type's mod pool loads on demand from data/g/<group>.json. */
 window.craftMount = function (ROOT, API) {
   'use strict';
@@ -197,7 +197,7 @@ Unrevealed Prefix Modifier (desecrated)
   }
   function renderTargets() {
     const v = $('#targets');
-    if (!STATE) { v.innerHTML = '<p class="note">Paste an item first.</p>'; return; }
+    if (!STATE) { v.innerHTML = '<p class="note">Paste an item first.</p>'; queueReroll(); return; }
     let h = '';
     S.targets.forEach((t, i) => {
       const f = ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === t.fam);
@@ -209,6 +209,7 @@ Unrevealed Prefix Modifier (desecrated)
     });
     if (!S.targets.length) h = '<p class="note">No targets yet. Add the mods you want the finished item to have.</p>';
     v.innerHTML = h;
+    NOFIT = S.targets.length ? null : 'No wanted mod fits this item as it stands.'; queueReroll();
     renderLinks();
   }
   /** Same template rule as export_trade.py: numbers and ranges become #. */
@@ -320,9 +321,9 @@ Unrevealed Prefix Modifier (desecrated)
   function setProgress(f) { $('#prog').style.width = Math.round(f * 100) + '%'; }
   async function runPlan(fromUser) {
     if (!STATE) { $('#plan-note').textContent = 'Paste an item first.'; return; }
-    if (!TARGETS.length) { $('#plan-note').textContent = 'Add at least one target mod.'; return; }
-    if (STATE.rarity === 'rare' && ENG.allSatisfied(STATE, TARGETS)) { $('#results').innerHTML = '<p class="note">This item already has every target mod.</p>'; $('#verdict').innerHTML = ''; return; }
-    const my = ++runId; const btn = $('#btn-plan'); btn.disabled = true; $('#plan-note').textContent = 'Simulating…'; setProgress(0.02);
+    if (!TARGETS.length) { $('#plan-note').textContent = 'Add at least one target mod.'; noFit('There is no target to plan for.'); return; }
+    if (STATE.rarity === 'rare' && ENG.allSatisfied(STATE, TARGETS)) { $('#results').innerHTML = '<p class="note">This item already has every target mod.</p>'; $('#verdict').innerHTML = ''; noFit('It already has every target mod, and no other wanted mod has room.'); return; }
+    noFit(null); const my = ++runId; const btn = $('#btn-plan'); btn.disabled = true; $('#plan-note').textContent = 'Simulating…'; setProgress(0.02);
     const o = econOpts(); o.n1 = STATE.rarity === 'normal' ? 80 : 140; o.n2 = 1500;
     o.onPartial = ranked => { if (my === runId) renderResults({ ranked, restartEx: Math.max(0, (o.currentValueDiv - o.salvageDiv)) * DIV(), V: o.valueDiv != null ? o.valueDiv * DIV() : null, S: o.currentValueDiv * DIV(), partial: true }, o); };
     const t0 = performance.now();
@@ -395,7 +396,7 @@ Unrevealed Prefix Modifier (desecrated)
     const R0 = res.ranked; const div = DIV();
     const R = R0.length ? sortedRoutes(R0, effectiveSort(res.V)).slice() : R0.slice();
     syncSortControl(res.V);
-    if (!R.length) { const anyEx = Object.values(readEx()).some(Boolean); $('#results').innerHTML = `<div class="warnbox">No route reaches these targets${anyEx ? ' without the things you left out. Untick some of the "Leave out" boxes, or' : ' with the currencies that have a price. Add prices in the price table, or'} relax the targets.</div>`; $('#verdict').innerHTML = ''; return; }
+    if (!R.length) { const anyEx = Object.values(readEx()).some(Boolean); $('#results').innerHTML = `<div class="warnbox">No route reaches these targets${anyEx ? ' without the things you left out. Untick some of the "Leave out" boxes, or' : ' with the currencies that have a price. Add prices in the price table, or'} relax the targets.</div>`; $('#verdict').innerHTML = ''; if (!res.partial) noFit('No route reaches the targets on this item.'); return; }
     const V = res.V, Sx = res.S;
     // verdict
     const best = R0[0]; let vh = '';
@@ -442,6 +443,7 @@ Unrevealed Prefix Modifier (desecrated)
     $('#verdict').innerHTML = vh;
     PLAN_VERDICT = upg ? 'upgrade' : /Craft it/.test(vh) ? 'craft' : /Sell it as it is/.test(vh) ? 'sell' : /vendor it/.test(vh) ? 'vendor' : /Do not craft/.test(vh) ? 'nocraft' : 'cheap'; renderTriage();
     // with a sale value set, only list routes worth bothering with
+    if (!res.partial) noFit(PLAN_VERDICT === 'sell' || PLAN_VERDICT === 'vendor' || PLAN_VERDICT === 'nocraft' ? 'No route to the targets is worth its cost.' : upg && UPG_CMP && (UPG_CMP.state === 'buy' || UPG_CMP.state === 'cap') ? 'Buying the upgrade beats crafting it on this item.' : null);
     const worth = r => { const t = timeEcon(r, Sx); return t && r.evNet > 0 && !t.small && !t.thin; };
     if (upg) {
       R.sort((a, b) => (a.comb.expected ?? 1e18) - (b.comb.expected ?? 1e18));
@@ -504,6 +506,77 @@ Unrevealed Prefix Modifier (desecrated)
     if (TRK && !res.partial) renderTrack();
   }
 
+
+  // ---------- rerolls: what to try when no target route fits ----------
+  let GOOD_FOR = null, NOFIT = null, RR_T = null;   // GOOD_FOR: set in bind(); NOFIT: why no route fits (null = one does, or nothing planned yet)
+  function noFit(why) { NOFIT = why; queueReroll(); }
+  function queueReroll() { clearTimeout(RR_T); RR_T = setTimeout(renderReroll, 60); }
+  const RR_NAME = { reveal: 'Reveal', forge: 'Forgemark', desec: 'Desecrate', annul: 'Annul and refill', exalt: 'Exalt', chaos: 'Chaos' };
+  function rrSteps(o) {
+    return o.steps.map(st => {
+      const om = st.omens.length ? ' + ' + st.omens.map(esc).join(' + ') : '';
+      if (!st.marks) return `<li><b>${esc(st.op)}</b>${om}</li>`;
+      const names = st.marks.map(i => `<i>${modLabel(Object.assign({}, STATE.mods[i], { text: (INFO.mods.filter(x => x.m || x.placeholder)[i] || {}).text }))}</i>`);
+      return `<li><b>${st.marks.length > 1 ? st.marks.length + ' × ' : ''}${esc(st.op)}</b> on ${names.join(', ')}, then reforge once</li>`;
+    }).join('');
+  }
+  function rrWhy(o) {
+    const n = [];
+    if (o.kind === 'reveal') n.push('Free: the hidden mod is already on the item, so look at it before spending anything.');
+    if (o.kind === 'forge') n.push('You choose what goes, so the good mods are safe. The new mods are fractured for good and the item can never be reforged again' + (o.steps[0].marks.length > 1 ? ', which is why every unwanted mod is marked in the same go.' : '; mark any other unwanted mods before you reforge.'));
+    if (o.kind === 'desec') n.push('You pick one of three at the Well of Souls. An item only gets one desecrated mod.' + (o.steps.length > 1 ? (o.pLoss > 0 ? ' The item is full, so an Annulment has to make room first, and it may take a good mod.' : ' An Annulment makes room first.') : ''));
+    if (o.kind === 'annul') n.push(o.pLoss > 0 ? 'The Annulment picks at random, so check what it removed: if a good mod went, stop there and save the Exalted Orb.' : 'The Annulment can only hit unwanted mods here.');
+    if (o.kind === 'exalt') n.push('Fills an open slot and removes nothing, but the slot is gone if it misses.');
+    if (o.kind === 'chaos') n.push(o.pLoss > 0 ? 'The mod it removes is random, good ones included. Treat it as one try, not a loop.' : 'It can only hit unwanted mods here.');
+    return n.join(' ');
+  }
+  function renderReroll() {
+    const box = $('#p-reroll'), v = $('#reroll'), sub = $('#rr-sub'); if (!box || !v) return;
+    if (!STATE || !INFO || INFO.corrupted || INFO.rarity === 'unique' || STATE.rarity !== 'rare' || !GOOD_FOR || !ENG.G[STATE.slug].loaded) { box.hidden = true; v.innerHTML = ''; return; }
+    const good = GOOD_FOR(); const eo = econOpts();
+    let R; try { R = ENG.rerollOptions(STATE, good, { exclude: eo.exclude, maxChaos: eo.maxChaos }); } catch (e) { console.error(e); box.hidden = true; return; }
+    box.hidden = false;
+    const total = STATE.mods.length, budget = eo.budgetDiv * DIV();
+    sub.textContent = `${R.have} of ${total} mods worth keeping${R.open ? ` · ${R.open} open slot${R.open === 1 ? '' : 's'}` : ' · full'}`;
+    // the best value of each kind, then the strongest version of it when that is clearly better odds
+    const by = new Map(); for (const o of R.options) { if (o.net <= 0.002) continue; if (!by.has(o.kind)) by.set(o.kind, []); by.get(o.kind).push(o); }
+    // an open slot (or the one reforge) can only be spent once, so cheap long shots must not win on price alone: rank by what the
+    // gain is worth minus what it costs, with one more good mod valued at a fifth of the budget
+    const worthEx = budget / 5, score = o => o.cost - o.net * worthEx;
+    const rows = [...by.values()].map(L => {
+      L.sort((a, b) => score(a) - score(b)); const top = L[0];
+      const alt = L.filter(o => o !== top && o.pGain >= top.pGain + 0.08 && o.pLoss <= top.pLoss + 0.02);
+      const within = alt.filter(o => o.cost <= budget).sort((a, b) => score(a) - score(b))[0] || alt.sort((a, b) => score(a) - score(b))[0];
+      return { o: top, alt: within };
+    }).sort((a, b) => (b.o.kind === 'reveal') - (a.o.kind === 'reveal') || score(a.o) - score(b.o));
+    for (const k of ['forge', 'desec', 'annul', 'chaos']) if (!by.has(k) && !R.blocked[k]) R.blocked[k] = R.options.some(o => o.kind === k) ? 'likely to cost you more good mods than it adds.' : 'no price for what it needs.';
+    const afford = rows.filter(r => r.o.cost <= budget);
+    const best = afford[0] && score(afford[0].o) < 0 ? afford[0] : null, safe = afford.find(r => r.o.pLoss === 0);
+    const shortName = o => o.steps.map(st => (st.marks && st.marks.length > 1 ? st.marks.length + ' × ' : '') + esc(st.op) + (st.omens.length ? ' + ' + st.omens.map(esc).join(' + ') : '')).join(', then ');
+    let head;
+    if (!R.junk.length && !R.open && !R.hidden) head = `<div class="tri-head good"><h3>Nothing to reroll</h3><p>Every mod on it is already one worth having.</p></div>`;
+    else if (!best) head = `<div class="tri-head bad"><h3>No reroll is worth it at your budget</h3><p>${rows.length ? `The closest is ${shortName(rows[0].o)}: ${pctf(rows[0].o.pGain)} to end with more good mods for about <span class="num">${money(rows[0].o.cost)}</span>.` : 'Nothing priced here is likely to improve the item.'} Sell or vendor it as it is.</p></div>`;
+    else {
+      const t = R.have === 0 ? ['warn', 'Cheap gamble only', 'It has no mod worth keeping yet, so do not put much in: vendoring it is just as reasonable.']
+        : R.have === 1 ? ['warn', 'Only if it is cheap', 'One good mod is a thin start, and one more hit still may not make it sell.']
+        : ['good', 'Worth a reroll', `${R.have} good mods are worth building on.`];
+      head = `<div class="tri-head ${t[0]}"><h3>${t[1]}: ${shortName(best.o)}</h3><p>${t[2]} This has <b class="num">${pctf(best.o.pGain)}</b> odds of ending with more good mods for ${best.o.cost > 0 ? `about <span class="num">${money(best.o.cost)}</span>` : 'nothing'}${best.o.pLoss > 0 ? `, but <b class="num bad-t">${pctf(best.o.pLoss)}</b> odds of ending with fewer` : ', with none of the good ones at risk'}.${best.o.pLoss > 0 && safe ? ` The safe choice is ${shortName(safe.o)}: ${pctf(safe.o.pGain)} for about <span class="num">${money(safe.o.cost)}</span>.` : ''}</p></div>`;
+    }
+    let body = '';
+    if (rows.length && (R.junk.length || R.open || R.hidden)) {
+      body += '<div class="rr-list">' + rows.map(({ o, alt }) => `<article class="rr"><header><h3>${RR_NAME[o.kind]}</h3>${best && o === best.o ? '<span class="pill acc">top pick</span>' : ''}${o.pLoss === 0 ? '<span class="pill good">good mods safe</span>' : ''}${o.cost > budget ? '<span class="pill bad">over budget</span>' : ''}</header>
+        <ol class="steps">${rrSteps(o)}</ol>
+        <div class="stats"><div class="stat"><div class="k">More good mods</div><div class="v">${pctf(o.pGain)}</div></div><div class="stat"><div class="k">Fewer good mods</div><div class="v${o.pLoss > 0 ? ' bad-t' : ''}">${pctf(o.pLoss, 0)}</div></div><div class="stat"><div class="k">Cost</div><div class="v">${o.cost > 0 ? money(o.cost) : 'free'}</div></div><div class="stat"><div class="k">Per good mod gained</div><div class="v">${o.cost > 0 ? money(o.perGood) : 'free'}</div></div></div>
+        <p class="note">${rrWhy(o)}${o.lands.length ? ` Likeliest good results: ${o.lands.map(l => `${esc(nameOf(l.fam, STATE.slug))} (${pctf(l.p)})`).join(', ')}.` : ''}</p>
+        ${alt ? `<p class="note"><b>Better odds:</b> ${shortName(alt)}, ${pctf(alt.pGain)} for ${money(alt.cost)}${alt.pLoss > 0 ? `, ${pctf(alt.pLoss)} to lose one` : ''}${alt.cost > budget ? ' (over budget)' : ''}.</p>` : ''}</article>`).join('') + '</div>';
+    }
+    const off = ['forge', 'desec', 'annul', 'chaos'].filter(k => R.blocked[k]).map(k => `<b>${RR_NAME[k]}:</b> ${esc(R.blocked[k])}`);
+    if (off.length) body += `<p class="note alt-line">${off.join('<br>')}</p>`;
+    body += `<p class="note">"Good" means your targets, what the character you are playing wants on this slot, or a mod in demand on this kind of item, in the best three tiers this item level can roll. Options are ranked by chance against cost, counting one more good mod as worth ${money(worthEx)} (a fifth of your budget: change it under Money). Chances are simulated for one go. After each step, paste the item again for fresh advice.</p>`;
+    v.innerHTML = NOFIT
+      ? `<p class="rr-why">${esc(NOFIT)} These rerolls could still improve it.</p>${head}${body}`
+      : `<details${v.querySelector('details[data-rr][open]') ? ' open' : ''} data-rr><summary>Not aiming for those targets? See what a Forgemark, Annulment or desecration could do instead</summary>${head}${body}</details>`;
+  }
 
   // ---------- desired outcome: the target mods, in words ----------
   function goalName(t) {
@@ -976,22 +1049,22 @@ Unrevealed Prefix Modifier (desecrated)
       const isNew = sig !== S.autoSig;
       const fl = ENG.familyList(STATE.slug, STATE.ilvl);
       const foreign = S.targets.some(t => !fl.some(f => f.fam === t.fam)) || (S.targetsSlug && S.targetsSlug !== STATE.slug);
-      if (isNew) { const note = autoFillTargets(); if (note) $('#plan-note').textContent = note; AUTO_RUN = true; }  // 21 Dec 2026: every new item gets targets and a plan
+      if (isNew) { const note = ROOT.__crAutoFill ? ROOT.__crAutoFill() : ''; if (note) $('#plan-note').textContent = note; AUTO_RUN = true; }  // 21 Dec 2026: every new item gets targets and a plan
       S.autoSig = sig;
       if (isNew && INFO && INFO.base) rememberItem();
     }
     renderItem(); renderTargets(); renderComps(); renderExplore();
     if (!keepResult) { $('#verdict').innerHTML = ''; PLAN_VERDICT = null; $('#results').innerHTML = '<p class="note">Pick targets and press Plan crafts.</p>'; $('#res-sub').textContent = ''; }
     renderTriage();
-    if (AUTO_RUN) {
+    if (AUTO_RUN || AUTO_RUN_T) {   // still waiting: start the pause again, so more typing does not cancel the run
       AUTO_RUN = false; clearTimeout(AUTO_RUN_T);
       // after a short pause, so typing or a slow paste runs it once
-      AUTO_RUN_T = setTimeout(() => { if (seq === refreshSeq && STATE && TARGETS.length) runPlan(false); }, 400);
+      AUTO_RUN_T = setTimeout(() => { AUTO_RUN_T = null; if (STATE && TARGETS.length) runPlan(false); }, 400);
     }
   }
   let AUTO_RUN = false, AUTO_RUN_T = null;
   function clearItem() {
-    clearTimeout(AUTO_RUN_T); AUTO_RUN = false; runId++;
+    clearTimeout(AUTO_RUN_T); AUTO_RUN_T = null; AUTO_RUN = false; runId++;
     $('#item-text').value = ''; S.targets = []; S.autoTargets = false; S.autoSig = ''; S.targetsSlug = ''; S.triBuy = '';
     UPG = null; UPG_CMP = null; TRK = null; lastResult = null; PLAN_VERDICT = null;
     $('#plan-note').textContent = ''; $('#verdict').innerHTML = ''; $('#res-sub').textContent = ''; setProgress(0);
@@ -1024,11 +1097,12 @@ Unrevealed Prefix Modifier (desecrated)
     $('#item-text').addEventListener('input', () => { S.targets = S.targets || []; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; AUTO_FILL = true; renderTrack(); refreshAll(false); persist(); });
     $('#comps-text').addEventListener('input', () => { renderComps(); persist(); });
     for (const id of ['#e-budget', '#e-value', '#e-cur', '#e-salv', '#e-rank', '#e-cap', '#e-chaos', '#e-rate', '#e-sellmin']) $(id).addEventListener('input', persist);
+    for (const id of ['#e-budget', '#e-chaos']) $(id).addEventListener('input', queueReroll);
     $('#e-sellmin').addEventListener('input', () => { if (lastResult) renderResults(lastResult, lastOpts || econOpts()); else renderTriage(); });
     for (const id of ['#e-value', '#e-cur']) $(id).addEventListener('input', renderTriage);
     $('#comps-text').addEventListener('input', renderTriage);
     fillPicker();
-    $('#tri-char').addEventListener('change', e => { S.playing = e.target.value; persist(); renderTriage(); });
+    $('#tri-char').addEventListener('change', e => { S.playing = e.target.value; persist(); renderTriage(); queueReroll(); });
     $('#results').addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.trk-start'); if (!b) return;
       const r = lastShown[+b.dataset.i]; if (!r) return;
@@ -1054,7 +1128,7 @@ Unrevealed Prefix Modifier (desecrated)
     $('#btn-plan').onclick = () => runPlan(true);
     $('#btn-clear-item').onclick = clearItem;
     $('#res-sort').addEventListener('change', () => { S.sort = $('#res-sort').value; persist(); if (lastResult && !$('#btn-plan').disabled) renderResults(lastResult, lastOpts || econOpts()); });
-    $('#x-filters').addEventListener('change', () => { persist(); if (STATE && TARGETS.length) runPlan(false); });
+    $('#x-filters').addEventListener('change', () => { persist(); queueReroll(); if (STATE && TARGETS.length) runPlan(false); });
     $('#btn-example4').onclick = () => loadExample('unrevealed');
     $('#ex-more').addEventListener('change', e => { const k = e.target.value; e.target.value = ''; if (k) loadExample(k); });
     $('#item-view').addEventListener('change', e => {
@@ -1118,6 +1192,23 @@ Unrevealed Prefix Modifier (desecrated)
       return 'Targets filled in for ' + DEMAND_WORD[kind] + ': ' + (kept ? 'kept ' + kept + ' wanted mod' + (kept === 1 ? '' : 's') + ' already on it' : '') + (kept && added.length ? ', ' : '') + (added.length ? 'added ' + added.join(' and ') : '') + '. Change, add or clear them as you like.';
     }
     ROOT.__crAutoFill = autoFillTargets;
+    /** Mod ids worth having on this item, for the reroll advice: the targets, the playing character's wants on this slot, and the
+        mods in demand on this kind of item in the best three tiers its item level can roll (attributes and accuracy only count
+        when they are asked for). */
+    GOOD_FOR = () => {
+      const out = new Set(); if (!S.autoTargets) for (const t of TARGETS) for (const id of t.ids) out.add(id);   // filled-in targets keep low rolls, so they do not count
+      const kind = demandKind(STATE.slug), slot = SLOT_OF_SLUG(STATE.slug), who = (S && S.playing) || 'main';
+      const wants = []; ((CHARS && CHARS.characters) || []).filter(c => who === 'all' || c.id === who).forEach(c => (c.targets || []).filter(t => t.slot_word === slot).forEach(t => t.wants.forEach(w => wants.push(w))));
+      const hi = t => { const n = String(t.txt).match(/\(?([\d.]+)(?:-([\d.]+))?\)?/); return n ? Number(n[2] || n[1]) : 0; };
+      for (const f of ENG.familyList(STATE.slug, STATE.ilvl)) {
+        const ts = f.tiers.filter(t => t.lvl <= STATE.ilvl); if (!ts.length) continue;
+        for (const w of wants) if (ts.some(t => w.phrases.some(p => String(t.txt).toLowerCase().indexOf(p) >= 0))) for (const t of ts) if (w.min == null || hi(t) >= w.min) out.add(t.id);
+        if (demandRank(f, kind) === Infinity || /to (strength|dexterity|intelligence)\s*$|accuracy/i.test(String(ts[0].txt))) continue;
+        const cut = [...new Set(ts.map(t => t.tier))].sort((a, b) => a - b).slice(0, 3);
+        for (const t of ts) if (cut.includes(t.tier)) out.add(t.id);
+      }
+      return out;
+    };
     $('#btn-addt').onclick = () => {
       if (!STATE) return;
       S.autoTargets = false; S.targetsSlug = STATE.slug;
@@ -1192,10 +1283,10 @@ Unrevealed Prefix Modifier (desecrated)
     });
     $('#price-grid').addEventListener('change', e => {
       const n = e.target.dataset.name; if (!n) return; const v = e.target.value === '' ? null : parseFloat(e.target.value);
-      ENG.setPrice(n, v); S.prices = S.prices || {}; S.prices[n] = v; e.target.closest('label').classList.add('ed'); persist();
+      ENG.setPrice(n, v); S.prices = S.prices || {}; S.prices[n] = v; e.target.closest('label').classList.add('ed'); persist(); queueReroll();
       $('#plan-note').textContent = 'Price changed. Press Plan crafts again.';
     });
-    $('#btn-pricereset').onclick = () => { for (const n of Object.keys(S.prices || {})) ENG.setPrice(n, SNAP[n] ?? null); S.prices = {}; renderPrices(); persist(); };
+    $('#btn-pricereset').onclick = () => { for (const n of Object.keys(S.prices || {})) ENG.setPrice(n, SNAP[n] ?? null); S.prices = {}; renderPrices(); persist(); queueReroll(); };
   }
 
   /** Older versions pre-filled an example on every first load and saved it. A saved example that was never chosen with an example button is dropped, so the page opens empty. */
@@ -1218,7 +1309,7 @@ Unrevealed Prefix Modifier (desecrated)
       <li>Chances for whole routes, and for any pick-of-three Well of Souls reveal, are simulation estimates.</li>
       <li>Currency prices are read from poe.ninja's currency exchange (the date at the top says when); edit them in the price table. This page cannot read live listings, so market values come from the comps you paste.</li>
       <li>Waystones, tablets, relics, flasks and charms are not supported: they use different crafting rules.</li>
-      <li>Forgemarks (Conquerors of Wraeclast) replace the chosen mod with a fractured reveal from the normal pool, no bench fee is counted, and they are only planned when they have a price (poe.ninja's Forgemarks and Bloodmarks list supplies them).</li>
+      <li>Forgemarks (Conquerors of Wraeclast) replace the chosen mod with a fractured reveal from the normal pool, no bench fee is counted, and they are only planned when they have a price (poe.ninja's Forgemarks and Bloodmarks list supplies them). As in poe2brain, a reveal may land on either side if both have room; some guides say it keeps the side of the mod it replaced, which only matters when the item has open slots.</li>
       <li>Not modelled: Bloodmarks (the Bloodforged suffix pool is not in poe2brain's data), Upgrading Forgemarks, and Omen of Putrefaction (a desecration that wipes the item and leaves up to 6 unrevealed modifiers).</li></ul></details>`;
     bind(); renderPrices(); await refreshAll(false);
     if (S.targets.length && STATE) runPlan();
