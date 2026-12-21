@@ -136,6 +136,10 @@ def main():
     kit = os.path.join(out, 'claude-kit')
     shutil.copytree(os.path.join(ROOT, 'analysis'), kit, ignore=shutil.ignore_patterns('__pycache__', '*.pyc'))
     shutil.copy(os.path.join(HERE, 'DEEP_ANALYSIS.md'), os.path.join(kit, 'DEEP_ANALYSIS.md'))
+    # the owner's own Duelist setup (his PoB file path, quest nodes) stays out of a download others get
+    sk = os.path.join(kit, 'SKILL.md'); t = open(sk, encoding='utf-8').read()
+    if "## The Duelist's setup" in t: t = t[:t.index("## The Duelist's setup")].rstrip() + '\n'
+    open(sk, 'w', encoding='utf-8').write(t)
     for ds in ('lineage_prices', 'configopts'):
         shutil.copy(os.path.join(HERE, 'data', FILES[ds] + '.json'), os.path.join(kit, ds + '.json'))
     shutil.copy(os.path.join(HERE, 'README.txt'), os.path.join(out, 'README.txt'))
