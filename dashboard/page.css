@@ -1165,3 +1165,11 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
 #sec-nextup > .nj-panel { display: flex; flex-direction: column; }
 #sec-nextup .nj-nextfoot { margin-top: auto; }
 @media (max-width: 960px) { .nj-duo { grid-template-columns: 1fr; } .nj-duo > .nj-panel { height: auto; } }
+/* rename a character from its card (21 Dec 2026) */
+.nj-cwrap > .nj-cren.nj-cren2 { right: 46px; }
+.nj-cwrap.nj-has2 > .nj-char .nj-cfoot { padding-right: 74px; }
+.nj-cren svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.nj-renamecard { cursor: default; gap: 10px; text-align: left; }
+.nj-renamelab { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--color-fg-muted); }
+.nj-renamein { font: inherit; font-size: 16px; font-weight: 600; color: inherit; background: rgba(255,255,255,.04); border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 10px; width: 100%; box-sizing: border-box; }
+.nj-renamein:focus-visible { outline: 2px solid var(--acc); outline-offset: 1px; border-color: var(--acc); }

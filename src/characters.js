@@ -416,6 +416,46 @@ dash.draw('up_done', (box) => {
   if (UP.started) box.append(make('p', 'pg-note', 'Send the message in the chat that opened (it is copied too). Its card on your list shows progress, and its full dashboard fills in by itself in about 10 minutes.'));
 });
 
+// ----- rename a character from its card (21 Dec 2026). The name is saved on the character itself: an added
+// character's own document, or the Duelist's data/team/meta/main, so the analysis chat and every view use it too.
+let renaming = null, renameMsg = '';
+const PENCIL = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+async function renameChar(c, name) {
+  const db = await claude.use('db');
+  if (!db) throw new Error('saving is not available here');
+  const path = c.id === 'main' ? MAIN_DOC : (await storePath()) + '/' + c.id;
+  await db.doc(path).update({ name: name });
+  try { dash.refresh(c.id === 'main' ? 'maindoc' : 'uploads'); } catch (e) { /* the store updates the page by itself */ }
+}
+function renameForm(c) {
+  const f = make('form', 'nj-char nj-renamecard');
+  f.setAttribute('aria-label', 'Rename ' + c.name);
+  const lab = make('label', 'nj-renamelab', 'Character name');
+  const inp = document.createElement('input');
+  inp.type = 'text'; inp.className = 'nj-renamein'; inp.value = c.name || ''; inp.maxLength = 60; inp.autocomplete = 'off'; inp.spellcheck = false;
+  lab.append(inp);
+  const msg = make('p', 'nj-sethelp', renameMsg || 'Shown on its card and its pages. Your Path of Building code keeps its own name.');
+  msg.setAttribute('aria-live', 'polite');
+  const row = make('div', 'nj-setctl');
+  const save = make('button', 'pg-btn nj-btn', 'Save'); save.type = 'submit';
+  const cancel = make('button', 'pg-btn', 'Cancel'); cancel.type = 'button';
+  const close = () => { renaming = null; renameMsg = ''; dash.draw('home_cards'); };
+  cancel.addEventListener('click', close);
+  f.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } });
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name = inp.value.replace(/\s+/g, ' ').trim();
+    if (!name || name === c.name) { close(); return; }
+    save.disabled = cancel.disabled = inp.disabled = true; msg.textContent = 'Saving\u2026';
+    try { await renameChar(c, name); renaming = null; renameMsg = ''; toast('Renamed to ' + name + '.'); dash.draw('home_cards'); }
+    catch (err) { save.disabled = cancel.disabled = inp.disabled = false; renameMsg = 'Not saved: ' + ((err && err.message) || 'unknown error'); msg.textContent = renameMsg; }
+  });
+  row.append(save, cancel);
+  f.append(lab, msg, row);
+  setTimeout(() => { inp.focus(); inp.select(); }, 0);
+  return f;
+}
+
 // ----- the home page
 function buildHome(box) {
   const r = rowsOf('roster');
@@ -423,6 +463,7 @@ function buildHome(box) {
   if (!r) { box.append(make('span', 'pg-note', 'Loading characters\u2026')); return; }
   r.forEach((c) => {
     const full = c.status === 'Full dashboard';
+    if (renaming === c.id) { const w = make('div', 'nj-cwrap'); w.append(renameForm(c)); box.append(w); return; }
     const card = make('button', 'nj-char' + (full ? ' nj-full' : ''));
     card.type = 'button';
     card.setAttribute('aria-label', 'Open ' + c.name);
@@ -471,6 +512,16 @@ function buildHome(box) {
       gear.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7c-.1-.6-.1-1.2 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 7.1a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" transform="translate(0 1.5)"/></svg>';
       gear.addEventListener('click', () => { const id = full ? null : c.id; rememberChar(id); setChar(id); selectTab('settings'); showView('char'); });
       wrap.append(gear);
+    }
+    if (!viewOnly() && (c.id !== 'main' || ownerView())) {
+      const pen = make('button', 'nj-cgear nj-cren' + (full || c.has_detail ? ' nj-cren2' : ''));
+      pen.type = 'button';
+      pen.title = 'Rename ' + c.name;
+      pen.setAttribute('aria-label', 'Rename ' + c.name);
+      pen.innerHTML = PENCIL;
+      pen.addEventListener('click', () => { renaming = c.id; renameMsg = ''; dash.draw('home_cards'); });
+      wrap.append(pen);
+      wrap.classList.add(full || c.has_detail ? 'nj-has2' : 'nj-has1');
     }
     box.append(wrap);
   });
