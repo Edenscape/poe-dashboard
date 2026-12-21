@@ -429,14 +429,14 @@ let welcomeTries = 0;
 
 dash.draw("welcome", el => {
 el.replaceChildren();
-el.hidden = true;
+el.classList.add("nj-off"); // a class, not the hidden attribute: the page never draws inside a hidden element
 if (isCopy()) return;
 if (!setupLoaded) {
 if (welcomeTries++ < 40) setTimeout(() => dash.draw("welcome"), 500);
 return;
 }
 if (ownerView()) return;
-el.hidden = false;
+el.classList.remove("nj-off");
 el.append(make("h2", "pg-h2", "Get your own copy"));
 const ol = make("ol", "nj-welcome-steps");
 [ [ "Make your copy", "Press the button below. A Claude chat opens with the request (it is also copied); send it. Your Claude builds your own dashboard in a few minutes and gives you its link." ], [ "Add a character", "In your copy, press Add a character and paste your Path of Building code (Import/Export Build, then Generate)." ], [ "Save and analyse", "Your Claude runs the analysis on your own account and writes it into your copy. Your characters are yours alone: nobody else sees them, and they never appear here." ], [ "Stay up to date", "Improvements from this dashboard reach your copy by themselves each time you analyse." ] ].forEach(([h, d]) => {
