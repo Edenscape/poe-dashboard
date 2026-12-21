@@ -1,0 +1,276 @@
+/* runtime.js: the standalone dashboard's own small runtime.
+   The page was written for a Claude "Data" artifact, which gives its scripts `dash` (datasets, calcs, drawings,
+   filters) and `claude.use('db' | 'user')` (a saved store). This file gives the same calls in a plain browser tab
+   opened from the downloaded folder, so the page's own code runs unchanged:
+   - datasets come from the bundled data/<id>.js files (loaded on first use), or from the store;
+   - the store is this browser's IndexedDB (kept per browser profile, nothing leaves the PC);
+   - drawings run for every visible [data-draw] element after data, filters or the window size change.
+   Nothing here talks to a server. */
+(function () {
+  'use strict';
+  const SOURCES = window.LOCAL_SOURCES || {};          // {id: {kind: 'file'|'store'|'remote', path?, remote?}}
+  const DB_NAME = 'poe2-dashboard', DB_STORE = 'docs';
+  const USER_ID = 'me';
+
+  /* ---------------- the store: path -> document, kept in memory, saved to IndexedDB ---------------- */
+  const DOCS = new Map();
+  let idb = null;
+  const storeReady = new Promise((resolve) => {
+    let req;
+    try { req = indexedDB.open(DB_NAME, 1); } catch (e) { resolve(); return; }
+    req.onupgradeneeded = () => { req.result.createObjectStore(DB_STORE); };
+    req.onerror = () => resolve();
+    req.onsuccess = () => {
+      idb = req.result;
+      try {
+        const tx = idb.transaction(DB_STORE, 'readonly'), st = tx.objectStore(DB_STORE);
+        const cur = st.openCursor();
+        cur.onsuccess = () => { const c = cur.result; if (c) { DOCS.set(c.key, c.value); c.continue(); } else resolve(); };
+        cur.onerror = () => resolve();
+      } catch (e) { resolve(); }
+    };
+  });
+  function persist(path) {
+    if (!idb) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const tx = idb.transaction(DB_STORE, 'readwrite'), st = tx.objectStore(DB_STORE);
+      if (DOCS.has(path)) st.put(DOCS.get(path), path); else st.delete(path);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('Could not save in this browser'));
+    });
+  }
+  const norm = (p) => String(p || '').replace(/^\/+|\/+$/g, '');
+  const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+  const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
+  // update(): merges at every depth; {__delete__: true} removes a key
+  function merge(base, patch) {
+    const out = isObj(base) ? Object.assign({}, base) : {};
+    Object.keys(patch || {}).forEach((k) => {
+      const v = patch[k];
+      if (isObj(v) && v.__delete__ === true) delete out[k];
+      else if (isObj(v)) out[k] = merge(out[k], v);
+      else out[k] = clone(v);
+    });
+    return out;
+  }
+  let idSeq = 0;
+  const newId = () => Date.now().toString(36) + (idSeq++).toString(36) + Math.random().toString(36).slice(2, 8);
+  async function writeDoc(path, data) {
+    await storeReady;
+    path = norm(path);
+    if (data === undefined) DOCS.delete(path); else DOCS.set(path, Object.assign(clone(data), { __updated: new Date().toISOString() }));
+    storeChanged(path);
+    await persist(path);
+  }
+  const strip = (d) => { if (!d) return d; const o = Object.assign({}, d); delete o.__updated; return o; };
+  const db = {
+    doc(path) {
+      path = norm(path);
+      return {
+        id: path.split('/').pop(), path,
+        async get() { await storeReady; const d = DOCS.get(path); return { id: path.split('/').pop(), exists: !!d, data: d ? strip(clone(d)) : null }; },
+        async set(data) { await writeDoc(path, data || {}); return { id: path.split('/').pop(), path }; },
+        async update(patch) { await storeReady; await writeDoc(path, merge(strip(DOCS.get(path)) || {}, patch)); return { id: path.split('/').pop(), path }; },
+        async delete() { await writeDoc(path, undefined); },
+      };
+    },
+    collection(path) {
+      path = norm(path);
+      return {
+        path,
+        async add(data) { const id = newId(); await writeDoc(path + '/' + id, data || {}); return { id, path: path + '/' + id }; },
+        doc(id) { return db.doc(path + '/' + (id || newId())); },
+        async get() { await storeReady; return listRows(path).map((r) => ({ id: r.id, data: r })); },
+      };
+    },
+  };
+  function listRows(path) {
+    const parts = path.split('/').length;
+    const rows = [];
+    if (parts % 2 === 0) { const d = DOCS.get(path); if (d) rows.push(Object.assign({ id: path.split('/').pop() }, strip(clone(d)))); return rows; }
+    const pre = path + '/';
+    DOCS.forEach((v, k) => { if (k.indexOf(pre) === 0 && k.slice(pre.length).indexOf('/') < 0) rows.push(Object.assign({ id: k.slice(pre.length) }, strip(clone(v)))); });
+    rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    return rows;
+  }
+  // every stored document at once (for the backup file) and putting them back
+  async function exportAll() { await storeReady; const o = {}; DOCS.forEach((v, k) => { o[k] = v; }); return o; }
+  async function importAll(docs, replace) {
+    await storeReady;
+    if (replace) { const keys = Array.from(DOCS.keys()); for (const k of keys) { DOCS.delete(k); await persist(k); } }
+    for (const k of Object.keys(docs || {})) { DOCS.set(norm(k), docs[k]); await persist(norm(k)); }
+    Object.keys(SOURCES).forEach((id) => { if (SOURCES[id].kind === 'store') invalidate(id); });
+    schedule();
+  }
+
+  /* ---------------- datasets ---------------- */
+  const STATE = {};            // id -> {status, data, message, columns, v}
+  const CALCS = {};            // id -> {inputs, fn, title, description}
+  const CALC_CACHE = {};       // id -> {key, res}
+  let VERSION = 0;
+  const pending = {};
+  function setState(id, st) { st.v = ++VERSION; if (Array.isArray(st.data)) st.columns = st.data.length && isObj(st.data[0]) ? Object.keys(st.data[0]) : []; STATE[id] = st; schedule(); }
+  function rowsFromJson(j) {
+    if (Array.isArray(j)) return j;
+    // like the Data type: objects under rows, data or results are the rows; anything else loads as it came
+    if (isObj(j)) { for (const k of ['rows', 'data', 'results']) if (Array.isArray(j[k]) && (!j[k].length || isObj(j[k][0]))) return j[k]; }
+    return j;
+  }
+  // a bundled file registers itself with window.__DS(id, json)
+  const FILE_WAIT = {};
+  window.__DS = function (id, json) { const w = FILE_WAIT[id]; if (w) { delete FILE_WAIT[id]; w(json); } else window.__DS_EARLY = Object.assign(window.__DS_EARLY || {}, { [id]: json }); };
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script'); s.src = src; s.async = true;
+      s.onload = () => resolve(); s.onerror = () => reject(new Error('Missing file ' + src + ': the download is incomplete'));
+      document.head.appendChild(s);
+    });
+  }
+  function loadFile(id, src) {
+    const early = window.__DS_EARLY && window.__DS_EARLY[id];
+    if (early) { delete window.__DS_EARLY[id]; return Promise.resolve(early); }
+    return new Promise((resolve, reject) => { FILE_WAIT[id] = resolve; loadScript(src).catch((e) => { delete FILE_WAIT[id]; reject(e); }); });
+  }
+  // remote: a fresher copy published on GitHub (prices refreshed nightly). The bundled copy shows first; the remote one replaces it when it arrives.
+  function loadRemote(id, url) {
+    return fetch(url, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status + ''); return r.json(); });
+  }
+  function load(id, force) {
+    const s = SOURCES[id];
+    if (!s) return null;
+    if (pending[id] && !force) return pending[id];
+    if (!STATE[id] || force) { if (!STATE[id]) setState(id, { status: 'loading', data: [], message: '' }); else STATE[id].refreshing = true; }
+    let p;
+    if (s.kind === 'store') p = storeReady.then(() => { setState(id, { status: 'ok', data: listRows(norm(s.path).replace('/me/', '/' + USER_ID + '/')), message: '' }); });
+    else if (s.kind === 'empty') p = Promise.resolve().then(() => setState(id, { status: 'ok', data: [], message: '' }));
+    else {
+      p = loadFile(id, 'data/' + id + '.js').then((j) => { setState(id, { status: 'ok', data: rowsFromJson(j), message: '', meta: { bundled: true } }); })
+        .catch((e) => { setState(id, { status: 'error', data: [], message: (e && e.message) || 'Could not load' }); });
+      if (s.remote && window.LOCAL_REMOTE_OK !== false) {
+        p = p.then(() => loadRemote(id, s.remote).then((j) => { setState(id, { status: 'ok', data: rowsFromJson(j), message: '', meta: { remote: true } }); }).catch(() => { /* the bundled copy stays */ }));
+      }
+    }
+    pending[id] = p.finally(() => { delete pending[id]; if (STATE[id]) STATE[id].refreshing = false; });
+    return pending[id];
+  }
+  function invalidate(id) { if (SOURCES[id] && SOURCES[id].kind === 'store' && STATE[id]) setState(id, { status: 'ok', data: listRows(norm(SOURCES[id].path)), message: '' }); }
+  function storeChanged(path) {
+    Object.keys(SOURCES).forEach((id) => {
+      const s = SOURCES[id];
+      if (s.kind !== 'store') return;
+      const sp = norm(s.path);
+      if (path === sp || path.indexOf(sp + '/') === 0) invalidate(id);
+    });
+    schedule();
+  }
+  function calcValue(id) {
+    const c = CALCS[id];
+    const ins = (c.inputs || []).map((i) => dataOf(i));
+    const bad = ins.find((x) => x.status !== 'ok');
+    if (bad) return { status: bad.status === 'missing' ? 'error' : bad.status, data: null, message: bad.message || '' };
+    const key = ins.map((x) => x.v).join(',') + '|' + JSON.stringify(params);
+    const cc = CALC_CACHE[id];
+    if (cc && cc.key === key) return cc.res;
+    let res;
+    try { const out = c.fn.apply(null, ins.map((x) => x.data)); res = { status: 'ok', data: out, message: '', v: ++VERSION }; if (Array.isArray(out)) res.columns = out.length && isObj(out[0]) ? Object.keys(out[0]) : []; }
+    catch (e) { res = { status: 'error', data: null, message: (e && e.message) || String(e), v: ++VERSION }; console.error('calc ' + id, e); }
+    CALC_CACHE[id] = { key, res };
+    return res;
+  }
+  function dataOf(id) {
+    if (CALCS[id]) return calcValue(id);
+    if (!SOURCES[id]) return { status: 'missing', data: [], message: 'No source called ' + id, v: 0 };
+    if (!STATE[id]) load(id);
+    return STATE[id] || { status: 'loading', data: [], v: 0 };
+  }
+
+  /* ---------------- drawings ---------------- */
+  const DRAWS = {};             // name -> fn | {mount, update, unmount}
+  const MOUNTED = new WeakMap(); // el -> made
+  const ON_DATA = [];
+  let queued = false, rendering = false, only = null;
+  function schedule(name) {
+    if (!name) only = 'all';
+    else if (only !== 'all') (only = only || new Set()).add(name);
+    if (queued) return;
+    queued = true;
+    (window.requestAnimationFrame || setTimeout)(render);
+  }
+  function visible(el) { return !el.closest('[hidden]') && !(el.parentElement && el.parentElement.closest('[data-draw]')); }
+  function runOne(el) {
+    const name = el.getAttribute('data-draw'), d = DRAWS[name];
+    if (!d) return;
+    try {
+      if (typeof d === 'function') d(el);
+      else {
+        if (!MOUNTED.has(el)) { el.replaceChildren(); MOUNTED.set(el, d.mount ? d.mount(el) : undefined); }
+        if (d.update) d.update(el, MOUNTED.get(el));
+      }
+    } catch (e) {
+      console.error('drawing ' + name, e);
+      if (typeof d !== 'function') { try { d.unmount && d.unmount(el, MOUNTED.get(el)); } catch (e2) { /* ignore */ } MOUNTED.delete(el); }
+    }
+  }
+  function render() {
+    queued = false;
+    const which = only; only = null;
+    rendering = true;
+    try {
+      if (which === 'all') ON_DATA.slice().forEach((fn) => { try { fn(); } catch (e) { console.error('onData', e); } });
+      const els = document.querySelectorAll('[data-draw]');
+      els.forEach((el) => {
+        if (which !== 'all' && !(which && which.has(el.getAttribute('data-draw')))) return;
+        if (visible(el)) runOne(el);
+      });
+    } finally {
+      rendering = false;
+      if (observer) observer.takeRecords();
+    }
+  }
+  let observer = null;
+  function watch() {
+    observer = new MutationObserver((recs) => {
+      if (rendering) return;
+      // a section shown or hidden, or new markup added (a tab, a template): draw what is now visible
+      if (recs.some((r) => r.type === 'childList' ? Array.from(r.addedNodes).some((n) => n.nodeType === 1 && (n.matches('[data-draw]') || n.querySelector('[data-draw]'))) : true)) schedule();
+    });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+    let w = window.innerWidth;
+    window.addEventListener('resize', () => { if (window.innerWidth !== w) { w = window.innerWidth; schedule(); } });
+  }
+
+  /* ---------------- filters (params) ---------------- */
+  let params = {};
+  try { params = JSON.parse(sessionStorage.getItem('poe2dash:params') || '{}') || {}; } catch (e) { params = {}; }
+  const saveParams = () => { try { sessionStorage.setItem('poe2dash:params', JSON.stringify(params)); } catch (e) { /* fine */ } };
+
+  window.dash = {
+    data(id) { const d = dataOf(id); return { status: d.status, data: d.data, message: d.message || '', refreshing: !!d.refreshing, truncated: false, meta: d.meta || null, columns: d.columns || [] }; },
+    calc(id, spec) { CALCS[id] = spec; delete CALC_CACHE[id]; },
+    loader() { /* bundled files are already rows */ },
+    onData(fn) { ON_DATA.push(fn); try { fn(); } catch (e) { console.error('onData', e); } },
+    draw(name, fn) {
+      if (fn === undefined) { schedule(name); return; }
+      DRAWS[name] = fn; schedule(name);
+    },
+    refresh(id) { const p = load(id, true); return p || Promise.resolve(); },
+    params() { return Object.assign({}, params); },
+    setParams(o) { Object.keys(o || {}).forEach((k) => { if (o[k] === null || o[k] === undefined) delete params[k]; else params[k] = o[k]; }); saveParams(); schedule(); },
+    resetParams() { params = {}; saveParams(); schedule(); },
+    setLink() { /* links into the page are not used offline */ },
+    colors: ['#34d399', '#60a5fa', '#f59e0b', '#f472b6', '#a78bfa', '#22d3ee', '#fb7185', '#a3e635'],
+  };
+  const user = {
+    id: async () => USER_ID, can: async () => true, canEdit: async () => true, isOwner: async () => false,
+    name: async () => 'You',
+  };
+  window.claude = {
+    async use(name) {
+      if (name === 'db') { await storeReady; return db; }
+      if (name === 'user') return user;
+      return null;
+    },
+  };
+  window.LOCAL_RT = { db, exportAll, importAll, storeReady, schedule, sources: SOURCES };
+  document.addEventListener('DOMContentLoaded', () => { watch(); storeReady.then(() => { Object.keys(SOURCES).forEach((id) => { if (STATE[id] && SOURCES[id].kind === 'store') invalidate(id); }); schedule(); }); });
+})();

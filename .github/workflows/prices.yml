@@ -1,0 +1,24 @@
+# Refreshes the downloadable dashboard's item prices from poe.ninja every night.
+# The dashboard reads local/data/{cr_prices,uniq_prices,lineage_prices}.json from this repository when it opens
+# (this only reaches players while the repository is public).
+name: Nightly prices
+on:
+  schedule:
+    - cron: '17 14 * * *'   # 03:17 in New Zealand
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python local/tools/prices.py
+      - run: |
+          git config user.name "prices bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add local/data/cr_prices.json local/data/uniq_prices.json local/data/lineage_prices.json
+          git diff --cached --quiet || git commit -m "Nightly poe.ninja prices"
+          git push

@@ -1,0 +1,88 @@
+#!/usr/bin/env python3
+"""prices.py [--league "<league>"] [--out local/data]
+Fetches today's poe.ninja prices for the standalone dashboard and writes three JSON files:
+  cr_prices.json       crafting currency, omens, essences and the like, in Exalted Orbs ({league, fetchedAt, divine_ex, chaos_per_divine, prices})
+  uniq_prices.json     unique items, in divine ([{name, base, category, div, listed}], the most-listed version of each name)
+  lineage_prices.json  Lineage support gems, in divine ([{name, div}])
+The GitHub workflow .github/workflows/prices.yml runs this every night and commits the files, and the downloaded
+dashboard reads them from GitHub when it opens, so prices stay current without a new download.
+With no --league, the first indexed softcore economy league on poe.ninja is used."""
+import argparse, json, os, sys, time, urllib.parse, urllib.request
+from datetime import datetime, timezone
+
+BASE = 'https://poe.ninja/poe2/api'
+EXCHANGE = ['Currency', 'Fragments', 'Abyss', 'Essences', 'Ritual', 'Runes', 'SoulCores', 'Expedition', 'Delirium',
+            'UncutGems', 'LineageSupportGems', 'Idols', 'Breach', 'Verisium']
+UNIQUES = ['UniqueWeapons', 'UniqueArmours', 'UniqueAccessories', 'UniqueFlasks', 'UniqueCharms', 'UniqueJewels']
+
+
+def get(path, **q):
+    url = BASE + path + ('?' + urllib.parse.urlencode(q) if q else '')
+    req = urllib.request.Request(url, headers={'User-Agent': 'poe2-dashboard prices (github.com/Edenscape/poe-dashboard)'})
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(req, timeout=40) as r:
+                return json.load(r)
+        except Exception as e:  # noqa: BLE001 - retried, then raised
+            if attempt == 2: raise
+            time.sleep(2 + attempt * 3)
+
+
+def league_name():
+    st = get('/data/index-state')
+    for lg in st.get('economyLeagues', []):
+        if lg.get('indexed') and not lg.get('hardcore'):
+            return lg['name']
+    return 'Standard'
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--league'); ap.add_argument('--out', default=os.path.join(os.path.dirname(__file__), '..', 'data'))
+    a = ap.parse_args()
+    league = a.league or league_name()
+    os.makedirs(a.out, exist_ok=True)
+    now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+    prices, lineage, divine_ex, chaos_per_div = {}, [], None, None
+    for t in EXCHANGE:
+        try: d = get('/economy/exchange/current/overview', league=league, type=t)
+        except Exception as e:  # noqa: BLE001
+            print('skip', t, e, file=sys.stderr); continue
+        rates = (d.get('core') or {}).get('rates') or {}
+        if rates.get('exalted') and divine_ex is None: divine_ex = float(rates['exalted'])
+        if rates.get('chaos') and chaos_per_div is None: chaos_per_div = float(rates['chaos'])
+        names = {i['id']: i['name'] for i in d.get('items', [])}
+        for ln in d.get('lines', []):
+            nm, v = names.get(ln.get('id')), ln.get('primaryValue')
+            if not nm or v is None: continue
+            if t == 'LineageSupportGems': lineage.append({'name': nm, 'div': round(float(v), 4)})
+            else: prices[nm] = float(v)  # divine for now, exalted below
+    if not divine_ex: raise SystemExit('poe.ninja gave no Divine Orb rate for ' + league)
+    prices = {k: round(v * divine_ex, 4) for k, v in prices.items()}
+    prices['Divine Orb'] = divine_ex; prices['Exalted Orb'] = 1.0
+    if chaos_per_div: prices['Chaos Orb'] = round(divine_ex / chaos_per_div, 4)
+    cr = {'league': league, 'fetchedAt': now, 'source': 'poe.ninja exchange', 'divine_ex': divine_ex,
+          'chaos_per_divine': chaos_per_div, 'prices': dict(sorted(prices.items()))}
+
+    best = {}
+    for t in UNIQUES:
+        try: d = get('/economy/stash/current/item/overview', league=league, type=t)
+        except Exception as e:  # noqa: BLE001
+            print('skip', t, e, file=sys.stderr); continue
+        for ln in d.get('lines', []):
+            nm, v, n = ln.get('name'), ln.get('primaryValue'), ln.get('listingCount') or 0
+            if not nm or v is None: continue
+            if nm not in best or n > best[nm]['listed']:
+                best[nm] = {'name': nm, 'base': ln.get('baseType') or '', 'category': ln.get('category') or t,
+                            'div': round(float(v), 3), 'listed': n, 'icon': ln.get('icon') or ''}
+    uniq = sorted(best.values(), key=lambda r: r['name'])
+
+    for name, obj in (('cr_prices', cr), ('uniq_prices', uniq), ('lineage_prices', sorted(lineage, key=lambda r: r['name']))):
+        with open(os.path.join(a.out, name + '.json'), 'w', encoding='utf-8') as f:
+            json.dump(obj, f, ensure_ascii=False, separators=(',', ':'))
+    print(league, 'divine =', divine_ex, 'ex;', len(prices), 'currency prices,', len(uniq), 'uniques,', len(lineage), 'Lineage gems')
+
+
+if __name__ == '__main__':
+    main()

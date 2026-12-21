@@ -1,0 +1,357 @@
+/* analyse.js: the basic analysis that runs inside the downloaded dashboard, with no Claude and no Path of Building run.
+   It reads the numbers Path of Building already wrote into the exported build (its <PlayerStat> lines: DPS, life,
+   resistances, max hits, Spirit...), the gear, gems and passives, and checks them against fixed rules:
+   resistance caps, attribute requirements, Spirit, mana sustain, empty slots, gem levels, movement speed.
+   Upgrades are rule-based trade searches capped by the player's divine budget. Nothing is measured: the deep analysis
+   (the player's own Claude with the analysis kit) runs the build through Path of Building and poe2brain for that.
+   The result is written in the same shape the deep analysis writes (analysis/references/detail-schema.md), so every
+   tab of the character page fills in. It is marked basic: true. */
+(function () {
+  'use strict';
+  const num = (v) => { const n = Number(v); return isFinite(n) ? n : null; };
+  const r0 = (v) => (v == null ? null : Math.round(v));
+  const fmt = (v) => (v == null ? '?' : Math.round(v).toLocaleString('en-US'));
+  const ELEM = ['Fire', 'Cold', 'Lightning'];
+  const SLOT_CAT = {
+    'Helmet': 'armour.helmet', 'Body Armour': 'armour.chest', 'Gloves': 'armour.gloves', 'Boots': 'armour.boots', 'Belt': 'accessory.belt',
+    'Amulet': 'accessory.amulet', 'Ring 1': 'accessory.ring', 'Ring 2': 'accessory.ring', 'Ring 3': 'accessory.ring',
+  };
+  const ARMOUR_SLOTS = ['Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1', 'Ring 2'];
+  const TRADE = 'https://www.pathofexile.com/trade2/search/poe2/';
+  const PSEUDO = {
+    Fire: 'pseudo.pseudo_total_fire_resistance', Cold: 'pseudo.pseudo_total_cold_resistance', Lightning: 'pseudo.pseudo_total_lightning_resistance',
+    Chaos: 'pseudo.pseudo_total_chaos_resistance', life: 'pseudo.pseudo_total_life', ele: 'pseudo.pseudo_total_elemental_resistance',
+    ms: 'explicit.stat_2250533757', spirit: 'explicit.stat_3981240776',
+  };
+
+  function readXml(xml) {
+    const doc = new DOMParser().parseFromString(xml, 'text/xml');
+    const S = {};
+    doc.querySelectorAll('Build > PlayerStat').forEach((p) => { const v = num(p.getAttribute('value')); if (v != null) S[p.getAttribute('stat')] = v; });
+    const tree = doc.querySelector('Tree');
+    const specs = tree ? Array.from(tree.querySelectorAll(':scope > Spec')) : [];
+    const spec = specs[(parseInt(tree && tree.getAttribute('activeSpec'), 10) || 1) - 1] || specs[0];
+    const sets = {};
+    if (spec) [1, 2, 3].forEach((n) => { const w = spec.querySelector(':scope > WeaponSet' + n); if (w && w.getAttribute('nodes')) sets['set' + n] = w.getAttribute('nodes').split(',').filter(Boolean); });
+    // skill groups with their enabled flag and gem levels (parseProfile drops these)
+    const groups = [];
+    const skills = doc.querySelector('Skills');
+    if (skills) {
+      const ss = Array.from(skills.querySelectorAll(':scope > SkillSet'));
+      const active = ss.find((s) => s.getAttribute('id') === skills.getAttribute('activeSkillSet')) || ss[0] || skills;
+      Array.from(active.querySelectorAll(':scope > Skill')).forEach((s) => {
+        const gems = Array.from(s.querySelectorAll(':scope > Gem')).map((g) => ({
+          name: g.getAttribute('nameSpec') || '', level: parseInt(g.getAttribute('level'), 10) || 1, quality: parseInt(g.getAttribute('quality'), 10) || 0,
+          enabled: g.getAttribute('enabled') !== 'false', support: /Support/.test(g.getAttribute('gemId') || '') || /^Support/.test(g.getAttribute('skillId') || ''),
+        })).filter((g) => g.name);
+        if (gems.length) groups.push({ enabled: s.getAttribute('enabled') !== 'false', slot: s.getAttribute('slot') || '', source: s.getAttribute('source') || '', gems });
+      });
+    }
+    return { S, sets, groups };
+  }
+
+  function tradeUrl(league, category, filters, capDiv, rarity) {
+    const q = {
+      query: {
+        status: { option: 'securable' },
+        stats: [{ type: 'and', filters: filters.filter((f) => f.id).map((f) => ({ id: f.id, value: f.min != null ? { min: Math.round(f.min) } : {}, disabled: false })) }],
+        filters: {
+          type_filters: { filters: Object.assign({ category: { option: category } }, rarity ? { rarity: { option: rarity } } : {}) },
+          trade_filters: { filters: capDiv ? { price: { max: Math.max(1, Math.round(capDiv)), option: 'divine' } } : {} },
+        },
+      },
+      sort: { price: 'asc' },
+    };
+    return TRADE + encodeURIComponent(league || 'Standard') + '?q=' + encodeURIComponent(JSON.stringify(q));
+  }
+  const hasLine = (it, rx) => !!(it && (it.mods || []).some((m) => rx.test(m)));
+  const resOn = (it, el) => {
+    let t = 0;
+    (it && it.mods || []).forEach((m) => {
+      const x = new RegExp('([+-]?\\d+)%\\s+to\\s+(?:all\\s+Elemental|[A-Za-z ,and]*\\b' + el + ')\\s+Resistances?', 'i').exec(m);
+      if (x) t += Number(x[1]);
+    });
+    return t;
+  };
+
+  function dataRows(id) { try { const d = dash.data(id); return d.status === 'ok' ? d.data : null; } catch (e) { return null; } }
+
+  /* the analysis itself: row = the character's saved document, xml = its build. Returns the analysis object. */
+  function basicAnalysis(row, xml, P, opts) {
+    opts = opts || {};
+    const X = readXml(xml), S = X.S;
+    const gemsDb = opts.gems || {};
+    const prices = opts.prices || {};
+    const league = prices.league || 'Standard';
+    const budget = opts.budget || null;
+    const focus = opts.focus === 'boss' ? 'boss' : 'map';
+    const level = P.level || num(S.Level) || 1;
+    const name = row.name || 'This character';
+    const hasStats = Object.keys(S).length > 5;
+
+    /* ---------- numbers ---------- */
+    const sheet = num(S.CombinedDPS) || num(S.FullDPS) || num(S.TotalDPS) || null;
+    const spiritTotal = num(S.Spirit), spiritFree = num(S.SpiritUnreserved);
+    const kpis = {
+      sheet_dps: r0(sheet), sustainable_dps: r0(sheet), inflation_pct: 0,
+      life: r0(num(S.Life)), es: r0(num(S.EnergyShield)), ehp: r0(num(S.TotalEHP)),
+      evade: num(S.EvadeChance), deflect: num(S.DeflectChance), armour: r0(num(S.Armour)), evasion: r0(num(S.Evasion)),
+      phys_reduction: num(S.PhysicalDamageReduction), move_pct: S.EffectiveMovementSpeedMod != null ? Math.round((S.EffectiveMovementSpeedMod - 1) * 1000) / 10 : null,
+      attacks_per_s: S.Speed != null ? Math.round(S.Speed * 100) / 100 : null, crit_chance: num(S.CritChance), crit_multi: S.CritMultiplier != null ? Math.round(S.CritMultiplier * 100) : null,
+      spirit_total: r0(spiritTotal), spirit_reserved: spiritTotal != null && spiritFree != null ? r0(spiritTotal - spiritFree) : null, spirit_unreserved: r0(spiritFree),
+      mana_regen: num(S.ManaRegenRecovery), mana_cost_per_s: num(S.ManaPerSecondCost),
+      points_allocated: null, points_expected: null,
+    };
+    const defence = ['Physical', 'Fire', 'Cold', 'Lightning', 'Chaos'].map((t) => ({ type: t, max_hit: r0(num(S[t + 'MaximumHitTaken'])) })).filter((d) => d.max_hit != null);
+
+    /* ---------- passives: ascendancy nodes are not part of the point pool ---------- */
+    let ascIds = new Set();
+    const asc = dataRows('asctrees');
+    if (Array.isArray(asc)) asc.forEach((r) => { if (r && r.id != null) ascIds.add(String(r.id)); });
+    const tm = dataRows('treemap');
+    const isStart = new Set();
+    if (Array.isArray(tm)) tm.forEach((r) => { if (r && Number(r.asc) === 1) ascIds.add(String(r.id)); if (r && /start/i.test(String(r.kind || r.type || ''))) isStart.add(String(r.id)); });
+    const nodeIds = (P.nodeIds || []).map(String);
+    const mainPts = nodeIds.filter((n) => !ascIds.has(n) && !isStart.has(n)).length;
+    const ascPts = nodeIds.filter((n) => ascIds.has(n)).length;
+    kpis.points_allocated = mainPts;
+    kpis.points_expected = Math.max(0, level - 1) + 24;
+    const setPts = Object.keys(X.sets).map((k) => k.replace('set', 'Weapon set ') + ': ' + X.sets[k].length).join(', ');
+
+    /* ---------- checks ---------- */
+    const checks = [], risks = [], findings = [];
+    const res = {};
+    ELEM.concat('Chaos').forEach((el) => {
+      const v = num(S[el + 'Resist']), over = num(S[el + 'ResistOverCap']) || 0;
+      if (v == null) return;
+      res[el] = v;
+      const capped = v >= 75;
+      const st = el === 'Chaos' ? (v >= 75 ? 'ok' : v > 0 ? 'info' : 'warn') : capped ? 'ok' : v >= 60 ? 'warn' : 'bad';
+      checks.push({ check: el + ' resistance', area: 'Resistances', value: v, target: 75, unit: '%', status: st,
+        note: capped ? (over > 0 ? over + '% over the cap: a buffer against curses and exposure, which is good.' : 'Capped.') : (75 - v) + '% short of the cap.' });
+    });
+    const eleGaps = ELEM.filter((el) => res[el] != null && res[el] < 75).map((el) => ({ el, gap: 75 - res[el] }));
+    eleGaps.forEach((g) => { if (g.gap >= 15) risks.push({ severity: g.gap >= 30 ? 'critical' : 'high', title: g.el + ' resistance is ' + res[g.el] + '%', summary: 'Every ' + g.el.toLowerCase() + ' hit lands ' + g.gap + '% harder than on a capped character.', mitigation: 'Get ' + g.gap + '% more ' + g.el.toLowerCase() + ' resistance from gear or runes before raising damage.' }); });
+    if (res.Chaos != null && res.Chaos <= 0) risks.push({ severity: 'medium', title: 'Chaos resistance is ' + res.Chaos + '%', summary: 'Chaos damage takes the full hit or more.', mitigation: 'Pick up chaos resistance on rings, amulet or belt when it costs nothing else.' });
+
+    ['Str', 'Dex', 'Int'].forEach((a) => {
+      const have = num(S[a]), need = num(S['Req' + a]);
+      if (have == null || need == null || need <= 0) return;
+      const ok = have >= need;
+      checks.push({ check: { Str: 'Strength', Dex: 'Dexterity', Int: 'Intelligence' }[a], area: 'Attributes', value: have, target: need, unit: '', status: ok ? 'ok' : 'bad', note: ok ? 'Meets every requirement (' + (have - need) + ' spare).' : (need - have) + ' short: a gem or item that needs it may not work in game.' });
+      if (!ok) risks.push({ severity: 'high', title: 'Not enough ' + { Str: 'Strength', Dex: 'Dexterity', Int: 'Intelligence' }[a], summary: 'Path of Building shows ' + have + ' of the ' + need + ' needed.', mitigation: 'Take an attribute passive on the way, or an item line with it. If the need comes from a weapon set you rarely use, check that set alone.' });
+    });
+    if (spiritTotal != null && spiritFree != null) {
+      const over = spiritFree < 0;
+      checks.push({ check: 'Spirit', area: 'Skills', value: spiritTotal - spiritFree, target: spiritTotal, unit: '', status: over ? 'bad' : 'ok', note: over ? 'Reserving ' + (-spiritFree) + ' more Spirit than you have: some buffs cannot be on at once.' : spiritFree + ' Spirit free.' });
+      if (over) risks.push({ severity: 'high', title: 'Spirit over-reserved by ' + (-spiritFree), summary: 'Path of Building counts every buff as on, but in game the last one will not start.', mitigation: 'Switch off a buff (the Skills tab lists their costs) or get more Spirit.' });
+    }
+    const mcost = num(S.ManaPerSecondCost), mregen = num(S.ManaRegenRecovery), mleech = num(S.ManaLeechGainRate) || 0;
+    if (mcost && mcost > 0 && !num(S.LifeCost)) {
+      const ok = (mregen || 0) + mleech >= mcost * 0.6;
+      checks.push({ check: 'Mana sustain', area: 'Resources', value: Math.round(((mregen || 0) + mleech) * 10) / 10, target: Math.round(mcost * 10) / 10, unit: '/s', status: ok ? 'ok' : 'warn', note: ok ? 'Regeneration and leech cover most of the cost while attacking.' : 'The main skill costs ' + fmt(mcost) + ' mana a second against ' + fmt((mregen || 0) + mleech) + ' recovered: long fights need flasks, leech or more regeneration.' });
+    }
+    if (kpis.move_pct != null) checks.push({ check: 'Movement speed', area: 'Mobility', value: kpis.move_pct, target: 25, unit: '%', status: kpis.move_pct >= 25 ? 'ok' : 'info', note: kpis.move_pct >= 25 ? 'Good for mapping.' : 'Boots with 25% or more help mapping most.' });
+    const phys = num(S.PhysicalMaximumHitTaken);
+    if (phys != null) {
+      const want = level >= 90 ? 5000 : level >= 75 ? 3500 : 2000;
+      checks.push({ check: 'Largest physical hit', area: 'Defence', value: r0(phys), target: want, unit: '', status: phys >= want ? 'ok' : 'warn', note: phys >= want ? 'A reasonable buffer for this level.' : 'Below a rough ' + fmt(want) + ' guide for level ' + level + ': big slams can one-shot.' });
+      if (phys < want * 0.7) risks.push({ severity: 'medium', title: 'Low physical max hit (' + fmt(phys) + ')', summary: 'Boss slams are mostly physical.', mitigation: 'More life or energy shield, armour, or physical damage reduction.' });
+    }
+
+    /* ---------- gear ---------- */
+    const items = P.items || {};
+    const empty = ARMOUR_SLOTS.filter((s) => !items[s] && !(s === 'Ring 2' && false));
+    if (empty.length) checks.push({ check: 'Empty gear slots', area: 'Gear', value: empty.length, target: 0, unit: '', status: 'warn', note: empty.join(', ') });
+    const charms = Object.keys(items).filter((s) => /^Charm/.test(s)), flasks = Object.keys(items).filter((s) => /^Flask/.test(s));
+
+    /* ---------- skills and Spirit ---------- */
+    const spiritOf = (g) => { const d = gemsDb[g.name]; if (!d || !d.sp) return 0; return d.sp[Math.min(d.sp.length, Math.max(1, g.level)) - 1] || d.sp[d.sp.length - 1] || 0; };
+    const skills = [], byName = {};
+    X.groups.forEach((grp) => {
+      const act = grp.gems.filter((g) => !g.support), sup = grp.gems.filter((g) => g.support);
+      act.forEach((g) => {
+        const d = gemsDb[g.name] || {};
+        const cost = spiritOf(g);
+        const buff = !!d.buff || (cost > 0 && !d.minion);
+        const on = grp.enabled && g.enabled;
+        // an item-granted skill shows up as its own group too: one row per skill, supports combined
+        const seen = byName[g.name];
+        if (seen) {
+          sup.forEach((s) => { if (seen._sup.indexOf(s.name) < 0) seen._sup.push(s.name); });
+          seen.supports = seen._sup.join(', ');
+          if (on && seen.verdict === 'Off') { seen.verdict = 'Keep'; seen.spirit_now = seen.spirit_rec = seen.spirit_cost; seen.buff_off = false; }
+          if (grp.source) seen._item = true;
+          return;
+        }
+        const row = {
+          skill: g.name, kind: d.minion ? 'Minion' : buff ? 'Buff' : (d.tags || []).indexOf('spell') >= 0 ? 'Spell' : (d.tags || []).indexOf('attack') >= 0 ? 'Attack' : 'Skill',
+          supports: sup.map((s) => s.name).join(', '), spirit_cost: cost, spirit_now: on ? cost : 0, spirit_rec: on ? cost : 0,
+          verdict: on ? 'Keep' : 'Off', note: '', level: g.level, buff_off: !on && buff, _buff: buff, _sup: sup.map((s) => s.name), _item: !!grp.source,
+        };
+        byName[g.name] = row; skills.push(row);
+      });
+    });
+    // the gem table gives base costs; Path of Building's total includes reservation modifiers, so scale to it
+    const sumNow = skills.reduce((a, s) => a + s.spirit_now, 0);
+    const pobReserved = spiritTotal != null && spiritFree != null ? spiritTotal - spiritFree : null;
+    let scaled = false;
+    if (pobReserved != null && sumNow > 0 && Math.abs(pobReserved - sumNow) > 2) {
+      const f = pobReserved / sumNow; scaled = true;
+      skills.forEach((s) => { if (s.spirit_cost) { s.spirit_cost = Math.round(s.spirit_cost * f); if (s.spirit_now) s.spirit_now = s.spirit_rec = s.spirit_cost; } });
+    }
+    // over-reserved: the buffs to switch off, the set that frees enough Spirit for the least (fewest buffs on a tie)
+    if (spiritFree != null && spiritFree < 0) {
+      const need = -spiritFree;
+      const bufs = skills.filter((s) => s._buff && s.spirit_now > 0).slice(0, 12);
+      let best = null;
+      for (let m = 1; m < (1 << bufs.length); m++) {
+        let sum = 0, n = 0; const pick = [];
+        bufs.forEach((s, i) => { if (m & (1 << i)) { sum += s.spirit_now; n++; pick.push(s); } });
+        if (sum >= need && (!best || sum < best.sum || (sum === best.sum && n < best.n))) best = { sum, n, pick };
+      }
+      (best ? best.pick : []).forEach((s) => { s.verdict = 'Drop'; s.spirit_rec = 0; s.note = 'Switch off to fit your ' + fmt(spiritTotal) + ' Spirit (frees ' + s.spirit_now + ').'; });
+    }
+    const mainGrp = (P.groups || []).find((g) => g.main);
+    const mainName = mainGrp && mainGrp.active[0] ? mainGrp.active[0].name : '';
+    skills.forEach((s) => {
+      if (!s.note) {
+        if (s._buff) s.note = s.verdict === 'Off' ? 'Switched off in the build.' : 'Costs ' + s.spirit_cost + ' of your ' + fmt(spiritTotal) + ' Spirit' + (scaled ? ' (scaled to Path of Building\u2019s total)' : '') + '.';
+        else if (s.skill === mainName && s.level && level >= 80 && s.level < 18) s.note = 'Gem level ' + s.level + ' is low for your main skill at character level ' + level + '.';
+        else if (s._item) s.note = 'Granted by an item.';
+      }
+      delete s._buff; delete s._sup; delete s._item;
+    });
+    const supports = mainGrp ? mainGrp.supports.map((s) => ({ name: s.name, contribution_pct: null, note: 'Not measured in the basic check.' })) : [];
+    // the support table: plain rows rather than "no change in PoB", which the basic check did not test
+    const gemRows = mainGrp ? mainGrp.supports.map((s, i) => ({
+      order: i + 1, action: 'Keep', skill: s.name, now: 'Support on ' + mainName, advice: 'Its share of the damage is measured by the deep analysis.',
+      gain_map: null, gain_boss: null, gain_ehp: null, evidence: 'Not measured in the basic check', link_label: null, link_url: null,
+    })) : [];
+
+    /* ---------- upgrades (rule-based) ---------- */
+    const ups = [];
+    const capFor = (share) => (budget ? Math.max(1, Math.round(budget * share)) : null);
+    const capTxt = (c) => (c ? 'capped at ' + c + ' div' : 'no budget set, so no price cap');
+    const lifeOk = (it) => hasLine(it, /to maximum (Life|Energy Shield)/i);
+    // 1. Spirit
+    const dropped = skills.filter((s) => s.verdict === 'Drop');
+    if (dropped.length) ups.push({ upgrade: 'Switch off ' + dropped.map((s) => s.skill).join(' and '), slot: 'Skill gems', cost: 'Spirit', gain_dps: '\u2014', gain_ehp: '\u2014', evidence: 'Spirit total and reserved from the build', do_now: true,
+      detail: 'Your buffs reserve ' + (-spiritFree) + ' more Spirit than the ' + fmt(spiritTotal) + ' you have, so in game one of them will not start.', why: 'Path of Building counts them all as on, so the sheet DPS assumes a buff you cannot run.', tradeoff: 'You lose that buff\u2019s effect until you find more Spirit (a body armour, amulet or sceptre line).', fits: 'both', links: [] });
+    // 2. Elemental resistance gaps: the slot with the least resistance on it, searched for the missing amount and life
+    eleGaps.sort((a, b) => b.gap - a.gap).forEach((g, i) => {
+      const slot = ARMOUR_SLOTS.filter((s) => SLOT_CAT[s] && s !== 'Body Armour').map((s) => ({ s, r: resOn(items[s], g.el), life: lifeOk(items[s]), has: !!items[s] }))
+        .sort((a, b) => (a.has - b.has) || (a.r - b.r) || (a.life - b.life))[0];
+      if (!slot) return;
+      const cap = capFor(0.25);
+      const need = Math.min(45, g.gap + (slot.r > 0 ? slot.r : 0));
+      ups.push({ upgrade: (slot.has ? 'Replace ' + slot.s.toLowerCase() : 'Fill the ' + slot.s.toLowerCase() + ' slot') + ' for ' + g.gap + '% ' + g.el.toLowerCase() + ' resistance', slot: slot.s, cost: 'Gear',
+        gain_dps: '\u2014', gain_ehp: 'caps ' + g.el.toLowerCase(), evidence: 'Resistance from the build; rule-based search', do_now: i === 0,
+        detail: (slot.has ? 'The current ' + slot.s.toLowerCase() + ' carries ' + (slot.r || 'no') + (slot.r ? '%' : '') + ' ' + g.el.toLowerCase() + ' resistance. ' : '') + 'The search asks for ' + need + '% ' + g.el.toLowerCase() + ' resistance' + (slot.life ? ' and keeps life' : ' and life') + ', ' + capTxt(cap) + ', cheapest first.',
+        why: 'Uncapped resistance is the cheapest defence there is: each missing percent is more damage taken from every hit of that element.', tradeoff: 'Check the replacement keeps the attributes and Spirit lines the old item gave, or another check turns red.', fits: 'both',
+        links: [{ label: need + '% ' + g.el.toLowerCase() + ' res + life', url: tradeUrl(league, SLOT_CAT[slot.s], [{ id: PSEUDO[g.el], min: need }, { id: PSEUDO.life, min: Math.min(90, 30 + level / 2) }], cap) }] });
+    });
+    // 3. Empty slots
+    empty.filter((s) => !ups.some((u) => u.slot === s)).forEach((s) => {
+      const cap = capFor(0.15);
+      ups.push({ upgrade: 'Fill the empty ' + s.toLowerCase() + ' slot', slot: s, cost: 'Gear', gain_dps: '\u2014', gain_ehp: '\u2014', evidence: 'Gear slots in the build', do_now: true,
+        detail: 'Nothing is equipped there. The search asks for life and elemental resistance, ' + capTxt(cap) + '.', why: 'An empty slot is free stats left on the table.', tradeoff: 'None: any decent rare is better than nothing.', fits: 'both',
+        links: SLOT_CAT[s] ? [{ label: 'Life + resistances', url: tradeUrl(league, SLOT_CAT[s], [{ id: PSEUDO.life, min: 40 }, { id: PSEUDO.ele, min: 40 }], cap) }] : [] });
+    });
+    // 4. Low movement speed
+    if (kpis.move_pct != null && kpis.move_pct < 25 && items.Boots && !hasLine(items.Boots, /movement speed/i)) {
+      const cap = capFor(0.2);
+      ups.push({ upgrade: 'Boots with movement speed', slot: 'Boots', cost: 'Gear', gain_dps: '\u2014', gain_ehp: '\u2014', evidence: 'Movement speed from the build', do_now: focus === 'map',
+        detail: 'Your boots have no movement speed line. The search asks for 25% movement speed and resistance, ' + capTxt(cap) + '.', why: 'Mapping speed is mostly how fast you move between packs.', tradeoff: 'Keep the resistances the old boots gave, or a resistance check turns red.', fits: 'map',
+        links: [{ label: '25% movement speed + res', url: tradeUrl(league, 'armour.boots', [{ id: PSEUDO.ms, min: 25 }, { id: PSEUDO.ele, min: 30 }], cap) }] });
+    }
+    // 5. Life on gear: armour slots without a life or energy shield line
+    const noLife = ARMOUR_SLOTS.filter((s) => items[s] && !lifeOk(items[s]) && !/unique/.test(items[s].rarity) && !ups.some((u) => u.slot === s));
+    if (noLife.length && (phys == null || phys < (level >= 90 ? 6000 : 4000))) {
+      const s = noLife[0], cap = capFor(0.2);
+      ups.push({ upgrade: 'Life on your ' + s.toLowerCase(), slot: s, cost: 'Gear', gain_dps: '\u2014', gain_ehp: 'more life', evidence: 'Item lines in the build', do_now: false,
+        detail: noLife.join(', ') + ' have no life or energy shield line. The search starts with the ' + s.toLowerCase() + ', asking for life and resistance, ' + capTxt(cap) + '.', why: 'Raising the life pool raises every max hit at once.', tradeoff: 'The item may carry damage lines you would give up: the deep analysis measures what each line is worth.', fits: 'both',
+        links: SLOT_CAT[s] ? [{ label: 'Life + resistances', url: tradeUrl(league, SLOT_CAT[s], [{ id: PSEUDO.life, min: Math.min(90, 30 + level / 2) }, { id: PSEUDO.ele, min: 30 }], cap) }] : [] });
+    }
+    // 6. Low main skill gem level
+    const mainAct = mainGrp && mainGrp.active[0];
+    const mainLv = mainAct ? (X.groups.flatMap((g) => g.gems).find((g) => g.name === mainAct.name) || {}).level : null;
+    if (mainAct && mainLv && level >= 65 && mainLv < 20) {
+      const uncut = Object.keys(prices.prices || {}).find((n) => /Uncut Skill Gem \(Level 20\)/.test(n));
+      const pex = uncut ? prices.prices[uncut] : null, pdiv = pex && prices.divine_ex ? Math.round(pex / prices.divine_ex * 10) / 10 : null;
+      ups.push({ upgrade: 'Level ' + mainAct.name + ' to 20', slot: 'Skill gems', cost: 'Gear', gain_dps: 'more damage', gain_ehp: '\u2014', evidence: 'Gem level in the build' + (pdiv != null ? '; uncut gem price from poe.ninja' : ''), do_now: true,
+        detail: mainAct.name + ' is level ' + mainLv + '. ' + (pdiv != null ? 'A level 20 uncut skill gem costs about ' + pdiv + ' div on poe.ninja.' : 'An Uncut Skill Gem (Level 20) does it.'), why: 'The main skill\u2019s gem level scales its base damage, usually the biggest single damage step available.', tradeoff: 'Higher gem levels need more of their attribute: check the attribute rows after.', fits: 'both', links: [] });
+    }
+    // 7. No charms
+    if (!charms.length && level >= 40) ups.push({ upgrade: 'Equip charms', slot: 'Charms', cost: 'Gear', gain_dps: '\u2014', gain_ehp: 'safety', evidence: 'Charm slots in the build', do_now: false,
+      detail: 'No charms are equipped. Thawing, Grounding and Stone charms answer freeze, shock and stun.', why: 'Charms trigger on their own when the danger comes.', tradeoff: 'Belt charm slots come from the belt\u2019s own line.', fits: 'both', links: [] });
+    ups.forEach((u, i) => { u.rank = i + 1; });
+
+    /* ---------- coverage: every slot and skill group ---------- */
+    const coverage = [];
+    Object.keys(SLOT_CAT).concat(['Weapon 1', 'Weapon 2', 'Weapon 1 Swap', 'Weapon 2 Swap']).forEach((s) => {
+      const it = items[s], up = ups.find((u) => u.slot === s);
+      if (!it && /Swap|Ring 3|Weapon 2/.test(s)) return;
+      coverage.push({ area: 'Gear', slot: s, item: it ? (it.name + (it.base && it.base !== it.name ? ', ' + it.base : '')) : '', verdict: !it ? 'Empty' : up ? 'Upgrade' : 'Keep',
+        note: !it ? 'Nothing equipped.' : up ? up.upgrade + '.' : [ELEM.map((el) => resOn(it, el)).reduce((a, b) => a + b, 0) ? 'Has resistance' : 'No resistance', lifeOk(it) ? 'life or energy shield' : 'no life line'].join(', ') + '.', rank: up ? up.rank : null });
+    });
+    charms.concat(flasks).forEach((s) => coverage.push({ area: 'Charms and flasks', slot: s, item: items[s].name || items[s].base, verdict: 'Keep', note: 'Equipped.', rank: null }));
+    if (!charms.length) coverage.push({ area: 'Charms and flasks', slot: 'Charms', item: '', verdict: 'Empty', note: 'No charms equipped.', rank: (ups.find((u) => u.slot === 'Charms') || {}).rank || null });
+    skills.forEach((s) => coverage.push({ area: 'Skills', slot: s.kind, item: s.skill, verdict: s.verdict === 'Drop' ? 'Drop' : s.verdict === 'Off' ? 'Option' : 'Keep', note: s.note || (s.supports ? 'Supports: ' + s.supports + '.' : ''), rank: s.verdict === 'Drop' ? (ups.find((u) => u.cost === 'Spirit') || {}).rank : null }));
+
+    /* ---------- words ---------- */
+    const worst = eleGaps.sort((a, b) => b.gap - a.gap)[0];
+    const head = hasStats
+      ? name + ': ' + fmt(sheet) + ' DPS on the Path of Building sheet, ' + fmt(kpis.ehp) + ' EHP, ' + fmt(kpis.life) + ' life' + (kpis.es ? ' and ' + fmt(kpis.es) + ' energy shield' : '') + '.'
+      : name + ': this export has no Path of Building numbers, so only gear, gems and passives were checked.';
+    const summary = [head];
+    if (worst) summary.push(worst.el + ' resistance is ' + res[worst.el] + '%, ' + worst.gap + '% short of the cap: fix that first.');
+    else if (hasStats) summary.push('Elemental resistances are capped.');
+    if (spiritFree != null) summary.push(spiritFree < 0 ? 'Spirit is over-reserved by ' + (-spiritFree) + '.' : spiritFree + ' of ' + fmt(spiritTotal) + ' Spirit is free.');
+    if (phys != null) summary.push('The largest physical hit you survive is ' + fmt(phys) + '.');
+    summary.push('This is the basic check done in the page. The deep analysis runs the build through Path of Building and poe2brain to measure each upgrade.');
+    checks.filter((c) => c.status === 'bad' || c.status === 'warn').forEach((c) => findings.push(c.check + ': ' + c.note));
+    if (!findings.length) findings.push('No caps or requirements are off.');
+
+    const now = new Date().toISOString();
+    const ladder = sheet ? [{ step: 0, label: 'Sheet DPS (as exported)', cost: '', dps: r0(sheet), ehp: kpis.ehp, note: 'The numbers Path of Building saved in the build.' }, { step: 1, label: 'Sustainable (not separated in the basic check)', cost: '', dps: r0(sheet), ehp: kpis.ehp, note: 'The deep analysis strips conditions a boss fight does not hold.' }] : [];
+    return {
+      status: 'done', basic: true, done_at: now, engine: 'Basic check in the page (no Path of Building run)', budget_used: budget ? budget + ' div' : '',
+      headline: summary[0], findings: findings.slice(0, 8), code_analysed: row.code, refresh: 'full', requested_at: null, progress: null, last_error: null,
+      detail: {
+        built_at: now, basis: 'Numbers are the ones Path of Building saved in the export, with its own config; nothing was re-run. Upgrades are rule-based searches, not measured.',
+        summary: summary.slice(0, 5), kpis, defence, ladder, checks, risks, skills, supports, gems: gemRows, upgrades: ups, coverage,
+        tree: { rows: [{ label: 'Points allocated', points: mainPts, note: 'Main tree, without ascendancy' }, { label: 'Ascendancy points', points: ascPts, note: '' }].concat(setPts ? [{ label: 'Weapon-set points', points: Object.values(X.sets).reduce((a, b) => a + b.length, 0), note: setPts }] : []), weapon_sets: setPts },
+        passives_defence: [], passives_damage: [], tree_nodes: nodeIds.map(Number).filter(isFinite), tree_sets: X.sets,
+      },
+    };
+  }
+
+  /* run it for a saved character and save the result into its document */
+  async function runBasic(id) {
+    const db = await claude.use('db');
+    const path = 'data/users/me/dashboard/characters/' + id;
+    const got = await db.doc(path).get();
+    const row = got && got.data;
+    if (!row || !row.code) throw new Error('That character has no saved build code.');
+    const xml = await decodeBuild(row.code);
+    const P = parseProfile(xml);
+    const waitData = (dsid) => new Promise((resolve) => {
+      let n = 0; const t = () => { const d = dash.data(dsid); if (d.status === 'ok') resolve(d.data); else if (d.status === 'error' || d.status === 'missing' || n++ > 100) resolve(null); else setTimeout(t, 100); }; t();
+    });
+    const [gems, prices, budgetRows, settingsRows] = await Promise.all([waitData('gems_db'), waitData('cr_prices'), waitData('budget'), waitData('settings'), waitData('asctrees'), waitData('treemap')]);
+    const budget = budgetRows && budgetRows[0] && Number(budgetRows[0].div) > 0 ? Number(budgetRows[0].div) : null;
+    const st = (settingsRows && settingsRows[0]) || {};
+    const focus = (st.chars && st.chars[id] && st.chars[id].focus) || st.focus || 'map';
+    const A = basicAnalysis(Object.assign({ id }, row), xml, P, { gems: gems || {}, prices: prices || {}, budget, focus });
+    // keep anything a deep analysis left (its runs history), replace the rest
+    const prev = row.analysis || {};
+    A.runs = (prev.runs || []).concat([{ at: A.done_at, mode: 'basic', took_s: 0 }]).slice(-10);
+    // a deep analysis is kept beside the basic one, so its plan still drives the next smart refresh with Claude
+    A.deep_prev = prev.status === 'done' && !prev.basic && prev.detail ? Object.assign({}, prev, { deep_prev: null }) : (prev.deep_prev || null);
+    await db.doc(path).update({ analysis: { __delete__: true } });
+    await db.doc(path).update({ analysis: A });
+    return A;
+  }
+  window.LOCAL_ANALYSE = { basicAnalysis, runBasic, readXml };
+})();

@@ -1,0 +1,22 @@
+# Builds the downloadable dashboard zip and attaches it to a GitHub release when a tag like v2026.12.22 is pushed.
+# Before tagging: update local/version.json (version, date, notes) so the dashboards already out there see the new one.
+name: Release download
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python local/tools/prices.py || echo "prices not refreshed, using the committed copy"
+      - run: python local/build_download.py --zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.zip
+          generate_release_notes: true

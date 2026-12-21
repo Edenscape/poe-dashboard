@@ -1,0 +1,30 @@
+/* base.css: what the Claude artifact used to supply around the page (fonts, page background, a few shared names),
+   plus the download's own parts (update notice, deep-analysis box, toast). */
+:root {
+  --font-anthropic-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-anthropic-serif: Georgia, "Times New Roman", serif;
+  --body: var(--font-anthropic-sans); --display: var(--font-anthropic-sans); --mono: ui-monospace, Consolas, "Cascadia Mono", Menlo, monospace;
+  --text: #e6eaf0; --muted: #8d99a6; --good: #2ecc8f; --warn: #e0a53a; --bad: #e0584f; --color-good: #2ecc8f;
+  --fg-1: #e6eaf0; --accent-ink: #04140d; --focus: #8ff0cb; --pg-line: #2b3542;
+  color-scheme: dark;
+}
+html, body { margin: 0; background: #0b1016; color: #e6eaf0; font-family: var(--font-anthropic-sans); font-size: 14px; line-height: 1.45; }
+[hidden] { display: none !important; }
+#dash-root { min-height: 100vh; }
+button, input, select, textarea { font: inherit; }
+.dash-select { background: #1b222b; color: #e6eaf0; border: 1px solid #2b3542; border-radius: 4px; padding: 4px 8px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+.lc-update { margin: 0 0 10px; padding: 10px 14px; border: 1px solid #2ecc8f; border-radius: 6px; background: #10261d; }
+.lc-update.nj-off { display: none; }
+.lc-deepwrap:empty { display: none; }
+.lc-deep { margin: 0 0 10px; padding: 14px 18px; }
+.lc-deep .pg-h3, .nj-panel .pg-h3 { margin: 10px 0 4px; font-size: 15px; }
+.lc-steps { margin: 6px 0 10px; padding-left: 20px; }
+.lc-steps li { margin: 3px 0; }
+.lc-deepmini { margin: 0 0 10px; padding: 8px 14px; }
+.lc-deepmini > summary { cursor: pointer; color: var(--acc-hi, #8ff0cb); }
+.lc-deepmini .lc-deep { border: 0; padding: 6px 0 0; margin: 0; background: none; }
+.lc-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none;
+  background: #1b222b; border: 1px solid #34d399; color: #e6eaf0; padding: 10px 16px; border-radius: 6px; transition: all .2s; z-index: 50; max-width: 90vw; }
+.lc-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
