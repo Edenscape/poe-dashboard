@@ -1,7 +1,7 @@
 {
- "version": "2026.12.22",
+ "version": "2026.12.22.1",
  "date": "22 Dec 2026",
- "notes": "First downloadable version: starts blank, basic analysis in the page, deep analysis with your own Claude.",
+ "notes": "Now a Windows app: one file, characters saved on your PC, and the deep analysis loads by itself.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

@@ -1,0 +1,406 @@
+package main
+
+import (
+	"bytes"
+	"crypto/rand"
+	"crypto/subtle"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"io"
+	"io/fs"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+type server struct {
+	web           fs.FS
+	files         http.Handler
+	store         *store
+	work          string // the folder Claude works in: claude-kit/ and analyses/<id>/
+	version, repo string
+	host, key     string
+	lastSeen      atomic.Int64
+	updateMu      sync.Mutex
+	quit          func() // closes the window (set by runWindow)
+}
+
+func newServer(web fs.FS, dataDir, workDir, version, repo string) (*server, error) {
+	st, err := openStore(filepath.Join(dataDir, "characters"))
+	if err != nil {
+		return nil, err
+	}
+	k := make([]byte, 24)
+	if _, err := rand.Read(k); err != nil {
+		return nil, err
+	}
+	s := &server{web: web, files: http.FileServer(http.FS(web)), store: st, work: workDir, version: version, repo: repo, key: hex.EncodeToString(k)}
+	s.lastSeen.Store(time.Now().Unix())
+	return s, nil
+}
+
+// Every request must carry this run's key (a cookie set by /start), name this address as its host, and, when it
+// changes something, come from the page itself. Other programs' web pages can reach 127.0.0.1 too; these checks keep them out.
+func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Host != s.host {
+		http.Error(w, "wrong host", http.StatusForbidden)
+		return
+	}
+	if r.URL.Path == "/start" {
+		if !same(r.URL.Query().Get("k"), s.key) {
+			http.Error(w, "wrong key", http.StatusForbidden)
+			return
+		}
+		http.SetCookie(w, &http.Cookie{Name: "k", Value: s.key, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+		http.Redirect(w, r, "/", http.StatusSeeOther)
+		return
+	}
+	c, err := r.Cookie("k")
+	if err != nil || !same(c.Value, s.key) {
+		http.Error(w, "Open the dashboard from the PoE2 Dashboard app.", http.StatusForbidden)
+		return
+	}
+	s.lastSeen.Store(time.Now().Unix())
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("X-Frame-Options", "DENY")
+	if !strings.HasPrefix(r.URL.Path, "/api/") {
+		s.files.ServeHTTP(w, r)
+		return
+	}
+	if r.Method == http.MethodPost {
+		if r.Header.Get("Origin") != "http://"+s.host || !strings.HasPrefix(r.Header.Get("Content-Type"), "application/json") {
+			http.Error(w, "not from the dashboard page", http.StatusForbidden)
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, 64<<20)
+	}
+	out, err := s.api(r)
+	w.Header().Set("Content-Type", "application/json; charset=utf-8")
+	if err != nil {
+		w.WriteHeader(http.StatusBadRequest)
+		_ = json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+		return
+	}
+	if raw, ok := out.(json.RawMessage); ok {
+		_, _ = w.Write(raw)
+		return
+	}
+	_ = json.NewEncoder(w).Encode(out)
+}
+
+func same(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
+
+type M = map[string]any
+
+func (s *server) api(r *http.Request) (any, error) {
+	read := func(v any) error { return json.NewDecoder(r.Body).Decode(v) }
+	switch r.Method + " " + r.URL.Path {
+	case "GET /api/store":
+		return s.store.all(), nil
+	case "POST /api/store":
+		var b struct {
+			Path string
+			Data json.RawMessage
+		}
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		return M{"ok": true}, s.store.put(b.Path, b.Data)
+	case "POST /api/open": // a link the player clicked: opened in their normal browser, where they are signed in
+		var b struct{ URL string }
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		u, err := url.Parse(b.URL)
+		if err != nil || u.Scheme != "https" || u.Host == "" {
+			return nil, errors.New("only https links can be opened")
+		}
+		return M{"ok": true}, openURL(u.String())
+	case "GET /api/deep":
+		return s.deepList(), nil
+	case "GET /api/deep/result":
+		return s.deepResult(r.URL.Query().Get("id"))
+	case "POST /api/deep":
+		var b struct {
+			ID, Name string
+			Request  json.RawMessage
+		}
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		return s.deepStart(b.ID, b.Name, b.Request)
+	case "POST /api/deep/open":
+		var b struct{ ID, Name string }
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		if !idOK.MatchString(b.ID) {
+			return nil, errors.New("bad id")
+		}
+		return M{"ok": true}, openURL(s.claudeLink(b.ID, b.Name))
+	case "POST /api/deep/done":
+		var b struct{ ID string }
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		return M{"ok": true}, s.deepDone(b.ID)
+	case "GET /api/setup":
+		return M{"claude": hasClaude(), "git": hasTool("git"), "uv": hasTool("uv"), "characters": s.store.dir, "work": s.work, "window": windowKind}, nil
+	case "POST /api/install":
+		var b struct{ Tool string }
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		return M{"ok": true}, installTool(b.Tool)
+	case "GET /api/update":
+		return s.checkUpdate()
+	case "POST /api/update":
+		return M{"ok": true}, s.applyUpdate()
+	}
+	return nil, errors.New("unknown request")
+}
+
+/* ---------- the store: one file per document, so one damaged file never costs the rest ---------- */
+
+type store struct {
+	mu   sync.Mutex
+	dir  string
+	docs map[string]json.RawMessage
+}
+
+func openStore(dir string) (*store, error) {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	st := &store{dir: dir, docs: map[string]json.RawMessage{}}
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	for _, e := range ents {
+		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
+			continue
+		}
+		p, err := url.QueryUnescape(strings.TrimSuffix(e.Name(), ".json"))
+		if err != nil {
+			continue
+		}
+		full := filepath.Join(dir, e.Name())
+		b, err := os.ReadFile(full)
+		if err != nil {
+			return nil, err // better not to start than to show a character as gone
+		}
+		if !json.Valid(b) {
+			_ = os.Rename(full, full+".damaged")
+			continue
+		}
+		st.docs[p] = b
+	}
+	return st, nil
+}
+
+func (st *store) all() map[string]json.RawMessage {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	out := make(map[string]json.RawMessage, len(st.docs))
+	for k, v := range st.docs {
+		out[k] = v
+	}
+	return out
+}
+
+func (st *store) put(path string, data json.RawMessage) error {
+	name := url.QueryEscape(path)
+	if path == "" || len(name) > 180 {
+		return errors.New("bad document path")
+	}
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	full := filepath.Join(st.dir, name+".json")
+	if len(data) == 0 || bytes.Equal(data, []byte("null")) {
+		if err := os.Remove(full); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		delete(st.docs, path)
+		return nil
+	}
+	if err := writeFile(full, data); err != nil {
+		return err
+	}
+	st.docs[path] = data
+	return nil
+}
+
+// writeFile replaces a file in one step, so a crash leaves the old one or the new one, never half of it.
+func writeFile(full string, data []byte) error {
+	tmp := full + ".tmp"
+	f, err := os.Create(tmp)
+	if err != nil {
+		return err
+	}
+	_, err = f.Write(data)
+	if err == nil {
+		err = f.Sync()
+	}
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(tmp, full)
+}
+
+/* ---------- the deep analysis: a folder shared with the player's own Claude ----------
+   <work>/claude-kit/              the analysis guide and scripts (refreshed at each request)
+   <work>/analyses/<id>/request.json   written here; Claude writes progress.json and result.json beside it */
+
+var idOK = regexp.MustCompile(`^[A-Za-z0-9_-]{1,64}$`)
+var unsafeName = regexp.MustCompile(`[^\pL\pN _-]+`)
+
+func (s *server) deepDir(id string) (string, error) {
+	if !idOK.MatchString(id) {
+		return "", errors.New("bad id")
+	}
+	return filepath.Join(s.work, "analyses", id), nil
+}
+
+func (s *server) message(id, name string) string {
+	name = strings.TrimSpace(unsafeName.ReplaceAllString(name, ""))
+	if r := []rune(name); len(r) > 40 {
+		name = string(r[:40])
+	}
+	if name == "" {
+		name = "my character"
+	}
+	return "Run the deep analysis of my Path of Exile 2 character " + name + ". Read claude-kit/DEEP_ANALYSIS.md in this folder and follow it. The request is analyses/" + id + "/request.json; write progress.json and result.json beside it. My dashboard loads the result by itself."
+}
+
+// Claude Desktop's documented link: opens a Code session in the folder with the message filled in, for the player to send.
+func (s *server) claudeLink(id, name string) string {
+	esc := func(v string) string { return strings.ReplaceAll(url.QueryEscape(v), "+", "%20") }
+	return "claude://code/new?q=" + esc(s.message(id, name)) + "&folder=" + esc(s.work)
+}
+
+func (s *server) deepStart(id, name string, req json.RawMessage) (any, error) {
+	dir, err := s.deepDir(id)
+	if err != nil {
+		return nil, err
+	}
+	if !json.Valid(req) {
+		return nil, errors.New("bad request")
+	}
+	if err := s.writeKit(); err != nil {
+		return nil, err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	for _, f := range []string{"progress.json", "result.json"} {
+		if err := os.Remove(filepath.Join(dir, f)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, err
+		}
+	}
+	if err := writeFile(filepath.Join(dir, "request.json"), req); err != nil {
+		return nil, err
+	}
+	out := M{"message": s.message(id, name), "folder": s.work, "opened": true}
+	if err := openURL(s.claudeLink(id, name)); err != nil {
+		out["opened"] = false
+	}
+	return out, nil
+}
+
+func (s *server) writeKit() error {
+	return fs.WalkDir(s.web, "claude-kit", func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		to := filepath.Join(s.work, filepath.FromSlash(p))
+		if d.IsDir() {
+			return os.MkdirAll(to, 0o755)
+		}
+		b, err := fs.ReadFile(s.web, p)
+		if err != nil {
+			return err
+		}
+		if old, err := os.ReadFile(to); err == nil && bytes.Equal(old, b) {
+			return nil
+		}
+		return writeFile(to, b)
+	})
+}
+
+func (s *server) deepList() any {
+	list := []M{}
+	ents, _ := os.ReadDir(filepath.Join(s.work, "analyses"))
+	for _, e := range ents {
+		if !e.IsDir() || !idOK.MatchString(e.Name()) {
+			continue
+		}
+		dir := filepath.Join(s.work, "analyses", e.Name())
+		row := M{"id": e.Name(), "result": "none"}
+		if st, err := os.Stat(filepath.Join(dir, "result.json")); err == nil {
+			b, err := os.ReadFile(filepath.Join(dir, "result.json"))
+			if err == nil && json.Valid(trimBOM(b)) {
+				row["result"] = "ready"
+			} else if time.Since(st.ModTime()) > time.Minute {
+				row["result"] = "unreadable" // not just half-written
+			}
+		}
+		if b, err := os.ReadFile(filepath.Join(dir, "progress.json")); err == nil && len(b) < 1<<16 && json.Valid(trimBOM(b)) {
+			row["progress"] = json.RawMessage(trimBOM(b))
+		}
+		if row["result"] != "none" || row["progress"] != nil {
+			list = append(list, row)
+		}
+	}
+	return M{"analyses": list}
+}
+
+func trimBOM(b []byte) []byte { return bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")) } // PowerShell adds one
+
+func (s *server) deepResult(id string) (any, error) {
+	dir, err := s.deepDir(id)
+	if err != nil {
+		return nil, err
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "result.json"))
+	if err != nil {
+		return nil, err
+	}
+	if b = trimBOM(b); !json.Valid(b) {
+		return nil, errors.New("the result file is not finished")
+	}
+	return json.RawMessage(b), nil
+}
+
+// deepDone: the page has saved the result. The file stays, renamed, in case it is wanted again.
+func (s *server) deepDone(id string) error {
+	dir, err := s.deepDir(id)
+	if err != nil {
+		return err
+	}
+	_ = os.Remove(filepath.Join(dir, "progress.json"))
+	err = os.Rename(filepath.Join(dir, "result.json"), filepath.Join(dir, "result-loaded.json"))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
+func readAll(r io.Reader, max int64) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(r, max+1))
+	if err == nil && int64(len(b)) > max {
+		err = errors.New("the answer was larger than expected")
+	}
+	return b, err
+}

@@ -1,0 +1,157 @@
+//go:build windows
+
+package main
+
+import (
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"time"
+	"unsafe"
+
+	webview2 "github.com/jchv/go-webview2"
+	"github.com/jchv/go-webview2/webviewloader"
+	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
+)
+
+var (
+	user32       = windows.NewLazySystemDLL("user32.dll")
+	shlwapi      = windows.NewLazySystemDLL("shlwapi.dll")
+	mutex        windows.Handle
+	windowKind   = "app"
+	showWindow   = user32.NewProc("ShowWindow")
+	setForegroud = user32.NewProc("SetForegroundWindow")
+	findWindow   = user32.NewProc("FindWindowW")
+	isIconic     = user32.NewProc("IsIconic")
+	assocQuery   = shlwapi.NewProc("AssocQueryStringW")
+)
+
+func ptr(s string) *uint16 { p, _ := windows.UTF16PtrFromString(s); return p }
+
+func fatal(err error) {
+	_, _ = windows.MessageBox(0, ptr("The dashboard could not start.\n\n"+err.Error()), ptr(appName), windows.MB_ICONERROR)
+	os.Exit(1)
+}
+
+// singleInstance: opening the app twice shows the window that is already open.
+func singleInstance() bool {
+	h, err := windows.CreateMutex(nil, false, ptr("Local\\PoE2DashboardApp"))
+	if errors.Is(err, windows.ERROR_ALREADY_EXISTS) {
+		if h != 0 {
+			_ = windows.CloseHandle(h)
+		}
+		if w, _, _ := findWindow.Call(0, uintptr(unsafe.Pointer(ptr(appName)))); w != 0 {
+			if min, _, _ := isIconic.Call(w); min != 0 {
+				_, _, _ = showWindow.Call(w, windows.SW_RESTORE)
+			}
+			_, _, _ = setForegroud.Call(w)
+		}
+		return false
+	}
+	mutex = h
+	return true
+}
+
+func releaseInstance() {
+	if mutex != 0 {
+		_ = windows.CloseHandle(mutex)
+		mutex = 0
+	}
+}
+
+func openURL(u string) error {
+	return windows.ShellExecute(0, ptr("open"), ptr(u), nil, nil, windows.SW_SHOWNORMAL)
+}
+
+func startDetached(exe string, args ...string) error {
+	c := exec.Command(exe, args...)
+	c.Dir = filepath.Dir(exe)
+	return c.Start()
+}
+
+func runWindow(s *server, start, webviewData string) {
+	if v, err := webviewloader.GetInstalledVersion(); err == nil && v != "" {
+		w := webview2.NewWithOptions(webview2.WebViewOptions{
+			Debug:         true, // keeps the right-click menu (paste a build code) and F12
+			AutoFocus:     true,
+			DataPath:      webviewData,
+			WindowOptions: webview2.WindowOptions{Title: appName, Width: 1440, Height: 920, IconId: 1, Center: true},
+		})
+		if w != nil {
+			w.SetSize(900, 600, webview2.HintMin)
+			_, _, _ = showWindow.Call(uintptr(w.Window()), windows.SW_MAXIMIZE)
+			s.quit = func() { w.Dispatch(func() { w.Terminate() }) }
+			w.Navigate(start)
+			w.Run()
+			return
+		}
+	}
+	// no WebView2 on this PC: the same page in the normal browser, until it has been closed for a few minutes
+	windowKind = "browser"
+	if err := openURL(start); err != nil {
+		fatal(err)
+	}
+	for time.Now().Unix()-s.lastSeen.Load() < 300 {
+		time.Sleep(10 * time.Second)
+	}
+}
+
+func hasClaude() bool {
+	// the claude:// link handler, whether from the normal installer or the Store-style package
+	n := uint32(260)
+	buf := make([]uint16, n)
+	hr, _, _ := assocQuery.Call(0, 4 /* ASSOCSTR_FRIENDLYAPPNAME */, uintptr(unsafe.Pointer(ptr("claude"))), 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&n)))
+	if hr == 0 && strings.Contains(strings.ToLower(windows.UTF16ToString(buf)), "claude") {
+		return true
+	}
+	k, err := registry.OpenKey(registry.CLASSES_ROOT, `claude\shell\open\command`, registry.QUERY_VALUE)
+	if err != nil {
+		return false
+	}
+	_ = k.Close()
+	return true
+}
+
+// hasTool looks in PATH as it is now (from the registry), not as it was when this app started, so a tool installed a
+// moment ago is seen.
+func hasTool(name string) bool {
+	if _, err := exec.LookPath(name); err == nil {
+		return true
+	}
+	var dirs []string
+	for _, k := range []struct {
+		root registry.Key
+		path string
+	}{{registry.CURRENT_USER, `Environment`}, {registry.LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Control\Session Manager\Environment`}} {
+		if h, err := registry.OpenKey(k.root, k.path, registry.QUERY_VALUE); err == nil {
+			if v, _, err := h.GetStringValue("Path"); err == nil {
+				if x, err := registry.ExpandString(v); err == nil {
+					v = x
+				}
+				dirs = append(dirs, filepath.SplitList(v)...)
+			}
+			_ = h.Close()
+		}
+	}
+	for _, d := range dirs {
+		if st, err := os.Stat(filepath.Join(d, name+".exe")); err == nil && !st.IsDir() {
+			return true
+		}
+	}
+	return false
+}
+
+// installTool opens a normal console running winget, so the player sees what is installed and answers its questions.
+func installTool(name string) error {
+	id := map[string]string{"git": "Git.Git", "uv": "astral-sh.uv"}[name]
+	if id == "" {
+		return errors.New("unknown tool")
+	}
+	if !hasTool("winget") {
+		return errors.New("Windows' installer (winget) was not found: get App Installer from the Microsoft Store first")
+	}
+	return windows.ShellExecute(0, ptr("open"), ptr("cmd.exe"), ptr("/k winget install --id "+id+" -e --source winget"), nil, windows.SW_SHOWNORMAL)
+}

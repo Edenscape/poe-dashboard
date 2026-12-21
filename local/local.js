@@ -70,21 +70,24 @@ function analyseAsk() { return deepBox(LOCAL_STATE.deep && LOCAL_STATE.deep.id);
 const KIT_MSG = (file) => 'Run a deep analysis of my Path of Exile 2 character. The request file is "' + file + '" (in my Downloads folder). ' +
   'Use the analysis kit in the claude-kit folder of my PoE2 dashboard download: read claude-kit/DEEP_ANALYSIS.md and follow it, then write the result file it describes next to the request file.';
 
-async function deepRequest(id) {
+async function buildRequest(id) {
   const row = await lcCharDoc(id);
   if (!row) throw new Error('That character is no longer saved.');
   const rows = (k) => { const d = dash.data(k); return d.status === 'ok' && Array.isArray(d.data) ? d.data : []; };
   const budget = (rows('budget')[0] || {}).div || null;
   const st = rows('settings')[0] || {};
   const a = row.analysis || {};
-  const req = {
+  return {
     kind: 'poe2-dashboard-request', format: 1, dashboard_version: LV.version, made_at: new Date().toISOString(),
     id, name: row.name, cls: row.cls, asc: row.asc, level: row.level, code: row.code, config_json: row.config_json || null, buffs_off: row.buffs_off || [],
     budget_div: budget, focus: (st.chars && st.chars[id] && st.chars[id].focus) || st.focus || 'map',
     mode: (LOCAL_STATE.deep && LOCAL_STATE.deep.id === id && LOCAL_STATE.deep.mode) || 'full',
     previous: (a.basic ? a.deep_prev : a) ? (function (d) { return { plan: d.plan || null, code_analysed: d.code_analysed || null, config_hash: d.config_hash || null, budget_used: d.budget_used || null, sections_at: d.sections_at || null, runs: d.runs || [] }; })(a.basic ? a.deep_prev : a) : null,
   };
-  const file = safeName(row.name) + '.poe2-request.json';
+}
+async function deepRequest(id) {
+  const req = await buildRequest(id);
+  const file = safeName(req.name) + '.poe2-request.json';
   localSave(file, req);
   try { await navigator.clipboard.writeText(KIT_MSG(file)); return { file, copied: true }; } catch (e) { return { file, copied: false }; }
 }
@@ -94,6 +97,9 @@ async function importFile() {
   if (!f) return '';
   let j;
   try { j = JSON.parse(await f.text()); } catch (e) { return 'That file is not one the dashboard made.'; }
+  return importObject(j);
+}
+async function importObject(j) {
   const db = await claude.use('db');
   if (j && j.kind === 'poe2-dashboard-backup') {
     await window.LOCAL_RT.importAll(j.docs || {}, false);

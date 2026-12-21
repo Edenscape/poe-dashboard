@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build_download.py [--out dist] [--zip]
+"""build_download.py [--out dist] [--zip] [--app]
 Makes the downloadable dashboard: a folder that opens by double-clicking index.html, with everything built in and no
 characters. Run `python3 build.py` first (it joins src/ into dashboard/main.js and more.js).
 
@@ -12,6 +12,9 @@ Folder layout (dist/PoE2 Dashboard/):
   art/                     ascendancy pictures
   claude-kit/              the deep-analysis kit for the player's own Claude (analysis/ plus DEEP_ANALYSIS.md)
   README.txt
+
+--app writes the same page into app/web instead, for the desktop app (app/, one .exe): LOCAL_APP is set, app.js is
+added, and app-version.json carries the version. No zip and no README.txt.
 """
 import argparse, json, os, re, shutil, zipfile
 
@@ -43,6 +46,8 @@ WORDS = [  # plain substrings, each found exactly once in main.js or more.js
     (" \u00b7 send the analysis message in a Claude chat to start it", ""),
     ("The codes could not be compared here; Claude works out what changed when it starts.", "The basic check reads the whole build each time."),
 ]
+# the desktop app really does hand over to a Claude chat, so these sentences stay as the page has them
+KEEP_IN_APP = ("Analysis requested: send", "Waiting for Claude", " \u00b7 send the analysis message")
 PAGE = ['main.js', 'more.js', 'craft_engine.js', 'craft_app.js', 'page.css', 'craft.css']
 
 
@@ -50,10 +55,11 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', default=os.path.join(ROOT, 'dist'))
     ap.add_argument('--zip', action='store_true')
+    ap.add_argument('--app', action='store_true')
     a = ap.parse_args()
     ver = json.load(open(os.path.join(HERE, 'version.json'), encoding='utf-8'))
     name = 'PoE2 Dashboard'
-    out = os.path.join(a.out, name)
+    out = os.path.join(ROOT, 'app', 'web') if a.app else os.path.join(a.out, name)
     if os.path.isdir(out): shutil.rmtree(out)
     os.makedirs(os.path.join(out, 'data')); os.makedirs(os.path.join(out, 'art'))
 
@@ -61,12 +67,14 @@ def main():
     for f in PAGE: shutil.copy(os.path.join(DASH, f), os.path.join(out, f))
     texts = {f: open(os.path.join(out, f), encoding='utf-8').read() for f in ('main.js', 'more.js')}
     for old, new in WORDS:
+        if a.app and old.startswith(KEEP_IN_APP): continue
         old = old.encode().decode('unicode_escape') if '\\u' in old else old
         new = new.encode().decode('unicode_escape') if '\\u' in new else new
         hits = [f for f in texts if texts[f].count(old) == 1]
         if len(hits) != 1 or sum(t.count(old) for t in texts.values()) != 1: raise SystemExit('page script changed: expected one "%s"' % old[:60])
         texts[hits[0]] = texts[hits[0]].replace(old, new)
     for f, t in texts.items(): open(os.path.join(out, f), 'w', encoding='utf-8').write(t)
+    if a.app: shutil.copy(os.path.join(HERE, 'app.js'), os.path.join(out, 'app.js'))
     for f in ['runtime.js', 'local.js', 'analyse.js', 'base.css']: shutil.copy(os.path.join(HERE, f), os.path.join(out, f))
     shutil.copy(os.path.join(HERE, 'vendor', 'd3.min.js'), os.path.join(out, 'd3.min.js'))
 
@@ -87,6 +95,7 @@ def main():
         f.write('// Where each dataset comes from in the download (built by local/build_download.py)\n')
         f.write('window.LOCAL_SOURCES = ' + json.dumps(sources, indent=1) + ';\n')
         f.write('window.LOCAL_VERSION = ' + json.dumps({k: ver[k] for k in ('version', 'date', 'notes') if k in ver}) + ';\n')
+        if a.app: f.write('window.LOCAL_APP = true;\n')
         f.write('window.LOCAL_REPO = ' + json.dumps(ver.get('repo', '')) + ';\n')
 
     # pictures: ascendancy art bundled; unique items from poe.ninja's icons (loaded from the web when online)
@@ -113,16 +122,18 @@ def main():
     body = re.sub(r'<meta name="dash-[^"]*"[^>]*>\s*', '', body)
     body = re.sub(r'<link rel="stylesheet" href="[^"]+">\s*', '', body)
     body = body.replace('<script src="art.js"></script>\n', '')
-    body = body.replace('<script src="craft_app.js"></script>', '<script src="craft_app.js"></script>\n<script src="analyse.js"></script>\n<script src="local.js"></script>')
+    body = body.replace('<script src="craft_app.js"></script>', '<script src="craft_app.js"></script>\n<script src="analyse.js"></script>\n<script src="local.js"></script>' + ('\n<script src="app.js"></script>' if a.app else ''))
     # an update notice above the character list, and the deep-analysis box under a character's header
     body = body.replace('<div class="nj-view on" id="view-home" data-view="home">', '<div class="nj-view on" id="view-home" data-view="home">\n    <div class="lc-update nj-off" data-draw="lc_update" role="status"></div>', 1)
     body = body.replace('<div class="an-wrap" id="an-progress"', '<div class="lc-deepwrap" data-draw="lc_deep" data-source="uploads"></div>\n  <div class="an-wrap" id="an-progress"', 1)
     body = body.replace('<span class="nj-log-title">Your own copy of this dashboard</span>', '<span class="nj-log-title">Updates and backup</span>')
     body = re.sub(r'<p class="pg-sub">The analysis runs the build through Path of Building and every poe2brain module[^<]*</p>',
                   '<p class="pg-sub">Analyse runs the basic check here at once: Path of Building&rsquo;s own numbers, resistance, attribute and Spirit checks, and trade searches within your divine budget. '
-                  'For measured upgrades, the deep analysis runs on your own Claude (desktop app) with the kit in this folder, and you import its result.</p>', body, count=1)
+                  'For measured upgrades, the deep analysis runs on your own Claude (desktop app)' + (', and the result loads here by itself.' if a.app else ' with the kit in this folder, and you import its result.') + '</p>', body, count=1)
     body = body.replace('Save and analyse saves it and opens a Claude chat with the analysis request written: just send it.', 'Save and analyse saves it and runs the basic check.')
     body = body.replace('Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything.', 'Reloads the saved data behind this page (characters, analysis results, prices). It does not re-analyse anything.')
+    body = body.replace('Once you save it, anyone who can open this dashboard can see the character.', 'It is saved on this PC only.')
+    if a.app: body = body.replace('The code is read in your browser. ', '')
     for need in ['data-draw="lc_update"', 'data-draw="lc_deep"', 'src="local.js"', 'Updates and backup']:
         if need not in body: raise SystemExit('index.html changed: could not place ' + need)
     html = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
@@ -142,7 +153,8 @@ def main():
     open(sk, 'w', encoding='utf-8').write(t)
     for ds in ('lineage_prices', 'configopts'):
         shutil.copy(os.path.join(HERE, 'data', FILES[ds] + '.json'), os.path.join(kit, ds + '.json'))
-    shutil.copy(os.path.join(HERE, 'README.txt'), os.path.join(out, 'README.txt'))
+    if a.app: json.dump({'version': ver['version'], 'repo': ver['repo']}, open(os.path.join(out, 'app-version.json'), 'w'))
+    else: shutil.copy(os.path.join(HERE, 'README.txt'), os.path.join(out, 'README.txt'))
 
     total = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)
     print(out, round(total / 1e6, 1), 'MB')

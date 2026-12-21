@@ -3,7 +3,8 @@
    filters) and `claude.use('db' | 'user')` (a saved store). This file gives the same calls in a plain browser tab
    opened from the downloaded folder, so the page's own code runs unchanged:
    - datasets come from the bundled data/<id>.js files (loaded on first use), or from the store;
-   - the store is this browser's IndexedDB (kept per browser profile, nothing leaves the PC);
+   - the store is this browser's IndexedDB (kept per browser profile, nothing leaves the PC), or, in the desktop app
+     (window.LOCAL_APP), a folder of files the app keeps (app/server.go);
    - drawings run for every visible [data-draw] element after data, filters or the window size change.
    Nothing here talks to a server. */
 (function () {
@@ -15,7 +16,9 @@
   /* ---------------- the store: path -> document, kept in memory, saved to IndexedDB ---------------- */
   const DOCS = new Map();
   let idb = null;
-  const storeReady = new Promise((resolve) => {
+  const APP = !!window.LOCAL_APP;
+  const storeReady = APP ? fetch('/api/store').then((r) => { if (!r.ok) throw new Error('store ' + r.status); return r.json(); })
+    .then((all) => { Object.keys(all).forEach((k) => DOCS.set(k, all[k])); }) : new Promise((resolve) => {
     let req;
     try { req = indexedDB.open(DB_NAME, 1); } catch (e) { resolve(); return; }
     req.onupgradeneeded = () => { req.result.createObjectStore(DB_STORE); };
@@ -31,6 +34,10 @@
     };
   });
   function persist(path) {
+    if (APP) {
+      return fetch('/api/store', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, data: DOCS.has(path) ? DOCS.get(path) : null }) })
+        .then((r) => { if (!r.ok) return r.json().then((j) => { throw new Error('Could not save: ' + (j.error || r.status)); }); });
+    }
     if (!idb) return Promise.resolve();
     return new Promise((resolve, reject) => {
       const tx = idb.transaction(DB_STORE, 'readwrite'), st = tx.objectStore(DB_STORE);

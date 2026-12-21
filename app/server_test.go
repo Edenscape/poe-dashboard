@@ -1,0 +1,165 @@
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"testing/fstest"
+)
+
+func testServer(t *testing.T) (*server, func(method, path, body string, edit func(*http.Request)) (int, string)) {
+	t.Helper()
+	h := t.TempDir()
+	t.Setenv("POE2_DASHBOARD_OPENED", filepath.Join(h, "opened"))
+	web := fstest.MapFS{"index.html": {Data: []byte("page")}, "claude-kit/DEEP_ANALYSIS.md": {Data: []byte("guide")}, "claude-kit/scripts/a.py": {Data: []byte("x")}}
+	s, err := newServer(web, filepath.Join(h, "data"), filepath.Join(h, "work"), "2026.12.22.1", "o/r")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.host = "127.0.0.1:5"
+	return s, func(method, path, body string, edit func(*http.Request)) (int, string) {
+		r := httptest.NewRequest(method, "http://"+s.host+path, strings.NewReader(body))
+		r.AddCookie(&http.Cookie{Name: "k", Value: s.key})
+		if method == "POST" {
+			r.Header.Set("Origin", "http://"+s.host)
+			r.Header.Set("Content-Type", "application/json")
+		}
+		if edit != nil {
+			edit(r)
+		}
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		b, _ := io.ReadAll(w.Result().Body)
+		return w.Code, string(b)
+	}
+}
+
+func TestOnlyThePageGetsIn(t *testing.T) {
+	_, do := testServer(t)
+	for name, edit := range map[string]func(*http.Request){
+		"no key":       func(r *http.Request) { r.Header.Del("Cookie") },
+		"other host":   func(r *http.Request) { r.Host = "evil.example" },
+		"other origin": func(r *http.Request) { r.Header.Set("Origin", "https://evil.example") },
+		"form post":    func(r *http.Request) { r.Header.Set("Content-Type", "text/plain") },
+	} {
+		if c, _ := do("POST", "/api/store", `{"path":"a/b","data":{}}`, edit); c != 403 {
+			t.Errorf("%s: got %d", name, c)
+		}
+	}
+	if c, _ := do("GET", "/", "", nil); c != 200 {
+		t.Errorf("page: %d", c)
+	}
+	for _, u := range []string{"http://x.example", "file:///c:/windows/system32/calc.exe", "calc.exe", "claude://x"} {
+		if c, _ := do("POST", "/api/open", `{"url":"`+u+`"}`, nil); c != 400 {
+			t.Errorf("opened %s", u)
+		}
+	}
+}
+
+func TestStoreSurvivesRestartAndDamage(t *testing.T) {
+	s, do := testServer(t)
+	p := "data/users/me/dashboard/characters/abc"
+	if c, b := do("POST", "/api/store", `{"path":"`+p+`","data":{"name":"Tést"}}`, nil); c != 200 {
+		t.Fatal(b)
+	}
+	do("POST", "/api/store", `{"path":"x/gone","data":{}}`, nil)
+	do("POST", "/api/store", `{"path":"x/gone","data":null}`, nil)
+	if err := os.WriteFile(filepath.Join(s.store.dir, "bad.json"), []byte("{half"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	st, err := openStore(s.store.dir)
+	if err != nil || len(st.docs) != 1 || !strings.Contains(string(st.docs[p]), "Tést") {
+		t.Fatalf("%v %v", err, st.docs)
+	}
+	if c, _ := do("POST", "/api/store", `{"path":"../../x","data":{}}`, nil); c != 200 {
+		t.Fatal("a path is only a name")
+	}
+	if ents, _ := os.ReadDir(filepath.Dir(s.store.dir)); len(ents) != 1 {
+		t.Fatal("wrote outside the store")
+	}
+}
+
+func TestDeepHandOff(t *testing.T) {
+	s, do := testServer(t)
+	if c, _ := do("POST", "/api/deep", `{"id":"../x","name":"n","request":{}}`, nil); c != 400 {
+		t.Fatal("bad id accepted")
+	}
+	if c, b := do("POST", "/api/deep", `{"id":"abc","name":"My \"Duelist\" & co","request":{"id":"abc"}}`, nil); c != 200 {
+		t.Fatal(b)
+	}
+	opened, _ := os.ReadFile(os.Getenv("POE2_DASHBOARD_OPENED"))
+	u, err := url.Parse(strings.TrimSpace(string(opened)))
+	if err != nil || u.Scheme != "claude" || u.Host != "code" || u.Path != "/new" || u.Query().Get("folder") != s.work || !strings.Contains(u.Query().Get("q"), "My Duelist  co. Read") {
+		t.Fatalf("link: %v %s", err, opened)
+	}
+	dir := filepath.Join(s.work, "analyses", "abc")
+	if _, err := os.Stat(filepath.Join(s.work, "claude-kit", "scripts", "a.py")); err != nil {
+		t.Fatal(err)
+	}
+	w := func(n, v string) { _ = os.WriteFile(filepath.Join(dir, n), []byte(v), 0o644) }
+	w("progress.json", "\xef\xbb\xbf{\"step\":1}")
+	w("result.json", `{"half`)
+	if _, b := do("GET", "/api/deep", "", nil); !strings.Contains(b, `"step":1`) || !strings.Contains(b, `"result":"none"`) {
+		t.Fatal(b)
+	}
+	w("result.json", `{"kind":"x"}`)
+	if _, b := do("GET", "/api/deep", "", nil); !strings.Contains(b, `"ready"`) {
+		t.Fatal(b)
+	}
+	if _, b := do("GET", "/api/deep/result?id=abc", "", nil); b != `{"kind":"x"}` {
+		t.Fatal(b)
+	}
+	do("POST", "/api/deep/done", `{"id":"abc"}`, nil)
+	if _, b := do("GET", "/api/deep", "", nil); !strings.Contains(b, `"analyses":[]`) {
+		t.Fatal(b)
+	}
+}
+
+func TestUpdateChecks(t *testing.T) {
+	s, _ := testServer(t)
+	exe := []byte("new version")
+	sum := sha256.Sum256(exe)
+	tag, digest := "v2026.12.22.1", ""
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, ".exe") {
+			_, _ = w.Write(exe)
+			return
+		}
+		_ = json.NewEncoder(w).Encode(M{"tag_name": tag, "assets": []M{{"name": exeAsset, "browser_download_url": srv.URL + "/a.exe", "digest": digest}}})
+	}))
+	defer srv.Close()
+	old := githubAPI
+	githubAPI = srv.URL
+	defer func() { githubAPI = old }()
+	want := func(part string) {
+		t.Helper()
+		if err := s.applyUpdate(); err == nil || !strings.Contains(err.Error(), part) {
+			t.Fatalf("want %q, got %v", part, err)
+		}
+	}
+	want("already")
+	tag = "v2026.12.23"
+	want("no checksum")
+	digest = "sha256:" + strings.Repeat("0", 64)
+	want("did not match")
+	githubAPI = old
+	_ = hex.EncodeToString(sum[:]) // the matching case swaps the running file: tested with the real .exe
+	for _, c := range []struct {
+		a, b string
+		n    bool
+	}{{"2026.12.23", "2026.12.22.1", true}, {"2026.12.22.1", "2026.12.22", true}, {"2026.12.22", "2026.12.22", false}, {"2026.9.1", "2026.12.1", false}} {
+		if newer(c.a, c.b) != c.n {
+			t.Error(fmt.Sprint(c))
+		}
+	}
+}
