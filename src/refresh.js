@@ -238,6 +238,8 @@ dash.draw("welcome", el => {
     row.append(copyBtn("Make my own copy", false, "pg-btn nj-btn"), promptBtn(false));
     el.append(row);
     el.append(make("p", "nj-setnote", "It needs the owner to have shared this dashboard with you by name; if they have not, your Claude will say so."));
+    // opened from the public link: nothing can be saved here, and the copy needs a by-name share
+    if (window.__njPublic) el.append(make("p", "nj-setnote pg-bad", "You are on the public link, so this page can\u2019t load or save characters for you. Ask the owner to share the dashboard with you by name (the email of your Claude account), then open it signed in to that account. Making your copy works either way once it is shared with you."));
 });
 
 document.querySelectorAll("#char-settings").forEach(b => b.addEventListener("click", () => selectTab("settings")));

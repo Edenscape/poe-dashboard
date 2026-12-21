@@ -461,7 +461,7 @@ function renameForm(c) {
 function buildHome(box) {
   const r = rowsOf('roster');
   box.replaceChildren();
-  if (!r) { box.append(make('span', 'pg-note', 'Loading characters\u2026')); return; }
+  if (!r) { box.append(make('span', 'pg-note', window.__njPublic ? 'Characters don\u2019t show on the public link. Make your own copy (above) to add yours.' : 'Loading characters\u2026')); return; }
   r.forEach((c) => {
     const full = c.status === 'Full dashboard';
     if (renaming === c.id) { const w = make('div', 'nj-cwrap'); w.append(renameForm(c)); box.append(w); return; }

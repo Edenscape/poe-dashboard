@@ -4,6 +4,8 @@ let setupTicks = {}, setupEdit = null, setupLoaded = false, setupOwn = null, set
 async function setupLoad() {
   try {
     const user = await claude.use('user');
+    // no user here: the dashboard is open from its public link (signed out, or not shared with this person by name)
+    window.__njPublic = !user;
     if (user) {
       let w = null;
       try { w = await user.can('data.write'); } catch (e) { w = null; }
