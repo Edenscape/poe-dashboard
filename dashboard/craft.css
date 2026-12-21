@@ -160,4 +160,11 @@
 .cr .clog .ver b{font-family:var(--mono);color:var(--accent)}
 .cr .clog ul{margin:4px 0 0 18px;padding:0;font-size:13px}
 .cr .clog ul li{margin:2px 0}
-
+.cr .rr-why{margin:0 0 8px;font-weight:500}
+.cr .rr-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;margin:10px 0}
+.cr .rr{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:10px 12px;min-width:0}
+.cr .rr header{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cr .rr h3{font-size:15px}
+.cr .rr .stats{grid-template-columns:1fr 1fr;margin:8px 0}
+.cr .rr .note{margin:6px 0 0}
+.cr .rr ol.steps{overflow-wrap:anywhere}

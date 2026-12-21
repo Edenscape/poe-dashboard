@@ -1143,6 +1143,112 @@
       });
     }
 
+    // ---------- rerolls: improving an item when no target route fits ----------
+    /** Forgemark several modifiers, then reforge once (poe2brain's reforge(): marks still hold their slot while the others reveal). */
+    function forgeMany(state, floor, idxs, rng) {
+      if (state.mods.some(x => x.fr)) return null;
+      const n = cloneState(state); const hold = {};
+      for (const i of idxs) {
+        const sd = n.mods[i].m.side;
+        n.mods[i] = mk(hold[sd] || (hold[sd] = Object.assign(unrevealedMod(sd), { id: '__mark', fam: '__mark', fi: fid('__mark') })));
+      }
+      growFamArrays();
+      for (const i of idxs) {
+        const sub = cloneState(n); sub.mods.splice(i, 1);
+        const m = pickEl(sub, { floor }, rng); if (!m) return null;
+        n.mods[i] = mk(m, { fr: true });
+      }
+      return n;
+    }
+    /** What could still lift this item, with no fixed target. good = Set of mod ids worth having. opts: {exclude, maxChaos, n}.
+     *  Returns {options, blocked, have, junk, open}: every option is simulated and carries
+     *  pGain (ends with more good mods), pLoss (ends with fewer), net (average good mods gained), cost, perGood (cost / net). */
+    function rerollOptions(state, good, opts) {
+      opts = opts || {}; const ex = opts.exclude || {}; const N = opts.n || 1500;
+      const isGood = x => !isUnrevealed(x) && good.has(x.m.id);
+      const count = s => { let k = 0; for (const x of s.mods) if (isGood(x)) k++; return k; };
+      const have = count(state), hidden = state.mods.some(isUnrevealed);
+      const junk = []; state.mods.forEach((x, i) => { if (!isGood(x) && !isUnrevealed(x)) junk.push(i); });
+      const o0 = openOn(state), open = Math.max(0, o0.prefix) + Math.max(0, o0.suffix);
+      const out = { options: [], blocked: {}, have, junk, open, hidden };
+      if (state.rarity !== 'rare') return out;
+      const usable = op => op && P(op.name) != null && !(op.maxIlvl != null && state.ilvl > op.maxIlvl);
+      /** steps: [{op, omens, marks}] played in order; a step that cannot be used ends the run there. */
+      const run = (kind, steps, extra) => {
+        let cost = 0;
+        for (const st of steps) { const c = opCost(st.op, st.omens); if (c == null) return; cost += c * (st.marks ? st.marks.length : 1); }
+        const rng = mulberry32(4242); let gain = 0, loss = 0, sum = 0, spent = 0; const fams = new Map();
+        for (let i = 0; i < N; i++) {
+          let s = state;
+          for (const st of steps) {
+            let r;
+            if (st.marks) { const f = forgeMany(s, OPS.get(st.op).floor || 1, st.marks, rng); r = f ? { state: f, ok: true } : { ok: false }; }
+            else r = applyOp(s, st.op, st.omens, rng, good);
+            if (!r.ok) break;
+            s = r.state; spent += opCost(st.op, st.omens) * (st.marks ? st.marks.length : 1);
+          }
+          const d = count(s) - have; sum += d; if (d > 0) gain++; else if (d < 0) loss++;
+          for (const x of s.mods) if (isGood(x) && !state.mods.includes(x)) fams.set(x.m.fam, (fams.get(x.m.fam) || 0) + 1);
+        }
+        if (!spent && steps[0].op !== REVEAL_OP) return;
+        const net = sum / N; cost = spent / N;
+        out.options.push(Object.assign({ kind, steps, cost, net, pGain: gain / N, pLoss: loss / N, perGood: net > 0.002 ? cost / net : null,
+          lands: [...fams].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([fam, k]) => ({ fam, p: k / N })) }, extra || {}));
+      };
+      const annulOps = ex.omens ? [[]] : [[], [OM.sinAnnul], [OM.dexAnnul]].filter(o => {
+        if (!o.length) return true;
+        const sd = o[0] === OM.sinAnnul ? PREFIX : SUFFIX; return junk.some(i => !state.mods[i].fr && state.mods[i].m.side === sd) && removeOmenNeeded(state, sd);
+      });
+      const canAnnul = junk.some(i => !state.mods[i].fr);
+
+      if (hidden) run('reveal', [{ op: REVEAL_OP, omens: [] }]);
+
+      // Forgemarks: every unwanted mod can be marked, but an item is only ever reforged once
+      const markable = junk.filter(i => !state.mods[i].fr && !state.mods[i].de);
+      if (ex.forge) out.blocked.forge = 'left out (ticked under Leave out).';
+      else if (state.mods.some(x => x.fr)) out.blocked.forge = 'not possible, it already has a fractured modifier.';
+      else if (!markable.length) out.blocked.forge = 'there is no unwanted modifier to mark' + (junk.length ? ' (desecrated ones cannot be marked).' : '.');
+      else {
+        const ops = forgeOpsFor(state.slug).filter(usable);
+        if (!ops.length) out.blocked.forge = 'none that fits this item has a price (add one in the price table).';
+        for (const op of ops) {
+          if (markable.length > 1) run('forge', [{ op: op.name, omens: [], marks: markable }], { all: true });
+          let best = null;
+          for (const i of markable) { const sub = cloneState(state); sub.mods.splice(i, 1); fillScratch(sub, { floor: op.floor || 1 }); let w = 0; for (let k = 0; k < scrCount; k++) if (good.has(scrM[k].id)) w += scrW[k]; const p = scrTotal ? w / scrTotal : 0; if (!best || p > best.p) best = { i, p }; }
+          run('forge', [{ op: op.name, omens: [], marks: [best.i] }]);
+        }
+      }
+
+      // Desecration: needs an open slot, so a full item is annulled first
+      const bones = bonesFor(state.slug).filter(usable);
+      const de = state.mods.find(x => x.de);
+      const echo = !ex.omens && P(OM.echoes) != null ? [[], [OM.echoes]] : [[]];
+      if (ex.desec) out.blocked.desec = 'left out (ticked under Leave out).';
+      else if (hidden) out.blocked.desec = 'it already carries a hidden desecrated modifier: reveal that one first.';
+      else if (!bones.length) out.blocked.desec = 'no bone for this item has a price (add one in the price table).';
+      else if (de) {
+        if (isGood(de)) out.blocked.desec = 'it already has a desecrated modifier, and it is a good one.';
+        else if (ex.omens || P(OM.light) == null) out.blocked.desec = 'it already has a desecrated modifier, and clearing it needs Omen of Light.';
+        else for (const b of bones) run('desec', [{ op: 'Orb of Annulment', omens: [OM.light] }, { op: b.name, omens: [] }]);
+      } else if (open > 0) { for (const b of bones) for (const e of echo) run('desec', [{ op: b.name, omens: e }]); }
+      else if (!canAnnul) out.blocked.desec = 'no open slot, and nothing unwanted that could be removed to make one.';
+      else for (const b of bones) for (const a of annulOps) run('desec', [{ op: 'Orb of Annulment', omens: a }, { op: b.name, omens: [] }]);
+
+      // Annulment: strip an unwanted mod, then add a fresh one with an Exalted Orb
+      if (!canAnnul) out.blocked.annul = 'there is nothing unwanted for it to remove.';
+      else for (const a of annulOps) for (const t of [0, 1, 2]) run('annul', [{ op: 'Orb of Annulment', omens: a }, { op: TIER_NAMES.exalt[t], omens: [] }]);
+
+      // Exalted Orb into an open slot
+      if (!open) out.blocked.exalt = 'no open slot.';
+      else for (const t of [0, 1, 2]) run('exalt', [{ op: TIER_NAMES.exalt[t], omens: [] }]);
+
+      // Chaos: a random (or, with Whittling, the lowest-level) mod is swapped
+      if (opts.maxChaos === 0) out.blocked.chaos = 'left out (Most Chaos Orbs per item is 0).';
+      else if (!canAnnul) out.blocked.chaos = 'there is nothing unwanted for it to replace.';
+      else for (const t of [0, 1, 2]) for (const w of (ex.omens ? [[]] : [[], [OM.whittling]])) run('chaos', [{ op: TIER_NAMES.chaos[t], omens: w }]);
+      return out;
+    }
+
     // first-step breakdown for the UI (exact where possible)
     function nextStepDetail(state, action, targets) {
       const want = wantSet(targets); const miss = missingTargets(state, targets);
@@ -1313,7 +1419,7 @@
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, parseItem, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
       detectSlug, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, modPoolTable, familyList,
-      strategyName, strategyParts, allowedRoute, omenPlan, opCost, removableIdx, omenFlags, maxSlots, counts, missingTargets,
+      rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost, removableIdx, omenFlags, maxSlots, counts, missingTargets,
     };
   }
 
