@@ -1,6 +1,6 @@
 // ----- Setup checklist (Settings): what someone needs before Analyse works for them
 const SETUP_KEYS = ['pob', 'pc'];
-let setupTicks = {}, setupEdit = null, setupLoaded = false, setupOwn = null;
+let setupTicks = {}, setupEdit = null, setupLoaded = false, setupOwn = null, setupOwner = null;
 async function setupLoad() {
   try {
     const user = await claude.use('user');
@@ -8,6 +8,7 @@ async function setupLoad() {
       let w = null;
       try { w = await user.can('data.write'); } catch (e) { w = null; }
       setupEdit = w === null ? (user.canEdit ? !!(await user.canEdit()) : null) : !!w;
+      try { setupOwner = user.isOwner ? !!(await user.isOwner()) : null; } catch (e) { setupOwner = null; }
       const db = await claude.use('db');
       if (db && user.id) {
         const id = await user.id();
@@ -22,7 +23,7 @@ async function setupLoad() {
   setupLoaded = true;
   dash.draw('setup_list');
   dash.draw('own_copy');
-  if (setupEdit === true) { try { dash.refresh('maindoc'); } catch (e) { /* the Duelist shows on the next refresh */ } }
+  if (ownerView()) { try { dash.refresh('maindoc'); } catch (e) { /* the Duelist shows on the next refresh */ } }
   else if (VIEW === 'char' && !activeChar()) showView('home');
 }
 setupLoad();

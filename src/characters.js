@@ -2,7 +2,8 @@
 /* Characters are personal: each person's list lives in their own space (data/users/<id>/dashboard/characters: a collection path needs an odd number of parts), so nobody
    sees anyone else's. STORE_PATH is filled in once the signed-in id is known; writes wait for it. */
 /* true for the dashboard's owner and editors. Before the check has answered: false, or with whenUnknown true, true. */
-function ownerView(whenUnknown) { try { return setupLoaded ? setupEdit === true : !!whenUnknown; } catch (e) { return !!whenUnknown; } }
+// the owner is who owns this dashboard (user.isOwner()), not anyone who may save: every viewer may save their own characters
+function ownerView(whenUnknown) { try { return setupLoaded ? (setupOwner !== null ? setupOwner : setupEdit === true) : !!whenUnknown; } catch (e) { return !!whenUnknown; } }
 let STORE_PATH = 'data/users/me/dashboard/characters';
 const storeReady = (async () => { try { const u = await claude.use('user'); if (u && u.id) STORE_PATH = 'data/users/' + (await u.id()) + '/dashboard/characters'; } catch (e) { /* stays on the store's own "me" path */ } })();
 async function storePath() { await storeReady; return STORE_PATH; }
