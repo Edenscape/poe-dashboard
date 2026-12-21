@@ -22,10 +22,19 @@ function openCopyChat(update) {
   toast(w ? 'A Claude chat opened with the request written: send it.' : 'The prompt is copied: paste it into a new Claude chat.');
   dash.draw('own_copy');
 }
+/* A real link, not window.open: a page inside Claude may not open windows from script, but a link the person
+   presses opens. The click also copies the prompt, in case the new chat does not fill it in. */
 function copyBtn(label, update, cls) {
-  const b = make('button', cls || 'pg-btn', label); b.type = 'button';
-  b.addEventListener('click', () => openCopyChat(update));
-  return b;
+  const a = make('a', cls || 'pg-btn', label);
+  a.href = 'https://claude.ai/new?q=' + encodeURIComponent(copyPrompt(update));
+  a.target = '_blank'; a.rel = 'noopener noreferrer';
+  a.addEventListener('click', () => {
+    try { navigator.clipboard.writeText(copyPrompt(update)).catch(() => {}); } catch (e) { /* copy is optional */ }
+    copyChatOpened = true;
+    toast('The prompt is copied too: if no chat opened, paste it into a new Claude chat.');
+    dash.draw('own_copy'); dash.draw('welcome');
+  });
+  return a;
 }
 function promptBtn(update) {
   const b = make('button', 'pg-btn', 'Copy the prompt'); b.type = 'button';
