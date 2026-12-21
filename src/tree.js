@@ -50,7 +50,7 @@ const TM_PLAN = { rows: null, ups: null, out: null };
 /** Where a passive change's points come from, when an older analysis only said it in words ("as you level", "levels 95 to 98"). */
 function pointsSource(u) {
   if (u && u.pay) return u.pay;
-  const t = String((u && u.upgrade) || '') + ' ' + String((u && u.detail) || '');
+  const t = String(u && u.upgrade || '') + ' ' + String(u && u.detail || '');
   if (/as you level|from level(?:ling|s)? \d|levels? \d+ (?:to|-) \d+/i.test(t)) return 'from levelling, as the row says.';
   return '';
 }
@@ -67,12 +67,18 @@ function tmPlan(rows, ups) {
       link(Number(r.id), b); link(b, Number(r.id));
     });
   });
+  const isAsc = (i) => Number((byId.get(i) || {}).asc) === 1;
   const taken = new Set(rows.filter((r) => r.taken).map((r) => Number(r.id)));
-  const add = new Set(), drop = new Set(), items = [];
+  // weapon sets: 'core' nodes are shared by every set; 'set1'..'set3' nodes only count while that set is out
+  const core = new Set(rows.filter((r) => r.taken === 'core').map((r) => Number(r.id)));
+  const setOf = new Map(rows.filter((r) => /^set[123]$/.test(String(r.taken))).map((r) => [Number(r.id), String(r.taken)]));
+  const setNames = Array.from(new Set(setOf.values())).sort();
+  const add = new Set(), drop = new Set(), move = new Map(), items = [];
   const idsIn = (s) => (String(s).match(/\b\d{4,5}\b/g) || []).map(Number).filter((n) => byId.has(n));
+  // shortest route from the main tree (not through another weapon set's nodes) to a notable
   const pathTo = (target) => {
     const prev = new Map(), q = [];
-    taken.forEach((t) => { if (Number((byId.get(t) || {}).asc) !== 1) { prev.set(t, null); q.push(t); } });
+    core.forEach((t) => { if (!isAsc(t)) { prev.set(t, null); q.push(t); } });
     for (let k = 0; k < q.length; k++) {
       const cur = q[k];
       if (cur === target) break;
@@ -80,7 +86,7 @@ function tmPlan(rows, ups) {
     }
     if (!prev.has(target)) return [];
     const out = [];
-    for (let c = target; c != null && !taken.has(c); c = prev.get(c)) out.push(c);
+    for (let c = target; c != null && !core.has(c); c = prev.get(c)) out.push(c);
     return out.reverse();
   };
   // the class start: the start node most of your taken nodes hang off
@@ -88,58 +94,109 @@ function tmPlan(rows, ups) {
   let start = null, best = -1;
   starts.forEach((s) => { const n = (adj.get(s) || []).filter((x) => taken.has(x)).length; if (n > best) { best = n; start = s; } });
   if (best <= 0) start = null;
-  // how many taken passives would lose their path to the class start if `drop` went and `add` came in
-  const cutOff = (drop, add) => {
-    if (start == null) return 0;
-    const have = new Set(Array.from(taken).filter((i) => Number((byId.get(i) || {}).asc) !== 1 && !drop.includes(i)).concat(add));
+  const reach = (have) => {
     const seen = new Set([start]), q = [start];
     for (let k = 0; k < q.length; k++) (adj.get(q[k]) || []).forEach((nb) => { if (have.has(nb) && !seen.has(nb)) { seen.add(nb); q.push(nb); } });
-    let n = 0; have.forEach((i) => { if (!seen.has(i) && String((byId.get(i) || {}).kind) !== 'Class start') n += 1; });
-    return n;
+    return seen;
   };
-  // passives that already have no path on this map (weapon-set passives, quest rewards, nodes PoB drops): not the change's fault
-  const cutBase = cutOff([], []);
+  // main-tree adds that only connect through a weapon set's nodes: those set nodes have to move to the main tree
+  const movesFor = (d, a) => {
+    if (start == null) return new Map();
+    const base = new Set(Array.from(core).filter((i) => !isAsc(i) && !d.includes(i)).concat(Array.from(add), a));
+    const seen = reach(base);
+    const lost = a.filter((n) => !seen.has(n));
+    const out = new Map();
+    if (!lost.length) return out;
+    // fewest weapon-set nodes on the route: main-tree steps cost 0, a weapon-set node costs 1
+    const ok = (n) => base.has(n) || (setOf.has(n) && !d.includes(n));
+    const cost = (n) => (base.has(n) ? 0 : 1);
+    const dist = new Map([[start, 0]]), prev = new Map([[start, null]]), dq = [start];
+    while (dq.length) {
+      const cur = dq.shift(), dc = dist.get(cur);
+      (adj.get(cur) || []).forEach((nb) => {
+        if (!ok(nb)) return;
+        const nd = dc + cost(nb);
+        if (!dist.has(nb) || nd < dist.get(nb)) { dist.set(nb, nd); prev.set(nb, cur); if (cost(nb)) dq.push(nb); else dq.unshift(nb); }
+      });
+    }
+    lost.forEach((n) => { for (let c = n; c != null; c = prev.get(c)) if (setOf.has(c) && !base.has(c)) out.set(c, setOf.get(c)); });
+    return out;
+  };
+  const baseCache = new Map();
+  const baseSeen = (s) => {
+    if (!baseCache.has(s)) baseCache.set(s, reach(new Set(Array.from(core).filter((i) => !isAsc(i)).concat(Array.from(setOf).filter(([, k]) => k === s).map(([i]) => i)))));
+    return baseCache.get(s);
+  };
+  // passives cut off from the class start, checked for the main tree and for each weapon set on top of it
+  const cutOff = (d, a, mv) => {
+    if (start == null) return { n: 0, where: '' };
+    const coreHave = Array.from(core).filter((i) => !isAsc(i) && !d.includes(i)).concat(Array.from(add), a, Array.from(mv.keys()));
+    let worst = { n: 0, where: '' };
+    (setNames.length ? setNames : ['']).forEach((s) => {
+      const have = new Set(coreHave.concat(Array.from(setOf).filter(([i, k]) => k === s && !d.includes(i) && !mv.has(i)).map(([i]) => i)));
+      const seen = reach(have), was = baseSeen(s);
+      // only count passives that reach the class start today (quest rewards and the like never do)
+      let n = 0; have.forEach((i) => { if (!seen.has(i) && was.has(i) && String((byId.get(i) || {}).kind) !== 'Class start') n += 1; });
+      if (n > worst.n) worst = { n, where: s };
+    });
+    return worst;
+  };
   (ups || []).filter((u) => u.cost === 'Points' && u.do_now).forEach((u) => {
     const text = String(u.detail || '');
-    const N = u.nodes && typeof u.nodes === 'object' ? u.nodes : null;  // the analysis's own node lists (from 21 Dec 2026)
+    const N = u.nodes && typeof u.nodes === 'object' ? u.nodes : null;
     const cut = text.search(/pay (?:for it )?with|by dropping|\bdrop(?:ping)? (?:the )?(?:\w+ )?nodes?\b|respec out/i);
-    let a = N ? (N.add || []).map(Number).filter((n) => byId.has(n) && !taken.has(n)) : idsIn(cut >= 0 ? text.slice(0, cut) : text).filter((n) => !taken.has(n));
+    let a = N ? (N.add || []).map(Number).filter((n) => byId.has(n) && !core.has(n)) : idsIn(cut >= 0 ? text.slice(0, cut) : text).filter((n) => !core.has(n));
     const d = N ? (N.drop || []).map(Number).filter((n) => taken.has(n)) : cut >= 0 ? idsIn(text.slice(cut)).filter((n) => taken.has(n)) : [];
     let how = N ? 'analysis' : 'ids';
     const name = String(u.upgrade || '').split(/\s*[(:]/)[0].trim();
     if (!N && !a.length) {
       const tgt = rows.find((r) => Number(r.asc) !== 1 && String(r.name || '').toLowerCase() === name.toLowerCase());
-      if (tgt && !taken.has(Number(tgt.id))) { a = pathTo(Number(tgt.id)); how = 'path'; }
+      if (tgt && !core.has(Number(tgt.id))) { a = pathTo(Number(tgt.id)); how = 'path'; }
     }
-    const lost = Math.max(0, cutOff(d, a) - cutBase);
-    if (lost) { items.push({ name, add: a.length, drop: d.length, how, cut: lost }); return; }
-    // points come from somewhere, always: nodes dropped, or points still to come from levelling
-    if (a.length > d.length && !(N && (N.from_levels || N.from_free)) && !pointsSource(u)) { items.push({ name, add: a.length, drop: d.length, how, unpaid: a.length - d.length }); return; }
-    a.forEach((n) => add.add(n)); d.forEach((n) => drop.add(n));
-    items.push({ name, add: a.length, drop: d.length, how, checked: start != null });
+    // a listed node that a weapon set already has is a move to the main tree, not a new point there
+    const mv = new Map(a.filter((n) => setOf.has(n)).map((n) => [n, setOf.get(n)]));
+    a = a.filter((n) => !setOf.has(n));
+    movesFor(d, a).forEach((s, n) => mv.set(n, s));
+    const lost = cutOff(d, a, mv);
+    if (lost.n) { items.push({ name, add: a.length, drop: d.length, move: Array.from(mv.values()), how, cut: lost.n, cutSet: lost.where }); return; }
+    // every main-tree point has to come from somewhere: a moved node costs a main-tree point too
+    const need = a.length + mv.size;
+    if (need > d.length && !(N && (N.from_levels || N.from_free)) && !pointsSource(u)) { items.push({ name, add: a.length, drop: d.length, move: Array.from(mv.values()), how, unpaid: need - d.length }); return; }
+    a.forEach((n) => add.add(n)); d.forEach((n) => drop.add(n)); mv.forEach((s, n) => move.set(n, s));
+    items.push({ name, add: a.length, drop: d.length, move: Array.from(mv.values()), how, checked: start != null });
   });
-  const out = { add, drop, items, rows: null };
-  out.rows = (add.size || drop.size) ? rows.map((r) => {
+  const out = { add, drop, move, items, rows: null };
+  out.rows = (add.size || drop.size || move.size) ? rows.map((r) => {
     const id = Number(r.id);
-    return add.has(id) ? Object.assign({}, r, { taken: 'add' }) : drop.has(id) ? Object.assign({}, r, { taken: 'drop' }) : r;
+    return add.has(id) ? Object.assign({}, r, { taken: 'add' }) : move.has(id) ? Object.assign({}, r, { taken: 'add', moved: move.get(id) }) : drop.has(id) ? Object.assign({}, r, { taken: 'drop' }) : r;
   }) : rows;
   TM_PLAN.rows = rows; TM_PLAN.ups = ups; TM_PLAN.out = out;
   return out;
 }
-function tmShown(rows) { return TM.plan === 'rec' ? tmPlan(rows, rowsOf('c_upgrades') || []).rows : rows; }
-dash.draw('tm_plan_msg', (el) => {
+function tmShown(rows){return TM.plan==="rec"?tmPlan(rows,rowsOf("c_upgrades")||[]).rows:rows}dash.draw('tm_plan_msg', (el) => {
   const rows = rowsOf('c_treemap');
   if (!rows) { el.textContent = ''; return; }
   if (TM.plan !== 'rec') { el.textContent = 'Your tree as saved. Switch to Recommended to see the passive changes your upgrade list marks to do now.'; return; }
   const P = tmPlan(rows, rowsOf('c_upgrades') || []);
   if (!P.items.length) { el.textContent = 'Nothing on the upgrade list is a passive change to do now, so the recommended tree is the same as your current one.'; return; }
+  const setWord = (s) => 'weapon set ' + String(s).slice(3);
+  const moveWord = (mv) => {
+    if (!mv || !mv.length) return '';
+    const by = {}; mv.forEach((s) => { by[s] = (by[s] || 0) + 1; });
+    return Object.keys(by).sort().map((s) => 'move ' + by[s] + ' from ' + setWord(s)).join(', ');
+  };
   const ok = P.items.filter((x) => !x.cut && !x.unpaid), bad = P.items.filter((x) => x.cut), unpaid = P.items.filter((x) => x.unpaid);
-  el.textContent = (ok.length ? 'Recommended: ' + ok.map((x) => x.name + (x.add || x.drop ? ' (take ' + x.add + (x.drop ? ', drop ' + x.drop : '') + ')' : ' (not found on the map)')).join('; ') + '. ' : 'Nothing to change on the map. ')
-    + bad.map((x) => x.name + ' is left out: dropping its nodes would cut ' + x.cut + ' of your passives off from your class start, so it cannot be right.').join(' ') + (bad.length ? ' ' : '')
-    + unpaid.map((x) => x.name + ' is left out: it takes ' + x.unpaid + ' more point' + (x.unpaid === 1 ? '' : 's') + ' than it gives up and the analysis did not say where they come from. Analyse again.').join(' ') + (unpaid.length ? ' ' : '')
-    + (P.items.some((x) => x.how === 'path') ? 'Where the upgrade list names no nodes, the route is the shortest path on the map from your tree, so check it in Path of Building before you respec.' : '');
+  const part = (x) => {
+    const bits = [x.add ? 'take ' + x.add : '', x.drop ? 'drop ' + x.drop : '', moveWord(x.move)].filter(Boolean);
+    return bits.length ? ' (' + bits.join(', ') + ')' : ' (not found on the map)';
+  };
+  const moved = ok.some((x) => x.move && x.move.length);
+  el.textContent = (ok.length ? 'Recommended: ' + ok.map((x) => x.name + part(x)).join('; ') + '. ' : 'Nothing to change on the map. ')
+    + (moved ? 'A moved node is one a weapon set has now that the main tree needs for the new path: it costs a main-tree point and gives that weapon set a point back. ' : '')
+    + bad.map((x) => x.name + ' is left out: dropping its nodes would cut ' + x.cut + ' of your passives off from your class start' + (x.cutSet ? ' in ' + setWord(x.cutSet) : '') + ', so it cannot be right.').join(' ') + (bad.length ? ' ' : '')
+    + unpaid.map((x) => x.name + ' is left out: it takes ' + x.unpaid + ' more point' + (x.unpaid === 1 ? '' : 's') + ' than it gives up' + (x.move && x.move.length ? ' (counting the nodes it moves out of a weapon set)' : '') + ' and the analysis did not say where they come from. Analyse again.').join(' ') + (unpaid.length ? ' ' : '')
+    + (P.items.some((x) => x.how === 'path') ? 'Where the upgrade list names no nodes, the route is the shortest path on the map from your main tree, so check it in Path of Building before you respec.' : '');
 });
-
 function tmFaded(n) {
   if (!n.taken || TM.show === 'all' || n.taken === 'add' || n.taken === 'drop') return false;
   if (TM.show === 'core') return n.taken !== 'core';

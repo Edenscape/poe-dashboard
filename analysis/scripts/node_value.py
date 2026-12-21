@@ -13,7 +13,7 @@ plus, with --counts, how many of the top builds take it.
 A node is only "free to respec" when all three are zero AND it is not a stat PoB cannot score (area of effect,
 movement speed, parried debuff, ailment and charge generation, utility). Otherwise the row must say what it trades.
 """
-import argparse, json, os, re, subprocess, collections
+import argparse, json, os, re, subprocess, collections, sys
 import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
 from fresh import exe, load_path, tmp
 here = os.path.dirname(os.path.abspath(__file__))

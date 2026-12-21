@@ -49,7 +49,14 @@ def replace_lines(x, slot, pairs):
 def nodes(x, add=(), rem=()):
     m = re.search(r'(<Spec [^>]*? nodes=")([^"]*)(")', x); ids = [i for i in m.group(2).split(',') if i]
     ids = [i for i in ids if int(i) not in set(rem)] + [str(i) for i in add if str(i) not in ids]
-    return x[:m.start(2)] + ','.join(ids) + x[m.end(2):]
+    x = x[:m.start(2)] + ','.join(ids) + x[m.end(2):]
+    # weapon sets: a node added to the main tree that a weapon set already has moves out of that set (and a dropped one
+    # leaves every set), so PoB measures it on the main tree for every weapon set
+    mv = set(int(i) for i in add) | set(int(i) for i in rem)
+    def strip(w):
+        keep = [i for i in w.group(2).split(',') if i and int(i) not in mv]
+        return w.group(1) + ','.join(keep) + w.group(3)
+    return re.sub(r'(<WeaponSet\d[^>]*? nodes=")([^"]*)(")', strip, x)
 def gem_swap(x, old, new, gem_xml=None):
     groups = re.findall(r'<Skill [^>]*>.*?</Skill>', x, re.S)
     g = groups[int(G) - 1] if G else next(s for s in groups if 'mainActiveSkill' in s)
@@ -99,17 +106,25 @@ ASC = set()
 if a.tree:
     try:
         T = json.load(open(a.tree, encoding='utf-8'))
-        ASC = {int(k) for k, n in T.get('nodes', {}).items() if str(k).isdigit() and (n.get('ascendancyName') or n.get('isAscendancyStart'))}
+        ASC = {int(k) for k, n in T.get('nodes', {}).items() if str(k).isdigit() and (n.get('ascendancyName') or n.get('isAscendancyStart') or n.get('isFreeAllocate'))}
         NAMES = {int(k): n.get('name', '') for k, n in T.get('nodes', {}).items() if str(k).isdigit()}
     except Exception: NAMES = {}
 else: NAMES = {}
+WSET = {}
+for _n, _ids in re.findall(r'<WeaponSet(\d)[^>]*? nodes="([^"]*)"', X0):
+    for _i in _ids.split(','):
+        if _i and int(_i) not in WSET: WSET[int(_i)] = 'set' + _n
 FREE = int(plan.get('points_free') or 0)
 if FREE and not plan.get('points_free_why'): sys.exit('plan.json: points_free needs points_free_why (what the player said); never assume unspent points')
 def pay(c, used):
     '''(error or None, record) for one change; used = level/free points already taken by earlier stacked steps.'''
-    al = [n for n in c.get('alloc', []) if int(n) not in spec_nodes]; de = [n for n in c.get('dealloc', []) if int(n) in spec_nodes]
+    # a node a weapon set has (in <WeaponSetN>) that the change needs on the main tree is a move: it costs a main-tree
+    # point and gives that weapon set its point back, so it counts like a new node here
+    mv = {int(n): WSET[int(n)] for n in c.get('alloc', []) if int(n) in WSET}
+    al = [n for n in c.get('alloc', []) if int(n) not in spec_nodes or int(n) in mv]; de = [n for n in c.get('dealloc', []) if int(n) in spec_nodes]
     if not al and not de: return None, None
     rec = {'alloc': al, 'dealloc': de, 'drop_names': [NAMES.get(int(n), str(n)) for n in de]}
+    if mv: rec['move'] = {str(n): k for n, k in mv.items()}; rec['move_names'] = [NAMES.get(n, str(n)) for n in mv]
     for pool in ('main', 'asc'):
         inp = (lambda n: int(n) in ASC) if pool == 'asc' else (lambda n: int(n) not in ASC)
         need = len([n for n in al if inp(n)]) - len([n for n in de if inp(n)])

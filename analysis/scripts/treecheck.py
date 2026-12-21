@@ -16,7 +16,7 @@ for k, v in N.items():
     for c in v.get('connections', []):
         a, b = int(k), c['id']; adj.setdefault(a, set()).add(b); adj.setdefault(b, set()).add(a)
 start = [int(k) for k, v in N.items() if isinstance(v, dict) and cls in (v.get('classesStart') or [])]
-asc = lambda i: bool((N.get(str(i)) or {}).get('ascendancyName'))
+asc = lambda i: bool((N.get(str(i)) or {}).get('ascendancyName') or (N.get(str(i)) or {}).get('isFreeAllocate'))  # quest-reward nodes have no connections
 def cut(alloc):
     alloc = set(alloc) | set(start); seen = set(start); q = list(start)
     while q:

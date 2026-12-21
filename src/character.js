@@ -109,7 +109,7 @@ dash.calc('c_meta', {
       return [{ id: 'main', path: MAIN_DOC, exists: !!maindoc[0], code: m.code || '', code_at: m.code_at || null, analysed_at: analysed || null,
         status: a.status === 'requested' || a.status === 'running' ? a.status : 'done', requested_at: a.requested_at || null, progress: a.progress || null, last_error: typeof a.last_error === 'string' ? a.last_error : null,
         code_changed: ch.code, config_json: JSON.stringify(cfg), config_n: Object.keys(cfg).length,
-        config_changed: ch.cfg, buffs_changed: ch.buffs }];
+        config_changed: ch.cfg, buffs_changed: ch.buffs, ...refreshInfo(a) }];
     }
     const u = (charRows(uploads) || []).find((x) => x.id === id);
     if (!u) return [];
@@ -117,9 +117,17 @@ dash.calc('c_meta', {
     return [{ id: u.id, path: STORE_PATH + '/' + u.id, exists: true, code: u.code || '', code_at: u.code_at || u.added_at || null, analysed_at: a.done_at || null,
       status: a.status === 'requested' || a.status === 'running' ? a.status : a.status === 'done' ? 'done' : 'none', requested_at: a.requested_at || null, progress: a.progress || null, last_error: typeof a.last_error === 'string' ? a.last_error : null,
       code_changed: ch.code, config_json: JSON.stringify(cfg), config_n: Object.keys(cfg).length,
-      config_changed: ch.cfg, buffs_changed: ch.buffs }];
+      config_changed: ch.cfg, buffs_changed: ch.buffs, ...refreshInfo(a) }];
   }
 });
+// what the Analyse panel needs to offer a partial refresh: the code the last analysis measured, its saved plan, when
+// each section was last refreshed, and the last runs (mode, sections, how long)
+function refreshInfo(a) {
+  const plan = a.plan && typeof a.plan === 'object' ? a.plan : null;
+  return { prev_code: typeof a.code_analysed === 'string' ? a.code_analysed : '', has_plan: !!(plan && (Array.isArray(plan.steps) || Array.isArray(plan.rows))),
+    sections_at: JSON.stringify(asObj(a.sections_at) || {}), runs: JSON.stringify(Array.isArray(a.runs) ? a.runs.slice(0, 5) : []),
+    budget_built: divOf(a.budget_used), refresh_mode: a.refresh && a.refresh.mode ? String(a.refresh.mode) : '' };
+}
 function metaRow() { const r = rowsOf('c_meta'); return r && r[0] ? r[0] : null; }
 async function writeCharDoc(M, patch) {
   const db = await claude.use('db');
@@ -177,17 +185,19 @@ document.querySelectorAll('#char-analyse').forEach((btn) => btn.addEventListener
   const M = metaRow();
   if (!M) return;
   if (viewOnly()) { askOwnerCode(M, M.code); return; }
-  if (M.code) openChat(M.id, M.name || (M.id === 'main' ? 'Eviscerate Duelist' : ''));
-  await analyseNow(M, btn);
+  if (M.code && typeof canRefresh === 'function' && canRefresh(M) && !(M.status === 'running' || M.status === 'requested')) { openAnalysePanel(); return; }
+  if (M.code) openChat(M.id, M.name || (M.id === 'main' ? 'Eviscerate Duelist' : ''), 'full');
+  await analyseNow(M, btn, { mode: 'full', sections: null, slots: null, preview: '' });
 }));
-async function analyseNow(M, btn) {
+async function analyseNow(M, btn, refresh) {
   if (!M.code) { codeMsg = 'Paste a Path of Building code with Update code first, then press Analyse.'; document.querySelectorAll('#sec-code').forEach((s) => { s.hidden = false; }); dash.draw('code_msg'); return; }
   if (M.status === 'running' && M.progress && M.progress.updated_at && Date.now() - Date.parse(M.progress.updated_at) < 45 * 60000) { codeMsg = 'Claude is already analysing this character.'; dash.draw('code_msg'); return; }
   if (btn) btn.disabled = true;
-  if (!lastChat) lastChat = chatUrl(M.id, M.name);
+  if (!lastChat) lastChat = chatUrl(M.id, M.name, refresh ? refresh.mode : (typeof defaultRefresh === 'function' ? defaultRefresh(M).mode : 'full'));
   try {
-    await writeCharDoc(M, { analysis: { status: 'requested', requested_at: new Date().toISOString(), last_error: null } });
-    codeMsg = 'Send the message in the Claude chat that opened (it is also copied). About 10 minutes later this page fills in by itself.';
+    const R = refresh || (typeof defaultRefresh === 'function' ? defaultRefresh(M) : { mode: 'full', sections: null, slots: null, preview: '' });
+    await writeCharDoc(M, { analysis: { status: 'requested', requested_at: new Date().toISOString(), last_error: null, refresh: R } });
+    codeMsg = 'Send the message in the Claude chat that opened (it is also copied). ' + (R.mode === 'full' ? 'A full analysis takes about 10 to 20 minutes' : 'A refresh takes a few minutes') + ', and this page fills in by itself.';
     showChatLink = true;
   } catch (e) {
     if (deniedErr(e)) { setupEdit = false; if (btn) btn.disabled = false; askOwnerCode(M, M.code); return; }

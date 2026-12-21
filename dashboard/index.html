@@ -104,6 +104,31 @@
   </header>
   <div class="an-wrap" id="an-progress" data-draw="an_progress" data-source="c_meta"></div>
 
+  <section class="nj-panel" id="sec-analyse" hidden aria-label="Analyse">
+    <h2 class="pg-h2">Analyse</h2>
+    <div class="nj-pb">
+      <div class="an-modes" role="radiogroup" aria-label="What to analyse">
+        <label class="an-mode"><input type="radio" name="an-mode" value="smart" checked><span><b>Smart refresh</b><small>Only the parts your changes touch. Everything else keeps its last results.</small></span></label>
+        <label class="an-mode"><input type="radio" name="an-mode" value="custom"><span><b>Choose sections</b><small>Pick what to run again.</small></span></label>
+        <label class="an-mode"><input type="radio" name="an-mode" value="full"><span><b>Full analysis</b><small>Everything, from scratch.</small></span></label>
+      </div>
+      <div id="an-smart-wrap"><p class="an-smart" data-draw="an_smart" data-source="c_meta" aria-live="polite">—</p></div>
+      <fieldset class="an-secs" id="an-secs" hidden>
+        <legend>Sections to run again</legend>
+        <label class="an-sec"><input type="checkbox" value="overview" checked disabled><span>Overview <small>always: stats, defence, Spirit, checks, and the plan measured again</small></span></label>
+        <label class="an-sec"><input type="checkbox" value="gear"><span>Gear and upgrades <small data-draw="an_age" data-sec="gear" data-source="c_meta">—</small></span></label>
+        <label class="an-sec"><input type="checkbox" value="skills"><span>Skills and supports <small data-draw="an_age" data-sec="skills" data-source="c_meta">—</small></span></label>
+        <label class="an-sec"><input type="checkbox" value="passives"><span>Passives <small data-draw="an_age" data-sec="passives" data-source="c_meta">—</small></span></label>
+        <label class="an-sec"><input type="checkbox" value="bosses"><span>Bosses and what-ifs <small data-draw="an_age" data-sec="bosses" data-source="c_meta">—</small></span></label>
+        <label class="an-sec"><input type="checkbox" value="risks"><span>Risks <small data-draw="an_age" data-sec="risks" data-source="c_meta">—</small></span></label>
+      </fieldset>
+      <p class="pg-note an-msg" id="an-msg" hidden>Tick at least one section, or pick Smart refresh.</p>
+      <p class="pg-note" data-draw="an_est" data-source="c_meta">—</p>
+      <div class="pg-btns"><button type="button" class="pg-btn nj-analyse" id="an-start">Start</button><button type="button" class="pg-btn" id="an-cancel">Close</button></div>
+      <details class="an-runs"><summary>Recent runs</summary><ul data-draw="an_runs" data-source="c_meta"></ul></details>
+    </div>
+  </section>
+
   <section class="nj-panel" id="sec-code" hidden>
     <h2 class="pg-h2">Update the build code</h2>
     <div class="nj-pb">

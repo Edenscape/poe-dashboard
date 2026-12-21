@@ -93,6 +93,10 @@ for i, r in enumerate(P['rows'], 1):
         if pt.get('from_levels'): bits.append('%d point%s from levelling (level %s to %s)' % (pt['from_levels'], '' if pt['from_levels'] == 1 else 's', *pt['levels'])); row['nodes']['from_levels'] = pt['from_levels']
         if pt.get('from_free'): bits.append('%d point%s you said are free' % (pt['from_free'], '' if pt['from_free'] == 1 else 's'))
         row['pay'] = 'Paid for by ' + ' and '.join(bits) + '.'
+        if pt.get('move'):  # weapon-set nodes the change moves to the main tree (stack_plan.py counts each as a main-tree point)
+            row['nodes']['move'] = pt['move']
+            sets = sorted(set(pt['move'].values()))
+            row['pay'] += ' It also moves %s from %s to the main tree, which %s back.' % (', '.join(pt.get('move_names') or pt['move'].keys()), ' and '.join('weapon set ' + k[3:] for k in sets), 'gives that weapon set a point' if len(sets) == 1 else 'gives those weapon sets their points')
     elif r.get('cost') == 'Points' and r.get('cost') not in ('Skip', 'Done', 'Keep'):
         sys.exit('row %d (%s) is a passive change with no measured alloc in the plan: every passive suggestion names its nodes and what pays for them' % (i, r.get('upgrade')))
     rows.append(row)

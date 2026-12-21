@@ -18,13 +18,13 @@ def exe(p):
 def load_path(slot): return os.path.join(TMP, 'fresh_%s.load.json' % slot)
 def tmp(name): return os.path.join(TMP, name)
 
-def fresh(poe2, xml, slot, group=None, timeout=300):
+def fresh(poe2, xml, slot, group=None, timeout=300, env=None):
     lines = open(xml, encoding='utf-8', errors='replace').read().split('\n')
     tag = '<!-- %d%d -->' % (time.time_ns(), random.randrange(1 << 30))
     f = tmp('fresh_%s.xml' % slot)
     with open(f, 'w', encoding='utf-8', newline='\n') as o: o.write('\n'.join(lines[:1] + [tag] + lines[1:]))
     cmd = [exe(poe2), 'pob', 'load', f, '--slot', slot] + (['--skill-group', str(group)] if group else []) + ['--json', '--full']
-    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout)
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=timeout, env=env)
     with open(load_path(slot), 'w', encoding='utf-8') as o: o.write(r.stdout)
     return r.returncode
 

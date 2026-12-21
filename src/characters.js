@@ -12,16 +12,17 @@ const profileCache = {};
 const DASH_URL = 'https://claude.ai/artifact/Fa3Bx4ezu4ntCkEJmwDQeB';
 /* The message works on anyone's Claude: the analysis guide and its scripts are stored in this dashboard
    (data/team/analysis_kit), so nobody has to install a skill, and an update to the guide reaches everyone at once. */
-function analyseText(id, name) {
-  return 'Analyse ' + (name || 'this character') + ' (id ' + id + ') in my PoE2 characters dashboard (' + DASH_URL + '). ' +
+const MODE_WORD = { smart: 'a smart refresh (only what changed)', custom: 'a refresh of the sections I picked', full: 'a full analysis' };
+function analyseText(id, name, mode) {
+  return 'Analyse ' + (name || 'this character') + ' (id ' + id + ') in my PoE2 characters dashboard (' + DASH_URL + ')' + (MODE_WORD[mode] ? ', as ' + MODE_WORD[mode] : '') + '. ' +
     'Follow the analysis guide stored in that dashboard: read the document data/team/analysis_kit, write its files to a folder and follow its SKILL.md.';
 }
-function chatUrl(id, name) { return 'https://claude.ai/new?q=' + encodeURIComponent(analyseText(id, name)); }
+function chatUrl(id, name, mode) { return 'https://claude.ai/new?q=' + encodeURIComponent(analyseText(id, name, mode)); }
 let lastChat = null;
 /* Call straight from the click, before any await, or the browser may block the new tab. */
-function openChat(id, name) {
-  lastChat = chatUrl(id, name);
-  try { navigator.clipboard.writeText(analyseText(id, name)).catch(() => {}); } catch (e) { /* copy is optional */ }
+function openChat(id, name, mode) {
+  lastChat = chatUrl(id, name, mode);
+  try { navigator.clipboard.writeText(analyseText(id, name, mode)).catch(() => {}); } catch (e) { /* copy is optional */ }
   let w = null;
   try { w = window.open(lastChat, '_blank', 'noopener'); } catch (e) { w = null; }
   return !!w;
