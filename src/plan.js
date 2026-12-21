@@ -11,10 +11,10 @@ async function setDone(d, on) {
   await saveChar({ done: Object.keys(cur).length ? cur : null });
   ['do_next', 'badge_upgrades'].forEach((n) => dash.draw(n));
 }
-function openUpgrades() {
+function openUpgrades(tree) {
   const r = rowsOf('c_upgrades');
   if (!r) return null;
-  const open = r.filter((d) => !DONE_COST[d.cost] && !isDone(d)).sort(byRank);
+  const open = r.filter((d) => isTreeUp(d) === !!tree && !DONE_COST[d.cost] && !isDone(d)).sort(byRank);
   return open.filter((d) => d.do_now).concat(open.filter((d) => !d.do_now));
 }
 function clip(text, n) {
@@ -27,9 +27,10 @@ function clip(text, n) {
 dash.draw('do_next', (box) => {
   box.replaceChildren();
   if (dash.data('c_upgrades').status === 'error') { box.append(make('span', 'pg-err', 'The upgrade list did not load.')); return; }
-  const rows = openUpgrades();
+  const tk = box.dataset.kind === 'tree';
+  const rows = openUpgrades(tk);
   if (!rows) { box.append(make('span', 'pg-note', 'Loading\u2026')); return; }
-  if (!rows.length) { box.append(make('p', 'pg-note', 'Everything on your upgrade list is done or skipped.')); return; }
+  if (!rows.length) { box.append(make('p', 'pg-note', tk ? 'No passive tree changes left to make.' : 'Everything on your gear and gem list is done or skipped.')); return; }
   rows.slice(0, 3).forEach((d, i) => {
     const card = make('article', 'nj-nc' + (d.do_now ? ' nj-nc-hot' : ''));
     card.append(make('div', 'nj-nn', String(i + 1)));
@@ -68,7 +69,7 @@ dash.draw('do_next', (box) => {
     box.append(card);
   });
   // what has been ticked off, with a way to undo it
-  const all = rowsOf('c_upgrades') || [], ticked = all.filter(isDone).sort(byRank);
+  const all = rowsOf('c_upgrades') || [], ticked = all.filter((d) => isDone(d) && isTreeUp(d) === tk).sort(byRank);
   if (ticked.length) {
     const f = document.createElement('details'); f.className = 'nj-donelist';
     const sm = document.createElement('summary'); sm.textContent = ticked.length + ' done';
@@ -85,7 +86,7 @@ document.querySelectorAll('#go-upgrades').forEach((b) => b.addEventListener('cli
 
 dash.draw('badge_upgrades', (el) => {
   const r = rowsOf('c_upgrades');
-  const n = r ? r.filter((d) => d.do_now && !DONE_COST[d.cost]).length : 0;
+  const n = r ? r.filter((d) => d.do_now && !DONE_COST[d.cost] && !isTreeUp(d)).length : 0;
   el.textContent = String(n); el.hidden = n === 0;
   el.title = n + (n === 1 ? ' upgrade to do now' : ' upgrades to do now');
 });
@@ -153,8 +154,27 @@ function slotWord(t) {
   return SLOT_WORDS.find((w) => x.indexOf(w) >= 0) || '';
 }
 const FREE_COST = { Points: 1, Spirit: 1, Free: 1, Gems: 1, Respec: 1, Swap: 1, Use: 1 };
+// passive tree changes are shown apart from gear and gems
+function isTreeUp(d) { return /^passives?$/i.test(String((d && d.slot) || '').trim()) || (d && (d.cost === 'Points' || d.cost === 'Respec')); }
+function isTreeStep(r) { return /^(points|respec)$/i.test(String((r && r.cost) || '')) || /passive/i.test(String((r && r.label) || '')); }
+dash.calc('c_ladder_gear', {
+  inputs: ['c_ladder'],
+  title: 'Gear and gem ladder',
+  description: 'The DPS ladder without its passive tree steps. Each gear or gem step keeps the gain it was measured with on top of the steps before it.',
+  fn: (ladder) => {
+    const L = (ladder || []).slice().sort((a, b) => a.step - b.step);
+    const out = [];
+    const sc = (r, pr, last, k) => (r[k] == null || !pr || !pr[k] || !last || last[k] == null ? r[k] : Math.round(last[k] * r[k] / pr[k]));
+    L.forEach((r, i) => {
+      if (i > 0 && isTreeStep(r)) return;
+      const last = out[out.length - 1];
+      out.push(i === 0 ? Object.assign({}, r) : Object.assign({}, r, { dps_map: sc(r, L[i - 1], last, 'dps_map'), dps_boss: sc(r, L[i - 1], last, 'dps_boss'), ehp: sc(r, L[i - 1], last, 'ehp') }));
+    });
+    return out;
+  }
+});
 dash.calc('roadmap', {
-  inputs: ['c_ladder', 'c_tiers', 'prices', 'budget'],
+  inputs: ['c_ladder_gear', 'c_tiers', 'prices', 'budget'],
   title: 'Upgrade plan within your budget',
   description: 'The measured, stacked upgrade steps in order. Gear steps take the price you typed on the gear search for that slot whose measured gain is closest to the step; each step goes in if it fits what is left of the divine budget.',
   fn: (ladder, tiers, prices, budget) => {
@@ -186,7 +206,7 @@ dash.calc('roadmap', {
       const counts = status === 'In plan' && !broken;
       if (status !== 'In plan') broken = true;
       out.push({
-        step: r.step, label: String(r.label).replace(/^\+\s*/, ''), kind: free ? 'No divines' : 'Gear', price: price, search: search, tier_key: key,
+        step: out.length + 1, ladder_step: r.step, label: String(r.label).replace(/^\+\s*/, ''), kind: free ? 'No divines' : 'Gear', price: price, search: search, tier_key: key,
         running_div: Math.round(spent * 10) / 10, status: status, reached: counts,
         dps: r.dps_map, ehp: r.ehp != null ? r.ehp : null, step_pct: step_pct,
         total_pct: base.dps_map ? Math.round((r.dps_map / base.dps_map - 1) * 1000) / 10 : null, note: r.note || ''
@@ -196,7 +216,7 @@ dash.calc('roadmap', {
   }
 });
 dash.calc('roadmap_sum', {
-  inputs: ['roadmap', 'c_ladder', 'c_tiers', 'prices', 'budget'],
+  inputs: ['roadmap', 'c_ladder_gear', 'c_tiers', 'prices', 'budget'],
   title: 'Upgrade plan summary',
   description: 'Budget, divines the plan spends, DPS before and at the last step the plan reaches with every earlier step in, and the best value single buy (gain per divine among priced gear searches that fit the budget).',
   fn: (plan, ladder, tiers, prices, budget) => {
@@ -339,7 +359,7 @@ dash.draw('rm_bud_msg', (el) => { el.textContent = rmMsg; });
 document.querySelectorAll('#rm-bud-save').forEach((btn) => btn.addEventListener('click', async () => {
   rmMsg = await saveBudget(document.querySelector('#rm-bud'), btn); dash.draw('rm_bud_msg');
 }));
-dash.draw('upg_count', (el) => { const r = rowsOf('c_upgrades'); el.textContent = r ? String(r.length) : '\u2014'; });
+dash.draw('upg_count', (el) => { const r = rowsOf('c_upgrades'); el.textContent = r ? String(r.filter((d) => !isTreeUp(d)).length) : '\u2014'; });
 
 // ----- change log
 let LOG = { f: 'all', all: false, msg: '' };
@@ -461,17 +481,7 @@ dash.draw('glance_att', (el) => {
     b.addEventListener('click', () => selectTab(tab || 'health'));
     el.append(b);
   };
-  const failing = bs.filter((b) => !b.meets);
-  if (failing.length) {
-    const b0 = failing[0], i0 = bs.indexOf(b0);
-    const v = make('span', 'nj-chip-v');
-    const s1 = make('b', null, fmtInt(b0.survived)); s1.setAttribute('data-source', 'c_bosses'); s1.setAttribute('data-field', 'survived'); s1.setAttribute('data-row', String(i0));
-    const s2 = make('b', null, fmtInt(b0.slam_target)); s2.setAttribute('data-source', 'c_bosses'); s2.setAttribute('data-field', 'slam_target'); s2.setAttribute('data-row', String(i0));
-    v.append(s1, ' of ', s2);
-    chip('nj-chip-bad', 'Pinnacle slam (' + (b0.slam_type || 'physical') + ')', v, (failing.length === bs.length ? 'Below the benchmark for every boss checked.' : 'Below the benchmark for ' + failing.map((b) => b.boss).join(', ') + '.') + (b0.fix ? ' Closest fix: ' + b0.fix + '.' : ''), 'health');
-  }
-  // the Pinnacle slam chip already shows the physical max hit, so its check is not repeated
-  ck.filter((c) => (c.status === 'warn' || c.status === 'bad') && !(failing.length && /physical hit survived|physical max hit/i.test(String(c.check)))).forEach((c) => {
+  ck.filter((c) => c.status === 'warn' || c.status === 'bad').forEach((c) => {
     const v = c.value == null ? null : make('span', 'nj-chip-v');
     if (!v) { chip(c.status === 'bad' ? 'nj-chip-bad' : 'nj-chip-warn', ATT_SHORT[c.check] || c.check, null, c.note || '', /quest/i.test(c.check) ? 'config' : 'health'); return; }
     const n = make('b', null, (typeof c.value === 'number' ? fmtInt(c.value) : String(c.value ?? '\u2014')) + (c.unit || ''));

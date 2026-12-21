@@ -141,3 +141,105 @@ document.querySelectorAll('#an-start').forEach((btn) => btn.addEventListener('cl
   document.querySelectorAll('#sec-analyse').forEach((s) => { s.hidden = true; });
   await analyseNow(M, btn, R);
 }));
+
+// Added 21 Dec 2026: Analyse opens the panel in smart mode; saving a new code starts its analysis; the version note; the welcome for friends
+document.querySelectorAll("#char-analyse").forEach(btn => btn.addEventListener("click", ev => {
+    const M = metaRow();
+    if (!M || !M.code || viewOnly() || !canRefresh(M) || M.status === "running") return;
+    ev.stopImmediatePropagation();
+    ev.preventDefault();
+    document.querySelectorAll('#sec-analyse input[name="an-mode"]').forEach(r => {
+        r.checked = r.value === "smart";
+    });
+    openAnalysePanel();
+}, true));
+
+document.querySelectorAll("#code-save").forEach(btn => btn.addEventListener("click", () => {
+    const M = metaRow(), t = document.querySelector("#code-in");
+    if (!M || !t || !t.value.trim() || viewOnly() || M.status === "running") return;
+    const mode = canRefresh(M) ? "smart" : "full";
+    openChat(M.id, M.name || (M.id === "main" ? "Eviscerate Duelist" : ""), mode);
+    const R = mode === "smart" ? {
+        mode: "smart",
+        sections: null,
+        slots: null,
+        preview: "Claude works out what changed when it starts."
+    } : {
+        mode: "full",
+        sections: null,
+        slots: null,
+        preview: ""
+    };
+    const t0 = Date.now();
+    const wait = () => {
+        if (btn.disabled && Date.now() - t0 < 6e4) {
+            setTimeout(wait, 300);
+            return;
+        }
+        if (typeof codeMsg === "string" && codeMsg.indexOf("Saved:") === 0) analyseNow(metaRow() || M, null, R);
+    };
+    setTimeout(wait, 300);
+}, true));
+
+function releaseRow() {
+    const r = rowsOf("release");
+    return r ? r.find(x => x.id === "info") || r[0] || null : null;
+}
+
+dash.draw("release_note", el => {
+    el.replaceChildren();
+    const R = releaseRow(), v = R && (R.version || R.kit_version), at = R && (R.updated_at || R.at);
+    const when = s => {
+        try {
+            return new Date(s).toLocaleDateString(undefined, {
+                day: "numeric",
+                month: "short"
+            });
+        } catch (e) {
+            return "";
+        }
+    };
+    if (isCopy()) {
+        el.append(make("span", null, v ? "Dashboard version " + when(v) + (at && at !== v ? ", updated " + when(at) : "") + ". " : "Dashboard version not recorded yet. "));
+        el.append(make("span", null, "New versions from the original arrive by themselves when you analyse, or "));
+        const b = make("a", "nj-chatlink", "update now");
+        b.href = "#";
+        b.addEventListener("click", e => {
+            e.preventDefault();
+            openCopyChat(true);
+        });
+        el.append(b, ".");
+        return;
+    }
+    if (ownerView() && v) el.append(make("span", null, "Version " + when(v) + " is the one copies get. " + (R.notes ? R.notes : "")));
+});
+
+let welcomeTries = 0;
+
+dash.draw("welcome", el => {
+    el.replaceChildren();
+    el.hidden = true;
+    if (isCopy()) return;
+    if (!setupLoaded) {
+        if (welcomeTries++ < 40) setTimeout(() => dash.draw("welcome"), 500);
+        return;
+    }
+    if (ownerView()) return;
+    el.hidden = false;
+    el.append(make("h2", "pg-h2", "Get your own copy"));
+    const ol = make("ol", "nj-welcome-steps");
+    [ [ "Make your copy", "Press the button below. A Claude chat opens with the request (it is also copied); send it. Your Claude builds your own dashboard in a few minutes and gives you its link." ], [ "Add a character", "In your copy, press Add a character and paste your Path of Building code (Import/Export Build, then Generate)." ], [ "Save and analyse", "Your Claude runs the analysis on your own account and writes it into your copy. Your characters are yours alone: nobody else sees them, and they never appear here." ], [ "Stay up to date", "Improvements from this dashboard reach your copy by themselves each time you analyse." ] ].forEach(([h, d]) => {
+        const li = document.createElement("li");
+        li.append(make("b", null, h + ": "), d);
+        ol.append(li);
+    });
+    el.append(ol);
+    const row = make("div", "nj-setctl");
+    row.append(copyBtn("Make my own copy", false, "pg-btn nj-btn"), promptBtn(false));
+    el.append(row);
+    el.append(make("p", "nj-setnote", "It needs the owner to have shared this dashboard with you by name; if they have not, your Claude will say so."));
+});
+
+document.querySelectorAll("#char-settings").forEach(b => b.addEventListener("click", () => selectTab("settings")));
+
+document.querySelectorAll("#go-tree").forEach(b => b.addEventListener("click", () => selectTab("treeups")));

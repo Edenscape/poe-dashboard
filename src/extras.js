@@ -36,7 +36,7 @@ function budgetPlan() {
   const r = rowsOf('c_upgrades');
   if (!r) return null;
   const bud = budgetDiv();
-  const cand = r.filter((d) => d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep' && !isGot(d)).map((d) => {
+  const cand = r.filter((d) => !isTreeUp(d) && d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep' && !isGot(d)).map((d) => {
     const c = costOf(d); if (!c) return null;
     const dps = typeof d.gain_map === 'number' && d.gain_map > 0 ? d.gain_map : 0;
     const ehp = typeof d.gain_ehp === 'number' && d.gain_ehp > 0 ? d.gain_ehp : 0;

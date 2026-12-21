@@ -69,6 +69,7 @@ if keep and M.get('base') and ex.get('sustainable'):
     if ws and str(ws[0]).startswith('Configured DPS'): ws[0] = w
     else: ws.insert(0, w)
     ex['warnings'] = ws; done.append('boss numbers from the boss setup (%s kept)' % flags)
+    if isinstance(det.get('kpis'), dict) and s0.get('inflation_pct') is not None: det['kpis']['inflation_pct'] = s0['inflation_pct']  # the KPI tile matches the boss setup
 
 # ---- 2. evidence on unmeasured weapon rows
 prow = {r.get('upgrade'): r for r in plan.get('rows', [])}

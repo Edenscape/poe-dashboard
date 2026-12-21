@@ -6,11 +6,13 @@ Building process, and keeps what it can from the last run. Works on Windows, mac
 
 Sections (SECTIONS, comma separated; default all). Overview always runs.
   overview  load, audit, Spirit, max hits                     always
-  gear      gear score, audit card, runes, stat weights and uniques per gear slot
+  gear      gear score, runes, stat weights and uniques per gear slot (main weapons and armour; no uniques or weights
+            for weapon-swap / set-3 slots, whose numbers are sheet artefacts, and no uniques for charms and flasks)
   skills    supports for every skill group (and Lineage candidates)
-  passives  node search, respec, both optimisers
+  passives  node search, respec
   bosses    boss checks
-  risks     fix-gaps, ablation
+  risks     ablation
+Cut 21 Dec 2026 (never used or always the same): both optimisers, the offline audit card, fix-gaps.
 Gear slots: pass slot names to run the per-slot jobs for those slots only (Smart refresh passes the slots whose item
 changed); with none, every equipped slot.
 
@@ -20,7 +22,7 @@ per module, the build it measured (a hash of the build XML and the module's argu
  - A module outside the selected sections keeps its saved result, marked stale in the index when the build moved.
 <out_dir>/run_summary.json lists what ran, what was reused, what is stale, what was kept from other slots, failures and seconds per job.
 
-Environment: SECTIONS, JOBS (workers; default: cores - 1, at most 4), FORCE=1, NO_RUNES=1 (set it when prep_build.py
+Environment: TREE (PoB's tree.json, from engine.py: lets the digest drop passives it cannot measure), SECTIONS, JOBS (workers; default: cores - 1, at most 4), FORCE=1, NO_RUNES=1 (set it when prep_build.py
 removed socketed-rune lines: the rune solver then sees empty sockets and its picks are wrong)."""
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, html
 from concurrent.futures import ThreadPoolExecutor
@@ -62,20 +64,20 @@ J = [('audit', 'overview', 300, ['pob', 'audit']), ('spirit', 'overview', 300, [
      ('nodes_dps', 'passives', 300, ['pob', 'nodes', '--mode', 'perPoint', '--stat', 'FullDPS', '--top', '10']),
      ('nodes_ehp', 'passives', 300, ['pob', 'nodes', '--mode', 'perPoint', '--stat', 'TotalEHP', '--top', '10']),
      ('respec_dps', 'passives', 300, ['pob', 'respec', '--points', '4', '--stat', 'CombinedDPS', '--cap-resists']),
-     ('optimize_dps', 'passives', 600, ['pob', 'optimize', '--goal', 'dps', '--points', '4']),
-     ('optimize_ehp', 'passives', 600, ['pob', 'optimize', '--goal', 'ehp', '--points', '4']),
      ('boss_arbiter', 'bosses', 300, ['pob', 'boss-check', 'Arbiter of Ash']), ('boss_xesht', 'bosses', 300, ['pob', 'boss-check', 'Xesht']),
-     ('fixgaps', 'risks', 300, ['pob', 'fix-gaps']), ('ablate_all', 'risks', 600, ['pob', 'ablate', '--kind', 'all', '--top', '15']),
-     ('gearscore', 'gear', 600, ['pob', 'eval-item', '--gear-score']),
-     ('auditcard', 'gear', 300, ['audit-card', '--budget', B + 'div', '--offline'])]
+     ('ablate_all', 'risks', 600, ['pob', 'ablate', '--kind', 'all', '--top', '15']),
+     ('gearscore', 'gear', 600, ['pob', 'eval-item', '--gear-score'])]
 if os.environ.get('NO_RUNES', '0') != '1':
     J.append(('runes', 'gear', 300, ['pob', 'runes', '--objective', 'balanced', '--offline-prices']))
+SWAPSET = re.compile(r'(Swap|Set \d)')  # weapon-swap and set-3 slots: PoB measures them as if you fought with them
+NO_UNIQ = re.compile(r'^(Charm|Flask)')   # unique charms and flasks never gained in any run so far
 for s in SLOTS:
+    if SWAPSET.search(s): continue
     if not NO_WEIGHTS.match(s):
         for o in ('dps', 'ehp'):
             J.append(('w_%s_%s' % (sk(s), o), 'gear', 300, ['pob', 'weights', '--equip-slot', s, '--objective', o]))
     # every unique that fits the slot, measured in place of what is there (delta has DPS, EHP and resistances)
-    J.append(('u_%s' % sk(s), 'gear', 300, ['pob', 'eval-item', '--rank-uniques', s, '--limit', '60']))
+    if not NO_UNIQ.match(s): J.append(('u_%s' % sk(s), 'gear', 300, ['pob', 'eval-item', '--rank-uniques', s, '--limit', '60']))
 for gi, gname in GROUPS:
     # every group: legal swaps (--best-swap replaces the weakest support) and a long list so lineage.py can find the
     # Lineage supports that fit the budget
@@ -100,6 +102,11 @@ for name, sec, to, args in J:
         continue
     if have and prev.get('key') == k and not FORCE: reused.append(name); prev['stale'] = False; continue
     todo.append((name, sec, to, args, k))
+for _cut in ('optimize_dps', 'optimize_ehp', 'auditcard', 'fixgaps'):
+    for _e in ('.json', '.err'):
+        try: os.remove(os.path.join(O, _cut + _e))
+        except OSError: pass
+    IDX.pop(_cut, None)
 _names = {j[0] for j in J}
 kept = sorted(nm for nm, v in IDX.items() if nm not in _names and os.path.exists(os.path.join(O, nm + '.json')))  # other slots' gear jobs, groups no longer there
 
@@ -168,7 +175,7 @@ finally:
     json.dump(IDX, open(IDX_F, 'w', encoding='utf-8'), indent=1)
 
 open(os.path.join(O, 'coverage_input.json'), 'w', encoding='utf-8').write(json.dumps({'slots': EQUIPPED, 'groups': GROUPS}))
-d = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'digest.py'), O, X], capture_output=True, text=True, encoding='utf-8', errors='replace')
+d = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'digest.py'), O, X] + ([os.environ['TREE']] if os.environ.get('TREE') else []), capture_output=True, text=True, encoding='utf-8', errors='replace')
 open(os.path.join(O, 'digest.txt'), 'w', encoding='utf-8').write(d.stdout)
 summ = {'sections': sorted(SEC), 'slots': SLOTS if sys.argv[6:] else 'all', 'workers': len(ENVS), 'ran': sorted(ran), 'reused': sorted(reused),
         'stale': sorted(stale), 'kept': kept, 'failed': sorted(failed), 'seconds': round(time.time() - T0), 'job_seconds': dict(sorted(secs.items(), key=lambda x: -x[1]))}

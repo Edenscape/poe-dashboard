@@ -21,6 +21,8 @@ from fresh import exe, load_path, tmp
 ap = argparse.ArgumentParser()
 ap.add_argument('--poe2', required=True); ap.add_argument('--out', required=True)
 ap.add_argument('--code-file'); ap.add_argument('--xml'); ap.add_argument('--prev-code-file'); ap.add_argument('--skill-group')
+ap.add_argument('--config-json', default='', help="the doc's config_json (JSON text, or @file): each key is written into the active ConfigSet")
+ap.add_argument('--quest-nodes', default='', help="quest-reward passives to put on the tree, comma separated: node or node:variantEffect (see SKILL.md, The Duelist's setup)")
 ap.add_argument('--buffs-off', default='', help="Spirit buffs the player switched off on the dashboard (the doc's buffs_off), comma separated")
 a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
 def dec(c):
@@ -59,6 +61,32 @@ if newq:
         x = x[:j] + '\n' + '\n'.join(carried) + x[j:]; fixes.append('quest choices carried over from the previous code (%d)' % len(carried))
     else:
         unread = newq
+import html as _html
+if a.quest_nodes:
+    # exports without campaign quest rewards: put the player's picks on the tree as quest nodes (with their variant)
+    qs = [q.strip() for q in a.quest_nodes.split(',') if q.strip()]
+    m = re.search(r'(<Spec [^>]*?nodes=")([^"]*)(")', x); have = [i for i in m.group(2).split(',') if i]
+    add_n = [q.split(':')[0] for q in qs if q.split(':')[0] not in have]
+    x = x[:m.start(2)] + ','.join(have + add_n) + x[m.end(2):]
+    ov = ''.join('\n\t\t\t\t<VariantOverride effectId="%s" nodeId="%s"/>' % (q.split(':')[1], q.split(':')[0]) for q in qs if ':' in q
+                 and not re.search(r'VariantOverride effectId="\d+" nodeId="%s"' % q.split(':')[0], x))
+    if ov:
+        if '<Overrides>' in x: x = x.replace('<Overrides>', '<Overrides>' + ov, 1)
+        else: x = x.replace('</Spec>', '<Overrides>' + ov + '\n</Overrides></Spec>', 1)
+    if add_n: fixes.append('quest-reward passives put on the tree (%d)' % len(add_n))
+if a.config_json:
+    cj = a.config_json[1:] if a.config_json.startswith('@') else None
+    cfgd = json.load(open(cj)) if cj else json.loads(a.config_json)
+    if isinstance(cfgd, str): cfgd = json.loads(cfgd)
+    am = re.search(r'activeConfigSet="(\d+)"', x); cid = am.group(1) if am else '1'
+    i = x.find('<ConfigSet id="%s"' % cid); i = i if i >= 0 else x.find('<ConfigSet'); j = x.find('</ConfigSet>', i); cs = x[i:j]
+    for k, v in cfgd.items():
+        ek = _html.escape(k, quote=True)
+        cs = re.sub(r'\s*<Input [^>]*name="%s"[^>]*/>' % re.escape(ek), '', cs)
+        typ = 'boolean' if isinstance(v, bool) else 'number' if isinstance(v, (int, float)) else 'string'
+        val = ('true' if v else 'false') if typ == 'boolean' else _html.escape(str(v), quote=True).replace('\n', '&#10;').replace('\t', '&#9;')
+        cs = cs.replace('>', '>\n\t\t\t<Input name="%s" %s="%s"/>' % (ek, typ, val), 1)
+    x = x[:i] + cs + x[j:]; fixes.append('config written into the build (%d settings)' % len(cfgd))
 off = [b.strip() for b in a.buffs_off.split(',') if b.strip()]
 if off:
     # the game's export cannot say which Spirit buffs are running, so the player marks them on the dashboard; a buff marked

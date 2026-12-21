@@ -15,7 +15,7 @@ const DASH_URL = 'https://claude.ai/artifact/Fa3Bx4ezu4ntCkEJmwDQeB';
 const MODE_WORD = { smart: 'a smart refresh (only what changed)', custom: 'a refresh of the sections I picked', full: 'a full analysis' };
 function analyseText(id, name, mode) {
   return 'Analyse ' + (name || 'this character') + ' (id ' + id + ') in my PoE2 characters dashboard (' + DASH_URL + ')' + (MODE_WORD[mode] ? ', as ' + MODE_WORD[mode] : '') + '. ' +
-    'Follow the analysis guide stored in that dashboard: read the document data/team/analysis_kit, write its files to a folder and follow its SKILL.md.';
+    'Follow the analysis guide kept in the original dashboard (' + ORIGIN_URL + '): read its document data/team/analysis_kit, write its files to a folder and follow its SKILL.md.';
 }
 function chatUrl(id, name, mode) { return 'https://claude.ai/new?q=' + encodeURIComponent(analyseText(id, name, mode)); }
 let lastChat = null;
@@ -346,7 +346,7 @@ dash.draw('upload_preview', (box) => {
   const P = UP.P;
   const card = make('div', 'nj-prev ob-card');
   const top = make('div', 'ob-ctop');
-  const ic = make('div', 'nj-cicon'); ic.innerHTML = '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.swords + '</svg>';
+  const ic = make('div', 'nj-cicon'); ic.innerHTML = ascArtHTML(P.asc, P.cls) || '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.swords + '</svg>';
   const idb = make('div');
   idb.append(make('div', 'nj-pname', defaultName(P)), make('div', 'nj-psub', ['Level ' + (P.level || '?'), P.asc || P.cls].filter(Boolean).join(' ')));
   top.append(ic, idb);
@@ -427,7 +427,7 @@ function buildHome(box) {
     card.type = 'button';
     card.setAttribute('aria-label', 'Open ' + c.name);
     const top = make('div', 'nj-ctop');
-    const ic = make('div', 'nj-cicon'); ic.innerHTML = '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.swords + '</svg>';
+    const ic = make('div', 'nj-cicon'); ic.innerHTML = ascArtHTML(c.asc, c.cls) || '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.swords + '</svg>';
     const id = make('div', 'nj-cid');
     id.append(make('div', 'nj-cname', c.name), make('div', 'nj-csub', ['Level ' + (c.level || '?'), c.asc || c.cls].filter(Boolean).join(' ')));
     top.append(ic, id, make('span', 'nj-cchip ' + (full || c.status === 'Analysed' ? 'nj-cchip-on' : ''), full ? 'Analysed' : c.status));
@@ -447,10 +447,6 @@ function buildHome(box) {
         cell.append(num, make('i', null, k)); st.append(cell);
       });
       card.append(st);
-    }
-    if (full && c.headline) card.append(make('div', 'nj-cnote', c.headline));
-    if (!full) {
-      card.append(make('div', 'nj-cnote', c.status === 'Analysed' ? (c.headline || 'Analysed. Open it for the findings.') : c.status === 'Analysis requested' ? 'Waiting for the analysis message to be sent in a Claude chat.' : 'Gear, gems and passives from the file. Open it and press Analyse for damage, defence and upgrade advice.'));
     }
     const foot = make('div', 'nj-cfoot', 'Code updated ' + (c.code_at ? ageText(c.code_at) : 'never') + ' \u00b7 Analysed ' + (c.analysed_at ? ageText(c.analysed_at) : 'not yet'));
     if (c.running) foot.append(' ', chip('Analysing', 'pg-c-check'));
@@ -472,7 +468,7 @@ function buildHome(box) {
       gear.type = 'button';
       gear.title = 'Settings for ' + c.name;
       gear.setAttribute('aria-label', 'Settings for ' + c.name);
-      gear.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M21.2 12h-2.6M5.4 12H2.8M18.5 5.5l-1.8 1.8M7.3 16.7l-1.8 1.8M18.5 18.5l-1.8-1.8M7.3 7.3 5.5 5.5"/><circle cx="12" cy="12" r="6.4"/></svg>';
+      gear.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7c-.1-.6-.1-1.2 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 7.1a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" transform="translate(0 1.5)"/></svg>';
       gear.addEventListener('click', () => { const id = full ? null : c.id; rememberChar(id); setChar(id); selectTab('settings'); showView('char'); });
       wrap.append(gear);
     }
@@ -537,7 +533,7 @@ dash.draw('basic_view', (box) => {
     return;
   }
   const head = make('header', 'nj-head');
-  const pt = make('div', 'nj-portrait'); pt.innerHTML = '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.swords + '</svg>';
+  const pt = make('div', 'nj-portrait'); pt.innerHTML = ascArtHTML(row.asc, row.cls) || '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.swords + '</svg>';
   const idb = make('div', 'nj-id');
   idb.append(make('p', 'nj-league', (row.analysis && Array.isArray(row.analysis.findings)) ? 'Analysed' : 'Basic details'), make('h1', 'nj-name', row.name),
     make('p', 'nj-class', ['Level ' + (row.level || '?'), row.asc || row.cls].filter(Boolean).join(' ')),

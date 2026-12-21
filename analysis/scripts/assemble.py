@@ -155,7 +155,8 @@ for c in checks:
 
 rk = {'critical': 0, 'high': 1, 'medium': 2, 'info': 3}
 clip = lambda t, n: (lambda s: s if len(s) <= n else s[:n].rsplit(' ', 1)[0].rstrip(' ,;:.') + '\u2026')(' '.join(str(t).split()))
-risks = [{'severity': r['severity'], 'title': r['title'], 'summary': clip(r['summary'], 260), 'mitigation': clip(r.get('mitigation', ''), 200)} for r in sorted(H['rip_risks'], key=lambda r: rk.get(r['severity'], 9))]
+GENERIC = re.compile(r'Item Rarity|Charm Slots|Bonded Runes|Sekhemas|Corrupted Blood 2x|Unmodeled PoB2 mechanic|Inactive Bonded|Thin Elemental Resist Overcap', re.I)  # not about this build
+risks = [{'severity': r['severity'], 'title': r['title'], 'summary': clip(r['summary'], 260), 'mitigation': clip(r.get('mitigation', ''), 200)} for r in sorted(H['rip_risks'], key=lambda r: rk.get(r['severity'], 9)) if not GENERIC.search(r['title'])]
 if SETS and attr_ok: risks = [r for r in risks if not r['title'].startswith('Unmet Attribute Requirements')]
 
 vs = {x['skill_name']: round(x['value_score']) for x in S['selected_skills']}
@@ -191,8 +192,6 @@ subprocess.run([sys.executable, '-X', 'utf8', os.path.join(here, 'extras_summary
 EX = json.load(open(os.path.join(a.mods, 'extra.json')))
 if not os.path.exists(os.path.join(a.mods, 'runes.json')):  # runes not run (socketed runes were stripped): drop rune stages too
     EX['runes'] = []
-    for o in EX.get('optimize', []): o['changes'] = [c for c in o['changes'] if not c.startswith('runes')]; o['dps_pct'] = o['ehp_pct'] = None
-    EX['optimize'] = [o for o in EX.get('optimize', []) if o['changes']]
 EX['contributions'] = [c for c in EX.get('contributions', []) if c.get('kind') != 'node']
 
 K = {'sheet_dps': round(sheet, 1), 'sustainable_dps': round(sus, 1), 'inflation_pct': round(A['dps_inflation_pct'], 1), 'life': L['life'], 'es': L['energy_shield'], 'ehp': round(ehp, 1),

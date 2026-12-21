@@ -677,14 +677,14 @@ if (tmFind) {
 const TABS = Array.from(document.querySelectorAll('.nj-tabbtn'));
 /* Five tabs. Build ('health') holds the health checks, PoB config, and this character's own settings; older links
    to the config or settings tabs open Build at that part. */
-const TAB_ALIAS = { config: ['health', 'sec-config'], settings: ['health', 'sec-charset'], update: ['health', null] };
+const TAB_ALIAS = { config: ['charset', 'sec-config'], settings: ['charset', 'sec-charset'], update: ['health', null], treeups: ['upgrades', 'sec-treeups'] };
 function selectTab(id) {
   const al = TAB_ALIAS[id]; let jump = null;
   if (al) { id = al[0]; jump = al[1]; }
   TABS.forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
   document.querySelectorAll('.nj-tab').forEach((t) => { const on = t.dataset.tab === id; t.classList.toggle('on', on); t.hidden = !on; });
   if (id === 'tree') { tmDraw(); dash.draw('tm_find_msg'); }
-  if (jump) { const el = document.getElementById(jump); if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
+  if (jump) { const el = document.getElementById(jump); if (el && el.tagName === 'DETAILS') el.open = true; if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
 }
 TABS.forEach((b, i) => {
   b.addEventListener('click', () => selectTab(b.dataset.tab));

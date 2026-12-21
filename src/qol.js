@@ -354,7 +354,7 @@ function uniqChips(d, texts) {
 }
 
 // ----- Arrange the Overview tab: hide sections or move them, per character (saved in your settings)
-const OV_SECS = [['sec-glance', 'At a glance'], ['sec-donext', 'Do next'], ['sec-boss', 'Before a boss'], ['sec-progress', 'Progress'], ['kpis', 'Headline numbers'], ['sec-gear', 'Equipment'], ['sec-res', 'Stats'], ['sec-defence', 'The biggest hit you survive']];
+const OV_SECS = [['sec-glance', 'At a glance'], ['kpis', 'Headline numbers'], ['sec-nextup', 'Next upgrades'], ['sec-progress', 'Progress']];
 function ovLayout() {
   const c = charSet() || {};
   const hide = Array.isArray(c.ov_hide) ? c.ov_hide : [];
@@ -423,7 +423,7 @@ dash.draw('value_chart', (el) => {
   const r = rowsOf('c_upgrades');
   el.replaceChildren();
   if (!r) { el.textContent = '\u2014'; return; }
-  const pts = r.filter((d) => d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep').map((d) => {
+  const pts = r.filter((d) => !isTreeUp(d) && d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep').map((d) => {
     const c = costOf(d); if (!c) return null;
     const dps = typeof d.gain_map === 'number' ? d.gain_map : null, ehp = typeof d.gain_ehp === 'number' ? d.gain_ehp : null;
     const y = dps != null && dps > 0 ? dps : ehp != null && ehp > 0 ? ehp : null;

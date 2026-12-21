@@ -1,3 +1,5 @@
+// asc_art.js (loaded before this script) defines ascArtHTML; a copy without it falls back to the outline icons
+window.ascArtHTML = window.ascArtHTML || function () { return null; };
 const fmtInt = d3.format(',.0f');
 const fmtDec = d3.format('.1f');
 const signPct = (v) => (v > 0 ? '+' : v < 0 ? '-' : '') + fmtDec(Math.abs(v)) + '%';
@@ -28,7 +30,7 @@ const ACCENTS = {
   frost: ['#56c6f7', '#1ea7e8', '#b3e6fd', '#03131c'], ember: ['#fb8a3c', '#ea6a12', '#fdc39b', '#1c0a02'],
   arcane: ['#b8a1fb', '#8b6cf4', '#ddd2fe', '#130b27'], crimson: ['#f76680', '#e11d48', '#fdb2c0', '#1f0309'],
 };
-const TAB_KEYS = ['overview', 'upgrades', 'skills', 'tree', 'health'];
+const TAB_KEYS = ['overview', 'upgrades', 'skills', 'tree', 'health', 'charset'];
 const ACCENT_NAMES = { emerald: 'Emerald', gold: 'Gold', frost: 'Frost', ember: 'Ember', arcane: 'Arcane', crimson: 'Crimson' };
 function accentOf(key) { return Object.prototype.hasOwnProperty.call(ACCENTS, key) ? key : 'emerald'; }
 function setAccentVars(el, key) { const a = ACCENTS[accentOf(key)]; ['--acc', '--acc-2', '--acc-hi', '--acc-ink'].forEach((v, i) => el.style.setProperty(v, a[i])); }
@@ -238,7 +240,7 @@ dash.calc('gains', {
 });
 
 dash.calc('steps', {
-  inputs: ['c_ladder'],
+  inputs: ['c_ladder_gear'],
   title: 'Gain of each ladder step',
   description: 'Percent change in mapping DPS from the previous step.',
   fn: (ladder) => ladder.map((r, i) => ({
@@ -359,7 +361,9 @@ dash.draw('upg_body', (tb) => {
   const hideIt = hideDone();
   const fk = focusKey(), offF = (d) => ((fk === 'map' && d.fits === 'boss') || (fk === 'boss' && d.fits === 'map') ? 1 : 0);
   r.slice().sort((a, b) => offF(a) - offF(b)).forEach((d) => {
-    if (!upgShown(d)) return;
+    const tk = tb.dataset.kind === 'tree';
+    if (isTreeUp(d) !== tk) return;
+    if (!tk && !upgShown(d)) return;
     if (hideIt && UPG_F !== 'Keep' && (d.cost === 'Done' || d.cost === 'Skip')) return;
     const tr = make('tr', d.do_now ? 'pg-hot' : (d.cost === 'Skip' || d.cost === 'Done') ? 'pg-skip' : '');
     tr.append(make('td', 'pg-num', String(d.rank)));
@@ -472,8 +476,15 @@ const ART_BY_BASE = { 'greatsword': 'greatsword', 'ornate plate': 'body', 'bolst
 // picture for an item: matched by its name first, then its base type; anything else keeps the outline icon
 function artFor(it) {
   if (settingsNow().plain_icons === true) return null;
-  const n = String(it.name || '').toLowerCase(), b = String(it.base || '').toLowerCase();
-  if (!n || n === b) return null; // an empty slot is only a placeholder name, so it keeps the outline
+  const n = String(it.name || '').toLowerCase().replace(/[\u2019\x60]/g, "'"), b = String(it.base || '').toLowerCase();
+  if (!n) return null;
+  // uploaded art (asc_art.js): exact name, then base, then the longest key the name or base contains
+  const IA = window.ITEM_ART || {};
+  if (IA[n]) return IA[n];
+  if (IA[b]) return IA[b];
+  const ik = Object.keys(IA).filter((k) => n.indexOf(k) >= 0 || b.indexOf(k) >= 0).sort((x, y) => y.length - x.length)[0];
+  if (ik) return IA[ik];
+  if (n === b) return null; // an empty slot is only a placeholder name, so it keeps the outline
   const hit = Object.keys(ART_BY_NAME).find((k) => n.indexOf(k) >= 0);
   const key = hit ? ART_BY_NAME[hit] : ART_BY_BASE[b];
   return key && ART[key] ? ART[key] : null;
@@ -496,7 +507,8 @@ dash.draw('head_sub', (el) => {
   el.textContent = [lvl, p[1]].filter(Boolean).join(' ');
 });
 dash.draw('portrait', (el) => {
-  el.innerHTML = '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.swords + '</svg>';
+  const pr = el.closest('#view-char') ? (rowsOf('roster') || []).find((x) => x.id === charKey()) : null;
+  el.innerHTML = (pr && ascArtHTML(pr.asc, pr.cls)) || '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.swords + '</svg>';
 });
 
 dash.draw('stats_panel', (el) => {
@@ -919,7 +931,7 @@ function barRows(box, items, opts) {
 }
 
 dash.draw('ladder_bars', (box) => {
-  const r = rowsOf('c_ladder'), st = rowsOf('steps');
+  const r = rowsOf('c_ladder_gear'), st = rowsOf('steps');
   if (!r || !st) { box.replaceChildren(make('span', 'pg-err', 'The DPS ladder did not load.')); return; }
   const max = d3.max(r, (d) => d.dps_map);
   const items = r.map((d, i) => {
@@ -937,7 +949,7 @@ dash.draw('ladder_bars', (box) => {
         : d.label + ': ' + fmtInt(d.dps_map) + ' mapping, ' + fmtInt(d.dps_boss) + ' on a Pinnacle boss. ' + d.note + ' Cost: ' + d.cost + '.'
     };
   });
-  barRows(box, items, { max, source: 'c_ladder', field: 'dps_map' });
+  barRows(box, items, { max, source: 'c_ladder_gear', field: 'dps_map' });
 });
 
 dash.draw('def_bars', (box) => {

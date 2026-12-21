@@ -73,7 +73,7 @@ const PC_STEPS = [
   ['Install uv', 'uv installs Python and poe2brain\u2019s other parts for you. Skip if uv --version prints a version.', 'powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"'],
   ['Close PowerShell and open it again', 'So it finds Git and uv.', null],
   ['Download poe2brain', 'It goes in a poe2-analysis folder in your user folder, where the analysis looks for it.', 'git clone https://github.com/lifan-builds/poe2brain.git $HOME\\poe2-analysis\\poe2brain; cd $HOME\\poe2-analysis\\poe2brain; uv sync'],
-  ['Set it up', 'Choose the international realm when it asks. The second line downloads the Path of Building engine; no compiler needed.', 'uv run poe2 init; uv run poe2 bootstrap pob2'],
+  ['Set it up', 'The first line sets the international realm in English. The second line downloads the Path of Building engine; no compiler needed.', 'uv run poe2 init international --lang en; uv run poe2 bootstrap pob2'],
   ['Check it works', 'It lists what is ready. Path of Building and the game data should show as ready.', 'uv run poe2 doctor'],
   ['Let Claude use it', 'In the Claude desktop app, open a chat, choose Add folder from the + menu and pick the poe2-analysis folder in your user folder. When an analysis first asks to run commands on your computer, allow it. Your PC needs to be on, with the desktop app open, when you press Analyse.', null],
 ];
