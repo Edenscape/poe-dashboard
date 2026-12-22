@@ -1,7 +1,7 @@
 {
  "version": "2026.12.22.4",
  "date": "22 Dec 2026",
- "notes": "Crafting fix: essences, alloys and desecrated mods now count for what they really roll, so plans no longer promise +4 or +5 skill levels from an essence that gives +3. Each kind of + skill level has its own tiers. Hybrid mods are now read properly: plain Ctrl+C merges them with other mods, and the page works out which mods add up to the lines and says when another reading fits (Ctrl+Alt+C is exact). Sorting plans by return or profit now remembers your choice and asks for the sale price it needs.",
+ "notes": "Crafting fix: essences, alloys and desecrated mods now count for what they really roll, so plans no longer promise +4 or +5 skill levels from an essence that gives +3. Each kind of + skill level has its own tiers. Hybrid mods are now read properly: plain Ctrl+C merges them with other mods, and the page works out which mods add up to the lines and says when another reading fits (Ctrl+Alt+C is exact). Sorting plans by return or profit now remembers your choice and asks for the sale price it needs. The item view lists implicit, prefixes and suffixes separately with open slots for each, and recognises the implicit even when the text does not label it. Bases that change the slot count (Dusk, Gloam, Penumbra, Tenebrous, Lament and others) are now planned with their real prefix and suffix limits.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

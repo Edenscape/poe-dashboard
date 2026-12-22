@@ -286,7 +286,14 @@ Unrevealed Prefix Modifier (desecrated)
       for (const t of S.targets) { const r = ENG.resolveTarget(STATE.slug, t.fam, t.maxTier); if (r.ids.size) TARGETS.push(r); }
     }
   }
-  function modLabel(x) { return esc(x.text || (x.m ? nameOf(x.m.fam, STATE ? STATE.slug : '') + ' (T' + x.m.tier + ')' : '')); }
+  /** A mod line without the roll ranges Ctrl+Alt+C adds. */
+  const noRange = t => String(t || '').replace(/(\d)\([+-]?\d+(?:\.\d+)?-[+-]?\d+(?:\.\d+)?\)/g, '$1');
+  function modLabel(x) { return esc(noRange(x.text) || (x.m ? nameOf(x.m.fam, STATE ? STATE.slug : '') + ' (T' + x.m.tier + ')' : '')); }
+  /** The item's mods as menu entries under Prefixes and Suffixes; the value is the mod's place on the item. */
+  function sideOpts(keep, sel) {
+    const L = (INFO.mods || []).map((x, i) => ({ x, i, sd: x.m ? x.m.side : x.side || 'suffix' })).filter(o => keep(o.x));
+    return ['prefix', 'suffix'].map(sd => { const G = L.filter(o => o.sd === sd); return G.length ? `<optgroup label="${sd === 'prefix' ? 'Prefixes' : 'Suffixes'}">${G.map(o => `<option value="${o.i}"${o.i === sel ? ' selected' : ''}>${esc(noRange(o.x.text))}</option>`).join('')}</optgroup>` : ''; }).join('');
+  }
   function renderItem() {
     const v = $('#item-view');
     // until there is an item, only the paste box shows
@@ -298,17 +305,24 @@ Unrevealed Prefix Modifier (desecrated)
     const sat = x => TARGETS.some(t => x.m && t.ids.has(x.m.id));
     const open = STATE && STATE.rarity === 'rare' ? Math.max(0, INFO.base.mp + INFO.base.ms - INFO.mods.length) : null;
     let h = `<div class="it-head"><b>${esc(INFO.name && INFO.rarity !== 'normal' ? INFO.name + ', ' : '')}${esc(INFO.base.n)}</b><span class="note">${esc((INFO.rarity || 'rare').replace(/^./, c => c.toUpperCase()))} · item level ${INFO.ilvl}${open ? ` · ${open} open slot${open === 1 ? '' : 's'}` : ''}</span></div>`;
+    const line = x => !x.m ? `<tr><td>${esc(x.text)}</td><td>?</td><td><span class="pill warn">unrevealed</span></td></tr>`
+      : `<tr><td>${modLabel(x)}</td><td class="num">T${x.m.tier}</td><td>${x.fr ? '<span class="pill acc">fractured</span> ' : ''}${x.de ? '<span class="pill">desecrated</span> ' : ''}${x.cr ? '<span class="pill acc" title="From an essence or alloy. An item can hold one at a time">essence slot</span> ' : ''}${sat(x) ? '<span class="pill good">target</span>' : ''}</td></tr>`;
+    const head = (cls, t, note) => `<tr class="grp"><th colspan="3"><span class="${cls}">${t}</span>${note ? ` <span class="note">${note}</span>` : ''}</th></tr>`;
+    const plainRow = x => `<tr><td colspan="3">${esc(noRange(x.text))}</td></tr>`;
+    const imp = INFO.implicits.length ? head('side-i', 'Implicit', 'comes with the base, takes no slot') + INFO.implicits.map(plainRow).join('') : '';
+    const ext = INFO.extras.length ? head('side-i', INFO.extras.every(x => x.kind === 'rune') ? 'Runes' : INFO.extras.every(x => x.kind === 'enchant') ? 'Enchantments' : 'Runes and enchantments', 'take no slot') + INFO.extras.map(plainRow).join('') : '';
     if (INFO.mods.length) {
-      h += '<div class="scroll"><table class="it-mods"><tbody>';
-      for (const x of INFO.mods) {
-        if (!x.m) { h += `<tr><td>${esc(x.text)}</td><td>?</td><td><span class="pill warn">unrevealed</span></td></tr>`; continue; }
-        h += `<tr><td>${sideTag(x.m.side)} ${modLabel(x)}</td><td class="num">T${x.m.tier}</td><td>${x.fr ? '<span class="pill acc">fractured</span> ' : ''}${x.de ? '<span class="pill">desecrated</span> ' : ''}${x.cr ? '<span class="pill acc" title="From an essence or alloy. An item can hold one at a time">essence slot</span> ' : ''}${sat(x) ? '<span class="pill good">target</span>' : ''}</td></tr>`;
+      h += '<div class="scroll"><table class="it-mods"><tbody>' + imp;
+      const at = x => x.m ? x.m.side : x.side || (S.reveal || {}).side || 'suffix';
+      for (const [sd, t, cls, n] of [['prefix', 'Prefixes', 'side-p', INFO.base.mp], ['suffix', 'Suffixes', 'side-s', INFO.base.ms]]) {
+        const L = INFO.mods.filter(x => at(x) === sd), max = INFO.rarity === 'magic' ? Math.min(1, n) : n;
+        h += head(cls, t, `${L.length} of ${max}${L.length < max ? ` · ${max - L.length} open` : ' · full'}`) + L.map(line).join('');
       }
-      h += '</tbody></table></div>';
+      h += ext + '</tbody></table></div>';
       if (INFO.unsure) h += `<p class="note"><b>More than one reading fits this item.</b> A plain copy merges hybrid mods with others of the same stat, so this is the likeliest one (about ${Math.max(1, Math.round(INFO.unsure.p * 100))}% sure). It could instead have ${INFO.unsure.alt.map(esc).join(', ') || 'one mod fewer'}. Copy it with Ctrl+Alt+C to be exact.</p>`;
       // the copied text may not say which mod came from an essence, so it can be set by hand
-      if (STATE && STATE.rarity === 'rare' && !INFO.corrupted) { const ci = INFO.mods.findIndex(x => x.cr); h += `<label class="f inline ess-pick">Essence or alloy mod on it <select id="it-ess"><option value="-1">None</option>${INFO.mods.map((x, i) => (x.m ? `<option value="${i}"${i === ci ? ' selected' : ''}>${esc(x.text)}</option>` : '')).join('')}</select></label>`; }
-    } else h += '<p class="note">No explicit modifiers yet.</p>';
+      if (STATE && STATE.rarity === 'rare' && !INFO.corrupted) { const ci = INFO.mods.findIndex(x => x.cr); h += `<label class="f inline ess-pick">Essence or alloy mod on it <select id="it-ess"><option value="-1">None</option>${sideOpts(x => x.m, ci)}</select></label>`; }
+    } else h += (imp || ext ? `<div class="scroll"><table class="it-mods"><tbody>${imp}${ext}</tbody></table></div>` : '') + '<p class="note">No prefixes or suffixes yet.</p>';
     if (INFO.mods.some(x => !x.m)) {
       const rv = S.reveal || {}; const noSide = INFO.mods.some(x => !x.m && !x.side);
       const bones = ENG.bonesFor(INFO.slug).filter(b0 => !(b0.maxIlvl != null && INFO.ilvl > b0.maxIlvl));
@@ -1104,7 +1118,7 @@ Unrevealed Prefix Modifier (desecrated)
       const T = tbl.fams.filter(isT), O = tbl.fams.filter(f => !isT(f));
       return (T.length ? `<optgroup label="Targets (a hit)">${T.map(row).join('')}</optgroup>` : '') + `<optgroup label="Other mods (a miss)">${O.map(row).join('')}</optgroup>`;
     };
-    const remOpt = () => (INFO.mods || []).map((x, i) => ({ x, i })).filter(({ x }) => !x.fr && x.text).map(({ x, i }) => `<option value="${i}">${esc(x.text)}</option>`).join('');
+    const remOpt = () => sideOpts(x => !x.fr && x.text);
     const adds = ['exalt', 'augment', 'regal', 'transmute'].includes(kind), chaos = kind === 'chaos', annul = kind === 'annul';
     const twoAdds = adds && fl.greaterExalt;
     let form = '';

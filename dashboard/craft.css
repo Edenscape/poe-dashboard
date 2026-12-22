@@ -40,6 +40,7 @@
 .cr .trow select{width:100%}
 .cr .side-p{color:#6aa6e8}
 .cr .side-s{color:#d88a5c}
+.cr .side-i{color:#a9a3c9}
 .cr .plan{border:1px solid var(--line);border-radius:8px;background:var(--surface);padding:12px 14px}
 .cr .plan+.plan{margin-top:10px}
 .cr .plan.top1{border-color:var(--accent)}
@@ -156,6 +157,9 @@
 .cr #example-note,.cr #item-view>.note{margin:8px 0 0}
 .cr .it-head{display:flex;flex-direction:column;margin:12px 0 4px}
 .cr .it-mods td{padding:4px 0}
+.cr .it-mods .grp th{padding:10px 0 2px;text-align:left;font-size:13px;font-weight:600;border:0;background:none;text-transform:none;letter-spacing:0}
+.cr .it-mods .grp:first-child th{padding-top:4px}
+.cr .it-mods .grp .note{font-weight:400}
 .cr .it-mods td+td{padding-left:10px;white-space:nowrap}
 .cr .it-mods tr:last-child td{border-bottom:0}
 .cr .trow{display:grid;grid-template-columns:minmax(0,1fr) 92px auto;gap:2px 6px;align-items:center;margin-bottom:8px}
