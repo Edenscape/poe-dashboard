@@ -173,7 +173,8 @@ function tmPlan(rows, ups) {
   TM_PLAN.rows = rows; TM_PLAN.ups = ups; TM_PLAN.out = out;
   return out;
 }
-function tmShown(rows){return TM.plan==="rec"?tmPlan(rows,rowsOf("c_upgrades")||[]).rows:rows}dash.draw('tm_plan_msg', (el) => {
+function tmShown(rows) { return TM.plan === 'try' && window.liveTree ? window.liveTree(rows) : TM.plan === 'rec' ? tmPlan(rows, rowsOf('c_upgrades') || []).rows : rows; }
+dash.draw('tm_plan_msg', (el) => {
   const rows = rowsOf('c_treemap');
   if (!rows) { el.textContent = ''; return; }
   if (TM.plan !== 'rec') { el.textContent = 'Your tree as saved. Switch to Recommended to see the passive changes your upgrade list marks to do now.'; return; }
@@ -257,6 +258,8 @@ function tmMount(el) {
       sub.append(dot, make('span', null, n.kind + ' \u00b7 ' + tmSetName(n.taken)));
       tip.append(sub);
       String(n.effect).split(' / ').filter(Boolean).forEach((l) => tip.append(make('div', 'tm-tl', l)));
+      const lt = TM.plan === 'try' && !n.asc && window.liveNodeText ? window.liveNodeText(n.id, n.taken) : '';
+      if (lt) tip.append(make('div', 'tm-tl tm-live', lt));
     }
     tip.hidden = false;
     const tw = tip.offsetWidth, th = tip.offsetHeight;
@@ -310,6 +313,7 @@ function tmMount(el) {
       const n = m.pick(e.clientX - r.left, e.clientY - r.top);
       m.sel = n && n !== m.sel ? n : null;
       m.hover = m.sel ? null : m.hover;
+      if (n && TM.plan === 'try' && window.liveNode) { m.sel = null; m.tipNode = null; window.liveNode(n.id, n.asc); }
       m.schedule(); m.showTip();
     }
     if (m.ptrs.size === 0) down = null;
@@ -644,9 +648,10 @@ function tmGoTo(id, asc) {
 }
 document.querySelectorAll('[data-tmplan]').forEach((b) => {
   b.addEventListener('click', () => {
-    TM.plan = b.dataset.tmplan === 'rec' ? 'rec' : 'cur';
+    TM.plan = ['rec', 'try'].indexOf(b.dataset.tmplan) >= 0 ? b.dataset.tmplan : 'cur';
     tmSync();
     tmDraw(); dash.draw('tm_plan_msg'); dash.draw('tree_picks'); dash.draw('tm_find_msg');
+    dash.draw('try_treemsg');
   });
 });
 document.querySelectorAll('[data-tmshow]').forEach((b) => {

@@ -5,7 +5,6 @@ async function setupLoad() {
   try {
     const user = await claude.use('user');
     // no user here: the dashboard is open from its public link (signed out, or not shared with this person by name)
-    window.__njPublic = !user;
     if (user) {
       let w = null;
       try { w = await user.can('data.write'); } catch (e) { w = null; }
@@ -24,7 +23,7 @@ async function setupLoad() {
   } catch (e) { /* the checklist still shows, unticked */ }
   setupLoaded = true;
   dash.draw('setup_list');
-  dash.draw('own_copy');
+  dash.draw('app_panel');
   if (ownerView()) { try { dash.refresh('maindoc'); } catch (e) { /* the Duelist shows on the next refresh */ } }
   else if (VIEW === 'char' && !activeChar()) showView('home');
 }
@@ -100,118 +99,7 @@ function pcGuide() {
   return d;
 }
 
-// ----- Ask for advice: a short chat about the character on screen -----
-// Answers on the page when this dashboard may ask Claude (the "sample" capability); otherwise it opens a Claude chat
-// with the question and the character's numbers already written, the way Analyse does.
-const ASK = { char: null, turns: [], busy: false, note: '', ctrl: null, sample: undefined };
-function askCharName() {
-  const r = rowsOf('c_run');
-  return (r && r[0] && r[0].name) || 'this character';
-}
-function askContext() {
-  const run = (rowsOf('c_run') || [])[0] || {}, up = rowsOf('c_upgrades') || [], ck = rowsOf('c_checks') || [], sk = rowsOf('c_skills') || [];
-  const f = (v) => (v == null || v === '' ? '?' : typeof v === 'number' ? fmtInt(v) : String(v));
-  const lines = [];
-  lines.push('Character: ' + f(run.name) + ' (' + f(run.class_line) + ').');
-  lines.push('Sustainable boss DPS ' + f(run.sus_dps) + ', sheet DPS ' + f(run.sheet_dps) + ', life ' + f(run.life) + ', EHP ' + f(run.ehp) + ', max Spirit ' + f(maxSpirit()) + '.');
-  if (run.basis) lines.push('How the numbers were measured: ' + String(run.basis).slice(0, 400));
-  lines.push('Divine budget: ' + f(budgetDiv()) + ' div. Gear advice must be cost-effective for that budget, and trade caps are caps, not prices.');
-  const warn = ck.filter((c) => c.status === 'warn' || c.status === 'bad').map((c) => c.check + ' ' + f(c.value) + (c.unit || '') + (c.target != null ? ' of ' + f(c.target) : '') + (c.note ? ' (' + String(c.note).slice(0, 90) + ')' : ''));
-  if (warn.length) lines.push('Health checks to watch: ' + warn.join('; ') + '.');
-  const spirit = sk.filter((s) => (s.spirit_saved || 0) > 0).map((s) => s.skill + ' ' + s.spirit_saved);
-  if (spirit.length) lines.push('Spirit buffs running: ' + spirit.join(', ') + '.');
-  const main = sk.find((s) => /main/i.test(String(s.kind || '')));
-  if (main && main.supports) lines.push('Main skill ' + main.skill + ' with ' + main.supports + '.');
-  const top = up.filter((u) => !/^(Done|Skip|Keep)$/.test(String(u.cost))).slice(0, 8).map((u) => '#' + u.rank + ' ' + u.upgrade + ' [' + u.cost + '] ' + (u.gain_boss != null ? '+' + fmtDec(u.gain_boss) + '% DPS' : '') + (u.gain_ehp ? ', ' + fmtDec(u.gain_ehp) + '% EHP' : ''));
-  if (top.length) lines.push('Ranked upgrades from the analysis: ' + top.join('; ') + '.');
-  return lines.join('\n');
-}
-const ASK_RULES = 'You are helping a Path of Exile 2 player with the character below, using the numbers from their dashboard (Path of Building through poe2brain). '
-  + 'Answer the question directly and briefly, in plain words, using these numbers. Count a combat condition only if the build reliably keeps it up in boss fights. '
-  + 'Do not call a passive, gem or line useless just because Path of Building shows no change: it may be conditional. When you name auras or Spirit skills, check them against the max Spirit and say which to run. '
-  + 'Keep gear picks inside the divine budget and say what to keep on the item. Never quote a price as fact: the dashboard has no live prices. If the numbers cannot answer it, say what would need measuring (press Analyse).';
-async function askSample() {
-  if (ASK.sample !== undefined) return ASK.sample;
-  try { ASK.sample = await claude.use('sample'); } catch (e) { ASK.sample = null; }
-  return ASK.sample;
-}
-function askChatUrl(q) {
-  const text = 'Advice for ' + askCharName() + ' from my PoE2 characters dashboard.\n\n' + q + '\n\n' + askContext();
-  return 'https://claude.ai/new?q=' + encodeURIComponent(text.slice(0, 3500));
-}
-async function askSend() {
-  const box = document.querySelector('#ask-q');
-  const q = box ? box.value.trim() : '';
-  if (!q || ASK.busy) return;
-  if (ASK.char !== charKey()) { ASK.char = charKey(); ASK.turns = []; }
-  const sample = await askSample();
-  if (!sample) {
-    // no Claude calls from this page: hand the question to a Claude chat, with the character's numbers in it
-    let w = null;
-    try { w = window.open(askChatUrl(q), '_blank', 'noopener'); } catch (e) { w = null; }
-    ASK.note = w ? 'Opened a Claude chat with your question and this character\u2019s numbers in it.' : 'Your browser blocked the new tab. Allow pop-ups for this page and press Ask again.';
-    dash.draw('ask_note');
-    return;
-  }
-  ASK.turns.push({ role: 'user', content: q, shown: q });
-  ASK.turns.push({ role: 'assistant', content: '', shown: 'Thinking\u2026', live: true });
-  ASK.busy = true; ASK.note = ''; if (box) { box.value = ''; box.style.height = 'auto'; }
-  dash.draw('ask_log'); dash.draw('ask_note');
-  const msgs = ASK.turns.slice(0, -1).map((t, i) => ({ role: t.role, content: i === 0 ? ASK_RULES + '\n\n' + askContext() + '\n\nQuestion: ' + t.content : t.content }));
-  const last = ASK.turns[ASK.turns.length - 1];
-  ASK.ctrl = new AbortController();
-  try {
-    const r = await sample(msgs, { modelTier: 'default', cache: false, signal: ASK.ctrl.signal, onText: ({ text }) => { last.shown = text; dash.draw('ask_log'); } });
-    last.content = last.shown = r.text + (r.truncated ? '\n\n(The answer was cut short.)' : '');
-  } catch (e) {
-    const code = e && e.code;
-    last.content = last.shown = (e && e.text) || '';
-    if (!last.shown) ASK.turns.splice(-2, 2);
-    ASK.note = code === 'not_granted' ? 'This dashboard is not allowed to ask Claude here. Press Ask again to open a Claude chat instead.'
-      : code === 'rate_limited' ? 'Claude is busy for you right now. Try again in a minute.'
-      : code === 'cancelled' ? 'Stopped.' : 'No answer: ' + ((e && e.message) || 'unknown error');
-    if (code === 'not_granted') ASK.sample = null;
-    if (box && !box.value && !last.shown) box.value = q;
-  }
-  last.live = false; ASK.busy = false; ASK.ctrl = null;
-  dash.draw('ask_log'); dash.draw('ask_note');
-}
-dash.draw('ask_log', (el) => {
-  el.replaceChildren();
-  const mine = ASK.char === charKey(); // another character's chat is not shown here
-  if (mine) ASK.turns.forEach((t) => {
-    const b = make('div', 'nj-ask-msg nj-ask-' + t.role + (t.live ? ' nj-ask-live' : ''));
-    b.append(make('span', 'nj-ask-who', t.role === 'user' ? 'You' : 'Claude'), make('div', 'nj-ask-text', t.shown));
-    el.append(b);
-  });
-  document.querySelectorAll('.nj-ask-hello').forEach((h) => { h.hidden = mine && ASK.turns.length > 0; });
-  el.scrollTop = el.scrollHeight;
-});
-function askOpen(open) {
-  document.querySelectorAll('#ask-panel').forEach((p) => { p.hidden = !open; });
-  document.querySelectorAll('#ask-open').forEach((b) => b.setAttribute('aria-expanded', open ? 'true' : 'false'));
-  if (open) { const q = document.querySelector('#ask-q'); if (q) setTimeout(() => q.focus(), 0); }
-  else { const b = document.querySelector('#ask-open'); if (b) b.focus(); }
-}
-document.querySelectorAll('#ask-open').forEach((b) => b.addEventListener('click', () => askOpen(true)));
-document.querySelectorAll('#ask-close').forEach((b) => b.addEventListener('click', () => askOpen(false)));
-document.querySelectorAll('#ask-panel').forEach((p) => p.addEventListener('keydown', (e) => { if (e.key === 'Escape') askOpen(false); }));
-document.querySelectorAll('#ask-q').forEach((q) => q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(120, q.scrollHeight) + 'px'; }));
-dash.draw('ask_note', (el) => {
-  el.textContent = ASK.note || (ASK.sample === null ? 'Ask opens a Claude chat with your question and this character\u2019s numbers in it.' : 'Answers use the numbers on this page; nothing is measured again. Press Analyse for new numbers.');
-});
-document.querySelectorAll('#ask-go').forEach((b) => b.addEventListener('click', () => { askSend(); }));
-document.querySelectorAll('#ask-clear').forEach((b) => b.addEventListener('click', () => {
-  if (ASK.ctrl) ASK.ctrl.abort();
-  ASK.turns = []; ASK.note = ''; dash.draw('ask_log'); dash.draw('ask_note');
-  const q = document.querySelector('#ask-q'); if (q) q.focus();
-}));
-// Enter sends, Shift+Enter makes a new line, as in a chat
-document.querySelectorAll('#ask-q').forEach((q) => q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); askSend(); } }));
-askSample().then(() => dash.draw('ask_note'));
-// Keep the Ask bubble in the corner of the screen. Something above it can stop position: fixed from working (it then
-// scrolls with the page), so after every scroll, resize or open/close it measures where it is and moves back by the
-// difference. When fixed positioning works the difference is 0 and nothing moves.
+// ----- the Ask bubble (live.js) stays in the screen's corner -----
 (function keepAskDock() {
   let raf = 0;
   function place() {

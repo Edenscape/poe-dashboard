@@ -1,0 +1,1048 @@
+/* ===================== live.js: figures that move without a new analysis (loaded last) =====================
+Added 23 Dec 2026. The analysis measures what each part of the build is worth on its own (detail.live, see live.py in the
+analysis kit); this file multiplies those parts together. Real changes (config, upgrades ticked off, buffs) move the
+headline cards. Things you only try out (the Try changes tab, and Try changes on the tree) move the bar under the tabs. */
+
+/* ---------- 1. reading an item copied from the game ---------- */
+const LV_N = '([+-]?\\d+(?:\\.\\d+)?)';
+const lvRe = (s) => new RegExp('^' + s.replace(/#/g, LV_N) + '$', 'i');
+const LV_ELE = ['fire', 'cold', 'lightning'];
+const LV_LINES = [
+  ['#% to (Fire|Cold|Lightning|Chaos) Resistance', (m) => ({ [m[2].toLowerCase()]: +m[1] })],
+  ['#% to all Elemental Resistances', (m) => ({ fire: +m[1], cold: +m[1], lightning: +m[1] })],
+  ['#% to (Fire|Cold|Lightning) and (Fire|Cold|Lightning|Chaos) Resistances?', (m) => ({ [m[2].toLowerCase()]: +m[1], [m[3].toLowerCase()]: +m[1] })],
+  ['#% to all Maximum Elemental Resistances', (m) => ({ maxres: +m[1] })], ['#% to Maximum Chaos Resistance', (m) => ({ maxchaos: +m[1] })],
+  ['# to maximum Life', (m) => ({ life: +m[1] })], ['#% (increased|reduced) maximum Life', (m) => ({ lifep: lvSign(m) })],
+  ['# to maximum Mana', (m) => ({ mana: +m[1] })],
+  ['# to maximum Energy Shield', (m) => ({ es: +m[1] }), 'def'], ['#% (increased|reduced) (?:maximum )?Energy Shield', (m) => ({ esp: lvSign(m) }), 'def'],
+  ['# to Armour', (m) => ({ arm: +m[1] }), 'def'], ['#% (increased|reduced) Armour', (m) => ({ armp: lvSign(m) }), 'def'],
+  ['# to Evasion Rating', (m) => ({ eva: +m[1] }), 'def'], ['#% (increased|reduced) Evasion Rating', (m) => ({ evap: lvSign(m) }), 'def'],
+  ['#% (increased|reduced) Armour and Evasion(?: Rating)?', (m) => ({ armp: lvSign(m), evap: lvSign(m) }), 'def'], ['#% (increased|reduced) Armour and Energy Shield', (m) => ({ armp: lvSign(m), esp: lvSign(m) }), 'def'],
+  ['#% (increased|reduced) Evasion and Energy Shield', (m) => ({ evap: lvSign(m), esp: lvSign(m) }), 'def'], ['#% (increased|reduced) Armour, Evasion and Energy Shield', (m) => ({ armp: lvSign(m), evap: lvSign(m), esp: lvSign(m) }), 'def'],
+  ['# to (Strength|Dexterity|Intelligence)', (m) => ({ [m[2].slice(0, 3).toLowerCase()]: +m[1] })], ['# to all Attributes', (m) => ({ str: +m[1], dex: +m[1], int: +m[1] })],
+  ['# to (Strength|Dexterity|Intelligence) and (Strength|Dexterity|Intelligence)', (m) => ({ [m[2].slice(0, 3).toLowerCase()]: +m[1], [m[3].slice(0, 3).toLowerCase()]: +m[1] })],
+  ['# to Spirit', (m) => ({ spirit: +m[1] })],
+  ['#% (increased|reduced) Attack Speed', (m) => ({ as: lvSign(m) }), 'wpn'], ['#% (increased|reduced) Skill Speed', (m) => ({ ss: lvSign(m) })],
+  ['Adds # to # (Physical|Fire|Cold|Lightning|Chaos) Damage(?: to Attacks)?', (m) => ({ [{ physical: 'phys', fire: 'pfire', cold: 'pcold', lightning: 'plight', chaos: 'pchaos' }[m[3].toLowerCase()]]: (+m[1] + +m[2]) / 2 }), 'wphys'],
+  ['#% (increased|reduced) Physical Damage', (m) => ({ physp: lvSign(m) }), 'wpn'], ['#% (increased|reduced) Attack Damage', (m) => ({ atk: lvSign(m) })], ['#% (increased|reduced) Damage', (m) => ({ dmg: lvSign(m) })],
+  ['#% (increased|reduced) Melee Damage', (m) => ({ melee: lvSign(m) })], ['#% (increased|reduced) Elemental Damage with Attacks', (m) => ({ eleatk: lvSign(m) })], ['#% (increased|reduced) Attack Damage while Surrounded', (m) => ({ surr: lvSign(m) })],
+  ['#% to Critical Hit Chance', () => ({}), 'wpn'], ['#% (increased|reduced) Critical Hit Chance', (m) => ({ crit: lvSign(m) }), 'wpn'], ['#% (increased|reduced) Critical Damage Bonus', (m) => ({ critd: lvSign(m) })], ['#% to Critical Damage Bonus', (m) => ({ critd2: +m[1] })],
+  ['# to Accuracy Rating', (m) => ({ acc: +m[1] })], ['#% (increased|reduced) Accuracy Rating', (m) => ({ accp: lvSign(m) })],
+  ['# to Level of all Melee Skills?(?: Gems)?', (m) => ({ mlvl: +m[1] })], ['# to Level of all Attack Skills?(?: Gems)?', (m) => ({ alvl: +m[1] })], ['# to Level of all Skills?(?: Gems)?', (m) => ({ slvl: +m[1] })],
+  ['# to Level of all Physical Skill Gems', (m) => ({ plvl: +m[1] })], ['# to Level of all Strike Skill Gems', (m) => ({ stlvl: +m[1] })],
+  ['Gain #% of Damage as Extra (Physical|Fire|Cold|Lightning|Chaos) Damage', (m) => ({ ['g' + { physical: 'phys', fire: 'fire', cold: 'cold', lightning: 'light', chaos: 'chaos' }[m[2].toLowerCase()]]: +m[1] })],
+  ['Gain #% of Damage as Extra Damage of all Elements', (m) => ({ gfire: +m[1], gcold: +m[1], glight: +m[1] })],
+  ['#% of Armour also applies to Elemental Damage', (m) => ({ armele: +m[1] })], ['#% of Damage is taken from Mana before Life', (m) => ({ mom: +m[1] })], ['# to Maximum Rage', (m) => ({ rage: +m[1] })],
+].map(([s, f, tag]) => ({ re: lvRe(s), f, tag }));
+function lvSign(m) { return m[2].toLowerCase() === 'reduced' ? -m[1] : +m[1]; }
+const LV_INFO = [[/^([+-]?\d+)% (increased|reduced) Movement Speed$/i, 'movement speed'], [/^([+-]?\d+)% (increased|reduced) Rarity of Items found$/i, 'item rarity']];
+// adds up a list of lines. kind: 'def' = armour, evasion and shield are the item's own; 'wpn' = damage, speed and crit are the weapon's own
+function lvSum(lines, kind) {
+  const tot = {}, un = [], info = {};
+  (lines || []).forEach((l0) => {
+    const l = String(l0).replace(/^Bonded: /i, '').trim();
+    for (const L of LV_LINES) {
+      const m = L.re.exec(l); if (!m) continue;
+      if (kind && L.tag === kind) return;
+      if (kind === 'wpn' && L.tag === 'wphys' && /physical/i.test(m[3]) && !/to Attacks$/i.test(l)) return;
+      const add = L.f(m); Object.keys(add).forEach((k) => { tot[k] = (tot[k] || 0) + add[k]; });
+      return;
+    }
+    for (const [re, k] of LV_INFO) { const m = re.exec(l); if (m) { info[k] = (info[k] || 0) + (/reduced/i.test(m[2]) ? -m[1] : +m[1]); return; } }
+    if (!/^(Grants Skill|Has \d|Allocates)/i.test(l)) un.push(l0); else un.push(l0);
+  });
+  return { tot, un, info };
+}
+const LV_CLASS = { rings: 'Ring', amulets: 'Amulet', belts: 'Belt', 'body armours': 'Body Armour', helmets: 'Helmet', gloves: 'Gloves', boots: 'Boots', 'one hand swords': 'One Hand Sword', 'two hand swords': 'Two Hand Sword', 'one hand maces': 'One Hand Mace', 'two hand maces': 'Two Hand Mace',
+  'one hand axes': 'One Hand Axe', 'two hand axes': 'Two Hand Axe', bows: 'Bow', crossbows: 'Crossbow', spears: 'Spear', flails: 'Flail', daggers: 'Dagger', claws: 'Claw', wands: 'Wand', sceptres: 'Sceptre', staves: 'Staff', quarterstaves: 'Warstaff', talismans: 'Talisman', shields: 'Shield', bucklers: 'Buckler', foci: 'Focus', quivers: 'Quiver' };
+const LV_DEF = { 'Body Armour': 1, Helmet: 1, Gloves: 1, Boots: 1, Shield: 1, Buckler: 1, Focus: 1 };
+function lvParse(text) {
+  const t = String(text || '').replace(/\r/g, '').replace(/[\u2013\u2212]/g, '-');
+  const cm = /^Item Class:\s*(.+)$/mi.exec(t), rm = /^Rarity:\s*(\w+)/mi.exec(t);
+  if (!cm && !rm) return { err: 'That does not look like an item. In the game, hover it and press Ctrl+C, then paste it here.' };
+  const type = cm ? LV_CLASS[cm[1].trim().toLowerCase()] || null : null;
+  if (cm && !type) return { err: 'This works for gear, not for \u201c' + cm[1].trim() + '\u201d.' };
+  const num = (k) => { const m = new RegExp('^' + k + ':\\s*([\\d.,]+)', 'mi').exec(t); return m ? Number(m[1].replace(/,/g, '')) : 0; };
+  const all = t.split('\n').map((l) => l.trim());
+  const at = all.findIndex((l) => /^Rarity:/i.test(l)), end = all.indexOf('--------', at + 1), head = all.slice(at + 1, end > 0 ? end : at + 3).filter(Boolean);
+  const lines = [], runes = [];
+  all.slice(end > 0 ? end : 0).forEach((l) => {
+    if (!l || /^-+$/.test(l) || /^\{.*\}$/.test(l) || /^\(.*\)$/.test(l)) return;
+    if (/^(Item Class|Rarity|Item Level|Requires?|Requirements|Level|Str|Dex|Int|Sockets|Quality|Armour|Evasion(?: Rating)?|Energy Shield|Runic Ward|Block chance|Physical Damage|Fire Damage|Cold Damage|Lightning Damage|Elemental Damage|Chaos Damage|Critical Hit Chance|Attacks per Second|Weapon Range|Spirit|Charm Slots|Note|Price)\b[^:]*:/i.test(l)) return;
+    if (/^(Corrupted|Unidentified|Mirrored|Sanctified|Twice Corrupted|Place into|Shift click|Can only be)/i.test(l)) return;
+    const rune = /\((rune|bonded)\)/i.test(l);
+    const s = l.replace(/\s*\((?:implicit|rune|bonded|enchant|crafted|fractured|desecrated|augmented)\)/gi, '').replace(/(\d)\(-?[\d.]+-(?:-?[\d.]+)\)/g, '$1').replace(/\s+\u2014.*$/, '').trim();
+    if (!/\d/.test(s) && !/^[A-Z]/.test(s)) return;
+    (rune ? runes : lines).push(s);
+  });
+  const pm = /^Physical Damage:\s*([\d,]+)-([\d,]+)/mi.exec(t), am = /^Attacks per Second:\s*([\d.]+)/mi.exec(t), xm = /^Critical Hit Chance:\s*([\d.]+)/mi.exec(t);
+  const d = { type, rarity: rm ? rm[1] : '', name: head[0] || 'Pasted item', base: head[1] || '', lines, runes, arm: num('Armour'), eva: num('Evasion Rating') || num('Evasion'), es: num('Energy Shield') };
+  if (am) d.wpn = { phys: pm ? (Number(pm[1].replace(/,/g, '')) + Number(pm[2].replace(/,/g, ''))) / 2 : 0, aps: Number(am[1]), crit: xm ? Number(xm[1]) : 0 };
+  if (!type && d.wpn) d.type = 'Weapon';
+  return d;
+}
+
+/* ---------- 2. the maths ---------- */
+// a measured curve [[amount, dps, ehp, phys], ...] in hundredths of a percent, read at any amount (0 changes nothing)
+function lvCurve(pts, v, zero) {
+  const z = zero || 0, P = (pts || []).map((p) => [p[0]].concat(p.slice(1).map((x) => 1 + x / 1e4)));
+  if (!P.length || v === z) return [1, 1, 1];
+  if (!P.some((p) => p[0] === z)) P.push([z, 1, 1, 1]);
+  P.sort((a, b) => a[0] - b[0]);
+  if (v < z && P[0][0] === z && zero == null) return lvCurve(pts, -v).map((x) => Math.max(0.02, 2 - x)); // only measured as a gain: losing it is the reverse
+  let i = P.findIndex((p) => p[0] >= v);
+  if (i === 0) i = 1; if (i < 0) i = P.length - 1;
+  const a = P[i - 1], b = P[i], f = (v - a[0]) / (b[0] - a[0]);
+  return [1, 2, 3].map((k) => Math.max(0.02, a[k] + (b[k] - a[k]) * f));
+}
+const lvMul = (a, b) => a.map((x, i) => x * b[i]);
+const lvOf = (r) => (r ? r.map((x) => 1 + x / 1e4) : [1, 1, 1]);
+// what putting `it` in `slot` changes, stat by stat
+function lvItemDelta(L, slot, it, sameRunes) {
+  const cur = L.items[slot] || { lines: [] }, kind = cur.wpn || it.wpn ? 'wpn' : LV_DEF[it.type || cur.type] ? 'def' : null;
+  const cr = cur.runes || [], nr = it.runes.length ? it.runes : sameRunes ? cr : [];
+  const A = lvSum((cur.lines || []).concat(cr), kind), N = lvSum(it.lines.concat(nr), kind), D = {};
+  Object.keys(Object.assign({}, A.tot, N.tot)).forEach((k) => { const v = (N.tot[k] || 0) - (A.tot[k] || 0); if (Math.abs(v) > 1e-9) D[k] = v; });
+  if (kind === 'def') ['arm', 'eva', 'es'].forEach((k) => { const v = (it[k] || 0) - (cur[k] || 0); if (v) D[k] = (D[k] || 0) + v; });
+  const inf = {}; Object.keys(Object.assign({}, A.info, N.info)).forEach((k) => { const v = (N.info[k] || 0) - (A.info[k] || 0); if (v) inf[k] = v; });
+  // lines with no stat of their own: the same line on both cancels out; one you would lose counts what it was measured at.
+  // An anoint can be put on the new amulet, so it is taken as kept.
+  const lost = A.un.filter((l) => N.un.indexOf(l) < 0), anoint = lost.filter((l) => /^Allocates /i.test(l) && !N.un.some((x) => /^Allocates /i.test(x))), gone = lost.filter((l) => anoint.indexOf(l) < 0), x = cur.x || {};
+  return { D, info: inf, un: N.un.filter((l) => A.un.indexOf(l) < 0), lost: gone.filter((l) => !x[l]), gone: gone.filter((l) => x[l]).map((l) => [l, x[l]]), anoint, wpn: it.wpn && cur.wpn ? { slot, from: cur.wpn, to: it.wpn } : null, cur };
+}
+function lvStart(rows) {
+  // the tree as a graph, and which class start this build grows from
+  if (lvStart.c && lvStart.c.rows === rows) return lvStart.c;
+  const by = new Map(), adj = new Map(), G = { rows, by, adj, start: null };
+  rows.forEach((r) => { if (Number(r.asc) !== 1) by.set(Number(r.id), r); });
+  const link = (a, b) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b); };
+  by.forEach((r, id) => String(r.links == null ? '' : r.links).split(',').forEach((s) => { const b = Number(s); if (s && by.has(b)) { link(id, b); link(b, id); } }));
+  // the saved map has one link the game does not, and lacks the class starts' links (checked against PoB's tree, 23 Dec 2026)
+  [[37084, 58815]].forEach(([p, q]) => [[p, q], [q, p]].forEach(([u, v]) => { const l = adj.get(u); if (l && l.indexOf(v) >= 0) l.splice(l.indexOf(v), 1); }));
+  [[50084, 61525], [50986, 59779], [44871, 54447], [3936, 47175], [13828, 50459], [50459, 56651], [44683, 52980], [38646, 47175], [4739, 54447], [10364, 44683], [13855, 61525]].forEach(([p, q]) => { if (by.has(p) && by.has(q) && (adj.get(p) || []).indexOf(q) < 0) { link(p, q); link(q, p); } });
+  let best = 0; by.forEach((r, id) => { if (String(r.kind) !== 'Class start') return; const n = (adj.get(id) || []).filter((x) => by.get(x).taken).length; if (n > best) { best = n; G.start = id; } });
+  G.core = new Set(); G.sets = new Map();
+  by.forEach((r, id) => { if (r.taken === 'core') G.core.add(id); else if (r.taken) G.sets.set(id, String(r.taken)); });
+  lvStart.c = G; return G;
+}
+function lvReach(G, have) {
+  const seen = new Set([G.start]), q = [G.start];
+  for (let i = 0; i < q.length; i++) (G.adj.get(q[i]) || []).forEach((n) => { if (have.has(n) && !seen.has(n)) { seen.add(n); q.push(n); } });
+  return seen;
+}
+// everything that falls off when a passive is dropped, itself included
+function lvGroup(G, id) {
+  G.grp = G.grp || new Map(); if (G.grp.has(id)) return G.grp.get(id);
+  const all = new Set(Array.from(G.core).concat(Array.from(G.sets.keys()))), was = lvReach(G, all); all.delete(id);
+  const now = lvReach(G, all), out = new Set([id]); was.forEach((n) => { if (n !== G.start && n !== id && !now.has(n)) out.add(n); });
+  G.grp.set(id, out); return out;
+}
+function lvEmpty() { return { ups: new Set(), add: new Set(), drop: new Set(), gems: {}, items: {}, buffs: {}, situ: new Set() }; }
+function lvClone(S) { return { ups: new Set(S.ups), add: new Set(S.add), drop: new Set(S.drop), gems: Object.assign({}, S.gems), items: Object.assign({}, S.items), buffs: Object.assign({}, S.buffs), situ: new Set(S.situ) }; }
+// turning an upgrade row on also turns off whatever it cannot sit beside
+function lvUp(L, S, rank, on) {
+  const u = L.ups[rank]; if (!u) return;
+  if (!on) { S.ups.delete(rank); (u.add || []).forEach((n) => S.add.delete(n)); (u.drop || []).forEach((n) => S.drop.delete(n)); if (u.situ) S.situ.delete(u.situ); return; }
+  Array.from(S.ups).forEach((r) => { const o = L.ups[r]; if (!o || r === rank) return; if ((u.slot && o.slot === u.slot) || (u.gem && o.gem && (o.gem[0] === u.gem[0] || o.gem[1] === u.gem[1])) || (u.add && o.add && u.add.some((n) => o.add.indexOf(n) >= 0))) lvUp(L, S, r, false); });
+  if (u.slot) delete S.items[u.slot];
+  if (u.gem) delete S.gems[u.gem[0]];
+  S.ups.add(rank); (u.add || []).forEach((n) => S.add.add(n)); (u.drop || []).forEach((n) => S.drop.add(n)); if (u.situ) S.situ.add(u.situ);
+}
+function lvEval(L, S, rows) {
+  let r = [1, 1, 1], n = 0; const warn = [], tot = {}, info = {};
+  const use = (x) => { r = lvMul(r, x); n += 1; };
+  const left = new Set(S.add);
+  S.ups.forEach((k) => { const u = L.ups[k]; if (!u || u.situ) return;
+    if (u.add) { if (!u.add.every((i) => S.add.has(i)) || !(u.drop || []).every((i) => S.drop.has(i))) return; u.add.forEach((i) => left.delete(i)); }
+    if ((u.slot && S.items[u.slot]) || (u.gem && S.gems[u.gem[0]])) return;
+    use(lvOf(u.r)); });
+  let far = 0;
+  const G = rows ? lvStart(rows) : null;
+  left.forEach((i) => { const e = L.add && L.add[i]; if (e) use(lvOf(e)); else if (G && L.reach && lvDist(G, L, i) > L.reach) far += 1; });
+  if (far) warn.push(far + ' passive' + (far === 1 ? ' is' : 's are') + ' too far away to have been measured, so ' + (far === 1 ? 'it is' : 'they are') + ' left out');
+  // dropped passives: each was measured with everything hanging off it, so use the biggest groups that cover the lot
+  if (S.drop.size && G) {
+    const d = new Set(S.drop); Array.from(L.ups ? S.ups : []).forEach((k) => ((L.ups[k] || {}).drop || []).forEach((i) => d.delete(i)));
+    Array.from(d).map((i) => [i, lvGroup(G, i)]).sort((a, b) => b[1].size - a[1].size).forEach(([i, g]) => { if (!d.has(i)) return; g.forEach((x) => d.delete(x)); const e = L.drop && L.drop[i]; if (e) use(lvOf(e)); });
+  }
+  Object.keys(S.gems).forEach((i) => { const v = (L.gems.r[S.gems[i]] || [])[i]; if (v != null) use([1 + v / 1e4, 1, 1]); });
+  Object.keys(S.items).forEach((slot) => {
+    const X = lvItemDelta(L, slot, S.items[slot].it, S.items[slot].runes); Object.keys(X.D).forEach((k) => { tot[k] = (tot[k] || 0) + X.D[k]; }); Object.keys(X.info).forEach((k) => { info[k] = (info[k] || 0) + X.info[k]; });
+    X.gone.forEach((g) => { r = lvMul(r, lvOf(g[1])); });
+    const W = L.weapons && L.weapons[slot];
+    if (X.wpn && W) ['phys', 'aps', 'crit'].forEach((k) => use(lvCurve(W[k], X.wpn.to[k], X.wpn.from[k])));
+    n += 1;
+  });
+  Object.keys(tot).forEach((k) => { if (L.stats[k]) r = lvMul(r, lvCurve(L.stats[k], tot[k])); });
+  let sp = 0; Object.keys(S.buffs).forEach((b) => { const x = L.buffs[b]; if (!x || S.buffs[b] === x.on) return; use(lvOf(x.r)); sp += S.buffs[b] ? x.spirit : -x.spirit; });
+  S.situ.forEach((id) => { const x = (L.situ || []).find((y) => y.id === id); if (x) use(lvOf(x.r)); });
+  // what must still hold: resistances, attributes, Spirit, points
+  LV_ELE.concat('chaos').forEach((k) => { const v = (L.res[k] || 0) + (tot[k] || 0); if (tot[k] && v < 75 && (k !== 'chaos' || tot[k] < 0)) warn.push(k.charAt(0).toUpperCase() + k.slice(1) + ' resistance ' + (k === 'chaos' ? 'drops to ' : 'falls below 75%: ') + Math.round(v) + '%'); });
+  const ck = rowsOf('c_checks') || []; [['str', 'Strength'], ['dex', 'Dexterity'], ['int', 'Intelligence']].forEach(([k, nm]) => { const c = ck.find((x) => x.check === nm); if (tot[k] < 0 && c && c.target && c.value + tot[k] < c.target) warn.push(nm + ' short by ' + Math.ceil(c.target - c.value - tot[k])); });
+  const spare = L.spirit[1] + (tot.spirit || 0) - L.spirit[0] - sp; if ((tot.spirit || sp) && spare < 0) warn.push('Spirit short by ' + -spare);
+  const pts = S.add.size - Array.from(S.drop).filter((i) => !G || G.core.has(i)).length;
+  if (pts > L.points) warn.push('needs ' + pts + ' passive points, and you have ' + L.points + ' left before level 100');
+  return { r, n, warn, tot, info, pts };
+}
+function lvDist(G, L, id) {
+  if (!G.dist) { G.dist = new Map(); const q = Array.from(G.core); q.forEach((i) => G.dist.set(i, 0)); for (let i = 0; i < q.length; i++) (G.adj.get(q[i]) || []).forEach((m) => { if (!G.dist.has(m)) { G.dist.set(m, G.dist.get(q[i]) + 1); q.push(m); } }); }
+  return G.dist.has(id) ? G.dist.get(id) : 99;
+}
+
+/* ---------- 3. what is real and what is only being tried ---------- */
+function lvData(uploads, maindoc) { const C = whatifOf(uploads || rowsOf('uploads') || [], maindoc || rowsOf('maindoc') || []); const L = C.a && C.a.detail && C.a.detail.live; return L && L.v === 1 ? L : null; }
+function lvReal(L) {
+  const S = lvEmpty(); if (!L) return S;
+  ((rowsOf('c_upgrades')) || []).slice().sort((a, b) => a.rank - b.rank).forEach((d) => { if (L.ups[d.rank] && (isDone(d) || (typeof isGot === 'function' && isGot(d)))) lvUp(L, S, String(d.rank), true); });
+  const off = buffsOff(currentCharDoc()); Object.keys(L.buffs || {}).forEach((b) => { const on = off.indexOf(b) < 0; if (on !== L.buffs[b].on) S.buffs[b] = on; });
+  return S;
+}
+const LVT = { key: '', S: null, item: null };
+function lvKey() { const a = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []); return charKey() + ':' + ((a.a && a.a.done_at) || ''); }
+function lvTrial(L) { const k = lvKey(); if (LVT.key !== k) { LVT.key = k; LVT.S = null; LVT.item = null; } return LVT.S || lvReal(L); }
+function lvEdit(fn) {
+  const L = lvData(); if (!L) return;
+  const S = lvClone(lvTrial(L)); fn(S, L); LVT.S = S; LVT.ver = (LVT.ver || 0) + 1;
+  lvDrawTry();
+}
+function lvDrawTry() { ['try_bar', 'try_ups', 'try_item', 'try_gems', 'try_buffs', 'try_tree', 'try_treemsg', 'tree_map'].forEach((n) => dash.draw(n)); }
+function lvReset() { LVT.S = null; LVT.ver = (LVT.ver || 0) + 1; lvDrawTry(); }
+const lvPct = (x) => signPct(Math.round((x - 1) * 1000) / 10);
+const lvRows = () => rowsOf('c_treemap') || null;
+function lvNow(L) {
+  // the figures everything is compared with: the analysis, your config, and the upgrades you ticked off
+  const s = scenarioOf(rowsOf('uploads') || [], rowsOf('maindoc') || [], cfgPending()), on = s.mode === 'exact' || s.mode === 'estimate', w = s.was, z = s.now;
+  const b = { dps: (on && z.boss != null ? z.boss : w.boss) || L.base.dps, ehp: (on && z.boss_ehp != null ? z.boss_ehp : w.boss_ehp) || L.base.ehp, phys: (on && z.phys != null ? z.phys : w.phys) || L.base.phys, sheet: on ? z.sheet : w.sheet };
+  const R = lvEval(L, lvReal(L), lvRows()).r;
+  return { dps: b.dps * R[0], ehp: b.ehp * R[1], phys: b.phys * R[2], sheet: b.sheet == null ? null : b.sheet * R[0], R };
+}
+function lvNames(L, S, base) {
+  // what is being tried, as removable chips
+  const out = [], up = (rowsOf('c_upgrades') || []), nm = (id) => { const r = lvRows() && lvStart(lvRows()).by.get(id); return (r && r.name) || 'passive'; };
+  const nodes = new Set(S.add), upN = (k) => { const d = up.find((x) => String(x.rank) === k); return d ? String(d.upgrade).split(/\s*[(:]/)[0] : 'Upgrade ' + k; };
+  S.ups.forEach((k) => { ((L.ups[k] || {}).add || []).forEach((i) => nodes.delete(i)); if (!base.ups.has(k)) out.push([upN(k), (T) => lvUp(L, T, k, false)]); });
+  base.ups.forEach((k) => { if (!S.ups.has(k)) out.push(['without ' + upN(k), (T) => lvUp(L, T, k, true)]); });
+  Object.keys(S.items).forEach((s) => out.push([S.items[s].it.name + ' in ' + s, (T) => { delete T.items[s]; }]));
+  Object.keys(S.gems).forEach((i) => out.push([S.gems[i] + ' for ' + L.gems.now[i], (T) => { delete T.gems[i]; }]));
+  Object.keys(S.buffs).forEach((b) => { if (S.buffs[b] !== base.buffs[b]) out.push([b + (S.buffs[b] ? ' on' : ' off'), (T) => { if (b in base.buffs) T.buffs[b] = base.buffs[b]; else delete T.buffs[b]; }]); });
+  S.situ.forEach((id) => { if (base.situ.has(id) || Array.from(S.ups).some((k) => (L.ups[k] || {}).situ === id)) return; const x = L.situ.find((y) => y.id === id); out.push([x ? x.name : id, (T) => { T.situ.delete(id); }]); });
+  const a = Array.from(nodes).filter((i) => !base.add.has(i)), d = Array.from(S.drop).filter((i) => !base.drop.has(i));
+  if (a.length) { const big = a.filter((i) => { const r = lvRows() && lvStart(lvRows()).by.get(i); return r && r.kind !== 'Normal'; }); out.push(['take ' + (big.length ? big.slice(0, 2).map(nm).join(', ') + (big.length > 2 ? ' and more' : '') + ' (' + a.length + ')' : a.length + ' passive' + (a.length === 1 ? '' : 's')), (T) => a.forEach((i) => T.add.delete(i))]); }
+  if (d.length) out.push(['drop ' + d.length + ' passive' + (d.length === 1 ? '' : 's'), (T) => d.forEach((i) => T.drop.delete(i))]);
+  return out;
+}
+dash.draw('try_bar', (el) => {
+  el.replaceChildren();
+  const L = lvData(); if (!L) return;
+  const key = lvKey(); if (LVT.key !== key) lvTrial(L);
+  const S = LVT.S; if (!S) return;
+  const base = lvReal(L), names = lvNames(L, S, base); if (!names.length) return;
+  const B = lvNow(L), e = lvEval(L, S, lvRows()), q = e.r.map((x, i) => x / B.R[i]);
+  const top = make('div', 'tb-top'); top.append(make('b', 'tb-h', 'Trying out'));
+  [['Boss DPS', B.dps * q[0], q[0]], ['EHP', B.ehp * q[1], q[1]], ['Physical max hit', B.phys * q[2], q[2]]].forEach(([n, v, f]) => {
+    const c = make('span', 'tb-fig'), p = Math.round((f - 1) * 1000) / 10; c.append(make('i', null, n), make('b', null, (names.length > 1 || S.drop.size ? '\u2248\u2009' : '') + fmtInt(v)), make('small', p > 0 ? 'cl-up' : p < 0 ? 'cl-down' : '', p ? signPct(p) : 'no change')); top.append(c);
+  });
+  if (S.add.size || S.drop.size) top.append(make('span', 'tb-pts' + (e.pts > L.points ? ' tb-bad' : ''), e.pts + ' of ' + L.points + ' points'));
+  const rs = make('button', 'pg-btn tb-reset', 'Reset'); rs.type = 'button'; rs.addEventListener('click', lvReset); top.append(rs);
+  const chips = make('div', 'tb-chips');
+  names.forEach(([t, undo]) => { const b = make('button', 'tb-chip', t); b.type = 'button'; b.setAttribute('aria-label', 'Undo: ' + t); b.append(make('i', null, '\u00d7')); b.addEventListener('click', () => lvEdit(undo)); chips.append(b); });
+  el.append(top, chips);
+  if (e.warn.length) el.append(make('p', 'tb-warn', e.warn.map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' \u00b7 ')));
+});
+
+/* ---------- 4. the Try changes tab ---------- */
+const lvNone = (el) => { el.append(make('p', 'pg-note', 'Tap Analyse once and this will work. Analyses from before 23 December did not measure it.')); };
+const lvGain = (r) => [r[0] ? signPct(r[0] / 100) + ' DPS' : '', r[1] ? signPct(r[1] / 100) + ' EHP' : ''].filter(Boolean).join(', ') || 'no measured change';
+function lvSwitch(on, title, sub, gain, fn) {
+  const l = make('label', 'try-row'), i = make('input'); i.type = 'checkbox'; i.checked = on; i.addEventListener('change', () => fn(i.checked));
+  const t = make('span', 'try-t', title); if (sub) t.append(make('small', null, sub)); l.append(i, t, make('span', 'try-g', gain)); return l;
+}
+dash.draw('try_ups', (el) => {
+  el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
+  const S = lvTrial(L), base = lvReal(L), rows = (rowsOf('c_upgrades') || []).filter((d) => L.ups[d.rank]).sort((a, b) => a.rank - b.rank);
+  if (!rows.length) { el.append(make('p', 'pg-note', 'No measured upgrades in this analysis.')); return; }
+  rows.forEach((d) => { const k = String(d.rank); el.append(lvSwitch(S.ups.has(k), d.upgrade, [d.slot, d.cost === 'Skip' ? 'option' : '', base.ups.has(k) ? 'ticked off, so it already counts' : ''].filter(Boolean).join(' \u00b7 '), lvGain(L.ups[k].r), (on) => lvEdit((T) => lvUp(L, T, k, on)))); });
+});
+dash.draw('try_item', (el) => {
+  el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
+  lvTrial(L); const I = LVT.item; if (!I) return;
+  if (I.err) { el.append(make('p', 'pg-err', I.err)); return; }
+  const fit = Object.keys(L.items).filter((s) => L.items[s].type === I.type), wp = I.wpn && !fit.length ? Object.keys(L.weapons || {}) : [], slots = (fit.length ? fit : wp).filter((s) => !I.wpn || (L.weapons && L.weapons[s]));
+  if (!slots.length) { el.append(make('p', 'pg-err', I.wpn ? 'Only the weapons you fight with can be compared, and this type fits none of them.' : 'You have nothing in that slot to compare it with.')); return; }
+  const B = lvNow(L), S0 = lvTrial(L);
+  const res = slots.map((s) => { const T = lvClone(S0); delete T.items[s]; const b0 = lvEval(L, T, lvRows()); // against the item you wear, also after trying this one on
+    Array.from(T.ups).forEach((k) => { if ((L.ups[k] || {}).slot === s) T.ups.delete(k); }); T.items[s] = { it: I, runes: LVT.runes !== false }; const e = lvEval(L, T, lvRows()); return { s, q: e.r.map((x, i) => x / b0.r[i]), warn: e.warn.filter((w) => b0.warn.indexOf(w) < 0), X: lvItemDelta(L, s, I, LVT.runes !== false) }; });
+  el.append(make('p', 'try-iname', I.name + (I.base && I.base !== I.name ? ', ' + I.base : '')));
+  res.forEach((R) => {
+    const c = make('div', 'try-cmp'), d = R.q[0] - 1, h = R.q[1] - 1, eps = 0.002;
+    const v = R.warn.length ? ['Breaks something', 'bad'] : d > -eps && h > -eps && (d > eps || h > eps) ? ['Upgrade', 'good'] : d < eps && h < eps && (d < -eps || h < -eps) ? ['Worse', 'bad'] : Math.abs(d) <= eps && Math.abs(h) <= eps ? ['About the same', ''] : ['Trade-off', 'mid'];
+    const hd = make('div', 'try-ch'); hd.append(make('b', null, R.s), make('span', null, 'instead of ' + (R.X.cur.name || 'nothing')), make('em', 'try-v try-v-' + v[1], v[0])); c.append(hd);
+    const f = make('div', 'try-figs'); [['Boss DPS', B.dps, R.q[0]], ['EHP', B.ehp, R.q[1]], ['Physical max hit', B.phys, R.q[2]]].forEach(([n, x, q]) => { const p = Math.round((q - 1) * 1000) / 10, g = make('span', 'tb-fig'); g.append(make('i', null, n), make('b', p > 0 ? 'cl-up' : p < 0 ? 'cl-down' : '', p ? signPct(p) : '0%'), make('small', null, '\u2248\u2009' + fmtInt(x * q))); f.append(g); }); c.append(f);
+    if (R.warn.length) c.append(make('p', 'tb-warn', R.warn.join(' \u00b7 ')));
+    const w = Object.keys(R.X.info).map((k) => signPct(R.X.info[k]).replace('.0', '') + ' ' + k); if (R.X.D.mana) w.push((R.X.D.mana > 0 ? '+' : '') + Math.round(R.X.D.mana) + ' Mana'); if (w.length) c.append(make('p', 'pg-note', 'Also ' + w.join(', ') + '.'));
+    if (I.wpn && I.type !== R.X.cur.type) c.append(make('p', 'tb-warn', 'A different weapon type: passives and skills that need your ' + String(R.X.cur.type).toLowerCase() + ' would stop, and that is not counted.'));
+    if (R.X.un.length) c.append(make('p', 'pg-note', 'Not scored: ' + R.X.un.join('; ')));
+    if (R.X.gone.length) c.append(make('p', 'pg-note', 'Counts losing: ' + R.X.gone.map((g) => g[0] + ' (' + lvGain(g[1]) + ')').join('; ')));
+    if (R.X.anoint.length) c.append(make('p', 'pg-note', 'Assumes you put the same anoint on the new one: ' + R.X.anoint[0].replace(/^Allocates /i, '') + '.'));
+    if (R.X.lost.length) c.append(make('p', 'pg-note', 'You would also lose, not scored: ' + R.X.lost.join('; ')));
+    const b = make('button', 'pg-btn', 'Try it on'); b.type = 'button'; b.addEventListener('click', () => lvEdit((T) => { Array.from(T.ups).forEach((k) => { if ((L.ups[k] || {}).slot === R.s) T.ups.delete(k); }); T.items[R.s] = { it: I, runes: LVT.runes !== false }; })); c.append(b);
+    el.append(c);
+  });
+  if (!I.runes.length && slots.some((s) => (L.items[s].runes || []).length)) { const l = make('label', 'cfg-all'), i = make('input'); i.type = 'checkbox'; i.checked = LVT.runes !== false; i.addEventListener('change', () => { LVT.runes = i.checked; dash.draw('try_item'); }); l.append(i, ' Count your current runes on it too'); el.append(l); }
+});
+document.querySelectorAll('#try-paste').forEach((t) => t.addEventListener('input', () => { lvTrial(lvData()); LVT.item = t.value.trim() ? lvParse(t.value) : null; dash.draw('try_item'); }));
+document.querySelectorAll('#try-clear').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('#try-paste').forEach((t) => { t.value = ''; }); LVT.item = null; dash.draw('try_item'); }));
+dash.draw('try_gems', (el) => {
+  el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
+  const g = L.gems, S = lvTrial(L); if (!Object.keys(g.r).length) return lvNone(el);
+  const div = {}; (rowsOf('lineage_prices') || []).forEach((r) => { div[r.name] = r.div; });
+  const eff = g.now.map((n, i) => S.gems[i] || (Array.from(S.ups).map((k) => L.ups[k]).find((u) => u && u.gem && u.gem[0] === i) || { gem: [i, n] }).gem[1]), fam = (n) => g.fam[n] || n;
+  g.now.forEach((n, i) => {
+    const row = make('div', 'try-gem'), s = make('select', 'dash-select'); s.setAttribute('aria-label', 'Support in place of ' + n);
+    s.append(new Option(n + ' (yours)', ''));
+    const others = eff.filter((x, j) => j !== i).map(fam), none = g.none[i];
+    const list = Object.keys(g.r).filter((x) => g.r[x][i] != null && x !== n).sort((a, b) => g.r[b][i] - g.r[a][i]);
+    const grp = [['Measured', (x) => g.r[x][i] !== none], ['PoB cannot score these', (x) => g.r[x][i] === none]];
+    grp.forEach(([t, f]) => { const og = document.createElement('optgroup'); og.label = t; list.filter(f).forEach((x) => { const o = new Option(x + '  ' + (t === 'Measured' ? signPct(g.r[x][i] / 100) : '') + (div[x] != null && g.lin.indexOf(x) >= 0 ? '  \u00b7 ' + (div[x] < 1 ? '<1' : Math.round(div[x])) + ' div' : ''), x); if (others.indexOf(fam(x)) >= 0) o.disabled = true; og.append(o); }); if (og.children.length) s.append(og); });
+    s.value = eff[i] === n ? '' : eff[i];
+    s.addEventListener('change', () => lvEdit((T) => { Array.from(T.ups).forEach((k) => { const u = L.ups[k]; if (u && u.gem && u.gem[0] === i) T.ups.delete(k); }); if (s.value) T.gems[i] = s.value; else delete T.gems[i]; }));
+    const v = eff[i] === n ? null : (g.r[eff[i]] || [])[i];
+    row.append(make('span', 'try-gn', 'Socket ' + (i + 1)), s, make('span', 'try-g' + (v > 0 ? ' cl-up' : v < 0 ? ' cl-down' : ''), v == null ? '' : v === none ? 'not scored' : signPct(v / 100) + ' DPS')); el.append(row);
+  });
+});
+dash.draw('try_buffs', (el) => {
+  el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
+  const S = lvTrial(L), sp = make('p', 'pg-note'); let used = L.spirit[0];
+  Object.keys(L.buffs || {}).forEach((b) => { const x = L.buffs[b], on = b in S.buffs ? S.buffs[b] : x.on; if (on !== x.on) used += on ? x.spirit : -x.spirit;
+    const zero = !x.r.some(Boolean); el.append(lvSwitch(on, b, x.spirit + ' Spirit', (x.on ? 'off: ' : 'on: ') + (zero ? 'PoB shows no change' : lvGain(x.r)), (v) => lvEdit((T) => { T.buffs[b] = v; }))); });
+  sp.textContent = 'Spirit: ' + used + ' of ' + L.spirit[1] + '.' + ((L.buffs || {})['War Banner'] ? ' War Banner\u2019s damage only counts once planted, which is a setting on the Config tab.' : ''); el.append(sp);
+  (L.situ || []).forEach((x) => el.append(lvSwitch(S.situ.has(x.id), x.name, x.sub, lvGain(x.r), (v) => lvEdit((T) => { if (v) T.situ.add(x.id); else T.situ.delete(x.id); Array.from(T.ups).forEach((k) => { if ((L.ups[k] || {}).situ === x.id && !v) T.ups.delete(k); }); }))));
+});
+dash.draw('try_tree', (el) => {
+  el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
+  if (!L.add) { el.append(make('p', 'pg-note', 'This analysis did not measure passives.')); return; }
+  const S = lvTrial(L), rows = lvRows(); if (!rows) return; const G = lvStart(rows);
+  const e = lvEval(L, S, rows); el.append(make('p', 'pg-note', S.add.size || S.drop.size ? 'Taking ' + S.add.size + ', dropping ' + S.drop.size + ': ' + e.pts + ' of the ' + L.points + ' points left before level 100.' : 'Nothing changed yet. You have ' + L.points + ' point' + (L.points === 1 ? '' : 's') + ' left before level 100.'));
+  const big = (set) => Array.from(set).map((i) => G.by.get(i)).filter((r) => r && r.kind !== 'Normal').map((r) => r.name);
+  const a = big(S.add), d = big(S.drop); if (a.length) el.append(make('p', null, 'Take: ' + a.join(', '))); if (d.length) el.append(make('p', null, 'Drop: ' + d.join(', ')));
+});
+document.querySelectorAll('#try-go-tree').forEach((b) => b.addEventListener('click', () => { selectTab('tree'); document.querySelectorAll('[data-tmplan="try"]').forEach((x) => x.click()); document.querySelectorAll('#sec-treemap').forEach((s) => s.scrollIntoView({ block: 'start' })); }));
+
+/* ---------- 5. Try changes on the tree: tap to take or drop ---------- */
+let lvTreeMsg = '';
+window.liveTree = (rows) => {
+  const L = lvData(); if (!L) return rows;
+  const S = lvTrial(L), k = [LVT.key, LVT.ver || 0, S.add.size, S.drop.size].join('|'), c = window.liveTree.c;
+  if (c && c.k === k && c.rows === rows) return c.out;
+  const out = S.add.size || S.drop.size ? rows.map((r) => { const id = Number(r.id); return S.add.has(id) ? Object.assign({}, r, { taken: 'add' }) : S.drop.has(id) ? Object.assign({}, r, { taken: 'drop' }) : r; }) : rows;
+  window.liveTree.c = { k, rows, out }; return out;
+};
+window.liveNode = (id, asc) => {
+  const L = lvData(), rows = lvRows(); if (!L || !rows) return;
+  const G = lvStart(rows), r = G.by.get(id); lvTreeMsg = '';
+  if (asc || !r) lvTreeMsg = 'Ascendancy passives cannot be tried here.';
+  else if (!L.add) lvTreeMsg = 'This analysis did not measure passives. Tap Analyse to include them.';
+  else if (r.kind === 'Class start') return;
+  else if (G.sets.has(id)) lvTreeMsg = (r.name || 'That passive') + ' belongs to one weapon set. Only core passives can be tried.';
+  else lvEdit((S) => {
+    if (S.drop.has(id)) { // put it back, with whatever leads to it
+      const have = new Set(Array.from(G.core).filter((i) => !S.drop.has(i)).concat(Array.from(S.add), Array.from(G.sets.keys()).filter((i) => !S.drop.has(i))));
+      const path = lvPath(G, have, id, (n) => S.drop.has(n)); (path.length ? path : [id]).forEach((i) => S.drop.delete(i));
+      Array.from(S.drop).forEach((i) => { if (G.sets.has(i)) { const h = new Set(Array.from(G.core).filter((j) => !S.drop.has(j)).concat(Array.from(G.sets.keys()))); if (lvReach(G, h).has(i)) S.drop.delete(i); } });
+    } else if (G.core.has(id)) { const g = lvGroup(G, id); g.forEach((i) => { S.drop.add(i); }); lvPrune(G, S); lvTreeMsg = g.size > 1 ? (r.name || 'That passive') + ' takes ' + (g.size - 1) + ' more with it.' : ''; }
+    else if (S.add.has(id)) { S.add.delete(id); lvPrune(G, S); }
+    else {
+      const have = new Set(Array.from(G.core).filter((i) => !S.drop.has(i)).concat(Array.from(S.add))), path = lvPath(G, have, id, (n) => !G.sets.has(n) && String(G.by.get(n).kind) !== 'Class start');
+      if (!path.length) { lvTreeMsg = 'No path to ' + (r.name || 'that passive') + ' from your core passives.'; return; }
+      path.forEach((i) => { if (S.drop.has(i)) S.drop.delete(i); else S.add.add(i); });
+    }
+    Array.from(S.ups).forEach((k) => { const u = L.ups[k]; if (u && u.add && !u.add.every((i) => S.add.has(i))) S.ups.delete(k); });
+  });
+  dash.draw('try_treemsg');
+};
+function lvPath(G, have, id, ok) {
+  const prev = new Map(), q = []; have.forEach((i) => { if (!G.sets.has(i)) { prev.set(i, null); q.push(i); } });
+  for (let k = 0; k < q.length && !prev.has(id); k++) (G.adj.get(q[k]) || []).forEach((n) => { if (!prev.has(n) && ok(n)) { prev.set(n, q[k]); q.push(n); } });
+  const out = []; if (!prev.has(id)) return out; for (let c = id; c != null && !have.has(c); c = prev.get(c)) out.push(c); return out;
+}
+function lvPrune(G, S) { // passives being taken that no longer connect
+  const seen = lvReach(G, new Set(Array.from(G.core).filter((i) => !S.drop.has(i)).concat(Array.from(S.add)))); Array.from(S.add).forEach((i) => { if (!seen.has(i)) S.add.delete(i); });
+}
+// one line for the map's hover card: what taking or dropping this passive does
+window.liveNodeText = (id, taken) => {
+  const L = lvData(); if (!L || !L.add) return '';
+  if (taken === 'core' || taken === 'drop') { const e = L.drop && L.drop[id]; return e ? (taken === 'drop' ? 'Dropped: ' : 'Dropping it, with anything hanging off it: ') + lvGain(e) : ''; }
+  if (taken && taken !== 'add') return '';
+  const e = L.add[id], rows = lvRows(); if (e) return 'On its own: ' + lvGain(e);
+  return rows && lvDist(lvStart(rows), L, id) <= L.reach ? 'On its own: PoB shows no change' : 'Too far away to have been measured';
+};
+dash.draw('try_treemsg', (el) => {
+  el.replaceChildren(); if (TM.plan !== 'try') return;
+  const L = lvData(); if (!L) return lvNone(el);
+  el.textContent = lvTreeMsg || 'Tap a passive to take it, with the path to it, or tap one you have to drop it. Tap again to undo. The bar at the top shows what it does.';
+});
+
+/* ---------- 6. the headline cards and the Config strip follow what is real ---------- */
+// the headline cards: the analysed numbers, moved by your config, the upgrades you ticked off and the buffs you run
+dash.calc('c_live', {
+  inputs: ['c_ladder', 'c_run', 'uploads', 'maindoc', 'c_upgrades', 'settings', 'c_treemap'],
+  title: 'Headline numbers with your changes',
+  description: 'The analysed DPS, EHP and plan total, moved by the config settings you changed, the upgrades you ticked off and the buffs you switched since. The same as the analysis when nothing changed.',
+  fn: (ladder, run, uploads, maindoc, ups) => {
+    const l0 = ladder.find((r) => r.step === 0), top = ladder[ladder.length - 1], R = run[0] || {};
+    if (!l0) return [];
+    const s = scenarioOf(uploads, maindoc), on = s.mode === 'exact' || s.mode === 'estimate';
+    const f = (k) => (on && s.was[k] ? s.now[k] / s.was[k] : 1);
+    const L = lvData(uploads, maindoc), real = L ? lvReal(L) : null, x = L ? lvEval(L, real, lvRows()).r : [1, 1, 1];
+    let t = top.dps_map / l0.dps_map;
+    if (L && real.ups.size) { // the plan from here: every step in it, plus what is ticked off
+      const P = lvClone(real); (ups || []).slice().sort((a, b) => a.rank - b.rank).forEach((d) => { if ((d.cost === 'Points' || d.cost === 'Gear') && L.ups[d.rank] && !Array.from(real.ups).some((r) => L.ups[r].slot && L.ups[r].slot === L.ups[d.rank].slot)) lvUp(L, P, String(d.rank), true); });
+      t = lvEval(L, P, lvRows()).r[0] / x[0];
+    }
+    const bd = f('boss') * x[0], n = (v, q) => (v == null ? null : Math.round(v * q));
+    const now = n(l0.dps_map, bd), plan = Math.round(l0.dps_map * bd * t);
+    return [{ dps: now, boss: n(l0.dps_boss, bd), sheet: n(R.sheet_dps, f('sheet') * x[0]), top: plan, top_vs: Math.round((t - 1) * 1000) / 10, ehp: n(R.ehp, f('boss_ehp') * x[1]),
+      was_dps: Math.round(l0.dps_map), was_top: Math.round(top.dps_map), was_ehp: R.ehp == null ? null : Math.round(R.ehp), was_sheet: R.sheet_dps == null ? null : Math.round(R.sheet_dps), mode: s.mode === 'estimate' || (real && real.ups.size > 1) ? 'estimate' : s.mode, ticked: real ? real.ups.size : 0 }];
+  }
+});
+// under a headline card: what the analysis had, only while your config moves it
+dash.draw('live_was', (el) => {
+  const L = (rowsOf('c_live') || [])[0], k = el.dataset.k;
+  if (!L || L[k] == null || L['was_' + k] == null || L[k] === L['was_' + k]) { el.textContent = ''; return; }
+  el.textContent = (L.mode === 'estimate' ? '\u2248 ' : '') + signPct(pctChange(L[k], L['was_' + k])) + ' since the analysis, was ' + fmtInt(L['was_' + k]);
+});
+dash.draw('cfg_live', (el) => {
+  const M = metaRow(); el.replaceChildren();
+  if (!M) { el.textContent = '\u2014'; return; }
+  cfgNow(M);
+  const s = scenarioOf(rowsOf('uploads') || [], rowsOf('maindoc') || [], cfgPending());
+  if (!s.was || s.was.sheet == null) { el.append(make('span', 'pg-note', 'Tap Analyse once and these figures will follow your config.')); return; }
+  const moved = s.mode === 'exact' || s.mode === 'estimate';
+  [['sheet', 'Sheet DPS'], ['boss', 'Boss DPS'], ['map_ehp', 'EHP, enemy as set'], ['boss_ehp', 'EHP, Pinnacle boss'], ['phys', 'Physical max hit']].forEach(([k, name]) => {
+    if (s.was[k] == null) return;
+    const c = make('div', 'cl-fig'), p = pctChange(s.now[k], s.was[k]);
+    c.append(make('span', 'cl-n', name), make('b', null, (moved && s.mode === 'estimate' && p ? '\u2248\u2009' : '') + fmtInt(s.now[k])));
+    c.append(make('small', p > 0 ? 'cl-up' : p < 0 ? 'cl-down' : '', p ? signPct(p) : 'no change'));
+    el.append(c);
+  });
+  const t = s.mode === 'analysed' ? 'As analysed. Change a setting and these move straight away.'
+    : s.mode === 'unmeasured' ? 'That setting is not in these figures.'
+      : (s.mode === 'exact' ? 'Measured in PoB.' : 'Estimated from measured changes.') + (s.missing && s.missing.length ? ' ' + s.missing.length + ' of your changes left out.' : '');
+  el.append(make('p', 'cl-note', t));
+});
+// what the build does by itself in a fight (detail.conditions, from conditions.py), each with its switch
+const COND_H = { on: ['Always on', 'What your build keeps up in a boss fight.'], sometimes: ['Only sometimes', 'Your build can do these, but not all the time. Tick one to see the figures with it.'], mapping: ['While mapping', 'These need kills or a crowd, so leave them off for bosses.'] };
+dash.draw('cfg_conds', (el) => {
+  el.replaceChildren(); const C = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []), D = (C.a && C.a.detail) || {}, L = D.conditions, W = C.W, M = metaRow();
+  if (!Array.isArray(L) || !L.length || !W || !W.base || !M) return;
+  const cur = cfgNow(M), opts = dash.data('configopts').data || [];
+  el.append(make('h3', 'pg-h3', 'What your build triggers'));
+  const eff = (r) => { // the worth of this one switch with everything else as it is now
+    const a = Object.assign({}, cur), b = Object.assign({}, cur); a[r.var] = typeof r.value === 'boolean' ? false : 0; b[r.var] = r.value;
+    const x = scenModel(W, C.base, a).ratio, y = scenModel(W, C.base, b).ratio, p = (k) => x[k] ? (y[k] / x[k] - 1) * 100 : 0;
+    return [['dps', ' DPS'], ['ehp', ' EHP']].map(([k, n]) => Math.abs(p(k)) >= .05 ? signPct(p(k)) + n : '').filter(Boolean).join(', ') || 'no change'; };
+  Object.keys(COND_H).forEach((s) => {
+    const rows = L.filter((r) => r.state === s || (s === 'on' && r.state === 'auto')); if (!rows.length) return;
+    const box = make('div', 'cfg-cg'); box.append(make('b', 'cfg-ch', COND_H[s][0]), make('p', 'pg-note', COND_H[s][1]));
+    rows.forEach((r) => {
+      const o = opts.find((q) => q.var === r.var), auto = r.state === 'auto', v = cfgEff(W, cur, r.var), num = typeof r.value === 'number', on = auto || (num ? v != null && v !== '' && v !== 0 : !!v);
+      const row = lvSwitch(on, r.label + (num ? ': ' + (on && v ? v : r.value) : ''), r.why + (r.by && r.by.length ? ' (' + r.by.join(', ') + ')' : '') + '.', auto ? 'already counted' : eff(r),
+        (x) => { if (o) cfgSave(r.var, x ? r.value : num ? '' : false, o).then(() => { dash.draw('cfg_conds'); dash.draw('cfg_panel'); }); });
+      if (auto || !o) row.querySelector('input').disabled = true;
+      box.append(row);
+    });
+    el.append(box);
+  });
+});
+dash.draw('cfg_presets', (el) => {
+  el.replaceChildren();
+  const C = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []), W = C.W;
+  if (!W || !(W.presets || []).length) return;
+  el.append(make('span', 'cfg-pl', 'Measured setups:'));
+  const M = metaRow(), cur = M ? cfgNow(M) : {};
+  [{ name: 'As analysed', set: {} }].concat(W.presets).forEach((p) => {
+    const full = Object.assign({}, C.base, p.set || p.config || {});
+    const on = p.name === 'As analysed' ? !cfgDiffs(W, C.base, cur).length : !cfgDiffs(W, full, cur).length && !!cfgDiffs(W, C.base, full).length;
+    const b = make('button', 'tm-btn' + (on ? ' on' : ''), p.name);
+    b.type = 'button';
+    if (p.note) b.title = p.note;
+    b.addEventListener('click', () => { const M2 = metaRow(); if (M2) writeCfg(M2, full).then(() => dash.draw('cfg_panel')); });
+    el.append(b);
+  });
+});
+
+/* ---------- 7. What's new: once, the first time the page opens after an update ---------- */
+// "Seen" is the same date the update badge uses, kept with your settings, so it shows once on any device.
+let lvNews = null; // null until decided, then the entries to show ([] = nothing)
+function lvNewsClose(open) {
+  const latest = (lvNews || []).map((x) => String(x.at)).sort().pop(); lvNews = [];
+  document.querySelectorAll('#whats-new').forEach((d) => { d.hidden = true; });
+  if (latest) { try { localStorage.setItem('pd.newsSeen', latest); } catch (e) { /* storage blocked */ } saveSettings({ log_seen: latest }).then(() => dash.draw('new_badge')); }
+  if (open) { showView('settings'); setTimeout(() => document.querySelectorAll('#changelog').forEach((d) => { d.open = true; d.scrollIntoView({ block: 'start' }); }), 40); }
+}
+dash.onData(() => {
+  if (lvNews !== null || dash.data('settings').status !== 'ok' || dash.data('changelog').status !== 'ok') return;
+  let seen = lastLogSeen(); if (!seen) { lvNews = []; return; } // a first visit is not an update
+  try { const l = localStorage.getItem('pd.newsSeen'); if (l && l > seen) seen = l; } catch (e) { /* storage blocked */ }
+  let r = (logRows() || []).filter((x) => x.area !== 'Note' && String(x.at) > seen);
+  lvNews = r.sort((a, b) => (String(a.at) < String(b.at) ? 1 : -1));
+  if (!lvNews.length) return;
+  document.querySelectorAll('#whats-new').forEach((d) => { d.hidden = false; });
+  dash.draw('whats_new');
+  setTimeout(() => document.querySelectorAll('#wn-ok').forEach((b) => b.focus()), 60);
+});
+dash.draw('whats_new', (el) => {
+  el.replaceChildren();
+  (lvNews || []).slice(0, 5).forEach((x) => { const i = make('article', 'wn-i'); i.append(make('h3', null, x.title), make('p', null, x.detail || '')); el.append(i); });
+  const more = (lvNews || []).length - 5; if (more > 0) el.append(make('p', 'pg-note', 'And ' + more + ' smaller change' + (more === 1 ? '' : 's') + ' in the change log.'));
+});
+document.querySelectorAll('#wn-ok, #wn-x').forEach((b) => b.addEventListener('click', () => lvNewsClose(false)));
+document.querySelectorAll('#wn-log').forEach((b) => b.addEventListener('click', () => lvNewsClose(true)));
+document.querySelectorAll('#whats-new').forEach((d) => { d.addEventListener('click', (e) => { if (e.target === d) lvNewsClose(false); }); d.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); lvNewsClose(false); } }); });
+
+/* ---------- 8. Item preview: what kind of mod each line is ---------- */
+// P1 = tier 1 prefix, S2 = tier 2 suffix, read from the modtiers dataset (Path of Building's own mod list, tier_table.py).
+// The build code says which lines are crafted, desecrated, fractured or enchanted, but not prefix or suffix, and it adds up
+// two mods that share a line. So the lines are explained with the fewest mods that fit three prefixes and three suffixes.
+const GM = { T: null, ix: null, cache: new Map() };
+function gmIndex() {
+  const d = dash.data('modtiers'); if (d.status !== 'ok' || !d.data) return null;
+  const T = Array.isArray(d.data) ? d.data[0] : d.data; if (!T || !T.mods) return null;
+  if (GM.T !== T) { GM.T = T; GM.cache.clear(); GM.ix = new Map(); T.mods.forEach((m) => m[2].forEach((t) => { const k = t.toLowerCase(); if (!GM.ix.has(k)) GM.ix.set(k, []); GM.ix.get(k).push(m); })); }
+  return T;
+}
+function gmLines(src) {
+  const ls = String(src || '').split('\n').map((s) => s.trim()).filter(Boolean), at = ls.findIndex((l) => /^Implicits:/.test(l)); if (at < 0) return [];
+  let imp = Number((/\d+/.exec(ls[at]) || [0])[0]); const out = [];
+  ls.slice(at + 1).forEach((l) => {
+    if (/^(Corrupted|Mirrored|Unidentified|Split|Sanctified)$/i.test(l)) return;
+    const tags = (l.match(/\{[^}]*\}/g) || []).join(' '), r = /\{range:([\d.]+)\}/.exec(tags); let t = l.replace(/\{[^}]*\}/g, '').trim(); if (!t) return;
+    if (r) t = t.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, (m, a, b) => String(Math.round((+a + (+b - +a) * +r[1]) * (/\./.test(m) ? 100 : 1)) / (/\./.test(m) ? 100 : 1)));
+    const has = (w) => new RegExp('\\{' + w + '\\}').test(tags), v = [], tp = t.replace(/\+?-?\d+(?:\.\d+)?/g, (x) => { v.push(Math.abs(+x)); return '#'; }).replace(/reduced/, 'increased').toLowerCase();
+    out.push({ t, tp, v, rune: has('rune') || /^Bonded:/i.test(t), ench: has('enchant'), craft: has('crafted'), des: has('desecrated'), frac: has('fractured'), imp: imp > 0 }); imp -= 1;
+  });
+  return out;
+}
+const gmOk = (T, tags, key) => { const k = T.keys[key]; for (const p of k) if (tags.has(p[0])) return !!p[1]; return false; };
+// every way one mod can account for a line (or a pair of lines): its tier list on this item, best first
+function gmTiers(T, tags, m) { return m[3].filter((r) => m[1] === 'e' || gmOk(T, tags, r[1])).slice().sort((a, b) => b[0] - a[0] || b[2] - a[2]); }
+function gmFit(tiers, at, v) { // the tier whose range holds the value; quality can push a roll past the top one
+  let best = null;
+  tiers.forEach((r, i) => { let off = 0; v.forEach((x, j) => { const lo = Math.abs(r[2 + (at + j) * 2]), hi = Math.abs(r[3 + (at + j) * 2]), a = Math.min(lo, hi), b = Math.max(lo, hi); if (x < a - 0.01) off += (a - x) / Math.max(1, a) + 0.05; else if (x > b + 0.01) off += (x - b) / Math.max(1, b) * 0.6 + 0.01; }); if (!best || off < best.off - 1e-9) best = { i, off, r }; });
+  return best;
+}
+function gmExplain(it) {
+  const key = it.src; if (GM.cache.has(key)) return GM.cache.get(key);
+  const T = gmIndex(), L = gmLines(it.src); if (!T || it.rarity === 'unique' || it.rarity === 'normal') return L;
+  const base = T.bases[it.base] != null ? it.base : Object.keys(T.bases).filter((b) => (' ' + it.name + ' ' + (it.base || '') + ' ').indexOf(' ' + b + ' ') >= 0).sort((a, b) => b.length - a.length)[0];
+  if (base == null) return L;
+  const tags = new Set(T.prof[T.bases[base]]), X = L.filter((l) => !l.rune && !l.ench && !l.imp), cap = it.rarity === 'magic' ? 1 : /jewel/i.test(it.slot || '') ? 2 : 3;
+  const need = (l, m) => (m[1] === 'd' ? (l.des ? 0 : 3) : m[1] === 'e' ? (l.craft ? 0 : 3) : m[1] === 'b' ? 0.2 : l.des ? 1.5 : l.craft ? 0.1 : 0);
+  const singles = (l, v) => (GM.ix.get(l.tp) || []).filter((m) => m[2].length === 1).map((m) => { const ts = gmTiers(T, tags, m); if (!ts.length) return null; const f = gmFit(ts, 0, v); return { m, side: m[0], tier: f.i + 1, r: f.r, cost: 1 + f.off * 4 + need(l, m) }; }).filter(Boolean).sort((a, b) => a.cost - b.cost).slice(0, 4);
+  // mods that write two lines at once
+  const pairs = []; const seen = new Set();
+  X.forEach((l) => (GM.ix.get(l.tp) || []).forEach((m) => { if (m[2].length < 2 || seen.has(m)) return; seen.add(m); const ts = gmTiers(T, tags, m); if (!ts.length) return; let W = [[]]; m[2].forEach((t) => { const at = X.map((y, i) => (y.tp === t.toLowerCase() ? i : -1)).filter((i) => i >= 0); W = W.flatMap((w) => at.filter((i) => w.indexOf(i) < 0 && (!w.length || (X[i].frac === X[w[0]].frac && X[i].des === X[w[0]].des && X[i].craft === X[w[0]].craft))).map((i) => w.concat(i))); }); W.forEach((who) => pairs.push({ m, who, ts })); }));
+  let best = null; const near = [];
+  const tryWith = (chosen) => {
+    const keep = best; best = null;
+    // chosen: [{pair, tierIndex}]; what each line still has to explain once those are taken away
+    const left = X.map((l) => l.v.slice()), part = X.map(() => []); let cost = 0;
+    for (const c of chosen) { let at = 0; const r = c.p.ts[c.i]; cost += 1.05 + (c.p.m[1] === 'e' && !X[c.p.who[0]].craft ? 3 : 0) + (c.p.m[1] === 'd' && !X[c.p.who[0]].des ? 3 : 0);
+      for (const w of c.p.who) { const n = X[w].v.length; for (let j = 0; j < n; j++) { const lo = Math.abs(r[2 + (at + j) * 2]), hi = Math.abs(r[3 + (at + j) * 2]); const x = left[w][j]; if (x < lo - 0.01) { best = keep; return; } left[w][j] = x <= hi + 0.01 ? 0 : x - (lo + hi) / 2; } part[w].push({ side: c.p.m[0], tier: c.i + 1, r, m: c.p.m, at }); at += n; } }
+    const opts = X.map((l, i) => (left[i].every((x) => x < 0.01) && part[i].length ? [null] : singles(l, left[i]).concat(part[i].length ? [] : [{ none: true, cost: 6 }])));
+    if (opts.some((o) => !o.length)) { best = keep; return; }
+    const base0 = [0, 0]; chosen.forEach((c) => { base0[c.p.m[0]] += 1; });
+    const walk = (i, n, sum, pick) => { if (best && sum >= best.cost) return; if (i === X.length) { best = { cost: sum, pick: pick.slice(), part }; return; }
+      for (const o of opts[i]) { if (!o || o.none) { pick.push(o && o.none ? null : null); walk(i + 1, n, sum + (o ? o.cost : 0), pick); pick.pop(); continue; } const k = [n[0], n[1]]; k[o.side] += 1; pick.push(o); walk(i + 1, k, sum + o.cost + (k[o.side] > cap ? 4 : 0), pick); pick.pop(); } };
+    walk(0, base0, cost + Math.max(0, base0[0] - cap) * 4 + Math.max(0, base0[1] - cap) * 4, []);
+    if (best) near.push({ cost: best.cost, best, who: chosen.map((c) => c.p.who).flat() });
+    if (keep && (!best || keep.cost <= best.cost)) best = keep;
+  };
+  tryWith([]);
+  pairs.forEach((p, a) => p.ts.forEach((_, i) => { tryWith([{ p, i }]); pairs.slice(a + 1).forEach((q) => { if (q.who.some((w) => p.who.indexOf(w) >= 0)) return; q.ts.forEach((__, j) => tryWith([{ p, i }, { p: q, i: j }])); }); }));
+  if (best) X.forEach((l, i) => { l.mods = best.part[i].concat(best.pick[i] ? [{ side: best.pick[i].side, tier: best.pick[i].tier, r: best.pick[i].r, m: best.pick[i].m, at: 0 }] : []).sort((a, b) => a.side - b.side || a.tier - b.tier); });
+  // another reading that is just as likely: the build code does not say, so the label gets a question mark
+  if (best) near.forEach((n) => { if (n.best === best || n.cost > best.cost + 0.15) return; n.best.part.forEach((p, i) => { const a = p.concat(n.best.pick[i] ? [n.best.pick[i]] : []).map((x) => x.side + ':' + x.tier).sort().join(), b = (X[i].mods || []).map((x) => x.side + ':' + x.tier).sort().join(); if (a !== b) X[i].alt = true; }); });
+  GM.cache.set(key, L); return L;
+}
+function gmTag(l) {
+  if (!l.mods || !l.mods.length) return ['', ''];
+  return [l.mods.map((x) => 'PS'[x.side] + (x.m[1] === 'e' ? '' : x.tier)).join('+') + (l.alt ? '?' : ''),
+    l.mods.map((x) => (x.m[1] === 'e' ? 'Crafted ' : 'Tier ' + x.tier + ' ') + ['prefix', 'suffix'][x.side] + (x.m[2].length > 1 ? ', shared with ' + x.m[2].length + ' stats' : '') + (x.m[1] === 'e' ? '' : ', rolls ' + l.v.map((_, j) => { const a = x.r[2 + (x.at + j) * 2], b = x.r[3 + (x.at + j) * 2]; return a === b ? a : a + ' to ' + b; }).join(' and '))).join('; ') + (l.alt ? '. The build code adds up mods that share a stat, so it could also be split another way' : '')];
+}
+window.gearMods = (ul, it) => {
+  const L = gmExplain(it); if (!L.length) { (it.mods || []).forEach((m) => ul.append(make('li', null, m))); return; }
+  ul.classList.add('gm');
+  const grp = (l) => (l.ench && !l.rune ? 0 : l.rune ? 1 : l.imp ? 2 : 3), side = (l) => (l.mods && l.mods.length ? l.mods[0].side : 2);
+  const rows = L.map((l, i) => [grp(l), grp(l) === 3 ? side(l) : 0, i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]); let last = null;
+  rows.forEach(([g, , , l]) => {
+    const blood = (l.mods || []).some((x) => x.m[1] === 'b'), league = g === 3 && (l.frac || blood), [tag, tip] = gmTag(l);
+    const li = make('li', (l.craft || l.rune || l.ench ? 'gm-white' : '') + (l.des ? ' gm-des' : league ? ' gm-cow' : '') + (last != null && g !== last ? ' gm-sep' : ''));
+    li.append(make('span', 'gm-tag', tag), make('span', 'gm-t', l.t)); last = g;
+    const kind = [tip, l.des ? 'desecrated' : '', league ? (blood ? 'Bloodmark' : 'fractured, as a Forgemark leaves it') : '', l.craft ? 'crafted' : '', l.rune ? 'from a rune or soul core' : l.ench ? 'enchantment' : g === 2 ? 'implicit' : ''].filter(Boolean).join(' \u00b7 '); if (kind) li.title = kind.charAt(0).toUpperCase() + kind.slice(1);
+    ul.append(li);
+  });
+};
+
+/* ---------- 9. Ask: questions answered on this page ----------
+Added 23 Dec 2026. A dashboard of this kind cannot call Claude, so the old bubble had to open a chat. This one works the answer
+out here: it finds what the question is about (a slot, gem, passive, item, budget, topic), then builds the reply from the analysis
+and the same measured parts the Try changes tab uses. Nothing is sent anywhere. "Ask Claude" is a button the player presses, never
+automatic. Where the page may call Claude itself (a plain artifact), a question this cannot answer is answered by Claude in the bubble. */
+const AQ = { chats: {}, sample: undefined, note: '', busy: false, ctrl: null, drawn: '' };
+const aqChat = () => (AQ.chats[charKey()] = AQ.chats[charKey()] || { turns: [], ref: null, last: '' });
+const aqD = () => { const C = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []); return (C.a && C.a.detail) || {}; };
+const aqA = () => whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []).a || {};
+
+/* reading the question */
+const aqNorm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/['\u2019\u2018]/g, '').replace(/[^a-z0-9%]+/g, ' ').trim();
+const AQ_ROMAN = { i: '1', ii: '2', iii: '3', iv: '4', v: '5' };
+const aqTok = (s) => aqNorm(s).split(' ').filter(Boolean).map((t) => AQ_ROMAN[t] || t);
+function aqLev(a, b) { // edit distance, given up past 2
+  if (Math.abs(a.length - b.length) > 2) return 3;
+  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; }
+  return p[b.length];
+}
+const aqEq = (q, n) => q === n || (n.length >= 4 && q.length >= 4 && (q === n + 's' || n === q + 's')) || (n.length >= 6 && q.length >= 5 && aqLev(q, n) <= (n.length >= 9 ? 2 : 1));
+// single words that are also names of gems or passives, but in a question nearly always mean the ordinary thing
+const AQ_COMMON = new Set(('rage shock blind execute life mana armour evasion spirit damage dps boss bosses crit speed attack level levels point points gear gem gems support supports passive passives tree ring rings amulet belt boots gloves helmet weapon '
+  + 'charm charms flask flasks jewel budget upgrade upgrades block leech slam hail void ruin hunter guts exploit impair endurance refills smash resolution proficiency initiative chill freeze ignite bleed poison stun banner mapping maps better worth craft next best '
+  + 'escalation overload overwhelm revenge preservation resistance resist chaos fire cold lightning physical elemental build class skill skills').split(' '));
+function aqNames() {
+  const L = lvData(), out = [], seen = new Set(), add = (t, n, x) => { const k = t + ':' + aqNorm(n); if (!n || seen.has(k)) return; seen.add(k); let w = aqTok(n); const r = /^[1-5]$/.test(w[w.length - 1]) && w.length > 1 ? w.pop() : ''; if (w.length) out.push(Object.assign({ t, n, w, r }, x || {})); };
+  const now = L && L.gems ? L.gems.now : [], ck = rowsOf('c_skills') || [], gr = codeGroups();
+  now.forEach((n) => add('sup', n, { own: true }));
+  ck.forEach((s) => add('skill', s.skill, { own: true }));
+  if (L) Object.keys(L.items).forEach((s) => add('item', L.items[s].name, { own: true, slot: s }));
+  gr.forEach((g) => { g.active.forEach((a) => add('skill', a.name, { own: true })); g.supports.forEach((a) => add('sup', a.name, { other: g.active[0] && g.active[0].name })); });
+  if (L && L.gems) Object.keys(L.gems.r).forEach((n) => add('sup', n));
+  const rows = (lvRows() || []).filter((r) => (r.kind === 'Notable' || r.kind === 'Keystone') && Number(r.asc) !== 1);
+  rows.slice().sort((a, b) => (b.taken ? 1 : 0) - (a.taken ? 1 : 0) || ((L && L.add && L.add[b.id] ? 1 : 0) - (L && L.add && L.add[a.id] ? 1 : 0))).forEach((r) => add('pass', r.name, { id: Number(r.id), own: !!r.taken }));
+  const U = uniqMap(); if (U) Object.keys(U.m).forEach((n) => add('price', n));
+  return out;
+}
+function aqFind(q) {
+  const Q = aqTok(q), hits = [], wantPass = /\b(passive|passives|point|points|node|notable|tree|allocate)\b/.test(aqNorm(q)), wantGem = /\b(gem|gems|support|supports|socket|link)\b/.test(aqNorm(q));
+  aqNames().forEach((N) => {
+    const one = N.w.length === 1 && (AQ_COMMON.has(N.w[0]) || N.w[0].length < 4) && !(N.w[0].length >= 4 && ((N.t === 'pass' && wantPass) || (N.t === 'sup' && (wantGem || N.r)) ) && !/^(rage|life|mana|armour|spirit|damage|speed|attack|level|point|gear|support|passive|tree)/.test(N.w[0]));
+    for (let i = 0; i + N.w.length <= Q.length; i++) {
+      if (!N.w.every((w, j) => aqEq(Q[i + j], w)) || (one && !(N.r && Q[i + 1] === N.r))) continue;
+      const num = Q[i + N.w.length], exact = N.w.every((w, j) => Q[i + j] === w);
+      hits.push(Object.assign({ at: i, len: N.w.length, s: N.w.join('').length * 2 + (exact ? 3 : 0) + (N.r && num === N.r ? 4 : N.r && /^[1-5]$/.test(num || '') ? -4 : 0) + (N.own ? 2.5 : 0) + (N.t === 'pass' && wantPass ? 6 : 0) + (N.t === 'sup' && wantGem ? 6 : 0) + (N.t === 'sup' ? 1 : 0) - (N.t === 'price' ? 1 : 0) + (Number(N.r) || 0) / 10 }, N)); return;
+    }
+    // the first word alone is enough for something you own: "Atalui's", "Berserk", "Constricting"
+    if (N.own && N.w.length > 1 && N.w[0].length >= 5 && !AQ_COMMON.has(N.w[0])) { const i = Q.findIndex((w) => w === N.w[0] || w + 's' === N.w[0] || w === N.w[0] + 's'); if (i >= 0) hits.push(Object.assign({ at: i, len: 1, s: N.w[0].length * 1.2 }, N)); }
+  });
+  hits.sort((a, b) => b.s - a.s); const out = [];
+  hits.forEach((h) => { const o = out.find((x) => h.at < x.at + x.len && x.at < h.at + h.len); if (o) { if (h.t !== o.t && h.t !== 'price' && !o.alt && aqNorm(h.n) === aqNorm(o.n)) o.alt = h; return; } out.push(h); });
+  return out.sort((a, b) => a.at - b.at);
+}
+const AQ_SLOTS = [[/\b(helmets?|helms?|hat)\b/, 'Helmet'], [/\b(body armou?rs?|chest|chestpiece|body)\b/, 'Body Armour'], [/\b(gloves?|gauntlets)\b/, 'Gloves'], [/\b(boots?|shoes)\b/, 'Boots'], [/\b(amulets?|necklace|neck)\b/, 'Amulet'], [/\b(rings?)\b/, 'Ring'], [/\b(belts?)\b/, 'Belt'],
+  [/\b(off ?hand|second weapon|weapon 2)\b/, 'Weapon 2'], [/\b(main ?hand|weapon 1)\b/, 'Weapon 1'], [/\b(weapons?|swords?|axes?|maces?|bows?|staff|spear)\b/, 'Weapon'], [/\b(charms?)\b/, 'Charm'], [/\b(flasks?)\b/, 'Flask'], [/\b(jewels?)\b/, 'Jewel']];
+function aqSlot(q) { const n = aqNorm(q); for (const [re, s] of AQ_SLOTS) if (re.test(n)) { const m = /\b(?:ring|charm|flask|weapon)s? ([123])\b/.exec(n); return m && /^(Ring|Charm|Flask|Weapon)$/.test(s) ? s + ' ' + m[1] : s; } return ''; }
+
+/* small helpers for the replies */
+const aqRun = () => (rowsOf('c_run') || [{}])[0] || {};
+const aqNow = () => { const L = lvData(), r = aqRun(), p = (rowsOf('c_defence') || []).find((d) => d.type === 'Physical'); return L ? lvNow(L) : { dps: r.sus_dps, ehp: r.ehp, phys: p && p.max_boss }; };
+const aqN = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
+const aqTitle = (d) => String(d.upgrade || '').replace(/^Done: /, '').replace(/\s*\(\d+ points?(?:, levels? [^)]*)?\)/i, '');
+const aqPay = (d) => String(d.pay || pointsSource(d) || 'the analysis did not say which points pay for it.').replace(/level (\d+) to \1\b/, 'level $1');
+const aqList = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+const aqOpenUps = () => (rowsOf('c_upgrades') || []).filter((d) => !DONE_COST[d.cost] && !isDone(d) && !isGot(d));
+function aqGain(d) { // what a row is worth, in words
+  const b = [], sheet = /sheet/i.test(d.gain_dps_text || '');
+  if (d.gain_boss) b.push(signPct(d.gain_boss) + ' DPS' + (sheet ? ' on the sheet' : ''));
+  if (d.gain_ehp) b.push(signPct(d.gain_ehp) + ' EHP');
+  return b.join(', ');
+}
+function aqCost(d) {
+  if (d.cost === 'Points' || d.cost === 'Respec') { const n = d.nodes && d.nodes.add ? d.nodes.add.length : 0; return n ? aqN(n, 'point') : 'points'; }
+  const c = costOf(d); return !c ? '' : c.div ? 'up to ' + fmtD(c.div) + ' div' : 'free';
+}
+const aqLoss = (r) => (r.every((x) => Math.abs(x) < 5) ? 'barely anything' : lvGain(r.map((x) => (Math.abs(x) < 5 ? 0 : x))).replace(/-/g, '\u2212'));
+const aqTrade = (d) => { const i = [1, 2, 3].find((k) => safeTradeUrl(d['link' + k + '_url'])); return i ? capUrl(d['link' + i + '_url']) : ''; };
+const aqSmall = () => window.innerWidth <= 640;
+const aqGo = (tab, sel) => { if (aqSmall()) askOpen(false); selectTab(tab); if (sel) setTimeout(() => document.querySelectorAll(sel).forEach((s) => s.scrollIntoView({ block: 'start', behavior: 'smooth' })), 60); };
+function aqTryUp(d) { const L = lvData(), k = String(d.rank); return L && L.ups[k] ? ['Try it', () => { lvEdit((T) => lvUp(L, T, k, true)); toast('Trying it out. The bar at the top shows the effect.'); if (aqSmall()) askOpen(false); }] : null; }
+function aqUpActs(d) { return [aqTryUp(d), aqTrade(d) && ['Search trade', aqTrade(d)], isGearRow(d) && ['Craft it', () => { askOpen(false); craftThis(d); }]].filter(Boolean); }
+// sentences of the analysis that name something
+function aqMentions(name, max) {
+  const k = aqNorm(name), out = []; if (k.length < 4) return out;
+  aqIndex().forEach((s) => { if (out.length < (max || 2) && s.src !== 'upgrade' && (' ' + s.n + ' ').indexOf(' ' + k + ' ') >= 0 && !out.some((o) => o === s.t)) out.push(s.t); });
+  return out;
+}
+let aqIx = { key: null, rows: [] };
+function aqIndex() {
+  const a = aqA(), D = a.detail || {}, key = lvKey(); if (aqIx.key === key && aqIx.rows.length) return aqIx.rows;
+  const rows = [], add = (src, label, text) => String(text || '').split(/(?<=[.!?])\s+(?=[A-Z0-9+])/).forEach((t) => { t = t.trim(); if (t.length > 15) rows.push({ src, label, t, n: aqNorm((label || '') + ' ' + t) }); });
+  (a.findings || []).forEach((t) => rows.push({ src: 'finding', label: 'Key finding', t, n: aqNorm(t) }));
+  (D.coverage || []).forEach((c) => rows.push({ src: 'checked', label: c.slot, t: (c.item ? c.item + ': ' : '') + c.note, n: aqNorm([c.slot, c.item, c.note].join(' ')) }));
+  (rowsOf('c_upgrades') || []).forEach((d) => { [d.detail, d.why, d.tradeoff].forEach((x) => add('upgrade', aqTitle(d), x)); });
+  (D.risks || []).forEach((r) => rows.push({ src: 'risk', label: 'Risk', t: r.title + '. ' + r.mitigation, n: aqNorm(r.title + ' ' + r.mitigation + ' ' + r.summary) }));
+  (D.conditions || []).forEach((c) => rows.push({ src: 'config', label: 'Config', t: String(c.label).replace(/\?$/, '') + ': ' + c.why + (c.by && c.by.length ? ' (' + c.by.join(', ') + ')' : '') + '.', n: aqNorm([c.label, c.why, (c.by || []).join(' ')].join(' ')) }));
+  (rowsOf('c_checks') || []).forEach((c) => rows.push({ src: 'check', label: c.check, t: c.check + ' ' + fmtInt(c.value) + (c.unit || '') + '. ' + (c.note || ''), n: aqNorm([c.area, c.check, c.note].join(' ')) }));
+  (rowsOf('c_skills') || []).forEach((s) => rows.push({ src: 'skill', label: s.skill, t: s.skill + ': ' + (s.note || s.verdict), n: aqNorm([s.skill, s.kind, s.supports, s.note].join(' ')) }));
+  (rowsOf('c_gems') || []).forEach((s) => { if (s.advice) rows.push({ src: 'gem', label: s.skill, t: s.skill + ': ' + s.advice, n: aqNorm(s.skill + ' ' + s.advice) }); });
+  (D.summary || []).forEach((t) => add('summary', 'Summary', t));
+  aqIx = { key, rows }; return rows;
+}
+
+/* the replies: each returns {say, figs, rows, notes, acts, next, ref} */
+function aqUpgrade(d, lead) {
+  const L = lvData(), u = L && L.ups[String(d.rank)], B = aqNow(), figs = [];
+  const sheet = /sheet/i.test(d.gain_dps_text || ''); if (d.gain_boss) figs.push([sheet ? 'Sheet DPS' : 'Boss DPS', (sheet ? B.sheet : B.dps) * (1 + (u ? u.r[0] / 1e4 : d.gain_boss / 100)), d.gain_boss]); if (d.gain_ehp) figs.push(['EHP', B.ehp * (1 + (u ? u.r[1] / 1e4 : d.gain_ehp / 100)), d.gain_ehp]);
+  if (u && Math.abs(u.r[2]) >= 50) figs.push(['Physical max hit', B.phys * (1 + u.r[2] / 1e4), u.r[2] / 100]);
+  const st = { Skip: 'It was measured, but it isn\u2019t in the plan.', Done: 'You already have this one.', Keep: '' }[d.cost], pts = isTreeUp(d) && !DONE_COST[d.cost] || (isTreeUp(d) && d.pay);
+  return { say: (lead || '') + '**' + aqTitle(d) + '**' + (aqCost(d) && !DONE_COST[d.cost] ? ', ' + aqCost(d) : '') + '.' + (st ? ' ' + st : ''), figs,
+    notes: [d.why, d.tradeoff && '**Trade-off:** ' + d.tradeoff, pts && '**Points:** ' + aqPay(d), d.fits === 'boss' && focusKey() === 'map' && 'It only helps on bosses, and this character is set to mapping.'].filter(Boolean),
+    acts: aqUpActs(d), next: ['What else?', d.cost === 'Gear' ? 'What do I have to keep on it?' : 'How do I survive longer?'], ref: { t: 'up', d } };
+}
+function aqNext(goal, tree, skip) {
+  const fk = focusKey(), off = (d) => ((fk === 'map' && d.fits === 'boss') || (fk === 'boss' && d.fits === 'map') ? 1 : 0);
+  let r = aqOpenUps(); if (tree != null) r = r.filter((d) => isTreeUp(d) === tree);
+  if (goal === 'dps') r = r.filter((d) => d.gain_boss > 0).sort((a, b) => off(a) - off(b) || b.gain_boss - a.gain_boss); else if (goal === 'ehp') r = r.filter((d) => d.gain_ehp > 0).sort((a, b) => b.gain_ehp - a.gain_ehp);
+  else r = r.slice().sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || off(a) - off(b) || a.rank - b.rank);
+  const seen = new Set(skip || []); r = r.filter((d) => !seen.has(d.rank));
+  if (!r.length) return { say: skip ? 'That\u2019s everything in the plan.' : tree ? 'No passive changes are left in the plan.' : 'Nothing is left in the plan for that. Analyse again after your next change and it will look for more.', next: ['What can I drop from my tree?', 'Which line on my gear does least?'] };
+  const a = aqUpgrade(r[0], skip ? 'After that, ' : goal === 'dps' ? 'Most damage: ' : goal === 'ehp' ? 'Best for survival: ' : 'Next: ');
+  a.rowsH = r.length > 1 ? 'Then' : ''; a.rows = r.slice(1, 4).map((d) => ({ t: aqTitle(d), sub: aqCost(d), g: aqGain(d), go: () => aqAsk(aqTitle(d), aqUpgrade(d)) }));
+  a.ref.done = (skip || []).concat(r[0].rank); a.ref.goal = goal; a.ref.tree = tree; return a;
+}
+function aqBudget(div) {
+  const seen = new Set(), pick = []; let spent = 0;
+  const all = aqOpenUps().filter((d) => !isTreeUp(d)).map((d) => { const c = costOf(d); return c && (d.gain_boss > 0 || d.gain_ehp > 0) ? { d, div: c.div, v: Math.max(0, d.gain_boss || 0) + Math.max(0, d.gain_ehp || 0) * 0.5 } : null; }).filter(Boolean);
+  all.sort((a, b) => (a.div ? 1 : 0) - (b.div ? 1 : 0) || b.v / (b.div || 1) - a.v / (a.div || 1)).forEach((p) => { const s = String(p.d.slot).toLowerCase(); if (seen.has(s) || spent + p.div > div + 1e-9) return; seen.add(s); spent += p.div; pick.push(p); });
+  const over = all.filter((p) => p.div > div).sort((a, b) => a.div - b.div)[0];
+  if (!pick.length) return { say: 'Nothing in the plan fits in **' + fmtD(div) + ' div**.' + (over ? ' The cheapest is ' + aqTitle(over.d) + ', capped at ' + fmtD(over.div) + ' div.' : ''), next: ['What can I do for free?', 'Which line on my gear does least?'] };
+  return { say: spent ? 'With **' + fmtD(div) + ' div** you can do ' + (pick.length === 1 ? 'this' : 'these ' + pick.length) + '. It adds up to ' + fmtD(spent) + ' div at most.' : !div ? 'These cost nothing.' : 'Nothing to buy fits, but ' + (pick.length === 1 ? 'this is' : 'these are') + ' free.',
+    rows: pick.map((p) => ({ t: aqTitle(p.d), sub: p.div ? 'up to ' + fmtD(p.div) + ' div' : 'free', g: aqGain(p.d), go: () => aqAsk(aqTitle(p.d), aqUpgrade(p.d)) })),
+    notes: [spent ? 'The amounts are the caps on the trade searches, not prices. Check the listings.' : '', over ? 'Out of reach: ' + aqTitle(over.d) + ' at up to ' + fmtD(over.div) + ' div.' : ''].filter(Boolean),
+    acts: [['Open upgrades', () => aqGo('upgrades')]], next: ['What is the best damage upgrade?', 'What can I craft instead?'], ref: { t: 'up', d: pick[0].d, done: [pick[0].d.rank] } };
+}
+function aqSpirit() {
+  const r = (rowsOf('c_skills') || []).filter((s) => s.spirit_cost > 0), L = lvData(), max = maxSpirit(); if (!r.length) return { say: 'The analysis found no Spirit skills on this character.' };
+  const on = r.filter((s) => s.spirit_rec > 0), no = r.filter((s) => !(s.spirit_rec > 0)), tot = on.reduce((s, x) => s + x.spirit_rec, 0), run = r.reduce((s, x) => s + (x.spirit_saved || 0), 0);
+  const worth = (s) => { const b = L && L.buffs && L.buffs[s.skill]; if (!b) return ''; const v = lvGain(b.r); return !b.r.some(Boolean) ? 'not visible in PoB' : b.on ? v.replace(/-/g, '\u2212') + ' without it' : v; };
+  return { say: 'Run **' + aqList(on.map((s) => s.skill)) + '**. That uses **' + tot + ' of ' + max + '** Spirit' + (max >= tot ? ', with ' + (max - tot) + ' spare.' : ', which is ' + (tot - max) + ' too many.'),
+    rows: on.map((s) => ({ t: s.skill, sub: s.spirit_rec + ' Spirit', g: worth(s) })).concat(no.map((s) => ({ t: s.skill, sub: s.spirit_cost + ' Spirit, leave off', g: worth(s) }))),
+    notes: [run !== tot ? 'What you run now uses ' + run + '.' : '', L && L.buffs && L.buffs['War Banner'] ? 'War Banner\u2019s damage only counts once it\u2019s planted, so its figure here leaves that out.' : ''].filter(Boolean),
+    acts: [['Open skills', () => aqGo('skills')]], next: on.slice(-1).map((s) => 'What if I drop ' + s.skill + '?').concat('Which support is weakest?'), ref: { t: 'topic', k: 'spirit' } };
+}
+function aqSurvive() {
+  const B = aqNow(), def = (rowsOf('c_defence') || []).slice().sort((a, b) => a.max_boss - b.max_boss), warn = (rowsOf('c_checks') || []).filter((c) => /resist|defen/i.test(c.area) && (c.status === 'warn' || c.status === 'bad') && c.value < c.target), low = def[0];
+  const ups = aqOpenUps().filter((d) => d.gain_ehp > 0).sort((a, b) => b.gain_ehp - a.gain_ehp).slice(0, 3), risk = (rowsOf('c_risks') || []).find((r) => !/max hit|one-shot|mana/i.test(r.title) && r.severity !== 'info');
+  return { say: low ? '**' + low.type + ' hits** are the most likely to kill you. The biggest one you survive from full Life is **' + fmtInt(low.type === 'Physical' && B.phys ? B.phys : low.max_boss) + '**.' : 'The analysis has no hit sizes for this character.',
+    figs: [['EHP', B.ehp, null]].concat(def.slice(0, 2).map((d) => [d.type + ' max hit', d.type === 'Physical' && B.phys ? B.phys : d.max_boss, null])), rowsH: ups.length ? 'What helps most' : '',
+    rows: ups.map((d) => ({ t: aqTitle(d), sub: aqCost(d), g: signPct(d.gain_ehp) + ' EHP', go: () => aqAsk(aqTitle(d), aqUpgrade(d)) })),
+    notes: [warn.length ? 'Below target: ' + warn.map((c) => c.check.toLowerCase().replace('largest physical hit survived', 'physical max hit') + ' ' + fmtInt(c.value) + (c.unit || '') + ' of ' + fmtInt(c.target) + (c.unit || '')).join(', ') + '.' : '', risk ? risk.title.replace(/\s*\(.*$/, '') + ': ' + risk.mitigation : ''].filter(Boolean),
+    acts: [['Open checks', () => aqGo('health')]], next: ['Am I ready for bosses?', 'How do I fix my resistances?'], ref: ups.length ? { t: 'up', d: ups[0], goal: 'ehp', done: [ups[0].rank] } : null };
+}
+function aqDamage() {
+  const B = aqNow(), D = aqD(), opts = dash.data('configopts').data || [], c = ((D.extra || {}).contributions || []).filter((x) => x.dps_pct < 0 && x.dps_pct > -99.5).sort((a, b) => a.dps_pct - b.dps_pct).slice(0, 6);
+  const nm = (x) => { const m = /^(\w+) = (.*)$/.exec(x.label); if (!m) return String(x.label).replace(/^[^:]*: /, '').replace(/ \(support on .*$/, ''); const o = opts.find((q) => q.var === m[1]); return ((o && o.label) || m[1].replace(/^(use|condition|multiplier|enemy)(?=[A-Z])/, '').replace(/([a-z])([A-Z])/g, (z, x1, y1) => x1 + ' ' + y1.toLowerCase())).replace(/^(Do you use|Are you|Is the enemy|Is|Have you)\s+/i, '').replace(/[?:]+$/, '').replace(/^./, (z) => z.toUpperCase()) + (/^true$/i.test(m[2]) ? '' : ': ' + m[2]); };
+  const kind = { item: 'gear', gem: 'support', config: 'in a fight', passive: 'passive' };
+  return { say: 'Your boss DPS is **' + fmtInt(B.dps) + '**' + (B.sheet ? ', against ' + fmtInt(B.sheet) + ' on the sheet.' : '.'), rowsH: c.length ? 'What carries it, by what you\u2019d lose without it' : '', rows: c.map((x) => ({ t: nm(x), sub: kind[x.kind] || '', g: '\u2212' + fmtDec(-x.dps_pct) + '%' })),
+    acts: [['Open checks', () => aqGo('health')]], next: ['What is the best damage upgrade?', 'What does my boss number assume?', 'Which support is weakest?'], ref: { t: 'topic', k: 'dps' } };
+}
+function aqResist(q) {
+  const n = aqNorm(q), r = (rowsOf('c_checks') || []).filter((c) => /resist/i.test(c.area + c.check)), one = r.find((c) => n.indexOf(aqTok(c.check)[0]) >= 0), low = r.filter((c) => c.value < c.target);
+  if (!r.length) return { say: 'The analysis has no resistance checks for this character.' };
+  const word = (one || low[0] || r[0]).check.split(' ')[0], fix = one && one.value >= one.target ? [] : aqOpenUps().concat((rowsOf('c_upgrades') || []).filter((d) => d.cost === 'Skip')).filter((d) => new RegExp(word + ' resist', 'i').test(d.upgrade + ' ' + d.detail) && d.gain_ehp > 0).slice(0, 3);
+  return { say: one ? '**' + one.check + ' is ' + fmtInt(one.value) + '%**' + (one.value >= one.target ? (one.over_cap ? ', ' + one.over_cap + ' over the cap. The spare is worth keeping unless you want its rune socket back.' : ', at the cap.') : ', ' + (one.target - one.value) + ' short of ' + one.target + '%.') : low.length ? '**' + aqList(low.map((c) => c.check.replace(/ resistance/i, ''))) + '** ' + (low.length === 1 ? 'is' : 'are') + ' below the cap. The rest are fine.' : 'All your resistances are capped.',
+    rows: one ? [] : r.map((c) => ({ t: c.check, sub: c.over_cap ? c.over_cap + ' over the cap' : '', g: fmtInt(c.value) + '%', bad: c.value < c.target })).concat(fix.map((d) => ({ t: aqTitle(d), sub: d.cost === 'Skip' ? 'measured, not in the plan' : aqCost(d), g: aqGain(d), go: () => aqAsk(aqTitle(d), aqUpgrade(d)) }))),
+    notes: one ? [one.note && !/over the cap|^Capped/i.test(one.note) ? one.note : '', fix.length ? 'The analysis measured this fix: ' + aqTitle(fix[0]) + ' (' + aqGain(fix[0]) + '). ' + (fix[0].tradeoff || '') : ''].filter(Boolean) : [], next: ['How do I survive longer?', 'Which line on my gear does least?'], ref: fix[0] ? { t: 'up', d: fix[0] } : null };
+}
+function aqBoss() {
+  const D = aqD(), b = ((D.extra || {}).bosses || []), B = aqNow(), some = (D.conditions || []).filter((c) => c.state === 'sometimes'), up = aqOpenUps().filter((d) => d.fits !== 'map' && d.gain_boss > 0).sort((x, y) => y.gain_boss - x.gain_boss).slice(0, 3);
+  const def = (rowsOf('c_defence') || []), phys = def.find((d) => d.type === 'Physical'), t = b[0] && b[0].slam_target, p = B.phys || (phys && phys.max_boss);
+  return { say: t ? (p >= t ? 'You can take a full physical slam from **' + b[0].boss + '**.' : 'Dodge the slams. The heaviest physical ones hit for about **' + fmtInt(t) + '**, and you survive **' + fmtInt(p) + '** from full Life.') : 'Here is what the analysis has on bosses.', figs: [['Boss DPS', B.dps, null], ['EHP', B.ehp, null], ['Physical max hit', p, null]],
+    rowsH: up.length ? 'Biggest boss gains left' : '', rows: up.map((d) => ({ t: aqTitle(d), sub: aqCost(d), g: aqGain(d), go: () => aqAsk(aqTitle(d), aqUpgrade(d)) })),
+    notes: [some.length ? 'You can also trigger ' + aqList(Array.from(new Set(some.map((c) => (c.by && c.by[0]) || c.label))).slice(0, 4)) + ' in the fight. Those aren\u2019t always up, so your boss DPS doesn\u2019t rely on them unless you ticked them in Config.' : ''].filter(Boolean), next: ['What does my boss number assume?', 'How do I survive longer?'], ref: up[0] ? { t: 'up', d: up[0], goal: 'dps', done: [up[0].rank] } : null };
+}
+function aqConds(q) {
+  const C = (aqD().conditions || []), n = aqTok(q).filter((w) => w.length > 3 && !/^(what|does|boss|number|numbers|assume|assumes|count|counted|config|setting|settings|condition|conditions|enemy|have|recently|with|when)$/.test(w));
+  if (!C.length) return { say: 'This analysis did not record its fight conditions. Analyse again to get them.', acts: [['Open Config', () => aqGo('charset')]] };
+  const W = { on: 'Always up on a boss.', auto: 'Already counted.', sometimes: 'Only some of the time.', mapping: 'Only while mapping.' }, lab = (c) => String(c.label).replace(/^(Do you use|Are you|Is the enemy|Is|Have you|Enemy has|# of)\s+/i, '').replace(/\?$/, '').replace(/^./, (z) => z.toUpperCase()) + (typeof c.value === 'number' ? ': ' + c.value : '');
+  const hit = C.filter((c) => { const t = aqTok(c.label + ' ' + (c.by || []).join(' ')); return n.some((w) => t.some((x) => aqEq(w, x))); });
+  if (hit.length && hit.length < 5) return { say: hit.length === 1 ? '**' + lab(hit[0]) + '.** ' + (W[hit[0].state] || '') + ' ' + hit[0].why + '.' : 'Here is how those are counted.', rows: hit.length > 1 ? hit.map((c) => ({ t: lab(c), sub: c.why, g: (W[c.state] || '').replace(/\.$/, '') })) : [], acts: [['Open Config', () => aqGo('charset')]], next: ['What does my boss number assume?'] };
+  const on = C.filter((c) => c.state === 'on' || c.state === 'auto');
+  return { say: 'Your boss DPS counts **' + aqList(on.map(lab)) + '**, because your build keeps them up by itself.', rowsH: 'Left out unless you tick them', rows: C.filter((c) => c.state === 'sometimes').slice(0, 7).map((c) => ({ t: lab(c), sub: c.why, g: '' })), acts: [['Open Config', () => aqGo('charset')]], next: ['Where does my damage come from?', 'Am I ready for bosses?'] };
+}
+function aqSupports() {
+  const L = lvData(), G = L && L.gems, c = (rowsOf('c_gems') || []), r = G ? G.now.map((n, i) => ({ n, i, v: G.none[i] })).sort((a, b) => b.v - a.v) : []; if (!r.length) return c.length ? { say: 'These are your supports, by how much of the damage they carry.', rows: c.slice(0, 6).map((s) => ({ t: s.skill, sub: clip(s.advice, 120), g: '' })) } : { say: 'The analysis has no support numbers for this character.' };
+  const w = r[0], fam = (n) => G.fam[n] || n, have = G.now.map(fam), best = Object.keys(G.r).filter((x) => G.r[x][w.i] != null && x !== w.n && G.lin.indexOf(x) < 0 && have.filter((_, j) => j !== w.i).indexOf(fam(x)) < 0).map((x) => [x, G.r[x][w.i]]).sort((a, b) => b[1] - a[1])[0];
+  return { say: '**' + w.n + '** carries the least on ' + (G.skill || 'your main skill') + ', and it is still worth ' + fmtDec(Math.abs(w.v) / 100) + '% of your DPS.' + (best ? best[1] > 0 ? ' **' + best[0] + '** measures ' + signPct(best[1] / 100) + ' in its place.' : ' No ordinary support beats it. The closest is ' + best[0] + ' at ' + signPct(best[1] / 100).replace('-', '\u2212') + '.' : ''),
+    rowsH: 'What each is worth', rows: r.slice().reverse().map((x) => { const e = c.find((y) => y.skill === x.n); return { t: x.n, sub: e ? clip(e.advice, 110) : '', g: '\u2212' + fmtDec(Math.abs(x.v) / 100) + '% without' }; }),
+    notes: ['Lineage gems are left out here because their conditions need checking one by one. Ask about one by name.'], acts: [['Try swaps', () => aqGo('try', '#sec-try-gems')]], next: ['Is there a Lineage gem worth buying?', 'Which auras should I run?'] };
+}
+function aqLineage() {
+  const L = lvData(), U = uniqMap(), rows = (rowsOf('c_upgrades') || []).filter((d) => U && uniquesIn(d.upgrade).some((n) => U.gem[n])), open = rows.filter((d) => !DONE_COST[d.cost]), F = (aqA().findings || []).filter((t) => /lineage/i.test(t));
+  return { say: open.length ? 'Yes: **' + aqTitle(open[0]) + '**.' : rows.length ? 'Not one worth your divines right now.' : 'The analysis did not find one that fits.', rows: rows.slice(0, 4).map((d) => ({ t: aqTitle(d), sub: d.cost === 'Done' ? 'you have it' : d.cost === 'Skip' ? 'measured, not worth it' : aqCost(d), g: aqGain(d), go: () => aqAsk(aqTitle(d), aqUpgrade(d)) })), notes: F.slice(0, 1), next: L ? ['Which support is weakest?'] : [], ref: rows[0] ? { t: 'up', d: rows[0] } : null };
+}
+function aqGem(e, others) {
+  const L = lvData(), G = L && L.gems, men = aqMentions(e.n), up = (rowsOf('c_upgrades') || []).find((d) => !isTreeUp(d) && aqNorm(d.upgrade).indexOf(aqNorm(e.n)) >= 0), U = uniqMap(), div = U && U.gem[e.n] ? U.m[e.n] : null, price = div != null ? 'About ' + fmtD(div) + ' div on poe.ninja.' : '';
+  if (!G) return { say: men[0] || 'This analysis did not measure supports one by one. Analyse again and it will.', notes: men.slice(1) };
+  const at = G.now.indexOf(e.n), vs = (others || []).find((o) => o.t === 'sup' && G.now.indexOf(o.n) >= 0 && o.n !== e.n);
+  if (at >= 0 && !vs) { const c = (rowsOf('c_gems') || []).find((y) => y.skill === e.n); return { say: 'Keep **' + e.n + '**. Without it you lose ' + fmtDec(Math.abs(G.none[at]) / 100) + '% DPS.', notes: [c && c.advice].concat(men).filter((t, i, a) => t && a.findIndex((y) => y && aqNorm(y).indexOf(aqNorm(t).slice(0, 40)) >= 0) === i).slice(0, 2), acts: [['Try swaps', () => aqGo('try', '#sec-try-gems')]], next: ['Which support is weakest?'], ref: { t: 'gem', n: e.n } }; }
+  if (up) { const a = aqUpgrade(up); if (price) a.notes.push(price); return a; }
+  const g = G.r[e.n]; if (!g) return { say: e.other ? '**' + e.n + '** is on ' + e.other + ' in your build.' + (men[0] ? '' : ' The analysis did not score it there.') : 'I have no measurement for **' + e.n + '** on ' + (G.skill || 'your main skill') + '.', notes: men.concat(price || []), next: ['Which support is weakest?'] };
+  const fam = (n) => G.fam[n] || n, dup = G.now.findIndex((n) => fam(n) === fam(e.n)), ok = g.map((v, i) => [i, v]).filter((x) => x[1] != null && (dup < 0 || x[0] === dup)), i = vs ? G.now.indexOf(vs.n) : (ok.sort((a, b) => b[1] - a[1])[0] || [0])[0], v = g[i], none = v === G.none[i];
+  const acts = [['Try it', () => { lvEdit((T) => { Array.from(T.ups).forEach((k) => { const u = L.ups[k]; if (u && u.gem && u.gem[0] === i) T.ups.delete(k); }); T.gems[i] = e.n; }); toast('Trying ' + e.n + '. The bar at the top shows the effect.'); if (aqSmall()) askOpen(false); }]];
+  if (v > 0 && men.length) return { say: 'PoB reads ' + signPct(v / 100) + ' for **' + e.n + '** in place of ' + G.now[i] + ', but read this before you buy it.', notes: men.concat(price || []), acts, next: ['Which support is weakest?'], ref: { t: 'gem', n: e.n } };
+  return { say: '**' + e.n + '** in place of ' + G.now[i] + (none ? ': PoB can\u2019t score it. It sees no difference between this gem and an empty socket, which usually means the gem has a condition PoB can\u2019t check.' : v > 0 ? ' measures **' + signPct(v / 100) + ' DPS**.' : v < 0 ? ' loses **' + fmtDec(-v / 100) + '% DPS**' + (vs ? '.' : ', and that is its best socket.') : ' changes nothing in PoB.'),
+    notes: men.concat(v > 1000 && G.lin.indexOf(e.n) >= 0 && !men.length ? ['A gain that large from a Lineage gem often means PoB assumes its condition is met. Check what it needs first.'] : [], price || []).filter(Boolean).slice(0, 3), acts, next: ['Which support is weakest?'].concat(e.alt && e.alt.t === 'pass' ? ['What does the passive ' + e.n + ' do?'] : []), ref: { t: 'gem', n: e.n } };
+}
+// a passive you could take: the path to it, what the path is worth, and what pays for it
+function aqPassive(e) {
+  const L = lvData(), rows = lvRows(); if (!rows) return { say: 'The passive tree is still loading. Ask again in a moment.' };
+  const G = lvStart(rows), r = G.by.get(e.id) || {}, eff = String(r.effect || '').replace(/\s+\/\s+/g, '. '), up = (rowsOf('c_upgrades') || []).find((d) => isTreeUp(d) && d.nodes && (d.nodes.add || []).indexOf(e.id) >= 0), show = ['Show on the tree', () => { if (aqSmall()) askOpen(false); selectTab('tree'); tmGoTo(e.id, false); }], men = aqMentions(e.n, 1);
+  if (r.taken) {
+    if (G.sets.has(e.id)) return { say: 'You have **' + r.name + '** in weapon set ' + String(r.taken).slice(-1) + '.', notes: [eff].concat(men), acts: [show] };
+    const g = lvGroup(G, e.id), x = L && L.drop && L.drop[e.id];
+    return { say: 'You have **' + r.name + '**.' + (x ? x.some(Boolean) ? ' Dropping it costs ' + lvGain(x).replace(/-/g, '\u2212') + (g.size > 1 ? ', counting the ' + aqN(g.size - 1, 'passive') + ' that would go with it' : '') + ', and frees ' + aqN(g.size, 'point') + '.' : ' PoB shows no change without it. That can mean it has a condition PoB can\u2019t check, so look at what it says before you drop it.' : ''), notes: [eff].concat(men), acts: [show], next: ['What can I drop from my tree?'], ref: { t: 'pass', e } };
+  }
+  if (up) { const a = aqUpgrade(up); a.notes = [eff].concat(a.notes); a.acts.push(show); a.next = ['What can I drop from my tree?', 'Where do my next points go?']; return a; }
+  const have = new Set(G.core), path = lvPath(G, have, e.id, (n) => !G.sets.has(n) && String(G.by.get(n).kind) !== 'Class start'), far = !L || !L.add || lvDist(G, L, e.id) > L.reach;
+  if (!path.length) return { say: '**' + r.name + '** can\u2019t be reached from your tree.', notes: [eff], acts: [show] };
+  const S = lvEmpty(); path.forEach((i) => S.add.add(i)); const v = far ? null : lvEval(L, S, rows).r, left = L ? L.points : null, short = left == null ? 0 : path.length - left, pay = left == null ? '' : short <= 0 ? 'You have ' + left + ' left from levelling to 100, so it fits.' : (left ? 'You only have ' + left + ' left before level 100, so ' : 'You have no levels left to pay for it, so ') + short + ' must come from dropping something else.', free = short > 0 && short <= 8 ? aqFree(short, path) : [];
+  return { say: '**' + r.name + '** is ' + aqN(path.length, 'point') + ' away.' + (v ? v.every((x) => Math.abs(x - 1) < 5e-4) ? ' PoB shows no change from it, which can mean it has a condition PoB can\u2019t check.' : ' The path is worth **' + (lvGain(v.map((x) => Math.round((x - 1) * 1e4)))) + '**.' : ' That\u2019s too far for the analysis to have measured it.'), notes: [eff, pay && '**Points:** ' + pay + (free.length ? ' Cheapest to free: ' + aqList(free.map((f) => f.name + ' (' + aqN(f.n, 'point') + ', ' + f.g + ')')) + '.' : '')].concat(men).filter(Boolean),
+    acts: (far ? [] : [['Try it', () => { lvEdit((T) => path.forEach((i) => T.add.add(i))); if (aqSmall()) askOpen(false); selectTab('tree'); document.querySelectorAll('[data-tmplan="try"]').forEach((b) => b.click()); tmGoTo(e.id, false); }]]).concat([show]), next: ['What can I drop from my tree?', 'Where do my next points go?'], ref: { t: 'pass', e } };
+}
+function aqWorth(e) { // a passive's gain and points, for comparing two
+  const L = lvData(), G = lvStart(lvRows()), r = G.by.get(e.id) || {}, x = r.taken ? (L && L.drop && L.drop[e.id]) : null, n = r.taken ? lvGroup(G, e.id).size : 0; if (r.taken) return { t: 'you have it, ' + aqN(n, 'point'), g: x ? aqLoss(x) : '' };
+  const p = lvPath(G, new Set(G.core), e.id, (k) => !G.sets.has(k) && String(G.by.get(k).kind) !== 'Class start'), up = (rowsOf('c_upgrades') || []).find((d) => isTreeUp(d) && d.nodes && (d.nodes.add || []).indexOf(e.id) >= 0), k = (up && up.nodes.add.length) || p.length || 99;
+  const pt = aqN(k, 'point') + (L && k > L.points ? ', and you have ' + L.points + ' left' : ''); if (up) return { t: pt, g: aqGain(up) };
+  if (!L || !L.add || !p.length || lvDist(G, L, e.id) > L.reach) return { t: p.length ? aqN(k, 'point') + ', too far to have been measured' : 'can\u2019t be reached', g: '' };
+  const S = lvEmpty(); p.forEach((i) => S.add.add(i)); const v = lvEval(L, S, lvRows()).r.map((y) => Math.round((y - 1) * 1e4)); return { t: pt, g: lvGain(v) };
+}
+// the passives that cost least to give up, whole groups at a time
+function aqFree(need, avoid) {
+  const L = lvData(), rows = lvRows(); if (!L || !L.drop || !rows) return []; const G = lvStart(rows), out = [], used = new Set(), av = new Set(avoid || []);
+  const c = Object.keys(L.drop).map(Number).filter((i) => G.core.has(i)).map((i) => { const g = lvGroup(G, i), x = L.drop[i]; return { i, g, n: g.size, x, loss: Math.max(0, -x[0]) + Math.max(0, -x[1]) * 0.5 }; })
+    .filter((o) => o.loss > 0 && (G.by.get(o.i) || {}).kind !== 'Socket' && o.n <= 7 && !Array.from(o.g).some((k) => G.sets.has(k) || (G.adj.get(k) || []).some((m) => av.has(m)))).sort((a, b) => a.loss / a.n - b.loss / b.n);
+  let got = 0; c.forEach((o) => { if (got >= need || Array.from(o.g).some((k) => used.has(k))) return; o.g.forEach((k) => used.add(k)); got += o.n; const big = Array.from(o.g).map((k) => G.by.get(k)).filter((r) => r && r.kind !== 'Normal').map((r) => r.name);
+    out.push({ id: o.i, ids: Array.from(o.g), n: o.n, name: big.length ? big.slice(0, 2).join(' and ') : (G.by.get(o.i) || {}).name || 'small passive', eff: String((G.by.get(o.i) || {}).effect || '').replace(/\s+\/\s+/g, ', '), g: aqLoss(o.x) }); });
+  return got >= need ? out : [];
+}
+function aqRespec() {
+  const L = lvData(); let f = aqFree(6); if (!f.length) f = aqFree(3); if (!f.length) return { say: L ? 'I found no small group of passives you could drop cheaply.' : 'This analysis did not measure your passives one by one. Analyse again and it will.' };
+  const G = lvStart(lvRows()), z = Object.keys(L.drop).map(Number).filter((i) => G.core.has(i) && !L.drop[i].some(Boolean) && G.by.get(i).kind === 'Notable').map((i) => G.by.get(i).name);
+  return { say: 'These cost the least to give up. Together they free **' + aqN(f.reduce((s, x) => s + x.n, 0), 'point') + '**.', rows: f.map((x) => ({ t: x.name, sub: aqN(x.n, 'point') + (x.eff ? ' \u00b7 ' + clip(x.eff, 80) : ''), g: x.g })), notes: [z.length ? 'PoB shows no change for ' + aqList(z.slice(0, 5)) + '. That can mean a condition it can\u2019t check, so read ' + (z.length === 1 ? 'it' : 'them') + ' before you drop any.' : '', L.points ? 'You also have ' + L.points + ' left from levelling to 100.' : ''].filter(Boolean),
+    acts: [['Try dropping them', () => { lvEdit((T) => f.forEach((x) => x.ids.forEach((i) => T.drop.add(i)))); aqGo('tree', '#sec-treemap'); document.querySelectorAll('[data-tmplan="try"]').forEach((b) => b.click()); }]], next: ['Where do my next points go?'] };
+}
+function aqPoints() { const a = aqNext(null, true), L = lvData(); if (L && a.figs) a.notes.push('You have ' + aqN(L.points, 'point') + ' left before level 100.'); a.next = ['What can I drop from my tree?', 'What else?']; return a; }
+function aqSlotAns(slot) {
+  const n = slot.toLowerCase(), cov = (rowsOf('c_coverage') || []).filter((c) => c.area !== 'Skills' && String(c.slot).toLowerCase().indexOf(n) === 0 && (/swap|set 3/i.test(slot) || !/swap|set 3/i.test(c.slot))), L = lvData();
+  const ups = (rowsOf('c_upgrades') || []).filter((d) => String(d.slot).toLowerCase().indexOf(n) === 0 && d.cost !== 'Keep' && d.cost !== 'Done').sort((a, b) => (DONE_COST[a.cost] ? 1 : 0) - (DONE_COST[b.cost] ? 1 : 0) || a.rank - b.rank);
+  if (!cov.length && !ups.length) return { say: 'The analysis has nothing on that slot.' };
+  const one = cov.length === 1 ? cov[0] : null, it = one && L && L.items[one.slot], x = (it && it.x) || {}, ln = Object.keys(x).map((l) => [l, x[l]]).sort((a, b) => (Math.abs(b[1][0]) + Math.abs(b[1][1]) / 2) - (Math.abs(a[1][0]) + Math.abs(a[1][1]) / 2)), uns = it ? (it.lines || []).filter((l) => !x[l] && !/^(Allocates|Has \d|Grants)/i.test(l)) : [], live = ups.filter((d) => !DONE_COST[d.cost]);
+  const a = { say: one ? '**' + one.item + '**: ' + ({ Keep: 'keep it.', Upgrade: 'worth upgrading.', Option: 'fine for now, with an option if one turns up.' }[one.verdict] || one.verdict + '.') + ' ' + one.note : 'Here is each ' + n.replace(/ \d$/, '') + '.', rows: one ? ln.map(([l, v]) => ({ t: l, g: aqLoss(v) })) : cov.map((c) => ({ t: c.item, sub: c.slot + ' \u00b7 ' + clip(c.note, 110), g: c.verdict, go: () => aqAsk(c.slot, aqSlotAns(c.slot)) })), rowsH: one && ln.length ? 'What you\u2019d lose without each line' : '',
+    notes: [one && uns.length ? 'Not scored by PoB: ' + uns.join('; ') + '.' : ''].concat(ups.slice(0, 2).map((d) => (DONE_COST[d.cost] ? '**Option:** ' : '**Upgrade:** ') + aqTitle(d) + (aqGain(d) ? ' (' + aqGain(d) + (aqCost(d) ? ', ' + aqCost(d) : '') + ')' : '') + '.' + (one && d.tradeoff ? ' ' + d.tradeoff : ''))).filter(Boolean),
+    acts: live[0] ? aqUpActs(live[0]) : ups[0] ? aqUpActs(ups[0]).slice(0, 1) : [], next: ['Which line on my gear does least?', 'I found a drop, is it better?'], ref: ups[0] ? { t: 'up', d: ups[0] } : null };
+  return a;
+}
+function aqWeak() {
+  const L = lvData(); if (!L) return { say: 'This analysis did not measure your gear line by line. Analyse again and it will.' };
+  const out = []; Object.keys(L.items).forEach((s) => { const it = L.items[s]; if (/swap|set 3|charm|flask/i.test(s) || !it.x) return; Object.keys(it.x).forEach((l) => out.push([s, it.name, l, it.x[l], Math.abs(it.x[l][0]) + Math.abs(it.x[l][1]) / 2])); });
+  out.sort((a, b) => a[4] - b[4]); const uns = Object.keys(L.items).filter((s) => L.items[s].x).flatMap((s) => L.items[s].lines.filter((l) => !L.items[s].x[l] && !/^(Allocates|Has \d|Grants)/i.test(l) && !/movement speed|spirit/i.test(l)).map((l) => l + ' (' + s + ')')).slice(0, 4);
+  return { say: out.length ? 'The line doing least is **' + out[0][2] + '** on your ' + out[0][0].toLowerCase() + '.' : 'No gear lines were measured.', rowsH: 'Weakest lines, by what you\u2019d lose', rows: out.slice(0, 6).map((o) => ({ t: o[2], sub: o[0] + ' \u00b7 ' + o[1], g: aqLoss(o[3]) })), notes: [uns.length ? 'PoB gives these no score, though they can still matter in play: ' + uns.join('; ') + '.' : '', 'A resistance or attribute line can look small and still hold a cap or a requirement.'].filter(Boolean), next: ['What is my next upgrade?', 'I found a drop, is it better?'] };
+}
+function aqItem(text) {
+  const L = lvData(), I = lvParse(text); if (!L) return { say: 'This analysis did not measure your gear, so I can\u2019t compare drops yet. Analyse again and I can.' }; if (I.err) return { say: I.err };
+  const fit = Object.keys(L.items).filter((s) => L.items[s].type === I.type), wp = I.wpn && !fit.length ? Object.keys(L.weapons || {}) : [], slots = (fit.length ? fit : wp).filter((s) => !I.wpn || (L.weapons && L.weapons[s])); if (!slots.length) return { say: 'You have nothing in that slot to compare **' + I.name + '** with.' };
+  const S0 = lvReal(L), b0 = lvEval(L, S0, lvRows()), B = lvNow(L), R = slots.map((s) => { const T = lvClone(S0); Array.from(T.ups).forEach((k) => { if ((L.ups[k] || {}).slot === s) T.ups.delete(k); }); T.items[s] = { it: I, runes: true }; const e = lvEval(L, T, lvRows()); return { s, q: e.r.map((x, i) => x / b0.r[i]), warn: e.warn.filter((w) => b0.warn.indexOf(w) < 0), X: lvItemDelta(L, s, I, true) }; }).sort((a, b) => (a.warn.length - b.warn.length) || (b.q[0] + b.q[1] / 2) - (a.q[0] + a.q[1] / 2));
+  const x = R[0], d = x.q[0] - 1, h = x.q[1] - 1, eps = 0.002, v = x.warn.length ? '**Not as it is.** ' + x.warn.join('; ') + '.' : d > -eps && h > -eps && (d > eps || h > eps) ? '**Yes, equip it.**' : d < eps && h < eps && (d < -eps || h < -eps) ? '**No, yours is better.**' : Math.abs(d) <= eps && Math.abs(h) <= eps ? '**About the same.**' : '**It\u2019s a trade-off:** ' + (d > 0 ? 'more damage, less defence.' : 'more defence, less damage.');
+  return { say: v + ' **' + I.name + '** in ' + x.s + ', instead of ' + (x.X.cur.name || 'nothing') + '.', figs: [['Boss DPS', B.dps * x.q[0], d * 100], ['EHP', B.ehp * x.q[1], h * 100], ['Physical max hit', B.phys * x.q[2], (x.q[2] - 1) * 100]], rows: R.slice(1).map((r) => ({ t: 'In ' + r.s, sub: r.warn.length ? r.warn[0] : 'instead of ' + r.X.cur.name, g: lvGain(r.q.map((y) => Math.round((y - 1) * 1e4))) })),
+    notes: [x.X.un.length ? 'Not scored: ' + x.X.un.join('; ') + '.' : '', x.X.lost.length ? 'You\u2019d also lose, not scored: ' + x.X.lost.join('; ') + '.' : '', x.X.anoint.length ? 'This assumes you put the same anoint on it.' : '', !I.runes.length && (x.X.cur.runes || []).length ? 'Your current runes are counted on it too.' : '', I.wpn && I.type !== x.X.cur.type ? 'It\u2019s a different weapon type, so passives and skills that need yours would stop. That isn\u2019t counted.' : ''].filter(Boolean),
+    acts: [['Try it on', () => { lvEdit((T) => { Array.from(T.ups).forEach((k) => { if ((L.ups[k] || {}).slot === x.s) T.ups.delete(k); }); T.items[x.s] = { it: I, runes: true }; }); if (aqSmall()) askOpen(false); toast('Trying it on. The bar at the top shows the effect.'); }], ['Sell or craft?', () => { askOpen(false); showView('craft'); setTimeout(() => { const ta = document.getElementById('item-text'); if (ta) { ta.value = text; ta.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); }]], next: ['Which line on my gear does least?'] };
+}
+function aqWithout(E, q) {
+  const L = lvData(), e = E[0];
+  if (e && e.t === 'skill' && L && L.buffs && L.buffs[e.n]) { const b = L.buffs[e.n], z = !b.r.some(Boolean); return { say: (b.on ? 'Without **' : 'With **') + e.n + '**: ' + (z ? 'PoB shows no change, though it may do things PoB can\u2019t see.' : lvGain(b.r).replace(/-/g, '\u2212') + '.') + (b.on ? ' It frees ' + b.spirit + ' Spirit.' : ' It costs ' + b.spirit + ' Spirit.'), notes: ((rowsOf('c_skills') || []).filter((s) => s.skill === e.n).map((s) => s.note)).concat(e.n === 'War Banner' ? ['Planting it adds damage that isn\u2019t in that figure.'] : []), acts: [['Try it', () => { lvEdit((T) => { T.buffs[e.n] = !b.on; }); if (aqSmall()) askOpen(false); }]], next: ['Which auras should I run?'] }; }
+  if (e && e.t === 'skill') { const a = aqThing(e, q, E); a.notes = ['This analysis didn\u2019t measure your build without it.'].concat(a.notes || []); return a; }
+  if (e && e.t === 'sup') return aqGem(e, E.slice(1)); if (e && e.t === 'pass') return aqPassive(e);
+  const slot = e && e.t === 'item' ? e.slot : aqSlot(q), c = ((aqD().extra || {}).contributions || []).find((x) => x.kind === 'item' && slot && x.label.toLowerCase().indexOf(slot.toLowerCase()) === 0);
+  if (c && c.dps_pct > -99.5) return { say: 'Without **' + c.label.replace(/^[^:]*: /, '') + '** you\u2019d lose ' + [c.dps_pct ? fmtDec(-c.dps_pct) + '% DPS' : '', c.ehp_pct ? fmtDec(-c.ehp_pct) + '% EHP' : ''].filter(Boolean).join(' and ') + '.', next: ['Is my ' + slot.toLowerCase() + ' any good?'] };
+  const w = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []), W = w.W, t = aqTok(q).filter((x) => x.length > 3), C = (aqD().conditions || []).find((y) => { const k = aqTok(y.label); return t.some((x) => k.some((z) => aqEq(x, z) && !/^(enemy|recently|have)$/.test(z))); });
+  if (C && W && W.base) { const M = metaRow(), cur = M ? cfgNow(M) : w.base, a = Object.assign({}, cur), b = Object.assign({}, cur); a[C.var] = C.value; b[C.var] = typeof C.value === 'boolean' ? false : 0; const y = scenModel(W, w.base, a).ratio, z = scenModel(W, w.base, b).ratio; return { say: 'Without **' + String(C.label).replace(/^(Do you use|Are you|Is the enemy|Is|Have you)\s+/i, '').replace(/\?$/, '') + '**: ' + (lvGain([Math.round((z.dps / y.dps - 1) * 1e4), Math.round((z.ehp / y.ehp - 1) * 1e4)])).replace(/-/g, '\u2212') + '.', notes: [C.why + (C.by && C.by.length ? ' (' + C.by.join(', ') + ')' : '') + '.'], acts: [['Open Config', () => aqGo('charset')]], next: ['What does my boss number assume?'] }; }
+  return slot ? aqSlotAns(slot) : null;
+}
+function aqThing(e, q, E) {
+  if (e.t === 'sup') return aqGem(e, E.filter((x) => x !== e)); if (e.t === 'pass') return aqPassive(e); if (e.t === 'item') return aqSlotAns(e.slot);
+  if (e.t === 'skill') { const s = (rowsOf('c_skills') || []).find((x) => x.skill === e.n), c = (rowsOf('c_coverage') || []).find((x) => x.area === 'Skills' && x.slot === e.n), b = lvData() && (lvData().buffs || {})[e.n]; if (!s && !c) return { say: '**' + e.n + '** is in your build, but the analysis did not score it.', notes: aqMentions(e.n) };
+    return { say: '**' + e.n + '**: ' + ((s && s.verdict) || c.verdict || 'Keep').toLowerCase() + ' it' + (s && s.spirit_cost ? ', for ' + s.spirit_cost + ' Spirit' : '') + '.', notes: [c && c.note, b && b.r.some(Boolean) ? 'Without it: ' + lvGain(b.r).replace(/-/g, '\u2212') + '.' : '', c && c.item ? 'Supports: ' + c.item + '.' : ''].filter(Boolean), acts: [['Open skills', () => aqGo('skills')]], next: b ? ['Which auras should I run?'] : ['Which support is weakest?'] }; }
+  const U = uniqMap(), men = aqMentions(e.n, 3), up = (rowsOf('c_upgrades') || []).find((d) => aqNorm(d.upgrade).indexOf(aqNorm(e.n)) >= 0);
+  if (up) { const a = aqUpgrade(up); a.notes.unshift(e.n + ' is about ' + fmtD(U.m[e.n]) + ' div on poe.ninja.'); return a; }
+  return { say: '**' + e.n + '** is about **' + fmtD(U.m[e.n]) + ' div** on poe.ninja.' + (U.m[e.n] > budgetDiv() ? ' That\u2019s over your ' + fmtD(budgetDiv()) + ' div budget.' : ''), notes: men.length ? men : ['The analysis says nothing about it, so it wasn\u2019t a standout for this build. Paste one here and I\u2019ll compare it with what you wear.'], next: ['What can I get for ' + fmtD(budgetDiv()) + ' div?'] };
+}
+const AQ_GLOSS = [[/\bwhat (is|does|are)\b.*\behp\b|\behp mean/, '**EHP** is how much total damage you can take before you die, once armour, evasion, block and resistances have done their part. It\u2019s an average, so also look at your max hit, which is the biggest single blow you survive.'],
+  [/\b(sustainable|boss) dps mean|what (is|does|are).*(sustainable|boss) dps\b/, '**Boss DPS** counts only what your build keeps up by itself against a Pinnacle boss. **Sheet DPS** is Path of Building\u2019s number with your saved Config, which can include things you only have some of the time.'],
+  [/\bwhat (is|does|are)\b.*\b(max(imum)? hit)\b/, '**Max hit** is the largest single hit of one damage type you survive from full Life.'], [/\bwhat (is|does|are)\b.*\blineage\b.*(mean|gem)/, '**Lineage gems** are rare, tradeable support gems with stronger effects. You can use only one of each.']];
+const AQ_STATS = [[/\bcrit(ical)?\b.*\b(damage|multi|bonus)\b/, 'crit_multi', 'Critical damage', (v) => fmtDec(v) + '\u00d7'], [/\bcrit(ical)?\b/, 'crit_chance', 'Critical hit chance', (v) => fmtDec(v) + '%'], [/\battack speed\b|\battacks per second\b/, 'attacks_per_s', 'Attacks per second', (v) => fmtDec(v)], [/\bmove(ment)? speed\b/, 'move_pct', 'Movement speed', (v) => '+' + fmtDec(v) + '%'], [/\bmana\b/, 'mana_regen', 'Mana regeneration per second', (v) => fmtDec(v)], [/\benergy shield\b|\bes\b/, 'es', 'Energy Shield', fmtInt], [/\bevasion\b/, 'evasion', 'Evasion', fmtInt], [/\barmou?r\b/, 'armour', 'Armour', fmtInt], [/\blife\b|\bhealth\b/, 'life', 'Life', fmtInt]];
+function aqStat(q) {
+  const n = aqNorm(q), m = AQ_STATS.find((s) => s[0].test(n)), r = aqRun(); if (!m || r[m[1]] == null) return null;
+  const words = m[2].split(' ')[0].toLowerCase(), men = aqIndex().filter((s) => (s.src === 'finding' || s.src === 'risk' || s.src === 'checked') && (' ' + s.n + ' ').indexOf(' ' + words + ' ') >= 0).slice(0, 2).map((s) => s.t);
+  if (r[m[1]] === 0) return { say: 'You have no ' + m[2] + '.', notes: men };
+  return { say: m[2] + ': **' + m[3](r[m[1]]) + '**.', notes: men, next: ['How do I survive longer?', 'Where does my damage come from?'] };
+}
+function aqAttr(q) {
+  const c = (rowsOf('c_checks') || []).filter((x) => x.area === 'Attributes'), n = aqNorm(q), one = c.find((x) => n.indexOf(x.check.toLowerCase().slice(0, 3)) >= 0); if (!c.length) return { say: 'The analysis has no attribute checks for this character.' }; const l = one ? [one] : c, short = l.filter((x) => x.value < x.target);
+  return { say: short.length ? 'You\u2019re short of **' + aqList(short.map((x) => (x.target - x.value) + ' ' + x.check)) + '**.' : one ? '**' + one.check + '**: you have ' + one.value + ' and need ' + one.target + '.' : 'You meet every attribute requirement.', rows: one ? [] : l.map((x) => ({ t: x.check, sub: 'needs ' + x.target, g: String(x.value), bad: x.value < x.target })), notes: one && one.note ? [one.note] : [] };
+}
+function aqChanged() {
+  const a = aqA(), D = a.detail || {}, M = metaRow(); return { say: M && M.code_changed ? 'You\u2019ve updated your build since the last analysis, so those changes aren\u2019t measured yet.' : 'Your build is the one last analysed.', notes: (D.summary || []).slice(0, 2), acts: [['See what changed', () => aqGo('overview', '#sec-progress')]], next: ['What should I do next?'] };
+}
+function aqPlan() {
+  const l = (rowsOf('c_live') || [])[0]; if (!l) return aqNext(); return { say: 'The whole plan takes your boss DPS from ' + fmtInt(l.dps) + ' to **' + fmtInt(l.top) + '** (' + signPct(l.top_vs) + ').', notes: (aqD().summary || []).filter((t) => /^Plan/i.test(t)), acts: [['Open upgrades', () => aqGo('upgrades')]], next: ['What should I do next?', 'What can I get for ' + fmtD(budgetDiv()) + ' div?'] };
+}
+function aqHelp() { const L = lvData(); return { say: 'Ask me about this character\u2019s gear, gems, passives, Spirit, damage or defence. I answer from its analysis.', notes: ['Name a gem or passive to see what it\u2019s worth, or paste an item from the game to see if it\u2019s better.' + (L ? '' : ' This character\u2019s analysis is an older one, so I know less about it. Analyse it again for swaps and drops.')], next: aqStart() }; }
+function aqDropHow() { return { say: 'In the game, hover the item and press **Ctrl+C**, then paste it here. I\u2019ll compare it with what you wear.', next: ['Which line on my gear does least?'] }; }
+const AQ_SKIP = new Set('keep low high the a an is are was be do does did i my me you your it its of to for in on at and or with what which how why when where who should would could can will have has had get got much many more most this that these those there any some if so just about from out up than then not no im ive id mine good bad better need want use using take run make best next now per'.split(' '));
+function aqSearch(q) {
+  const T = aqTok(q).filter((t) => t.length > 2 && !AQ_SKIP.has(t)), rows = aqIndex(); if (!T.length || !rows.length) return null;
+  const has = (s, t) => s.n.split(' ').some((w) => aqEq(t, w) || (t.length >= 5 && w.indexOf(t.slice(0, -1)) === 0)), idf = T.map((t) => { const n = rows.filter((s) => has(s, t)).length; return n ? Math.log(1 + rows.length / n) : 0; }), full = T.reduce((s, _, i) => s + (idf[i] || 4), 0);
+  const hit = rows.map((s) => ({ s, v: T.reduce((a, t, i) => a + (idf[i] && has(s, t) ? idf[i] : 0), 0) })).filter((x) => x.v / full >= 0.5).sort((a, b) => b.v - a.v).filter((x, i, a) => a.findIndex((y) => y.s.t === x.s.t) === i).slice(0, 3);
+  return hit.length ? { say: 'This is what the analysis says about that.', rows: hit.map((x) => ({ t: x.s.label, sub: x.s.t, long: true })), soft: true, next: aqStart().slice(0, 2) } : null;
+}
+function aqFollow(q, ref) {
+  const n = aqNorm(q), d = ref && ref.d, short = n.split(' ').length <= 6; if (!short) return null;
+  if (/^(what else|whats next|next|next one|another|another one|and then|then what|anything else|more|after that)$/.test(n)) return aqNext(ref && ref.goal, ref ? ref.tree : null, ref && ref.done ? ref.done : d ? [d.rank] : []);
+  if ((!ref || !d) && /^(why|how come|explain|tell me more|how much|price|cost|worth it|try it)$/.test(n)) return { say: 'About what? Name the gem, passive or slot and I\u2019ll go into it.', next: aqStart().slice(0, 3) };
+  if (!ref) return null;
+  if (d) {
+    if (/^(why|how come|explain|tell me more|why (that|this|it)( one)?|why is (that|it)( .{0,20})?|explain (it|that|this)|more detail|details)$/.test(n)) return { say: '**' + aqTitle(d) + ':** ' + (d.why || d.detail), notes: [d.why ? d.detail : '', d.confidence ? '**How it was measured:** ' + d.confidence + '.' : ''].filter(Boolean), acts: aqUpActs(d), next: ['What do I give up?', 'What else?'], ref };
+    if (/^(what (do|would|will) i (give up|lose)|(whats|what is|what are) the (trade ?offs?|downsides?|catch|risks?)|any (downsides?|risks?|catch|trade ?offs?)|trade ?offs?|downsides?)$/.test(n)) return { say: d.tradeoff ? '**' + aqTitle(d) + ':** ' + d.tradeoff : 'The analysis lists no trade-off for this one.', acts: aqUpActs(d), next: ['What else?'], ref };
+    if (/\b(keep on it|have to keep|must keep|what to look for|which mods|what mods|what stats)\b/.test(n)) return { say: '**' + aqTitle(d) + ':** ' + d.detail, notes: [1, 2, 3].filter((i) => d['link' + i + '_label']).map((i) => '**Search ' + i + ':** ' + d['link' + i + '_label']), acts: aqUpActs(d), next: ['What do I give up?', 'What else?'], ref };
+    if (/^((where|how) (do|can|would) i (buy|find|get) (it|that|one|this)|where from|(trade |search |the )*(link|search|trade)|(show|give) me the (trade |search )*(link|search|trade)|find (it|one)|buy (it|one))$/.test(n)) { const u = aqTrade(d); return { say: u ? 'Here\u2019s the trade search for **' + aqTitle(d) + '**, capped at ' + fmtD(urlCap(u)) + ' div.' : 'That one isn\u2019t something to buy.', acts: u ? [['Search trade', u]] : [], ref }; }
+    if (/^(how much|how much (is|does|would|for) (it|that|this)( cost)?|price|cost|(is|are) (it|that|this) (worth it|expensive|cheap)|worth it|(whats|what is) the (price|cost))$/.test(n)) { const c = costOf(d); return { say: '**' + aqTitle(d) + '**: ' + (c ? c.div ? 'up to ' + fmtD(c.div) + ' div (' + c.how + ')' : 'free' : 'the analysis has no price for it') + (aqGain(d) ? ', for ' + aqGain(d) : '') + '.', acts: aqUpActs(d), ref }; }
+    if (/^(try it|try that|do it|show me|test it)$/.test(n)) { const t = aqTryUp(d); if (t) { t[1](); return { say: 'Trying **' + aqTitle(d) + '**. The bar at the top of the page shows the effect, and Reset undoes it.', ref }; } return { say: 'That one can\u2019t be tried out on the page.', ref }; }
+  }
+  return null;
+}
+function aqAnswer(q) {
+  const raw = String(q || ''), n = aqNorm(raw), ref = aqChat().ref;
+  if (looksLikeItem(raw) || /^\s*(Item Class|Rarity):/m.test(raw)) return aqItem(raw);
+  if (looksLikeCode(raw)) return { say: 'That\u2019s a build code. Paste it under Update code to use it.', acts: [['Update code', () => { askOpen(false); clickFirst('#code-open'); }]] };
+  if (dash.data('c_upgrades').status === 'loading') return { say: 'The analysis is still loading. Ask again in a moment.' };
+  if (!(rowsOf('c_upgrades') || []).length && !(rowsOf('c_checks') || []).length) return { say: 'This character hasn\u2019t been analysed yet, so I have nothing to answer from.', acts: [['Analyse', () => { askOpen(false); clickFirst('#char-analyse'); }]] };
+  if (/^(hi|hello|hey|help|yo|what can you do|what can i ask( you)?|what do you know|how does this work)$/.test(n)) return aqHelp();
+  if (/^(thanks?|thank you|cheers|ta|ok|okay|great|nice|cool)\b/.test(n) && n.split(' ').length < 4) return { say: 'Any time.', next: aqStart().slice(0, 2) };
+  const f = aqFollow(raw, ref); if (f) return f;
+  const g = AQ_GLOSS.find((x) => x[0].test(n)); if (g) return { say: g[1], next: ['How do I survive longer?', 'Where does my damage come from?'] };
+  if (/\b(drop|item|this)\b.*\b(better|upgrade)\b/.test(n) && /\b(found|drop|paste|compare)\b/.test(n)) return aqDropHow();
+  const E = aqFind(raw), slot = aqSlot(raw), wo = /\b(without|remove|removing|lose|drop|dropping|turn off|take off|get rid|unspec)\b/.test(n), has = (re) => re.test(n);
+  if (wo && !has(/\b(what|which)\b.*\b(can|could|should|to)\b.*\b(drop|remove|unspec)\b/)) { const a = aqWithout(E, raw); if (a) return a; }
+  if (E.length) { const s = E.filter((e) => e.t === 'sup' && !e.own), e = s[0] || E[0]; if (E.length > 1 && E.every((x) => x.t === 'pass') && has(/\b(or|vs|versus|better|than|instead)\b/)) { const A = E.slice(0, 3).map((x) => [x, aqPassive(x), aqWorth(x)]); return { say: 'Here is what each gives for its points.', rows: A.map(([x, a, w]) => ({ t: x.n, sub: w.t, g: w.g, go: () => aqAsk(x.n, a) })), notes: ['Tap one for its trade-offs and what pays for it.'], next: ['What can I drop from my tree?'] }; } return aqThing(e, raw, E); }
+  const m = /(\d+(?:\.\d+)?)\s*(?:d|div|divs|divine|divines)\b/.exec(raw.toLowerCase()); if (m) return aqBudget(Number(m[1]));
+  if (has(/\blineage\b/)) return aqLineage();
+  if (has(/\b(aura|auras|spirit|buffs?|heralds?|reservation|reserve)\b/)) return aqSpirit();
+  if (has(/\b(drop|respec|refund|free up|unspec)\b/) && !slot) return aqRespec();
+  if (has(/\b(weakest|least|worst|useless|wasted?|dead)\b/)) return has(/\b(support|gem|link|socket)s?\b/) ? aqSupports() : slot ? aqSlotAns(slot) : has(/\b(passive|point|node|tree)s?\b/) ? aqRespec() : aqWeak();
+  if (slot) return aqSlotAns(slot);
+  if (has(/\b(whole|entire|full|everything|all of (it|them)|rest of the) ?(plan|upgrades?)?\b/) && has(/\b(plan|upgrades?|do|did|buy)\b/)) return aqPlan();
+  if (has(/\b(res|resist|resists|resistances?|caps?|capped)\b/)) return aqResist(raw);
+  if (has(/\b(attributes?|strength|dexterity|intelligence|str|dex|int)\b/)) return aqAttr(raw);
+  if (has(/\b(assumes?|counts?|counted|config|conditions?|surrounded|frenzy|charges?|rage|banner planted|parry|parried|exposed|exposure|intimidated?)\b/)) return aqConds(raw);
+  if (has(/\b(passives?|points?|nodes?|tree|level ?up|levelling|leveling|notables?)\b/)) return aqPoints();
+  if (has(/\b(supports?|gems?|links?|sockets?)\b/)) return aqSupports();
+  const def = has(/\b(surviv\w*|tank\w*|def\w*|die|dying|died|death|dead|kill(s|ed|ing)? me|killing|squishy|one ?shot\w*|ehp|max hit|safer|hc|hardcore)\b/), off = has(/\b(damage|dps|dmg|kill faster|clear speed)\b/), up = has(/\b(upgrades?|next|best|improve|increase|more|better|raise|boost|get|buy|spend|fix|do)\b/);
+  if (def && has(/\b(chaos|fire|cold|lightning)\b/)) return aqResist(raw);
+  if (def) return has(/\bupgrades?\b/) ? aqNext('ehp') : aqSurvive();
+  if (off) return up && !has(/\b(why|where|come from|comes from)\b/) ? aqNext('dps') : aqDamage();
+  if (has(/\b(boss|bosses|pinnacle|arbiter|xesht|uber)\b/)) return aqBoss();
+  if (has(/\b(chang\w*|since|last time|progress)\b/)) return aqChanged();
+  if (has(/\bcraft\w*\b/)) { const c = aqOpenUps().find(isGearRow); return c ? Object.assign(aqUpgrade(c, 'Best thing to craft: '), {}) : { say: 'Nothing in the plan is a craft. Paste a drop in Crafting to see what it could become.', acts: [['Open Crafting', () => { askOpen(false); showView('craft'); }]] }; }
+  if (has(/\b(budget|divines?|afford|currency|cheap\w*|free)\b/)) return aqBudget(has(/\bfree\b/) ? 0 : budgetDiv());
+  const st = n.split(' ').length <= 7 && !has(/\b(upgrades?|next|best|improve|increase|more|better|raise|boost|get|buy|spend|fix)\b/) ? aqStat(raw) : null; if (st) return st;
+  if (n.split(' ').length <= 9 && has(/\b(upgrades?|next|improve|buy|spend|start|first|priorit\w*|what should i do|what do i do)\b/)) return aqNext();
+  return aqSearch(raw);
+}
+// older analyses did not measure lines, drops or swaps, so those questions are not offered for them
+const aqOk = (l) => (lvData() ? l : l.filter((x) => !/gear does least|found a drop|drop from my tree|boss number assume/.test(x)));
+// questions offered before you type, by the tab you are on
+function aqStart() {
+  const t = (document.querySelector('.nj-tabbtn.on') || { dataset: {} }).dataset.tab, b = fmtD(budgetDiv()), L = lvData();
+  const m = { overview: ['What should I do next?', 'What is most likely to kill me?', 'Where does my damage come from?', 'What can I get for ' + b + ' div?'], upgrades: ['What can I get for ' + b + ' div?', 'What is the best damage upgrade?', 'What helps me survive most?', 'Is there a Lineage gem worth buying?'],
+    skills: ['Which auras should I run?', 'Which support is weakest?', 'Which line on my gear does least?', 'I found a drop, is it better?'], tree: ['Where do my next points go?', 'What can I drop from my tree?', 'What should I do next?'], health: ['What is most likely to kill me?', 'Am I ready for bosses?', 'How do I fix my resistances?', 'What does my boss number assume?'],
+    try: ['I found a drop, is it better?', 'Which support is weakest?', 'What can I drop from my tree?'], charset: ['What does my boss number assume?', 'Where does my damage come from?', 'Am I ready for bosses?'] };
+  return aqOk(m[t] || m.overview);
+}
+
+/* the bubble itself */
+function askCharName() { return aqRun().name || 'this character'; }
+function askContext() { // what goes with a question that is handed to Claude
+  const run = aqRun(), f = (v) => (v == null || v === '' ? '?' : typeof v === 'number' ? fmtInt(v) : String(v)), B = aqNow(), up = rowsOf('c_upgrades') || [], ck = rowsOf('c_checks') || [], sk = rowsOf('c_skills') || [], l = [];
+  l.push('Character: ' + f(run.name) + ' (' + f(run.class_line) + ').', 'Sustainable boss DPS ' + f(B.dps) + ', sheet DPS ' + f(run.sheet_dps) + ', life ' + f(run.life) + ', EHP ' + f(B.ehp) + ', physical max hit ' + f(B.phys) + ', max Spirit ' + f(maxSpirit()) + '.', 'Divine budget: ' + f(budgetDiv()) + ' div. Gear advice must be cost-effective for that budget, and trade caps are caps, not prices.');
+  const w = ck.filter((c) => c.status === 'warn' || c.status === 'bad').map((c) => c.check + ' ' + f(c.value) + (c.unit || '') + (c.target != null ? ' of ' + f(c.target) : '')); if (w.length) l.push('Health checks to watch: ' + w.join('; ') + '.');
+  const s = sk.filter((x) => x.spirit_saved > 0).map((x) => x.skill + ' ' + x.spirit_saved); if (s.length) l.push('Spirit buffs running: ' + s.join(', ') + '.');
+  const m = sk.find((x) => /main/i.test(String(x.kind || ''))); if (m && m.supports) l.push('Main skill ' + m.skill + ' with ' + m.supports + '.');
+  const top = up.filter((u) => !DONE_COST[u.cost]).slice(0, 8).map((u) => '#' + u.rank + ' ' + u.upgrade + ' [' + u.cost + '] ' + aqGain(u)); if (top.length) l.push('Ranked upgrades from the analysis: ' + top.join('; ') + '.');
+  return l.join('\n');
+}
+const ASK_RULES = 'You are helping a Path of Exile 2 player with the character below, using the numbers from their dashboard (Path of Building through poe2brain). Answer the question directly and briefly, in plain words, using these numbers. Count a combat condition only if the build reliably keeps it up in boss fights. '
+  + 'Do not call a passive, gem or line useless just because Path of Building shows no change: it may be conditional. When you name auras or Spirit skills, check them against the max Spirit and say which to run. Say what pays for any passive points. Keep gear picks inside the divine budget and say what to keep on the item. Never quote a price as fact. If the numbers cannot answer it, say what would need measuring.';
+function askClaudeOut(q) { // only from a press on the button
+  const text = 'Advice for ' + askCharName() + ' from my PoE2 characters dashboard.\n\n' + (q || 'My question: ') + '\n\n' + askContext(); let w = null;
+  try { w = window.open('https://claude.ai/new?q=' + encodeURIComponent(text.slice(0, 3500)), '_blank', 'noopener'); } catch (e) { w = null; }
+  copyText(text, 'Question copied too, in case the chat did not open.');
+}
+async function askClaudeHere(q, turn) { // where the page may call Claude itself
+  AQ.busy = true; AQ.ctrl = new AbortController(); turn.a = { say: 'Thinking\u2026', live: true }; aqDraw();
+  try { const r = await AQ.sample(ASK_RULES + '\n\n' + askContext() + '\n\nQuestion: ' + q, { modelTier: 'default', cache: false, signal: AQ.ctrl.signal, onText: ({ text }) => { turn.a = { say: text, live: true, by: 'Claude' }; AQ.drawn = ''; aqDraw(); } }); turn.a = { say: r.text, by: 'Claude' }; }
+  catch (e) { turn.a = Object.assign(aqMiss(q), e && e.code === 'cancelled' ? { say: 'Stopped.' } : {}); if (e && e.code === 'not_granted') AQ.sample = null; }
+  AQ.busy = false; AQ.ctrl = null; AQ.drawn = ''; aqDraw();
+}
+const aqMiss = (q) => ({ say: 'That isn\u2019t in this character\u2019s analysis, so I can\u2019t answer it from here.', miss: q, next: aqStart().slice(0, 3) });
+function aqDraw() { ['ask_log', 'ask_chips', 'ask_note'].forEach((n) => dash.draw(n)); }
+function aqAsk(q, ready) {
+  const c = aqChat(), text = String(q || '').trim(); if (!text || AQ.busy) return;
+  const item = !ready && /^\s*(Item Class|Rarity):/m.test(text), I = item ? lvParse(text) : null, turn = { q: item ? 'Is ' + ((I && !I.err && I.name) || 'this item') + ' better?' : clip(text, 300), a: null };
+  let a = ready; if (!a) { try { a = aqAnswer(text); } catch (e) { console.error('ask', e); a = null; } }
+  c.turns.push(turn); if (c.turns.length > 40) c.turns.splice(0, c.turns.length - 40); if (!item) c.last = text;
+  if ((!a || a.soft) && AQ.sample) { askClaudeHere(text, turn); return; }
+  turn.a = a || aqMiss(text); if (turn.a.soft) turn.a.miss = text; if (turn.a.ref !== undefined || a) c.ref = turn.a.ref || c.ref; aqDraw();
+}
+function askSend() { document.querySelectorAll('#ask-q').forEach((b) => { const q = b.value; if (!q.trim()) return; b.value = ''; b.style.height = 'auto'; aqAsk(q); }); }
+function aqRich(el, text) { String(text || '').split(/(\*\*[^*]+\*\*)/).forEach((p) => { if (/^\*\*.+\*\*$/.test(p)) el.append(make('b', null, p.slice(2, -2))); else if (p) el.append(p); }); return el; }
+const aqTone = (g) => (/^[\u2212-]/.test(g) || /, [\u2212-]/.test(g) ? 'aq-dn' : /^\+/.test(g) ? 'aq-up' : '');
+function aqCard(a) {
+  const b = make('div', 'aq-a' + (a.live ? ' aq-live' : '')); if (a.by) b.append(make('span', 'aq-by', a.by));
+  b.append(aqRich(make('p', 'aq-say'), a.say));
+  if (a.figs && a.figs.length) { const f = make('div', 'aq-figs'); a.figs.forEach(([k, v, p]) => { const c = make('div', 'aq-fig'), r = p == null ? null : Math.round(p * 10) / 10; c.append(make('span', null, k), make('b', null, v == null ? signPct(p) : fmtInt(v))); if (v != null && r != null) c.append(make('i', r > 0 ? 'aq-up' : r < 0 ? 'aq-dn' : '', r ? signPct(r).replace('-', '\u2212') : 'no change')); f.append(c); }); b.append(f); }
+  const notes = (a.notes || []).filter(Boolean), addNotes = () => notes.forEach((t) => b.append(aqRich(make('p', 'aq-n'), t)));
+  if (a.figs && a.ref && a.ref.t === 'up' && a.ref.d && a.figs.every((x) => x[2] != null)) { addNotes(); notes.length = 0; }
+  if (a.rows && a.rows.length) { if (a.rowsH) b.append(make('p', 'aq-h', a.rowsH)); const ul = make('ul', 'aq-rows'); a.rows.forEach((r) => { const li = make('li'), x = make(r.go ? 'button' : 'div', 'aq-row' + (r.long ? ' aq-long' : '')); if (r.go) { x.type = 'button'; x.addEventListener('click', r.go); } const t = make('span', 'aq-t', r.t); if (r.sub) t.append(make('small', null, r.sub)); x.append(t); if (r.g) x.append(make('span', 'aq-g ' + (r.bad ? 'aq-dn' : aqTone(r.g)), r.g.replace(/(^|\s)-(?=\d)/g, '$1\u2212'))); li.append(x); ul.append(li); }); b.append(ul); }
+  addNotes();
+  const acts = (a.acts || []).slice(0, 4), box = make('div', 'aq-acts');
+  acts.forEach(([t, f], i) => { if (typeof f === 'string') { const l = make('a', 'aq-act', t + ' \u2197'); l.href = f; l.target = '_blank'; l.rel = 'noopener noreferrer'; box.append(l); } else { const k = make('button', 'aq-act' + (i === 0 ? ' aq-main' : ''), t); k.type = 'button'; k.addEventListener('click', f); box.append(k); } });
+  if (a.miss) { const k = make('button', 'aq-act', 'Ask Claude in a new chat \u2197'); k.type = 'button'; k.addEventListener('click', () => askClaudeOut(a.miss)); box.append(k); }
+  if (box.children.length) b.append(box); return b;
+}
+dash.draw('ask_log', (el) => {
+  const c = aqChat(), key = charKey() + ':' + c.turns.length + ':' + (AQ.busy ? 1 : 0); if (AQ.drawn === key && el.children.length === Math.max(1, c.turns.length * 2)) return; // data refreshes leave the chat as it is
+  AQ.drawn = key; el.replaceChildren();
+  if (!c.turns.length) { const h = make('div', 'aq-hello'); h.append(make('b', null, 'Ask about ' + askCharName()), make('p', null, lvData() ? 'Name a gem, passive or gear slot, or paste an item from the game. Answers come from this character\u2019s analysis, right here on the page.' : 'Answers come from this character\u2019s analysis, right here on the page.')); el.append(h); return; }
+  let last = null; c.turns.forEach((t) => { last = make('div', 'aq-q', t.q); el.append(last, aqCard(t.a || { say: '' })); });
+  const go = () => { el.scrollTop = Math.max(0, last.offsetTop - 12); }; go(); requestAnimationFrame(go); setTimeout(go, 60); // the newest question at the top, so a long answer reads from its start (again once the chips have their height)
+});
+dash.draw('ask_chips', (el) => { el.replaceChildren(); if (AQ.busy) return; const c = aqChat(), t = c.turns[c.turns.length - 1], asked = c.turns.slice(-4).map((x) => x.q); ((t && t.a && aqOk(t.a.next || []).length ? aqOk(t.a.next) : aqStart()).filter((q) => asked.indexOf(q) < 0 || q === 'What else?')).slice(0, 4).forEach((q) => { const b = make('button', 'aq-chip', q); b.type = 'button'; b.addEventListener('click', () => aqAsk(q)); el.append(b); }); el.scrollLeft = 0; });
+dash.draw('ask_who', (el) => { el.textContent = askCharName(); });
+dash.draw('ask_face', (el) => { const r = (rowsOf('roster') || []).find((x) => x.id === charKey()), h = r && ascArtHTML(r.asc, r.cls); if (h) el.innerHTML = h; else el.textContent = '\u2726'; });
+dash.draw('ask_note', (el) => { const a = aqA(), M = metaRow(); el.textContent = M && M.code_changed ? 'Your build changed since this analysis' : a.done_at ? 'From the analysis ' + ageText(a.done_at) : 'No analysis yet'; });
+function askOpen(open) {
+  document.querySelectorAll('#ask-panel').forEach((p) => { p.hidden = !open; }); document.querySelectorAll('.nj-askdock').forEach((d) => d.classList.toggle('open', open)); document.querySelectorAll('#ask-open').forEach((b) => b.setAttribute('aria-expanded', open ? 'true' : 'false'));
+  if (open) { ['configopts', 'uniq_prices', 'lineage_prices', 'c_gems', 'c_coverage', 'c_treemap', 'c_defence', 'c_risks', 'c_live'].forEach((d) => dash.data(d)); AQ.drawn = ''; aqDraw(); if (!aqSmall() || !aqChat().turns.length) document.querySelectorAll('#ask-q').forEach((q) => setTimeout(() => q.focus({ preventScroll: true }), 0)); } else document.querySelectorAll('#ask-open').forEach((b) => b.focus({ preventScroll: true }));
+}
+const aqOn = (s, ev, f) => document.querySelectorAll(s).forEach((x) => x.addEventListener(ev, f));
+aqOn('#ask-open', 'click', () => askOpen(true)); aqOn('#ask-close', 'click', () => askOpen(false)); aqOn('#ask-go', 'click', askSend);
+aqOn('#ask-panel', 'keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); askOpen(false); } });
+aqOn('#ask-clear', 'click', () => { if (AQ.ctrl) AQ.ctrl.abort(); AQ.chats[charKey()] = null; AQ.drawn = ''; aqDraw(); document.querySelectorAll('#ask-q').forEach((q) => q.focus()); });
+aqOn('#ask-wide', 'click', (e) => { const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); document.querySelectorAll('.nj-askdock').forEach((d) => d.classList.toggle('wide', on)); });
+aqOn('#ask-out', 'click', () => askClaudeOut(aqChat().last));
+aqOn('#ask-q', 'input', (e) => { const q = e.currentTarget; q.style.height = 'auto'; q.style.height = Math.min(120, q.scrollHeight) + 'px'; });
+aqOn('#ask-q', 'keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); askSend(); } });
+aqOn('#ask-q', 'paste', (e) => { const t = (e.clipboardData && e.clipboardData.getData('text/plain')) || ''; if (!looksLikeItem(t)) return; e.preventDefault(); aqAsk(t); }); // an item answers itself
+document.addEventListener('keydown', (e) => { if (e.key !== 'q' || e.ctrlKey || e.metaKey || e.altKey || VIEW !== 'char' || typingIn(e.target)) return; e.preventDefault(); askOpen(true); });
+document.querySelectorAll('.nj-tabbtn').forEach((b) => b.addEventListener('click', () => setTimeout(() => dash.draw('ask_chips'), 0)));
+claude.use('sample').then((s) => { AQ.sample = s || null; }).catch(() => { AQ.sample = null; });

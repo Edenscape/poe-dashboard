@@ -356,7 +356,7 @@ await analyseNow(M, btn, R);
 
 document.querySelectorAll("#char-analyse").forEach(btn => btn.addEventListener("click", ev => {
 const M = metaRow();
-if (!M || !M.code || viewOnly() || !canRefresh(M) || M.status === "running") return;
+if (!M || !M.code || !canRefresh(M) || M.status === "running") return;
 ev.stopImmediatePropagation();
 ev.preventDefault();
 document.querySelectorAll('#sec-analyse input[name="an-mode"]').forEach(r => {
@@ -367,7 +367,7 @@ openAnalysePanel();
 
 document.querySelectorAll("#code-save").forEach(btn => btn.addEventListener("click", () => {
 const M = metaRow(), t = document.querySelector("#code-in");
-if (!M || !t || !t.value.trim() || viewOnly() || M.status === "running") return;
+if (!M || !t || !t.value.trim() || M.status === "running") return;
 const mode = canRefresh(M) ? "smart" : "full";
 openChat(M.id, M.name || (M.id === "main" ? "Eviscerate Duelist" : ""), mode);
 const R = mode === "smart" ? {
@@ -392,65 +392,41 @@ if (typeof codeMsg === "string" && codeMsg.indexOf("Saved:") === 0) analyseNow(m
 setTimeout(wait, 300);
 }, true));
 
-function releaseRow() {
-const r = rowsOf("release");
-return r ? r.find(x => x.id === "info") || r[0] || null : null;
-}
+const APP_URL = "https://github.com/Edenscape/poe-dashboard/releases/latest";
 
-dash.draw("release_note", el => {
-el.replaceChildren();
-const R = releaseRow(), v = R && (R.version || R.kit_version), at = R && (R.updated_at || R.at);
-const when = s => {
-try {
-return new Date(s).toLocaleDateString(undefined, {
-day: "numeric",
-month: "short"
-});
-} catch (e) {
-return "";
+function appLink(text) {
+const a = make("a", "pg-btn nj-btn", text);
+a.href = APP_URL;
+a.target = "_blank";
+a.rel = "noopener noreferrer";
+return a;
 }
-};
-if (isCopy()) {
-el.append(make("span", null, v ? "Dashboard version " + when(v) + (at && at !== v ? ", updated " + when(at) : "") + ". " : "Dashboard version not recorded yet. "));
-el.append(make("span", null, "New versions from the original arrive by themselves when you analyse, or "));
-const b = make("a", "nj-chatlink", "update now");
-b.href = "#";
-b.addEventListener("click", e => {
-e.preventDefault();
-openCopyChat(true);
-});
-el.append(b, ".");
-return;
-}
-if (ownerView() && v) el.append(make("span", null, "Version " + when(v) + " is the one copies get. " + (R.notes ? R.notes : "")));
-});
 
 let welcomeTries = 0;
 
 dash.draw("welcome", el => {
 el.replaceChildren();
 el.classList.add("nj-off"); // a class, not the hidden attribute: the page never draws inside a hidden element
-if (isCopy()) return;
 if (!setupLoaded) {
 if (welcomeTries++ < 40) setTimeout(() => dash.draw("welcome"), 500);
 return;
 }
 if (ownerView()) return;
 el.classList.remove("nj-off");
-el.append(make("h2", "pg-h2", "Get your own copy"));
-const ol = make("ol", "nj-welcome-steps");
-[ [ "Make your copy", "Press the button below. A Claude chat opens with the request (it is also copied); send it. Your Claude builds your own dashboard in a few minutes and gives you its link." ], [ "Add a character", "In your copy, press Add a character and paste your Path of Building code (Import/Export Build, then Generate)." ], [ "Save and analyse", "Your Claude runs the analysis on your own account and writes it into your copy. Your characters are yours alone: nobody else sees them, and they never appear here." ], [ "Stay up to date", "Improvements from this dashboard reach your copy by themselves each time you analyse." ] ].forEach(([h, d]) => {
-const li = document.createElement("li");
-li.append(make("b", null, h + ": "), d);
-ol.append(li);
-});
-el.append(ol);
+el.append(make("h2", "pg-h2", "Get the Windows app"), make("p", "nj-setnote", "It keeps your own characters on your PC, reads your Path of Building saves, and updates itself. Download it, open it, and add a character."));
 const row = make("div", "nj-setctl");
-row.append(copyBtn("Make my own copy", false, "pg-btn nj-btn"), promptBtn(false));
+row.append(appLink("Download the app"));
 el.append(row);
-if (copyChatOpened) el.append(make("p", "nj-setnote pg-good", "If no chat opened, the prompt is copied: open a new Claude chat, paste it and send it. Once Claude has finished, open the link it gives you: that copy is yours."));
-el.append(make("p", "nj-setnote", "It needs the owner to have shared this dashboard with you by name; if they have not, your Claude will say so."));
-if (window.__njPublic) el.append(make("p", "nj-setnote pg-bad", "You are on the public link, so this page can\u2019t load or save characters for you. Ask the owner to share the dashboard with you by name (the email of your Claude account), then open it signed in to that account. Making your copy works either way once it is shared with you."));
+});
+
+dash.draw("app_panel", el => {
+el.replaceChildren();
+el.append(make("p", "pg-sub", ownerView() ? "Friends use the Windows app. It starts empty, keeps their characters on their own PC and updates itself. Send them this link." : "It keeps your own characters on your PC and updates itself."));
+const row = make("div", "nj-setctl"), b = make("button", "pg-btn", "Copy the link");
+b.type = "button";
+b.addEventListener("click", () => copyText(APP_URL, "Link copied."));
+row.append(appLink("Download the app"), b);
+el.append(row);
 });
 
 document.querySelectorAll("#char-settings").forEach(b => b.addEventListener("click", () => selectTab("settings")));

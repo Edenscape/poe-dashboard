@@ -1,63 +1,126 @@
-/* ===================== Instant what-ifs from pre-measured config toggles ===================== */
-// An analysis may save analysis.whatif = {
-//   base: {dps, ehp, phys_max_hit},                       // the analysed setup
-//   config_used: {var: value},                           // the config changes that setup had on top of the build file
-//   toggles: [{var, value, label, dps, ehp, phys_max_hit, gains: {rank: [dps_pct, ehp_pct]}}],  // one option changed alone
-//   presets: [{name, note, config: {var: value}, dps, ehp, phys_max_hit, gains}] }             // whole setups measured exactly
+/* ===================== Live figures: what the config on screen does, from the analysis's measured toggles ===================== */
+// An analysis saves detail.whatif (see whatif.py in the analysis kit):
+//   base {dps, ehp, phys_max_hit}, config_used (the analysed settings, whole), unset {var: value once its override is removed},
+//   toggles [{var, value, label, dps, ehp, phys_max_hit, gains}], flat [vars that move nothing],
+//   pairs [i, j, dps, ehp, phys] (how far two toggles together land from their product), presets [{name, note, set}]
 function whatifOf(uploads, maindoc) {
   const id = activeChar();
-  if (!id) { const m = (maindoc && maindoc[0]) || {}; return { a: asObj(m.analysis) || {}, cfg: cfgOf(m.config_json) }; }
-  const u = (charRows(uploads) || []).find((x) => x.id === id);
-  return u ? { a: u.analysis || {}, cfg: cfgOf(u.config_json) } : { a: {}, cfg: {} };
+  const m = !id ? (maindoc && maindoc[0]) || {} : (charRows(uploads) || []).find((x) => x.id === id);
+  if (!m) return { a: {}, cfg: {} };
+  const a = asObj(m.analysis) || {}, W = a.whatif || (a.detail && a.detail.whatif) || null;
+  const cfg = cfgOf(m.config_json), kept = m.config_base ? cfgOf(m.config_base) : null;
+  // the settings the analysis measured: the ones on screen if nothing changed, else the copy kept at the first change
+  const is = (c) => !!c && !!a.config_hash && cfgHash(c) === a.config_hash;
+  const base = is(cfg) ? cfg : is(kept) ? kept : (W && W.config_used) || {};
+  return { a, W, cfg, base, id: id || 'main' };
 }
 function sameCfg(a, b) { return cfgHash(a) === cfgHash(b); }
-function scenarioOf(uploads, maindoc) {
-  const { a, cfg } = whatifOf(uploads, maindoc);
-  const W = a.whatif || (a.detail && a.detail.whatif) || null;
-  const used = (W && W.config_used) || {};
-  // the analysis records the config it measured as a hash; a match means nothing changed since, whatever config_used lists
-  if (sameCfg(cfg, used) || (a.config_hash && cfgHash(cfg) === a.config_hash)) return { mode: 'analysed' };
-  if (!W || !W.base) return { mode: 'unmeasured', diffs: Object.keys(cfg).length };
-  const preset = (W.presets || []).find((p) => sameCfg(p.config || {}, cfg));
-  if (preset) return { mode: 'exact', label: preset.name, dps: preset.dps, ehp: preset.ehp, phys: preset.phys_max_hit, base: W.base, gains: preset.gains || {} };
-  const keys = Array.from(new Set(Object.keys(cfg).concat(Object.keys(used))));
-  const diffs = keys.filter((k) => JSON.stringify(cfg[k]) !== JSON.stringify(used[k])).map((k) => ({ var: k, value: k in cfg ? cfg[k] : null }));
-  const hits = diffs.map((d) => (W.toggles || []).find((t) => t.var === d.var && JSON.stringify(t.value) === JSON.stringify(d.value)));
-  const known = hits.filter(Boolean), missing = diffs.filter((d, i) => !hits[i]).map((d) => d.var);
-  if (!known.length) return { mode: 'unmeasured', diffs: diffs.length, missing };
-  const B = W.base;
-  const f = (k) => known.reduce((x, t) => x * (B[k] ? t[k] / B[k] : 1), 1);
-  const gains = {};
-  const ranks = new Set(); known.forEach((t) => Object.keys(t.gains || {}).forEach((r) => ranks.add(r)));
-  ranks.forEach((r) => {
-    let d = 0, e = 0, n = 0;
-    known.forEach((t) => { const g = (t.gains || {})[r]; if (g) { d += g[0]; e += g[1]; n += 1; } });
-    if (n) gains[r] = [d / n, e / n];
-  });
-  const exact = known.length === 1 && diffs.length === 1;
-  return { mode: exact ? 'exact' : 'estimate', label: exact ? known[0].label : known.length + ' changes combined', dps: B.dps * f('dps'), ehp: B.ehp * f('ehp'),
-    phys: B.phys_max_hit ? B.phys_max_hit * f('phys_max_hit') : null, base: B, gains: exact ? (known[0].gains || {}) : gains, missing };
+const cfgNorm = (v) => (v == null || v === false || v === '' || v === 0 ? null : v);
+const sameVal = (a, b) => JSON.stringify(cfgNorm(a)) === JSON.stringify(cfgNorm(b));
+function cfgEff(W, cfg, k) {
+  if (k in cfg) return cfg[k];
+  if (W && W.unset) return k in W.unset ? W.unset[k] : null;
+  // analyses from before 23 Dec 2026 do not say what the build code has on, but one that measured "off" had it on
+  return ((W && W.toggles) || []).some((t) => t.var === k && t.value === false) ? true : null;
 }
+function cfgDiffs(W, base, cfg) {
+  return Array.from(new Set(Object.keys(cfg).concat(Object.keys(base)))).map((k) => ({ var: k, was: cfgEff(W, base, k), value: cfgEff(W, cfg, k) })).filter((d) => !sameVal(d.was, d.value));
+}
+// one changed setting as measured points and their weights; a number between two measured values is filled in between them
+function cfgPoints(W, d) {
+  const pts = (W.toggles || []).map((t, i) => ({ t, i })).filter((x) => x.t.var === d.var);
+  const hit = pts.find((x) => sameVal(x.t.value, d.value));
+  if (hit) return { w: [[hit.i, 1]], exact: true };
+  if (!pts.length) return (W.flat || []).indexOf(d.var) >= 0 ? { w: [], exact: true } : null;
+  if (d.value != null && typeof d.value !== 'number') return null;
+  const to = d.value || 0, from = d.was || 0; // an empty number box is 0
+  const ns = pts.filter((x) => typeof x.t.value === 'number').map((x) => ({ v: x.t.value, i: x.i }));
+  if (typeof from === 'number' && !ns.some((x) => x.v === from)) ns.push({ v: from, i: -1 });
+  ns.sort((x, y) => x.v - y.v);
+  if (ns.length < 2) return null;
+  if (to <= ns[0].v) return { w: [[ns[0].i, 1]] };
+  if (to >= ns[ns.length - 1].v) return { w: [[ns[ns.length - 1].i, 1]] };
+  const n = ns.findIndex((x) => x.v > to), lo = ns[n - 1], hi = ns[n], f = (to - lo.v) / (hi.v - lo.v);
+  return { w: [[lo.i, 1 - f], [hi.i, f]] };
+}
+const SCEN_KEYS = ['dps', 'ehp', 'phys_max_hit'];
+function scenModel(W, base, cfg) {
+  const B = W.base, diffs = cfgDiffs(W, base, cfg), parts = [], missing = [];
+  diffs.forEach((d) => { const p = cfgPoints(W, d); if (p) parts.push(Object.assign({ d }, p)); else missing.push(d.var); });
+  const T = W.toggles || [], X = {};
+  (W.pairs || []).forEach((p) => { X[p[0] + ':' + p[1]] = p; });
+  // number settings were paired at one value only, so any of their values uses that pair
+  const first = (i) => (i < 0 ? -1 : typeof T[i].value === 'number' ? T.findIndex((t) => t.var === T[i].var) : i);
+  const real = parts.filter((p) => p.w.some((x) => x[0] >= 0));
+  const ratio = {};
+  SCEN_KEYS.forEach((k, n) => {
+    let r = 1;
+    real.forEach((p) => { r *= p.w.reduce((s, x) => s + x[1] * (x[0] < 0 || !B[k] ? 1 : T[x[0]][k] / B[k]), 0); });
+    for (let a = 0; a < real.length; a++) for (let b = a + 1; b < real.length; b++) {
+      const i = first(real[a].w[0][0] >= 0 ? real[a].w[0][0] : real[a].w[1][0]), j = first(real[b].w[0][0] >= 0 ? real[b].w[0][0] : real[b].w[1][0]);
+      const x = X[Math.min(i, j) + ':' + Math.max(i, j)];
+      if (x && x[2 + n] > 0) r *= x[2 + n];
+    }
+    ratio[k] = r;
+  });
+  const exact = !missing.length && real.every((p) => p.exact) && (real.length <= 1 || (real.length === 2 && !!W.pairs && real.every((p) => first(p.w[0][0]) === p.w[0][0] && !T[p.w[0][0]].quest)));
+  return { ratio, exact, diffs, real, missing };
+}
+// what a Pinnacle fight does not hold: the boss number is measured with these, so it is worked out with them too
+const BOSS_SET = { enemyIsBoss: 'Pinnacle', bannerPlanted: false };
+function scenarioOf(uploads, maindoc, live) {
+  const C = whatifOf(uploads, maindoc), W = C.W, base = C.base || {};
+  const cfg = live && live.id === C.id ? cfgOf(live.json) : C.cfg;
+  const k = (C.a && C.a.detail && C.a.detail.kpis) || {};
+  const now = { sheet: W && W.base ? W.base.dps : k.sheet_dps, map_ehp: W && W.base ? W.base.ehp : null, phys: W && W.base ? W.base.phys_max_hit : null, boss: k.sustainable_dps, boss_ehp: k.ehp };
+  if (sameCfg(cfg, base) || (W && W.base && !cfgDiffs(W, base, cfg).length)) return { mode: 'analysed', was: now, now };
+  if (!W || !W.base) return { mode: 'unmeasured', diffs: cfgDiffs(W, base, cfg).length, was: now, now };
+  const m = scenModel(W, base, cfg);
+  if (m.missing.length && !m.real.length) return { mode: 'unmeasured', diffs: m.diffs.length, missing: m.missing, was: now, now };
+  const preset = (W.presets || []).find((p) => !cfgDiffs(W, Object.assign({}, base, p.set || p.config || {}), cfg).length);
+  const r = preset ? { dps: preset.dps / W.base.dps, ehp: preset.ehp / W.base.ehp, phys_max_hit: W.base.phys_max_hit ? preset.phys_max_hit / W.base.phys_max_hit : 1 } : m.ratio;
+  // the boss numbers move by what the same change does in the boss setup
+  const b0 = scenModel(W, base, Object.assign({}, base, BOSS_SET)), b1 = scenModel(W, base, Object.assign({}, cfg, BOSS_SET));
+  const br = (x) => (b0.ratio[x] ? b1.ratio[x] / b0.ratio[x] : 1);
+  const exact = !!preset || m.exact;
+  let gains = {};
+  if (preset) gains = preset.gains || {};
+  else {
+    const sets = m.real.map((p) => {
+      const i = p.w.slice().sort((x, y) => y[1] - x[1])[0][0]; if (i < 0) return null;
+      const t = W.toggles[i]; if (Object.keys(t.gains || {}).length) return t.gains;
+      const alt = W.toggles.filter((x) => x.var === t.var && Object.keys(x.gains || {}).length).sort((x, y) => Math.abs(x.value - t.value) - Math.abs(y.value - t.value))[0];
+      return alt ? alt.gains : null;
+    }).filter(Boolean), sum = {};
+    sets.forEach((g) => Object.keys(g).forEach((rk) => { const s = (sum[rk] = sum[rk] || [0, 0, 0]); s[0] += g[rk][0]; s[1] += g[rk][1]; s[2] += 1; }));
+    Object.keys(sum).forEach((rk) => { gains[rk] = [sum[rk][0] / sum[rk][2], sum[rk][1] / sum[rk][2]]; });
+  }
+  const mul = (v, f) => (v == null ? null : v * f);
+  return { mode: exact ? 'exact' : 'estimate', label: preset ? preset.name : m.real.length === 1 ? W.toggles[m.real[0].w[0][0] < 0 ? m.real[0].w[1][0] : m.real[0].w[0][0]].label.replace(/: [^:]*$/, '') : m.diffs.length + (m.diffs.length === 1 ? ' change' : ' changes'), was: now,
+    now: { sheet: mul(now.sheet, r.dps), map_ehp: mul(now.map_ehp, r.ehp), phys: mul(now.phys, r.phys_max_hit), boss: mul(now.boss, br('dps')), boss_ehp: mul(now.boss_ehp, br('ehp')) },
+    gains, missing: m.missing, diffs: m.diffs.length };
+}
+const pctChange = (x, b) => (b && x != null ? Math.round((x / b - 1) * 1000) / 10 : null);
 dash.calc('c_scenario', {
   inputs: ['uploads', 'maindoc'],
   title: 'Numbers with your config changes',
-  description: 'Exact when the settings match a measured toggle or preset; otherwise each measured toggle\u2019s effect multiplied together as an estimate.',
+  description: 'Each setting\u2019s effect was measured in PoB during the analysis, alone and in pairs. One or two measured changes are PoB\u2019s own numbers; more than that are multiplied together, with the pairs\u2019 corrections, and shown as an estimate.',
   fn: (uploads, maindoc) => {
     const s = scenarioOf(uploads, maindoc);
-    const pct = (x, b) => (b ? Math.round((x / b - 1) * 1000) / 10 : null);
-    return [{ mode: s.mode, label: s.label || '', dps: s.dps != null ? Math.round(s.dps) : null, ehp: s.ehp != null ? Math.round(s.ehp) : null,
-      dps_pct: s.base ? pct(s.dps, s.base.dps) : null, ehp_pct: s.base ? pct(s.ehp, s.base.ehp) : null,
-      missing: (s.missing || []).length, diffs: s.diffs || 0, gains_json: JSON.stringify(s.gains || {}) }];
+    return [{ mode: s.mode, label: s.label || '', dps: s.now.sheet != null ? Math.round(s.now.sheet) : null, ehp: s.now.map_ehp != null ? Math.round(s.now.map_ehp) : null,
+      dps_pct: pctChange(s.now.sheet, s.was.sheet), ehp_pct: pctChange(s.now.map_ehp, s.was.map_ehp), boss_pct: pctChange(s.now.boss, s.was.boss),
+      missing: (s.missing || []).length, miss_json: JSON.stringify(s.missing || []), diffs: s.diffs || 0, gains_json: JSON.stringify(s.gains || {}) }];
   }
 });
 function scenRow() { const r = rowsOf('c_scenario'); return r && r[0] ? r[0] : null; }
+// the changed settings the analysis did not measure, by the names the Config tab uses
+function cfgMiss(S) { const o = dash.data('configopts').data || []; return JSON.parse(S.miss_json || '[]').map((v) => ((o.find((x) => x.var === v) || {}).label || v).replace(/[:?]+$/, '')).join(', ') || 'your config changes'; }
+function cfgCovered() { const s = scenRow(); return !!s && s.mode !== 'unmeasured' && !s.missing; }
 function scenText(S) {
   if (!S || S.mode === 'analysed') return '';
-  if (S.mode === 'unmeasured') return 'Your config changes have not been measured yet, so the numbers are from the last analysis. Tap Analyse to measure them.';
-  const word = S.mode === 'exact' ? 'Measured in PoB' : 'Estimated';
-  return word + ' with your config changes (' + S.label + '): ' + signPct(S.dps_pct) + ' DPS and ' + signPct(S.ehp_pct) + ' EHP on the PoB sheet, and the upgrade gains below are re-measured for it'
-    + (S.mode === 'estimate' ? ', each measured change multiplied together. Tap Analyse for exact numbers.' : '.')
-    + (S.missing ? ' ' + S.missing + ' change' + (S.missing === 1 ? ' is' : 's are') + ' not measured and left out.' : '');
+  if (S.mode === 'unmeasured') return 'These figures leave out ' + cfgMiss(S) + ': this character\u2019s last analysis did not measure that.';
+  return (S.mode === 'exact' ? 'Measured in PoB' : 'Estimated') + ' with your config (' + S.label + '): ' + signPct(S.dps_pct) + ' sheet DPS, ' + signPct(S.boss_pct) + ' boss DPS and ' + signPct(S.ehp_pct) + ' EHP. The figures and upgrade gains follow your config.'
+    + (S.missing ? ' That leaves out ' + cfgMiss(S) + ', which was not measured.' : '');
 }
 dash.draw('scen_note', (el) => {
   const t = scenText(scenRow());
@@ -65,41 +128,38 @@ dash.draw('scen_note', (el) => {
 });
 // what each measured toggle does, shown beside it on the Config tab
 function toggleEffects() {
-  const W = (() => { const x = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []); return x.a.whatif || (x.a.detail && x.a.detail.whatif) || null; })();
+  const W = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []).W || null;
   const out = new Map();
   if (!W || !W.base) return { W: null, map: out };
   (W.toggles || []).forEach((t) => out.set(t.var + '=' + JSON.stringify(t.value), t));
   return { W, map: out };
 }
-dash.draw('cfg_presets', (el) => {
-  el.replaceChildren();
-  const { W } = toggleEffects();
-  if (!W || !(W.presets || []).length) { el.hidden = true; return; }
-  el.hidden = false;
-  el.append(make('span', 'cfg-pl', 'Measured setups:'));
-  const M = metaRow(), cur = M ? cfgOf(M.config_json) : {};
-  [{ name: 'As analysed', config: W.config_used || {} }].concat(W.presets).forEach((p) => {
-    const b = make('button', 'tm-btn' + (sameCfg(p.config || {}, cur) ? ' on' : ''), p.name);
-    b.type = 'button';
-    if (p.note) b.title = p.note;
-    b.addEventListener('click', async () => {
-      const M2 = metaRow(); if (!M2) return;
-      try { await writeCharDoc(M2, { config_json: JSON.stringify(p.config || {}) }); cfgMsg = ''; } catch (e) { cfgMsg = 'Not saved: ' + (e && e.message ? e.message : 'unknown error'); }
-      dash.draw('cfg_status');
-    });
-    el.append(b);
-  });
-});
+// The settings on screen, before the save has come back: a press moves the figures at once, and two quick presses both count.
+let cfgLive = null;
+function cfgPending() { return cfgLive; }
+function cfgNow(M) {
+  if (cfgLive && M && cfgLive.id === M.id && (cfgLive.json === M.config_json || Date.now() - cfgLive.at > 15000)) cfgLive = null;
+  return cfgOf(cfgLive && M && cfgLive.id === M.id ? cfgLive.json : M && M.config_json);
+}
+async function writeCfg(M, next, failed) {
+  const patch = { config_json: JSON.stringify(next) };
+  if (!M.config_changed) patch.config_base = M.config_json; // the analysed settings, kept so the figures know where they started
+  cfgLive = { id: M.id, json: patch.config_json, at: Date.now() };
+  dash.draw('cfg_live'); dash.draw('cfg_presets');
+  try { await writeCharDoc(M, patch); cfgMsg = ''; }
+  catch (e) { cfgLive = null; cfgMsg = (failed || 'Not saved: ') + (e && e.message ? e.message : 'unknown error'); dash.draw('cfg_live'); dash.draw('cfg_presets'); dash.draw('cfg_panel'); }
+  dash.draw('cfg_status');
+}
 // upgrade gains under the current config: exact or estimated, from the what-if data
 function withScenario(rows, uploads, maindoc) {
   if (!Array.isArray(rows) || !rows.length) return rows;
   const s = scenarioOf(uploads, maindoc);
   if (s.mode !== 'exact' && s.mode !== 'estimate') return rows;
-  const g = s.gains || {};
+  const g = s.gains || {}, r1 = (v) => Math.round(v * 10) / 10;
   return rows.map((d) => {
     const x = g[String(d.rank)];
     if (!x) return d;
-    return Object.assign({}, d, { gain_map: Math.round(x[0] * 10) / 10, gain_boss: isAdded() ? Math.round(x[0] * 10) / 10 : d.gain_boss, gain_ehp: Math.round(x[1] * 10) / 10, scen: s.mode });
+    return Object.assign({}, d, { gain_map: r1(x[0]), gain_boss: r1(x[0]), gain_ehp: r1(x[1]), scen: s.mode });
   });
 }
 
@@ -136,11 +196,6 @@ dash.draw('ex_boss', (box) => {
     x.bosses.map((b) => [b.boss, fmtInt(b.sus_dps), b.max_hits ? ['physical', 'fire', 'cold', 'lightning', 'chaos'].map((k) => kfmt(b.max_hits[k] || 0)).join(' / ') : '\u2014',
       b.slam_target ? (b.meets ? 'Meets ' : 'Below ') + fmtInt(b.slam_target) + ' ' + (b.slam_type || '') : '\u2014', b.fix || '\u2014']));
 });
-dash.draw('ex_opt', (box) => {
-  const x = extraRow(); box.replaceChildren();
-  if (!x || !(x.optimize || []).length) { box.textContent = '\u2014'; return; }
-  exTable(box, [['Goal'], ['DPS', 1], ['EHP', 1], ['What it changes']], x.optimize.map((o) => [o.goal, pctTxt(o.dps_pct), pctTxt(o.ehp_pct), (o.changes || []).join('; ') || 'Nothing better found']));
-});
 dash.draw('ex_runes', (box) => {
   const x = extraRow(); box.replaceChildren();
   if (!x || !(x.runes || []).length) { box.textContent = '\u2014'; return; }
@@ -150,17 +205,6 @@ dash.draw('ex_contrib', (box) => {
   const x = extraRow(); box.replaceChildren();
   if (!x || !(x.contributions || []).length) { box.textContent = '\u2014'; return; }
   exTable(box, [['What'], ['Type'], ['DPS without it', 1], ['EHP without it', 1]], x.contributions.map((c) => [c.label, c.kind, pctTxt(c.dps_pct), pctTxt(c.ehp_pct)]));
-});
-dash.draw('ex_est', (box) => {
-  const x = extraRow(); box.replaceChildren();
-  if (!x) { box.textContent = '\u2014'; return; }
-  const gaps = x.gaps || [];
-  if (gaps.length) { box.append(make('div', 'nj-sh', 'Closing resistance and attribute gaps')); const ul = make('ul', 'pg-steps'); gaps.forEach((g) => ul.append(make('li', null, g))); box.append(ul); }
-  if ((x.estimates || []).length) {
-    box.append(make('div', 'nj-sh', 'Biggest gains per divine (poe2brain\u2019s offline estimate)'));
-    exTable(box, [['Slot'], ['Look for'], ['DPS', 1], ['EHP', 1], ['Budget target (div)', 1]], x.estimates.map((e) => [e.slot, e.title + (e.current ? ' (now: ' + e.current + ')' : ''), pctTxt(e.dps_pct), pctTxt(e.ehp_pct), e.cost_div]));
-  }
-  box.append(make('p', 'tm-pnote', 'Modules run: ' + (x.modules || []).join(', ') + '. Prices are budget targets, not live listings.'));
 });
 
 /* ===================== Quality of life: analysis progress, loading bar, switcher, filters ===================== */
@@ -195,7 +239,7 @@ function progBar(status, p, id) {
   const bar = make('div', 'an-bar'), fill = make('div', 'an-fill');
   bar.append(fill); bar.setAttribute('role', 'progressbar');
   const line = make('div', 'an-line');
-  const canCancel = id && !viewOnly();
+  const canCancel = !!id;
   if (status === 'requested') {
     bar.setAttribute('aria-label', 'Waiting for the analysis to start');
     line.append(make('b', null, 'Waiting for Claude'), ' \u00b7 send the analysis message in a Claude chat to start it');
@@ -235,10 +279,10 @@ dash.draw('an_progress', {
   unmount: (el, m) => { if (m) clearInterval(m.t); },
 });
 // relative times ("5 minutes ago") stay current
-setInterval(() => { dash.draw('code_status'); dash.draw('age'); }, 60000);
+setInterval(() => dash.draw('code_status'), 60000);
 
 // --- data loading bar at the top of the page
-const LOAD_IDS = ['uploads', 'maindoc', 'run', 'ladder', 'settings', 'budget'];
+const LOAD_IDS = ['uploads', 'maindoc', 'settings', 'budget'];
 dash.draw('load_bar', (el) => {
   const st = LOAD_IDS.map((id) => dash.data(id).status);
   const done = st.filter((s) => s !== 'loading').length;

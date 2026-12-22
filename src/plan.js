@@ -45,15 +45,10 @@ dash.draw('do_next', (box) => {
     if (d.why) { const w = make('p', 'nj-nd nj-nwhy'); w.append(make('b', null, 'Why: '), clip(d.why, 170)); if (String(d.why).length > 170) w.title = String(d.why); body.append(w); }
     if (d.tradeoff) { const w = make('p', 'nj-nd nj-nwhy'); w.append(make('b', null, 'Trade-off: '), clip(d.tradeoff, 170)); if (String(d.tradeoff).length > 170) w.title = String(d.tradeoff); body.append(w); }
     if (d.fits === 'boss' && focusKey() === 'map') top.append(make('span', 'nj-fits nj-fits-boss nj-fits-off', 'Bosses only'));
-    if (isAdded() && (d.gain_map != null || d.gain_ehp != null)) {
+    if (d.gain_map != null || d.gain_ehp != null) {
       const g = make('div', 'nj-ng');
       if (d.gain_map != null) g.append(make('b', null, signPct(d.gain_map)), ' DPS');
       if (d.gain_ehp != null) g.append(d.gain_map != null ? '  \u00b7  ' : '', make('b', null, signPct(d.gain_ehp)), ' EHP');
-      body.append(g);
-    } else if (!isAdded() && (d.gain_map != null || d.gain_boss != null)) {
-      const g = make('div', 'nj-ng');
-      if (d.gain_map != null) g.append(make('b', null, signPct(d.gain_map)), ' mapping DPS');
-      if (d.gain_boss != null) g.append(d.gain_map != null ? '  \u00b7  ' : '', make('b', null, signPct(d.gain_boss)), ' boss DPS');
       body.append(g);
     }
     const lk = [1, 2, 3].filter((n) => /^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(d['link' + n + '_url'] || ''))).slice(0, 2);
@@ -257,10 +252,9 @@ dash.draw('rm_sent', (el) => {
   el.replaceChildren();
   if (!r[0]) { el.textContent = 'This character has no measured upgrade steps yet. Press Analyse to measure them.'; return; }
   const s = r[0], w = 'step=';
-  const word = isAdded() ? 'sustainable DPS' : 'mapping DPS';
   const b = (t, f) => { const x = make('b', null, t); x.dataset.source = 'roadmap_sum'; x.dataset.field = f; x.dataset.row = '0'; return x; };
   el.append('With ', b(fmtDiv(s.budget), 'budget'), ' divines, ', b(String(s.steps_reached), 'steps_reached'), ' of ', b(String(s.steps_total), 'steps_total'),
-    ' measured steps fit in a row, spending ', b(fmtDiv(s.spent), 'spent'), ' div and taking ' + word + ' from ', b(fmtInt(s.dps_start), 'dps_start'), ' to ', b(fmtInt(s.dps_end), 'dps_end'), ' (', b(signPct(s.gain_pct), 'gain_pct'), ').');
+    ' measured steps fit in a row, spending ', b(fmtDiv(s.spent), 'spent'), ' div and taking sustainable DPS from ', b(fmtInt(s.dps_start), 'dps_start'), ' to ', b(fmtInt(s.dps_end), 'dps_end'), ' (', b(signPct(s.gain_pct), 'gain_pct'), ').');
   if (s.unpriced) el.append(' ', b(String(s.unpriced), 'unpriced'), s.unpriced === 1 ? ' gear step needs a price before it can count.' : ' gear steps need a price before they can count.');
 });
 dash.draw('rm_best', (el) => {
@@ -313,7 +307,7 @@ dash.draw('rm_list', (ol) => {
     nums.append(cost);
     const run = make('span', 'nj-rm-run'); run.append('Spent so far ', rmNum(fmtDiv(p.running_div), 'roadmap', 'running_div', w), ' div');
     const d = make('span', 'nj-rm-dps'); d.append(rmNum(fmtInt(p.dps), 'roadmap', 'dps', w), ' DPS ', rmNum(signPct(p.step_pct), 'roadmap', 'step_pct', w, 'pg-good'), ' this step, ', rmNum(signPct(p.total_pct), 'roadmap', 'total_pct', w), ' total');
-    if (p.ehp != null && isAdded()) { d.append(' \u00b7 EHP ', rmNum(fmtInt(p.ehp), 'roadmap', 'ehp', w)); }
+    if (p.ehp != null) { d.append(' \u00b7 EHP ', rmNum(fmtInt(p.ehp), 'roadmap', 'ehp', w)); }
     nums.append(d, run);
     li.append(nums);
     if (!p.reached && !warned) {
@@ -500,23 +494,6 @@ dash.draw('glance_att', (el) => {
   if (!el.children.length && ck.length) el.append(make('span', 'nj-chip nj-chip-ok', 'Every health check passes'));
 });
 
-document.querySelectorAll('#code-save-analyse').forEach((btn) => btn.addEventListener('click', async () => {
-  const sv = document.querySelector('#code-save');
-  if (!sv) return;
-  if (viewOnly()) { sv.click(); return; }
-  btn.disabled = true;
-  const before = codeMsg;
-  sv.click();
-  for (let i = 0; i < 100 && sv.disabled !== false; i++) await new Promise((r) => setTimeout(r, 100));
-  await new Promise((r) => setTimeout(r, 50));
-  for (let i = 0; i < 100 && !/^Saved:/.test(codeMsg); i++) { if (/^Not saved|^Paste/.test(codeMsg)) break; await new Promise((r) => setTimeout(r, 100)); }
-  if (/^Saved:/.test(codeMsg)) {
-    for (let i = 0; i < 50; i++) { const M = metaRow(); if (M && M.code) break; await new Promise((r) => setTimeout(r, 100)); }
-    const M = metaRow();
-    if (M) await analyseNow(M, null);
-  }
-  btn.disabled = false;
-}));
 
 
 /* ===================== Progress over time and the build summary ===================== */

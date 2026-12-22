@@ -1,9 +1,8 @@
-# Builds the dashboard for players and attaches it to a GitHub release when a tag like v2026.12.22.1 is pushed:
-#   PoE2-Dashboard.exe (the Windows app) and the zip (the browser version, for Mac and Linux).
+# Builds PoE2-Dashboard.exe (the Windows app) and attaches it to a GitHub release when a tag like v2026.12.22.1 is pushed.
 # The app is opened on a real Windows machine first; if its window or page does not come up, nothing is released.
 # Before tagging: set local/version.json (version, date, notes) to the same version as the tag.
 # Apps already out there offer the update as soon as the release is up.
-name: Release download
+name: Release
 on:
   push:
     tags: ['v*']
@@ -24,15 +23,11 @@ jobs:
         run: test "v$(python -c "import json;print(json.load(open('local/version.json'))['version'])")" = "$GITHUB_REF_NAME"
       - run: python local/tools/prices.py || echo "prices not refreshed, using the committed copy"
       - run: python local/tools/weights.py || echo "roll weights not refreshed, using the committed copy"
-      - run: python local/build_download.py --zip
       - run: app/build.sh
-      - run: mv app/PoE2-Dashboard.exe dist/
       - uses: actions/upload-artifact@v4
         with:
           name: download
-          path: |
-            dist/*.zip
-            dist/*.exe
+          path: app/PoE2-Dashboard.exe
   windows:
     needs: build
     runs-on: windows-latest
@@ -74,7 +69,5 @@ jobs:
         with: { name: download }
       - uses: softprops/action-gh-release@v2
         with:
-          files: |
-            PoE2-Dashboard.exe
-            *.zip
+          files: PoE2-Dashboard.exe
           generate_release_notes: true

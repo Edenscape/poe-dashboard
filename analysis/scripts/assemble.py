@@ -27,7 +27,7 @@ Writes {"analysis": {...}} ready for db_write_files merge (status done, hashes, 
 import argparse, base64, datetime, json, os, re, subprocess, sys
 ap = argparse.ArgumentParser()
 for k in ('--mods', '--plan', '--measured', '--poe2', '--out'): ap.add_argument(k, required=True)
-ap.add_argument('--whatif'); ap.add_argument('--budget', type=float, default=100); ap.add_argument('--code-file'); ap.add_argument('--prev-code-file', help='the code the previous analysis measured (analysis.code_analysed before this run)'); ap.add_argument('--config-json', default='{}')
+ap.add_argument('--live'); ap.add_argument('--conditions'); ap.add_argument('--whatif'); ap.add_argument('--budget', type=float, default=100); ap.add_argument('--code-file'); ap.add_argument('--prev-code-file', help='the code the previous analysis measured (analysis.code_analysed before this run)'); ap.add_argument('--config-json', default='{}')
 ap.add_argument('--buffs-off', default='', help='Spirit buffs the player marked off, comma separated (the doc\'s buffs_off)')
 ap.add_argument('--engine', default='poe2brain 0.10.0 with Path of Building 2 (01b8050), offline (no live trade prices)')
 a = ap.parse_args(); a.buffs_off = [b.strip() for b in a.buffs_off.split(',') if b.strip()]; here = os.path.dirname(os.path.abspath(__file__))
@@ -217,11 +217,14 @@ if os.path.exists(_cin):
     _miss = [s_ for s_ in _ci.get('slots', []) if s_ not in _have] + [g[1] for g in _ci.get('groups', []) if g[1] not in _have]
     if _miss: print('WARNING coverage has no verdict for: ' + ', '.join(_miss), file=sys.stderr)
 detail['coverage'] = COV
-if a.whatif: detail['whatif'] = json.load(open(a.whatif))
+if a.whatif: detail['whatif'] = json.load(open(a.whatif, encoding='utf-8'))
+if a.conditions: detail['conditions'] = json.load(open(a.conditions, encoding='utf-8'))  # conditions.py: which combat conditions the build makes
+if a.live: detail['live'] = json.load(open(a.live, encoding='utf-8'))  # live.py: what each part is worth on its own
 def fnv(s):
     h = 0x811c9dc5; b = s.encode('utf-16-le')
     for i in range(0, len(b), 2): h ^= b[i] | (b[i + 1] << 8); h = (h * 16777619) & 0xffffffff
     return '%08x' % h
+if (a.config_json or '').startswith('@'): a.config_json = open(a.config_json[1:], encoding='utf-8').read()   # @file
 cfg = json.loads(a.config_json or '{}')
 an = {'status': 'done', 'done_at': now, 'engine': a.engine, 'budget_used': '%g divine, from the dashboard budget setting' % a.budget,
       'config_hash': fnv(json.dumps(sorted(cfg.items()), separators=(',', ':'))), 'headline': fill(T.get('headline', '')), 'findings': [fill(s) for s in T.get('findings', [])],

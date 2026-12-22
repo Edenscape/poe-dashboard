@@ -120,6 +120,7 @@ if partial and oldd:
     for sec, keys in KEYS.items():
         if sec in SEC: continue
         for k in keys:
+            if k == 'whatif' and det.get(k): continue  # measured in this run: always newer than the saved one
             if oldd.get(k) not in (None, [], {}, ''): det[k] = oldd[k]; kept.append(k)
     if 'bosses' not in SEC and (oldd.get('extra') or {}).get('bosses'):
         det.setdefault('extra', {})['bosses'] = oldd['extra']['bosses']; kept.append('extra.bosses')
@@ -145,5 +146,13 @@ AN['runs'] = ([run] + [r for r in (old.get('runs') or []) if isinstance(r, dict)
 AN['refresh'] = {'__delete__': True}  # the request is done; the merge removes it
 ps = json.dumps(plan)
 if len(ps) < 80000: AN['plan'] = plan
+if not det.get('conditions') and oldd.get('conditions') and old.get('code_hash') == AN.get('code_hash'): det['conditions'] = oldd['conditions']; kept.append('conditions')
+if not det.get('live') and oldd.get('live') and old.get('code_hash') == AN.get('code_hash'): det['live'] = oldd['live']; kept.append('live')  # same build: still true
+# the write is a merge, which keeps every old key the new detail lacks (old gains on rows that now mean something else): delete them
+def drop_old(new, was):
+    for k, v in was.items():
+        if k not in new: new[k] = {'__delete__': True}
+        elif isinstance(v, dict) and isinstance(new[k], dict): drop_old(new[k], v)
+drop_old(det, oldd)
 json.dump(D, open(a.doc, 'w', encoding='utf-8'), ensure_ascii=False)
 print(json.dumps({'mode': a.mode, 'sections': run['sections'], 'kept_from_last': kept, 'fixes': done, 'seconds': total}))

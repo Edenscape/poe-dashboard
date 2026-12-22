@@ -4,7 +4,7 @@
 
   ahead.py --setup <state.json>              only get the tools ready (the "Get ready" button): engine.py
   ahead.py --request <analyses/<id>/request.json>
-                                             engine.py, prep_build.py, dropped_nodes.py, changes.py (refresh), run_modules.py, lineage.py
+                                             engine.py, prep_build.py, conditions.py, dropped_nodes.py, changes.py (refresh), run_modules.py, lineage.py
   ahead.py --wait <analyses/<id>>            for Claude: waits until that is done (at most --max seconds, default 540; run it again if
                                              it says "still running") and prints what is ready, or what failed and has to be done by hand
 
@@ -93,6 +93,17 @@ def main():
     q = prep(group, ['--code-file', code])
     if not q: raise Stop('prep_build.py wrote no prep.json')
     if not q.get('stable'): raise Stop('the build is UNSTABLE in Path of Building (drift %s%%): bisect its items first (SKILL.md step 3)' % q.get('drift_pct'))
+    # the combat conditions this build makes by itself go into the config before anything is measured (SKILL.md step 3)
+    opt = os.path.join(os.path.dirname(HERE), 'configopts.json'); cond = None
+    if os.path.exists(opt):
+        was = put('prev_doc.json', json.dumps({'analysis': {'detail': {'conditions': prev.get('conditions') or []}}})); cj = os.path.join(D, 'conditions.json')
+        c = json.loads(run('Checking the build', ['conditions.py', '--build', os.path.join(B, 'build.xml'), '--tree', T, '--group', group, '--configopts', opt, '--config-json', '@' + cf, '--prev', was, '--config-out', cf, '--out', cj]))
+        cond = {'file': cj, 'states': c['states'], 'added': c['added']}
+        cfg = open(cf, encoding='utf-8').read()
+        if c['added']:
+            q = prep(group, ['--code-file', code])
+            if not q.get('stable'): raise Stop('the build is UNSTABLE in Path of Building once its own conditions are on: check %s (SKILL.md step 3)' % ', '.join(c['added']))
+    save(config=cf, conditions=cond)
     # passives Path of Building drops on load: their stats go back in as custom modifiers, as SKILL.md step 3 says
     t = time.time(); d = subprocess.run([py, os.path.join(HERE, 'dropped_nodes.py'), '--build', os.path.join(B, 'build.xml'), '--tree', T, '--group', group], capture_output=True, text=True, encoding='utf-8', errors='replace')
     S['seconds']['Checking the build'] += round(time.time() - t)

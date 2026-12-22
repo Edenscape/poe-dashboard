@@ -8,10 +8,8 @@ const LISTING = [
 const LISTING_KEYS = LISTING.map((x) => x[0]);
 const DEFAULT_LISTING = 'available';
 const DEFAULT_SPIRIT = 100;
-const FOCUS_LABEL = { map: 'mapping', boss: 'boss' };
-function focusWord() { return isAdded() ? 'sustainable' : FOCUS_LABEL[focusKey()]; }
 let LOCAL = {}, setMsg = '', dataMsg = '', dataArm = null;
-const START_KEYS = ['home', 'craft', 'overview', 'upgrades', 'skills', 'health', 'tree'];
+const START_KEYS = ['home', 'craft', 'strats', 'overview', 'upgrades', 'skills', 'health', 'tree'];
 let START_DONE = false;
 // where the page opens (the Settings onData below calls these straight away, so they live here)
 function startSetting() { const v = settingsNow().start; return START_KEYS.indexOf(v) >= 0 ? v : 'home'; }
@@ -21,7 +19,7 @@ function applyStart() {
   if (d.status !== 'ok' || VIEW !== 'home') { START_DONE = true; return; }
   const s = startSetting();
   if (s === 'home') { START_DONE = true; return; }
-  if (s === 'craft') { showView('craft'); START_DONE = true; return; }
+  if (s === 'craft' || s === 'strats') { showView(s); START_DONE = true; return; }
   // the first call can come before the tab code below has run; then nothing has changed and the end of this script calls again
   try { const lc = lastChar(); setChar(lc && lc !== 'main' && (rowsOf('roster') || []).some((c) => c.id === lc && c.has_detail) ? lc : null); selectTab(s); showView('char'); START_DONE = true; } catch (e) { /* retried */ }
 }
@@ -144,7 +142,7 @@ dash.draw('tier_body', (tb) => {
     const need = make('td', 'pg-detail', t.need);
     if (t.extra) need.append(make('div', 'pg-note', String(t.extra).replace(/\s*EHP [+-]?0\.0%\.?$/, '')));
     tr.append(need);
-    const t2 = isAdded() ? t.gain_ehp : t.gain_boss;
+    const t2 = t.gain_ehp;
     tr.append(make('td', 'pg-num', t.gain_map == null ? '\u2014' : signPct(t.gain_map)), make('td', 'pg-num', t2 == null ? '\u2014' : signPct(t2)));
     const pc = make('td', 'pg-num pg-pin');
     const inp = make('input', 'nj-input nj-pin');
@@ -181,7 +179,7 @@ dash.draw('budget_sent', (el) => {
   const head = 'Budget: ' + fmtDiv(bud) + ' divines' + (saved ? '.' : ' (the figure you gave earlier; change it in Settings).');
   const priced = list.filter((t) => t.price && t.fits);
   if (!priced.length) {
-    el.textContent = head + ' Gear searches are capped at that price and sorted cheapest first. Open one, type the price of its top listing into the table, and the rows rank by ' + focusWord() + ' DPS per divine. Until then they are ordered by gain.';
+    el.textContent = head + ' Gear searches are capped at that price and sorted cheapest first. Open one, type the price of its top listing into the table, and the rows rank by sustainable DPS per divine. Until then they are ordered by gain.';
     return;
   }
   // best value fitting search per slot, within the budget
@@ -191,14 +189,14 @@ dash.draw('budget_sent', (el) => {
   let spent = 0; const buy = [];
   picks.forEach((t) => { if (spent + t.price <= bud) { spent += t.price; buy.push(t); } });
   const best = priced[0];
-  el.textContent = head + ' Best value so far: ' + best.slot + ', ' + best.tier.toLowerCase() + ' at ' + fmtDiv(best.price) + ' div, +' + fmtDec(gainOf(best)) + '% ' + focusWord() + ' DPS (' + fmtDec(best.value) + '% per divine).'
+  el.textContent = head + ' Best value so far: ' + best.slot + ', ' + best.tier.toLowerCase() + ' at ' + fmtDiv(best.price) + ' div, +' + fmtDec(gainOf(best)) + '% sustainable DPS (' + fmtDec(best.value) + '% per divine).'
     + (buy.length > 1 ? ' Buying ' + buy.map((t) => t.slot.toLowerCase() + ' (' + t.tier.toLowerCase() + ')').join(' and ') + ' costs ' + fmtDiv(spent) + ' div and gains about +' + fmtDec(buy.reduce((s, t) => s + gainOf(t), 0)) + '% together, a little less in practice since gains do not add up exactly.' : '');
 });
 
 // ---- Refresh button: reloads every dataset from the dashboard store ----
-const REFRESH_IDS = ['run', 'ladder', 'upgrades', 'gear', 'gems', 'checks', 'defence', 'tree', 'treemap', 'skills', 'tiers', 'uploads', 'budget', 'prices', 'settings', 'maindoc'];
+const REFRESH_IDS = ['treemap', 'uploads', 'budget', 'prices', 'settings', 'maindoc'];
 const RF_STATE = { busy: false, at: null, before: null, after: null, failed: 0 };
-function snapIso() { const mu = mainU(rowsOf('maindoc') || []); if (mu) return String(mu.analysis.done_at || ''); const r = rowsOf('run'); return r ? String(r[0].snapshot_at || '') : ''; }
+function snapIso() { const mu = mainU(rowsOf('maindoc') || []); return mu ? String(mu.analysis.done_at || '') : ''; }
 function hhmm(d) { return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); }
 function doRefresh() {
   if (RF_STATE.busy) return;
@@ -223,11 +221,11 @@ document.querySelectorAll('.nj-refresh').forEach((b) => b.addEventListener('clic
 dash.draw('refresh_msg', (el) => {
   const r = rowsOf('c_run');
   if (RF_STATE.busy) { el.textContent = 'Reloading\u2026'; return; }
-  if (!RF_STATE.at) { el.textContent = r ? 'Data from the snapshot ' + ageText(r[0].snapshot_at) : '\u2014'; return; }
+  if (!RF_STATE.at) { el.textContent = r && r[0] ? 'Data from the snapshot ' + ageText(r[0].snapshot_at) : '\u2014'; return; }
   const changed = RF_STATE.before && RF_STATE.after && RF_STATE.before !== RF_STATE.after;
   let t = 'Reloaded ' + hhmm(RF_STATE.at) + '. ';
   if (RF_STATE.failed) t += RF_STATE.failed + ' table' + (RF_STATE.failed === 1 ? '' : 's') + ' did not reload. ';
-  t += changed ? 'New snapshot loaded.' : 'Snapshot is still ' + (r ? ageText(r[0].snapshot_at).replace(' ago', '') + ' old' : 'the same') + '.';
+  t += changed ? 'New snapshot loaded.' : 'Snapshot is still ' + (r && r[0] ? ageText(r[0].snapshot_at).replace(' ago', '') + ' old' : 'the same') + '.';
   el.textContent = t;
 });
 
@@ -238,12 +236,7 @@ dash.draw('tiers_note', (el) => {
   const built = rows && rows[0] ? Number(rows[0].built_for) : 0;
   const bud = budgetDiv();
   if (!built) { el.textContent = ''; return; }
-  if (isAdded()) { el.textContent = 'These searches were built for ' + fmtDiv(built) + ' div in this character\u2019s analysis. The links are capped at your current budget of ' + fmtDiv(bud) + ' div.'; return; }
-  if (Math.abs(built - bud) < 0.0001) {
-    el.textContent = 'The gear search set was built for ' + fmtDiv(built) + ' div. A scheduled task rebuilds it within about an hour of you changing the budget.';
-  } else {
-    el.textContent = 'Your budget is ' + fmtDiv(bud) + ' div but the gear search set was built for ' + fmtDiv(built) + ' div. The links are already capped at ' + fmtDiv(bud) + ' div; the scheduled task will rebuild the set, and add or drop searches for the new budget, within about an hour.';
-  }
+  el.textContent = 'These searches were built for ' + fmtDiv(built) + ' div in this character\u2019s analysis. The links are capped at your current budget of ' + fmtDiv(bud) + ' div.';
 });
 
 
@@ -264,11 +257,7 @@ function hideDone() { const c = charSet().hide_done; return c != null ? c === tr
 function maxSpirit() {
   const cv = Number(charSet().max_spirit);
   if (cv >= 1 && cv <= 1000) return Math.round(cv);
-  if (isAdded()) { const cr = rowsOf('c_run'); return (cr && cr[0] && Number(cr[0].max_spirit)) || DEFAULT_SPIRIT; }
-  const v = Number(settingsNow().max_spirit);
-  if (v >= 1 && v <= 1000) return Math.round(v);
-  const r = rowsOf('c_skills');
-  return (r && r[0] && Number(r[0].max_spirit)) || DEFAULT_SPIRIT;
+  const cr = rowsOf('c_run'); return (cr && cr[0] && Number(cr[0].max_spirit)) || DEFAULT_SPIRIT;
 }
 
 async function saveSettings(patch) {

@@ -1,6 +1,5 @@
 dashboard/art.js
 __pycache__/
-dist/
 app/web/
 app/*.exe
 app/*.syso

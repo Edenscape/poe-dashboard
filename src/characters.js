@@ -16,7 +16,7 @@ const DASH_URL = 'https://claude.ai/artifact/Fa3Bx4ezu4ntCkEJmwDQeB';
 const MODE_WORD = { smart: 'a smart refresh (only what changed)', custom: 'a refresh of the sections I picked', full: 'a full analysis' };
 function analyseText(id, name, mode) {
   return 'Analyse ' + (name || 'this character') + ' (id ' + id + ') in my PoE2 characters dashboard (' + DASH_URL + ')' + (MODE_WORD[mode] ? ', as ' + MODE_WORD[mode] : '') + '. ' +
-    'Follow the analysis guide kept in the original dashboard (' + ORIGIN_URL + '): read its document data/team/analysis_kit, write its files to a folder and follow its SKILL.md.';
+    'Follow the analysis guide kept in it: read its document data/team/analysis_kit, write its files to a folder and follow its SKILL.md.';
 }
 function chatUrl(id, name, mode) { return 'https://claude.ai/new?q=' + encodeURIComponent(analyseText(id, name, mode)); }
 let lastChat = null;
@@ -33,46 +33,8 @@ function chatLink(label) {
   a.href = lastChat || 'https://claude.ai/new'; a.target = '_blank'; a.rel = 'noopener noreferrer';
   return a;
 }
-/* People the dashboard is shared with can look but not save, and a Claude chat on their own account cannot write to
-   someone else's dashboard either. So for them Analyse and Update code do not open a chat: they build a request,
-   with the build code in it, for the owner to add and analyse. setupEdit comes from the Setup checklist's check. */
-function viewOnly() { return false; } // everyone saves their own characters; a refused write still falls back to asking the owner
-function deniedErr(e) {
-  const m = (String((e && e.code) || '') + ' ' + String((e && e.message) || e || '')).toLowerCase();
-  if (/permission|denied|forbidden|not allowed|unauthori|refused|403|read.?only|editor|insufficient/.test(m)) return true;
-  // a viewer's write is answered as if the document did not exist
-  return setupEdit !== true && /not.?found|404/.test(m);
-}
-function ownerAsk(req) {
-  const nm = req.name ? '\u201c' + req.name + '\u201d' : 'my character';
-  return (req.isNew ? 'Please add ' + nm + ' to your PoE2 characters dashboard and press Analyse on it.'
-    : 'Please update ' + nm + ' in your PoE2 characters dashboard with this code and press Analyse.')
-    + (req.note ? ' ' + req.note : '') + '\n\nPath of Building code:\n' + req.code;
-}
-/* Built inside a drawing. req = {name, code, isNew, note}; copied = null (not pressed), true or false. */
-function ownerBox(req) {
-  const box = make('span', 'nj-owner');
-  box.append(make('span', 'nj-owner-p', 'Only the owner of this dashboard can save to it. You can look at everything, but a code or an analysis from you can\u2019t be saved here, and a Claude chat on your own account can\u2019t write to someone else\u2019s dashboard, so starting the analysis yourself would not fill this page in.'));
-  const own = () => { const r = make('span', 'nj-owner-btns'); r.append(make('span', 'nj-owner-p', 'Or make your own copy of this dashboard, and your own Claude analyses your characters in it.'), copyBtn('Make my own copy', false)); return r; };
-  if (!req.code) { box.append(make('span', 'nj-owner-p', 'Send the owner your Path of Building code (Import/Export Build, then Generate): they can add it and press Analyse.'), own()); return box; }
-  box.append(make('span', 'nj-owner-p', 'Send the owner this request instead. Your build code is in it, so they can add it and press Analyse, and the results show here for you too.'));
-  const b = make('button', 'pg-btn', req.copied ? 'Copied' : 'Copy the request'); b.type = 'button';
-  b.addEventListener('click', async () => {
-    let ok = false;
-    try { await navigator.clipboard.writeText(ownerAsk(req)); ok = true; } catch (e) { ok = false; }
-    req.copied = ok; req.showText = !ok; req.redraw && req.redraw();
-  });
-  const show = make('button', 'pg-btn', req.showText ? 'Hide the text' : 'Show the text'); show.type = 'button';
-  show.addEventListener('click', () => { req.showText = !req.showText; req.redraw && req.redraw(); });
-  const row = make('span', 'nj-owner-btns'); row.append(b, show); box.append(row);
-  if (req.copied === true) box.append(make('span', 'nj-owner-p pg-good', 'Copied. Paste it in a message to the owner.'));
-  if (req.copied === false) box.append(make('span', 'nj-owner-p', 'Copying isn\u2019t allowed here, so select the text below and copy it yourself.'));
-  if (req.showText) { const t = make('textarea', 'nj-owner-text'); t.readOnly = true; t.rows = 4; t.value = ownerAsk(req); t.setAttribute('aria-label', 'Request for the dashboard owner'); box.append(t); }
-  box.append(own());
-  return box;
-}
-let ownerReqUp = null, ownerReqCode = null, ownerReqBasic = null;
-
+// a refused save, in words (someone the dashboard is shared with who may only look)
+function savedErr(e) { return ((e && e.message) || 'unknown error') + (ownerView(true) ? '' : '. To keep characters of your own, get the Windows app (Settings has the link)'); }
 /* Built inside a drawing: what happens after Analyse is pressed. */
 function analyseAsk() {
   const wrap = make('div', 'nj-ask');
@@ -93,22 +55,19 @@ function showView(v) {
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
 
 dash.calc('roster', {
-  inputs: ['run', 'ladder', 'uploads', 'maindoc'],
+  inputs: ['uploads', 'maindoc'],
   title: 'Characters on the home page',
-  description: 'The analysed character from the saved Path of Building file, then each character added with the upload box.',
-  fn: (run, ladder, uploads, maindoc) => {
+  description: 'The main character, then each one added with the upload box.',
+  fn: (uploads, maindoc) => {
     const out = [];
     const m = (maindoc && maindoc[0]) || {}, ma = asObj(m.analysis) || {};
-    if (run.length && ownerView()) {  // the Duelist is the owner's character: nobody else sees it
-      const r = run[0], p = String(r.class_line).split(' \u00b7 ');
-      const s0 = ladder.find((x) => x.step === 0);
-      const mk = (ma.detail && ma.detail.kpis) || null;
+    if (maindoc && maindoc.length && ownerView()) {  // the owner's main character: nobody else sees it
+      const mk = (ma.detail && ma.detail.kpis) || {};
       out.push({
-        id: 'main', name: m.name || 'Eviscerate Duelist', cls: m.cls || p[0], asc: m.asc || p[1], level: m.level || Number(String(p[2] || '').replace(/\D/g, '')) || null,
-        main_skill: m.main_skill || p[3], league: mk ? '' : r.league, headline: ma.headline || '', status: 'Full dashboard', dps_map: mk ? mk.sheet_dps : (s0 ? s0.dps_map : null), dps_boss: mk ? mk.sustainable_dps : (s0 ? s0.dps_boss : null),
-        ehp: mk ? mk.ehp : r.ehp, life: mk ? mk.life : r.life, when: mk ? (ma.done_at || r.snapshot_at) : r.snapshot_at, code_at: m.code_at || null, analysed_at: ma.done_at || r.snapshot_at,
+        id: 'main', name: m.name || 'Main character', cls: m.cls, asc: m.asc, level: m.level || null, main_skill: m.main_skill, league: '', headline: ma.headline || '', status: 'Full dashboard',
+        dps_map: mk.sheet_dps, dps_boss: mk.sustainable_dps, ehp: mk.ehp, life: mk.life, when: ma.done_at || null, code_at: m.code_at || null, analysed_at: ma.done_at || null,
         requested: ma.status === 'requested', running: ma.status === 'running', progress: ma.progress || null,
-        changed: (({ code, config }) => code || config)(changedSince(m, ma, ma.done_at || r.snapshot_at))
+        changed: (({ code, config }) => code || config)(changedSince(m, ma, ma.done_at || null))
       });
     }
     charRows(uploads).slice().sort((a, b) => String(a.added_at).localeCompare(String(b.added_at))).forEach((u) => {
@@ -151,7 +110,7 @@ function parseItem(text) {
     const clean = l.replace(/\{[^}]*\}/g, '').trim();
     if (clean) mods.push(clean);
   }
-  return { rarity, name, base, mods: mods.slice(0, 16), corrupted };
+  return { rarity, name, base, mods: mods.slice(0, 16), src: text, corrupted };
 }
 function parseProfile(xml) {
   const doc = new DOMParser().parseFromString(xml, 'text/xml');
@@ -314,9 +273,6 @@ document.querySelectorAll('#up-file').forEach((inp) => {
 });
 document.querySelectorAll('#up-save').forEach((btn) => btn.addEventListener('click', async () => {
   if (UP.step !== 2 || !UP.P || UP.dup) return;
-  const askOwner = () => { const nm = upEl('up-name'); ownerReqUp = { name: ((nm && nm.value.trim()) || defaultName(UP.P)).slice(0, 60), code: UP.code, isNew: true, redraw: () => dash.draw('up_save_msg') }; UP.saving = false; UP.saveErr = ''; dash.draw('up_save_msg'); };
-  if (viewOnly()) { askOwner(); return; }
-  ownerReqUp = null;
   btn.disabled = true; UP.saveErr = ''; UP.saving = true; dash.draw('up_save_msg');
   try {
     const db = await claude.use('db');
@@ -330,8 +286,7 @@ document.querySelectorAll('#up-save').forEach((btn) => btn.addEventListener('cli
     upGo(3);
     return;
   } catch (e) {
-    UP.saving = false; UP.saveErr = 'Not saved: ' + ((e && e.message) || 'unknown error');
-    if (deniedErr(e)) { setupEdit = false; btn.disabled = false; askOwner(); return; }
+    UP.saving = false; UP.saveErr = 'Not saved: ' + savedErr(e) + '.';
   }
   btn.disabled = false;
   dash.draw('up_save_msg');
@@ -377,7 +332,6 @@ dash.draw('upload_preview', (box) => {
 dash.draw('up_save_msg', (el) => {
   el.classList.toggle('pg-bad', !!UP.saveErr);
   el.textContent = UP.saving ? 'Saving\u2026' : UP.saveErr || '';
-  if (ownerReqUp && UP.step === 2 && UP.code === ownerReqUp.code) el.append(ownerBox(ownerReqUp));
 });
 // open a saved character: the full view once it has an analysis, its basic page until then
 function openSaved(id) {
@@ -461,7 +415,7 @@ function renameForm(c) {
 function buildHome(box) {
   const r = rowsOf('roster');
   box.replaceChildren();
-  if (!r) { box.append(make('span', 'pg-note', window.__njPublic ? 'Characters don\u2019t show on the public link. Make your own copy (above) to add yours.' : 'Loading characters\u2026')); return; }
+  if (!r) { box.append(make('span', 'pg-note', 'Loading characters\u2026')); return; }
   r.forEach((c) => {
     const full = c.status === 'Full dashboard';
     if (renaming === c.id) { const w = make('div', 'nj-cwrap'); w.append(renameForm(c)); box.append(w); return; }
@@ -514,7 +468,7 @@ function buildHome(box) {
       gear.addEventListener('click', () => { const id = full ? null : c.id; rememberChar(id); setChar(id); selectTab('settings'); showView('char'); });
       wrap.append(gear);
     }
-    if (!viewOnly() && (c.id !== 'main' || ownerView())) {
+    if (c.id !== 'main' || ownerView()) {
       const pen = make('button', 'nj-cgear nj-cren' + (full || c.has_detail ? ' nj-cren2' : ''));
       pen.type = 'button';
       pen.title = 'Rename ' + c.name;
@@ -563,7 +517,7 @@ function itemsFromProfile(P) {
     else if (key.startsWith('flask')) icon = 'flask';
     else if (/^w\d/.test(key)) icon = /talisman/i.test(it.base + ' ' + it.name) ? 'talisman' : 'sword';
     else icon = icon || ICON_BY[key] || 'jewel';
-    out[key] = { key, slot, name: it.name, base: it.base, mods: it.mods, flag: '', rarity: it.rarity, priority: '', icon, corrupted: it.corrupted };
+    out[key] = { key, slot, name: it.name, base: it.base, mods: it.mods, src: it.src, flag: '', rarity: it.rarity, priority: '', icon, corrupted: it.corrupted };
   });
   return out;
 }
@@ -610,7 +564,6 @@ dash.draw('basic_view', (box) => {
   const anMsg = make('span', 'pg-note nj-anmsg', asked ? 'Analysis requested.' : '');
   anMsg.setAttribute('aria-live', 'polite');
   an.addEventListener('click', async () => {
-    if (viewOnly()) { ownerReqBasic = { id: row.id, name: row.name, code: row.code || '', isNew: false, redraw: () => dash.draw('basic_view') }; dash.draw('basic_view'); return; }
     openChat(row.id, row.name);
     an.disabled = true;
     anMsg.textContent = 'Saving\u2026';
@@ -621,16 +574,13 @@ dash.draw('basic_view', (box) => {
       anMsg.textContent = 'Send the message in the chat that opened. ';
       anMsg.append(chatLink());
     } catch (e) {
-      if (deniedErr(e)) { setupEdit = false; ownerReqBasic = { id: row.id, name: row.name, code: row.code || '', isNew: false, redraw: () => dash.draw('basic_view') }; dash.draw('basic_view'); return; }
-      anMsg.textContent = 'Could not start it: ' + (e && e.message ? e.message : 'unknown error');
+      anMsg.textContent = 'Could not start it: ' + savedErr(e);
     }
     an.disabled = false;
   });
-  if (viewOnly()) { rm.hidden = true; an.title = 'Only the owner can run the analysis: this builds a request for them'; }
   act.append(an, rm, anMsg);
   head.append(pt, idb, act);
   box.append(head);
-  if (ownerReqBasic && ownerReqBasic.id === row.id) { const ob = make('div', 'nj-owner-wrap'); ob.append(ownerBox(ownerReqBasic)); box.append(ob); }
 
   const note = make('div', 'nj-summary');
   note.append(make('p', 'pg-lede', 'This is what the file itself says: gear, gems and passive points. It has no damage, defence or upgrade numbers yet, because those come from running the build through Path of Building. Press Analyse and \u201c' + row.name + '\u201d gets a full dashboard like your main character.'));

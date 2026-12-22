@@ -3,7 +3,7 @@
 The page runs some drawings as soon as they are registered, so the code must run as one script: split across
 several <script> tags, a function in a later file is not yet defined when an earlier file needs it."""
 import os
-ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan', 'setup', 'qol', 'share', 'extras']
+ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan', 'setup', 'qol', 'extras']
 # more.js loads after main.js and only registers its own drawings, calling main.js's functions (main.js never calls into it)
 BUNDLES = [('main.js', ORDER), ('more.js', ['more', 'refresh'])]
 here = os.path.dirname(os.path.abspath(__file__))

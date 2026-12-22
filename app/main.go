@@ -4,7 +4,7 @@
 // page cannot have: characters saved in a normal folder, a direct hand-off to the player's own Claude for the deep
 // analysis (no files to save, find or import), and updates from this repository's GitHub releases.
 //
-// The page is the same one the zip download uses (local/build_download.py --app writes it to app/web, which is
+// The page is the dashboard from dashboard/ (local/build_download.py writes it to app/web, which is
 // embedded here). It talks to this program over 127.0.0.1 only, with a one-time key per run (server.go).
 package main
 

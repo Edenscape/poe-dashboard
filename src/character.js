@@ -6,14 +6,11 @@ function setChar(id) {
   dash.setParams({ char: id || null });
 }
 function openChar(id) { rememberChar(id); setChar(id); const t = charSet(id || 'main').tab; selectTab(TAB_KEYS.indexOf(t) >= 0 ? t : 'overview'); showView('char'); }
-// words written for one kind of character: show the ones that fit the character on screen, and the sections only an added character's analysis fills
+// sections only some analyses fill
 dash.onData(() => {
-  const added = isAdded();
-  document.querySelectorAll('.pg').forEach((p) => p.classList.toggle('nj-isadded', added));
-  document.querySelectorAll('[data-for]').forEach((e) => { e.hidden = e.dataset.for === 'file' ? added : (e.dataset.for === 'added') !== added; });
   const rk = dash.data('c_risks'), pk = dash.data('c_picks');
   document.querySelectorAll('#sec-risks').forEach((s) => { s.hidden = !(rk.status === 'ok' && rk.data.length); });
-  document.querySelectorAll('#sec-passpicks').forEach((s) => { s.hidden = !(added && pk.status === 'ok' && pk.data.length); });
+  document.querySelectorAll('#sec-passpicks').forEach((s) => { s.hidden = !(pk.status === 'ok' && pk.data.length); });
 });
 dash.draw('char_name', (el) => {
   const r = rowsOf('c_run');
@@ -21,7 +18,7 @@ dash.draw('char_name', (el) => {
 });
 dash.draw('char_basis', (el) => {
   const r = rowsOf('c_run');
-  if (!r || !r[0] || !isAdded()) { el.textContent = ''; return; }
+  if (!r || !r[0]) { el.textContent = ''; return; }
   const x = r[0];
   el.textContent = [x.basis, x.pob_data ? 'Engine: ' + x.pob_data + '.' : '', x.budget_used ? 'Budget used: ' + x.budget_used + '.' : '', x.built_at ? 'Analysed ' + fmtDate(x.built_at) + '.' : ''].filter(Boolean).join(' ');
 });
@@ -48,7 +45,7 @@ dash.draw('pass_body', (tb) => {
     tb.append(tr);
   });
 });
-// an added character's gear: read from its saved build code (as the home page's basic view does), flagged from its upgrade list
+// a character's gear: read from its saved build code (as the home page's basic view does), flagged from its upgrade list
 function addedGear(box) {
   box.replaceChildren();
   const row = metaRow();
@@ -71,7 +68,7 @@ function addedGear(box) {
   Object.keys(items).forEach((k) => {
     const it = items[k], sl = words(it.slot);
     const word = sl.split(' ')[0];
-    const hit = up.filter((u) => u.slot && (words(u.slot) === sl || (!/^ring|^weapon/.test(sl) && words(u.slot).indexOf(word) >= 0) || (/^weapon/.test(sl) && /weapon/.test(words(u.slot)))));
+    const hit = up.filter((u) => u.slot && (words(u.slot) === sl || (!/^ring|^weapon/.test(sl) && words(u.slot).indexOf(word) >= 0) || (/^weapon/.test(sl) && /weapon(?! \d)/.test(words(u.slot)))));
     const todo = hit.find((u) => !DONE_COST[u.cost] && u.cost !== 'Done');
     const keep = hit.find((u) => DONE_COST[u.cost]);
     if (todo) { it.flag = todo.upgrade + (todo.gain_map != null ? ': ' + signPct(todo.gain_map) + ' DPS' + (todo.gain_ehp != null ? ', ' + signPct(todo.gain_ehp) + ' EHP' : '') : '') + '. See Upgrade next.'; it.priority = todo.do_now ? 'High' : 'Low'; }
@@ -96,15 +93,14 @@ function changedSince(doc, a, analysedAt) {
 }
 // one row about the character on screen: its code, when it changed, when it was analysed, and what differs since
 dash.calc('c_meta', {
-  inputs: ['maindoc', 'uploads', 'run'],
+  inputs: ['maindoc', 'uploads'],
   title: 'Build code and analysis status',
   description: 'When the character\u2019s build code was last updated and analysed, and whether its code or config settings changed since.',
-  fn: (maindoc, uploads, run) => {
+  fn: (maindoc, uploads) => {
     const id = activeChar();
     if (!id) {
       const m = maindoc[0] || {}, a = asObj(m.analysis) || {}, cfg = cfgOf(m.config_json);
-      const snap = run[0] ? run[0].snapshot_at : null;
-      const analysed = a.done_at || snap;
+      const analysed = a.done_at || null;
       const ch = changedSince(m, a, analysed);
       return [{ id: 'main', path: MAIN_DOC, exists: !!maindoc[0], code: m.code || '', code_at: m.code_at || null, analysed_at: analysed || null,
         status: a.status === 'requested' || a.status === 'running' ? a.status : 'done', requested_at: a.requested_at || null, progress: a.progress || null, last_error: typeof a.last_error === 'string' ? a.last_error : null,
@@ -142,18 +138,17 @@ dash.draw('code_status', (el) => {
   if (!M) { el.textContent = '\u2014'; return; }
   el.append(make('span', null, 'Analysed ' + (M.analysed_at ? ageText(M.analysed_at) : 'not yet')), make('span', 'nj-sep', ' \u00b7 '),
     make('span', null, 'code updated ' + (M.code_at ? ageText(M.code_at) : 'never')));
-  const what = [M.code_changed ? 'new code' : '', M.config_changed ? M.config_n + ' config setting' + (M.config_n === 1 ? '' : 's') : '', M.buffs_changed ? 'Spirit buffs switched on or off' : ''].filter(Boolean);
+  const what = [M.code_changed ? 'new code' : '', M.buffs_changed && !(typeof lvData === 'function' && lvData()) ? 'Spirit buffs switched on or off' : ''].filter(Boolean);
   if (M.status === 'running') { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Analysing now')); }
   else if (M.status === 'requested') { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Analysis requested: send the message in the Claude chat')); }
   else if (what.length) { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Changed since the analysis: ' + what.join(', '))); }
 });
 let showChatLink = false;
-dash.draw('code_msg', (el) => { const M = metaRow(); el.textContent = codeMsg || (M && M.last_error && M.status !== 'running' ? 'Last analysis did not finish: ' + M.last_error : ''); if (showChatLink && lastChat) el.append(' ', chatLink()); if (ownerReqCode && M && ownerReqCode.id === M.id) el.append(ownerBox(ownerReqCode)); });
-function askOwnerCode(M, code, note) { ownerReqCode = { id: M.id, name: M.name || (M.id === 'main' ? 'Eviscerate Duelist' : ''), code: code || M.code || '', isNew: false, note: note || '', redraw: () => dash.draw('code_msg') }; codeMsg = ''; showChatLink = false; document.querySelectorAll('#sec-code').forEach((s) => { s.hidden = false; }); dash.draw('code_msg'); }
+dash.draw('code_msg', (el) => { const M = metaRow(); el.textContent = codeMsg || (M && M.last_error && M.status !== 'running' ? 'Last analysis did not finish: ' + M.last_error : ''); if (showChatLink && lastChat) el.append(' ', chatLink()); });
 document.querySelectorAll('#code-open').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#sec-code').forEach((s) => { s.hidden = !s.hidden; });
   document.querySelectorAll('#code-in').forEach((t) => { t.value = ''; });
-  codeMsg = ''; showChatLink = false; ownerReqCode = null; dash.draw('code_msg');
+  codeMsg = ''; showChatLink = false; dash.draw('code_msg');
 }));
 document.querySelectorAll('#code-cancel').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#sec-code').forEach((s) => { s.hidden = true; });
@@ -167,15 +162,13 @@ document.querySelectorAll('#code-save').forEach((btn) => btn.addEventListener('c
     const xml = await decodeBuild(txt);
     const P = parseProfile(xml);
     const code = /^</.test(txt) ? await encodeBuild(xml) : txt.replace(/\s+/g, '');
-    if (viewOnly()) { btn.disabled = false; askOwnerCode(M, code); return; }
     const now = new Date().toISOString();
     const patch = M.id === 'main' ? { code, code_at: now }
       : { code, code_at: now, cls: P.cls, asc: P.asc, level: P.level, main_skill: P.mainSkill, items: Object.keys(P.items).length, groups: P.groups.length };
     await writeCharDoc(M, patch);
-    codeMsg = 'Saved: level ' + (P.level || '?') + ' ' + (P.asc || P.cls) + ', main skill ' + (P.mainSkill || 'unknown') + '. Tap Analyse to rerun the numbers with it.';
+    codeMsg = 'Saved: level ' + (P.level || '?') + ' ' + (P.asc || P.cls) + '. Send the message in the Claude chat that opens to start the analysis.';
     document.querySelectorAll('#code-in').forEach((x) => { x.value = ''; });
   } catch (e) {
-    if (deniedErr(e)) { setupEdit = false; btn.disabled = false; let c = ''; try { c = /^</.test(txt) ? '' : txt.replace(/\s+/g, ''); } catch (x) { c = ''; } askOwnerCode(M, c || txt); return; }
     codeMsg = 'Not saved: ' + (e && e.message ? e.message : 'that code could not be read');
   }
   btn.disabled = false;
@@ -184,7 +177,6 @@ document.querySelectorAll('#code-save').forEach((btn) => btn.addEventListener('c
 document.querySelectorAll('#char-analyse').forEach((btn) => btn.addEventListener('click', async () => {
   const M = metaRow();
   if (!M) return;
-  if (viewOnly()) { askOwnerCode(M, M.code); return; }
   if (M.code && typeof canRefresh === 'function' && canRefresh(M) && !(M.status === 'running' || M.status === 'requested')) { openAnalysePanel(); return; }
   if (M.code) openChat(M.id, M.name || (M.id === 'main' ? 'Eviscerate Duelist' : ''), 'full');
   await analyseNow(M, btn, { mode: 'full', sections: null, slots: null, preview: '' });
@@ -200,7 +192,6 @@ async function analyseNow(M, btn, refresh) {
     codeMsg = 'Send the message in the Claude chat that opened (it is also copied). ' + (R.mode === 'full' ? 'A full analysis takes about 10 to 20 minutes' : 'A refresh takes a few minutes') + ', and this page fills in by itself.';
     showChatLink = true;
   } catch (e) {
-    if (deniedErr(e)) { setupEdit = false; if (btn) btn.disabled = false; askOwnerCode(M, M.code); return; }
     codeMsg = 'Could not save the request: ' + (e && e.message ? e.message : 'unknown error');
   }
   if (btn) btn.disabled = false;
@@ -277,7 +268,7 @@ function listVal(o, x) {
 }
 // what each quest reward is set to now (saved change, else the build file, else PoB's default), and whether it counts as taken
 function questState(M) {
-  const F = cfgFile(M), file = F.ok ? F.cfg : {}, saved = cfgOf(M.config_json);
+  const F = cfgFile(M), file = F.ok ? F.cfg : {}, saved = cfgNow(M);
   const rows = QUEST_OPTS.map((o) => {
     const x = o.var in saved ? saved[o.var] : o.var in file ? file[o.var] : cfgDefault(o);
     return { o, x, taken: o.type === 'check' ? x !== false : (x != null && x !== '' && x !== 'None') };
@@ -295,17 +286,14 @@ async function questsAll(on) {
   const M = metaRow(); if (!M) return;
   const Q = questState(M), next = Object.assign({}, Q.saved);
   // off goes back to the quest rewards the last analysis used (the build file plus any it set), so nothing else moves
-  const { a } = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []);
-  const W = a.whatif || (a.detail && a.detail.whatif) || {}, used = W.config_used || {};
+  const used = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []).base || {};
   QUEST_OPTS.forEach((o) => { if (o.var in used) next[o.var] = used[o.var]; else delete next[o.var]; });
   if (on) Q.target.forEach((r) => {
     if (r.o.var in next) return; // a choice the analysis used stays
     if (r.o.type === 'check') { if (!r.taken) next[r.o.var] = true; }
     else if (!r.taken) next[r.o.var] = QUEST_PICKS[r.o.var] || JSON.parse(r.o.choices)[1].val;
   });
-  try { await writeCharDoc(M, { config_json: JSON.stringify(next) }); cfgMsg = ''; }
-  catch (e) { cfgMsg = 'Not saved: ' + (e && e.message ? e.message : 'unknown error'); }
-  dash.draw('cfg_status'); dash.draw('quest_sum');
+  await writeCfg(M, next); dash.draw('quest_sum');
 }
 dash.draw('quest_sum', (el) => {
   const M = metaRow();
@@ -341,13 +329,11 @@ function cfgShown(o, val, gems) {
 }
 async function cfgSave(v, value, o) {
   const M = metaRow(); if (!M) return;
-  const F = cfgFile(M), file = F.ok ? F.cfg : {}, saved = cfgOf(M.config_json);
+  const F = cfgFile(M), file = F.ok ? F.cfg : {}, saved = cfgNow(M);
   const next = Object.assign({}, saved);
   const fileV = v in file ? file[v] : cfgDefault(o);
   if (value === fileV || (value === '' && fileV == null) || (value === false && fileV == null && o.type === 'check')) delete next[v]; else next[v] = value;
-  try { await writeCharDoc(M, { config_json: JSON.stringify(next) }); cfgMsg = ''; }
-  catch (e) { cfgMsg = 'Not saved: ' + (e && e.message ? e.message : 'unknown error'); }
-  dash.draw('cfg_status');
+  await writeCfg(M, next);
 }
 dash.draw('cfg_status', (el) => {
   const M = metaRow();
@@ -355,7 +341,7 @@ dash.draw('cfg_status', (el) => {
   if (!M) { el.textContent = '\u2014'; return; }
   const n = M.config_n;
   el.textContent = (n ? n + ' setting' + (n === 1 ? '' : 's') + ' changed from the build file. ' : 'Using the settings saved in the build file. ')
-    + (M.config_changed ? 'That differs from the last analysis, so tap Analyse at the top to rerun the numbers and recommendations with them.' : 'The numbers on the other tabs use these settings.');
+    + (M.config_changed ? (cfgCovered() ? 'Your figures and upgrade gains already include this. No new analysis needed.' : '') : 'The numbers on the other tabs use these settings.');
 });
 dash.draw('cfg_panel', {
   mount: (el) => ({ key: '', inputs: new Map() }),
@@ -364,7 +350,7 @@ dash.draw('cfg_panel', {
     if (!M || od.status !== 'ok') { el.replaceChildren(make('span', od.status === 'error' ? 'pg-err' : 'pg-note', od.status === 'error' ? 'The config options did not load.' : 'Loading\u2026')); S.key = ''; return; }
     const F = cfgFile(M);
     if (!F.ok) { el.replaceChildren(make('span', 'pg-note', 'Reading the build\u2019s settings\u2026')); S.key = ''; return; }
-    const saved = cfgOf(M.config_json), file = F.cfg;
+    const saved = cfgNow(M), file = F.cfg;
     const opts = od.data.filter((o) => o.section !== QUEST_SECTION).concat(QUEST_OPTS);
     const byVar = new Map(opts.map((o) => [o.var, o]));
     const val = (v) => (v in saved ? saved[v] : v in file ? file[v] : byVar.has(v) ? cfgDefault(byVar.get(v)) : null);
@@ -436,7 +422,7 @@ document.querySelectorAll('#cfg-changed').forEach((inp) => inp.addEventListener(
 document.querySelectorAll('#cfg-reset').forEach((btn) => btn.addEventListener('click', async () => {
   const M = metaRow(); if (!M) return;
   btn.disabled = true;
-  try { await writeCharDoc(M, { config_json: '{}' }); cfgMsg = ''; } catch (e) { cfgMsg = 'Not reset: ' + (e && e.message ? e.message : 'unknown error'); }
-  btn.disabled = false; dash.draw('cfg_status');
+  await writeCfg(M, {}, 'Not reset: ');
+  btn.disabled = false; dash.draw('cfg_panel');
 }));
 

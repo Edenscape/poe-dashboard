@@ -30,7 +30,7 @@ const ACCENTS = {
   frost: ['#56c6f7', '#1ea7e8', '#b3e6fd', '#03131c'], ember: ['#fb8a3c', '#ea6a12', '#fdc39b', '#1c0a02'],
   arcane: ['#b8a1fb', '#8b6cf4', '#ddd2fe', '#130b27'], crimson: ['#f76680', '#e11d48', '#fdb2c0', '#1f0309'],
 };
-const TAB_KEYS = ['overview', 'upgrades', 'skills', 'tree', 'health', 'charset'];
+const TAB_KEYS = ['overview', 'upgrades', 'try', 'skills', 'tree', 'health', 'charset'];
 const ACCENT_NAMES = { emerald: 'Emerald', gold: 'Gold', frost: 'Frost', ember: 'Ember', arcane: 'Arcane', crimson: 'Crimson' };
 function accentOf(key) { return Object.prototype.hasOwnProperty.call(ACCENTS, key) ? key : 'emerald'; }
 function setAccentVars(el, key) { const a = ACCENTS[accentOf(key)]; ['--acc', '--acc-2', '--acc-hi', '--acc-ink'].forEach((v, i) => el.style.setProperty(v, a[i])); }
@@ -44,10 +44,10 @@ function applyTheme() {
     document.querySelectorAll('.pg').forEach((p) => { setAccentVars(p, k); p.classList.toggle('nj-large', big); });
   } catch (e) { /* settings not read yet: the next onData applies it */ }
 }
-// ----- which character the full view shows: the Duelist (no filter) or an added character (filter "char" = its id)
+// ----- which character the full view shows: the owner's main character (no filter) or an added one (filter "char" = its id)
 function activeChar() { const v = dash.params().char; return typeof v === 'string' && v !== '' && v !== 'main' ? v : null; }
 function mainU(maindoc) {
-  // the Duelist's own analysis, saved in data/team/meta/main the same way as an added character's
+  // the main character's analysis, saved in data/team/meta/main the same way as an added one's
   const m = (maindoc && maindoc[0]) || null;
   const a = m ? asObj(m.analysis) : null;
   if (!a || !a.detail || !a.detail.kpis) return null;
@@ -55,7 +55,6 @@ function mainU(maindoc) {
 }
 // Spirit buffs the player switched off (a list of skill names on the character's document)
 function buffsOff(doc) { const v = doc && doc.buffs_off; const a = Array.isArray(v) ? v : typeof v === 'string' && v ? (() => { try { return JSON.parse(v); } catch (e) { return []; } })() : []; return a.filter((x) => typeof x === 'string'); }
-function isAdded() { return activeChar() !== null || !!mainU(rowsOf('maindoc') || []); }
 function pctOf(s) {
   if (s == null) return null;
   if (typeof s === 'number') return isFinite(s) ? s : null;
@@ -65,7 +64,7 @@ function pctOf(s) {
   return m ? Number(m[1].replace('\u2212', '-')) : null;
 }
 function divOf(s) { const m = /(\d+(?:\.\d+)?)\s*div/i.exec(String(s || '')); return m ? Number(m[1]) : null; }
-// Turns an added character's saved analysis into the same rows the Duelist's tables hold, so one layout draws both.
+// Turns a character's saved analysis into the rows the page draws.
 const ADAPT = {
   run: (u) => {
     const A = u.analysis, D = A.detail, k = D.kpis || {};
@@ -105,7 +104,6 @@ const ADAPT = {
       };
     });
   },
-  gear: () => [],
   checks: (u) => (u.analysis.detail.checks || []).map((c) => Object.assign({ unit: '' }, c)),
   gems: (u) => u.analysis.detail.gems ? u.analysis.detail.gems : (u.analysis.detail.supports || []).slice().sort((a, b) => (b.contribution_pct || 0) - (a.contribution_pct || 0)).map((s, i) => ({
     order: i + 1, action: s.contribution_pct > 0 ? 'Keep' : 'Check', skill: s.name, now: 'Support on ' + (u.main_skill || 'the main skill'),
@@ -173,22 +171,21 @@ const ADAPT = {
 function charTable(kind, base, uploads, maindoc) {
   const id = activeChar();
   const u = id ? (charRows(uploads) || []).find((x) => x.id === id) : mainU(maindoc);
-  if (!id && !u) return base;
+  if (kind === 'treemap' && (!u || !u.analysis || !u.analysis.detail)) return (base.tree || []).map((r) => Object.assign({}, r, { taken: '' }));
   if (!u || !u.analysis || !u.analysis.detail) return [];
-  if (kind === 'treemap' && !(u.analysis.detail.tree_nodes || []).length) return id ? (base.tree || []).map((r) => Object.assign({}, r, { taken: '' })) : base.tree;
+  if (kind === 'treemap' && !(u.analysis.detail.tree_nodes || []).length) return (base.tree || []).map((r) => Object.assign({}, r, { taken: '' }));
   return ADAPT[kind](u, base);
 }
-dash.calc('c_run', { inputs: ['run', 'uploads', 'maindoc'], title: 'Character summary', description: 'The Duelist\u2019s snapshot, or the open added character\u2019s analysis.', fn: (run, uploads, maindoc) => charTable('run', run, uploads, maindoc) });
-dash.calc('c_ladder', { inputs: ['ladder', 'uploads', 'maindoc'], title: 'DPS ladder', description: 'The Duelist\u2019s ladder, or the open added character\u2019s stacked upgrades from its sustainable DPS.', fn: (ladder, uploads, maindoc) => charTable('ladder', ladder, uploads, maindoc) });
-dash.calc('c_defence', { inputs: ['defence', 'uploads', 'maindoc'], title: 'Largest hit survivable', description: 'Max hit by damage type for the character on screen.', fn: (defence, uploads, maindoc) => charTable('defence', defence, uploads, maindoc) });
-dash.calc('c_skills', { inputs: ['skills', 'uploads', 'maindoc'], title: 'Skills and Spirit', description: 'Gem groups and Spirit costs for the character on screen.', fn: (skills, uploads, maindoc) => charTable('skills', skills, uploads, maindoc) });
-dash.calc('c_gear', { inputs: ['gear', 'uploads', 'maindoc'], title: 'Gear', description: 'The Duelist\u2019s gear list. An added character\u2019s gear is read from its saved build code in the page.', fn: (gear, uploads, maindoc) => charTable('gear', gear, uploads, maindoc) });
-dash.calc('c_checks', { inputs: ['checks', 'uploads', 'maindoc'], title: 'Build health checks', description: 'Caps and requirements for the character on screen.', fn: (checks, uploads, maindoc) => charTable('checks', checks, uploads, maindoc) });
-dash.calc('c_gems', { inputs: ['gems', 'uploads', 'maindoc'], title: 'Skill gems and supports', description: 'Support advice for the character on screen.', fn: (gems, uploads, maindoc) => charTable('gems', gems, uploads, maindoc) });
-dash.calc('c_tree', { inputs: ['tree', 'uploads', 'maindoc'], title: 'Passive points', description: 'Passive point split for the character on screen.', fn: (tree, uploads, maindoc) => charTable('tree', tree, uploads, maindoc) });
+dash.calc('c_run', { inputs: ['uploads', 'maindoc'], title: 'Character summary', description: 'The character on screen, from its analysis.', fn: (uploads, maindoc) => charTable('run', null, uploads, maindoc) });
+dash.calc('c_ladder', { inputs: ['uploads', 'maindoc'], title: 'DPS ladder', description: 'The upgrades of the character on screen, stacked in order from its sustainable DPS.', fn: (uploads, maindoc) => charTable('ladder', null, uploads, maindoc) });
+dash.calc('c_defence', { inputs: ['uploads', 'maindoc'], title: 'Largest hit survivable', description: 'Max hit by damage type for the character on screen.', fn: (uploads, maindoc) => charTable('defence', null, uploads, maindoc) });
+dash.calc('c_skills', { inputs: ['uploads', 'maindoc'], title: 'Skills and Spirit', description: 'Gem groups and Spirit costs for the character on screen.', fn: (uploads, maindoc) => charTable('skills', null, uploads, maindoc) });
+dash.calc('c_checks', { inputs: ['uploads', 'maindoc'], title: 'Build health checks', description: 'Caps and requirements for the character on screen.', fn: (uploads, maindoc) => charTable('checks', null, uploads, maindoc) });
+dash.calc('c_gems', { inputs: ['uploads', 'maindoc'], title: 'Skill gems and supports', description: 'Support advice for the character on screen.', fn: (uploads, maindoc) => charTable('gems', null, uploads, maindoc) });
+dash.calc('c_tree', { inputs: ['uploads', 'maindoc'], title: 'Passive points', description: 'Passive point split for the character on screen.', fn: (uploads, maindoc) => charTable('tree', null, uploads, maindoc) });
 dash.calc('c_treemap', { inputs: ['treemap', 'asctrees', 'uploads', 'maindoc'], title: 'Passive tree map', description: 'The tree map with the nodes of the character on screen lit, and the ascendancy named in that character\u2019s build.', fn: (treemap, asctrees, uploads, maindoc) => { const t = charTable('treemap', { tree: treemap, asc: asctrees }, uploads, maindoc); return t && t.tree ? t.tree : t; } });
-dash.calc('c_tiers', { inputs: ['tiers', 'uploads', 'maindoc'], title: 'Gear searches by tier', description: 'Trade searches for the character on screen.', fn: (tiers, uploads, maindoc) => charTable('tiers', tiers, uploads, maindoc) });
-dash.calc('c_upgrades', { inputs: ['upgrades', 'uploads', 'maindoc'], title: 'Upgrade list', description: 'Ranked upgrades for the character on screen. When you change config settings that were measured, the gains are the measured (or estimated) ones for those settings.', fn: (upgrades, uploads, maindoc) => withScenario(charTable('upgrades', upgrades, uploads, maindoc), uploads, maindoc) });
+dash.calc('c_tiers', { inputs: ['uploads', 'maindoc'], title: 'Gear searches by tier', description: 'Trade searches for the character on screen.', fn: (uploads, maindoc) => charTable('tiers', null, uploads, maindoc) });
+dash.calc('c_upgrades', { inputs: ['uploads', 'maindoc'], title: 'Upgrade list', description: 'Ranked upgrades for the character on screen. When you change config settings that were measured, the gains are the measured (or estimated) ones for those settings.', fn: (uploads, maindoc) => withScenario(charTable('upgrades', null, uploads, maindoc), uploads, maindoc) });
 dash.calc('c_risks', { inputs: ['uploads', 'maindoc'], title: 'Risks the audit flagged', description: 'poe2brain\u2019s hardcore audit risks for the character on screen.', fn: (uploads, maindoc) => {
   if (activeChar() || mainU(maindoc)) return charTable('risks', [], uploads, maindoc);
   const a = asObj(((maindoc || [])[0] || {}).analysis) || {};
@@ -196,7 +193,7 @@ dash.calc('c_risks', { inputs: ['uploads', 'maindoc'], title: 'Risks the audit f
   return ((a.extra && a.extra.risks) || []).slice().sort((x, y) => (ord[x.severity] ?? 9) - (ord[y.severity] ?? 9));
 } });
 dash.calc('c_coverage', { inputs: ['uploads', 'maindoc'], title: 'Everything checked', description: 'Each gear slot, charm, flask and skill group the analysis weighed, and its verdict.', fn: (uploads, maindoc) => charTable('coverage', [], uploads, maindoc) });
-dash.calc('c_picks', { inputs: ['uploads', 'maindoc'], title: 'Best passives to take next', description: 'An added character\u2019s ranked notables; the Duelist\u2019s are in its upgrade list.', fn: (uploads, maindoc) => charTable('picks', [], uploads, maindoc) });
+dash.calc('c_picks', { inputs: ['uploads', 'maindoc'], title: 'Best passives to take next', description: 'The analysis\u2019s ranked notables.', fn: (uploads, maindoc) => charTable('picks', [], uploads, maindoc) });
 
 function make(tag, cls, text) {
   const e = document.createElement(tag);
@@ -231,7 +228,7 @@ function ageText(iso) {
 dash.calc('gains', {
   inputs: ['c_ladder'],
   title: 'DPS gain of the next steps',
-  description: 'Percent change in DPS (mapping for the Duelist, sustainable for an added character) from the build as saved to the last ladder step.',
+  description: 'Percent change in DPS (sustainable) from the build as saved to the last ladder step.',
   fn: (ladder) => {
     const saved = ladder.find((r) => r.step === 0), top = ladder[ladder.length - 1];
     if (!saved || !top) return [];
@@ -242,7 +239,7 @@ dash.calc('gains', {
 dash.calc('steps', {
   inputs: ['c_ladder_gear'],
   title: 'Gain of each ladder step',
-  description: 'Percent change in mapping DPS from the previous step.',
+  description: 'Percent change in sustainable DPS from the previous step.',
   fn: (ladder) => ladder.map((r, i) => ({
     step: r.step,
     delta_pct: i === 0 ? null : Math.round((r.dps_map / ladder[i - 1].dps_map - 1) * 1000) / 10
@@ -277,15 +274,10 @@ dash.draw('num', (el) => {
   else el.textContent = String(v);
 });
 
-dash.draw('age', (el) => {
-  const r = rowsOf('c_run');
-  el.textContent = r ? ageText(r[0].snapshot_at) : '—';
-});
-
 dash.draw('stale', (el) => {
   const r = rowsOf('c_run');
-  const h = r ? (Date.now() - new Date(r[0].snapshot_at).getTime()) / 36e5 : 0;
-  if (r && h > STALE_HOURS) {
+  const h = r && r[0] ? (Date.now() - new Date(r[0].snapshot_at).getTime()) / 36e5 : 0;
+  if (h > STALE_HOURS) {
     el.textContent = 'This snapshot is ' + ageText(r[0].snapshot_at).replace(' ago', '') + ' old. If you have changed gear, gems or the tree since, paste the new code with Update code and press Analyse.';
     el.classList.add('pg-on');
   } else {
@@ -297,17 +289,6 @@ dash.draw('stale', (el) => {
 dash.draw('err', (el) => {
   const d = dash.data('c_upgrades');
   el.textContent = d.status === 'error' ? 'The upgrade list did not load.' : '';
-});
-
-dash.draw('links', (el) => {
-  const r = rowsOf('c_run');
-  el.replaceChildren();
-  if (!r) { el.textContent = '—'; return; }
-  [['Normal gems', r[0].link_normal], ['Lineage gems', r[0].link_lineage]].forEach(([t, u], i) => {
-    if (/^https:\/\//.test(String(u))) {
-      const a = make('a', 'nj-btn', t); a.href = u; a.target = '_blank'; a.rel = 'noopener'; el.append(a);
-    } else el.append(make('span', 'nj-btn nj-off', t));
-  });
 });
 
 function chip(text, cls) { return make('span', 'pg-chip ' + cls, text); }
@@ -355,7 +336,6 @@ function upgReasons(el, d) {
 
 dash.draw('upg_body', (tb) => {
   const r = rowsOf('c_upgrades');
-  const added = isAdded();
   tb.replaceChildren();
   if (!r) return;
   const hideIt = hideDone();
@@ -390,9 +370,9 @@ dash.draw('upg_body', (tb) => {
     if (typeof gotBtn === 'function' && d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep') { dt.append(gotBtn(d)); if (isGot(d)) tr.classList.add('nj-got'); }
     tr.append(dt);
     const est = d.scen === 'estimate' ? '\u2248' : '';
-    const gm = make('td', 'pg-num', d.gain_map == null ? (added && d.gain_dps_text ? d.gain_dps_text : '—') : est + signPct(d.gain_map));
-    const second = added ? d.gain_ehp : d.gain_boss;
-    const gb = make('td', 'pg-num', second == null ? (added && d.gain_ehp_text ? d.gain_ehp_text : '—') : signPct(second));
+    const gm = make('td', 'pg-num', d.gain_map == null ? (d.gain_dps_text || '—') : est + signPct(d.gain_map));
+    const second = d.gain_ehp;
+    const gb = make('td', 'pg-num', second == null ? (d.gain_ehp_text || '—') : signPct(second));
     tr.append(gm, gb);
     const c = make('td');
     c.append(chip(d.cost, 'pg-c-' + String(d.cost).toLowerCase().split(' ')[0]));
@@ -510,7 +490,7 @@ function cleanFlag(f) { return String(f || '').replace(/\s*Keep\.?\s*$/, '').rep
 
 dash.draw('head_sub', (el) => {
   const r = rowsOf('c_run');
-  if (!r) { el.textContent = '—'; return; }
+  if (!r || !r[0]) { el.textContent = '—'; return; }
   const p = String(r[0].class_line).split(' · ');
   const lvl = (p[2] || '').replace(/^level/i, 'Level');
   el.textContent = [lvl, p[1]].filter(Boolean).join(' ');
@@ -534,15 +514,14 @@ dash.draw('stats_panel', (el) => {
   };
   const txt = (t, cls) => make('span', cls || null, t);
   sec('Character');
-  const added = isAdded();
   const st = get('Strength (weapon set 1)') || get('Strength'), dx = get('Dexterity'), it = get('Intelligence (weapon set 3)') || get('Intelligence');
   const setWord = (c) => (c.weapon_set && Array.isArray(c.per_set) && c.per_set.length > 1 ? ' (weapon set ' + c.weapon_set + ')' : '');
-  if (st && dx && it) line('Attributes', triple([[fmtInt(st.value), '#e0564f'], [fmtInt(dx.value), '#5bbf6a'], [fmtInt(it.value), '#5aa7e8']]), added ? 'Strength needs ' + st.target + setWord(st) + ', Dexterity ' + dx.target + setWord(dx) + ', Intelligence ' + it.target + setWord(it) + '. Each weapon set only has to meet its own.' : 'Strength is for weapon set 1 and needs ' + st.target + '. Intelligence is in weapon set 3 only and needs ' + it.target + '.');
+  if (st && dx && it) line('Attributes', triple([[fmtInt(st.value), '#e0564f'], [fmtInt(dx.value), '#5bbf6a'], [fmtInt(it.value), '#5aa7e8']]), 'Strength needs ' + st.target + setWord(st) + ', Dexterity ' + dx.target + setWord(dx) + ', Intelligence ' + it.target + setWord(it) + '. Each weapon set only has to meet its own.');
   const pp = get('Passive points used');
   if (pp) line('Passive points', txt(fmtInt(pp.value) + ' / ' + fmtInt(pp.target)));
   sec('Defensive');
   const rk = run && run[0];
-  if (added && rk) {
+  if (rk) {
     if (rk.es) line('Energy shield', txt(fmtInt(rk.es)));
     if (rk.armour != null) line('Armour', txt(fmtInt(rk.armour) + (rk.phys_reduction != null ? ' (' + rk.phys_reduction + '% physical reduction)' : '')));
     if (rk.evasion != null) line('Evasion', txt(fmtInt(rk.evasion) + (rk.evade != null ? ' (' + rk.evade + '% evade)' : '')));
@@ -553,60 +532,33 @@ dash.draw('stats_panel', (el) => {
     line('Spirit', txt(rec + ' / ' + max), 'Recommended set. If every buff were on at once they would cost ' + all + '.');
   }
   const rs = [['Fire resistance', EC.fire], ['Cold resistance', EC.cold], ['Lightning resistance', EC.light], ['Chaos resistance', EC.chaos]].map(([n, c]) => { const d = get(n); return d ? [fmtInt(d.value) + '%', c] : null; }).filter(Boolean);
-  if (rs.length) line('Resistances', triple(rs), added ? 'Fire, cold, lightning, chaos, from Path of Building.' : 'Cold is 78 including the +5% you told me about; PoB shows 73.');
+  if (rs.length) line('Resistances', triple(rs), 'Fire, cold, lightning, chaos, from Path of Building.');
   sec('Recovery');
-  if (added && rk && rk.mana_regen != null) line('Mana per second', txt(fmtInt(rk.mana_regen) + ' regen / ' + fmtInt(rk.mana_cost_per_s) + ' spent', rk.mana_regen < rk.mana_cost_per_s ? 'nj-warn' : null));
+  if (rk && rk.mana_regen != null) line('Mana per second', txt(fmtInt(rk.mana_regen) + ' regen / ' + fmtInt(rk.mana_cost_per_s) + ' spent', rk.mana_regen < rk.mana_cost_per_s ? 'nj-warn' : null));
   const rg = get('Net life regeneration per second');
   if (rg) { const n = txt((rg.value < 0 ? '\u2212' : '') + fmtInt(Math.abs(rg.value)) + '/s', rg.value < 0 ? 'nj-warn' : null); line('Net life regen', n); }
   if (ld) {
     sec('Damage');
     const s0 = ld.find((x) => x.step === 0), top = ld[ld.length - 1];
-    if (added) {
-      if (rk && rk.inflation_pct != null) line('Sheet over sustainable', txt(signPct(rk.inflation_pct), rk.inflation_pct > 25 ? 'nj-warn' : null), 'How much the PoB sheet overstates damage against a Pinnacle boss, from conditions a boss fight does not hold.');
-      if (rk && rk.attacks_per_s != null) line('Uses per second', txt(String(rk.attacks_per_s)));
-      if (rk && rk.crit_chance != null) line('Critical hit', txt(rk.crit_chance + '% chance, ' + rk.crit_multi + 'x'));
-      if (rk && rk.move_pct != null) line('Movement speed', txt('+' + rk.move_pct + '%'));
-    }
+    if (rk && rk.inflation_pct != null) line('Sheet over sustainable', txt(signPct(rk.inflation_pct), rk.inflation_pct > 25 ? 'nj-warn' : null), 'How much the PoB sheet overstates damage against a Pinnacle boss, from conditions a boss fight does not hold.');
+    if (rk && rk.attacks_per_s != null) line('Uses per second', txt(String(rk.attacks_per_s)));
+    if (rk && rk.crit_chance != null) line('Critical hit', txt(rk.crit_chance + '% chance, ' + rk.crit_multi + 'x'));
+    if (rk && rk.move_pct != null) line('Movement speed', txt('+' + rk.move_pct + '%'));
     sec('Main skill');
     const card = make('div', 'nj-mskill');
     const ic = make('div', 'nj-micon'); ic.innerHTML = '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.sword + '</svg>';
     const mid = make('div', 'nj-mmid');
-    mid.append(make('div', 'nj-mname', added && rk ? (rk.main_skill || 'Main skill') : 'Eviscerate'), make('div', 'nj-msub', added ? 'Sustainable Pinnacle setup' : 'Mapping setup, 3 Frenzy Charges, max Rage'));
+    mid.append(make('div', 'nj-mname', (rk && rk.main_skill) || 'Main skill'), make('div', 'nj-msub', 'Sustainable Pinnacle setup'));
     const box = make('div', 'nj-mdps'); box.append(make('b', null, kfmt(s0.dps_map)), make('i'));
     card.append(ic, mid, box);
     el.append(card);
   }
 });
 
-const HANDS_MAIN = { 1: ['Weapon 1', 'Weapon 2'], 2: ['Swap weapons', 'Swap weapons'], 3: ['Talisman (weapon set 3)', null] };
 const PL = { main: ['1 / 3', '2 / 6'], off: ['7 / 9', '2 / 6'], 'Helmet': ['4 / 6', '2 / 4'], 'Body armour': ['4 / 6', '4 / 7'], 'Amulet': ['6 / 7', '4 / 5'], 'Ring 1': ['3 / 4', '5 / 6'], 'Ring 2': ['6 / 7', '5 / 6'], 'Gloves': ['2 / 4', '6 / 8'], 'Belt': ['4 / 6', '7 / 8'], 'Boots': ['6 / 8', '6 / 8'], flask0: ['2 / 3', '8 / 10'], flask1: ['7 / 8', '8 / 10'] };
 const GS = { main: { wset: 1, selKey: null }, basic: { wset: 1, selKey: null } };
 
-function expandItems(rows) {
-  const out = {};
-  const mk = (d, extra) => Object.assign({
-    slot: d.slot, name: String(d.item).replace(/\s*\((rare|unique)(, corrupted)?\)/i, '').replace(/\s*x2$/, ''), corrupted: /corrupted/i.test(d.item),
-    base: d.base, mods: splitMods(d.mods), flag: cleanFlag(d.flag), rarity: d.rarity || 'rare', priority: d.priority, icon: ICONKEY[d.slot] || 'jewel'
-  }, extra || {});
-  rows.forEach((d) => {
-    if (d.slot === 'Charms') {
-      const names = String(d.item).split(', '), mods = splitMods(d.mods);
-      names.forEach((n, i) => { out['charm' + i] = mk(d, { key: 'charm' + i, name: n, slot: 'Charm', mods: mods[i] ? [mods[i]] : [], icon: ['charmA', 'charmB', 'charmC'][i % 3], base: 'Charm' }); });
-    } else if (d.slot === 'Flasks') {
-      const names = String(d.item).split(', '), mods = splitMods(d.mods);
-      ['Life flask', 'Mana flask'].forEach((s, i) => { out['flask' + i] = mk(d, { key: 'flask' + i, name: names[i] || s, slot: s, mods: mods[i] ? [mods[i]] : [], icon: 'flask', base: s }); });
-    } else out[d.slot] = mk(d, { key: d.slot });
-  });
-  return out;
-}
-
-dash.draw('gear_cards', (box) => {
-  if (isAdded()) { addedGear(box); return; }
-  const rows = rowsOf('c_gear');
-  box.replaceChildren();
-  if (!rows) { box.append(make('span', 'pg-err', 'The gear list did not load.')); return; }
-  renderGear(box, expandItems(rows), rowsOf('c_upgrades') || [], GS.main, HANDS_MAIN, ['Jewel (socket 2491)'], () => dash.draw('gear_cards'));
-});
+dash.draw('gear_cards', (box) => addedGear(box));
 
 function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
   const hand = (i) => { const k = hands[st.wset][i]; if (!k || !items[k]) return null; return Object.assign({}, items[k], { key: k + ':' + i }); };
@@ -634,16 +586,14 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     const meta = make('div', 'nj-tmeta', it.slot + (it.corrupted ? ' \u00b7 Corrupted' : ''));
     body.append(meta);
     const ul = make('ul', 'nj-mods');
-    it.mods.forEach((m) => ul.append(make('li', null, m)));
+    if (it.src && window.gearMods) window.gearMods(ul, it); else it.mods.forEach((m) => ul.append(make('li', null, m)));
     body.append(ul);
     if (it.flag) body.append(make('div', 'nj-flag', it.flag));
     const slotKey = it.slot === 'Weapon 1' || it.slot === 'Weapon 2' ? it.slot : it.slot;
     const links = [];
     up.filter((u) => u.slot === slotKey && u.cost !== 'Done' && u.cost !== 'Skip').forEach((u) => {
       [1, 2, 3].forEach((i) => { const url = u['link' + i + '_url']; if (/^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(url || ''))) links.push([u['link' + i + '_label'] || 'Trade search', capUrl(url)]); });
-      if (u.gain_map != null) body.append(make('div', 'nj-gain', isAdded()
-        ? 'Upgrade: ' + signPct(u.gain_map) + ' sustainable DPS' + (u.gain_ehp != null ? ', ' + signPct(u.gain_ehp) + ' EHP' : '')
-        : 'Upgrade: ' + signPct(u.gain_map) + ' mapping DPS, ' + signPct(u.gain_boss) + ' boss DPS'));
+      if (u.gain_map != null) body.append(make('div', 'nj-gain', 'Upgrade: ' + signPct(u.gain_map) + ' sustainable DPS' + (u.gain_ehp != null ? ', ' + signPct(u.gain_ehp) + ' EHP' : '')));
     });
     if (links.length) {
       const lk = make('div', 'pg-links');
@@ -740,8 +690,7 @@ dash.draw('spirit_meter', (box) => {
   };
   const recT = r.reduce((s, x) => s + (x.spirit_rec || 0), 0), allT = r.reduce((s, x) => s + (x.spirit_saved || 0), 0);
   if (recT === allT) draw('What you run now', 'spirit_saved');
-  else if (isAdded()) { draw('What you run now', 'spirit_saved'); draw('Recommended set', 'spirit_rec'); }
-  else { draw('Recommended set', 'spirit_rec'); draw('If every buff were on at once', 'spirit_saved', true); }
+  else { draw('What you run now', 'spirit_saved'); draw('Recommended set', 'spirit_rec'); }
 });
 
 // Every gem group equipped in the character's build code, read in the browser, so the Skills cards list all
@@ -858,15 +807,10 @@ dash.draw('spirit_sent', (el) => {
   const use = r.filter((x) => (x.spirit_rec || 0) > 0).map((x) => x.skill);
   const drop = r.filter((x) => x.verdict === 'Drop').map((x) => x.skill);
   const rec = r.reduce((s, x) => s + (x.spirit_rec || 0), 0);
-  if (isAdded() && saved <= max) {
+  if (saved <= max) {
     const on = r.filter((x) => (x.spirit_saved || 0) > 0).map((x) => x.skill + ' ' + x.spirit_saved);
     const add = r.filter((x) => (x.spirit_rec || 0) > (x.spirit_saved || 0)).map((x) => x.skill + ' (' + ((x.spirit_rec || 0) - (x.spirit_saved || 0)) + ')');
     el.textContent = 'Spirit: ' + saved + ' of ' + max + ' used (' + on.join(', ') + '), ' + (max - saved) + ' spare.' + (add.length && rec <= max ? ' Add ' + add.join(' and ') + ' to end at ' + rec + ' of ' + max + '.' : '');
-    return;
-  }
-  if (saved <= max) {
-    const on = r.filter((x) => (x.spirit_saved || 0) > 0).map((x) => x.skill);
-    el.textContent = 'Your Spirit buffs cost ' + saved + ' of ' + max + ' Spirit, so they all fit: ' + on.join(', ') + '. ' + (max - saved) + ' Spirit is spare' + (drop.length ? ', and ' + drop.join(', ') + ' stays off' : '') + '.';
     return;
   }
   if (rec > max) { el.textContent = 'Your max Spirit is ' + max + ', but even the recommended set costs ' + rec + '. Something has to come off: press Analyse to re-plan the buffs for ' + max + ' Spirit.'; return; }
@@ -954,10 +898,7 @@ dash.draw('ladder_bars', (box) => {
     return {
       label: d.label, value: d.dps_map, where: 'step=' + d.step, extra,
       color: d.step === 0 ? '#5b6673' : '#10b981',
-      tip: isAdded()
-        ? d.label + ': ' + fmtInt(d.dps_map) + ' sustainable DPS' + (d.ehp != null ? ', ' + fmtInt(d.ehp) + ' EHP' : '') + '. ' + d.note + ' Cost: ' + d.cost + '.'
-        : d.label + ': ' + fmtInt(d.dps_map) + ' mapping, ' + fmtInt(d.dps_boss) + ' on a Pinnacle boss. ' + d.note + ' Cost: ' + d.cost + '.'
-    };
+      tip: d.label + ': ' + fmtInt(d.dps_map) + ' sustainable DPS' + (d.ehp != null ? ', ' + fmtInt(d.ehp) + ' EHP' : '') + '. ' + d.note + ' Cost: ' + d.cost + '.'};
   });
   barRows(box, items, { max, source: 'c_ladder_gear', field: 'dps_map' });
 });
@@ -970,7 +911,7 @@ dash.draw('def_bars', (box) => {
   const items = r.map((d) => ({
     label: d.type, value: d.max_map, where: 'type=' + d.type,
     color: d.max_map === min ? '#e0584f' : '#5aa7e8',
-    tip: (isAdded() ? d.type + ': ' + fmtInt(d.max_map) + ' in the sustainable Pinnacle setup.' : d.type + ': ' + fmtInt(d.max_map) + ' in the mapping setup, ' + fmtInt(d.max_boss) + ' against a Pinnacle boss.') + (d.max_map === min ? ' This is your shortest bar.' : '')
+    tip: (d.type + ': ' + fmtInt(d.max_map) + ' in the sustainable Pinnacle setup.') + (d.max_map === min ? ' This is your shortest bar.' : '')
   }));
   barRows(box, items, { max, source: 'c_defence', field: 'max_map' });
 });

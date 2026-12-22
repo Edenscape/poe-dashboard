@@ -30,7 +30,7 @@ async function appDeepStart(id) {
   const req = await buildRequest(id);
   const r = await appApi('deep', { id, name: req.name, request: req });
   APP_STATE.sent[id] = r; delete APP_STATE.bad[id];
-  await setAnalysis(id, { status: 'requested', requested_at: new Date().toISOString(), progress: null });
+  await setAnalysis(id, { status: 'requested', requested_at: new Date().toISOString(), progress: null, config_sent: req.config_json || '' });
   localDeepDraw();
 }
 let deepBusy = false;
@@ -280,13 +280,13 @@ readPob(); window.addEventListener('focus', readPob); setInterval(() => { if (!d
 function checkUpdate() {
   appApi('update').then((v) => { LOCAL_STATE.update = v; LOCAL_STATE.updateErr = null; })
     .catch((e) => { LOCAL_STATE.update = null; LOCAL_STATE.updateErr = e.message; })
-    .finally(() => { ['own_copy', 'release_note', 'lc_update'].forEach((n) => dash.draw(n)); });
+    .finally(() => { ['app_panel', 'lc_update'].forEach((n) => dash.draw(n)); });
 }
 async function appUpdate() {
   APP_STATE.updating = true; APP_STATE.updateMsg = 'Downloading the update. The app restarts when it is done\u2026';
-  ['own_copy', 'lc_update'].forEach((n) => dash.draw(n));
+  ['app_panel', 'lc_update'].forEach((n) => dash.draw(n));
   try { await appApi('update', {}); APP_STATE.updateMsg = 'Updated. Restarting\u2026'; } catch (e) { APP_STATE.updating = false; APP_STATE.updateMsg = 'Not updated: ' + e.message + '.'; }
-  ['own_copy', 'lc_update'].forEach((n) => dash.draw(n));
+  ['app_panel', 'lc_update'].forEach((n) => dash.draw(n));
 }
 function updateBtn() { const b = make('button', 'pg-btn nj-btn', APP_STATE.updating ? 'Updating\u2026' : 'Update now'); b.type = 'button'; b.disabled = APP_STATE.updating; b.addEventListener('click', appUpdate); return b; }
 dash.draw('lc_update', (el) => {
@@ -297,8 +297,7 @@ dash.draw('lc_update', (el) => {
   el.append(make('b', null, 'Version ' + U.version + ' is out. '), updateBtn());
   if (APP_STATE.updateMsg) el.append(make('p', 'pg-note', APP_STATE.updateMsg));
 });
-dash.draw('release_note', (el) => { el.replaceChildren(make('span', null, 'Version ' + LV.version + '.')); });
-dash.draw('own_copy', (el) => {
+dash.draw('app_panel', (el) => {
   el.replaceChildren();
   const p = (t, c) => { const x = make('p', c || 'nj-setnote', t); el.append(x); return x; };
   const U = LOCAL_STATE.update;
@@ -321,8 +320,7 @@ dash.draw('own_copy', (el) => {
 });
 checkUpdate();
 
-/* ---------- wording: no browser, no files ---------- */
-{ const b = document.querySelector('#lc-import'); if (b) b.remove(); }
+/* ---------- home ---------- */
 dash.draw('welcome', (el) => {
   el.replaceChildren();
   const r = dash.data('uploads');

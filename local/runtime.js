@@ -1,10 +1,10 @@
 /* runtime.js: the standalone dashboard's own small runtime.
    The page was written for a Claude "Data" artifact, which gives its scripts `dash` (datasets, calcs, drawings,
-   filters) and `claude.use('db' | 'user')` (a saved store). This file gives the same calls in a plain browser tab
-   opened from the downloaded folder, so the page's own code runs unchanged:
+   filters) and `claude.use('db' | 'user')` (a saved store). This file gives the same calls in the Windows app, so the
+   page's own code runs unchanged:
    - datasets come from the bundled data/<id>.js files (loaded on first use), or from the store;
-   - the store is this browser's IndexedDB (kept per browser profile, nothing leaves the PC), or, in the desktop app
-     (window.LOCAL_APP), a folder of files the app keeps (app/server.go);
+   - the store is a folder of files the app keeps (window.LOCAL_APP, app/server.go); without the app, for trying the page
+     in a browser, it is that browser's IndexedDB;
    - drawings run for every visible [data-draw] element after data, filters or the window size change.
    Nothing here talks to a server. */
 (function () {

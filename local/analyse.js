@@ -1,4 +1,4 @@
-/* analyse.js: the basic analysis that runs inside the downloaded dashboard, with no Claude and no Path of Building run.
+/* analyse.js: the basic analysis that runs inside the Windows app, with no Claude and no Path of Building run.
    It reads the numbers Path of Building already wrote into the exported build (its <PlayerStat> lines: DPS, life,
    resistances, max hits, Spirit...), the gear, gems and passives, and checks them against fixed rules:
    resistance caps, attribute requirements, Spirit, mana sustain, empty slots, gem levels, movement speed.

@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache-dependency-path: app/go.sum }
       - run: python -m pip install uv
-      - run: python local/build_download.py --app
+      - run: python local/build_download.py
       - run: go build -o ../dash.exe .
         working-directory: app
       - run: python -X utf8 local/tools/test_ahead.py ./dash.exe

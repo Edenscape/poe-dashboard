@@ -1,4 +1,4 @@
-# Refreshes the downloadable dashboard's item prices from poe.ninja every night.
+# Refreshes the item prices of the Windows app and the live dashboard from poe.ninja every night.
 # The dashboard reads local/data/{cr_prices,uniq_prices,lineage_prices}.json from this repository when it opens
 # (this only reaches players while the repository is public).
 name: Nightly prices
