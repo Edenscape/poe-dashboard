@@ -365,3 +365,6 @@
 @media (max-width:980px){.cr #p-reroll.lead{order:2}}
 @media (min-width:981px){.cr #right>#p-reroll.lead{order:2}}
 .cr .mv-tip b{color:var(--text)}
+.cr .b-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.cr .b-flag{font-size:13px}
+.cr .drop p .pill{justify-self:auto}

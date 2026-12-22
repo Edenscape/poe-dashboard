@@ -307,6 +307,15 @@ Unrevealed Prefix Modifier (desecrated)
   }
   /** Corrupted, sanctified, mirrored and unique items cannot be crafted on: only their price matters. */
   const noCraft = () => !!(INFO && (INFO.corrupted || INFO.rarity === 'unique'));
+  // ---------- the base: tier and demand ----------
+  /** What to warn about before paying to craft this base for sale, or ''. */
+  function baseFlag(b) {
+    return [b.low ? `<b>Low base.</b> The same mods sell for more on ${esc(b.better[0] || 'a tier 1 base')} (tier 1).` : '', b.slow ? 'Evasion is less in demand than armour this league.' : ''].filter(Boolean).join(' ');
+  }
+  function basePills(b) {
+    return (b.tier ? `<span class="pill ${b.tier === 1 ? 'good' : b.low ? 'warn' : ''}"${b.tier > 1 && b.better.length ? ` title="Tier 1 here: ${esc(b.better.slice(0, 3).join(', '))}"` : ''}>${b.low ? 'Low base' : 'Tier ' + b.tier + ' base'}</span>` : '') + (b.slow ? '<span class="pill">Less in demand</span>' : '');
+  }
+  const baseNow = () => (INFO && INFO.slug && INFO.base && INFO.rarity !== 'unique' ? ENG.baseInfo(INFO.slug, INFO.base.n) : null);
   function renderItem() {
     const v = $('#item-view');
     ROOT.classList.toggle('no-craft', noCraft());
@@ -318,7 +327,7 @@ Unrevealed Prefix Modifier (desecrated)
     }
     const sat = x => TARGETS.some(t => x.m && t.ids.has(x.m.id));
     const cap = n => (INFO.rarity === 'magic' ? Math.min(1, n) : n);
-    let h = `<div class="it-head">${ico(INFO.base.n, 'base')}<div><b class="r-${esc(INFO.rarity || 'rare')}">${esc(INFO.name && INFO.rarity !== 'normal' ? INFO.name : INFO.base.n)}</b><span class="note">${INFO.name && INFO.rarity !== 'normal' && INFO.name !== INFO.base.n ? esc(INFO.base.n) + ' · ' : ''}item level ${INFO.ilvl}${INFO.locked ? ' · ' + esc(INFO.locked.toLowerCase()) : ''}</span></div></div>`;
+    let h = `<div class="it-head">${ico(INFO.base.n, 'base')}<div><b class="r-${esc(INFO.rarity || 'rare')}">${esc(INFO.name && INFO.rarity !== 'normal' ? INFO.name : INFO.base.n)}</b><span class="note">${INFO.name && INFO.rarity !== 'normal' && INFO.name !== INFO.base.n ? esc(INFO.base.n) + ' · ' : ''}item level ${INFO.ilvl}${INFO.locked ? ' · ' + esc(INFO.locked.toLowerCase()) : ''}</span>${(b => { const h = b && basePills(b); return h ? `<span class="b-pills">${h}</span>` : ''; })(baseNow())}</div></div>`;
     const line = x => !x.m ? `<tr><td>${esc(x.text)}</td><td>?</td><td><span class="pill warn">unrevealed</span></td></tr>`
       : x.unk ? `<tr><td>${modLabel(x)}</td><td>?</td><td><span class="pill">not known</span></td></tr>`
       : `<tr><td>${modLabel(x)}</td><td class="num">T${x.m.tier}</td><td>${x.fr ? '<span class="pill acc">fractured</span> ' : ''}${x.de ? '<span class="pill">desecrated</span> ' : ''}${x.cr ? '<span class="pill acc" title="From an essence or alloy. An item can hold one at a time">essence slot</span> ' : ''}${sat(x) ? '<span class="tick" role="img" aria-label="A mod you want" title="A mod you want">✓</span>' : ''}</td></tr>`;
@@ -777,7 +786,12 @@ Unrevealed Prefix Modifier (desecrated)
   }
   /** A known price joins the sure earners when it clears the player's own line, and waits with the price checks when it is small change. */
   const sellGroup = d => (d * DIV() >= lineEx() ? 1 : d >= sellMinDiv() ? 3 : 4);
+  /** A weak base stays on the list, flagged: below every tier 1 or 2 base with the same verdict. */
   async function judgeDrop(text) {
+    const out = {}, v = await judgeDrop0(text, out), b = out.b; if (!v || !b || !(v.g >= 1 && v.g <= 3) || v.up) return v;
+    return Object.assign(v, { sort: (v.sort || 0) * b.k, flag: b.low ? 'Low base' : '', low: b.low });
+  }
+  async function judgeDrop0(text, out) {
     const first = (/^Rarity:.*\r?\n(.+)/m.exec(text) || [])[1] || 'Item', slug = ENG.detectSlug(text);
     if (/^Rarity:\s*Unique/mi.test(text)) {
       if (!UNIQ) { try { const u = await API.data('uniq_prices'); UNIQ = Array.isArray(u) ? u : []; } catch (e) { UNIQ = []; } }
@@ -787,7 +801,7 @@ Unrevealed Prefix Modifier (desecrated)
     if (!slug) return { name: first, g: 5, why: 'Not an item the advisor can craft or judge.' };
     if (!ENG.G[slug].loaded) await ensureGroup(slug);
     const info = ENG.parseItem(text), state = info && info.slug ? ENG.stateFromInfo(info) : null; if (!state) return { name: first, g: 5, why: (info && info.warnings[0]) || 'Could not read it.' };
-    const name = (info.name && info.rarity !== 'normal' ? info.name + ', ' : '') + info.base.n, kind = DEM.kind(slug);
+    const name = (info.name && info.rarity !== 'normal' ? info.name + ', ' : '') + info.base.n, kind = DEM.kind(slug); out.b = ENG.baseInfo(slug, info.base.n);
     const c = onItem(info, state, text, () => {
       const rows = checkChars(), b = bookOf(likeThis());
       return { full: rows.find(r => r.full), near: rows.find(r => !r.full && r.plan), asIs: b ? b.d : null, learn: learned(), good: state.mods.filter(x => x.m.tier <= 3 && ENG.familyList(slug, state.ilvl).some(f => f.fam === x.m.fam && DEM.rank(f, kind) < Infinity)).map(x => x.m.fam) };
@@ -796,7 +810,7 @@ Unrevealed Prefix Modifier (desecrated)
     if (c.near) {   // room for an upgrade is not the same as a fair chance of one
       const R = await ENG.planAsync(state, c.near.plan.map(x => ENG.resolveTarget(slug, x.fam, x.maxTier)), Object.assign(econOpts(), { currentValueDiv: 0, known: [], valueDiv: null, rankBy: null, n1: 16, n2: 300, keep: 4, refine: 0, fast: true }));
       const b = R.ranked.filter(x => x.A0.p >= 0.05 && x.A0.meanCost <= econOpts().budgetDiv * DIV())[0];
-      if (b) return { name, craft: true, g: b.A0.p >= 0.2 ? 1 : 2, sort: b.A0.p >= 0.2 ? 10 * DIV() + b.A0.p : b.A0.p, why: `Could become an upgrade for ${c.near.c.name}${c.near.t.gain != null ? ` (+${c.near.t.gain.toFixed(1)}% ${c.near.c.gain_word})` : ''}: ${pctf(b.A0.p)} success, about ${money(b.A0.meanCost)} a try.` };
+      if (b) return { name, craft: true, up: true, g: b.A0.p >= 0.2 ? 1 : 2, sort: b.A0.p >= 0.2 ? 10 * DIV() + b.A0.p : b.A0.p, why: `Could become an upgrade for ${c.near.c.name}${c.near.t.gain != null ? ` (+${c.near.t.gain.toFixed(1)}% ${c.near.c.gain_word})` : ''}: ${pctf(b.A0.p)} success, about ${money(b.A0.meanCost)} a try.` };
       if (!SORTING) return null;
     }
     const own = c.asIs != null ? `You priced one like it at ${divTxt(c.asIs)}. ` : '';
@@ -817,9 +831,9 @@ Unrevealed Prefix Modifier (desecrated)
     b.textContent = L.length ? `Sort drops (${L.length})` : 'Sort drops'; b.hidden = SORTING; if (!SORTING) return;
     $('#sort-sub').textContent = !L.length ? 'Nothing pasted yet.' : left ? `Checking ${L.length - left + 1} of ${L.length}…` : `${L.length} sorted, best first. A quick look: open one for its real plan.`;
     $('#sort-again').hidden = $('#sort-clear').hidden = !L.length;
-    const M = L.map((d, i) => ({ d, i })).sort((x, y) => (x.d.g == null ? 9 : x.d.g) - (y.d.g == null ? 9 : y.d.g) || (y.d.sort || 0) - (x.d.sort || 0));
+    const M = L.map((d, i) => ({ d, i })).sort((x, y) => (x.d.g == null ? 9 : x.d.g) - (y.d.g == null ? 9 : y.d.g) || (x.d.low ? 1 : 0) - (y.d.low ? 1 : 0) || (y.d.sort || 0) - (x.d.sort || 0));
     $('#sort-list').innerHTML = M.map(({ d, i }) => { const tag = d.g == null ? ['', 'Waiting'] : d.sell ? ['good', 'Sell'] : d.craft && d.g === 1 ? ['good', 'Craft'] : DROP_TAG[d.g];
-      return `<div class="drop"><span class="pill ${tag[0]}">${tag[1]}</span><div class="d-main"><b>${esc(d.name || (/^Rarity:.*\r?\n(.+)/m.exec(d.text) || [])[1] || 'Item')}</b><p class="note">${esc(d.why || '')}</p></div><button class="btn small" type="button" data-dropopen="${i}">Open</button><button class="btn small quiet" type="button" data-dropdel="${i}" aria-label="Remove from the list">✕</button></div>`; }).join('');
+      return `<div class="drop"><span class="pill ${tag[0]}">${tag[1]}</span><div class="d-main"><b>${esc(d.name || (/^Rarity:.*\r?\n(.+)/m.exec(d.text) || [])[1] || 'Item')}</b><p class="note">${d.flag ? `<span class="pill warn">${esc(d.flag)}</span> ` : ''}${esc(d.why || '')}</p></div><button class="btn small" type="button" data-dropopen="${i}">Open</button><button class="btn small quiet" type="button" data-dropdel="${i}" aria-label="Remove from the list">✕</button></div>`; }).join('');
   }
 
   let lastShown = [], lastOpts = null;
@@ -1394,6 +1408,8 @@ Unrevealed Prefix Modifier (desecrated)
     const some = !!(CHARS && (CHARS.characters || []).length), notUp = some ? 'Not an upgrade for your characters. ' : '';
     const like = likeThis();
     const priceRow = `<div class="row price-row"><label class="f inline">It would sell for <input type="text" id="tri-cur" placeholder="div, or 5c" autocomplete="off"></label>${like.length ? `<a class="btn small" target="_blank" rel="noopener" href="${tradeUrl(like)}">Similar ones</a>` : ''}</div>`;
+    // demand and base tier only matter for a sale: an upgrade for your own character stands on its own
+    const bn = !full.length && !near.length ? baseNow() : null, flag = bn ? baseFlag(bn) : '';
     let head;
     if (full.length) {
       const r = full[0];
@@ -1415,7 +1431,7 @@ Unrevealed Prefix Modifier (desecrated)
         : worth >= sellMinDiv() ? `<div class="tri-head good"><h3>Sell it</h3><p>${notUp}It cannot be crafted, but it is worth about <span class="num">${divTxt(worth)}</span>.</p></div>`
         : `<div class="tri-head bad"><h3>Vendor it</h3><p>${notUp}It cannot be crafted, and it is worth under ${divTxt(sellMinDiv())}.</p></div>`;
     } else if (PLAN_VERDICT === 'craft') {
-      head = `<div class="tri-head good"><h3>Craft it to sell</h3>${notUp ? `<p>${notUp}</p>` : ''}</div>`;
+      head = `<div class="tri-head ${bn && bn.low ? 'warn' : 'good'}"><h3>${bn && bn.low ? 'Craft it to sell, but the base is weak' : 'Craft it to sell'}</h3>${notUp ? `<p>${notUp}</p>` : ''}</div>`;
     } else if (worth == null) {
       head = `<div class="tri-head"><h3>What is it worth?</h3><p>${notUp}A rough price gets you a sell, craft or vendor answer.</p>${priceRow}</div>`;
     } else if (worth >= sellMinDiv()) {
@@ -1438,7 +1454,7 @@ Unrevealed Prefix Modifier (desecrated)
       list = `<p class="note">Your character list did not load, so this is judged on value alone.</p>`;
     }
     const steps = `<div class="tri-steps"><b>1 · Upgrade?</b><span class="${full.length ? 'ok' : 'no'}">${full.length ? 'Yes, for ' + esc(full.map(r => r.c.name).join(' and ')) : near.length ? 'Close, for ' + esc(near.map(r => r.c.name).join(' and ')) : ((S && S.playing) === 'all' ? 'Not for anyone on your list' : 'Not for the character you are playing')}</span><b>2 · Worth</b><span class="${worth != null ? 'ok' : 'no'}">${worth != null ? divTxt(worth) + ' now' : 'not priced yet ("Worth now" under Money)'}</span><b>3 · Craft?</b><span class="${PLAN_VERDICT ? 'ok' : 'no'}">${PLAN_VERDICT === 'upgrade' ? (UPG_CMP && UPG_CMP.state === 'craft' ? 'Cheaper to craft than buy' : UPG_CMP && UPG_CMP.state === 'buy' ? 'Cheaper to buy' : 'Planned for the upgrade, buy price not entered') : PLAN_VERDICT === 'craft' ? 'The planner says craft it' : PLAN_VERDICT === 'sell' ? 'The planner says sell as it is' : PLAN_VERDICT === 'vendor' ? 'Not worth crafting or selling' : PLAN_VERDICT === 'nocraft' ? 'Crafting loses money' : PLAN_VERDICT === 'cheap' ? 'Planned, no sale value set' : 'Not planned yet'}</span></div>`;
-    v.innerHTML = head; renderFinish();
+    v.innerHTML = head + (flag ? `<div class="warnbox b-flag">${flag}</div>` : ''); renderFinish();
     $('#tri-detail').innerHTML = steps + list + (asOf && rows.length ? `<p class="note">${asOf}</p>` : '');
   }
   function triCraft(i) {

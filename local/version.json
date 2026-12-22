@@ -1,7 +1,7 @@
 {
- "version": "2026.12.22.4",
- "date": "22 Dec 2026",
- "notes": "Crafting page redesign: the game's own pictures for orbs, omens and items, far less text, and one-line entries for mods the item already has. New 'Before you sell' step: quality, sockets, Divine Orb, Sanctification and corruption, each marked do it, maybe, gamble or skip. Trade links fixed: item rarity no longer searches the map version, armour and attack speed use the right local or global stat, hybrids are included, and life regeneration and leech ask for sensible numbers. Hybrid mods, implicits, prefixes and suffixes are read properly (Ctrl+Alt+C is exact). Bases that change the slot count use their real limits. Essences, alloys and desecrated mods count for what they really roll. Ideas put better mods before easy essence ones, Fire, Cold and Lightning Resistance count as equals, full items lead with rerolls (mods the page does not know still count as filling a slot), and Omen of Greater Exaltation is suggested when two slots are free.",
+ "version": "2026.12.23.1",
+ "date": "23 Dec 2026",
+ "notes": "Crafting now looks at the base first. Every armour piece, shield, focus and attack weapon is marked tier 1, tier 2 or low base. Low bases are still suggested, but flagged with the tier 1 base to use instead, and sorted below good ones when sorting drops. Pure evasion armour is marked as less in demand than armour this league.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
