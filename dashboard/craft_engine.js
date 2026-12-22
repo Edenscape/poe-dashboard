@@ -418,6 +418,18 @@
       }
       return best;
     }
+    /** The kinds bestBlocker would take from a reveal on this item, best first: [{fam, share}], share = how much of the next orb's pool it shuts out. */
+    function blockerList(state, want, o) {
+      const n = cloneState(state), ri = n.mods.findIndex(isUnrevealed); if (ri >= 0) n.mods.splice(ri, 1); n.rarity = 'rare';
+      const boss = (o && o.boss) || null, opts = eligiblePool(n, { source: boss ? 'desecrated' : 'desecrated_combined', side: (o && o.side) || null, floor: (o && o.floor) || 1, boss }), seen = new Map();
+      const pool = eligiblePool(n, {}); if (!pool.total) return [];
+      for (const c of opts.mods) {
+        const key = c.fams.slice().sort().join(); if (seen.has(key) || c.fam.startsWith('__')) continue;
+        let w = 0, bad = false; pool.mods.forEach((m, i) => { if (m.fams.some(f => c.fams.includes(f))) { if (want.has(m.id)) bad = true; w += pool.ws[i]; } });
+        seen.set(key, { fam: c.fam, share: bad ? 0 : w / pool.total });
+      }
+      return [...seen.values()].filter(x => x.share >= 0.02).sort((a, b) => b.share - a.share);
+    }
     /** The next tier up of a modifier, even one this item level cannot roll; the same mod when it is already the best. */
     function tierUp(state, m) {
       const up = G[state.slug].pools.normal.filter(r => r.fam === m.fam && r.side === m.side && r.lvl > m.lvl).sort((a, b) => a.lvl - b.lvl);
@@ -2056,7 +2068,7 @@
 
     return {
       weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
-      mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
+      mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
       detectSlug, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, modPoolTable, familyList,
       rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, omenFlags, maxSlots, counts, missingTargets,

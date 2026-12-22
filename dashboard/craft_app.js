@@ -501,12 +501,17 @@ Unrevealed Prefix Modifier (desecrated)
     k = 'frac'; if (p.fracture) push({ use: 'Fracturing Orb', when: 'Once it has 4 or more mods and one of them is a mod you want', gets: 'Locks one random mod for good.' });
     k = 'desec';
     const pickOne = `Take ${list || 'a wanted mod'} if it is one of the three offered.`;
-    const block = ' If not, take the one from the most common group, but never a low roll of a mod you want.';
-    if (p.desec && p.desec.reveal) push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne });
+    // nothing wanted offered: name the kinds worth taking on this very item, the ones that shut out the most junk
+    const elseTake = (side, floor, boss) => {
+      const later = used('fill') || used('blk') || used('cat'), L = later ? ENG.blockerList(state, ENG.wantSet(TARGETS), { side, floor, boss }).slice(0, 4) : [];
+      const nm = x => nameOf(x.fam, state.slug).replace(/^#%?\s+(to\s+)?/, '').replace(/ # to #/, '');
+      return (L.length ? ` If not, take the first of these on offer: ${L.map(nm).join(', ')}. That stops the most common junk from rolling next.` : ' If not, keep the most useful one.') + ' Skip a low roll of a mod you want: it blocks the good one.';
+    };
+    if (p.desec && p.desec.reveal) push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne + elseTake((state.mods.find(ENG.isUnrevealed) || { m: {} }).m.side, (state.reveal || {}).floor, (state.reveal || {}).boss) });
     else if (p.desec) {
       const l = [].concat(np.necro || []), oms = om(l).concat(p.desec.boss ? om([PoE2Craft.BOSS_OMEN[p.desec.boss]]) : []);
       push({ use: p.desec.bone, omens: oms, gets: 'Adds one hidden mod. One per item.' });
-      push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne + block, then: p.desec.reset && np.light !== false ? 'Useless reveal? Turn on Omen of Light, use an Orb of Annulment (it removes only that mod), and do the last step again.' : '' });
+      push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne + elseTake(l.length === 1 ? (/Sinistral/.test(l[0]) ? 'prefix' : 'suffix') : null, (ENG.OPS.get(p.desec.bone) || {}).floor, p.desec.boss), then: p.desec.reset && np.light !== false ? 'Useless reveal? Turn on Omen of Light, use an Orb of Annulment (it removes only that mod), and do the last step again.' : '' });
     }
     if (p.free) {
       k = 'free'; const x = state.mods[ENG.craftedIdx(state)], nm = x ? rangeTxt(x.m.txt) : 'the essence mod';
