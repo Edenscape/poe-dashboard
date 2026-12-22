@@ -190,7 +190,6 @@
 .cr .facts b{color:var(--text);font-size:15px;font-weight:600}
 .cr .facts b.good-t{color:var(--good)}
 .cr .facts b.bad-t{color:var(--bad)}
-.cr .first-move{margin:8px 0}
 .cr .nums{margin-top:6px}
 .cr .nums th{width:36%;text-transform:none;letter-spacing:0;font-size:12px}
 .cr .nums td{font-size:13px}
@@ -250,3 +249,33 @@
 .cr .drop p{margin:1px 0 0}
 @media (max-width:560px){.cr .drop{grid-template-columns:minmax(0,1fr) auto auto}.cr .drop .d-main{grid-column:1/-1;grid-row:2}}
 .cr #sort-pick{margin-top:8px}
+/* the moves of a plan: one per row, number, action, what it does, price */
+.cr .plan-t{font-size:16px}
+.cr .plan.top1>.plan-t{font-size:18px;color:var(--accent)}
+.cr .plan .route{margin-top:8px}
+.cr .moves{list-style:none;margin:8px 0 0;padding:0}
+.cr .mv{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:0 12px;padding:12px 0;border-top:1px solid var(--line);position:relative}
+.cr .mv:first-child{border-top:0}
+.cr .mv-n{width:30px;height:30px;border-radius:50%;border:1px solid var(--accent);color:var(--accent);display:grid;place-items:center;font-weight:600;font-size:15px}
+.cr .mv.now .mv-n{background:var(--accent);color:var(--accent-ink)}
+.cr .mv p{margin:0}
+.cr .mv-b{display:flex;flex-direction:column;gap:3px;padding-top:3px;font-size:14px}
+.cr .mv-use{font-size:16px;line-height:1.35}
+.cr .mv-use .pill{vertical-align:2px;white-space:normal}
+.cr .mv-when{color:var(--warn);font-size:13px}
+.cr .mv-om{display:flex;flex-wrap:wrap;gap:0 8px}
+.cr .mv-om b{color:var(--accent);font-weight:600}
+.cr .mv-om span,.cr .mv-gets,.cr .mv-then,.cr .mv-share{color:var(--muted)}
+.cr .mv-gets b,.cr .mv-odds b{color:var(--text)}
+.cr .mv-share{font-size:12px}
+.cr .mv-c{font-size:13px;color:var(--muted);padding-top:6px;white-space:nowrap}
+.cr .mv-end{margin:0;padding:6px 0 6px 42px;font-size:14px}
+.cr .mv-end.good{border-top:1px solid var(--line);padding-top:12px}
+.cr .mv-end.good b{color:var(--good)}
+.cr .mv-end.bad b{color:var(--bad)}
+.cr .plan .row{margin-top:8px}
+.cr .slot-note{margin:0 0 10px}
+.cr .slot-note b{color:var(--accent)}
+.cr .ess-pick{flex-wrap:wrap;margin-top:8px}
+.cr .ess-pick select{max-width:100%;font-size:12px;padding:3px 6px}
+@media (max-width:560px){.cr .mv{grid-template-columns:26px minmax(0,1fr);gap:0 10px}.cr .mv-n{width:26px;height:26px;font-size:13px}.cr .mv-c{grid-column:2;padding-top:4px}.cr .mv-end{padding-left:36px}}

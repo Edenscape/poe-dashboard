@@ -81,6 +81,16 @@
     // has no Bloodforged suffix pool either.
     const FORGE_TIERS = [{ label: 'Forgemark', floor: 1, maxIlvl: 64 }, { label: 'Greater Forgemark', floor: 35, maxIlvl: null }, { label: 'Perfect Forgemark', floor: 50, maxIlvl: null }];
     for (const op of OPS.values()) if (op.kind === 'forgemark') op.label = FORGE_TIERS[op.forgeTier].label;
+    // Upgrading Forgemarks (item level 35 and under): the marked mod goes up one tier and comes back fractured. poe2brain's
+    // operator list has no row for them, so they are described here, on the same item types as the basic Forgemarks.
+    for (const [nm, like] of [['Sanguar Resin', 'Crimson Iron'], ['Sanguar Thread', 'Scarlet Hide'], ['Sanguar Oil', 'Vermilion Gold']])
+      if (!OPS.has(nm) && OPS.has(like)) OPS.set(nm, { id: nm.toLowerCase().replace(' ', '_'), name: nm, kind: 'forge_up', from: ['rare'], maxIlvl: 35, floor: 1, forced: {}, slugs: OPS.get(like).slugs });
+    function upgradeOpFor(slug) { return [...OPS.values()].find(o => o.kind === 'forge_up' && o.slugs.includes(slug)) || null; }
+    // One crafted modifier per item (0.5.0): an essence, a Perfect or corrupted essence and an alloy all use the same slot, and the
+    // game refuses a second one while the first is on the item. Taking that mod off (or reforging it) frees the slot.
+    const isEssence = name => { const o = OPS.get(name); return !!o && (o.kind === 'regular_essence' || o.kind === 'perfect_essence_or_alloy'); };
+    const craftedIdx = state => state.mods.findIndex(x => x.cr);
+    const hasCrafted = state => craftedIdx(state) >= 0;
     /** Forgemark operators (tiers 0..2, cheapest first) that exist for a pool group. */
     function forgeOpsFor(slug) {
       return [...OPS.values()].filter(o => o.kind === 'forgemark' && o.slugs.includes(slug)).sort((a, b) => a.forgeTier - b.forgeTier);
@@ -333,9 +343,14 @@
       }
       return best;
     }
+    /** The next tier up of a modifier, even one this item level cannot roll; the same mod when it is already the best. */
+    function tierUp(state, m) {
+      const up = G[state.slug].pools.normal.filter(r => r.fam === m.fam && r.side === m.side && r.lvl > m.lvl).sort((a, b) => a.lvl - b.lvl);
+      return up[0] || m;
+    }
     // ---------- transitions (port of sample_transition) ----------
     /** returns {state, ok}. want = Set of mod ids that satisfy a target (used by desecration reveal choice). */
-    function applyOp(state, opName, omenNames, rng, want) {
+    function applyOp(state, opName, omenNames, rng, want, part) {
       if (opName === REVEAL_OP) {
         const ri = state.mods.findIndex(isUnrevealed);
         if (ri < 0) return { state, ok: false, why: 'nothing to reveal' };
@@ -411,18 +426,20 @@
           return { state: n, ok: true };
         }
         case 'regular_essence': {
+          if (hasCrafted(state)) return { state, ok: false, why: 'already has an essence or alloy modifier' };
           const forced = forcedMod(n, op);
           if (!forced || !canApplyForced(n, forced, 'rare')) return { state, ok: false, why: 'cannot apply forced mod' };
-          n.rarity = 'rare'; n.mods.push(mk(forced)); return { state: n, ok: true };
+          n.rarity = 'rare'; n.mods.push(mk(forced, { cr: true })); return { state: n, ok: true };
         }
         case 'perfect_essence_or_alloy': {
+          if (hasCrafted(state)) return { state, ok: false, why: 'already has an essence or alloy modifier' };
           const forced = forcedMod(n, op); if (!forced) return { state, ok: false, why: 'not for this base' };
           const rem = removableIdx(n, { side: fl.side }).filter(i => {
             const sub = cloneState(n); sub.mods.splice(i, 1); return canApplyForced(sub, forced, 'rare');
           });
           if (!rem.length) return { state, ok: false, why: 'forced mod cannot fit' };
           n.mods.splice(rem[Math.floor(rng() * rem.length)], 1);
-          n.mods.push(mk(forced)); return { state: n, ok: true };
+          n.mods.push(mk(forced, { cr: true, fr: op.name === 'Essence of the Breach' })); return { state: n, ok: true };
         }
         case 'fracture': {
           const idx = []; for (let i = 0; i < n.mods.length; i++) if (!n.mods[i].de) idx.push(i);
@@ -434,13 +451,19 @@
         case 'forgemark': {
           if (op.slugs && !op.slugs.includes(state.slug)) return { state, ok: false, why: 'wrong item class' };
           if (n.mods.some(x => x.fr)) return { state, ok: false, why: 'item already has a fractured modifier' };
-          const keep = want || new Set();
-          const b = forgeBest(n, floor, keep, keep);
+          const keep = want || new Set(), ci = craftedIdx(n);
+          const b = part === 'free' ? (ci >= 0 ? { idx: ci } : null) : forgeBest(n, floor, keep, keep);
           if (!b) return { state, ok: false, why: 'no unprotected modifier to replace' };
           n.mods.splice(b.idx, 1);
           const m = pickEl(n, { floor }, rng);
           if (!m) return { state, ok: false, why: 'no legal reveal' };
           n.mods.push(mk(m, { fr: true })); return { state: n, ok: true };
+        }
+        case 'forge_up': {   // only planned on the essence mod: it goes up a tier, is fractured, and no longer uses the essence slot
+          const ci = craftedIdx(n);
+          if (op.slugs && !op.slugs.includes(state.slug)) return { state, ok: false, why: 'wrong item class' };
+          if (ci < 0 || n.mods.some(x => x.fr)) return { state, ok: false, why: 'nothing to upgrade, or already reforged' };
+          n.mods[ci] = mk(tierUp(n, n.mods[ci].m), { fr: true }); return { state: n, ok: true };
         }
         case 'desecration_bone': {
           if (op.slugs && !op.slugs.includes(state.slug)) return { state, ok: false, why: 'wrong item class' };
@@ -633,7 +656,7 @@
           if (h) {
             const t = h[1];
             hint = { side: /Prefix/i.test(t) ? PREFIX : /Suffix/i.test(t) ? SUFFIX : null,
-              desecrated: /Desecrated/i.test(t), fractured: /Fractured/i.test(t),
+              desecrated: /Desecrated/i.test(t), crafted: /Crafted/i.test(t), fractured: /Fractured/i.test(t),
               implicit: /Implicit|Enchant|Rune/i.test(t) && !/Modifier/i.test(t) || /Implicit Modifier/i.test(t),
               tier: (/Tier:\s*(\d+)/i.exec(t) || [])[1] ? +(/Tier:\s*(\d+)/i.exec(t))[1] : null };
             continue;
@@ -651,6 +674,7 @@
         const { l, hint: hh } = cand[i];
         const fractured = pendingFrac.test(l) || !!(hh && hh.fractured);
         const desec = pendingDes.test(l) || !!(hh && hh.desecrated);
+        const crafted = /\(crafted\)/i.test(l) || !!(hh && hh.crafted);
         const clean = l.replace(/\s*\((fractured|desecrated|crafted)\)\s*/gi, ' ').replace(/\s+—.*$/, '').trim();
         if (/unrevealed/i.test(clean)) { info.mods.push({ placeholder: true, m: null, de: true, fr: false, text: clean, side: /prefix/i.test(clean) || (hh && hh.side === PREFIX) ? PREFIX : /suffix/i.test(clean) || (hh && hh.side === SUFFIX) ? SUFFIX : null }); i++; continue; }
         const key = normTemplate(clean); const cands = idx.get(key);
@@ -678,7 +702,8 @@
         // prefer the 'normal' twin of an essence-pool row so family/tier info is canonical
         let mm = bestM;
         if (mm.p === 'essence') { const tw = (G[info.slug].byId.get(mm.id) || []).find(r => r.p === 'normal'); if (tw) mm = tw; }
-        info.mods.push({ m: mm, fr: fractured, de: desec || mm.p === 'desecrated', text: clean });
+        // a mod that only essences or alloys can give is one, tagged or not (a fractured one may have been reforged since)
+        info.mods.push({ m: mm, fr: fractured, de: desec || mm.p === 'desecrated', cr: crafted || (!fractured && (mm.p === 'essence' || (mm.p === 'perfect_essence' && bestD < 1.75))), text: clean });
         i += bestSpan;
       }
       info.quality = qualityOf(text, info.slug);
@@ -696,7 +721,7 @@
       cfg = cfg || {};
       const mods = [];
       for (const x of info.mods) {
-        if (x.m) mods.push({ m: x.m, fr: !!x.fr, de: !!x.de });
+        if (x.m) mods.push({ m: x.m, fr: !!x.fr, de: !!x.de, cr: !!x.cr });
         else if (x.placeholder) mods.push({ m: unrevealedMod(x.side || cfg.unrevealedSide || SUFFIX), fr: false, de: true });
       }
       const st = { slug: info.slug, base: info.base, ilvl: info.ilvl, rarity: info.rarity === 'magic' ? 'magic' : info.rarity === 'normal' ? 'normal' : 'rare', mods, quality: info.quality || null };
@@ -764,6 +789,7 @@
       else if (p.opener && p.opener.startsWith('ess:')) { add('open', TIER_NAMES.transmute[0]); add('open', p.opener.slice(4)); }
       if (p.fracture) add('frac', 'Fracturing Orb');
       if (p.forcedOp && p.cryst) add('prep', TIER_NAMES.exalt[p.t], np && !np.exalt.length ? [] : ['Omen of Sinistral/Dextral Exaltation'], 'only if there is no junk mod yet: adds one on the side away from the target');
+      if (p.free) add('free', p.free.op, p.free.annul ? om(np && np.annul, 'Omen of Sinistral/Dextral Annulment') : [], p.free.up ? 'on the essence mod: up a tier, fractured, and the slot is free again' : p.free.annul ? 'takes the essence mod off, so its slot is free again' : 'on the essence mod: swaps it for a fractured one, so its slot is free again');
       if (p.forcedOp) add('forced', p.forcedOp, p.cryst ? om(np && np.cryst, 'Omen of Sinistral/Dextral Crystallisation') : [], 'removes a random ' + (p.cryst && np && np.cryst.length === 1 ? (np.cryst[0] === OM.sinCryst ? 'prefix' : 'suffix') : p.cryst && !(np && U && !np.cryst.length) ? 'mod on the omen\'s side' : 'mod') + ' and adds the target mod');
       if (p.blk) add('blk', 'Exalted Orb', [np && np.fill ? np.fill : 'Omen of Sinistral/Dextral Exaltation'], 'blocking: fills the side you want nothing on');
       if (p.cat) add('cat', TIER_NAMES.exalt[p.t], p.catN ? [CAT_OMEN, p.catN + ' × ' + p.cat] : [CAT_OMEN], p.catN ? 'the catalysts go on first; one orb' : 'uses the ' + p.cat + ' quality already on it; one orb');
@@ -777,6 +803,7 @@
       if (!U) return parts;
       const at = k => U.k[k].at / U.k[k].runs;
       const L = parts.filter(x => useOf(U, x.k) && (x.k !== 'open' || U.k.open.ops[x.op])).map((x, i) => ({ x, i })).sort((a, b) => at(a.x.k) - at(b.x.k) || a.i - b.i).map(o => o.x);
+      const pi = L.findIndex(x => x.k === 'prep'), fi = L.findIndex(x => x.k === 'forced'); if (pi > fi && fi >= 0) L.splice(fi, 0, L.splice(pi, 1)[0]);   // the spare mod always goes on first
       for (const x of L) x.share = U.k[x.k].runs / U.N;
       return L.length ? L : parts;
     }
@@ -789,7 +816,8 @@
       const d = p.desec && !p.desec.reveal ? p.desec : null;
       if (ex.omens && (p.sided || p.blk || p.dbl || p.cat || p.cryst || p.whittle || p.erase || p.fix === 'annul' || (p.desec && (p.desec.echoes || (d && (d.sided || d.boss || d.reset)))))) return false;
       if (ex.desec && d) return false;
-      if (ex.forge && p.forge != null) return false;
+      if (ex.forge && (p.forge != null || (p.free && !p.free.annul))) return false;
+      if (ex.omens && p.free && p.free.sided) return false;
       if (ex.essence && ((p.opener && p.opener.startsWith('ess:')) || p.forcedOp)) return false;
       if (ex.fracture && p.fracture) return false;
       if (ex.chaos && p.fix === 'chaos') return false;
@@ -800,7 +828,7 @@
       const out = omenGuess(p, state, targets); if (!U) return out;
       const got = (ks, l) => l.filter(n => ks.some(k => useOf(U, k) && U.k[k].omens[n] >= RARE_STEP * U.N)), has = (k, n) => got([k], [n]).length > 0;
       out.exalt = got(['fill', 'prep', 'cat'], [OM.sinExalt, OM.dexExalt]); out.necro = got(['desec'], [OM.sinNecro, OM.dexNecro]); out.cryst = got(['forced'], [OM.sinCryst, OM.dexCryst]);
-      out.erase = got(['fix'], [OM.sinErase, OM.dexErase]); out.annul = got(['fix'], [OM.sinAnnul, OM.dexAnnul]); out.whittle = has('fix', OM.whittling);
+      out.erase = got(['fix'], [OM.sinErase, OM.dexErase]); out.annul = got(['fix', 'free'], [OM.sinAnnul, OM.dexAnnul]); out.whittle = has('fix', OM.whittling);
       out.fill = got(['blk'], [OM.sinExalt, OM.dexExalt])[0] || null; if (!useOf(U, 'blk')) out.fillSide = null;
       out.dbl = has('fill', DBL_OMEN); if (!useOf(U, 'cat')) { out.cat = null; out.catN = 0; }
       out.light = has('desec', OM.light); if (!useOf(U, 'desec')) { out.boss = null; out.echoes = false; out.bossTargets = []; }
@@ -816,6 +844,7 @@
       if (p.blk) { out.fillSide = blockSide(miss); out.fill = out.fillSide && sideOmen('exalt', out.fillSide); }
       if (p.fix === 'chaos') { out.whittle = !!p.whittle; if (p.erase) out.erase = all.map(sd => sideOmen('erase', sd)); }
       if (p.fix === 'annul') out.annul = all.map(sd => sideOmen('annul', sd));
+      if (p.free && p.free.sided && hasCrafted(state)) out.annul = [sideOmen('annul', state.mods[craftedIdx(state)].m.side)];
       if (p.cryst) {  // the removal goes to the side holding junk: usually the side with fewer targets
         const nP = targets.filter(t => t.side === PREFIX).length, nS = targets.filter(t => t.side === SUFFIX).length;
         out.cryst = [sideOmen('cryst', nP <= nS ? PREFIX : SUFFIX)];
@@ -883,7 +912,12 @@
       // with a Crystallisation omen pointing the removal at the side that has junk (on the forced mod's side if that is full).
       if (p.forcedOp) {
         const fop = OPS.get(p.forcedOp), fm = fop && forcedMod(state, fop);
-        if (fm && miss.some(t => t.ids.has(fm.id))) {
+        if (fm && miss.some(t => t.ids.has(fm.id)) && hasCrafted(state)) {
+          // the one essence slot is taken: free it if this route does that, otherwise this mod can only come from the other orbs
+          const x = state.mods[craftedIdx(state)], locked = state.mods.some(y => y.fr);
+          if (p.free && p.free.annul) { if (!x.fr) return { op: p.free.op, omens: p.free.sided && removeOmenNeeded(state, x.m.side) ? [sideOmen('annul', x.m.side)] : [], k: 'free' }; }
+          else if (p.free && !locked) return { op: p.free.op, omens: [], k: 'free' };
+        } else if (fm && miss.some(t => t.ids.has(fm.id))) {
           const junk = sd => state.mods.filter(x => !x.fr && x.m.side === sd && !targets.some(t => t.ids.has(x.m.id))).length;
           const [mp, ms] = maxSlots(state, 'rare'); const [pc, sc] = counts(state);
           const full = fm.side === PREFIX ? pc >= mp : sc >= ms;
@@ -980,7 +1014,7 @@
         if (allSatisfied(s, ctx.targets)) return { success: true, cost, steps, state: s, trail };
         const a = policy(p, ctx, s); if (!a) break;
         const c = opCost(a.op, a.omens); if (c == null) return { success: false, cost, steps, state: s, trail, unpriced: true };
-        const r = applyOp(s, a.op, a.omens, rng, ctx.want);
+        const r = applyOp(s, a.op, a.omens, rng, ctx.want, a.k);
         if (!r.ok) break;
         if (U) noteUse(U, seen, stepKind(p, s, a), a, steps);
         cost += c; steps++; if (trail.length < 40) trail.push(a); s = r.state;
@@ -1102,12 +1136,24 @@
         if (op.kind !== 'perfect_essence_or_alloy' || !op.forced || !op.forced[slug] || P(op.name) == null) continue;
         const fm = forcedMod({ slug, base: state.base, mods: [] }, op);
         if (!fm || !targets.some(t => t.ids.has(fm.id))) continue;
-        for (const o of openers) for (const t of [0, 1]) for (const cryst of (crystOk ? [false, true] : [false])) {
-          const p = { opener: o.opener, to: o.to || 0, t, tc: 0, sided: false, fix: 'none', whittle: false, erase: false, fracture: false, desec: desecOptions[0], forcedOp: op.name, cryst };
+        for (const o of openers) for (const free of freeWays(state, targets, o.opener)) for (const t of [0, 1]) for (const cryst of (crystOk ? [false, true] : [false])) {
+          const p = { opener: o.opener, to: o.to || 0, t, tc: 0, sided: false, fix: 'none', whittle: false, erase: false, fracture: false, desec: desecOptions[0], forcedOp: op.name, cryst, free };
           if (!allowedRoute(p, opts && opts.exclude)) continue;
           p.name = strategyName(p); out.push(p);
         }
       }
+      return out;
+    }
+    /** How a route can come to use an alloy or Perfect Essence: [null] when the essence slot is free, otherwise each way to free it. */
+    function freeWays(state, targets, opener) {
+      const first = !!opener && opener.startsWith('ess:'), ci = craftedIdx(state);
+      if (!first && ci < 0) return [null];
+      const out = [], x = ci >= 0 ? state.mods[ci] : null, wanted = first || (x && targets.some(t => t.ids.has(x.m.id))), locked = state.mods.some(y => y.fr);
+      const ok = o => o && P(o.name) != null && !(o.maxIlvl != null && state.ilvl > o.maxIlvl);
+      const up = upgradeOpFor(state.slug);
+      if (wanted) { if (!locked && ok(up)) out.push({ op: up.name, up: true }); return out; }
+      if (!locked) for (const o of forgeOpsFor(state.slug)) if (ok(o)) out.push({ op: o.name });
+      if (!x.fr) { out.push({ op: 'Orb of Annulment', annul: true }); if (P(sideOmen('annul', x.m.side)) != null && removeOmenNeeded(state, x.m.side)) out.push({ op: 'Orb of Annulment', annul: true, sided: true }); }
       return out;
     }
     function ctx_desecHas(slug, t) {
@@ -1522,12 +1568,12 @@
       const want = wantSet(targets); const miss = missingTargets(state, targets);
       const missIds = wantSet(miss);
       const cost = opCost(action.op, action.omens);
-      const hit = stepHitProb(state, action.op, action.omens, missIds, want);
-      const out = { cost, hit, op: action.op, omens: (action.omens || []).filter(o => !/^0 × /.test(o)) };
+      const hit = action.k === 'free' || isEssence(action.op) ? null : stepHitProb(state, action.op, action.omens, missIds, want);
+      const out = { k: action.k, cost, hit, op: action.op, omens: (action.omens || []).filter(o => !/^0 × /.test(o)) };
       const fop = OPS.get(action.op);
-      if (fop && fop.kind === 'forgemark') {
-        const b = forgeBest(state, fop.floor || 1, missIds, want);
-        if (b) { const x = state.mods[b.idx]; out.victim = x.text || x.m.txt || x.m.fam; out.victimSide = x.m.side; }
+      if (fop && (fop.kind === 'forgemark' || fop.kind === 'forge_up')) {
+        const b = action.k === 'free' ? { idx: craftedIdx(state) } : forgeBest(state, fop.floor || 1, missIds, want);
+        if (b && state.mods[b.idx]) { const x = state.mods[b.idx]; out.victim = x.text || x.m.txt || x.m.fam; out.victimSide = x.m.side; out.victimIdx = b.idx; }
       }
       return out;
     }
@@ -1695,7 +1741,7 @@
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, parseItem, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
       detectSlug, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, modPoolTable, familyList,
-      rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost, removableIdx, omenFlags, maxSlots, counts, missingTargets,
+      rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, omenFlags, maxSlots, counts, missingTargets,
     };
   }
 

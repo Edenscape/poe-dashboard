@@ -73,7 +73,7 @@ const MARKUP = `
           <label class="chk"><input type="checkbox" id="x-omens"><span>Omens</span></label>
           <label class="chk"><input type="checkbox" id="x-desec"><span>Desecration</span></label>
           <label class="chk"><input type="checkbox" id="x-forge"><span>Forgemarks</span></label>
-          <label class="chk"><input type="checkbox" id="x-essence"><span>Essences</span></label>
+          <label class="chk"><input type="checkbox" id="x-essence"><span>Essences and alloys</span></label>
           <label class="chk"><input type="checkbox" id="x-fracture"><span>Fracturing</span></label>
         </fieldset>
         <p class="note"><b>Worth crafting from:</b> the smallest average profit worth your time. Routes under it, or with a margin below 15% of what you put in, are not listed. <b>Sell only from:</b> below this the advice is to vendor. <b>Worth now</b> is also the price of a replacement when an attempt fails.</p>
@@ -301,9 +301,11 @@ Unrevealed Prefix Modifier (desecrated)
       h += '<div class="scroll"><table class="it-mods"><tbody>';
       for (const x of INFO.mods) {
         if (!x.m) { h += `<tr><td>${esc(x.text)}</td><td>?</td><td><span class="pill warn">unrevealed</span></td></tr>`; continue; }
-        h += `<tr><td>${sideTag(x.m.side)} ${modLabel(x)}</td><td class="num">T${x.m.tier}</td><td>${x.fr ? '<span class="pill acc">fractured</span> ' : ''}${x.de ? '<span class="pill">desecrated</span> ' : ''}${sat(x) ? '<span class="pill good">target</span>' : ''}</td></tr>`;
+        h += `<tr><td>${sideTag(x.m.side)} ${modLabel(x)}</td><td class="num">T${x.m.tier}</td><td>${x.fr ? '<span class="pill acc">fractured</span> ' : ''}${x.de ? '<span class="pill">desecrated</span> ' : ''}${x.cr ? '<span class="pill acc" title="From an essence or alloy. An item can hold one at a time">essence slot</span> ' : ''}${sat(x) ? '<span class="pill good">target</span>' : ''}</td></tr>`;
       }
       h += '</tbody></table></div>';
+      // the copied text may not say which mod came from an essence, so it can be set by hand
+      if (STATE && STATE.rarity === 'rare' && !INFO.corrupted) { const ci = INFO.mods.findIndex(x => x.cr); h += `<label class="f inline ess-pick">Essence or alloy mod on it <select id="it-ess"><option value="-1">None</option>${INFO.mods.map((x, i) => (x.m ? `<option value="${i}"${i === ci ? ' selected' : ''}>${esc(x.text)}</option>` : '')).join('')}</select></label>`; }
     } else h += '<p class="note">No explicit modifiers yet.</p>';
     if (INFO.mods.some(x => !x.m)) {
       const rv = S.reveal || {}; const noSide = INFO.mods.some(x => !x.m && !x.side);
@@ -417,69 +419,127 @@ Unrevealed Prefix Modifier (desecrated)
     'Omen of the Blackblooded': 'the next Desecration guarantees a Kurgal modifier',
     'Omen of Abyssal Echoes': 'lets you reroll the three Well of Souls reveal options once'
   };
-  const oneOf = a => a.join(' or ');
-  function omensBlock(np) {
-    const l = omenList(np); if (!l.length) return '';
-    return `<p class="note" style="margin:8px 0 2px">Omens this route uses:</p><ul class="omens">${np.cat && np.catN ? `<li><b>${np.catN} × ${esc(np.cat)}</b> · ${ENG.price(np.cat) == null ? 'no price' : money(np.catN * ENG.price(np.cat))}</li>` : ''}${l.map(n => { const pr = ENG.price(n); return `<li><b>${esc(n)}</b> · ${pr == null ? 'no price' : money(pr)} · ${esc(OMEN_FX[n] || '')}</li>`; }).join('')}</ul>`;
-  }
-  function missBySide() {
-    const out = { prefix: [], suffix: [] };
-    if (!STATE) return out;
-    for (const t of ENG.missingTargets(STATE, TARGETS)) out[t.side].push(nameOf(t.fam, STATE.slug));
-    return out;
-  }
   function omenList(np) {
     if (!np) return [];
     const l = [].concat(np.fill ? [np.fill] : [], np.necro, np.boss ? [np.boss] : [], np.echoes ? ['Omen of Abyssal Echoes'] : [], np.light ? ['Omen of Light'] : [], np.exalt, np.dbl ? [PoE2Craft.DBL_OMEN] : [], np.cat ? [PoE2Craft.CAT_OMEN] : [], np.whittle ? ['Omen of Whittling'] : [], np.erase, np.annul, np.cryst || []);
     return [...new Set(l)];
   }
-  /** The written steps. U = what the simulation did on this item (r.used): steps it never needed are left out and the rest follow its order. */
-  function describePolicy(p, state, np, U) {
-    const T = PoE2Craft.TIER_NAMES; const L = []; const out = { k: '', push(s) { L.push({ k: this.k, s }); } }; const used = k => !U || ENG.useOf(U, k); const ms = missBySide();
-    const blockTip = ' If none is, take the junk mod from the most common group, and never a low roll of a mod you want: only one mod of a group fits on an item, so it blocks the rest.';
-    const sideWhile = (names, kind) => names.map(n => { const side = /Sinistral/.test(n) ? 'prefix' : 'suffix'; return `${n}${ms[side].length ? ` while a ${side} target (${ms[side].join(', ')}) is still missing` : ''}`; }).join('; ');
-    out.k = 'open';
-    if (state.rarity === 'normal') {
-      if (p.opener === 'alch') out.push('Orb of Alchemy to make it rare with 4 mods.');
-      else if (p.opener && p.opener.startsWith('ess:')) out.push(`${T.transmute[0]}, then ${p.opener.slice(4)} to force its mod and make it rare.`);
-      else out.push(`${T.transmute[p.to]}, ${T.augment[p.to]} if a slot is empty, then ${T.regal[p.to]} to make it rare.`);
-    } else if (state.rarity === 'magic') {
-      if (p.opener && p.opener.startsWith('ess:')) out.push(`${p.opener.slice(4)} to make it rare with a forced mod.`);
-      else out.push(`${T.augment[p.to]} if a slot is empty, then ${T.regal[p.to]} to make it rare.`);
+  const rangeTxt = t => String(t || '').replace(/\n/g, ' / ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2');
+  const shortGoal = t => goalName(t).replace(/ \u2014 need .*$/, '').replace(/ \((T1|T\d+ or better)\)$/, '').replace(/; /g, ' with ');
+  /** What an essence or alloy adds to this item, in words. */
+  function forcedTxt(name) { const op = ENG.OPS.get(name); let m = null; try { m = op && ENG.forcedMod(STATE, op); } catch (e) { m = null; } return m ? rangeTxt(m.txt) : 'its own mod'; }
+  /** What one omen does, plus when it applies if the route switches between two of them. */
+  function omenLine(n, kind) {
+    const alt = kind && kind.length > 1, side = /Sinistral/.test(n) ? 'prefix' : 'suffix';
+    const when = /Crystallisation/.test(n) ? `if the mod you can spare is a ${side}` : `while a ${side} is still missing`;
+    return { n, alt, fx: (alt ? when + ': ' : '') + (OMEN_FX[n] || '') };
+  }
+  /** The route as separate moves, one orb or one visit each: {k, use, on, omens:[{n,fx}], when, gets, then, slot, cost, share}.
+   *  U = what the simulation did on this item (r.used): moves it never needed are left out and the rest follow its order. */
+  function planMoves(p, state, np, U) {
+    const T = PoE2Craft.TIER_NAMES, L = []; np = np || {}; let k = '';
+    const used = x => !U || ENG.useOf(U, x), did = op => !U || !U.k.open || !!U.k.open.ops[op];
+    const push = o => L.push(Object.assign({ k, omens: [] }, o));
+    const miss = ENG.missingTargets(state, TARGETS), sure = [p.opener && p.opener.startsWith('ess:') ? p.opener.slice(4) : null, p.forcedOp].filter(Boolean).map(n => (ENG.forcedMod(state, ENG.OPS.get(n)) || {}).id);
+    // a mod an essence or alloy guarantees is not something to look for in the random steps
+    const rest = miss.filter(t => !sure.some(i => t.ids.has(i))), list = (rest.length ? rest : miss).map(shortGoal).join(' or ');
+    const om = l => (l || []).map(n => omenLine(n, l)), junkEx = 'a mod you do not want';
+    const ess = op => ({ slot: true, gets: `Adds ${forcedTxt(op)}, guaranteed` });
+    k = 'open';
+    if (state.rarity === 'normal' || state.rarity === 'magic') {
+      const es = p.opener && p.opener.startsWith('ess:') ? p.opener.slice(4) : null;
+      if (p.opener === 'alch') push({ use: 'Orb of Alchemy', gets: 'The item turns rare with 4 random mods.' });
+      else {
+        const tr = es ? T.transmute[0] : T.transmute[p.to];
+        if (state.rarity === 'normal') push({ use: tr, gets: es ? 'The item turns magic. Essences only work on a magic item.' : 'The item turns magic with 1 random mod.' });
+        if (es) push(Object.assign({ use: es }, ess(es), { gets: `Adds ${forcedTxt(es)}, guaranteed, and turns the item rare.` }));
+        else {
+          if (did(T.augment[p.to])) push({ use: T.augment[p.to], when: 'Only if it has 1 mod', gets: 'Adds a second random mod.' });
+          push({ use: T.regal[p.to], gets: 'The item turns rare and gains a random mod.' });
+        }
+      }
     }
-    out.k = 'frac'; if (p.fracture) out.push('Once it has 4 or more mods including a target, Fracturing Orb to lock one in.');
-    out.k = 'desec';
-    if (p.desec && p.desec.reveal) {
-      out.push(`Reveal the desecrated modifier at the Well of Souls and take a target if one is among the three offered.${p.desec.echoes ? ' Use Omen of Abyssal Echoes: if none of the three is a target, it lets you reroll the options once.' : ''}`);
-    } else if (p.desec) {
-      const bits = [];
-      if (np && np.necro.length) bits.push(sideWhile(np.necro));
-      else if (p.desec.sided) bits.push('Omen of Sinistral Necromancy (prefix) or Omen of Dextral Necromancy (suffix)');
-      const BN = p.desec.boss ? p.desec.boss[0].toUpperCase() + p.desec.boss.slice(1) : '';
-      if (p.desec.boss) bits.push(PoE2Craft.BOSS_OMEN[p.desec.boss]);
-      if (p.desec.echoes) bits.push('Omen of Abyssal Echoes');
-      const bossNote = p.desec.boss ? ` ${PoE2Craft.BOSS_OMEN[p.desec.boss]} guarantees an ${BN} modifier${np && np.bossTargets.length ? ' (' + np.bossTargets.map(t => nameOf(t.fam, state.slug)).join(', ') + ' can only come from the abyss pool)' : ''}.` : '';
-      const echoNote = p.desec.echoes ? ' Omen of Abyssal Echoes lets you reroll the three reveal options once if none of them is a target.' : '';
-      out.push(`Desecrate with ${p.desec.bone}${bits.length ? ' + ' + bits.join(' + ') : ''}, then reveal at the Well of Souls and take a target if one is among the three offered.${blockTip}${bossNote}${echoNote} An item can hold only one bone-desecrated modifier.${p.desec.reset ? ' If the reveal is useless, remove it with Orb of Annulment + Omen of Light (Light makes the Annulment remove only the desecrated modifier) and try again.' : ''}`);
+    k = 'frac'; if (p.fracture) push({ use: 'Fracturing Orb', when: 'Once it has 4 or more mods and one of them is a mod you want', gets: 'Locks one random mod for good, so later orbs cannot remove it.' });
+    k = 'desec';
+    const pickOne = `Take ${list || 'a wanted mod'} if it is one of the three offered.`;
+    const block = ' If not, take the one from the most common group, but never a low roll of a mod you want: it would block the good one.';
+    if (p.desec && p.desec.reveal) push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne });
+    else if (p.desec) {
+      const l = [].concat(np.necro || []), oms = om(l).concat(p.desec.boss ? om([PoE2Craft.BOSS_OMEN[p.desec.boss]]) : []);
+      push({ use: p.desec.bone, omens: oms, gets: 'Adds one hidden desecrated mod. An item can only ever hold one.' });
+      push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne + block, then: p.desec.reset && np.light !== false ? 'Useless reveal? Turn on Omen of Light, use an Orb of Annulment (it removes only that mod), and do the last step again.' : '' });
+    }
+    if (p.free) {
+      k = 'free'; const x = state.mods[ENG.craftedIdx(state)], nm = x ? rangeTxt(x.m.txt) : 'the essence mod';
+      if (p.free.annul) push({ use: p.free.op, omens: om(np.annul), gets: `You are after ${nm} coming off, which frees the essence slot.`, then: 'It took another mod instead? Use another one, unless a mod you want is gone.' });
+      else {
+        push({ use: p.free.op, on: 'on the essence mod', gets: p.free.up ? 'Marks the essence mod to go up a tier.' : `Marks ${nm} to be replaced.` });
+        push({ use: 'Reforge', on: 'at the Reforging Bench', free: true, gets: (p.free.up ? 'The mod goes up a tier and is locked in for good.' : 'A random locked (fractured) mod takes its place.') + ' The essence slot is free again. This works once per item.' });
+      }
     }
     if (p.forcedOp) {
-      const cr = (np && np.cryst) || [], sd = !p.cryst || cr.length !== 1 ? null : /Sinistral/.test(cr[0]) ? 'prefix' : 'suffix';
-      const wanted = TARGETS.filter(t => ENG.targetSatisfied(state, t) && (!sd || t.side === sd)).length;
-      out.k = 'prep'; if (p.cryst) out.push(`If there is no junk mod to give up yet, add one first: ${T.exalt[p.t]}${np && np.exalt.length ? ' + ' + oneOf(np.exalt) : ''}, so it lands away from the target.`);
-      out.k = 'forced'; out.push(`Use ${p.forcedOp}${p.cryst && np && np.cryst.length ? ' + ' + oneOf(np.cryst) : ''}. It removes ${sd ? 'one random ' + sd : cr.length ? 'one random mod on the side the omen names' : 'one random mod'}, then adds the target mod for certain.${wanted ? ` The risk is that it takes ${wanted === 1 ? 'the wanted ' + (sd || 'mod') : 'one of the ' + wanted + (sd ? ' wanted ' + (sd === 'prefix' ? 'prefixes' : 'suffixes') : ' wanted mods')} you already have.` : ''}`);
+      const cr = np.cryst || [], sd = !p.cryst || cr.length !== 1 ? null : /Sinistral/.test(cr[0]) ? 'prefix' : 'suffix';
+      const wanted = TARGETS.filter(t => ENG.targetSatisfied(state, t) && (!sd || t.side === sd) && !state.mods.some(x => t.ids.has(x.m.id) && (x.fr || (x.cr && p.free && p.free.up)))).length;
+      k = 'prep'; if (p.cryst) push({ use: T.exalt[p.t], omens: om(np.exalt), when: 'Only if there is no unwanted mod to give up', gets: 'Adds a throwaway mod, so the next step has something to remove.' });
+      k = 'forced'; push(Object.assign({ use: p.forcedOp }, ess(p.forcedOp), { omens: om(cr), gets: `Removes one random ${sd || 'mod'}, then adds ${forcedTxt(p.forcedOp)}, guaranteed.`, then: wanted ? `Risk: it can take ${wanted === 1 ? 'the ' + (sd || 'mod') + ' you want' : 'one of the ' + wanted + ' ' + (sd === 'prefix' ? 'prefixes' : sd === 'suffix' ? 'suffixes' : 'mods') + ' you want'}.` : '' }));
     }
-    out.k = 'cat'; if (p.cat) out.push(`${p.catN ? `Use ${p.catN} ${p.cat}${p.catN > 1 ? 's' : ''} ${state.rarity === 'normal' ? 'while the item is still white (each adds 5%, against 1% on a rare)' : state.rarity === 'magic' ? 'while it is still magic (each adds 2%, against 1% on a rare)' : 'on it'}, for 20% quality.` : `It already has the ${p.cat} quality.`} Then one ${T.exalt[p.t]} + ${PoE2Craft.CAT_OMEN}: that quality is spent to favour the matching mods. How strongly is not published, so these odds use poe2brain's estimate (twice as likely).`);
-    out.k = 'blk'; if (p.blk) out.push(`Block first: fill the open ${np && np.fillSide ? np.fillSide : 'other-side'} slots with plain Exalted Orbs${np && np.fill ? ' + ' + np.fill : ''}. With that side full, every better orb after it has to land on the side you want, with no omen.`);
-    out.k = 'fill'; out.push(`Fill open slots with ${T.exalt[p.t]}${p.sided && !(np && !np.exalt.length) ? ' + ' + (np && np.exalt.length ? sideWhile(np.exalt) : 'Omen of Sinistral Exaltation (prefix) or Omen of Dextral Exaltation (suffix)') : ''}${p.dbl && !(np && !np.dbl) ? ' + ' + PoE2Craft.DBL_OMEN + ' while two slots are open (one orb, two mods)' : ''} until every target mod is on.`);
-    out.k = 'forge'; if (p.forge != null) { const fl = ENG.FORGE_TIERS[p.forge].floor; out.push(`When the item is full and a target is still missing, once: ${p.forgeName} on the junk mod that gives the best odds (never a mod you need), then reveal at the Reforging Bench. The replacement is a FRACTURED mod drawn from the normal pool${fl > 1 ? ' (only mods of level ' + fl + '+)' : ''}; it is permanent, and an item with a fractured mod cannot take another Forgemark. The bench fee is not included.`); }
-    out.k = 'fix';
-    if (p.fix === 'chaos') out.push(`If the item is full and a target is still missing, one gamble: ${T.chaos[p.tc]}${p.whittle ? ' + Omen of Whittling (removes the lowest-level modifier)' : ''}${p.erase ? ' + ' + (np && np.erase.length ? oneOf(np.erase) + ' (removes only a prefix or suffix, aimed at the full side)' : 'Omen of Sinistral Erasure (prefix) or Omen of Dextral Erasure (suffix)') : ''}, then refill. Stop after ${CHAOS_CAP} Chaos Orb${CHAOS_CAP === 1 ? '' : 's'} on this item; if it still is not there, the attempt has failed. Do not keep spinning Chaos until it lands.`);
-    else if (p.fix === 'annul') out.push(`If the item is full and a target is still missing: Orb of Annulment + ${np && np.annul.length ? oneOf(np.annul) : 'Omen of Sinistral Annulment (prefix) or Omen of Dextral Annulment (suffix)'} (removes only that side), then refill.`);
-    const at = k => (U && U.k[k] ? U.k[k].at / U.k[k].runs : 0), keep = L.filter(x => used(x.k));
+    k = 'cat';
+    if (p.cat) {
+      if (p.catN) push({ use: `${p.catN} \u00d7 ${p.cat}`, unit: p.cat, n: p.catN, gets: `Brings the quality to 20%.${state.rarity === 'rare' ? '' : ` Do this while the item is still ${state.rarity === 'normal' ? 'white' : 'magic'}: it takes far fewer.`}` });
+      push({ use: T.exalt[p.t], omens: om([PoE2Craft.CAT_OMEN]), gets: 'Adds a mod, leaning toward the kind the quality favours. How strongly is not published, so these odds are an estimate.' });
+    }
+    k = 'blk'; if (p.blk) push({ use: 'Exalted Orb', omens: om(np.fill ? [np.fill] : []), when: `Until every ${np.fillSide || 'unwanted'} slot is full`, gets: 'Fills the side you want nothing on, so every orb after this has to land on the side you do.' });
+    k = 'fill'; push({ use: T.exalt[p.t], omens: om(np.exalt).concat(np.dbl ? [{ n: PoE2Craft.DBL_OMEN, fx: 'one orb adds two mods; only while two slots are open' }] : []), when: 'Repeat until it hits or the item is full', gets: `Adds a random mod. You want ${list || 'the missing mod'}.` });
+    if (p.forge != null) {
+      k = 'forge'; const fl = ENG.FORGE_TIERS[p.forge].floor;
+      push({ use: p.forgeName, on: `on ${junkEx}`, when: 'Only if the item is full and still missing a mod', gets: 'Marks that mod to be replaced.' });
+      push({ use: 'Reforge', on: 'at the Reforging Bench', free: true, gets: `A random locked (fractured) mod${fl > 1 ? ' of level ' + fl + ' or higher' : ''} takes its place. This works once per item.` });
+    }
+    k = 'fix';
+    if (p.fix === 'chaos') push({ use: T.chaos[p.tc], omens: om(p.whittle && np.whittle !== false ? ['Omen of Whittling'] : []).concat(om(np.erase)), when: 'Only if the item is full and still missing a mod', gets: `Swaps one mod for a random one. ${CHAOS_CAP} at most on this item.` });
+    else if (p.fix === 'annul') push({ use: 'Orb of Annulment', omens: om(np.annul), when: 'Only if the item is full and still missing a mod', gets: 'Removes one mod to open a slot.', then: 'Then fill the open slot again.' });
+    const at = x => (U && U.k[x] ? U.k[x].at / U.k[x].runs : 0), keep = L.filter(x => used(x.k));
     if (U) keep.sort((a, b) => at(a.k) - at(b.k));
-    const steps = keep.map(x => { const n = U ? U.k[x.k].runs / U.N : 1; return n < 0.95 ? `${x.s} (Needed in about ${pctf(n, 0)} of tries.)` : x.s; });
-    if (p.fix === 'none' || !used('fix')) steps.push(used('fill') ? 'No repair step: if the item fills up without every target, the attempt has failed.' : 'If a wanted mod is missing after that, the attempt has failed.');
-    return steps;
+    const pi = keep.findIndex(x => x.k === 'prep'), fi = keep.findIndex(x => x.k === 'forced'); if (pi > fi && fi >= 0) keep.splice(fi, 0, keep.splice(pi, 1)[0]);   // the spare mod always goes on first
+    for (const m of keep) {
+      m.share = U && U.k[m.k] ? U.k[m.k].runs / U.N : 1;
+      const list = [m.unit || m.use].concat(m.omens.length > 1 && m.omens[0].alt ? [m.omens[0].n].concat(m.omens.slice(1).filter(o => !o.alt).map(o => o.n)) : m.omens.map(o => o.n));
+      const pr = m.free ? list.slice(1).map(n => ENG.price(n)) : list.map((n, q) => { const v = ENG.price(n); return v == null ? null : v * (q === 0 && m.n ? m.n : 1); });
+      m.cost = pr.some(v => v == null) ? null : pr.reduce((a, b) => a + b, 0);
+    }
+    return keep;
+  }
+  /** When to stop: said once, after the last step. */
+  function planEnd(p, U) {
+    const fix = p.fix !== 'none' && (!U || ENG.useOf(U, 'fix'));
+    return { done: TARGETS.map(shortGoal).join(', '), stop: p.fix === 'chaos' && fix ? `the ${CHAOS_CAP === 1 ? 'Chaos Orb is' : CHAOS_CAP + ' Chaos Orbs are'} used and a mod is still missing` : 'the item is full and a mod is still missing' };
+  }
+  /** One move on the page. n = its number, first = the engine's look at the very next move (its odds and what it replaces). */
+  function moveHtml(m, n, first, now) {
+    const cost = m.free && !m.omens.length ? 'free' : m.cost == null ? 'no price' : money(m.cost);
+    return `<li class="mv${now ? ' now' : ''}"><span class="mv-n" aria-hidden="true">${n}</span><div class="mv-b">
+      ${m.when ? `<p class="mv-when">${esc(m.when)}</p>` : ''}
+      <p class="mv-use"><b>${m.free ? '' : 'Use '}${esc(m.use)}</b>${m.on ? ' ' + esc(m.on) : ''}${m.slot ? ' <span class="pill acc" title="An item can hold one essence or alloy mod at a time">uses the one essence slot</span>' : ''}</p>
+      ${m.omens.map(o => `<p class="mv-om"><b>${o.alt ? 'With' : PoE2Craft.CAT_USE.test(o.n) ? 'First use' : 'First turn on'} ${esc(o.n)}</b><span>${esc(o.fx)}</span></p>`).join('')}
+      <p class="mv-gets">${esc(m.gets)}</p>
+      ${first && first.victim ? `<p class="mv-gets">Put it on <b>${esc(rangeTxt(first.victim))}</b>.</p>` : ''}
+      ${m.then ? `<p class="mv-then">${esc(m.then)}</p>` : ''}
+      ${first && first.hit != null ? `<p class="mv-odds"><b class="num">${pctf(first.hit, 2)}</b> to land a mod you want</p>` : ''}
+      ${m.share < 0.95 ? `<p class="mv-share">Needed in about ${pctf(m.share, 0)} of tries</p>` : ''}
+    </div><span class="mv-c num">${cost}</span></li>`;
+  }
+  /** Put the engine's next move on the matching step (normally the first one). */
+  function nowAt(M, first) { if (!first) return -1; const i = M.findIndex(m => m.use === first.op || (first.op === PoE2Craft.REVEAL_OP && /^Reveal/.test(m.use))); return i; }
+  function movesHtml(r, first) {
+    const M = planMoves(r.p, STATE, r.omens, r.used), e = planEnd(r.p, r.used), at = nowAt(M, first);
+    return `<ol class="moves">${M.map((m, i) => moveHtml(m, i + 1, i === at ? first : null, i === 0)).join('')}</ol>
+      <p class="mv-end good"><b>Done when</b> it has ${esc(e.done)}.</p><p class="mv-end bad"><b>Stop when</b> ${esc(e.stop)}. This try has missed: sell or vendor it.</p>`;
+  }
+  /** The essence slot of the item on the page, said once above the plans. */
+  function slotNote() {
+    const i = STATE ? ENG.craftedIdx(STATE) : -1; if (i < 0) return '';
+    const x = STATE.mods[i], fr = STATE.mods.some(y => y.fr), low = STATE.ilvl <= 35, up = ENG.upgradeOpFor(STATE.slug), fo = ENG.forgeOpsFor(STATE.slug).filter(o => !(o.maxIlvl != null && STATE.ilvl > o.maxIlvl));
+    return `<p class="note slot-note"><b>Essence slot taken</b> by ${esc(rangeTxt(x.m.txt))}. No other essence or alloy can go on until that mod is gone${fr || !fo.length ? '' : `, or is reforged with ${esc(fo.map(o => o.name).join(' or '))}${low && up ? ` (or ${esc(up.name)} to keep it)` : ''}`}.</p>`;
   }
   function trailChips(tr) {
     return (tr || []).map(a => `<span class="s">${esc(a.op.replace(/ Orb$/, '').replace(/^Orb of /, ''))}${(ENG.OPS.get(a.op) || {}).kind === 'forgemark' ? ' → fractured reveal' : ''}${a.omens.length ? ' + ' + esc(a.omens.join(' + ')) : ''}</span>`).join('');
@@ -695,8 +755,8 @@ Unrevealed Prefix Modifier (desecrated)
     const lines = [`Route #${i + 1}: ${r.title || r.name}`];
     const a = r.A0, c = r.comb;
     lines.push(`Success on this item ${pctf(a.p)} · spend per attempt ${money(a.meanCost)} · per finished item ${c.expected == null ? 'n/a' : money(c.expected)}${r.evNet != null ? ' · profit vs selling now ' + (r.evNet >= 0 ? '+' : '-') + money(Math.abs(r.evNet)) : ''}`);
-    describePolicy(r.p, STATE, r.omens, r.used).forEach((t, k) => lines.push(`${k + 1}. ${t}`));
-    const om = omenList(r.omens); if (om.length) lines.push('Omens: ' + om.join(', '));
+    planMoves(r.p, STATE, r.omens, r.used).forEach((m, k) => lines.push(`${k + 1}. ${m.when ? m.when + ': ' : ''}${m.free ? '' : 'Use '}${m.use}${m.on ? ' ' + m.on : ''}${m.omens.length ? ' (' + m.omens.map(o => (o.alt ? 'with ' : 'first turn on ') + o.n).join('; ') + ')' : ''}. ${m.gets}${m.then ? ' ' + m.then : ''}`));
+    const e = planEnd(r.p, r.used); lines.push(`Done when it has ${e.done}. Stop when ${e.stop}.`);
     lines.push(`(PoE2 crafting advisor, prices ${BUNDLE.prices.fetchedAt.slice(0, 10)}; chances are simulation estimates)`);
     return lines.join('\n');
   }
@@ -749,7 +809,7 @@ Unrevealed Prefix Modifier (desecrated)
     const R0 = res.ranked; const div = DIV();
     const R = R0.length ? sortedRoutes(R0, effectiveSort(res.V)).slice() : R0.slice();
     syncSortControl(res.V);
-    if (!R.length) { const anyEx = Object.values(readEx()).some(Boolean); $('#results').innerHTML = `<div class="warnbox">No route reaches these targets${anyEx ? ' without the things you left out. Untick some of the "Leave out" boxes, or' : ' with the currencies that have a price. Add prices in the price table, or'} relax the targets.</div>`; $('#verdict').innerHTML = ''; if (!res.partial) noFit('No route reaches the targets on this item.'); return; }
+    if (!R.length) { const anyEx = Object.values(readEx()).some(Boolean); $('#results').innerHTML = `<div class="warnbox">No route reaches these targets${anyEx ? ' without the things you left out. Untick some of the "Leave out" boxes, or' : ' with the currencies that have a price. Add prices in the price table, or'} relax the targets.</div>${slotNote()}`; $('#verdict').innerHTML = ''; if (!res.partial) noFit('No route reaches the targets on this item.'); return; }
     const V = res.V, Sx = res.S;
     // verdict
     const best = R0[0]; let vh = '';
@@ -811,7 +871,7 @@ Unrevealed Prefix Modifier (desecrated)
     if (upg) $('#res-sub').textContent = `${R.length} route${R.length === 1 ? '' : 's'} for ${UPG.char}'s upgrade, cheapest first, profit ignored${res.partial ? ' · still refining' : ''}`;
     else { const sk = effectiveSort(V); $('#res-sub').textContent = `${V == null ? R.length + ' best routes' : R.length + ' route' + (R.length === 1 ? '' : 's') + ' worth crafting'}${hidden ? ` (${hidden} hidden)` : ''} · ${res.partial ? 'still refining' : 'sorted by ' + (sk === 'fit' ? ({ ev: 'expected profit', cps: 'cost per finished item', fit: 'odds and cost together', budget: 'chance inside budget', p0: 'chance on this item' }[o.rankBy || (V != null ? 'ev' : 'fit')]) : SORTS[sk].label)}`; }
     let h = '', altLine = ''; const sortKey = effectiveSort(V);
-    const goalLine = (() => { if (!STATE || !TARGETS.length) return ''; const miss = ENG.missingTargets(STATE, TARGETS); return miss.length ? `<p class="note goal-line"><b>Desired outcome:</b> ${miss.map(t => esc(goalName(t))).join(' + ')}${miss.length < TARGETS.length ? ` <span>(already has ${TARGETS.length - miss.length} of ${TARGETS.length})</span>` : ''}</p>` : ''; })();
+    const goalLine = (() => { if (!STATE || !TARGETS.length) return ''; const miss = ENG.missingTargets(STATE, TARGETS); return miss.length ? `<p class="note goal-line"><b>Desired outcome:</b> ${miss.map(t => esc(goalName(t))).join(', ')}${miss.length < TARGETS.length ? ` <span>(already has ${TARGETS.length - miss.length} of ${TARGETS.length})</span>` : ''}</p>` : ''; })();
     // Omen and Forgemark routes are always tried; say where the best of each landed, or why none could be planned.
     (() => {
       const ex = readEx(), out = [], top = R.slice(0, 3);
@@ -830,6 +890,7 @@ Unrevealed Prefix Modifier (desecrated)
       if (out.length) altLine = `<details class="alt"><summary>Omen and Forgemark routes</summary><p class="note alt-line">${out.join('<br>')}</p></details>`;
     })();
     if (goalLine) h += goalLine;
+    h += slotNote();
     if (STATE) h += basisNote(STATE.slug, TARGETS);
     const FIRST = 3;   // the rest wait behind "more routes"
     R.forEach((r, i) => {
@@ -843,13 +904,11 @@ Unrevealed Prefix Modifier (desecrated)
       const fact = (v, k, cls) => `<span class="fact"><b class="num${cls ? ' ' + cls : ''}">${v}</b> ${k}</span>`;
       const line = (k, v) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`;
       h += `<article class="plan${i === 0 ? ' top1' : ''}">
-        <ol class="route" aria-label="Route ${i + 1} steps">${chips}</ol>
+        <h3 class="plan-t">${i === 0 ? 'Do this' : 'Or: option ' + (i + 1)}</h3>
         <div class="facts">${fact(pctf(a.p), 'success')}${fact(c.expected == null ? 'n/a' : money(c.expected), 'per finished item')}${ev != null ? fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t') : ''}${sortPill}${c.withinBudget < 0.5 ? '<span class="pill warn">likely over budget</span>' : ''}</div>
-        <details${i === 0 ? ' open' : ''}><summary>How to do it</summary>
-          <ol class="steps">${describePolicy(r.p, STATE, r.omens, r.used).map(s => `<li>${esc(s)}</li>`).join('')}</ol>
-          ${omensBlock(r.omens)}
-          ${first ? `<p class="first-move">First move: <b>${esc(first.op)}${first.omens.length ? ' + ' + esc(first.omens.join(' + ')) : ''}</b>${first.victim ? ` replacing <i>${esc(first.victim)}</i>` : ''}, ${first.cost == null ? 'unpriced' : money(first.cost)}${first.hit != null ? `, ${/Collarbone|Well of Souls/.test(first.op) ? 'about ' : ''}<b>${pctf(first.hit, 2)}</b> to land a wanted mod` : ''}.</p>` : ''}
-          <div class="row"><button class="btn small trk-start" data-i="${i}" type="button">Track step by step</button><button class="btn small quiet copy-plan" data-i="${i}" type="button">Copy plan</button></div>
+        ${i === 0 ? '<div>' : `<ol class="route" aria-label="Option ${i + 1} in short">${chips}</ol><details><summary>Show the steps</summary>`}
+          ${movesHtml(r, first)}
+          <div class="row"><button class="btn small${i === 0 ? ' primary' : ''} trk-start" data-i="${i}" type="button">Walk me through it</button><button class="btn small quiet copy-plan" data-i="${i}" type="button">Copy plan</button></div>
           <details class="nums"><summary>All the numbers</summary><table><tbody>
             ${line('Success on this item', `${pctf(a.p)}, 90% range ${pctf(a.lo)}–${pctf(a.hi)}`)}
             ${line('Spend per attempt', `${money(a.meanCost)}, about ${a.meanSteps.toFixed(1)} orbs`)}
@@ -861,7 +920,7 @@ Unrevealed Prefix Modifier (desecrated)
           ${first ? goalHtml(first) : ''}
           ${r.exampleTrail && r.exampleTrail.length ? `<p class="note">One run that worked (${r.exampleTrail.length} step${r.exampleTrail.length === 1 ? '' : 's'}):</p><div class="trail">${trailChips(r.exampleTrail)}</div>` : ''}
           </details>
-        </details></article>`;
+        ${i === 0 ? '</div>' : '</details>'}</article>`;
     });
     if (R.length > FIRST) h += '</details>';
     h += altLine + blockNotes();
@@ -1025,6 +1084,8 @@ Unrevealed Prefix Modifier (desecrated)
     const adds = ['exalt', 'augment', 'regal', 'transmute'].includes(kind), chaos = kind === 'chaos', annul = kind === 'annul';
     const twoAdds = adds && fl.greaterExalt;
     let form = '';
+    // an essence or alloy always adds the same mod, so recording it takes one press
+    if (ENG.isEssence(nx.op)) form = `<div class="trk-form"><b>Used it?</b>${kind === 'perfect_essence_or_alloy' ? `<label class="f">It removed<select id="trk-rem">${remOpt()}</select></label>` : ''}<label class="f">It added (fix the number to match the game)<input type="text" id="trk-line" value="${esc(midTxt((ENG.forcedMod(STATE, ENG.OPS.get(nx.op)) || {}).txt || '').replace(/\n/g, ' / '))}"></label><div class="row"><button class="btn small primary" type="button" id="trk-apply">Record this step</button></div></div>`;
     if (STATE.rarity === 'rare' && (adds || chaos || annul) && (!adds || (tbl && tbl.fams && tbl.fams.length))) {
       form = '<div class="trk-form"><b>What did it do?</b>';
       if (chaos || annul) form += `<label class="f">It removed<select id="trk-rem">${remOpt()}</select></label>`;
@@ -1035,14 +1096,32 @@ Unrevealed Prefix Modifier (desecrated)
       }
       form += '<div class="row"><button class="btn small primary" type="button" id="trk-apply">Record this step</button></div></div>';
     }
+    // a reforge: the marked mod goes, a fractured one comes back
+    if (kind === 'forgemark' || kind === 'forge_up') form = `<div class="trk-form"><b>What did the bench do?</b><label class="f">It replaced<select id="trk-rem">${remOpt()}</select></label><label class="f">It added, exactly as it reads in game<input type="text" id="trk-line"></label><div class="row"><button class="btn small primary" type="button" id="trk-apply">Record this step</button></div></div>`;
     form += `<details class="trk-form"><summary>Or paste the item as it is now (Ctrl+C in game)</summary><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step"></textarea><div class="row"><button class="btn small primary" type="button" id="trk-pasteapply">Use this item</button></div></details>`;
-    box.innerHTML = `<p class="trk-next">Next: <b>${esc(nx.op)}${nx.omens.length ? ' + ' + esc(nx.omens.join(' + ')) : ''}</b> · ${nx.cost == null ? 'unpriced' : money(nx.cost)}${nx.hit != null ? ` · <b>${pctf(nx.hit, 2)}</b> to land a missing target` : ''}</p>
+    const M = planMoves(r.p, STATE, r.omens, r.used), mi = nowAt(M, nx), mv = Object.assign({ gets: '' }, mi >= 0 ? M[mi] : { use: nx.op, free: nx.op === PoE2Craft.REVEAL_OP }, { omens: nx.omens.map(n => omenLine(n)), cost: nx.cost, share: 1, when: '' });
+    const after = mi >= 0 ? M[mi + 1] : null;
+    box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${after ? `<p class="note">After that: ${after.when ? esc(after.when.charAt(0).toLowerCase() + after.when.slice(1)) + ', ' : ''}<b>${esc(after.use)}</b>${after.on ? ' ' + esc(after.on) : ''}.</p>` : ''}
       ${goalHtml(nx)}
       <div class="trk-call ${call.cls}"><h3>${call.h}</h3><p>${call.p}${TRK.spent ? ` You have spent ${money(TRK.spent)} so far; that is gone either way, so it does not count in this call.` : ''}</p></div>${form}${log}`;
+    if (nx.victimIdx != null && $('#trk-rem')) $('#trk-rem').value = String(nx.victimIdx);
     const sel = $('#trk-add'), line = $('#trk-line');
     if (sel && line) { line.value = sel.value; sel.onchange = () => { line.value = sel.value; }; }
     const sel2 = $('#trk-add2'), line2 = $('#trk-line2');
     if (sel2 && line2) sel2.onchange = () => { line2.value = sel2.value; };
+  }
+  const cleanLine = l => l.replace(/\s*\((fractured|desecrated|crafted)\)\s*/gi, ' ').replace(/\s+\u2014.*$/, '').trim();
+  /** Mark one line of the item text as the essence or alloy mod, and only that one (null = none). */
+  function tagCrafted(text, modText) {
+    const L = String(text || '').split('\n').map(l => (/^\{/.test(l.trim()) ? l.replace(/Crafted /i, '') : l.replace(/\s*\(crafted\)/gi, '')));
+    if (modText) { const k = L.findIndex(l => cleanLine(l) === modText); if (k >= 0) L[k] = L[k].replace(/\s+$/, '') + ' (crafted)'; }
+    return L.join('\n');
+  }
+  /** A pasted item right after an essence step: mark that mod when the copied text does not. */
+  function tagUsed(text) {
+    const op = (TRK.next || {}).op; if (!ENG.isEssence(op) || /crafted/i.test(text)) return text;
+    const f = ENG.forcedMod(STATE, ENG.OPS.get(op)), x = f && ENG.parseItem(text).mods.find(y => y.m && y.m.id === f.id);
+    return x ? tagCrafted(text, x.text) : text;
   }
   function trkPick(kind) {
     const sel = $('#trk-add'); if (!sel) return;
@@ -1064,7 +1143,7 @@ Unrevealed Prefix Modifier (desecrated)
   }
   function trkApply() {
     let text = $('#item-text').value.replace(/\s+$/, '');
-    const parts = [];
+    const parts = [], essence = ENG.isEssence((TRK.next || {}).op);
     const rs = $('#trk-rem');
     if (rs) {
       const x = (INFO.mods || [])[+rs.value];
@@ -1075,9 +1154,10 @@ Unrevealed Prefix Modifier (desecrated)
     }
     for (const id of ['#trk-line', '#trk-line2']) {
       const el = $(id); const v = el ? el.value.trim() : '';
-      if (v) { text += '\n' + v.split(' / ').join('\n'); parts.push('added ' + v); }
+      if (v) { text += '\n' + v.split(' / ').join('\n') + (essence ? ' (crafted)' : /^forge/.test((ENG.OPS.get((TRK.next || {}).op) || {}).kind || '') ? ' (fractured)' : ''); parts.push('added ' + v); }
     }
     if (!parts.length) return;
+    if (essence) text = text.replace(/^Rarity:\s*Magic/mi, 'Rarity: Rare');
     trkCommit(text + '\n', parts.join(', '));
   }
 
@@ -1367,7 +1447,7 @@ Unrevealed Prefix Modifier (desecrated)
   const PRICE_GROUPS = ['Exalted Orb', 'Greater Exalted Orb', 'Perfect Exalted Orb', 'Chaos Orb', 'Greater Chaos Orb', 'Perfect Chaos Orb', 'Orb of Annulment', 'Fracturing Orb', 'Orb of Alchemy', 'Regal Orb', 'Greater Regal Orb', 'Perfect Regal Orb', 'Orb of Transmutation', 'Greater Orb of Transmutation', 'Orb of Augmentation', 'Greater Orb of Augmentation'];
   function priceNames() {
     const names = new Set(PRICE_GROUPS);
-    for (const o of ENG.OPS.values()) if ((/essence/i.test(o.name) && !/^Lesser/.test(o.name)) || o.kind === 'forgemark' || o.kind === 'desecration_bone') names.add(o.name);
+    for (const o of ENG.OPS.values()) if ((/essence/i.test(o.name) && !/^Lesser/.test(o.name)) || o.kind === 'forgemark' || o.kind === 'forge_up' || o.kind === 'desecration_bone') names.add(o.name);
     for (const o of ENG.OMENS.keys()) names.add(o);
     return [...names].filter(n => n in ENG.priceTable || ENG.OPS.has(n) || ENG.OMENS.has(n)).sort((a, b) => a.localeCompare(b));
   }
@@ -1499,7 +1579,7 @@ Unrevealed Prefix Modifier (desecrated)
     $('#trk').addEventListener('click', e => {
       const p = e.target.closest('[data-trkpick]'); if (p) { trkPick(p.dataset.trkpick); return; }
       if (e.target.id === 'trk-apply') { trkApply(); return; }
-      if (e.target.id === 'trk-pasteapply') { const t = ($('#trk-paste').value || '').trim(); if (t) trkCommit(t + '\n', 'pasted the item'); }
+      if (e.target.id === 'trk-pasteapply') { const t = ($('#trk-paste').value || '').trim(); if (t) trkCommit(tagUsed(t) + '\n', 'pasted the item'); }
     });
     // a price typed in the answer card is the same field as "Worth now"
     $('#triage').addEventListener('change', e => { if (e.target.id !== 'tri-cur') return; $('#e-cur').value = e.target.value; remember(likeThis(), e.target.value); persist(); renderTriage(); renderIdeas(); replan(); });
@@ -1534,6 +1614,7 @@ Unrevealed Prefix Modifier (desecrated)
     $('#x-filters').addEventListener('change', () => { persist(); queueReroll(); queueIdeas(); if (STATE && TARGETS.length) runPlan(false); });
     $('#ex-more').addEventListener('change', e => { const k = e.target.value; e.target.value = ''; if (k) loadExample(k); });
     $('#item-view').addEventListener('change', e => {
+      if (e.target.id === 'it-ess') { const x = INFO.mods[+e.target.value]; $('#item-text').value = tagCrafted($('#item-text').value, x ? x.text : null); persist(); renderTrack(); refreshAll(false).then(() => { if (STATE && TARGETS.length) runPlan(false); }); return; }
       if (!/^rv-/.test(e.target.id)) return; S.reveal = Object.assign({ side: 'suffix', bone: null, boss: null }, S.reveal);
       if (e.target.id === 'rv-bone') S.reveal.bone = e.target.value; if (e.target.id === 'rv-boss') S.reveal.boss = e.target.value || null; if (e.target.id === 'rv-side') S.reveal.side = e.target.value;
       refreshAll(false); persist();
@@ -1716,7 +1797,8 @@ Unrevealed Prefix Modifier (desecrated)
       <li>Omen of Catalysing Exaltation: how strongly it favours matching mods is not published. poe2brain's estimate is used (20% quality makes them twice as likely).</li>
       <li>Waystones, tablets, relics, flasks and charms are not supported: they use different crafting rules.</li>
       <li>Forgemarks (Conquerors of Wraeclast) replace the chosen mod with a fractured reveal from the normal pool, no bench fee is counted, and they are only planned when they have a price (poe.ninja's Forgemarks and Bloodmarks list supplies them). As in poe2brain, a reveal may land on either side if both have room; some guides say it keeps the side of the mod it replaced, which only matters when the item has open slots.</li>
-      <li>Not modelled: Bloodmarks (the Bloodforged suffix pool is not in poe2brain's data), Upgrading Forgemarks, and Omen of Putrefaction (a desecration that wipes the item and leaves up to 6 unrevealed modifiers).</li></ul></details>`;
+      <li>An item holds one essence or alloy mod at a time (since 0.5.0), Perfect and corrupted essences included. A plan only uses a second one after the first is taken off, or reforged with a Forgemark. Sanguar Resin, Thread and Oil do that and keep the mod, up to item level 35; that the mod stops using the slot comes from players, not from the game's own text.</li>
+      <li>Not modelled: Bloodmarks (the Bloodforged suffix pool is not in poe2brain's data), Upgrading Forgemarks on anything but the essence mod, and Omen of Putrefaction (a desecration that wipes the item and leaves up to 6 unrevealed modifiers).</li></ul></details>`;
     bind(); renderPrices(); renderBook(); renderDrops(); await refreshAll(false);
     if (S.targets.length && STATE) { await runPlan(); runIdeas(false); }
   }
