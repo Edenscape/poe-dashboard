@@ -361,3 +361,7 @@
 .cr #targets+.row{margin-top:10px}
 @media (min-width:981px){.cr #right>*{order:5}.cr #right>#p-triage{order:1}.cr #right>#p-track{order:2}.cr #right>#p-finish.ready{order:3}}
 .cr.no-craft #p-targets,.cr.no-craft #p-econ,.cr.no-craft #p-results,.cr.no-craft #p-ideas,.cr.no-craft #p-reroll,.cr.no-craft #p-explore,.cr.no-craft #p-track{display:none}
+.cr ol.steps li>.ico{display:inline-block;vertical-align:-4px;margin-right:5px}
+@media (max-width:980px){.cr #p-reroll.lead{order:2}}
+@media (min-width:981px){.cr #right>#p-reroll.lead{order:2}}
+.cr .mv-tip b{color:var(--text)}
