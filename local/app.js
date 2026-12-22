@@ -160,7 +160,7 @@ dash.draw('setup_list', (box) => {
   if (S.git && S.uv && S.tools) {
     const T = S.tools, on = T.state === 'running';
     row(T.state === 'ready', 'Analysis tools', T.state === 'ready' ? 'Ready: Path of Building and poe2brain are on this PC. They keep themselves up to date.' : on ? 'Downloading Path of Building and poe2brain. You can carry on; this takes a few minutes.'
-      : (T.state === 'failed' ? 'That did not finish: ' + (T.error || 'unknown error') + '. ' : '') + 'Path of Building and poe2brain, about 1.5 GB on disk. Get them now and the first analysis starts faster; otherwise they download with it.', on ? null : T.state === 'failed' ? 'Try again' : 'Get ready', async () => { await appApi('ready', {}); setTimeout(readSetup, 1500); });
+      : (T.state === 'failed' ? 'That did not finish: ' + (T.error || 'unknown error') + '. ' : '') + 'Path of Building and poe2brain, about 600 MB on disk. Get them now and the first analysis starts faster; otherwise they download with it.', on ? null : T.state === 'failed' ? 'Try again' : 'Get ready', async () => { await appApi('ready', {}); setTimeout(readSetup, 1500); });
     if (on && !toolsTimer) toolsTimer = setTimeout(() => { toolsTimer = 0; readSetup(); }, 5000);
   }
 });
