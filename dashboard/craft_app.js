@@ -477,10 +477,19 @@ Unrevealed Prefix Modifier (desecrated)
   function forcedAll(name) { const op = ENG.OPS.get(name); try { return op ? ENG.forcedOptions(STATE.slug, op) : []; } catch (e) { return []; } }
   function forcedTxt(name) { const L = forcedAll(name); return L.length ? L.map(m => rangeTxt(m.txt)).join(' or ') : 'its own mod'; }
   /** What one omen does, plus when it applies if the route switches between two of them. */
-  function omenLine(n, kind) {
+  function omenLine(n, kind, now) {
     const alt = kind && kind.length > 1, side = /Sinistral/.test(n) ? 'prefix' : 'suffix';
     const when = /Crystallisation/.test(n) ? `if the mod you can spare is a ${side}` : `while a ${side} is still missing`;
-    return { n, alt, fx: (alt ? when + ': ' : '') + (OMEN_FX[n] || '') };
+    const lead = !alt ? '' : now === true ? `Use this one now (${when}): ` : now === false ? `Then switch to this one (${when}): ` : when + ': ';
+    return { n, alt, now: now === true, fx: lead + (OMEN_FX[n] || '') };
+  }
+  /** Which Exalted Orb omen to use first on the item as it is now: the same rule the simulation follows, the side with
+   *  the most missing target mods that still has a free slot (prefix on a tie). */
+  function exaltNow(state, miss) {
+    const [mp, ms] = ENG.maxSlots(state, 'rare'), [pc, sc] = ENG.counts(state), room = { prefix: mp - pc, suffix: ms - sc };
+    const cnt = { prefix: 0, suffix: 0 }; miss.forEach(t => { if (room[t.side] > 0) cnt[t.side]++; });
+    if (!cnt.prefix && !cnt.suffix) return null;
+    return cnt.prefix >= cnt.suffix ? 'Sinistral' : 'Dextral';
   }
   /** The route as separate moves, one orb or one visit each: {k, use, on, omens:[{n,fx}], when, gets, then, slot, cost, share}.
    *  U = what the simulation did on this item (r.used): moves it never needed are left out and the rest follow its order. */
@@ -542,7 +551,9 @@ Unrevealed Prefix Modifier (desecrated)
       push({ use: T.exalt[p.t], omens: om([PoE2Craft.CAT_OMEN]), gets: 'Leans toward what the quality boosts. These odds are an estimate.' });
     }
     k = 'blk'; if (p.blk) push({ use: 'Exalted Orb', omens: om(np.fill ? [np.fill] : []), when: `Until every ${np.fillSide || 'unwanted'} slot is full`, gets: 'Fills the side you want nothing on, so later orbs land on the other.' });
-    k = 'fill'; push({ use: T.exalt[p.t], omens: om(np.exalt).concat(np.dbl ? [{ n: PoE2Craft.DBL_OMEN, fx: 'adds two mods; only while two slots are open' }] : []), when: 'Repeat until it hits or the item is full', gets: `You want ${list || 'the missing mod'}.` });
+    const exOm = (l) => { const first = (l || []).length > 1 ? exaltNow(state, miss) : null; if (!first) return om(l);
+      return l.slice().sort((a, b) => (b.includes(first) ? 1 : 0) - (a.includes(first) ? 1 : 0)).map(n => omenLine(n, l, n.includes(first))); };
+    k = 'fill'; push({ use: T.exalt[p.t], omens: exOm(np.exalt).concat(np.dbl ? [{ n: PoE2Craft.DBL_OMEN, fx: 'adds two mods; only while two slots are open' }] : []), when: 'Repeat until it hits or the item is full', gets: `You want ${list || 'the missing mod'}.` });
     if (p.forge != null) {
       k = 'forge'; const fl = ENG.FORGE_TIERS[p.forge].floor;
       push({ use: p.forgeName, on: `on ${junkEx}`, when: 'Only if the item is full and still missing a mod', gets: 'Marks that mod to be replaced.' });

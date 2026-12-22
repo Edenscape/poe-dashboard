@@ -1105,7 +1105,7 @@
       if (p.forcedOp) add('forced', p.forcedOp, p.cryst ? om(np && np.cryst, 'Omen of Sinistral/Dextral Crystallisation') : [], 'removes a random ' + (p.cryst && np && np.cryst.length === 1 ? (np.cryst[0] === OM.sinCryst ? 'prefix' : 'suffix') : p.cryst && !(np && U && !np.cryst.length) ? 'mod on the omen\'s side' : 'mod') + ' and adds the target mod');
       if (p.blk) add('blk', 'Exalted Orb', [np && np.fill ? np.fill : 'Omen of Sinistral/Dextral Exaltation'], 'blocking: fills the side you want nothing on');
       if (p.cat) add('cat', TIER_NAMES.exalt[p.t], p.catN ? [CAT_OMEN, p.catN + ' × ' + p.cat] : [CAT_OMEN], p.catN ? 'the catalysts go on first; one orb' : 'uses the ' + p.cat + ' quality already on it; one orb');
-      add('fill', TIER_NAMES.exalt[p.t], (p.sided && !(np && !np.exalt.length) ? [np && np.exalt.length ? oneOf(np.exalt) : 'Omen of Sinistral/Dextral Exaltation'] : []).concat(p.dbl && !(np && !np.dbl) ? [DBL_OMEN] : []), p.dbl && !(np && !np.dbl) ? 'two mods an orb while two slots are open' : '');
+      add('fill', TIER_NAMES.exalt[p.t], (p.sided && !(np && !np.exalt.length) ? [np && np.exalt.length ? (np.exalt.length > 1 && np.exaltFirst && np.exalt.includes(np.exaltFirst) ? np.exaltFirst + ' first, then ' + np.exalt.find(n => n !== np.exaltFirst) : oneOf(np.exalt)) : 'Omen of Sinistral/Dextral Exaltation'] : []).concat(p.dbl && !(np && !np.dbl) ? [DBL_OMEN] : []), p.dbl && !(np && !np.dbl) ? 'two mods an orb while two slots are open' : '');
       if (p.forge != null) add('forge', p.forgeName + ' on a junk mod', [], 'swaps it for a fractured reveal at the Reforging Bench');
       if (p.fix === 'chaos') {
         const oms = []; if (p.whittle) oms.push(OM.whittling);
@@ -1153,6 +1153,10 @@
       const out = { exalt: [], erase: [], annul: [], necro: [], cryst: [], fill: null, fillSide: null, dbl: !!p.dbl, cat: p.cat || null, catN: p.catN || 0, boss: null, echoes: false, light: false, whittle: false, bossTargets: [] };
       const all = sidesOf(pool);
       if (p.sided) out.exalt = all.filter(sd => addOmenNeeded(state, sd)).map(sd => sideOmen('exalt', sd));
+      {  // which of the two goes first on the item as it is now: the policy's rule (most missing targets with room, prefix on a tie)
+        const open = openOn(state), cnt = { prefix: 0, suffix: 0 }; miss.forEach(t => { if (open[t.side] > 0) cnt[t.side]++; });
+        out.exaltFirst = cnt.prefix || cnt.suffix ? sideOmen('exalt', cnt.prefix >= cnt.suffix ? PREFIX : SUFFIX) : null;
+      }
       if (p.blk) { out.fillSide = blockSide(miss); out.fill = out.fillSide && sideOmen('exalt', out.fillSide); }
       if (p.fix === 'chaos') { out.whittle = !!p.whittle; if (p.erase) out.erase = all.map(sd => sideOmen('erase', sd)); }
       if (p.fix === 'annul') out.annul = all.map(sd => sideOmen('annul', sd));
