@@ -17,6 +17,7 @@ const MARKUP = `
 <main class="grid">
   <div class="col" id="left">
     <section class="panel" id="p-item">
+      <header><h2><span class="stepn" aria-hidden="true">1</span>Your item</h2></header>
       <div class="paste"><textarea id="item-text" spellcheck="false" aria-label="Item text" placeholder="Hover an item in game, press Ctrl+Alt+C, then paste here"></textarea><span class="paste-l when-item" aria-hidden="true">Paste the next item here</span></div>
       <div class="row item-row">
         <button class="btn small when-item" id="btn-clear-item" type="button">Clear</button>
@@ -35,7 +36,7 @@ const MARKUP = `
     </section>
 
     <section class="panel" id="p-targets">
-      <header><h2>Mods you want</h2></header>
+      <header><h2><span class="stepn" aria-hidden="true">2</span>Mods you want</h2></header>
       <div id="targets"></div>
       <div class="row">
         <button class="btn small" id="btn-addt" type="button">+ Add mod</button>
@@ -45,7 +46,7 @@ const MARKUP = `
     </section>
 
     <section class="panel" id="p-econ">
-      <header><h2>Money</h2><span class="sub">5 = 5 div, or 5c, 30ex</span></header>
+      <header><h2><span class="stepn" aria-hidden="true">3</span>Budget and prices</h2><span class="sub">5 = 5 div, or 5c, 30ex</span></header>
       <div class="fgrid">
         <label class="f">Worth now<input type="text" id="e-cur" autocomplete="off" placeholder="0" inputmode="text"></label>
         <label class="f">Finished sells for<input type="text" id="e-value" autocomplete="off" placeholder="sale price"></label>
@@ -90,16 +91,8 @@ const MARKUP = `
       <div id="verdict" tabindex="-1"></div>
       <details id="tri-why"><summary>How this was judged</summary><div id="tri-detail"></div></details>
     </section>
-    <section class="panel" id="p-track" hidden>
-      <header><h2>Step by step</h2><span class="sub" id="trk-sub"></span><button class="btn small" id="trk-stop" type="button">Stop</button></header>
-      <div id="trk"></div>
-    </section>
-    <section class="panel" id="p-ideas" hidden>
-      <header><h2>Ways to profit</h2><span class="sub" id="id-sub"></span></header>
-      <div id="ideas"></div>
-    </section>
     <section class="panel" id="p-results">
-      <header><h2>Crafting plans</h2>
+      <header><h2><span class="stepn" aria-hidden="true">4</span>Crafting plans</h2>
         <label class="f inline" id="sortbar">Sort by
           <select id="res-sort" aria-describedby="sort-note">
             <option value="fit">Best fit</option>
@@ -115,6 +108,16 @@ const MARKUP = `
       </header>
       <p class="sub"><span id="res-sub"></span> <span id="sort-note"></span></p>
       <div id="results"></div>
+    </section>
+    <section class="panel" id="p-track" hidden>
+      <header><h2>Step by step</h2><span class="sub" id="trk-sub"></span><button class="btn small" id="trk-stop" type="button">Stop</button></header>
+      <div id="trk"></div>
+    </section>
+
+    <h3 class="more-h">More tools</h3>
+    <section class="panel" id="p-ideas" hidden>
+      <header><h2>Ways to profit</h2><span class="sub" id="id-sub"></span></header>
+      <div id="ideas"></div>
     </section>
 
     <section class="panel" id="p-finish" hidden><header><h2 id="fin-h">Before you sell</h2><span class="sub" id="fin-sub"></span></header><div id="finish"></div></section>
@@ -1206,6 +1209,12 @@ Unrevealed Prefix Modifier (desecrated)
   }
   function renderTrack() {
     const box = $('#trk'), panel = $('#p-track'); if (!box || !panel) return;
+    // while you follow a plan step by step it sits above the plans, where you are looking; otherwise it stays below them
+    const res = $('#p-results');
+    if (res && res.parentNode === panel.parentNode) {
+      if (TRK && STATE) { if (panel.nextElementSibling !== res) res.parentNode.insertBefore(panel, res); }
+      else if (res.nextElementSibling !== panel) res.parentNode.insertBefore(panel, res.nextElementSibling);
+    }
     if (!TRK || !STATE) { panel.hidden = true; return; }
     panel.hidden = false;
     $('#trk-sub').textContent = TRK.log.length + (TRK.log.length === 1 ? ' step' : ' steps') + ' · spent ' + money(TRK.spent);

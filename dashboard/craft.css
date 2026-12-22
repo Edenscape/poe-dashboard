@@ -142,7 +142,7 @@
 /* one column: the item, the answer, then what you can change, then the plans */
 @media (max-width:980px){.cr main.grid{display:flex;flex-direction:column;align-items:stretch;gap:14px}
 .cr:not(.is-empty) .col{display:contents}
-.cr #p-item{order:1}.cr #p-triage{order:2}.cr #p-track{order:3}.cr #p-targets{order:4}.cr #p-econ{order:5}.cr #p-results{order:6}.cr #p-reroll{order:7}.cr .tools{order:8}.cr #p-ideas{order:3}}
+.cr #p-item{order:1}.cr #p-triage{order:2}.cr #p-targets{order:3}.cr #p-econ{order:4}.cr #p-track{order:5}.cr #p-results{order:6}.cr .more-h{order:7}.cr #p-ideas{order:8}.cr #p-finish{order:9}.cr #p-reroll{order:10}.cr .tools{order:11}}
 .cr.is-empty main.grid{grid-template-columns:minmax(0,640px)}
 .cr.is-empty #p-targets,.cr.is-empty #p-econ,.cr.is-empty #right,.cr.is-empty .when-item{display:none}
 .cr section.panel>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;margin-bottom:10px}
@@ -348,7 +348,7 @@
 .cr .fgrid input::placeholder,.cr .price-row input::placeholder{color:var(--muted);opacity:.8}
 .cr .pgrid .pn,.cr .omn{display:flex;gap:6px;align-items:center;min-width:0}
 .cr .omn{align-items:flex-start}
-@media (max-width:980px){.cr #p-finish{order:6}.cr #p-finish.ready{order:3}}
+@media (max-width:980px){.cr #p-finish.ready{order:2}}
 @media (max-width:560px){.cr .ico.orb{width:38px;height:38px}.cr .mv{grid-template-columns:46px minmax(0,1fr)}.cr .mv-i{width:46px;height:46px}.cr .mv-c{grid-column:2}.cr .mv-end{padding-left:0}.cr .fin{grid-template-columns:38px minmax(0,1fr) auto}.cr .rolls li{grid-template-columns:minmax(0,1fr) 64px 36px}.cr .ideas{grid-template-columns:minmax(0,1fr)}}
 .cr .trow.on{padding-bottom:0;margin-bottom:0;align-items:start}
 .cr .trow.on details>summary{color:var(--text);font-size:14px;padding:8px 0}
@@ -373,3 +373,6 @@
 .trk-pastebox .note { margin: 4px 0 8px; }
 .trk-hand { margin-top: 10px; }
 .trk-hand > summary { cursor: pointer; font-size: 13px; opacity: .8; margin: 4px 0 6px; }
+/* numbered flow: inputs 1-3 on the left, plans 4 and step by step 5 on the right, extras last */
+.stepn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 50%; font-size: 12px; font-weight: 700; vertical-align: 2px; background: var(--accent); color: var(--accent-ink); }
+.more-h { margin: 22px 2px 8px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; opacity: .6; }
