@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""live_fold.py <dashboard dir> <pics_data.js> <out dir>
+Makes the live dashboard's copy of the page. The live dashboard does not load page files that were added after it was
+first set up (a new pics.js gave "pic is not defined" on 22 Dec 2026), so the picture files are folded into files it
+already loads: pics_data.js at the end of asc_art.js, pics.js at the top of main.js, pics.css at the end of page.css,
+and their tags are taken out of index.html. The Windows app keeps loading them as separate files.
+Publish every file in <out dir>; each must stay under 256 KB as stored."""
+import json, os, re, shutil, sys
+if len(sys.argv) != 4: sys.exit(__doc__)
+src, data, out = sys.argv[1:]
+os.makedirs(out, exist_ok=True)
+for f in os.listdir(src):
+    if f not in ('pics.js', 'pics.css'): shutil.copy(os.path.join(src, f), os.path.join(out, f))
+rd = lambda p: open(p, encoding='utf-8').read()
+def wr(name, text): open(os.path.join(out, name), 'w', encoding='utf-8').write(text)
+wr('asc_art.js', rd(os.path.join(src, 'asc_art.js')) + '\n;\n/* ===== pics_data.js (folded in by live_fold.py) ===== */\n' + rd(data))
+wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'pics.js')) + '\n;\n/* ===== main ===== */\n' + rd(os.path.join(src, 'main.js')))
+wr('page.css', rd(os.path.join(src, 'page.css')) + '\n/* ===== pics.css (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'pics.css')))
+h = rd(os.path.join(src, 'index.html'))
+h = re.sub(r'<script src="pics(_data)?\.js"></script>\n?', '', h); h = re.sub(r'<link rel="stylesheet" href="pics\.css">\n?', '', h)
+wr('index.html', h)
+for f in ('asc_art.js', 'main.js', 'page.css', 'index.html'):
+    n = len(json.dumps({'text': rd(os.path.join(out, f))}).encode())
+    print(f, n, 'OVER the 256 KB cap' if n > 262144 else 'ok')

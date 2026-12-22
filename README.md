@@ -18,6 +18,11 @@ Source for the PoE2 characters dashboard (a Claude artifact and a Windows app) a
   dashboard upload the sheets, then run it with `--live urls.json` to write `pics_data.js` (neither is in this repository).
 - `app/` and `local/` - the Windows app that shows the same page (below).
 
+**Publishing to the live dashboard:** it does not load page files added after it was first set up, so run
+`python3 local/tools/live_fold.py dashboard <pics_data.js> <out>` and publish `<out>` instead of `dashboard/`. It folds the
+picture files into `asc_art.js`, `main.js` and `page.css`, which the live dashboard loads (22 Dec 2026: a separate `pics.js`
+stopped the page with "pic is not defined").
+
 The live dashboard is the author's own and private. Everyone else uses the Windows app. Both are built from the same files,
 so a change to the page goes to both: publish `dashboard/` to the live dashboard, and release a version of the app.
 
