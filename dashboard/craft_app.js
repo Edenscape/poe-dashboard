@@ -8,7 +8,7 @@ const MARKUP = `
 
 <section class="panel" id="p-sort" hidden>
   <header><h2>Sort drops</h2><span class="row"><button class="btn small quiet" id="sort-again" type="button">Check again</button><button class="btn small quiet" id="sort-clear" type="button">Clear list</button><button class="btn small" id="sort-done" type="button">Done</button></span></header>
-  <textarea id="sort-in" spellcheck="false" aria-label="Paste drops to sort" placeholder="Copy a drop in game (Ctrl+C) and paste it here, then the next one. Each paste joins the list."></textarea>
+  <textarea id="sort-in" spellcheck="false" aria-label="Paste drops to sort" placeholder="Copy a drop in game (Ctrl+Alt+C) and paste it here, then the next one. Each paste joins the list."></textarea>
   <label class="f inline" id="sort-pick">Check upgrades for <select id="sort-char" aria-label="Character to check upgrades for"></select></label>
   <p class="sub" id="sort-sub" role="status"></p>
   <div id="sort-list"></div>
@@ -17,7 +17,7 @@ const MARKUP = `
 <main class="grid">
   <div class="col" id="left">
     <section class="panel" id="p-item">
-      <textarea id="item-text" spellcheck="false" aria-label="Item text" placeholder="Hover an item in game, press Ctrl+C, and paste it here"></textarea>
+      <textarea id="item-text" spellcheck="false" aria-label="Item text" placeholder="Hover an item in game, press Ctrl+Alt+C, and paste it here. Ctrl+C works too, but it merges hybrid mods"></textarea>
       <div class="row item-row">
         <button class="btn small when-item" id="btn-clear-item" type="button">Clear</button>
         <span id="recent"></span>
@@ -124,7 +124,7 @@ const MARKUP = `
 
     <div class="tools">
       <details class="tool" id="p-market"><summary><b>Market comps</b><span>work out a price from similar listings</span></summary>
-        <p class="note">Open the trade search, copy a few listings (hover each, Ctrl+C), and add a line like <span class="num">Price: 12 divine</span> under each. Plain lines such as <span class="num">12 div</span> also count, though they cannot be checked against your targets.</p>
+        <p class="note">Open the trade search, copy a few listings (hover each, Ctrl+Alt+C), and add a line like <span class="num">Price: 12 divine</span> under each. Plain lines such as <span class="num">12 div</span> also count, though they cannot be checked against your targets.</p>
         <textarea id="comps-text" spellcheck="false" aria-label="Pasted comps"></textarea>
         <div id="comps-view"></div>
       </details>
@@ -305,6 +305,7 @@ Unrevealed Prefix Modifier (desecrated)
         h += `<tr><td>${sideTag(x.m.side)} ${modLabel(x)}</td><td class="num">T${x.m.tier}</td><td>${x.fr ? '<span class="pill acc">fractured</span> ' : ''}${x.de ? '<span class="pill">desecrated</span> ' : ''}${x.cr ? '<span class="pill acc" title="From an essence or alloy. An item can hold one at a time">essence slot</span> ' : ''}${sat(x) ? '<span class="pill good">target</span>' : ''}</td></tr>`;
       }
       h += '</tbody></table></div>';
+      if (INFO.unsure) h += `<p class="note"><b>More than one reading fits this item.</b> A plain copy merges hybrid mods with others of the same stat, so this is the likeliest one (about ${Math.max(1, Math.round(INFO.unsure.p * 100))}% sure). It could instead have ${INFO.unsure.alt.map(esc).join(', ') || 'one mod fewer'}. Copy it with Ctrl+Alt+C to be exact.</p>`;
       // the copied text may not say which mod came from an essence, so it can be set by hand
       if (STATE && STATE.rarity === 'rare' && !INFO.corrupted) { const ci = INFO.mods.findIndex(x => x.cr); h += `<label class="f inline ess-pick">Essence or alloy mod on it <select id="it-ess"><option value="-1">None</option>${INFO.mods.map((x, i) => (x.m ? `<option value="${i}"${i === ci ? ' selected' : ''}>${esc(x.text)}</option>` : '')).join('')}</select></label>`; }
     } else h += '<p class="note">No explicit modifiers yet.</p>';
@@ -807,9 +808,11 @@ Unrevealed Prefix Modifier (desecrated)
   }
   function syncSortControl(V) {
     const sel = $('#res-sort'); if (!sel) return;
-    for (const op of sel.options) { const need = SORTS[op.value] && SORTS[op.value].needsV; op.disabled = !!(need && V == null); }
-    const eff = effectiveSort(V); sel.value = eff;
-    $('#sort-note').textContent = V == null && SORTS[(S && S.sort) || 'fit'] && SORTS[(S && S.sort) || 'fit'].needsV ? '· Say what the finished item sells for to sort by return or profit.' : '';
+    const need = k => !!(SORTS[k] && SORTS[k].needsV), want = SORTS[S && S.sort] ? S.sort : 'fit';
+    for (const op of sel.options) if (need(op.value)) op.textContent = op.textContent.replace(/ \(needs sale price\)$/, '') + (V == null ? ' (needs sale price)' : '');
+    // keep the choice: it takes effect as soon as there is a sale price
+    sel.value = want;
+    $('#sort-note').innerHTML = V == null && need(want) ? `<b class="bad-t">Not sorted by ${esc(SORTS[want].label)} yet: it needs a sale price.</b> <button type="button" class="btn small" id="sort-price">Enter what it sells for</button>` : '';
   }
   /** Is the profit worth the time? Orb clicks, omen setup and the trade work around one attempt, priced at what the user farms per hour. */
   const SEC_PER_ORB = 12, TRADE_MIN = 5, THIN = 0.15;
@@ -1119,7 +1122,7 @@ Unrevealed Prefix Modifier (desecrated)
     }
     // a reforge: the marked mod goes, a fractured one comes back
     if (kind === 'forgemark' || kind === 'forge_up') form = `<div class="trk-form"><b>What did the bench do?</b><label class="f">It replaced<select id="trk-rem">${remOpt()}</select></label><label class="f">It added, exactly as it reads in game<input type="text" id="trk-line"></label><div class="row"><button class="btn small primary" type="button" id="trk-apply">Record this step</button></div></div>`;
-    form += `<details class="trk-form"><summary>Or paste the item as it is now (Ctrl+C in game)</summary><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step"></textarea><div class="row"><button class="btn small primary" type="button" id="trk-pasteapply">Use this item</button></div></details>`;
+    form += `<details class="trk-form"><summary>Or paste the item as it is now (Ctrl+Alt+C in game)</summary><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step"></textarea><div class="row"><button class="btn small primary" type="button" id="trk-pasteapply">Use this item</button></div></details>`;
     const M = planMoves(r.p, STATE, r.omens, r.used), mi = nowAt(M, nx), mv = Object.assign({ gets: '' }, mi >= 0 ? M[mi] : { use: nx.op, free: nx.op === PoE2Craft.REVEAL_OP }, { omens: nx.omens.map(n => omenLine(n)), cost: nx.cost, share: 1, when: '' });
     const after = mi >= 0 ? M[mi + 1] : null;
     box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${after ? `<p class="note">After that: ${after.when ? esc(after.when.charAt(0).toLowerCase() + after.when.slice(1)) + ', ' : ''}<b>${esc(after.use)}</b>${after.on ? ' ' + esc(after.on) : ''}.</p>` : ''}
@@ -1138,11 +1141,16 @@ Unrevealed Prefix Modifier (desecrated)
     if (modText) { const k = L.findIndex(l => cleanLine(l) === modText); if (k >= 0) L[k] = L[k].replace(/\s+$/, '') + ' (crafted)'; }
     return L.join('\n');
   }
+  /** The same by mod: a hybrid or a merged line cannot be marked by one line, so the text is split into its mods first. */
+  function markEss(text, info, m) {
+    const i = m ? info.mods.findIndex(x => x.m === m) : -1, x = info.mods[i];
+    return x && ((x.parts || []).length > 1 || x.merged || info.mods.some(y => y !== x && y.merged && (y.raw || []).some(l => (x.raw || []).includes(l)))) ? ENG.blockText(tagCrafted(text, null), info, null, i) : tagCrafted(text, x ? x.text : null);
+  }
   /** A pasted item right after an essence step: mark that mod when the copied text does not. */
   function tagUsed(text) {
     const op = (TRK.next || {}).op; if (!ENG.isEssence(op) || /crafted/i.test(text)) return text;
     const f = forcedAll(op).map(m => m.id), x = f.length && ENG.parseItem(text).mods.find(y => y.m && f.includes(y.m.id));
-    return x ? tagCrafted(text, x.text) : text;
+    return x ? markEss(text, ENG.parseItem(text), x.m) : text;
   }
   function trkPick(kind) {
     const sel = $('#trk-add'); if (!sel) return;
@@ -1165,17 +1173,16 @@ Unrevealed Prefix Modifier (desecrated)
   function trkApply() {
     let text = $('#item-text').value.replace(/\s+$/, '');
     const parts = [], essence = ENG.isEssence((TRK.next || {}).op);
-    const rs = $('#trk-rem');
+    const rs = $('#trk-rem'); let split = false;
     if (rs) {
       const x = (INFO.mods || [])[+rs.value];
       if (x) {
-        const lines = text.split('\n'); const k = lines.findIndex(l => l.replace(/\s*\((fractured|desecrated|crafted)\)\s*/gi, ' ').replace(/\s+—.*$/, '').trim() === x.text);
-        if (k >= 0) { lines.splice(k, 1); text = lines.join('\n'); parts.push('removed ' + x.text); }
+        text = ENG.blockText(text, INFO, +rs.value); parts.push('removed ' + x.text); split = true;
       }
     }
     for (const id of ['#trk-line', '#trk-line2']) {
       const el = $(id); const v = el ? el.value.trim() : '';
-      if (v) { text += '\n' + v.split(' / ').join('\n') + (essence ? ' (crafted)' : /^forge/.test((ENG.OPS.get((TRK.next || {}).op) || {}).kind || '') ? ' (fractured)' : ''); parts.push('added ' + v); }
+      if (v) { if (!split) { text = ENG.blockText(text, INFO, null); split = true; } text += '\n{ Modifier }\n' + v.split(' / ').join('\n') + (essence ? ' (crafted)' : /^forge/.test((ENG.OPS.get((TRK.next || {}).op) || {}).kind || '') ? ' (fractured)' : ''); parts.push('added ' + v); }
     }
     if (!parts.length) return;
     if (essence) text = text.replace(/^Rarity:\s*Magic/mi, 'Rarity: Rare');
@@ -1194,6 +1201,7 @@ Unrevealed Prefix Modifier (desecrated)
     const lines = (CHECK_TEXT != null ? CHECK_TEXT : $('#item-text').value || '').split('\n');
     let sum = 0, found = false;
     for (const raw of lines) {
+      if (raw.trim()[0] === '{') continue;   // Ctrl+Alt+C puts a heading over each mod
       const l = raw.toLowerCase().replace(/\((implicit|enchant|rune|fractured|desecrated|crafted)\)/g, '').trim();
       if (!phrases.some(p => l.indexOf(p) >= 0)) continue;
       const m = /[+-]?\d+(?:\.\d+)?/.exec(l); if (!m) continue;
@@ -1631,11 +1639,12 @@ Unrevealed Prefix Modifier (desecrated)
     });
     $('#btn-plan').onclick = () => runPlan(true);
     $('#btn-clear-item').onclick = clearItem;
+    $('#sort-note').addEventListener('click', e => { if (!e.target.closest('#sort-price')) return; const el = $('#e-value'); for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; el.scrollIntoView({ block: 'center' }); el.focus({ preventScroll: true }); });
     $('#res-sort').addEventListener('change', () => { S.sort = $('#res-sort').value; persist(); if (lastResult && !$('#btn-plan').disabled) renderResults(lastResult, lastOpts || econOpts()); });
     $('#x-filters').addEventListener('change', () => { persist(); queueReroll(); queueIdeas(); if (STATE && TARGETS.length) runPlan(false); });
     $('#ex-more').addEventListener('change', e => { const k = e.target.value; e.target.value = ''; if (k) loadExample(k); });
     $('#item-view').addEventListener('change', e => {
-      if (e.target.id === 'it-ess') { const x = INFO.mods[+e.target.value]; $('#item-text').value = tagCrafted($('#item-text').value, x ? x.text : null); persist(); renderTrack(); refreshAll(false).then(() => { if (STATE && TARGETS.length) runPlan(false); }); return; }
+      if (e.target.id === 'it-ess') { const x = INFO.mods[+e.target.value]; $('#item-text').value = markEss($('#item-text').value, INFO, x ? x.m : null); persist(); renderTrack(); refreshAll(false).then(() => { if (STATE && TARGETS.length) runPlan(false); }); return; }
       if (!/^rv-/.test(e.target.id)) return; S.reveal = Object.assign({ side: 'suffix', bone: null, boss: null }, S.reveal);
       if (e.target.id === 'rv-bone') S.reveal.bone = e.target.value; if (e.target.id === 'rv-boss') S.reveal.boss = e.target.value || null; if (e.target.id === 'rv-side') S.reveal.side = e.target.value;
       refreshAll(false); persist();

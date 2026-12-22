@@ -625,7 +625,7 @@
     const NUM = /[+-]?\d+(?:\.\d+)?/g;
     function normTemplate(s) {
       return s.toLowerCase()
-        .replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '#')
+        .replace(/[+-]?\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '#')
         .replace(/[+-]?\d+(?:\.\d+)?/g, '#')
         .replace(/#\s*#/g, '#')
         .replace(/^\+/, '').replace(/\s+/g, ' ').trim();
@@ -639,6 +639,7 @@
       }
       return out;
     }
+    const cleanMod = l => l.replace(/\s*\((fractured|desecrated|crafted)\)\s*/gi, ' ').replace(/\s+—.*$/, '').trim();
     const templateIndex = {};
     function indexFor(slug) {
       if (templateIndex[slug]) return templateIndex[slug];
@@ -685,6 +686,119 @@
       const d = detectBase(lines, rm ? rm.split(':')[1].trim().toLowerCase() : null);
       return d.best ? d.best.slug : null;
     }
+    // ---------- plain Ctrl+C text: which mods add up to the lines ----------
+    // The game merges mods that give the same stat into one line and splits a hybrid over the lines it touches, so a plain copy does not
+    // say which mods are on the item. Every set of mods that adds up to the lines is weighed by how often it spawns and how likely
+    // those rolls are; the likeliest one is used, and a close call is reported (info.unsure).
+    const clauseIndex = {};
+    function clausesFor(slug) {
+      if (clauseIndex[slug] && clauseIndex[slug].g === G[slug].pools) return clauseIndex[slug];
+      indexFor(slug); const single = new Map(), multi = [], keys = new Set();
+      for (const pool of ['normal', 'essence', 'perfect_essence', 'desecrated']) for (const m of G[slug].pools[pool]) {
+        if (!m._cl || !m._cl.length || (pool === 'essence' && (G[slug].byId.get(m.id) || []).some(r => r.p === 'normal'))) continue;
+        for (const c of m._cl) keys.add(c.t);
+        if (m._cl.length > 1) multi.push(m); else { if (!single.has(m._cl[0].t)) single.set(m._cl[0].t, []); single.get(m._cl[0].t).push(m); }
+      }
+      return (clauseIndex[slug] = { g: G[slug].pools, single, multi, keys });
+    }
+    /** Chance that rolls from these [lo, hi] ranges add up to v. */
+    function sumChance(v, R, q) {
+      let n = 0; for (const r of R) for (const x of r) n = Math.max(n, (String(+x.toFixed(2)).split('.')[1] || '').length); n = Math.max(n, q ? 0 : (String(v).split('.')[1] || '').length);
+      const k = Math.pow(10, n), L = R.map(r => q ? [Math.floor(r[0] * q * k + 1e-6), Math.floor(r[1] * q * k + 1e-6)] : [Math.round(r[0] * k), Math.round(r[1] * k)]); v = Math.round(v * k);
+      let lo = 0, hi = 0; for (const r of L) { lo += r[0]; hi += r[1]; } if (v < lo || v > hi) return 0;
+      const size = r => r[1] - r[0] + 1, two = (u, a, b) => Math.max(0, Math.min(a[1], u - b[0]) - Math.max(a[0], u - b[1]) + 1) / (size(a) * size(b));
+      if (L.length === 1) return 1 / size(L[0]);
+      if (L.length === 2) return two(v, L[0], L[1]);
+      if (L.length === 3) { let s = 0; for (let x = L[2][0]; x <= L[2][1]; x++) s += two(v - x, L[0], L[1]); return s / size(L[2]); }
+      return 0;
+    }
+    /** Which lines a catalyst's quality raises. */
+    const QUAL = { life: /life/, mana: /mana/, defence: /armour|evasion|energy shield/, attribute: /strength|dexterity|intelligence|attribute/, attack: /attack|accuracy/, caster: /spell|cast/, speed: /speed/, minion: /minion/, fire: /fire/, cold: /cold/, lightning: /lightning/, physical: /physical/, chaos: /chaos/ };
+    /** lines: [{key, vals, fr, de, cr, clean}] in item order. Returns {mods: [{m, parts: [{j, text, own}]}], left: [line index], off: [{j, m}], p, alt}. */
+    function solveLines(slug, base, ilvl, rarity, lines, taken, quality) {
+      const ci = clausesFor(slug), tags = new Set(base.tags.concat('default')), W = { [PREFIX]: 0, [SUFFIX]: 0 }, q = quality ? 1 + quality.pct / 100 : 0;
+      for (const m of G[slug].pools.normal) if (m.lvl <= ilvl && m.w > 0 && tagEligible(m, tags)) W[m.side] += m.w;
+      const cap = { [PREFIX]: rarity === 'magic' ? 1 : base.mp, [SUFFIX]: rarity === 'magic' ? 1 : base.ms };
+      const lpOf = new Map();
+      const prior = (m, ln) => {
+        let v = lpOf.get(m);
+        if (v == null) { v = m.p === 'normal' ? (m.w > 0 && tagEligible(m, tags) ? Math.log(m.w / (W[m.side] || 1)) : -10) : m.p === 'desecrated' ? -4 : -10; if (m.lvl > ilvl) v -= 12; lpOf.set(m, v); }
+        if (m.p === 'desecrated') return ln.de ? v : v - 8;
+        return (ln.de ? v - 8 : v) + (ln.cr && m.p !== 'normal' ? 7 : 0);
+      };
+      const N = lines.length, hyb = [];
+      for (const m of ci.multi) {
+        // where each half can sit: normally one line each, two only if the text lists the same stat twice
+        let sets = [[]];
+        for (const c of m._cl) { const js = []; for (let j = 0; j < N; j++) if (lines[j].key === c.t && c.r.every((r, i) => lines[j].vals[i] >= r[0] * 0.98 - 1e-9)) js.push(j); const next = []; for (const s of sets) for (const j of js) if (!s.length || (lines[j].fr === lines[s[0]].fr && lines[j].de === lines[s[0]].de)) next.push(s.concat(j)); sets = next; if (!sets.length) break; }
+        for (const js of sets) { const x = { m, js, r: new Array(N) }; js.forEach((j, k) => { x.r[j] = m._cl[k].r; }); x.lp = prior(m, lines[js[0]]); hyb.push(x); }
+      }
+      hyb.sort((a, b) => b.lp - a.lp);
+      const chance = (j, list) => { let s = 0; const vals = lines[j].vals; for (const Q of q && QUAL[quality.kind].test(lines[j].key) ? [q, 0] : [0]) { let p = Q || !q || !QUAL[quality.kind].test(lines[j].key) ? 1 : 0.2; for (let i = 0; i < list[0].length && p; i++) p *= vals[i] === undefined ? 0 : sumChance(vals[i], list.map(r => r[i] || [0, 0]), Q); s = Math.max(s, p); } return s; };
+      const memo = new Map(), clash = (a, b) => a.fams.some(f => b.fams.indexOf(f) >= 0);
+      const options = (j, on) => {
+        const key = j + '|' + on.map(x => x.m.ix).sort().join(); let O = memo.get(key); if (O) return O; O = [];
+        const have = on.map(x => x.r[j]), C = (ci.single.get(lines[j].key) || []).filter(m => !on.some(x => clash(x.m, m))), ln = lines[j];
+        if (have.length) { const p = chance(j, have); if (p) O.push({ add: [], lp: Math.log(p) }); }
+        for (const m of C) { const p = chance(j, have.concat([m._cl[0].r])); if (p) O.push({ add: [m], lp: Math.log(p) + prior(m, ln) }); }
+        if (have.length < 2) for (let a = 0; a < C.length; a++) for (let b = a + 1; b < C.length; b++) { if (clash(C[a], C[b])) continue; const p = chance(j, have.concat([C[a]._cl[0].r, C[b]._cl[0].r])); if (p) O.push({ add: [C[a], C[b]], lp: Math.log(p) + prior(C[a], ln) + prior(C[b], ln) }); }
+        if (!O.length) {   // a roll nothing gives: the nearest mod, clearly worse than any real reading
+          const near = add => { const L = have.concat(add ? [add._cl[0].r] : []); if (!L.length) return; const R = L[0].map((r, i) => [L.reduce((s, x) => s + (x[i] || [0, 0])[0], 0), L.reduce((s, x) => s + (x[i] || [0, 0])[1], 0)]); O.push({ add: add ? [add] : [], lp: -16 - 20 * distance(ln.vals, R) + (add ? prior(add, ln) / 4 : 0), off: true }); };
+          near(null); for (const m of C) near(m); O.sort((a, b) => b.lp - a.lp); O.length = Math.min(O.length, 2);
+          O.push({ add: [], lp: -60, off: true, none: true });
+        }
+        O.sort((a, b) => b.lp - a.lp); memo.set(key, O); return O;
+      };
+      let top = -Infinity; const found = new Map();
+      const fact = n => (n > 1 ? Math.log(n) : 0);
+      function lineUp(on, lp0, cnt) {
+        const O = lines.map((_, j) => options(j, on.filter(x => x.r[j]))), rest = new Array(N + 1).fill(0);
+        for (let j = N - 1; j >= 0; j--) rest[j] = rest[j + 1] + O[j][0].lp;
+        const pick = new Array(N), used = on.map(x => x.m), n = { [PREFIX]: cnt[PREFIX], [SUFFIX]: cnt[SUFFIX] };
+        (function go(j, lp) {
+          if (lp + rest[j] + 6 < top - 6) return;
+          if (j === N) { const mods = used.map(m => m.ix).sort((a, b) => a - b).join(); const f = found.get(mods); if (!f || f.lp < lp) found.set(mods, { lp, on: on.slice(), pick: pick.slice() }); if (lp > top) top = lp; return; }
+          for (const o of O[j]) {
+            if (lp + o.lp + rest[j + 1] + 6 < top - 6) break;
+            if (o.add.some(m => used.some(u => clash(u, m)))) continue;
+            let l = lp + o.lp; for (const m of o.add) { n[m.side]++; used.push(m); l += n[m.side] > cap[m.side] ? -18 : fact(n[m.side]); }
+            pick[j] = o; go(j + 1, l); for (const m of o.add) { n[m.side]--; used.pop(); }
+          }
+        })(0, lp0);
+      }
+      (function rec(i, on, lp, cnt) {
+        lineUp(on, lp, cnt); if (on.length === 3) return;
+        for (let k = i; k < hyb.length; k++) {
+          const h = hyb[k]; if (cnt[h.m.side] >= cap[h.m.side] || on.some(x => clash(x.m, h.m))) continue;
+          if (!h.js.every(j => h.r[j].every((r, a) => on.reduce((s, x) => s + (x.r[j] ? x.r[j][a][0] : 0), r[0]) <= lines[j].vals[a] + 1e-9))) continue;
+          const c = { [PREFIX]: cnt[PREFIX], [SUFFIX]: cnt[SUFFIX] }; c[h.m.side]++;
+          rec(k + 1, on.concat(h), lp + h.lp + fact(c[h.m.side]), c);
+        }
+      })(0, [], 0, taken);
+      const all = [...found.values()].sort((a, b) => b.lp - a.lp), best = all[0]; let tot = 0; for (const f of all) tot += Math.exp(f.lp - best.lp);
+      const build = f => {
+        const out = [], left = [], off = []; f.on.forEach(x => out.push({ m: x.m, parts: [], at: x.js }));
+        lines.forEach((ln, j) => {
+          const o = f.pick[j], who = f.on.filter(x => x.r[j]).map(x => ({ m: x.m, r: x.r[j], to: out.find(y => y.m === x.m) }));
+          for (const m of o.add) { const to = { m, parts: [], at: [j] }; out.push(to); who.push({ m, r: m._cl[0].r, to }); }
+          if (o.none && !who.length) { left.push(j); return; } if (o.off && who.length) off.push({ j, m: who[who.length - 1].m });
+          if (who.length === 1) { who[0].to.parts.push({ j, text: ln.clean, own: true }); return; }
+          // a merged line: each mod's share sits at the same point of its own range
+          const share = who.map(() => []); ln.vals.forEach((v, i) => { const lo = who.reduce((s, w) => s + w.r[i][0], 0), sp = who.reduce((s, w) => s + w.r[i][1] - w.r[i][0], 0), t = sp ? Math.max(0, Math.min(1, (v - lo) / sp)) : 0, dec = (String(v).split('.')[1] || '').length; let left2 = v; who.forEach((w, k) => { const x = k === who.length - 1 ? left2 : +(w.r[i][0] + t * (w.r[i][1] - w.r[i][0])).toFixed(dec); share[k][i] = +x.toFixed(dec); left2 -= x; }); });
+          who.forEach((w, k) => { let i = 0; w.to.parts.push({ j, text: ln.clean.replace(/\d+(?:\.\d+)?/g, () => share[k][i++]), own: false }); });
+        });
+        for (const x of out) x.parts.sort((a, b) => x.at.indexOf(a.j) - x.at.indexOf(b.j));
+        out.sort((a, b) => Math.min(...a.at) - Math.min(...b.at)); return { mods: out, left, off };
+      };
+      const r = build(best); r.p = 1 / tot; r.alt = all[1] ? build(all[1]).mods : null; return r;
+    }
+    /** The item text with every mod in its own block, as Ctrl+Alt+C writes it, so a step can take one off or put one on. drop = index in info.mods to leave out; crafted = index to mark as the essence mod (-1 = none). */
+    function blockText(text, info, drop, crafted) {
+      const gone = new Set(); for (const x of info.mods) for (const l of x.raw || []) gone.add(l);
+      const L = String(text || '').replace(/\r/g, '').split('\n').filter(l => { const t = l.trim(); return !gone.has(t) && !(/^\{.*\}$/.test(t) && !/Implicit|Enchant|Rune/i.test(t)); });
+      const blocks = info.mods.map((x, i) => i === drop ? '' : `{ ${(crafted == null ? x.cr : i === crafted) ? 'Crafted ' : ''}${x.fr ? 'Fractured ' : ''}${x.de ? 'Desecrated ' : ''}${x.m ? (x.m.side === PREFIX ? 'Prefix ' : 'Suffix ') : x.side ? (x.side === PREFIX ? 'Prefix ' : 'Suffix ') : ''}Modifier${x.m ? ` (Tier: ${x.m.tier})` : ''} }\n${(x.parts || [x.text]).join('\n')}`).filter(Boolean);
+      return L.join('\n').replace(/\n(?:\s*-{4,}\s*\n?)*\s*$/, '') + (blocks.length ? '\n--------\n' + blocks.join('\n') : '');
+    }
     function parseItem(text) {
       const warnings = []; const unparsed = [];
       const lines = text.replace(/\r/g, '').split('\n').map(l => l.trim());
@@ -703,7 +817,7 @@
       if (info.rarity === 'unique') warnings.push('Unique items cannot be crafted with these currencies.');
       if (info.corrupted) warnings.push('Item is corrupted: it cannot be modified further.');
 
-      const idx = indexFor(info.slug);
+      const idx = indexFor(info.slug), baseTags = new Set(info.base.tags.concat('default'));
       // advanced-text hint blocks: { Prefix Modifier "Name" (Tier: 2) — tags }
       let hint = null; const sections = [];
       let cur = [];
@@ -729,15 +843,18 @@
       // keep only lines that look like modifiers: skip header/requirements/etc.
       const skip = /^(Item Class:|Rarity:|Requires?:|Requirements:|Level:|Item Level:|Quality|Sockets:|Rune Sockets|Corrupted|Unidentified|Mirrored|Note:|Price:|~|Str:|Dex:|Int:|Limited to|(?:Physical|Elemental|Fire|Cold|Lightning|Chaos) Damage:|Critical (?:Hit )?Chance:|Attacks per Second:|Weapon Range:|Armour:|Evasion Rating:|Energy Shield:|Ward:|Block chance:|Spirit:|Reload Time:|Radius:|Charm Slots:)/i;
       const headerSet = new Set(header);
+      const quality = qualityOf(text, info.slug), plain = !modLines.some(x => x.hint && !x.hint.implicit);
       let i = 0; const pendingFrac = /\(fractured\)/i, pendingDes = /\(desecrated\)/i;
       const cand = modLines.filter(x => !skip.test(x.l) && !headerSet.has(x.l) && !/\((implicit|enchant|rune|crafted-implicit)\)/i.test(x.l));
+      const flat = [];
       while (i < cand.length) {
         const { l, hint: hh } = cand[i];
         const fractured = pendingFrac.test(l) || !!(hh && hh.fractured);
         const desec = pendingDes.test(l) || !!(hh && hh.desecrated);
         const crafted = /\(crafted\)/i.test(l) || !!(hh && hh.crafted);
-        const clean = l.replace(/\s*\((fractured|desecrated|crafted)\)\s*/gi, ' ').replace(/\s+—.*$/, '').trim();
-        if (/unrevealed/i.test(clean)) { info.mods.push({ placeholder: true, m: null, de: true, fr: false, text: clean, side: /prefix/i.test(clean) || (hh && hh.side === PREFIX) ? PREFIX : /suffix/i.test(clean) || (hh && hh.side === SUFFIX) ? SUFFIX : null }); i++; continue; }
+        const clean = cleanMod(l);
+        if (/unrevealed/i.test(clean)) { info.mods.push({ placeholder: true, m: null, de: true, fr: false, text: clean, raw: [l], parts: [clean], side: /prefix/i.test(clean) || (hh && hh.side === PREFIX) ? PREFIX : /suffix/i.test(clean) || (hh && hh.side === SUFFIX) ? SUFFIX : null }); i++; continue; }
+        if (plain) { const k = normTemplate(clean); if (!clausesFor(info.slug).keys.has(k)) { if (clean.length > 3 && !/^[\W\d]*$/.test(clean)) unparsed.push(clean); } else flat.push({ key: k, vals: valuesOf(clean), fr: fractured, de: desec, cr: crafted, clean, raw: l, at: info.mods.length }); i++; continue; }
         const key = normTemplate(clean); const cands = idx.get(key);
         if (!cands) { if (clean.length > 3 && !/^[\W\d]*$/.test(clean)) unparsed.push(clean); i++; continue; }
         const vals = valuesOf(clean); let bestM = null, bestD = Infinity, bestSpan = 1;
@@ -745,7 +862,7 @@
           const nCl = m._cl.length; let ok = true; let valsAll = vals.slice(); let span = 1;
           if (nCl > 1) {
             for (let k = 1; k < nCl; k++) {
-              const nx = cand[i + k]; if (!nx || normTemplate(nx.l.replace(/\s+—.*$/, '')) !== m._cl[k].t) { ok = false; break; }
+              const nx = cand[i + k]; if (!nx || normTemplate(cleanMod(nx.l)) !== m._cl[k].t) { ok = false; break; }
               valsAll = valsAll.concat(valuesOf(nx.l)); span++;
             }
           }
@@ -755,26 +872,41 @@
           if (hh && hh.side && m.side !== hh.side) d += 5;
           if (hh && hh.tier != null && m.tier !== hh.tier) d += 0.5;
           if (desec && m.p !== 'desecrated') d += 3; if (!desec && m.p === 'desecrated') d += 3;
-          if (m.p === 'perfect_essence') d += 1.5; if (m.p === 'essence') d += 0.01;
+          if (m.p === 'perfect_essence') d += 1.5; if (m.p === 'essence') d += 0.01; if (m.p === 'normal' && !tagEligible(m, baseTags)) d += 0.005;   // the one-hand and two-hand versions can roll the same numbers
+
           if (d < bestD - 1e-9 || (Math.abs(d - bestD) < 1e-9 && m.p === 'normal')) { bestD = d; bestM = m; bestSpan = span; }
         }
         if (!bestM) { unparsed.push(clean); i++; continue; }
         if (bestD > 0.25) warnings.push(`"${clean}" is outside the known roll range; matched to ${bestM.txt.split(/\n|;/)[0]} (tier ${bestM.tier}).`);
         // prefer the 'normal' twin of an essence-pool row so family/tier info is canonical
-        let mm = bestM;
+        let mm = bestM; const own = cand.slice(i, i + bestSpan).map(x => cleanMod(x.l));
         if (mm.p === 'essence') { const tw = (G[info.slug].byId.get(mm.id) || []).find(r => r.p === 'normal'); if (tw) mm = tw; }
         // a mod that only essences or alloys can give is one, tagged or not (a fractured one may have been reforged since)
-        info.mods.push({ m: mm, fr: fractured, de: desec || mm.p === 'desecrated', cr: crafted || (!fractured && (mm.p === 'essence' || (mm.p === 'perfect_essence' && bestD < 1.75))), text: clean });
+        info.mods.push({ m: mm, fr: fractured, de: desec || mm.p === 'desecrated', cr: crafted || (!fractured && (mm.p === 'essence' || (mm.p === 'perfect_essence' && bestD < 1.75))), text: own.join(' / '), parts: own, raw: cand.slice(i, i + bestSpan).map(x => x.l) });
         i += bestSpan;
       }
-      info.quality = qualityOf(text, info.slug);
+      if (flat.length) {
+        const taken = { [PREFIX]: 0, [SUFFIX]: 0 }; for (const x of info.mods) if (x.side) taken[x.side]++;
+        const sol = solveLines(info.slug, info.base, info.ilvl, info.rarity, flat, taken, quality), got = [];
+        for (const o of sol.off) warnings.push(`"${flat[o.j].clean}" is outside the known roll range; matched to ${o.m.txt.split(/\n|;/)[0]} (tier ${o.m.tier}).`);
+        for (const j of sol.left) unparsed.push(flat[j].clean);
+        const ess = m => m.p === 'essence' || m.p === 'perfect_essence' || (G[info.slug].byId.get(m.id) || []).some(y => y.p === 'essence' || y.p === 'perfect_essence');
+        for (const x of sol.mods) {
+          const L = x.parts.map(q => flat[q.j]), fr = L.some(l => l.fr), de = L.some(l => l.de) || x.m.p === 'desecrated';
+          const cr = L.some(l => l.cr && x === (sol.mods.find(y => y.parts.some(q => flat[q.j] === l) && ess(y.m)) || sol.mods.find(y => y.parts.some(q => flat[q.j] === l))));
+          got.push({ m: x.m, fr, de, cr: cr || (!fr && (x.m.p === 'essence' || x.m.p === 'perfect_essence')), text: x.parts.map(q => q.text).join(' / '), parts: x.parts.map(q => q.text), raw: L.map(l => l.raw), merged: x.parts.some(q => !q.own) });
+        }
+        info.mods = got.concat(info.mods); info.merged = got.some(x => x.merged || x.parts.length > 1);
+        if (sol.p < 0.8 && sol.alt) { const ids = new Set(sol.mods.map(x => x.m.ix)); info.unsure = { p: sol.p, alt: sol.alt.filter(x => !ids.has(x.m.ix)).map(x => x.parts.map(q => q.text).join(' / ') + ' (T' + x.m.tier + ')') }; }
+      }
+      info.quality = quality;
       return info;
     }
     /** Catalyst quality on a pasted ring, amulet or jewel: "Quality (Life Modifiers): +12% (augmented)". */
     function qualityOf(text, slug) {
       const g = catGroup(slug), m = /^Quality \(([^)]*?)(?: Modifiers?)?\):\s*\+?(\d+)%/im.exec(text || ''); if (!g || !m) return null;
       const w = m[1].toLowerCase(), key = { life: 'Flesh', mana: 'Neural', defence: 'Carapace', attribute: 'Adaptive', attack: 'Reaver', caster: 'Sibilant', speed: 'Skittering', minion: 'Necrotic', fire: "Xoph's", cold: "Tul's", lightning: "Esh's", physical: "Uul-Netol's", chaos: "Chayula's" };
-      const k = Object.keys(key).find(x => w.indexOf(x) >= 0); return k ? { name: (g === 'jewel' ? 'Refined ' : '') + key[k] + ' Catalyst', pct: Number(m[2]) } : null;
+      const k = Object.keys(key).find(x => w.indexOf(x) >= 0); return k ? { name: (g === 'jewel' ? 'Refined ' : '') + key[k] + ' Catalyst', pct: Number(m[2]), kind: k } : null;
     }
     /** cfg: {unrevealedSide: 'prefix'|'suffix' (used when the item text does not say), bone: 'Preserved Collarbone'|..., boss: 'ulaman'|'amanamu'|'kurgal'|null} */
     function stateFromInfo(info, cfg) {
@@ -1802,7 +1934,7 @@
 
     return {
       weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
-      mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, parseItem, stateFromInfo, freshState,
+      mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, parseItem, blockText, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
       detectSlug, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, modPoolTable, familyList,
       rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, omenFlags, maxSlots, counts, missingTargets,
