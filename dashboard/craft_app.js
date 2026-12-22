@@ -410,6 +410,8 @@ Unrevealed Prefix Modifier (desecrated)
     'Omen of Light': 'the next Orb of Annulment removes only a desecrated modifier',
     'Omen of Sinistral Necromancy': 'the next Desecration adds only a prefix',
     'Omen of Dextral Necromancy': 'the next Desecration adds only a suffix',
+    'Omen of Sinistral Crystallisation': 'the next Perfect Essence or Alloy removes only a prefix',
+    'Omen of Dextral Crystallisation': 'the next Perfect Essence or Alloy removes only a suffix',
     'Omen of the Sovereign': 'the next Desecration guarantees an Ulaman modifier',
     'Omen of the Liege': 'the next Desecration guarantees an Amanamu modifier',
     'Omen of the Blackblooded': 'the next Desecration guarantees a Kurgal modifier',
@@ -431,10 +433,12 @@ Unrevealed Prefix Modifier (desecrated)
     const l = [].concat(np.fill ? [np.fill] : [], np.necro, np.boss ? [np.boss] : [], np.echoes ? ['Omen of Abyssal Echoes'] : [], np.light ? ['Omen of Light'] : [], np.exalt, np.dbl ? [PoE2Craft.DBL_OMEN] : [], np.cat ? [PoE2Craft.CAT_OMEN] : [], np.whittle ? ['Omen of Whittling'] : [], np.erase, np.annul, np.cryst || []);
     return [...new Set(l)];
   }
-  function describePolicy(p, state, np) {
-    const T = PoE2Craft.TIER_NAMES; const out = []; const ms = missBySide();
+  /** The written steps. U = what the simulation did on this item (r.used): steps it never needed are left out and the rest follow its order. */
+  function describePolicy(p, state, np, U) {
+    const T = PoE2Craft.TIER_NAMES; const L = []; const out = { k: '', push(s) { L.push({ k: this.k, s }); } }; const used = k => !U || ENG.useOf(U, k); const ms = missBySide();
     const blockTip = ' If none is, take the junk mod from the most common group, and never a low roll of a mod you want: only one mod of a group fits on an item, so it blocks the rest.';
     const sideWhile = (names, kind) => names.map(n => { const side = /Sinistral/.test(n) ? 'prefix' : 'suffix'; return `${n}${ms[side].length ? ` while a ${side} target (${ms[side].join(', ')}) is still missing` : ''}`; }).join('; ');
+    out.k = 'open';
     if (state.rarity === 'normal') {
       if (p.opener === 'alch') out.push('Orb of Alchemy to make it rare with 4 mods.');
       else if (p.opener && p.opener.startsWith('ess:')) out.push(`${T.transmute[0]}, then ${p.opener.slice(4)} to force its mod and make it rare.`);
@@ -443,7 +447,8 @@ Unrevealed Prefix Modifier (desecrated)
       if (p.opener && p.opener.startsWith('ess:')) out.push(`${p.opener.slice(4)} to make it rare with a forced mod.`);
       else out.push(`${T.augment[p.to]} if a slot is empty, then ${T.regal[p.to]} to make it rare.`);
     }
-    if (p.fracture) out.push('Once it has 4 or more mods including a target, Fracturing Orb to lock one in.');
+    out.k = 'frac'; if (p.fracture) out.push('Once it has 4 or more mods including a target, Fracturing Orb to lock one in.');
+    out.k = 'desec';
     if (p.desec && p.desec.reveal) {
       out.push(`Reveal the desecrated modifier at the Well of Souls and take a target if one is among the three offered.${p.desec.echoes ? ' Use Omen of Abyssal Echoes: if none of the three is a target, it lets you reroll the options once.' : ''}`);
     } else if (p.desec) {
@@ -457,14 +462,24 @@ Unrevealed Prefix Modifier (desecrated)
       const echoNote = p.desec.echoes ? ' Omen of Abyssal Echoes lets you reroll the three reveal options once if none of them is a target.' : '';
       out.push(`Desecrate with ${p.desec.bone}${bits.length ? ' + ' + bits.join(' + ') : ''}, then reveal at the Well of Souls and take a target if one is among the three offered.${blockTip}${bossNote}${echoNote} An item can hold only one bone-desecrated modifier.${p.desec.reset ? ' If the reveal is useless, remove it with Orb of Annulment + Omen of Light (Light makes the Annulment remove only the desecrated modifier) and try again.' : ''}`);
     }
-    if (p.cat) out.push(`${p.catN ? `Use ${p.catN} ${p.cat}${p.catN > 1 ? 's' : ''} ${state.rarity === 'normal' ? 'while the item is still white (each adds 5%, against 1% on a rare)' : state.rarity === 'magic' ? 'while it is still magic (each adds 2%, against 1% on a rare)' : 'on it'}, for 20% quality.` : `It already has the ${p.cat} quality.`} Then one ${T.exalt[p.t]} + ${PoE2Craft.CAT_OMEN}: that quality is spent to favour the matching mods. How strongly is not published, so these odds use poe2brain's estimate (twice as likely).`);
-    if (p.blk) out.push(`Block first: fill the open ${np && np.fillSide ? np.fillSide : 'other-side'} slots with plain Exalted Orbs${np && np.fill ? ' + ' + np.fill : ''}. With that side full, every better orb after it has to land on the side you want, with no omen.`);
-    out.push(`Fill open slots with ${T.exalt[p.t]}${p.sided ? ' + ' + (np && np.exalt.length ? sideWhile(np.exalt) : 'Omen of Sinistral Exaltation (prefix) or Omen of Dextral Exaltation (suffix)') : ''}${p.dbl ? ' + ' + PoE2Craft.DBL_OMEN + ' while two slots are open (one orb, two mods)' : ''} until every target mod is on.`);
-    if (p.forge != null) { const fl = ENG.FORGE_TIERS[p.forge].floor; out.push(`When the item is full and a target is still missing, once: ${p.forgeName} on the junk mod that gives the best odds (never a mod you need), then reveal at the Reforging Bench. The replacement is a FRACTURED mod drawn from the normal pool${fl > 1 ? ' (only mods of level ' + fl + '+)' : ''}; it is permanent, and an item with a fractured mod cannot take another Forgemark. The bench fee is not included.`); }
+    if (p.forcedOp) {
+      const cr = (np && np.cryst) || [], sd = !p.cryst || cr.length !== 1 ? null : /Sinistral/.test(cr[0]) ? 'prefix' : 'suffix';
+      const wanted = TARGETS.filter(t => ENG.targetSatisfied(state, t) && (!sd || t.side === sd)).length;
+      out.k = 'prep'; if (p.cryst) out.push(`If there is no junk mod to give up yet, add one first: ${T.exalt[p.t]}${np && np.exalt.length ? ' + ' + oneOf(np.exalt) : ''}, so it lands away from the target.`);
+      out.k = 'forced'; out.push(`Use ${p.forcedOp}${p.cryst && np && np.cryst.length ? ' + ' + oneOf(np.cryst) : ''}. It removes ${sd ? 'one random ' + sd : cr.length ? 'one random mod on the side the omen names' : 'one random mod'}, then adds the target mod for certain.${wanted ? ` The risk is that it takes ${wanted === 1 ? 'the wanted ' + (sd || 'mod') : 'one of the ' + wanted + (sd ? ' wanted ' + (sd === 'prefix' ? 'prefixes' : 'suffixes') : ' wanted mods')} you already have.` : ''}`);
+    }
+    out.k = 'cat'; if (p.cat) out.push(`${p.catN ? `Use ${p.catN} ${p.cat}${p.catN > 1 ? 's' : ''} ${state.rarity === 'normal' ? 'while the item is still white (each adds 5%, against 1% on a rare)' : state.rarity === 'magic' ? 'while it is still magic (each adds 2%, against 1% on a rare)' : 'on it'}, for 20% quality.` : `It already has the ${p.cat} quality.`} Then one ${T.exalt[p.t]} + ${PoE2Craft.CAT_OMEN}: that quality is spent to favour the matching mods. How strongly is not published, so these odds use poe2brain's estimate (twice as likely).`);
+    out.k = 'blk'; if (p.blk) out.push(`Block first: fill the open ${np && np.fillSide ? np.fillSide : 'other-side'} slots with plain Exalted Orbs${np && np.fill ? ' + ' + np.fill : ''}. With that side full, every better orb after it has to land on the side you want, with no omen.`);
+    out.k = 'fill'; out.push(`Fill open slots with ${T.exalt[p.t]}${p.sided && !(np && !np.exalt.length) ? ' + ' + (np && np.exalt.length ? sideWhile(np.exalt) : 'Omen of Sinistral Exaltation (prefix) or Omen of Dextral Exaltation (suffix)') : ''}${p.dbl && !(np && !np.dbl) ? ' + ' + PoE2Craft.DBL_OMEN + ' while two slots are open (one orb, two mods)' : ''} until every target mod is on.`);
+    out.k = 'forge'; if (p.forge != null) { const fl = ENG.FORGE_TIERS[p.forge].floor; out.push(`When the item is full and a target is still missing, once: ${p.forgeName} on the junk mod that gives the best odds (never a mod you need), then reveal at the Reforging Bench. The replacement is a FRACTURED mod drawn from the normal pool${fl > 1 ? ' (only mods of level ' + fl + '+)' : ''}; it is permanent, and an item with a fractured mod cannot take another Forgemark. The bench fee is not included.`); }
+    out.k = 'fix';
     if (p.fix === 'chaos') out.push(`If the item is full and a target is still missing, one gamble: ${T.chaos[p.tc]}${p.whittle ? ' + Omen of Whittling (removes the lowest-level modifier)' : ''}${p.erase ? ' + ' + (np && np.erase.length ? oneOf(np.erase) + ' (removes only a prefix or suffix, aimed at the full side)' : 'Omen of Sinistral Erasure (prefix) or Omen of Dextral Erasure (suffix)') : ''}, then refill. Stop after ${CHAOS_CAP} Chaos Orb${CHAOS_CAP === 1 ? '' : 's'} on this item; if it still is not there, the attempt has failed. Do not keep spinning Chaos until it lands.`);
     else if (p.fix === 'annul') out.push(`If the item is full and a target is still missing: Orb of Annulment + ${np && np.annul.length ? oneOf(np.annul) : 'Omen of Sinistral Annulment (prefix) or Omen of Dextral Annulment (suffix)'} (removes only that side), then refill.`);
-    else out.push('No repair step: if the item fills up without every target, the attempt has failed.');
-    return out;
+    const at = k => (U && U.k[k] ? U.k[k].at / U.k[k].runs : 0), keep = L.filter(x => used(x.k));
+    if (U) keep.sort((a, b) => at(a.k) - at(b.k));
+    const steps = keep.map(x => { const n = U ? U.k[x.k].runs / U.N : 1; return n < 0.95 ? `${x.s} (Needed in about ${pctf(n, 0)} of tries.)` : x.s; });
+    if (p.fix === 'none' || !used('fix')) steps.push(used('fill') ? 'No repair step: if the item fills up without every target, the attempt has failed.' : 'If a wanted mod is missing after that, the attempt has failed.');
+    return steps;
   }
   function trailChips(tr) {
     return (tr || []).map(a => `<span class="s">${esc(a.op.replace(/ Orb$/, '').replace(/^Orb of /, ''))}${(ENG.OPS.get(a.op) || {}).kind === 'forgemark' ? ' → fractured reveal' : ''}${a.omens.length ? ' + ' + esc(a.omens.join(' + ')) : ''}</span>`).join('');
@@ -680,7 +695,7 @@ Unrevealed Prefix Modifier (desecrated)
     const lines = [`Route #${i + 1}: ${r.title || r.name}`];
     const a = r.A0, c = r.comb;
     lines.push(`Success on this item ${pctf(a.p)} · spend per attempt ${money(a.meanCost)} · per finished item ${c.expected == null ? 'n/a' : money(c.expected)}${r.evNet != null ? ' · profit vs selling now ' + (r.evNet >= 0 ? '+' : '-') + money(Math.abs(r.evNet)) : ''}`);
-    describePolicy(r.p, STATE, r.omens).forEach((t, k) => lines.push(`${k + 1}. ${t}`));
+    describePolicy(r.p, STATE, r.omens, r.used).forEach((t, k) => lines.push(`${k + 1}. ${t}`));
     const om = omenList(r.omens); if (om.length) lines.push('Omens: ' + om.join(', '));
     lines.push(`(PoE2 crafting advisor, prices ${BUNDLE.prices.fetchedAt.slice(0, 10)}; chances are simulation estimates)`);
     return lines.join('\n');
@@ -823,7 +838,7 @@ Unrevealed Prefix Modifier (desecrated)
       let first = null;
       try { if (r.first) first = ENG.nextStepDetail(STATE, r.first, TARGETS); } catch (e) { first = null; }
       const ev = r.evNet;
-      const chips = (r.parts && r.parts.length ? r.parts : [{ op: r.title || r.name, omens: [], note: '' }]).map(x => `<li><span class="st"><b>${esc(x.op)}</b>${x.omens.map(o => `<span class="om">+ ${esc(o)}</span>`).join('')}${x.note ? `<span class="nt">${esc(x.note)}</span>` : ''}</span></li>`).join('');
+      const chips = (r.parts && r.parts.length ? r.parts : [{ op: r.title || r.name, omens: [], note: '' }]).map(x => `<li><span class="st"><b>${esc(x.op)}</b>${x.omens.map(o => `<span class="om">+ ${esc(o)}</span>`).join('')}${x.note || x.share < 0.95 ? `<span class="nt">${esc([x.note, x.share < 0.95 ? 'in about ' + pctf(x.share, 0) + ' of tries' : ''].filter(Boolean).join('; '))}</span>` : ''}</span></li>`).join('');
       const sortPill = sortKey !== 'fit' && !['p0', 'cps', 'ev'].includes(sortKey) && SORTS[sortKey].fmt(r) ? `<span class="pill key">${esc(SORTS[sortKey].fmt(r))}</span>` : '';
       const fact = (v, k, cls) => `<span class="fact"><b class="num${cls ? ' ' + cls : ''}">${v}</b> ${k}</span>`;
       const line = (k, v) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`;
@@ -831,7 +846,7 @@ Unrevealed Prefix Modifier (desecrated)
         <ol class="route" aria-label="Route ${i + 1} steps">${chips}</ol>
         <div class="facts">${fact(pctf(a.p), 'success')}${fact(c.expected == null ? 'n/a' : money(c.expected), 'per finished item')}${ev != null ? fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t') : ''}${sortPill}${c.withinBudget < 0.5 ? '<span class="pill warn">likely over budget</span>' : ''}</div>
         <details${i === 0 ? ' open' : ''}><summary>How to do it</summary>
-          <ol class="steps">${describePolicy(r.p, STATE, r.omens).map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+          <ol class="steps">${describePolicy(r.p, STATE, r.omens, r.used).map(s => `<li>${esc(s)}</li>`).join('')}</ol>
           ${omensBlock(r.omens)}
           ${first ? `<p class="first-move">First move: <b>${esc(first.op)}${first.omens.length ? ' + ' + esc(first.omens.join(' + ')) : ''}</b>${first.victim ? ` replacing <i>${esc(first.victim)}</i>` : ''}, ${first.cost == null ? 'unpriced' : money(first.cost)}${first.hit != null ? `, ${/Collarbone|Well of Souls/.test(first.op) ? 'about ' : ''}<b>${pctf(first.hit, 2)}</b> to land a wanted mod` : ''}.</p>` : ''}
           <div class="row"><button class="btn small trk-start" data-i="${i}" type="button">Track step by step</button><button class="btn small quiet copy-plan" data-i="${i}" type="button">Copy plan</button></div>

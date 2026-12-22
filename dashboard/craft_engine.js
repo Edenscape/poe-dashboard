@@ -746,36 +746,42 @@
      *  fix: 'none'|'annul'|'chaos'; whittle: bool; erase: bool; fracture: bool;
      *  desec: null | {bone, boss, sided, echoes, reset} ; */
     /** The route as ordered steps: [{op, omens:[...], note}] with exact orb and omen names. */
-    function strategyParts(p, np) {
+    /** With U (what the simulation did, see noteUse) only the parts the item really needs are listed, in the order they come up. */
+    function strategyParts(p, np, U) {
       const parts = []; const oneOf = a => a.join(' or ');
-      const add = (op, omens, note) => parts.push({ op, omens: omens || [], note: note || '' });
-      if (p.desec && p.desec.reveal) add('Reveal at the Well of Souls', p.desec.echoes ? [OM.echoes] : []);
+      const add = (k, op, omens, note) => parts.push({ k, op, omens: omens || [], note: note || '' });
+      const om = (l, any) => (l && l.length ? [oneOf(l)] : np && U ? [] : [any]);
+      if (p.desec && p.desec.reveal) add('desec', REVEAL_OP, p.desec.echoes ? [OM.echoes] : []);
       else if (p.desec) {
         const oms = [];
-        if (p.desec.sided) oms.push(np && np.necro.length ? oneOf(np.necro) : 'Omen of Sinistral/Dextral Necromancy');
+        if (p.desec.sided) oms.push(...om(np && np.necro, 'Omen of Sinistral/Dextral Necromancy'));
         if (p.desec.boss) oms.push(BOSS_OMEN[p.desec.boss]);
         if (p.desec.echoes) oms.push(OM.echoes);
-        add('Desecrate: ' + p.desec.bone, oms, p.desec.reset ? 'redo a useless reveal with Orb of Annulment + ' + OM.light : '');
+        add('desec', 'Desecrate: ' + p.desec.bone, oms, p.desec.reset && (!U || np.light) ? 'redo a useless reveal with Orb of Annulment + ' + OM.light : '');
       }
-      if (p.opener === 'alch') add('Orb of Alchemy');
-      else if (p.opener === 'tar') { add(TIER_NAMES.transmute[p.to]); add(TIER_NAMES.augment[p.to]); add(TIER_NAMES.regal[p.to]); }
-      else if (p.opener && p.opener.startsWith('ess:')) { add(TIER_NAMES.transmute[0]); add(p.opener.slice(4)); }
-      if (p.fracture) add('Fracturing Orb');
-      if (p.forcedOp && p.cryst) add(TIER_NAMES.exalt[p.t], np && !np.exalt.length ? [] : ['Omen of Sinistral/Dextral Exaltation'], 'only if there is no junk mod yet: adds one on the side away from the target');
-      if (p.forcedOp) add(p.forcedOp, p.cryst ? [np && np.cryst.length ? oneOf(np.cryst) : 'Omen of Sinistral/Dextral Crystallisation'] : [], 'removes ' + (p.cryst ? 'a junk mod on that side' : 'a random mod') + ' and adds its own target mod, once there is junk to remove');
-      if (p.blk) add('Exalted Orb', [np && np.fill ? np.fill : 'Omen of Sinistral/Dextral Exaltation'], 'blocking: fills the side you want nothing on');
-      if (p.cat) add(TIER_NAMES.exalt[p.t], p.catN ? [CAT_OMEN, p.catN + ' × ' + p.cat] : [CAT_OMEN], p.catN ? 'the catalysts go on first; one orb' : 'uses the ' + p.cat + ' quality already on it; one orb');
-      add(TIER_NAMES.exalt[p.t], (p.sided && !(np && !np.exalt.length) ? [np && np.exalt.length ? oneOf(np.exalt) : 'Omen of Sinistral/Dextral Exaltation'] : []).concat(p.dbl ? [DBL_OMEN] : []), p.dbl ? 'two mods an orb while two slots are open' : '');
-      if (p.forge != null) add(p.forgeName + ' on a junk mod', [], 'swaps it for a fractured reveal at the Reforging Bench');
+      if (p.opener === 'alch') add('open', 'Orb of Alchemy');
+      else if (p.opener === 'tar') { add('open', TIER_NAMES.transmute[p.to]); add('open', TIER_NAMES.augment[p.to]); add('open', TIER_NAMES.regal[p.to]); }
+      else if (p.opener && p.opener.startsWith('ess:')) { add('open', TIER_NAMES.transmute[0]); add('open', p.opener.slice(4)); }
+      if (p.fracture) add('frac', 'Fracturing Orb');
+      if (p.forcedOp && p.cryst) add('prep', TIER_NAMES.exalt[p.t], np && !np.exalt.length ? [] : ['Omen of Sinistral/Dextral Exaltation'], 'only if there is no junk mod yet: adds one on the side away from the target');
+      if (p.forcedOp) add('forced', p.forcedOp, p.cryst ? om(np && np.cryst, 'Omen of Sinistral/Dextral Crystallisation') : [], 'removes a random ' + (p.cryst && np && np.cryst.length === 1 ? (np.cryst[0] === OM.sinCryst ? 'prefix' : 'suffix') : p.cryst && !(np && U && !np.cryst.length) ? 'mod on the omen\'s side' : 'mod') + ' and adds the target mod');
+      if (p.blk) add('blk', 'Exalted Orb', [np && np.fill ? np.fill : 'Omen of Sinistral/Dextral Exaltation'], 'blocking: fills the side you want nothing on');
+      if (p.cat) add('cat', TIER_NAMES.exalt[p.t], p.catN ? [CAT_OMEN, p.catN + ' × ' + p.cat] : [CAT_OMEN], p.catN ? 'the catalysts go on first; one orb' : 'uses the ' + p.cat + ' quality already on it; one orb');
+      add('fill', TIER_NAMES.exalt[p.t], (p.sided && !(np && !np.exalt.length) ? [np && np.exalt.length ? oneOf(np.exalt) : 'Omen of Sinistral/Dextral Exaltation'] : []).concat(p.dbl && !(np && !np.dbl) ? [DBL_OMEN] : []), p.dbl && !(np && !np.dbl) ? 'two mods an orb while two slots are open' : '');
+      if (p.forge != null) add('forge', p.forgeName + ' on a junk mod', [], 'swaps it for a fractured reveal at the Reforging Bench');
       if (p.fix === 'chaos') {
         const oms = []; if (p.whittle) oms.push(OM.whittling);
-        if (p.erase) oms.push(np && np.erase.length ? oneOf(np.erase) : 'Omen of Sinistral/Dextral Erasure');
-        add(TIER_NAMES.chaos[p.tc], oms);
-      } else if (p.fix === 'annul') add('Orb of Annulment', [np && np.annul.length ? oneOf(np.annul) : 'Omen of Sinistral/Dextral Annulment']);
-      return parts;
+        if (p.erase) oms.push(...om(np && np.erase, 'Omen of Sinistral/Dextral Erasure'));
+        add('fix', TIER_NAMES.chaos[p.tc], oms);
+      } else if (p.fix === 'annul') add('fix', 'Orb of Annulment', om(np && np.annul, 'Omen of Sinistral/Dextral Annulment'));
+      if (!U) return parts;
+      const at = k => U.k[k].at / U.k[k].runs;
+      const L = parts.filter(x => useOf(U, x.k) && (x.k !== 'open' || U.k.open.ops[x.op])).map((x, i) => ({ x, i })).sort((a, b) => at(a.x.k) - at(b.x.k) || a.i - b.i).map(o => o.x);
+      for (const x of L) x.share = U.k[x.k].runs / U.N;
+      return L.length ? L : parts;
     }
-    function strategyName(p, np) {
-      return strategyParts(p, np).map(x => x.op + (x.omens.length ? ' + ' + x.omens.join(' + ') : '') + (x.note ? ' (' + x.note + ')' : '')).join(' → ');
+    function strategyName(p, np, U) {
+      return strategyParts(p, np, U).map(x => x.op + (x.omens.length ? ' + ' + x.omens.join(' + ') : '') + (x.note ? ' (' + x.note + ')' : '')).join(' → ');
     }
     /** Does a route avoid everything the user left out? ex = {omens, desec, forge, essence, fracture}. A reveal of an unrevealed mod cannot be skipped. */
     function allowedRoute(p, ex) {
@@ -790,7 +796,17 @@
       return true;
     }
     /** The exact omens a route uses, resolved against the item's missing targets (sides decide Sinistral vs Dextral). */
-    function omenPlan(p, state, targets) {
+    function omenPlan(p, state, targets, U) {
+      const out = omenGuess(p, state, targets); if (!U) return out;
+      const got = (ks, l) => l.filter(n => ks.some(k => useOf(U, k) && U.k[k].omens[n] >= RARE_STEP * U.N)), has = (k, n) => got([k], [n]).length > 0;
+      out.exalt = got(['fill', 'prep', 'cat'], [OM.sinExalt, OM.dexExalt]); out.necro = got(['desec'], [OM.sinNecro, OM.dexNecro]); out.cryst = got(['forced'], [OM.sinCryst, OM.dexCryst]);
+      out.erase = got(['fix'], [OM.sinErase, OM.dexErase]); out.annul = got(['fix'], [OM.sinAnnul, OM.dexAnnul]); out.whittle = has('fix', OM.whittling);
+      out.fill = got(['blk'], [OM.sinExalt, OM.dexExalt])[0] || null; if (!useOf(U, 'blk')) out.fillSide = null;
+      out.dbl = has('fill', DBL_OMEN); if (!useOf(U, 'cat')) { out.cat = null; out.catN = 0; }
+      out.light = has('desec', OM.light); if (!useOf(U, 'desec')) { out.boss = null; out.echoes = false; out.bossTargets = []; }
+      return out;
+    }
+    function omenGuess(p, state, targets) {
       const ctx = buildCtx(state, targets);
       const miss = missingTargets(state, targets); const pool = miss.length ? miss : targets;
       const sidesOf = ts => [PREFIX, SUFFIX].filter(sd => ts.some(t => t.side === sd));
@@ -876,7 +892,7 @@
           // no junk to remove yet: exalt onto the side away from the forced mod (Sinistral/Dextral Exaltation), so the
           // Crystallised removal has something to take that is not a target (poe2brain's planner does the same)
           const away = fm.side === PREFIX ? SUFFIX : PREFIX, room = away === PREFIX ? mp - pc : ms - sc;
-          if (p.cryst && room > 0 && !(fm.side === PREFIX ? pc >= mp : sc >= ms)) return { op: TIER_NAMES.exalt[p.t], omens: addOmenNeeded(state, away) ? [sideOmen('exalt', away)] : [] };
+          if (p.cryst && room > 0 && !(fm.side === PREFIX ? pc >= mp : sc >= ms)) return { op: TIER_NAMES.exalt[p.t], omens: addOmenNeeded(state, away) ? [sideOmen('exalt', away)] : [], k: 'prep' };
         }
       }
       // fill phase: exalt toward a missing target that still has room on its side
@@ -884,7 +900,7 @@
       if (fillable.length) {
         // blocking: fill the side nothing is wanted on with cheap orbs, so every better orb after that must land on the other
         const off = p.blk ? blockSide(miss) : null;
-        if (off && open[off] > 0) return { op: TIER_NAMES.exalt[0], omens: addOmenNeeded(state, off) ? [sideOmen('exalt', off)] : [] };
+        if (off && open[off] > 0) return { op: TIER_NAMES.exalt[0], omens: addOmenNeeded(state, off) ? [sideOmen('exalt', off)] : [], k: 'blk' };
         let side = null;
         if (p.sided) {
           // side with most missing targets that still has room
@@ -926,14 +942,47 @@
       return null;
     }
 
-    function runOnce(p, ctx, start, rng, capEx, maxSteps) {
-      let s = start, cost = 0, steps = 0; const trail = []; ctx.chaosUsed = 0;
+    /** Which part of a route a move belongs to; strategyParts and the page's "How to do it" use the same keys. */
+    function stepKind(p, state, a) {
+      if (a.k) return a.k;
+      if (a.op === REVEAL_OP || (p.desec && a.op === p.desec.bone) || a.omens.includes(OM.light)) return 'desec';
+      if (state.rarity !== 'rare') return 'open';
+      if (a.op === 'Fracturing Orb') return 'frac';
+      if (a.op === p.forcedOp) return 'forced';
+      if (p.forge != null && a.op === p.forgeName) return 'forge';
+      if (a.op === 'Orb of Annulment' || TIER_NAMES.chaos.includes(a.op)) return 'fix';
+      return a.omens.includes(CAT_OMEN) ? 'cat' : 'fill';
+    }
+    /** What a simulated route really did: per part, how many tries reached it, how early, and with which orbs and omens. */
+    function noteUse(U, seen, k, a, at) {
+      const u = U.k[k] || (U.k[k] = { runs: 0, at: 0, ops: {}, omens: {} });
+      if (!seen[k]) { seen[k] = 1; u.runs++; u.at += at; }
+      u.ops[a.op] = (u.ops[a.op] || 0) + 1; for (const o of a.omens) u.omens[o] = (u.omens[o] || 0) + 1;
+    }
+    function addUse(A, B) {
+      const out = { N: A.N + B.N, k: {} };
+      for (const X of [A, B]) for (const k in X.k) {
+        const s = X.k[k], u = out.k[k] || (out.k[k] = { runs: 0, at: 0, ops: {}, omens: {} }); u.runs += s.runs; u.at += s.at;
+        for (const f of ['ops', 'omens']) for (const n in s[f]) u[f][n] = (u[f][n] || 0) + s[f][n];
+      }
+      return out;
+    }
+    const RARE_STEP = 0.01;   // a part fewer than 1 try in 100 reaches is left off the plan
+    const useOf = (U, k) => { const u = U && U.k[k]; return u && u.runs >= RARE_STEP * U.N ? u : null; };
+    /** Two routes with the same signature are the same craft on this item, whatever else they would allow. */
+    function useKey(U) {
+      return Object.keys(U.k).filter(k => useOf(U, k)).sort((a, b) => U.k[a].at / U.k[a].runs - U.k[b].at / U.k[b].runs || (a < b ? -1 : 1))
+        .map(k => k + ':' + Object.keys(U.k[k].ops).sort().join('+') + '|' + Object.keys(U.k[k].omens).sort().join('+')).join(' > ');
+    }
+    function runOnce(p, ctx, start, rng, capEx, maxSteps, U) {
+      let s = start, cost = 0, steps = 0; const trail = [], seen = {}; ctx.chaosUsed = 0;
       while (steps < maxSteps) {
         if (allSatisfied(s, ctx.targets)) return { success: true, cost, steps, state: s, trail };
         const a = policy(p, ctx, s); if (!a) break;
         const c = opCost(a.op, a.omens); if (c == null) return { success: false, cost, steps, state: s, trail, unpriced: true };
         const r = applyOp(s, a.op, a.omens, rng, ctx.want);
         if (!r.ok) break;
+        if (U) noteUse(U, seen, stepKind(p, s, a), a, steps);
         cost += c; steps++; if (trail.length < 40) trail.push(a); s = r.state;
         { const ao = OPS.get(a.op); if (ao && ao.kind === 'chaos') ctx.chaosUsed++; }
         if (cost > capEx) return { success: allSatisfied(s, ctx.targets), cost, steps, state: s, trail, capped: !allSatisfied(s, ctx.targets) };
@@ -947,15 +996,15 @@
       return v;
     }
     function simulate(p, ctx, start, N, seed, capEx, maxSteps) {
-      const left = new Float64Array(N), fails = []; let leftSum = 0;
+      const left = new Float64Array(N), fails = [], used = { N, k: {} }; let leftSum = 0;
       const rng = mulberry32(seed); const costs = new Float64Array(N); const ok = new Uint8Array(N); let succ = 0, sum = 0, capped = 0, unp = 0; let stepSum = 0;
       let exampleTrail = null, succStepSum = 0, chaosMax = 0;
       for (let i = 0; i < N; i++) {
-        const r = runOnce(p, ctx, start, rng, capEx, maxSteps || 120); if ((ctx.chaosUsed || 0) > chaosMax) chaosMax = ctx.chaosUsed;
+        const r = runOnce(p, ctx, start, rng, capEx, maxSteps || 120, used); if ((ctx.chaosUsed || 0) > chaosMax) chaosMax = ctx.chaosUsed;
         costs[i] = r.cost; sum += r.cost; stepSum += r.steps; if (r.success) { ok[i] = 1; succ++; succStepSum += r.steps; if (!exampleTrail || r.steps < exampleTrail.length) exampleTrail = r.trail.slice(0, 40); } if (r.capped) capped++; if (r.unpriced) unp++;
         if (!r.success) { const v = left[i] = ctx.leftOver ? ctx.leftOver(r.state) : 0; leftSum += v; if (fails.length < 200) fails.push(r.state); }
       }
-      return { N, left, leftMean: succ < N ? leftSum / (N - succ) : 0, fails, chaosMax, p: succ / N, meanCost: sum / N, costs, ok, capped: capped / N, unpriced: unp > 0, meanSteps: stepSum / N, succSteps: succ ? succStepSum / succ : null, exampleTrail };
+      return { N, used, left, leftMean: succ < N ? leftSum / (N - succ) : 0, fails, chaosMax, p: succ / N, meanCost: sum / N, costs, ok, capped: capped / N, unpriced: unp > 0, meanSteps: stepSum / N, succSteps: succ ? succStepSum / succ : null, exampleTrail };
     }
 
     function pct(arr, q) { if (!arr.length) return null; const a = Array.from(arr).sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(q * a.length))]; }
@@ -1124,7 +1173,7 @@
         ctx.chaosUsed = 0; const a0 = policy(p, ctx, state);
         if (!a0 && !allSatisfied(state, targets)) { if (i % 8 === 0) yield 0.35 * i / all.length; continue; }
         const sim = simulate(p, ctx, state, n1, 1000 + i, capEx, 80);
-        if (!sim.unpriced) results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p });
+        if (!sim.unpriced) results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used });
         if (i % 4 === 0) yield 0.35 * i / all.length;
       }
       results.sort((a, b) => a.prelim - b.prelim);
@@ -1144,7 +1193,7 @@
         for (const tail of tails) for (const v of variants) {
           const p = Object.assign({}, tail, { opener: opener.opener, to: opener.to, desec: v }); if (!allowedRoute(p, opts.exclude)) continue; p.name = strategyName(p); evaluated++;
           const sim = simulate(p, ctx, state, n1b, 5000 + k, capEx, 80);
-          if (!sim.unpriced) results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p });
+          if (!sim.unpriced) results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used });
           if (++k % 4 === 0) yield 0.35 + 0.1 * k / total;
         }
         results.sort((a, b) => a.prelim - b.prelim);
@@ -1164,12 +1213,16 @@
           for (const tail of tailsF) for (const f of forgeNames) {
             const p = Object.assign({}, tail, { forge: f.i, forgeName: f.nm, fracture: false }); if (!allowedRoute(p, opts.exclude)) continue; p.name = strategyName(p); evaluated++;
             const simF = simulate(p, ctx, state, Math.max(70, Math.floor(n1 * 0.7)), 9000 + kf++, capEx, 80);
-            if (!simF.unpriced) results.push({ p, prelim: simF.p > 0 ? (simF.meanCost + (1 - simF.p) * again(simF)) / simF.p : Infinity, p1: simF.p });
+            if (!simF.unpriced) results.push({ p, prelim: simF.p > 0 ? (simF.meanCost + (1 - simF.p) * again(simF)) / simF.p : Infinity, p1: simF.p, used: simF.used });
             if (kf % 4 === 0) yield 0.45;
           }
           results.sort((a, b) => a.prelim - b.prelim);
         }
       }
+      // Routes that made the same moves are one craft here ("bone, essence, exalts" is just "essence" on a full item): keep the plainest.
+      { const by = new Map(), size = r => strategyParts(r.p).reduce((s, x) => s + 1 + x.omens.length, 0);
+        for (const r of results) { if (r.prelim === Infinity) continue; const k = useKey(r.used), o = by.get(k); r.size = size(r); if (!o || r.size < o.size) by.set(k, r); }
+        const only = new Set(by.values()); for (let i = results.length - 1; i >= 0; i--) if (results[i].prelim !== Infinity && !only.has(results[i])) results.splice(i, 1); }
       const finalists = []; const seen = new Set(); const keep = opts.keep || 12;
       for (const r of results) { if (r.prelim === Infinity || seen.has(r.p.name)) continue; seen.add(r.p.name); finalists.push(r); if (finalists.length >= keep) break; }
       // keep a few of the highest single-attempt success rates too (they matter when the budget is tight)
@@ -1177,8 +1230,8 @@
       for (const r of byP) { if (seen.has(r.p.name)) continue; seen.add(r.p.name); finalists.push(r); if (finalists.length >= keep + 4) break; }
       // Always keep the best omen route and the best Forgemark route as options, even when they cost more than the
       // leaders: the page then shows what they would cost instead of silently leaving them out (asked 21 Dec 2026).
-      const usesOmens = p => { const np = omenPlan(p, state, targets); return !!(np.exalt.length || np.erase.length || np.annul.length || np.necro.length || np.cryst.length || np.boss || np.echoes || np.light || np.whittle || np.fill || np.dbl || np.cat); };
-      for (const pick of [r => usesOmens(r.p), r => r.p.forge != null]) {
+      const usesOmens = (p, U) => { const np = omenPlan(p, state, targets, U); return !!(np.exalt.length || np.erase.length || np.annul.length || np.necro.length || np.cryst.length || np.boss || np.echoes || np.light || np.whittle || np.fill || np.dbl || np.cat); };
+      for (const pick of [r => usesOmens(r.p, r.used), r => useOf(r.used, 'forge')]) {
         if (finalists.some(pick)) continue;
         const best = results.find(r => r.prelim !== Infinity && pick(r) && !seen.has(r.p.name));
         if (best) { seen.add(best.p.name); finalists.push(best); }
@@ -1196,8 +1249,8 @@
         const comb = combine(A0, restartEx, budgetEx, seed, 3000, capEx, S);
         ctx.chaosUsed = 0; const first = policy(p, ctx, state);
         const k = Math.round(A0.p * A0.N), ci = wilson(k, A0.N);
-        const np = omenPlan(p, state, targets);
-        const r = { p, name: p.name, title: strategyName(p, np), parts: strategyParts(p, np), omens: np, sim: A0, A0: { p: A0.p, left: A0.leftMean, fails: opts.keepFails ? A0.fails : undefined, lo: ci[0], hi: ci[1], N: A0.N, chaosMax: A0.chaosMax || 0, meanCost: A0.meanCost, capped: A0.capped, meanSteps: A0.meanSteps, succSteps: A0.succSteps }, comb, first, exampleTrail: A0.exampleTrail };
+        const np = omenPlan(p, state, targets, A0.used);
+        const r = { p, name: p.name, title: strategyName(p, np, A0.used), parts: strategyParts(p, np, A0.used), omens: np, used: A0.used, sim: A0, A0: { p: A0.p, left: A0.leftMean, fails: opts.keepFails ? A0.fails : undefined, lo: ci[0], hi: ci[1], N: A0.N, chaosMax: A0.chaosMax || 0, meanCost: A0.meanCost, capped: A0.capped, meanSteps: A0.meanSteps, succSteps: A0.succSteps }, comb, first, exampleTrail: A0.exampleTrail };
         r.evNet = V != null ? A0.p * V + (1 - A0.p) * A0.leftMean - A0.meanCost - S : null;
         r.profitPerFinished = (V != null && comb.expected != null) ? V - comb.expected : null;
         r.roi = (V != null && A0.meanCost + S > 0) ? (A0.p * V + (1 - A0.p) * A0.leftMean) / (A0.meanCost + S) - 1 : null;
@@ -1217,7 +1270,7 @@
         const A = old.sim, N = A.N + extra.N, costs = new Float64Array(N), ok = new Uint8Array(N), left = new Float64Array(N); left.set(A.left, 0); left.set(extra.left, A.N); costs.set(A.costs, 0); costs.set(extra.costs, A.N); ok.set(A.ok, 0); ok.set(extra.ok, A.N);
         let succ = 0, sum = 0; for (let j = 0; j < N; j++) { succ += ok[j]; sum += costs[j]; }
         let lf = 0; for (let j = 0; j < N; j++) lf += left[j];
-        const merged = { N, left, leftMean: succ < N ? lf / (N - succ) : 0, fails: A.fails, chaosMax: Math.max(A.chaosMax || 0, extra.chaosMax || 0), p: succ / N, meanCost: sum / N, costs, ok, capped: (A.capped * A.N + extra.capped * extra.N) / N, meanSteps: (A.meanSteps * A.N + extra.meanSteps * extra.N) / N, succSteps: extra.succSteps || A.succSteps, exampleTrail: A.exampleTrail || extra.exampleTrail };
+        const merged = { N, used: addUse(A.used, extra.used), left, leftMean: succ < N ? lf / (N - succ) : 0, fails: A.fails, chaosMax: Math.max(A.chaosMax || 0, extra.chaosMax || 0), p: succ / N, meanCost: sum / N, costs, ok, capped: (A.capped * A.N + extra.capped * extra.N) / N, meanSteps: (A.meanSteps * A.N + extra.meanSteps * extra.N) / N, succSteps: extra.succSteps || A.succSteps, exampleTrail: A.exampleTrail || extra.exampleTrail };
         ranked[i] = finish(p, merged, 4242 + i);
         yield 0.8 + 0.2 * (i + 1) / topN;
       }
@@ -1641,7 +1694,7 @@
       weightBasis, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, parseItem, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
-      detectSlug, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, modPoolTable, familyList,
+      detectSlug, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, modPoolTable, familyList,
       rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost, removableIdx, omenFlags, maxSlots, counts, missingTargets,
     };
   }
