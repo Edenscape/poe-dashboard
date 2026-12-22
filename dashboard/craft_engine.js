@@ -96,7 +96,8 @@
         const two = /^(.*?) to (Strength|Dexterity|Intelligence) and (Strength|Dexterity|Intelligence)$/.exec(m.txt); if (two) parts.push(two[1] + ' to ' + two[2], two[1] + ' to ' + two[3]);
         const also = {}; let same = null;
         for (const f of fams) {
-          if (f.fam === m.fam && pool === 'normal' || !grps.has(f.grp)) continue;
+          // the second half of an essence's or alloy's own mod counts too (Celestial Alloy: mana, and +1 to Level of all Spell Skills)
+          if (f.fam === m.fam && pool === 'normal' || !grps.has(f.grp) && !(/essence/.test(pool) && parts.length > 2)) continue;
           let best = 0;
           for (const c of parts) {
             const w = wordOf(c); if (w !== f.w0 && !COVERS.some(([a, b]) => a.test(w) && b.test(f.w0))) continue;
@@ -647,6 +648,8 @@
       }
       return out;
     }
+    /** The printed roll ranges of a mod, line by line: [[[lo, hi], ...], ...]. */
+    const lineRanges = m => splitClauses(m.txt).map(rangesOf);
     const cleanMod = l => l.replace(/\s*\((fractured|desecrated|crafted)\)\s*/gi, ' ').replace(/\s+—.*$/, '').trim();
     const templateIndex = {};
     function indexFor(slug) {
@@ -816,7 +819,7 @@
       if (rm) info.rarity = rm.split(':')[1].trim().toLowerCase();
       const il = lines.find(l => /^Item Level:/i.test(l));
       if (il) info.ilvl = parseInt(il.split(':')[1], 10);
-      info.corrupted = lines.some(l => /^Corrupted$/i.test(l));
+      const lock = lines.find(l => /^(Corrupted|Sanctified|Mirrored)$/i.test(l)); info.corrupted = !!lock; info.locked = lock || null;   // none of the three can be changed again
       // base: longest known base name appearing in the header block
       const { best, header } = detectBase(lines, info.rarity);
       if (!best) { warnings.push('Could not find a supported equipment base in the item text. Paste the full item (Ctrl+C over it in game) including its base type line. Waystones, tablets, relics, flasks and charms are not supported.'); return info; }
@@ -824,7 +827,7 @@
       if (!G[info.slug].loaded) { warnings.push('Mod data for this item type is still loading.'); return info; }
       if (info.ilvl == null) { info.ilvl = 82; warnings.push('No "Item Level" line found; assuming 82.'); }
       if (info.rarity === 'unique') warnings.push('Unique items cannot be crafted with these currencies.');
-      if (info.corrupted) warnings.push('Item is corrupted: it cannot be modified further.');
+      if (info.corrupted) warnings.push(`This item is ${info.locked.toLowerCase()}, so it cannot be crafted on.`);
 
       const idx = indexFor(info.slug), baseTags = new Set(info.base.tags.concat('default'));
       // advanced-text hint blocks: { Prefix Modifier "Name" (Tier: 2) — tags }
@@ -850,7 +853,7 @@
         hint = null;
       }
       // keep only lines that look like modifiers: skip header/requirements/etc.
-      const skip = /^(Item Class:|Rarity:|Requires?:|Requirements:|Level:|Item Level:|Quality|Sockets:|Rune Sockets|Corrupted|Unidentified|Mirrored|Note:|Price:|~|Str:|Dex:|Int:|Limited to|(?:Physical|Elemental|Fire|Cold|Lightning|Chaos) Damage:|Critical (?:Hit )?Chance:|Attacks per Second:|Weapon Range:|Armour:|Evasion Rating:|Energy Shield:|Ward:|Block chance:|Spirit:|Reload Time:|Radius:|Charm Slots:)/i;
+      const skip = /^(Item Class:|Rarity:|Requires?:|Requirements:|Level:|Item Level:|Quality|Sockets:|Rune Sockets|Corrupted|Sanctified|Unidentified|Mirrored|Note:|Price:|~|Str:|Dex:|Int:|Limited to|(?:Physical|Elemental|Fire|Cold|Lightning|Chaos) Damage:|Critical (?:Hit )?Chance:|Attacks per Second:|Weapon Range:|Armour:|Evasion Rating:|Energy Shield:|Ward:|Block chance:|Spirit:|Reload Time:|Radius:|Charm Slots:)/i;
       const headerSet = new Set(header);
       const quality = qualityOf(text, info.slug), plain = !modLines.some(x => x.hint && !x.hint.implicit);
       let i = 0; const pendingFrac = /\(fractured\)/i, pendingDes = /\(desecrated\)/i;
@@ -953,6 +956,54 @@
 
     // ---------- strategies ----------
     const P = n => price(n);
+    // ---------- before you sell: quality, sockets, Divine Orb, sanctifying, corrupting ----------
+    // Rules checked 22 Dec 2026 against the game data and poe2brain: quality stops at 20% (more on bases that say so) and a use adds 5 / 2 / 1% on
+    // a normal / magic / rare item (more at low item levels); two sockets on body armour and two-handers, one on other armour and weapons;
+    // Sanctification multiplies every value by 0.78 to 1.22 and locks the item; a Vaal Orb has four equally likely results.
+    const FIN = {
+      armour: /^(Body_Armours|Helmets|Gloves|Boots|Shields|Foci|Bucklers|Focus)/, martial: /Swords|Axes|Maces|Spears|Claws|Daggers|Quarterstaves|Flails|Bows|Crossbows|Talismans|Traps/, caster: /^(Wands|Staves|Sceptres)/, twoHand: /^Two_Hand|^(Bows|Crossbows|Quarterstaves|Staves|Talismans)/
+    };
+    /** Where a rolled mod sits in its own range: 0 = the lowest roll, 1 = the highest. null when its numbers are fixed. */
+    function rollOf(m, parts, q, kind) {
+      const cl = m._cl || []; let s = 0, n = 0;
+      cl.forEach((c, k) => { const v = valuesOf(parts[k] || ''); c.r.forEach((r, i) => { if (r[1] - r[0] < 1e-9 || v[i] === undefined) return; const raw = v[i] / q, x = q && kind && QUAL[kind].test(parts[k].toLowerCase()) && raw >= r[0] * 0.97 && raw <= r[1] * 1.03 ? raw : v[i]; s += Math.max(0, Math.min(1, (x - r[0]) / (r[1] - r[0]))); n++; }); });
+      return n ? s / n : null;
+    }
+    function finish(text, info, targets, value) {
+      if (!info || !info.base || !G[info.slug].loaded || info.rarity === 'unique') return null;
+      const slug = info.slug, out = { locked: info.locked || (info.corrupted ? 'Corrupted' : null), rarity: info.rarity }, per = info.rarity === 'normal' ? 5 : info.rarity === 'magic' ? 2 : 1;
+      const T = String(text || ''), mods = info.mods.filter(x => x.m), n = c => (P(c) == null ? null : P(c));
+      const armour = FIN.armour.test(slug), caster = FIN.caster.test(slug), martial = !caster && FIN.martial.test(slug), grp = catGroup(slug);
+      const want = x => !(targets || []).length || targets.some(t => t.ids.has(x.m.id));
+      // quality
+      const qm = /^Quality(?: \(([^)]*)\))?:\s*\+?(\d+)%/im.exec(T), has = qm ? Number(qm[2]) : 0;
+      const more = [...info.implicits.map(x => x.text), ...implicitsOf(info.base.n)].map(t => /\+(\d+)% to Maximum Quality/i.exec(t)).filter(Boolean)[0], max = 20 + (more ? Number(more[1]) : 0);
+      let orb = armour ? "Armourer's Scrap" : martial ? "Blacksmith's Whetstone" : caster ? "Arcanist's Etcher" : null, gain = null, from = has;
+      if (armour) gain = 'defences'; else if (martial) { gain = 'physical damage'; out.physWeapon = mods.some(x => /physical damage/i.test(x.m.txt) && !/leech/i.test(x.m.txt) && want(x)); } else if (caster) gain = 'the skill it grants';
+      else if (grp) {
+        // the catalyst that lifts the most of the mods worth having
+        const sc = Object.entries(CATALYSTS[grp]).map(([nm, fams]) => ({ nm, L: mods.filter(x => want(x) && !x.fr && fams.includes(baseFam(x.m.fam))) })).filter(x => x.L.length && n(x.nm) != null).map(x => Object.assign(x, { w: x.L.reduce((s, y) => s + (value ? value(y.m.fam) : 1), 0) })).sort((a, b) => b.w - a.w || n(a.nm) - n(b.nm))[0];
+        if (sc) { orb = sc.nm; gain = sc.L.map(x => x.text).join(', '); out.lifts = sc.L.length; from = info.quality && info.quality.name === sc.nm ? has : 0; if (has && !from) out.swaps = info.quality ? info.quality.name : 'other quality'; }
+      }
+      if (orb) { const uses = Math.ceil(Math.max(0, max - from) / per); out.quality = { orb, from, has, max, uses, gain, cost: n(orb) == null ? null : uses * n(orb) }; }
+      // sockets
+      if (armour || martial || /^(Wands|Staves)/.test(slug)) {
+        const sm = /^(?:Rune )?Sockets:\s*(.*)$/im.exec(T), have = sm ? (sm[1].match(/S/gi) || []).length : 0, cap = /^Body_Armours/.test(slug) || FIN.twoHand.test(slug) ? 2 : 1;
+        out.socket = { have, max: cap, need: Math.max(0, cap - have), orb: "Artificer's Orb", cost: n("Artificer's Orb") == null ? null : Math.max(0, cap - have) * n("Artificer's Orb") };
+      }
+      // rolls: a fractured mod keeps its numbers
+      const q = info.quality ? 1 + info.quality.pct / 100 : 0, rolls = mods.filter(x => !x.fr).map(x => ({ x, at: rollOf(x.m, x.parts || [x.text], q, info.quality && info.quality.kind), want: want(x) })).filter(r => r.at != null), W = rolls.filter(r => r.want), L = W.length ? W : rolls;
+      if (L.length) {
+        const avg = L.reduce((s, r) => s + r.at, 0) / L.length; let up = 0; const rng = mulberry32(7), K = 4000; for (let i = 0; i < K; i++) { let s = 0; for (let k = 0; k < L.length; k++) s += rng(); if (s / L.length > avg) up++; }
+        out.rolls = { list: L, avg, better: up / K }; out.divine = { cost: n('Divine Orb') == null ? DIV : n('Divine Orb') };
+        if (info.rarity === 'rare') { const o = n('Omen of Sanctification'); out.sanctify = { cost: o == null ? null : o + out.divine.cost }; }
+      }
+      // corruption: what a lucky copy has to sell for, against now, for the gamble to break even (a rerolled one counted as worthless)
+      const good = armour || martial ? 0.5 : grp === 'jewel' ? 0.375 : 0.25, bad = grp === 'jewel' ? 0.375 : 0.25;
+      out.vaal = { cost: n('Vaal Orb'), good, bad, same: 1 - good - bad, need: (1 - (1 - good - bad)) / good, kind: armour || martial ? 'gear' : caster ? 'caster' : grp === 'jewel' ? 'jewel' : 'jewellery' };
+      return out;
+    }
+
     function unrevealedMod(side) {
       return { id: '__unrevealed_' + side, p: 'desecrated', fam: '__unrevealed', fams: [], fis: [], fi: fid('__unrevealed'), side, isP: side === PREFIX, tier: 99, lvl: 0, w: 0, sw: [], tags: [], adds: [], txt: 'Unrevealed desecrated modifier', boss: null, ix: ++MODIX, name: 'Unrevealed', stats: [] };
     }
@@ -1569,7 +1620,7 @@
     function ideaCandidates(state, rankOf, opts) {
       const learn = (opts && opts.learn) || (() => 1), knownSets = (opts && opts.knownSets) || [];
       const cap = { prefix: state.base.mp, suffix: state.base.ms }, pull = (f, tier) => (IDEA_TIER[tier] || 0) / (1 + 0.22 * Math.min(12, rankOf(f))) * learn(f.fam);
-      const fams = familyList(state.slug, state.ilvl).filter(f => !f.desecOnly && rankOf(f) < Infinity), txt = f => String((f.tiers[0] || {}).txt || '');
+      const fams = familyList(state.slug, state.ilvl, state.base).filter(f => !f.desecOnly && rankOf(f) < Infinity), txt = f => String((f.tiers[0] || {}).txt || '');
       const keep = [];
       for (const x of state.mods) { if (isUnrevealed(x) || x.m.tier > 3) continue; const f = fams.find(y => y.fam === x.m.fam); if (f && !keep.some(k => k.f === f)) keep.push({ f, tier: x.m.tier }); }
       const pool = eligiblePool({ slug: state.slug, base: state.base, ilvl: state.ilvl, rarity: 'rare', mods: [] }, {}), w = (f, tier) => { let s = 0; pool.mods.forEach((m, i) => { if (m.fam === f.fam && m.tier <= tier) s += pool.ws[i]; }); return s / (pool.total || 1); };
@@ -1834,7 +1885,14 @@
       return { total: p.total, fams };
     }
 
-    function familyList(slug, ilvl) {
+    /** Can this base get a mod of the family at all? Some are for other elements of the same item type, and some boss mods are switched off in the game. */
+    function canRoll(slug, base, fam) {
+      const g = G[slug], tags = new Set(base.tags.concat('default')), hit = m => m.fam === fam || (m.also && m.also[fam]);
+      return g.pools.normal.some(m => hit(m) && tagEligible(m, tags)) || g.pools.desecrated.some(m => hit(m) && tagEligible(m, tags)) || g.pools.essence.some(hit) || g.pools.perfect_essence.some(hit);
+    }
+    /** With a base, only what that base can get. */
+    function familyList(slug, ilvl, base) {
+      if (base) return familyList(slug, ilvl).filter(f => canRoll(slug, base, f.fam));
       const m = new Map();
       for (const x of G[slug].pools.normal) {
         let f = m.get(x.fam);
@@ -1956,7 +2014,7 @@
 
     return {
       weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
-      mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, parseItem, blockText, stateFromInfo, freshState,
+      mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
       detectSlug, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, modPoolTable, familyList,
       rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, omenFlags, maxSlots, counts, missingTargets,

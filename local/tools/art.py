@@ -5,6 +5,8 @@ ones the PoE2 wiki shows), read from RePoE's export of the game files: https://r
 Writes local/data/item_art.json (lower-case name -> picture path; the download links to them) and, when a work folder is given, small
 picture sheets plus sheets.json there for the live dashboard, which cannot load pictures from other sites; `art.py <work> --live urls.json` then
 writes the uploaded sheets' addresses and the picture table into the dashboard's asc_art.js.
+`art.py --currency <work folder>` does the same for the orbs, omens, essences and catalysts the crafting page names (add `urls.json`, the
+uploaded currency sheets, to write them into asc_art.js after the item sheets). Run it after art.py, which starts both files afresh.
 Run it after a patch that adds items. The pictures themselves are game art and are not committed to this repository."""
 import json, os, sys, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -23,6 +25,46 @@ def get(p):
             if getattr(e, 'code', 0) == 404: return None
             if i == 2: raise
 
+if '--currency' in sys.argv:   # art.py --currency <work> [urls.json]
+    import re
+    from PIL import Image
+    at = sys.argv.index('--currency'); WORK = sys.argv[at + 1]; urls = json.load(open(sys.argv[at + 2])) if len(sys.argv) > at + 2 else None
+    ix = json.load(open(os.path.join(ROOT, 'local', 'data', 'cr_index.json'), encoding='utf-8')); pr = json.load(open(os.path.join(ROOT, 'local', 'data', 'cr_prices.json'), encoding='utf-8'))['prices']
+    want = {o['name'] for o in ix['operators'] + ix['omens']} | {n for n in pr if re.search(r'Catalyst$|Infuser$', n)} | {'Divine Orb', 'Vaal Orb', 'Chaos Orb', 'Exalted Orb', "Artificer's Orb", "Armourer's Scrap",
+            "Blacksmith's Whetstone", "Arcanist's Etcher", 'Omen of Sanctification', 'Scroll of Wisdom', "Artificer's Shard"}
+    by = {}
+    for b in json.loads(get('base_items.json')).values():
+        f = (b.get('visual_identity') or {}).get('dds_file', '')
+        if b['name'] in want and f.endswith('.dds') and (b['name'] not in by or b['release_state'] == 'released'): by[b['name']] = f[:-4]
+    os.makedirs(os.path.join(WORK, 'png'), exist_ok=True); pics, lost = {}, sorted(want - set(by))
+    def one(p):
+        f = os.path.join(WORK, 'png', p.replace('/', '~') + '.png')
+        if not os.path.exists(f):
+            d = get(p + '.png')
+            if not d: return p, None
+            open(f, 'wb').write(d)
+        return p, f
+    with ThreadPoolExecutor(8) as ex: got = dict(ex.map(one, sorted(set(by.values()))))
+    names = {n.lower().replace('\u2019', "'"): p for n, p in by.items() if got[p]}
+    lost += [n for n, p in by.items() if not got[p]]
+    print(len(names), 'currency names,', len(set(names.values())), 'pictures; missing:', lost)
+    F = os.path.join(ROOT, 'local', 'data', 'item_art.json'); d = json.load(open(F, encoding='utf-8')); d.update(names)
+    json.dump(d, open(F, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+    W, H, C = 640, 660, 64; spot, sheets = {}, []
+    for i, p in enumerate(sorted(set(names.values()))):
+        per = (W // C) * (H // C); k = i % per
+        if k == 0: sheets.append(Image.new('RGBA', (W, H)))
+        im = Image.open(got[p]).convert('RGBA'); box = im.getbbox(); im = im.crop(box) if box else im; im.thumbnail((C - 4, C - 4), Image.LANCZOS)
+        x, y = (k % (W // C)) * C, (k // (W // C)) * C; sheets[-1].paste(im, (x + (C - im.width) // 2, y + (C - im.height) // 2)); spot[p] = [len(sheets) - 1, x, y, C, C]
+    for i, sh in enumerate(sheets): f = os.path.join(WORK, f'currency{i}.webp'); sh.save(f, quality=78, alpha_quality=80, method=6); print(f, os.path.getsize(f) // 1024, 'KB')
+    if urls:
+        f = os.path.join(ROOT, 'dashboard', 'asc_art.js'); t = open(f, encoding='utf-8').read()
+        S = re.search(r'window\.ITEM_SHEETS = (\{.*?\});\n', t); A = re.search(r'window\.ITEM_ART = (\{.*\});\n', t); sh, ar = json.loads(S.group(1)), json.loads(A.group(1))
+        base = [u for u in sh['urls'] if u not in urls]; sh['urls'] = base + urls
+        ar.update({n: [spot[p][0] + len(base)] + spot[p][1:] for n, p in names.items()})
+        t = t.replace(A.group(0), 'window.ITEM_ART = ' + json.dumps(ar, ensure_ascii=False, separators=(',', ':'), sort_keys=True) + ';\n').replace(S.group(0), 'window.ITEM_SHEETS = ' + json.dumps(sh, separators=(',', ':')) + ';\n')
+        open(f, 'w', encoding='utf-8').write(t); print(len(t), 'characters')
+    sys.exit(0)
 if '--live' in sys.argv:   # art.py <work> --live <urls.json: sheet addresses in order>
     import re
     urls = json.load(open(sys.argv[3])); d = json.load(open(os.path.join(sys.argv[1], 'sheets.json')))

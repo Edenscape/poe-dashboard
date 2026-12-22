@@ -283,3 +283,81 @@
 .cr .ess-pick{flex-wrap:wrap;margin-top:8px}
 .cr .ess-pick select{max-width:100%;font-size:12px;padding:3px 6px}
 @media (max-width:560px){.cr .mv{grid-template-columns:26px minmax(0,1fr);gap:0 10px}.cr .mv-n{width:26px;height:26px;font-size:13px}.cr .mv-c{grid-column:2;padding-top:4px}.cr .mv-end{padding-left:36px}}
+/* ---- pictures and fewer words, 22 Dec 2026 ---- */
+.cr .ico{flex:none;object-fit:contain;display:block}
+.cr .ico.orb{width:44px;height:44px}
+.cr .ico.sm{width:24px;height:24px}
+.cr .ico.xs{width:18px;height:18px}
+.cr .ico.base{width:52px;height:72px}
+/* paste box: a strip once there is an item, the whole text again while it has the focus */
+.cr .paste{position:relative}
+.cr:not(.is-empty) .paste #item-text{height:40px;min-height:0;resize:none;overflow:hidden;display:block}
+.cr:not(.is-empty) .paste #item-text:not(:focus){color:transparent;border-style:dashed}
+/* same height with and without the focus: if it shrank on blur, the click that blurred it would land on whatever moved up */
+.cr:not(.is-empty) .paste #item-text:focus{overflow:auto}
+.cr .paste-l{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;color:var(--muted);font-size:13px}
+.cr.is-empty .paste-l,.cr .paste:focus-within .paste-l{display:none}
+.cr .ex-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.cr .ex-chip{cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding:12px 6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);font-size:13px}
+.cr .ex-chip:hover{border-color:var(--accent)}
+.cr .ex-chip .ico{width:60px;height:60px}
+/* the item */
+.cr .it-head{flex-direction:row;align-items:center;gap:12px;margin:14px 0 6px}
+.cr .it-head>div{display:flex;flex-direction:column;min-width:0}
+.cr .it-head b{font-size:16px;line-height:1.3}
+.cr .r-rare{color:#f0de72}.cr .r-magic{color:#8f9bf0}.cr .r-unique{color:#d07f45}
+.cr .it-mods .grp th{display:table-cell}
+.cr .pips{display:inline-flex;gap:4px;margin:0 6px 0 4px;vertical-align:1px}
+.cr .pips i{width:8px;height:8px;border-radius:50%;border:1px solid var(--muted)}
+.cr .pips i.on{background:var(--text);border-color:var(--text)}
+.cr .tick{color:var(--good);font-weight:700}
+.cr .ess-pick{margin-top:8px}
+/* a wanted mod: its name on one line, tier and state under it */
+.cr .trow{grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.cr .trow .tsel-f{grid-column:1;grid-row:1}
+.cr .trow .tdel{grid-column:2;grid-row:1;padding:6px 9px}
+.cr .trow .tsel-t{grid-column:1;grid-row:2;font-size:12.5px;padding:4px 6px;color:var(--muted)}
+.cr .trow .sd{grid-column:1/-1;font-size:12px}
+/* steps */
+.cr .mv{grid-template-columns:52px minmax(0,1fr) auto}
+.cr .mv-i{position:relative;width:52px;height:52px;display:grid;place-items:center;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+.cr .mv.pic.now .mv-i{border-color:var(--accent)}
+.cr .mv-i .mv-n{position:absolute;left:-7px;top:-7px;width:20px;height:20px;font-size:12px;background:var(--surface-2)}
+.cr .mv.now .mv-i .mv-n{background:var(--accent)}
+.cr .mv:not(.pic)>.mv-n{margin:6px auto 0}
+.cr .mv-om{flex-wrap:nowrap;gap:6px;align-items:flex-start}
+.cr .mv-om>span{color:var(--muted)}
+.cr .mv-share{font-size:13px}.cr .mv-share b{color:var(--text)}
+.cr .mv-end{padding-left:64px}
+.cr .route .st{flex-direction:row;align-items:center;gap:8px;padding:5px 10px 5px 7px}
+.cr .route .st>span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.cr .route .om{display:flex;align-items:center;gap:4px}
+.cr #p-results>.sub:not(:has(#res-sub:not(:empty),#sort-note:not(:empty))){display:none}
+/* before you sell */
+.cr .fins{list-style:none;margin:0;padding:0}
+.cr .fin{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:0 12px;padding:10px 0;border-top:1px solid var(--line);align-items:start}
+.cr .fin:first-child{border-top:0;padding-top:0}
+.cr .fin p{margin:0}
+.cr .fin .note{font-size:13px;margin-top:2px}
+.cr .fin-t{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:15px}
+.cr .fin-c{font-size:13px;color:var(--muted);padding-top:2px;white-space:nowrap}
+.cr .rolls{list-style:none;margin:8px 0 2px;padding:0;display:grid;gap:5px;font-size:12.5px;max-width:460px}
+.cr .rolls li{display:grid;grid-template-columns:minmax(0,1fr) 90px 38px;gap:10px;align-items:center}
+.cr .rolls i{height:6px;border-radius:3px;background:linear-gradient(var(--accent),var(--accent)) left/var(--w) 100% no-repeat var(--line)}
+.cr .rolls .num{text-align:right}
+.cr .fgrid input::placeholder,.cr .price-row input::placeholder{color:var(--muted);opacity:.8}
+.cr .pgrid .pn,.cr .omn{display:flex;gap:6px;align-items:center;min-width:0}
+.cr .omn{align-items:flex-start}
+@media (max-width:980px){.cr #p-finish{order:6}.cr #p-finish.ready{order:3}}
+@media (max-width:560px){.cr .ico.orb{width:38px;height:38px}.cr .mv{grid-template-columns:46px minmax(0,1fr)}.cr .mv-i{width:46px;height:46px}.cr .mv-c{grid-column:2}.cr .mv-end{padding-left:0}.cr .fin{grid-template-columns:38px minmax(0,1fr) auto}.cr .rolls li{grid-template-columns:minmax(0,1fr) 64px 36px}.cr .ideas{grid-template-columns:minmax(0,1fr)}}
+.cr .trow.on{padding-bottom:0;margin-bottom:0;align-items:start}
+.cr .trow.on details>summary{color:var(--text);font-size:14px;padding:8px 0}
+.cr .trow.on summary .num{color:var(--muted);font-size:12.5px;margin-left:4px}
+.cr .trow.on details[open]{display:grid;gap:4px;padding-bottom:8px}
+.cr .trow.on .tdel{margin-top:4px}
+.cr .trow.on+.trow:not(.on){margin-top:12px}
+.cr .ideas{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
+.cr .fin .rolls{grid-column:2/-1}
+.cr #targets+.row{margin-top:10px}
+@media (min-width:981px){.cr #right>*{order:5}.cr #right>#p-triage{order:1}.cr #right>#p-track{order:2}.cr #right>#p-finish.ready{order:3}}
+.cr.no-craft #p-targets,.cr.no-craft #p-econ,.cr.no-craft #p-results,.cr.no-craft #p-ideas,.cr.no-craft #p-reroll,.cr.no-craft #p-explore,.cr.no-craft #p-track{display:none}
