@@ -7,7 +7,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"syscall"
 	"time"
 	"unsafe"
 
@@ -117,11 +119,24 @@ func hasClaude() bool {
 
 // hasTool looks in PATH as it is now (from the registry), not as it was when this app started, so a tool installed a
 // moment ago is seen.
-func hasTool(name string) bool {
-	if _, err := exec.LookPath(name); err == nil {
-		return true
+func hasTool(name string) bool { return toolPath(name) != "" }
+
+func toolPath(name string) string {
+	if p, err := exec.LookPath(name); err == nil {
+		return p
 	}
-	var dirs []string
+	for _, d := range filepath.SplitList(freshPath()) {
+		p := filepath.Join(d, name+".exe")
+		if st, err := os.Stat(p); err == nil && !st.IsDir() {
+			return p
+		}
+	}
+	return ""
+}
+
+// freshPath is this app's PATH plus anything added to the registry's since it started.
+func freshPath() string {
+	dirs := filepath.SplitList(os.Getenv("PATH"))
 	for _, k := range []struct {
 		root registry.Key
 		path string
@@ -136,12 +151,18 @@ func hasTool(name string) bool {
 			_ = h.Close()
 		}
 	}
-	for _, d := range dirs {
-		if st, err := os.Stat(filepath.Join(d, name+".exe")); err == nil && !st.IsDir() {
-			return true
-		}
-	}
-	return false
+	return strings.Join(dirs, string(os.PathListSeparator))
+}
+
+// inBackground: no console window, and at low priority so a running game keeps the processor.
+func inBackground(c *exec.Cmd) {
+	c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW | windows.BELOW_NORMAL_PRIORITY_CLASS}
+}
+
+func killTree(c *exec.Cmd) {
+	k := exec.Command("taskkill", "/T", "/F", "/PID", strconv.Itoa(c.Process.Pid))
+	inBackground(k)
+	_ = k.Run()
 }
 
 // installTool opens a normal console running winget, so the player sees what is installed and answers its questions.

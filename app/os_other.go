@@ -7,20 +7,25 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"syscall"
 	"time"
 )
 
 // Not a shipped version: lets the server and the page be built and tested on Linux or macOS (go run . --serve).
 var windowKind = "browser"
 
-func fatal(err error)      { fmt.Fprintln(os.Stderr, "error:", err); os.Exit(1) }
-func singleInstance() bool { return true }
-func releaseInstance()     {}
-func hasClaude() bool      { return false }
-func hasTool(n string) bool {
-	_, err := exec.LookPath(n)
-	return err == nil
+func fatal(err error)       { fmt.Fprintln(os.Stderr, "error:", err); os.Exit(1) }
+func singleInstance() bool  { return true }
+func releaseInstance()      {}
+func hasClaude() bool       { return false }
+func hasTool(n string) bool { return toolPath(n) != "" }
+func toolPath(n string) string {
+	p, _ := exec.LookPath(n)
+	return p
 }
+func freshPath() string                              { return "" }
+func inBackground(c *exec.Cmd)                       { c.SysProcAttr = &syscall.SysProcAttr{Setpgid: true} }
+func killTree(c *exec.Cmd)                           { _ = syscall.Kill(-c.Process.Pid, syscall.SIGTERM) }
 func installTool(string) error                       { return errors.New("only on Windows") }
 func startDetached(exe string, args ...string) error { return exec.Command(exe, args...).Start() }
 

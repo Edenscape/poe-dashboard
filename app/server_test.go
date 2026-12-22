@@ -27,6 +27,7 @@ func testServer(t *testing.T) (*server, func(method, path, body string, edit fun
 		t.Fatal(err)
 	}
 	s.host = "127.0.0.1:5"
+	s.noAhead = true
 	return s, func(method, path, body string, edit func(*http.Request)) (int, string) {
 		r := httptest.NewRequest(method, "http://"+s.host+path, strings.NewReader(body))
 		r.AddCookie(&http.Cookie{Name: "k", Value: s.key})
@@ -203,5 +204,21 @@ func TestProgressShowsRealActivity(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(mods, "_index.json"), []byte("{}"), 0o644)
 	if q, n := quiet(); q > time.Minute || n != 1 {
 		t.Errorf("working run: quiet %v, %v checks", q, n)
+	}
+}
+
+func TestAheadState(t *testing.T) {
+	at := func(d time.Duration) string { return time.Now().Add(-d).UTC().Format(time.RFC3339) }
+	for in, want := range map[string]any{
+		`{"state":"running","stage":"Measuring","done":3,"total":47,"at":"` + at(0) + `"}`: "running",
+		`{"state":"running","stage":"Measuring","at":"` + at(5*time.Minute) + `"}`:         "failed",
+		`{"state":"ready","at":"` + at(5*time.Hour) + `"}`:                                 "ready",
+	} {
+		if a := aheadState([]byte(in)); a == nil || a["state"] != want {
+			t.Errorf("%s: %v", in, a)
+		}
+	}
+	if aheadState([]byte("{")) != nil {
+		t.Error("half a file was accepted")
 	}
 }

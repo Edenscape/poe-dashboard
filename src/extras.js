@@ -114,6 +114,8 @@ dash.onData(() => {
       }
     });
   }
+  // the plain view of a character that had no analysis yet: move to the full page once there is one
+  if (VIEW === 'basic' && basicId && doneSeen && now[basicId] && !now[basicId].busy && now[basicId].at && now[basicId].at !== (doneSeen[basicId] || {}).at) { const id = basicId; setTimeout(() => { if (VIEW === 'basic' && basicId === id) openChar(id); }, 0); }
   doneSeen = now;
 });
 document.addEventListener('visibilitychange', () => { try { if (!document.hidden) document.title = document.title.replace(/^\u2713 /, ''); } catch (e) { /* optional */ } });

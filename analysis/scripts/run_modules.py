@@ -110,6 +110,8 @@ for _cut in ('optimize_dps', 'optimize_ehp', 'auditcard', 'fixgaps'):
 _names = {j[0] for j in J}
 kept = sorted(nm for nm, v in IDX.items() if nm not in _names and os.path.exists(os.path.join(O, nm + '.json')))  # other slots' gear jobs, groups no longer there
 
+json.dump({'total': len(todo), 'at': time.time()}, open(os.path.join(O, '_total.json'), 'w'))  # for ahead.py's progress
+
 # ---- workers: each has its own Path of Building process (poe2brain's daemon runs one request at a time)
 TMP = tempfile.gettempdir()
 PY = os.path.join(os.path.dirname(P), 'python.exe' if os.name == 'nt' else 'python')

@@ -1,0 +1,26 @@
+# Times the part of the deep analysis the app does by itself, on a clean Windows machine: tools, build check, measuring.
+name: Deep analysis on Windows
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  measure:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache-dependency-path: app/go.sum }
+      - run: python -m pip install uv
+      - run: python local/build_download.py --app
+      - run: go build -o ../dash.exe .
+        working-directory: app
+      - run: python -X utf8 local/tools/test_ahead.py ./dash.exe
+      - name: Disk used
+        if: always()
+        shell: pwsh
+        run: |
+          foreach ($d in "$HOME\poe2-analysis", "$HOME\.cache\poe2brain") { if (Test-Path $d) { "$d $([math]::Round((Get-ChildItem $d -Recurse -Force -File | Measure-Object Length -Sum).Sum / 1MB)) MB" } }

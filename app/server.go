@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -29,6 +30,9 @@ type server struct {
 	host, key     string
 	lastSeen      atomic.Int64
 	home          string // where the analysis keeps its working files (tests set it)
+	noAhead       bool   // tests: start nothing
+	aheadMu       sync.Mutex
+	aheadRun      map[string]*exec.Cmd // the measuring the app does itself, per character ("" = getting the tools ready)
 	updateMu      sync.Mutex
 	quit          func() // closes the window (set by runWindow)
 }
@@ -154,7 +158,13 @@ func (s *server) api(r *http.Request) (any, error) {
 		}
 		return M{"ok": true}, s.deepDone(b.ID)
 	case "GET /api/setup":
-		return M{"claude": hasClaude(), "git": hasTool("git"), "uv": hasTool("uv"), "characters": s.store.dir, "work": s.work, "window": windowKind}, nil
+		return M{"claude": hasClaude(), "git": hasTool("git"), "uv": hasTool("uv"), "tools": s.toolsState(), "ahead": true, "characters": s.store.dir, "work": s.work, "window": windowKind}, nil
+	case "POST /api/ready": // fetch the analysis tools now, so the first analysis does not have to
+		if err := s.writeKit(); err != nil {
+			return nil, err
+		}
+		_ = os.Remove(filepath.Join(s.work, "setup.json"))
+		return M{"ok": true}, s.startAhead("", "--setup", filepath.Join(s.work, "setup.json"))
 	case "POST /api/install":
 		var b struct{ Tool string }
 		if err := read(&b); err != nil {
@@ -305,7 +315,8 @@ func (s *server) deepStart(id, name string, req json.RawMessage) (any, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
-	for _, f := range []string{"progress.json", "result.json"} {
+	s.stopAhead(id)
+	for _, f := range []string{"progress.json", "result.json", "ahead.json"} {
 		if err := os.Remove(filepath.Join(dir, f)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
 		}
@@ -313,7 +324,8 @@ func (s *server) deepStart(id, name string, req json.RawMessage) (any, error) {
 	if err := writeFile(filepath.Join(dir, "request.json"), req); err != nil {
 		return nil, err
 	}
-	out := M{"message": s.message(id, name), "folder": s.work, "opened": true}
+	// The measuring starts now, without waiting for Claude. If it cannot (no uv or Git yet), Claude does it, as before.
+	out := M{"message": s.message(id, name), "folder": s.work, "opened": true, "ahead": s.startAhead(id, "--request", filepath.Join(dir, "request.json")) == nil}
 	if err := openURL(s.claudeLink(id, name)); err != nil {
 		out["opened"] = false
 	}
@@ -360,7 +372,12 @@ func (s *server) deepList() any {
 		if b, err := os.ReadFile(filepath.Join(dir, "progress.json")); err == nil && len(b) < 1<<16 && json.Valid(trimBOM(b)) {
 			row["progress"] = s.realProgress(dir, trimBOM(b))
 		}
-		if row["result"] != "none" || row["progress"] != nil {
+		if b, err := os.ReadFile(filepath.Join(dir, "ahead.json")); err == nil && row["result"] == "none" {
+			if a := aheadState(b); a != nil {
+				row["ahead"] = a
+			}
+		}
+		if row["result"] != "none" || row["progress"] != nil || row["ahead"] != nil {
 			list = append(list, row)
 		}
 	}
@@ -447,13 +464,105 @@ func (s *server) deepResult(id string) (any, error) {
 	return json.RawMessage(b), nil
 }
 
+/* The app's own share of the analysis: claude-kit/scripts/ahead.py downloads the tools, checks the build and measures it, with
+   no Claude and nothing to allow. Claude waits for it (ahead.py --wait) and goes straight to choosing and writing. */
+
+func (s *server) startAhead(id string, args ...string) error {
+	uv, path := toolPath("uv"), freshPath()
+	if uv == "" || !hasTool("git") || s.noAhead {
+		return errors.New("this needs Git and uv first")
+	}
+	s.stopAhead(id)
+	name := "setup"
+	if id != "" {
+		name = filepath.Join("analyses", id, "ahead")
+	}
+	log, err := os.Create(filepath.Join(s.work, name+".log"))
+	if err != nil {
+		return err
+	}
+	defer log.Close()
+	c := exec.Command(uv, append([]string{"run", "--no-project", "--python", "3.13", "python", "-X", "utf8", filepath.Join(s.work, "claude-kit", "scripts", "ahead.py")}, args...)...)
+	c.Dir, c.Stdout, c.Stderr = s.work, log, log
+	if path != "" {
+		c.Env = append(os.Environ(), "PATH="+path)
+	}
+	inBackground(c)
+	if err := c.Start(); err != nil {
+		return err
+	}
+	s.aheadMu.Lock()
+	if s.aheadRun == nil {
+		s.aheadRun = map[string]*exec.Cmd{}
+	}
+	s.aheadRun[id] = c
+	s.aheadMu.Unlock()
+	go func() {
+		_ = c.Wait()
+		s.aheadMu.Lock()
+		if s.aheadRun[id] == c {
+			delete(s.aheadRun, id)
+		}
+		s.aheadMu.Unlock()
+	}()
+	return nil
+}
+
+func (s *server) stopAhead(id string) {
+	s.aheadMu.Lock()
+	c := s.aheadRun[id]
+	delete(s.aheadRun, id)
+	s.aheadMu.Unlock()
+	if c != nil {
+		killTree(c)
+	}
+}
+
+// aheadState: the few fields the page shows. A run that has written nothing for two minutes has died.
+func aheadState(b []byte) M {
+	var a struct {
+		State, Stage, At, Error string
+		Done, Total             int
+	}
+	if json.Unmarshal(trimBOM(b), &a) != nil || a.State == "" {
+		return nil
+	}
+	if t, err := time.Parse(time.RFC3339, a.At); a.State == "running" && (err != nil || time.Since(t) > 2*time.Minute) {
+		a.State, a.Error = "failed", "it stopped"
+	}
+	return M{"state": a.State, "stage": a.Stage, "done": a.Done, "total": a.Total, "error": a.Error}
+}
+
+// toolsState: is poe2brain already here, or on its way?
+func (s *server) toolsState() any {
+	if b, err := os.ReadFile(filepath.Join(s.work, "setup.json")); err == nil {
+		if a := aheadState(b); a != nil && a["state"] != "ready" {
+			return a
+		}
+	}
+	home := s.home
+	if home == "" {
+		home, _ = os.UserHomeDir()
+	}
+	for _, p := range []string{"Scripts/poe2.exe", "bin/poe2"} {
+		if _, err := os.Stat(filepath.Join(home, "poe2-analysis", "poe2brain", ".venv", filepath.FromSlash(p))); err == nil {
+			if _, err := os.Stat(filepath.Join(home, ".cache", "poe2brain", "pob2", "manifest.json")); err == nil {
+				return M{"state": "ready"}
+			}
+		}
+	}
+	return M{"state": "none"}
+}
+
 // deepDone: the page has saved the result. The file stays, renamed, in case it is wanted again.
 func (s *server) deepDone(id string) error {
 	dir, err := s.deepDir(id)
 	if err != nil {
 		return err
 	}
+	s.stopAhead(id)
 	_ = os.Remove(filepath.Join(dir, "progress.json"))
+	_ = os.Remove(filepath.Join(dir, "ahead.json"))
 	err = os.Rename(filepath.Join(dir, "result.json"), filepath.Join(dir, "result-loaded.json"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil

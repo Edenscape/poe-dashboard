@@ -4,7 +4,7 @@
      message filled in, shows Claude's progress and loads the result by itself. No files to save, find or import.
    - Links open in the player's normal browser, where they are signed in to the trade site.
    - Updates install from the notice. */
-const APP_STATE = { deep: {}, sent: {}, bad: {}, setup: null, updating: false, updateMsg: '' };
+const APP_STATE = { deep: {}, sent: {}, bad: {}, ahead: {}, setup: null, updating: false, updateMsg: '' };
 async function appApi(path, body) {
   const r = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json();
@@ -51,7 +51,8 @@ async function pollDeep() {
         if (LOCAL_STATE.deep && LOCAL_STATE.deep.id === d.id) LOCAL_STATE.deep = null;
         localDeepDraw(); // the page itself says "Analysis of ... is done"
       } else if (d.result === 'unreadable') appBad(d.id, 'Claude\u2019s result could not be read.');
-      else if (d.progress) {
+      { const k = JSON.stringify(d.ahead || null); if (d.result === 'none' && APP_STATE.ahead[d.id + ':k'] !== k) { APP_STATE.ahead[d.id + ':k'] = k; APP_STATE.ahead[d.id] = d.ahead || null; localDeepDraw(); } }
+      if (d.result === 'none' && d.progress) {
         const key = JSON.stringify(d.progress);
         const st = (doc.analysis || {}).status;
         // progress left by a run the player cancelled is not shown again
@@ -67,6 +68,14 @@ async function pollDeep() {
 function appBad(id, why) { if (APP_STATE.bad[id] === why) return; APP_STATE.bad[id] = why; localDeepDraw(); }
 setInterval(pollDeep, 4000); pollDeep();
 
+// what the app is measuring by itself while Claude is not there yet
+function aheadLine(a) {
+  const n = a.total ? ' (' + Math.min(a.done, a.total) + ' of ' + a.total + ')' : '';
+  const t = a.state === 'running' ? 'Meanwhile, this app is already working: ' + a.stage.charAt(0).toLowerCase() + a.stage.slice(1) + n + '\u2026'
+    : a.state === 'ready' ? 'Everything is measured. Claude only has to choose the upgrades and write them up.'
+      : 'This app could not measure the build by itself, so Claude will do that part, which takes longer.';
+  const p = make('p', a.state === 'ready' ? 'pg-good' : 'pg-note', t); if (a.error) p.title = a.error; return p;
+}
 function deepBox(id) {
   const D = LOCAL_STATE.deep && LOCAL_STATE.deep.id === id ? LOCAL_STATE.deep : null;
   const row = (dash.data('uploads').data || []).find((x) => x.id === id) || {};
@@ -81,7 +90,9 @@ function deepBox(id) {
   const btns = make('div', 'pg-btns');
   if (D && D.step === 'basic') { box.append(make('p', 'pg-note', 'Running the basic check\u2026')); return box; }
   if (APP_STATE.bad[id]) box.append(make('p', 'pg-bad', APP_STATE.bad[id] + ' Ask Claude, in the same chat, to check result.json and write it again. It loads here when it is fixed.'));
+  const ah = APP_STATE.ahead[id];
   if (st === 'running') {
+    if (ah && ah.state === 'running') box.append(aheadLine(ah));
     box.append(make('p', 'pg-note', 'Claude is running the deep analysis. The result loads here by itself; you can close this window and come back. If Claude asks to allow a step, it waits until you do.'));
     return box;
   }
@@ -90,6 +101,7 @@ function deepBox(id) {
     const ol = make('ol', 'lc-steps');
     ['Claude has opened with the message written. If it asks about the \u201cPoE2 Dashboard\u201d folder, allow it.', 'Press Send, and allow the steps Claude asks about.', 'Keep an eye on that chat for the first few minutes: it pauses until you allow a step. Progress and the result show here by themselves.'].forEach((t) => ol.append(make('li', null, t)));
     box.append(ol);
+    if (ah) box.append(aheadLine(ah));
     btns.append(btn('Open Claude again', () => appApi('deep/open', { id, name: row.name || '' })));
     const s = APP_STATE.sent[id];
     if (s) btns.append(btn('Copy the message', async () => { await navigator.clipboard.writeText(s.message); msg.textContent = 'Copied. In the Claude desktop app, start a Code session in the folder ' + s.folder + ' and paste it.'; }));
@@ -101,12 +113,13 @@ function deepBox(id) {
   else if (D && D.kept) box.append(make('p', 'pg-note', 'This build has not changed since its deep analysis, so that analysis stays. Run it again for fresh prices or a new budget.'));
   else if (D) box.append(make('p', 'pg-good', 'Basic check done: the page now shows the Path of Building numbers, the checks and rule-based upgrades.'));
   box.append(make('h3', 'pg-h3', 'Deep analysis with Claude'));
-  box.append(make('p', 'pg-sub', 'For measured gains, boss numbers, passive and support picks and Lineage gems, your own Claude runs the build through Path of Building and every poe2brain module. It takes about 10\u201315 minutes on your PC, longer the first time while it sets up, and the result loads here by itself.'));
+  box.append(make('p', 'pg-sub', 'For measured gains, boss numbers, passive and support picks and Lineage gems, your own Claude runs the build through Path of Building and every poe2brain module. This app does the measuring while Claude starts. The result loads here by itself.'));
   btns.append(btn('Run the deep analysis', () => appDeepStart(id), true));
   box.append(btns, msg);
   if (!((dash.data('budget').data || [])[0] || {}).div) box.append(make('p', 'pg-note', 'No divine budget is set yet. Set it in Settings first, or Claude will ask you for one.'));
   const S = APP_STATE.setup;
   if (S && !(S.claude && S.git && S.uv)) box.append(make('p', 'pg-note', 'First time? This needs ' + [!S.claude && 'the Claude desktop app', !S.git && 'Git', !S.uv && 'uv'].filter(Boolean).join(', ') + '. Settings > Setup checklist installs them.'));
+  else if (S && S.tools && S.tools.state !== 'ready') box.append(make('p', 'pg-note', S.tools.state === 'running' ? 'The analysis tools are still downloading.' : 'First time? The analysis tools download first, which adds a few minutes.'));
   return box;
 }
 dash.draw('lc_deep', (el) => {
@@ -124,6 +137,7 @@ dash.draw('lc_deep', (el) => {
 });
 
 /* ---------- setup: what is installed, and buttons to install it ---------- */
+let toolsTimer = 0;
 async function readSetup() { try { APP_STATE.setup = await appApi('setup'); } catch (e) { APP_STATE.setup = null; } dash.draw('setup_list'); localDeepDraw(); }
 readSetup();
 window.addEventListener('focus', readSetup); // back from installing something
@@ -143,6 +157,12 @@ dash.draw('setup_list', (box) => {
   row(S.claude, 'Claude desktop app', S.claude ? 'Installed. Sign in with your own account.' : 'Not found. Install it and sign in with your own account.', 'Get it', () => appOpen('https://claude.ai/download'));
   row(S.git, 'Git', S.git ? 'Installed.' : 'Not found. Claude uses it to download Path of Building and poe2brain. If Claude is open, restart it afterwards.', 'Install Git', () => appApi('install', { tool: 'git' }));
   row(S.uv, 'uv', S.uv ? 'Installed.' : 'Not found. It installs Python for the analysis. If Claude is open, restart it afterwards.', 'Install uv', () => appApi('install', { tool: 'uv' }));
+  if (S.git && S.uv && S.tools) {
+    const T = S.tools, on = T.state === 'running';
+    row(T.state === 'ready', 'Analysis tools', T.state === 'ready' ? 'Ready: Path of Building and poe2brain are on this PC. They keep themselves up to date.' : on ? 'Downloading Path of Building and poe2brain. You can carry on; this takes a few minutes.'
+      : (T.state === 'failed' ? 'That did not finish: ' + (T.error || 'unknown error') + '. ' : '') + 'Path of Building and poe2brain, about 1.5 GB on disk. Get them now and the first analysis starts faster; otherwise they download with it.', on ? null : T.state === 'failed' ? 'Try again' : 'Get ready', async () => { await appApi('ready', {}); setTimeout(readSetup, 1500); });
+    if (on && !toolsTimer) toolsTimer = setTimeout(() => { toolsTimer = 0; readSetup(); }, 5000);
+  }
 });
 
 /* ---------- updates ---------- */

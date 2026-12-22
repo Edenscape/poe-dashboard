@@ -1,0 +1,12 @@
+{
+ "kind": "poe2-dashboard-request",
+ "format": 1,
+ "id": "test",
+ "name": "Test Warrior",
+ "code": "eJx9VdtO4zAQffdXjCzxhHabFlihKgkqLXQrlaXbdJfHlYmnrYUvwXYK_ftVnIaGgHjKeC4-Z45nlPjqVUnYoXXC6IT2v0cUUOeGC71J6J_V7bdLepWSeMH89n59XQpZRQYpiYMNEncoE_ojouCZ3aD_21wV_etTyCVz7hdTmNAHZq0wlgJzOWo-PkZWwjNNQTGhM5M_oZ9aUxYJ7VPYCXy5MxwTOrtb3C9XNI17ATglcfYkpHTAci92GA4Z-lDljPVTVO56P1lkCfW2RAoc16yUlX9ec9bGKibv2KtQpWrHf5dMCr9PaNS56lag5AkdG_UoNPLJIqPgtuYlK4uizlvtC3QJHc3nNI0bTiB4RevgANTsUSJveDlpfEIfkBVGQ7-WYXTsqa6cogLNFGYF5gm9NhrdlnmPljYv0B9QeG4R76DUx6k0j0z2P3MOGmduSh1k7KVxL1Bovhn6xnQpiVcWsVE_0AotFpiDF15iQie1ohS8RXw_F60ZmPHAN2_Z2vBKxUoL59Hub9ZrzH3lqfALzNO4V6GnJJ55VM0MVHYzAqXDDHOjeS1scK-ZdEgPRc2jkCWzwu-HsBwtb8jEGAVjW7otWvJgDEcNY1k-klASBmcIPyISrCU-D6EfkZkqpMiFd0OIyGV0AkLnFplDDovt3omcSZgwxTZIRpw76EfgDQyiD9G4V8G0CQ66BKdMImRblJIsS-eRw7gUljnXZfiO1OllgFT1rMNcrJGcnkUnlfNWWIQlOuE80_lnJM4-qFSVzI0pyMwaDUuhN1_Dn38CP7gI8GMj-dfw5134n8wjjLfmCS2Zl5pZGKlSov-awyBwyLxFvfFbcnp28YHTO-zj4n4xTN1RT-NMGh9Wtb3TwqOa8cNStTKuDd_DyCpT2mPSoJNUydu-5KwTr5s_xs_D5h5aSA9NVQs7NnotNodlqQ-HdUnjt2PT84fGem8pb3Z1effH8B-8DQ_4",
+ "config_json": null,
+ "buffs_off": [],
+ "budget_div": 20,
+ "mode": "full",
+ "previous": null
+}
