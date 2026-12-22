@@ -1246,7 +1246,10 @@ Unrevealed Prefix Modifier (desecrated)
     }
     // a reforge: the marked mod goes, a fractured one comes back
     if (kind === 'forgemark' || kind === 'forge_up') form = `<div class="trk-form"><b>What did the bench do?</b><label class="f">It replaced<select id="trk-rem">${remOpt()}</select></label><label class="f">It added, exactly as it reads in game<input type="text" id="trk-line"></label><div class="row"><button class="btn small primary" type="button" id="trk-apply">Record this step</button></div></div>`;
-    form += `<details class="trk-form"><summary>Or paste the item as it is now (Ctrl+Alt+C in game)</summary><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step"></textarea><div class="row"><button class="btn small primary" type="button" id="trk-pasteapply">Use this item</button></div></details>`;
+    // the easy way first: paste the item after the step and it is recorded at once; picking what happened is the fallback
+    // (an essence or alloy stays one press, so its form stays open)
+    if (form && !ENG.isEssence(nx.op)) form = `<details class="trk-hand"><summary>Or record it by hand</summary>${form}</details>`;
+    form = `<div class="trk-form trk-pastebox"><b>Done the step? Paste the item here</b><p class="note">In the game, hover the item and press Ctrl+Alt+C, then paste it here (Ctrl+V). It is recorded straight away and the next steps update.</p><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step" placeholder="Paste the item"></textarea><div class="row"><button class="btn small" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + form;
     const M = planMoves(r.p, STATE, r.omens, r.used), mi = nowAt(M, nx), mv = Object.assign({ gets: '' }, mi >= 0 ? M[mi] : { use: nx.op, free: nx.op === PoE2Craft.REVEAL_OP }, nx.omens.includes(PoE2Craft.DBL_OMEN) ? { tip: null } : {}, { omens: nx.omens.map(n => omenLine(n)), cost: nx.cost, share: 1, when: '' });
     const after = mi >= 0 ? M[mi + 1] : null;
     box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${after ? `<p class="note">After that: ${after.when ? esc(after.when.charAt(0).toLowerCase() + after.when.slice(1)) + ', ' : ''}<b>${esc(after.use)}</b>${after.on ? ' ' + esc(after.on) : ''}.</p>` : ''}
@@ -1280,6 +1283,13 @@ Unrevealed Prefix Modifier (desecrated)
     const sel = $('#trk-add'); if (!sel) return;
     const g = [...sel.querySelectorAll('optgroup')].find(x => (kind === 'hit') === /Targets/.test(x.label));
     if (g && g.querySelector('option')) { sel.value = g.querySelector('option').value; sel.dispatchEvent(new Event('change')); sel.focus(); }
+  }
+  /** The item pasted in the step-by-step card: recorded when it reads as an item, otherwise a hint. */
+  function trkPasted() {
+    const ta = $('#trk-paste'), msg = $('#trk-pmsg'), t = ((ta && ta.value) || '').trim();
+    if (!t) return;
+    if (!/Rarity\s*:|Item Class\s*:/i.test(t)) { if (msg) msg.textContent = 'That does not look like an item: hover it in the game and press Ctrl+Alt+C.'; return; }
+    trkCommit(tagUsed(t) + '\n', 'pasted the item');
   }
   async function trkCommit(newText, what) {
     const nx = TRK.next || {};
@@ -1738,8 +1748,10 @@ Unrevealed Prefix Modifier (desecrated)
     $('#trk').addEventListener('click', e => {
       const p = e.target.closest('[data-trkpick]'); if (p) { trkPick(p.dataset.trkpick); return; }
       if (e.target.id === 'trk-apply') { trkApply(); return; }
-      if (e.target.id === 'trk-pasteapply') { const t = ($('#trk-paste').value || '').trim(); if (t) trkCommit(tagUsed(t) + '\n', 'pasted the item'); }
+      if (e.target.id === 'trk-pasteapply') trkPasted();
     });
+    // pasting is enough: no button to press
+    $('#trk').addEventListener('paste', e => { if (e.target && e.target.id === 'trk-paste') setTimeout(trkPasted, 0); });
     // a price typed in the answer card is the same field as "Worth now"
     $('#triage').addEventListener('change', e => { if (e.target.id !== 'tri-cur') return; $('#e-cur').value = e.target.value; remember(likeThis(), e.target.value); persist(); renderTriage(); renderIdeas(); replan(); });
     // changing the money plans again by itself
