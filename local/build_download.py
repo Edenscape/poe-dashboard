@@ -98,7 +98,7 @@ def main():
         if a.app: f.write('window.LOCAL_APP = true;\n')
         f.write('window.LOCAL_REPO = ' + json.dumps(ver.get('repo', '')) + ';\n')
 
-    # pictures: ascendancy art bundled; unique items from poe.ninja's icons (loaded from the web when online)
+    # pictures: ascendancy art bundled; items link to the game's icons (loaded from the web when online)
     asc = open(os.path.join(DASH, 'asc_art.js'), encoding='utf-8').read()
     m = re.search(r'window\.ASC_ART\s*=\s*(\{.*?\});', asc, re.S)
     A = json.loads(m.group(1))
@@ -107,15 +107,15 @@ def main():
         p = os.path.join(HERE, 'art', bid + '.webp')
         if os.path.exists(p): shutil.copy(p, os.path.join(out, 'art', bid + '.webp')); A[k] = 'art/' + bid + '.webp'
         else: del A[k]
-    uniq = json.load(open(os.path.join(HERE, 'data', 'uniq_prices.json'), encoding='utf-8'))
-    IA = {u['name'].lower(): u['icon'] for u in uniq if u.get('icon', '').startswith('https://') and len(u['name']) >= 6}
+    IA = json.load(open(os.path.join(HERE, 'data', 'item_art.json'), encoding='utf-8'))
     fn_m = re.search(r'(// Returns an <img>.*?\};)', asc, re.S)
     with open(os.path.join(out, 'asc_art.js'), 'w', encoding='utf-8') as f:
         f.write('// Ascendancy and class art (Path of Building PoE2 tree data), bundled in art/. Keys are lower-case names.\n')
         f.write('window.ASC_ART = ' + json.dumps(A) + ';\n')
         f.write(fn_m.group(1) + '\n')
-        f.write('// Unique item pictures: poe.ninja\'s icons (the game\'s art), shown when this PC is online.\n')
-        f.write('window.ITEM_ART = ' + json.dumps(IA) + ';\n')
+        f.write('// Item pictures for every gear base and unique: the game\'s icons from RePoE (local/tools/art.py), shown when this PC is online.\n')
+        f.write('window.ITEM_ART = ' + json.dumps(IA, ensure_ascii=False, separators=(',', ':')) + ';\n')
+        f.write("for (var k in window.ITEM_ART) window.ITEM_ART[k] = 'https://repoe-fork.github.io/poe2/' + window.ITEM_ART[k] + '.png';\n")
 
     # the page: the artifact's index.html inside a plain document, with the download's own parts added
     body = open(os.path.join(DASH, 'index.html'), encoding='utf-8').read()

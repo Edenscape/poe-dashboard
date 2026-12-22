@@ -495,6 +495,15 @@ Unrevealed Prefix Modifier (desecrated)
     btn.disabled = false; setTimeout(() => { if (my === runId) setProgress(0); }, 800);
   }
 
+  /** One line above the odds when Craft of Exile has no figures of its own for this item. */
+  function basisNote(slug, targets) {
+    const ids = new Set(); for (const x of targets || []) for (const i of x.ids || []) ids.add(i);
+    const b = ENG.weightBasis(slug, ids);
+    return b === 'guess' ? '<p class="note basis"><b>These odds are a guess.</b> Craft of Exile has no roll weights for this, so every mod counts as equally common. Good tiers are probably rarer than shown.</p>'
+      : b === 'part' ? '<p class="note basis"><b>These odds are partly a guess.</b> Craft of Exile has no roll weight for one of the mods you want, so it counts as a common one.</p>'
+      : b === 'similar' ? '<p class="note basis"><b>Rough odds.</b> Craft of Exile has no roll weights for this item type yet, so these use its figures for the same mods on similar items.</p>' : '';
+  }
+
   // ---------- blocking: what the unwanted mods on the item do ----------
   const plainMod = x => midTxt(x.m.txt).replace(/\n/g, ' / ');
   const textOf = b => { const x = (INFO.mods || []).filter(y => y.m || y.placeholder)[b.i]; return (x && x.text) || plainMod(b); };
@@ -806,6 +815,7 @@ Unrevealed Prefix Modifier (desecrated)
       if (out.length) altLine = `<details class="alt"><summary>Omen and Forgemark routes</summary><p class="note alt-line">${out.join('<br>')}</p></details>`;
     })();
     if (goalLine) h += goalLine;
+    if (STATE) h += basisNote(STATE.slug, TARGETS);
     const FIRST = 3;   // the rest wait behind "more routes"
     R.forEach((r, i) => {
       if (i === FIRST) h += `<details class="more-routes"><summary>${R.length - FIRST} more route${R.length - FIRST === 1 ? '' : 's'}</summary>`;
@@ -1684,8 +1694,8 @@ Unrevealed Prefix Modifier (desecrated)
     const age = (Date.now() - Date.parse(BUNDLE.prices.fetchedAt)) / 36e5, stale = isFinite(age) && age > 36;
     $('#meta').innerHTML = `<span${stale ? ' class="cr-stale"' : ''} title="${stale ? 'The nightly price refresh has not run for a while: prices may be off' : 'Read from poe.ninja'}">${esc(BUNDLE.prices.league)} prices, ${esc(new Date(BUNDLE.prices.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}${stale ? ` (${Math.round(age / 24)} day${Math.round(age / 24) === 1 ? '' : 's'} old)` : ''}</span>`;
     $('#foot').innerHTML = `<details><summary>Sources and limits</summary><ul class="lim">
-      <li>Mod pools, weights and crafting rules come from <a href="https://github.com/lifan-builds/poe2brain" target="_blank" rel="noopener">poe2brain</a> (GPL-3.0, PoE2 ${esc((ENG.DATA.meta && ENG.DATA.meta.patch) || '1.0.0')} data), re-implemented here for rings, amulets, belts, armour, shields, foci, weapons, quivers and jewels. One-step odds use its method exactly.</li>
-      <li>The game does not publish roll weights, so all odds rest on estimates. poe2brain measured most; the rest come from <a href="https://www.craftofexile.com/" target="_blank" rel="noopener">Craft of Exile</a>. For some mods on Time-Lost jewels, Str/Dex/Int armour, axes, swords, claws, daggers, flails and traps neither has a figure, and a flat guess is used.</li>
+      <li>Mod pools and crafting rules come from <a href="https://github.com/lifan-builds/poe2brain" target="_blank" rel="noopener">poe2brain</a> (GPL-3.0, PoE2 ${esc((ENG.DATA.meta && ENG.DATA.meta.patch) || '1.0.0')} data), re-implemented here for rings, amulets, belts, armour, shields, foci, weapons, quivers and jewels. One-step odds use its method exactly.</li>
+      <li>The game does not publish roll weights. All odds use <a href="https://www.craftofexile.com/" target="_blank" rel="noopener">Craft of Exile</a>'s. It has none yet for swords, axes, claws, daggers, flails, traps, Diamonds and Str/Dex/Int armour, so those use its figures for the same mods on similar items. It has nothing for Time-Lost jewels, so those odds are a guess.</li>
       <li>Chances for whole routes, and for any pick-of-three Well of Souls reveal, are simulation estimates.</li>
       <li>Currency prices are read from poe.ninja's currency exchange (the date at the top says when); edit them in the price table. This page cannot read live listings, so market values come from the comps you paste.</li>
       <li>Omen of Catalysing Exaltation: how strongly it favours matching mods is not published. poe2brain's estimate is used (20% quality makes them twice as likely).</li>

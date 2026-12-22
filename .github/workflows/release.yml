@@ -23,6 +23,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         run: test "v$(python -c "import json;print(json.load(open('local/version.json'))['version'])")" = "$GITHUB_REF_NAME"
       - run: python local/tools/prices.py || echo "prices not refreshed, using the committed copy"
+      - run: python local/tools/weights.py || echo "roll weights not refreshed, using the committed copy"
       - run: python local/build_download.py --zip
       - run: app/build.sh
       - run: mv app/PoE2-Dashboard.exe dist/

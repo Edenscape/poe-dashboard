@@ -62,6 +62,7 @@
 .nj-tile svg { width: 100%; height: 100%; display: block; stroke: currentColor; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; fill: none; }
 .nj-tile img { width: 100%; height: 100%; display: block; object-fit: contain; pointer-events: none; user-select: none; }
 .nj-tile.nj-hasart { padding: 4px; }
+.nj-tile svg svg { width: auto; height: auto; }
 .nj-tile:hover, .nj-tile:focus-visible { border-color: #f2f4f7; outline: none; }
 .nj-tile.sel { border-color: #fff; box-shadow: 0 0 0 1px #fff; }
 .nj-tile.nj-sq { width: var(--u); height: var(--u); flex: 0 0 auto; }

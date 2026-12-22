@@ -470,24 +470,33 @@ const ICONS = {
   talisman: '<circle cx="32" cy="8" r="4" fill="none"/><path d="M32 13 C42 20 45 31 39 43 C36 49 34 54 32 60 C30 54 28 49 25 43 C19 31 22 20 32 13 Z"/><path d="M32 22 V42" fill="none" opacity=".5"/>'
 };
 const ICONKEY = { 'Weapon 1': 'sword', 'Weapon 2': 'sword', 'Swap weapons': 'swords', 'Talisman (weapon set 3)': 'talisman', 'Helmet': 'helm', 'Body armour': 'body', 'Gloves': 'gloves', 'Boots': 'boots', 'Belt': 'belt', 'Amulet': 'amulet', 'Ring 1': 'ring', 'Ring 2': 'ring', 'Jewel (socket 2491)': 'jewel', 'Charms': 'charms', 'Flasks': 'flask' };
-const ART = window.ART || {};
-const ART_BY_NAME = { 'greentusk': 'greentusk', 'amor mandragora': 'talisman', 'blood price': 'helmet', 'sunburst silver': 'charm_silver', 'lustrous thawing': 'charm_thawing', 'natural staunching': 'charm_staunching' };
-const ART_BY_BASE = { 'greatsword': 'greatsword', 'ornate plate': 'body', 'bolstered mitts': 'gloves', 'vaal greaves': 'boots', 'fine belt': 'belt', 'stellar amulet': 'amulet', 'prismatic ring': 'ring_prismatic', 'topaz ring': 'ring_topaz', 'life flask': 'flask_life', 'mana flask': 'flask_mana' };
-// picture for an item: matched by its name first, then its base type; anything else keeps the outline icon
+// Picture for an item from ITEM_ART (asc_art.js), which has every gear base and unique: exact name, exact base, then the longest known
+// name inside the base or, for a magic or unique item, inside its own name ("Seething Ultimate Life Flask of the Drought").
+// Only an empty slot, or an item newer than the picture table, keeps the outline icon.
+const ART_ALIAS = { 'life flask': 'ultimate life flask', 'mana flask': 'ultimate mana flask' };
+let ART_KEYS = null;
 function artFor(it) {
   if (settingsNow().plain_icons === true) return null;
-  const n = String(it.name || '').toLowerCase().replace(/[\u2019\x60]/g, "'"), b = String(it.base || '').toLowerCase();
+  const IA = window.ITEM_ART || {}, tidy = (s) => String(s || '').toLowerCase().replace(/[\u2019\x60]/g, "'").replace(/^(superior|exceptional) /, '').trim();
+  const n = tidy(it.name), b = tidy(it.base), hit = (k) => IA[k] || IA[ART_ALIAS[k]];
   if (!n) return null;
-  // uploaded art (asc_art.js): exact name, then base, then the longest key the name or base contains
-  const IA = window.ITEM_ART || {};
-  if (IA[n]) return IA[n];
-  if (IA[b]) return IA[b];
-  const ik = Object.keys(IA).filter((k) => n.indexOf(k) >= 0 || b.indexOf(k) >= 0).sort((x, y) => y.length - x.length)[0];
-  if (ik) return IA[ik];
-  if (n === b) return null; // an empty slot is only a placeholder name, so it keeps the outline
-  const hit = Object.keys(ART_BY_NAME).find((k) => n.indexOf(k) >= 0);
-  const key = hit ? ART_BY_NAME[hit] : ART_BY_BASE[b];
-  return key && ART[key] ? ART[key] : null;
+  if (hit(n) || hit(b)) return hit(n) || hit(b);
+  ART_KEYS = ART_KEYS || Object.keys(IA).filter((k) => k.length > 3).sort((x, y) => y.length - x.length);
+  const within = (s) => { const w = ' ' + s.replace(/[^a-z0-9'\- ]+/g, ' ') + ' '; return s && ART_KEYS.find((k) => w.includes(' ' + k + ' ')); };
+  let k = within(b) || (it.rarity !== 'rare' || !b || b === 'charm' ? within(n) : null);
+  if (!k && /charm/i.test(it.slot + ' ' + b)) k = ART_KEYS.find((x) => / charm$/.test(x) && n.includes(x.replace(/ charm$/, '')));   // listed without the word "Charm"
+  return k ? IA[k] : null;
+}
+// The picture itself: a plain image address, or [sheet, x, y, width, height] cut out of a packed sheet.
+function artEl(a, gone) {
+  if (Array.isArray(a)) {
+    const S = window.ITEM_SHEETS || {}, NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'), cut = document.createElementNS(NS, 'svg'), im = document.createElementNS(NS, 'image');
+    s.setAttribute('viewBox', '0 0 ' + a[3] + ' ' + a[4]); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
+    [['href', S.urls[a[0]]], ['x', -a[1]], ['y', -a[2]], ['width', S.size[0]], ['height', S.size[1]]].forEach(([k, v]) => im.setAttribute(k, v));
+    cut.setAttribute('width', a[3]); cut.setAttribute('height', a[4]); cut.setAttribute('overflow', 'hidden');   // the inner frame hides the neighbours on the sheet
+    im.addEventListener('error', gone); cut.append(im); s.append(cut); return s;
+  }
+  const im = make('img'); im.alt = ''; im.draggable = false; im.addEventListener('error', gone); im.src = a; return im;
 }
 const EC = { phys: '#b8bcc4', fire: '#e0564f', cold: '#5aa7e8', light: '#f2c94c', chaos: '#e060c0' };
 const kfmt = (v) => (v >= 10000 ? Math.round(v / 1000) + 'k' : (v / 1000).toFixed(1) + 'k');
@@ -652,8 +661,9 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     b.setAttribute('aria-label', it.slot + ': ' + it.name);
     b.title = it.name;
     const pic = artFor(it);
-    if (pic) { b.classList.add('nj-hasart'); const im = make('img'); im.src = pic; im.alt = ''; im.draggable = false; b.append(im); }
-    else b.innerHTML = '<svg viewBox="0 0 64 64" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">' + (ICONS[it.icon] || ICONS.jewel) + '</svg>';
+    const outline = () => { const s = make('span'); s.innerHTML = '<svg viewBox="0 0 64 64" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">' + (ICONS[it.icon] || ICONS.jewel) + '</svg>'; return s.firstChild; };
+    if (pic) { b.classList.add('nj-hasart'); const el = artEl(pic, () => { if (el.isConnected) { el.replaceWith(outline()); b.classList.remove('nj-hasart'); } }); b.append(el); }
+    else b.append(outline());
     if (it.priority === 'High') b.append(make('span', 'nj-dot'));
     if (typeof slotBest === 'function') { const sb = slotBest(it.slot, up); if (sb) { const t = make('span', 'nj-tgain ' + (sb.g >= 10 ? 'hi' : sb.g >= 4 ? 'mid' : 'lo'), '+' + (sb.g < 10 ? sb.g.toFixed(1) : Math.round(sb.g)) + '%'); t.title = 'Best open upgrade: #' + sb.u.rank + ' ' + sb.u.upgrade; b.append(t); b.title = it.name + ' \u2014 best open upgrade +' + sb.g.toFixed(1) + '%'; } }
     b.addEventListener('mouseenter', () => showDetail(it));

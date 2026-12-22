@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""art.py [work folder]
+Item pictures for every gear base and unique, so no item falls back to an outline. They are the game's own inventory icons (the same
+ones the PoE2 wiki shows), read from RePoE's export of the game files: https://repoe-fork.github.io/poe2/
+Writes local/data/item_art.json (lower-case name -> picture path; the download links to them) and, when a work folder is given, small
+picture sheets plus sheets.json there for the live dashboard, which cannot load pictures from other sites; `art.py <work> --live urls.json` then
+writes the uploaded sheets' addresses and the picture table into the dashboard's asc_art.js.
+Run it after a patch that adds items. The pictures themselves are game art and are not committed to this repository."""
+import json, os, sys, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SITE = 'https://repoe-fork.github.io/poe2/'
+GEAR = {'Amulet', 'Belt', 'Ring', 'Body Armour', 'Boots', 'Gloves', 'Helmet', 'Shield', 'TowerShield', 'CrestShield', 'Targe', 'Buckler', 'Focus', 'Quiver',
+        'Bow', 'Crossbow', 'Claw', 'Dagger', 'Flail', 'One Hand Axe', 'One Hand Mace', 'One Hand Sword', 'Sceptre', 'Spear', 'Staff', 'Two Hand Axe',
+        'Two Hand Mace', 'Two Hand Sword', 'Wand', 'Warstaff', 'Talisman', 'TrapTool', 'Jewel', 'LifeFlask', 'ManaFlask', 'UtilityFlask',
+        'TranscendentArm', 'TranscendentLeg', 'Transcendent Arm', 'Transcendent Leg'}
+
+def get(p):
+    q = urllib.request.Request(SITE + urllib.parse.quote(p), headers={'User-Agent': 'poe2-dashboard'})
+    for i in range(3):
+        try: return urllib.request.urlopen(q, timeout=60).read()
+        except Exception as e:
+            if getattr(e, 'code', 0) == 404: return None
+            if i == 2: raise
+
+if '--live' in sys.argv:   # art.py <work> --live <urls.json: sheet addresses in order>
+    import re
+    urls = json.load(open(sys.argv[3])); d = json.load(open(os.path.join(sys.argv[1], 'sheets.json')))
+    f = os.path.join(ROOT, 'dashboard', 'asc_art.js'); t = open(f, encoding='utf-8').read(); t = t[:t.index('// Item art')]
+    t += ('// Item art: the game\'s own icons for every gear base and unique, packed in sheets by local/tools/art.py. name -> [sheet, x, y, width, height]\n'
+          'window.ITEM_SHEETS = ' + json.dumps({'size': d['size'], 'urls': urls}, separators=(',', ':')) + ';\n'
+          'window.ITEM_ART = ' + json.dumps(d['names'], ensure_ascii=False, separators=(',', ':'), sort_keys=True) + ';\n')
+    open(f, 'w', encoding='utf-8').write(t); print(len(t), 'characters'); sys.exit(0)
+
+path = lambda x: x['visual_identity']['dds_file'][:-4] if (x.get('visual_identity') or {}).get('dds_file', '').endswith('.dds') else None
+bases = [b for b in json.loads(get('base_items.json')).values() if b['item_class'] in GEAR and b['name'] and path(b)]
+bases.sort(key=lambda b: b['release_state'] != 'released')
+uniq = [u for u in json.loads(get('uniques.json')).values() if u['name'] and path(u)]
+uniq.sort(key=lambda u: bool(u['is_alternate_art'] or u.get('base_version')))
+names = {}
+for x in uniq + bases: names.setdefault(x['name'].lower().replace('\u2019', "'").strip(), path(x))
+names.pop('ring', None)   # a leftover test base: it would match every empty "Ring 1" slot
+files = sorted(set(names.values()))
+WORK = sys.argv[1] if len(sys.argv) > 1 else None
+def fetch(p):
+    f = WORK and os.path.join(WORK, 'png', p.replace('/', '~') + '.png')
+    if f and os.path.exists(f): return p, True
+    d = get(p + '.png')
+    if d and f: open(f, 'wb').write(d)
+    return p, bool(d)
+if WORK: os.makedirs(os.path.join(WORK, 'png'), exist_ok=True)
+with ThreadPoolExecutor(8) as ex: ok = dict(ex.map(fetch, files))
+lost = {n: p for n, p in names.items() if not ok[p]}
+names = {n: p for n, p in names.items() if ok[p]}
+print(len(names), 'names,', len(set(names.values())), 'pictures; not on the site:', len(lost), list(lost.items())[:12])
+json.dump(names, open(os.path.join(ROOT, 'local', 'data', 'item_art.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+
+if WORK:
+    from PIL import Image
+    MW, MH, W, H, PAD = 108, 168, 640, 660, 2
+    pics = []
+    for p in sorted(set(names.values())):
+        im = Image.open(os.path.join(WORK, 'png', p.replace('/', '~') + '.png')).convert('RGBA'); box = im.getbbox()
+        if box: im = im.crop(box)
+        im.thumbnail((MW, MH), Image.LANCZOS); pics.append((p, im))
+    pics.sort(key=lambda x: (x[0].split('/')[2], -x[1].height, x[0]))
+    sheets, spot, cur, x, y, row = [], {}, None, 0, 0, 0
+    for p, im in pics:
+        if cur is not None and x + im.width > W: x = 0; y += row + PAD; row = 0
+        if cur is None or y + im.height > H: cur = Image.new('RGBA', (W, H)); sheets.append(cur); x = y = row = 0
+        cur.paste(im, (x, y)); spot[p] = [len(sheets) - 1, x, y, im.width, im.height]; x += im.width + PAD; row = max(row, im.height)
+    total = 0
+    for i, s in enumerate(sheets):
+        f = os.path.join(WORK, f'sheet{i:02d}.webp'); s.save(f, quality=66, alpha_quality=70, method=6); total += os.path.getsize(f)
+    json.dump({'size': [W, H], 'names': {n: spot[p] for n, p in names.items()}}, open(os.path.join(WORK, 'sheets.json'), 'w'), separators=(',', ':'))
+    print(len(sheets), 'sheets,', total // 1024, 'KB')

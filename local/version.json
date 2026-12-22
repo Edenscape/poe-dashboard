@@ -1,7 +1,7 @@
 {
  "version": "2026.12.22.1",
  "date": "22 Dec 2026",
- "notes": "Now a Windows app: one file, characters saved on your PC, the deep analysis loads by itself, and the crafting page finds ways to profit from a drop and remembers the prices you check.",
+ "notes": "Now a Windows app: one file, characters saved on your PC, the deep analysis loads by itself, and the crafting page finds ways to profit from a drop and remembers the prices you check. Roll odds use Craft of Exile weights, and every item has its picture.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
