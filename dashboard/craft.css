@@ -239,3 +239,14 @@
 .cr .i-res:empty{display:none}
 .cr .i-res{font-size:13px}
 .cr .idea a{text-decoration:none}
+/* sorting several drops: replaces the page while it is open */
+.cr .top .meta{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.cr.is-sorting main.grid,.cr.is-sorting #foot{display:none}
+.cr #p-sort{max-width:900px}
+.cr #sort-in{min-height:0;height:58px}
+.cr #sort-sub{margin:8px 0}
+.cr .drop{display:grid;grid-template-columns:92px minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.cr .drop .pill{justify-self:start}
+.cr .drop p{margin:1px 0 0}
+@media (max-width:560px){.cr .drop{grid-template-columns:minmax(0,1fr) auto auto}.cr .drop .d-main{grid-column:1/-1;grid-row:2}}
+.cr #sort-pick{margin-top:8px}

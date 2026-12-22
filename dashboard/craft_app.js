@@ -3,8 +3,16 @@
 const MARKUP = `
 <header class="top">
   <h1>Crafting advisor</h1>
-  <div class="meta" id="meta"></div>
+  <div class="meta"><button class="btn small quiet" id="btn-sort" type="button">Sort several drops</button><span id="meta"></span></div>
 </header>
+
+<section class="panel" id="p-sort" hidden>
+  <header><h2>Sort drops</h2><span class="row"><button class="btn small quiet" id="sort-again" type="button">Check again</button><button class="btn small quiet" id="sort-clear" type="button">Clear list</button><button class="btn small" id="sort-done" type="button">Done</button></span></header>
+  <textarea id="sort-in" spellcheck="false" aria-label="Paste drops to sort" placeholder="Copy a drop in game (Ctrl+C) and paste it here, then the next one. Each paste joins the list."></textarea>
+  <label class="f inline" id="sort-pick">Check upgrades for <select id="sort-char" aria-label="Character to check upgrades for"></select></label>
+  <p class="sub" id="sort-sub" role="status"></p>
+  <div id="sort-list"></div>
+</section>
 
 <main class="grid">
   <div class="col" id="left">
@@ -509,10 +517,11 @@ Unrevealed Prefix Modifier (desecrated)
   }
   const mine = age => book().filter(b => b.lg === BUNDLE.prices.league && Date.now() - b.at < age);
   const bookOf = list => mine(FRESH).find(b => setKey(b.s, b.t) === setKey(STATE.slug, list));
+  const seenPrices = slug => mine(FRESH).filter(b => b.s === slug).map(b => ({ targets: b.t.map(x => ENG.resolveTarget(b.s, x.fam, x.maxTier)), ex: b.d * DIV(), t: b.t }));
   /** Every recent price for this kind of item, plus the item as it was pasted: an item that carries the same mods is worth as much. */
   function knownPrices() {
     if (!STATE) return [];
-    const out = mine(FRESH).filter(b => b.s === STATE.slug).map(b => ({ targets: b.t.map(x => ENG.resolveTarget(b.s, x.fam, x.maxTier)), ex: b.d * DIV(), t: b.t }));
+    const out = seenPrices(STATE.slug);
     const o = TRK && TRK.orig, cur = divIn('#e-cur'), l = o ? o.t : likeThis();
     if (cur > 0 && l.length) out.push({ targets: l.map(x => ENG.resolveTarget(STATE.slug, x.fam, x.maxTier)), ex: cur * DIV(), t: l });
     return out;
@@ -587,6 +596,75 @@ Unrevealed Prefix Modifier (desecrated)
   }
   function queueIdeas() { clearTimeout(ID_T); ID_T = setTimeout(() => runIdeas(false), 500); }
   function dropIdeas() { ID_SEQ++; clearTimeout(ID_T); IDEAS = null; renderIdeas(); }
+
+  // ---------- sorting several drops (optional: only runs while the player has it open) ----------
+  let SORTING = false, SORT_BUSY = false, UNIQ = null;
+  const drops = () => (Array.isArray(S.drops) ? S.drops : (S.drops = []));
+  // group: 0 upgrade, 1 earns, 2 worth a try, 3 price it, 4 vendor, 5 not readable
+  const DROP_TAG = [['good', 'Keep'], ['good', 'Worth it'], ['acc', 'Worth a look'], ['', 'Check price'], ['bad', 'Vendor'], ['warn', 'Not read']];
+  function showSort(on) {
+    SORTING = on; ROOT.classList.toggle('is-sorting', on); $('#p-sort').hidden = !on; renderDrops();
+    if (on) { $('#sort-in').focus(); sortNext(); }
+  }
+  function addDrops(text) {
+    const parts = String(text || '').split(/(?=^Item Class:)/m).map(x => x.trim()).filter(x => /^(Item Class:|Rarity:)/m.test(x));
+    let n = 0; for (const x of parts) if (x.length < 4000 && !drops().some(d => d.text === x)) { drops().push({ text: x, at: Date.now() }); n++; }
+    S.drops = drops().slice(-60); persist(); renderDrops(); sortNext(); return n;
+  }
+  /** Look at an item as if it were the one in the box, then put everything back. */
+  function onItem(info, state, text, fn) { const a = [INFO, STATE, TARGETS, CHECK_TEXT]; INFO = info; STATE = state; TARGETS = []; CHECK_TEXT = text; try { return fn(); } finally { [INFO, STATE, TARGETS, CHECK_TEXT] = a; } }
+  async function sortNext() {
+    if (SORT_BUSY || !SORTING) return; const d = drops().find(x => x.g == null); if (!d) return;
+    SORT_BUSY = true; renderDrops();
+    let v; try { v = await judgeDrop(d.text); } catch (e) { console.error(e); v = { g: 5, why: 'Could not check this one.' }; }
+    SORT_BUSY = false; if (v) Object.assign(d, v); persist(); renderDrops(); if (SORTING) setTimeout(sortNext, 0);
+  }
+  /** A known price joins the sure earners when it clears the player's own line, and waits with the price checks when it is small change. */
+  const sellGroup = d => (d * DIV() >= lineEx() ? 1 : d >= sellMinDiv() ? 3 : 4);
+  async function judgeDrop(text) {
+    const first = (/^Rarity:.*\r?\n(.+)/m.exec(text) || [])[1] || 'Item', slug = ENG.detectSlug(text);
+    if (/^Rarity:\s*Unique/mi.test(text)) {
+      if (!UNIQ) { try { const u = await API.data('uniq_prices'); UNIQ = Array.isArray(u) ? u : []; } catch (e) { UNIQ = []; } }
+      const u = UNIQ.find(x => String(x.name).toLowerCase() === first.trim().toLowerCase());
+      return u && u.div != null ? { name: first, g: sellGroup(u.div), sell: u.div >= sellMinDiv(), sort: u.div * DIV(), why: `Unique, about ${divTxt(u.div)} on poe.ninja.` } : { name: first, g: 3, sort: 0, why: 'Unique with no price on poe.ninja: look it up.' };
+    }
+    if (!slug) return { name: first, g: 5, why: 'Not an item the advisor can craft or judge.' };
+    if (!ENG.G[slug].loaded) await ensureGroup(slug);
+    const info = ENG.parseItem(text), state = info && info.slug ? ENG.stateFromInfo(info) : null; if (!state) return { name: first, g: 5, why: (info && info.warnings[0]) || 'Could not read it.' };
+    const name = (info.name && info.rarity !== 'normal' ? info.name + ', ' : '') + info.base.n, kind = DEM.kind(slug);
+    const c = onItem(info, state, text, () => {
+      const rows = checkChars(), b = bookOf(likeThis());
+      return { full: rows.find(r => r.full), near: rows.find(r => !r.full && r.plan), asIs: b ? b.d : null, learn: learned(), good: state.mods.filter(x => x.m.tier <= 3 && ENG.familyList(slug, state.ilvl).some(f => f.fam === x.m.fam && DEM.rank(f, kind) < Infinity)).map(x => x.m.fam) };
+    });
+    if (c.full) return { name, g: 0, sort: c.full.t.gain || 0, why: `Upgrade for ${c.full.c.name}${c.full.t.gain != null ? `: +${c.full.t.gain.toFixed(1)}% ${c.full.c.gain_word}` : ''}.` };
+    if (c.near) {   // room for an upgrade is not the same as a fair chance of one
+      const R = await ENG.planAsync(state, c.near.plan.map(x => ENG.resolveTarget(slug, x.fam, x.maxTier)), Object.assign(econOpts(), { currentValueDiv: 0, known: [], valueDiv: null, rankBy: null, n1: 16, n2: 300, keep: 4, refine: 0, fast: true }));
+      const b = R.ranked.filter(x => x.A0.p >= 0.05 && x.A0.meanCost <= econOpts().budgetDiv * DIV())[0];
+      if (b) return { name, craft: true, g: b.A0.p >= 0.2 ? 1 : 2, sort: b.A0.p >= 0.2 ? 10 * DIV() + b.A0.p : b.A0.p, why: `Could become an upgrade for ${c.near.c.name}${c.near.t.gain != null ? ` (+${c.near.t.gain.toFixed(1)}% ${c.near.c.gain_word})` : ''}: ${pctf(b.A0.p)} success, about ${money(b.A0.meanCost)} a try.` };
+      if (!SORTING) return null;
+    }
+    const own = c.asIs != null ? `You priced one like it at ${divTxt(c.asIs)}. ` : '';
+    let best = null;
+    if (!info.corrupted) {
+      best = await ENG.quickIdea(state, f => DEM.rank(f, kind), Object.assign(econOpts(), { currentValueDiv: c.asIs || 0, known: seenPrices(slug), learn: c.learn, priceOf: l => { const b = mine(FRESH).find(x => setKey(x.s, x.t) === setKey(slug, l)); return b ? b.d * DIV() : null; }, knownSets: mine(FRESH).filter(b => b.s === slug && b.t.length > 1).map(b => b.t) }), () => !SORTING);
+      if (best === undefined) return null;   // sorting was closed: look again next time
+    }
+    const say = o => onItem(info, state, text, () => o.targets.filter(t => !state.mods.some(x => x.m.fam === t.fam && x.m.tier <= t.maxTier)).map(t => goalName(t).replace(/ \(T.*$/, '')).join(' and '));
+    if (best && best.gain != null && best.gain >= lineEx()) return { name, g: 1, sort: best.gain, why: `${own}Add ${say(best)}: about +${money(best.gain)} a try at the price you checked.` };
+    if (c.asIs != null && c.asIs >= sellMinDiv() && !(best && best.score > 0)) return { name, g: sellGroup(c.asIs), sell: true, sort: c.asIs * DIV(), why: own + 'Sell it as it is.' };
+    if (best && best.score > 0 && best.need <= 30 * DIV() && c.good.length + 0 >= (state.rarity === 'rare' ? 1 : 0)) return { name, g: 2, sort: best.score, why: `${own}Add ${say(best)}. Worth it above ${money(best.need)}, ${pctf(best.p)} success, about ${money(best.cost)} a try.` };
+    if (c.good.length >= 3) return { name, g: 3, sort: c.good.length, why: `${own}${c.good.length} mods buyers want, but little room to improve it: check its price.` };
+    return { name, g: 4, sort: 0, why: own + (info.corrupted ? 'Corrupted, and short of mods buyers want.' : 'Too few mods buyers want, and no fair craft inside your budget.') };
+  }
+  function renderDrops() {
+    const L = drops(), left = L.filter(d => d.g == null).length, b = $('#btn-sort'); if (!b) return;
+    b.textContent = L.length ? `Sort several drops (${L.length})` : 'Sort several drops'; b.hidden = SORTING; if (!SORTING) return;
+    $('#sort-sub').textContent = !L.length ? 'Nothing pasted yet.' : left ? `Checking ${L.length - left + 1} of ${L.length}…` : `${L.length} sorted, best first. A quick look: open one for its real plan.`;
+    $('#sort-again').hidden = $('#sort-clear').hidden = !L.length;
+    const M = L.map((d, i) => ({ d, i })).sort((x, y) => (x.d.g == null ? 9 : x.d.g) - (y.d.g == null ? 9 : y.d.g) || (y.d.sort || 0) - (x.d.sort || 0));
+    $('#sort-list').innerHTML = M.map(({ d, i }) => { const tag = d.g == null ? ['', 'Waiting'] : d.sell ? ['good', 'Sell'] : d.craft && d.g === 1 ? ['good', 'Craft'] : DROP_TAG[d.g];
+      return `<div class="drop"><span class="pill ${tag[0]}">${tag[1]}</span><div class="d-main"><b>${esc(d.name || (/^Rarity:.*\r?\n(.+)/m.exec(d.text) || [])[1] || 'Item')}</b><p class="note">${esc(d.why || '')}</p></div><button class="btn small" type="button" data-dropopen="${i}">Open</button><button class="btn small quiet" type="button" data-dropdel="${i}" aria-label="Remove from the list">✕</button></div>`; }).join('');
+  }
 
   let lastShown = [], lastOpts = null;
   function planText(r, i) {
@@ -985,8 +1063,9 @@ Unrevealed Prefix Modifier (desecrated)
   const SLOT_OF_SLUG = s => { const x = String(s || '').toLowerCase();
     return /amulet/.test(x) ? 'amulet' : /ring/.test(x) ? 'ring' : /glove/.test(x) ? 'gloves' : /boot/.test(x) ? 'boots' : /helmet/.test(x) ? 'helmet' : /belt/.test(x) ? 'belt' : /body/.test(x) ? 'body' : /(sword|axe|mace|bow|crossbow|spear|flail|dagger|claw|wand|staff|staves|sceptre|quarterstaff|talisman)/.test(x) ? 'weapon' : ''; };
   /** Totals of each wanted stat on the pasted item, implicits included, read straight from the text. */
+  let CHECK_TEXT = null;   // set while the drop sorter looks at an item that is not in the box
   function itemStat(phrases) {
-    const lines = ($('#item-text').value || '').split('\n');
+    const lines = (CHECK_TEXT != null ? CHECK_TEXT : $('#item-text').value || '').split('\n');
     let sum = 0, found = false;
     for (const raw of lines) {
       const l = raw.toLowerCase().replace(/\((implicit|enchant|rune|fractured|desecrated|crafted)\)/g, '').trim();
@@ -1065,7 +1144,8 @@ Unrevealed Prefix Modifier (desecrated)
     const n = (CHARS.characters || []).length;
     sel.value = [...sel.options].some(o => o.value === cur) ? cur : sel.options[0].value;
     if (S && n && sel.value !== cur) S.playing = sel.value;
-    $('#tri-pick').hidden = n < 2;
+    $('#tri-pick').hidden = $('#sort-pick').hidden = n < 2;
+    $('#sort-char').innerHTML = sel.innerHTML; $('#sort-char').value = sel.value;
   }
   function renderTriage() {
     const v = $('#triage'); if (!v) return;
@@ -1362,7 +1442,20 @@ Unrevealed Prefix Modifier (desecrated)
     IS_EX = true; dropIdeas(); await runPlan(); runIdeas(false);
   }
   function bind() {
-    $('#item-text').addEventListener('input', () => { IS_EX = false; S.targets = S.targets || []; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; AUTO_FILL = true; renderTrack(); refreshAll(false); persist(); });
+    $('#btn-sort').onclick = () => showSort(true); $('#sort-done').onclick = () => showSort(false);
+    $('#sort-clear').onclick = () => { S.drops = []; persist(); renderDrops(); $('#sort-in').focus(); };
+    const recheck = () => { drops().forEach(d => { delete d.g; delete d.why; delete d.sell; delete d.craft; }); renderDrops(); sortNext(); };
+    $('#sort-again').onclick = recheck;
+    $('#sort-char').addEventListener('change', e => { $('#tri-char').value = e.target.value; $('#tri-char').dispatchEvent(new Event('change')); recheck(); });
+    $('#sort-in').addEventListener('input', () => { const el = $('#sort-in'); if (addDrops(el.value)) el.value = ''; else if (/^(Item Class:|Rarity:)/m.test(el.value)) { el.value = ''; $('#sort-sub').textContent = 'That one is already on the list.'; } });
+    $('#sort-list').addEventListener('click', e => {
+      const o = e.target.closest('[data-dropopen]'), x = e.target.closest('[data-dropdel]');
+      if (x) { drops().splice(+x.dataset.dropdel, 1); persist(); renderDrops(); return; }
+      if (o) { const d = drops()[+o.dataset.dropopen]; if (!d) return; showSort(false); $('#item-text').value = d.text; $('#item-text').dispatchEvent(new Event('input')); }
+    });
+    $('#item-text').addEventListener('input', () => {
+      if (SORTING) { const v = $('#item-text').value; $('#item-text').value = S.itemText || ''; addDrops(v); return; }   // pasted anywhere on the page while sorting
+      IS_EX = false; S.targets = S.targets || []; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; AUTO_FILL = true; renderTrack(); refreshAll(false); persist(); });
     $('#comps-text').addEventListener('input', () => { renderComps(); persist(); });
     for (const id of ['#e-budget', '#e-value', '#e-cur', '#e-salv', '#e-rank', '#e-cap', '#e-chaos', '#e-rate', '#e-sellmin']) $(id).addEventListener('input', persist);
     for (const id of ['#e-budget', '#e-chaos']) $(id).addEventListener('input', queueReroll);
@@ -1370,7 +1463,7 @@ Unrevealed Prefix Modifier (desecrated)
     for (const id of ['#e-value', '#e-cur']) $(id).addEventListener('input', renderTriage);
     $('#comps-text').addEventListener('input', renderTriage);
     fillPicker();
-    $('#tri-char').addEventListener('change', e => { S.playing = e.target.value; persist(); renderTriage(); queueReroll(); });
+    $('#tri-char').addEventListener('change', e => { S.playing = e.target.value; $('#sort-char').value = S.playing; persist(); renderTriage(); queueReroll(); });
     $('#results').addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.trk-start'); if (!b) return;
       const r = lastShown[+b.dataset.i]; if (!r) return;
@@ -1598,7 +1691,7 @@ Unrevealed Prefix Modifier (desecrated)
       <li>Waystones, tablets, relics, flasks and charms are not supported: they use different crafting rules.</li>
       <li>Forgemarks (Conquerors of Wraeclast) replace the chosen mod with a fractured reveal from the normal pool, no bench fee is counted, and they are only planned when they have a price (poe.ninja's Forgemarks and Bloodmarks list supplies them). As in poe2brain, a reveal may land on either side if both have room; some guides say it keeps the side of the mod it replaced, which only matters when the item has open slots.</li>
       <li>Not modelled: Bloodmarks (the Bloodforged suffix pool is not in poe2brain's data), Upgrading Forgemarks, and Omen of Putrefaction (a desecration that wipes the item and leaves up to 6 unrevealed modifiers).</li></ul></details>`;
-    bind(); renderPrices(); renderBook(); await refreshAll(false);
+    bind(); renderPrices(); renderBook(); renderDrops(); await refreshAll(false);
     if (S.targets.length && STATE) { await runPlan(); runIdeas(false); }
   }
 

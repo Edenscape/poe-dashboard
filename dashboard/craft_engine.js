@@ -1281,6 +1281,22 @@
       }
       return pickN;
     }
+    /** One quick look for sorting many items: the best single idea, or null. Fewer candidates and samples than profitIdeas. */
+    async function quickIdea(state, rankOf, opts, stop) {
+      const by = {}, cands = ideaCandidates(state, rankOf, opts).filter(c => (by[c.k] = (by[c.k] || 0) + 1) <= 2 || (opts.priceOf && opts.priceOf(c.targets) != null));
+      const budget = (opts.budgetDiv || 10) * DIV, S = (opts.currentValueDiv || 0) * DIV, H = (opts.hassleDiv || 0) * DIV; let best = null;
+      for (const c of cands) {
+        if (stop && stop()) return undefined;
+        const R = await planAsync(state, c.targets.map(t => resolveTarget(state.slug, t.fam, t.maxTier)), Object.assign({}, opts, { valueDiv: null, rankBy: null, onPartial: null, n1: 12, n2: 160, keep: 3, refine: 0, fast: true }));
+        for (const x of R.ranked) {
+          const p = x.A0.p; if (p < 0.05 || x.A0.meanCost > budget) continue;
+          const need = Math.max(0, (x.A0.meanCost + S + H - (1 - p) * x.A0.left) / p), V = opts.priceOf ? opts.priceOf(c.targets) : null, gain = V == null ? null : p * (V - need) + H;
+          const o = { targets: c.targets, pull: c.pull, p, cost: x.A0.meanCost, need, gain, score: gain != null ? (gain >= H ? 1e6 + gain : -1) : c.pull ** 3 / Math.max(DIV / 2, need) };
+          if (!best || o.score > best.score) best = o;
+        }
+      }
+      return best;
+    }
     /** Three different ideas whose average try fits the budget: the easiest, the most in-demand, and the best trade between them.
      *  need = what a finished one must sell for (Exalted) so that one try on this item earns opts.hassleDiv more than selling
      *  it as it is, failures included. */
@@ -1607,7 +1623,7 @@
     }
 
     return {
-      valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
+      valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, parseItem, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
       detectSlug, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, modPoolTable, familyList,
