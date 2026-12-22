@@ -22,28 +22,40 @@ dash.draw('char_basis', (el) => {
   const x = r[0];
   el.textContent = [x.basis, x.pob_data ? 'Engine: ' + x.pob_data + '.' : '', x.budget_used ? 'Budget used: ' + x.budget_used + '.' : '', x.built_at ? 'Analysed ' + fmtDate(x.built_at) + '.' : ''].filter(Boolean).join(' ');
 });
-dash.draw('risk_body', (tb) => {
+dash.draw('risk_list', (box) => {
   const r = rowsOf('c_risks');
-  tb.replaceChildren();
+  box.replaceChildren();
   if (!r) return;
-  const cls = { critical: 'pg-c-over', high: 'pg-c-over', medium: 'pg-c-check', info: 'pg-c-keep' };
   r.forEach((d) => {
-    const tr = make('tr', d.severity === 'critical' ? 'pg-hot' : '');
-    const s = make('td'); s.append(chip(String(d.severity || '').replace(/^./, (c) => c.toUpperCase()), cls[d.severity] || 'pg-c-keep')); tr.append(s);
-    tr.append(make('td', 'pg-strong', d.title), make('td', 'pg-detail', d.summary), make('td', 'pg-detail', d.mitigation));
-    tb.append(tr);
+    const c = make('div', 'rk rk-' + d.severity), b = make('div'), t = make('div', 'rk-t');
+    t.append(make('b', null, d.title), make('span', null, String(d.severity || '').replace(/^./, (x) => x.toUpperCase())));
+    b.append(t, make('p', null, d.summary));
+    if (d.mitigation) { const m = make('p', 'rk-do'); m.append(sy('ok'), make('span', null, d.mitigation)); b.append(m); }
+    c.append(sy(d.severity === 'critical' ? 'skull' : d.severity === 'info' ? 'info' : 'warn'), b); box.append(c);
   });
 });
-dash.draw('pass_body', (tb) => {
+dash.draw('pass_list', (box) => {
   const r = rowsOf('c_picks');
-  tb.replaceChildren();
+  box.replaceChildren();
   if (!r) return;
+  let kind = '', col = box;
   r.forEach((d) => {
-    const tr = make('tr');
-    tr.append(make('td', null, d.kind), make('td', 'pg-strong', d.name), make('td', 'pg-num', d.points == null ? '\u2014' : String(d.points)),
-      make('td', 'pg-detail', d.stats), make('td', 'pg-num', d.gain || '\u2014'), make('td', 'pg-num', d.gold == null ? '\u2014' : fmtInt(d.gold)));
-    tb.append(tr);
+    if (d.kind !== kind) { kind = d.kind; col = make('div'); const h = make('div', 'pk-h'); h.append(sy(/surv|def/i.test(kind) ? 'shield' : 'swords'), kind); col.append(h); box.append(col); }
+    const c = make('div', 'pk'), g = make('div', 'gts'), n = make('span', 'gt gt-cost');
+    n.append(sy('point'), d.points == null ? '\u2014' : String(d.points)); n.title = d.points + ' points'; if (d.gold != null) n.title += ', ' + fmtInt(d.gold) + ' gold to respec';
+    const v = make('span', 'gt ' + (/surv|def/i.test(kind) ? 'gt-ehp' : 'gt-dps')); v.append(make('b', null, String(d.gain || '\u2014').replace(/ per point on the sheet$/, ' a point').replace(/ per point$/, ' a point').replace(/ \(sustainable\)$/, ''))); v.title = d.gain || '';
+    g.append(n, v);
+    c.append(pic(d.name, 'px-m', 'tree', 'node'), make('b', null, d.name), g, make('small', null, d.stats)); col.append(c);
   });
+});
+// every passive change of the plan, as cards
+dash.draw('tree_ups', (box) => {
+  const r = rowsOf('c_upgrades');
+  box.replaceChildren();
+  if (!r) return;
+  const rows = r.filter((d) => isTreeUp(d) && !(hideDone() && (d.cost === 'Done' || d.cost === 'Skip')));
+  if (!rows.length) { box.append(make('p', 'pg-note', 'No passive tree changes left to make.')); return; }
+  rows.forEach((d) => box.append(upCard(d, d.rank, { off: isGot(d) || d.cost === 'Skip' || d.cost === 'Done', actions: (a) => { if (d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep') a.append(gotBtn(d)); } })));
 });
 // a character's gear: read from its saved build code (as the home page's basic view does), flagged from its upgrade list
 function addedGear(box) {

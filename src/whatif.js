@@ -119,12 +119,12 @@ function cfgCovered() { const s = scenRow(); return !!s && s.mode !== 'unmeasure
 function scenText(S) {
   if (!S || S.mode === 'analysed') return '';
   if (S.mode === 'unmeasured') return 'These figures leave out ' + cfgMiss(S) + ': this character\u2019s last analysis did not measure that.';
-  return (S.mode === 'exact' ? 'Measured in PoB' : 'Estimated') + ' with your config (' + S.label + '): ' + signPct(S.dps_pct) + ' sheet DPS, ' + signPct(S.boss_pct) + ' boss DPS and ' + signPct(S.ehp_pct) + ' EHP. The figures and upgrade gains follow your config.'
-    + (S.missing ? ' That leaves out ' + cfgMiss(S) + ', which was not measured.' : '');
+  const bits = [['boss_pct', ' boss DPS'], ['ehp_pct', ' EHP']].filter(([k]) => Math.abs(S[k]) >= 0.05).map(([k, n]) => (S.mode === 'exact' ? '' : '\u2248 ') + signPct(S[k]) + n);
+  return 'Your config is in these figures: ' + (bits.join(', ') || 'no change') + ' (' + S.label + ').' + (S.missing ? ' That leaves out ' + cfgMiss(S) + ', which was not measured.' : '');
 }
 dash.draw('scen_note', (el) => {
   const t = scenText(scenRow());
-  el.textContent = t; el.classList.toggle('pg-on', !!t);
+  el.replaceChildren(); if (t) el.append(sy('cfg'), make('span', null, t)); el.classList.toggle('pg-on', !!t);
 });
 // what each measured toggle does, shown beside it on the Config tab
 function toggleEffects() {
@@ -179,32 +179,45 @@ function exTable(box, heads, rows) {
   const w = make('div', 'pg-wrap'), t = make('table', 'pg-tbl'), th = make('thead'), tr = make('tr'), tb = make('tbody');
   heads.forEach((h) => tr.append(make('th', h[1] ? 'pg-num' : null, h[0])));
   th.append(tr); t.append(th, tb); w.append(t); box.append(w);
-  rows.forEach((cells) => { const r = make('tr'); cells.forEach((c, i) => r.append(make('td', heads[i][1] ? 'pg-num' : (i === 0 ? 'pg-strong' : 'pg-detail'), c == null ? '\u2014' : String(c)))); tb.append(r); });
+  rows.forEach((cells) => { const r = make('tr'); cells.forEach((c, i) => r.append(make('td', heads[i][1] ? 'pg-num' : (i === 0 ? 'pg-strong' : 'pg-detail'), c == null ? '\u2014' : c instanceof Node ? null : String(c)))); cells.forEach((c, i) => { if (c instanceof Node) r.children[i].replaceChildren(c); }); tb.append(r); });
 }
 const pctTxt = (v) => (v == null ? '\u2014' : signPct(v));
 dash.draw('ex_sus', (el) => {
   const x = extraRow(); el.replaceChildren();
   if (!x || !x.sustainable) { el.textContent = 'Not checked yet: tap Analyse at the top.'; return; }
   const s = x.sustainable;
-  el.append(make('p', 'pg-lede', fmtInt(s.sus_dps) + ' sustainable DPS against a Pinnacle boss, ' + fmtInt(s.sheet_dps) + ' with the setup on the sheet (' + signPct(s.inflation_pct) + ' from conditions a boss fight does not hold). Sustainable EHP ' + fmtInt(s.sus_ehp) + '.'));
-  (x.warnings || []).forEach((w) => el.append(make('p', 'pg-note', w)));
+  const f = make('div', 'sus-f');
+  [['Boss DPS', fmtInt(s.sus_dps)], ['Sheet DPS', fmtInt(s.sheet_dps)], ['Sheet overstates by', signPct(s.inflation_pct)], ['EHP', fmtInt(s.sus_ehp)]].forEach(([k, v]) => { const c = make('div'); c.append(make('span', null, k), make('b', null, v)); f.append(c); });
+  el.append(f);
+  // the audit's own lines, without its tags; the ones the checks and risks above already say are left out
+  const seen = [rowsOf('c_risks') || [], rowsOf('c_checks') || []].map((r) => r.map((d) => String(d.title || d.check).toLowerCase())).flat();
+  const w = (x.warnings || []).map((t) => String(t).replace(/^\[[A-Z ]+\]\s*/, '').replace(/\s*\([^)]*[\u4e00-\u9fff][^)]*\)/g, '').replace(/^Conditional support padding \(([^)]+)\):\s*/, '').replace(/\s+\u2014\s+/g, ': ').trim()).filter((t) => t && !seen.some((k) => k && t.toLowerCase().indexOf(k.split(' (')[0]) === 0) && !/attribute requirements/i.test(t));
+  if (w.length) { const ul = make('ul', 'sus-n'); w.forEach((t) => { const li = make('li'); li.append(sy('info'), make('span', null, t)); ul.append(li); }); el.append(ul); }
 });
+const withPic = (p, t) => { const b = make('div', 'tdp'); b.append(p, make('span', null, t)); return b; };
 dash.draw('ex_boss', (box) => {
   const x = extraRow(); box.replaceChildren();
   if (!x || !(x.bosses || []).length) { box.textContent = '\u2014'; return; }
-  exTable(box, [['Boss'], ['Sustainable DPS', 1], ['Max hit (phys / fire / cold / light / chaos)'], ['Slam benchmark'], ['Closest fix']],
-    x.bosses.map((b) => [b.boss, fmtInt(b.sus_dps), b.max_hits ? ['physical', 'fire', 'cold', 'lightning', 'chaos'].map((k) => kfmt(b.max_hits[k] || 0)).join(' / ') : '\u2014',
-      b.slam_target ? (b.meets ? 'Meets ' : 'Below ') + fmtInt(b.slam_target) + ' ' + (b.slam_type || '') : '\u2014', b.fix || '\u2014']));
+  const l = make('div', 'bs-list');
+  x.bosses.forEach((b) => {
+    const c = make('div', 'bs'), h = make('div', 'bs-h'), d = make('span', 'gt gt-dps'), hits = make('div', 'bs-hits');
+    d.append(sy('swords'), make('b', null, kfmt(b.sus_dps)), ' DPS'); h.append(sy('skull'), b.boss, d);
+    if (b.max_hits) ['physical', 'fire', 'cold', 'lightning', 'chaos'].forEach((k) => { const s = make('span', null); s.title = 'Biggest ' + k + ' hit you survive'; s.append(statSym(k), kfmt(b.max_hits[k] || 0)); hits.append(s); });
+    c.append(h, hits);
+    if (b.slam_target) { const p = make('p'); p.append(sy(b.meets ? 'okc' : 'warn', b.meets ? 'c-dex' : 'c-light'), ' ' + (b.meets ? 'Survives' : 'Below') + ' the ' + fmtInt(b.slam_target) + ' ' + (b.slam_type || '') + ' slam.' + (b.fix ? ' Closest fix: ' + b.fix + '.' : '')); c.append(p); }
+    l.append(c);
+  });
+  box.append(l);
 });
 dash.draw('ex_runes', (box) => {
   const x = extraRow(); box.replaceChildren();
   if (!x || !(x.runes || []).length) { box.textContent = '\u2014'; return; }
-  exTable(box, [['Slot'], ['Rune or soul core'], ['Effect'], ['Why']], x.runes.map((r) => [r.slot, (r.count > 1 ? r.count + 'x ' : '') + r.augment, r.effect, r.purpose]));
+  exTable(box, [['Slot'], ['Rune or soul core'], ['Effect'], ['Why']], x.runes.map((r) => [withPic(wornPic(r.slot, 'px-s'), r.slot), withPic(pic(r.augment, 'px-s', 'gem'), (r.count > 1 ? r.count + 'x ' : '') + r.augment), r.effect, r.purpose]));
 });
 dash.draw('ex_contrib', (box) => {
   const x = extraRow(); box.replaceChildren();
   if (!x || !(x.contributions || []).length) { box.textContent = '\u2014'; return; }
-  exTable(box, [['What'], ['Type'], ['DPS without it', 1], ['EHP without it', 1]], x.contributions.map((c) => [c.label, c.kind, pctTxt(c.dps_pct), pctTxt(c.ehp_pct)]));
+  exTable(box, [['What'], ['Type'], ['DPS without it', 1], ['EHP without it', 1]], x.contributions.map((c) => [withPic(pic(picIn(c.label), 'px-s', slotSym(c.kind + ' ' + c.label)), c.label), c.kind, pctTxt(c.dps_pct), pctTxt(c.ehp_pct)]));
 });
 
 /* ===================== Quality of life: analysis progress, loading bar, switcher, filters ===================== */

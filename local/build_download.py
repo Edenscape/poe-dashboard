@@ -8,9 +8,9 @@ app/web:
   runtime.js               the small runtime that replaces the Claude artifact
   local.js, app.js         what the app does differently from the artifact
   analyse.js               the basic analysis that runs in the page
-  main.js, more.js, live.js, craft_*.js, strats*.js, the stylesheets, d3.min.js, asc_art.js
+  main.js, more.js, live.js, craft_*.js, strats*.js, pics.js, the stylesheets, d3.min.js, asc_art.js, pics_data.js
   data/<id>.js             the bundled datasets (crafting data, passive tree, prices, gem table, mod tiers, change log)
-  art/                     ascendancy pictures
+  art/                     ascendancy, gem and passive pictures
   claude-kit/              the deep-analysis kit for the player's own Claude (analysis/ plus DEEP_ANALYSIS.md)
   app-version.json         the version, for the updater
 """
@@ -45,8 +45,8 @@ LIVE_WORDS = [
     ('. Analyse again and it will.', '. Run the deep analysis again and it will.', 3), ('. Analyse again and I can.', '. Run the deep analysis again and I can.', 1),
     ('. Analyse again to get them.', '. Run the deep analysis to get them.', 1), (' Analyses from before 23 December did not measure it.', '', 1),
 ]
-CSS = ['page.css', 'craft.css', 'strats.css']
-PAGE = ['main.js', 'more.js', 'live.js', 'craft_engine.js', 'craft_app.js', 'strats.js', 'strats_maps.js'] + CSS
+CSS = ['page.css', 'craft.css', 'strats.css', 'pics.css']
+PAGE = ['pics.js', 'main.js', 'more.js', 'live.js', 'craft_engine.js', 'craft_app.js', 'strats.js', 'strats_maps.js'] + CSS
 
 
 def main():
@@ -110,11 +110,18 @@ def main():
         f.write('window.ITEM_ART = ' + json.dumps(IA, ensure_ascii=False, separators=(',', ':')) + ';\n')
         f.write("for (var k in window.ITEM_ART) window.ITEM_ART[k] = 'https://repoe-fork.github.io/poe2/' + window.ITEM_ART[k] + '.png';\n")
 
+    # gem, passive and map-item pictures: sheets made by local/tools/skill_art.py (release.yml runs it; without them the page shows symbols)
+    sa = os.path.join(HERE, 'skill_art'); sj = os.path.join(sa, 'skill_art.json')
+    d = json.load(open(sj, encoding='utf-8')) if os.path.exists(sj) else {'sheets': 0}
+    d['urls'] = ['art/skills%d.webp' % i for i in range(d.pop('sheets'))]
+    for i in range(len(d['urls'])): shutil.copy(os.path.join(sa, 'skills%d.webp' % i), os.path.join(out, 'art'))
+    if not d['urls']: print('note: no local/skill_art, so no gem or passive pictures')
+    with open(os.path.join(out, 'pics_data.js'), 'w', encoding='utf-8') as f: f.write('window.SKILL_ART = ' + json.dumps(d, ensure_ascii=False, separators=(',', ':')) + ';\n')
+
     # the page: the artifact's index.html inside a plain document, with the download's own parts added
     body = open(os.path.join(DASH, 'index.html'), encoding='utf-8').read()
     body = re.sub(r'<meta name="dash-[^"]*"[^>]*>\s*', '', body)
     body = re.sub(r'<link rel="stylesheet" href="[^"]+">\s*', '', body)
-    body = body.replace('<script src="art.js"></script>\n', '')
     body = body.replace('<script src="craft_app.js"></script>', '<script src="craft_app.js"></script>\n<script src="analyse.js"></script>')
     body = body.replace('<script src="live.js"></script>', '<script src="live.js"></script>\n<script src="local.js"></script>\n<script src="app.js"></script>')
     # an update notice above the character list, and the deep-analysis box under a character's header

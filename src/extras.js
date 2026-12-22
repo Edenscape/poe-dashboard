@@ -17,7 +17,7 @@ async function toggleGot(d) {
   const cur = gotList().slice(), i = cur.indexOf(k);
   if (i >= 0) cur.splice(i, 1); else cur.push(k);
   gotLocal = { key: charKey(), list: cur };
-  ['upg_body', 'budget_pick', 'value_chart'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+  ['upg_body', 'tree_ups', 'budget_pick', 'value_chart'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
   toast(i >= 0 ? 'Back on the list: ' + d.upgrade : 'Ticked off: ' + d.upgrade + '. It drops out of the budget plan.');
   try { await saveChar({ got: cur.length ? cur : null }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
   gotLocal = null;
@@ -73,18 +73,15 @@ dash.draw('budget_pick', (el) => {
   if (!P.free.length && !P.pick.length) { el.append(make('p', 'pg-note', 'Nothing with both a measured gain and a cost is left to buy within ' + fmtD(P.bud) + ' div.')); return; }
   const sum = (a, k) => a.reduce((s, p) => s + p[k], 0);
   const all = P.free.concat(P.pick);
-  el.append(make('p', 'pg-sub', 'With ' + fmtD(P.bud) + ' div: ' + all.length + ' upgrade' + (all.length === 1 ? '' : 's') + ', about ' + fmtD(P.spent) + ' div at most, roughly +' + sum(all, 'dps').toFixed(1) + '% damage' + (sum(all, 'ehp') ? ' and +' + sum(all, 'ehp').toFixed(1) + '% EHP' : '') + '. Each gain was measured on its own, so the total is a rough guide, not a promise.'));
+  { const t = make('div', 'gts'); if (sum(all, 'dps')) t.append(gainTag(sum(all, 'dps'), 'DPS', '\u2248')); if (sum(all, 'ehp')) t.append(gainTag(sum(all, 'ehp'), 'EHP', '\u2248')); const c = make('span', 'gt gt-cost'); c.append(pic('Divine Orb', 'px-xs') || sy('coin'), 'about ' + fmtD(P.spent) + ' of ' + fmtD(P.bud) + ' div'); t.append(c); t.title = 'Each gain was measured on its own, so the total is a rough guide'; el.append(t); }
   const ol = make('ol', 'nj-bplan');
   all.forEach((p) => {
     const li = make('li');
-    li.append(make('b', null, '#' + p.d.rank + ' ' + p.d.upgrade));
-    const bits = [];
-    if (p.dps) bits.push('+' + p.dps.toFixed(1) + '% damage');
-    if (p.ehp) bits.push('+' + p.ehp.toFixed(1) + '% EHP');
-    bits.push(p.div ? 'up to ' + fmtD(p.div) + ' div (' + p.how + ')' : 'free');
-    if (p.div && p.dps) bits.push(fmtD(p.dps / p.div) + '% per div');
-    li.append(make('span', 'nj-bmeta', ' \u00b7 ' + bits.join(' \u00b7 ')));
-    if (p.d.fits === 'boss' && focusKey() === 'map') li.append(make('span', 'nj-fits nj-fits-boss nj-fits-off', 'Bosses only'));
+    const b = make('div'), t = make('div', 'gts'), c = make('span', 'gt gt-cost'); b.append(make('b', null, p.d.upgrade));
+    if (p.dps) t.append(gainTag(p.dps, 'DPS')); if (p.ehp) t.append(gainTag(p.ehp, 'EHP'));
+    c.append(p.div ? pic('Divine Orb', 'px-xs') || sy('coin') : sy('ok'), p.div ? 'up to ' + fmtD(p.div) + ' div' : 'Free'); if (p.div) c.title = p.how + (p.dps ? ', ' + fmtD(p.dps / p.div) + '% per div' : ''); t.append(c);
+    if (p.d.fits === 'boss' && focusKey() === 'map') t.append(make('span', 'nj-fits nj-fits-boss nj-fits-off', 'Bosses only'));
+    b.append(t); li.append(rowPic(p.d, 'px-m'), b);
     ol.append(li);
   });
   el.append(ol);

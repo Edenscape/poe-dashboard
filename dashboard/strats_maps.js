@@ -427,8 +427,11 @@ function pick(c, goal, px) {
   return { i, why: 'Its Greater and Perfect essences average ' + fmt(v[i]) + ' exalted, against ' + fmt(second[0]) + ' for ' + c.labels[second[1]] + '. Few sell, so prices jump around.', src: 'p' };
 }
 
+const SETUP_ART = { climb: 'Waystone (Tier 15)', maps: 'Waystone (Tier 1)', breach: 'Breachstone', abyss: 'Abyss Tablet', ritual: 'Ritual Tablet', delirium: 'Simulacrum', boxes: 'Overseer Tablet', essence: 'Essence of Horror', exped: 'Expedition Logbook', boss: 'Ancient Crisis Fragment' };
+// a card's picture, its small label and its name
+const itemHead = (c, name, small, title, uq) => { const p = KIT.art(name, 'px-m'), h = mk('div', 'st-ih'), t = mk('div'); t.append(mk('small', '', small), mk('b', uq ? 'uq' : '', title)); if (p) h.append(p); h.append(t); c.append(h); };
 function goalRow(box) {
-  SETUPS.forEach((g) => { const b = mk('button', '', g.name); b.type = 'button'; b.dataset.g = g.id; b.append(mk('span', '', g.tag)); b.addEventListener('click', () => setGoal(g.id)); box.append(b); });
+  SETUPS.forEach((g) => { const b = KIT.goalBtn(g, SETUP_ART[g.id]); b.addEventListener('click', () => setGoal(g.id)); box.append(b); });
   return () => box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.g === ST.goal)));
 }
 const ul = (a) => { const u = mk('ul', 'st-ul'); a.forEach((t) => u.append(mk('li', '', t))); return u; };
@@ -439,16 +442,16 @@ const MAPS = `
 <section class="nj-panel"><div class="nj-pb"><h2 class="st-h" data-s="name"></h2><p class="st-p" data-s="line"></p>
   <div class="st-dev" data-s="device"></div></div></section>
 <div class="st-two">
-  <section class="nj-panel"><h2 class="pg-h2">Atlas master</h2><div class="nj-pb" data-s="master"></div></section>
-  <section class="nj-panel"><h2 class="pg-h2">Why, and what it costs you</h2><div class="nj-pb" data-s="why"></div></section>
+  <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-skull" aria-hidden="true"></i>Atlas master</h2><div class="nj-pb" data-s="master"></div></section>
+  <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-scales" aria-hidden="true"></i>Why, and what it costs you</h2><div class="nj-pb" data-s="why"></div></section>
 </div>
-<section class="nj-panel"><h2 class="pg-h2">Waystone modifiers to look for</h2><div class="nj-pb"><p class="pg-note">Every modifier pays you something. These pay in what this setup wants, at the top tier.</p><div class="st-ways" data-s="ways"></div>
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-map" aria-hidden="true"></i>Waystone modifiers to look for</h2><div class="nj-pb"><p class="pg-note">Every modifier pays you something. These pay in what this setup wants, at the top tier.</p><div class="st-ways" data-s="ways"></div>
   <details class="st-more"><summary>All Waystone modifiers by what they pay</summary><div class="st-scroll"><table class="st-tab-ways"><thead><tr><th>Modifier</th><th>What it does</th><th>Pays</th><th>More Waystones</th></tr></thead><tbody></tbody></table></div></details></div></section>
-<section class="nj-panel"><h2 class="pg-h2">Atlas passives for it</h2><div class="nj-pb"><p class="st-p" data-s="nodes"></p><h3 class="st-h3">Set your choice nodes to</h3><div class="st-keys" data-s="key"></div><details class="st-more"><summary>Every other choice node, for this setup</summary><div class="st-keys" data-s="rest"></div></details><button type="button" class="nj-btn nj-ghost" data-s="tochoices">Open these on the Atlas map, with reasons</button></div></section>
-<section class="nj-panel" data-s="lootbox"><h2 class="pg-h2">What pays</h2><div class="nj-pb"><p class="pg-note" data-s="lootnote"></p><div class="st-bars" data-s="loot"></div></div></section>
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-tree" aria-hidden="true"></i>Atlas passives for it</h2><div class="nj-pb"><p class="st-p" data-s="nodes"></p><h3 class="st-h3">Set your choice nodes to</h3><div class="st-keys" data-s="key"></div><details class="st-more"><summary>Every other choice node, for this setup</summary><div class="st-keys" data-s="rest"></div></details><button type="button" class="nj-btn nj-ghost" data-s="tochoices">Open these on the Atlas map, with reasons</button></div></section>
+<section class="nj-panel" data-s="lootbox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>What pays</h2><div class="nj-pb"><p class="pg-note" data-s="lootnote"></p><div class="st-bars" data-s="loot"></div></div></section>
 <p class="pg-note">Setups come from guides checked against the game\u2019s modifier lists: <a href="https://conquestcapped.com/guides/path-of-exile-2/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://www.aoeah.com/news/4955--poe-2-10-atlas-tree--map-farming-strategies-conquerors-of-wraeclast" target="_blank" rel="noopener">AOEAH</a> and <a href="https://dving.net/guides/poe-2-precursor-towers-guide" target="_blank" rel="noopener">dving</a>. Strongboxes and Essences are mostly a judgement call built from the same pieces. Drop rates are not published, so no setup here has a measured profit per hour.</p>`;
 function tabletCard(t, i) {
-  const c = mk('div', 'st-item'); c.append(mk('small', '', 'Tablet ' + (i + 1)), mk('b', t.uniq ? 'uq' : '', t.uniq || t.type + ' Tablet'));
+  const c = mk('div', 'st-item'); itemHead(c, t.uniq || t.type + ' Tablet', 'Tablet ' + (i + 1), t.uniq || t.type + ' Tablet', t.uniq); if (t.uniq && !c.querySelector('.px')) { const p = KIT.art((t.type || 'Overseer') + ' Tablet', 'px-m'); if (p) c.firstChild.prepend(p); }
   if (t.uniq) c.append(mk('p', '', t.text));
   t.mods.forEach(([n, , x]) => { const p = mk('p', '', x); p.prepend(mk('em', '', n)); c.append(p); });
   return c;
@@ -467,7 +470,7 @@ dash.draw('strat_maps', {
     function show() {
       const s = SETUPS.find((x) => x.id === ST.goal); mark();
       S('name').textContent = s.name; S('line').textContent = s.line;
-      const way = mk('div', 'st-item way'); way.append(mk('small', '', 'Waystone'), mk('b', '', s.mods + ' modifiers'), ...s.ways.map((t) => mk('p', '', t)));
+      const way = mk('div', 'st-item way'); itemHead(way, 'Waystone (Tier 15)', 'Waystone', s.mods + ' modifiers'); way.append(...s.ways.map((t) => mk('p', '', t)));
       S('device').replaceChildren(way, ...s.tabs.map(tabletCard)); S('device').style.setProperty('--n', s.tabs.length + 1);
       const ms = mk('ul', 'st-mo'); s.mo.forEach((n) => { const li = mk('li'); li.append(mk('b', '', n), mk('span', '', MASTERS[n][1])); ms.append(li); });
       S('master').replaceChildren(mk('p', 'st-h', WHO[s.m]), ms, ...(s.alt ? [mk('p', 'pg-note', 'Or: ' + s.alt)] : []));
@@ -488,7 +491,7 @@ dash.draw('strat_maps', {
       const L = s.loot.map((n) => [n, by.get(n)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
       S('lootbox').hidden = !L.length;
       S('lootnote').textContent = 'Exalted each, from this dashboard\u2019s poe.ninja prices. The dear ones are rare.';
-      S('loot').replaceChildren(...L.map(([n, v], i) => { const d = mk('div', 'st-fam' + (i ? '' : ' keep')), bar = mk('i'); bar.style.width = Math.max(1, 100 * v / L[0][1]) + '%'; d.append(mk('span', '', n), mk('b', '', fmt(v)), bar); return d; }));
+      S('loot').replaceChildren(...L.map(([n, v], i) => { const d = mk('div', 'st-fam' + (i ? '' : ' keep')), bar = mk('i'); bar.style.width = Math.max(1, 100 * v / L[0][1]) + '%'; const nm = mk('span', 'st-ln'), p = KIT.art(n, 'px-s'), pv = mk('b', '', fmt(v)), ex = KIT.art('Exalted Orb', 'px-xs'); if (p) nm.append(p); nm.append(n); if (ex) pv.append(' ', ex); d.append(nm, pv, bar); return d; }));
     }
     LIVE.add(show); show();
     return { show, prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } } };

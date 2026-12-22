@@ -23,6 +23,7 @@ jobs:
         run: test "v$(python -c "import json;print(json.load(open('local/version.json'))['version'])")" = "$GITHUB_REF_NAME"
       - run: python local/tools/prices.py || echo "prices not refreshed, using the committed copy"
       - run: python local/tools/weights.py || echo "roll weights not refreshed, using the committed copy"
+      - run: pip install pillow zstandard texture2ddecoder && python local/tools/skill_art.py local/skill_art || echo "no gem and passive pictures this time"
       - run: app/build.sh
       - uses: actions/upload-artifact@v4
         with:

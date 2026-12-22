@@ -49,7 +49,7 @@ dash.draw('setup_list', (box) => {
   const e = setupEdit;
   const ok = setupEdit === true || setupOwn === true, no = setupLoaded && !ok && setupOwn === false;
   box.append(row(setupLoaded ? (ok ? true : no ? false : null) : null, 'Can save your own characters (checked for you)',
-    ok ? 'You can add characters, paste codes and press Analyse. Your list is yours alone: nobody else sees it on this page.' : no ? 'This dashboard is shared with you to look at only. Ask its owner to share it with you so you can use it (not just view), then reload.' : 'Checking\u2026'));
+    ok ? 'Your list is yours alone.' : no ? 'This dashboard is shared with you to look at only. Ask its owner to share it with you so you can use it (not just view), then reload.' : 'Checking\u2026'));
   box.append(row(true, 'The analysis guide (built in)', 'Nothing to install on your Claude: the Analyse message tells Claude where this dashboard keeps the guide and its scripts. It runs on your own Claude account.'));
   const manual = [
     ['pob', 'Path of Building (PoE2) app', 'Used only to copy your build code: Import/Export Build, then Generate. Free from the Path of Building Community GitHub page. Nothing else needs installing: the analysis downloads Path of Building and poe2brain itself.'],

@@ -82,7 +82,7 @@ const ADAPT = {
     const from = L.some((r) => r.step === 1) ? L.filter((r) => r.step >= 1) : L;
     const sheet = L.find((r) => r.step === 0);
     return from.map((r, i) => ({
-      step: i, label: i === 0 ? 'Your build, sustainable' : r.label, cost: i === 0 ? 'Saved' : r.cost,
+      step: i, label: i === 0 ? 'Your build now' : r.label, cost: i === 0 ? 'Saved' : r.cost,
       dps_map: r.dps, dps_boss: r.dps, ehp: r.ehp,
       note: i === 0 && sheet && sheet !== r ? r.note + ' The sheet shows ' + fmtInt(sheet.dps) + ': ' + sheet.note : r.note
     }));
@@ -293,6 +293,8 @@ dash.draw('err', (el) => {
 
 function chip(text, cls) { return make('span', 'pg-chip ' + cls, text); }
 // Everything that was checked: one row per slot or skill group, linked to its upgrade row when it has one.
+// a checked slot or skill: the gem, then the item in that slot
+function covPic(d) { const n = picIn(d.slot, 'gem') || (/skill|gem|buff/i.test(d.area || '') ? picIn(d.item, 'gem') : ''); return n ? pic(n, null, 'gem', 'gem') : wornPic(d.slot); }
 const COV_CLS = { upgrade: 'pg-c-swap', option: 'pg-c-option', keep: 'pg-c-keep', empty: 'pg-c-check', drop: 'pg-c-drop' };
 dash.draw('cov_body', (el) => {
   el.replaceChildren();
@@ -306,7 +308,8 @@ dash.draw('cov_body', (el) => {
     if (d.rank !== '' && d.rank != null) v.append(make('span', 'nj-covrank', ' #' + d.rank));
     const nt = make('td', 'pg-detail', d.note);
     { const uc = uniqChips(null, [d.item, d.note]); if (uc) nt.append(uc); }
-    tr.append(make('td', null, d.area), make('td', 'pg-strong', d.slot), make('td', null, d.item), v, nt);
+    const sl = make('td', 'pg-strong'), box = make('div', 'tdp'); box.append(covPic(d), make('span', null, d.slot)); sl.append(box);
+    tr.append(make('td', null, d.area), sl, make('td', null, d.item), v, nt);
     el.append(tr);
   });
 });
@@ -341,13 +344,11 @@ dash.draw('upg_body', (tb) => {
   const hideIt = hideDone();
   const fk = focusKey(), offF = (d) => ((fk === 'map' && d.fits === 'boss') || (fk === 'boss' && d.fits === 'map') ? 1 : 0);
   r.slice().sort((a, b) => offF(a) - offF(b)).forEach((d) => {
-    const tk = tb.dataset.kind === 'tree';
-    if (isTreeUp(d) !== tk) return;
-    if (!tk && !upgShown(d)) return;
+    if (isTreeUp(d) || !upgShown(d)) return;
     if (hideIt && UPG_F !== 'Keep' && (d.cost === 'Done' || d.cost === 'Skip')) return;
     const tr = make('tr', d.do_now ? 'pg-hot' : (d.cost === 'Skip' || d.cost === 'Done') ? 'pg-skip' : '');
     tr.append(make('td', 'pg-num', String(d.rank)));
-    tr.append(make('td', 'pg-strong', d.upgrade));
+    { const u = make('td', 'pg-strong'), box = make('div', 'tdp'); box.append(rowPic(d), make('span', null, d.upgrade)); u.append(box); tr.append(u); }
     const dt = make('td', 'pg-detail', d.detail);
     upgReasons(dt, d);
     { const uc = uniqChips(d, [d.upgrade, d.detail, d.why, d.tradeoff]); if (uc) dt.append(uc); }
@@ -391,7 +392,8 @@ dash.draw('kpi_weak', (el) => {
   el.replaceChildren();
   if (!r || r.length < 2) { el.append(make('div', 'pg-kl', 'Smallest max hit'), make('div', 'pg-kn', '—')); return; }
   const s = r.slice().sort((a, b) => a.max_map - b.max_map);
-  el.append(make('div', 'pg-kl', 'Smallest max hit, ' + s[0].type.toLowerCase()), make('div', 'pg-kn', fmtInt(s[0].max_map)), make('div', 'pg-kd', 'next lowest: ' + s[1].type.toLowerCase() + ' ' + fmtInt(s[1].max_map)));
+  const kl = make('div', 'pg-kl'); kl.append(statSym(s[0].type) || sy('shield'), 'Biggest ' + s[0].type.toLowerCase() + ' hit'); kl.title = 'The largest single hit you survive, for the damage type you are weakest to';
+  el.append(kl, make('div', 'pg-kn', fmtInt(s[0].max_map)), make('div', 'pg-kd', 'next: ' + s[1].type.toLowerCase() + ' ' + fmtInt(s[1].max_map)));
 });
 
 dash.draw('gems_err', (el) => {
@@ -403,11 +405,13 @@ dash.draw('gems_body', (tb) => {
   const r = rowsOf('c_gems');
   tb.replaceChildren();
   if (!r) return;
+  // three columns of dashes say nothing: they show once a swap was measured
+  tb.closest('table').classList.toggle('no-gain', !r.some((d) => d.gain_map != null || d.gain_boss != null || d.gain_ehp != null));
   r.forEach((d) => {
     const tr = make('tr', d.action === 'Swap' ? 'pg-hot' : d.action === 'Skip' ? 'pg-skip' : '');
     tr.append(make('td', null));
     tr.firstChild.append(chip(d.action, 'pg-c-' + String(d.action).toLowerCase()));
-    tr.append(make('td', 'pg-strong', d.skill));
+    { const u = make('td', 'pg-strong'), box = make('div', 'tdp'); box.append(pic(d.skill, 'px-m', 'gem', 'gem'), make('span', null, d.skill)); u.append(box); tr.append(u); }
     tr.append(make('td', 'pg-detail', d.now));
     const dt = make('td', 'pg-detail', d.advice);
     if (/^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(d.link_url || ''))) {
@@ -416,7 +420,7 @@ dash.draw('gems_body', (tb) => {
       dt.append(box);
     }
     tr.append(dt);
-    ['gain_map', 'gain_boss', 'gain_ehp'].forEach((k) => tr.append(make('td', 'pg-num', d[k] == null ? '—' : signPct(d[k]))));
+    ['gain_map', 'gain_boss', 'gain_ehp'].forEach((k) => tr.append(make('td', 'pg-num g-col', d[k] == null ? '—' : signPct(d[k]))));
     tr.append(make('td', null, d.evidence));
     tb.append(tr);
   });
@@ -479,7 +483,7 @@ function artEl(a, gone) {
   const im = make('img'); im.alt = ''; im.draggable = false; im.addEventListener('error', gone); im.src = a; return im;
 }
 const EC = { phys: '#b8bcc4', fire: '#e0564f', cold: '#5aa7e8', light: '#f2c94c', chaos: '#e060c0' };
-const kfmt = (v) => (v >= 10000 ? Math.round(v / 1000) + 'k' : (v / 1000).toFixed(1) + 'k');
+const kfmt = (v) => (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 10000 ? Math.round(v / 1000) + 'k' : (v / 1000).toFixed(1) + 'k');
 function colored(text, color) { const s = make('span', null, text); s.style.color = color; return s; }
 function triple(parts) {
   const w = make('span', 'nj-trip');
@@ -507,7 +511,7 @@ dash.draw('stats_panel', (el) => {
   const get = (name) => ck.find((x) => x.check === name);
   const sec = (t) => el.append(make('div', 'nj-sh', t));
   const line = (label, node, tip) => {
-    const r = make('div', 'nj-kv'); r.append(make('span', 'nj-k', label));
+    const r = make('div', 'nj-kv'), k = make('span', 'nj-k'), ic = label === 'Resistances' ? sy('shield') : label === 'Attributes' ? sy('str') : statSym(label); if (ic) k.append(ic); k.append(label); r.append(k);
     const v = make('span', 'nj-v'); v.append(node); r.append(v);
     if (tip) r.title = tip;
     el.append(r);
@@ -532,7 +536,7 @@ dash.draw('stats_panel', (el) => {
     line('Spirit', txt(rec + ' / ' + max), 'Recommended set. If every buff were on at once they would cost ' + all + '.');
   }
   const rs = [['Fire resistance', EC.fire], ['Cold resistance', EC.cold], ['Lightning resistance', EC.light], ['Chaos resistance', EC.chaos]].map(([n, c]) => { const d = get(n); return d ? [fmtInt(d.value) + '%', c] : null; }).filter(Boolean);
-  if (rs.length) line('Resistances', triple(rs), 'Fire, cold, lightning, chaos, from Path of Building.');
+  if (rs.length) { const w = make('span', 'nj-res'); rs.forEach(([t, c], i) => { const s = make('span'); s.style.color = c; s.append(sy(['fire', 'cold', 'bolt', 'chaos'][i]), t); w.append(s); }); line('Resistances', w, 'Fire, cold, lightning, chaos, from Path of Building.'); }
   sec('Recovery');
   if (rk && rk.mana_regen != null) line('Mana per second', txt(fmtInt(rk.mana_regen) + ' regen / ' + fmtInt(rk.mana_cost_per_s) + ' spent', rk.mana_regen < rk.mana_cost_per_s ? 'nj-warn' : null));
   const rg = get('Net life regeneration per second');
@@ -540,15 +544,15 @@ dash.draw('stats_panel', (el) => {
   if (ld) {
     sec('Damage');
     const s0 = ld.find((x) => x.step === 0), top = ld[ld.length - 1];
-    if (rk && rk.inflation_pct != null) line('Sheet over sustainable', txt(signPct(rk.inflation_pct), rk.inflation_pct > 25 ? 'nj-warn' : null), 'How much the PoB sheet overstates damage against a Pinnacle boss, from conditions a boss fight does not hold.');
+    if (rk && rk.inflation_pct != null) line('Sheet overstates damage by', txt(signPct(rk.inflation_pct), rk.inflation_pct > 25 ? 'nj-warn' : null), 'How much the PoB sheet overstates damage against a Pinnacle boss, from conditions a boss fight does not hold.');
     if (rk && rk.attacks_per_s != null) line('Uses per second', txt(String(rk.attacks_per_s)));
     if (rk && rk.crit_chance != null) line('Critical hit', txt(rk.crit_chance + '% chance, ' + rk.crit_multi + 'x'));
     if (rk && rk.move_pct != null) line('Movement speed', txt('+' + rk.move_pct + '%'));
     sec('Main skill');
     const card = make('div', 'nj-mskill');
-    const ic = make('div', 'nj-micon'); ic.innerHTML = '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.sword + '</svg>';
+    const ic = pic((rk && rk.main_skill) || '', 'px-m', 'swords', 'gem');
     const mid = make('div', 'nj-mmid');
-    mid.append(make('div', 'nj-mname', (rk && rk.main_skill) || 'Main skill'), make('div', 'nj-msub', 'Sustainable Pinnacle setup'));
+    mid.append(make('div', 'nj-mname', (rk && rk.main_skill) || 'Main skill'), make('div', 'nj-msub', 'Boss DPS'));
     const box = make('div', 'nj-mdps'); box.append(make('b', null, kfmt(s0.dps_map)), make('i'));
     card.append(ic, mid, box);
     el.append(card);
@@ -684,7 +688,7 @@ dash.draw('spirit_meter', (box) => {
     const cap = make('div', 'nj-cap'); cap.style.left = (max / scale * 100) + '%'; bar.append(cap);
     wrap.append(bar);
     const lg = make('div', 'nj-legend');
-    parts.forEach((x) => { const s = make('span', null, x.skill + ' ' + x[field]); const dot = make('i'); dot.style.background = SEGCOL[r.indexOf(x) % SEGCOL.length]; s.prepend(dot); lg.append(s); });
+    parts.forEach((x) => { const s = make('span', null, x.skill + ' ' + x[field]); const dot = make('i'); dot.style.background = SEGCOL[r.indexOf(x) % SEGCOL.length]; const p = pic(x.skill, 'px-s', null, 'gem'); if (p) s.prepend(p); s.prepend(dot); lg.append(s); });
     wrap.append(lg);
     box.append(wrap);
   };
@@ -724,18 +728,21 @@ dash.draw('skill_cards', (box) => {
     used.add(j); return groups[j];
   };
   const card = (i, name, lvl, kindLine, sups, verdict, vcls, note) => {
+    // “Heft 25.6%” in the note belongs beside that support, and scores nobody can use are left out
+    const share = {}; sups.forEach((g) => { const at = String(note || '').indexOf(g + ' '), m = at >= 0 && /^ (\d+(?:\.\d+)?%)/.exec(String(note).slice(at + g.length)); if (m) share[g] = m[1]; });
+    if (sups.length && Object.keys(share).length === sups.length && /share of damage/i.test(note)) note = ''; else Object.keys(share).forEach((k) => delete share[k]);
+    note = String(note || '').replace(/\s*Optimiser value [\d.]+\.?/i, '').trim();
     const c = make('div', 'nj-skill nj-v-' + vcls);
     const top = make('div', 'nj-skill-top');
-    const dot = make('i', 'nj-sdot'); dot.style.background = SEGCOL[i % SEGCOL.length];
-    top.append(dot, make('span', 'nj-sname', name), make('span', 'nj-slvl', lvl));
-    c.append(top, make('div', 'nj-skind', kindLine));
+    const art = pic(name, 'px-m', 'gem', 'gem'), nm = make('span', 'nj-sname', name); art.style.setProperty('--c', SEGCOL[i % SEGCOL.length]); nm.append(make('small', null, kindLine));
+    top.append(art, nm, make('span', 'nj-slvl', lvl));
+    c.append(top);
     const list = make('div', 'nj-sups');
-    sups.forEach((g) => { const row = make('div', 'nj-sup'); row.append(make('i'), make('span', null, g)); list.append(row); });
+    sups.forEach((g) => { const row = make('div', 'nj-sup'); row.append(pic(g, 'px-s', 'gem', 'gem'), make('span', null, g)); if (share[g]) { const s = make('small', 'nj-share', share[g]); s.title = 'Share of this skill’s damage'; row.append(s); } list.append(row); });
     if (!sups.length) list.append(make('span', 'nj-snote', 'No supports'));
     c.append(list);
     const foot = make('div', 'nj-sfoot');
-    foot.append(chip(verdict, 'pg-c-' + vcls), make('span', 'nj-snote', note || ''));
-    c.append(foot);
+    if (verdict !== 'Equipped') { foot.append(chip(verdict, 'pg-c-' + vcls), make('span', 'nj-snote', note || '')); c.append(foot); }
     box.append(c);
     return c;
   };
@@ -758,7 +765,7 @@ dash.draw('skill_cards', (box) => {
   left.forEach((g) => {
     const a = g.active[0], n = count.get(sig(g));
     const others = g.active.slice(1).map((x) => x.name);
-    card(i++, a ? a.name : g.label, a ? lq(a) : '', ['Equipped' + (n > 1 ? ' \u00d7' + n : '')].concat(others.length ? ['with ' + others.join(', ')] : []).join(' \u00b7 '), g.supports.map((s) => s.name), 'Equipped', 'keep', 'In your build; the analysis did not score it.');
+    card(i++, a ? a.name : g.label, a ? lq(a) : '', ['Equipped' + (n > 1 ? ' \u00d7' + n : '')].concat(others.length ? ['with ' + others.join(', ')] : []).join(' \u00b7 '), g.supports.map((s) => s.name), 'Equipped', 'keep', '');
   });
 });
 
@@ -795,7 +802,8 @@ dash.draw('kpi_spirit', (el) => {
   const rec = r.reduce((s, x) => s + (x.spirit_rec || 0), 0), saved = r.reduce((s, x) => s + (x.spirit_saved || 0), 0);
   const kd = make('div', 'pg-kd');
   kd.append(saved <= max ? 'what you run now: ' : 'all buffs on at once: ', make('b', null, String(saved)));
-  el.append(make('div', 'pg-kl', 'Spirit, recommended set'), make('div', 'pg-kn', rec + ' / ' + max), kd);
+  const kl = make('div', 'pg-kl'); kl.append(sy('spirit'), rec === saved ? 'Spirit' : 'Spirit, recommended'); if (rec === saved) kd.replaceChildren(max - rec > 0 ? (max - rec) + ' spare' : 'all used');
+  el.append(kl, make('div', 'pg-kn', rec + ' / ' + max), kd);
 });
 
 dash.draw('spirit_sent', (el) => {
@@ -808,29 +816,30 @@ dash.draw('spirit_sent', (el) => {
   const drop = r.filter((x) => x.verdict === 'Drop').map((x) => x.skill);
   const rec = r.reduce((s, x) => s + (x.spirit_rec || 0), 0);
   if (saved <= max) {
-    const on = r.filter((x) => (x.spirit_saved || 0) > 0).map((x) => x.skill + ' ' + x.spirit_saved);
     const add = r.filter((x) => (x.spirit_rec || 0) > (x.spirit_saved || 0)).map((x) => x.skill + ' (' + ((x.spirit_rec || 0) - (x.spirit_saved || 0)) + ')');
-    el.textContent = 'Spirit: ' + saved + ' of ' + max + ' used (' + on.join(', ') + '), ' + (max - saved) + ' spare.' + (add.length && rec <= max ? ' Add ' + add.join(' and ') + ' to end at ' + rec + ' of ' + max + '.' : '');
+    el.textContent = add.length && rec <= max ? 'You have ' + (max - saved) + ' Spirit spare. Add ' + add.join(' and ') + ' to end at ' + rec + ' of ' + max + '.' : '';
     return;
   }
   if (rec > max) { el.textContent = 'Your max Spirit is ' + max + ', but even the recommended set costs ' + rec + '. Something has to come off: press Analyse to re-plan the buffs for ' + max + ' Spirit.'; return; }
   el.textContent = 'Your build code cannot say which Spirit buffs you have on, so if every one were on at once they would cost ' + saved + ' of ' + max + ' Spirit. A set that fits together is ' + use.join(', ') + ' (' + rec + ')' + (drop.length ? ', with ' + drop.join(', ') + ' left off' : '') + '.';
 });
 
-dash.draw('chk_body', (tb) => {
+// one tile per check: its symbol, the figure against what it needs, and whether that is fine
+const CHK_SYM = { ok: ['okc', 'OK'], warn: ['warn', 'Watch'], info: ['info', 'Info'], bad: ['x', 'Fix'] };
+dash.draw('chk_list', (box) => {
   const r = rowsOf('c_checks');
-  tb.replaceChildren();
+  box.replaceChildren();
   if (!r) return;
-  const label = { ok: 'OK', warn: 'Watch', info: 'Info', bad: 'Fix' };
-  r.forEach((d) => {
-    const tr = make('tr');
-    const s = make('td'); s.append(make('span', 'pg-st pg-st-' + d.status, label[d.status] || d.status)); tr.append(s);
-    tr.append(make('td', 'pg-strong', d.check));
-    const u = d.unit || '';
-    tr.append(make('td', 'pg-num', d.value == null ? '—' : fmtInt(d.value) + u));
-    tr.append(make('td', 'pg-num', d.target == null ? '—' : fmtInt(d.target) + u));
-    tr.append(make('td', 'pg-detail', d.note));
-    tb.append(tr);
+  const first = { bad: 0, warn: 1, ok: 2, info: 3 };
+  r.slice().sort((a, b) => (first[a.status] ?? 2) - (first[b.status] ?? 2)).forEach((d) => {
+    const c = make('div', 'chk chk-' + d.status), u = d.unit || '', st = CHK_SYM[d.status] || CHK_SYM.info, v = make('b', null, d.value == null ? '\u2014' : fmtInt(d.value) + u);
+    if (d.target != null && d.target !== '' && !(d.status === 'ok' && d.target === d.value)) v.append(make('small', null, ' / ' + fmtInt(d.target) + u));
+    const s = sy(st[0], 'chk-s'); s.title = st[1];
+    const mid = make('div'); mid.append(v, make('div', 'chk-n', ATT_SHORT[d.check] || d.check));
+    c.append(statSym(d.check) || sy('info'), mid, s, make('span', 'vh', st[1]));
+    if (d.note) c.append(make('p', null, firstSentence(d.note)));
+    if (d.note && firstSentence(d.note) !== String(d.note).trim()) c.title = d.note;
+    box.append(c);
   });
 });
 
@@ -864,7 +873,7 @@ function barRows(box, items, opts) {
   const hide = () => { tip.hidden = true; };
   items.forEach((it) => {
     const line = make('div', 'pg-row'); line.tabIndex = 0;
-    line.append(make('div', 'pg-rl', it.label));
+    const rl = make('div', 'pg-rl'); if (it.pic) rl.append(it.pic); rl.append(make('span', null, it.label)); line.append(rl);
     const track = make('div', 'pg-track'); const fill = make('div', 'pg-fill');
     fill.style.width = Math.max(1, (it.value / opts.max) * 100) + '%';
     fill.style.background = it.color;
@@ -896,7 +905,7 @@ dash.draw('ladder_bars', (box) => {
       extra.dataset.source = 'steps'; extra.dataset.field = 'delta_pct'; extra.dataset.where = 'step=' + d.step;
     }
     return {
-      label: d.label, value: d.dps_map, where: 'step=' + d.step, extra,
+      label: d.label, pic: d.step === 0 ? sy('swords') : rowPic({ label: d.label.replace(/^\+\s*/, '') }, 'px-s'), value: d.dps_map, where: 'step=' + d.step, extra,
       color: d.step === 0 ? '#5b6673' : '#10b981',
       tip: d.label + ': ' + fmtInt(d.dps_map) + ' sustainable DPS' + (d.ehp != null ? ', ' + fmtInt(d.ehp) + ' EHP' : '') + '. ' + d.note + ' Cost: ' + d.cost + '.'};
   });
@@ -909,7 +918,7 @@ dash.draw('def_bars', (box) => {
   const max = d3.max(r, (d) => d.max_map);
   const min = d3.min(r, (d) => d.max_map);
   const items = r.map((d) => ({
-    label: d.type, value: d.max_map, where: 'type=' + d.type,
+    label: d.type, pic: statSym(d.type), value: d.max_map, where: 'type=' + d.type,
     color: d.max_map === min ? '#e0584f' : '#5aa7e8',
     tip: (d.type + ': ' + fmtInt(d.max_map) + ' in the sustainable Pinnacle setup.') + (d.max_map === min ? ' This is your shortest bar.' : '')
   }));

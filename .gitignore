@@ -1,4 +1,5 @@
-dashboard/art.js
+dashboard/pics_data.js
+local/skill_art/
 __pycache__/
 app/web/
 app/*.exe

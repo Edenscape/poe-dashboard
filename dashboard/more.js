@@ -18,7 +18,7 @@ focusLocal = { key: charKey(), v };
 dash.draw('focus_switch');
 try { await saveChar({ focus: v }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
 focusLocal = null;
-['focus_switch', 'upg_body', 'budget_pick', 'do_next'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+['focus_switch', 'upg_body', 'tree_ups', 'budget_pick', 'do_next'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 toast(v === 'map' ? 'Sorted for mapping.' : 'Sorted for bosses.');
 });
 el.append(b);
@@ -191,7 +191,7 @@ el.append(make('div', 'nj-pa-h', 'Price alerts: ' + A.length + (A.length === 1 ?
 const ul = make('ul', 'nj-pa');
 A.slice(0, 6).forEach((x) => {
 const li = make('li');
-li.append(make('b', null, x.u), ' ' + (x.now < 10 ? x.now.toFixed(2).replace(/\.?0+$/, '') : Math.round(x.now)) + ' div');
+{ const p = pic(x.u, 'px-s'); if (p) li.append(p, ' '); } li.append(make('b', null, x.u), ' ' + (x.now < 10 ? x.now.toFixed(2).replace(/\.?0+$/, '') : Math.round(x.now)) + ' div');
 if (x.dropped) li.append(make('span', 'nj-pa-drop', ' down from ' + (x.was < 10 ? x.was.toFixed(2).replace(/\.?0+$/, '') : Math.round(x.was))));
 li.append(make('span', 'nj-setnote', ' \u00b7 ' + x.char + ', upgrade #' + x.d.rank));
 ul.append(li);

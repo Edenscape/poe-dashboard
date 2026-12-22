@@ -13,6 +13,9 @@ Source for the PoE2 characters dashboard (a Claude artifact and a Windows app) a
   picture links: classes, ascendancies and the game's icon for every gear base and unique, made by `local/tools/art.py`.
   The item pictures are game art and are not in this repository: the live dashboard has them uploaded, the app links to
   RePoE's export of the game files.
+  `pics.js` and `pics.css` draw the pictures and symbols on every other screen. Gem, passive and map-item pictures come
+  from `local/tools/skill_art.py`, which packs them into sheets: the release build runs it for the app, and for the live
+  dashboard upload the sheets, then run it with `--live urls.json` to write `pics_data.js` (neither is in this repository).
 - `app/` and `local/` - the Windows app that shows the same page (below).
 
 The live dashboard is the author's own and private. Everyone else uses the Windows app. Both are built from the same files,

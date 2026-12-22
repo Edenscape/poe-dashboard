@@ -253,15 +253,15 @@ dash.draw('try_bar', (el) => {
 /* ---------- 4. the Try changes tab ---------- */
 const lvNone = (el) => { el.append(make('p', 'pg-note', 'Tap Analyse once and this will work. Analyses from before 23 December did not measure it.')); };
 const lvGain = (r) => [r[0] ? signPct(r[0] / 100) + ' DPS' : '', r[1] ? signPct(r[1] / 100) + ' EHP' : ''].filter(Boolean).join(', ') || 'no measured change';
-function lvSwitch(on, title, sub, gain, fn) {
+function lvSwitch(on, title, sub, gain, fn, art) {
   const l = make('label', 'try-row'), i = make('input'); i.type = 'checkbox'; i.checked = on; i.addEventListener('change', () => fn(i.checked));
-  const t = make('span', 'try-t', title); if (sub) t.append(make('small', null, sub)); l.append(i, t, make('span', 'try-g', gain)); return l;
+  const t = make('span', 'try-t', title); if (sub) t.append(make('small', null, sub)); l.append(i, art || make('span'), t, make('span', 'try-g', gain)); return l;
 }
 dash.draw('try_ups', (el) => {
   el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
   const S = lvTrial(L), base = lvReal(L), rows = (rowsOf('c_upgrades') || []).filter((d) => L.ups[d.rank]).sort((a, b) => a.rank - b.rank);
   if (!rows.length) { el.append(make('p', 'pg-note', 'No measured upgrades in this analysis.')); return; }
-  rows.forEach((d) => { const k = String(d.rank); el.append(lvSwitch(S.ups.has(k), d.upgrade, [d.slot, d.cost === 'Skip' ? 'option' : '', base.ups.has(k) ? 'ticked off, so it already counts' : ''].filter(Boolean).join(' \u00b7 '), lvGain(L.ups[k].r), (on) => lvEdit((T) => lvUp(L, T, k, on)))); });
+  rows.forEach((d) => { const k = String(d.rank); el.append(lvSwitch(S.ups.has(k), d.upgrade, [d.slot, d.cost === 'Skip' ? 'option' : '', base.ups.has(k) ? 'ticked off, so it already counts' : ''].filter(Boolean).join(' \u00b7 '), lvGain(L.ups[k].r), (on) => lvEdit((T) => lvUp(L, T, k, on)), rowPic(d))); });
 });
 dash.draw('try_item', (el) => {
   el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
@@ -307,16 +307,16 @@ dash.draw('try_gems', (el) => {
     s.value = eff[i] === n ? '' : eff[i];
     s.addEventListener('change', () => lvEdit((T) => { Array.from(T.ups).forEach((k) => { const u = L.ups[k]; if (u && u.gem && u.gem[0] === i) T.ups.delete(k); }); if (s.value) T.gems[i] = s.value; else delete T.gems[i]; }));
     const v = eff[i] === n ? null : (g.r[eff[i]] || [])[i];
-    row.append(make('span', 'try-gn', 'Socket ' + (i + 1)), s, make('span', 'try-g' + (v > 0 ? ' cl-up' : v < 0 ? ' cl-down' : ''), v == null ? '' : v === none ? 'not scored' : signPct(v / 100) + ' DPS')); el.append(row);
+    row.append(pic(eff[i], 'px-round', 'gem', 'gem'), s, make('span', 'try-g' + (v > 0 ? ' cl-up' : v < 0 ? ' cl-down' : ''), v == null ? '' : v === none ? 'not scored' : signPct(v / 100) + ' DPS')); el.append(row);
   });
 });
 dash.draw('try_buffs', (el) => {
   el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
   const S = lvTrial(L), sp = make('p', 'pg-note'); let used = L.spirit[0];
   Object.keys(L.buffs || {}).forEach((b) => { const x = L.buffs[b], on = b in S.buffs ? S.buffs[b] : x.on; if (on !== x.on) used += on ? x.spirit : -x.spirit;
-    const zero = !x.r.some(Boolean); el.append(lvSwitch(on, b, x.spirit + ' Spirit', (x.on ? 'off: ' : 'on: ') + (zero ? 'PoB shows no change' : lvGain(x.r)), (v) => lvEdit((T) => { T.buffs[b] = v; }))); });
+    const zero = !x.r.some(Boolean); el.append(lvSwitch(on, b, x.spirit + ' Spirit', (x.on ? 'off: ' : 'on: ') + (zero ? 'PoB shows no change' : lvGain(x.r)), (v) => lvEdit((T) => { T.buffs[b] = v; }), pic(b, null, 'spirit', 'gem'))); });
   sp.textContent = 'Spirit: ' + used + ' of ' + L.spirit[1] + '.' + ((L.buffs || {})['War Banner'] ? ' War Banner\u2019s damage only counts once planted, which is a setting on the Config tab.' : ''); el.append(sp);
-  (L.situ || []).forEach((x) => el.append(lvSwitch(S.situ.has(x.id), x.name, x.sub, lvGain(x.r), (v) => lvEdit((T) => { if (v) T.situ.add(x.id); else T.situ.delete(x.id); Array.from(T.ups).forEach((k) => { if ((L.ups[k] || {}).situ === x.id && !v) T.ups.delete(k); }); }))));
+  (L.situ || []).forEach((x) => el.append(lvSwitch(S.situ.has(x.id), x.name, x.sub, lvGain(x.r), (v) => lvEdit((T) => { if (v) T.situ.add(x.id); else T.situ.delete(x.id); Array.from(T.ups).forEach((k) => { if ((L.ups[k] || {}).situ === x.id && !v) T.ups.delete(k); }); }), pic(picIn(x.name) || x.name, null, slotSym(x.sub + ' ' + x.name)))));
 });
 dash.draw('try_tree', (el) => {
   el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
@@ -431,6 +431,11 @@ dash.draw('cfg_live', (el) => {
   el.append(make('p', 'cl-note', t));
 });
 // what the build does by itself in a fight (detail.conditions, from conditions.py), each with its switch
+// the gem, passive or item that makes a condition
+function condPic(r) { const n = (r.by || []).find((x) => picFind(x)); if (n) return pic(n); const w = picsOn() && wornItems(), k = w && Object.keys(w).find((x) => (r.by || []).indexOf(w[x].name) >= 0), a = k && artFor(w[k]); return a ? picEl({ k: 'item', a }) : pic('', null, 'spark'); }
+// PoB asks its settings as questions; a list of what the build does reads better as names
+const condName = (t) => { const s = String(t).replace(/[?:]+$/, '').replace(/^(Do you use|Are you|Have you|Is the|Is your|Is|# of)\s+/i, '').toLowerCase().replace(/\b(frenzy|endurance|power) charges\b|\bscavenged plating\b|\b(armour|fire|cold|lightning|parry|rage)\b/g, (m) => m.replace(/\b[a-z]/g, (c) => c.toUpperCase())); return s.charAt(0).toUpperCase() + s.slice(1); };
+const COND_SYM = { on: 'okc', sometimes: 'clock', mapping: 'map' };
 const COND_H = { on: ['Always on', 'What your build keeps up in a boss fight.'], sometimes: ['Only sometimes', 'Your build can do these, but not all the time. Tick one to see the figures with it.'], mapping: ['While mapping', 'These need kills or a crowd, so leave them off for bosses.'] };
 dash.draw('cfg_conds', (el) => {
   el.replaceChildren(); const C = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []), D = (C.a && C.a.detail) || {}, L = D.conditions, W = C.W, M = metaRow();
@@ -443,11 +448,11 @@ dash.draw('cfg_conds', (el) => {
     return [['dps', ' DPS'], ['ehp', ' EHP']].map(([k, n]) => Math.abs(p(k)) >= .05 ? signPct(p(k)) + n : '').filter(Boolean).join(', ') || 'no change'; };
   Object.keys(COND_H).forEach((s) => {
     const rows = L.filter((r) => r.state === s || (s === 'on' && r.state === 'auto')); if (!rows.length) return;
-    const box = make('div', 'cfg-cg'); box.append(make('b', 'cfg-ch', COND_H[s][0]), make('p', 'pg-note', COND_H[s][1]));
+    const box = make('div', 'cfg-cg'); const ch = make('b', 'cfg-ch'); ch.append(sy(COND_SYM[s]), COND_H[s][0]); box.append(ch, make('p', 'pg-note', COND_H[s][1]));
     rows.forEach((r) => {
       const o = opts.find((q) => q.var === r.var), auto = r.state === 'auto', v = cfgEff(W, cur, r.var), num = typeof r.value === 'number', on = auto || (num ? v != null && v !== '' && v !== 0 : !!v);
-      const row = lvSwitch(on, r.label + (num ? ': ' + (on && v ? v : r.value) : ''), r.why + (r.by && r.by.length ? ' (' + r.by.join(', ') + ')' : '') + '.', auto ? 'already counted' : eff(r),
-        (x) => { if (o) cfgSave(r.var, x ? r.value : num ? '' : false, o).then(() => { dash.draw('cfg_conds'); dash.draw('cfg_panel'); }); });
+      const row = lvSwitch(on, condName(r.label) + (num ? ': ' + (on && v ? v : r.value) : ''), r.why + (r.by && r.by.length ? ' (' + r.by.join(', ') + ')' : '') + '.', auto ? 'already counted' : eff(r),
+        (x) => { if (o) cfgSave(r.var, x ? r.value : num ? '' : false, o).then(() => { dash.draw('cfg_conds'); dash.draw('cfg_panel'); }); }, condPic(r));
       if (auto || !o) row.querySelector('input').disabled = true;
       box.append(row);
     });
@@ -1012,7 +1017,7 @@ function aqCard(a) {
   if (a.figs && a.figs.length) { const f = make('div', 'aq-figs'); a.figs.forEach(([k, v, p]) => { const c = make('div', 'aq-fig'), r = p == null ? null : Math.round(p * 10) / 10; c.append(make('span', null, k), make('b', null, v == null ? signPct(p) : fmtInt(v))); if (v != null && r != null) c.append(make('i', r > 0 ? 'aq-up' : r < 0 ? 'aq-dn' : '', r ? signPct(r).replace('-', '\u2212') : 'no change')); f.append(c); }); b.append(f); }
   const notes = (a.notes || []).filter(Boolean), addNotes = () => notes.forEach((t) => b.append(aqRich(make('p', 'aq-n'), t)));
   if (a.figs && a.ref && a.ref.t === 'up' && a.ref.d && a.figs.every((x) => x[2] != null)) { addNotes(); notes.length = 0; }
-  if (a.rows && a.rows.length) { if (a.rowsH) b.append(make('p', 'aq-h', a.rowsH)); const ul = make('ul', 'aq-rows'); a.rows.forEach((r) => { const li = make('li'), x = make(r.go ? 'button' : 'div', 'aq-row' + (r.long ? ' aq-long' : '')); if (r.go) { x.type = 'button'; x.addEventListener('click', r.go); } const t = make('span', 'aq-t', r.t); if (r.sub) t.append(make('small', null, r.sub)); x.append(t); if (r.g) x.append(make('span', 'aq-g ' + (r.bad ? 'aq-dn' : aqTone(r.g)), r.g.replace(/(^|\s)-(?=\d)/g, '$1\u2212'))); li.append(x); ul.append(li); }); b.append(ul); }
+  if (a.rows && a.rows.length) { if (a.rowsH) b.append(make('p', 'aq-h', a.rowsH)); const ul = make('ul', 'aq-rows'); a.rows.forEach((r) => { const li = make('li'), x = make(r.go ? 'button' : 'div', 'aq-row' + (r.long ? ' aq-long' : '')); if (r.go) { x.type = 'button'; x.addEventListener('click', r.go); } const t = make('span', 'aq-t', r.t); if (r.sub) t.append(make('small', null, r.sub)); { const n = picIn(r.t), p = n ? pic(n) : null; if (p) x.append(p); } x.append(t); if (r.g) x.append(make('span', 'aq-g ' + (r.bad ? 'aq-dn' : aqTone(r.g)), r.g.replace(/(^|\s)-(?=\d)/g, '$1\u2212'))); li.append(x); ul.append(li); }); b.append(ul); }
   addNotes();
   const acts = (a.acts || []).slice(0, 4), box = make('div', 'aq-acts');
   acts.forEach(([t, f], i) => { if (typeof f === 'string') { const l = make('a', 'aq-act', t + ' \u2197'); l.href = f; l.target = '_blank'; l.rel = 'noopener noreferrer'; box.append(l); } else { const k = make('button', 'aq-act' + (i === 0 ? ' aq-main' : ''), t); k.type = 'button'; k.addEventListener('click', f); box.append(k); } });

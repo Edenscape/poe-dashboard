@@ -431,6 +431,18 @@ function tmUpdate(el, m) {
   tmPaint(m);
 }
 
+// a taken notable as its game picture, ringed in its weapon set's colour; false while the sheet loads or pictures are off
+const TM_SHEET = {};
+function tmIcon(ctx, n, r) {
+  const f = picsOn() && picFind(n.name, 'node'); if (!f) return false;
+  const src = window.SKILL_ART.urls[f.a[0]]; let im = TM_SHEET[src];
+  if (!im) { im = TM_SHEET[src] = new Image(); im.addEventListener('load', () => dash.draw('tree_map')); im.src = src; }
+  if (!im.complete || !im.naturalWidth) return false;
+  const q = Math.max(9, Math.min(20, r * 1.7));
+  ctx.save(); ctx.beginPath(); ctx.arc(n.sx, n.sy, q, 0, 6.2832); ctx.clip(); ctx.drawImage(im, f.a[1], f.a[2], f.a[3], f.a[4], n.sx - q, n.sy - q, q * 2, q * 2); ctx.restore();
+  ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(n.sx, n.sy, q, 0, 6.2832); ctx.stroke();
+  n.pr = q; return true;
+}
 function tmPaint(m) {
   if (!m.prep || !m.w) return;
   const ctx = m.ctx; if (!ctx) return;
@@ -494,6 +506,7 @@ function tmPaint(m) {
         ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(n.sx, n.sy, r + 1, 0, 6.2832); ctx.stroke();
         ctx.beginPath(); ctx.arc(n.sx, n.sy, Math.max(2, r * 0.5), 0, 6.2832); ctx.fill();
       } else {
+        if (n.kind === 'Notable' && tmIcon(ctx, n, r)) return;
         ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, 6.2832); ctx.fill();
         if (n.kind === 'Notable') { ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(n.sx, n.sy, r + 2.5, 0, 6.2832); ctx.stroke(); }
       }
@@ -510,7 +523,7 @@ function tmPaint(m) {
   const placed = [];
   const label = (n, color) => {
     if (!n.name) return;
-    const tw = ctx.measureText(n.name).width, r = tmRad(n, k) + 1.6;
+    const tw = ctx.measureText(n.name).width, r = n.pr && n.taken ? n.pr + 1 : tmRad(n, k) + 1.6;
     const free = (lx) => {
       const box = [lx - 2, n.sy - 8, lx + tw + 2, n.sy + 8];
       if (box[0] < 0 || box[2] > w || box[1] < 0 || box[3] > h) return null;
@@ -603,8 +616,9 @@ dash.draw('tree_picks', (box) => {
   const chipFor = (d) => {
     const b = make('button', 'tm-pchip' + (d.taken === 'add' ? ' tm-new' : d.taken === 'drop' ? ' tm-gone' : ''));
     b.type = 'button';
-    const dot = make('i', 'tm-dot'); dot.style.background = TM_COL[d.taken] || '#475569';
-    b.append(dot, make('span', null, d.name));
+    const p = d.kind === 'Socket' ? null : pic(d.name, 'px-s', null, 'node');
+    if (p) { p.style.setProperty('--c', TM_COL[d.taken] || '#475569'); b.append(p); } else { const dot = make('i', 'tm-dot'); dot.style.background = TM_COL[d.taken] || '#475569'; b.append(dot); }
+    b.append(make('span', null, d.name));
     b.title = String(d.effect || '').split(' / ').filter(Boolean).join('\n') || d.name;
     b.setAttribute('aria-label', d.name + ', ' + TM_SET[d.taken] + '. Show on the map');
     b.addEventListener('click', () => tmGoTo(Number(d.id), asc(d)));

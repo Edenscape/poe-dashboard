@@ -493,6 +493,10 @@ const FAM = [
   { cats: ['Adaptive', 'Flesh', 'Carapace', 'Neural'], h: 43407, by: 'Forgo the Flesh' },
 ];
 const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+// a picture beside a name, when the game has one for it (pics.js)
+const art = (n, c) => (typeof pic === 'function' ? pic(n, c) : null);
+const GOAL_ART = { catalysts: "Esh's Catalyst", orbs: 'Divine Orb', amulets: 'Absent Amulet', belts: 'Invoking Belt', 'minion-rings': 'Grasping Ring', 'caster-rings': 'Mnemonic Ring', 'attack-rings': 'Kinetic Ring' };
+const goalBtn = (g, name) => { const b = mk('button', 'st-goal'), t = mk('span', 'st-gt', g.name), p = art(name, 'px-m'); t.append(mk('small', '', g.tag)); b.type = 'button'; b.dataset.g = g.id; if (p) b.append(p); b.append(t); return b; };
 const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
 const and = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const r5 = (n) => (n >= 20 ? Math.round(n / 5) * 5 : Math.round(n));
@@ -650,10 +654,10 @@ const MARKUP = `
   </div>
   <section class="nj-panel st-info"><div class="nj-pb"></div></section>
 </div>
-<section class="nj-panel"><h2 class="pg-h2">Take them in this order</h2><div class="nj-pb"><p class="pg-note">Press one to find it on the tree. New passives unlock 3 to 5 at a time as you birth items, so burn about ten of your cheapest Wombgifts first. Respeccing is free. Some passives ask you to pick one option: the green line says which.</p><ol class="st-ord" data-s="order"></ol></div></section>
-<section class="nj-panel" data-s="fam"><h2 class="pg-h2">If you block catalysts</h2><div class="nj-pb"><p class="pg-note" data-s="famnote"></p><div class="st-bars"></div></div></section>
-<section class="nj-panel"><h2 class="pg-h2">Breach Atlas tree that feeds it</h2><div class="nj-pb"><p class="st-p" data-s="atxt"></p><div class="st-box" data-s="atlas"></div><ol class="st-ord" data-s="aorder"></ol></div></section>
-<section class="nj-panel"><h2 class="pg-h2">Running it</h2><div class="nj-pb"><ul class="st-ul"><li>Hiveblood stops at 100,000, so spend it before you hit the cap.</li><li>On Breach Tablets, increased Hiveblood found is the roll that matters. A Waystone needs six modifiers to take three tablets.</li><li>300 Breach Splinters make a Revelatory Wombgift, which births a Breachstone<span data-s="stone"></span>. That womb has no passives.</li></ul>
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>Take them in this order</h2><div class="nj-pb"><p class="pg-note">Press one to find it on the tree. New passives unlock as you birth items, so burn about ten cheap Wombgifts first. Respeccing is free.</p><ol class="st-ord" data-s="order"></ol></div></section>
+<section class="nj-panel" data-s="fam"><h2 class="pg-h2"><i class="sy sy-scales" aria-hidden="true"></i>If you block catalysts</h2><div class="nj-pb"><p class="pg-note" data-s="famnote"></p><div class="st-bars"></div></div></section>
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-map" aria-hidden="true"></i>Breach Atlas tree that feeds it</h2><div class="nj-pb"><p class="st-p" data-s="atxt"></p><div class="st-box" data-s="atlas"></div><ol class="st-ord" data-s="aorder"></ol></div></section>
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-info" aria-hidden="true"></i>Running it</h2><div class="nj-pb"><ul class="st-ul"><li>Hiveblood stops at 100,000, so spend it before you hit the cap.</li><li>On Breach Tablets, increased Hiveblood found is the roll that matters. A Waystone needs six modifiers to take three tablets.</li><li>300 Breach Splinters make a Revelatory Wombgift, which births a Breachstone<span data-s="stone"></span>. That womb has no passives.</li></ul>
 <p class="pg-note">Tree layout and effects are from the patch 1.0 game files. The jewellery routes rest on guides (<a href="https://conquestcapped.com/guides/path-of-exile-2/genesis-tree/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://www.aoeah.com/news/4982--poe-2-10-best-genesis-tree-builds--breach-farming-guide" target="_blank" rel="noopener">AOEAH</a>, <a href="https://guides-factory.com/guides/poe2-breach-farming-guide" target="_blank" rel="noopener">Guides Factory</a>) and on modifier levels, and most of their drop rates were logged in 0.5.5. On passives outside a route, the suggested option is a judgement call.</p></div></section>`;
 
 const KEEP = 'strats-genesis';
@@ -682,14 +686,14 @@ dash.draw('strat_genesis', {
       rng.max = max; rng.value = Math.min(max, pts[g.womb] || max);
       S1.set(g.route, +rng.value, g.womb, g.name + ' route on the ' + WOMB[g.womb] + ', ' + max + ' passives, listed in order below', null, Object.assign({}, blocks, g.choose)); list(S('order'), S1, g.route); lit();
       const dl = mk('dl', 'st-dl'), ul = mk('ul', 'st-ul');
-      [['Womb', WOMB[g.womb] + ', ' + max + ' points'], ['Feed it', g.gift + ' Wombgifts'], ['Gift level', g.lvl]].forEach(([a, b]) => dl.append(mk('dt', '', a), mk('dd', '', b)));
+      [['Womb', WOMB[g.womb] + ', ' + max + ' points'], ['Feed it', g.gift + ' Wombgifts'], ['Gift level', g.lvl]].forEach(([a, b]) => { const dd = mk('dd', '', b), p = a === 'Feed it' ? art(g.gift + ' Wombgift', 'px-s') : null; if (p) dd.prepend(p); dl.append(mk('dt', '', a), dd); });
       g.why.forEach((t) => ul.append(mk('li', '', t)));
       q('.st-info .nj-pb').replaceChildren(mk('h2', 'st-h', g.name), mk('p', 'st-p', g.line), dl, mk('h3', 'st-h3', 'Why this route'), ul, mk('h3', 'st-h3', 'Trade-offs'), mk('p', 'st-p', g.trade));
       S('fam').hidden = id !== 'catalysts';
       const day = px && px.fetchedAt ? new Date(px.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
       S('famnote').textContent = 'The route above takes none of these three. If you do take one, it stops a single catalyst that you choose, so block the cheapest' + (c.known ? ' (exalted, from this dashboard\u2019s poe.ninja prices' + (day ? ', ' + day : '') + ').' : '. Prices have not loaded yet.');
       q('.st-bars').replaceChildren(...c.fams.map((f) => {
-        const d = mk('div', 'st-fam'); d.append(mk('span', '', f.by), mk('b', 'st-take', f.low ? 'Choose: ' + f.low[0] : '\u2014'), mk('small', '', f.l.map(([x, v]) => x + (v ? ' ' + (v < 10 ? v.toFixed(1) : Math.round(v)) : '')).join(', '))); return d;
+        const d = mk('div', 'st-fam'); const cats = mk('div', 'st-cats'); f.l.forEach(([x, v]) => { const c = mk('span', f.low && f.low[0] === x ? 'on' : ''), p = art(x + ' Catalyst', 'px-s'); if (p) c.append(p); c.append(x + (v ? ' ' + (v < 10 ? v.toFixed(1) : Math.round(v)) : '')); cats.append(c); }); d.append(mk('span', '', f.by), mk('b', 'st-take', f.low ? 'Choose: ' + f.low[0] : '\u2014'), cats); return d;
       }));
       S('stone').textContent = px && px.prices.Breachstone ? ' (about ' + Math.round(px.prices.Breachstone) + ' exalted)' : '';
       const five = g.womb === 'cur' ? 'Growing Wealth for 5 more Currency points' : g.womb === 'amu' ? 'Exquisite Design for 5 more Amulet points' : '';
@@ -697,7 +701,7 @@ dash.draw('strat_genesis', {
       const at = ATLAS[g.atlas];
       S2.set(at, 99, null, 'Breach Atlas route, ' + at.length + ' passives, listed in order below', null, { 4871: [['Lavish', 'Ornate', 'Banded', 'Signet'].indexOf(g.gift), g.gift + ' Wombgifts'] }); list(S('aorder'), S2, at);
     }
-    GOALS.forEach((g) => { const b = mk('button', '', g.name); b.type = 'button'; b.dataset.g = g.id; b.append(mk('span', '', g.tag)); b.addEventListener('click', () => { id = g.id; show(); save(); }); q('.st-goals').append(b); });
+    GOALS.forEach((g) => { const b = goalBtn(g, GOAL_ART[g.id]); b.addEventListener('click', () => { id = g.id; show(); save(); }); q('.st-goals').append(b); });
     rng.addEventListener('input', () => { pts[GOALS.find((g) => g.id === id).womb] = +rng.value; lit(); save(); });
     show();
     return { prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } }, repaint() { S1.draw(); S2.draw(); }, stop() { S1.stop(); S2.stop(); } };
@@ -721,5 +725,5 @@ tabs.forEach((b, i) => {
 let lastTab = null; try { lastTab = localStorage.getItem('strats-tab'); } catch (e) { /* no storage */ }
 if (lastTab) pickTab(lastTab);
 // what strats_maps.js draws its tabs with
-window.StratsKit = { mk, Stage, readPrices, tab(k) { pickTab(k); const v = document.getElementById('view-strats'); if (v) v.scrollIntoView({ block: 'start' }); } };
+window.StratsKit = { mk, art, goalBtn, Stage, readPrices, tab(k) { pickTab(k); const v = document.getElementById('view-strats'); if (v) v.scrollIntoView({ block: 'start' }); } };
 })();

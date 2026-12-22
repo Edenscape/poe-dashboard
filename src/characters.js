@@ -428,19 +428,18 @@ function buildHome(box) {
     id.append(make('div', 'nj-cname', c.name), make('div', 'nj-csub', ['Level ' + (c.level || '?'), c.asc || c.cls].filter(Boolean).join(' ')));
     top.append(ic, id, make('span', 'nj-cchip ' + (full || c.status === 'Analysed' ? 'nj-cchip-on' : ''), full ? 'Analysed' : c.status));
     card.append(top);
-    const meta = [c.main_skill ? 'Main skill: ' + c.main_skill : '', c.league].filter(Boolean).join(' \u00b7 ');
-    if (meta) card.append(make('div', 'nj-cmeta', meta));
+    if (c.main_skill) { const m = make('div', 'nj-cmeta'); m.append(pic(c.main_skill, null, 'swords', 'gem'), make('span', null, c.main_skill)); card.append(m); }
     const hasNums = c.status === 'Analysed' && (c.sus_dps != null || c.ehp != null || c.life != null);
     if (full || hasNums) {
       const st = make('div', 'nj-cstats');
       const bossFirst = !full || c.dps_boss != null; // the same sustainable boss number the character's Overview leads with
-      [[bossFirst ? 'Boss DPS' : 'Mapping DPS', !full ? c.sus_dps : bossFirst ? c.dps_boss : c.dps_map], ['EHP', c.ehp], ['Life', c.life]].forEach(([k, v]) => {
-        const cell = make('div', 'nj-cs'); if (k === 'Boss DPS') cell.title = 'Sustainable damage per second in a Pinnacle boss fight, from the analysis';
+      [[bossFirst ? 'DPS' : 'Map DPS', !full ? c.sus_dps : bossFirst ? c.dps_boss : c.dps_map], ['EHP', c.ehp], ['Life', c.life]].forEach(([k, v]) => {
+        const cell = make('div', 'nj-cs'); if (k === 'DPS') cell.title = 'Sustainable damage per second in a Pinnacle boss fight, from the analysis';
         // a million or more does not fit the card's small box: show 1.83M, with the exact figure on hover
         const big = v != null && Math.abs(v) >= 1e6;
         const num = make('b', null, v != null ? (big ? d3.format('.3~s')(v).replace('G', 'B') : fmtInt(v)) : '\u2014');
         if (big) num.title = fmtInt(v);
-        cell.append(num, make('i', null, k)); st.append(cell);
+        const cap = make('i'); cap.append(sy(k === 'EHP' ? 'shield' : k === 'Life' ? 'heart' : 'swords'), k); cell.append(num, cap); st.append(cell);
       });
       card.append(st);
     }

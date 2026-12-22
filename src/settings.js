@@ -136,8 +136,7 @@ dash.draw('tier_body', (tb) => {
   list.forEach((t) => {
     const tr = make('tr', t.key === bestKey ? 'pg-hot' : '');
     const name = make('td', 'pg-strong');
-    name.append(t.slot + ', ' + t.tier.toLowerCase());
-    if (t.key === bestKey) name.append(' ', chip('Best value', 'pg-c-best'));
+    { const box = make('div', 'tdp'), w = make('span', null, t.slot + ', ' + t.tier.toLowerCase()); if (t.key === bestKey) w.append(' ', chip('Best value', 'pg-c-best')); box.append(wornPic(t.slot, 'px-m'), w); name.append(box); }
     tr.append(name);
     const need = make('td', 'pg-detail', t.need);
     if (t.extra) need.append(make('div', 'pg-note', String(t.extra).replace(/\s*EHP [+-]?0\.0%\.?$/, '')));
@@ -165,7 +164,7 @@ dash.draw('tier_body', (tb) => {
     tr.append(fit);
     const lk = make('td', 'pg-nowrap');
     if (/^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(t.url || ''))) {
-      const a = make('a', null, 'Search up to ' + fmtDiv(urlCap(t.url)) + ' div'); a.href = capUrl(t.url); a.target = '_blank'; a.rel = 'noopener'; lk.append(a);
+      const a = make('a', 'pg-btn upc-link'); a.append(sy('search'), 'Up to ' + fmtDiv(urlCap(t.url)) + ' div'); a.href = capUrl(t.url); a.target = '_blank'; a.rel = 'noopener'; lk.append(a);
     }
     tr.append(lk);
     tb.append(tr);
@@ -179,7 +178,7 @@ dash.draw('budget_sent', (el) => {
   const head = 'Budget: ' + fmtDiv(bud) + ' divines' + (saved ? '.' : ' (the figure you gave earlier; change it in Settings).');
   const priced = list.filter((t) => t.price && t.fits);
   if (!priced.length) {
-    el.textContent = head + ' Gear searches are capped at that price and sorted cheapest first. Open one, type the price of its top listing into the table, and the rows rank by sustainable DPS per divine. Until then they are ordered by gain.';
+    el.textContent = head + ' Open a search, then type its top price here to rank these by DPS per divine.';
     return;
   }
   // best value fitting search per slot, within the budget
@@ -221,7 +220,7 @@ document.querySelectorAll('.nj-refresh').forEach((b) => b.addEventListener('clic
 dash.draw('refresh_msg', (el) => {
   const r = rowsOf('c_run');
   if (RF_STATE.busy) { el.textContent = 'Reloading\u2026'; return; }
-  if (!RF_STATE.at) { el.textContent = r && r[0] ? 'Data from the snapshot ' + ageText(r[0].snapshot_at) : '\u2014'; return; }
+  if (!RF_STATE.at) { el.textContent = ''; return; }
   const changed = RF_STATE.before && RF_STATE.after && RF_STATE.before !== RF_STATE.after;
   let t = 'Reloaded ' + hhmm(RF_STATE.at) + '. ';
   if (RF_STATE.failed) t += RF_STATE.failed + ' table' + (RF_STATE.failed === 1 ? '' : 's') + ' did not reload. ';
@@ -236,7 +235,7 @@ dash.draw('tiers_note', (el) => {
   const built = rows && rows[0] ? Number(rows[0].built_for) : 0;
   const bud = budgetDiv();
   if (!built) { el.textContent = ''; return; }
-  el.textContent = 'These searches were built for ' + fmtDiv(built) + ' div in this character\u2019s analysis. The links are capped at your current budget of ' + fmtDiv(bud) + ' div.';
+  el.textContent = built === bud ? '' : 'Built for ' + fmtDiv(built) + ' div; the links are capped at your ' + fmtDiv(bud) + ' div.';
 });
 
 
@@ -315,14 +314,14 @@ dash.draw('settings_sum', (el) => {
   const s = settingsNow(), saved = savedBudget();
   const lst = LISTING.find((x) => x[0] === listingStatus());
   el.textContent = 'In use now: searches show ' + lst[2] + ' up to ' + fmtDiv(budgetDiv()) + ' div' + (saved ? '' : ' (the default budget)')
-    + '. Theme ' + ACCENT_NAMES[accentOf(s.accent)] + '.' + (s.large === true ? ' Larger text is on.' : '') + (s.compact === true ? ' Compact layout is on.' : '') + (s.plain_icons === true ? ' Item pictures are off.' : '');
+    + '. Theme ' + ACCENT_NAMES[accentOf(s.accent)] + '.' + (s.large === true ? ' Larger text is on.' : '') + (s.compact === true ? ' Compact layout is on.' : '') + (s.plain_icons === true ? ' Game pictures are off.' : '');
 });
 dash.draw('set_msg', (el) => { el.textContent = setMsg || ''; });
 dash.draw('charset_name', (el) => { const r = rowsOf('roster') || []; const c = r.find((x) => x.id === charKey()); el.textContent = c ? c.name : 'this character'; });
 dash.draw('data_msg', (el) => { el.textContent = dataMsg || ''; });
 dash.draw('saved_sum', (el) => {
   const n = Object.keys(priceMap()).length;
-  el.textContent = 'Your budget, settings and typed prices are saved privately in this dashboard. Only you can see them. You have ' + n + ' typed price' + (n === 1 ? '' : 's') + ' saved.';
+  el.textContent = 'Budget, settings and ' + n + ' typed price' + (n === 1 ? '' : 's') + ', saved for you only.';
 });
 dash.draw('upg_hidden_note', (el) => {
   const r = rowsOf('c_upgrades');

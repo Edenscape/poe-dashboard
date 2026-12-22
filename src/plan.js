@@ -32,36 +32,11 @@ dash.draw('do_next', (box) => {
   if (!rows) { box.append(make('span', 'pg-note', 'Loading\u2026')); return; }
   if (!rows.length) { box.append(make('p', 'pg-note', tk ? 'No passive tree changes left to make.' : 'Everything on your gear and gem list is done or skipped.')); return; }
   rows.slice(0, 3).forEach((d, i) => {
-    const card = make('article', 'nj-nc' + (d.do_now ? ' nj-nc-hot' : ''));
-    card.append(make('div', 'nj-nn', String(i + 1)));
-    const body = make('div', 'nj-nb');
-    const top = make('div', 'nj-nt');
-    top.append(make('b', null, d.upgrade), chip(d.cost, 'pg-c-' + String(d.cost).toLowerCase().split(' ')[0]));
-    if (d.slot) top.append(make('span', 'nj-nslot', d.slot));
-    body.append(top);
-    const dt = make('p', 'nj-nd', clip(d.detail, 190));
-    if (String(d.detail || '').length > 190) dt.title = String(d.detail);
-    body.append(dt);
-    if (d.why) { const w = make('p', 'nj-nd nj-nwhy'); w.append(make('b', null, 'Why: '), clip(d.why, 170)); if (String(d.why).length > 170) w.title = String(d.why); body.append(w); }
-    if (d.tradeoff) { const w = make('p', 'nj-nd nj-nwhy'); w.append(make('b', null, 'Trade-off: '), clip(d.tradeoff, 170)); if (String(d.tradeoff).length > 170) w.title = String(d.tradeoff); body.append(w); }
-    if (d.fits === 'boss' && focusKey() === 'map') top.append(make('span', 'nj-fits nj-fits-boss nj-fits-off', 'Bosses only'));
-    if (d.gain_map != null || d.gain_ehp != null) {
-      const g = make('div', 'nj-ng');
-      if (d.gain_map != null) g.append(make('b', null, signPct(d.gain_map)), ' DPS');
-      if (d.gain_ehp != null) g.append(d.gain_map != null ? '  \u00b7  ' : '', make('b', null, signPct(d.gain_ehp)), ' EHP');
-      body.append(g);
-    }
-    const lk = [1, 2, 3].filter((n) => /^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(d['link' + n + '_url'] || ''))).slice(0, 2);
-    if (lk.length) {
-      const links = make('div', 'pg-links');
-      lk.forEach((n) => { const a = make('a', null, d['link' + n + '_label'] || 'Trade search'); a.href = capUrl(d['link' + n + '_url']); a.target = '_blank'; a.rel = 'noopener'; links.append(a); });
-      body.append(links);
-    }
-    const done = make('button', 'nj-donebtn', '\u2713 Done'); done.type = 'button'; done.title = 'Tick this off your list';
-    done.addEventListener('click', () => { done.disabled = true; setDone(d, true); });
-    body.append(done);
-    card.append(body);
-    box.append(card);
+    box.append(upCard(d, i + 1, { actions: (a) => {
+      const done = make('button', 'nj-donebtn'); done.type = 'button'; done.title = 'Tick this off your list'; done.append(sy('ok'), 'Done');
+      done.addEventListener('click', () => { done.disabled = true; setDone(d, true); });
+      a.append(done);
+    } }));
   });
   // what has been ticked off, with a way to undo it
   const all = rowsOf('c_upgrades') || [], ticked = all.filter((d) => isDone(d) && isTreeUp(d) === tk).sort(byRank);
@@ -253,25 +228,25 @@ dash.draw('rm_sent', (el) => {
   if (!r[0]) { el.textContent = 'This character has no measured upgrade steps yet. Press Analyse to measure them.'; return; }
   const s = r[0], w = 'step=';
   const b = (t, f) => { const x = make('b', null, t); x.dataset.source = 'roadmap_sum'; x.dataset.field = f; x.dataset.row = '0'; return x; };
-  el.append('With ', b(fmtDiv(s.budget), 'budget'), ' divines, ', b(String(s.steps_reached), 'steps_reached'), ' of ', b(String(s.steps_total), 'steps_total'),
-    ' measured steps fit in a row, spending ', b(fmtDiv(s.spent), 'spent'), ' div and taking sustainable DPS from ', b(fmtInt(s.dps_start), 'dps_start'), ' to ', b(fmtInt(s.dps_end), 'dps_end'), ' (', b(signPct(s.gain_pct), 'gain_pct'), ').');
+  el.append(b(String(s.steps_reached), 'steps_reached'), ' of ', b(String(s.steps_total), 'steps_total'), ' steps fit in ', b(fmtDiv(s.budget), 'budget'), ' div. Spending ', b(fmtDiv(s.spent), 'spent'),
+    ' div takes boss DPS from ', b(fmtInt(s.dps_start), 'dps_start'), ' to ', b(fmtInt(s.dps_end), 'dps_end'), ' (', b(signPct(s.gain_pct), 'gain_pct'), ').');
   if (s.unpriced) el.append(' ', b(String(s.unpriced), 'unpriced'), s.unpriced === 1 ? ' gear step needs a price before it can count.' : ' gear steps need a price before they can count.');
 });
 dash.draw('rm_best', (el) => {
   const r = rowsOf('roadmap_sum');
   el.replaceChildren();
-  if (!r || !r[0]) { el.hidden = true; return; }
-  el.hidden = false;
+  el.classList.toggle('nj-off', !r || !r[0]); // a class, not the hidden attribute: the page never draws inside a hidden element
+  if (!r || !r[0]) return;
   const s = r[0];
   const mk = (t, f, cls) => { const x = make('b', cls || null, t); x.dataset.source = 'roadmap_sum'; x.dataset.field = f; x.dataset.row = '0'; return x; };
   if (s.free_label) {
     const c = make('div', 'nj-rm-card');
-    c.append(make('div', 'nj-rm-k', 'Do first, no divines'), make('div', 'nj-rm-t', s.free_label));
+    c.append(rowPic({ label: s.free_label }, 'px-l'), make('div', 'nj-rm-k', 'Do first, no divines'), make('div', 'nj-rm-t', s.free_label));
     const g = make('div', 'nj-rm-g'); g.append(mk(signPct(s.free_gain), 'free_gain', 'pg-good'), ' DPS in the measured order');
     c.append(g); el.append(c);
   }
   const c2 = make('div', 'nj-rm-card nj-rm-card-best');
-  c2.append(make('div', 'nj-rm-k', 'Best single buy'));
+  c2.append(s.best_label ? wornPic(s.best_label, 'px-l') : pic('Divine Orb', 'px-l', 'coin'), make('div', 'nj-rm-k', 'Best single buy'));
   if (s.best_label) {
     c2.append(mk(s.best_label, 'best_label', 'nj-rm-t'));
     c2.append(make('div', 'nj-rm-need', s.best_need));
@@ -280,7 +255,7 @@ dash.draw('rm_best', (el) => {
     c2.append(g);
     if (safeTradeUrl(s.best_url)) { const a = make('a', 'nj-rm-a', 'Open the search'); a.href = capUrl(s.best_url); a.target = '_blank'; a.rel = 'noopener'; c2.append(a); }
   } else {
-    c2.append(make('div', 'nj-rm-need', 'Type the top listing price on a gear search below and the best value buy for your budget shows here.'));
+    c2.append(make('div', 'nj-rm-need', 'Open a gear search below and type its top price. The best value for your budget shows here.'));
   }
   el.append(c2);
 });
@@ -295,7 +270,7 @@ dash.draw('rm_list', (ol) => {
     const w = 'step=' + p.step;
     const li = make('li', 'nj-rm-step' + (p.reached ? ' nj-rm-yes' : ' nj-rm-out'));
     const head = make('div', 'nj-rm-head');
-    head.append(make('span', 'nj-rm-n', String(p.step)), make('b', 'nj-rm-label', p.label));
+    head.append(make('span', 'nj-rm-n', String(p.step)), rowPic({ label: p.label, slot: p.kind === 'Gear' ? p.label.split(':')[0] : '' }), make('b', 'nj-rm-label', p.label));
     head.append(chip(p.status, RM_CLS[p.status] || ''));
     li.append(head);
     const nums = make('div', 'nj-rm-nums');
@@ -314,7 +289,7 @@ dash.draw('rm_list', (ol) => {
       warned = true;
       li.append(make('p', 'nj-rm-warn', p.status === 'Over budget'
         ? 'This step does not fit what is left of the budget. The steps after it were measured with it in, so their DPS is a little high without it.'
-        : 'Type this search\u2019s top listing price in the table below to place it. Until then the steps after it are not counted.'));
+        : 'Needs its top listing price: type it in Best buys below.'));
     }
     const u = ups.find((x) => !DONE_COST[x.cost] && ((p.kind === 'Gear' && slotWord(x.slot) && slotWord(x.slot) === slotWord(p.label)) || (p.kind !== 'Gear' && p.label.toLowerCase().indexOf(String(x.upgrade).split(':')[0].toLowerCase()) >= 0)));
     const det = make('details', 'nj-rm-det');
@@ -469,6 +444,7 @@ dash.draw('glance_att', (el) => {
   el.replaceChildren();
   const chip = (cls, label, valNode, tip, tab) => {
     const b = make('button', 'nj-chip ' + cls); b.type = 'button';
+    const ic = statSym(label); if (ic) b.append(ic);
     b.append(make('span', 'nj-chip-l', label));
     if (valNode) b.append(valNode);
     if (tip) b.title = tip;
@@ -540,7 +516,8 @@ dash.draw('progress', (box) => {
     const vals = pts.map((p) => p[key]), first = vals[0], last = vals[vals.length - 1];
     const row = make('div', 'nj-progrow');
     const txt = make('div', 'nj-progtxt');
-    txt.append(make('span', 'nj-progk', label), make('b', null, fmtInt(last)));
+    const k = make('span', 'nj-progk'); k.append(sy(key === 'sus_dps' ? 'swords' : key === 'ehp' ? 'shield' : 'burst'), label);
+    txt.append(k, make('b', null, fmtInt(last)));
     if (vals.length > 1 && first) {
       const ch = (last / first - 1) * 100;
       txt.append(make('span', 'nj-progch ' + (ch >= 0 ? 'pg-good' : 'pg-bad'), (ch >= 0 ? '+' : '') + ch.toFixed(1) + '% since ' + when(pts[0].at)));
