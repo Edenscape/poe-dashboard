@@ -141,7 +141,7 @@
 /* one column: the item, the answer, then what you can change, then the plans */
 @media (max-width:980px){.cr main.grid{display:flex;flex-direction:column;align-items:stretch;gap:14px}
 .cr:not(.is-empty) .col{display:contents}
-.cr #p-item{order:1}.cr #p-triage{order:2}.cr #p-track{order:3}.cr #p-targets{order:4}.cr #p-econ{order:5}.cr #p-results{order:6}.cr #p-reroll{order:7}.cr .tools{order:8}}
+.cr #p-item{order:1}.cr #p-triage{order:2}.cr #p-track{order:3}.cr #p-targets{order:4}.cr #p-econ{order:5}.cr #p-results{order:6}.cr #p-reroll{order:7}.cr .tools{order:8}.cr #p-ideas{order:3}}
 .cr.is-empty main.grid{grid-template-columns:minmax(0,640px)}
 .cr.is-empty #p-targets,.cr.is-empty #p-econ,.cr.is-empty #right,.cr.is-empty .when-item{display:none}
 .cr section.panel>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;margin-bottom:10px}
@@ -225,3 +225,17 @@
 .cr .price-row input{width:110px;color:var(--text);font-size:14px}
 .cr .price-row label{font-size:14px;color:var(--text)}
 .cr .price-row a{text-decoration:none}
+/* ways to profit */
+.cr .ideas{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:8px}
+.cr .idea{border:1px solid var(--line);border-radius:8px;background:var(--surface-2);padding:12px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.cr .idea.on{border-color:var(--accent)}
+.cr .idea h3{font-size:14px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cr .idea p{margin:0}
+.cr .i-add{margin:0;padding:0;list-style:none;font-size:13px}
+.cr .i-add li::before{content:'+ ';color:var(--accent)}
+.cr .i-need{font-size:14px;margin-top:auto!important;padding-top:4px}
+.cr .i-need b{font-size:16px}
+.cr .idea input{width:100%;color:var(--text)}
+.cr .i-res:empty{display:none}
+.cr .i-res{font-size:13px}
+.cr .idea a{text-decoration:none}

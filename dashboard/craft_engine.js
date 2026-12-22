@@ -288,7 +288,7 @@
     const mk = (m, extra) => Object.assign({ m, fr: false, de: false }, extra || {});
 
     /** Well of Souls reveal: three options drawn without replacement; take a wanted one if offered. Echoes grants one new set. */
-    function desecChoose(pool, rng, want, echoes) {
+    function desecChoose(pool, rng, want, echoes, fallback) {
       const draw3 = () => {
         const mods = pool.mods.slice(), ws = pool.ws.slice(); let total = pool.total; const out = [];
         const take = Math.min(3, mods.length);   // fixed up front: the pool shrinks as options are drawn
@@ -303,7 +303,19 @@
       let choices = draw3();
       let hit = choices.find(c => want && want.has(c.id));
       if (!hit && echoes) { choices = draw3(); hit = choices.find(c => want && want.has(c.id)); }
-      return hit || choices[0] || null;
+      return hit || (fallback && choices.length ? fallback(choices) : choices[0]) || null;
+    }
+    /** Nothing wanted was offered, so take the option that helps most by blocking: only one mod of a group can be on an item,
+        so a junk mod keeps its whole group from rolling. Never one from a wanted mod's group while another is offered. */
+    function bestBlocker(state, choices, want) {
+      fillScratch(state, {});
+      let best = null, bs = -Infinity;
+      for (const c of choices) {
+        let s = 0;
+        for (let k = 0; k < scrCount; k++) if (scrM[k].fams.some(f => c.fams.includes(f))) s += want && want.has(scrM[k].id) ? -1e9 : scrW[k];
+        if (s > bs) { bs = s; best = c; }
+      }
+      return best;
     }
     // ---------- transitions (port of sample_transition) ----------
     /** returns {state, ok}. want = Set of mod ids that satisfy a target (used by desecration reveal choice). */
@@ -314,7 +326,7 @@
         const fl = omenFlags(omenNames); const n = cloneState(state); const slot = n.mods.splice(ri, 1)[0].m.side;
         const cfg = n.reveal || {}; const boss = cfg.boss || null;
         const pool = eligiblePool(n, { source: boss ? 'desecrated' : 'desecrated_combined', side: slot, floor: cfg.floor || 1, boss });
-        const sel = desecChoose(pool, rng, want, fl.echoes);
+        const sel = desecChoose(pool, rng, want, fl.echoes, cs => bestBlocker(n, cs, want));
         if (sel) n.mods.push(mk(sel, { de: true })); return { state: n, ok: true };
       }
       const op = OPS.get(opName);
@@ -423,7 +435,7 @@
           if (full) return { state, ok: false, why: 'no open slot (desecration adds a modifier and never removes one)' };
           const src = fl.boss ? 'desecrated' : 'desecrated_combined';
           const pool = eligiblePool(n, { source: src, side: fl.side, floor, boss: fl.boss });
-          const sel = desecChoose(pool, rng, want, fl.echoes);
+          const sel = desecChoose(pool, rng, want, fl.echoes, cs => bestBlocker(n, cs, want));
           if (sel) n.mods.push(mk(sel, { de: true }));
           return { state: n, ok: true };
         }
@@ -687,6 +699,8 @@
     const otherSide = sd => (sd === PREFIX ? SUFFIX : PREFIX);
     function addOmenNeeded(state, sd) { return !!sd && openOn(state)[otherSide(sd)] > 0; }
     function removeOmenNeeded(state, sd) { return !!sd && state.mods.some(x => x.m && !x.fr && x.m.side === otherSide(sd)); }
+    /** The side with no missing target on it, when all of them are on the other one. */
+    function blockSide(miss) { const p = miss.some(t => t.side === PREFIX), s = miss.some(t => t.side === SUFFIX); return p && !s ? SUFFIX : s && !p ? PREFIX : null; }
     function missingTargets(state, targets) { return targets.filter(t => !targetSatisfied(state, t)); }
     function openOn(state) { const [mp, ms] = maxSlots(state, 'rare'); const [pc, sc] = counts(state); return { prefix: mp - pc, suffix: ms - sc }; }
     function bossFor(targets, slug) {
@@ -716,6 +730,7 @@
       if (p.fracture) add('Fracturing Orb');
       if (p.forcedOp && p.cryst) add(TIER_NAMES.exalt[p.t], np && !np.exalt.length ? [] : ['Omen of Sinistral/Dextral Exaltation'], 'only if there is no junk mod yet: adds one on the side away from the target');
       if (p.forcedOp) add(p.forcedOp, p.cryst ? [np && np.cryst.length ? oneOf(np.cryst) : 'Omen of Sinistral/Dextral Crystallisation'] : [], 'removes ' + (p.cryst ? 'a junk mod on that side' : 'a random mod') + ' and adds its own target mod, once there is junk to remove');
+      if (p.blk) add('Exalted Orb', [np && np.fill ? np.fill : 'Omen of Sinistral/Dextral Exaltation'], 'blocking: fills the side you want nothing on');
       add(TIER_NAMES.exalt[p.t], p.sided && !(np && !np.exalt.length) ? [np && np.exalt.length ? oneOf(np.exalt) : 'Omen of Sinistral/Dextral Exaltation'] : []);
       if (p.forge != null) add(p.forgeName + ' on a junk mod', [], 'swaps it for a fractured reveal at the Reforging Bench');
       if (p.fix === 'chaos') {
@@ -732,7 +747,7 @@
     function allowedRoute(p, ex) {
       if (!ex) return true;
       const d = p.desec && !p.desec.reveal ? p.desec : null;
-      if (ex.omens && (p.sided || p.cryst || p.whittle || p.erase || p.fix === 'annul' || (p.desec && (p.desec.echoes || (d && (d.sided || d.boss || d.reset)))))) return false;
+      if (ex.omens && (p.sided || p.blk || p.cryst || p.whittle || p.erase || p.fix === 'annul' || (p.desec && (p.desec.echoes || (d && (d.sided || d.boss || d.reset)))))) return false;
       if (ex.desec && d) return false;
       if (ex.forge && p.forge != null) return false;
       if (ex.essence && ((p.opener && p.opener.startsWith('ess:')) || p.forcedOp)) return false;
@@ -745,9 +760,10 @@
       const ctx = buildCtx(state, targets);
       const miss = missingTargets(state, targets); const pool = miss.length ? miss : targets;
       const sidesOf = ts => [PREFIX, SUFFIX].filter(sd => ts.some(t => t.side === sd));
-      const out = { exalt: [], erase: [], annul: [], necro: [], cryst: [], boss: null, echoes: false, light: false, whittle: false, bossTargets: [] };
+      const out = { exalt: [], erase: [], annul: [], necro: [], cryst: [], fill: null, fillSide: null, boss: null, echoes: false, light: false, whittle: false, bossTargets: [] };
       const all = sidesOf(pool);
       if (p.sided) out.exalt = all.filter(sd => addOmenNeeded(state, sd)).map(sd => sideOmen('exalt', sd));
+      if (p.blk) { out.fillSide = blockSide(miss); out.fill = out.fillSide && sideOmen('exalt', out.fillSide); }
       if (p.fix === 'chaos') { out.whittle = !!p.whittle; if (p.erase) out.erase = all.map(sd => sideOmen('erase', sd)); }
       if (p.fix === 'annul') out.annul = all.map(sd => sideOmen('annul', sd));
       if (p.cryst) {  // the removal goes to the side holding junk: usually the side with fewer targets
@@ -832,6 +848,9 @@
       // fill phase: exalt toward a missing target that still has room on its side
       const fillable = miss.filter(t => open[t.side] > 0);
       if (fillable.length) {
+        // blocking: fill the side nothing is wanted on with cheap orbs, so every better orb after that must land on the other
+        const off = p.blk ? blockSide(miss) : null;
+        if (off && open[off] > 0) return { op: TIER_NAMES.exalt[0], omens: addOmenNeeded(state, off) ? [sideOmen('exalt', off)] : [] };
         let side = null;
         if (p.sided) {
           // side with most missing targets that still has room
@@ -954,6 +973,15 @@
           }
         }
       }
+      // Blocking routes: only when everything missing is on one side, the other side has room and the better orbs cost enough to be worth steering
+      const off = state.rarity === 'rare' ? blockSide(missingTargets(state, targets)) : targets.length ? blockSide(targets) : null;
+      if (off && (state.rarity !== 'rare' || openOn(state)[off] > 0) && P(sideOmen('exalt', off)) != null) {
+        for (const o of openers) for (const t of [1, 2]) for (const [fix, tc] of [['none', 0], ['chaos', 0], ['chaos', 1]]) for (const desec of desecOptions) {
+          const p = { opener: o.opener, to: o.to || 0, t, tc, sided: false, fix, whittle: false, erase: false, fracture: false, desec, blk: true };
+          if (!allowedRoute(p, opts && opts.exclude)) continue;
+          p.name = strategyName(p); out.push(p);
+        }
+      }
       // Alloys and Perfect Essences whose guaranteed mod is a missing target, plain or with a Crystallisation omen
       const crystOk = P(OM.sinCryst) != null && P(OM.dexCryst) != null;
       for (const op of DATA.operators) {
@@ -1019,6 +1047,9 @@
       const capEx = (opts.capDiv || 150) * DIV, budgetEx = (opts.budgetDiv || 10) * DIV;
       const S = (opts.currentValueDiv || 0) * DIV, F = (opts.salvageDiv || 0) * DIV, V = opts.valueDiv != null ? opts.valueDiv * DIV : null;
       const restartEx = Math.max(0, S - F);
+      // The player holds one item, and each try costs effort even when a replacement is cheap. Routes are compared as if every
+      // failed try also cost the least profit they would bother for, so long shots that only pay with a stack of spare items sink.
+      const rankRestart = restartEx + (opts.hassleDiv || 0) * DIV;
       const all = enumerateStrategies(state, targets, opts);
       const results = []; const n1 = opts.n1 || 150;
       for (let i = 0; i < all.length; i++) {
@@ -1026,7 +1057,7 @@
         ctx.chaosUsed = 0; const a0 = policy(p, ctx, state);
         if (!a0 && !allSatisfied(state, targets)) { if (i % 8 === 0) yield 0.35 * i / all.length; continue; }
         const sim = simulate(p, ctx, state, n1, 1000 + i, capEx, 80);
-        if (!sim.unpriced) results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * restartEx) / sim.p : Infinity, p1: sim.p });
+        if (!sim.unpriced) results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * rankRestart) / sim.p : Infinity, p1: sim.p });
         if (i % 4 === 0) yield 0.35 * i / all.length;
       }
       results.sort((a, b) => a.prelim - b.prelim);
@@ -1036,7 +1067,7 @@
       if (variants.length) {
         const bestA = results.find(r => r.prelim !== Infinity);
         const opener = state.rarity === 'rare' ? { opener: null, to: 0 } : bestA ? { opener: bestA.p.opener, to: bestA.p.to } : state.rarity === 'normal' ? { opener: 'alch', to: 0 } : { opener: 'tar', to: 0 };
-        const tailKey = q => [q.t, q.tc, q.sided, q.fix, q.whittle, q.erase, q.fracture].join('|');
+        const tailKey = q => [!!q.blk, q.t, q.tc, q.sided, q.fix, q.whittle, q.erase, q.fracture].join('|');
         const tails = []; const tk = new Set();
         const addTail = q => { const k = tailKey(q); if (!tk.has(k)) { tk.add(k); tails.push(q); } };
         for (const r of results) { if (r.prelim === Infinity) continue; if (r.p.opener !== opener.opener) continue; addTail(r.p); if (tails.length >= 4) break; }
@@ -1046,7 +1077,7 @@
         for (const tail of tails) for (const v of variants) {
           const p = Object.assign({}, tail, { opener: opener.opener, to: opener.to, desec: v }); if (!allowedRoute(p, opts.exclude)) continue; p.name = strategyName(p); evaluated++;
           const sim = simulate(p, ctx, state, n1b, 5000 + k, capEx, 80);
-          if (!sim.unpriced) results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * restartEx) / sim.p : Infinity, p1: sim.p });
+          if (!sim.unpriced) results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * rankRestart) / sim.p : Infinity, p1: sim.p });
           if (++k % 4 === 0) yield 0.35 + 0.1 * k / total;
         }
         results.sort((a, b) => a.prelim - b.prelim);
@@ -1055,7 +1086,7 @@
       const forgeNames = forgeOpsFor(state.slug).map(o => ({ nm: o.name, i: o.forgeTier })).filter(f => P(f.nm) != null && !(FORGE_TIERS[f.i].maxIlvl != null && state.ilvl > FORGE_TIERS[f.i].maxIlvl));
       if (forgeNames.length && !(opts.exclude && opts.exclude.forge)) {
         if (!state.mods.some(x => x.fr) && ctx.targets.length) {
-          const tailKeyF = q => [q.opener, q.to, q.t, q.tc, q.sided, q.fix, q.whittle, q.erase, q.desec ? JSON.stringify(q.desec) : ''].join('|');
+          const tailKeyF = q => [!!q.blk, q.opener, q.to, q.t, q.tc, q.sided, q.fix, q.whittle, q.erase, q.desec ? JSON.stringify(q.desec) : ''].join('|');
           const tailsF = []; const tkF = new Set();
           for (const r of results) { if (r.prelim === Infinity || r.p.fracture || r.p.forge != null) continue; const k = tailKeyF(r.p); if (tkF.has(k)) continue; tkF.add(k); tailsF.push(r.p); if (tailsF.length >= 5) break; }
           const base0 = tailsF[0] || { opener: state.rarity === 'rare' ? null : state.rarity === 'normal' ? 'alch' : 'tar', to: 0, tc: 0, sided: false, whittle: false, erase: false, desec: null };
@@ -1066,7 +1097,7 @@
           for (const tail of tailsF) for (const f of forgeNames) {
             const p = Object.assign({}, tail, { forge: f.i, forgeName: f.nm, fracture: false }); if (!allowedRoute(p, opts.exclude)) continue; p.name = strategyName(p); evaluated++;
             const simF = simulate(p, ctx, state, Math.max(70, Math.floor(n1 * 0.7)), 9000 + kf++, capEx, 80);
-            if (!simF.unpriced) results.push({ p, prelim: simF.p > 0 ? (simF.meanCost + (1 - simF.p) * restartEx) / simF.p : Infinity, p1: simF.p });
+            if (!simF.unpriced) results.push({ p, prelim: simF.p > 0 ? (simF.meanCost + (1 - simF.p) * rankRestart) / simF.p : Infinity, p1: simF.p });
             if (kf % 4 === 0) yield 0.45;
           }
           results.sort((a, b) => a.prelim - b.prelim);
@@ -1079,7 +1110,7 @@
       for (const r of byP) { if (seen.has(r.p.name)) continue; seen.add(r.p.name); finalists.push(r); if (finalists.length >= keep + 4) break; }
       // Always keep the best omen route and the best Forgemark route as options, even when they cost more than the
       // leaders: the page then shows what they would cost instead of silently leaving them out (asked 21 Dec 2026).
-      const usesOmens = p => { const np = omenPlan(p, state, targets); return !!(np.exalt.length || np.erase.length || np.annul.length || np.necro.length || np.cryst.length || np.boss || np.echoes || np.light || np.whittle); };
+      const usesOmens = p => { const np = omenPlan(p, state, targets); return !!(np.exalt.length || np.erase.length || np.annul.length || np.necro.length || np.cryst.length || np.boss || np.echoes || np.light || np.whittle || np.fill); };
       for (const pick of [r => usesOmens(r.p), r => r.p.forge != null]) {
         if (finalists.some(pick)) continue;
         const best = results.find(r => r.prelim !== Infinity && pick(r) && !seen.has(r.p.name));
@@ -1088,11 +1119,12 @@
       const n2 = opts.n2 || 1500; const ranked = [];
       const wilson = (k, n) => { if (!n) return [0, 1]; const z = 1.645, ph = k / n, d = 1 + z * z / n, c = ph + z * z / (2 * n), h = z * Math.sqrt(ph * (1 - ph) / n + z * z / (4 * n * n)); return [Math.max(0, (c - h) / d), Math.min(1, (c + h) / d)]; };
       const key = {
+        fit: r => r.A0.p > 0 ? (r.A0.meanCost + (1 - r.A0.p) * rankRestart) / r.A0.p : Infinity,
         cps: r => r.comb.expected == null ? Infinity : r.comb.expected,
         ev: r => r.evNet == null ? Infinity : -r.evNet,
         budget: r => -(r.comb.withinBudget * 1e6) + (r.comb.expected == null ? 1e9 : r.comb.expected) * 1e-3,
         p0: r => -r.A0.p,
-      }[opts.rankBy || (V != null ? 'ev' : 'cps')];
+      }[opts.rankBy || (V != null ? 'ev' : 'fit')];
       const finish = (p, A0, seed) => {
         const comb = combine(A0, restartEx, budgetEx, seed, 3000, capEx);
         ctx.chaosUsed = 0; const first = policy(p, ctx, state);
@@ -1141,6 +1173,89 @@
         };
         setTimeout(tick, 0);
       });
+    }
+
+    // ---------- profit crafting: sellable versions of an item ----------
+    const IDEA_TIER = [0, 1, 0.8, 0.62];                 // how much of a mod's pull is left at T1, T2, T3
+    const styleOf = x => /cast speed|spell|mana regeneration/i.test(x) ? 'spell' : /attack|accuracy|physical damage/i.test(x) ? 'attack' : null;
+    // mods a buyer treats alike (any one elemental resistance, either kind of local defence) make one idea, not three
+    const alike = fam => (/^(Fire|Cold|Lightning)Resistance$/.test(fam) ? 'ele' : /^(DefencesPercent|LocalPhysicalDamageReductionRatingPercent|BaseLocalDefences)/.test(fam) ? 'def' : fam);
+    const sigOf = targets => targets.map(t => alike(t.fam)).sort().join();
+    /** Target sets worth trying: the good mods the item has, plus one to three in-demand mods that fit beside them.
+     *  rankOf(family) is its place in the wanted list for this kind of item (0 = most wanted, Infinity = not wanted).
+     *  Attack and spell mods are never mixed: nobody shops for both. This is demand, not price. */
+    function ideaCandidates(state, rankOf) {
+      const cap = { prefix: state.base.mp, suffix: state.base.ms }, pull = (f, tier) => (IDEA_TIER[tier] || 0) / (1 + 0.22 * rankOf(f));
+      const fams = familyList(state.slug, state.ilvl).filter(f => !f.desecOnly && rankOf(f) < Infinity), txt = f => String((f.tiers[0] || {}).txt || '');
+      const keep = [];
+      for (const x of state.mods) { if (isUnrevealed(x) || x.m.tier > 3) continue; const f = fams.find(y => y.fam === x.m.fam); if (f && !keep.some(k => k.f === f)) keep.push({ f, tier: x.m.tier }); }
+      const pool = eligiblePool({ slug: state.slug, base: state.base, ilvl: state.ilvl, rarity: 'rare', mods: [] }, {}), w = (f, tier) => { let s = 0; pool.mods.forEach((m, i) => { if (m.fam === f.fam && m.tier <= tier) s += pool.ws[i]; }); return s / (pool.total || 1); };
+      // a low roll of a wanted mod already on the item locks that mod out, so it is not offered
+      const adds = fams.filter(f => !keep.some(k => k.f === f) && !state.mods.some(x => x.m.fams.includes(f.fam))).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, 8);
+      const out = [], n = keep.length;
+      const build = (list, tier) => {
+        const all = keep.concat(list.map(f => ({ f, tier: Math.min(tier, Math.max(...f.tiers.map(t => t.tier))) })));
+        for (const sd of [PREFIX, SUFFIX]) if (all.filter(x => x.f.side === sd).length > cap[sd]) return;
+        const st = new Set(all.map(x => styleOf(txt(x.f))).filter(Boolean)); if (st.size > 1) return;
+        if (/^Boots/.test(state.slug) && !all.some(x => /movement speed/i.test(txt(x.f)))) return;   // boots without it hardly sell
+        const share = list.map(f => w(f, tier)); if (share.some(s => s <= 0)) return;
+        out.push({ k: list.length, good: all.length, targets: all.map(x => ({ fam: x.f.fam, maxTier: x.tier })), pull: all.reduce((s, x) => s + pull(x.f, x.tier), 0), ease: share.reduce((s, x) => s + Math.log(x), 0) });
+      };
+      const min = Math.max(1, 2 - n), max = Math.max(min, Math.min(3, 4 - n));
+      const comb = (k, from, cur) => { if (cur.length === k) { build(cur, 3); if (k === 1) build(cur, 2); return; } for (let i = from; i < adds.length; i++) comb(k, i + 1, cur.concat(adds[i])); };
+      for (let k = min; k <= max; k++) comb(k, 0, []);
+      const bySig = new Map(); for (const c of out) { const k = sigOf(c.targets) + '|' + c.targets.map(t => t.maxTier).sort().join(), o = bySig.get(k); if (!o || c.ease > o.ease + 1e-9) bySig.set(k, c); }
+      out.length = 0; out.push(...bySig.values());
+      const pickN = []; for (let k = min; k <= max; k++) pickN.push(...out.filter(c => c.k === k).sort((a, b) => (b.pull + 0.12 * b.ease) - (a.pull + 0.12 * a.ease)).slice(0, 4));
+      return pickN;
+    }
+    /** Three different ideas whose average try fits the budget: the easiest, the most in-demand, and the best trade between them.
+     *  need = what a finished one must sell for (Exalted) so that one try on this item earns opts.hassleDiv more than selling
+     *  it as it is, failures included. */
+    async function profitIdeas(state, rankOf, opts, onProgress, stop) {
+      const cands = ideaCandidates(state, rankOf), budget = (opts.budgetDiv || 10) * DIV, S = (opts.currentValueDiv || 0) * DIV, F = (opts.salvageDiv || 0) * DIV, H = (opts.hassleDiv || 0) * DIV, res = [];
+      const plan = (c, o) => planAsync(state, c.targets.map(t => resolveTarget(state.slug, t.fam, t.maxTier)), Object.assign({}, opts, { valueDiv: null, rankBy: null, onPartial: null }, o));
+      const needOf = r => (r.A0.meanCost + S + H - (1 - r.A0.p) * F) / r.A0.p, fits = r => r.A0.p >= 0.05 && r.A0.meanCost <= budget;
+      const bestOf = ranked => ranked.filter(fits).sort((a, b) => needOf(a) - needOf(b));
+      for (let i = 0; i < cands.length; i++) {
+        if (stop && stop()) return null;
+        const best = bestOf((await plan(cands[i], { n1: 16, n2: 150, keep: 4, refine: 0 })).ranked)[0];
+        if (best) res.push(Object.assign({ need: needOf(best) }, cands[i]));
+        if (onProgress) onProgress(0.7 * (i + 1) / cands.length);
+      }
+      const strong = res.filter(c => c.good >= 3), from = strong.length >= 3 ? strong : res, out = [];
+      const take = list => { const c = list.find(x => !out.some(o => sigOf(o.targets) === sigOf(x.targets))); if (c) out.push(Object.assign({}, c)); };
+      take(from.slice().sort((a, b) => a.need - b.need));
+      take(from.slice().sort((a, b) => b.pull - a.pull));
+      take(from.slice().sort((a, b) => b.pull ** 3 / b.need - a.pull ** 3 / a.need));
+      for (let i = 0; i < out.length; i++) {
+        if (stop && stop()) return null;
+        const r = bestOf((await plan(out[i], { n1: 80, n2: 900, keep: 8, refine: 1, n3: 2000 })).ranked);
+        out[i].routes = r.map(x => ({ p: x.A0.p, cost: x.A0.meanCost }));
+        out[i].need = r[0] ? needOf(r[0]) : null;
+        if (onProgress) onProgress(0.7 + 0.3 * (i + 1) / out.length);
+      }
+      const ideas = out.filter(o => o.need != null).sort((a, b) => a.need - b.need);
+      // the closer look can change the order, so the names go on last
+      const top = ideas.slice().sort((a, b) => b.pull - a.pull)[0];
+      ideas.forEach((o, i) => { o.label = i === 0 ? 'Easiest to finish' : o === top ? 'Most in demand' : i === ideas.length - 1 && ideas.length > 2 ? 'Bigger swing' : 'Middle ground'; });
+      return { ideas, tried: cands.length, inBudget: res.length };
+    }
+
+    // ---------- blocking: what the unwanted mods on the item do to the odds ----------
+    /** For each mod that is not a target: the chance the next Exalted Orb lands a missing target with it there, and if its group
+     *  could roll again (its slot still taken). locks = the missing targets it makes impossible while it stays. */
+    function blockReport(state, targets) {
+      const miss = missingTargets(state, targets); if (state.rarity !== 'rare' || !miss.length) return [];
+      const want = wantSet(miss), share = st => { fillScratch(st, {}); if (!scrTotal) return 0; let h = 0; for (let k = 0; k < scrCount; k++) if (want.has(scrM[k].id)) h += scrW[k]; return h / scrTotal; };
+      const now = share(state), out = [];
+      state.mods.forEach((x, i) => {
+        if (isUnrevealed(x) || targets.some(t => t.ids.has(x.m.id))) return;
+        const locks = miss.filter(t => x.m.fams.includes(t.fam));
+        const st = cloneState(state); st.mods[i] = mk(unrevealedMod(x.m.side));
+        out.push({ i, m: x.m, fr: x.fr, locks, now, without: share(st) });
+      });
+      return out;
     }
 
     // ---------- rerolls: improving an item when no target route fits ----------
@@ -1415,7 +1530,7 @@
     }
 
     return {
-      DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
+      blockReport, bestBlocker, ideaCandidates, profitIdeas, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, parseItem, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
       detectSlug, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, modPoolTable, familyList,
