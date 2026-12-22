@@ -222,3 +222,41 @@ func TestAheadState(t *testing.T) {
 		t.Error("half a file was accepted")
 	}
 }
+
+func TestPathOfBuildingSaves(t *testing.T) {
+	s, do := testServer(t)
+	s.pobHome = t.TempDir()
+	if _, b := do("GET", "/api/pob", "", nil); !strings.Contains(b, `"found":false`) {
+		t.Fatal(b)
+	}
+	put := func(f, v string) {
+		_ = os.MkdirAll(filepath.Dir(f), 0o755)
+		if err := os.WriteFile(f, []byte(v), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	build := `<?xml version="1.0"?><PathOfBuilding2><Build level="95" className="Duelist" ascendClassName="Master at Arms" viewMode="TREE"/></PathOfBuilding2>`
+	put(filepath.Join(s.pobHome, "Builds", "League", "Main & alt.xml"), build)
+	put(filepath.Join(s.pobHome, "Builds", "notes.txt"), "x")
+	put(filepath.Join(s.pobHome, "Builds", "other.xml"), "<PathOfBuilding/>")
+	put(filepath.Join(s.pobHome, "secret.xml"), build)
+	_, b := do("GET", "/api/pob", "", nil)
+	if !strings.Contains(b, `"level":"95","class":"Master at Arms"`) || !strings.Contains(b, `"total":2`) || strings.Contains(b, "notes") || strings.Contains(b, "secret") {
+		t.Fatal(b)
+	}
+	if c, b := do("GET", "/api/pob/build?file="+url.QueryEscape("League/Main & alt.xml"), "", nil); c != 200 || !strings.Contains(b, "Duelist") {
+		t.Fatal(b)
+	}
+	for _, f := range []string{"../secret.xml", "notes.txt", "other.xml", "/etc/passwd", "gone.xml", ""} {
+		if c, b := do("GET", "/api/pob/build?file="+url.QueryEscape(f), "", nil); c != 400 {
+			t.Errorf("%q was read: %s", f, b)
+		}
+	}
+	// a folder chosen in Path of Building's options wins
+	other := t.TempDir()
+	put(filepath.Join(other, "Moved.xml"), build)
+	put(filepath.Join(s.pobHome, "Settings.xml"), `<PathOfBuilding2><Misc buildPath="`+strings.ReplaceAll(filepath.ToSlash(other), "&", "&amp;")+`/"/></PathOfBuilding2>`)
+	if _, b := do("GET", "/api/pob", "", nil); !strings.Contains(b, "Moved") || strings.Contains(b, "alt") {
+		t.Fatal(b)
+	}
+}

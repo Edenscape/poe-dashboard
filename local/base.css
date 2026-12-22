@@ -28,3 +28,19 @@ button, input, select, textarea { font: inherit; }
 .lc-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none;
   background: #1b222b; border: 1px solid #34d399; color: #e6eaf0; padding: 10px 16px; border-radius: 6px; transition: all .2s; z-index: 50; max-width: 90vw; }
 .lc-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* the player's Path of Building saves (app.js) */
+.pob-box { display: grid; gap: 8px; margin: 0 0 6px; }
+.pob-box:empty { display: none; }
+.pob-h { font-size: 14px; }
+.pob-list { display: grid; gap: 6px; max-height: 340px; overflow: auto; }
+.pob-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; text-align: left; font: inherit; color: inherit; padding: 9px 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; background: rgba(255,255,255,.03); cursor: pointer; overflow-wrap: anywhere; }
+.pob-row span { font-size: 12.5px; opacity: .75; }
+.pob-row:hover, .pob-row:focus-visible, .pob-row.on { border-color: var(--accent, #34d399); }
+.pob-row:disabled { opacity: .6; cursor: default; }
+.pob-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 10px; padding: 12px 18px; }
+.pob-note span { flex: 1 1 260px; }
+.pob-paste > summary { cursor: pointer; color: var(--fg-2, #b9c2cc); margin: 6px 0 10px; }
+.pob-paste.only > summary { display: none; }
+.nj-add > .ob-head, .nj-add > .ob-steps { margin-left: 20px; margin-right: 20px; }
+[data-draw="welcome"] > .nj-setnote { padding-left: 20px; padding-right: 20px; }

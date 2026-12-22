@@ -155,6 +155,7 @@ dash.draw('setup_list', (box) => {
   if (!S) return;
   box.append(make('p', 'nj-sethelp', 'For the deep analysis, once each:'));
   row(S.claude, 'Claude desktop app', S.claude ? 'Installed. Sign in with your own account.' : 'Not found. Install it and sign in with your own account.', 'Get it', () => appOpen('https://claude.ai/download'));
+  if (POB.found !== null) row(POB.found, 'Path of Building', POB.found ? 'Found, with ' + POB.total + (POB.total === 1 ? ' saved build' : ' saved builds') + ' in ' + POB.folder + '. Pick one when you add or update a character. This app only reads that folder.' : 'Not found on this PC, which is fine: paste codes instead. The analysis downloads its own copy.');
   row(S.git, 'Git', S.git ? 'Installed.' : 'Not found. Claude uses it to download Path of Building and poe2brain. If Claude is open, restart it afterwards.', 'Install Git', () => appApi('install', { tool: 'git' }));
   row(S.uv, 'uv', S.uv ? 'Installed.' : 'Not found. It installs Python for the analysis. If Claude is open, restart it afterwards.', 'Install uv', () => appApi('install', { tool: 'uv' }));
   if (S.git && S.uv && S.tools) {
@@ -164,6 +165,116 @@ dash.draw('setup_list', (box) => {
     if (on && !toolsTimer) toolsTimer = setTimeout(() => { toolsTimer = 0; readSetup(); }, 5000);
   }
 });
+
+/* ---------- the player's Path of Building saves (app/pob.go): pick one instead of copying a code ---------- */
+const POB = { found: null, folder: '', builds: [], all: {}, q: {}, pick: null, busy: '', err: {}, note: {} };
+async function readPob() {
+  let r; try { r = await appApi('pob'); } catch (e) { return; }
+  const key = JSON.stringify([r.folder, r.builds]); if (key === POB.key) return;
+  Object.assign(POB, { key, found: r.found, folder: r.folder || '', builds: r.builds || [], total: r.total || 0 });
+  pobDraw(); dash.draw('setup_list'); pobWatch();
+}
+const pobGet = (file) => appApi('pob/build?file=' + encodeURIComponent(file));
+const pobSub = (b) => [b.level ? 'Level ' + b.level : '', b.class || '', b.file.includes('/') ? b.file.slice(0, b.file.lastIndexOf('/')) : '', 'saved ' + ageText(b.at)].filter(Boolean).join(' \u00b7 ');
+// what matters in a save: PoB also rewrites its own stats, open tab and notes, which are not a change to the build
+function pobCore(xml) { return fnv(String(xml).replace(/<PlayerStat\b[^>]*\/>|<FullDPSSkill\b[^>]*\/>|<TreeView\b[^>]*\/>|<Import\b[^>]*\/>|<Notes>[\s\S]*?<\/Notes>|<NotesHTML>[\s\S]*?<\/NotesHTML>/g, '').replace(/ viewMode="[^"]*"/g, '').replace(/\s+/g, ' ').trim()); }
+function pobList(where, current, choose) {
+  const box = make('div', 'pob-box');
+  if (!POB.found || !POB.builds.length) return box;
+  box.append(make('b', 'pob-h', 'Your Path of Building saves'));
+  const q = (POB.q[where] || '').toLowerCase();
+  if (POB.builds.length > 6) {
+    const i = make('input', 'nj-input pob-q'); i.type = 'search'; i.placeholder = 'Find a build'; i.value = POB.q[where] || ''; i.setAttribute('aria-label', 'Find a saved build');
+    i.addEventListener('input', () => { POB.q[where] = i.value; pobDraw(); const n = document.querySelector('[data-pob="' + where + '"] .pob-q'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } });
+    box.append(i);
+  }
+  const hit = POB.builds.filter((b) => !q || (b.file + ' ' + (b.class || '')).toLowerCase().includes(q)), show = POB.all[where] || q ? hit : hit.slice(0, 5);
+  const ul = make('div', 'pob-list');
+  show.forEach((b) => {
+    const r = make('button', 'pob-row' + (b.file === current ? ' on' : '')); r.type = 'button'; r.disabled = !!POB.busy;
+    r.append(make('b', null, b.name), make('span', null, (POB.busy === b.file ? 'Reading\u2026' : pobSub(b)) + (b.file === current ? ' \u00b7 this character' : '')));
+    r.addEventListener('click', () => choose(b)); ul.append(r);
+  });
+  if (!hit.length) ul.append(make('p', 'pg-note', 'No saved build matches that.'));
+  box.append(ul);
+  if (hit.length > show.length) { const m = make('button', 'pg-btn', 'Show all ' + hit.length); m.type = 'button'; m.addEventListener('click', () => { POB.all[where] = true; pobDraw(); }); box.append(m); }
+  const e = make('p', POB.err[where] ? 'pg-bad' : 'pg-note', POB.err[where] || 'Read from the file as you last saved it. If your gear has changed in game, import the character again in Path of Building and save first.');
+  e.setAttribute('aria-live', 'polite'); box.append(e);
+  return box;
+}
+async function pobTake(where, b, use) {
+  POB.busy = b.file; POB.err[where] = ''; pobDraw();
+  try { await use((await pobGet(b.file)).xml); } catch (e) { POB.err[where] = (e && e.message) || 'That build could not be read.'; }
+  POB.busy = ''; pobDraw();
+}
+async function pobAdd(b) {
+  await pobTake('add', b, async (xml) => {
+    await upRead(xml);
+    if (UP.step !== 2) return;            // upRead shows why
+    POB.pick = { file: b.file, code: UP.code };
+    const nm = upEl('up-name'); if (nm && !/^unnamed build/i.test(b.name)) nm.value = b.name.slice(0, 60);
+  });
+}
+async function pobUpdate(b) {
+  const M = metaRow(); if (!M || M.id === 'main') return;
+  await pobTake('code', b, async (xml) => {
+    const db = await claude.use('db'); await db.doc(CHAR_PATH + M.id).update({ pob_file: b.file });
+    delete POB.note[M.id];
+    const t = document.querySelector('#code-in'), s = document.querySelector('#code-save'); if (!t || !s) throw new Error('This page is still loading. Try again.');
+    t.value = xml; s.click();             // the normal Save and analyse, with the file's text in place of a pasted code
+  });
+}
+function pobDraw() {
+  const cur = (rowsOf('uploads') || []).find((x) => x.id === activeChar()) || {};
+  document.querySelectorAll('[data-pob="add"]').forEach((e) => e.replaceChildren(pobList('add', '', pobAdd)));
+  document.querySelectorAll('[data-pob="code"]').forEach((e) => e.replaceChildren(pobList('code', cur.pob_file || '', pobUpdate)));
+  const has = !!(POB.found && POB.builds.length);
+  document.querySelectorAll('.pob-or').forEach((e) => { e.hidden = !has; });
+  document.querySelectorAll('.pob-paste').forEach((e) => { e.classList.toggle('only', !has); if (!has) e.open = true; else if (!e.dataset.set) { e.dataset.set = '1'; e.open = false; } });
+}
+// a character that came from a file: offer the file again once it is saved with real changes
+async function pobWatch() {
+  if (POB.watching) return; POB.watching = true;
+  try {
+    for (const c of rowsOf('uploads') || []) {
+      const b = c.pob_file && POB.builds.find((x) => x.file === c.pob_file), had = Date.parse(c.code_at || c.added_at || 0) || 0;
+      const n = POB.note[c.id];
+      if (!b || Date.parse(b.at) <= had) { delete POB.note[c.id]; continue; }
+      if (n && n.at === b.at && n.code === c.code) continue;
+      let changed = false; try { changed = pobCore((await pobGet(b.file)).xml) !== pobCore(await decodeBuild(c.code)); } catch (e) { continue; }
+      POB.note[c.id] = { at: b.at, code: c.code, changed, b };
+    }
+  } finally { POB.watching = false; }
+  dash.draw('pob_note');
+}
+dash.draw('pob_note', (el) => {
+  el.replaceChildren(); const id = activeChar(), n = id && POB.note[id];
+  const row = id && (rowsOf('uploads') || []).find((x) => x.id === id), st = row && (row.analysis || {}).status;
+  if (!n || !n.changed || POB.hidden === id + n.at || st === 'running' || st === 'requested') return;
+  const p = make('div', 'nj-panel pob-note'); p.append(make('span', null, 'You saved \u201c' + n.b.name + '\u201d in Path of Building ' + ageText(n.at) + ', and it has changed.'));
+  const go = make('button', 'pg-btn nj-analyse', 'Update and analyse'), no = make('button', 'pg-btn', 'Not now'); go.type = no.type = 'button';
+  go.addEventListener('click', () => { go.disabled = true; pobUpdate(n.b).then(() => dash.draw('pob_note')); });
+  no.addEventListener('click', () => { POB.hidden = id + n.at; dash.draw('pob_note'); });
+  p.append(go, no); el.append(p);
+});
+{ // places on the page
+  const slot = (w) => { const d = make('div'); d.dataset.pob = w; return d; }, or = (t) => { const p = make('p', 'ob-or pob-or'); p.hidden = true; p.append(make('span', null, t)); return p; };
+  const pane = document.querySelector('[data-obpane="1"]');
+  if (pane) {                             // with saves to pick from, pasting folds away; without, it is all there is
+    const d = make('details', 'pob-paste'), msg = pane.querySelector('[data-draw="up_msg"]'); d.open = true;
+    d.append(make('summary', null, 'Paste a code or choose a file instead'), ...[...pane.childNodes].filter((n) => n !== msg));
+    pane.append(slot('add')); if (msg) pane.append(msg); pane.append(d);
+  }
+  const t = document.querySelector('#code-in'); if (t) t.before(slot('code'), or('or paste a code'));
+}
+document.querySelectorAll('#up-save').forEach((b) => b.addEventListener('click', async () => {
+  const k = POB.pick; if (!k || k.code !== UP.code) return;
+  for (let i = 0; i < 100 && !(UP.step === 3 && UP.id); i++) { await new Promise((r) => setTimeout(r, 100)); if (UP.saveErr) return; }
+  if (UP.step === 3 && UP.id) { const db = await claude.use('db'); await db.doc(CHAR_PATH + UP.id).update({ pob_file: k.file }); POB.pick = null; }
+}, true));
+document.querySelectorAll('#add-toggle, #code-open').forEach((b) => b.addEventListener('click', () => { POB.err = {}; readPob(); pobDraw(); }));
+let pobChars = ''; dash.onData(() => { const k = activeChar() + JSON.stringify((rowsOf('uploads') || []).map((x) => [x.id, x.pob_file, x.code_at])); if (k !== pobChars) { pobChars = k; pobDraw(); pobWatch(); } });
+readPob(); window.addEventListener('focus', readPob); setInterval(() => { if (!document.hidden) readPob(); }, 15000);
 
 /* ---------- updates ---------- */
 function checkUpdate() {
@@ -220,7 +331,7 @@ dash.draw('welcome', (el) => {
   if (!show) return;
   el.append(make('h2', 'pg-h2', 'Welcome'), make('p', 'nj-setnote', 'This dashboard starts empty. Your characters are saved on this PC only.'));
   const ol = make('ol', 'nj-welcome-steps');
-  [['Add a character', 'Press Add a character and paste your Path of Building code (Import/Export Build, then Generate, then Copy).'],
+  [['Add a character', 'Press Add a character and pick one of your Path of Building saves, or paste a code (Import/Export Build, then Generate, then Copy).'],
     ['Analyse', 'The basic check runs straight away: Path of Building\u2019s own numbers, resistance and attribute checks, Spirit and upgrade searches.'],
     ['Go deeper (optional)', 'One button hands the build to your own Claude, and the result loads here by itself.'],
     ['Set your budget', 'In Settings, so trade searches are capped at what you want to spend.']].forEach(([h, d]) => { const li = document.createElement('li'); li.append(make('b', null, h + ': '), d); ol.append(li); });

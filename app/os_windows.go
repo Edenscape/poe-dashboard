@@ -176,3 +176,31 @@ func installTool(name string) error {
 	}
 	return windows.ShellExecute(0, ptr("open"), ptr("cmd.exe"), ptr("/k winget install --id "+id+" -e --source winget"), nil, windows.SW_SHOWNORMAL)
 }
+
+// pobPlaces: where Path of Building (PoE2) keeps its settings and builds. Installed, that is the Documents folder, which
+// Windows may have moved to OneDrive or another drive; unpacked to a folder (portable), it is that folder.
+func pobPlaces() []string {
+	var out []string
+	if d, err := windows.KnownFolderPath(windows.FOLDERID_Documents, 0); err == nil {
+		out = append(out, filepath.Join(d, pobData))
+	}
+	if h, err := os.UserHomeDir(); err == nil {
+		out = append(out, filepath.Join(h, "Documents", pobData), filepath.Join(h, "OneDrive", "Documents", pobData))
+	}
+	const app = "Path of Building Community (PoE2)"
+	for _, k := range []string{"APPDATA", "LOCALAPPDATA", "ProgramFiles", "ProgramFiles(x86)"} {
+		if b := os.Getenv(k); b != "" {
+			out = append(out, filepath.Join(b, app), filepath.Join(b, "Programs", app))
+		}
+	}
+	for _, d := range []string{"C:", "D:", "E:", "F:"} {
+		out = append(out, d+`\`+app, d+`\Games\`+app)
+	}
+	return out
+}
+
+func onlineOnly(st os.FileInfo) bool {
+	const offline, onOpen, onRead = 0x1000, 0x40000, 0x400000 // FILE_ATTRIBUTE_OFFLINE, _RECALL_ON_OPEN, _RECALL_ON_DATA_ACCESS
+	a, ok := st.Sys().(*syscall.Win32FileAttributeData)
+	return ok && a.FileAttributes&(offline|onOpen|onRead) != 0
+}

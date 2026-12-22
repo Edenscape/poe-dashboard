@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"syscall"
 	"time"
 )
@@ -49,3 +50,12 @@ func runWindow(s *server, start, _ string) {
 		time.Sleep(10 * time.Second)
 	}
 }
+
+func pobPlaces() []string {
+	h, _ := os.UserHomeDir()
+	if p := os.Getenv("POE2_DASHBOARD_POB"); p != "" { // tests
+		return []string{p}
+	}
+	return []string{filepath.Join(h, "Documents", pobData)}
+}
+func onlineOnly(os.FileInfo) bool { return false }

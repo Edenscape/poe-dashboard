@@ -12,6 +12,12 @@ def api(path, body=None):
     r = urllib.request.Request(base + '/api/' + path, data=json.dumps(body).encode() if body is not None else None, headers={'Content-Type': 'application/json', 'Origin': base})
     return json.loads(web.open(r, timeout=60).read())
 R = json.load(open(os.path.join(HERE, 'test_request.json'), encoding='utf-8')); t = time.time(); seen = None
+if os.name == 'nt':   # a Path of Building save where Path of Building puts it
+    import base64, urllib.parse, zlib
+    d = os.path.join(os.path.expanduser('~'), 'Documents', 'Path of Building (PoE2)', 'Builds', 'Test'); os.makedirs(d, exist_ok=True)
+    open(os.path.join(d, 'My warrior.xml'), 'w', encoding='utf-8').write(zlib.decompress(base64.urlsafe_b64decode(R['code'])).decode())
+    p = api('pob'); print('saves', p); assert p['found'] and p['builds'][0]['file'] == 'Test/My warrior.xml'
+    assert 'PathOfBuilding2' in api('pob/build?file=' + urllib.parse.quote(p['builds'][0]['file']))['xml']
 print('setup', api('setup'))
 try: print('started', {k: v for k, v in api('deep', {'id': R['id'], 'name': R['name'], 'request': R}).items() if k in ('ahead', 'opened')})
 except Exception as e: print('no answer (Windows may be asking what to open claude:// links with):', e)

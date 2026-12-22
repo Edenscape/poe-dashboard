@@ -126,6 +126,7 @@ def main():
     # an update notice above the character list, and the deep-analysis box under a character's header
     body = body.replace('<div class="nj-view on" id="view-home" data-view="home">', '<div class="nj-view on" id="view-home" data-view="home">\n    <div class="lc-update nj-off" data-draw="lc_update" role="status"></div>', 1)
     body = body.replace('<div class="an-wrap" id="an-progress"', '<div class="lc-deepwrap" data-draw="lc_deep" data-source="uploads"></div>\n  <div class="an-wrap" id="an-progress"', 1)
+    if a.app: body = body.replace('<div class="lc-deepwrap"', '<div class="lc-deepwrap" data-draw="pob_note" data-source="uploads"></div>\n  <div class="lc-deepwrap"', 1)
     body = body.replace('<span class="nj-log-title">Your own copy of this dashboard</span>', '<span class="nj-log-title">Updates and backup</span>')
     body = re.sub(r'<p class="pg-sub">The analysis runs the build through Path of Building and every poe2brain module[^<]*</p>',
                   '<p class="pg-sub">Analyse runs the basic check here at once: Path of Building&rsquo;s own numbers, resistance, attribute and Spirit checks, and trade searches within your divine budget. '
@@ -133,7 +134,7 @@ def main():
     body = body.replace('Save and analyse saves it and opens a Claude chat with the analysis request written: just send it.', 'Save and analyse saves it and runs the basic check.')
     body = body.replace('Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything.', 'Reloads the saved data behind this page (characters, analysis results, prices). It does not re-analyse anything.')
     body = body.replace('Once you save it, anyone who can open this dashboard can see the character.', 'It is saved on this PC only.')
-    if a.app: body = body.replace('The code is read in your browser. ', '')
+    if a.app: body = body.replace('The code is read in your browser. ', '').replace('</span>Copy the build</li>', '</span>Choose the build</li>')
     for need in ['data-draw="lc_update"', 'data-draw="lc_deep"', 'src="local.js"', 'Updates and backup']:
         if need not in body: raise SystemExit('index.html changed: could not place ' + need)
     html = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'

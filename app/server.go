@@ -31,6 +31,8 @@ type server struct {
 	lastSeen      atomic.Int64
 	home          string // where the analysis keeps its working files (tests set it)
 	noAhead       bool   // tests: start nothing
+	pob           pobCache
+	pobHome       string // tests: Path of Building\'s own folder
 	aheadMu       sync.Mutex
 	aheadRun      map[string]*exec.Cmd // the measuring the app does itself, per character ("" = getting the tools ready)
 	updateMu      sync.Mutex
@@ -171,6 +173,10 @@ func (s *server) api(r *http.Request) (any, error) {
 			return nil, err
 		}
 		return M{"ok": true}, installTool(b.Tool)
+	case "GET /api/pob": // the player's Path of Building saves (pob.go)
+		return s.pobList(), nil
+	case "GET /api/pob/build":
+		return s.pobRead(r.URL.Query().Get("file"))
 	case "GET /api/update":
 		return s.checkUpdate()
 	case "POST /api/update":
