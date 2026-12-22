@@ -14,6 +14,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 )
 
 func testServer(t *testing.T) (*server, func(method, path, body string, edit func(*http.Request)) (int, string)) {
@@ -161,5 +162,46 @@ func TestUpdateChecks(t *testing.T) {
 		if newer(c.a, c.b) != c.n {
 			t.Error(fmt.Sprint(c))
 		}
+	}
+}
+
+// Claude's own times are not trusted, and a long step counts as alive while its files keep changing.
+func TestProgressShowsRealActivity(t *testing.T) {
+	s, do := testServer(t)
+	s.home = t.TempDir()
+	do("POST", "/api/deep", `{"id":"abc","name":"n","request":{"id":"abc"}}`, nil)
+	dir := filepath.Join(s.work, "analyses", "abc")
+	old := time.Now().Add(-30 * time.Minute)
+	if err := os.WriteFile(filepath.Join(dir, "progress.json"), []byte(`{"stage":"poe2brain modules","step":2,"steps":4,"started_at":"2020-01-01T00:00:00Z","updated_at":"2020-01-01T00:00:00Z"}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for f, at := range map[string]time.Time{"request.json": old, "progress.json": old.Add(2 * time.Minute)} {
+		if err := os.Chtimes(filepath.Join(dir, f), at, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	quiet := func() (time.Duration, float64) {
+		_, b := do("GET", "/api/deep", "", nil)
+		var r struct {
+			Analyses []struct{ Progress map[string]any }
+		}
+		if err := json.Unmarshal([]byte(b), &r); err != nil || len(r.Analyses) != 1 {
+			t.Fatal(b)
+		}
+		at, err := time.Parse(time.RFC3339, r.Analyses[0].Progress["updated_at"].(string))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return time.Since(at), r.Analyses[0].Progress["checks"].(float64)
+	}
+	if q, n := quiet(); q < 27*time.Minute || q > 30*time.Minute || n != 0 {
+		t.Errorf("stuck run: quiet %v, %v checks", q, n)
+	}
+	mods := filepath.Join(s.home, "poe2-analysis", "runs", "abc", "mods")
+	_ = os.MkdirAll(mods, 0o755)
+	_ = os.WriteFile(filepath.Join(mods, "audit.json"), []byte("{}"), 0o644)
+	_ = os.WriteFile(filepath.Join(mods, "_index.json"), []byte("{}"), 0o644)
+	if q, n := quiet(); q > time.Minute || n != 1 {
+		t.Errorf("working run: quiet %v, %v checks", q, n)
 	}
 }

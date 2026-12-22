@@ -28,6 +28,7 @@ type server struct {
 	version, repo string
 	host, key     string
 	lastSeen      atomic.Int64
+	home          string // where the analysis keeps its working files (tests set it)
 	updateMu      sync.Mutex
 	quit          func() // closes the window (set by runWindow)
 }
@@ -357,13 +358,76 @@ func (s *server) deepList() any {
 			}
 		}
 		if b, err := os.ReadFile(filepath.Join(dir, "progress.json")); err == nil && len(b) < 1<<16 && json.Valid(trimBOM(b)) {
-			row["progress"] = json.RawMessage(trimBOM(b))
+			row["progress"] = s.realProgress(dir, trimBOM(b))
 		}
 		if row["result"] != "none" || row["progress"] != nil {
 			list = append(list, row)
 		}
 	}
 	return M{"analyses": list}
+}
+
+// realProgress keeps Claude's stage but not its times: it has no reliable clock, and it only writes at the start of a stage.
+// The run counts as alive for as long as its working files keep changing, so a long step does not look like a dead one.
+func (s *server) realProgress(dir string, b []byte) any {
+	var p M
+	if json.Unmarshal(b, &p) != nil || p == nil {
+		return json.RawMessage(b)
+	}
+	req, err := os.Stat(filepath.Join(dir, "request.json"))
+	if err != nil {
+		return p
+	}
+	start, last, checks := req.ModTime(), req.ModTime(), 0
+	seen := func(t time.Time) {
+		if t.After(last) {
+			last = t
+		}
+	}
+	if st, err := os.Stat(filepath.Join(dir, "progress.json")); err == nil {
+		seen(st.ModTime())
+	}
+	walk := func(root string, depth int, each func(string, fs.FileInfo)) {
+		n := 0
+		_ = filepath.WalkDir(root, func(f string, d fs.DirEntry, err error) error {
+			if n++; n > 6000 {
+				return fs.SkipAll
+			}
+			if err != nil {
+				return nil
+			}
+			rel, _ := filepath.Rel(root, f)
+			if d.IsDir() {
+				if name := d.Name(); f != root && (strings.Count(rel, string(filepath.Separator))+1 >= depth || name == "poe2brain" || name == "pob" || name == ".git") {
+					return fs.SkipDir
+				}
+				return nil
+			}
+			if st, err := d.Info(); err == nil && st.ModTime().After(start) {
+				seen(st.ModTime())
+				if each != nil {
+					each(rel, st)
+				}
+			}
+			return nil
+		})
+	}
+	walk(dir, 3, nil)
+	home := s.home
+	if home == "" {
+		home, _ = os.UserHomeDir()
+	}
+	// engine.py's folder (logs, and one folder per run with a JSON per finished check) and Path of Building's setup
+	walk(filepath.Join(home, "poe2-analysis"), 5, func(rel string, _ fs.FileInfo) {
+		if strings.HasSuffix(rel, ".json") && filepath.Base(filepath.Dir(rel)) == "mods" && !strings.HasPrefix(filepath.Base(rel), "_") {
+			checks++
+		}
+	})
+	walk(filepath.Join(home, ".cache", "poe2brain"), 3, nil)
+	p["started_at"] = start.UTC().Format(time.RFC3339)
+	p["updated_at"] = last.UTC().Truncate(20 * time.Second).Format(time.RFC3339)
+	p["checks"] = checks
+	return p
 }
 
 func trimBOM(b []byte) []byte { return bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")) } // PowerShell adds one

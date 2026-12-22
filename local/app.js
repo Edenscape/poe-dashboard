@@ -82,13 +82,13 @@ function deepBox(id) {
   if (D && D.step === 'basic') { box.append(make('p', 'pg-note', 'Running the basic check\u2026')); return box; }
   if (APP_STATE.bad[id]) box.append(make('p', 'pg-bad', APP_STATE.bad[id] + ' Ask Claude, in the same chat, to check result.json and write it again. It loads here when it is fixed.'));
   if (st === 'running') {
-    box.append(make('p', 'pg-note', 'Claude is running the deep analysis. The result loads here by itself; you can close this window and come back.'));
+    box.append(make('p', 'pg-note', 'Claude is running the deep analysis. The result loads here by itself; you can close this window and come back. If Claude asks to allow a step, it waits until you do.'));
     return box;
   }
   if (st === 'requested') {
     box.append(make('h3', 'pg-h3', 'Now press Send in Claude'));
     const ol = make('ol', 'lc-steps');
-    ['Claude has opened with the message written. If it asks about the \u201cPoE2 Dashboard\u201d folder, allow it.', 'Press Send, and allow the steps Claude asks about.', 'Leave it running. Progress and the result show here by themselves.'].forEach((t) => ol.append(make('li', null, t)));
+    ['Claude has opened with the message written. If it asks about the \u201cPoE2 Dashboard\u201d folder, allow it.', 'Press Send, and allow the steps Claude asks about.', 'Keep an eye on that chat for the first few minutes: it pauses until you allow a step. Progress and the result show here by themselves.'].forEach((t) => ol.append(make('li', null, t)));
     box.append(ol);
     btns.append(btn('Open Claude again', () => appApi('deep/open', { id, name: row.name || '' })));
     const s = APP_STATE.sent[id];
@@ -101,7 +101,7 @@ function deepBox(id) {
   else if (D && D.kept) box.append(make('p', 'pg-note', 'This build has not changed since its deep analysis, so that analysis stays. Run it again for fresh prices or a new budget.'));
   else if (D) box.append(make('p', 'pg-good', 'Basic check done: the page now shows the Path of Building numbers, the checks and rule-based upgrades.'));
   box.append(make('h3', 'pg-h3', 'Deep analysis with Claude'));
-  box.append(make('p', 'pg-sub', 'For measured gains, boss numbers, passive and support picks and Lineage gems, your own Claude runs the build through Path of Building and every poe2brain module. It takes about 10\u201315 minutes on your PC, and the result loads here by itself.'));
+  box.append(make('p', 'pg-sub', 'For measured gains, boss numbers, passive and support picks and Lineage gems, your own Claude runs the build through Path of Building and every poe2brain module. It takes about 10\u201315 minutes on your PC, longer the first time while it sets up, and the result loads here by itself.'));
   btns.append(btn('Run the deep analysis', () => appDeepStart(id), true));
   box.append(btns, msg);
   if (!((dash.data('budget').data || [])[0] || {}).div) box.append(make('p', 'pg-note', 'No divine budget is set yet. Set it in Settings first, or Claude will ask you for one.'));

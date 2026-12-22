@@ -210,10 +210,15 @@ function progBar(status, p, id) {
   fill.style.width = Math.max(3, frac * 100) + '%';
   bar.setAttribute('aria-valuenow', String(Math.round(frac * 100))); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
   const left = step > 0 && el > 5 ? el / step * (steps - step) : (p && p.eta_s ? Math.max(0, p.eta_s - el) : null);
-  line.append(make('b', null, (p && p.stage) || 'Analysing'), ' \u00b7 step ' + step + ' of ' + steps + ' \u00b7 ' + mmss(el) + ' elapsed' + (left != null ? ' \u00b7 about ' + Math.max(1, Math.round(left / 60)) + ' min left' : ''));
+  line.append(make('b', null, (p && p.stage) || 'Analysing'), (p && p.checks ? ' \u00b7 ' + p.checks + (p.checks === 1 ? ' check done' : ' checks done') : '') + ' \u00b7 step ' + step + ' of ' + steps + ' \u00b7 ' + mmss(el) + ' elapsed' + (left != null && now - tu < 3e5 ? ' \u00b7 about ' + Math.max(1, Math.round(left / 60)) + ' min left' : ''));
   box.append(line, bar);
-  if ((now - tu) / 60000 > 15) {
-    box.append(make('div', 'an-stale', 'No progress for ' + Math.round((now - tu) / 60000) + ' minutes: the run may have stopped. Press Analyse again to restart it, or clear it.'));
+  const quiet = Math.round((now - tu) / 60000);
+  // the desktop app knows when the run last did anything, and the usual reason for silence is a question waiting in Claude
+  if (window.LOCAL_APP && quiet > 5) {
+    box.append(make('div', 'an-stale', 'Nothing new for ' + quiet + ' minutes. Look at the chat in the Claude app: it may be waiting for you to allow a step or answer a question. If it has stopped, type \u201ccontinue\u201d there. Do not press Analyse again unless you want to start over.'));
+    if (canCancel && quiet > 15) { const row = make('div', 'an-actions'); row.append(cancelBtn(id, 'Clear the stopped run')); box.append(row); }
+  } else if (quiet > 15) {
+    box.append(make('div', 'an-stale', 'No progress for ' + quiet + ' minutes: the run may have stopped. Check that Claude chat first: it may be waiting for you to allow a step. Press Analyse again to restart it, or clear it.'));
     if (canCancel) { const row = make('div', 'an-actions'); row.append(cancelBtn(id, 'Clear the stopped run')); box.append(row); }
   }
   return box;
