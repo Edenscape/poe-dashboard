@@ -1,7 +1,7 @@
 {
- "version": "2026.12.22.3",
+ "version": "2026.12.22.4",
  "date": "22 Dec 2026",
- "notes": "Pick your Path of Building saves instead of copying codes, and update a character in one click after you save. Faster deep analysis: the app downloads its tools and measures your build by itself while Claude starts.",
+ "notes": "Crafting fix: essences, alloys and desecrated mods now count for what they really roll, so plans no longer promise +4 or +5 skill levels from an essence that gives +3. Each kind of + skill level has its own tiers.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

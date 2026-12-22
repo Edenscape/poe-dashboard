@@ -241,9 +241,10 @@ Unrevealed Prefix Modifier (desecrated)
   const pctf = (p, d) => p == null ? '—' : (p * 100).toFixed(d == null ? (p < 0.1 ? 1 : 0) : d) + '%';
   const divIn = id => { const el = $(id); return el ? parseAmt(el.value) : null; };
   const nameOf = (fam, slug) => {
-    const f = ENG.familyList(slug, 82).find(x => x.fam === fam); if (!f) return fam;
-    const t = f.tiers[0]; const first = (t.txt || fam).split(/\n|;/)[0];
-    return first.replace(/\([^)]*\)/g, '#').replace(/^\+/, '').replace(/\s+/g, ' ').trim();
+    const L = ENG.familyList(slug, 82), f = L.find(x => x.fam === fam); if (!f) return fam;
+    const parts = x => (x.tiers[0].txt || x.fam).split(/\n|;/).map(s => s.replace(/\([^)]*\)/g, '#').replace(/^\+?\d+(?= to Level)/, '#').replace(/^\+/, '').replace(/\s+/g, ' ').trim()), p = parts(f);
+    // a two-line mod that starts like another one is named in full
+    return p.length > 1 && L.some(x => x !== f && parts(x)[0] === p[0]) ? p.join(' + ') : p[0];
   };
   const BOSS_LABEL = { ulaman: 'Sovereign (Ulaman)', amanamu: 'Liege (Amanamu)', kurgal: 'Blackblooded (Kurgal)' };
   const sideTag = s => s === 'prefix' ? '<span class="side-p">prefix</span>' : '<span class="side-s">suffix</span>';
@@ -362,6 +363,8 @@ Unrevealed Prefix Modifier (desecrated)
         ${lk ? `<div class="sd bad-t">${esc(textOf(lk))} is in the way: only one mod of this kind fits, so it has to come off first</div>` : ''}${(f && f.desecOnly) || have ? `<div class="sd">${f && f.desecOnly ? 'Desecrated pool, boss ' + esc(f.boss || '?') : ''}${f && f.desecOnly && have ? ' · ' : ''}${have ? '<span class="good-t">Already on the item</span>' : ''}</div>` : ''}</div>`;
     });
     if (!S.targets.length) h = '<p class="note">Add the mods the finished item should have.</p>';
+    { const L = S.targets.map(t => ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === t.fam)).filter(Boolean);
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (L[i] !== L[j] && [...L[i].groups].some(g => L[j].groups.has(g))) h += `<p class="note bad-t">${esc(nameOf(L[i].fam, STATE.slug))} and ${esc(nameOf(L[j].fam, STATE.slug))} cannot be on one item together: remove one.</p>`; }
     v.innerHTML = h; renderIdeas();
     NOFIT = S.targets.length ? null : 'No wanted mod fits this item as it stands.'; queueReroll();
     renderLinks();
@@ -427,7 +430,8 @@ Unrevealed Prefix Modifier (desecrated)
   const rangeTxt = t => String(t || '').replace(/\n/g, ' / ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2');
   const shortGoal = t => goalName(t).replace(/ \u2014 need .*$/, '').replace(/ \((T1|T\d+ or better)\)$/, '').replace(/; /g, ' with ');
   /** What an essence or alloy adds to this item, in words. */
-  function forcedTxt(name) { const op = ENG.OPS.get(name); let m = null; try { m = op && ENG.forcedMod(STATE, op); } catch (e) { m = null; } return m ? rangeTxt(m.txt) : 'its own mod'; }
+  function forcedAll(name) { const op = ENG.OPS.get(name); try { return op ? ENG.forcedOptions(STATE.slug, op) : []; } catch (e) { return []; } }
+  function forcedTxt(name) { const L = forcedAll(name); return L.length ? L.map(m => rangeTxt(m.txt)).join(' or ') : 'its own mod'; }
   /** What one omen does, plus when it applies if the route switches between two of them. */
   function omenLine(n, kind) {
     const alt = kind && kind.length > 1, side = /Sinistral/.test(n) ? 'prefix' : 'suffix';
@@ -440,11 +444,11 @@ Unrevealed Prefix Modifier (desecrated)
     const T = PoE2Craft.TIER_NAMES, L = []; np = np || {}; let k = '';
     const used = x => !U || ENG.useOf(U, x), did = op => !U || !U.k.open || !!U.k.open.ops[op];
     const push = o => L.push(Object.assign({ k, omens: [] }, o));
-    const miss = ENG.missingTargets(state, TARGETS), sure = [p.opener && p.opener.startsWith('ess:') ? p.opener.slice(4) : null, p.forcedOp].filter(Boolean).map(n => (ENG.forcedMod(state, ENG.OPS.get(n)) || {}).id);
+    const miss = ENG.missingTargets(state, TARGETS), sure = [p.opener && p.opener.startsWith('ess:') ? p.opener.slice(4) : null, p.forcedOp].filter(Boolean).map(forcedAll).filter(L => L.length === 1).map(L => L[0].id);
     // a mod an essence or alloy guarantees is not something to look for in the random steps
     const rest = miss.filter(t => !sure.some(i => t.ids.has(i))), list = (rest.length ? rest : miss).map(shortGoal).join(' or ');
     const om = l => (l || []).map(n => omenLine(n, l)), junkEx = 'a mod you do not want';
-    const ess = op => ({ slot: true, gets: `Adds ${forcedTxt(op)}, guaranteed` });
+    const ess = op => ({ slot: true, gets: forcedAll(op).length > 1 ? `Adds one of these at random: ${forcedTxt(op)}` : `Adds ${forcedTxt(op)}, guaranteed` });
     k = 'open';
     if (state.rarity === 'normal' || state.rarity === 'magic') {
       const es = p.opener && p.opener.startsWith('ess:') ? p.opener.slice(4) : null;
@@ -568,6 +572,22 @@ Unrevealed Prefix Modifier (desecrated)
       if (fromUser === true && window.matchMedia('(max-width:980px)').matches) { try { $('#verdict').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* ignore */ } }
     } catch (e) { $('#plan-note').textContent = 'Planner error: ' + e.message; console.error(e); }
     btn.disabled = false; setTimeout(() => { if (my === runId) setProgress(0); }, 800);
+  }
+
+  /** An essence or alloy that guarantees a wanted mod, but a tier or two short of what was asked: worth knowing before gambling. */
+  function nearEssence() {
+    const kind = STATE.rarity === 'rare' ? 'perfect_essence_or_alloy' : 'regular_essence', out = [], fl = ENG.familyList(STATE.slug, STATE.ilvl);
+    for (const t of ENG.missingTargets(STATE, TARGETS)) {
+      let best = null;
+      for (const o of ENG.OPS.values()) {
+        if (o.kind !== kind || !o.forced || !o.forced[STATE.slug] || ENG.price(o.name) == null) continue;
+        const L = ENG.forcedOptions(STATE.slug, o); if (L.length !== 1) continue;
+        const m = L[0], tier = m.fam === t.fam ? m.tier : m.also && m.also[t.fam];
+        if (tier && tier > t.maxTier && tier <= t.maxTier + 2 && (!best || tier < best.tier)) best = { o, m, tier };
+      }
+      if (best && fl.some(f => f.fam === t.fam)) out.push(`<p class="note"><b>${esc(best.o.name)}</b> cannot reach ${esc(shortGoal(t))}. It adds ${esc(rangeTxt(best.m.txt))}, which counts as T${best.tier}. If that is enough, set this target to T${best.tier} for a surer plan.</p>`);
+    }
+    return out.join('');
   }
 
   /** One line above the odds when Craft of Exile has no figures of its own for this item. */
@@ -890,6 +910,7 @@ Unrevealed Prefix Modifier (desecrated)
       if (out.length) altLine = `<details class="alt"><summary>Omen and Forgemark routes</summary><p class="note alt-line">${out.join('<br>')}</p></details>`;
     })();
     if (goalLine) h += goalLine;
+    if (STATE && TARGETS.length) h += nearEssence();
     h += slotNote();
     if (STATE) h += basisNote(STATE.slug, TARGETS);
     const FIRST = 3;   // the rest wait behind "more routes"
@@ -1120,7 +1141,7 @@ Unrevealed Prefix Modifier (desecrated)
   /** A pasted item right after an essence step: mark that mod when the copied text does not. */
   function tagUsed(text) {
     const op = (TRK.next || {}).op; if (!ENG.isEssence(op) || /crafted/i.test(text)) return text;
-    const f = ENG.forcedMod(STATE, ENG.OPS.get(op)), x = f && ENG.parseItem(text).mods.find(y => y.m && y.m.id === f.id);
+    const f = forcedAll(op).map(m => m.id), x = f.length && ENG.parseItem(text).mods.find(y => y.m && f.includes(y.m.id));
     return x ? tagCrafted(text, x.text) : text;
   }
   function trkPick(kind) {
@@ -1651,7 +1672,9 @@ Unrevealed Prefix Modifier (desecrated)
     /** Where a mod family sits in the wanted list for this kind of item (lower is better; Infinity = not wanted). */
     function demandRank(f, kind) {
       const L = DEMAND[kind] || DEMAND.other, txt = String((f.tiers[0] && f.tiers[0].txt) || '').toLowerCase().replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim();
-      for (let i = 0; i < L.length; i++) if (L[i].test(txt)) return i;
+      // + skill levels come in kinds; only one fits on an item, so the ones more builds use go first
+      const kindOf = /to level of all/.test(txt) ? [/all (attack )?skills|all spell/, /melee/, /projectile/, /minion/].findIndex(x => x.test(txt)) : 0;
+      for (let i = 0; i < L.length; i++) if (L[i].test(txt)) return i + 0.1 * (kindOf < 0 ? 4 : kindOf);
       return Infinity;
     }
     /** Fill the targets for a freshly pasted item: keep the wanted mods it already has (at their tier), then add the two
@@ -1706,7 +1729,10 @@ Unrevealed Prefix Modifier (desecrated)
         still has room for, at the loosest tier that meets the search's minimum; then the mods most wanted on this kind of item
         (DEMAND, best first); failing that, life, then the most common mod. strict: only character wants and wanted mods. */
     function addModPick(strict) {
-      const fams = ENG.familyList(STATE.slug, STATE.ilvl).filter(f => !f.desecOnly && !S.targets.some(t => t.fam === f.fam) && !STATE.mods.some(x => x.m && x.m.fam === f.fam));
+      const every = ENG.familyList(STATE.slug, STATE.ilvl), taken = new Set(); // one mod of a group per item
+      for (const x of STATE.mods) if (x.m) for (const g of x.m.fams) taken.add(g);
+      for (const t of S.targets) { const f = every.find(y => y.fam === t.fam); if (f) for (const g of f.groups) taken.add(g); }
+      const fams = every.filter(f => !f.desecOnly && !S.targets.some(t => t.fam === f.fam) && ![...f.groups].some(g => taken.has(g)));
       const rar = STATE.rarity, b = STATE.base || {};
       // every plan takes a normal or magic item to rare first (Alchemy or Regal), so the room is the rare's
       const cap = { prefix: b.mp, suffix: b.ms };

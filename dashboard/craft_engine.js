@@ -61,6 +61,51 @@
       G[slug] = { cls: sg.cls, classes: sg.classes, cat: sg.cat || null, bases: new Map(), pools: { normal: [], essence: [], perfect_essence: [], desecrated: [] }, byId: new Map(), spawnCache: new Map(), loaded: false };
     }
     for (const b of DATA.bases) { const g = G[b.s]; if (g) g.bases.set(b.n, b); }
+    /* What a mod is worth against the ordinary tiers. The data files number tiers per group and per pool, which misleads twice:
+       a group can hold different mods ("+# to Level of all Trap / Melee / Spell Skills" on amulets), and an essence's or a desecrated
+       mod's own list starts at T1 however small it is (Perfect Essence of Battle: +3 on a two-hander, where the ordinary mod goes to +5).
+       So every distinct mod gets its own family and tier list ("Group~wording"), and any other mod of the group counts towards one only
+       as far as its lowest roll reaches: m.also = {family: tier it is as good as}. */
+    const wordOf = c => c.toLowerCase().replace(/\ban additional\b/g, '1 additional').replace(/\(([+-]?[\d.]+)-([+-]?[\d.]+)\)|[+-]?\d+(?:\.\d+)?/g, '#').replace(/\+#/g, '#').replace(/\b(use|projectile)s\b/g, '$1').replace(/\s+/g, ' ').trim();
+    const lowsOf = c => { const out = []; c.toLowerCase().replace(/\ban additional\b/g, '1 additional').replace(/\(([+-]?[\d.]+)-([+-]?[\d.]+)\)|[+-]?\d+(?:\.\d+)?/g, (all, a, b) => { out.push(a !== undefined ? Math.min(Math.abs(+a), Math.abs(+b)) : Math.abs(parseFloat(all))); return ''; }); return out; };
+    const COVERS = [[/^# to level of all skills$/, /^# to level of all .+ skills$/], [/^# to level of all attack skills$/, /^# to level of all (melee|projectile) skills$/],
+      [/^# to level of all spell skills$/, /^# to level of all \w+ spell skills$/], [/^#% to all maximum resistances$/, /^#% to all maximum elemental resistances$/]];
+    const baseFam = f => String(f).split('~')[0];
+    function sortTiers(g) {
+      const groups = new Map();
+      for (const m of g.pools.normal) { m.w0 = wordOf(m.txt); if (!groups.has(m.fam)) groups.set(m.fam, new Map()); const W = groups.get(m.fam); if (!W.has(m.w0)) W.set(m.w0, []); W.get(m.w0).push(m); }
+      const fams = [];
+      for (const [grp, W] of groups) for (const [w0, L] of W) {
+        const fam = W.size > 1 ? grp + '~' + w0.replace(/[^a-z]+/g, '_').replace(/^_+|_+$/g, '') : grp;
+        if (W.size > 1) { const tiers = [...new Set(L.map(m => m.tier))].sort((a, b) => a - b); for (const m of L) { m.tier = tiers.indexOf(m.tier) + 1; m.fam = fam; } }
+        fams.push({ fam, grp, w0, tiers: L.slice().sort((a, b) => a.tier - b.tier).map(m => ({ tier: m.tier, lows: lowsOf(m.txt) })) });
+      }
+      const plain = new Map(g.pools.normal.map(m => [m.id, m]));
+      for (const pool of POOLS) for (const m of g.pools[pool]) {
+        const own = pool !== 'normal' && plain.get(m.id);
+        if (own) { m.fam = own.fam; m.tier = own.tier; m.also = own.also; continue; }   // an ordinary mod that an essence also gives
+        const grps = new Set(m.fams.concat(baseFam(m.fam))), parts = [m.txt].concat(m.txt.split(/\n|;/));
+        const two = /^(.*?) to (Strength|Dexterity|Intelligence) and (Strength|Dexterity|Intelligence)$/.exec(m.txt); if (two) parts.push(two[1] + ' to ' + two[2], two[1] + ' to ' + two[3]);
+        const also = {}; let same = null;
+        for (const f of fams) {
+          if (f.fam === m.fam && pool === 'normal' || !grps.has(f.grp)) continue;
+          let best = 0;
+          for (const c of parts) {
+            const w = wordOf(c); if (w !== f.w0 && !COVERS.some(([a, b]) => a.test(w) && b.test(f.w0))) continue;
+            const lo = lowsOf(c), hit = f.tiers.find(x => x.lows.length === lo.length && x.lows.every((v, i) => lo[i] >= v)); const tier = hit ? hit.tier : 99;
+            if (!best || tier < best) best = tier;
+          }
+          if (best) { also[f.fam] = best; if (wordOf(m.txt) === f.w0) same = f; }
+        }
+        m.also = also;
+        if (pool === 'normal') continue;
+        if (same) { m.fam = same.fam; m.tier = also[same.fam]; }
+        else if (groups.has(m.fam)) m.fam = m.fam + '~' + wordOf(m.txt).replace(/[^a-z]+/g, '_').replace(/^_+|_+$/g, '');   // a different mod that only shares the group
+      }
+      // those new families start their own list at T1
+      const extra = new Map(); for (const pool of POOLS) if (pool !== 'normal') for (const m of g.pools[pool]) if (/~/.test(m.fam) && !fams.some(f => f.fam === m.fam)) { if (!extra.has(m.fam)) extra.set(m.fam, []); extra.get(m.fam).push(m); }
+      for (const L of extra.values()) { const o = [...new Set(L.map(m => m.tier))].sort((a, b) => a - b); for (const m of L) m.tier = o.indexOf(m.tier) + 1; }
+    }
     /** Fill one group's mod pools (the mod rows come from g/<slug>.json, fetched lazily by the page). */
     function loadGroup(slug, json) {
       const g = G[slug]; if (!g || g.loaded) return g;
@@ -72,6 +117,7 @@
         if (!g.byId.has(m.id)) g.byId.set(m.id, []);
         g.byId.get(m.id).push(m);
       }
+      sortTiers(g); fixForced(slug);
       g.loaded = true; delete templateIndex[slug]; g.spawnCache.clear(); growFamArrays();
       return g;
     }
@@ -296,10 +342,30 @@
     }
 
     // ---------- forced mod lookup ----------
-    function forcedMod(state, op) {
-      const id = op.forced[state.slug]; if (!id) return null;
-      const rows = G[state.slug].byId.get(id); if (!rows) return null;
-      return rows.find(r => r.p === 'normal') || rows[0];
+    function forcedMod(state, op, want) {
+      const L = forcedOptions(state.slug, op); return (want && L.find(m => want.has(m.id))) || L[0] || null;
+    }
+    /** Every mod an essence or alloy can add to this item type: one, except the attribute essences, which pick at random. */
+    function forcedOptions(slug, op) {
+      const row = id => { const rows = G[slug].byId.get(id); return rows && (rows.find(r => r.p === 'normal') || rows[0]); };
+      return ((op.choices && op.choices[slug]) || [op.forced[slug]]).map(row).filter(Boolean);
+    }
+    /* poe2brain's list names one mod per essence and item type. Checked on 22 Dec 2026 against poe2db and Craft of Exile, three kinds were off:
+       the Enhancement essences add the defence the base has (not always Evasion and Energy Shield), the Infinite essences add an attribute that type can
+       roll, at random (not always Intelligence), and Strength shields were missing from most lists. */
+    function fixForced(slug) {
+      const g = G[slug], ops = DATA.operators.filter(o => isEssence(o.name) && o.forced);
+      if (slug === 'Shields_str' && DATA.slugs.Shields_str_int) for (const o of ops) if (!o.forced[slug] && o.forced.Shields_str_int && g.byId.has(o.forced.Shields_str_int)) o.forced[slug] = o.forced.Shields_str_int;
+      for (const o of ops) {
+        const id = o.forced[slug]; if (!id) continue;
+        if (/Essence of Enhancement$/.test(o.name) && o.kind === 'regular_essence') {
+          const m = (g.byId.get(id) || [])[0], lo = m && lowsOf(m.txt), own = m && g.pools.normal.filter(x => /^DefencesPercent/.test(x.fam) && lowsOf(x.txt).join() === lo.join());
+          if (own && new Set(own.map(x => x.fam)).size === 1) o.forced[slug] = own[0].id;
+        } else if (/Essence of the Infinite$/.test(o.name)) {
+          const L = ['Strength', 'Dexterity', 'Intelligence'].map(a => id.replace(/Strength|Dexterity|Intelligence/, a)).filter(x => o.kind === 'regular_essence' ? g.pools.normal.some(m => m.id === x) : g.byId.has(x));
+          if (L.length) { (o.choices = o.choices || {})[slug] = L; o.forced[slug] = L[0]; }
+        }
+      }
     }
     function canApplyForced(state, forced, rarity) {
       const [mp, ms] = maxSlots(state, rarity);
@@ -427,13 +493,13 @@
         }
         case 'regular_essence': {
           if (hasCrafted(state)) return { state, ok: false, why: 'already has an essence or alloy modifier' };
-          const forced = forcedMod(n, op);
+          const can = forcedOptions(n.slug, op).filter(m => canApplyForced(n, m, 'rare')), forced = can.length > 1 ? can[Math.floor(rng() * can.length)] : can[0];
           if (!forced || !canApplyForced(n, forced, 'rare')) return { state, ok: false, why: 'cannot apply forced mod' };
           n.rarity = 'rare'; n.mods.push(mk(forced, { cr: true })); return { state: n, ok: true };
         }
         case 'perfect_essence_or_alloy': {
           if (hasCrafted(state)) return { state, ok: false, why: 'already has an essence or alloy modifier' };
-          const forced = forcedMod(n, op); if (!forced) return { state, ok: false, why: 'not for this base' };
+          const all = forcedOptions(n.slug, op), forced = all.length > 1 ? all[Math.floor(rng() * all.length)] : all[0]; if (!forced) return { state, ok: false, why: 'not for this base' };
           const rem = removableIdx(n, { side: fl.side }).filter(i => {
             const sub = cloneState(n); sub.mods.splice(i, 1); return canApplyForced(sub, forced, 'rare');
           });
@@ -540,15 +606,10 @@
     // ---------- targets ----------
     function resolveTarget(slug, fam, maxTier, side) {
       const rows = [];
-      // Tier numbers are only comparable inside the normal pool: essence rows reuse normal-pool mod ids with
-      // their own (essence-relative) display tier, so an id that exists in the normal pool takes that tier.
-      const normalIds = new Set(G[slug].pools.normal.map(m => m.id));
-      for (const pool of ['normal', 'essence', 'perfect_essence', 'desecrated'])
-        for (const m of G[slug].pools[pool]) {
-          if (!(m.fams.includes(fam) || m.fam === fam)) continue;
-          if ((pool === 'essence' || pool === 'perfect_essence') && normalIds.has(m.id)) continue;
-          if (m.tier <= maxTier) rows.push(m);
-        }
+      for (const pool of POOLS) for (const m of G[slug].pools[pool]) {
+        const tier = m.fam === fam ? m.tier : m.also && m.also[fam];
+        if (tier && tier <= maxTier) rows.push(m);
+      }
       const ids = new Set(rows.map(r => r.id));
       const side2 = side || (rows[0] && rows[0].side);
       return { fam, maxTier, side: side2, ids, label: null };
@@ -848,7 +909,7 @@
       if (p.cryst) {  // the removal goes to the side holding junk: usually the side with fewer targets
         const nP = targets.filter(t => t.side === PREFIX).length, nS = targets.filter(t => t.side === SUFFIX).length;
         out.cryst = [sideOmen('cryst', nP <= nS ? PREFIX : SUFFIX)];
-        const fop = OPS.get(p.forcedOp), fm = fop && forcedMod(state, fop);
+        const fop = OPS.get(p.forcedOp), fm = fop && forcedMod(state, fop, wantSet(missingTargets(state, targets)));
         if (fm && addOmenNeeded(state, otherSide(fm.side))) out.exalt = [...new Set(out.exalt.concat([sideOmen('exalt', otherSide(fm.side))]))];
       }
       if (p.desec) {
@@ -911,7 +972,7 @@
       // Alloy / Perfect Essence: removes a mod and adds its own guaranteed mod. Use it once a junk mod is there to remove,
       // with a Crystallisation omen pointing the removal at the side that has junk (on the forced mod's side if that is full).
       if (p.forcedOp) {
-        const fop = OPS.get(p.forcedOp), fm = fop && forcedMod(state, fop);
+        const fop = OPS.get(p.forcedOp), fm = fop && forcedMod(state, fop, wantSet(missingTargets(state, targets)));
         if (fm && miss.some(t => t.ids.has(fm.id)) && hasCrafted(state)) {
           // the one essence slot is taken: free it if this route does that, otherwise this mod can only come from the other orbs
           const x = state.mods[craftedIdx(state)], locked = state.mods.some(y => y.fr);
@@ -943,7 +1004,7 @@
         }
         const omens = addOmenNeeded(state, side) ? [sideOmen('exalt', side)] : [];
         // catalyst quality is spent on one Exalted Orb: the first one that can land a wanted mod it favours
-        if (p.cat && !state.catUsed && fillable.some(t => (!side || t.side === side) && CAT_FAMS[p.cat].has(t.fam))) omens.push(CAT_OMEN, p.catN + ' × ' + p.cat);
+        if (p.cat && !state.catUsed && fillable.some(t => (!side || t.side === side) && CAT_FAMS[p.cat].has(baseFam(t.fam)))) omens.push(CAT_OMEN, p.catN + ' × ' + p.cat);
         // two mods from one orb: only while both can still land where they are wanted
         else if (p.dbl && (side ? open[side] : open.prefix + open.suffix) >= 2) omens.push(DBL_OMEN);
         return { op: TIER_NAMES.exalt[p.t], omens };
@@ -1075,7 +1136,7 @@
         // essence openers: essences whose forced mod hits a missing target
         for (const op of DATA.operators) {
           if (op.kind !== 'regular_essence' || !op.forced[slug]) continue;
-          const fm = forcedMod({ slug, base: state.base, mods: [] }, op);
+          const fm = forcedMod({ slug, base: state.base, mods: [] }, op, wantSet(targets));
           const t = targets.find(t => t.ids.has(fm.id)); if (!t) continue;
           if (P(op.name) == null) continue;
           openers.push({ opener: 'ess:' + op.name, to: 0 });
@@ -1084,7 +1145,7 @@
         openers.push({ opener: 'tar', to: 0 }, { opener: 'tar', to: 1 });
         for (const op of DATA.operators) {
           if (op.kind !== 'regular_essence' || !op.forced[slug]) continue;
-          const fm = forcedMod({ slug, base: state.base, mods: [] }, op);
+          const fm = forcedMod({ slug, base: state.base, mods: [] }, op, wantSet(targets));
           if (!targets.find(t => t.ids.has(fm.id)) || P(op.name) == null) continue;
           openers.push({ opener: 'ess:' + op.name, to: 0 });
         }
@@ -1118,7 +1179,7 @@
       if (grp && P(CAT_OMEN) != null && !state.catUsed) {
         const per = state.rarity === 'normal' ? 5 : state.rarity === 'magic' ? 2 : 1;
         for (const nm of Object.keys(CATALYSTS[grp])) {
-          if (P(nm) == null || !missing.some(t => room[t.side] > 0 && CAT_FAMS[nm].has(t.fam))) continue;
+          if (P(nm) == null || !missing.some(t => room[t.side] > 0 && CAT_FAMS[nm].has(baseFam(t.fam)))) continue;
           const has = state.quality && state.quality.name === nm ? state.quality.pct : 0;
           extras.push({ cat: nm, catN: Math.ceil(Math.max(0, 20 - has) / per) });
         }
@@ -1134,7 +1195,7 @@
       const crystOk = P(OM.sinCryst) != null && P(OM.dexCryst) != null;
       for (const op of DATA.operators) {
         if (op.kind !== 'perfect_essence_or_alloy' || !op.forced || !op.forced[slug] || P(op.name) == null) continue;
-        const fm = forcedMod({ slug, base: state.base, mods: [] }, op);
+        const fm = forcedMod({ slug, base: state.base, mods: [] }, op, wantSet(targets));
         if (!fm || !targets.some(t => t.ids.has(fm.id))) continue;
         for (const o of openers) for (const free of freeWays(state, targets, o.opener)) for (const t of [0, 1]) for (const cryst of (crystOk ? [false, true] : [false])) {
           const p = { opener: o.opener, to: o.to || 0, t, tc: 0, sided: false, fix: 'none', whittle: false, erase: false, fracture: false, desec: desecOptions[0], forcedOp: op.name, cryst, free };
@@ -1344,9 +1405,9 @@
 
     // ---------- profit crafting: sellable versions of an item ----------
     const IDEA_TIER = [0, 1, 0.8, 0.62];                 // how much of a mod's pull is left at T1, T2, T3
-    const styleOf = x => /cast speed|spell|mana regeneration/i.test(x) ? 'spell' : /attack|accuracy|physical damage/i.test(x) ? 'attack' : null;
+    const styleOf = x => /cast speed|spell|mana regeneration/i.test(x) ? 'spell' : /attack|accuracy|physical damage|(melee|projectile|trap) skills/i.test(x) ? 'attack' : null;
     // mods a buyer treats alike (any one elemental resistance, either kind of local defence) make one idea, not three
-    const alike = fam => (/^(Fire|Cold|Lightning)Resistance$/.test(fam) ? 'ele' : /^(DefencesPercent|LocalPhysicalDamageReductionRatingPercent|BaseLocalDefences)/.test(fam) ? 'def' : fam);
+    const alike = fam => (/^(Fire|Cold|Lightning)Resistance$/.test(fam) ? 'ele' : /^(DefencesPercent|LocalPhysicalDamageReductionRatingPercent|BaseLocalDefences)/.test(fam) ? 'def' : /^IncreaseSocketedGemLevel/.test(fam) ? 'lvl' : fam);
     const sigOf = targets => targets.map(t => alike(t.fam)).sort().join();
     /** Target sets worth trying: the good mods the item has, plus one to three in-demand mods that fit beside them.
      *  rankOf(family) is its place in the wanted list for this kind of item (0 = most wanted, Infinity = not wanted).
@@ -1359,11 +1420,12 @@
       for (const x of state.mods) { if (isUnrevealed(x) || x.m.tier > 3) continue; const f = fams.find(y => y.fam === x.m.fam); if (f && !keep.some(k => k.f === f)) keep.push({ f, tier: x.m.tier }); }
       const pool = eligiblePool({ slug: state.slug, base: state.base, ilvl: state.ilvl, rarity: 'rare', mods: [] }, {}), w = (f, tier) => { let s = 0; pool.mods.forEach((m, i) => { if (m.fam === f.fam && m.tier <= tier) s += pool.ws[i]; }); return s / (pool.total || 1); };
       // a low roll of a wanted mod already on the item locks that mod out, so it is not offered
-      const adds = fams.filter(f => !keep.some(k => k.f === f) && !state.mods.some(x => x.m.fams.includes(f.fam))).sort((a, b) => rankOf(a) - rankOf(b)).slice(0, 8);
+      const adds = fams.filter(f => !keep.some(k => k.f === f) && !state.mods.some(x => x.m.fams.some(g => f.groups.has(g)))).sort((a, b) => rankOf(a) - rankOf(b)).filter((f, i, L) => alike(f.fam) !== 'lvl' || L.filter((y, j) => j < i && alike(y.fam) === 'lvl').length < 2).slice(0, 8);
       const out = [], n = keep.length;
       const build = (list, tier) => {
         const all = keep.concat(list.map(f => ({ f, tier: Math.min(tier, Math.max(...f.tiers.map(t => t.tier))) })));
         for (const sd of [PREFIX, SUFFIX]) if (all.filter(x => x.f.side === sd).length > cap[sd]) return;
+        if (all.some((x, i) => all.some((y, j) => j > i && [...x.f.groups].some(g => y.f.groups.has(g))))) return;   // one mod of a group per item
         const st = new Set(all.map(x => styleOf(txt(x.f))).filter(Boolean)); if (st.size > 1) return;
         if (/^Boots/.test(state.slug) && !all.some(x => /movement speed/i.test(txt(x.f)))) return;   // boots without it hardly sell
         const share = list.map(f => w(f, tier)); if (share.some(s => s <= 0)) return;
@@ -1381,7 +1443,7 @@
         const all = ts.map(t => ({ f: byFam.get(t.fam), tier: t.maxTier })); if (all.some(x => !x.f)) continue;
         if ([PREFIX, SUFFIX].some(sd => all.filter(x => x.f.side === sd).length > cap[sd])) continue;
         const rt = ts.map(t => resolveTarget(state.slug, t.fam, t.maxTier)), miss = missingTargets(state, rt);
-        if (!miss.length || state.mods.some(x => miss.some(t => x.m.fams.includes(t.fam)))) continue;
+        if (!miss.length || state.mods.some(x => miss.some(t => x.m.fams.includes(baseFam(t.fam))))) continue;
         const key = c => c.targets.map(t => t.fam + t.maxTier).sort().join(); const c = { k: miss.length, good: all.length, targets: ts.map(t => ({ fam: t.fam, maxTier: t.maxTier })), pull: all.reduce((s, x) => s + pull(x.f, Math.min(3, x.tier)), 0), ease: 0 };
         if (!pickN.some(o => key(o) === key(c))) pickN.push(c);
       }
@@ -1450,7 +1512,7 @@
       const now = share(state), out = [];
       state.mods.forEach((x, i) => {
         if (isUnrevealed(x) || targets.some(t => t.ids.has(x.m.id))) return;
-        const locks = miss.filter(t => x.m.fams.includes(t.fam));
+        const locks = miss.filter(t => x.m.fams.includes(baseFam(t.fam)));
         const st = cloneState(state); st.mods[i] = mk(unrevealedMod(x.m.side));
         out.push({ i, m: x.m, fr: x.fr, locks, now, without: share(st) });
       });
@@ -1622,13 +1684,15 @@
       const m = new Map();
       for (const x of G[slug].pools.normal) {
         let f = m.get(x.fam);
-        if (!f) { f = { fam: x.fam, side: x.side, tiers: [], tradeKey: x.fam + '|normal' }; m.set(x.fam, f); }
+        if (!f) { f = { fam: x.fam, side: x.side, tiers: [], groups: new Set(), tradeKey: x.fam + '|normal' }; m.set(x.fam, f); }
+        for (const y of x.fams) f.groups.add(y); f.groups.add(baseFam(x.fam));
         f.tiers.push({ tier: x.tier, lvl: x.lvl, txt: x.txt, id: x.id, w: x.w });
       }
       const out = [...m.values()]; for (const f of out) f.tiers.sort((a, b) => a.tier - b.tier);
       for (const x of G[slug].pools.desecrated) {
         let f = out.find(o => o.fam === x.fam);
-        if (!f) { f = { fam: x.fam, side: x.side, tiers: [], desecOnly: true, boss: x.boss, tradeKey: x.fam + '|desecrated' }; out.push(f); }
+        if (f && !f.desecOnly) continue;   // as good as one of its ordinary tiers: already listed
+        if (!f) { f = { fam: x.fam, side: x.side, tiers: [], groups: new Set(x.fams.concat(baseFam(x.fam))), desecOnly: true, boss: x.boss, tradeKey: x.fam + '|desecrated' }; out.push(f); }
         f.tiers.push({ tier: x.tier, lvl: x.lvl, txt: x.txt, id: x.id, w: x.w, desec: true });
       }
       for (const f of out) f.tiers.sort((a, b) => a.tier - b.tier);
@@ -1737,7 +1801,7 @@
     }
 
     return {
-      weightBasis, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
+      weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, parseItem, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
       detectSlug, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, modPoolTable, familyList,
