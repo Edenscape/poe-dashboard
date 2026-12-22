@@ -120,6 +120,7 @@ const MARKUP = `
         <textarea id="comps-text" spellcheck="false" aria-label="Pasted comps"></textarea>
         <div id="comps-view"></div>
       </details>
+      <details class="tool" id="p-book"><summary><b>Your price checks</b><span id="book-n"></span></summary><div id="book-view"></div></details>
       <details class="tool" id="p-explore"><summary><b>Next step odds</b><span>exact chances for one orb on this item</span></summary>
         <div class="row" id="ex-controls"></div>
         <div id="ex-view"></div>
@@ -389,6 +390,7 @@ Unrevealed Prefix Modifier (desecrated)
   const OMEN_FX = {
     'Omen of Sinistral Exaltation': 'the next Exalted Orb adds only prefixes',
     'Omen of Dextral Exaltation': 'the next Exalted Orb adds only suffixes',
+    'Omen of Catalysing Exaltation': 'the next Exalted Orb uses up catalyst quality to favour that kind of mod',
     'Omen of Greater Exaltation': 'the next Exalted Orb adds two modifiers',
     'Omen of Whittling': 'the next Chaos Orb removes the lowest-level modifier',
     'Omen of Sinistral Erasure': 'the next Chaos Orb removes only a prefix',
@@ -408,7 +410,7 @@ Unrevealed Prefix Modifier (desecrated)
   const oneOf = a => a.join(' or ');
   function omensBlock(np) {
     const l = omenList(np); if (!l.length) return '';
-    return `<p class="note" style="margin:8px 0 2px">Omens this route uses:</p><ul class="omens">${l.map(n => { const pr = ENG.price(n); return `<li><b>${esc(n)}</b> · ${pr == null ? 'no price' : money(pr)} · ${esc(OMEN_FX[n] || '')}</li>`; }).join('')}</ul>`;
+    return `<p class="note" style="margin:8px 0 2px">Omens this route uses:</p><ul class="omens">${np.cat && np.catN ? `<li><b>${np.catN} × ${esc(np.cat)}</b> · ${ENG.price(np.cat) == null ? 'no price' : money(np.catN * ENG.price(np.cat))}</li>` : ''}${l.map(n => { const pr = ENG.price(n); return `<li><b>${esc(n)}</b> · ${pr == null ? 'no price' : money(pr)} · ${esc(OMEN_FX[n] || '')}</li>`; }).join('')}</ul>`;
   }
   function missBySide() {
     const out = { prefix: [], suffix: [] };
@@ -418,7 +420,7 @@ Unrevealed Prefix Modifier (desecrated)
   }
   function omenList(np) {
     if (!np) return [];
-    const l = [].concat(np.fill ? [np.fill] : [], np.necro, np.boss ? [np.boss] : [], np.echoes ? ['Omen of Abyssal Echoes'] : [], np.light ? ['Omen of Light'] : [], np.exalt, np.whittle ? ['Omen of Whittling'] : [], np.erase, np.annul, np.cryst || []);
+    const l = [].concat(np.fill ? [np.fill] : [], np.necro, np.boss ? [np.boss] : [], np.echoes ? ['Omen of Abyssal Echoes'] : [], np.light ? ['Omen of Light'] : [], np.exalt, np.dbl ? [PoE2Craft.DBL_OMEN] : [], np.cat ? [PoE2Craft.CAT_OMEN] : [], np.whittle ? ['Omen of Whittling'] : [], np.erase, np.annul, np.cryst || []);
     return [...new Set(l)];
   }
   function describePolicy(p, state, np) {
@@ -447,8 +449,9 @@ Unrevealed Prefix Modifier (desecrated)
       const echoNote = p.desec.echoes ? ' Omen of Abyssal Echoes lets you reroll the three reveal options once if none of them is a target.' : '';
       out.push(`Desecrate with ${p.desec.bone}${bits.length ? ' + ' + bits.join(' + ') : ''}, then reveal at the Well of Souls and take a target if one is among the three offered.${blockTip}${bossNote}${echoNote} An item can hold only one bone-desecrated modifier.${p.desec.reset ? ' If the reveal is useless, remove it with Orb of Annulment + Omen of Light (Light makes the Annulment remove only the desecrated modifier) and try again.' : ''}`);
     }
+    if (p.cat) out.push(`${p.catN ? `Use ${p.catN} ${p.cat}${p.catN > 1 ? 's' : ''} ${state.rarity === 'normal' ? 'while the item is still white (each adds 5%, against 1% on a rare)' : state.rarity === 'magic' ? 'while it is still magic (each adds 2%, against 1% on a rare)' : 'on it'}, for 20% quality.` : `It already has the ${p.cat} quality.`} Then one ${T.exalt[p.t]} + ${PoE2Craft.CAT_OMEN}: that quality is spent to favour the matching mods. How strongly is not published, so these odds use poe2brain's estimate (twice as likely).`);
     if (p.blk) out.push(`Block first: fill the open ${np && np.fillSide ? np.fillSide : 'other-side'} slots with plain Exalted Orbs${np && np.fill ? ' + ' + np.fill : ''}. With that side full, every better orb after it has to land on the side you want, with no omen.`);
-    out.push(`Fill open slots with ${T.exalt[p.t]}${p.sided ? ' + ' + (np && np.exalt.length ? sideWhile(np.exalt) : 'Omen of Sinistral Exaltation (prefix) or Omen of Dextral Exaltation (suffix)') : ''} until every target mod is on.`);
+    out.push(`Fill open slots with ${T.exalt[p.t]}${p.sided ? ' + ' + (np && np.exalt.length ? sideWhile(np.exalt) : 'Omen of Sinistral Exaltation (prefix) or Omen of Dextral Exaltation (suffix)') : ''}${p.dbl ? ' + ' + PoE2Craft.DBL_OMEN + ' while two slots are open (one orb, two mods)' : ''} until every target mod is on.`);
     if (p.forge != null) { const fl = ENG.FORGE_TIERS[p.forge].floor; out.push(`When the item is full and a target is still missing, once: ${p.forgeName} on the junk mod that gives the best odds (never a mod you need), then reveal at the Reforging Bench. The replacement is a FRACTURED mod drawn from the normal pool${fl > 1 ? ' (only mods of level ' + fl + '+)' : ''}; it is permanent, and an item with a fractured mod cannot take another Forgemark. The bench fee is not included.`); }
     if (p.fix === 'chaos') out.push(`If the item is full and a target is still missing, one gamble: ${T.chaos[p.tc]}${p.whittle ? ' + Omen of Whittling (removes the lowest-level modifier)' : ''}${p.erase ? ' + ' + (np && np.erase.length ? oneOf(np.erase) + ' (removes only a prefix or suffix, aimed at the full side)' : 'Omen of Sinistral Erasure (prefix) or Omen of Dextral Erasure (suffix)') : ''}, then refill. Stop after ${CHAOS_CAP} Chaos Orb${CHAOS_CAP === 1 ? '' : 's'} on this item; if it still is not there, the attempt has failed. Do not keep spinning Chaos until it lands.`);
     else if (p.fix === 'annul') out.push(`If the item is full and a target is still missing: Orb of Annulment + ${np && np.annul.length ? oneOf(np.annul) : 'Omen of Sinistral Annulment (prefix) or Omen of Dextral Annulment (suffix)'} (removes only that side), then refill.`);
@@ -463,7 +466,7 @@ Unrevealed Prefix Modifier (desecrated)
     const cap = divIn('#e-cap') || 150;
     const cv = $('#e-chaos').value.trim(); const maxChaos = cv === '' || !isFinite(+cv) ? PoE2Craft.DEFAULT_MAX_CHAOS : Math.max(0, Math.min(10, Math.floor(+cv)));
     CHAOS_CAP = maxChaos;
-    return { budgetDiv: divIn('#e-budget') ?? 10, capDiv: cap, currentValueDiv: divIn('#e-cur') || 0, salvageDiv: divIn('#e-salv') || 0, valueDiv: divIn('#e-value'), rankBy: $('#e-rank').value === 'auto' ? null : $('#e-rank').value, exclude: readEx(), maxChaos, hassleDiv: minProfitDiv() };
+    return { budgetDiv: divIn('#e-budget') ?? 10, capDiv: cap, currentValueDiv: nowDiv(), known: knownPrices(), salvageDiv: divIn('#e-salv') || 0, valueDiv: divIn('#e-value'), rankBy: $('#e-rank').value === 'auto' ? null : $('#e-rank').value, exclude: readEx(), maxChaos, hassleDiv: minProfitDiv() };
   }
   function setProgress(f) { $('#prog').style.width = Math.round(f * 100) + '%'; }
   async function runPlan(fromUser) {
@@ -493,15 +496,54 @@ Unrevealed Prefix Modifier (desecrated)
     return `<details class="alt"><summary>Junk mods that are helping (blocking)</summary><p class="note">Only one mod of a group fits on an item, so these keep their whole group from rolling. They are already counted in the odds: do not pay to remove one unless you need its slot.</p><table><tbody>${L.map(b => `<tr><td>${esc(textOf(b))}</td><td class="num">${pctf(b.without, 2)} → ${pctf(b.now, 2)}</td></tr>`).join('')}</tbody></table><p class="note">Chance that the next plain Exalted Orb lands a wanted mod, without and with the block.</p></details>`;
   }
 
+  // ---------- price memory: what the player has seen things sell for ----------
+  const DAY = 864e5, FRESH = 14 * DAY;
+  let IS_EX = false;   // an example's made-up prices are never remembered
+  const book = () => (Array.isArray(S.book) ? S.book : (S.book = []));
+  const setKey = (slug, list) => slug + '|' + list.map(t => t.fam + ':' + t.maxTier).sort().join();
+  function remember(list, txt) {
+    const d = parseAmt(txt); if (IS_EX || !STATE || !list.length || d == null || !(d > 0)) return;
+    const k = setKey(STATE.slug, list); S.book = book().filter(b => setKey(b.s, b.t) !== k || b.lg !== BUNDLE.prices.league);
+    S.book.unshift({ s: STATE.slug, t: list.map(x => ({ fam: x.fam, maxTier: x.maxTier })), d, at: Date.now(), lg: BUNDLE.prices.league });
+    S.book = S.book.filter(b => Date.now() - b.at < 30 * DAY).slice(0, 150); persist(); renderBook();
+  }
+  const mine = age => book().filter(b => b.lg === BUNDLE.prices.league && Date.now() - b.at < age);
+  const bookOf = list => mine(FRESH).find(b => setKey(b.s, b.t) === setKey(STATE.slug, list));
+  /** Every recent price for this kind of item, plus the item as it was pasted: an item that carries the same mods is worth as much. */
+  function knownPrices() {
+    if (!STATE) return [];
+    const out = mine(FRESH).filter(b => b.s === STATE.slug).map(b => ({ targets: b.t.map(x => ENG.resolveTarget(b.s, x.fam, x.maxTier)), ex: b.d * DIV(), t: b.t }));
+    const o = TRK && TRK.orig, cur = divIn('#e-cur'), l = o ? o.t : likeThis();
+    if (cur > 0 && l.length) out.push({ targets: l.map(x => ENG.resolveTarget(STATE.slug, x.fam, x.maxTier)), ex: cur * DIV(), t: l });
+    return out;
+  }
+  /** What the item sells for right now. Part way through a tracked craft it is judged on the mods it has by then. */
+  function nowDiv() { return TRK && TRK.log.length && STATE ? ENG.valueOf(STATE, knownPrices(), (divIn('#e-salv') || 0) * DIV()) / DIV() : divIn('#e-cur') || 0; }
+  /** Mods on the pricier side of the player's own checks count for more, once there are at least four to go on. */
+  function learned() {
+    const kind = DEM.kind(STATE.slug), L = mine(30 * DAY).filter(b => DEM.kind(b.s) === kind); if (L.length < 4) return () => 1;
+    const med = Math.log(median(L.map(b => b.d)));
+    return fam => { const x = L.filter(b => b.t.some(t => t.fam === fam)); if (!x.length) return 1; const m = x.reduce((s, b) => s + Math.log(b.d) - med, 0) / x.length; return Math.min(1.7, Math.max(0.6, Math.exp(0.5 * m * x.length / (x.length + 2)))); };
+  }
+  const dayTxt = at => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  function renderBook() {
+    const v = $('#book-view'); if (!v) return; const L = book().filter(b => b.lg === BUNDLE.prices.league);
+    $('#book-n').textContent = L.length ? L.length + ' remembered' : 'fills up as you type prices in';
+    v.innerHTML = '<p class="note">Prices you typed for this league. They price an unfinished craft that already carries those mods, fill in the same idea next time (3 days), and lean the ideas toward what sells. After 14 days they no longer count as a price, after 30 they are dropped.</p>' + (L.length ? `<div class="scroll"><table><tbody>${L.map(b => `<tr><td>${esc(String(b.s).replace(/_/g, ' '))}: ${b.t.map(t => esc(plainFam(t.fam)) + ' T' + t.maxTier + (t.maxTier > 1 ? '+' : '')).join(', ')}</td><td class="num">${divTxt(b.d)}</td><td class="note">${dayTxt(b.at)}</td><td><button class="btn small quiet" type="button" data-bookdel="${b.at}" aria-label="Forget this price">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn small quiet" type="button" data-bookdel="all">Forget them all</button>` : '');
+  }
+  const plainFam = fam => fam.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^Increased |^Base /, '').toLowerCase();
+
   // ---------- ways to profit: sellable versions of this item ----------
   let IDEAS = null, ID_SEQ = 0, ID_T = null, DEM = null;   // DEM: the wanted lists, set in bind()
   const canIdea = () => !!(STATE && INFO && !INFO.corrupted && INFO.rarity !== 'unique' && DEM && ENG.G[STATE.slug].loaded);
   const moneyEx = id => (divIn(id) || 0) * DIV();
   /** What a finished one has to sell for so a try on this item earns at least "Worth crafting from", failures included. */
   const lineEx = () => minProfitDiv() * DIV();
-  const ideaRoute = o => { const k = r => (r.cost + moneyEx('#e-cur') + lineEx() - (1 - r.p) * moneyEx('#e-salv')) / r.p; return o.routes.map(r => ({ r, need: k(r) })).sort((a, b) => a.need - b.need)[0]; };
+  /** What a miss on this route still sells for, on average, at the prices known now. */
+  const missEx = (r, known) => (r.fails.length ? r.fails.reduce((s, x) => s + ENG.valueOf(x, known, moneyEx('#e-salv')), 0) / r.fails.length : moneyEx('#e-salv'));
+  const ideaRoute = (o, known) => o.routes.map(r => { const left = missEx(r, known); return { r, left, need: Math.max(0, (r.cost + moneyEx('#e-cur') + lineEx() - (1 - r.p) * left) / r.p) }; }).sort((a, b) => a.need - b.need)[0];
   /** Average profit of one try at a sale price, on the route that earns most there. */
-  const ideaProfit = o => { const v = parseAmt(o.price); return v == null || !(v > 0) ? null : Math.max(...o.routes.map(r => r.p * v * DIV() + (1 - r.p) * moneyEx('#e-salv') - r.cost - moneyEx('#e-cur'))); };
+  const ideaProfit = (o, known) => { const v = parseAmt(o.price); return v == null || !(v > 0) ? null : Math.max(...o.routes.map(r => r.p * v * DIV() + (1 - r.p) * missEx(r, known) - r.cost - moneyEx('#e-cur'))); };
   const ideaOn = o => tKey(S.targets) === tKey(o.targets);
   function renderIdeas() {
     const box = $('#p-ideas'), v = $('#ideas'); if (!box) return;
@@ -509,16 +551,16 @@ Unrevealed Prefix Modifier (desecrated)
     box.hidden = false;
     if (IDEAS.busy) { $('#id-sub').textContent = ''; v.innerHTML = `<p class="note" role="status">Comparing sellable versions of this item… <span id="id-prog">${Math.round((IDEAS.f || 0) * 100)}%</span></p>`; return; }
     if (!IDEAS.ideas.length) { $('#id-sub').textContent = ''; v.innerHTML = `<p class="note">${IDEAS.tried ? 'No in-demand version of this item has a fair chance (5% or better) inside your budget.' : 'Nothing in demand fits beside the mods it already has.'}</p>`; return; }
-    const L = IDEAS.ideas, pr = L.map(ideaProfit), top = Math.max(...pr.map(x => x == null ? -Infinity : x));
+    const known = knownPrices(), L = IDEAS.ideas, pr = L.map(o => ideaProfit(o, known)), top = Math.max(...pr.map(x => x == null ? -Infinity : x));
     $('#id-sub').textContent = 'Check what each one sells for: the best earner is picked for you';
     v.innerHTML = '<div class="ideas">' + L.map((o, i) => {
       const have = o.targets.filter(t => STATE.mods.some(x => x.m.fam === t.fam && x.m.tier <= t.maxTier)), add = o.targets.filter(t => !have.includes(t)), nm = t => esc(goalName(t).replace(/ \(T.*$/, ''));
-      const win = pr[i] != null && pr[i] === top && pr[i] >= lineEx(), best = ideaRoute(o);
+      const win = pr[i] != null && pr[i] === top && pr[i] >= lineEx(), best = ideaRoute(o, known);
       const res = pr[i] == null ? '' : pr[i] > 0 ? `<b class="num${pr[i] >= lineEx() ? ' good-t' : ''}">+${money(pr[i])}</b> average profit${pr[i] >= lineEx() ? '' : `, under your ${money(lineEx())} line`}` : `<b class="num bad-t">Loses ${money(-pr[i])}</b> on average`;
       return `<article class="idea${ideaOn(o) ? ' on' : ''}"><h3>${esc(o.label)}${win ? ' <span class="pill good">best earner</span>' : ''}</h3>
         <ul class="i-add">${add.map(t => `<li>${nm(t)}</li>`).join('')}</ul>${have.length ? `<p class="note">Keeps ${have.map(nm).join(', ')}</p>` : ''}
-        <p class="i-need">Worth it above <b class="num">${money(best.need)}</b></p><p class="note">${pctf(best.r.p)} success, about ${money(best.r.cost)} a try</p>
-        <label class="f">Cheapest similar one costs<input type="text" data-idprice="${i}" autocomplete="off" placeholder="div, or 5c" value="${esc(o.price || '')}"></label>
+        <p class="i-need">Worth it above <b class="num">${money(best.need)}</b></p><p class="note">${pctf(best.r.p)} success, about ${money(best.r.cost)} a try${best.left > 0.5 ? `. A miss still sells for about ${money(best.left)}` : ''}</p>
+        <label class="f">Cheapest similar one costs${o.at ? ` (checked ${dayTxt(o.at)})` : ''}<input type="text" data-idprice="${i}" autocomplete="off" placeholder="div, or 5c" value="${esc(o.price || '')}"></label>
         <p class="i-res" aria-live="polite">${res}</p>
         <div class="row"><a class="btn small" target="_blank" rel="noopener" href="${tradeUrl(o.targets)}">See listings</a><button class="btn small quiet" type="button" data-idpick="${i}"${ideaOn(o) ? ' disabled' : ''}>${ideaOn(o) ? 'Plan shown below' : 'Show plan'}</button></div></article>`;
     }).join('') + `</div><p class="note">"Worth it above" counts the tries that fail and leaves you at least ${money(lineEx())} on average (Money, More settings). Ideas are picked from a general list of what buyers want, not live prices, so check the listings.</p>`;
@@ -535,13 +577,13 @@ Unrevealed Prefix Modifier (desecrated)
     const my = ++ID_SEQ, st = STATE, old = IDEAS && IDEAS.ideas || [], kind = DEM.kind(st.slug);
     IDEAS = { busy: true, f: 0, ideas: [] }; renderIdeas();
     let R = null;
-    try { R = await ENG.profitIdeas(st, f => DEM.rank(f, kind), econOpts(), f => { if (my === ID_SEQ && IDEAS) { IDEAS.f = f; const e = $('#id-prog'); if (e) e.textContent = Math.round(f * 100) + '%'; } }, () => my !== ID_SEQ); }
+    try { R = await ENG.profitIdeas(st, f => DEM.rank(f, kind), Object.assign(econOpts(), { learn: learned(), priceOf: l => { const b = bookOf(l); return b ? b.d * DIV() : null; }, knownSets: mine(FRESH).filter(b => b.s === st.slug && b.t.length > 1).sort((a, b) => b.d - a.d).map(b => b.t) }), f => { if (my === ID_SEQ && IDEAS) { IDEAS.f = f; const e = $('#id-prog'); if (e) e.textContent = Math.round(f * 100) + '%'; } }, () => my !== ID_SEQ); }
     catch (e) { console.error(e); }
     if (my !== ID_SEQ) return;
     IDEAS = R || { ideas: [], tried: 0 };
-    IDEAS.ideas.forEach(o => { const p = old.find(x => tKey(x.targets) === tKey(o.targets)); if (p) o.price = p.price; });
+    IDEAS.ideas.forEach(o => { const p = old.find(x => tKey(x.targets) === tKey(o.targets)); if (p && p.price) { o.price = p.price; o.at = p.at; return; } const b = bookOf(o.targets); if (b && Date.now() - b.at < 3 * DAY) { o.price = divTxt(b.d); o.at = b.at; } });
     renderIdeas();
-    if (then) { if (IDEAS.ideas.length && S.autoTargets && !upgOn() && divIn('#e-value') == null) pickIdea(0); else if (STATE && TARGETS.length) runPlan(false); }
+    if (then) { const pr = IDEAS.ideas.map(o => ideaProfit(o, knownPrices())), b = pr.reduce((m, x, k) => x != null && x > 0 && (m < 0 || x > pr[m]) ? k : m, -1); if (IDEAS.ideas.length && S.autoTargets && !upgOn() && divIn('#e-value') == null) pickIdea(Math.max(0, b)); else if (STATE && TARGETS.length) runPlan(false); }
   }
   function queueIdeas() { clearTimeout(ID_T); ID_T = setTimeout(() => runIdeas(false), 500); }
   function dropIdeas() { ID_SEQ++; clearTimeout(ID_T); IDEAS = null; renderIdeas(); }
@@ -631,7 +673,7 @@ Unrevealed Prefix Modifier (desecrated)
       const timed = R0.filter(r => r.evNet != null && r.evNet > 0).map(r => ({ r, t: timeEcon(r, Sx) })).sort((x, y) => (y.r.evNet - x.r.evNet))[0];
       if (timed && !timed.t.small && !timed.t.thin) {
         const t = timed.t, tn = esc(timed.r.title || timed.r.name);
-        vh = `<div class="verdict good"><h2>${timed.r === R[0] ? 'The top plan pays' : 'Craft it: ' + tn}</h2><div>Expected profit <b class="num good-t">+${money(timed.r.evNet)}</b> compared with selling the item as it is. ${pctf(timed.r.A0.p)} chance to hit every target, about ${money(timed.r.A0.meanCost)} spent per attempt.</div></div>`;
+        vh = `<div class="verdict good"><h2>${timed.r === R[0] ? 'The top plan pays' : 'Craft it: ' + tn}</h2><div>Expected profit <b class="num good-t">+${money(timed.r.evNet)}</b> compared with selling the item as it is. ${pctf(timed.r.A0.p)} chance to hit every target, about ${money(timed.r.A0.meanCost)} spent per attempt.${timed.r.A0.left > 0.5 ? ` A miss still sells for about ${money(timed.r.A0.left)}.` : ''}</div></div>`;
       } else if (timed) {
         const t = timed.t, tr = timed.r;
         const why = t.small
@@ -708,6 +750,7 @@ Unrevealed Prefix Modifier (desecrated)
           <details class="nums"><summary>All the numbers</summary><table><tbody>
             ${line('Success on this item', `${pctf(a.p)}, 90% range ${pctf(a.lo)}–${pctf(a.hi)}`)}
             ${line('Spend per attempt', `${money(a.meanCost)}, about ${a.meanSteps.toFixed(1)} orbs`)}
+            ${a.left > 0.5 ? line('A miss still sells for', `${money(a.left)} on average`) : ''}
             ${line('Per finished item', `${c.expected == null ? 'n/a' : money(c.expected)}, median ${c.p50 == null ? 'over limit' : money(c.p50)}, 95% ${c.p95 == null ? 'over limit' : money(c.p95)}`)}
             ${line('Finished within budget', `${pctf(c.withinBudget)} of ${money(o.budgetDiv * div, { div: true })}, replacements included`)}
             ${ev != null ? line('Profit against selling now', `${sgn(ev)}${r.profitPerFinished != null ? ', per finished item ' + sgn(r.profitPerFinished) : ''}${r.roi != null ? `, <span title="Expected value after one attempt, divided by what you put in (the item's current value plus the average spend), minus 1">return ${r.roi >= 0 ? '+' : '−'}${Math.abs(r.roi * 100).toFixed(0)}%</span>` : ''}`) : ''}
@@ -842,11 +885,13 @@ Unrevealed Prefix Modifier (desecrated)
         ? { cls: 'good', h: 'Keep going', p: `About <b class="num">${money(R)}</b> more to finish, against <span class="num">${money(B * div)}</span> to buy one.` }
         : { cls: 'bad', h: 'Stop and buy it', p: `Finishing costs about <b class="num">${money(R)}</b> more, buying costs <span class="num">${money(B * div)}</span>.` };
     }
+    const W = nowDiv(), has = TRK.log.length && W > 0 ? knownPrices().filter(k => k.ex >= W * div - 1e-6 && ENG.allSatisfied(STATE, k.targets))[0] : null;
+    const nowTxt = has ? ` As it is now it should sell for about <b class="num">${money(W * div)}</b>, going by your price for ${has.t.map(t => esc(goalName(t).replace(/ \(T.*$/, ''))).join(' + ')}.` : '';
     if (r.evNet != null) return r.evNet > 0
-      ? { cls: 'good', h: 'Keep going', p: `Finishing is worth about <b class="num good-t">+${money(r.evNet)}</b> more than selling the item now, with about ${money(R)} more to spend.` }
-      : (() => { const W0 = divIn('#e-cur'); return W0 != null && W0 < sellMinDiv()
+      ? { cls: 'good', h: 'Keep going', p: `Finishing is worth about <b class="num good-t">+${money(r.evNet)}</b> more than selling the item now, with about ${money(R)} more to spend.${nowTxt}` }
+      : (() => { const W0 = TRK.log.length ? W : divIn('#e-cur'); return W0 != null && W0 < sellMinDiv()
         ? { cls: 'bad', h: 'Stop and vendor it', p: `Carrying on loses about <b class="num bad-t">${money(-r.evNet)}</b> on average, and as it is the item is worth under the ${divTxt(sellMinDiv())} you set as worth selling.` }
-        : { cls: 'bad', h: 'Stop and sell it as it is', p: `Carrying on loses about <b class="num bad-t">${money(-r.evNet)}</b> on average compared with selling now.` }; })();
+        : { cls: 'bad', h: 'Stop and sell it as it is', p: `Carrying on loses about <b class="num bad-t">${money(-r.evNet)}</b> on average compared with selling now.${nowTxt}` }; })();
     return { cls: '', h: 'About ' + money(R) + ' more to finish', p: 'Set what the finished item sells for under Money, or use Craft toward it with a buy price, to get a keep-going call.' };
   }
   function renderTrack() {
@@ -907,6 +952,7 @@ Unrevealed Prefix Modifier (desecrated)
     TRK.spent += nx.cost || 0;
     TRK.log.push({ op: nx.op || 'Step', omens: nx.omens || [], cost: nx.cost, what });
     TRK.busy = true; renderTrack();
+    if ((nx.omens || []).includes(PoE2Craft.CAT_OMEN)) newText = newText.replace(/^Quality \([^)]*\):.*\n?/m, '');   // that omen uses the quality up
     $('#item-text').value = newText; persist();
     await refreshAll(false);
     TRK.busy = false;
@@ -1248,7 +1294,7 @@ Unrevealed Prefix Modifier (desecrated)
     $('#recent-pick').addEventListener('change', e => {
       if (e.target.value === 'forget') { S.recent = []; renderRecent(); persist(); return; }
       const r = list[Number(e.target.value)]; if (!r) return;
-      $('#item-text').value = r.text; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; AUTO_FILL = true;
+      IS_EX = false; $('#item-text').value = r.text; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; AUTO_FILL = true;
       renderTrack(); refreshAll(false); persist();
     });
   }
@@ -1271,7 +1317,7 @@ Unrevealed Prefix Modifier (desecrated)
       const isNew = sig !== S.autoSig;
       const fl = ENG.familyList(STATE.slug, STATE.ilvl);
       const foreign = S.targets.some(t => !fl.some(f => f.fam === t.fam)) || (S.targetsSlug && S.targetsSlug !== STATE.slug);
-      if (isNew) { dropIdeas(); const note = ROOT.__crAutoFill ? ROOT.__crAutoFill() : ''; if (note) $('#plan-note').textContent = note; AUTO_RUN = true; $('#item-text').scrollTop = 0; }  // 21 Dec 2026: every new item gets targets and a plan
+      if (isNew) { dropIdeas(); $('#e-value').value = ''; $('#e-cur').value = ''; const seen = bookOf(likeThis()); if (seen && Date.now() - seen.at < 3 * DAY) $('#e-cur').value = divTxt(seen.d); const note = ROOT.__crAutoFill ? ROOT.__crAutoFill() : ''; if (note) $('#plan-note').textContent = note; AUTO_RUN = true; $('#item-text').scrollTop = 0; }  // 21 Dec 2026: every new item gets targets and a plan
       S.autoSig = sig;
       if (isNew && INFO && INFO.base) rememberItem();
     }
@@ -1313,10 +1359,10 @@ Unrevealed Prefix Modifier (desecrated)
     S.exampleChosen = true; applyEcon(); persist();
     await refreshAll(false); $('#item-text').scrollTop = 0;
     $('#example-note').textContent = 'A made-up item with made-up prices.';
-    dropIdeas(); await runPlan(); runIdeas(false);
+    IS_EX = true; dropIdeas(); await runPlan(); runIdeas(false);
   }
   function bind() {
-    $('#item-text').addEventListener('input', () => { S.targets = S.targets || []; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; AUTO_FILL = true; renderTrack(); refreshAll(false); persist(); });
+    $('#item-text').addEventListener('input', () => { IS_EX = false; S.targets = S.targets || []; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; AUTO_FILL = true; renderTrack(); refreshAll(false); persist(); });
     $('#comps-text').addEventListener('input', () => { renderComps(); persist(); });
     for (const id of ['#e-budget', '#e-value', '#e-cur', '#e-salv', '#e-rank', '#e-cap', '#e-chaos', '#e-rate', '#e-sellmin']) $(id).addEventListener('input', persist);
     for (const id of ['#e-budget', '#e-chaos']) $(id).addEventListener('input', queueReroll);
@@ -1328,7 +1374,7 @@ Unrevealed Prefix Modifier (desecrated)
     $('#results').addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.trk-start'); if (!b) return;
       const r = lastShown[+b.dataset.i]; if (!r) return;
-      TRK = { name: r.title || r.name, spent: 0, log: [], busy: false };
+      TRK = { name: r.title || r.name, spent: 0, log: [], busy: false, orig: { t: likeThis() } };
       renderTrack(); try { $('#p-track').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* ignore */ }
     });
     $('#trk-stop').addEventListener('click', () => { TRK = null; renderTrack(); });
@@ -1338,20 +1384,22 @@ Unrevealed Prefix Modifier (desecrated)
       if (e.target.id === 'trk-pasteapply') { const t = ($('#trk-paste').value || '').trim(); if (t) trkCommit(t + '\n', 'pasted the item'); }
     });
     // a price typed in the answer card is the same field as "Worth now"
-    $('#triage').addEventListener('change', e => { if (e.target.id !== 'tri-cur') return; $('#e-cur').value = e.target.value; persist(); renderTriage(); renderIdeas(); replan(); });
+    $('#triage').addEventListener('change', e => { if (e.target.id !== 'tri-cur') return; $('#e-cur').value = e.target.value; remember(likeThis(), e.target.value); persist(); renderTriage(); renderIdeas(); replan(); });
     // changing the money plans again by itself
     const replan = () => { if (STATE && TARGETS.length) runPlan(false); };
     // a sale price typed on an idea: the best earner so far becomes the plan below
     $('#ideas').addEventListener('change', e => {
       const i = e.target.dataset.idprice; if (i == null || !IDEAS) return;
-      IDEAS.ideas[+i].price = e.target.value.trim();
-      const pr = IDEAS.ideas.map(ideaProfit), b = pr.reduce((m, x, k) => x != null && (m < 0 || x > pr[m]) ? k : m, -1);
+      const it = IDEAS.ideas[+i]; it.price = e.target.value.trim(); it.at = null; remember(it.targets, it.price);
+      const pr = IDEAS.ideas.map(o => ideaProfit(o, knownPrices())), b = pr.reduce((m, x, k) => x != null && (m < 0 || x > pr[m]) ? k : m, -1);
       if (b >= 0 && pr[b] > 0 ? !ideaOn(IDEAS.ideas[b]) || b === +i : ideaOn(IDEAS.ideas[+i])) pickIdea(b >= 0 && pr[b] > 0 ? b : +i); else renderIdeas();
     });
     $('#ideas').addEventListener('click', e => { const b = e.target.closest('[data-idpick]'); if (b) pickIdea(+b.dataset.idpick); });
     for (const id of ['#e-cur', '#e-salv']) $(id).addEventListener('change', renderIdeas);
     for (const id of ['#e-budget', '#e-cap', '#e-chaos', '#e-rate']) $(id).addEventListener('change', queueIdeas);
-    $('#e-value').addEventListener('change', () => { const o = IDEAS && IDEAS.ideas.find(ideaOn); if (o) { o.price = $('#e-value').value.trim(); renderIdeas(); } });
+    $('#e-value').addEventListener('change', () => { const o = IDEAS && IDEAS.ideas.find(ideaOn); remember(S.targets, $('#e-value').value); if (o) { o.price = $('#e-value').value.trim(); o.at = null; } renderIdeas(); });
+    $('#e-cur').addEventListener('change', () => { if (!(TRK && TRK.log.length)) remember(likeThis(), $('#e-cur').value); });
+    $('#book-view').addEventListener('click', e => { const b = e.target.closest('[data-bookdel]'); if (!b) return; S.book = b.dataset.bookdel === 'all' ? [] : book().filter(x => String(x.at) !== b.dataset.bookdel); persist(); renderBook(); renderIdeas(); });
     for (const id of ['#e-cur', '#e-value', '#e-budget', '#e-salv', '#e-cap', '#e-chaos', '#e-rate', '#e-rank']) $(id).addEventListener('change', replan);
     $('#triage').addEventListener('change', e => { if (e.target.id !== 'tri-buy') return; S.triBuy = e.target.value; persist(); if (upgOn() && lastResult) renderResults(lastResult, lastOpts || econOpts()); else renderTriage(); });
     $('#triage').addEventListener('click', e => { const b = e.target.closest('[data-tricraft]'); if (b) triCraft(b.dataset.tricraft); });
@@ -1546,10 +1594,11 @@ Unrevealed Prefix Modifier (desecrated)
       <li>Mod pools, weights and crafting rules come from <a href="https://github.com/lifan-builds/poe2brain" target="_blank" rel="noopener">poe2brain</a> (GPL-3.0, PoE2 ${esc((ENG.DATA.meta && ENG.DATA.meta.patch) || '1.0.0')} data), re-implemented here for rings, amulets, belts, armour, shields, foci, weapons, quivers and jewels. One-step odds match poe2brain exactly.</li>
       <li>Chances for whole routes, and for any pick-of-three Well of Souls reveal, are simulation estimates.</li>
       <li>Currency prices are read from poe.ninja's currency exchange (the date at the top says when); edit them in the price table. This page cannot read live listings, so market values come from the comps you paste.</li>
+      <li>Omen of Catalysing Exaltation: how strongly it favours matching mods is not published. poe2brain's estimate is used (20% quality makes them twice as likely).</li>
       <li>Waystones, tablets, relics, flasks and charms are not supported: they use different crafting rules.</li>
       <li>Forgemarks (Conquerors of Wraeclast) replace the chosen mod with a fractured reveal from the normal pool, no bench fee is counted, and they are only planned when they have a price (poe.ninja's Forgemarks and Bloodmarks list supplies them). As in poe2brain, a reveal may land on either side if both have room; some guides say it keeps the side of the mod it replaced, which only matters when the item has open slots.</li>
       <li>Not modelled: Bloodmarks (the Bloodforged suffix pool is not in poe2brain's data), Upgrading Forgemarks, and Omen of Putrefaction (a desecration that wipes the item and leaves up to 6 unrevealed modifiers).</li></ul></details>`;
-    bind(); renderPrices(); await refreshAll(false);
+    bind(); renderPrices(); renderBook(); await refreshAll(false);
     if (S.targets.length && STATE) { await runPlan(); runIdeas(false); }
   }
 
