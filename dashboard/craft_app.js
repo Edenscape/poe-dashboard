@@ -302,6 +302,11 @@ Unrevealed Prefix Modifier (desecrated)
   }
   /** A mod line without the roll ranges Ctrl+Alt+C adds. */
   const noRange = t => String(t || '').replace(/(\d)\([+-]?\d+(?:\.\d+)?-[+-]?\d+(?:\.\d+)?\)/g, '$1');
+  /** One of the item's own lines, written the same way in every card: the roll as it is on the item. */
+  function itemLine(idx) {
+    const x = STATE && STATE.mods[idx]; if (!x) return '';
+    return modLabel(Object.assign({}, x, { text: ((INFO.mods || []).filter(y => y.m || y.placeholder)[idx] || {}).text }));
+  }
   function modLabel(x) { return esc(noRange(x.text) || (x.m ? nameOf(x.m.fam, STATE ? STATE.slug : '') + ' (T' + x.m.tier + ')' : '')); }
   /** The item's mods as menu entries under Prefixes and Suffixes; the value is the mod's place on the item. */
   function sideOpts(keep, sel) {
@@ -601,7 +606,7 @@ Unrevealed Prefix Modifier (desecrated)
       ${m.omens.map(o => `<p class="mv-om">${ico((PoE2Craft.CAT_USE.exec(o.n) || [])[2] || o.n, 'sm')}<span><b>${o.alt ? 'With' : PoE2Craft.CAT_USE.test(o.n) ? 'First use' : 'First turn on'} ${esc(o.n)}</b> ${esc(o.fx)}</span></p>`).join('')}
       ${m.tip ? `<p class="mv-om mv-tip">${ico(m.tip.n, 'sm')}<span><b>Worth adding: ${esc(m.tip.n)}</b> ${esc(m.tip.t)}</span></p>` : ''}
       <p class="mv-gets">${esc(m.gets)}</p>
-      ${first && first.victim ? `<p class="mv-gets">Put it on <b>${esc(rangeTxt(first.victim))}</b>.</p>` : ''}
+      ${first && first.victim ? `<p class="mv-gets">Put it on <b>${first.victimIdx != null && itemLine(first.victimIdx) ? itemLine(first.victimIdx) : esc(rangeTxt(first.victim))}</b>. This plan needs one new mod, so one is enough.</p>` : ''}
       ${m.then ? `<p class="mv-then">${esc(m.then)}</p>` : ''}
       ${first && first.hit != null || m.share < 0.95 ? `<p class="mv-share">${[first && first.hit != null ? `<b class="num">${pctf(first.hit)}</b> to hit` : '', m.share < 0.95 ? `needed in ${pctf(m.share, 0)} of tries` : ''].filter(Boolean).join(' · ')}</p>` : ''}
     </div><span class="mv-c num">${cost}</span></li>`;
@@ -1088,8 +1093,8 @@ Unrevealed Prefix Modifier (desecrated)
     return o.steps.map(st => {
       const om = st.omens.length ? ' + ' + st.omens.map(esc).join(' + ') : '';
       if (!st.marks) return `<li>${ico(st.op, 'xs')}<b>${esc(st.op)}</b>${om}</li>`;
-      const names = st.marks.map(i => `<i>${modLabel(Object.assign({}, STATE.mods[i], { text: (INFO.mods.filter(x => x.m || x.placeholder)[i] || {}).text }))}</i>`);
-      return `<li>${ico(st.op, 'xs')}<b>${st.marks.length > 1 ? st.marks.length + ' × ' : ''}${esc(st.op)}</b> on ${names.join(', ')}, then reforge once</li>`;
+      const names = st.marks.map(i => `<b>${itemLine(i)}</b>`);
+      return `<li>${ico(st.op, 'xs')}<b>${st.marks.length > 1 ? st.marks.length + ' × ' : ''}${esc(st.op)}</b> on ${names.join(', ')}, then reforge once${st.marks.length > 1 ? ' (every mod you do not want, for the best chance of any good mod)' : ''}</li>`;
     }).join('');
   }
   function rrWhy(o) {
