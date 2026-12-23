@@ -213,3 +213,36 @@ dash.draw('price_alerts', (el) => {
   });
   el.append(b);
 });
+
+// ----- Divines you have: asked as a question until it is answered, then one line with Change. The analysis plans around it
+// (its upgrade picks, Lineage gems and every trade search are kept within it), so Analyse waits for it.
+let budAskOpen = false, budAskMsg = '', budAskT = 0;
+dash.draw('bud_ask', (el) => {
+  const v = savedBudget(), M = metaRow(), built = M && M.budget_built > 0 ? M.budget_built : 0;
+  el.replaceChildren();
+  const asking = !v || budAskOpen;
+  el.hidden = !asking && el.dataset.when === 'unset';
+  el.classList.toggle('ba-q', asking);
+  if (!asking) {
+    const row = make('div', 'ba-line'); row.append(sy('coin'), make('span', null, 'You have '), make('b', null, fmtDiv(v) + ' div'), make('span', null, ' to spend'));
+    const b = make('button', 'pg-btn ba-change', 'Change'); b.type = 'button';
+    b.addEventListener('click', () => { budAskOpen = true; budAskMsg = ''; dash.draw('bud_ask'); setTimeout(() => { const i = el.querySelector('.ba-in'); if (i) i.focus(); }, 0); });
+    row.append(b); if (budAskMsg) row.append(make('span', 'ba-ok', budAskMsg)); el.append(row);
+    if (built && Math.abs(built - v) > 0.001 && el.dataset.when !== 'unset') el.append(make('p', 'ba-note', 'The last analysis planned for ' + fmtDiv(built) + ' div. Press Analyse to plan again for ' + fmtDiv(v) + '.'));
+    return;
+  }
+  el.append(make('h2', 'ba-h', 'How many divines do you have?'), make('p', 'ba-sub', 'Your upgrade plan, Lineage gems and every trade search are kept to what you can afford. You can change it any time.'));
+  const f = make('form', 'ba-form'), i = make('input', 'nj-input ba-in'), s = make('button', 'nj-btn ba-save', 'Save');
+  i.type = 'number'; i.min = '0'; i.step = '0.5'; i.inputMode = 'decimal'; i.placeholder = 'e.g. 50'; i.setAttribute('aria-label', 'Divines you have'); if (v) i.value = String(v);
+  s.type = 'submit'; f.append(i, make('span', 'ba-unit', 'div'), s);
+  if (v) { const c = make('button', 'pg-btn', 'Cancel'); c.type = 'button'; c.addEventListener('click', () => { budAskOpen = false; budAskMsg = ''; dash.draw('bud_ask'); }); f.append(c); }
+  f.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const m = await saveBudget(i, s);
+    if (/^Saved/.test(m)) { budAskOpen = false; budAskMsg = 'Saved'; clearTimeout(budAskT); budAskT = setTimeout(() => { budAskMsg = ''; dash.draw('bud_ask'); }, 2500); } else budAskMsg = m;
+    dash.draw('bud_ask');
+  });
+  el.append(f);
+  if (budAskMsg && !/^Saved/.test(budAskMsg)) el.append(make('p', 'ba-err', budAskMsg));
+});
+

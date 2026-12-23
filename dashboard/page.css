@@ -1346,3 +1346,19 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .chk-all > summary { cursor: pointer; padding: 6px 2px; font-size: 13px; color: var(--fg-2); }
 .chk-all > .chk-grid { margin-top: 8px; }
 .chk-allok { grid-column: 1 / -1; margin: 0; }
+/* Divines you have: a question until it is answered, then one line */
+.ba { margin: 0 0 14px; }
+.ba.ba-q { padding: 18px 20px; border: 1px solid var(--accent); border-radius: var(--radius-lg, 16px); background: linear-gradient(180deg, rgba(52, 211, 153, .10), rgba(52, 211, 153, .03)); }
+.nj-pb .ba.ba-q { padding: 14px 16px; }
+.ba-h { margin: 0 0 4px; font-size: 18px; font-weight: 700; color: var(--fg); }
+.ba-sub { margin: 0 0 12px; font-size: 13.5px; color: var(--fg-2); }
+.ba-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ba-in { width: 130px; font-size: 20px; font-weight: 600; padding: 9px 12px; border-radius: 12px; font-variant-numeric: tabular-nums; }
+.ba-unit { font-size: 15px; color: var(--fg-2); margin-right: 4px; }
+.ba .ba-save, .ba .ba-save:hover { padding: 10px 20px; font-weight: 600; background: var(--accent); color: #04140d; border: 0; }
+.ba-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; color: var(--fg-2); }
+.ba-line .sy { color: var(--accent); }
+.ba-line b { color: var(--fg); font-size: 15px; }
+.ba-change { margin-left: 6px; padding: 5px 12px; font-size: 12.5px; }
+.ba-ok { color: var(--accent); font-size: 12.5px; }
+.ba-note, .ba-err { margin: 8px 0 0; font-size: 13px; color: var(--warn, #f2c94c); }

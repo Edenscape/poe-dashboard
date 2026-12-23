@@ -105,6 +105,7 @@
   <section class="nj-panel" id="sec-analyse" hidden aria-label="Analyse">
     <h2 class="pg-h2"><i class="sy sy-spark" aria-hidden="true"></i>Analyse</h2>
     <div class="nj-pb">
+      <div class="ba" data-draw="bud_ask" data-source="budget c_meta"></div>
       <div class="an-modes" role="radiogroup" aria-label="What to analyse">
         <label class="an-mode"><input type="radio" name="an-mode" value="smart" checked><span><b>Smart refresh</b><small>Only the parts your changes touch. Everything else keeps its last results.</small></span></label>
         <label class="an-mode"><input type="radio" name="an-mode" value="custom"><span><b>Choose sections</b><small>Pick what to run again.</small></span></label>
@@ -146,6 +147,7 @@
   <p class="pg-stale" id="scen-note" data-draw="scen_note" data-source="c_scenario" role="status">—</p>
 
   <div class="nj-tab on" data-tab="overview" role="tabpanel">
+  <div class="ba nj-panel" id="sec-budask" data-draw="bud_ask" data-when="unset" data-source="budget c_meta" hidden></div>
   <section class="nj-glance" id="sec-glance" data-embeddable aria-label="At a glance">
     <p class="nj-gl-head" data-draw="glance_head" data-source="c_findings" data-field="text">—</p>
     <div class="nj-att" data-draw="glance_att" data-source="c_checks c_bosses"></div>
@@ -277,12 +279,7 @@
     <h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i>Gear and gems plan</h2>
     <div class="nj-pb">
       <p class="pg-sub nj-rm-sent" data-draw="rm_sent" data-source="roadmap_sum">—</p>
-      <div class="nj-rm-bar">
-        <label class="nj-rm-lab" for="rm-bud">Divine budget</label>
-        <input class="nj-input nj-rm-in" id="rm-bud" type="number" min="0" step="0.5" inputmode="decimal" placeholder="div" aria-label="Divine budget for the plan">
-        <button type="button" class="pg-btn" id="rm-bud-save">Use this budget</button>
-        <small class="nj-rm-msg" data-draw="rm_bud_msg" aria-live="polite"></small>
-      </div>
+      <div class="ba" data-draw="bud_ask" data-source="budget c_meta"></div>
       <div class="nj-rm-best" id="rm-best" data-draw="rm_best" data-source="roadmap_sum">—</div>
       <ol class="nj-rm-list" id="rm-list" data-draw="rm_list" data-source="roadmap roadmap_sum"></ol>
       <div class="nj-rm-extra" data-draw="rm_extra" data-source="c_upgrades roadmap"></div>
@@ -737,13 +734,13 @@
       <div class="nj-setlist">
         <div class="nj-setrow" id="set-row-budget">
           <div class="nj-setinfo">
-            <label class="nj-setname" for="bud-in"><i class="sy sy-coin" aria-hidden="true"></i>Divine budget</label>
-            <p class="nj-sethelp">The most for one piece. Caps every trade search.</p>
+            <label class="nj-setname" for="bud-in"><i class="sy sy-coin" aria-hidden="true"></i>Divines you have to spend</label>
+            <p class="nj-sethelp">Your upgrade plan, the analysis and every trade search are kept within it.</p>
             <p class="nj-setnote" data-draw="tiers_note" data-source="c_tiers budget">—</p>
           </div>
           <div class="nj-setctl">
-            <span class="nj-setfield"><input type="number" id="bud-in" class="nj-input nj-pin" min="0" step="0.5" inputmode="decimal" placeholder="6"><span class="nj-unit">div</span></span>
-            <button type="button" class="pg-btn" id="bud-save">Save budget</button>
+            <span class="nj-setfield"><input type="number" id="bud-in" class="nj-input nj-pin" min="0" step="0.5" inputmode="decimal" placeholder="e.g. 50"><span class="nj-unit">div</span></span>
+            <button type="button" class="pg-btn" id="bud-save">Save</button>
             <span class="nj-setnote nj-budmsg" id="bud-msg" data-draw="bud_msg" aria-live="polite">—</span>
           </div>
         </div>

@@ -129,6 +129,7 @@ document.querySelectorAll('#an-cancel').forEach((b) => b.addEventListener('click
 document.querySelectorAll('#an-start').forEach((btn) => btn.addEventListener('click', async () => {
   const M = metaRow();
   if (!M) return;
+  if (!savedBudget()) { budFirst('Enter how many divines you have first, then press Start.'); return; } // the analysis plans around it
   const mode = anMode();
   let R;
   if (mode === 'custom') {
@@ -143,8 +144,14 @@ document.querySelectorAll('#an-start').forEach((btn) => btn.addEventListener('cl
 }));
 
 // Added 21 Dec 2026: Analyse opens the panel in smart mode; saving a new code starts its analysis; the version note; the welcome for friends
+// no divines saved yet: the Analyse panel asks first (before any Claude chat opens), then Start runs it
+function budFirst(msg) {
+    budAskOpen = true; budAskMsg = msg; openAnalysePanel(); dash.draw('bud_ask');
+    setTimeout(() => { const i = document.querySelector('#sec-analyse .ba-in'); if (i) i.focus(); }, 0);
+}
 document.querySelectorAll("#char-analyse").forEach(btn => btn.addEventListener("click", ev => {
     const M = metaRow();
+    if (M && M.code && M.status !== "running" && !savedBudget()) { ev.stopImmediatePropagation(); ev.preventDefault(); budFirst('Enter how many divines you have, then press Start.'); return; }
     if (!M || !M.code || !canRefresh(M) || M.status === "running") return;
     ev.stopImmediatePropagation();
     ev.preventDefault();
@@ -157,6 +164,7 @@ document.querySelectorAll("#char-analyse").forEach(btn => btn.addEventListener("
 document.querySelectorAll("#code-save").forEach(btn => btn.addEventListener("click", () => {
     const M = metaRow(), t = document.querySelector("#code-in");
     if (!M || !t || !t.value.trim() || M.status === "running") return;
+    if (!savedBudget()) { budFirst('Your code is saved. Enter how many divines you have, then press Start.'); return; }
     const mode = canRefresh(M) ? "smart" : "full";
     openChat(M.id, M.name || (M.id === "main" ? "Eviscerate Duelist" : ""), mode);
     const R = mode === "smart" ? {

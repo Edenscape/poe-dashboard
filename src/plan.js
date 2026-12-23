@@ -329,11 +329,6 @@ dash.draw('rm_extra', (box) => {
   });
   box.append(ul, make('p', 'pg-note', 'Press Analyse to measure these on top of the plan.'));
 });
-let rmMsg = '';
-dash.draw('rm_bud_msg', (el) => { el.textContent = rmMsg; });
-document.querySelectorAll('#rm-bud-save').forEach((btn) => btn.addEventListener('click', async () => {
-  rmMsg = await saveBudget(document.querySelector('#rm-bud'), btn); dash.draw('rm_bud_msg');
-}));
 dash.draw('upg_count', (el) => { const r = rowsOf('c_upgrades'); el.textContent = r ? String(r.filter((d) => !isTreeUp(d)).length) : '\u2014'; });
 
 // ----- change log
