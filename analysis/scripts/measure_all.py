@@ -14,12 +14,14 @@ that share one wait for each other and can stall):
   nodes   node_value.py (with --nv-ids) -> node_value.json  what giving up those passives costs
 At most --jobs at once (default: cores - 1, at most 4). Logs are <job>.log in the run dir. Prints one JSON line per job as it
 finishes and a summary last. Do not start other measuring while it runs, and do not write your own scripts for these steps:
-when one job fails, fix its input and run it again with --only. Works on Windows, macOS and Linux."""
+when one job fails, fix its input and run it again with --only. Answers are kept (memo.py): after a change to the plan only what
+changed is measured. Works on Windows, macOS and Linux."""
 import argparse, json, os, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from fresh import exe
+import timelog
 
 ap = argparse.ArgumentParser()
 for k in ('--poe2', '--xml', '--tree', '--group', '--plan', '--out-dir'): ap.add_argument(k, required=True)
@@ -31,7 +33,7 @@ P = exe(A.poe2); D = os.path.abspath(A.out_dir); os.makedirs(D, exist_ok=True)
 PBDIR = A.poe2 if os.path.isdir(A.poe2) else os.path.dirname(os.path.dirname(os.path.dirname(P)))  # <poe2brain>/.venv/<bin>/poe2
 PY = os.path.join(os.path.dirname(P), 'python.exe' if os.name == 'nt' else 'python')
 ME = [sys.executable, '-X', 'utf8']
-BASE = dict(os.environ)
+BASE = dict(os.environ, POE2_MEMO=D); T0 = time.time()
 if A.audit_keep: BASE['POE2BRAIN_AUDIT_KEEP'] = A.audit_keep
 cfg = ['--config-json', A.config_json] if A.config_json else []
 
@@ -85,7 +87,15 @@ if os.path.exists(PY):
 if not ENVS: ENVS = [BASE]
 free = list(range(len(ENVS))); lock = threading.Lock(); done = {}
 
+def head_start():   # ahead.py may still be measuring the same what-ifs and live figures: let it finish rather than do them twice
+    f = os.path.join(D, 'behind'); t = time.time()
+    while time.time() - t < 900:
+        try:
+            if time.time() - os.path.getmtime(f) > 20: return
+        except OSError: return
+        time.sleep(1)
 def run(name):
+    if name in ('whatif', 'live'): head_start()
     with lock: w = free.pop()
     env = ENVS[w]; t = time.time(); log = os.path.join(D, name + '.log'); ok = True; why = ''
     try:
@@ -109,6 +119,7 @@ def run(name):
 try:
     # the longest first, so a short job never waits behind it on the last worker
     order = [j for j in ('whatif', 'stack', 'live', 'nodes') if j in want]
+    if os.path.exists(os.path.join(D, 'behind')): order.sort(key=lambda j: j in ('whatif', 'live'))   # those two wait for the head start
     with ThreadPoolExecutor(len(ENVS)) as ex: list(ex.map(run, order))
 finally:
     for d in DAEMONS:
@@ -122,3 +133,4 @@ finally:
             except OSError: pass
 print(json.dumps({'summary': True, 'workers': len(ENVS), 'ok': [k for k, v in done.items() if v['ok']], 'failed': [k for k, v in done.items() if not v['ok']],
                   'seconds': round(max([v['seconds'] for v in done.values()] or [0]))}), flush=True)
+timelog.log(D, 'measuring the plan', time.time() - T0, ', '.join('%s %s%s' % (k, timelog.mmss(v['seconds']), '' if v['ok'] else ' FAILED') for k, v in done.items()))

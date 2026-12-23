@@ -326,7 +326,7 @@ dash.draw('upload_preview', (box) => {
   top.append(ic, idb);
   card.append(top);
   const facts = make('dl', 'ob-facts');
-  [['Main skill', (P.mainSkill || 'None set') + (P.mainTies && P.mainTies.length > 1 ? ' (or ' + P.mainTies.filter((n) => n !== P.mainSkill).join(', ') + ': you choose when you analyse)' : '')], ['Gear', Object.keys(P.items).length + ' pieces'], ['Gem groups', String(P.groups.length)], ['Passive points', String(P.nodes || 0)]].forEach(([k, v]) => {
+  [['Main skill', (P.mainSkill || 'None set') + (P.mainTies && P.mainTies.length > 1 ? ' (or ' + P.mainTies.filter((n) => n !== P.mainSkill).join(', ') + ': the analysis measures them and takes the strongest)' : '')], ['Gear', Object.keys(P.items).length + ' pieces'], ['Gem groups', String(P.groups.length)], ['Passive points', String(P.nodes || 0)]].forEach(([k, v]) => {
     const d = make('div'); d.append(make('dt', null, k), make('dd', null, v)); facts.append(d);
   });
   card.append(facts);
@@ -657,7 +657,7 @@ dash.draw('basic_view', (box) => {
   const fb = make('div', 'nj-pb');
   const line = (k, v) => { const r = make('div', 'nj-kv'); r.append(make('span', 'nj-k', k)); const vv = make('span', 'nj-v'); vv.append(String(v)); r.append(vv); fb.append(r); };
   line('Class', P.cls || '\u2014'); line('Ascendancy', P.asc || '\u2014'); line('Level', P.level || '\u2014');
-  line('Main skill', P.mainSkill || '\u2014'); line('Gem groups', P.groups.length); line('Gear pieces', Object.keys(items).length);
+  line('Main skill', P.mainTies && P.mainTies.length > 1 ? P.mainTies.join(' or ') : P.mainSkill || '\u2014'); line('Gem groups', P.groups.length); line('Gear pieces', Object.keys(items).length);
   fp.append(fb); col.append(fp);
   main.append(eq, col);
   box.append(main);

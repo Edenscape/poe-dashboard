@@ -16,7 +16,8 @@ save, find or import anything.
 - `result.json`: the result described in step 8 below, written last. Write it as `result.json.part` and rename it, so
   the app never reads half a file. The app loads it within seconds and renames it `result-loaded.json`: that means it worked.
 - **Be quick.** Most of the time left is yours. Once `plan.json` is written, one `measure_all.py` command does the measuring,
-  the what-ifs, the live figures and the passive values (SKILL.md step 6, about 2 to 5 minutes): never run those scripts one by
+  the what-ifs, the live figures and the passive values (SKILL.md step 6, about 1 to 4 minutes; settle the plan with `--only stack`
+  first, as step 5 says): never run those scripts one by
   one, never write your own scripts or parallel runners for them, and start no other measuring while it runs. Write each file
   once, and do not re-read module output the digest already covers.
 - **Do not stall.** The player may have walked away. If the budget is missing, ask for it before starting anything long.
@@ -39,10 +40,12 @@ While that waits, or before it, read `SKILL.md` and `references/detail-schema.md
   `--config-json @<config>` in every later step), `conditions` (its `file` is `conditions.json`; `added` are the combat conditions
   the build makes by itself, already switched on: check each against the ground rules and name any you overrule),
   `prep.quest_keys_unread` (goes in the findings), `engine` (for
-  `basis_extra` and `--engine`) and `seconds` (for `finish.py --stages`). It measured the request's `main_skill` (the player's
-  choice in the Analyse panel), or, without one, the damage skill with the most supports, measuring both when two tie
-  (`main_skill_tied`). Buffs, banners, cries and skills a tree or weapon grants are never picked. Only if `main_skill` is
-  still plainly not the build's damage skill, rerun steps 3 and 4 with the right group. If `dropped` has a
+  `basis_extra` and `--engine`) and `seconds` (for `finish.py --stages`). `main_skill` is the skill it measured and
+  `main_skill_pick` says how it was chosen: the player's own choice (the request's `main_skill`; empty means Automatic), or every
+  damage skill measured (`ranked`) and the strongest taken. If `close` is true, read the build and say which skill you
+  went with and why. Only if it is still plainly not the build's damage skill, rerun steps 3 and 4 with the right group.
+  The app goes on in the background with the what-ifs while you plan; `measure_all.py` waits for that by itself. Use the folder
+  `dir` as `--out-dir`, or none of it is reused. If `dropped` has a
   `note`, do what it says.
 - "still running": run the same command again. Do not start your own copy.
 - `state: "failed"` or "NOT STARTED": read `error`, fix it if it is simple, and do steps 2 to 4 yourself.
@@ -76,7 +79,7 @@ wording). Replace its storage steps with these:
 
   ```json
   {"kind": "poe2-dashboard-analysis", "format": 1, "id": "<request id>", "name": "<request name>",
-   "code": "<request code>", "made_at": "<ISO time>",
+   "code": "<request code>", "main_skill": "<the skill you measured, as in ahead.json>", "made_at": "<ISO time>",
    "config_json": "<the text of the config file you measured with>", "analysis": <the "analysis" object of doc.json>}
   ```
 

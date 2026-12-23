@@ -23,6 +23,7 @@ ap.add_argument('--poe2', required=True); ap.add_argument('--out', required=True
 ap.add_argument('--code-file'); ap.add_argument('--xml'); ap.add_argument('--prev-code-file'); ap.add_argument('--skill-group')
 ap.add_argument('--config-json', default='', help="the doc's config_json (JSON text, or @file): each key is written into the active ConfigSet")
 ap.add_argument('--quest-nodes', default='', help="quest-reward passives to put on the tree, comma separated: node or node:variantEffect (see SKILL.md, The Duelist's setup)")
+ap.add_argument('--no-check', action='store_true', help='only write build.xml: no load and no drift test (main_skill.py)')
 ap.add_argument('--buffs-off', default='', help="Spirit buffs the player switched off on the dashboard (the doc's buffs_off), comma separated")
 a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
 def dec(c):
@@ -104,6 +105,7 @@ if off:
     missing = [b for b in off if b not in {n.replace('&apos;', "'") for n in done}]
     if missing: fixes.append('marked off but not in this build: ' + ', '.join(missing))
 open(os.path.join(a.out, 'build.xml'), 'w').write(x)
+if a.no_check: sys.exit(0)
 
 def audit(slot):
     d = json.loads(subprocess.run([exe(a.poe2), 'pob', 'audit', '--slot', slot, '--json', '--full'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300).stdout)

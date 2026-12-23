@@ -248,29 +248,34 @@ if (sel && ok.indexOf(sel) >= 0 && sel.supports.length) return { g: sel, ties: [
 const top = Math.max(...ok.map((g) => g.supports.length)), tied = ok.filter((g) => g.supports.length === top);
 return { g: tied[0], ties: tied.length > 1 ? tied.map((g) => g.active[0].name) : [] };
 }
-let mainAskSel = '';
+let mainAskSel = '', mainAskT = 0, mainAskN = 0;
 function mainAskNow() {
 const M = metaRow(), doc = typeof charDoc === 'function' ? charDoc() : null; if (!M || !M.code) return null;
 const c = profileCache[M.id];
 if (!c || c.code !== M.code || !c.P) { if (typeof wornItems === 'function') wornItems(); return null; }
 const opts = Array.from(new Set(mainCands(c.P.groups).map((g) => g.active[0].name)));
-const saved = (doc && doc.main_skill) || '', key = M.id + ':' + M.code.length;
-if (mainAskSel.split('|')[0] !== key) mainAskSel = key + '|' + (opts.indexOf(saved) >= 0 ? saved : (c.P.mainSkill && opts.indexOf(c.P.mainSkill) >= 0 ? c.P.mainSkill : opts[0] || ''));
+const saved = (doc && opts.indexOf(doc.main_pick) >= 0 && doc.main_pick) || '', key = M.id + ':' + M.code.length;
+if (mainAskSel.split('|')[0] !== key) mainAskSel = key + '|' + saved;
 return { M, opts, saved, pick: mainAskSel.split('|')[1] || '' };
 }
 dash.draw('main_ask', (el) => {
 const S = mainAskNow(); el.replaceChildren();
-if (!S) { el.hidden = true; setTimeout(() => { if (mainAskNow()) dash.draw('main_ask'); }, 800); return; }
-el.hidden = !S.opts.length;
+if (!S) { // the build is still being read: look again until it is there 
+el.style.display = 'none'; clearTimeout(mainAskT);
+if (metaRow() && metaRow().code && mainAskN++ < 40) mainAskT = setTimeout(() => dash.draw('main_ask'), 500);
+return;
+}
+mainAskN = 0;
+el.style.display = S.opts.length ? '' : 'none';
 const lab = make('label', 'ma-line'), sel = make('select', 'nj-input nj-select ma-sel');
-S.opts.forEach((n) => { const o = make('option', null, n); o.value = n; o.selected = n === S.pick; sel.append(o); });
+[''].concat(S.opts).forEach((n) => { const o = make('option', null, n || (S.opts.length > 1 ? 'Automatic: the skill with the most damage' : 'Automatic: ' + S.opts[0])); o.value = n; o.selected = n === S.pick; sel.append(o); });
 sel.setAttribute('aria-label', 'Main skill to measure');
 sel.addEventListener('change', () => { mainAskSel = mainAskSel.split('|')[0] + '|' + sel.value; });
 lab.append(sy('swords'), make('span', null, 'Measuring for'), sel); el.append(lab);
 });
 async function mainAskSave() {
-const S = mainAskNow(); if (!S || !S.pick || S.pick === S.saved) return;
-try { await writeCharDoc(S.M, { main_skill: S.pick }); } catch (e) { /* the analysis picks by itself then */ }
+const S = mainAskNow(); if (!S || S.pick === S.saved) return;
+try { await writeCharDoc(S.M, { main_pick: S.pick }); } catch (e) { /* the analysis picks by itself then */ }
 }
 
 
@@ -397,7 +402,7 @@ document.querySelectorAll('#an-msg').forEach((m) => { m.hidden = true; });
 function openAnalysePanel() {
 document.querySelectorAll('#sec-analyse').forEach((s) => { s.hidden = false; });
 anSyncMode();
-dash.draw('an_smart'); dash.draw('an_est'); dash.draw('an_age'); dash.draw('an_runs');
+dash.draw('main_ask'); dash.draw('an_smart'); dash.draw('an_est'); dash.draw('an_age'); dash.draw('an_runs');
 const p = document.querySelector('#sec-analyse'); if (p && p.scrollIntoView) p.scrollIntoView({ block: 'nearest' });
 }
 document.querySelectorAll('#sec-analyse input[name="an-mode"]').forEach((r) => r.addEventListener('change', () => { anSyncMode(); dash.draw('an_est'); }));

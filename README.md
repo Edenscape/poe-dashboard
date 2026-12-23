@@ -36,7 +36,8 @@ and open it. There is nothing to install. The app is not code-signed, so the fir
 your PC: press **More info**, then **Run anyway**.
 
 Characters are saved in `%LOCALAPPDATA%\PoE2 Dashboard\characters`. The deep analysis runs on your own Claude (desktop
-app): one button opens it with the request written, and the result loads by itself. Updates install from a button in the app.
+app): one button opens it with the request written, and the result loads by itself. How long each step of an analysis took is in
+`%USERPROFILE%\poe2-analysis\runs\<id>\timing.log` (steps done twice are marked AGAIN). Updates install from a button in the app.
 
 ## The desktop app (`app/`)
 

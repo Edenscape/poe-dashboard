@@ -16,7 +16,9 @@ import argparse, base64, json, re, zlib, html
 ap = argparse.ArgumentParser()
 ap.add_argument('--code-file', required=True); ap.add_argument('--prev-code-file')
 ap.add_argument('--config-hash', default=''); ap.add_argument('--prev-config-hash', default='')
-ap.add_argument('--budget', type=float); ap.add_argument('--prev-budget', type=float)
+def div(v):   # an analysis may have saved its budget in words ("260 divine, from the dashboard budget setting")
+    m = re.search(r'\d[\d,]*(?:\.\d+)?', str(v)); return float(m.group(0).replace(',', '')) if m else None
+ap.add_argument('--budget', type=div); ap.add_argument('--prev-budget', type=div)
 ap.add_argument('--risks-age-days', type=float); ap.add_argument('--out')
 a = ap.parse_args()
 

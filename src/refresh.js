@@ -121,7 +121,7 @@ function anSyncMode() {
 function openAnalysePanel() {
   document.querySelectorAll('#sec-analyse').forEach((s) => { s.hidden = false; });
   anSyncMode();
-  dash.draw('an_smart'); dash.draw('an_est'); dash.draw('an_age'); dash.draw('an_runs');
+  dash.draw('main_ask'); dash.draw('an_smart'); dash.draw('an_est'); dash.draw('an_age'); dash.draw('an_runs');
   const p = document.querySelector('#sec-analyse'); if (p && p.scrollIntoView) p.scrollIntoView({ block: 'nearest' });
 }
 document.querySelectorAll('#sec-analyse input[name="an-mode"]').forEach((r) => r.addEventListener('change', () => { anSyncMode(); dash.draw('an_est'); }));

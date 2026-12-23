@@ -69,7 +69,7 @@ async function buildRequest(id) {
   const a = row.analysis || {};
   return {
     kind: 'poe2-dashboard-request', format: 1, dashboard_version: LV.version, made_at: new Date().toISOString(),
-    id, name: row.name, cls: row.cls, asc: row.asc, level: row.level, main_skill: row.main_skill || '', code: row.code, config_json: row.config_json || null, buffs_off: row.buffs_off || [],
+    id, name: row.name, cls: row.cls, asc: row.asc, level: row.level, main_skill: row.main_pick || '', main_skill_last: a.done_at && !a.basic || a.deep_prev ? row.main_skill || '' : '', code: row.code, config_json: row.config_json || null, buffs_off: row.buffs_off || [],
     budget_div: budget, focus: (st.chars && st.chars[id] && st.chars[id].focus) || st.focus || 'map',
     mode: (LOCAL_STATE.deep && LOCAL_STATE.deep.id === id && LOCAL_STATE.deep.mode) || 'full',
     previous: (a.basic ? a.deep_prev : a) ? (function (d) { return { plan: d.plan || null, code_analysed: d.code_analysed || null, config_hash: d.config_hash || null, budget_used: d.budget_used || null, sections_at: d.sections_at || null, runs: d.runs || [], conditions: (d.detail || {}).conditions || [] }; })(a.basic ? a.deep_prev : a) : null,
@@ -105,6 +105,8 @@ async function importObject(j) {
   // the analysis may have switched on conditions the build makes: keep that config, unless the player changed theirs meanwhile
   const was = await lcCharDoc(id), sent = was && was.analysis && was.analysis.config_sent;
   if (j.config_json && typeof j.config_json === 'string' && sent === ((was && was.config_json) || '')) await db.doc(col + '/' + id).update({ config_json: j.config_json, config_base: { __delete__: true } });
+  // the skill it measured (it works that out itself unless the player chose one)
+  if (typeof j.main_skill === 'string' && j.main_skill && j.main_skill.length <= 60) await db.doc(col + '/' + id).update({ main_skill: j.main_skill });
   await db.doc(col + '/' + id).update({ analysis: { __delete__: true } });
   await db.doc(col + '/' + id).update({ analysis: A });
   try { dash.refresh('uploads'); } catch (e) { /* the store updates the page */ }

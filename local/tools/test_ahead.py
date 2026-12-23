@@ -29,6 +29,12 @@ while time.time() - t < 1500:
     if a.get('state') in ('ready', 'failed'): break
 work = api('setup')['work']
 for f in ('ahead.json', 'ahead.log'): print('---', f); print(open(os.path.join(work, 'analyses', R['id'], f), encoding='utf-8', errors='replace').read()[-2500:])
+run = os.path.join(os.path.expanduser('~'), 'poe2-analysis', 'runs', R['id'])   # then the head start: the what-ifs measured while Claude plans
+while a.get('state') == 'ready' and os.path.exists(os.path.join(run, 'behind')) and time.time() - t < 2100: time.sleep(3)
+for f in ('behind.log', 'timing.log'):
+    try: print('---', f); print(open(os.path.join(run, f), encoding='utf-8', errors='replace').read()[-3500:])
+    except OSError as e: print(e); a = {} if f == 'timing.log' else a
+print('main skill', (json.load(open(os.path.join(work, 'analyses', R['id'], 'ahead.json'), encoding='utf-8'))).get('main_skill_pick'))
 print('setup', api('setup').get('tools')); app.kill()
 if a.get('state') != 'ready':
     h = os.path.join(os.path.expanduser('~'), 'poe2-analysis')

@@ -1,7 +1,7 @@
 {
- "version": "2026.12.24.1",
+ "version": "2026.12.24.2",
  "date": "24 Dec 2026",
- "notes": "The app opens smoothly: a dark, maximised window with a dark title bar and a short loading animation that fades into your characters, instead of white flashes.",
+ "notes": "The deep analysis finds your main skill by measuring every damage skill, instead of guessing from support gems, and repeats far less work. There is a timing log for each character, and the opening animation stays up a little longer.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"net/http"
@@ -574,6 +575,7 @@ func (s *server) deepDone(id string) error {
 		return err
 	}
 	s.stopAhead(id)
+	s.timeDone(id, dir)
 	_ = os.Remove(filepath.Join(dir, "progress.json"))
 	_ = os.Remove(filepath.Join(dir, "ahead.json"))
 	err = os.Rename(filepath.Join(dir, "result.json"), filepath.Join(dir, "result-loaded.json"))
@@ -581,6 +583,29 @@ func (s *server) deepDone(id string) error {
 		return nil
 	}
 	return err
+}
+
+// timeDone closes this run in the timing log the analysis scripts keep (claude-kit/scripts/timelog.py): the whole time, from
+// pressing the button to the result on the page.
+func (s *server) timeDone(id, dir string) {
+	req, err := os.Stat(filepath.Join(dir, "request.json"))
+	if err != nil {
+		return
+	}
+	if _, err := os.Stat(filepath.Join(dir, "result.json")); err != nil {
+		return
+	}
+	home := s.home
+	if home == "" {
+		home, _ = os.UserHomeDir()
+	}
+	f, err := os.OpenFile(filepath.Join(home, "poe2-analysis", "runs", id, "timing.log"), os.O_APPEND|os.O_WRONLY, 0o644)
+	if err != nil {
+		return // no log for this run
+	}
+	defer f.Close()
+	t := int(time.Since(req.ModTime()).Seconds() + 0.5)
+	fmt.Fprintf(f, "%s  the result is in the dashboard: %d:%02d from start to finish\n", time.Now().Format("15:04:05"), t/60, t%60)
 }
 
 func readAll(r io.Reader, max int64) ([]byte, error) {

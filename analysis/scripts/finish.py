@@ -18,7 +18,7 @@ Partial refresh (--mode smart or custom with fewer than every section):
  - analysis.sections_at records when each section was last refreshed; analysis.last_run and analysis.runs (last 10)
    record mode, sections, slots, seconds per stage and what the module stage ran or reused (the Settings tab shows them)
  - analysis.plan stores plan.json, so the next partial refresh starts from it."""
-import argparse, json, os, re, time, html
+import argparse, json, os, re, sys, time, html
 ap = argparse.ArgumentParser()
 for k in ('--doc', '--mods', '--build', '--tree', '--measured', '--plan'): ap.add_argument(k, required=True)
 ap.add_argument('--current'); ap.add_argument('--mode', default='full'); ap.add_argument('--sections', default='all')
@@ -156,3 +156,6 @@ def drop_old(new, was):
 drop_old(det, oldd)
 json.dump(D, open(a.doc, 'w', encoding='utf-8'), ensure_ascii=False)
 print(json.dumps({'mode': a.mode, 'sections': run['sections'], 'kept_from_last': kept, 'fixes': done, 'seconds': total}))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import timelog
+if a.mods: timelog.log(a.mods, 'result put together')

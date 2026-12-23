@@ -28,6 +28,7 @@ import hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fresh import exe, fresh, load_path
+import timelog
 if len(sys.argv) < 5: sys.exit(__doc__)
 T0 = time.time()
 P, X, O, G = exe(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
@@ -183,4 +184,5 @@ summ = {'sections': sorted(SEC), 'slots': SLOTS if sys.argv[6:] else 'all', 'wor
         'stale': sorted(stale), 'kept': kept, 'failed': sorted(failed), 'seconds': round(time.time() - T0), 'job_seconds': dict(sorted(secs.items(), key=lambda x: -x[1]))}
 json.dump(summ, open(os.path.join(O, 'run_summary.json'), 'w', encoding='utf-8'), indent=1)
 print(json.dumps({k: (len(v) if isinstance(v, list) and k != 'sections' else v) for k, v in summ.items() if k != 'job_seconds'}))
+timelog.log(O, 'modules', time.time() - T0, '%d measured, %d reused, %d failed, %d at once; slowest: %s' % (len(ran), len(reused), len(failed), len(ENVS), ', '.join('%s %ds' % x for x in sorted(secs.items(), key=lambda x: -x[1])[:3]) or '-'))
 print('done: read ' + os.path.join(O, 'digest.txt') if d.returncode == 0 else 'digest failed: ' + d.stderr[-500:])

@@ -175,6 +175,8 @@ document.querySelectorAll('#code-save').forEach((btn) => btn.addEventListener('c
     const P = parseProfile(xml);
     const code = /^</.test(txt) ? await encodeBuild(xml) : txt.replace(/\s+/g, '');
     const now = new Date().toISOString();
+    const cur = typeof charDoc === 'function' ? charDoc() : null; // two skills with as many supports: keep the one already known to be the main one
+    if (cur && (P.mainTies || []).indexOf(cur.main_skill) >= 0) P.mainSkill = cur.main_skill;
     const patch = M.id === 'main' ? { code, code_at: now }
       : { code, code_at: now, cls: P.cls, asc: P.asc, level: P.level, main_skill: P.mainSkill, items: Object.keys(P.items).length, groups: P.groups.length };
     await writeCharDoc(M, patch);

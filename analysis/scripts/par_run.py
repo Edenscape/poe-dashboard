@@ -6,9 +6,12 @@ The script runs in passes: in each pass every poe2 call it makes is answered fro
 not measured yet are recorded; those are then measured in parallel, and the script runs again, until a pass needs nothing
 new. The last pass writes the script's output as usual. <slot>=<xml>: the build each worker loads into that slot first (what
 whatif.py expects to find there); - when the script loads its own builds. Must run with poe2brain's own Python (it calls
-poe2brain directly). Prints one line per pass and COMPLETE at the end. Works on Windows, macOS and Linux.
+poe2brain directly). With POE2_MEMO set, answers are kept between runs (memo.py) and only new questions are measured.
+Prints one line per pass and COMPLETE at the end. Works on Windows, macOS and Linux.
 (Written during a real analysis on Windows on 23 Dec 2026, where it cut the what-ifs from about 20 minutes to under 2.)"""
 import contextlib, io, multiprocessing as mp, os, runpy, subprocess, sys, tempfile, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from memo import Memo, build_id
 
 def work(sock, inq, outq):
     os.environ.update(POE2BRAIN_POB_SOCKET=sock, POE2BRAIN_NO_UPDATE_CHECK='1', POE2BRAIN_NO_AUTO_UPDATE='1')
@@ -38,6 +41,11 @@ if __name__ == '__main__':
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, **kw))
     while time.time() - T0 < 60 and not all(map(os.path.exists, S)): time.sleep(.3)
     out = mp.Queue(); own = [mp.Queue() for _ in S]; C = {}
+    memo = Memo(sys.executable); ctx = {}   # ctx: slot -> which build it holds
+    def holds(slot, xml, g): ctx[slot] = build_id(open(xml, encoding='utf-8', errors='replace').read(), g)
+    def mkey(k):   # only questions about a build we know, and only ones that leave the build as it is
+        sl = k[k.index('--slot') + 1] if '--slot' in k else None
+        return memo.key('par', ctx[sl], [a for a in k if a != sl]) if sl in ctx and k[1:2] and k[1] in ('what-if', 'supports', 'spirit') and '--apply' not in k else None
 
     def pool(keys, bcast=False):
         n = 0
@@ -55,7 +63,7 @@ if __name__ == '__main__':
     for p in P: p.start()
     try:
         if pre != '-':
-            sl, x = pre.split('=', 1)
+            sl, x = pre.split('=', 1); holds(sl, x, group)
             pool([('pob', 'load', x, '--slot', sl, '--skill-group', str(group), '--json', '--full')], True)
         miss = {}
         def fake(cmd, *a, **k):
@@ -63,8 +71,13 @@ if __name__ == '__main__':
             key = tuple(map(str, cmd[1:]))
             if 'load' in key[:2]:   # a load goes to every worker, once per slot
                 g = ('load', key[key.index('--slot') + 1])
-                if g not in C: pool([key], True); C[g] = C[key]
+                if g not in C:
+                    pool([key], True); C[g] = C[key]
+                    holds(g[1], key[2], key[key.index('--skill-group') + 1] if '--skill-group' in key else '')
                 key = g
+            if key not in C:
+                mk = mkey(key); v = memo.get(mk) if mk else None
+                if v is not None: C[key] = (v, 0)
             if key not in C: miss[key] = 1; return subprocess.CompletedProcess(cmd, 1, '', '')
             return subprocess.CompletedProcess(cmd, C[key][1], C[key][0], '')
         subprocess.run = fake
@@ -76,12 +89,12 @@ if __name__ == '__main__':
                 except SystemExit as x: e = x.code
             m = list(miss); print('pass', ps, 'calls to make', len(m), 'exit', e, 't', round(time.time() - T0), flush=True)
             if not m:
-                print(so.getvalue()[-600:]); print('COMPLETE', flush=True)
+                print(so.getvalue()[-600:]); print('reused %d from earlier runs' % memo.hits); print('COMPLETE', flush=True)
                 if e not in (None, 0): sys.exit(e if isinstance(e, int) else 1)
                 break
             t = time.time()
             for i in range(0, len(m), 40):
-                pool(m[i:i + 40])
+                pool(m[i:i + 40]); memo.put([(mkey(k), C[k][0]) for k in m[i:i + 40] if not C[k][1] and mkey(k)])
                 if time.time() - T0 > LIM: print('OUT OF TIME', i, len(m), flush=True); sys.exit(3)
             bad = [k for k in m if C[k][1]]
             print('   %.2fs a call, failed %d' % ((time.time() - t) / len(m), len(bad)), flush=True)
