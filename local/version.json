@@ -1,7 +1,7 @@
 {
- "version": "2026.12.23.4",
- "date": "23 Dec 2026",
- "notes": "Faster first analysis: it measures the right main skill from the start (you choose it in the Analyse panel, under Measuring for), and the middle steps run as one ready-made script that uses several workers at once, so a first run takes about a quarter of the time it did. The app also opens smoothly: a dark window with a short loading animation instead of white flashes.",
+ "version": "2026.12.24.1",
+ "date": "24 Dec 2026",
+ "notes": "The app opens smoothly: a dark, maximised window with a dark title bar and a short loading animation that fades into your characters, instead of white flashes.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
