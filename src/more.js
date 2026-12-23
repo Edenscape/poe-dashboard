@@ -445,11 +445,30 @@ dash.draw('done_cards', (el) => {
 // Something that opens a tab (the Ask box, a pop-up, a number key) shows the full page for now without changing the choice.
 let svPeek = false, svLocal = null;
 function svSimple() { if (svPeek) return false; const v = svLocal || settingsNow().view; return v === 'simple' || (v !== 'full' && !ownerView(true)); }
-function svApply() { const on = svSimple(); document.querySelectorAll('#view-char').forEach((e) => e.classList.toggle('sv-on', on)); if (PORTAL.nav) PORTAL.nav.classList.toggle('sv-off', on); } // on a phone the tab bar sits outside the view
-function svTab() { if (VIEW === 'char' && svSimple()) { svPeek = true; svApply(); dash.draw('view_switch'); } }
-function svReset() { svPeek = false; svApply(); dash.draw('view_switch'); dash.draw('simple_view'); }
+// Simple keeps three tabs, each cut down: what to do (overview), gear and skills, and the tree. page.css hides the rest.
+const SV_TABS = ['overview', 'skills', 'tree'];
+const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;
+let svWas = null;
+function svApply() {
+  const on = svSimple(), tab = svOn();
+  document.querySelectorAll('#view-char').forEach((e) => { e.classList.toggle('sv-on', on); e.classList.toggle('sv-home', on && tab === 'overview'); });
+  if (PORTAL.nav) PORTAL.nav.classList.toggle('sv-nav', on); // on a phone the tab bar sits outside the view
+  if (on !== svWas) { // the simple tree shows the tree to aim for; the full one opens on the tree as it is
+    if (on || svWas) { TM.plan = on ? 'rec' : 'cur'; TM.show = 'all'; TM.q = ''; tmSync(); ['tree_map', 'tm_plan_msg', 'tree_picks', 'tm_find_msg'].forEach((n) => dash.draw(n)); }
+    svWas = on; SV_DRAWS.forEach((n) => dash.draw(n));
+  }
+}
+const SV_DRAWS = ['simple_view', 'sv_gear', 'sv_tree', 'view_switch'];
+function svTab(id, jump) {
+  if (VIEW === 'char' && svSimple()) {
+    const el = jump && document.getElementById(jump);
+    if (SV_TABS.indexOf(id) < 0 || (jump && (id === 'overview' || (el && !el.getClientRects().length)))) svPeek = true;
+  }
+  svApply();
+}
+function svReset() { svPeek = false; if (svSimple() && SV_TABS.indexOf(svOn()) < 0) selectTab('overview'); svApply(); SV_DRAWS.forEach((n) => dash.draw(n)); }
 async function svSet(v) {
-  svPeek = false; svLocal = v; svApply(); dash.draw('view_switch'); dash.draw('simple_view');
+  svLocal = v; svReset();
   const pg = document.querySelector('.pg'); if (pg && pg.scrollIntoView) pg.scrollIntoView({ block: 'start' });
   await saveSettings({ view: v }); svLocal = null; svApply(); dash.draw('view_switch');
 }
@@ -500,6 +519,25 @@ window.addEventListener('scroll', () => { if (termAt && Date.now() - termAt.at >
 
 // why a failing check matters, in plain words
 const SV_WHY = [[/resist/i, 'Every percent short means more damage from each hit of that type. Look for it on your next piece of gear.'], [/max hit|hit survived/i, 'One big hit can kill you from full life. More life, armour or resistances raise it.'], [/spirit/i, 'Your always-on buffs need more Spirit than you have, so one of them will not start.'], [/strength|dexterity|intelligence|attribute/i, 'Too low to use something you have equipped, so it may stop working.'], [/mana/i, 'You can run out of mana in a long fight and stop attacking.'], [/life regen|recover|leech/i, 'You get little life back during a fight, so damage adds up.']];
+function svCards(list, rows, more) {
+  rows.forEach((d, i) => {
+    const card = upCard(d, i + 1, { actions: (a) => { if (more) more(a, d); const b = make('button', 'nj-donebtn'); b.type = 'button'; b.append(sy('ok'), 'Done'); b.addEventListener('click', async () => { b.disabled = true; await setDone(d, true); SV_DRAWS.forEach((n) => dash.draw(n)); }); a.append(b); } });
+    if (d.gain_map == null && d.gain_ehp == null) card.querySelectorAll('.gt-zero').forEach((g) => { g.textContent = 'Gain not measured'; });
+    list.append(card);
+  });
+}
+// beside the picture of the gear, and under the tree: only what to change there
+function svSide(box, tree, title, none, more) {
+  box.replaceChildren(); if (!svSimple()) return;
+  const all = openUpgrades(tree); if (!all) return;
+  const rows = all.filter((d) => !isGot(d)).slice(0, 3), s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
+  h.append(sy('up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); b.append(l); box.append(s);
+}
+dash.draw('sv_gear', (box) => svSide(box, false, 'What to change', 'Nothing here needs changing right now.'));
+dash.draw('sv_tree', (box) => svSide(box, true, 'Passives to change', 'No passives to change right now.', (a, d) => {
+  const ids = d.nodes && d.nodes.add || []; if (!ids.length) return;
+  const b = make('button', 'pg-btn upc-link'); b.type = 'button'; b.append(sy('tree'), 'Show me'); b.addEventListener('click', () => tmGoTo(Number(ids[ids.length - 1]), false)); a.append(b);
+}));
 dash.draw('simple_view', (box) => {
   box.replaceChildren();
   if (!svSimple()) return;
@@ -521,9 +559,7 @@ dash.draw('simple_view', (box) => {
   const nb = panel('up', 'Do these next', next.length ? 'In this order. Press Done when you have, and the next one moves up.' : '');
   if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The basic check found nothing urgent. The deep analysis above finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
   const list = make('div', 'nj-nextlist'); nb.append(list);
-  next.forEach((d, i) => { const card = upCard(d, i + 1, { actions: (a) => { const b = make('button', 'nj-donebtn'); b.type = 'button'; b.append(sy('ok'), 'Done'); b.addEventListener('click', async () => { b.disabled = true; await setDone(d, true); dash.draw('simple_view'); }); a.append(b); } });
-    if (d.gain_map == null && d.gain_ehp == null) card.querySelectorAll('.gt-zero').forEach((g) => { g.textContent = 'Gain not measured'; });
-    list.append(card); });
+  svCards(list, next);
 
   const ord = { bad: 0, warn: 1 }, bad = (rowsOf('c_checks') || []).filter((c) => c.status in ord).sort((a, b) => ord[a.status] - ord[b.status]);
   const fb = panel(bad.length ? 'warn' : 'ok', bad.length ? 'Weak spots' : 'No weak spots found', bad.length ? '' : 'Every check on this build passes.');

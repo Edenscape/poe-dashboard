@@ -1393,15 +1393,22 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 
 /* Simple view: one screen for new players. Tabs and extras come back with View: Everything */
 .sv { display: none; }
-.sv-on .sv { display: grid; gap: 14px; margin-top: 14px; }
-.sv-on .nj-nav, .sv-on .nj-tab, .sv-on .try-bar, .sv-on #scen-note, .sv-on .sv-hide { display: none !important; }
+.sv-home .sv { display: grid; gap: 14px; margin-top: 14px; }
+.sv-on .nj-tab[data-tab="overview"], .sv-on .try-bar, .sv-on #scen-note, .sv-on .sv-hide { display: none !important; }
+.nj-nav.sv-nav [data-tab="upgrades"], .nj-nav.sv-nav [data-tab="try"], .nj-nav.sv-nav .nj-badge { display: none; }
+/* gear and skills: the picture of the gear, what to change beside it, then each skill with its supports */
+.sv-side { display: none; } .sv-on .sv-side { display: block; } .sv-side .nj-panel { margin: 0; }
+.sv-on #sec-res, .sv-on #sec-skills, .sv-on .gm-key, .sv-on .gm-tag, .sv-on .nj-share, .sv-on .nj-sfoot, .sv-on .nj-slvl { display: none; }
+/* the tree: the map with what to take in green, and little else */
+.sv-on [data-tmplan="try"], .sv-on .tm-grp:has([data-tmshow]), .sv-on .tm-find, .sv-on .tm-mini, .sv-on #sec-points, .sv-on #sec-tree, .sv-on .tm-key li:nth-child(n+7) { display: none !important; }
+.sv-on #sec-treemap { margin-bottom: 14px; }
 .sv > * { margin: 0; min-width: 0; }
 .sv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
 .sv-stat { padding: 16px 18px; }
 .sv-l { display: flex; align-items: center; gap: 8px; color: var(--fg-2); font-size: 14px; } .sv-l .sy { color: var(--accent); }
 .sv-n { margin: 4px 0 2px; font-size: 32px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .sv-stat p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--fg-2); }
-.sv .upc-link ~ .upc-link { display: none; }
+.sv a.upc-link ~ a.upc-link, .sv-side a.upc-link ~ a.upc-link { display: none; }
 .sv-fix { padding: 11px 0; border-top: 1px solid var(--line); } .sv-fix:first-of-type { border-top: 0; padding-top: 0; }
 .sv-fix > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; } .sv-fix span { color: var(--color-warn); font-variant-numeric: tabular-nums; }
 .sv-fix p { margin: 4px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--fg-2); }
@@ -1413,4 +1420,3 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .pg .gt-dps, .pg .gt-ehp { cursor: help; }
 .term-pop { position: fixed; z-index: 95; padding: 12px 14px; border: 1px solid var(--accent-line); border-radius: 12px; background: #161c25; color: var(--fg); box-shadow: 0 12px 36px rgba(0,0,0,.55); font-size: 13.5px; line-height: 1.5; }
 .term-pop p { margin: 3px 0 0; color: var(--fg-2); }
-.nj-nav.sv-off { display: none !important; }

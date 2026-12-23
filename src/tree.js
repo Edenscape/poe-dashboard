@@ -766,7 +766,7 @@ function selectTab(id) {
   document.querySelectorAll('.nj-tab').forEach((t) => { const on = t.dataset.tab === id; t.classList.toggle('on', on); t.hidden = !on; });
   if (id === 'tree') { tmDraw(); dash.draw('tm_find_msg'); }
   navShowOn();
-  if (typeof svTab === 'function') svTab();
+  if (typeof svTab === 'function') svTab(id, jump);
   if (jump) { const el = document.getElementById(jump); if (el && el.tagName === 'DETAILS') el.open = true; if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
 }
 TABS.forEach((b, i) => {
