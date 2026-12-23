@@ -400,7 +400,8 @@ Unrevealed Prefix Modifier (desecrated)
   function renderTargets() {
     const v = $('#targets');
     if (!STATE) { v.innerHTML = '<p class="note">Paste an item first.</p>'; queueReroll(); return; }
-    let h = '';
+    let h = anyGoal() ? `<p class="note goal-mode"><b>Aiming for any good mod:</b> the plans count one more mod worth having, prefix or suffix, as a win. Change or add a mod below to aim for exact ones.</p>`
+      : `<p class="note goal-mode"><b>Aiming for the mods below, exactly.</b> <button class="btn small quiet" id="btn-anygoal" type="button">Aim for any good mod instead</button></p>`;
     const locks = ENG.blockReport(STATE, TARGETS).filter(b => b.locks.length);
     S.targets.forEach((t, i) => {
       const lk = locks.find(b => b.locks.some(x => x.fam === t.fam));
@@ -622,7 +623,7 @@ Unrevealed Prefix Modifier (desecrated)
   function movesHtml(r, first) {
     const M = planMoves(r.p, STATE, r.omens, r.used), e = planEnd(r.p, r.used), at = nowAt(M, first);
     return `<ol class="moves">${M.map((m, i) => moveHtml(m, i + 1, i === at ? first : null, i === 0)).join('')}</ol>
-      <p class="mv-end good"><b>Done</b> when ${e.n === 1 ? 'the mod you want is' : `all ${e.n} mods you want are`} on it.</p><p class="mv-end bad"><b>Stop</b> when ${esc(e.stop)}. Sell or vendor it.</p>`;
+      <p class="mv-end good"><b>Done</b> when ${TARGETS.some(t => t.anyGood) ? `a ${TARGETS.find(t => t.anyGood).label.replace(/^any /, '')} lands, keeping the good mods it has` : e.n === 1 ? 'the mod you want is on it' : `all ${e.n} mods you want are on it`}.</p><p class="mv-end bad"><b>Stop</b> when ${esc(e.stop)}. Sell or vendor it.</p>`;
   }
   /** The essence slot of the item on the page, said once above the plans. */
   function slotNote() {
@@ -641,9 +642,25 @@ Unrevealed Prefix Modifier (desecrated)
     return { budgetDiv: divIn('#e-budget') ?? 10, capDiv: cap, currentValueDiv: nowDiv(), known: knownPrices(), salvageDiv: divIn('#e-salv') || 0, valueDiv: divIn('#e-value'), rankBy: $('#e-rank').value === 'auto' ? null : $('#e-rank').value, exclude: readEx(), maxChaos, hassleDiv: minProfitDiv() };
   }
   function setProgress(f) { $('#prog').style.width = Math.round(f * 100) + '%'; }
+  /** Default goal for a drop: one more good mod. Exact targets only once the player picks or changes mods, or crafts an upgrade. */
+  const anyGoal = () => !!STATE && STATE.rarity === 'rare' && S.goal !== 'exact' && !TRK && typeof GOOD_FOR === 'function';
+  /** The good mods already on the item, as targets, so no plan trades one away; and "any good prefix / suffix" targets. */
+  function anyGoodTargets() {
+    const good = GOOD_FOR(), have = new Set(STATE.mods.filter(x => x.m && !ENG.isUnrevealed(x)).map(x => x.m.fam));
+    const keep = []; for (const x of STATE.mods) if (x.m && !ENG.isUnrevealed(x) && good.has(x.m.id)) { const t = ENG.resolveTarget(STATE.slug, x.m.fam, x.m.tier); if (t.ids.size) keep.push(t); }
+    const fl = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(f => !f.any && !have.has(f.fam));
+    const sides = {};
+    for (const sd of ['prefix', 'suffix']) {
+      const ids = new Set(); for (const f of fl) if (f.side === sd) for (const t of f.tiers) if (good.has(t.id)) ids.add(t.id);
+      if (ids.size) sides[sd] = { fam: 'AnyGood:' + sd, maxTier: 99, side: sd, ids, anyGood: true, label: 'any good ' + sd };
+    }
+    return { keep, sides };
+  }
   async function runPlan(fromUser) {
     if (!STATE) { $('#plan-note').textContent = 'Paste an item first.'; return; }
     if (noCraft()) { runId++; lastResult = null; lastShown = []; PLAN_VERDICT = null; $('#results').innerHTML = ''; $('#verdict').innerHTML = ''; noFit(null); renderTriage(); return; }
+    if (TRK && TRK.targets) TARGETS = TRK.targets;
+    if (anyGoal()) return runAnyPlan(fromUser);
     if (!TARGETS.length) { $('#plan-note').textContent = 'Add at least one target mod.'; noFit('There is no target to plan for.'); return; }
     if (STATE.rarity === 'rare' && ENG.allSatisfied(STATE, TARGETS)) { $('#results').innerHTML = '<p class="note">It has every mod you want.</p>'; $('#verdict').innerHTML = ''; noFit('It already has every target mod, and no other wanted mod has room.'); return; }
     noFit(null); const my = ++runId; const btn = $('#btn-plan'); btn.disabled = true; $('#plan-note').textContent = 'Simulating…'; setProgress(0.02);
@@ -656,6 +673,32 @@ Unrevealed Prefix Modifier (desecrated)
       lastResult = res; renderResults(res, o); setProgress(1);
       $('#plan-note').textContent = `${res.evaluated} routes tried in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
       if (fromUser === true && window.matchMedia('(max-width:980px)').matches) { try { $('#verdict').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* ignore */ } }
+    } catch (e) { $('#plan-note').textContent = 'Planner error: ' + e.message; console.error(e); }
+    btn.disabled = false; setTimeout(() => { if (my === runId) setProgress(0); }, 800);
+  }
+
+  /** Plan for one more good mod: a run for a good prefix and one for a good suffix, merged by cost per finished item. */
+  async function runAnyPlan(fromUser) {
+    const { keep, sides } = anyGoodTargets(), L = Object.keys(sides);
+    if (!L.length) { $('#plan-note').textContent = 'Nothing good is left for this item to roll: pick a mod to aim for.'; noFit('No mod worth having can still roll on it.'); return; }
+    noFit(null); const my = ++runId; const btn = $('#btn-plan'); btn.disabled = true; $('#plan-note').textContent = 'Simulating…'; setProgress(0.02);
+    const o = econOpts(); o.n1 = 140; o.n2 = 1500; const t0 = performance.now();
+    let ranked = [], evaluated = 0, base = null;
+    try {
+      for (let k = 0; k < L.length; k++) {
+        const T = keep.concat([sides[L[k]]]);
+        const res = await ENG.planAsync(STATE, T, Object.assign({}, o, { onPartial: null }), f => { if (my === runId) setProgress((k + f) / L.length); });
+        if (my !== runId) return;
+        base = base || res; evaluated += res.evaluated || 0;
+        for (const r of res.ranked) { r.targets = T; ranked.push(r); }
+      }
+      const ex = r => r.comb && r.comb.expected != null ? r.comb.expected : Infinity;
+      ranked.sort((a, b) => ex(a) - ex(b) || b.A0.p - a.A0.p);
+      ranked = ranked.slice(0, 16);
+      TARGETS = ranked.length && ranked[0].targets ? ranked[0].targets : keep;
+      const res = Object.assign({}, base, { ranked, evaluated });
+      lastResult = res; renderResults(res, o); setProgress(1);
+      $('#plan-note').textContent = `${evaluated} routes tried in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
     } catch (e) { $('#plan-note').textContent = 'Planner error: ' + e.message; console.error(e); }
     btn.disabled = false; setTimeout(() => { if (my === runId) setProgress(0); }, 800);
   }
@@ -867,7 +910,7 @@ Unrevealed Prefix Modifier (desecrated)
     const a = r.A0, c = r.comb;
     lines.push(`Success on this item ${pctf(a.p)} · spend per attempt ${money(a.meanCost)} · per finished item ${c.expected == null ? 'n/a' : money(c.expected)}${r.evNet != null ? ' · profit vs selling now ' + (r.evNet >= 0 ? '+' : '-') + money(Math.abs(r.evNet)) : ''}`);
     planMoves(r.p, STATE, r.omens, r.used).forEach((m, k) => lines.push(`${k + 1}. ${m.when ? m.when + ': ' : ''}${m.free ? '' : 'Use '}${m.use}${m.on ? ' ' + m.on : ''}${m.omens.length ? ' (' + m.omens.map(o => (o.alt ? 'with ' : 'first turn on ') + o.n).join('; ') + ')' : ''}. ${m.gets}${m.tip ? ' Worth adding: ' + m.tip.n + '. ' + m.tip.t : ''}${m.then ? ' ' + m.then : ''}`));
-    const e = planEnd(r.p, r.used); lines.push(`Done when it has ${e.done}. Stop when ${e.stop}.`);
+    const e = planEnd(r.p, r.used); lines.push(`Done when ${TARGETS.some(t => t.anyGood) ? 'a ' + TARGETS.find(t => t.anyGood).label.replace(/^any /, '') + ' lands' : 'it has ' + e.done}. Stop when ${e.stop}.`);
     lines.push(`(PoE2 crafting advisor, prices ${BUNDLE.prices.fetchedAt.slice(0, 10)}; chances are simulation estimates)`);
     return lines.join('\n');
   }
@@ -991,7 +1034,7 @@ Unrevealed Prefix Modifier (desecrated)
       for (const r of R) (show.length < 3 && !show.some(x => x.A0.p >= r.A0.p - 0.005 && price(x) <= price(r) * 1.02) ? show : later).push(r);
       R.length = 0; R.push(...show, ...later); FIRST = show.length;
     }
-    const goalLine = (() => { if (!STATE || !TARGETS.length) return ''; const miss = ENG.missingTargets(STATE, TARGETS); return miss.length ? `<p class="note goal-line"><b>To add:</b> ${miss.map(t => esc(goalName(t))).join(', ')}</p>` : ''; })();
+    const goalLine = (() => { if (anyGoal()) return `<p class="note goal-line"><b>Goal:</b> one more good mod, prefix or suffix. Each plan says which side it aims for.</p>`; if (!STATE || !TARGETS.length) return ''; const miss = ENG.missingTargets(STATE, TARGETS); return miss.length ? `<p class="note goal-line"><b>To add:</b> ${miss.map(t => esc(goalName(t))).join(', ')}</p>` : ''; })();
     // Omen and Forgemark routes are always tried; say where the best of each landed, or why none could be planned.
     (() => {
       const ex = readEx(), out = [], top = R.slice(0, 3);
@@ -1014,7 +1057,7 @@ Unrevealed Prefix Modifier (desecrated)
     if (STATE && TARGETS.length) h += nearEssence();
     h += slotNote();
     if (STATE) h += basisNote(STATE.slug, TARGETS);
-    R.forEach((r, i) => {
+    R.forEach((r, i) => { const T0 = TARGETS; if (r.targets) TARGETS = r.targets; try {
       if (i === FIRST) h += `<details class="more-routes"><summary>${R.length - FIRST} more route${R.length - FIRST === 1 ? '' : 's'}</summary>`;
       const c = r.comb, a = r.A0;
       let first = null;
@@ -1042,7 +1085,7 @@ Unrevealed Prefix Modifier (desecrated)
           ${r.exampleTrail && r.exampleTrail.length ? `<p class="note">One run that worked (${r.exampleTrail.length} step${r.exampleTrail.length === 1 ? '' : 's'}):</p><div class="trail">${trailChips(r.exampleTrail)}</div>` : ''}
           </details>
         ${i === 0 ? '</div>' : '</details>'}</article>`;
-    });
+    } finally { TARGETS = T0; } });
     if (R.length > FIRST) h += '</details>';
     h += altLine + blockNotes();
     lastShown = R; lastOpts = o;
@@ -1160,13 +1203,14 @@ Unrevealed Prefix Modifier (desecrated)
     }
     const off = ['forge', 'desec', 'annul', 'chaos'].filter(k => R.blocked[k]).map(k => `<b>${RR_NAME[k]}:</b> ${esc(R.blocked[k])}`);
     body += `<details class="alt"><summary>What counts as better${off.length ? ', and what was ruled out' : ''}</summary>${off.length ? `<p class="note alt-line">${off.join('<br>')}</p>` : ''}<p class="note">"Better" is ending with more good mods, "worse" is ending with fewer. "Good" means your targets, what the character you are playing wants on this slot, or a mod in demand on this kind of item, in the best three tiers this item level can roll. Options are ranked by chance against cost, counting one more good mod as worth ${money(worthEx)} (a fifth of your budget: change it under Money). Chances are simulated for one go. After each step, paste the item again for fresh advice.</p></details>`;
-    v.innerHTML = full && !NOFIT ? `<p class="rr-why">Something has to come off before anything can go on. These try for any good mod; the plans below aim for exact ones.</p>${head}${body}` : NOFIT
+    v.innerHTML = full && !NOFIT ? `<p class="rr-why">Something has to come off before anything can go on. These try for any good mod${anyGoal() ? ', and so do the plans below' : '; the plans below aim for exact ones'}.</p>${head}${body}` : NOFIT
       ? `<p class="rr-why">${esc(NOFIT)} These rerolls could still improve it.</p>${head}${body}`
       : `<details${v.querySelector('details[data-rr][open]') ? ' open' : ''} data-rr><summary>What a single reroll could do</summary>${head}${body}</details>`;
   }
 
   // ---------- desired outcome: the target mods, in words ----------
   function goalName(t) {
+    if (t && t.anyGood) return t.label;
     let txt = '';
     try {
       const f = ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === t.fam);
@@ -1753,7 +1797,7 @@ Unrevealed Prefix Modifier (desecrated)
     $('#item-text').addEventListener('input', ev => {
       if (/^insertFromPaste/.test(ev.inputType || '') && /^(Item Class|Rarity):/m.test($('#item-text').value)) setTimeout(() => $('#item-text').blur(), 0);   // tuck the text away again
       if (SORTING) { const v = $('#item-text').value; $('#item-text').value = S.itemText || ''; addDrops(v); return; }   // pasted anywhere on the page while sorting
-      IS_EX = false; S.targets = S.targets || []; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; AUTO_FILL = true; renderTrack(); refreshAll(false); persist(); });
+      IS_EX = false; S.goal = 'any'; S.targets = S.targets || []; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; AUTO_FILL = true; renderTrack(); refreshAll(false); persist(); });
     $('#comps-text').addEventListener('input', () => { renderComps(); persist(); });
     for (const id of ['#e-budget', '#e-value', '#e-cur', '#e-salv', '#e-rank', '#e-cap', '#e-chaos', '#e-rate', '#e-sellmin']) $(id).addEventListener('input', persist);
     for (const id of ['#e-budget', '#e-chaos']) $(id).addEventListener('input', queueReroll);
@@ -1765,7 +1809,8 @@ Unrevealed Prefix Modifier (desecrated)
     $('#results').addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.trk-start'); if (!b) return;
       const r = lastShown[+b.dataset.i]; if (!r) return;
-      TRK = { name: r.title || r.name, spent: 0, log: [], busy: false, orig: { t: likeThis() } };
+      TRK = { name: r.title || r.name, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || TARGETS.slice() };
+      if (r.targets) TARGETS = r.targets;
       renderTrack(); try { $('#p-track').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* ignore */ }
     });
     $('#trk-stop').addEventListener('click', () => { TRK = null; renderTrack(); });
@@ -1895,7 +1940,7 @@ Unrevealed Prefix Modifier (desecrated)
     };
     $('#btn-addt').onclick = () => {
       if (!STATE) return;
-      S.autoTargets = false; S.targetsSlug = STATE.slug;
+      S.autoTargets = false; S.goal = 'exact'; S.targetsSlug = STATE.slug;
       const pick = addModPick();
       if (!pick) { $('#plan-note').textContent = 'Nothing else this item can roll fits: every open affix slot is taken by the item or your targets.'; return; }
       S.targets.push({ fam: pick.f.fam, maxTier: pick.tier }); parseCurrent(); renderTargets(); renderExplore(); renderComps(); persist();
@@ -1944,15 +1989,16 @@ Unrevealed Prefix Modifier (desecrated)
       const common = open.slice().sort((a, b2) => (b2.tiers[0].w || 0) - (a.tiers[0].w || 0))[0];
       return { f: common, tier: tierFor(common, null), why: 'the most common mod this item can roll' };
     }
-    $('#btn-keep').onclick = () => { if (!STATE) return; S.autoTargets = false; S.targets = STATE.mods.filter(x => x.m && !x.de).map(x => ({ fam: x.m.fam, maxTier: x.m.tier })); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); };
+    $('#btn-keep').onclick = () => { if (!STATE) return; S.autoTargets = false; S.goal = 'exact'; S.targets = STATE.mods.filter(x => x.m && !x.de).map(x => ({ fam: x.m.fam, maxTier: x.m.tier })); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); };
     $('#btn-clear').onclick = () => { S.targets = []; parseCurrent(); renderItem(); renderTargets(); renderExplore(); persist(); };
     $('#targets').addEventListener('change', e => {
-      const i = +e.target.dataset.i; S.autoTargets = false;
+      const i = +e.target.dataset.i; S.autoTargets = false; S.goal = 'exact';
       if (e.target.classList.contains('tsel-f')) { const f = ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === e.target.value); S.targets[i] = { fam: e.target.value, maxTier: Math.min(2, Math.max(...f.tiers.map(t => t.tier))) }; }
       if (e.target.classList.contains('tsel-t')) S.targets[i].maxTier = +e.target.value;
       parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist();
     });
-    $('#targets').addEventListener('click', e => { const b = e.target.closest('.tdel'); if (!b) return; S.autoTargets = false; S.targets.splice(+b.dataset.i, 1); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); });
+    $('#targets').addEventListener('click', e => { if (e.target.id === 'btn-anygoal') { S.goal = 'any'; persist(); refreshAll(false); return; } });
+    $('#targets').addEventListener('click', e => { const b = e.target.closest('.tdel'); if (!b) return; S.autoTargets = false; S.goal = 'exact'; S.targets.splice(+b.dataset.i, 1); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); });
     $('#comps-view').addEventListener('click', e => {
       const u = e.target.closest('[data-use]'); if (u) { const card = u.closest('.stat'); const txt = card.querySelector('.v').textContent.trim(); if (parseAmt(txt) != null) { $(u.dataset.use === 'value' ? '#e-value' : '#e-cur').value = txt.replace(/\s+(div|c|ex)$/, '$1'); persist(); $('#plan-note').textContent = 'Money updated from comps. Press Plan crafts again.'; } return; }
       const a = e.target.closest('[data-addfam]'); if (a && STATE) { if (!S.targets.some(t => t.fam === a.dataset.addfam)) S.targets.push({ fam: a.dataset.addfam, maxTier: +a.dataset.tier }); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); }
@@ -2034,7 +2080,7 @@ Unrevealed Prefix Modifier (desecrated)
     if (!base) return 'That upgrade names no item base, so there is nothing to craft from.';
     S.playing = req.char || S.playing;
     $('#item-text').value = 'Rarity: Normal\n' + base + '\n--------\nItem Level: ' + (req.ilvl || 82) + '\n';
-    S.targets = []; S.autoTargets = false; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null;
+    S.targets = []; S.autoTargets = false; S.goal = 'exact'; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null;
     await refreshAll(false);
     if (!STATE) return 'The crafting advisor does not know the base ' + base + '.';
     const fams = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(f => !f.desecOnly);
