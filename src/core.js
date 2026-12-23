@@ -10,10 +10,16 @@ function rowsOf(id) {
   return d.status === 'ok' && Array.isArray(d.data) ? d.data : null;
 }
 // The runtime gives the page every table cell as a number, text or true/false. A saved object (a character's analysis) arrives as JSON text, so read it back here.
+// Analyses are stored as JSON text, and many drawings read the same one: each text is parsed once (callers only read the result).
+const asObjCache = new Map();
 function asObj(v) {
   if (v && typeof v === 'object' && !Array.isArray(v)) return v;
   if (typeof v === 'string' && v.charAt(0) === '{') {
-    try { const o = JSON.parse(v); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { return null; }
+    if (asObjCache.has(v)) return asObjCache.get(v);
+    let r = null;
+    try { const o = JSON.parse(v); r = o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch (e) { r = null; }
+    if (asObjCache.size > 12) asObjCache.clear();
+    asObjCache.set(v, r); return r;
   }
   return null;
 }
@@ -426,17 +432,6 @@ dash.draw('gems_body', (tb) => {
   });
 });
 
-function splitMods(s) {
-  if (String(s || '').includes(';')) return String(s).split(';').map((x) => x.trim()).filter(Boolean);
-  const out = []; let depth = 0, cur = '';
-  String(s || '').split('').forEach((ch) => {
-    if (ch === '(') depth++;
-    if (ch === ')') depth = Math.max(0, depth - 1);
-    if (ch === ',' && depth === 0) { out.push(cur.trim()); cur = ''; } else cur += ch;
-  });
-  if (cur.trim()) out.push(cur.trim());
-  return out.filter(Boolean);
-}
 const SW = '<path d="M32 4 L38 14 V40 H26 V14 Z"/><path d="M32 10 V37" fill="none" opacity=".45"/><path d="M17 40 H47" fill="none" stroke-width="4"/><path d="M32 41 V53" fill="none" stroke-width="4"/><circle cx="32" cy="57" r="3"/>';
 const ICONS = {
   sword: '<g>' + SW + '</g>',
@@ -480,7 +475,8 @@ function artEl(a, gone) {
     cut.setAttribute('width', a[3]); cut.setAttribute('height', a[4]); cut.setAttribute('overflow', 'hidden');   // the inner frame hides the neighbours on the sheet
     im.addEventListener('error', gone); cut.append(im); s.append(cut); return s;
   }
-  const im = make('img'); im.alt = ''; im.draggable = false; im.addEventListener('error', gone); im.src = a; return im;
+  // lazy: a page with many pictures (the crafting prices) fetches only the ones scrolled into view
+  const im = make('img'); im.alt = ''; im.draggable = false; im.loading = 'lazy'; im.decoding = 'async'; im.addEventListener('error', gone); im.src = a; return im;
 }
 const EC = { phys: '#b8bcc4', fire: '#e0564f', cold: '#5aa7e8', light: '#f2c94c', chaos: '#e060c0' };
 const kfmt = (v) => (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 10000 ? Math.round(v / 1000) + 'k' : (v / 1000).toFixed(1) + 'k');
@@ -490,7 +486,6 @@ function triple(parts) {
   parts.forEach(([t, c], i) => { if (i) w.append(make('span', 'nj-sl', ' / ')); w.append(colored(t, c)); });
   return w;
 }
-function cleanFlag(f) { return String(f || '').replace(/\s*Keep\.?\s*$/, '').replace(/^Keep\.\s*/, '').trim(); }
 
 dash.draw('head_sub', (el) => {
   const r = rowsOf('c_run');

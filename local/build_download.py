@@ -140,6 +140,8 @@ def main():
     body = re.sub(r'<form class="nj-log-add" id="log-add">.*?</form>\s*', '', body, flags=re.S)
     for need in ['data-draw="lc_update"', 'data-draw="lc_deep"', 'src="local.js"', 'Updates and backup']:
         if need not in body: raise SystemExit('index.html changed: could not place ' + need)
+    # dashboard/index.html already loads asc_art.js in its body; the head copy below is the one the app needs first
+    body = body.replace('<script src="asc_art.js"></script>\n', '').replace('<script src="asc_art.js"></script>', '')
     html = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
             '<title>PoE2 characters dashboard</title>\n<link rel="icon" href="art/' + (A.get('warrior', '').rsplit('/', 1)[-1] or 'x') + '">\n'
             '<link rel="stylesheet" href="base.css">\n' + ''.join('<link rel="stylesheet" href="%s">\n' % c for c in CSS) + 

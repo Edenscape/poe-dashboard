@@ -157,7 +157,7 @@ window.craftMount = function (ROOT, API) {
   const icoOf = n => (API && API.icons && !API.icons() ? null : (window.ITEM_ART || {})[String(n || '').toLowerCase().replace(/\u2019/g, "'").replace(/^desecrate: | on a junk mod$/g, '')] || null);
   function ico(n, cls) {
     const a = icoOf(n); if (!a) return '';
-    if (!Array.isArray(a)) return `<img class="ico ${cls || ''}" src="${esc(a)}" alt="" draggable="false">`;
+    if (!Array.isArray(a)) return `<img class="ico ${cls || ''}" src="${esc(a)}" alt="" draggable="false" loading="lazy" decoding="async">`;
     const T = window.ITEM_SHEETS || {}; if (!T.urls) return '';
     return `<svg class="ico ${cls || ''}" viewBox="0 0 ${a[3]} ${a[4]}" aria-hidden="true" focusable="false"><svg width="${a[3]}" height="${a[4]}" overflow="hidden"><image href="${esc(T.urls[a[0]])}" x="${-a[1]}" y="${-a[2]}" width="${T.size[0]}" height="${T.size[1]}"/></svg></svg>`;
   }

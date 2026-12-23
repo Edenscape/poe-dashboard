@@ -1032,7 +1032,7 @@ dash.draw('ask_log', (el) => {
 });
 dash.draw('ask_chips', (el) => { el.replaceChildren(); if (AQ.busy) return; const c = aqChat(), t = c.turns[c.turns.length - 1], asked = c.turns.slice(-4).map((x) => x.q); ((t && t.a && aqOk(t.a.next || []).length ? aqOk(t.a.next) : aqStart()).filter((q) => asked.indexOf(q) < 0 || q === 'What else?')).slice(0, 4).forEach((q) => { const b = make('button', 'aq-chip', q); b.type = 'button'; b.addEventListener('click', () => aqAsk(q)); el.append(b); }); el.scrollLeft = 0; });
 dash.draw('ask_who', (el) => { el.textContent = askCharName(); });
-dash.draw('ask_face', (el) => { const r = (rowsOf('roster') || []).find((x) => x.id === charKey()), h = r && ascArtHTML(r.asc, r.cls); if (h) el.innerHTML = h; else el.textContent = '\u2726'; });
+dash.draw('ask_face', (el) => { const r = (rowsOf('roster') || []).find((x) => x.id === charKey()), k = r ? (r.asc || '') + '|' + (r.cls || '') : ''; if (el.dataset.face === k && el.childNodes.length) return; el.dataset.face = k; const h = r && ascArtHTML(r.asc, r.cls); if (h) el.innerHTML = h; else el.textContent = '\u2726'; }); // the picture is large: rebuilt only when the character changes
 dash.draw('ask_note', (el) => { const a = aqA(), M = metaRow(); el.textContent = M && M.code_changed ? 'Your build changed since this analysis' : a.done_at ? 'From the analysis ' + ageText(a.done_at) : 'No analysis yet'; });
 function askOpen(open) {
   document.querySelectorAll('#ask-panel').forEach((p) => { p.hidden = !open; }); document.querySelectorAll('.nj-askdock').forEach((d) => d.classList.toggle('open', open)); document.querySelectorAll('#ask-open').forEach((b) => b.setAttribute('aria-expanded', open ? 'true' : 'false'));
