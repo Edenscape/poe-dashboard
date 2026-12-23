@@ -66,6 +66,35 @@ def run(name, args, env=None, ok=(0,)):
 last = lambda s: json.loads([l for l in s.strip().splitlines() if l.startswith('{')][-1])
 def dec(c):
     c = c.strip().replace('-', '+').replace('_', '/'); return zlib.decompress(base64.b64decode(c + '=' * (-len(c) % 4))).decode('utf-8', 'replace')
+def pick_group(xml, want):
+    """The main skill's group. The player's choice (request main_skill) when it names a damage skill in the build; else
+    Path of Building's selected group when that is a damage skill; else the damage group with the most supports. Granted skills
+    (a tree, weapon or Thorns source) and buffs, banners, cries, curses and auras (references/not_main_skills.json) never count.
+    Returns (group, tied groups) - ties are measured by the caller."""
+    import html
+    try: no = set(json.load(open(os.path.join(os.path.dirname(HERE), 'references', 'not_main_skills.json'), encoding='utf-8')))
+    except Exception: no = set()
+    sets = re.search(r'<Skills [^>]*activeSkillSet="(\d+)"', xml); body = xml
+    if sets:
+        m = re.search(r'<SkillSet [^>]*id="%s"[^>]*>(.*?)</SkillSet>' % sets.group(1), xml, re.S)
+        if m: body = m.group(1)
+    groups = []
+    for i, m in enumerate(re.finditer(r'<Skill ([^>]*)>(.*?)</Skill>', body, re.S), 1):
+        a = dict(re.findall(r'(\w+)="([^"]*)"', m.group(1)))
+        gems = [dict(re.findall(r'(\w+)="([^"]*)"', g)) for g in re.findall(r'<Gem ([^>]*)/?>', m.group(2))]
+        names = [html.unescape(g.get('nameSpec') or '') for g in gems if g.get('nameSpec')]
+        act = [n for n, g in zip(names, gems) if 'Support' not in (g.get('skillId') or '') and 'SupportGem' not in (g.get('gemId') or '')]
+        asc = any('Ascendancy' in (g.get('gemId') or '') for g in gems[:1])  # an ascendancy's own skill: granted
+        groups.append({'i': i, 'on': a.get('enabled') != 'false', 'src': a.get('source') or ('asc' if asc else ''), 'act': act, 'sup': len(names) - len(act)})
+    ok = [g for g in groups if g['on'] and not g['src'] and g['act'] and g['act'][0] not in no]
+    if want:
+        hit = [g for g in ok if want.strip().lower() in (n.lower() for n in g['act'])]
+        if hit: return str(hit[0]['i']), []
+    sel = re.search(r'<Build [^>]*mainSocketGroup="(\d+)"', xml)
+    if sel and any(str(g['i']) == sel.group(1) and g['sup'] for g in ok): return sel.group(1), []
+    if not ok: return (sel.group(1) if sel else '1'), []
+    top = max(g['sup'] for g in ok); tied = [str(g['i']) for g in ok if g['sup'] == top]
+    return tied[0], tied if len(tied) > 1 else []
 def fnv(s):
     h = 0x811c9dc5
     b = s.encode('utf-16-le')
@@ -84,12 +113,18 @@ def main():
     code = put('code.txt', R['code'].strip()); prev = R.get('previous') or {}
     pc = put('prev.txt', prev['code_analysed'].strip()) if prev.get('code_analysed') else None
     cfg = R.get('config_json') or '{}'; cf = put('config.json', cfg); off = ','.join(R.get('buffs_off') or [])
-    group = (re.search(r'<Build [^>]*mainSocketGroup="(\d+)"', dec(R['code'])) or [None, '1'])[1]
+    group, tied = pick_group(dec(R['code']), R.get('main_skill') or '')
     P, T = e['poe2'], e['tree']; py = os.path.join(os.path.dirname(P), 'python.exe' if os.name == 'nt' else 'python')
     save(stage='Checking the build', dir=D, build=os.path.join(B, 'build.xml'), mods=M, code_file=code, prev_code_file=pc, skill_group=int(group))
     def prep(g, src):
         run('Checking the build', ['prep_build.py', '--poe2', P, '--out', B] + src + (['--prev-code-file', pc] if pc else []) + ['--skill-group', str(g), '--config-json', '@' + cf] + (['--buffs-off', off] if off else []), ok=(0, 1, 2, 3))
         return load(os.path.join(B, 'prep.json')) or {}
+    if tied:  # two damage skills with as many supports: measure each and keep the one that does the most damage
+        best = None
+        for g in tied:
+            q = prep(g, ['--code-file', code]); d = ((q.get('load') or {}).get('combined_dps') or 0) if q else 0
+            if best is None or d > best[1]: best = (g, d)
+        group = best[0]; save(skill_group=int(group), main_skill_tied=tied)
     q = prep(group, ['--code-file', code])
     if not q: raise Stop('prep_build.py wrote no prep.json')
     if not q.get('stable'): raise Stop('the build is UNSTABLE in Path of Building (drift %s%%): bisect its items first (SKILL.md step 3)' % q.get('drift_pct'))

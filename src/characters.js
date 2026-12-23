@@ -176,12 +176,13 @@ function parseProfile(xml) {
       })).filter((g) => g.name);
       if (!gems.length) return;
       const act = gems.filter((g) => !g.support);
-      const grp = { label: s.getAttribute('label') || (act[0] && act[0].name) || gems[0].name, active: act, supports: gems.filter((g) => g.support), main: idx === mainIdx };
+      const grp = { label: s.getAttribute('label') || (act[0] && act[0].name) || gems[0].name, active: act, supports: gems.filter((g) => g.support), main: idx === mainIdx, src: s.getAttribute('source') || (/Ascendancy/.test((s.querySelector(':scope > Gem') || s).getAttribute('gemId') || '') ? 'asc' : ''), on: s.getAttribute('enabled') !== 'false' };
       P.groups.push(grp);
       if (idx === mainIdx) mainGroup = grp;
     });
     // PoB's selected group, unless it has no supports (often an ascendancy skill): then the most supported group
-    let mg = mainGroup && mainGroup.supports.length ? mainGroup : null;
+    const pm = typeof pickMain === 'function' ? pickMain(P.groups, mainGroup) : null; P.mainTies = (pm && pm.ties) || [];
+    let mg = pm ? pm.g : mainGroup && mainGroup.supports.length ? mainGroup : null;
     if (!mg) P.groups.forEach((g) => { if (g.active.length && (!mg || g.supports.length > mg.supports.length)) mg = g; });
     if (!mg) mg = P.groups[0];
     P.groups.forEach((g) => { g.main = false; });
@@ -325,7 +326,7 @@ dash.draw('upload_preview', (box) => {
   top.append(ic, idb);
   card.append(top);
   const facts = make('dl', 'ob-facts');
-  [['Main skill', P.mainSkill || 'None set'], ['Gear', Object.keys(P.items).length + ' pieces'], ['Gem groups', String(P.groups.length)], ['Passive points', String(P.nodes || 0)]].forEach(([k, v]) => {
+  [['Main skill', (P.mainSkill || 'None set') + (P.mainTies && P.mainTies.length > 1 ? ' (or ' + P.mainTies.filter((n) => n !== P.mainSkill).join(', ') + ': you choose when you analyse)' : '')], ['Gear', Object.keys(P.items).length + ' pieces'], ['Gem groups', String(P.groups.length)], ['Passive points', String(P.nodes || 0)]].forEach(([k, v]) => {
     const d = make('div'); d.append(make('dt', null, k), make('dd', null, v)); facts.append(d);
   });
   card.append(facts);

@@ -15,8 +15,10 @@ save, find or import anything.
   anything else, so the player sees that it started.
 - `result.json`: the result described in step 8 below, written last. Write it as `result.json.part` and rename it, so
   the app never reads half a file. The app loads it within seconds and renames it `result-loaded.json`: that means it worked.
-- **Be quick.** Most of the time left is yours. Put the plan, the measuring (`stack_plan.py`), the what-ifs, the live figures and
-  the writing in as few commands as you can, write each file once, and do not re-read module output the digest already covers.
+- **Be quick.** Most of the time left is yours. Once `plan.json` is written, one `measure_all.py` command does the measuring,
+  the what-ifs, the live figures and the passive values (SKILL.md step 6, about 2 to 5 minutes): never run those scripts one by
+  one, never write your own scripts or parallel runners for them, and start no other measuring while it runs. Write each file
+  once, and do not re-read module output the digest already covers.
 - **Do not stall.** The player may have walked away. If the budget is missing, ask for it before starting anything long.
   Every separate command can stop on a permission prompt, so use few of them: put several steps in one script or one
   command, and say early on that choosing "always allow" saves them clicks. Run long steps in the background or in
@@ -37,8 +39,10 @@ While that waits, or before it, read `SKILL.md` and `references/detail-schema.md
   `--config-json @<config>` in every later step), `conditions` (its `file` is `conditions.json`; `added` are the combat conditions
   the build makes by itself, already switched on: check each against the ground rules and name any you overrule),
   `prep.quest_keys_unread` (goes in the findings), `engine` (for
-  `basis_extra` and `--engine`) and `seconds` (for `finish.py --stages`). It measured with the skill group selected in Path of
-  Building: if `main_skill` is plainly not the build's damage skill, rerun steps 3 and 4 with the right group. If `dropped` has a
+  `basis_extra` and `--engine`) and `seconds` (for `finish.py --stages`). It measured the request's `main_skill` (the player's
+  choice in the Analyse panel), or, without one, the damage skill with the most supports, measuring both when two tie
+  (`main_skill_tied`). Buffs, banners, cries and skills a tree or weapon grants are never picked. Only if `main_skill` is
+  still plainly not the build's damage skill, rerun steps 3 and 4 with the right group. If `dropped` has a
   `note`, do what it says.
 - "still running": run the same command again. Do not start your own copy.
 - `state: "failed"` or "NOT STARTED": read `error`, fix it if it is simple, and do steps 2 to 4 yourself.
@@ -64,8 +68,8 @@ wording). Replace its storage steps with these:
 - **Prices and options:** Lineage prices are `claude-kit/lineage_prices.json`; `conditions.py` and the config what-ifs use
   `claude-kit/configopts.json`. These came with the app (a fresher price file, refreshed nightly, may be at
   `https://raw.githubusercontent.com/Edenscape/poe-dashboard/main/local/data/lineage_prices.json`).
-- **Step 7 (what-ifs and live figures):** do not skip them. The page's Config tab, Try changes tab, ticked-off upgrades and the
-  Ask box all work from `whatif.json` and `live.json`. Both run in the background while you write the rows.
+- **Step 6 (`measure_all.py`):** do not skip the what-ifs or live figures. The page's Config tab, Try changes tab, ticked-off
+  upgrades and the Ask box all work from `whatif.json` and `live.json`. Use `--configopts claude-kit/configopts.json`.
 - **`--current <step 1 file>`** for `postfix.py` and `finish.py`: write a small JSON file shaped like the old
   database document, `{"id", "name", "code", "config_json", "buffs_off", "analysis": <previous or {}>}`, and pass it.
 - **Step 8 (write):** instead of `db_write_files`, write the result file (named as above), holding

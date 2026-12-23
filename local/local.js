@@ -69,7 +69,7 @@ async function buildRequest(id) {
   const a = row.analysis || {};
   return {
     kind: 'poe2-dashboard-request', format: 1, dashboard_version: LV.version, made_at: new Date().toISOString(),
-    id, name: row.name, cls: row.cls, asc: row.asc, level: row.level, code: row.code, config_json: row.config_json || null, buffs_off: row.buffs_off || [],
+    id, name: row.name, cls: row.cls, asc: row.asc, level: row.level, main_skill: row.main_skill || '', code: row.code, config_json: row.config_json || null, buffs_off: row.buffs_off || [],
     budget_div: budget, focus: (st.chars && st.chars[id] && st.chars[id].focus) || st.focus || 'map',
     mode: (LOCAL_STATE.deep && LOCAL_STATE.deep.id === id && LOCAL_STATE.deep.mode) || 'full',
     previous: (a.basic ? a.deep_prev : a) ? (function (d) { return { plan: d.plan || null, code_analysed: d.code_analysed || null, config_hash: d.config_hash || null, budget_used: d.budget_used || null, sections_at: d.sections_at || null, runs: d.runs || [], conditions: (d.detail || {}).conditions || [] }; })(a.basic ? a.deep_prev : a) : null,

@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+"""par_run.py <workers> <seconds> <slot>=<xml>|- <group> <script> <args...>
+
+Runs a kit script (whatif.py, live.py) unchanged, with its poe2 calls answered by several Path of Building processes at once.
+The script runs in passes: in each pass every poe2 call it makes is answered from what is already measured, and the ones
+not measured yet are recorded; those are then measured in parallel, and the script runs again, until a pass needs nothing
+new. The last pass writes the script's output as usual. <slot>=<xml>: the build each worker loads into that slot first (what
+whatif.py expects to find there); - when the script loads its own builds. Must run with poe2brain's own Python (it calls
+poe2brain directly). Prints one line per pass and COMPLETE at the end. Works on Windows, macOS and Linux.
+(Written during a real analysis on Windows on 23 Dec 2026, where it cut the what-ifs from about 20 minutes to under 2.)"""
+import contextlib, io, multiprocessing as mp, os, runpy, subprocess, sys, tempfile, time
+
+def work(sock, inq, outq):
+    os.environ.update(POE2BRAIN_POB_SOCKET=sock, POE2BRAIN_NO_UPDATE_CHECK='1', POE2BRAIN_NO_AUTO_UPDATE='1')
+    from poe2brain.cli import main
+    while True:
+        k = inq.get()
+        if k is None: return
+        o = io.StringIO(); rc = 0; sys.argv = ['poe2'] + list(k)
+        try:
+            with contextlib.redirect_stdout(o), contextlib.redirect_stderr(io.StringIO()): main()
+        except SystemExit as e: rc = e.code if isinstance(e.code, int) else (1 if e.code else 0)
+        except BaseException as e: rc = 99; o.write('ERR ' + repr(e)[:300])
+        outq.put((k, o.getvalue(), rc))
+
+def is_poe2(c):
+    b = os.path.basename(str(c)).lower()
+    return b in ('poe2', 'poe2.exe')
+
+if __name__ == '__main__':
+    N, LIM, pre, group, script = int(sys.argv[1]), float(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]; args = sys.argv[5:]
+    T0 = time.time(); real = subprocess.run; tmp = tempfile.gettempdir(); D = []; S = []
+    env = dict(os.environ, POE2BRAIN_NO_UPDATE_CHECK='1', POE2BRAIN_NO_AUTO_UPDATE='1')
+    kw = {'creationflags': 0x08000000} if os.name == 'nt' else {}
+    for w in range(N):
+        s = os.path.join(tmp, 'par-%d-%d' % (os.getpid(), w) + ('.tcp.json' if os.name == 'nt' else '.sock')); S.append(s)
+        D.append(subprocess.Popen([sys.executable, '-m', 'poe2brain.pob.daemon', '--socket', s, '--pid-file', s + '.pid', '--idle-timeout', '600'],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, **kw))
+    while time.time() - T0 < 60 and not all(map(os.path.exists, S)): time.sleep(.3)
+    out = mp.Queue(); own = [mp.Queue() for _ in S]; C = {}
+
+    def pool(keys, bcast=False):
+        n = 0
+        if bcast:
+            for q in own:
+                for k in keys: q.put(k); n += 1
+        else:
+            for i, k in enumerate(keys): own[i % N].put(k); n += 1
+        for _ in range(n):
+            k, o, rc = out.get(timeout=300)
+            if bcast and rc: print('LOAD FAILED', rc, o[:300], flush=True)
+            C[k] = (o, rc)
+
+    P = [mp.Process(target=work, args=(s, q, out), daemon=True) for s, q in zip(S, own)]
+    for p in P: p.start()
+    try:
+        if pre != '-':
+            sl, x = pre.split('=', 1)
+            pool([('pob', 'load', x, '--slot', sl, '--skill-group', str(group), '--json', '--full')], True)
+        miss = {}
+        def fake(cmd, *a, **k):
+            if not is_poe2(cmd[0]): return real(cmd, *a, **k)
+            key = tuple(map(str, cmd[1:]))
+            if 'load' in key[:2]:   # a load goes to every worker, once per slot
+                g = ('load', key[key.index('--slot') + 1])
+                if g not in C: pool([key], True); C[g] = C[key]
+                key = g
+            if key not in C: miss[key] = 1; return subprocess.CompletedProcess(cmd, 1, '', '')
+            return subprocess.CompletedProcess(cmd, C[key][1], C[key][0], '')
+        subprocess.run = fake
+        sys.path.insert(0, os.path.dirname(os.path.abspath(script)))
+        for ps in range(12):
+            miss.clear(); sys.argv = list(args)
+            with contextlib.redirect_stdout(io.StringIO()) as so:
+                try: runpy.run_path(script, run_name='__main__'); e = None
+                except SystemExit as x: e = x.code
+            m = list(miss); print('pass', ps, 'calls to make', len(m), 'exit', e, 't', round(time.time() - T0), flush=True)
+            if not m:
+                print(so.getvalue()[-600:]); print('COMPLETE', flush=True)
+                if e not in (None, 0): sys.exit(e if isinstance(e, int) else 1)
+                break
+            t = time.time()
+            for i in range(0, len(m), 40):
+                pool(m[i:i + 40])
+                if time.time() - T0 > LIM: print('OUT OF TIME', i, len(m), flush=True); sys.exit(3)
+            bad = [k for k in m if C[k][1]]
+            print('   %.2fs a call, failed %d' % ((time.time() - t) / len(m), len(bad)), flush=True)
+        else:
+            print('NOT COMPLETE after 12 passes', flush=True); sys.exit(4)
+    finally:
+        for p in P: p.terminate()
+        for d in D: d.terminate()
+        for s in S:
+            for f in (s, s + '.pid'):
+                try: os.remove(f)
+                except OSError: pass

@@ -246,3 +246,40 @@ dash.draw('bud_ask', (el) => {
   if (budAskMsg && !/^Saved/.test(budAskMsg)) el.append(make('p', 'ba-err', budAskMsg));
 });
 
+// ----- The main skill: buffs, banners, cries, curses, auras and skills a tree, weapon or Thorns grants are never it
+// (analysis/references/not_main_skills.json, from the game's gem data). The Analyse panel shows the one the analysis will
+// measure and lets the player change it; the choice is saved on the character and the analysis measures that skill.
+const NOT_MAIN = new Set(["Alchemist's Boon", "Align Fate", "Ancestral Cry", "Ancestral Warrior Totem", "Animus Splinters", "Arcane Parry", "Archmage", "Arctic Armour", "Arctic Howl", "Assassin's Mark", "Attrition", "Barkskin", "Barrier Invocation", "Berserk", "Black Powder Blitz", "Blasphemy", "Blink", "Blood Boil", "Blood Reservoir", "Bloodhound's Mark", "Briarpatch", "Cadigan's Masterwork", "Called Shots", "Cast on Block", "Cast on Charm Use", "Cast on Critical", "Cast on Dodge", "Cast on Elemental Ailment", "Cast on Freeze", "Cast on Ignite", "Cast on Melee Kill", "Cast on Melee Stun", "Cast on Minion Death", "Cast on Shock", "Charge Regulation", "Cloak of Darkness", "Combat Frenzy", "Conductivity", "Convalescence", "Crackling Palm", "Curse on Block", "Defiance Banner", "Demon Magus", "Despair", "Discipline", "Dread Banner", "Elemental Conflux", "Elemental Invocation", "Elemental Weakness", "Enfeeble", "Eternal Rage", "Explosive Transmutation", "Ezomyte Standard", "Feral Invocation", "Ferocious Roar", "Fire Spell on Hit", "Flammability", "Fortifying Cry", "Freezing Mark", "Fulmination", "Future-Past", "Gelid Palm", "Ghost Dance", "Grim Bargain", "Hand of Chayula", "Harbinger of Madness", "Heart of Ice", "Herald of Ash", "Herald of Blood", "Herald of Chayula", "Herald of Ice", "Herald of Plague", "Herald of Thunder", "Herald of the Royal Queen", "Hollow Focus", "Hollow Form", "Hypothermia", "Impurity", "Infernal Cry", "Intimidate", "Into the Breach", "Iron Ward", "Jagged Edge", "Kalguuran Standard", "Karui Standard", "Keeper of the Flame", "Leylines", "Liberator's Chariot", "Life Remnants", "Lingering Illusion", "Lunar Blessing", "Magma Barrier", "Malice", "Mana Remnants", "Maraketh Standard", "Midnight Zenith", "Mirage Deadeye", "Mirror of Refraction", "Mortar Cannon", "Overwhelming Presence", "Plague Bearer", "Pounce", "Projected Mirage", "Purity of Fire", "Purity of Ice", "Purity of Lightning", "Pyromantic Pact", "Reaper's Invocation", "Remnants of Kalguur", "Repulsion", "Sanguine Revelry", "Savage Fury", "Scapegoat", "Scavenged Plating", "Scrap Collector", "Seething Metal", "Seismic Cry", "Shard Scavenger", "Siphon Elements", "Sniper's Mark", "Sorcery Ward", "Spell Totem", "Spellslinger", "Spirit Vessel", "Spirits of Solerai", "Summon Squire", "Temporal Chains", "Temporal Rift", "Thundergod's Wrath", "Time of Need", "Trail of Caltrops", "Trinity", "Vaal Standard", "Virtuous Barrier", "Void Illusion", "Voltaic Mark", "Vulnerability", "War Banner", "Weaver's Trap", "Whispers of the Damned", "Wildwood's Gifts", "Wind Dancer", "Withering Presence"]);
+function mainCands(groups) { return (groups || []).filter((g) => g.on !== false && !g.src && g.active && g.active.length && !NOT_MAIN.has(g.active[0].name)); }
+function pickMain(groups, sel) {
+  const ok = mainCands(groups); if (!ok.length) return null;
+  if (sel && ok.indexOf(sel) >= 0 && sel.supports.length) return { g: sel, ties: [] };
+  const top = Math.max(...ok.map((g) => g.supports.length)), tied = ok.filter((g) => g.supports.length === top);
+  return { g: tied[0], ties: tied.length > 1 ? tied.map((g) => g.active[0].name) : [] };
+}
+let mainAskSel = '';
+function mainAskNow() {
+  const M = metaRow(), doc = typeof charDoc === 'function' ? charDoc() : null; if (!M || !M.code) return null;
+  const c = profileCache[M.id];
+  if (!c || c.code !== M.code || !c.P) { if (typeof wornItems === 'function') wornItems(); return null; }
+  const opts = Array.from(new Set(mainCands(c.P.groups).map((g) => g.active[0].name)));
+  const saved = (doc && doc.main_skill) || '', key = M.id + ':' + M.code.length;
+  if (mainAskSel.split('|')[0] !== key) mainAskSel = key + '|' + (opts.indexOf(saved) >= 0 ? saved : (c.P.mainSkill && opts.indexOf(c.P.mainSkill) >= 0 ? c.P.mainSkill : opts[0] || ''));
+  return { M, opts, saved, pick: mainAskSel.split('|')[1] || '' };
+}
+dash.draw('main_ask', (el) => {
+  const S = mainAskNow(); el.replaceChildren();
+  if (!S) { el.hidden = true; setTimeout(() => { if (mainAskNow()) dash.draw('main_ask'); }, 800); return; }
+  el.hidden = !S.opts.length;
+  const lab = make('label', 'ma-line'), sel = make('select', 'nj-input nj-select ma-sel');
+  S.opts.forEach((n) => { const o = make('option', null, n); o.value = n; o.selected = n === S.pick; sel.append(o); });
+  sel.setAttribute('aria-label', 'Main skill to measure');
+  sel.addEventListener('change', () => { mainAskSel = mainAskSel.split('|')[0] + '|' + sel.value; });
+  lab.append(sy('swords'), make('span', null, 'Measuring for'), sel); el.append(lab);
+});
+// the main skill shown in the panel is saved on the character before the analysis starts, so the analysis measures it
+async function mainAskSave() {
+  const S = mainAskNow(); if (!S || !S.pick || S.pick === S.saved) return;
+  try { await writeCharDoc(S.M, { main_skill: S.pick }); } catch (e) { /* the analysis picks by itself then */ }
+}
+

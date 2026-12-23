@@ -140,6 +140,7 @@ document.querySelectorAll('#an-start').forEach((btn) => btn.addEventListener('cl
   else R = { mode: 'full', sections: null, slots: null, preview: '' };
   openChat(M.id, M.name || (M.id === 'main' ? 'Eviscerate Duelist' : ''), R.mode);  // before any await, or the new tab may be blocked
   document.querySelectorAll('#sec-analyse').forEach((s) => { s.hidden = true; });
+  await mainAskSave();
   await analyseNow(M, btn, R);
 }));
 

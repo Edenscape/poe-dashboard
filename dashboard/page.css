@@ -1362,3 +1362,8 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .ba-change { margin-left: 6px; padding: 5px 12px; font-size: 12.5px; }
 .ba-ok { color: var(--accent); font-size: 12.5px; }
 .ba-note, .ba-err { margin: 8px 0 0; font-size: 13px; color: var(--warn, #f2c94c); }
+/* the main skill the analysis measures, in the Analyse panel */
+.ma { margin: 0 0 12px; }
+.ma-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--fg-2); }
+.ma-line .sy { color: var(--accent); }
+.ma-sel { min-width: 200px; padding: 7px 34px 7px 12px; border-radius: 10px; }
