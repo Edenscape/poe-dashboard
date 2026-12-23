@@ -1,3 +1,17 @@
+// The first ranked upgrade the player has not ticked off (Done or Got it), for a character card. Worked out when the card is
+// drawn, from that character's own ticks, so ticking a step on its page moves the card on.
+function cardNext(id) {
+  const u = id === 'main' ? (rowsOf('maindoc') || [])[0] : (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id);
+  const a = u ? asObj(u.analysis) : null, ups = a && a.detail && Array.isArray(a.detail.upgrades) ? a.detail.upgrades : [];
+  if (!ups.length) return null;
+  const S = charSet(id), done = S.done && typeof S.done === 'object' ? S.done : {}, got = Array.isArray(S.got) ? S.got : [];
+  const d = ups.slice().sort((x, y) => Number(x.rank) - Number(y.rank)).find((x) => !DONE_COST[x.cost] && !done[doneKey(x)] && got.indexOf(gotKey(x)) < 0);
+  if (!d) return null;
+  const full = String(d.upgrade || ''), text = full;
+  const g = pctOf(d.gain_dps), e = pctOf(d.gain_ehp);
+  const gain = g != null && g > 0 && (e == null || g >= e) ? signPct(g) + ' DPS' : e != null && e > 0 ? signPct(e) + ' EHP' : '';
+  return { text, full, gain };
+}
 // ---------- Characters: roster, upload box, views
 /* Characters are personal: each person's list lives in their own space (data/users/<id>/dashboard/characters: a collection path needs an odd number of parts), so nobody
    sees anyone else's. STORE_PATH is filled in once the signed-in id is known; writes wait for it. */
@@ -443,7 +457,14 @@ function buildHome(box) {
       });
       card.append(st);
     }
-    const foot = make('div', 'nj-cfoot', 'Code updated ' + (c.code_at ? ageText(c.code_at) : 'never') + ' \u00b7 Analysed ' + (c.analysed_at ? ageText(c.analysed_at) : 'not yet'));
+    const nx = cardNext(c.id);
+    if (nx) {
+      const n = make('div', 'nj-cnext'); n.title = nx.full;
+      n.append(make('span', 'nj-cnext-k', 'Next'), make('span', 'nj-cnext-t', nx.text));
+      if (nx.gain) n.append(make('b', 'nj-cnext-g', nx.gain));
+      card.append(n);
+    }
+    const foot = make('div', 'nj-cfoot', 'Code updated ' + (c.code_at ? ageText(c.code_at) : 'never') + ' \u00b7 ' + (c.analysed_at ? 'Analysed ' + ageText(c.analysed_at) : 'not analysed yet'));
     if (c.running) foot.append(' ', chip('Analysing', 'pg-c-check'));
     else if (c.requested) foot.append(' ', chip('Analysis requested', 'pg-c-check'));
     else if (c.changed) foot.append(' ', chip('Changed since analysis', 'pg-c-check'));

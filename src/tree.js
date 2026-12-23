@@ -697,12 +697,31 @@ const TABS = Array.from(document.querySelectorAll('.nj-tabbtn'));
 /* Five tabs. Build ('health') holds the health checks, PoB config, and this character's own settings; older links
    to the config or settings tabs open Build at that part. */
 const TAB_ALIAS = { config: ['charset', 'sec-config'], settings: ['charset', 'sec-charset'], update: ['health', null], treeups: ['upgrades', 'sec-treeups'] };
+// On a phone the tab row scrolls sideways: a fade marks the side with more tabs, and the chosen tab is scrolled into view.
+function navFade() {
+  document.querySelectorAll('.nj-nav').forEach((n) => {
+    const l = n.scrollLeft > 4, r = n.scrollLeft + n.clientWidth < n.scrollWidth - 4;
+    n.classList.toggle('more-l', l); n.classList.toggle('more-r', r);
+  });
+}
+function navShowOn() {
+  document.querySelectorAll('.nj-nav').forEach((n) => {
+    const b = n.querySelector('.nj-tabbtn.on'); if (!b || n.scrollWidth <= n.clientWidth) return;
+    const lo = b.offsetLeft - 24, hi = b.offsetLeft + b.offsetWidth + 24 - n.clientWidth;
+    if (n.scrollLeft > lo) n.scrollLeft = Math.max(0, lo); else if (n.scrollLeft < hi) n.scrollLeft = hi;
+  });
+  navFade();
+}
+document.querySelectorAll('.nj-nav').forEach((n) => n.addEventListener('scroll', navFade, { passive: true }));
+window.addEventListener('resize', navFade);
+setTimeout(navFade, 0);
 function selectTab(id) {
   const al = TAB_ALIAS[id]; let jump = null;
   if (al) { id = al[0]; jump = al[1]; }
   TABS.forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
   document.querySelectorAll('.nj-tab').forEach((t) => { const on = t.dataset.tab === id; t.classList.toggle('on', on); t.hidden = !on; });
   if (id === 'tree') { tmDraw(); dash.draw('tm_find_msg'); }
+  navShowOn();
   if (jump) { const el = document.getElementById(jump); if (el && el.tagName === 'DETAILS') el.open = true; if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
 }
 TABS.forEach((b, i) => {

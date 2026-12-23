@@ -186,7 +186,14 @@ dash.calc('c_run', { inputs: ['uploads', 'maindoc'], title: 'Character summary',
 dash.calc('c_ladder', { inputs: ['uploads', 'maindoc'], title: 'DPS ladder', description: 'The upgrades of the character on screen, stacked in order from its sustainable DPS.', fn: (uploads, maindoc) => charTable('ladder', null, uploads, maindoc) });
 dash.calc('c_defence', { inputs: ['uploads', 'maindoc'], title: 'Largest hit survivable', description: 'Max hit by damage type for the character on screen.', fn: (uploads, maindoc) => charTable('defence', null, uploads, maindoc) });
 dash.calc('c_skills', { inputs: ['uploads', 'maindoc'], title: 'Skills and Spirit', description: 'Gem groups and Spirit costs for the character on screen.', fn: (uploads, maindoc) => charTable('skills', null, uploads, maindoc) });
-dash.calc('c_checks', { inputs: ['uploads', 'maindoc'], title: 'Build health checks', description: 'Caps and requirements for the character on screen.', fn: (uploads, maindoc) => charTable('checks', null, uploads, maindoc) });
+// A resistance over its cap is good (it covers curses and exposure); it only costs something when a rune could go,
+// so a capped resistance shows as fine unless its note says a rune could be swapped out.
+function capCheck(c) {
+  if (!c || c.status !== 'warn' || !/resist/i.test(String(c.check || '') + ' ' + String(c.area || ''))) return c;
+  if (c.value == null || c.target == null || Number(c.value) < Number(c.target) || /rune/i.test(String(c.note || ''))) return c;
+  return Object.assign({}, c, { status: 'ok' });
+}
+dash.calc('c_checks', { inputs: ['uploads', 'maindoc'], title: 'Build health checks', description: 'Caps and requirements for the character on screen.', fn: (uploads, maindoc) => { const r = charTable('checks', null, uploads, maindoc); return Array.isArray(r) ? r.map(capCheck) : r; } });
 dash.calc('c_gems', { inputs: ['uploads', 'maindoc'], title: 'Skill gems and supports', description: 'Support advice for the character on screen.', fn: (uploads, maindoc) => charTable('gems', null, uploads, maindoc) });
 dash.calc('c_tree', { inputs: ['uploads', 'maindoc'], title: 'Passive points', description: 'Passive point split for the character on screen.', fn: (uploads, maindoc) => charTable('tree', null, uploads, maindoc) });
 dash.calc('c_treemap', { inputs: ['treemap', 'asctrees', 'uploads', 'maindoc'], title: 'Passive tree map', description: 'The tree map with the nodes of the character on screen lit, and the ascendancy named in that character\u2019s build.', fn: (treemap, asctrees, uploads, maindoc) => { const t = charTable('treemap', { tree: treemap, asc: asctrees }, uploads, maindoc); return t && t.tree ? t.tree : t; } });
@@ -267,6 +274,8 @@ dash.calc('pool', {
   }
 });
 
+// its own drawing, so the sign and % do not depend on how the host formats plain numbers
+dash.draw('vs_now', (el) => { const r = (rowsOf('c_live') || [])[0], v = r && r.top_vs; el.textContent = v == null || !isFinite(v) ? '\u2014' : signPct(v); });
 dash.draw('num', (el) => {
   const row = pickRow(el);
   if (!row) { el.textContent = '—'; return; }

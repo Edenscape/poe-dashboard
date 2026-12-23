@@ -85,7 +85,7 @@
       <span>Ask</span>
     </button>
   </div>
-  <div class="nj-crumb"><button type="button" class="nj-back" data-go="home">&larr; Characters</button><select class="dash-select nj-charpick" id="char-pick" data-draw="char_pick" data-source="roster" aria-label="Switch character"></select></div>
+  <div class="nj-crumb"><button type="button" class="nj-back" data-go="home">&larr; Characters</button><select class="dash-select nj-input nj-select nj-charpick" id="char-pick" data-draw="char_pick" data-source="roster" aria-label="Switch character"></select></div>
   <header class="nj-head" id="top">
     <div class="nj-portrait" data-draw="portrait" data-source="c_run roster" aria-hidden="true"></div>
     <div class="nj-id">
@@ -165,7 +165,7 @@
     <div class="pg-card nj-stat" id="kpi-plan" data-embeddable>
       <div class="pg-kl"><i class="sy sy-up" aria-hidden="true"></i>After your next steps</div>
       <div class="pg-kn" data-draw="num" data-fmt="int" data-source="c_live" data-field="top" data-row="0">—</div>
-      <div class="pg-kd"><b class="pg-good" data-draw="num" data-fmt="pct" data-source="c_live" data-field="top_vs" data-row="0">—</b> vs now</div>
+      <div class="pg-kd"><b class="pg-good" data-draw="vs_now" data-source="c_live" data-field="top_vs" data-row="0">—</b> vs now</div>
     </div>
     <div class="pg-card nj-stat" id="kpi-life" data-embeddable>
       <div class="pg-kl"><i class="sy sy-heart" aria-hidden="true"></i>Life</div>
@@ -194,6 +194,14 @@
     </div>
   </section>
   </div>
+
+  <section class="nj-panel" id="sec-drop">
+    <h2 class="pg-h2"><i class="sy sy-search" aria-hidden="true"></i>Found a drop?</h2>
+    <div class="nj-pb">
+      <textarea class="nj-input dr-paste" id="drop-paste" rows="2" spellcheck="false" placeholder="Hover the item in game, press Ctrl+C, then paste it here"></textarea>
+      <div class="dr-out" data-draw="drop_check" data-source="uploads maindoc settings">—</div>
+    </div>
+  </section>
 
   <section class="nj-panel" id="sec-progress">
     <h2 class="pg-h2"><i class="sy sy-chart" aria-hidden="true"></i>Progress</h2>

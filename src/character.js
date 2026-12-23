@@ -148,7 +148,7 @@ dash.draw('code_status', (el) => {
   const M = metaRow();
   el.replaceChildren();
   if (!M) { el.textContent = '\u2014'; return; }
-  el.append(make('span', null, 'Analysed ' + (M.analysed_at ? ageText(M.analysed_at) : 'not yet')), make('span', 'nj-sep', ' \u00b7 '),
+  el.append(make('span', null, M.analysed_at ? 'Analysed ' + ageText(M.analysed_at) : 'Not analysed yet'), make('span', 'nj-sep', ' \u00b7 '),
     make('span', null, 'code updated ' + (M.code_at ? ageText(M.code_at) : 'never')));
   const what = [M.code_changed ? 'new code' : '', M.buffs_changed && !(typeof lvData === 'function' && lvData()) ? 'Spirit buffs switched on or off' : ''].filter(Boolean);
   if (M.status === 'running') { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Analysing now')); }

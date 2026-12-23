@@ -850,7 +850,7 @@ button.aq-row { cursor: pointer; } button.aq-row:hover .aq-t { color: var(--acc-
 @media (prefers-reduced-motion: reduce) { .an-wait .an-bar { animation: none; } .an-fill, .pg-loadfill { transition: none; } }
 .an-stale { margin-top: 7px; font-size: 12px; color: #f59e0b; }
 .nj-crumb { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.nj-charpick { max-width: 60%; font-size: 13px; }
+.nj-charpick { max-width: 60%; min-width: 0; font-size: 13px; padding: 7px 34px 7px 12px; border-radius: 10px; }
 .nj-homemsg:empty { display: none; }
 .upg-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
 .nj-top { position: fixed; right: 16px; bottom: 16px; z-index: 40; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--accent-line); background: rgba(16,24,32,.92); color: var(--acc-hi); font-size: 18px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.35); }
@@ -1283,3 +1283,20 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .gm-key i { display: inline-block; width: 4px; height: 11px; margin-right: 6px; vertical-align: -1px; }
 
 .cfg-conds:empty { display: none; } .cfg-conds { margin: 14px 0 18px; } .cfg-cg { margin-top: 12px; } .cfg-ch { font-size: 13.5px; } .cfg-cg > .pg-note { margin: 2px 0 4px; }
+
+/* phone tab row: a fade on the side that has more tabs */
+.nj-nav.more-r { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.nj-nav.more-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px); mask-image: linear-gradient(to right, transparent, #000 40px); }
+.nj-nav.more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+/* room under each view so the Ask button never sits on top of the last card */
+.nj-view:not([hidden]) { padding-bottom: 84px; }
+/* a character card's next step */
+.nj-cnext { display: flex; align-items: baseline; gap: 8px; min-width: 0; margin: 10px 0 2px; padding: 8px 10px; border-radius: 10px; background: rgba(255, 255, 255, .03); border: 1px solid var(--line); font-size: 13px; color: var(--fg-2); }
+.nj-cnext-k { flex: none; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+.nj-cnext-t { flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.35; color: var(--fg); }
+.nj-cnext-g { flex: none; color: var(--good, #34d399); font-weight: 600; }
+/* Found a drop? on Overview */
+.dr-paste { width: 100%; resize: vertical; font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }
+.dr-out { margin-top: 10px; }
+.dr-out .pg-note { margin: 0; }
+.dr-clear { margin-top: 8px; }

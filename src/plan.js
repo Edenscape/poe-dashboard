@@ -228,6 +228,12 @@ dash.draw('rm_sent', (el) => {
   if (!r[0]) { el.textContent = 'This character has no measured upgrade steps yet. Press Analyse to measure them.'; return; }
   const s = r[0], w = 'step=';
   const b = (t, f) => { const x = make('b', null, t); x.dataset.source = 'roadmap_sum'; x.dataset.field = f; x.dataset.row = '0'; return x; };
+  // nothing priced yet: say what to do instead of a plan that reads 0 div and 0.0%
+  if (s.unpriced && !s.steps_reached && !s.spent) {
+    el.append(s.unpriced === 1 ? 'The gear step below needs a price before it can be planned. ' : 'The ' + s.unpriced + ' gear steps below need a price before they can be planned. ',
+      'Open a step\u2019s trade search and type the cheapest listing you would buy into Best buys; the plan then shows what your ', b(fmtDiv(s.budget), 'budget'), ' div gets you.');
+    return;
+  }
   el.append(b(String(s.steps_reached), 'steps_reached'), ' of ', b(String(s.steps_total), 'steps_total'), ' steps fit in ', b(fmtDiv(s.budget), 'budget'), ' div. Spending ', b(fmtDiv(s.spent), 'spent'),
     ' div takes boss DPS from ', b(fmtInt(s.dps_start), 'dps_start'), ' to ', b(fmtInt(s.dps_end), 'dps_end'), ' (', b(signPct(s.gain_pct), 'gain_pct'), ').');
   if (s.unpriced) el.append(' ', b(String(s.unpriced), 'unpriced'), s.unpriced === 1 ? ' gear step needs a price before it can count.' : ' gear steps need a price before they can count.');
@@ -420,18 +426,31 @@ dash.calc('c_bosses', {
   }
 });
 const pctEnc = (v) => String(v).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D');
+// The headline is written from the numbers as they are now (your config, ticked-off upgrades and buffs included), so it never
+// goes stale; the analysis's own sentence, written on the day, heads the findings with its age.
+function liveHeadline() {
+  const L = (rowsOf('c_live') || [])[0]; if (!L || L.dps == null) return '';
+  const est = L.mode === 'estimate' ? 'about ' : '';
+  let t = 'Boss DPS is ' + est + fmtInt(L.dps);
+  if (L.top != null && L.top_vs != null && L.top_vs >= 0.5) t += ', and your next steps take it to ' + fmtInt(L.top) + ' (' + signPct(L.top_vs) + ')';
+  t += '.';
+  if (L.ehp != null) t += ' EHP is ' + est + fmtInt(L.ehp) + '.';
+  return t;
+}
 dash.draw('glance_head', (el) => {
   const r = rowsOf('c_findings');
   const h = r && r.find((x) => x.kind === 'headline');
-  el.textContent = h ? h.text : (r ? 'Not analysed yet. Press Analyse to get damage, defence and upgrade advice.' : '\u2014');
-  if (h) el.setAttribute('data-row', String(r.indexOf(h))); else el.removeAttribute('data-row');
+  const live = h ? liveHeadline() : '';
+  el.textContent = live || (h ? h.text : (r ? 'Not analysed yet. Press Analyse to get damage, defence and upgrade advice.' : '\u2014'));
+  if (h && !live) el.setAttribute('data-row', String(r.indexOf(h))); else el.removeAttribute('data-row');
 });
 dash.draw('glance_find', (el) => {
   const r = rowsOf('c_findings') || [];
   el.replaceChildren();
+  const live = liveHeadline(), M = typeof metaRow === 'function' ? metaRow() : null;
   r.forEach((x, i) => {
-    if (x.kind !== 'finding') return;
-    const li = make('li', null, x.text);
+    if (x.kind !== 'finding' && !(x.kind === 'headline' && live)) return;
+    const li = make('li', null, x.kind === 'headline' ? 'From the analysis' + (M && M.analysed_at ? ' ' + ageText(M.analysed_at) : '') + ': ' + x.text : x.text);
     li.setAttribute('data-source', 'c_findings'); li.setAttribute('data-field', 'text'); li.setAttribute('data-row', String(i));
     el.append(li);
   });
