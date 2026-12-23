@@ -1,7 +1,7 @@
 {
  "version": "2026.12.24.3",
  "date": "24 Dec 2026",
- "notes": "A pop-up tells you when an analysis is done, wherever you are in the dashboard, and the time left is worked out from the real progress and your earlier runs.",
+ "notes": "Sort your upgrades by DPS, EHP or both, for mapping, bosses or both. A pop-up tells you when an analysis is done, wherever you are in the dashboard, and the time left is worked out from the real progress and your earlier runs.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
