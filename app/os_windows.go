@@ -29,7 +29,67 @@ var (
 	findWindow   = user32.NewProc("FindWindowW")
 	isIconic     = user32.NewProc("IsIconic")
 	assocQuery   = shlwapi.NewProc("AssocQueryStringW")
+
+	dwmSetAttr   = windows.NewLazySystemDLL("dwmapi.dll").NewProc("DwmSetWindowAttribute")
+	createBrush  = windows.NewLazySystemDLL("gdi32.dll").NewProc("CreateSolidBrush")
+	setHook      = user32.NewProc("SetWindowsHookExW")
+	unhook       = user32.NewProc("UnhookWindowsHookEx")
+	nextHook     = user32.NewProc("CallNextHookEx")
+	setClassLong = user32.NewProc("SetClassLongPtrW")
+	getClassName = user32.NewProc("GetClassNameW")
 )
+
+// createStruct is Windows' CREATESTRUCTW.
+type createStruct struct {
+	CreateParams, Instance, Menu, Parent uintptr
+	Cy, Cx, Y, X, Style                  int32
+	Name, Class                          *uint16
+	ExStyle                              uint32
+}
+
+// asPtr turns an address Windows passed in a hook into a pointer (it stays valid for the hook call).
+func asPtr(p uintptr) unsafe.Pointer { return *(*unsafe.Pointer)(unsafe.Pointer(&p)) }
+
+// pageBG is the page's background, #090c11, as a Windows colour (0x00BBGGRR).
+const pageBG = 0x110C09
+
+// darkTitle gives the window a dark title bar (Windows 10 and 11) in the page's colour (Windows 11).
+func darkTitle(hwnd uintptr) {
+	on, c := int32(1), uint32(pageBG)
+	_, _, _ = dwmSetAttr.Call(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, uintptr(unsafe.Pointer(&on)), 4)
+	_, _, _ = dwmSetAttr.Call(hwnd, 35 /* DWMWA_CAPTION_COLOR */, uintptr(unsafe.Pointer(&c)), 4)
+}
+
+// darkFromTheStart watches this thread's windows being made and, for the dashboard's window, before it is first
+// shown: paints its background in the page's colour (not white), gives it the dark title bar and opens it maximised,
+// so opening the app shows no white window and no jump in size. Returns a function that stops watching.
+func darkFromTheStart() func() {
+	brush, _, _ := createBrush.Call(pageBG)
+	var h uintptr
+	cb := windows.NewCallback(func(code, wp, lp uintptr) uintptr {
+		if int32(code) == 3 /* HCBT_CREATEWND */ {
+			buf := make([]uint16, 32)
+			n, _, _ := getClassName.Call(wp, uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+			if n > 0 && windows.UTF16ToString(buf[:n]) == "webview" {
+				if brush != 0 {
+					_, _, _ = setClassLong.Call(wp, ^uintptr(9) /* GCLP_HBRBACKGROUND, -10 */, brush)
+				}
+				darkTitle(wp)
+				if cbt := (*struct{ cs *createStruct })(asPtr(lp)); cbt.cs != nil {
+					cbt.cs.Style |= 0x01000000 // WS_MAXIMIZE
+				}
+			}
+		}
+		r, _, _ := nextHook.Call(h, code, wp, lp)
+		return r
+	})
+	h, _, _ = setHook.Call(5 /* WH_CBT */, cb, 0, uintptr(windows.GetCurrentThreadId()))
+	return func() {
+		if h != 0 {
+			_, _, _ = unhook.Call(h)
+		}
+	}
+}
 
 func ptr(s string) *uint16 { p, _ := windows.UTF16PtrFromString(s); return p }
 
@@ -76,13 +136,18 @@ func startDetached(exe string, args ...string) error {
 
 func runWindow(s *server, start, webviewData string) {
 	if v, err := webviewloader.GetInstalledVersion(); err == nil && v != "" {
+		// the page's colour under everything, so there is no white before the loading screen paints
+		_ = os.Setenv("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "0xFF090C11")
+		stop := darkFromTheStart()
 		w := webview2.NewWithOptions(webview2.WebViewOptions{
 			Debug:         true, // keeps the right-click menu (paste a build code) and F12
 			AutoFocus:     true,
 			DataPath:      webviewData,
 			WindowOptions: webview2.WindowOptions{Title: appName, Width: 1440, Height: 920, IconId: 1, Center: true},
 		})
+		stop()
 		if w != nil {
+			darkTitle(uintptr(w.Window()))
 			w.SetSize(900, 600, webview2.HintMin)
 			_, _, _ = showWindow.Call(uintptr(w.Window()), windows.SW_MAXIMIZE)
 			s.quit = func() { w.Dispatch(func() { w.Terminate() }) }

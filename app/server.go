@@ -66,6 +66,13 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		http.SetCookie(w, &http.Cookie{Name: "k", Value: s.key, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+		// the loading screen paints at once, then goes on to the page itself (it shows the same screen until it is drawn)
+		if b, err := fs.ReadFile(s.web, "boot.html"); err == nil {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-store")
+			_, _ = w.Write(b)
+			return
+		}
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
 	}

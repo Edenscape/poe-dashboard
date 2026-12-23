@@ -338,3 +338,29 @@ dash.draw('welcome', (el) => {
     ['Set your budget', 'In Settings, so trade searches are capped at what you want to spend.']].forEach(([h, d]) => { const li = document.createElement('li'); li.append(make('b', null, h + ': '), d); ol.append(li); });
   el.append(ol);
 });
+
+/* ---------- loading screen (local/boot.html): taken away once the characters are drawn ---------- */
+(function () {
+  const boot = document.getElementById('boot');
+  if (!boot) return;
+  let state = 0; // 0 waiting, 1 leaving
+  const loaded = () => ['uploads', 'maindoc', 'settings', 'budget'].every((id) => dash.data(id).status !== 'loading');
+  function leave() {
+    if (state) return; state = 1;
+    // on screen for at least 0.8 s from when it first showed, so the logo finishes drawing rather than blinking past
+    let t = 0; try { t = +sessionStorage.getItem('pd.boot') || 0; } catch (e) { /* storage blocked */ }
+    setTimeout(() => { boot.classList.add('gone'); setTimeout(() => boot.remove(), 400); }, Math.max(0, Math.min(800, t + 800 - Date.now())));
+  }
+  function check() {
+    if (state || !loaded()) return;
+    // two frames for the cards to draw, then up to 0.7 s for the pictures on screen, so nothing pops in afterwards
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const imgs = [...document.querySelectorAll('.nj-view.on img')].filter((i) => !i.complete && i.getBoundingClientRect().top < innerHeight);
+      Promise.race([Promise.all(imgs.map((i) => new Promise((r) => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); }))),
+        new Promise((r) => setTimeout(r, 700))]).then(leave);
+    }));
+  }
+  dash.onData(check);
+  check();
+  setTimeout(leave, 12000); // never left on screen if something is slow
+})();

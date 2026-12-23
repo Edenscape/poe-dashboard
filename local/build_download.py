@@ -142,11 +142,18 @@ def main():
         if need not in body: raise SystemExit('index.html changed: could not place ' + need)
     # dashboard/index.html already loads asc_art.js in its body; the head copy below is the one the app needs first
     body = body.replace('<script src="asc_art.js"></script>\n', '').replace('<script src="asc_art.js"></script>', '')
+    # the loading screen (local/boot.html): first on its own at /start, then on top of the page until app.js takes it away
+    boot = open(os.path.join(HERE, 'boot.html'), encoding='utf-8').read().split('-->', 1)[1]
+    boot_css, boot_div = [x.strip() for x in boot.split('<!--split-->')]
+    open(os.path.join(out, 'boot.html'), 'w', encoding='utf-8').write(
+        '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>PoE2 Dashboard</title>\n' + boot_css +
+        '\n</head>\n<body>\n<script>try { sessionStorage.setItem(\'pd.boot\', Date.now()); } catch (e) {}</script>\n' + boot_div +
+        '\n<script>location.replace(\'/\');</script>\n</body>\n</html>\n')
     html = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            '<title>PoE2 characters dashboard</title>\n<link rel="icon" href="art/' + (A.get('warrior', '').rsplit('/', 1)[-1] or 'x') + '">\n'
+            '<title>PoE2 characters dashboard</title>\n' + boot_css + '\n<link rel="icon" href="art/' + (A.get('warrior', '').rsplit('/', 1)[-1] or 'x') + '">\n'
             '<link rel="stylesheet" href="base.css">\n' + ''.join('<link rel="stylesheet" href="%s">\n' % c for c in CSS) + 
             '<script src="d3.min.js"></script>\n<script src="sources.js"></script>\n<script src="runtime.js"></script>\n<script src="asc_art.js"></script>\n'
-            '</head>\n<body>\n<div id="dash-root">\n' + body + '\n</div>\n</body>\n</html>\n')
+            '</head>\n<body>\n' + boot_div + '\n<div id="dash-root">\n' + body + '\n</div>\n</body>\n</html>\n')
     open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(html)
 
     # the deep-analysis kit
