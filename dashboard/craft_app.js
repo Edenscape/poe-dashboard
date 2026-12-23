@@ -564,8 +564,14 @@ Unrevealed Prefix Modifier (desecrated)
     k = 'fill'; push({ use: T.exalt[p.t], omens: exOm(np.exalt).concat(np.dbl ? [{ n: PoE2Craft.DBL_OMEN, fx: 'adds two mods; only while two slots are open' }] : []), when: 'Repeat until it hits or the item is full', gets: `You want ${list || 'the missing mod'}.` });
     if (p.forge != null) {
       k = 'forge'; const fl = ENG.FORGE_TIERS[p.forge].floor;
-      push({ use: p.forgeName, on: `on ${junkEx}`, when: 'Only if the item is full and still missing a mod', gets: 'Marks that mod to be replaced.' });
-      push({ use: 'Reforge', on: 'at the Reforging Bench', free: true, gets: `A random fractured mod${fl > 1 ? ' (level ' + fl + '+)' : ''} replaces it. Once per item.` });
+      if (p.forgeAll) {
+        const nm = ENG.forgeMarks(state, TARGETS).length;
+        push({ use: (nm > 1 ? nm + ' × ' : '') + p.forgeName, unit: p.forgeName, n: nm > 1 ? nm : null, on: 'on every mod you do not want', when: 'Only if the item is full and still missing a mod', gets: `One on each${nm > 1 ? ` (${nm} now)` : ''}: the one reforge then rerolls every slot you do not need.` });
+        push({ use: 'Reforge', on: 'at the Reforging Bench', free: true, gets: `Random fractured mods${fl > 1 ? ' (level ' + fl + '+)' : ''} replace every marked one. Once per item.` });
+      } else {
+        push({ use: p.forgeName, on: `on ${junkEx}`, when: 'Only if the item is full and still missing a mod', gets: 'Marks that mod to be replaced.' });
+        push({ use: 'Reforge', on: 'at the Reforging Bench', free: true, gets: `A random fractured mod${fl > 1 ? ' (level ' + fl + '+)' : ''} replaces it. Once per item.` });
+      }
     }
     k = 'fix';
     if (p.fix === 'chaos') push({ use: T.chaos[p.tc], omens: om(p.whittle && np.whittle !== false ? ['Omen of Whittling'] : []).concat(om(np.erase)), when: 'Only if the item is full and still missing a mod', gets: `Swaps one random mod. ${CHAOS_CAP} at most.` });
@@ -606,7 +612,7 @@ Unrevealed Prefix Modifier (desecrated)
       ${m.omens.map(o => `<p class="mv-om">${ico((PoE2Craft.CAT_USE.exec(o.n) || [])[2] || o.n, 'sm')}<span><b>${o.alt ? 'With' : PoE2Craft.CAT_USE.test(o.n) ? 'First use' : 'First turn on'} ${esc(o.n)}</b> ${esc(o.fx)}</span></p>`).join('')}
       ${m.tip ? `<p class="mv-om mv-tip">${ico(m.tip.n, 'sm')}<span><b>Worth adding: ${esc(m.tip.n)}</b> ${esc(m.tip.t)}</span></p>` : ''}
       <p class="mv-gets">${esc(m.gets)}</p>
-      ${first && first.victim ? `<p class="mv-gets">Put it on <b>${first.victimIdx != null && itemLine(first.victimIdx) ? itemLine(first.victimIdx) : esc(rangeTxt(first.victim))}</b>. This plan needs one new mod, so one is enough.</p>` : ''}
+      ${first && first.victimIdxs && first.victimIdxs.length > 1 ? `<p class="mv-gets">Put one on each: ${first.victimIdxs.map(i => `<b>${itemLine(i)}</b>`).join(', ')}. Marking them all costs more but rerolls every slot you do not need in the one reforge.</p>` : first && first.victim ? `<p class="mv-gets">Put it on <b>${first.victimIdx != null && itemLine(first.victimIdx) ? itemLine(first.victimIdx) : esc(rangeTxt(first.victim))}</b>. ${STATE && ENG.forgeMarks(STATE, TARGETS).length > 1 ? 'Marking only this one does better here than marking every mod you do not want.' : ''}</p>` : ''}
       ${m.then ? `<p class="mv-then">${esc(m.then)}</p>` : ''}
       ${first && first.hit != null || m.share < 0.95 ? `<p class="mv-share">${[first && first.hit != null ? `<b class="num">${pctf(first.hit)}</b> to hit` : '', m.share < 0.95 ? `needed in ${pctf(m.share, 0)} of tries` : ''].filter(Boolean).join(' · ')}</p>` : ''}
     </div><span class="mv-c num">${cost}</span></li>`;
