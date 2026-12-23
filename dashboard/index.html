@@ -7,6 +7,7 @@
 
 <div class="pg">
   <div class="pg-loadbar" id="load-bar" data-draw="load_bar" data-source="uploads maindoc settings budget" role="progressbar" aria-label="Loading"></div>
+  <div class="sv-top"><div class="sv-seg" role="group" aria-label="Dashboard view" data-draw="view_switch" data-source="settings">—</div></div>
   <div class="nj-view on" id="view-home" data-view="home">
     <header class="nj-head" id="home-head">
       <div class="nj-portrait" data-draw="portrait" data-source="roster" aria-hidden="true"></div>
@@ -97,7 +98,6 @@
     <div class="nj-hact">
       <div class="nj-btns"><button type="button" class="nj-btn" id="char-analyse"><i class="sy sy-spark" aria-hidden="true"></i>Analyse</button><details class="nj-more" id="char-more"><summary class="nj-btn nj-ghost nj-moresum" aria-label="More actions"><span>More</span><i class="nj-chev" aria-hidden="true"></i></summary><div class="nj-menu" role="menu"><button type="button" class="nj-btn nj-ghost nj-mi" role="menuitem" id="code-open"><i class="sy sy-paste" aria-hidden="true"></i>Update code</button><button type="button" class="nj-btn nj-ghost nj-mi" role="menuitem" id="char-share" title="Copy a short summary of this character: stats and the next three upgrades"><i class="sy sy-copy" aria-hidden="true"></i>Copy summary</button><button type="button" class="nj-btn nj-ghost nj-mi nj-refresh" role="menuitem" id="dash-refresh" title="Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything."><i class="sy sy-refresh" aria-hidden="true"></i>Refresh</button><button type="button" class="nj-btn nj-ghost nj-cogbtn nj-mi" role="menuitem" id="char-settings" title="Settings for this character" aria-label="Settings for this character"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7c-.1-.6-.1-1.2 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 7.1a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" transform="translate(0 1.5)"/></svg>Character settings and config</button></div></details></div>
       <div class="nj-fswitch sv-hide" role="group" aria-label="Playing for" data-draw="focus_switch" data-source="settings">—</div>
-      <div class="nj-fswitch" role="group" aria-label="View" data-draw="view_switch" data-source="settings">—</div>
       <small class="nj-rmsg" id="dash-refresh-msg" data-draw="refresh_msg" data-source="c_run" aria-live="polite">—</small>
     </div>
   </header>
@@ -140,11 +140,11 @@
     </div>
   </section>
 
-  <div class="sv" data-draw="simple_view" data-source="settings c_upgrades c_checks c_live c_run c_defence uniq_prices lineage_prices budget"></div>
   <nav class="nj-nav" role="tablist" aria-label="Sections">
     <button type="button" role="tab" class="nj-tabbtn on" data-tab="overview" aria-selected="true"><i class="sy sy-grid" aria-hidden="true"></i><span class="tl">Overview</span><span class="ts">Overview</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="upgrades" aria-selected="false" tabindex="-1"><i class="sy sy-up" aria-hidden="true"></i><span class="tl">Upgrades</span><span class="ts">Upgrades</span><span class="nj-badge" data-draw="badge_upgrades" data-source="c_upgrades" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="try" aria-selected="false" tabindex="-1"><i class="sy sy-try" aria-hidden="true"></i><span class="tl">Try changes</span><span class="ts">Try</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="skills" aria-selected="false" tabindex="-1"><i class="sy sy-helm" aria-hidden="true"></i><span class="tl">Gear &amp; skills</span><span class="ts">Gear</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="tree" aria-selected="false" tabindex="-1"><i class="sy sy-tree" aria-hidden="true"></i><span class="tl">Passive tree</span><span class="ts">Tree</span></button>
   </nav>
 
+  <div class="sv" data-draw="simple_view" data-source="settings c_upgrades c_checks c_live c_run c_defence uniq_prices lineage_prices budget"></div>
   <div class="try-bar" id="try-bar" data-draw="try_bar" data-source="c_upgrades c_live c_treemap settings" role="status"></div>
   <p class="pg-stale" id="stale" data-draw="stale" data-source="c_run c_meta">—</p>
   <p class="pg-stale" id="scen-note" data-draw="scen_note" data-source="c_scenario" role="status">—</p>

@@ -1,7 +1,7 @@
 {
  "version": "2026.12.24.4",
  "date": "24 Dec 2026",
- "notes": "A Simple view: what to do next, your gear and your tree, without the clutter. Tap a word like EHP to see what it means.",
+ "notes": "One Simple / Details switch at the top of the whole dashboard, crafting and strats included. Tap a word like EHP to see what it means.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

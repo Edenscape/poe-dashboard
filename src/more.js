@@ -440,7 +440,7 @@ dash.draw('done_cards', (el) => {
   });
 });
 
-// ----- Simple view (24 Dec 2026): one screen for a new player: how strong, what is wrong, what to do next.
+// ----- Simple view (24 Dec 2026): one switch at the top of every page (characters, crafting, strats, settings). Simple is the short version.
 // Saved for the person (settings.view). Not chosen yet: full for the dashboard's owner, simple for everyone else and in the app.
 // Something that opens a tab (the Ask box, a pop-up, a number key) shows the full page for now without changing the choice.
 let svPeek = false, svLocal = null;
@@ -451,7 +451,7 @@ const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {
 let svWas = null;
 function svApply() {
   const on = svSimple(), tab = svOn();
-  document.querySelectorAll('#view-char').forEach((e) => { e.classList.toggle('sv-on', on); e.classList.toggle('sv-home', on && tab === 'overview'); });
+  document.querySelectorAll('.pg').forEach((e) => { e.classList.toggle('sv-on', on); e.classList.toggle('sv-home', on && tab === 'overview'); });
   if (PORTAL.nav) PORTAL.nav.classList.toggle('sv-nav', on); // on a phone the tab bar sits outside the view
   if (on !== svWas) { // the simple tree shows the tree to aim for; the full one opens on the tree as it is
     if (on || svWas) { TM.plan = on ? 'rec' : 'cur'; TM.show = 'all'; TM.q = ''; tmSync(); ['tree_map', 'tm_plan_msg', 'tree_picks', 'tm_find_msg'].forEach((n) => dash.draw(n)); }
@@ -466,6 +466,7 @@ function svTab(id, jump) {
   }
   svApply();
 }
+function svView(v) { if (v !== 'char' && svPeek) { svPeek = false; svApply(); dash.draw('view_switch'); } } // a peek at the full page ends when you leave the character
 function svReset() { svPeek = false; if (svSimple() && SV_TABS.indexOf(svOn()) < 0) selectTab('overview'); svApply(); SV_DRAWS.forEach((n) => dash.draw(n)); }
 async function svSet(v) {
   svLocal = v; svReset();
@@ -473,9 +474,9 @@ async function svSet(v) {
   await saveSettings({ view: v }); svLocal = null; svApply(); dash.draw('view_switch');
 }
 dash.draw('view_switch', (el) => {
-  el.replaceChildren(make('span', 'nj-fsw-l', 'View')); svApply();
+  el.replaceChildren(make('span', 'vh', 'Dashboard view')); svApply();
   const cur = svSimple() ? 'simple' : 'full';
-  [['simple', 'Simple', 'Just your numbers, what to fix and what to do next'], ['full', 'Everything', 'Every tab and section']].forEach(([v, t, tip]) => {
+  [['simple', 'Simple', 'The short version of every page: what to do, without the numbers behind it'], ['full', 'Details', 'Every tab, number and setting']].forEach(([v, t, tip]) => {
     const b = make('button', 'nj-fsw' + (cur === v ? ' on' : ''), t); b.type = 'button'; b.title = tip; b.setAttribute('aria-pressed', cur === v ? 'true' : 'false');
     b.addEventListener('click', () => { if (cur !== v) svSet(v); }); el.append(b);
   });
@@ -569,9 +570,9 @@ dash.draw('simple_view', (box) => {
     if (c.value != null && c.target != null) h.append(make('span', null, /spirit/i.test(c.check) && c.value > c.target ? 'your buffs need ' + val(c.value) + ', you have ' + val(c.target) : val(c.value) + ', aim for ' + val(c.target)));
     p.append(h, make('p', null, why ? why[1] : firstSentence(c.note || ''))); fb.append(p);
   });
-  if (bad.length > 4) fb.append(make('p', 'pg-note', (bad.length - 4) + ' more under Everything.'));
+  if (bad.length > 4) fb.append(make('p', 'pg-note', (bad.length - 4) + ' more under Details.'));
 
-  const foot = make('div', 'sv-foot'), all = make('button', 'pg-btn', 'Show everything'); all.type = 'button'; all.addEventListener('click', () => svSet('full'));
+  const foot = make('div', 'sv-foot'), all = make('button', 'pg-btn', 'Show details'); all.type = 'button'; all.addEventListener('click', () => svSet('full'));
   foot.append(termList(), all, make('span', 'pg-note', 'Every upgrade, your gear, skills and passive tree, and a page to try changes.')); box.append(foot);
 });
 dash.onData(svApply);
