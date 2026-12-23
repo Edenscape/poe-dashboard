@@ -696,7 +696,8 @@ if (tmFind) {
 const TABS = Array.from(document.querySelectorAll('.nj-tabbtn'));
 /* Five tabs. Build ('health') holds the health checks, PoB config, and this character's own settings; older links
    to the config or settings tabs open Build at that part. */
-const TAB_ALIAS = { config: ['charset', 'sec-config'], settings: ['charset', 'sec-charset'], update: ['health', null], treeups: ['upgrades', 'sec-treeups'] };
+// Checks now sit at the end of Overview, and Config (this character's settings) opens from the More menu: links to either still land.
+const TAB_ALIAS = { config: ['charset', 'sec-config'], settings: ['charset', 'sec-charset'], health: ['overview', 'sec-checks'], update: ['overview', 'sec-checks'], treeups: ['upgrades', 'sec-treeups'] };
 // On a phone the tab row scrolls sideways: a fade marks the side with more tabs, and the chosen tab is scrolled into view.
 function navFade() {
   document.querySelectorAll('.nj-nav').forEach((n) => {
@@ -734,3 +735,9 @@ TABS.forEach((b, i) => {
   });
 });
 
+/* The character header's More menu (a <details>): it closes after a pick, on a click elsewhere, and with Escape. */
+document.querySelectorAll('.nj-more').forEach((d) => {
+  d.querySelectorAll('.nj-menu button').forEach((b) => b.addEventListener('click', () => { d.open = false; }));
+});
+document.addEventListener('click', (e) => { document.querySelectorAll('.nj-more[open]').forEach((d) => { if (!d.contains(e.target)) d.open = false; }); });
+document.addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; document.querySelectorAll('.nj-more[open]').forEach((d) => { d.open = false; const s = d.querySelector('summary'); if (s) s.focus(); }); });

@@ -15,7 +15,7 @@
         <h1 class="nj-name">Characters</h1>
         <p class="nj-class"><b data-draw="num" data-fmt="int" data-source="roster_count" data-field="n" data-row="0">—</b> on your list. Open one to see its dashboard.</p>
       </div>
-      <div class="nj-hcols"><button type="button" class="nj-btn nj-ghost" data-go="craft"><i class="sy sy-hammer" aria-hidden="true"></i>Crafting</button><button type="button" class="nj-btn nj-ghost" data-go="strats"><i class="sy sy-map" aria-hidden="true"></i>Strats</button><button type="button" class="nj-btn nj-ghost" id="home-settings"><i class="sy sy-gear" aria-hidden="true"></i>Settings</button><span class="nj-newwrap" data-draw="new_badge" data-source="changelog settings"></span><button type="button" class="nj-btn nj-refresh" id="home-refresh" title="Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything."><i class="sy sy-refresh" aria-hidden="true"></i>Refresh</button><button type="button" class="nj-btn nj-addbtn" id="add-toggle" aria-expanded="false">Add a character</button></div>
+      <div class="nj-hcols"><button type="button" class="nj-btn nj-ghost" data-go="craft"><i class="sy sy-hammer" aria-hidden="true"></i>Crafting</button><button type="button" class="nj-btn nj-ghost" data-go="strats"><i class="sy sy-map" aria-hidden="true"></i>Strats</button><button type="button" class="nj-btn nj-ghost" id="home-settings"><i class="sy sy-gear" aria-hidden="true"></i>Settings</button><span class="nj-newwrap" data-draw="new_badge" data-source="changelog settings"></span></div>
     </header>
 
     <section class="nj-panel nj-add" id="add-panel" hidden aria-labelledby="add-h">
@@ -95,7 +95,7 @@
       <p class="nj-meta" data-draw="code_status" data-source="c_meta c_scenario c_live">—</p>
     </div>
     <div class="nj-hact">
-      <div class="nj-btns"><button type="button" class="nj-btn nj-ghost nj-cogbtn" id="char-settings" title="Settings for this character" aria-label="Settings for this character"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7c-.1-.6-.1-1.2 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 7.1a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" transform="translate(0 1.5)"/></svg></button><button type="button" class="nj-btn" id="char-analyse"><i class="sy sy-spark" aria-hidden="true"></i>Analyse</button><button type="button" class="nj-btn nj-ghost" id="code-open"><i class="sy sy-paste" aria-hidden="true"></i>Update code</button><button type="button" class="nj-btn nj-ghost" id="char-share" title="Copy a short summary of this character: stats and the next three upgrades"><i class="sy sy-copy" aria-hidden="true"></i>Copy summary</button><button type="button" class="nj-btn nj-ghost nj-refresh" id="dash-refresh" title="Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything."><i class="sy sy-refresh" aria-hidden="true"></i>Refresh</button></div>
+      <div class="nj-btns"><button type="button" class="nj-btn" id="char-analyse"><i class="sy sy-spark" aria-hidden="true"></i>Analyse</button><details class="nj-more" id="char-more"><summary class="nj-btn nj-ghost nj-moresum" aria-label="More actions"><span>More</span><i class="nj-chev" aria-hidden="true"></i></summary><div class="nj-menu" role="menu"><button type="button" class="nj-btn nj-ghost nj-mi" role="menuitem" id="code-open"><i class="sy sy-paste" aria-hidden="true"></i>Update code</button><button type="button" class="nj-btn nj-ghost nj-mi" role="menuitem" id="char-share" title="Copy a short summary of this character: stats and the next three upgrades"><i class="sy sy-copy" aria-hidden="true"></i>Copy summary</button><button type="button" class="nj-btn nj-ghost nj-mi nj-refresh" role="menuitem" id="dash-refresh" title="Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything."><i class="sy sy-refresh" aria-hidden="true"></i>Refresh</button><button type="button" class="nj-btn nj-ghost nj-cogbtn nj-mi" role="menuitem" id="char-settings" title="Settings for this character" aria-label="Settings for this character"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7c-.1-.6-.1-1.2 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 7.1a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" transform="translate(0 1.5)"/></svg>Character settings and config</button></div></details></div>
       <div class="nj-fswitch" role="group" aria-label="Playing for" data-draw="focus_switch" data-source="settings">—</div>
       <small class="nj-rmsg" id="dash-refresh-msg" data-draw="refresh_msg" data-source="c_run" aria-live="polite">—</small>
     </div>
@@ -138,7 +138,7 @@
   </section>
 
   <nav class="nj-nav" role="tablist" aria-label="Sections">
-    <button type="button" role="tab" class="nj-tabbtn on" data-tab="overview" aria-selected="true"><i class="sy sy-grid" aria-hidden="true"></i>Overview</button><button type="button" role="tab" class="nj-tabbtn" data-tab="upgrades" aria-selected="false" tabindex="-1"><i class="sy sy-up" aria-hidden="true"></i>Upgrades<span class="nj-badge" data-draw="badge_upgrades" data-source="c_upgrades" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="try" aria-selected="false" tabindex="-1"><i class="sy sy-try" aria-hidden="true"></i>Try changes</button><button type="button" role="tab" class="nj-tabbtn" data-tab="skills" aria-selected="false" tabindex="-1"><i class="sy sy-helm" aria-hidden="true"></i>Gear &amp; skills</button><button type="button" role="tab" class="nj-tabbtn" data-tab="tree" aria-selected="false" tabindex="-1"><i class="sy sy-tree" aria-hidden="true"></i>Passive tree</button><button type="button" role="tab" class="nj-tabbtn" data-tab="health" aria-selected="false" tabindex="-1"><i class="sy sy-checks" aria-hidden="true"></i>Checks<span class="nj-badge nj-badge-warn" data-draw="badge_health" data-source="c_checks" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="charset" aria-selected="false" tabindex="-1"><i class="sy sy-cfg" aria-hidden="true"></i>Config</button>
+    <button type="button" role="tab" class="nj-tabbtn on" data-tab="overview" aria-selected="true"><i class="sy sy-grid" aria-hidden="true"></i><span class="tl">Overview</span><span class="ts">Overview</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="upgrades" aria-selected="false" tabindex="-1"><i class="sy sy-up" aria-hidden="true"></i><span class="tl">Upgrades</span><span class="ts">Upgrades</span><span class="nj-badge" data-draw="badge_upgrades" data-source="c_upgrades" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="try" aria-selected="false" tabindex="-1"><i class="sy sy-try" aria-hidden="true"></i><span class="tl">Try changes</span><span class="ts">Try</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="skills" aria-selected="false" tabindex="-1"><i class="sy sy-helm" aria-hidden="true"></i><span class="tl">Gear &amp; skills</span><span class="ts">Gear</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="tree" aria-selected="false" tabindex="-1"><i class="sy sy-tree" aria-hidden="true"></i><span class="tl">Passive tree</span><span class="ts">Tree</span></button>
   </nav>
 
   <div class="try-bar" id="try-bar" data-draw="try_bar" data-source="c_upgrades c_live c_treemap settings" role="status"></div>
@@ -229,6 +229,51 @@
     <summary class="nj-log-sum"><i class="sy sy-grid" aria-hidden="true"></i><span class="nj-log-title">Arrange this tab</span> <span class="nj-log-meta">show, hide or move the sections above, for this character</span></summary>
     <div class="nj-pb" data-draw="ov_custom" data-source="settings">—</div>
   </details>
+  <div class="nj-checks" id="sec-checks">
+    <h2 class="nj-checks-h"><i class="sy sy-checks" aria-hidden="true"></i>Checks<span class="nj-badge nj-badge-warn" data-draw="badge_health" data-source="c_checks" hidden>—</span></h2>
+  <details class="nj-panel nj-hfold" id="sec-health" open>
+    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-checks" aria-hidden="true"></i>Build health</summary>
+    <div class="nj-pb">
+      <div class="chk-grid" data-draw="chk_list" data-source="c_checks">—</div>
+    </div>
+  </details>
+
+  <details class="nj-panel nj-hfold" id="sec-risks" hidden open>
+    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-warn" aria-hidden="true"></i>Risks the audit flagged</summary>
+    <div class="nj-pb">
+      <div class="rk-list" data-draw="risk_list" data-source="c_risks">—</div>
+      <details class="upc-more"><summary>About this analysis</summary><p id="basis-added" data-draw="char_basis" data-source="c_run">—</p></details>
+    </div>
+  </details>
+
+  <details class="nj-panel nj-hfold" id="sec-boss">
+    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-skull" aria-hidden="true"></i>Pinnacle boss readiness</summary>
+    <div class="nj-pb">
+      <div id="ex-boss" data-draw="ex_boss" data-source="c_extra">—</div>
+    </div>
+  </details>
+  <details class="nj-panel nj-hfold" id="sec-sus">
+    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-scales" aria-hidden="true"></i>Sheet against a real boss fight</summary>
+    <div class="nj-pb"><div id="ex-sus" data-draw="ex_sus" data-source="c_extra">—</div></div>
+  </details>
+  <details class="nj-panel nj-log nj-morechk" id="more-checks">
+    <summary class="nj-log-sum"><i class="sy sy-checks" aria-hidden="true"></i><span class="nj-log-title">More poe2brain checks</span> <span class="nj-log-meta">What carries the build, runes</span></summary>
+  <details class="nj-panel nj-hfold" id="sec-contrib" open>
+    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-chart" aria-hidden="true"></i>What carries the build</summary>
+    <div class="nj-pb">
+      <p class="pg-sub">The biggest losses when each piece is removed.</p>
+      <div id="ex-contrib" data-draw="ex_contrib" data-source="c_extra">—</div>
+    </div>
+  </details>
+  <details class="nj-panel nj-hfold" id="sec-runes" open>
+    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-gem" aria-hidden="true"></i>Runes and soul cores</summary>
+    <div class="nj-pb">
+      <p class="pg-sub">poe2brain’s socket picks for damage, defence and resistance gaps.</p>
+      <div id="ex-runes" data-draw="ex_runes" data-source="c_extra">—</div>
+    </div>
+  </details>
+  </details>
+  </div>
 </div>
   <div class="nj-tab" data-tab="upgrades" role="tabpanel" hidden>
   <div class="nj-duo" id="upg-duo">
@@ -455,50 +500,6 @@
   
 
   </div>
-  <div class="nj-tab" data-tab="health" role="tabpanel" hidden>
-  <details class="nj-panel nj-hfold" id="sec-health" open>
-    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-checks" aria-hidden="true"></i>Build health</summary>
-    <div class="nj-pb">
-      <div class="chk-grid" data-draw="chk_list" data-source="c_checks">—</div>
-    </div>
-  </details>
-
-  <details class="nj-panel nj-hfold" id="sec-risks" hidden open>
-    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-warn" aria-hidden="true"></i>Risks the audit flagged</summary>
-    <div class="nj-pb">
-      <div class="rk-list" data-draw="risk_list" data-source="c_risks">—</div>
-      <details class="upc-more"><summary>About this analysis</summary><p id="basis-added" data-draw="char_basis" data-source="c_run">—</p></details>
-    </div>
-  </details>
-
-  <details class="nj-panel nj-hfold" id="sec-boss" open>
-    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-skull" aria-hidden="true"></i>Pinnacle boss readiness</summary>
-    <div class="nj-pb">
-      <div id="ex-boss" data-draw="ex_boss" data-source="c_extra">—</div>
-    </div>
-  </details>
-  <details class="nj-panel nj-hfold" id="sec-sus" open>
-    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-scales" aria-hidden="true"></i>Sheet against a real boss fight</summary>
-    <div class="nj-pb"><div id="ex-sus" data-draw="ex_sus" data-source="c_extra">—</div></div>
-  </details>
-  <details class="nj-panel nj-log nj-morechk" id="more-checks">
-    <summary class="nj-log-sum"><i class="sy sy-checks" aria-hidden="true"></i><span class="nj-log-title">More poe2brain checks</span> <span class="nj-log-meta">What carries the build, runes</span></summary>
-  <details class="nj-panel nj-hfold" id="sec-contrib" open>
-    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-chart" aria-hidden="true"></i>What carries the build</summary>
-    <div class="nj-pb">
-      <p class="pg-sub">The biggest losses when each piece is removed.</p>
-      <div id="ex-contrib" data-draw="ex_contrib" data-source="c_extra">—</div>
-    </div>
-  </details>
-  <details class="nj-panel nj-hfold" id="sec-runes" open>
-    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-gem" aria-hidden="true"></i>Runes and soul cores</summary>
-    <div class="nj-pb">
-      <p class="pg-sub">poe2brain’s socket picks for damage, defence and resistance gaps.</p>
-      <div id="ex-runes" data-draw="ex_runes" data-source="c_extra">—</div>
-    </div>
-  </details>
-  </details>
-  </div>
   <div class="nj-tab" data-tab="charset" role="tabpanel" hidden>
     <details class="nj-panel nj-hfold" id="sec-config" open>
     <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-cfg" aria-hidden="true"></i>Path of Building config</summary>
@@ -558,7 +559,6 @@
               <option value="overview">Overview</option>
               <option value="upgrades">Upgrades</option>
               <option value="skills">Skills</option>
-              <option value="health">Build</option>
               <option value="tree">Passives</option>
             </select>
           </div>
@@ -683,6 +683,13 @@
         <p class="nj-class">For the whole dashboard. Each character has its own, from the gear on its card.</p>
       </div>
     </header>
+  <section class="nj-panel" id="sec-reload">
+    <h2 class="pg-h2"><i class="sy sy-refresh" aria-hidden="true"></i>Saved data</h2>
+    <div class="nj-pb">
+      <p class="pg-sub">Reload characters, analysis results and prices, for when an analysis finished somewhere else and this page has not caught up.</p>
+      <p><button type="button" class="pg-btn nj-refresh" id="home-refresh" title="Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything."><i class="sy sy-refresh" aria-hidden="true"></i>Refresh</button></p>
+    </div>
+  </section>
   <section class="nj-panel" id="sec-settings">
     <h2 class="pg-h2"><i class="sy sy-palette" aria-hidden="true"></i>Look and feel</h2>
     <div class="nj-pb">
@@ -778,7 +785,6 @@
               <option value="overview">Overview</option>
               <option value="upgrades">Upgrades</option>
               <option value="skills">Skills</option>
-              <option value="health">Build</option>
               <option value="tree">Passives</option>
             </select>
             <span class="nj-setnote">Takes effect the next time you open the page.</span>

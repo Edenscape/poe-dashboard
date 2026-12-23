@@ -226,6 +226,7 @@ function openAdd() {
   if (UP.step === 3) upReset(); else upGo(UP.step);
   panel.hidden = false;
   document.querySelectorAll('#add-toggle').forEach((b) => b.setAttribute('aria-expanded', 'true'));
+  document.dispatchEvent(new CustomEvent('nj:add-open')); // the Windows app reads Path of Building when this opens
   panel.scrollIntoView({ block: 'nearest' });
 }
 function closeAdd() {

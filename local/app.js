@@ -272,7 +272,10 @@ document.querySelectorAll('#up-save').forEach((b) => b.addEventListener('click',
   for (let i = 0; i < 100 && !(UP.step === 3 && UP.id); i++) { await new Promise((r) => setTimeout(r, 100)); if (UP.saveErr) return; }
   if (UP.step === 3 && UP.id) { const db = await claude.use('db'); await db.doc(CHAR_PATH + UP.id).update({ pob_file: k.file }); POB.pick = null; }
 }, true));
-document.querySelectorAll('#add-toggle, #code-open').forEach((b) => b.addEventListener('click', () => { POB.err = {}; readPob(); pobDraw(); }));
+// read Path of Building whenever the add panel opens (the Add card, a shortcut) or Update code is pressed
+const pobRead = () => { POB.err = {}; readPob(); pobDraw(); };
+document.addEventListener('nj:add-open', pobRead);
+document.querySelectorAll('#code-open').forEach((b) => b.addEventListener('click', pobRead));
 let pobChars = ''; dash.onData(() => { const k = activeChar() + JSON.stringify((rowsOf('uploads') || []).map((x) => [x.id, x.pob_file, x.code_at])); if (k !== pobChars) { pobChars = k; pobDraw(); pobWatch(); } });
 readPob(); window.addEventListener('focus', readPob); setInterval(() => { if (!document.hidden) readPob(); }, 15000);
 
