@@ -207,7 +207,6 @@ function lvEdit(fn) {
 }
 function lvDrawTry() { ['try_bar', 'try_ups', 'try_item', 'try_gems', 'try_buffs', 'try_tree', 'try_treemsg', 'tree_map'].forEach((n) => dash.draw(n)); }
 function lvReset() { LVT.S = null; LVT.ver = (LVT.ver || 0) + 1; lvDrawTry(); }
-const lvPct = (x) => signPct(Math.round((x - 1) * 1000) / 10);
 const lvRows = () => rowsOf('c_treemap') || null;
 function lvNow(L) {
   // the figures everything is compared with: the analysis, your config, and the upgrades you ticked off

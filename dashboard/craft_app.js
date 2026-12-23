@@ -254,8 +254,16 @@ Unrevealed Prefix Modifier (desecrated)
   }
   const pctf = (p, d) => p == null ? '—' : (p * 100).toFixed(d == null ? (p < 0.1 ? 1 : 0) : d) + '%';
   const divIn = id => { const el = $(id); return el ? parseAmt(el.value) : null; };
+  // names never change for a loaded item type; menus sort by them, so each is worked out once
+  const NAME_CACHE = new Map();
   const nameOf = (fam, slug) => {
-    const L = ENG.familyList(slug, 82), f = L.find(x => x.fam === fam); if (!f) return fam;
+    const L = ENG.familyList(slug, 82), ck = slug + '|' + fam;
+    if (NAME_CACHE.L !== L) { NAME_CACHE.clear(); NAME_CACHE.L = L; }
+    let v = NAME_CACHE.get(ck); if (v === undefined) { v = nameOf0(fam, slug, L); NAME_CACHE.set(ck, v); }
+    return v;
+  };
+  const nameOf0 = (fam, slug, L) => {
+    const f = L.find(x => x.fam === fam); if (!f) return fam;
     const parts = x => (x.tiers[0].txt || x.fam).split(/\n|;/).map(s => s.replace(/\([^)]*\)/g, '#').replace(/^\+?\d+(?= to Level)/, '#').replace(/^\+/, '').replace(/\s+/g, ' ').trim()), p = parts(f);
     // a two-line mod that starts like another one is named in full
     return p.length > 1 && L.some(x => x !== f && parts(x)[0] === p[0]) ? p.join(' + ') : p[0];

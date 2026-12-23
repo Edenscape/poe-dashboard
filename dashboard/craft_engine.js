@@ -136,7 +136,7 @@
         g.byId.get(m.id).push(m);
       }
       sortTiers(g); fixForced(slug);
-      g.loaded = true; delete templateIndex[slug]; g.spawnCache.clear(); growFamArrays();
+      g.loaded = true; delete templateIndex[slug]; g.spawnCache.clear(); if (g.baseCache) g.baseCache.clear(); g.famList = null; growFamArrays();
       return g;
     }
     const OPS = new Map(DATA.operators.map(o => [o.name, o]));
@@ -235,7 +235,33 @@
     // scratch buffers: eligiblePool/pickEl fill these without allocating
     const SCR_N = 2048; const scrM = new Array(SCR_N).fill(null), scrW = new Float64Array(SCR_N), scrF = new Float64Array(SCR_N);
     let scrCount = 0, scrTotal = 0;
-    function fillScratch(state, o) {
+    function fillScratch(state, o, noBlock) {
+      if (!noBlock && fillFromBase(state, o)) return;
+      fillScratchRaw(state, o, noBlock);
+    }
+    /** The same list as the full build, taken from the cached unblocked list minus the families already on the item. */
+    function fillFromBase(state, o) {
+      const r0 = o.rarity || state.rarity, side = o.side || null;
+      let mp, ms; if (r0 === 'normal') { mp = 0; ms = 0; } else if (r0 === 'magic') { mp = 1; ms = 1; } else { mp = state.base.mp; ms = state.base.ms; }
+      let pc = 0, sc = 0; for (let i = 0; i < state.mods.length; i++) { if (state.mods[i].m.isP) pc++; else sc++; }
+      let openP = pc < mp, openS = sc < ms;
+      if (side === PREFIX) openS = false; else if (side === SUFFIX) openP = false;
+      if (!openP && !openS) { scrCount = 0; scrTotal = 0; return true; }
+      const e = baseList(state, o, openP, openS);
+      const stamp = ++stampN; let hybHit = false;
+      for (let j = 0; j < state.mods.length; j++) { const fs = state.mods[j].m.fis; for (let i = 0; i < fs.length; i++) { blkStamp[fs[i]] = stamp; if (e.hyb.has(fs[i])) hybHit = true; } }
+      if (hybHit && (o.floor || 1) > 1) return false;
+      const em = e.mods, ew = e.ws; let n = 0, total = 0;
+      for (let k = 0; k < e.n; k++) {
+        const m = em[k], fs = m.fis; let bl = false;
+        for (let i = 0; i < fs.length; i++) if (blkStamp[fs[i]] === stamp) { bl = true; break; }
+        if (bl) continue;
+        scrM[n] = m; scrW[n] = ew[k]; total += ew[k]; n++;
+      }
+      scrCount = n; scrTotal = total;
+      return true;
+    }
+    function fillScratchRaw(state, o, noBlock) {
       const source = o.source || 'normal', side = o.side || null, floor = o.floor || 1, boss = o.boss || null;
       const r = o.rarity || state.rarity;
       let mp, ms; if (r === 'normal') { mp = 0; ms = 0; } else if (r === 'magic') { mp = 1; ms = 1; } else { mp = state.base.mp; ms = state.base.ms; }
@@ -245,7 +271,7 @@
       scrCount = 0; scrTotal = 0;
       if (!openP && !openS) return;
       const stamp = ++stampN;
-      for (let j = 0; j < state.mods.length; j++) { const fs = state.mods[j].m.fis; for (let i = 0; i < fs.length; i++) blkStamp[fs[i]] = stamp; }
+      if (!noBlock) for (let j = 0; j < state.mods.length; j++) { const fs = state.mods[j].m.fis; for (let i = 0; i < fs.length; i++) blkStamp[fs[i]] = stamp; }
       const tk = tagKeyOf(state);
       const nPools = source === 'desecrated_combined' ? 2 : 1;
       let n = 0;
@@ -286,7 +312,54 @@
       return { mods, ws, total: scrTotal };
     }
     /** weighted draw straight from the eligible pool, no allocation */
+    // Simulations draw millions of times from item states that differ only in which families are taken. The unblocked list
+    // depends on few inputs, so it is built once; a draw that lands on a taken family is drawn again, which gives exactly
+    // the same odds as drawing from the list without those families. Two cases fall back to the full list: a floor with
+    // a taken family that shares a mod with another (the floor then depends on what is taken), and a list mostly taken.
+    const catIds = new WeakMap(); let catN = 0;
+    const catId = c => { if (!c) return 0; let v = catIds.get(c); if (!v) { v = ++catN; catIds.set(c, v); } return v; };
+    const SRC_ID = { normal: 0, essence: 1, perfect_essence: 2, desecrated: 3, desecrated_combined: 4 };
+    const bossIds = new Map(); const bossId = b => { if (!b) return 0; let v = bossIds.get(b); if (!v) { v = bossIds.size + 1; bossIds.set(b, v); } return v & 15; };
+    function baseList(state, o, openP, openS) {
+      const g = G[state.slug], floor = o.floor || 1;
+      // a number key (no strings built per draw): item level, pool, boss, floor, open sides, catalyst
+      const code = ((((state.ilvl * 8 + (SRC_ID[o.source || 'normal'] ?? 7)) * 16 + bossId(o.boss)) * 128 + Math.min(floor, 127)) * 4 + (openP ? 2 : 0) + (openS ? 1 : 0)) * 64 + catId(o.cat);
+      const bc = g.baseCache || (g.baseCache = new Map()), tk = tagKeyOf(state);
+      let byTag = bc.get(tk); if (!byTag) { byTag = new Map(); bc.set(tk, byTag); }
+      let e = byTag.get(code);
+      if (e) return e;
+      fillScratchRaw(state, o, true);
+      const n = scrCount, mods = scrM.slice(0, n), ws = scrW.slice(0, n), cum = new Float64Array(n), hyb = new Set();
+      let t = 0; for (let i = 0; i < n; i++) { t += scrW[i]; cum[i] = t; if (mods[i].fis.length > 1) for (const f of mods[i].fis) hyb.add(f); }
+      e = { mods, ws, cum, n, total: t, hyb };
+      if (byTag.size > 5000) byTag.clear();
+      byTag.set(code, e);
+      return e;
+    }
     function pickEl(state, o, rng) {
+      const r0 = o.rarity || state.rarity, side = o.side || null;
+      let mp, ms; if (r0 === 'normal') { mp = 0; ms = 0; } else if (r0 === 'magic') { mp = 1; ms = 1; } else { mp = state.base.mp; ms = state.base.ms; }
+      let pc = 0, sc = 0; for (let i = 0; i < state.mods.length; i++) { if (state.mods[i].m.isP) pc++; else sc++; }
+      let openP = pc < mp, openS = sc < ms;
+      if (side === PREFIX) openS = false; else if (side === SUFFIX) openP = false;
+      if (!openP && !openS) return null;
+      const e = baseList(state, o, openP, openS);
+      if (!e.total) return null;
+      const stamp = ++stampN; let hybHit = false;
+      for (let j = 0; j < state.mods.length; j++) { const fs = state.mods[j].m.fis; for (let i = 0; i < fs.length; i++) { blkStamp[fs[i]] = stamp; if (e.hyb.has(fs[i])) hybHit = true; } }
+      if (!(hybHit && (o.floor || 1) > 1)) {
+        const c = e.cum, last = e.n - 1;
+        for (let tries = 0; tries < 48; tries++) {
+          const r = rng() * e.total; let lo = 0, hi = last;
+          while (lo < hi) { const mid = (lo + hi) >> 1; if (c[mid] > r) hi = mid; else lo = mid + 1; }
+          const m = e.mods[lo], fs = m.fis; let bl = false;
+          for (let i = 0; i < fs.length; i++) if (blkStamp[fs[i]] === stamp) { bl = true; break; }
+          if (!bl) return m;
+        }
+      }
+      return pickFull(state, o, rng);
+    }
+    function pickFull(state, o, rng) {
       fillScratch(state, o);
       if (!scrTotal) return null;
       let r = rng() * scrTotal;
@@ -649,10 +722,11 @@
       return { fam, maxTier, side: side2, ids, label: null };
     }
     function targetSatisfied(state, t) {
-      for (const x of state.mods) if (t.ids.has(x.m.id)) return true;
+      const ms = state.mods, ids = t.ids;
+      for (let i = 0; i < ms.length; i++) if (ids.has(ms[i].m.id)) return true;
       return false;
     }
-    function allSatisfied(state, targets) { for (const t of targets) if (!targetSatisfied(state, t)) return false; return true; }
+    function allSatisfied(state, targets) { for (let i = 0; i < targets.length; i++) if (!targetSatisfied(state, targets[i])) return false; return true; }
     function wantSet(targets) { const s = new Set(); for (const t of targets) for (const i of t.ids) s.add(i); return s; }
 
     // ---------- item parsing ----------
@@ -1073,10 +1147,6 @@
     function blockSide(miss) { const p = miss.some(t => t.side === PREFIX), s = miss.some(t => t.side === SUFFIX); return p && !s ? SUFFIX : s && !p ? PREFIX : null; }
     function missingTargets(state, targets) { return targets.filter(t => !targetSatisfied(state, t)); }
     function openOn(state) { const [mp, ms] = maxSlots(state, 'rare'); const [pc, sc] = counts(state); return { prefix: mp - pc, suffix: ms - sc }; }
-    function bossFor(targets, slug) {
-      // a boss omen only helps when every desecrated-pool match for the missing target shares one boss
-      return null;
-    }
 
     /** Strategy descriptor. params:
      *  opener: 'alch' | 'tar' | 'ess:<essenceName>'; t: exalt tier 0-2; tc: chaos tier 0-2; sided: bool;
@@ -1488,7 +1558,6 @@
       for (const t of ts) for (const m of G[slug].pools.desecrated) if (t.ids.has(m.id) && m.boss) b.add(m.boss);
       return [...b];
     }
-    function desecOptions_push(arr, o) { arr.push(o); }
 
     /** Desecration heads to try on top of the best repair/fill tails. */
     function desecVariants(state, targets) {
@@ -1970,8 +2039,14 @@
       return g.pools.normal.some(m => hit(m) && tagEligible(m, tags)) || g.pools.desecrated.some(m => hit(m) && tagEligible(m, tags)) || g.pools.essence.some(hit) || g.pools.perfect_essence.some(hit);
     }
     /** With a base, only what that base can get. */
+    // The list depends only on the loaded item type (ilvl is not used), so it is built once per type; callers only read it.
     function familyList(slug, ilvl, base) {
       if (base) return familyList(slug, ilvl).filter(f => canRoll(slug, base, f.fam));
+      const g = G[slug];
+      if (g.famList) return g.famList;
+      return (g.famList = familyListBuild(slug));
+    }
+    function familyListBuild(slug) {
       const m = new Map();
       for (const x of G[slug].pools.normal) {
         let f = m.get(x.fam);
