@@ -8,22 +8,129 @@ dash.draw('focus_switch', (el) => {
 el.replaceChildren();
 const cur = focusLocal && focusLocal.key === charKey() ? focusLocal.v : focusKey();
 el.append(make('span', 'nj-fsw-l', 'Playing for'));
-[['map', 'Mapping'], ['boss', 'Bosses']].forEach(([v, t]) => {
+[['map', 'Mapping'], ['boss', 'Bosses'], ['both', 'Both']].forEach(([v, t]) => {
 const b = make('button', 'nj-fsw' + (cur === v ? ' on' : ''), t); b.type = 'button';
 b.setAttribute('aria-pressed', cur === v ? 'true' : 'false');
-b.title = v === 'map' ? 'Sort mapping picks first; boss-only picks drop to the bottom and count half in the budget plan' : 'Sort boss picks first; mapping-only picks drop to the bottom';
+b.title = v === 'both' ? 'Weigh mapping and boss picks the same' : v === 'map' ? 'Sort mapping picks first; boss-only picks drop to the bottom and count half in the budget plan' : 'Sort boss picks first; mapping-only picks drop to the bottom';
 b.addEventListener('click', async () => {
 if (cur === v) return;
 focusLocal = { key: charKey(), v };
 dash.draw('focus_switch');
 try { await saveChar({ focus: v }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
 focusLocal = null;
-['focus_switch', 'upg_body', 'tree_ups', 'budget_pick', 'do_next'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
-toast(v === 'map' ? 'Sorted for mapping.' : 'Sorted for bosses.');
+['focus_switch', 'do_next'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+toast(v === 'map' ? 'Sorted for mapping.' : v === 'both' ? 'Sorted for mapping and bosses alike.' : 'Sorted for bosses.');
 });
 el.append(b);
 });
 });
+
+const UP_SORTS = [['plan', 'Plan order'], ['dps', 'DPS'], ['ehp', 'EHP'], ['both', 'DPS + EHP']];
+const UP_DRAWS = ['up_sort', 'up_note', 'up_gear_h', 'gear_ups', 'tree_ups', 'upg_body', 'tier_per', 'tier_body', 'budget_sent', 'budget_pick'];
+const UP_FOR = { map: 'mapping', boss: 'bosses', both: 'mapping and bosses' };
+let upLocal = null;
+function upGoal() { const v = upLocal && upLocal.key === charKey() ? upLocal.v : charSet().up_sort; return v === 'dps' || v === 'ehp' || v === 'both' ? v : ''; }
+function upWord() { return { dps: 'DPS', ehp: 'EHP', both: 'DPS and EHP' }[upGoal()] || ''; }
+function upData() {
+const C = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []), W = C.W, D = (C.a && C.a.detail) || {}, boss = {};
+(D.upgrades || []).forEach((d) => { boss[d.rank] = [pctOf(d.gain_dps), pctOf(d.gain_ehp)]; });
+const L = (D.live && D.live.ups) || {};
+Object.keys(L).forEach((k) => { const r = L[k].r, b = boss[k]; if (r && b) boss[k] = [b[0] == null && !r[0] ? null : r[0] / 100, b[1] == null && !r[1] ? null : r[1] / 100]; });
+let map = null, now = '';
+if (W && W.base) {
+const foe = (cfg) => cfgEff(W, cfg, 'enemyIsBoss') || 'Pinnacle';
+const one = (W.presets || []).find((p) => p.set && Object.keys(p.set).length === 1 && p.set.enemyIsBoss === 'None') || (W.toggles || []).find((t) => t.var === 'enemyIsBoss' && t.value === 'None');
+map = foe(C.base || {}) === 'None' ? W.gains_base : one ? one.gains : null;
+now = foe(C.cfg) === 'None' ? 'map' : 'boss';
+}
+return { boss, map: map || {}, now };
+}
+function upVal(d, M, play) {
+const k = String(d.rank), r1 = (v) => (v == null ? null : Math.round(v * 10) / 10);
+if (play === 'both') {
+const m = upVal(d, M, 'map'), b = upVal(d, M, 'boss'), mid = (x, y) => (x == null && y == null ? null : ((x || 0) + (y || 0)) / 2);
+return { dps: mid(m.dps, b.dps), ehp: mid(m.ehp, b.ehp), m, b };
+}
+if (d.scen && M.now === play) return { dps: d.gain_map, ehp: d.gain_ehp, about: d.scen === 'estimate' }; // the settings changed on the Config tab
+const b = M.boss[k] || [null, null];
+if (play === 'map') {
+if (M.map[k]) return { dps: r1(M.map[k][0]), ehp: r1(M.map[k][1]) };
+if (d.fits === 'boss') return { dps: null, ehp: null, off: true };
+return { dps: r1(b[0]), ehp: r1(b[1]), about: true };
+}
+return { dps: r1(b[0]), ehp: r1(b[1]) };
+}
+function upScore(d, M) {
+const v = upVal(d, M, focusKey()), g = upGoal();
+v.s = g === 'dps' ? v.dps : g === 'ehp' ? v.ehp : v.dps == null && v.ehp == null ? null : (v.dps || 0) + (v.ehp || 0);
+return v;
+}
+const upOrder = (a, b) => (b.v.s == null ? -1e6 : b.v.s) - (a.v.s == null ? -1e6 : a.v.s) || byRank(a.d, b.d);
+function upTable(r) {
+if (!upGoal()) return null;
+const M = upData();
+const last = (x) => (x.d.cost === 'Done' || x.d.cost === 'Keep' ? 1 : 0);
+return r.map((d) => ({ d, v: upScore(d, M) })).sort((a, b) => last(a) - last(b) || upOrder(a, b)).map(({ d, v }) => Object.assign({}, d, { gain_map: v.dps, gain_ehp: v.ehp, scen: v.about ? 'estimate' : '', gain_dps_text: v.dps == null && !v.off ? d.gain_dps_text : '', gain_ehp_text: v.ehp == null && !v.off ? d.gain_ehp_text : '' }));
+}
+function upTier(t) {
+const d = upGoal() && (rowsOf('c_upgrades') || []).find((x) => String(x.rank) === String(t.rank));
+if (!d) return t;
+const v = upScore(d, upData()); return Object.assign({}, t, { gain_map: v.dps, gain_ehp: v.ehp, s: v.s || 0 });
+}
+function upPick(d) { return upGoal() ? upScore(d, upData()) : null; }
+function upRanked(box, tree) {
+if (!upGoal()) return false;
+const M = upData(), play = focusKey(), word = upWord();
+const all = (rowsOf('c_upgrades') || []).filter((d) => isTreeUp(d) === tree && d.cost !== 'Done' && d.cost !== 'Keep' && !isDone(d) && !isGot(d)).map((d) => ({ d, v: upScore(d, M), alt: d.cost === 'Skip' })).sort(upOrder);
+const good = all.filter((x) => x.v.s >= 0.05), blank = all.filter((x) => x.v.s == null && !x.v.off && !x.alt), rest = all.filter((x) => !x.alt && good.indexOf(x) < 0 && blank.indexOf(x) < 0);
+if (!good.length && !blank.length) box.append(make('p', 'pg-note', 'Nothing left here has a measured ' + word + ' gain for ' + UP_FOR[play] + '.'));
+good.concat(blank).forEach(({ d, v, alt }, i) => {
+const c = Object.assign({}, d, alt ? { do_now: false, cost: isTreeUp(d) ? 'Points' : isGearRow(Object.assign({}, d, { cost: 'Gear' })) ? 'Gear' : 'Gems' } : {});
+const card = upCard(c, i + 1, { actions: (a) => a.append(gotBtn(d)) }), g = card.querySelector('.gts'), cost = g.querySelector('.gt-cost');
+const tags = [], sheet = /sheet/i.test(d.gain_dps_text || '');
+const add = (x, what, est, after) => { if (typeof x !== 'number' || Math.abs(x) < 0.05) return; const t = gainTag(x, what, est ? '\u2248' : ''); if (after) t.append(' ' + after); if (est) t.title = 'Only measured against a boss, so this is a guide for mapping'; tags.push(t); };
+[['dps', 'DPS'], ['ehp', 'EHP']].forEach(([k, what]) => {
+const s = k === 'dps' && sheet ? 'on the sheet' : '';
+if (play === 'both' && v.m[k] !== v.b[k]) { add(v.m[k], what, v.m.about, 'mapping'); add(v.b[k], what, v.b.about, ('bosses ' + s).trim()); }
+else add(v[k], what, play === 'both' ? v.m.about : v.about, s);
+});
+if (v.s == null) tags.push(make('span', 'gt gt-zero', word + ' not measured'));
+g.replaceChildren(...tags, cost);
+if (alt) { const f = make('span', 'nj-fits nj-fits-off', 'Not in your plan'); f.title = 'Measured, but the plan prefers something else: read the trade-off'; card.querySelector('.upc-t').append(f); }
+if (isTreeUp(d) && d.pay) { const p = make('p', 'upc-l'); p.append(sy('point'), make('span', 'vh', 'Points: '), d.pay); card.querySelector('.upc-b').insertBefore(p, card.querySelector('.upc-a')); }
+box.append(card);
+});
+if (rest.length) box.append(make('p', 'pg-note', 'Left out, no measured ' + word + ' gain for ' + UP_FOR[play] + ': ' + rest.map((x) => x.d.upgrade).join('; ') + '.'));
+return true;
+}
+dash.draw('gear_ups', (box) => {
+box.replaceChildren();
+const on = !!rowsOf('c_upgrades') && upRanked(box, false), sec = box.closest('#sec-roadmap');
+if (sec) sec.classList.toggle('up-on', on);
+});
+dash.draw('up_gear_h', (el) => { el.textContent = upGoal() ? 'Gear and gems, by ' + upWord() : 'Gear and gems plan'; });
+dash.draw('tier_per', (el) => { el.textContent = (upWord() || 'DPS') + ' per div'; });
+dash.draw('up_note', (el) => {
+const g = upGoal(), play = focusKey();
+el.textContent = !g ? 'The order to do them in. Each step is measured on top of the ones before it.'
+: 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first' + (g === 'both' ? ' (the two percentages added together)' : '') + '. Each is measured on its own, so gains overlap and picks can compete for the same points or slot.' + (play === 'both' ? ' Best buys and the full list show the average of the two.' : '') + (play === 'boss' ? '' : ' \u2248 means it was only measured against a boss.');
+});
+dash.draw('up_sort', (el) => {
+el.replaceChildren(make('span', 'nj-fsw-l', 'Sort by'));
+const cur = upGoal() || 'plan';
+UP_SORTS.forEach(([v, t]) => {
+const b = make('button', 'nj-fsw' + (cur === v ? ' on' : ''), t); b.type = 'button'; b.setAttribute('aria-pressed', cur === v ? 'true' : 'false');
+b.addEventListener('click', async () => {
+if (cur === v) return;
+const redraw = () => UP_DRAWS.forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+const mine = upLocal = { key: charKey(), v }; redraw();
+try { await saveChar({ up_sort: v === 'plan' ? null : v }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
+if (upLocal === mine) { upLocal = null; redraw(); }
+});
+el.append(b);
+});
+});
+['tree_ups', 'upg_body', 'tier_body', 'budget_sent', 'budget_pick'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 
 dash.draw('boss_check', (el) => {
 el.replaceChildren();

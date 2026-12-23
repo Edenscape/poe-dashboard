@@ -38,6 +38,8 @@ function budgetPlan() {
   const bud = budgetDiv();
   const cand = r.filter((d) => !isTreeUp(d) && d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep' && !isGot(d)).map((d) => {
     const c = costOf(d); if (!c) return null;
+    const v = typeof upPick === 'function' ? upPick(d) : null; // sorted by DPS or EHP: only what raises it, scored by it
+    if (v) return v.s > 0 ? { d, div: c.div, how: c.how, dps: Math.max(0, v.dps || 0), ehp: Math.max(0, v.ehp || 0), score: v.s } : null;
     const dps = typeof d.gain_map === 'number' && d.gain_map > 0 ? d.gain_map : 0;
     const ehp = typeof d.gain_ehp === 'number' && d.gain_ehp > 0 ? d.gain_ehp : 0;
     if (!dps && !ehp) return null;

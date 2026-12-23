@@ -84,7 +84,7 @@
     const prices = opts.prices || {};
     const league = prices.league || 'Standard';
     const budget = opts.budget || null;
-    const focus = opts.focus === 'boss' ? 'boss' : 'map';
+    const focus = opts.focus === 'boss' ? 'boss' : 'map'; // both counts as mapping here: movement speed still matters
     const level = P.level || num(S.Level) || 1;
     const name = row.name || 'This character';
     const hasStats = Object.keys(S).length > 5;

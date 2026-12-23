@@ -118,7 +118,8 @@ function rankTiers() {
   const rows = rowsOf('c_tiers');
   if (!rows) return null;
   const pm = priceMap(), bud = budgetDiv();
-  const list = rows.map((t) => {
+  const list = rows.map((t0) => {
+    const t = typeof upTier === 'function' ? upTier(t0) : t0;
     const p = pm[t.key] || 0;
     return Object.assign({}, t, { price: p, value: p ? gainOf(t) / p : 0, fits: p ? p <= bud : null });
   });
@@ -178,7 +179,7 @@ dash.draw('budget_sent', (el) => {
   const head = 'Budget: ' + fmtDiv(bud) + ' divines' + (saved ? '.' : ' (the figure you gave earlier; change it in Settings).');
   const priced = list.filter((t) => t.price && t.fits);
   if (!priced.length) {
-    el.textContent = head + ' Open a search, then type its top price here to rank these by DPS per divine.';
+    el.textContent = head + ' Open a search, then type its top price here to rank these by gain per divine.';
     return;
   }
   // best value fitting search per slot, within the budget
@@ -188,7 +189,7 @@ dash.draw('budget_sent', (el) => {
   let spent = 0; const buy = [];
   picks.forEach((t) => { if (spent + t.price <= bud) { spent += t.price; buy.push(t); } });
   const best = priced[0];
-  el.textContent = head + ' Best value so far: ' + best.slot + ', ' + best.tier.toLowerCase() + ' at ' + fmtDiv(best.price) + ' div, +' + fmtDec(gainOf(best)) + '% sustainable DPS (' + fmtDec(best.value) + '% per divine).'
+  el.textContent = head + ' Best value so far: ' + best.slot + ', ' + best.tier.toLowerCase() + ' at ' + fmtDiv(best.price) + ' div, +' + fmtDec(gainOf(best)) + '% ' + gainWord() + ' (' + fmtDec(best.value) + '% per divine).'
     + (buy.length > 1 ? ' Buying ' + buy.map((t) => t.slot.toLowerCase() + ' (' + t.tier.toLowerCase() + ')').join(' and ') + ' costs ' + fmtDiv(spent) + ' div and gains about +' + fmtDec(buy.reduce((s, t) => s + gainOf(t), 0)) + '% together, a little less in practice since gains do not add up exactly.' : '');
 });
 
@@ -250,8 +251,10 @@ function settingsNow() {
   return out;
 }
 function listingStatus() { const v = settingsNow().listing; return LISTING_KEYS.indexOf(v) >= 0 ? v : DEFAULT_LISTING; }
-function focusKey() { return (charSet().focus || settingsNow().focus) === 'boss' ? 'boss' : 'map'; }
-function gainOf(t) { return focusKey() === 'boss' && t.gain_boss != null ? t.gain_boss : t.gain_map; }
+// what the character is played for: map, boss or both
+function focusKey() { const v = charSet().focus || settingsNow().focus; return v === 'boss' || v === 'both' ? v : 'map'; }
+function gainWord() { return (typeof upWord === 'function' && upWord()) || 'sustainable DPS'; }
+function gainOf(t) { return t.s != null ? t.s : focusKey() === 'boss' && t.gain_boss != null ? t.gain_boss : t.gain_map; }
 function hideDone() { const c = charSet().hide_done; return c != null ? c === true : settingsNow().hide_done === true; }
 function maxSpirit() {
   const cv = Number(charSet().max_spirit);
@@ -286,7 +289,7 @@ async function saveChar(patch, id) {
 }
 
 document.querySelectorAll('#set-listing').forEach((el) => el.addEventListener('change', () => saveSettings({ listing: LISTING_KEYS.indexOf(el.value) >= 0 ? el.value : DEFAULT_LISTING })));
-document.querySelectorAll('#set-focus').forEach((el) => el.addEventListener('change', () => saveChar({ focus: el.value === 'boss' ? 'boss' : 'map' })));
+document.querySelectorAll('#set-focus').forEach((el) => el.addEventListener('change', () => saveChar({ focus: ['boss', 'both'].indexOf(el.value) >= 0 ? el.value : 'map' })));
 document.querySelectorAll('#set-hide').forEach((el) => el.addEventListener('change', () => saveChar({ hide_done: el.checked })));
 document.querySelectorAll('#set-large').forEach((el) => el.addEventListener('change', async () => { await saveSettings({ large: el.checked ? true : null }); applyTheme(); }));
 document.querySelectorAll('input[name="set-theme"]').forEach((el) => el.addEventListener('change', async () => { if (!el.checked) return; await saveSettings({ accent: el.value === 'emerald' ? null : accentOf(el.value) }); applyTheme(); dash.draw('home_cards'); }));

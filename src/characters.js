@@ -6,7 +6,7 @@ function cardNext(id) {
   if (!ups.length) return null;
   const S = charSet(id), done = S.done && typeof S.done === 'object' ? S.done : {}, got = Array.isArray(S.got) ? S.got : [];
   // follows the character's Playing for switch: picks that only help in the other kind of play come last
-  const fk = (S.focus || settingsNow().focus) === 'boss' ? 'boss' : 'map', off = (x) => ((fk === 'map' && x.fits === 'boss') || (fk === 'boss' && x.fits === 'map') ? 1 : 0);
+  const fk = S.focus || settingsNow().focus || 'map', off = (x) => ((fk === 'map' && x.fits === 'boss') || (fk === 'boss' && x.fits === 'map') ? 1 : 0);
   const d = ups.slice().sort((x, y) => off(x) - off(y) || Number(x.rank) - Number(y.rank)).find((x) => !DONE_COST[x.cost] && !done[doneKey(x)] && got.indexOf(gotKey(x)) < 0);
   if (!d) return null;
   const full = String(d.upgrade || ''), text = full;

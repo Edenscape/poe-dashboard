@@ -154,7 +154,7 @@ const ADAPT = {
       (d.links || []).forEach((l, i) => {
         if (!safeTradeUrl(l.url)) return;
         out.push({
-          key: u.id + ':' + d.rank + ':' + i, slot: d.slot || 'Gear', tier: ['Best', 'Looser', 'Cheaper'][i] || 'Option ' + (i + 1), need: l.label,
+          key: u.id + ':' + d.rank + ':' + i, rank: d.rank, slot: d.slot || 'Gear', tier: ['Best', 'Looser', 'Cheaper'][i] || 'Option ' + (i + 1), need: l.label,
           gain_map: pctOf(d.gain_dps), gain_boss: pctOf(d.gain_dps), gain_ehp: pctOf(d.gain_ehp), extra: i === 0 ? d.upgrade : '', url: l.url, built_for: built
         });
       });
@@ -353,7 +353,7 @@ dash.draw('upg_body', (tb) => {
   if (!r) return;
   const hideIt = hideDone();
   const fk = focusKey(), offF = (d) => ((fk === 'map' && d.fits === 'boss') || (fk === 'boss' && d.fits === 'map') ? 1 : 0);
-  r.slice().sort((a, b) => offF(a) - offF(b)).forEach((d) => {
+  ((typeof upTable === 'function' && upTable(r)) || r.slice().sort((a, b) => offF(a) - offF(b))).forEach((d) => {
     if (isTreeUp(d) || !upgShown(d)) return;
     if (hideIt && UPG_F !== 'Keep' && (d.cost === 'Done' || d.cost === 'Skip')) return;
     const tr = make('tr', d.do_now ? 'pg-hot' : (d.cost === 'Skip' || d.cost === 'Done') ? 'pg-skip' : '');

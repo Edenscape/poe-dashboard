@@ -59,7 +59,7 @@ Follow `SKILL.md` for the analysis itself (engine, prep, modules, plan, measurin
 wording). Replace its storage steps with these:
 
 - **Step 1 (read the doc):** read the request file instead of a database document. It has `id`, `name`, `code`,
-  `config_json`, `buffs_off`, `budget_div`, `focus` (`map` or `boss`), `mode` (`smart`, `custom` or `full`) and
+  `config_json`, `buffs_off`, `budget_div`, `focus` (`map`, `boss` or `both`), `mode` (`smart`, `custom` or `full`) and
   `previous` (`plan`, `code_analysed`, `config_hash`, `budget_used`, `sections_at`, `runs`, `conditions` from the last deep
   analysis, or null after only the basic check: then run `full`). Budget comes from `budget_div`: if it is null, ask
   the player for a divine budget and say it in the result.

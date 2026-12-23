@@ -32,7 +32,7 @@ Python on Windows, macOS or Linux: `python3 -X utf8 <script>` in the cloud (`/ho
 - Use all of poe2brain's modules, not just PoB. Trade links only from poe2brain's trade module (`assemble.py` builds them).
 - Say which buffs to run against max Spirit and each Spirit cost; the doc's `buffs_off` are off and measured without.
 - Consider every slot and skill group: give each a verdict in `plan.coverage` (Upgrade with rank, Option, Keep, Empty, Drop; one sentence why).
-- Every upgrade row (not Done or Keep) has `why` (beyond the number), `tradeoff` (what it costs, when not to take it) and `fits` (`map`, `boss`, `both`). Play focus from `data/users/<id>/settings` (`chars[<id>].focus`, else `focus`, else `map`): a change that trades mapping for boss damage is `boss` and never comes first for a mapper.
+- Every upgrade row (not Done or Keep) has `why` (beyond the number), `tradeoff` (what it costs, when not to take it) and `fits` (`map`, `boss`, `both`). Play focus from `data/users/<id>/settings` (`chars[<id>].focus`, else `focus`, else `map`): a change that trades mapping for boss damage is `boss` and never comes first for a mapper (`both`: weigh the two the same).
 - Budget from `data/users/<id>/budget` (`div`); ask if missing; state it. Gear and Lineage gems are ranked by measured gain per divine of their cap and never go over the budget.
 - Overcapped resistance is good. It is only waste when a rune is there purely for the surplus and could hold something better with every resistance still capped.
 

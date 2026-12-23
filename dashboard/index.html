@@ -275,10 +275,16 @@
   </div>
 </div>
   <div class="nj-tab" data-tab="upgrades" role="tabpanel" hidden>
+  <div class="nj-panel up-bar" id="up-bar">
+    <div class="nj-fswitch" role="group" aria-label="Sort upgrades by" data-draw="up_sort" data-source="settings">—</div>
+    <div class="nj-fswitch" role="group" aria-label="Playing for" data-draw="focus_switch" data-source="settings">—</div>
+    <p class="pg-note" data-draw="up_note" data-source="settings c_upgrades" aria-live="polite">—</p>
+  </div>
   <div class="nj-duo" id="upg-duo">
   <section class="nj-panel" id="sec-roadmap" data-embeddable>
-    <h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i>Gear and gems plan</h2>
+    <h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i><span data-draw="up_gear_h" data-source="settings">Gear and gems plan</span></h2>
     <div class="nj-pb">
+      <div class="upc-list up-ranked" data-draw="gear_ups" data-source="c_upgrades settings uniq_prices lineage_prices budget"></div>
       <p class="pg-sub nj-rm-sent" data-draw="rm_sent" data-source="roadmap_sum">—</p>
       <div class="ba" data-draw="bud_ask" data-source="budget c_meta"></div>
       <div class="nj-rm-best" id="rm-best" data-draw="rm_best" data-source="roadmap_sum">—</div>
@@ -318,7 +324,7 @@
             <th class="pg-num" data-field="gain_map">DPS</th>
             <th class="pg-num" data-field="gain_boss">EHP</th>
             <th class="pg-num">Top listing (div)</th>
-            <th class="pg-num">DPS per div</th>
+            <th class="pg-num" data-draw="tier_per" data-source="settings">DPS per div</th>
             <th>Budget</th>
             <th>Trade search</th>
           </tr></thead>
@@ -545,13 +551,14 @@
         </div>
         <div class="nj-setrow">
           <div class="nj-setinfo">
-            <label class="nj-setname" for="set-focus"><i class="sy sy-swords" aria-hidden="true"></i>Rank best buys by</label>
-            <p class="nj-sethelp">Used by DPS per div and Best value.</p>
+            <label class="nj-setname" for="set-focus"><i class="sy sy-swords" aria-hidden="true"></i>Playing for</label>
+            <p class="nj-sethelp">Sorts upgrades and best buys. Same as the switch at the top of a character.</p>
           </div>
           <div class="nj-setctl">
             <select id="set-focus" class="nj-input nj-select">
-              <option value="map">Mapping DPS</option>
-              <option value="boss">Boss DPS</option>
+              <option value="map">Mapping</option>
+              <option value="boss">Bosses</option>
+              <option value="both">Both</option>
             </select>
           </div>
         </div>
