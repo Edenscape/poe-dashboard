@@ -714,6 +714,49 @@ function navShowOn() {
   navFade();
 }
 document.querySelectorAll('.nj-nav').forEach((n) => n.addEventListener('scroll', navFade, { passive: true }));
+// Phones: the tab bar and the Ask bubble move to the top of the page (document.body) while a character is open, the way the
+// Rotation tracker keeps its bar steady: inside the character view, the frames around them can make pinned elements drift.
+// Listeners and drawings go with the elements; on larger screens they go back where they were.
+const PORTAL = { nav: document.querySelector('#view-char .nj-nav'), dock: document.querySelector('#view-char .nj-askdock'), marks: [] };
+function navPortal() {
+  const small = window.matchMedia('(max-width: 640px)').matches, view = document.getElementById('view-char');
+  const els = [PORTAL.nav, PORTAL.dock].filter(Boolean); if (!els.length || !view) return;
+  if (!PORTAL.marks.length) PORTAL.marks = els.map((e) => { const m = document.createComment('portal'); e.parentNode.insertBefore(m, e); return m; });
+  els.forEach((e, i) => {
+    if (small && e.parentNode !== document.body) { document.body.appendChild(e); e.classList.add('nj-portal'); }
+    else if (!small && e.parentNode === document.body) { PORTAL.marks[i].parentNode.insertBefore(e, PORTAL.marks[i].nextSibling); e.classList.remove('nj-portal'); }
+  });
+  portalVars();
+  const show = small && !view.hidden;
+  els.forEach((e) => { if (small) e.hidden = !show; else e.hidden = false; });
+  document.documentElement.classList.toggle('nj-barup', show);
+}
+// The page's colours, accent and font live on .pg (and change with each character's theme); out at the top of the page the
+// bar and bubble would lose them, so they carry a copy, refreshed whenever .pg changes.
+let PG_VARS = null;
+const PORTAL_FONT = ['font-family', 'color', 'font-size', 'line-height', 'letter-spacing', '-webkit-font-smoothing'];
+function portalVars() {
+  const pg = document.querySelector('.pg'); if (!pg) return;
+  if (!PG_VARS) {
+    PG_VARS = new Set();
+    for (const sh of Array.from(document.styleSheets)) {
+      let rules; try { rules = sh.cssRules; } catch (e) { continue; }
+      for (const r of Array.from(rules || [])) if (r.selectorText && /\.pg(?![\w-])/.test(r.selectorText)) for (const k of Array.from(r.style)) if (k.indexOf('--') === 0) PG_VARS.add(k);
+    }
+  }
+  const names = new Set(PG_VARS); for (const k of Array.from(pg.style)) if (k.indexOf('--') === 0) names.add(k);
+  const cs = getComputedStyle(pg);
+  [PORTAL.nav, PORTAL.dock].forEach((e) => {
+    if (!e) return;
+    const on = e.classList.contains('nj-portal');
+    names.forEach((k) => { if (on) e.style.setProperty(k, cs.getPropertyValue(k)); else e.style.removeProperty(k); });
+    PORTAL_FONT.forEach((k) => { if (on) e.style.setProperty(k, cs.getPropertyValue(k)); else e.style.removeProperty(k); });
+  });
+}
+if (document.querySelector('.pg')) new MutationObserver(portalVars).observe(document.querySelector('.pg'), { attributes: true, attributeFilter: ['style', 'class'] });
+window.addEventListener('resize', navPortal);
+if (document.getElementById('view-char')) new MutationObserver(navPortal).observe(document.getElementById('view-char'), { attributes: true, attributeFilter: ['hidden'] });
+setTimeout(navPortal, 0);
 window.addEventListener('resize', navFade);
 setTimeout(navFade, 0);
 function selectTab(id) {

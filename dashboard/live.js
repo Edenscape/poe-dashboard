@@ -1035,13 +1035,13 @@ dash.draw('ask_who', (el) => { el.textContent = askCharName(); });
 dash.draw('ask_face', (el) => { const r = (rowsOf('roster') || []).find((x) => x.id === charKey()), k = r ? (r.asc || '') + '|' + (r.cls || '') : ''; if (el.dataset.face === k && el.childNodes.length) return; el.dataset.face = k; const h = r && ascArtHTML(r.asc, r.cls); if (h) el.innerHTML = h; else el.textContent = '\u2726'; }); // the picture is large: rebuilt only when the character changes
 dash.draw('ask_note', (el) => { const a = aqA(), M = metaRow(); el.textContent = M && M.code_changed ? 'Your build changed since this analysis' : a.done_at ? 'From the analysis ' + ageText(a.done_at) : 'No analysis yet'; });
 function askOpen(open) {
-  document.querySelectorAll('#ask-panel').forEach((p) => { p.hidden = !open; }); document.querySelectorAll('.nj-askdock').forEach((d) => d.classList.toggle('open', open)); document.querySelectorAll('#ask-open, #ask-tab').forEach((b) => b.setAttribute('aria-expanded', open ? 'true' : 'false'));
+  document.querySelectorAll('#ask-panel').forEach((p) => { p.hidden = !open; }); document.querySelectorAll('.nj-askdock').forEach((d) => d.classList.toggle('open', open)); document.querySelectorAll('#ask-open').forEach((b) => b.setAttribute('aria-expanded', open ? 'true' : 'false'));
   // on a phone the open panel fills the screen: the page behind it does not scroll, so nothing jumps
   if (aqSmall()) document.documentElement.style.overflow = open ? 'hidden' : '';
-  if (open) { ['configopts', 'uniq_prices', 'lineage_prices', 'c_gems', 'c_coverage', 'c_treemap', 'c_defence', 'c_risks', 'c_live'].forEach((d) => dash.data(d)); AQ.drawn = ''; aqDraw(); if (!aqSmall() || !aqChat().turns.length) document.querySelectorAll('#ask-q').forEach((q) => setTimeout(() => q.focus({ preventScroll: true }), 0)); } else document.querySelectorAll(aqSmall() ? '#ask-tab' : '#ask-open').forEach((b) => b.focus({ preventScroll: true }));
+  if (open) { ['configopts', 'uniq_prices', 'lineage_prices', 'c_gems', 'c_coverage', 'c_treemap', 'c_defence', 'c_risks', 'c_live'].forEach((d) => dash.data(d)); AQ.drawn = ''; aqDraw(); if (!aqSmall() || !aqChat().turns.length) document.querySelectorAll('#ask-q').forEach((q) => setTimeout(() => q.focus({ preventScroll: true }), 0)); } else document.querySelectorAll('#ask-open').forEach((b) => b.focus({ preventScroll: true }));
 }
 const aqOn = (s, ev, f) => document.querySelectorAll(s).forEach((x) => x.addEventListener(ev, f));
-aqOn('#ask-open', 'click', () => askOpen(true)); aqOn('#ask-tab', 'click', () => askOpen(true)); aqOn('#ask-close', 'click', () => askOpen(false)); aqOn('#ask-go', 'click', askSend);
+aqOn('#ask-open', 'click', () => askOpen(true)); aqOn('#ask-close', 'click', () => askOpen(false)); aqOn('#ask-go', 'click', askSend);
 aqOn('#ask-panel', 'keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); askOpen(false); } });
 aqOn('#ask-clear', 'click', () => { if (AQ.ctrl) AQ.ctrl.abort(); AQ.chats[charKey()] = null; AQ.drawn = ''; aqDraw(); document.querySelectorAll('#ask-q').forEach((q) => q.focus()); });
 aqOn('#ask-wide', 'click', (e) => { const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); document.querySelectorAll('.nj-askdock').forEach((d) => d.classList.toggle('wide', on)); });

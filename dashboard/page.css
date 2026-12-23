@@ -1322,18 +1322,22 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 @media (max-width: 640px) {
   .nj-menu { right: auto; left: 0; }
 }
-/* phones: the five tabs and Ask are one row of icons under the header. Nothing is pinned to the screen: inside the Claude app
-   on a phone, pinned bars and bubbles jump about while the page scrolls, and the app keeps its own button at the bottom. */
-.nj-navask { display: none; }
+/* phones: the Rotation pattern. The tab bar and the Ask bubble are moved to the top of the page (body) while a character
+   is open, so nothing around them can change what they are pinned to; the bar is centred with a transform, which iPhone keeps
+   on its own layer, so it stays put while the page scrolls. Larger screens keep the tabs under the header. */
 @media (max-width: 640px) {
-  #view-char .nj-nav { position: static; display: grid; grid-template-columns: repeat(6, 1fr); width: 100%; max-width: 100%; margin: 0 0 12px; padding: 4px; gap: 2px; border-radius: 16px; overflow: visible; -webkit-mask-image: none; mask-image: none; }
-  #view-char .nj-tabbtn, #view-char .nj-navask { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 7px 2px 6px; font: inherit; font-size: 11px; line-height: 1.1; border-radius: 12px; }
-  #view-char .nj-tabbtn .sy { display: inline-block; width: 19px; height: 19px; margin: 0; }
-  #view-char .nj-tabbtn .tl { display: none; }
-  #view-char .nj-tabbtn .ts { display: inline; }
-  #view-char .nj-tabbtn .nj-badge { position: absolute; top: 1px; left: calc(50% + 7px); margin: 0; }
-  #view-char .nj-tabbtn.on::before { display: none; }
-  #view-char .nj-navask { border: 0; background: var(--acc, var(--accent)); color: var(--acc-ink, #04140d); font-weight: 600; cursor: pointer; }
-  #view-char .nj-navask svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
-  #view-char .nj-askfab { display: none; }
+  .nj-nav.nj-portal { position: fixed; z-index: 45; top: auto; left: 50%; right: auto; bottom: calc(.6rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateZ(0);
+    display: flex; gap: 2px; width: min(calc(100% - 1.5rem), 26rem); max-width: none; margin: 0; padding: 4px; border-radius: 999px; overflow: visible;
+    background: rgba(18, 22, 28, .94); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid var(--line-strong); box-shadow: 0 10px 30px rgba(0,0,0,.55); -webkit-mask-image: none; mask-image: none; }
+  .nj-nav.nj-portal .nj-tabbtn { position: relative; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 3rem; padding: 6px 2px 5px; font-size: 10.5px; font-weight: 600; line-height: 1.1; border-radius: 999px; }
+  .nj-nav.nj-portal .nj-tabbtn .sy { display: inline-block; width: 20px; height: 20px; margin: 0; }
+  .nj-nav.nj-portal .nj-tabbtn .tl { display: none; }
+  .nj-nav.nj-portal .nj-tabbtn .ts { display: inline; }
+  .nj-nav.nj-portal .nj-tabbtn .nj-badge { position: absolute; top: 1px; left: calc(50% + 7px); margin: 0; }
+  .nj-nav.nj-portal .nj-tabbtn.on::before { display: none; }
+  .nj-askdock.nj-portal { right: max(1rem, calc(50% - 12rem)); bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); transform: translateZ(0); }
+  .nj-askdock.nj-portal.open { right: 0; bottom: 0; transform: none; }
+  .nj-askdock.nj-portal .nj-askfab { height: 3.25rem; padding: 0 1.1rem 0 .95rem; border-radius: 999px; box-shadow: 0 10px 28px rgba(0,0,0,.55); }
+  html.nj-barup body { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+  .nj-portal[hidden] { display: none !important; }
 }
