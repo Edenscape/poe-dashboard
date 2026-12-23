@@ -439,3 +439,103 @@ dash.draw('done_cards', (el) => {
     box.append(go); el.append(box);
   });
 });
+
+// ----- Simple view (24 Dec 2026): one screen for a new player: how strong, what is wrong, what to do next.
+// Saved for the person (settings.view). Not chosen yet: full for the dashboard's owner, simple for everyone else and in the app.
+// Something that opens a tab (the Ask box, a pop-up, a number key) shows the full page for now without changing the choice.
+let svPeek = false, svLocal = null;
+function svSimple() { if (svPeek) return false; const v = svLocal || settingsNow().view; return v === 'simple' || (v !== 'full' && !ownerView(true)); }
+function svApply() { const on = svSimple(); document.querySelectorAll('#view-char').forEach((e) => e.classList.toggle('sv-on', on)); if (PORTAL.nav) PORTAL.nav.classList.toggle('sv-off', on); } // on a phone the tab bar sits outside the view
+function svTab() { if (VIEW === 'char' && svSimple()) { svPeek = true; svApply(); dash.draw('view_switch'); } }
+function svReset() { svPeek = false; svApply(); dash.draw('view_switch'); dash.draw('simple_view'); }
+async function svSet(v) {
+  svPeek = false; svLocal = v; svApply(); dash.draw('view_switch'); dash.draw('simple_view');
+  const pg = document.querySelector('.pg'); if (pg && pg.scrollIntoView) pg.scrollIntoView({ block: 'start' });
+  await saveSettings({ view: v }); svLocal = null; svApply(); dash.draw('view_switch');
+}
+dash.draw('view_switch', (el) => {
+  el.replaceChildren(make('span', 'nj-fsw-l', 'View')); svApply();
+  const cur = svSimple() ? 'simple' : 'full';
+  [['simple', 'Simple', 'Just your numbers, what to fix and what to do next'], ['full', 'Everything', 'Every tab and section']].forEach(([v, t, tip]) => {
+    const b = make('button', 'nj-fsw' + (cur === v ? ' on' : ''), t); b.type = 'button'; b.title = tip; b.setAttribute('aria-pressed', cur === v ? 'true' : 'false');
+    b.addEventListener('click', () => { if (cur !== v) svSet(v); }); el.append(b);
+  });
+});
+
+// ----- What the words mean: tap a marked word (or a DPS or EHP tag) for a plain explanation
+const TERMS = {
+  dps: ['DPS', 'Damage per second: how fast you kill things. +10% DPS means a boss dies about 10% faster.'],
+  boss: ['Boss DPS', 'The damage you can really keep up in a long boss fight. It leaves out buffs that run out or that a boss does not let you use.'],
+  sheet: ['Sheet DPS', 'What Path of Building shows with every buff in the build switched on at once. It is usually higher than what you get in a fight, so use it only to compare.'],
+  ehp: ['EHP', 'Effective hit points: roughly how much damage it takes to kill you, counting life, armour, evasion and resistances. Higher is safer.'],
+  hit: ['Biggest hit you survive', 'The largest single hit of that type you live through from full life. If a boss slam is bigger than this, you die in one go.'],
+  spirit: ['Spirit', 'The pool that keeps auras and other always-on buffs running. If they need more than you have, one of them will not start.'],
+  div: ['div', 'Divine Orbs, the currency most good items are priced in. \u201cUp to 30 div\u201d is the most the trade search will show, not the item\u2019s price.'],
+  points: ['Points', 'Passive tree points. You get one for each level, and swapping one out costs gold.'],
+  about: ['\u2248', 'About: worked out from other measurements, or measured in a slightly different setup. A good guide, not an exact figure.'],
+  plan: ['Not in your plan', 'It was measured and it helps, but the plan found something better overall. The trade-off line says why.']
+};
+let termAt = null; // { key, x, y, from }
+function termOpen(key, el) { const r = el.getBoundingClientRect(); termAt = termAt && termAt.from === el ? null : { key, from: el, x: r.left, y: r.bottom + 6, at: Date.now() }; dash.draw('term_pop'); }
+function termClose() { if (termAt) { termAt = null; dash.draw('term_pop'); } }
+function termBtn(key, text) { const b = make('button', 'term', text || TERMS[key][0]); b.type = 'button'; b.dataset.term = key; b.setAttribute('aria-label', (text || TERMS[key][0]) + ': what does this mean?'); return b; }
+function termList() { const d = make('details', 'sv-words'); d.append(make('summary', null, 'What the words mean')); const l = make('dl'); Object.keys(TERMS).forEach((k) => l.append(make('dt', null, TERMS[k][0]), make('dd', null, TERMS[k][1]))); d.append(l); return d; }
+dash.draw('term_pop', (el) => {
+  el.replaceChildren(); el.style.display = termAt ? '' : 'none';
+  if (!termAt) return;
+  el.append(make('b', null, TERMS[termAt.key][0]), make('p', null, TERMS[termAt.key][1]));
+  const w = Math.min(300, innerWidth - 24), h = el.offsetHeight || 120;
+  el.style.width = w + 'px'; el.style.left = Math.max(12, Math.min(termAt.x, innerWidth - w - 12)) + 'px';
+  el.style.top = (termAt.y + h > innerHeight - 90 ? Math.max(12, termAt.y - h - 44) : termAt.y) + 'px';
+});
+dash.draw('term_list', (el) => { el.replaceChildren(termList()); });
+document.addEventListener('click', (e) => {
+  const t = e.target.closest && e.target.closest('[data-term], .gt-dps, .gt-ehp, .pg .nj-fits-off');
+  if (!t || (t.closest('button, a, summary') && !t.dataset.term)) { if (!e.target.closest('.term-pop')) termClose(); return; }
+  if (t.classList.contains('nj-fits-off') && t.textContent !== TERMS.plan[0]) { termClose(); return; }
+  termOpen(t.dataset.term || (t.classList.contains('gt-dps') ? (/sheet/.test(t.textContent) ? 'sheet' : 'dps') : t.classList.contains('gt-ehp') ? 'ehp' : 'plan'), t);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') termClose(); });
+window.addEventListener('scroll', () => { if (termAt && Date.now() - termAt.at > 400) termClose(); }, { passive: true, capture: true });
+
+// why a failing check matters, in plain words
+const SV_WHY = [[/resist/i, 'Every percent short means more damage from each hit of that type. Look for it on your next piece of gear.'], [/max hit|hit survived/i, 'One big hit can kill you from full life. More life, armour or resistances raise it.'], [/spirit/i, 'Your always-on buffs need more Spirit than you have, so one of them will not start.'], [/strength|dexterity|intelligence|attribute/i, 'Too low to use something you have equipped, so it may stop working.'], [/mana/i, 'You can run out of mana in a long fight and stop attacking.'], [/life regen|recover|leech/i, 'You get little life back during a fight, so damage adds up.']];
+dash.draw('simple_view', (box) => {
+  box.replaceChildren();
+  if (!svSimple()) return;
+  const L = (rowsOf('c_live') || [])[0], R = (rowsOf('c_run') || [])[0], ups = rowsOf('c_upgrades');
+  if (!ups || !R) { box.append(make('p', 'pg-note', 'Loading\u2026')); return; }
+  const now = L || {}, n = (v) => typeof v === 'number' && v > 0;
+  const stats = make('section', 'sv-stats');
+  const stat = (sym, key, label, v, sub) => { if (!n(v)) return; const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy(sym), termBtn(key, label)); c.append(h, make('div', 'sv-n', fmtInt(v)), make('p', null, sub)); stats.append(c); };
+  const basic = !!whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []).a.basic, boss = basic ? null : now.dps || R.sus_dps, sheet = now.sheet || R.sheet_dps; // the basic check only has the sheet
+  if (n(boss)) stat('swords', 'boss', 'Boss DPS', boss, 'How fast you kill bosses'); else stat('swords', 'sheet', 'Sheet DPS', sheet, 'Path of Building\u2019s number. The deep analysis works out your real boss damage');
+  if (basic && !n(sheet)) { const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy('swords'), termBtn('dps', 'DPS')); c.append(h, make('div', 'sv-n', '\u2014'), make('p', null, 'Not in this build code. The deep analysis works it out')); stats.append(c); }
+  stat('shield', 'ehp', 'EHP', now.ehp || R.ehp, 'How much damage you can take');
+  const df = (rowsOf('c_defence') || []).filter((d) => n(d.max_map)).sort((a, b) => a.max_map - b.max_map)[0];
+  if (df) stat('burst', 'hit', 'Biggest ' + String(df.type).toLowerCase() + ' hit', df.max_map, 'Your weak spot: a bigger ' + String(df.type).toLowerCase() + ' hit kills you');
+  if (stats.children.length) box.append(stats);
+
+  const panel = (sym, title, sub) => { const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy(sym), title); if (sub) b.append(make('p', 'pg-sub', sub)); s.append(h, b); box.append(s); return b; };
+  const next = openUpgrades(false).concat(openUpgrades(true)).filter((d) => !isGot(d)).sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || byRank(a, b)).slice(0, 3);
+  const nb = panel('up', 'Do these next', next.length ? 'In this order. Press Done when you have, and the next one moves up.' : '');
+  if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The basic check found nothing urgent. The deep analysis above finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
+  const list = make('div', 'nj-nextlist'); nb.append(list);
+  next.forEach((d, i) => { const card = upCard(d, i + 1, { actions: (a) => { const b = make('button', 'nj-donebtn'); b.type = 'button'; b.append(sy('ok'), 'Done'); b.addEventListener('click', async () => { b.disabled = true; await setDone(d, true); dash.draw('simple_view'); }); a.append(b); } });
+    if (d.gain_map == null && d.gain_ehp == null) card.querySelectorAll('.gt-zero').forEach((g) => { g.textContent = 'Gain not measured'; });
+    list.append(card); });
+
+  const ord = { bad: 0, warn: 1 }, bad = (rowsOf('c_checks') || []).filter((c) => c.status in ord).sort((a, b) => ord[a.status] - ord[b.status]);
+  const fb = panel(bad.length ? 'warn' : 'ok', bad.length ? 'Weak spots' : 'No weak spots found', bad.length ? '' : 'Every check on this build passes.');
+  bad.slice(0, 4).forEach((c) => {
+    const p = make('div', 'sv-fix'), h = make('div'), u = c.unit || '', val = (v) => (typeof v === 'number' ? fmtInt(v) : String(v)) + u, why = SV_WHY.find(([re]) => re.test(c.check));
+    h.append(statSym(c.check) || sy('warn'), make('b', null, c.check));
+    if (c.value != null && c.target != null) h.append(make('span', null, /spirit/i.test(c.check) && c.value > c.target ? 'your buffs need ' + val(c.value) + ', you have ' + val(c.target) : val(c.value) + ', aim for ' + val(c.target)));
+    p.append(h, make('p', null, why ? why[1] : firstSentence(c.note || ''))); fb.append(p);
+  });
+  if (bad.length > 4) fb.append(make('p', 'pg-note', (bad.length - 4) + ' more under Everything.'));
+
+  const foot = make('div', 'sv-foot'), all = make('button', 'pg-btn', 'Show everything'); all.type = 'button'; all.addEventListener('click', () => svSet('full'));
+  foot.append(termList(), all, make('span', 'pg-note', 'Every upgrade, your gear, skills and passive tree, and a page to try changes.')); box.append(foot);
+});
+dash.onData(svApply);

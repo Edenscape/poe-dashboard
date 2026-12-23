@@ -5,7 +5,7 @@ function setChar(id) {
   GS.main.selKey = null; GS.main.wset = 1;
   dash.setParams({ char: id || null });
 }
-function openChar(id) { rememberChar(id); setChar(id); const t = charSet(id || 'main').tab; selectTab(TAB_KEYS.indexOf(t) >= 0 ? t : 'overview'); showView('char'); }
+function openChar(id) { rememberChar(id); setChar(id); const t = charSet(id || 'main').tab; selectTab(TAB_KEYS.indexOf(t) >= 0 ? t : 'overview'); showView('char'); if (typeof svReset === 'function') svReset(); }
 // sections only some analyses fill
 dash.onData(() => {
   const rk = dash.data('c_risks'), pk = dash.data('c_picks');

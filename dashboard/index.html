@@ -96,7 +96,8 @@
     </div>
     <div class="nj-hact">
       <div class="nj-btns"><button type="button" class="nj-btn" id="char-analyse"><i class="sy sy-spark" aria-hidden="true"></i>Analyse</button><details class="nj-more" id="char-more"><summary class="nj-btn nj-ghost nj-moresum" aria-label="More actions"><span>More</span><i class="nj-chev" aria-hidden="true"></i></summary><div class="nj-menu" role="menu"><button type="button" class="nj-btn nj-ghost nj-mi" role="menuitem" id="code-open"><i class="sy sy-paste" aria-hidden="true"></i>Update code</button><button type="button" class="nj-btn nj-ghost nj-mi" role="menuitem" id="char-share" title="Copy a short summary of this character: stats and the next three upgrades"><i class="sy sy-copy" aria-hidden="true"></i>Copy summary</button><button type="button" class="nj-btn nj-ghost nj-mi nj-refresh" role="menuitem" id="dash-refresh" title="Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything."><i class="sy sy-refresh" aria-hidden="true"></i>Refresh</button><button type="button" class="nj-btn nj-ghost nj-cogbtn nj-mi" role="menuitem" id="char-settings" title="Settings for this character" aria-label="Settings for this character"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7c-.1-.6-.1-1.2 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 7.1a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" transform="translate(0 1.5)"/></svg>Character settings and config</button></div></details></div>
-      <div class="nj-fswitch" role="group" aria-label="Playing for" data-draw="focus_switch" data-source="settings">—</div>
+      <div class="nj-fswitch sv-hide" role="group" aria-label="Playing for" data-draw="focus_switch" data-source="settings">—</div>
+      <div class="nj-fswitch" role="group" aria-label="View" data-draw="view_switch" data-source="settings">—</div>
       <small class="nj-rmsg" id="dash-refresh-msg" data-draw="refresh_msg" data-source="c_run" aria-live="polite">—</small>
     </div>
   </header>
@@ -139,6 +140,7 @@
     </div>
   </section>
 
+  <div class="sv" data-draw="simple_view" data-source="settings c_upgrades c_checks c_live c_run c_defence uniq_prices lineage_prices budget"></div>
   <nav class="nj-nav" role="tablist" aria-label="Sections">
     <button type="button" role="tab" class="nj-tabbtn on" data-tab="overview" aria-selected="true"><i class="sy sy-grid" aria-hidden="true"></i><span class="tl">Overview</span><span class="ts">Overview</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="upgrades" aria-selected="false" tabindex="-1"><i class="sy sy-up" aria-hidden="true"></i><span class="tl">Upgrades</span><span class="ts">Upgrades</span><span class="nj-badge" data-draw="badge_upgrades" data-source="c_upgrades" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="try" aria-selected="false" tabindex="-1"><i class="sy sy-try" aria-hidden="true"></i><span class="tl">Try changes</span><span class="ts">Try</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="skills" aria-selected="false" tabindex="-1"><i class="sy sy-helm" aria-hidden="true"></i><span class="tl">Gear &amp; skills</span><span class="ts">Gear</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="tree" aria-selected="false" tabindex="-1"><i class="sy sy-tree" aria-hidden="true"></i><span class="tl">Passive tree</span><span class="ts">Tree</span></button>
   </nav>
@@ -160,9 +162,9 @@
 
   <section class="pg-kpis" id="kpis" aria-label="Headline numbers">
     <div class="pg-card nj-stat" id="kpi-saved" data-embeddable>
-      <div class="pg-kl" title="What the build can keep up against a Pinnacle boss"><i class="sy sy-swords" aria-hidden="true"></i>Boss DPS now</div>
+      <div class="pg-kl" title="What the build can keep up against a Pinnacle boss"><i class="sy sy-swords" aria-hidden="true"></i><button type="button" class="term" data-term="boss">Boss DPS now</button></div>
       <div class="pg-kn" data-draw="num" data-fmt="int" data-source="c_live" data-field="dps" data-row="0">—</div>
-      <div class="pg-kd">Sheet <b data-draw="num" data-fmt="int" data-source="c_live" data-field="sheet" data-row="0">—</b></div>
+      <div class="pg-kd"><button type="button" class="term" data-term="sheet">Sheet</button> <b data-draw="num" data-fmt="int" data-source="c_live" data-field="sheet" data-row="0">—</b></div>
       <div class="kl-was" data-draw="live_was" data-k="dps" data-source="c_live"></div>
     </div>
     <div class="pg-card nj-stat" id="kpi-plan" data-embeddable>
@@ -173,7 +175,7 @@
     <div class="pg-card nj-stat" id="kpi-life" data-embeddable>
       <div class="pg-kl"><i class="sy sy-heart" aria-hidden="true"></i>Life</div>
       <div class="pg-kn" data-draw="num" data-fmt="int" data-source="c_run" data-field="life" data-row="0">—</div>
-      <div class="pg-kd">EHP <b data-draw="num" data-fmt="int" data-source="c_live" data-field="ehp" data-row="0">—</b></div>
+      <div class="pg-kd"><button type="button" class="term" data-term="ehp">EHP</button> <b data-draw="num" data-fmt="int" data-source="c_live" data-field="ehp" data-row="0">—</b></div>
       <div class="kl-was" data-draw="live_was" data-k="ehp" data-source="c_live"></div>
     </div>
     <div class="pg-card nj-stat" id="kpi-weak" data-embeddable data-draw="kpi_weak" data-source="c_defence">—</div>
@@ -228,6 +230,7 @@
     <p>Gear rows were measured by swapping one line on the item worn, then stacked one after another in the order shown, which is why the ladder total is not the rows added up. The trade links come from poe2brain’s trade module with a divine cap from your budget; no live prices were read.</p>
     <p>Figures follow your config using effects measured in PoB during the analysis, alone and in pairs. Three or more changes at once are an estimate, marked ≈. PoB cannot value some effects (on-kill effects, some charms and supports), so those show as no measured change rather than useless.</p>
   </details>
+  <div data-draw="term_list">—</div>
   <div class="nj-checks" id="sec-checks">
     <h2 class="nj-checks-h"><i class="sy sy-checks" aria-hidden="true"></i>Checks<span class="nj-badge nj-badge-warn" data-draw="badge_health" data-source="c_checks" hidden>—</span></h2>
   <details class="nj-panel nj-hfold" id="sec-health" open>
@@ -838,6 +841,7 @@
     <div class="st-tab" id="strat-choices" data-strat="choices" role="tabpanel" aria-labelledby="strat-t-choices" data-draw="strat_choices" data-source="cr_prices" hidden>—</div>
   </div>
   <button type="button" class="nj-top" id="go-top" hidden aria-label="Back to top">&uarr;</button>
+  <div class="term-pop" data-draw="term_pop" role="status" aria-live="polite" style="display:none"></div>
   <div class="nj-toast" data-draw="toast" role="status" aria-live="polite"></div>
   <div class="dn-wrap" data-draw="done_cards" data-source="roster uploads maindoc" role="status" aria-live="polite"></div>
   <div class="nj-keys wn" id="whats-new" role="dialog" aria-modal="true" aria-labelledby="wn-h" hidden>

@@ -76,6 +76,22 @@
 
   function dataRows(id) { try { const d = dash.data(id); return d.status === 'ok' ? d.data : null; } catch (e) { return null; } }
 
+  /* The game's own export switches every campaign quest reward off, so its Spirit and resistances read too low (seen 24 Dec 2026:
+     13 Spirit for a character with 113). From level 65 the campaign is done, so the fixed rewards the file has off are added
+     back, and only where a total falls short: one that is already fine may have them counted another way. */
+  const CAMPAIGN = [['Beira', 'Cold', 10], ['King In The Mists', 'Spirit', 30], ['Sisters of Garukhan Shrine', 'Lightning', 10], ['Ignagduk', 'Spirit', 30], ['Blackjaw', 'Fire', 10], ['Lythara', 'Spirit', 40]];
+  function addCampaign(S, xml, level) {
+    if (level < 65) return [];
+    const off = (who) => (xml.match(/<Input\b[^>]*>/g) || []).some((t) => /name="quest/.test(t) && t.indexOf(who + '"') > 0 && /boolean="false"/.test(t)), used = [];
+    CAMPAIGN.forEach(([who, what, n]) => {
+      if (!off(who)) return;
+      if (what === 'Spirit') { if (!(num(S.SpiritUnreserved) < 0) && !used.some((u) => /Spirit/.test(u))) return; if (num(S.Spirit) == null || num(S.SpiritUnreserved) == null) return; S.Spirit = num(S.Spirit) + n; S.SpiritUnreserved = num(S.SpiritUnreserved) + n; }
+      else { const k = what + 'Resist', v = num(S[k]); if (v == null || v >= 75) return; S[k] = Math.min(75, v + n); if (v + n > 75) S[k + 'OverCap'] = v + n - 75; }
+      used.push('+' + n + (what === 'Spirit' ? ' Spirit' : '% ' + what.toLowerCase() + ' resistance'));
+    });
+    return used;
+  }
+
   /* the analysis itself: row = the character's saved document, xml = its build. Returns the analysis object. */
   function basicAnalysis(row, xml, P, opts) {
     opts = opts || {};
@@ -88,6 +104,7 @@
     const level = P.level || num(S.Level) || 1;
     const name = row.name || 'This character';
     const hasStats = Object.keys(S).length > 5;
+    const campaign = hasStats ? addCampaign(S, xml, level) : [];
 
     /* ---------- numbers ---------- */
     const sheet = num(S.CombinedDPS) || num(S.FullDPS) || num(S.TotalDPS) || null;
@@ -302,7 +319,7 @@
     /* ---------- words ---------- */
     const worst = eleGaps.sort((a, b) => b.gap - a.gap)[0];
     const head = hasStats
-      ? name + ': ' + fmt(sheet) + ' DPS on the Path of Building sheet, ' + fmt(kpis.ehp) + ' EHP, ' + fmt(kpis.life) + ' life' + (kpis.es ? ' and ' + fmt(kpis.es) + ' energy shield' : '') + '.'
+      ? name + ': ' + (sheet ? fmt(sheet) + ' DPS on the Path of Building sheet, ' : '') + fmt(kpis.ehp) + ' EHP, ' + fmt(kpis.life) + ' life' + (kpis.es ? ' and ' + fmt(kpis.es) + ' energy shield' : '') + '.'
       : name + ': this export has no Path of Building numbers, so only gear, gems and passives were checked.';
     const summary = [head];
     if (worst) summary.push(worst.el + ' resistance is ' + res[worst.el] + '%, ' + worst.gap + '% short of the cap: fix that first.');
@@ -311,6 +328,7 @@
     if (phys != null) summary.push('The largest physical hit you survive is ' + fmt(phys) + '.');
     summary.push('This is the basic check done in the page. The deep analysis runs the build through Path of Building and poe2brain to measure each upgrade.');
     checks.filter((c) => c.status === 'bad' || c.status === 'warn').forEach((c) => findings.push(c.check + ': ' + c.note));
+    if (campaign.length) summary.push('Your build code leaves out campaign quest rewards, so ' + campaign.join(', ') + ' were added here.');
     if (!findings.length) findings.push('No caps or requirements are off.');
 
     const now = new Date().toISOString();
@@ -320,7 +338,7 @@
       headline: summary[0], findings: findings.slice(0, 8), code_analysed: row.code, refresh: 'full', requested_at: null, progress: null, last_error: null,
       detail: {
         built_at: now, basis: 'Numbers are the ones Path of Building saved in the export, with its own config; nothing was re-run. Upgrades are rule-based searches, not measured.',
-        summary: summary.slice(0, 5), kpis, defence, ladder, checks, risks, skills, supports, gems: gemRows, upgrades: ups, coverage,
+        summary: summary.slice(0, 6), kpis, defence, ladder, checks, risks, skills, supports, gems: gemRows, upgrades: ups, coverage,
         tree: { rows: [{ label: 'Points allocated', points: mainPts, note: 'Main tree, without ascendancy' }, { label: 'Ascendancy points', points: ascPts, note: '' }].concat(setPts ? [{ label: 'Weapon-set points', points: Object.values(X.sets).reduce((a, b) => a + b.length, 0), note: setPts }] : []), weapon_sets: setPts },
         passives_defence: [], passives_damage: [], tree_nodes: nodeIds.map(Number).filter(isFinite), tree_sets: X.sets,
       },
