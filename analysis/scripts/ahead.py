@@ -158,7 +158,6 @@ def main():
         try: open(os.path.join(M, 'lineage.txt'), 'w', encoding='utf-8').write(run('Measuring', ['lineage.py', '--mods', M, '--prices', prices, '--budget', str(R['budget_div']), '--poe2', P])); k['lineage'] = os.path.join(M, 'lineage.txt')
         except Stop as x: k['lineage'] = str(x)[:300]
     save(**k)
-    if ch.get('unchanged'): return
     return P, py, os.path.join(B, 'build.xml'), T, group, cf, code, opt, D
 
 def behind(P, py, xml, T, group, cf, code, opt, D):

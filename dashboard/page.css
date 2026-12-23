@@ -1051,6 +1051,21 @@ button.aq-row { cursor: pointer; } button.aq-row:hover .aq-t { color: var(--acc-
 /* ----- quality of life (21 Dec 2026): toast, shortcuts card, what's new badge, copy link ----- */
 .nj-toast { position: fixed; left: 50%; bottom: 22px; z-index: 60; max-width: min(92vw, 520px); padding: 9px 16px; border-radius: 10px; background: var(--fg); color: var(--bg, #111); font-size: 13.5px; line-height: 1.4; box-shadow: 0 6px 24px rgba(0,0,0,.28); opacity: 0; pointer-events: none; transform: translate(-50%, 8px); transition: opacity .18s, transform .18s; }
 .nj-toast.on { opacity: 1; transform: translate(-50%, 0); }
+/* the "Analysis done" pop-up: above every view and window */
+.dn-wrap { position: fixed; top: 18px; right: 18px; z-index: 90; display: grid; gap: 10px; width: min(340px, calc(100vw - 36px)); pointer-events: none; }
+.dn-card { pointer-events: auto; padding: 14px 16px 16px; border-radius: 14px; background: var(--nj-card, #16161c); background: color-mix(in srgb, var(--acc) 9%, #11161d); border: 1px solid var(--acc); box-shadow: 0 14px 44px rgba(0,0,0,.55); color: var(--fg); font-size: 13.5px; animation: dn-in .32s cubic-bezier(.2,.9,.3,1.15); }
+.dn-head { display: flex; align-items: center; gap: 11px; }
+.dn-tick { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--acc); color: var(--acc-ink, #08110d); font-size: 17px; font-weight: 700; }
+.dn-t { flex: 1; min-width: 0; display: grid; line-height: 1.35; }
+.dn-t b { font-size: 15.5px; }
+.dn-t span { color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dn-head .nj-askx { align-self: flex-start; }
+.dn-st { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 11px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.dn-st b { color: var(--fg); }
+.dn-next { margin: 8px 0 0; line-height: 1.45; color: var(--fg-2); }
+.dn-card .pg-btn { width: 100%; margin-top: 13px; }
+@keyframes dn-in { from { opacity: 0; transform: translateY(-14px); } }
+@media (prefers-reduced-motion: reduce) { .dn-card { animation: none; } }
 .nj-keys { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(0,0,0,.45); }
 .nj-keys[hidden] { display: none; }
 .nj-keys-box { width: min(480px, 100%); max-height: 86vh; overflow: auto; padding: 18px 20px; border-radius: 14px; background: var(--nj-card, var(--bg, #16161c)); border: 1px solid var(--line-strong); box-shadow: 0 12px 40px rgba(0,0,0,.35); }

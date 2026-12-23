@@ -247,6 +247,21 @@ function cancelBtn(id, label) {
   b.addEventListener('click', (ev) => { ev.stopPropagation(); cancelRequest(id, b); });
   return b;
 }
+// Time left. In the Windows app it comes from the run itself (app/eta.go, by way of window.DEEP_ETA: {id: {left, elapsed, at}});
+// elsewhere from how long the last run of the same kind took (eta_s). Never from "step 2 of 4": the steps differ far too much.
+const ETA_SHOWN = {};
+function secsLeft(id, el, eta_s) {
+  const e = window.DEEP_ETA && window.DEEP_ETA[id], now = Date.now();
+  if (!e) return eta_s && eta_s - el > 20 ? eta_s - el : null;
+  const end = e.at + e.left * 1000, s = ETA_SHOWN[id];
+  // a new estimate is taken over gradually, so the figure does not jump about
+  if (!s || s.run !== e.run) ETA_SHOWN[id] = { run: e.run, at: e.at, end };
+  else if (s.at !== e.at) { s.at = e.at; s.end += (end - s.end) * (Math.abs(end - s.end) > 60000 ? 0.6 : 0.35); }
+  return Math.max(0, (ETA_SHOWN[id].end - now) / 1000);
+}
+function leftText(s) {
+  return s >= 90 ? 'about ' + Math.round(s / 60) + ' min left' : s >= 50 ? 'about a minute left' : s >= 15 ? 'less than a minute left' : 'nearly done';
+}
 function progBar(status, p, id) {
   const box = make('div', 'an-prog' + (status === 'requested' ? ' an-wait' : ''));
   const bar = make('div', 'an-bar'), fill = make('div', 'an-fill');
@@ -256,18 +271,19 @@ function progBar(status, p, id) {
   if (status === 'requested') {
     bar.setAttribute('aria-label', 'Waiting for the analysis to start');
     line.append(make('b', null, 'Waiting for Claude'), ' \u00b7 send the analysis message in a Claude chat to start it');
+    const w = secsLeft(id, 0, null);
+    if (w != null) line.append(' \u00b7 then ' + leftText(Math.max(50, w)).replace(' left', ''));
     box.append(line, bar);
     if (canCancel) { const row = make('div', 'an-actions'); row.append(cancelBtn(id)); box.append(row); }
     return box;
   }
   const now = Date.now(), t0 = p && p.started_at ? Date.parse(p.started_at) : now, tu = p && p.updated_at ? Date.parse(p.updated_at) : now;
   const step = p && p.step ? Number(p.step) : 0, steps = p && p.steps ? Number(p.steps) : 7;
-  const el = (now - t0) / 1000;
-  const frac = Math.min(0.99, steps ? step / steps : 0);
+  const el = (now - t0) / 1000, left = secsLeft(id, el, p && p.eta_s);
+  const frac = Math.min(0.99, left != null && window.DEEP_ETA && window.DEEP_ETA[id] ? el / Math.max(1, el + left) : steps ? step / steps : 0);
   fill.style.width = Math.max(3, frac * 100) + '%';
   bar.setAttribute('aria-valuenow', String(Math.round(frac * 100))); bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100');
-  const left = step > 0 && el > 5 ? el / step * (steps - step) : (p && p.eta_s ? Math.max(0, p.eta_s - el) : null);
-  line.append(make('b', null, (p && p.stage) || 'Analysing'), (p && p.checks ? ' \u00b7 ' + p.checks + (p.checks === 1 ? ' check done' : ' checks done') : '') + ' \u00b7 step ' + step + ' of ' + steps + ' \u00b7 ' + mmss(el) + ' elapsed' + (left != null && now - tu < 3e5 ? ' \u00b7 about ' + Math.max(1, Math.round(left / 60)) + ' min left' : ''));
+  line.append(make('b', null, (p && p.stage) || 'Analysing'), (p && p.checks ? ' \u00b7 ' + p.checks + (p.checks === 1 ? ' check done' : ' checks done') : '') + ' \u00b7 step ' + step + ' of ' + steps + ' \u00b7 ' + mmss(el) + ' elapsed' + (left != null && now - tu < 3e5 ? ' \u00b7 ' + leftText(left) : ''));
   box.append(line, bar);
   const quiet = Math.round((now - tu) / 60000);
   // the desktop app knows when the run last did anything, and the usual reason for silence is a question waiting in Claude

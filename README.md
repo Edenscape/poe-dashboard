@@ -37,7 +37,8 @@ your PC: press **More info**, then **Run anyway**.
 
 Characters are saved in `%LOCALAPPDATA%\PoE2 Dashboard\characters`. The deep analysis runs on your own Claude (desktop
 app): one button opens it with the request written, and the result loads by itself. How long each step of an analysis took is in
-`%USERPROFILE%\poe2-analysis\runs\<id>\timing.log` (steps done twice are marked AGAIN). Updates install from a button in the app.
+`%USERPROFILE%\poe2-analysis\runs\<id>\timing.log` (steps done twice are marked AGAIN). The time left
+on the progress bar is worked out from those logs and from how far the measuring is (`app/eta.go`). Updates install from a button in the app.
 
 ## The desktop app (`app/`)
 
@@ -46,6 +47,7 @@ browser version any more (the zip ended with 2026.12.22.4).
 
 - `server.go`: serves the embedded page on 127.0.0.1 with a one-time key; saves characters as files; the hand-off to
   Claude in `%USERPROFILE%\PoE2 Dashboard` (`claude-kit/`, `analyses/<id>/request.json`, `progress.json`, `result.json`).
+- `eta.go`: how much longer an analysis takes; `eta_test.go` replays a real run against it.
 - `update.go`: updates from this repository's latest release, checked against GitHub's SHA-256.
 - `os_windows.go`: the window, links, installed-tool checks. `local/app.js`: what the page does differently in the app.
 - Build: `app/build.sh` makes `app/PoE2-Dashboard.exe`. Try it without Windows: `go run . --serve` in `app/`.

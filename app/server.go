@@ -37,6 +37,9 @@ type server struct {
 	aheadMu       sync.Mutex
 	aheadRun      map[string]*exec.Cmd // the measuring the app does itself, per character ("" = getting the tools ready)
 	updateMu      sync.Mutex
+	etaMu         sync.Mutex // the time left (eta.go)
+	claudeAt      map[string]time.Time
+	guess, expect map[string]guess
 	quit          func() // closes the window (set by runWindow)
 }
 
@@ -391,6 +394,11 @@ func (s *server) deepList() any {
 				row["ahead"] = a
 			}
 		}
+		if row["result"] == "none" && (row["progress"] != nil || row["ahead"] != nil) {
+			if e := s.eta(e.Name(), dir); e != nil {
+				row["eta"] = e
+			}
+		}
 		if row["result"] != "none" || row["progress"] != nil || row["ahead"] != nil {
 			list = append(list, row)
 		}
@@ -595,17 +603,20 @@ func (s *server) timeDone(id, dir string) {
 	if _, err := os.Stat(filepath.Join(dir, "result.json")); err != nil {
 		return
 	}
-	home := s.home
-	if home == "" {
-		home, _ = os.UserHomeDir()
-	}
-	f, err := os.OpenFile(filepath.Join(home, "poe2-analysis", "runs", id, "timing.log"), os.O_APPEND|os.O_WRONLY, 0o644)
+	f, err := os.OpenFile(filepath.Join(s.runsDir(), id, "timing.log"), os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
 		return // no log for this run
 	}
 	defer f.Close()
 	t := int(time.Since(req.ModTime()).Seconds() + 0.5)
-	fmt.Fprintf(f, "%s  the result is in the dashboard: %d:%02d from start to finish\n", time.Now().Format("15:04:05"), t/60, t%60)
+	s.etaMu.Lock()
+	g := s.guess[id]
+	s.etaMu.Unlock()
+	said := ""
+	if g.start.Equal(req.ModTime()) { // how good the time left was
+		said = fmt.Sprintf(" (first estimate %d:%02d)", int(g.total)/60, int(g.total)%60)
+	}
+	fmt.Fprintf(f, "%s  the result is in the dashboard: %d:%02d from start to finish%s\n", time.Now().Format("15:04:05"), t/60, t%60, said)
 }
 
 func readAll(r io.Reader, max int64) ([]byte, error) {

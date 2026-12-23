@@ -106,7 +106,7 @@ dash.onData(() => {
     Object.keys(now).forEach((id) => {
       const a = doneSeen[id], b = now[id];
       if (a && a.busy && !b.busy && b.at && b.at !== a.at) {
-        toast('Analysis of ' + (b.name || 'your character') + ' is done.');
+        if (typeof analysisDone === 'function') analysisDone(id, b.name, b.at); else toast('Analysis of ' + (b.name || 'your character') + ' is done.');
         try { if (document.hidden && !/^\u2713 /.test(document.title)) document.title = '\u2713 ' + document.title; } catch (e) { /* title is optional */ }
       }
     });

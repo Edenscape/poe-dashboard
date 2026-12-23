@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from fresh import exe
 import timelog
+from progress import read, write
 
 ap = argparse.ArgumentParser()
 for k in ('--poe2', '--xml', '--tree', '--group', '--plan', '--out-dir'): ap.add_argument(k, required=True)
@@ -94,10 +95,30 @@ def head_start():   # ahead.py may still be measuring the same what-ifs and live
             if time.time() - os.path.getmtime(f) > 20: return
         except OSError: return
         time.sleep(1)
+# ---- how long is left, for the dashboard: each job's own count where it has one, else its last run's time
+LAST = read(os.path.join(D, 'jobs.json')) or {}; USUAL = {'whatif': 160, 'live': 70, 'stack': 110, 'nodes': 100, 'whatif@warm': 55, 'live@warm': 10}; went = {}; ticking = [1]
+try: WARM = os.path.exists(os.path.join(D, 'behind')) or time.time() - os.path.getmtime(os.path.join(D, 'behind.log')) < 7200   # ahead.py's head start: only the plan's own part is left
+except OSError: WARM = False
+def key(j): return j + '@warm' if WARM and j in ('whatif', 'live') else j
+def left_of(j):
+    if j in done: return 0
+    t = went.get(j); usual = LAST.get(key(j)) or USUAL[key(j)]
+    if t is None: return usual
+    p = read(os.path.join(D, 'prog_%s.json' % j)); now = time.time()
+    if p and p['at'] >= t: return max(2, p['left'] - (now - p['at']))
+    return max(usual - (now - t), .15 * usual)
+def tick():
+    while ticking:
+        L = [left_of(j) for j in want]; wait = 0
+        if os.path.exists(os.path.join(D, 'behind')):   # the head start is still running: those two jobs come after it
+            for j in ('whatif', 'live'):
+                p = read(os.path.join(D, 'prog_%s.json' % j)); wait += max(0, p['left'] - (time.time() - p['at'])) if p else USUAL[j]
+        left = max(sum(L) / nw, max([l + (wait if j in ('whatif', 'live') and j not in went else 0) for j, l in zip(want, L)] or [0]))
+        write(os.path.join(D, 'measuring.json'), {'started': T0, 'at': time.time(), 'left': round(left, 1), 'full': 'whatif' in want}); time.sleep(2)
 def run(name):
     if name in ('whatif', 'live'): head_start()
     with lock: w = free.pop()
-    env = ENVS[w]; t = time.time(); log = os.path.join(D, name + '.log'); ok = True; why = ''
+    env = ENVS[w]; t = went[name] = time.time(); log = os.path.join(D, name + '.log'); ok = True; why = ''
     try:
         steps, to = JOBS[name](env)
         with open(log, 'w', encoding='utf-8') as f:
@@ -120,8 +141,11 @@ try:
     # the longest first, so a short job never waits behind it on the last worker
     order = [j for j in ('whatif', 'stack', 'live', 'nodes') if j in want]
     if os.path.exists(os.path.join(D, 'behind')): order.sort(key=lambda j: j in ('whatif', 'live'))   # those two wait for the head start
+    threading.Thread(target=tick, daemon=True).start()
     with ThreadPoolExecutor(len(ENVS)) as ex: list(ex.map(run, order))
 finally:
+    ticking.clear()
+    LAST.update({key(k): max(3, v['seconds']) for k, v in done.items() if v['ok']}); write(os.path.join(D, 'jobs.json'), LAST)
     for d in DAEMONS:
         try: d.terminate(); d.wait(10)
         except Exception: pass
@@ -134,3 +158,5 @@ finally:
 print(json.dumps({'summary': True, 'workers': len(ENVS), 'ok': [k for k, v in done.items() if v['ok']], 'failed': [k for k, v in done.items() if not v['ok']],
                   'seconds': round(max([v['seconds'] for v in done.values()] or [0]))}), flush=True)
 timelog.log(D, 'measuring the plan', time.time() - T0, ', '.join('%s %s%s' % (k, timelog.mmss(v['seconds']), '' if v['ok'] else ' FAILED') for k, v in done.items()))
+try: time.sleep(.1); os.remove(os.path.join(D, 'measuring.json'))
+except OSError: pass

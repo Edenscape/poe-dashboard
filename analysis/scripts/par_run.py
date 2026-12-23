@@ -12,6 +12,7 @@ Prints one line per pass and COMPLETE at the end. Works on Windows, macOS and Li
 import contextlib, io, multiprocessing as mp, os, runpy, subprocess, sys, tempfile, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from memo import Memo, build_id
+from progress import Job
 
 def work(sock, inq, outq):
     os.environ.update(POE2BRAIN_POB_SOCKET=sock, POE2BRAIN_NO_UPDATE_CHECK='1', POE2BRAIN_NO_AUTO_UPDATE='1')
@@ -41,6 +42,7 @@ if __name__ == '__main__':
                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env, **kw))
     while time.time() - T0 < 60 and not all(map(os.path.exists, S)): time.sleep(.3)
     out = mp.Queue(); own = [mp.Queue() for _ in S]; C = {}
+    job = Job(os.path.basename(script)[:-3] + ('+plan' if '--upgrades' in args else ''), boot=8)
     memo = Memo(sys.executable); ctx = {}   # ctx: slot -> which build it holds
     def holds(slot, xml, g): ctx[slot] = build_id(open(xml, encoding='utf-8', errors='replace').read(), g)
     def mkey(k):   # only questions about a build we know, and only ones that leave the build as it is
@@ -87,14 +89,14 @@ if __name__ == '__main__':
             with contextlib.redirect_stdout(io.StringIO()) as so:
                 try: runpy.run_path(script, run_name='__main__'); e = None
                 except SystemExit as x: e = x.code
-            m = list(miss); print('pass', ps, 'calls to make', len(m), 'exit', e, 't', round(time.time() - T0), flush=True)
+            m = list(miss); job.show(sum(1 for k in C if 'load' not in k[:2]), 1); print('pass', ps, 'calls to make', len(m), 'exit', e, 't', round(time.time() - T0), flush=True)
             if not m:
-                print(so.getvalue()[-600:]); print('reused %d from earlier runs' % memo.hits); print('COMPLETE', flush=True)
+                job.end(len(C) - sum(1 for k in C if 'load' in k[:2])); print(so.getvalue()[-600:]); print('reused %d from earlier runs' % memo.hits); print('COMPLETE', flush=True)
                 if e not in (None, 0): sys.exit(e if isinstance(e, int) else 1)
                 break
             t = time.time()
             for i in range(0, len(m), 40):
-                pool(m[i:i + 40]); memo.put([(mkey(k), C[k][0]) for k in m[i:i + 40] if not C[k][1] and mkey(k)])
+                t1 = time.time(); pool(m[i:i + 40]); job.step(len(m[i:i + 40]), time.time() - t1); job.show(sum(1 for k in C if 'load' not in k[:2])); memo.put([(mkey(k), C[k][0]) for k in m[i:i + 40] if not C[k][1] and mkey(k)])
                 if time.time() - T0 > LIM: print('OUT OF TIME', i, len(m), flush=True); sys.exit(3)
             bad = [k for k in m if C[k][1]]
             print('   %.2fs a call, failed %d' % ((time.time() - t) / len(m), len(bad)), flush=True)

@@ -27,6 +27,7 @@ import argparse, html, json, os, re, subprocess, sys, time
 import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
 from fresh import exe, load_path, tmp
 from memo import Memo, build_id
+from progress import Job
 ap = argparse.ArgumentParser()
 for k in ('--poe2', '--xml', '--plan', '--out'): ap.add_argument(k, required=True)
 ap.add_argument('--tree')
@@ -79,10 +80,12 @@ def cut(c):
     try: return any(v for t in json.loads(r.stdout)['tests'].values() for v in t.values())  # orphaned nodes per weapon set
     except Exception: return True  # could not check: treat as cut
 MEMO = Memo(a.poe2)
+ROWS = 1 + len(plan.get('steps', [])) + len(plan.get('alone', [])); JOB = Job('stack', ROWS); SEEN = [0]
 def measure(x):   # a build measured before (the plan changed, this part of it did not) is not measured again
     k = MEMO.key('stack_plan', build_id(x, G), os.environ.get('POE2BRAIN_AUDIT_KEEP', '')); v = MEMO.get(k)
-    if v: return json.loads(v)
-    r = measure_now(x); MEMO.put([(k, json.dumps(r))]); return r
+    SEEN[0] += 1
+    if v: JOB.show(SEEN[0]); return json.loads(v)
+    t = time.time(); r = measure_now(x); MEMO.put([(k, json.dumps(r))]); JOB.step(1, time.time() - t); JOB.show(SEEN[0]); return r
 def measure_now(x):
     sl = 'sp' + str(time.time_ns())[-9:]; path = tmp('%s.xml' % sl)
     open(path, 'w').write(x)
@@ -173,5 +176,5 @@ for c in plan.get('alone', []):
     r = measure(apply(X0, c))
     r.update(key=c['key'], dps_pct=pc(r['sus'], out['base']['sus']), ehp_pct=pc(r['ehp'], out['base']['ehp']), breaks=breaks(r, out['base']))
     out['alone'].append(r); print(c['key'], r['sus'], r['dps_pct'], r['ehp_pct'], r['breaks'], flush=True)
-json.dump(out, open(a.out, 'w'), indent=1)
+json.dump(out, open(a.out, 'w'), indent=1); JOB.end(ROWS)
 print('reused %d of %d' % (MEMO.hits, 1 + len(plan.get('steps', [])) + len(plan.get('alone', []))), flush=True)

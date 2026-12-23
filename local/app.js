@@ -33,12 +33,13 @@ async function appDeepStart(id) {
   await setAnalysis(id, { status: 'requested', requested_at: new Date().toISOString(), progress: null, config_sent: req.config_json || '' });
   localDeepDraw();
 }
-let deepBusy = false;
+let deepBusy = false, deepPolls = 0;
 async function pollDeep() {
   if (deepBusy) return;
   deepBusy = true;
   try {
-    const { analyses } = await appApi('deep');
+    const { analyses } = await appApi('deep'); deepPolls++;
+    const E = {}; analyses.forEach((d) => { if (d.eta) { const at = Date.now(); E[d.id] = { left: d.eta.left, at, run: d.eta.run }; } }); window.DEEP_ETA = E;
     for (const d of analyses) {
       const doc = await lcCharDoc(d.id);
       if (!doc) continue; // removed from the dashboard since
@@ -49,7 +50,12 @@ async function pollDeep() {
         await appApi('deep/done', { id: d.id });
         delete APP_STATE.sent[d.id]; delete APP_STATE.bad[d.id]; delete APP_STATE.deep[d.id];
         if (LOCAL_STATE.deep && LOCAL_STATE.deep.id === d.id) LOCAL_STATE.deep = null;
-        localDeepDraw(); // the page itself says "Analysis of ... is done"
+        localDeepDraw();
+        // told from here: loading the result clears the old analysis first, so the page never saw it go from running to done
+        const own = ((res.analysis.runs || [])[0] || {}).seconds || 0;
+        let took = (doc.analysis || {}).requested_at ? (Date.now() - Date.parse(doc.analysis.requested_at)) / 1000 : 0;
+        if (deepPolls === 1) took = own; // there when the app opened: it finished while the app was closed
+        analysisDone(d.id, doc.name, res.analysis.done_at, took > 0 && took < 7200 ? took : 0);
       } else if (d.result === 'unreadable') appBad(d.id, 'Claude\u2019s result could not be read.');
       { const k = JSON.stringify(d.ahead || null); if (d.result === 'none' && APP_STATE.ahead[d.id + ':k'] !== k) { APP_STATE.ahead[d.id + ':k'] = k; APP_STATE.ahead[d.id] = d.ahead || null; localDeepDraw(); } }
       if (d.result === 'none' && d.progress) {

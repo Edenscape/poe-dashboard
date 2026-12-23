@@ -290,3 +290,37 @@ async function mainAskSave() {
   try { await writeCharDoc(S.M, { main_pick: S.pick }); } catch (e) { /* the analysis picks by itself then */ }
 }
 
+// ----- "Analysis done": a pop-up over whatever is on screen (any view, tab or window of the dashboard), until it is closed.
+// extras.js calls it when a character's analysis finishes; the Windows app (local/app.js) when it has loaded the result.
+const DONE_CARDS = [], doneShown = new Set();
+function analysisDone(id, name, at, took) {
+  const key = id + '|' + (at || ''), had = DONE_CARDS.find((c) => c.id === id);
+  if (doneShown.has(key)) { if (had && took && !had.took) { had.took = took; dash.draw('done_cards'); } return; } // both callers may tell of the same run
+  doneShown.add(key);
+  const i = DONE_CARDS.findIndex((c) => c.id === id); if (i >= 0) DONE_CARDS.splice(i, 1);
+  DONE_CARDS.push({ id, name: name || 'your character', took: took || 0 });
+  dash.draw('done_cards');
+}
+function doneClose(id) { const i = DONE_CARDS.findIndex((c) => c.id === id); if (i >= 0) DONE_CARDS.splice(i, 1); dash.draw('done_cards'); }
+dash.draw('done_cards', (el) => {
+  el.replaceChildren();
+  DONE_CARDS.forEach((c) => {
+    const r = (rowsOf('roster') || []).find((x) => x.id === c.id) || {};
+    const box = make('div', 'dn-card'), x = make('button', 'nj-askx', '\u2715'), t = make('div', 'dn-t');
+    x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => doneClose(c.id));
+    const tick = make('span', 'dn-tick', '\u2713'); tick.setAttribute('aria-hidden', 'true');
+    t.append(make('b', null, 'Analysis done'), make('span', null, r.name || c.name));
+    const head = make('div', 'dn-head'); head.append(tick, t, x); box.append(head);
+    const dps = r.id === 'main' ? r.dps_boss : r.sus_dps, big = (v) => (v >= 1e6 ? d3.format('.3~s')(v).replace('G', 'B') : fmtInt(v)), nx = typeof cardNext === 'function' ? cardNext(c.id) : null;
+    const st = make('div', 'dn-st');
+    [[dps, 'boss DPS', big], [r.ehp, 'EHP', fmtInt], [c.took || null, 'taken', mmss]].forEach(([v, k, f]) => { if (v == null) return; const s = make('span'); s.append(make('b', null, f(v)), ' ' + k); st.append(s); });
+    if (st.childNodes.length) box.append(st);
+    if (nx) { const n = make('p', 'dn-next'); n.append(make('b', null, 'Next: '), nx.text + (nx.gain ? ' (' + nx.gain + ')' : '')); n.title = nx.full; box.append(n); }
+    const go = make('button', 'pg-btn nj-analyse', 'See the result'); go.type = 'button';
+    go.addEventListener('click', () => {
+      doneClose(c.id); document.querySelectorAll('.nj-keys').forEach((k) => { k.hidden = true; });
+      openChar(c.id === 'main' ? null : c.id); selectTab('overview');
+    });
+    box.append(go); el.append(box);
+  });
+});

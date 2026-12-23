@@ -94,7 +94,7 @@ dash.draw('an_est', (el) => {
   const runs = anRuns(M).filter((r) => r && r.seconds);
   const same = runs.find((r) => r.mode === mode);
   const guess = { smart: SMART.res && (SMART.res.full) ? 'about 10 to 20 minutes' : 'usually a few minutes', custom: 'a few minutes, more with Passives or every gear slot', full: 'about 10 to 20 minutes' }[mode];
-  el.textContent = (same ? 'Last ' + (mode === 'smart' ? 'smart refresh' : mode === 'full' ? 'full analysis' : 'chosen refresh') + ' took ' + minText(same.seconds) + '. ' : '') + 'Expect ' + guess + '.';
+  el.textContent = same ? 'Your last ' + (mode === 'smart' ? 'smart refresh' : mode === 'full' ? 'full analysis' : 'chosen refresh') + ' took ' + minText(same.seconds) + '.' + (mode === 'smart' && SMART.res && !SMART.res.unchanged ? ' More changes take longer.' : '') : 'Expect ' + guess + '.';
 });
 dash.draw('an_runs', (el) => {
   const runs = anRuns(metaRow());
