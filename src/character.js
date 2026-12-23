@@ -212,7 +212,7 @@ async function analyseNow(M, btn, refresh) {
 }
 
 // ----- the PoB Configuration tab, per character
-const CFG = { all: false, q: '', changed: false };
+const CFG = { all: false, q: '', changed: null }; // changed: null = only the changed settings when there are any
 const DECODING = new Set();
 function cfgFile(M) {
   // the settings saved in the build itself, read from its code in this browser
@@ -367,10 +367,12 @@ dash.draw('cfg_panel', {
     const byVar = new Map(opts.map((o) => [o.var, o]));
     const val = (v) => (v in saved ? saved[v] : v in file ? file[v] : byVar.has(v) ? cfgDefault(byVar.get(v)) : null);
     const q = CFG.q.toLowerCase();
-    const show = (o) => (CFG.changed ? o.var in saved : q ? (o.label + ' ' + o.var).toLowerCase().indexOf(q) >= 0 : (CFG.all || o.var in saved || o.var in file || cfgShown(o, val, F.gems)));
+    const onlyCh = CFG.changed == null ? Object.keys(saved).length > 0 && !CFG.all : CFG.changed;
+    document.querySelectorAll('#cfg-changed').forEach((i) => { i.checked = onlyCh; });
+    const show = (o) => (q ? (o.label + ' ' + o.var).toLowerCase().indexOf(q) >= 0 : onlyCh ? o.var in saved : (CFG.all || o.var in saved || o.var in file || cfgShown(o, val, F.gems)));
     const list = opts.filter(show);
     const TE0 = toggleEffects();
-    const key = [M.id, M.code.length, CFG.all, CFG.changed, q, list.map((o) => o.var).join(','), TE0.W ? TE0.map.size + ':' + TE0.W.base.dps : ''].join('|');
+    const key = [M.id, M.code.length, CFG.all, onlyCh, q, list.map((o) => o.var).join(','), TE0.W ? TE0.map.size + ':' + TE0.W.base.dps : ''].join('|');
     if (key === S.key) {
       // only refresh values, and never under the reader's cursor
       S.inputs.forEach((inp, v) => {
@@ -429,7 +431,7 @@ dash.draw('cfg_panel', {
   }
 });
 document.querySelectorAll('#cfg-find').forEach((inp) => inp.addEventListener('input', () => { CFG.q = inp.value.trim(); dash.draw('cfg_panel'); }));
-document.querySelectorAll('#cfg-all').forEach((inp) => inp.addEventListener('change', () => { CFG.all = inp.checked; dash.draw('cfg_panel'); }));
+document.querySelectorAll('#cfg-all').forEach((inp) => inp.addEventListener('change', () => { CFG.all = inp.checked; if (inp.checked) CFG.changed = false; dash.draw('cfg_panel'); }));
 document.querySelectorAll('#cfg-changed').forEach((inp) => inp.addEventListener('change', () => { CFG.changed = inp.checked; dash.draw('cfg_panel'); }));
 document.querySelectorAll('#cfg-reset').forEach((btn) => btn.addEventListener('click', async () => {
   const M = metaRow(); if (!M) return;

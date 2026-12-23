@@ -17,7 +17,7 @@ async function toggleGot(d) {
   const cur = gotList().slice(), i = cur.indexOf(k);
   if (i >= 0) cur.splice(i, 1); else cur.push(k);
   gotLocal = { key: charKey(), list: cur };
-  ['upg_body', 'tree_ups', 'budget_pick', 'value_chart'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+  ['upg_body', 'tree_ups', 'budget_pick'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
   toast(i >= 0 ? 'Back on the list: ' + d.upgrade : 'Ticked off: ' + d.upgrade + '. It drops out of the budget plan.');
   try { await saveChar({ got: cur.length ? cur : null }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
   gotLocal = null;

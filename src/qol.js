@@ -419,36 +419,3 @@ function costOf(d) {
   if (caps.length) return { div: Math.min(...caps), how: 'price cap of its trade search' };
   return null;
 }
-dash.draw('value_chart', (el) => {
-  const r = rowsOf('c_upgrades');
-  el.replaceChildren();
-  if (!r) { el.textContent = '\u2014'; return; }
-  const pts = r.filter((d) => !isTreeUp(d) && d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep').map((d) => {
-    const c = costOf(d); if (!c) return null;
-    const dps = typeof d.gain_map === 'number' ? d.gain_map : null, ehp = typeof d.gain_ehp === 'number' ? d.gain_ehp : null;
-    const y = dps != null && dps > 0 ? dps : ehp != null && ehp > 0 ? ehp : null;
-    if (y == null) return null;
-    return { d, x: c.div, how: c.how, y, kind: dps != null && dps > 0 ? 'DPS' : 'EHP' };
-  }).filter(Boolean);
-  if (!pts.length) { el.append(make('p', 'pg-note', 'No upgrade has both a measured gain and a cost to place yet.')); return; }
-  const W = Math.max(280, el.clientWidth || 600), H = 240, m = { l: 44, r: 22, t: 20, b: 36 };
-  const x = d3.scaleSymlog().constant(1).domain([0, Math.max(1, d3.max(pts, (p) => p.x)) * 1.1]).range([m.l + 22, W - m.r]);
-  const y = d3.scaleLinear().domain([0, d3.max(pts, (p) => p.y) * 1.12]).nice().range([H - m.b, m.t]);
-  const svg = d3.select(el).append('svg').attr('viewBox', '0 0 ' + W + ' ' + H).attr('width', '100%').attr('class', 'nj-vsvg').attr('role', 'img').attr('aria-label', 'Upgrades by cost and gain');
-  const xt = [0, 1, 2, 5, 10, 20, 50, 100, 200].filter((v) => v <= x.domain()[1]);
-  svg.append('g').attr('transform', 'translate(0,' + (H - m.b) + ')').call(d3.axisBottom(x).tickValues(xt).tickFormat((v) => v === 0 ? 'free' : v + ' div')).attr('class', 'nj-vax');
-  svg.append('g').attr('transform', 'translate(' + m.l + ',0)').call(d3.axisLeft(y).ticks(5).tickFormat((v) => '+' + v + '%')).attr('class', 'nj-vax');
-  const tip = d3.select(el).append('div').attr('class', 'nj-vtip').style('opacity', 0);
-  const g = svg.append('g').selectAll('g').data(pts).join('g').attr('transform', (p) => 'translate(' + x(p.x) + ',' + y(p.y) + ')').attr('class', 'nj-vpt');
-  if (picsOn()) {
-    g.append('foreignObject').attr('x', -16).attr('y', -16).attr('width', 32).attr('height', 32).each(function (p) { this.append(rowPic(p.d, 'nj-vpic nj-v' + p.kind.toLowerCase())); });
-  } else {
-  g.append('circle').attr('r', 9).attr('class', (p) => 'nj-vdot nj-v' + p.kind.toLowerCase());
-  g.append('text').attr('text-anchor', 'middle').attr('dy', '0.35em').attr('class', (p) => 'nj-vlbl nj-v' + p.kind.toLowerCase()).text((p) => p.d.rank);
-  }
-  g.on('mouseenter focus', (ev, p) => {
-    tip.text('#' + p.d.rank + ' ' + p.d.upgrade + ': +' + p.y.toFixed(1) + '% ' + p.kind + (p.x ? ', ' + (p.x < 10 ? p.x.toFixed(2).replace(/\.?0+$/, '') : Math.round(p.x)) + ' div (' + p.how + ')' : ', free'));
-    const bx = el.getBoundingClientRect(), cx = ev.clientX - bx.left, cy = ev.clientY - bx.top;
-    tip.style('opacity', 1).style('left', Math.min(Math.max(cx - 100, 0), bx.width - 220) + 'px').style('top', Math.max(cy - 58, 0) + 'px');
-  }).on('mouseleave blur', () => tip.style('opacity', 0)).attr('tabindex', 0);
-});

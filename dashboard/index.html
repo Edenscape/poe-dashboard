@@ -142,7 +142,7 @@
   </nav>
 
   <div class="try-bar" id="try-bar" data-draw="try_bar" data-source="c_upgrades c_live c_treemap settings" role="status"></div>
-  <p class="pg-stale" id="stale" data-draw="stale" data-source="c_run">—</p>
+  <p class="pg-stale" id="stale" data-draw="stale" data-source="c_run c_meta">—</p>
   <p class="pg-stale" id="scen-note" data-draw="scen_note" data-source="c_scenario" role="status">—</p>
 
   <div class="nj-tab on" data-tab="overview" role="tabpanel">
@@ -225,10 +225,6 @@
     <p>Gear rows were measured by swapping one line on the item worn, then stacked one after another in the order shown, which is why the ladder total is not the rows added up. The trade links come from poe2brain’s trade module with a divine cap from your budget; no live prices were read.</p>
     <p>Figures follow your config using effects measured in PoB during the analysis, alone and in pairs. Three or more changes at once are an estimate, marked ≈. PoB cannot value some effects (on-kill effects, some charms and supports), so those show as no measured change rather than useless.</p>
   </details>
-    <details class="nj-panel nj-log nj-custom" id="ov-custom">
-    <summary class="nj-log-sum"><i class="sy sy-grid" aria-hidden="true"></i><span class="nj-log-title">Arrange this tab</span> <span class="nj-log-meta">show, hide or move the sections above, for this character</span></summary>
-    <div class="nj-pb" data-draw="ov_custom" data-source="settings">—</div>
-  </details>
   <div class="nj-checks" id="sec-checks">
     <h2 class="nj-checks-h"><i class="sy sy-checks" aria-hidden="true"></i>Checks<span class="nj-badge nj-badge-warn" data-draw="badge_health" data-source="c_checks" hidden>—</span></h2>
   <details class="nj-panel nj-hfold" id="sec-health" open>
@@ -238,8 +234,8 @@
     </div>
   </details>
 
-  <details class="nj-panel nj-hfold" id="sec-risks" hidden open>
-    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-warn" aria-hidden="true"></i>Risks the audit flagged</summary>
+  <details class="nj-panel nj-hfold" id="sec-risks" hidden>
+    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-warn" aria-hidden="true"></i>Risks the audit flagged <span class="nj-log-meta" data-draw="risk_count" data-source="c_risks"></span></summary>
     <div class="nj-pb">
       <div class="rk-list" data-draw="risk_list" data-source="c_risks">—</div>
       <details class="upc-more"><summary>About this analysis</summary><p id="basis-added" data-draw="char_basis" data-source="c_run">—</p></details>
@@ -332,19 +328,12 @@
         </table>
       </div>
       <p class="pg-err" data-draw="tiers_err" data-source="c_tiers"></p>
-    </div>
-  </section>
-
-  <section class="nj-panel" id="sec-value" data-embeddable>
-    <h2 class="pg-h2"><i class="sy sy-chart" aria-hidden="true"></i>Gain against cost</h2>
-    <div class="nj-pb">
-      <p class="pg-sub">Higher gains more, further left costs less. Green rings gain damage, blue ones EHP. Gear sits at the most you would pay.</p>
-      <div class="nj-vchart" data-draw="value_chart" data-source="c_upgrades uniq_prices lineage_prices">—</div>
       <h3 class="pg-h3">Best use of your budget</h3>
       <p class="pg-sub">What fits your budget together, best gain per divine first.</p>
       <div class="nj-bpick" data-draw="budget_pick" data-source="c_upgrades uniq_prices lineage_prices settings budget">—</div>
     </div>
   </section>
+
   <section class="nj-panel" id="sec-next">
     <h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>Every upgrade, one at a time</h2>
     <details class="nj-pb nj-fold" id="upg-fold">
@@ -389,13 +378,6 @@
     </details>
   </section>
 
-  <section class="nj-panel nj-wide" id="sec-ladder" data-embeddable>
-    <h2 class="pg-h2"><i class="sy sy-chart" aria-hidden="true"></i>Where the DPS comes from</h2>
-    <div class="nj-pb">
-      <p class="pg-sub">Boss DPS as each step is added. Point at a bar for more.</p>
-      <div class="pg-bars" id="ladder-bars" data-draw="ladder_bars" data-source="c_ladder_gear steps" role="img" aria-label="Bar chart of mapping DPS after each upgrade step, from your build now to the next steps"></div>
-    </div>
-  </section>
 
   </div>
   <div class="nj-tab" data-tab="try" role="tabpanel" hidden>
@@ -477,7 +459,7 @@
   <section class="nj-panel" id="sec-skills">
     <h2 class="pg-h2"><i class="sy sy-gem" aria-hidden="true"></i>Skill gems and supports</h2>
     <div class="nj-pb">
-      <p class="pg-sub">Green rows are swaps worth making.</p>
+      <p class="pg-sub">Changes worth making to your gems and supports.</p>
       <div class="pg-wrap">
         <table class="pg-tbl" id="gems-table" data-source="c_gems" data-row-key="order">
           <thead><tr>
@@ -599,6 +581,10 @@
       <div class="nj-setlist" data-draw="char_delete" data-source="uploads roster"></div>
     </div>
   </details>
+  <details class="nj-panel nj-log nj-custom" id="ov-custom">
+    <summary class="nj-log-sum"><i class="sy sy-grid" aria-hidden="true"></i><span class="nj-log-title">Arrange the Overview tab</span> <span class="nj-log-meta">show, hide or move its sections, for this character</span></summary>
+    <div class="nj-pb" data-draw="ov_custom" data-source="settings">—</div>
+  </details>
   </div>
   <div class="nj-tab" data-tab="tree" role="tabpanel" hidden>
   <section class="nj-panel" id="sec-treemap">
@@ -647,13 +633,13 @@
     </div>
   </section>
 
-  <section class="nj-panel" id="sec-picks">
-    <h2 class="pg-h2"><i class="sy sy-spark" aria-hidden="true"></i>Keystones and notables</h2>
+  <details class="nj-panel nj-log" id="sec-picks">
+    <summary class="nj-log-sum"><i class="sy sy-spark" aria-hidden="true"></i><span class="nj-log-title">Keystones and notables</span> <span class="nj-log-meta">every one you take, tap to find it on the map</span></summary>
     <div class="nj-pb">
       <p class="pg-sub">Tap a name to find it on the map. With Recommended on, green is new and struck out is dropped.</p>
       <div class="tm-pgroups" id="picks-list" data-draw="tree_picks" data-source="c_treemap c_upgrades">—</div>
     </div>
-  </section>
+  </details>
 
   <details class="nj-panel nj-log" id="sec-tree">
     <summary class="nj-log-sum"><i class="sy sy-rows" aria-hidden="true"></i><span class="nj-log-title">Passive points table</span> <span class="nj-log-meta">Core, weapon sets and masteries</span></summary>
@@ -683,11 +669,14 @@
         <p class="nj-class">For the whole dashboard. Each character has its own, from the gear on its card.</p>
       </div>
     </header>
-  <section class="nj-panel" id="sec-reload">
-    <h2 class="pg-h2"><i class="sy sy-refresh" aria-hidden="true"></i>Saved data</h2>
+  <section class="nj-panel" id="sec-saved">
+    <h2 class="pg-h2"><i class="sy sy-save" aria-hidden="true"></i>Saved data</h2>
     <div class="nj-pb">
-      <p class="pg-sub">Reload characters, analysis results and prices, for when an analysis finished somewhere else and this page has not caught up.</p>
+      <p class="pg-sub" data-draw="saved_sum" data-source="prices budget settings">—</p>
+      <div class="nj-setctl" data-draw="data_buttons" data-source="prices budget settings">—</div>
+      <p class="pg-sub">Reload when an analysis finished somewhere else and this page has not caught up.</p>
       <p><button type="button" class="pg-btn nj-refresh" id="home-refresh" title="Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything."><i class="sy sy-refresh" aria-hidden="true"></i>Refresh</button></p>
+      <p class="nj-setnote" id="data-msg" data-draw="data_msg" aria-live="polite">—</p>
     </div>
   </section>
   <section class="nj-panel" id="sec-settings">
@@ -794,22 +783,14 @@
       <p class="nj-setnote nj-setmsg" data-draw="set_msg" aria-live="polite">—</p>
     </div>
   </section>
-  <section class="nj-panel" id="sec-setup">
-    <h2 class="pg-h2"><i class="sy sy-checks" aria-hidden="true"></i>Setup checklist</h2>
+  <details class="nj-panel nj-log" id="sec-setup">
+    <summary class="nj-log-sum"><i class="sy sy-checks" aria-hidden="true"></i><span class="nj-log-title">Setup checklist</span> <span class="nj-log-meta" data-draw="setup_meta">—</span></summary>
     <div class="nj-pb">
       <p class="pg-sub">What you need before Analyse works for you.</p>
       <div class="nj-setuplist" data-draw="setup_list">—</div>
       <p class="pg-note" id="setup-msg" aria-live="polite"></p>
     </div>
-  </section>
-  <section class="nj-panel" id="sec-saved">
-    <h2 class="pg-h2"><i class="sy sy-save" aria-hidden="true"></i>Your saved data</h2>
-    <div class="nj-pb">
-      <p class="pg-sub" data-draw="saved_sum" data-source="prices budget settings">—</p>
-      <div class="nj-setctl" data-draw="data_buttons" data-source="prices budget settings">—</div>
-      <p class="nj-setnote" id="data-msg" data-draw="data_msg" aria-live="polite">—</p>
-    </div>
-  </section>
+  </details>
   <details class="nj-panel nj-log" id="app-panel">
     <summary class="nj-log-sum"><i class="sy sy-pc" aria-hidden="true"></i><span class="nj-log-title">Windows app</span></summary>
     <div class="nj-pb" data-draw="app_panel">—</div>

@@ -3,7 +3,7 @@ window.ascArtHTML = window.ascArtHTML || function () { return null; };
 const fmtInt = d3.format(',.0f');
 const fmtDec = d3.format('.1f');
 const signPct = (v) => (v > 0 ? '+' : v < 0 ? '-' : '') + fmtDec(Math.abs(v)) + '%';
-const STALE_HOURS = 72;
+const STALE_HOURS = 168;
 
 function rowsOf(id) {
   const d = dash.data(id);
@@ -249,15 +249,6 @@ dash.calc('gains', {
   }
 });
 
-dash.calc('steps', {
-  inputs: ['c_ladder_gear'],
-  title: 'Gain of each ladder step',
-  description: 'Percent change in sustainable DPS from the previous step.',
-  fn: (ladder) => ladder.map((r, i) => ({
-    step: r.step,
-    delta_pct: i === 0 ? null : Math.round((r.dps_map / ladder[i - 1].dps_map - 1) * 1000) / 10
-  }))
-});
 
 dash.calc('pool', {
   inputs: ['c_tree'],
@@ -291,9 +282,13 @@ dash.draw('num', (el) => {
 
 dash.draw('stale', (el) => {
   const r = rowsOf('c_run');
-  const h = r && r[0] ? (Date.now() - new Date(r[0].snapshot_at).getTime()) / 36e5 : 0;
-  if (h > STALE_HOURS) {
-    el.textContent = 'This snapshot is ' + ageText(r[0].snapshot_at).replace(' ago', '') + ' old. If you have changed gear, gems or the tree since, paste the new code with Update code and press Analyse.';
+  const h = r && r[0] ? (Date.now() - new Date(r[0].snapshot_at).getTime()) / 36e5 : 0, M = typeof metaRow === 'function' ? metaRow() : null;
+  // only when it matters: the build code changed since the analysis, or the analysis is over a week old
+  if (M && M.code_changed) {
+    el.textContent = 'Your build code changed since this analysis. Press Analyse to bring the numbers up to date.';
+    el.classList.add('pg-on');
+  } else if (h > STALE_HOURS) {
+    el.textContent = 'This analysis is ' + ageText(r[0].snapshot_at).replace(' ago', '') + ' old. If you have changed gear, gems or the tree since, paste the new code with Update code and press Analyse.';
     el.classList.add('pg-on');
   } else {
     el.textContent = '';
@@ -422,7 +417,10 @@ dash.draw('gems_body', (tb) => {
   if (!r) return;
   // three columns of dashes say nothing: they show once a swap was measured
   tb.closest('table').classList.toggle('no-gain', !r.some((d) => d.gain_map != null || d.gain_boss != null || d.gain_ehp != null));
-  r.forEach((d) => {
+  // the Skills card above already shows every support you keep: this table lists only the changes worth making
+  const rows = r.filter((d) => String(d.action || '').toLowerCase() !== 'keep');
+  if (!rows.length) { const tr = make('tr'), td = make('td', 'pg-note', 'Every support is worth keeping. The Skills card above shows what each one adds.'); td.colSpan = 8; tr.append(td); tb.append(tr); return; }
+  rows.forEach((d) => {
     const tr = make('tr', d.action === 'Swap' ? 'pg-hot' : d.action === 'Skip' ? 'pg-skip' : '');
     tr.append(make('td', null));
     tr.firstChild.append(chip(d.action, 'pg-c-' + String(d.action).toLowerCase()));
@@ -830,11 +828,14 @@ dash.draw('spirit_sent', (el) => {
 
 // one tile per check: its symbol, the figure against what it needs, and whether that is fine
 const CHK_SYM = { ok: ['okc', 'OK'], warn: ['warn', 'Watch'], info: ['info', 'Info'], bad: ['x', 'Fix'] };
+dash.draw('risk_count', (el) => { const r = rowsOf('c_risks') || [], n = r.filter((x) => x.severity === 'critical').length; el.textContent = r.length ? '(' + r.length + (n ? ', ' + n + ' critical' : '') + ')' : ''; });
 dash.draw('chk_list', (box) => {
   const r = rowsOf('c_checks');
   box.replaceChildren();
   if (!r) return;
-  const first = { bad: 0, warn: 1, ok: 2, info: 3 };
+  // only what needs attention shows; the checks that pass sit under All checks (kept open once opened)
+  const first = { bad: 0, warn: 1, ok: 2, info: 3 }, rest = make('div', 'chk-grid');
+  const fold = make('details', 'chk-all'); fold.open = !!chkAllOpen; fold.addEventListener('toggle', () => { chkAllOpen = fold.open; });
   r.slice().sort((a, b) => (first[a.status] ?? 2) - (first[b.status] ?? 2)).forEach((d) => {
     const c = make('div', 'chk chk-' + d.status), u = d.unit || '', st = CHK_SYM[d.status] || CHK_SYM.info, v = make('b', null, d.value == null ? '\u2014' : fmtInt(d.value) + u);
     if (d.target != null && d.target !== '' && !(d.status === 'ok' && d.target === d.value)) v.append(make('small', null, ' / ' + fmtInt(d.target) + u));
@@ -843,9 +844,12 @@ dash.draw('chk_list', (box) => {
     c.append(statSym(d.check) || sy('info'), mid, s, make('span', 'vh', st[1]));
     if (d.note) c.append(make('p', null, firstSentence(d.note)));
     if (d.note && firstSentence(d.note) !== String(d.note).trim()) c.title = d.note;
-    box.append(c);
+    (d.status === 'bad' || d.status === 'warn' ? box : rest).append(c);
   });
+  if (!box.children.length) box.append(make('p', 'pg-note chk-allok', 'Every check passes.'));
+  if (rest.children.length) { fold.append(make('summary', null, 'All checks (' + rest.children.length + ' more that pass)'), rest); box.append(fold); }
 });
+let chkAllOpen = false;
 
 dash.draw('tree_body', (tb) => {
   const r = rowsOf('c_tree');
@@ -897,24 +901,6 @@ function barRows(box, items, opts) {
   box.append(tip);
 }
 
-dash.draw('ladder_bars', (box) => {
-  const r = rowsOf('c_ladder_gear'), st = rowsOf('steps');
-  if (!r || !st) { box.replaceChildren(make('span', 'pg-err', 'The DPS ladder did not load.')); return; }
-  const max = d3.max(r, (d) => d.dps_map);
-  const items = r.map((d, i) => {
-    const delta = st.find((s) => s.step === d.step);
-    let extra = null;
-    if (delta && delta.delta_pct != null) {
-      extra = make('small', null, signPct(delta.delta_pct));
-      extra.dataset.source = 'steps'; extra.dataset.field = 'delta_pct'; extra.dataset.where = 'step=' + d.step;
-    }
-    return {
-      label: d.label, pic: d.step === 0 ? sy('swords') : rowPic({ label: d.label.replace(/^\+\s*/, '') }, 'px-s'), value: d.dps_map, where: 'step=' + d.step, extra,
-      color: d.step === 0 ? '#5b6673' : '#10b981',
-      tip: d.label + ': ' + fmtInt(d.dps_map) + ' sustainable DPS' + (d.ehp != null ? ', ' + fmtInt(d.ehp) + ' EHP' : '') + '. ' + d.note + ' Cost: ' + d.cost + '.'};
-  });
-  barRows(box, items, { max, source: 'c_ladder_gear', field: 'dps_map' });
-});
 
 dash.draw('def_bars', (box) => {
   const r = rowsOf('c_defence');

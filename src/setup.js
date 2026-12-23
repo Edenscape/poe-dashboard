@@ -66,7 +66,12 @@ dash.draw('setup_list', (box) => {
   });
   box.append(pcGuide());
   box.append(make('p', 'nj-sethelp', 'Your ticks are saved just for you. A page cannot see what is installed on your computer, so those are yours to tick.'));
+  // folded once everything needed is in place (the PC setup is optional); opened while something is missing
+  const done = ok && !!setupTicks.pob, sec = box.closest('details');
+  if (sec && setupLoaded && setupAuto !== done) { setupAuto = done; sec.open = !done; }
+  document.querySelectorAll('[data-draw="setup_meta"]').forEach((m) => { m.textContent = !setupLoaded ? '' : done ? 'all set' : 'something still to do'; });
 });
+let setupAuto = null;
 
 /* Optional: run analyses on your own PC (faster, nothing to set up per run). Without it they run in Claude's cloud. */
 const PC_STEPS = [
