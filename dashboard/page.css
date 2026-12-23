@@ -1437,3 +1437,4 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
   .pg:not(:has(#view-home.on)) > .sv-top { position: relative; z-index: 2; justify-content: center; height: 42px; margin-bottom: -42px; pointer-events: none; }
   .pg:not(:has(#view-home.on)) > .sv-top > * { pointer-events: auto; }
 }
+.sv-on #craft:has(#results .top1) #verdict .verdict.good { display: none; } /* it can name another route than the one plan shown */
