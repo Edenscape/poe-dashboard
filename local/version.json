@@ -1,7 +1,7 @@
 {
- "version": "2026.12.23.2",
+ "version": "2026.12.23.3",
  "date": "23 Dec 2026",
- "notes": "Pictures of your gems, passives and gear on every screen, with shorter text. Also everything the online dashboard has: try changes before you make them, ask about your build on the page, the Strats view, config figures that move as you toggle, and tier labels on every mod. Crafting looks at the base first. Windows only from this version.",
+ "notes": "Simpler menus: Analyse plus a More menu, five tabs, and a bottom tab bar on phones. Each character card shows its next upgrade, and Overview has a drop check. Crafting aims for any good mod, plans about twice as fast, and walks you through each step. Also from the last test builds: pictures of your gems, passives and gear on every screen.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
