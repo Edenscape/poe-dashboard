@@ -1,7 +1,7 @@
 {
- "version": "2026.12.25.1",
+ "version": "2026.12.25.2",
  "date": "25 Dec 2026",
- "notes": "Upgrades that name a unique or Lineage gem show their poe.ninja price, and the dashboard keeps score of how close its advice was. It says when an analysis is out of date. Crafting is now purely for profit, with one budget, and no longer calls a mod good because it is rare. A new, more open look and a clearer passive tree. Also new since 24.6: the deep analysis runs in the app by itself, with no Claude needed, and you can copy an item in game to see keep, sell, craft or vendor over it (switch it on in Crafting).",
+ "notes": "Upgrades that name a unique or Lineage gem show their poe.ninja price, and the dashboard keeps score of how close its advice was. It says when an analysis is out of date. Crafting is now purely for profit, with one budget, and no longer calls a mod good because it is rare. Each crafting step names the mods to look for, and says when a reroll beats the plan. A new, more open look and a clearer passive tree. Also new since 24.6: the deep analysis runs in the app by itself, with no Claude needed, charms and flasks included, and you can copy an item in game to see keep, sell, craft or vendor over it (switch it on in Crafting).",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
