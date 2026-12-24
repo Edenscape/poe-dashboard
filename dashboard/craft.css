@@ -398,3 +398,4 @@
 .cr #p-econ .fgrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 .cr .mbox input{padding-right:4px}.cr .mbox select{padding-left:8px}
 .cr .price-row{margin:10px 0 8px 16px}
+.cr .bl{margin:4px 0 10px;padding:0;border:0;min-width:0}.cr .bl legend{padding:0;margin:0 0 6px;font-size:13.5px}.cr .bl label{display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-size:13.5px;line-height:1.4;cursor:pointer}.cr .bl input{margin:2px 0 0;flex:0 0 auto}

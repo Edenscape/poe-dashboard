@@ -1199,11 +1199,15 @@ Unrevealed Prefix Modifier (desecrated)
   let GOOD_FOR = null, NOFIT = null, RR_T = null;   // GOOD_FOR: set in bind(); NOFIT: why no route fits (null = one does, or nothing planned yet)
   function noFit(why) { NOFIT = why; queueReroll(); }
   function queueReroll() { clearTimeout(RR_T); RR_T = setTimeout(renderReroll, 60); }
-  const RR_NAME = { reveal: 'Reveal', forge: 'Forgemark', desec: 'Desecrate', annul: 'Annul and refill', exalt: 'Exalt', chaos: 'Chaos' };
+  const RR_NAME = { reveal: 'Reveal', forge: 'Forgemark', blood: 'Bloodmark', desec: 'Desecrate', annul: 'Annul and refill', exalt: 'Exalt', chaos: 'Chaos' };
   function rrSteps(o) {
     return o.steps.map(st => {
       const om = st.omens.length ? ' + ' + st.omens.map(esc).join(' + ') : '';
       if (!st.marks) return `<li>${ico(st.op, 'xs')}<b>${esc(st.op)}</b>${om}</li>`;
+      if (st.blood) {
+        const rest = st.marks.filter(i => i !== st.blood.i), n = i => `<b>${itemLine(i)}</b>`;
+        return `<li>${ico(st.blood.vial, 'xs')}<b>${esc(st.blood.vial)}</b> on ${n(st.blood.i)}</li>` + (rest.length ? `<li>${ico(st.op, 'xs')}<b>${rest.length > 1 ? rest.length + ' × ' : ''}${esc(st.op)}</b> on ${rest.map(n).join(', ')}</li>` : '') + '<li>Reforge once</li>';
+      }
       const names = st.marks.map(i => `<b>${itemLine(i)}</b>`);
       return `<li>${ico(st.op, 'xs')}<b>${st.marks.length > 1 ? st.marks.length + ' × ' : ''}${esc(st.op)}</b> on ${names.join(', ')}, then reforge once${st.marks.length > 1 ? ' (every mod you do not want, for the best chance of any good mod)' : ''}</li>`;
     }).join('');
@@ -1212,6 +1216,7 @@ Unrevealed Prefix Modifier (desecrated)
     const n = [];
     if (o.kind === 'reveal') n.push('Free: the hidden mod is already on the item, so look at it before spending anything.');
     if (o.kind === 'forge') n.push('You choose what goes, so the good mods are safe. The new mods are fractured for good and the item can never be reforged again' + (o.steps[0].marks.length > 1 ? ', which is why every unwanted mod is marked in the same go.' : '; mark any other unwanted mods before you reforge.'));
+    if (o.kind === 'blood') n.push('You choose the suffix that goes, so the good mods are safe. The new mods are fractured for good, and the item can never be reforged again' + (o.steps[0].marks.length > 1 ? '.' : ': put Forgemarks on any other mod you do not want first.'));
     if (o.kind === 'desec') n.push('You pick one of three at the Well of Souls. An item only gets one desecrated mod.' + (o.steps.length > 1 ? (o.pLoss > 0 ? ' The item is full, so an Annulment has to make room first, and it may take a good mod.' : ' An Annulment makes room first.') : ''));
     if (o.kind === 'annul') n.push(o.pLoss > 0 ? 'The Annulment picks at random, so check what it removed: if a good mod went, stop there and save the Exalted Orb.' : 'The Annulment can only hit unwanted mods here.');
     if (o.kind === 'exalt') n.push('Fills an open slot and removes nothing, but the slot is gone if it misses.');
@@ -1220,16 +1225,25 @@ Unrevealed Prefix Modifier (desecrated)
   }
   /** Rare, and no slot free on either side: nothing can be added until something comes off. */
   const isFull = () => { if (!STATE || STATE.rarity !== 'rare') return false; const [p, s] = ENG.maxSlots(STATE, 'rare'), [a, b] = ENG.counts(STATE); return a >= p && b >= s; };
+  /** The suffixes a Bloodvial can leave, to tick the ones worth having on this item. */
+  const bloodPicks = () => (Array.isArray(S && S.blood) ? S.blood : []);
+  function bloodHtml(o) {
+    const on = new Set(bloodPicks()), k = o.pool.filter(m => on.has(m.id)).length, n = o.pool.length;
+    return `<fieldset class="bl"><legend>It becomes one of these ${n === 1 ? '' : n + ' '}at random. ${k ? `<b class="num">${pctf(k / n, 0)}</b> for one you ticked.` : 'Tick the ones you would want to get the odds.'}</legend>${o.pool.map(m => `<label><input type="checkbox" data-blood="${esc(m.id)}"${on.has(m.id) ? ' checked' : ''}> ${esc(m.txt.replace(/\n/g, ' ').replace(/(\d)-(\d)/g, '$1\u2013$2'))}</label>`).join('')}</fieldset>`;
+  }
   function renderReroll() {
     const box = $('#p-reroll'), v = $('#reroll'), sub = $('#rr-sub'); if (!box || !v) return;
     if (!STATE || !INFO || INFO.corrupted || INFO.rarity === 'unique' || STATE.rarity !== 'rare' || !GOOD_FOR || !ENG.G[STATE.slug].loaded) { box.hidden = true; v.innerHTML = ''; return; }
     const good = GOOD_FOR(); const eo = econOpts();
-    let R; try { R = ENG.rerollOptions(STATE, good, { exclude: eo.exclude, maxChaos: eo.maxChaos }); } catch (e) { console.error(e); box.hidden = true; return; }
+    let R; try { R = ENG.rerollOptions(STATE, good, { exclude: eo.exclude, maxChaos: eo.maxChaos, blood: new Set(bloodPicks()) }); } catch (e) { console.error(e); box.hidden = true; return; }
+    v.onchange = e => { const id = e.target && e.target.dataset && e.target.dataset.blood; if (!id) return; S.blood = bloodPicks().filter(x => x !== id).concat(e.target.checked ? [id] : []); persist(); renderReroll(); const b = v.querySelector(`[data-blood="${id}"]`); if (b) b.focus({ preventScroll: true }); };
     box.hidden = false; const full = isFull() && !upgOn(); box.classList.toggle('lead', full); $('#rr-h').textContent = full ? 'The item is full: reroll it?' : 'Reroll options';
     const total = STATE.mods.length, budget = eo.budgetDiv * DIV();
     sub.textContent = `${R.have} of ${total} mods worth keeping${R.open ? ` · ${R.open} open slot${R.open === 1 ? '' : 's'}` : ' · full'}`;
     // the best value of each kind, then the strongest version of it when that is clearly better odds
-    const by = new Map(); for (const o of R.options) { if (o.net <= 0.002) continue; if (!by.has(o.kind)) by.set(o.kind, []); by.get(o.kind).push(o); }
+    const by = new Map(); for (const o of R.options) { if (o.net <= 0.002 || (o.vial && !o.picked)) continue; const k = o.kind + (o.vial || ''); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
+    // a Bloodvial only gives its own suffixes, and which of them are good depends on the build: until some are ticked it is listed without odds
+    const vials = [...new Set(R.options.filter(o => o.vial && !o.picked).map(o => o.vial))].map(v => ({ o: R.options.find(o => o.vial === v), plain: true }));
     // an open slot (or the one reforge) can only be spent once, so cheap long shots must not win on price alone: rank by what the
     // gain is worth minus what it costs, with one more good mod valued at a fifth of the budget
     const worthEx = budget / 5, score = o => o.cost - o.net * worthEx;
@@ -1242,13 +1256,14 @@ Unrevealed Prefix Modifier (desecrated)
       const other = top.kind !== 'forge' ? null : L.find(o => o !== top && o !== within && o.steps[0] && top.steps[0] && o.steps[0].op === top.steps[0].op && many(o) !== many(top)) || null;
       return { o: top, alt: within, other };
     }).sort((a, b) => (b.o.kind === 'reveal') - (a.o.kind === 'reveal') || score(a.o) - score(b.o));
-    for (const k of ['forge', 'desec', 'annul', 'chaos']) if (!by.has(k) && !R.blocked[k]) R.blocked[k] = R.options.some(o => o.kind === k) ? 'likely to cost you more good mods than it adds.' : 'no price for what it needs.';
-    const afford = rows.filter(r => r.o.cost <= budget);
+    const scored = rows.length; rows.push(...vials);
+    for (const k of ['forge', 'desec', 'annul', 'chaos', 'blood']) if (![...by.keys()].some(x => x.indexOf(k) === 0) && !(k === 'blood' && vials.length) && !R.blocked[k]) R.blocked[k] = R.options.some(o => o.kind === k) ? 'likely to cost you more good mods than it adds.' : 'no price for what it needs.';
+    const afford = rows.slice(0, scored).filter(r => r.o.cost <= budget);
     const best = afford[0] && score(afford[0].o) < 0 ? afford[0] : null, safe = afford.find(r => r.o.pLoss === 0);
     const shortName = o => o.steps.map(st => (st.marks && st.marks.length > 1 ? st.marks.length + ' × ' : '') + esc(st.op) + (st.omens.length ? ' + ' + st.omens.map(esc).join(' + ') : '')).join(', then ');
     if (!R.junk.length && !R.open && !R.hidden) { box.hidden = true; v.innerHTML = ''; return; }   // every mod on it is worth having
     let head;
-    if (!best) head = `<div class="tri-head bad"><h3>No reroll is worth it at your budget</h3><p>${rows.length ? `The closest is ${shortName(rows[0].o)}: ${pctf(rows[0].o.pGain)} to end with more good mods for about <span class="num">${money(rows[0].o.cost)}</span>.` : 'Nothing priced here is likely to improve the item.'} Sell or vendor it as it is.</p></div>`;
+    if (!best) head = `<div class="tri-head bad"><h3>No reroll is worth it at your budget</h3><p>${scored ? `The closest is ${shortName(rows[0].o)}: ${pctf(rows[0].o.pGain)} to end with more good mods for about <span class="num">${money(rows[0].o.cost)}</span>.` : 'Nothing priced here is likely to improve the item.'} Sell or vendor it as it is.</p></div>`;
     else {
       const t = R.have === 0 ? ['warn', 'Cheap gamble only', 'It has no mod worth keeping yet, so do not put much in: vendoring it is just as reasonable.']
         : R.have === 1 ? ['warn', 'Only if it is cheap', 'One good mod is a thin start, and one more hit still may not make it sell.']
@@ -1257,13 +1272,13 @@ Unrevealed Prefix Modifier (desecrated)
     }
     let body = '';
     if (rows.length && (R.junk.length || R.open || R.hidden)) {
-      body += `<div class="rr-list"><div class="rr-cols" aria-hidden="true"><span>Option</span><span>Better</span><span>Worse</span><span>Cost</span></div>` + rows.map(({ o, alt, other }) => `<details class="rr"><summary><span class="rr-n"><b>${RR_NAME[o.kind]}</b>${best && o === best.o ? ' <span class="pill acc">top pick</span>' : ''}${o.cost > budget ? ' <span class="pill warn">over budget</span>' : ''}</span><span class="num" aria-label="${pctf(o.pGain)} better">${pctf(o.pGain)}</span><span class="num${o.pLoss > 0 ? ' bad-t' : ''}" aria-label="${pctf(o.pLoss, 0)} worse">${pctf(o.pLoss, 0)}</span><span class="num">${o.cost > 0 ? money(o.cost) : 'free'}</span></summary>
+      body += `<div class="rr-list"><div class="rr-cols" aria-hidden="true"><span>Option</span><span>Better</span><span>Worse</span><span>Cost</span></div>` + rows.map(({ o, alt, other, plain }) => `<details class="rr"${o.vial ? ` data-vial="${esc(o.vial)}"${v.querySelector(`details[data-vial="${o.vial}"][open]`) ? ' open' : ''}` : ''}><summary><span class="rr-n"><b>${RR_NAME[o.kind]}</b>${o.vial ? ` <span class="note">${esc(o.vial.replace('Bloodvial of ', ''))}</span>` : ''}${best && o === best.o ? ' <span class="pill acc">top pick</span>' : ''}${o.cost > budget ? ' <span class="pill warn">over budget</span>' : ''}</span><span class="num" aria-label="${plain ? 'open it and tick what you want' : pctf(o.pGain) + ' better'}">${plain ? '<span class="note">pick</span>' : pctf(o.pGain)}</span><span class="num${o.pLoss > 0 ? ' bad-t' : ''}" aria-label="${pctf(o.pLoss, 0)} worse">${pctf(o.pLoss, 0)}</span><span class="num">${o.cost > 0 ? money(o.cost) : 'free'}</span></summary>
         <ol class="steps">${rrSteps(o)}</ol>
-        <p class="note">${rrWhy(o)}${o.lands.length ? ` Likeliest good results: ${o.lands.map(l => `${esc(nameOf(l.fam, STATE.slug))} (${pctf(l.p)})`).join(', ')}.` : ''}</p>
+        ${o.vial ? bloodHtml(o) : ''}<p class="note">${rrWhy(o)}${o.lands.length && !o.vial ? ` Likeliest good results: ${o.lands.map(l => `${esc(nameOf(l.fam, STATE.slug))} (${pctf(l.p)})`).join(', ')}.` : ''}</p>
         ${alt ? `<p class="note"><b>Better odds:</b> ${shortName(alt)}, ${pctf(alt.pGain)} for ${money(alt.cost)}${alt.pLoss > 0 ? `, ${pctf(alt.pLoss)} to lose one` : ''}${alt.cost > budget ? ' (over budget)' : ''}.</p>` : ''}
         ${other ? `<p class="note"><b>${other.steps[0].marks.length > 1 ? `Marking all ${other.steps[0].marks.length} instead` : 'Marking only ' + itemLine(other.steps[0].marks[0]) + ' instead'}:</b> ${pctf(other.pGain)} better, ${pctf(other.pLoss)} worse, for ${money(other.cost)}${other.cost > budget ? ' (over budget)' : ''}. ${other.steps[0].marks.length > 1 ? 'More slots rerolled for more forgemarks.' : 'Cheaper, but it uses up the one reforge on a single slot.'}</p>` : ''}</details>`).join('') + '</div>';
     }
-    const off = ['forge', 'desec', 'annul', 'chaos'].filter(k => R.blocked[k]).map(k => `<b>${RR_NAME[k]}:</b> ${esc(R.blocked[k])}`);
+    const off = ['forge', 'blood', 'desec', 'annul', 'chaos'].filter(k => R.blocked[k]).map(k => `<b>${RR_NAME[k]}:</b> ${esc(R.blocked[k])}`);
     body += `<details class="alt"><summary>What counts as better${off.length ? ', and what was ruled out' : ''}</summary>${off.length ? `<p class="note alt-line">${off.join('<br>')}</p>` : ''}<p class="note">"Better" is ending with more good mods, "worse" is ending with fewer. "Good" means your targets, what the character you are playing wants on this slot, or a mod in demand on this kind of item, in the best three tiers this item level can roll. Options are ranked by chance against cost, counting one more good mod as worth ${money(worthEx)} (a fifth of your budget: change it under Money). Chances are simulated for one go. After each step, paste the item again for fresh advice.</p></details>`;
     v.innerHTML = full && !NOFIT ? `<p class="rr-why">Something has to come off before anything can go on. These try for any good mod${anyGoal() ? ', and so do the plans below' : '; the plans below aim for exact ones'}.</p>${head}${body}` : NOFIT
       ? `<p class="rr-why">${esc(NOFIT)} These rerolls could still improve it.</p>${head}${body}`
@@ -2106,7 +2121,8 @@ Unrevealed Prefix Modifier (desecrated)
     $('#meta').innerHTML = `<span${stale ? ' class="cr-stale"' : ''} title="${stale ? 'The nightly price refresh has not run for a while: prices may be off' : 'Read from poe.ninja'}">${esc(BUNDLE.prices.league)} prices, ${esc(new Date(BUNDLE.prices.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}${stale ? ` (${Math.round(age / 24)} day${Math.round(age / 24) === 1 ? '' : 's'} old)` : ''}</span>`;
     $('#foot').innerHTML = `<details><summary>Sources and limits</summary><ul class="lim">
       <li>Mod pools and crafting rules come from <a href="https://github.com/lifan-builds/poe2brain" target="_blank" rel="noopener">poe2brain</a> (GPL-3.0, PoE2 ${esc((ENG.DATA.meta && ENG.DATA.meta.patch) || '1.0.0')} data), re-implemented here for rings, amulets, belts, armour, shields, foci, weapons, quivers and jewels. One-step odds use its method exactly.</li>
-      <li>The game does not publish roll weights. All odds use <a href="https://www.craftofexile.com/" target="_blank" rel="noopener">Craft of Exile</a>'s. It has none yet for swords, axes, claws, daggers, flails, traps, Diamonds and Str/Dex/Int armour, so those use its figures for the same mods on similar items. It has nothing for Time-Lost jewels, so those odds are a guess.</li>
+      <li>The game does not publish roll weights. All odds use <a href="https://www.craftofexile.com/" target="_blank" rel="noopener">Craft of Exile</a>'s. It has none yet for swords, axes, claws, daggers, flails, traps, Diamonds and Str/Dex/Int armour, so those use its figures for the same mods on similar items. It has nothing for Time-Lost jewels, so those odds are a guess. Its figures predate patch 1.0.1, so that patch's stated changes (cast speed, life regeneration and elemental damage on rings and amulets) are applied on top.</li>
+      <li>Mods, tiers, bases and essences are the game's own as of patch 1.0.1. A ring or amulet made before it keeps its old rolls until you use a Divine Orb on it.</li>
       <li>Chances for whole routes, and for any pick-of-three Well of Souls reveal, are simulation estimates.</li>
       <li>Currency prices are read from poe.ninja's currency exchange (the date at the top says when); edit them in the price table. This page cannot read live listings, so market values come from the comps you paste.</li>
       <li>Omen of Catalysing Exaltation: how strongly it favours matching mods is not published. poe2brain's estimate is used (20% quality makes them twice as likely).</li>
@@ -2115,7 +2131,8 @@ Unrevealed Prefix Modifier (desecrated)
       <li>An item holds one essence or alloy mod at a time (since 0.5.0), Perfect and corrupted essences included. A plan only uses a second one after the first is taken off, or reforged with a Forgemark. Sanguar Resin, Thread and Oil do that and keep the mod, up to item level 35; that the mod stops using the slot comes from players, not from the game's own text.</li>
       <li>Before you sell: a corruption's four results are taken as equally likely, which is what players measured, not a published figure. Quality is counted at 1% a use on a rare item; low item levels need fewer.</li>
       <li>Homogenising omens are left out: they were removed from the game in patch 0.4.</li>
-      <li>Not modelled: Bloodmarks (the Bloodforged suffix pool is not in poe2brain's data), Upgrading Forgemarks on anything but the essence mod, and Omen of Putrefaction (a desecration that wipes the item and leaves up to 6 unrevealed modifiers).</li></ul></details>`;
+      <li>Bloodmarks: each Bloodvial's suffixes come from the game files. Nobody knows how likely each one is, so they count as equal. They are in the reroll options, not in the plans.</li>
+      <li>Not modelled: Upgrading Forgemarks on anything but the essence mod, and Omen of Putrefaction (a desecration that wipes the item and leaves up to 6 unrevealed modifiers).</li></ul></details>`;
     bind(); renderPrices(); renderBook(); renderDrops(); await refreshAll(false);
     if (S.targets.length && STATE) { await runPlan(); runIdeas(false); }
   }

@@ -9,7 +9,7 @@ The game does not ship weights, only whether a mod can roll. For every ordinary 
 WEIGHT_SIMILAR lists the item types Craft of Exile has no figures for at all. The release build runs this, so every release
 carries that day's figures; it stops without writing when an unlikely number of weights moved at once.
 --check changes nothing and exits 1 when the engine no longer matches Craft of Exile."""
-import collections, glob, json, os, re, sys, urllib.request
+import collections, email.utils, glob, json, os, re, sys, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CHECK = '--check' in sys.argv
 ENGINE = os.path.join(ROOT, 'dashboard', 'craft_engine.js')
@@ -21,9 +21,14 @@ ARMOUR = {'Gloves': 'Gloves', 'Boots': 'Boots', 'Helmet': 'Helmets', 'Body Armou
 ONE = ['One_Hand_Maces', 'Spears']; TWO = ['Two_Hand_Maces', 'Quarterstaves', 'Talismans']
 NEAR = {'One_Hand_Swords': ONE, 'One_Hand_Axes': ONE, 'Claws': ONE[::-1], 'Daggers': ONE[::-1], 'Flails': ONE, 'Two_Hand_Swords': TWO, 'Two_Hand_Axes': TWO}
 
+# Frequency changes from patch notes, applied on top while Craft of Exile's file is older than the patch: (date, item types, mod id pattern, times)
+PATCHES = [('2026-12-23', ('Rings', 'Amulets'), r'CastSpeedJewellery\d', 1.25), ('2026-12-23', ('Rings', 'Amulets'), r'LifeRegeneration\d+_*', 0.8),
+           ('2026-12-23', ('Rings',), r'(Fire|Cold|Lightning|Chaos)DamagePercent\d', 1.5)]
+FROM = [None]   # the day Craft of Exile's file was made
 def fetch():
     q = urllib.request.Request(URL, headers={'User-Agent': 'poe2-dashboard'})
-    t = urllib.request.urlopen(q, timeout=90).read().decode('utf-8')
+    r = urllib.request.urlopen(q, timeout=90); t = r.read().decode('utf-8'); lm = r.headers.get('Last-Modified')
+    if lm: FROM[0] = email.utils.parsedate_to_datetime(lm).strftime('%Y-%m-%d')
     return json.loads(t[t.index('{'):t.rindex('}') + 1])
 
 def slug(n):
@@ -78,7 +83,11 @@ for k, m in have.items():
     if w is None and not s.startswith('Time'): w = near(s, by_text.get(key[k])); why = 'same wording and level, other item type'
     if w is None: w = 1000; why = 'guess'; guess[s].append(i)
     final[k] = w; src[why] += 1
-print(dict(src)); print('clashes on Craft of Exile:', len(clash)); print('guesses:', {s: len(v) for s, v in guess.items()})
+for day, slugs, pat_, times in PATCHES:
+    if FROM[0] and FROM[0] >= day: continue
+    for (s, i) in final:
+        if s in slugs and re.fullmatch(pat_, i): final[s, i] = round(final[s, i] * times); src['changed by a patch since'] += 1
+print('Craft of Exile file from', FROM[0]); print(dict(src)); print('clashes on Craft of Exile:', len(clash)); print('guesses:', {s: len(v) for s, v in guess.items()})
 change = {k: w for k, w in final.items() if have[k]['w'] != w}
 by = collections.defaultdict(dict)
 for (s, i), w in change.items(): by[i][s] = w
