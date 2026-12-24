@@ -23,7 +23,7 @@ def measure(poe2, jobs, group='', done=None):
                 with open(f, 'w', encoding='utf-8', newline='\n') as o: o.write(j['x'])
                 watch = threading.Timer(180, p.kill); watch.start()
                 try:
-                    p.stdin.write(json.dumps({'i': i, 'xml': f, 'kind': j['kind'], 'keep': j.get('keep') or []}) + '\n'); p.stdin.flush(); line = p.stdout.readline()
+                    p.stdin.write(json.dumps({'i': i, 'xml': f, 'kind': j['kind'], 'keep': j.get('keep') or [], 'shock': bool(j.get('shock'))}) + '\n'); p.stdin.flush(); line = p.stdout.readline()
                 finally:
                     watch.cancel()
                     try: os.remove(f)

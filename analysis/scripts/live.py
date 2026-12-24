@@ -190,6 +190,8 @@ if not A.no_gems:
 lap('gems')
 
 # ---- upgrade rows
+from treepath import Tree, beyond as _beyond, lines_for, main_skill, skill_text
+TP = Tree(A.tree); TEXT = skill_text(main_skill(x, A.group)); beyond = lambda add, drop: _beyond(TP, x, TEXT, add, drop)   # what Path of Building does not count of a passive change
 ent = {e['key']: e for k in ('steps', 'alone') for e in plan.get(k) or []}; out['ups'] = {}
 for rk, row in enumerate(plan.get('rows') or [], 1):
     if row.get('cost') in ('Keep', 'Done'): continue
@@ -197,13 +199,15 @@ for rk, row in enumerate(plan.get('rows') or [], 1):
     if (row.get('live') or {}).get('situ'):
         s = next((s for s in out['situ'] if s['id'] == row['live']['situ']), None)
         if s: u = {'situ': s['id'], 'r': s['r']}
-    elif e and e.get('gem_swap'):
+    elif e and e.get('gem_swap') and not e.get('alloc'):
         o, n = e['gem_swap']; v = (out['gems']['r'].get(n) or [None] * 9)[gems.index(o) - 1] if o in gems else None
         if v is not None: u = {'gem': [gems.index(o) - 1, n], 'r': [v, 0, 0]}
     elif e and e.get('slot'):
         r = rel(run(['--equip-slot', e['slot'], '--item-text', e['item']] if e.get('item') else ['--edit-slot', e['slot']] + sum((['--remove-mod', a, '--add-mod', b] for a, b in e.get('replace') or []), []))); u = r and {'slot': e['slot'], 'r': r}
     elif e and e.get('alloc'):
-        r = rel(run(sum((['--dealloc-node', str(n)] for n in e.get('dealloc') or []), []) + sum((['--alloc-node', str(n)] for n in e['alloc']), []))); u = r and {'add': e['alloc'], 'drop': e.get('dealloc') or [], 'r': r}
+        more = beyond(e['alloc'], e.get('dealloc'))
+        r = rel(run(sum((['--dealloc-node', str(n)] for n in e.get('dealloc') or []), []) + sum((['--alloc-node', str(n)] for n in e['alloc']), []) + (['--edit-slot', spot] + sum((['--add-mod', l] for l in more), []) if more and spot else [])
+                    + (['--gem-edit', json.dumps({'skill_group': int(A.group), 'gem': e['gem_swap'][0], 'op': 'replace_support', 'support': e['gem_swap'][1]})] if e.get('gem_swap') else []))); u = r and dict({'add': e['alloc'], 'drop': e.get('dealloc') or [], 'r': r}, **({'gem': [gems.index(e['gem_swap'][0]) - 1, e['gem_swap'][1]]} if e.get('gem_swap') and e['gem_swap'][0] in gems else {}))
     if u: out['ups'][str(rk)] = u
 lap('ups')
 
@@ -237,11 +241,14 @@ if not A.no_nodes and spot:
     for n in q:
         if dist[n] >= A.reach: continue
         for m in adj.get(n, ()):
-            if m not in dist and 'classesStart' not in nd[m]: dist[m] = dist[n] + 1; q.append(m)
+            if m not in dist and 'classesStart' not in nd[m] and TP.open(m, have): dist[m] = dist[n] + 1; q.append(m)
     seen = {}; out['add'] = {}; out['reach'] = A.reach
+    for n in TP.lock:   # locked passives and what opens them are measured too, wherever a short enough way leads there
+        u = None if n in have or nd.get(n) is None else TP.unlock(core, n)
+        for i in (u['keep'] if u and len(u['keep']) <= 12 else []): dist.setdefault(i, A.reach)
     for n in sorted(dist, key=dist.get):
         if not dist[n] or n in ws: continue
-        st = [l for s in nd[n].get('stats') or [] for l in str(s).split('\n')]
+        st = lines_for(nd[n].get('stats'), TEXT)
         if not st: continue
         k = '\n'.join(sorted(st))
         if k not in seen: seen[k] = rel(addm(spot, st))

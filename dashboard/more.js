@@ -1136,6 +1136,7 @@ w.append(make('div', 'tm-tn', n.name || n.kind), sub); h.append(w);
 if (dock) { const x = make('button', 'tm-x', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => { m.sel = null; tip.hidden = true; m.tipNode = null; m.schedule(); }); h.append(x); }
 tip.append(h);
 String(n.effect).split(' / ').filter(Boolean).forEach((l) => tip.append(make('div', 'tm-tl', l)));
+if (lockNeeds(n.id) && !n.asc) { const by = new Map((rowsOf('c_treemap') || []).map((r) => [Number(r.id), r])); tip.append(make('div', 'tm-tl tm-lock', (n.taken ? 'Opened by ' : 'Locked until you have ') + lockNeeds(n.id).map((i) => (by.get(i) || {}).name || (i === 5571 ? 'The Unseen Path (Oracle)' : 'another passive')).join(', '))); }
 const lt = TM.plan === 'try' && !n.asc && window.liveNodeText ? window.liveNodeText(n.id, n.taken) : '';
 if (lt) tip.append(make('div', 'tm-tl tm-live', lt));
 }

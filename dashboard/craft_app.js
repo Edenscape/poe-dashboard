@@ -2073,7 +2073,7 @@ Unrevealed Prefix Modifier (desecrated)
     function wantTxt(raw, kind) {
       const key = kind + '|' + raw; let v = WANT_M.get(key); if (v !== undefined) return v;
       const L = (DEMAND[kind] || DEMAND.other).concat(FILLER), S1 = String(raw || '').toLowerCase().split(/;|\n/).map(t => t.replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
-        .map(t => { const h = L.find(([re]) => re.test(t)); return wornMove(h ? h[1] : 0, t, kind); }).sort((x, y) => y - x);
+        .map(t => { const h = L.find(([re]) => re.test(t)), w = h ? h[1] : 0, m = wornMove(w, t, kind); return LIFE.test(t) ? Math.max(w, m) : kind !== 'caster' && /^(to|increased) maximum mana$/.test(t) ? Math.min(w, 0.3) : m; })   // life far outweighs mana, which is worn a lot because it rolls a lot.sort((x, y) => y - x);
       v = !S1.length ? 0 : S1.length === 1 ? S1[0] : 0.7 * S1[0] + 0.15 * S1[1]; WANT_M.set(key, v); return v;
     }
     const demandWant = (f, kind) => wantTxt((f.tiers[0] && f.tiers[0].txt) || '', kind);

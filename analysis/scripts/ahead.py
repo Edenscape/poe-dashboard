@@ -156,14 +156,17 @@ def main():
     S['seconds']['Checking the build'] += round(time.time() - t)
     try: drop = json.loads(d.stdout)
     except Exception: drop = {'error': (d.stderr or '')[-300:]}
-    lost = [s for n in drop.get('dropped', []) for s in n.get('stats') or []]
-    if lost:
+    # and the ones it takes but cannot read, in words it can (treepath.py: Solaris' Wrath only works on skills that spend Frenzy Charges)
+    from treepath import Tree, fill, lines_for, main_skill, skill_text
+    bx = open(os.path.join(B, 'build.xml'), encoding='utf-8', errors='replace').read(); text = skill_text(main_skill(bx, group)); TP = Tree(T)
+    lost = [s for n in drop.get('dropped', []) for s in lines_for(n.get('stats'), text)]; unread = fill(bx, TP, group, readd=False) != bx
+    if lost or unread:
         drop['note'] = 'not added back yet: add their stats as a CustomModifierBlock, then run prep and the modules again (SKILL.md step 3)'
         try:
             x = dec(open(code, encoding='utf-8').read()); i = re.search(r'activeConfigSet="([^"]*)"', x); s = x.find('<ConfigSet id="%s"' % i.group(1)) if i else x.find('<ConfigSet'); s = x.find('<ConfigSet') if s < 0 else s; at = x.find('</ConfigSet>', s)
             if s >= 0 and at >= 0:
                 esc = lambda t: t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-                q2 = prep(group, ['--xml', put('code_plus.xml', x[:at] + '<CustomModifierBlock enabled="true" title="Passives Path of Building drops">\n' + '\n'.join(map(esc, lost)) + '\n</CustomModifierBlock>' + x[at:])], 'dropped passives')
+                q2 = prep(group, ['--xml', put('code_plus.xml', fill(x[:at] + ('<CustomModifierBlock enabled="true" title="Passives Path of Building drops">\n' + '\n'.join(map(esc, lost)) + '\n</CustomModifierBlock>' if lost else '') + x[at:], TP, group, readd=False))], 'dropped passives')
                 if q2.get('stable'): q = q2; drop['added'] = True; drop['note'] = 'their stats are already back in as a CustomModifierBlock: keep customMods in --audit-keep'
                 else: prep(group, src, 'build check')
         except Stop: prep(group, src, 'build check')

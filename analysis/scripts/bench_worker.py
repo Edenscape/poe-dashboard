@@ -6,7 +6,7 @@ stdin: one JSON line per build {"i", "xml": path, "kind": "audit" | "load", "kee
 A new engine per measurement costs about 5 seconds; this one starts once. Each build gets its own slot and a unique comment
 line, and the slot is dropped afterwards, so no measurement shares state with another. poe2brain's "what if your Vaal limbs
 are lost" simulation is skipped: it doubles the time and changes no number used here."""
-import argparse, json, os, random, sys, time
+import argparse, json, os, random, re, sys, time
 os.environ.update(POE2BRAIN_NO_UPDATE_CHECK='1', POE2BRAIN_NO_AUTO_UPDATE='1'); os.environ.pop('POE2BRAIN_POB_SOCKET', None)
 ap = argparse.ArgumentParser(); ap.add_argument('--group', type=int); a = ap.parse_args()
 OUT = sys.stdout; sys.stdout = sys.stderr   # nothing else may write to the answer stream
@@ -36,6 +36,16 @@ for n, line in enumerate(sys.stdin):
                  'life': g('life'), 'es': g('energy_shield'), 'attrs': {k: [g(k + '_total'), g('req_' + k)] for k in ('str', 'dex', 'int')},
                  'res': {k: g(k + '_resist') for k in ('fire', 'cold', 'lightning', 'chaos')}, 'spirit': [g('spirit_reserved'), g('spirit_total')],
                  'sus_exact': s.effective_dps, 'ehp_exact': s.total_ehp}
+            if q.get('shock'):   # on a boss: [shock chance per hit %, hits a second, shock effect, seconds it lasts]
+                try:
+                    b = re.sub(r'<Input name="enemyIsBoss"[^>]*/>', '', x); b = re.sub(r'(<ConfigSet [^>]*[^/]>)', lambda m: m.group(1) + '<Input name="enemyIsBoss" string="Pinnacle"/>', b)
+                    svc.bridge.call('load_build_xml', dict(p, slot=sl + 'b', xml=b, name=sl + 'b')); o = {}
+                    for k in ('ShockChance', 'ShockDuration', 'ShockEffectMod', 'Speed'):
+                        for y in svc.bridge.call('calc_breakdown', dict({'slot': sl + 'b', 'query': k, 'limit': 1}, **({'skillGroup': a.group} if a.group else {}))).get('matchedOutputs') or []: o[y['key']] = y['value']
+                    r['shock'] = [round(float(o.get(k) or d), 3) for k, d in (('ShockChance', 0), ('Speed', 1), ('ShockEffectMod', 1), ('ShockDuration', 8))]
+                except Exception: pass
+                try: svc.delete_slot(sl + 'b')
+                except Exception: pass
         ans = {'i': q['i'], 'r': r}
     except Exception as e: ans = {'i': q['i'], 'err': repr(e)[:400]}
     try: svc.delete_slot(sl)

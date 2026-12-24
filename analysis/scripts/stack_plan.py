@@ -30,6 +30,7 @@ from fresh import exe, load_path, tmp
 from memo import Memo, build_id
 import bench
 from progress import Job
+from treepath import Tree, TITLE, fill, lines_for, main_skill, skill_text
 ap = argparse.ArgumentParser()
 for k in ('--poe2', '--xml', '--plan', '--out'): ap.add_argument(k, required=True)
 ap.add_argument('--tree')
@@ -90,10 +91,11 @@ def gem_swap(x, old, new, gem_xml=None):
         if not ng: raise SystemExit('no XML for gem %s: give gem_xml' % new)
         gem_xml = ng.group(0)
     return x.replace(g, g.replace(og.group(0), gem_xml, 1), 1)
+TP = Tree(a.tree) if a.tree else None; TEXT = skill_text(main_skill(X0, G))
 def apply(x, c):
     if c.get('gem_add'): x = gem_add(x, c['gem_add'], c['gem_xml'])
     if c.get('gem_swap'): x = gem_swap(x, *c['gem_swap'], c.get('gem_xml'))
-    if c.get('alloc') or c.get('dealloc'): x = nodes(x, c.get('alloc', []), c.get('dealloc', []))
+    if c.get('alloc') or c.get('dealloc'): x = nodes(x, c.get('alloc', []), c.get('dealloc', [])); x = fill(x, TP, G) if TP else x   # with what PoB drops or cannot read put back
     if c.get('item'): x = whole_item(x, c['slot'], c['item'])
     elif c.get('slot'): x = replace_lines(x, c['slot'], c['replace'])
     return x
@@ -105,15 +107,25 @@ def cut(c):
 MEMO = Memo(a.poe2)
 ROWS = 1 + len(plan.get('steps', [])) + len(plan.get('alone', [])); JOB = Job('stack', ROWS); SEEN = [0]
 KEEP = [k for k in os.environ.get('POE2BRAIN_AUDIT_KEEP', '').split(',') if k]
-def measure_all(xs):   # a build measured before (the plan changed, this part of it did not) is not measured again; the rest go to bench.py's open engines
-    K = [MEMO.key('stack_plan', build_id(x, G), os.environ.get('POE2BRAIN_AUDIT_KEEP', '')) for x in xs]; res = {}
+BOOST = 'conditionEnemyShocked' not in KEEP   # shock already counted in full: nothing to add
+def zaps(c):   # could change how often a boss is shocked: worth asking Path of Building for the shock chance
+    t = json.dumps([[n for _, n in c.get('replace') or []], c.get('item'), c.get('gem_xml')]) + ' '.join(l for n in c.get('alloc') or [] if TP for l in lines_for(TP.n.get(int(n), {}).get('stats'), TEXT))
+    return bool(re.search(r'lightning damage|shock|elemental damage', t, re.I)) and BOOST
+def shocked(s):
+    """(share of a boss fight it is shocked, what that does to all damage). Hitting only half of the time is assumed, so a build that
+    just about shocks now and then gets little for it and one that keeps it up gets nearly all of it."""
+    if not s or not s[0]: return 0.0, 1.0
+    p, speed, eff, dur = min(1.0, s[0] / 100), max(.1, s[1]), s[2] or 1, s[3] or 8
+    up = 1 - (1 - p) ** max(1.0, speed * dur * .5); return up, 1 + .2 * eff * up
+def measure_all(xs, ask=()):   # a build measured before (the plan changed, this part of it did not) is not measured again; the rest go to bench.py's open engines
+    K = [MEMO.key('stack_plan', build_id(x, G), os.environ.get('POE2BRAIN_AUDIT_KEEP', '') + ('|shock' if i in ask else '')) for i, x in enumerate(xs)]; res = {}
     for i, k in enumerate(K):
         v = MEMO.get(k)
         if v: res[i] = json.loads(v)
     todo = [i for i in range(len(xs)) if i not in res]; SEEN[0] = len(res); JOB.show(SEEN[0]); at = [time.time()]
     def keep(i, r):
         res[i] = r; MEMO.put([(K[i], json.dumps(r))]); SEEN[0] += 1; now = time.time(); JOB.step(1, now - at[0]); at[0] = now; JOB.show(SEEN[0])
-    R = bench.measure(a.poe2, [{'x': xs[i], 'kind': 'audit', 'keep': KEEP} for i in todo], G) if todo else []
+    R = bench.measure(a.poe2, [{'x': xs[i], 'kind': 'audit', 'keep': KEEP + (['customMods'] if TITLE in xs[i] and 'customMods' not in KEEP else []), 'shock': i in ask} for i in todo], G) if todo else []
     for i, r in zip(todo, R):
         if r: keep(i, {k: v for k, v in r.items() if not k.endswith('_exact')})
         else: keep(i, measure_now(xs[i]))
@@ -195,14 +207,18 @@ for c in plan.get('alone', []):
 if errs: sys.exit('Points must come from somewhere:\n  ' + '\n  '.join(errs))
 
 pc = lambda n, d: round((n / d - 1) * 100, 1) if d else None
-jobs, x, todo_steps, todo_alone = [X0], X0, [], []   # the base, each step on top of the ones before it, then each alone entry
+jobs, x, todo_steps, todo_alone, ask, zap = [X0], X0, [], [], set(), False   # the base, each step on top of the ones before it, then each alone entry
 for c in plan.get('steps', []):
     if cut(c): todo_steps.append((c, None)); continue
-    x = apply(x, c); todo_steps.append((c, len(jobs))); jobs.append(x)
+    x = apply(x, c); zap = zap or zaps(c); ask |= {len(jobs)} if zap else set(); todo_steps.append((c, len(jobs))); jobs.append(x)
 for c in plan.get('alone', []):
     if cut(c): todo_alone.append((c, None)); continue
-    todo_alone.append((c, len(jobs))); jobs.append(apply(X0, c))
-R = measure_all(jobs); prev = R[0]
+    ask |= {len(jobs)} if zaps(c) else set(); todo_alone.append((c, len(jobs))); jobs.append(apply(X0, c))
+if ask: ask.add(0)
+R = measure_all(jobs, ask); up0, s0 = shocked(R[0].get('shock'))
+for i in ask - {0}:   # what the change does to how long a boss stays shocked, against the build as it is
+    if R[i].get('shock'): up, s = shocked(R[i]['shock']); R[i] = dict(R[i], sus=round(R[i]['sus'] * s / s0), shocked=[round(100 * up0), round(100 * up), round((s / s0 - 1) * 100, 1)])
+prev = R[0]
 out = {'base': R[0], 'steps': [], 'alone': [], 'points': out_pts, 'level': LEVEL}
 print('base', json.dumps(out['base']), flush=True)
 for part, entries in (('steps', todo_steps), ('alone', todo_alone)):

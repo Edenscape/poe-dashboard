@@ -17,5 +17,5 @@ for u in spec:
             t = t.replace(old, new, 1)
         out.append({'rank': u['rank'], 'item': {'slot': u['slot'], 'text': t}})
     else:
-        out.append({'rank': u['rank'], 'nodes': {'alloc': u.get('alloc', []), 'dealloc': u.get('dealloc', [])}})
+        out.append({'rank': u['rank'], 'nodes': dict({'alloc': u.get('alloc', []), 'dealloc': u.get('dealloc', [])}, **({'mods': u['mods'], 'spot': u['spot']} if u.get('mods') and u.get('spot') else {}))})
 json.dump(out, open(sys.argv[3], 'w'), indent=1); print(len(out))

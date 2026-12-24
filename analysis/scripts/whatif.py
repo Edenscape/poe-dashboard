@@ -10,7 +10,7 @@ usage: whatif.py --poe2 <poe2brain_dir> --slot main --build build.xml --configop
          --config-json '<config_json>' --code-file code.txt --upgrades upgrades.json --presets presets.json --out whatif.json
   --config-json  the character's config_json, exactly as analysed (already written into build.xml by prep_build.py)
   --code-file    the character's code: what each option falls back to when its override is removed
-  upgrades.json  [{rank, item: {slot, text}} | {rank, nodes: {alloc: [...], dealloc: [...]}}]
+  upgrades.json  [{rank, item: {slot, text}} | {rank, nodes: {alloc: [...], dealloc: [...], mods: [...], spot: "Ring 1"}}]
   presets.json   [{name, note, set: {var: value}}]   changes on top of config_used
 The page works out live figures from this file as soon as a toggle is pressed (23 Dec 2026):
   config_used  the analysed config_json in full: the page compares the settings on screen with it
@@ -98,6 +98,7 @@ def upargs(u):
     n = u['nodes']; out = []
     for i in n.get('alloc', []): out += ['--alloc-node', str(i)]
     for i in n.get('dealloc', []): out += ['--dealloc-node', str(i)]
+    if n.get('mods'): out += ['--edit-slot', n['spot']] + sum((['--add-mod', l] for l in n['mods']), [])   # what Path of Building does not count of them (treepath.py), on a worn item instead
     return out
 def gains(cfg_extra, ref):
     g = {}

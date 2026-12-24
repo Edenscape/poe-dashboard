@@ -46,6 +46,45 @@ function tmHits(list) {
 // Node ids written in a row's text are used as given (before "pay with" / "drop" they are taken, after it dropped);
 // a row with no ids gets the shortest path on the map from your tree to the notable it names.
 const TM_PLAN = { rows: null, ups: null, out: null };
+// ----- locked passives: some open only once others are taken (local/tools/locks.py). Until then no path goes through one; after
+// that it is a path like any other, so the small passives that led to the ones it needs can be refunded.
+const TREE_LOCKS = new Map();
+(/* locks */ [[[6475, 8827], [22247]], [[1594, 28272], [27512]], [[41401, 46070, 62743], [28254]], [[49356, 59657], [42078]], [[24344, 29530, 53835], [48549]], [[9535, 50239, 61309], [51850]], [[23537, 43370], [55483]], [[4914, 19195, 56156], [60267]], [[10451], [2024, 20445, 35965, 49819]], [[20677], [10451, 12080, 25226, 40171]], [[5571], [479, 483, 761, 829, 1628, 1887, 2733, 3281, 3544, 3681, 3896, 4621, 4663, 4681, 4873, 6088, 6100, 6874, 6999, 7066, 7258, 7553, 8107, 8248, 8423, 8693, 8723, 9212, 9414, 9554, 10636, 10713, 11160, 11428, 11464, 11580, 11666, 11861, 11984, 12601, 12610, 12683, 12940, 13108, 13228, 13468, 13691, 13950, 14432, 14980, 15141, 15580, 15672, 15842, 16332, 16615, 16947, 17059, 17587, 17729, 17894, 18081, 18353, 18441, 18713, 18972, 19162, 19953, 19966, 20391, 20496, 20637, 20963, 21218, 21374, 21549, 21809, 22133, 22221, 23436, 23708, 23932, 24929, 24993, 25058, 25337, 25570, 25678, 26228, 26300, 27096, 27405, 27572, 28201, 28223, 28489, 28770, 29126, 29197, 29663, 29985, 30781, 31554, 31757, 32768, 33203, 33423, 34143, 34181, 34490, 34769, 34940, 34990, 35393, 35720, 35745, 35980, 36025, 36197, 36408, 37694, 37778, 37888, 38474, 38697, 39102, 39857, 40511, 42762, 43324, 43385, 43486, 43721, 44309, 44452, 44485, 44560, 45226, 45400, 45422, 46069, 47633, 48079, 48160, 48761, 48828, 48935, 49153, 49258, 49543, 49769, 49929, 50142, 50184, 50908, 51454, 51618, 52115, 52993, 53910, 54289, 54297, 54380, 55033, 55897, 56090, 56174, 56320, 56466, 56890, 57002, 57079, 57202, 57386, 57596, 58058, 58197, 58368, 59039, 59136, 59908, 60014, 60708, 61113, 61367, 61471, 61811, 61974, 61977, 62378, 63170, 63243, 63772, 64083, 64139, 64239, 65192]]] /* /locks */).forEach(([need, ids]) => ids.forEach((i) => TREE_LOCKS.set(i, need)));
+const lockNeeds = (id) => TREE_LOCKS.get(Number(id)) || null;
+const lockOpen = (id, has) => { const n = TREE_LOCKS.get(id); return !n || n.every(has); };
+/** The cheapest way to a locked passive. have: passives taken, asc: ascendancy ones, ok: may be walked on.
+    { keep: what to end up with, temp: what to take on the way in and refund, needs } or null when it cannot be opened from here. */
+function lockPlan(adj, have0, id, ok, asc) {
+  const need = TREE_LOCKS.get(id); if (!need) return null;
+  const has = (H) => (i) => H.has(i) || !!(asc && asc.has(i));
+  const way = (H, to, open) => {
+    if (H.has(to)) return [];
+    const prev = new Map(), q = Array.from(H); q.forEach((i) => prev.set(i, null));
+    for (let k = 0; k < q.length && !prev.has(to); k++) (adj.get(q[k]) || []).forEach((n) => { if (!prev.has(n) && ok(n) && (n === open || lockOpen(n, has(H)))) { prev.set(n, q[k]); q.push(n); } });
+    if (!prev.has(to)) return null;
+    const out = []; for (let c = to; c != null && !H.has(c); c = prev.get(c)) out.push(c); return out.reverse();
+  };
+  const plus = (H, L) => { const S = new Set(H); L.forEach((i) => S.add(i)); return S; };
+  const join = (H, goals, open) => {
+    let got = [], S = new Set(H), g = goals.filter((i) => !S.has(i));
+    while (g.length) { const p = g.map((i) => way(S, i, open)).filter(Boolean).sort((a, b) => a.length - b.length)[0]; if (!p) return null; got = got.concat(p); S = plus(S, p); g = g.filter((i) => !S.has(i)); }
+    return got;
+  };
+  const todo = need.filter((i) => !has(have0)(i)); if (todo.some((i) => !adj.has(i))) return null;
+  let best = null;
+  const tries = todo.length ? todo.map((i) => [i]).concat(...todo.map((a) => todo.filter((b) => b !== a).map((b) => [a, b]))) : [[]];
+  tries.forEach((first) => {
+    const base = join(have0, first.slice(0, 1)); if (!base) return;
+    const a = join(plus(have0, base), first.slice(1)); if (!a) return;
+    const H = plus(have0, base.concat(a)), w = way(H, id, id), b = w && join(plus(H, w), todo, id); if (!b) return;
+    const keep = base.concat(a, w, b), on = join(H, todo); if (!on) return;
+    const all = base.concat(a, on), last = way(plus(have0, all), id, id) || [], temp = all.concat(last).filter((i) => keep.indexOf(i) < 0);
+    if (!best || keep.length < best.keep.length || (keep.length === best.keep.length && temp.length < best.temp.length)) best = { keep, temp, needs: need };
+  });
+  return best;
+}
+/** The names in a list of passives, small ones counted: "Shock Chance (2), Attribute". */
+function lockNames(ids, by) { const n = new Map(); ids.forEach((i) => { const k = (by.get(i) || {}).name || 'passive'; n.set(k, (n.get(k) || 0) + 1); }); return Array.from(n).map(([k, c]) => k + (c > 1 ? ' (' + c + ')' : '')).join(', '); }
 /** Where a passive change's points come from, when an older analysis only said it in words ("as you level", "levels 95 to 98"). */
 function pointsSource(u) {
   if (u && u.pay) return u.pay;
@@ -76,12 +115,13 @@ function tmPlan(rows, ups) {
   const idsIn = (s) => (String(s).match(/\b\d{4,5}\b/g) || []).map(Number).filter((n) => byId.has(n));
   // shortest route from the main tree (not through another weapon set's nodes) to a notable
   const pathTo = (target) => {
+    if (!lockOpen(target, (i) => taken.has(i))) { const p = lockPlan(adj, new Set(Array.from(core).filter((t) => !isAsc(t))), target, (n) => !setOf.has(n) && String((byId.get(n) || {}).kind) !== 'Class start', taken); return p ? p.keep : []; }
     const prev = new Map(), q = [];
     core.forEach((t) => { if (!isAsc(t)) { prev.set(t, null); q.push(t); } });
     for (let k = 0; k < q.length; k++) {
       const cur = q[k];
       if (cur === target) break;
-      (adj.get(cur) || []).forEach((nb) => { if (!prev.has(nb)) { prev.set(nb, cur); q.push(nb); } });
+      (adj.get(cur) || []).forEach((nb) => { if (!prev.has(nb) && lockOpen(nb, (i) => taken.has(i))) { prev.set(nb, cur); q.push(nb); } });
     }
     if (!prev.has(target)) return [];
     const out = [];
@@ -95,7 +135,7 @@ function tmPlan(rows, ups) {
   if (best <= 0) start = null;
   const reach = (have) => {
     const seen = new Set([start]), q = [start];
-    for (let k = 0; k < q.length; k++) (adj.get(q[k]) || []).forEach((nb) => { if (have.has(nb) && !seen.has(nb)) { seen.add(nb); q.push(nb); } });
+    for (let k = 0; k < q.length; k++) (adj.get(q[k]) || []).forEach((nb) => { if (have.has(nb) && !seen.has(nb) && lockOpen(nb, (i) => have.has(i) || (isAsc(i) && taken.has(i)))) { seen.add(nb); q.push(nb); } });
     return seen;
   };
   // main-tree adds that only connect through a weapon set's nodes: those set nodes have to move to the main tree
@@ -162,7 +202,7 @@ function tmPlan(rows, ups) {
     const need = a.length + mv.size;
     if (need > d.length && !(N && (N.from_levels || N.from_free)) && !pointsSource(u)) { items.push({ name, add: a.length, drop: d.length, move: Array.from(mv.values()), how, unpaid: need - d.length }); return; }
     a.forEach((n) => add.add(n)); d.forEach((n) => drop.add(n)); mv.forEach((s, n) => move.set(n, s));
-    items.push({ name, add: a.length, drop: d.length, move: Array.from(mv.values()), how, checked: start != null, go: a.concat(Array.from(mv.keys()), d) });
+    items.push({ name, add: a.length, drop: d.length, temp: (N && N.temp) || [], move: Array.from(mv.values()), how, checked: start != null, go: a.concat(Array.from(mv.keys()), d) });
   });
   const out = { add, drop, move, items, rows: null };
   out.rows = (add.size || drop.size || move.size) ? rows.map((r) => {
@@ -193,7 +233,7 @@ dash.draw('tm_plan_msg', (el) => {
       const b = make('button', 'tm-change' + (x.add ? '' : ' tm-gone')); b.type = 'button';
       const p = pic(x.name, 'px-s', null, 'node');
       if (p) b.append(p); else { const d = make('i', 'tm-dot'); d.style.background = TM_COL[x.add ? 'add' : 'drop']; b.append(d); }
-      b.append(make('b', null, x.name), make('span', null, [x.add ? 'take ' + pts(x.add) : '', x.drop ? 'drop ' + x.drop : '', moveWord(x.move)].filter(Boolean).join(', ') || 'not on the map'));
+      b.append(make('b', null, x.name), make('span', null, [x.add ? 'take ' + pts(x.add) : '', x.drop ? 'drop ' + x.drop : '', moveWord(x.move), x.temp.length ? 'plus ' + x.temp.length + ' on the way in' : ''].filter(Boolean).join(', ') || 'not on the map'));
       if (x.go.length) {
         b.setAttribute('aria-label', b.textContent + '. Show it on the map');
         b.addEventListener('click', () => { TM.view = 'tree'; TM.show = 'all'; TM.cmd = 'near'; TM.near = x.go; tmSync(); tmDraw(); });
@@ -205,6 +245,7 @@ dash.draw('tm_plan_msg', (el) => {
   say([ok.some((x) => x.move && x.move.length) ? 'A moved node is one a weapon set has now that the main tree needs for the new path: it costs a main-tree point and gives that weapon set a point back.' : ''].concat(
     bad.map((x) => x.name + ' is left out: dropping its nodes would cut ' + x.cut + ' of your passives off from your class start' + (x.cutSet ? ' in ' + setWord(x.cutSet) : '') + ', so it cannot be right.'),
     unpaid.map((x) => x.name + ' is left out: it takes ' + x.unpaid + ' more point' + (x.unpaid === 1 ? '' : 's') + ' than it gives up' + (x.move && x.move.length ? ' (counting the nodes it moves out of a weapon set)' : '') + ' and the analysis did not say where they come from. Analyse again.'),
+    ok.filter((x) => x.temp.length).map((x) => 'To open ' + x.name + ', take ' + lockNames(x.temp, new Map(rows.map((r) => [Number(r.id), r]))) + ' as well, then refund ' + (x.temp.length === 1 ? 'it' : 'them') + ': once it is open, it is the path.'),
     P.items.some((x) => x.how === 'path') ? 'Where the upgrade list names no nodes, the route is the shortest path on the map from your main tree, so check it in Path of Building before you respec.' : '').filter(Boolean).join(' '));
 });
 dash.draw('tm_rec_n', (el) => { const r = rowsOf('c_treemap'), n = r ? tmPlan(r, rowsOf('c_upgrades') || []).items.filter((x) => !x.cut && !x.unpaid).length : 0; el.textContent = n ? String(n) : ''; });

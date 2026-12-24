@@ -1,7 +1,7 @@
 {
- "version": "2026.12.25.6",
+ "version": "2026.12.25.7",
  "date": "25 Dec 2026",
- "notes": "Items you copy in game now go straight in Your item on the Crafting page, with the full plan ready when you tab back. Following a plan step by step? Copying the item after each orb records the step. Free slots are filled first: before an alloy or Perfect Essence, before reforging other mods, and before you sell. The scroll wheel zooms the trees, and a wide window gets a layout made for it: buttons and tabs on the left, pages at full width. Mods with two lines are read right whichever line comes first. Bones are used straight on a full item, without an Annulment first, and Sell or Craft only shows once planning is done.",
+ "notes": "Items you copy in game now go straight in Your item on the Crafting page, with the full plan ready when you tab back. Following a plan step by step? Copying the item after each orb records the step. Free slots are filled first: before an alloy or Perfect Essence, before reforging other mods, and before you sell. The scroll wheel zooms the trees, and a wide window gets a layout made for it: buttons and tabs on the left, pages at full width. Mods with two lines are read right whichever line comes first. Bones are used straight on a full item, without an Annulment first, and Sell or Craft only shows once planning is done. Locked passives such as Aspect of the Sisters are now suggested when they are worth it, counting only the points left after you refund the way in. The tree knows them too. Life now counts for far more than mana when crafting.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

@@ -121,13 +121,13 @@ function lvStart(rows) {
   [[37084, 58815]].forEach(([p, q]) => [[p, q], [q, p]].forEach(([u, v]) => { const l = adj.get(u); if (l && l.indexOf(v) >= 0) l.splice(l.indexOf(v), 1); }));
   [[50084, 61525], [50986, 59779], [44871, 54447], [3936, 47175], [13828, 50459], [50459, 56651], [44683, 52980], [38646, 47175], [4739, 54447], [10364, 44683], [13855, 61525]].forEach(([p, q]) => { if (by.has(p) && by.has(q) && (adj.get(p) || []).indexOf(q) < 0) { link(p, q); link(q, p); } });
   let best = 0; by.forEach((r, id) => { if (String(r.kind) !== 'Class start') return; const n = (adj.get(id) || []).filter((x) => by.get(x).taken).length; if (n > best) { best = n; G.start = id; } });
-  G.core = new Set(); G.sets = new Map();
+  G.core = new Set(); G.sets = new Map(); G.asc = new Set(rows.filter((r) => Number(r.asc) === 1 && r.taken).map((r) => Number(r.id)));
   by.forEach((r, id) => { if (r.taken === 'core') G.core.add(id); else if (r.taken) G.sets.set(id, String(r.taken)); });
   lvStart.c = G; return G;
 }
 function lvReach(G, have) {
   const seen = new Set([G.start]), q = [G.start];
-  for (let i = 0; i < q.length; i++) (G.adj.get(q[i]) || []).forEach((n) => { if (have.has(n) && !seen.has(n)) { seen.add(n); q.push(n); } });
+  for (let i = 0; i < q.length; i++) (G.adj.get(q[i]) || []).forEach((n) => { if (have.has(n) && !seen.has(n) && lockOpen(n, (i) => have.has(i) || G.asc.has(i))) { seen.add(n); q.push(n); } });
   return seen;
 }
 // everything that falls off when a passive is dropped, itself included
@@ -185,8 +185,8 @@ function lvEval(L, S, rows) {
   return { r, n, warn, tot, info, pts };
 }
 function lvDist(G, L, id) {
-  if (!G.dist) { G.dist = new Map(); const q = Array.from(G.core); q.forEach((i) => G.dist.set(i, 0)); for (let i = 0; i < q.length; i++) (G.adj.get(q[i]) || []).forEach((m) => { if (!G.dist.has(m)) { G.dist.set(m, G.dist.get(q[i]) + 1); q.push(m); } }); }
-  return G.dist.has(id) ? G.dist.get(id) : 99;
+  if (!G.dist) { G.dist = new Map(); const q = Array.from(G.core); q.forEach((i) => G.dist.set(i, 0)); for (let i = 0; i < q.length; i++) (G.adj.get(q[i]) || []).forEach((m) => { if (!G.dist.has(m) && lockOpen(m, (n) => G.core.has(n) || G.asc.has(n))) { G.dist.set(m, G.dist.get(q[i]) + 1); q.push(m); } }); }
+  const d = G.dist.has(id) ? G.dist.get(id) : 99; return L.add && L.add[id] ? Math.min(d, L.reach) : d;   // measured, so it is not too far
 }
 
 /* ---------- 3. what is real and what is only being tried ---------- */
@@ -351,9 +351,14 @@ window.liveNode = (id, asc) => {
     } else if (G.core.has(id)) { const g = lvGroup(G, id); g.forEach((i) => { S.drop.add(i); }); lvPrune(G, S); lvTreeMsg = g.size > 1 ? (r.name || 'That passive') + ' takes ' + (g.size - 1) + ' more with it.' : ''; }
     else if (S.add.has(id)) { S.add.delete(id); lvPrune(G, S); }
     else {
-      const have = new Set(Array.from(G.core).filter((i) => !S.drop.has(i)).concat(Array.from(S.add))), path = lvPath(G, have, id, (n) => !G.sets.has(n) && String(G.by.get(n).kind) !== 'Class start');
-      if (!path.length) { lvTreeMsg = 'No path to ' + (r.name || 'that passive') + ' from your core passives.'; return; }
+      const core = new Set(Array.from(G.core).filter((i) => !S.drop.has(i))), have = new Set(Array.from(core).concat(Array.from(S.add))), nm = r.name || 'that passive', path = lvWay(G, have, id);
+      if (!path.length) { lvTreeMsg = lockNeeds(id) ? nm + ' stays locked until you have ' + lvLockWord(G, id) + '.' : 'No path to ' + nm + ' from your core passives.'; return; }
       path.forEach((i) => { if (S.drop.has(i)) S.drop.delete(i); else S.add.add(i); });
+      if (lockNeeds(id)) {   // it is open now: the small passives that only led to the ones it needs can go
+        const w = lvWay(G, core, id) && G.way, full = () => new Set(Array.from(core).concat(Array.from(S.add))), was = w ? w.temp.filter((i) => S.add.has(i)) : [], out = [];
+        was.forEach((i) => { const h = full(), a = lvReach(G, h); h.delete(i); const b = lvReach(G, h); if (Array.from(a).every((n) => n === i || was.indexOf(n) >= 0 || b.has(n))) { S.add.delete(i); out.push(i); } }); lvPrune(G, S);
+        lvTreeMsg = out.length ? nm + ' is the path now, so ' + lockNames(out, G.by) + ' can be refunded: taken out of the count.' : (nm + ' opens with ' + lvLockWord(G, id) + '. ' + lvWayWord(G, w)).trim();
+      }
     }
     Array.from(S.ups).forEach((k) => { const u = L.ups[k]; if (u && u.add && !u.add.every((i) => S.add.has(i))) S.ups.delete(k); });
   });
@@ -361,9 +366,17 @@ window.liveNode = (id, asc) => {
 };
 function lvPath(G, have, id, ok) {
   const prev = new Map(), q = []; have.forEach((i) => { if (!G.sets.has(i)) { prev.set(i, null); q.push(i); } });
-  for (let k = 0; k < q.length && !prev.has(id); k++) (G.adj.get(q[k]) || []).forEach((n) => { if (!prev.has(n) && ok(n)) { prev.set(n, q[k]); q.push(n); } });
+  for (let k = 0; k < q.length && !prev.has(id); k++) (G.adj.get(q[k]) || []).forEach((n) => { if (!prev.has(n) && ok(n) && lockOpen(n, (i) => have.has(i) || G.asc.has(i))) { prev.set(n, q[k]); q.push(n); } });
   const out = []; if (!prev.has(id)) return out; for (let c = id; c != null && !have.has(c); c = prev.get(c)) out.push(c); return out;
 }
+// the passives to end up with for one you want: a locked one brings what opens it, and G.way says what to refund on the way
+function lvWay(G, have, id) {
+  const ok = (n) => !G.sets.has(n) && String(G.by.get(n).kind) !== 'Class start'; G.way = null;
+  if (lockOpen(id, (i) => have.has(i) || G.asc.has(i))) return lvPath(G, have, id, ok);
+  G.way = lockPlan(G.adj, have, id, ok, G.asc); return G.way ? G.way.keep : [];
+}
+const lvLockWord = (G, id) => (lockNeeds(id) || []).map((i) => (G.by.get(i) || {}).name || 'an ascendancy passive (The Unseen Path)').join(', ');
+const lvWayWord = (G, w) => w && w.temp.length ? 'To open it you also take ' + lockNames(w.temp, G.by) + ' on the way in, then refund ' + (w.temp.length === 1 ? 'it' : 'them') + ': once it is open, it is the path. So you need ' + aqN(w.temp.length, 'more point') + ' for a moment.' : '';
 function lvPrune(G, S) { // passives being taken that no longer connect
   const seen = lvReach(G, new Set(Array.from(G.core).filter((i) => !S.drop.has(i)).concat(Array.from(S.add)))); Array.from(S.add).forEach((i) => { if (!seen.has(i)) S.add.delete(i); });
 }
@@ -373,6 +386,7 @@ window.liveNodeText = (id, taken) => {
   if (taken === 'core' || taken === 'drop') { const e = L.drop && L.drop[id]; return e ? (taken === 'drop' ? 'Dropped: ' : 'Dropping it, with anything hanging off it: ') + lvGain(e) : ''; }
   if (taken && taken !== 'add') return '';
   const e = L.add[id], rows = lvRows(); if (e) return 'On its own: ' + lvGain(e);
+  if (rows && lockNeeds(id)) { const G = lvStart(rows), S = lvTrial(L), h = new Set(Array.from(G.core).filter((i) => !S.drop.has(i)).concat(Array.from(S.add))); if (!lockOpen(id, (i) => h.has(i) || G.asc.has(i))) { const p = lvWay(G, h, id); return p.length ? aqN(p.length, 'point') + ' with what opens it' + (G.way.temp.length ? ', and ' + G.way.temp.length + ' more on the way in to refund after' : '') : 'Can\u2019t be opened from your tree'; } }
   return rows && lvDist(lvStart(rows), L, id) <= L.reach ? 'On its own: PoB shows no change' : 'Too far away to have been measured';
 };
 dash.draw('try_treemsg', (el) => {
@@ -812,15 +826,15 @@ function aqPassive(e) {
     return { say: 'You have **' + r.name + '**.' + (x ? x.some(Boolean) ? ' Dropping it costs ' + lvGain(x).replace(/-/g, '\u2212') + (g.size > 1 ? ', counting the ' + aqN(g.size - 1, 'passive') + ' that would go with it' : '') + ', and frees ' + aqN(g.size, 'point') + '.' : ' PoB shows no change without it. That can mean it has a condition PoB can\u2019t check, so look at what it says before you drop it.' : ''), notes: [eff].concat(men), acts: [show], next: ['What can I drop from my tree?'], ref: { t: 'pass', e } };
   }
   if (up) { const a = aqUpgrade(up); a.notes = [eff].concat(a.notes); a.acts.push(show); a.next = ['What can I drop from my tree?', 'Where do my next points go?']; return a; }
-  const have = new Set(G.core), path = lvPath(G, have, e.id, (n) => !G.sets.has(n) && String(G.by.get(n).kind) !== 'Class start'), far = !L || !L.add || lvDist(G, L, e.id) > L.reach;
-  if (!path.length) return { say: '**' + r.name + '** can\u2019t be reached from your tree.', notes: [eff], acts: [show] };
+  const have = new Set(G.core), path = lvWay(G, have, e.id), way = G.way, far = !L || !L.add || lvDist(G, L, e.id) > L.reach;
+  if (!path.length) return { say: '**' + r.name + '** ' + (lockNeeds(e.id) ? 'stays locked until you have ' + lvLockWord(G, e.id) + ', and your tree can\u2019t get there.' : 'can\u2019t be reached from your tree.'), notes: [eff], acts: [show] };
   const S = lvEmpty(); path.forEach((i) => S.add.add(i)); const v = far ? null : lvEval(L, S, rows).r, left = L ? L.points : null, short = left == null ? 0 : path.length - left, pay = left == null ? '' : short <= 0 ? 'You have ' + left + ' left from levelling to 100, so it fits.' : (left ? 'You only have ' + left + ' left before level 100, so ' : 'You have no levels left to pay for it, so ') + short + ' must come from dropping something else.', free = short > 0 && short <= 8 ? aqFree(short, path) : [];
-  return { say: '**' + r.name + '** is ' + aqN(path.length, 'point') + ' away.' + (v ? v.every((x) => Math.abs(x - 1) < 5e-4) ? ' PoB shows no change from it, which can mean it has a condition PoB can\u2019t check.' : ' The path is worth **' + (lvGain(v.map((x) => Math.round((x - 1) * 1e4)))) + '**.' : ' That\u2019s too far for the analysis to have measured it.'), notes: [eff, pay && '**Points:** ' + pay + (free.length ? ' Cheapest to free: ' + aqList(free.map((f) => f.name + ' (' + aqN(f.n, 'point') + ', ' + f.g + ')')) + '.' : '')].concat(men).filter(Boolean),
+  return { say: '**' + r.name + '** is ' + aqN(path.length, 'point') + ' away.' + (v ? v.every((x) => Math.abs(x - 1) < 5e-4) ? ' PoB shows no change from it, which can mean it has a condition PoB can\u2019t check.' : ' The path is worth **' + (lvGain(v.map((x) => Math.round((x - 1) * 1e4)))) + '**.' : ' That\u2019s too far for the analysis to have measured it.'), notes: [eff, way ? 'It opens with ' + lvLockWord(G, e.id) + '. ' + lvWayWord(G, way) : '', pay && '**Points:** ' + pay + (free.length ? ' Cheapest to free: ' + aqList(free.map((f) => f.name + ' (' + aqN(f.n, 'point') + ', ' + f.g + ')')) + '.' : '')].concat(men).filter(Boolean),
     acts: (far ? [] : [['Try it', () => { lvEdit((T) => path.forEach((i) => T.add.add(i))); if (aqSmall()) askOpen(false); selectTab('tree'); document.querySelectorAll('[data-tmplan="try"]').forEach((b) => b.click()); tmGoTo(e.id, false); }]]).concat([show]), next: ['What can I drop from my tree?', 'Where do my next points go?'], ref: { t: 'pass', e } };
 }
 function aqWorth(e) { // a passive's gain and points, for comparing two
   const L = lvData(), G = lvStart(lvRows()), r = G.by.get(e.id) || {}, x = r.taken ? (L && L.drop && L.drop[e.id]) : null, n = r.taken ? lvGroup(G, e.id).size : 0; if (r.taken) return { t: 'you have it, ' + aqN(n, 'point'), g: x ? aqLoss(x) : '' };
-  const p = lvPath(G, new Set(G.core), e.id, (k) => !G.sets.has(k) && String(G.by.get(k).kind) !== 'Class start'), up = (rowsOf('c_upgrades') || []).find((d) => isTreeUp(d) && d.nodes && (d.nodes.add || []).indexOf(e.id) >= 0), k = (up && up.nodes.add.length) || p.length || 99;
+  const p = lvWay(G, new Set(G.core), e.id), up = (rowsOf('c_upgrades') || []).find((d) => isTreeUp(d) && d.nodes && (d.nodes.add || []).indexOf(e.id) >= 0), k = (up && up.nodes.add.length) || p.length || 99;
   const pt = aqN(k, 'point') + (L && k > L.points ? ', and you have ' + L.points + ' left' : ''); if (up) return { t: pt, g: aqGain(up) };
   if (!L || !L.add || !p.length || lvDist(G, L, e.id) > L.reach) return { t: p.length ? aqN(k, 'point') + ', too far to have been measured' : 'can\u2019t be reached', g: '' };
   const S = lvEmpty(); p.forEach((i) => S.add.add(i)); const v = lvEval(L, S, lvRows()).r.map((y) => Math.round((y - 1) * 1e4)); return { t: pt, g: lvGain(v) };

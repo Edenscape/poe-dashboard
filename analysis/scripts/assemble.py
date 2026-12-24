@@ -89,6 +89,7 @@ for i, r in enumerate(P['rows'], 1):
     pt = (M.get('points') or {}).get(r.get('key'))
     if pt:
         row['nodes'] = {'add': pt['alloc'], 'drop': pt['dealloc']}
+        if r.get('temp'): row['nodes']['temp'] = r['temp']   # taken on the way to a locked passive and refunded once it is open
         bits = []
         if pt.get('dealloc'): bits.append('dropping ' + ', '.join(pt.get('drop_names') or map(str, pt['dealloc'])))
         if pt.get('from_levels'): bits.append('%d point%s from levelling (level %s to %s)' % (pt['from_levels'], '' if pt['from_levels'] == 1 else 's', *pt['levels'])); row['nodes']['from_levels'] = pt['from_levels']
@@ -221,6 +222,12 @@ detail['coverage'] = COV
 if a.whatif: detail['whatif'] = json.load(open(a.whatif, encoding='utf-8'))
 if a.conditions: detail['conditions'] = json.load(open(a.conditions, encoding='utf-8'))  # conditions.py: which combat conditions the build makes
 if a.live: detail['live'] = json.load(open(a.live, encoding='utf-8'))  # live.py: what each part is worth on its own
+if a.live:  # shock is not in the live engine's numbers: a row that keeps a boss shocked longer gets its own part of that here too
+    was, own_ = 0.0, {k: (s.get('shocked') or [0, 0, 0])[2] for k, s in alone.items()}
+    for k in order: now = (steps[k].get('shocked') or [0, 0, was])[2]; own_[k] = ((1 + now / 100) / (1 + was / 100) - 1) * 100; was = now
+    for i, r in enumerate(P['rows'], 1):
+        u, f_ = (detail['live'].get('ups') or {}).get(str(i)), own_.get(r.get('key')) or 0
+        if u and u.get('r') and abs(f_) >= .2: u['r'][0] = round(((1 + u['r'][0] / 1e4) * (1 + f_ / 100) - 1) * 1e4)
 if a.live:  # with: a step worth something else once the step before it is in (a belt after the boots that cover its resistance)
     rk = {r.get('key'): str(i) for i, r in enumerate(P.get('rows') or [], 1)}; was, wk = B, None
     for k in order:

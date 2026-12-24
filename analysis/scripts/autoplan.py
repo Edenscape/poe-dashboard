@@ -15,9 +15,10 @@ is not there in a real fight. Such picks are shown as options with that warning,
 Rules of the player (SKILL.md) kept here: every passive says what pays for it; overcapped resistance is never waste; Spirit,
 attribute, movement speed and needed resistance lines are never replaced; a line that Path of Building scores at nothing is
 called that, not useless; gear caps are shares of the budget, never prices."""
-import argparse, glob, html, json, os, re, subprocess, sys, time
+import argparse, collections, glob, html, json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.path.dirname(HERE); sys.path.insert(0, HERE)
+import treepath
 import timelog
 ap = argparse.ArgumentParser()
 for k in ('--ahead', '--request', '--out'): ap.add_argument(k, required=True)
@@ -260,10 +261,7 @@ gems()
 # ---------- passives: what to take, and which leaves of the tree could pay for it ----------
 spec = [int(i) for i in (re.search(r'<Spec [^>]*? nodes="([^"]*)"', X) or re.search(r'()', '')).group(1).split(',') if i]
 wset = {int(i) for ids in re.findall(r'<WeaponSet\d[^>]*? nodes="([^"]*)"', X) for i in ids.split(',') if i}
-main = set(spec) - wset; ADJ = {}
-for k, v in TR.items():
-    for c in (v.get('connections') or []) if isinstance(v, dict) else []:
-        a_, b_ = int(k), c['id']; ADJ.setdefault(a_, set()).add(b_); ADJ.setdefault(b_, set()).add(a_)
+main = set(spec) - wset; TP = treepath.Tree(TR); ADJ = TP.adj; TEXT = treepath.skill_text(treepath.main_skill(X, G)); LOCKCAP = 12
 node = lambda i: TR.get(str(i)) or {}
 nname = lambda i: node(i).get('name') or str(i)
 plain = lambda i: not (nname(i) in ROOTS or node(i).get('ascendancyName') or node(i).get('isFreeAllocate') or node(i).get('isJewelSocket') or node(i).get('classesStart') or node(i).get('isAscendancyStart') or node(i).get('isKeystone'))
@@ -276,10 +274,28 @@ def passives():
         c = 0
         for u in J(f).get('upgrades') or []:
             ids = u.get('path_node_ids') or []
-            if not ids or not reach(ids) or u['name'] in seen or len(ids) > 7 or c >= top: continue
+            if not ids or not reach(ids) or u['name'] in seen or len(ids) > 7 or c >= top or any(not TP.open(i, set(spec)) for i in ids): continue   # never through a passive that is still locked
             seen.add(u['name']); c += 1
             META['node_' + str(u['node_id'])] = dict(key='node_' + str(u['node_id']), kind='passive', name=u['name'], ids=ids, stats=u['stats'], side=k)
 passives()
+LOCKED = []   # keys of the locked passives, best version still to be picked
+def locked():
+    """what poe2brain's search never offers: passives that open once others are taken (the small ones on the way in can go afterwards),
+    and notables whose line Path of Building cannot read for this skill"""
+    now = set(spec); mine = {n for m in META.values() if m['kind'] == 'passive' for n in m['ids']}
+    for i in sorted(TP.lock):
+        if i in now or node(i).get('ascendancyName'): continue
+        u = TP.unlock(main, i) if not TP.open(i, now) else None; ids = u['keep'] if u else TP.path(main, i, extra={i}) if TP.open(i, now) else None
+        if not ids or len(ids) > LOCKCAP or not node(i).get('isNotable') or not reach(ids): continue
+        nd = [n for n in (u['needs'] if u else []) + [i] if n in ids]; k = 'lock_%d' % i; LOCKED.append(k)
+        META[k] = dict(key=k, kind='passive', name=nname(i), ids=ids, temp=(u or {}).get('temp') or [], needs=[n for n in nd if n != i], node=i, side='dps',
+                       stats=[s for n in nd for s in node(n).get('stats') or []])
+    for i in sorted(TP.n):
+        s = node(i).get('stats') or []
+        if i in now or i in mine or i in TP.lock or not node(i).get('isNotable') or node(i).get('ascendancyName') or not any(treepath.readable(l, TEXT) for x_ in s for l in str(x_).split('\n')): continue
+        ids = TP.path(main, i)
+        if ids and len(ids) <= 7 and reach(ids): META['node_%d' % i] = dict(key='node_%d' % i, kind='passive', name=nname(i), ids=ids, stats=s, side='dps')
+locked()
 def leaves():
     """chains at the tree's ends, up to 4 nodes, that can go without cutting anything off"""
     out = []; deg = lambda i, gone: len([n for n in ADJ.get(i, ()) if n in main and n not in gone])
@@ -291,12 +307,31 @@ def leaves():
             if len(nx) != 1 or not plain(nx[0]) or deg(nx[0], gone) != 1: break
             cur = nx[0]; chain.append(cur); gone.add(cur)
         out.append(chain)
-    return out[:16]
+    # and the ones inside a loop: small passives the tree holds together without, such as an old way in to a locked passive
+    st = TP.start(set(spec)); ws_ = [main | {int(i) for i in ids.split(',') if i} for ids in re.findall(r'<WeaponSet\d[^>]*? nodes="([^"]*)"', X)] or [main]; full = [TP.reach(w, st) for w in ws_]; loops = []
+    for i in sorted(main):
+        if plain(i) and not node(i).get('isNotable') and deg(i, ()) > 1 and all(TP.reach(w - {i}, st) >= f - {i} for w, f in zip(ws_, full)): loops.append([i])
+    return out[:16] + loops[:8]
 PN = [m for m in META.values() if m['kind'] == 'passive']
+def swaps():
+    """Brutality halves elemental damage, so a passive that adds some is measured with it swapped too"""
+    cur = [c['name'] for c in SG.get('current_support_impacts') or []]; old = next((c for c in cur if re.search(r'Brutality', c)), None)
+    M_ = [m for m in PN if re.search(r'Extra (Fire|Cold|Lightning) Damage|Elemental Damage', ' '.join(treepath.lines_for(m['stats'], TEXT)))]
+    if not old or old in ROOTS or not M_: return []
+    names = [n for n in ['Heightened Charges'] * bool(re.search(r'Charge', TEXT)) + ['Rapid Attacks II', 'Elemental Armament II'] if n not in cur and not any(c.split(' ')[0] == n.split(' ')[0] for c in cur)]
+    r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, 'gemxml.py')] + names, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    try: xm = json.loads(r.stdout[r.stdout.index('{'):])
+    except ValueError: return []
+    return [(m, old, n, xm[n]) for m in M_ for n in names if xm.get(n)]
 NEEDPAY = [m for m in PN if len(m['ids']) > LV]
 CH = leaves() if PN else []
 for m in PN:
     if len(m['ids']) <= LV: steps_all.append({'key': m['key'], 'alloc': m['ids'], 'points_from': 'levels'})
+ALT = {}
+for m, old_, new_, xml_ in swaps():   # measured beside the plain version; the better one stays
+    k = m['key'] + '+' + re.sub(r'\W+', '_', new_.lower()); META[k] = dict(m, key=k, swap=[old_, new_], xml=xml_); ALT.setdefault(m['key'], []).append(k); PN.append(META[k])
+    if len(m['ids']) <= LV: steps_all.append({'key': k, 'alloc': m['ids'], 'points_from': 'levels', 'gem_swap': [old_, new_], 'gem_xml': xml_})
+    else: NEEDPAY.append(META[k])
 for n, ch in enumerate(CH): steps_all.append({'key': 'drop_%d' % n, 'dealloc': ch}); META['drop_%d' % n] = dict(key='drop_%d' % n, kind='drop', ids=ch)
 rs = J('respec_dps').get('improved') or {}
 if rs.get('added') and rs.get('removed') and len(rs['added']) <= len(rs['removed']): add('respec', {'alloc': rs['added'], 'dealloc': rs['removed']}, kind='respec', ids=rs['added'], drop=rs['removed'], name=', '.join(dict.fromkeys(map(nname, rs['added']))))
@@ -394,11 +429,14 @@ def pay(m, taken=()):
 more = []
 for m in NEEDPAY:
     gone = pay(m)
-    if gone: m['drop'] = gone; more.append({'key': m['key'], 'alloc': m['ids'], 'dealloc': gone})
+    if gone: m['drop'] = gone; more.append(dict({'key': m['key'], 'alloc': m['ids'], 'dealloc': gone}, **({'gem_swap': m['swap'], 'gem_xml': m['xml']} if m.get('swap') else {})))
 if more:
     for r in measure({'skill_group': G, 'steps': [], 'alone': more}, 'auto2')['alone']:
         if 'error' not in r: RES[r['key']] = r
     E.update({e['key']: e for e in more})
+for k, alts in ALT.items():
+    L_ = sorted((a for a in [k] + alts if a in RES), key=lambda a: -score(RES[a]))
+    for a in L_[1:]: RES.pop(a)
 # a strong unique that opens a resistance: cover it on another piece, and measure the two together
 miss_of = lambda u: [b.split()[0] for b in RES[u].get('breaks') or [] if b.endswith(' res')]
 strong = [u for u in sorted((k for k in RES if META[k]['kind'] == 'unique' and (RES[k].get('dps_pct') or 0) >= 6 and RES[k].get('breaks')), key=lambda k: -RES[k]['dps_pct']) if len(miss_of(u)) == len(RES[u]['breaks']) <= 2][:3]
@@ -465,6 +503,10 @@ def points():
     for k in kinds('passive', 'respec'):
         m = META[k]; ids = set(m['ids']); dr = set(m.get('drop') or [])
         if SHAKY(k) or ids & taken or dr & paid or ids & paid or dr & taken: continue
+        if m.get('swap'):   # it brings its own support swap: a gem step for the same socket gives way when it is worth less
+            same_ = [g for g in plan_gem if META[g]['old'] == m['swap'][0] or META[g]['name'] == m['swap'][1]]
+            if any(val(g) > val(k) for g in same_): continue
+            for g in same_: plan_gem.remove(g)
         if not dr:
             if len(ids) > room: continue
             room -= len(ids)
@@ -475,7 +517,7 @@ def points():
 steps, taken, paid = points(); again = []
 for k in [k for k in kinds('passive') if k not in steps and not META[k].get('drop') and val(k) >= 3 and not set(META[k]['ids']) & taken][:3]:   # strong, but the levels are used up: respec into it instead
     gone = pay(META[k], taken | paid)
-    if gone: again.append(({'key': k, 'alloc': META[k]['ids'], 'dealloc': gone}, gone)); paid = paid | set(gone)
+    if gone: again.append((dict({q_: v for q_, v in E[k].items() if q_ != 'points_from'}, dealloc=gone), gone)); paid = paid | set(gone)
 if again:
     for (e, gone), q in zip(again, measure({'skill_group': G, 'steps': [], 'alone': [e for e, _ in again]}, 'auto_pay')['alone']):
         if 'error' not in q and score(q) >= max(1.5, .5 * val(e['key'])): RES[e['key']], E[e['key']], META[e['key']]['drop'] = q, e, gone
@@ -551,13 +593,34 @@ def rarer(P):   # said on the row when a commoner mod was taken over one that ga
 fits = lambda r: 'boss' if FOCUS == 'boss' and (r.get('ehp_pct') or 0) < 1 else 'both'
 say = lambda r: ' and '.join(x for x in ('{dps} boss DPS' if abs(r.get('dps_pct') or 0) >= .1 else '', '{ehp} EHP' if abs(r.get('ehp_pct') or 0) >= .1 else '') if x) or 'no measurable change'
 money = lambda v: 'less than 0.1' if v < .1 else ('%.1f' % v if v < 10 else '%.0f' % v)
-statline = lambda s: '; '.join(s)[:220]
+def statline(s):   # lines that only differ in the damage type read as one
+    out, el = [], r'Fire|Cold|Lightning|Chaos|Physical'
+    for l in (l for x_ in s for l in str(x_).split('\n')):
+        q = re.findall(r'\b(%s)\b' % el, l); t = re.sub(r'\b(%s)\b' % el, '\0', l, count=1) if len(q) == 1 else l; o = next((o for o in out if o[0] == t and q), None)
+        if o: o[1] += q
+        else: out.append([t, q])
+    w = lambda q: q[0] if len(q) == 1 else ', '.join(q[:-1]) + ' and ' + q[-1]
+    t = '; '.join(a.replace('\0', w(q)) if '\0' in a else a for a, q in out); return t if len(t) <= 330 else t[:330].rsplit('; ', 1)[0]
 need = lambda b: (lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1])([{'str': 'Strength', 'dex': 'Dexterity', 'int': 'Intelligence', 'spirit': 'Spirit'}.get(x, x.replace(' res', ' resistance')) for x in b])
 CONDITIONAL = 'Path of Building counts its full bonus, which only works under a condition. Check that your build really meets it in a fight before you buy.'
 upsay = lambda k: (lambda r: ' and '.join(x for x in ('%+.0f%% boss DPS' % r['dps_pct'] if (r.get('dps_pct') or 0) >= 1 else '', '%+.0f%% EHP' % r['ehp_pct'] if (r.get('ehp_pct') or 0) >= 1 else '') if x))(RES.get(k) or {})
 UTIL = [k for k in RES if META[k]['kind'] == 'util' and (not META[k].get('up') or val(META[k]['up']) >= 3)]
 UTIL = sorted((k for k in UTIL if not META[k].get('up')), key=lambda k: k) + sorted((k for k in UTIL if META[k].get('up')), key=lambda k: -val(META[k]['up']))[:1]   # one unique charm at most
 _s = set(); UTIL = [k for k in UTIL if not (META[k]['slot'] in _s or _s.add(META[k]['slot']))][:4]
+def locked_words(o, m, r):
+    """how to take a locked passive: what opens it, what to refund afterwards, and what else belongs in the same change"""
+    say_ = lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1]; t = []; q = m.get('temp') or []
+    if m.get('needs'):
+        t.append('%s stays locked until you have %s.' % (m['name'], say_(list(dict.fromkeys(map(nname, m['needs']))))))
+        if q:
+            t.append('Take the %d small passives that lead to them as well (%s), then refund those: once it is open, %s is the path.' % (len(q), say_(['%s (%d)' % (n, c) if c > 1 else n for n, c in collections.Counter(map(nname, q)).items()]), m['name']))
+            o['temp'] = q; o['tradeoff'] += ' You need %d more point%s for a moment on the way in, so refund that many elsewhere first and put them back after.' % (len(q), '' if len(q) == 1 else 's')
+        o['why'] = 'Path of Building\'s own search does not offer passives that have to be unlocked, so this was worked out and measured on its own.'
+    if m.get('swap'): t.append('Swap %s for %s in the same go: %s halves elemental damage.' % (m['swap'][0], m['swap'][1], m['swap'][0]))
+    h = (RES.get(m['key']) or r).get('shocked')   # its own part, not what the steps before it did
+    if h and h[1] - h[0] >= 10: t.append('Your hits would keep a boss shocked about %d%% of the time, against %d%% now, and that part of the gain is an estimate.' % (h[1], h[0]))
+    if any(treepath.readable(l, TEXT) for s in m.get('stats') or [] for l in str(s).split('\n')): t.append('Path of Building cannot read some of these lines, so their effect was put in by hand to measure it.')
+    o['detail'] = (o['detail'] + ' ' + ' '.join(t)).strip()
 def util_row(k):
     m = META[k]; f = m['f']; o = {'key': k, 'fits': 'both', 'do_now': False, 'slot': m['slot'], 'cost': 'Cheap', 'cap': 1, 'evidence': 'Measured as if it were up all the time, price from poe.ninja' if m.get('up') else 'From the game\'s own item data, not measured'}; put = (' in place of ' + m['had']) if m.get('had') else ''
     each = 'It lasts %g seconds before any bonus, and a full one has %d use%s before it needs more charges' % (f['secs'], int(f['max'] // f['use']) if f['use'] else 1, '' if f['use'] and f['max'] // f['use'] == 1 else 's')
@@ -585,6 +648,7 @@ def row(k):
                  detail='%s. %s.' % ((statline(m['stats']) if m.get('stats') else 'Moves %d points' % n).rstrip('.'), say(r)[0].upper() + say(r)[1:] if not say(r).startswith('{') else say(r)),
                  why=('One of the best %s gains per point your tree can still reach.' % ('damage' if m.get('side') == 'dps' else 'defence')) if m['kind'] == 'passive' else 'The optimiser found these points do more here than where they are now.',
                  tradeoff=('You give up %s. Path of Building may not count everything those do, such as area, movement or ailments, so read them first.' % dn) if dr else 'It uses points from levelling, so other passives wait.')
+        if m.get('needs') or m.get('temp') or m.get('swap') or (RES.get(k) or {}).get('shocked') or treepath.lines_for(m.get('stats'), TEXT) != [l for s in m.get('stats') or [] for l in str(s).split('\n')]: locked_words(o, m, r)
     elif m['kind'] == 'gem' and not m['old']:
         before = [g for g in steps if META[g]['kind'] == 'gem' and not META[g]['old']]; n = 1 + len(SG.get('current_support_impacts') or []) + (before.index(k) if k in before else 0); orb = {3: 'a Lesser Jeweller\'s Orb', 4: 'a Greater Jeweller\'s Orb', 5: 'a Perfect Jeweller\'s Orb'}.get(n)
         o.update(upgrade='Add ' + m['name'], slot=load_.get('main_skill') or 'Main skill', cost='Free' if n < 5 else 'Gear', do_now=st and n < 4, ladder='+ ' + m['name'], detail=say(r) + '.',
@@ -719,7 +783,9 @@ if A.plan_only: sys.exit(0)
 
 # ---------- the same measuring and assembling as a Claude run ----------
 stage('Measuring the plan', 3); t = time.time(); FT = time.time() - T0
-json.dump([dict({k: E[o['key']][k] for k in ('slot', 'replace', 'item', 'alloc', 'dealloc') if k in E[o['key']]}, rank=i) for i, o in enumerate(rows, 1) if o['key'] in steps and META[o['key']]['kind'] in ('gear', 'unique', 'passive')], open(os.path.join(D, 'spec.json'), 'w'))
+SPOT = next((s for s in ('Ring 1', 'Ring 2', 'Amulet', 'Belt', 'Boots', 'Gloves') if s in ITEMS), None)
+json.dump([dict({k: E[o['key']][k] for k in ('slot', 'replace', 'item', 'alloc', 'dealloc') if k in E[o['key']]}, rank=i, **({'mods': treepath.beyond(TP, X, TEXT, E[o['key']]['alloc'], E[o['key']].get('dealloc')), 'spot': SPOT} if E[o['key']].get('alloc') else {}))
+           for i, o in enumerate(rows, 1) if o['key'] in steps and META[o['key']]['kind'] in ('gear', 'unique', 'passive') and not META[o['key']].get('swap')], open(os.path.join(D, 'spec.json'), 'w'))
 json.dump([{'name': 'Pinnacle boss', 'note': 'Enemy set to a Pinnacle boss, everything else as analysed', 'set': {'enemyIsBoss': 'Pinnacle'}},
            {'name': 'Nothing assumed', 'note': 'Every bonus a boss fight may not allow switched off', 'set': dict({k: (False if CFG.get(k) is True or k.startswith(('use', 'banner', 'condition')) else None) for k in stripped if k != 'enemyIsBoss'}, enemyIsBoss='Pinnacle')}], open(os.path.join(D, 'presets.json'), 'w'))
 opt = os.path.join(KIT, 'configopts.json'); s = lambda n: os.path.join(HERE, n); py = [sys.executable, '-X', 'utf8']
