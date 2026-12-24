@@ -61,7 +61,7 @@ Your job is what rules cannot do:
 
 - read the build and say whether the picks suit how it plays; drop or move the ones that do not, and say why in `tradeoff`;
 - check what top players of the same skill and ascendancy take (`references/top-trees.md`);
-- look at what the app does not judge: charms and flasks, the other skills' supports, auras, jewels and the other weapon sets;
+- look at what the app does not judge, or only by simple rules: how your charms and flasks play in a real fight, the other skills' supports, auras, jewels and the other weapon sets;
 - check that no pick loses something the numbers count on (a condition's source, a resistance, an attribute);
 - rewrite the headline, summary, findings and each row you keep in your own words, and say in `basis_extra` that you went over
   the app's plan and what you changed.

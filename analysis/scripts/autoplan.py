@@ -7,6 +7,8 @@ It picks candidates from what the modules measured, measures every one of them o
 that gain, stacks the best into a plan, and writes the rows from fixed wording. Then the same scripts as always make the result:
 measure_all.py, assemble.py, postfix.py, finish.py. No number here is made up: a gain is always Path of Building's.
 
+Charms and flasks are judged too, but only do something while they last: what one does then is said in words, never added to the numbers.
+
 What it cannot do, and says so: judge how a build plays, read what top players take, or know when a bonus Path of Building counts
 is not there in a real fight. Such picks are shown as options with that warning, never as part of the plan.
 
@@ -299,6 +301,76 @@ for n, ch in enumerate(CH): steps_all.append({'key': 'drop_%d' % n, 'dealloc': c
 rs = J('respec_dps').get('improved') or {}
 if rs.get('added') and rs.get('removed') and len(rs['added']) <= len(rs['removed']): add('respec', {'alloc': rs['added'], 'dealloc': rs['removed']}, kind='respec', ids=rs['added'], drop=rs['removed'], name=', '.join(dict.fromkeys(map(nname, rs['added']))))
 
+# ---------- charms and flasks ----------
+# They only do something while they last, so what one gives is measured as if it were up and always said that way: it never counts
+# toward the plan's numbers. What Path of Building cannot score (an ailment stopped, life recovered) is judged from the game's own data.
+FL = {}
+for m in re.finditer(r'name = "([^"]+)",\s*type = "(Charm|Flask)",(.*?)\n\}', rd(os.path.join(POB, 'Bases', 'flask.lua')) if os.path.exists(os.path.join(POB, 'Bases', 'flask.lua')) else '', re.S):
+    b = m.group(3); n_ = lambda k: float((re.search(r'\b%s = ([\d.]+)' % k, b) or (0, 0))[1])
+    FL[m.group(1)] = {'type': m.group(2), 'when': (re.search(r'implicit = "Used when ([^"]*)"', b) or ('', ''))[1], 'buff': (re.search(r'buff = \{ "([^"]*)"', b) or ('', ''))[1], 'life': n_('life'), 'mana': n_('mana'), 'secs': n_('duration'), 'use': n_('chargesUsed'), 'max': n_('chargesMax'), 'req': n_('level')}
+GUARD = sorted(((int(l), t) for t, l in re.findall(r'"(Also grants \([\d-]+\) Guard)".*?level = (\d+)', rd(os.path.join(POB, 'ModCharm.lua')) if os.path.exists(os.path.join(POB, 'ModCharm.lua')) else '')), reverse=True)
+fbase = lambda it: max((n for n in FL if n in it['base'] or n in it['name']), key=len, default=None)
+UPS, FSEEN = {}, {}   # worn slot -> the key it was measured under while up; slot -> what is known about it
+CHARM_FOR = [('Thawing Charm', 'Freeze', 'froze', 'A Freeze leaves you standing still in front of whatever froze you'), ('Stone Charm', 'Stun', 'stun', 'A Stun stops you mid-fight, often just before the next hit'),
+             ('Silver Charm', 'Slows', 'slow', 'Slows are common in maps and in boss fights'), ('Staunching Charm', 'Bleeding', 'bleed', 'Bleeding keeps hurting while you move'), ('Grounding Charm', 'Shock', 'shock', 'Shock makes every hit on you bigger')]
+def immune(what):
+    """what on the build already stops it for good (not a charm), or ''"""
+    rx = re.compile({'Freeze': r'(immune to freeze|cannot be frozen)', 'Stun': r'cannot be (light )?stunned', 'Slows': r'unaffected by slows', 'Bleeding': r'(immune to bleeding|bleeding cannot be inflicted on you)', 'Shock': r'(immune to shock|cannot be shocked)', 'Ignite': r'(immune to ignite|cannot be ignited)', 'Poison': r'(immune to poison|cannot be poisoned)'}.get(what, r'$^') + r'(?! (while|if|when|during|for|unless))', re.I)
+    for sl, it in ITEMS.items():
+        if not re.match(r'(Charm|Flask)', sl) and any(rx.search(re.sub(r'\{[^}]*\}', '', l)) for l in it['lines']): return it['name']
+    return next((nname(i) for i in main if any(rx.search(t) for t in node(i).get('stats') or [])), '')
+def rolled(l):
+    """the number on a worn line: Path of Building writes the range and where in it the roll sits"""
+    at_ = re.search(r'\{range:([\d.]+)\}', l); t = re.sub(r'\{[^}]*\}', '', l); return (nums(mid(t, float(at_.group(1)) if at_ else .5)) or [0])[0]
+def charm_slots():
+    b = ITEMS.get('Belt'); n = 0
+    if b:
+        m = re.search(r'Has (\d) Charm Slots?', '\n'.join(b['lines'])) or re.search(r'^Charm Slots: (\d)', '\n'.join(b['lines']), re.M); n = int(m.group(1)) if m else 1
+        if '+1 Charm Slot' in html.unescape(X): n += 1
+    return min(3, max([n] + [int(s[-1]) for s in ITEMS if re.match(r'Charm [1-3]$', s)]))
+def guard(top=1):
+    L = [t for l, t in GUARD if l <= TOP]; return mid(L[min(top, len(L) - 1)]) if L else None
+def charms():
+    host = next((s for s in ('Ring 1', 'Ring 2', 'Amulet', 'Belt', 'Boots', 'Gloves', 'Helmet', 'Body Armour') if s in ITEMS and ITEMS[s]['rarity'] in ('RARE', 'MAGIC')), None)
+    last = next((html.unescape(l) for l in reversed(ITEMS[host]['lines']) if re.search(r'\d', l) and not re.match(r'[A-Z][A-Za-z ]+: ', l)), None) if host else None
+    during = lambda L: [re.sub(r'^Grants (?=Onslaught)', '', re.sub(r',? ?during (its |the )?effect$', '', re.sub(r'\{[^}]*\}', '', l), flags=re.I)).strip() for l in L if re.search(r'during (its |the )?effect$', l, re.I)]
+    def up(key, mods):   # the effect as a stat on an item that is worn: Path of Building's own switch for charms does nothing in this engine
+        if last and mods: add(key, {'slot': host, 'replace': [[last, last + '\n' + '\n'.join(mods)]]}, kind='up'); return key
+    worn = {s: ITEMS[s] for s in ITEMS if re.match(r'(Charm [1-3]|Flask [12])$', s)}
+    for s, it in worn.items():
+        b = fbase(it); f = FL.get(b)
+        if not f: continue
+        mods = during(html.unescape(l) for l in it['lines']) + ([f['buff']] if 'Resistance' in f['buff'] else [])
+        g = next((rolled(l) for l in it['lines'] if re.search(r'Also grants .*Guard', l)), 0); FSEEN[s] = {'base': b, 'f': f, 'guard': g, 'plain': it['rarity'] == 'NORMAL'}
+        UPS[s] = up('up_' + s.replace(' ', '').lower(), mods)
+    n = charm_slots(); have = {FSEEN[s]['base'] for s in FSEEN}; open_ = ['Charm %d' % i for i in range(1, n + 1) if 'Charm %d' % i not in worn]; rows_ = 0
+    dead = [(s, w, immune(w)) for s in FSEEN for b, w, *_ in CHARM_FOR + [('Dousing Charm', 'Ignite'), ('Antidote Charm', 'Poison')] if FSEEN[s]['base'] == b and ITEMS[s]['rarity'] != 'UNIQUE' and immune(w)]
+    for s, w, by in dead: FSEEN[s]['dead'] = (w, by)
+    # a slot with nothing in it, or a charm for something that cannot happen to you: the most useful trigger you do not cover yet
+    for s in open_ + [d[0] for d in dead]:
+        pick = next((c for c in CHARM_FOR if c[0] not in have and FL.get(c[0]) and FL[c[0]]['req'] <= (LEVEL or 100) and not immune(c[1])), None)
+        if not pick or rows_ >= 2: break
+        have.add(pick[0]); rows_ += 1; g = guard(); f = FL[pick[0]]
+        add('util_' + s.replace(' ', '').lower(), {'slot': s, 'item': 'Rarity: MAGIC\n%s\nImplicits: 1\nUsed when %s%s' % (pick[0], f['when'], '\n' + g if g else '')}, kind='util', slot=s, name=pick[0], what=pick[1], text=pick[3], guard=g, f=f, had=ITEMS[s]['name'] if s in worn else '', dead=FSEEN.get(s, {}).get('dead'))
+    # flasks: the best base the level allows, or one where there is none
+    for kind, sl in (('life', 'Flask 1'), ('mana', 'Flask 2')):
+        mine = [s for s in FSEEN if FSEEN[s]['f'][kind]]; best = max((b for b, f in FL.items() if f['type'] == 'Flask' and f[kind] and f['req'] <= (LEVEL or 100) and b.endswith('Flask') and kind.title() in b), key=lambda b: FL[b][kind], default=None)
+        if not best: continue
+        s = mine[0] if mine else sl
+        if mine and (ITEMS[s]['rarity'] == 'UNIQUE' or FSEEN[s]['f'][kind] >= .85 * FL[best][kind]): FSEEN[s]['top'] = FSEEN[s]['base'] == best; continue
+        if not mine and (sl in worn or kind == 'mana' and load_.get('mana_sustainable') is not False): continue   # a mana flask is only advice when Mana runs dry
+        add('util_' + kind, {'slot': s, 'item': 'Rarity: MAGIC\n%s' % best}, kind='util', slot=s, name=best, flask=kind, f=FL[best], was=FSEEN[s] if mine else None, had=ITEMS[s]['name'] if mine else '')
+    # unique charms with an effect Path of Building can score while it is up
+    for name, t in UTEXT.items():
+        L = t.split('\n'); b = L[1].strip() if len(L) > 1 else ''; pr = (UP.get(name) or {}).get('div')
+        if FL.get(b, {}).get('type') != 'Charm' or pr is None or not BUD or pr > BUD * .3 or FL[b]['req'] > (LEVEL or 100) or any(i['name'] == name for i in worn.values()): continue
+        k = up('up_' + re.sub(r'\W+', '_', name.lower()), during(l for l in L if not re.match(r'\{variant', l)))
+        if not k: continue
+        same = next((s for s in FSEEN if FSEEN[s]['base'] == b and ITEMS[s]['rarity'] != 'UNIQUE'), None)   # the same base keeps the trigger you already rely on
+        s = same or (open_[-1] if open_ else None)
+        if s: add('charm_' + re.sub(r'\W+', '_', name.lower()), {'slot': s, 'item': 'Rarity: UNIQUE\n' + t}, kind='util', slot=s, name=name, price=pr, f=FL[b], up=k, had=ITEMS[s]['name'] if s in worn else '')
+charms()
+
 # ---------- measure every candidate on the boss setup ----------
 def measure(plan, out):
     pj, mj = os.path.join(D, out + '_plan.json'), os.path.join(D, out + '.json'); json.dump(plan, open(pj, 'w', encoding='utf-8'), ensure_ascii=False)
@@ -359,7 +431,7 @@ for u in strong:
     if any('error' in r for r in q) or q[-1].get('breaks'): continue
     RES[u] = dict(q[-1], dps_pct=(q[-1]['sus'] / BASE['sus'] - 1) * 100, ehp_pct=(q[-1]['ehp'] / BASE['ehp'] - 1) * 100); META[u]['with'] = cv
     for k, r in zip(cv, q): RES[k] = r; META[k]['cover'] = u
-good = FIX + [k for k in RES if META[k].get('tier') not in ('cover', 'fix') and not k.startswith('drop_') and score(RES[k]) >= 1 and (RES[k].get('dps_pct') or 0) > -5 and (RES[k].get('ehp_pct') or 0) > -30 and max(RES[k].get('dps_pct') or 0, RES[k].get('ehp_pct') or 0) >= 1]
+good = FIX + [k for k in RES if META[k]['kind'] not in ('up', 'util') and META[k].get('tier') not in ('cover', 'fix') and not k.startswith('drop_') and score(RES[k]) >= 1 and (RES[k].get('dps_pct') or 0) > -5 and (RES[k].get('ehp_pct') or 0) > -30 and max(RES[k].get('dps_pct') or 0, RES[k].get('ehp_pct') or 0) >= 1]
 val = lambda k: score(RES[k])
 # the cheap version of a piece is only worth a row beside a better one when it still does something for it, and the tank one when it differs
 for k in list(good):
@@ -482,6 +554,27 @@ money = lambda v: 'less than 0.1' if v < .1 else ('%.1f' % v if v < 10 else '%.0
 statline = lambda s: '; '.join(s)[:220]
 need = lambda b: (lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1])([{'str': 'Strength', 'dex': 'Dexterity', 'int': 'Intelligence', 'spirit': 'Spirit'}.get(x, x.replace(' res', ' resistance')) for x in b])
 CONDITIONAL = 'Path of Building counts its full bonus, which only works under a condition. Check that your build really meets it in a fight before you buy.'
+upsay = lambda k: (lambda r: ' and '.join(x for x in ('%+.0f%% boss DPS' % r['dps_pct'] if (r.get('dps_pct') or 0) >= 1 else '', '%+.0f%% EHP' % r['ehp_pct'] if (r.get('ehp_pct') or 0) >= 1 else '') if x))(RES.get(k) or {})
+UTIL = [k for k in RES if META[k]['kind'] == 'util' and (not META[k].get('up') or val(META[k]['up']) >= 3)]
+UTIL = sorted((k for k in UTIL if not META[k].get('up')), key=lambda k: k) + sorted((k for k in UTIL if META[k].get('up')), key=lambda k: -val(META[k]['up']))[:1]   # one unique charm at most
+_s = set(); UTIL = [k for k in UTIL if not (META[k]['slot'] in _s or _s.add(META[k]['slot']))][:4]
+def util_row(k):
+    m = META[k]; f = m['f']; o = {'key': k, 'fits': 'both', 'do_now': False, 'slot': m['slot'], 'cost': 'Cheap', 'cap': 1, 'evidence': 'Measured as if it were up all the time, price from poe.ninja' if m.get('up') else 'From the game\'s own item data, not measured'}; put = (' in place of ' + m['had']) if m.get('had') else ''
+    each = 'It lasts %g seconds before any bonus, and a full one has %d use%s before it needs more charges' % (f['secs'], int(f['max'] // f['use']) if f['use'] else 1, '' if f['use'] and f['max'] // f['use'] == 1 else 's')
+    if m.get('flask'):
+        w = m.get('was'); amount = '%g %s over %g seconds' % (f[m['flask']], m['flask'].title(), f['secs'])
+        o.update(upgrade=m['name'] + put, ladder='+ ' + m['name'], detail='It recovers %s%s.' % (amount, ', against %g over %g now' % (w['f'][m['flask']], w['f']['secs']) if w else ''), links=[{'label': m['name'], 'base': m['name'], 'stats': []}],
+                 why='It is the best %s flask for your level.%s' % (m['flask'], '' if w else ' There is none in your Path of Building code.' + (' Your main skill uses Mana faster than it comes back.' if m['flask'] == 'mana' else '')), tradeoff='Path of Building does not count flasks, so there is no gain to show. ' + ('Your current one may have better mods: move up when you find one with extra charges or more recovery.' if w else 'If you do use one in game, only the code is missing it.'))
+    elif m.get('up'):
+        o.update(upgrade=m['name'] + put, ladder='+ ' + m['name'], cap=max(1, round(m['price'] * 1.3 + .4)), cost='Gear', links=[{'label': m['name'], 'unique': m['name'], 'cat': None, 'stats': []}],
+                 detail='While it is up: %s. That is not in the gain shown, because it is not up all the time. poe.ninja has it at %s div.' % (upsay(m['up']), money(m['price']) if m['price'] < .1 else 'about ' + money(m['price'])),
+                 why='Of the unique charms Path of Building can score, it does the most for your build while it lasts.', tradeoff='It only works when %s. %s.%s' % (f['when'], each, ' You lose the mods on your current one.' if m.get('had') else ''))
+    else:
+        o.update(upgrade=m['name'] + put, ladder='+ ' + m['name'], detail='It switches on by itself when %s, and stops it%s.' % (f['when'], '. One with a good Guard roll also takes about %d damage for you each time' % nums(m['guard'])[0] if m.get('guard') else ''),
+                 links=[{'label': m['name'] + (', %d+ Guard' % (nums(m['guard'])[0] * .8) if m.get('guard') else ''), 'base': m['name'], 'stats': [stat(*label(m['guard']), .8)] if m.get('guard') else []}],
+                 why=('You cannot be affected by %s anyway (%s), so %s never fires.' % (m['dead'][0], m['dead'][1], m['had']) if m.get('dead') else 'You have a charm slot with nothing in it.') + ' %s.' % m['text'],
+                 tradeoff='%s. Path of Building cannot score this, so there is no gain to show.%s' % (each, '' if m.get('had') else ' If you do wear one in game, only the code is missing it.'))
+    rows.append(o)
 rows = []
 def row(k):
     m, st = META[k], k in ST; r = ST.get(k) or RES[k]; o = {'key': k, 'fits': fits(r), 'do_now': False}; br = r.get('breaks') or []
@@ -529,14 +622,15 @@ for k in steps: row(k)
 rest = sorted((k for k in good if k not in steps), key=lambda k: -val(k)); per = {}
 for k in rest:
     g = META[k].get('slot') or META[k]['kind']
-    if per.get(g, 0) >= (3 if META[k]['kind'] in ('gem', 'passive', 'respec') else 2) or len(rows) >= 20: continue
+    if per.get(g, 0) >= (3 if META[k]['kind'] in ('gem', 'passive', 'respec') else 2) or len(rows) >= 20 - len(UTIL): continue
     if META[k]['kind'] == 'gem' and (RES[k].get('dps_pct') or 0) > 60: continue   # nothing honest gains that much from one socket
     per[g] = per.get(g, 0) + 1; row(k)
+for k in UTIL: util_row(k)
 
 # trade links: made by poe2brain's trade module, checked here so a stat it does not know is left out instead of stopping the run
 def link(l):
     def ask(stats):
-        c = [P2, 'trade', 'link', '--securable', '--max-price', str(l['cap']), '--currency', 'divine', '--json', '--full'] + (['--unique', l['unique']] if l.get('unique') else ['-c', l['cat']])
+        c = [P2, 'trade', 'link', '--securable', '--max-price', str(l['cap']), '--currency', 'divine', '--json', '--full'] + (['--unique', l['unique']] if l.get('unique') else ['--base', l['base'], '--rarity', 'magic'] if l.get('base') else ['-c', l['cat']])
         for s in stats: c += ['-s', s]
         r = subprocess.run(c, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
         try: u = json.loads(r.stdout).get('trade_url') or ''
@@ -561,12 +655,25 @@ for o in rows:
 at = {}
 for i, o in enumerate(rows, 1): at.setdefault(META[o['key']].get('slot') or ('gem' if META[o['key']]['kind'] == 'gem' else ''), i)
 CI = J('coverage_input'); cov = []
+def fnote(s):
+    """what a worn charm or flask is for, and what it does while it is up"""
+    z = FSEEN.get(s)
+    if not z: return 'Path of Building does not say what this one does, so it was not judged.'
+    f = z['f']; u = upsay(UPS.get(s)) if UPS.get(s) else ''
+    if f['type'] == 'Flask': return ('The best base for your level.' if z.get('top') else 'A unique flask: its effect was not measured.' if ITEMS[s]['rarity'] == 'UNIQUE' else 'Close to the best base for your level.') + ' Path of Building does not count what flasks recover.'
+    if z.get('dead'): return 'It never fires: you cannot be affected by %s anyway (%s).' % z['dead']
+    t = 'It fires when %s.' % f['when']
+    if u: t += ' While it is up: %s, which the numbers leave out.' % u
+    elif 'Resistance' in f['buff']: t += ' Your resistance is already at its cap, so it only helps when something lowers it.'
+    else: t += ' Path of Building cannot score that.'
+    return t + (' Each use also gives %d Guard.' % z['guard'] if z['guard'] else '') + (' It has no mods yet: an Orb of Transmutation and an Orb of Augmentation add them.' if z['plain'] else '')
+CI['slots'] = (CI.get('slots') or []) + [s for s in ['Charm %d' % i for i in range(1, charm_slots() + 1)] + ['Flask 1', 'Flask 2'] if s not in (CI.get('slots') or [])]
 for s in CI.get('slots') or []:
     it = ITEMS.get(s); area = 'Charms and flasks' if re.match(r'Charm|Flask', s) else 'Gear'; nm = it['name'] if it else 'Empty'
     n = at.get(s)
     if n: v, t = ('Upgrade' if rows[n - 1]['key'] in ST else 'Option'), 'See the upgrade list.'
-    elif not it: v, t = 'Empty', 'Nothing is in this slot.'
-    elif area != 'Gear': v, t = 'Keep', 'Only a Claude review looks at charms and flasks.'
+    elif not it: v, t = 'Empty', 'Nothing is in this slot in your Path of Building code.' if area != 'Gear' else 'Nothing is in this slot.'
+    elif area != 'Gear': v, t = 'Keep', fnote(s)
     elif s not in WORN: v, t = 'Keep', 'Used by another weapon set. Path of Building measures the main one, so it was not judged.'
     elif it['name'] in ROOTS: v, t = 'Keep', 'It gives you something these numbers count on: %s.' % ROOTS[it['name']].rstrip('?').lower()
     elif it['rarity'] == 'UNIQUE': v, t = 'Keep', 'No unique or rare measured clearly better here for your budget.'

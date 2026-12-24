@@ -864,6 +864,7 @@
           near(null); for (const m of C) near(m); O.sort((a, b) => b.lp - a.lp); O.length = Math.min(O.length, 2);
           O.push({ add: [], lp: -60, off: true, none: true });
         }
+        if (!O[O.length - 1].none) O.push({ add: [], lp: -60, off: true, none: true });   // two lines that cannot be on one item (two maximum Life mods): one is left unread, instead of no reading at all
         O.sort((a, b) => b.lp - a.lp); memo.set(key, O); return O;
       };
       let top = -Infinity; const found = new Map();
