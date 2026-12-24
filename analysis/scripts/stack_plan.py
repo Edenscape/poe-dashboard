@@ -52,7 +52,16 @@ def replace_lines(x, slot, pairs):
     return x[:m.start(2)] + body + x[m.end(2):]
 def whole_item(x, slot, text):
     '''another item in that slot (a unique, as Path of Building's own text): added to the build, worn in place of the old one'''
-    old = slot_item(x, slot); new = str(max(int(i) for i in re.findall(r'<Item id="(\d+)"', x)) + 1)
+    new = str(max([int(i) for i in re.findall(r'<Item id="(\d+)"', x)] or [0]) + 1)
+    try: old = slot_item(x, slot)
+    except SystemExit: old = None
+    if old in (None, '0') or not re.search(r'<Item id="%s"' % old, x):   # nothing is worn there yet
+        sid = re.search(r'<Items [^>]*activeItemSet="(\d+)"', x); at = re.search(r'<ItemSet [^>]*id="%s"[^>]*?>' % (sid.group(1) if sid else '1'), x) or re.search(r'<ItemSet [^>]*>', x)
+        if not at: raise SystemExit('no item set to put %s in' % slot)
+        x = x[:at.start()] + '<Item id="%s">\n%s\n</Item>' % (new, html.escape(text, quote=False)) + x[at.start():]
+        gone = [t for t in re.findall(r'<Slot [^>]*/>', x) if html.unescape((re.search(r'name="([^"]*)"', t) or [0, ''])[1]) == slot]
+        for t in gone: x = x.replace(t, re.sub(r'itemId="\d*"', 'itemId="%s"' % new, t) if 'itemId=' in t else t.replace('<Slot ', '<Slot itemId="%s" ' % new, 1), 1)
+        return x if gone else re.sub(r'(<ItemSet [^>]*id="%s"[^>]*?>)' % (sid.group(1) if sid else '1'), lambda m: m.group(1) + '<Slot name="%s" itemId="%s"/>' % (html.escape(slot), new), x, count=1)
     x = re.sub(r'(<Item id="%s"[^>]*>.*?</Item>)' % old, lambda m: m.group(1) + '\n<Item id="%s">\n%s\n</Item>' % (new, html.escape(text, quote=False)), x, count=1, flags=re.S)
     def wear(m): return m.group(0).replace('itemId="%s"' % old, 'itemId="%s"' % new) if html.unescape(re.search(r'name="([^"]*)"', m.group(0)).group(1)) == slot else m.group(0)
     return re.sub(r'<Slot [^>]*name="[^"]*"[^>]*>', wear, x)
@@ -67,6 +76,10 @@ def nodes(x, add=(), rem=()):
         keep = [i for i in w.group(2).split(',') if i and int(i) not in mv]
         return w.group(1) + ','.join(keep) + w.group(3)
     return re.sub(r'(<WeaponSet\d[^>]*? nodes=")([^"]*)(")', strip, x)
+def gem_add(x, new, gem_xml):
+    '''one more support in the main group, when it has a socket free'''
+    groups = re.findall(r'<Skill [^>]*>.*?</Skill>', x, re.S); g = groups[int(G) - 1] if G else next(s for s in groups if 'mainActiveSkill' in s)
+    return x.replace(g, g.replace('</Skill>', gem_xml + '</Skill>', 1), 1)
 def gem_swap(x, old, new, gem_xml=None):
     groups = re.findall(r'<Skill [^>]*>.*?</Skill>', x, re.S)
     g = groups[int(G) - 1] if G else next(s for s in groups if 'mainActiveSkill' in s)
@@ -78,6 +91,7 @@ def gem_swap(x, old, new, gem_xml=None):
         gem_xml = ng.group(0)
     return x.replace(g, g.replace(og.group(0), gem_xml, 1), 1)
 def apply(x, c):
+    if c.get('gem_add'): x = gem_add(x, c['gem_add'], c['gem_xml'])
     if c.get('gem_swap'): x = gem_swap(x, *c['gem_swap'], c.get('gem_xml'))
     if c.get('alloc') or c.get('dealloc'): x = nodes(x, c.get('alloc', []), c.get('dealloc', []))
     if c.get('item'): x = whole_item(x, c['slot'], c['item'])
