@@ -229,7 +229,7 @@
     }
     const EMPTY_POOL = { mods: [], ws: [], total: 0 };
     let stampN = 0; let blkStamp = new Int32Array(FAMN + 8), fmStamp = new Int32Array(FAMN + 8), fmVal = new Int16Array(FAMN + 8);
-    /** Groups load lazily, so the per-family scratch arrays grow with the family count (typed arrays drop out-of-range writes silently). */
+    /** Groups load lazily, so the per-family scratch arrays grow with the family count. */
     function growFamArrays() {
       if (blkStamp.length >= FAMN + 8) return;
       const n = FAMN + 64; blkStamp = new Int32Array(n); fmStamp = new Int32Array(n); fmVal = new Int16Array(n);
@@ -401,7 +401,7 @@
       }
       return out;
     }
-    /** Best mod to replace (the one that maximises the chance the fractured reveal lands in hitSet). Ties go to the lowest-level mod. */
+    /** Best mod to replace for a reveal in hitSet. Ties go to the lowest-level mod. */
     function forgeBest(state, floor, hitSet, keep) {
       let best = null;
       for (const i of forgeVictims(state, keep)) {
@@ -490,7 +490,7 @@
       if (!hit && echoes) { choices = draw3(); hit = choices.find(c => want && want.has(c.id)); }
       return hit || (fallback && choices.length ? fallback(choices) : choices[0]) || null;
     }
-    /** Nothing wanted was offered: the most useful option, then the one that blocks most junk. Never one from a wanted mod's group while another is offered. */
+    /** Nothing wanted was offered: the most useful, then the best blocker; one from a wanted mod's group last. */
     let USE = null; const USE_M = new Map(), useOfMod = (m, slug) => { if (!USE) return 0; const k = slug + '|' + m.id; let v = USE_M.get(k); if (v === undefined) { v = USE(m, slug); USE_M.set(k, v); } return v; };
     /** fn(mod, item type) => 0..1, how much use a mod is there. Set by the page. */
     function setUse(fn) { USE = fn; USE_M.clear(); }
@@ -643,11 +643,11 @@
         case 'desecration_bone': {
           if (op.slugs && !op.slugs.includes(state.slug)) return { state, ok: false, why: 'wrong item class' };
           if (n.mods.some(x => x.de)) return { state, ok: false, why: 'already desecrated' };
-          const [mp, ms] = maxSlots(n, 'rare'); const [pc, sc] = counts(n);
-          const full = n.mods.length >= mp + ms ||
-            (fl.side === PREFIX && pc >= mp) || (fl.side === SUFFIX && sc >= ms);
-          // desecration only adds a modifier: it never removes one, so it needs an open slot on the side it adds to
-          if (full) return { state, ok: false, why: 'no open slot (desecration adds a modifier and never removes one)' };
+          // no room for it: a random mod (of the omen's side) comes off first
+          if (boneFull(n, fl.side)) {
+            const rem = removableIdx(n, { side: fl.side }); if (!rem.length) return { state, ok: false, why: 'nothing to remove' };
+            n.mods.splice(rem[Math.floor(rng() * rem.length)], 1);
+          }
           const src = fl.boss ? 'desecrated' : 'desecrated_combined';
           const pool = eligiblePool(n, { source: src, side: fl.side, floor, boss: fl.boss });
           const sel = desecChoose(pool, rng, want, fl.echoes, cs => bestBlocker(n, cs, want));
@@ -910,7 +910,7 @@
       };
       const r = build(best); r.p = 1 / tot; r.alt = all[1] ? build(all[1]).mods : null; return r;
     }
-    /** The item text with every mod in its own block, as Ctrl+Alt+C writes it, so a step can take one off or put one on. drop = index in info.mods to leave out; crafted = index to mark as the essence mod (-1 = none). */
+    /** The item text as Ctrl+Alt+C writes it. drop = index in info.mods to leave out; crafted = index of the essence mod (-1 = none). */
     function blockText(text, info, drop, crafted) {
       const gone = new Map(); for (const x of info.mods) for (const l of new Set(x.raw || [])) gone.set(l, info.mods.filter(y => (y.raw || []).includes(l) && !y.merged).length || 1);
       const L = String(text || '').replace(/\r/g, '').split('\n');
@@ -992,19 +992,14 @@
         const clean = cleanMod(l);
         if (/unrevealed/i.test(clean)) { info.mods.push({ placeholder: true, m: null, de: true, fr: false, text: clean, raw: [l], parts: [clean], side: /prefix/i.test(clean) || (hh && hh.side === PREFIX) ? PREFIX : /suffix/i.test(clean) || (hh && hh.side === SUFFIX) ? SUFFIX : null }); i++; continue; }
         if (plain) { const k = normTemplate(clean); if (!clausesFor(info.slug).keys.has(k)) { if (clean.length > 3 && !/^[\W\d]*$/.test(clean)) { unparsed.push(clean); strange.push({ clean, l, si: cand[i].si }); } } else flat.push({ si: cand[i].si, key: k, vals: valuesOf(clean), fr: fractured, de: desec, cr: crafted, clean, raw: l, at: info.mods.length }); i++; continue; }
-        const key = normTemplate(clean); const cands = idx.get(key);
-        const bn = blockLen(i);
-        if (!cands) { if (bn) { info.mods.push(unknown(hh.side, cand.slice(i, i + bn).map(x => x.l), hh)); i += bn; continue; } if (clean.length > 3 && !/^[\W\d]*$/.test(clean)) unparsed.push(clean); i++; continue; }
-        const vals = valuesOf(clean); let bestM = null, bestD = Infinity, bestSpan = 1, bestRaw = 0;
+        const bn = blockLen(i), blk = bn > 1 ? cand.slice(i, i + bn) : null, tpl = x => normTemplate(cleanMod(x.l));
+        const cands = blk ? [...new Set(blk.flatMap(x => idx.get(tpl(x)) || []))] : idx.get(tpl(cand[i]));   // the game does not keep the data's line order
+        if (!cands || !cands.length) { if (bn) { info.mods.push(unknown(hh.side, cand.slice(i, i + bn).map(x => x.l), hh)); i += bn; continue; } if (clean.length > 3 && !/^[\W\d]*$/.test(clean)) unparsed.push(clean); i++; continue; }
+        let bestM = null, bestD = Infinity, bestL = null, bestSpan = 1, bestRaw = 0;
         for (const m of cands) {
-          const nCl = m._cl.length; let ok = true; let valsAll = vals.slice(); let span = 1;
-          if (nCl > 1) {
-            for (let k = 1; k < nCl; k++) {
-              const nx = cand[i + k]; if (!nx || normTemplate(cleanMod(nx.l)) !== m._cl[k].t) { ok = false; break; }
-              valsAll = valsAll.concat(valuesOf(nx.l)); span++;
-            }
-          }
-          if (!ok) continue;
+          const nCl = m._cl.length, left = blk ? blk.slice() : cand.slice(i, i + nCl), L = [];
+          for (const c of m._cl) { const j = blk ? left.findIndex(x => tpl(x) === c.t) : left[0] && tpl(left[0]) === c.t ? 0 : -1; if (j < 0) break; L.push(left.splice(j, 1)[0]); }
+          if (L.length < nCl) continue; const valsAll = L.flatMap(x => valuesOf(cleanMod(x.l)));
           const allRanges = m._cl.flatMap(c => c.r);
           let d = distance(valsAll, allRanges); const raw = d;
           if (bn && nCl !== bn) d += 2;   // the heading says how many lines the mod has
@@ -1013,17 +1008,17 @@
           if (desec && m.p !== 'desecrated') d += 3; if (!desec && m.p === 'desecrated') d += 3; if (!fractured && m.p === 'blood') d += 3;
           if (m.p === 'perfect_essence') d += 1.5; if (m.p === 'essence') d += 0.01; if (m.p === 'normal' && !tagEligible(m, baseTags)) d += 0.005;   // the one-hand and two-hand versions can roll the same numbers
 
-          if (d < bestD - 1e-9 || (Math.abs(d - bestD) < 1e-9 && m.p === 'normal')) { bestD = d; bestM = m; bestSpan = span; bestRaw = raw; }
+          if (d < bestD - 1e-9 || (Math.abs(d - bestD) < 1e-9 && m.p === 'normal')) { bestD = d; bestM = m; bestSpan = nCl; bestL = L.concat(blk ? left : []); bestRaw = raw; }
         }
-        if (bn && (!bestM || (bestM._cl.length !== bn && bestRaw > 0.02))) { info.mods.push(unknown(hh.side, cand.slice(i, i + bn).map(x => x.l), hh)); i += bn; continue; }
+        if (bn && (!bestM || (bestM._cl.length !== bn && (bestRaw > 0.02 || bestM.side !== hh.side)))) { info.mods.push(unknown(hh.side, cand.slice(i, i + bn).map(x => x.l), hh)); i += bn; continue; }
         if (!bestM) { unparsed.push(clean); i++; continue; }
         if (bn) bestSpan = bn;
         if (bestRaw > 0.25) warnings.push(`"${clean}" is outside the known roll range; matched to ${bestM.txt.split(/\n|;/)[0]} (tier ${bestM.tier}).`);
         // prefer the 'normal' twin of an essence-pool row so family/tier info is canonical
-        let mm = bestM; const own = cand.slice(i, i + bestSpan).map(x => cleanMod(x.l));
+        let mm = bestM; const own = bestL.map(x => cleanMod(x.l));
         if (mm.p === 'essence') { const tw = (G[info.slug].byId.get(mm.id) || []).find(r => r.p === 'normal'); if (tw) mm = tw; }
         // a mod that only essences or alloys can give is one, tagged or not (a fractured one may have been reforged since)
-        info.mods.push({ m: mm, fr: fractured, de: desec || mm.p === 'desecrated', cr: crafted || (!fractured && (mm.p === 'essence' || (mm.p === 'perfect_essence' && bestD < 1.75))), text: own.join(' / '), parts: own, raw: cand.slice(i, i + bestSpan).map(x => x.l) });
+        info.mods.push({ m: mm, fr: fractured, de: desec || mm.p === 'desecrated', cr: crafted || (!fractured && (mm.p === 'essence' || (mm.p === 'perfect_essence' && bestD < 1.75))), text: own.join(' / '), parts: own, raw: bestL.map(x => x.l) });
         i += bestSpan;
       }
       if (flat.length) {
@@ -1161,6 +1156,8 @@
     /** The side with no missing target on it, when all of them are on the other one. */
     function blockSide(miss) { const p = miss.some(t => t.side === PREFIX), s = miss.some(t => t.side === SUFFIX); return p && !s ? SUFFIX : s && !p ? PREFIX : null; }
     function missingTargets(state, targets) { return targets.filter(t => !targetSatisfied(state, t)); }
+    const boneFull = (s, sd) => { const o = openOn(s); return sd ? o[sd] <= 0 : o.prefix <= 0 && o.suffix <= 0; };
+    const necroNeeded = (s, sd) => addOmenNeeded(s, sd) || (boneFull(s, sd) && removeOmenNeeded(s, sd));
     function openOn(state) { const [mp, ms] = maxSlots(state, 'rare'); const [pc, sc] = counts(state); return { prefix: mp - pc, suffix: ms - sc }; }
 
     /** Strategy descriptor. params:
@@ -1207,7 +1204,7 @@
     function strategyName(p, np, U) {
       return strategyParts(p, np, U).map(x => x.op + (x.omens.length ? ' + ' + x.omens.join(' + ') : '') + (x.note ? ' (' + x.note + ')' : '')).join(' → ');
     }
-    /** Does a route avoid everything the user left out? ex = {omens, desec, forge, essence, fracture}. A reveal of an unrevealed mod cannot be skipped. */
+    /** Does a route avoid everything the user left out (ex)? A reveal cannot be skipped. */
     function allowedRoute(p, ex) {
       if (!ex) return true;
       const d = p.desec && !p.desec.reveal ? p.desec : null;
@@ -1258,7 +1255,7 @@
           const open = openOn(state);
           let dm = pool.filter(t => ctx.inDesecPool.get(t) && (state.rarity !== 'rare' || open[t.side] > 0));
           if (!dm.length) dm = pool.filter(t => ctx.inDesecPool.get(t));
-          if (p.desec.sided) out.necro = sidesOf(dm).filter(sd => addOmenNeeded(state, sd)).map(sd => sideOmen('necro', sd));
+          if (p.desec.sided) out.necro = sidesOf(dm).filter(sd => necroNeeded(state, sd)).map(sd => sideOmen('necro', sd));
           if (p.desec.boss) { out.boss = BOSS_OMEN[p.desec.boss]; out.bossTargets = pool.filter(t => t.desecOnly); }
           out.light = !!p.desec.reset;
         }
@@ -1294,11 +1291,13 @@
         state.mods.some(x => targets.some(t => t.ids.has(x.m.id)))) return { op: 'Fracturing Orb', omens: [] };
       // desecration prelude: any missing target can be offered in the Well of Souls pick-of-three
       if (p.desec && !p.desec.reveal && !state.mods.some(x => x.de)) {
-        const dm = miss.filter(t => open[t.side] > 0 && ctx.inDesecPool.get(t));
+        // no room: the bone takes a random mod off, so only with junk there
+        const over = (p.fix === 'annul' || ctx.full) && (p.desec.sided || boneFull(state)), junky = sd => state.mods.some(x => !x.fr && x.m.side === sd && !targets.some(t => t.ids.has(x.m.id)));
+        const dm = miss.filter(t => (open[t.side] > 0 || (over && junky(t.side))) && ctx.inDesecPool.get(t));
         if (dm.length) {
           const t = dm[0]; const sd = t.side;
           const omens = [];
-          if (p.desec.sided && addOmenNeeded(state, sd)) omens.push(sideOmen('necro', sd));
+          if (p.desec.sided && necroNeeded(state, sd)) omens.push(sideOmen('necro', sd));
           if (p.desec.boss) omens.push(BOSS_OMEN[p.desec.boss]);
           if (p.desec.echoes) omens.push(OM.echoes);
           return { op: p.desec.bone, omens };
@@ -1510,7 +1509,7 @@
           }
         }
       }
-      // Blocking routes: only when everything missing is on one side, the other side has room and the better orbs cost enough to be worth steering
+      // Blocking routes: only when all that is missing is on one side and the other has room
       const off = state.rarity === 'rare' ? blockSide(missingTargets(state, targets)) : targets.length ? blockSide(targets) : null;
       if (off && (state.rarity !== 'rare' || openOn(state)[off] > 0) && P(sideOmen('exalt', off)) != null) {
         for (const o of openers) for (const t of [1, 2]) for (const [fix, tc] of [['none', 0], ['chaos', 0], ['chaos', 1]]) for (const desec of desecOptions) {
@@ -1601,7 +1600,7 @@
         inDesecPool.set(t, inD || inN);           // the combined normal + desecrated pool can offer it
         t.desecOnly = inD && !inN;
       }
-      return { targets, want: wantSet(targets), desecIds, inDesecPool, missIds: s => wantSet(missingTargets(s, targets)) };
+      return { targets, full: state.rarity === 'rare' && boneFull(state), want: wantSet(targets), desecIds, inDesecPool, missIds: s => wantSet(missingTargets(s, targets)) };
     }
 
     /** Generator: yields progress fractions, returns {ranked, evaluated}. opts (all values in Exalted unless *Div):
@@ -1678,7 +1677,7 @@
           results.sort((a, b) => a.prelim - b.prelim);
         }
       }
-      // Routes that made the same moves are one craft here ("bone, essence, exalts" is just "essence" on a full item): keep the plainest.
+      // Routes that made the same moves are one craft here: keep the plainest.
       { const by = new Map(), size = r => strategyParts(r.p).reduce((s, x) => s + 1 + x.omens.length, 0);
         for (const r of results) { if (r.prelim === Infinity) continue; const k = useKey(r.used) + (r.p.forgeAll ? ' | all marked' : ''), o = by.get(k); r.size = size(r); if (!o || r.size < o.size) by.set(k, r); }
         const only = new Set(by.values()); for (let i = results.length - 1; i >= 0; i--) if (results[i].prelim !== Infinity && !only.has(results[i])) results.splice(i, 1); }
@@ -1743,7 +1742,7 @@
       for (const r of ranked) delete r.sim;
       // a route whose omen is never needed on this item reads the same as the plain one: keep the better of the two
       { const seenT = new Set(); for (let i = 0; i < ranked.length; i++) { if (seenT.has(ranked[i].title)) { ranked.splice(i, 1); i--; } else seenT.add(ranked[i].title); } }
-      // The best routes that need something with no price, unless a priced one is as likely and costs no more even with that left out
+      // The best routes that need something with no price, unless a priced one is as good
       const unpriced = [];
       if (opts.unpriced) {
         const id = q => JSON.stringify(Object.assign({}, q, { name: 0 })), had = new Set(all.map(id)), hadV = new Set(variants.map(id)), best = new Map();
@@ -2016,7 +2015,7 @@
         if (!out.options.some(o => o.kind === 'blood')) out.blocked.blood = 'no Bloodvial has a mod that fits on it.';
       }
 
-      // Desecration: needs an open slot, so a full item is annulled first
+      // Desecration: on a full item the bone itself takes a random mod off
       const bones = bonesFor(state.slug).filter(usable);
       const de = state.mods.find(x => x.de);
       const echo = !ex.omens && P(OM.echoes) != null ? [[], [OM.echoes]] : [[]];
@@ -2028,8 +2027,8 @@
         else if (ex.omens) out.blocked.desec = 'it already has a desecrated modifier, and clearing it needs Omen of Light.';
         else for (const b of bones) run('desec', [{ op: 'Orb of Annulment', omens: [OM.light] }, { op: b.name, omens: [] }]);
       } else if (open > 0) { for (const b of bones) for (const e of echo) run('desec', [{ op: b.name, omens: e }]); }
-      else if (!canAnnul) out.blocked.desec = 'no open slot, and nothing unwanted that could be removed to make one.';
-      else for (const b of bones) for (const a of annulOps) run('desec', [{ op: 'Orb of Annulment', omens: a }, { op: b.name, omens: [] }]);
+      else if (!canAnnul) out.blocked.desec = 'the item is full, so it would replace a good mod.';
+      else for (const b of bones) for (const a of annulOps) for (const e of echo) run('desec', [{ op: b.name, omens: a.map(o => (o === OM.sinAnnul ? OM.sinNecro : OM.dexNecro)).concat(e) }]);
 
       // Annulment: strip an unwanted mod, then add a fresh one with an Exalted Orb
       if (!canAnnul) out.blocked.annul = 'there is nothing unwanted for it to remove.';
@@ -2073,7 +2072,7 @@
       let p, n = cloneState(state);
       const fop0 = OPS.get(action.op);
       if (fop0 && fop0.kind === 'forgemark') {
-        // the mod you replace is the user's choice (action.victim = index); default to the engine's best pick for the missing targets
+        // action.victim = index the user chose; default: the best pick
         if (n.mods.some(x => x.fr)) return null;
         let vi = action.victim;
         if (vi == null || vi < 0 || vi >= n.mods.length) {
@@ -2089,8 +2088,7 @@
         const op = OPS.get(action.op); if (!op) return null; const floor = op.floor || 1;
         if (op.kind === 'desecration_bone') {
           if (n.mods.some(x => x.de)) return null;
-          { const [mp, ms] = maxSlots(n, 'rare'); const [pc, sc] = counts(n);   // no open slot: desecration never removes a modifier
-            if (n.mods.length >= mp + ms || (fl.side === PREFIX && pc >= mp) || (fl.side === SUFFIX && sc >= ms)) return null; }
+          if (boneFull(n, fl.side)) for (const sd of [PREFIX, SUFFIX]) { const i = removableIdx(n, { side: sd })[0]; if (i != null && (!fl.side || fl.side === sd)) n.mods.splice(i, 1); }
           p = eligiblePool(n, { source: fl.boss ? 'desecrated' : 'desecrated_combined', side: fl.side, floor, boss: fl.boss });
         } else {
           if (op.kind === 'transmute') n.rarity = 'magic'; if (op.kind === 'regal') n.rarity = 'rare';
@@ -2108,7 +2106,7 @@
       return { total: p.total, fams };
     }
 
-    /** Can this base get a mod of the family at all? Some are for other elements of the same item type, and some boss mods are switched off in the game. */
+    /** Can this base get a mod of the family at all? Some are for other bases of the type, some are switched off in the game. */
     function canRoll(slug, base, fam) {
       const any = anyOf(fam); if (any) return any.every(f => canRoll(slug, base, f));
       const g = G[slug], tags = new Set(base.tags.concat('default')), hit = m => m.fam === fam || (m.also && m.also[fam]);
@@ -2137,7 +2135,7 @@
         if (!f) { f = { fam: x.fam, side: x.side, tiers: [], groups: new Set(x.fams.concat(baseFam(x.fam))), desecOnly: true, boss: x.boss, tradeKey: x.fam + '|desecrated' }; out.push(f); }
         f.tiers.push({ tier: x.tier, lvl: x.lvl, txt: x.txt, id: x.id, w: x.w, desec: true });
       }
-      // Mods only an essence or alloy gives: pickable, but like desecrated-only ones never suggested. A family with several different texts is left out.
+      // Mods only an essence or alloy gives: pickable, never suggested. A family with several different texts is left out.
       { const got = new Map(), seen = new Set(out.map(f => f.fam));
         for (const x of G[slug].pools.essence.concat(G[slug].pools.perfect_essence)) if (!seen.has(x.fam) && !Object.keys(x.also || {}).some(k => seen.has(k))) got.set(x.fam, (got.get(x.fam) || []).concat(x));
         for (const [fam, L] of got) if (new Set(L.map(x => String(x.txt).replace(/[\d.]+/g, '#'))).size === 1) out.push({ fam, side: L[0].side, groups: new Set(L.flatMap(x => x.fams).concat(baseFam(fam))), desecOnly: true, essOnly: true, tradeKey: fam + '|' + L[0].p, tiers: L.map(x => ({ tier: x.tier, lvl: x.lvl, txt: x.txt, id: x.id, w: 0 })) }); }
@@ -2245,7 +2243,7 @@
       throw new Error('could not build a random ' + spec.slug + ' example');
     }
 
-    /** Where an item type's roll weights come from: 'own' (Craft of Exile), 'similar' (its figures for the same mods on other types), 'part' (a wanted mod has no figure) or 'guess'. */
+    /** Where roll weights come from: 'own' (Craft of Exile), 'similar' (the same mods on other types), 'part' (one has no figure) or 'guess'. */
     function weightBasis(slug, ids) {
       const g = WEIGHT_GUESS[slug];
       if (g === 1) return 'guess';
@@ -2257,7 +2255,7 @@
       setUse, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
-      detectSlug, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
+      detectSlug, openOn, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
       rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, omenFlags, maxSlots, counts, missingTargets,
     };
   }

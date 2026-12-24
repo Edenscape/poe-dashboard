@@ -153,6 +153,8 @@
 .cr #item-text{min-height:120px}
 .cr:not(.is-empty) #item-text{min-height:0;height:58px}
 .cr .item-row{margin-top:6px;gap:4px 8px}
+.cr .btn.clear{margin-left:auto;font-weight:600;color:var(--bad);border-color:var(--bad)}
+.cr .btn.clear:hover{background:var(--bad);color:var(--surface)}
 .cr #example-note:empty,.cr #recent:empty,.cr #trade-links:empty,.cr #verdict:empty{display:none}
 .cr #example-note,.cr #item-view>.note{margin:8px 0 0}
 .cr .it-head{display:flex;flex-direction:column;margin:12px 0 4px}
