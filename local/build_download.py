@@ -45,7 +45,7 @@ LIVE_WORDS = [
     ('. Analyse again and it will.', '. Run the deep analysis again and it will.', 3), ('. Analyse again and I can.', '. Run the deep analysis again and I can.', 1),
     ('. Analyse again to get them.', '. Run the deep analysis to get them.', 1), (' Analyses from before 23 December did not measure it.', '', 1),
 ]
-CSS = ['page.css', 'craft.css', 'strats.css', 'pics.css']
+CSS = ['font.css', 'page.css', 'craft.css', 'strats.css', 'pics.css']
 PAGE = ['pics.js', 'main.js', 'more.js', 'live.js', 'craft_engine.js', 'craft_app.js', 'strats.js', 'strats_maps.js'] + CSS
 
 

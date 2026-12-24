@@ -7,6 +7,16 @@ ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan'
 # more.js loads after main.js and only registers its own drawings, calling main.js's functions (main.js never calls into it)
 BUNDLES = [('main.js', ORDER), ('more.js', ['more', 'refresh', 'treemap'])]
 here = os.path.dirname(os.path.abspath(__file__))
+def type_scale(css):
+  """Every text size from 10 to 18px becomes a step of one scale, `var(--fs-13, 13px)`, so pics.css can set larger text for a PC in one place.
+  Runs on every build and leaves sizes that are already steps alone, so new styles can go on being written as plain px."""
+  import re
+  step = lambda m: m.group(1) + ('var(--fs-%s, %spx)' % (m.group(2).replace('.5', 'h'), m.group(2)) if 10 <= float(m.group(2)) <= 18 and re.fullmatch(r'\d+(\.5)?', m.group(2)) else m.group(2) + 'px')
+  css = re.sub(r'(font-size:\s*)(\d+(?:\.\d+)?)px', step, css)
+  return re.sub(r'(font:\s*(?:(?:normal|italic|bold|\d{3})\s+)*)(\d+(?:\.\d+)?)px', step, css)
+for _css in ('page.css', 'craft.css', 'strats.css', 'pics.css'):
+  _p = os.path.join(here, 'dashboard', _css); _old = open(_p, encoding='utf-8').read(); _new = type_scale(_old)
+  if _new != _old: open(_p, 'w', encoding='utf-8').write(_new); print('dashboard/' + _css, 'text sizes put on the scale')
 for _name, _order in BUNDLES:
   out = '\n'.join('/* ===== src/%s.js ===== */\n' % n + open(os.path.join(here, 'src', n + '.js'), encoding='utf-8').read() for n in _order)
   # The dashboard stores the page's files as documents of at most 256 KB, so main.js is written compact: whole-line //

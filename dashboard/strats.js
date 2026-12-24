@@ -577,12 +577,12 @@ function Stage(host, rows, links) {
       ctx.fillStyle = o ? (n.k === 1 || (n.k === 2 && p) ? KEY : '#a39e92') : p ? '#151413' : n.k ? '#4c4b48' : '#353431'; ctx.fill();
       if (p && !o) { ctx.strokeStyle = '#7d7a72'; ctx.lineWidth = 1.5; ctx.stroke(); }
       if (n.k === 1 && o) { ctx.strokeStyle = KEY; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(n.sx, n.sy, r + 3, 0, 7); ctx.stroke(); }
-      if (p) { ctx.fillStyle = o ? '#111110' : '#b6b4ae'; ctx.font = '700 ' + Math.round(Math.max(9, r * 1.05)) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.ord.get(n.id), n.sx, n.sy + 0.5); }
+      if (p) { ctx.fillStyle = o ? '#111110' : '#b6b4ae'; ctx.font = '700 ' + Math.round(Math.max(9, r * 1.05)) + 'px Archivo, "Helvetica Neue", Helvetica, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.ord.get(n.id), n.sx, n.sy + 0.5); }
     }
     ctx.textAlign = 'left'; ctx.lineJoin = 'round';
     const used = N.filter(plan).map((n) => { const r = R(n); return [n.sx - r, n.sy - r, n.sx + r, n.sy + r]; }).concat([[w - 210, 0, w, 54]]);
     const lab = (n, c) => {
-      ctx.font = (n.k ? '600 12.5px' : '500 11.5px') + ' "Helvetica Neue", Helvetica, Arial, sans-serif';
+      ctx.font = (innerWidth >= 1440 ? (n.k ? '600 14px' : '500 13px') : n.k ? '600 12.5px' : '500 11.5px') + ' Archivo, "Helvetica Neue", Helvetica, Arial, sans-serif';
       const nm = called(n), tw = ctx.measureText(nm).width, r = R(n) + 7;
       for (const [x, y] of [[n.sx + r, n.sy], [n.sx - r - tw, n.sy], [n.sx - tw / 2, n.sy + r + 8], [n.sx - tw / 2, n.sy - r - 8]]) {
         const b = [x - 2, y - 8, x + tw + 2, y + 8];
