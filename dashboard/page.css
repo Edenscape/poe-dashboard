@@ -1,5 +1,5 @@
 
-.pg { --acc: #34d399; --acc-2: #10b981; --acc-hi: #8ff0cb; --acc-ink: #04140d; --color-fg: #e6eaf0; --color-fg-muted: #8d99a6; --color-bg: #0b1016; --color-panel: #1b222b; --color-border-line: #2b3542; --color-ok: #2ecc8f; --color-warn: #e0a53a; --color-bad: #e0584f; --cds-surface-popover: #26303b; --cds-border: #3a4757; --cds-text-secondary: #e6eaf0; --cds-shadow-popover: 0 4px 14px rgba(0,0,0,.5);
+.pg { --acc: #e9e4da; --acc-2: #cdc6b8; --acc-hi: #f7f3ea; --acc-ink: #14120e; --color-fg: #e6eaf0; --color-fg-muted: #8d99a6; --color-bg: #0b1016; --color-panel: #1b222b; --color-border-line: #2b3542; --color-ok: #2ecc8f; --color-warn: #e0a53a; --color-bad: #e0584f; --cds-surface-popover: #26303b; --cds-border: #3a4757; --cds-text-secondary: #e6eaf0; --cds-shadow-popover: 0 4px 14px rgba(0,0,0,.5);
   --nj-head: #232d38; --nj-accent: var(--acc-2); --nj-tile: #444a39; --nj-mod: #8b8bff; --nj-card: #151b23;
   font-family: var(--font-anthropic-sans); color: var(--color-fg); background: #0b1016; max-width: 1280px; margin: 0 auto; padding: 14px; }
 .pg * { box-sizing: border-box; }

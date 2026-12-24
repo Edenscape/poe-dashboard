@@ -576,3 +576,12 @@ dash.draw('simple_view', (box) => {
   foot.append(termList(), all, make('span', 'pg-note', 'Every upgrade, your gear, skills and passive tree, and a page to try changes.')); box.append(foot);
 });
 dash.onData(svApply);
+
+// ----- Any colour as the accent: shown while you drag, saved when you let go
+document.querySelectorAll('.nj-sw-any input').forEach((el) => {
+  el.addEventListener('input', () => document.querySelectorAll('.pg').forEach((p) => setAccentVars(p, el.value)));
+  el.addEventListener('change', async () => {
+    if (el.parentElement.dataset.any === 'set') { await saveSettings({ accent: el.value }); dash.draw('home_cards'); } else await saveChar({ accent: el.value });
+    applyTheme();
+  });
+});

@@ -30,7 +30,7 @@ function charRows(rows) {
   if (!out) { out = rows.map((r) => Object.assign({}, r, { analysis: asObj(r.analysis) })); charCache.set(rows, out); }
   return out;
 }
-// ----- colour themes: the dashboard's accent, or a character's own (Settings, and the gear on each card)
+// ----- accent colour (the look itself is always Ivory): the dashboard's, or a character's own (Settings, and the gear on each card)
 const ACCENTS = {
   ivory: ['#e9e4da', '#cdc6b8', '#f7f3ea', '#14120e'],
   emerald: ['#34d399', '#10b981', '#8ff0cb', '#04140d'], gold: ['#e3b85c', '#c99a3a', '#f3d79a', '#1a1405'],
@@ -38,9 +38,16 @@ const ACCENTS = {
   arcane: ['#b8a1fb', '#8b6cf4', '#ddd2fe', '#130b27'], crimson: ['#f76680', '#e11d48', '#fdb2c0', '#1f0309'],
 };
 const TAB_KEYS = ['overview', 'upgrades', 'try', 'skills', 'tree', 'health', 'charset'];
-const ACCENT_NAMES = { emerald: 'Emerald', ivory: 'Ivory', gold: 'Gold', frost: 'Frost', ember: 'Ember', arcane: 'Arcane', crimson: 'Crimson' };
-function accentOf(key) { return Object.prototype.hasOwnProperty.call(ACCENTS, key) ? key : 'emerald'; }
-function setAccentVars(el, key) { const a = ACCENTS[accentOf(key)]; ['--acc', '--acc-2', '--acc-hi', '--acc-ink'].forEach((v, i) => el.style.setProperty(v, a[i])); }
+function accentOf(key) { return Object.prototype.hasOwnProperty.call(ACCENTS, key) || /^#[0-9a-f]{6}$/i.test(key) ? key : 'ivory'; }
+// any colour the player picked: lifted until it reads on black, with a lighter one for text
+function accentVals(k) {
+  if (ACCENTS[k]) return ACCENTS[k];
+  let c = [1, 3, 5].map((i) => parseInt(k.slice(i, i + 2), 16));
+  while (c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11 < 110) c = c.map((v) => Math.min(255, v + (255 - v) * 0.1 + 1));
+  const m = (w) => 'rgb(' + c.map((v) => Math.round(v + (255 - v) * w)).join() + ')';
+  return [m(0), m(0), m(0.55), '#14120e'];
+}
+function setAccentVars(el, key) { const a = accentVals(accentOf(key)); ['--acc', '--acc-2', '--acc-hi', '--acc-ink'].forEach((v, i) => el.style.setProperty(v, a[i])); }
 function charKey() { return activeChar() || 'main'; }
 /** One character's own settings (colour, opening tab, ranking, hidden rows, Spirit), kept under chars in the settings document. */
 function charSet(id) { const c = settingsNow().chars; const v = c && typeof c === 'object' ? c[id || charKey()] : null; return v && typeof v === 'object' ? v : {}; }
@@ -48,7 +55,7 @@ function themeKey() { return accentOf((VIEW === 'char' && charSet().accent) || s
 function applyTheme() {
   try {
     const k = themeKey(), big = settingsNow().large === true;
-    document.querySelectorAll('.pg').forEach((p) => { setAccentVars(p, k); p.dataset.theme = k; p.classList.toggle('nj-large', big); });
+    document.querySelectorAll('.pg').forEach((p) => { setAccentVars(p, k); p.classList.toggle('nj-large', big); });
   } catch (e) { /* settings not read yet: the next onData applies it */ }
 }
 // ----- which character the full view shows: the owner's main character (no filter) or an added one (filter "char" = its id)

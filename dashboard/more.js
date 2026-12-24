@@ -548,6 +548,14 @@ foot.append(termList(), all, make('span', 'pg-note', 'Every upgrade, your gear, 
 });
 dash.onData(svApply);
 
+document.querySelectorAll('.nj-sw-any input').forEach((el) => {
+el.addEventListener('input', () => document.querySelectorAll('.pg').forEach((p) => setAccentVars(p, el.value)));
+el.addEventListener('change', async () => {
+if (el.parentElement.dataset.any === 'set') { await saveSettings({ accent: el.value }); dash.draw('home_cards'); } else await saveChar({ accent: el.value });
+applyTheme();
+});
+});
+
 /* ===== src/refresh.js ===== */
 /* ===================== Analyse panel: smart refresh, chosen sections or a full analysis =====================
 After the first full analysis, Analyse opens this panel. Smart refresh compares the build code with the one the

@@ -219,7 +219,7 @@
 .aq-row:has(> .px) { grid-template-columns: auto minmax(0, 1fr) auto; } .aq-row.aq-long:has(> .px) > .aq-g { grid-column: 2; } .aq-row > .px { margin-right: 2px; }
 .nj-sup .sy { flex: none; width: 13px; height: 13px; border: 0; border-radius: 0; background: currentColor; }
 
-/* A calmer look for every theme, 24 Dec 2026: fewer boxes inside boxes, gains always green */
+/* A calmer look, 24 Dec 2026: fewer boxes inside boxes, gains always green */
 .nj-name, .st-top h1, .cr h1, .nj-cname { font-weight: 700; letter-spacing: -.02em; }
 .nj-cname { font-size: 16px; }
 .nj-league { background: rgba(255,255,255,.05); border-color: var(--line-strong); color: var(--fg-2); }
@@ -232,27 +232,32 @@
 .up-bar { padding: 2px 4px 6px; border: 0; background: none; box-shadow: none; }
 #scen-note.calm { padding: 2px 4px; border: 0; }
 
-/* Ivory: black and off-white. Colour only where it means something: green gains, blue EHP, amber warnings, the game's own colours */
+/* The look, Ivory: black and off-white, with an accent the player can change (Settings). Colour only where it means something: green gains, blue EHP, amber warnings, the game's own colours */
 .nj-sw[data-sw="ivory"] .nj-swdot { background: #e9e4da; }
-.pg[data-theme="ivory"] { --bg: #0a0a0a; --surface: #111110; --surface-2: #181817; --surface-3: #232321; --fg: #f2efe9; --fg-2: #bfbab1; --fg-3: #948f86; --line: rgba(255,250,240,.085); --line-strong: rgba(255,250,240,.17); --accent-soft: rgba(233,228,218,.07); --accent-line: rgba(233,228,218,.3); }
-.pg[data-theme="ivory"] .cr { --surface: #111110; --surface-2: #181817; --line: rgba(255,250,240,.1); --text: #f2efe9; --muted: #9b968d; }
-html:has(.pg[data-theme="ivory"]), body:has(.pg[data-theme="ivory"]) { background: #0a0a0a; }
-.pg[data-theme="ivory"] .nj-head { background: #111110; } .pg[data-theme="ivory"] .nj-head::after { display: none; }
-.pg[data-theme="ivory"] .nj-portrait { background: #181817; box-shadow: none; }
-.pg[data-theme="ivory"] .nj-summary, .pg[data-theme="ivory"] .ba-q { background: var(--surface); border-color: var(--line-strong); }
-.pg[data-theme="ivory"] :is(.pg-h2, .nj-hfold-sum, .nj-log-sum, .nj-setname, .sv-l, .upc-l) > .sy:not(.sy-scales) { color: var(--fg-3); }
-.pg[data-theme="ivory"] .nj-cchip-on { background: none; color: var(--fg-2); border-color: var(--line-strong); }
-.pg[data-theme="ivory"] :is(.nj-nav, .st-tabs, .sv-seg) { background: #161615; }
-.pg[data-theme="ivory"] :is(.nj-input, .pg-code, .dash-select, .nj-select, .nj-mdps, .nj-bar, .try-gem select) { background-color: #0c0c0b; } .pg[data-theme="ivory"] .nj-seg { border-right-color: #0c0c0b; } .pg[data-theme="ivory"] .nj-select option { background: #161615; }
-.pg[data-theme="ivory"] :is(.nj-tile, .nj-detail) { background: linear-gradient(180deg, #131312, #0a0a0a); } .pg[data-theme="ivory"] .px { background-color: #0c0c0b; } .pg[data-theme="ivory"] .px-item { background: radial-gradient(circle at 50% 35%, #232220, #0c0c0b 75%); }
-.pg[data-theme="ivory"] .nj-slider { background: #302f2c; } .pg[data-theme="ivory"] input:checked + .nj-slider { background: var(--accent); } .pg[data-theme="ivory"] input:checked + .nj-slider::after, .pg[data-theme="ivory"] input:checked + .nj-slider::before { background: #14120e; }
-.pg[data-theme="ivory"] :is(.tm-box, .st-box, .tp-wrap) { background: radial-gradient(900px 420px at 50% 40%, #161614, #090909 72%); }
-.pg[data-theme="ivory"] .nj-char:hover { background: #1a1a18; } .pg[data-theme="ivory"] .term-pop { background: #1b1b19; } .pg[data-theme="ivory"] .aq-q { background: #2a2927; } .pg[data-theme="ivory"] .dn-card { background: #1b1b19; }
+.pg.pg { --bg: #0a0a0a; --surface: #111110; --surface-2: #181817; --surface-3: #232321; --fg: #f2efe9; --fg-2: #bfbab1; --fg-3: #948f86; --line: rgba(255,250,240,.085); --line-strong: rgba(255,250,240,.17); --accent-soft: color-mix(in srgb, var(--acc) 8%, transparent); --accent-line: color-mix(in srgb, var(--acc) 34%, transparent); }
+.pg.pg .cr { --surface: #111110; --surface-2: #181817; --line: rgba(255,250,240,.1); --text: #f2efe9; --muted: #9b968d; }
+html, body { background: #0a0a0a; }
+.pg.pg .nj-head { background: #111110; } .pg.pg .nj-head::after { display: none; }
+.pg.pg .nj-portrait { background: #181817; box-shadow: none; }
+.pg.pg .nj-summary, .pg.pg .ba-q { background: var(--surface); border-color: var(--line-strong); }
+.pg.pg :is(.pg-h2, .nj-hfold-sum, .nj-log-sum, .nj-setname, .sv-l, .upc-l) > .sy:not(.sy-scales) { color: var(--fg-3); }
+.pg.pg .nj-cchip-on { background: none; color: var(--fg-2); border-color: var(--line-strong); }
+.pg.pg :is(.nj-nav, .st-tabs, .sv-seg) { background: #161615; }
+.pg.pg :is(.nj-input, .pg-code, .dash-select, .nj-select, .nj-mdps, .nj-bar, .try-gem select) { background-color: #0c0c0b; } .pg.pg .nj-seg { border-right-color: #0c0c0b; } .pg.pg .nj-select option { background: #161615; }
+.pg.pg :is(.nj-tile, .nj-detail) { background: linear-gradient(180deg, #131312, #0a0a0a); } .pg.pg .px { background-color: #0c0c0b; } .pg.pg .px-item { background: radial-gradient(circle at 50% 35%, #232220, #0c0c0b 75%); }
+.pg.pg .nj-slider { background: #302f2c; } .pg.pg input:checked + .nj-slider { background: var(--accent); } .pg.pg input:checked + .nj-slider::after, .pg.pg input:checked + .nj-slider::before { background: var(--acc-ink); }
+.pg.pg :is(.tm-box, .st-box, .tp-wrap) { background: radial-gradient(900px 420px at 50% 40%, #161614, #090909 72%); }
+.pg.pg .nj-char:hover { background: #1a1a18; } .pg.pg .term-pop { background: #1b1b19; } .pg.pg .aq-q { background: #2a2927; } .pg.pg .dn-card { background: #1b1b19; }
 .pg .nj-btn.ba-save, .pg .nj-btn.ba-save:hover { color: var(--acc-ink) !important; }
 .tm-d-add { background: #10b981; } .tm-pchip.tm-new { border-color: rgba(16,185,129,.6); background: rgba(16,185,129,.12); } .tm-try { color: #5fd9a6; }
-.pg[data-theme="ivory"] :is(.tm-mini, .tm-zb) { background: rgba(14,14,13,.88); } body:has(.pg[data-theme="ivory"]) .nj-nav.nj-portal { background: #161615; }
+.pg.pg :is(.tm-mini, .tm-zb) { background: rgba(14,14,13,.88); } body .nj-nav.nj-portal { background: #161615; }
 
 /* Helvetica everywhere (Arial on a PC without it); item names keep the game-like serif */
 html:root, body, .pg, .cr { --font-anthropic-sans: "Helvetica Neue", Helvetica, Arial, sans-serif; --display: "Helvetica Neue", Helvetica, Arial, sans-serif; --body: "Helvetica Neue", Helvetica, Arial, sans-serif; }
 body, .pg, .cr, .nj-portal { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; } .nj-name { font-size: 32px; }
 @media (max-width: 860px) { .nj-head .nj-name { font-size: 22px; } }
+.nj-sw-any .nj-swdot, .nj-sw-def .nj-swdot { background: conic-gradient(#e3b85c, #fb8a3c, #f76680, #b8a1fb, #56c6f7, #34d399, #e3b85c); } .nj-sw-def .nj-swdot { background: var(--fg-3); }
+.nj-sw-any.on { border-color: var(--fg-2); color: var(--fg); background: rgba(255,255,255,.08); } .nj-sw-any.on .nj-swdot { background: var(--acc); }
+.nj-sw input[type="color"] { padding: 0; border: 0; inset: auto auto 0 12px; }
+.pg :is(.nj-glance, .nj-rm-card-best) { background: var(--surface); border-color: var(--line-strong); }
+.nj-cwrap { --accent: var(--acc); --accent-line: color-mix(in srgb, var(--acc) 34%, transparent); }

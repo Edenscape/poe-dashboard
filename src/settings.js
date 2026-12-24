@@ -89,6 +89,7 @@ dash.onData(() => {
   const ga = accentOf(s.accent), cs = charSet();
   document.querySelectorAll('input[name="set-theme"]').forEach((el) => { el.checked = el.value === ga; });
   document.querySelectorAll('input[name="cs-theme"]').forEach((el) => { el.checked = el.value === (cs.accent ? accentOf(cs.accent) : ''); });
+  document.querySelectorAll('.nj-sw-any').forEach((l) => { const v = (l.dataset.any === 'set' ? s : cs).accent, on = /^#/.test(v || ''); l.classList.toggle('on', on); if (on) l.firstElementChild.value = v; });
   document.querySelectorAll('#set-large').forEach((el) => { el.checked = s.large === true; });
   document.querySelectorAll('#cs-tab').forEach((el) => { if (free(el)) el.value = TAB_KEYS.indexOf(cs.tab) >= 0 ? cs.tab : 'overview'; });
   applyTheme();
@@ -292,7 +293,7 @@ document.querySelectorAll('#set-listing').forEach((el) => el.addEventListener('c
 document.querySelectorAll('#set-focus').forEach((el) => el.addEventListener('change', () => saveChar({ focus: ['boss', 'both'].indexOf(el.value) >= 0 ? el.value : 'map' })));
 document.querySelectorAll('#set-hide').forEach((el) => el.addEventListener('change', () => saveChar({ hide_done: el.checked })));
 document.querySelectorAll('#set-large').forEach((el) => el.addEventListener('change', async () => { await saveSettings({ large: el.checked ? true : null }); applyTheme(); }));
-document.querySelectorAll('input[name="set-theme"]').forEach((el) => el.addEventListener('change', async () => { if (!el.checked) return; await saveSettings({ accent: el.value === 'emerald' ? null : accentOf(el.value) }); applyTheme(); dash.draw('home_cards'); }));
+document.querySelectorAll('input[name="set-theme"]').forEach((el) => el.addEventListener('change', async () => { if (!el.checked) return; await saveSettings({ accent: el.value === 'ivory' ? null : accentOf(el.value) }); applyTheme(); dash.draw('home_cards'); }));
 document.querySelectorAll('input[name="cs-theme"]').forEach((el) => el.addEventListener('change', () => { if (el.checked) saveChar({ accent: el.value ? accentOf(el.value) : null }); }));
 document.querySelectorAll('#cs-tab').forEach((el) => el.addEventListener('change', () => saveChar({ tab: TAB_KEYS.indexOf(el.value) > 0 ? el.value : null })));
 document.querySelectorAll('#set-compact').forEach((el) => el.addEventListener('change', () => saveSettings({ compact: el.checked ? true : null })));
@@ -317,7 +318,7 @@ dash.draw('settings_sum', (el) => {
   const s = settingsNow(), saved = savedBudget();
   const lst = LISTING.find((x) => x[0] === listingStatus());
   el.textContent = 'In use now: searches show ' + lst[2] + ' up to ' + fmtDiv(budgetDiv()) + ' div' + (saved ? '' : ' (the default budget)')
-    + '. Theme ' + ACCENT_NAMES[accentOf(s.accent)] + '.' + (s.large === true ? ' Larger text is on.' : '') + (s.compact === true ? ' Compact layout is on.' : '') + (s.plain_icons === true ? ' Game pictures are off.' : '');
+    + '.' + (s.large === true ? ' Larger text is on.' : '') + (s.compact === true ? ' Compact layout is on.' : '') + (s.plain_icons === true ? ' Game pictures are off.' : '');
 });
 dash.draw('set_msg', (el) => { el.textContent = setMsg || ''; });
 dash.draw('charset_name', (el) => { const r = rowsOf('roster') || []; const c = r.find((x) => x.id === charKey()); el.textContent = c ? c.name : 'this character'; });

@@ -50,8 +50,8 @@ type createStruct struct {
 // asPtr turns an address Windows passed in a hook into a pointer (it stays valid for the hook call).
 func asPtr(p uintptr) unsafe.Pointer { return *(*unsafe.Pointer)(unsafe.Pointer(&p)) }
 
-// pageBG is the page's background, #090c11, as a Windows colour (0x00BBGGRR).
-const pageBG = 0x110C09
+// pageBG is the page's background, #0a0a0a, as a Windows colour (0x00BBGGRR).
+const pageBG = 0x0A0A0A
 
 // darkTitle gives the window a dark title bar (Windows 10 and 11) in the page's colour (Windows 11).
 func darkTitle(hwnd uintptr) {
