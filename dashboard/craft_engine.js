@@ -1078,7 +1078,12 @@
     }
 
     // ---------- strategies ----------
-    const P = n => price(n);
+    // Things nobody has listed: inside loose() they cost 0 here, and every plan or reroll that needs one names it in noPrice, so the
+    // page can still show it with the cost left out. Outside loose() a missing price rules a route out, so priced routes never compete with them.
+    let LOOSE = false;
+    const P = n => { const v = price(n); return v == null && LOOSE && n ? 0 : v; };
+    const loose = f => { const w = LOOSE; LOOSE = true; try { return f(); } finally { LOOSE = w; } };
+    const unlisted = L => [...new Set(L.map(n => (CAT_USE.exec(n) || [])[2] || n))].filter(n => n && n !== REVEAL_OP && price(n) == null);
     // ---------- before you sell: quality, sockets, Divine Orb, sanctifying, corrupting ----------
     // Rules checked 22 Dec 2026 against the game data and poe2brain: quality stops at 20% (more on bases that say so) and a use adds 5 / 2 / 1% on
     // a normal / magic / rare item (more at low item levels); two sockets on body armour and two-handers, one on other armour and weapons;
@@ -1609,14 +1614,14 @@
       // The player holds one item, and each try costs effort even when a replacement is cheap. Routes are compared as if every
       // failed try also cost the least profit they would bother for, so long shots that only pay with a stack of spare items sink.
       const H = (opts.hassleDiv || 0) * DIV, again = sim => S - sim.leftMean + H;
-      const all = enumerateStrategies(state, targets, opts);
+      const all = enumerateStrategies(state, targets, opts), dropped = [];
       const results = []; const n1 = opts.n1 || 150;
       for (let i = 0; i < all.length; i++) {
         const p = all[i];
         ctx.chaosUsed = 0; const a0 = policy(p, ctx, state);
         if (!a0 && !allSatisfied(state, targets)) { if (i % 8 === 0) yield 0.35 * i / all.length; continue; }
         const sim = simulate(p, ctx, state, n1, 1000 + i, capEx, 80);
-        if (!sim.unpriced) results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used });
+        if (sim.unpriced) dropped.push(p); else results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used });
         if (i % 4 === 0) yield 0.35 * i / all.length;
       }
       results.sort((a, b) => a.prelim - b.prelim);
@@ -1636,7 +1641,7 @@
         for (const tail of tails) for (const v of variants) {
           const p = Object.assign({}, tail, { opener: opener.opener, to: opener.to, desec: v }); if (!allowedRoute(p, opts.exclude)) continue; p.name = strategyName(p); evaluated++;
           const sim = simulate(p, ctx, state, n1b, 5000 + k, capEx, 80);
-          if (!sim.unpriced) results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used });
+          if (sim.unpriced) dropped.push(p); else results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used });
           if (++k % 4 === 0) yield 0.35 + 0.1 * k / total;
         }
         results.sort((a, b) => a.prelim - b.prelim);
@@ -1726,7 +1731,31 @@
       for (const r of ranked) delete r.sim;
       // a route whose omen is never needed on this item reads the same as the plain one: keep the better of the two
       { const seenT = new Set(); for (let i = 0; i < ranked.length; i++) { if (seenT.has(ranked[i].title)) { ranked.splice(i, 1); i--; } else seenT.add(ranked[i].title); } }
-      return { ranked, evaluated, ctx, restartEx, S, F, V, forgeUnpriced: forgeOpsFor(state.slug).filter(o => P(o.name) == null).map(o => o.name) };
+      // The best routes that need something with no price, unless a priced one is as likely and costs no more even with that left out
+      const unpriced = [];
+      if (opts.unpriced) {
+        const id = q => JSON.stringify(Object.assign({}, q, { name: 0 })), had = new Set(all.map(id)), hadV = new Set(variants.map(id)), best = new Map();
+        const tail = (ranked[0] || {}).p || { opener: state.rarity === 'rare' ? null : state.rarity === 'normal' ? 'alch' : 'tar', to: 0, t: 1, tc: 0, sided: false, fix: 'none', whittle: false, erase: false, fracture: false, desec: null };
+        const more = loose(() => {
+          const L = enumerateStrategies(state, targets, opts).filter(q => !had.has(id(q)));
+          if (!(opts.exclude && opts.exclude.desec)) for (const v of desecVariants(state, targets)) if (!hadV.has(id(v))) L.push(Object.assign({}, tail, { desec: v }));
+          if (!state.mods.some(x => x.fr)) for (const f of forgeOpsFor(state.slug)) if (price(f.name) == null && !(f.maxIlvl != null && state.ilvl > f.maxIlvl)) L.push(Object.assign({}, tail, { forge: f.forgeTier, forgeName: f.name, fracture: false }));
+          return L.filter(q => allowedRoute(q, opts.exclude));
+        }).concat(dropped).slice(0, 240);
+        for (let i = 0; i < more.length; i++) {
+          const p = more[i], sim = loose(() => { p.name = strategyName(p); return simulate(p, ctx, state, 60, 12000 + i, capEx, 80); }); evaluated++;
+          const np = unlisted(Object.values(sim.used.k).flatMap(u => Object.keys(u.ops).concat(Object.keys(u.omens))));
+          if (np.length && sim.p) { const k = np.sort().join('|'), prelim = (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p, o = best.get(k); if (!o || prelim < o.prelim) best.set(k, { p, np, prelim }); }
+          if (i % 8 === 0) yield 0.99;
+        }
+        for (const b of [...best.values()].sort((x, y) => x.np.length - y.np.length || x.prelim - y.prelim).slice(0, 6)) {
+          const r = loose(() => finish(b.p, simulate(b.p, ctx, state, n2, 13000, capEx, 120), 4242)), cost = x => x.comb.expected == null ? Infinity : x.comb.expected; delete r.sim;
+          if (r.A0.p > 0 && !ranked.some(x => x.A0.p >= r.A0.p - 0.005 && cost(x) <= cost(r) * 1.02)) unpriced.push(Object.assign(r, { noPrice: b.np }));
+          if (unpriced.length > 2) break;
+          yield 0.99;
+        }
+      }
+      return { ranked, unpriced, evaluated, ctx, restartEx, S, F, V, forgeUnpriced: forgeOpsFor(state.slug).filter(o => P(o.name) == null).map(o => o.name) };
     }
     function planAll(state, targets, opts) { const g = planSteps(state, targets, opts); let r; while (!(r = g.next()).done); return r.value; }
     /** Async runner for the browser: slices work so the page stays responsive. */
@@ -1895,7 +1924,8 @@
     /** What could still lift this item, with no fixed target. good = Set of mod ids worth having. opts: {exclude, maxChaos, n}.
      *  Returns {options, blocked, have, junk, open}: every option is simulated and carries
      *  pGain (ends with more good mods), pLoss (ends with fewer), net (average good mods gained), cost, perGood (cost / net). */
-    function rerollOptions(state, good, opts) {
+    function rerollOptions(state, good, opts) { return loose(() => rerolls(state, good, opts)); }
+    function rerolls(state, good, opts) {
       opts = opts || {}; const ex = opts.exclude || {}; const N = opts.n || 1500, wantB = opts.blood || new Set(); if (wantB.size) good = new Set([...good, ...wantB]);
       const isGood = x => !isUnrevealed(x) && good.has(x.m.id);
       const count = s => { let k = 0; for (const x of s.mods) if (isGood(x)) k++; return k; };
@@ -1923,9 +1953,9 @@
           const d = count(s) - have; sum += d; if (d > 0) gain++; else if (d < 0) loss++;
           for (const x of s.mods) if (isGood(x) && !state.mods.includes(x)) fams.set(x.m.fam, (fams.get(x.m.fam) || 0) + 1);
         }
-        if (!spent && steps[0].op !== REVEAL_OP) return;
+        if (!spent && steps[0].op !== REVEAL_OP && !steps.some(st => P(st.op) === 0 || st.blood)) return;
         const net = sum / N; cost = spent / N;
-        out.options.push(Object.assign({ kind, steps, cost, net, pGain: gain / N, pLoss: loss / N, perGood: net > 0.002 ? cost / net : null,
+        out.options.push(Object.assign({ kind, steps, cost, net, pGain: gain / N, pLoss: loss / N, perGood: net > 0.002 ? cost / net : null, noPrice: unlisted(steps.flatMap(st => [st.op, ...st.omens, st.blood && st.blood.vial])),
           lands: [...fams].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([fam, k]) => ({ fam, p: k / N })) }, extra || {}));
       };
       const annulOps = ex.omens ? [[]] : [[], [OM.sinAnnul], [OM.dexAnnul]].filter(o => {
@@ -1943,7 +1973,7 @@
       else if (!markable.length) out.blocked.forge = 'there is no unwanted modifier to mark' + (junk.length ? ' (desecrated ones cannot be marked).' : '.');
       else {
         const ops = forgeOpsFor(state.slug).filter(usable);
-        if (!ops.length) out.blocked.forge = 'none that fits this item has a price (add one in the price table).';
+        if (!ops.length) out.blocked.forge = 'none fits this item.';
         for (const op of ops) {
           if (markable.length > 1) run('forge', [{ op: op.name, omens: [], marks: markable }], { all: true });
           let best = null;
@@ -1961,13 +1991,12 @@
       else if (!bs.length) out.blocked.blood = 'there is no unwanted suffix to put it on.';
       else {
         for (const vial of vials) {
-          if (P(vial) == null) continue;
           const i = bs[0], sub = cloneState(state); sub.mods.splice(i, 1); const pool = bloodPool(sub, vial); if (!pool.length) continue;
           const extra = { vial, pool: pool.map(m => ({ id: m.id, txt: m.txt })), picked: pool.filter(m => wantB.has(m.id)).length }, blood = { i, vial }, rest = markable.filter(k => k !== i);
           run('blood', [{ op: vial, omens: [], marks: [i], blood }], extra);
           if (rest.length) for (const op of forgeOpsFor(state.slug).filter(usable)) run('blood', [{ op: op.name, omens: [], marks: [i, ...rest], blood }], extra);
         }
-        if (!out.options.some(o => o.kind === 'blood')) out.blocked.blood = 'the Bloodvial for this item has no price (add one in the price table).';
+        if (!out.options.some(o => o.kind === 'blood')) out.blocked.blood = 'no Bloodvial has a mod that fits on it.';
       }
 
       // Desecration: needs an open slot, so a full item is annulled first
@@ -1976,10 +2005,10 @@
       const echo = !ex.omens && P(OM.echoes) != null ? [[], [OM.echoes]] : [[]];
       if (ex.desec) out.blocked.desec = 'left out (ticked under Leave out).';
       else if (hidden) out.blocked.desec = 'it already carries a hidden desecrated modifier: reveal that one first.';
-      else if (!bones.length) out.blocked.desec = 'no bone for this item has a price (add one in the price table).';
+      else if (!bones.length) out.blocked.desec = 'no bone works on this item.';
       else if (de) {
         if (isGood(de)) out.blocked.desec = 'it already has a desecrated modifier, and it is a good one.';
-        else if (ex.omens || P(OM.light) == null) out.blocked.desec = 'it already has a desecrated modifier, and clearing it needs Omen of Light.';
+        else if (ex.omens) out.blocked.desec = 'it already has a desecrated modifier, and clearing it needs Omen of Light.';
         else for (const b of bones) run('desec', [{ op: 'Orb of Annulment', omens: [OM.light] }, { op: b.name, omens: [] }]);
       } else if (open > 0) { for (const b of bones) for (const e of echo) run('desec', [{ op: b.name, omens: e }]); }
       else if (!canAnnul) out.blocked.desec = 'no open slot, and nothing unwanted that could be removed to make one.';
@@ -2091,6 +2120,10 @@
         if (!f) { f = { fam: x.fam, side: x.side, tiers: [], groups: new Set(x.fams.concat(baseFam(x.fam))), desecOnly: true, boss: x.boss, tradeKey: x.fam + '|desecrated' }; out.push(f); }
         f.tiers.push({ tier: x.tier, lvl: x.lvl, txt: x.txt, id: x.id, w: x.w, desec: true });
       }
+      // Mods only an essence or alloy gives: pickable, but like desecrated-only ones never suggested. A family with several different texts is left out.
+      { const got = new Map(), seen = new Set(out.map(f => f.fam));
+        for (const x of G[slug].pools.essence.concat(G[slug].pools.perfect_essence)) if (!seen.has(x.fam) && !Object.keys(x.also || {}).some(k => seen.has(k))) got.set(x.fam, (got.get(x.fam) || []).concat(x));
+        for (const [fam, L] of got) if (new Set(L.map(x => String(x.txt).replace(/[\d.]+/g, '#'))).size === 1) out.push({ fam, side: L[0].side, groups: new Set(L.flatMap(x => x.fams).concat(baseFam(fam))), desecOnly: true, essOnly: true, tradeKey: fam + '|' + L[0].p, tiers: L.map(x => ({ tier: x.tier, lvl: x.lvl, txt: x.txt, id: x.id, w: 0 })) }); }
       const ele = ELE.map(n => out.find(f => f.fam === n && !f.desecOnly)).filter(Boolean);
       for (let k = 1; k < 1 << ele.length; k++) {
         const L = ele.filter((_, i) => k >> i & 1); if (L.length < 2) continue;
