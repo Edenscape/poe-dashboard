@@ -107,6 +107,8 @@ SCAT = {'Helmet': 'helmet', 'Gloves': 'gloves', 'Boots': 'boots', 'Amulet': 'amu
 cat = lambda s: SCAT.get(s) or CAT.get((ITEMS.get(s) or {}).get('type', ''))
 WORN = [s for s in ITEMS if re.match(r'(Weapon [12]|Helmet|Body Armour|Gloves|Boots|Amulet|Ring \d|Belt)$', s)]
 KEEPLINE = re.compile(r'to spirit|attributes|strength|dexterity|intelligence|movement speed|allocates|level of all', re.I)
+try: ODDS = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'references', 'mod_odds.json'), encoding='utf-8'))   # local/tools/mod_odds.js
+except Exception: ODDS = {}
 NEVER = re.compile(r'before life|recouped|light radius|requirement|surrounded|minion|allies|totem', re.I)
 
 def gear_line(slot, text):
@@ -146,20 +148,26 @@ def gear():
                 if not ts or ts[0]['fam'] in fams: continue
                 e = W.setdefault(n, {'label': w['stat_label'], 'tiers': ts, 'side': ts[0]['side'], 'd': 0, 'e': 0})
                 e['d'] = max(e['d'], (w.get('dps_per_unit') or 0) / SHEET * 100); e['e'] = max(e['e'], (w.get('ehp_per_unit') or 0) / EHP * 100)
+        odds = lambda n: (ODDS.get(ITEMS[slot]['type']) or {}).get(n) or 0
         def variant(kind, per, tier, at, most):
             """replace the weakest line of each side with the stat that side gains most from"""
             rep, used, pay = [], set(), 0
             for side in ('Prefix', 'Suffix'):
                 L = [l for l in lines if l['side'] == side]
                 if not L: continue
-                best = None
+                cand = []
                 for n, w in W.items():
                     if w['side'] != side or n in used: continue
                     t = w['tiers'][min(tier, len(w['tiers']) - 1)]; new = mid(t['text'], at); g = per(w) * avg(new)
-                    if best is None or g > best[0]: best = (g, new, w, t)
-                if best and best[0] > L[0]['loss'] + 0.8: rep.append((best[0] - L[0]['loss'], L[0], best)); used.add(norm(best[1]))
+                    cand.append((g, new, w, t, n))
+                if not cand: continue
+                # a rarer mod is not a better one: of those that gain about as much as the top one, take the one that turns up most
+                top = max(cand, key=lambda c: c[0]); best = max((c for c in cand if c is top or c[0] >= max(.85 * top[0], L[0]['loss'] + 0.81)), key=lambda c: (odds(c[4]), c[0]))
+                if odds(best[4]) < 1.5 * odds(top[4]) or not odds(best[4]): best = top
+                over = {'label': top[2]['label'], 'times': odds(best[4]) / odds(top[4]) if odds(top[4]) else 0} if best is not top else None   # 0: it has no ordinary roll (desecrated, essence)
+                if best[0] > L[0]['loss'] + 0.8: rep.append((best[0] - L[0]['loss'], L[0], best + (over,))); used.add(best[4])
             rep = sorted(rep, key=lambda r: -r[0])[:most]; COVER.setdefault(slot, {'free': [l for l in lines if l['side'] == 'Suffix' and l['loss'] < 2], 'tags': tags, 'here': here})
-            if rep: add('%s_%s' % (stem.lower(), kind), {'slot': slot, 'replace': [[l['raw'], b[1]] for _, l, b in rep]}, kind='gear', slot=slot, tier=kind, parts=[{'old': l['text'], 'group': l['group'], 'new': b[1], 'label': b[2]['label']} for _, l, b in rep])
+            if rep: add('%s_%s' % (stem.lower(), kind), {'slot': slot, 'replace': [[l['raw'], b[1]] for _, l, b in rep]}, kind='gear', slot=slot, tier=kind, parts=[{'old': l['text'], 'group': l['group'], 'new': b[1], 'label': b[2]['label'], 'over': b[5]} for _, l, b in rep])
         both = lambda w: WD * w['d'] + WE * w['e']
         variant('best', both, 1, .5, 2); variant('cheap', both, 3, .5, 1); variant('tank', lambda w: w['e'], 1, .5, 2)
 gear()
@@ -463,6 +471,11 @@ def naming(stats):
         out += (', ' if out else '') + t
     return out
 short = lambda t: t.strip()
+def rarer(P):   # said on the row when a commoner mod was taken over one that gains about the same
+    o = next((p for p in P if p.get('over')), None)
+    if not o: return ''
+    if not o['over']['times']: return ' %s would gain about the same, but it cannot roll the ordinary way, so it is harder to find and costs more.' % re.sub(r'^\W*#%?\s*(to\s+)?', '', o['over']['label']).replace(' # to #', '').strip().capitalize()
+    return ' %s would gain about the same, but it rolls around %s times less often on this item than %s, so it is harder to find and costs more.' % (re.sub(r'^\W*#%?\s*(to\s+)?', '', o['over']['label']).replace(' # to #', '').strip().capitalize(), ('%.1f' % o['over']['times']).replace('.0', ''), re.sub(r'^[+\d.%\s]+(to\s+)?', '', short(o['new'])))
 fits = lambda r: 'boss' if FOCUS == 'boss' and (r.get('ehp_pct') or 0) < 1 else 'both'
 say = lambda r: ' and '.join(x for x in ('{dps} boss DPS' if abs(r.get('dps_pct') or 0) >= .1 else '', '{ehp} EHP' if abs(r.get('ehp_pct') or 0) >= .1 else '') if x) or 'no measurable change'
 money = lambda v: 'less than 0.1' if v < .1 else ('%.1f' % v if v < 10 else '%.0f' % v)
@@ -508,7 +521,7 @@ def row(k):
         fixed = [p for p in P if p['group'] == 'fractured'] or ITEMS[m['slot']]['corrupted']
         o.update(upgrade='%s%s with %s' % ('Cheaper: ' if m['tier'] == 'cheap' else '', m['slot'], ' and '.join(short(p['new']) for p in P)), slot=m['slot'], cost='Cheap' if m['tier'] == 'cheap' else 'Gear', cap=m['cap'],
                  ladder='+ %s: %s' % (m['slot'], short(P[0]['new'])), detail='%s: %s. Budget share %g div, a cap and not a price.%s' % (ch, say(r), m['cap'], ' Your current one cannot be changed there, so this means a new item.' if fixed else ''),
-                 why={'best': 'It swaps the line%s that help%s you least on this piece for what helps you most.' % (('s', '') if len(P) > 1 else ('', 's')), 'cheap': 'Most of the idea at an easier roll, for less.', 'tank': 'The most survival this slot can add.', 'fix': 'Your %s resistance is %d%% under the cap, which makes every hit of it hurt more. This closes the gap.' % (m.get('el'), 75 - BASE['res'].get(m.get('el'), 75)), 'cover': 'It covers the resistance you lose with %s, which comes next.' % (META[m['cover']]['name'] if m.get('cover') else '')}[m['tier']],
+                 why={'best': 'It swaps the line%s that help%s you least on this piece for what helps you most.' % (('s', '') if len(P) > 1 else ('', 's')), 'cheap': 'Most of the idea at an easier roll, for less.', 'tank': 'The most survival this slot can add.', 'fix': 'Your %s resistance is %d%% under the cap, which makes every hit of it hurt more. This closes the gap.' % (m.get('el'), 75 - BASE['res'].get(m.get('el'), 75)), 'cover': 'It covers the resistance you lose with %s, which comes next.' % (META[m['cover']]['name'] if m.get('cover') else '')}[m['tier']] + rarer(P),
                  tradeoff='You lose: %s.' % '; '.join(short(p['old']) for p in P) + ' Keep your other good lines, above all the resistances.' + brk,
                  links=[{'label': naming(stats), 'cat': cat(m['slot']), 'stats': stats}] if cat(m['slot']) else [])
     rows.append(o)

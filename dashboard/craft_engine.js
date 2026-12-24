@@ -490,8 +490,7 @@
       if (!hit && echoes) { choices = draw3(); hit = choices.find(c => want && want.has(c.id)); }
       return hit || (fallback && choices.length ? fallback(choices) : choices[0]) || null;
     }
-    /** Nothing wanted was offered, so take the most useful option; how much junk it keeps from rolling (only one mod of a group can be on
-        an item) counts too, but less. Never one from a wanted mod's group while another is offered. */
+    /** Nothing wanted was offered: the most useful option, then the one that blocks most junk. Never one from a wanted mod's group while another is offered. */
     let USE = null; const USE_M = new Map(), useOfMod = (m, slug) => { if (!USE) return 0; const k = slug + '|' + m.id; let v = USE_M.get(k); if (v === undefined) { v = USE(m, slug); USE_M.set(k, v); } return v; };
     /** fn(mod, item type) => 0..1, how much use a mod is there. Set by the page. */
     function setUse(fn) { USE = fn; USE_M.clear(); }
@@ -1611,11 +1610,12 @@
       const ctx = buildCtx(state, targets);
       ctx.maxChaos = opts.maxChaos == null ? DEFAULT_MAX_CHAOS : Math.max(0, Math.floor(opts.maxChaos));
       if (ctx.maxChaos === 0) opts.exclude = Object.assign({}, opts.exclude, { chaos: true });
-      const capEx = (opts.capDiv || 150) * DIV, budgetEx = (opts.budgetDiv || 10) * DIV;
+      const capEx = (opts.capDiv || opts.budgetDiv || 10) * DIV, budgetEx = (opts.budgetDiv || 10) * DIV;
       const S = (opts.currentValueDiv || 0) * DIV, F = (opts.salvageDiv || 0) * DIV, V = opts.valueDiv != null ? opts.valueDiv * DIV : null;
       const restartEx = Math.max(0, S - F);
       // a failed item can still carry something with a known price, so each one is valued, not written off
-      ctx.leftOver = opts.value || (st => valueOf(st, opts.known, F)); if (opts.value && V == null) ctx.win = opts.value;
+      // on estimates a miss is never worth more than the item was: random leftovers rarely sell (typed prices still count)
+      ctx.leftOver = opts.value ? st => Math.max(valueOf(st, opts.known, F), Math.min(S, opts.value(st))) : st => valueOf(st, opts.known, F); if (opts.value && V == null) ctx.win = opts.value;
       // The player holds one item, and each try costs effort even when a replacement is cheap. Routes are compared as if every
       // failed try also cost the least profit they would bother for, so long shots that only pay with a stack of spare items sink.
       const H = (opts.hassleDiv || 0) * DIV, again = sim => S - sim.leftMean + H;
