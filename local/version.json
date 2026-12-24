@@ -1,7 +1,7 @@
 {
- "version": "2026.12.24.4",
+ "version": "2026.12.24.5",
  "date": "24 Dec 2026",
- "notes": "Faster deep analyses. Crafting plans name the exact mods to aim for and show a loading bar. A new Ivory look, with corrupted items and runes marked on the Gear tab.",
+ "notes": "Fixes for step by step crafting, the plan total and EHP after you tick upgrades off. Price boxes with a currency menu, a crafting budget in Simple, a full-window passive tree, sharper class pictures, and Conquerors mods shown apart from fractured ones.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
