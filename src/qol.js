@@ -40,7 +40,7 @@ function rosterIds() {
 function stepChar(k) {
   const ids = rosterIds();
   if (ids.length < 2) { toast('Only one character on your list.'); return; }
-  const cur = activeChar();
+  const cur = VIEW === 'basic' ? basicId : activeChar();
   let i = ids.indexOf(cur); if (i < 0) i = 0;
   const next = ids[(i + k + ids.length) % ids.length];
   const onTab = TABS.find((b) => b.classList.contains('on'));

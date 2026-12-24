@@ -155,7 +155,7 @@ function lvEval(L, S, rows) {
   S.ups.forEach((k) => { const u = L.ups[k]; if (!u || u.situ) return;
     if (u.add) { if (!u.add.every((i) => S.add.has(i)) || !(u.drop || []).every((i) => S.drop.has(i))) return; u.add.forEach((i) => left.delete(i)); }
     if ((u.slot && S.items[u.slot]) || (u.gem && S.gems[u.gem[0]])) return;
-    use(lvOf(u.r)); });
+    use(lvOf(u.with && S.ups.has(String(u.with[0])) ? u.with.slice(1) : u.r)); });   // with: what it does once the step it relies on is in
   let far = 0;
   const G = rows ? lvStart(rows) : null;
   left.forEach((i) => { const e = L.add && L.add[i]; if (e) use(lvOf(e)); else if (G && L.reach && lvDist(G, L, i) > L.reach) far += 1; });
@@ -394,9 +394,10 @@ dash.calc('c_live', {
     const f = (k) => (on && s.was[k] ? s.now[k] / s.was[k] : 1);
     const L = lvData(uploads, maindoc), real = L ? lvReal(L) : null, x = L ? lvEval(L, real, lvRows()).r : [1, 1, 1];
     let t = top.dps_map / l0.dps_map;
-    if (L && real.ups.size) { // the plan from here: every step in it, plus what is ticked off
-      const P = lvClone(real); (ups || []).slice().sort((a, b) => a.rank - b.rank).forEach((d) => { if ((d.cost === 'Points' || d.cost === 'Gear') && L.ups[d.rank] && !Array.from(real.ups).some((r) => L.ups[r].slot && L.ups[r].slot === L.ups[d.rank].slot)) lvUp(L, P, String(d.rank), true); });
-      t = lvEval(L, P, lvRows()).r[0] / x[0];
+    if (L && real.ups.size) { // the measured plan, moved only by what you ticked that is not one of its steps (a cheaper version, say)
+      const rows = lvRows(), S0 = lvClone(real); Array.from(S0.ups).forEach((r) => lvUp(L, S0, r, false));
+      const rest = (S) => { const P = lvClone(S); (ups || []).slice().sort((a, b) => a.rank - b.rank).forEach((d) => { if ((d.cost === 'Points' || d.cost === 'Gear') && L.ups[d.rank] && !Array.from(S.ups).some((r) => L.ups[r].slot && L.ups[r].slot === L.ups[d.rank].slot)) lvUp(L, P, String(d.rank), true); }); return lvEval(L, P, rows).r[0]; };
+      t = Math.max(1, t * rest(real) / rest(S0) * lvEval(L, S0, rows).r[0] / x[0]);
     }
     const bd = f('boss') * x[0], n = (v, q) => (v == null ? null : Math.round(v * q));
     const now = n(l0.dps_map, bd), plan = Math.round(l0.dps_map * bd * t);

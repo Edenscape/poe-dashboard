@@ -220,6 +220,14 @@ detail['coverage'] = COV
 if a.whatif: detail['whatif'] = json.load(open(a.whatif, encoding='utf-8'))
 if a.conditions: detail['conditions'] = json.load(open(a.conditions, encoding='utf-8'))  # conditions.py: which combat conditions the build makes
 if a.live: detail['live'] = json.load(open(a.live, encoding='utf-8'))  # live.py: what each part is worth on its own
+if a.live:  # with: a step worth something else once the step before it is in (a belt after the boots that cover its resistance)
+    rk = {r.get('key'): str(i) for i, r in enumerate(P.get('rows') or [], 1)}; was, wk = B, None
+    for k in order:
+        s, u = steps[k], (detail['live'].get('ups') or {}).get(rk.get(k))
+        if u and rk.get(wk):
+            w = [round((s[x] / was[x] - 1) * 1e4) if s.get(x) and was.get(x) else 0 for x in ('sus', 'ehp', 'phys')]
+            if max(abs(w[0] - u['r'][0]), abs(w[1] - u['r'][1])) > 200: u['with'] = [int(rk[wk])] + w
+        was, wk = s, k
 def fnv(s):
     h = 0x811c9dc5; b = s.encode('utf-16-le')
     for i in range(0, len(b), 2): h ^= b[i] | (b[i + 1] << 8); h = (h * 16777619) & 0xffffffff

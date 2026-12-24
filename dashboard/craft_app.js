@@ -329,7 +329,7 @@ Unrevealed Prefix Modifier (desecrated)
   function parseCurrent() {
     INFO = ENG.parseItem($('#item-text').value || ''); const rv = S.reveal || {};
     STATE = INFO && INFO.slug ? ENG.stateFromInfo(INFO, { unrevealedSide: rv.side || 'suffix', bone: rv.bone || null, boss: rv.boss || null }) : null;
-    TARGETS = [];
+    TARGETS = []; if (!STATE && $('#plan-note')) $('#plan-note').textContent = '';
     if (STATE) {
       S.targets = (S.targets || []).filter(t => ENG.familyList(STATE.slug, STATE.ilvl).some(f => f.fam === t.fam));
       for (const t of S.targets) { const r = ENG.resolveTarget(STATE.slug, t.fam, t.maxTier); if (r.ids.size) TARGETS.push(r); }
@@ -1423,16 +1423,18 @@ Unrevealed Prefix Modifier (desecrated)
   }
   async function trkCommit(newText, what) {
     const nx = TRK.next || {};
-    const before = STATE ? ENG.missingTargets(STATE, TARGETS).map(t => t.fam) : [];
+    const before = STATE ? ENG.missingTargets(STATE, TARGETS) : [];   // the goals themselves: the list can change once the item does
     TRK.spent += nx.cost || 0;
     TRK.log.push({ op: nx.op || 'Step', omens: nx.omens || [], cost: nx.cost, what });
     TRK.busy = true; renderTrack();
     if ((nx.omens || []).includes(PoE2Craft.CAT_OMEN)) newText = newText.replace(/^Quality \([^)]*\):.*\n?/m, '');   // that omen uses the quality up
     $('#item-text').value = newText; persist();
     await refreshAll(false);
-    TRK.busy = false;
-    if (STATE) { const now = new Set(ENG.missingTargets(STATE, TARGETS).map(t => t.fam)); const landed = before.filter(f => !now.has(f)); const last = TRK.log[TRK.log.length - 1]; if (last) last.what += landed.length ? ' — hit: ' + landed.map(f => goalName(TARGETS.find(t => t.fam === f))).join(', ') : ' — miss'; }
-    if (STATE && TARGETS.length && !ENG.allSatisfied(STATE, TARGETS)) await runPlan(); else renderTrack();
+    if (!TRK) return;   // stopped or cleared while it was reading
+    TRK.busy = false; if (TRK.targets && STATE) TARGETS = TRK.targets;   // the goal this craft started with, not one worked out again from the new item
+    if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); const last = TRK.log[TRK.log.length - 1]; if (last) last.what += landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : ' — miss'; }
+    if (STATE && TARGETS.length && !ENG.allSatisfied(STATE, TARGETS)) await runPlan();
+    renderTrack();   // also when planning stopped early, or the card would stay on "Planning again"
   }
   function trkApply() {
     let text = $('#item-text').value.replace(/\s+$/, '');

@@ -551,7 +551,7 @@ dash.draw('stats_panel', (el) => {
   if (rk && rk.mana_regen != null) line('Mana per second', txt(fmtInt(rk.mana_regen) + ' regen / ' + fmtInt(rk.mana_cost_per_s) + ' spent', rk.mana_regen < rk.mana_cost_per_s ? 'nj-warn' : null));
   const rg = get('Net life regeneration per second');
   if (rg) { const n = txt((rg.value < 0 ? '\u2212' : '') + fmtInt(Math.abs(rg.value)) + '/s', rg.value < 0 ? 'nj-warn' : null); line('Net life regen', n); }
-  if (ld) {
+  if (ld && ld.length) {
     sec('Damage');
     const s0 = ld.find((x) => x.step === 0), top = ld[ld.length - 1];
     if (rk && rk.inflation_pct != null) line('Sheet overstates damage by', txt(signPct(rk.inflation_pct), rk.inflation_pct > 25 ? 'nj-warn' : null), 'How much the PoB sheet overstates damage against a Pinnacle boss, from conditions a boss fight does not hold.');

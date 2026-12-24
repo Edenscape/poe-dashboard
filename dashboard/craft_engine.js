@@ -912,7 +912,9 @@
     }
     function parseItem(text) {
       const warnings = []; const unparsed = [];
-      const lines = text.replace(/\r/g, '').split('\n').map(l => l.trim());
+      let lines = text.replace(/\r/g, '').split('\n').map(l => l.trim());
+      // two items pasted together: read the first, or their mods would be mixed into one item
+      const two = lines.findIndex((l, i) => i > 1 && /^Item Class:/i.test(l) && lines.slice(0, i).some(x => /^Rarity:/i.test(x))); if (two > 0) { lines = lines.slice(0, two); warnings.push('More than one item was pasted: only the first is read. Use Sort drops for several.'); }
       const info = { slug: null, base: null, ilvl: null, rarity: null, mods: [], corrupted: false, warnings, unparsed, name: null, implicits: [], extras: [] };
       const rm = lines.find(l => /^Rarity:/i.test(l));
       if (rm) info.rarity = rm.split(':')[1].trim().toLowerCase();

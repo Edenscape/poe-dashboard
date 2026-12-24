@@ -87,7 +87,7 @@
 .cr .trk-call.good{border-left-color:var(--good)}
 .cr .trk-call.bad{border-left-color:var(--bad)}
 .cr .trk-call h3{font-size:17px;margin:0 0 2px}
-.cr .trk-form{display:grid;gap:8px;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+.cr .trk-form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
 .cr .trk-form .row{gap:8px}
 .cr .trk-form input[type=text]{flex:0 0 auto;width:100%;min-width:0;height:auto}
 .cr .trk-form select{max-width:100%}
