@@ -4,7 +4,7 @@ function tmDraw() { dash.draw('tree_map'); }
 const TM_COL = { core: '#d7dde5', set1: '#d03038', set2: '#66b01a', set3: '#338ced', add: '#10b981', drop: '#f97316' };
 const TM_SET = { core: 'Core, in every weapon set', set1: 'Weapon set 1', set2: 'Weapon set 2', set3: 'Weapon set 3', add: 'Recommended: take', drop: 'Recommended: drop' };
 const TM_SZ = { Normal: [26, 0.9, 5], Notable: [48, 1.7, 8], Keystone: [90, 3, 12], Socket: [48, 2, 8], 'Class start': [90, 3, 12], 'Ascendancy start': [90, 3, 12] };
-const TM_FONT = '600 11px ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif';
+const TM_FONT = '600 11px "Helvetica Neue", Helvetica, Arial, sans-serif';
 const TM_HIT = '#fde047';
 let TM_PREP = null;
 

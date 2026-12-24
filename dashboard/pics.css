@@ -219,9 +219,9 @@
 .aq-row:has(> .px) { grid-template-columns: auto minmax(0, 1fr) auto; } .aq-row.aq-long:has(> .px) > .aq-g { grid-column: 2; } .aq-row > .px { margin-right: 2px; }
 .nj-sup .sy { flex: none; width: 13px; height: 13px; border: 0; border-radius: 0; background: currentColor; }
 
-/* A calmer look for every theme, 24 Dec 2026: game-like headings, fewer boxes inside boxes, gains always green */
-.nj-name, .st-top h1, .cr h1, .nj-cname { font-family: var(--font-anthropic-serif, Georgia, "Times New Roman", serif); font-weight: 500; letter-spacing: -.005em; }
-.nj-cname { font-size: 18px; }
+/* A calmer look for every theme, 24 Dec 2026: fewer boxes inside boxes, gains always green */
+.nj-name, .st-top h1, .cr h1, .nj-cname { font-weight: 700; letter-spacing: -.02em; }
+.nj-cname { font-size: 16px; }
 .nj-league { background: rgba(255,255,255,.05); border-color: var(--line-strong); color: var(--fg-2); }
 .nj-ng b, .cfg-eff, .tm-live, .nj-cnext-g { color: #5fd9a6; }
 .nj-nextlist, .upc-list { gap: 0; }
@@ -251,3 +251,8 @@ html:has(.pg[data-theme="ivory"]), body:has(.pg[data-theme="ivory"]) { backgroun
 .pg .nj-btn.ba-save, .pg .nj-btn.ba-save:hover { color: var(--acc-ink) !important; }
 .tm-d-add { background: #10b981; } .tm-pchip.tm-new { border-color: rgba(16,185,129,.6); background: rgba(16,185,129,.12); } .tm-try { color: #5fd9a6; }
 .pg[data-theme="ivory"] :is(.tm-mini, .tm-zb) { background: rgba(14,14,13,.88); } body:has(.pg[data-theme="ivory"]) .nj-nav.nj-portal { background: #161615; }
+
+/* Helvetica everywhere (Arial on a PC without it); item names keep the game-like serif */
+html:root, body, .pg, .cr { --font-anthropic-sans: "Helvetica Neue", Helvetica, Arial, sans-serif; --display: "Helvetica Neue", Helvetica, Arial, sans-serif; --body: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+body, .pg, .cr, .nj-portal { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; } .nj-name { font-size: 32px; }
+@media (max-width: 860px) { .nj-head .nj-name { font-size: 22px; } }
