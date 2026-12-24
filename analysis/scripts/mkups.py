@@ -11,8 +11,8 @@ def text(slot):
     return '\n'.join(l.strip() for l in t.splitlines() if l.strip() and not re.match(r'(Prefix|Suffix|Base ID|Rare Name Word IDs|UniqueID): ', l.strip()))
 for u in spec:
     if 'slot' in u:
-        t = text(u['slot'])
-        for old, new in u['replace']:
+        t = u.get('item') or text(u['slot'])
+        for old, new in u.get('replace') or []:
             assert old in t, (u['rank'], old)
             t = t.replace(old, new, 1)
         out.append({'rank': u['rank'], 'item': {'slot': u['slot'], 'text': t}})

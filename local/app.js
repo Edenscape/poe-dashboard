@@ -1,10 +1,11 @@
 /* app.js: what the desktop app (app/, one .exe) changes on top of local.js.
    - Characters are saved by the app in a folder on this PC (runtime.js, window.LOCAL_APP).
-   - Deep analysis: one button. The app writes the request where Claude looks, opens the Claude desktop app with the
-     message filled in, shows Claude's progress and loads the result by itself. No files to save, find or import.
+   - Deep analysis: the app does it by itself (ahead.py, autoplan.py). Or the player's Claude does: the app writes the request where
+     Claude looks, opens the Claude desktop app with the
+     message filled in, shows its progress and loads the result by itself. No files to save, find or import.
    - Links open in the player's normal browser, where they are signed in to the trade site.
    - Updates install from the notice. */
-const APP_STATE = { deep: {}, sent: {}, bad: {}, ahead: {}, setup: null, updating: false, updateMsg: '' };
+const APP_STATE = { deep: {}, sent: {}, bad: {}, failed: {}, ahead: {}, setup: null, updating: false, updateMsg: '' };
 async function appApi(path, body) {
   const r = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json();
@@ -26,12 +27,23 @@ window.open = function (url) { appOpen(url); return {}; };
 /* ---------- deep analysis ---------- */
 const CHAR_PATH = 'data/users/me/dashboard/characters/';
 async function setAnalysis(id, patch) { const db = await claude.use('db'); await db.doc(CHAR_PATH + id).update({ analysis: patch }); }
-async function appDeepStart(id) {
-  const req = await buildRequest(id);
+// by 'app': this app chooses the upgrades and writes them up too. by 'claude': it only measures, and the player's Claude does the rest.
+async function appDeepStart(id, by) {
+  if (by === 'app' && !(((dash.data('budget').data || [])[0] || {}).div > 0)) throw new Error('set your divine budget in Settings first, so it knows what to look for.');
+  const req = await buildRequest(id); req.by = by;
+  if (by === 'claude' && req.previous && req.previous.by === 'app') { req.review = true; req.mode = 'full'; } // a second opinion on what the app chose
   const r = await appApi('deep', { id, name: req.name, request: req });
-  APP_STATE.sent[id] = r; delete APP_STATE.bad[id];
-  await setAnalysis(id, { status: 'requested', requested_at: new Date().toISOString(), progress: null, config_sent: req.config_json || '' });
+  if (by === 'claude') APP_STATE.sent[id] = r; else delete APP_STATE.sent[id];
+  delete APP_STATE.bad[id]; delete APP_STATE.deep[id]; delete APP_STATE.failed[id];
+  const at = new Date().toISOString();
+  await setAnalysis(id, by === 'app' ? { status: 'running', run_by: 'app', requested_at: at, progress: { stage: 'Getting ready', step: 1, steps: 4, by: 'app', started_at: at, updated_at: at }, config_sent: req.config_json || '' }
+    : { status: 'requested', run_by: 'claude', requested_at: at, progress: null, config_sent: req.config_json || '' });
   localDeepDraw();
+}
+async function appDeepStop(id, doc) {
+  await appApi('deep/done', { id });
+  await setAnalysis(id, { status: (doc.analysis || {}).done_at ? 'done' : 'cancelled', run_by: null, requested_at: null, progress: null });
+  delete APP_STATE.deep[id]; delete APP_STATE.ahead[id]; localDeepDraw();
 }
 let deepBusy = false, deepPolls = 0;
 async function pollDeep() {
@@ -45,7 +57,7 @@ async function pollDeep() {
       if (!doc) continue; // removed from the dashboard since
       if (d.result === 'ready') {
         const res = await appApi('deep/result?id=' + encodeURIComponent(d.id));
-        if (res.kind !== 'poe2-dashboard-analysis' || !res.analysis || !res.analysis.detail) { appBad(d.id, 'Claude\u2019s result is not complete.'); continue; }
+        if (res.kind !== 'poe2-dashboard-analysis' || !res.analysis || !res.analysis.detail) { appBad(d.id, 'The result is not complete.'); continue; }
         await importObject(Object.assign({}, res, { id: d.id }));
         await appApi('deep/done', { id: d.id });
         delete APP_STATE.sent[d.id]; delete APP_STATE.bad[d.id]; delete APP_STATE.deep[d.id];
@@ -56,7 +68,11 @@ async function pollDeep() {
         let took = (doc.analysis || {}).requested_at ? (Date.now() - Date.parse(doc.analysis.requested_at)) / 1000 : 0;
         if (deepPolls === 1) took = own; // there when the app opened: it finished while the app was closed
         analysisDone(d.id, doc.name, res.analysis.done_at, took > 0 && took < 7200 ? took : 0);
-      } else if (d.result === 'unreadable') appBad(d.id, 'Claude\u2019s result could not be read.');
+      } else if (d.result === 'unreadable') appBad(d.id, 'The result could not be read.');
+      const A0 = doc.analysis || {}, busyNow = A0.status === 'requested' || A0.status === 'running';
+      if (d.result === 'none' && A0.run_by === 'app' && busyNow && d.ahead && d.ahead.state === 'failed') {
+        APP_STATE.failed[d.id] = d.ahead.error || 'unknown error'; await appDeepStop(d.id, doc); continue;
+      }
       { const k = JSON.stringify(d.ahead || null); if (d.result === 'none' && APP_STATE.ahead[d.id + ':k'] !== k) { APP_STATE.ahead[d.id + ':k'] = k; APP_STATE.ahead[d.id] = d.ahead || null; localDeepDraw(); } }
       if (d.result === 'none' && d.progress) {
         const key = JSON.stringify(d.progress);
@@ -95,8 +111,14 @@ function deepBox(id) {
   };
   const btns = make('div', 'pg-btns');
   if (D && D.step === 'basic') { box.append(make('p', 'pg-note', 'Running the basic check\u2026')); return box; }
+  if (APP_STATE.failed[id]) { const p = make('p', 'pg-bad', 'The deep analysis stopped before it was done. Run it again; if it stops again, have Claude do it.'); const d = make('details'); d.append(make('summary', null, 'What went wrong'), make('p', 'pg-note', APP_STATE.failed[id])); box.append(p, d); }
   if (APP_STATE.bad[id]) box.append(make('p', 'pg-bad', APP_STATE.bad[id] + ' Ask Claude, in the same chat, to check result.json and write it again. It loads here when it is fixed.'));
-  const ah = APP_STATE.ahead[id];
+  const ah = APP_STATE.ahead[id], app = (row.analysis || {}).run_by === 'app';
+  if (st === 'running' && app) {
+    box.append(make('p', 'pg-note', 'This app is running the deep analysis by itself: it tries gear, uniques, support gems and passives on your build in Path of Building and keeps what gains. Nothing is waiting for you. Leave this PC on; the result loads here.'));
+    btns.append(btn('Stop', () => appDeepStop(id, row))); box.append(btns, msg);
+    return box;
+  }
   if (st === 'running') {
     if (ah && ah.state === 'running') box.append(aheadLine(ah));
     box.append(make('p', 'pg-note', 'Claude is running the deep analysis. The result loads here by itself; you can close this window and come back. If Claude asks to allow a step, it waits until you do.'));
@@ -118,13 +140,19 @@ function deepBox(id) {
   if (D && D.step === 'error') box.append(make('p', 'pg-bad', 'The basic check did not finish: ' + D.err));
   else if (D && D.kept) box.append(make('p', 'pg-note', 'This build has not changed since its deep analysis, so that analysis stays. Run it again for fresh prices or a new budget.'));
   else if (D) box.append(make('p', 'pg-good', 'Basic check done: the page now shows the Path of Building numbers, the checks and rule-based upgrades.'));
-  box.append(make('h3', 'pg-h3', 'Deep analysis with Claude'));
-  box.append(make('p', 'pg-sub', 'For measured gains, boss numbers, passive and support picks and Lineage gems, your own Claude runs the build through Path of Building and every poe2brain module. This app does the measuring while Claude starts. The result loads here by itself.'));
-  btns.append(btn('Run the deep analysis', () => appDeepStart(id), true));
+  const chosen = (row.analysis || {}).by === 'app' && !(row.analysis || {}).basic;
+  const S = APP_STATE.setup, need = S ? [!S.git && 'Git', !S.uv && 'uv'].filter(Boolean) : [];
+  box.append(make('h3', 'pg-h3', 'Deep analysis'));
+  box.append(make('p', 'pg-sub', chosen
+    ? 'This app chose these upgrades by measuring them. Claude can go over them: it reads how the build plays, compares it with top players, looks at charms and flasks, and rewrites the plan where it disagrees.'
+    : 'This app tries gear, uniques, support gems and passives on your build in Path of Building, keeps what gains within your budget and stacks the best into a plan. It takes about 5 to 10 minutes and uses no Claude. Claude can go over the result afterwards.'));
+  const own = btn(chosen ? 'Run it again' : 'Run the deep analysis', () => appDeepStart(id, 'app'), !chosen);
+  const cl = btn(chosen ? 'Have Claude go over it' : 'Have Claude do it instead', () => appDeepStart(id, 'claude'), chosen);
+  cl.title = 'Opens the Claude desktop app with the request written. It takes longer and uses your own Claude plan.';
+  btns.append(...(chosen ? [cl, own] : [own, cl]));
   box.append(btns, msg);
-  if (!((dash.data('budget').data || [])[0] || {}).div) box.append(make('p', 'pg-note', 'No divine budget is set yet. Set it in Settings first, or Claude will ask you for one.'));
-  const S = APP_STATE.setup;
-  if (S && !(S.claude && S.git && S.uv)) box.append(make('p', 'pg-note', 'First time? This needs ' + [!S.claude && 'the Claude desktop app', !S.git && 'Git', !S.uv && 'uv'].filter(Boolean).join(', ') + '. Settings > Setup checklist installs them.'));
+  if (!((dash.data('budget').data || [])[0] || {}).div) box.append(make('p', 'pg-note', 'No divine budget is set yet. Set it in Settings first.'));
+  if (need.length) box.append(make('p', 'pg-note', 'First time? This needs ' + need.join(' and ') + '. Settings > Setup checklist installs ' + (need.length > 1 ? 'them.' : 'it.')));
   else if (S && S.tools && S.tools.state !== 'ready') box.append(make('p', 'pg-note', S.tools.state === 'running' ? 'The analysis tools are still downloading.' : 'First time? The analysis tools download first, which adds a few minutes.'));
   return box;
 }
@@ -135,10 +163,11 @@ dash.draw('lc_deep', (el) => {
   const r = (dash.data('uploads').data || []).find((x) => x.id === id);
   const A = r && r.analysis, mine = LOCAL_STATE.deep && LOCAL_STATE.deep.id === id;
   const busy = A && (A.status === 'requested' || A.status === 'running');
-  if (!mine && !busy && !(A && A.basic) && !APP_STATE.bad[id]) return;
-  if (mine || busy || APP_STATE.bad[id]) { el.append(deepBox(id)); return; }
+  const own = A && A.by === 'app';
+  if (!mine && !busy && !(A && A.basic) && !own && !APP_STATE.bad[id] && !APP_STATE.failed[id]) return;
+  if (mine || busy || APP_STATE.bad[id] || APP_STATE.failed[id]) { el.append(deepBox(id)); return; }
   const d = make('details', 'nj-panel lc-deepmini');
-  d.append(make('summary', null, 'Basic check. Want measured upgrades? Run the deep analysis with Claude'), deepBox(id));
+  d.append(make('summary', null, own && !A.basic ? 'Chosen by this app\u2019s own rules. Want a second opinion?' : 'Basic check. Want measured upgrades? Run the deep analysis'), deepBox(id));
   el.append(d);
 });
 
@@ -159,11 +188,11 @@ dash.draw('setup_list', (box) => {
   };
   row(true, 'This dashboard', 'The basic check needs nothing else.' + (S ? ' Characters are saved in ' + S.characters + '.' : ''));
   if (!S) return;
-  box.append(make('p', 'nj-sethelp', 'For the deep analysis, once each:'));
-  row(S.claude, 'Claude desktop app', S.claude ? 'Installed. Sign in with your own account.' : 'Not found. Install it and sign in with your own account.', 'Get it', () => appOpen('https://claude.ai/download'));
+  box.append(make('p', 'nj-sethelp', 'For the deep analysis, install Git and uv, once each:'));
+  row(S.claude, 'Claude desktop app (optional)', S.claude ? 'Installed. It can go over an analysis for you, with your own account.' : 'Not found, which is fine: the app does the deep analysis by itself. With it, your own Claude can go over the result.', 'Get it', () => appOpen('https://claude.ai/download'));
   if (POB.found) { const l = make('label', 'pob-auto'), i = make('input'); i.type = 'checkbox'; i.checked = pobAuto(); i.addEventListener('change', () => { localStorage.setItem('poe2app.pobauto', i.checked ? '1' : ''); dash.draw('pob_note'); }); l.append(i, make('span', null, 'Update a character by itself when I save its build in Path of Building')); box.append(l); }
   if (POB.found !== null) row(POB.found, 'Path of Building', POB.found ? 'Found, with ' + POB.total + (POB.total === 1 ? ' saved build' : ' saved builds') + ' in ' + POB.folder + '. Pick one when you add or update a character. This app only reads that folder.' : 'Not found on this PC, which is fine: paste codes instead. The analysis downloads its own copy.');
-  row(S.git, 'Git', S.git ? 'Installed.' : 'Not found. Claude uses it to download Path of Building and poe2brain. If Claude is open, restart it afterwards.', 'Install Git', () => appApi('install', { tool: 'git' }));
+  row(S.git, 'Git', S.git ? 'Installed.' : 'Not found. It downloads Path of Building and poe2brain. If Claude is open, restart it afterwards.', 'Install Git', () => appApi('install', { tool: 'git' }));
   row(S.uv, 'uv', S.uv ? 'Installed.' : 'Not found. It installs Python for the analysis. If Claude is open, restart it afterwards.', 'Install uv', () => appApi('install', { tool: 'uv' }));
   if (S.git && S.uv && S.tools) {
     const T = S.tools, on = T.state === 'running';
@@ -387,7 +416,7 @@ dash.draw('welcome', (el) => {
   const ol = make('ol', 'nj-welcome-steps');
   [['Add a character', 'Press Add a character and pick one of your Path of Building saves, or paste a code (Import/Export Build, then Generate, then Copy).'],
     ['Analyse', 'The basic check runs straight away: Path of Building\u2019s own numbers, resistance and attribute checks, Spirit and upgrade searches.'],
-    ['Go deeper (optional)', 'One button hands the build to your own Claude, and the result loads here by itself.'],
+    ['Go deeper (optional)', 'The deep analysis tries upgrades on your build and keeps what gains. The app does it by itself in 5 to 10 minutes; your own Claude can go over it if you want.'],
     ['Set your budget', 'In Settings, so trade searches are capped at what you want to spend.']].forEach(([h, d]) => { const li = document.createElement('li'); li.append(make('b', null, h + ': '), d); ol.append(li); });
   el.append(ol);
 });

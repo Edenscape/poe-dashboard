@@ -5,6 +5,8 @@
   ahead.py --setup <state.json>              only get the tools ready (the "Get ready" button): engine.py
   ahead.py --request <analyses/<id>/request.json>
                                              engine.py, main_skill.py, prep_build.py, conditions.py, dropped_nodes.py, changes.py (refresh), run_modules.py, lineage.py
+                                             With "by": "app" in the request, autoplan.py then chooses, measures and writes the result
+                                             itself, and no Claude is needed at all.
   ahead.py --wait <analyses/<id>>            for Claude: waits until that is done (at most --max seconds, default 540; run it again if
                                              it says "still running") and prints what is ready, or what failed and has to be done by hand
 
@@ -44,7 +46,7 @@ if A.wait:
 
 # ---------- the app's side ----------
 OUT = os.path.abspath(A.setup) if A.setup else os.path.join(os.path.dirname(os.path.abspath(A.request)), 'ahead.json')
-os.environ['POE2_TIMING_BY'] = 'app'; RUN = None   # RUN: this character's run folder, for timing.log
+os.environ['POE2_TIMING_BY'] = 'app'; RUN = None; AUTO = False   # RUN: this character's run folder, for timing.log; AUTO: no Claude, autoplan.py finishes it
 S = {'state': 'running', 'stage': 'Getting the tools ready', 'done': 0, 'total': 0, 'started_at': now(), 'pid': os.getpid(), 'seconds': {}}
 lock = threading.Lock()
 def save(**k):
@@ -55,9 +57,15 @@ def save(**k):
             try: os.replace(OUT + '.part', OUT); return
             except PermissionError: time.sleep(0.05)
 watch = {'mods': None, 'since': 0}
+def asked():
+    try: return open(A.request, 'rb').read()
+    except OSError: return None
+ASKED = asked() if A.request else None
 def beat():
     while S['state'] == 'running':
         k = {}
+        if A.request and asked() != ASKED and asked() != ASKED:   # stopped, or asked again since: this run is not wanted any more, even if the app was closed in between
+            print('stopped: the request is gone or has changed', flush=True); os._exit(3)
         if watch['mods']:
             k['done'] = sum(1 for f in glob.glob(os.path.join(watch['mods'], '*.err')) if os.path.getmtime(f) >= watch['since'])
             t = load(os.path.join(watch['mods'], '_total.json')); k['total'] = (t or {}).get('total', 0) if (t or {}).get('at', 0) >= watch['since'] else 0
@@ -80,11 +88,29 @@ def fnv(s):
     for i in range(0, len(b), 2): h = ((h ^ (b[i] | b[i + 1] << 8)) * 16777619) & 0xffffffff
     return '%08x' % h
 
+def progress(stage, step):   # the page's bar, when there is no Claude to write it
+    if not AUTO: return
+    f = os.path.join(os.path.dirname(OUT), 'progress.json')
+    with open(f + '.part', 'w', encoding='utf-8') as o: json.dump({'stage': stage, 'step': step, 'steps': 4, 'by': 'app', 'started_at': S['started_at'], 'updated_at': now()}, o)
+    for i in range(20):
+        try: os.replace(f + '.part', f); return
+        except PermissionError: time.sleep(0.05)
+def prices(name, D):
+    '''last night's prices when this PC is online, else the ones that came with the app'''
+    kit, out = os.path.join(os.path.dirname(HERE), name + '.json'), os.path.join(D, name + '.json')
+    try:
+        import urllib.request
+        b = urllib.request.urlopen('https://raw.githubusercontent.com/Edenscape/poe-dashboard/main/local/data/%s.json' % name, timeout=8).read(); json.loads(b)
+        with open(out, 'wb') as o: o.write(b)
+        return out
+    except Exception: return kit
+
 def main():
-    global RUN
+    global RUN, AUTO
     if A.request:
         R = load(A.request) or {}; RUN = os.path.join(W, 'runs', R['id'])
-        timelog.start(RUN, '%s, %s analysis, app %s' % (R.get('name') or R['id'], R.get('mode') or 'full', R.get('dashboard_version') or '?'), T0)
+        timelog.start(RUN, '%s, %s analysis, app %s%s' % (R.get('name') or R['id'], R.get('mode') or 'full', R.get('dashboard_version') or '?', ', by the app' if R.get('by') == 'app' else ''), T0)
+        AUTO = R.get('by') == 'app'; progress('Getting ready', 1)
     try: e = last(run('Getting the tools ready', ['engine.py', '--work', W], ok=(0, 1)))
     except Stop: raise
     if e['failed']: raise Stop('setting up: ' + e['failed'] + ' (logs in ' + W + ')')
@@ -97,7 +123,7 @@ def main():
     pc = put('prev.txt', prev['code_analysed'].strip()) if prev.get('code_analysed') else None
     cfg = R.get('config_json') or '{}'; cf = put('config.json', cfg); off = ','.join(R.get('buffs_off') or [])
     P, T = e['poe2'], e['tree']; py = os.path.join(os.path.dirname(P), 'python.exe' if os.name == 'nt' else 'python')
-    save(stage='Checking the build')
+    save(stage='Checking the build'); progress('Checking the build', 1)
     opt = os.path.join(os.path.dirname(HERE), 'configopts.json')
     # the main skill: the player's choice, or every damage skill measured (main_skill.py)
     last_skill = R.get('main_skill_last') or ''   # the skill the saved plan was made for: from the plan itself when it says so
@@ -111,7 +137,7 @@ def main():
     def prep(g, src, label=None):
         run('Checking the build', ['prep_build.py', '--poe2', P, '--out', B] + src + (['--prev-code-file', pc] if pc else []) + ['--skill-group', str(g), '--config-json', '@' + cf] + (['--buffs-off', off] if off else []), ok=(0, 1, 2, 3), label=label)
         return load(os.path.join(B, 'prep.json')) or {}
-    q = prep(group, ['--code-file', code])
+    src = ['--code-file', code]; q = prep(group, src)
     if not q: raise Stop('prep_build.py wrote no prep.json')
     if not q.get('stable'): raise Stop('the build is UNSTABLE in Path of Building (drift %s%%): bisect its items first (SKILL.md step 3)' % q.get('drift_pct'))
     # the combat conditions this build makes by itself go into the config before anything is measured (SKILL.md step 3)
@@ -122,7 +148,7 @@ def main():
         cond = {'file': cj, 'states': c['states'], 'added': c['added']}
         cfg = open(cf, encoding='utf-8').read()
         if c['added']:
-            q = prep(group, ['--code-file', code], 'check with conditions')
+            q = prep(group, src, 'check with conditions')
             if not q.get('stable'): raise Stop('the build is UNSTABLE in Path of Building once its own conditions are on: check %s (SKILL.md step 3)' % ', '.join(c['added']))
     save(config=cf, conditions=cond)
     # passives Path of Building drops on load: their stats go back in as custom modifiers, as SKILL.md step 3 says
@@ -130,8 +156,17 @@ def main():
     S['seconds']['Checking the build'] += round(time.time() - t)
     try: drop = json.loads(d.stdout)
     except Exception: drop = {'error': (d.stderr or '')[-300:]}
-    if [n for n in drop.get('dropped', []) if n.get('stats')]:
+    lost = [s for n in drop.get('dropped', []) for s in n.get('stats') or []]
+    if lost:
         drop['note'] = 'not added back yet: add their stats as a CustomModifierBlock, then run prep and the modules again (SKILL.md step 3)'
+        try:
+            x = dec(open(code, encoding='utf-8').read()); i = re.search(r'activeConfigSet="([^"]*)"', x); s = x.find('<ConfigSet id="%s"' % i.group(1)) if i else x.find('<ConfigSet'); s = x.find('<ConfigSet') if s < 0 else s; at = x.find('</ConfigSet>', s)
+            if s >= 0 and at >= 0:
+                esc = lambda t: t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
+                q2 = prep(group, ['--xml', put('code_plus.xml', x[:at] + '<CustomModifierBlock enabled="true" title="Passives Path of Building drops">\n' + '\n'.join(map(esc, lost)) + '\n</CustomModifierBlock>' + x[at:])], 'dropped passives')
+                if q2.get('stable'): q = q2; drop['added'] = True; drop['note'] = 'their stats are already back in as a CustomModifierBlock: keep customMods in --audit-keep'
+                else: prep(group, src, 'build check')
+        except Stop: prep(group, src, 'build check')
     ch, sect, slots = {'sections': ['all'], 'full': True}, 'all', []
     if R.get('mode') == 'smart' and pc and prev.get('plan'):
         ks = json.dumps(sorted([k, v] for k, v in json.loads(cfg).items()), separators=(',', ':'), ensure_ascii=False)
@@ -142,6 +177,8 @@ def main():
         sect = 'all' if ch.get('full') else ','.join(ch.get('sections') or []) or 'overview'
     if last_skill and prev.get('plan') and ms['skill'].lower() != last_skill.lower():   # the saved plan was for another skill
         ch, sect, slots = {'sections': ['all'], 'full': True, 'reasons': {'all': 'the main skill is now %s (last time %s)' % (ms['skill'], last_skill)}}, 'all', []
+    if AUTO and sect != 'all' and len(glob.glob(os.path.join(M, 'w_*.json'))) < 8: sect, slots = 'all', []   # nothing from an earlier run to choose from
+    progress('Measuring your build', 2)
     save(stage='Measuring', prep={k: q.get(k) for k in ('fixes', 'quest_keys_unread', 'drift_pct', 'skill_groups')}, dropped=drop, changes=ch)
     watch.update(since=time.time() - 1, mods=M)
     env = {'TREE': T, 'SECTIONS': sect}
@@ -153,9 +190,9 @@ def main():
     s = load(os.path.join(M, 'run_summary.json')) or {}
     k = {'digest': os.path.join(M, 'digest.txt'), 'modules': {x: s.get(x) for x in ('sections', 'workers', 'seconds', 'failed')}, 'ran_modules': len(s.get('ran') or []), 'reused': len(s.get('reused') or []), 'budget_div': R.get('budget_div')}
     watch['mods'] = None
-    prices = os.path.join(os.path.dirname(HERE), 'lineage_prices.json')
-    if os.path.exists(prices) and R.get('budget_div'):
-        try: open(os.path.join(M, 'lineage.txt'), 'w', encoding='utf-8').write(run('Measuring', ['lineage.py', '--mods', M, '--prices', prices, '--budget', str(R['budget_div']), '--poe2', P])); k['lineage'] = os.path.join(M, 'lineage.txt')
+    lp = prices('lineage_prices', D); k['uniq_prices'] = prices('uniq_prices', D)
+    if os.path.exists(lp) and R.get('budget_div'):
+        try: open(os.path.join(M, 'lineage.txt'), 'w', encoding='utf-8').write(run('Measuring', ['lineage.py', '--mods', M, '--prices', lp, '--budget', str(R['budget_div']), '--poe2', P])); k['lineage'] = os.path.join(M, 'lineage.txt')
         except Stop as x: k['lineage'] = str(x)[:300]
     save(**k)
     return P, py, os.path.join(B, 'build.xml'), T, group, cf, code, opt, D
@@ -187,7 +224,15 @@ def behind(P, py, xml, T, group, cf, code, opt, D):
 if not (A.request or A.setup): sys.exit(__doc__)
 os.makedirs(os.path.dirname(OUT), exist_ok=True); save()
 threading.Thread(target=beat, daemon=True).start()
-try: more = main(); save(state='ready', stage='Ready', took=round(time.time() - T0)); timelog.log(RUN, 'ready for Claude') if RUN else None
+def auto(more):
+    '''the rest of the analysis without Claude; on a PC with room for it, the what-ifs that do not depend on the plan start beside it'''
+    save(stage='Choosing upgrades'); side = None
+    if (os.cpu_count() or 2) >= 6: side = threading.Thread(target=lambda: behind(*more), daemon=True); side.start(); time.sleep(0.5)
+    print(run('Choosing', ['autoplan.py', '--ahead', OUT, '--request', os.path.abspath(A.request), '--out', os.path.dirname(OUT)]), flush=True)
+try:
+    more = main()
+    if AUTO: auto(more); more = None
+    save(state='ready', stage='Ready', took=round(time.time() - T0)); timelog.log(RUN, 'ready for Claude') if RUN and not AUTO else None
 except Exception as x:
     why = str(x) if isinstance(x, Stop) else '%s: %s' % (type(x).__name__, x)
     save(state='failed', error=why[-900:], took=round(time.time() - T0))

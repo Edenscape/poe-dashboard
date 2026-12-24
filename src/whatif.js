@@ -290,7 +290,7 @@ function progBar(status, p, id) {
   const quiet = Math.round((now - tu) / 60000);
   // the desktop app knows when the run last did anything, and the usual reason for silence is a question waiting in Claude
   if (window.LOCAL_APP && quiet > 5) {
-    box.append(make('div', 'an-stale', 'Nothing new for ' + quiet + ' minutes. Look at the chat in the Claude app: it may be waiting for you to allow a step or answer a question. If it has stopped, type \u201ccontinue\u201d there. Do not press Analyse again unless you want to start over.'));
+    box.append(make('div', 'an-stale', 'Nothing new for ' + quiet + ' minutes. ' + (p.by === 'app' ? 'If it stays like this, press Stop and run it again.' : 'Look at the chat in the Claude app: it may be waiting for you to allow a step or answer a question. If it has stopped, type \u201ccontinue\u201d there. Do not press Analyse again unless you want to start over.')));
     if (canCancel && quiet > 15) { const row = make('div', 'an-actions'); row.append(cancelBtn(id, 'Clear the stopped run')); box.append(row); }
   } else if (quiet > 15) {
     box.append(make('div', 'an-stale', 'No progress for ' + quiet + ' minutes: the run may have stopped. Check that Claude chat first: it may be waiting for you to allow a step. Press Analyse again to restart it, or clear it.'));

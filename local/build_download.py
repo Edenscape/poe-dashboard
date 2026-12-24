@@ -36,7 +36,7 @@ STORE = {
 }
 WORDS = [  # plain substrings, each found exactly once in main.js or more.js
     ("About a minute, then Claude can analyse it.", "It is checked here as soon as you press Analyse."),
-    ("Opens a Claude chat with the analysis request written: send it and this page fills in by itself", "Runs the basic check in this page now; the deep analysis with Claude is offered after it"),
+    ("Opens a Claude chat with the analysis request written: send it and this page fills in by itself", "Runs the basic check in this page now; the deep analysis is offered after it"),
     ("The codes could not be compared here; Claude works out what changed when it starts.", "The basic check reads the whole build each time."),
 ]
 # live.js: in the app Analyse is the basic check, and these figures need the deep one (old text, new text, how many times)
@@ -126,7 +126,7 @@ def main():
     body = body.replace('<span class="nj-log-title">Windows app</span>', '<span class="nj-log-title">Updates and backup</span>')
     body = re.sub(r'<p class="pg-sub">The analysis runs the build through Path of Building and every poe2brain module[^<]*</p>',
                   '<p class="pg-sub">Analyse runs the basic check here at once: Path of Building&rsquo;s own numbers, resistance, attribute and Spirit checks, and trade searches within your divine budget. '
-                  'For measured upgrades, the deep analysis runs on your own Claude (desktop app), and the result loads here by itself.</p>', body, count=1)
+                  'For measured upgrades, run the deep analysis: this app does it by itself, and your own Claude can go over it afterwards if you want.</p>', body, count=1)
     body = body.replace('Save and analyse saves it and opens a Claude chat with the analysis request written: just send it.', 'Save and analyse saves it and runs the basic check.')
     body = body.replace('Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything.', 'Reloads the saved data behind this page (characters, analysis results, prices). It does not re-analyse anything.')
     body = body.replace('Once you save it, anyone who can open this dashboard can see the character.', 'It is saved on this PC only.')
@@ -159,7 +159,7 @@ def main():
     sk = os.path.join(kit, 'SKILL.md'); t = open(sk, encoding='utf-8').read()
     if "## The Duelist's setup" in t: t = t[:t.index("## The Duelist's setup")].rstrip() + '\n'
     open(sk, 'w', encoding='utf-8').write(t)
-    for ds in ('lineage_prices', 'configopts'):
+    for ds in ('lineage_prices', 'uniq_prices', 'configopts'):
         shutil.copy(os.path.join(HERE, 'data', FILES[ds] + '.json'), os.path.join(kit, ds + '.json'))
     json.dump({'version': ver['version'], 'repo': ver['repo']}, open(os.path.join(out, 'app-version.json'), 'w'))
 

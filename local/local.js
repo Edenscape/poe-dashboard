@@ -1,7 +1,7 @@
 /* local.js: what changes when the dashboard runs in the Windows app instead of as a Claude artifact.
    Loaded after the page's own scripts, before app.js. Functions declared here replace main.js's functions of the same
    name (they are global), and drawings registered here replace main.js's drawings of the same name.
-   - Analyse runs the basic check in the page at once (analyse.js); app.js then offers the deep analysis with Claude.
+   - Analyse runs the basic check in the page at once (analyse.js); app.js then offers the deep analysis (by the app itself, or by Claude).
    - No owner: the characters are the player's own, saved on this PC.
    - Backup: every saved character, analysis and setting to one file, and back. */
 (function () { window.__LOCAL_LOADED = true; })();
@@ -76,7 +76,7 @@ async function buildRequest(id) {
     id, name: row.name, cls: row.cls, asc: row.asc, level: row.level, main_skill: row.main_pick || '', main_skill_last: a.done_at && !a.basic || a.deep_prev ? row.main_skill || '' : '', code: row.code, config_json: row.config_json || null, buffs_off: row.buffs_off || [],
     budget_div: budget, focus: (st.chars && st.chars[id] && st.chars[id].focus) || st.focus || 'map',
     mode: (LOCAL_STATE.deep && LOCAL_STATE.deep.id === id && LOCAL_STATE.deep.mode) || 'full',
-    previous: (a.basic ? a.deep_prev : a) ? (function (d) { return { plan: d.plan || null, code_analysed: d.code_analysed || null, config_hash: d.config_hash || null, budget_used: d.budget_used || null, sections_at: d.sections_at || null, runs: d.runs || [], conditions: (d.detail || {}).conditions || [] }; })(a.basic ? a.deep_prev : a) : null,
+    previous: (a.basic ? a.deep_prev : a) ? (function (d) { return { by: d.by || null, plan: d.plan || null, code_analysed: d.code_analysed || null, config_hash: d.config_hash || null, budget_used: d.budget_used || null, sections_at: d.sections_at || null, runs: d.runs || [], conditions: (d.detail || {}).conditions || [] }; })(a.basic ? a.deep_prev : a) : null,
   };
 }
 async function importFile() {

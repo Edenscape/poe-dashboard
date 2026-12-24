@@ -201,7 +201,7 @@ for rk, row in enumerate(plan.get('rows') or [], 1):
         o, n = e['gem_swap']; v = (out['gems']['r'].get(n) or [None] * 9)[gems.index(o) - 1] if o in gems else None
         if v is not None: u = {'gem': [gems.index(o) - 1, n], 'r': [v, 0, 0]}
     elif e and e.get('slot'):
-        r = rel(run(['--edit-slot', e['slot']] + sum((['--remove-mod', a, '--add-mod', b] for a, b in e['replace']), []))); u = r and {'slot': e['slot'], 'r': r}
+        r = rel(run(['--equip-slot', e['slot'], '--item-text', e['item']] if e.get('item') else ['--edit-slot', e['slot']] + sum((['--remove-mod', a, '--add-mod', b] for a, b in e.get('replace') or []), []))); u = r and {'slot': e['slot'], 'r': r}
     elif e and e.get('alloc'):
         r = rel(run(sum((['--dealloc-node', str(n)] for n in e.get('dealloc') or []), []) + sum((['--alloc-node', str(n)] for n in e['alloc']), []))); u = r and {'add': e['alloc'], 'drop': e.get('dealloc') or [], 'r': r}
     if u: out['ups'][str(rk)] = u

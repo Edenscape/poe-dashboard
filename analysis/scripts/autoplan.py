@@ -1,0 +1,603 @@
+#!/usr/bin/env python3
+"""autoplan.py: the deep analysis without Claude. Runs after ahead.py's measuring, on the same files.
+
+  autoplan.py --ahead <analyses/<id>/ahead.json> --request <analyses/<id>/request.json> --out <analyses/<id>>
+
+It picks candidates from what the modules measured, measures every one of them on the boss setup (stack_plan.py), keeps the ones
+that gain, stacks the best into a plan, and writes the rows from fixed wording. Then the same scripts as always make the result:
+measure_all.py, assemble.py, postfix.py, finish.py. No number here is made up: a gain is always Path of Building's.
+
+What it cannot do, and says so: judge how a build plays, read what top players take, or know when a bonus Path of Building counts
+is not there in a real fight. Such picks are shown as options with that warning, never as part of the plan.
+
+Rules of the player (SKILL.md) kept here: every passive says what pays for it; overcapped resistance is never waste; Spirit,
+attribute, movement speed and needed resistance lines are never replaced; a line that Path of Building scores at nothing is
+called that, not useless; gear caps are shares of the budget, never prices."""
+import argparse, glob, html, json, os, re, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.path.dirname(HERE); sys.path.insert(0, HERE)
+import timelog
+ap = argparse.ArgumentParser()
+for k in ('--ahead', '--request', '--out'): ap.add_argument(k, required=True)
+ap.add_argument('--plan-only', action='store_true')
+A = ap.parse_args(); T0 = time.time(); ASKED = open(A.request, 'rb').read()
+def load(p, d=None):
+    try: return json.load(open(p, encoding='utf-8-sig'))
+    except Exception: return d
+H, R = load(A.ahead), load(A.request)
+D, M, XML, TREE, P2 = H['dir'], H['mods'], H['build'], H['tree'], H['poe2']; G = int(H['skill_group'])
+J = lambda n: load(os.path.join(M, n + '.json')) or {}
+CFG = load(H['config'], {}) or {}; COND = load((H.get('conditions') or {}).get('file', ''), []) or []
+BUD = float(R.get('budget_div') or 0); FOCUS = R.get('focus') if R.get('focus') in ('map', 'boss', 'both') else 'both'
+WD, WE = {'boss': (1, .4), 'map': (1, .5), 'both': (1, .6)}[FOCUS]
+X = open(XML, encoding='utf-8', errors='replace').read(); TR = (load(TREE) or {}).get('nodes', {})
+POB = os.path.join(os.environ.get('POE2BRAIN_CACHE_DIR') or os.path.join(os.path.expanduser('~'), '.cache', 'poe2brain'), 'pob2', 'PathOfBuilding-PoE2', 'src', 'Data')
+rd = lambda p: open(p, encoding='utf-8', errors='replace').read()
+load_, SG, GS = J('load'), J('sup_g%d' % G) or J('supports'), J('gearscore'); AU = J('audit'); HC = J('hcaudit')
+SHEET = load_.get('effective_dps') or AU['raw_stats']['effective_dps'] or 1; EHP = load_.get('total_ehp') or 1
+LEVEL = int(load_.get('level') or 0); LV = max(0, 100 - LEVEL)
+fnum = lambda v: format(int(round(v)), ',')
+
+def stage(name, step):
+    p = os.path.join(A.out, 'progress.json')
+    json.dump({'stage': name, 'step': step, 'steps': 4, 'by': 'app', 'started_at': R.get('requested_at') or '', 'updated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}, open(p + '.part', 'w', encoding='utf-8'))
+    for i in range(20):
+        try: os.replace(p + '.part', p); return
+        except PermissionError: time.sleep(0.05)
+stage('Choosing upgrades', 3)
+
+# ---------- what the boss setup keeps: conditions the player set, or that the build makes by itself ----------
+stripped = [f['flag'] for f in AU.get('stripped_flags') or []]
+own = {c['var'] for c in COND if c.get('state') == 'on'} | {k for k, v in CFG.items() if v}
+KEEP = [f for f in stripped if f in own and not re.match(r'enemyIsBoss|banner|enemyDistance|conditionEnemy', f)]
+if 'multiplierRage' in CFG and 'multiplierRage' not in KEEP: KEEP.append('multiplierRage')
+if re.search(r'<CustomModifierBlock[^>]*>\s*[^\s<]', X): KEEP.append('customMods')
+ROOTS = {n: c.get('label') or c['var'] for c in COND if c.get('state') in ('on', 'auto') for n in c.get('by') or []}   # what makes the conditions these numbers count: never swapped out, as Path of Building would go on counting the condition
+ENV = dict(os.environ, POE2_MEMO=D)
+if KEEP: ENV['POE2BRAIN_AUDIT_KEEP'] = ','.join(KEEP)
+
+# ---------- the game's mods: which side, which tiers, on which bases ----------
+NUM = r'[+-]?\(?-?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?\))?'
+norm = lambda t: re.sub(r'\s+', ' ', re.sub(NUM, '#', re.sub(r'\{[^}]*\}', '', t).replace(' (Local)', ''))).replace('+#', '#').strip().lower()
+MODS = {}
+for line in rd(os.path.join(POB, 'ModItem.lua')).splitlines():
+    m = re.search(r'\["(\w+)"\] = \{ type = "(Prefix|Suffix)", affix = "[^"]*", "([^"]+)", statOrder.*?level = (\d+), group = "([^"]*)".*?weightKey = \{([^}]*)\}, weightVal = \{([^}]*)\}', line)
+    if not m: continue   # one-line mods only
+    ks = [k.strip().strip('"') for k in m.group(6).split(',') if k.strip()]; vs = [v.strip() for v in m.group(7).split(',') if v.strip()]
+    fam = 'skill level' if 'to Level of all' in m.group(3) else m.group(5)   # the game keeps every "+ to Level of all ... Skills" in one group: one per item
+    MODS.setdefault(norm(m.group(3)), []).append({'side': m.group(2), 'text': m.group(3), 'lvl': int(m.group(4)), 'fam': fam, 'on': list(zip(ks, vs))})
+BASES = {}
+for f in glob.glob(os.path.join(POB, 'Bases', '*.lua')):
+    for m in re.finditer(r'itemBases\["[^"]+"\] = \{\s*name = "([^"]+)",\s*type = "([^"]+)",(.*?)\n\}', rd(f), re.S):
+        t = re.search(r'tags = \{([^}]*)\}', m.group(3)); BASES.setdefault(m.group(1), {'type': m.group(2), 'tags': set(re.findall(r'(\w+) = true', t.group(1))) if t else set()})
+def tiers(n, tags, ilvl=82):
+    out = []
+    for m in MODS.get(n, []):
+        if m['lvl'] > ilvl: continue
+        w = next((v for k, v in m['on'] if k in tags), '0')   # the first tag that matches decides, as in the game
+        if w != '0': out.append(m)
+    return sorted(out, key=lambda m: -m['lvl'])
+def mid(text, at=0.5):
+    """a real roll of that tier, as text"""
+    def one(m):
+        a, b = float(m.group(2)), float(m.group(3)); v = a + (b - a) * at; dec = max(len(x.split('.')[1]) if '.' in x else 0 for x in (m.group(2), m.group(3)))
+        return (m.group(1) or '') + (('%.' + str(dec) + 'f') % v)
+    return re.sub(r'(\+)?\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)', one, text)
+nums = lambda t: [float(v) for v in re.findall(r'\d+(?:\.\d+)?', t)]
+avg = lambda t: (sum(nums(t)) / len(nums(t))) if nums(t) else 1.0   # "Adds 10 to 20" counts as 15, as the weights do
+
+# ---------- items ----------
+bodies = {m.group(1): m.group(2) for m in re.finditer(r'<Item id="(\d+)"[^>]*>(.*?)</Item>', X, re.S)}
+act = re.search(r'<Items [^>]*activeItemSet="(\d+)"', X); iset = re.search(r'<ItemSet [^>]*id="%s"[^>]*>(.*?)</ItemSet>' % (act.group(1) if act else '1'), X, re.S)
+ITEMS = {}
+for tag in re.findall(r'<Slot [^>]*>', iset.group(1) if iset else X):
+    n, i = re.search(r'name="([^"]*)"', tag), re.search(r'itemId="(\d+)"', tag)
+    if not (n and i) or i.group(1) not in bodies: continue
+    raw = [l.strip() for l in bodies[i.group(1)].split('\n') if l.strip() and not l.strip().startswith('<')]
+    ri = next((k for k, l in enumerate(raw) if l.startswith('Rarity:')), None)
+    if ri is None: continue
+    rar = raw[ri].split(':', 1)[1].strip().upper(); name = html.unescape(raw[ri + 1]) if ri + 1 < len(raw) else '?'; base = html.unescape(raw[ri + 2]) if rar in ('RARE', 'UNIQUE') and ri + 2 < len(raw) else name
+    b = BASES.get(base) or next((v for k, v in BASES.items() if k in base), None) or {'type': '', 'tags': set()}
+    ITEMS[html.unescape(n.group(1))] = {'rarity': rar, 'name': name, 'base': base, 'type': b['type'], 'tags': b['tags'] | {'default'}, 'corrupted': 'Corrupted' in raw, 'lines': raw}
+CAT = {'One Hand Sword': 'weapon.onesword', 'Two Hand Sword': 'weapon.twosword', 'One Hand Axe': 'weapon.oneaxe', 'Two Hand Axe': 'weapon.twoaxe', 'One Hand Mace': 'weapon.onemace', 'Two Hand Mace': 'weapon.twomace',
+       'Warstaff': 'weapon.warstaff', 'Quarterstaff': 'weapon.warstaff', 'Staff': 'weapon.staff', 'Wand': 'weapon.wand', 'Sceptre': 'weapon.sceptre', 'Bow': 'weapon.bow', 'Crossbow': 'weapon.crossbow', 'Spear': 'weapon.spear',
+       'Flail': 'weapon.flail', 'Dagger': 'weapon.dagger', 'Claw': 'weapon.claw', 'Talisman': 'weapon.talisman', 'Shield': 'armour.shield', 'Buckler': 'armour.buckler', 'Focus': 'armour.focus', 'Quiver': 'armour.quiver'}
+SCAT = {'Helmet': 'helmet', 'Gloves': 'gloves', 'Boots': 'boots', 'Amulet': 'amulet', 'Belt': 'belt', 'Ring 1': 'ring', 'Ring 2': 'ring', 'Ring 3': 'ring', 'Body Armour': 'armour.chest'}
+cat = lambda s: SCAT.get(s) or CAT.get((ITEMS.get(s) or {}).get('type', ''))
+WORN = [s for s in ITEMS if re.match(r'(Weapon [12]|Helmet|Body Armour|Gloves|Boots|Amulet|Ring \d|Belt)$', s)]
+KEEPLINE = re.compile(r'to spirit|attributes|strength|dexterity|intelligence|movement speed|allocates|level of all', re.I)
+NEVER = re.compile(r'before life|recouped|light radius|requirement|surrounded|minion|allies|totem', re.I)
+
+def gear_line(slot, text):
+    """the line as it stands in the build file, for a gearscore line; None when it cannot be found once"""
+    n = norm(text); hit = []
+    for l in ITEMS[slot]['lines']:
+        t = re.sub(r'\{[^}]*\}', '', l)
+        if norm(html.unescape(t)) == n: hit.append(t)
+    return html.unescape(hit[0]) if len(hit) == 1 and not re.search(r"['\"]", html.unescape(hit[0])) else None
+
+steps_all, META = [], {}   # every candidate and what is known about it
+def add(key, entry, **meta):
+    if key in META: return
+    steps_all.append(dict(entry, key=key)); META[key] = dict(meta, key=key)
+
+COVER = {}   # slot -> suffixes that could make room for a resistance
+def gear():
+    for it in GS.get('items') or []:
+        slot = it['equipment_slot']
+        if slot not in WORN or ITEMS[slot]['rarity'] != 'RARE': continue
+        tags = ITEMS[slot]['tags']; lines = []; here = set(); fams = set()
+        for l in it['lines'] or []:
+            if l['group'] in ('implicit', 'rune', 'enchant'): continue
+            here.add(norm(l['text'])); fams.update({m['fam'] for m in MODS.get(norm(l['text']), [])} | ({'skill level'} if 'to Level of all' in l['text'] else set()))
+            d = l.get('removal_delta') or {}; dps, ehp = -(d.get('CombinedDPS') or 0) / SHEET * 100, -(d.get('TotalEHP') or 0) / EHP * 100
+            miss = any(v for k, v in d.items() if k.startswith('Missing')); raw = gear_line(slot, l['text']); side = next((m['side'] for m in MODS.get(norm(l['text']), [])), None)
+            if KEEPLINE.search(l['text']) or miss or l.get('must_not_remove') or not raw or not side: continue
+            if re.search(r'mana', l['text'], re.I) and not load_.get('mana_sustainable', True): continue
+            lines.append({'text': l['text'], 'raw': raw, 'side': side, 'loss': WD * dps + WE * ehp, 'dps': dps, 'ehp': ehp, 'group': l['group']})
+        lines.sort(key=lambda l: l['loss'])
+        stem = slot.replace(' ', '_'); W = {}
+        for o in ('dps', 'ehp'):
+            for w in (J('w_%s_%s' % (stem, o)).get('weights') or []):
+                n = norm(w['stat_label'])
+                if n in here or NEVER.search(w['stat_label']) or w.get('roll_max') is None: continue
+                ts = tiers(n, tags)
+                if not ts or ts[0]['fam'] in fams: continue
+                e = W.setdefault(n, {'label': w['stat_label'], 'tiers': ts, 'side': ts[0]['side'], 'd': 0, 'e': 0})
+                e['d'] = max(e['d'], (w.get('dps_per_unit') or 0) / SHEET * 100); e['e'] = max(e['e'], (w.get('ehp_per_unit') or 0) / EHP * 100)
+        def variant(kind, per, tier, at, most):
+            """replace the weakest line of each side with the stat that side gains most from"""
+            rep, used, pay = [], set(), 0
+            for side in ('Prefix', 'Suffix'):
+                L = [l for l in lines if l['side'] == side]
+                if not L: continue
+                best = None
+                for n, w in W.items():
+                    if w['side'] != side or n in used: continue
+                    t = w['tiers'][min(tier, len(w['tiers']) - 1)]; new = mid(t['text'], at); g = per(w) * avg(new)
+                    if best is None or g > best[0]: best = (g, new, w, t)
+                if best and best[0] > L[0]['loss'] + 0.8: rep.append((best[0] - L[0]['loss'], L[0], best)); used.add(norm(best[1]))
+            rep = sorted(rep, key=lambda r: -r[0])[:most]; COVER.setdefault(slot, {'free': [l for l in lines if l['side'] == 'Suffix' and l['loss'] < 2], 'tags': tags, 'here': here})
+            if rep: add('%s_%s' % (stem.lower(), kind), {'slot': slot, 'replace': [[l['raw'], b[1]] for _, l, b in rep]}, kind='gear', slot=slot, tier=kind, parts=[{'old': l['text'], 'group': l['group'], 'new': b[1], 'label': b[2]['label']} for _, l, b in rep])
+        both = lambda w: WD * w['d'] + WE * w['e']
+        variant('best', both, 1, .5, 2); variant('cheap', both, 3, .5, 1); variant('tank', lambda w: w['e'], 1, .5, 2)
+gear()
+
+# ---------- uniques, with real prices ----------
+UP = {}
+for u in (lambda v: v if isinstance(v, list) else v.get('rows', []))(load(H.get('uniq_prices') or os.path.join(KIT, 'uniq_prices.json'), [])): UP.setdefault(u['name'], u)
+UTEXT = {}
+for f in glob.glob(os.path.join(POB, 'Uniques', '*.lua')):
+    for m in re.finditer(r'\[\[\n(.*?)\n\]\]', rd(f), re.S): UTEXT.setdefault(m.group(1).split('\n')[0].strip(), m.group(1))
+base_viol = None
+def uniques():
+    found = []
+    for f in glob.glob(os.path.join(M, 'u_*.json')):
+        U = load(f) or {}; slot = U.get('equipment_slot')
+        if slot not in WORN: continue
+        if ITEMS[slot]['name'] in ROOTS: continue
+        rk = U.get('ranked') or []
+        vs = [json.dumps(x.get('attribute_violations') or {}, sort_keys=True) for x in rk]; now = json.loads(max(set(vs), key=vs.count)) if vs else {}   # what most of them share is how the build stands today
+        for x in rk:
+            d = x['delta']; dps, ehp = (d.get('CombinedDPS') or 0) / SHEET * 100, (d.get('TotalEHP') or 0) / EHP * 100; pr = (UP.get(x['name']) or {}).get('div')
+            if x['name'] == ITEMS[slot]['name'] or x['name'] not in UTEXT or pr is None or pr > BUD * .6: continue
+            if any(v > now.get(k, 0) + 1 for k, v in (x.get('attribute_violations') or {}).items()): continue
+            if WD * dps + WE * max(ehp, -12) < 3: continue   # a lost resistance can be covered elsewhere, so the survival loss is judged later
+            found.append((WD * dps + WE * max(ehp, -25), slot, x, pr))
+    per = {}
+    for v, slot, x, pr in sorted(found, key=lambda t: -t[0]):
+        if per.get(slot, 0) >= 2 or len(per) and sum(per.values()) >= 10: continue
+        per[slot] = per.get(slot, 0) + 1
+        add('uniq_%s_%s' % (slot.replace(' ', '_').lower(), re.sub(r'\W+', '_', x['name'].lower())), {'slot': slot, 'item': 'Rarity: UNIQUE\n' + UTEXT[x['name']]}, kind='unique', slot=slot, name=x['name'], base=x['base_type'], price=pr,
+            res={k[:-6]: v for k, v in x['delta'].items() if re.match(r'(Fire|Cold|Lightning|Chaos)Resist$', k) and v})
+uniques()
+
+# ---------- support gems ----------
+def gems():
+    cur = SG.get('current_support_impacts') or []
+    if not cur: return
+    weak = min([c for c in cur if c['name'] not in ROOTS] or cur, key=lambda c: c.get('dps_contribution_pct') or 0)['name']; names = {c['name'] for c in cur}
+    fam = lambda n: re.sub(r' (I|II|III|IV)$', '', n)
+    want, seen = [], set()
+    for c in sorted((c for c in SG.get('candidates') or [] if not c.get('is_lineage')), key=lambda c: -(c.get('dps_pct') or 0)):
+        n = c['name']
+        if (c.get('replaces_gem') or weak) in ROOTS or n in names or fam(n) in seen or fam(n) in {fam(x) for x in names if x != (c.get('replaces_gem') or weak)} or c.get('mana_sustainable_after') is False or c.get('spirit_overflow') or (c.get('dps_pct') or 0) <= 0.3: continue
+        seen.add(fam(n)); want.append((n, c.get('replaces_gem') if c.get('replaces_gem') in names else weak))
+        if len(want) >= 8: break
+    if want:
+        r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, 'gemxml.py')] + [n for n, _ in want], capture_output=True, text=True, encoding='utf-8', errors='replace')
+        try: xm = json.loads(r.stdout[r.stdout.index('{'):])
+        except ValueError: xm = {}
+        for n, old in want:
+            if xm.get(n): add('gem_' + re.sub(r'\W+', '_', n.lower()), {'gem_swap': [old, n], 'gem_xml': xm[n]}, kind='gem', name=n, old=old, price=0, flags=[], does='')
+    k = 0
+    for c in (J('lineage').get('picks') or []):
+        if c.get('group') != G or not c.get('gem_xml') or c['replaces'] not in names or c['replaces'] in ROOTS or c['gem'] in names: continue
+        fl = ' '.join(c.get('flags') or [])
+        if re.search(r'mana cost|already socketed', fl) or c['div'] > BUD * .6: continue
+        add('lin_' + re.sub(r'\W+', '_', c['gem'].lower()), {'gem_swap': [c['replaces'], c['gem']], 'gem_xml': c['gem_xml']}, kind='gem', lineage=True, name=c['gem'], old=c['replaces'], price=c['div'], flags=['conditional'] if 'conditional' in fl else [], does=c.get('does') or '', link=c.get('link'))
+        k += 1
+        if k >= 10: break
+gems()
+
+# ---------- passives: what to take, and which leaves of the tree could pay for it ----------
+spec = [int(i) for i in (re.search(r'<Spec [^>]*? nodes="([^"]*)"', X) or re.search(r'()', '')).group(1).split(',') if i]
+wset = {int(i) for ids in re.findall(r'<WeaponSet\d[^>]*? nodes="([^"]*)"', X) for i in ids.split(',') if i}
+main = set(spec) - wset; ADJ = {}
+for k, v in TR.items():
+    for c in (v.get('connections') or []) if isinstance(v, dict) else []:
+        a_, b_ = int(k), c['id']; ADJ.setdefault(a_, set()).add(b_); ADJ.setdefault(b_, set()).add(a_)
+node = lambda i: TR.get(str(i)) or {}
+nname = lambda i: node(i).get('name') or str(i)
+plain = lambda i: not (nname(i) in ROOTS or node(i).get('ascendancyName') or node(i).get('isFreeAllocate') or node(i).get('isJewelSocket') or node(i).get('classesStart') or node(i).get('isAscendancyStart') or node(i).get('isKeystone'))
+def reach(path):
+    p = set(path); t = {n for q in p for n in ADJ.get(q, ()) if n in set(spec) and n not in p}
+    return not t or bool(t & main)
+def passives():
+    seen = set()
+    for f, k, top in (('nodes_dps', 'dps', 6), ('nodes_ehp', 'ehp', 5)):
+        c = 0
+        for u in J(f).get('upgrades') or []:
+            ids = u.get('path_node_ids') or []
+            if not ids or not reach(ids) or u['name'] in seen or len(ids) > 7 or c >= top: continue
+            seen.add(u['name']); c += 1
+            META['node_' + str(u['node_id'])] = dict(key='node_' + str(u['node_id']), kind='passive', name=u['name'], ids=ids, stats=u['stats'], side=k)
+passives()
+def leaves():
+    """chains at the tree's ends, up to 4 nodes, that can go without cutting anything off"""
+    out = []; deg = lambda i, gone: len([n for n in ADJ.get(i, ()) if n in main and n not in gone])
+    for i in sorted(main):
+        if not plain(i) or deg(i, ()) != 1 or i not in ADJ: continue
+        chain, gone, cur = [i], {i}, i
+        while len(chain) < 4:
+            nx = [n for n in ADJ.get(cur, ()) if n in main and n not in gone]
+            if len(nx) != 1 or not plain(nx[0]) or deg(nx[0], gone) != 1: break
+            cur = nx[0]; chain.append(cur); gone.add(cur)
+        out.append(chain)
+    return out[:16]
+PN = [m for m in META.values() if m['kind'] == 'passive']
+NEEDPAY = [m for m in PN if len(m['ids']) > LV]
+CH = leaves() if PN else []
+for m in PN:
+    if len(m['ids']) <= LV: steps_all.append({'key': m['key'], 'alloc': m['ids'], 'points_from': 'levels'})
+for n, ch in enumerate(CH): steps_all.append({'key': 'drop_%d' % n, 'dealloc': ch}); META['drop_%d' % n] = dict(key='drop_%d' % n, kind='drop', ids=ch)
+rs = J('respec_dps').get('improved') or {}
+if rs.get('added') and rs.get('removed') and len(rs['added']) <= len(rs['removed']): add('respec', {'alloc': rs['added'], 'dealloc': rs['removed']}, kind='respec', ids=rs['added'], drop=rs['removed'], name=', '.join(dict.fromkeys(map(nname, rs['added']))))
+
+# ---------- measure every candidate on the boss setup ----------
+def measure(plan, out):
+    pj, mj = os.path.join(D, out + '_plan.json'), os.path.join(D, out + '.json'); json.dump(plan, open(pj, 'w', encoding='utf-8'), ensure_ascii=False)
+    r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, 'stack_plan.py'), '--poe2', P2, '--xml', XML, '--plan', pj, '--out', mj, '--tree', TREE], capture_output=True, text=True, encoding='utf-8', errors='replace', env=ENV)
+    if r.returncode: sys.exit('measuring the choices failed: ' + (r.stdout[-300:] + r.stderr[-900:]))
+    return load(mj)
+Q = measure({'skill_group': G, 'steps': [], 'alone': steps_all}, 'auto1'); BASE = Q['base']; E = {s['key']: s for s in steps_all}
+RES = {r['key']: r for r in Q['alone'] if 'error' not in r}
+score = lambda r: WD * (r.get('dps_pct') or 0) + WE * (r.get('ehp_pct') or 0)
+# passives that levels cannot pay for: the cheapest leaves pay, and the two are measured together
+drops = sorted((k for k in RES if k.startswith('drop_')), key=lambda k: -score(RES[k]) / max(1, len(META[k]['ids'])))
+def pay(m, taken=()):
+    gone, need = [], len(m['ids'])
+    for k in drops:
+        ids = META[k]['ids']
+        if need <= 0: break
+        if set(ids) & (set(m['ids']) | set(taken)) or any(set(ids) & ADJ.get(i, set()) for i in list(m['ids']) + list(taken)): continue   # never pay with what a new path hangs from
+        if score(RES[k]) < -6: break
+        take = ids[:need]; gone += take; need -= len(take)
+    return gone if need <= 0 else None
+more = []
+for m in NEEDPAY:
+    gone = pay(m)
+    if gone: m['drop'] = gone; more.append({'key': m['key'], 'alloc': m['ids'], 'dealloc': gone})
+if more:
+    for r in measure({'skill_group': G, 'steps': [], 'alone': more}, 'auto2')['alone']:
+        if 'error' not in r: RES[r['key']] = r
+    E.update({e['key']: e for e in more})
+# a strong unique that opens a resistance: cover it on another piece, and measure the two together
+miss_of = lambda u: [b.split()[0] for b in RES[u].get('breaks') or [] if b.endswith(' res')]
+strong = [u for u in sorted((k for k in RES if META[k]['kind'] == 'unique' and (RES[k].get('dps_pct') or 0) >= 6 and RES[k].get('breaks')), key=lambda k: -RES[k]['dps_pct']) if len(miss_of(u)) == len(RES[u]['breaks']) <= 2][:3]
+own_slot = {META[u]['slot'] for u in strong}; CV = []
+SHORT = [k for k in ('fire', 'cold', 'lightning') if BASE['res'][k] < 75][:2]   # not capped today: closing that comes before any other gear
+for el in sorted({e for u in strong for e in miss_of(u)} | set(SHORT)):
+    n = '#% to ' + el + ' resistance'
+    for sl, c in COVER.items():
+        ts = tiers(n, c['tags']) if c['free'] and n not in c['here'] and sl not in own_slot else []
+        if not ts: continue
+        l, new = c['free'][0], mid(ts[min(1, len(ts) - 1)]['text']); k = 'cover_%s_%s' % (sl.replace(' ', '_').lower(), el)
+        E[k] = {'key': k, 'slot': sl, 'replace': [[l['raw'], new]]}; CV.append((k, el))
+        META[k] = dict(key=k, kind='gear', tier='cover', slot=sl, parts=[{'old': l['text'], 'group': l['group'], 'new': new, 'label': n}])
+CR = {r['key']: r for r in (measure({'skill_group': G, 'steps': [], 'alone': [E[k] for k, _ in CV]}, 'auto_cover')['alone'] if CV else []) if 'error' not in r}; used_cover = set()
+FIX = []
+for el in SHORT:
+    o = sorted((k for k, e in CV if e == el and k in CR and META[k]['slot'] not in used_cover), key=lambda k: -score(CR[k]))
+    if o: META[o[0]].update(tier='fix', el=el); RES[o[0]] = CR[o[0]]; FIX.append(o[0]); used_cover.add(META[o[0]]['slot'])
+def covers(u):
+    out, used = [], set(used_cover)
+    for el in miss_of(u):
+        o = sorted((k for k, e in CV if e == el and k in CR and META[k]['slot'] not in used and not CR[k].get('breaks')), key=lambda k: -score(CR[k]))
+        if not o: return None
+        out.append(o[0]); used.add(META[o[0]]['slot'])
+    used_cover.update(used); return out
+for u in strong:
+    cv = covers(u)
+    if not cv: continue
+    q = measure({'skill_group': G, 'steps': [E[k] for k in cv + [u]], 'alone': []}, 'auto_' + u)['steps']
+    if any('error' in r for r in q) or q[-1].get('breaks'): continue
+    RES[u] = dict(q[-1], dps_pct=(q[-1]['sus'] / BASE['sus'] - 1) * 100, ehp_pct=(q[-1]['ehp'] / BASE['ehp'] - 1) * 100); META[u]['with'] = cv
+    for k, r in zip(cv, q): RES[k] = r; META[k]['cover'] = u
+good = FIX + [k for k in RES if META[k].get('tier') not in ('cover', 'fix') and not k.startswith('drop_') and score(RES[k]) >= 1 and (RES[k].get('dps_pct') or 0) > -5 and (RES[k].get('ehp_pct') or 0) > -30 and max(RES[k].get('dps_pct') or 0, RES[k].get('ehp_pct') or 0) >= 1]
+val = lambda k: score(RES[k])
+# the cheap version of a piece is only worth a row beside a better one when it still does something for it, and the tank one when it differs
+for k in list(good):
+    s = META[k].get('slot', '').replace(' ', '_').lower()
+    if META[k]['kind'] == 'gear' and META[k]['tier'] == 'cheap' and s + '_best' in good and val(k) < .35 * val(s + '_best'): good.remove(k)
+    if META[k]['kind'] == 'gear' and META[k]['tier'] == 'tank' and s + '_best' in good and (E[k]['replace'] == E[s + '_best']['replace'] or (RES[k]['ehp_pct'] or 0) < (RES[s + '_best']['ehp_pct'] or 0) + 2): good.remove(k)
+
+# ---------- caps: shares of the budget by gain ----------
+SHAKY = lambda k: bool(META[k].get('flags')) or bool(RES[k].get('breaks'))
+kinds = lambda *t: sorted((k for k in good if META[k]['kind'] in t), key=lambda k: -val(k))
+best_slot = {}
+for k in kinds('gear', 'unique'):
+    if META[k].get('tier') != 'cheap' and not SHAKY(k): best_slot.setdefault(META[k]['slot'], k)
+left = BUD; plan_gem = []
+for k in kinds('gem'):
+    if SHAKY(k) or META[k]['price'] > left * .5 or any(META[g]['old'] == META[k]['old'] or META[g]['name'] == META[k]['name'] for g in plan_gem) or len(plan_gem) >= 2: continue
+    plan_gem.append(k); left -= META[k]['price']
+picks = sorted(best_slot.values(), key=lambda k: -val(k)); tot = sum(max(1, val(k)) for k in picks if META[k]['kind'] == 'gear') or 1
+for k in picks:
+    if META[k]['kind'] == 'unique': META[k]['cap'] = max(1, round(META[k]['price'] * 1.5 + .4)); left -= META[k]['cap']
+for k in good:
+    m = META[k]
+    if m['kind'] == 'gear': m['cap'] = max(1, round(max(1, left) * min(.5, max(1, val(k)) / tot))); 
+    if m['kind'] == 'gear' and m['tier'] == 'cheap': m['cap'] = max(1, round(m['cap'] / 3))
+    if m['kind'] == 'unique' and 'cap' not in m: m['cap'] = max(1, round(m['price'] * 1.5 + .4))
+
+# ---------- the plan: points and gems first, then gear by gain per divine ----------
+def points():
+    steps, room, taken, paid = [], LV, set(), set()
+    for k in kinds('passive', 'respec'):
+        m = META[k]; ids = set(m['ids']); dr = set(m.get('drop') or [])
+        if SHAKY(k) or ids & taken or dr & paid or ids & paid or dr & taken: continue
+        if not dr:
+            if len(ids) > room: continue
+            room -= len(ids)
+        elif sum(1 for s in steps if META[s].get('drop')) >= 2 or val(k) < 1.5: continue
+        steps.append(k); taken |= ids; paid |= dr
+        if len(steps) >= 4: break
+    return steps, taken, paid
+steps, taken, paid = points(); again = []
+for k in [k for k in kinds('passive') if k not in steps and not META[k].get('drop') and val(k) >= 3 and not set(META[k]['ids']) & taken][:3]:   # strong, but the levels are used up: respec into it instead
+    gone = pay(META[k], taken | paid)
+    if gone: again.append(({'key': k, 'alloc': META[k]['ids'], 'dealloc': gone}, gone)); paid = paid | set(gone)
+if again:
+    for (e, gone), q in zip(again, measure({'skill_group': G, 'steps': [], 'alone': [e for e, _ in again]}, 'auto_pay')['alone']):
+        if 'error' not in q and score(q) >= max(1.5, .5 * val(e['key'])): RES[e['key']], E[e['key']], META[e['key']]['drop'] = q, e, gone
+    steps, taken, paid = points()
+steps += plan_gem + sorted([k for k in picks if BUD and val(k) >= 1][:7], key=lambda k: -val(k) / max(1, META[k]['cap']))
+if FIX: steps = [k for k in steps if META[k].get('slot') not in {META[f]['slot'] for f in FIX}]; n_ = sum(1 for k in steps if META[k]['kind'] in ('passive', 'respec', 'gem')); steps[n_:n_] = FIX
+for u in [k for k in steps if META[k].get('with')]:   # the covering pieces come first, in place of what the plan had for those slots
+    cv = META[u]['with']; at_ = {META[c]['slot'] for c in cv}
+    steps = [k for k in steps if META[k].get('slot') not in at_]; i = steps.index(u); steps[i:i] = cv
+    for c in cv: META[c]['cap'] = max(1, round(BUD * .05))
+def settle(steps):
+    """stack them; leave out whatever stops paying, or breaks a cap or requirement, once it is on top of the others"""
+    for _ in range(9):
+        r = measure({'skill_group': G, 'steps': [E[k] for k in steps], 'alone': [E[k] for k in good if k not in steps]}, 'auto3')
+        keepc = set(FIX) | {c for k in steps for c in META[k].get('with') or []}
+        bad = [s['key'] for s in r['steps'] if 'error' in s or s.get('breaks') or (score(s) < .5 and s['key'] not in keepc)]
+        if not bad: return steps, r
+        hit = next(q for q in r['steps'] if q['key'] == bad[0]); at = [b for b in hit.get('breaks') or [] if b in ('str', 'dex', 'int')]
+        if at:   # an attribute ran out: the step that took it goes, when it is worth less than the one that needs it
+            was, took = BASE, []
+            for q in r['steps']:
+                if q['key'] == hit['key']: break
+                if any(q['attrs'][b][0] < was['attrs'][b][0] for b in at) and val(q['key']) < val(hit['key']): took.append(q['key'])
+                was = q
+            if took: bad = [min(took, key=val)]
+        out = {bad[0]} | set(META[bad[0]].get('with') or []) | {k for k in steps if bad[0] in (META[k].get('with') or [])}
+        steps = [k for k in steps if k not in out]
+    return steps, r
+steps, FIN = settle(steps)
+for _ in range(4):   # damage is not worth dying for: the whole plan may not leave you clearly easier to kill
+    end = FIN['steps'][-1]['ehp'] / BASE['ehp'] if FIN['steps'] else 1
+    if end >= (.88 if FOCUS == 'boss' else .95): break
+    worst = min((s for s in FIN['steps'] if (s.get('ehp_pct') or 0) < 0), key=lambda s: (s['dps_pct'] or 0) / -s['ehp_pct'] if (s['dps_pct'] or 0) > 0 else 99, default=None)
+    if not worst: break
+    gone = {worst['key']} | set(META[worst['key']].get('with') or []); steps, FIN = settle([k for k in steps if k not in gone])
+ST = {s['key']: s for s in FIN['steps'] if 'error' not in s}
+# the caps of the plan's own steps add up to the budget, by gain
+gs = [k for k in steps if META[k]['kind'] == 'gear' and META[k]['tier'] != 'cover']; fixed = sum(META[k].get('cap') or (round(META[k]['price'] * 1.3 + .4) if META[k].get('price') else 0) for k in steps if k not in gs)
+room = max(len(gs), BUD - fixed); w = {k: max(1, score(ST[k]) if k in ST else 1) for k in gs}
+for k in gs: META[k]['cap'] = max(1, int(room * w[k] / sum(w.values())))
+over = sum(META[k]['cap'] for k in gs) - room
+for k in sorted(gs, key=lambda k: -META[k]['cap']):
+    if over > 0 and META[k]['cap'] > 1: d_ = min(over, META[k]['cap'] - 1); META[k]['cap'] = int(META[k]['cap'] - d_); over -= d_
+
+# ---------- the rows ----------
+def label(line):   # "+117 to maximum Life" -> ("# to maximum Life", 117), as the trade module words it
+    v = nums(line); return re.sub(r'^\+#', '#', re.sub(NUM, '#', line)).strip(), (sum(v) / len(v) if v else None)
+def keepers(slot, gone, most=2):
+    it = next((i for i in GS['items'] if i['equipment_slot'] == slot), None); out = []
+    for l in sorted((it or {}).get('lines') or [], key=lambda l: ((l['removal_delta'] or {}).get('CombinedDPS') or 0) / SHEET * WD + ((l['removal_delta'] or {}).get('TotalEHP') or 0) / EHP * WE):
+        if l['group'] in ('implicit', 'rune', 'enchant') or l['text'] in gone or not nums(l['text']): continue
+        n, v = label(l['text']); out.append((n, v, l['text']))
+        if len(out) >= most: break
+    return out
+def stat(n, v, f):
+    v = max(1, round(v) - (f < .8)) if 'to Level of all' in n else v * f
+    return '%s >= %s' % (n, ('%.1f' % v).rstrip('0').rstrip('.') if v < 5 and v % 1 else int(v))
+def naming(stats):
+    '''what the trade button says: as many whole stats as fit'''
+    out = ''
+    for x in stats:
+        n, v = x.rsplit(' >= ', 1); m = re.match(r'Adds # to # (.*)', n, re.I)
+        t = '%s average %s' % (v, m.group(1)) if m else re.sub(r'\+?#', ('' if '%' in n[:4] else '+') + v, n, count=1).replace('increased ', '').replace('maximum ', '').replace(' to ', ' ', 1 if n.startswith('#') and 'Level' not in n else 0)
+        if out and len(out) + len(t) > 84: break
+        out += (', ' if out else '') + t
+    return out
+short = lambda t: t.strip()
+fits = lambda r: 'boss' if FOCUS == 'boss' and (r.get('ehp_pct') or 0) < 1 else 'both'
+say = lambda r: ' and '.join(x for x in ('{dps} boss DPS' if abs(r.get('dps_pct') or 0) >= .1 else '', '{ehp} EHP' if abs(r.get('ehp_pct') or 0) >= .1 else '') if x) or 'no measurable change'
+money = lambda v: 'less than 0.1' if v < .1 else ('%.1f' % v if v < 10 else '%.0f' % v)
+statline = lambda s: '; '.join(s)[:220]
+need = lambda b: (lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1])([{'str': 'Strength', 'dex': 'Dexterity', 'int': 'Intelligence', 'spirit': 'Spirit'}.get(x, x.replace(' res', ' resistance')) for x in b])
+CONDITIONAL = 'Path of Building counts its full bonus, which only works under a condition. Check that your build really meets it in a fight before you buy.'
+rows = []
+def row(k):
+    m, st = META[k], k in ST; r = ST.get(k) or RES[k]; o = {'key': k, 'fits': fits(r), 'do_now': False}; br = r.get('breaks') or []
+    brk = (' On its own it leaves you short of %s, so cover that first.' % need(br)) if br else ''
+    if m['kind'] in ('passive', 'respec'):
+        n = len(m['ids']); dr = m.get('drop') or []; dn = ', '.join(dict.fromkeys(map(nname, dr)))
+        o.update(upgrade='%s (%d point%s)' % (m['name'], n, '' if n == 1 else 's') if m['kind'] == 'passive' else 'Respec into ' + m['name'], slot='Passives', cost='Points', do_now=st, ladder='+ ' + m['name'],
+                 detail='%s. %s.' % ((statline(m['stats']) if m.get('stats') else 'Moves %d points' % n).rstrip('.'), say(r)[0].upper() + say(r)[1:] if not say(r).startswith('{') else say(r)),
+                 why=('One of the best %s gains per point your tree can still reach.' % ('damage' if m.get('side') == 'dps' else 'defence')) if m['kind'] == 'passive' else 'The optimiser found these points do more here than where they are now.',
+                 tradeoff=('You give up %s. Path of Building may not count everything those do, such as area, movement or ailments, so read them first.' % dn) if dr else 'It uses points from levelling, so other passives wait.')
+    elif m['kind'] == 'gem':
+        o.update(upgrade='%s in place of %s' % (m['name'], m['old']), slot=load_.get('main_skill') or 'Main skill', cost='Free' if not m['price'] else 'Gear', do_now=st and not m['price'], ladder='+ ' + m['name'],
+                 detail='%s%s.%s' % ((m['does'].rstrip('.') + '. ') if m.get('does') else '', say(r), (' About %s div on poe.ninja.' % money(m['price'])) if m['price'] else ''),
+                 why='%s is the support your main skill loses least without.' % m['old'],
+                 tradeoff=(CONDITIONAL if m.get('flags') else 'You lose what %s does. Check the gem\'s text for conditions Path of Building assumes are met.' % m['old']) + brk)
+        if m['price']: o['cap'] = max(1, round(m['price'] * 1.3 + .4))
+        if m.get('link'): o['_url'] = m['link']
+    elif m['kind'] == 'unique':
+        lost = ', '.join('%s %+d%%' % (a.lower(), v) for a, v in (m.get('res') or {}).items())
+        o.update(upgrade=m['name'], slot=m['slot'], cost='Gear', cap=m['cap'], ladder='+ ' + m['name'], links=[{'label': m['name'], 'unique': m['name'], 'cat': cat(m['slot']), 'stats': []}],
+                 detail='%s with middle rolls, in place of %s. poe.ninja has it at %s div.' % (say(r), ITEMS[m['slot']]['name'], money(m['price']) if m['price'] < .1 else 'about ' + money(m['price'])),
+                 why='Of the uniques that fit this slot and your budget, it measured among the best on your build.',
+                 tradeoff=('It needs %s first, or you drop below a resistance cap. ' % ' and '.join('%s on your %s' % (short(META[c]['parts'][0]['new']), META[c]['slot'].lower()) for c in m['with']) if m.get('with') else '') + ('It changes your resistances (%s).' % lost if lost else 'You lose every mod on the item you wear now.') + brk + ' Read its text: some uniques only work with a certain way of playing.')
+    else:
+        P = m['parts']; ch = ' and '.join('%s instead of %s' % (short(p['new']), short(p['old'])) for p in P); ks = keepers(m['slot'], {p['old'] for p in P}, 2 if m['tier'] != 'cheap' else 1)
+        f = .85 if m['tier'] != 'cheap' else .7
+        stats = [stat(*label(p['new']), f) for p in P] + [stat(n, v, f) for n, v, _ in ks]
+        fixed = [p for p in P if p['group'] == 'fractured'] or ITEMS[m['slot']]['corrupted']
+        o.update(upgrade='%s%s with %s' % ('Cheaper: ' if m['tier'] == 'cheap' else '', m['slot'], ' and '.join(short(p['new']) for p in P)), slot=m['slot'], cost='Cheap' if m['tier'] == 'cheap' else 'Gear', cap=m['cap'],
+                 ladder='+ %s: %s' % (m['slot'], short(P[0]['new'])), detail='%s: %s. Budget share %g div, a cap and not a price.%s' % (ch, say(r), m['cap'], ' Your current one cannot be changed there, so this means a new item.' if fixed else ''),
+                 why={'best': 'It swaps the line%s that help%s you least on this piece for what helps you most.' % (('s', '') if len(P) > 1 else ('', 's')), 'cheap': 'Most of the idea at an easier roll, for less.', 'tank': 'The most survival this slot can add.', 'fix': 'Your %s resistance is %d%% under the cap, which makes every hit of it hurt more. This closes the gap.' % (m.get('el'), 75 - BASE['res'].get(m.get('el'), 75)), 'cover': 'It covers the resistance you lose with %s, which comes next.' % (META[m['cover']]['name'] if m.get('cover') else '')}[m['tier']],
+                 tradeoff='You lose: %s.' % '; '.join(short(p['old']) for p in P) + ' Keep your other good lines, above all the resistances.' + brk,
+                 links=[{'label': naming(stats), 'cat': cat(m['slot']), 'stats': stats}] if cat(m['slot']) else [])
+    rows.append(o)
+for k in steps: row(k)
+rest = sorted((k for k in good if k not in steps), key=lambda k: -val(k)); per = {}
+for k in rest:
+    g = META[k].get('slot') or META[k]['kind']
+    if per.get(g, 0) >= (3 if META[k]['kind'] in ('gem', 'passive', 'respec') else 2) or len(rows) >= 20: continue
+    if META[k]['kind'] == 'gem' and (RES[k].get('dps_pct') or 0) > 60: continue   # nothing honest gains that much from one socket
+    per[g] = per.get(g, 0) + 1; row(k)
+
+# trade links: made by poe2brain's trade module, checked here so a stat it does not know is left out instead of stopping the run
+def link(l):
+    def ask(stats):
+        c = [P2, 'trade', 'link', '--securable', '--max-price', str(l['cap']), '--currency', 'divine', '--json', '--full'] + (['--unique', l['unique']] if l.get('unique') else ['-c', l['cat']])
+        for s in stats: c += ['-s', s]
+        r = subprocess.run(c, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
+        try: u = json.loads(r.stdout).get('trade_url') or ''
+        except Exception: u = ''
+        for wrong, right in (('stat_2306002879', 'stat_3917489142'), ('stat_57434274', 'stat_3666934677')): u = u.replace(wrong, right)
+        return u if u.startswith('https://www.pathofexile.com/trade2/') else ''
+    u = ask(l['stats'])
+    if not u and l['stats']:
+        ok = [s for s in l['stats'] if ask([s])]; u = ask(ok) if ok else ''; l['label'] = naming(ok)
+    return {'label': l['label'], 'url': u} if u else None
+jobs = [(o, dict(l, cap=o.get('cap', BUD or 100))) for o in rows for l in o.get('links') or []]
+with ThreadPoolExecutor(4) as ex: got = list(ex.map(lambda t: link(t[1]), jobs))
+for o in rows:
+    o['links'] = [g for (x, _), g in zip(jobs, got) if x is o and g]
+    if o.pop('_url', None) or not o['links']: pass
+for o in rows:
+    u = META[o['key']].get('link')
+    if u: o['links'] = [{'label': META[o['key']]['name'], 'url': u}]
+    if not o['links']: o.pop('links')
+
+# ---------- what every slot and skill got ----------
+at = {}
+for i, o in enumerate(rows, 1): at.setdefault(META[o['key']].get('slot') or ('gem' if META[o['key']]['kind'] == 'gem' else ''), i)
+CI = J('coverage_input'); cov = []
+for s in CI.get('slots') or []:
+    it = ITEMS.get(s); area = 'Charms and flasks' if re.match(r'Charm|Flask', s) else 'Gear'; nm = it['name'] if it else 'Empty'
+    n = at.get(s)
+    if n: v, t = ('Upgrade' if rows[n - 1]['key'] in ST else 'Option'), 'See the upgrade list.'
+    elif not it: v, t = 'Empty', 'Nothing is in this slot.'
+    elif area != 'Gear': v, t = 'Keep', 'Only a Claude review looks at charms and flasks.'
+    elif s not in WORN: v, t = 'Keep', 'Used by another weapon set. Path of Building measures the main one, so it was not judged.'
+    elif it['name'] in ROOTS: v, t = 'Keep', 'It gives you something these numbers count on: %s.' % ROOTS[it['name']].rstrip('?').lower()
+    elif it['rarity'] == 'UNIQUE': v, t = 'Keep', 'No unique or rare measured clearly better here for your budget.'
+    else: v, t = 'Keep', 'No single change to it measured 1% or more.'
+    cov.append({'area': area, 'slot': s, 'item': nm, 'verdict': v, 'note': t, 'rank': n})
+for g, nm in CI.get('groups') or []:
+    n = at.get('gem') if g == G else None
+    cov.append({'area': 'Skills', 'slot': nm, 'item': nm, 'verdict': 'Upgrade' if n and rows[n - 1]['key'] in ST else 'Option' if n else 'Keep', 'note': 'See the upgrade list.' if n else ('No support swap measured 1% or more.' if g == G else 'Only the main skill\'s supports were measured.'), 'rank': n})
+
+# ---------- the words ----------
+risks = [x for x in HC.get('rip_risks') or [] if x['severity'] in ('critical', 'high') and not re.search(r'Item Rarity|Charm Slots|Bonded|Sekhemas|Unmodeled|Unmet Attribute|One-Shot', x['title'])]
+prev = (R.get('previous') or {}).get('sus'); main_skill = load_.get('main_skill') or 'Your main skill'
+top = FIN['steps'][-1] if FIN['steps'] else BASE; gain = (top['sus'] / BASE['sus'] - 1) * 100 if BASE['sus'] else 0; egain = (top['ehp'] / BASE['ehp'] - 1) * 100 if BASE['ehp'] else 0
+capped = [k for k in ('fire', 'cold', 'lightning') if BASE['res'][k] < 75]
+first = rows[0]['upgrade'] if rows else ''
+head = ('%s does {sus} boss DPS with {ehp} EHP. ' % main_skill) + (('The plan adds {top_pct} DPS and {top_ehp_pct} EHP, starting with %s.' % first) if steps else 'Nothing measured clearly better inside your budget.')
+summ = ['%s: {sus} boss DPS and {ehp} EHP. The Path of Building sheet reads {sheet}, which counts bonuses a boss fight does not hold.' % main_skill]
+if steps: summ.append('The plan has %d steps, passives and free gems first, then gear by gain per divine. Together: {top_sus} boss DPS ({top_pct}) and {top_ehp_pct} EHP, with gear caps adding up to {cap_total} div.' % len(steps))
+summ.append('Your biggest physical hit survived is {phys}%s.' % (', below the 6,000 worth aiming for' if (HC.get('max_hits') or {}).get('physical', 9e9) < 6000 else ''))
+if capped: summ.append('Fix first: %s resistance is under 75%%.' % ' and '.join(capped))
+find = []; dr_added = (H.get('dropped') or {}).get('added')
+KSAY = [k for k in KEEP if k != 'customMods']
+if dr_added: find.append('Path of Building cannot place some of your passives, so their stats were added back by hand and are counted here.')
+if KSAY: find.append('These numbers count %s as up in a boss fight, because %s.' % (' and '.join({'useFrenzyCharges': 'Frenzy Charges', 'usePowerCharges': 'Power Charges', 'useEnduranceCharges': 'Endurance Charges', 'multiplierRage': 'Rage', 'customMods': 'your custom modifiers', 'conditionSurrounded': 'being Surrounded'}.get(k) or next((c['label'] for c in COND if c['var'] == k), k) for k in KSAY), 'you set it or your build makes it'))
+off = [c['label'] for c in COND if c.get('state') == 'sometimes'][:4]
+if off: find.append('Not counted, as a boss may not allow it: ' + ', '.join(off) + '. Switch them on in the Config tab to see what they add.')
+for x in risks[:3]:
+    one = re.split(r'(?<=[a-z)])[.:;] ', ' '.join(str(x.get('summary') or x['title']).split()))[0].rstrip('.'); find.append((one if 20 < len(one) <= 200 else x['title']) + '.')
+q = (H.get('prep') or {}).get('quest_keys_unread')
+if q: find.append('Path of Building could not read %d quest choice%s in your code, so their bonuses are missing here.' % (len(q), '' if len(q) == 1 else 's'))
+dr = H.get('dropped') or {}
+if dr.get('dropped') and not dr.get('added') and dr.get('note'): find.append('Path of Building drops %d of your passives when it loads the code, so the real numbers are a little higher.' % len(dr.get('dropped') or []))
+find.append('The app chose these by measuring them. It does not know how you play or what top players take, so read the trade-offs. Claude can review the result if you want a second opinion.')
+PLAN = {'skill_group': G, 'by': 'app', 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'notes': {},
+        'text': {'headline': head, 'summary': summ, 'findings': find}, 'basis_extra': 'Chosen by the app\'s own rules, without Claude: %d changes were measured and the ones that gained are listed.' % len(RES)}
+if isinstance(dr.get('in_code'), int): PLAN['points'] = {'in_code': dr['in_code'], 'dropped': [n.get('name') for n in dr.get('dropped') or []]}
+pf = os.path.join(D, 'plan.json'); json.dump(PLAN, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+print('chose %d steps and %d options from %d measured, %ds' % (len(steps), len(rows) - len(steps), len(RES), time.time() - T0), flush=True)
+timelog.log(D, 'choosing upgrades', time.time() - T0, '%d measured' % len(RES))
+if A.plan_only: sys.exit(0)
+
+# ---------- the same measuring and assembling as a Claude run ----------
+stage('Measuring the plan', 3); t = time.time(); FT = time.time() - T0
+json.dump([dict({k: E[o['key']][k] for k in ('slot', 'replace', 'item', 'alloc', 'dealloc') if k in E[o['key']]}, rank=i) for i, o in enumerate(rows, 1) if o['key'] in steps and META[o['key']]['kind'] in ('gear', 'unique', 'passive')], open(os.path.join(D, 'spec.json'), 'w'))
+json.dump([{'name': 'Pinnacle boss', 'note': 'Enemy set to a Pinnacle boss, everything else as analysed', 'set': {'enemyIsBoss': 'Pinnacle'}},
+           {'name': 'Nothing assumed', 'note': 'Every bonus a boss fight may not allow switched off', 'set': dict({k: (False if CFG.get(k) is True or k.startswith(('use', 'banner', 'condition')) else None) for k in stripped if k != 'enemyIsBoss'}, enemyIsBoss='Pinnacle')}], open(os.path.join(D, 'presets.json'), 'w'))
+opt = os.path.join(KIT, 'configopts.json'); s = lambda n: os.path.join(HERE, n); py = [sys.executable, '-X', 'utf8']
+def run(what, c, must=True):
+    r = subprocess.run(c, capture_output=True, text=True, encoding='utf-8', errors='replace', env=ENV, cwd=D)
+    open(os.path.join(D, 'auto.log'), 'a', encoding='utf-8').write('\n## %s: %s\n%s%s' % (what, r.returncode, r.stdout[-3000:], r.stderr[-3000:]))
+    if r.returncode and must: sys.exit('%s failed: %s' % (what, (r.stdout[-300:] + r.stderr[-700:]).strip()))
+    return r
+run('measuring the plan', py + [s('measure_all.py'), '--poe2', P2, '--xml', XML, '--tree', TREE, '--group', str(G), '--plan', pf, '--out-dir', D, '--config-json', '@' + H['config'], '--code-file', H['code_file'], '--configopts', opt,
+    '--spec', os.path.join(D, 'spec.json'), '--presets', os.path.join(D, 'presets.json')] + (['--audit-keep', ','.join(KEEP)] if KEEP else []))
+tm = time.time() - t; stage('Writing', 4); t = time.time(); doc = os.path.join(D, 'doc.json'); cur = os.path.join(D, 'current.json')
+json.dump({'id': R['id'], 'name': R.get('name'), 'code': R['code'], 'config_json': R.get('config_json'), 'buffs_off': R.get('buffs_off'), 'analysis': R.get('previous') or {}}, open(cur, 'w', encoding='utf-8'))
+c = py + [s('assemble.py'), '--mods', M, '--plan', pf, '--measured', os.path.join(D, 'measured.json'), '--poe2', P2, '--budget', '%g' % (BUD or 100), '--code-file', H['code_file'], '--config-json', rd(H['config']), '--buffs-off', ','.join(R.get('buffs_off') or []), '--engine', H.get('engine') or '', '--out', doc]
+for f, k in (('whatif.json', '--whatif'), ('live.json', '--live')):
+    if os.path.exists(os.path.join(D, f)) and os.path.getmtime(os.path.join(D, f)) > T0: c += [k, os.path.join(D, f)]
+if H.get('conditions'): c += ['--conditions', H['conditions']['file']]
+if H.get('prev_code_file'): c += ['--prev-code-file', H['prev_code_file']]
+run('putting the result together', c)
+run('weapon sets', py + [s('postfix.py'), '--doc', doc, '--build', XML, '--tree', TREE, '--current', cur], must=False)
+sec = H.get('seconds') or {}
+run('finishing', py + [s('finish.py'), '--doc', doc, '--current', cur, '--mods', M, '--build', XML, '--tree', TREE, '--measured', os.path.join(D, 'measured.json'), '--plan', pf, '--mode', 'full', '--sections', 'all'] + (['--audit-keep', ','.join(KEEP)] if KEEP else [])
+    + ['--stages', json.dumps({'Reading the build': sec.get('Checking the build', 0), 'poe2brain modules': sec.get('Measuring', 0), 'Choosing': round(FT), 'Measuring the plan': round(tm), 'Writing': round(time.time() - t)})] + (['--started', R['requested_at']] if R.get('requested_at') else []))
+AN = load(doc)['analysis']
+def clean(o):   # merge markers mean something only to a database write
+    if isinstance(o, dict): return {k: clean(v) for k, v in o.items() if not (isinstance(v, dict) and v.get('__delete__'))}
+    return [clean(v) for v in o] if isinstance(o, list) else o
+AN = clean(AN); AN['by'] = 'app'
+if AN['detail'].get('ladder') and KEEP:   # say what the boss setup keeps and leaves out, in words
+    names = {'useFrenzyCharges': 'Frenzy Charges', 'usePowerCharges': 'Power Charges', 'useEnduranceCharges': 'Endurance Charges', 'multiplierRage': 'Rage', 'enemyIsBoss': 'a weaker enemy', 'bannerPlanted': 'a planted Banner', 'enemyDistance': 'the enemy standing close', 'conditionSurrounded': 'being Surrounded', 'customMods': 'custom modifiers'}
+    say_ = lambda f: names.get(f) or next((c['label'] for c in COND if c['var'] == f), None) or f
+    cut = [say_(f) for f in stripped if f not in KEEP]
+    AN['detail']['ladder'][0]['note'] = 'Path of Building as saved. ' + ('It also counts %s, which a boss fight does not hold.' % ', '.join(cut) if cut else 'Nothing in it is taken away for a boss.')
+    if len(AN['detail']['ladder']) > 1: AN['detail']['ladder'][1]['note'] = 'The same build without those, and with %s kept. Every step below is stacked on this number, in this order.' % ', '.join(say_(f) for f in KEEP)
+now = time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()); AN.setdefault('done_at', now); AN['status'] = 'done'
+out = os.path.join(A.out, 'result.json')
+if not os.path.exists(A.request) or open(A.request, 'rb').read() != ASKED: sys.exit('the request changed while this ran, so its result is not wanted')
+json.dump({'kind': 'poe2-dashboard-analysis', 'format': 1, 'id': R['id'], 'name': R.get('name'), 'code': R['code'], 'main_skill': H.get('main_skill'), 'made_at': now, 'config_json': rd(H['config']), 'analysis': AN}, open(out + '.part', 'w', encoding='utf-8'), ensure_ascii=False)
+os.replace(out + '.part', out)
+timelog.log(D, 'result written', time.time() - t)
+print('done in %ds: %s' % (time.time() - T0, AN.get('headline')), flush=True)

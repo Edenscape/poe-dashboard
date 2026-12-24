@@ -19,6 +19,7 @@ jobs:
       - run: go build -o ../dash.exe .
         working-directory: app
       - run: python -X utf8 local/tools/test_ahead.py ./dash.exe
+      - run: python -X utf8 local/tools/test_auto.py ./dash.exe
       - name: Disk used
         if: always()
         shell: pwsh

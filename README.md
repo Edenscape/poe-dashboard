@@ -35,8 +35,9 @@ Download **PoE2-Dashboard.exe** from the [latest release](https://github.com/Ede
 and open it. There is nothing to install. The app is not code-signed, so the first time Windows may say it protected
 your PC: press **More info**, then **Run anyway**.
 
-Characters are saved in `%LOCALAPPDATA%\PoE2 Dashboard\characters`. The deep analysis runs on your own Claude (desktop
-app): one button opens it with the request written, and the result loads by itself. How long each step of an analysis took is in
+Characters are saved in `%LOCALAPPDATA%\PoE2 Dashboard\characters`. The app runs the deep analysis by
+itself (it needs Git and uv, which Settings installs) and needs no Claude; your own Claude (desktop app) can go over the result, or do
+it instead. How long each step of an analysis took is in
 `%USERPROFILE%\poe2-analysis\runs\<id>\timing.log` (steps done twice are marked AGAIN). The time left
 on the progress bar is worked out from those logs and from how far the measuring is (`app/eta.go`). Updates install from a button in the app.
 
@@ -51,6 +52,8 @@ browser version any more (the zip ended with 2026.12.22.4).
 - `update.go`: updates from this repository's latest release, checked against GitHub's SHA-256.
 - `os_windows.go`: the window, links, installed-tool checks. `local/app.js`: what the page does differently in the app.
 - Build: `app/build.sh` makes `app/PoE2-Dashboard.exe`. Try it without Windows: `go run . --serve` in `app/`.
+- Try a build before releasing it: Actions > the latest run on `main` > Artifacts > `download`. Or tick *Set as a pre-release* on the
+  release: apps are only offered the latest full release.
 - Release: set `local/version.json` (version, date, notes), add what is new to `local/data/changelog.json` (dated just before
   the release: players see the entries newer than their last visit), push to `main`, then push a tag of the same version.
   `release.yml` builds, opens the app on a Windows machine to check it, and publishes. Apps already out there offer the update.
@@ -61,7 +64,8 @@ browser version any more (the zip ended with 2026.12.22.4).
   documents go to the app, drawings run as in the artifact. The page code runs unchanged.
 - `local.js` and `app.js` are what differs in the app: no owner; Analyse runs `analyse.js` (the basic check in the page: Path of
   Building's exported numbers, caps, attributes, Spirit, rule-based trade searches within the budget) and offers the deep
-  analysis, which the player's own Claude runs with `claude-kit/` (this `analysis/` folder plus `DEEP_ANALYSIS.md`); picking
+  analysis with `claude-kit/` (this `analysis/` folder plus `DEEP_ANALYSIS.md`). The app runs it alone (`ahead.py` measures, `autoplan.py`
+  picks by rules, measures every pick and writes it up; test: `local/tools/test_auto.py`) or the player's own Claude does; picking
   Path of Building saves; setup; updates; backup and restore.
 - `data/` holds the bundled data: crafting data, passive tree, mod tiers (`analysis/scripts/tier_table.py`), gem table
   (`tools/gems.py`, from poe2brain), trade stat ids (`tools/trade_ids.py`), prices (`tools/prices.py`, poe.ninja), change log.

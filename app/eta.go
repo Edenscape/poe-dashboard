@@ -31,6 +31,9 @@ const (
 // what to expect before there are runs to learn from: a small refresh, and a full analysis (modules: seconds each)
 var usualStage = [2][stages]float64{{6, 15, 5.7, 50, 40, 150, 85}, {10, 25, 5.7, 50, 120, 200, 130}}
 
+// the app doing it all by itself chooses and writes in much less time than Claude does
+var autoStage = [stages]float64{stPlan: 75, stWrite: 12}
+
 const fullModules = 47
 
 type step struct {
@@ -41,6 +44,7 @@ type timedRun struct {
 	start time.Time
 	steps []step
 	total float64 // 0: not finished
+	auto  bool    // done by the app, without Claude
 }
 
 var (
@@ -61,7 +65,7 @@ func parseTiming(b []byte) (runs []timedRun) {
 		l = strings.TrimRight(l, "\r ")
 		if m := headLine.FindStringSubmatch(l); m != nil {
 			t, _ := time.ParseInLocation("2006-01-02 15:04:05", m[1], time.Local)
-			runs = append(runs, timedRun{start: t})
+			runs = append(runs, timedRun{start: t, auto: strings.HasSuffix(l, ", by the app")})
 			continue
 		}
 		if len(runs) == 0 {
@@ -122,7 +126,7 @@ func class(modules int) int {
 }
 
 // usual: the typical time of each stage on this PC, for a small refresh or a big run.
-func usual(runs []timedRun, big int) [stages]float64 {
+func usual(runs []timedRun, big int, auto bool) [stages]float64 {
 	var seen [stages][]float64
 	for _, r := range runs {
 		end, n := r.marks()
@@ -141,12 +145,15 @@ func usual(runs []timedRun, big int) [stages]float64 {
 				if n >= 10 {
 					seen[i] = append(seen[i], d/float64(n))
 				}
-			case i <= stLineage || class(n) == big:
+			case i <= stLineage || i == stMeasure && class(n) == big || class(n) == big && r.auto == auto:
 				seen[i] = append(seen[i], d)
 			}
 		}
 	}
 	u := usualStage[big]
+	if auto {
+		u[stPlan], u[stWrite] = autoStage[stPlan], autoStage[stWrite]
+	}
 	for i, v := range seen {
 		if len(v) > 7 {
 			v = v[len(v)-7:]
@@ -183,6 +190,7 @@ type etaIn struct {
 	now         float64    // seconds since the button was pressed
 	stage       string     // what the app's own part is doing (ahead.json)
 	done, total int
+	auto        bool    // the app does it all: nobody has to press Send
 	claude      float64 // when Claude started, -1: not yet
 	expect      int     // modules this run will probably measure
 	measuring   *struct {
@@ -208,7 +216,7 @@ func timeLeft(in etaIn) (float64, int) {
 			n = in.total
 		}
 	}
-	u := usual(in.runs, class(n))
+	u := usual(in.runs, class(n), in.auto)
 	per := u[stModules]
 	u[stModules] = 2 + per*float64(n)
 	at := 0
@@ -242,7 +250,9 @@ func timeLeft(in etaIn) (float64, int) {
 			left = float64(max(0, in.total-in.done))*(max(0, t-6)+8*per)/float64(in.done+8) + 1 // 6 s to get going
 		}
 	case stPlan:
-		if in.claude < 0 { // waiting for the player to press Send: Claude's part has not begun
+		if in.auto {
+			left = rest(u[at], t)
+		} else if in.claude < 0 { // waiting for the player to press Send: Claude's part has not begun
 			left = u[at]
 		} else {
 			left = rest(u[at], in.now-max(since, in.claude))
@@ -296,7 +306,7 @@ func (s *server) eta(id, dir string) M {
 			for i := range c.steps {
 				c.steps[i].end += d
 			}
-			in.cur, runs = &c, runs[:len(runs)-1]
+			in.cur, in.auto, runs = &c, c.auto, runs[:len(runs)-1]
 		}
 		in.runs = append(in.runs, runs...)
 	}

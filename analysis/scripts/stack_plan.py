@@ -20,6 +20,7 @@ Any dealloc is checked with treecheck.py when --tree is given; a cut tree is fla
 Every passive point comes from somewhere: a change that takes more passives than it drops needs "points_from": "levels"
 (the points from levelling to 100; stacked steps share them) or, only when the player said so, "points_free" in the plan
 with "points_free_why". Otherwise the run stops before measuring. "points" in the output says what pays for each change.
+"item": "<Path of Building item text>" beside "slot" (in place of "replace") measures a whole other item there.
 Gem swaps take the new gem's XML from another group in the build that already uses it; otherwise give
 "gem_xml": "<Gem .../>" in the step.
 """
@@ -49,6 +50,12 @@ def replace_lines(x, slot, pairs):
         if oe not in body: raise SystemExit('%s: line not found: %s' % (slot, old))
         body = body.replace(oe, ne, 1)
     return x[:m.start(2)] + body + x[m.end(2):]
+def whole_item(x, slot, text):
+    '''another item in that slot (a unique, as Path of Building's own text): added to the build, worn in place of the old one'''
+    old = slot_item(x, slot); new = str(max(int(i) for i in re.findall(r'<Item id="(\d+)"', x)) + 1)
+    x = re.sub(r'(<Item id="%s"[^>]*>.*?</Item>)' % old, lambda m: m.group(1) + '\n<Item id="%s">\n%s\n</Item>' % (new, html.escape(text, quote=False)), x, count=1, flags=re.S)
+    def wear(m): return m.group(0).replace('itemId="%s"' % old, 'itemId="%s"' % new) if html.unescape(re.search(r'name="([^"]*)"', m.group(0)).group(1)) == slot else m.group(0)
+    return re.sub(r'<Slot [^>]*name="[^"]*"[^>]*>', wear, x)
 def nodes(x, add=(), rem=()):
     m = re.search(r'(<Spec [^>]*? nodes=")([^"]*)(")', x); ids = [i for i in m.group(2).split(',') if i]
     ids = [i for i in ids if int(i) not in set(rem)] + [str(i) for i in add if str(i) not in ids]
@@ -73,7 +80,8 @@ def gem_swap(x, old, new, gem_xml=None):
 def apply(x, c):
     if c.get('gem_swap'): x = gem_swap(x, *c['gem_swap'], c.get('gem_xml'))
     if c.get('alloc') or c.get('dealloc'): x = nodes(x, c.get('alloc', []), c.get('dealloc', []))
-    if c.get('slot'): x = replace_lines(x, c['slot'], c['replace'])
+    if c.get('item'): x = whole_item(x, c['slot'], c['item'])
+    elif c.get('slot'): x = replace_lines(x, c['slot'], c['replace'])
     return x
 def cut(c):
     if not (a.tree and c.get('dealloc')): return False
@@ -112,7 +120,7 @@ def measure_now(x):
 def breaks(r, base):
     b = [k for k, (have, need) in r['attrs'].items() if have < need and base['attrs'][k][0] >= base['attrs'][k][1]]
     b += [k + ' res' for k in ('fire', 'cold', 'lightning') if r['res'][k] < 75 <= base['res'][k]]
-    if r['spirit'][0] > r['spirit'][1]: b.append('spirit')
+    if r['spirit'][0] - r['spirit'][1] > max(0, base['spirit'][0] - base['spirit'][1]): b.append('spirit')
     return b
 # ----- Every passive point comes from somewhere (owner, 21 Dec 2026: ALWAYS). A change that takes passives must say what
 # pays for them: nodes given up ("dealloc", a respec) or the points still to come from levelling ("points_from": "levels",

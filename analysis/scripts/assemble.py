@@ -54,6 +54,7 @@ fill = lambda t, extra={}: t.format(**{**TOK, **extra})
 def links(r):
     out = []
     for l in r.get('links', []):
+        if l.get('url'): out.append({'label': l['label'], 'url': l['url']}); continue   # already made and checked (autoplan.py)
         cmd = [sys.executable, '-X', 'utf8', os.path.join(here, 'trade_links.py'), '--poe2', os.path.dirname(os.path.dirname(os.path.dirname(a.poe2))), '--cat', l['cat'], '--cap', str(r.get('cap', a.budget))]
         for s in l['stats']: cmd += ['-s', s]
         u = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace').stdout.strip()

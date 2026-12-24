@@ -1,7 +1,7 @@
 {
  "version": "2026.12.24.7",
  "date": "24 Dec 2026",
- "notes": "Copy an item in game and the answer shows over it: keep, sell, craft or vendor (switch it on in Crafting). Values are estimated for you, and learn from what you sell. Characters can update by themselves when you save in Path of Building.",
+ "notes": "The deep analysis now runs in the app by itself, with no Claude needed: it tries upgrades on your build and keeps what gains. Claude can go over the result if you want. Copy an item in game and the answer shows over it: keep, sell, craft or vendor (switch it on in Crafting). Values are estimated for you, and learn from what you sell. Characters can update by themselves when you save in Path of Building.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

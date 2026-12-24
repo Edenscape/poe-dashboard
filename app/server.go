@@ -354,6 +354,8 @@ func (s *server) deepStart(id, name string, req json.RawMessage) (any, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
+	var how struct{ By string }
+	_ = json.Unmarshal(req, &how)
 	s.stopAhead(id)
 	for _, f := range []string{"progress.json", "result.json", "ahead.json"} {
 		if err := os.Remove(filepath.Join(dir, f)); err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -362,6 +364,12 @@ func (s *server) deepStart(id, name string, req json.RawMessage) (any, error) {
 	}
 	if err := writeFile(filepath.Join(dir, "request.json"), req); err != nil {
 		return nil, err
+	}
+	if how.By == "app" { // no Claude: autoplan.py chooses and writes the result too
+		if err := s.startAhead(id, "--request", filepath.Join(dir, "request.json")); err != nil {
+			return nil, err
+		}
+		return M{"by": "app", "folder": s.work, "ahead": true}, nil
 	}
 	// The measuring starts now, without waiting for Claude. If it cannot (no uv or Git yet), Claude does it, as before.
 	out := M{"message": s.message(id, name), "folder": s.work, "opened": true, "ahead": s.startAhead(id, "--request", filepath.Join(dir, "request.json")) == nil}
@@ -608,6 +616,9 @@ func (s *server) deepDone(id string) error {
 	s.timeDone(id, dir)
 	_ = os.Remove(filepath.Join(dir, "progress.json"))
 	_ = os.Remove(filepath.Join(dir, "ahead.json"))
+	if _, e := os.Stat(filepath.Join(dir, "result.json")); errors.Is(e, fs.ErrNotExist) {
+		_ = os.Remove(filepath.Join(dir, "request.json")) // stopped: a run this app no longer holds (it was closed since) ends by itself
+	}
 	err = os.Rename(filepath.Join(dir, "result.json"), filepath.Join(dir, "result-loaded.json"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
