@@ -1435,7 +1435,7 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .sv-on .nj-palerts, .sv-on #sec-saved, .sv-on #set-sum, .sv-on #changelog, .sv-on #sec-settings .nj-setrow:nth-child(n+3), .sv-on #sec-trade .nj-setrow:nth-child(n+2), .sv-on .nj-keysbtn { display: none !important; }
 /* Simple: crafting. Paste an item, get the verdict and the one plan to follow */
 .sv-on #btn-sort, .sv-on #p-targets, .sv-on #p-econ > *:not(#trade-links, .fgrid), .sv-on #p-econ > .fgrid > :not(:has(#e-value, #e-budget)), .sv-on #tri-why, .sv-on #sortbar, .sv-on #craft .stepn, .sv-on #results > .plan:not(.top1), .sv-on #results > details, .sv-on #results .nums,
-.sv-on #p-ideas, .sv-on #p-finish, .sv-on #craft .tool, .sv-on #foot, .sv-on #craft .tools, .sv-on #craft:has(#results .top1) #p-reroll { display: none !important; }
+.sv-on #p-ideas, .sv-on #p-finish, .sv-on #craft .tool, .sv-on #foot, .sv-on #craft .tools { display: none !important; }
 /* Simple: strats. The route, the setup and the option to pick, without the reasoning */
 .sv-on .st-info h3, .sv-on .st-info h3 ~ *, .sv-on #strat-genesis .st-row ~ .nj-panel ~ .nj-panel, .sv-on .sv-x, .sv-on #strat-maps .st-two > .nj-panel + .nj-panel, .sv-on #strat-maps .st-two + .nj-panel, .sv-on .st-more, .sv-on .st-why, .sv-on #strat-choices .st > .st-p, .sv-on .st-ops button:not(.rec):not([aria-pressed="true"]) { display: none !important; }
 .sv-on #strat-maps .st-two { grid-template-columns: 1fr; }
