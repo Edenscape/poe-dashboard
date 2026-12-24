@@ -261,3 +261,14 @@ body, .pg, .cr, .nj-portal { font-family: "Helvetica Neue", Helvetica, Arial, sa
 .nj-sw input[type="color"] { padding: 0; border: 0; inset: auto auto 0 12px; }
 .pg :is(.nj-glance, .nj-rm-card-best) { background: var(--surface); border-color: var(--line-strong); }
 .nj-cwrap { --accent: var(--acc); --accent-line: color-mix(in srgb, var(--acc) 34%, transparent); }
+
+/* corrupted items, sockets, and the short Gear tab of Simple */
+.nj-corrt { color: #ff5a4f; font-weight: 700; }
+.nj-tile.nj-corr { outline: 1.5px solid #d63a30; outline-offset: 1.5px; } .nj-detail.nj-corr { outline: 1.5px solid #d63a30; outline-offset: 2px; }
+.nj-runes { margin: 10px 0 4px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 12.5px; } .nj-runes-h { display: block; margin-bottom: 5px; font-size: 11.5px; color: var(--fg-3); }
+.nj-rune { display: flex; align-items: center; gap: 8px; padding: 2px 0; color: var(--fg); } .nj-rune .px { width: 18px; height: 18px; } .nj-rune i { flex: none; width: 18px; height: 18px; border: 1.5px dashed var(--color-warn); border-radius: 50%; } .nj-rune.empty { color: var(--color-warn); }
+.sv-verdict, .sv-only { display: none; } .sv-on .sv-only { display: block; }
+.sv-on .sv-verdict { display: block; margin: 0 0 8px; text-align: center; font-size: 13.5px; font-weight: 600; color: var(--fg-2); } .sv-on .sv-verdict.up { color: #5fd9a6; }
+.sv-on #sec-gear :is(.nj-flag, .nj-gain, .pg-links), .sv-on #sec-defence, .sv-on .nj-skill:not(.open) .nj-sups { display: none; }
+.sv-on .nj-skills { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; } .sv-on .nj-skill { padding-block: 9px; cursor: pointer; } .sv-on .nj-skill-top { margin: 0; }
+@media (max-width: 860px) { .nj-wsets { min-width: 0; } .nj-wset { flex: 1 1 0; min-width: 0; padding-inline: 0; } }

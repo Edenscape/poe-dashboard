@@ -556,6 +556,18 @@ applyTheme();
 });
 });
 
+window.gearMore = (it, card, meta, ul, up) => {
+card.classList.toggle('nj-corr', !!it.corrupted);
+if (it.corrupted) meta.append(' \u00b7 ', make('span', 'nj-corrt', 'Corrupted'));
+const sb = slotBest(it.slot, up), v = make('p', 'sv-verdict' + (sb ? ' up' : ''), sb ? 'Upgrade found: +' + (Math.round(sb.g * 10) / 10) + '% ' + ((sb.u.gain_map || 0) >= (sb.u.gain_ehp || 0) ? 'DPS' : 'EHP') : 'Keep it: no upgrade suggested'); if (up.length) meta.after(v);
+const socks = String(it.src || '').split('\n').map((l) => /^\s*Rune: *(.+?)\s*$/.exec(l)).filter(Boolean).map((m) => m[1]);
+if (!socks.length) return;
+const w = make('div', 'nj-runes'), full = socks.filter((n) => n !== 'None').length; w.append(make('span', 'nj-runes-h', 'Sockets ' + full + ' / ' + socks.length));
+socks.forEach((n) => { const e = n === 'None', r = make('div', 'nj-rune' + (e ? ' empty' : '')); r.append(e ? make('i') : pic(n, 'px-xs', 'gem'), make('span', null, e ? 'Empty socket' : n)); w.append(r); });
+ul.after(w);
+};
+document.addEventListener('click', (e) => { const c = svSimple() && e.target.closest('.nj-skill'); if (c && !e.target.closest('button')) c.classList.toggle('open'); });
+
 /* ===== src/refresh.js ===== */
 /* ===================== Analyse panel: smart refresh, chosen sections or a full analysis =====================
 After the first full analysis, Analyse opens this panel. Smart refresh compares the build code with the one the

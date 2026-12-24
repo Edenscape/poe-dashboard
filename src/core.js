@@ -597,11 +597,11 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     if (it.rarity === 'unique') { const pc = priceChip(it.name); if (pc) head.append(pc); }
     detail.append(head);
     const body = make('div', 'nj-tbody');
-    const meta = make('div', 'nj-tmeta', it.slot + (it.corrupted ? ' \u00b7 Corrupted' : ''));
+    const meta = make('div', 'nj-tmeta', it.slot);
     body.append(meta);
     const ul = make('ul', 'nj-mods');
     if (it.src && window.gearMods) window.gearMods(ul, it); else it.mods.forEach((m) => ul.append(make('li', null, m)));
-    body.append(ul);
+    body.append(ul); if (window.gearMore) window.gearMore(it, detail, meta, ul, up);
     if (it.flag) body.append(make('div', 'nj-flag', it.flag));
     const slotKey = it.slot === 'Weapon 1' || it.slot === 'Weapon 2' ? it.slot : it.slot;
     const links = [];
@@ -619,7 +619,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
   const sel = () => vis.find((x) => x.key === st.selKey) || vis[0];
 
   const mkTile = (it, place, cls) => {
-    const b = make('button', 'nj-tile nj-rar-' + it.rarity + (it.priority === 'High' ? ' nj-up' : '') + (it.key === st.selKey ? ' sel' : '') + (cls ? ' ' + cls : ''));
+    const b = make('button', 'nj-tile nj-rar-' + it.rarity + (it.priority === 'High' ? ' nj-up' : '') + (it.corrupted ? ' nj-corr' : '') + (it.key === st.selKey ? ' sel' : '') + (cls ? ' ' + cls : ''));
     b.type = 'button';
     if (place) { b.style.gridColumn = place[0]; b.style.gridRow = place[1]; }
     b.setAttribute('aria-label', it.slot + ': ' + it.name);
