@@ -603,40 +603,30 @@
   </div>
   <div class="nj-tab" data-tab="tree" role="tabpanel" hidden>
   <section class="nj-panel" id="sec-treemap">
-    <h2 class="pg-h2"><i class="sy sy-tree" aria-hidden="true"></i>Your passive tree</h2>
+    <h2 class="vh">Your passive tree</h2>
     <div class="nj-pb">
-      <p class="pg-sub">Drag to move, pinch or Ctrl-scroll to zoom, tap a node to read it.</p>
       <div class="tm-bar">
-        <div class="tm-grp" role="group" aria-label="Current or recommended tree">
-          <button type="button" class="tm-btn on" data-tmplan="cur" aria-pressed="true">Current</button><button type="button" class="tm-btn" data-tmplan="rec" aria-pressed="false">Recommended</button><button type="button" class="tm-btn" data-tmplan="try" aria-pressed="false">Try changes</button>
+        <div class="tm-grp tm-plans" role="group" aria-label="Current or recommended tree">
+          <button type="button" class="tm-btn on" data-tmplan="cur" aria-pressed="true">Current</button><button type="button" class="tm-btn" data-tmplan="rec" aria-pressed="false">Recommended <span class="tm-cnt" data-draw="tm_rec_n" data-source="c_treemap c_upgrades"></span></button><button type="button" class="tm-btn" data-tmplan="try" aria-pressed="false">Try changes</button>
         </div>
-        <div class="tm-grp" role="group" aria-label="Which points to show">
-          <button type="button" class="tm-btn on" data-tmshow="all" aria-pressed="true">All</button><button type="button" class="tm-btn" data-tmshow="core" aria-pressed="false">Core</button><button type="button" class="tm-btn" data-tmshow="set1" aria-pressed="false">Set 1</button><button type="button" class="tm-btn" data-tmshow="set2" aria-pressed="false">Set 2</button><button type="button" class="tm-btn" data-tmshow="set3" aria-pressed="false">Set 3</button>
+        <div class="tm-sets" role="group" aria-label="Which points to show">
+          <button type="button" class="tm-set on" data-tmshow="all" aria-pressed="true">All</button><button type="button" class="tm-set" data-tmshow="core" aria-pressed="false" title="Core passives, used with every weapon set"><i class="tm-dot tm-d-core"></i>Core <span data-draw="tm_set_n" data-k="core" data-source="c_tree"></span></button><button type="button" class="tm-set" data-tmshow="set1" aria-pressed="false"><i class="tm-dot tm-d-set1"></i>Set 1 <span data-draw="tm_set_n" data-k="set1" data-source="c_tree"></span></button><button type="button" class="tm-set" data-tmshow="set2" aria-pressed="false"><i class="tm-dot tm-d-set2"></i>Set 2 <span data-draw="tm_set_n" data-k="set2" data-source="c_tree"></span></button><button type="button" class="tm-set" data-tmshow="set3" aria-pressed="false"><i class="tm-dot tm-d-set3"></i>Set 3 <span data-draw="tm_set_n" data-k="set3" data-source="c_tree"></span></button>
         </div>
-        <div class="tm-grp" role="group" aria-label="Which part of the tree">
-          <button type="button" class="tm-btn on" data-tmview="tree" aria-pressed="true">Passive tree</button><button type="button" class="tm-btn" data-tmview="asc" aria-pressed="false">Ascendancy</button>
-        </div>
-        <input type="search" id="tm-find" class="tm-find" placeholder="Find a node, e.g. sword damage" aria-label="Find a node by its name or what it does" autocomplete="off" spellcheck="false">
+        <input type="search" id="tm-find" class="tm-find" placeholder="Find a passive, e.g. sword damage" aria-label="Find a passive by its name or what it does" autocomplete="off" spellcheck="false">
       </div>
       <p class="pg-note tm-try" data-draw="try_treemsg" data-source="c_treemap c_upgrades" aria-live="polite"></p>
-      <p class="pg-note tm-plan" id="tm-plan-msg" data-draw="tm_plan_msg" data-source="c_treemap c_upgrades" aria-live="polite">—</p>
+      <div class="tm-plan" id="tm-plan-msg" data-draw="tm_plan_msg" data-source="c_treemap c_upgrades" aria-live="polite"></div>
       <p class="pg-note tm-msg" data-draw="tm_find_msg" data-source="c_treemap" aria-live="polite">—</p>
       <div class="tm-stage">
         <div class="tm-box" data-draw="tree_map" data-source="c_treemap" role="group" aria-label="Map of the passive tree with the nodes you took coloured by weapon set. The table below lists the same notable nodes." data-canvas-label="Passive tree map. Arrow keys move the view, plus and minus zoom, zero fits your build.">—</div>
-        <div class="tm-zoom" role="group" aria-label="Zoom">
-          <button type="button" class="tm-zb" id="tm-in" aria-label="Zoom in">+</button><button type="button" class="tm-zb" id="tm-out" aria-label="Zoom out">&minus;</button><button type="button" class="tm-zb tm-zw" id="tm-fit">My build</button><button type="button" class="tm-zb tm-zw" id="tm-all">Whole tree</button>
+        <div class="tm-grp tm-part tm-on" role="group" aria-label="Which part of the tree">
+          <button type="button" class="tm-btn on" data-tmview="tree" aria-pressed="true">Passive tree</button><button type="button" class="tm-btn" data-tmview="asc" aria-pressed="false">Ascendancy</button>
+        </div>
+        <div class="tm-zoom tm-on" role="group" aria-label="Zoom">
+          <button type="button" class="tm-zb" id="tm-in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="tm-zb" id="tm-out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" class="tm-zb" id="tm-fit" aria-label="Show my build" title="Show my build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2.5"/></svg></button><button type="button" class="tm-zb" id="tm-all" aria-label="Show the whole tree" title="Show the whole tree"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.500c3 3 3 14 0 17M12 3.500c-3 3-3 14 0 17"/></svg></button>
         </div>
       </div>
-      <ul class="tm-key">
-        <li><i class="tm-dot tm-d-core"></i>Core, in every weapon set</li>
-        <li><i class="tm-dot tm-d-set1"></i>Weapon set 1</li>
-        <li><i class="tm-dot tm-d-set2"></i>Weapon set 2</li>
-        <li><i class="tm-dot tm-d-set3"></i>Weapon set 3</li>
-        <li><i class="tm-dot tm-d-add"></i>Recommended: take</li>
-        <li><i class="tm-dot tm-d-drop"></i>Recommended: drop</li>
-        <li><i class="tm-dot tm-d-off"></i>Not taken</li>
-        <li><i class="tm-dot tm-d-hit"></i>Search match</li>
-      </ul>
+      <p class="tm-hint"><span class="tm-hint-pc">Drag to move, hold Ctrl and scroll to zoom, click a passive to read it.</span><span class="tm-hint-ph">Drag to move, pinch to zoom, tap a passive to read it.</span></p>
     </div>
   </section>
 

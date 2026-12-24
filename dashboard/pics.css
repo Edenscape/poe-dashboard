@@ -250,7 +250,7 @@ html, body { background: #0a0a0a; }
 .pg.pg :is(.tm-box, .st-box, .tp-wrap) { background: radial-gradient(900px 420px at 50% 40%, #161614, #090909 72%); }
 .pg.pg .nj-char:hover { background: #1a1a18; } .pg.pg .term-pop { background: #1b1b19; } .pg.pg .aq-q { background: #2a2927; } .pg.pg .dn-card { background: #1b1b19; }
 .pg .nj-btn.ba-save, .pg .nj-btn.ba-save:hover { color: var(--acc-ink) !important; }
-.tm-d-add { background: #10b981; } .tm-pchip.tm-new { border-color: rgba(16,185,129,.6); background: rgba(16,185,129,.12); } .tm-try { color: #5fd9a6; }
+.tm-pchip.tm-new { border-color: rgba(16,185,129,.6); background: rgba(16,185,129,.12); } .tm-try { color: #5fd9a6; }
 .pg.pg :is(.tm-mini, .tm-zb) { background: rgba(14,14,13,.88); } body .nj-nav.nj-portal { background: #161615; }
 
 /* Helvetica everywhere (Arial on a PC without it); item names keep the game-like serif */
@@ -381,7 +381,7 @@ body, .pg, .cr, .nj-portal { font-family: "Helvetica Neue", Helvetica, Arial, sa
 .pg.pg .up-bar { padding: 0; margin: 0 0 26px; border: 0; } .pg.pg .nj-log-sum > .sy { display: none; }
 .pg.pg .pg-chip { max-width: 100%; white-space: normal; }
 /* no second hairline right under the tabs */
-.pg.pg :is(#sec-gear, #sec-res, #sec-treemap), .pg.pg .sv-side > .nj-panel:first-child, .pg.pg .sv-side > :first-child > .nj-panel:first-child { border-top: 0; } .pg.pg :is(#sec-gear, #sec-res, #sec-treemap) > .pg-h2, .pg.pg .sv-side .nj-panel:first-child > .pg-h2 { padding-top: 0; }
+.pg.pg :is(#sec-gear, #sec-res, #sec-treemap), .pg.pg .sv-side > .nj-panel:first-child, .pg.pg .sv-side > :first-child > .nj-panel:first-child { border-top: 0; } .pg.pg #sec-treemap > .nj-pb { padding-top: 0; } .pg.pg :is(#sec-gear, #sec-res) > .pg-h2, .pg.pg .sv-side .nj-panel:first-child > .pg-h2 { padding-top: 0; }
 .pg.pg .sv-stat:nth-child(1) { border-top: 0; padding-top: 0; } @media (min-width: 861px) { .pg.pg .sv-stat:nth-child(-n+3) { border-top: 0; padding-top: 0; } }
 .pg.pg details.pg-det { padding: 0; margin-bottom: 0; border-top-color: var(--line); } .pg.pg details.pg-det > summary { padding: 14px 0; } .pg.pg #sec-checks { margin-top: 40px; }
 .pg.pg #scen-note.calm { padding: 0; margin: 0 0 18px; }
@@ -430,6 +430,13 @@ body, .pg, .cr, .nj-portal { font-family: "Helvetica Neue", Helvetica, Arial, sa
 .pg.pg :is(.st-item, .st-kv, .rn-avoid div, .lg-build li, .es-v) { border-color: transparent; background: #131312; } .pg.pg .st-item.way { background: var(--surface-3); }
 
 @media (max-width: 960px) { .pg.pg .nj-duo, .pg.pg .nj-main { gap: 0; } .pg.pg .nj-main > * + * { margin-top: 36px; } }
+@media (max-width: 1100px) { .tm-bar { flex-wrap: wrap; } .tm-find { flex: 1 1 100%; max-width: none; order: 3; } }
+@media (max-width: 640px) {
+  .tm-bar { gap: 10px; } .tm-plans { display: flex; width: 100%; } .tm-plans .tm-btn { flex: 1 1 auto; min-height: 40px; padding: 8px 6px; } .tm-find { order: 2; font-size: 16px; } .tm-sets { order: 3; width: calc(100% + 32px); margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; } .tm-set { min-height: 40px; }
+  .tm-stage { margin-inline: -16px; } .pg.pg .tm-box { border-radius: 0; } .tm-mini { display: none; } .tm-zoom { top: 12px; bottom: auto; display: flex; } #tm-in, #tm-out { display: none; } /* pinch does it */ .tm-tip.tm-dock { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-width: none; }
+  body:has(#view-char.tree-on) .nj-askdock.nj-portal:not(.open) .nj-askfab { width: 3.25rem; padding: 0; justify-content: center; gap: 0; font-size: 0; } /* just the bubble, so it covers less of the map */
+  .tm-hint-pc { display: none; } .tm-hint-ph { display: inline; } .tm-hint { padding-right: 90px; }
+}
 @media (max-width: 860px) {
   .pg.pg { --gap-sec: 36px; padding: 12px 16px 60px; } .pg.pg .sv-stat:nth-child(n) { border-top: 1px solid var(--line); padding-top: 13px; }
   .pg.pg .nj-name, .pg.pg .nj-head .nj-name { font-size: 30px; } .pg.pg :is(.st-top h1, .cr h1) { font-size: 30px; }
