@@ -93,18 +93,13 @@ def main():
 
     # pictures: ascendancy art bundled; items link to the game's icons (loaded from the web when online)
     asc = open(os.path.join(DASH, 'asc_art.js'), encoding='utf-8').read()
-    m = re.search(r'window\.ASC_ART\s*=\s*(\{.*?\});', asc, re.S)
-    A = json.loads(m.group(1))
-    for k, v in list(A.items()):
-        bid = v.rsplit('/', 1)[-1]
-        p = os.path.join(HERE, 'art', bid + '.webp')
-        if os.path.exists(p): shutil.copy(p, os.path.join(out, 'art', bid + '.webp')); A[k] = 'art/' + bid + '.webp'
-        else: del A[k]
+    sheet = json.loads(re.search(r'window\.ASC_SHEET\s*=\s*(\{.*?\}\});', asc, re.S).group(1)); sheet['url'] = 'art/classes.webp'
+    for f in ('classes.webp', 'icon.webp'): shutil.copy(os.path.join(HERE, 'art', f), os.path.join(out, 'art', f))
     IA = json.load(open(os.path.join(HERE, 'data', 'item_art.json'), encoding='utf-8'))
     fn_m = re.search(r'(// Returns an <img>.*?\};)', asc, re.S)
     with open(os.path.join(out, 'asc_art.js'), 'w', encoding='utf-8') as f:
         f.write('// Ascendancy and class art (Path of Building PoE2 tree data), bundled in art/. Keys are lower-case names.\n')
-        f.write('window.ASC_ART = ' + json.dumps(A) + ';\n')
+        f.write('window.ASC_SHEET = ' + json.dumps(sheet) + ';\n')
         f.write(fn_m.group(1) + '\n')
         f.write('// Item pictures for every gear base and unique: the game\'s icons from RePoE (local/tools/art.py), shown when this PC is online.\n')
         f.write('window.ITEM_ART = ' + json.dumps(IA, ensure_ascii=False, separators=(',', ':')) + ';\n')
@@ -150,7 +145,7 @@ def main():
         '\n</head>\n<body>\n<script>try { sessionStorage.setItem(\'pd.boot\', Date.now()); } catch (e) {}</script>\n' + boot_div +
         '\n<script>location.replace(\'/\');</script>\n</body>\n</html>\n')
     html = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            '<title>PoE2 characters dashboard</title>\n' + boot_css + '\n<link rel="icon" href="art/' + (A.get('warrior', '').rsplit('/', 1)[-1] or 'x') + '">\n'
+            '<title>PoE2 characters dashboard</title>\n' + boot_css + '\n<link rel="icon" href="art/icon.webp">\n'
             '<link rel="stylesheet" href="base.css">\n' + ''.join('<link rel="stylesheet" href="%s">\n' % c for c in CSS) + 
             '<script src="d3.min.js"></script>\n<script src="sources.js"></script>\n<script src="runtime.js"></script>\n<script src="asc_art.js"></script>\n'
             '</head>\n<body>\n' + boot_div + '\n<div id="dash-root">\n' + body + '\n</div>\n</body>\n</html>\n')

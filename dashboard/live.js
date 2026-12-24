@@ -579,13 +579,15 @@ window.gearMods = (ul, it) => {
   ul.classList.add('gm'); const types = new Map();   // the kinds on this item, named under its lines
   const grp = (l) => (l.ench && !l.rune ? 0 : l.rune ? 1 : l.imp ? 2 : 3), side = (l) => (l.mods && l.mods.length ? l.mods[0].side : 2);
   const rows = L.map((l, i) => [grp(l), grp(l) === 3 ? side(l) : 0, i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]); let last = null;
+  // A Fracturing Orb needs an item with nothing fractured, so it only ever locks one mod: two or more come from a Conquerors reforge.
+  const nFr = L.filter((l) => l.frac && !l.rune && !l.ench && !l.imp).length;
   rows.forEach(([g, , , l]) => {
-    const blood = (l.mods || []).some((x) => x.m[1] === 'b'), league = g === 3 && blood, frac = l.frac && !league, cor = l.mut || (it.corrupted && l.ench && !l.rune), [tag, tip] = gmTag(l);
+    const blood = (l.mods || []).some((x) => x.m[1] === 'b'), league = g === 3 && (blood || (l.frac && nFr > 1)), frac = l.frac && !league, cor = l.mut || (it.corrupted && l.ench && !l.rune), [tag, tip] = gmTag(l);
     const li = make('li', (l.craft || l.rune || l.ench ? 'gm-white' : '') + (cor ? ' gm-cor' : l.des ? ' gm-des' + (l.unr ? ' gm-unr' : '') : league ? ' gm-cow' : frac ? ' gm-frac' : '') + (last != null && g !== last ? ' gm-sep' : ''));
     li.append(make('span', 'gm-tag', tag), make('span', 'gm-t', l.t)); last = g;
-    const kind = [tip, l.des ? (l.unr ? 'desecrated, not revealed yet' : 'desecrated') : '', league ? 'Bloodmark' : '', l.frac ? 'fractured: locked, crafting cannot change it' : '', cor ? 'from corruption' : '', l.craft ? 'crafted' : '', l.rune ? 'from a rune or soul core' : l.ench ? 'enchantment' : g === 2 ? 'implicit' : ''].filter(Boolean).join(' \u00b7 '); if (kind) li.title = kind.charAt(0).toUpperCase() + kind.slice(1);
+    const kind = [tip, l.des ? (l.unr ? 'desecrated, not revealed yet' : 'desecrated') : '', league ? (blood ? 'Conquerors of Wraeclast: Bloodmark' : 'Conquerors of Wraeclast: fractured by a Forgemark reforge') : '', frac ? 'fractured: locked, crafting cannot change it. The only fractured mod here, so it could be from a Fracturing Orb or a single Forgemark' : '', cor ? 'from corruption' : '', l.craft ? 'crafted' : '', l.rune ? 'from a rune or soul core' : l.ench ? 'enchantment' : g === 2 ? 'implicit' : ''].filter(Boolean).join(' \u00b7 '); if (kind) li.title = kind.charAt(0).toUpperCase() + kind.slice(1);
     ul.append(li);
-    [[l.des, 'Desecrated', '#3fae5a'], [frac, 'Fractured', '#9b6bff'], [league, 'Conquerors', '#c8322f'], [cor, 'Corruption', '#ff5a4f'], [l.craft, 'Crafted', '#fff']].forEach(([on, n, c]) => { if (on) types.set(n, c); });
+    [[l.des, 'Desecrated', '#3fae5a'], [frac, 'Fractured', '#9b6bff'], [league, 'Conquerors of Wraeclast', '#c8322f'], [cor, 'Corruption', '#ff5a4f'], [l.craft, 'Crafted', '#fff']].forEach(([on, n, c]) => { if (on) types.set(n, c); });
   });
   if (types.size) { const k = make('li', 'gm-types gm-sep'); types.forEach((c, n) => { const s = make('span'), i = make('i'); i.style.background = c; s.append(i, n); k.append(s); }); ul.append(k); }
 };
