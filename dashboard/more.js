@@ -1273,7 +1273,7 @@ if (w < 40) return;
 m.prep = tmPrepare(tmShown(d.data));
 const same = (n) => (n && n.asc === (TM.view === 'asc') ? m.prep[TM.view].list.find((x) => x.id === n.id) || null : null);
 m.hover = same(m.hover); m.sel = same(m.sel); m.tipNode = null;
-const h = Math.round(w > 600 ? Math.max(480, Math.min(w * 0.9, window.innerHeight - 236)) : Math.max(340, Math.min(520, window.innerHeight * 0.56))); // on a computer the map fills the window under its controls; on a phone it leaves room to scroll past
+const h = Math.round(w > 600 ? Math.max(480, Math.min(w * 0.9, window.innerHeight - (window.innerWidth >= 1440 && window.innerHeight >= 700 ? 176 : 236))) : Math.max(340, Math.min(520, window.innerHeight * 0.56))); // on a computer the map fills the window under its controls; on a phone it leaves room to scroll past
 const dpr = Math.min(2, window.devicePixelRatio || 1);
 if (w !== m.w || h !== m.h || dpr !== m.dpr) {
 m.w = w; m.h = h; m.dpr = dpr;
