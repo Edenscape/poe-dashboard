@@ -1462,3 +1462,4 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .up-morebtn { justify-self: start; margin-top: 10px; }
 @media (max-width: 860px) { .up-morebtn { width: 100%; min-height: 40px; justify-content: center; } }
 @media (min-width: 861px) { .nj-top { right: 3px; bottom: 62px; width: 34px; height: 34px; } }
+

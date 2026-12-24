@@ -218,3 +218,36 @@
 #sec-nextup .nj-nextfoot { margin-top: auto; padding-top: 12px; }
 .aq-row:has(> .px) { grid-template-columns: auto minmax(0, 1fr) auto; } .aq-row.aq-long:has(> .px) > .aq-g { grid-column: 2; } .aq-row > .px { margin-right: 2px; }
 .nj-sup .sy { flex: none; width: 13px; height: 13px; border: 0; border-radius: 0; background: currentColor; }
+
+/* A calmer look for every theme, 24 Dec 2026: game-like headings, fewer boxes inside boxes, gains always green */
+.nj-name, .st-top h1, .cr h1, .nj-cname { font-family: var(--font-anthropic-serif, Georgia, "Times New Roman", serif); font-weight: 500; letter-spacing: -.005em; }
+.nj-cname { font-size: 18px; }
+.nj-league { background: rgba(255,255,255,.05); border-color: var(--line-strong); color: var(--fg-2); }
+.nj-ng b, .cfg-eff, .tm-live, .nj-cnext-g { color: #5fd9a6; }
+.nj-nextlist, .upc-list { gap: 0; }
+.upc, .upc-hot { padding: 18px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; } .upc:first-child { border-top: 0; padding-top: 10px; } .upc:last-child { padding-bottom: 6px; }
+.upc-n { border-color: var(--surface); }
+.gt-cost, .gt-zero { padding-left: 4px; background: none; }
+.nj-rm-step { border: 0; border-radius: 0; background: none; padding-top: 6px; } .nj-rm-step::before { top: 30px; bottom: -8px; }
+.up-bar { padding: 2px 4px 6px; border: 0; background: none; box-shadow: none; }
+#scen-note.calm { padding: 2px 4px; border: 0; }
+
+/* Ivory: black and off-white. Colour only where it means something: green gains, blue EHP, amber warnings, the game's own colours */
+.nj-sw[data-sw="ivory"] .nj-swdot { background: #e9e4da; }
+.pg[data-theme="ivory"] { --bg: #0a0a0a; --surface: #111110; --surface-2: #181817; --surface-3: #232321; --fg: #f2efe9; --fg-2: #bfbab1; --fg-3: #948f86; --line: rgba(255,250,240,.085); --line-strong: rgba(255,250,240,.17); --accent-soft: rgba(233,228,218,.07); --accent-line: rgba(233,228,218,.3); }
+.pg[data-theme="ivory"] .cr { --surface: #111110; --surface-2: #181817; --line: rgba(255,250,240,.1); --text: #f2efe9; --muted: #9b968d; }
+html:has(.pg[data-theme="ivory"]), body:has(.pg[data-theme="ivory"]) { background: #0a0a0a; }
+.pg[data-theme="ivory"] .nj-head { background: #111110; } .pg[data-theme="ivory"] .nj-head::after { display: none; }
+.pg[data-theme="ivory"] .nj-portrait { background: #181817; box-shadow: none; }
+.pg[data-theme="ivory"] .nj-summary, .pg[data-theme="ivory"] .ba-q { background: var(--surface); border-color: var(--line-strong); }
+.pg[data-theme="ivory"] :is(.pg-h2, .nj-hfold-sum, .nj-log-sum, .nj-setname, .sv-l, .upc-l) > .sy:not(.sy-scales) { color: var(--fg-3); }
+.pg[data-theme="ivory"] .nj-cchip-on { background: none; color: var(--fg-2); border-color: var(--line-strong); }
+.pg[data-theme="ivory"] :is(.nj-nav, .st-tabs, .sv-seg) { background: #161615; }
+.pg[data-theme="ivory"] :is(.nj-input, .pg-code, .dash-select, .nj-select, .nj-mdps, .nj-bar, .try-gem select) { background-color: #0c0c0b; } .pg[data-theme="ivory"] .nj-seg { border-right-color: #0c0c0b; } .pg[data-theme="ivory"] .nj-select option { background: #161615; }
+.pg[data-theme="ivory"] :is(.nj-tile, .nj-detail) { background: linear-gradient(180deg, #131312, #0a0a0a); } .pg[data-theme="ivory"] .px { background-color: #0c0c0b; } .pg[data-theme="ivory"] .px-item { background: radial-gradient(circle at 50% 35%, #232220, #0c0c0b 75%); }
+.pg[data-theme="ivory"] .nj-slider { background: #302f2c; } .pg[data-theme="ivory"] input:checked + .nj-slider { background: var(--accent); } .pg[data-theme="ivory"] input:checked + .nj-slider::after, .pg[data-theme="ivory"] input:checked + .nj-slider::before { background: #14120e; }
+.pg[data-theme="ivory"] :is(.tm-box, .st-box, .tp-wrap) { background: radial-gradient(900px 420px at 50% 40%, #161614, #090909 72%); }
+.pg[data-theme="ivory"] .nj-char:hover { background: #1a1a18; } .pg[data-theme="ivory"] .term-pop { background: #1b1b19; } .pg[data-theme="ivory"] .aq-q { background: #2a2927; } .pg[data-theme="ivory"] .dn-card { background: #1b1b19; }
+.pg .nj-btn.ba-save, .pg .nj-btn.ba-save:hover { color: var(--acc-ink) !important; }
+.tm-d-add { background: #10b981; } .tm-pchip.tm-new { border-color: rgba(16,185,129,.6); background: rgba(16,185,129,.12); } .tm-try { color: #5fd9a6; }
+.pg[data-theme="ivory"] :is(.tm-mini, .tm-zb) { background: rgba(14,14,13,.88); } body:has(.pg[data-theme="ivory"]) .nj-nav.nj-portal { background: #161615; }
