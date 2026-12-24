@@ -121,8 +121,8 @@ function rankTiers() {
   const pm = priceMap(), bud = budgetDiv();
   const list = rows.map((t0) => {
     const t = typeof upTier === 'function' ? upTier(t0) : t0;
-    const p = pm[t.key] || 0;
-    return Object.assign({}, t, { price: p, value: p ? gainOf(t) / p : 0, fits: p ? p <= bud : null });
+    const p = tierPrice(t, pm);
+    return Object.assign({}, t, { price: p, typed: pm[t.key] || 0, value: p ? perDiv(gainOf(t), p, bud) : 0, fits: p ? p <= bud : null });
   });
   const grp = (t) => (t.price && t.fits ? 0 : !t.price ? 1 : 2);
   list.sort((a, b) => grp(a) - grp(b) || (grp(a) === 1 ? gainOf(b) - gainOf(a) : b.value - a.value));
@@ -148,7 +148,7 @@ dash.draw('tier_body', (tb) => {
     const pc = make('td', 'pg-num pg-pin');
     const inp = make('input', 'nj-input nj-pin');
     inp.type = 'number'; inp.min = '0'; inp.step = '0.1'; inp.inputMode = 'decimal';
-    inp.placeholder = 'div'; if (t.price) inp.value = String(t.price);
+    inp.placeholder = t.price && !t.typed ? divTxt(t.price).replace(' div', '') : 'div'; if (t.typed) inp.value = String(t.typed); else if (t.price) inp.title = 'poe.ninja price. Type what you see on trade to use that instead.';
     inp.setAttribute('aria-label', 'Top listing price in divines for ' + t.slot + ', ' + t.tier);
     inp.addEventListener('change', async () => {
       const v = Number(inp.value);

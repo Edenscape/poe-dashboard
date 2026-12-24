@@ -162,7 +162,7 @@ const ADAPT = {
       (d.links || []).forEach((l, i) => {
         if (!safeTradeUrl(l.url)) return;
         out.push({
-          key: u.id + ':' + d.rank + ':' + i, rank: d.rank, slot: d.slot || 'Gear', tier: (d.cost === 'Cheap' ? ['Cheaper', 'Cheaper, looser'] : ['Best', 'Looser', 'Cheaper'])[i] || 'Option ' + (i + 1), need: l.label,
+          key: u.id + ':' + d.rank + ':' + i, rank: d.rank, slot: d.slot || 'Gear', tier: (d.cost === 'Cheap' ? ['Cheaper', 'Cheaper, looser'] : ['Best', 'Looser', 'Cheaper'])[i] || 'Option ' + (i + 1), need: l.label, up: d.upgrade,
           gain_map: pctOf(d.gain_dps), gain_boss: pctOf(d.gain_dps), gain_ehp: pctOf(d.gain_ehp), extra: i === 0 ? d.upgrade : '', url: l.url, built_for: built
         });
       });
@@ -288,20 +288,23 @@ dash.draw('num', (el) => {
   else el.textContent = String(v);
 });
 
+// The day the rules for choosing upgrades last changed for the better, and how. Move this whenever analysis/SKILL.md or autoplan.py
+// starts to recommend differently: every analysis made before it says so at the top.
+const ADVICE = { at: '2026-12-24T16:00:00Z', what: 'when two mods gain about the same, it now picks the one that rolls more often, which is easier to find' };
+const adviceOld = (at) => !!at && String(at) < ADVICE.at;
 dash.draw('stale', (el) => {
   const r = rowsOf('c_run');
   const h = r && r[0] ? (Date.now() - new Date(r[0].snapshot_at).getTime()) / 36e5 : 0, M = typeof metaRow === 'function' ? metaRow() : null;
-  // only when it matters: the build code changed since the analysis, or the analysis is over a week old
-  if (M && M.code_changed) {
-    el.textContent = 'Your build code changed since this analysis. Press Analyse to bring the numbers up to date.';
-    el.classList.add('pg-on');
-  } else if (h > STALE_HOURS) {
-    el.textContent = 'This analysis is ' + ageText(r[0].snapshot_at).replace(' ago', '') + ' old. If you have changed gear, gems or the tree since, paste the new code with Update code and press Analyse.';
-    el.classList.add('pg-on');
-  } else {
-    el.textContent = '';
-    el.classList.remove('pg-on');
-  }
+  // only when it matters, worst first. An analysis waiting to run needs no telling.
+  const why = [], bud = savedBudget(), was = M && M.budget_built > 0 ? M.budget_built : 0;
+  if (M && M.code_changed) why.push('your build code changed after it');
+  if (M && (M.config_changed || M.buffs_changed)) why.push('your settings changed after it');
+  if (M && !M.basic && adviceOld(M.analysed_at)) why.push('the way upgrades are chosen improved on ' + new Date(ADVICE.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' (' + ADVICE.what + ')');
+  if (M && !M.basic && bud && was && Math.abs(bud / was - 1) > 0.2) why.push('it was made for ' + fmtDiv(was) + ' div and you now have ' + fmtDiv(bud));
+  if (h > STALE_HOURS) why.push('it is ' + ageText(r[0].snapshot_at).replace(' ago', '') + ' old');
+  const on = why.length > 0 && !(M && (M.status === 'requested' || M.status === 'running'));
+  el.textContent = !on ? '' : 'Out of date: ' + (why.length < 2 ? why[0] : why.slice(0, -1).join('; ') + '; and ' + why[why.length - 1]) + '. Treat the upgrades as a guide until you ' + (M && !M.code_changed && h > STALE_HOURS ? 'paste your current code with Update code and ' : '') + 'press Analyse.';
+  el.classList.toggle('pg-on', on);
 });
 
 dash.draw('err', (el) => {
@@ -395,8 +398,9 @@ dash.draw('upg_body', (tb) => {
     tr.append(gm, gb);
     const c = make('td');
     c.append(chip(d.cost, 'pg-c-' + String(d.cost).toLowerCase().split(' ')[0]));
+    { const k = DONE_COST[d.cost] ? null : costOf(d); if (k && k.real) { const s = make('small', 'nj-uqp', costTxt(k)); s.title = k.how; if (savedBudget() && k.div > savedBudget()) { s.classList.add('gt-over'); s.title += '. More than your ' + fmtDiv(savedBudget()) + ' div.'; } c.append(' ', s); } }
     tr.append(c);
-    tr.append(make('td', null, d.confidence));
+    tr.append(make('td', null, evidenceOf(d)));
     { // labels for the stacked layout on narrow screens (the column headings are hidden there)
       const th = Array.from((tb.closest('table') || document).querySelectorAll('thead th')).map((h) => { const v = Array.from(h.querySelectorAll('span')).find((x) => !x.hidden); return (v || h).textContent.trim(); });
       Array.from(tr.children).forEach((td, k) => { if (th[k]) td.dataset.label = th[k]; });

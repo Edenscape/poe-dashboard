@@ -200,109 +200,6 @@ async function craftThis(d) {
   toast(msg || 'Crafting ' + d.slot + ' from a white ' + (base || 'base') + '.');
 }
 
-// ----- What changed: the build code you have now against the one last analysed, and the last two analyses against each
-// other (gear by slot, passives, gems, level), with how boss DPS and EHP moved between those analyses.
-const diffCache = {};
-function decodeOnce(code) {
-  if (!code) return Promise.resolve(null);
-  if (!diffCache[code]) diffCache[code] = decodeBuild(code).then((x) => parseProfile(x)).catch(() => null);
-  return diffCache[code];
-}
-const diffReady = {};
-function profileNow(code) {
-  if (!code) return null;
-  if (diffReady[code] !== undefined) return diffReady[code];
-  decodeOnce(code).then((P) => { diffReady[code] = P; dash.draw('changes'); dash.draw('changes_sum'); });
-  return undefined;
-}
-function nodeNames() {
-  const r = rowsOf('c_treemap') || [];
-  const m = {};
-  r.forEach((n) => { if (n && n.id != null) m[String(n.id)] = n; });
-  return m;
-}
-function diffProfiles(A, B) {
-  const out = [];
-  if (A.level !== B.level && B.level) out.push(['Level', A.level + ' \u2192 ' + B.level]);
-  const slots = Array.from(new Set(Object.keys(A.items).concat(Object.keys(B.items))));
-  slots.forEach((s) => {
-    const a = A.items[s], b = B.items[s];
-    const nm = (x) => (x ? (x.rarity === 'rare' || x.rarity === 'unique' ? x.name : x.name || x.base) : 'nothing');
-    if (!a || !b || nm(a) !== nm(b)) out.push([s, nm(a) + ' \u2192 ' + nm(b)]);
-    else if (a.mods.join('|') !== b.mods.join('|')) {
-      const add = b.mods.filter((m) => a.mods.indexOf(m) < 0), rem = a.mods.filter((m) => b.mods.indexOf(m) < 0);
-      out.push([s, nm(b) + ': ' + [add.length ? 'gained ' + add.slice(0, 3).join('; ') : '', rem.length ? 'lost ' + rem.slice(0, 3).join('; ') : ''].filter(Boolean).join(', ')]);
-    }
-  });
-  const na = new Set(A.nodeIds || []), nb = new Set(B.nodeIds || []);
-  const added = [...nb].filter((x) => !na.has(x)), removed = [...na].filter((x) => !nb.has(x));
-  if (added.length || removed.length) {
-    const nn = nodeNames(), big = (ids) => ids.map((i) => nn[i]).filter((n) => n && n.name && /notable|keystone|mastery/i.test(n.kind || '')).map((n) => n.name);
-    const ba = big(added), br = big(removed);
-    out.push(['Passives', '+' + added.length + ' / \u2212' + removed.length + ' points' + (ba.length ? '; took ' + ba.slice(0, 5).join(', ') : '') + (br.length ? '; dropped ' + br.slice(0, 5).join(', ') : '')]);
-  }
-  const gems = (P) => { const m = {}; P.groups.forEach((g) => g.active.concat(g.supports).forEach((x) => { m[x.name] = x.level; })); return m; };
-  const ga = gems(A), gb = gems(B);
-  const gAdd = Object.keys(gb).filter((n) => !(n in ga)), gRem = Object.keys(ga).filter((n) => !(n in gb));
-  const gLvl = Object.keys(gb).filter((n) => n in ga && ga[n] !== gb[n]).map((n) => n + ' ' + ga[n] + '\u2192' + gb[n]);
-  if (gAdd.length) out.push(['Gems added', gAdd.join(', ')]);
-  if (gRem.length) out.push(['Gems removed', gRem.join(', ')]);
-  if (gLvl.length) out.push(['Gem levels', gLvl.join(', ')]);
-  return out;
-}
-function changeSets() {
-  const doc = charDoc();
-  if (!doc) return null;
-  const a = asObj(doc.analysis) || {};
-  const sets = [];
-  if (a.code_analysed && doc.code && doc.code !== a.code_analysed) sets.push({ key: 'pending', title: 'Since the last analysis (not measured yet)', from: a.code_analysed, to: doc.code });
-  if (a.prev_code && a.code_analysed) sets.push({ key: 'last', title: 'Between the last two analyses', from: a.prev_code, to: a.code_analysed });
-  return { doc, a, sets };
-}
-dash.draw('changes_sum', (el) => {
-  const c = changeSets();
-  if (!c) { el.textContent = '\u2014'; return; }
-  if (!c.sets.length) { el.textContent = c.a.code_analysed ? 'nothing since the last analysis' : 'shows after the next analysis'; return; }
-  el.textContent = c.sets.some((s) => s.key === 'pending') ? 'you have unanalysed changes' : 'since the previous analysis';
-});
-dash.draw('changes', (box) => {
-  box.replaceChildren();
-  const c = changeSets();
-  if (!c) return;
-  if (!c.sets.length) {
-    box.append(make('p', 'pg-note', c.a.code_analysed ? 'Your build code is the one last analysed. After the next analysis this lists what changed between the two, and how boss DPS and EHP moved.' : 'Each analysis from now on keeps the code it measured, so after the next one this lists every gear, passive and gem change, and how the numbers moved.'));
-    return;
-  }
-  c.sets.forEach((st) => {
-    const A = profileNow(st.from), B = profileNow(st.to);
-    const sec = make('div', 'nj-chset');
-    sec.append(make('h4', 'nj-chh', st.title));
-    if (A === undefined || B === undefined) { sec.append(make('p', 'pg-note', 'Reading the two builds\u2026')); box.append(sec); return; }
-    if (!A || !B) { sec.append(make('p', 'pg-err', 'One of the two build codes could not be read.')); box.append(sec); return; }
-    if (st.key === 'last') {
-      const h = historyOf(c.doc);
-      if (h.length >= 2) {
-        const p0 = h[h.length - 2], p1 = h[h.length - 1];
-        const pct = (x, y) => (x && y ? ((y / x - 1) * 100) : null);
-        const bits = [['Boss DPS', pct(p0.sus_dps, p1.sus_dps)], ['EHP', pct(p0.ehp, p1.ehp)], ['Biggest physical hit', pct(p0.phys, p1.phys)]].filter((b) => b[1] != null);
-        if (bits.length) {
-          const line = make('p', 'nj-chnums');
-          bits.forEach((b, i) => { if (i) line.append(' \u00b7 '); line.append(b[0] + ' '); line.append(make('b', b[1] >= 0 ? 'pg-good' : 'pg-bad', (b[1] >= 0 ? '+' : '') + b[1].toFixed(1) + '%')); });
-          sec.append(line);
-        }
-      }
-    }
-    const rows = diffProfiles(A, B);
-    if (!rows.length) sec.append(make('p', 'pg-note', 'No gear, passive or gem changes: only settings changed.'));
-    else {
-      const ul = make('ul', 'nj-chlist');
-      rows.forEach((r) => { const li = make('li'); li.append(make('b', null, r[0] + ': '), r[1]); ul.append(li); });
-      sec.append(ul);
-    }
-    box.append(sec);
-  });
-});
-
 // ----- Unique prices (poe.ninja, the uniq_prices dataset): shown beside any unique a row names, and on unique gear
 const UQ_STOP = new Set(['Voices', 'Duality', 'Penance', 'Redemption', 'Opportunity', 'Ingenuity', 'Perfidy', 'Elysium', 'Nightfall', 'Reverie', 'Benevolence', 'Pragmatism', 'Periphery', 'Riptide', 'Earthbound', 'Nocturne', 'Killjoy', 'Deathblow', 'Wanderlust', 'Innsmouth', 'Briarpatch', 'Megalomaniac', 'From Nothing', 'Original Sin', 'Double Vision', 'Seeing Stars', 'Idle Hands', 'Death Rush', 'The Anvil', 'Bonemeld']);
 let UQ = null;
@@ -343,7 +240,7 @@ function uniqChips(d, texts) {
   if (!names.length) return null;
   const box = make('div', 'nj-uqrow');
   names.slice(0, 4).forEach((n) => { const c = priceChip(n); if (c) box.append(c); });
-  const own = uniquesIn(d && d.upgrade);
+  const own = buyIn(d);
   const U = uniqMap();
   const g = d && typeof d.gain_map === 'number' ? d.gain_map : null;
   if (own.length === 1 && g != null && g > 0 && U.m[own[0]] > 0) {
@@ -411,11 +308,31 @@ dash.draw('ov_custom', (box) => {
 function capOf(url) {
   try { const q = JSON.parse(new URL(url).searchParams.get('q')); const p = q.query.filters.trade_filters.filters.price; return p && p.max != null ? Number(p.max) : null; } catch (e) { return null; }
 }
+// the unique or Lineage gem an upgrade asks you to buy: what it names before "in place of ..." and the like
+function buyIn(d) {
+  const t = String((d && d.upgrade) || '').split(/ (?:in place of|instead of|over|replacing|for your|to replace) /i)[0], U = uniqMap(), n = uniquesIn(t);
+  const first = t.split(/[,:(]/)[0].trim(); // a name that is also an ordinary word counts when it is the whole title
+  return n.length ? n : U && first in U.m ? [first] : [];
+}
+// poe.ninja's price of the one unique (or, with gemOnly, Lineage gem) a line of text asks you to buy, else null
+function realPrice(text, gemOnly) { const U = uniqMap(), n = U ? buyIn({ upgrade: text }) : []; return n.length === 1 && n[0] in U.m && (!gemOnly || (U.gem && U.gem[n[0]])) ? U.m[n[0]] : null; }
+// gain per divine to rank buys by: anything under 2% of the budget counts as that much, or a 0.01 div unique with a small gain beats everything
+const perDiv = (gain, div, bud) => gain / Math.max(div, bud * 0.02, 0.01);
+const tierPrice = (t, pm) => pm[t.key] || realPrice(t.up) || 0; // what you typed wins
+// real: a price someone asks today (poe.ninja, refreshed nightly). Without it the number is only the cap on the row's search.
 function costOf(d) {
+  const U = uniqMap(), own = d.cost === 'Points' || d.cost === 'Free' || d.cost === 'Spirit' ? [] : buyIn(d);
+  if (U && own.length === 1 && own[0] in U.m && (d.cost !== 'Gems' || (U.gem && U.gem[own[0]]))) return { div: U.m[own[0]], real: true, how: own[0] + ' on poe.ninja, refreshed nightly' };
   if (d.cost === 'Free' || d.cost === 'Points' || d.cost === 'Gems' || d.cost === 'Spirit') return { div: 0, how: 'free' };
-  const U = uniqMap(), own = uniquesIn(d.upgrade);
-  if (U && own.length === 1 && own[0] in U.m) return { div: U.m[own[0]], how: own[0] + ' on poe.ninja' };
   const caps = [1, 2, 3].map((i) => capOf(d['link' + i + '_url'])).filter((v) => v != null);
-  if (caps.length) return { div: Math.min(...caps), how: 'price cap of its trade search' };
+  if (caps.length) return { div: Math.min(...caps), how: 'the most its trade search will show, not a price: rare items have no price feed, so check the search' };
   return null;
+}
+const divTxt = (v) => (v < 0.01 ? 'under 0.01' : fmtDiv(v)) + ' div';
+const costTxt = (c) => (!c ? '' : c.real ? divTxt(c.div) : c.div ? 'up to ' + divTxt(c.div) : 'free');
+// what the numbers of a row rest on, with the price part brought up to date
+function evidenceOf(d) {
+  const e = String(d.confidence || '').replace(/,? ?price unchecked/i, ''), c = d.cost === 'Gear' || d.cost === 'Cheap' || d.cost === 'Gems' ? costOf(d) : null;
+  if (!c || (!c.div && !c.real)) return d.confidence;
+  return e + (e ? '. ' : '') + (c.real ? 'Price: ' + divTxt(c.div) + ', ' + c.how : 'Price not checked: ' + fmtDiv(c.div) + ' div is only the search limit');
 }

@@ -158,6 +158,107 @@ if (k.sustainable_dps != null) add('info', 'Boss DPS ' + fmtInt(k.sustainable_dp
 el.append(ul);
 });
 
+const diffCache = {};
+function decodeOnce(code) {
+if (!code) return Promise.resolve(null);
+if (!diffCache[code]) diffCache[code] = decodeBuild(code).then((x) => parseProfile(x)).catch(() => null);
+return diffCache[code];
+}
+const diffReady = {};
+function profileNow(code) {
+if (!code) return null;
+if (diffReady[code] !== undefined) return diffReady[code];
+decodeOnce(code).then((P) => { diffReady[code] = P; dash.draw('changes'); dash.draw('changes_sum'); });
+return undefined;
+}
+function nodeNames() {
+const r = rowsOf('c_treemap') || [];
+const m = {};
+r.forEach((n) => { if (n && n.id != null) m[String(n.id)] = n; });
+return m;
+}
+function diffProfiles(A, B) {
+const out = [];
+if (A.level !== B.level && B.level) out.push(['Level', A.level + ' \u2192 ' + B.level]);
+const slots = Array.from(new Set(Object.keys(A.items).concat(Object.keys(B.items))));
+slots.forEach((s) => {
+const a = A.items[s], b = B.items[s];
+const nm = (x) => (x ? (x.rarity === 'rare' || x.rarity === 'unique' ? x.name : x.name || x.base) : 'nothing');
+if (!a || !b || nm(a) !== nm(b)) out.push([s, nm(a) + ' \u2192 ' + nm(b)]);
+else if (a.mods.join('|') !== b.mods.join('|')) {
+const add = b.mods.filter((m) => a.mods.indexOf(m) < 0), rem = a.mods.filter((m) => b.mods.indexOf(m) < 0);
+out.push([s, nm(b) + ': ' + [add.length ? 'gained ' + add.slice(0, 3).join('; ') : '', rem.length ? 'lost ' + rem.slice(0, 3).join('; ') : ''].filter(Boolean).join(', ')]);
+}
+});
+const na = new Set(A.nodeIds || []), nb = new Set(B.nodeIds || []);
+const added = [...nb].filter((x) => !na.has(x)), removed = [...na].filter((x) => !nb.has(x));
+if (added.length || removed.length) {
+const nn = nodeNames(), big = (ids) => ids.map((i) => nn[i]).filter((n) => n && n.name && /notable|keystone|mastery/i.test(n.kind || '')).map((n) => n.name);
+const ba = big(added), br = big(removed);
+out.push(['Passives', '+' + added.length + ' / \u2212' + removed.length + ' points' + (ba.length ? '; took ' + ba.slice(0, 5).join(', ') : '') + (br.length ? '; dropped ' + br.slice(0, 5).join(', ') : '')]);
+}
+const gems = (P) => { const m = {}; P.groups.forEach((g) => g.active.concat(g.supports).forEach((x) => { m[x.name] = x.level; })); return m; };
+const ga = gems(A), gb = gems(B);
+const gAdd = Object.keys(gb).filter((n) => !(n in ga)), gRem = Object.keys(ga).filter((n) => !(n in gb));
+const gLvl = Object.keys(gb).filter((n) => n in ga && ga[n] !== gb[n]).map((n) => n + ' ' + ga[n] + '\u2192' + gb[n]);
+if (gAdd.length) out.push(['Gems added', gAdd.join(', ')]);
+if (gRem.length) out.push(['Gems removed', gRem.join(', ')]);
+if (gLvl.length) out.push(['Gem levels', gLvl.join(', ')]);
+return out;
+}
+function changeSets() {
+const doc = charDoc();
+if (!doc) return null;
+const a = asObj(doc.analysis) || {};
+const sets = [];
+if (a.code_analysed && doc.code && doc.code !== a.code_analysed) sets.push({ key: 'pending', title: 'Since the last analysis (not measured yet)', from: a.code_analysed, to: doc.code });
+if (a.prev_code && a.code_analysed) sets.push({ key: 'last', title: 'Between the last two analyses', from: a.prev_code, to: a.code_analysed });
+return { doc, a, sets };
+}
+dash.draw('changes_sum', (el) => {
+const c = changeSets();
+if (!c) { el.textContent = '\u2014'; return; }
+if (!c.sets.length) { el.textContent = c.a.code_analysed ? 'nothing since the last analysis' : 'shows after the next analysis'; return; }
+el.textContent = c.sets.some((s) => s.key === 'pending') ? 'you have unanalysed changes' : 'since the previous analysis';
+});
+dash.draw('changes', (box) => {
+box.replaceChildren();
+const c = changeSets();
+if (!c) return;
+if (!c.sets.length) {
+box.append(make('p', 'pg-note', c.a.code_analysed ? 'Your build code is the one last analysed. After the next analysis this lists what changed between the two, and how boss DPS and EHP moved.' : 'Each analysis from now on keeps the code it measured, so after the next one this lists every gear, passive and gem change, and how the numbers moved.'));
+return;
+}
+c.sets.forEach((st) => {
+const A = profileNow(st.from), B = profileNow(st.to);
+const sec = make('div', 'nj-chset');
+sec.append(make('h4', 'nj-chh', st.title));
+if (A === undefined || B === undefined) { sec.append(make('p', 'pg-note', 'Reading the two builds\u2026')); box.append(sec); return; }
+if (!A || !B) { sec.append(make('p', 'pg-err', 'One of the two build codes could not be read.')); box.append(sec); return; }
+if (st.key === 'last') {
+const h = historyOf(c.doc);
+if (h.length >= 2) {
+const p0 = h[h.length - 2], p1 = h[h.length - 1];
+const pct = (x, y) => (x && y ? ((y / x - 1) * 100) : null);
+const bits = [['Boss DPS', pct(p0.sus_dps, p1.sus_dps)], ['EHP', pct(p0.ehp, p1.ehp)], ['Biggest physical hit', pct(p0.phys, p1.phys)]].filter((b) => b[1] != null);
+if (bits.length) {
+const line = make('p', 'nj-chnums');
+bits.forEach((b, i) => { if (i) line.append(' \u00b7 '); line.append(b[0] + ' '); line.append(make('b', b[1] >= 0 ? 'pg-good' : 'pg-bad', (b[1] >= 0 ? '+' : '') + b[1].toFixed(1) + '%')); });
+sec.append(line);
+}
+}
+}
+const rows = diffProfiles(A, B);
+if (!rows.length) sec.append(make('p', 'pg-note', 'No gear, passive or gem changes: only settings changed.'));
+else {
+const ul = make('ul', 'nj-chlist');
+rows.forEach((r) => { const li = make('li'); li.append(make('b', null, r[0] + ': '), r[1]); ul.append(li); });
+sec.append(ul);
+}
+box.append(sec);
+});
+});
+
 let thenAt = null;
 dash.draw('then_now', (el) => {
 el.replaceChildren();
@@ -195,6 +296,29 @@ el.append(make('p', 'pg-sub', 'Gear swapped since then:'), ul);
 } else el.append(make('p', 'nj-setnote', 'Same gear in every slot.'));
 } else el.append(make('p', 'nj-setnote', 'Gear is compared for analyses from 21 Dec 2026 on.'));
 });
+
+function trackBox(box) {
+const a = asObj((charDoc() || {}).analysis) || {};
+if (a.basic || !a.done_at) return;
+const T = (Array.isArray(a.track) ? a.track : []).filter((t) => t && Array.isArray(t.took) && t.took.length), fair = T.filter((t) => t.fair);
+const el = make('div', 'nj-track'); el.append(make('div', 'nj-sh', 'Was the advice right?'));
+if (!T.length) { el.append(make('p', 'pg-note', 'No record yet. Take some upgrades, update your code and analyse again: this then shows what they were meant to give against what they gave.')); box.append(el); return; }
+const pc = (v) => (v == null ? '\u2014' : signPct(v));
+if (fair.length) {
+const n = fair.reduce((s, t) => s + t.took.length, 0), miss = (i) => { const v = fair.filter((t) => t.said[i] != null && t.got[i] != null).map((t) => Math.abs((1 + t.got[i] / 100) / (1 + t.said[i] / 100) - 1) * 100).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : null; };
+const d = miss(0), e = miss(1);
+el.append(make('p', null, n + (n === 1 ? ' upgrade' : ' upgrades') + ' checked. ' + [d != null ? 'DPS landed within ' + fmtDec(d) + '%' : '', e != null ? 'EHP within ' + fmtDec(e) + '%' : ''].filter(Boolean).join(', ') + ' of what was promised' + (fair.length > 2 ? ', typically.' : '. That is too few to judge by yet.')));
+} else el.append(make('p', 'pg-note', 'Nothing can be judged yet: only uniques, gems and passives taken with nothing else changed can be compared fairly.'));
+const ul = make('ul', 'nj-chlist');
+T.slice(-5).reverse().forEach((t) => {
+const li = make('li');
+li.append(make('b', null, t.took.map((x) => x.n + (x.own ? ' (your own version)' : '')).join('; ')), ': promised ' + pc(t.said[0]) + ' DPS and ' + pc(t.said[1]) + ' EHP, got ' + pc(t.got[0]) + ' and ' + pc(t.got[1]) + '.');
+if (!t.fair) li.append(make('span', 'pg-note', ' Not counted: ' + (t.why || 'other things changed') + '.'));
+ul.append(li);
+});
+el.append(ul); box.append(el);
+}
+try { dash.draw('progress'); } catch (e) { /* not on this page */ } // main.js drew it before this was here
 
 let cmpA = null, cmpB = null;
 const cmpProfiles = {};

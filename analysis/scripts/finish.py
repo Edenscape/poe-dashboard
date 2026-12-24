@@ -19,6 +19,7 @@ Partial refresh (--mode smart or custom with fewer than every section):
    record mode, sections, slots, seconds per stage and what the module stage ran or reused (the Settings tab shows them)
  - analysis.plan stores plan.json, so the next partial refresh starts from it."""
 import argparse, json, os, re, sys, time, html
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
 for k in ('--doc', '--mods', '--build', '--tree', '--measured', '--plan'): ap.add_argument(k, required=True)
 ap.add_argument('--current'); ap.add_argument('--mode', default='full'); ap.add_argument('--sections', default='all')
@@ -143,6 +144,10 @@ run = {'at': NOW, 'mode': a.mode, 'sections': ['overview'] + SEC, 'slots': [s fo
        'kept_from_last': kept, 'fixes': done}
 AN['last_run'] = {'__delete__': True}  # it is runs[0]
 AN['runs'] = ([run] + [r for r in (old.get('runs') or []) if isinstance(r, dict)])[:5]  # the page reads five
+try:   # what the last analysis promised for the upgrades taken since, against what this one measured
+    import track
+    AN['track'] = track.add(old, AN, plan, T)
+except Exception as e: done.append('track record skipped (%s)' % e)
 AN['refresh'] = {'__delete__': True}  # the request is done; the merge removes it
 ps = json.dumps(plan)
 if len(ps) < 80000: AN['plan'] = plan

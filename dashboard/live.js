@@ -667,7 +667,7 @@ function aqGain(d) { // what a row is worth, in words
 }
 function aqCost(d) {
   if (d.cost === 'Points' || d.cost === 'Respec') { const n = d.nodes && d.nodes.add ? d.nodes.add.length : 0; return n ? aqN(n, 'point') : 'points'; }
-  const c = costOf(d); return !c ? '' : c.div ? 'up to ' + fmtD(c.div) + ' div' : 'free';
+  const c = costOf(d); return costTxt(c);
 }
 const aqLoss = (r) => (r.every((x) => Math.abs(x) < 5) ? 'barely anything' : lvGain(r.map((x) => (Math.abs(x) < 5 ? 0 : x))).replace(/-/g, '\u2212'));
 const aqTrade = (d) => { const i = [1, 2, 3].find((k) => safeTradeUrl(d['link' + k + '_url'])); return i ? capUrl(d['link' + i + '_url']) : ''; };
@@ -924,7 +924,7 @@ function aqFollow(q, ref) {
     if (/^(what (do|would|will) i (give up|lose)|(whats|what is|what are) the (trade ?offs?|downsides?|catch|risks?)|any (downsides?|risks?|catch|trade ?offs?)|trade ?offs?|downsides?)$/.test(n)) return { say: d.tradeoff ? '**' + aqTitle(d) + ':** ' + d.tradeoff : 'The analysis lists no trade-off for this one.', acts: aqUpActs(d), next: ['What else?'], ref };
     if (/\b(keep on it|have to keep|must keep|what to look for|which mods|what mods|what stats)\b/.test(n)) return { say: '**' + aqTitle(d) + ':** ' + d.detail, notes: [1, 2, 3].filter((i) => d['link' + i + '_label']).map((i) => '**Search ' + i + ':** ' + d['link' + i + '_label']), acts: aqUpActs(d), next: ['What do I give up?', 'What else?'], ref };
     if (/^((where|how) (do|can|would) i (buy|find|get) (it|that|one|this)|where from|(trade |search |the )*(link|search|trade)|(show|give) me the (trade |search )*(link|search|trade)|find (it|one)|buy (it|one))$/.test(n)) { const u = aqTrade(d); return { say: u ? 'Here\u2019s the trade search for **' + aqTitle(d) + '**, capped at ' + fmtD(urlCap(u)) + ' div.' : 'That one isn\u2019t something to buy.', acts: u ? [['Search trade', u]] : [], ref }; }
-    if (/^(how much|how much (is|does|would|for) (it|that|this)( cost)?|price|cost|(is|are) (it|that|this) (worth it|expensive|cheap)|worth it|(whats|what is) the (price|cost))$/.test(n)) { const c = costOf(d); return { say: '**' + aqTitle(d) + '**: ' + (c ? c.div ? 'up to ' + fmtD(c.div) + ' div (' + c.how + ')' : 'free' : 'the analysis has no price for it') + (aqGain(d) ? ', for ' + aqGain(d) : '') + '.', acts: aqUpActs(d), ref }; }
+    if (/^(how much|how much (is|does|would|for) (it|that|this)( cost)?|price|cost|(is|are) (it|that|this) (worth it|expensive|cheap)|worth it|(whats|what is) the (price|cost))$/.test(n)) { const c = costOf(d); return { say: '**' + aqTitle(d) + '**: ' + (c ? c.div ? costTxt(c) + ' (' + c.how + ')' : 'free' : 'the analysis has no price for it') + (aqGain(d) ? ', for ' + aqGain(d) : '') + '.', acts: aqUpActs(d), ref }; }
     if (/^(try it|try that|do it|show me|test it)$/.test(n)) { const t = aqTryUp(d); if (t) { t[1](); return { say: 'Trying **' + aqTitle(d) + '**. The bar at the top of the page shows the effect, and Reset undoes it.', ref }; } return { say: 'That one can\u2019t be tried out on the page.', ref }; }
   }
   return null;

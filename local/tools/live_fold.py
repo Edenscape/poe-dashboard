@@ -5,7 +5,7 @@ first set up (a new pics.js gave "pic is not defined" on 22 Dec 2026), so the pi
 already loads: pics_data.js at the end of asc_art.js, pics.js at the top of main.js, pics.css at the end of page.css,
 and their tags are taken out of index.html. The Windows app keeps loading them as separate files.
 Publish every file in <out dir>; each must stay under 256 KB as stored."""
-import json, os, re, shutil, sys
+import json, os, re, shutil, subprocess, sys
 if len(sys.argv) != 4: sys.exit(__doc__)
 src, data, out = sys.argv[1:]
 os.makedirs(out, exist_ok=True)
@@ -16,6 +16,8 @@ def wr(name, text): open(os.path.join(out, name), 'w', encoding='utf-8').write(t
 wr('asc_art.js', rd(os.path.join(src, 'asc_art.js')) + '\n;\n/* ===== pics_data.js (folded in by live_fold.py) ===== */\n' + rd(data))
 pj = rd(os.path.join(src, 'pics.js'))   # main.js is close to the 256 KB cap: pics.js goes in without its comment lines and indents
 if not any(l.count('`') % 2 for l in pj.split('\n')): pj = '\n'.join(l.lstrip() for l in pj.split('\n') if l.strip() and not l.lstrip().startswith('//'))
+ters = os.environ.get('TERSER') or shutil.which('terser')   # the same whitespace-only squeeze build.py gives main.js
+if ters: pj = subprocess.run([ters, os.path.join(src, 'pics.js'), '--no-compress', '--no-mangle', '-f', 'beautify=false,comments=false,max_line_len=500'], capture_output=True, text=True, check=True).stdout
 wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + rd(os.path.join(src, 'main.js')))
 wr('page.css', rd(os.path.join(src, 'page.css')) + '\n/* ===== pics.css (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'pics.css')))
 h = rd(os.path.join(src, 'index.html'))

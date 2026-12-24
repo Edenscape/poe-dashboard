@@ -93,7 +93,7 @@ dash.calc('roster', {
       out.push({
         id: u.id, name: u.name, cls: u.cls, asc: u.asc, level: u.level, main_skill: u.main_skill, league: '', status: (u.analysis && u.analysis.status === 'requested') ? 'Analysis requested' : (u.analysis && Array.isArray(u.analysis.findings)) ? 'Analysed' : 'Basic details', headline: (u.analysis && u.analysis.headline) || '',
         dps_map: null, dps_boss: null, sus_dps: num(k.sustainable_dps), ehp: num(k.ehp), life: num(k.life), when: u.added_at,
-        has_detail: !!(u.analysis && u.analysis.detail && u.analysis.detail.kpis),
+        has_detail: !!(u.analysis && u.analysis.detail && u.analysis.detail.kpis), basic: !!(u.analysis && u.analysis.basic),
         code_at: u.code_at || u.added_at, analysed_at: (u.analysis && u.analysis.done_at) || null, requested: !!(u.analysis && u.analysis.status === 'requested'), running: !!(u.analysis && u.analysis.status === 'running'), progress: (u.analysis && u.analysis.progress) || null,
         changed: (({ code, config }) => code || config)(changedSince(u, u.analysis || {}, u.analysis && u.analysis.done_at))
       });
@@ -477,6 +477,7 @@ function buildHome(box) {
     if (c.running) foot.append(' ', chip('Analysing', 'pg-c-check'));
     else if (c.requested) foot.append(' ', chip('Analysis requested', 'pg-c-check'));
     else if (c.changed) foot.append(' ', chip('Changed since analysis', 'pg-c-check'));
+    else if (c.has_detail && !c.basic && adviceOld(c.analysed_at)) foot.append(' ', chip('Analyse again: better advice now', 'pg-c-check'));
     card.append(foot);
     if (c.running || c.requested) { const slot = make('div', 'nj-progslot'); slot.dataset.cid = c.id; slot.append(progBar(c.running ? 'running' : 'requested', c.progress, c.id)); card.append(slot); }
     card.addEventListener('click', () => {

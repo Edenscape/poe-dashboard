@@ -76,7 +76,7 @@ async function buildRequest(id) {
     id, name: row.name, cls: row.cls, asc: row.asc, level: row.level, main_skill: row.main_pick || '', main_skill_last: a.done_at && !a.basic || a.deep_prev ? row.main_skill || '' : '', code: row.code, config_json: row.config_json || null, buffs_off: row.buffs_off || [],
     budget_div: budget, focus: (st.chars && st.chars[id] && st.chars[id].focus) || st.focus || 'map',
     mode: (LOCAL_STATE.deep && LOCAL_STATE.deep.id === id && LOCAL_STATE.deep.mode) || 'full',
-    previous: (a.basic ? a.deep_prev : a) ? (function (d) { return { by: d.by || null, plan: d.plan || null, code_analysed: d.code_analysed || null, config_hash: d.config_hash || null, budget_used: d.budget_used || null, sections_at: d.sections_at || null, runs: d.runs || [], conditions: (d.detail || {}).conditions || [] }; })(a.basic ? a.deep_prev : a) : null,
+    previous: (a.basic ? a.deep_prev : a) ? (function (d) { return { by: d.by || null, plan: d.plan || null, code_analysed: d.code_analysed || null, config_hash: d.config_hash || null, budget_used: d.budget_used || null, sections_at: d.sections_at || null, runs: d.runs || [], conditions: (d.detail || {}).conditions || [], track: d.track || [], was: { done_at: d.done_at || null, kpis: (d.detail || {}).kpis || null, upgrades: ((d.detail || {}).upgrades || []).map(function (u) { return { rank: u.rank, upgrade: u.upgrade, slot: u.slot, cost: u.cost, gain_dps: u.gain_dps, gain_ehp: u.gain_ehp, nodes: u.nodes || null }; }) } }; })(a.basic ? a.deep_prev : a) : null,
   };
 }
 async function importFile() {
@@ -107,7 +107,10 @@ async function importObject(j) {
   }
   const A = Object.assign({}, j.analysis, { status: 'done', requested_at: null, progress: null, basic: false, imported_at: new Date().toISOString() });
   // the analysis may have switched on conditions the build makes: keep that config, unless the player changed theirs meanwhile
-  const was = await lcCharDoc(id), sent = was && was.analysis && was.analysis.config_sent;
+  const was = await lcCharDoc(id);
+  // Progress and Then and now: the deep analysis being replaced becomes a point in this character's history
+  if (was) { const p = was.analysis || {}, old = p.basic ? p.deep_prev : p, h = historyOf({ history: was.history, analysis: old || {} }).slice(-5); if (h.length) await db.doc(col + '/' + id).update({ history: h }); }
+  const sent = was && was.analysis && was.analysis.config_sent;
   if (j.config_json && typeof j.config_json === 'string' && sent === ((was && was.config_json) || '')) await db.doc(col + '/' + id).update({ config_json: j.config_json, config_base: { __delete__: true } });
   // the skill it measured (it works that out itself unless the player chose one)
   if (typeof j.main_skill === 'string' && j.main_skill && j.main_skill.length <= 60) await db.doc(col + '/' + id).update({ main_skill: j.main_skill });

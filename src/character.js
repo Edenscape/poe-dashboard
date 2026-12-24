@@ -135,7 +135,7 @@ function refreshInfo(a) {
   const plan = a.plan && typeof a.plan === 'object' ? a.plan : null;
   return { prev_code: typeof a.code_analysed === 'string' ? a.code_analysed : '', has_plan: !!(plan && (Array.isArray(plan.steps) || Array.isArray(plan.rows))),
     sections_at: JSON.stringify(asObj(a.sections_at) || {}), runs: JSON.stringify(Array.isArray(a.runs) ? a.runs.slice(0, 5) : []),
-    budget_built: divOf(a.budget_used), refresh_mode: a.refresh && a.refresh.mode ? String(a.refresh.mode) : '' };
+    budget_built: divOf(a.budget_used), basic: !!a.basic, refresh_mode: a.refresh && a.refresh.mode ? String(a.refresh.mode) : '' };
 }
 function metaRow() { const r = rowsOf('c_meta'); return r && r[0] ? r[0] : null; }
 async function writeCharDoc(M, patch) {

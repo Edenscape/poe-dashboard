@@ -40,16 +40,16 @@ function budgetPlan() {
   const cand = r.filter((d) => !isTreeUp(d) && d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep' && !isGot(d)).map((d) => {
     const c = costOf(d); if (!c) return null;
     const v = typeof upPick === 'function' ? upPick(d) : null; // sorted by DPS or EHP: only what raises it, scored by it
-    if (v) return v.s > 0 ? { d, div: c.div, how: c.how, dps: Math.max(0, v.dps || 0), ehp: Math.max(0, v.ehp || 0), score: v.s } : null;
+    if (v) return v.s > 0 ? { d, div: c.div, how: c.how, real: c.real, dps: Math.max(0, v.dps || 0), ehp: Math.max(0, v.ehp || 0), score: v.s } : null;
     const dps = typeof d.gain_map === 'number' && d.gain_map > 0 ? d.gain_map : 0;
     const ehp = typeof d.gain_ehp === 'number' && d.gain_ehp > 0 ? d.gain_ehp : 0;
     if (!dps && !ehp) return null;
     const off = d.fits === 'boss' && focusKey() === 'map';
     const score = (dps + ehp * 0.5) * (off ? 0.5 : 1);  // damage first; EHP counts half; a boss-only pick counts half while mapping
-    return { d, div: c.div, how: c.how, dps, ehp, score };
+    return { d, div: c.div, how: c.how, real: c.real, dps, ehp, score };
   }).filter(Boolean);
   const free = cand.filter((p) => p.div === 0).sort((a, b) => b.score - a.score);
-  const paid = cand.filter((p) => p.div > 0).sort((a, b) => (b.score / b.div) - (a.score / a.div));
+  const paid = cand.filter((p) => p.div > 0).sort((a, b) => perDiv(b.score, b.div, bud) - perDiv(a.score, a.div, bud));
   const used = new Set(), pick = [];
   let spent = 0;
   paid.forEach((p) => {
@@ -82,13 +82,14 @@ dash.draw('budget_pick', (el) => {
     const li = make('li');
     const b = make('div'), t = make('div', 'gts'), c = make('span', 'gt gt-cost'); b.append(make('b', null, p.d.upgrade));
     if (p.dps) t.append(gainTag(p.dps, 'DPS')); if (p.ehp) t.append(gainTag(p.ehp, 'EHP'));
-    c.append(p.div ? pic('Divine Orb', 'px-xs') || sy('coin') : sy('ok'), p.div ? 'up to ' + fmtD(p.div) + ' div' : 'Free'); if (p.div) c.title = p.how + (p.dps ? ', ' + fmtD(p.dps / p.div) + '% per div' : ''); t.append(c);
+    c.append(p.div ? pic('Divine Orb', 'px-xs') || sy('coin') : sy('ok'), p.div ? costTxt(p) : 'Free'); if (p.div) c.title = p.how + (p.dps ? ', ' + fmtD(p.dps / p.div) + '% per div' : ''); t.append(c);
     if (p.d.fits === 'boss' && focusKey() === 'map') t.append(make('span', 'nj-fits nj-fits-boss nj-fits-off', 'Bosses only'));
     b.append(t); li.append(rowPic(p.d, 'px-m'), b);
     ol.append(li);
   });
   el.append(ol);
   const notes = [];
+  { const cap = P.pick.filter((p) => !p.real).length; if (cap) notes.push((cap === P.pick.length ? 'every cost here is' : cap + ' of these costs ' + (cap === 1 ? 'is' : 'are')) + ' a search limit, not a checked price'); }
   if (P.skipped) notes.push(P.skipped + ' more fit the budget alone but not together with these, or are for a slot already picked');
   if (P.over) notes.push(P.over + ' cost more than the whole budget');
   const dn = (rowsOf('c_upgrades') || []).filter(isGot).length; if (dn) notes.push(dn + ' already done');

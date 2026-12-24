@@ -159,9 +159,9 @@ dash.calc('c_ladder_gear', {
   }
 });
 dash.calc('roadmap', {
-  inputs: ['c_ladder_gear', 'c_tiers', 'prices', 'budget'],
+  inputs: ['c_ladder_gear', 'c_tiers', 'prices', 'budget', 'uniq_prices', 'lineage_prices'],
   title: 'Upgrade plan within your budget',
-  description: 'The measured, stacked upgrade steps in order. Gear steps take the price you typed on the gear search for that slot whose measured gain is closest to the step; each step goes in if it fits what is left of the divine budget.',
+  description: 'The measured, stacked upgrade steps in order. A unique or Lineage gem takes its poe.ninja price; other gear steps take the price you typed on the gear search for that slot whose measured gain is closest to the step; each step goes in if it fits what is left of the divine budget.',
   fn: (ladder, tiers, prices, budget) => {
     const bud = (budget && budget[0] && Number(budget[0].div) > 0) ? Number(budget[0].div) : DEFAULT_BUDGET;
     const pm = {};
@@ -174,7 +174,8 @@ dash.calc('roadmap', {
     L.slice(1).forEach((r, i) => {
       const prev = L[i];
       const step_pct = prev.dps_map ? Math.round((r.dps_map / prev.dps_map - 1) * 1000) / 10 : null;
-      const free = !!FREE_COST[r.cost] || /passive|point/i.test(r.label);
+      const rp = isTreeStep(r) ? null : realPrice(r.label, r.cost === 'Gems');
+      const free = rp == null && (!!FREE_COST[r.cost] || /passive|point/i.test(r.label));
       let price = null, key = '', search = '';
       if (!free) {
         const w = slotWord(r.label);
@@ -182,6 +183,7 @@ dash.calc('roadmap', {
         cands.sort((a, b) => Math.abs((a.gain_map ?? 0) - step_pct) - Math.abs((b.gain_map ?? 0) - step_pct) || ((pm[a.key] || 1e9) - (pm[b.key] || 1e9)));
         const t = cands[0];
         if (t) { key = t.key; search = t.slot + ', ' + String(t.tier).toLowerCase(); price = pm[t.key] || null; }
+        if (rp != null && !price) { price = rp; key = ''; search = 'poe.ninja'; }
       }
       let status;
       if (free) status = 'In plan';
@@ -201,7 +203,7 @@ dash.calc('roadmap', {
   }
 });
 dash.calc('roadmap_sum', {
-  inputs: ['roadmap', 'c_ladder_gear', 'c_tiers', 'prices', 'budget'],
+  inputs: ['roadmap', 'c_ladder_gear', 'c_tiers', 'prices', 'budget', 'uniq_prices', 'lineage_prices'],
   title: 'Upgrade plan summary',
   description: 'Budget, divines the plan spends, DPS before and at the last step the plan reaches with every earlier step in, and the best value single buy (gain per divine among priced gear searches that fit the budget).',
   fn: (plan, ladder, tiers, prices, budget) => {
@@ -215,9 +217,9 @@ dash.calc('roadmap_sum', {
     const inPlan = (plan || []).filter((p) => p.status === 'In plan');
     let best = null;
     (tiers || []).forEach((t) => {
-      const p = pm[t.key], g = t.gain_map;
+      const p = tierPrice(t, pm), g = t.gain_map;
       if (!(p > 0) || g == null || p > bud) return;
-      const v = g / p;
+      const v = perDiv(g, p, bud);
       if (!best || v > best.v) best = { v, t, p };
     });
     const freeSteps = (plan || []).filter((p) => p.kind === 'No divines').sort((a, b) => (b.step_pct || 0) - (a.step_pct || 0));
@@ -228,7 +230,7 @@ dash.calc('roadmap_sum', {
       over: (plan || []).filter((p) => p.status === 'Over budget').length,
       dps_start: L[0].dps_map, dps_end: last ? last.dps : L[0].dps_map, gain_pct: last ? last.total_pct : 0,
       best_label: best ? best.t.slot + ', ' + String(best.t.tier).toLowerCase() : '', best_need: best ? best.t.need : '',
-      best_price: best ? best.p : null, best_gain: best ? best.t.gain_map : null, best_per_div: best ? Math.round(best.v * 100) / 100 : null,
+      best_price: best ? best.p : null, best_gain: best ? best.t.gain_map : null, best_per_div: best && best.p >= 0.1 ? Math.round(best.t.gain_map / best.p * 100) / 100 : null,
       best_url: best ? best.t.url : '',
       free_label: freeSteps.length ? freeSteps[0].label : '', free_gain: freeSteps.length ? freeSteps[0].step_pct : null
     }];
@@ -273,7 +275,8 @@ dash.draw('rm_best', (el) => {
     c2.append(mk(s.best_label, 'best_label', 'nj-rm-t'));
     c2.append(make('div', 'nj-rm-need', s.best_need));
     const g = make('div', 'nj-rm-g');
-    g.append(mk(signPct(s.best_gain), 'best_gain', 'pg-good'), ' DPS for ', mk(fmtDiv(s.best_price), 'best_price'), ' div, ', mk(fmtDec(s.best_per_div) + '%', 'best_per_div'), ' per divine');
+    g.append(mk(signPct(s.best_gain), 'best_gain', 'pg-good'), ' DPS for ', mk(divTxt(s.best_price), 'best_price'));
+    if (s.best_per_div != null) g.append(', ', mk(fmtDec(s.best_per_div) + '%', 'best_per_div'), ' per divine');
     c2.append(g);
     if (safeTradeUrl(s.best_url)) { const a = make('a', 'nj-rm-a', 'Open the search'); a.href = capUrl(s.best_url); a.target = '_blank'; a.rel = 'noopener'; c2.append(a); }
   } else {
@@ -298,7 +301,7 @@ dash.draw('rm_list', (ol) => {
     const nums = make('div', 'nj-rm-nums');
     const cost = make('span', 'nj-rm-cost');
     if (p.kind === 'Gear') {
-      cost.append(p.price != null ? rmNum(fmtDiv(p.price) + ' div', 'roadmap', 'price', w) : make('span', 'pg-note', 'no price yet'));
+      cost.append(p.price != null ? rmNum(divTxt(p.price), 'roadmap', 'price', w) : make('span', 'pg-note', 'no price yet'));
       if (p.search) cost.append(make('small', null, ' \u00b7 ' + p.search));
     } else cost.append(make('span', null, 'No divines (gold or a gem swap)'));
     nums.append(cost);
@@ -338,7 +341,7 @@ dash.draw('rm_extra', (box) => {
   const ul = make('ul', 'nj-rm-ul');
   rest.forEach((u) => {
     const li = make('li');
-    li.append(make('b', null, u.upgrade), ' ', chip(u.confidence || 'Untested', 'pg-c-unpriced'));
+    li.append(make('b', null, u.upgrade), ' ', chip(evidenceOf(u) || 'Untested', 'pg-c-unpriced'));
     const lk = [1, 2, 3].filter((n) => safeTradeUrl(u['link' + n + '_url']));
     if (lk.length) { const a = make('a', 'nj-rm-a', 'Search'); a.href = capUrl(u['link' + lk[0] + '_url']); a.target = '_blank'; a.rel = 'noopener'; li.append(' ', a); }
     ul.append(li);
@@ -556,6 +559,7 @@ dash.draw('progress', (box) => {
     if (vals.length > 1) row.append(sparkline(vals));
     box.append(row);
   });
+  if (typeof trackBox === 'function') trackBox(box);
 });
 
 // a plain-text summary to paste in Discord or a forum post
