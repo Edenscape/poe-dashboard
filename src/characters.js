@@ -172,7 +172,8 @@ function parseProfile(xml) {
     let mainGroup = null;
     Array.from(active.querySelectorAll(':scope > Skill')).forEach((s, idx) => {
       const gems = Array.from(s.querySelectorAll(':scope > Gem')).map((g) => ({
-        name: g.getAttribute('nameSpec') || '', level: parseInt(g.getAttribute('level'), 10) || 0, quality: parseInt(g.getAttribute('quality'), 10) || 0,
+        name: g.getAttribute('nameSpec') || '', level: (parseInt(g.getAttribute('level'), 10) || 0) + (parseInt(g.getAttribute('corruptLevel'), 10) || 0), cor: g.getAttribute('corrupted') === 'true', // a 21 is saved as 20 with corruptLevel 1
+         quality: parseInt(g.getAttribute('quality'), 10) || 0,
         support: /support/i.test(g.getAttribute('skillId') || '') || /SupportGem/.test(g.getAttribute('gemId') || '')
       })).filter((g) => g.name);
       if (!gems.length) return;

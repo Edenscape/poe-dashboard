@@ -41,7 +41,7 @@
       const active = ss.find((s) => s.getAttribute('id') === skills.getAttribute('activeSkillSet')) || ss[0] || skills;
       Array.from(active.querySelectorAll(':scope > Skill')).forEach((s) => {
         const gems = Array.from(s.querySelectorAll(':scope > Gem')).map((g) => ({
-          name: g.getAttribute('nameSpec') || '', level: parseInt(g.getAttribute('level'), 10) || 1, quality: parseInt(g.getAttribute('quality'), 10) || 0,
+          name: g.getAttribute('nameSpec') || '', level: Math.max(1, (parseInt(g.getAttribute('level'), 10) || 1) + (parseInt(g.getAttribute('corruptLevel'), 10) || 0)), quality: parseInt(g.getAttribute('quality'), 10) || 0,
           enabled: g.getAttribute('enabled') !== 'false', support: /Support/.test(g.getAttribute('gemId') || '') || /^Support/.test(g.getAttribute('skillId') || ''),
         })).filter((g) => g.name);
         if (gems.length) groups.push({ enabled: s.getAttribute('enabled') !== 'false', slot: s.getAttribute('slot') || '', source: s.getAttribute('source') || '', gems });

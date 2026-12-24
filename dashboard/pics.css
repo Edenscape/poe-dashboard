@@ -272,3 +272,4 @@ body, .pg, .cr, .nj-portal { font-family: "Helvetica Neue", Helvetica, Arial, sa
 .sv-on #sec-gear :is(.nj-flag, .nj-gain, .pg-links), .sv-on #sec-defence, .sv-on .nj-skill:not(.open) .nj-sups { display: none; }
 .sv-on .nj-skills { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; } .sv-on .nj-skill { padding-block: 9px; cursor: pointer; } .sv-on .nj-skill-top { margin: 0; }
 @media (max-width: 860px) { .nj-wsets { min-width: 0; } .nj-wset { flex: 1 1 0; min-width: 0; padding-inline: 0; } }
+.nj-slvl.nj-corrt { color: #ff5a4f; font-weight: 600; }

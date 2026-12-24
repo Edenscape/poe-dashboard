@@ -756,6 +756,7 @@ dash.draw('skill_cards', (box) => {
     box.append(c);
     return c;
   };
+  const red = (c, a) => { if (a && a.cor) c.querySelector('.nj-slvl').classList.add('nj-corrt'); };
   let i = 0;
   const lq = (a) => (a.quality ? a.level + ' / ' + a.quality : String(a.level || ''));
   r.forEach((d) => {
@@ -766,7 +767,7 @@ dash.draw('skill_cards', (box) => {
     const sp = d.spirit_cost != null ? d.spirit_cost : d.spirit_saved;
     const sups = g ? g.supports.map((s) => s.name) : String(d.supports || '').split(', ').map((s) => s.trim()).filter((s) => s && s !== 'No supports');
     const c = card(i++, d.skill, lvl, [d.kind, sp ? sp + ' Spirit' : 'no Spirit'].filter(Boolean).join(' \u00b7 '), sups, d.verdict, String(d.verdict).toLowerCase(), d.note);
-    if (d.is_buff) c.querySelector('.nj-skill-top').append(buffToggle(d.skill, !d.buff_off));
+    red(c, a); if (d.is_buff) c.querySelector('.nj-skill-top').append(buffToggle(d.skill, !d.buff_off));
   });
   // the same group can be socketed once per weapon set: show it once, with how many copies
   const sig = (g) => g.active.map((x) => x.name).join('|') + '#' + g.supports.map((s) => s.name).join('|');
@@ -775,7 +776,7 @@ dash.draw('skill_cards', (box) => {
   left.forEach((g) => {
     const a = g.active[0], n = count.get(sig(g));
     const others = g.active.slice(1).map((x) => x.name);
-    card(i++, a ? a.name : g.label, a ? lq(a) : '', ['Equipped' + (n > 1 ? ' \u00d7' + n : '')].concat(others.length ? ['with ' + others.join(', ')] : []).join(' \u00b7 '), g.supports.map((s) => s.name), 'Equipped', 'keep', '');
+    red(card(i++, a ? a.name : g.label, a ? lq(a) : '', ['Equipped' + (n > 1 ? ' \u00d7' + n : '')].concat(others.length ? ['with ' + others.join(', ')] : []).join(' \u00b7 '), g.supports.map((s) => s.name), 'Equipped', 'keep', ''), a);
   });
 });
 
