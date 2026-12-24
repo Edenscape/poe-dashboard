@@ -161,6 +161,7 @@ dash.draw('setup_list', (box) => {
   if (!S) return;
   box.append(make('p', 'nj-sethelp', 'For the deep analysis, once each:'));
   row(S.claude, 'Claude desktop app', S.claude ? 'Installed. Sign in with your own account.' : 'Not found. Install it and sign in with your own account.', 'Get it', () => appOpen('https://claude.ai/download'));
+  if (POB.found) { const l = make('label', 'pob-auto'), i = make('input'); i.type = 'checkbox'; i.checked = pobAuto(); i.addEventListener('change', () => { localStorage.setItem('poe2app.pobauto', i.checked ? '1' : ''); dash.draw('pob_note'); }); l.append(i, make('span', null, 'Update a character by itself when I save its build in Path of Building')); box.append(l); }
   if (POB.found !== null) row(POB.found, 'Path of Building', POB.found ? 'Found, with ' + POB.total + (POB.total === 1 ? ' saved build' : ' saved builds') + ' in ' + POB.folder + '. Pick one when you add or update a character. This app only reads that folder.' : 'Not found on this PC, which is fine: paste codes instead. The analysis downloads its own copy.');
   row(S.git, 'Git', S.git ? 'Installed.' : 'Not found. Claude uses it to download Path of Building and poe2brain. If Claude is open, restart it afterwards.', 'Install Git', () => appApi('install', { tool: 'git' }));
   row(S.uv, 'uv', S.uv ? 'Installed.' : 'Not found. It installs Python for the analysis. If Claude is open, restart it afterwards.', 'Install uv', () => appApi('install', { tool: 'uv' }));
@@ -253,15 +254,22 @@ async function pobWatch() {
   } finally { POB.watching = false; }
   dash.draw('pob_note');
 }
+const pobAuto = () => localStorage.getItem('poe2app.pobauto') === '1';
 dash.draw('pob_note', (el) => {
   el.replaceChildren(); const id = activeChar(), n = id && POB.note[id];
   const row = id && (rowsOf('uploads') || []).find((x) => x.id === id), st = row && (row.analysis || {}).status;
   if (!n || !n.changed || POB.hidden === id + n.at || st === 'running' || st === 'requested') return;
+  // by itself: only while the page shows a basic check. A deep analysis is worth more than being up to date, so that one still asks.
+  const basic = !!(row && row.analysis && row.analysis.basic);
+  if (pobAuto() && basic && !POB.busy) { if (POB.did !== id + n.at) { POB.did = id + n.at; pobUpdate(n.b).then(() => { POB.said = n.b.name; dash.draw('pob_note'); }); } return; }
   const p = make('div', 'nj-panel pob-note'); p.append(make('span', null, 'You saved \u201c' + n.b.name + '\u201d in Path of Building ' + ageText(n.at) + ', and it has changed.'));
   const go = make('button', 'pg-btn nj-analyse', 'Update and analyse'), no = make('button', 'pg-btn', 'Not now'); go.type = no.type = 'button';
   go.addEventListener('click', () => { go.disabled = true; pobUpdate(n.b).then(() => dash.draw('pob_note')); });
   no.addEventListener('click', () => { POB.hidden = id + n.at; dash.draw('pob_note'); });
-  p.append(go, no); el.append(p);
+  p.append(go, no);
+  const l = make('label', 'pob-auto'), i = make('input'); i.type = 'checkbox'; i.checked = pobAuto(); l.append(i, make('span', null, basic ? 'Always do this when I save' : 'Always do this when I save (characters with a deep analysis still ask)'));
+  i.addEventListener('change', () => { localStorage.setItem('poe2app.pobauto', i.checked ? '1' : ''); dash.draw('pob_note'); });
+  p.append(l); el.append(p);
 });
 { // places on the page
   const slot = (w) => { const d = make('div'); d.dataset.pob = w; return d; }, or = (t) => { const p = make('p', 'ob-or pob-or'); p.hidden = true; p.append(make('span', null, t)); return p; };
@@ -284,6 +292,45 @@ document.addEventListener('nj:add-open', pobRead);
 document.querySelectorAll('#code-open').forEach((b) => b.addEventListener('click', pobRead));
 let pobChars = ''; dash.onData(() => { const k = activeChar() + JSON.stringify((rowsOf('uploads') || []).map((x) => [x.id, x.pob_file, x.code_at])); if (k !== pobChars) { pobChars = k; pobDraw(); pobWatch(); } });
 readPob(); window.addEventListener('focus', readPob); setInterval(() => { if (!document.hidden) readPob(); }, 15000);
+
+/* ---------- items copied in game (app/clip.go): judged at once, with the answer over the game ---------- */
+const CLIP = { on: false, last: -1, over: true, run: 0, say: '' };
+try { Object.assign(CLIP, JSON.parse(localStorage.getItem('poe2app.clip') || '{}'), { last: -1, run: 0, say: '' }); } catch (e) { /* the defaults */ }
+const craftHost = () => document.querySelector('#craft .cr');
+async function clipSet(on) {
+  CLIP.on = on; localStorage.setItem('poe2app.clip', JSON.stringify({ on, over: CLIP.over }));
+  const run = ++CLIP.run; if (on) window.dash.wake('craft_app');
+  try { CLIP.last = (await appApi('clip', { on })).last; } catch (e) { CLIP.on = false; CLIP.say = 'That could not be switched on: ' + e.message; }
+  clipDraw(); if (CLIP.on) clipLoop(run);
+}
+async function clipLoop(run) {
+  while (CLIP.on && run === CLIP.run) {
+    let r; try { r = await appApi('clip?after=' + CLIP.last); } catch (e) { await new Promise((k) => setTimeout(k, 3000)); continue; }
+    if (run !== CLIP.run) return;
+    if (!r.on) { try { await appApi('clip', { on: true }); } catch (e) { /* next time round */ } }
+    CLIP.last = r.last;
+    for (const it of r.items) {
+      const h = craftHost(); if (!h || !h.__crClip) continue;
+      let v = null; try { if (h.__crChars) h.__crChars(); v = await h.__crClip(it.text); } catch (e) { console.error('copied item', e); }
+      if (!v) continue;
+      CLIP.say = v.title; clipDraw();
+      if (CLIP.over && !document.hasFocus()) appApi('toast', v).catch(() => {});
+    }
+  }
+}
+function clipDraw() {
+  const h = craftHost(), top = h && h.querySelector('header.top'); if (!top) return false;
+  let el = h.querySelector('.clipbar');
+  if (!el) { el = make('section', 'panel clipbar'); top.after(el); }
+  const chk = (label, val, fn) => { const l = make('label', 'chk'), i = make('input'); i.type = 'checkbox'; i.checked = val; i.addEventListener('change', () => fn(i.checked)); l.append(i, make('span', null, label)); return l; };
+  const row = make('div', 'row'); row.append(chk('Watch items I copy', CLIP.on, clipSet));
+  if (CLIP.on) row.append(chk('Show the answer over the game', CLIP.over, (v) => { CLIP.over = v; localStorage.setItem('poe2app.clip', JSON.stringify({ on: CLIP.on, over: v })); }));
+  const say = make('p', 'note', CLIP.say || (CLIP.on ? 'Ready. Copy an item in game.' : 'Copy an item in game and see keep, sell, craft or vendor straight away. If it has a price on it, the estimates learn from that instead. Only item text is looked at.')); say.setAttribute('role', 'status');
+  if (CLIP.on && CLIP.say) { const b = make('button', 'btn small quiet', 'See the list'); b.type = 'button'; b.addEventListener('click', () => h.querySelector('#btn-sort').click()); row.append(b); }
+  el.replaceChildren(row, say); return true;
+}
+if (CLIP.on) setTimeout(() => clipSet(true), 1500);
+setInterval(() => { if (!document.querySelector('.cr .clipbar')) clipDraw(); }, 500);   // the crafting page is made when it is first opened
 
 /* ---------- updates ---------- */
 function checkUpdate() {

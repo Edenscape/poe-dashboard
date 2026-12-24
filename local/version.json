@@ -1,7 +1,7 @@
 {
  "version": "2026.12.24.7",
  "date": "24 Dec 2026",
- "notes": "Crafting now estimates what items are worth, so plans, rerolls and sorted drops weigh the payoff, and it no longer asks you for a sale price.",
+ "notes": "Copy an item in game and the answer shows over it: keep, sell, craft or vendor (switch it on in Crafting). Values are estimated for you, and learn from what you sell. Characters can update by themselves when you save in Path of Building.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

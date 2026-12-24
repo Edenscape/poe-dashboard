@@ -255,10 +255,10 @@
 .cr #p-sort{max-width:900px}
 .cr #sort-in{min-height:0;height:58px}
 .cr #sort-sub{margin:8px 0}
-.cr .drop{display:grid;grid-template-columns:92px minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.cr .drop{display:grid;grid-template-columns:92px minmax(0,1fr) auto auto auto;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}
 .cr .drop .pill{justify-self:start}
 .cr .drop p{margin:1px 0 0}
-@media (max-width:560px){.cr .drop{grid-template-columns:minmax(0,1fr) auto auto}.cr .drop .d-main{grid-column:1/-1;grid-row:2}}
+@media (max-width:560px){.cr .drop{grid-template-columns:minmax(0,1fr) auto auto auto}.cr .drop .d-main{grid-column:1/-1;grid-row:2}}
 .cr #sort-pick{margin-top:8px}
 /* the moves of a plan: one per row, number, action, what it does, price */
 .cr .plan-t{font-size:16px}
@@ -399,3 +399,4 @@
 .cr .mbox input{padding-right:4px}.cr .mbox select{padding-left:8px}
 .cr .price-row{margin:10px 0 8px 16px}
 .cr .bl{margin:4px 0 10px;padding:0;border:0;min-width:0}.cr .bl legend{padding:0;margin:0 0 6px;font-size:13.5px}.cr .bl label{display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-size:13.5px;line-height:1.4;cursor:pointer}.cr .bl input{margin:2px 0 0;flex:0 0 auto}
+.cr .ask{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 4px}.cr #triage .ask{margin-left:16px}.cr .ask p{flex-basis:100%;margin:0}.cr .ask p:empty{display:none}

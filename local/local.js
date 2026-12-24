@@ -31,24 +31,28 @@ function pickFile(accept) {
 }
 
 /* ---------- Analyse: the basic check now, the deep analysis on request ---------- */
+async function sameBuild(a, b) {
+  if (a === b) return true;
+  try { const core = typeof pobCore === 'function' ? pobCore : (x) => x; return core(await decodeBuild(a)) === core(await decodeBuild(b)); } catch (e) { return false; }
+}
 function openChat(id, name, mode) {
   // called straight from every Analyse button. The page then saves "requested"; the basic check runs just after and replaces it.
   if (!id || id === 'main') return true;
-  // a deep analysis of this same code stays: Analyse then only offers to run the deep analysis again
-  const cur = (dash.data('uploads').data || []).find((x) => x.id === id);
-  const ca = cur && cur.analysis;
-  if (ca && !ca.basic && ca.detail && ca.code_analysed && ca.code_analysed === cur.code) {
-    LOCAL_STATE.deep = { id, name, mode: mode || 'smart', step: 'offer', kept: true };
-    setTimeout(async () => { try { const db = await claude.use('db'); await db.doc('data/users/me/dashboard/characters/' + id).update({ analysis: { status: 'done', requested_at: null, progress: null } }); } catch (e) { /* fine */ } localDeepDraw(); }, 400);
-    localDeepDraw();
-    return true;
-  }
   LOCAL_STATE.deep = { id, name, mode: mode || 'full', step: 'basic' };
-  setTimeout(() => {
-    window.LOCAL_ANALYSE.runBasic(id)
-      .then(() => { LOCAL_STATE.deep.step = 'offer'; })
-      .catch((e) => { LOCAL_STATE.deep = { id, name, step: 'error', err: (e && e.message) || 'unknown error' }; console.error(e); })
-      .finally(() => localDeepDraw());
+  const doc = () => (dash.data('uploads').data || []).find((x) => x.id === id) || {};
+  const box = document.querySelector('#code-in'), saving = !!(box && box.value.trim()), was = doc().code_at;
+  setTimeout(async () => {
+    try {
+      // "Save and analyse" calls this before the new code is saved: wait for it, or an update would be compared with the old build
+      for (let n = 0; saving && doc().code_at === was && n < 60; n++) await new Promise((r) => setTimeout(r, 100));
+      const cur = doc(), ca = cur.analysis;
+      // a deep analysis of this same build stays: Analyse then only offers to run the deep analysis again
+      if (ca && !ca.basic && ca.detail && ca.code_analysed && await sameBuild(ca.code_analysed, cur.code)) {
+        const db = await claude.use('db'); await db.doc('data/users/me/dashboard/characters/' + id).update({ analysis: { status: 'done', requested_at: null, progress: null } });
+        LOCAL_STATE.deep = { id, name, mode: mode || 'smart', step: 'offer', kept: true };
+      } else { await window.LOCAL_ANALYSE.runBasic(id); LOCAL_STATE.deep.step = 'offer'; }
+    } catch (e) { LOCAL_STATE.deep = { id, name, step: 'error', err: (e && e.message) || 'unknown error' }; console.error(e); }
+    localDeepDraw();
   }, 400);
   localDeepDraw();
   return true;

@@ -1,0 +1,131 @@
+package main
+
+import (
+	"context"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+)
+
+// Items the player copies in game (Ctrl+C or Ctrl+Alt+C on an item) or on the trade site, handed to the page so it can say what
+// to do with them. Only while the player has switched it on, and only text that is a Path of Exile item: anything else on the
+// clipboard is looked at once here, dropped, and never kept or passed on. Nothing is ever written to the clipboard or sent to the game.
+
+const (
+	maxClip  = 8 << 10
+	keepClip = 40
+)
+
+var (
+	itemStartRe = regexp.MustCompile(`^\s*Item Class: `)
+	itemRareRe  = regexp.MustCompile(`(?m)^Rarity: `)
+)
+
+func isItem(t string) bool {
+	return len(t) < maxClip && itemStartRe.MatchString(t) && itemRareRe.MatchString(t)
+}
+
+type clipItem struct {
+	N    int    `json:"n"`
+	Text string `json:"text"`
+}
+
+type clipWatch struct {
+	mu    sync.Mutex
+	stop  chan struct{}
+	items []clipItem
+	n     int
+	wake  chan struct{} // closed when an item arrives
+	seq   func() uint32 // changes whenever the clipboard does
+	read  func() string // the text on it, or ""
+}
+
+func newClipWatch() *clipWatch {
+	return &clipWatch{wake: make(chan struct{}), seq: clipSeq, read: clipText}
+}
+
+func (c *clipWatch) set(on bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if on == (c.stop != nil) {
+		return
+	}
+	if !on {
+		close(c.stop)
+		c.stop = nil
+		return
+	}
+	c.stop = make(chan struct{})
+	go c.run(c.stop, c.seq()) // what was copied before it was switched on is not looked at
+}
+
+func (c *clipWatch) run(stop chan struct{}, last uint32) {
+	t := time.NewTicker(200 * time.Millisecond)
+	defer t.Stop()
+	for {
+		select {
+		case <-stop:
+			return
+		case <-t.C:
+		}
+		if s := c.seq(); s != last {
+			last = s
+			if text := c.read(); isItem(text) {
+				c.add(strings.ReplaceAll(text, "\r\n", "\n"))
+			}
+		}
+	}
+}
+
+func (c *clipWatch) add(text string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.n++
+	c.items = append(c.items, clipItem{c.n, text})
+	if len(c.items) > keepClip {
+		c.items = c.items[len(c.items)-keepClip:]
+	}
+	close(c.wake)
+	c.wake = make(chan struct{})
+}
+
+// after waits (up to wait) for items newer than n. n < 0 asks only for the current number.
+func (c *clipWatch) after(ctx context.Context, n int, wait time.Duration) any {
+	t := time.NewTimer(wait)
+	defer t.Stop()
+	for {
+		c.mu.Lock()
+		out, last, on, wake := []clipItem{}, c.n, c.stop != nil, c.wake
+		for _, it := range c.items {
+			if n >= 0 && it.N > n {
+				out = append(out, it)
+			}
+		}
+		c.mu.Unlock()
+		if n < 0 || n > last || len(out) > 0 || !on {
+			return M{"on": on, "last": last, "items": out}
+		}
+		select {
+		case <-ctx.Done():
+			return M{"on": on, "last": last, "items": out}
+		case <-t.C:
+			return M{"on": on, "last": last, "items": out}
+		case <-wake:
+		}
+	}
+}
+
+// The answer box: a small window over the game for a few seconds, that never takes the keyboard or the mouse (toast_windows.go).
+type toast struct{ Title, Text, Kind string }
+
+func (t toast) clean() toast {
+	cut := func(s string, n int) string {
+		s = strings.Join(strings.Fields(s), " ")
+		if r := []rune(s); len(r) > n {
+			s = string(r[:n-1]) + "\u2026"
+		}
+		return s
+	}
+	return toast{cut(t.Title, 60), cut(t.Text, 220), t.Kind}
+}

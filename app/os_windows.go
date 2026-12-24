@@ -138,6 +138,8 @@ func runWindow(s *server, start, webviewData string) {
 	if v, err := webviewloader.GetInstalledVersion(); err == nil && v != "" {
 		// the page's colour under everything, so there is no white before the loading screen paints
 		_ = os.Setenv("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "0xFF090C11")
+		// with the game in front this window is covered: Edge would slow its page to a crawl, and answers about copied items would come late
+		_ = os.Setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows")
 		stop := darkFromTheStart()
 		w := webview2.NewWithOptions(webview2.WebViewOptions{
 			Debug:         true, // keeps the right-click menu (paste a build code) and F12

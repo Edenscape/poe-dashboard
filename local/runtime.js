@@ -257,6 +257,8 @@
     data(id) { const d = dataOf(id); return { status: d.status, data: d.data, message: d.message || '', refreshing: !!d.refreshing, truncated: false, meta: d.meta || null, columns: d.columns || [] }; },
     calc(id, spec) { CALCS[id] = spec; delete CALC_CACHE[id]; },
     loader() { /* bundled files are already rows */ },
+    // draw something once though its view has not been opened yet (the app judges copied items with the crafting page closed)
+    wake(name) { document.querySelectorAll('[data-draw="' + name + '"]').forEach((el) => { if (!MOUNTED.has(el)) runOne(el); }); },
     onData(fn) { ON_DATA.push(fn); try { fn(); } catch (e) { console.error('onData', e); } },
     draw(name, fn) {
       if (fn === undefined) { schedule(name); return; }

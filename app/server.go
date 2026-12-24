@@ -16,6 +16,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -41,6 +42,7 @@ type server struct {
 	claudeAt      map[string]time.Time
 	guess, expect map[string]guess
 	quit          func() // closes the window (set by runWindow)
+	clip          *clipWatch
 }
 
 func newServer(web fs.FS, dataDir, workDir, version, repo string) (*server, error) {
@@ -52,7 +54,7 @@ func newServer(web fs.FS, dataDir, workDir, version, repo string) (*server, erro
 	if _, err := rand.Read(k); err != nil {
 		return nil, err
 	}
-	s := &server{web: web, files: http.FileServer(http.FS(web)), store: st, work: workDir, version: version, repo: repo, key: hex.EncodeToString(k)}
+	s := &server{web: web, files: http.FileServer(http.FS(web)), store: st, work: workDir, version: version, repo: repo, key: hex.EncodeToString(k), clip: newClipWatch()}
 	s.lastSeen.Store(time.Now().Unix())
 	return s, nil
 }
@@ -188,6 +190,26 @@ func (s *server) api(r *http.Request) (any, error) {
 		return s.pobList(), nil
 	case "GET /api/pob/build":
 		return s.pobRead(r.URL.Query().Get("file"))
+	case "POST /api/clip": // watch for copied items (clip.go), only while the player has it on
+		var b struct{ On bool }
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		s.clip.set(b.On)
+		return s.clip.after(r.Context(), -1, 0), nil
+	case "GET /api/clip":
+		n, err := strconv.Atoi(r.URL.Query().Get("after"))
+		if err != nil {
+			return nil, errors.New("bad number")
+		}
+		return s.clip.after(r.Context(), n, 25*time.Second), nil
+	case "POST /api/toast":
+		var b toast
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		showToast(b)
+		return M{"ok": true}, nil
 	case "GET /api/update":
 		return s.checkUpdate()
 	case "POST /api/update":

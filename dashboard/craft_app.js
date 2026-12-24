@@ -813,8 +813,9 @@ Unrevealed Prefix Modifier (desecrated)
     S.book = S.book.filter(b => Date.now() - b.at < 30 * DAY).slice(0, 150); persist(); renderBook();
   }
   const mine = age => book().filter(b => b.lg === BUNDLE.prices.league && Date.now() - b.at < age);
-  const bookOf = list => mine(FRESH).find(b => setKey(b.s, b.t) === setKey(STATE.slug, list));
-  const seenPrices = slug => mine(FRESH).filter(b => b.s === slug).map(b => ({ targets: b.t.map(x => ENG.resolveTarget(b.s, x.fam, x.maxTier)), ex: b.d * DIV(), t: b.t }));
+  const firm = b => b.src !== 'listing';   // an asking price only corrects the estimates: it is not what an item sold for
+  const bookOf = list => mine(FRESH).find(b => firm(b) && setKey(b.s, b.t) === setKey(STATE.slug, list));
+  const seenPrices = slug => mine(FRESH).filter(b => firm(b) && b.s === slug).map(b => ({ targets: b.t.map(x => ENG.resolveTarget(b.s, x.fam, x.maxTier)), ex: b.d * DIV(), t: b.t }));
   /** Every recent price for this kind of item, plus the item as it was pasted: an item that carries the same mods is worth as much. */
   function knownPrices() {
     if (!STATE) return [];
@@ -831,7 +832,7 @@ Unrevealed Prefix Modifier (desecrated)
   // A mod counts by how rarely it rolls (in natural-log units of its share of the pool, at its tier or better) times how wanted it is; the
   // price grows exponentially with the total. The shape follows 289 simulated crafts from a white base (cost grows by e^0.92 a unit,
   // R2 0.81), at about half that slope, because dropped items supply most of the market. The level is an assumption: around 0.1 div for
-  // two good mods, a few div for four. Prices the player types move it for that kind of item.
+  // two good mods, a few div for four. The player's own sales, prices and listings move it (priceShift).
   const VAL = { a: -5.35, b: 0.46, cap: 400, span: 2 };
   const styleTxt = x => /cast speed|spell|mana regeneration/i.test(x) ? 'spell' : /attack|accuracy|physical damage|(melee|projectile|trap) skills/i.test(x) ? 'attack' : '';
   const VAL_M = new Map(), VAL_W = new Map();
@@ -863,15 +864,44 @@ Unrevealed Prefix Modifier (desecrated)
     for (const t of list) { const r = ENG.resolveTarget(slug, t.fam, t.maxTier); let best = null; for (const id of r.ids) for (const m of g.byId.get(id) || []) if (!best || m.tier > best.tier) best = m; if (best) mods.push({ m: best }); }
     return { slug, base: base || [...g.bases.values()][0], ilvl: ilvl || 82, rarity: 'rare', mods };
   }
+  /** How far the player's own prices sit from the bare estimate, for one kind of item. A sale says most, a listing least (and is
+      an asking price, so it is read a little lower). Prices of other kinds of item count for a quarter. */
+  const PRICE_W = { sold: 3, listing: 1 };
+  const rawOf = b => (b.raw > 0 ? b.raw : rawWorth(asItem(b.s, b.t)));
+  function priceShift(kind) {
+    let own = 0, ownW = 0, all = 0, allW = 0;
+    for (const b of mine(30 * DAY)) {
+      if (b.t.length < 2 && !b.raw) continue; const r = rawOf(b); if (!(r > 0)) continue;
+      const w = PRICE_W[b.src] || 1.5, x = Math.log(Math.min(20, Math.max(0.05, b.d * (b.src === 'listing' ? 0.85 : 1) / r)));
+      if (DEM.kind(b.s) === kind) { own += w * x; ownW += w; } else { all += w * x; allW += w; }
+    }
+    const rest = allW ? all / (allW + 3) : 0;   // nothing known of this kind: lean toward what the others say, never all the way
+    return Math.exp((own + 2 * rest) / (ownW + 2));   // one sale moves it about 60% of the way, three 80%
+  }
+  /** Keep a price for an item the player sold or saw listed. Returns { msg } or { err }. */
+  async function logPrice(text, txt, src) {
+    const d = typeof txt === 'number' ? txt : parseAmt(txt); if (!(d > 0)) return { err: 'Type a price first.' };
+    const slug = ENG.detectSlug(text); if (!slug || /^Rarity:\s*(Unique|Normal|Magic)/mi.test(text)) return { err: 'Only rare items teach the estimates anything.' };
+    if (!ENG.G[slug].loaded) await ensureGroup(slug);
+    const info = ENG.parseItem(text), st = info && info.slug ? ENG.stateFromInfo(info) : null, raw = st ? rawWorth(st) : 0; if (!(raw > 0)) return { err: 'It has no mods buyers look for, so there is nothing to learn from it.' };
+    const kind = DEM.kind(slug), t = st.mods.filter(x => x.m && !ENG.isUnrevealed(x) && modValue(st, x.m).v > 0).map(x => ({ fam: x.m.fam, maxTier: x.m.tier })), guess = raw * priceShift(kind);
+    const name = [info.name, info.base && info.base.n].filter(Boolean).join(', ');
+    S.book = book().filter(b => !(b.name === name && b.src === src && setKey(b.s, b.t) === setKey(slug, t)));
+    S.book.unshift({ s: slug, t, d, at: Date.now(), lg: BUNDLE.prices.league, src, raw, est: guess, name }); S.book = S.book.filter(b => Date.now() - b.at < 30 * DAY).slice(0, 150);
+    persist(); renderBook(); if (STATE && DEM.kind(STATE.slug) === kind) { renderTriage(); renderIdeas(); queueReroll(); }
+    return { msg: `${src === 'sold' ? 'Sold' : 'Listed'} at ${divTxt(d)}. I had it at ${estTxt(guess * DIV())}. Estimates for ${kind === 'attack' || kind === 'caster' ? kind + ' weapons' : 'items like it'} now follow.`, name, d, guess };
+  }
+  /** The price a seller put on it, when the copied text carries one ("Note: ~price 5 divine"). */
+  function notePrice(text) {
+    const m = /^Note:\s*~(?:price|b\/o)\s+(\d+(?:[.,]\d+)?)(?:\/(\d+))?\s+(div|chaos|exa)/mi.exec(text); if (!m) return null;
+    const v = parseFloat(m[1].replace(',', '.')) / (m[2] ? +m[2] : 1); return toDiv(v, m[3]);
+  }
   /** state => Exalted Orbs. Corrected by the typed price of this item, else by the player's recent prices for this kind. */
   function worthFn() {
     if (!STATE || !DEM) return () => 0;
     const cur = divIn('#e-cur'), clamp = x => Math.min(20, Math.max(0.05, x)); let k = 1; const o = TRK && TRK.orig && asItem(STATE.slug, TRK.orig.t, STATE.base, STATE.ilvl), r0 = rawWorth(o || STATE);
     if (cur > 0 && r0 > 0) k = clamp(cur / r0);
-    else {
-      const kind = DEM.kind(STATE.slug), L = []; for (const b of mine(30 * DAY)) if (DEM.kind(b.s) === kind && b.t.length > 1) { const w = rawWorth(asItem(b.s, b.t)); if (w > 0) L.push(Math.log(clamp(b.d / w))); }
-      if (L.length) k = Math.exp(L.reduce((a, b) => a + b, 0) / (L.length + 0.5));
-    }
+    else k = priceShift(DEM.kind(STATE.slug));
     const known = seenPrices(STATE.slug), memo = new Map(), D = DIV();
     return st => { const key = st.rarity + st.mods.map(x => x.m ? x.m.id : '').sort().join('|'); let v = memo.get(key); if (v == null) { v = Math.max(rawWorth(st) * k * D, known.length ? ENG.valueOf(st, known, 0) : 0); memo.set(key, v); } return v; };
   }
@@ -888,7 +918,8 @@ Unrevealed Prefix Modifier (desecrated)
   function renderBook() {
     const v = $('#book-view'); if (!v) return; const L = book().filter(b => b.lg === BUNDLE.prices.league);
     $('#book-n').textContent = L.length ? L.length + ' remembered' : 'fills up as you type prices in';
-    v.innerHTML = '<p class="note">Prices you typed for this league. They price an unfinished craft that already carries those mods, fill in the same idea next time (3 days), and lean the ideas toward what sells. After 14 days they no longer count as a price, after 30 they are dropped.</p>' + (L.length ? `<div class="scroll"><table><tbody>${L.map(b => `<tr><td>${esc(String(b.s).replace(/_/g, ' '))}: ${b.t.map(t => esc(plainFam(t.fam)) + ' T' + t.maxTier + (t.maxTier > 1 ? '+' : '')).join(', ')}</td><td class="num">${divTxt(b.d)}</td><td class="note">${dayTxt(b.at)}</td><td><button class="btn small quiet" type="button" data-bookdel="${b.at}" aria-label="Forget this price">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn small quiet" type="button" data-bookdel="all">Forget them all</button>` : '');
+    const how = b => (b.src === 'sold' ? 'sold' : b.src === 'listing' ? 'listed' : 'typed'), miss = L.filter(b => b.est > 0).map(b => Math.abs(Math.log(b.d / b.est))), off = miss.length >= 4 ? Math.exp(median(miss)) : 0;
+    v.innerHTML = `<p class="note">Every price here corrects the estimates for that kind of item: a sale counts most, a listing least. They count for 30 days.${off ? ` So far the estimates are typically out by <b class="num">${off.toFixed(1)}×</b>, over ${miss.length} prices.` : ''}</p>` + (L.length ? `<div class="scroll"><table><tbody>${L.map(b => `<tr><td>${b.name ? `<b>${esc(b.name)}</b><br>` : ''}${esc(String(b.s).replace(/_/g, ' '))}: ${b.t.map(t => esc(plainFam(t.fam)) + ' T' + t.maxTier + (t.maxTier > 1 && !b.src ? '+' : '')).join(', ')}</td><td class="num">${divTxt(b.d)}</td><td class="note">${how(b)}${b.est > 0 ? `, estimate was ${divTxt(b.est)}` : ''}</td><td class="note">${dayTxt(b.at)}</td><td><button class="btn small quiet" type="button" data-bookdel="${b.at}" aria-label="Forget this price">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn small quiet" type="button" data-bookdel="all">Forget all</button>` : '');
   }
   const plainFam = fam => ENG.anyOf(fam) ? ENG.anyOf(fam).map(f => f.replace('Resistance', '').toLowerCase()).join(' / ') + ' resistance' : fam.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^Increased |^Base /, '').toLowerCase();
 
@@ -949,7 +980,7 @@ Unrevealed Prefix Modifier (desecrated)
   function dropIdeas() { ID_SEQ++; planLoad(null); clearTimeout(ID_T); IDEAS = null; renderIdeas(); }
 
   // ---------- sorting several drops (optional: only runs while the player has it open) ----------
-  let SORTING = false, SORT_BUSY = false, UNIQ = null;
+  let SORTING = false, SORT_BUSY = false, UNIQ = null, QUICK = 0;   // QUICK: items being looked at for the app, with the sorter closed
   const drops = () => (Array.isArray(S.drops) ? S.drops : (S.drops = []));
   // group: 0 upgrade, 1 earns, 2 worth a try, 3 price it, 4 vendor, 5 not readable
   const DROP_TAG = [['good', 'Keep'], ['good', 'Worth it'], ['acc', 'Worth a look'], ['', 'Check price'], ['bad', 'Vendor'], ['warn', 'Not read']];
@@ -996,13 +1027,13 @@ Unrevealed Prefix Modifier (desecrated)
     if (c.near) {   // room for an upgrade is not the same as a fair chance of one
       const R = await ENG.planAsync(state, c.near.plan.map(x => ENG.resolveTarget(slug, x.fam, x.maxTier)), Object.assign(econOpts(), { currentValueDiv: 0, known: [], value: null, valueDiv: null, rankBy: null, n1: 16, n2: 300, keep: 4, refine: 0, fast: true }));
       const b = R.ranked.filter(x => x.A0.p >= 0.05 && x.A0.meanCost <= econOpts().budgetDiv * DIV())[0];
-      if (b) return { name, craft: true, up: true, g: b.A0.p >= 0.2 ? 1 : 2, sort: b.A0.p >= 0.2 ? 10 * DIV() + b.A0.p : b.A0.p, why: `Could become an upgrade for ${c.near.c.name}${c.near.t.gain != null ? ` (+${c.near.t.gain.toFixed(1)}% ${c.near.c.gain_word})` : ''}: ${pctf(b.A0.p)} success, about ${money(b.A0.meanCost)} a try.` };
-      if (!SORTING) return null;
+      if (b) return { name, craft: true, up: true, g: b.A0.p >= 0.2 ? 1 : 2, sort: b.A0.p >= 0.2 ? 10 * DIV() + b.A0.p : b.A0.p, why: `Could become an upgrade for ${c.near.c.name}${c.near.t.gain >= 0.05 ? ` (+${c.near.t.gain.toFixed(1)}% ${c.near.c.gain_word})` : ''}: ${pctf(b.A0.p)} success, about ${money(b.A0.meanCost)} a try.` };
+      if (!SORTING && !QUICK) return null;
     }
     const own = c.asIs != null ? `You priced one like it at ${divTxt(c.asIs)}. ` : '';
     let best = null;
     if (!info.corrupted) {
-      best = await ENG.quickIdea(state, f => DEM.rank(f, kind), Object.assign(econOpts(), { currentValueDiv: c.asIs != null ? c.asIs : c.est, value: c.w, known: seenPrices(slug), learn: c.learn, priceOf: l => { const b = mine(FRESH).find(x => setKey(x.s, x.t) === setKey(slug, l)); return b ? b.d * DIV() : null; }, estOf: l => c.w(asItem(slug, l, state.base, state.ilvl)), knownSets: mine(FRESH).filter(b => b.s === slug && b.t.length > 1).map(b => b.t) }), () => !SORTING);
+      best = await ENG.quickIdea(state, f => DEM.rank(f, kind), Object.assign(econOpts(), { currentValueDiv: c.asIs != null ? c.asIs : c.est, value: c.w, known: seenPrices(slug), learn: c.learn, priceOf: l => { const b = mine(FRESH).find(x => setKey(x.s, x.t) === setKey(slug, l)); return b ? b.d * DIV() : null; }, estOf: l => c.w(asItem(slug, l, state.base, state.ilvl)), knownSets: mine(FRESH).filter(b => b.s === slug && b.t.length > 1).map(b => b.t) }), () => !SORTING && !QUICK);
       if (best === undefined) return null;   // sorting was closed: look again next time
     }
     const say = o => onItem(info, state, text, () => o.targets.filter(t => !state.mods.some(x => x.m.fam === t.fam && x.m.tier <= t.maxTier)).map(t => goalName(t).replace(/ \(T.*$/, '')).join(' and '));
@@ -1013,14 +1044,40 @@ Unrevealed Prefix Modifier (desecrated)
     if (c.good.length >= 3) return { name, g: 3, sort: c.good.length, why: `${own}${c.good.length} mods buyers want, but little room to improve it: check its price.` };
     return { name, g: 4, sort: 0, why: own + (info.corrupted ? 'Corrupted, and short of mods buyers want.' : 'Too few mods buyers want, and no fair craft inside your budget.') };
   }
+  /** For the Windows app: an item copied in game. Judged like a pasted drop and put on the drops list; one with a seller's price
+      on it is a listing, and corrects the estimates instead. */
+  ROOT.__crClip = async text => {
+    for (let i = 0; i < 100 && !(ENG && CHARS && DEM); i++) await new Promise(r => setTimeout(r, 100)); if (!ENG || !DEM) return null;
+    const ask = notePrice(text), first = (/^Rarity:.*\r?\n(.+)/m.exec(text) || [])[1] || 'Item';
+    if (ask > 0) { const r = await logPrice(text, ask, 'listing'); return { title: r.err ? first : 'Price noted: ' + r.name, text: r.err || r.msg, kind: '' }; }
+    if (!ENG.detectSlug(text) && !/^Rarity:\s*Unique/mi.test(text)) return null;   // currency, maps, gems: nothing to say
+    let d = drops().find(x => x.text === text);
+    if (!d) { d = { text, at: Date.now() }; drops().push(d); S.drops = drops().slice(-60); }
+    QUICK++; let v = null; try { v = await judgeDrop(text); } catch (e) { console.error(e); } finally { QUICK--; }
+    if (!v) v = { g: 5, name: first, why: 'Could not check this one.' };
+    Object.assign(d, v); persist(); renderDrops(); const tag = dropTag(d);
+    return { title: tag[1] + ': ' + d.name, text: (d.flag ? d.flag + '. ' : '') + d.why, kind: d.g <= 1 || d.sell ? 'good' : d.g === 4 ? 'bad' : 'warn' };
+  };
+  const dropTag = d => (d.g == null ? ['', 'Waiting'] : d.sell ? ['good', 'Sell'] : d.craft && d.g === 1 ? ['good', 'Craft'] : DROP_TAG[d.g]);
+  /** Tell the page what an item went for: a small box with two answers. at: a drop's number, or "now" for the item on the page. */
+  let ASK = null;
+  const askHtml = at => (ASK && ASK.at === String(at) ? `<div class="ask"><label class="f inline">Price <input type="text" id="ask-in" autocomplete="off" placeholder="div, or 5c"></label><button class="btn small primary" type="button" data-asksave="sold">I sold it for this</button><button class="btn small" type="button" data-asksave="listing">One is listed at this</button><button class="btn small quiet" type="button" data-asksave="">Cancel</button><p class="note bad-t" role="alert">${esc(ASK.err || '')}</p></div>` : '');
+  function askDraw() { if (ASK && ASK.at === 'now' || !ASK) renderTriage(); renderDrops(); const e = $('#ask-in'); if (e) { moneyBox(e); if (ASK.val) e.value = ASK.val; const n = $('#ask-in-n') || e; n.focus(); } }
+  async function askSave(src) {
+    if (!src) { ASK = null; askDraw(); return; }
+    const a = ASK, i = a.at === 'now' ? -1 : +a.at, d = i < 0 ? null : drops()[i], val = $('#ask-in').value, r = await logPrice(d ? d.text : $('#item-text').value, val, src);
+    if (r.err) { ASK = { at: a.at, val, err: r.err }; askDraw(); return; }
+    ASK = null; if (d && src === 'sold') drops().splice(drops().indexOf(d), 1); persist(); askDraw();
+    $(d ? '#sort-sub' : '#plan-note').textContent = r.msg;
+  }
   function renderDrops() {
     const L = drops(), left = L.filter(d => d.g == null).length, b = $('#btn-sort'); if (!b) return;
     b.textContent = L.length ? `Sort drops (${L.length})` : 'Sort drops'; b.hidden = SORTING; if (!SORTING) return;
     $('#sort-sub').textContent = !L.length ? 'Nothing pasted yet.' : left ? `Checking ${L.length - left + 1} of ${L.length}…` : `${L.length} sorted, best first. A quick look: open one for its real plan.`;
     $('#sort-again').hidden = $('#sort-clear').hidden = !L.length;
     const M = L.map((d, i) => ({ d, i })).sort((x, y) => (x.d.g == null ? 9 : x.d.g) - (y.d.g == null ? 9 : y.d.g) || (x.d.low ? 1 : 0) - (y.d.low ? 1 : 0) || (y.d.sort || 0) - (x.d.sort || 0));
-    $('#sort-list').innerHTML = M.map(({ d, i }) => { const tag = d.g == null ? ['', 'Waiting'] : d.sell ? ['good', 'Sell'] : d.craft && d.g === 1 ? ['good', 'Craft'] : DROP_TAG[d.g];
-      return `<div class="drop"><span class="pill ${tag[0]}">${tag[1]}</span><div class="d-main"><b>${esc(d.name || (/^Rarity:.*\r?\n(.+)/m.exec(d.text) || [])[1] || 'Item')}</b><p class="note">${d.flag ? `<span class="pill warn">${esc(d.flag)}</span> ` : ''}${esc(d.why || '')}</p></div><button class="btn small" type="button" data-dropopen="${i}">Open</button><button class="btn small quiet" type="button" data-dropdel="${i}" aria-label="Remove from the list">✕</button></div>`; }).join('');
+    $('#sort-list').innerHTML = M.map(({ d, i }) => { const tag = dropTag(d);
+      return `<div class="drop"><span class="pill ${tag[0]}">${tag[1]}</span><div class="d-main"><b>${esc(d.name || (/^Rarity:.*\r?\n(.+)/m.exec(d.text) || [])[1] || 'Item')}</b><p class="note">${d.flag ? `<span class="pill warn">${esc(d.flag)}</span> ` : ''}${esc(d.why || '')}</p></div><button class="btn small" type="button" data-dropopen="${i}">Open</button>${/^Rarity:\s*Rare/mi.test(d.text) ? `<button class="btn small quiet" type="button" data-ask="${i}">Price</button>` : '<span></span>'}<button class="btn small quiet" type="button" data-dropdel="${i}" aria-label="Remove from the list">✕</button>${askHtml(i)}</div>`; }).join('');
   }
 
   let lastShown = [], lastOpts = null;
@@ -1661,7 +1718,7 @@ Unrevealed Prefix Modifier (desecrated)
     const gainTxt = r => r.t.gain != null ? `<b class="num good-t">+${r.t.gain.toFixed(1)}%</b> ${esc(r.c.gain_word)}` : 'gain not measured at this roll';
     const some = !!(CHARS && (CHARS.characters || []).length), notUp = some ? 'Not an upgrade for your characters. ' : '';
     const like = likeThis();
-    const priceRow = `<div class="row price-row">${like.length ? `<a class="btn small" target="_blank" rel="noopener" href="${tradeUrl(like)}">Similar ones</a>` : ''}</div>`;
+    const priceRow = `<div class="row price-row">${like.length ? `<a class="btn small" target="_blank" rel="noopener" href="${tradeUrl(like)}">Similar ones</a>` : ''}${INFO.rarity === 'rare' ? '<button class="btn small quiet" type="button" data-ask="now">Sold it, or saw a price?</button>' : ''}</div>${askHtml('now')}`;
     // demand and base tier only matter for a sale: an upgrade for your own character stands on its own
     const bn = !full.length && !near.length ? baseNow() : null, flag = bn ? baseFlag(bn) : '';
     let head;
@@ -1727,7 +1784,7 @@ Unrevealed Prefix Modifier (desecrated)
     const re = /(\d+(?:[.,]\d+)?)\s*(divines?|div|exalted(?:\s+orbs?)?|exalts?|ex|chaos(?:\s+orbs?)?|c)\b/i;
     for (const l of lines) {
       const t = l.trim();
-      if (/^(Price:|~price|~b\/o|Listed)/i.test(t) || /^\d+(?:[.,]\d+)?\s*[a-z ]{1,16}$/i.test(t)) {
+      if (/^(Price:|Note:\s*~|~price|~b\/o|Listed)/i.test(t) || /^\d+(?:[.,]\d+)?\s*[a-z ]{1,16}$/i.test(t)) {
         const m = re.exec(t); if (m) return toDiv(parseFloat(m[1].replace(',', '.')), m[2]);
       }
     }
@@ -1950,7 +2007,15 @@ Unrevealed Prefix Modifier (desecrated)
     $('#example-note').textContent = 'A made-up item with made-up prices.';
     IS_EX = true; dropIdeas(); await runPlan(); runIdeas(false);
   }
+  /** "Price" buttons, on a drop or on the item on the page. */
+  function askClick(e) {
+    const a = e.target.closest('[data-ask]'), s = e.target.closest('[data-asksave]');
+    if (a) { ASK = ASK && ASK.at === a.dataset.ask ? null : { at: a.dataset.ask }; askDraw(); return true; }
+    if (s) { askSave(s.dataset.asksave); return true; }
+    return !!e.target.closest('.ask');
+  }
   function bind() {
+    $('#triage').addEventListener('click', askClick);
     $('#btn-sort').onclick = () => showSort(true); $('#sort-done').onclick = () => showSort(false);
     $('#sort-clear').onclick = () => { S.drops = []; persist(); renderDrops(); $('#sort-in').focus(); };
     const recheck = () => { drops().forEach(d => { delete d.g; delete d.why; delete d.sell; delete d.craft; }); renderDrops(); sortNext(); };
@@ -1959,7 +2024,8 @@ Unrevealed Prefix Modifier (desecrated)
     $('#sort-in').addEventListener('input', () => { const el = $('#sort-in'); if (addDrops(el.value)) el.value = ''; else if (/^(Item Class:|Rarity:)/m.test(el.value)) { el.value = ''; $('#sort-sub').textContent = 'That one is already on the list.'; } });
     $('#sort-list').addEventListener('click', e => {
       const o = e.target.closest('[data-dropopen]'), x = e.target.closest('[data-dropdel]');
-      if (x) { drops().splice(+x.dataset.dropdel, 1); persist(); renderDrops(); return; }
+      if (askClick(e)) return;
+      if (x) { ASK = null; drops().splice(+x.dataset.dropdel, 1); persist(); renderDrops(); return; }
       if (o) { const d = drops()[+o.dataset.dropopen]; if (!d) return; showSort(false); $('#item-text').value = d.text; $('#item-text').dispatchEvent(new Event('input')); }
     });
     $('#item-text').addEventListener('input', ev => {

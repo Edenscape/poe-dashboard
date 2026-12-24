@@ -33,6 +33,27 @@ jobs:
     needs: build
     runs-on: windows-latest
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache-dependency-path: app/go.sum }
+      - name: The clipboard and the answer box, on real Windows
+        shell: pwsh
+        run: |
+          mkdir app/web -Force | Out-Null; Set-Content app/web/placeholder.txt x
+          cd app; go test -c -o clip.test.exe .
+          $t = Start-Process .\clip.test.exe -ArgumentList '-test.run','TestReal','-test.v' -PassThru -NoNewWindow
+          Start-Sleep 1
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          foreach ($i in 1..12) {
+            $img = New-Object System.Drawing.Bitmap $b.Width, 200
+            [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
+            $img.Save("$env:GITHUB_WORKSPACE\answer$i.png"); Start-Sleep -Milliseconds 700
+          }
+          $t.WaitForExit(); if ($t.ExitCode -ne 0) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: answer, path: 'answer*.png' }
       - uses: actions/download-artifact@v4
         with: { name: download }
       - name: Open the app and wait for its page
