@@ -4,15 +4,15 @@
   --font-anthropic-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-anthropic-serif: Georgia, "Times New Roman", serif;
   --body: var(--font-anthropic-sans); --display: var(--font-anthropic-sans); --mono: ui-monospace, Consolas, "Cascadia Mono", Menlo, monospace;
-  --text: #e6eaf0; --muted: #8d99a6; --good: #2ecc8f; --warn: #e0a53a; --bad: #e0584f; --color-good: #2ecc8f;
-  --fg-1: #e6eaf0; --accent-ink: #04140d; --focus: #8ff0cb; --pg-line: #2b3542;
+  --text: #eeece8; --muted: #9f9c94; --good: #2ecc8f; --warn: #e0a53a; --bad: #e0584f; --color-good: #2ecc8f;
+  --fg-1: #eeece8; --accent-ink: #04140d; --focus: #8ff0cb; --pg-line: #383735;
   color-scheme: dark;
 }
 html, body { margin: 0; background: #0a0a0a; color: #f2efe9; font-family: var(--font-anthropic-sans); font-size: 14px; line-height: 1.45; }
 [hidden] { display: none !important; }
 #dash-root { min-height: 100vh; }
 button, input, select, textarea { font: inherit; }
-.dash-select { background: #1b222b; color: #e6eaf0; border: 1px solid #2b3542; border-radius: 4px; padding: 4px 8px; }
+.dash-select { background: #242322; color: #eeece8; border: 1px solid #383735; border-radius: 4px; padding: 4px 8px; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .lc-update { margin: 0 0 10px; padding: 10px 14px; border: 1px solid #2ecc8f; border-radius: 6px; background: #10261d; }
@@ -26,7 +26,7 @@ button, input, select, textarea { font: inherit; }
 .lc-deepmini > summary { cursor: pointer; color: var(--acc-hi, #8ff0cb); }
 .lc-deepmini .lc-deep { border: 0; padding: 6px 0 0; margin: 0; background: none; }
 .lc-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none;
-  background: #1b1b19; border: 1px solid #e9e4da; color: #e6eaf0; padding: 10px 16px; border-radius: 6px; transition: all .2s; z-index: 50; max-width: 90vw; }
+  background: #1b1b19; border: 1px solid #e9e4da; color: #eeece8; padding: 10px 16px; border-radius: 6px; transition: all .2s; z-index: 50; max-width: 90vw; }
 .lc-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 /* the player's Path of Building saves (app.js) */
@@ -40,10 +40,8 @@ button, input, select, textarea { font: inherit; }
 .pob-row:disabled { opacity: .6; cursor: default; }
 .pob-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 10px; padding: 12px 18px; }
 .pob-note span { flex: 1 1 260px; }
-.pob-paste > summary { cursor: pointer; color: var(--fg-2, #b9c2cc); margin: 6px 0 10px; }
+.pob-paste > summary { cursor: pointer; color: var(--fg-2, #ccc6b9); margin: 6px 0 10px; }
 .pob-paste.only > summary { display: none; }
-.nj-add > .ob-head, .nj-add > .ob-steps { margin-left: 20px; margin-right: 20px; }
-[data-draw="welcome"] > .nj-setnote { padding-left: 20px; padding-right: 20px; }
 
 .pob-auto { display: flex; gap: 8px; align-items: center; flex-basis: 100%; font-size: 13.5px; cursor: pointer; margin: 4px 0; }
 .pob-note .pob-auto span { flex: 1; }

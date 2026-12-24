@@ -148,15 +148,6 @@
 
   <div class="nj-tab on" data-tab="overview" role="tabpanel">
   <div class="ba nj-panel" id="sec-budask" data-draw="bud_ask" data-when="unset" data-source="budget c_meta" hidden></div>
-  <section class="nj-glance" id="sec-glance" data-embeddable aria-label="At a glance">
-    <p class="nj-gl-head" data-draw="glance_head" data-source="c_findings" data-field="text">—</p>
-    <div class="nj-att" data-draw="glance_att" data-source="c_checks c_bosses"></div>
-    <details class="nj-gl-more">
-      <summary>More findings</summary>
-      <ul class="nj-findings" data-draw="glance_find" data-source="c_findings"></ul>
-    </details>
-  </section>
-
   <section class="pg-kpis" id="kpis" aria-label="Headline numbers">
     <div class="pg-card nj-stat" id="kpi-saved" data-embeddable>
       <div class="pg-kl" title="What the build can keep up against a Pinnacle boss"><i class="sy sy-swords" aria-hidden="true"></i><button type="button" class="term" data-term="boss">Boss DPS now</button></div>
@@ -180,6 +171,15 @@
     <div class="pg-card nj-stat" id="kpi-mana" data-embeddable data-draw="kpi_pool" data-k="mana" data-source="c_meta">—</div>
     <div class="pg-card nj-stat" id="kpi-weak" data-embeddable data-draw="kpi_weak" data-source="c_defence">—</div>
     <div class="pg-card nj-stat" id="kpi-spirit" data-embeddable data-draw="kpi_spirit" data-source="c_skills settings">—</div>
+  </section>
+
+  <section class="nj-glance" id="sec-glance" data-embeddable aria-label="At a glance">
+    <p class="nj-gl-head" data-draw="glance_head" data-source="c_findings" data-field="text">—</p>
+    <div class="nj-att" data-draw="glance_att" data-source="c_checks c_bosses"></div>
+    <details class="nj-gl-more">
+      <summary>More findings</summary>
+      <ul class="nj-findings" data-draw="glance_find" data-source="c_findings"></ul>
+    </details>
   </section>
 
   <div class="nj-duo" id="sec-nextup">

@@ -1,7 +1,7 @@
 /* ===================== Passive tree map ===================== */
 const TM = { show: 'all', view: 'tree', q: '', cmd: null, goto: null, plan: 'cur' };
 function tmDraw() { dash.draw('tree_map'); }
-const TM_COL = { core: '#d7dde5', set1: '#d03038', set2: '#66b01a', set3: '#338ced', add: '#10b981', drop: '#f97316' };
+const TM_COL = { core: '#e3e0d9', set1: '#d03038', set2: '#66b01a', set3: '#338ced', add: '#10b981', drop: '#f97316' };
 const TM_SET = { core: 'Core, in every weapon set', set1: 'Weapon set 1', set2: 'Weapon set 2', set3: 'Weapon set 3', add: 'Recommended: take', drop: 'Recommended: drop' };
 const TM_SZ = { Normal: [26, 0.9, 5], Notable: [48, 1.7, 8], Keystone: [90, 3, 12], Socket: [48, 2, 8], 'Class start': [90, 3, 12], 'Ascendancy start': [90, 3, 12] };
 const TM_FONT = '600 11px "Helvetica Neue", Helvetica, Arial, sans-serif';
@@ -254,7 +254,7 @@ function tmMount(el) {
       tip.replaceChildren();
       tip.append(make('div', 'tm-tn', n.name || n.kind));
       const sub = make('div', 'tm-ts');
-      const dot = make('i', 'tm-dot'); dot.style.background = n.taken ? TM_COL[n.taken] : '#475569';
+      const dot = make('i', 'tm-dot'); dot.style.background = n.taken ? TM_COL[n.taken] : '#5c5a54';
       sub.append(dot, make('span', null, n.kind + ' \u00b7 ' + tmSetName(n.taken)));
       tip.append(sub);
       String(n.effect).split(' / ').filter(Boolean).forEach((l) => tip.append(make('div', 'tm-tl', l)));
@@ -461,7 +461,7 @@ function tmPaint(m) {
   });
   m.vis = vis;
   // links you did not take
-  ctx.lineWidth = 1; ctx.strokeStyle = '#212c3a'; ctx.beginPath();
+  ctx.lineWidth = 1; ctx.strokeStyle = '#2f2e2c'; ctx.beginPath();
   const colored = { core: [], set1: [], set2: [], set3: [], add: [], drop: [] };
   P.edges.forEach((e) => {
     const a = e[0], b = e[1];
@@ -478,7 +478,7 @@ function tmPaint(m) {
   vis.forEach((n) => {
     if (n.taken && !tmFaded(n)) return;
     const r = tmRad(n, k);
-    ctx.fillStyle = n.kind === 'Normal' ? '#27323f' : '#3a475a';
+    ctx.fillStyle = n.kind === 'Normal' ? '#353431' : '#4c4b48';
     if (r < 1.6) ctx.fillRect(n.sx - r, n.sy - r, r * 2, r * 2);
     else { ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, 6.2832); ctx.fill(); }
   });
@@ -534,13 +534,13 @@ function tmPaint(m) {
     if (!box) { lx = n.sx - r - 6 - tw; box = free(lx); }
     if (!box) return;
     placed.push(box);
-    ctx.lineWidth = 3; ctx.strokeStyle = '#080b10'; ctx.strokeText(n.name, lx, n.sy);
+    ctx.lineWidth = 3; ctx.strokeStyle = '#0c0c0c'; ctx.strokeText(n.name, lx, n.sy);
     ctx.fillStyle = color; ctx.fillText(n.name, lx, n.sy);
   };
   if (hits.length && hits.length <= 40) hits.forEach((n) => label(n, TM_HIT));
   const rank = { Keystone: 0, Notable: 1, Socket: 2, 'Class start': 3, 'Ascendancy start': 3 };
   mine.filter((n) => n.kind in rank).sort((a, b) => rank[a.kind] - rank[b.kind]).forEach((n) => {
-    label(n, '#e8edf3');
+    label(n, '#f0efeb');
   });
   // the node under the pointer or tapped
   const cur = m.hover || m.sel;
@@ -568,7 +568,7 @@ function tmPaintMini(m) {
     const o = oc.getContext && oc.getContext('2d');
     if (!o) return;
     o.setTransform(dpr, 0, 0, dpr, 0, 0);
-    o.fillStyle = '#334155';
+    o.fillStyle = '#464542';
     P.list.forEach((n) => { if (!n.taken || tmFaded(n)) o.fillRect((n.x - b.x0) * s + L.ox - 0.4, (n.y - b.y0) * s + L.oy - 0.4, 0.9, 0.9); });
     ['core', 'set1', 'set2', 'set3', 'drop', 'add'].forEach((g) => {
       o.fillStyle = TM_COL[g];
@@ -617,7 +617,7 @@ dash.draw('tree_picks', (box) => {
     const b = make('button', 'tm-pchip' + (d.taken === 'add' ? ' tm-new' : d.taken === 'drop' ? ' tm-gone' : ''));
     b.type = 'button';
     const p = d.kind === 'Socket' ? null : pic(d.name, 'px-s', null, 'node');
-    if (p) { p.style.setProperty('--c', TM_COL[d.taken] || '#475569'); b.append(p); } else { const dot = make('i', 'tm-dot'); dot.style.background = TM_COL[d.taken] || '#475569'; b.append(dot); }
+    if (p) { p.style.setProperty('--c', TM_COL[d.taken] || '#5c5a54'); b.append(p); } else { const dot = make('i', 'tm-dot'); dot.style.background = TM_COL[d.taken] || '#5c5a54'; b.append(dot); }
     b.append(make('span', null, d.name));
     b.title = String(d.effect || '').split(' / ').filter(Boolean).join('\n') || d.name;
     b.setAttribute('aria-label', d.name + ', ' + TM_SET[d.taken] + '. Show on the map');
