@@ -16,6 +16,7 @@ movement speed, parried debuff, ailment and charge generation, utility). Otherwi
 import argparse, json, os, re, subprocess, collections, sys
 import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
 from fresh import exe, load_path, tmp
+import bench
 here = os.path.dirname(os.path.abspath(__file__))
 ap = argparse.ArgumentParser()
 for k in ('--poe2', '--xml', '--tree', '--ids', '--out'): ap.add_argument(k, required=True)
@@ -59,36 +60,56 @@ def setcfg(x, kv):
 def drop(x, ids):
     m = re.search(r'(<Spec [^>]*? nodes=")([^"]*)(")', x); keep = [i for i in m.group(2).split(',') if i and int(i) not in ids]
     return x[:m.start(2)] + ','.join(keep) + x[m.end(2):]
-def sheet(x, tag):
+def sheet_now(x, tag):
     p = tmp('nv_%s.xml' % tag); open(p, 'w', encoding='utf-8').write(x)
     subprocess.run([sys.executable, '-X', 'utf8', os.path.join(here, 'fresh.py'), a.poe2, p, 'nv' + tag] + ([a.group] if a.group else []), check=True)
     L = json.load(open(load_path('nv' + tag), encoding='utf-8')); return L['combined_dps'], L['total_ehp']
-def sustain(x, tag):
+def sustain_now(x, tag):
     p = tmp('nvs_%s.xml' % tag); open(p, 'w', encoding='utf-8').write(x)
     subprocess.run([sys.executable, '-X', 'utf8', os.path.join(here, 'fresh.py'), a.poe2, p, 'nvs' + tag] + ([a.group] if a.group else []), check=True)
     d = json.loads(subprocess.run([exe(a.poe2), 'pob', 'audit', '--slot', 'nvs' + tag, '--json', '--full'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300).stdout)
     s = d['sustainable_pinnacle_stats']; return s['effective_dps'], s['total_ehp']
+# two passes: the first only notes which builds are asked for, bench.py measures them together, the second works with the answers
+ASK, GOT = {}, None
+def ask(kind, x, tag, slow):
+    k = (kind, x)
+    if GOT is None: ASK[k] = 1; return 1.0, 1.0
+    return GOT[k] if GOT.get(k) else slow(x, tag)
+def sheet(x, tag): return ask('load', x, tag, sheet_now)
+def sustain(x, tag): return ask('audit', x, tag, sustain_now)
 pc = lambda n, b: round((n / b - 1) * 100, 1) if b else 0.0
 def cut(ids):
     r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(here, 'treecheck.py'), a.xml, a.tree, 'x:' + ','.join(map(str, ids))], capture_output=True, text=True, encoding='utf-8', errors='replace')
     try: return any(v for t in json.loads(r.stdout)['tests'].values() for v in t.values())  # orphaned nodes per weapon set
     except Exception: return True
-base_sheet, base_sus = sheet(X0, 'b'), sustain(X0, 'b')
-flag_base = {f: sheet(setcfg(X0, kv), 'f' + str(n)) for n, (f, kv) in enumerate(FLAGS.items())}
-rows = []
-for nid in [int(i) for i in a.ids.split(',')]:
-    br = branch(nid); n = node(nid); stats = n.get('stats', [])
-    row = {'id': nid, 'name': n.get('name'), 'stats': stats, 'branch': br, 'points': len(br)}
-    if counts: row['top_pct'] = round(100 * counts.get(nid, 0) / max(a.top_n, 1))
-    if cut(br): row['cuts_tree'] = True; rows.append(row); continue
-    x = drop(X0, set(br)); s = sheet(x, 'n%d' % nid); u = sustain(x, 'n%d' % nid)
-    row.update(sheet_dps=pc(s[0], base_sheet[0]), sheet_ehp=pc(s[1], base_sheet[1]), sus_dps=pc(u[0], base_sus[0]), sus_ehp=pc(u[1], base_sus[1]))
-    row['flags'] = {}
-    for k, (f, kv) in enumerate(FLAGS.items()):
-        fb = flag_base[f]; fs = sheet(setcfg(x, kv), 'n%df%d' % (nid, k))
-        if abs(pc(fs[0], fb[0])) >= 0.5 or abs(pc(fs[1], fb[1])) >= 0.5: row['flags'][f] = [pc(fs[0], fb[0]), pc(fs[1], fb[1])]
-    zero = all(abs(row[k]) < 0.5 for k in ('sheet_dps', 'sheet_ehp', 'sus_dps', 'sus_ehp')) and not row['flags']
-    row['unscored_stats'] = [t for t in stats if UNSCORED.search(t)]
-    row['verdict'] = ('free' if zero and not row['unscored_stats'] else 'trade-off: ' + ('PoB cannot score ' + '; '.join(row['unscored_stats']) if zero else 'has measured value'))
-    rows.append(row); print(json.dumps(row, ensure_ascii=False), flush=True)
+CUT = {}
+def cut_once(ids):
+    k = tuple(ids)
+    if k not in CUT: CUT[k] = cut(ids)
+    return CUT[k]
+def work():
+    base_sheet, base_sus = sheet(X0, 'b'), sustain(X0, 'b')
+    flag_base = {f: sheet(setcfg(X0, kv), 'f' + str(n)) for n, (f, kv) in enumerate(FLAGS.items())}
+    rows = []
+    for nid in [int(i) for i in a.ids.split(',')]:
+        br = branch(nid); n = node(nid); stats = n.get('stats', [])
+        row = {'id': nid, 'name': n.get('name'), 'stats': stats, 'branch': br, 'points': len(br)}
+        if counts: row['top_pct'] = round(100 * counts.get(nid, 0) / max(a.top_n, 1))
+        if cut_once(br): row['cuts_tree'] = True; rows.append(row); continue
+        x = drop(X0, set(br)); s = sheet(x, 'n%d' % nid); u = sustain(x, 'n%d' % nid)
+        row.update(sheet_dps=pc(s[0], base_sheet[0]), sheet_ehp=pc(s[1], base_sheet[1]), sus_dps=pc(u[0], base_sus[0]), sus_ehp=pc(u[1], base_sus[1]))
+        row['flags'] = {}
+        for k, (f, kv) in enumerate(FLAGS.items()):
+            fb = flag_base[f]; fs = sheet(setcfg(x, kv), 'n%df%d' % (nid, k))
+            if abs(pc(fs[0], fb[0])) >= 0.5 or abs(pc(fs[1], fb[1])) >= 0.5: row['flags'][f] = [pc(fs[0], fb[0]), pc(fs[1], fb[1])]
+        zero = all(abs(row[k]) < 0.5 for k in ('sheet_dps', 'sheet_ehp', 'sus_dps', 'sus_ehp')) and not row['flags']
+        row['unscored_stats'] = [t for t in stats if UNSCORED.search(t)]
+        row['verdict'] = ('free' if zero and not row['unscored_stats'] else 'trade-off: ' + ('PoB cannot score ' + '; '.join(row['unscored_stats']) if zero else 'has measured value'))
+        rows.append(row)
+    return rows
+work(); L = list(ASK)
+R = bench.measure(a.poe2, [{'x': x, 'kind': k} for k, x in L], a.group)
+GOT = {k: ((r['dps'], r['ehp']) if k[0] == 'load' else (r['sus_exact'], r['ehp_exact'])) for k, r in zip(L, R) if r}
+rows = work()
+for row in rows: print(json.dumps(row, ensure_ascii=False), flush=True)
 json.dump(rows, open(a.out, 'w'), indent=1, ensure_ascii=False)

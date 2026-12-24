@@ -233,9 +233,7 @@ if a.code_file:
     _code = open(a.code_file).read()
     an['code_hash'] = fnv(_code)
     an['code_analysed'] = _code  # the dashboard diffs it against the next code and the next analysis ("What changed")
-if a.prev_code_file and os.path.exists(a.prev_code_file):
-    _pc = open(a.prev_code_file).read().strip()
-    if _pc and (not a.code_file or _pc != _code): an['prev_code'] = _pc
+an['prev_code'] = {'__delete__': True}  # only the code just analysed is kept: older ones filled a document that may hold 256 KiB
 json.dump({'analysis': an}, open(a.out, 'w'), ensure_ascii=False)
 _open = [r for r in rows if r.get('cost') not in ('Done', 'Keep', 'Skip')]
 _gear = [r for r in _open if r.get('cost') == 'Gear']; _cheap = {r.get('slot') for r in _open if r.get('cost') == 'Cheap'}

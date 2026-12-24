@@ -15,7 +15,7 @@ Corrections (from the 20 Dec 2026 bug sweep, now automatic):
 Partial refresh (--mode smart or custom with fewer than every section):
  - sections not rerun keep the previous detail (supports for skills, passives lists for passives, risks for risks,
    whatif and extra.bosses for bosses); overview, the plan, upgrades, ladder, coverage and tree are always new
- - analysis.sections_at records when each section was last refreshed; analysis.last_run and analysis.runs (last 10)
+ - analysis.sections_at records when each section was last refreshed; analysis.runs (last 5)
    record mode, sections, slots, seconds per stage and what the module stage ran or reused (the Settings tab shows them)
  - analysis.plan stores plan.json, so the next partial refresh starts from it."""
 import argparse, json, os, re, sys, time, html
@@ -141,8 +141,8 @@ if a.started:
 run = {'at': NOW, 'mode': a.mode, 'sections': ['overview'] + SEC, 'slots': [s for s in a.slots.split(',') if s.strip()] or 'all',
        'seconds': total, 'stages': stages, 'modules': {k: (len(summ[k]) if isinstance(summ.get(k), list) else summ.get(k)) for k in ('ran', 'reused', 'stale', 'kept', 'failed', 'seconds', 'workers') if k in summ},
        'kept_from_last': kept, 'fixes': done}
-AN['last_run'] = run
-AN['runs'] = ([run] + [r for r in (old.get('runs') or []) if isinstance(r, dict)])[:10]
+AN['last_run'] = {'__delete__': True}  # it is runs[0]
+AN['runs'] = ([run] + [r for r in (old.get('runs') or []) if isinstance(r, dict)])[:5]  # the page reads five
 AN['refresh'] = {'__delete__': True}  # the request is done; the merge removes it
 ps = json.dumps(plan)
 if len(ps) < 80000: AN['plan'] = plan

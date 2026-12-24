@@ -94,15 +94,32 @@ if a.pob and picks:
             p['does'] = re.sub(r'\s+', ' ', d).strip()
             if COND.search(d): p['flags'].insert(0, 'conditional: check the build makes what it needs before counting the gain')
 
-# trade links from poe2brain's trade module, capped at the poe.ninja price plus a little room
-if a.poe2:
-    for p in picks:
-        cap = max(round(p['div'] * 1.25 + 0.05, 2), 0.05)
+# trade links from poe2brain's trade module, capped at the poe.ninja price plus a little room. All in one process: starting
+# poe2brain once per gem took 50 to 90 seconds on a player's PC.
+MANY = """import contextlib, io, json, sys
+from poe2brain.cli import main
+R = []
+for c in json.load(sys.stdin):
+    o = io.StringIO(); sys.argv = ['poe2'] + c
+    try:
+        with contextlib.redirect_stdout(o): main()
+    except SystemExit: pass
+    except Exception as e: o = io.StringIO(json.dumps({'error': repr(e)[:200]}))
+    R.append(o.getvalue())
+print(json.dumps(R))"""
+if a.poe2 and picks:
+    P2 = exe(a.poe2); py = os.path.join(os.path.dirname(P2), 'python.exe' if os.name == 'nt' else 'python')
+    cap = lambda p: max(round(p['div'] * 1.25 + 0.05, 2), 0.05)
+    cmds = [['trade', 'link', '-c', 'gem', '--base', p['gem'], '--securable', '--max-price', str(cap(p)), '--currency', 'divine', '--json', '--full'] for p in picks]
+    try: got = json.loads(subprocess.run([py, '-X', 'utf8', '-c', MANY], input=json.dumps(cmds), capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=180,
+                                         env=dict(os.environ, POE2BRAIN_NO_UPDATE_CHECK='1', POE2BRAIN_NO_AUTO_UPDATE='1')).stdout.strip().splitlines()[-1])
+    except Exception: got = [''] * len(picks)
+    for p, c, o in zip(picks, cmds, got):
         try:
-            r = subprocess.run([exe(a.poe2), 'trade', 'link', '-c', 'gem', '--base', p['gem'], '--securable', '--max-price', str(cap), '--currency', 'divine', '--json', '--full'],
-                               capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
-            u = json.loads(r.stdout).get('trade_url')
-            if u: p['link'] = {'label': '%s, up to %s div' % (p['gem'], cap), 'url': u}
+            try: u = json.loads(o).get('trade_url')
+            except ValueError: u = None
+            if not u: u = json.loads(subprocess.run([P2] + c, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120).stdout).get('trade_url')
+            if u: p['link'] = {'label': '%s, up to %s div' % (p['gem'], cap(p)), 'url': u}
         except Exception as e:
             p['link_error'] = str(e)[:200]
 

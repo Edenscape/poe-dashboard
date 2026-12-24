@@ -1,7 +1,7 @@
 {
  "version": "2026.12.24.4",
  "date": "24 Dec 2026",
- "notes": "One Simple / Details switch at the top of the whole dashboard, crafting and strats included. Tap a word like EHP to see what it means.",
+ "notes": "Faster deep analyses. Crafting plans name the exact mods to aim for and show a loading bar. A new Ivory look, with corrupted items and runes marked on the Gear tab.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

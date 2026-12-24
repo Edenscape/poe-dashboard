@@ -135,7 +135,7 @@ def main():
     ch, sect, slots = {'sections': ['all'], 'full': True}, 'all', []
     if R.get('mode') == 'smart' and pc and prev.get('plan'):
         ks = json.dumps(sorted([k, v] for k, v in json.loads(cfg).items()), separators=(',', ':'), ensure_ascii=False)
-        c = ['changes.py', '--code-file', code, '--prev-code-file', pc, '--config-hash', fnv(ks), '--prev-config-hash', prev.get('config_hash') or fnv('[]')]
+        c = ['changes.py', '--tree', T, '--code-file', code, '--prev-code-file', pc, '--config-hash', fnv(ks), '--prev-config-hash', prev.get('config_hash') or fnv('[]')]
         if R.get('budget_div'): c += ['--budget', str(R['budget_div'])]
         if prev.get('budget_used'): c += ['--prev-budget', str(prev['budget_used'])]
         ch = last(run('Checking the build', c)); slots = ch.get('slots') or []

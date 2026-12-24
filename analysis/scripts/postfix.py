@@ -63,7 +63,10 @@ if a.current:
         for an in (old, doc.get('analysis', {})):   # the previous analysis too, if history never had it
             pt = point(an)
             if pt and not any(x.get('at') == pt['at'] for x in h): h.append(pt)
-        h.sort(key=lambda x: str(x.get('at'))); doc['history'] = h[-30:]; done.append('history %d points' % len(doc['history']))
+        h.sort(key=lambda x: str(x.get('at'))); 
+        same = lambda p, q: all(p.get(k) == q.get(k) for k in ('sus_dps', 'ehp', 'level'))
+        h = [p for i, p in enumerate(h) if i + 1 == len(h) or not same(p, h[i + 1])]   # a rerun with the same result is not progress
+        doc['history'] = h[-5:]; done.append('history %d points' % len(doc['history']))
     except Exception as e:
         print('history skipped (%s)' % e)
 json.dump(doc, open(a.doc, 'w'), ensure_ascii=False)

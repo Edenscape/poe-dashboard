@@ -107,6 +107,7 @@ const MARKUP = `
           </select></label>
       </header>
       <p class="sub"><span id="res-sub"></span> <span id="sort-note"></span></p>
+      <div class="res-load" id="res-load" role="progressbar" aria-label="Loading plans" aria-valuemin="0" aria-valuemax="100" hidden><p><span id="res-load-t">Loading plans</span> <b class="num" id="res-load-n"></b></p><div class="prog"><i id="res-load-b"></i></div></div>
       <div id="results"></div>
     </section>
     <section class="panel" id="p-track" hidden>
@@ -631,8 +632,16 @@ Unrevealed Prefix Modifier (desecrated)
   function movesHtml(r, first) {
     const M = planMoves(r.p, STATE, r.omens, r.used), e = planEnd(r.p, r.used), at = nowAt(M, first);
     return `<ol class="moves">${M.map((m, i) => moveHtml(m, i + 1, i === at ? first : null, i === 0)).join('')}</ol>
-      <p class="mv-end good"><b>Done</b> when ${TARGETS.some(t => t.anyGood) ? `a ${TARGETS.find(t => t.anyGood).label.replace(/^any /, '')} lands, keeping the good mods it has` : e.n === 1 ? 'the mod you want is on it' : `all ${e.n} mods you want are on it`}.</p><p class="mv-end bad"><b>Stop</b> when ${esc(e.stop)}. Sell or vendor it.</p>`;
+      <p class="mv-end good"><b>Done</b> when ${TARGETS.some(t => t.anyGood) ? `any one of these lands, and it keeps ${keepTxt()}:</p>${goodList(TARGETS.find(t => t.anyGood))}` : `${e.n === 1 ? 'the mod you want is on it' : `all ${e.n} mods you want are on it`}.</p>`}<p class="mv-end bad"><b>Stop</b> when ${esc(e.stop)}. Sell or vendor it.</p>`;
   }
+  /** The mods a plan for one more good mod counts as a hit, by name and lowest roll, likeliest first. */
+  const modLine = m => `${m.txt} (T${m.tier}${m.tier > m.best ? ' or better' : ''})`;
+  function goodList(t) {
+    const li = L => `<ul class="good-mods">${L.map(m => `<li>${esc(modLine(m))}</li>`).join('')}</ul>`, L = t.mods || [];
+    return li(L.slice(0, 5)) + (L.length > 5 ? `<details class="good-more"><summary>${L.length - 5} more that count</summary>${li(L.slice(5))}</details>` : '');
+  }
+  /** The mods already on the item that the plan protects. */
+  function keepTxt() { const L = TARGETS.filter(t => !t.anyGood).map(shortGoal); return L.length ? esc(L.join(', ')) : 'what you want to keep'; }
   /** The essence slot of the item on the page, said once above the plans. */
   function slotNote() {
     const i = STATE ? ENG.craftedIdx(STATE) : -1; if (i < 0) return '';
@@ -649,22 +658,40 @@ Unrevealed Prefix Modifier (desecrated)
     CHAOS_CAP = maxChaos;
     return { budgetDiv: divIn('#e-budget') ?? 10, capDiv: cap, currentValueDiv: nowDiv(), known: knownPrices(), salvageDiv: divIn('#e-salv') || 0, valueDiv: divIn('#e-value'), rankBy: $('#e-rank').value === 'auto' ? null : $('#e-rank').value, exclude: readEx(), maxChaos, hassleDiv: minProfitDiv() };
   }
-  function setProgress(f) { $('#prog').style.width = Math.round(f * 100) + '%'; }
+  function setProgress(f) { $('#prog').style.width = Math.round(f * 100) + '%'; planLoad(f > 0 && f < 1 ? f : null, 'Loading plans'); }
+  /** The bar where the plans appear. The comparison before a new item's first plan fills the first half, the plan the second. f = null: done. */
+  let LOAD_HALF = false;
+  function planLoad(f, what, comparing) {
+    const box = $('#res-load'); if (!box) return;
+    if (f == null) { LOAD_HALF = false; box.hidden = true; return; }
+    if (comparing) LOAD_HALF = true;
+    const n = Math.round(100 * (comparing ? f / 2 : LOAD_HALF ? 0.5 + f / 2 : f));
+    box.hidden = false; box.setAttribute('aria-valuenow', n); $('#res-load-t').textContent = what; $('#res-load-n').textContent = n + '%'; $('#res-load-b').style.width = n + '%';
+  }
   /** Default goal for a drop: one more good mod. Exact targets only once the player picks or changes mods, or crafts an upgrade. */
   const anyGoal = () => !!STATE && STATE.rarity === 'rare' && S.goal !== 'exact' && !TRK && typeof GOOD_FOR === 'function';
   /** The good mods already on the item, as targets, so no plan trades one away; and "any good prefix / suffix" targets. */
   function anyGoodTargets() {
-    const good = GOOD_FOR(), have = new Set(STATE.mods.filter(x => x.m && !ENG.isUnrevealed(x)).map(x => x.m.fam));
+    const good = GOOD_FOR(), taken = new Set(STATE.mods.flatMap(x => x.m ? [...x.m.fams] : [])), have = new Set(STATE.mods.filter(x => x.m && !ENG.isUnrevealed(x)).map(x => x.m.fam));
     const keep = []; for (const x of STATE.mods) if (x.m && !ENG.isUnrevealed(x) && good.has(x.m.id)) { const t = ENG.resolveTarget(STATE.slug, x.m.fam, x.m.tier); if (t.ids.size) keep.push(t); }
     const fl = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(f => !f.any && !have.has(f.fam));
     const sides = {};
     for (const sd of ['prefix', 'suffix']) {
-      const ids = new Set(); for (const f of fl) if (f.side === sd) for (const t of f.tiers) if (good.has(t.id)) ids.add(t.id);
-      if (ids.size) sides[sd] = { fam: 'AnyGood:' + sd, maxTier: 99, side: sd, ids, anyGood: true, label: 'any good ' + sd };
+      const ids = new Set(), mods = [];
+      for (const f of fl) if (f.side === sd) {
+        const L = f.tiers.filter(t => good.has(t.id)); for (const t of L) ids.add(t.id);
+        if (L.length && ![...f.groups].some(g => taken.has(g))) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); mods.push({ txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, best: f.tiers[0].tier, w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
+      }
+      mods.sort((a, b) => b.w - a.w);   // the likeliest to land first
+      if (ids.size) sides[sd] = { fam: 'AnyGood:' + sd, maxTier: 99, side: sd, ids, mods, anyGood: true, label: mods.length === 1 ? mods[0].txt : `one of ${mods.length} ${sd === 'prefix' ? 'prefixes' : 'suffixes'} (listed under Done)` };
     }
     return { keep, sides };
   }
   async function runPlan(fromUser) {
+    if (!LOAD_HALF) planLoad(null);
+    try { await runPlan0(fromUser); } finally { if (!$('#btn-plan').disabled) planLoad(null); }
+  }
+  async function runPlan0(fromUser) {
     if (!STATE) { $('#plan-note').textContent = 'Paste an item first.'; return; }
     if (noCraft()) { runId++; lastResult = null; lastShown = []; PLAN_VERDICT = null; $('#results').innerHTML = ''; $('#verdict').innerHTML = ''; noFit(null); renderTriage(); return; }
     if (TRK && TRK.targets) TARGETS = TRK.targets;
@@ -676,7 +703,7 @@ Unrevealed Prefix Modifier (desecrated)
     o.onPartial = ranked => { if (my === runId) renderResults({ ranked, restartEx: Math.max(0, (o.currentValueDiv - o.salvageDiv)) * DIV(), V: o.valueDiv != null ? o.valueDiv * DIV() : null, S: o.currentValueDiv * DIV(), partial: true }, o); };
     const t0 = performance.now();
     try {
-      const res = await ENG.planAsync(STATE, TARGETS, o, f => { if (my === runId) setProgress(f); });
+      const res = await ENG.planAsync(STATE, TARGETS, o, f => { if (my === runId) setProgress(Math.max(0.02, f)); });
       if (my !== runId) return;
       lastResult = res; renderResults(res, o); setProgress(1);
       $('#plan-note').textContent = `${res.evaluated} routes tried in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
@@ -695,7 +722,7 @@ Unrevealed Prefix Modifier (desecrated)
     try {
       for (let k = 0; k < L.length; k++) {
         const T = keep.concat([sides[L[k]]]);
-        const res = await ENG.planAsync(STATE, T, Object.assign({}, o, { onPartial: null }), f => { if (my === runId) setProgress((k + f) / L.length); });
+        const res = await ENG.planAsync(STATE, T, Object.assign({}, o, { onPartial: null }), f => { if (my === runId) setProgress(Math.max(0.02, (k + f) / L.length)); });
         if (my !== runId) return;
         base = base || res; evaluated += res.evaluated || 0;
         for (const r of res.ranked) { r.targets = T; ranked.push(r); }
@@ -825,18 +852,18 @@ Unrevealed Prefix Modifier (desecrated)
   async function runIdeas(then) {
     if (!canIdea()) { IDEAS = null; renderIdeas(); if (then && STATE && TARGETS.length) runPlan(false); return; }
     const my = ++ID_SEQ, st = STATE, old = IDEAS && IDEAS.ideas || [], kind = DEM.kind(st.slug);
-    IDEAS = { busy: true, f: 0, ideas: [] }; renderIdeas();
+    IDEAS = { busy: true, f: 0, ideas: [] }; renderIdeas(); if (then) planLoad(0.02, 'Comparing versions of this item', true);
     let R = null;
-    try { R = await ENG.profitIdeas(st, f => DEM.rank(f, kind), Object.assign(econOpts(), { learn: learned(), priceOf: l => { const b = bookOf(l); return b ? b.d * DIV() : null; }, knownSets: mine(FRESH).filter(b => b.s === st.slug && b.t.length > 1).sort((a, b) => b.d - a.d).map(b => b.t) }), f => { if (my === ID_SEQ && IDEAS) { IDEAS.f = f; const e = $('#id-prog'); if (e) e.textContent = Math.round(f * 100) + '%'; } }, () => my !== ID_SEQ); }
+    try { R = await ENG.profitIdeas(st, f => DEM.rank(f, kind), Object.assign(econOpts(), { learn: learned(), priceOf: l => { const b = bookOf(l); return b ? b.d * DIV() : null; }, knownSets: mine(FRESH).filter(b => b.s === st.slug && b.t.length > 1).sort((a, b) => b.d - a.d).map(b => b.t) }), f => { if (my === ID_SEQ && IDEAS) { IDEAS.f = f; if (then) planLoad(Math.max(0.02, f), 'Comparing versions of this item', true); const e = $('#id-prog'); if (e) e.textContent = Math.round(f * 100) + '%'; } }, () => my !== ID_SEQ); }
     catch (e) { console.error(e); }
     if (my !== ID_SEQ) return;
     IDEAS = R || { ideas: [], tried: 0 };
     IDEAS.ideas.forEach(o => { const p = old.find(x => tKey(x.targets) === tKey(o.targets)); if (p && p.price) { o.price = p.price; o.at = p.at; return; } const b = bookOf(o.targets); if (b && Date.now() - b.at < 3 * DAY) { o.price = divTxt(b.d); o.at = b.at; } });
     renderIdeas();
-    if (then) { const pr = IDEAS.ideas.map(o => ideaProfit(o, knownPrices())), b = pr.reduce((m, x, k) => x != null && x > 0 && (m < 0 || x > pr[m]) ? k : m, -1); if (IDEAS.ideas.length && S.autoTargets && !upgOn() && divIn('#e-value') == null) pickIdea(Math.max(0, b)); else if (STATE && TARGETS.length) runPlan(false); }
+    if (then) { const pr = IDEAS.ideas.map(o => ideaProfit(o, knownPrices())), b = pr.reduce((m, x, k) => x != null && x > 0 && (m < 0 || x > pr[m]) ? k : m, -1); if (IDEAS.ideas.length && S.autoTargets && !upgOn() && divIn('#e-value') == null) pickIdea(Math.max(0, b)); else if (STATE && TARGETS.length) runPlan(false); else planLoad(null); }
   }
   function queueIdeas() { clearTimeout(ID_T); ID_T = setTimeout(() => runIdeas(false), 500); }
-  function dropIdeas() { ID_SEQ++; clearTimeout(ID_T); IDEAS = null; renderIdeas(); }
+  function dropIdeas() { ID_SEQ++; planLoad(null); clearTimeout(ID_T); IDEAS = null; renderIdeas(); }
 
   // ---------- sorting several drops (optional: only runs while the player has it open) ----------
   let SORTING = false, SORT_BUSY = false, UNIQ = null;
@@ -918,7 +945,7 @@ Unrevealed Prefix Modifier (desecrated)
     const a = r.A0, c = r.comb;
     lines.push(`Success on this item ${pctf(a.p)} · spend per attempt ${money(a.meanCost)} · per finished item ${c.expected == null ? 'n/a' : money(c.expected)}${r.evNet != null ? ' · profit vs selling now ' + (r.evNet >= 0 ? '+' : '-') + money(Math.abs(r.evNet)) : ''}`);
     planMoves(r.p, STATE, r.omens, r.used).forEach((m, k) => lines.push(`${k + 1}. ${m.when ? m.when + ': ' : ''}${m.free ? '' : 'Use '}${m.use}${m.on ? ' ' + m.on : ''}${m.omens.length ? ' (' + m.omens.map(o => (o.alt ? 'with ' : 'first turn on ') + o.n).join('; ') + ')' : ''}. ${m.gets}${m.tip ? ' Worth adding: ' + m.tip.n + '. ' + m.tip.t : ''}${m.then ? ' ' + m.then : ''}`));
-    const e = planEnd(r.p, r.used); lines.push(`Done when ${TARGETS.some(t => t.anyGood) ? 'a ' + TARGETS.find(t => t.anyGood).label.replace(/^any /, '') + ' lands' : 'it has ' + e.done}. Stop when ${e.stop}.`);
+    const e = planEnd(r.p, r.used); lines.push(`Done when ${TARGETS.some(t => t.anyGood) ? 'any one of these lands: ' + TARGETS.find(t => t.anyGood).mods.map(modLine).join('; ') : 'it has ' + e.done}. Stop when ${e.stop}.`);
     lines.push(`(PoE2 crafting advisor, prices ${BUNDLE.prices.fetchedAt.slice(0, 10)}; chances are simulation estimates)`);
     return lines.join('\n');
   }
@@ -1042,7 +1069,7 @@ Unrevealed Prefix Modifier (desecrated)
       for (const r of R) (show.length < 3 && !show.some(x => x.A0.p >= r.A0.p - 0.005 && price(x) <= price(r) * 1.02) ? show : later).push(r);
       R.length = 0; R.push(...show, ...later); FIRST = show.length;
     }
-    const goalLine = (() => { if (anyGoal()) return `<p class="note goal-line"><b>Goal:</b> one more good mod, prefix or suffix. Each plan says which side it aims for.</p>`; if (!STATE || !TARGETS.length) return ''; const miss = ENG.missingTargets(STATE, TARGETS); return miss.length ? `<p class="note goal-line"><b>To add:</b> ${miss.map(t => esc(goalName(t))).join(', ')}</p>` : ''; })();
+    const goalLine = (() => { if (anyGoal()) return `<p class="note goal-line"><b>Goal:</b> one more good mod, prefix or suffix. Each plan lists the mods that count.</p>`; if (!STATE || !TARGETS.length) return ''; const miss = ENG.missingTargets(STATE, TARGETS); return miss.length ? `<p class="note goal-line"><b>To add:</b> ${miss.map(t => esc(goalName(t))).join(', ')}</p>` : ''; })();
     // Omen and Forgemark routes are always tried; say where the best of each landed, or why none could be planned.
     (() => {
       const ex = readEx(), out = [], top = R.slice(0, 3);

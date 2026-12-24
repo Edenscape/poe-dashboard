@@ -72,16 +72,9 @@ function runSmart(M) {
   Promise.all([decodeBuild(M.prev_code), decodeBuild(M.code)])
     .then(([a, b]) => { const r = compareBuilds(buildFacts(a), buildFacts(b), M); r.text = smartText(r); SMART.res = r; })
     .catch(() => { SMART.res = { sections: null, slots: null, full: false, unchanged: false, text: 'The codes could not be compared here; Claude works out what changed when it starts.' }; })
-    .then(() => { SMART.busy = false; dash.draw('an_smart'); dash.draw('an_est'); });
+    .then(() => { SMART.busy = false; dash.draw('an_est'); });
 }
 
-dash.draw('an_smart', (el) => {
-  const M = metaRow();
-  el.replaceChildren();
-  if (!M || !canRefresh(M)) { el.textContent = 'There is no earlier analysis with a saved plan to build on, so this run analyses everything.'; return; }
-  runSmart(M);
-  el.textContent = SMART.res && SMART.key === smartKey(M) ? SMART.res.text : 'Comparing your build with the last analysis\u2026';
-});
 // "refreshed 2 hours ago" beside each section box
 dash.draw('an_age', (el) => {
   const M = metaRow(), at = secAges(M)[el.dataset.sec];
@@ -91,6 +84,7 @@ function anRuns(M) { try { const r = JSON.parse((M && M.runs) || '[]'); return A
 function minText(s) { return s == null ? '' : s < 90 ? Math.round(s) + ' seconds' : Math.round(s / 60) + ' minutes'; }
 dash.draw('an_est', (el) => {
   const M = metaRow(), mode = anMode();
+  runSmart(M);   // works out which sections a smart refresh needs; only the time estimate shows it
   const runs = anRuns(M).filter((r) => r && r.seconds);
   const same = runs.find((r) => r.mode === mode);
   const guess = { smart: SMART.res && (SMART.res.full) ? 'about 10 to 20 minutes' : 'usually a few minutes', custom: 'a few minutes, more with Passives or every gear slot', full: 'about 10 to 20 minutes' }[mode];
@@ -115,13 +109,12 @@ function anSyncMode() {
   document.querySelectorAll('#sec-analyse input[name="an-mode"]').forEach((r) => { if (r.value !== 'full') r.disabled = !ok; if (!ok && r.value === 'full') r.checked = true; });
   const mode = anMode();
   document.querySelectorAll('#an-secs').forEach((f) => { f.hidden = mode !== 'custom'; });
-  document.querySelectorAll('#an-smart-wrap').forEach((f) => { f.hidden = mode !== 'smart'; });
   document.querySelectorAll('#an-msg').forEach((m) => { m.hidden = true; });
 }
 function openAnalysePanel() {
   document.querySelectorAll('#sec-analyse').forEach((s) => { s.hidden = false; });
   anSyncMode();
-  dash.draw('main_ask'); dash.draw('an_smart'); dash.draw('an_est'); dash.draw('an_age'); dash.draw('an_runs');
+  dash.draw('main_ask'); dash.draw('an_est'); dash.draw('an_age'); dash.draw('an_runs');
   const p = document.querySelector('#sec-analyse'); if (p && p.scrollIntoView) p.scrollIntoView({ block: 'nearest' });
 }
 document.querySelectorAll('#sec-analyse input[name="an-mode"]').forEach((r) => r.addEventListener('change', () => { anSyncMode(); dash.draw('an_est'); }));

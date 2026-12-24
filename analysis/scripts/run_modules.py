@@ -39,7 +39,7 @@ SEC = set(ALL) if not SEC or 'all' in SEC else set(SEC) | {'overview'}
 bad = SEC - set(ALL)
 if bad: sys.exit('unknown section(s): %s (use %s)' % (', '.join(sorted(bad)), ', '.join(ALL)))
 FORCE = os.environ.get('FORCE', '0') == '1'
-JOBS = int(os.environ.get('JOBS') or max(1, min(4, (os.cpu_count() or 2) - 1)))
+JOBS = int(os.environ.get('JOBS') or max(2, min(4, (os.cpu_count() or 2) - 1)))
 JOBS = max(1, JOBS)
 BASE_ENV = dict(os.environ, POE2BRAIN_NO_UPDATE_CHECK='1', POE2BRAIN_NO_AUTO_UPDATE='1')  # engine.py updates; no network per call
 

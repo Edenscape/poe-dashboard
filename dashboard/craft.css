@@ -184,7 +184,14 @@
 .cr .verdict>div .good-t{color:var(--good)}
 .cr .verdict>div .bad-t{color:var(--bad)}
 /* plans: nothing to list, nothing shown */
-.cr #p-results:not(:has(.plan,.warnbox)){display:none}
+.cr #p-results:not(:has(.plan,.warnbox,.res-load:not([hidden]))){display:none}
+.cr .res-load{margin:0 0 14px}
+.cr .res-load[hidden]{display:none}
+.cr .res-load p{display:flex;justify-content:space-between;margin:0 0 6px;font-size:14px}
+.cr ul.good-mods{margin:0;padding:0 0 6px 82px;font-size:14px}
+.cr .good-more{padding-left:64px}
+@media (max-width:560px){.cr ul.good-mods{padding-left:18px}.cr .good-more{padding-left:0}}
+.cr .good-more ul.good-mods{padding-left:18px}
 .cr #p-results:not(:has(.plan)) #sortbar{display:none}
 .cr #p-results>.sub{margin:-6px 0 10px}
 .cr .plan{background:var(--surface-2)}

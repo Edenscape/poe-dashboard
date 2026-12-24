@@ -27,6 +27,7 @@ import argparse, html, json, os, re, subprocess, sys, time
 import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
 from fresh import exe, load_path, tmp
 from memo import Memo, build_id
+import bench
 from progress import Job
 ap = argparse.ArgumentParser()
 for k in ('--poe2', '--xml', '--plan', '--out'): ap.add_argument(k, required=True)
@@ -81,11 +82,20 @@ def cut(c):
     except Exception: return True  # could not check: treat as cut
 MEMO = Memo(a.poe2)
 ROWS = 1 + len(plan.get('steps', [])) + len(plan.get('alone', [])); JOB = Job('stack', ROWS); SEEN = [0]
-def measure(x):   # a build measured before (the plan changed, this part of it did not) is not measured again
-    k = MEMO.key('stack_plan', build_id(x, G), os.environ.get('POE2BRAIN_AUDIT_KEEP', '')); v = MEMO.get(k)
-    SEEN[0] += 1
-    if v: JOB.show(SEEN[0]); return json.loads(v)
-    t = time.time(); r = measure_now(x); MEMO.put([(k, json.dumps(r))]); JOB.step(1, time.time() - t); JOB.show(SEEN[0]); return r
+KEEP = [k for k in os.environ.get('POE2BRAIN_AUDIT_KEEP', '').split(',') if k]
+def measure_all(xs):   # a build measured before (the plan changed, this part of it did not) is not measured again; the rest go to bench.py's open engines
+    K = [MEMO.key('stack_plan', build_id(x, G), os.environ.get('POE2BRAIN_AUDIT_KEEP', '')) for x in xs]; res = {}
+    for i, k in enumerate(K):
+        v = MEMO.get(k)
+        if v: res[i] = json.loads(v)
+    todo = [i for i in range(len(xs)) if i not in res]; SEEN[0] = len(res); JOB.show(SEEN[0]); at = [time.time()]
+    def keep(i, r):
+        res[i] = r; MEMO.put([(K[i], json.dumps(r))]); SEEN[0] += 1; now = time.time(); JOB.step(1, now - at[0]); at[0] = now; JOB.show(SEEN[0])
+    R = bench.measure(a.poe2, [{'x': xs[i], 'kind': 'audit', 'keep': KEEP} for i in todo], G) if todo else []
+    for i, r in zip(todo, R):
+        if r: keep(i, {k: v for k, v in r.items() if not k.endswith('_exact')})
+        else: keep(i, measure_now(xs[i]))
+    return [res[i] for i in range(len(xs))]
 def measure_now(x):
     sl = 'sp' + str(time.time_ns())[-9:]; path = tmp('%s.xml' % sl)
     open(path, 'w').write(x)
@@ -163,18 +173,23 @@ for c in plan.get('alone', []):
 if errs: sys.exit('Points must come from somewhere:\n  ' + '\n  '.join(errs))
 
 pc = lambda n, d: round((n / d - 1) * 100, 1) if d else None
-out = {'base': measure(X0), 'steps': [], 'alone': [], 'points': out_pts, 'level': LEVEL}
-print('base', json.dumps(out['base']), flush=True)
-x, prev = X0, out['base']
+jobs, x, todo_steps, todo_alone = [X0], X0, [], []   # the base, each step on top of the ones before it, then each alone entry
 for c in plan.get('steps', []):
-    if cut(c): out['steps'].append({'key': c['key'], 'error': 'cuts the tree'}); print(c['key'], 'CUTS THE TREE'); continue
-    x = apply(x, c); r = measure(x)
-    r.update(key=c['key'], dps_pct=pc(r['sus'], prev['sus']), ehp_pct=pc(r['ehp'], prev['ehp']), total_pct=pc(r['sus'], out['base']['sus']), breaks=breaks(r, out['base']))
-    out['steps'].append(r); prev = r; print(c['key'], r['sus'], r['dps_pct'], r['ehp_pct'], r['breaks'], flush=True)
+    if cut(c): todo_steps.append((c, None)); continue
+    x = apply(x, c); todo_steps.append((c, len(jobs))); jobs.append(x)
 for c in plan.get('alone', []):
-    if cut(c): out['alone'].append({'key': c['key'], 'error': 'cuts the tree'}); print(c['key'], 'CUTS THE TREE'); continue
-    r = measure(apply(X0, c))
-    r.update(key=c['key'], dps_pct=pc(r['sus'], out['base']['sus']), ehp_pct=pc(r['ehp'], out['base']['ehp']), breaks=breaks(r, out['base']))
-    out['alone'].append(r); print(c['key'], r['sus'], r['dps_pct'], r['ehp_pct'], r['breaks'], flush=True)
+    if cut(c): todo_alone.append((c, None)); continue
+    todo_alone.append((c, len(jobs))); jobs.append(apply(X0, c))
+R = measure_all(jobs); prev = R[0]
+out = {'base': R[0], 'steps': [], 'alone': [], 'points': out_pts, 'level': LEVEL}
+print('base', json.dumps(out['base']), flush=True)
+for part, entries in (('steps', todo_steps), ('alone', todo_alone)):
+    for c, n in entries:
+        if n is None: out[part].append({'key': c['key'], 'error': 'cuts the tree'}); print(c['key'], 'CUTS THE TREE'); continue
+        r = dict(R[n]); on = prev if part == 'steps' else out['base']
+        r.update(key=c['key'], dps_pct=pc(r['sus'], on['sus']), ehp_pct=pc(r['ehp'], on['ehp']))
+        if part == 'steps': r['total_pct'] = pc(r['sus'], out['base']['sus']); prev = r
+        r['breaks'] = breaks(r, out['base'])
+        out[part].append(r); print(c['key'], r['sus'], r['dps_pct'], r['ehp_pct'], r['breaks'], flush=True)
 json.dump(out, open(a.out, 'w'), indent=1); JOB.end(ROWS)
-print('reused %d of %d' % (MEMO.hits, 1 + len(plan.get('steps', [])) + len(plan.get('alone', []))), flush=True)
+print('reused %d of %d' % (MEMO.hits, ROWS), flush=True)
