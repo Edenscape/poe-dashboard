@@ -54,6 +54,12 @@ Three merges: start `{analysis: {status: "running", progress: {stage: "Reading t
    - Gems: XML from `gemxml.py "<name>" ...`; put every gem swap you recommend in the plan.
    - Passives: from `NODES_DPS`/`NODES_EHP`, the respec and top trees.
    - Put every candidate in `alone` and the likely winners in `steps`, all in one go, and **settle the plan before the slow measuring**: `measure_all.py ... --only stack` (step 6's command) measures just the plan. Order steps: no-divine steps first, then gear by gain per divine of its cap. Change the plan if the numbers say so and run `--only stack` once more (only what changed is measured), then write the final `rows` and go to step 6.
+   - **Give the player plenty to choose from: aim for 12 to 18 open rows** (not `Done`, `Keep` or `Skip`). Fewer only when the build truly has nothing left, and then the summary says so.
+     - Gear: every worn slot that can gain (a corrupted item can still be replaced; a unique the build needs stays) gets its best version as a `Gear` row, and right after it a cheaper version as a `"cost": "Cheap"` row: same `slot`, a lower real roll or only the one line that matters, `cap` about a quarter of the best one's, its own link. Skip the cheap one when it would measure under half of the best one's gain or under 1%.
+     - Gems: at least two swaps when any measure well, Lineage gems within the budget included. Charms, flasks, belt, jewels and runes get looked at every time, not only weapons and jewellery.
+     - Passives: 3 to 6, both damage and survival. Options that would use the same points say so in `tradeoff`.
+     - Keep a row only when it measures about +1% DPS or EHP or more, or fixes a failed check, or has a real use PoB cannot score (say which). Never pad with weaker rows, never repeat one idea as two rows, and give each its own `why` and `tradeoff`.
+     - All of them go in `alone` in the same measuring run: this adds seconds, not another pass.
    - Mana-based EHP with regen far below cost: `Skip` row with the reason.
 6. **Measure, what-ifs, live figures and passive values in one command** (every run unless `unchanged`), once the plan is settled and `plan.json` has its final `rows` (live figures are keyed by rank):
    `measure_all.py --poe2 <poe2> --xml <dir>/build.xml --tree <tree> --group <N> --plan plan.json --out-dir <dir> --config-json @config.json --code-file code.txt --configopts <configopts asset> --spec spec.json --presets presets.json --audit-keep <flags> [--nv-ids <passives you would give up> --nv-counts top_counts.json --nv-top-n <n>]`

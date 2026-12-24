@@ -16,7 +16,8 @@ async function setDone(d, on) {
 function openUpgrades(tree) {
   const r = rowsOf('c_upgrades');
   if (!r) return null;
-  const open = r.filter((d) => isTreeUp(d) === !!tree && !DONE_COST[d.cost] && !isDone(d)).sort(byRank);
+  const open = r.filter((d) => isTreeUp(d) === !!tree && !DONE_COST[d.cost] && !isDone(d)).sort(byRank), off = (d) => (d.fits === 'boss' && focusKey() === 'map' ? 1 : 0); // boss-only last while mapping
+  open.sort((x, y) => off(x) - off(y));
   return open.filter((d) => d.do_now).concat(open.filter((d) => !d.do_now));
 }
 function clip(text, n) {
@@ -26,6 +27,13 @@ function clip(text, n) {
   return cut.slice(0, sp > n * 0.6 ? sp : n).replace(/[\s,;:.]+$/, '') + '\u2026';
 }
 
+// a short list first, the rest one press away
+const MORE = {};
+function upMore(key, rows, n, redraw) {
+  const all = !!MORE[key]; if (rows.length <= n) return [rows, null];
+  const b = make('button', 'pg-btn up-morebtn', all ? 'Show fewer' : 'Show ' + (rows.length - n) + ' more'); b.type = 'button'; b.setAttribute('aria-expanded', String(all));
+  b.addEventListener('click', () => { MORE[key] = !all; redraw(); }); return [all ? rows : rows.slice(0, n), b];
+}
 dash.draw('do_next', (box) => {
   box.replaceChildren();
   if (dash.data('c_upgrades').status === 'error') { box.append(make('span', 'pg-err', 'The upgrade list did not load.')); return; }
@@ -33,13 +41,15 @@ dash.draw('do_next', (box) => {
   const rows = openUpgrades(tk);
   if (!rows) { box.append(make('span', 'pg-note', 'Loading\u2026')); return; }
   if (!rows.length) { box.append(make('p', 'pg-note', tk ? 'No passive tree changes left to make.' : 'Everything on your gear and gem list is done or skipped.')); return; }
-  rows.slice(0, 3).forEach((d, i) => {
+  const [few, mb] = upMore('next' + tk, rows, 5, () => dash.draw('do_next'));
+  few.forEach((d, i) => {
     box.append(upCard(d, i + 1, { actions: (a) => {
       const done = make('button', 'nj-donebtn'); done.type = 'button'; done.title = 'Tick this off your list'; done.append(sy('ok'), 'Done');
       done.addEventListener('click', () => { done.disabled = true; setDone(d, true); });
       a.append(done);
     } }));
   });
+  if (mb) box.append(mb);
   // what has been ticked off, with a way to undo it
   const all = rowsOf('c_upgrades') || [], ticked = all.filter((d) => isDone(d) && isTreeUp(d) === tk).sort(byRank);
   if (ticked.length) {

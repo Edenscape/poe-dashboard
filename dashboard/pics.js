@@ -105,11 +105,12 @@ function upCard(d, i, o) {
   const b = make('div', 'upc-b'), t = make('div', 'upc-t');
   t.append(make('b', null, d.upgrade));
   if (d.slot && !/^passive/i.test(d.slot)) t.append(make('span', 'nj-nslot', d.slot));
+  if (d.cost === 'Cheap') t.append(make('span', 'nj-fits', 'Cheaper option'));
   if (d.fits === 'boss' && focusKey() === 'map') t.append(make('span', 'nj-fits nj-fits-boss nj-fits-off', 'Bosses only'));
   b.append(t);
   const g = gainTags(d, d.scen === 'estimate' ? '\u2248' : ''), cost = make('span', 'gt gt-cost');
   if (d.cost === 'Points') { const n = /(\d+) points?/.exec(d.upgrade); cost.append(sy('point'), n ? n[1] + (n[1] === '1' ? ' point' : ' points') : 'Points'); }
-  else if (d.cost === 'Gear') { const c = costOf(d); const dv = pic('Divine Orb', 'px-xs'); if (dv) cost.append(dv); else cost.append(sy('coin')); cost.append(c && c.div ? 'up to ' + fmtDiv(c.div) + ' div' : 'Gear'); if (c) cost.title = c.how; const sb = savedBudget(); if (sb && c && c.div > sb) { cost.classList.add('gt-over'); cost.title = 'More than your ' + fmtDiv(sb) + ' div. The search only shows what you can afford, so expect a smaller gain.'; } }
+  else if (d.cost === 'Gear' || d.cost === 'Cheap') { const c = costOf(d); const dv = pic('Divine Orb', 'px-xs'); if (dv) cost.append(dv); else cost.append(sy('coin')); cost.append(c && c.div ? 'up to ' + fmtDiv(c.div) + ' div' : 'Gear'); if (c) cost.title = c.how; const sb = savedBudget(); if (sb && c && c.div > sb) { cost.classList.add('gt-over'); cost.title = 'More than your ' + fmtDiv(sb) + ' div. The search only shows what you can afford, so expect a smaller gain.'; } }
   else cost.append(d.cost === 'Free' ? sy('ok') : sy('gem'), d.cost);
   g.append(cost); b.append(g);
   const line = (sym, label, text, tip) => { if (!text) return; const x = make('p', 'upc-l'); const s = sy(sym); x.append(s, make('span', 'vh', label + ': '), firstSentence(text)); x.title = tip || label; b.append(x); };

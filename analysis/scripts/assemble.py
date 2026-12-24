@@ -237,5 +237,9 @@ if a.prev_code_file and os.path.exists(a.prev_code_file):
     _pc = open(a.prev_code_file).read().strip()
     if _pc and (not a.code_file or _pc != _code): an['prev_code'] = _pc
 json.dump({'analysis': an}, open(a.out, 'w'), ensure_ascii=False)
+_open = [r for r in rows if r.get('cost') not in ('Done', 'Keep', 'Skip')]
+_gear = [r for r in _open if r.get('cost') == 'Gear']; _cheap = {r.get('slot') for r in _open if r.get('cost') == 'Cheap'}
+if len(_open) < 12: print('NOTE only %d open rows (aim for 12 to 18): look again at charms, flasks, belt, jewels, runes, gems and passives, or say in the summary that little is left' % len(_open), file=sys.stderr)
+if [r for r in _gear if r.get('slot') not in _cheap]: print('NOTE no cheaper version for: ' + ', '.join(str(r.get('slot')) for r in _gear if r.get('slot') not in _cheap), file=sys.stderr)
 print('%d bytes; %d rows, %d ladder steps, %d checks' % (len(json.dumps(an)), len(rows), len(ladder), len(checks)))
 for r in rows: print(' %2d %-48s %-6s %8s %8s%s' % (r['rank'], r['upgrade'][:48], r['cost'], r['gain_dps'], r['gain_ehp'], '  ' + r['detail_warn'] if r.get('detail_warn') else ''))

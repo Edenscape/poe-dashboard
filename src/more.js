@@ -531,8 +531,8 @@ function svCards(list, rows, more) {
 function svSide(box, tree, title, none, more) {
   box.replaceChildren(); if (!svSimple()) return;
   const all = openUpgrades(tree); if (!all) return;
-  const rows = all.filter((d) => !isGot(d)).slice(0, 3), s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
-  h.append(sy('up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); b.append(l); box.append(s);
+  const [rows, mb] = upMore('side' + tree, all.filter((d) => !isGot(d)), 3, () => dash.draw(tree ? 'sv_tree' : 'sv_gear')), s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
+  h.append(sy('up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); b.append(l); if (mb) b.append(mb); box.append(s);
 }
 dash.draw('sv_gear', (box) => svSide(box, false, 'What to change', 'Nothing here needs changing right now.'));
 dash.draw('sv_tree', (box) => svSide(box, true, 'Passives to change', 'No passives to change right now.', (a, d) => {
@@ -556,11 +556,11 @@ dash.draw('simple_view', (box) => {
   if (stats.children.length) box.append(stats);
 
   const panel = (sym, title, sub) => { const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy(sym), title); if (sub) b.append(make('p', 'pg-sub', sub)); s.append(h, b); box.append(s); return b; };
-  const next = openUpgrades(false).concat(openUpgrades(true)).filter((d) => !isGot(d)).sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || byRank(a, b)).slice(0, 3);
+  const [next, mb] = upMore('simple', openUpgrades(false).concat(openUpgrades(true)).filter((d) => !isGot(d)).sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || byRank(a, b)), 3, () => dash.draw('simple_view'));
   const nb = panel('up', 'Do these next', next.length ? 'In this order. Press Done when you have, and the next one moves up.' : '');
   if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The basic check found nothing urgent. The deep analysis above finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
   const list = make('div', 'nj-nextlist'); nb.append(list);
-  svCards(list, next);
+  svCards(list, next); if (mb) nb.append(mb);
 
   const ord = { bad: 0, warn: 1 }, bad = (rowsOf('c_checks') || []).filter((c) => c.status in ord).sort((a, b) => ord[a.status] - ord[b.status]);
   const fb = panel(bad.length ? 'warn' : 'ok', bad.length ? 'Weak spots' : 'No weak spots found', bad.length ? '' : 'Every check on this build passes.');
