@@ -388,3 +388,13 @@
 .cr{--surface:#10151c;--surface-2:#151b24;--line:rgba(255,255,255,.09);--text:#e9eef4;--muted:#93a0ae}
 .cr section.panel{border-radius:16px;padding:18px 20px}.cr .btn,.cr textarea,.cr input,.cr select{border-radius:8px}
 @media (max-width:860px){.cr .btn.small{min-height:36px}}
+
+/* a price: the number, then its currency */
+.cr .mbox{display:flex;min-width:0;width:100%}
+.cr .mbox input{flex:1 1 60px;min-width:0;width:auto;border-top-right-radius:0;border-bottom-right-radius:0}
+.cr .mbox select{flex:0 0 auto;width:auto;border-left:0;border-top-left-radius:0;border-bottom-left-radius:0}
+.cr .f input[hidden]{display:none}
+.cr .f.inline .mbox{display:inline-flex;width:auto}.cr .f.inline .mbox input{flex:0 1 84px;width:84px}
+.cr #p-econ .fgrid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.cr .mbox input{padding-right:4px}.cr .mbox select{padding-left:8px}
+.cr .price-row{margin:10px 0 8px 16px}

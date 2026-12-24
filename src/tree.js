@@ -383,7 +383,7 @@ function tmUpdate(el, m) {
   const w = Math.floor(el.clientWidth);
   if (w < 40) return;
   m.prep = tmPrepare(tmShown(d.data));
-  const h = Math.round(Math.max(340, Math.min(660, w * 0.74)));
+  const h = Math.round(w > 600 ? Math.max(480, Math.min(w * 0.9, window.innerHeight - 270)) : Math.max(340, w * 0.74)); // on a computer the map fills the window under its controls
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   if (w !== m.w || h !== m.h || dpr !== m.dpr) {
     m.w = w; m.h = h; m.dpr = dpr;
@@ -764,9 +764,11 @@ function selectTab(id) {
   if (al) { id = al[0]; jump = al[1]; }
   TABS.forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
   document.querySelectorAll('.nj-tab').forEach((t) => { const on = t.dataset.tab === id; t.classList.toggle('on', on); t.hidden = !on; });
-  if (id === 'tree') { tmDraw(); dash.draw('tm_find_msg'); }
+  const vc = document.getElementById('view-char'), was = vc && vc.classList.contains('tree-on'); if (vc) vc.classList.toggle('tree-on', id === 'tree');
+  if (typeof svTab === 'function') svTab(id, jump); // before the map draws, so nothing of the last tab is left if drawing fails
+  if (!jump && vc && !vc.hidden && vc.getBoundingClientRect().top < -40) vc.scrollIntoView({ block: 'start' });
+  if (id === 'tree') { if (!was) TM.cmd = TM.cmd || 'fit'; tmDraw(); dash.draw('tm_find_msg'); }
   navShowOn();
-  if (typeof svTab === 'function') svTab(id, jump);
   if (jump) { const el = document.getElementById(jump); if (el && el.tagName === 'DETAILS') el.open = true; if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
 }
 TABS.forEach((b, i) => {

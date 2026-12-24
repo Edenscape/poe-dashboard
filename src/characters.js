@@ -117,17 +117,19 @@ function parseItem(text) {
   let i = 2, base = '';
   if (rarity === 'rare' || rarity === 'unique') { base = lines[2] || ''; i = 3; }
   const mods = [];
-  let after = false, corrupted = false;
+  let after = false, corrupted = false, sanctified = false, mirrored = false;
   for (; i < lines.length; i++) {
     const l = lines[i];
     if (/^Implicits:\s*\d+/.test(l)) { after = true; continue; }
     if (!after) continue;
-    if (/^Corrupted$/i.test(l)) { corrupted = true; continue; }
-    if (/^(Mirrored|Unidentified|Split)$/i.test(l)) continue;
+    if (/^(Twice )?Corrupted$/i.test(l)) { corrupted = /^Twice/i.test(l) ? 2 : corrupted || true; continue; }
+    if (/^Sanctified$/i.test(l)) { sanctified = true; continue; }
+    if (/^Mirrored$/i.test(l)) { mirrored = true; continue; }
+    if (/^(Unidentified|Split)$/i.test(l)) continue;
     const clean = l.replace(/\{[^}]*\}/g, '').trim();
     if (clean) mods.push(clean);
   }
-  return { rarity, name, base, mods: mods.slice(0, 16), src: text, corrupted };
+  return { rarity, name, base, mods: mods.slice(0, 16), src: text, corrupted, sanctified, mirrored };
 }
 function parseProfile(xml) {
   const doc = new DOMParser().parseFromString(xml, 'text/xml');
@@ -543,7 +545,7 @@ function itemsFromProfile(P) {
     else if (key.startsWith('flask')) icon = 'flask';
     else if (/^w\d/.test(key)) icon = /talisman/i.test(it.base + ' ' + it.name) ? 'talisman' : 'sword';
     else icon = icon || ICON_BY[key] || 'jewel';
-    out[key] = { key, slot, name: it.name, base: it.base, mods: it.mods, src: it.src, flag: '', rarity: it.rarity, priority: '', icon, corrupted: it.corrupted };
+    out[key] = { key, slot, name: it.name, base: it.base, mods: it.mods, src: it.src, flag: '', rarity: it.rarity, priority: '', icon, corrupted: it.corrupted, sanctified: it.sanctified, mirrored: it.mirrored };
   });
   return out;
 }

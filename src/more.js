@@ -589,7 +589,9 @@ document.querySelectorAll('.nj-sw-any input').forEach((el) => {
 // ----- Item card: Corrupted in red, what sits in its sockets, and in Simple a one-line verdict (24 Dec 2026)
 window.gearMore = (it, card, meta, ul, up) => {
   card.classList.toggle('nj-corr', !!it.corrupted);
-  if (it.corrupted) meta.append(' \u00b7 ', make('span', 'nj-corrt', 'Corrupted'));
+  if (it.corrupted) meta.append(' \u00b7 ', make('span', 'nj-corrt', it.corrupted === 2 ? 'Twice Corrupted' : 'Corrupted'));
+  if (it.sanctified) meta.append(' \u00b7 ', make('span', 'nj-sanct', 'Sanctified'));
+  if (it.mirrored) meta.append(' \u00b7 ', make('span', 'nj-mirr', 'Mirrored'));
   const sb = slotBest(it.slot, up), v = make('p', 'sv-verdict' + (sb ? ' up' : ''), sb ? 'Upgrade found: +' + (Math.round(sb.g * 10) / 10) + '% ' + ((sb.u.gain_map || 0) >= (sb.u.gain_ehp || 0) ? 'DPS' : 'EHP') : 'Keep it: no upgrade suggested'); if (up.length) meta.after(v);
   const socks = String(it.src || '').split('\n').map((l) => /^\s*Rune: *(.+?)\s*$/.exec(l)).filter(Boolean).map((m) => m[1]);
   if (!socks.length) return;
@@ -597,5 +599,3 @@ window.gearMore = (it, card, meta, ul, up) => {
   socks.forEach((n) => { const e = n === 'None', r = make('div', 'nj-rune' + (e ? ' empty' : '')); r.append(e ? make('i') : pic(n, 'px-xs', 'gem'), make('span', null, e ? 'Empty socket' : n)); w.append(r); });
   ul.after(w);
 };
-// ----- Simple: skills by name, tap one for its supports
-document.addEventListener('click', (e) => { const c = svSimple() && e.target.closest('.nj-skill'); if (c && !e.target.closest('button')) c.classList.toggle('open'); });

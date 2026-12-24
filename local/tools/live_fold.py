@@ -14,7 +14,9 @@ for f in os.listdir(src):
 rd = lambda p: open(p, encoding='utf-8').read()
 def wr(name, text): open(os.path.join(out, name), 'w', encoding='utf-8').write(text)
 wr('asc_art.js', rd(os.path.join(src, 'asc_art.js')) + '\n;\n/* ===== pics_data.js (folded in by live_fold.py) ===== */\n' + rd(data))
-wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'pics.js')) + '\n;\n/* ===== main ===== */\n' + rd(os.path.join(src, 'main.js')))
+pj = rd(os.path.join(src, 'pics.js'))   # main.js is close to the 256 KB cap: pics.js goes in without its comment lines and indents
+if not any(l.count('`') % 2 for l in pj.split('\n')): pj = '\n'.join(l.lstrip() for l in pj.split('\n') if l.strip() and not l.lstrip().startswith('//'))
+wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + rd(os.path.join(src, 'main.js')))
 wr('page.css', rd(os.path.join(src, 'page.css')) + '\n/* ===== pics.css (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'pics.css')))
 h = rd(os.path.join(src, 'index.html'))
 h = re.sub(r'<script src="pics(_data)?\.js"></script>\n?', '', h); h = re.sub(r'<link rel="stylesheet" href="pics\.css">\n?', '', h)

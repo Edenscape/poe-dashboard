@@ -46,7 +46,7 @@ const MARKUP = `
     </section>
 
     <section class="panel" id="p-econ">
-      <header><h2><span class="stepn" aria-hidden="true">3</span>Budget and prices</h2><span class="sub">5 = 5 div, or 5c, 30ex</span></header>
+      <header><h2><span class="stepn" aria-hidden="true">3</span>Budget and prices</h2></header>
       <div class="fgrid">
         <label class="f">Worth now<input type="text" id="e-cur" autocomplete="off" placeholder="0" inputmode="text"></label>
         <label class="f">Finished sells for<input type="text" id="e-value" autocomplete="off" placeholder="sale price"></label>
@@ -252,6 +252,32 @@ Unrevealed Prefix Modifier (desecrated)
     const m = /^(-?\d+(?:[.,]\d+)?)\s*([a-z][a-z ]*)?$/i.exec(t); if (!m) return null;
     const v = parseFloat(m[1].replace(',', '.'));
     return m[2] ? toDiv(v, m[2].trim()) : v;
+  }
+  /** Turns a price input into a number box with a currency menu. The input itself stays (hidden) and holds the text everything else
+      reads and sets, such as "5c"; "5c" can still be typed. It reports a change once you leave the box, so picking the currency
+      after typing the number does not redraw it under your hand. */
+  let LAST_UNIT = null;
+  function moneyBox(el) {
+    if (!el || el.__box) return; el.__box = true;
+    const V = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'), ph = /^([\d.]+)?\s*(div|c|ex)?/.exec(el.placeholder || '') || [];
+    const box = document.createElement('span'), num = document.createElement('input'), sel = document.createElement('select');
+    box.className = 'mbox'; num.type = 'text'; num.inputMode = 'decimal'; num.autocomplete = 'off'; num.placeholder = ph[1] || '0'; if (el.id) num.id = el.id + '-n';
+    const name = String((el.closest('label') || el).textContent || 'Price').trim(); num.setAttribute('aria-label', name); sel.setAttribute('aria-label', name + ': currency');
+    for (const [v, t] of [['div', 'Divine'], ['c', 'Chaos'], ['ex', 'Exalted']]) sel.add(new Option(t, v));
+    sel.value = ph[1] ? ph[2] || 'div' : LAST_UNIT || 'div';
+    const split = v => { const m = /^\s*(-?\d+(?:[.,]\d+)?)\s*([a-z][a-z ]*)?$/i.exec(String(v == null ? '' : v)); return m && [m[1], !m[2] || /^d/i.test(m[2]) ? 'div' : /^c/i.test(m[2]) ? 'c' : 'ex', !!m[2]]; };
+    const show = v => { const p = split(v); num.value = p ? p[0] : String(v || ''); if (p) sel.value = p[1]; };
+    let sent = V.get.call(el);
+    const store = () => { const p = split(num.value); if (p && p[2]) { sel.value = p[1]; } const n = p ? p[0] : num.value.trim(); V.set.call(el, n === '' ? '' : p ? n + (sel.value === 'div' ? '' : sel.value) : n); };
+    const commit = () => { const v = V.get.call(el); if (v === sent) return; sent = v; show(v); el.dispatchEvent(new Event('change', { bubbles: true })); };
+    Object.defineProperty(el, 'value', { configurable: true, get: () => V.get.call(el), set: v => { V.set.call(el, v); sent = V.get.call(el); show(sent); } });
+    num.addEventListener('input', e => { e.stopPropagation(); store(); el.dispatchEvent(new Event('input', { bubbles: true })); });
+    num.addEventListener('change', e => e.stopPropagation());
+    num.addEventListener('keydown', e => { if (e.key === 'Enter') commit(); });
+    sel.addEventListener('input', e => e.stopPropagation());
+    sel.addEventListener('change', e => { e.stopPropagation(); LAST_UNIT = sel.value; const p = split(num.value); if (p) num.value = p[0]; store(); if (num.value.trim() === '') return; el.dispatchEvent(new Event('input', { bubbles: true })); commit(); });
+    box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) commit(); });
+    el.before(box); box.append(num, sel); el.hidden = true; el.focus = o => num.focus(o); el.scrollIntoView = o => box.scrollIntoView(o); show(sent);
   }
   const pctf = (p, d) => p == null ? '—' : (p * 100).toFixed(d == null ? (p < 0.1 ? 1 : 0) : d) + '%';
   const divIn = id => { const el = $(id); return el ? parseAmt(el.value) : null; };
@@ -841,6 +867,7 @@ Unrevealed Prefix Modifier (desecrated)
         <p class="i-res" aria-live="polite">${res}</p>
         <div class="row"><a class="btn small" target="_blank" rel="noopener" href="${tradeUrl(o.targets)}">Listings</a><button class="btn small quiet" type="button" data-idpick="${i}"${ideaOn(o) ? ' disabled' : ''}>${ideaOn(o) ? 'Shown below' : 'Show plan'}</button></div></article>`;
     }).join('') + `</div><p class="note">"Worth it above" counts failed tries. Ideas follow general demand, not live prices.</p>`;
+    v.querySelectorAll('[data-idprice]').forEach(moneyBox);
   }
   function pickIdea(i) {
     const o = IDEAS && IDEAS.ideas[i]; if (!o || !STATE) return;
@@ -1531,7 +1558,7 @@ Unrevealed Prefix Modifier (desecrated)
     const gainTxt = r => r.t.gain != null ? `<b class="num good-t">+${r.t.gain.toFixed(1)}%</b> ${esc(r.c.gain_word)}` : 'gain not measured at this roll';
     const some = !!(CHARS && (CHARS.characters || []).length), notUp = some ? 'Not an upgrade for your characters. ' : '';
     const like = likeThis();
-    const priceRow = `<div class="row price-row"><label class="f inline">It would sell for <input type="text" id="tri-cur" placeholder="div, or 5c" autocomplete="off"></label>${like.length ? `<a class="btn small" target="_blank" rel="noopener" href="${tradeUrl(like)}">Similar ones</a>` : ''}</div>`;
+    const priceRow = `<div class="row price-row"><label class="f inline">${worth == null ? 'It would sell for' : 'Sells for'} <input type="text" id="tri-cur" autocomplete="off" value="${esc($('#e-cur').value)}"></label>${like.length ? `<a class="btn small" target="_blank" rel="noopener" href="${tradeUrl(like)}">Similar ones</a>` : ''}</div>`;
     // demand and base tier only matter for a sale: an upgrade for your own character stands on its own
     const bn = !full.length && !near.length ? baseNow() : null, flag = bn ? baseFlag(bn) : '';
     let head;
@@ -1578,7 +1605,8 @@ Unrevealed Prefix Modifier (desecrated)
       list = `<p class="note">Your character list did not load, so this is judged on value alone.</p>`;
     }
     const steps = `<div class="tri-steps"><b>1 · Upgrade?</b><span class="${full.length ? 'ok' : 'no'}">${full.length ? 'Yes, for ' + esc(full.map(r => r.c.name).join(' and ')) : near.length ? 'Close, for ' + esc(near.map(r => r.c.name).join(' and ')) : ((S && S.playing) === 'all' ? 'Not for anyone on your list' : 'Not for the character you are playing')}</span><b>2 · Worth</b><span class="${worth != null ? 'ok' : 'no'}">${worth != null ? divTxt(worth) + ' now' : 'not priced yet ("Worth now" under Money)'}</span><b>3 · Craft?</b><span class="${PLAN_VERDICT ? 'ok' : 'no'}">${PLAN_VERDICT === 'upgrade' ? (UPG_CMP && UPG_CMP.state === 'craft' ? 'Cheaper to craft than buy' : UPG_CMP && UPG_CMP.state === 'buy' ? 'Cheaper to buy' : 'Planned for the upgrade, buy price not entered') : PLAN_VERDICT === 'craft' ? 'The planner says craft it' : PLAN_VERDICT === 'sell' ? 'The planner says sell as it is' : PLAN_VERDICT === 'vendor' ? 'Not worth crafting or selling' : PLAN_VERDICT === 'nocraft' ? 'Crafting loses money' : PLAN_VERDICT === 'cheap' ? 'Planned, no sale value set' : 'Not planned yet'}</span></div>`;
-    v.innerHTML = head + (flag ? `<div class="warnbox b-flag">${flag}</div>` : ''); renderFinish();
+    if (!/price-row/.test(head)) head += priceRow;   // a price can be given, or changed, whatever the verdict
+    v.innerHTML = head + (flag ? `<div class="warnbox b-flag">${flag}</div>` : ''); moneyBox($('#tri-cur')); moneyBox($('#tri-buy')); renderFinish();
     $('#tri-detail').innerHTML = steps + list + (asOf && rows.length ? `<p class="note">${asOf}</p>` : '');
   }
   function triCraft(i) {
@@ -1834,6 +1862,7 @@ Unrevealed Prefix Modifier (desecrated)
       if (SORTING) { const v = $('#item-text').value; $('#item-text').value = S.itemText || ''; addDrops(v); return; }   // pasted anywhere on the page while sorting
       IS_EX = false; S.goal = 'any'; S.targets = S.targets || []; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; AUTO_FILL = true; renderTrack(); refreshAll(false); persist(); });
     $('#comps-text').addEventListener('input', () => { renderComps(); persist(); });
+    for (const id of ['#e-budget', '#e-value', '#e-cur', '#e-salv', '#e-cap', '#e-rate', '#e-sellmin']) moneyBox($(id));
     for (const id of ['#e-budget', '#e-value', '#e-cur', '#e-salv', '#e-rank', '#e-cap', '#e-chaos', '#e-rate', '#e-sellmin']) $(id).addEventListener('input', persist);
     for (const id of ['#e-budget', '#e-chaos']) $(id).addEventListener('input', queueReroll);
     $('#e-sellmin').addEventListener('input', () => { if (lastResult) renderResults(lastResult, lastOpts || econOpts()); else renderTriage(); });

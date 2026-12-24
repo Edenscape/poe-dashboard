@@ -519,11 +519,11 @@ function gmLines(src) {
   const ls = String(src || '').split('\n').map((s) => s.trim()).filter(Boolean), at = ls.findIndex((l) => /^Implicits:/.test(l)); if (at < 0) return [];
   let imp = Number((/\d+/.exec(ls[at]) || [0])[0]); const out = [];
   ls.slice(at + 1).forEach((l) => {
-    if (/^(Corrupted|Mirrored|Unidentified|Split|Sanctified)$/i.test(l)) return;
+    if (/^((Twice )?Corrupted|Mirrored|Unidentified|Split|Sanctified)$/i.test(l)) return;
     const tags = (l.match(/\{[^}]*\}/g) || []).join(' '), r = /\{range:([\d.]+)\}/.exec(tags); let t = l.replace(/\{[^}]*\}/g, '').trim(); if (!t) return;
     if (r) t = t.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, (m, a, b) => String(Math.round((+a + (+b - +a) * +r[1]) * (/\./.test(m) ? 100 : 1)) / (/\./.test(m) ? 100 : 1)));
     const has = (w) => new RegExp('\\{' + w + '\\}').test(tags), v = [], tp = t.replace(/\+?-?\d+(?:\.\d+)?/g, (x) => { v.push(Math.abs(+x)); return '#'; }).replace(/reduced/, 'increased').toLowerCase();
-    out.push({ t, tp, v, rune: has('rune') || /^Bonded:/i.test(t), ench: has('enchant'), craft: has('crafted'), des: has('desecrated'), frac: has('fractured'), imp: imp > 0 }); imp -= 1;
+    out.push({ t, tp, v, rune: has('rune') || /^Bonded:/i.test(t), ench: has('enchant'), craft: has('crafted'), des: has('desecrated') || /^(Unrevealed .*Modifier|.*Mark of the Abyss)/i.test(t), unr: /^(Unrevealed .*Modifier|.*Mark of the Abyss)/i.test(t), mut: has('mutated') || has('corrupted'), frac: has('fractured'), imp: imp > 0 }); imp -= 1;
   });
   return out;
 }
@@ -576,16 +576,18 @@ function gmTag(l) {
 }
 window.gearMods = (ul, it) => {
   const L = gmExplain(it); if (!L.length) { (it.mods || []).forEach((m) => ul.append(make('li', null, m))); return; }
-  ul.classList.add('gm');
+  ul.classList.add('gm'); const types = new Map();   // the kinds on this item, named under its lines
   const grp = (l) => (l.ench && !l.rune ? 0 : l.rune ? 1 : l.imp ? 2 : 3), side = (l) => (l.mods && l.mods.length ? l.mods[0].side : 2);
   const rows = L.map((l, i) => [grp(l), grp(l) === 3 ? side(l) : 0, i, l]).sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]); let last = null;
   rows.forEach(([g, , , l]) => {
-    const blood = (l.mods || []).some((x) => x.m[1] === 'b'), league = g === 3 && (l.frac || blood), [tag, tip] = gmTag(l);
-    const li = make('li', (l.craft || l.rune || l.ench ? 'gm-white' : '') + (l.des ? ' gm-des' : league ? ' gm-cow' : '') + (last != null && g !== last ? ' gm-sep' : ''));
+    const blood = (l.mods || []).some((x) => x.m[1] === 'b'), league = g === 3 && blood, frac = l.frac && !league, cor = l.mut || (it.corrupted && l.ench && !l.rune), [tag, tip] = gmTag(l);
+    const li = make('li', (l.craft || l.rune || l.ench ? 'gm-white' : '') + (cor ? ' gm-cor' : l.des ? ' gm-des' + (l.unr ? ' gm-unr' : '') : league ? ' gm-cow' : frac ? ' gm-frac' : '') + (last != null && g !== last ? ' gm-sep' : ''));
     li.append(make('span', 'gm-tag', tag), make('span', 'gm-t', l.t)); last = g;
-    const kind = [tip, l.des ? 'desecrated' : '', league ? (blood ? 'Bloodmark' : 'fractured, as a Forgemark leaves it') : '', l.craft ? 'crafted' : '', l.rune ? 'from a rune or soul core' : l.ench ? 'enchantment' : g === 2 ? 'implicit' : ''].filter(Boolean).join(' \u00b7 '); if (kind) li.title = kind.charAt(0).toUpperCase() + kind.slice(1);
+    const kind = [tip, l.des ? (l.unr ? 'desecrated, not revealed yet' : 'desecrated') : '', league ? 'Bloodmark' : '', l.frac ? 'fractured: locked, crafting cannot change it' : '', cor ? 'from corruption' : '', l.craft ? 'crafted' : '', l.rune ? 'from a rune or soul core' : l.ench ? 'enchantment' : g === 2 ? 'implicit' : ''].filter(Boolean).join(' \u00b7 '); if (kind) li.title = kind.charAt(0).toUpperCase() + kind.slice(1);
     ul.append(li);
+    [[l.des, 'Desecrated', '#3fae5a'], [frac, 'Fractured', '#9b6bff'], [league, 'Conquerors', '#c8322f'], [cor, 'Corruption', '#ff5a4f'], [l.craft, 'Crafted', '#fff']].forEach(([on, n, c]) => { if (on) types.set(n, c); });
   });
+  if (types.size) { const k = make('li', 'gm-types gm-sep'); types.forEach((c, n) => { const s = make('span'), i = make('i'); i.style.background = c; s.append(i, n); k.append(s); }); ul.append(k); }
 };
 
 /* ---------- 9. Ask: questions answered on this page ----------

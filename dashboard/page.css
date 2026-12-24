@@ -1200,8 +1200,13 @@ button.aq-row { cursor: pointer; } button.aq-row:hover .aq-t { color: var(--acc-
 .an-runs ul { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 3px; }
 
 /* 21 Dec 2026: ascendancy art in card icons and portraits */
-.nj-cicon:has(img), .nj-portrait:has(img) { padding: 0; overflow: hidden; border-radius: 50%; background: #08090b; }
-.nj-cicon img, .nj-portrait img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 50%; }
+.nj-cicon:has(img), .nj-portrait:has(img) { padding: 0; overflow: hidden; background: #08090b; }
+.nj-cicon img, .nj-portrait img { width: 100%; height: 100%; display: block; object-fit: cover; transform: scale(1.38); } /* the game's pictures are round: enlarged so they fill the square frame */
+/* a character card's picture is set into the card's own frame: flush with its top left corner, fading into it */
+.nj-char { position: relative; }
+.nj-char .nj-ctop:has(.nj-cicon img) { min-height: 78px; padding-left: 92px; }
+.nj-char .nj-cicon:has(img) { position: absolute; top: 0; left: 0; width: 108px; height: 108px; border: 0; border-radius: calc(var(--radius-lg) - 1px) 0 0 0; background: none;
+  -webkit-mask-image: linear-gradient(90deg, #000 58%, transparent), linear-gradient(#000 62%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, #000 58%, transparent), linear-gradient(#000 62%, transparent); mask-composite: intersect; }
 /* cog: filled gear */
 .nj-cgear svg, .nj-cogbtn svg { width: 18px; height: 18px; display: block; }
 .nj-cogbtn { display: inline-grid; place-items: center; padding-left: 10px; padding-right: 10px; }
@@ -1426,7 +1431,7 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 /* Simple: home and settings */
 .sv-on .nj-palerts, .sv-on #sec-saved, .sv-on #set-sum, .sv-on #changelog, .sv-on #sec-settings .nj-setrow:nth-child(n+3), .sv-on #sec-trade .nj-setrow:nth-child(n+2), .sv-on .nj-keysbtn { display: none !important; }
 /* Simple: crafting. Paste an item, get the verdict and the one plan to follow */
-.sv-on #btn-sort, .sv-on #p-targets, .sv-on #p-econ > *:not(#trade-links, .fgrid), .sv-on #p-econ > .fgrid > :not(:has(#e-value)), .sv-on #tri-why, .sv-on #sortbar, .sv-on #craft .stepn, .sv-on #results > .plan:not(.top1), .sv-on #results > details, .sv-on #results .nums,
+.sv-on #btn-sort, .sv-on #p-targets, .sv-on #p-econ > *:not(#trade-links, .fgrid), .sv-on #p-econ > .fgrid > :not(:has(#e-value, #e-budget)), .sv-on #tri-why, .sv-on #sortbar, .sv-on #craft .stepn, .sv-on #results > .plan:not(.top1), .sv-on #results > details, .sv-on #results .nums,
 .sv-on #p-ideas, .sv-on #p-finish, .sv-on #craft .tool, .sv-on #foot, .sv-on #craft .tools, .sv-on #craft:has(#results .top1) #p-reroll { display: none !important; }
 /* Simple: strats. The route, the setup and the option to pick, without the reasoning */
 .sv-on .st-info h3, .sv-on .st-info h3 ~ *, .sv-on #strat-genesis .st-row ~ .nj-panel ~ .nj-panel, .sv-on .sv-x, .sv-on #strat-maps .st-two > .nj-panel + .nj-panel, .sv-on #strat-maps .st-two + .nj-panel, .sv-on .st-more, .sv-on .st-why, .sv-on #strat-choices .st > .st-p, .sv-on .st-ops button:not(.rec):not([aria-pressed="true"]) { display: none !important; }
@@ -1462,3 +1467,13 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 @media (max-width: 860px) { .up-morebtn { width: 100%; min-height: 40px; justify-content: center; } }
 @media (min-width: 861px) { .nj-top { right: 3px; bottom: 62px; width: 34px; height: 34px; } }
 
+
+/* 24 Dec 2026: the passive tree has its tab to itself: nothing else of the page can show with it, and the map takes the window */
+#view-char.tree-on > .sv, #view-char.tree-on > .nj-tab:not([data-tab="tree"]), #view-char.tree-on #sec-analyse, #view-char.tree-on > #top { display: none !important; }
+/* what kind of mod each line is */
+.gm .gm-frac { --gmc: #9b6bff; } .gm .gm-mut { --gmc: #ff5a4f; } .gm .gm-cor { --gmc: #ff5a4f; }
+.gm :is(.gm-frac, .gm-mut, .gm-cor) { background: linear-gradient(90deg, color-mix(in srgb, var(--gmc) 20%, transparent), transparent 75%); }
+.gm :is(.gm-frac, .gm-mut, .gm-cor)::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--gmc); }
+.gm .gm-cor .gm-t { color: #ff8a80; } .gm .gm-unr .gm-t { font-style: italic; }
+.nj-mods.gm li.gm-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin: 8px 0 2px; font-size: 11.5px; color: var(--fg-3); } .nj-mods.gm li.gm-types span { white-space: nowrap; flex: none; } .gm-types i { display: inline-block; width: 4px; height: 10px; margin-right: 5px; vertical-align: -1px; }
+.nj-sanct { color: #ffd977; font-weight: 700; } .nj-mirr { color: #8fd3ff; font-weight: 700; }
