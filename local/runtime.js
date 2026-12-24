@@ -239,9 +239,11 @@
     observer = new MutationObserver((recs) => {
       if (rendering) return;
       // a section shown or hidden, or new markup added (a tab, a template): draw what is now visible
-      if (recs.some((r) => r.type === 'childList' ? Array.from(r.addedNodes).some((n) => n.nodeType === 1 && (n.matches('[data-draw]') || n.querySelector('[data-draw]'))) : true)) schedule();
+      // (only a real change on something that holds a drawing: a map re-hiding its tooltip on every paint once redrew the page for ever)
+      const holds = (n) => n.nodeType === 1 && (n.matches('[data-draw]') || !!n.querySelector('[data-draw]'));
+      if (recs.some((r) => r.type === 'childList' ? Array.from(r.addedNodes).some(holds) : (r.oldValue !== null) !== r.target.hasAttribute('hidden') && holds(r.target))) schedule();
     });
-    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'], attributeOldValue: true });
     let w = window.innerWidth;
     window.addEventListener('resize', () => { if (window.innerWidth !== w) { w = window.innerWidth; schedule(); } });
   }

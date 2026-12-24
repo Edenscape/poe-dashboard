@@ -334,7 +334,7 @@ const CHOICES = [
 {"h":52933,"g":"exp","name":"Steady Development","labels":["Remnant","Explosive"],"text":["Remnant","Explosive"],"d":0,"by":{"climb":1},"src":"g","why":"The explosive is safer early. The Remnant pays more later."},
 {"h":182,"g":"exp","name":"Strategic Advantage","labels":["Faster detonation","Weaker monsters"],"text":["Explosives only wait for 50% of Monsters to be slain before continuing","Runic Monsters spawn with an additional 20% of Life missing"],"d":0,"by":{},"src":"g","why":"Speed, unless Runic Monsters are killing you."},
 {"h":42673,"g":"exp","name":"Double or Nothing","labels":["25% chance of another","None","One, as normal"],"text":["25% chance to add an additional Runic Modifier","Will not add Runic Modifiers","Adds a single Runic Modifier (no change)"],"d":2,"by":{"exped":0},"src":"m","why":"More Runic Modifiers means more danger and more reward. Add them once Expeditions feel easy."},
-{"h":51877,"g":"exp","name":"Calculated Investment","labels":["Power Rune chance","Experience","Item quantity"],"text":["25% chance Verisium Remnants count as affected by a Power Rune","5% increased Experience from Monsters per Runic Modifier","1% increased Quantity of Items dropped by Monsters per Runic Modifier"],"d":2,"by":{},"src":"m","why":"Quantity scales with every Runic Modifier you stack."},
+{"h":51877,"g":"exp","name":"Calculated Investment","labels":["Power Rune chance","Experience","Item quantity"],"text":["25% chance Verisium Remnants count as affected by a Power Rune","5% increased Experience from Monsters per Runic Modifier","1% increased Quantity of Items dropped by Monsters per Runic Modifier"],"d":2,"by":{"exped":0},"src":"g","why":"For Expedition, take the Power chance: Power upgrades every other rune on the Remnant. Otherwise quantity grows with every Runic Modifier you stack."},
 {"h":379,"g":"exp","name":"Cultivate the Sea","labels":["Water","Mountain","Grass","Forest","Swamp","Desert"],"text":["Water","Mountain","Grass","Forest","Swamp","Desert"],"d":0,"by":{},"src":"m","why":"Water adds 20% more currency from chests with its mastery."}
 ];
 // name, p(refix)/s(uffix), what it does to you, reward kind, reward %, more Waystones %, dangerous
@@ -447,7 +447,7 @@ const MAPS = `
 </div>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-map" aria-hidden="true"></i>Waystone modifiers to look for</h2><div class="nj-pb"><p class="pg-note">Every modifier pays you something. These pay in what this setup wants, at the top tier.</p><div class="st-ways" data-s="ways"></div>
   <details class="st-more"><summary>All Waystone modifiers by what they pay</summary><div class="st-scroll"><table class="st-tab-ways"><thead><tr><th>Modifier</th><th>What it does</th><th>Pays</th><th>More Waystones</th></tr></thead><tbody></tbody></table></div></details></div></section>
-<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-tree" aria-hidden="true"></i>Atlas passives for it</h2><div class="nj-pb"><p class="st-p" data-s="nodes"></p><h3 class="st-h3">Set your choice nodes to</h3><div class="st-keys" data-s="key"></div><details class="st-more"><summary>Every other choice node, for this setup</summary><div class="st-keys" data-s="rest"></div></details><button type="button" class="nj-btn nj-ghost" data-s="tochoices">Open these on the Atlas map, with reasons</button></div></section>
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-tree" aria-hidden="true"></i>Atlas passives for it</h2><div class="nj-pb"><p class="st-p" data-s="nodes"></p><h3 class="st-h3">Set your choice nodes to</h3><div class="st-keys" data-s="key"></div><details class="st-more"><summary>Every other choice node, for this setup</summary><div class="st-keys" data-s="rest"></div></details><button type="button" class="nj-btn nj-ghost" data-s="tochoices">Open these on the Atlas map, with reasons</button> <button type="button" class="nj-btn nj-ghost" data-s="torunes">Which runes to prioritise</button></div></section>
 <section class="nj-panel" data-s="lootbox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>What pays</h2><div class="nj-pb"><p class="pg-note" data-s="lootnote"></p><div class="st-bars" data-s="loot"></div></div></section>
 <p class="pg-note">Setups come from guides checked against the game\u2019s modifier lists: <a href="https://conquestcapped.com/guides/path-of-exile-2/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://www.aoeah.com/news/4955--poe-2-10-atlas-tree--map-farming-strategies-conquerors-of-wraeclast" target="_blank" rel="noopener">AOEAH</a> and <a href="https://dving.net/guides/poe-2-precursor-towers-guide" target="_blank" rel="noopener">dving</a>. Strongboxes and Essences are mostly a judgement call built from the same pieces. Drop rates are not published, so no setup here has a measured profit per hour.</p>`;
 function tabletCard(t, i) {
@@ -463,13 +463,14 @@ dash.draw('strat_maps', {
     const S = (n) => host.querySelector('[data-s="' + n + '"]'); let px = null;
     const mark = goalRow(host.querySelector('.st-goals'));
     S('tochoices').addEventListener('click', () => { ST.group = 'core'; save(); LIVE.forEach((f) => f()); KIT.tab('choices'); });
+    S('torunes').addEventListener('click', () => KIT.tab('exped'));
     const order = ['rarity', 'pack', 'eff', 'rares'];
     host.querySelector('.st-tab-ways tbody').replaceChildren(...WAY.slice().sort((a, b) => order.indexOf(a[3]) - order.indexOf(b[3]) || b[4] - a[4]).map((w) => {
       const tr = mk('tr', w[6] ? 'risk' : ''); tr.append(mk('td', '', cur(w[0])), mk('td', '', cur(w[2])), mk('td', '', KIND[w[3]] + ' +' + w[4] + '%'), mk('td', '', '+' + w[5] + '%')); return tr;
     }));
     function show() {
       const s = SETUPS.find((x) => x.id === ST.goal); mark();
-      S('name').textContent = s.name; S('line').textContent = s.line;
+      S('torunes').hidden = s.id !== 'exped'; S('name').textContent = s.name; S('line').textContent = s.line;
       const way = mk('div', 'st-item way'); itemHead(way, 'Waystone (Tier 15)', 'Waystone', s.mods + ' modifiers'); way.append(...s.ways.map((t) => mk('p', '', t)));
       S('device').replaceChildren(way, ...s.tabs.map(tabletCard)); S('device').style.setProperty('--n', s.tabs.length + 1);
       const ms = mk('ul', 'st-mo'); s.mo.forEach((n) => { const li = mk('li'); li.append(mk('b', '', n), mk('span', '', MASTERS[n][1])); ms.append(li); });
@@ -547,5 +548,118 @@ dash.draw('strat_choices', {
   },
   update(el, made) { if (made) { made.prices(readPrices()); made.map.draw(); } },
   unmount(el, made) { if (made) { LIVE.delete(made.show); made.map.stop(); } },
+});
+
+// ---------- Temple: two boards for Atziri's Temple (added 24 Dec 2026)
+// The rules are from guides current for 1.0. No guide gives square-by-square positions as text, so the squares are this page's own arrangement of those rules.
+const ROOMS = {
+  p: ['Path', '', 'Straight path tile. Links to every room beside it.'],
+  S: ['Bronzeworks', 'Smithy', 'The room that pays: from tier 3 it can drop Infusers, and tier 4 drops better ones. Needs a Workshop beside it and power from a Dynamo.'],
+  W: ['Workshop', 'Golem Works', 'Raises the Bronzeworks on both sides of it. Needs power itself.'],
+  G: ['Dynamo', 'Generator', 'Powers rooms near it, 3 squares at tier 1 and further with each tier. Only links to path tiles, so it sits against the path.'],
+  D: ['Depot', 'Armoury', 'Closes the chain. The Bronzeworks beside it raises it.'],
+  g: ['Guardhouse', 'Garrison', 'Bait. It also adds monster packs while it lasts.'],
+  c: ['Commander\u2019s Chamber', 'Commander', 'Bait at the very end, so it is lost first. It can drop the Medallion that adds a room.'],
+  j: ['Leftover room', '', 'Any card you have no use for. Rooms in the corners stop the Architect offering you a far corner for the Royal Access Chamber.'],
+  A: ['Architect', '', 'Xipocado. He appears somewhere different each time, so bend one short branch to wherever he is.'],
+  R: ['Royal Access Chamber', '', 'You get it from the Architect\u2019s console. Complete it to open Atziri\u2019s door. It is used up each time.'],
+};
+const LOOT_TEMPLE = ['Vaal Catalysing Infuser', 'Vaal Blacksmith\u2019s Infuser', 'Vaal Armourer\u2019s Infuser', 'Ancient Infuser', 'Architect\u2019s Orb', 'Vaal Cultivation Orb', 'Core Destabiliser', 'Crystallised Corruption', 'Kamasa\u2019s Orb of Sacrifice'];
+const LOOT_EXPED = ['Uhtred\u2019s Saga', 'Olroth\u2019s Saga', 'Medved\u2019s Saga', 'Celestial Alloy', 'Transcendent Alloy', 'Sovereign Alloy', 'Void Flux', 'Expedition Logbook', 'Liquid Verisium'];
+const BOARDS = [
+  { id: 'farm', name: 'Infuser farm', tag: 'Steady, slow to build', art: 'Ancient Infuser',
+    line: 'Four chains with two Bronzeworks each, hanging off one straight path. Bait rooms at the end of every chain are lost first, so the Bronzeworks stay.',
+    rows: ['jj..p..jj', 'j...p...j', 'SWSpppSWS', 'DgcGpGcgD', '....p....', 'SWSpppSWS', 'DgcGpGcgD', '....p....', '....p....'],
+    steps: [['Path', 'Straight up the middle, from the Foyer towards Atziri. Avoid corner tiles: rooms do not always link to them.'], ['Dynamos', 'Against the path, next to where each chain will start.'], ['Chains', 'One path tile out, then Bronzeworks, Workshop, Bronzeworks, Depot. Finish one chain before you start the next.'], ['Bait', 'Guardhouse, then Commander\u2019s Chamber, after each Depot.'], ['Wait', 'Don\u2019t run the Bronzeworks for loot until they are tier 3. Tier 2 drops no Infusers.'], ['Lock', 'Use Juatalotli\u2019s Medallion on the last room you can\u2019t afford to lose.']],
+    trade: 'It takes many temples to build, and it earns little until the Bronzeworks reach tier 3. Killing the Architect or Atziri tears out far more rooms, so leave them alone on this board unless you need Medallions.' },
+  { id: 'rush', name: 'Atziri rush', tag: 'Quick, needs a strong build', art: 'Vaal Orb',
+    line: 'The shortest temple that reaches Atziri. Almost nothing here needs protecting, so it rebuilds in a run or two.',
+    rows: ['jj.Rp..jj', 'j...p...j', '....p....', '....p....', '....ppA..', '....p....', '....p....', 'j...p...j', 'jj..p..jj'],
+    steps: [['Path', 'Straight up the middle, with as few side rooms as you can: every extra room has to be cleared before the boss doors open.'], ['Architect run', 'Branch to the Architect and kill him, at area level 75 or higher. Take the Royal Access Chamber from his console.'], ['Royal Access', 'Put it at the top, beside Atziri\u2019s door.'], ['Atziri run', 'Next temple: do the Royal Access Chamber first, then Atziri.'], ['Her Medallion', 'Pick it up before you leave. Without it her vault stays shut.'], ['Corners', 'Put leftover cards in the corners, never along the path.']],
+    trade: 'You need to beat Atziri reliably. Never kill the Architect and Atziri in the same temple, because each one destroys a large part of it.' },
+];
+const LINKS = [['Bronzeworks', 'Workshop, Dynamo', 'Chest rarity, Infusers'], ['Workshop', 'Dynamo', 'Makes room effects stronger'], ['Depot', 'Bronzeworks, Chamber of Souls', 'Tougher human monsters, more loot'], ['Guardhouse', 'Commander\u2019s Chamber, Depot', 'More monster packs'], ['Commander\u2019s Chamber', 'Guardhouse', 'Tougher rare monsters, more loot'], ['Chamber of Souls', 'Thaumaturge\u2019s Laboratory', 'Item rarity from monsters'], ['Crimson Hall', 'Thaumaturge\u2019s Laboratory, Altar of Sacrifice', 'Extra modifiers on rares, corruption altar'], ['Dynamo', 'Thaumaturge\u2019s Laboratory, Altar of Sacrifice', 'Power reaches further'], ['Prosthetic Research', 'Surgeon\u2019s Ward, Dynamo', 'Experience']];
+const TEMPLE = `
+<div class="st-goals" role="group" aria-label="What to build"></div>
+<div class="st-row tp-row">
+  <div class="tp-wrap"><p class="tp-end">Atziri\u2019s Chamber</p><div class="tp-grid" data-s="grid" role="group" aria-label="Temple board, 9 by 9"></div><p class="tp-end">Foyer, where you come in</p><p class="tp-say" data-s="say" aria-live="polite"></p><p class="pg-note">Drawn from the rules in current guides, not tested in game. Your cards won\u2019t always allow it, so copy the pattern rather than every square.</p></div>
+  <section class="nj-panel"><div class="nj-pb"><h2 class="st-h" data-s="name"></h2><p class="st-p" data-s="line"></p><ol class="tp-steps" data-s="steps"></ol><div class="sv-x"><h3 class="st-h3">Trade-offs</h3><p class="st-p" data-s="trade"></p></div></div></section>
+</div>
+<section class="nj-panel sv-x"><h2 class="pg-h2"><i class="sy sy-up" aria-hidden="true"></i>What raises what</h2><div class="nj-pb"><p class="pg-note">Put these side by side, not corner to corner. Hold Alt over a room in game to check before you place it. Rooms go to tier 3, or 4 with the Atlas passive Transcendent Progress.</p><div class="st-scroll tp-tab"><table class="st-tab-ways"><thead><tr><th>Room</th><th>Raised by</th><th>What it gives</th></tr></thead><tbody></tbody></table></div></div></section>
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-shield" aria-hidden="true"></i>Keeping your rooms</h2><div class="nj-pb"><ul class="st-ul"><li>Closing the temple removes about 1 room in 8. Killing the Architect or Atziri removes about 1 in 3.</li><li>Rooms at the end of a chain go first. Always have a cheap room after a good one.</li><li>Rooms from the Architect\u2019s console always go when you leave, if you could reach them.</li></ul></div></section>
+<section class="nj-panel" data-s="lootbox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>What pays</h2><div class="nj-pb"><p class="pg-note">Exalted each, from this dashboard\u2019s poe.ninja prices.</p><div class="st-bars" data-s="loot"></div></div></section>
+<p class="pg-note sv-x">The rules come from current guides, and most carry over from 0.5, because the 1.0 patch notes list no temple rework: <a href="https://guides-factory.com/guides/poe2-temple-guide" target="_blank" rel="noopener">Guides Factory</a>, <a href="https://raiddex.com/en/path-of-exile-2/guides/atziris-temple" target="_blank" rel="noopener">Raiddex</a>, <a href="https://exiledb.com/tools/temple" target="_blank" rel="noopener">ExileDB</a> and <a href="https://poe2hub.net/mechanics/temple-of-atziri/" target="_blank" rel="noopener">PoE2 Hub</a>. The warning about corner tiles is from <a href="https://www.aoeah.com/news/4987--poe-2-10-vaal-temple-cheat-sheet-best-layout--farm-guide" target="_blank" rel="noopener">AOEAH</a>. One guide puts both styles at roughly 50 divines an hour, for an experienced player. The long \u201csnake\u201d temples in older guides were patched out in 0.5.</p>`;
+const bars = (box, names, px) => {
+  const P = (px && px.prices) || {}, by = new Map(Object.keys(P).map((k) => [cur(k), P[k]])), L = names.map((n) => [n, by.get(cur(n))]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
+  box.replaceChildren(...L.map(([n, v], i) => { const d = mk('div', 'st-fam' + (i ? '' : ' keep')), bar = mk('i'), nm = mk('span', 'st-ln'), p = KIT.art(n, 'px-s'), pv = mk('b', '', fmt(v)), ex = KIT.art('Exalted Orb', 'px-xs'); bar.style.width = Math.max(1, 100 * v / L[0][1]) + '%'; if (p) nm.append(p); nm.append(n); if (ex) pv.append(' ', ex); d.append(nm, pv, bar); return d; }));
+  return L.length;
+};
+dash.draw('strat_temple', {
+  mount(el) {
+    const host = mk('div', 'st'); host.innerHTML = TEMPLE; el.replaceChildren(host);
+    const S = (n) => host.querySelector('[data-s="' + n + '"]'); let px = null, id = 'farm'; try { id = localStorage.getItem('strats-temple') || id; } catch (e) { /* no storage */ }
+    host.querySelector('.tp-tab tbody').replaceChildren(...LINKS.map((r) => { const tr = mk('tr'); r.forEach((x) => tr.append(mk('td', '', x))); return tr; }));
+    const say = (k) => { const r = ROOMS[k]; S('say').replaceChildren(mk('b', '', r[0] + (r[1] ? ' (' + r[1] + ')' : '')), ' ' + r[2]); host.querySelectorAll('.tp-c').forEach((c) => c.classList.toggle('on', c.dataset.k === k)); };
+    function show() {
+      const b = BOARDS.find((x) => x.id === id) || BOARDS[0];
+      host.querySelectorAll('.st-goals button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.g === b.id)));
+      S('name').textContent = b.name; S('line').textContent = b.line; S('trade').textContent = b.trade;
+      S('grid').replaceChildren(...b.rows.join('').split('').map((k) => {
+        if (k === '.') return mk('span', 'tp-c tp-0');
+        const c = mk('button', 'tp-c tp-' + k); c.type = 'button'; c.dataset.k = k; c.setAttribute('aria-label', ROOMS[k][0]);
+        if (k !== 'p') c.append(mk('span', '', { S: 'Bronze', W: 'Work', G: 'Dynamo', D: 'Depot', g: 'Guard', c: 'Cmdr', j: 'Any', A: 'Arch.', R: 'Royal' }[k]));
+        c.addEventListener('click', () => say(k)); c.addEventListener('mouseenter', () => say(k)); return c;
+      }));
+      S('steps').replaceChildren(...b.steps.map(([h, t]) => { const li = mk('li'); li.append(mk('b', '', h), ' ' + t); return li; }));
+      say(b.id === 'farm' ? 'S' : 'R');
+      S('lootbox').hidden = !bars(S('loot'), LOOT_TEMPLE, px);
+    }
+    BOARDS.forEach((g) => { const b = KIT.goalBtn(g, g.art); b.addEventListener('click', () => { id = g.id; try { localStorage.setItem('strats-temple', id); } catch (e) { /* no storage */ } show(); }); host.querySelector('.st-goals').append(b); });
+    show();
+    return { prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } } };
+  },
+  update(el, made) { if (made) made.prices(readPrices()); },
+});
+
+// ---------- Expedition: which runes to pass down the chain
+const RUNES = [
+  ['Opulent', 'First', 'Rare, and the strongest one to pass on.'],
+  ['Power', 'Early', 'Upgrades every other rune on a Remnant.'],
+  ['Death', 'Then', 'Dead monsters can merge into stronger ones.'],
+  ['Bond', 'Then', 'Rares can pass a modifier on when they die.'],
+  ['Oath', 'Then', 'Summons more monsters.'],
+  ['Soul', 'Then', 'Adds Union of Souls to the monsters.'],
+  ['Time', 'Last', 'Dead monsters can come back at a higher rarity.'],
+];
+const AVOID = [
+  ['You are melee', 'Volcanic, Toxic, Celestial'], ['You deal physical hits', 'Stone'], ['You deal one element', 'Adaptive, Prismatic'], ['You rely on leech', 'Bloodletting'],
+  ['You freeze or slow', 'Momentum'], ['You curse or use ailments', 'Vision, Tempest'], ['You fight at range', 'Protective'], ['Your resistances aren\u2019t capped', 'Cyclonic, Toxic'], ['You get stunned easily', 'Arcane, Electrocuting'], ['Your defences are weak', 'Rage'],
+];
+const SLOTS = [['9 to 10', 'Always', 'Rare. The best recipes, up to 10 Divine Orbs.'], ['7 to 8', 'Always', 'The best everyday rewards. Save these for the end of the chain.'], ['5 to 6', 'If it sells', 'Alloys, Fluxes and Sagas.'], ['3 to 4', 'Skip', 'Unless it passes on Opulent or Power.']];
+const EXPED = `
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-up" aria-hidden="true"></i>Runes to pass on, best first</h2><div class="nj-pb"><p class="st-p">Each Remnant you blow up passes one rune, the one with the gold border, to everything after it in the chain. Pick the reward whose gold rune is highest on this list.</p><ol class="rn-list" data-s="runes"></ol>
+  <p class="pg-note">If Opulent is there without the gold border it won\u2019t be passed on, so blow that Remnant up late instead. Two of the same rune don\u2019t stack: spread your picks.</p></div></section>
+<div class="st-two rn-two">
+  <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i>Order for the explosives</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Look first</b> Walk the whole site before you place anything.</li><li><b>Start</b> with small Remnants that pass on Opulent or Power.</li><li><b>Middle</b> Death, Bond, Oath and Soul, picking up Runic Monsters and chests on the way.</li><li><b>End</b> on the Remnant with the most runes, so it gets everything you passed on.</li><li><b>Choose the reward</b> on every Remnant before you detonate, or the game picks for you.</li></ol></div></section>
+  <section class="nj-panel rn-keep"><h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>How many runes to look for</h2><div class="nj-pb"><div data-s="slots"></div></div></section>
+</div>
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-warn" aria-hidden="true"></i>Don\u2019t pass these on if\u2026</h2><div class="nj-pb"><p class="pg-note">They stay on for the rest of the chain, and the last Remnant has all of them. Also skip any that makes monsters immune to your damage type.</p><div class="rn-avoid" data-s="avoid"></div></div></section>
+<section class="nj-panel sv-x"><h2 class="pg-h2"><i class="sy sy-info" aria-hidden="true"></i>Tablets, Atlas and Liquid Verisium</h2><div class="nj-pb"><ul class="st-ul"><li>Two Expedition Tablets add a Verisium Remnant to the map, and four add a second.</li><li>On the Atlas, set Calculated Investment to the Power Rune chance, and leave Double or Nothing off \u201cNone\u201d: that option stops runes passing on at all.</li><li>Liquid Verisium rerolls a Remnant\u2019s runes and its reward, once. Use it on one with many runes and a poor reward, never on one that already has what you want.</li><li>Wisdom gives experience, so take it while levelling. Rebirth, Life and Ward are neutral.</li></ul>
+  <button type="button" class="nj-btn nj-ghost" data-s="maps">Map setup for Expedition</button></div></section>
+<section class="nj-panel" data-s="lootbox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>What pays</h2><div class="nj-pb"><p class="pg-note">Exalted each, from this dashboard\u2019s poe.ninja prices.</p><div class="st-bars" data-s="loot"></div></div></section>
+<p class="pg-note sv-x">Rune order, effects and slot counts are from <a href="https://conquestcapped.com/guides/path-of-exile-2/expedition-remnants-runes/" target="_blank" rel="noopener">conquestcapped</a>\u2019s 1.0 guide. <a href="https://odealo.com/articles/path-of-exile-2-expedition-guide" target="_blank" rel="noopener">Odealo</a> agrees on Opulent and Power first and the biggest Remnants last. Nobody has published drop rates by rune, so this is farmers\u2019 ranking, not a measured one.</p>`;
+dash.draw('strat_exped', {
+  mount(el) {
+    const host = mk('div', 'st'); host.innerHTML = EXPED; el.replaceChildren(host);
+    const S = (n) => host.querySelector('[data-s="' + n + '"]'); let px = null;
+    S('runes').replaceChildren(...RUNES.map(([n, w, t], i) => { const li = mk('li', i < 2 ? 'top' : ''); li.append(mk('em', '', i + 1), mk('b', '', n), mk('span', 'st-tag', w), mk('small', '', t)); return li; }));
+    S('slots').replaceChildren(...SLOTS.map(([n, w, t], i) => { const d = mk('div', 'rn-slot' + (i < 2 ? ' top' : '')); d.append(mk('b', '', n), mk('span', '', w), mk('small', '', t)); return d; }));
+    S('avoid').replaceChildren(...AVOID.map(([w, r]) => { const d = mk('div'); d.append(mk('small', '', w), mk('b', '', r)); return d; }));
+    S('maps').addEventListener('click', () => { setGoal('exped'); KIT.tab('maps'); });
+    const show = () => { S('lootbox').hidden = !bars(S('loot'), LOOT_EXPED, px); };
+    show();
+    return { prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } } };
+  },
+  update(el, made) { if (made) made.prices(readPrices()); },
 });
 })();

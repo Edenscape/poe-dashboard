@@ -96,3 +96,28 @@
 .st-kv small { display: block; font-size: 12px; line-height: 1.4; color: var(--fg-3); } .st-more .st-keys { margin-top: 6px; }
 .st-tip .st-sel { margin: 5px 0 4px; padding: 6px 9px; border: 1px solid var(--accent-line); border-radius: 7px; background: var(--accent-soft); color: var(--acc-hi); font-size: 13.5px; font-weight: 650; }
 .st-tip .st-on { color: var(--acc-hi); } .st-tip .st-one { margin-top: 4px; }
+/* Temple boards and Expedition runes */
+.st .tp-row { margin-bottom: 14px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } .st .tp-row .nj-panel { margin: 0; }
+@media (max-width: 860px) { .st .tp-row { grid-template-columns: minmax(0, 1fr); } }
+.tp-wrap { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: radial-gradient(700px 420px at 50% 40%, #101823, #080b10 72%); }
+.tp-end { margin: 0 auto; padding: 4px 14px; width: fit-content; font-size: 12.5px; font-weight: 600; color: var(--fg-2); }
+.tp-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; margin: 4px 0; }
+.st .tp-c { display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 1px solid transparent; border-radius: 7px; background: #1b2430; font-size: 12px; font-weight: 650; line-height: 1; color: #fff; overflow: hidden; }
+.st .tp-0 { background: rgba(255,255,255,.025); } .st .tp-p { background: #d7dde5; }
+.st .tp-S { background: #c98a1b; color: #160f02; } .st .tp-W { background: #2f7fd0; } .st .tp-G { background: #8a55d6; } .st .tp-D { background: #2b7f78; }
+.st .tp-g, .st .tp-c.tp-c[data-k="c"] { background: #38424f; color: #c5ced9; } .st .tp-j { background: none; border: 1px dashed #4a5666; color: var(--fg-3); }
+.st .tp-A { background: #b8323a; } .st .tp-R { background: var(--accent); color: #04140d; }
+.st .tp-c.on { box-shadow: 0 0 0 2px #fff; }
+@media (max-width: 560px) { .tp-wrap { padding: 8px; } .tp-grid { gap: 3px; } .st .tp-c { font-size: 8.5px; border-radius: 5px; } }
+.tp-say { min-height: 42px; margin: 8px 2px 0; font-size: 13.5px; line-height: 1.5; color: var(--fg-2); } .tp-say b { color: var(--fg); }
+.tp-steps { margin: 0; padding-left: 20px; font-size: 13.5px; line-height: 1.55; color: var(--fg-2); } .tp-steps li { margin-bottom: 7px; } .tp-steps b { color: var(--fg); }
+.st .tp-tab { max-height: none; }
+.rn-list { display: grid; margin: 0 0 10px; padding: 0; list-style: none; }
+.rn-list li { display: grid; grid-template-columns: 30px 84px 52px minmax(0, 1fr); align-items: center; gap: 0 10px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; } .rn-list li:first-child { border-top: 0; }
+.rn-list em { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--surface-3); font-style: normal; font-size: 12.5px; font-weight: 700; } .rn-list .top em { background: var(--accent); color: #04140d; }
+.rn-list small { font-size: 13px; color: var(--fg-2); } .rn-list .st-tag { margin: 0; }
+@media (max-width: 560px) { .rn-list li { grid-template-columns: 30px minmax(0, 1fr) auto; } .rn-list small { grid-column: 2 / -1; } }
+.rn-slot { display: grid; grid-template-columns: 62px 84px minmax(0, 1fr); gap: 10px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; } .rn-slot:first-child { border-top: 0; }
+.rn-slot small { font-size: 13px; color: var(--fg-2); } .rn-slot span { color: var(--fg-3); } .rn-slot.top span { color: var(--acc-hi); font-weight: 600; }
+.rn-avoid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-top: 10px; } .rn-avoid div { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--surface-2); }
+.rn-avoid small { display: block; font-size: 12.5px; color: var(--fg-3); } .rn-avoid b { font-size: 13.5px; font-weight: 600; }
