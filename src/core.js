@@ -34,7 +34,7 @@ function charRows(rows) {
 const ACCENTS = {
   ivory: ['#e9e4da', '#cdc6b8', '#f7f3ea', '#14120e'],
   emerald: ['#34d399', '#10b981', '#8ff0cb', '#04140d'], gold: ['#e3b85c', '#c99a3a', '#f3d79a', '#1a1405'],
-  frost: ['#56c6f7', '#1ea7e8', '#b3e6fd', '#03131c'], ember: ['#fb8a3c', '#ea6a12', '#fdc39b', '#1c0a02'],
+  frost: ['#56c6f7', '#1ea7e8', '#b3e6fd', '#10100f'], ember: ['#fb8a3c', '#ea6a12', '#fdc39b', '#1c0a02'],
   arcane: ['#b8a1fb', '#8b6cf4', '#ddd2fe', '#130b27'], crimson: ['#f76680', '#e11d48', '#fdb2c0', '#1f0309'],
 };
 const TAB_KEYS = ['overview', 'upgrades', 'try', 'skills', 'tree', 'health', 'charset'];
@@ -497,7 +497,7 @@ function artEl(a, gone) {
   // lazy: a page with many pictures (the crafting prices) fetches only the ones scrolled into view
   const im = make('img'); im.alt = ''; im.draggable = false; im.loading = 'lazy'; im.decoding = 'async'; im.addEventListener('error', gone); im.src = a; return im;
 }
-const EC = { phys: '#b8bcc4', fire: '#e0564f', cold: '#5aa7e8', light: '#f2c94c', chaos: '#e060c0' };
+const EC = { phys: '#c8c2b4', fire: '#e0564f', cold: '#5aa7e8', light: '#f2c94c', chaos: '#e060c0' };
 const kfmt = (v) => (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 10000 ? Math.round(v / 1000) + 'k' : (v / 1000).toFixed(1) + 'k');
 function colored(text, color) { const s = make('span', null, text); s.style.color = color; return s; }
 function triple(parts) {
@@ -676,7 +676,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
   showDetail(sel());
 }
 
-const SEGCOL = ['#c8a45a', '#5aa7e8', '#2ecc8f', '#d36bd1', '#ff6a4d', '#e6eaf0', '#8b8bff', '#4fd1c5'];
+const SEGCOL = ['#c8a45a', '#5aa7e8', '#2ecc8f', '#d36bd1', '#ff6a4d', '#eeece8', '#8b8bff', '#4fd1c5'];
 dash.draw('spirit_meter', (box) => {
   const r = rowsOf('c_skills');
   box.replaceChildren();

@@ -43,6 +43,11 @@ for b in builds:
         mods = {norm(l) for l in L[im + 1 + int(L[im].split(':')[1]):] if not re.match(r'(Corrupted|Twice Corrupted|Sanctified|Mirrored|Grants Skill|Fractured)', l) and '{rune}' not in l and '{enchant}' not in l}
         count[k] += 1
         for m in mods: share[k][m] += 1; asc[k, m].add(b['ascendancy_name'])
+for k in share:   # the three elements are worth the same: one build's gap is another's cap
+    for a in ('to %s resistance', 'adds to %s damage', 'adds to %s damage to attacks', 'adds to %s damage to spells', 'gain of damage as extra %s damage', 'increased %s damage'):
+        n = [a % e for e in ('fire', 'cold', 'lightning')]; m = round(sum(share[k][x] for x in n) / 3)
+        for x in n:
+            if m: share[k][x] = m; asc[k, x] |= set().union(*(asc[k, y] for y in n))
 out = {k: {m: round(100 * c / count[k]) for m, c in share[k].most_common() if c >= .03 * count[k] and len(asc[k, m]) >= 3} for k in sorted(count) if count[k] >= 60}
 head = {'from': ' and '.join(leagues), 'builds': len(builds), 'cur': cur, 'at': man['updated_at'][:10], 'n': {k: count[k] for k in out}}
 line = '    const WORN = ' + json.dumps({**head, 'share': out}, ensure_ascii=False, separators=(',', ':')) + ';'

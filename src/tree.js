@@ -1,10 +1,9 @@
 /* ===================== Passive tree map ===================== */
 const TM = { show: 'all', view: 'tree', q: '', cmd: null, goto: null, plan: 'cur' };
 function tmDraw() { dash.draw('tree_map'); }
-const TM_COL = { core: '#d7dde5', set1: '#d03038', set2: '#66b01a', set3: '#338ced', add: '#10b981', drop: '#f97316' };
+const TM_COL = { core: '#e3e0d9', set1: '#d03038', set2: '#66b01a', set3: '#338ced', add: '#34e0a1', drop: '#f97316' };
 const TM_SET = { core: 'Core, in every weapon set', set1: 'Weapon set 1', set2: 'Weapon set 2', set3: 'Weapon set 3', add: 'Recommended: take', drop: 'Recommended: drop' };
-const TM_SZ = { Normal: [26, 0.9, 5], Notable: [48, 1.7, 8], Keystone: [90, 3, 12], Socket: [48, 2, 8], 'Class start': [90, 3, 12], 'Ascendancy start': [90, 3, 12] };
-const TM_FONT = '600 11px "Helvetica Neue", Helvetica, Arial, sans-serif';
+const TM_SZ = { Normal: [26, 0.9, 9], Notable: [48, 1.7, 17], Keystone: [78, 3, 24], Socket: [48, 2, 15], 'Class start': [78, 3, 20], 'Ascendancy start': [78, 3, 20] };
 const TM_HIT = '#fde047';
 let TM_PREP = null;
 
@@ -163,7 +162,7 @@ function tmPlan(rows, ups) {
     const need = a.length + mv.size;
     if (need > d.length && !(N && (N.from_levels || N.from_free)) && !pointsSource(u)) { items.push({ name, add: a.length, drop: d.length, move: Array.from(mv.values()), how, unpaid: need - d.length }); return; }
     a.forEach((n) => add.add(n)); d.forEach((n) => drop.add(n)); mv.forEach((s, n) => move.set(n, s));
-    items.push({ name, add: a.length, drop: d.length, move: Array.from(mv.values()), how, checked: start != null });
+    items.push({ name, add: a.length, drop: d.length, move: Array.from(mv.values()), how, checked: start != null, go: a.concat(Array.from(mv.keys()), d) });
   });
   const out = { add, drop, move, items, rows: null };
   out.rows = (add.size || drop.size || move.size) ? rows.map((r) => {
@@ -174,425 +173,45 @@ function tmPlan(rows, ups) {
   return out;
 }
 function tmShown(rows) { return TM.plan === 'try' && window.liveTree ? window.liveTree(rows) : TM.plan === 'rec' ? tmPlan(rows, rowsOf('c_upgrades') || []).rows : rows; }
+// the recommended tree's changes, each a button that shows it on the map
 dash.draw('tm_plan_msg', (el) => {
+  el.replaceChildren();
   const rows = rowsOf('c_treemap');
-  if (!rows) { el.textContent = ''; return; }
-  if (TM.plan !== 'rec') { el.textContent = 'Your tree as saved. Switch to Recommended to see the passive changes your upgrade list marks to do now.'; return; }
+  if (!rows || TM.plan !== 'rec') return;
   const P = tmPlan(rows, rowsOf('c_upgrades') || []);
-  if (!P.items.length) { el.textContent = 'Nothing on the upgrade list is a passive change to do now, so the recommended tree is the same as your current one.'; return; }
-  const setWord = (s) => 'weapon set ' + String(s).slice(3);
+  const say = (s) => { if (s) el.append(make('p', 'tm-say', s)); };
+  if (!P.items.length) { say('Nothing on the upgrade list is a passive change to do now, so the recommended tree is the same as your current one.'); return; }
+  const pts = (n) => n + (n === 1 ? ' point' : ' points'), setWord = (s) => 'weapon set ' + String(s).slice(3);
   const moveWord = (mv) => {
-    if (!mv || !mv.length) return '';
-    const by = {}; mv.forEach((s) => { by[s] = (by[s] || 0) + 1; });
+    const by = {}; (mv || []).forEach((s) => { by[s] = (by[s] || 0) + 1; });
     return Object.keys(by).sort().map((s) => 'move ' + by[s] + ' from ' + setWord(s)).join(', ');
   };
   const ok = P.items.filter((x) => !x.cut && !x.unpaid), bad = P.items.filter((x) => x.cut), unpaid = P.items.filter((x) => x.unpaid);
-  const part = (x) => {
-    const bits = [x.add ? 'take ' + x.add : '', x.drop ? 'drop ' + x.drop : '', moveWord(x.move)].filter(Boolean);
-    return bits.length ? ' (' + bits.join(', ') + ')' : ' (not found on the map)';
-  };
-  const moved = ok.some((x) => x.move && x.move.length);
-  el.textContent = (ok.length ? 'Recommended: ' + ok.map((x) => x.name + part(x)).join('; ') + '. ' : 'Nothing to change on the map. ')
-    + (moved ? 'A moved node is one a weapon set has now that the main tree needs for the new path: it costs a main-tree point and gives that weapon set a point back. ' : '')
-    + bad.map((x) => x.name + ' is left out: dropping its nodes would cut ' + x.cut + ' of your passives off from your class start' + (x.cutSet ? ' in ' + setWord(x.cutSet) : '') + ', so it cannot be right.').join(' ') + (bad.length ? ' ' : '')
-    + unpaid.map((x) => x.name + ' is left out: it takes ' + x.unpaid + ' more point' + (x.unpaid === 1 ? '' : 's') + ' than it gives up' + (x.move && x.move.length ? ' (counting the nodes it moves out of a weapon set)' : '') + ' and the analysis did not say where they come from. Analyse again.').join(' ') + (unpaid.length ? ' ' : '')
-    + (P.items.some((x) => x.how === 'path') ? 'Where the upgrade list names no nodes, the route is the shortest path on the map from your main tree, so check it in Path of Building before you respec.' : '');
-});
-function tmFaded(n) {
-  if (!n.taken || TM.show === 'all' || n.taken === 'add' || n.taken === 'drop') return false;
-  if (TM.show === 'core') return n.taken !== 'core';
-  return n.taken !== 'core' && n.taken !== TM.show;
-}
-function tmRad(n, k) {
-  const s = TM_SZ[n.kind] || TM_SZ.Normal;
-  return Math.max(s[1], Math.min(s[2], s[0] * k));
-}
-function tmSetName(t) { return t ? TM_SET[t] : 'Not taken'; }
-
-function tmMount(el) {
-  el.replaceChildren();
-  const m = { el, w: 0, h: 0, dpr: 1, vs: {}, hover: null, sel: null, prep: null, vis: [], ptrs: new Map(), raf: 0 };
-  const cv = make('canvas', 'tm-cv');
-  cv.tabIndex = 0;
-  cv.setAttribute('aria-label', el.dataset.canvasLabel || 'Passive tree map');
-  const tip = make('div', 'tm-tip'); tip.hidden = true; tip.setAttribute('role', 'status');
-  const msg = make('p', 'tm-err pg-err'); msg.hidden = true;
-  const mini = make('canvas', 'tm-mini');
-  mini.setAttribute('aria-hidden', 'true');
-  el.append(cv, mini, tip, msg);
-  m.cv = cv; m.mini = mini; m.tip = tip; m.msg = msg; m.ctx = cv.getContext('2d'); m.mctx = mini.getContext('2d');
-  const view = () => m.vs[TM.view];
-  const clampView = (v) => {
-    const b = m.prep[TM.view].box, padx = (b.x1 - b.x0) * 0.15 + 400, pady = (b.y1 - b.y0) * 0.15 + 400;
-    v.cx = Math.max(b.x0 - padx, Math.min(b.x1 + padx, v.cx));
-    v.cy = Math.max(b.y0 - pady, Math.min(b.y1 + pady, v.cy));
-    v.k = Math.max(v.kmin, Math.min(v.kmax, v.k));
-  };
-  m.zoomAt = (px, py, f) => {
-    const v = view(); if (!v) return;
-    const wx = (px - m.w / 2) / v.k + v.cx, wy = (py - m.h / 2) / v.k + v.cy;
-    v.k = Math.max(v.kmin, Math.min(v.kmax, v.k * f));
-    v.cx = wx - (px - m.w / 2) / v.k; v.cy = wy - (py - m.h / 2) / v.k;
-    clampView(v); m.schedule();
-  };
-  m.panBy = (dx, dy) => { const v = view(); if (!v) return; v.cx -= dx / v.k; v.cy -= dy / v.k; clampView(v); m.schedule(); };
-  m.schedule = () => { if (m.raf) return; m.raf = requestAnimationFrame(() => { m.raf = 0; tmPaint(m); }); };
-  m.pick = (px, py) => {
-    const v = view(); if (!v) return null;
-    let best = null, bd = Infinity;
-    for (const n of m.vis) {
-      const dx = n.sx - px, dy = n.sy - py, d = dx * dx + dy * dy, r = tmRad(n, v.k) + 7;
-      if (d < r * r && d < bd) { best = n; bd = d; }
-    }
-    return best;
-  };
-  m.showTip = () => {
-    const n = m.hover || m.sel, v = view();
-    if (!n || !v || !n.vis) { tip.hidden = true; m.tipNode = null; return; }
-    if (m.tipNode !== n) {
-      m.tipNode = n;
-      tip.replaceChildren();
-      tip.append(make('div', 'tm-tn', n.name || n.kind));
-      const sub = make('div', 'tm-ts');
-      const dot = make('i', 'tm-dot'); dot.style.background = n.taken ? TM_COL[n.taken] : '#475569';
-      sub.append(dot, make('span', null, n.kind + ' \u00b7 ' + tmSetName(n.taken)));
-      tip.append(sub);
-      String(n.effect).split(' / ').filter(Boolean).forEach((l) => tip.append(make('div', 'tm-tl', l)));
-      const lt = TM.plan === 'try' && !n.asc && window.liveNodeText ? window.liveNodeText(n.id, n.taken) : '';
-      if (lt) tip.append(make('div', 'tm-tl tm-live', lt));
-    }
-    tip.hidden = false;
-    const tw = tip.offsetWidth, th = tip.offsetHeight;
-    let left = Math.max(4, Math.min(m.w - tw - 4, n.sx - 24)), top = n.sy + 18;
-    if (top + th > m.h - 4) top = n.sy - th - 18;
-    if (top < 4) {
-      // too tall for above or below: put it beside the node
-      top = Math.max(4, Math.min(m.h - th - 4, n.sy - th / 2));
-      left = n.sx + 18;
-      if (left + tw > m.w - 4) left = n.sx - tw - 18;
-      left = Math.max(4, left);
-    }
-    tip.style.left = left + 'px'; tip.style.top = top + 'px';
-  };
-  m.setHover = (n) => { if (m.hover === n) return; m.hover = n; m.schedule(); m.showTip(); };
-
-  let down = null;
-  cv.addEventListener('pointerdown', (e) => {
-    try { cv.setPointerCapture(e.pointerId); } catch (x) { /* synthetic events */ }
-    const r = cv.getBoundingClientRect();
-    m.ptrs.set(e.pointerId, { x: e.clientX - r.left, y: e.clientY - r.top });
-    down = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId, touch: e.pointerType === 'touch' };
-    cv.style.cursor = 'grabbing';
-  });
-  cv.addEventListener('pointermove', (e) => {
-    const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    const prev = m.ptrs.get(e.pointerId);
-    if (prev && m.ptrs.size === 1) {
-      m.panBy(x - prev.x, y - prev.y);
-      if (down) down.moved += Math.abs(x - prev.x) + Math.abs(y - prev.y);
-      prev.x = x; prev.y = y;
-      if (down && down.moved > 4) { m.hover = null; if (!m.sel) tip.hidden = true; }
-    } else if (prev && m.ptrs.size === 2) {
-      const other = [...m.ptrs.entries()].find(([id]) => id !== e.pointerId)[1];
-      const d0 = Math.hypot(prev.x - other.x, prev.y - other.y), d1 = Math.hypot(x - other.x, y - other.y);
-      const mx = (x + other.x) / 2, my = (y + other.y) / 2, pmx = (prev.x + other.x) / 2, pmy = (prev.y + other.y) / 2;
-      m.panBy(mx - pmx, my - pmy);
-      if (d0 > 8) m.zoomAt(mx, my, d1 / d0);
-      prev.x = x; prev.y = y;
-      if (down) down.moved += 10;
-    } else if (!prev && e.pointerType !== 'touch') {
-      m.setHover(m.pick(x, y));
-      cv.style.cursor = m.hover ? 'pointer' : 'grab';
-    }
-  });
-  const end = (e) => {
-    const had = m.ptrs.delete(e.pointerId);
-    cv.style.cursor = 'grab';
-    if (had && down && down.id === e.pointerId && down.moved <= 4 && m.ptrs.size === 0) {
-      const r = cv.getBoundingClientRect();
-      const n = m.pick(e.clientX - r.left, e.clientY - r.top);
-      m.sel = n && n !== m.sel ? n : null;
-      m.hover = m.sel ? null : m.hover;
-      if (n && TM.plan === 'try' && window.liveNode) { m.sel = null; m.tipNode = null; window.liveNode(n.id, n.asc); }
-      m.schedule(); m.showTip();
-    }
-    if (m.ptrs.size === 0) down = null;
-  };
-  cv.addEventListener('pointerup', end);
-  cv.addEventListener('pointercancel', end);
-  cv.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') m.setHover(null); });
-  cv.addEventListener('wheel', (e) => {
-    if (!(e.ctrlKey || e.metaKey)) return;
-    e.preventDefault();
-    const r = cv.getBoundingClientRect();
-    m.zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0022)));
-  }, { passive: false });
-  cv.addEventListener('dblclick', (e) => { const r = cv.getBoundingClientRect(); m.zoomAt(e.clientX - r.left, e.clientY - r.top, 1.8); });
-  // the small overview in the corner: press or drag on it to move the main view there
-  let mdrag = false;
-  const mmGo = (e) => {
-    const L = m.mm, v = view(); if (!L || !v) return;
-    const r = mini.getBoundingClientRect();
-    v.cx = (e.clientX - r.left - L.ox) / L.s + L.x0; v.cy = (e.clientY - r.top - L.oy) / L.s + L.y0;
-    clampView(v); m.hover = null; m.schedule();
-  };
-  mini.addEventListener('pointerdown', (e) => {
-    try { mini.setPointerCapture(e.pointerId); } catch (x) { /* synthetic events */ }
-    mdrag = true; mmGo(e); e.preventDefault();
-  });
-  mini.addEventListener('pointermove', (e) => { if (mdrag) mmGo(e); });
-  const mend = () => { mdrag = false; };
-  mini.addEventListener('pointerup', mend); mini.addEventListener('pointercancel', mend);
-  cv.addEventListener('keydown', (e) => {
-    const step = 70;
-    if (e.key === 'ArrowLeft') m.panBy(step, 0);
-    else if (e.key === 'ArrowRight') m.panBy(-step, 0);
-    else if (e.key === 'ArrowUp') m.panBy(0, step);
-    else if (e.key === 'ArrowDown') m.panBy(0, -step);
-    else if (e.key === '+' || e.key === '=') m.zoomAt(m.w / 2, m.h / 2, 1.3);
-    else if (e.key === '-' || e.key === '_') m.zoomAt(m.w / 2, m.h / 2, 1 / 1.3);
-    else if (e.key === '0') { TM.cmd = 'fit'; tmDraw(); }
-    else if (e.key === 'Escape') { m.sel = null; m.hover = null; tip.hidden = true; m.schedule(); }
-    else return;
-    e.preventDefault();
-  });
-  return m;
-}
-
-function tmFit(m, list, pad, maxK) {
-  const v = m.vs[TM.view]; if (!v || !list.length) return;
-  const b = tmBox(list);
-  const bw = Math.max(b.x1 - b.x0, 500), bh = Math.max(b.y1 - b.y0, 500);
-  v.k = Math.min((m.w - 2 * pad) / bw, (m.h - 2 * pad) / bh, maxK || v.kmax);
-  v.k = Math.max(v.kmin, Math.min(v.kmax, v.k));
-  v.cx = (b.x0 + b.x1) / 2; v.cy = (b.y0 + b.y1) / 2;
-}
-
-function tmUpdate(el, m) {
-  const d = dash.data('c_treemap');
-  if (d.status !== 'ok' || !Array.isArray(d.data) || !d.data.length) {
-    m.cv.hidden = true; m.mini.hidden = true; m.tip.hidden = true;
-    m.msg.hidden = false; m.msg.classList.remove('tm-warn');
-    m.msg.textContent = d.status === 'loading' ? 'Loading the tree\u2026' : 'The tree map did not load.';
-    return;
-  }
-  m.cv.hidden = false; m.mini.hidden = false;
-  m.msg.classList.add('tm-warn');
-  m.msg.hidden = !d.truncated;
-  if (d.truncated) m.msg.textContent = 'Only part of the tree loaded, so some nodes are missing.';
-  const w = Math.floor(el.clientWidth);
-  if (w < 40) return;
-  m.prep = tmPrepare(tmShown(d.data));
-  const h = Math.round(w > 600 ? Math.max(480, Math.min(w * 0.9, window.innerHeight - 270)) : Math.max(340, w * 0.74)); // on a computer the map fills the window under its controls
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  if (w !== m.w || h !== m.h || dpr !== m.dpr) {
-    m.w = w; m.h = h; m.dpr = dpr;
-    m.cv.width = Math.round(w * dpr); m.cv.height = Math.round(h * dpr);
-    m.cv.style.width = w + 'px'; m.cv.style.height = h + 'px';
-    el.style.height = h + 'px';
-    m.mw = Math.round(Math.max(84, Math.min(150, w * 0.2)));
-    m.mini.style.width = m.mw + 'px';
-    m.mcache = null;
-  }
-  ['tree', 'asc'].forEach((k) => {
-    if (m.vs[k]) return;
-    const b = m.prep[k].box, bw = b.x1 - b.x0, bh = b.y1 - b.y0;
-    const all = Math.min((w - 24) / bw, (h - 24) / bh);
-    m.vs[k] = { cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, k: all, kmin: all * 0.85, kmax: k === 'asc' ? 0.9 : 0.55, fitted: false };
-  });
-  ['tree', 'asc'].forEach((k) => {
-    const b = m.prep[k].box;
-    m.vs[k].kmin = Math.min((w - 24) / (b.x1 - b.x0), (h - 24) / (b.y1 - b.y0)) * 0.85;
-  });
-  const v = m.vs[TM.view], P = m.prep[TM.view];
-  if (!v.fitted || TM.cmd === 'fit') {
-    const taken = P.list.filter((n) => n.taken);
-    tmFit(m, taken.length ? taken : P.list, 36, TM.view === 'asc' ? 0.35 : 0.2);
-    v.fitted = true;
-  }
-  if (TM.cmd === 'all') tmFit(m, P.list, 12);
-  else if (TM.cmd === 'in') m.zoomAt(w / 2, h / 2, 1.5);
-  else if (TM.cmd === 'out') m.zoomAt(w / 2, h / 2, 1 / 1.5);
-  else if (TM.cmd === 'goto') {
-    const t = P.list.find((n) => n.id === TM.goto);
-    if (t) {
-      v.k = Math.max(v.kmin, Math.min(v.kmax, TM.view === 'asc' ? 0.6 : 0.3));
-      v.cx = t.x; v.cy = t.y;
-      m.sel = t; m.hover = null; m.tipNode = null;
-    }
-  } else if (TM.cmd === 'find') {
-    const hits = tmHits(P.list);
-    if (hits.length && hits.length <= 60) tmFit(m, hits, 70, 0.3);
-  }
-  TM.cmd = null;
-  m.hover = m.hover && m.hover.asc === (TM.view === 'asc') ? m.hover : null;
-  m.sel = m.sel && m.sel.asc === (TM.view === 'asc') ? m.sel : null;
-  m.cv.style.cursor = 'grab';
-  tmPaint(m);
-}
-
-// a taken notable as its game picture, ringed in its weapon set's colour; false while the sheet loads or pictures are off
-const TM_SHEET = {};
-function tmIcon(ctx, n, r) {
-  const f = picsOn() && picFind(n.name, 'node'); if (!f) return false;
-  const src = window.SKILL_ART.urls[f.a[0]]; let im = TM_SHEET[src];
-  if (!im) { im = TM_SHEET[src] = new Image(); im.addEventListener('load', () => dash.draw('tree_map')); im.src = src; }
-  if (!im.complete || !im.naturalWidth) return false;
-  const q = Math.max(9, Math.min(20, r * 1.7));
-  ctx.save(); ctx.beginPath(); ctx.arc(n.sx, n.sy, q, 0, 6.2832); ctx.clip(); ctx.drawImage(im, f.a[1], f.a[2], f.a[3], f.a[4], n.sx - q, n.sy - q, q * 2, q * 2); ctx.restore();
-  ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(n.sx, n.sy, q, 0, 6.2832); ctx.stroke();
-  n.pr = q; return true;
-}
-function tmPaint(m) {
-  if (!m.prep || !m.w) return;
-  const ctx = m.ctx; if (!ctx) return;
-  const v = m.vs[TM.view], P = m.prep[TM.view], w = m.w, h = m.h, k = v.k;
-  ctx.setTransform(m.dpr, 0, 0, m.dpr, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  const X = (x) => (x - v.cx) * k + w / 2, Y = (y) => (y - v.cy) * k + h / 2;
-  const margin = 24;
-  const words = tmWords();
-  // where every node is on screen, for hit tests and drawing
-  const vis = [];
-  P.list.forEach((n) => {
-    n.sx = X(n.x); n.sy = Y(n.y);
-    n.vis = n.sx > -margin && n.sx < w + margin && n.sy > -margin && n.sy < h + margin;
-    if (n.vis) vis.push(n);
-  });
-  m.vis = vis;
-  // links you did not take
-  ctx.lineWidth = 1; ctx.strokeStyle = '#212c3a'; ctx.beginPath();
-  const colored = { core: [], set1: [], set2: [], set3: [], add: [], drop: [] };
-  P.edges.forEach((e) => {
-    const a = e[0], b = e[1];
-    if (!a.vis && !b.vis && ((a.sx < 0 && b.sx < 0) || (a.sx > w && b.sx > w) || (a.sy < 0 && b.sy < 0) || (a.sy > h && b.sy > h))) return;
-    if (a.taken && b.taken && !tmFaded(a) && !tmFaded(b)) {
-      const g = a.taken === 'add' || b.taken === 'add' ? 'add' : a.taken === 'drop' || b.taken === 'drop' ? 'drop' : a.taken === 'core' ? b.taken : a.taken;
-      colored[g].push(e);
-      return;
-    }
-    ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy);
-  });
-  ctx.stroke();
-  // nodes you did not take
-  vis.forEach((n) => {
-    if (n.taken && !tmFaded(n)) return;
-    const r = tmRad(n, k);
-    ctx.fillStyle = n.kind === 'Normal' ? '#27323f' : '#3a475a';
-    if (r < 1.6) ctx.fillRect(n.sx - r, n.sy - r, r * 2, r * 2);
-    else { ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, 6.2832); ctx.fill(); }
-  });
-  // links you took
-  ctx.lineCap = 'round'; ctx.lineWidth = Math.max(1.8, Math.min(3.4, 70 * k));
-  ['core', 'set1', 'set2', 'set3', 'drop', 'add'].forEach((g) => {
-    if (!colored[g].length) return;
-    ctx.strokeStyle = TM_COL[g]; ctx.beginPath();
-    colored[g].forEach((e) => { ctx.moveTo(e[0].sx, e[0].sy); ctx.lineTo(e[1].sx, e[1].sy); });
-    ctx.stroke();
-  });
-  // nodes you took
-  const mine = vis.filter((n) => n.taken && !tmFaded(n));
-  ['core', 'set1', 'set2', 'set3', 'drop', 'add'].forEach((g) => {
-    ctx.fillStyle = TM_COL[g]; ctx.strokeStyle = TM_COL[g];
-    mine.forEach((n) => {
-      if (n.taken !== g) return;
-      const r = tmRad(n, k) + 1.6;
-      if (n.kind === 'Keystone') {
-        ctx.beginPath(); ctx.moveTo(n.sx, n.sy - r * 1.25); ctx.lineTo(n.sx + r * 1.25, n.sy); ctx.lineTo(n.sx, n.sy + r * 1.25); ctx.lineTo(n.sx - r * 1.25, n.sy); ctx.closePath(); ctx.fill();
-      } else if (n.kind === 'Socket') {
-        ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, 6.2832); ctx.stroke();
-        ctx.beginPath(); ctx.arc(n.sx, n.sy, Math.max(1.2, r * 0.4), 0, 6.2832); ctx.fill();
-      } else if (n.kind === 'Class start' || n.kind === 'Ascendancy start') {
-        ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(n.sx, n.sy, r + 1, 0, 6.2832); ctx.stroke();
-        ctx.beginPath(); ctx.arc(n.sx, n.sy, Math.max(2, r * 0.5), 0, 6.2832); ctx.fill();
-      } else {
-        if (n.kind === 'Notable' && tmIcon(ctx, n, r)) return;
-        ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, 6.2832); ctx.fill();
-        if (n.kind === 'Notable') { ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(n.sx, n.sy, r + 2.5, 0, 6.2832); ctx.stroke(); }
-      }
+  if (ok.length) {
+    const box = make('div', 'tm-changes');
+    ok.forEach((x) => {
+      const b = make('button', 'tm-change' + (x.add ? '' : ' tm-gone')); b.type = 'button';
+      const p = pic(x.name, 'px-s', null, 'node');
+      if (p) b.append(p); else { const d = make('i', 'tm-dot'); d.style.background = TM_COL[x.add ? 'add' : 'drop']; b.append(d); }
+      b.append(make('b', null, x.name), make('span', null, [x.add ? 'take ' + pts(x.add) : '', x.drop ? 'drop ' + x.drop : '', moveWord(x.move)].filter(Boolean).join(', ') || 'not on the map'));
+      if (x.go.length) {
+        b.setAttribute('aria-label', b.textContent + '. Show it on the map');
+        b.addEventListener('click', () => { TM.view = 'tree'; TM.show = 'all'; TM.cmd = 'near'; TM.near = x.go; tmSync(); tmDraw(); });
+      } else b.disabled = true;
+      box.append(b);
     });
-  });
-  // search hits
-  const hits = words.length ? vis.filter((n) => words.every((t) => n.hay.includes(t))) : [];
-  if (hits.length) {
-    ctx.strokeStyle = TM_HIT; ctx.lineWidth = 2;
-    hits.forEach((n) => { ctx.beginPath(); ctx.arc(n.sx, n.sy, Math.max(5, tmRad(n, k) + 4), 0, 6.2832); ctx.stroke(); });
-  }
-  // names, nearest the top of the list first, skipping any that would overlap
-  ctx.font = TM_FONT; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  const placed = [];
-  const label = (n, color) => {
-    if (!n.name) return;
-    const tw = ctx.measureText(n.name).width, r = n.pr && n.taken ? n.pr + 1 : tmRad(n, k) + 1.6;
-    const free = (lx) => {
-      const box = [lx - 2, n.sy - 8, lx + tw + 2, n.sy + 8];
-      if (box[0] < 0 || box[2] > w || box[1] < 0 || box[3] > h) return null;
-      if (placed.some((p) => box[0] < p[2] && box[2] > p[0] && box[1] < p[3] && box[3] > p[1])) return null;
-      return box;
-    };
-    let lx = n.sx + r + 6, box = free(lx);
-    if (!box) { lx = n.sx - r - 6 - tw; box = free(lx); }
-    if (!box) return;
-    placed.push(box);
-    ctx.lineWidth = 3; ctx.strokeStyle = '#080b10'; ctx.strokeText(n.name, lx, n.sy);
-    ctx.fillStyle = color; ctx.fillText(n.name, lx, n.sy);
-  };
-  if (hits.length && hits.length <= 40) hits.forEach((n) => label(n, TM_HIT));
-  const rank = { Keystone: 0, Notable: 1, Socket: 2, 'Class start': 3, 'Ascendancy start': 3 };
-  mine.filter((n) => n.kind in rank).sort((a, b) => rank[a.kind] - rank[b.kind]).forEach((n) => {
-    label(n, '#e8edf3');
-  });
-  // the node under the pointer or tapped
-  const cur = m.hover || m.sel;
-  if (cur && cur.vis) {
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(cur.sx, cur.sy, tmRad(cur, k) + 5, 0, 6.2832); ctx.stroke();
-    m.showTip();
-  }
-  tmPaintMini(m);
-}
-
-function tmPaintMini(m) {
-  const c = m.mctx; if (!c || !m.prep || !m.mw) return;
-  const P = m.prep[TM.view], v = m.vs[TM.view], b = P.box, dpr = m.dpr;
-  const bw = Math.max(b.x1 - b.x0, 1), bh = Math.max(b.y1 - b.y0, 1);
-  const mw = m.mw, mh = Math.round(Math.max(48, Math.min(150, mw * bh / bw)));
-  if (m.mini.style.height !== mh + 'px') { m.mini.style.height = mh + 'px'; m.mcache = null; }
-  const s = Math.min((mw - 10) / bw, (mh - 10) / bh);
-  const L = { s, x0: b.x0, y0: b.y0, ox: (mw - bw * s) / 2, oy: (mh - bh * s) / 2 };
-  m.mm = L;
-  const key = [TM.view, TM.show, TM.plan, mw, mh, dpr].join('|');
-  if (!m.mcache || m.mcache.key !== key || m.mcache.rows !== m.prep.rows) {
-    const oc = document.createElement('canvas');
-    oc.width = Math.round(mw * dpr); oc.height = Math.round(mh * dpr);
-    const o = oc.getContext && oc.getContext('2d');
-    if (!o) return;
-    o.setTransform(dpr, 0, 0, dpr, 0, 0);
-    o.fillStyle = '#334155';
-    P.list.forEach((n) => { if (!n.taken || tmFaded(n)) o.fillRect((n.x - b.x0) * s + L.ox - 0.4, (n.y - b.y0) * s + L.oy - 0.4, 0.9, 0.9); });
-    ['core', 'set1', 'set2', 'set3', 'drop', 'add'].forEach((g) => {
-      o.fillStyle = TM_COL[g];
-      P.list.forEach((n) => { if (n.taken === g && !tmFaded(n)) o.fillRect((n.x - b.x0) * s + L.ox - 1, (n.y - b.y0) * s + L.oy - 1, 2, 2); });
-    });
-    m.mcache = { key, rows: m.prep.rows, oc };
-  }
-  if (m.mini.width !== Math.round(mw * dpr) || m.mini.height !== Math.round(mh * dpr)) { m.mini.width = Math.round(mw * dpr); m.mini.height = Math.round(mh * dpr); }
-  c.setTransform(1, 0, 0, 1, 0, 0);
-  c.clearRect(0, 0, m.mini.width, m.mini.height);
-  c.drawImage(m.mcache.oc, 0, 0);
-  c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const vw = m.w / v.k, vh = m.h / v.k;
-  const rx = (v.cx - vw / 2 - b.x0) * s + L.ox, ry = (v.cy - vh / 2 - b.y0) * s + L.oy, rw = vw * s, rh = vh * s;
-  c.fillStyle = 'rgba(232,237,243,.10)'; c.strokeStyle = 'rgba(232,237,243,.85)'; c.lineWidth = 1;
-  c.beginPath(); c.rect(rx, ry, rw, rh); c.fill(); c.stroke();
-}
-
-dash.draw('tree_map', {
-  mount: (el) => tmMount(el),
-  update: (el, m) => tmUpdate(el, m),
-  unmount: (el, m) => { if (m && m.raf) cancelAnimationFrame(m.raf); },
+    el.append(box);
+  } else say('Nothing to change on the map.');
+  say([ok.some((x) => x.move && x.move.length) ? 'A moved node is one a weapon set has now that the main tree needs for the new path: it costs a main-tree point and gives that weapon set a point back.' : ''].concat(
+    bad.map((x) => x.name + ' is left out: dropping its nodes would cut ' + x.cut + ' of your passives off from your class start' + (x.cutSet ? ' in ' + setWord(x.cutSet) : '') + ', so it cannot be right.'),
+    unpaid.map((x) => x.name + ' is left out: it takes ' + x.unpaid + ' more point' + (x.unpaid === 1 ? '' : 's') + ' than it gives up' + (x.move && x.move.length ? ' (counting the nodes it moves out of a weapon set)' : '') + ' and the analysis did not say where they come from. Analyse again.'),
+    P.items.some((x) => x.how === 'path') ? 'Where the upgrade list names no nodes, the route is the shortest path on the map from your main tree, so check it in Path of Building before you respec.' : '').filter(Boolean).join(' '));
 });
-
+dash.draw('tm_rec_n', (el) => { const r = rowsOf('c_treemap'), n = r ? tmPlan(r, rowsOf('c_upgrades') || []).items.filter((x) => !x.cut && !x.unpaid).length : 0; el.textContent = n ? String(n) : ''; });
+dash.draw('tm_set_n', (el) => {
+  const r = rowsOf('c_tree'), k = el.dataset.k, x = r && r.find((d) => (k === 'core' ? /^core|every weapon set$/i : new RegExp('set ' + k.slice(3) + '$', 'i')).test(String(d.label)));
+  el.textContent = x && x.points != null ? String(x.points) : '';
+});
 dash.draw('tm_find_msg', (el) => {
   const d = dash.data('c_treemap');
   el.textContent = '';
@@ -601,8 +220,7 @@ dash.draw('tm_find_msg', (el) => {
   const hits = tmHits(P.list);
   if (!hits.length) { el.textContent = 'Nothing in this part of the tree matches that.'; return; }
   const mine = hits.filter((n) => n.taken).length;
-  el.textContent = hits.length + (hits.length === 1 ? ' node matches' : ' nodes match') + ', ' + mine + ' of them taken. ' +
-    (hits.length <= 60 ? 'Press Enter to zoom to them.' : 'Type more to narrow it down.');
+  el.textContent = hits.length + (hits.length === 1 ? ' passive matches' : ' passives match') + ', ' + mine + ' taken.' + (hits.length <= 60 ? '' : ' Type more to narrow it down.');
 });
 
 dash.draw('tree_picks', (box) => {
@@ -617,7 +235,7 @@ dash.draw('tree_picks', (box) => {
     const b = make('button', 'tm-pchip' + (d.taken === 'add' ? ' tm-new' : d.taken === 'drop' ? ' tm-gone' : ''));
     b.type = 'button';
     const p = d.kind === 'Socket' ? null : pic(d.name, 'px-s', null, 'node');
-    if (p) { p.style.setProperty('--c', TM_COL[d.taken] || '#475569'); b.append(p); } else { const dot = make('i', 'tm-dot'); dot.style.background = TM_COL[d.taken] || '#475569'; b.append(dot); }
+    if (p) { p.style.setProperty('--c', TM_COL[d.taken] || '#5c5a54'); b.append(p); } else { const dot = make('i', 'tm-dot'); dot.style.background = TM_COL[d.taken] || '#5c5a54'; b.append(dot); }
     b.append(make('span', null, d.name));
     b.title = String(d.effect || '').split(' / ').filter(Boolean).join('\n') || d.name;
     b.setAttribute('aria-label', d.name + ', ' + TM_SET[d.taken] + '. Show on the map');
@@ -649,6 +267,7 @@ dash.draw('tree_picks', (box) => {
 
 // controls
 function tmSync() {
+  document.querySelectorAll('#sec-treemap').forEach((x) => x.classList.toggle('tm-isrec', TM.plan === 'rec'));
   document.querySelectorAll('[data-tmplan]').forEach((x) => { const on = x.dataset.tmplan === TM.plan; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   document.querySelectorAll('[data-tmshow]').forEach((x) => { const on = x.dataset.tmshow === TM.show; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   document.querySelectorAll('[data-tmview]').forEach((x) => { const on = x.dataset.tmview === TM.view; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
@@ -689,7 +308,11 @@ document.querySelectorAll('[data-tmview]').forEach((b) => {
 document.querySelectorAll('[data-tmcmd]').forEach((b) => b.addEventListener('click', () => { TM.cmd = b.dataset.tmcmd; tmDraw(); }));
 const tmFind = document.getElementById('tm-find');
 if (tmFind) {
-  tmFind.addEventListener('input', () => { TM.q = tmFind.value; tmDraw(); dash.draw('tm_find_msg'); });
+  let wait = 0;
+  tmFind.addEventListener('input', () => {
+    TM.q = tmFind.value; tmDraw(); dash.draw('tm_find_msg');
+    clearTimeout(wait); wait = setTimeout(() => { TM.cmd = tmWords().length ? 'find' : 'fit'; tmDraw(); }, 450); // go to the matches once the typing stops
+  });
   tmFind.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); TM.cmd = 'find'; tmDraw(); } });
 }
 

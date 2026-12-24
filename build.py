@@ -5,7 +5,7 @@ several <script> tags, a function in a later file is not yet defined when an ear
 import os
 ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan', 'setup', 'qol', 'extras']
 # more.js loads after main.js and only registers its own drawings, calling main.js's functions (main.js never calls into it)
-BUNDLES = [('main.js', ORDER), ('more.js', ['more', 'refresh'])]
+BUNDLES = [('main.js', ORDER), ('more.js', ['more', 'refresh', 'treemap'])]
 here = os.path.dirname(os.path.abspath(__file__))
 for _name, _order in BUNDLES:
   out = '\n'.join('/* ===== src/%s.js ===== */\n' % n + open(os.path.join(here, 'src', n + '.js'), encoding='utf-8').read() for n in _order)
