@@ -284,7 +284,7 @@ dash.draw('changes', (box) => {
       if (h.length >= 2) {
         const p0 = h[h.length - 2], p1 = h[h.length - 1];
         const pct = (x, y) => (x && y ? ((y / x - 1) * 100) : null);
-        const bits = [['Boss DPS', pct(p0.sus_dps, p1.sus_dps)], ['EHP', pct(p0.ehp, p1.ehp)], ['Largest physical hit', pct(p0.phys, p1.phys)]].filter((b) => b[1] != null);
+        const bits = [['Boss DPS', pct(p0.sus_dps, p1.sus_dps)], ['EHP', pct(p0.ehp, p1.ehp)], ['Biggest physical hit', pct(p0.phys, p1.phys)]].filter((b) => b[1] != null);
         if (bits.length) {
           const line = make('p', 'nj-chnums');
           bits.forEach((b, i) => { if (i) line.append(' \u00b7 '); line.append(b[0] + ' '); line.append(make('b', b[1] >= 0 ? 'pg-good' : 'pg-bad', (b[1] >= 0 ? '+' : '') + b[1].toFixed(1) + '%')); });

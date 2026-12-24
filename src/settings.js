@@ -176,7 +176,7 @@ dash.draw('budget_sent', (el) => {
   const list = rankTiers();
   if (!list) { el.textContent = '\u2014'; return; }
   const bud = budgetDiv(), saved = savedBudget();
-  const head = 'Budget: ' + fmtDiv(bud) + ' divines' + (saved ? '.' : ' (the figure you gave earlier; change it in Settings).');
+  const head = 'Budget: ' + fmtDiv(bud) + ' divines' + (saved ? '.' : ', until you say what you have.');
   const priced = list.filter((t) => t.price && t.fits);
   if (!priced.length) {
     el.textContent = head + ' Open a search, then type its top price here to rank these by gain per divine.';
@@ -236,7 +236,7 @@ dash.draw('tiers_note', (el) => {
   const built = rows && rows[0] ? Number(rows[0].built_for) : 0;
   const bud = budgetDiv();
   if (!built) { el.textContent = ''; return; }
-  el.textContent = built === bud ? '' : 'Built for ' + fmtDiv(built) + ' div; the links are capped at your ' + fmtDiv(bud) + ' div.';
+  el.textContent = built === bud ? '' : 'Built for ' + fmtDiv(built) + ' div; the links are capped at ' + fmtDiv(bud) + ' div.';
 });
 
 

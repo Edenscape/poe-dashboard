@@ -452,8 +452,8 @@ function buildHome(box) {
     if (full || hasNums) {
       const st = make('div', 'nj-cstats');
       const bossFirst = !full || c.dps_boss != null; // the same sustainable boss number the character's Overview leads with
-      [[bossFirst ? 'DPS' : 'Map DPS', !full ? c.sus_dps : bossFirst ? c.dps_boss : c.dps_map], ['EHP', c.ehp], ['Life', c.life]].forEach(([k, v]) => {
-        const cell = make('div', 'nj-cs'); if (k === 'DPS') cell.title = 'Sustainable damage per second in a Pinnacle boss fight, from the analysis';
+      [[bossFirst ? 'DPS' : 'Map DPS', bossFirst ? bossNow(c.id, full ? c.dps_boss : c.sus_dps) : c.dps_map], ['EHP', c.ehp], ['Life', c.life]].forEach(([k, v]) => {
+        const cell = make('div', 'nj-cs'); if (k === 'DPS') cell.title = 'Sustainable damage per second in a Pinnacle boss fight, with your config changes';
         // a million or more does not fit the card's small box: show 1.83M, with the exact figure on hover
         const big = v != null && Math.abs(v) >= 1e6;
         const num = make('b', null, v != null ? (big ? d3.format('.3~s')(v).replace('G', 'B') : fmtInt(v)) : '\u2014');

@@ -3,8 +3,8 @@
 //   base {dps, ehp, phys_max_hit}, config_used (the analysed settings, whole), unset {var: value once its override is removed},
 //   toggles [{var, value, label, dps, ehp, phys_max_hit, gains}], flat [vars that move nothing],
 //   pairs [i, j, dps, ehp, phys] (how far two toggles together land from their product), presets [{name, note, set}]
-function whatifOf(uploads, maindoc) {
-  const id = activeChar();
+function whatifOf(uploads, maindoc, who) {
+  const id = who === undefined ? activeChar() : who === 'main' ? null : who;
   const m = !id ? (maindoc && maindoc[0]) || {} : (charRows(uploads) || []).find((x) => x.id === id);
   if (!m) return { a: {}, cfg: {} };
   const a = asObj(m.analysis) || {}, W = a.whatif || (a.detail && a.detail.whatif) || null;
@@ -68,8 +68,10 @@ function scenModel(W, base, cfg) {
 }
 // what a Pinnacle fight does not hold: the boss number is measured with these, so it is worked out with them too
 const BOSS_SET = { enemyIsBoss: 'Pinnacle', bannerPlanted: false };
-function scenarioOf(uploads, maindoc, live) {
-  const C = whatifOf(uploads, maindoc), W = C.W, base = C.base || {};
+// the boss DPS with the config changes in, for any character: the home card and Gear show the same number as Overview
+function bossNow(id, was) { try { const s = scenarioOf(rowsOf('uploads') || [], rowsOf('maindoc') || [], null, id || 'main'); return s.now.boss || was; } catch (e) { return was; } }
+function scenarioOf(uploads, maindoc, live, who) {
+  const C = whatifOf(uploads, maindoc, who), W = C.W, base = C.base || {};
   const cfg = live && live.id === C.id ? cfgOf(live.json) : C.cfg;
   const k = (C.a && C.a.detail && C.a.detail.kpis) || {};
   const now = { sheet: W && W.base ? W.base.dps : k.sheet_dps, map_ehp: W && W.base ? W.base.ehp : null, phys: W && W.base ? W.base.phys_max_hit : null, boss: k.sustainable_dps, boss_ehp: k.ehp };
@@ -124,7 +126,7 @@ function scenText(S) {
 }
 dash.draw('scen_note', (el) => {
   const t = scenText(scenRow());
-  el.replaceChildren(); if (t) el.append(sy('cfg'), make('span', null, t)); el.classList.toggle('pg-on', !!t);
+  el.replaceChildren(); if (t) el.append(sy('cfg'), make('span', null, t)); el.classList.toggle('pg-on', !!t); el.classList.toggle('calm', !/leave|leaves out/.test(t));
 });
 // what each measured toggle does, shown beside it on the Config tab
 function toggleEffects() {

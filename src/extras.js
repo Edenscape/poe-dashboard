@@ -11,20 +11,21 @@ function gotList() {
   const v = charSet().got;
   return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
 }
-function isGot(d) { const k = gotKey(d); return !!k && gotList().indexOf(k) >= 0; }
+function isGot(d) { const k = gotKey(d); return !!k && (gotList().indexOf(k) >= 0 || (!gotLocal && !!doneMap()[doneKey(d)])); }
+function tickDraws() { ['do_next', 'badge_upgrades', 'upg_body', 'tree_ups', 'gear_ups', 'budget_pick', 'simple_view', 'sv_gear', 'sv_tree'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }
 async function toggleGot(d) {
   const k = gotKey(d); if (!k) return;
-  const cur = gotList().slice(), i = cur.indexOf(k);
-  if (i >= 0) cur.splice(i, 1); else cur.push(k);
+  const was = isGot(d), i = was ? 0 : -1, cur = gotList().filter((x) => x !== k), dn = Object.assign({}, doneMap());
+  if (was) delete dn[doneKey(d)]; else cur.push(k);
   gotLocal = { key: charKey(), list: cur };
-  ['upg_body', 'tree_ups', 'budget_pick'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+  tickDraws();
   toast(i >= 0 ? 'Back on the list: ' + d.upgrade : 'Ticked off: ' + d.upgrade + '. It drops out of the budget plan.');
-  try { await saveChar({ got: cur.length ? cur : null }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
+  try { await saveChar({ got: cur.length ? cur : null, done: Object.keys(dn).length ? dn : null }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
   gotLocal = null;
 }
 function gotBtn(d) {
   const on = isGot(d);
-  const b = make('button', 'nj-gotbtn' + (on ? ' on' : ''), on ? '\u2713 Got it' : 'Got it'); b.type = 'button';
+  const b = make('button', 'nj-gotbtn' + (on ? ' on' : ''), on ? '\u2713 Done' : 'Done'); b.type = 'button';
   b.setAttribute('aria-pressed', on ? 'true' : 'false');
   b.title = on ? 'Ticked off. Press to put it back on the list.' : 'Tick this off once you have bought or done it';
   b.addEventListener('click', () => toggleGot(d));
@@ -74,8 +75,8 @@ dash.draw('budget_pick', (el) => {
   if (!P) { el.textContent = '\u2014'; return; }
   if (!P.free.length && !P.pick.length) { el.append(make('p', 'pg-note', 'Nothing with both a measured gain and a cost is left to buy within ' + fmtD(P.bud) + ' div.')); return; }
   const sum = (a, k) => a.reduce((s, p) => s + p[k], 0);
-  const all = P.free.concat(P.pick);
-  { const t = make('div', 'gts'); if (sum(all, 'dps')) t.append(gainTag(sum(all, 'dps'), 'DPS', '\u2248')); if (sum(all, 'ehp')) t.append(gainTag(sum(all, 'ehp'), 'EHP', '\u2248')); const c = make('span', 'gt gt-cost'); c.append(pic('Divine Orb', 'px-xs') || sy('coin'), 'about ' + fmtD(P.spent) + ' of ' + fmtD(P.bud) + ' div'); t.append(c); t.title = 'Each gain was measured on its own, so the total is a rough guide'; el.append(t); }
+  const all = P.free.concat(P.pick), on = all.filter((p) => p.d.fits !== 'boss' || focusKey() !== 'map'); // the total leaves out boss-only ones while mapping
+  { const t = make('div', 'gts'); if (sum(on, 'dps')) t.append(gainTag(sum(on, 'dps'), 'DPS', '\u2248')); if (sum(on, 'ehp')) t.append(gainTag(sum(on, 'ehp'), 'EHP', '\u2248')); const c = make('span', 'gt gt-cost'); c.append(pic('Divine Orb', 'px-xs') || sy('coin'), 'about ' + fmtD(P.spent) + ' of ' + fmtD(P.bud) + ' div'); t.append(c); t.title = 'Each gain was measured on its own, so the total is a rough guide'; el.append(t); }
   const ol = make('ol', 'nj-bplan');
   all.forEach((p) => {
     const li = make('li');
@@ -90,7 +91,7 @@ dash.draw('budget_pick', (el) => {
   const notes = [];
   if (P.skipped) notes.push(P.skipped + ' more fit the budget alone but not together with these, or are for a slot already picked');
   if (P.over) notes.push(P.over + ' cost more than the whole budget');
-  if (gotList().length) notes.push(gotList().length + ' ticked off as got');
+  const dn = (rowsOf('c_upgrades') || []).filter(isGot).length; if (dn) notes.push(dn + ' already done');
   if (notes.length) el.append(make('p', 'nj-setnote', notes.join('; ') + '. Change the budget in Settings.'));
 });
 

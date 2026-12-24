@@ -419,7 +419,7 @@ dash.draw('gems_body', (tb) => {
   tb.closest('table').classList.toggle('no-gain', !r.some((d) => d.gain_map != null || d.gain_boss != null || d.gain_ehp != null));
   // the Skills card above already shows every support you keep: this table lists only the changes worth making
   const rows = r.filter((d) => String(d.action || '').toLowerCase() !== 'keep');
-  if (!rows.length) { const tr = make('tr'), td = make('td', 'pg-note', 'Every support is worth keeping. The Skills card above shows what each one adds.'); td.colSpan = 8; tr.append(td); tb.append(tr); return; }
+  tb.closest('.nj-panel').classList.toggle('no-rows', !rows.length); // nothing to change: no empty table
   rows.forEach((d) => {
     const tr = make('tr', d.action === 'Swap' ? 'pg-hot' : d.action === 'Skip' ? 'pg-skip' : '');
     tr.append(make('td', null));
@@ -524,7 +524,7 @@ dash.draw('stats_panel', (el) => {
   const setWord = (c) => (c.weapon_set && Array.isArray(c.per_set) && c.per_set.length > 1 ? ' (weapon set ' + c.weapon_set + ')' : '');
   if (st && dx && it) line('Attributes', triple([[fmtInt(st.value), '#e0564f'], [fmtInt(dx.value), '#5bbf6a'], [fmtInt(it.value), '#5aa7e8']]), 'Strength needs ' + st.target + setWord(st) + ', Dexterity ' + dx.target + setWord(dx) + ', Intelligence ' + it.target + setWord(it) + '. Each weapon set only has to meet its own.');
   const pp = get('Passive points used');
-  if (pp) line('Passive points', txt(fmtInt(pp.value) + ' / ' + fmtInt(pp.target)));
+  if (pp && pp.target > 0) line('Passive points', txt(fmtInt(pp.value) + ' / ' + fmtInt(pp.target)));
   sec('Defensive');
   const rk = run && run[0];
   if (rk) {
@@ -555,7 +555,7 @@ dash.draw('stats_panel', (el) => {
     const ic = pic((rk && rk.main_skill) || '', 'px-m', 'swords', 'gem');
     const mid = make('div', 'nj-mmid');
     mid.append(make('div', 'nj-mname', (rk && rk.main_skill) || 'Main skill'), make('div', 'nj-msub', 'Boss DPS'));
-    const box = make('div', 'nj-mdps'); box.append(make('b', null, kfmt(s0.dps_map)), make('i'));
+    const box = make('div', 'nj-mdps'); box.append(make('b', null, kfmt(bossNow(activeChar(), s0.dps_map))), make('i'));
     card.append(ic, mid, box);
     el.append(card);
   }

@@ -176,7 +176,7 @@ const tbl = make('table', 'pg-tbl nj-tntbl');
 const hd = make('tr'); ['', 'Then', 'Now', 'Change'].forEach((t) => hd.append(make('th', t ? 'pg-num' : null, t)));
 const th = make('thead'); th.append(hd); tbl.append(th);
 const tb = make('tbody');
-[['Boss DPS', 'sus_dps'], ['Sheet DPS', 'sheet_dps'], ['EHP', 'ehp'], ['Life', 'life'], ['Largest physical hit', 'phys'], ['Level', 'level']].forEach(([t, key]) => {
+[['Boss DPS', 'sus_dps'], ['Sheet DPS', 'sheet_dps'], ['EHP', 'ehp'], ['Life', 'life'], ['Biggest physical hit', 'phys'], ['Level', 'level']].forEach(([t, key]) => {
 const a = then[key], b = now[key];
 if (typeof a !== 'number' && typeof b !== 'number') return;
 const tr = make('tr'); tr.append(make('td', 'pg-strong', t), make('td', 'pg-num', typeof a === 'number' ? fmtInt(a) : '\u2014'), make('td', 'pg-num', typeof b === 'number' ? fmtInt(b) : '\u2014'));

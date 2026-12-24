@@ -56,7 +56,7 @@ dash.draw('tree_ups', (box) => {
   if (typeof upRanked === 'function' && upRanked(box, true)) return; // sorted by DPS or EHP (more.js)
   const rows = r.filter((d) => isTreeUp(d) && !(hideDone() && (d.cost === 'Done' || d.cost === 'Skip')));
   if (!rows.length) { box.append(make('p', 'pg-note', 'No passive tree changes left to make.')); return; }
-  rows.forEach((d) => box.append(upCard(d, d.rank, { off: isGot(d) || d.cost === 'Skip' || d.cost === 'Done', actions: (a) => { if (d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep') a.append(gotBtn(d)); } })));
+  rows.forEach((d, i) => box.append(upCard(d, i + 1, { off: isGot(d) || d.cost === 'Skip' || d.cost === 'Done', actions: (a) => { if (d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep') a.append(gotBtn(d)); } })));
 });
 // a character's gear: read from its saved build code (as the home page's basic view does), flagged from its upgrade list
 function addedGear(box) {
@@ -81,10 +81,10 @@ function addedGear(box) {
   Object.keys(items).forEach((k) => {
     const it = items[k], sl = words(it.slot);
     const word = sl.split(' ')[0];
-    const hit = up.filter((u) => u.slot && (words(u.slot) === sl || (!/^ring|^weapon/.test(sl) && words(u.slot).indexOf(word) >= 0) || (/^weapon/.test(sl) && /weapon(?! \d)/.test(words(u.slot)))));
+    const hit = up.filter((u) => u.slot && (words(u.slot) === sl || (!/^ring|^weapon|\d$/.test(sl) && words(u.slot).indexOf(word) >= 0) || (/^weapon/.test(sl) && /weapon(?! \d)/.test(words(u.slot)))));
     const todo = hit.find((u) => !DONE_COST[u.cost] && u.cost !== 'Done');
     const keep = hit.find((u) => DONE_COST[u.cost]);
-    if (todo) { it.flag = todo.upgrade + (todo.gain_map != null ? ': ' + signPct(todo.gain_map) + ' DPS' + (todo.gain_ehp != null ? ', ' + signPct(todo.gain_ehp) + ' EHP' : '') : '') + '. See Upgrade next.'; it.priority = todo.do_now ? 'High' : 'Low'; }
+    if (todo) { it.flag = todo.upgrade + (todo.gain_map != null ? ': ' + signPct(todo.gain_map) + ' DPS' + (todo.gain_ehp != null ? ', ' + signPct(todo.gain_ehp) + ' EHP' : '') : '') + '.'; it.priority = todo.do_now ? 'High' : 'Low'; }
     else if (keep) { it.flag = keep.upgrade + '.'; it.priority = 'Keep'; }
   });
   renderGear(box, items, up, GS.main, HANDS_UP, Object.keys(items).filter((k) => /^jewel/.test(k)), () => dash.draw('gear_cards'));

@@ -4,12 +4,14 @@ const byRank = (a, b) => Number(a.rank) - Number(b.rank);
 /* Upgrade checklist: steps the player ticks as done are saved with this character's settings, just for them. */
 function doneKey(d) { return String(d.rank) + ':' + String(d.upgrade || '').slice(0, 60); }
 function doneMap() { const v = charSet().done; return v && typeof v === 'object' ? v : {}; }
-function isDone(d) { return !!doneMap()[doneKey(d)]; }
+// Done here and Done on the Upgrades tab are one tick, though they were saved in two places (settings: done and got)
+function isDone(d) { return !!doneMap()[doneKey(d)] || isGot(d); }
 async function setDone(d, on) {
   const cur = Object.assign({}, doneMap());
   if (on) cur[doneKey(d)] = new Date().toISOString(); else delete cur[doneKey(d)];
-  await saveChar({ done: Object.keys(cur).length ? cur : null });
-  ['do_next', 'badge_upgrades'].forEach((n) => dash.draw(n));
+  const got = gotList().filter((k) => on || k !== gotKey(d));
+  await saveChar({ done: Object.keys(cur).length ? cur : null, got: got.length ? got : null });
+  tickDraws();
 }
 function openUpgrades(tree) {
   const r = rowsOf('c_upgrades');
@@ -228,6 +230,7 @@ dash.draw('rm_sent', (el) => {
   if (!r[0]) { el.textContent = 'This character has no measured upgrade steps yet. Press Analyse to measure them.'; return; }
   const s = r[0], w = 'step=';
   const b = (t, f) => { const x = make('b', null, t); x.dataset.source = 'roadmap_sum'; x.dataset.field = f; x.dataset.row = '0'; return x; };
+  if (!savedBudget()) { el.textContent = 'Say what you can spend, then open a step\u2019s trade search and type its cheapest listing into Best buys.'; return; }
   // nothing priced yet: say what to do instead of a plan that reads 0 div and 0.0%
   if (s.unpriced && !s.steps_reached && !s.spent) {
     el.append(s.unpriced === 1 ? 'The gear step below needs a price before it can be planned. ' : 'The ' + s.unpriced + ' gear steps below need a price before they can be planned. ',
@@ -452,7 +455,7 @@ dash.draw('glance_find', (el) => {
   const d = el.closest('details');
   if (d) d.hidden = !el.children.length;
 });
-const ATT_SHORT = { 'Largest physical hit survived': 'Physical max hit', 'Net life regeneration per second': 'Net life regen', 'Unselected quest rewards': 'Quest rewards unpicked', 'Strength (weapon set 1)': 'Strength', 'Intelligence (weapon set 3)': 'Intelligence' };
+const ATT_SHORT = { 'Largest physical hit survived': 'Biggest physical hit', 'Net life regeneration per second': 'Net life regen', 'Unselected quest rewards': 'Quest rewards unpicked', 'Strength (weapon set 1)': 'Strength', 'Intelligence (weapon set 3)': 'Intelligence' };
 dash.draw('glance_att', (el) => {
   const ck = rowsOf('c_checks') || [], bs = rowsOf('c_bosses') || [];
   el.replaceChildren();
@@ -522,9 +525,9 @@ dash.draw('progress', (box) => {
   box.replaceChildren();
   const h = historyOf(charDoc());
   if (!h.length) { box.append(make('p', 'pg-note', 'Analyse this character to start tracking its progress.')); return; }
-  if (h.length < 2) { box.append(make('p', 'pg-note', 'One analysis so far. After the next one, this shows how boss DPS, EHP and your largest physical hit have moved.')); }
+  if (h.length < 2) { box.append(make('p', 'pg-note', 'One analysis so far. After the next one, this shows how boss DPS, EHP and your biggest physical hit have moved.')); }
   const when = (iso) => { try { return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
-  [['Boss DPS', 'sus_dps'], ['EHP', 'ehp'], ['Largest physical hit', 'phys']].forEach(([label, key]) => {
+  [['Boss DPS', 'sus_dps'], ['EHP', 'ehp'], ['Biggest physical hit', 'phys']].forEach(([label, key]) => {
     const pts = h.filter((p) => typeof p[key] === 'number');
     if (!pts.length) return;
     const vals = pts.map((p) => p[key]), first = vals[0], last = vals[vals.length - 1];

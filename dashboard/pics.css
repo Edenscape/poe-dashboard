@@ -139,7 +139,7 @@
 .pg-rl { display: flex; align-items: center; gap: 8px; min-width: 0; } .pg-rl > .sy { width: 15px; height: 15px; }
 .try-row { grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: center; } .try-row input { margin-top: 0; }
 .try-gem { grid-template-columns: 30px minmax(0, 1fr) 92px; }
-.try-grid { gap: 0 14px; } .try-grid > .nj-col { gap: 0; }
+.try-grid { gap: 0 14px; } .try-grid > .nj-col { gap: 14px; }
 .cfg-ch { display: flex; align-items: center; gap: 7px; } .cfg-ch .sy { width: 16px; height: 16px; color: var(--accent); }
 
 /* skills */
