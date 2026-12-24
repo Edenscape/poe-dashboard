@@ -1,7 +1,7 @@
 {
- "version": "2026.12.25.4",
+ "version": "2026.12.25.5",
  "date": "25 Dec 2026",
- "notes": "Items you copy in game now go straight in Your item on the Crafting page, with the full plan ready when you tab back. Following a plan step by step? Copying the item after each orb records the step. Free slots are filled first: before an alloy or Perfect Essence, before reforging other mods, and before you sell. The scroll wheel zooms the trees.",
+ "notes": "Items you copy in game now go straight in Your item on the Crafting page, with the full plan ready when you tab back. Following a plan step by step? Copying the item after each orb records the step. Free slots are filled first: before an alloy or Perfect Essence, before reforging other mods, and before you sell. The scroll wheel zooms the trees, and a wide window gets a layout made for it: buttons and tabs on the left, pages at full width.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
