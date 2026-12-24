@@ -34,6 +34,21 @@ function upMore(key, rows, n, redraw) {
   const b = make('button', 'pg-btn up-morebtn', all ? 'Show fewer' : 'Show ' + (rows.length - n) + ' more'); b.type = 'button'; b.setAttribute('aria-expanded', String(all));
   b.addEventListener('click', () => { MORE[key] = !all; redraw(); }); return [all ? rows : rows.slice(0, n), b];
 }
+// what has been ticked off, with a way to undo it
+function doneList(box, tk) {
+  const all = rowsOf('c_upgrades') || [], ticked = all.filter((d) => isDone(d) && isTreeUp(d) === tk).sort(byRank);
+  if (ticked.length) {
+    const f = document.createElement('details'); f.className = 'nj-donelist';
+    const sm = document.createElement('summary'); sm.textContent = ticked.length + ' done';
+    f.append(sm);
+    ticked.forEach((d) => {
+      const row = make('div', 'nj-donerow'); const u = make('button', 'pg-btn', 'Undo'); u.type = 'button';
+      u.addEventListener('click', () => { u.disabled = true; setDone(d, false); });
+      row.append(make('span', null, '\u2713 ' + d.upgrade), u); f.append(row);
+    });
+    box.append(f);
+  }
+}
 dash.draw('do_next', (box) => {
   box.replaceChildren();
   if (dash.data('c_upgrades').status === 'error') { box.append(make('span', 'pg-err', 'The upgrade list did not load.')); return; }
@@ -50,19 +65,7 @@ dash.draw('do_next', (box) => {
     } }));
   });
   if (mb) box.append(mb);
-  // what has been ticked off, with a way to undo it
-  const all = rowsOf('c_upgrades') || [], ticked = all.filter((d) => isDone(d) && isTreeUp(d) === tk).sort(byRank);
-  if (ticked.length) {
-    const f = document.createElement('details'); f.className = 'nj-donelist';
-    const sm = document.createElement('summary'); sm.textContent = ticked.length + ' done';
-    f.append(sm);
-    ticked.forEach((d) => {
-      const row = make('div', 'nj-donerow'); const u = make('button', 'pg-btn', 'Undo'); u.type = 'button';
-      u.addEventListener('click', () => { u.disabled = true; setDone(d, false); });
-      row.append(make('span', null, '\u2713 ' + d.upgrade), u); f.append(row);
-    });
-    box.append(f);
-  }
+  doneList(box, tk);
 });
 document.querySelectorAll('#go-upgrades').forEach((b) => b.addEventListener('click', () => selectTab('upgrades')));
 

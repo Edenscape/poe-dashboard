@@ -175,6 +175,9 @@
       <div class="pg-kd"><button type="button" class="term" data-term="ehp">EHP</button> <b data-draw="num" data-fmt="int" data-source="c_live" data-field="ehp" data-row="0">—</b></div>
       <div class="kl-was" data-draw="live_was" data-k="ehp" data-source="c_live"></div>
     </div>
+    <div class="pg-card nj-stat" id="kpi-es" data-embeddable data-draw="kpi_pool" data-k="es" data-source="c_meta">—</div>
+    <div class="pg-card nj-stat" id="kpi-ward" data-embeddable data-draw="kpi_pool" data-k="ward" data-source="c_meta">—</div>
+    <div class="pg-card nj-stat" id="kpi-mana" data-embeddable data-draw="kpi_pool" data-k="mana" data-source="c_meta">—</div>
     <div class="pg-card nj-stat" id="kpi-weak" data-embeddable data-draw="kpi_weak" data-source="c_defence">—</div>
     <div class="pg-card nj-stat" id="kpi-spirit" data-embeddable data-draw="kpi_spirit" data-source="c_skills settings">—</div>
   </section>
@@ -275,6 +278,10 @@
   </div>
 </div>
   <div class="nj-tab" data-tab="upgrades" role="tabpanel" hidden>
+  <div class="sv-upt">
+    <div class="ba" data-draw="bud_ask" data-source="budget c_meta"></div>
+    <div class="nj-duo" data-draw="sv_ups" data-source="settings c_upgrades uniq_prices lineage_prices budget"></div>
+  </div>
   <div class="nj-panel up-bar" id="up-bar">
     <div class="nj-fswitch" role="group" aria-label="Sort upgrades by" data-draw="up_sort" data-source="settings">—</div>
     

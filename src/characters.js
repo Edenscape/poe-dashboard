@@ -137,6 +137,7 @@ function parseProfile(xml) {
   const build = doc.querySelector('Build');
   if (!build) throw new Error('No build found in that code.');
   const P = { cls: build.getAttribute('className') || '', asc: build.getAttribute('ascendClassName') || '', level: parseInt(build.getAttribute('level'), 10) || null, items: {}, groups: [], nodes: 0, mainSkill: '', config: {}, gemNames: [] };
+  P.stats = {}; build.querySelectorAll('PlayerStat').forEach((e) => { P.stats[e.getAttribute('stat')] = Number(e.getAttribute('value')); });
   const cfgEl = doc.querySelector('Config');
   if (cfgEl) {
     const sets = Array.from(cfgEl.querySelectorAll(':scope > ConfigSet'));

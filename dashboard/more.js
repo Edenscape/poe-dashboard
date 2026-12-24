@@ -419,8 +419,8 @@ box.append(go); el.append(box);
 });
 
 let svPeek = false, svLocal = null;
-function svSimple() { if (svPeek) return false; const v = svLocal || settingsNow().view; return v === 'simple' || (v !== 'full' && !ownerView(true)); }
-const SV_TABS = ['overview', 'skills', 'tree'];
+function svSimple() { if (svPeek) return false; const v = svLocal || settingsNow().view; return v === 'simple'; }
+const SV_TABS = ['overview', 'upgrades', 'skills', 'tree'];
 const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;
 let svWas = null;
 function svApply() {
@@ -432,7 +432,7 @@ if (on || svWas) { TM.plan = on ? 'rec' : 'cur'; TM.show = 'all'; TM.q = ''; tmS
 svWas = on; SV_DRAWS.forEach((n) => dash.draw(n));
 }
 }
-const SV_DRAWS = ['simple_view', 'sv_gear', 'sv_tree', 'view_switch'];
+const SV_DRAWS = ['simple_view', 'sv_gear', 'sv_tree', 'sv_ups', 'view_switch'];
 function svTab(id, jump) {
 if (VIEW === 'char' && svSimple()) {
 const el = jump && document.getElementById(jump);
@@ -462,6 +462,9 @@ boss: ['Boss DPS', 'The damage you can really keep up in a long boss fight. It l
 sheet: ['Sheet DPS', 'What Path of Building shows with every buff in the build switched on at once. It is usually higher than what you get in a fight, so use it only to compare.'],
 ehp: ['EHP', 'Effective hit points: roughly how much damage it takes to kill you, counting life, armour, evasion and resistances. Higher is safer.'],
 hit: ['Biggest hit you survive', 'The largest single hit of that type you live through from full life. If a boss slam is bigger than this, you die in one go.'],
+es: ['Energy shield', 'A second pool on top of life. Hits take it first, and it recharges by itself once you have not been hit for a moment.'],
+ward: ['Runic Ward', 'Your last line of defence. A hit that would kill you leaves you on 1 life instead, and your ward takes the rest.'],
+mana: ['Mana', 'What your skills cost to use. If it runs out, you cannot use them until it comes back.'],
 spirit: ['Spirit', 'The pool that keeps auras and other always-on buffs running. If they need more than you have, one of them will not start.'],
 div: ['div', 'Divine Orbs, the currency most good items are priced in. \u201cUp to 30 div\u201d is the most the trade search will show, not the item\u2019s price.'],
 points: ['Points', 'Passive tree points. You get one for each level, and swapping one out costs gold.'],
@@ -499,17 +502,44 @@ if (d.gain_map == null && d.gain_ehp == null) card.querySelectorAll('.gt-zero').
 list.append(card);
 });
 }
-function svSide(box, tree, title, none, more) {
-box.replaceChildren(); if (!svSimple()) return;
+function svSide(box, tree, title, none, more, full) {
+if (!full) box.replaceChildren(); if (!svSimple()) return;
 const all = openUpgrades(tree); if (!all) return;
-const [rows, mb] = upMore('side' + tree, all.filter((d) => !isGot(d)), 3, () => dash.draw(tree ? 'sv_tree' : 'sv_gear')), s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
-h.append(sy('up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); b.append(l); if (mb) b.append(mb); box.append(s);
+const [rows, mb] = upMore((full ? 'svu' : 'side') + tree, all, full ? 5 : 3, () => dash.draw(full ? 'sv_ups' : tree ? 'sv_tree' : 'sv_gear')), s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
+h.append(sy(full ? (tree ? 'tree' : 'swords') : 'up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); b.append(l); if (mb) b.append(mb); if (full) doneList(b, tree); box.append(s);
 }
-dash.draw('sv_gear', (box) => svSide(box, false, 'What to change', 'Nothing here needs changing right now.'));
-dash.draw('sv_tree', (box) => svSide(box, true, 'Passives to change', 'No passives to change right now.', (a, d) => {
+const svShow = (a, d) => {
 const ids = d.nodes && d.nodes.add || []; if (!ids.length) return;
-const b = make('button', 'pg-btn upc-link'); b.type = 'button'; b.append(sy('tree'), 'Show me'); b.addEventListener('click', () => tmGoTo(Number(ids[ids.length - 1]), false)); a.append(b);
-}));
+const b = make('button', 'pg-btn upc-link'); b.type = 'button'; b.append(sy('tree'), 'Show me'); b.addEventListener('click', () => { if (svOn() !== 'tree') selectTab('tree'); tmGoTo(Number(ids[ids.length - 1]), false); }); a.append(b);
+};
+dash.draw('sv_gear', (box) => svSide(box, false, 'What to change', 'Nothing here needs changing right now.'));
+dash.draw('sv_tree', (box) => svSide(box, true, 'Passives to change', 'No passives to change right now.', svShow));
+dash.draw('sv_ups', (box) => {
+box.replaceChildren();
+svSide(box, false, 'Gear and gems', 'Nothing left to buy or swap.', null, true);
+svSide(box, true, 'Passive tree', 'No passives to change right now.', svShow, true);
+});
+const POOLS = [['es', 'es', 'Energy shield'], ['ward', 'ward', 'Runic Ward'], ['mana', 'drop', 'Mana']];
+const poolWait = {};
+function pools() {
+const M = metaRow(); if (!M || !M.code) return null;
+const c = profileCache[M.id];
+if (!c || c.code !== M.code) {
+if (poolWait[M.id] !== M.code) { poolWait[M.id] = M.code; const id = M.id, code = M.code; decodeBuild(code).then((x) => { profileCache[id] = { code, P: parseProfile(x) }; }).catch((e) => { profileCache[id] = { code, err: (e && e.message) || 'unknown error' }; }).then(() => { ['kpi_pool', 'simple_view'].forEach((n) => dash.draw(n)); }); }
+return null;
+}
+const s = (c.P && c.P.stats) || {}, v = (k) => (isFinite(s[k]) ? s[k] : null);
+return { es: v('EnergyShield'), ward: v('Ward'), mana: v('Mana'), esR: v('EnergyShieldRegenRecovery'), wardR: v('WardRegenRecovery'), manaR: v('ManaRegenRecovery') };
+}
+function poolSub(k, p) {
+if (p[k] == null) return 'Not in this build code';
+if (!p[k]) return 'None on this build';
+const r = p[k + 'R']; return r ? Math.round(r * 10) / 10 + ' back per second' : k === 'es' ? 'On top of your life' : 'No regeneration';
+}
+dash.draw('kpi_pool', (el) => {
+const x = POOLS.find((q) => q[0] === el.dataset.k), p = pools(), h = make('div', 'pg-kl'); h.append(sy(x[1]), termBtn(x[0], x[2]));
+el.replaceChildren(h, make('div', 'pg-kn', !p || p[x[0]] == null ? '\u2014' : fmtInt(p[x[0]])), make('div', 'pg-kd', p ? poolSub(x[0], p) : ''));
+});
 dash.draw('simple_view', (box) => {
 box.replaceChildren();
 if (!svSimple()) return;
@@ -522,16 +552,19 @@ const basic = !!whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []).a.bas
 if (n(boss)) stat('swords', 'boss', 'Boss DPS', boss, 'How fast you kill bosses'); else stat('swords', 'sheet', 'Sheet DPS', sheet, 'Path of Building\u2019s number. The deep analysis works out your real boss damage');
 if (basic && !n(sheet)) { const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy('swords'), termBtn('dps', 'DPS')); c.append(h, make('div', 'sv-n', '\u2014'), make('p', null, 'Not in this build code. The deep analysis works it out')); stats.append(c); }
 stat('shield', 'ehp', 'EHP', now.ehp || R.ehp, 'How much damage you can take');
+const pl = pools();
+if (pl) POOLS.forEach(([k, sym, label]) => { const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy(sym), termBtn(k, label)); c.append(h, make('div', 'sv-n', pl[k] == null ? '\u2014' : fmtInt(pl[k])), make('p', null, poolSub(k, pl))); stats.append(c); });
 const df = (rowsOf('c_defence') || []).filter((d) => n(d.max_map)).sort((a, b) => a.max_map - b.max_map)[0];
 if (df) stat('burst', 'hit', 'Biggest ' + String(df.type).toLowerCase() + ' hit', df.max_map, 'Your weak spot: a bigger ' + String(df.type).toLowerCase() + ' hit kills you');
 if (stats.children.length) box.append(stats);
 
 const panel = (sym, title, sub) => { const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy(sym), title); if (sub) b.append(make('p', 'pg-sub', sub)); s.append(h, b); box.append(s); return b; };
-const [next, mb] = upMore('simple', openUpgrades(false).concat(openUpgrades(true)).filter((d) => !isGot(d)).sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || byRank(a, b)), 3, () => dash.draw('simple_view'));
+const todo = openUpgrades(false).concat(openUpgrades(true)).filter((d) => !isGot(d)).sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || byRank(a, b)), next = todo.slice(0, 3);
 const nb = panel('up', 'Do these next', next.length ? 'In this order. Press Done when you have, and the next one moves up.' : '');
 if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The basic check found nothing urgent. The deep analysis above finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
 const list = make('div', 'nj-nextlist'); nb.append(list);
-svCards(list, next); if (mb) nb.append(mb);
+svCards(list, next);
+if (todo.length > 3) { const b = make('button', 'pg-btn up-morebtn', 'See all ' + todo.length + ' upgrades'); b.type = 'button'; b.addEventListener('click', () => selectTab('upgrades')); nb.append(b); }
 
 const ord = { bad: 0, warn: 1 }, bad = (rowsOf('c_checks') || []).filter((c) => c.status in ord).sort((a, b) => ord[a.status] - ord[b.status]);
 const fb = panel(bad.length ? 'warn' : 'ok', bad.length ? 'Weak spots' : 'No weak spots found', bad.length ? '' : 'Every check on this build passes.');
@@ -544,7 +577,7 @@ p.append(h, make('p', null, why ? why[1] : firstSentence(c.note || ''))); fb.app
 if (bad.length > 4) fb.append(make('p', 'pg-note', (bad.length - 4) + ' more under Details.'));
 
 const foot = make('div', 'sv-foot'), all = make('button', 'pg-btn', 'Show details'); all.type = 'button'; all.addEventListener('click', () => svSet('full'));
-foot.append(termList(), all, make('span', 'pg-note', 'Every upgrade, your gear, skills and passive tree, and a page to try changes.')); box.append(foot);
+foot.append(termList(), all, make('span', 'pg-note', 'The numbers behind every upgrade, all settings, and a page to try changes.')); box.append(foot);
 });
 dash.onData(svApply);
 

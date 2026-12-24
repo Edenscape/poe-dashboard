@@ -327,7 +327,7 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
 .nj-stat::before { content: ""; position: absolute; left: 17px; top: 0; width: 26px; height: 3px; border-radius: 0 0 4px 4px; background: var(--k); box-shadow: 0 0 14px var(--k); }
 .nj-stat:hover { transform: translateY(-2px); border-color: var(--line-strong); }
 .pg-kpis .nj-stat:nth-child(1) { --k: var(--acc); } .pg-kpis .nj-stat:nth-child(2) { --k: #60a5fa; } .pg-kpis .nj-stat:nth-child(3) { --k: #f87171; }
-.pg-kpis .nj-stat:nth-child(4) { --k: #f2b84b; } .pg-kpis .nj-stat:nth-child(5) { --k: #a78bfa; } .pg-kpis .nj-stat:nth-child(6) { --k: #22d3ee; }
+.pg-kpis #kpi-es { --k: #67e8f9; } .pg-kpis #kpi-ward { --k: #d6b36a; } .pg-kpis #kpi-mana { --k: #3b82f6; } .pg-kpis #kpi-weak { --k: #f2b84b; } .pg-kpis #kpi-spirit { --k: #a78bfa; }
 .pg-kl { margin: 4px 0 7px; font-size: 10.5px; font-weight: 600; letter-spacing: .11em; color: var(--fg-3); }
 .pg-kn { font-size: 29px; font-weight: 700; letter-spacing: -.025em; }
 .pg-kd { margin-top: 7px; font-size: 12.5px; color: var(--fg-3); }
@@ -1399,7 +1399,10 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .sv { display: none; }
 .sv-home .sv { display: grid; gap: 14px; margin-top: 14px; }
 .sv-on .nj-tab[data-tab="overview"], .sv-on .try-bar, .sv-on #scen-note, .sv-on .sv-hide { display: none !important; }
-.nj-nav.sv-nav [data-tab="upgrades"], .nj-nav.sv-nav [data-tab="try"], .nj-nav.sv-nav .nj-badge { display: none; }
+.nj-nav.sv-nav [data-tab="try"], .nj-nav.sv-nav .nj-badge { display: none; }
+/* upgrades: gear and gems beside the passive tree, and nothing else */
+.sv-upt { display: none; } .sv-on .sv-upt { display: grid; gap: 14px; padding-bottom: 80px; } .sv-on .nj-tab[data-tab="upgrades"] > :not(.sv-upt) { display: none !important; }
+.sv-upt a.upc-link ~ a.upc-link { display: none; } .sv-upt .nj-duo { margin: 0; }
 /* gear and skills: the picture of the gear, what to change beside it, then each skill with its supports */
 .sv-side { display: none; } .sv-on .sv-side { display: block; } .sv-side .nj-panel { margin: 0; }
 .sv-on #sec-res, .sv-on #sec-skills, .sv-on .gm-key, .sv-on .gm-tag, .sv-on .nj-share, .sv-on .nj-sfoot, .sv-on .nj-slvl { display: none; }
@@ -1477,3 +1480,5 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .gm .gm-cor .gm-t { color: #ff8a80; } .gm .gm-unr .gm-t { font-style: italic; }
 .nj-mods.gm li.gm-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin: 8px 0 2px; font-size: 11.5px; color: var(--fg-3); } .nj-mods.gm li.gm-types span { white-space: nowrap; flex: none; } .gm-types i { display: inline-block; width: 4px; height: 10px; margin-right: 5px; vertical-align: -1px; }
 .nj-sanct { color: #ffd977; font-weight: 700; } .nj-mirr { color: #8fd3ff; font-weight: 700; }
+/* eight headline cards in two rows of four, and Simple's six in two rows of three */
+@media (min-width: 761px) { .pg-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } .sv-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

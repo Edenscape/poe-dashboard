@@ -1,7 +1,7 @@
 {
- "version": "2026.12.24.5",
+ "version": "2026.12.24.6",
  "date": "24 Dec 2026",
- "notes": "Fixes for step by step crafting, the plan total and EHP after you tick upgrades off. Price boxes with a currency menu, a crafting budget in Simple, a full-window passive tree, sharper class pictures, and Conquerors mods shown apart from fractured ones.",
+ "notes": "Energy shield, Runic Ward and mana on the overview, an Upgrades tab in Simple, and the dashboard opens in Details unless you pick Simple.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
