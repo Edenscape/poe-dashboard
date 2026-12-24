@@ -9,7 +9,6 @@ const MARKUP = `
 <section class="panel" id="p-sort" hidden>
   <header><h2>Sort drops</h2><span class="row"><button class="btn small quiet" id="sort-again" type="button">Check again</button><button class="btn small quiet" id="sort-clear" type="button">Clear list</button><button class="btn small" id="sort-done" type="button">Done</button></span></header>
   <textarea id="sort-in" spellcheck="false" aria-label="Paste drops to sort" placeholder="Paste a drop here, then the next one"></textarea>
-  <label class="f inline" id="sort-pick">Check upgrades for <select id="sort-char" aria-label="Character to check upgrades for"></select></label>
   <p class="sub" id="sort-sub" role="status"></p>
   <div id="sort-list"></div>
 </section>
@@ -88,7 +87,6 @@ const MARKUP = `
 
   <div class="col" id="right">
     <section class="panel" id="p-triage">
-      <label class="f inline tri-pick" id="tri-pick">Playing now <select id="tri-char" aria-label="Character you are playing now"></select></label>
       <div id="triage"></div>
       <div id="verdict" tabindex="-1"></div>
       <details id="tri-why"><summary>How this was judged</summary><div id="tri-detail"></div></details>
@@ -219,7 +217,7 @@ Unrevealed Prefix Modifier (desecrated)
   /** Example items are built at random each time (see ENG.randomExample): these say which base, header lines and money to start from. */
   const EXAMPLE_SPECS = {"ring":{"label":"Ring","slug":"Rings","base":"Prismatic Ring","cls":"Rings","name":"Foe Loop","props":["Requires: Level 60"],"implicit":["+10% to all Elemental Resistances"],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":5,"value":8,"cur":0.5,"salv":0.2,"cap":150},"rarity":"Rare"},"amulet":{"label":"Amulet","slug":"Amulets","base":"Stellar Amulet","cls":"Amulets","name":"Doom Heart","props":[],"implicit":["+19 to Spirit"],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":10,"value":15,"cur":1,"salv":0.2,"cap":150},"rarity":"Rare"},"belt":{"label":"White belt","slug":"Belts","base":"Heavy Belt","cls":"Belts","name":"","rarity":"Normal","props":[],"implicit":["+(20-30)% increased Stun Threshold"],"ilvl":[78,84],"mods":[0,0],"targets":[2,3],"econ":{"budget":2,"value":4,"cur":0.05,"salv":0,"cap":60}},"unrevealed":{"label":"Unrevealed mod","slug":"Rings","base":"Prismatic Ring","cls":"Rings","name":"Foe Loop","props":[],"implicit":["+10% to all Elemental Resistances"],"ilvl":[78,84],"mods":[1,4],"unrevealed":"random","targets":[1,2],"econ":{"budget":5,"value":10,"cur":1,"salv":0.3,"cap":100},"rarity":"Rare"},"body":{"label":"Body armour","slug":"Body_Armours_str","base":"Warlord Cuirass","cls":"Body Armours","name":"Dread Carapace","props":["Armour: 812","Requires: Level 78, 117 Str"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":5,"value":8,"cur":0.5,"salv":0.2,"cap":120},"rarity":"Rare"},"helmet":{"label":"Helmet","slug":"Helmets_str_int","base":"Cryptic Crown","cls":"Helmets","name":"Vile Crest","props":["Armour: 162","Energy Shield: 71","Requires: Level 78, 55 Str, 55 Int"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":5,"value":8,"cur":0.5,"salv":0.2,"cap":120},"rarity":"Rare"},"gloves":{"label":"Gloves","slug":"Gloves_dex","base":"Polished Bracers","cls":"Gloves","name":"Rage Grip","props":["Evasion Rating: 305","Requires: Level 78, 117 Dex"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":5,"value":8,"cur":0.5,"salv":0.2,"cap":120},"rarity":"Rare"},"boots":{"label":"Boots","slug":"Boots_dex","base":"Drakeskin Boots","cls":"Boots","name":"Gale Stride","props":["Evasion Rating: 288","Requires: Level 78, 117 Dex"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":5,"value":10,"cur":0.5,"salv":0.2,"cap":120},"rarity":"Rare"},"shield":{"label":"Shield","slug":"Shields_str","base":"Tawhoan Tower Shield","cls":"Shields","name":"Grim Bulwark","props":["Armour: 861","Block chance: 33%","Requires: Level 78, 117 Str"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":4,"value":6,"cur":0.4,"salv":0.1,"cap":100},"rarity":"Rare"},"focus":{"label":"Focus","slug":"Foci","base":"Tasalian Focus","cls":"Foci","name":"Mind Lens","props":["Energy Shield: 98","Requires: Level 78, 117 Int"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":6,"value":10,"cur":0.5,"salv":0.2,"cap":120},"rarity":"Rare"},"bow":{"label":"Bow","slug":"Bows","base":"Fanatic Bow","cls":"Bows","name":"Dusk Thrum","props":["Physical Damage: 112-231","Critical Hit Chance: 5.00%","Attacks per Second: 1.25","Requires: Level 78, 129 Dex"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":8,"value":20,"cur":1,"salv":0.2,"cap":150},"rarity":"Rare"},"wand":{"label":"Wand","slug":"Wands","base":"Twisted Wand","cls":"Wands","name":"Ember Rod","props":["Physical Damage: 18-34","Critical Hit Chance: 7.00%","Attacks per Second: 1.50","Requires: Level 65, 100 Int"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":8,"value":20,"cur":1,"salv":0.2,"cap":150},"rarity":"Rare"},"staff":{"label":"Staff","slug":"Staves","base":"Permafrost Staff","cls":"Staves","name":"Frost Spire","props":["Physical Damage: 28-52","Critical Hit Chance: 7.00%","Attacks per Second: 1.15","Requires: Level 70, 110 Int"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":8,"value":20,"cur":1,"salv":0.2,"cap":150},"rarity":"Rare"},"sword":{"label":"One hand sword","slug":"One_Hand_Swords","base":"Molten Shortsword","cls":"One Hand Swords","name":"Corpse Needle","props":["Physical Damage: 61-102","Critical Hit Chance: 5.00%","Attacks per Second: 1.45","Requires: Level 77, 76 Str, 76 Dex"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":8,"value":16,"cur":1,"salv":0.2,"cap":150},"rarity":"Rare"},"twosword":{"label":"Two hand sword","slug":"Two_Hand_Swords","base":"Balanced Longsword","cls":"Two Hand Swords","name":"Grave Sunder","props":["Physical Damage: 118-197","Critical Hit Chance: 5.00%","Attacks per Second: 1.30","Requires: Level 79, 98 Str, 98 Dex"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":8,"value":18,"cur":1,"salv":0.2,"cap":150},"rarity":"Rare"},"quiver":{"label":"Quiver","slug":"Quivers","base":"Visceral Quiver","cls":"Quivers","name":"Hollow Sheaf","props":["Requires: Level 61"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":6,"value":10,"cur":0.5,"salv":0.2,"cap":120},"rarity":"Rare"},"jewel":{"label":"Jewel","slug":"Ruby","base":"Ruby","cls":"Jewels","name":"Gloom Eye","props":[],"implicit":[],"ilvl":[78,84],"mods":[1,3],"targets":[1,2],"econ":{"budget":3,"value":6,"cur":0.3,"salv":0.1,"cap":80},"rarity":"Rare"}};
 
-  let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null, UPG = null, UPG_CMP = null;
+  let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null;
   const GROUP_LOADS = new Map();
   /** Fetch one item type's mod pool the first time it is needed. */
   function ensureGroup(slug) {
@@ -415,7 +413,7 @@ Unrevealed Prefix Modifier (desecrated)
 
   // ---------- targets ----------
   function famOptions(slug, ilvl, sel) {
-    const fl = ENG.familyList(slug, ilvl).filter(f => f.fam === sel || !STATE || ENG.canRoll(slug, STATE.base, f.fam)).sort((a, b) => (a.side === b.side ? 0 : a.side === 'prefix' ? -1 : 1) || nameOf(a.fam, slug).localeCompare(nameOf(b.fam, slug)));
+    const fl = ENG.familyList(slug, ilvl).filter(f => f.fam === sel || !STATE || ENG.canRoll(slug, STATE.base, f.fam)).sort((a, b) => (a.side === b.side ? 0 : a.side === 'prefix' ? -1 : 1) || (DEM ? DEM.want(b, DEM.kind(slug)) - DEM.want(a, DEM.kind(slug)) : 0) || nameOf(a.fam, slug).localeCompare(nameOf(b.fam, slug)));
     let h = '', cur = null;
     for (const f of fl) {
       if (f.side !== cur) { if (cur) h += '</optgroup>'; cur = f.side; h += `<optgroup label="${f.side === 'prefix' ? 'Prefixes' : 'Suffixes'}">`; }
@@ -569,7 +567,7 @@ Unrevealed Prefix Modifier (desecrated)
     const elseTake = (side, floor, boss) => {
       const later = used('fill') || used('blk') || used('cat'), L = later ? ENG.blockerList(state, ENG.wantSet(TARGETS), { side, floor, boss }).slice(0, 4) : [];
       const nm = x => nameOf(x.fam, state.slug).replace(/^#%?\s+(to\s+)?/, '').replace(/ # to #/, '');
-      return (L.length ? ` If not, take the first of these on offer: ${L.map(nm).join(', ')}. That stops the most common junk from rolling next.` : ' If not, keep the most useful one.') + ' Skip a low roll of a mod you want: it blocks the good one.';
+      return (L.length ? ` If not, take the first of these on offer: ${L.map(nm).join(', ')}. They are the most useful of what can show up.` : ' If not, keep the most useful one.') + ' Skip a low roll of a mod you want: it blocks the good one.';
     };
     if (p.desec && p.desec.reveal) push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne + elseTake((state.mods.find(ENG.isUnrevealed) || { m: {} }).m.side, (state.reveal || {}).floor, (state.reveal || {}).boss) });
     else if (p.desec) {
@@ -662,7 +660,7 @@ Unrevealed Prefix Modifier (desecrated)
     return `<ol class="moves">${M.map((m, i) => moveHtml(m, i + 1, i === at ? first : null, i === 0)).join('')}</ol>
       <p class="mv-end good"><b>Done</b> when ${TARGETS.some(t => t.anyGood) ? `any one of these lands, and it keeps ${keepTxt()}:</p>${goodList(TARGETS.find(t => t.anyGood))}` : `${e.n === 1 ? 'the mod you want is on it' : `all ${e.n} mods you want are on it`}.</p>`}<p class="mv-end bad"><b>Stop</b> when ${esc(e.stop)}. Sell or vendor it.</p>`;
   }
-  /** The mods a plan for one more good mod counts as a hit, by name and lowest roll, likeliest first. */
+  /** The mods a plan for one more good mod counts as a hit, by name and lowest roll, best first. */
   const modLine = m => `${m.txt} (T${m.tier}${m.tier > m.best ? ' or better' : ''})`;
   function goodList(t) {
     const li = L => `<ul class="good-mods">${L.map(m => `<li>${esc(modLine(m))}</li>`).join('')}</ul>`, L = t.mods || [];
@@ -708,9 +706,9 @@ Unrevealed Prefix Modifier (desecrated)
       const ids = new Set(), mods = [];
       for (const f of fl) if (f.side === sd) {
         const L = f.tiers.filter(t => good.has(t.id)); for (const t of L) ids.add(t.id);
-        if (L.length && ![...f.groups].some(g => taken.has(g))) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); mods.push({ txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, best: f.tiers[0].tier, w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
+        if (L.length && ![...f.groups].some(g => taken.has(g))) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); mods.push({ txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
       }
-      mods.sort((a, b) => b.w - a.w);   // the likeliest to land first
+      mods.sort((a, b) => b.want - a.want || b.w - a.w);   // the best first, then the likeliest
       if (ids.size) sides[sd] = { fam: 'AnyGood:' + sd, maxTier: 99, side: sd, ids, mods, anyGood: true, label: mods.length === 1 ? mods[0].txt : `one of ${mods.length} ${sd === 'prefix' ? 'prefixes' : 'suffixes'} (listed under Done)` };
     }
     return { keep, sides };
@@ -829,22 +827,20 @@ Unrevealed Prefix Modifier (desecrated)
 
   // ---------- what an item is worth, estimated ----------
   // No feed of rare item prices exists that GGG allows (checked 24 Dec 2026), so this is a model, and always shown as a range.
-  // A mod counts by how rarely it rolls (in natural-log units of its share of the pool, at its tier or better) times how wanted it is; the
-  // price grows exponentially with the total. The shape follows 289 simulated crafts from a white base (cost grows by e^0.92 a unit,
-  // R2 0.81), at about half that slope, because dropped items supply most of the market. The level is an assumption: around 0.1 div for
+  // A mod counts by how wanted it is (DEMAND) and how high it rolled. How rarely it rolls is left out: until 25 Dec 2026 it was in, and
+  // T1 Chaos Resistance on boots came out worth more than 35% Movement Speed just for being rarer. The price grows exponentially with the
+  // total; VAL_K keeps the average good drop of each kind where the old scale had it. The level is an assumption: around 0.1 div for
   // two good mods, a few div for four. The player's own sales, prices and listings move it (priceShift).
   const VAL = { a: -5.35, b: 0.46, cap: 400, span: 2 };
   const styleTxt = x => /cast speed|spell|mana regeneration/i.test(x) ? 'spell' : /attack|accuracy|physical damage|(melee|projectile|trap) skills/i.test(x) ? 'attack' : '';
-  const VAL_M = new Map(), VAL_W = new Map();
+  const VAL_K = { attack: 6.1, caster: 5.7, body: 4.6, helmet: 4.8, gloves: 5.4, boots: 5.1, shield: 4.8, quiver: 4.7, amulet: 5.6, ring: 4.7, belt: 5.6 }, VAL_TIER = [0, 1, 0.82, 0.66, 0.4];   // points for a fully wanted mod, and how much of it a T1 to T4 roll keeps
+  const VAL_M = new Map();
   function modValue(st, m) {
     const key = st.slug + '|' + st.base.n + '|' + st.ilvl, k2 = key + '|' + m.id; if (VAL_M.has(k2)) return VAL_M.get(k2);
-    let w = VAL_W.get(key);
-    if (!w) { const p = ENG.eligiblePool({ slug: st.slug, base: st.base, ilvl: st.ilvl, rarity: 'rare', mods: [] }, {}); w = { p, side: {} }; p.mods.forEach((x, i) => { w.side[x.side] = (w.side[x.side] || 0) + p.ws[i]; }); VAL_W.set(key, w); }
-    let mine0 = 0; w.p.mods.forEach((x, i) => { if (x.fam === m.fam && x.tier <= m.tier) mine0 += w.p.ws[i]; });
     const f = ENG.familyList(st.slug, st.ilvl).find(x => x.fam === m.fam), r = f ? DEM.rank(f, DEM.kind(st.slug)) : Infinity;
-    const rare = mine0 > 0 ? Math.min(7.5, -Math.log(mine0 / w.side[m.side])) : m.p === 'blood' ? 3.5 : m.p === 'desecrated' ? 3.2 : 2;
-    const want = r === Infinity ? 0 : m.tier > 4 && mine0 > 0 ? 0 : 1 / (1 + 0.08 * r);
-    const out = { v: rare * want, rare, style: styleTxt(String(m.txt)), ms: /movement speed/i.test(String(m.txt)) }; VAL_M.set(k2, out); return out;
+    const tier = m.also && Object.keys(m.also).length ? Math.min(...Object.values(m.also)) : m.tier;   // an essence's or desecrated mod counts as the ordinary tier it is as good as
+    const want = f && r < Infinity ? DEM.want(f, DEM.kind(st.slug)) : 0, roll = VAL_TIER[tier] || 0;
+    const out = { v: (VAL_K[DEM.kind(st.slug)] || 5.3) * want * roll, rare: 3.5, style: styleTxt(String(m.txt)), ms: /movement speed/i.test(String(m.txt)) }; VAL_M.set(k2, out); return out;
   }
   /** Divines, before the player's own prices correct it. */
   function rawWorth(st) {
@@ -937,7 +933,7 @@ Unrevealed Prefix Modifier (desecrated)
   const ideaOn = o => tKey(S.targets) === tKey(o.targets);
   function renderIdeas() {
     const box = $('#p-ideas'), v = $('#ideas'); if (!box) return;
-    if (!canIdea() || !IDEAS || upgOn()) { box.hidden = true; return; }
+    if (!canIdea() || !IDEAS) { box.hidden = true; return; }
     box.hidden = false;
     if (IDEAS.busy) { $('#id-sub').textContent = ''; v.innerHTML = `<p class="note" role="status">Comparing sellable versions of this item… <span id="id-prog">${Math.round((IDEAS.f || 0) * 100)}%</span></p>`; return; }
     if (!IDEAS.ideas.length) { $('#id-sub').textContent = ''; v.innerHTML = `<p class="note">${IDEAS.tried ? 'No in-demand version of this item has a fair chance (5% or better) inside your budget.' : 'Nothing in demand fits beside the mods it already has.'}</p>`; return; }
@@ -959,7 +955,7 @@ Unrevealed Prefix Modifier (desecrated)
   function pickIdea(i) {
     const o = IDEAS && IDEAS.ideas[i]; if (!o || !STATE) return;
     S.targets = o.targets.map(t => ({ fam: t.fam, maxTier: t.maxTier })); S.autoTargets = true; S.targetsSlug = STATE.slug; $('#e-value').value = o.price || '';
-    UPG = null; UPG_CMP = null; TRK = null; renderTrack();
+    TRK = null; renderTrack();
     parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); renderIdeas(); return runPlan(false);
   }
   /** then: also show the cheapest idea's plan (a newly pasted item whose targets nobody chose). */
@@ -974,7 +970,7 @@ Unrevealed Prefix Modifier (desecrated)
     IDEAS = R || { ideas: [], tried: 0 };
     IDEAS.ideas.forEach(o => { const p = old.find(x => tKey(x.targets) === tKey(o.targets)); if (p && p.price) { o.price = p.price; o.at = p.at; return; } const b = bookOf(o.targets); if (b && Date.now() - b.at < 3 * DAY) { o.price = divTxt(b.d); o.at = b.at; } });
     renderIdeas();
-    if (then) { const pr = IDEAS.ideas.map(o => ideaProfit(o, worthFn())), b = pr.reduce((m, x, k) => x != null && x > 0 && (m < 0 || x > pr[m]) ? k : m, -1); if (IDEAS.ideas.length && S.autoTargets && !upgOn() && divIn('#e-value') == null) pickIdea(Math.max(0, b)); else if (STATE && TARGETS.length) runPlan(false); else planLoad(null); }
+    if (then) { const pr = IDEAS.ideas.map(o => ideaProfit(o, worthFn())), b = pr.reduce((m, x, k) => x != null && x > 0 && (m < 0 || x > pr[m]) ? k : m, -1); if (IDEAS.ideas.length && S.autoTargets && divIn('#e-value') == null) pickIdea(Math.max(0, b)); else if (STATE && TARGETS.length) runPlan(false); else planLoad(null); }
   }
   function queueIdeas() { clearTimeout(ID_T); ID_T = setTimeout(() => runIdeas(false), 500); }
   function dropIdeas() { ID_SEQ++; planLoad(null); clearTimeout(ID_T); IDEAS = null; renderIdeas(); }
@@ -994,7 +990,7 @@ Unrevealed Prefix Modifier (desecrated)
     S.drops = drops().slice(-60); persist(); renderDrops(); sortNext(); return n;
   }
   /** Look at an item as if it were the one in the box, then put everything back. */
-  function onItem(info, state, text, fn) { const a = [INFO, STATE, TARGETS, CHECK_TEXT]; INFO = info; STATE = state; TARGETS = []; CHECK_TEXT = text; try { return fn(); } finally { [INFO, STATE, TARGETS, CHECK_TEXT] = a; } }
+  function onItem(info, state, fn) { const a = [INFO, STATE, TARGETS]; INFO = info; STATE = state; TARGETS = []; try { return fn(); } finally { [INFO, STATE, TARGETS] = a; } }
   async function sortNext() {
     if (SORT_BUSY || !SORTING) return; const d = drops().find(x => x.g == null); if (!d) return;
     SORT_BUSY = true; renderDrops();
@@ -1019,24 +1015,17 @@ Unrevealed Prefix Modifier (desecrated)
     if (!ENG.G[slug].loaded) await ensureGroup(slug);
     const info = ENG.parseItem(text), state = info && info.slug ? ENG.stateFromInfo(info) : null; if (!state) return { name: first, g: 5, why: (info && info.warnings[0]) || 'Could not read it.' };
     const name = (info.name && info.rarity !== 'normal' ? info.name + ', ' : '') + info.base.n, kind = DEM.kind(slug); out.b = ENG.baseInfo(slug, info.base.n);
-    const c = onItem(info, state, text, () => {
-      const rows = checkChars(), b = bookOf(likeThis());
-      return { full: rows.find(r => r.full), near: rows.find(r => !r.full && r.plan), asIs: b ? b.d : null, w: worthFn(), est: rawWorth(state) > 0 ? worthFn()(state) / DIV() : 0, learn: learned(), good: state.mods.filter(x => x.m.tier <= 3 && ENG.familyList(slug, state.ilvl).some(f => f.fam === x.m.fam && DEM.rank(f, kind) < Infinity)).map(x => x.m.fam) };
+    const c = onItem(info, state, () => {
+      const b = bookOf(likeThis());
+      return { asIs: b ? b.d : null, w: worthFn(), est: rawWorth(state) > 0 ? worthFn()(state) / DIV() : 0, learn: learned(), good: state.mods.filter(x => x.m.tier <= 3 && ENG.familyList(slug, state.ilvl).some(f => f.fam === x.m.fam && DEM.rank(f, kind) < Infinity)).map(x => x.m.fam) };
     });
-    if (c.full) return { name, g: 0, sort: c.full.t.gain || 0, why: `Upgrade for ${c.full.c.name}${c.full.t.gain != null ? `: +${c.full.t.gain.toFixed(1)}% ${c.full.c.gain_word}` : ''}.` };
-    if (c.near) {   // room for an upgrade is not the same as a fair chance of one
-      const R = await ENG.planAsync(state, c.near.plan.map(x => ENG.resolveTarget(slug, x.fam, x.maxTier)), Object.assign(econOpts(), { currentValueDiv: 0, known: [], value: null, valueDiv: null, rankBy: null, n1: 16, n2: 300, keep: 4, refine: 0, fast: true }));
-      const b = R.ranked.filter(x => x.A0.p >= 0.05 && x.A0.meanCost <= econOpts().budgetDiv * DIV())[0];
-      if (b) return { name, craft: true, up: true, g: b.A0.p >= 0.2 ? 1 : 2, sort: b.A0.p >= 0.2 ? 10 * DIV() + b.A0.p : b.A0.p, why: `Could become an upgrade for ${c.near.c.name}${c.near.t.gain >= 0.05 ? ` (+${c.near.t.gain.toFixed(1)}% ${c.near.c.gain_word})` : ''}: ${pctf(b.A0.p)} success, about ${money(b.A0.meanCost)} a try.` };
-      if (!SORTING && !QUICK) return null;
-    }
     const own = c.asIs != null ? `You priced one like it at ${divTxt(c.asIs)}. ` : '';
     let best = null;
     if (!info.corrupted) {
       best = await ENG.quickIdea(state, f => DEM.rank(f, kind), Object.assign(econOpts(), { currentValueDiv: c.asIs != null ? c.asIs : c.est, value: c.w, known: seenPrices(slug), learn: c.learn, priceOf: l => { const b = mine(FRESH).find(x => setKey(x.s, x.t) === setKey(slug, l)); return b ? b.d * DIV() : null; }, estOf: l => c.w(asItem(slug, l, state.base, state.ilvl)), knownSets: mine(FRESH).filter(b => b.s === slug && b.t.length > 1).map(b => b.t) }), () => !SORTING && !QUICK);
       if (best === undefined) return null;   // sorting was closed: look again next time
     }
-    const say = o => onItem(info, state, text, () => o.targets.filter(t => !state.mods.some(x => x.m.fam === t.fam && x.m.tier <= t.maxTier)).map(t => goalName(t).replace(/ \(T.*$/, '')).join(' and '));
+    const say = o => onItem(info, state, () => o.targets.filter(t => !state.mods.some(x => x.m.fam === t.fam && x.m.tier <= t.maxTier)).map(t => goalName(t).replace(/ \(T.*$/, '')).join(' and '));
     if (best && best.gain != null && best.gain >= lineEx()) return { name, g: 1, sort: best.gain, why: `${own}Add ${say(best)}: about +${money(best.gain)} a try${mine(FRESH).some(b => setKey(b.s, b.t) === setKey(slug, best.targets)) ? '' : ' by estimate'}, ${pctf(best.p)} success.` };
     if (c.asIs != null && c.asIs >= sellMinDiv() && !(best && best.score > 0)) return { name, g: sellGroup(c.asIs), sell: true, sort: c.asIs * DIV(), why: own + 'Sell it as it is.' };
     if (c.asIs == null && c.est >= sellMinDiv()) return { name, g: sellGroup(c.est), sell: true, sort: c.est * DIV(), why: `Looks worth ${estTxt(c.est * DIV())} as it is. Check a few listings first.` };
@@ -1134,9 +1123,6 @@ Unrevealed Prefix Modifier (desecrated)
     return { min, floorEx, net: r.evNet - floorEx, small: r.evNet < floorEx, thin: outlay > 0 && r.evNet < THIN * outlay };
   }
   const tKey = list => JSON.stringify((list || []).map(t => t.fam + ':' + t.maxTier).sort());
-  /** Upgrade mode: the targets came from "Craft toward it" and have not been changed since. */
-  function upgOn() { return !!(UPG && S && tKey(S.targets) === UPG.key); }
-  function buyDiv() { const el = $('#tri-buy'); const v = el && el.value !== '' ? parseAmt(el.value) : (S && S.triBuy != null && S.triBuy !== '' ? parseAmt(S.triBuy) : null); return v != null && v > 0 ? v : null; }
   /** Flags a thing with no price: it is still shown, with its cost left out. */
   const noPriceTag = L => `<span class="pill warn">no price: ${L.map(esc).join(', ')}</span>`;
   const costTxt = (ex, L) => (L && L.length ? (ex > 0 ? money(ex) + ' + ?' : '?') : ex > 0 ? money(ex) : 'free');
@@ -1151,24 +1137,8 @@ Unrevealed Prefix Modifier (desecrated)
     // verdict
     const best = R0[0]; let vh = '';
     const bn = best ? esc(best.title || best.name) : '';
-    const upg = upgOn();
-    UPG_CMP = null;
     if (!best) vh = `<div class="verdict warn"><h2>Only possible with something that has no price</h2><div>Look up ${esc([...new Set(U.flatMap(r => r.noPrice))].join(' and '))} and type the price under Currency prices to see if it pays.</div></div>`;
-    else if (upg) {
-      const cheap = R0.slice().sort((a, b) => (a.comb.expected ?? 1e18) - (b.comb.expected ?? 1e18))[0];
-      const C = cheap.comb.expected, W = nowDiv() * div, B = buyDiv();
-      const cn = esc(cheap.title || cheap.name), who = esc(UPG.char);
-      const noW = W && isEst() ? ' <span class="note">This item\'s own value is an estimate.</span>' : '';
-      if (C == null) { UPG_CMP = { state: 'cap' }; vh = `<div class="verdict bad"><h2>Buy the upgrade instead</h2><div>No route finishes ${who}'s upgrade inside the spend cap (${money(o.capDiv * div, { div: true })}).</div></div>`; }
-      else if (B == null) { UPG_CMP = { state: 'nobuy', C, W }; vh = `<div class="verdict"><h2>Cheapest way to craft ${who}'s upgrade: ${cn}</h2><div>About <b class="num">${money(C)}</b> per finished item including replacements${W ? `, plus this item's own value (<span class="num">${money(W)}</span>) since you keep it instead of selling it` : ''}. Enter what a finished one costs above to compare with buying.${noW}</div></div>`; }
-      else {
-        const Bx = B * div, total = C + W, cheaper = total < Bx;
-        UPG_CMP = { state: cheaper ? 'craft' : 'buy', C, W, B: Bx, save: Bx - total };
-        vh = cheaper
-          ? `<div class="verdict good"><h2>Craft it for ${who}: ${cn}</h2><div>About <b class="num">${money(total)}</b> all in (${money(C)} of currency per finished item${W ? ` plus this item's ${money(W)}` : ''}), against <span class="num">${money(Bx)}</span> to buy one. Saves about <b class="num good-t">${money(Bx - total)}</b>. ${pctf(cheap.A0.p)} chance on this item.${noW}</div></div>`
-          : `<div class="verdict bad"><h2>Buy the upgrade instead</h2><div>Crafting costs about <b class="num">${money(total)}</b> all in (${money(C)} of currency${W ? ` plus this item's ${money(W)}` : ''}), more than the <span class="num">${money(Bx)}</span> a finished one costs.${noW}</div></div>`;
-      }
-    } else if (V != null) {
+    else if (V != null) {
       // judge the route that is best once your time is counted, not only the planner's top pick
       const timed = R0.filter(r => r.evNet != null && r.evNet > 0).map(r => ({ r, t: timeEcon(r, Sx) })).sort((x, y) => (y.r.evNet - x.r.evNet))[0];
       if (timed && !timed.t.small && !timed.t.thin) {
@@ -1194,7 +1164,7 @@ Unrevealed Prefix Modifier (desecrated)
       vh = sure ? `<div class="verdict good"><h2>${top === R[0] ? 'Craft it' : 'Craft it: ' + tn}</h2><div>Expected profit <b class="num good-t">+${money(top.evNet)}</b>, and it still pays if these prices are twice too high. ${nums}</div></div>`
         : pays ? `<div class="verdict warn"><h2>${top.evLo > 0 ? 'A small profit' : 'It might pay'}</h2><div>Expected profit <b class="num">+${money(top.evNet)}</b>, ${top.evLo > 0 ? `under the ${money(minProfitDiv() * div)} you set as worth the bother` : 'but it loses if the prices are twice too high, so check a finished one on trade first'}. ${nums}</div></div>`
           : `<div class="verdict bad"><h2>${W0 >= sellMinDiv() ? 'Sell it as it is' : 'Not worth crafting: vendor it'}</h2><div>The best plan ${top.evNet > 0 ? 'earns next to nothing' : `loses about <b class="num bad-t">${money(-top.evNet)}</b> on average`}. ${nums}</div></div>`;
-      if (!sure && !pays) vh = vh.replace('</div></div>', ' The plans are below in case you want it for yourself.</div></div>');
+      if (!sure && !pays) vh = vh.replace('</div></div>', ' The plans are below if you want to try anyway.</div></div>');
       vh = vh.replace(/<\/div><\/div>$/, ` <span class="note">Prices are estimates.</span></div></div>`);
     } else {
       const cheap = R0.slice().sort((a, b) => (a.comb.expected ?? 1e18) - (b.comb.expected ?? 1e18))[0];
@@ -1202,26 +1172,18 @@ Unrevealed Prefix Modifier (desecrated)
     }
     if (res.partial) vh = vh.replace('<div class="verdict', '<div class="verdict" style="opacity:.8"').replace('</h2>', ' <span class="pill">refining…</span></h2>');
     $('#verdict').innerHTML = vh;
-    PLAN_VERDICT = upg ? 'upgrade' : est && best && !res.partial ? EST_CALL : /Craft it|The top plan pays/.test(vh) ? 'craft' : /vendor it/.test(vh) ? 'vendor' : /Not worth crafting/.test(vh) ? 'sell' : /Do not craft/.test(vh) ? 'nocraft' : 'cheap'; renderTriage();
+    PLAN_VERDICT = est && best && !res.partial ? EST_CALL : /Craft it|The top plan pays/.test(vh) ? 'craft' : /vendor it/.test(vh) ? 'vendor' : /Not worth crafting/.test(vh) ? 'sell' : /Do not craft/.test(vh) ? 'nocraft' : 'cheap'; renderTriage();
     // with a sale value set, only list routes worth bothering with
-    if (!res.partial) noFit(est && best && !upg && EST_CALL === 'maybe' ? null : PLAN_VERDICT === 'sell' || PLAN_VERDICT === 'vendor' || PLAN_VERDICT === 'nocraft' ? 'No route to the targets is worth its cost.' : upg && UPG_CMP && (UPG_CMP.state === 'buy' || UPG_CMP.state === 'cap') ? 'Buying the upgrade beats crafting it on this item.' : null);
+    if (!res.partial) noFit(est && best && EST_CALL === 'maybe' ? null : PLAN_VERDICT === 'sell' || PLAN_VERDICT === 'vendor' || PLAN_VERDICT === 'nocraft' ? 'No route to the targets is worth its cost.' : null);
     const worth = r => { const t = timeEcon(r, Sx); return t && r.evNet > 0 && !t.small && !t.thin; };
-    if (upg) {
-      R.sort((a, b) => (a.comb.expected ?? 1e18) - (b.comb.expected ?? 1e18));
-      if (UPG_CMP && UPG_CMP.state === 'buy') {
-        const Bx = UPG_CMP.B, keep = R.filter(r => r.comb.expected != null && r.comb.expected + UPG_CMP.W < Bx);
-        if (!keep.length && !U.length) { lastShown = []; $('#res-sub').textContent = res.partial ? 'still refining' : ''; $('#results').innerHTML = `<p class="note">No route crafts ${esc(UPG.char)}'s upgrade for less than buying one, so none are listed. Use the "finished item" trade search to buy it.</p>`; return; }
-      }
-    }
-    const hidden = !upg && V != null ? R.filter(r => !worth(r)).length : 0;
-    if (!upg && V != null && hidden === R.length && !U.length) { lastShown = []; $('#res-sub').textContent = res.partial ? 'still refining' : ''; $('#results').innerHTML = `<p class="note">No route is worth crafting on this item, so none are listed. Lower "Worth crafting from" under Money to see the small ones.</p>`; return; }
+    const hidden = V != null ? R.filter(r => !worth(r)).length : 0;
+    if (V != null && hidden === R.length && !U.length) { lastShown = []; $('#res-sub').textContent = res.partial ? 'still refining' : ''; $('#results').innerHTML = `<p class="note">No route is worth crafting on this item, so none are listed. Lower "Worth crafting from" under Money to see the small ones.</p>`; return; }
     if (hidden) { const keep = R.filter(worth); R.length = 0; R.push(...keep); }
-    if (upg) $('#res-sub').textContent = `${R.length} route${R.length === 1 ? '' : 's'} for ${UPG.char}'s upgrade, cheapest first, profit ignored${res.partial ? ' · still refining' : ''}`;
-    else { const sk = effectiveSort(est ? 1 : V); $('#res-sub').textContent = `${res.partial ? 'Still refining' : hidden ? `${hidden} route${hidden === 1 ? '' : 's'} not worth crafting hidden` : ''}${res.partial || sk === 'fit' ? '' : (hidden ? ' · ' : '') + 'Sorted by ' + SORTS[sk].label}`; }
+    { const sk = effectiveSort(est ? 1 : V); $('#res-sub').textContent = `${res.partial ? 'Still refining' : hidden ? `${hidden} route${hidden === 1 ? '' : 's'} not worth crafting hidden` : ''}${res.partial || sk === 'fit' ? '' : (hidden ? ' · ' : '') + 'Sorted by ' + SORTS[sk].label}`; }
     let h = '', altLine = ''; const sortKey = effectiveSort(est ? 1 : V);
     // a route that is no likelier and no cheaper than one already shown is no real choice: it waits behind "more routes"
     let FIRST = 3;
-    if (sortKey === 'fit' && !upg) {
+    if (sortKey === 'fit') {
       const price = r => r.comb.expected == null ? Infinity : r.comb.expected, show = [], later = [];
       for (const r of R) (show.length < 3 && !show.some(x => x.A0.p >= r.A0.p - 0.005 && price(x) <= price(r) * 1.02) ? show : later).push(r);
       R.length = 0; R.push(...show, ...later); FIRST = show.length;
@@ -1367,9 +1329,9 @@ Unrevealed Prefix Modifier (desecrated)
     const box = $('#p-reroll'), v = $('#reroll'), sub = $('#rr-sub'); if (!box || !v) return;
     if (!STATE || !INFO || INFO.corrupted || INFO.rarity === 'unique' || STATE.rarity !== 'rare' || !GOOD_FOR || !ENG.G[STATE.slug].loaded) { box.hidden = true; v.innerHTML = ''; return; }
     const good = GOOD_FOR(); const eo = econOpts();
-    let R; try { R = ENG.rerollOptions(STATE, good, { exclude: eo.exclude, maxChaos: eo.maxChaos, blood: new Set(bloodPicks()), value: upgOn() ? null : eo.value }); } catch (e) { console.error(e); box.hidden = true; return; }
+    let R; try { R = ENG.rerollOptions(STATE, good, { exclude: eo.exclude, maxChaos: eo.maxChaos, blood: new Set(bloodPicks()), value: eo.value }); } catch (e) { console.error(e); box.hidden = true; return; }
     v.onchange = e => { const id = e.target && e.target.dataset && e.target.dataset.blood; if (!id) return; S.blood = bloodPicks().filter(x => x !== id).concat(e.target.checked ? [id] : []); persist(); renderReroll(); const b = v.querySelector(`[data-blood="${id}"]`); if (b) b.focus({ preventScroll: true }); };
-    box.hidden = false; const full = isFull() && !upgOn(); box.classList.toggle('lead', full); $('#rr-h').textContent = full ? 'The item is full: reroll it?' : 'Reroll options';
+    box.hidden = false; const full = isFull(); box.classList.toggle('lead', full); $('#rr-h').textContent = full ? 'The item is full: reroll it?' : 'Reroll options';
     const total = STATE.mods.length, budget = eo.budgetDiv * DIV();
     sub.textContent = `${R.have} of ${total} mods worth keeping${R.open ? ` · ${R.open} open slot${R.open === 1 ? '' : 's'}` : ' · full'}`;
     // the best value of each kind, then the strongest version of it when that is clearly better odds
@@ -1378,7 +1340,7 @@ Unrevealed Prefix Modifier (desecrated)
     const vials = [...new Set(R.options.filter(o => o.vial && !o.picked).map(o => o.vial))].map(v => ({ o: R.options.find(o => o.vial === v), plain: true }));
     // an open slot (or the one reforge) can only be spent once, so cheap long shots must not win on price alone: rank by what the
     // gain is worth minus what it costs, with one more good mod valued at a fifth of the budget
-    const useV = !upgOn(), worthEx = budget / 5, gainOf = o => o.dv - o.cost, sureOf = o => o.dv / 2 - o.cost, score = o => (useV ? -gainOf(o) : o.cost - o.net * worthEx);
+    const gainOf = o => o.dv - o.cost, sureOf = o => o.dv / 2 - o.cost, score = o => -gainOf(o);
     const rows = [...by.values()].map(L => {
       L.sort((a, b) => score(a) - score(b)); const top = L[0];
       const alt = L.filter(o => o !== top && o.pGain >= top.pGain + 0.08 && o.pLoss <= top.pLoss + 0.02);
@@ -1398,7 +1360,7 @@ Unrevealed Prefix Modifier (desecrated)
     const shortName = o => o.steps.map(st => (st.marks && st.marks.length > 1 ? st.marks.length + ' × ' : '') + esc(st.op) + (st.omens.length ? ' + ' + st.omens.map(esc).join(' + ') : '')).join(', then ');
     if (!R.junk.length && !R.open && !R.hidden) { box.hidden = true; v.innerHTML = ''; return; }   // every mod on it is worth having
     let head;
-    if (useV && scored && !(best && sureOf(best.o) > 0)) {
+    if (scored && !(best && sureOf(best.o) > 0)) {
       const t = best || rows[0], w = eo.value(STATE), sell = w / DIV() >= sellMinDiv();
       head = best ? `<div class="tri-head warn"><h3>Might pay: ${shortName(t.o)}</h3><p><b class="num">${pctf(t.o.pGain)}</b> odds of a better item, worth <span class="num">${estTxt(t.o.hit)}</span> if it hits. Costs <span class="num">${costTxt(t.o.cost)}</span>, expected gain +${money(gainOf(t.o))}. It loses if the prices are twice too high, so check one on trade first.</p></div>`
         : `<div class="tri-head bad"><h3>${sell ? 'Sell it as it is' : 'Vendor it'}: no reroll earns back its cost</h3><p>It is worth <span class="num">${estTxt(w)}</span> now. The closest is ${shortName(t.o)}: ${pctf(t.o.pGain)} to hit, worth <span class="num">${estTxt(t.o.hit)}</span> if it does, for <span class="num">${costTxt(t.o.cost)}</span>.</p></div>`;
@@ -1407,19 +1369,19 @@ Unrevealed Prefix Modifier (desecrated)
       const t = R.have === 0 ? ['warn', 'Cheap gamble only', 'It has no mod worth keeping yet, so do not put much in: vendoring it is just as reasonable.']
         : R.have === 1 ? ['warn', 'Only if it is cheap', 'One good mod is a thin start, and one more hit still may not make it sell.']
         : ['good', 'Worth a reroll', `${R.have} good mods are worth building on.`];
-      if (useV) t.splice(0, 3, 'good', 'Worth a reroll', `Expected gain <b class="num good-t">+${money(gainOf(best.o))}</b>: a hit is worth <span class="num">${estTxt(best.o.hit)}</span>, against ${isEst() ? estTxt(eo.value(STATE)) : 'about ' + money(eo.value(STATE))} now.`);
+      t.splice(0, 3, 'good', 'Worth a reroll', `Expected gain <b class="num good-t">+${money(gainOf(best.o))}</b>: a hit is worth <span class="num">${estTxt(best.o.hit)}</span>, against ${isEst() ? estTxt(eo.value(STATE)) : 'about ' + money(eo.value(STATE))} now.`);
       head = `<div class="tri-head ${t[0]}"><h3>${t[1]}: ${shortName(best.o)}</h3><p>${t[2]} This has <b class="num">${pctf(best.o.pGain)}</b> odds of ending with more good mods for ${best.o.cost > 0 ? `about <span class="num">${money(best.o.cost)}</span>` : 'nothing'}${best.o.pLoss > 0 ? `, but <b class="num bad-t">${pctf(best.o.pLoss)}</b> odds of ending with fewer` : ', with none of the good ones at risk'}.${best.o.pLoss > 0 && safe ? ` The safe choice is ${shortName(safe.o)}: ${pctf(safe.o.pGain)} for about <span class="num">${money(safe.o.cost)}</span>.` : ''}</p></div>`;
     }
     let body = '';
     if (rows.length && (R.junk.length || R.open || R.hidden)) {
-      body += `<div class="rr-list"><div class="rr-cols" aria-hidden="true"><span>Option</span><span>Better</span><span>${useV ? 'Est. gain' : 'Worse'}</span><span>Cost</span></div>` + rows.map(({ o, alt, other, plain }) => `<details class="rr"${o.vial ? ` data-vial="${esc(o.vial)}"${v.querySelector(`details[data-vial="${o.vial}"][open]`) ? ' open' : ''}` : ''}><summary><span class="rr-n"><b>${RR_NAME[o.kind]}</b>${o.vial ? ` <span class="note">${esc(o.vial.replace('Bloodvial of ', ''))}</span>` : ''}${best && o === best.o ? ' <span class="pill acc">top pick</span>' : ''}${o.cost > budget ? ' <span class="pill warn">over budget</span>' : ''}${o.noPrice.length ? ' <span class="pill warn">no price</span>' : ''}</span><span class="num" aria-label="${plain ? 'open it and tick what you want' : pctf(o.pGain) + ' better'}">${plain ? '<span class="note">pick</span>' : pctf(o.pGain)}</span>${useV ? (plain || o.noPrice.length ? '<span class="num">–</span>' : `<span class="num ${gainOf(o) > 0 ? 'good-t' : 'bad-t'}">${sgn(gainOf(o))}</span>`) : `<span class="num${o.pLoss > 0 ? ' bad-t' : ''}" aria-label="${pctf(o.pLoss, 0)} worse">${pctf(o.pLoss, 0)}</span>`}<span class="num">${costTxt(o.cost, o.noPrice)}</span></summary>
+      body += `<div class="rr-list"><div class="rr-cols" aria-hidden="true"><span>Option</span><span>Better</span><span>Est. gain</span><span>Cost</span></div>` + rows.map(({ o, alt, other, plain }) => `<details class="rr"${o.vial ? ` data-vial="${esc(o.vial)}"${v.querySelector(`details[data-vial="${o.vial}"][open]`) ? ' open' : ''}` : ''}><summary><span class="rr-n"><b>${RR_NAME[o.kind]}</b>${o.vial ? ` <span class="note">${esc(o.vial.replace('Bloodvial of ', ''))}</span>` : ''}${best && o === best.o ? ' <span class="pill acc">top pick</span>' : ''}${o.cost > budget ? ' <span class="pill warn">over budget</span>' : ''}${o.noPrice.length ? ' <span class="pill warn">no price</span>' : ''}</span><span class="num" aria-label="${plain ? 'open it and tick what you want' : pctf(o.pGain) + ' better'}">${plain ? '<span class="note">pick</span>' : pctf(o.pGain)}</span>${plain || o.noPrice.length ? '<span class="num">–</span>' : `<span class="num ${gainOf(o) > 0 ? 'good-t' : 'bad-t'}">${sgn(gainOf(o))}</span>`}<span class="num">${costTxt(o.cost, o.noPrice)}</span></summary>
         <ol class="steps">${rrSteps(o)}</ol>
         ${o.noPrice.length ? `<p class="note">There is no price for <b>${o.noPrice.map(esc).join(', ')}</b>, so the cost leaves it out. Type a price under Currency prices to rank this.</p>` : ''}${o.vial ? bloodHtml(o) : ''}<p class="note">${rrWhy(o)}${o.lands.length && !o.vial ? ` Likeliest good results: ${o.lands.map(l => `${esc(nameOf(l.fam, STATE.slug))} (${pctf(l.p)})`).join(', ')}.` : ''}</p>
-        ${useV && !plain && o.hit ? `<p class="note">If it hits: worth <b class="num">${estTxt(o.hit)}</b>.${o.pLoss > 0 ? ` ${pctf(o.pLoss)} odds of losing a good mod.` : ''}</p>` : ''}${alt ? `<p class="note"><b>Better odds:</b> ${shortName(alt)}, ${pctf(alt.pGain)} for ${money(alt.cost)}${alt.pLoss > 0 ? `, ${pctf(alt.pLoss)} to lose one` : ''}${alt.cost > budget ? ' (over budget)' : ''}.</p>` : ''}
+        ${!plain && o.hit ? `<p class="note">If it hits: worth <b class="num">${estTxt(o.hit)}</b>.${o.pLoss > 0 ? ` ${pctf(o.pLoss)} odds of losing a good mod.` : ''}</p>` : ''}${alt ? `<p class="note"><b>Better odds:</b> ${shortName(alt)}, ${pctf(alt.pGain)} for ${money(alt.cost)}${alt.pLoss > 0 ? `, ${pctf(alt.pLoss)} to lose one` : ''}${alt.cost > budget ? ' (over budget)' : ''}.</p>` : ''}
         ${other ? `<p class="note"><b>${other.steps[0].marks.length > 1 ? `Marking all ${other.steps[0].marks.length} instead` : 'Marking only ' + itemLine(other.steps[0].marks[0]) + ' instead'}:</b> ${pctf(other.pGain)} better, ${pctf(other.pLoss)} worse, for ${money(other.cost)}${other.cost > budget ? ' (over budget)' : ''}. ${other.steps[0].marks.length > 1 ? 'More slots rerolled for more forgemarks.' : 'Cheaper, but it uses up the one reforge on a single slot.'}</p>` : ''}</details>`).join('') + '</div>';
     }
     const off = ['forge', 'blood', 'desec', 'annul', 'chaos'].filter(k => R.blocked[k]).map(k => `<b>${RR_NAME[k]}:</b> ${esc(R.blocked[k])}`);
-    body += `<details class="alt"><summary>What counts as better${off.length ? ', and what was ruled out' : ''}</summary>${off.length ? `<p class="note alt-line">${off.join('<br>')}</p>` : ''}<p class="note">"Better" is ending with more good mods, "worse" is ending with fewer. "Good" means your targets, what the character you are playing wants on this slot, or a mod in demand on this kind of item, in the best three tiers this item level can roll. ${useV ? 'Est. gain is what the reroll adds to the item\'s estimated value on average, misses included, minus its cost. Prices are estimates from how rare and wanted the mods are, not listings: they can easily be twice too high or low, and are weakest on unusual items. Type a real price under More settings to correct them.' : `Options are ranked by chance against cost, counting one more good mod as worth ${money(worthEx)} (a fifth of your budget: change it under Money).`} Chances are simulated for one go. After each step, paste the item again for fresh advice.</p></details>`;
+    body += `<details class="alt"><summary>What counts as better${off.length ? ', and what was ruled out' : ''}</summary>${off.length ? `<p class="note alt-line">${off.join('<br>')}</p>` : ''}<p class="note">"Better" is ending with more good mods, "worse" is ending with fewer. "Good" means your targets, or a mod buyers want on this kind of item, in the best three tiers this item level can roll. Est. gain is what the reroll adds to the item's estimated value on average, misses included, minus its cost. Prices are estimates from how wanted the mods are and how high they rolled, not listings: they can easily be twice too high or low, and are weakest on unusual items. Type a real price under More settings to correct them. Chances are simulated for one go. After each step, paste the item again for fresh advice.</p></details>`;
     v.innerHTML = full && !NOFIT ? `<p class="rr-why">Something has to come off before anything can go on. These try for any good mod${anyGoal() ? ', and so do the plans below' : '; the plans below aim for exact ones'}.</p>${head}${body}` : NOFIT
       ? `<p class="rr-why">${esc(NOFIT)} These rerolls could still improve it.</p>${head}${body}`
       : `<details${v.querySelector('details[data-rr][open]') ? ' open' : ''} data-rr><summary>What a single reroll could do</summary>${head}${body}</details>`;
@@ -1437,11 +1399,6 @@ Unrevealed Prefix Modifier (desecrated)
     } catch (e) { txt = ''; }
     if (!txt) txt = nameOf(t.fam, STATE.slug);
     let s = txt + (t.maxTier > 1 ? ` (T${t.maxTier} or better)` : ' (T1)');
-    if (upgOn() && TRI_NEAR) {
-      const low = txt.toLowerCase();
-      const w = TRI_NEAR.t.wants.find(x => x.phrases.some(p => low.indexOf(p) >= 0));
-      if (w && w.min != null) s += ` \u2014 need ${w.min}${w.unit}+`;
-    }
     return s;
   }
   function goalHtml(withOdds) {
@@ -1467,13 +1424,6 @@ Unrevealed Prefix Modifier (desecrated)
   function trkCall(r) {
     const R = r && r.comb ? r.comb.expected : null, div = DIV();
     if (R == null) return { cls: 'bad', h: 'Stop here', p: 'No route finishes from here inside the spend cap.' };
-    if (upgOn()) {
-      const B = buyDiv();
-      if (B == null) return { cls: '', h: 'About ' + money(R) + ' more to finish', p: 'Enter what a finished one costs at the top to get a keep-going call.' };
-      return R < B * div
-        ? { cls: 'good', h: 'Keep going', p: `About <b class="num">${money(R)}</b> more to finish, against <span class="num">${money(B * div)}</span> to buy one.` }
-        : { cls: 'bad', h: 'Stop and buy it', p: `Finishing costs about <b class="num">${money(R)}</b> more, buying costs <span class="num">${money(B * div)}</span>.` };
-    }
     const W = nowDiv(), has = TRK.log.length && W > 0 ? knownPrices().filter(k => k.ex >= W * div - 1e-6 && ENG.allSatisfied(STATE, k.targets))[0] : null;
     const nowTxt = has ? ` As it is now it should sell for about <b class="num">${money(W * div)}</b>, going by your price for ${has.t.map(t => esc(goalName(t).replace(/ \(T.*$/, ''))).join(' + ')}.` : '';
     if (r.evNet != null) return r.evNet > 0
@@ -1611,172 +1561,39 @@ Unrevealed Prefix Modifier (desecrated)
   }
 
 
-  // ---------- triage: is this drop an upgrade for one of your characters? ----------
+  // ---------- triage: sell, craft or vendor. Judged on profit alone, never on what a character of yours could wear ----------
   /** Smallest value (div) worth listing for sale; below it the advice is to vendor. Set under Money, 1 chaos if blank. */
   function sellMinDiv() { const v = divIn('#e-sellmin'); return v == null || !(v >= 0) ? 1 / CPD() : v; }
-  const SLOT_OF_SLUG = s => { const x = String(s || '').toLowerCase();
-    return /amulet/.test(x) ? 'amulet' : /ring/.test(x) ? 'ring' : /glove/.test(x) ? 'gloves' : /boot/.test(x) ? 'boots' : /helmet/.test(x) ? 'helmet' : /belt/.test(x) ? 'belt' : /body/.test(x) ? 'body' : /(sword|axe|mace|bow|crossbow|spear|flail|dagger|claw|wand|staff|staves|sceptre|quarterstaff|talisman)/.test(x) ? 'weapon' : ''; };
-  /** Totals of each wanted stat on the pasted item, implicits included, read straight from the text. */
-  let CHECK_TEXT = null;   // set while the drop sorter looks at an item that is not in the box
-  function itemStat(phrases) {
-    const lines = (CHECK_TEXT != null ? CHECK_TEXT : $('#item-text').value || '').split('\n');
-    let sum = 0, found = false;
-    for (const raw of lines) {
-      if (raw.trim()[0] === '{') continue;   // Ctrl+Alt+C puts a heading over each mod
-      const l = raw.toLowerCase().replace(/\((implicit|enchant|rune|fractured|desecrated|crafted)\)/g, '').trim();
-      if (!phrases.some(p => l.indexOf(p) >= 0)) continue;
-      const m = /[+-]?\d+(?:\.\d+)?/.exec(l); if (!m) continue;
-      sum += Number(m[0]); found = true;
-    }
-    return found ? sum : 0;
-  }
-  /** The mod family on this base that gives a wanted stat, and the worst tier that still rolls at least the minimum. */
-  function famFor(w) {
-    if (!STATE) return null;
-    const fl = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base);
-    let best = null;
-    for (const f of fl) {
-      if (f.any) continue;   // a character's search names one resistance
-      const ts = f.tiers.filter(t => t.lvl <= STATE.ilvl && w.phrases.some(p => String(t.txt || '').toLowerCase().indexOf(p) >= 0) && !/\n|;/.test(String(t.txt || '')));
-      if (!ts.length) continue;
-      const rng = t => { const m = /\(?([+-]?\d+(?:\.\d+)?)(?:-([+-]?\d+(?:\.\d+)?)\))?/.exec(String(t.txt)); return m ? [Number(m[1]), Number(m[2] != null ? m[2] : m[1])] : [0, 0]; };
-      const ok = ts.filter(t => rng(t)[1] >= (w.min || 0));
-      const pick = ok.length ? ok.reduce((a, b) => (b.tier > a.tier ? b : a)) : null;
-      if (pick && (!best || (best.desecOnly && !f.desecOnly))) best = { fam: f.fam, maxTier: pick.tier, side: f.side, desecOnly: !!f.desecOnly, lucky: rng(pick)[0] < (w.min || 0), top: rng(pick)[1] };
-    }
-    return best;
-  }
-  function openSides() {
-    if (!STATE || !INFO || !INFO.base) return { prefix: 0, suffix: 0 };
-    const used = { prefix: 0, suffix: 0 };
-    for (const x of STATE.mods) { const sd = x.m ? x.m.side : x.side; if (sd === 'prefix' || sd === 'suffix') used[sd]++; }
-    return { prefix: Math.max(0, INFO.base.mp - used.prefix), suffix: Math.max(0, INFO.base.ms - used.suffix) };
-  }
-  let TRI_OPTIONS = [], TRI_NEAR = null;
-  function checkChars() {
-    const slot = SLOT_OF_SLUG(STATE ? STATE.slug : '');
-    const out = [];
-    if (!CHARS || !slot) return out;
-    const base = INFO && INFO.base ? INFO.base.n : '';
-    const pick = (S && S.playing) || 'main';
-    for (const c of CHARS.characters || []) {
-      if (pick !== 'all' && c.id !== pick) continue;
-      const ts = (c.targets || []).filter(t => t.slot_word === slot);
-      if (!ts.length) continue;
-      let best = null;
-      for (const t of ts) {
-        const baseOk = !t.base || t.base === base;
-        const reqs = t.wants.map(w => { const have = itemStat(w.phrases); return { w, have, ok: have >= (w.min != null ? w.min : 1) }; });
-        const miss = reqs.filter(r => !r.ok);
-        const r = { c, t, reqs, miss, baseOk, full: baseOk && !miss.length };
-        r.plan = r.full ? null : craftPlanFor(r);
-        const score = (r.full ? 1000 : 0) + (r.plan ? 500 - r.miss.length * 50 : 0) + (t.gain || 0) - miss.length * 5 - (baseOk ? 0 : 500);
-        if (!best || score > best.score) best = Object.assign(r, { score });
-      }
-      out.push(best);
-    }
-    return out;
-  }
-  function craftPlanFor(r) {
-    if (!STATE || INFO.corrupted || INFO.rarity === 'unique' || !r.baseOk || !r.miss.length || r.miss.length > 2) return null;
-    const open = openSides(), need = { prefix: 0, suffix: 0 }, targets = [], lucky = [];
-    for (const q of r.reqs) {
-      const f = famFor(q.w);
-      if (!f) { if (!q.ok) return null; continue; }
-      if (!q.ok && STATE.mods.some(x => x.m && x.m.fam === f.fam)) return null; // the mod is there but rolled too low: that is a reroll, not an addition
-      if (!q.ok) { need[f.side]++; if (f.lucky) lucky.push(q.w.label + ' ' + q.w.min + q.w.unit + ' (that tier rolls up to ' + f.top + q.w.unit + ')'); }
-      const dup = targets.find(x => x.fam === f.fam);
-      if (dup) dup.maxTier = Math.min(dup.maxTier, f.maxTier); else targets.push({ fam: f.fam, maxTier: f.maxTier });
-    }
-    if (need.prefix > open.prefix || need.suffix > open.suffix) return null;
-    targets.lucky = lucky;
-    return targets;
-  }
-  function fillPicker() {
-    const sel = $('#tri-char'); if (!sel || !CHARS) return;
-    const cur = (S && S.playing) || 'main';
-    sel.innerHTML = (CHARS.characters || []).map(c => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('') + '<option value="all">All characters</option>';
-    // a list without the saved pick (a new player has no 'main'): play the first character on it
-    const n = (CHARS.characters || []).length;
-    sel.value = [...sel.options].some(o => o.value === cur) ? cur : sel.options[0].value;
-    if (S && n && sel.value !== cur) S.playing = sel.value;
-    $('#tri-pick').hidden = $('#sort-pick').hidden = n < 2;
-    $('#sort-char').innerHTML = sel.innerHTML; $('#sort-char').value = sel.value;
-  }
   function renderTriage() {
     const v = $('#triage'); if (!v) return;
-    const asOf = CHARS && CHARS.built_at ? 'Characters as of ' + new Date(CHARS.built_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + '.' : '';
     if (!INFO || !INFO.slug || !STATE) { v.innerHTML = ''; renderFinish(); return; }
     const uniq = INFO.rarity === 'unique', u = uniq && UNIQ && UNIQ.find(x => String(x.name).toLowerCase() === String(INFO.name || '').toLowerCase());
     if (uniq && !UNIQ) API.data('uniq_prices').then(r => { UNIQ = Array.isArray(r) ? r : []; renderTriage(); }, () => { UNIQ = []; });
     const typed = divIn('#e-cur'), worth = typed != null ? typed : uniq ? (u && u.div != null ? u.div : null) : STATE.rarity === 'rare' ? nowDiv() : null;
     const wTxt = worth == null ? '' : typed != null || uniq ? 'about ' + divTxt(worth) : estTxt(worth * DIV()), how = typed != null ? '' : uniq ? ' on poe.ninja' : ' (estimate)';
-    const rows = checkChars();
-    TRI_OPTIONS = [];
-    const full = rows.filter(r => r.full).sort((a, b) => (b.t.gain || 0) - (a.t.gain || 0));
-    const near = rows.filter(r => !r.full).filter(r => r.plan).sort((a, b) => a.miss.length - b.miss.length || (b.t.gain || 0) - (a.t.gain || 0));
-    const gainTxt = r => r.t.gain != null ? `<b class="num good-t">+${r.t.gain.toFixed(1)}%</b> ${esc(r.c.gain_word)}` : 'gain not measured at this roll';
-    const some = !!(CHARS && (CHARS.characters || []).length), notUp = some ? 'Not an upgrade for your characters. ' : '';
     const like = likeThis();
     const priceRow = `<div class="row price-row">${like.length ? `<a class="btn small" target="_blank" rel="noopener" href="${tradeUrl(like)}">Similar ones</a>` : ''}${INFO.rarity === 'rare' ? '<button class="btn small quiet" type="button" data-ask="now">Sold it, or saw a price?</button>' : ''}</div>${askHtml('now')}`;
-    // demand and base tier only matter for a sale: an upgrade for your own character stands on its own
-    const bn = !full.length && !near.length ? baseNow() : null, flag = bn ? baseFlag(bn) : '';
+    const bn = baseNow(), flag = bn ? baseFlag(bn) : '';
     let head;
-    if (full.length) {
-      const r = full[0];
-      const others = full.slice(1).map(x => x.c.name);
-      head = `<div class="tri-head good"><h3>Keep it: upgrade for ${esc(r.c.name)}${others.length ? ' (also ' + esc(others.join(', ')) + ')' : ''}</h3><p>It meets the "${esc(r.t.search)}" search in that character's plan, worth ${gainTxt(r)} in Path of Building.${worth != null ? ` Selling it would bring <span class="num">${wTxt}</span>${how}.` : ''}</p></div>`;
-    } else if (near.length) {
-      const r = near[0]; TRI_OPTIONS.push(r.plan); TRI_NEAR = r;
-      const miss = r.miss.map(q => `${esc(q.w.label.toLowerCase())} ${q.w.min}${esc(q.w.unit)}+`).join(' and ');
-      const cmp = upgOn() ? UPG_CMP : null;
-      const B = buyDiv();
-      const buyLink = `<a class="btn small" style="text-decoration:none" target="_blank" rel="noopener" href="${tradeUrl(r.plan)}">Trade search: finished item</a>`;
-      const buyRow = `<div class="row" style="margin-top:8px"><label class="f inline tri-buyf">A finished one costs <input type="text" id="tri-buy" placeholder="div, or 30c" value="${S && S.triBuy != null && S.triBuy !== '' ? esc(String(S.triBuy)) : (B != null ? B : '')}"></label>${buyLink}</div>`;
-      if (cmp && cmp.state === 'buy') {
-        head = `<div class="tri-head bad"><h3>Buy the upgrade for ${esc(r.c.name)}</h3><p>Crafting this item toward the "${esc(r.t.search)}" search (${gainTxt(r)}) costs more than buying one.</p>${buyRow}</div>`;
-      } else
-      head = `<div class="tri-head warn"><h3>Craft toward an upgrade for ${esc(r.c.name)}</h3><p>It is short of ${miss} for the "${esc(r.t.search)}" search (${gainTxt(r)}), and there is room to add ${r.miss.length === 1 ? 'it' : 'them'}.${r.plan.lucky.length ? ' The plan aims for the tier that can reach it, but you need a high roll: ' + esc(r.plan.lucky.join(', ')) + '. The odds below count the tier, not the roll.' : ''} ${upgOn() ? '' : '<button class="btn small primary" type="button" data-tricraft="0">Craft toward it</button>'}</p>${(upgOn() ? '' : '<p class="note" style="margin-top:6px">Compares the cheapest route with buying one.</p>')}${buyRow}</div>`;
-    } else if (INFO.corrupted || INFO.rarity === 'unique') {
-      head = worth == null ? `<div class="tri-head"><h3>Look up its price</h3><p>${notUp}It cannot be crafted, and there is no price for it on poe.ninja.</p>${priceRow}</div>`
-        : worth >= sellMinDiv() ? `<div class="tri-head good"><h3>Sell it</h3><p>${notUp}It cannot be crafted, but it is worth <span class="num">${wTxt}</span>${how}.</p></div>`
-        : `<div class="tri-head bad"><h3>Vendor it</h3><p>${notUp}It cannot be crafted, and it is worth under ${divTxt(sellMinDiv())}.</p></div>`;
+    if (INFO.corrupted || INFO.rarity === 'unique') {
+      head = worth == null ? `<div class="tri-head"><h3>Look up its price</h3><p>It cannot be crafted, and there is no price for it on poe.ninja.</p>${priceRow}</div>`
+        : worth >= sellMinDiv() ? `<div class="tri-head good"><h3>Sell it</h3><p>It cannot be crafted, but it is worth <span class="num">${wTxt}</span>${how}.</p></div>`
+        : `<div class="tri-head bad"><h3>Vendor it</h3><p>It cannot be crafted, and it is worth under ${divTxt(sellMinDiv())}.</p></div>`;
     } else if (PLAN_VERDICT === 'craft') {
-      head = `<div class="tri-head ${bn && bn.low ? 'warn' : 'good'}"><h3>${bn && bn.low ? 'Craft it to sell, but the base is weak' : 'Craft it to sell'}</h3>${notUp ? `<p>${notUp}</p>` : ''}</div>`;
+      head = `<div class="tri-head ${bn && bn.low ? 'warn' : 'good'}"><h3>${bn && bn.low ? 'Craft it to sell, but the base is weak' : 'Craft it to sell'}</h3></div>`;
     } else if (PLAN_VERDICT === 'maybe') {
-      head = `<div class="tri-head warn"><h3>Maybe craft it</h3><p>${notUp}${worth == null ? '' : `It is worth <span class="num">${wTxt}</span> as it is${how}.`}</p></div>`;
+      head = `<div class="tri-head warn"><h3>Maybe craft it</h3><p>${worth == null ? '' : `It is worth <span class="num">${wTxt}</span> as it is${how}.`}</p></div>`;
     } else if (worth == null) {
-      head = `<div class="tri-head"><h3>${PLAN_VERDICT === 'vendor' || PLAN_VERDICT === 'sell' ? 'Vendor it' : 'A blank to craft on'}</h3>${notUp ? `<p>${notUp}</p>` : ''}</div>`;
+      head = `<div class="tri-head"><h3>${PLAN_VERDICT === 'vendor' || PLAN_VERDICT === 'sell' ? 'Vendor it' : 'A blank to craft on'}</h3></div>`;
     } else if (worth >= sellMinDiv()) {
-      head = `<div class="tri-head good"><h3>Sell it</h3><p>${notUp}It is worth <span class="num">${wTxt}</span> as it is${how}.${PLAN_VERDICT ? '' : ' Plan crafts to see if crafting first pays more.'}</p></div>`;
+      head = `<div class="tri-head good"><h3>Sell it</h3><p>It is worth <span class="num">${wTxt}</span> as it is${how}.${PLAN_VERDICT ? '' : ' Plan crafts to see if crafting first pays more.'}</p></div>`;
     } else {
-      head = `<div class="tri-head bad"><h3>Vendor it</h3><p>${notUp}It is worth under ${divTxt(sellMinDiv())}${how}.</p></div>`;
+      head = `<div class="tri-head bad"><h3>Vendor it</h3><p>It is worth under ${divTxt(sellMinDiv())}${how}.</p></div>`;
     }
-    let list = '';
-    if (rows.length) {
-      list = '<ul class="tri-list">' + rows.map(r => {
-        const chips = r.reqs.map(q => `<span class="pill ${q.ok ? 'good' : 'bad'}">${esc(q.w.label)} ${q.have}${esc(q.w.unit)} / ${q.w.min}${esc(q.w.unit)}</span>`).join('') + (r.t.base ? `<span class="pill ${r.baseOk ? 'good' : 'bad'}">${esc(r.t.base)}</span>` : '');
-        const state = r.full ? 'meets the search' : r.plan ? 'can be crafted toward it' : !r.baseOk ? 'wrong base for this search' : r.miss.some(q => INFO.mods.some(x => q.w.phrases.some(p => String(x.text || '').toLowerCase().indexOf(p) >= 0))) ? 'a mod is there but rolled too low' : 'too far off';
-        return `<li><span class="tri-who">${esc(r.c.name)}</span> · ${esc(r.t.slot)} · <span class="note">${esc(r.t.search)}</span> · ${state}<div class="tri-reqs">${chips}</div>${r.full && r.t.note ? `<div class="note">${esc(r.t.note)}</div>` : ''}</li>`;
-      }).join('') + '</ul>';
-    } else if (CHARS && !(CHARS.characters || []).length) {
-      list = '<p class="note">None of your characters has gear searches yet, so this is judged on value alone. Add and analyse a character to have drops checked against its upgrades.</p>';
-    } else if (CHARS) {
-      list = `<p class="note">${(S && S.playing) === 'all' ? 'No character on your list has' : 'The character you are playing has'} ${(S && S.playing) === 'all' ? 'a gear search' : 'no gear search'} for this slot, so it is judged on value alone.</p>`;
-    } else {
-      list = `<p class="note">Your character list did not load, so this is judged on value alone.</p>`;
-    }
-    const steps = `<div class="tri-steps"><b>1 · Upgrade?</b><span class="${full.length ? 'ok' : 'no'}">${full.length ? 'Yes, for ' + esc(full.map(r => r.c.name).join(' and ')) : near.length ? 'Close, for ' + esc(near.map(r => r.c.name).join(' and ')) : ((S && S.playing) === 'all' ? 'Not for anyone on your list' : 'Not for the character you are playing')}</span><b>2 · Worth</b><span class="${worth != null ? 'ok' : 'no'}">${worth != null ? wTxt + how : 'no price'}</span><b>3 · Craft?</b><span class="${PLAN_VERDICT ? 'ok' : 'no'}">${PLAN_VERDICT === 'upgrade' ? (UPG_CMP && UPG_CMP.state === 'craft' ? 'Cheaper to craft than buy' : UPG_CMP && UPG_CMP.state === 'buy' ? 'Cheaper to buy' : 'Planned for the upgrade, buy price not entered') : PLAN_VERDICT === 'craft' ? 'The planner says craft it' : PLAN_VERDICT === 'sell' ? 'The planner says sell as it is' : PLAN_VERDICT === 'vendor' ? 'Not worth crafting or selling' : PLAN_VERDICT === 'nocraft' ? 'Crafting loses money' : PLAN_VERDICT === 'maybe' ? 'It might pay: check a finished one' : PLAN_VERDICT === 'cheap' ? 'Planned' : 'Not planned yet'}</span></div>`;
+    const steps = `<div class="tri-steps"><b>1 · Worth</b><span class="${worth != null ? 'ok' : 'no'}">${worth != null ? wTxt + how : 'no price'}</span><b>2 · Craft?</b><span class="${PLAN_VERDICT ? 'ok' : 'no'}">${PLAN_VERDICT === 'craft' ? 'The planner says craft it' : PLAN_VERDICT === 'sell' ? 'The planner says sell as it is' : PLAN_VERDICT === 'vendor' ? 'Not worth crafting or selling' : PLAN_VERDICT === 'nocraft' ? 'Crafting loses money' : PLAN_VERDICT === 'maybe' ? 'It might pay: check a finished one' : PLAN_VERDICT === 'cheap' ? 'Planned' : 'Not planned yet'}</span></div>`;
     if (!/price-row/.test(head)) head += priceRow;   // a price can be given, or changed, whatever the verdict
-    v.innerHTML = head + (flag ? `<div class="warnbox b-flag">${flag}</div>` : ''); moneyBox($('#tri-buy')); renderFinish();
-    $('#tri-detail').innerHTML = steps + list + (asOf && rows.length ? `<p class="note">${asOf}</p>` : '');
-  }
-  function triCraft(i) {
-    const t = TRI_OPTIONS[+i]; if (!t || !STATE) return;
-    S.targets = t.map(x => ({ fam: x.fam, maxTier: x.maxTier }));
-    UPG = { key: tKey(S.targets), char: TRI_NEAR ? TRI_NEAR.c.name : 'your character' };
-    parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); renderIdeas();
-    runPlan(true);
+    v.innerHTML = head + (flag ? `<div class="warnbox b-flag">${flag}</div>` : ''); renderFinish();
+    $('#tri-detail').innerHTML = steps;
   }
   // ---------- comps ----------
   function findPrice(text) {
@@ -1940,7 +1757,7 @@ Unrevealed Prefix Modifier (desecrated)
     $('#recent-pick').addEventListener('change', e => {
       if (e.target.value === 'forget') { S.recent = []; renderRecent(); persist(); return; }
       const r = list[Number(e.target.value)]; if (!r) return;
-      IS_EX = false; $('#item-text').value = r.text; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; AUTO_FILL = true;
+      IS_EX = false; $('#item-text').value = r.text; TRK = null; AUTO_FILL = true;
       renderTrack(); refreshAll(false); persist();
     });
   }
@@ -1979,8 +1796,8 @@ Unrevealed Prefix Modifier (desecrated)
   let AUTO_RUN = false, AUTO_RUN_T = null;
   function clearItem() {
     clearTimeout(AUTO_RUN_T); AUTO_RUN_T = null; AUTO_RUN = false; runId++;
-    $('#item-text').value = ''; S.targets = []; S.autoTargets = false; S.autoSig = ''; S.targetsSlug = ''; S.triBuy = '';
-    UPG = null; UPG_CMP = null; TRK = null; lastResult = null; PLAN_VERDICT = null; dropIdeas();
+    $('#item-text').value = ''; S.targets = []; S.autoTargets = false; S.autoSig = ''; S.targetsSlug = '';
+    TRK = null; lastResult = null; PLAN_VERDICT = null; dropIdeas();
     $('#plan-note').textContent = ''; $('#verdict').innerHTML = ''; $('#res-sub').textContent = ''; setProgress(0);
     const b = $('#btn-plan'); if (b) b.disabled = false;
     renderTrack(); refreshAll(false); persist(); $('#item-text').focus();
@@ -2020,7 +1837,6 @@ Unrevealed Prefix Modifier (desecrated)
     $('#sort-clear').onclick = () => { S.drops = []; persist(); renderDrops(); $('#sort-in').focus(); };
     const recheck = () => { drops().forEach(d => { delete d.g; delete d.why; delete d.sell; delete d.craft; }); renderDrops(); sortNext(); };
     $('#sort-again').onclick = recheck;
-    $('#sort-char').addEventListener('change', e => { $('#tri-char').value = e.target.value; $('#tri-char').dispatchEvent(new Event('change')); recheck(); });
     $('#sort-in').addEventListener('input', () => { const el = $('#sort-in'); if (addDrops(el.value)) el.value = ''; else if (/^(Item Class:|Rarity:)/m.test(el.value)) { el.value = ''; $('#sort-sub').textContent = 'That one is already on the list.'; } });
     $('#sort-list').addEventListener('click', e => {
       const o = e.target.closest('[data-dropopen]'), x = e.target.closest('[data-dropdel]');
@@ -2031,7 +1847,7 @@ Unrevealed Prefix Modifier (desecrated)
     $('#item-text').addEventListener('input', ev => {
       if (/^insertFromPaste/.test(ev.inputType || '') && /^(Item Class|Rarity):/m.test($('#item-text').value)) setTimeout(() => $('#item-text').blur(), 0);   // tuck the text away again
       if (SORTING) { const v = $('#item-text').value; $('#item-text').value = S.itemText || ''; addDrops(v); return; }   // pasted anywhere on the page while sorting
-      IS_EX = false; S.goal = 'any'; S.targets = S.targets || []; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null; AUTO_FILL = true; renderTrack(); refreshAll(false); persist(); });
+      IS_EX = false; S.goal = 'any'; S.targets = S.targets || []; TRK = null; AUTO_FILL = true; renderTrack(); refreshAll(false); persist(); });
     $('#comps-text').addEventListener('input', () => { renderComps(); persist(); });
     for (const id of ['#e-budget', '#e-value', '#e-cur', '#e-salv', '#e-cap', '#e-rate', '#e-sellmin']) moneyBox($(id));
     for (const id of ['#e-budget', '#e-value', '#e-cur', '#e-salv', '#e-rank', '#e-cap', '#e-chaos', '#e-rate', '#e-sellmin']) $(id).addEventListener('input', persist);
@@ -2039,8 +1855,6 @@ Unrevealed Prefix Modifier (desecrated)
     $('#e-sellmin').addEventListener('input', () => { if (lastResult) renderResults(lastResult, lastOpts || econOpts()); else renderTriage(); });
     for (const id of ['#e-value', '#e-cur']) $(id).addEventListener('input', () => { renderTriage(); queueReroll(); });
     $('#comps-text').addEventListener('input', renderTriage);
-    fillPicker();
-    $('#tri-char').addEventListener('change', e => { S.playing = e.target.value; $('#sort-char').value = S.playing; persist(); renderTriage(); queueReroll(); });
     $('#results').addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.trk-start'); if (!b) return;
       const r = lastShown[+b.dataset.i]; if (!r) return;
@@ -2072,8 +1886,6 @@ Unrevealed Prefix Modifier (desecrated)
     $('#e-cur').addEventListener('change', () => { if (!(TRK && TRK.log.length)) remember(likeThis(), $('#e-cur').value); });
     $('#book-view').addEventListener('click', e => { const b = e.target.closest('[data-bookdel]'); if (!b) return; S.book = b.dataset.bookdel === 'all' ? [] : book().filter(x => String(x.at) !== b.dataset.bookdel); persist(); renderBook(); renderIdeas(); });
     for (const id of ['#e-cur', '#e-value', '#e-budget', '#e-salv', '#e-cap', '#e-chaos', '#e-rate', '#e-rank']) $(id).addEventListener('change', replan);
-    $('#triage').addEventListener('change', e => { if (e.target.id !== 'tri-buy') return; S.triBuy = e.target.value; persist(); if (upgOn() && lastResult) renderResults(lastResult, lastOpts || econOpts()); else renderTriage(); });
-    $('#triage').addEventListener('click', e => { const b = e.target.closest('[data-tricraft]'); if (b) triCraft(b.dataset.tricraft); });
     $('#price-filter').addEventListener('input', () => renderPrices());
     $('#results').addEventListener('click', async e => {
       const b = e.target.closest && e.target.closest('.copy-plan'); if (!b) return;
@@ -2094,23 +1906,43 @@ Unrevealed Prefix Modifier (desecrated)
       if (e.target.id === 'rv-bone') S.reveal.bone = e.target.value; if (e.target.id === 'rv-boss') S.reveal.boss = e.target.value || null; if (e.target.id === 'rv-side') S.reveal.side = e.target.value;
       refreshAll(false); persist();
     });
-    // Mods most wanted on each kind of item, best first: what buyers search for and builds stack. It is matched against the
-    // mods this base can actually roll (its own pool), so armour bases only get the defences they carry. General demand, not
-    // live prices.
+    /* How wanted each mod is on each kind of item, 0 to 1. This is about what the mod does for builds and what buyers search for. How often
+       it rolls plays no part: a rare mod nobody uses is still junk, and a common one everybody needs is still good. GOOD (0.4) and up is a mod
+       worth crafting for; below that it is filler, only named when nothing better is on offer; not listed (thorns, light radius ...) is junk.
+       Each pattern has to match the whole mod, so "Fire Thorns damage per 100 maximum Life" is never read as life, and mods with a
+       condition ("while on Low Life") need their own line. Judged from gearing and price guides (Dec 2026), not from live prices. */
+    const GOOD = 0.4, LIFE = /^to maximum life$/, PLIFE = /^increased maximum life$/, ES = /^to maximum energy shield$/, ELE = /^to (fire|cold|lightning)( or \w+|, \w+ or \w+)? resistance$/, ARES = /^to all elemental resistances$/,
+      CHA = /^to chaos resistance$/, DUO = /^to (fire|cold|lightning) and chaos resistances$/, DEF = /^increased (armour, evasion and energy shield|(armour|evasion|energy shield)( rating)?( and (evasion|energy shield))?( rating)?)$/, FLAT = /^to (armour|evasion rating)$/,
+      SPIRIT = /^to spirit$/, RES_EFF = /^increased spirit reservation efficiency( of skills)?$/, DEFLECT = /^gain deflection rating equal to of evasion rating$/, ARM_ELE = /^of armour also applies to elemental damage$/, RECHARGE = /^increased energy shield recharge rate$/,
+      RARITY = /^increased rarity of items found$/, ASPD = /^increased attack speed$/, CSPD = /^increased cast speed$/, SSPD = /^increased skill speed$/, CRIT = /^(increased|to) critical hit chance( for (attacks|spells))?$/, CDMG = /^(increased|to) critical (spell )?damage bonus( for attack damage)?$/,
+      ADDS = /^adds to (physical|fire|cold|lightning) damage to attacks$/, EXTRA = /^gain of damage as extra \w+ damage$/, MANA_LIFE = /^of damage is taken from mana before life$/, MANA = /^to maximum mana$/;
+    const FILLER = [[MANA, 0.2], [/^to (strength|dexterity|intelligence)( and \w+)?$/, 0.2], [/^to all attributes$/, 0.25], [RARITY, 0.25], [/^to accuracy rating$/, 0.15], [/^life regeneration per second$/, 0.15], [/^increased mana regeneration rate$/, 0.15],
+      [/^to stun threshold$/, 0.12], [FLAT, 0.15], [/^(leech|leeches) of physical (attack )?damage as (life|mana)$/, 0.2], [/^gain (life|mana) per enemy killed$/, 0.08], [/^of damage taken recouped as (life|mana)$/, 0.2], [/^reduced (chill|freeze|shock|ignite|poison|bleeding)? ?duration (of bleeding )?on you$/, 0.1]];
     const DEMAND = {
-      ring: [/to level of all/, /maximum life$/, /to all elemental resistances/, /increased attack speed/, /increased cast speed/, /adds .* damage to attacks/, /critical (hit )?chance/, /to (fire|cold|lightning)( or \w+|, \w+ or \w+)? resistance/, /chaos resistance/, /rarity of items/, /to all attributes/, /to (strength|dexterity|intelligence)$/, /maximum mana$/],
-      amulet: [/to level of all/, /to spirit|maximum spirit/, /maximum life$/, /increased maximum life/, /maximum energy shield$/, /critical (hit )?(chance|damage)/, /increased cast speed/, /to all attributes/, /to all elemental resistances/, /to (fire|cold|lightning)( or \w+|, \w+ or \w+)? resistance/, /chaos resistance/, /rarity of items/],
-      belt: [/maximum life$/, /to (fire|cold|lightning)( or \w+|, \w+ or \w+)? resistance/, /to all elemental resistances/, /chaos resistance/, /to armour|increased armour/, /to strength$/, /charm|flask/, /rarity of items/],
-      gloves: [/to level of all/, /increased attack speed/, /adds .* damage to attacks/, /critical (hit )?(chance|damage)/, /maximum life$/, /increased (armour|evasion|energy shield)/, /to (fire|cold|lightning)( or \w+|, \w+ or \w+)? resistance/, /chaos resistance/, /accuracy/, /life (gained|leech)|leeches/, /to (strength|dexterity|intelligence)$/],
-      boots: [/movement speed/, /maximum life$/, /increased (armour|evasion|energy shield)/, /to (fire|cold|lightning)( or \w+|, \w+ or \w+)? resistance/, /chaos resistance/, /to spirit/, /to (strength|dexterity|intelligence)$/, /rarity of items/],
-      helmet: [/to level of all/, /to spirit/, /maximum life$/, /increased (armour|evasion|energy shield)/, /maximum energy shield$/, /to (fire|cold|lightning)( or \w+|, \w+ or \w+)? resistance/, /chaos resistance/, /rarity of items/, /accuracy/, /to (strength|dexterity|intelligence)$/],
-      body: [/to level of all/, /to spirit/, /maximum life$/, /increased (armour|evasion|energy shield)/, /maximum energy shield$/, /to (fire|cold|lightning)( or \w+|, \w+ or \w+)? resistance/, /chaos resistance/, /to (strength|dexterity|intelligence)$/],
-      attack: [/to level of all/, /increased physical damage/, /adds .* physical damage/, /increased attack speed/, /critical (hit )?chance/, /critical (damage|hit) bonus|critical damage/, /adds .* (fire|cold|lightning) damage/, /gain .* as extra/, /leeches|life leech/, /accuracy/],
-      caster: [/to level of all/, /spell damage/, /increased cast speed/, /gain .* as extra/, /critical (hit )?chance/, /critical (damage|hit) bonus|critical damage/, /(fire|cold|lightning|chaos) damage/, /maximum energy shield$/, /maximum mana$/, /mana regeneration/],
-      shield: [/to level of all/, /maximum life$/, /block/, /increased (armour|evasion|energy shield)/, /to (fire|cold|lightning)( or \w+|, \w+ or \w+)? resistance/, /to all elemental resistances/, /chaos resistance/, /to (strength|dexterity|intelligence)$/],
-      quiver: [/to level of all/, /increased attack speed/, /critical (hit )?chance/, /critical (damage|hit) bonus|critical damage/, /adds .* damage to attacks/, /projectile/, /accuracy/, /maximum life$/],
-      jewel: [/increased attack speed|increased cast speed/, /critical (hit )?(chance|damage)|critical damage/, /increased (physical|elemental|fire|cold|lightning|chaos|attack|spell|melee|projectile|minion) damage/, /increased maximum life|maximum energy shield/, /to all elemental resistances|resistance/, /area of effect/, /skill speed/],
-      other: [/to level of all/, /maximum life$/, /resistance/]
+      ring: [[LIFE, 0.9], [ADDS, 0.85], [ARES, 0.8], [ASPD, 0.8], [CSPD, 0.75], [CHA, 0.75], [ELE, 0.7], [RARITY, 0.7], [SSPD, 0.6], [DUO, 0.5], [/^to all attributes$/, 0.4], [/^increased (fire|cold|lightning|chaos) damage$/, 0.4], [/^increased cooldown recovery rate$/, 0.35], [/^increased maximum mana$/, 0.4], [MANA, 0.4]],
+      amulet: [[/^to level of all skills$/, 1], [/^to level of all spell skills$/, 0.98], [/^to level of all melee skills$/, 0.97], [/^to level of all projectile skills$/, 0.96], [SPIRIT, 0.95], [/^to level of all minion skills$/, 0.85], [PLIFE, 0.8], [LIFE, 0.7], [/^increased maximum energy shield$/, 0.7],
+        [CRIT, 0.7], [CDMG, 0.7], [RARITY, 0.65], [CSPD, 0.6], [ARES, 0.6], [CHA, 0.6], [ES, 0.6], [ELE, 0.55], [/^to all attributes$/, 0.5], [/^increased deflection rating$/, 0.5], [/^increased (strength|dexterity|intelligence)$/, 0.5], [/^increased spell damage$/, 0.45], [SSPD, 0.45],
+        [/^to quality of all skills$/, 0.45], [/^increased global armour, evasion and energy shield$/, 0.45], [DEF, 0.4], [DUO, 0.4], [/^to level of all trap skills$/, 0.4], [/from equipped body armour$/, 0.35], [MANA_LIFE, 0.35], [/^increased maximum mana$/, 0.35], [/^increased cooldown recovery rate$/, 0.35], [/^aura skills have increased magnitudes$/, 0.35]],
+      belt: [[LIFE, 0.95], [ARES, 0.8], [CHA, 0.75], [ELE, 0.7], [DUO, 0.5], [/^flasks gain charges per second$/, 0.4], [/^on corruption, item gains two enchantments$/, 0.3], [/^increased explicit resistance modifier magnitudes$/, 0.3], [/^to armour$/, 0.35], [/^increased charm charges gained$/, 0.35], [/^reduced charm charges used$/, 0.35],
+        [/^chance for (charms|flasks) you use to not consume charges$/, 0.35], [/^increased flask charges gained$/, 0.3], [/^reduced flask charges used$/, 0.3], [/^increased flask life recovery rate$/, 0.2], [/^increased charm effect duration$/, 0.2], [/^(life flasks|charms) gain charges per second$/, 0.2], [/^increased flask mana recovery rate$/, 0.12], [/^mana flasks gain charges per second$/, 0.12]],
+      gloves: [[/^to level of all (melee|projectile|attack)? ?skills$/, 0.95], [ASPD, 0.9], [CDMG, 0.8], [CRIT, 0.75], [ADDS, 0.75], [LIFE, 0.75], [ELE, 0.65], [CHA, 0.65], [DEF, 0.5], [ES, 0.5], [CSPD, 0.5], [/^damage penetrates elemental resistances$/, 0.5], [/^increased effect of socketed augment items$/, 0.5], [DEFLECT, 0.45], [DUO, 0.45],
+        [/^increased area of effect for attacks$/, 0.4], [/^increased skill speed if /, 0.4], [RARITY, 0.35], [ARM_ELE, 0.35], [/^increased attack speed while /, 0.35], [/^increased cast speed when /, 0.35], [/^increased magnitude of ailments you inflict$/, 0.35], [FLAT, 0.3], [/^leech of physical attack damage as life$/, 0.3]],
+      boots: [[/^increased movement speed$/, 1], [LIFE, 0.8], [SPIRIT, 0.5], [ELE, 0.7], [CHA, 0.7], [DEF, 0.6], [ES, 0.5], [DUO, 0.5], [DEFLECT, 0.5], [/^increased effect of socketed augment items$/, 0.5], [ARM_ELE, 0.4], [RARITY, 0.4], [/^metres to dodge roll distance$/, 0.35], [/^reduced slowing potency of debuffs on you$/, 0.35], [FLAT, 0.3], [RECHARGE, 0.3]],
+      helmet: [[/^to level of all minion skills$/, 0.85], [LIFE, 0.85], [ELE, 0.7], [CHA, 0.7], [RES_EFF, 0.7], [DEF, 0.65], [ES, 0.65], [CRIT, 0.65], [CDMG, 0.65], [RARITY, 0.6], [DUO, 0.5], [DEFLECT, 0.5], [ARM_ELE, 0.4], [FLAT, 0.3], [RECHARGE, 0.3], [/^increased effect of arcane surge on you$/, 0.3], [/^enemies you mark take increased damage$/, 0.3]],
+      body: [[SPIRIT, 0.95], [LIFE, 0.9], [RES_EFF, 0.85], [DEFLECT, 0.8], [PLIFE, 0.8], [DEF, 0.75], [ELE, 0.7], [CHA, 0.7], [ES, 0.65], [DUO, 0.5], [ARM_ELE, 0.5], [/^prevent of damage from deflected hits$/, 0.45], [FLAT, 0.4], [MANA_LIFE, 0.4], [/^of physical damage from hits taken as chaos damage$/, 0.4], [RECHARGE, 0.35], [/^hits have reduced critical hit chance against you$/, 0.35], [/^hits against you have reduced critical damage bonus$/, 0.3]],
+      attack: [[/^increased physical damage$/, 1], [/^to level of all attack skills$/, 0.95], [/^adds to physical damage$/, 0.9], [/^to level of all (melee|projectile) skills$/, 0.9], [ASPD, 0.85], [/^bow attacks have surpassing chance to fire an additional projectile$/, 0.85], [CRIT, 0.8], [CDMG, 0.8], [/^adds to (fire|cold|lightning) damage$/, 0.75], [/^increased elemental damage with attacks$/, 0.75], [EXTRA, 0.7],
+        [/^loads (an )?additional bolts?$/, 0.6], [/^attacks chain an additional time$/, 0.5], [/^increased attack damage while surrounded$/, 0.4], [/^increased effect of socketed augment items$/, 0.4], [/^hits with this weapon penetrate \w+ resistance$/, 0.35], [/^projectiles have increased critical /, 0.35], [/^increased critical hit chance against marked enemies$/, 0.35], [/^projectile attacks have a chance to fire two additional projectiles while moving$/, 0.35],
+        [/^(leech|leeches) of physical damage as life$/, 0.3], [/^to accuracy rating$/, 0.25]],
+      caster: [[/^to level of all spell skills$/, 1], [/^to level of all \w+ spell skills$/, 0.85], [/^to level of all minion skills$/, 0.85], [/^(more|increased) spell damage$/, 0.85], [CSPD, 0.85], [EXTRA, 0.85], [CRIT, 0.8], [CDMG, 0.75], [/^increased spirit$/, 0.7], [SPIRIT, 0.7], [/^minions deal increased damage$/, 0.7], [/^chance for spell skills to fire additional projectiles$/, 0.7],
+        [ES, 0.6], [/^increased energy shield$/, 0.55], [MANA, 0.5], [CHA, 0.5], [ELE, 0.45], [/^allies in your presence deal increased damage$/, 0.5], [/^increased damage over time$/, 0.5], [/^increased (elemental|fire|cold|lightning|chaos) damage$/, 0.5], [/^increased mana regeneration rate$/, 0.4], [/^(more|increased) spell damage (while|with) /, 0.4], [/^allies in your presence have increased (critical hit chance|critical damage bonus|cast speed|attack speed)$/, 0.5], [/^allies in your presence deal to added attack \w+ damage$/, 0.5], [/^increased spell damage per maximum (life|mana)$/, 0.4],
+        [/^increased cast speed (when|while|for) /, 0.4], [/^gain of damage as extra \w+ damage while /, 0.4], [/^increased curse magnitudes$/, 0.4], [/^to maximum number of elemental infusions$/, 0.4], [/^minions have increased maximum life$/, 0.4], [/^increased withered magnitude$/, 0.35], [DUO, 0.35], [RECHARGE, 0.35], [/^hits with this weapon penetrate \w+ resistance$/, 0.3], [/^increased exposure effect$/, 0.3]],
+      shield: [[LIFE, 0.9], [/^to all maximum (elemental )?resistances$/, 0.85], [ELE, 0.7], [CHA, 0.7], [ARES, 0.7], [/^increased block chance$/, 0.7], [DEF, 0.65], [ES, 0.6], [/^to maximum (fire|cold|lightning|chaos) resistance$/, 0.6], [/^to maximum block chance$/, 0.5], [DEFLECT, 0.5], [ARM_ELE, 0.5], [DUO, 0.45], [/^additional physical damage reduction$/, 0.4], [FLAT, 0.35], [/^hits against you have reduced critical damage bonus$/, 0.35], [RECHARGE, 0.3]],
+      quiver: [[/^to level of all projectile skills$/, 0.95], [/^bow attacks have surpassing chance to fire an additional projectile$/, 0.9], [ASPD, 0.85], [CDMG, 0.85], [CRIT, 0.8], [ADDS, 0.75], [/^increased damage with bow skills$/, 0.7], [/^projectile attacks have a chance to fire two additional projectiles while moving$/, 0.5], [/^projectiles have increased critical /, 0.45], [/^projectile attacks have chance to chain/, 0.4], [/^surpassing chance to pierce a target$/, 0.35], [/^increased projectile speed$/, 0.3]],
+      jewel: [[CDMG, 0.85], [/^increased effect of notable passive skills in radius$/, 0.85], [PLIFE, 0.85], [ASPD, 0.8], [CSPD, 0.8], [SSPD, 0.8], [CRIT, 0.75], [/^increased maximum energy shield$/, 0.75], [/^to maximum (fire|cold|lightning) resistance$/, 0.7], [/^increased movement speed$/, 0.6], [/^increased (attack|spell|elemental|projectile|melee|global physical) damage$/, 0.5], [/^increased damage with hits against rare and unique enemies$/, 0.5],
+        [/^increased effect of small passive skills in radius$/, 0.5], [/^upgrades radius to large$/, 0.5], [/^increased area of effect$/, 0.45], [/^minions deal increased damage$/, 0.45], [/^minions have increased attack and cast speed$/, 0.45], [/^damage penetrates \w+ resistance$/, 0.45], [/^increased (fire|cold|lightning|chaos) damage$/, 0.4], [/^minions have increased critical (hit chance|damage bonus)$/, 0.4], [MANA_LIFE, 0.4],
+        [/^increased magnitude of (ailments|bleeding|poison|shock) you inflict$/, 0.4], [/^increased ignite magnitude$/, 0.4], [/^increased damage with (bows|crossbows|spears|quarterstaves|maces|swords|daggers)$/, 0.4], [/^minions have increased maximum life$/, 0.35], [/^increased cooldown recovery rate$/, 0.35], [/^increased maximum mana$/, 0.35], [/^to maximum rage$/, 0.4], [/^recover of maximum life on kill$/, 0.35],
+        [/^increased (armour|evasion rating)$/, 0.2], [/^increased (life|mana) regeneration rate$/, 0.12]],
+      other: [[/^to level of all (attack|trap)? ?skills$/, 0.95], [EXTRA, 0.7], [CRIT, 0.65], [CDMG, 0.65], [/^to trap limit$/, 0.6], [/^increased cooldown recovery rate for throwing traps$/, 0.45], [/^adds to (physical|fire|cold|lightning) damage$/, 0.45], [/^increased (elemental|physical) damage( with attacks)?$/, 0.45], [ASPD, 0.4], [LIFE, 0.6], [ELE, 0.5], [CHA, 0.5]]
     };
     const DEMAND_WORD = { ring: 'rings', amulet: 'amulets', belt: 'belts', gloves: 'gloves', boots: 'boots', helmet: 'helmets', body: 'body armours', attack: 'attack weapons', caster: 'caster weapons and foci', shield: 'shields', quiver: 'quivers', jewel: 'jewels', other: 'this kind of item' };
     function demandKind(slug) {
@@ -2118,21 +1950,25 @@ Unrevealed Prefix Modifier (desecrated)
       if (/ring/.test(x)) return 'ring'; if (/amulet/.test(x)) return 'amulet'; if (/belt/.test(x)) return 'belt';
       if (/glove/.test(x)) return 'gloves'; if (/boot/.test(x)) return 'boots'; if (/helmet/.test(x)) return 'helmet'; if (/body/.test(x)) return 'body';
       if (/shield|buckler/.test(x)) return 'shield'; if (/quiver/.test(x)) return 'quiver';
+      if (/quartersta/.test(x)) return 'attack';   // before staves: a quarterstaff is a martial weapon
       if (/wand|stave|staff|sceptre|foci|focus/.test(x)) return 'caster';
       if (/jewel|diamond|emerald|ruby|sapphire/.test(x)) return 'jewel';
       if (/sword|axe|mace|bow|crossbow|spear|flail|dagger|claw|quarterstaff|talisman/.test(x)) return 'attack';
       return 'other';
     }
-    /** Where a mod family sits in the wanted list for this kind of item (lower is better; Infinity = not wanted). */
-    function demandRank(f, kind) {
-      const L = DEMAND[kind] || DEMAND.other, txt = String((f.tiers[0] && f.tiers[0].txt) || '').toLowerCase().replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim();
-      // + skill levels come in kinds; only one fits on an item, so the ones more builds use go first
-      const kindOf = /to level of all/.test(txt) ? [/all (attack )?skills|all spell/, /melee/, /projectile/, /minion/].findIndex(x => x.test(txt)) : 0;
-      for (let i = 0; i < L.length; i++) if (L[i].test(txt)) return i + 0.1 * (kindOf < 0 ? 4 : kindOf);
-      return Infinity;
+    /** How wanted a mod is on this kind of item, from its wording: 0 (junk) to 1. A two-line mod gets most of its better line and a little of the other. */
+    const WANT_M = new Map();
+    function wantTxt(raw, kind) {
+      const key = kind + '|' + raw; let v = WANT_M.get(key); if (v !== undefined) return v;
+      const L = (DEMAND[kind] || DEMAND.other).concat(FILLER), S1 = String(raw || '').toLowerCase().split(/;|\n/).map(t => t.replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
+        .map(t => { const h = L.find(([re]) => re.test(t)); return h ? h[1] : 0; }).sort((x, y) => y - x);
+      v = !S1.length ? 0 : S1.length === 1 ? S1[0] : 0.7 * S1[0] + 0.15 * S1[1]; WANT_M.set(key, v); return v;
     }
+    const demandWant = (f, kind) => wantTxt((f.tiers[0] && f.tiers[0].txt) || '', kind);
+    /** The same as a place in a list (lower is better; Infinity = not worth crafting for), on the engine's scale: its pull 1 / (1 + 0.22 x rank) gives the want back. */
+    function demandRank(f, kind) { const w = demandWant(f, kind); return w < GOOD ? Infinity : (1 - w) / w / 0.22; }
     /** Fill the targets for a freshly pasted item: keep the wanted mods it already has (at their tier), then add the two
-        most wanted mods that still fit, the Playing now character's wants first. Never replaces targets the player chose. */
+        most wanted mods that still fit. Never replaces targets the player chose. */
     function autoFillTargets() {
       if (!STATE) return '';
       const kind = demandKind(STATE.slug), fams = ENG.familyList(STATE.slug, STATE.ilvl);
@@ -2152,21 +1988,23 @@ Unrevealed Prefix Modifier (desecrated)
       return 'Mods filled in for you. Change them as you like.';
     }
     ROOT.__crAutoFill = autoFillTargets;
-    DEM = { kind: demandKind, rank: demandRank };
-    /** Mod ids worth having on this item, for the reroll advice: the targets, the playing character's wants on this slot, and the
-        mods in demand on this kind of item in the best three tiers its item level can roll (attributes and accuracy only count
-        when they are asked for). */
+    DEM = { kind: demandKind, rank: demandRank, want: demandWant };
+    ENG.setUse((m, slug) => wantTxt(m.txt, demandKind(slug)));   // what a missed reveal is still good for
+    /** Mod ids worth having on this item, for the reroll advice: the targets, and the
+        mods wanted on this kind of item (DEMAND, 0.4 and up) in the best three tiers its item level can roll. */
+    // "% increased Energy Shield" does nothing on a base that has none; essence and desecrated lists carry every version
+    const offBase = f => { const m = /_(str|dex|int)(_(dex|int))?(_int)?$/.exec(STATE.slug), t = String((f.tiers[0] || {}).txt || ''); if (!m || !/^DefencesPercent/.test(f.fam)) return false;
+      return [[/armour/i, 'str'], [/evasion/i, 'dex'], [/energy shield/i, 'int']].some(([re, k]) => re.test(t) && !m[0].includes(k)); };
+    // the ordinary tier an essence's or desecrated mod is as good as (their own lists start at T1 however small the roll)
+    const asGoodAs = id => { const L = (ENG.G[STATE.slug].byId.get(id) || [])[0], v = L && L.also ? Object.values(L.also) : []; return v.length ? Math.min(...v) : 1; };
     GOOD_FOR = () => {
       const out = new Set(); if (!S.autoTargets) for (const t of TARGETS) for (const id of t.ids) out.add(id);   // filled-in targets keep low rolls, so they do not count
-      const kind = demandKind(STATE.slug), slot = SLOT_OF_SLUG(STATE.slug), who = (S && S.playing) || 'main';
-      const wants = []; ((CHARS && CHARS.characters) || []).filter(c => who === 'all' || c.id === who).forEach(c => (c.targets || []).filter(t => t.slot_word === slot).forEach(t => t.wants.forEach(w => wants.push(w))));
-      const hi = t => { const n = String(t.txt).match(/\(?([\d.]+)(?:-([\d.]+))?\)?/); return n ? Number(n[2] || n[1]) : 0; };
+      const kind = demandKind(STATE.slug);
       for (const f of ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(x => !x.any)) {
         const ts = f.tiers.filter(t => t.lvl <= STATE.ilvl); if (!ts.length) continue;
-        for (const w of wants) if (ts.some(t => w.phrases.some(p => String(t.txt).toLowerCase().indexOf(p) >= 0))) for (const t of ts) if (w.min == null || hi(t) >= w.min) out.add(t.id);
-        if (demandRank(f, kind) === Infinity || /to (strength|dexterity|intelligence)\s*$|accuracy/i.test(String(ts[0].txt))) continue;
+        if (demandRank(f, kind) === Infinity || offBase(f)) continue;
         const cut = [...new Set(ts.map(t => t.tier))].sort((a, b) => a - b).slice(0, 3);
-        for (const t of ts) if (cut.includes(t.tier)) out.add(t.id);
+        for (const t of ts) if (cut.includes(t.tier) && asGoodAs(t.id) <= 3) out.add(t.id);
       }
       return out;
     };
@@ -2174,14 +2012,13 @@ Unrevealed Prefix Modifier (desecrated)
       if (!STATE) return;
       S.autoTargets = false; S.goal = 'exact'; S.targetsSlug = STATE.slug;
       const pick = addModPick();
-      if (!pick) { $('#plan-note').textContent = 'Nothing else this item can roll fits: every open affix slot is taken by the item or your targets.'; return; }
+      if (!pick) { $('#plan-note').textContent = 'Nothing else worth having fits on this item.'; return; }
       S.targets.push({ fam: pick.f.fam, maxTier: pick.tier }); parseCurrent(); renderTargets(); renderExplore(); renderComps(); persist();
       const tt = pick.f.tiers.find(t => t.tier === pick.tier) || pick.f.tiers[0];
       $('#plan-note').textContent = 'Added ' + tt.txt + ', tier ' + pick.tier + ' or better (' + pick.why + '). Change it in the list if you want another.';
     };
-    /** The next target worth adding: what the "Playing now" character's upgrade searches want on this slot, on a side the item
-        still has room for, at the loosest tier that meets the search's minimum; then the mods most wanted on this kind of item
-        (DEMAND, best first); failing that, life, then the most common mod. strict: only character wants and wanted mods. */
+    /** The next target worth adding: the most wanted mod on this kind of item (DEMAND) that the item still has room for; failing
+        that, the most useful of the rest, never junk because it is common. strict: only wanted mods. */
     function addModPick(strict) {
       const every = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base), taken = new Set(); // one mod of a group per item
       for (const x of STATE.mods) if (x.m) for (const g of x.m.fams) taken.add(g);
@@ -2196,30 +2033,15 @@ Unrevealed Prefix Modifier (desecrated)
       const room = f => (used[f.side] || 0) < (cap[f.side] != null ? cap[f.side] : 3);
       const open = fams.filter(room);
       if (!open.length) return null;
-      const hi = t => { const n = String(t.txt).match(/\(?([\d.]+)(?:-([\d.]+))?\)?/); return n ? Number(n[2] || n[1]) : 0; };
-      const tierFor = (f, min) => {
-        const worst = Math.max(...f.tiers.map(t => t.tier));
-        if (min == null) return Math.min(2, worst);
-        const ok = f.tiers.filter(t => hi(t) >= min).map(t => t.tier);
-        return ok.length ? Math.max(...ok) : Math.min(...f.tiers.map(t => t.tier));
-      };
-      const slot = SLOT_OF_SLUG(STATE.slug), who = (S && S.playing) || 'main';
-      const chars = (CHARS && CHARS.characters) || [];
-      const wants = [];
-      chars.filter(c => who === 'all' || c.id === who).forEach(c => (c.targets || []).filter(t => t.slot_word === slot)
-        .sort((a, b2) => (b2.gain || 0) - (a.gain || 0)).forEach(t => t.wants.forEach(w => wants.push({ w, c, t }))));
-      for (const { w, c } of wants) {
-        const f = open.find(x => !x.any && x.tiers.some(t => w.phrases.some(p => String(t.txt).toLowerCase().indexOf(p) >= 0)));
-        if (f) return { f, tier: tierFor(f, w.min), why: c.name + ' wants ' + (w.label || 'it') + ' on ' + slot };
-      }
+      const tierFor = f => Math.min(2, Math.max(...f.tiers.map(t => t.tier)));
       const kind = demandKind(STATE.slug);
-      const wanted = open.map(f => ({ f, r: demandRank(f, kind) })).filter(x => x.r < Infinity).sort((a, b2) => a.r - b2.r || (b2.f.any || []).length - (a.f.any || []).length);
-      if (wanted.length) return { f: wanted[0].f, tier: tierFor(wanted[0].f, null), why: 'one of the most wanted mods on ' + DEMAND_WORD[kind] };
+      // of two mods wanted about as much, the one likelier to roll is the better aim (e.g. any elemental resistance over Chaos)
+      const odds = f => (f.any ? every.filter(y => f.any.includes(y.fam)) : [f]).reduce((s, y) => s + y.tiers.filter(t => t.tier <= 2 && t.lvl <= STATE.ilvl).reduce((q, t) => q + (t.w || 0), 0), 0);
+      const wanted = open.filter(f => demandRank(f, kind) < Infinity && !offBase(f)).map(f => ({ f, s: demandWant(f, kind) + 0.05 * Math.log(Math.max(1, odds(f))) })).sort((a, b2) => b2.s - a.s || (b2.f.any || []).length - (a.f.any || []).length);
+      if (wanted.length) return { f: wanted[0].f, tier: tierFor(wanted[0].f), why: 'one of the most wanted mods on ' + DEMAND_WORD[kind] };
       if (strict) return null;
-      const life = open.find(x => x.fam === 'IncreasedLife');
-      if (life) return { f: life, tier: tierFor(life, null), why: 'life, nothing your character wants fits here' };
-      const common = open.slice().sort((a, b2) => (b2.tiers[0].w || 0) - (a.tiers[0].w || 0))[0];
-      return { f: common, tier: tierFor(common, null), why: 'the most common mod this item can roll' };
+      const use = open.map(f => ({ f, w: demandWant(f, kind) })).filter(x => x.w > 0.05).sort((a, b2) => b2.w - a.w)[0];
+      return use ? { f: use.f, tier: tierFor(use.f), why: 'nothing buyers pay much for is left, so the most useful of the rest' } : null;
     }
     $('#btn-keep').onclick = () => { if (!STATE) return; S.autoTargets = false; S.goal = 'exact'; S.targets = STATE.mods.filter(x => x.m && !x.de).map(x => ({ fam: x.m.fam, maxTier: x.m.tier })); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); };
     $('#btn-clear').onclick = () => { S.targets = []; parseCurrent(); renderItem(); renderTargets(); renderExplore(); persist(); };
@@ -2275,7 +2097,7 @@ Unrevealed Prefix Modifier (desecrated)
       <li>The game does not publish roll weights. All odds use <a href="https://www.craftofexile.com/" target="_blank" rel="noopener">Craft of Exile</a>'s. It has none yet for swords, axes, claws, daggers, flails, traps, Diamonds and Str/Dex/Int armour, so those use its figures for the same mods on similar items. It has nothing for Time-Lost jewels, so those odds are a guess. Its figures predate patch 1.0.1, so that patch's stated changes (cast speed, life regeneration and elemental damage on rings and amulets) are applied on top.</li>
       <li>Mods, tiers, bases and essences are the game's own as of patch 1.0.1. A ring or amulet made before it keeps its old rolls until you use a Divine Orb on it.</li>
       <li>Chances for whole routes, and for any pick-of-three Well of Souls reveal, are simulation estimates.</li>
-      <li>Currency prices are read from poe.ninja's currency exchange (the date at the top says when); edit them in the price table. This page cannot read live listings: GGG allows no tool to do that for PoE2 right now. What an item is worth is estimated from how rarely its mods roll and how wanted they are. The overall price level is an assumption, so expect it to be up to twice too high or low, and further off on unusual items. Prices you type correct it.</li>
+      <li>Currency prices are read from poe.ninja's currency exchange (the date at the top says when); edit them in the price table. This page cannot read live listings: GGG allows no tool to do that for PoE2 right now. What an item is worth is estimated from how wanted its mods are and how high they rolled. The overall price level is an assumption, so expect it to be up to twice too high or low, and further off on unusual items. Prices you type correct it.</li>
       <li>Omen of Catalysing Exaltation: how strongly it favours matching mods is not published. poe2brain's estimate is used (20% quality makes them twice as likely).</li>
       <li>Waystones, tablets, relics, flasks and charms are not supported: they use different crafting rules.</li>
       <li>Forgemarks (Conquerors of Wraeclast) replace the chosen mod with a fractured reveal from the normal pool, no bench fee is counted, and they are only planned when they have a price (poe.ninja's Forgemarks and Bloodmarks list supplies them). As in poe2brain, a reveal may land on either side if both have room; some guides say it keeps the side of the mod it replaced, which only matters when the item has open slots.</li>
@@ -2284,6 +2106,7 @@ Unrevealed Prefix Modifier (desecrated)
       <li>Homogenising omens are left out: they were removed from the game in patch 0.4.</li>
       <li>Bloodmarks: each Bloodvial's suffixes come from the game files. Nobody knows how likely each one is, so they count as equal. They are in the reroll options, not in the plans.</li>
       <li>Not modelled: Upgrading Forgemarks on anything but the essence mod, and Omen of Putrefaction (a desecration that wipes the item and leaves up to 6 unrevealed modifiers).</li></ul></details>`;
+    drops().forEach(d => { if (d.g === 0 || d.up) { delete d.g; delete d.why; delete d.up; } });   // judged against a character, before 25 Dec 2026: look again
     bind(); renderPrices(); renderBook(); renderDrops(); await refreshAll(false);
     if (S.targets.length && STATE) { await runPlan(); runIdeas(false); }
   }
@@ -2299,9 +2122,9 @@ Unrevealed Prefix Modifier (desecrated)
     try { saved = JSON.parse(localStorage.getItem('poe2craft.v1') || 'null'); } catch (e) { saved = null; }
     start(saved);
   }
-  /** Called by the dashboard when a character's analysis changes: rebuild the targets and the picker. */
+  /** Called by the dashboard when a character's analysis changes: used by "Craft this" on its upgrade list, and by nothing else here. */
   let STATS = null;
-  ROOT.__crChars = () => { if (!ENG || !STATS) return; CHARS = API.chars(STATS); fillPicker(); renderTriage(); };
+  ROOT.__crChars = () => { if (!ENG || !STATS) return; CHARS = API.chars(STATS); };
   /** "Craft this" on the dashboard's upgrade list: start from a white base of the item that upgrade replaces (or the base its
       trade search names) with the search's mods as targets, then plan. Returns a short message, or '' when it worked. */
   ROOT.__crLoad = async (req) => {
@@ -2312,9 +2135,8 @@ Unrevealed Prefix Modifier (desecrated)
     const t = ts.find(x => x.gain != null) || ts[0];
     const base = (t && t.base) || req.base;
     if (!base) return 'That upgrade names no item base, so there is nothing to craft from.';
-    S.playing = req.char || S.playing;
     $('#item-text').value = 'Rarity: Normal\n' + base + '\n--------\nItem Level: ' + (req.ilvl || 82) + '\n';
-    S.targets = []; S.autoTargets = false; S.goal = 'exact'; S.triBuy = ''; UPG = null; UPG_CMP = null; TRK = null;
+    S.targets = []; S.autoTargets = false; S.goal = 'exact'; TRK = null;
     await refreshAll(false);
     if (!STATE) return 'The crafting advisor does not know the base ' + base + '.';
     const fams = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(f => !f.desecOnly);
@@ -2330,7 +2152,7 @@ Unrevealed Prefix Modifier (desecrated)
     }
     if (!S.targets.length) { const note = ROOT.__crAutoFill ? ROOT.__crAutoFill() : ''; $('#plan-note').textContent = note || 'No target from that upgrade can roll on ' + base + '.'; }
     else $('#plan-note').textContent = 'From ' + (ch ? ch.name + '\u2019s ' : '') + 'upgrade ' + req.rank + ': a white ' + base + ' with its trade search\u2019s mods as targets.' + (missed.length ? ' Not craftable here: ' + missed.join(', ') + ' (buy those, or they come from runes or implicits).' : '');
-    parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); fillPicker(); renderTriage(); persist();
+    parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); renderTriage(); persist();
     if (S.targets.length) runPlan(false);
     return '';
   };

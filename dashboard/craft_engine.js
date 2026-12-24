@@ -490,19 +490,24 @@
       if (!hit && echoes) { choices = draw3(); hit = choices.find(c => want && want.has(c.id)); }
       return hit || (fallback && choices.length ? fallback(choices) : choices[0]) || null;
     }
-    /** Nothing wanted was offered, so take the option that helps most by blocking: only one mod of a group can be on an item,
-        so a junk mod keeps its whole group from rolling. Never one from a wanted mod's group while another is offered. */
+    /** Nothing wanted was offered, so take the most useful option; how much junk it keeps from rolling (only one mod of a group can be on
+        an item) counts too, but less. Never one from a wanted mod's group while another is offered. */
+    let USE = null; const USE_M = new Map(), useOfMod = (m, slug) => { if (!USE) return 0; const k = slug + '|' + m.id; let v = USE_M.get(k); if (v === undefined) { v = USE(m, slug); USE_M.set(k, v); } return v; };
+    /** fn(mod, item type) => 0..1, how much use a mod is there. Set by the page. */
+    function setUse(fn) { USE = fn; USE_M.clear(); }
     function bestBlocker(state, choices, want) {
       fillScratch(state, {});
       let best = null, bs = -Infinity;
       for (const c of choices) {
         let s = 0;
         for (let k = 0; k < scrCount; k++) if (scrM[k].fams.some(f => c.fams.includes(f))) s += want && want.has(scrM[k].id) ? -1e9 : scrW[k];
+        s = s / (scrTotal || 1) + 0.5 * useOfMod(c, state.slug);
         if (s > bs) { bs = s; best = c; }
       }
       return best;
     }
-    /** The kinds bestBlocker would take from a reveal on this item, best first: [{fam, share}], share = how much of the next orb's pool it shuts out. */
+    /** The kinds bestBlocker would take from a reveal on this item, best first: [{fam, share, use}], share = how much of the next orb's pool it shuts out.
+     *  A mod that is no use (thorns) is never named, however much it blocks. */
     function blockerList(state, want, o) {
       const n = cloneState(state), ri = n.mods.findIndex(isUnrevealed); if (ri >= 0) n.mods.splice(ri, 1); n.rarity = 'rare';
       const boss = (o && o.boss) || null, opts = eligiblePool(n, { source: boss ? 'desecrated' : 'desecrated_combined', side: (o && o.side) || null, floor: (o && o.floor) || 1, boss }), seen = new Map();
@@ -510,9 +515,9 @@
       for (const c of opts.mods) {
         const key = c.fams.slice().sort().join(); if (seen.has(key) || c.fam.startsWith('__')) continue;
         let w = 0, bad = false; pool.mods.forEach((m, i) => { if (m.fams.some(f => c.fams.includes(f))) { if (want.has(m.id)) bad = true; w += pool.ws[i]; } });
-        seen.set(key, { fam: c.fam, share: bad ? 0 : w / pool.total });
+        seen.set(key, { fam: c.fam, share: bad ? 0 : w / pool.total, use: useOfMod(c, state.slug) });
       }
-      return [...seen.values()].filter(x => x.share >= 0.02).sort((a, b) => b.share - a.share);
+      return [...seen.values()].filter(x => x.share >= 0.02 && (!USE || x.use > 0.05)).sort((a, b) => (b.share + 0.5 * b.use) - (a.share + 0.5 * a.use));
     }
     /** The next tier up of a modifier, even one this item level cannot roll; the same mod when it is already the best. */
     function tierUp(state, m) {
@@ -2248,7 +2253,7 @@
     }
 
     return {
-      weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
+      setUse, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
       detectSlug, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
