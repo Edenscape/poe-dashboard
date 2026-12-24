@@ -3,7 +3,7 @@
 What top players really wear: writes WORN in dashboard/craft_app.js, the share of rare items of each kind that carry each mod, from the
 characters in poe2brain's published build index (the top ten of every ascendancy on poe.ninja, as Path of Building codes; no page is scraped).
 The crafting advisor blends it into its own wanted scores (DEMAND). The current league is used alone once it has 100 builds, else with the
-last one. Only mods seen on 3% of a kind and in 3 ascendancies are kept, and only kinds with 60 rare items (belts, shields and quivers are
+last one. Only mods seen on 5% of a kind and in 3 ascendancies are kept, and only kinds with 60 rare items (belts, shields and quivers are
 mostly uniques at the top, so those keep the written scores). The release build runs this. --check only prints."""
 import base64, collections, gzip, html, json, os, re, sys, urllib.request, zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); APP = os.path.join(ROOT, 'dashboard', 'craft_app.js')
@@ -48,7 +48,7 @@ for k in share:   # the three elements are worth the same: one build's gap is an
         n = [a % e for e in ('fire', 'cold', 'lightning')]; m = round(sum(share[k][x] for x in n) / 3)
         for x in n:
             if m: share[k][x] = m; asc[k, x] |= set().union(*(asc[k, y] for y in n))
-out = {k: {m: round(100 * c / count[k]) for m, c in share[k].most_common() if c >= .03 * count[k] and len(asc[k, m]) >= 3} for k in sorted(count) if count[k] >= 60}
+out = {k: {m: round(100 * c / count[k]) for m, c in share[k].most_common() if c >= .05 * count[k] and len(asc[k, m]) >= 3} for k in sorted(count) if count[k] >= 60}
 head = {'from': ' and '.join(leagues), 'builds': len(builds), 'cur': cur, 'at': man['updated_at'][:10], 'n': {k: count[k] for k in out}}
 line = '    const WORN = ' + json.dumps({**head, 'share': out}, ensure_ascii=False, separators=(',', ':')) + ';'
 print(head, sum(map(len, out.values())), 'mods', len(line), 'bytes')

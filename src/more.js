@@ -800,7 +800,8 @@ const X_MAP = new Map(); Object.keys(X_OWN).forEach((k) => k.split('|').forEach(
 // everyday words that are also game terms: explained where they stand alone as a label, not in the middle of a sentence
 const X_PLAIN = new Set('life mana maximum quality limit recently equipment equipped items item power pack level energy attacks spells damage hit hits duration area speed chance main support supports skills skill gear tree try both sheet passives upgrades maps map rare unique magic normal overview'.split(' '));
 let xData = null, xAsk = false;
-function xLoad() { if (xAsk) return; xAsk = true; crData('explain').then((d) => { xData = (d && d.x) || null; }).catch(() => { /* the page's own words still work */ }); }
+function xLoad() { if (xAsk || typeof crData !== 'function') return; // craft_app.js, which has it, loads last
+  xAsk = true; crData('explain').then((d) => { xData = (d && d.x) || null; }).catch(() => { /* the page's own words still work */ }); }
 function xFind(name) {
   const k = String(name || '').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase().replace(/^[\u2713+(]\s*|[.,:;!?)]+$/g, '').replace(/ \([^)]*\)$/, ''); if (k.length < 3 || k.length > 60) return null;
   const m = /^([ps])(\d+)$/.exec(k) || null; if (m) return [k.toUpperCase(), '', (m[1] === 'p' ? 'A prefix' : 'A suffix') + ', tier ' + m[2] + '. Tier 1 rolls the highest numbers.'];
