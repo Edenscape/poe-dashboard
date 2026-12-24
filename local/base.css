@@ -1,7 +1,7 @@
 /* base.css: what the Claude artifact used to supply around the page (fonts, page background, a few shared names),
    plus the download's own parts (update notice, deep-analysis box, toast). */
 :root {
-  --font-anthropic-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-anthropic-sans: Archivo, "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-anthropic-serif: Georgia, "Times New Roman", serif;
   --body: var(--font-anthropic-sans); --display: var(--font-anthropic-sans); --mono: ui-monospace, Consolas, "Cascadia Mono", Menlo, monospace;
   --text: #e6eaf0; --muted: #8d99a6; --good: #2ecc8f; --warn: #e0a53a; --bad: #e0584f; --color-good: #2ecc8f;

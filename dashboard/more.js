@@ -1426,7 +1426,7 @@ const discs = mine.concat(near ? vis.filter((n) => !mine.includes(n)) : []).filt
 const cur = m.hover || m.sel, placed = (m.block || []).slice();
 const label = (n, color, must, weight) => {
 if (!n.name) return;
-ctx.font = (weight || 600) + ' ' + px + 'px "Helvetica Neue", Helvetica, Arial, sans-serif';
+ctx.font = (weight || 600) + ' ' + px + 'px Archivo, "Helvetica Neue", Helvetica, Arial, sans-serif';
 const tw = ctx.measureText(n.name).width, r = (n.pr || tmRad(n, k) + 1.6) + (n === cur ? 5 : 0), hh = px / 2 + 2;
 const free = (lx, ly, hard) => {
 const box = [lx - 3, ly - hh, lx + tw + 3, ly + hh];
