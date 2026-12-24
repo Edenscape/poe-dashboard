@@ -453,3 +453,39 @@ body, .pg, .cr, .nj-portal { font-family: "Helvetica Neue", Helvetica, Arial, sa
 
 /* the compact switch in Settings */
 .pg.pg.nj-compact { --gap-sec: 26px; } .pg.pg.nj-compact .upc { padding: 13px 0; } .pg.pg.nj-compact .nj-setrow, .pg.pg.nj-compact .nj-skill { padding-block: 11px; } .pg.pg.nj-compact .pg-tbl td { padding-block: 8px; } .pg.pg.nj-compact :is(#kpi-saved, #kpi-plan) .pg-kn { font-size: 42px; } .pg.pg.nj-compact .nj-nav { margin-bottom: 18px; }
+
+/* PC layout, 25 Dec 2026: a maximised window on a computer. The character's portrait, buttons and tabs stand in a rail on the left and stay
+   there, so the build starts at the top of the window; every page uses the width. Shorter or narrower windows keep the layout above. */
+@media (min-width: 1440px) {
+  .pg.pg { max-width: 1720px; padding-inline: 48px; }
+  .nj-cards { grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); }
+  .pg.pg .cr main.grid { gap: 64px; }
+  .pg.pg .st-row { grid-template-columns: minmax(0, 2.3fr) minmax(320px, 1fr); }
+}
+@media (min-width: 1440px) and (min-height: 700px) {
+  #view-char.on { --rail: 232px; display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); grid-template-rows: repeat(28, auto) 1fr; column-gap: 72px; align-items: start; min-height: calc(100vh - 110px); }
+  #view-char > * { grid-column: 2; }
+  #view-char > :is(.nj-crumb, #top, .nj-nav) { grid-column: 1; grid-row: 1 / 30; position: sticky; margin: 0; }
+  #view-char > .nj-crumb { top: 20px; flex-wrap: wrap; gap: 8px; z-index: 3; }
+  #view-char > .nj-crumb .nj-charpick { width: 100%; max-width: none; }
+  #view-char > #top, #view-char.tree-on > #top { display: flex !important; flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 14px; top: 112px; margin-top: 92px; min-height: 0; padding: 128px 0 0; }
+  #view-char > #top > .nj-portrait { left: -18px; top: -14px; width: 180px; height: 160px; }
+  #view-char > #top > .nj-portrait img { width: 180px; height: 180px; }
+  #view-char > #top > .nj-id { flex: none; } #view-char > #top :is(.nj-name, .nj-class) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } #view-char > #top .nj-name { font-size: 26px; line-height: 1.2; } #view-char > #top .nj-class { margin-top: 6px; font-size: 14px; } #view-char > #top .nj-meta { font-size: 12.5px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  #view-char > #top > .nj-hact { align-items: stretch; margin: 0; gap: 12px; }
+  #view-char > #top > .nj-hact .nj-btns { flex-wrap: nowrap; justify-content: flex-start; } #view-char > #top #char-analyse { flex: 1; justify-content: center; }
+  #view-char > #top .nj-menu { left: 0; right: auto; }
+  #view-char > #top > .nj-hact > :not(.nj-btns) { flex-wrap: wrap; justify-content: flex-start; gap: 2px; } #view-char > #top > .nj-hact > :not(.nj-btns) > :first-child:not(button) { flex: 1 0 100%; margin: 0 0 4px; }
+  #view-char > #stale { margin-bottom: 26px; }
+  #view-char > #top .nj-rmsg { position: fixed; left: max(48px, calc(50vw - 860px)); bottom: 72px; width: 212px; max-width: none; } /* a passing message, kept clear of the tabs */
+  .pg.pg #view-char > .nj-nav { top: 484px; margin-top: 464px; flex-direction: column; align-items: stretch; gap: 0; border: 0; overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; }
+  .pg.pg #view-char > .nj-nav .nj-tabbtn { justify-content: flex-start; margin: 0 -12px; padding: 10px 12px; border-radius: 10px; text-align: left; }
+  .pg.pg #view-char > .nj-nav .nj-tabbtn.on { background: var(--surface-3); box-shadow: none; }
+  .pg:has(#view-char.on) > .sv-top { position: fixed; z-index: 4; left: max(48px, calc(50vw - 860px)); bottom: 20px; width: 232px; height: auto; margin: 0; justify-content: flex-start; }
+}
+@media (min-width: 1440px) and (min-height: 700px) and (max-height: 840px) { /* a laptop: a smaller portrait, so everything in the rail fits */
+  #view-char > #top, #view-char.tree-on > #top { padding-top: 84px; gap: 10px; }
+  #view-char > #top > .nj-portrait { width: 128px; height: 112px; } #view-char > #top > .nj-portrait img { width: 128px; height: 128px; }
+  .pg.pg #view-char > .nj-nav { top: 426px; margin-top: 406px; } .pg.pg #view-char > .nj-nav .nj-tabbtn { padding-block: 8px; }
+}
+@media (min-width: 1440px) and (max-width: 1700px) and (min-height: 700px) { #view-char.on { --rail: 212px; column-gap: 52px; } .pg:has(#view-char.on) > .sv-top { width: 212px; } .pg.pg #view-char .nj-main { grid-template-columns: minmax(0, 1fr) 330px; gap: 40px; } }

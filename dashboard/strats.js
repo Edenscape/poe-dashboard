@@ -630,7 +630,7 @@ function Stage(host, rows, links) {
   });
   const sizer = new ResizeObserver(() => {
     const w = host.clientWidth; if (!w || w === s.w) return;
-    s.w = w; s.h = Math.round(Math.max(400, Math.min(620, w * 0.8)));
+    s.w = w; s.h = Math.round(Math.max(400, Math.min(Math.max(620, innerWidth >= 1440 ? innerHeight - 180 : 0), w * 0.8)));
     const d = Math.min(2, devicePixelRatio || 1); cv.width = w * d; cv.height = s.h * d; cv.style.height = s.h + 'px'; route();
   });
   sizer.observe(host);
