@@ -1,7 +1,7 @@
 {
- "version": "2026.12.25.2",
+ "version": "2026.12.25.3",
  "date": "25 Dec 2026",
- "notes": "Upgrades that name a unique or Lineage gem show their poe.ninja price, and the dashboard keeps score of how close its advice was. It says when an analysis is out of date. Crafting is now purely for profit, with one budget, and no longer calls a mod good because it is rare. Each crafting step names the mods to look for, and says when a reroll beats the plan. A new, more open look and a clearer passive tree. Also new since 24.6: the deep analysis runs in the app by itself, with no Claude needed, charms and flasks included, and you can copy an item in game to see keep, sell, craft or vendor over it (switch it on in Crafting).",
+ "notes": "Items you copy in game now go straight in Your item on the Crafting page, with the full plan ready when you tab back. Following a plan step by step? Copying the item after each orb records the step. Crafting plans use free slots before an alloy or Perfect Essence, and say what to do with slots that are left.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

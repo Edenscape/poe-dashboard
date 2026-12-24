@@ -1064,8 +1064,19 @@ Unrevealed Prefix Modifier (desecrated)
     if (c.good.length >= 3) return { name, g: 3, sort: c.good.length, why: `${own}${c.good.length} mods buyers want, but little room to improve it: check its price.` };
     return { name, g: 4, sort: 0, why: own + (info.corrupted ? 'Corrupted, and short of mods buyers want.' : 'Too few mods buyers want, and no fair craft inside your budget.') };
   }
+  /** Put a copied item in Your item, as if it was pasted there. While you follow a plan step by step it is recorded as the next step when it is
+      that same item, and otherwise left alone (it is on the drops list), so a stray copy never ends the craft. */
+  function clipToItem(text) {
+    const box = $('#item-text'); if (SORTING || text.trim() === box.value.trim()) return;
+    if (TRK && STATE) {
+      const a = INFO, b = ENG.parseItem(text), rare = a.rarity === 'rare' && b && b.rarity === 'rare';
+      if (!TRK.busy && b && b.base && a.base && b.base.n === a.base.n && b.ilvl === a.ilvl && (!rare || b.name === a.name)) trkCommit(tagUsed(text.trim()) + '\n', 'copied the item');
+      return;
+    }
+    box.value = text; box.dispatchEvent(new Event('input'));
+  }
   /** For the Windows app: an item copied in game. Judged like a pasted drop and put on the drops list; one with a seller's price
-      on it is a listing, and corrects the estimates instead. */
+      on it is a listing, and corrects the estimates instead. The item then goes in Your item. */
   ROOT.__crClip = async text => {
     for (let i = 0; i < 100 && !(ENG && CHARS && DEM); i++) await new Promise(r => setTimeout(r, 100)); if (!ENG || !DEM) return null;
     const ask = notePrice(text), first = (/^Rarity:.*\r?\n(.+)/m.exec(text) || [])[1] || 'Item';
@@ -1075,7 +1086,7 @@ Unrevealed Prefix Modifier (desecrated)
     if (!d) { d = { text, at: Date.now() }; drops().push(d); S.drops = drops().slice(-60); }
     QUICK++; let v = null; try { v = await judgeDrop(text); } catch (e) { console.error(e); } finally { QUICK--; }
     if (!v) v = { g: 5, name: first, why: 'Could not check this one.' };
-    Object.assign(d, v); persist(); renderDrops(); const tag = dropTag(d);
+    Object.assign(d, v); persist(); renderDrops(); const tag = dropTag(d); setTimeout(() => clipToItem(text), 0);   // the short answer first, then its full plan
     return { title: tag[1] + ': ' + d.name, text: (d.flag ? d.flag + '. ' : '') + d.why, kind: d.g <= 1 || d.sell ? 'good' : d.g === 4 ? 'bad' : 'warn' };
   };
   const dropTag = d => (d.g == null ? ['', 'Waiting'] : d.sell ? ['good', 'Sell'] : d.craft && d.g === 1 ? ['good', 'Craft'] : DROP_TAG[d.g]);
