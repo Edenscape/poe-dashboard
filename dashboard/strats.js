@@ -622,7 +622,7 @@ function Stage(host, rows, links) {
   cv.addEventListener('pointerup', (e) => { if (P.delete(e.pointerId) && mv < 6) { s.cur = pick(...at(e)); draw(); if (s.cur && api.onpick) api.onpick(s.cur.id); } });
   cv.addEventListener('pointercancel', (e) => P.delete(e.pointerId));
   cv.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch' && !P.size) { s.cur = null; draw(); } });
-  cv.addEventListener('wheel', (e) => { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0025), ...at(e)); }, { passive: false });
+  if (window.wheelZoom) window.wheelZoom(host, cv, (x, y, f) => zoom(f, x, y));
   cv.addEventListener('keydown', (e) => {
     const k = { ArrowLeft: [-60, 0], ArrowRight: [60, 0], ArrowUp: [0, -60], ArrowDown: [0, 60] }[e.key];
     if (k) { s.cx += k[0] / s.z; s.cy += k[1] / s.z; draw(); } else if (e.key === '+' || e.key === '=') zoom(1.3); else if (e.key === '-') zoom(1 / 1.3); else return;

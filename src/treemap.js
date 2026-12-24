@@ -11,6 +11,34 @@ return Math.max(s[1], Math.min(s[2], s[0] * k));
 }
 function tmSetName(t) { return t ? TM_SET[t] : 'Not taken'; }
 
+/** The scroll wheel zooms a tree map towards the mouse, anywhere over it, buttons and all. Shared with the Genesis tree in strats.js.
+Scrolling the page past the map doesn't turn into a zoom halfway: that needs a short pause or a move of the mouse first. */
+let pageWheel = null;
+document.addEventListener('wheel', (e) => { if (!(e.target.closest && e.target.closest('[data-wheelzoom]'))) pageWheel = { at: performance.now(), x: e.clientX, y: e.clientY }; }, { passive: true, capture: true });
+function wheelZoom(host, cv, zoom) {
+host.dataset.wheelzoom = '';
+let left = 0, x = 0, y = 0, raf = 0;
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+const step = () => {
+raf = 0;
+const now = Math.abs(left) < 0.004 || calm.matches ? left : left * 0.32;
+left -= now; zoom(x, y, Math.exp(now));
+if (left) raf = requestAnimationFrame(step);
+};
+host.addEventListener('wheel', (e) => {
+if (!e.deltaY || cv.hidden) return;
+if (!e.cancelable) { pageWheel = { at: performance.now(), x: e.clientX, y: e.clientY }; return; } // the browser is already scrolling the page with this one
+if (!e.ctrlKey && pageWheel && performance.now() - pageWheel.at < 250 && Math.hypot(e.clientX - pageWheel.x, e.clientY - pageWheel.y) < 12) { pageWheel.at = performance.now(); return; }
+e.preventDefault();
+const r = cv.getBoundingClientRect(), px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+x = e.clientX - r.left; y = e.clientY - r.top;
+// a trackpad pinch arrives as Ctrl and a small number; a mouse notch is about 100
+left = Math.max(-1.2, Math.min(1.2, left - Math.max(-160, Math.min(160, px)) * (e.ctrlKey && Math.abs(px) < 40 ? 0.01 : 0.0024)));
+if (!raf) raf = requestAnimationFrame(step);
+}, { passive: false });
+}
+window.wheelZoom = wheelZoom;
+
 function tmMount(el) {
 el.replaceChildren();
 const m = { el, w: 0, h: 0, dpr: 1, vs: {}, hover: null, sel: null, prep: null, vis: [], ptrs: new Map(), raf: 0 };
@@ -142,12 +170,7 @@ if (m.ptrs.size === 0) down = null;
 cv.addEventListener('pointerup', end);
 cv.addEventListener('pointercancel', end);
 cv.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') m.setHover(null); });
-cv.addEventListener('wheel', (e) => {
-if (!(e.ctrlKey || e.metaKey)) return;
-e.preventDefault();
-const r = cv.getBoundingClientRect();
-m.zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0022)));
-}, { passive: false });
+wheelZoom(el.closest('.tm-stage') || el, cv, (x, y, f) => { m.flying = null; m.zoomAt(x, y, f); });
 cv.addEventListener('dblclick', (e) => { const r = cv.getBoundingClientRect(); m.zoomAt(e.clientX - r.left, e.clientY - r.top, 1.8); });
 let mdrag = false;
 const mmGo = (e) => {
