@@ -142,7 +142,7 @@
       return g;
     }
     const OPS = new Map(DATA.operators.map(o => [o.name, o]));
-    // Conquerors of Wraeclast Forgemarks (port of poe2brain pool.py FORGEMARK): replace a chosen mod, then the Reforging Bench
+    // Forgemarks (from poe2brain's pool.py): replace a chosen mod, then the Reforging Bench
     // reveals a FRACTURED mod drawn from the normal pool (min mod level 1 / 35 / 50). A Bloodvial does the same to one suffix, from
     // its own pool (DATA.blood, RePoE's export): level 65 and up, one per item, and nothing fractured on it yet.
     const FORGE_TIERS = [{ label: 'Forgemark', floor: 1, maxIlvl: 64 }, { label: 'Greater Forgemark', floor: 35, maxIlvl: null }, { label: 'Perfect Forgemark', floor: 50, maxIlvl: null }];
@@ -314,7 +314,7 @@
       return { mods, ws, total: scrTotal };
     }
     /** weighted draw straight from the eligible pool, no allocation */
-    // Simulations draw millions of times from item states that differ only in which families are taken. The unblocked list
+    // Simulations draw millions of times from states that differ only in the families taken. The unblocked list
     // depends on few inputs, so it is built once; a draw that lands on a taken family is drawn again, which gives exactly
     // the same odds as drawing from the list without those families. Two cases fall back to the full list: a floor with
     // a taken family that shares a mod with another (the floor then depends on what is taken), and a list mostly taken.
@@ -1438,15 +1438,15 @@
       return v;
     }
     function simulate(p, ctx, start, N, seed, capEx, maxSteps) {
-      const left = new Float64Array(N), fails = [], used = { N, k: {} }; let leftSum = 0;
+      const left = new Float64Array(N), fails = [], wins = [], used = { N, k: {} }; let leftSum = 0;
       const rng = mulberry32(seed); const costs = new Float64Array(N); const ok = new Uint8Array(N); let succ = 0, sum = 0, capped = 0, unp = 0, won = 0; let stepSum = 0;
       let exampleTrail = null, succStepSum = 0, chaosMax = 0;
       for (let i = 0; i < N; i++) {
         const r = runOnce(p, ctx, start, rng, capEx, maxSteps || 120, used); if ((ctx.chaosUsed || 0) > chaosMax) chaosMax = ctx.chaosUsed;
-        costs[i] = r.cost; sum += r.cost; stepSum += r.steps; if (r.success) { ok[i] = 1; succ++; if (ctx.win) won += ctx.win(r.state); succStepSum += r.steps; if (!exampleTrail || r.steps < exampleTrail.length) exampleTrail = r.trail.slice(0, 40); } if (r.capped) capped++; if (r.unpriced) unp++;
+        costs[i] = r.cost; sum += r.cost; stepSum += r.steps; if (r.success) { ok[i] = 1; if (succ++ < 30) wins.push(r.state); if (ctx.win) won += ctx.win(r.state); succStepSum += r.steps; if (!exampleTrail || r.steps < exampleTrail.length) exampleTrail = r.trail.slice(0, 40); } if (r.capped) capped++; if (r.unpriced) unp++;
         if (!r.success) { const v = left[i] = ctx.leftOver ? ctx.leftOver(r.state) : 0; leftSum += v; if (fails.length < 200) fails.push(r.state); }
       }
-      return { N, used, left, win: succ ? won / succ : 0, leftMean: succ < N ? leftSum / (N - succ) : 0, fails, chaosMax, p: succ / N, meanCost: sum / N, costs, ok, capped: capped / N, unpriced: unp > 0, meanSteps: stepSum / N, succSteps: succ ? succStepSum / succ : null, exampleTrail };
+      return { N, used, left, wins, win: succ ? won / succ : 0, leftMean: succ < N ? leftSum / (N - succ) : 0, fails, chaosMax, p: succ / N, meanCost: sum / N, costs, ok, capped: capped / N, unpriced: unp > 0, meanSteps: stepSum / N, succSteps: succ ? succStepSum / succ : null, exampleTrail };
     }
 
     function pct(arr, q) { if (!arr.length) return null; const a = Array.from(arr).sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(q * a.length))]; }
@@ -1717,7 +1717,7 @@
         ctx.chaosUsed = 0; const first = policy(p, ctx, state);
         const k = Math.round(A0.p * A0.N), ci = wilson(k, A0.N);
         const np = omenPlan(p, state, targets, A0.used);
-        const r = { p, name: p.name, title: strategyName(p, np, A0.used), parts: strategyParts(p, np, A0.used), omens: np, used: A0.used, sim: A0, A0: { p: A0.p, left: A0.leftMean, fails: opts.keepFails ? A0.fails : undefined, lo: ci[0], hi: ci[1], N: A0.N, chaosMax: A0.chaosMax || 0, meanCost: A0.meanCost, capped: A0.capped, meanSteps: A0.meanSteps, succSteps: A0.succSteps }, comb, first, exampleTrail: A0.exampleTrail };
+        const r = { p, name: p.name, title: strategyName(p, np, A0.used), parts: strategyParts(p, np, A0.used), omens: np, used: A0.used, sim: A0, A0: { p: A0.p, left: A0.leftMean, fails: opts.keepFails ? A0.fails : undefined, wins: A0.wins, lo: ci[0], hi: ci[1], N: A0.N, chaosMax: A0.chaosMax || 0, meanCost: A0.meanCost, capped: A0.capped, meanSteps: A0.meanSteps, succSteps: A0.succSteps }, comb, first, exampleTrail: A0.exampleTrail };
         r.raw = A0.win; money0(r);   // win: what a finished one sells for, typed or estimated from the items this route really makes; evLo: the profit if estimates are twice too high
         return r;
       };
@@ -1735,7 +1735,7 @@
         const A = old.sim, N = A.N + extra.N, costs = new Float64Array(N), ok = new Uint8Array(N), left = new Float64Array(N); left.set(A.left, 0); left.set(extra.left, A.N); costs.set(A.costs, 0); costs.set(extra.costs, A.N); ok.set(A.ok, 0); ok.set(extra.ok, A.N);
         let succ = 0, sum = 0; for (let j = 0; j < N; j++) { succ += ok[j]; sum += costs[j]; }
         let lf = 0; for (let j = 0; j < N; j++) lf += left[j];
-        const merged = { N, used: addUse(A.used, extra.used), win: succ ? (A.win * A.p * A.N + extra.win * extra.p * extra.N) / succ : 0, left, leftMean: succ < N ? lf / (N - succ) : 0, fails: A.fails, chaosMax: Math.max(A.chaosMax || 0, extra.chaosMax || 0), p: succ / N, meanCost: sum / N, costs, ok, capped: (A.capped * A.N + extra.capped * extra.N) / N, meanSteps: (A.meanSteps * A.N + extra.meanSteps * extra.N) / N, succSteps: extra.succSteps || A.succSteps, exampleTrail: A.exampleTrail || extra.exampleTrail };
+        const merged = { N, used: addUse(A.used, extra.used), win: succ ? (A.win * A.p * A.N + extra.win * extra.p * extra.N) / succ : 0, left, leftMean: succ < N ? lf / (N - succ) : 0, fails: A.fails, wins: A.wins, chaosMax: Math.max(A.chaosMax || 0, extra.chaosMax || 0), p: succ / N, meanCost: sum / N, costs, ok, capped: (A.capped * A.N + extra.capped * extra.N) / N, meanSteps: (A.meanSteps * A.N + extra.meanSteps * extra.N) / N, succSteps: extra.succSteps || A.succSteps, exampleTrail: A.exampleTrail || extra.exampleTrail };
         ranked[i] = finish(p, merged, 4242 + i);
         yield 0.8 + 0.2 * (i + 1) / topN;
       }

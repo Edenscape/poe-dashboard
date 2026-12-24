@@ -704,18 +704,36 @@ Unrevealed Prefix Modifier (desecrated)
   }
   /** Default goal for a drop: one more good mod. Exact targets only once the player picks or changes mods, or crafts an upgrade. */
   const anyGoal = () => !!STATE && STATE.rarity === 'rare' && S.goal !== 'exact' && !TRK && typeof GOOD_FOR === 'function';
+  const roomOn = st => { const [mp, ms] = ENG.maxSlots(st, 'rare'), [pc, sc] = ENG.counts(st); return Math.max(0, mp - pc) + Math.max(0, ms - sc); };
+  /** What to do with slots that are still free once the plan is done: the best single go at them, or that it does not pay. states: finished items. */
+  function afterHtml(states, sure) {
+    const L = (states || []).filter(s => s.rarity === 'rare' && roomOn(s) > 0); if (!L.length || !GOOD_FOR || L.length < 0.1 * states.length) return '';
+    const eo = econOpts(), good = GOOD_FOR(), by = new Map(), pick = L.length < 4 ? L : [0, 1, 2].map(i => L[Math.floor(i * L.length / 3)]);
+    for (const s of pick) {
+      let O = []; try { O = ENG.rerollOptions(s, good, { exclude: eo.exclude, maxChaos: eo.maxChaos, value: eo.value, n: 500 }).options; } catch (e) { continue; }
+      const b = O.filter(o => !o.vial && !o.noPrice.length && o.net > 0.002 && o.cost <= eo.budgetDiv * DIV()).sort((x, y) => (y.dv - y.cost) - (x.dv - x.cost))[0]; if (!b) continue;
+      const k = b.steps.map(st => esc(st.op) + (st.omens.length ? ' + ' + st.omens.map(esc).join(' + ') : '')).join(', then '), x = by.get(k) || { k, n: 0, p: 0, g: 0 }; x.n++; x.p += b.pGain; x.g += b.dv - b.cost; by.set(k, x);
+    }
+    const t = [...by.values()].sort((a, b) => b.n - a.n || b.g - a.g)[0], k = roomOn(L[0]), g = t ? t.g / t.n : 0, pays = t && g >= sellMinDiv() * DIV();
+    const say = pays ? `<b>${t.k}</b> has ${pctf(t.p / t.n)} odds of another good mod, worth about +${money(g)} after its cost.` : sure ? '' : 'One more orb earns next to nothing by itself.';
+    return `<p class="mv-end"><b>${sure ? `${k} slot${k === 1 ? '' : 's'} still free.` : 'Slots still free?'}</b> ${say}${sure ? '' : pays ? ' Paste the item again for the odds on yours.' : ' Paste the item again to see if a longer craft pays.'}</p>`;
+  }
+  const nextBtn = '<p><button class="btn small primary" type="button" data-nextmod>Plan the next mod</button></p>';
   /** The good mods already on the item, as targets, so no plan trades one away; and "any good prefix / suffix" targets. */
   function anyGoodTargets() {
     const good = GOOD_FOR(), taken = new Set(STATE.mods.flatMap(x => x.m ? [...x.m.fams] : [])), have = new Set(STATE.mods.filter(x => x.m && !ENG.isUnrevealed(x)).map(x => x.m.fam));
     const keep = []; for (const x of STATE.mods) if (x.m && !ENG.isUnrevealed(x) && good.has(x.m.id)) { const t = ENG.resolveTarget(STATE.slug, x.m.fam, x.m.tier); if (t.ids.size) keep.push(t); }
     const fl = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(f => !f.any && !have.has(f.fam));
+    // a mod only an essence or alloy gives fills no free slot, so with room left it is not the good mod a plan is after: better mods first
+    const free = roomOn(STATE), alloy = new Set(); for (const op of ENG.OPS.values()) if (op.kind === 'perfect_essence_or_alloy') for (const m of forcedAll(op.name)) alloy.add(m.id);
     const sides = {};
     for (const sd of ['prefix', 'suffix']) {
-      const ids = new Set(), mods = [];
+      const ids = new Set(), mods = [], extra = [];
       for (const f of fl) if (f.side === sd) {
-        const L = f.tiers.filter(t => good.has(t.id)); for (const t of L) ids.add(t.id);
-        if (L.length && ![...f.groups].some(g => taken.has(g))) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); mods.push({ txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
+        const only = f.tiers.every(t => alloy.has(t.id) && !t.w), L = f.tiers.filter(t => good.has(t.id) && !(free && alloy.has(t.id) && !t.w)); for (const t of L) ids.add(t.id);
+        if (L.length && ![...f.groups].some(g => taken.has(g))) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); (only ? extra : mods).push({ txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
       }
+      if (!mods.length) mods.push(...extra);
       mods.sort((a, b) => b.want - a.want || b.w - a.w);   // the best first, then the likeliest
       if (ids.size) sides[sd] = { fam: 'AnyGood:' + sd, maxTier: 99, side: sd, ids, mods, anyGood: true, label: mods.length === 1 ? mods[0].txt : `one of ${mods.length} ${sd === 'prefix' ? 'prefixes' : 'suffixes'}` };
     }
@@ -731,7 +749,7 @@ Unrevealed Prefix Modifier (desecrated)
     if (TRK && TRK.targets) TARGETS = TRK.targets;
     if (anyGoal()) return runAnyPlan(fromUser);
     if (!TARGETS.length) { $('#plan-note').textContent = 'Add at least one target mod.'; noFit('There is no target to plan for.'); return; }
-    if (STATE.rarity === 'rare' && ENG.allSatisfied(STATE, TARGETS)) { $('#results').innerHTML = '<p class="note">It has every mod you want.</p>'; $('#verdict').innerHTML = ''; noFit('It already has every target mod, and no other wanted mod has room.'); return; }
+    if (STATE.rarity === 'rare' && ENG.allSatisfied(STATE, TARGETS)) { $('#results').innerHTML = '<p class="note">It has every mod you want.</p>' + (roomOn(STATE) ? afterHtml([STATE], true) + nextBtn : ''); $('#verdict').innerHTML = ''; noFit(roomOn(STATE) ? 'It already has every mod you picked.' : 'It already has every target mod, and no other wanted mod has room.'); return; }
     noFit(null); const my = ++runId; const btn = $('#btn-plan'); btn.disabled = true; $('#plan-note').textContent = 'Simulating…'; setProgress(0.02);
     const o = econOpts(); o.n1 = STATE.rarity === 'normal' ? 80 : 140; o.n2 = 1500; o.unpriced = true;
     o.onPartial = ranked => { if (my === runId) renderResults({ ranked, restartEx: Math.max(0, (o.currentValueDiv - o.salvageDiv)) * DIV(), V: o.valueDiv != null ? o.valueDiv * DIV() : null, S: o.currentValueDiv * DIV(), partial: true }, o); };
@@ -1241,7 +1259,7 @@ Unrevealed Prefix Modifier (desecrated)
         <h3 class="plan-t">${i === 0 ? r.noPrice ? 'Possible, but not priced' : 'Do this' : i >= FIRST ? 'Route ' + (i + 1) : why(r)}</h3>
         <div class="facts">${fact(pctf(a.p), 'success')}${fact(r.noPrice ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : money(c.expected), 'per finished item')}${r.noPrice ? noPriceTag(r.noPrice) : ''}${ev != null && !r.noPrice ? fact(sgn(ev), est ? 'est. profit' : 'profit', ev >= 0 ? 'good-t' : 'bad-t') : ''}${sortPill}${c.withinBudget < 0.5 ? '<span class="pill warn">likely over budget</span>' : ''}</div>
         ${i === 0 ? '<div>' : `<ol class="route" aria-label="Option ${i + 1} in short">${chips}</ol><details><summary>Steps</summary>`}
-          ${r.noPrice ? `<p class="note">The costs here leave out ${r.noPrice.map(esc).join(' and ')}. Type a price under Currency prices to rank this plan with the others.</p>` : ''}${movesHtml(r, first)}
+          ${r.noPrice ? `<p class="note">The costs here leave out ${r.noPrice.map(esc).join(' and ')}. Type a price under Currency prices to rank this plan with the others.</p>` : ''}${movesHtml(r, first)}${i === 0 && !res.partial ? afterHtml(a.wins) : ''}
           <div class="row"><button class="btn small${i === 0 ? ' primary' : ''} trk-start" data-i="${i}" type="button">Step by step</button><button class="btn small quiet copy-plan" data-i="${i}" type="button">Copy</button></div>
           <details class="nums"><summary>Numbers</summary><table><tbody>
             ${line('Success on this item', `${pctf(a.p)}, 90% range ${pctf(a.lo)}–${pctf(a.hi)}`)}
@@ -1473,7 +1491,7 @@ Unrevealed Prefix Modifier (desecrated)
     panel.hidden = false;
     $('#trk-sub').textContent = TRK.log.length + (TRK.log.length === 1 ? ' step' : ' steps') + ' · spent ' + money(TRK.spent);
     const log = TRK.log.length ? '<ol class="trk-log">' + TRK.log.map(x => `<li>${esc(x.op)}${x.omens.length ? ' + ' + esc(x.omens.join(' + ')) : ''} · ${x.cost == null ? 'unpriced' : money(x.cost)} · ${esc(x.what)}</li>`).join('') + '</ol>' : '';
-    if (TARGETS.length && ENG.allSatisfied(STATE, TARGETS)) { box.innerHTML = `<div class="trk-call good"><h3>Done: every target is on the item</h3><p>${TRK.log.length} step${TRK.log.length === 1 ? '' : 's'}, about <b class="num">${money(TRK.spent)}</b> spent.</p></div>${log}`; return; }
+    if (TARGETS.length && ENG.allSatisfied(STATE, TARGETS)) { box.innerHTML = `<div class="trk-call good"><h3>Done: ${TARGETS.some(t => t.anyGood) ? 'the good mod landed' : 'every target is on the item'}</h3><p>${TRK.log.length} step${TRK.log.length === 1 ? '' : 's'}, about <b class="num">${money(TRK.spent)}</b> spent.</p>${roomOn(STATE) ? afterHtml([STATE], true) + nextBtn : ''}</div>${log}`; return; }
     if (TRK.busy) { box.innerHTML = '<p class="note" role="status">Planning again from the new item…</p>' + log; return; }
     const r = trkRoute(); if (!r || !r.first) { box.innerHTML = '<p class="note">Press Plan crafts to get a next move.</p>' + log; return; }
     let nx = null; try { nx = ENG.nextStepDetail(STATE, r.first, TARGETS); } catch (e) { nx = null; }
@@ -2126,6 +2144,7 @@ Unrevealed Prefix Modifier (desecrated)
       ENG.setPrice(n, v); S.prices = S.prices || {}; S.prices[n] = v; e.target.closest('label').classList.add('ed'); persist(); queueReroll(); queueIdeas();
       $('#plan-note').textContent = 'Price changed. Press Plan crafts again.';
     });
+    ROOT.addEventListener('click', e => { if (!(e.target.closest && e.target.closest('[data-nextmod]'))) return; S.goal = 'any'; TRK = null; persist(); renderTrack(); refreshAll(false).then(() => runPlan()); });
     $('#btn-pricereset').onclick = () => { for (const n of Object.keys(S.prices || {})) ENG.setPrice(n, SNAP[n] ?? null); S.prices = {}; renderPrices(); persist(); queueReroll(); };
   }
 
