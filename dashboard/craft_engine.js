@@ -1080,7 +1080,7 @@
     // ---------- strategies ----------
     // Things nobody has listed: inside loose() they cost 0 here, and every plan or reroll that needs one names it in noPrice, so the
     // page can still show it with the cost left out. Outside loose() a missing price rules a route out, so priced routes never compete with them.
-    let LOOSE = false;
+    let LOOSE = false; const CEIL = 3;
     const P = n => { const v = price(n); return v == null && LOOSE && n ? 0 : v; };
     const loose = f => { const w = LOOSE; LOOSE = true; try { return f(); } finally { LOOSE = w; } };
     const unlisted = L => [...new Set(L.map(n => (CAT_USE.exec(n) || [])[2] || n))].filter(n => n && n !== REVEAL_OP && price(n) == null);
@@ -1434,14 +1434,14 @@
     }
     function simulate(p, ctx, start, N, seed, capEx, maxSteps) {
       const left = new Float64Array(N), fails = [], used = { N, k: {} }; let leftSum = 0;
-      const rng = mulberry32(seed); const costs = new Float64Array(N); const ok = new Uint8Array(N); let succ = 0, sum = 0, capped = 0, unp = 0; let stepSum = 0;
+      const rng = mulberry32(seed); const costs = new Float64Array(N); const ok = new Uint8Array(N); let succ = 0, sum = 0, capped = 0, unp = 0, won = 0; let stepSum = 0;
       let exampleTrail = null, succStepSum = 0, chaosMax = 0;
       for (let i = 0; i < N; i++) {
         const r = runOnce(p, ctx, start, rng, capEx, maxSteps || 120, used); if ((ctx.chaosUsed || 0) > chaosMax) chaosMax = ctx.chaosUsed;
-        costs[i] = r.cost; sum += r.cost; stepSum += r.steps; if (r.success) { ok[i] = 1; succ++; succStepSum += r.steps; if (!exampleTrail || r.steps < exampleTrail.length) exampleTrail = r.trail.slice(0, 40); } if (r.capped) capped++; if (r.unpriced) unp++;
+        costs[i] = r.cost; sum += r.cost; stepSum += r.steps; if (r.success) { ok[i] = 1; succ++; if (ctx.win) won += ctx.win(r.state); succStepSum += r.steps; if (!exampleTrail || r.steps < exampleTrail.length) exampleTrail = r.trail.slice(0, 40); } if (r.capped) capped++; if (r.unpriced) unp++;
         if (!r.success) { const v = left[i] = ctx.leftOver ? ctx.leftOver(r.state) : 0; leftSum += v; if (fails.length < 200) fails.push(r.state); }
       }
-      return { N, used, left, leftMean: succ < N ? leftSum / (N - succ) : 0, fails, chaosMax, p: succ / N, meanCost: sum / N, costs, ok, capped: capped / N, unpriced: unp > 0, meanSteps: stepSum / N, succSteps: succ ? succStepSum / succ : null, exampleTrail };
+      return { N, used, left, win: succ ? won / succ : 0, leftMean: succ < N ? leftSum / (N - succ) : 0, fails, chaosMax, p: succ / N, meanCost: sum / N, costs, ok, capped: capped / N, unpriced: unp > 0, meanSteps: stepSum / N, succSteps: succ ? succStepSum / succ : null, exampleTrail };
     }
 
     function pct(arr, q) { if (!arr.length) return null; const a = Array.from(arr).sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.floor(q * a.length))]; }
@@ -1610,7 +1610,7 @@
       const S = (opts.currentValueDiv || 0) * DIV, F = (opts.salvageDiv || 0) * DIV, V = opts.valueDiv != null ? opts.valueDiv * DIV : null;
       const restartEx = Math.max(0, S - F);
       // a failed item can still carry something with a known price, so each one is valued, not written off
-      ctx.leftOver = st => valueOf(st, opts.known, F);
+      ctx.leftOver = opts.value || (st => valueOf(st, opts.known, F)); if (opts.value && V == null) ctx.win = opts.value;
       // The player holds one item, and each try costs effort even when a replacement is cheap. Routes are compared as if every
       // failed try also cost the least profit they would bother for, so long shots that only pay with a stack of spare items sink.
       const H = (opts.hassleDiv || 0) * DIV, again = sim => S - sim.leftMean + H;
@@ -1697,16 +1697,22 @@
         ev: r => r.evNet == null ? Infinity : -r.evNet,
         budget: r => -(r.comb.withinBudget * 1e6) + (r.comb.expected == null ? 1e9 : r.comb.expected) * 1e-3,
         p0: r => -r.A0.p,
-      }[opts.rankBy || (V != null ? 'ev' : 'fit')];
+      }[opts.rankBy || (V != null || ctx.win ? 'ev' : 'fit')];
+      // An estimated sale price is held to CEIL times the cheapest way to make the thing: buy one like this, then finish it by the best route found
+      const money0 = (r, top) => {
+        const a = r.A0, x = V != null ? V : ctx.win ? Math.min(r.raw, top || Infinity) : null, back = a.p * x + (1 - a.p) * (ctx.win ? a.left = Math.min(a.left, x) : a.left); r.win = x;
+        r.evNet = x != null ? back - a.meanCost - S : null; r.evLo = ctx.win ? (back - S) / 2 - a.meanCost : r.evNet;
+        r.profitPerFinished = x != null && r.comb.expected != null ? x - r.comb.expected : null;
+        r.roi = x != null && a.meanCost + S > 0 ? back / (a.meanCost + S) - 1 : null;
+      };
+      const settle = L => { if (ctx.win && L.length) { const top = CEIL * (S + Math.min(...L.map(r => r.comb.expected == null ? Infinity : r.comb.expected))); for (const r of L) money0(r, top); } L.sort((a, b) => key(a) - key(b)); };
       const finish = (p, A0, seed) => {
         const comb = combine(A0, restartEx, budgetEx, seed, 3000, capEx, S);
         ctx.chaosUsed = 0; const first = policy(p, ctx, state);
         const k = Math.round(A0.p * A0.N), ci = wilson(k, A0.N);
         const np = omenPlan(p, state, targets, A0.used);
         const r = { p, name: p.name, title: strategyName(p, np, A0.used), parts: strategyParts(p, np, A0.used), omens: np, used: A0.used, sim: A0, A0: { p: A0.p, left: A0.leftMean, fails: opts.keepFails ? A0.fails : undefined, lo: ci[0], hi: ci[1], N: A0.N, chaosMax: A0.chaosMax || 0, meanCost: A0.meanCost, capped: A0.capped, meanSteps: A0.meanSteps, succSteps: A0.succSteps }, comb, first, exampleTrail: A0.exampleTrail };
-        r.evNet = V != null ? A0.p * V + (1 - A0.p) * A0.leftMean - A0.meanCost - S : null;
-        r.profitPerFinished = (V != null && comb.expected != null) ? V - comb.expected : null;
-        r.roi = (V != null && A0.meanCost + S > 0) ? (A0.p * V + (1 - A0.p) * A0.leftMean) / (A0.meanCost + S) - 1 : null;
+        r.raw = A0.win; money0(r);   // win: what a finished one sells for, typed or estimated from the items this route really makes; evLo: the profit if estimates are twice too high
         return r;
       };
       for (let i = 0; i < finalists.length; i++) {
@@ -1714,7 +1720,7 @@
         ranked.push(finish(p, simulate(p, ctx, state, n2, 7000 + i, capEx, 120), 4242 + i));
         yield 0.45 + 0.35 * (i + 1) / finalists.length;
       }
-      ranked.sort((a, b) => key(a) - key(b));
+      settle(ranked);
       if (opts.onPartial) opts.onPartial(ranked.map(r => Object.assign({}, r, { sim: undefined, partial: true })));
       // refine the leaders: more samples tighten the success-rate estimate
       const topN = Math.min(opts.refine == null ? 4 : opts.refine, ranked.length);
@@ -1723,11 +1729,11 @@
         const A = old.sim, N = A.N + extra.N, costs = new Float64Array(N), ok = new Uint8Array(N), left = new Float64Array(N); left.set(A.left, 0); left.set(extra.left, A.N); costs.set(A.costs, 0); costs.set(extra.costs, A.N); ok.set(A.ok, 0); ok.set(extra.ok, A.N);
         let succ = 0, sum = 0; for (let j = 0; j < N; j++) { succ += ok[j]; sum += costs[j]; }
         let lf = 0; for (let j = 0; j < N; j++) lf += left[j];
-        const merged = { N, used: addUse(A.used, extra.used), left, leftMean: succ < N ? lf / (N - succ) : 0, fails: A.fails, chaosMax: Math.max(A.chaosMax || 0, extra.chaosMax || 0), p: succ / N, meanCost: sum / N, costs, ok, capped: (A.capped * A.N + extra.capped * extra.N) / N, meanSteps: (A.meanSteps * A.N + extra.meanSteps * extra.N) / N, succSteps: extra.succSteps || A.succSteps, exampleTrail: A.exampleTrail || extra.exampleTrail };
+        const merged = { N, used: addUse(A.used, extra.used), win: succ ? (A.win * A.p * A.N + extra.win * extra.p * extra.N) / succ : 0, left, leftMean: succ < N ? lf / (N - succ) : 0, fails: A.fails, chaosMax: Math.max(A.chaosMax || 0, extra.chaosMax || 0), p: succ / N, meanCost: sum / N, costs, ok, capped: (A.capped * A.N + extra.capped * extra.N) / N, meanSteps: (A.meanSteps * A.N + extra.meanSteps * extra.N) / N, succSteps: extra.succSteps || A.succSteps, exampleTrail: A.exampleTrail || extra.exampleTrail };
         ranked[i] = finish(p, merged, 4242 + i);
         yield 0.8 + 0.2 * (i + 1) / topN;
       }
-      ranked.sort((a, b) => key(a) - key(b));
+      settle(ranked);
       for (const r of ranked) delete r.sim;
       // a route whose omen is never needed on this item reads the same as the plain one: keep the better of the two
       { const seenT = new Set(); for (let i = 0; i < ranked.length; i++) { if (seenT.has(ranked[i].title)) { ranked.splice(i, 1); i--; } else seenT.add(ranked[i].title); } }
@@ -1834,7 +1840,7 @@
         const R = await planAsync(state, c.targets.map(t => resolveTarget(state.slug, t.fam, t.maxTier)), Object.assign({}, opts, { valueDiv: null, rankBy: null, onPartial: null, n1: 12, n2: 160, keep: 3, refine: 0, fast: true }));
         for (const x of R.ranked) {
           const p = x.A0.p; if (p < 0.05 || x.A0.meanCost > budget) continue;
-          const need = Math.max(0, (x.A0.meanCost + S + H - (1 - p) * x.A0.left) / p), V = opts.priceOf ? opts.priceOf(c.targets) : null, gain = V == null ? null : p * (V - need) + H;
+          const need = Math.max(0, (x.A0.meanCost + S + H - (1 - p) * x.A0.left) / p), T0 = opts.priceOf ? opts.priceOf(c.targets) : null, V = T0 == null && opts.estOf ? Math.min(opts.estOf(c.targets), CEIL * (S + x.A0.meanCost / p)) : T0, gain = V == null ? null : p * (V - need) + H;
           const o = { targets: c.targets, pull: c.pull, p, cost: x.A0.meanCost, need, gain, score: gain != null ? (gain >= H ? 1e6 + gain : -1) : c.pull ** 3 / Math.max(DIV / 2, need) };
           if (!best || o.score > best.score) best = o;
         }
@@ -1924,7 +1930,12 @@
     /** What could still lift this item, with no fixed target. good = Set of mod ids worth having. opts: {exclude, maxChaos, n}.
      *  Returns {options, blocked, have, junk, open}: every option is simulated and carries
      *  pGain (ends with more good mods), pLoss (ends with fewer), net (average good mods gained), cost, perGood (cost / net). */
-    function rerollOptions(state, good, opts) { return loose(() => rerolls(state, good, opts)); }
+    function rerollOptions(state, good, opts) {
+      const R = loose(() => rerolls(state, good, opts)), val = opts && opts.value; if (!val) return R;
+      const v0 = val(state), top = CEIL * (v0 + Math.min(...R.options.filter(o => o.pGain > 0 && o.cost > 0 && !o.noPrice.length).map(o => o.cost / o.pGain)));
+      for (const o of R.options) if (o.hit > top) { o.dv -= o.pGain * (o.hit - top); o.hit = top; }
+      return R;
+    }
     function rerolls(state, good, opts) {
       opts = opts || {}; const ex = opts.exclude || {}; const N = opts.n || 1500, wantB = opts.blood || new Set(); if (wantB.size) good = new Set([...good, ...wantB]);
       const isGood = x => !isUnrevealed(x) && good.has(x.m.id);
@@ -1940,7 +1951,7 @@
         let cost = 0;
         const priceOf = st => { const c = opCost(st.op, st.omens); if (c == null) return null; if (!st.blood) return c * (st.marks ? st.marks.length : 1); return st.op === st.blood.vial ? c : P(st.blood.vial) == null ? null : c * (st.marks.length - 1) + P(st.blood.vial); };
         for (const st of steps) { const c = priceOf(st); if (c == null) return; cost += c; }
-        const rng = mulberry32(4242); let gain = 0, loss = 0, sum = 0, spent = 0; const fams = new Map();
+        const rng = mulberry32(4242), val = opts.value, v0 = val ? val(state) : 0; let gain = 0, loss = 0, sum = 0, spent = 0, dv = 0, hv = 0; const fams = new Map();
         for (let i = 0; i < N; i++) {
           let s = state;
           for (const st of steps) {
@@ -1950,12 +1961,12 @@
             if (!r.ok) break;
             s = r.state; spent += priceOf(st);
           }
-          const d = count(s) - have; sum += d; if (d > 0) gain++; else if (d < 0) loss++;
+          const d = count(s) - have; sum += d; if (d > 0) gain++; else if (d < 0) loss++; if (val) { const v = val(s); dv += v - v0; if (d > 0) hv += v; }
           for (const x of s.mods) if (isGood(x) && !state.mods.includes(x)) fams.set(x.m.fam, (fams.get(x.m.fam) || 0) + 1);
         }
         if (!spent && steps[0].op !== REVEAL_OP && !steps.some(st => P(st.op) === 0 || st.blood)) return;
         const net = sum / N; cost = spent / N;
-        out.options.push(Object.assign({ kind, steps, cost, net, pGain: gain / N, pLoss: loss / N, perGood: net > 0.002 ? cost / net : null, noPrice: unlisted(steps.flatMap(st => [st.op, ...st.omens, st.blood && st.blood.vial])),
+        out.options.push(Object.assign({ kind, steps, cost, net, dv: val ? dv / N : null, hit: gain ? hv / gain : 0, pGain: gain / N, pLoss: loss / N, perGood: net > 0.002 ? cost / net : null, noPrice: unlisted(steps.flatMap(st => [st.op, ...st.omens, st.blood && st.blood.vial])),
           lands: [...fams].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([fam, k]) => ({ fam, p: k / N })) }, extra || {}));
       };
       const annulOps = ex.omens ? [[]] : [[], [OM.sinAnnul], [OM.dexAnnul]].filter(o => {
