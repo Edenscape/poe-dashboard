@@ -442,7 +442,7 @@ body, .pg, .cr, .nj-portal { font-family: "Helvetica Neue", Helvetica, Arial, sa
   .pg.pg .st-tabs { gap: 22px; margin-inline: -16px; padding-inline: 16px; width: auto; max-width: none; }
 }
 @media (max-width: 980px) { .pg.pg .cr main.grid { gap: 34px; } .pg.pg .cr .more-h { margin: 0 0 -22px; } }
-@media (max-width: 640px) { body:has(.nj-askdock.open) .nj-nav.nj-portal { display: none; } /* the bar used to cover the question box */ .pg.pg .upc-b { gap: 0 8px; } .pg.pg .upc-a { flex-wrap: nowrap; gap: 2px; } .pg.pg .upc-a .pg-btn { padding-inline: 12px; } .pg.pg .upc-a :is(.nj-donebtn, .nj-gotbtn) { padding-inline: 8px; } .pg.pg .upc { grid-template-columns: 48px minmax(0, 1fr); gap: 14px; padding: 20px 0; } .pg.pg .upc-p, .pg.pg .upc-p .px-l { width: 48px; height: 48px; } }
+@media (max-width: 640px) { .pg.pg .st-goals { display: flex; overflow-x: auto; scrollbar-width: none; } body:has(.nj-askdock.open) .nj-nav.nj-portal { display: none; } /* the bar used to cover the question box */ .pg.pg .upc-b { gap: 0 8px; } .pg.pg .upc-a { flex-wrap: nowrap; gap: 2px; } .pg.pg .upc-a .pg-btn { padding-inline: 12px; } .pg.pg .upc-a :is(.nj-donebtn, .nj-gotbtn) { padding-inline: 8px; } .pg.pg .upc { grid-template-columns: 48px minmax(0, 1fr); gap: 14px; padding: 20px 0; } .pg.pg .upc-p, .pg.pg .upc-p .px-l { width: 48px; height: 48px; } }
 
 /* the compact switch in Settings */
 .pg.pg.nj-compact { --gap-sec: 26px; } .pg.pg.nj-compact .upc { padding: 13px 0; } .pg.pg.nj-compact .nj-setrow, .pg.pg.nj-compact .nj-skill { padding-block: 11px; } .pg.pg.nj-compact .pg-tbl td { padding-block: 8px; } .pg.pg.nj-compact :is(#kpi-saved, #kpi-plan) .pg-kn { font-size: 42px; } .pg.pg.nj-compact .nj-nav { margin-bottom: 18px; }
