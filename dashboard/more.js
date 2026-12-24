@@ -602,6 +602,97 @@ socks.forEach((n) => { const e = n === 'None', r = make('div', 'nj-rune' + (e ? 
 ul.after(w);
 };
 
+const X_OWN = {
+'support gems|supports|support gem|support': 'Gems you socket beside a skill gem. Each one changes how that skill works, for example more damage or a larger area.',
+'skill gems|skills|skill gem': 'Gems that give you a skill to use: an attack, a spell, a minion or a buff.',
+'spirit gems|auras|buffs|spirit buffs': 'Always-on effects. Each one keeps some of your Spirit for as long as it runs.',
+'main skill': 'The skill this build does most of its damage with. The damage figures are for this one.',
+'gear & skills|gear': 'What you wear and the skills you use, with the best upgrade marked on each piece.',
+'upgrades': 'Everything worth changing on this character, best order first.',
+'try changes|try': 'Swap items, gems and passives and see what each change does, without touching your character.',
+'passive tree|tree|passives': 'The points you get from levelling. Green shows what to take and red what to drop.',
+'overview': 'The short answer: how strong you are now, and what to do next.',
+'analyse': 'Runs the build through Path of Building again and works out new upgrades. Use it after you change gear, gems or passives.',
+'mapping': 'Puts clear speed and everyday survival first.', 'bosses': 'Puts single-target damage in long fights first.', 'both': 'Weighs mapping and bosses the same.',
+'plan order': 'The order to do them in. Each step is measured on top of the ones before it.',
+'sockets': 'Slots on an item that hold runes and soul cores.', 'empty socket': 'A free slot: put a rune or soul core in it for a bonus.',
+'corrupted|corruption': 'Changed unpredictably by a Vaal Orb, or found that way. Most crafting no longer works on it. Wearing it has no downside.', 'twice corrupted': 'Corrupted a second time. Crafting no longer works on it.',
+'desecrated|desecration': 'A mod added by an abyssal bone and revealed at the Well of Souls. An item with one cannot be desecrated again.',
+'fractured': 'Locked onto the item for good. Crafting cannot remove or change it.',
+'conquerors of wraeclast|conquerors': 'A mod from this league\u2019s Reforging Bench: a Forgemark, which comes out fractured, or a Bloodmark.',
+'sanctified': 'Each of its mods was multiplied by a random amount, from 78% to 122%. Most crafting no longer works on it.', 'mirrored': 'A copy of another item. Most crafting does not work on it.',
+'crafted': 'Guaranteed by an essence or alloy instead of rolled at random. An item can only have one.', 'bonded': 'An extra effect some runes and idols have. Only a character with the Shaman\u2019s Wisdom of the Maji passive gets it.',
+'prefix|prefixes': 'One of the two kinds of mod. A rare item holds up to three prefixes: mostly life, defences and flat damage.',
+'suffix|suffixes': 'One of the two kinds of mod. A rare item holds up to three suffixes: mostly resistances, attributes and speed.',
+'implicit': 'A mod that comes with the item\u2019s base type. It does not use up a prefix or suffix.', 'enchantment': 'An extra line, usually from corruption, that does not use up a prefix or suffix.',
+'notable': 'A bigger passive at the centre of a cluster.', 'keystone': 'A passive that changes how your character works, with a real downside.', 'weapon set 1|weapon set 2|weapon set 3': 'You can carry more than one weapon set, each with its own passives. The game swaps to the set a skill uses.',
+'frenzy charges|frenzy charge': 'Built up by some skills and passives, and lasting 15 seconds. They do nothing on their own: other skills spend them, as Eviscerate does to strike more times.',
+'power charges|power charge': 'Built up by some skills and passives, and lasting 15 seconds. They do nothing on their own: other skills spend them.', 'endurance charges|endurance charge': 'Built up by some skills and passives, and lasting 15 seconds. They do nothing on their own: other skills spend them.',
+'runic ward|ward': TERMS.ward[1], 'energy shield': TERMS.es[1], 'life': 'Your health. At zero, you die.', 'dps': TERMS.dps[1], 'ehp': TERMS.ehp[1], 'spirit': TERMS.spirit[1], 'mana': TERMS.mana[1], 'div': TERMS.div[1], 'boss dps|boss dps now': TERMS.boss[1], 'sheet|sheet dps': TERMS.sheet[1],
+'after your next steps': 'Boss DPS once every step in your plan is done.', 'biggest physical hit|biggest chaos hit|biggest fire hit|biggest cold hit|biggest lightning hit': TERMS.hit[1],
+'cheaper option': 'A lower roll of the upgrade above it: less gain, but easier to find and afford.', 'weak spots': 'What is most likely to get this character killed.',
+'no measured change': 'Path of Building shows no difference on its own. It can still matter: the reason is written on the card.',
+'search trade': 'Opens the official trade site with this item already filled in.', 'omens|omen': 'Items that change what your next orb does. Keep one active in your inventory, then use the orb.',
+'waystone|waystones': 'The item you use to open a map. A higher tier opens a harder area with better drops.', 'tablet|tablets': 'Put in the Map Device to add things like Breach or Ritual to your maps.'
+};
+const X_MAP = new Map(); Object.keys(X_OWN).forEach((k) => k.split('|').forEach((n) => X_MAP.set(n, [n.length < 4 ? n.toUpperCase() : n.charAt(0).toUpperCase() + n.slice(1), '', X_OWN[k]])));
+const X_PLAIN = new Set('life mana maximum quality limit recently equipment equipped items item power pack level energy attacks spells damage hit hits duration area speed chance main support supports skills skill gear tree try both sheet passives upgrades maps map rare unique magic normal overview'.split(' '));
+let xData = null, xAsk = false;
+function xLoad() { if (xAsk) return; xAsk = true; crData('explain').then((d) => { xData = (d && d.x) || null; }).catch(() => { /* the page's own words still work */ }); }
+function xFind(name) {
+const k = String(name || '').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase().replace(/^[\u2713+(]\s*|[.,:;!?)]+$/g, '').replace(/ \([^)]*\)$/, ''); if (k.length < 3 || k.length > 60) return null;
+const m = /^([ps])(\d+)$/.exec(k) || null; if (m) return [k.toUpperCase(), '', (m[1] === 'p' ? 'A prefix' : 'A suffix') + ', tier ' + m[2] + '. Tier 1 rolls the highest numbers.'];
+if (/^(preserved|gnawed|ancient|altered) (rib|collarbone|jawbone|cranium|vertebrae|spine)$/.test(k)) return [String(name).trim(), 'Abyssal bone', 'Desecrates an item: it adds one hidden mod, which you reveal and choose at the Well of Souls.'];
+const own = String(name).trim(), has = (n) => (X_MAP.has(n) ? [own, '', X_MAP.get(n)[2]] : null) || (xData && Object.prototype.hasOwnProperty.call(xData, n) ? xData[n] : null);
+return has(k) || has(k.replace(/'s$/, '')) || has(k + 's') || (/s$/.test(k) ? has(k.slice(0, -1)) : null) || has(k + ' i') || has('omen of ' + k);
+}
+function xAt(x, y) {
+let n = null, o = 0;
+if (document.caretPositionFromPoint) { const p = document.caretPositionFromPoint(x, y); if (p) { n = p.offsetNode; o = p.offset; } } else if (document.caretRangeFromPoint) { const r = document.caretRangeFromPoint(x, y); if (r) { n = r.startContainer; o = r.startOffset; } }
+if (!n || n.nodeType !== 3) return null;
+const t = n.nodeValue, w = []; const re = /[^\s(),.;:!?\u201c\u201d"\/]+/g; let m; while ((m = re.exec(t))) w.push([m.index, m.index + m[0].length, m[0]]);
+const at = w.findIndex((q) => o >= q[0] && o <= q[1]); if (at < 0) return null;
+const box = document.createRange(); box.setStart(n, w[at][0]); box.setEnd(n, w[at][1]); const b = box.getBoundingClientRect(); if (x < b.left - 3 || x > b.right + 3 || y < b.top - 3 || y > b.bottom + 3) return null;
+for (let len = 6; len > 0; len--) for (let i = Math.max(0, at - len + 1); i <= at && i + len <= w.length; i++) {
+if (!/^[A-Z]/.test(w[i][2])) continue;
+const s = t.slice(w[i][0], w[i + len - 1][1]); if (len > 1 && /[.;:!?]\s/.test(s)) continue;
+if (len === 1 && (X_PLAIN.has(s.toLowerCase()) || !(/[a-z,] $/.test(t.slice(0, w[i][0])) || t[w[i][1]] === ':'))) continue;   // one word: only a capital in the middle of a sentence is a game term
+const f = xFind(s); if (f) return f;
+}
+return null;
+}
+const pic0 = pic; pic = function (name) { const e = pic0.apply(this, arguments); if (e && name) e.dataset.x = name; return e; };   // a picture says what it is of
+function xFor(e, x, y) {
+let el = e; const own = (q) => (q.textContent || '').trim();
+for (let i = 0; el && i < 3 && el !== document.body; i++, el = el.parentElement) {
+if (el.dataset && el.dataset.x) { const f = xFind(el.dataset.x); if (f) return f; }
+const t = own(el); if (t.length > 60) break;
+const f = t && xFind(t); if (f) return f;
+const p = i < 2 && el.querySelector(':scope > [data-x]'), g = p && xFind(p.dataset.x); if (g) return g;
+}
+return xAt(x, y);
+}
+let xT = 0, xBox = null, xTip = null;
+function xHide() { clearTimeout(xT); if (xBox) xBox.style.display = 'none'; if (xTip) { if (!xTip[0].title) xTip[0].title = xTip[1]; xTip = null; } }
+function xShow(e, x, y) {
+const f = xFor(e, x, y); if (!f || termAt) return;
+if (!xBox) { xBox = make('div', 'term-pop x-pop'); xBox.setAttribute('role', 'tooltip'); (document.querySelector('.pg') || document.body).append(xBox); }
+xBox.replaceChildren(make('b', null, f[0])); if (f[1]) xBox.append(make('i', null, f[1])); String(f[2]).split('\n').forEach((l) => xBox.append(make('p', null, l)));
+const h = e.closest('[title]'); if (h && h.title) { if (h.title.length > 3 && f[2].indexOf(h.title) < 0 && h.title.toLowerCase() !== f[0].toLowerCase()) xBox.append(make('p', 'x-more', h.title)); xTip = [h, h.title]; h.removeAttribute('title'); }   // one box, not two
+xBox.style.display = ''; const w = Math.min(320, innerWidth - 24); xBox.style.width = 'auto'; xBox.style.maxWidth = w + 'px';
+const bw = xBox.offsetWidth, bh = xBox.offsetHeight; xBox.style.left = Math.max(12, Math.min(x + 12, innerWidth - bw - 12)) + 'px'; xBox.style.top = (y + 20 + bh > innerHeight - 10 ? Math.max(10, y - bh - 14) : y + 20) + 'px';
+}
+let xLast = null;
+document.addEventListener('pointermove', (ev) => {
+if (ev.pointerType === 'touch') return; xLoad();
+if (xLast && Math.abs(ev.clientX - xLast[0]) + Math.abs(ev.clientY - xLast[1]) < 5) return;
+xLast = [ev.clientX, ev.clientY]; xHide(); const e = ev.target;
+if (!e || !e.closest || ev.buttons || !e.closest('.pg, .nj-nav') || e.closest('#tree-map, .tm-map, svg.tm, input, textarea, select, .term-pop')) return;
+xT = setTimeout(() => xShow(e, ev.clientX, ev.clientY), 380);
+}, { passive: true });
+['pointerdown', 'wheel', 'keydown'].forEach((n) => document.addEventListener(n, xHide, { passive: true, capture: true }));
+document.addEventListener('scroll', xHide, { passive: true, capture: true }); document.documentElement.addEventListener('pointerleave', xHide);
+
 /* ===== src/refresh.js ===== */
 /* ===================== Analyse panel: smart refresh, chosen sections or a full analysis =====================
 After the first full analysis, Analyse opens this panel. Smart refresh compares the build code with the one the

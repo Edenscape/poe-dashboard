@@ -27,7 +27,7 @@ FILES = {
     'cr_g_jewellery': 'cr_g_jewellery', 'cr_g_jewels': 'cr_g_jewels', 'cr_g_offhand': 'cr_g_offhand', 'cr_g_weapons1': 'cr_g_weapons1',
     'cr_g_weapons2': 'cr_g_weapons2', 'cr_index': 'cr_index', 'cr_stats': 'cr_stats', 'cr_trade': 'cr_trade',
     'cr_prices': 'cr_prices', 'uniq_prices': 'uniq_prices', 'lineage_prices': 'lineage_prices', 'gems_db': 'gems',
-    'modtiers': 'modtiers', 'changelog': 'changelog',
+    'modtiers': 'modtiers', 'changelog': 'changelog', 'explain': 'explain',
 }
 REMOTE = {'cr_prices', 'uniq_prices', 'lineage_prices'}   # refreshed nightly on GitHub by .github/workflows/prices.yml
 STORE = {

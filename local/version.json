@@ -1,7 +1,7 @@
 {
  "version": "2026.12.24.6",
  "date": "24 Dec 2026",
- "notes": "Energy shield, Runic Ward and mana on the overview, an Upgrades tab in Simple, and the dashboard opens in Details unless you pick Simple.",
+ "notes": "Hover over a gem, rune, orb, passive or game term to see what it is. Energy shield, Runic Ward and mana on the overview, an Upgrades tab in Simple, and the dashboard opens in Details unless you pick Simple.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
