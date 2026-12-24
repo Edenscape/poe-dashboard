@@ -662,4 +662,124 @@ dash.draw('strat_exped', {
   },
   update(el, made) { if (made) made.prices(readPrices()); },
 });
+
+// ---------- Ritual: omens ranked by today's price for the Tribute they cost (added 24 Dec 2026)
+// [omen, middle of the Tribute band conquestcapped's 1.0 guide puts it in, what it does]
+const OMENS = [
+  ['Omen of Chance', 14000, 'Your next Orb of Chance can\u2019t destroy the item'], ['Omen of Sinistral Erasure', 14000, 'Your next Chaos Orb removes a prefix'], ['Omen of Dextral Erasure', 14000, 'Your next Chaos Orb removes a suffix'],
+  ['Omen of Sinistral Annulment', 14000, 'Your next Orb of Annulment removes a prefix'], ['Omen of Dextral Annulment', 14000, 'Your next Orb of Annulment removes a suffix'], ['Omen of Whittling', 5000, 'Your next Chaos Orb removes the lowest-level modifier'],
+  ['Omen of Sanctification', 14000, 'Your next Divine Orb Sanctifies a rare'], ['Omen of the Blessed', 5000, 'Your next Divine Orb rerolls only the implicit'], ['Omen of Sinistral Crystallisation', 5000, 'Your next Perfect Essence or Alloy removes a prefix'], ['Omen of Dextral Crystallisation', 5000, 'Your next Perfect Essence or Alloy removes a suffix'],
+  ['Omen of Catalysing Exaltation', 2500, 'Your next Exalted Orb uses up the item\u2019s catalysts'], ['Omen of Amelioration', 1300, 'You lose less experience when you die'], ['Omen of Sinistral Exaltation', 1300, 'Your next Exalted Orb adds a prefix'], ['Omen of Dextral Exaltation', 1300, 'Your next Exalted Orb adds a suffix'],
+  ['Omen of the Ancients', 300, 'Your next Orb of Chance picks a unique of the same class'], ['Omen of Bartering', 300, 'Better gold from your next vendor sale'], ['Omen of Greater Exaltation', 300, 'Your next Exalted Orb adds two modifiers'], ['Omen of Resurgence', 300, 'Refills you when you get low'], ['Omen of Refreshment', 300, 'Refills your flasks and charms'], ['Omen of Gambling', 300, 'A chance of a free gamble'],
+];
+const priceOf = (px) => { const P = (px && px.prices) || {}, by = new Map(Object.keys(P).map((k) => [cur(k), P[k]])); return (n) => by.get(cur(n)) || 0; };
+const divOfPx = (px) => (px && px.divine_ex) || ((px && px.prices) || {})['Divine Orb'] || 300;
+const exTag = (v) => { const b = mk('b', 'rt-ex', fmt(v)), i = KIT.art('Exalted Orb', 'px-xs'); if (i) b.append(' ', i); else b.append(' ex'); return b; };
+const RITUAL = `
+<div class="st-two rt-top">
+  <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>At every map</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Finish every altar first.</b> The full page of Favours only opens after the last one.</li><li><b>Defer</b> anything in the first group below that you can\u2019t afford. It comes back cheaper later.</li><li><b>Reroll</b>, and do the same again.</li><li><b>Keep 1,000 to 1,500 Tribute</b> after your last reroll, so you can still defer a surprise.</li><li><b>Spend the rest</b> on the second group, then offer what is left to the King. Tribute you don\u2019t use is lost when you leave.</li></ol></div></section>
+  <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-up" aria-hidden="true"></i>More Tribute per map</h2><div class="nj-pb"><ul class="st-ul"><li>Kill map bosses, Rogue Exiles and essence monsters <b>inside</b> the circle: anything that dies there is raised again and pays again.</li><li>Open Strongboxes and essences in the circle before you start the altar.</li><li>Pack size is the best stat for it. The last altar pays the most, because it raises everything from the earlier ones too.</li></ul><button type="button" class="nj-btn nj-ghost" data-s="maps">Map setup for Ritual</button></div></section>
+</div>
+<div data-s="groups"></div>
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i>Not omens, still worth it</h2><div class="nj-pb"><ul class="st-ul"><li><b>Mageblood and Headhunter</b>: always defer. They come from Tainted Rituals, along with other belts, flasks and charms.</li><li><b>An Audience with the King</b> fills up as you offer Tribute. Sell it, or use it if you can beat him.</li><li><b>Chaotic omens</b>: guides disagree on whether these still drop in 1.0. If you ever see one, defer it.</li></ul></div></section>
+<p class="pg-note sv-x">Prices are this dashboard\u2019s daily poe.ninja prices. Tribute costs are the middle of the ranges in <a href="https://conquestcapped.com/guides/path-of-exile-2/ritual-rewards/" target="_blank" rel="noopener">conquestcapped</a>\u2019s 1.0 guide (for example 10,000 to 18,000 for Erasure), so \u201cper 1,000 Tribute\u201d is a guide, not exact. Tablets and deferring make everything cheaper. The steps are from its <a href="https://conquestcapped.com/guides/path-of-exile-2/ritual-tribute-favours/" target="_blank" rel="noopener">Tribute guide</a>.</p>`;
+const live = (name, html, build) => dash.draw(name, {
+  mount(el) {
+    const host = mk('div', 'st'); host.innerHTML = html; el.replaceChildren(host);
+    const S = (n) => host.querySelector('[data-s="' + n + '"]'); let px = null; const show = build(S, host, () => px); show();
+    return { prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } } };
+  },
+  update(el, made) { if (made) made.prices(readPrices()); },
+});
+live('strat_ritual', RITUAL, (S, host, px) => {
+  S('maps').addEventListener('click', () => { setGoal('ritual'); KIT.tab('maps'); });
+  return () => {
+    const P = priceOf(px()), div = divOfPx(px());
+    const L = OMENS.map(([n, t, x]) => ({ n, t, x, v: P(n), per: P(n) / t * 1000 })), known = L.some((o) => o.v > 0);
+    if (!known) { S('groups').replaceChildren(mk('p', 'pg-note', 'Loading today\u2019s prices\u2026')); return; }
+    const grp = (o) => (o.v >= div ? 0 : o.per >= 20 ? 1 : 2);
+    S('groups').replaceChildren(...[['Always defer, then buy', 'Worth a Divine Orb or more today.', 'ok'], ['Buy with spare Tribute', 'Cheap for what they sell for.', 'coin'], ['Only if you\u2019ll use it', 'Poor value to sell for the Tribute they cost.', 'info']].map(([h, sub, sym], g) => {
+      const rows = L.filter((o) => o.v > 0 && grp(o) === g).sort((a, b) => (g ? b.per - a.per : b.v - a.v)); if (!rows.length) return '';
+      const s = mk('section', 'nj-panel'), t = mk('h2', 'pg-h2'), i = mk('i', 'sy sy-' + sym), b = mk('div', 'nj-pb'), ol = mk('div', 'rt-list'); i.setAttribute('aria-hidden', 'true'); t.append(i, h); b.append(mk('p', 'pg-note', sub));
+      rows.forEach((o) => { const r = mk('div', 'rt-row' + (g ? '' : ' top')), p = KIT.art(o.n, 'px-m'), m = mk('div'); m.append(mk('b', '', o.n.replace('Omen of ', '').replace(/^the /, 'The ')), mk('small', '', o.x)); r.append(p || mk('span'), m, exTag(o.v), mk('small', 'rt-per', fmt(o.per) + ' per 1,000 Tribute')); ol.append(r); });
+      b.append(ol); s.append(t, b); return s;
+    }));
+  };
+});
+
+// ---------- Essences: take it as it is, or use a Vaal Orb on the monster first
+const ETYPES = ['Abrasion', 'Alacrity', 'Battle', 'Command', 'Electricity', 'Enhancement', 'Flames', 'Grounding', 'Haste', 'Ice', 'Insulation', 'Opulence', 'Ruin', 'Seeking', 'Sorcery', 'Thawing', 'the Body', 'the Infinite', 'the Mind'];
+const TIERS = [['Lesser ', 'Lesser'], ['', 'Normal'], ['Greater ', 'Greater'], ['Perfect ', 'Perfect']];
+const ESSENCE = `
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-scales" aria-hidden="true"></i>Corrupt it, or take it?</h2><div class="nj-pb"><p class="st-p">Tap what the trapped monster is holding, before you free it.</p>
+  <div class="st-seg" data-s="tier" role="group" aria-label="Tier"></div><div class="es-types" data-s="types"></div>
+  <label class="chk es-chk"><input type="checkbox" data-s="node"> I have Intensifying Energies on my Atlas (37% chance to corrupt twice)</label>
+  <div class="es-out" data-s="out" aria-live="polite"></div></div></section>
+<div class="st-two">
+  <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>The short rule</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Something you\u2019d sell on it?</b> Free it and take it.</li><li><b>Only cheap Perfect ones?</b> Use a Vaal Orb first, if you have Intensifying Energies.</li><li><b>Have Multi-Dimensional Lattice?</b> Use an Exalted Orb on every one worth fighting. It adds an essence.</li><li><b>Three you can\u2019t sell?</b> Trade them for one random essence at the Forgemaster\u2019s bench.</li></ol></div></section>
+  <section class="nj-panel sv-x"><h2 class="pg-h2"><i class="sy sy-info" aria-hidden="true"></i>What a Vaal Orb does</h2><div class="nj-pb"><div data-s="odds"></div><p class="pg-note">Tiers go Lesser, Normal, Greater, Perfect, then Corrupted. The Vaal Orb goes on the monster, not on an essence in your bag.</p></div></section>
+</div>
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Worth picking up today</h2><div class="nj-pb"><p class="pg-note">Exalted each, from this dashboard\u2019s poe.ninja prices.</p><div class="st-bars" data-s="loot"></div></div></section>
+<p class="pg-note sv-x">The odds are players\u2019 own counts, published by <a href="https://timesaver.gg/blog/poe2-essence-guide" target="_blank" rel="noopener">timesaver.gg</a>, not GGG\u2019s. The averages here assume every essence type is equally likely, which nobody has confirmed, so treat close calls as a coin flip. Some guides say a Greater essence turns straight into a Corrupted one; <a href="https://farmofexile.com/poe2/article/essence-farming-while-progressing-the-atlas" target="_blank" rel="noopener">Farm of Exile</a>, whose run is on 1.0, has it going to Perfect first, which is what this uses.</p>`;
+const ODDS = [['The monster breaks free, essences unchanged', 35], ['All of them turn into one other type, same tier', 35], ['One more essence is added', 25], ['Nothing happens', 4], ['One goes up a tier', 1]];
+live('strat_essence', ESSENCE, (S, host, px) => {
+  let tier = 3; const held = []; // [tier index, type]
+  S('odds').replaceChildren(...ODDS.map(([t, n]) => { const d = mk('div', 'rn-slot es-odd'); d.append(mk('b', '', 'about ' + n + '%'), mk('small', '', t)); return d; }));
+  TIERS.forEach(([, n], i) => { const b = mk('button', '', n); b.type = 'button'; b.addEventListener('click', () => { tier = i; show(); }); S('tier').append(b); });
+  S('node').addEventListener('change', () => show());
+  function show() {
+    const P = priceOf(px()), name = (t, e) => TIERS[t][0] + 'Essence of ' + e, avg = (t) => { const v = ETYPES.map((e) => P(name(t, e))).filter((x) => x > 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
+    const corr = ['Hysteria', 'Horror', 'Insanity', 'Delirium'].map((e) => P('Essence of ' + e)).filter((x) => x > 0), cAvg = corr.length ? corr.reduce((a, b) => a + b, 0) / corr.length : 0, vaal = P('Vaal Orb');
+    S('tier').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === tier)));
+    S('types').replaceChildren(...ETYPES.map((e) => { const b = mk('button', 'es-t'), p = KIT.art(name(tier, e), 'px-s'), v = P(name(tier, e)); b.type = 'button'; if (p) b.append(p); b.append(mk('span', '', e.replace(/^the /, '')), mk('small', '', v ? fmt(v) : '\u2014')); b.setAttribute('aria-label', 'Add ' + name(tier, e)); b.addEventListener('click', () => { if (held.length < 8) held.push([tier, e]); show(); }); return b; }));
+    const out = S('out'); out.replaceChildren();
+    if (!vaal) { out.append(mk('p', 'pg-note', 'Loading today\u2019s prices\u2026')); return; }
+    if (!held.length) { out.append(mk('p', 'pg-note', 'Nothing picked yet. A Vaal Orb costs about ' + fmt(vaal) + ' exalted today.')); }
+    else {
+      const chips = mk('div', 'es-held'); held.forEach(([t, e], i) => { const b = mk('button', '', name(t, e) + ' \u00d7'); b.type = 'button'; b.setAttribute('aria-label', 'Remove ' + name(t, e)); b.addEventListener('click', () => { held.splice(i, 1); show(); }); chips.append(b); });
+      const val = held.map(([t, e]) => P(name(t, e))), sum = val.reduce((a, b) => a + b, 0), n = held.length, t0 = held[0][0];
+      const up = held.reduce((a, [t, e], i) => a + ((t === 3 ? cAvg : P(name(t + 1, e))) - val[i]), 0) / n;
+      const gain = (0.35 * (held.reduce((a, [t]) => a + avg(t), 0) - sum) + 0.25 * avg(t0) + 0.01 * up) * (S('node').checked ? 1.37 : 1) - vaal;
+      const close = Math.abs(gain) < Math.max(1, sum * 0.08), good = gain > 0, v = mk('div', 'es-v' + (close ? '' : good ? ' go' : ' keep'));
+      v.append(mk('b', '', close ? 'Close: either is fine' : good ? 'Use a Vaal Orb first' : 'Take it as it is'), mk('span', '', 'Worth ' + fmt(sum) + ' exalted now. A Vaal Orb (' + fmt(vaal) + ') changes that by about ' + (gain < 0 ? '\u2212' : '+') + fmt(Math.abs(gain)) + ' on average.'));
+      out.append(chips, v);
+    }
+    const all = []; TIERS.forEach((_, t) => ETYPES.forEach((e) => { const p = P(name(t, e)); if (p >= 5) all.push([name(t, e), p]); })); ['Hysteria', 'Horror', 'Insanity', 'Delirium', 'the Breach', 'the Abyss'].forEach((e) => { const p = P('Essence of ' + e); if (p >= 5) all.push(['Essence of ' + e, p]); });
+    bars(S('loot'), all.sort((a, b) => b[1] - a[1]).slice(0, 12).map((x) => x[0]), px());
+  }
+  return show;
+});
+
+// ---------- League: Conquerors of Wraeclast
+const FACTIONS = [
+  { id: 'karui', name: 'Karui', tag: 'Fastest start, least gold', line: 'Builds an army quickest and spends the least gold on it. The toughest front line, which suits Hardcore.', end: 'It falls behind the other two once everything is built.', sup: '258,000',
+    steps: [['Naval Outpost I', '1,600'], ['P\u0101 Stronghold I', '2,000'], ['Fishing Village II', '5,000'], ['P\u0101 Stronghold II', '4,000'], ['P\u0101 Bulwark I', '3,600']], tip: 'Get the Jade Quarry early too: elite upgrades need Jade.' },
+  { id: 'mara', name: 'Maraketh', tag: 'Best for commanders, later on', line: 'The strongest army once finished. Trading Posts speed up every troop by up to 70%, so your commanders can go out more often.', end: 'The weakest start, and the most gold for the same army.', sup: '257,400',
+    steps: [['Spearfighter Garrison I', '1,600'], ['Crimson Blade Hall I', '2,400'], ['Kabala Clan Hatchery I', '2,600'], ['Javelin Range II', '4,400'], ['Kabala Clan Hatchery II', '5,400']], tip: 'Then the Trading Posts, because they raise everything else.' },
+  { id: 'ezo', name: 'Ezomyte', tag: 'Cheapest to finish', line: 'The cheapest full stronghold and the most troop types. Its knights deal double damage to Undead, which helps in the storyline.', end: 'Weak basic troops, and nothing speeds up the whole army.', sup: '233,175',
+    steps: [['Iron Hall I', '5,500'], ['Archery Range I', '2,000'], ['Tavern I', '3,000'], ['Draiocht Grove I', '4,500'], ['Mage Academy I', '2,800']], tip: 'Put soldiers in front of your ranged troops.' },
+];
+const LEAGUE = `
+<h2 class="st-h">Which faction</h2><p class="st-p">None of them makes your character stronger, and all three get the same castle rewards. It decides your troops. You can switch after the storyline, but you start your stronghold again.</p>
+<div class="st-goals" role="group" aria-label="Faction"></div>
+<section class="nj-panel"><div class="nj-pb"><h2 class="st-h" data-s="name"></h2><p class="st-p" data-s="line"></p><h3 class="st-h3">Build in this order</h3><ol class="lg-build" data-s="build"></ol><p class="pg-note" data-s="tip"></p><p class="st-p sv-x" data-s="end"></p></div></section>
+<div class="st-two">
+  <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-map" aria-hidden="true"></i>Commanders: maps while you play</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Unlock</b> Althea, Vandros and Castrian by freeing them from the three castles in the storyline.</li><li><b>Troops first.</b> Send more than the map needs. Some die in every map, and a commander who runs out stops.</li><li><b>Spare Waystones</b>, the ones you\u2019d otherwise sell. Keep your best for yourself.</li><li><b>Spare Tablets</b> add their own league\u2019s loot to what comes back.</li><li><b>Pick maps close together</b>, to cut travel time.</li></ol><p class="pg-note">They bring back items but no gold, so keep running your own maps too.</p></div></section>
+  <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-swords" aria-hidden="true"></i>Winning battles</h2><div class="nj-pb"><ul class="st-ul"><li><b>Place your troops before you start.</b> Reserves don\u2019t count towards Army Power.</li><li><b>Fire</b> deals double damage to most humans, and <b>lightning</b> to beasts.</li><li><b>Shield troops in front</b> against archers: Ezomyte Soldiers and Faridun Heavy Infantry take 75% less ranged damage.</li><li><b>Knights</b> against Undead.</li><li><b>Take the treasury key</b> from the enemy leader before you leave.</li></ul></div></section>
+</div>
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i>What to do first</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Pick up every Supplies cache</b> you pass. Buildings cost Supplies, troops cost gold.</li><li><b>New buildings before upgrades.</b> An upgrade only speeds up troops you already make.</li><li><b>Three castles</b>, in any order: Rathmire, Lazarin and Morukoa. Each frees a commander and gives a Signet.</li><li><b>Sevira</b>, with the three Signets. She opens the faction war.</li><li><b>Castles after that</b> give everyone in your faction item rarity, and more to whoever holds them.</li><li><b>Recruitment Outposts</b> on the Atlas sell Veteran and Elite troops, 50% and 100% stronger.</li></ol></div></section>
+<section class="nj-panel sv-x"><h2 class="pg-h2"><i class="sy sy-hammer" aria-hidden="true"></i>Forgemarks and Bloodvials</h2><div class="nj-pb"><ul class="st-ul"><li>Castle treasuries pay these. A Forgemark swaps a modifier for a random one that is locked on for good.</li><li>Mark everything you want to change first, then reforge once. You can\u2019t mark an item that already has a locked modifier.</li></ul><button type="button" class="nj-btn nj-ghost" data-s="craft">Check an item in Crafting</button></div></section>
+<p class="pg-note sv-x">Building costs and army figures are read from the game files by <a href="https://topmeta.gg/en/poe2/factions/" target="_blank" rel="noopener">TopMETA</a>. The rest is from <a href="https://conquestcapped.com/guides/path-of-exile-2/best-faction/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://metaroad.gg/poe2/walkthroughs/poe2-conquerors-of-wraeclast-league-guide" target="_blank" rel="noopener">Metaroad</a> and <a href="https://gamingcy.com/blog/poe-2-commanders-guide" target="_blank" rel="noopener">GamingCy</a>. The league is two weeks old, and guides disagree on the best faction for a new player: some say Karui, others Ezomyte. Nobody has published what a commander run earns, or which Waystone tier an army can handle.</p>`;
+live('strat_league', LEAGUE, (S, host) => {
+  let id = 'karui'; try { id = localStorage.getItem('strats-faction') || id; } catch (e) { /* no storage */ }
+  S('craft').addEventListener('click', () => { if (typeof showView === 'function') showView('craft'); });
+  function show() {
+    const f = FACTIONS.find((x) => x.id === id) || FACTIONS[0];
+    host.querySelectorAll('.st-goals button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.g === f.id)));
+    S('name').textContent = f.name; S('line').textContent = f.line; S('tip').textContent = f.tip; S('end').textContent = f.end + ' Every building costs ' + f.sup + ' Supplies in all.';
+    S('build').replaceChildren(...f.steps.map(([n, c], i) => { const li = mk('li'); li.append(mk('em', '', i + 1), mk('b', '', n), mk('small', '', c + ' Supplies')); return li; }));
+  }
+  FACTIONS.forEach((g) => { const b = KIT.goalBtn(g, ''); b.addEventListener('click', () => { id = g.id; try { localStorage.setItem('strats-faction', id); } catch (e) { /* no storage */ } show(); }); host.querySelector('.st-goals').append(b); });
+  return show;
+});
 })();
