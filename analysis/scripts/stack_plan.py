@@ -20,6 +20,8 @@ Any dealloc is checked with treecheck.py when --tree is given; a cut tree is fla
 Every passive point comes from somewhere: a change that takes more passives than it drops needs "points_from": "levels"
 (the points from levelling to 100; stacked steps share them) or, only when the player said so, "points_free" in the plan
 with "points_free_why". Otherwise the run stops before measuring. "points" in the output says what pays for each change.
+With "rows" and "budget" (the divines) in plan.json, plans.py also puts the rows together as a damage, a balanced and a survival plan and
+measures those stacked: "plans" in the output. A row that only works after another says "needs": ["its key"].
 "item": "<Path of Building item text>" beside "slot" (in place of "replace") measures a whole other item there.
 Gem swaps take the new gem's XML from another group in the build that already uses it; otherwise give
 "gem_xml": "<Gem .../>" in the step.
@@ -229,5 +231,38 @@ for part, entries in (('steps', todo_steps), ('alone', todo_alone)):
         if part == 'steps': r['total_pct'] = pc(r['sus'], out['base']['sus']); prev = r
         r['breaks'] = breaks(r, out['base'])
         out[part].append(r); print(c['key'], r['sus'], r['dps_pct'], r['ehp_pct'], r['breaks'], flush=True)
+def ALONE_OF_STEPS():
+    '''the main plan's own steps, each on the unchanged build (they were only measured stacked)'''
+    ks = [c['key'] for c in plan.get('steps', []) if not cut(c)]; pc_ = lambda n, d: round((n / d - 1) * 100, 1) if d else None
+    return {k: dict(r[0], key=k, dps_pct=pc_(r[0]['sus'], out['base']['sus']), ehp_pct=pc_(r[0]['ehp'], out['base']['ehp'])) for k, r in zip(ks, stacked([[k] for k in ks]))}
+# ----- the same changes put together as a damage, a balanced and a survival plan (plans.py), once the rows are written
+if plan.get('rows') and float(plan.get('budget') or 0) > 0:
+    import plans
+    ENT = {c['key']: c for c in plan.get('steps', []) + plan.get('alone', [])}; HAVE = {i for i in spec_nodes if i not in WSET}
+    def stacked(seqs):
+        xs, at = [], []
+        for ks in seqs:
+            x, w = X0, []
+            for k in ks: x = apply(x, ENT[k]); w.append(len(xs)); xs.append(x)
+            at.append(w)
+        S = {i for i in range(len(xs))} if BOOST and R[0].get('shock') else set(); rr = measure_all(xs, S)
+        fix = lambda i: dict(rr[i], sus=round(rr[i]['sus'] * (shocked(rr[i]['shock'])[1] / s0 if rr[i].get('shock') else 1)))
+        return [[dict(q, breaks=breaks(q, R[0])) for q in (fix(i) for i in w)] for w in at]
+    grp_ = re.findall(r'<Skill [^>]*>.*?</Skill>', X0, re.S); grp_ = grp_[int(G) - 1] if G else next((s for s in grp_ if 'mainActiveSkill' in s), '')
+    SUPS = max(0, len(re.findall(r'<Gem ', grp_)) - 1)   # the supports the main skill has now (not every code says which gems are supports)
+    def legal(ks):
+        """the passives of the whole plan still hang together, checked on the tree it ends with"""
+        gone, new = ({int(n) for k in ks for n in ENT[k].get(w) or []} for w in ('dealloc', 'alloc'))
+        if gone and cut({'dealloc': sorted(gone)}): return False
+        if not TP or not new: return True
+        have = HAVE - gone; todo = {n for n in new if n not in have and n not in ASC}
+        while todo:
+            near = {n for n in todo if TP.adj[n] & have}
+            if not near: return False
+            have |= near; todo -= near
+        return True
+    try: out['plans'] = plans.build(plan, out['base'], dict({r['key']: r for r in out['alone']}, **ALONE_OF_STEPS()), stacked, legal, LEVEL_PTS, float(plan['budget']), max(0, 4 - SUPS))
+    except Exception as x: print('plans: %s: %s' % (type(x).__name__, x), flush=True)   # the analysis is whole without them
+    for p_ in (out.get('plans') or {}).get('list', []): print('plan', p_['id'], p_['dps_pct'], p_['ehp_pct'], p_['cost'], [s['key'] for s in p_['steps']], flush=True)
 json.dump(out, open(a.out, 'w'), indent=1); JOB.end(ROWS)
 print('reused %d of %d' % (MEMO.hits, ROWS), flush=True)

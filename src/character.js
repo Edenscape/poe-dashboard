@@ -54,7 +54,7 @@ dash.draw('tree_ups', (box) => {
   box.replaceChildren();
   if (!r) return;
   if (typeof upRanked === 'function' && upRanked(box, true)) return; // sorted by DPS or EHP (more.js)
-  const rows = r.filter((d) => isTreeUp(d) && !(hideDone() && (d.cost === 'Done' || d.cost === 'Skip')));
+  const rows = r.filter((d) => !d.off && isTreeUp(d) && !(hideDone() && (d.cost === 'Done' || d.cost === 'Skip'))).sort(byRank);
   if (!rows.length) { box.append(make('p', 'pg-note', 'No passive tree changes left to make.')); return; }
   rows.forEach((d, i) => box.append(upCard(d, i + 1, { off: isGot(d) || d.cost === 'Skip' || d.cost === 'Done', actions: (a) => { if (d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep') a.append(gotBtn(d)); } })));
 });

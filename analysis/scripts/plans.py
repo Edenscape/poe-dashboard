@@ -1,0 +1,122 @@
+"""plans.py: the same measured upgrades put together three ways: Damage, Balanced and Survival. Used by stack_plan.py, which measures each one stacked.
+
+Every open row of plan.json (not Done, Skip or Keep) that was measured is a candidate, with its cap or price as its cost. A row may say
+"needs": ["boots"], the rows that have to be in the plan with it, and "plans": false to stay out (a Temple limb, a gamble).
+  dps       the most damage, down to 70% of the EHP you have now
+  balanced  damage and EHP count the same, and neither may end lower than now
+  ehp       the most EHP, giving up at most 5% damage
+room is how many supports fit without a fifth socket, which costs real money. One piece per slot, one use of every passive and point, and never over plan.json's "budget"."""
+import math
+GOALS = {'dps': ('Damage', 1.0, .1, None, math.log(.70)), 'balanced': ('Balanced', 1.0, 1.0, 0.0, 0.0), 'ehp': ('Survival', .1, 1.0, math.log(.95), None)}
+OFF = {'Done', 'Skip', 'Keep'}
+lg = lambda p: math.log(max(.05, 1 + (p or 0) / 100))
+
+def candidates(plan):
+    ent = {c['key']: c for c in plan.get('steps', []) + plan.get('alone', [])}; out = {}
+    for i, r in enumerate(plan.get('rows') or [], 1):
+        k = r.get('key')
+        if k not in ent or r.get('cost') in OFF or r.get('plans') is False: continue
+        out[k] = dict(e=ent[k], rank=i, cost=float(r.get('cap') or r.get('price') or 0), needs=[n for n in r.get('needs') or []], slot=ent[k].get('slot') or '')
+    return {k: c for k, c in out.items() if all(n in out for n in c['needs'])}
+
+def closure(C, k, seen=()):
+    out = []
+    for n in C[k]['needs']:
+        if n not in seen: out += [x for x in closure(C, n, (*seen, k)) if x not in out]
+    return out + [k]
+
+def clash(a, b):
+    """two changes that cannot both be made"""
+    A, B = a['e'], b['e']
+    if a['slot'] and a['slot'] == b['slot'] and not lines_apart(A, B): return True
+    ga, gb = A.get('gem_swap') or [], B.get('gem_swap') or []
+    if ga and gb and (ga[0] == gb[0] or ga[1] == gb[1]): return True
+    if A.get('gem_add') and A.get('gem_add') in (B.get('gem_add'), (gb or [0, 0])[1]): return True
+    aa, ad, ba, bd = (set(x.get(w) or []) for x in (A, B) for w in ('alloc', 'dealloc'))
+    return bool((aa | ad) & (ba | bd))
+anoint = lambda e: len(e.get('replace') or []) == 1 and e['replace'][0][0].startswith('Allocates ')
+def lines_apart(A, B):
+    """an anoint and a new line on the same amulet go together; two versions of one ring do not"""
+    a, b = ({o for o, _ in x.get('replace') or []} for x in (A, B))
+    return bool(a and b and not a & b and (anoint(A) or anoint(B)))
+
+def choose(C, V, goal, budget, levels, banned=(), slack=0.0, room=9):
+    """the best set by the measured gains: a full search over the changes worth having for this goal"""
+    _, wd, we, fd, fe = GOALS[goal]; worth = lambda k: wd * V[k][0] + we * V[k][1]
+    want = [k for k in C if k not in banned and k in V and worth(k) > .004]; pool = []
+    for k in sorted(want, key=lambda k: -worth(k))[:18]:
+        for x in closure(C, k):
+            if x in banned: break
+            if x not in pool: pool.append(x)
+    pool = [k for k in pool if k in V and not set(closure(C, k)) & set(banned)]
+    pos = {k: i for i, k in enumerate(pool)}; needed = {n for k in pool for n in C[k]['needs']}; pool = [k for k in pool if worth(k) > .004 or k in needed]
+    up = [0] * (len(pool) + 1)
+    for i in range(len(pool) - 1, -1, -1): up[i] = up[i + 1] + max(0, worth(pool[i]))
+    best = [0.0, []]
+    pts = lambda k: max(0, len(C[k]['e'].get('alloc') or []) - len(C[k]['e'].get('dealloc') or [])) if C[k]['e'].get('points_from') == 'levels' else 0
+    count = [0]
+    def go(i, have, money, lv, d, e, val):
+        count[0] += 1
+        if count[0] > 400000 or val + up[i] <= best[0] + 1e-9: return
+        if i == len(pool):
+            if (fd is None or d >= fd + slack - 1e-9) and (fe is None or e >= fe + slack - 1e-9) and all(set(C[k]['needs']) <= set(have) for k in have): best[0], best[1] = val, list(have)
+            return
+        k = pool[i]; c = C[k]
+        if (not c['e'].get('gem_add') or sum(1 for h in have if C[h]['e'].get('gem_add')) < room) and money + c['cost'] <= budget + 1e-9 and lv + pts(k) <= levels and not any(clash(c, C[h]) for h in have): go(i + 1, have + [k], money + c['cost'], lv + pts(k), d + V[k][0], e + V[k][1], val + worth(k))
+        go(i + 1, have, money, lv, d, e, val)
+    go(0, [], 0.0, 0, 0.0, 0.0, 0.0)
+    return order(C, V, best[1], worth)
+
+def order(C, V, keys, worth):
+    """what costs nothing first, then the most gain per divine, and never a change before what it needs"""
+    left, out = list(keys), []
+    lv = lambda k: C[k]['e'].get('points_from') == 'levels'   # levels come last: they take the longest
+    while left:
+        first = lambda k: not any(x != k and C[x]['slot'] and C[x]['slot'] == C[k]['slot'] and anoint(C[k]['e']) for x in left)   # the new amulet before its anoint
+        ready = [k for k in left if set(C[k]['needs']) & set(keys) <= set(out) and first(k)] or left
+        def key(k):
+            tail = [x for x in left if k in closure(C, x)]; g = max(worth(k), *(sum(worth(y) for y in closure(C, x) if y in left) for x in tail)); c = C[k]['cost']
+            return (lv(k), c > 0, -g / max(1, c))
+        k = min(ready, key=key); left.remove(k); out.append(k)
+    return out
+
+def build(plan, base, alone, measure, legal, levels, budget, room=9):
+    """measure(list of key lists) -> for each, the stacked results in order; legal(keys) -> False when the passives do not hold together"""
+    C = candidates(plan)
+    if not C: return None
+    need = [k for k in C if C[k]['needs']]; got = dict(zip(need, measure([closure(C, k) for k in need]))) if need else {}
+    V, bad = {}, set()
+    for k in C:   # a change that needs others is worth what it adds on top of them
+        if k in got:
+            r = got[k]
+            if any(x is None for x in r) or r[-1].get('breaks'): bad.add(k); continue
+            p = r[-2]; V[k] = (math.log(max(1, r[-1]['sus']) / max(1, p['sus'])), math.log(max(1, r[-1]['ehp']) / max(1, p['ehp'])))
+        else:
+            r = alone.get(k)
+            if not r or r.get('error') or r.get('breaks'): bad.add(k); continue
+            V[k] = (lg(r['dps_pct']), lg(r['ehp_pct']))
+    out = []
+    for g, (name, wd, we, fd, fe) in GOALS.items():
+        ban, slack, done = set(bad), 0.0, None
+        for _ in range(6):
+            ks = choose(C, V, g, budget, levels, ban, slack, room)
+            if not ks: break
+            if not legal(ks):   # the passives cut each other off: leave out the weakest of them
+                ban.add(min((k for k in ks if C[k]['e'].get('alloc') or C[k]['e'].get('dealloc')), key=lambda k: wd * V[k][0] + we * V[k][1])); continue
+            R = measure([ks])[0]; prev = base; drop = None; d = math.log(R[-1]['sus'] / base['sus']); e = math.log(R[-1]['ehp'] / base['ehp'])
+            for k, r in zip(ks, R):
+                gain = wd * math.log(r['sus'] / prev['sus']) + we * math.log(r['ehp'] / prev['ehp'])
+                if r.get('breaks') or (gain < .002 and not any(k in C[x]['needs'] for x in ks)): drop = k; break
+                prev = r
+            if drop: ban.add(drop); continue
+            done = (ks, R)
+            if (fd is not None and d < fd - .003) or (fe is not None and e < fe - .003): slack += max((fd or 0) - d if fd is not None else 0, (fe or 0) - e if fe is not None else 0) + .005; done = None if _ < 5 else done; continue
+            break
+        if not done: continue
+        ks, R = done; steps, prev = [], base; pc = lambda n, x: round((n / x - 1) * 100, 1)
+        for k, r in zip(ks, R):
+            steps.append({'rank': C[k]['rank'], 'key': k, 'dps': pc(r['sus'], prev['sus']), 'ehp': pc(r['ehp'], prev['ehp']), 'sus': r['sus'], 'ehp_n': r['ehp']}); prev = r
+        out.append({'id': g, 'name': name, 'steps': steps, 'sus': prev['sus'], 'ehp': prev['ehp'], 'phys': prev.get('phys'), 'dps_pct': pc(prev['sus'], base['sus']), 'ehp_pct': pc(prev['ehp'], base['ehp']), 'cost': round(sum(C[k]['cost'] for k in ks), 2)})
+    if not out: return None
+    mine = {c['key'] for c in plan.get('steps', [])}; like = lambda p: len(mine & {s['key'] for s in p['steps']}) / max(1, len(mine | {s['key'] for s in p['steps']}))
+    return {'budget': budget, 'default': max(out, key=like)['id'], 'base': {'sus': base['sus'], 'ehp': base['ehp'], 'phys': base.get('phys')}, 'list': out}

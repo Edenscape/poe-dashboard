@@ -1,6 +1,6 @@
 /* ===================== Do next, tab badges, points chart, start-on ===================== */
 const DONE_COST = { Done: 1, Skip: 1, Keep: 1 };
-const byRank = (a, b) => Number(a.rank) - Number(b.rank);
+const byRank = (a, b) => Number(a.ord || a.rank) - Number(b.ord || b.rank); // ord: its place in the plan picked
 /* Upgrade checklist: steps the player ticks as done are saved with this character's settings, just for them. */
 function doneKey(d) { return String(d.rank) + ':' + String(d.upgrade || '').slice(0, 60); }
 function doneMap() { const v = charSet().done; return v && typeof v === 'object' ? v : {}; }
@@ -16,7 +16,7 @@ async function setDone(d, on) {
 function openUpgrades(tree) {
   const r = rowsOf('c_upgrades');
   if (!r) return null;
-  const open = r.filter((d) => isTreeUp(d) === !!tree && !DONE_COST[d.cost] && !isDone(d)).sort(byRank), off = (d) => (d.fits === 'boss' && focusKey() === 'map' ? 1 : 0); // boss-only last while mapping
+  const open = r.filter((d) => !d.off && isTreeUp(d) === !!tree && !DONE_COST[d.cost] && !isDone(d)).sort(byRank), off = (d) => (!d.ord && d.fits === 'boss' && focusKey() === 'map' ? 1 : 0); // boss-only last while mapping, unless a plan was picked
   open.sort((x, y) => off(x) - off(y));
   return open.filter((d) => d.do_now).concat(open.filter((d) => !d.do_now));
 }
@@ -335,7 +335,7 @@ dash.draw('rm_extra', (box) => {
   box.replaceChildren();
   if (!r || !ups) return;
   const taken = new Set(r.map((p) => slotWord(p.label)).filter(Boolean));
-  const rest = ups.filter((u) => !DONE_COST[u.cost] && u.cost === 'Gear' && slotWord(u.slot) && !taken.has(slotWord(u.slot)));
+  const rest = ups.filter((u) => !u.off && !DONE_COST[u.cost] && u.cost === 'Gear' && slotWord(u.slot) && !taken.has(slotWord(u.slot)));
   if (!rest.length) return;
   box.append(make('div', 'nj-rm-k', 'Bigger buys not in the measured plan yet'));
   const ul = make('ul', 'nj-rm-ul');

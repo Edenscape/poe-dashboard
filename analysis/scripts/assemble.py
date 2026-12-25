@@ -107,6 +107,15 @@ for i, r in enumerate(P['rows'], 1):
         ladder.append({'step': len(ladder), 'label': r.get('ladder') or '+ ' + r['upgrade'], 'cost': ('%g div cap' % r['cap']) if r.get('cost') == 'Gear' and r.get('cap') else r['cost'],
                        'dps': s['sus'], 'ehp': s['ehp'], 'note': '%s this step (%s DPS), %s on the sheet.' % (sp(s['dps_pct']), f(s['sus']), f(s['sheet']))})
 
+# Damage, Balanced and Survival: the same rows in three measured orders (plans.py)
+PLANS = M.get('plans')
+if PLANS:
+    def pstep(s):
+        r = P['rows'][s['rank'] - 1]; sl = r.get('slot') or ''
+        lab = r.get('ladder') or '+ ' + ('' if r['cost'] in ('Points', 'Free', 'Gems') or r['upgrade'].lower().startswith(sl.lower()) else sl + ': ') + r['upgrade'].split(', ')[0]
+        return dict({k: s[k] for k in ('rank', 'dps', 'ehp', 'sus', 'ehp_n')}, label=lab, cost=('%g div cap' % r['cap']) if r['cost'] in ('Gear', 'Cheap') and r.get('cap') else r['cost'])
+    PLANS = dict(PLANS, list=[dict(p, steps=[pstep(s) for s in p['steps']]) for p in PLANS['list']])
+
 N = P.get('notes', {})
 ov = lambda k: L[k + '_resist_overcap'] if k + '_resist_overcap' in L else 0
 checks = []
@@ -205,7 +214,7 @@ T = P.get('text', {})
 now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
 detail = {'built_at': now, 'basis': 'Sustainable Pinnacle setup unless a row says otherwise. Plan steps are stacked in the order shown. Trade links carry a divine cap, not a price.' + (' ' + P['basis_extra'] if P.get('basis_extra') else ''),
           'summary': [fill(s) for s in T.get('summary', [])], 'kpis': K, 'defence': [{'type': t.capitalize(), 'max_hit': mh[t]} for t in ('physical', 'fire', 'cold', 'lightning', 'chaos')],
-          'ladder': ladder, 'checks': checks, 'risks': risks, 'skills': skills, 'supports': supports, 'upgrades': rows, 'tree': tree,
+          'ladder': ladder, **({'plans': PLANS} if PLANS else {}), 'checks': checks, 'risks': risks, 'skills': skills, 'supports': supports, 'upgrades': rows, 'tree': tree,
           'passives_defence': plist(NE, 'ehp'), 'passives_damage': plist(ND, 'dps'), 'extra': EX}
 if X: detail['tree_nodes'] = [int(i) for i in re.search(r'<Spec [^>]*nodes="([^"]*)"', X).group(1).split(',') if i]
 # Everything checked (asked 20 Dec 2026): every equipped slot (charms and flasks too) and every skill group gets a verdict.
@@ -224,7 +233,7 @@ if a.conditions: detail['conditions'] = json.load(open(a.conditions, encoding='u
 if a.live: detail['live'] = json.load(open(a.live, encoding='utf-8'))  # live.py: what each part is worth on its own
 if a.live:  # shock is not in the live engine's numbers: a row that keeps a boss shocked longer gets its own part of that here too
     was, own_ = 0.0, {k: (s.get('shocked') or [0, 0, 0])[2] for k, s in alone.items()}
-    for k in order: now = (steps[k].get('shocked') or [0, 0, was])[2]; own_[k] = ((1 + now / 100) / (1 + was / 100) - 1) * 100; was = now
+    for k in order: sh_ = (steps[k].get('shocked') or [0, 0, was])[2]; own_[k] = ((1 + sh_ / 100) / (1 + was / 100) - 1) * 100; was = sh_
     for i, r in enumerate(P['rows'], 1):
         u, f_ = (detail['live'].get('ups') or {}).get(str(i)), own_.get(r.get('key')) or 0
         if u and u.get('r') and abs(f_) >= .2: u['r'][0] = round(((1 + u['r'][0] / 1e4) * (1 + f_ / 100) - 1) * 1e4)

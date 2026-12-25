@@ -2,7 +2,7 @@
 """live_fold.py <dashboard dir> <pics_data.js> <out dir>
 Makes the live dashboard's copy of the page. The live dashboard does not load page files that were added after it was
 first set up (a new pics.js gave "pic is not defined" on 22 Dec 2026), so the picture files are folded into files it
-already loads: pics_data.js at the end of asc_art.js, pics.js at the top of main.js, pics.css at the end of page.css,
+already loads: pics_data.js at the end of asc_art.js, pics.js at the top of main.js, craft_data.js at the top of more.js (which loads before craft_engine.js), pics.css at the end of page.css,
 font.css at the end of strats.css (which has room), and their tags are taken out of index.html. The Windows app keeps loading them as separate files.
 Publish every file in <out dir>; each must stay under 256 KB as stored."""
 import json, os, re, shutil, subprocess, sys
@@ -10,7 +10,7 @@ if len(sys.argv) != 4: sys.exit(__doc__)
 src, data, out = sys.argv[1:]
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(src):
-    if f not in ('pics.js', 'pics.css', 'font.css'): shutil.copy(os.path.join(src, f), os.path.join(out, f))
+    if f not in ('pics.js', 'pics.css', 'font.css', 'craft_data.js'): shutil.copy(os.path.join(src, f), os.path.join(out, f))
 rd = lambda p: open(p, encoding='utf-8').read()
 def wr(name, text): open(os.path.join(out, name), 'w', encoding='utf-8').write(text)
 wr('asc_art.js', rd(os.path.join(src, 'asc_art.js')) + '\n;\n/* ===== pics_data.js (folded in by live_fold.py) ===== */\n' + rd(data))
@@ -19,11 +19,12 @@ if not any(l.count('`') % 2 for l in pj.split('\n')): pj = '\n'.join(l.lstrip() 
 ters = os.environ.get('TERSER') or shutil.which('terser')   # the same whitespace-only squeeze build.py gives main.js
 if ters: pj = subprocess.run([ters, os.path.join(src, 'pics.js'), '--no-compress', '--no-mangle', '-f', 'beautify=false,comments=false,max_line_len=500'], capture_output=True, text=True, check=True).stdout
 wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + rd(os.path.join(src, 'main.js')))
+wr('more.js', '/* ===== craft_data.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'craft_data.js')) + '\n;\n/* ===== more ===== */\n' + rd(os.path.join(src, 'more.js')))
 wr('page.css', rd(os.path.join(src, 'page.css')) + '\n/* ===== pics.css (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'pics.css')))
 wr('strats.css', rd(os.path.join(src, 'strats.css')) + '\n' + rd(os.path.join(src, 'font.css')))
 h = rd(os.path.join(src, 'index.html'))
-h = re.sub(r'<script src="pics(_data)?\.js"></script>\n?', '', h); h = re.sub(r'<link rel="stylesheet" href="(?:pics|font)\.css">\n?', '', h)
+h = re.sub(r'<script src="(?:pics(_data)?|craft_data)\.js"></script>\n?', '', h); h = re.sub(r'<link rel="stylesheet" href="(?:pics|font)\.css">\n?', '', h)
 wr('index.html', h)
-for f in ('asc_art.js', 'main.js', 'page.css', 'strats.css', 'index.html'):
+for f in ('asc_art.js', 'main.js', 'more.js', 'page.css', 'strats.css', 'index.html'):
     n = len(json.dumps({'text': rd(os.path.join(out, f))}).encode())
     print(f, n, 'OVER the 256 KB cap' if n > 262144 else 'ok')

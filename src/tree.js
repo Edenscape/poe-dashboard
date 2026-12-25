@@ -94,6 +94,7 @@ function pointsSource(u) {
 }
 function tmPlan(rows, ups) {
   if (TM_PLAN.rows === rows && TM_PLAN.ups === ups && TM_PLAN.out) return TM_PLAN.out;
+  const given = ups; ups = (ups || []).filter((d) => !d.off).sort(byRank);   // only what the plan picked has in it
   const byId = new Map(rows.map((r) => [Number(r.id), r]));
   const adj = new Map();
   const link = (a, b) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b); };
@@ -209,7 +210,7 @@ function tmPlan(rows, ups) {
     const id = Number(r.id);
     return add.has(id) ? Object.assign({}, r, { taken: 'add' }) : move.has(id) ? Object.assign({}, r, { taken: 'add', moved: move.get(id) }) : drop.has(id) ? Object.assign({}, r, { taken: 'drop' }) : r;
   }) : rows;
-  TM_PLAN.rows = rows; TM_PLAN.ups = ups; TM_PLAN.out = out;
+  TM_PLAN.rows = rows; TM_PLAN.ups = given; TM_PLAN.out = out;
   return out;
 }
 function tmShown(rows) { return TM.plan === 'try' && window.liveTree ? window.liveTree(rows) : TM.plan === 'rec' ? tmPlan(rows, rowsOf('c_upgrades') || []).rows : rows; }

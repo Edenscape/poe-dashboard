@@ -3,7 +3,7 @@
 const MARKUP = `
 <header class="top">
   <h1>Crafting advisor</h1>
-  <div class="meta"><button class="btn small quiet" id="btn-sort" type="button">Sort drops</button><span id="meta"></span></div>
+  <div class="meta"><button class="btn small quiet" id="btn-shop" type="button">Bases to buy</button><button class="btn small quiet" id="btn-sort" type="button">Sort drops</button><span id="meta"></span></div>
 </header>
 
 <section class="panel" id="p-sort" hidden>
@@ -11,6 +11,12 @@ const MARKUP = `
   <textarea id="sort-in" spellcheck="false" aria-label="Paste drops to sort" placeholder="Paste a drop here, then the next one"></textarea>
   <p class="sub" id="sort-sub" role="status"></p>
   <div id="sort-list"></div>
+</section>
+
+<section class="panel" id="p-shop" hidden>
+  <header><h2>Bases to buy</h2><span class="row"><button class="btn small quiet" id="shop-again" type="button">Work it out again</button><button class="btn small" id="shop-done" type="button">Done</button></span></header>
+  <p class="sub" id="shop-sub" role="status"></p>
+  <div id="shop-list"></div>
 </section>
 
 <main class="grid">
@@ -1006,6 +1012,78 @@ Unrevealed Prefix Modifier (desecrated)
   function queueIdeas() { clearTimeout(ID_T); ID_T = setTimeout(() => runIdeas(false), 500); }
   function dropIdeas() { ID_SEQ++; ID_THEN = false; planLoad(null); clearTimeout(ID_T); IDEAS = null; renderIdeas(); }
 
+  // ---------- bases to buy: a white base, the recipe that did best on it, and the most it is worth paying for one (25 Dec 2026) ----------
+  // Each kind of item gets the same few cheap recipes simulated on a white base of the most wanted type at item level 82, bad results
+  // left early, the finished item valued by the estimate (2 div at most). The estimates say almost any base makes a fortune, which cannot be
+  // true or everyone would do it. So they only rank the bases: the most to pay assumes a try brings back half its estimate, and never more
+  // than SHOP_CEIL times the currency it takes.
+  const SHOP_ILVL = 82, SHOP_CEIL = 1.5; let SHOP = null, SHOP_ON = false;
+  const SHOP_BASE = { Rings: 'Prismatic Ring', Amulets: 'Stellar Amulet', Belts: 'Heavy Belt', Wands: 'Twisted Wand', Staves: 'Permafrost Staff', Quivers: 'Visceral Quiver' };
+  function shopBases() {
+    return Object.keys(ENG.G).filter(s => !/_str_dex_int$/.test(s) && !/^(Body_Armours|Boots|Gloves|Helmets|Traps|Sceptres|(Time-Lost_)?(Diamond|Ruby|Emerald|Sapphire))$/.test(s)).map(s => {
+      const all = [...ENG.G[s].bases.values()], top = all.filter(b => !b.tags.includes('not_for_sale') && !/^Rune(forged|mastered) /.test(b.n) && (b.dl || 0) <= SHOP_ILVL && ENG.baseInfo(s, b.n).tier === 1), b = SHOP_BASE[s] ? all.find(x => x.n === SHOP_BASE[s]) : top[0];
+      return b ? { s, b: b.n, also: SHOP_BASE[s] ? [] : top.slice(1, 4).map(x => x.n) } : null;
+    }).filter(Boolean);
+  }
+  /** The recipes: tier of the first three orbs (or an essence, or Alchemy), the Exalted Orb to fill with, and how many good mods it takes to go on. */
+  function shopRecipes(slug) {
+    const L = [], ess = [...ENG.OPS.values()].filter(o => o.kind === 'regular_essence' && ENG.price(o.name) != null && (o.forced || {})[slug] && !(o.maxIlvl != null && o.maxIlvl < SHOP_ILVL));
+    for (const ex of ['Exalted Orb', 'Greater Exalted Orb']) for (const need of [1, 2]) {
+      for (const t of ['', 'Greater ']) L.push({ open: 'orbs', t, ex, need });
+      L.push({ open: 'alch', ex, need }); if (need === 2) for (const e of ess) L.push({ open: 'ess', e: e.name, ex, need });
+    }
+    const ok = r => [r.ex].concat(r.open === 'alch' ? ['Orb of Alchemy'] : r.open === 'ess' ? ['Orb of Transmutation', r.e] : ['Orb of Transmutation', 'Orb of Augmentation', 'Regal Orb'].map(n => r.t + n)).every(n => ENG.price(n) != null); return L.filter(ok);
+  }
+  function shopTry(st, r, rng, good, two) {
+    let cost = 0; const use = (op, om) => { const x = ENG.applyOp(st, op, om || [], rng, new Set()); if (!x.ok) return false; st = x.state; cost += ENG.price(op) + (om || []).reduce((s, o) => s + ENG.price(o), 0); return true; };
+    if (r.open === 'alch') use('Orb of Alchemy');
+    else if (r.open === 'ess') { use('Orb of Transmutation'); use(r.e); }
+    else { use(r.t + 'Orb of Transmutation'); use(r.t + 'Orb of Augmentation'); if (good(st) >= 1) use(r.t + 'Regal Orb'); }
+    for (let k = 0; st.rarity === 'rare' && k < 4 && roomOn(st) && good(st) >= r.need; k++) if (!use(r.ex, two && roomOn(st) >= 2 ? [PoE2Craft.DBL_OMEN] : [])) break;
+    return { st, cost };
+  }
+  async function shopOne(x) {
+    if (!ENG.G[x.s].loaded) await ensureGroup(x.s);
+    const st = ENG.freshState(x.s, x.b, SHOP_ILVL); if (!st) return null;
+    const w = onItem({ slug: x.s, base: st.base, rarity: 'normal', ilvl: SHOP_ILVL, mods: [] }, st, () => worthFn()), good = s => s.mods.filter(m => modValue(s, m.m).v > 0).length, omen = ENG.price(PoE2Craft.DBL_OMEN), top = 2 * DIV();
+    const run = (r, n, seed) => { const rng = ENG.mulberry32(seed), two = omen != null && omen < ENG.price(r.ex); let v = 0, c = 0, hit = 0; for (let i = 0; i < n; i++) { const y = shopTry(st, r, rng, good, two), z = Math.min(top, w(y.st)); v += z; c += y.cost; if (z >= DIV() / 2) hit++; } return Object.assign({ v: v / n, c: c / n, hit: hit / n, two }, r); };
+    const L = shopRecipes(x.s).map(r => run(r, 200, 7)).sort((a, b) => b.v / 2 - b.c - (a.v / 2 - a.c)).slice(0, 3); await new Promise(r => setTimeout(r, 0));
+    const b = L.map(r => run(r, 1500, 99)).sort((a, b) => b.v / 2 - b.c - (a.v / 2 - a.c))[0]; if (!b) return null;
+    const kind = DEM.kind(x.s), want = ENG.familyList(x.s, SHOP_ILVL, st.base).filter(f => !f.any && !f.desecOnly && DEM.rank(f, kind) < Infinity).sort((a, b) => DEM.rank(a, kind) - DEM.rank(b, kind)).map(f => nameOf(f.fam, x.s).replace(/^[#%+\s]+(to |increased )?/, '').replace(/all (chaos|cold|fire|lightning|physical) spell/i, 'one element\u2019s Spell')).filter((n, i, A) => A.indexOf(n) === i).slice(0, 7);
+    return { s: x.s, b: x.b, also: x.also, r: b, want, score: b.v / 2 - b.c, pay: Math.min(b.v / 2, SHOP_CEIL * b.c) - b.c };
+  }
+  async function runShop() {
+    const L = shopBases(), my = {}; SHOP = { rows: [], n: 0, of: L.length, busy: my, at: BUNDLE.prices.fetchedAt }; renderShop();
+    for (const x of L) {
+      if (!SHOP_ON || !SHOP || SHOP.busy !== my) return;
+      let r = null; try { r = await shopOne(x); } catch (e) { console.error(e); }
+      if (!SHOP || SHOP.busy !== my) return;
+      SHOP.n++; if (r && r.pay >= 1) SHOP.rows.push(r); renderShop(); await new Promise(r => setTimeout(r, 0));
+    }
+    SHOP.busy = null; renderShop();
+  }
+  const shopSteps = r => {
+    const g = n => `${n} good mod${n === 1 ? '' : 's'}`, L = r.open === 'alch' ? [[['Orb of Alchemy'], 'makes it rare']] : r.open === 'ess' ? [[['Orb of Transmutation'], 'makes it magic'], [[r.e], 'makes it rare with a mod you choose']] : [[[r.t + 'Orb of Transmutation', r.t + 'Orb of Augmentation'], 'two mods'], [[r.t + 'Regal Orb'], `only with at least ${g(1)}; if not, stop here`]];
+    L.push([[r.ex].concat(r.two ? [PoE2Craft.DBL_OMEN] : []), `keep filling while it has at least ${g(r.need)}${r.two ? '; the omen adds two mods an orb while two slots are free' : ''}`]);
+    return `<ol class="shop-steps">${L.map(([o, t]) => `<li>${o.map(n => ico(n, 'sm')).join('')}<span><b>${o.map(esc).join(' + ')}</b> ${t}.</span></li>`).join('')}<li><span><b>Paste it here</b> to see what it is worth and whether to go on. Sell the good ones, vendor the rest.</span></li></ol>`;
+  };
+  /** White bases of this type on the trade site, up to the most it is worth paying. */
+  function shopUrl(r) {
+    const q = { query: { status: { option: 'securable' }, type: r.b, stats: [{ type: 'and', filters: [] }], filters: { type_filters: { filters: { rarity: { option: 'normal' }, ilvl: { min: SHOP_ILVL } } }, trade_filters: { filters: { price: { option: 'exalted', max: Math.floor(r.pay) } } } } }, sort: { price: 'asc' } };
+    return 'https://www.pathofexile.com/trade2/search/poe2/' + encodeURIComponent(BUNDLE.prices.league) + '?q=' + encodeURIComponent(JSON.stringify(q));
+  }
+  function renderShop() {
+    const v = $('#shop-list'); if (!v || !SHOP) return; const L = SHOP.rows.slice().sort((a, b) => b.score - a.score), all = SHOP.all || L.length <= 12, open = new Set([...v.querySelectorAll('details[open]')].map(d => d.dataset.k));
+    $('#shop-sub').textContent = SHOP.busy ? `Trying recipes on ${SHOP.of} kinds of item… ${SHOP.n} done.` : L.length ? `White, item level ${SHOP_ILVL} or higher, best first. The order comes from estimated values, so make two or three and check what they sell for before buying a stack. Logging your sales makes the order better.` : 'No blank base is worth buying at today\u2019s prices.';
+    $('#shop-again').hidden = !!SHOP.busy;
+    v.innerHTML = (all ? L : L.slice(0, 12)).map(r => `<div class="shop-row">${ico(r.b)}<div class="d-main"><b>${esc(r.b)}</b><p class="note">about ${money(r.r.c)} of currency a try${r.also.length ? ` · also good: ${esc(r.also.join(', '))}` : ''}</p></div><span class="shop-pay"><small>Pay up to</small><b class="num">${money(r.pay)}</b></span><a class="btn small" target="_blank" rel="noopener" href="${esc(shopUrl(r))}">Find one</a><details data-k="${esc(r.b)}"${open.has(r.b) ? ' open' : ''}><summary>How to craft it</summary>${shopSteps(r.r)}<p class="note"><b>Good mods here:</b> ${esc(r.want.join(', '))}</p></details></div>`).join('') + (all ? '' : `<button class="btn small quiet" type="button" id="shop-more">Show ${L.length - 12} more</button>`);
+    const m = $('#shop-more'); if (m) m.onclick = () => { SHOP.all = true; renderShop(); };
+  }
+  function showShop(on) {
+    SHOP_ON = on; ROOT.classList.toggle('is-shopping', on); $('#p-shop').hidden = !on; if (!on) { if (SHOP && SHOP.busy) SHOP = null; return; }
+    showSort(false); if (!SHOP || SHOP.at !== BUNDLE.prices.fetchedAt) runShop(); else renderShop();
+  }
+
   // ---------- sorting several drops (optional: only runs while the player has it open) ----------
   let SORTING = false, SORT_BUSY = false, UNIQ = null, QUICK = 0;   // QUICK: items being looked at for the app, with the sorter closed
   const drops = () => (Array.isArray(S.drops) ? S.drops : (S.drops = []));
@@ -1944,7 +2022,8 @@ Unrevealed Prefix Modifier (desecrated)
   }
   function bind() {
     $('#triage').addEventListener('click', askClick);
-    $('#btn-sort').onclick = () => showSort(true); $('#sort-done').onclick = () => showSort(false);
+    $('#btn-shop').onclick = () => showShop(!SHOP_ON); $('#shop-done').onclick = () => showShop(false); $('#shop-again').onclick = () => runShop();
+    $('#btn-sort').onclick = () => { showShop(false); showSort(true); }; $('#sort-done').onclick = () => showSort(false);
     $('#sort-clear').onclick = () => { S.drops = []; persist(); renderDrops(); $('#sort-in').focus(); };
     const recheck = () => { drops().forEach(d => { delete d.g; delete d.why; delete d.sell; delete d.craft; }); renderDrops(); sortNext(); };
     $('#sort-again').onclick = recheck;

@@ -87,12 +87,12 @@ function upPick(d) { return upGoal() ? upScore(d, upData()) : null; }
 function upRanked(box, tree) {
   if (!upGoal()) return false;
   const M = upData(), play = focusKey(), word = upWord();
-  const all = (rowsOf('c_upgrades') || []).filter((d) => isTreeUp(d) === tree && d.cost !== 'Done' && d.cost !== 'Keep' && !isDone(d) && !isGot(d)).map((d) => ({ d, v: upScore(d, M), alt: d.cost === 'Skip' })).sort(upOrder);
-  const good = all.filter((x) => x.v.s >= 0.05), blank = all.filter((x) => x.v.s == null && !x.v.off && !x.alt), rest = all.filter((x) => !x.alt && good.indexOf(x) < 0 && blank.indexOf(x) < 0);
+  const all = (rowsOf('c_upgrades') || []).filter((d) => isTreeUp(d) === tree && d.cost !== 'Done' && d.cost !== 'Keep' && !isDone(d) && !isGot(d)).map((d) => ({ d, v: upScore(d, M), alt: d.cost === 'Skip' || !!d.off })).sort(upOrder);
+  const good = all.filter((x) => x.v.s >= 0.05), blank = all.filter((x) => x.v.s == null && !x.v.off && !x.alt), rest = all.filter((x) => (!x.alt || x.d.off) && good.indexOf(x) < 0 && blank.indexOf(x) < 0);
   if (!good.length && !blank.length) box.append(make('p', 'pg-note', 'Nothing left here has a measured ' + word + ' gain for ' + UP_FOR[play] + '.'));
   good.concat(blank).forEach(({ d, v, alt }, i) => {
     // an idea the plan left out is shown too: it can be the best pick for this one goal
-    const c = Object.assign({}, d, alt ? { do_now: false, cost: isTreeUp(d) ? 'Points' : isGearRow(Object.assign({}, d, { cost: 'Gear' })) ? 'Gear' : 'Gems' } : {});
+    const c = Object.assign({}, d, alt ? { do_now: false, cost: d.cost !== 'Skip' ? d.cost : isTreeUp(d) ? 'Points' : isGearRow(Object.assign({}, d, { cost: 'Gear' })) ? 'Gear' : 'Gems' } : {});
     const card = upCard(c, i + 1, { actions: (a) => a.append(gotBtn(d)) }), g = card.querySelector('.gts'), cost = g.querySelector('.gt-cost');
     const tags = [], sheet = /sheet/i.test(d.gain_dps_text || '');
     const add = (x, what, est, after) => { if (typeof x !== 'number' || Math.abs(x) < 0.05) return; const t = gainTag(x, what, est ? '\u2248' : ''); if (after) t.append(' ' + after); if (est) t.title = 'Only measured against a boss, so this is a guide for mapping'; tags.push(t); };
@@ -119,8 +119,28 @@ dash.draw('up_gear_h', (el) => { el.textContent = upGoal() ? 'Gear and gems, by 
 dash.draw('tier_per', (el) => { el.textContent = (upWord() || 'DPS') + ' per div'; });
 dash.draw('up_note', (el) => {
   const g = upGoal(), play = focusKey();
-  el.textContent = !g ? 'The order to do them in. Each step is measured on top of the ones before it.'
+  const pp = planPicked(planUnit());
+  el.textContent = !g ? 'The order to do them in. Each step is measured on top of the ones before it.' + (pp ? ' Ideas this plan leaves out show when you sort by a gain, and in the full list.' : '')
     : 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first' + (g === 'both' ? ' (the two percentages added together)' : '') + '. Each is measured on its own, so gains overlap and picks can compete for the same points or slot.' + (play === 'both' ? ' Best buys and the full list show the average of the two.' : '') + (play === 'boss' ? '' : ' \u2248 means it was only measured against a boss.');
+});
+// ----- Damage, Balanced or Survival: which of the three measured plans the page follows (25 Dec 2026)
+const PLAN_ABOUT = { dps: ['Damage', 'Hits hardest'], balanced: ['Balanced', 'More of both'], ehp: ['Survival', 'Hardest to kill'] };
+function planUnit() { const id = activeChar(); return id ? (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id) : mainU(rowsOf('maindoc') || []); }
+dash.draw('plan_pick', (el) => {
+  el.replaceChildren();
+  const u = planUnit(), P = u && u.analysis && u.analysis.detail && u.analysis.detail.plans, cur = planPicked(u); el.classList.toggle('nj-off', !cur || P.list.length < 2); if (!cur || P.list.length < 2) return;
+  P.list.forEach((p) => {
+    const A = PLAN_ABOUT[p.id] || [p.name, ''], on = p === cur, b = make('button', 'pl3-b' + (on ? ' on' : '')), g = make('span', 'gts'), top = make('span', 'pl3-t');
+    b.type = 'button'; b.setAttribute('aria-pressed', String(on)); top.append(sy(p.id === 'dps' ? 'swords' : p.id === 'ehp' ? 'shield' : 'flag'), make('b', null, A[0]), make('small', null, A[1]));
+    const c = make('span', 'gt gt-cost'); c.append(pic('Divine Orb', 'px-xs') || sy('coin'), 'up to ' + fmtDiv(p.cost) + ' div'); c.title = 'The search limits of its steps added up, not checked prices. Made for ' + fmtDiv(P.budget) + ' div.';
+    g.append(gainTag(p.dps_pct, 'DPS'), gainTag(p.ehp_pct, 'EHP'), c); b.append(top, g);
+    b.addEventListener('click', async () => {
+      if (on) return; const mine = planLocal = { key: u.id, v: p.id }; dash.draw('plan_pick');
+      try { await saveChar({ plan: p.id === P.default ? null : p.id, up_sort: null }, u.id); toast(A[0] + ' plan: the steps, the tree and the totals follow it.'); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
+      if (planLocal === mine) { planLocal = null; ['plan_pick'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }
+    });
+    el.append(b);
+  });
 });
 dash.draw('up_sort', (el) => {
   el.replaceChildren(make('span', 'nj-fsw-l', 'Sort by'));
@@ -856,3 +876,58 @@ document.addEventListener('pointermove', (ev) => {
 }, { passive: true });
 ['pointerdown', 'wheel', 'keydown'].forEach((n) => document.addEventListener(n, xHide, { passive: true, capture: true }));
 document.addEventListener('scroll', xHide, { passive: true, capture: true }); document.documentElement.addEventListener('pointerleave', xHide);
+
+// ----- A short walkthrough: by itself the first time on a dashboard with no characters, and from Settings any time. Skip ends it for good.
+const TOUR = {
+  home: [
+    ['.nj-addcard, #add-toggle', 'Start with a character', 'Paste a Path of Building code here. Importing your character in Path of Building and pressing Generate gives you one.'],
+    ['.sv-seg', 'Simple or Details', 'Simple shows only what to do. Details has every number behind it. Switch whenever you like.'],
+    ['[data-go="craft"]', 'Found something good?', 'Copy an item in game and paste it in Crafting. It says keep, sell, craft or vendor, and how. Bases to buy lists what is worth making.'],
+    ['[data-go="strats"]', 'Maps and Breach', 'Strats holds map setups, Atlas choices and the Genesis tree, with every choice spelled out.'],
+    ['#home-settings', 'Your budget', 'Tell Settings what you can spend. Upgrades and trade searches then stay inside it. You can replay this tour there too.']
+  ],
+  char: [
+    ['#char-analyse', 'Press Analyse', 'It measures your build in Path of Building and works out what to change. Do it again after you change gear, gems or passives.'],
+    ['.nj-tabbtn[data-tab="upgrades"]', 'Upgrades', 'What to change, best first. Pick Damage, Balanced or Survival at the top, then work down the list and tick things off.'],
+    ['.nj-tabbtn[data-tab="skills"]', 'Gear and skills', 'What you wear and which buffs to run with the Spirit you have.'],
+    ['.nj-tabbtn[data-tab="tree"]', 'Passive tree', 'Your tree, with the suggested passives marked. Every suggestion says which points pay for it.']
+  ]
+};
+let tourAt = null;
+const tourSeen = () => { const v = settingsNow().tour; return v && typeof v === 'object' ? v : {}; };
+const tourEl = (sel) => Array.from(document.querySelectorAll(sel)).find((x) => x.getClientRects().length) || null;
+function tourEnd(all) {
+  const k = tourAt && tourAt.k, back = tourAt && tourAt.back; tourAt = null; document.querySelectorAll('.tour, .tour-ring').forEach((x) => x.remove()); removeEventListener('resize', tourPlace); removeEventListener('scroll', tourPlace, true);
+  saveSettings({ tour: Object.assign({}, tourSeen(), all ? { home: 1, char: 1 } : { [k]: 1 }) }).catch(() => { /* it may show once more */ }); if (back && back.focus) back.focus();
+}
+function tourPlace() {
+  if (!tourAt) return; const t = tourEl(tourAt.steps[tourAt.i][0]), ring = document.querySelector('.tour-ring'), box = document.querySelector('.tour'); if (!t || !ring || !box) return;
+  const r = t.getBoundingClientRect(), w = innerWidth, h = innerHeight; Object.assign(ring.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
+  const b = box.getBoundingClientRect(), below = r.bottom + 16 + b.height < h - 8;
+  box.style.top = Math.max(8, Math.min(h - b.height - 8, below ? r.bottom + 16 : r.top - b.height - 16)) + 'px'; box.style.left = Math.max(12, Math.min(w - b.width - 12, r.left + r.width / 2 - b.width / 2)) + 'px';
+}
+function tourShow() {
+  const A = tourAt, [sel, head, text] = A.steps[A.i], last = A.i === A.steps.length - 1; document.querySelectorAll('.tour, .tour-ring').forEach((x) => x.remove());
+  const ring = make('div', 'tour-ring'), box = make('div', 'tour'), row = make('div', 'tour-b'), btn = (t, cls, f) => { const b = make('button', cls, t); b.type = 'button'; b.addEventListener('click', f); return b; };
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Walkthrough'); ring.setAttribute('aria-hidden', 'true');
+  row.append(btn('Skip', 'pg-btn tour-skip', () => tourEnd(true)), make('span', 'tour-n', (A.i + 1) + ' of ' + A.steps.length)); if (A.i) row.append(btn('Back', 'pg-btn', () => { A.i--; tourShow(); }));
+  const go = btn(last ? 'Done' : 'Next', 'pg-btn tour-go', () => { if (last) tourEnd(false); else { A.i++; tourShow(); } }); row.append(go);
+  box.append(make('h3', null, head), make('p', null, text), row); (document.querySelector('.pg') || document.body).append(ring, box);
+  const t = tourEl(sel); if (t) t.scrollIntoView({ block: 'nearest' }); tourPlace(); go.focus({ preventScroll: true });
+}
+function tourStart(k) {
+  if (tourAt) return; const steps = TOUR[k].filter(([s]) => tourEl(s)); if (!steps.length) return;
+  tourAt = { k, steps, i: 0, back: document.activeElement }; addEventListener('resize', tourPlace); addEventListener('scroll', tourPlace, true); tourShow();
+}
+document.addEventListener('keydown', (e) => { if (tourAt && e.key === 'Escape') { e.stopPropagation(); tourEnd(true); } }, true);
+// going somewhere else ends that part of the tour
+document.addEventListener('click', (e) => { if (tourAt && !(e.target.closest && e.target.closest('.tour'))) setTimeout(() => { if (tourAt && !tourEl(tourAt.steps[tourAt.i][0])) { tourAt.back = null; tourEnd(false); } }, 200); });
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#tour-open')) { showView('home'); setTimeout(() => tourStart('home'), 150); } });
+// by itself: the home part only for someone with nothing here yet, the character part the first time they open one after that
+function tourAuto() {
+  const S = dash.data('settings'), U = dash.data('uploads'), wn = document.getElementById('whats-new'), sees = tourSeen();
+  if (tourAt || !S || S.status !== 'ok' || !U || U.status !== 'ok' || (wn && !wn.hidden)) return;
+  const n = (charRows(rowsOf('uploads') || []) || []).length + (mainU(rowsOf('maindoc') || []) ? 1 : 0);
+  if (VIEW === 'home' && !n && !sees.home) tourStart('home'); else if (VIEW === 'char' && sees.home && !sees.char) tourStart('char');
+}
+setInterval(tourAuto, 1500);

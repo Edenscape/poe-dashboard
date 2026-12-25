@@ -256,6 +256,16 @@
 /* sorting several drops: replaces the page while it is open */
 .cr .top .meta{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .cr.is-sorting main.grid,.cr.is-sorting #foot{display:none}
+.cr.is-shopping main.grid,.cr.is-shopping #foot{display:none}
+.cr #p-shop{max-width:900px}
+.cr #shop-sub{margin:8px 0}
+.cr .shop-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.cr .shop-row>:first-child{width:44px;height:56px;max-width:44px;max-height:56px;object-fit:contain;justify-self:center}.cr .shop-row>:first-child img{max-width:100%;max-height:100%;object-fit:contain}
+.cr .shop-row p{margin:2px 0 0}
+.cr .shop-pay{display:grid;text-align:right;white-space:nowrap}.cr .shop-pay small{color:var(--fg-2,inherit);opacity:.8}
+.cr .shop-row details{grid-column:2/-1}.cr .shop-row summary{cursor:pointer;color:var(--fg-2,inherit)}
+.cr .shop-steps{margin:8px 0;padding:0;list-style:none;display:grid;gap:8px}.cr .shop-steps li{display:flex;gap:8px;align-items:center}.cr .shop-steps li>span{min-width:0}
+@media (max-width:640px){.cr .shop-row{grid-template-columns:44px minmax(0,1fr) auto;gap:6px 12px}.cr .shop-row>a{grid-column:3}.cr .shop-row .shop-pay{grid-column:3}.cr .shop-row details{grid-column:1/-1}}
 .cr #p-sort{max-width:900px}
 .cr #sort-in{min-height:0;height:58px}
 .cr #sort-sub{margin:8px 0}

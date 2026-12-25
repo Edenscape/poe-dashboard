@@ -7,7 +7,8 @@ function cardNext(id) {
   const S = charSet(id), done = S.done && typeof S.done === 'object' ? S.done : {}, got = Array.isArray(S.got) ? S.got : [];
   // follows the character's Playing for switch: picks that only help in the other kind of play come last
   const fk = S.focus || settingsNow().focus || 'map', off = (x) => ((fk === 'map' && x.fits === 'boss') || (fk === 'boss' && x.fits === 'map') ? 1 : 0);
-  const d = ups.slice().sort((x, y) => off(x) - off(y) || Number(x.rank) - Number(y.rank)).find((x) => !DONE_COST[x.cost] && !done[doneKey(x)] && got.indexOf(gotKey(x)) < 0);
+  const pl = planPicked(Object.assign({}, u, { id })), at = (x) => pl.steps.findIndex((s) => Number(s.rank) === Number(x.rank));   // the plan picked on its page
+  const d = (pl ? ups.filter((x) => at(x) >= 0).sort((x, y) => at(x) - at(y)) : ups.slice().sort((x, y) => off(x) - off(y) || Number(x.rank) - Number(y.rank))).find((x) => !DONE_COST[x.cost] && !done[doneKey(x)] && got.indexOf(gotKey(x)) < 0);
   if (!d) return null;
   const full = String(d.upgrade || ''), text = full;
   const g = pctOf(d.gain_dps), e = pctOf(d.gain_ehp);

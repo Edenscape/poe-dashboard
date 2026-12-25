@@ -78,6 +78,20 @@ function pctOf(s) {
   return m ? Number(m[1].replace('\u2212', '-')) : null;
 }
 function divOf(s) { const m = /(\d+(?:\.\d+)?)\s*div/i.exec(String(s || '')); return m ? Number(m[1]) : null; }
+// ----- Damage, Balanced or Survival (analysis detail.plans, plans.py): the same measured upgrades in three plans. The one picked is
+// saved with the character; the rows, the ladder, the recommended tree and the home cards all follow it.
+let planLocal = null;
+function planPicked(u) {
+  const P = u && u.analysis && u.analysis.detail && u.analysis.detail.plans; if (!P || !Array.isArray(P.list) || !P.list.length) return null;
+  const want = planLocal && planLocal.key === u.id ? planLocal.v : charSet(u.id).plan, by = (id) => P.list.find((x) => x.id === id);
+  return by(want) || by(P.default) || P.list[0];
+}
+// a row of the plan gets its place and the gain it was measured with there; an open row the plan leaves out is marked off
+function planRow(o, p) {
+  if (!p || o.cost === 'Done' || o.cost === 'Skip' || o.cost === 'Keep') return o;
+  const i = p.steps.findIndex((s) => Number(s.rank) === Number(o.rank)), s = p.steps[i]; if (i < 0) return Object.assign(o, { off: true, ord: 1000 + Number(o.rank), do_now: false });
+  return Object.assign(o, { ord: i + 1, gain_map: s.dps, gain_boss: s.dps, gain_ehp: s.ehp, gain_dps_text: signPct(s.dps), gain_ehp_text: signPct(s.ehp), do_now: p.steps.slice(0, i + 1).every((x) => /^(points|free|gems|spirit|respec|swap|use)$/i.test(x.cost || '') && !/levels? \d/i.test(x.label || '')) });
+}
 // Turns a character's saved analysis into the rows the page draws.
 const ADAPT = {
   run: (u) => {
@@ -92,6 +106,8 @@ const ADAPT = {
     }];
   },
   ladder: (u) => {
+    const p = planPicked(u), B = p && u.analysis.detail.plans.base;
+    if (B) return [{ step: 0, label: 'Your build now', cost: 'Saved', dps_map: B.sus, dps_boss: B.sus, ehp: B.ehp, note: 'What a Pinnacle fight gives.' }].concat(p.steps.map((s, i) => ({ step: i + 1, label: s.label, cost: s.cost, dps_map: s.sus, dps_boss: s.sus, ehp: s.ehp_n, note: signPct(s.dps) + ' DPS and ' + signPct(s.ehp) + ' EHP at this step.' })));
     const L = (u.analysis.detail.ladder || []).slice().sort((a, b) => a.step - b.step);
     const from = L.some((r) => r.step === 1) ? L.filter((r) => r.step >= 1) : L;
     const sheet = L.find((r) => r.step === 0);
@@ -144,7 +160,7 @@ const ADAPT = {
     const tree = base.tree.filter((r) => !(mine.length && Number(r.asc) === 1));
     return tree.concat(mine).map((r) => Object.assign({}, r, { taken: set.has(Number(r.id)) ? (inSet.get(Number(r.id)) || 'core') : '' }));
   },
-  upgrades: (u) => (u.analysis.detail.upgrades || []).map((d) => {
+  upgrades: (u) => { const p = planPicked(u); return (u.analysis.detail.upgrades || []).map((d) => {
     const o = {
       rank: d.rank, upgrade: d.upgrade, slot: d.slot || (d.cost === 'Points' ? 'Passives' : d.cost === 'Spirit' ? 'Skill gems' : ''),
       detail: d.detail, gain_map: pctOf(d.gain_dps), gain_boss: pctOf(d.gain_dps), gain_ehp: pctOf(d.gain_ehp),
@@ -153,8 +169,8 @@ const ADAPT = {
       why: d.why || '', tradeoff: d.tradeoff || '', fits: d.fits || '', nodes: d.nodes || null, pay: d.pay || ''
     };
     (d.links || []).slice(0, 3).forEach((l, i) => { o['link' + (i + 1) + '_label'] = l.label; o['link' + (i + 1) + '_url'] = l.url; });
-    return o;
-  }),
+    return planRow(o, p);
+  }); },
   tiers: (u) => {
     const built = divOf(u.analysis.budget_used);
     const out = [];
@@ -191,7 +207,7 @@ function charTable(kind, base, uploads, maindoc) {
   return ADAPT[kind](u, base);
 }
 dash.calc('c_run', { inputs: ['uploads', 'maindoc'], title: 'Character summary', description: 'The character on screen, from its analysis.', fn: (uploads, maindoc) => charTable('run', null, uploads, maindoc) });
-dash.calc('c_ladder', { inputs: ['uploads', 'maindoc'], title: 'DPS ladder', description: 'The upgrades of the character on screen, stacked in order from its sustainable DPS.', fn: (uploads, maindoc) => charTable('ladder', null, uploads, maindoc) });
+dash.calc('c_ladder', { inputs: ['uploads', 'maindoc', 'settings'], title: 'DPS ladder', description: 'The upgrades of the character on screen, stacked in order from its sustainable DPS.', fn: (uploads, maindoc) => charTable('ladder', null, uploads, maindoc) });
 dash.calc('c_defence', { inputs: ['uploads', 'maindoc'], title: 'Largest hit survivable', description: 'Max hit by damage type for the character on screen.', fn: (uploads, maindoc) => charTable('defence', null, uploads, maindoc) });
 dash.calc('c_skills', { inputs: ['uploads', 'maindoc'], title: 'Skills and Spirit', description: 'Gem groups and Spirit costs for the character on screen.', fn: (uploads, maindoc) => charTable('skills', null, uploads, maindoc) });
 // A resistance over its cap is good (it covers curses and exposure); it only costs something when a rune could go,
@@ -206,7 +222,7 @@ dash.calc('c_gems', { inputs: ['uploads', 'maindoc'], title: 'Skill gems and sup
 dash.calc('c_tree', { inputs: ['uploads', 'maindoc'], title: 'Passive points', description: 'Passive point split for the character on screen.', fn: (uploads, maindoc) => charTable('tree', null, uploads, maindoc) });
 dash.calc('c_treemap', { inputs: ['treemap', 'asctrees', 'uploads', 'maindoc'], title: 'Passive tree map', description: 'The tree map with the nodes of the character on screen lit, and the ascendancy named in that character\u2019s build.', fn: (treemap, asctrees, uploads, maindoc) => { const t = charTable('treemap', { tree: treemap, asc: asctrees }, uploads, maindoc); return t && t.tree ? t.tree : t; } });
 dash.calc('c_tiers', { inputs: ['uploads', 'maindoc'], title: 'Gear searches by tier', description: 'Trade searches for the character on screen.', fn: (uploads, maindoc) => charTable('tiers', null, uploads, maindoc) });
-dash.calc('c_upgrades', { inputs: ['uploads', 'maindoc'], title: 'Upgrade list', description: 'Ranked upgrades for the character on screen. When you change config settings that were measured, the gains are the measured (or estimated) ones for those settings.', fn: (uploads, maindoc) => withScenario(charTable('upgrades', null, uploads, maindoc), uploads, maindoc) });
+dash.calc('c_upgrades', { inputs: ['uploads', 'maindoc', 'settings'], title: 'Upgrade list', description: 'Ranked upgrades for the character on screen. When you change config settings that were measured, the gains are the measured (or estimated) ones for those settings.', fn: (uploads, maindoc) => withScenario(charTable('upgrades', null, uploads, maindoc), uploads, maindoc) });
 dash.calc('c_risks', { inputs: ['uploads', 'maindoc'], title: 'Risks the audit flagged', description: 'poe2brain\u2019s hardcore audit risks for the character on screen.', fn: (uploads, maindoc) => {
   if (activeChar() || mainU(maindoc)) return charTable('risks', [], uploads, maindoc);
   const a = asObj(((maindoc || [])[0] || {}).analysis) || {};
@@ -290,7 +306,7 @@ dash.draw('num', (el) => {
 
 // The day the rules for choosing upgrades last changed for the better, and how. Move this whenever analysis/SKILL.md or autoplan.py
 // starts to recommend differently: every analysis made before it says so at the top.
-const ADVICE = { at: '2026-12-24T16:00:00Z', what: 'when two mods gain about the same, it now picks the one that rolls more often, which is easier to find' };
+const ADVICE = { at: '2026-12-25T01:46:00Z', what: 'it now builds a damage, a balanced and a survival plan to choose from' };
 const adviceOld = (at) => !!at && String(at) < ADVICE.at;
 dash.draw('stale', (el) => {
   const r = rowsOf('c_run');

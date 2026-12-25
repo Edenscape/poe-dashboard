@@ -1387,6 +1387,14 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .ma-line .sy { color: var(--accent); }
 .ma-sel { min-width: 200px; padding: 7px 34px 7px 12px; border-radius: 10px; }
 
+/* Damage, Balanced or Survival: which plan the page follows */
+.pl3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 22px; }
+.pl3-b { display: grid; gap: 10px; align-content: start; padding: 14px 16px; text-align: left; font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--line-strong); border-radius: 12px; cursor: pointer; }
+.pl3-b:hover { border-color: var(--fg-2); } .pl3-b.on { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
+.pl3-t { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-15, 15px); } .pl3-t small { flex: 1 1 100%; color: var(--fg-2); font-size: var(--fs-13, 13px); }
+.pl3-b .gts { flex-wrap: wrap; } .sv-upt .pl3 { margin: 0; }
+@media (max-width: 640px) { .pl3 { grid-template-columns: 1fr; gap: 8px; } .pl3-b { padding: 11px 14px; gap: 6px; } .pl3-t small { flex: 0 1 auto; } }
+
 /* Upgrades: sort by DPS, EHP or both, for mapping, bosses or both */
 .up-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; padding: 12px 16px; margin: 0 0 14px; }
 .up-bar .nj-fswitch { margin: 0; }
@@ -1483,3 +1491,9 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 /* eight headline cards in two rows of four, and Simple's six in two rows of three */
 @media (min-width: 761px) { .pg-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } .sv-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .x-pop { pointer-events: none; padding: 10px 13px; } .x-pop > i { display: block; font-style: normal; font-size: var(--fs-11h, 11.5px); color: var(--accent); } .x-pop p { font-size: var(--fs-13, 13px); line-height: 1.45; } .x-pop .x-more { margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--line); color: var(--fg-3); }
+
+/* the walkthrough */
+.tour-ring { position: fixed; z-index: 9998; border: 2px solid var(--acc); border-radius: 12px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .62); pointer-events: none; }
+.tour { position: fixed; z-index: 9999; width: min(340px, calc(100vw - 24px)); padding: 16px 18px; border-radius: 14px; background: var(--color-surface, #171717); color: var(--fg, #eee); border: 1px solid var(--line-strong); }
+.tour h3 { margin: 0 0 6px; font-size: var(--fs-17, 17px); } .tour p { margin: 0 0 14px; font-size: var(--fs-14, 14px); line-height: 1.5; color: var(--fg-2); }
+.tour-b { display: flex; align-items: center; gap: 8px; } .tour-n { margin-right: auto; font-size: var(--fs-13, 13px); color: var(--fg-2); } .tour-go { background: var(--acc); color: var(--acc-ink, #111); border-color: var(--acc); }
