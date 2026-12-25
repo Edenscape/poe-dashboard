@@ -284,7 +284,7 @@
           let w = m.w;
           if (boss != null && pname === 'desecrated') w = 1000;
           if (w <= 0) continue;
-          if (o.cat && m.fams.some(f => o.cat.has(f))) w *= 2;   // 20% quality: poe2brain's 1 + quality / 20. The exact strength is not published
+          if (o.cat && m.fams.some(f => o.cat.has(f))) w *= 5;   // 20% quality: Craft of Exile's 1 + 0.2 x quality. The exact strength is not published
           scrM[n] = m; scrW[n] = w; n++;
         }
       }
