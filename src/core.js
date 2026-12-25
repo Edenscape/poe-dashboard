@@ -84,12 +84,44 @@ let planLocal = null;
 function planPicked(u) {
   const P = u && u.analysis && u.analysis.detail && u.analysis.detail.plans; if (!P || !Array.isArray(P.list) || !P.list.length) return null;
   const want = planLocal && planLocal.key === u.id ? planLocal.v : charSet(u.id).plan, by = (id) => P.list.find((x) => x.id === id);
-  return by(want) || by(P.default) || P.list[0];
+  return planFocus(u, by(want) || by(P.default) || P.list[0]);
+}
+// ----- Playing for: a plan was measured with everything in it. While mapping, the steps that only help on bosses are taken out (and the
+// other way round), with the steps that only work beside one of them. What is left keeps the gain it was measured with in whichever of the
+// plans had the fewest of the taken-out steps before it, so the same step reads the same in every plan; the totals are then an estimate (est).
+function playOf(id) { const v = charSet(id).focus || settingsNow().focus; return v === 'boss' || v === 'both' ? v : 'map'; }
+function planLater(u, p, play) {
+  if (play === 'both') return new Set();
+  const ups = u.analysis.detail.upgrades || [], row = (s) => ups.find((d) => Number(d.rank) === Number(s.rank)) || {}, name = (d) => String(d.upgrade || '');
+  const S = p.steps.map((s) => ({ s, d: row(s) })), out = new Set(), skip = (x) => out.add(Number(x.s.rank));
+  S.forEach((x) => { if (x.d.fits === (play === 'map' ? 'boss' : 'map') || (play === 'map' && /\bpaid with\b[^,;]*\bmapping\b/i.test(name(x.d)))) skip(x); });
+  // "only once Aspect is in", "before the belt": which other step a title leans on, by its first capitalised word or its slot
+  const near = (text, y) => { const t = text.toLowerCase(), slot = String(y.d.slot || '').toLowerCase().replace(/\s*\d+$/, ''), w = (/[A-Z][a-z']{3,}/.exec(name(y.d)) || [''])[0].toLowerCase(); return (slot && slot !== 'passives' && !/^gems/.test(slot) && t.indexOf(slot) >= 0) || (w && t.indexOf(w) >= 0); };
+  S.forEach((x) => {
+    if (out.has(Number(x.s.rank))) return;
+    const gone = (text) => S.some((y) => y !== x && out.has(Number(y.s.rank)) && near(text, y)), after = /\b(?:only )?once (.+)$/i.exec(name(x.d)), before = /\bbefore the (.+)$/i.exec(name(x.d));
+    if ((after && gone(after[1])) || (before && !x.s.dps && !x.s.ehp && gone(before[1]))) skip(x);
+  });
+  return out;
+}
+function planFocus(u, p) {
+  const play = playOf(u.id), later = planLater(u, p, play); if (!later.size || !p.steps.some((s) => !later.has(Number(s.rank)))) return p;
+  const P = u.analysis.detail.plans, best = {};
+  P.list.forEach((q) => { const l = planLater(u, q, play); let n = 0; q.steps.forEach((s) => { if (l.has(Number(s.rank))) { n++; return; } const b = best[s.rank]; if (!b || n < b.n) best[s.rank] = { n, s }; }); });
+  let sus = P.base.sus, ehp = P.base.ehp, cut = 0;
+  const steps = [];
+  p.steps.forEach((s) => {
+    if (later.has(Number(s.rank))) { cut += divOf(s.cost) || 0; return; }
+    const m = best[s.rank].s; sus *= 1 + (m.dps || 0) / 100; ehp *= 1 + (m.ehp || 0) / 100;
+    steps.push(Object.assign({}, s, { dps: m.dps, ehp: m.ehp, sus: Math.round(sus), ehp_n: Math.round(ehp) }));
+  });
+  const pc = (a, b) => Math.round((a / b - 1) * 1000) / 10;
+  return Object.assign({}, p, { steps, est: true, later, cost: Math.max(0, p.cost - cut), sus: Math.round(sus), ehp: Math.round(ehp), dps_pct: pc(sus, P.base.sus), ehp_pct: pc(ehp, P.base.ehp) });
 }
 // a row of the plan gets its place and the gain it was measured with there; an open row the plan leaves out is marked off
 function planRow(o, p) {
   if (!p || o.cost === 'Done' || o.cost === 'Skip' || o.cost === 'Keep') return o;
-  const i = p.steps.findIndex((s) => Number(s.rank) === Number(o.rank)), s = p.steps[i]; if (i < 0) return Object.assign(o, { off: true, ord: 1000 + Number(o.rank), do_now: false });
+  const i = p.steps.findIndex((s) => Number(s.rank) === Number(o.rank)), s = p.steps[i]; if (i < 0) return Object.assign(o, { off: true, later: !!(p.later && p.later.has(Number(o.rank))), ord: 1000 + Number(o.rank), do_now: false });
   return Object.assign(o, { ord: i + 1, gain_map: s.dps, gain_boss: s.dps, gain_ehp: s.ehp, gain_dps_text: signPct(s.dps), gain_ehp_text: signPct(s.ehp), do_now: p.steps.slice(0, i + 1).every((x) => /^(points|free|gems|spirit|respec|swap|use)$/i.test(x.cost || '') && !/levels? \d/i.test(x.label || '')) });
 }
 // Turns a character's saved analysis into the rows the page draws.

@@ -11,15 +11,15 @@ dash.draw('focus_switch', (el) => {
   [['map', 'Mapping'], ['boss', 'Bosses'], ['both', 'Both']].forEach(([v, t]) => {
     const b = make('button', 'nj-fsw' + (cur === v ? ' on' : ''), t); b.type = 'button';
     b.setAttribute('aria-pressed', cur === v ? 'true' : 'false');
-    b.title = v === 'both' ? 'Weigh mapping and boss picks the same' : v === 'map' ? 'Sort mapping picks first; boss-only picks drop to the bottom and count half in the budget plan' : 'Sort boss picks first; mapping-only picks drop to the bottom';
+    b.title = v === 'both' ? 'Weigh mapping and boss picks the same' : v === 'map' ? 'Plan for mapping: steps that only help on bosses are left out and folded away' : 'Plan for bosses: steps that only help mapping are left out and folded away';
     b.addEventListener('click', async () => {
       if (cur === v) return;
       focusLocal = { key: charKey(), v };
       dash.draw('focus_switch');
       try { await saveChar({ focus: v }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
       focusLocal = null;
-      ['focus_switch', 'do_next'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
-      toast(v === 'map' ? 'Sorted for mapping.' : v === 'both' ? 'Sorted for mapping and bosses alike.' : 'Sorted for bosses.');
+      ['focus_switch', 'do_next', 'plan_pick', 'sv_gear', 'sv_tree', 'simple_view'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+      toast(v === 'map' ? 'Planned for mapping.' : v === 'both' ? 'Planned for mapping and bosses alike.' : 'Planned for bosses.');
     });
     el.append(b);
   });
@@ -122,9 +122,9 @@ dash.draw('up_gear_h', (el) => { el.textContent = upGoal() ? 'Gear and gems, by 
 dash.draw('tier_per', (el) => { el.textContent = (upWord() || 'DPS') + ' per div'; });
 dash.draw('up_note', (el) => {
   const g = upGoal(), play = focusKey();
-  if (el.dataset.kind === 'short') { el.textContent = g ? 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first. Each is measured on its own, so the gains overlap.' : ''; el.classList.toggle('nj-off', !g); return; }
+  if (el.dataset.kind === 'short') { const pq = !g && planPicked(planUnit()); if (pq) { el.textContent = 'Numbered in the order to do them, across both lists.' + (pq.est ? ' Only steps that help ' + UP_FOR[play] + ' count.' : ''); el.classList.remove('nj-off'); return; } el.textContent = g ? 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first. Each is measured on its own, so the gains overlap.' : ''; el.classList.toggle('nj-off', !g); return; }
   const pp = planPicked(planUnit());
-  el.textContent = !g ? 'The order to do them in. Each step is measured on top of the ones before it.' + (pp ? ' Ideas this plan leaves out show when you sort by a gain, and in the full list.' : '')
+  el.textContent = !g ? 'Numbered in the order to do them, across both lists. ' + (pp && pp.est ? 'Only steps that help ' + UP_FOR[play] + ' count, so the totals are estimates.' : 'Each step is measured on top of the ones before it.') + (pp ? ' Ideas this plan leaves out show when you sort by a gain, and in the full list.' : '')
     : 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first' + (g === 'both' ? ' (the two percentages added together)' : '') + '. Each is measured on its own, so gains overlap and picks can compete for the same points or slot.' + (play === 'both' ? ' Best buys and the full list show the average of the two.' : '') + (play === 'boss' ? '' : ' \u2248 means it was only measured against a boss.');
 });
 // ----- Damage, Balanced or Survival: which of the three measured plans the page follows (25 Dec 2026)
@@ -133,11 +133,11 @@ function planUnit() { const id = activeChar(); return id ? (charRows(rowsOf('upl
 dash.draw('plan_pick', (el) => {
   el.replaceChildren();
   const u = planUnit(), P = u && u.analysis && u.analysis.detail && u.analysis.detail.plans, cur = planPicked(u); el.classList.toggle('nj-off', !cur || P.list.length < 2); if (!cur || P.list.length < 2) return;
-  P.list.forEach((p) => {
-    const A = PLAN_ABOUT[p.id] || [p.name, ''], on = p === cur, b = make('button', 'pl3-b' + (on ? ' on' : '')), g = make('span', 'gts'), top = make('span', 'pl3-t');
+  P.list.map((q) => planFocus(u, q)).forEach((p) => {
+    const A = PLAN_ABOUT[p.id] || [p.name, ''], on = p.id === cur.id, b = make('button', 'pl3-b' + (on ? ' on' : '')), g = make('span', 'gts'), top = make('span', 'pl3-t');
     b.type = 'button'; b.setAttribute('aria-pressed', String(on)); top.append(sy(p.id === 'dps' ? 'swords' : p.id === 'ehp' ? 'shield' : 'flag'), make('b', null, A[0]), make('small', null, A[1]));
     const c = make('span', 'gt gt-cost'); c.append(pic('Divine Orb', 'px-xs') || sy('coin'), 'up to ' + fmtDiv(p.cost) + ' div'); c.title = 'The search limits of its steps added up, not checked prices. Made for ' + fmtDiv(P.budget) + ' div.';
-    g.append(gainTag(p.dps_pct, 'DPS'), gainTag(p.ehp_pct, 'EHP'), c); b.append(top, g);
+    g.append(gainTag(p.dps_pct, 'DPS', p.est ? '\u2248' : ''), gainTag(p.ehp_pct, 'EHP', p.est ? '\u2248' : ''), c); b.append(top, g);
     b.addEventListener('click', async () => {
       if (on) return; const mine = planLocal = { key: u.id, v: p.id }; dash.draw('plan_pick');
       try { await saveChar({ plan: p.id === P.default ? null : p.id, up_sort: null }, u.id); toast(A[0] + ' plan: the steps, the tree and the totals follow it.'); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
@@ -649,6 +649,8 @@ const TERMS = {
   boss: ['Boss DPS', 'The damage you can really keep up in a long boss fight. It leaves out buffs that run out or that a boss does not let you use.'],
   sheet: ['Sheet DPS', 'What Path of Building shows with every buff in the build switched on at once. It is usually higher than what you get in a fight, so use it only to compare.'],
   ehp: ['EHP', 'Effective hit points: roughly how much damage it takes to kill you, counting life, armour, evasion and resistances. Higher is safer.'],
+  life: ['Life', 'What keeps you alive. When it reaches 0 you die, and most other defences only slow that down.'],
+  chaosres: ['Chaos resistance', 'How much less chaos damage you take. It stops at 75%, and it is the one most builds forget.'],
   hit: ['Biggest hit you survive', 'The largest single hit of that type you live through from full life. If a boss slam is bigger than this, you die in one go.'],
   es: ['Energy shield', 'A second pool on top of life. Hits take it first, and it recharges by itself once you have not been hit for a moment.'],
   ward: ['Runic Ward', 'Your last line of defence. A hit that would kill you leaves you on 1 life instead, and your ward takes the rest.'],
@@ -683,10 +685,10 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') termClose(
 window.addEventListener('scroll', () => { if (termAt && Date.now() - termAt.at > 400) termClose(); }, { passive: true, capture: true });
 
 // why a failing check matters, in plain words
-const SV_WHY = [[/resist/i, 'Every percent short means more damage from each hit of that type. Look for it on your next piece of gear.'], [/max hit|hit survived/i, 'One big hit can kill you from full life. More life, armour or resistances raise it.'], [/spirit/i, 'Your always-on buffs need more Spirit than you have, so one of them will not start.'], [/strength|dexterity|intelligence|attribute/i, 'Too low to use something you have equipped, so it may stop working.'], [/mana/i, 'You can run out of mana in a long fight and stop attacking.'], [/life regen|recover|leech/i, 'You get little life back during a fight, so damage adds up.']];
+const SV_WHY = [[/resist/i, 'Every percent short means more damage from each hit of that type.'], [/max hit|hit survived/i, 'One big hit can kill you from full life. More life, armour or resistances raise it.'], [/spirit/i, 'Your always-on buffs need more Spirit than you have, so one of them will not start.'], [/strength|dexterity|intelligence|attribute/i, 'Too low to use something you have equipped, so it may stop working.'], [/mana/i, 'You can run out of mana in a long fight and stop attacking.'], [/life regen|recover|leech/i, 'You get little life back during a fight, so damage adds up.']];
 function svCards(list, rows, more) {
   rows.forEach((d, i) => {
-    const card = upCard(d, i + 1, { actions: (a) => { if (more) more(a, d); const b = make('button', 'nj-donebtn'); b.type = 'button'; b.append(sy('ring0'), 'Done'); b.addEventListener('click', async () => { b.disabled = true; await setDone(d, true); SV_DRAWS.forEach((n) => dash.draw(n)); }); a.append(b); } });
+    const card = upCard(d, stepNo(d) || i + 1, { actions: (a) => { if (more) more(a, d); const b = make('button', 'nj-donebtn'); b.type = 'button'; b.append(sy('ring0'), 'Done'); b.addEventListener('click', async () => { b.disabled = true; await setDone(d, true); SV_DRAWS.forEach((n) => dash.draw(n)); }); a.append(b); } });
     if (d.gain_map == null && d.gain_ehp == null) card.querySelectorAll('.gt-zero').forEach((g) => { g.textContent = 'Gain not measured'; });
     list.append(card);
   });
@@ -700,7 +702,7 @@ function svSide(box, tree, title, none, more, full) {
     upRanked(l, tree, { key: 'svs' + tree, show: 5, redraw: () => dash.draw('sv_ups'), more, brief: true }); doneList(b, tree); box.append(s); return;
   }
   const [rows, mb] = upMore((full ? 'svu' : 'side') + tree, all, full ? 5 : 3, () => dash.draw(full ? 'sv_ups' : tree ? 'sv_tree' : 'sv_gear')), s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
-  h.append(sy(full ? (tree ? 'tree' : 'swords') : 'up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); { const fn = focusNote(rows); if (fn) b.append(make('p', 'pg-note up-fnote', fn)); } b.append(l); if (mb) b.append(mb); if (full) doneList(b, tree); box.append(s);
+  h.append(sy(full ? (tree ? 'tree' : 'swords') : 'up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); { const fn = focusNote(rows); if (fn) b.append(make('p', 'pg-note up-fnote', fn)); } b.append(l); if (mb) b.append(mb); laterList(b, tree); if (full) doneList(b, tree); box.append(s);
 }
 const svShow = (a, d) => {
   const ids = d.nodes && d.nodes.add || []; if (!ids.length) return;
@@ -747,14 +749,19 @@ dash.draw('simple_view', (box) => {
   if (n(boss)) stat('swords', 'boss', 'Boss DPS', boss, 'How fast you kill bosses'); else stat('swords', 'sheet', 'Sheet DPS', sheet, 'Path of Building\u2019s number. The deep analysis works out your real boss damage');
   if (basic && !n(sheet)) { const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy('swords'), termBtn('dps', 'DPS')); c.append(h, make('div', 'sv-n', '\u2014'), make('p', null, 'Not in this build code. The deep analysis works it out')); stats.append(c); }
   stat('shield', 'ehp', 'EHP', now.ehp || R.ehp, 'How much damage you can take');
-  const pl = pools();
-  if (pl) POOLS.forEach(([k, sym, label]) => { const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy(sym), termBtn(k, label)); c.append(h, make('div', 'sv-n', pl[k] == null ? '\u2014' : fmtInt(pl[k])), make('p', null, poolSub(k, pl))); stats.append(c); });
+  const put = (sym, key, label, v, sub) => { const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy(sym), termBtn(key, label)); c.append(h, make('div', 'sv-n', v), make('p', null, sub)); stats.append(c); };
+  const pl = pools(), life = R.life > 1 ? R.life : 0;   // a build on 1 life lives off its energy shield
+  if (life) put('heart', 'life', 'Life', fmtInt(life), 'What you have left when a hit gets through');
+  const cr = (rowsOf('c_checks') || []).find((c) => /^chaos resist/i.test(c.check) && typeof c.value === 'number');
+  if (cr) put('chaos', 'chaosres', 'Chaos resistance', cr.value + '%', cr.value >= (cr.target || 75) ? 'Capped' : 'Aim for ' + (cr.target || 75) + '%');
   const df = (rowsOf('c_defence') || []).filter((d) => n(d.max_map)).sort((a, b) => a.max_map - b.max_map)[0];
   if (df) stat('burst', 'hit', 'Biggest ' + String(df.type).toLowerCase() + ' hit', df.max_map, 'Your weak spot: a bigger ' + String(df.type).toLowerCase() + ' hit kills you');
+  // Energy shield, Runic Ward and mana only when the build has enough of it to matter, and never more than six figures. Details shows them all
+  if (pl) POOLS.filter(([k]) => pl[k] > (k === 'mana' ? 0 : 0.1 * (life + (pl.es || 0)))).slice(0, Math.max(0, 6 - stats.children.length)).forEach(([k, sym, label]) => put(sym, k, label, fmtInt(pl[k]), poolSub(k, pl)));
   if (stats.children.length) box.append(stats);
 
   const panel = (sym, title, sub) => { const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy(sym), title); if (sub) b.append(make('p', 'pg-sub', sub)); s.append(h, b); box.append(s); return b; };
-  const todo = openUpgrades(false).concat(openUpgrades(true)).filter((d) => !isGot(d)).sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || byRank(a, b)), next = todo.slice(0, 3);
+  const todo = openAll(), next = todo.slice(0, 3);
   const nb = panel('up', 'Do these next', focusNote(next));
   if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The basic check found nothing urgent. The deep analysis above finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
   const list = make('div', 'nj-nextlist'); nb.append(list);
@@ -767,7 +774,7 @@ dash.draw('simple_view', (box) => {
     const p = make('div', 'sv-fix'), h = make('div'), u = c.unit || '', val = (v) => (typeof v === 'number' ? fmtInt(v) : String(v)) + u, why = SV_WHY.find(([re]) => re.test(c.check));
     h.append(statSym(c.check) || sy('warn'), make('b', null, c.check));
     if (c.value != null && c.target != null) h.append(make('span', null, /spirit/i.test(c.check) && c.value > c.target ? 'your buffs need ' + val(c.value) + ', you have ' + val(c.target) : val(c.value) + ', aim for ' + val(c.target)));
-    p.append(h, make('p', null, why ? why[1] : firstSentence(c.note || ''))); fb.append(p);
+    p.append(h, make('p', null, why ? why[1] : firstSentence(c.note || ''))); { const f = weakFix(c); if (f) p.append(f.btn()); } fb.append(p);
   });
   if (bad.length > 4) fb.append(make('p', 'pg-note', (bad.length - 4) + ' more under Details.'));
 

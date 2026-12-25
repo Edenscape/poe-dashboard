@@ -49,10 +49,40 @@ function doneList(box, tk) {
     box.append(f);
   }
 }
-// playing for maps, but the plan's next steps are boss ones: say so, or the order looks wrong
+// an older analysis has no plans to take boss steps out of: say so when only those are left
 function focusNote(rows) {
-  if (focusKey() !== 'map' || !rows.length || rows[0].fits !== 'boss') return '';
-  return rows.every((d) => d.fits === 'boss') ? 'Nothing left here helps mapping. These are for bosses.' : 'In plan order, because each step builds on the last.';
+  return focusKey() === 'map' && rows.length && !rows[0].ord && rows.every((d) => d.fits === 'boss') ? 'Nothing left here helps mapping. These are for bosses.' : '';
+}
+// one count across gear, gems and passives: a step's number is its place among everything still to do
+function openAll() { return openUpgrades(false).concat(openUpgrades(true)).filter((d) => !isGot(d)).sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || byRank(a, b)); }
+function stepNo(d) { return openAll().findIndex((x) => Number(x.rank) === Number(d.rank)) + 1 || ''; }
+// the step that helps a failing check most: a resistance by name, the biggest hit by what each upgrade was measured to do to it
+function weakFix(c) {
+  const open = openAll(), t = String(c.check || ''), m = /(fire|cold|lightning|chaos) resist/i.exec(t); let d = null, by = '';
+  if (m) d = open.find((x) => new RegExp(m[1] + '( and \\w+)? resist', 'i').test(x.upgrade));
+  else if (/physical.*(hit|survived)/i.test(t)) {
+    const D = (whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []).a || {}).detail || {}, U = (D.live && D.live.ups) || {}, r = (x) => ((U[x.rank] || {}).r || [])[2] || 0;
+    d = open.filter((x) => r(x) >= 100).sort((a, b) => r(b) - r(a))[0]; if (d) by = signPct(r(d) / 100);
+  }
+  if (!d) return null;
+  const no = stepNo(d);
+  return { d, no, btn: () => { const b = make('button', 'sv-fixb'); b.type = 'button'; b.append(make('b', null, 'Step ' + no), ' ' + (by ? 'helps most (' + by + '): ' : 'helps: ') + d.upgrade); b.addEventListener('click', () => goStep(d)); return b; } };
+}
+// opens Upgrades at one step and marks it for a moment
+function goStep(d) {
+  const tree = isTreeUp(d); MORE['svu' + tree] = true; MORE['svs' + tree] = true;
+  selectTab('upgrades'); try { dash.draw('sv_ups'); } catch (e) { /* not on this page */ }
+  setTimeout(() => {
+    const el = Array.from(document.querySelectorAll('.nj-tab[data-tab="upgrades"] [data-rank="' + d.rank + '"]')).find((x) => x.getClientRects().length); if (!el) return;
+    el.scrollIntoView({ block: 'center' }); el.classList.add('up-flash'); setTimeout(() => el.classList.remove('up-flash'), 2200);
+  }, 120);
+}
+// what the plan leaves out because of what the character is played for, folded away under the list
+function laterList(box, tree) {
+  const L = (rowsOf('c_upgrades') || []).filter((d) => d.later && isTreeUp(d) === !!tree && !isDone(d) && !isGot(d)).sort((a, b) => a.rank - b.rank); if (!L.length) return;
+  const f = make('details', 'nj-donelist up-later'); f.append(make('summary', null, L.length + (focusKey() === 'map' ? ' more for bosses' : ' more for mapping')));
+  L.forEach((d) => { const r = make('div', 'up-lrow'), g = make('span', 'gts'); if (d.gain_map) g.append(gainTag(d.gain_map, 'DPS')); if (d.gain_ehp) g.append(gainTag(d.gain_ehp, 'EHP')); r.append(make('span', null, d.upgrade), g); f.append(r); });
+  box.append(f);
 }
 dash.draw('do_next', (box) => {
   box.replaceChildren();
@@ -64,14 +94,14 @@ dash.draw('do_next', (box) => {
   if (!rows.length) { box.append(make('p', 'pg-note', tk ? 'No passive tree changes left to make.' : 'Everything on your gear and gem list is done or skipped.')); return; }
   const [few, mb] = upMore('next' + tk, rows, 5, () => dash.draw('do_next')), fn = focusNote(rows); if (fn) box.append(make('p', 'pg-note up-fnote', fn));
   few.forEach((d, i) => {
-    box.append(upCard(d, i + 1, { actions: (a) => {
+    box.append(upCard(d, stepNo(d) || i + 1, { actions: (a) => {
       const done = make('button', 'nj-donebtn'); done.type = 'button'; done.title = 'Tick this off your list'; done.append(sy('ring0'), 'Done');
       done.addEventListener('click', () => { done.disabled = true; setDone(d, true); });
       a.append(done);
     } }));
   });
   if (mb) box.append(mb);
-  doneList(box, tk);
+  laterList(box, tk); doneList(box, tk);
 });
 document.querySelectorAll('#go-upgrades').forEach((b) => b.addEventListener('click', () => selectTab('upgrades')));
 
@@ -223,7 +253,7 @@ dash.calc('roadmap_sum', {
     const L = (ladder || []).slice().sort((a, b) => a.step - b.step);
     if (!L.length) return [];
     const plan = (all || []).filter((p) => p.status !== 'Done'), ticked = (all || []).length > plan.length; // what is ticked off is behind you: not a step, not spent
-    const have = new Set((ups || []).filter((d) => isDone(d)).map((d) => Number(d.rank)));
+    const have = new Set((ups || []).filter((d) => isDone(d)).map((d) => Number(d.rank))), later = new Set((ups || []).filter((d) => d.later).map((d) => Number(d.rank)));
     const start = ticked ? (live && live[0] && live[0].dps) || L[0].dps_map : L[0].dps_map;
     const reached = plan.filter((p) => p.reached);
     const last = reached.length ? reached[reached.length - 1] : null;
@@ -232,7 +262,7 @@ dash.calc('roadmap_sum', {
     const gap = ticked || inPlan.length > reached.length, part = inPlan.reduce((a, p) => a * (1 + (p.step_pct || 0) / 100), 1);
     let best = null;
     (tiers || []).forEach((t) => {
-      if (have.has(Number(t.rank))) return;
+      if (have.has(Number(t.rank)) || later.has(Number(t.rank))) return;
       const p = tierPrice(t, pm), g = t.gain_map;
       if (!(p > 0) || g == null || p > bud) return;
       const v = perDiv(g, p, bud);
@@ -306,8 +336,9 @@ dash.draw('rm_list', (ol) => {
   left.forEach((p, i) => {
     const w = 'step=' + p.step;
     const li = make('li', 'nj-rm-step' + (p.reached ? ' nj-rm-yes' : ' nj-rm-out'));
+    if (p.rank != null) li.dataset.rank = p.rank;
     const head = make('div', 'nj-rm-head');
-    head.append(make('span', 'nj-rm-n', String(i + 1)), rowPic({ label: p.label, slot: p.kind === 'Gear' ? p.label.split(':')[0] : '' }), make('b', 'nj-rm-label', p.label));
+    head.append(make('span', 'nj-rm-n', String((p.rank != null && stepNo(p)) || i + 1)), rowPic({ label: p.label, slot: p.kind === 'Gear' ? p.label.split(':')[0] : '' }), make('b', 'nj-rm-label', p.label));
     // the gain and the cost on the right, as on every other upgrade; the running totals are in the fold
     const g = make('div', 'gts'), cost = make('span', 'gt gt-cost');
     if (Math.abs(p.step_pct || 0) >= 0.05) { const t = gainTag(p.step_pct, 'DPS'); rmMark(t.querySelector('b'), 'roadmap', 'step_pct', w); g.append(t); } else g.append(make('span', 'gt gt-zero', 'No DPS change'));
@@ -337,6 +368,7 @@ dash.draw('rm_extra', (box) => {
   const r = rowsOf('roadmap'), ups = rowsOf('c_upgrades');
   box.replaceChildren();
   if (!r || !ups) return;
+  laterList(box, false);
   const taken = new Set(r.map((p) => slotWord(p.label)).filter(Boolean)), planned = new Set(r.map((p) => p.rank));
   const rest = ups.filter((u) => !u.off && !DONE_COST[u.cost] && u.cost === 'Gear' && slotWord(u.slot) && !taken.has(slotWord(u.slot)) && !planned.has(Number(u.rank)) && !isDone(u));
   if (!rest.length) { doneList(box, false); return; }
@@ -480,13 +512,13 @@ const ATT_SHORT = { 'Largest physical hit survived': 'Biggest physical hit', 'Ne
 dash.draw('glance_att', (el) => {
   const ck = rowsOf('c_checks') || [], bs = rowsOf('c_bosses') || [];
   el.replaceChildren();
-  const chip = (cls, label, valNode, tip, tab) => {
+  const chip = (cls, label, valNode, tip, tab, step) => {
     const b = make('button', 'nj-chip ' + cls); b.type = 'button';
     const ic = statSym(label); if (ic) b.append(ic);
     b.append(make('span', 'nj-chip-l', label));
     if (valNode) b.append(valNode);
     if (tip) b.title = tip;
-    b.addEventListener('click', () => selectTab(tab || 'health'));
+    b.addEventListener('click', () => (step ? goStep(step) : selectTab(tab || 'health')));
     el.append(b);
   };
   ck.filter((c) => c.status === 'warn' || c.status === 'bad').forEach((c) => {
@@ -503,7 +535,8 @@ dash.draw('glance_att', (el) => {
       if (c.over_cap != null) { o.setAttribute('data-source', 'c_checks'); o.setAttribute('data-field', 'over_cap'); o.setAttribute('data-where', 'check=' + pctEnc(c.check)); }
       v.append(' \u00b7 ', o, ' over cap');
     } else if (c.target != null && c.target !== '' && c.target !== 0) v.append(' / ' + fmtInt(c.target) + (c.unit || ''));
-    chip(c.status === 'bad' ? 'nj-chip-bad' : 'nj-chip-warn', ATT_SHORT[c.check] || c.check, v, c.note || '', /quest/i.test(c.check) ? 'config' : 'health');
+    const fx = weakFix(c); if (fx) v.append(' \u00b7 step ' + fx.no);
+    chip(c.status === 'bad' ? 'nj-chip-bad' : 'nj-chip-warn', ATT_SHORT[c.check] || c.check, v, (c.note || '') + (fx ? ' Step ' + fx.no + ' helps: ' + fx.d.upgrade + '.' : ''), /quest/i.test(c.check) ? 'config' : 'health', fx && fx.d);
   });
   if (!el.children.length && ck.length) el.append(make('span', 'nj-chip nj-chip-ok', 'Every health check passes'));
 });

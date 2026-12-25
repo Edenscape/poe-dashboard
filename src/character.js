@@ -57,7 +57,8 @@ dash.draw('tree_ups', (box) => {
   const rows = r.filter((d) => !d.off && isTreeUp(d) && !(hideDone() && (d.cost === 'Done' || d.cost === 'Skip'))).sort(byRank);
   if (!rows.length) { box.append(make('p', 'pg-note', 'No passive tree changes left to make.')); return; }
   if (typeof focusNote === 'function' && !(typeof upGoal === 'function' && upGoal())) { const fn = focusNote(rows); if (fn) box.append(make('p', 'pg-note up-fnote', fn)); }
-  rows.forEach((d, i) => box.append(upCard(d, i + 1, { off: isGot(d) || d.cost === 'Skip' || d.cost === 'Done', actions: (a) => { if (d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep') a.append(gotBtn(d)); } })));
+  rows.forEach((d, i) => box.append(upCard(d, isGot(d) ? '' : stepNo(d) || i + 1, { off: isGot(d) || d.cost === 'Skip' || d.cost === 'Done', actions: (a) => { if (d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep') a.append(gotBtn(d)); } })));
+  laterList(box, true);
 });
 // a character's gear: read from its saved build code (as the home page's basic view does), flagged from its upgrade list
 function addedGear(box) {

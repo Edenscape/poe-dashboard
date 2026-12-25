@@ -725,7 +725,7 @@ function aqNext(goal, tree, skip) {
   const fk = focusKey(), off = (d) => ((fk === 'map' && d.fits === 'boss') || (fk === 'boss' && d.fits === 'map') ? 1 : 0);
   let r = aqOpenUps(); if (tree != null) r = r.filter((d) => isTreeUp(d) === tree);
   if (goal === 'dps') r = r.filter((d) => d.gain_boss > 0).sort((a, b) => off(a) - off(b) || b.gain_boss - a.gain_boss); else if (goal === 'ehp') r = r.filter((d) => d.gain_ehp > 0).sort((a, b) => b.gain_ehp - a.gain_ehp);
-  else r = r.slice().sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || off(a) - off(b) || a.rank - b.rank);
+  else r = r.slice().sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || off(a) - off(b) || byRank(a, b));
   const seen = new Set(skip || []); r = r.filter((d) => !seen.has(d.rank));
   if (!r.length) return { say: skip ? 'That\u2019s everything in the plan.' : tree ? 'No passive changes are left in the plan.' : 'Nothing is left in the plan for that. Analyse again after your next change and it will look for more.', next: ['What can I drop from my tree?', 'Which line on my gear does least?'] };
   const a = aqUpgrade(r[0], skip ? 'After that, ' : goal === 'dps' ? 'Most damage: ' : goal === 'ehp' ? 'Best for survival: ' : 'Next: ');

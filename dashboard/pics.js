@@ -101,6 +101,7 @@ const TRADE_OK = /^https:\/\/www\.pathofexile\.com\/trade2\//;
 function upCard(d, i, o) {
   o = o || {};
   const card = make('article', 'upc' + (d.do_now ? ' upc-hot' : '') + (o.off ? ' upc-off' : ''));
+  card.dataset.rank = d.rank;
   const p = make('div', 'upc-p'); p.append(rowPic(d, 'px-l')); card.append(p);
   const b = make('div', 'upc-b'), t = make('div', 'upc-t');
   { const h = make('b'); h.append(make('span', 'upc-n', i + '\u2002'), d.upgrade); t.append(h); }

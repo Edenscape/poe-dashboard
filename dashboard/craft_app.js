@@ -2118,10 +2118,14 @@ window.craftMount = function (ROOT, API) {
       return [[/armour/i, 'str'], [/evasion/i, 'dex'], [/energy shield/i, 'int']].some(([re, k]) => re.test(t) && !m[0].includes(k)); };
     // the ordinary tier an essence's or desecrated mod is as good as (their own lists start at T1 however small the roll)
     const asGoodAs = id => { const L = (ENG.G[STATE.slug].byId.get(id) || [])[0], v = L && L.also ? Object.values(L.also) : []; return v.length ? Math.min(...v) : 1; };
+    // nobody shops for attack and spell mods on one item: the good ones on it, or asked for, decide which it is
+    const clashFor = (fl, kind, more) => { const sty = f => styleTxt(String((f.tiers[0] || {}).txt || '')), on = more.concat(STATE.mods.map(x => x.m && x.m.fam)), s = new Set(fl.filter(f => on.includes(f.fam) && demandRank(f, kind) < Infinity).map(sty).filter(Boolean)); return f => s.size === 1 && !!sty(f) && !s.has(sty(f)); };
     GOOD_FOR = () => {
       const out = new Set(); if (!S.autoTargets) for (const t of TARGETS) for (const id of t.ids) out.add(id);   // filled-in targets keep low rolls, so they do not count
-      const kind = demandKind(STATE.slug);
-      for (const f of ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(x => !x.any)) {
+      const kind = demandKind(STATE.slug), fl = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(x => !x.any);
+      const clash = clashFor(fl, kind, []);
+      for (const f of fl) {
+        if (clash(f)) continue;
         const ts = f.tiers.filter(t => t.lvl <= STATE.ilvl); if (!ts.length) continue;
         if (demandRank(f, kind) === Infinity || offBase(f)) continue;
         const cut = [...new Set(ts.map(t => t.tier))].sort((a, b) => a - b).slice(0, 3);
@@ -2155,10 +2159,10 @@ window.craftMount = function (ROOT, API) {
       const open = fams.filter(room);
       if (!open.length) return null;
       const tierFor = f => Math.min(2, Math.max(...f.tiers.map(t => t.tier)));
-      const kind = demandKind(STATE.slug);
+      const kind = demandKind(STATE.slug), clash = clashFor(every, kind, S.targets.map(t => t.fam));
       // of two mods wanted about as much, the one likelier to roll is the better aim (e.g. any elemental resistance over Chaos)
       const odds = f => (f.any ? every.filter(y => f.any.includes(y.fam)) : [f]).reduce((s, y) => s + y.tiers.filter(t => t.tier <= 2 && t.lvl <= STATE.ilvl).reduce((q, t) => q + (t.w || 0), 0), 0);
-      const wanted = open.filter(f => demandRank(f, kind) < Infinity && !offBase(f)).map(f => ({ f, s: demandWant(f, kind) + 0.05 * Math.log(Math.max(1, odds(f))) })).sort((a, b2) => b2.s - a.s || (b2.f.any || []).length - (a.f.any || []).length);
+      const wanted = open.filter(f => demandRank(f, kind) < Infinity && !offBase(f) && !clash(f)).map(f => ({ f, s: demandWant(f, kind) + 0.05 * Math.log(Math.max(1, odds(f))) })).sort((a, b2) => b2.s - a.s || (b2.f.any || []).length - (a.f.any || []).length);
       if (wanted.length) return { f: wanted[0].f, tier: tierFor(wanted[0].f), why: 'one of the most wanted mods on ' + DEMAND_WORD[kind] };
       if (strict) return null;
       const use = open.map(f => ({ f, w: demandWant(f, kind) })).filter(x => x.w > 0.05).sort((a, b2) => b2.w - a.w)[0];
