@@ -70,7 +70,7 @@ rows, ladder = [], [
 for i, r in enumerate(P['rows'], 1):
     m = steps.get(r.get('key')) or alone.get(r.get('key'))
     row = {k: r[k] for k in ('upgrade', 'slot', 'cost') if k in r}; row.update(rank=i, do_now=bool(r.get('do_now')), evidence=r.get('evidence') or ('PoB-measured, sustainable setup' + (', stacked in plan order' if r.get('key') in steps else '') + (', price unchecked' if r.get('cost') == 'Gear' else '')))
-    if m:
+    if m and not r.get('own_gain'):   # own_gain: passives for a weapon set the main skill does not use, so its numbers say nothing
         prev = B
         if r['key'] in steps: k = order.index(r['key']); prev = steps[order[k - 1]] if k else B
         row['gain_dps'], row['gain_ehp'] = sp(m['dps_pct']), sp(m['ehp_pct'])
@@ -92,10 +92,13 @@ for i, r in enumerate(P['rows'], 1):
         row['nodes'] = {'add': pt['alloc'], 'drop': pt['dealloc']}
         if r.get('temp'): row['nodes']['temp'] = r['temp']   # taken on the way to a locked passive and refunded once it is open
         bits = []
+        if pt.get('set'): row['nodes']['set'] = pt['set']
+        if pt.get('from_set'): bits.append('%d open point%s in weapon set %d' % (pt['from_set'], '' if pt['from_set'] == 1 else 's', pt['set'])); row['nodes']['from_set'] = pt['from_set']
         if pt.get('dealloc'): bits.append('dropping ' + ', '.join(pt.get('drop_names') or map(str, pt['dealloc'])))
         if pt.get('from_levels'): bits.append('%d point%s from levelling (level %s to %s)' % (pt['from_levels'], '' if pt['from_levels'] == 1 else 's', *pt['levels'])); row['nodes']['from_levels'] = pt['from_levels']
         if pt.get('from_free'): bits.append('%d point%s you said are free' % (pt['from_free'], '' if pt['from_free'] == 1 else 's'))
         row['pay'] = 'Paid for by ' + ' and '.join(bits) + '.'
+        if pt.get('opens'): row['pay'] += ' It also opens ' + ' and '.join('%d point%s in weapon set %s' % (v, '' if v == 1 else 's', n) for n, v in sorted(pt['opens'].items())) + '.'
         if pt.get('move'):  # weapon-set nodes the change moves to the main tree (stack_plan.py counts each as a main-tree point)
             row['nodes']['move'] = pt['move']
             sets = sorted(set(pt['move'].values()))

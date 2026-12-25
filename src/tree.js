@@ -112,7 +112,7 @@ function tmPlan(rows, ups) {
   const core = new Set(rows.filter((r) => r.taken === 'core').map((r) => Number(r.id)));
   const setOf = new Map(rows.filter((r) => /^set[123]$/.test(String(r.taken))).map((r) => [Number(r.id), String(r.taken)]));
   const setNames = Array.from(new Set(setOf.values())).sort();
-  const add = new Set(), drop = new Set(), move = new Map(), items = [];
+  const add = new Set(), drop = new Set(), move = new Map(), addIn = new Map(), items = [];   // addIn: passives to take in one weapon set only
   const idsIn = (s) => (String(s).match(/\b\d{4,5}\b/g) || []).map(Number).filter((n) => byId.has(n));
   // shortest route from the main tree (not through another weapon set's nodes) to a notable
   const pathTo = (target) => {
@@ -168,13 +168,15 @@ function tmPlan(rows, ups) {
     return baseCache.get(s);
   };
   // passives cut off from the class start, checked for the main tree and for each weapon set on top of it
-  const cutOff = (d, a, mv) => {
+  const cutOff = (d, a, mv, into) => {
     if (start == null) return { n: 0, where: '' };
-    const coreHave = Array.from(core).filter((i) => !isAsc(i) && !d.includes(i)).concat(Array.from(add), a, Array.from(mv.keys()));
+    const coreHave = Array.from(core).filter((i) => !isAsc(i) && !d.includes(i)).concat(Array.from(add), into ? [] : a, Array.from(mv.keys()));
     let worst = { n: 0, where: '' };
-    (setNames.length ? setNames : ['']).forEach((s) => {
-      const have = new Set(coreHave.concat(Array.from(setOf).filter(([i, k]) => k === s && !d.includes(i) && !mv.has(i)).map(([i]) => i)));
-      const seen = reach(have), was = baseSeen(s);
+    const names = into && !setNames.includes(into) ? setNames.concat(into) : setNames;
+    (names.length ? names : ['']).forEach((s) => {
+      const have = new Set(coreHave.concat(Array.from(setOf).concat(Array.from(addIn)).filter(([i, k]) => k === s && !d.includes(i) && !mv.has(i)).map(([i]) => i), s === into ? a : []));
+      const seen = reach(have), was = new Set(baseSeen(s));
+      if (s === into) a.forEach((i) => was.add(i));
       // only count passives that reach the class start today (quest rewards and the like never do)
       let n = 0; have.forEach((i) => { if (!seen.has(i) && was.has(i) && String((byId.get(i) || {}).kind) !== 'Class start') n += 1; });
       if (n > worst.n) worst = { n, where: s };
@@ -194,21 +196,23 @@ function tmPlan(rows, ups) {
       if (tgt && !core.has(Number(tgt.id))) { a = pathTo(Number(tgt.id)); how = 'path'; }
     }
     // a listed node that a weapon set already has is a move to the main tree, not a new point there
-    const mv = new Map(a.filter((n) => setOf.has(n)).map((n) => [n, setOf.get(n)]));
+    const into = N && /^[123]$/.test(String(N.set)) ? 'set' + N.set : '';   // the row is for one weapon set only
+    const mv = new Map(into ? [] : a.filter((n) => setOf.has(n)).map((n) => [n, setOf.get(n)]));
     a = a.filter((n) => !setOf.has(n));
-    movesFor(d, a).forEach((s, n) => mv.set(n, s));
-    const lost = cutOff(d, a, mv);
+    if (!into) movesFor(d, a).forEach((s, n) => mv.set(n, s));
+    const lost = cutOff(d, a, mv, into);
     if (lost.n) { items.push({ name, add: a.length, drop: d.length, move: Array.from(mv.values()), how, cut: lost.n, cutSet: lost.where }); return; }
     // every main-tree point has to come from somewhere: a moved node costs a main-tree point too
-    const need = a.length + mv.size;
+    // a weapon set with fewer passives than the largest one has points open, which cost nothing (N.from_set)
+    const need = a.length + mv.size - (into ? Number(N.from_set) || 0 : 0);
     if (need > d.length && !(N && (N.from_levels || N.from_free)) && !pointsSource(u)) { items.push({ name, add: a.length, drop: d.length, move: Array.from(mv.values()), how, unpaid: need - d.length }); return; }
-    a.forEach((n) => add.add(n)); d.forEach((n) => drop.add(n)); mv.forEach((s, n) => move.set(n, s));
-    items.push({ name, add: a.length, drop: d.length, temp: (N && N.temp) || [], move: Array.from(mv.values()), how, checked: start != null, go: a.concat(Array.from(mv.keys()), d) });
+    a.forEach((n) => (into ? addIn.set(n, into) : add.add(n))); d.forEach((n) => drop.add(n)); mv.forEach((s, n) => move.set(n, s));
+    items.push({ name, add: a.length, drop: d.length, temp: (N && N.temp) || [], move: Array.from(mv.values()), how, into, checked: start != null, go: a.concat(Array.from(mv.keys()), d) });
   });
-  const out = { add, drop, move, items, rows: null };
-  out.rows = (add.size || drop.size || move.size) ? rows.map((r) => {
+  const out = { add, drop, move, addIn, items, rows: null };
+  out.rows = (add.size || addIn.size || drop.size || move.size) ? rows.map((r) => {
     const id = Number(r.id);
-    return add.has(id) ? Object.assign({}, r, { taken: 'add' }) : move.has(id) ? Object.assign({}, r, { taken: 'add', moved: move.get(id) }) : drop.has(id) ? Object.assign({}, r, { taken: 'drop' }) : r;
+    return add.has(id) ? Object.assign({}, r, { taken: 'add' }) : addIn.has(id) ? Object.assign({}, r, { taken: 'add', only: addIn.get(id) }) : move.has(id) ? Object.assign({}, r, { taken: 'add', moved: move.get(id) }) : drop.has(id) ? Object.assign({}, r, { taken: 'drop' }) : r;
   }) : rows;
   TM_PLAN.rows = rows; TM_PLAN.ups = given; TM_PLAN.out = out;
   return out;
@@ -234,7 +238,7 @@ dash.draw('tm_plan_msg', (el) => {
       const b = make('button', 'tm-change' + (x.add ? '' : ' tm-gone')); b.type = 'button';
       const p = pic(x.name, 'px-s', null, 'node');
       if (p) b.append(p); else { const d = make('i', 'tm-dot'); d.style.background = TM_COL[x.add ? 'add' : 'drop']; b.append(d); }
-      b.append(make('b', null, x.name), make('span', null, [x.add ? 'take ' + pts(x.add) : '', x.drop ? 'drop ' + x.drop : '', moveWord(x.move), x.temp.length ? 'plus ' + x.temp.length + ' on the way in' : ''].filter(Boolean).join(', ') || 'not on the map'));
+      b.append(make('b', null, x.name), make('span', null, [x.add ? 'take ' + pts(x.add) + (x.into ? ' in ' + setWord(x.into) : '') : '', x.drop ? 'drop ' + x.drop : '', moveWord(x.move), x.temp.length ? 'plus ' + x.temp.length + ' on the way in' : ''].filter(Boolean).join(', ') || 'not on the map'));
       if (x.go.length) {
         b.setAttribute('aria-label', b.textContent + '. Show it on the map');
         b.addEventListener('click', () => { TM.view = 'tree'; TM.show = 'all'; TM.cmd = 'near'; TM.near = x.go; tmSync(); tmDraw(); });
@@ -243,7 +247,7 @@ dash.draw('tm_plan_msg', (el) => {
     });
     el.append(box);
   } else say('Nothing to change on the map.');
-  say([ok.some((x) => x.move && x.move.length) ? 'A moved node is one a weapon set has now that the main tree needs for the new path: it costs a main-tree point and gives that weapon set a point back.' : ''].concat(
+  say([ok.some((x) => x.into) ? 'Passives for one weapon set only work while that set is out. In game, pick the set at the top of the passive tree before you take them.' : ''].concat([ok.some((x) => x.move && x.move.length) ? 'A moved node is one a weapon set has now that the main tree needs for the new path: it costs a main-tree point and gives that weapon set a point back.' : ''],
     bad.map((x) => x.name + ' is left out: dropping its nodes would cut ' + x.cut + ' of your passives off from your class start' + (x.cutSet ? ' in ' + setWord(x.cutSet) : '') + ', so it cannot be right.'),
     unpaid.map((x) => x.name + ' is left out: it takes ' + x.unpaid + ' more point' + (x.unpaid === 1 ? '' : 's') + ' than it gives up' + (x.move && x.move.length ? ' (counting the nodes it moves out of a weapon set)' : '') + ' and the analysis did not say where they come from. Analyse again.'),
     ok.filter((x) => x.temp.length).map((x) => 'To open ' + x.name + ', take ' + lockNames(x.temp, new Map(rows.map((r) => [Number(r.id), r]))) + ' as well, then refund ' + (x.temp.length === 1 ? 'it' : 'them') + ': once it is open, it is the path.'),

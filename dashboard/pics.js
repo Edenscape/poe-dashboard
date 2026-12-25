@@ -93,7 +93,7 @@ function gainTags(d, est) {
   const nz = (v) => typeof v === 'number' && Math.abs(v) >= 0.05;
   if (nz(d.gain_map)) w.append(gainTag(d.gain_map, 'DPS', est)); else if (d.gain_dps_text && !ZERO.test(d.gain_dps_text)) { const s = document.createElement('span'); s.className = 'gt'; s.append(sy('swords'), d.gain_dps_text); w.append(s); }
   if (nz(d.gain_ehp)) w.append(gainTag(d.gain_ehp, 'EHP', est)); else if (d.gain_ehp_text && !ZERO.test(d.gain_ehp_text)) { const s = document.createElement('span'); s.className = 'gt'; s.append(sy('shield'), d.gain_ehp_text); w.append(s); }
-  if (!w.children.length) { const s = document.createElement('span'); s.className = 'gt gt-zero'; s.textContent = 'No measured change'; w.append(s); }
+  if (!w.children.length) { const s = document.createElement('span'); s.className = 'gt gt-zero'; const ws = /in weapon set (\d)/.exec(d.upgrade || ''); s.textContent = ws ? 'Helps weapon set ' + ws[1] + ' only' : d.gain_map != null || d.gain_ehp != null ? 'No measured change' : 'Not measured'; w.append(s); }
   return w;
 }
 const TRADE_OK = /^https:\/\/www\.pathofexile\.com\/trade2\//;

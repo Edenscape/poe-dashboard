@@ -19,7 +19,7 @@ import argparse, collections, glob, html, json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.path.dirname(HERE); sys.path.insert(0, HERE)
 import treepath
-import timelog
+import timelog, wsets
 ap = argparse.ArgumentParser()
 for k in ('--ahead', '--request', '--out'): ap.add_argument(k, required=True)
 ap.add_argument('--plan-only', action='store_true')
@@ -263,8 +263,12 @@ spec = [int(i) for i in (re.search(r'<Spec [^>]*? nodes="([^"]*)"', X) or re.sea
 wset = {int(i) for ids in re.findall(r'<WeaponSet\d[^>]*? nodes="([^"]*)"', X) for i in ids.split(',') if i}
 main = set(spec) - wset; TP = treepath.Tree(TR); ADJ = TP.adj; TEXT = treepath.skill_text(treepath.main_skill(X, G)); LOCKCAP = 12
 node = lambda i: TR.get(str(i)) or {}
-nname = lambda i: node(i).get('name') or str(i)
-plain = lambda i: not (nname(i) in ROOTS or node(i).get('ascendancyName') or node(i).get('isFreeAllocate') or node(i).get('isJewelSocket') or node(i).get('classesStart') or node(i).get('isAscendancyStart') or node(i).get('isKeystone'))
+nname = lambda i: ' '.join((node(i).get('name') or str(i)).split())
+# what makes or keeps a resource these numbers count as up: Path of Building would go on counting it after the passive is gone
+FEEDS = [re.compile(t, re.I) for f, t in (('multiplierRage', r'gain \d+ rage|rage (on|when|per second)|rage decay|loss of rage|lose rage'), ('useFrenzyCharges', r'(gain|generate|chance)[^;]*frenzy charge|frenzy charge duration'), ('usePowerCharges', r'(gain|generate|chance)[^;]*power charge|power charge duration'),
+         ('useEnduranceCharges', r'(gain|generate|chance)[^;]*endurance charge|endurance charge duration'), ('conditionSurrounded', r'(count|considered)[^;]*surrounded|require[^;]*surrounded')) if f in KEEP or CFG.get(f)]
+feeds = lambda i: any(rx.search(' '.join(str(t).split())) for rx in FEEDS for t in node(i).get('stats') or [])
+plain = lambda i: not (nname(i) in ROOTS or feeds(i) or node(i).get('ascendancyName') or node(i).get('isFreeAllocate') or node(i).get('isJewelSocket') or node(i).get('classesStart') or node(i).get('isAscendancyStart') or node(i).get('isKeystone'))
 def reach(path):
     p = set(path); t = {n for q in p for n in ADJ.get(q, ()) if n in set(spec) and n not in p}
     return not t or bool(t & main)
@@ -334,7 +338,54 @@ for m, old_, new_, xml_ in swaps():   # measured beside the plain version; the b
     else: NEEDPAY.append(META[k])
 for n, ch in enumerate(CH): steps_all.append({'key': 'drop_%d' % n, 'dealloc': ch}); META['drop_%d' % n] = dict(key='drop_%d' % n, kind='drop', ids=ch)
 rs = J('respec_dps').get('improved') or {}
-if rs.get('added') and rs.get('removed') and len(rs['added']) <= len(rs['removed']): add('respec', {'alloc': rs['added'], 'dealloc': rs['removed']}, kind='respec', ids=rs['added'], drop=rs['removed'], name=', '.join(dict.fromkeys(map(nname, rs['added']))))
+ST0 = wsets.State(X, wsets.Tree(TR, X))
+def over(c): return ST0.apply(c)[0].pool() - ST0.pool()   # points a change costs, as the game counts them (wsets.py)
+if rs.get('added') and rs.get('removed') and len(rs['added']) <= len(rs['removed']) and not any(feeds(i) for i in rs['removed']) and over({'alloc': rs['added'], 'dealloc': rs['removed']}) <= 0: add('respec', {'alloc': rs['added'], 'dealloc': rs['removed']}, kind='respec', ids=rs['added'], drop=rs['removed'], name=', '.join(dict.fromkeys(map(nname, rs['added']))))
+
+# ---------- weapon sets: passives that only work while one set is out ----------
+# Points used are the main tree plus the largest set, so a set with fewer passives has points open. The main skill's set competes
+# with everything else and is stacked into the plan. The other sets are used for a moment (a warcry, a parry), so theirs are shown
+# as rows of their own and never counted in the plan's numbers.
+SETS = wsets.group_sets(X); MS = wsets.active_set(X, G); SETNUMS = [n for n in range(1, ST0.count + 1)] if any(ST0.ws.values()) else []
+SKIN = lambda n: [g['gem'] for g in SETS.values() if g['on'] and not g['sourced'] and g['gem'] and n in g['sets']]   # skills used in that set
+def ranked(n, xml, grp):
+    """{passive id: what each notable alone is worth while weapon set n is out}: one quick run for damage and one for EHP"""
+    slot = 'wsr%d_%s' % (n, str(time.time_ns())[-6:]); out = {}
+    if subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, 'fresh.py'), P2, xml, slot, str(grp)], capture_output=True).returncode: return out
+    for st, w in (('FullDPS', WD), ('TotalEHP', WE)):
+        q = subprocess.run([P2, 'pob', 'nodes', '--slot', slot, '--mode', 'anoint', '--stat', st, '--top', '400', '--json', '--full'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300)
+        try: L = json.loads(q.stdout).get('upgrades') or []
+        except ValueError: L = []
+        for u in L: out[int(u['node_id'])] = out.get(int(u['node_id']), 0) + w * (u.get('single_node_pct') or 0)
+    return out
+def small(near, most=8):
+    """the single passives one step away, one of each kind, those most like what the player already takes first"""
+    mine = [t for i in ST0.core | ST0.ws[MS] for t in node(i).get('stats') or []]; like = {}
+    for t in mine: like[norm(t)] = like.get(norm(t), 0) + 1
+    seen, out = set(), []
+    for path, i in near:
+        t = tuple(sorted(map(norm, node(i).get('stats') or [])))
+        if len(path) > 1 or not t or t in seen or node(i).get('isAttribute'): continue
+        seen.add(t); out.append((-max(like.get(x, 0) for x in t), path, i))
+    return [(p, i) for _, p, i in sorted(out, key=lambda q: q[0])][:most]
+SETCAND, SETNEAR = [], {}
+def setcands():
+    if MS not in SETNUMS or ST0.used(MS) == 0 and ST0.room(MS) == 0: return
+    near = SETNEAR[MS] = ST0.near(MS, 6); worth = ranked(MS, XML, G); room = ST0.room(MS); L = []
+    for path, i in near:
+        if node(i).get('isNotable') and worth.get(i, 0) > 1 and nname(i) not in ROOTS: L.append((worth[i] / max(1, len(path) - room), path, i))
+    pick = [(p, i) for _, p, i in sorted(L, key=lambda q: -q[0])[:6]] + (small(near) if room else [])
+    for path, i in pick:
+        k = 'set%d_%d' % (MS, i)
+        if k not in META: META[k] = dict(key=k, kind='passive', name=nname(i), ids=path, stats=node(i).get('stats') or [], side='set', set=MS, node=i); SETCAND.append(META[k])
+    for m in SETCAND:
+        if len(m['ids']) <= room: steps_all.append({'key': m['key'], 'set': MS, 'alloc': m['ids']})
+    if any(len(m['ids']) > room for m in SETCAND):
+        ends_ = [ch[:next((j for j, i in enumerate(ch) if not plain(i)), len(ch))] for ch in ST0.ends(MS)]
+        for n, ch in enumerate(c for c in ends_ if c): steps_all.append({'key': 'drop_s%d' % n, 'dealloc': ch}); META['drop_s%d' % n] = dict(key='drop_s%d' % n, kind='drop', ids=ch, set=MS)
+        if not CH:   # nothing on the main tree was tried as payment yet
+            for n, ch in enumerate(leaves()): steps_all.append({'key': 'drop_%d' % n, 'dealloc': ch}); META['drop_%d' % n] = dict(key='drop_%d' % n, kind='drop', ids=ch)
+setcands()
 
 # ---------- charms and flasks ----------
 # They only do something while they last, so what one gives is measured as if it were up and always said that way: it never counts
@@ -407,16 +458,34 @@ def charms():
 charms()
 
 # ---------- measure every candidate on the boss setup ----------
-def measure(plan, out):
+def measure(plan, out, xml=None):
     pj, mj = os.path.join(D, out + '_plan.json'), os.path.join(D, out + '.json'); json.dump(plan, open(pj, 'w', encoding='utf-8'), ensure_ascii=False)
-    r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, 'stack_plan.py'), '--poe2', P2, '--xml', XML, '--plan', pj, '--out', mj, '--tree', TREE], capture_output=True, text=True, encoding='utf-8', errors='replace', env=ENV)
+    r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, 'stack_plan.py'), '--poe2', P2, '--xml', xml or XML, '--plan', pj, '--out', mj, '--tree', TREE], capture_output=True, text=True, encoding='utf-8', errors='replace', env=ENV)
     if r.returncode: sys.exit('measuring the choices failed: ' + (r.stdout[-300:] + r.stderr[-900:]))
     return load(mj)
 Q = measure({'skill_group': G, 'steps': [], 'alone': steps_all}, 'auto1'); BASE = Q['base']; E = {s['key']: s for s in steps_all}
 RES = {r['key']: r for r in Q['alone'] if 'error' not in r}
 score = lambda r: WD * (r.get('dps_pct') or 0) + WE * (r.get('ehp_pct') or 0)
 # passives that levels cannot pay for: the cheapest leaves pay, and the two are measured together
-drops = sorted((k for k in RES if k.startswith('drop_')), key=lambda k: -score(RES[k]) / max(1, len(META[k]['ids'])))
+alldrops = sorted((k for k in RES if k.startswith('drop_')), key=lambda k: -score(RES[k]) / max(1, len(META[k]['ids'])))
+drops = [k for k in alldrops if not META[k].get('set')]   # what a weapon set gives up does not pay for the main tree
+def pay_set(m, busy=()):
+    """what pays for passives in a weapon set: its open points first, then the cheapest ends of that set or of
+    the main tree. busy: passives the plan already takes or gives up"""
+    c = {'set': m['set'], 'alloc': m['ids']}; gone = []
+    blind = lambda k: any(re.search(r'movement speed|area of effect|charge|recover|gain |stun|threshold|duration|recently', t, re.I) for i in META[k]['ids'] for t in node(i).get('stats') or [])   # does something these numbers may miss
+    for k in [None] + sorted(alldrops, key=lambda k: -(score(RES[k]) - (1.5 if blind(k) else 0)) / max(1, len(META[k]['ids']))):
+        if k:
+            if score(RES[k]) < -6: break
+            ids = META[k]['ids']
+            if set(ids) & (set(gone) | set(busy)) or any(ADJ.get(i, set()) & set(busy) for i in ids) and busy or any(set(ids) & ADJ.get(i, set()) for i in m['ids']): continue
+            for i in ids:
+                if over(dict(c, dealloc=gone)) <= 0: break
+                gone.append(i)
+        new, bad = ST0.apply(dict(c, dealloc=gone))
+        if bad: return None
+        if over(dict(c, dealloc=gone)) <= 0: return None if ST0.cuts(new) else gone
+    return None
 def pay(m, taken=()):
     gone, need = [], len(m['ids'])
     for k in drops:
@@ -430,6 +499,10 @@ more = []
 for m in NEEDPAY:
     gone = pay(m)
     if gone: m['drop'] = gone; more.append(dict({'key': m['key'], 'alloc': m['ids'], 'dealloc': gone}, **({'gem_swap': m['swap'], 'gem_xml': m['xml']} if m.get('swap') else {})))
+for m in SETCAND:
+    if m['key'] in RES: continue
+    gone = pay_set(m)
+    if gone is not None: m['drop'] = gone; more.append({'key': m['key'], 'set': m['set'], 'alloc': m['ids'], 'dealloc': gone})
 if more:
     for r in measure({'skill_group': G, 'steps': [], 'alone': more}, 'auto2')['alone']:
         if 'error' not in r: RES[r['key']] = r
@@ -469,7 +542,11 @@ for u in strong:
     if any('error' in r for r in q) or q[-1].get('breaks'): continue
     RES[u] = dict(q[-1], dps_pct=(q[-1]['sus'] / BASE['sus'] - 1) * 100, ehp_pct=(q[-1]['ehp'] / BASE['ehp'] - 1) * 100); META[u]['with'] = cv
     for k, r in zip(cv, q): RES[k] = r; META[k]['cover'] = u
-good = FIX + [k for k in RES if META[k]['kind'] not in ('up', 'util') and META[k].get('tier') not in ('cover', 'fix') and not k.startswith('drop_') and score(RES[k]) >= 1 and (RES[k].get('dps_pct') or 0) > -5 and (RES[k].get('ehp_pct') or 0) > -30 and max(RES[k].get('dps_pct') or 0, RES[k].get('ehp_pct') or 0) >= 1]
+free_set = lambda k: bool(META[k].get('set')) and not META[k].get('drop')   # it fills a point its weapon set has open: any gain is worth it
+for k in [k for k in RES if META[k].get('side') == 'set']:   # the same notable for the main tree and for one set, paid for the same way: the better one stays
+    twin = next((q for q in RES if META[q]['kind'] == 'passive' and not META[q].get('set') and META[q].get('name') == META[k]['name']), None)
+    if twin and bool(META[twin].get('drop')) == bool(META[k].get('drop')): RES.pop(twin if score(RES[k]) >= score(RES[twin]) else k)
+good = FIX + [k for k in RES if META[k]['kind'] not in ('up', 'util') and META[k].get('tier') not in ('cover', 'fix') and not k.startswith('drop_') and score(RES[k]) >= (.2 if free_set(k) else 1) and (RES[k].get('dps_pct') or 0) > -5 and (RES[k].get('ehp_pct') or 0) > -30 and (free_set(k) or max(RES[k].get('dps_pct') or 0, RES[k].get('ehp_pct') or 0) >= 1)]
 val = lambda k: score(RES[k])
 # the cheap version of a piece is only worth a row beside a better one when it still does something for it, and the tank one when it differs
 for k in list(good):
@@ -478,7 +555,7 @@ for k in list(good):
     if META[k]['kind'] == 'gear' and META[k]['tier'] == 'tank' and s + '_best' in good and (E[k]['replace'] == E[s + '_best']['replace'] or (RES[k]['ehp_pct'] or 0) < (RES[s + '_best']['ehp_pct'] or 0) + 2): good.remove(k)
 
 # ---------- caps: shares of the budget by gain ----------
-SHAKY = lambda k: bool(META[k].get('flags')) or bool(RES[k].get('breaks'))
+SHAKY = lambda k: bool(META[k].get('flags')) or bool((RES.get(k) or {}).get('breaks'))
 kinds = lambda *t: sorted((k for k in good if META[k]['kind'] in t), key=lambda k: -val(k))
 best_slot = {}
 for k in kinds('gear', 'unique'):
@@ -498,26 +575,39 @@ for k in good:
     if m['kind'] == 'unique' and 'cap' not in m: m['cap'] = max(1, round(m['price'] * 1.5 + .4))
 
 # ---------- the plan: points and gems first, then gear by gain per divine ----------
+def holds(ks):
+    """True when these passive steps, one after the other, are each paid for and leave nothing cut off (stack_plan.py checks the same)"""
+    st = ST0
+    for k in ks:
+        if META[k]['kind'] not in ('passive', 'respec'): continue
+        new, bad = st.apply(E[k])
+        if META[k].get('set') and (bad or new.pool() > st.pool()): return False
+        st = new
+    return not ST0.cuts(st)
 def points():
     steps, room, taken, paid = [], LV, set(), set()
     for k in kinds('passive', 'respec'):
         m = META[k]; ids = set(m['ids']); dr = set(m.get('drop') or [])
-        if SHAKY(k) or ids & taken or dr & paid or ids & paid or dr & taken: continue
+        if SHAKY(k) or ids & taken or dr & paid or ids & paid or dr & taken or not holds(steps + [k]): continue
         if m.get('swap'):   # it brings its own support swap: a gem step for the same socket gives way when it is worth less
             same_ = [g for g in plan_gem if META[g]['old'] == m['swap'][0] or META[g]['name'] == m['swap'][1]]
             if any(val(g) > val(k) for g in same_): continue
             for g in same_: plan_gem.remove(g)
-        if not dr:
+        if m.get('set') and not dr: pass   # its weapon set has the points
+        elif not dr:
             if len(ids) > room: continue
             room -= len(ids)
         elif sum(1 for s in steps if META[s].get('drop')) >= 2 or val(k) < 1.5: continue
         steps.append(k); taken |= ids; paid |= dr
-        if len(steps) >= 4: break
+        if sum(1 for s in steps if not free_set(s)) >= 4: break
     return steps, taken, paid
 steps, taken, paid = points(); again = []
-for k in [k for k in kinds('passive') if k not in steps and not META[k].get('drop') and val(k) >= 3 and not set(META[k]['ids']) & taken][:3]:   # strong, but the levels are used up: respec into it instead
+for k in [k for k in kinds('passive') if k not in steps and not META[k].get('drop') and not META[k].get('set') and val(k) >= 3 and not set(META[k]['ids']) & taken][:3]:   # strong, but the levels are used up: respec into it instead
     gone = pay(META[k], taken | paid)
     if gone: again.append((dict({q_: v for q_, v in E[k].items() if q_ != 'points_from'}, dealloc=gone), gone)); paid = paid | set(gone)
+for k in [k for k in kinds('passive') if META[k].get('set') and k not in steps and val(k) >= 3 and not set(META[k]['ids']) & (taken | paid)][:2]:   # the same for a weapon set, when what was to pay for it is used
+    gone = pay_set(META[k], taken | paid)
+    if gone: again.append((dict(E[k], dealloc=gone), gone)); paid = paid | set(gone)
 if again:
     for (e, gone), q in zip(again, measure({'skill_group': G, 'steps': [], 'alone': [e for e, _ in again]}, 'auto_pay')['alone']):
         if 'error' not in q and score(q) >= max(1.5, .5 * val(e['key'])): RES[e['key']], E[e['key']], META[e['key']]['drop'] = q, e, gone
@@ -530,10 +620,11 @@ for u in [k for k in steps if META[k].get('with')]:   # the covering pieces come
     for c in cv: META[c]['cap'] = max(1, round(BUD * .05))
 def settle(steps):
     """stack them; leave out whatever stops paying, or breaks a cap or requirement, once it is on top of the others"""
+    while not holds(steps): steps = [k for k in steps if k != next(q for q in reversed(steps) if META[q]['kind'] in ('passive', 'respec'))]
     for _ in range(9):
         r = measure({'skill_group': G, 'steps': [E[k] for k in steps], 'alone': [E[k] for k in good if k not in steps]}, 'auto3')
         keepc = set(FIX) | {c for k in steps for c in META[k].get('with') or []}
-        bad = [s['key'] for s in r['steps'] if 'error' in s or s.get('breaks') or (score(s) < .5 and s['key'] not in keepc)]
+        bad = [s['key'] for s in r['steps'] if 'error' in s or s.get('breaks') or (score(s) < (.1 if free_set(s['key']) else .5) and s['key'] not in keepc)]
         if not bad: return steps, r
         hit = next(q for q in r['steps'] if q['key'] == bad[0]); at = [b for b in hit.get('breaks') or [] if b in ('str', 'dex', 'int')]
         if at:   # an attribute ran out: the step that took it goes, when it is worth less than the one that needs it
@@ -545,6 +636,7 @@ def settle(steps):
             if took: bad = [min(took, key=val)]
         out = {bad[0]} | set(META[bad[0]].get('with') or []) | {k for k in steps if bad[0] in (META[k].get('with') or [])}
         steps = [k for k in steps if k not in out]
+        while not holds(steps): steps = [k for k in steps if k != next(q for q in reversed(steps) if META[q]['kind'] in ('passive', 'respec'))]
     return steps, r
 steps, FIN = settle(steps)
 for _ in range(4):   # damage is not worth dying for: the whole plan may not leave you clearly easier to kill
@@ -638,16 +730,22 @@ def util_row(k):
                  why=('You cannot be affected by %s anyway (%s), so %s never fires.' % (m['dead'][0], m['dead'][1], m['had']) if m.get('dead') else 'You have a charm slot with nothing in it.') + ' %s.' % m['text'],
                  tradeoff='%s. Path of Building cannot score this, so there is no gain to show.%s' % (each, '' if m.get('had') else ' If you do wear one in game, only the code is missing it.'))
     rows.append(o)
-rows = []
+rows = []; main_skill = load_.get('main_skill') or 'Your main skill'
 def row(k):
     m, st = META[k], k in ST; r = ST.get(k) or RES[k]; o = {'key': k, 'fits': fits(r), 'do_now': False}; br = r.get('breaks') or []
     brk = (' On its own it leaves you short of %s, so cover that first.' % need(br)) if br else ''
     if m['kind'] in ('passive', 'respec'):
-        n = len(m['ids']); dr = m.get('drop') or []; dn = ', '.join(dict.fromkeys(map(nname, dr)))
+        n = len(m['ids']); dr = m.get('drop') or []; lost = ''.join(' %s: %s.' % (nname(i), '; '.join(node(i).get('stats') or [])[:160].rstrip('.')) for i in dr if node(i).get('isNotable')); dn = ', '.join(dict.fromkeys(map(nname, dr)))
         o.update(upgrade='%s (%d point%s)' % (m['name'], n, '' if n == 1 else 's') if m['kind'] == 'passive' else 'Respec into ' + m['name'], slot='Passives', cost='Points', do_now=st, ladder='+ ' + m['name'],
                  detail='%s. %s.' % ((statline(m['stats']) if m.get('stats') else 'Moves %d points' % n).rstrip('.'), say(r)[0].upper() + say(r)[1:] if not say(r).startswith('{') else say(r)),
                  why=('One of the best %s gains per point your tree can still reach.' % ('damage' if m.get('side') == 'dps' else 'defence')) if m['kind'] == 'passive' else 'The optimiser found these points do more here than where they are now.',
-                 tradeoff=('You give up %s. Path of Building may not count everything those do, such as area, movement or ailments, so read them first.' % dn) if dr else 'It uses points from levelling, so other passives wait.')
+                 tradeoff=('You give up %s. Path of Building may not count everything those do, such as area, movement or ailments, so read them first.%s' % (dn, lost)) if dr else 'It uses points from levelling, so other passives wait.')
+        if m.get('set'):
+            w = m['set']; room = ST0.room(w); also = [n for n in (SETS.get(G) or {}).get('sets', []) if n != w and n in SETNUMS]
+            o.update(upgrade='%s in weapon set %d (%d point%s)' % (m['name'].strip(), w, n, '' if n == 1 else 's'), ladder='+ %s (weapon set %d)' % (m['name'].strip(), w),
+                     why=('Weapon set %d holds fewer passives than your largest set, so it has %d point%s open. Filling %s costs nothing.' % (w, room, '' if room == 1 else 's', 'it' if room == 1 else 'them') if not dr else
+                          '%s is used in weapon set %d, so this only has to be there.%s' % (main_skill, w, ' What it gives up on the main tree opens points in your other weapon sets.' if any(i in ST0.core for i in dr) else '')),
+                     tradeoff=(o['tradeoff'] + ' ' if dr else '') + 'It only works while weapon set %d is out.' % w + (' %s can also be used from weapon set %s, where these are not active.' % (main_skill, ' and '.join(map(str, also))) if also else ''))
         if m.get('needs') or m.get('temp') or m.get('swap') or (RES.get(k) or {}).get('shocked') or treepath.lines_for(m.get('stats'), TEXT) != [l for s in m.get('stats') or [] for l in str(s).split('\n')]: locked_words(o, m, r)
     elif m['kind'] == 'gem' and not m['old']:
         before = [g for g in steps if META[g]['kind'] == 'gem' and not META[g]['old']]; n = 1 + len(SG.get('current_support_impacts') or []) + (before.index(k) if k in before else 0); orb = {3: 'a Lesser Jeweller\'s Orb', 4: 'a Greater Jeweller\'s Orb', 5: 'a Perfect Jeweller\'s Orb'}.get(n)
@@ -683,13 +781,52 @@ def row(k):
                  links=[{'label': naming(stats), 'cat': cat(m['slot']), 'stats': stats}] if cat(m['slot']) else [])
     rows.append(o)
 for k in steps: row(k)
-rest = sorted((k for k in good if k not in steps), key=lambda k: -val(k)); per = {}
+rest = sorted((k for k in good if k not in steps), key=lambda k: -val(k)); per = {}; told = {META[k]['name'] for k in steps if META[k]['kind'] == 'passive'}
 for k in rest:
+    if META[k]['kind'] == 'passive':   # one row for a notable, also when it was measured for the main tree and for a weapon set
+        if META[k]['name'] in told: continue
+        told.add(META[k]['name'])
     g = META[k].get('slot') or META[k]['kind']
     if per.get(g, 0) >= (3 if META[k]['kind'] in ('gem', 'passive', 'respec') else 2) or len(rows) >= 20 - len(UTIL): continue
     if META[k]['kind'] == 'gem' and (RES[k].get('dps_pct') or 0) > 60: continue   # nothing honest gains that much from one socket
     per[g] = per.get(g, 0) + 1; row(k)
 for k in UTIL: util_row(k)
+
+# ---------- the other weapon sets: points they have open, for what each of them is used for ----------
+TOPICS = [('Warcr', 'warcries'), ('Empowered', 'empowered attacks'), ('Parr', 'parrying'), ('Banner', 'banners'), ('Mark', 'marks'), ('Curse', 'curses'), ('Totem', 'totems'), ('Offering', 'offerings'), ('Companion', 'companions'), ('Minion', 'minions'), ('Block', 'blocking')]
+SETSAY = []
+def other_set(n):
+    room = ST0.room(n); only = [g for g in SKIN(n) if g not in SKIN(MS)] or SKIN(n)
+    if room <= 0 or not only: return
+    grp = next(i for i, g in SETS.items() if g['on'] and not g['sourced'] and n in g['sets'] and g['gem'] == only[0]); near = [(p, i) for p, i in ST0.near(n, room) if len(p) <= room]
+    text = lambda i: ' '.join(node(i).get('stats') or []); have = ' '.join(text(i) for i in ST0.ws[n]); tp = [(w, say_) for w, say_ in TOPICS if w in have or w in ' '.join(only)]
+    base = {'slot': 'Passives', 'cost': 'Points', 'fits': 'both', 'own_gain': True}; where = 'weapon set %d' % n; pts = lambda k: '%d point%s' % (k, '' if k == 1 else 's')
+    why = 'Weapon set %d (%s) holds fewer passives than your largest set, so it has %s open. Filling them costs nothing.' % (n, ', '.join(only[:2]), pts(room))
+    trade = 'It only works while weapon set %d is out, so it adds nothing to your boss DPS here.' % n
+    fit = sorted(((-sum(text(i).count(w) for w, _ in tp), len(p), p, i) for p, i in near if node(i).get('isNotable') and any(w in text(i) for w, _ in tp)), key=lambda q: q[:2])
+    if fit:
+        _, _, p, i = fit[0]; k = 'set%d_%d' % (n, i); E[k] = {'key': k, 'set': n, 'alloc': p, 'other_set': True}; META[k] = dict(key=k, kind='passive', set=n, ids=p, name=nname(i)); about = ' and '.join(dict.fromkeys(t for w, t in tp if w in text(i)))
+        others = [nname(q[3]) + ' (' + pts(q[1]) + ')' for q in fit[1:4]]
+        rows.append(dict(base, key=k, do_now=True, ladder='+ %s (%s)' % (nname(i), where), upgrade='%s in %s (%s)' % (nname(i), where, pts(len(p))), detail='%s.%s' % (statline(node(i)['stats']).rstrip('.'), ' Also in reach: %s.' % ', '.join(others) if others else ''), why=why + ' This one is about %s, which is what that set is for.' % about,
+                         tradeoff=trade + ' Path of Building cannot score it, so it was picked by its text.', evidence='Picked by its text for what that weapon set does, not measured'))
+    xml = os.path.join(D, 'set%d.xml' % n); open(xml, 'w', encoding='utf-8').write(wsets.show_set(X, n)); worth = ranked(n, xml, grp); ok = {}
+    cand = sorted((q for q in near if worth.get(q[1], 0) > .5 and node(q[1]).get('isNotable')), key=lambda q: -worth[q[1]] / len(q[0]))[:4] + small(near, 6)
+    ent = [{'key': 'set%d_%d_m' % (n, i), 'set': n, 'alloc': p} for p, i in cand]
+    if ent:
+        try: ok = {q['key']: q for q in measure({'skill_group': grp, 'steps': [], 'alone': ent}, 'auto_set%d' % n, xml)['alone'] if 'error' not in q}
+        except SystemExit as e: print('weapon set %d was not measured: %s' % (n, e), flush=True)
+    take, names, extra = [], [], 0   # the best per point first, until the open points are used
+    for e in sorted((e for e in ent if (ok.get(e['key'], {}).get('ehp_pct') or 0) >= .3), key=lambda e: -(ok[e['key']]['ehp_pct']) / len(e['alloc'])):
+        new = [i for i in e['alloc'] if i not in take]
+        if new and len(take) + len(new) <= room: take += new; big_ = node(e['alloc'][-1]).get('isNotable'); names += [nname(e['alloc'][-1])] if big_ else []; extra += not big_
+    if take:
+        k = 'set%d_ehp' % n; E[k] = {'key': k, 'set': n, 'alloc': take, 'other_set': True}; META[k] = dict(key=k, kind='passive', set=n, ids=take, name=(names or ['small passives'])[0]); q = measure({'skill_group': grp, 'steps': [], 'alone': [{'key': k, 'set': n, 'alloc': take}]}, 'auto_set%d_all' % n, xml)['alone'][0]
+        gain = q.get('ehp_pct') or 0
+        if gain >= .5:
+            rows.append(dict(base, key=k, do_now=not fit, ladder='+ %s (%s)' % ((names or ['Small passives'])[0], where), upgrade='%s in %s (%s)' % (' and '.join(names + (['%d small passive%s' % (extra, '' if extra == 1 else 's')] if extra else [])), where, pts(len(take))), detail='%+.1f%% EHP while weapon set %d is out: %s.' % (gain, n, '; '.join(dict.fromkeys(t for i in take for t in node(i).get('stats') or []))[:260]), why=why + (' This is the safe use of them, instead of %s.' % rows[-1]['upgrade'].split(' in weapon')[0] if fit else ''), tradeoff=trade, evidence='PoB-measured with weapon set %d out' % n))
+    if not fit and not take: SETSAY.append('Weapon set %d (%s) has %s open: it holds fewer passives than your largest set. Nothing in reach measured better, so pick what helps %s.' % (n, ', '.join(only[:2]), pts(room), only[0]))
+for n in SETNUMS:
+    if n != MS: other_set(n)
 
 # trade links: made by poe2brain's trade module, checked here so a stat it does not know is left out instead of stopping the run
 def link(l):
@@ -772,6 +909,7 @@ q = (H.get('prep') or {}).get('quest_keys_unread')
 if q: find.append('Path of Building could not read %d quest choice%s in your code, so their bonuses are missing here.' % (len(q), '' if len(q) == 1 else 's'))
 dr = H.get('dropped') or {}
 if dr.get('dropped') and not dr.get('added') and dr.get('note'): find.append('Path of Building drops %d of your passives when it loads the code, so the real numbers are a little higher.' % len(dr.get('dropped') or []))
+find += SETSAY
 find.append('The app chose these by measuring them. It does not know how you play or what top players take, so read the trade-offs. Claude can review the result if you want a second opinion.')
 for o in rows:   # plans.py: what has to be in a plan with it, and what is no part of one (charms and flasks PoB cannot score)
     if META[o['key']].get('with'): o['needs'] = META[o['key']]['with']

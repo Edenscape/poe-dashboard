@@ -204,7 +204,7 @@ for rk, row in enumerate(plan.get('rows') or [], 1):
         if v is not None: u = {'gem': [gems.index(o) - 1, n], 'r': [v, 0, 0]}
     elif e and e.get('slot'):
         r = rel(run(['--equip-slot', e['slot'], '--item-text', e['item']] if e.get('item') else ['--edit-slot', e['slot']] + sum((['--remove-mod', a, '--add-mod', b] for a, b in e.get('replace') or []), []))); u = r and {'slot': e['slot'], 'r': r}
-    elif e and e.get('alloc'):
+    elif e and e.get('alloc') and not e.get('other_set'):   # passives of a weapon set the main skill does not use change nothing here
         more = beyond(e['alloc'], e.get('dealloc'))
         r = rel(run(sum((['--dealloc-node', str(n)] for n in e.get('dealloc') or []), []) + sum((['--alloc-node', str(n)] for n in e['alloc']), []) + (['--edit-slot', spot] + sum((['--add-mod', l] for l in more), []) if more and spot else [])
                     + (['--gem-edit', json.dumps({'skill_group': int(A.group), 'gem': e['gem_swap'][0], 'op': 'replace_support', 'support': e['gem_swap'][1]})] if e.get('gem_swap') else []))); u = r and dict({'add': e['alloc'], 'drop': e.get('dealloc') or [], 'r': r}, **({'gem': [gems.index(e['gem_swap'][0]) - 1, e['gem_swap'][1]]} if e.get('gem_swap') and e['gem_swap'][0] in gems else {}))

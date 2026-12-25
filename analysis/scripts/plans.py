@@ -16,7 +16,7 @@ def candidates(plan):
     for i, r in enumerate(plan.get('rows') or [], 1):
         k = r.get('key')
         if k not in ent or r.get('cost') in OFF or r.get('plans') is False: continue
-        out[k] = dict(e=ent[k], rank=i, cost=float(r.get('cap') or r.get('price') or 0), needs=[n for n in r.get('needs') or []], slot=ent[k].get('slot') or '')
+        out[k] = dict(e=ent[k], now=bool(r.get('do_now')), rank=i, cost=float(r.get('cap') or r.get('price') or 0), needs=[n for n in r.get('needs') or []], slot=ent[k].get('slot') or '')
     return {k: c for k, c in out.items() if all(n in out for n in c['needs'])}
 
 def closure(C, k, seen=()):
@@ -93,8 +93,9 @@ def build(plan, base, alone, measure, legal, levels, budget, room=9):
     C = candidates(plan)
     if not C: return None
     need = [k for k in C if C[k]['needs']]; got = dict(zip(need, measure([closure(C, k) for k in need]))) if need else {}
-    V, bad = {}, set()
-    for k in C:   # a change that needs others is worth what it adds on top of them
+    side = [k for k in C if C[k]['e'].get('other_set')]   # passives for a weapon set the main skill does not use: free, and in every plan
+    V, bad = {}, set(side)
+    for k in (k for k in C if k not in side):   # a change that needs others is worth what it adds on top of them
         if k in got:
             r = got[k]
             if any(x is None for x in r) or r[-1].get('breaks'): bad.add(k); continue
@@ -124,6 +125,11 @@ def build(plan, base, alone, measure, legal, levels, budget, room=9):
         ks, R = done; steps, prev = [], base; pc = lambda n, x: round((n / x - 1) * 100, 1)
         for k, r in zip(ks, R):
             steps.append({'rank': C[k]['rank'], 'key': k, 'dps': pc(r['sus'], prev['sus']), 'ehp': pc(r['ehp'], prev['ehp']), 'sus': r['sus'], 'ehp_n': r['ehp']}); prev = r
+        at = next((n for n, x in enumerate(ks) if C[x]['cost'] > 0 or C[x]['e'].get('points_from') == 'levels'), len(ks))   # with what costs nothing, before the first thing that does
+        for k in side:
+            if not C[k]['now'] or not legal(ks + [y['key'] for y in steps if y['key'] in side] + [k]): continue
+            was = steps[at - 1] if at else {'sus': base['sus'], 'ehp_n': base['ehp']}
+            steps.insert(at, {'rank': C[k]['rank'], 'key': k, 'dps': 0.0, 'ehp': 0.0, 'sus': was['sus'], 'ehp_n': was['ehp_n']}); at += 1
         out.append({'id': g, 'name': name, 'steps': steps, 'sus': prev['sus'], 'ehp': prev['ehp'], 'phys': prev.get('phys'), 'dps_pct': pc(prev['sus'], base['sus']), 'ehp_pct': pc(prev['ehp'], base['ehp']), 'cost': round(sum(C[k]['cost'] for k in ks), 2)})
     if not out: return None
     mine = {c['key'] for c in plan.get('steps', [])}; like = lambda p: len(mine & {s['key'] for s in p['steps']}) / max(1, len(mine | {s['key'] for s in p['steps']}))

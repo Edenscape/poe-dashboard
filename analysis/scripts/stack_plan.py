@@ -11,6 +11,7 @@ plan.json:
  "alone": [   # measured one at a time on the unchanged build (options, alternatives, skips)
    {"key": "acceleration", "alloc": [ ... ]},
    {"key": "respec", "alloc": [630], "dealloc": [63064]},
+   {"key": "set1", "set": 1, "alloc": [2222]},                                         # passives for weapon set 1 only (2 or 3 the same)
    {"key": "belt_mana", "slot": "Belt", "replace": [["12 to 18 Physical Thorns damage", "15% of Damage is taken from Mana before Life"]]}]}
 
 Writes, for "base", every step (cumulative) and every alone entry: sheet DPS, sustainable DPS and EHP, physical max hit,
@@ -23,12 +24,16 @@ with "points_free_why". Otherwise the run stops before measuring. "points" in th
 With "rows" and "budget" (the divines) in plan.json, plans.py also puts the rows together as a damage, a balanced and a survival plan and
 measures those stacked: "plans" in the output. A row that only works after another says "needs": ["its key"].
 "item": "<Path of Building item text>" beside "slot" (in place of "replace") measures a whole other item there.
+"set": n puts the alloc nodes in weapon set n. They cost nothing while that set holds fewer passives than the largest set, and
+otherwise need a source like any other passive (see wsets.py for how the game counts). To measure a change to a set the main
+skill does not use, give a build with that set out (wsets.show_set) and a "skill_group" used in it.
 Gem swaps take the new gem's XML from another group in the build that already uses it; otherwise give
 "gem_xml": "<Gem .../>" in the step.
 """
 import argparse, html, json, os, re, subprocess, sys, time
 import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
 from fresh import exe, load_path, tmp
+import wsets
 from memo import Memo, build_id
 import bench
 from progress import Job
@@ -97,15 +102,16 @@ TP = Tree(a.tree) if a.tree else None; TEXT = skill_text(main_skill(X0, G))
 def apply(x, c):
     if c.get('gem_add'): x = gem_add(x, c['gem_add'], c['gem_xml'])
     if c.get('gem_swap'): x = gem_swap(x, *c['gem_swap'], c.get('gem_xml'))
-    if c.get('alloc') or c.get('dealloc'): x = nodes(x, c.get('alloc', []), c.get('dealloc', [])); x = fill(x, TP, G) if TP else x   # with what PoB drops or cannot read put back
+    if c.get('alloc') or c.get('dealloc'):
+        x = wsets.put(nodes(x, (), c.get('dealloc', [])), int(c['set']), c['alloc']) if c.get('set') and c.get('alloc') else nodes(x, c.get('alloc', []), c.get('dealloc', []))
+        x = fill(x, TP, G) if TP else x   # with what PoB drops or cannot read put back
     if c.get('item'): x = whole_item(x, c['slot'], c['item'])
     elif c.get('slot'): x = replace_lines(x, c['slot'], c['replace'])
     return x
 def cut(c):
-    if not (a.tree and c.get('dealloc')): return False
-    r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(here, 'treecheck.py'), a.xml, a.tree, 'x:' + ','.join(map(str, c['dealloc']))], capture_output=True, text=True, encoding='utf-8', errors='replace')
-    try: return any(v for t in json.loads(r.stdout)['tests'].values() for v in t.values())  # orphaned nodes per weapon set
-    except Exception: return True  # could not check: treat as cut
+    '''True when the change leaves a passive cut off from the class start: on the main tree or in any weapon set'''
+    if not (STATE and (c.get('dealloc') or c.get('set'))): return False
+    return bool(STATE.cuts(STATE.apply(c)[0]))
 MEMO = Memo(a.poe2)
 ROWS = 1 + len(plan.get('steps', [])) + len(plan.get('alone', [])); JOB = Job('stack', ROWS); SEEN = [0]
 KEEP = [k for k in os.environ.get('POE2BRAIN_AUDIT_KEEP', '').split(',') if k]
@@ -157,12 +163,13 @@ def breaks(r, base):
 lv = re.search(r'<Build [^>]*?level="(\d+)"', X0); LEVEL = int(lv.group(1)) if lv else None
 LEVEL_PTS = max(0, 100 - LEVEL) if LEVEL else 0
 spec_nodes = set(int(i) for i in (re.search(r'<Spec [^>]*? nodes="([^"]*)"', X0) or re.search(r'()', '')).group(1).split(',') if i)
-ASC = set()
+ASC = set(); STATE = None
 if a.tree:
     try:
         T = json.load(open(a.tree, encoding='utf-8'))
         ASC = {int(k) for k, n in T.get('nodes', {}).items() if str(k).isdigit() and (n.get('ascendancyName') or n.get('isAscendancyStart') or n.get('isFreeAllocate'))}
         NAMES = {int(k): n.get('name', '') for k, n in T.get('nodes', {}).items() if str(k).isdigit()}
+        STATE = wsets.State(X0, wsets.Tree(T['nodes'], X0))
     except Exception: NAMES = {}
 else: NAMES = {}
 WSET = {}
@@ -178,11 +185,23 @@ def pay(c, used):
     mv = {int(n): WSET[int(n)] for n in c.get('alloc', []) if int(n) in WSET}
     al = [n for n in c.get('alloc', []) if int(n) not in spec_nodes or int(n) in mv]; de = [n for n in c.get('dealloc', []) if int(n) in spec_nodes]
     if not al and not de: return None, None
+    # points as the game counts them: the main tree plus the weapon set with the most passives (wsets.py)
+    over = 0
+    if STATE:
+        was = used.get('state') or STATE; now, bad = was.apply(c); used['state'] = now; over = now.pool() - was.pool()
+        if bad: return '%s: %s' % (c['key'], bad), None
+    elif c.get('set'): return '%s changes a weapon set: give --tree so its points can be checked' % c['key'], None
     rec = {'alloc': al, 'dealloc': de, 'drop_names': [NAMES.get(int(n), str(n)) for n in de]}
     if mv: rec['move'] = {str(n): k for n, k in mv.items()}; rec['move_names'] = [NAMES.get(n, str(n)) for n in mv]
     for pool in ('main', 'asc'):
         inp = (lambda n: int(n) in ASC) if pool == 'asc' else (lambda n: int(n) not in ASC)
         need = len([n for n in al if inp(n)]) - len([n for n in de if inp(n)])
+        if pool == 'main' and c.get('set'):
+            rec['set'] = int(c['set']); room = max(0, need - max(0, over)); need = over
+            opens = {str(n): now.room(n) - was.room(n) for n in (1, 2, 3) if n != rec['set'] and now.room(n) > was.room(n)}
+            if opens: rec['opens'] = opens   # points the other sets get to use
+            if room: rec['from_set'] = room   # points that weapon set had open, because another set holds more
+        elif pool == 'main' and STATE: need = max(need, over)   # a passive dropped from a smaller weapon set pays for nothing on the main tree
         if need <= 0: continue
         if pool == 'asc': return '%s takes %d more ascendancy point(s) than it gives up: drop ascendancy nodes for it (dealloc)' % (c['key'], need), rec
         src = c.get('points_from')
@@ -252,6 +271,14 @@ if plan.get('rows') and float(plan.get('budget') or 0) > 0:
     SUPS = max(0, len(re.findall(r'<Gem ', grp_)) - 1)   # the supports the main skill has now (not every code says which gems are supports)
     def legal(ks):
         """the passives of the whole plan still hang together, checked on the tree it ends with"""
+        if STATE and any(STATE.ws.values()):   # with weapon sets: each set hangs from the main tree and itself, and what goes in a set is paid for (wsets.py)
+            st = STATE
+            for k in ks:
+                if not (ENT[k].get('alloc') or ENT[k].get('dealloc')): continue
+                now, bad = st.apply(ENT[k])
+                if bad or ENT[k].get('set') and now.pool() > st.pool(): return False
+                st = now
+            return not STATE.cuts(st)
         gone, new = ({int(n) for k in ks for n in ENT[k].get(w) or []} for w in ('dealloc', 'alloc'))
         if gone and cut({'dealloc': sorted(gone)}): return False
         if not TP or not new: return True
