@@ -65,7 +65,15 @@ def choose(C, V, goal, budget, levels, banned=(), slack=0.0, room=9):
         if (not c['e'].get('gem_add') or sum(1 for h in have if C[h]['e'].get('gem_add')) < room) and money + c['cost'] <= budget + 1e-9 and lv + pts(k) <= levels and not any(clash(c, C[h]) for h in have): go(i + 1, have + [k], money + c['cost'], lv + pts(k), d + V[k][0], e + V[k][1], val + worth(k))
         go(i + 1, have, money, lv, d, e, val)
     go(0, [], 0.0, 0, 0.0, 0.0, 0.0)
-    return order(C, V, best[1], worth)
+    # what is left of the budget goes to the next best ideas: the search above only weighs the strongest ones against each other
+    ks = best[1]; tot = lambda i: sum(V[k][i] for k in ks)
+    for k in sorted((k for k in want if k not in ks), key=lambda k: -worth(k)):
+        new = [x for x in closure(C, k) if x not in ks]
+        if any(x in banned or x not in V or any(clash(C[x], C[h]) for h in ks) for x in new) or sum(worth(x) for x in new) <= .004: continue
+        if sum(C[x]['cost'] for x in ks + new) > budget + 1e-9 or sum(pts(x) for x in ks + new) > levels or sum(1 for x in ks + new if C[x]['e'].get('gem_add')) > room: continue
+        if (fd is not None and tot(0) + sum(V[x][0] for x in new) < fd + slack) or (fe is not None and tot(1) + sum(V[x][1] for x in new) < fe + slack): continue
+        ks = ks + new
+    return order(C, V, ks, worth)
 
 def order(C, V, keys, worth):
     """what costs nothing first, then the most gain per divine, and never a change before what it needs"""
