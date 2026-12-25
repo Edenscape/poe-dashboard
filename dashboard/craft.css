@@ -389,6 +389,7 @@
 .cr .b-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
 .cr .b-flag{font-size:var(--fs-13, 13px)}
 .cr .drop p .pill{justify-self:auto}
+.cr .drop.slow{display:flex;flex-wrap:wrap}.cr .drop.slow .d-main{flex:1 1 280px}@media (max-width:560px){.cr .drop.slow .d-main{flex-basis:100%}}
 /* step by step: paste first, by hand as a fallback */
 .trk-pastebox textarea { width: 100%; box-sizing: border-box; }
 .trk-pastebox .note { margin: 4px 0 8px; }

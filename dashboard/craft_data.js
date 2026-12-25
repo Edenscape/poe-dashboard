@@ -1,5 +1,5 @@
 /* The crafting advisor's big tables, kept apart so craft_engine.js and craft_app.js each fit the 256 KB the live dashboard can store.
-   Written by local/tools (weights.py, implicits.py, worn.py); only EXAMPLE_SPECS and MARKUP are edited by hand. Loads before both. */
+   Written by local/tools (weights.py, implicits.py, worn.py); only EXAMPLE_SPECS, MARKUP and priceKit are edited by hand. Loads before both. */
 (function (root) {
   'use strict';
   /* Roll weights, from craftofexile.com: the game ships only whether a mod can roll. Written by local/tools/weights.py, which
@@ -20,6 +20,8 @@
   <h1>Crafting</h1>
   <div class="meta"><button class="btn small quiet" id="btn-shop" type="button">Bases to buy</button><button class="btn small quiet" id="btn-sort" type="button">Sort drops</button><span id="meta"></span></div>
 </header>
+
+<section class="panel" id="p-slow" hidden></section>
 
 <section class="panel" id="p-sort" hidden>
   <header><h2>Sort drops</h2><span class="row"><button class="btn small quiet" id="sort-again" type="button">Check again</button><button class="btn small quiet" id="sort-clear" type="button">Clear list</button><button class="btn small" id="sort-done" type="button">Done</button></span></header>
@@ -219,6 +221,68 @@ Item Level: 82
 +42% to Fire Resistance
 Unrevealed Prefix Modifier (desecrated)
 `;
-  const data = { WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP };
+  /** The player's own prices: what they teach the estimates, and which of his listings sit too long. Kept here for room; craft_app.js
+      hands in what it needs (h). A price in S.book: { s, t, d, at, lg, src, raw, est, name }, and for a listing of his own (copied with its
+      price on it): since (at this price from), seen (last copied, so not sold by then), past [{ d, days }] (dearer prices it did not sell
+      at), next (ask again from), quiet (do not ask). */
+  const priceKit = h => {
+    const DAY = 864e5, HOUR = 36e5, SLOW = 4 * DAY, W = { sold: 3, listing: 1 }, now = () => Date.now(), clamp = x => Math.log(Math.min(20, Math.max(0.05, x)));
+    /** Days it is known to have sat at its price without selling. Only a later copy or "Not sold yet" shows that: it may have sold since. */
+    const held = b => (b.src === 'listing' && b.since && b.seen > b.since ? (b.seen - b.since) / DAY : 0), stuck = b => held(b) >= 1;
+    const days = n => (n < 1 ? 'under a day' : Math.round(n) === 1 ? '1 day' : Math.round(n) + ' days');
+    /** How far the player's own prices sit from the bare estimate, for one kind of item. A sale says most, a listing least (and is an asking
+        price, so it is read a little lower). Prices of other kinds of item count for a quarter. A price nothing sold at is not a value but
+        a ceiling: it never lifts the estimates, and pulls them down when they are above it, more so the longer it sat. */
+    function shift(kind) {
+      const own = [0, 0], all = [0, 0], caps = [];
+      for (const b of h.mine(30 * DAY)) {
+        if (b.t.length < 2 && !b.raw) continue; const r = h.rawOf(b); if (!(r > 0)) continue; const mineK = h.kind(b.s) === kind, to = mineK ? own : all;
+        if (!stuck(b)) { const w = W[b.src] || 1.5; to[0] += w * clamp(b.d * (b.src === 'listing' ? 0.85 : 1) / r); to[1] += w; }
+        for (const p of [...(b.past || []), ...(stuck(b) ? [{ d: b.d, days: held(b) }] : [])]) caps.push({ mineK, w: 1.5 * Math.min(1, p.days / 2), x: clamp(p.d * Math.max(0.6, 0.85 - 0.04 * p.days) / r) });
+      }
+      const sum = () => (own[0] + 2 * (all[1] ? all[0] / (all[1] + 3) : 0)) / (own[1] + 2);   // nothing known of this kind: lean toward what the others say, never all the way. One sale moves it about 60% of the way, three 80%
+      const s0 = sum(); for (const c of caps) if (c.x < s0) { const to = c.mineK ? own : all; to[0] += c.w * c.x; to[1] += c.w; }
+      return Math.exp(sum());
+    }
+    const name3 = b => [b.name, b.lg].join('|'), near = (a, b) => Math.abs(a / b - 1) < 0.03;
+    /** Put a price in the book. b is new; a listing of the same item before it becomes its history. Returns what happened to the price. */
+    function add(b, his) {
+      const t = now(), prev = h.book().find(x => x.src === 'listing' && name3(x) === name3(b) && h.key(x.s, x.t) === h.key(b.s, b.t)); let how = 'new';
+      if (prev) {
+        const days = (t - (prev.since || t)) / DAY, was = prev.past || [], fell = days * DAY >= HOUR ? [...was, { d: prev.d, days }] : was;   // changed within the hour: a typing mistake, not a price that failed
+        if (b.src === 'sold') b.past = (b.d < prev.d * 0.97 ? fell : was).filter(p => p.d > b.d);
+        else if (his) {
+          b.est = prev.est; b.since = t;
+          if (near(b.d, prev.d) && prev.since) { how = 'same'; b.since = prev.since; b.past = was; b.quiet = prev.quiet; if (t - b.since >= SLOW) b.next = t + 2 * DAY; }
+          else if (b.d < prev.d) { how = 'down'; b.past = fell; b.from = prev.d; }
+          else b.past = was.filter(p => p.d > b.d);
+        }
+      } else if (his) b.since = t;
+      if (his) { b.seen = t; h.book().forEach(x => { if (x.src === 'listing' && name3(x) === name3(b)) x.quiet = true; }); }   // worked on since: the item as it was is not for sale any more
+      h.set([b, ...h.book().filter(x => !(x === prev || x.name === b.name && x.src === b.src && h.key(x.s, x.t) === h.key(b.s, b.t)))].filter(x => t - x.at < 30 * DAY).slice(0, 150));
+      return how;
+    }
+    /** A lower price to try, in divines: between a fifth and a half off, leaning on the estimate. 0: not worth a place in the tab. */
+    function tryAt(b) {
+      const est = h.rawOf(b) * shift(h.kind(b.s)), c = h.cpd(), v = Math.min(0.8 * b.d, Math.max(0.5 * b.d, Math.sqrt(0.8 * b.d * Math.max(est, 1e-6))));
+      const r = v >= 0.95 ? (v >= 10 ? Math.floor(v) : Math.max(1, Math.floor(v * 2) / 2)) : Math.floor(v * c) / c; return r * c < 1 ? 0 : r;
+    }
+    const tryTxt = b => { const v = tryAt(b); return v ? `Try about ${h.nice(v)}.` : 'Not worth its place in the tab: vendor it.'; };
+    const say = (b, how) => (how === 'same' ? (held(b) * DAY >= SLOW ? { title: 'Still there: ' + b.name, text: `${days(held(b))} at ${h.divTxt(b.d)}. ${tryTxt(b)}`, kind: 'warn' } : { title: 'Price noted: ' + b.name, text: `Still ${h.divTxt(b.d)}${stuck(b) ? `, ${days(held(b))} now, so it no longer lifts the estimates` : ''}.` })
+      : how === 'down' ? { title: 'Price noted: ' + b.name, text: `Down from ${h.divTxt(b.from)} to ${h.divTxt(b.d)}.${(b.past || []).some(p => p.d === b.from) ? ` It did not sell at ${h.divTxt(b.from)}, so items like it are taken to be worth less than that.` : ''}` } : null);
+    const slow = () => h.mine(30 * DAY).filter(b => b.src === 'listing' && b.since && !b.quiet && now() - b.since >= SLOW && now() >= (b.next || 0)).sort((a, b) => b.d - a.d);
+    const slowHtml = () => { const L = slow(); return !L.length ? '' : `<header><h2>Sold yet?</h2></header>${L.slice(0, 3).map(b => `<div class="drop slow"><div class="d-main"><b>${h.esc(b.name)}</b><p class="note">Listed at ${h.divTxt(b.d)} ${days((now() - b.since) / DAY)} ago. If it is still there: ${tryTxt(b).replace(/^./, x => x.toLowerCase())}</p></div>${[['sold', 'Sold'], ['still', 'Not yet'], ['quiet', 'Not for sale']].map(([k, w]) => `<button class="btn small${k === 'sold' ? '' : ' quiet'}" type="button" data-slow="${k}" data-at="${b.at}">${w}</button>`).join('')}</div>`).join('')}${L.length > 3 ? `<p class="note">${L.length - 3} more after these.</p>` : ''}`; };
+    function answer(at, what) {
+      const b = h.book().find(x => String(x.at) === at); if (!b) return;
+      if (what === 'sold') add({ s: b.s, t: b.t, d: b.d, at: now(), lg: b.lg, src: 'sold', raw: b.raw, est: b.est, name: b.name });
+      else if (what === 'still') { b.seen = now(); b.next = now() + 2 * DAY; } else b.quiet = true;
+    }
+    function bookHtml(L) {
+      const how = b => (b.src === 'sold' ? 'sold' : b.src === 'listing' ? 'listed' + (stuck(b) ? `, not sold in ${days(held(b))}` : '') : 'typed') + ((b.past || []).length ? `, not at ${b.past.map(p => h.divTxt(p.d)).join(' or ')}` : ''), miss = L.filter(b => b.est > 0 && !stuck(b)).map(b => Math.abs(Math.log(b.d / b.est))), off = miss.length >= 4 ? Math.exp(h.median(miss)) : 0;
+      return `<p class="note">Every price here corrects the estimates for that kind of item: a sale counts most, a listing least. A price that does not sell never raises them, and lowers them if they are above it. They count for 30 days.${off ? ` So far the estimates are typically out by <b class="num">${off.toFixed(1)}×</b>, over ${miss.length} prices.` : ''}</p>` + (L.length ? `<div class="scroll"><table><tbody>${L.map(b => `<tr><td>${b.name ? `<b>${h.esc(b.name)}</b><br>` : ''}${h.esc(String(b.s).replace(/_/g, ' '))}: ${b.t.map(t => h.esc(h.fam(t.fam)) + ' T' + t.maxTier + (t.maxTier > 1 && !b.src ? '+' : '')).join(', ')}</td><td class="num">${h.divTxt(b.d)}</td><td class="note">${how(b)}${b.est > 0 ? `, estimate was ${h.divTxt(b.est)}` : ''}</td><td class="note">${h.day(b.at)}</td><td><button class="btn small quiet" type="button" data-bookdel="${b.at}" aria-label="Forget this price">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn small quiet" type="button" data-bookdel="all">Forget all</button>` : '');
+    }
+    return { shift, add, say, slowHtml, answer, bookHtml, stuck };
+  };
+  const data = { WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit };
   if (typeof module !== 'undefined' && module.exports) module.exports = data; else root.PoE2CraftData = data;
 })(typeof self !== 'undefined' ? self : this);

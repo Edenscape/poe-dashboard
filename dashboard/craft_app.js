@@ -17,7 +17,7 @@ window.craftMount = function (ROOT, API) {
   ROOT.addEventListener('error', e => { const x = e.target && e.target.closest && e.target.closest('.ico'); if (x) (x.parentNode.closest && x.parentNode.closest('svg.ico') || x).remove(); }, true);   // offline: the words carry it alone
   const NUM = n => (n == null || isNaN(n)) ? null : +n;
 
-  const { EXAMPLE_SPECS, EXAMPLES } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
+  const { EXAMPLE_SPECS, EXAMPLES, priceKit } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
   let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null;
   let PLAN_EV = null, RR_PAYS = null, RR_FILL = null;   // what the best plan, and the best single reroll, earn on average: the two boxes have to agree on what to do
   const GROUP_LOADS = new Map();
@@ -699,31 +699,25 @@ window.craftMount = function (ROOT, API) {
     for (const t of list) { const r = ENG.resolveTarget(slug, t.fam, t.maxTier); let best = null; for (const id of r.ids) for (const m of g.byId.get(id) || []) if (!best || m.tier > best.tier) best = m; if (best) mods.push({ m: best }); }
     return { slug, base: base || [...g.bases.values()][0], ilvl: ilvl || 82, rarity: 'rare', mods };
   }
-  /** How far the player's own prices sit from the bare estimate, for one kind of item. A sale says most, a listing least (and is
-      an asking price, so it is read a little lower). Prices of other kinds of item count for a quarter. */
-  const PRICE_W = { sold: 3, listing: 1 };
   const rawOf = b => (b.raw > 0 ? b.raw : rawWorth(asItem(b.s, b.t)));
-  function priceShift(kind) {
-    let own = 0, ownW = 0, all = 0, allW = 0;
-    for (const b of mine(30 * DAY)) {
-      if (b.t.length < 2 && !b.raw) continue; const r = rawOf(b); if (!(r > 0)) continue;
-      const w = PRICE_W[b.src] || 1.5, x = Math.log(Math.min(20, Math.max(0.05, b.d * (b.src === 'listing' ? 0.85 : 1) / r)));
-      if (DEM.kind(b.s) === kind) { own += w * x; ownW += w; } else { all += w * x; allW += w; }
-    }
-    const rest = allW ? all / (allW + 3) : 0;   // nothing known of this kind: lean toward what the others say, never all the way
-    return Math.exp((own + 2 * rest) / (ownW + 2));   // one sale moves it about 60% of the way, three 80%
+  const PRICES = priceKit({ mine: a => mine(a), book: () => book(), set: L => { S.book = L; }, key: setKey, rawOf, kind: s => DEM.kind(s), cpd: () => CPD(), nice: d => rough(d * DIV()), divTxt: d => divTxt(d).replace(/\.0+(?= )/, ''), median: a => median(a), esc, fam: f => plainFam(f), day: a => dayTxt(a) }), priceShift = PRICES.shift;   // in craft_data.js
+  /** A price came in or went: what the page says about the item on it was worked out without it. Planned again at once when you are looking, else when you next do. */
+  let STALE = false, STALE_T = null;
+  function booked() {
+    persist(); renderBook(); if (!STATE) return; renderTriage(); renderIdeas(); queueReroll();
+    STALE = !TRK && !IS_EX; clearTimeout(STALE_T); if (STALE && document.hasFocus()) STALE_T = setTimeout(replan, 900);
   }
+  const replan = () => { if (STALE && STATE && !TRK) { AUTO_RUN = true; refreshAll(false); } };
   /** Keep a price for an item the player sold or saw listed. Returns { msg } or { err }. */
-  async function logPrice(text, txt, src) {
+  async function logPrice(text, txt, src, his) {
     const d = typeof txt === 'number' ? txt : parseAmt(txt); if (!(d > 0)) return { err: 'Type a price first.' };
     const slug = ENG.detectSlug(text); if (!slug || /^Rarity:\s*(Unique|Normal|Magic)/mi.test(text)) return { err: 'Only rare items teach the estimates anything.' };
     if (!ENG.G[slug].loaded) await ensureGroup(slug);
     const info = ENG.parseItem(text), st = info && info.slug ? ENG.stateFromInfo(info) : null, raw = st ? rawWorth(st) : 0; if (!(raw > 0)) return { err: 'It has no mods buyers look for, so there is nothing to learn from it.' };
     const kind = DEM.kind(slug), t = st.mods.filter(x => x.m && !ENG.isUnrevealed(x) && modValue(st, x.m).v > 0).map(x => ({ fam: x.m.fam, maxTier: x.m.tier })), guess = raw * priceShift(kind);
     const name = [info.name, info.base && info.base.n].filter(Boolean).join(', ');
-    S.book = book().filter(b => !(b.name === name && b.src === src && setKey(b.s, b.t) === setKey(slug, t)));
-    S.book.unshift({ s: slug, t, d, at: Date.now(), lg: BUNDLE.prices.league, src, raw, est: guess, name }); S.book = S.book.filter(b => Date.now() - b.at < 30 * DAY).slice(0, 150);
-    persist(); renderBook(); if (STATE && DEM.kind(STATE.slug) === kind) { renderTriage(); renderIdeas(); queueReroll(); }
+    const b = { s: slug, t, d, at: Date.now(), lg: BUNDLE.prices.league, src, raw, est: guess, name }, how = PRICES.add(b, his); booked();
+    const told = PRICES.say(b, how); if (told) return told;
     return { msg: `${src === 'sold' ? 'Sold' : 'Listed'} at ${divTxt(d)}. I had it at ${estTxt(guess * DIV())}. Estimates for ${kind === 'attack' || kind === 'caster' ? kind + ' weapons' : 'items like it'} now follow.`, name, d, guess };
   }
   /** The price a seller put on it, when the copied text carries one ("Note: ~price 5 divine"). */
@@ -760,7 +754,7 @@ window.craftMount = function (ROOT, API) {
   const gambleWord = (ex, p) => (p < LONG_SHOT ? 'Long shot' : ex / DIV() * CPD() <= CHEAP_C ? 'Cheap gamble' : 'Gamble');
   /** Mods on the pricier side of the player's own checks count for more, once there are at least four to go on. */
   function learned() {
-    const kind = DEM.kind(STATE.slug), L = mine(30 * DAY).filter(b => DEM.kind(b.s) === kind); if (L.length < 4) return () => 1;
+    const kind = DEM.kind(STATE.slug), L = mine(30 * DAY).filter(b => DEM.kind(b.s) === kind && !PRICES.stuck(b)); if (L.length < 4) return () => 1;
     const med = Math.log(median(L.map(b => b.d)));
     return fam => { const x = L.filter(b => b.t.some(t => t.fam === fam)); if (!x.length) return 1; const m = x.reduce((s, b) => s + Math.log(b.d) - med, 0) / x.length; return Math.min(1.7, Math.max(0.6, Math.exp(0.5 * m * x.length / (x.length + 2)))); };
   }
@@ -768,8 +762,8 @@ window.craftMount = function (ROOT, API) {
   function renderBook() {
     const v = $('#book-view'); if (!v) return; const L = book().filter(b => b.lg === BUNDLE.prices.league);
     $('#book-n').textContent = L.length ? L.length + ' remembered' : 'fills up as you type prices in';
-    const how = b => (b.src === 'sold' ? 'sold' : b.src === 'listing' ? 'listed' : 'typed'), miss = L.filter(b => b.est > 0).map(b => Math.abs(Math.log(b.d / b.est))), off = miss.length >= 4 ? Math.exp(median(miss)) : 0;
-    v.innerHTML = `<p class="note">Every price here corrects the estimates for that kind of item: a sale counts most, a listing least. They count for 30 days.${off ? ` So far the estimates are typically out by <b class="num">${off.toFixed(1)}×</b>, over ${miss.length} prices.` : ''}</p>` + (L.length ? `<div class="scroll"><table><tbody>${L.map(b => `<tr><td>${b.name ? `<b>${esc(b.name)}</b><br>` : ''}${esc(String(b.s).replace(/_/g, ' '))}: ${b.t.map(t => esc(plainFam(t.fam)) + ' T' + t.maxTier + (t.maxTier > 1 && !b.src ? '+' : '')).join(', ')}</td><td class="num">${divTxt(b.d)}</td><td class="note">${how(b)}${b.est > 0 ? `, estimate was ${divTxt(b.est)}` : ''}</td><td class="note">${dayTxt(b.at)}</td><td><button class="btn small quiet" type="button" data-bookdel="${b.at}" aria-label="Forget this price">✕</button></td></tr>`).join('')}</tbody></table></div><button class="btn small quiet" type="button" data-bookdel="all">Forget all</button>` : '');
+    v.innerHTML = PRICES.bookHtml(L);
+    const w = $('#p-slow'), x = PRICES.slowHtml(); w.innerHTML = x; w.hidden = !x;
   }
   const plainFam = fam => ENG.anyOf(fam) ? ENG.anyOf(fam).map(f => f.replace('Resistance', '').toLowerCase()).join(' / ') + ' resistance' : fam.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^Increased |^Base /, '').toLowerCase();
 
@@ -1048,7 +1042,7 @@ window.craftMount = function (ROOT, API) {
   /** Put a copied item in Your item, as if it was pasted there, and wait for its answer. */
   async function takeItem(text) {
     const box = $('#item-text');
-    if (text.trim() !== box.value.trim() || !STATE || !PLAN_VERDICT) {
+    if (text.trim() !== box.value.trim() || !STATE || !PLAN_VERDICT || STALE) {
       box.value = text; IS_EX = false; S.goal = 'any'; S.targets = S.targets || []; TRK = null; AUTO_FILL = true; PLAN_FIRST = true; renderTrack();
       try { await refreshAll(false); } finally { PLAN_FIRST = false; } persist();
     }
@@ -1065,7 +1059,7 @@ window.craftMount = function (ROOT, API) {
   ROOT.__crClip = async (text, say) => {
     for (let i = 0; i < 100 && !(ENG && CHARS && DEM); i++) await new Promise(r => setTimeout(r, 100)); if (!ENG || !DEM) return null;
     const ask = notePrice(text), first = (/^Rarity:.*\r?\n(.+)/m.exec(text) || [])[1] || 'Item';
-    if (ask > 0) { const r = await logPrice(text, ask, 'listing'); return { title: r.err ? first : 'Price noted: ' + r.name, text: r.err || r.msg, kind: '' }; }
+    if (ask > 0) { const r = await logPrice(text, ask, 'listing', true); return r.title ? r : { title: r.err ? first : 'Price noted: ' + r.name, text: r.err || r.msg, kind: '' }; }
     if (!ENG.detectSlug(text) && !/^Rarity:\s*Unique/mi.test(text)) return null;   // currency, maps, gems: nothing to say
     if (TRK && STATE && trkSame(text)) return trackItem(text);
     try { const s = ENG.detectSlug(text); if (s && !ENG.G[s].loaded) await ensureGroup(s); if (s) moveDone(text); } catch (e) { console.error(e); }
@@ -1883,7 +1877,7 @@ window.craftMount = function (ROOT, API) {
   /** Re-read the pasted item. The item type's mod pool is fetched first when it has not been loaded yet. */
   let AUTO_FILL = false;
   async function refreshAll(keepResult) {
-    const seq = ++refreshSeq;
+    const seq = ++refreshSeq; STALE = false;
     const slug = ENG.detectSlug($('#item-text').value || '');
     if (slug && !ENG.G[slug].loaded) {
       $('#item-view').innerHTML = '<p class="note" role="status">Loading mod data for this item type…</p>';
@@ -2005,7 +1999,9 @@ window.craftMount = function (ROOT, API) {
     for (const id of ['#e-budget', '#e-chaos', '#e-rate']) $(id).addEventListener('change', queueIdeas);
     $('#e-value').addEventListener('change', () => { const o = IDEAS && IDEAS.ideas.find(ideaOn); remember(S.targets, $('#e-value').value); if (o) { o.price = $('#e-value').value.trim(); o.at = null; } renderIdeas(); });
     $('#e-cur').addEventListener('change', () => { if (!(TRK && TRK.log.length)) remember(likeThis(), $('#e-cur').value); });
-    $('#book-view').addEventListener('click', e => { const b = e.target.closest('[data-bookdel]'); if (!b) return; S.book = b.dataset.bookdel === 'all' ? [] : book().filter(x => String(x.at) !== b.dataset.bookdel); persist(); renderBook(); renderIdeas(); });
+    $('#book-view').addEventListener('click', e => { const b = e.target.closest('[data-bookdel]'); if (!b) return; S.book = b.dataset.bookdel === 'all' ? [] : book().filter(x => String(x.at) !== b.dataset.bookdel); booked(); });
+    $('#p-slow').addEventListener('click', e => { const b = e.target.closest('[data-slow]'); if (b) { PRICES.answer(b.dataset.at, b.dataset.slow); booked(); } });
+    window.addEventListener('focus', () => { if (DEM && BUNDLE) { renderBook(); replan(); } });
     for (const id of ['#e-cur', '#e-value', '#e-budget', '#e-salv', '#e-chaos', '#e-rate', '#e-rank']) $(id).addEventListener('change', replan);
     $('#price-filter').addEventListener('input', () => renderPrices());
     $('#results').addEventListener('click', async e => {
