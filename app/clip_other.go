@@ -21,6 +21,8 @@ func clipText() string {
 	return string(b)
 }
 
+func markCopy() {}
+
 func showToast(t toast) {
 	if p := os.Getenv("POE2_DASHBOARD_CLIP"); p != "" {
 		t = t.clean()

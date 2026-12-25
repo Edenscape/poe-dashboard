@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 PY=$(command -v python3 || command -v python)
 "$PY" ../local/build_download.py
-for m in github.com/jchv/go-webview2 github.com/jchv/go-winloader golang.org/x/sys; do
+for m in github.com/jchv/go-webview2 github.com/jchv/go-winloader golang.org/x/sys golang.org/x/image golang.org/x/text; do
   go mod download "$m"; echo "== $m"; cat "$(go list -m -f '{{.Dir}}' "$m")"/LICENSE*; echo
 done > web/LICENSES.txt
 VER=$("$PY" -c "import json;print(json.load(open('web/app-version.json'))['version'])")

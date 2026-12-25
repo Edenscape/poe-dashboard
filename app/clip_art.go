@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image"
 	"image/png"
+	"math"
 	"regexp"
 	"sync"
 	"time"
@@ -65,37 +66,33 @@ func (a *artStore) all(urls []string, wait time.Duration) []image.Image {
 	return out
 }
 
-// artBits fits a picture in a square of n pixels on the box's own colour (0xRRGGBB): 32-bit rows from the top, blue first, as Windows draws them.
-func artBits(m image.Image, n int, bg uint32) []byte {
+// artFit fits a picture in a square of n pixels, each the average of what is under it, see-through parts included.
+func artFit(m image.Image, n int) *image.RGBA {
 	b := m.Bounds()
 	w, h := b.Dx(), b.Dy()
-	out := make([]byte, n*n*4)
-	back := [3]float64{float64(bg & 255), float64(bg >> 8 & 255), float64(bg >> 16 & 255)}
+	out := image.NewRGBA(image.Rect(0, 0, n, n))
 	scale := float64(max(w, h)) / float64(n)
 	ox, oy := (float64(n)*scale-float64(w))/2, (float64(n)*scale-float64(h))/2
 	for y := range n {
 		for x := range n {
-			// the average of the picture under this pixel, see-through parts included
 			var sum [4]float64
 			var k float64
-			for v := int(float64(y)*scale - oy); v < max(int(float64(y+1)*scale-oy), int(float64(y)*scale-oy)+1); v++ {
-				for u := int(float64(x)*scale - ox); u < max(int(float64(x+1)*scale-ox), int(float64(x)*scale-ox)+1); u++ {
+			for v := int(math.Floor(float64(y)*scale - oy)); v < max(int(math.Floor(float64(y+1)*scale-oy)), int(math.Floor(float64(y)*scale-oy))+1); v++ {
+				for u := int(math.Floor(float64(x)*scale - ox)); u < max(int(math.Floor(float64(x+1)*scale-ox)), int(math.Floor(float64(x)*scale-ox))+1); u++ {
 					k++
 					if u < 0 || v < 0 || u >= w || v >= h {
 						continue
 					}
 					r, g, bl, a := m.At(b.Min.X+u, b.Min.Y+v).RGBA()
-					sum[0] += float64(bl)
-					sum[1] += float64(g)
-					sum[2] += float64(r)
-					sum[3] += float64(a)
+					for i, c := range [4]uint32{r, g, bl, a} {
+						sum[i] += float64(c)
+					}
 				}
 			}
-			p := out[(y*n+x)*4:]
-			for c := range 3 {
-				p[c] = byte(min(255, sum[c]/k/257+back[c]*(1-sum[3]/k/65535)+0.5))
+			p := out.Pix[out.PixOffset(x, y):]
+			for i := range 4 {
+				p[i] = uint8(min(255, sum[i]/k/257+0.5))
 			}
-			p[3] = 255
 		}
 	}
 	return out

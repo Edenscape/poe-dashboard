@@ -73,6 +73,7 @@ func (c *clipWatch) run(stop chan struct{}, last uint32) {
 		if s := c.seq(); s != last {
 			last = s
 			if text := c.read(); isItem(text) {
+				markCopy()
 				c.add(strings.ReplaceAll(text, "\r\n", "\n"))
 			}
 		}
@@ -117,7 +118,7 @@ func (c *clipWatch) after(ctx context.Context, n int, wait time.Duration) any {
 	}
 }
 
-// The answer box: a small window over the game for a few seconds, that never takes the keyboard or the mouse (toast_windows.go).
+// The answer box: a small window beside the pointer for a few seconds, that never takes the keyboard or the mouse (drawn by clip_draw.go, shown by clip_windows.go).
 // Step is the one thing to use next on an item worth crafting, Add what goes with it (an omen), Pics the addresses of their pictures.
 type toast struct {
 	Title, Step, Add, Text, Kind string

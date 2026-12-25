@@ -47,8 +47,8 @@ jobs:
           Start-Sleep 1
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          foreach ($i in 1..12) {
-            $img = New-Object System.Drawing.Bitmap $b.Width, 200
+          foreach ($i in 1..24) {
+            $img = New-Object System.Drawing.Bitmap $b.Width, $b.Height
             [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size)
             $img.Save("$env:GITHUB_WORKSPACE\answer$i.png"); Start-Sleep -Milliseconds 700
           }

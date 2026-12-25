@@ -354,7 +354,7 @@ function clipDraw() {
   if (!el) { el = make('section', 'panel clipbar'); top.after(el); }
   const chk = (label, val, fn) => { const l = make('label', 'chk'), i = make('input'); i.type = 'checkbox'; i.checked = val; i.addEventListener('change', () => fn(i.checked)); l.append(i, make('span', null, label)); return l; };
   const row = make('div', 'row'); row.append(chk('Watch items I copy', CLIP.on, clipSet));
-  if (CLIP.on) row.append(chk('Show the answer over the game', CLIP.over, (v) => { CLIP.over = v; localStorage.setItem('poe2app.clip', JSON.stringify({ on: CLIP.on, over: v })); }));
+  if (CLIP.on) row.append(chk('Show the answer beside my cursor', CLIP.over, (v) => { CLIP.over = v; localStorage.setItem('poe2app.clip', JSON.stringify({ on: CLIP.on, over: v })); }));
   const say = make('p', 'note', CLIP.say || (CLIP.on ? 'Ready. Copy an item in game and it goes in Your item.' : 'Copy an item in game and its answer comes up here. Only item text is looked at.')); say.setAttribute('role', 'status');
   if (CLIP.on && CLIP.say) { const b = make('button', 'btn small quiet', 'See the list'); b.type = 'button'; b.addEventListener('click', () => h.querySelector('#btn-sort').click()); row.append(b); }
   el.replaceChildren(row, say); return true;

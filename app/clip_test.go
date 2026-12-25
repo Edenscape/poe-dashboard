@@ -2,8 +2,12 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"image"
 	"image/color"
+	"image/png"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -74,10 +78,62 @@ func TestArt(t *testing.T) {
 			m.Set(x, y, color.NRGBA{255, 0, 0, 255})
 		}
 	}
-	b := artBits(m, 20, 0x121414)
-	at := func(x, y int) [3]byte { p := b[(y*20+x)*4:]; return [3]byte{p[2], p[1], p[0]} }
-	if at(3, 10) != [3]byte{255, 0, 0} || at(16, 10) != [3]byte{0x12, 0x14, 0x14} || at(3, 1) != [3]byte{0x12, 0x14, 0x14} {
-		t.Error(at(3, 10), at(16, 10), at(3, 1))
+	b := artFit(m, 20)
+	if b.RGBAAt(3, 10) != (color.RGBA{255, 0, 0, 255}) || b.RGBAAt(16, 10).A != 0 || b.RGBAAt(3, 1).A != 0 {
+		t.Error(b.RGBAAt(3, 10), b.RGBAAt(16, 10), b.RGBAAt(3, 1))
+	}
+}
+
+func TestBoxPlace(t *testing.T) {
+	for _, c := range [][6]int{ // pointer, then where the card has to be on a 1920 by 1080 screen
+		{500, 400, 526, 426},
+		{1800, 400, 1800 - 26 - 300, 426}, // at the right edge: left of the pointer
+		{500, 1000, 526, 1000 - 26 - 150}, // at the bottom: above it
+		{1919, 1079, 1919 - 326, 1079 - 176},
+		{-50, -50, 8, 8}, // off the screen: on it all the same
+	} {
+		if x, y := boxAt(c[0], c[1], 300, 150, 26, 0, 0, 1920, 1080); x != c[2] || y != c[3] {
+			t.Error(c, x, y)
+		}
+	}
+	if x, y := boxAt(-1900, 50, 300, 150, 26, -1920, 0, 0, 1080); x != -1874 || y != 76 { // a second screen on the left
+		t.Error(x, y)
+	}
+}
+
+// Every kind of answer, at the usual screen scales. With POE2_BOX_SHOTS set, also saved as pictures to look at.
+func TestBoxLooks(t *testing.T) {
+	const currency = "https://repoe-fork.github.io/poe2/Art/2DItems/Currency/"
+	dir := os.Getenv("POE2_BOX_SHOTS")
+	var orb, omen, rib []image.Image
+	if dir != "" {
+		orb, omen = art.all([]string{currency + "CurrencyAddModToRare.png"}, 20*time.Second), art.all([]string{currency + "Omens/VoodooOmens1Yellow.png"}, 20*time.Second)
+		rib = art.all([]string{currency + "Abyss/PreservedRibs.png"}, 20*time.Second)
+	}
+	for name, b := range map[string]toast{
+		"craft":   {Title: "Craft: Dread Loop", Step: "Greater Exalted Orb", Add: "With Omen of Greater Exaltation", Text: "49% with this one, 79% by the end, 2.4 c. It already has 3 good mods.", Kind: "good", art: append(append([]image.Image{}, orb...), omen...)},
+		"gamble":  {Title: "Cheap gamble: Doom Shell of the Long Name", Step: "Preserved Collarbone", Text: "Adds one hidden mod. One per item. 21% with this one, 28% by the end, 5.3 c. The profit is too small to be sure of. Or sell it: worth under a divine.", Kind: "warn", art: rib},
+		"vendor":  {Title: "Vendor: Dread Loop", Text: "No craft on it pays, and it is worth too little to sell.", Kind: "bad"},
+		"wait":    {Title: "Working it out: Dread Loop", Text: "Checking whether a craft on it pays.", Kind: "wait"},
+		"price":   {Title: "Still there: Dread Loop, Iron Ring", Text: "5 days at 3 div. Try about 1.5 div.", Kind: "warn"},
+		"noart":   {Title: "Craft: Dread Loop", Step: "Omen of Sinistral Exaltation, then an Exalted Orb", Text: "12%, 3 c.", Kind: "good"},
+		"plain":   {Title: "Dread Loop"},
+		"nothing": {},
+	} {
+		for _, s := range []float64{1, 1.5} {
+			m := drawBox(b.clean(), s)
+			if w := float64(m.Rect.Dx()) / s; w < boxMin || w > boxMax+2*boxShadow+3 || m.RGBAAt(0, 0).A > 3 || m.RGBAAt(m.Rect.Dx()/2, int((boxShadow+6)*s)).A < 240 {
+				t.Error(name, s, m.Rect, m.RGBAAt(0, 0))
+			}
+			if dir != "" {
+				f, err := os.Create(filepath.Join(dir, fmt.Sprintf("%s-%v.png", name, s)))
+				if err != nil {
+					t.Fatal(err)
+				}
+				_ = png.Encode(f, m)
+				_ = f.Close()
+			}
+		}
 	}
 }
 

@@ -34,7 +34,19 @@ func TestRealToast(t *testing.T) {
 	const currency = "https://repoe-fork.github.io/poe2/Art/2DItems/Currency/"
 	pics := art.all([]string{currency + "CurrencyAddModToRare.png", currency + "Omens/VoodooOmens1Yellow.png"}, 20*time.Second)
 	t.Log("pictures: ", len(pics))
-	showToast(toast{Title: "Craft, small profit: Dire Loop", Step: "Greater Exalted Orb", Add: "With Omen of Greater Exaltation", Text: "19% to hit, 12 ex. About +5.7 c on average.", Kind: "good", art: pics})
+	move := func(x, y uintptr) { _, _, _ = user32.NewProc("SetCursorPos").Call(x, y); markCopy() }
+	near := func(w uintptr) { // the card is beside the pointer, and whole on the screen
+		var r rect
+		_, _, _ = user32.NewProc("GetWindowRect").Call(w, uintptr(unsafe.Pointer(&r)))
+		p := cursorAt()
+		dx, dy := max(r.L-p.X, p.X-r.R, 0), max(r.T-p.Y, p.Y-r.B, 0)
+		t.Log("pointer ", p, " box ", r)
+		if dx > 40 || dy > 40 || r.L < -40 || r.T < -40 {
+			t.Fatal("the box is not beside the pointer")
+		}
+	}
+	move(300, 200)
+	showToast(toast{Title: "Craft: Dire Loop", Step: "Greater Exalted Orb", Add: "With Omen of Greater Exaltation", Text: "19% to hit, 12 ex. About +5.7 c on average.", Kind: "good", art: pics})
 	time.Sleep(500 * time.Millisecond)
 	box.mu.Lock()
 	w := box.wnd
@@ -43,18 +55,33 @@ func TestRealToast(t *testing.T) {
 	if w == 0 || vis == 0 {
 		t.Fatal("the answer box did not show")
 	}
+	near(w)
 	fg, _, _ := getForeground.Call()
 	if fg == w {
 		t.Fatal("the answer box took the focus")
 	}
 	tall := wndHeight(w)
 	time.Sleep(3 * time.Second) // long enough for the workflow to photograph it
+	sw, _, _ := user32.NewProc("GetSystemMetrics").Call(0)
+	sh, _, _ := user32.NewProc("GetSystemMetrics").Call(1)
+	move(sw-20, sh-20) // in the corner: up and to the left of it
 	showToast(toast{Title: "Craft: Doom Shell", Step: "Preserved Rib", Text: "Adds one hidden mod. One per item. 22% to hit, 7.9 ex. About +11 c on average.", Kind: "good", art: art.all([]string{currency + "Abyss/PreservedRibs.png"}, 20*time.Second)})
 	time.Sleep(1500 * time.Millisecond)
+	near(w)
+	move(600, 300)
 	showToast(toast{Title: "Vendor: Dread Loop", Text: "No craft on it pays, and it is worth too little to sell.", Kind: "bad"})
 	time.Sleep(1500 * time.Millisecond)
 	if low := wndHeight(w); low >= tall || low < 40 {
 		t.Fatal("the box did not fit its text: ", tall, low)
+	}
+	near(w)
+	time.Sleep(time.Second)
+	_, _, _ = user32.NewProc("SetCursorPos").Call(660, 350) // onto it: almost clear, to see what is under it
+	time.Sleep(2 * time.Second)
+	_, _, _ = user32.NewProc("SetCursorPos").Call(600, 300)
+	time.Sleep(6 * time.Second)
+	if vis, _, _ := user32.NewProc("IsWindowVisible").Call(w); vis != 0 {
+		t.Fatal("the answer box did not go away")
 	}
 }
 

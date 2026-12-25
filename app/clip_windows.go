@@ -3,10 +3,8 @@
 package main
 
 import (
-	"image"
 	"runtime"
 	"sync"
-	"syscall"
 	"time"
 	"unsafe"
 
@@ -34,22 +32,17 @@ var (
 	setTimer       = user32.NewProc("SetTimer")
 	killTimer      = user32.NewProc("KillTimer")
 	setWindowPos   = user32.NewProc("SetWindowPos")
-	setLayered     = user32.NewProc("SetLayeredWindowAttributes")
-	invalidate     = user32.NewProc("InvalidateRect")
-	beginPaint     = user32.NewProc("BeginPaint")
-	endPaint       = user32.NewProc("EndPaint")
-	fillRect       = user32.NewProc("FillRect")
-	drawText       = user32.NewProc("DrawTextW")
-	getForeground  = user32.NewProc("GetForegroundWindow")
-	monitorOf      = user32.NewProc("MonitorFromWindow")
 	getMonitorInfo = user32.NewProc("GetMonitorInfoW")
-	getDpi         = user32.NewProc("GetDpiForWindow")
-	createFont     = gdi32.NewProc("CreateFontW")
 	selectObject   = gdi32.NewProc("SelectObject")
 	deleteObject   = gdi32.NewProc("DeleteObject")
-	setTextColor   = gdi32.NewProc("SetTextColor")
-	setBkMode      = gdi32.NewProc("SetBkMode")
-	setDIBits      = gdi32.NewProc("SetDIBitsToDevice")
+	getForeground  = user32.NewProc("GetForegroundWindow")
+	getCursor      = user32.NewProc("GetCursorPos")
+	monitorAt      = user32.NewProc("MonitorFromPoint")
+	dpiOf          = windows.NewLazySystemDLL("shcore.dll").NewProc("GetDpiForMonitor")
+	updateLayered  = user32.NewProc("UpdateLayeredWindow")
+	createDC       = gdi32.NewProc("CreateCompatibleDC")
+	deleteDC       = gdi32.NewProc("DeleteDC")
+	createDIB      = gdi32.NewProc("CreateDIBSection")
 	getDC          = user32.NewProc("GetDC")
 	releaseDC      = user32.NewProc("ReleaseDC")
 )
@@ -95,6 +88,7 @@ func clipText() string {
 
 /* ---------- the answer box ---------- */
 
+type point struct{ X, Y int32 }
 type rect struct{ L, T, R, B int32 }
 type wndClass struct {
 	Size, Style                        uint32
@@ -112,14 +106,6 @@ type winMsg struct {
 	X, Y           int32
 	Private        uint32
 }
-type paint struct {
-	DC          uintptr
-	Erase       int32
-	Paint       rect
-	Restore     int32
-	IncUpdate   int32
-	RgbReserved [32]byte
-}
 type monitorInfo struct {
 	Size          uint32
 	Monitor, Work rect
@@ -127,24 +113,46 @@ type monitorInfo struct {
 }
 
 const (
-	wmPaint  = 0x000F
 	wmTimer  = 0x0113
 	wmShow   = 0x8001 // WM_APP+1
-	boxW     = 460
-	picSize  = 52
-	boxH     = 96    // until its text has been measured
-	boxStays = 7000  // ms
-	boxReads = 12000 // ms, with a next step to read
-	boxWaits = 30000 // ms, while it is being worked out: the answer takes its place
+	boxStays = 7000   // ms
+	boxReads = 12000  // ms, with a next step to read
+	boxWaits = 30000  // ms, while it is being worked out: the answer takes its place
+
+	timerGone = 1 // its time is up
+	timerStep = 2 // one step of fading
+	timerPeek = 3 // is the pointer on it?
 )
 
 var box struct {
 	once  sync.Once
 	ready chan struct{}
-	mu    sync.Mutex
+	mu    sync.Mutex // now, at and wnd; the rest belongs to the box's own thread
 	wnd   uintptr
 	now   toast
-	dpi   int32
+	at    point // where the pointer was when the item was copied
+	have  bool
+
+	dc, bmp, old uintptr // the drawn box
+	pos          point
+	size         point
+	card         rect // on the screen, without its shadow
+	alpha, goal  int  // 0 to 255
+	leaving      bool
+}
+
+func cursorAt() point {
+	var p point
+	_, _, _ = getCursor.Call(uintptr(unsafe.Pointer(&p)))
+	return p
+}
+
+// markCopy remembers where the player's pointer is: the answer to what was just copied comes up there, also when it takes a few seconds.
+func markCopy() {
+	p := cursorAt()
+	box.mu.Lock()
+	box.at, box.have = p, true
+	box.mu.Unlock()
 }
 
 func showToast(t toast) {
@@ -164,16 +172,12 @@ func boxLoop() {
 	runtime.LockOSThread()
 	inst, _, _ := getModule.Call(0)
 	class := ptr("PoE2DashboardAnswer")
-	bg, _, _ := createBrush.Call(0x141412)
-	wc := wndClass{Proc: windows.NewCallback(boxProc), Instance: inst, Background: bg, ClassName: class}
+	wc := wndClass{Proc: windows.NewCallback(boxProc), Instance: inst, ClassName: class}
 	wc.Size = uint32(unsafe.Sizeof(wc))
 	_, _, _ = registerClass.Call(uintptr(unsafe.Pointer(&wc)))
-	// topmost, no taskbar button, never focused, clicks go through to the game, slightly see-through
+	// topmost, no taskbar button, never focused, clicks go through to the game, see-through where nothing is drawn
 	const ex = 0x00000008 | 0x00000080 | 0x08000000 | 0x00000020 | 0x00080000
-	w, _, _ := createWindow.Call(ex, uintptr(unsafe.Pointer(class)), 0, 0x80000000 /* WS_POPUP */, 0, 0, boxW, boxH, 0, 0, inst, 0)
-	if w != 0 {
-		_, _, _ = setLayered.Call(w, 0, 240, 2 /* LWA_ALPHA */)
-	}
+	w, _, _ := createWindow.Call(ex, uintptr(unsafe.Pointer(class)), 0, 0x80000000 /* WS_POPUP */, 0, 0, 10, 10, 0, 0, inst, 0)
 	box.mu.Lock()
 	box.wnd = w
 	box.mu.Unlock()
@@ -192,143 +196,129 @@ func boxLoop() {
 }
 
 func boxProc(w, msg, wp, lp uintptr) uintptr {
-	switch msg {
-	case wmShow:
-		boxPlace(w)
-		_, _, _ = invalidate.Call(w, 0, 1)
+	switch {
+	case msg == wmShow:
 		box.mu.Lock()
+		t := box.now
+		box.mu.Unlock()
+		if !boxDraw(t) {
+			return 0
+		}
 		stays := uintptr(boxStays)
-		if box.now.Kind == "wait" {
+		if t.Kind == "wait" {
 			stays = boxWaits
-		} else if box.now.Step != "" {
+		} else if t.Step != "" {
 			stays = boxReads
 		}
-		box.mu.Unlock()
-		_, _, _ = setTimer.Call(w, 1, stays, 0)
+		box.leaving = false
+		boxPeek()
+		boxPut(w)
+		_, _, _ = setWindowPos.Call(w, ^uintptr(0) /* HWND_TOPMOST */, 0, 0, 0, 0, 0x0001|0x0002|0x0010|0x0040 /* as it is, no focus, show */)
+		_, _, _ = setTimer.Call(w, timerGone, stays, 0)
+		_, _, _ = setTimer.Call(w, timerStep, 15, 0)
+		_, _, _ = setTimer.Call(w, timerPeek, 80, 0)
 		return 0
-	case wmTimer:
-		_, _, _ = killTimer.Call(w, 1)
-		_, _, _ = showWindow.Call(w, 0)
+	case msg == wmTimer && wp == timerGone:
+		_, _, _ = killTimer.Call(w, timerGone)
+		_, _, _ = killTimer.Call(w, timerPeek)
+		box.leaving, box.goal = true, 0
+		_, _, _ = setTimer.Call(w, timerStep, 15, 0)
 		return 0
-	case wmPaint:
-		boxPaint(w)
+	case msg == wmTimer && wp == timerPeek:
+		if was := box.goal; !box.leaving {
+			if boxPeek(); box.goal != was {
+				_, _, _ = setTimer.Call(w, timerStep, 15, 0)
+			}
+		}
+		return 0
+	case msg == wmTimer && wp == timerStep:
+		if box.alpha < box.goal {
+			box.alpha = min(box.goal, box.alpha+32)
+		} else {
+			box.alpha = max(box.goal, box.alpha-32)
+		}
+		boxPut(w)
+		if box.alpha == box.goal {
+			_, _, _ = killTimer.Call(w, timerStep)
+			if box.leaving {
+				_, _, _ = showWindow.Call(w, 0)
+			}
+		}
 		return 0
 	}
 	r, _, _ := defWindowProc.Call(w, msg, wp, lp)
 	return r
 }
 
-// boxPlace: top centre of the screen the player is looking at.
-func boxPlace(w uintptr) {
-	fg, _, _ := getForeground.Call()
-	mon, _, _ := monitorOf.Call(fg, 1 /* primary if there is none */)
+// boxPeek lets the player see what is under the box: it goes almost clear while the pointer is on it.
+func boxPeek() {
+	p, c := cursorAt(), box.card
+	box.goal = 255
+	if p.X >= c.L && p.X < c.R && p.Y >= c.T && p.Y < c.B {
+		box.goal = 40
+	}
+}
+
+// boxDraw draws the answer, at the scale of the screen the item was copied on, and works out where it goes: beside the pointer.
+func boxDraw(t toast) bool {
+	box.mu.Lock()
+	if !box.have {
+		box.at, box.have = cursorAt(), true
+	}
+	at := box.at
+	box.mu.Unlock()
+	mon, _, _ := monitorAt.Call(uintptr(uint64(uint32(at.X))|uint64(uint32(at.Y))<<32), 2 /* the nearest */)
 	mi := monitorInfo{}
 	mi.Size = uint32(unsafe.Sizeof(mi))
-	_, _, _ = getMonitorInfo.Call(mon, uintptr(unsafe.Pointer(&mi)))
-	_, _, _ = setWindowPos.Call(w, ^uintptr(0), uintptr(mi.Monitor.L), uintptr(mi.Monitor.T), 0, 0, 0x0001|0x0010) // to that screen first, for its scale
-	dpi := int32(96)
-	if getDpi.Find() == nil {
-		if d, _, _ := getDpi.Call(w); d != 0 {
-			dpi = int32(d)
+	if ok, _, _ := getMonitorInfo.Call(mon, uintptr(unsafe.Pointer(&mi))); ok == 0 {
+		return false
+	}
+	dpi, dpiY := uint32(96), uint32(96)
+	if dpiOf.Find() == nil {
+		if r, _, _ := dpiOf.Call(mon, 0, uintptr(unsafe.Pointer(&dpi)), uintptr(unsafe.Pointer(&dpiY))); r != 0 || dpi == 0 {
+			dpi = 96
 		}
 	}
-	box.mu.Lock()
-	box.dpi = dpi
-	t := box.now
-	box.mu.Unlock()
-	cw, ch := boxW*dpi/96, boxH*dpi/96
-	if dc, _, _ := getDC.Call(w); dc != 0 {
-		ch = boxLines(dc, t, dpi, false)
-		_, _, _ = releaseDC.Call(w, dc)
-	}
-	x, y := mi.Monitor.L+(mi.Monitor.R-mi.Monitor.L-cw)/2, mi.Monitor.T+28*dpi/96
-	_, _, _ = setWindowPos.Call(w, ^uintptr(0) /* HWND_TOPMOST */, uintptr(x), uintptr(y), uintptr(cw), uintptr(ch), 0x0010|0x0040 /* no focus, show */)
-}
-
-func boxPaint(w uintptr) {
-	var ps paint
-	dc, _, _ := beginPaint.Call(w, uintptr(unsafe.Pointer(&ps)))
-	if dc == 0 {
-		return
-	}
-	defer func() { _, _, _ = endPaint.Call(w, uintptr(unsafe.Pointer(&ps))) }()
-	box.mu.Lock()
-	t, d := box.now, box.dpi
-	box.mu.Unlock()
-	if d == 0 {
-		d = 96
-	}
-	px := func(n int32) int32 { return n * d / 96 }
-	strip := map[string]uintptr{"good": 0x7FC46A, "bad": 0x6060E8, "warn": 0x4AA9E8}[t.Kind] // 0x00BBGGRR
-	if strip == 0 {
-		strip = 0xB9BDBE
-	}
-	br, _, _ := createBrush.Call(strip)
-	side := rect{0, 0, px(4), ps.Paint.B + px(400)}
-	_, _, _ = fillRect.Call(dc, uintptr(unsafe.Pointer(&side)), br)
-	_, _, _ = deleteObject.Call(br)
-	_, _, _ = setBkMode.Call(dc, 1)
-	boxLines(dc, t, d, true)
-}
-
-// boxLines writes the answer, or only measures it, and says how tall the box has to be: the call and the item, what to use next, the rest.
-func boxLines(dc uintptr, t toast, d int32, draw bool) int32 {
-	px := func(n int32) int32 { return n * d / 96 }
-	const noPrefix, ellipsis, wrap, single, measure = 0x800, 0x8000, 0x10, 0x20, 0x400
-	y := px(10)
-	left := px(18)
-	line := func(s string, size, weight int32, color, flags uintptr, gap int32) {
-		u, err := syscall.UTF16FromString(s)
-		if err != nil || len(u) < 2 {
-			return
-		}
-		f, _, _ := createFont.Call(uintptr(-px(size)), 0, 0, 0, uintptr(weight), 0, 0, 0, 1, 0, 0, 5 /* CLEARTYPE */, 0, uintptr(unsafe.Pointer(ptr("Segoe UI"))))
-		old, _, _ := selectObject.Call(dc, f)
-		r := rect{left, y, px(boxW - 14), y}
-		_, _, _ = drawText.Call(dc, uintptr(unsafe.Pointer(&u[0])), ^uintptr(0), uintptr(unsafe.Pointer(&r)), flags|noPrefix|measure)
-		if draw {
-			_, _, _ = setTextColor.Call(dc, color)
-			q := rect{left, y, px(boxW - 14), r.B}
-			_, _, _ = drawText.Call(dc, uintptr(unsafe.Pointer(&u[0])), ^uintptr(0), uintptr(unsafe.Pointer(&q)), flags|noPrefix|ellipsis)
-		}
-		y = r.B + px(gap)
-		_, _, _ = selectObject.Call(dc, old)
-		_, _, _ = deleteObject.Call(f)
-	}
-	line(t.Title, 17, 600, 0xF2F4F5, single, 6)
-	// what to use, in pictures, beside its name
-	top, n := y, px(picSize)
-	for _, m := range t.art {
-		if draw {
-			boxPicture(dc, m, left, top, n)
-		}
-		left += n + px(6)
-	}
-	if len(t.art) > 0 {
-		left += px(6)
-	}
-	line(t.Step, 16, 600, 0x7FC46A, wrap, 1)
-	line(t.Add, 14, 600, 0xF2F4F5, wrap, 1)
-	if t.Step != "" {
-		y += px(3)
-	}
-	line(t.Text, 13, 400, 0xC2C6C8, wrap, 0)
-	if len(t.art) > 0 {
-		y = max(y, top+n)
-	}
-	return y + px(12)
-}
-
-func boxPicture(dc uintptr, m image.Image, x, y, n int32) {
-	info := struct { // BITMAPINFOHEADER: n by n, 32 bits, rows from the top
+	s := float64(dpi) / 96
+	m := drawBox(t, s)
+	w, h, edge := m.Rect.Dx(), m.Rect.Dy(), int(boxShadow*s+0.5)
+	info := struct { // BITMAPINFOHEADER: 32 bits, rows from the top
 		Size              uint32
 		W, H              int32
 		Planes, Bits      uint16
 		Compression, Data uint32
 		XPels, YPels      int32
 		Used, Important   uint32
-	}{Size: 40, W: n, H: -n, Planes: 1, Bits: 32}
-	bits := artBits(m, int(n), 0x121414)
-	_, _, _ = setDIBits.Call(dc, uintptr(x), uintptr(y), uintptr(n), uintptr(n), 0, 0, 0, uintptr(n), uintptr(unsafe.Pointer(&bits[0])), uintptr(unsafe.Pointer(&info)), 0)
-	runtime.KeepAlive(bits)
+	}{Size: 40, W: int32(w), H: -int32(h), Planes: 1, Bits: 32}
+	var bits uintptr
+	screen, _, _ := getDC.Call(0)
+	dc, _, _ := createDC.Call(screen)
+	bmp, _, _ := createDIB.Call(screen, uintptr(unsafe.Pointer(&info)), 0, uintptr(unsafe.Pointer(&bits)), 0, 0)
+	_, _, _ = releaseDC.Call(0, screen)
+	if dc == 0 || bmp == 0 || bits == 0 {
+		return false
+	}
+	px := unsafe.Slice((*byte)(asPtr(bits)), w*h*4)
+	for i := 0; i < len(px); i += 4 { // blue first, as Windows has it
+		px[i], px[i+1], px[i+2], px[i+3] = m.Pix[i+2], m.Pix[i+1], m.Pix[i], m.Pix[i+3]
+	}
+	old, _, _ := selectObject.Call(dc, bmp)
+	if box.dc != 0 {
+		_, _, _ = selectObject.Call(box.dc, box.old)
+		_, _, _ = deleteObject.Call(box.bmp)
+		_, _, _ = deleteDC.Call(box.dc)
+	}
+	box.dc, box.bmp, box.old = dc, bmp, old
+	cw, ch := w-2*edge, h-2*edge
+	x, y := boxAt(int(at.X), int(at.Y), cw, ch, int(boxGap*s), int(mi.Monitor.L), int(mi.Monitor.T), int(mi.Monitor.R), int(mi.Monitor.B))
+	box.card = rect{int32(x), int32(y), int32(x + cw), int32(y + ch)}
+	box.pos, box.size = point{int32(x - edge), int32(y - edge)}, point{int32(w), int32(h)}
+	return true
+}
+
+// boxPut puts what was drawn on the screen, as clear as it is at this moment.
+func boxPut(w uintptr) {
+	blend := [4]byte{0, 0, byte(box.alpha), 1 /* see-through by pixel */}
+	var from point
+	_, _, _ = updateLayered.Call(w, 0, uintptr(unsafe.Pointer(&box.pos)), uintptr(unsafe.Pointer(&box.size)), box.dc, uintptr(unsafe.Pointer(&from)), 0, uintptr(unsafe.Pointer(&blend)), 2 /* ULW_ALPHA */)
 }
