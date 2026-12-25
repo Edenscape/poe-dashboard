@@ -40,6 +40,11 @@ func TestClipWatch(t *testing.T) {
 	if get(1, 50*time.Millisecond)["last"] != 1 {
 		t.Fatal("the count moved")
 	}
+	c.own = func() bool { return false } // a price checker copied it
+	copyText("Item Class: Amulets\nRarity: Rare")
+	if len(get(1, 600*time.Millisecond)["items"].([]clipItem)) != 0 {
+		t.Fatal("another tool's copy was taken up")
+	}
 	c.set(false)
 	copyText("Item Class: Belts\nRarity: Rare")
 	time.Sleep(500 * time.Millisecond)
@@ -151,6 +156,18 @@ func TestBoxOn(t *testing.T) {
 	}{{500, 500, true}, {540, 530, true}, {600, 520, true}, {570, 500, false}, {400, 500, false}, {700, 560, true}, {900, 560, false}} {
 		if got := boxOn(c.px, c.py, 500, 500, 64, 580, 510, 800, 600); got != c.on {
 			t.Error(c, got)
+		}
+	}
+}
+
+func TestOwnCopy(t *testing.T) {
+	const ms, long = time.Millisecond, time.Hour
+	for _, c := range []struct {
+		c, other time.Duration
+		own      bool
+	}{{50 * ms, long, true}, {200 * ms, 30 * ms, true}, {long, 100 * ms, false}, {2000 * ms, 300 * ms, false}, {long, long, true}} {
+		if ownCopy(c.c, c.other) != c.own {
+			t.Error(c)
 		}
 	}
 }

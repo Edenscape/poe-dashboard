@@ -5,6 +5,7 @@ package main
 import (
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"time"
 	"unsafe"
 
@@ -37,6 +38,10 @@ var (
 	deleteObject   = gdi32.NewProc("DeleteObject")
 	getForeground  = user32.NewProc("GetForegroundWindow")
 	getCursor      = user32.NewProc("GetCursorPos")
+	keyHook        = user32.NewProc("SetWindowsHookExW")
+	keyUnhook      = user32.NewProc("UnhookWindowsHookEx")
+	keyNext        = user32.NewProc("CallNextHookEx")
+	postThread     = user32.NewProc("PostThreadMessageW")
 	keyState       = user32.NewProc("GetAsyncKeyState")
 	monitorAt      = user32.NewProc("MonitorFromPoint")
 	dpiOf          = windows.NewLazySystemDLL("shcore.dll").NewProc("GetDpiForMonitor")
@@ -85,6 +90,78 @@ func clipText() string {
 	b := make([]uint16, n/2)
 	copy(b, unsafe.Slice((*uint16)(asPtr(p)), n/2))
 	return windows.UTF16ToString(b)
+}
+
+/* ---------- who copied it: the player, or a tool's own shortcut (see clip.go) ---------- */
+
+type keyEvent struct {
+	Key, Scan, Flags, Time uint32
+	Extra                  uintptr
+}
+
+var keys struct {
+	c, other atomic.Int64 // when, in Unix nanoseconds
+	tools    atomic.Bool  // tests only: count keys pressed by a program too
+	proc     uintptr
+	once     sync.Once
+	mu       sync.Mutex
+	thread   uint32
+}
+
+func watchKeys(on bool) {
+	keys.mu.Lock()
+	defer keys.mu.Unlock()
+	if on == (keys.thread != 0) {
+		return
+	}
+	if !on {
+		_, _, _ = postThread.Call(uintptr(keys.thread), 0x0012 /* WM_QUIT */, 0, 0)
+		keys.thread = 0
+		return
+	}
+	keys.once.Do(func() { keys.proc = windows.NewCallback(keySeen) })
+	up := make(chan uint32)
+	go func() { // Windows calls the hook on the thread that set it, which has to be reading messages
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+		inst, _, _ := getModule.Call(0)
+		h, _, _ := keyHook.Call(13 /* WH_KEYBOARD_LL */, keys.proc, inst, 0)
+		if h == 0 { // every copy counts, then
+			up <- 0
+			return
+		}
+		defer func() { _, _, _ = keyUnhook.Call(h) }()
+		up <- windows.GetCurrentThreadId()
+		var m winMsg
+		for {
+			if r, _, _ := getMessage.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0); int32(r) <= 0 {
+				return
+			}
+		}
+	}()
+	keys.thread = <-up
+}
+
+// keySeen notes only the time, and whether it was C. Windows marks what a program pressed; that is passed over, and so are Ctrl, Shift, Alt and Win.
+func keySeen(code, msg, at uintptr) uintptr {
+	if int32(code) >= 0 && (msg == 0x0100 || msg == 0x0104) {
+		k := (*keyEvent)(asPtr(at))
+		mod := (k.Key >= 0x10 && k.Key <= 0x12) || (k.Key >= 0xA0 && k.Key <= 0xA5) || k.Key == 0x5B || k.Key == 0x5C
+		if !mod && (k.Flags&0x10 == 0 || keys.tools.Load()) {
+			if k.Key == 'C' {
+				keys.c.Store(time.Now().UnixNano())
+			} else {
+				keys.other.Store(time.Now().UnixNano())
+			}
+		}
+	}
+	r, _, _ := keyNext.Call(0, code, msg, at)
+	return r
+}
+
+func copiedByHand() bool {
+	now := time.Now().UnixNano()
+	return ownCopy(time.Duration(now-keys.c.Load()), time.Duration(now-keys.other.Load()))
 }
 
 /* ---------- the answer box ---------- */

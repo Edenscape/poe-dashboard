@@ -12,6 +12,8 @@ import (
 // Items the player copies in game (Ctrl+C or Ctrl+Alt+C on an item) or on the trade site, handed to the page so it can say what
 // to do with them. Only while the player has switched it on, and only text that is a Path of Exile item: anything else on the
 // clipboard is looked at once here, dropped, and never kept or passed on. Nothing is ever written to the clipboard or sent to the game.
+// Price checkers such as Exiled Exchange 2 copy the item themselves when their own shortcut is pressed (Ctrl+D). Those copies are left alone:
+// while this is on, two times are kept, when C was last pressed by hand and when any other key was. Which key it was is not kept.
 
 const (
 	maxClip  = 8 << 10
@@ -22,6 +24,12 @@ var (
 	itemStartRe = regexp.MustCompile(`^\s*Item Class: `)
 	itemRareRe  = regexp.MustCompile(`(?m)^Rarity: `)
 )
+
+// ownCopy: did the player copy this, or a tool answering its own shortcut? The time since C, and since any other key, was pressed by hand.
+// No key at all (a mouse button set to copy, the trade site's own button) counts as the player's.
+func ownCopy(c, other time.Duration) bool {
+	return c < 600*time.Millisecond || other > time.Second
+}
 
 func isItem(t string) bool {
 	return len(t) < maxClip && itemStartRe.MatchString(t) && itemRareRe.MatchString(t)
@@ -40,10 +48,11 @@ type clipWatch struct {
 	wake  chan struct{} // closed when an item arrives
 	seq   func() uint32 // changes whenever the clipboard does
 	read  func() string // the text on it, or ""
+	own   func() bool   // was it the player who copied, not another tool
 }
 
 func newClipWatch() *clipWatch {
-	return &clipWatch{wake: make(chan struct{}), seq: clipSeq, read: clipText}
+	return &clipWatch{wake: make(chan struct{}), seq: clipSeq, read: clipText, own: copiedByHand}
 }
 
 func (c *clipWatch) set(on bool) {
@@ -52,6 +61,7 @@ func (c *clipWatch) set(on bool) {
 	if on == (c.stop != nil) {
 		return
 	}
+	watchKeys(on)
 	if !on {
 		close(c.stop)
 		c.stop = nil
@@ -72,7 +82,7 @@ func (c *clipWatch) run(stop chan struct{}, last uint32) {
 		}
 		if s := c.seq(); s != last {
 			last = s
-			if text := c.read(); isItem(text) {
+			if text := c.read(); isItem(text) && c.own() {
 				markCopy()
 				c.add(strings.ReplaceAll(text, "\r\n", "\n"))
 			}

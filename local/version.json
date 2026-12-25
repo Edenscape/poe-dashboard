@@ -1,7 +1,7 @@
 {
  "version": "2026.12.26.3",
  "date": "26 Dec 2026",
- "notes": "The answer box over the game now closes as soon as you move your mouse off the item, like Exiled Exchange 2. Hold Ctrl to keep it up while you move.",
+ "notes": "The answer box over the game closes as soon as you move your mouse off the item, like Exiled Exchange 2; hold Ctrl to keep it up. It no longer comes up when you price check with Exiled Exchange 2 (Ctrl+D), only when you copy an item yourself.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

@@ -23,6 +23,10 @@ func clipText() string {
 
 func markCopy() {}
 
+func watchKeys(bool) {}
+
+func copiedByHand() bool { return true }
+
 func showToast(t toast) {
 	if p := os.Getenv("POE2_DASHBOARD_CLIP"); p != "" {
 		t = t.clean()

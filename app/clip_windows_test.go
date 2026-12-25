@@ -30,6 +30,39 @@ func TestRealClipboard(t *testing.T) {
 	}
 }
 
+// A tool's shortcut (Ctrl+D) that copies the item itself is not the player copying it.
+func TestRealKeys(t *testing.T) {
+	watchKeys(true)
+	defer watchKeys(false)
+	defer keys.tools.Store(false)
+	if keys.thread == 0 {
+		t.Fatal("the keys are not watched")
+	}
+	tap := func(k uintptr) {
+		for _, up := range []uintptr{0, 2} {
+			_, _, _ = user32.NewProc("keybd_event").Call(k, 0, up, 0)
+		}
+		time.Sleep(150 * time.Millisecond)
+	}
+	const f13, c = 0x7C, 'C'
+	tap(f13) // pressed by a program: passed over
+	if keys.other.Load() != 0 || !copiedByHand() {
+		t.Fatal("a key pressed by a program counted")
+	}
+	keys.tools.Store(true) // from here they stand in for the player's own
+	tap(f13)
+	keys.tools.Store(false)
+	tap(c) // the tool copying
+	if copiedByHand() {
+		t.Fatal("a tool's copy counted as the player's")
+	}
+	keys.tools.Store(true)
+	tap(c)
+	if !copiedByHand() {
+		t.Fatal("the player's own copy did not count")
+	}
+}
+
 func TestRealToast(t *testing.T) {
 	const currency = "https://repoe-fork.github.io/poe2/Art/2DItems/Currency/"
 	pics := art.all([]string{currency + "CurrencyAddModToRare.png", currency + "Omens/VoodooOmens1Yellow.png"}, 20*time.Second)
