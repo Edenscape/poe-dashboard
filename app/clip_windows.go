@@ -37,6 +37,7 @@ var (
 	deleteObject   = gdi32.NewProc("DeleteObject")
 	getForeground  = user32.NewProc("GetForegroundWindow")
 	getCursor      = user32.NewProc("GetCursorPos")
+	keyState       = user32.NewProc("GetAsyncKeyState")
 	monitorAt      = user32.NewProc("MonitorFromPoint")
 	dpiOf          = windows.NewLazySystemDLL("shcore.dll").NewProc("GetDpiForMonitor")
 	updateLayered  = user32.NewProc("UpdateLayeredWindow")
@@ -115,7 +116,7 @@ type monitorInfo struct {
 const (
 	wmTimer  = 0x0113
 	wmShow   = 0x8001 // WM_APP+1
-	boxStays = 7000   // ms
+	boxStays = 7000   // ms, for an answer that comes when the pointer has already left
 	boxReads = 12000  // ms, with a next step to read
 	boxWaits = 30000  // ms, while it is being worked out: the answer takes its place
 
@@ -139,6 +140,9 @@ var box struct {
 	card         rect // on the screen, without its shadow
 	alpha, goal  int  // 0 to 255
 	leaving      bool
+	spot         point // where the item is, and how far from there still counts as on it
+	reach, pad   int
+	held         bool // the pointer is on the item or the box: once it moves off, the box goes
 }
 
 func cursorAt() point {
@@ -211,21 +215,28 @@ func boxProc(w, msg, wp, lp uintptr) uintptr {
 			stays = boxReads
 		}
 		box.leaving = false
+		box.held = boxHeld() // an answer that took so long that the pointer has left already stays up for its time
 		boxPeek()
 		boxPut(w)
 		_, _, _ = setWindowPos.Call(w, ^uintptr(0) /* HWND_TOPMOST */, 0, 0, 0, 0, 0x0001|0x0002|0x0010|0x0040 /* as it is, no focus, show */)
 		_, _, _ = setTimer.Call(w, timerGone, stays, 0)
 		_, _, _ = setTimer.Call(w, timerStep, 15, 0)
-		_, _, _ = setTimer.Call(w, timerPeek, 80, 0)
+		_, _, _ = setTimer.Call(w, timerPeek, 40, 0)
 		return 0
 	case msg == wmTimer && wp == timerGone:
-		_, _, _ = killTimer.Call(w, timerGone)
-		_, _, _ = killTimer.Call(w, timerPeek)
-		box.leaving, box.goal = true, 0
-		_, _, _ = setTimer.Call(w, timerStep, 15, 0)
+		if box.held { // moving off it is what closes it
+			return 0
+		}
+		boxLeave(w)
 		return 0
 	case msg == wmTimer && wp == timerPeek:
 		if was := box.goal; !box.leaving {
+			if on := boxHeld(); on {
+				box.held = true
+			} else if box.held && !ctrlDown() {
+				boxLeave(w)
+				return 0
+			}
 			if boxPeek(); box.goal != was {
 				_, _, _ = setTimer.Call(w, timerStep, 15, 0)
 			}
@@ -248,6 +259,23 @@ func boxProc(w, msg, wp, lp uintptr) uintptr {
 	}
 	r, _, _ := defWindowProc.Call(w, msg, wp, lp)
 	return r
+}
+
+// boxLeave fades the box out.
+func boxLeave(w uintptr) {
+	_, _, _ = killTimer.Call(w, timerGone)
+	_, _, _ = killTimer.Call(w, timerPeek)
+	box.leaving, box.goal = true, 0
+	_, _, _ = setTimer.Call(w, timerStep, 15, 0)
+}
+
+// ctrlDown: held, Ctrl keeps the box up while the pointer moves, as in Exiled Exchange 2.
+func ctrlDown() bool { r, _, _ := keyState.Call(0x11); return r&0x8000 != 0 }
+
+// boxHeld: is the pointer still on the copied item, or on the box?
+func boxHeld() bool {
+	p, c := cursorAt(), box.card
+	return boxOn(int(p.X), int(p.Y), int(box.spot.X), int(box.spot.Y), box.reach, int(c.L)-box.pad, int(c.T)-box.pad, int(c.R)+box.pad, int(c.B)+box.pad)
 }
 
 // boxPeek lets the player see what is under the box: it goes almost clear while the pointer is on it.
@@ -312,6 +340,7 @@ func boxDraw(t toast) bool {
 	cw, ch := w-2*edge, h-2*edge
 	x, y := boxAt(int(at.X), int(at.Y), cw, ch, int(boxGap*s), int(mi.Monitor.L), int(mi.Monitor.T), int(mi.Monitor.R), int(mi.Monitor.B))
 	box.card = rect{int32(x), int32(y), int32(x + cw), int32(y + ch)}
+	box.spot, box.reach, box.pad = at, int(boxReach*s), int(boxGap*s)+2
 	box.pos, box.size = point{int32(x - edge), int32(y - edge)}, point{int32(w), int32(h)}
 	return true
 }

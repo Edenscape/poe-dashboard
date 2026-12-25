@@ -1,7 +1,7 @@
 {
- "version": "2026.12.26.2",
+ "version": "2026.12.26.3",
  "date": "26 Dec 2026",
- "notes": "Playing for now changes your plan: on Mapping, steps that only help on bosses are left out of the steps, the totals and the tree. Gear and passives share one set of step numbers, weak spots link to the step that helps, and Simple shows Life and Chaos resistance. Crafting no longer mixes attack and spell mods, so some odds are lower than before. The answer box over the game has a new look and comes up beside your cursor. Crafting uses each night's prices, counts how high mods rolled, and learns from prices that did not sell: copy the items in your sale tab now and then.",
+ "notes": "The answer box over the game now closes as soon as you move your mouse off the item, like Exiled Exchange 2. Hold Ctrl to keep it up while you move.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

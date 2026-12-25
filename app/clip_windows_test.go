@@ -77,10 +77,44 @@ func TestRealToast(t *testing.T) {
 	near(w)
 	time.Sleep(time.Second)
 	_, _, _ = user32.NewProc("SetCursorPos").Call(660, 350) // onto it: almost clear, to see what is under it
+	time.Sleep(time.Second)
+	shown := func() bool { vis, _, _ := user32.NewProc("IsWindowVisible").Call(w); return vis != 0 }
+	if !shown() {
+		t.Fatal("the answer box went while the pointer was on it")
+	}
+	_, _, _ = user32.NewProc("SetCursorPos").Call(200, 600) // off it, and off the item: it goes at once
+	time.Sleep(700 * time.Millisecond)
+	if shown() {
+		t.Fatal("the answer box stayed after the pointer left")
+	}
+	move(600, 300)
+	showToast(toast{Title: "Dread Loop", Text: "Working it out", Kind: "wait"})
+	time.Sleep(500 * time.Millisecond)
+	_, _, _ = user32.NewProc("SetCursorPos").Call(610, 310) // a nudge on the item is not leaving it
+	time.Sleep(500 * time.Millisecond)
+	if !shown() {
+		t.Fatal("the answer box went while the pointer was still on the item")
+	}
+	ctrl := func(up uintptr) { _, _, _ = user32.NewProc("keybd_event").Call(0x11, 0, up, 0) }
+	ctrl(0)
+	_, _, _ = user32.NewProc("SetCursorPos").Call(200, 600)
+	time.Sleep(700 * time.Millisecond)
+	held := shown()
+	ctrl(2)
+	if !held {
+		t.Fatal("the answer box went while Ctrl was held")
+	}
+	time.Sleep(700 * time.Millisecond)
+	if shown() {
+		t.Fatal("the waiting box stayed after the pointer left")
+	}
+	showToast(toast{Title: "Vendor: Dread Loop", Text: "No craft on it pays, and it is worth too little to sell.", Kind: "bad"})
 	time.Sleep(2 * time.Second)
-	_, _, _ = user32.NewProc("SetCursorPos").Call(600, 300)
+	if !shown() {
+		t.Fatal("an answer that came after the pointer left was not shown")
+	}
 	time.Sleep(6 * time.Second)
-	if vis, _, _ := user32.NewProc("IsWindowVisible").Call(w); vis != 0 {
+	if shown() {
 		t.Fatal("the answer box did not go away")
 	}
 }

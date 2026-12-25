@@ -143,3 +143,14 @@ func TestToastText(t *testing.T) {
 		t.Error(x)
 	}
 }
+
+func TestBoxOn(t *testing.T) {
+	for _, c := range []struct {
+		px, py int
+		on     bool
+	}{{500, 500, true}, {540, 530, true}, {600, 520, true}, {570, 500, false}, {400, 500, false}, {700, 560, true}, {900, 560, false}} {
+		if got := boxOn(c.px, c.py, 500, 500, 64, 580, 510, 800, 600); got != c.on {
+			t.Error(c, got)
+		}
+	}
+}

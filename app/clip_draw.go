@@ -31,6 +31,7 @@ const (
 	boxPad    = 16
 	boxShadow = 26 // room around the card for its shadow
 	boxGap    = 26 // from the pointer to the card
+	boxReach  = 40 // how far the pointer can move from where the item was copied before the box goes, as in Exiled Exchange 2
 	boxTile   = 46
 )
 
@@ -276,4 +277,10 @@ func boxAt(px, py, w, h, gap, l, t, r, b int) (int, int) {
 		y = py - gap - h
 	}
 	return max(l+8, min(x, r-8-w)), max(t+8, min(y, b-8-h))
+}
+
+// boxOn: is the pointer (px, py) still on the item copied at (x, y), give or take reach, or on the card (l, t, r, b)? The box goes once it is on neither.
+func boxOn(px, py, x, y, reach, l, t, r, b int) bool {
+	dx, dy := px-x, py-y
+	return dx*dx+dy*dy <= reach*reach || (px >= l && px < r && py >= t && py < b)
 }
