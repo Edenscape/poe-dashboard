@@ -752,6 +752,11 @@ Unrevealed Prefix Modifier (desecrated)
     if (!LOAD_HALF) planLoad(null);
     try { await runPlan0(fromUser); } finally { if (!$('#btn-plan').disabled) planLoad(null); if (PLAN_WAIT) queueReroll(); }
   }
+  /** After a wait: true when this run was overtaken, or its item was taken out meanwhile. */
+  function planGone(my) {
+    if (my !== runId) return true; if (STATE) return false;
+    runId++; $('#btn-plan').disabled = false; $('#plan-note').textContent = ''; setProgress(0); return true;
+  }
   async function runPlan0(fromUser) {
     if (!STATE) { $('#plan-note').textContent = 'Paste an item first.'; return; }
     if (noCraft()) { runId++; $('#btn-plan').disabled = false; lastResult = null; lastShown = []; PLAN_VERDICT = null; $('#results').innerHTML = ''; $('#verdict').innerHTML = ''; noFit(null); renderTriage(); return; }
@@ -764,8 +769,8 @@ Unrevealed Prefix Modifier (desecrated)
     o.onPartial = ranked => { if (my === runId) renderResults({ ranked, restartEx: Math.max(0, (o.currentValueDiv - o.salvageDiv)) * DIV(), V: o.valueDiv != null ? o.valueDiv * DIV() : null, S: o.currentValueDiv * DIV(), partial: true }, o); };
     const t0 = performance.now();
     try {
-      const res = await ENG.planAsync(STATE, TARGETS, o, f => { if (my === runId) setProgress(Math.max(0.02, f)); });
-      if (my !== runId) return;
+      const st = STATE, res = await ENG.planAsync(st, TARGETS, o, f => { if (my === runId) setProgress(Math.max(0.02, f)); });
+      if (planGone(my)) return;
       lastResult = res; renderResults(res, o); setProgress(1);
       $('#plan-note').textContent = `${res.evaluated} routes tried in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
       if (fromUser === true && window.matchMedia('(max-width:980px)').matches) { try { $('#verdict').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* ignore */ } }
@@ -779,12 +784,12 @@ Unrevealed Prefix Modifier (desecrated)
     if (!L.length) { $('#plan-note').textContent = 'Nothing good is left for this item to roll: pick a mod to aim for.'; noFit('No mod worth having can still roll on it.'); return; }
     noFit(null); const my = ++runId; const btn = $('#btn-plan'); btn.disabled = true; planStart(); $('#plan-note').textContent = 'Simulating…'; setProgress(0.02);
     const o = econOpts(); o.n1 = 140; o.n2 = 1500; o.unpriced = true; const t0 = performance.now();
-    let ranked = [], unpriced = [], evaluated = 0, base = null;
+    let ranked = [], unpriced = [], evaluated = 0, base = null; const st = STATE;
     try {
       for (let k = 0; k < L.length; k++) {
         const T = keep.concat([sides[L[k]]]);
-        const res = await ENG.planAsync(STATE, T, Object.assign({}, o, { onPartial: null }), f => { if (my === runId) setProgress(Math.max(0.02, (k + f) / L.length)); });
-        if (my !== runId) return;
+        const res = await ENG.planAsync(st, T, Object.assign({}, o, { onPartial: null }), f => { if (my === runId) setProgress(Math.max(0.02, (k + f) / L.length)); });
+        if (planGone(my)) return;
         base = base || res; evaluated += res.evaluated || 0;
         for (const r of res.ranked) { r.targets = T; ranked.push(r); }
         for (const r of res.unpriced || []) { r.targets = T; unpriced.push(r); }
