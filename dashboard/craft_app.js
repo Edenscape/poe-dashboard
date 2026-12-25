@@ -1140,11 +1140,10 @@ window.craftMount = function (ROOT, API) {
     const sel = $('#res-sort'); if (!sel) return;
     const need = k => !!(SORTS[k] && SORTS[k].needsV), want = SORTS[S && S.sort] ? S.sort : 'fit';
     for (const op of sel.options) if (need(op.value)) op.textContent = op.textContent.replace(/ \(needs sale price\)$/, '');
-    // keep the choice: it takes effect as soon as there is a sale price
     sel.value = want;
     $('#sort-note').innerHTML = V == null && need(want) ? `<b class="bad-t">Not sorted by ${esc(SORTS[want].label)} yet.</b>` : '';
   }
-  /** Is the profit worth the time? One attempt's clicks and trade work, priced at what the user farms per hour. */
+  /** Is the profit worth the time? */
   const SEC_PER_ORB = 12, TRADE_MIN = 5, THIN = 0.15;
   function minProfitDiv() { const v = divIn('#e-rate'); return v == null || !(v >= 0) ? 1 : v; }
   function timeEcon(r, Sx) {
@@ -1182,8 +1181,8 @@ window.craftMount = function (ROOT, API) {
       // judge the route that is best once your time is counted, not only the planner's top pick
       const timed = R0.filter(r => r.evNet != null && r.evNet > 0).map(r => ({ r, t: timeEcon(r, Sx) })).sort((x, y) => (y.r.evNet - x.r.evNet))[0];
       if (timed && !timed.t.small && !timed.t.thin) {
-        const t = timed.t, tn = esc(timed.r.title || timed.r.name); PLAN_TOP = timed.r;
-        vh = `<div class="verdict good"><h2>${timed.r === R[0] ? 'The top plan pays' : 'Craft it: ' + tn}</h2><div>Expected profit <b class="num good-t">+${money(timed.r.evNet)}</b> compared with selling the item as it is. ${pctf(timed.r.A0.p)} chance to hit every target, about ${money(timed.r.A0.meanCost)} spent per attempt.${timed.r.A0.left > 0.5 ? ` A miss still sells for about ${money(timed.r.A0.left)}.` : ''}</div></div>`;
+        PLAN_TOP = timed.r;
+        vh = `<div class="verdict good"><h2>The top plan pays</h2><div>Expected profit <b class="num good-t">+${money(timed.r.evNet)}</b> compared with selling the item as it is. ${pctf(timed.r.A0.p)} chance to hit every target, about ${money(timed.r.A0.meanCost)} spent per attempt.${timed.r.A0.left > 0.5 ? ` A miss still sells for about ${money(timed.r.A0.left)}.` : ''}</div></div>`;
       } else if (timed) {
         const t = timed.t, tr = timed.r;
         const why = t.small
@@ -1198,13 +1197,13 @@ window.craftMount = function (ROOT, API) {
       else vh = `<div class="verdict bad"><h2>Do not craft this for profit</h2><div>The best route loses <b class="num bad-t">${money(-best.evNet)}</b> on average against selling the item now. Buying a finished one at about <span class="num">${money(V)}</span> is cheaper than crafting it for <span class="num">${best.comb.expected == null ? 'more than your budget' : money(best.comb.expected)}</span>.</div></div>`;
     } else if (est) {
       // on estimates: a clear yes only when it still pays with every price half as high, and the plans are listed whatever the answer
-      const EV = slotsFirst(R0.filter(r => r.evNet != null).sort((a, b) => b.evNet - a.evNet)), top = EV.find(r => r.A0.p >= LONG_SHOT && r.evNet > 0) || EV[0], long = top.A0.p < LONG_SHOT, bar = Math.max(sellMinDiv(), divIn('#e-rate') || 0) * div, firm = firmly(top, Sx), weak = weakStart(), tn = esc(top.title || top.name), W0 = nowDiv();
+      const EV = slotsFirst(R0.filter(r => r.evNet != null).sort((a, b) => b.evNet - a.evNet)), top = EV.find(r => r.A0.p >= LONG_SHOT && r.evNet > 0) || EV[0], long = top.A0.p < LONG_SHOT, bar = Math.max(sellMinDiv(), divIn('#e-rate') || 0) * div, firm = firmly(top, Sx), weak = weakStart(), W0 = nowDiv();
       // the item's mods and base come first, then the odds; the estimate only has to agree. A dear try that fails at half the price is no gamble worth naming
       const word = gambleWord(top.A0.meanCost + Math.max(0, (Sx || 0) - top.A0.left), top.A0.p), pays = top.evNet >= bar && (word !== 'Gamble' || top.evLo > 0), sure = pays && !long && firm && !weak && top.A0.p >= FAIR_P;
       PLAN_WORD = word; PLAN_WHY = weak || (top.A0.p < FAIR_P ? 'The odds are thin.' : 'The profit is too small to be sure of.');
       const nums = `${pctf(top.A0.p)} chance, about ${money(top.A0.meanCost)} a try. A finished one is worth <b class="num">${estTxt(top.win)}</b>, against ${isEst() ? estTxt(Sx) : 'about ' + money(Sx)} as it is.`;
       PLAN_TOP = top; EST_EV = top.evNet; EST_CALL = sure ? 'craft' : pays ? 'maybe' : W0 >= sellMinDiv() ? 'sell' : 'vendor';
-      vh = sure ? `<div class="verdict good"><h2>${top === R[0] ? 'Craft it' : 'Craft it: ' + tn}</h2><div>Good mods, a fair base and fair odds, and it still pays if a finished one sells for half this. ${nums}</div></div>`
+      vh = sure ? `<div class="verdict good"><h2>Craft it</h2><div>Good mods, a fair base and fair odds, and it still pays if a finished one sells for half this. ${nums}</div></div>`
         : pays && long ? `<div class="verdict warn"><h2>A long shot</h2><div>It misses about ${Math.round(100 * (1 - top.A0.p))} times in 100, and only pays if you do it many times over. ${nums}</div></div>`
         : pays ? `<div class="verdict warn"><h2>${word}</h2><div>${PLAN_WHY} It could go either way, so only do it if you like the odds. ${nums}</div></div>`
           : `<div class="verdict bad"><h2>${W0 >= sellMinDiv() ? 'Sell it as it is' : 'Not worth crafting: vendor it'}</h2><div>The best plan ${top.evNet > 0 ? 'earns too little for what it risks' : 'is likely to lose money'}. ${nums}</div></div>`;
@@ -1215,6 +1214,7 @@ window.craftMount = function (ROOT, API) {
       vh = `<div class="verdict"><h2>${cheap.comb.expected == null ? 'Crafting it goes past your budget' : 'Crafting costs about ' + money(cheap.comb.expected) + ' per finished item'}</h2><div>Add a sale price to see if it pays.</div></div>`;
     }
     if (res.partial) vh = '<div class="verdict"><h2>Still planning…</h2></div>';
+    if (PLAN_TOP) R.unshift(R.splice(R.indexOf(PLAN_TOP), 1)[0]);   // leads whatever the sort: the box over the game shows it
     $('#verdict').innerHTML = vh;
     if (!res.partial) {
     PLAN_VERDICT = est && best ? EST_CALL : /Craft it|The top plan pays/.test(vh) ? 'craft' : /vendor it/.test(vh) ? 'vendor' : /Not worth crafting/.test(vh) ? 'sell' : /Do not craft/.test(vh) ? 'nocraft' : 'cheap';
@@ -1446,11 +1446,11 @@ window.craftMount = function (ROOT, API) {
       t.splice(0, 3, firmRr(best.o) ? 'good' : 'warn', firmRr(best.o) ? 'Worth a reroll' : gambleWord(best.o.cost + (best.o.pLoss > 0 ? eo.value(STATE) / 2 : 0), best.o.pGain), `${firmRr(best.o) ? '' : (weakRr || 'It could go either way.') + ' '}A hit is worth <span class="num">${estTxt(best.o.hit)}</span>, against ${isEst() ? estTxt(eo.value(STATE)) : 'about ' + money(eo.value(STATE))} now.`);
       head = `<div class="tri-head ${t[0]}"><h3>${t[1]}: ${shortName(best.o)}</h3><p>${t[2]} This has <b class="num">${pctf(best.o.pGain)}</b> odds of ending with more good mods for ${best.o.cost > 0 ? `about <span class="num">${money(best.o.cost)}</span>` : 'nothing'}${best.o.pLoss > 0 ? `, but <b class="num bad-t">${pctf(best.o.pLoss)}</b> odds of ending with fewer` : ', with none of the good ones at risk'}.${best.o.pLoss > 0 && safe ? ` The safe choice is ${shortName(safe.o)}: ${pctf(safe.o.pGain)} for about <span class="num">${money(safe.o.cost)}</span>.` : ''}</p></div>`;
     }
-    if (RR_PAYS && RR_PAYS.over) head = head.replace(/<\/p><\/div>$/, ` It looks better than the crafting plan.</p></div>`);
+    const over = !!(RR_PAYS && RR_PAYS.over), pt = $('#results .top1 .plan-t'); if (over) { head = $('#verdict').innerHTML = ''; box.classList.add('lead'); } if (pt && /^(Do|Or|If)/.test(pt.textContent)) pt.textContent = over ? 'Or, the full plan' : decided ? 'If you try it anyway' : 'Do this';
     { const h = $('#verdict h2'); if (h && decided) { if (h.dataset.own == null) h.dataset.own = h.innerHTML; h.innerHTML = RR_PAYS ? 'No crafting plan pays, but one reroll does' : RR_FILL ? `Fill the free ${RR_FILL.slot}, then sell it` : h.dataset.own; } renderTriage(); }
     let body = '';
     if (rows.length && (R.junk.length || R.open || R.hidden)) {
-      body += `<div class="rr-list"><div class="rr-cols" aria-hidden="true"><span>Option</span><span>Better</span><span>Pays?</span><span>Cost</span></div>` + rows.map(({ o, alt, other, plain }) => `<details class="rr"${o.vial ? ` data-vial="${esc(o.vial)}"${v.querySelector(`details[data-vial="${o.vial}"][open]`) ? ' open' : ''}` : ''}><summary><span class="rr-n"><b>${RR_NAME[o.kind]}</b>${o.vial ? ` <span class="note">${esc(o.vial.replace('Bloodvial of ', ''))}</span>` : ''}${best && !tiny && o === best.o ? ' <span class="pill acc">top pick</span>' : ''}${o.cost > budget ? ' <span class="pill warn">over budget</span>' : ''}${o.noPrice.length ? ' <span class="pill warn">no price</span>' : ''}</span><span class="num" aria-label="${plain ? 'open it and tick what you want' : pctf(o.pGain) + ' better'}">${plain ? '<span class="note">pick</span>' : pctf(o.pGain)}</span>${plain || o.noPrice.length ? '<span class="num">–</span>' : `<span class="${says(o)[0]}">${{ 'likely pays': 'likely', 'could go either way': 'maybe' }[says(o)[1]] || 'no'}</span>`}<span class="num">${costTxt(o.cost, o.noPrice)}</span></summary>
+      body += `<div class="rr-list"><div class="rr-cols" aria-hidden="true"><span>Option</span><span>Better</span><span>Pays?</span><span>Cost</span></div>` + rows.map(({ o, alt, other, plain }) => `<details class="rr"${over && o === best.o ? ' open' : ''}${o.vial ? ` data-vial="${esc(o.vial)}"${v.querySelector(`details[data-vial="${o.vial}"][open]`) ? ' open' : ''}` : ''}><summary><span class="rr-n"><b>${RR_NAME[o.kind]}</b>${o.vial ? ` <span class="note">${esc(o.vial.replace('Bloodvial of ', ''))}</span>` : ''}${best && !tiny && o === best.o ? ' <span class="pill acc">top pick</span>' : ''}${o.cost > budget ? ' <span class="pill warn">over budget</span>' : ''}${o.noPrice.length ? ' <span class="pill warn">no price</span>' : ''}</span><span class="num" aria-label="${plain ? 'open it and tick what you want' : pctf(o.pGain) + ' better'}">${plain ? '<span class="note">pick</span>' : pctf(o.pGain)}</span>${plain || o.noPrice.length ? '<span class="num">–</span>' : `<span class="${says(o)[0]}">${{ 'likely pays': 'likely', 'could go either way': 'maybe' }[says(o)[1]] || 'no'}</span>`}<span class="num">${costTxt(o.cost, o.noPrice)}</span></summary>
         <ol class="steps">${rrSteps(o)}</ol>
         ${o.noPrice.length ? `<p class="note">There is no price for <b>${o.noPrice.map(esc).join(', ')}</b>, so the cost leaves it out. Type a price under Currency prices to rank this.</p>` : ''}${o.vial ? bloodHtml(o) : ''}<p class="note">${rrWhy(o)}${o.lands.length && !o.vial ? ` Likeliest good results: ${o.lands.map(l => `${esc(nameOf(l.fam, STATE.slug))} (${pctf(l.p)})`).join(', ')}.` : ''}</p>
         ${!plain && o.hit ? `<p class="note">If it hits: worth <b class="num">${estTxt(o.hit)}</b>.${o.pLoss > 0 ? ` ${pctf(o.pLoss)} odds of losing a good mod.` : ''}</p>` : ''}${alt ? `<p class="note"><b>Better odds:</b> ${shortName(alt)}, ${pctf(alt.pGain)} for ${money(alt.cost)}${alt.pLoss > 0 ? `, ${pctf(alt.pLoss)} to lose one` : ''}${alt.cost > budget ? ' (over budget)' : ''}.</p>` : ''}
@@ -1686,6 +1686,8 @@ window.craftMount = function (ROOT, API) {
         : `<div class="tri-head bad"><h3>Vendor it</h3><p>It cannot be crafted, and it is worth under ${divTxt(sellMinDiv())}.</p></div>`;
     } else if (PLAN_WAIT) {
       head = `<div class="tri-head"><h3>Working out what to do with it…</h3>${worth == null ? '' : `<p>It is worth <span class="num">${wTxt}</span> as it is${how}.</p>`}</div>`;
+    } else if (RR_PAYS && RR_PAYS.over) {
+      head = `<div class="tri-head ${RR_PAYS.firm ? 'good' : 'warn'}"><h3>${RR_PAYS.firm ? 'Craft it' : RR_PAYS.word}: use ${RR_PAYS.name} once</h3><p><span class="num">${pctf(RR_PAYS.p)}</span> to hit for <span class="num">${money(RR_PAYS.cost)}</span>. It earns more than the full plan.</p></div>`;
     } else if (PLAN_VERDICT === 'craft') {
       head = `<div class="tri-head ${bn && bn.low ? 'warn' : 'good'}"><h3>${bn && bn.low ? 'Craft it to sell, but the base is weak' : 'Craft it to sell'}</h3></div>`;
     } else if (PLAN_VERDICT === 'maybe') {
@@ -2012,7 +2014,7 @@ window.craftMount = function (ROOT, API) {
     });
     $('#btn-plan').onclick = () => runPlan(true);
     $('#btn-clear-item').onclick = clearItem;
-    $('#res-sort').addEventListener('change', () => { S.sort = $('#res-sort').value; persist(); if (lastResult && !$('#btn-plan').disabled) renderResults(lastResult, lastOpts || econOpts()); });
+    $('#res-sort').addEventListener('change', () => { S.sort = $('#res-sort').value; persist(); if (lastResult && !$('#btn-plan').disabled) { renderResults(lastResult, lastOpts || econOpts()); queueReroll(); } });
     $('#x-filters').addEventListener('change', () => { persist(); queueReroll(); queueIdeas(); if (STATE && TARGETS.length) runPlan(false); });
     $('#ex-more').addEventListener('change', e => { const k = e.target.value; e.target.value = ''; if (k) loadExample(k); });
     $('#item-view').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (b) loadExample(b.dataset.ex); });
