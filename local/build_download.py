@@ -46,7 +46,7 @@ LIVE_WORDS = [
     ('. Analyse again to get them.', '. Run the deep analysis to get them.', 1), (' Analyses from before 23 December did not measure it.', '', 1),
 ]
 CSS = ['font.css', 'page.css', 'craft.css', 'strats.css', 'pics.css']
-PAGE = ['pics.js', 'main.js', 'more.js', 'live.js', 'craft_engine.js', 'craft_app.js', 'strats.js', 'strats_maps.js'] + CSS
+PAGE = ['pics.js', 'main.js', 'more.js', 'live.js', 'craft_data.js', 'craft_engine.js', 'craft_app.js', 'strats.js', 'strats_maps.js'] + CSS
 
 
 def main():

@@ -1,9 +1,9 @@
-"""The implicit every base comes with, read from RePoE's export of the game files, written into dashboard/craft_engine.js.
+"""The implicit every base comes with, read from RePoE's export of the game files, written into dashboard/craft_data.js.
 Copied item text does not always say which line is the implicit, so the crafting page needs to know it.
 Usage: python local/tools/implicits.py [--check] [--from DIR with base_items.json and mods.json]"""
 import json, os, re, sys, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE))
-ENGINE = os.path.join(ROOT, 'dashboard', 'craft_engine.js'); SITE = 'https://repoe-fork.github.io/poe2/'
+ENGINE = os.path.join(ROOT, 'dashboard', 'craft_data.js'); SITE = 'https://repoe-fork.github.io/poe2/'
 def get(name):
     if '--from' in sys.argv: return json.load(open(os.path.join(sys.argv[sys.argv.index('--from') + 1], name + '.json'), encoding='utf-8'))
     with urllib.request.urlopen(urllib.request.Request(SITE + name + '.min.json', headers={'User-Agent': 'poe-dashboard'}), timeout=120) as r: return json.load(r)
@@ -22,7 +22,7 @@ for n in dict.fromkeys(want):
 if len(unknown) > len(want) * 0.1 or len(out) < 40: sys.exit('the game data does not look right: %d bases unknown, %d implicits' % (len(unknown), len(out)))
 line = '  const BASE_IMPLICITS = ' + json.dumps({k: '|'.join(sorted(v)) for k, v in sorted(out.items())}, ensure_ascii=False, separators=(',', ':')) + ';   // local/tools/implicits.py\n'
 s = open(ENGINE, encoding='utf-8').read(); m = re.search(r'  const BASE_IMPLICITS = .*\n', s)
-if not m: sys.exit('no BASE_IMPLICITS line in craft_engine.js')
+if not m: sys.exit('no BASE_IMPLICITS line in craft_data.js')
 if '--check' in sys.argv: print('OK' if m.group(0) == line else 'the game has other implicits now: run local/tools/implicits.py'); sys.exit()
 open(ENGINE, 'w', encoding='utf-8', newline='\n').write(s[:m.start()] + line + s[m.end():])
 print('%d implicits on %d bases, %d bases without game data %s, %d bytes' % (len(out), sum(map(len, out.values())), len(unknown), unknown[:5], len(line)))

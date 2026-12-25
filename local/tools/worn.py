@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """worn.py [--check]
-What top players really wear: writes WORN in dashboard/craft_app.js, the share of rare items of each kind that carry each mod, from the
+What top players really wear: writes WORN in dashboard/craft_data.js, the share of rare items of each kind that carry each mod, from the
 characters in poe2brain's published build index (the top ten of every ascendancy on poe.ninja, as Path of Building codes; no page is scraped).
 The crafting advisor blends it into its own wanted scores (DEMAND). The current league is used alone once it has 100 builds, else with the
 last one. Only mods seen on 5% of a kind and in 3 ascendancies are kept, and only kinds with 60 rare items (belts, shields and quivers are
 mostly uniques at the top, so those keep the written scores). The release build runs this. --check only prints."""
 import base64, collections, gzip, html, json, os, re, sys, urllib.request, zlib
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); APP = os.path.join(ROOT, 'dashboard', 'craft_app.js')
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); APP = os.path.join(ROOT, 'dashboard', 'craft_data.js')
 REL = 'https://github.com/lifan-builds/poe2brain/releases/download/build-index/'; POB = 'https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/dev/src/Data/Bases/'
 get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'poe2-dashboard'}), timeout=90).read()
 man = json.loads(get(REL + 'manifest.json')); builds, leagues, cur = [], [], 0
@@ -55,5 +55,5 @@ print(head, sum(map(len, out.values())), 'mods', len(line), 'bytes')
 if '--check' in sys.argv: sys.exit(0)
 if len(builds) < 100 or len(out) < 6: sys.exit('too few builds: kept the committed copy')
 t = open(APP, encoding='utf-8').read(); new, n = re.subn(r'^    const WORN = .*$', lambda m: line, t, flags=re.M)
-if n != 1: sys.exit('no WORN line in craft_app.js')
+if n != 1: sys.exit('no WORN line in craft_data.js')
 open(APP, 'w', encoding='utf-8').write(new)

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """weights.py [--check]
-Sets the crafting advisor's roll weights (WEIGHT_FIX and WEIGHT_GUESS in dashboard/craft_engine.js) from Craft of Exile.
+Sets the crafting advisor's roll weights (WEIGHT_FIX and WEIGHT_GUESS in dashboard/craft_data.js) from Craft of Exile.
 The game does not ship weights, only whether a mod can roll. For every ordinary mod, in this order:
   1. Craft of Exile's weight for that mod on that item type;
   2. where it only has its placeholder (1) or no page for the type: its weight for the same mod on other item types,
@@ -12,7 +12,7 @@ carries that day's figures; it stops without writing when an unlikely number of 
 import collections, email.utils, glob, json, os, re, sys, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 CHECK = '--check' in sys.argv
-ENGINE = os.path.join(ROOT, 'dashboard', 'craft_engine.js')
+ENGINE = os.path.join(ROOT, 'dashboard', 'craft_data.js')
 URL = 'https://www.craftofexile.com/json/poe2/main/poec_data.json'
 TYPES = {'Ring': 'Rings', 'Amulet': 'Amulets', 'Belt': 'Belts', 'Quiver': 'Quivers', 'Focus': 'Foci', 'Bow': 'Bows', 'Crossbow': 'Crossbows',
          'Emerald': 'Emerald', 'Ruby': 'Ruby', 'Sapphire': 'Sapphire', 'One Hand Mace': 'One_Hand_Maces', 'Two Hand Mace': 'Two_Hand_Maces',
@@ -112,4 +112,4 @@ print(len(change), 'weights differ from the bundled table;', len(want), 'charact
 if now == want: print('OK: the engine matches Craft of Exile'); sys.exit(0)
 if CHECK: print('OUT OF DATE: run local/tools/weights.py and publish'); sys.exit(1)
 if moved > len(final) // 4 and '--force' not in sys.argv: print('STOP: too many moved at once; check the source, then use --force'); sys.exit(1)
-open(ENGINE, 'w', encoding='utf-8').write(re.sub(pat, lambda m: want, text)); print('written to dashboard/craft_engine.js')
+open(ENGINE, 'w', encoding='utf-8').write(re.sub(pat, lambda m: want, text)); print('written to dashboard/craft_data.js')
