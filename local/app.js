@@ -337,7 +337,7 @@ async function clipLoop(run) {
   // one item: what to do with it, on the page and over the game. A newer copy takes over, so an answer never comes up for the item before
   const one = async (it) => {
     const n = ++seq, h = craftHost(); if (!h || !h.__crClip) return;
-    const show = (v) => { if (n !== seq || !v) return; CLIP.say = v.title + (v.step ? '. Next: ' + v.step : ''); clipDraw(); if (CLIP.over && !document.hasFocus()) appApi('toast', v).catch(() => {}); };
+    const show = (v) => { if (n !== seq || !v) return; CLIP.say = v.title + (v.step ? '. Next: ' + v.step + (v.add ? '. ' + v.add : '') : ''); clipDraw(); if (CLIP.over && !document.hasFocus()) appApi('toast', v).catch(() => {}); };
     try { if (h.__crChars) h.__crChars(); show(await h.__crClip(it.text, show)); } catch (e) { console.error('copied item', e); }
   };
   while (CLIP.on && run === CLIP.run) {

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"image"
 	"regexp"
 	"strings"
 	"sync"
@@ -117,8 +118,12 @@ func (c *clipWatch) after(ctx context.Context, n int, wait time.Duration) any {
 }
 
 // The answer box: a small window over the game for a few seconds, that never takes the keyboard or the mouse (toast_windows.go).
-// Step is what to use next on an item worth crafting: it gets a line of its own.
-type toast struct{ Title, Step, Text, Kind string }
+// Step is the one thing to use next on an item worth crafting, Add what goes with it (an omen), Pics the addresses of their pictures.
+type toast struct {
+	Title, Step, Add, Text, Kind string
+	Pics                         []string
+	art                          []image.Image
+}
 
 func (t toast) clean() toast {
 	cut := func(s string, n int) string {
@@ -128,5 +133,6 @@ func (t toast) clean() toast {
 		}
 		return s
 	}
-	return toast{cut(t.Title, 60), cut(t.Step, 160), cut(t.Text, 260), t.Kind}
+	t.Title, t.Step, t.Add, t.Text = cut(t.Title, 60), cut(t.Step, 90), cut(t.Add, 120), cut(t.Text, 260)
+	return t
 }

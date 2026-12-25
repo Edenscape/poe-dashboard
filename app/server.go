@@ -208,6 +208,7 @@ func (s *server) api(r *http.Request) (any, error) {
 		if err := read(&b); err != nil {
 			return nil, err
 		}
+		b.art = art.all(b.Pics, 1500*time.Millisecond)
 		showToast(b)
 		return M{"ok": true}, nil
 	case "GET /api/update":

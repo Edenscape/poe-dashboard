@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"image"
+	"image/color"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -56,8 +58,31 @@ func TestIsItem(t *testing.T) {
 	}
 }
 
+func TestArt(t *testing.T) {
+	for u, want := range map[string]bool{
+		"https://repoe-fork.github.io/poe2/Art/2DItems/Currency/CurrencyAddModToRare.png": true,
+		"https://repoe-fork.github.io/poe2/Art/../../x.png?y":                             false,
+		"http://127.0.0.1/Art/x.png":                                                      false,
+	} {
+		if artRe.MatchString(u) != want {
+			t.Error(u)
+		}
+	}
+	m := image.NewNRGBA(image.Rect(0, 0, 80, 40)) // twice as wide as tall, red on the left half, see-through on the right
+	for y := range 40 {
+		for x := range 40 {
+			m.Set(x, y, color.NRGBA{255, 0, 0, 255})
+		}
+	}
+	b := artBits(m, 20, 0x121414)
+	at := func(x, y int) [3]byte { p := b[(y*20+x)*4:]; return [3]byte{p[2], p[1], p[0]} }
+	if at(3, 10) != [3]byte{255, 0, 0} || at(16, 10) != [3]byte{0x12, 0x14, 0x14} || at(3, 1) != [3]byte{0x12, 0x14, 0x14} {
+		t.Error(at(3, 10), at(16, 10), at(3, 1))
+	}
+}
+
 func TestToastText(t *testing.T) {
-	x := toast{strings.Repeat("a", 90), " next\n step ", " two\n lines ", "good"}.clean()
+	x := toast{Title: strings.Repeat("a", 90), Step: " next\n step ", Text: " two\n lines ", Kind: "good"}.clean()
 	if len([]rune(x.Title)) != 60 || x.Step != "next step" || x.Text != "two lines" {
 		t.Error(x)
 	}

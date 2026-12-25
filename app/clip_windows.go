@@ -3,6 +3,7 @@
 package main
 
 import (
+	"image"
 	"runtime"
 	"sync"
 	"syscall"
@@ -48,6 +49,7 @@ var (
 	deleteObject   = gdi32.NewProc("DeleteObject")
 	setTextColor   = gdi32.NewProc("SetTextColor")
 	setBkMode      = gdi32.NewProc("SetBkMode")
+	setDIBits      = gdi32.NewProc("SetDIBitsToDevice")
 	getDC          = user32.NewProc("GetDC")
 	releaseDC      = user32.NewProc("ReleaseDC")
 )
@@ -129,6 +131,7 @@ const (
 	wmTimer  = 0x0113
 	wmShow   = 0x8001 // WM_APP+1
 	boxW     = 460
+	picSize  = 52
 	boxH     = 96    // until its text has been measured
 	boxStays = 7000  // ms
 	boxReads = 12000 // ms, with a next step to read
@@ -273,6 +276,7 @@ func boxLines(dc uintptr, t toast, d int32, draw bool) int32 {
 	px := func(n int32) int32 { return n * d / 96 }
 	const noPrefix, ellipsis, wrap, single, measure = 0x800, 0x8000, 0x10, 0x20, 0x400
 	y := px(10)
+	left := px(18)
 	line := func(s string, size, weight int32, color, flags uintptr, gap int32) {
 		u, err := syscall.UTF16FromString(s)
 		if err != nil || len(u) < 2 {
@@ -280,21 +284,51 @@ func boxLines(dc uintptr, t toast, d int32, draw bool) int32 {
 		}
 		f, _, _ := createFont.Call(uintptr(-px(size)), 0, 0, 0, uintptr(weight), 0, 0, 0, 1, 0, 0, 5 /* CLEARTYPE */, 0, uintptr(unsafe.Pointer(ptr("Segoe UI"))))
 		old, _, _ := selectObject.Call(dc, f)
-		r := rect{px(18), y, px(boxW - 14), y}
+		r := rect{left, y, px(boxW - 14), y}
 		_, _, _ = drawText.Call(dc, uintptr(unsafe.Pointer(&u[0])), ^uintptr(0), uintptr(unsafe.Pointer(&r)), flags|noPrefix|measure)
 		if draw {
 			_, _, _ = setTextColor.Call(dc, color)
-			q := rect{px(18), y, px(boxW - 14), r.B}
+			q := rect{left, y, px(boxW - 14), r.B}
 			_, _, _ = drawText.Call(dc, uintptr(unsafe.Pointer(&u[0])), ^uintptr(0), uintptr(unsafe.Pointer(&q)), flags|noPrefix|ellipsis)
 		}
 		y = r.B + px(gap)
 		_, _, _ = selectObject.Call(dc, old)
 		_, _, _ = deleteObject.Call(f)
 	}
-	line(t.Title, 17, 600, 0xF2F4F5, single, 4)
+	line(t.Title, 17, 600, 0xF2F4F5, single, 6)
+	// what to use, in pictures, beside its name
+	top, n := y, px(picSize)
+	for _, m := range t.art {
+		if draw {
+			boxPicture(dc, m, left, top, n)
+		}
+		left += n + px(6)
+	}
+	if len(t.art) > 0 {
+		left += px(6)
+	}
+	line(t.Step, 16, 600, 0x7FC46A, wrap, 1)
+	line(t.Add, 14, 600, 0xF2F4F5, wrap, 1)
 	if t.Step != "" {
-		line("Next: "+t.Step, 15, 600, 0x7FC46A, wrap, 4)
+		y += px(3)
 	}
 	line(t.Text, 13, 400, 0xC2C6C8, wrap, 0)
+	if len(t.art) > 0 {
+		y = max(y, top+n)
+	}
 	return y + px(12)
+}
+
+func boxPicture(dc uintptr, m image.Image, x, y, n int32) {
+	info := struct { // BITMAPINFOHEADER: n by n, 32 bits, rows from the top
+		Size              uint32
+		W, H              int32
+		Planes, Bits      uint16
+		Compression, Data uint32
+		XPels, YPels      int32
+		Used, Important   uint32
+	}{Size: 40, W: n, H: -n, Planes: 1, Bits: 32}
+	bits := artBits(m, int(n), 0x121414)
+	_, _, _ = setDIBits.Call(dc, uintptr(x), uintptr(y), uintptr(n), uintptr(n), 0, 0, 0, uintptr(n), uintptr(unsafe.Pointer(&bits[0])), uintptr(unsafe.Pointer(&info)), 0)
+	runtime.KeepAlive(bits)
 }

@@ -31,7 +31,10 @@ func TestRealClipboard(t *testing.T) {
 }
 
 func TestRealToast(t *testing.T) {
-	showToast(toast{"Craft, small profit: Dire Loop", "Turn on Omen of Greater Exaltation, then Greater Exalted Orb", "19% to hit, 12 ex. About +5.7 c on average.", "good"})
+	const currency = "https://repoe-fork.github.io/poe2/Art/2DItems/Currency/"
+	pics := art.all([]string{currency + "CurrencyAddModToRare.png", currency + "Omens/VoodooOmens1Yellow.png"}, 20*time.Second)
+	t.Log("pictures: ", len(pics))
+	showToast(toast{Title: "Craft, small profit: Dire Loop", Step: "Greater Exalted Orb", Add: "With Omen of Greater Exaltation", Text: "19% to hit, 12 ex. About +5.7 c on average.", Kind: "good", art: pics})
 	time.Sleep(500 * time.Millisecond)
 	box.mu.Lock()
 	w := box.wnd
@@ -46,8 +49,10 @@ func TestRealToast(t *testing.T) {
 	}
 	tall := wndHeight(w)
 	time.Sleep(3 * time.Second) // long enough for the workflow to photograph it
-	showToast(toast{"Vendor: Dread Loop", "", "No craft on it pays, and it is worth too little to sell.", "bad"})
-	time.Sleep(2 * time.Second)
+	showToast(toast{Title: "Craft: Doom Shell", Step: "Preserved Rib", Text: "Adds one hidden mod. One per item. 22% to hit, 7.9 ex. About +11 c on average.", Kind: "good", art: art.all([]string{currency + "Abyss/PreservedRibs.png"}, 20*time.Second)})
+	time.Sleep(1500 * time.Millisecond)
+	showToast(toast{Title: "Vendor: Dread Loop", Text: "No craft on it pays, and it is worth too little to sell.", Kind: "bad"})
+	time.Sleep(1500 * time.Millisecond)
 	if low := wndHeight(w); low >= tall || low < 40 {
 		t.Fatal("the box did not fit its text: ", tall, low)
 	}

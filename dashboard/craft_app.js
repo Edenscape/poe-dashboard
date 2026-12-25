@@ -1012,44 +1012,53 @@ Unrevealed Prefix Modifier (desecrated)
     }
     return false;
   }
-  /** The very next move of a plan in two short lines, worded for reading over the game. */
+  /** One thing to use now, never a chain: the box moves on when the item is copied again. A mark on a mod does not show in the copied text,
+      so that one says to reforge first. pics: the pictures of what to use, the orb first. */
+  function oneMove(use, omens, o) {
+    o = o || {}; const cat = omens.map(n => PoE2Craft.CAT_USE.exec(n)).find(Boolean);
+    if (cat) { const c = ENG.price(cat[2]); return { step: cat[0], add: '', pics: pics([cat[2]]), text: `Brings quality to 20%. ${c == null ? 'No price for it' : money(c * +cat[1])}.` }; }   // these go on first, by themselves
+    const L = omens.length ? omens : o.tip ? [o.tip] : [], mark = /^forge/.test((ENG.OPS.get(o.unit || use) || {}).kind || '');
+    return { step: use + (o.on ? ' ' + o.on : ''), add: L.length ? (omens.length ? 'With ' : 'Better with ') + L.join(' and ') : '', pics: pics([o.unit || use].concat(L)),
+      text: (o.say || []).concat(mark ? 'Reforge it at the bench before you copy it again.' : [], o.odds || o.cost ? [o.odds, o.cost].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()) + '.' : []).join(' ') };
+  }
+  const pics = L => L.map(icoOf).filter(u => typeof u === 'string').slice(0, 3);
+  /** The very next move of a plan, worded for reading over the game. */
   function nextMove(r) {
     const T0 = TARGETS; if (r.targets) TARGETS = r.targets;
     try {
       let nx = null; try { nx = r.first ? ENG.nextStepDetail(STATE, r.first, TARGETS) : null; } catch (e) { nx = null; }
       const M = planMoves(r.p, STATE, r.omens, r.used), at = nowAt(M, nx), m = M[Math.max(0, at)]; if (!m) return null; if (at < 0) nx = null;
-      const om = nx ? (nx.omens || []) : m.omens.filter(o => !o.alt || o.now).map(o => o.n), on = om.map(n => (PoE2Craft.CAT_USE.test(n) ? 'use ' : 'turn on ') + n);
-      const step = on.concat((on.length ? 'then ' : '') + m.use + (m.on ? ' ' + m.on : '')).join(', '), say = [];
+      const om = nx ? (nx.omens || []) : m.omens.filter(o => !o.alt || o.now).map(o => o.n), say = [];
       if (nx && nx.victimIdxs && nx.victimIdxs.length > 1) say.push('One on each: ' + nx.victimIdxs.map(k => plain(itemLine(k))).join(', ') + '.');
       else if (nx && nx.victim) say.push('Put it on ' + ((nx.victimIdx != null && plain(itemLine(nx.victimIdx))) || rangeTxt(nx.victim)) + '.');
-      if (m.good && m.free) say.push('Take one of: ' + m.good.mods.slice(0, 3).map(modLine).join('; ') + (m.good.mods.length > 3 ? '; or another good one' : '') + '.');
-      else if (!m.good) say.push(m.gets);
+      else if (m.good && m.free) say.push('Take one of: ' + m.good.mods.slice(0, 3).map(modLine).join('; ') + (m.good.mods.length > 3 ? '; or another good one' : '') + '.');
+      else if (!m.good) say.push(m.gets.replace(', then adds ', ' and adds '));
       if (/^Risk:/.test(m.then || '')) say.push(m.then);
-      if (m.tip && !om.includes(m.tip.n)) say.push(`Worth adding: ${m.tip.n}, so one orb adds two mods.`);
       const cost = nx && nx.cost != null ? nx.cost : m.cost, odds = nx && nx.hit > 0 && nx.hit < 0.995 ? pctf(nx.hit) + ' to hit' : '';
-      say.push([odds, m.free && !om.length ? (odds ? 'free' : 'It is free') : cost == null ? 'no price for it' : money(cost)].filter(Boolean).join(', ') + '.');
-      return { step: step.charAt(0).toUpperCase() + step.slice(1), text: say.join(' ') };
+      return oneMove(m.use, om, { unit: m.unit, on: m.on, tip: m.tip && m.tip.n, say, odds, cost: m.free && !om.length ? (odds ? 'free' : 'It is free') : cost == null ? 'no price for it' : money(cost) });
     } finally { TARGETS = T0; }
   }
+  /** The first move of a single reroll. */
+  const rrMove = (x, say) => { const st = x.first, n = (st.marks || []).length; return oneMove((n > 1 ? n + ' \u00d7 ' : '') + (st.blood ? st.blood.vial : st.op), st.omens || [], { unit: st.blood ? st.blood.vial : st.op, say: (n ? ['Put it on ' + st.marks.map(k => plain(itemLine(k))).join(', ') + '.'] : []).concat(say) }); };
   /** What the page says about its item right now, as the box over the game shows it. d: the same answer for the drops list. */
   function gameAnswer() {
-    const w = nowDiv(), name = shortItem(), worth = w > 0 ? `Worth ${estTxt(w * DIV())} as it is.` : '', out = (title, kind, step, text, d) => ({ title: title + ': ' + name, kind, step, text, d: Object.assign({ sell: false, craft: false, sort: 0, why: [step ? 'Next: ' + step + '.' : '', text].filter(Boolean).join(' ') }, d) });
+    const w = nowDiv(), name = shortItem(), worth = w > 0 ? `Worth ${estTxt(w * DIV())} as it is.` : '', out = (title, kind, m, text, d) => ({ title: title + ': ' + name, kind, step: m ? m.step : '', add: m ? m.add : '', pics: m ? m.pics : [], text, d: Object.assign({ sell: false, craft: false, sort: 0, why: [m ? 'Next: ' + m.step + (m.add ? ', ' + m.add.charAt(0).toLowerCase() + m.add.slice(1) : '') + '.' : '', text].filter(Boolean).join(' ') }, d) });
     const bn = baseNow(), weak = bn && bn.low ? 'The base is weak. ' : '', sell = STATE.rarity === 'rare' && w >= sellMinDiv();
     if (TRK) {   // following a plan: this copy was recorded as its step
-      if (TARGETS.length && ENG.allSatisfied(STATE, TARGETS)) return out('Done', 'good', '', `It has what you were after. ${worth} Sell it, or press Stop in the app to plan another mod.`);
+      if (TARGETS.length && ENG.allSatisfied(STATE, TARGETS)) return out('Done', 'good', null, `It has what you were after. ${worth} Sell it, or press Stop in the app to plan another mod.`);
       const r = trkRoute(), c = r && trkCall(r), m = r && nextMove(r);
-      if (!r || !m || c.cls === 'bad') return out(c ? c.h : 'Stop here', 'bad', '', c ? plain(c.p) : 'No next move from here.');
-      return out('Craft, step ' + (TRK.log.length + 1), 'good', m.step, m.text);
+      if (!r || !m || c.cls === 'bad') return out(c ? c.h : 'Stop here', 'bad', null, c ? plain(c.p) : 'No next move from here.');
+      return out('Craft, step ' + (TRK.log.length + 1), 'good', m, m.text);
     }
-    if (RR_PAYS) return out('Craft', 'good', plain(RR_PAYS.name), `${weak}One go, then sell it. About +${money(RR_PAYS.gain)} on average.`, { g: 2, sort: RR_PAYS.gain });
+    if (RR_PAYS) { const m = rrMove(RR_PAYS, []); return out('Craft', 'good', m, [weak.trim(), m.text, `${pctf(RR_PAYS.p)} to hit, ${money(RR_PAYS.cost)}. One go only. About +${money(RR_PAYS.gain)} on average.`].filter(Boolean).join(' '), { g: 2, sort: RR_PAYS.gain }); }
     if (PLAN_VERDICT === 'craft' || PLAN_VERDICT === 'maybe') {
       const m = PLAN_TOP && nextMove(PLAN_TOP), sure = PLAN_VERDICT === 'craft', gain = PLAN_EV > 0 ? ` About +${money(PLAN_EV)} on average.` : '';
-      if (m) return out(sure ? 'Craft' : PLAN_SURE ? 'Craft, small profit' : 'Maybe craft', sure || PLAN_SURE ? 'good' : 'warn', m.step, weak + m.text + gain, { g: sure ? 1 : 2, craft: sure, sort: PLAN_EV || 0 });
+      if (m) return out(sure ? 'Craft' : PLAN_SURE ? 'Craft, small profit' : 'Maybe craft', sure || PLAN_SURE ? 'good' : 'warn', m, weak + m.text + gain, { g: sure ? 1 : 2, craft: sure, sort: PLAN_EV || 0 });
     }
-    if (RR_FILL && sell) return out('Fill the free ' + RR_FILL.slot + ', then sell', 'good', plain(RR_FILL.name), `${money(RR_FILL.cost)}, ${pctf(RR_FILL.p)} for a good mod. ${worth}`, { g: sellGroup(w), sell: true, sort: w * DIV() });
-    if (sell) return out('Sell', 'good', '', `${worth} No craft on it pays.`, { g: sellGroup(w), sell: true, sort: w * DIV() });
+    if (RR_FILL && sell) return out('Fill the free ' + RR_FILL.slot + ', then sell', 'good', rrMove(RR_FILL, []), `${pctf(RR_FILL.p)} for a good mod, ${money(RR_FILL.cost)}. ${worth}`, { g: sellGroup(w), sell: true, sort: w * DIV() });
+    if (sell) return out('Sell', 'good', null, `${worth} No craft on it pays.`, { g: sellGroup(w), sell: true, sort: w * DIV() });
     if (!PLAN_VERDICT || PLAN_VERDICT === 'cheap') return null;   // no answer worth giving: the quick look stands
-    return out('Vendor', 'bad', '', 'No craft on it pays, and it is worth too little to sell.', { g: 4 });
+    return out('Vendor', 'bad', null, 'No craft on it pays, and it is worth too little to sell.', { g: 4 });
   }
   /** Put a copied item in Your item, as if it was pasted there, and wait for its answer. */
   async function takeItem(text) {
@@ -1087,7 +1096,7 @@ Unrevealed Prefix Modifier (desecrated)
     if (!plan) { takeItem(text); return quick; }
     if (say) say(d.g === 4 ? quick : { title: 'Working it out: ' + first.trim(), text: 'Checking whether a craft on it pays.', kind: 'wait' });
     const a = await takeItem(text); if (!a) return $('#item-text').value.trim() === text.trim() ? quick : null;
-    keep(a.d); return d.g === 4 && v.g === 4 && say ? null : { title: a.title, step: a.step, text: a.text, kind: a.kind };   // still junk: already said
+    keep(a.d); delete a.d; return d.g === 4 && v.g === 4 && say ? null : a;   // still junk: already said
   };
   const dropTag = d => (d.g == null ? ['', 'Waiting'] : d.sell ? ['good', 'Sell'] : d.craft && d.g === 1 ? ['good', 'Craft'] : DROP_TAG[d.g]);
   /** Tell the page what an item went for: a small box with two answers. at: a drop's number, or "now" for the item on the page. */
@@ -1430,9 +1439,9 @@ Unrevealed Prefix Modifier (desecrated)
     // no plan or reroll pays, but filling a free slot is cheap and puts nothing at risk: do it, then sell
     if (PLAN_VERDICT === 'sell' && R.open && !(sureRr && !tiny)) {
       const x = R.options.filter(o => o.kind === 'exalt' && !o.pLoss && !o.noPrice.length && o.cost <= budget && (gainOf(o) > 0 || o.cost <= 0.03 * eo.value(STATE))).sort((a, b) => score(a) - score(b))[0];
-      if (x) { const [mp, ms] = ENG.maxSlots(STATE, 'rare'), [pc, sc] = ENG.counts(STATE), free = [mp > pc ? 'prefix' : '', ms > sc ? 'suffix' : ''].filter(Boolean); RR_FILL = { name: shortName(x), op: x.steps[0].op, p: x.pGain, cost: x.cost, slot: R.open > 1 ? 'slots' : free[0] || 'slot', sides: free }; }
+      if (x) { const [mp, ms] = ENG.maxSlots(STATE, 'rare'), [pc, sc] = ENG.counts(STATE), free = [mp > pc ? 'prefix' : '', ms > sc ? 'suffix' : ''].filter(Boolean); RR_FILL = { name: shortName(x), first: x.steps[0], op: x.steps[0].op, p: x.pGain, cost: x.cost, slot: R.open > 1 ? 'slots' : free[0] || 'slot', sides: free }; }
     }
-    if (sureRr && !planWins && !tiny) RR_PAYS = { gain: gainOf(best.o), name: shortName(best.o), over: planPays };
+    if (sureRr && !planWins && !tiny) RR_PAYS = { gain: gainOf(best.o), name: shortName(best.o), first: best.o.steps[0], p: best.o.pGain, cost: best.o.cost, over: planPays };
     if (planWins) {
       const t = best || rows[0];
       head = `<div class="tri-head"><h3>The crafting plan is the better use of it</h3><p>It earns about <b class="num good-t">+${money(PLAN_EV)}</b> on average.${t && scored ? ` The best single reroll is ${shortName(t.o)}: <b class="num">${pctf(t.o.pGain)}</b> to hit, ${gainOf(t.o) >= 0 ? `about <span class="num">+${money(gainOf(t.o))}</span>` : `a loss of about <span class="num">${money(-gainOf(t.o))}</span>`} on average.` : ''}</p></div>`;
