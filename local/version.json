@@ -1,5 +1,5 @@
 {
- "version": "2026.12.25.10",
+ "version": "2026.12.25.11",
  "date": "25 Dec 2026",
  "notes": "Passive advice now covers weapon sets 1, 2 and 3 as well as the main tree, and fills points a set has open. Every deep analysis now builds three plans: Damage, Balanced and Survival. Pick one at the top of Upgrades and the steps, the tree and the totals follow it. Crafting has a new list, Bases to buy: which white bases to look for, the most to pay and how to craft them. New dashboards open with a short walkthrough you can skip. Also fixed in crafting: mods with two lines are judged by their better line, the risk line names only what can really come off, and pasting the same item again always gives an answer.",
  "repo": "Edenscape/poe-dashboard",

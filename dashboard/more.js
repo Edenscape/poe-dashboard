@@ -25,8 +25,8 @@ el.append(b);
 });
 });
 
-const UP_SORTS = [['plan', 'Plan order'], ['dps', 'DPS'], ['ehp', 'EHP'], ['both', 'DPS + EHP']];
-const UP_DRAWS = ['up_sort', 'up_note', 'up_gear_h', 'gear_ups', 'tree_ups', 'upg_body', 'tier_per', 'tier_body', 'budget_sent', 'budget_pick'];
+const UP_SORTS = [['plan', 'Plan order'], ['dps', 'DPS gained'], ['ehp', 'EHP gained'], ['both', 'Both']];
+const UP_DRAWS = ['do_next', 'sv_ups', 'up_sort', 'up_note', 'up_gear_h', 'gear_ups', 'tree_ups', 'upg_body', 'tier_per', 'tier_body', 'budget_sent', 'budget_pick'];
 const UP_FOR = { map: 'mapping', boss: 'bosses', both: 'mapping and bosses' };
 let upLocal = null;
 function upGoal() { const v = upLocal && upLocal.key === charKey() ? upLocal.v : charSet().up_sort; return v === 'dps' || v === 'ehp' || v === 'both' ? v : ''; }
@@ -78,15 +78,17 @@ if (!d) return t;
 const v = upScore(d, upData()); return Object.assign({}, t, { gain_map: v.dps, gain_ehp: v.ehp, s: v.s || 0 });
 }
 function upPick(d) { return upGoal() ? upScore(d, upData()) : null; }
-function upRanked(box, tree) {
+function upRanked(box, tree, o) {
+o = o || {};
 if (!upGoal()) return false;
 const M = upData(), play = focusKey(), word = upWord();
 const all = (rowsOf('c_upgrades') || []).filter((d) => isTreeUp(d) === tree && d.cost !== 'Done' && d.cost !== 'Keep' && !isDone(d) && !isGot(d)).map((d) => ({ d, v: upScore(d, M), alt: d.cost === 'Skip' || !!d.off })).sort(upOrder);
 const good = all.filter((x) => x.v.s >= 0.05), blank = all.filter((x) => x.v.s == null && !x.v.off && !x.alt), rest = all.filter((x) => (!x.alt || x.d.off) && good.indexOf(x) < 0 && blank.indexOf(x) < 0);
 if (!good.length && !blank.length) box.append(make('p', 'pg-note', 'Nothing left here has a measured ' + word + ' gain for ' + UP_FOR[play] + '.'));
-good.concat(blank).forEach(({ d, v, alt }, i) => {
+const [some, mb] = o.key ? upMore(o.key, good.concat(blank), o.show, o.redraw) : [good.concat(blank), null];
+some.forEach(({ d, v, alt }, i) => {
 const c = Object.assign({}, d, alt ? { do_now: false, cost: d.cost !== 'Skip' ? d.cost : isTreeUp(d) ? 'Points' : isGearRow(Object.assign({}, d, { cost: 'Gear' })) ? 'Gear' : 'Gems' } : {});
-const card = upCard(c, i + 1, { actions: (a) => a.append(gotBtn(d)) }), g = card.querySelector('.gts'), cost = g.querySelector('.gt-cost');
+const card = upCard(c, i + 1, { actions: (a) => { if (o.more) o.more(a, d); a.append(gotBtn(d)); } }), g = card.querySelector('.gts'), cost = g.querySelector('.gt-cost');
 const tags = [], sheet = /sheet/i.test(d.gain_dps_text || '');
 const add = (x, what, est, after) => { if (typeof x !== 'number' || Math.abs(x) < 0.05) return; const t = gainTag(x, what, est ? '\u2248' : ''); if (after) t.append(' ' + after); if (est) t.title = 'Only measured against a boss, so this is a guide for mapping'; tags.push(t); };
 [['dps', 'DPS'], ['ehp', 'EHP']].forEach(([k, what]) => {
@@ -99,7 +101,8 @@ g.replaceChildren(...tags, cost);
 if (alt) { const f = make('span', 'nj-fits nj-fits-off', 'Not in your plan'); f.title = 'Measured, but the plan prefers something else: read the trade-off'; card.querySelector('.upc-t').append(f); }
 box.append(card);
 });
-if (rest.length) box.append(make('p', 'pg-note', 'Left out, no measured ' + word + ' gain for ' + UP_FOR[play] + ': ' + rest.map((x) => x.d.upgrade).join('; ') + '.'));
+if (mb) box.append(mb);
+if (rest.length && !o.brief) box.append(make('p', 'pg-note', 'Left out, no measured ' + word + ' gain for ' + UP_FOR[play] + ': ' + rest.map((x) => x.d.upgrade).join('; ') + '.'));
 return true;
 }
 dash.draw('gear_ups', (box) => {
@@ -111,6 +114,7 @@ dash.draw('up_gear_h', (el) => { el.textContent = upGoal() ? 'Gear and gems, by 
 dash.draw('tier_per', (el) => { el.textContent = (upWord() || 'DPS') + ' per div'; });
 dash.draw('up_note', (el) => {
 const g = upGoal(), play = focusKey();
+if (el.dataset.kind === 'short') { el.textContent = g ? 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first. Each is measured on its own, so the gains overlap.' : ''; el.classList.toggle('nj-off', !g); return; }
 const pp = planPicked(planUnit());
 el.textContent = !g ? 'The order to do them in. Each step is measured on top of the ones before it.' + (pp ? ' Ideas this plan leaves out show when you sort by a gain, and in the full list.' : '')
 : 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first' + (g === 'both' ? ' (the two percentages added together)' : '') + '. Each is measured on its own, so gains overlap and picks can compete for the same points or slot.' + (play === 'both' ? ' Best buys and the full list show the average of the two.' : '') + (play === 'boss' ? '' : ' \u2248 means it was only measured against a boss.');
@@ -655,6 +659,10 @@ list.append(card);
 function svSide(box, tree, title, none, more, full) {
 if (!full) box.replaceChildren(); if (!svSimple()) return;
 const all = openUpgrades(tree); if (!all) return;
+if (full && upGoal()) {   // sorted by what each one gains, the same list as in Details
+const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist'); h.append(sy(tree ? 'tree' : 'swords'), title); s.append(h, b); b.append(l);
+upRanked(l, tree, { key: 'svs' + tree, show: 5, redraw: () => dash.draw('sv_ups'), more, brief: true }); doneList(b, tree); box.append(s); return;
+}
 const [rows, mb] = upMore((full ? 'svu' : 'side') + tree, all, full ? 5 : 3, () => dash.draw(full ? 'sv_ups' : tree ? 'sv_tree' : 'sv_gear')), s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
 h.append(sy(full ? (tree ? 'tree' : 'swords') : 'up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); { const fn = focusNote(rows); if (fn) b.append(make('p', 'pg-note up-fnote', fn)); } b.append(l); if (mb) b.append(mb); if (full) doneList(b, tree); box.append(s);
 }

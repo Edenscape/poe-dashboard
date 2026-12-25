@@ -1399,6 +1399,8 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .up-bar .nj-fswitch { margin: 0; }
 .up-bar .pg-note { flex: 1 1 100%; margin: 0; }
 .up-ranked { display: none; }
+.up-sortrow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; } .up-sortrow > * { margin: 0; } .pg.pg .nj-duo > .up-sortrow { margin-bottom: -34px; } @media (max-width: 960px) { .pg.pg .nj-duo > .up-sortrow { margin-bottom: 14px; } }
+@media (max-width: 480px) { [data-draw="up_sort"] .nj-fsw-l { display: none; } [data-draw="up_sort"] { gap: 0; } }
 .up-on .up-ranked { display: grid; }
 .up-on .nj-pb > *:not(.up-ranked) { display: none; }
 
