@@ -56,6 +56,7 @@ dash.draw('tree_ups', (box) => {
   if (typeof upRanked === 'function' && upRanked(box, true)) return; // sorted by DPS or EHP (more.js)
   const rows = r.filter((d) => !d.off && isTreeUp(d) && !(hideDone() && (d.cost === 'Done' || d.cost === 'Skip'))).sort(byRank);
   if (!rows.length) { box.append(make('p', 'pg-note', 'No passive tree changes left to make.')); return; }
+  if (typeof focusNote === 'function' && !(typeof upGoal === 'function' && upGoal())) { const fn = focusNote(rows); if (fn) box.append(make('p', 'pg-note up-fnote', fn)); }
   rows.forEach((d, i) => box.append(upCard(d, i + 1, { off: isGot(d) || d.cost === 'Skip' || d.cost === 'Done', actions: (a) => { if (d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep') a.append(gotBtn(d)); } })));
 });
 // a character's gear: read from its saved build code (as the home page's basic view does), flagged from its upgrade list
@@ -149,8 +150,7 @@ dash.draw('code_status', (el) => {
   const M = metaRow();
   el.replaceChildren();
   if (!M) { el.textContent = '\u2014'; return; }
-  el.append(make('span', null, M.analysed_at ? 'Analysed ' + ageText(M.analysed_at) : 'Not analysed yet'), make('span', 'nj-sep', ' \u00b7 '),
-    make('span', null, 'code updated ' + (M.code_at ? ageText(M.code_at) : 'never')));
+  el.append(make('span', null, M.analysed_at ? 'Analysed ' + ageText(M.analysed_at) : 'Not analysed yet')); el.title = 'Build code updated ' + (M.code_at ? ageText(M.code_at) : 'never');
   const what = [M.code_changed ? 'new code' : '', M.buffs_changed && !(typeof lvData === 'function' && lvData()) ? 'Spirit buffs switched on or off' : ''].filter(Boolean);
   if (M.status === 'running') { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Analysing now')); }
   else if (M.status === 'requested') { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Analysis requested: send the message in the Claude chat')); }

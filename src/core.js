@@ -291,6 +291,8 @@ dash.calc('pool', {
 
 // its own drawing, so the sign and % do not depend on how the host formats plain numbers
 dash.draw('vs_now', (el) => { const r = (rowsOf('c_live') || [])[0], v = r && r.top_vs; el.textContent = v == null || !isFinite(v) ? '\u2014' : signPct(v); });
+// a million or more reads as 8.65M; the exact figure shows when you rest on it
+function shortNum(v) { return typeof v === 'number' && Math.abs(v) >= 1e6 ? d3.format('.3~s')(v).replace('G', 'B') : fmtInt(v); }
 dash.draw('num', (el) => {
   const row = pickRow(el);
   if (!row) { el.textContent = '—'; return; }
@@ -298,6 +300,7 @@ dash.draw('num', (el) => {
   const f = el.dataset.fmt;
   if (v == null) el.textContent = '—';
   else if (f === 'int') el.textContent = fmtInt(v);
+  else if (f === 'short') { el.textContent = shortNum(v); if (v >= 1e6) el.title = fmtInt(v); else el.removeAttribute('title'); }
   else if (f === 'pct') el.textContent = signPct(v);
   else if (f === 'pctplain') el.textContent = fmtDec(v).replace(/\.0$/, '') + '%';
   else if (f === 'date') el.textContent = fmtDate(v);
@@ -627,7 +630,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     const links = [];
     up.filter((u) => u.slot === slotKey && u.cost !== 'Done' && u.cost !== 'Skip').forEach((u) => {
       [1, 2, 3].forEach((i) => { const url = u['link' + i + '_url']; if (/^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(url || ''))) links.push([u['link' + i + '_label'] || 'Trade search', capUrl(url)]); });
-      if (u.gain_map != null) body.append(make('div', 'nj-gain', 'Upgrade: ' + signPct(u.gain_map) + ' sustainable DPS' + (u.gain_ehp != null ? ', ' + signPct(u.gain_ehp) + ' EHP' : '')));
+      if (u.gain_map != null) { const g = make('div', 'nj-gain gts'); g.append(make('span', 'gt', 'Upgrade')); if (Math.abs(u.gain_map) >= 0.05) g.append(gainTag(u.gain_map, 'DPS')); if (Math.abs(u.gain_ehp || 0) >= 0.05) g.append(gainTag(u.gain_ehp, 'EHP')); if (g.children.length > 1) body.append(g); }
     });
     if (links.length) {
       const lk = make('div', 'pg-links');

@@ -49,6 +49,11 @@ function doneList(box, tk) {
     box.append(f);
   }
 }
+// playing for maps, but the plan's next steps are boss ones: say so, or the order looks wrong
+function focusNote(rows) {
+  if (focusKey() !== 'map' || !rows.length || rows[0].fits !== 'boss') return '';
+  return rows.every((d) => d.fits === 'boss') ? 'Nothing left here helps mapping. These are for bosses.' : 'In plan order, because each step builds on the last.';
+}
 dash.draw('do_next', (box) => {
   box.replaceChildren();
   if (dash.data('c_upgrades').status === 'error') { box.append(make('span', 'pg-err', 'The upgrade list did not load.')); return; }
@@ -56,10 +61,10 @@ dash.draw('do_next', (box) => {
   const rows = openUpgrades(tk);
   if (!rows) { box.append(make('span', 'pg-note', 'Loading\u2026')); return; }
   if (!rows.length) { box.append(make('p', 'pg-note', tk ? 'No passive tree changes left to make.' : 'Everything on your gear and gem list is done or skipped.')); return; }
-  const [few, mb] = upMore('next' + tk, rows, 5, () => dash.draw('do_next'));
+  const [few, mb] = upMore('next' + tk, rows, 5, () => dash.draw('do_next')), fn = focusNote(rows); if (fn) box.append(make('p', 'pg-note up-fnote', fn));
   few.forEach((d, i) => {
     box.append(upCard(d, i + 1, { actions: (a) => {
-      const done = make('button', 'nj-donebtn'); done.type = 'button'; done.title = 'Tick this off your list'; done.append(sy('ok'), 'Done');
+      const done = make('button', 'nj-donebtn'); done.type = 'button'; done.title = 'Tick this off your list'; done.append(sy('ring0'), 'Done');
       done.addEventListener('click', () => { done.disabled = true; setDone(d, true); });
       a.append(done);
     } }));
@@ -263,12 +268,6 @@ dash.draw('rm_best', (el) => {
   if (!r || !r[0]) return;
   const s = r[0];
   const mk = (t, f, cls) => { const x = make('b', cls || null, t); x.dataset.source = 'roadmap_sum'; x.dataset.field = f; x.dataset.row = '0'; return x; };
-  if (s.free_label) {
-    const c = make('div', 'nj-rm-card');
-    c.append(rowPic({ label: s.free_label }, 'px-l'), make('div', 'nj-rm-k', 'Do first, no divines'), make('div', 'nj-rm-t', s.free_label));
-    const g = make('div', 'nj-rm-g'); g.append(mk(signPct(s.free_gain), 'free_gain', 'pg-good'), ' DPS in the measured order');
-    c.append(g); el.append(c);
-  }
   const c2 = make('div', 'nj-rm-card nj-rm-card-best');
   c2.append(s.best_label ? wornPic(s.best_label, 'px-l') : pic('Divine Orb', 'px-l', 'coin'), make('div', 'nj-rm-k', 'Best single buy'));
   if (s.best_label) {
@@ -284,7 +283,6 @@ dash.draw('rm_best', (el) => {
   }
   el.append(c2);
 });
-const RM_CLS = { 'In plan': 'pg-c-fits', 'Needs a price': 'pg-c-unpriced', 'Over budget': 'pg-c-over' };
 dash.draw('rm_list', (ol) => {
   const r = rowsOf('roadmap');
   ol.replaceChildren();
@@ -296,29 +294,20 @@ dash.draw('rm_list', (ol) => {
     const li = make('li', 'nj-rm-step' + (p.reached ? ' nj-rm-yes' : ' nj-rm-out'));
     const head = make('div', 'nj-rm-head');
     head.append(make('span', 'nj-rm-n', String(p.step)), rowPic({ label: p.label, slot: p.kind === 'Gear' ? p.label.split(':')[0] : '' }), make('b', 'nj-rm-label', p.label));
-    head.append(chip(p.status, RM_CLS[p.status] || ''));
-    li.append(head);
-    const nums = make('div', 'nj-rm-nums');
-    const cost = make('span', 'nj-rm-cost');
-    if (p.kind === 'Gear') {
-      cost.append(p.price != null ? rmNum(divTxt(p.price), 'roadmap', 'price', w) : make('span', 'pg-note', 'no price yet'));
-      if (p.search) cost.append(make('small', null, ' \u00b7 ' + p.search));
-    } else cost.append(make('span', null, 'No divines (gold or a gem swap)'));
-    nums.append(cost);
-    const run = make('span', 'nj-rm-run'); run.append('Spent so far ', rmNum(fmtDiv(p.running_div), 'roadmap', 'running_div', w), ' div');
-    const d = make('span', 'nj-rm-dps'); d.append(rmNum(fmtInt(p.dps), 'roadmap', 'dps', w), ' DPS ', rmNum(signPct(p.step_pct), 'roadmap', 'step_pct', w, 'pg-good'), ' this step, ', rmNum(signPct(p.total_pct), 'roadmap', 'total_pct', w), ' total');
-    if (p.ehp != null) { d.append(' \u00b7 EHP ', rmNum(fmtInt(p.ehp), 'roadmap', 'ehp', w)); }
-    nums.append(d, run);
-    li.append(nums);
-    if (!p.reached && !warned) {
-      warned = true;
-      li.append(make('p', 'nj-rm-warn', p.status === 'Over budget'
-        ? 'This step does not fit what is left of the budget. The steps after it were measured with it in, so their DPS is a little high without it.'
-        : 'Needs its top listing price: type it in Best buys below.'));
-    }
+    // the gain and the cost on the right, as on every other upgrade; the running totals are in the fold
+    const g = make('div', 'gts'), cost = make('span', 'gt gt-cost');
+    if (Math.abs(p.step_pct || 0) >= 0.05) { const t = gainTag(p.step_pct, 'DPS'); rmMark(t.querySelector('b'), 'roadmap', 'step_pct', w); g.append(t); } else g.append(make('span', 'gt gt-zero', 'No DPS change'));
+    if (p.kind !== 'Gear') cost.append(sy('ok'), 'Free');
+    else if (p.price != null) { cost.append(pic('Divine Orb', 'px-xs') || sy('coin'), rmNum(divTxt(p.price), 'roadmap', 'price', w)); if (p.status === 'Over budget') { cost.classList.add('gt-over'); cost.title = 'Over budget'; } }
+    else { cost.classList.add('gt-zero'); cost.append('No price yet'); cost.title = 'Type its cheapest listing in Best buys below'; }
+    g.append(cost); head.append(g); li.append(head);
+    const nums = make('p', 'nj-rm-nums'); nums.append(rmNum(fmtInt(p.dps), 'roadmap', 'dps', w), ' DPS after this step, ', rmNum(signPct(p.total_pct), 'roadmap', 'total_pct', w), ' in all');
+    if (p.ehp != null) nums.append(' \u00b7 ', rmNum(fmtInt(p.ehp), 'roadmap', 'ehp', w), ' EHP');
+    nums.append(' \u00b7 ', rmNum(fmtDiv(p.running_div), 'roadmap', 'running_div', w), ' div spent so far');
+    if (p.status === 'Over budget' && !warned) { warned = true; li.append(make('p', 'nj-rm-warn', 'This step does not fit what is left of the budget. The steps after it were measured with it in, so their DPS is a little high without it.')); }
     const u = ups.find((x) => !DONE_COST[x.cost] && ((p.kind === 'Gear' && slotWord(x.slot) && slotWord(x.slot) === slotWord(p.label)) || (p.kind !== 'Gear' && p.label.toLowerCase().indexOf(String(x.upgrade).split(':')[0].toLowerCase()) >= 0)));
     const det = make('details', 'nj-rm-det');
-    det.append(make('summary', null, 'Why and how'));
+    det.append(make('summary', null, 'Why and how'), nums); if (p.search) det.append(make('p', null, 'Search: ' + p.search));
     if (p.note) det.append(make('p', null, p.note));
     if (u && u.detail) det.append(make('p', null, u.detail));
     if (u) upgReasons(det, u);
@@ -454,8 +443,9 @@ function liveHeadline() {
 dash.draw('glance_head', (el) => {
   const r = rowsOf('c_findings');
   const h = r && r.find((x) => x.kind === 'headline');
-  const live = h ? liveHeadline() : '';
-  el.textContent = live || (h ? h.text : (r ? 'Not analysed yet. Press Analyse to get damage, defence and upgrade advice.' : '\u2014'));
+  // the big numbers above already say it when there are live figures
+  const live = h ? liveHeadline() : ''; el.classList.toggle('nj-off', !!live);
+  el.textContent = live ? '' : (h ? h.text : (r ? 'Not analysed yet. Press Analyse to get damage, defence and upgrade advice.' : '\u2014'));
   if (h && !live) el.setAttribute('data-row', String(r.indexOf(h))); else el.removeAttribute('data-row');
 });
 dash.draw('glance_find', (el) => {
@@ -550,7 +540,7 @@ dash.draw('progress', (box) => {
     const row = make('div', 'nj-progrow');
     const txt = make('div', 'nj-progtxt');
     const k = make('span', 'nj-progk'); k.append(sy(key === 'sus_dps' ? 'swords' : key === 'ehp' ? 'shield' : 'burst'), label);
-    txt.append(k, make('b', null, fmtInt(last)));
+    txt.append(k, make('b', null, shortNum(last)));
     if (vals.length > 1 && first) {
       const ch = (last / first - 1) * 100;
       txt.append(make('span', 'nj-progch ' + (ch >= 0 ? 'pg-good' : 'pg-bad'), (ch >= 0 ? '+' : '') + ch.toFixed(1) + '% since ' + when(pts[0].at)));

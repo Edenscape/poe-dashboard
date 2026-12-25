@@ -162,7 +162,7 @@ dash.draw('tier_body', (tb) => {
     tr.append(pc);
     tr.append(make('td', 'pg-num', t.price ? fmtDec(t.value) + '%' : '\u2014'));
     const fit = make('td');
-    fit.append(t.price ? (t.fits ? chip('Fits ' + fmtDiv(bud) + ' div', 'pg-c-fits') : chip('Over budget', 'pg-c-over')) : chip('No price yet', 'pg-c-unpriced'));
+    fit.append(t.price ? (t.fits ? chip('Fits ' + fmtDiv(bud) + ' div', 'pg-c-fits') : chip('Over budget', 'pg-c-over')) : make('span', 'pg-note', '\u2014'));
     tr.append(fit);
     const lk = make('td', 'pg-nowrap');
     if (/^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(t.url || ''))) {
@@ -312,7 +312,7 @@ document.querySelectorAll('#set-spirit-save').forEach((btn) => btn.addEventListe
   await saveChar({ max_spirit: raw === '' ? null : v });
   btn.disabled = false;
 }));
-document.querySelectorAll('#go-settings, #home-settings').forEach((b) => b.addEventListener('click', () => showView('settings')));
+document.querySelectorAll('#go-settings').forEach((b) => b.addEventListener('click', () => showView('settings')));
 
 dash.draw('settings_sum', (el) => {
   const s = settingsNow(), saved = savedBudget();
@@ -325,7 +325,7 @@ dash.draw('charset_name', (el) => { const r = rowsOf('roster') || []; const c = 
 dash.draw('data_msg', (el) => { el.textContent = dataMsg || ''; });
 dash.draw('saved_sum', (el) => {
   const n = Object.keys(priceMap()).length;
-  el.textContent = 'Budget, settings and ' + n + ' typed price' + (n === 1 ? '' : 's') + ', saved for you only.';
+  el.textContent = n ? n + (n === 1 ? ' price' : ' prices') + ' you typed in.' : 'None typed in.';
 });
 dash.draw('upg_hidden_note', (el) => {
   const r = rowsOf('c_upgrades');
@@ -338,6 +338,7 @@ dash.draw('data_buttons', (box) => {
   box.replaceChildren();
   const n = Object.keys(priceMap()).length;
   const mk = (key, label, armedLabel, disabled, act) => {
+    if (box.dataset.k !== key) return;
     const armed = dataArm === key;
     const b = make('button', 'pg-btn nj-danger' + (armed ? ' nj-armed' : ''), armed ? armedLabel : label);
     b.type = 'button'; b.disabled = !!disabled;
@@ -353,11 +354,11 @@ dash.draw('data_buttons', (box) => {
     });
     box.append(b);
   };
-  mk('prices', 'Clear typed prices', 'Click again to clear ' + n + ' price' + (n === 1 ? '' : 's'), n === 0, async () => {
+  mk('prices', 'Clear', 'Click again to clear ' + n + ' price' + (n === 1 ? '' : 's'), n === 0, async () => {
     await (await userDoc('prices')).delete();
     dataMsg = 'Typed prices cleared.';
   });
-  mk('reset', 'Reset budget and settings', 'Click again to reset everything above', false, async () => {
+  mk('reset', 'Reset', 'Click again to reset both', false, async () => {
     await (await userDoc('settings')).delete();
     await (await userDoc('budget')).delete();
     LOCAL = {};

@@ -8,10 +8,14 @@ ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan'
 BUNDLES = [('main.js', ORDER), ('more.js', ['more', 'refresh', 'treemap'])]
 here = os.path.dirname(os.path.abspath(__file__))
 def type_scale(css):
-  """Every text size from 10 to 18px becomes a step of one scale, `var(--fs-13, 13px)`, so pics.css can set larger text for a PC in one place.
+  """Every text size from 10 to 18px becomes a step of one scale, `var(--fs-13, 13px)`, and every bigger one a heading, `var(--fs-h2, 24px)`.
+  pics.css gives them their values in one place: three text sizes and three headings, plus one for the headline number. Corners likewise come
+  in two sizes, 8px for small parts and 12px for anything you can open; pills and circles are left alone, and so are marks of 4px or less.
   Runs on every build and leaves sizes that are already steps alone, so new styles can go on being written as plain px."""
   import re
-  step = lambda m: m.group(1) + ('var(--fs-%s, %spx)' % (m.group(2).replace('.5', 'h'), m.group(2)) if 10 <= float(m.group(2)) <= 18 and re.fullmatch(r'\d+(\.5)?', m.group(2)) else m.group(2) + 'px')
+  head = lambda n: 'h3' if n < 23 else 'h2' if n < 29 else 'h1' if n < 45 else 'hero'
+  step = lambda m: m.group(1) + ('var(--fs-%s, %spx)' % (m.group(2).replace('.5', 'h'), m.group(2)) if 10 <= float(m.group(2)) <= 18 and re.fullmatch(r'\d+(\.5)?', m.group(2)) else 'var(--fs-%s, %spx)' % (head(float(m.group(2))), m.group(2)) if float(m.group(2)) > 18 else m.group(2) + 'px')
+  css = re.sub(r'(border-radius:\s*)(\d+(?:\.\d+)?)px(?=\s*[;}!])', lambda m: m.group(0) if float(m.group(2)) <= 4 or float(m.group(2)) > 40 else m.group(1) + ('8px' if float(m.group(2)) < 9 else '12px'), css)
   css = re.sub(r'(font-size:\s*)(\d+(?:\.\d+)?)px', step, css)
   return re.sub(r'(font:\s*(?:(?:normal|italic|bold|\d{3})\s+)*)(\d+(?:\.\d+)?)px', step, css)
 for _css in ('page.css', 'craft.css', 'strats.css', 'pics.css'):

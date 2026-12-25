@@ -86,7 +86,7 @@ function rowPic(d, cls) {
 // ---------- short text: the first sentence shows, the rest opens
 function firstSentence(t) { const s = String(t || '').trim(), m = /^.{25,}?[.!?](?=\s+[A-Z0-9'"(])/.exec(s); return m ? m[0] : s; }
 const GAIN_SYM = { DPS: 'swords', EHP: 'shield' };
-function gainTag(v, what, est) { const s = document.createElement('span'); s.className = 'gt gt-' + what.toLowerCase() + (v < 0 ? ' gt-neg' : Math.abs(v) < 0.05 ? ' gt-zero' : ''); s.append(sy(GAIN_SYM[what] || 'up')); const b = document.createElement('b'); b.textContent = (est || '') + signPct(v); s.append(b, ' ' + what); return s; }
+function gainTag(v, what, est) { const s = document.createElement('span'); s.className = 'gt gt-' + what.toLowerCase() + (v < 0 ? ' gt-neg' : Math.abs(v) < 0.05 ? ' gt-zero' : ''); s.append(sy(GAIN_SYM[what] || 'up')); const b = document.createElement('b'); b.textContent = (est || '') + signPct(v); const w = document.createElement('span'); w.className = 'gt-w'; w.textContent = ' ' + what; s.append(b, w); return s; }
 const ZERO = /^[+\u2212-]?0(\.0+)?%$/;
 function gainTags(d, est) {
   const w = document.createElement('div'); w.className = 'gts';
@@ -97,32 +97,31 @@ function gainTags(d, est) {
   return w;
 }
 const TRADE_OK = /^https:\/\/www\.pathofexile\.com\/trade2\//;
-// one upgrade as a card: picture, what to do, what it is worth, why and the catch in a line each, everything else folded away
+// one upgrade as a row: picture, what to do, what it is worth, what it costs and one reason. The trade-off and everything else fold away behind it
 function upCard(d, i, o) {
   o = o || {};
   const card = make('article', 'upc' + (d.do_now ? ' upc-hot' : '') + (o.off ? ' upc-off' : ''));
-  const p = make('div', 'upc-p'); p.append(rowPic(d, 'px-l'), make('span', 'upc-n', String(i))); card.append(p);
+  const p = make('div', 'upc-p'); p.append(rowPic(d, 'px-l')); card.append(p);
   const b = make('div', 'upc-b'), t = make('div', 'upc-t');
-  t.append(make('b', null, d.upgrade));
+  { const h = make('b'); h.append(make('span', 'upc-n', i + '\u2002'), d.upgrade); t.append(h); }
   if (d.slot && !/^passive/i.test(d.slot)) t.append(make('span', 'nj-nslot', d.slot));
   if (d.cost === 'Cheap') t.append(make('span', 'nj-fits', 'Cheaper option'));
-  if (d.fits === 'boss' && focusKey() === 'map') t.append(make('span', 'nj-fits nj-fits-boss nj-fits-off', 'Bosses only'));
+  if (d.fits === 'boss' && focusKey() === 'map') { const f = make('span', 'nj-fits nj-fits-boss nj-fits-off'); f.append(sy('skull'), 'Bosses only'); t.append(f); }
   b.append(t);
   const g = gainTags(d, d.scen === 'estimate' ? '\u2248' : ''), cost = make('span', 'gt gt-cost');
-  if (d.cost === 'Points') { const n = /(\d+) points?/.exec(d.upgrade); cost.append(sy('point'), n ? n[1] + (n[1] === '1' ? ' point' : ' points') : 'Points'); }
+  if (d.cost === 'Points') { const m = /(\d+) points?/.exec(d.upgrade), n = m ? +m[1] : d.nodes && d.nodes.add ? d.nodes.add.length : 0; cost.append(sy('point'), n ? n + (n === 1 ? ' point' : ' points') : 'Points'); }
   else if (d.cost === 'Gear' || d.cost === 'Cheap') { const c = costOf(d); const dv = pic('Divine Orb', 'px-xs'); if (dv) cost.append(dv); else cost.append(sy('coin')); cost.append(c && c.div ? costTxt(c) : 'Gear'); if (c) cost.title = c.how; const sb = savedBudget(); if (sb && c && c.div > sb) { cost.classList.add('gt-over'); cost.title = 'More than your ' + fmtDiv(sb) + ' div. ' + (c.real ? 'Price: ' + c.how + '.' : 'The search only shows what you can afford, so expect a smaller gain.'); } }
   else { const c = d.cost === 'Gems' ? costOf(d) : null; if (c && c.real) { const sb = savedBudget(); cost.append(pic('Divine Orb', 'px-xs') || sy('coin'), costTxt(c)); cost.title = c.how; if (sb && c.div > sb) cost.classList.add('gt-over'); } else cost.append(d.cost === 'Free' ? sy('ok') : sy('gem'), d.cost); }
   g.append(cost); b.append(g);
-  const line = (sym, label, text, tip) => { if (!text) return; const x = make('p', 'upc-l'); const s = sy(sym); x.append(s, make('span', 'vh', label + ': '), firstSentence(text)); x.title = tip || label; b.append(x); };
-  line('why', 'Why', d.why); line('scales', 'Trade-off', d.tradeoff);
+  if (d.why || d.tradeoff) b.append(make('p', 'upc-l', firstSentence(d.why || d.tradeoff)));
   const lk = [1, 2, 3].filter((n) => TRADE_OK.test(String(d['link' + n + '_url'] || '')));
   const act = make('div', 'upc-a');
   lk.forEach((n) => { const a = make('a', 'pg-btn upc-link'); a.href = capUrl(d['link' + n + '_url']); a.target = '_blank'; a.rel = 'noopener'; a.append(sy('search'), n === 1 ? 'Search trade' : /^looser/i.test(d['link' + n + '_label'] || '') ? 'Looser search' : 'Search ' + n); a.title = d['link' + n + '_label'] || 'Trade search'; act.append(a); });
   if (o.actions) o.actions(act);
   b.append(act);
-  const more = make('details', 'upc-more'); more.append(make('summary', null, 'Details'));
+  const more = make('details', 'upc-more'); const ms = make('summary'), pts = d.cost === 'Points'; ms.append(sy(d.tradeoff ? 'scales' : 'info'), d.tradeoff ? (pts ? 'Trade-off and points' : 'Trade-off') : pts ? 'Points' : 'More'); more.append(ms);
+  [['Trade-off', d.tradeoff], ['Why', d.why], ['Points', d.cost === 'Points' ? d.pay || pointsSource(d) || 'the analysis did not say which points pay for this. Analyse again to get it.' : '']].forEach(([k, v]) => { if (v && (k !== 'Why' || firstSentence(v) !== String(v).trim())) { const x = make('p'); x.append(make('b', null, k + ': '), v); more.append(x); } });
   if (d.detail) more.append(make('p', null, d.detail));
-  [['Why', d.why], ['Trade-off', d.tradeoff], ['Points', d.cost === 'Points' ? d.pay || pointsSource(d) || 'the analysis did not say which points pay for this. Analyse again to get it.' : '']].forEach(([k, v]) => { if (v && (k === 'Points' || firstSentence(v) !== String(v).trim())) { const x = make('p'); x.append(make('b', null, k + ': '), v); more.append(x); } });
   if (lk.length) more.append(make('p', 'pg-note', 'Search: ' + lk.map((n) => d['link' + n + '_label']).filter(Boolean).join('; ')));
   { const uc = uniqChips(d, [d.upgrade, d.detail, d.why, d.tradeoff]); if (uc) more.append(uc); }
   if (d.confidence) more.append(make('p', 'pg-note', 'Evidence: ' + evidenceOf(d)));

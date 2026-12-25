@@ -2,7 +2,7 @@
  * item data comes from the cr_* datasets; character targets are built from each character's analysis. */
 const MARKUP = `
 <header class="top">
-  <h1>Crafting advisor</h1>
+  <h1>Crafting</h1>
   <div class="meta"><button class="btn small quiet" id="btn-shop" type="button">Bases to buy</button><button class="btn small quiet" id="btn-sort" type="button">Sort drops</button><span id="meta"></span></div>
 </header>
 
@@ -27,7 +27,7 @@ const MARKUP = `
       <div class="row item-row">
         <span id="recent"></span>
         <select class="btn small quiet" id="ex-more" aria-label="Example items">
-          <option value="">Examples…</option>
+          <option value="">More examples…</option>
           <optgroup label="Jewellery"><option value="ring">Ring</option><option value="amulet">Amulet</option><option value="belt">White belt</option><option value="unrevealed">Ring with an unrevealed mod</option></optgroup>
           <optgroup label="Armour"><option value="body">Body armour</option><option value="helmet">Helmet</option><option value="gloves">Gloves</option><option value="boots">Boots</option></optgroup>
           <optgroup label="Off-hand"><option value="shield">Shield</option><option value="focus">Focus</option><option value="quiver">Quiver</option></optgroup>
@@ -372,7 +372,7 @@ Unrevealed Prefix Modifier (desecrated)
     ROOT.classList.toggle('is-empty', !(INFO && INFO.slug));
     if (!INFO || !INFO.slug) {
       const blank = !(($('#item-text').value || '').trim());
-      v.innerHTML = blank ? `<p class="note">You get one answer: keep, sell, craft or vendor.</p><div class="ex-chips" role="group" aria-label="Try an example">${[['ring', 'Ring'], ['amulet', 'Amulet'], ['body', 'Body armour'], ['boots', 'Boots'], ['shield', 'Shield'], ['bow', 'Bow']].map(([k, t]) => `<button class="ex-chip" type="button" data-ex="${k}">${ico((EXAMPLE_SPECS[k] || {}).base)}<span>${t}</span></button>`).join('')}</div>` : `<div class="errbox">${esc(INFO && INFO.warnings.length ? INFO.warnings[0] : 'Could not read that as an item.')}</div>`; return;
+      v.innerHTML = blank ? `<h2>Or try one</h2><div class="ex-chips" role="group" aria-label="Try an example">${[['ring', 'Ring'], ['amulet', 'Amulet'], ['body', 'Body armour'], ['boots', 'Boots'], ['shield', 'Shield'], ['bow', 'Bow']].map(([k, t]) => `<button class="ex-chip" type="button" data-ex="${k}">${ico((EXAMPLE_SPECS[k] || {}).base)}<span>${t}</span></button>`).join('')}</div>` : `<div class="errbox">${esc(INFO && INFO.warnings.length ? INFO.warnings[0] : 'Could not read that as an item.')}</div>`; return;
     }
     const sat = x => TARGETS.some(t => x.m && t.ids.has(x.m.id));
     const cap = n => (INFO.rarity === 'magic' ? Math.min(1, n) : n);

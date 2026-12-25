@@ -25,7 +25,7 @@ async function toggleGot(d) {
 }
 function gotBtn(d) {
   const on = isGot(d);
-  const b = make('button', 'nj-gotbtn' + (on ? ' on' : ''), on ? '\u2713 Done' : 'Done'); b.type = 'button';
+  const b = make('button', 'nj-gotbtn' + (on ? ' on' : '')); b.type = 'button'; b.append(sy(on ? 'okc' : 'ring0'), 'Done');
   b.setAttribute('aria-pressed', on ? 'true' : 'false');
   b.title = on ? 'Ticked off. Press to put it back on the list.' : 'Tick this off once you have bought or done it';
   b.addEventListener('click', () => toggleGot(d));

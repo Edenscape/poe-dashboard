@@ -386,7 +386,7 @@ document.querySelectorAll('.nj-nav').forEach((n) => n.addEventListener('scroll',
 // Phones: the tab bar and the Ask bubble move to the top of the page (document.body) while a character is open, the way the
 // Rotation tracker keeps its bar steady: inside the character view, the frames around them can make pinned elements drift.
 // Listeners and drawings go with the elements; on larger screens they go back where they were.
-const PORTAL = { nav: document.querySelector('#view-char .nj-nav'), dock: document.querySelector('#view-char .nj-askdock'), marks: [] };
+const PORTAL = { nav: document.querySelector('#view-char .nj-nav'), dock: document.querySelector('#view-char .nj-askdock'), gn: document.getElementById('gn-nav'), marks: [] };
 function navPortal() {
   const small = window.matchMedia('(max-width: 640px)').matches, view = document.getElementById('view-char');
   const els = [PORTAL.nav, PORTAL.dock].filter(Boolean); if (!els.length || !view) return;
@@ -398,7 +398,14 @@ function navPortal() {
   portalVars();
   const show = small && !view.hidden;
   els.forEach((e) => { if (small) e.hidden = !show; else e.hidden = false; });
-  document.documentElement.classList.toggle('nj-barup', show);
+  // the main menu is the bar at the bottom on every other page; on a character it is the row of symbols at the top
+  const g = PORTAL.gn; if (g) {
+    if (!PORTAL.gnAt) PORTAL.gnAt = g.parentNode;
+    const low = small && view.hidden; g.classList.toggle('nj-portal', low);
+    if (low) { if (g.parentNode !== document.body) document.body.appendChild(g); } else if (g.parentNode === document.body) PORTAL.gnAt.insertBefore(g, PORTAL.gnAt.querySelector('.sv-top'));
+    portalVars();
+  }
+  document.documentElement.classList.toggle('nj-barup', small);
 }
 // The page's colours, accent and font live on .pg (and change with each character's theme); out at the top of the page the
 // bar and bubble would lose them, so they carry a copy, refreshed whenever .pg changes.
@@ -415,7 +422,7 @@ function portalVars() {
   }
   const names = new Set(PG_VARS); for (const k of Array.from(pg.style)) if (k.indexOf('--') === 0) names.add(k);
   const cs = getComputedStyle(pg);
-  [PORTAL.nav, PORTAL.dock].forEach((e) => {
+  [PORTAL.nav, PORTAL.dock, PORTAL.gn].forEach((e) => {
     if (!e) return;
     const on = e.classList.contains('nj-portal');
     names.forEach((k) => { if (on) e.style.setProperty(k, cs.getPropertyValue(k)); else e.style.removeProperty(k); });

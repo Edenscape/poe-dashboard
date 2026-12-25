@@ -8,15 +8,18 @@
 
 <div class="pg">
   <div class="pg-loadbar" id="load-bar" data-draw="load_bar" data-source="uploads maindoc settings budget" role="progressbar" aria-label="Loading"></div>
-  <div class="sv-top"><div class="sv-seg" role="group" aria-label="Dashboard view" data-draw="view_switch" data-source="settings">—</div></div>
+  <div class="gn" id="gn">
+    <span class="gn-logo" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><polygon points="32,4.5 56.25,18.75 56.25,45.75 32,60 7.75,45.75 7.75,18.75" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><polyline points="18,40 27.5,31.25 33.75,36.25 44.5,23.75" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="45.75" cy="23" r="3.9" fill="#f2c14e"/></svg></span>
+    <nav class="gn-nav" id="gn-nav" aria-label="Pages"><button type="button" class="gn-b" data-go="home" aria-current="page"><i class="sy sy-people" aria-hidden="true"></i><span>Characters</span></button><button type="button" class="gn-b" data-go="craft"><i class="sy sy-hammer" aria-hidden="true"></i><span>Crafting</span></button><button type="button" class="gn-b" data-go="strats"><i class="sy sy-map" aria-hidden="true"></i><span>Strats</span></button><button type="button" class="gn-b" data-go="settings" id="home-settings"><i class="sy sy-gear" aria-hidden="true"></i><span>Settings</span></button></nav>
+    <div class="sv-top"><div class="sv-seg" role="group" aria-label="Dashboard view" data-draw="view_switch" data-source="settings">—</div></div>
+  </div>
   <div class="nj-view on" id="view-home" data-view="home">
     <header class="nj-head" id="home-head">
       <div class="nj-portrait" data-draw="portrait" data-source="roster" aria-hidden="true"></div>
       <div class="nj-id">
-        <h1 class="nj-name">Characters</h1>
-        <p class="nj-class"><b data-draw="num" data-fmt="int" data-source="roster_count" data-field="n" data-row="0">—</b> on your list. Open one to see its dashboard.</p>
+        <h1 class="nj-name">Characters <small class="nj-count" data-draw="num" data-fmt="int" data-source="roster_count" data-field="n" data-row="0">—</small></h1>
       </div>
-      <div class="nj-hcols"><button type="button" class="nj-btn nj-ghost" data-go="craft"><i class="sy sy-hammer" aria-hidden="true"></i>Crafting</button><button type="button" class="nj-btn nj-ghost" data-go="strats"><i class="sy sy-map" aria-hidden="true"></i>Strats</button><button type="button" class="nj-btn nj-ghost" id="home-settings"><i class="sy sy-gear" aria-hidden="true"></i>Settings</button><span class="nj-newwrap" data-draw="new_badge" data-source="changelog settings"></span></div>
+      <span class="nj-newwrap" data-draw="new_badge" data-source="changelog settings"></span>
     </header>
 
     <section class="nj-panel nj-add" id="add-panel" hidden aria-labelledby="add-h">
@@ -86,7 +89,7 @@
       <span>Ask</span>
     </button>
   </div>
-  <div class="nj-crumb"><button type="button" class="nj-back" data-go="home">&larr; Characters</button><select class="dash-select nj-input nj-select nj-charpick" id="char-pick" data-draw="char_pick" data-source="roster" aria-label="Switch character"></select></div>
+  <div class="nj-crumb"><select class="dash-select nj-input nj-select nj-charpick" id="char-pick" data-draw="char_pick" data-source="roster" aria-label="Switch character"></select></div>
   <header class="nj-head" id="top">
     <div class="nj-portrait" data-draw="portrait" data-source="c_run roster" aria-hidden="true"></div>
     <div class="nj-id">
@@ -152,13 +155,13 @@
   <section class="pg-kpis" id="kpis" aria-label="Headline numbers">
     <div class="pg-card nj-stat" id="kpi-saved" data-embeddable>
       <div class="pg-kl" title="What the build can keep up against a Pinnacle boss"><i class="sy sy-swords" aria-hidden="true"></i><button type="button" class="term" data-term="boss">Boss DPS now</button></div>
-      <div class="pg-kn" data-draw="num" data-fmt="int" data-source="c_live" data-field="dps" data-row="0">—</div>
-      <div class="pg-kd"><button type="button" class="term" data-term="sheet">Sheet</button> <b data-draw="num" data-fmt="int" data-source="c_live" data-field="sheet" data-row="0">—</b></div>
+      <div class="pg-kn" data-draw="num" data-fmt="short" data-source="c_live" data-field="dps" data-row="0">—</div>
+      <div class="pg-kd"><button type="button" class="term" data-term="sheet">Sheet</button> <b data-draw="num" data-fmt="short" data-source="c_live" data-field="sheet" data-row="0">—</b></div>
       <div class="kl-was" data-draw="live_was" data-k="dps" data-source="c_live"></div>
     </div>
     <div class="pg-card nj-stat" id="kpi-plan" data-embeddable>
       <div class="pg-kl"><i class="sy sy-up" aria-hidden="true"></i>After your next steps</div>
-      <div class="pg-kn" data-draw="num" data-fmt="int" data-source="c_live" data-field="top" data-row="0">—</div>
+      <div class="pg-kn" data-draw="num" data-fmt="short" data-source="c_live" data-field="top" data-row="0">—</div>
       <div class="pg-kd"><b class="pg-good" data-draw="vs_now" data-source="c_live" data-field="top_vs" data-row="0">—</b> vs now</div>
     </div>
     <div class="pg-card nj-stat" id="kpi-life" data-embeddable>
@@ -292,7 +295,7 @@
   </div>
   <div class="nj-duo" id="upg-duo">
   <section class="nj-panel" id="sec-roadmap" data-embeddable>
-    <h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i><span data-draw="up_gear_h" data-source="settings">Gear and gems plan</span></h2>
+    <h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i><span data-draw="up_gear_h" data-source="settings">—</span></h2>
     <div class="nj-pb">
       <div class="upc-list up-ranked" data-draw="gear_ups" data-source="c_upgrades settings uniq_prices lineage_prices budget"></div>
       <p class="pg-sub nj-rm-sent" data-draw="rm_sent" data-source="roadmap_sum">—</p>
@@ -300,7 +303,6 @@
       <div class="nj-rm-best" id="rm-best" data-draw="rm_best" data-source="roadmap_sum">—</div>
       <ol class="nj-rm-list" id="rm-list" data-draw="rm_list" data-source="roadmap roadmap_sum"></ol>
       <div class="nj-rm-extra" data-draw="rm_extra" data-source="c_upgrades roadmap"></div>
-      <p class="pg-note">Each step counts the ones before it. Prices are the ones you typed.</p>
     </div>
   </section>
   <div class="nj-col">
@@ -334,7 +336,7 @@
             <th class="pg-num" data-field="gain_map">DPS</th>
             <th class="pg-num" data-field="gain_boss">EHP</th>
             <th class="pg-num">Top listing (div)</th>
-            <th class="pg-num" data-draw="tier_per" data-source="settings">DPS per div</th>
+            <th class="pg-num" data-draw="tier_per" data-source="settings">—</th>
             <th>Budget</th>
             <th>Trade search</th>
           </tr></thead>
@@ -441,9 +443,8 @@
     <section class="nj-panel" id="sec-gear">
       <h2 class="pg-h2"><i class="sy sy-helm" aria-hidden="true"></i>Equipment</h2>
       <div class="nj-pb">
-        <p class="pg-sub">Tap an item to read it. The tag is its best open upgrade. A red outline means corrupted.</p>
         <div data-draw="gear_cards" data-source="uploads maindoc c_upgrades budget settings modtiers"></div>
-        <ul class="gm-key"><li>P1 = tier 1 prefix, S1 = tier 1 suffix</li><li><i style="background:#3fae5a"></i>Desecrated</li><li><i style="background:#9b6bff"></i>Fractured</li><li><i style="background:#c8322f"></i>Conquerors of Wraeclast</li><li><i style="background:#ff5a4f"></i>Corruption</li><li>White: crafted, rune or enchantment</li></ul>
+        <ul class="gm-key"><li><b>P1</b> tier 1 prefix</li><li><b>S1</b> tier 1 suffix</li><li><i class="gm-key-c"></i>Corrupted</li></ul>
       </div>
     </section>
       <section class="nj-panel" id="sec-defence" data-embeddable>
@@ -670,28 +671,16 @@
   </div>
   </div>
   <div class="nj-view" id="view-settings" data-view="settings" hidden>
-    <div class="nj-crumb"><button type="button" class="nj-back" data-go="home">&larr; Characters</button></div>
-    <header class="nj-head nj-sethead">
+        <header class="nj-head nj-sethead">
       <div class="nj-id">
         <h1 class="nj-name">Settings</h1>
-        <p class="nj-class">For the whole dashboard. Each character has its own, from the gear on its card.</p>
       </div>
     </header>
-  <section class="nj-panel" id="sec-saved">
-    <h2 class="pg-h2"><i class="sy sy-save" aria-hidden="true"></i>Saved data</h2>
-    <div class="nj-pb">
-      <p class="pg-sub" data-draw="saved_sum" data-source="prices budget settings">—</p>
-      <div class="nj-setctl" data-draw="data_buttons" data-source="prices budget settings">—</div>
-      <p class="pg-sub">Reload when an analysis finished somewhere else and this page has not caught up.</p>
-      <p><button type="button" class="pg-btn nj-refresh" id="home-refresh" title="Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything."><i class="sy sy-refresh" aria-hidden="true"></i>Refresh</button></p>
-      <p class="nj-setnote" id="data-msg" data-draw="data_msg" aria-live="polite">—</p>
-    </div>
-  </section>
+  <div class="set-grid"><div class="set-col">
   <section class="nj-panel" id="sec-settings">
     <h2 class="pg-h2"><i class="sy sy-palette" aria-hidden="true"></i>Look and feel</h2>
     <div class="nj-pb">
-      <p class="pg-sub">Saved just for you. Changes apply straight away. <button type="button" class="pg-btn nj-keysbtn" id="keys-open">Keyboard shortcuts <kbd>?</kbd></button> <button type="button" class="pg-btn" id="tour-open">Show me around</button></p>
-      <div class="nj-setlist">
+            <div class="nj-setlist">
         <div class="nj-setrow">
           <div class="nj-setinfo">
             <span class="nj-setname" id="set-theme-l"><i class="sy sy-palette" aria-hidden="true"></i>Accent colour</span>
@@ -736,6 +725,10 @@
           <div class="nj-setctl">
             <label class="nj-switch"><input type="checkbox" id="set-art" checked><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Show pictures</span></label>
           </div>
+        </div>
+        <div class="nj-setrow nj-help">
+          <div class="nj-setinfo"><span class="nj-setname"><i class="sy sy-info" aria-hidden="true"></i>Help</span></div>
+          <div class="nj-setctl"><button type="button" class="pg-btn" id="tour-open">Show me around</button><button type="button" class="pg-btn nj-keysbtn" id="keys-open">Shortcuts <kbd>?</kbd></button></div>
         </div>
       </div>
     </div>
@@ -793,8 +786,29 @@
       <p class="nj-setnote nj-setmsg" data-draw="set_msg" aria-live="polite">—</p>
     </div>
   </section>
+  </div><div class="set-col">
+  <section class="nj-panel" id="sec-saved">
+    <h2 class="pg-h2"><i class="sy sy-save" aria-hidden="true"></i>Saved data</h2>
+    <div class="nj-pb">
+      <div class="nj-setlist">
+        <div class="nj-setrow">
+          <div class="nj-setinfo"><span class="nj-setname"><i class="sy sy-tag" aria-hidden="true"></i>Typed prices</span><p class="nj-sethelp" data-draw="saved_sum" data-source="prices budget settings">—</p></div>
+          <div class="nj-setctl"><span data-draw="data_buttons" data-k="prices" data-source="prices budget settings">—</span></div>
+        </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo"><span class="nj-setname"><i class="sy sy-coin" aria-hidden="true"></i>Budget and settings</span><p class="nj-sethelp">Back to how they started.</p></div>
+          <div class="nj-setctl"><span data-draw="data_buttons" data-k="reset" data-source="prices budget settings">—</span></div>
+        </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo"><span class="nj-setname"><i class="sy sy-refresh" aria-hidden="true"></i>Latest results</span><p class="nj-sethelp">For when an analysis finished somewhere else.</p></div>
+          <div class="nj-setctl"><button type="button" class="pg-btn nj-refresh" id="home-refresh" title="Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything."><i class="sy sy-refresh" aria-hidden="true"></i>Refresh</button></div>
+        </div>
+      </div>
+      <p class="nj-setnote" id="data-msg" data-draw="data_msg" aria-live="polite">—</p>
+    </div>
+  </section>
   <details class="nj-panel nj-log" id="sec-setup">
-    <summary class="nj-log-sum"><i class="sy sy-checks" aria-hidden="true"></i><span class="nj-log-title">Setup checklist</span> <span class="nj-log-meta" data-draw="setup_meta">—</span></summary>
+    <summary class="nj-log-sum"><i class="sy sy-checks" aria-hidden="true"></i><span class="nj-log-title">Setup checklist</span> <span class="nj-log-meta" data-draw="setup_meta"></span></summary>
     <div class="nj-pb">
       <p class="pg-sub">What you need before Analyse works for you.</p>
       <div class="nj-setuplist" data-draw="setup_list">—</div>
@@ -821,18 +835,16 @@
       </form>
     </div>
   </details>
+  </div></div>
   </div>
   <div class="nj-view" id="view-basic" data-view="basic" hidden>
-    <div class="nj-crumb"><button type="button" class="nj-back" data-go="home">&larr; Characters</button></div>
-    <div data-draw="basic_view" data-source="uploads">—</div>
+        <div data-draw="basic_view" data-source="uploads">—</div>
   </div>
   <div class="nj-view" id="view-craft" data-view="craft" hidden>
-    <div class="nj-crumb"><button type="button" class="nj-back" data-go="home">&larr; Characters</button></div>
-    <div class="cr-host" id="craft" data-draw="craft_app" data-source="cr_index cr_prices cr_trade cr_stats uploads maindoc">—</div>
+        <div class="cr-host" id="craft" data-draw="craft_app" data-source="cr_index cr_prices cr_trade cr_stats uploads maindoc">—</div>
   </div>
   <div class="nj-view" id="view-strats" data-view="strats" hidden>
-    <div class="nj-crumb"><button type="button" class="nj-back" data-go="home">&larr; Characters</button></div>
-    <header class="st-top"><h1>Strats</h1></header>
+        <header class="st-top"><h1>Strats</h1></header>
     <nav class="st-tabs" role="tablist" aria-label="Strategies">
       <button type="button" role="tab" class="st-tabbtn on" id="strat-t-genesis" data-strat="genesis" aria-selected="true" aria-controls="strat-genesis"><i class="sy sy-tree" aria-hidden="true"></i>Genesis tree</button>
       <button type="button" role="tab" class="st-tabbtn" id="strat-t-maps" data-strat="maps" aria-selected="false" aria-controls="strat-maps" tabindex="-1"><i class="sy sy-map" aria-hidden="true"></i>Map setups</button>

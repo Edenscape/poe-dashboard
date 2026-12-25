@@ -104,7 +104,6 @@ function upRanked(box, tree) {
     if (v.s == null) tags.push(make('span', 'gt gt-zero', word + ' not measured'));
     g.replaceChildren(...tags, cost);
     if (alt) { const f = make('span', 'nj-fits nj-fits-off', 'Not in your plan'); f.title = 'Measured, but the plan prefers something else: read the trade-off'; card.querySelector('.upc-t').append(f); }
-    if (isTreeUp(d) && d.pay) { const p = make('p', 'upc-l'); p.append(sy('point'), make('span', 'vh', 'Points: '), d.pay); card.querySelector('.upc-b').insertBefore(p, card.querySelector('.upc-a')); }
     box.append(card);
   });
   if (rest.length) box.append(make('p', 'pg-note', 'Left out, no measured ' + word + ' gain for ' + UP_FOR[play] + ': ' + rest.map((x) => x.d.upgrade).join('; ') + '.'));
@@ -605,6 +604,8 @@ function svApply() {
     svWas = on; SV_DRAWS.forEach((n) => dash.draw(n));
   }
 }
+// the main menu: which page is open. A character and its basic page belong to Characters
+function gnMark(v) { const at = v === 'char' || v === 'basic' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
 const SV_DRAWS = ['simple_view', 'sv_gear', 'sv_tree', 'sv_ups', 'view_switch'];
 function svTab(id, jump) {
   if (VIEW === 'char' && svSimple()) {
@@ -613,7 +614,15 @@ function svTab(id, jump) {
   }
   svApply();
 }
-function svView(v) { if (v !== 'char' && svPeek) { svPeek = false; svApply(); dash.draw('view_switch'); } } // a peek at the full page ends when you leave the character
+// on a computer the menu is as tall as what you can see of the page: the live dashboard has a bar of its own above it, which 100vh does not know about
+function gnFit() {
+  document.querySelectorAll('.pg').forEach((pg) => {
+    let h = window.innerHeight; for (let p = pg.parentElement; p; p = p.parentElement) if (p.clientHeight > 300 && p.clientHeight < h && /auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowY)) h = p.clientHeight;
+    pg.style.setProperty('--gn-h', Math.round(h / (pg.classList.contains('nj-large') ? 1.1 : 1)) + 'px');
+  });
+}
+window.addEventListener('resize', gnFit); [0, 400, 2000].forEach((t) => setTimeout(gnFit, t)); document.addEventListener('change', () => setTimeout(gnFit, 50));
+function svView(v) { gnMark(v); if (v !== 'char' && svPeek) { svPeek = false; svApply(); dash.draw('view_switch'); } } // a peek at the full page ends when you leave the character
 function svReset() { svPeek = false; if (svSimple() && SV_TABS.indexOf(svOn()) < 0) selectTab('overview'); svApply(); SV_DRAWS.forEach((n) => dash.draw(n)); }
 async function svSet(v) {
   svLocal = v; svReset();
@@ -672,7 +681,7 @@ window.addEventListener('scroll', () => { if (termAt && Date.now() - termAt.at >
 const SV_WHY = [[/resist/i, 'Every percent short means more damage from each hit of that type. Look for it on your next piece of gear.'], [/max hit|hit survived/i, 'One big hit can kill you from full life. More life, armour or resistances raise it.'], [/spirit/i, 'Your always-on buffs need more Spirit than you have, so one of them will not start.'], [/strength|dexterity|intelligence|attribute/i, 'Too low to use something you have equipped, so it may stop working.'], [/mana/i, 'You can run out of mana in a long fight and stop attacking.'], [/life regen|recover|leech/i, 'You get little life back during a fight, so damage adds up.']];
 function svCards(list, rows, more) {
   rows.forEach((d, i) => {
-    const card = upCard(d, i + 1, { actions: (a) => { if (more) more(a, d); const b = make('button', 'nj-donebtn'); b.type = 'button'; b.append(sy('ok'), 'Done'); b.addEventListener('click', async () => { b.disabled = true; await setDone(d, true); SV_DRAWS.forEach((n) => dash.draw(n)); }); a.append(b); } });
+    const card = upCard(d, i + 1, { actions: (a) => { if (more) more(a, d); const b = make('button', 'nj-donebtn'); b.type = 'button'; b.append(sy('ring0'), 'Done'); b.addEventListener('click', async () => { b.disabled = true; await setDone(d, true); SV_DRAWS.forEach((n) => dash.draw(n)); }); a.append(b); } });
     if (d.gain_map == null && d.gain_ehp == null) card.querySelectorAll('.gt-zero').forEach((g) => { g.textContent = 'Gain not measured'; });
     list.append(card);
   });
@@ -682,7 +691,7 @@ function svSide(box, tree, title, none, more, full) {
   if (!full) box.replaceChildren(); if (!svSimple()) return;
   const all = openUpgrades(tree); if (!all) return;
   const [rows, mb] = upMore((full ? 'svu' : 'side') + tree, all, full ? 5 : 3, () => dash.draw(full ? 'sv_ups' : tree ? 'sv_tree' : 'sv_gear')), s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
-  h.append(sy(full ? (tree ? 'tree' : 'swords') : 'up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); b.append(l); if (mb) b.append(mb); if (full) doneList(b, tree); box.append(s);
+  h.append(sy(full ? (tree ? 'tree' : 'swords') : 'up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); { const fn = focusNote(rows); if (fn) b.append(make('p', 'pg-note up-fnote', fn)); } b.append(l); if (mb) b.append(mb); if (full) doneList(b, tree); box.append(s);
 }
 const svShow = (a, d) => {
   const ids = d.nodes && d.nodes.add || []; if (!ids.length) return;
@@ -711,7 +720,7 @@ function pools() {
 function poolSub(k, p) {
   if (p[k] == null) return 'Not in this build code';
   if (!p[k]) return 'None on this build';
-  const r = p[k + 'R']; return r ? Math.round(r * 10) / 10 + ' back per second' : k === 'es' ? 'On top of your life' : 'No regeneration';
+  const r = p[k + 'R']; return r ? '+' + Math.round(r * 10) / 10 + ' a second' : k === 'es' ? 'On top of your life' : 'No regeneration';
 }
 dash.draw('kpi_pool', (el) => {
   const x = POOLS.find((q) => q[0] === el.dataset.k), p = pools(), h = make('div', 'pg-kl'); h.append(sy(x[1]), termBtn(x[0], x[2]));
@@ -724,7 +733,7 @@ dash.draw('simple_view', (box) => {
   if (!ups || !R) { box.append(make('p', 'pg-note', 'Loading\u2026')); return; }
   const now = L || {}, n = (v) => typeof v === 'number' && v > 0;
   const stats = make('section', 'sv-stats');
-  const stat = (sym, key, label, v, sub) => { if (!n(v)) return; const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy(sym), termBtn(key, label)); c.append(h, make('div', 'sv-n', fmtInt(v)), make('p', null, sub)); stats.append(c); };
+  const stat = (sym, key, label, v, sub) => { if (!n(v)) return; const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy(sym), termBtn(key, label)); const nv = make('div', 'sv-n', shortNum(v)); if (v >= 1e6) nv.title = fmtInt(v); c.append(h, nv, make('p', null, sub)); stats.append(c); };
   const basic = !!whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []).a.basic, boss = basic ? null : now.dps || R.sus_dps, sheet = now.sheet || R.sheet_dps; // the basic check only has the sheet
   if (n(boss)) stat('swords', 'boss', 'Boss DPS', boss, 'How fast you kill bosses'); else stat('swords', 'sheet', 'Sheet DPS', sheet, 'Path of Building\u2019s number. The deep analysis works out your real boss damage');
   if (basic && !n(sheet)) { const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy('swords'), termBtn('dps', 'DPS')); c.append(h, make('div', 'sv-n', '\u2014'), make('p', null, 'Not in this build code. The deep analysis works it out')); stats.append(c); }
@@ -737,7 +746,7 @@ dash.draw('simple_view', (box) => {
 
   const panel = (sym, title, sub) => { const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy(sym), title); if (sub) b.append(make('p', 'pg-sub', sub)); s.append(h, b); box.append(s); return b; };
   const todo = openUpgrades(false).concat(openUpgrades(true)).filter((d) => !isGot(d)).sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || byRank(a, b)), next = todo.slice(0, 3);
-  const nb = panel('up', 'Do these next', next.length ? 'In this order. Press Done when you have, and the next one moves up.' : '');
+  const nb = panel('up', 'Do these next', focusNote(next));
   if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The basic check found nothing urgent. The deep analysis above finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
   const list = make('div', 'nj-nextlist'); nb.append(list);
   svCards(list, next);

@@ -1,6 +1,6 @@
 /* Strats view (strats.js), scoped under .st and .st-*; colours come from the page's own tokens. */
 .st-top { margin: 0 0 12px; }
-.st-top h1 { margin: 0; font-size: 26px; line-height: 1.15; font-weight: 680; letter-spacing: -.015em; }
+.st-top h1 { margin: 0; font-size: var(--fs-h2, 26px); line-height: 1.15; font-weight: 680; letter-spacing: -.015em; }
 .st-tabs { display: flex; gap: 3px; width: fit-content; max-width: 100%; margin: 0 0 16px; padding: 4px; overflow-x: auto; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
 .st-tabbtn { flex: 0 0 auto; padding: 8px 17px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: var(--fs-13, 13px); font-weight: 500; white-space: nowrap; color: var(--fg-3); cursor: pointer; }
 .st-tabbtn:hover { color: var(--fg); background: rgba(255,255,255,.05); }
@@ -20,7 +20,7 @@
 .st-box canvas { display: block; width: 100%; touch-action: pan-y; cursor: grab; }
 .st-zoom { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
 .st-zoom .tm-zb { font-size: var(--fs-13, 13px); }
-.st-tip { position: absolute; z-index: 3; max-width: min(300px, 94%); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: rgba(14,20,28,.97); box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: var(--fs-12h, 12.5px); line-height: 1.45; pointer-events: none; color: var(--fg-2); }
+.st-tip { position: absolute; z-index: 3; max-width: min(300px, 94%); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: rgba(14,20,28,.97); box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: var(--fs-12h, 12.5px); line-height: 1.45; pointer-events: none; color: var(--fg-2); }
 .st-tip b { display: block; color: var(--fg); font-size: var(--fs-13h, 13.5px); }
 .st-pts { display: flex; align-items: center; gap: 14px; margin: 8px 2px 0; font-size: var(--fs-13, 13px); color: var(--fg-2); }
 .st-pts input { flex: 1; height: 36px; margin: 0; accent-color: var(--accent); }
@@ -47,7 +47,7 @@
 .st-fam { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 14px; align-items: baseline; font-size: var(--fs-13h, 13.5px); }
 .st-fam b { font-size: var(--fs-18, 18px); font-variant-numeric: tabular-nums; }
 .st-fam small { grid-column: 1 / -1; font-size: var(--fs-12h, 12.5px); color: var(--fg-3); }
-.st-fam i { grid-column: 1 / -1; height: 9px; margin-top: 3px; border-radius: 5px; background: #4c4b48; }
+.st-fam i { grid-column: 1 / -1; height: 9px; margin-top: 3px; border-radius: 8px; background: #4c4b48; }
 .st-fam.keep i { background: var(--accent); }
 /* Map setups and Atlas choices (strats_maps.js) */
 .st-dev { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
@@ -93,7 +93,7 @@
 .st-take { color: var(--acc-hi); font-weight: 600; } .st-ord strong.st-take { color: var(--acc-hi); } .st-one { margin-top: 2px; font-size: var(--fs-12, 12px); color: var(--fg-3); }
 .st-fam b.st-take { font-size: var(--fs-14, 14px); }
 .st-kv small { display: block; font-size: var(--fs-12, 12px); line-height: 1.4; color: var(--fg-3); } .st-more .st-keys { margin-top: 6px; }
-.st-tip .st-sel { margin: 5px 0 4px; padding: 6px 9px; border: 1px solid var(--accent-line); border-radius: 7px; background: var(--accent-soft); color: var(--acc-hi); font-size: var(--fs-13h, 13.5px); font-weight: 650; }
+.st-tip .st-sel { margin: 5px 0 4px; padding: 6px 9px; border: 1px solid var(--accent-line); border-radius: 8px; background: var(--accent-soft); color: var(--acc-hi); font-size: var(--fs-13h, 13.5px); font-weight: 650; }
 .st-tip .st-on { color: var(--acc-hi); } .st-tip .st-one { margin-top: 4px; }
 /* Temple boards and Expedition runes */
 .st .tp-row { margin-bottom: 14px; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); } .st .tp-row .nj-panel { margin: 0; }
@@ -101,13 +101,13 @@
 .tp-wrap { padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: radial-gradient(700px 420px at 50% 40%, #1a1a19, #0c0c0c 72%); }
 .tp-end { margin: 0 auto; padding: 4px 14px; width: fit-content; font-size: var(--fs-12h, 12.5px); font-weight: 600; color: var(--fg-2); }
 .tp-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; margin: 4px 0; }
-.st .tp-c { display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 1px solid transparent; border-radius: 7px; background: #272624; font-size: var(--fs-12, 12px); font-weight: 650; line-height: 1; color: #fff; overflow: hidden; }
+.st .tp-c { display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 1px solid transparent; border-radius: 8px; background: #272624; font-size: var(--fs-12, 12px); font-weight: 650; line-height: 1; color: #fff; overflow: hidden; }
 .st .tp-0 { background: rgba(255,255,255,.025); } .st .tp-p { background: #e3e0d9; }
 .st .tp-S { background: #c98a1b; color: #160f02; } .st .tp-W { background: #2f7fd0; } .st .tp-G { background: #8a55d6; } .st .tp-D { background: #2b7f78; }
 .st .tp-g, .st .tp-c.tp-c[data-k="c"] { background: #464441; color: #d7d2c7; } .st .tp-j { background: none; border: 1px dashed #5c5a54; color: var(--fg-3); }
 .st .tp-A { background: #b8323a; } .st .tp-R { background: var(--accent); color: #04140d; }
 .st .tp-c.on { box-shadow: 0 0 0 2px #fff; }
-@media (max-width: 560px) { .tp-wrap { padding: 8px; } .tp-grid { gap: 3px; } .st .tp-c { font-size: 8.5px; border-radius: 5px; } }
+@media (max-width: 560px) { .tp-wrap { padding: 8px; } .tp-grid { gap: 3px; } .st .tp-c { font-size: 8.5px; border-radius: 8px; } }
 .tp-say { min-height: 42px; margin: 8px 2px 0; font-size: var(--fs-13h, 13.5px); line-height: 1.5; color: var(--fg-2); } .tp-say b { color: var(--fg); }
 .tp-steps { margin: 0; padding-left: 20px; font-size: var(--fs-13h, 13.5px); line-height: 1.55; color: var(--fg-2); } .tp-steps li { margin-bottom: 7px; } .tp-steps b { color: var(--fg); }
 .st .tp-tab { max-height: none; }

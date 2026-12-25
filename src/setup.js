@@ -36,6 +36,8 @@ async function setupSave() {
     return true;
   } catch (e) { return false; }
 }
+let setupDone = false;
+dash.draw('setup_meta', (el) => { el.textContent = !setupLoaded ? '' : setupDone ? 'all set' : 'something still to do'; });
 dash.draw('setup_list', (box) => {
   box.replaceChildren();
   const row = (state, title, help) => {
@@ -69,7 +71,7 @@ dash.draw('setup_list', (box) => {
   // folded once everything needed is in place (the PC setup is optional); opened while something is missing
   const done = ok && !!setupTicks.pob, sec = box.closest('details');
   if (sec && setupLoaded && setupAuto !== done) { setupAuto = done; sec.open = !done; }
-  document.querySelectorAll('[data-draw="setup_meta"]').forEach((m) => { m.textContent = !setupLoaded ? '' : done ? 'all set' : 'something still to do'; });
+  setupDone = done; dash.draw('setup_meta');
 });
 let setupAuto = null;
 

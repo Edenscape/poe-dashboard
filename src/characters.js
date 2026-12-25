@@ -474,7 +474,7 @@ function buildHome(box) {
       if (nx.gain) n.append(make('b', 'nj-cnext-g', nx.gain));
       card.append(n);
     }
-    const foot = make('div', 'nj-cfoot', 'Code updated ' + (c.code_at ? ageText(c.code_at) : 'never') + ' \u00b7 ' + (c.analysed_at ? 'Analysed ' + ageText(c.analysed_at) : 'not analysed yet'));
+    const foot = make('div', 'nj-cfoot', c.analysed_at ? 'Analysed ' + ageText(c.analysed_at) : 'Not analysed yet'); foot.title = 'Build code updated ' + (c.code_at ? ageText(c.code_at) : 'never');
     if (c.running) foot.append(' ', chip('Analysing', 'pg-c-check'));
     else if (c.requested) foot.append(' ', chip('Analysis requested', 'pg-c-check'));
     else if (c.changed) foot.append(' ', chip('Changed since analysis', 'pg-c-check'));
