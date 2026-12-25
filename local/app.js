@@ -333,18 +333,19 @@ async function clipSet(on) {
   clipDraw(); if (CLIP.on) clipLoop(run);
 }
 async function clipLoop(run) {
+  let seq = 0;
+  // one item: what to do with it, on the page and over the game. A newer copy takes over, so an answer never comes up for the item before
+  const one = async (it) => {
+    const n = ++seq, h = craftHost(); if (!h || !h.__crClip) return;
+    const show = (v) => { if (n !== seq || !v) return; CLIP.say = v.title + (v.step ? '. Next: ' + v.step : ''); clipDraw(); if (CLIP.over && !document.hasFocus()) appApi('toast', v).catch(() => {}); };
+    try { if (h.__crChars) h.__crChars(); show(await h.__crClip(it.text, show)); } catch (e) { console.error('copied item', e); }
+  };
   while (CLIP.on && run === CLIP.run) {
     let r; try { r = await appApi('clip?after=' + CLIP.last); } catch (e) { await new Promise((k) => setTimeout(k, 3000)); continue; }
     if (run !== CLIP.run) return;
     if (!r.on) { try { await appApi('clip', { on: true }); } catch (e) { /* next time round */ } }
     CLIP.last = r.last;
-    for (const it of r.items) {
-      const h = craftHost(); if (!h || !h.__crClip) continue;
-      let v = null; try { if (h.__crChars) h.__crChars(); v = await h.__crClip(it.text); } catch (e) { console.error('copied item', e); }
-      if (!v) continue;
-      CLIP.say = v.title; clipDraw();
-      if (CLIP.over && !document.hasFocus()) appApi('toast', v).catch(() => {});
-    }
+    r.items.forEach(one);
   }
 }
 function clipDraw() {

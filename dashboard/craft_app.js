@@ -1,159 +1,6 @@
 /* Crafting advisor, folded into the dashboard (was its own artifact). The engine is in craft_engine.js;
  * item data comes from the cr_* datasets; character targets are built from each character's analysis. */
-const MARKUP = `
-<header class="top">
-  <h1>Crafting</h1>
-  <div class="meta"><button class="btn small quiet" id="btn-shop" type="button">Bases to buy</button><button class="btn small quiet" id="btn-sort" type="button">Sort drops</button><span id="meta"></span></div>
-</header>
-
-<section class="panel" id="p-sort" hidden>
-  <header><h2>Sort drops</h2><span class="row"><button class="btn small quiet" id="sort-again" type="button">Check again</button><button class="btn small quiet" id="sort-clear" type="button">Clear list</button><button class="btn small" id="sort-done" type="button">Done</button></span></header>
-  <textarea id="sort-in" spellcheck="false" aria-label="Paste drops to sort" placeholder="Paste a drop here, then the next one"></textarea>
-  <p class="sub" id="sort-sub" role="status"></p>
-  <div id="sort-list"></div>
-</section>
-
-<section class="panel" id="p-shop" hidden>
-  <header><h2>Bases to buy</h2><span class="row"><button class="btn small quiet" id="shop-again" type="button">Work it out again</button><button class="btn small" id="shop-done" type="button">Done</button></span></header>
-  <p class="sub" id="shop-sub" role="status"></p>
-  <div id="shop-list"></div>
-</section>
-
-<main class="grid">
-  <div class="col" id="left">
-    <section class="panel" id="p-item">
-      <header><h2><span class="stepn" aria-hidden="true">1</span>Your item</h2><button class="btn when-item clear" id="btn-clear-item" type="button"><span aria-hidden="true">✕</span> Clear item</button></header>
-      <div class="paste"><textarea id="item-text" spellcheck="false" aria-label="Item text" placeholder="Hover an item in game, press Ctrl+Alt+C, then paste here"></textarea><span class="paste-l when-item" aria-hidden="true">Paste the next item here</span></div>
-      <div class="row item-row">
-        <span id="recent"></span>
-        <select class="btn small quiet" id="ex-more" aria-label="Example items">
-          <option value="">More examples…</option>
-          <optgroup label="Jewellery"><option value="ring">Ring</option><option value="amulet">Amulet</option><option value="belt">White belt</option><option value="unrevealed">Ring with an unrevealed mod</option></optgroup>
-          <optgroup label="Armour"><option value="body">Body armour</option><option value="helmet">Helmet</option><option value="gloves">Gloves</option><option value="boots">Boots</option></optgroup>
-          <optgroup label="Off-hand"><option value="shield">Shield</option><option value="focus">Focus</option><option value="quiver">Quiver</option></optgroup>
-          <optgroup label="Weapons"><option value="bow">Bow</option><option value="wand">Wand</option><option value="staff">Staff</option><option value="sword">One hand sword</option><option value="twosword">Two hand sword</option></optgroup>
-          <optgroup label="Other"><option value="jewel">Jewel</option></optgroup>
-        </select>
-      </div>
-      <p class="note" id="example-note"></p>
-      <div id="item-view"></div>
-    </section>
-
-    <section class="panel" id="p-targets">
-      <header><h2><span class="stepn" aria-hidden="true">2</span>Mods you want</h2></header>
-      <div id="targets"></div>
-      <div class="row">
-        <button class="btn small" id="btn-addt" type="button">+ Add mod</button>
-        <button class="btn small quiet" id="btn-keep" type="button">Use current mods</button>
-        <button class="btn small quiet" id="btn-clear" type="button">Clear</button>
-      </div>
-    </section>
-
-    <section class="panel" id="p-econ">
-      <header><h2><span class="stepn" aria-hidden="true">3</span>Budget and prices</h2></header>
-      <div class="fgrid">
-        <label class="f">Budget<input type="text" id="e-budget" autocomplete="off" placeholder="10 div"></label>
-      </div>
-      <p class="note">Plans stop spending here, replacements included.</p>
-      <div class="row" id="trade-links"></div>
-      <details id="econ-more"><summary>More settings<span id="econ-set"></span></summary>
-        <div class="fgrid">
-          <label class="f">Worth crafting from<input type="text" id="e-rate" autocomplete="off" placeholder="1 div profit"></label>
-          <label class="f">Sell only from<input type="text" id="e-sellmin" autocomplete="off" placeholder="1c"></label>
-          <label class="f">Most Chaos Orbs per item<input type="number" id="e-chaos" min="0" max="10" step="1" placeholder="2"></label>
-          <label class="f">Rank plans by
-            <select id="e-rank">
-              <option value="auto">Best fit (auto)</option>
-              <option value="ev">Expected profit</option>
-              <option value="cps">Cheapest per finished item</option>
-              <option value="budget">Chance inside budget</option>
-              <option value="p0">Chance on this item</option>
-            </select></label>
-        </div>
-        <fieldset class="filters" id="x-filters">
-          <legend>Leave out routes that use</legend>
-          <label class="chk"><input type="checkbox" id="x-omens"><span>Omens</span></label>
-          <label class="chk"><input type="checkbox" id="x-desec"><span>Desecration</span></label>
-          <label class="chk"><input type="checkbox" id="x-forge"><span>Forgemarks</span></label>
-          <label class="chk"><input type="checkbox" id="x-essence"><span>Essences and alloys</span></label>
-          <label class="chk"><input type="checkbox" id="x-fracture"><span>Fracturing</span></label>
-        </fieldset>
-        <p class="note"><b>Worth crafting from:</b> smallest average profit worth your time. <b>Sell only from:</b> below this, vendor it.</p>
-        <div class="fgrid">
-          <label class="f">Real price as it is<input type="text" id="e-cur" autocomplete="off" placeholder="estimated" inputmode="text"></label>
-          <label class="f">Real price finished<input type="text" id="e-value" autocomplete="off" placeholder="estimated"></label>
-        </div><input type="hidden" id="e-salv">
-        <p class="note">Values are estimated. If you have looked one up, type it here: it replaces the estimate and corrects later ones for the same kind of item.</p>
-      </details>
-      <div class="row plan-row"><button class="btn primary" id="btn-plan" type="button">Plan crafts</button><span class="note" id="plan-note"></span></div>
-      <div class="prog" aria-hidden="true"><i id="prog"></i></div>
-    </section>
-  </div>
-
-  <div class="col" id="right">
-    <section class="panel" id="p-triage">
-      <div id="triage"></div>
-      <div id="verdict" tabindex="-1"></div>
-      <details id="tri-why"><summary>How this was judged</summary><div id="tri-detail"></div></details>
-    </section>
-    <section class="panel" id="p-results">
-      <header><h2><span class="stepn" aria-hidden="true">4</span>Crafting plans</h2>
-        <label class="f inline" id="sortbar">Sort by
-          <select id="res-sort" aria-describedby="sort-note">
-            <option value="fit">Best fit</option>
-            <option value="p0">Success rate</option>
-            <option value="roi" data-v="1">Return on investment</option>
-            <option value="ev" data-v="1">Expected profit</option>
-            <option value="ppf" data-v="1">Profit per finished item</option>
-            <option value="cps">Cheapest per finished item</option>
-            <option value="attempt">Cheapest per attempt</option>
-            <option value="budget">Chance inside budget</option>
-            <option value="p95">Safest worst case (95% cost)</option>
-          </select></label>
-      </header>
-      <p class="sub"><span id="res-sub"></span> <span id="sort-note"></span></p>
-      <div class="res-load" id="res-load" role="progressbar" aria-label="Loading plans" aria-valuemin="0" aria-valuemax="100" hidden><p><span id="res-load-t">Loading plans</span> <b class="num" id="res-load-n"></b></p><div class="prog"><i id="res-load-b"></i></div></div>
-      <div id="results"></div>
-    </section>
-    <section class="panel" id="p-track" hidden>
-      <header><h2>Step by step</h2><span class="sub" id="trk-sub"></span><button class="btn small" id="trk-stop" type="button">Stop</button></header>
-      <div id="trk"></div>
-    </section>
-
-    <h3 class="more-h">More tools</h3>
-    <section class="panel" id="p-ideas" hidden>
-      <header><h2>Ways to profit</h2><span class="sub" id="id-sub"></span></header>
-      <div id="ideas"></div>
-    </section>
-
-    <section class="panel" id="p-finish" hidden><header><h2 id="fin-h">Before you sell</h2><span class="sub" id="fin-sub"></span></header><div id="finish"></div></section>
-
-    <section class="panel" id="p-reroll" hidden>
-      <header><h2 id="rr-h">Reroll options</h2><span class="sub" id="rr-sub"></span></header>
-      <div id="reroll"></div>
-    </section>
-
-    <div class="tools">
-      <details class="tool" id="p-market"><summary><b>Price from listings</b><span>price it from listings you paste</span></summary>
-        <p class="note">Copy a few listings (hover each, Ctrl+Alt+C) and add a line like <span class="num">Price: 12 divine</span> under each. A plain <span class="num">12 div</span> counts too.</p>
-        <textarea id="comps-text" spellcheck="false" aria-label="Pasted comps"></textarea>
-        <div id="comps-view"></div>
-      </details>
-      <details class="tool" id="p-book"><summary><b>Your price checks</b><span id="book-n"></span></summary><div id="book-view"></div></details>
-      <details class="tool" id="p-explore"><summary><b>Next step odds</b><span>chances for one orb</span></summary>
-        <div class="row" id="ex-controls"></div>
-        <div id="ex-view"></div>
-      </details>
-      <details class="tool" id="p-prices"><summary><b>Currency prices</b><span>see or change them</span></summary>
-        <p class="note" id="price-sub"></p>
-        <div class="row" style="margin-bottom:8px"><input type="search" id="price-filter" placeholder="Filter prices" aria-label="Filter prices"><button class="btn small" id="btn-pricereset" type="button">Reset prices</button><span class="note">In exalted orbs</span></div>
-        <div class="pgrid" id="price-grid"></div>
-      </details>
-    </div>
-  </div>
-</main>
-<footer id="foot"></footer>
-`;
+const { MARKUP } = window.PoE2CraftData;   // the page's fixed layout, in craft_data.js
 /* PoE2 crafting advisor: page logic. Engine is in engine.js; data/index.json holds bases, currency and omens, and each item type's mod pool loads on demand from data/g/<group>.json. */
 window.craftMount = function (ROOT, API) {
   'use strict';
@@ -1152,29 +999,95 @@ Unrevealed Prefix Modifier (desecrated)
     if (c.good.length >= 3) return { name, g: 3, sort: c.good.length, why: `${own}${c.good.length} mods buyers want, but little room to improve it: check its price.` };
     return { name, g: 4, sort: 0, why: own + (info.corrupted ? 'Corrupted, and short of mods buyers want.' : 'Too few mods buyers want, and no fair craft inside your budget.') };
   }
-  /** Put a copied item in Your item, as if it was pasted there. While you follow a plan step by step it is recorded as the next step when it is
-      that same item, and otherwise left alone (it is on the drops list), so a stray copy never ends the craft. */
-  function clipToItem(text) {
-    const box = $('#item-text'); if (SORTING || text.trim() === box.value.trim()) return;
-    if (TRK && STATE) {
-      if (!TRK.busy && trkSame(text) && !trkUnchanged(text)) trkCommit(tagUsed(text.trim()) + '\n', 'copied the item');
-      return;
+  // ---------- copied in game (the Windows app): craft, sell or vendor, and what to use next ----------
+  let PLAN_FIRST = false;   // a copied rare is planned at once; comparing versions of it waits, it changes nothing in the answer
+  const plain = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
+  const shortItem = () => (INFO.name && INFO.rarity !== 'normal' ? INFO.name : (INFO.base && INFO.base.n) || 'Item');
+  /** Until the page has its whole answer for this text. False when another item took its place. */
+  async function answered(text) {
+    for (let i = 0; i < 900; i++) {
+      if ($('#item-text').value !== text) return false;
+      if (!planBusy() && !PLAN_WAIT && !(TRK && TRK.busy)) return true;
+      await new Promise(r => setTimeout(r, 50));
     }
-    box.value = text; box.dispatchEvent(new Event('input'));
+    return false;
   }
-  /** For the Windows app: an item copied in game. Judged like a pasted drop and put on the drops list; one with a seller's price
-      on it is a listing, and corrects the estimates instead. The item then goes in Your item. */
-  ROOT.__crClip = async text => {
+  /** The very next move of a plan in two short lines, worded for reading over the game. */
+  function nextMove(r) {
+    const T0 = TARGETS; if (r.targets) TARGETS = r.targets;
+    try {
+      let nx = null; try { nx = r.first ? ENG.nextStepDetail(STATE, r.first, TARGETS) : null; } catch (e) { nx = null; }
+      const M = planMoves(r.p, STATE, r.omens, r.used), at = nowAt(M, nx), m = M[Math.max(0, at)]; if (!m) return null; if (at < 0) nx = null;
+      const om = nx ? (nx.omens || []) : m.omens.filter(o => !o.alt || o.now).map(o => o.n), on = om.map(n => (PoE2Craft.CAT_USE.test(n) ? 'use ' : 'turn on ') + n);
+      const step = on.concat((on.length ? 'then ' : '') + m.use + (m.on ? ' ' + m.on : '')).join(', '), say = [];
+      if (nx && nx.victimIdxs && nx.victimIdxs.length > 1) say.push('One on each: ' + nx.victimIdxs.map(k => plain(itemLine(k))).join(', ') + '.');
+      else if (nx && nx.victim) say.push('Put it on ' + ((nx.victimIdx != null && plain(itemLine(nx.victimIdx))) || rangeTxt(nx.victim)) + '.');
+      if (m.good && m.free) say.push('Take one of: ' + m.good.mods.slice(0, 3).map(modLine).join('; ') + (m.good.mods.length > 3 ? '; or another good one' : '') + '.');
+      else if (!m.good) say.push(m.gets);
+      if (/^Risk:/.test(m.then || '')) say.push(m.then);
+      if (m.tip && !om.includes(m.tip.n)) say.push(`Worth adding: ${m.tip.n}, so one orb adds two mods.`);
+      const cost = nx && nx.cost != null ? nx.cost : m.cost, odds = nx && nx.hit > 0 && nx.hit < 0.995 ? pctf(nx.hit) + ' to hit' : '';
+      say.push([odds, m.free && !om.length ? (odds ? 'free' : 'It is free') : cost == null ? 'no price for it' : money(cost)].filter(Boolean).join(', ') + '.');
+      return { step: step.charAt(0).toUpperCase() + step.slice(1), text: say.join(' ') };
+    } finally { TARGETS = T0; }
+  }
+  /** What the page says about its item right now, as the box over the game shows it. d: the same answer for the drops list. */
+  function gameAnswer() {
+    const w = nowDiv(), name = shortItem(), worth = w > 0 ? `Worth ${estTxt(w * DIV())} as it is.` : '', out = (title, kind, step, text, d) => ({ title: title + ': ' + name, kind, step, text, d: Object.assign({ sell: false, craft: false, sort: 0, why: [step ? 'Next: ' + step + '.' : '', text].filter(Boolean).join(' ') }, d) });
+    const bn = baseNow(), weak = bn && bn.low ? 'The base is weak. ' : '', sell = STATE.rarity === 'rare' && w >= sellMinDiv();
+    if (TRK) {   // following a plan: this copy was recorded as its step
+      if (TARGETS.length && ENG.allSatisfied(STATE, TARGETS)) return out('Done', 'good', '', `It has what you were after. ${worth} Sell it, or press Stop in the app to plan another mod.`);
+      const r = trkRoute(), c = r && trkCall(r), m = r && nextMove(r);
+      if (!r || !m || c.cls === 'bad') return out(c ? c.h : 'Stop here', 'bad', '', c ? plain(c.p) : 'No next move from here.');
+      return out('Craft, step ' + (TRK.log.length + 1), 'good', m.step, m.text);
+    }
+    if (RR_PAYS) return out('Craft', 'good', plain(RR_PAYS.name), `${weak}One go, then sell it. About +${money(RR_PAYS.gain)} on average.`, { g: 2, sort: RR_PAYS.gain });
+    if (PLAN_VERDICT === 'craft' || PLAN_VERDICT === 'maybe') {
+      const m = PLAN_TOP && nextMove(PLAN_TOP), sure = PLAN_VERDICT === 'craft', gain = PLAN_EV > 0 ? ` About +${money(PLAN_EV)} on average.` : '';
+      if (m) return out(sure ? 'Craft' : PLAN_SURE ? 'Craft, small profit' : 'Maybe craft', sure || PLAN_SURE ? 'good' : 'warn', m.step, weak + m.text + gain, { g: sure ? 1 : 2, craft: sure, sort: PLAN_EV || 0 });
+    }
+    if (RR_FILL && sell) return out('Fill the free ' + RR_FILL.slot + ', then sell', 'good', plain(RR_FILL.name), `${money(RR_FILL.cost)}, ${pctf(RR_FILL.p)} for a good mod. ${worth}`, { g: sellGroup(w), sell: true, sort: w * DIV() });
+    if (sell) return out('Sell', 'good', '', `${worth} No craft on it pays.`, { g: sellGroup(w), sell: true, sort: w * DIV() });
+    if (!PLAN_VERDICT || PLAN_VERDICT === 'cheap') return null;   // no answer worth giving: the quick look stands
+    return out('Vendor', 'bad', '', 'No craft on it pays, and it is worth too little to sell.', { g: 4 });
+  }
+  /** Put a copied item in Your item, as if it was pasted there, and wait for its answer. */
+  async function takeItem(text) {
+    const box = $('#item-text');
+    if (text.trim() !== box.value.trim() || !STATE || !PLAN_VERDICT) {
+      box.value = text; IS_EX = false; S.goal = 'any'; S.targets = S.targets || []; TRK = null; AUTO_FILL = true; PLAN_FIRST = true; renderTrack();
+      try { await refreshAll(false); } finally { PLAN_FIRST = false; } persist();
+    }
+    return await answered(box.value) && STATE && box.value.trim() === text.trim() ? gameAnswer() : null;
+  }
+  /** While you follow a plan, a copy of that same item is its next step, and any other item leaves the craft alone. */
+  async function trackItem(text) {
+    if (!(await answered($('#item-text').value)) || !TRK || !STATE) return null;
+    if (!trkUnchanged(text)) await trkCommit(tagUsed(text.trim()) + '\n', 'copied the item');
+    return TRK && STATE && !TRK.busy ? gameAnswer() : null;
+  }
+  /** For the Windows app: an item copied in game. Junk is called at once from a quick look; anything else gets the page's own full plan, and
+      say() shows that it is being worked out. One with a seller's price on it is a listing, and corrects the estimates instead. */
+  ROOT.__crClip = async (text, say) => {
     for (let i = 0; i < 100 && !(ENG && CHARS && DEM); i++) await new Promise(r => setTimeout(r, 100)); if (!ENG || !DEM) return null;
     const ask = notePrice(text), first = (/^Rarity:.*\r?\n(.+)/m.exec(text) || [])[1] || 'Item';
     if (ask > 0) { const r = await logPrice(text, ask, 'listing'); return { title: r.err ? first : 'Price noted: ' + r.name, text: r.err || r.msg, kind: '' }; }
     if (!ENG.detectSlug(text) && !/^Rarity:\s*Unique/mi.test(text)) return null;   // currency, maps, gems: nothing to say
-    let d = drops().find(x => x.text === text);
-    if (!d) { d = { text, at: Date.now() }; drops().push(d); S.drops = drops().slice(-60); }
+    if (TRK && STATE && trkSame(text)) return trackItem(text);
+    // a rare you crafted on and copied again is the same drop, not another one
+    const key = t => (/^Rarity:\s*Rare/mi.test(t) ? (/^Rarity:.*\r?\n(.+\r?\n.+)/m.exec(t) || [])[1] + (/^Item Level:.*/m.exec(t) || [''])[0] : t);
+    let d = drops().find(x => x.text === text) || drops().find(x => key(x.text) === key(text));
+    if (!d) { d = { text }; drops().push(d); S.drops = drops().slice(-60); } d.text = text; d.at = Date.now();
     QUICK++; let v = null; try { v = await judgeDrop(text); } catch (e) { console.error(e); } finally { QUICK--; }
     if (!v) v = { g: 5, name: first, why: 'Could not check this one.' };
-    Object.assign(d, v); persist(); renderDrops(); const tag = dropTag(d); setTimeout(() => clipToItem(text), 0);   // the short answer first, then its full plan
-    return { title: tag[1] + ': ' + d.name, text: (d.flag ? d.flag + '. ' : '') + d.why, kind: d.g <= 1 || d.sell ? 'good' : d.g === 4 ? 'bad' : 'warn' };
+    const keep = x => { delete d.sell; delete d.craft; Object.assign(d, x); persist(); renderDrops(); }; keep(v);
+    const tag = dropTag(d), quick = { title: tag[1] + ': ' + (/^Rarity:\s*Rare/mi.test(text) ? first.trim() : d.name), text: (d.flag ? d.flag + '. ' : '') + d.why, kind: d.g <= 1 || d.sell ? 'good' : d.g === 4 ? 'bad' : 'warn' };
+    const info = ENG.parseItem(text), plan = d.g !== 5 && info && info.slug && !info.corrupted && info.rarity !== 'unique';
+    if (TRK && STATE) return plan && d.g !== 4 ? { title: 'Keep it for now: ' + first.trim(), text: 'It is on your drops list. Finish or stop the craft you are on, then copy it again to see if it is worth crafting.', kind: 'warn' } : quick;   // its full plan would end that craft
+    if (!plan) { takeItem(text); return quick; }
+    if (say) say(d.g === 4 ? quick : { title: 'Working it out: ' + first.trim(), text: 'Checking whether a craft on it pays.', kind: 'wait' });
+    const a = await takeItem(text); if (!a) return $('#item-text').value.trim() === text.trim() ? quick : null;
+    keep(a.d); return d.g === 4 && v.g === 4 && say ? null : { title: a.title, step: a.step, text: a.text, kind: a.kind };   // still junk: already said
   };
   const dropTag = d => (d.g == null ? ['', 'Waiting'] : d.sell ? ['good', 'Sell'] : d.craft && d.g === 1 ? ['good', 'Craft'] : DROP_TAG[d.g]);
   /** Tell the page what an item went for: a small box with two answers. at: a drop's number, or "now" for the item on the page. */
@@ -1255,7 +1168,7 @@ Unrevealed Prefix Modifier (desecrated)
   /** Flags a thing with no price: it is still shown, with its cost left out. */
   const noPriceTag = L => `<span class="pill warn">no price: ${L.map(esc).join(', ')}</span>`;
   const costTxt = (ex, L) => (L && L.length ? (ex > 0 ? money(ex) + ' + ?' : '?') : ex > 0 ? money(ex) : 'free');
-  let EST_CALL = '', EST_EV = null;
+  let EST_CALL = '', EST_EV = null, PLAN_TOP = null, PLAN_SURE = false;   // PLAN_TOP: the plan the verdict is about; PLAN_SURE: it still pays at half the prices
   /** With a slot free, filling it comes first: a plan that starts on the mods already there (a Forgemark, chaos, an annul) only leads when
    *  it still pays at half prices and earns half as much again. On average profit alone it could tie up a divine to gain a few chaos. */
   function slotsFirst(L) {
@@ -1272,14 +1185,14 @@ Unrevealed Prefix Modifier (desecrated)
     if (!R.length && !U.length) { const anyEx = Object.values(readEx()).some(Boolean); $('#results').innerHTML = `<div class="warnbox">No route reaches these targets${anyEx ? ' without the things you left out. Untick some of the "Leave out" boxes, or' : ' with the currencies that have a price. Add prices in the price table, or'} relax the targets.</div>${slotNote()}`; $('#verdict').innerHTML = ''; if (!res.partial) noFit('No route reaches the targets on this item.'); return; }
     const V = res.V, Sx = res.S;
     // verdict
-    const best = R0[0]; let vh = '';
+    const best = R0[0]; let vh = ''; PLAN_TOP = best || null; PLAN_SURE = false;
     const bn = best ? esc(best.title || best.name) : '';
     if (!best) vh = `<div class="verdict warn"><h2>Only possible with something that has no price</h2><div>Look up ${esc([...new Set(U.flatMap(r => r.noPrice))].join(' and '))} and type the price under Currency prices to see if it pays.</div></div>`;
     else if (V != null) {
       // judge the route that is best once your time is counted, not only the planner's top pick
       const timed = R0.filter(r => r.evNet != null && r.evNet > 0).map(r => ({ r, t: timeEcon(r, Sx) })).sort((x, y) => (y.r.evNet - x.r.evNet))[0];
       if (timed && !timed.t.small && !timed.t.thin) {
-        const t = timed.t, tn = esc(timed.r.title || timed.r.name);
+        const t = timed.t, tn = esc(timed.r.title || timed.r.name); PLAN_TOP = timed.r;
         vh = `<div class="verdict good"><h2>${timed.r === R[0] ? 'The top plan pays' : 'Craft it: ' + tn}</h2><div>Expected profit <b class="num good-t">+${money(timed.r.evNet)}</b> compared with selling the item as it is. ${pctf(timed.r.A0.p)} chance to hit every target, about ${money(timed.r.A0.meanCost)} spent per attempt.${timed.r.A0.left > 0.5 ? ` A miss still sells for about ${money(timed.r.A0.left)}.` : ''}</div></div>`;
       } else if (timed) {
         const t = timed.t, tr = timed.r;
@@ -1297,7 +1210,7 @@ Unrevealed Prefix Modifier (desecrated)
       // on estimates: a clear yes only when it still pays with every price half as high, and the plans are listed whatever the answer
       const EV = slotsFirst(R0.filter(r => r.evNet != null).sort((a, b) => b.evNet - a.evNet)), top = EV.find(r => r.A0.p >= LONG_SHOT && r.evNet > 0) || EV[0], long = top.A0.p < LONG_SHOT, pays = top.evNet >= sellMinDiv() * div, sure = !long && top.evLo > 0 && top.evNet >= minProfitDiv() * div, tn = esc(top.title || top.name), W0 = nowDiv();
       const nums = `${pctf(top.A0.p)} chance, about ${money(top.A0.meanCost)} a try. A finished one is worth <b class="num">${estTxt(top.win)}</b>, against ${isEst() ? estTxt(Sx) : 'about ' + money(Sx)} as it is.`;
-      EST_EV = top.evNet; EST_CALL = sure ? 'craft' : pays ? 'maybe' : W0 >= sellMinDiv() ? 'sell' : 'vendor';
+      PLAN_TOP = top; PLAN_SURE = !long && top.evLo > 0; EST_EV = top.evNet; EST_CALL = sure ? 'craft' : pays ? 'maybe' : W0 >= sellMinDiv() ? 'sell' : 'vendor';
       vh = sure ? `<div class="verdict good"><h2>${top === R[0] ? 'Craft it' : 'Craft it: ' + tn}</h2><div>Expected profit <b class="num good-t">+${money(top.evNet)}</b>, and it still pays if these prices are twice too high. ${nums}</div></div>`
         : pays && long ? `<div class="verdict warn"><h2>A long shot</h2><div>It misses about ${Math.round(100 * (1 - top.A0.p))} times in 100, and only pays if you do it many times over. ${nums}</div></div>`
         : pays ? `<div class="verdict warn"><h2>${top.evLo > 0 ? 'A small profit' : 'It might pay'}</h2><div>Expected profit <b class="num">+${money(top.evNet)}</b>, ${top.evLo > 0 ? `under the ${money(minProfitDiv() * div)} you set as worth the bother` : 'but it loses if the prices are twice too high, so check a finished one on trade first'}. ${nums}</div></div>`
@@ -1997,7 +1910,8 @@ Unrevealed Prefix Modifier (desecrated)
     if (AUTO_RUN || AUTO_RUN_T) {   // still waiting: start the pause again, so more typing does not cancel the run
       AUTO_RUN = false; clearTimeout(AUTO_RUN_T);
       // after a short pause, so typing or a slow paste runs it once
-      AUTO_RUN_T = setTimeout(() => { AUTO_RUN_T = null; if (STATE) runIdeas(true); }, 400);
+      const quick = PLAN_FIRST && anyGoal() && !mine(FRESH).some(b => b.s === STATE.slug);
+      AUTO_RUN_T = setTimeout(() => { AUTO_RUN_T = null; if (!STATE) return; const st = STATE; if (quick) runPlan(false).then(() => { if (STATE === st && !TRK) queueIdeas(); }); else runIdeas(true); }, quick ? 0 : 400);
     }
   }
   let AUTO_RUN = false, AUTO_RUN_T = null;

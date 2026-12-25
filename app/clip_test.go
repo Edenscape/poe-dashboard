@@ -57,8 +57,8 @@ func TestIsItem(t *testing.T) {
 }
 
 func TestToastText(t *testing.T) {
-	x := toast{strings.Repeat("a", 90), " two\n lines ", "good"}.clean()
-	if len([]rune(x.Title)) != 60 || x.Text != "two lines" {
+	x := toast{strings.Repeat("a", 90), " next\n step ", " two\n lines ", "good"}.clean()
+	if len([]rune(x.Title)) != 60 || x.Step != "next step" || x.Text != "two lines" {
 		t.Error(x)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unsafe"
 )
 
 // Runs on the release workflow's Windows machine: a real clipboard and a real window.
@@ -30,7 +31,7 @@ func TestRealClipboard(t *testing.T) {
 }
 
 func TestRealToast(t *testing.T) {
-	showToast(toast{"Sell: Dire Loop, Gold Ring", "Looks worth about 10c to 1.59 div as it is. Check a few listings first.", "good"})
+	showToast(toast{"Craft, small profit: Dire Loop", "Turn on Omen of Greater Exaltation, then Greater Exalted Orb", "19% to hit, 12 ex. About +5.7 c on average.", "good"})
 	time.Sleep(500 * time.Millisecond)
 	box.mu.Lock()
 	w := box.wnd
@@ -43,5 +44,17 @@ func TestRealToast(t *testing.T) {
 	if fg == w {
 		t.Fatal("the answer box took the focus")
 	}
+	tall := wndHeight(w)
 	time.Sleep(3 * time.Second) // long enough for the workflow to photograph it
+	showToast(toast{"Vendor: Dread Loop", "", "No craft on it pays, and it is worth too little to sell.", "bad"})
+	time.Sleep(2 * time.Second)
+	if low := wndHeight(w); low >= tall || low < 40 {
+		t.Fatal("the box did not fit its text: ", tall, low)
+	}
+}
+
+func wndHeight(w uintptr) int32 {
+	var r rect
+	_, _, _ = user32.NewProc("GetWindowRect").Call(w, uintptr(unsafe.Pointer(&r)))
+	return r.B - r.T
 }

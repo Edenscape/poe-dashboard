@@ -25,7 +25,7 @@ func showToast(t toast) {
 	if p := os.Getenv("POE2_DASHBOARD_CLIP"); p != "" {
 		t = t.clean()
 		if f, err := os.OpenFile(p+".toast", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
-			_, _ = fmt.Fprintf(f, "%s | %s | %s\n", t.Kind, t.Title, t.Text)
+			_, _ = fmt.Fprintf(f, "%s | %s | %s | %s\n", t.Kind, t.Title, t.Step, t.Text)
 			_ = f.Close()
 		}
 	}

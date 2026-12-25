@@ -48,6 +48,8 @@ var (
 	deleteObject   = gdi32.NewProc("DeleteObject")
 	setTextColor   = gdi32.NewProc("SetTextColor")
 	setBkMode      = gdi32.NewProc("SetBkMode")
+	getDC          = user32.NewProc("GetDC")
+	releaseDC      = user32.NewProc("ReleaseDC")
 )
 
 func clipSeq() uint32 { r, _, _ := getClipSeq.Call(); return uint32(r) }
@@ -126,9 +128,11 @@ const (
 	wmPaint  = 0x000F
 	wmTimer  = 0x0113
 	wmShow   = 0x8001 // WM_APP+1
-	boxW     = 420
-	boxH     = 96
-	boxStays = 7000 // ms
+	boxW     = 460
+	boxH     = 96    // until its text has been measured
+	boxStays = 7000  // ms
+	boxReads = 12000 // ms, with a next step to read
+	boxWaits = 30000 // ms, while it is being worked out: the answer takes its place
 )
 
 var box struct {
@@ -189,7 +193,15 @@ func boxProc(w, msg, wp, lp uintptr) uintptr {
 	case wmShow:
 		boxPlace(w)
 		_, _, _ = invalidate.Call(w, 0, 1)
-		_, _, _ = setTimer.Call(w, 1, boxStays, 0)
+		box.mu.Lock()
+		stays := uintptr(boxStays)
+		if box.now.Kind == "wait" {
+			stays = boxWaits
+		} else if box.now.Step != "" {
+			stays = boxReads
+		}
+		box.mu.Unlock()
+		_, _, _ = setTimer.Call(w, 1, stays, 0)
 		return 0
 	case wmTimer:
 		_, _, _ = killTimer.Call(w, 1)
@@ -219,8 +231,13 @@ func boxPlace(w uintptr) {
 	}
 	box.mu.Lock()
 	box.dpi = dpi
+	t := box.now
 	box.mu.Unlock()
 	cw, ch := boxW*dpi/96, boxH*dpi/96
+	if dc, _, _ := getDC.Call(w); dc != 0 {
+		ch = boxLines(dc, t, dpi, false)
+		_, _, _ = releaseDC.Call(w, dc)
+	}
 	x, y := mi.Monitor.L+(mi.Monitor.R-mi.Monitor.L-cw)/2, mi.Monitor.T+28*dpi/96
 	_, _, _ = setWindowPos.Call(w, ^uintptr(0) /* HWND_TOPMOST */, uintptr(x), uintptr(y), uintptr(cw), uintptr(ch), 0x0010|0x0040 /* no focus, show */)
 }
@@ -244,23 +261,40 @@ func boxPaint(w uintptr) {
 		strip = 0xB9BDBE
 	}
 	br, _, _ := createBrush.Call(strip)
-	side := rect{0, 0, px(4), px(boxH)}
+	side := rect{0, 0, px(4), ps.Paint.B + px(400)}
 	_, _, _ = fillRect.Call(dc, uintptr(unsafe.Pointer(&side)), br)
 	_, _, _ = deleteObject.Call(br)
 	_, _, _ = setBkMode.Call(dc, 1)
-	line := func(s string, size, weight int32, color uintptr, r rect, flags uintptr) {
+	boxLines(dc, t, d, true)
+}
+
+// boxLines writes the answer, or only measures it, and says how tall the box has to be: the call and the item, what to use next, the rest.
+func boxLines(dc uintptr, t toast, d int32, draw bool) int32 {
+	px := func(n int32) int32 { return n * d / 96 }
+	const noPrefix, ellipsis, wrap, single, measure = 0x800, 0x8000, 0x10, 0x20, 0x400
+	y := px(10)
+	line := func(s string, size, weight int32, color, flags uintptr, gap int32) {
 		u, err := syscall.UTF16FromString(s)
 		if err != nil || len(u) < 2 {
 			return
 		}
 		f, _, _ := createFont.Call(uintptr(-px(size)), 0, 0, 0, uintptr(weight), 0, 0, 0, 1, 0, 0, 5 /* CLEARTYPE */, 0, uintptr(unsafe.Pointer(ptr("Segoe UI"))))
 		old, _, _ := selectObject.Call(dc, f)
-		_, _, _ = setTextColor.Call(dc, color)
-		_, _, _ = drawText.Call(dc, uintptr(unsafe.Pointer(&u[0])), ^uintptr(0), uintptr(unsafe.Pointer(&r)), flags)
+		r := rect{px(18), y, px(boxW - 14), y}
+		_, _, _ = drawText.Call(dc, uintptr(unsafe.Pointer(&u[0])), ^uintptr(0), uintptr(unsafe.Pointer(&r)), flags|noPrefix|measure)
+		if draw {
+			_, _, _ = setTextColor.Call(dc, color)
+			q := rect{px(18), y, px(boxW - 14), r.B}
+			_, _, _ = drawText.Call(dc, uintptr(unsafe.Pointer(&u[0])), ^uintptr(0), uintptr(unsafe.Pointer(&q)), flags|noPrefix|ellipsis)
+		}
+		y = r.B + px(gap)
 		_, _, _ = selectObject.Call(dc, old)
 		_, _, _ = deleteObject.Call(f)
 	}
-	const noPrefix, ellipsis, wrap = 0x800, 0x8000, 0x10
-	line(t.Title, 17, 600, 0xF2F4F5, rect{px(18), px(9), px(boxW - 14), px(33)}, noPrefix|ellipsis|0x20)
-	line(t.Text, 13, 400, 0xC2C6C8, rect{px(18), px(36), px(boxW - 14), px(boxH - 8)}, noPrefix|ellipsis|wrap)
+	line(t.Title, 17, 600, 0xF2F4F5, single, 4)
+	if t.Step != "" {
+		line("Next: "+t.Step, 15, 600, 0x7FC46A, wrap, 4)
+	}
+	line(t.Text, 13, 400, 0xC2C6C8, wrap, 0)
+	return y + px(12)
 }

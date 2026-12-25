@@ -117,7 +117,8 @@ func (c *clipWatch) after(ctx context.Context, n int, wait time.Duration) any {
 }
 
 // The answer box: a small window over the game for a few seconds, that never takes the keyboard or the mouse (toast_windows.go).
-type toast struct{ Title, Text, Kind string }
+// Step is what to use next on an item worth crafting: it gets a line of its own.
+type toast struct{ Title, Step, Text, Kind string }
 
 func (t toast) clean() toast {
 	cut := func(s string, n int) string {
@@ -127,5 +128,5 @@ func (t toast) clean() toast {
 		}
 		return s
 	}
-	return toast{cut(t.Title, 60), cut(t.Text, 220), t.Kind}
+	return toast{cut(t.Title, 60), cut(t.Step, 160), cut(t.Text, 260), t.Kind}
 }

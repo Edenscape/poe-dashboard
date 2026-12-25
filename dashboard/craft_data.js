@@ -1,5 +1,5 @@
 /* The crafting advisor's big tables, kept apart so craft_engine.js and craft_app.js each fit the 256 KB the live dashboard can store.
-   Written by local/tools (weights.py, implicits.py, worn.py); only EXAMPLE_SPECS is edited by hand. Loads before both. */
+   Written by local/tools (weights.py, implicits.py, worn.py); only EXAMPLE_SPECS and MARKUP are edited by hand. Loads before both. */
 (function (root) {
   'use strict';
   /* Roll weights, from craftofexile.com: the game ships only whether a mod can roll. Written by local/tools/weights.py, which
@@ -14,6 +14,161 @@
   const EXAMPLE_SPECS = {"ring":{"label":"Ring","slug":"Rings","base":"Prismatic Ring","cls":"Rings","name":"Foe Loop","props":["Requires: Level 60"],"implicit":["+10% to all Elemental Resistances"],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":5,"value":8,"cur":0.5,"salv":0.2,"cap":150},"rarity":"Rare"},"amulet":{"label":"Amulet","slug":"Amulets","base":"Stellar Amulet","cls":"Amulets","name":"Doom Heart","props":[],"implicit":["+19 to Spirit"],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":10,"value":15,"cur":1,"salv":0.2,"cap":150},"rarity":"Rare"},"belt":{"label":"White belt","slug":"Belts","base":"Heavy Belt","cls":"Belts","name":"","rarity":"Normal","props":[],"implicit":["+(20-30)% increased Stun Threshold"],"ilvl":[78,84],"mods":[0,0],"targets":[2,3],"econ":{"budget":2,"value":4,"cur":0.05,"salv":0,"cap":60}},"unrevealed":{"label":"Unrevealed mod","slug":"Rings","base":"Prismatic Ring","cls":"Rings","name":"Foe Loop","props":[],"implicit":["+10% to all Elemental Resistances"],"ilvl":[78,84],"mods":[1,4],"unrevealed":"random","targets":[1,2],"econ":{"budget":5,"value":10,"cur":1,"salv":0.3,"cap":100},"rarity":"Rare"},"body":{"label":"Body armour","slug":"Body_Armours_str","base":"Warlord Cuirass","cls":"Body Armours","name":"Dread Carapace","props":["Armour: 812","Requires: Level 78, 117 Str"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":5,"value":8,"cur":0.5,"salv":0.2,"cap":120},"rarity":"Rare"},"helmet":{"label":"Helmet","slug":"Helmets_str_int","base":"Cryptic Crown","cls":"Helmets","name":"Vile Crest","props":["Armour: 162","Energy Shield: 71","Requires: Level 78, 55 Str, 55 Int"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":5,"value":8,"cur":0.5,"salv":0.2,"cap":120},"rarity":"Rare"},"gloves":{"label":"Gloves","slug":"Gloves_dex","base":"Polished Bracers","cls":"Gloves","name":"Rage Grip","props":["Evasion Rating: 305","Requires: Level 78, 117 Dex"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":5,"value":8,"cur":0.5,"salv":0.2,"cap":120},"rarity":"Rare"},"boots":{"label":"Boots","slug":"Boots_dex","base":"Drakeskin Boots","cls":"Boots","name":"Gale Stride","props":["Evasion Rating: 288","Requires: Level 78, 117 Dex"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":5,"value":10,"cur":0.5,"salv":0.2,"cap":120},"rarity":"Rare"},"shield":{"label":"Shield","slug":"Shields_str","base":"Tawhoan Tower Shield","cls":"Shields","name":"Grim Bulwark","props":["Armour: 861","Block chance: 33%","Requires: Level 78, 117 Str"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":4,"value":6,"cur":0.4,"salv":0.1,"cap":100},"rarity":"Rare"},"focus":{"label":"Focus","slug":"Foci","base":"Tasalian Focus","cls":"Foci","name":"Mind Lens","props":["Energy Shield: 98","Requires: Level 78, 117 Int"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":6,"value":10,"cur":0.5,"salv":0.2,"cap":120},"rarity":"Rare"},"bow":{"label":"Bow","slug":"Bows","base":"Fanatic Bow","cls":"Bows","name":"Dusk Thrum","props":["Physical Damage: 112-231","Critical Hit Chance: 5.00%","Attacks per Second: 1.25","Requires: Level 78, 129 Dex"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":8,"value":20,"cur":1,"salv":0.2,"cap":150},"rarity":"Rare"},"wand":{"label":"Wand","slug":"Wands","base":"Twisted Wand","cls":"Wands","name":"Ember Rod","props":["Physical Damage: 18-34","Critical Hit Chance: 7.00%","Attacks per Second: 1.50","Requires: Level 65, 100 Int"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":8,"value":20,"cur":1,"salv":0.2,"cap":150},"rarity":"Rare"},"staff":{"label":"Staff","slug":"Staves","base":"Permafrost Staff","cls":"Staves","name":"Frost Spire","props":["Physical Damage: 28-52","Critical Hit Chance: 7.00%","Attacks per Second: 1.15","Requires: Level 70, 110 Int"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":8,"value":20,"cur":1,"salv":0.2,"cap":150},"rarity":"Rare"},"sword":{"label":"One hand sword","slug":"One_Hand_Swords","base":"Molten Shortsword","cls":"One Hand Swords","name":"Corpse Needle","props":["Physical Damage: 61-102","Critical Hit Chance: 5.00%","Attacks per Second: 1.45","Requires: Level 77, 76 Str, 76 Dex"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":8,"value":16,"cur":1,"salv":0.2,"cap":150},"rarity":"Rare"},"twosword":{"label":"Two hand sword","slug":"Two_Hand_Swords","base":"Balanced Longsword","cls":"Two Hand Swords","name":"Grave Sunder","props":["Physical Damage: 118-197","Critical Hit Chance: 5.00%","Attacks per Second: 1.30","Requires: Level 79, 98 Str, 98 Dex"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":8,"value":18,"cur":1,"salv":0.2,"cap":150},"rarity":"Rare"},"quiver":{"label":"Quiver","slug":"Quivers","base":"Visceral Quiver","cls":"Quivers","name":"Hollow Sheaf","props":["Requires: Level 61"],"implicit":[],"ilvl":[78,84],"mods":[1,5],"targets":[1,3],"econ":{"budget":6,"value":10,"cur":0.5,"salv":0.2,"cap":120},"rarity":"Rare"},"jewel":{"label":"Jewel","slug":"Ruby","base":"Ruby","cls":"Jewels","name":"Gloom Eye","props":[],"implicit":[],"ilvl":[78,84],"mods":[1,3],"targets":[1,2],"econ":{"budget":3,"value":6,"cur":0.3,"salv":0.1,"cap":80},"rarity":"Rare"}};
   // What top players wear, by local/tools/worn.py
     const WORN = {"from":"Conquerors of Wraeclast (2) and Forbidden Rites (346)","builds":348,"cur":2,"at":"2026-12-24","n":{"amulet":287,"attack":77,"body":126,"boots":326,"caster":159,"gloves":286,"helmet":219,"jewel":1635,"ring":417},"share":{"amulet":{"to spirit":70,"to level of all spell skills":43,"increased global armour, evasion and energy shield":36,"increased maximum energy shield":25,"increased cast speed":24,"to level of all projectile skills":21,"to maximum mana":21,"to maximum energy shield":20,"increased rarity of items found":20,"to all elemental resistances":16,"to maximum life":13,"increased spell damage":12,"to level of all melee skills":11,"to all attributes":11,"increased evasion rating":10,"increased maximum mana":10,"to level of all minion skills":9,"to quality of all skills":9,"increased critical hit chance":8,"increased critical damage bonus":8,"to cold resistance":8,"to fire resistance":8,"to lightning resistance":8,"to dexterity":6,"increased armour":5},"attack":{"increased attack speed":70,"to accuracy rating":69,"increased physical damage":52,"adds to physical damage":52,"to critical hit chance":36,"increased explicit speed modifier magnitudes":26,"increased effect of socketed augment items":23,"adds to lightning damage":21,"adds to fire damage":21,"adds to cold damage":21,"to level of all projectile skills":18,"surpassing chance to fire an additional arrow":17,"to level of all attack skills":16,"to level of all melee skills":16,"to critical damage bonus":14,"increased elemental damage with attacks":10,"leeches of physical damage as mana":9,"gain life per enemy killed":9,"leeches of physical damage as life":8,"causes increased stun buildup":8,"to strength":8,"grants life per enemy hit":6,"to dexterity":5,"companions have increased attack speed":5,"reduced attribute requirements":5},"body":{"to maximum energy shield":71,"increased energy shield":53,"to cold resistance":52,"to lightning resistance":52,"to fire resistance":52,"to evasion rating":33,"to spirit":25,"to chaos resistance":22,"increased evasion rating":17,"to intelligence":17,"gain deflection rating equal to of evasion rating":17,"increased evasion and energy shield":14,"to maximum life":13,"increased maximum mana":13,"increased spirit reservation efficiency of skills":13,"to armour":7,"life regeneration per second":6,"hits against you have reduced critical damage bonus":6,"increased energy shield recharge rate":6,"to dexterity":6,"of armour also applies to elemental damage":6,"to stun threshold":6,"of damage is taken from mana before life":6},"boots":{"increased movement speed":91,"to maximum energy shield":55,"increased energy shield":48,"to cold resistance":40,"to lightning resistance":40,"to fire resistance":40,"increased rarity of items found":30,"increased effect of socketed augment items":29,"to evasion rating":21,"to chaos resistance":19,"to stun threshold":19,"to maximum life":18,"gain deflection rating equal to of evasion rating":15,"increased evasion and energy shield":15,"to spirit":15,"to maximum mana":14,"increased armour":11,"of armour also applies to elemental damage":10,"to intelligence":10,"increased cooldown recovery rate":9,"to armour":9,"increased evasion rating":8,"increased runic ward":5},"caster":{"to maximum mana":64,"increased cast speed":42,"gain of elemental damage as extra cold damage":39,"increased critical hit chance for spells":35,"to level of all spell skills":34,"increased spell damage":30,"allies in your presence deal increased damage":27,"to maximum energy shield":26,"increased energy shield":26,"increased spirit":25,"to level of all minion skills":19,"increased mana regeneration rate":16,"gain of damage as extra lightning damage":14,"gain of damage as extra cold damage":14,"gain of damage as extra fire damage":14,"allies in your presence deal to added attack cold damage":12,"to intelligence":11,"increased effect of socketed augment items":10,"increased presence area of effect":10,"allies in your presence deal to added attack fire damage":9,"allies in your presence regenerate life per second":9,"allies in your presence deal to added attack physical damage":8,"allies in your presence have increased cast speed":8,"allies in your presence have increased critical damage bonus":8,"to fire resistance":8,"to cold resistance":8,"to lightning resistance":8,"allies in your presence have increased attack speed":7,"aura skills have increased magnitudes":6,"allies in your presence have increased critical hit chance":6,"increased critical spell damage bonus":5,"reduced attribute requirements":5,"minions have increased maximum life":5,"allies in your presence deal to added attack lightning damage":5},"gloves":{"to maximum life":44,"increased critical damage bonus":43,"to level of all projectile skills":38,"increased energy shield":34,"to maximum energy shield":33,"increased projectile damage":29,"increased projectile speed":27,"to maximum mana":25,"increased rarity of items found":21,"to lightning resistance":18,"to fire resistance":18,"to cold resistance":18,"increased effect of socketed augment items":16,"adds to physical damage to attacks":16,"adds to lightning damage to attacks":12,"adds to cold damage to attacks":12,"adds to fire damage to attacks":12,"increased attack speed":10,"surpassing chance to fire an additional projectile":10,"to chaos resistance":10,"chance to pierce an enemy":10,"increased armour":10,"to level of all melee skills":9,"of armour also applies to elemental damage":9,"to armour":9,"to evasion rating":7,"chance to gain arcane surge when you deal a critical hit":7,"increased critical hit chance":6,"gain deflection rating equal to of evasion rating":6,"to dexterity":6,"remnants can be collected from further away":5,"to intelligence":5},"helmet":{"increased energy shield":77,"to maximum energy shield":74,"to maximum mana":49,"increased rarity of items found":48,"to fire resistance":42,"to lightning resistance":42,"to cold resistance":42,"to maximum life":38,"increased critical hit chance":28,"to intelligence":19,"to chaos resistance":17,"to level of all minion skills":14,"increased armour":10,"to armour":10,"increased spirit reservation efficiency of skills":9,"to evasion rating":7,"of armour also applies to elemental damage":6,"increased evasion rating":5},"jewel":{"increased effect of suffixes":49,"increased critical damage bonus":30,"increased critical spell damage bonus":30,"increased spell damage":28,"increased critical hit chance for spells":26,"increased maximum energy shield":22,"increased critical hit chance":15,"upgrades radius to very large":14,"increased effect of prefixes":13,"increased critical damage bonus for attack damage":12,"increased critical hit chance for attacks":10,"increased elemental damage":7,"increased attack damage":7,"minions have increased critical damage bonus":7,"minions deal increased damage":7,"increased presence area of effect":7,"notable passive skills in radius also grant increased critical damage bonus":7,"notable passive skills in radius also grant increased critical spell damage bonus":6,"minions have increased attack and cast speed":6,"increased cooldown recovery rate":6,"increased attack speed":6},"ring":{"increased rarity of items found":48,"to all elemental resistances":41,"to maximum mana":38,"adds to physical damage to attacks":25,"increased cast speed":24,"to lightning resistance":24,"to fire resistance":24,"to cold resistance":24,"adds to lightning damage to attacks":23,"adds to fire damage to attacks":23,"adds to cold damage to attacks":23,"to maximum life":22,"increased maximum mana":19,"to chaos resistance":16,"increased mana regeneration rate":15,"to evasion rating":15,"to intelligence":13,"increased mana cost efficiency of spells":11,"to strength":10,"increased spell damage":9,"to dexterity":9,"increased attack speed":8,"increased fire damage":6,"increased cold damage":6,"increased lightning damage":6}}};
-  const data = { WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, WORN };
+  // The crafting page's fixed layout, edited by hand (moved here from craft_app.js for room)
+  const MARKUP = `
+<header class="top">
+  <h1>Crafting</h1>
+  <div class="meta"><button class="btn small quiet" id="btn-shop" type="button">Bases to buy</button><button class="btn small quiet" id="btn-sort" type="button">Sort drops</button><span id="meta"></span></div>
+</header>
+
+<section class="panel" id="p-sort" hidden>
+  <header><h2>Sort drops</h2><span class="row"><button class="btn small quiet" id="sort-again" type="button">Check again</button><button class="btn small quiet" id="sort-clear" type="button">Clear list</button><button class="btn small" id="sort-done" type="button">Done</button></span></header>
+  <textarea id="sort-in" spellcheck="false" aria-label="Paste drops to sort" placeholder="Paste a drop here, then the next one"></textarea>
+  <p class="sub" id="sort-sub" role="status"></p>
+  <div id="sort-list"></div>
+</section>
+
+<section class="panel" id="p-shop" hidden>
+  <header><h2>Bases to buy</h2><span class="row"><button class="btn small quiet" id="shop-again" type="button">Work it out again</button><button class="btn small" id="shop-done" type="button">Done</button></span></header>
+  <p class="sub" id="shop-sub" role="status"></p>
+  <div id="shop-list"></div>
+</section>
+
+<main class="grid">
+  <div class="col" id="left">
+    <section class="panel" id="p-item">
+      <header><h2><span class="stepn" aria-hidden="true">1</span>Your item</h2><button class="btn when-item clear" id="btn-clear-item" type="button"><span aria-hidden="true">✕</span> Clear item</button></header>
+      <div class="paste"><textarea id="item-text" spellcheck="false" aria-label="Item text" placeholder="Hover an item in game, press Ctrl+Alt+C, then paste here"></textarea><span class="paste-l when-item" aria-hidden="true">Paste the next item here</span></div>
+      <div class="row item-row">
+        <span id="recent"></span>
+        <select class="btn small quiet" id="ex-more" aria-label="Example items">
+          <option value="">More examples…</option>
+          <optgroup label="Jewellery"><option value="ring">Ring</option><option value="amulet">Amulet</option><option value="belt">White belt</option><option value="unrevealed">Ring with an unrevealed mod</option></optgroup>
+          <optgroup label="Armour"><option value="body">Body armour</option><option value="helmet">Helmet</option><option value="gloves">Gloves</option><option value="boots">Boots</option></optgroup>
+          <optgroup label="Off-hand"><option value="shield">Shield</option><option value="focus">Focus</option><option value="quiver">Quiver</option></optgroup>
+          <optgroup label="Weapons"><option value="bow">Bow</option><option value="wand">Wand</option><option value="staff">Staff</option><option value="sword">One hand sword</option><option value="twosword">Two hand sword</option></optgroup>
+          <optgroup label="Other"><option value="jewel">Jewel</option></optgroup>
+        </select>
+      </div>
+      <p class="note" id="example-note"></p>
+      <div id="item-view"></div>
+    </section>
+
+    <section class="panel" id="p-targets">
+      <header><h2><span class="stepn" aria-hidden="true">2</span>Mods you want</h2></header>
+      <div id="targets"></div>
+      <div class="row">
+        <button class="btn small" id="btn-addt" type="button">+ Add mod</button>
+        <button class="btn small quiet" id="btn-keep" type="button">Use current mods</button>
+        <button class="btn small quiet" id="btn-clear" type="button">Clear</button>
+      </div>
+    </section>
+
+    <section class="panel" id="p-econ">
+      <header><h2><span class="stepn" aria-hidden="true">3</span>Budget and prices</h2></header>
+      <div class="fgrid">
+        <label class="f">Budget<input type="text" id="e-budget" autocomplete="off" placeholder="10 div"></label>
+      </div>
+      <p class="note">Plans stop spending here, replacements included.</p>
+      <div class="row" id="trade-links"></div>
+      <details id="econ-more"><summary>More settings<span id="econ-set"></span></summary>
+        <div class="fgrid">
+          <label class="f">Worth crafting from<input type="text" id="e-rate" autocomplete="off" placeholder="1 div profit"></label>
+          <label class="f">Sell only from<input type="text" id="e-sellmin" autocomplete="off" placeholder="1c"></label>
+          <label class="f">Most Chaos Orbs per item<input type="number" id="e-chaos" min="0" max="10" step="1" placeholder="2"></label>
+          <label class="f">Rank plans by
+            <select id="e-rank">
+              <option value="auto">Best fit (auto)</option>
+              <option value="ev">Expected profit</option>
+              <option value="cps">Cheapest per finished item</option>
+              <option value="budget">Chance inside budget</option>
+              <option value="p0">Chance on this item</option>
+            </select></label>
+        </div>
+        <fieldset class="filters" id="x-filters">
+          <legend>Leave out routes that use</legend>
+          <label class="chk"><input type="checkbox" id="x-omens"><span>Omens</span></label>
+          <label class="chk"><input type="checkbox" id="x-desec"><span>Desecration</span></label>
+          <label class="chk"><input type="checkbox" id="x-forge"><span>Forgemarks</span></label>
+          <label class="chk"><input type="checkbox" id="x-essence"><span>Essences and alloys</span></label>
+          <label class="chk"><input type="checkbox" id="x-fracture"><span>Fracturing</span></label>
+        </fieldset>
+        <p class="note"><b>Worth crafting from:</b> smallest average profit worth your time. <b>Sell only from:</b> below this, vendor it.</p>
+        <div class="fgrid">
+          <label class="f">Real price as it is<input type="text" id="e-cur" autocomplete="off" placeholder="estimated" inputmode="text"></label>
+          <label class="f">Real price finished<input type="text" id="e-value" autocomplete="off" placeholder="estimated"></label>
+        </div><input type="hidden" id="e-salv">
+        <p class="note">Values are estimated. If you have looked one up, type it here: it replaces the estimate and corrects later ones for the same kind of item.</p>
+      </details>
+      <div class="row plan-row"><button class="btn primary" id="btn-plan" type="button">Plan crafts</button><span class="note" id="plan-note"></span></div>
+      <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+    </section>
+  </div>
+
+  <div class="col" id="right">
+    <section class="panel" id="p-triage">
+      <div id="triage"></div>
+      <div id="verdict" tabindex="-1"></div>
+      <details id="tri-why"><summary>How this was judged</summary><div id="tri-detail"></div></details>
+    </section>
+    <section class="panel" id="p-results">
+      <header><h2><span class="stepn" aria-hidden="true">4</span>Crafting plans</h2>
+        <label class="f inline" id="sortbar">Sort by
+          <select id="res-sort" aria-describedby="sort-note">
+            <option value="fit">Best fit</option>
+            <option value="p0">Success rate</option>
+            <option value="roi" data-v="1">Return on investment</option>
+            <option value="ev" data-v="1">Expected profit</option>
+            <option value="ppf" data-v="1">Profit per finished item</option>
+            <option value="cps">Cheapest per finished item</option>
+            <option value="attempt">Cheapest per attempt</option>
+            <option value="budget">Chance inside budget</option>
+            <option value="p95">Safest worst case (95% cost)</option>
+          </select></label>
+      </header>
+      <p class="sub"><span id="res-sub"></span> <span id="sort-note"></span></p>
+      <div class="res-load" id="res-load" role="progressbar" aria-label="Loading plans" aria-valuemin="0" aria-valuemax="100" hidden><p><span id="res-load-t">Loading plans</span> <b class="num" id="res-load-n"></b></p><div class="prog"><i id="res-load-b"></i></div></div>
+      <div id="results"></div>
+    </section>
+    <section class="panel" id="p-track" hidden>
+      <header><h2>Step by step</h2><span class="sub" id="trk-sub"></span><button class="btn small" id="trk-stop" type="button">Stop</button></header>
+      <div id="trk"></div>
+    </section>
+
+    <h3 class="more-h">More tools</h3>
+    <section class="panel" id="p-ideas" hidden>
+      <header><h2>Ways to profit</h2><span class="sub" id="id-sub"></span></header>
+      <div id="ideas"></div>
+    </section>
+
+    <section class="panel" id="p-finish" hidden><header><h2 id="fin-h">Before you sell</h2><span class="sub" id="fin-sub"></span></header><div id="finish"></div></section>
+
+    <section class="panel" id="p-reroll" hidden>
+      <header><h2 id="rr-h">Reroll options</h2><span class="sub" id="rr-sub"></span></header>
+      <div id="reroll"></div>
+    </section>
+
+    <div class="tools">
+      <details class="tool" id="p-market"><summary><b>Price from listings</b><span>price it from listings you paste</span></summary>
+        <p class="note">Copy a few listings (hover each, Ctrl+Alt+C) and add a line like <span class="num">Price: 12 divine</span> under each. A plain <span class="num">12 div</span> counts too.</p>
+        <textarea id="comps-text" spellcheck="false" aria-label="Pasted comps"></textarea>
+        <div id="comps-view"></div>
+      </details>
+      <details class="tool" id="p-book"><summary><b>Your price checks</b><span id="book-n"></span></summary><div id="book-view"></div></details>
+      <details class="tool" id="p-explore"><summary><b>Next step odds</b><span>chances for one orb</span></summary>
+        <div class="row" id="ex-controls"></div>
+        <div id="ex-view"></div>
+      </details>
+      <details class="tool" id="p-prices"><summary><b>Currency prices</b><span>see or change them</span></summary>
+        <p class="note" id="price-sub"></p>
+        <div class="row" style="margin-bottom:8px"><input type="search" id="price-filter" placeholder="Filter prices" aria-label="Filter prices"><button class="btn small" id="btn-pricereset" type="button">Reset prices</button><span class="note">In exalted orbs</span></div>
+        <div class="pgrid" id="price-grid"></div>
+      </details>
+    </div>
+  </div>
+</main>
+<footer id="foot"></footer>
+`;
+  const data = { WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, WORN, MARKUP };
   if (typeof module !== 'undefined' && module.exports) module.exports = data; else root.PoE2CraftData = data;
 })(typeof self !== 'undefined' ? self : this);
