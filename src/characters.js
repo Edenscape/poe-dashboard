@@ -64,7 +64,7 @@ function showView(v) {
   if (v === 'char' && !activeChar() && !ownerView(true)) v = 'home';  // the Duelist page is the owner's
   VIEW = v;
   if (typeof svView === 'function') svView(v);
-  removeArm = null;
+  removeArm = null; if (renaming) { renaming = null; renameMsg = ''; dash.draw('home_cards'); } // a half-done rename does not wait for you
   document.querySelectorAll('.nj-view').forEach((e) => { const on = e.dataset.view === v; e.classList.toggle('on', on); e.hidden = !on; });
   const pg = document.querySelector('.pg');
   if (pg && pg.scrollIntoView) pg.scrollIntoView({ block: 'start' });

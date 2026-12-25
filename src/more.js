@@ -856,6 +856,7 @@ function xAt(x, y) {
 }
 const pic0 = pic; pic = function (name) { const e = pic0.apply(this, arguments); if (e && name) e.dataset.x = name; return e; };   // a picture says what it is of
 function xFor(e, x, y) {
+  const g0 = e.closest('.gt-dps, .gt-ehp'), T0 = g0 && TERMS[g0.classList.contains('gt-ehp') ? 'ehp' : /sheet/.test(g0.textContent) ? 'sheet' : 'dps']; if (T0) return [T0[0], '', T0[1]]; // the sword and the shield stand for the words
   let el = e; const own = (q) => (q.textContent || '').trim();
   for (let i = 0; el && i < 3 && el !== document.body; i++, el = el.parentElement) {
     if (el.dataset && el.dataset.x) { const f = xFind(el.dataset.x); if (f) return f; }

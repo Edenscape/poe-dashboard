@@ -581,3 +581,13 @@ body, .pg, .cr, .nj-portal { font-family: Archivo, "Helvetica Neue", Helvetica, 
 @media (min-width: 861px) { .pg.pg .nj-char .nj-cname { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .pg.pg .nj-char .nj-cid { min-width: 0; } .pg.pg .nj-help { grid-template-columns: auto minmax(0, 1fr); } }
 @media (max-width: 640px) { .pg.pg .cr header.top h1 { line-height: 44px; } }
 @media (min-width: 1440px) and (min-height: 841px) { .pg.pg.sv-on #view-char > .nj-nav { top: 392px; margin-top: 372px; } }
+@media (max-width: 640px) { /* also with Larger text on, which leaves a tenth less room */
+  .gn { gap: 6px; } .gn-nav:not(.nj-portal) .gn-b { min-width: 38px; } .pg.pg .gn .sv-seg .nj-fsw { padding: 6px 12px; }
+  #view-char > #top .nj-btns { position: relative; } #view-char > #top .nj-more { position: static; } #view-char > #top .nj-menu { left: 0; right: auto; max-width: 100%; }
+}
+@media (max-width: 350px) { .gn-nav:not(.nj-portal) .gn-b { min-width: 34px; } .gn-nav:not(.nj-portal) { gap: 0; } .pg.pg .gn .sv-seg .nj-fsw { padding: 6px 10px; } }
+/* a character with no numbers yet: its last line starts under its name, not on the picture; on a phone that line alone says it is not analysed */
+.pg.pg .nj-char:not(:has(.nj-cstats)):has(.nj-cicon img) .nj-cfoot { padding-left: 168px; }
+@media (max-width: 860px) { .pg.pg .nj-char:not(:has(.nj-cstats)):has(.nj-cicon img) .nj-cfoot { padding-left: 118px; } .pg.pg .nj-char .nj-cchip { display: none; } }
+.pg.pg #view-char > .pg-stale.pg-on { margin-bottom: 26px; }
+.pg.pg .nj-add :is(.ob-head, .ob-steps), .pg.pg .nj-welcome > .nj-setnote { margin-inline: 0; padding-inline: 0; }

@@ -1003,7 +1003,8 @@ Unrevealed Prefix Modifier (desecrated)
     let R = null;
     try { R = await ENG.profitIdeas(st, f => DEM.rank(f, kind), Object.assign(econOpts(), { learn: learned(), priceOf: l => { const b = bookOf(l); return b ? b.d * DIV() : null; }, knownSets: mine(FRESH).filter(b => b.s === st.slug && b.t.length > 1).sort((a, b) => b.d - a.d).map(b => b.t) }), f => { if (my === ID_SEQ && IDEAS) { IDEAS.f = f; if (then) planLoad(Math.max(0.02, f), 'Comparing versions of this item', true); const e = $('#id-prog'); if (e) e.textContent = Math.round(f * 100) + '%'; } }, () => my !== ID_SEQ); }
     catch (e) { console.error(e); }
-    if (my !== ID_SEQ) return; ID_THEN = false; if (PLAN_WAIT) queueReroll();
+    if (my !== ID_SEQ) return; ID_THEN = false; if (!STATE) { IDEAS = null; planLoad(null); renderIdeas(); return; }   // the item was taken out while this ran
+    if (PLAN_WAIT) queueReroll();
     IDEAS = R || { ideas: [], tried: 0 };
     IDEAS.ideas.forEach(o => { const p = old.find(x => tKey(x.targets) === tKey(o.targets)); if (p && p.price) { o.price = p.price; o.at = p.at; return; } const b = bookOf(o.targets); if (b && Date.now() - b.at < 3 * DAY) { o.price = divTxt(b.d); o.at = b.at; } });
     renderIdeas();
@@ -1121,6 +1122,7 @@ Unrevealed Prefix Modifier (desecrated)
       return u && u.div != null ? { name: first, g: sellGroup(u.div), sell: u.div >= sellMinDiv(), sort: u.div * DIV(), why: `Unique, about ${divTxt(u.div)} on poe.ninja.` } : { name: first, g: 3, sort: 0, why: 'Unique with no price on poe.ninja: look it up.' };
     }
     if (!slug) return { name: first, g: 5, why: 'Not an item the advisor can craft or judge.' };
+    if (ENG.UNID.test(text)) return { name: first, g: 5, why: 'Not identified yet: use a Scroll of Wisdom, then copy it again.' };
     if (!ENG.G[slug].loaded) await ensureGroup(slug);
     const info = ENG.parseItem(text), state = info && info.slug ? ENG.stateFromInfo(info) : null; if (!state) return { name: first, g: 5, why: (info && info.warnings[0]) || 'Could not read it.' };
     const name = (info.name && info.rarity !== 'normal' ? info.name + ', ' : '') + info.base.n, kind = DEM.kind(slug); out.b = ENG.baseInfo(slug, info.base.n);

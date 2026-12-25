@@ -42,8 +42,6 @@ button, input, select, textarea { font: inherit; }
 .pob-note span { flex: 1 1 260px; }
 .pob-paste > summary { cursor: pointer; color: var(--fg-2, #b9c2cc); margin: 6px 0 10px; }
 .pob-paste.only > summary { display: none; }
-.nj-add > .ob-head, .nj-add > .ob-steps { margin-left: 20px; margin-right: 20px; }
-[data-draw="welcome"] > .nj-setnote { padding-left: 20px; padding-right: 20px; }
 
 .pob-auto { display: flex; gap: 8px; align-items: center; flex-basis: 100%; font-size: 13.5px; cursor: pointer; margin: 4px 0; }
 .pob-note .pob-auto span { flex: 1; }

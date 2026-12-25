@@ -210,7 +210,7 @@ dash.calc('roadmap', {
 dash.calc('roadmap_sum', {
   inputs: ['roadmap', 'c_ladder_gear', 'c_tiers', 'prices', 'budget', 'uniq_prices', 'lineage_prices'],
   title: 'Upgrade plan summary',
-  description: 'Budget, divines the plan spends, DPS before and at the last step the plan reaches with every earlier step in, and the best value single buy (gain per divine among priced gear searches that fit the budget).',
+  description: 'Budget, divines the plan spends, DPS before and with every step in that fits (an estimate when a step before it is left out), and the best value single buy (gain per divine among priced gear searches that fit the budget).',
   fn: (plan, ladder, tiers, prices, budget) => {
     const bud = (budget && budget[0] && Number(budget[0].div) > 0) ? Number(budget[0].div) : DEFAULT_BUDGET;
     const pm = {};
@@ -220,6 +220,8 @@ dash.calc('roadmap_sum', {
     const reached = (plan || []).filter((p) => p.reached);
     const last = reached.length ? reached[reached.length - 1] : null;
     const inPlan = (plan || []).filter((p) => p.status === 'In plan');
+    // a step you can afford counts even when one before it has no price yet. The steps were measured stacked, so with one left out the total is an estimate
+    const gap = inPlan.length > reached.length, part = inPlan.reduce((a, p) => a * (1 + (p.step_pct || 0) / 100), 1);
     let best = null;
     (tiers || []).forEach((t) => {
       const p = tierPrice(t, pm), g = t.gain_map;
@@ -233,7 +235,7 @@ dash.calc('roadmap_sum', {
       steps_total: (plan || []).length, steps_in: inPlan.length, steps_reached: reached.length,
       unpriced: (plan || []).filter((p) => p.status === 'Needs a price').length,
       over: (plan || []).filter((p) => p.status === 'Over budget').length,
-      dps_start: L[0].dps_map, dps_end: last ? last.dps : L[0].dps_map, gain_pct: last ? last.total_pct : 0,
+      dps_start: L[0].dps_map, gap: gap, dps_end: gap ? Math.round(L[0].dps_map * part) : last ? last.dps : L[0].dps_map, gain_pct: gap ? Math.round((part - 1) * 1000) / 10 : last ? last.total_pct : 0,
       best_label: best ? best.t.slot + ', ' + String(best.t.tier).toLowerCase() : '', best_need: best ? best.t.need : '',
       best_price: best ? best.p : null, best_gain: best ? best.t.gain_map : null, best_per_div: best && best.p >= 0.1 ? Math.round(best.t.gain_map / best.p * 100) / 100 : null,
       best_url: best ? best.t.url : '',
@@ -257,8 +259,8 @@ dash.draw('rm_sent', (el) => {
       'Open a step\u2019s trade search and type the cheapest listing you would buy into Best buys; the plan then shows what your ', b(fmtDiv(s.budget), 'budget'), ' div gets you.');
     return;
   }
-  el.append(b(String(s.steps_reached), 'steps_reached'), ' of ', b(String(s.steps_total), 'steps_total'), ' steps fit in ', b(fmtDiv(s.budget), 'budget'), ' div. Spending ', b(fmtDiv(s.spent), 'spent'),
-    ' div takes boss DPS from ', b(fmtInt(s.dps_start), 'dps_start'), ' to ', b(fmtInt(s.dps_end), 'dps_end'), ' (', b(signPct(s.gain_pct), 'gain_pct'), ').');
+  el.append(b(String(s.steps_in), 'steps_in'), ' of ', b(String(s.steps_total), 'steps_total'), ' steps fit in ', b(fmtDiv(s.budget), 'budget'), ' div. Spending ', b(fmtDiv(s.spent), 'spent'),
+    ' div takes boss DPS from ', b(fmtInt(s.dps_start), 'dps_start'), ' to ' + (s.gap ? 'about ' : ''), b(fmtInt(s.dps_end), 'dps_end'), ' (', b(signPct(s.gain_pct), 'gain_pct'), ').');
   if (s.unpriced) el.append(' ', b(String(s.unpriced), 'unpriced'), s.unpriced === 1 ? ' gear step needs a price before it can count.' : ' gear steps need a price before they can count.');
 });
 dash.draw('rm_best', (el) => {

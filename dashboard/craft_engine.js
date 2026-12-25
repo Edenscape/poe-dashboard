@@ -796,6 +796,7 @@
       if (!best) { for (const slug of Object.keys(G)) for (const [bn, b] of G[slug].bases) if (header.some(h => h.includes(bn))) { if (!best || bn.length > best.bn.length) best = { slug, bn, b }; } }
       return { best, header };
     }
+    const UNID = /^\s*Unidentified\s*$/mi;
     function detectSlug(text) {
       const lines = String(text || '').replace(/\r/g, '').split('\n').map(l => l.trim());
       const rm = lines.find(l => /^Rarity:/i.test(l));
@@ -929,6 +930,7 @@
       const il = lines.find(l => /^Item Level:/i.test(l));
       if (il) info.ilvl = parseInt(il.split(':')[1], 10);
       const lock = lines.find(l => /^(Corrupted|Sanctified|Mirrored)$/i.test(l)); info.corrupted = !!lock; info.locked = lock || null;   // none of the three can be changed again
+      if (UNID.test(lines.join('\n'))) { warnings.push('This item is not identified yet, so nobody can say what it is worth. Use a Scroll of Wisdom on it in game, then copy it again.'); return info; }
       // base: longest known base name appearing in the header block
       const { best, header } = detectBase(lines, info.rarity);
       if (!best) { warnings.push('Could not find a supported equipment base in the item text. Paste the full item (Ctrl+C over it in game) including its base type line. Waystones, tablets, relics, flasks and charms are not supported.'); return info; }
@@ -2255,7 +2257,7 @@
       setUse, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
-      detectSlug, openOn, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
+      UNID, detectSlug, openOn, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
       rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
     };
   }
