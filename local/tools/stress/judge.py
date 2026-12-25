@@ -22,7 +22,7 @@ for r in R:
         if free==1 and 'Greater Exaltation' in s1: add('Greater Exaltation with one slot free',r,s1[:200])
         if free==2 and re.search('Exalted Orb',s1) and 'Greater Exaltation' not in s1: add('two free, no Greater Exaltation',r,s1[:250])
     if re.search('Thorns',re.sub(r'Risk:[^|]*|still has[^|]*','',pl)): add('aims for thorns',r,re.search('.{60}Thorns.{20}',pl) and re.search('.{60}Thorns.{20}',pl)[0])
-    no=re.search(r'(Sell it as it is|Vendor it|No reroll is worth it|Sell or vendor)[^|]*',rr);yes=re.search(r'^(Craft it|A small profit|It might pay|The top plan pays)',V);go=re.search(r'(Worth a reroll|Cheap gamble)[^|]*',rr);drop=re.search(r'^(Vendor it|Sell it)',T);poor=re.search(r'^(Sell it as it is|Not worth crafting|Do not craft)',V)
+    no=re.search(r'(Sell it as it is|Vendor it|No reroll is worth it|Sell or vendor)[^|]*',rr);yes=re.search(r'^(Craft it|The top plan pays)',V);go=re.search(r'(Worth a reroll|Cheap gamble)[^|]*',rr);drop=re.search(r'^(Vendor it|Sell it)',T);poor=re.search(r'^(Sell it as it is|Not worth crafting|Do not craft)',V)
     if no and yes: add('rerolls and plan disagree',r,no[0][:80]+' <> '+V[:80])
     if go and (drop or poor) : add('rerolls say go, page says stop',r,go[0][:80]+' <> '+(T if drop else V)[:80])
     if drop and yes: add('headline says stop, plan says go',r,T[:60]+' <> '+V[:80])

@@ -612,7 +612,7 @@ if again:
     for (e, gone), q in zip(again, measure({'skill_group': G, 'steps': [], 'alone': [e for e, _ in again]}, 'auto_pay')['alone']):
         if 'error' not in q and score(q) >= max(1.5, .5 * val(e['key'])): RES[e['key']], E[e['key']], META[e['key']]['drop'] = q, e, gone
     steps, taken, paid = points()
-steps += plan_gem + sorted([k for k in picks if BUD and val(k) >= 1][:7 + sum(1 for k in picks if META[k].get('tier') == 'new')], key=lambda k: -val(k) / max(1, META[k]['cap']))
+steps += plan_gem + sorted([k for k in picks if BUD and val(k) >= 1][:7 + sum(1 for k in picks if META[k].get('tier') == 'new')], key=lambda k: (META[k]['kind'] != 'unique' or META[k]['cap'] > max(1, BUD * .02), -val(k)))   # a rare's cap is a guess: it must not decide the order
 if FIX: steps = [k for k in steps if META[k].get('slot') not in {META[f]['slot'] for f in FIX}]; n_ = sum(1 for k in steps if META[k]['kind'] in ('passive', 'respec', 'gem')); steps[n_:n_] = FIX
 for u in [k for k in steps if META[k].get('with')]:   # the covering pieces come first, in place of what the plan had for those slots
     cv = META[u]['with']; at_ = {META[c]['slot'] for c in cv}

@@ -169,6 +169,56 @@
 </main>
 <footer id="foot"></footer>
 `;
-  const data = { WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, WORN, MARKUP };
+  // Item texts for the smaller examples, edited by hand
+  const EXAMPLES = {
+    ring: `Item Class: Rings
+Rarity: Rare
+Foe Loop
+Prismatic Ring
+--------
+Requires: Level 60
+--------
+Item Level: 82
+--------
++10% to all Elemental Resistances (implicit)
+--------
++125 to maximum Life
++42% to Fire Resistance
+`,
+    amulet: `Item Class: Amulets
+Rarity: Rare
+Doom Heart
+Stellar Amulet
+--------
+Item Level: 81
+--------
++19 to Spirit (implicit)
+--------
++115 to maximum Life
++38% to Fire Resistance
++22 to Strength
+`,
+    belt: `Item Class: Belts
+Rarity: Normal
+Heavy Belt
+--------
+Item Level: 82
+--------
++(20-30)% increased Stun Threshold (implicit)
+`,
+  };
+  EXAMPLES.unrevealed = `Item Class: Rings
+Rarity: Rare
+Foe Loop
+Prismatic Ring
+--------
+Item Level: 82
+--------
++10% to all Elemental Resistances (implicit)
+--------
++42% to Fire Resistance
+Unrevealed Prefix Modifier (desecrated)
+`;
+  const data = { WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP };
   if (typeof module !== 'undefined' && module.exports) module.exports = data; else root.PoE2CraftData = data;
 })(typeof self !== 'undefined' ? self : this);

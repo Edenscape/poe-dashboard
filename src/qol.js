@@ -329,7 +329,7 @@ function costOf(d) {
   return null;
 }
 const divTxt = (v) => (v < 0.01 ? 'under 0.01' : fmtDiv(v)) + ' div';
-const costTxt = (c) => (!c ? '' : c.real ? divTxt(c.div) : c.div ? 'up to ' + divTxt(c.div) : 'free');
+const costTxt = (c) => (!c ? '' : c.real ? divTxt(c.div) : c.div ? 'check price, max ' + divTxt(c.div) : 'free'); // rare gear has no price feed: the number is only where its search stops
 // what the numbers of a row rest on, with the price part brought up to date
 function evidenceOf(d) {
   const e = String(d.confidence || '').replace(/,? ?price unchecked/i, ''), c = d.cost === 'Gear' || d.cost === 'Cheap' || d.cost === 'Gems' ? costOf(d) : null;

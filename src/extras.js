@@ -49,7 +49,9 @@ function budgetPlan() {
     return { d, div: c.div, how: c.how, real: c.real, dps, ehp, score };
   }).filter(Boolean);
   const free = cand.filter((p) => p.div === 0).sort((a, b) => b.score - a.score);
-  const paid = cand.filter((p) => p.div > 0).sort((a, b) => perDiv(b.score, b.div, bud) - perDiv(a.score, a.div, bud));
+  // a cost nobody has checked must not decide the order: what is known to be cheap goes first, by gain per divine, then the biggest gain
+  const cheap = (p) => p.real && p.div <= Math.max(1, bud * 0.02);
+  const paid = cand.filter((p) => p.div > 0).sort((a, b) => cheap(b) - cheap(a) || (cheap(a) ? perDiv(b.score, b.div, bud) - perDiv(a.score, a.div, bud) : b.score - a.score));
   const used = new Set(), pick = [];
   let spent = 0;
   paid.forEach((p) => {
@@ -89,7 +91,7 @@ dash.draw('budget_pick', (el) => {
   });
   el.append(ol);
   const notes = [];
-  { const cap = P.pick.filter((p) => !p.real).length; if (cap) notes.push((cap === P.pick.length ? 'every cost here is' : cap + ' of these costs ' + (cap === 1 ? 'is' : 'are')) + ' a search limit, not a checked price'); }
+  { const cap = P.pick.filter((p) => !p.real).length; if (cap) notes.push((cap === P.pick.length ? 'every cost here is' : cap + ' of these costs ' + (cap === 1 ? 'is' : 'are')) + ' a search limit, not a checked price, so look each one up before you buy'); }
   if (P.skipped) notes.push(P.skipped + ' more fit the budget alone but not together with these, or are for a slot already picked');
   if (P.over) notes.push(P.over + ' cost more than the whole budget');
   const dn = (rowsOf('c_upgrades') || []).filter(isGot).length; if (dn) notes.push(dn + ' already done');

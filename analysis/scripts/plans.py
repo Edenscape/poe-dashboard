@@ -6,7 +6,7 @@ Every open row of plan.json (not Done, Skip or Keep) that was measured is a cand
   balanced  damage and EHP count the same, and neither may end lower than now
   ehp       the most EHP, giving up at most 5% damage
 room is how many supports fit without a fifth socket, which costs real money. One piece per slot, one use of every passive and point, and never over plan.json's "budget"."""
-import math
+import math, re
 GOALS = {'dps': ('Damage', 1.0, .1, None, math.log(.70)), 'balanced': ('Balanced', 1.0, 1.0, 0.0, 0.0), 'ehp': ('Survival', .1, 1.0, math.log(.95), None)}
 OFF = {'Done', 'Skip', 'Keep'}
 free = lambda e: bool(e.get('set')) and not e.get('dealloc') and not e.get('points_from')   # fills a point its weapon set has open: any gain is worth it
@@ -18,7 +18,8 @@ def candidates(plan):
     for i, r in enumerate(plan.get('rows') or [], 1):
         k = r.get('key')
         if k not in ent or r.get('cost') in OFF or r.get('plans') is False: continue
-        out[k] = dict(e=ent[k], now=bool(r.get('do_now')), rank=i, cost=float(r.get('cap') or r.get('price') or 0), needs=[n for n in r.get('needs') or []], slot=ent[k].get('slot') or '')
+        out[k] = dict(e=ent[k], now=bool(r.get('do_now')), rank=i, cost=float(r.get('cap') or r.get('price') or 0), needs=[n for n in r.get('needs') or []], slot=ent[k].get('slot') or '',
+                      real=bool(r.get('price')) or re.match(r'\s*Rarity:\s*UNIQUE', str(ent[k].get('item') or ''), re.I) is not None or bool(ent[k].get('gem_add') or ent[k].get('gem_swap')))   # poe.ninja has a price for these; a rare's cap is only a guess
     return {k: c for k, c in out.items() if all(n in out for n in c['needs'])}
 
 def closure(C, k, seen=()):
@@ -75,10 +76,11 @@ def choose(C, V, goal, budget, levels, banned=(), slack=0.0, room=9):
         if sum(C[x]['cost'] for x in ks + new) > budget + 1e-9 or sum(pts(x) for x in ks + new) > levels or sum(1 for x in ks + new if C[x]['e'].get('gem_add')) > room: continue
         if (fd is not None and tot(0) + sum(V[x][0] for x in new) < fd + slack) or (fe is not None and tot(1) + sum(V[x][1] for x in new) < fe + slack): continue
         ks = ks + new
-    return order(C, V, ks, worth)
+    return order(C, V, ks, worth, budget)
 
-def order(C, V, keys, worth):
-    """what costs nothing first, then the most gain per divine, and never a change before what it needs"""
+def order(C, V, keys, worth, budget=0):
+    """what costs nothing first, then what is known to be cheap by gain per divine, then the biggest gain. A rare's cost is a guess, so it never
+    decides the order. And never a change before what it needs"""
     left, out = list(keys), []
     lv = lambda k: C[k]['e'].get('points_from') == 'levels'   # levels come last: they take the longest
     while left:
@@ -86,7 +88,8 @@ def order(C, V, keys, worth):
         ready = [k for k in left if set(C[k]['needs']) & set(keys) <= set(out) and first(k)] or left
         def key(k):
             tail = [x for x in left if k in closure(C, x)]; g = max(worth(k), *(sum(worth(y) for y in closure(C, x) if y in left) for x in tail)); c = C[k]['cost']
-            return (lv(k), c > 0, -g / max(1, c))
+            sure = C[k]['real'] and c <= max(1, budget * .02)
+            return (lv(k), c > 0, not sure, -g / max(1, c) if sure else -g)
         k = min(ready, key=key); left.remove(k); out.append(k)
     return out
 

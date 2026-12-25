@@ -312,8 +312,8 @@ dash.draw('rm_list', (ol) => {
     const g = make('div', 'gts'), cost = make('span', 'gt gt-cost');
     if (Math.abs(p.step_pct || 0) >= 0.05) { const t = gainTag(p.step_pct, 'DPS'); rmMark(t.querySelector('b'), 'roadmap', 'step_pct', w); g.append(t); } else g.append(make('span', 'gt gt-zero', 'No DPS change'));
     if (p.kind !== 'Gear') cost.append(sy('ok'), 'Free');
-    else if (p.price != null) { cost.append(pic('Divine Orb', 'px-xs') || sy('coin'), p.cap ? 'up to ' : '', rmNum(divTxt(p.price), 'roadmap', 'price', w)); if (p.status === 'Over budget') { cost.classList.add('gt-over'); cost.title = 'Over budget'; } }
-    else { cost.classList.add('gt-zero'); cost.append('No price yet'); cost.title = 'Type its cheapest listing in Best buys below'; }
+    else if (p.price != null) { cost.append(pic('Divine Orb', 'px-xs') || sy('coin'), p.cap ? 'check price, max ' : '', rmNum(divTxt(p.price), 'roadmap', 'price', w)); if (p.status === 'Over budget') { cost.classList.add('gt-over'); cost.title = 'Over budget'; } }
+    else { cost.classList.add('gt-zero'); cost.append('Check price'); cost.title = 'Nobody has checked this one. Type its cheapest listing in Best buys below'; }
     g.append(cost); head.append(g); li.append(head);
     const nums = make('p', 'nj-rm-nums'); nums.append(rmNum(fmtInt(p.dps), 'roadmap', 'dps', w), ' DPS after this step, ', rmNum(signPct(p.total_pct), 'roadmap', 'total_pct', w), ' in all');
     if (p.ehp != null) nums.append(' \u00b7 ', rmNum(fmtInt(p.ehp), 'roadmap', 'ehp', w), ' EHP');
