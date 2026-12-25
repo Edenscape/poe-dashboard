@@ -258,6 +258,8 @@ def ALONE_OF_STEPS():
 if plan.get('rows') and float(plan.get('budget') or 0) > 0:
     import plans
     ENT = {c['key']: c for c in plan.get('steps', []) + plan.get('alone', [])}; HAVE = {i for i in spec_nodes if i not in WSET}
+    for c in ENT.values():   # levels a weapon set passive really costs: its set's open points come first
+        if STATE and c.get('set') and c.get('points_from') == 'levels': c['lv'] = max(0, STATE.apply(c)[0].pool() - STATE.pool())
     def stacked(seqs):
         xs, at = [], []
         for ks in seqs:
@@ -272,11 +274,13 @@ if plan.get('rows') and float(plan.get('budget') or 0) > 0:
     def legal(ks):
         """the passives of the whole plan still hang together, checked on the tree it ends with"""
         if STATE and any(STATE.ws.values()):   # with weapon sets: each set hangs from the main tree and itself, and what goes in a set is paid for (wsets.py)
-            st = STATE
+            st, lv = STATE, 0
             for k in ks:
                 if not (ENT[k].get('alloc') or ENT[k].get('dealloc')): continue
                 now, bad = st.apply(ENT[k])
-                if bad or ENT[k].get('set') and now.pool() > st.pool(): return False
+                more = now.pool() - st.pool()
+                if ENT[k].get('points_from') == 'levels': lv += max(0, more); more = 0
+                if bad or ENT[k].get('set') and more > 0 or lv > LEVEL_PTS: return False
                 st = now
             return not STATE.cuts(st)
         gone, new = ({int(n) for k in ks for n in ENT[k].get(w) or []} for w in ('dealloc', 'alloc'))

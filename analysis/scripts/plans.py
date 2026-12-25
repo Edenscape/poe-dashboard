@@ -9,6 +9,8 @@ room is how many supports fit without a fifth socket, which costs real money. On
 import math
 GOALS = {'dps': ('Damage', 1.0, .1, None, math.log(.70)), 'balanced': ('Balanced', 1.0, 1.0, 0.0, 0.0), 'ehp': ('Survival', .1, 1.0, math.log(.95), None)}
 OFF = {'Done', 'Skip', 'Keep'}
+free = lambda e: bool(e.get('set')) and not e.get('dealloc') and not e.get('points_from')   # fills a point its weapon set has open: any gain is worth it
+least = lambda e, n: .0001 if free(e) else n
 lg = lambda p: math.log(max(.05, 1 + (p or 0) / 100))
 
 def candidates(plan):
@@ -43,17 +45,17 @@ def lines_apart(A, B):
 def choose(C, V, goal, budget, levels, banned=(), slack=0.0, room=9):
     """the best set by the measured gains: a full search over the changes worth having for this goal"""
     _, wd, we, fd, fe = GOALS[goal]; worth = lambda k: wd * V[k][0] + we * V[k][1]
-    want = [k for k in C if k not in banned and k in V and worth(k) > .004]; pool = []
+    want = [k for k in C if k not in banned and k in V and worth(k) > least(C[k]['e'], .004)]; pool = []
     for k in sorted(want, key=lambda k: -worth(k))[:18]:
         for x in closure(C, k):
             if x in banned: break
             if x not in pool: pool.append(x)
     pool = [k for k in pool if k in V and not set(closure(C, k)) & set(banned)]
-    pos = {k: i for i, k in enumerate(pool)}; needed = {n for k in pool for n in C[k]['needs']}; pool = [k for k in pool if worth(k) > .004 or k in needed]
+    pos = {k: i for i, k in enumerate(pool)}; needed = {n for k in pool for n in C[k]['needs']}; pool = [k for k in pool if worth(k) > least(C[k]['e'], .004) or k in needed]
     up = [0] * (len(pool) + 1)
     for i in range(len(pool) - 1, -1, -1): up[i] = up[i + 1] + max(0, worth(pool[i]))
     best = [0.0, []]
-    pts = lambda k: max(0, len(C[k]['e'].get('alloc') or []) - len(C[k]['e'].get('dealloc') or [])) if C[k]['e'].get('points_from') == 'levels' else 0
+    pts = lambda k: C[k]['e']['lv'] if 'lv' in C[k]['e'] else max(0, len(C[k]['e'].get('alloc') or []) - len(C[k]['e'].get('dealloc') or [])) if C[k]['e'].get('points_from') == 'levels' else 0
     count = [0]
     def go(i, have, money, lv, d, e, val):
         count[0] += 1
@@ -69,7 +71,7 @@ def choose(C, V, goal, budget, levels, banned=(), slack=0.0, room=9):
     ks = best[1]; tot = lambda i: sum(V[k][i] for k in ks)
     for k in sorted((k for k in want if k not in ks), key=lambda k: -worth(k)):
         new = [x for x in closure(C, k) if x not in ks]
-        if any(x in banned or x not in V or any(clash(C[x], C[h]) for h in ks) for x in new) or sum(worth(x) for x in new) <= .004: continue
+        if any(x in banned or x not in V or any(clash(C[x], C[h]) for h in ks) for x in new) or sum(worth(x) for x in new) <= least(C[k]['e'], .004): continue
         if sum(C[x]['cost'] for x in ks + new) > budget + 1e-9 or sum(pts(x) for x in ks + new) > levels or sum(1 for x in ks + new if C[x]['e'].get('gem_add')) > room: continue
         if (fd is not None and tot(0) + sum(V[x][0] for x in new) < fd + slack) or (fe is not None and tot(1) + sum(V[x][1] for x in new) < fe + slack): continue
         ks = ks + new
@@ -115,7 +117,7 @@ def build(plan, base, alone, measure, legal, levels, budget, room=9):
             R = measure([ks])[0]; prev = base; drop = None; d = math.log(R[-1]['sus'] / base['sus']); e = math.log(R[-1]['ehp'] / base['ehp'])
             for k, r in zip(ks, R):
                 gain = wd * math.log(r['sus'] / prev['sus']) + we * math.log(r['ehp'] / prev['ehp'])
-                if r.get('breaks') or (gain < .002 and not any(k in C[x]['needs'] for x in ks)): drop = k; break
+                if r.get('breaks') or (gain < least(C[k]['e'], .002) and not any(k in C[x]['needs'] for x in ks)): drop = k; break
                 prev = r
             if drop: ban.add(drop); continue
             done = (ks, R)
