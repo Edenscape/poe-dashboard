@@ -46,7 +46,8 @@ pc = lambda n, d: (n / d - 1) * 100
 B = M['base']; sus, ehp = B['sus'], B['ehp']; sheet = A['raw_stats']['effective_dps']; mh = H['max_hits']
 steps = {s['key']: s for s in M['steps'] if 'error' not in s}; alone = {s['key']: s for s in M['alone'] if 'error' not in s}
 order = [s['key'] for s in M['steps'] if 'error' not in s]; top = steps[order[-1]] if order else B
-cap_total = sum(r.get('cap', 0) for r in P['rows'] if r.get('cost') == 'Gear')
+in_plan = {s['key'] for s in P.get('steps', [])}
+cap_total = sum(r.get('cap', 0) for r in P['rows'] if r.get('key') in in_plan)   # what the plan itself may cost: other gear rows are alternatives to it
 TOK = dict(sheet=f(sheet), sus=f(sus), infl='%+.1f%%' % A['dps_inflation_pct'], ehp=f(ehp), phys=f(mh['physical']), ele=f(min(mh['fire'], mh['cold'], mh['lightning'])),
            chaos=f(mh['chaos']), top_sus=f(top['sus']), top_pct=sp(pc(top['sus'], sus)), top_ehp_pct=sp(pc(top['ehp'], ehp)), cap_total='%g' % cap_total)
 fill = lambda t, extra={}: t.format(**{**TOK, **extra})
