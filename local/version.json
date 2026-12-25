@@ -1,7 +1,7 @@
 {
  "version": "2026.12.26.2",
  "date": "26 Dec 2026",
- "notes": "The answer box over the game has a new look and comes up beside your cursor. Crafting in the app now uses each night's prices; before, they stayed as they were when the version was built. High rolls are worth more: a near-perfect mod adds to what an item is worth, a low one takes away, and you see how high each one rolled. Good mods now move to this league's gear as more top builds appear, and until then the page says they come from last league's and how recent that is. Copy the items in your sale tab now and then: a price that does not sell stops raising the estimates, and after 4 days you get a lower one to try.",
+ "notes": "Playing for now changes your plan: on Mapping, steps that only help on bosses are left out of the steps, the totals and the tree. Gear and passives share one set of step numbers, weak spots link to the step that helps, and Simple shows Life and Chaos resistance. Crafting no longer mixes attack and spell mods, so some odds are lower than before. The answer box over the game has a new look and comes up beside your cursor. Crafting uses each night's prices, counts how high mods rolled, and learns from prices that did not sell: copy the items in your sale tab now and then.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
