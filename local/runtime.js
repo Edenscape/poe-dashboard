@@ -139,6 +139,7 @@
     return new Promise((resolve, reject) => { FILE_WAIT[id] = resolve; loadScript(src).catch((e) => { delete FILE_WAIT[id]; reject(e); }); });
   }
   // remote: a fresher copy published on GitHub (prices refreshed nightly). The bundled copy shows first; the remote one replaces it when it arrives.
+  // meta.fresher says one is on its way, for a page that reads the data only once (the crafting page): up to 6 seconds, then the bundled copy will do.
   function loadRemote(id, url) {
     return fetch(url, { cache: 'no-cache' }).then((r) => { if (!r.ok) throw new Error(r.status + ''); return r.json(); });
   }
@@ -151,10 +152,11 @@
     if (s.kind === 'store') p = storeReady.then(() => { setState(id, { status: 'ok', data: listRows(norm(s.path).replace('/me/', '/' + USER_ID + '/')), message: '' }); });
     else if (s.kind === 'empty') p = Promise.resolve().then(() => setState(id, { status: 'ok', data: [], message: '' }));
     else {
-      p = loadFile(id, 'data/' + id + '.js').then((j) => { setState(id, { status: 'ok', data: rowsFromJson(j), message: '', meta: { bundled: true } }); })
+      p = loadFile(id, 'data/' + id + '.js').then((j) => { setState(id, { status: 'ok', data: rowsFromJson(j), message: '', meta: { bundled: true, fresher: !!s.remote && window.LOCAL_REMOTE_OK !== false } }); })
         .catch((e) => { setState(id, { status: 'error', data: [], message: (e && e.message) || 'Could not load' }); });
       if (s.remote && window.LOCAL_REMOTE_OK !== false) {
-        p = p.then(() => loadRemote(id, s.remote).then((j) => { setState(id, { status: 'ok', data: rowsFromJson(j), message: '', meta: { remote: true } }); }).catch(() => { /* the bundled copy stays */ }));
+        const settle = () => { const m = STATE[id] && STATE[id].meta; if (m && m.fresher) { m.fresher = false; schedule(); } }; setTimeout(settle, 6000);
+        p = p.then(() => loadRemote(id, s.remote).then((j) => { setState(id, { status: 'ok', data: rowsFromJson(j), message: '', meta: { remote: true } }); }).catch(settle));   // the bundled copy stays
       }
     }
     pending[id] = p.finally(() => { delete pending[id]; if (STATE[id]) STATE[id].refreshing = false; });

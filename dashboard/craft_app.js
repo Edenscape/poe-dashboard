@@ -17,7 +17,7 @@ window.craftMount = function (ROOT, API) {
   ROOT.addEventListener('error', e => { const x = e.target && e.target.closest && e.target.closest('.ico'); if (x) (x.parentNode.closest && x.parentNode.closest('svg.ico') || x).remove(); }, true);   // offline: the words carry it alone
   const NUM = n => (n == null || isNaN(n)) ? null : +n;
 
-  const { EXAMPLE_SPECS, EXAMPLES, WORN } = window.PoE2CraftData;   // craft_data.js
+  const { EXAMPLE_SPECS, EXAMPLES } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
   let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null;
   let PLAN_EV = null, RR_PAYS = null, RR_FILL = null;   // what the best plan, and the best single reroll, earn on average: the two boxes have to agree on what to do
   const GROUP_LOADS = new Map();
@@ -173,9 +173,10 @@ window.craftMount = function (ROOT, API) {
     const sat = x => TARGETS.some(t => x.m && t.ids.has(x.m.id));
     const cap = n => (INFO.rarity === 'magic' ? Math.min(1, n) : n);
     let h = `<div class="it-head">${ico(INFO.base.n, 'base')}<div><b class="r-${esc(INFO.rarity || 'rare')}">${esc(INFO.name && INFO.rarity !== 'normal' ? INFO.name : INFO.base.n)}</b><span class="note">${INFO.name && INFO.rarity !== 'normal' && INFO.name !== INFO.base.n ? esc(INFO.base.n) + ' · ' : ''}item level ${INFO.ilvl}${INFO.locked ? ' · ' + esc(INFO.locked.toLowerCase()) : ''}</span>${(b => { const h = b && basePills(b); return h ? `<span class="b-pills">${h}</span>` : ''; })(baseNow())}</div></div>`;
+    const q = INFO.quality ? 1 + INFO.quality.pct / 100 : 0, rollTxt = x => { const a = x.m._cl ? ENG.rollOf(x.m, x.parts || [x.text], q, INFO.quality && INFO.quality.kind) : null; return a == null ? '' : ` <span class="note${a >= 0.8 ? ' good-t' : ''}" title="How high it rolled in its tier: 0% is the lowest, 100% the highest">${Math.round(100 * a)}%</span>`; };
     const line = x => !x.m ? `<tr><td>${esc(x.text)}</td><td>?</td><td><span class="pill warn">unrevealed</span></td></tr>`
       : x.unk ? `<tr><td>${modLabel(x)}</td><td>?</td><td><span class="pill">not known</span></td></tr>`
-      : `<tr><td>${modLabel(x)}</td><td class="num">T${x.m.tier}</td><td>${x.fr ? '<span class="pill acc">fractured</span> ' : ''}${x.de ? '<span class="pill">desecrated</span> ' : ''}${x.cr ? '<span class="pill acc" title="From an essence or alloy. An item can hold one at a time">essence slot</span> ' : ''}${sat(x) ? '<span class="tick" role="img" aria-label="A mod you want" title="A mod you want">✓</span>' : ''}</td></tr>`;
+      : `<tr><td>${modLabel(x)}</td><td class="num">T${x.m.tier}${rollTxt(x)}</td><td>${x.fr ? '<span class="pill acc">fractured</span> ' : ''}${x.de ? '<span class="pill">desecrated</span> ' : ''}${x.cr ? '<span class="pill acc" title="From an essence or alloy. An item can hold one at a time">essence slot</span> ' : ''}${sat(x) ? '<span class="tick" role="img" aria-label="A mod you want" title="A mod you want">✓</span>' : ''}</td></tr>`;
     const head = (cls, t, note) => `<tr class="grp"><th colspan="3"><span class="${cls}">${t}</span>${note ? ` <span class="note">${note}</span>` : ''}</th></tr>`;
     const plainRow = x => `<tr><td colspan="3">${esc(noRange(x.text))}</td></tr>`;
     const imp = INFO.implicits.length ? head('side-i', 'Implicit', '') + INFO.implicits.map(plainRow).join('') : '';
@@ -676,15 +677,17 @@ window.craftMount = function (ROOT, API) {
     const f = ENG.familyList(st.slug, st.ilvl).find(x => x.fam === m.fam), r = f ? DEM.rank(f, DEM.kind(st.slug)) : Infinity;
     const tier = m.also && Object.keys(m.also).length ? Math.min(...Object.values(m.also)) : m.tier;   // an essence's or desecrated mod counts as the ordinary tier it is as good as
     const want = f && r < Infinity ? DEM.want(f, DEM.kind(st.slug)) : 0, roll = VAL_TIER[tier] || 0;
-    const out = { v: (VAL_K[DEM.kind(st.slug)] || 5.3) * want * roll, rare: 3.5, style: styleTxt(String(m.txt)), ms: /movement speed/i.test(String(m.txt)) }; VAL_M.set(k2, out); return out;
+    const k = (VAL_K[DEM.kind(st.slug)] || 5.3) * want, out = { v: k * roll, up: roll ? k * ((tier > 1 ? VAL_TIER[tier - 1] : 1.18) - roll) : 0, down: roll ? k * (roll - (VAL_TIER[tier + 1] || 0)) : 0, rare: 3.5, style: styleTxt(String(m.txt)), ms: /movement speed/i.test(String(m.txt)) }; VAL_M.set(k2, out); return out;
   }
+  /** A roll moves a mod up to halfway to the next tier: a perfect T2 is nearly a low T1, a low T2 nearly a high T3. Not known (a mod still to come): the middle. */
+  const rolled = (v, at) => (at == null || !v.v ? v.v : at >= 0.5 ? v.v + v.up * (at - 0.5) : v.v - v.down * (0.5 - at));
   /** Divines, before the player's own prices correct it. */
   function rawWorth(st) {
     if (!st || st.rarity !== 'rare' || !DEM || !ENG.G[st.slug] || !ENG.G[st.slug].loaded) return 0;
     const by = { '': 0, spell: 0, attack: 0 }, cnt = { '': 0, spell: 0, attack: 0 }; let ms = false;
     for (const x of st.mods) {
       if (!x.m || ENG.isUnrevealed(x) || x.m.fam === '__unknown') continue; const v = modValue(st, x.m); ms = ms || v.ms;
-      const y = x.m.p === 'blood' && bloodPicks().includes(x.m.id) ? v.rare * 0.8 : v.v; if (y > 0) { by[v.style] += y; cnt[v.style]++; }
+      const y = x.m.p === 'blood' && bloodPicks().includes(x.m.id) ? v.rare * 0.8 : rolled(v, x.at); if (y > 0) { by[v.style] += y; cnt[v.style]++; }
     }
     const s = by.spell > by.attack ? 'spell' : 'attack', n = cnt[''] + cnt[s]; if (!n) return 0;   // nobody shops for attack and spell mods together
     const b = ENG.baseInfo(st.slug, st.base.n), [mp, mx] = ENG.maxSlots(st, 'rare'), open = Math.max(0, mp + mx - st.mods.length);
@@ -735,7 +738,7 @@ window.craftMount = function (ROOT, API) {
     if (cur > 0 && r0 > 0) k = clamp(cur / r0);
     else k = priceShift(DEM.kind(STATE.slug));
     const known = seenPrices(STATE.slug), memo = new Map(), D = DIV();
-    return st => { const key = st.rarity + st.mods.map(x => x.m ? x.m.id : '').sort().join('|'); let v = memo.get(key); if (v == null) { v = Math.max(rawWorth(st) * k * D, known.length ? ENG.valueOf(st, known, 0) : 0); memo.set(key, v); } return v; };
+    return st => { const key = st.rarity + st.mods.map(x => x.m ? x.m.id + (x.at == null ? '' : '@' + x.at.toFixed(2)) : '').sort().join('|'); let v = memo.get(key); if (v == null) { v = Math.max(rawWorth(st) * k * D, known.length ? ENG.valueOf(st, known, 0) : 0); memo.set(key, v); } return v; };
   }
   const isEst = () => divIn('#e-cur') == null || !!(TRK && TRK.log.length);
   /** An estimate is always a range. */
@@ -1657,7 +1660,7 @@ window.craftMount = function (ROOT, API) {
   // ---------- triage: sell, craft or vendor. Judged on profit alone, never on what a character of yours could wear ----------
   /** Smallest value (div) worth listing for sale; below it the advice is to vendor. Set under Money, 1 chaos if blank. */
   function sellMinDiv() { const v = divIn('#e-sellmin'); return v == null || !(v >= 0) ? 1 / CPD() : v; }
-  const goodHtml = kind => { const W = (DEM && DEM.worn) || {}, n = (W.n || {})[kind]; return `<li><b>Good mods:</b> ${n ? `judged from guides and from ${n} rare items worn by top players on poe.ninja (${W.builds} builds, ${W.cur < W.builds / 2 ? 'mostly from last league' : 'this league'}, read ${esc(W.at)}).` : 'judged from guides only. Too few top players wear a rare one to check against.'}</li>`; };
+  const goodHtml = kind => { const W = (DEM && DEM.worn) || {}, n = (W.n || {})[kind]; return `<li><b>Good mods:</b> ${n ? `judged from guides and ${n} rare items worn by top players: ${W.cur >= W.builds ? `${W.builds} builds, all from this league` : `${W.cur} builds from this league, which count the most, and ${W.builds - W.cur} from last league`}. Updated ${dayTxt(Date.parse(W.at))}.` : 'judged from guides only. Too few top players wear a rare one to check against.'}</li>`; };
   /** What the verdict rests on, in plain words: where the odds and the price come from. */
   function sureHtml() {
     if (!STATE || STATE.rarity === 'unique' || !ENG.G[STATE.slug].loaded) return '';
@@ -2065,7 +2068,7 @@ window.craftMount = function (ROOT, API) {
     // what top players really wear, % of rare items of a kind with each mod (written by local/tools/worn.py)
     /* The written score, moved toward what is worn. Seen a lot pulls it up most of the way (scaled by how many items there are to go on);
        seen little pulls it down gently, never below "good", since a mod one build needs badly still sells. Never seen changes nothing: it may be new, or read differently. */
-    const wornMove = (w, t, kind) => { const s = ((WORN.share || {})[kind] || {})[t]; if (!s) return w; const n = WORN.n[kind], sure = n / (n + 50), d = Math.min(1, 1.1 * Math.pow(s / 100, 0.4)); return d > w ? w + 0.7 * sure * (d - w) : Math.min(w, Math.max(GOOD, w + 0.35 * sure * (d - w))); };
+    const wornMove = (w, t, kind) => { const s = ((WORN.share || {})[kind] || {})[t]; if (!s) return w; const n = WORN.n[kind], sure = ((WORN.eff || {})[kind] || n) / (((WORN.eff || {})[kind] || n) + 50), d = Math.min(1, 1.1 * Math.pow(s / 100, 0.4)); return d > w ? w + 0.7 * sure * (d - w) : Math.min(w, Math.max(GOOD, w + 0.35 * sure * (d - w))); };
     const DEMAND_WORD = { ring: 'rings', amulet: 'amulets', belt: 'belts', gloves: 'gloves', boots: 'boots', helmet: 'helmets', body: 'body armours', attack: 'attack weapons', caster: 'caster weapons and foci', shield: 'shields', quiver: 'quivers', jewel: 'jewels', other: 'this kind of item' };
     function demandKind(slug) {
       const x = String(slug || '').toLowerCase();
@@ -2214,7 +2217,7 @@ window.craftMount = function (ROOT, API) {
     for (const [n, v] of Object.entries(S.prices || {})) ENG.setPrice(n, v);
     $('#item-text').value = S.itemText; $('#comps-text').value = S.compsText || ''; applyEcon(); markMore(); renderRecent(); if (S.compsText) $('#p-market').open = true;
     const age = (Date.now() - Date.parse(BUNDLE.prices.fetchedAt)) / 36e5, stale = isFinite(age) && age > 36;
-    $('#meta').innerHTML = `<span${stale ? ' class="cr-stale"' : ''} title="${stale ? 'The nightly price refresh has not run for a while: prices may be off' : 'Read from poe.ninja'}">${esc(BUNDLE.prices.league)} prices, ${esc(new Date(BUNDLE.prices.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}${stale ? ` (${Math.round(age / 24)} day${Math.round(age / 24) === 1 ? '' : 's'} old)` : ''}</span>`;
+    $('#meta').innerHTML = `<span${stale ? ' class="cr-stale"' : ''} title="${stale ? 'The nightly price refresh has not run for a while: prices may be off' : 'Read from poe.ninja'}">${esc(BUNDLE.prices.league)} prices, ${esc(new Date(BUNDLE.prices.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}${stale ? ` (${Math.round(age / 24)} day${Math.round(age / 24) === 1 ? '' : 's'} old)` : ''}</span>${WORN.cur < 50 ? ` · <span title="Good mods are judged from guides and top players' gear. Only ${WORN.cur} of ${WORN.builds} builds read are from this league so far: they count more as they come in">good mods: ${WORN.cur < 10 ? 'last' : 'mostly last'} league's top gear, ${dayTxt(Date.parse(WORN.at))}</span>` : ''}`;
     $('#foot').innerHTML = `<details><summary>Sources and limits</summary><ul class="lim">
       <li>Mod pools and crafting rules come from <a href="https://github.com/lifan-builds/poe2brain" target="_blank" rel="noopener">poe2brain</a> (GPL-3.0, PoE2 ${esc((ENG.DATA.meta && ENG.DATA.meta.patch) || '1.0.0')} data), re-implemented here for rings, amulets, belts, armour, shields, foci, weapons, quivers and jewels. One-step odds use its method exactly.</li>
       <li>The game does not publish roll weights. All odds use <a href="https://www.craftofexile.com/" target="_blank" rel="noopener">Craft of Exile</a>'s. It has none yet for swords, axes, claws, daggers, flails, traps, Diamonds and Str/Dex/Int armour, so those use its figures for the same mods on similar items. It has nothing for Time-Lost jewels, so those odds are a guess. Its figures predate patch 1.0.1, so that patch's stated changes (cast speed, life regeneration and elemental damage on rings and amulets) are applied on top.</li>
@@ -2237,6 +2240,7 @@ window.craftMount = function (ROOT, API) {
   async function boot() {
     try {
       const [idx, prices, trade, stats] = await Promise.all([API.data('cr_index'), API.data('cr_prices'), API.data('cr_trade'), API.data('cr_stats')]);
+      if (prices.worn && prices.worn.builds >= 100 && prices.worn.at >= WORN.at) WORN = prices.worn;
       BUNDLE = { data: idx, prices, tradeIds: trade }; TRADE_IDS = trade; STATS = stats;
       CHARS = API.chars(STATS);
     } catch (e) { ROOT.insertAdjacentHTML('afterbegin', '<div class="errbox">Could not load the mod data. Press Refresh on the home page.</div>'); return; }
@@ -2295,7 +2299,7 @@ function crData(id) {
   return new Promise((resolve, reject) => {
     const check = () => {
       const d = dash.data(id);
-      if (d.status === 'ok') { resolve(d.data); return true; }
+      if (d.status === 'ok') { if (d.meta && d.meta.fresher) return false; resolve(d.data); return true; }   // the app: tonight's prices are on their way
       if (d.status === 'error' || d.status === 'missing' || d.status === 'declined') { reject(new Error(d.message || id)); return true; }
       return false;
     };

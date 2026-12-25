@@ -65,6 +65,9 @@ def main():
     cr = {'league': league, 'fetchedAt': now, 'source': 'poe.ninja exchange', 'divine_ex': divine_ex,
           'chaos_per_divine': chaos_per_div, 'prices': dict(sorted(prices.items()))}
 
+    try: cr['worn'] = json.load(open(os.path.join(a.out, 'cr_prices.json'), encoding='utf-8'))['worn']   # top players' gear, from worn.py --prices: kept until that reads a newer one
+    except (OSError, ValueError, KeyError): pass
+
     best = {}
     for t in UNIQUES:
         try: d = get('/economy/stash/current/item/overview', league=league, type=t)

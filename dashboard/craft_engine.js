@@ -1062,9 +1062,9 @@
     function stateFromInfo(info, cfg) {
       if (!info || !info.slug) return null;
       cfg = cfg || {};
-      const mods = [];
+      const mods = [], q = info.quality ? 1 + info.quality.pct / 100 : 0;
       for (const x of info.mods) {
-        if (x.m) mods.push({ m: x.m, fr: !!x.fr, de: !!x.de, cr: !!x.cr });
+        if (x.m) mods.push({ m: x.m, fr: !!x.fr, de: !!x.de, cr: !!x.cr, at: x.m._cl ? rollOf(x.m, x.parts || [x.text], q, info.quality && info.quality.kind) : null });   // at: how high it rolled, 0 to 1
         else if (x.placeholder) mods.push({ m: unrevealedMod(x.side || cfg.unrevealedSide || SUFFIX), fr: false, de: true });
       }
       const st = { slug: info.slug, base: info.base, ilvl: info.ilvl, rarity: info.rarity === 'magic' ? 'magic' : info.rarity === 'normal' ? 'normal' : 'rare', mods, quality: info.quality || null };
