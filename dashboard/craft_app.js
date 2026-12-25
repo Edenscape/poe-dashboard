@@ -1157,8 +1157,7 @@ Unrevealed Prefix Modifier (desecrated)
   function clipToItem(text) {
     const box = $('#item-text'); if (SORTING || text.trim() === box.value.trim()) return;
     if (TRK && STATE) {
-      const a = INFO, b = ENG.parseItem(text), rare = a.rarity === 'rare' && b && b.rarity === 'rare';
-      if (!TRK.busy && b && b.base && a.base && b.base.n === a.base.n && b.ilvl === a.ilvl && (!rare || b.name === a.name)) trkCommit(tagUsed(text.trim()) + '\n', 'copied the item');
+      if (!TRK.busy && trkSame(text) && !trkUnchanged(text)) trkCommit(tagUsed(text.trim()) + '\n', 'copied the item');
       return;
     }
     box.value = text; box.dispatchEvent(new Event('input'));
@@ -1691,10 +1690,22 @@ Unrevealed Prefix Modifier (desecrated)
     if (g && g.querySelector('option')) { sel.value = g.querySelector('option').value; sel.dispatchEvent(new Event('change')); sel.focus(); }
   }
   /** The item pasted in the step-by-step card: recorded when it reads as an item, otherwise a hint. */
+  /** Is this the item the plan is for? Its base and level never change, and a rare keeps its name. */
+  function trkSame(text) {
+    const a = INFO, b = ENG.parseItem(text), rare = a && a.rarity === 'rare' && b && b.rarity === 'rare';
+    return !!(a && b && b.base && a.base && b.base.n === a.base.n && b.ilvl === a.ilvl && (!rare || b.name === a.name));
+  }
+  /** Nothing has been used on it since: the same lines, whichever way it was copied. */
+  function trkUnchanged(text) {
+    const n = t => t.split(/\r?\n/).filter(l => !/^\s*(\{|-+\s*$|$)/.test(l)).map(l => l.replace(/\([\d.]+-[\d.]+\)|\s*\(crafted\)/g, '').trim()).join('\n');
+    return n(text) === n($('#item-text').value);
+  }
   function trkPasted() {
     const ta = $('#trk-paste'), msg = $('#trk-pmsg'), t = ((ta && ta.value) || '').trim();
     if (!t) return;
     if (!/Rarity\s*:|Item Class\s*:/i.test(t)) { if (msg) msg.textContent = 'That does not look like an item: hover it in the game and press Ctrl+Alt+C.'; return; }
+    if (STATE && !trkSame(t)) { if (msg) msg.textContent = 'That is a different item. Paste the one you are crafting, or press Stop to leave this plan.'; return; }
+    if (STATE && trkUnchanged(t)) { if (msg) msg.textContent = 'Nothing has changed on it yet. Use the step above on it, then copy it again.'; return; }
     trkCommit(tagUsed(t) + '\n', 'pasted the item');
   }
   async function trkCommit(newText, what) {

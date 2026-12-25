@@ -1060,9 +1060,15 @@ r.checked = r.value === "smart";
 openAnalysePanel();
 }, true));
 
+let codeSeen = { t: "", bad: false };
+document.querySelectorAll("#code-in").forEach(t => t.addEventListener("input", () => {
+const seen = codeSeen = { t: t.value.trim(), bad: false };
+if (seen.t) readCode(seen.t).catch(() => { seen.bad = true; });
+}));
 document.querySelectorAll("#code-save").forEach(btn => btn.addEventListener("click", () => {
 const M = metaRow(), t = document.querySelector("#code-in");
 if (!M || !t || !t.value.trim() || M.status === "running") return;
+if (codeSeen.bad && codeSeen.t === t.value.trim()) return; // character.js says what is wrong with it
 if (!savedBudget()) { budFirst('Your code is saved. Enter how many divines you have, then press Start.'); return; }
 const mode = canRefresh(M) ? "smart" : "full";
 openChat(M.id, M.name || (M.id === "main" ? "Eviscerate Duelist" : ""), mode);

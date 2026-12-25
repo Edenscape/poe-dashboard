@@ -166,14 +166,18 @@ document.querySelectorAll('#code-open').forEach((b) => b.addEventListener('click
 document.querySelectorAll('#code-cancel').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#sec-code').forEach((s) => { s.hidden = true; });
 }));
+// A cut-off or wrong code fails somewhere inside the browser's own decoder, whose words ("Failed to fetch") help nobody
+async function readCode(txt) {
+  try { const xml = await decodeBuild(txt); return { xml, P: parseProfile(xml) }; }
+  catch (e) { throw new Error(/link|build/i.test((e && e.message) || '') ? e.message : 'that is not a whole Path of Building code. Copy it again (Import/Export Build, Generate, Copy) and paste all of it.'); }
+}
 document.querySelectorAll('#code-save').forEach((btn) => btn.addEventListener('click', async () => {
   const M = metaRow(), t = document.querySelector('#code-in');
   const txt = t ? t.value.trim() : '';
   if (!M || !txt) { codeMsg = 'Paste a Path of Building code first.'; dash.draw('code_msg'); return; }
   btn.disabled = true;
   try {
-    const xml = await decodeBuild(txt);
-    const P = parseProfile(xml);
+    const P0 = await readCode(txt), xml = P0.xml, P = P0.P;
     const code = /^</.test(txt) ? await encodeBuild(xml) : txt.replace(/\s+/g, '');
     const now = new Date().toISOString();
     const cur = typeof charDoc === 'function' ? charDoc() : null; // two skills with as many supports: keep the one already known to be the main one

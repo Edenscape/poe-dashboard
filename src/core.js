@@ -107,7 +107,7 @@ const ADAPT = {
   },
   ladder: (u) => {
     const p = planPicked(u), B = p && u.analysis.detail.plans.base;
-    if (B) return [{ step: 0, label: 'Your build now', cost: 'Saved', dps_map: B.sus, dps_boss: B.sus, ehp: B.ehp, note: 'What a Pinnacle fight gives.' }].concat(p.steps.map((s, i) => ({ step: i + 1, label: s.label, cost: s.cost, dps_map: s.sus, dps_boss: s.sus, ehp: s.ehp_n, note: signPct(s.dps) + ' DPS and ' + signPct(s.ehp) + ' EHP at this step.' })));
+    if (B) return [{ step: 0, label: 'Your build now', cost: 'Saved', dps_map: B.sus, dps_boss: B.sus, ehp: B.ehp, note: 'What a Pinnacle fight gives.' }].concat(p.steps.map((s, i) => ({ step: i + 1, rank: s.rank, label: s.label, cost: s.cost, dps_map: s.sus, dps_boss: s.sus, ehp: s.ehp_n, note: signPct(s.dps) + ' DPS and ' + signPct(s.ehp) + ' EHP at this step.' })));
     const L = (u.analysis.detail.ladder || []).slice().sort((a, b) => a.step - b.step);
     const from = L.some((r) => r.step === 1) ? L.filter((r) => r.step >= 1) : L;
     const sheet = L.find((r) => r.step === 0);

@@ -165,10 +165,10 @@ dash.calc('c_ladder_gear', {
   }
 });
 dash.calc('roadmap', {
-  inputs: ['c_ladder_gear', 'c_tiers', 'prices', 'budget', 'uniq_prices', 'lineage_prices'],
+  inputs: ['c_ladder_gear', 'c_tiers', 'c_upgrades', 'prices', 'budget', 'uniq_prices', 'lineage_prices', 'settings'],
   title: 'Upgrade plan within your budget',
   description: 'The measured, stacked upgrade steps in order. A unique or Lineage gem takes its poe.ninja price; other gear steps take the price you typed on the gear search for that slot whose measured gain is closest to the step; each step goes in if it fits what is left of the divine budget.',
-  fn: (ladder, tiers, prices, budget) => {
+  fn: (ladder, tiers, ups, prices, budget) => {
     const bud = (budget && budget[0] && Number(budget[0].div) > 0) ? Number(budget[0].div) : DEFAULT_BUDGET;
     const pm = {};
     if (prices && prices[0]) Object.keys(prices[0]).forEach((k) => { if (k !== 'id' && Number(prices[0][k]) > 0) pm[k] = Number(prices[0][k]); });
@@ -182,24 +182,28 @@ dash.calc('roadmap', {
       const step_pct = prev.dps_map ? Math.round((r.dps_map / prev.dps_map - 1) * 1000) / 10 : null;
       const rp = isTreeStep(r) ? null : realPrice(r.label, r.cost === 'Gems');
       const free = rp == null && (!!FREE_COST[r.cost] || /passive|point/i.test(r.label));
-      let price = null, key = '', search = '';
+      // a step from a plan knows which upgrade it is; an older analysis only has the slot's word to go by, and that cannot tell Ring 1 from Ring 2
+      const mine = r.rank != null ? Number(r.rank) : null, up = mine != null ? (ups || []).find((x) => Number(x.rank) === mine) : null, done = !!up && (up.cost === 'Done' || isDone(up));
+      let price = null, key = '', search = '', cap = false;
       if (!free) {
         const w = slotWord(r.label);
-        const cands = (tiers || []).filter((t) => w && slotWord(t.slot) === w);
+        const cands = (tiers || []).filter((t) => (mine != null ? Number(t.rank) === mine : w && slotWord(t.slot) === w));
         cands.sort((a, b) => Math.abs((a.gain_map ?? 0) - step_pct) - Math.abs((b.gain_map ?? 0) - step_pct) || ((pm[a.key] || 1e9) - (pm[b.key] || 1e9)));
         const t = cands[0];
         if (t) { key = t.key; search = t.slot + ', ' + String(t.tier).toLowerCase(); price = pm[t.key] || null; }
         if (rp != null && !price) { price = rp; key = ''; search = 'poe.ninja'; }
+        if (mine != null && !t && price == null) { price = divOf(r.cost); cap = price != null; } // no search to type a price into: the most the plan sets aside for it
       }
       let status;
-      if (free) status = 'In plan';
+      if (done) status = 'Done';
+      else if (free) status = 'In plan';
       else if (price == null) status = 'Needs a price';
       else if (spent + price <= bud + 1e-9) { status = 'In plan'; spent += price; }
       else status = 'Over budget';
       const counts = status === 'In plan' && !broken;
-      if (status !== 'In plan') broken = true;
+      if (status !== 'In plan' && !done) broken = true;
       out.push({
-        step: out.length + 1, ladder_step: r.step, label: String(r.label).replace(/^\+\s*/, ''), kind: free ? 'No divines' : 'Gear', price: price, search: search, tier_key: key,
+        step: out.length + 1, ladder_step: r.step, rank: mine, cap: cap, label: String(r.label).replace(/^\+\s*/, ''), kind: free ? 'No divines' : 'Gear', price: price, search: search, tier_key: key,
         running_div: Math.round(spent * 10) / 10, status: status, reached: counts,
         dps: r.dps_map, ehp: r.ehp != null ? r.ehp : null, step_pct: step_pct,
         total_pct: base.dps_map ? Math.round((r.dps_map / base.dps_map - 1) * 1000) / 10 : null, note: r.note || ''
@@ -209,22 +213,26 @@ dash.calc('roadmap', {
   }
 });
 dash.calc('roadmap_sum', {
-  inputs: ['roadmap', 'c_ladder_gear', 'c_tiers', 'prices', 'budget', 'uniq_prices', 'lineage_prices'],
+  inputs: ['roadmap', 'c_ladder_gear', 'c_tiers', 'c_upgrades', 'c_live', 'prices', 'budget', 'uniq_prices', 'lineage_prices', 'settings'],
   title: 'Upgrade plan summary',
   description: 'Budget, divines the plan spends, DPS before and with every step in that fits (an estimate when a step before it is left out), and the best value single buy (gain per divine among priced gear searches that fit the budget).',
-  fn: (plan, ladder, tiers, prices, budget) => {
+  fn: (all, ladder, tiers, ups, live, prices, budget) => {
     const bud = (budget && budget[0] && Number(budget[0].div) > 0) ? Number(budget[0].div) : DEFAULT_BUDGET;
     const pm = {};
     if (prices && prices[0]) Object.keys(prices[0]).forEach((k) => { if (k !== 'id' && Number(prices[0][k]) > 0) pm[k] = Number(prices[0][k]); });
     const L = (ladder || []).slice().sort((a, b) => a.step - b.step);
     if (!L.length) return [];
-    const reached = (plan || []).filter((p) => p.reached);
+    const plan = (all || []).filter((p) => p.status !== 'Done'), ticked = (all || []).length > plan.length; // what is ticked off is behind you: not a step, not spent
+    const have = new Set((ups || []).filter((d) => isDone(d)).map((d) => Number(d.rank)));
+    const start = ticked ? (live && live[0] && live[0].dps) || L[0].dps_map : L[0].dps_map;
+    const reached = plan.filter((p) => p.reached);
     const last = reached.length ? reached[reached.length - 1] : null;
-    const inPlan = (plan || []).filter((p) => p.status === 'In plan');
+    const inPlan = plan.filter((p) => p.status === 'In plan');
     // a step you can afford counts even when one before it has no price yet. The steps were measured stacked, so with one left out the total is an estimate
-    const gap = inPlan.length > reached.length, part = inPlan.reduce((a, p) => a * (1 + (p.step_pct || 0) / 100), 1);
+    const gap = ticked || inPlan.length > reached.length, part = inPlan.reduce((a, p) => a * (1 + (p.step_pct || 0) / 100), 1);
     let best = null;
     (tiers || []).forEach((t) => {
+      if (have.has(Number(t.rank))) return;
       const p = tierPrice(t, pm), g = t.gain_map;
       if (!(p > 0) || g == null || p > bud) return;
       const v = perDiv(g, p, bud);
@@ -236,7 +244,7 @@ dash.calc('roadmap_sum', {
       steps_total: (plan || []).length, steps_in: inPlan.length, steps_reached: reached.length,
       unpriced: (plan || []).filter((p) => p.status === 'Needs a price').length,
       over: (plan || []).filter((p) => p.status === 'Over budget').length,
-      dps_start: L[0].dps_map, gap: gap, dps_end: gap ? Math.round(L[0].dps_map * part) : last ? last.dps : L[0].dps_map, gain_pct: gap ? Math.round((part - 1) * 1000) / 10 : last ? last.total_pct : 0,
+      dps_start: start, gap: gap, dps_end: gap ? Math.round(start * part) : last ? last.dps : start, gain_pct: gap ? Math.round((part - 1) * 1000) / 10 : last ? last.total_pct : 0,
       best_label: best ? best.t.slot + ', ' + String(best.t.tier).toLowerCase() : '', best_need: best ? best.t.need : '',
       best_price: best ? best.p : null, best_gain: best ? best.t.gain_map : null, best_per_div: best && best.p >= 0.1 ? Math.round(best.t.gain_map / best.p * 100) / 100 : null,
       best_url: best ? best.t.url : '',
@@ -253,6 +261,7 @@ dash.draw('rm_sent', (el) => {
   if (!r[0]) { el.textContent = 'This character has no measured upgrade steps yet. Press Analyse to measure them.'; return; }
   const s = r[0], w = 'step=';
   const b = (t, f) => { const x = make('b', null, t); x.dataset.source = 'roadmap_sum'; x.dataset.field = f; x.dataset.row = '0'; return x; };
+  if (!s.steps_total) { el.textContent = ''; return; } // all ticked off: the list says so
   if (!savedBudget()) { el.textContent = 'Say what you can spend, then open a step\u2019s trade search and type its cheapest listing into Best buys.'; return; }
   // nothing priced yet: say what to do instead of a plan that reads 0 div and 0.0%
   if (s.unpriced && !s.steps_reached && !s.spent) {
@@ -292,23 +301,25 @@ dash.draw('rm_list', (ol) => {
   if (!r) { if (dash.data('roadmap').status === 'error') ol.append(make('li', 'pg-err', 'The plan did not load.')); return; }
   const ups = rowsOf('c_upgrades') || [];
   let warned = false;
-  r.forEach((p) => {
+  const left = r.filter((p) => p.status !== 'Done');
+  if (r.length && !left.length) ol.append(make('li', 'pg-note', 'Every step of this plan is done. Press Analyse for new ones.'));
+  left.forEach((p, i) => {
     const w = 'step=' + p.step;
     const li = make('li', 'nj-rm-step' + (p.reached ? ' nj-rm-yes' : ' nj-rm-out'));
     const head = make('div', 'nj-rm-head');
-    head.append(make('span', 'nj-rm-n', String(p.step)), rowPic({ label: p.label, slot: p.kind === 'Gear' ? p.label.split(':')[0] : '' }), make('b', 'nj-rm-label', p.label));
+    head.append(make('span', 'nj-rm-n', String(i + 1)), rowPic({ label: p.label, slot: p.kind === 'Gear' ? p.label.split(':')[0] : '' }), make('b', 'nj-rm-label', p.label));
     // the gain and the cost on the right, as on every other upgrade; the running totals are in the fold
     const g = make('div', 'gts'), cost = make('span', 'gt gt-cost');
     if (Math.abs(p.step_pct || 0) >= 0.05) { const t = gainTag(p.step_pct, 'DPS'); rmMark(t.querySelector('b'), 'roadmap', 'step_pct', w); g.append(t); } else g.append(make('span', 'gt gt-zero', 'No DPS change'));
     if (p.kind !== 'Gear') cost.append(sy('ok'), 'Free');
-    else if (p.price != null) { cost.append(pic('Divine Orb', 'px-xs') || sy('coin'), rmNum(divTxt(p.price), 'roadmap', 'price', w)); if (p.status === 'Over budget') { cost.classList.add('gt-over'); cost.title = 'Over budget'; } }
+    else if (p.price != null) { cost.append(pic('Divine Orb', 'px-xs') || sy('coin'), p.cap ? 'up to ' : '', rmNum(divTxt(p.price), 'roadmap', 'price', w)); if (p.status === 'Over budget') { cost.classList.add('gt-over'); cost.title = 'Over budget'; } }
     else { cost.classList.add('gt-zero'); cost.append('No price yet'); cost.title = 'Type its cheapest listing in Best buys below'; }
     g.append(cost); head.append(g); li.append(head);
     const nums = make('p', 'nj-rm-nums'); nums.append(rmNum(fmtInt(p.dps), 'roadmap', 'dps', w), ' DPS after this step, ', rmNum(signPct(p.total_pct), 'roadmap', 'total_pct', w), ' in all');
     if (p.ehp != null) nums.append(' \u00b7 ', rmNum(fmtInt(p.ehp), 'roadmap', 'ehp', w), ' EHP');
     nums.append(' \u00b7 ', rmNum(fmtDiv(p.running_div), 'roadmap', 'running_div', w), ' div spent so far');
     if (p.status === 'Over budget' && !warned) { warned = true; li.append(make('p', 'nj-rm-warn', 'This step does not fit what is left of the budget. The steps after it were measured with it in, so their DPS is a little high without it.')); }
-    const u = ups.find((x) => !DONE_COST[x.cost] && ((p.kind === 'Gear' && slotWord(x.slot) && slotWord(x.slot) === slotWord(p.label)) || (p.kind !== 'Gear' && p.label.toLowerCase().indexOf(String(x.upgrade).split(':')[0].toLowerCase()) >= 0)));
+    const u = p.rank != null ? ups.find((x) => Number(x.rank) === p.rank) : ups.find((x) => !DONE_COST[x.cost] && ((p.kind === 'Gear' && slotWord(x.slot) && slotWord(x.slot) === slotWord(p.label)) || (p.kind !== 'Gear' && p.label.toLowerCase().indexOf(String(x.upgrade).split(':')[0].toLowerCase()) >= 0)));
     const det = make('details', 'nj-rm-det');
     det.append(make('summary', null, 'Why and how'), nums); if (p.search) det.append(make('p', null, 'Search: ' + p.search));
     if (p.note) det.append(make('p', null, p.note));
@@ -326,9 +337,9 @@ dash.draw('rm_extra', (box) => {
   const r = rowsOf('roadmap'), ups = rowsOf('c_upgrades');
   box.replaceChildren();
   if (!r || !ups) return;
-  const taken = new Set(r.map((p) => slotWord(p.label)).filter(Boolean));
-  const rest = ups.filter((u) => !u.off && !DONE_COST[u.cost] && u.cost === 'Gear' && slotWord(u.slot) && !taken.has(slotWord(u.slot)));
-  if (!rest.length) return;
+  const taken = new Set(r.map((p) => slotWord(p.label)).filter(Boolean)), planned = new Set(r.map((p) => p.rank));
+  const rest = ups.filter((u) => !u.off && !DONE_COST[u.cost] && u.cost === 'Gear' && slotWord(u.slot) && !taken.has(slotWord(u.slot)) && !planned.has(Number(u.rank)) && !isDone(u));
+  if (!rest.length) { doneList(box, false); return; }
   box.append(make('div', 'nj-rm-k', 'Bigger buys not in the measured plan yet'));
   const ul = make('ul', 'nj-rm-ul');
   rest.forEach((u) => {
@@ -339,6 +350,7 @@ dash.draw('rm_extra', (box) => {
     ul.append(li);
   });
   box.append(ul, make('p', 'pg-note', 'Press Analyse to measure these on top of the plan.'));
+  doneList(box, false);
 });
 dash.draw('upg_count', (el) => { const r = rowsOf('c_upgrades'); el.textContent = r ? String(r.filter((d) => !isTreeUp(d)).length) : '\u2014'; });
 
