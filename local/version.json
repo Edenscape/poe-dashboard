@@ -1,7 +1,7 @@
 {
- "version": "2026.12.25.11",
- "date": "25 Dec 2026",
- "notes": "Passive advice now covers weapon sets 1, 2 and 3 as well as the main tree, and fills points a set has open. Every deep analysis now builds three plans: Damage, Balanced and Survival. Pick one at the top of Upgrades and the steps, the tree and the totals follow it. Crafting has a new list, Bases to buy: which white bases to look for, the most to pay and how to craft them. New dashboards open with a short walkthrough you can skip. Also fixed in crafting: mods with two lines are judged by their better line, the risk line names only what can really come off, and pasting the same item again always gives an answer.",
+ "version": "2026.12.26.1",
+ "date": "26 Dec 2026",
+ "notes": "Copy an item in game and the box over it now says craft, sell or vendor first, then the one step to use next, with its picture, its odds and its cost. Use it, copy the item again, and it moves on; your hits and misses are counted as you go. Craft now means craft: good mods, a fair base, fair odds, and it still pays at half the estimated price. Closer calls say Cheap gamble and why. In the upgrade plan, each step shows its own reasons and trade search, steps you mark Done leave the plan, and rare gear says check price instead of ordering the plan by a guess. A build code that was cut off when copied now says so.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
