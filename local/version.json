@@ -1,7 +1,7 @@
 {
- "version": "2026.12.26.1",
+ "version": "2026.12.26.2",
  "date": "26 Dec 2026",
- "notes": "Copy an item in game and the box over it now says craft, sell or vendor first, then the one step to use next, with its picture, its odds and its cost. Use it, copy the item again, and it moves on; your hits and misses are counted as you go. Craft now means craft: good mods, a fair base, fair odds, and it still pays at half the estimated price. Closer calls say Cheap gamble and why. In the upgrade plan, each step shows its own reasons and trade search, steps you mark Done leave the plan, and rare gear says check price instead of ordering the plan by a guess. A build code that was cut off when copied now says so.",
+ "notes": "Crafting in the app now uses each night's prices; before, they stayed as they were when the version was built. High rolls are worth more: a near-perfect mod adds to what an item is worth, a low one takes away, and you see how high each one rolled. Good mods now move to this league's gear as more top builds appear, and until then the page says they come from last league's and how recent that is.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
