@@ -880,6 +880,13 @@
     // The game merges mods that give the same stat into one line and splits a hybrid over the lines it touches, so a plain copy does not
     // say which mods are on the item. Every set of mods that adds up to the lines is weighed by how often it spawns and how likely
     // those rolls are; the likeliest one is used, and a close call is reported (info.unsure).
+    /** Every mod an item type can have, by the name the game gives it. */
+    const nameIndex = {};
+    function namesFor(slug) {
+      if (nameIndex[slug] && nameIndex[slug].g === G[slug].pools) return nameIndex[slug].by;
+      const by = new Map(); for (const pool of ['normal', 'desecrated', 'essence', 'perfect_essence']) for (const m of G[slug].pools[pool] || []) if (m.n) { if (!by.has(m.n)) by.set(m.n, []); by.get(m.n).push(m); }
+      nameIndex[slug] = { g: G[slug].pools, by }; return by;
+    }
     const clauseIndex = {};
     function clausesFor(slug) {
       if (clauseIndex[slug] && clauseIndex[slug].g === G[slug].pools) return clauseIndex[slug];
@@ -1029,7 +1036,8 @@
             hint = { side: /Prefix/i.test(t) ? PREFIX : /Suffix/i.test(t) ? SUFFIX : null,
               desecrated: /Desecrated/i.test(t), crafted: /Crafted/i.test(t), fractured: /Fractured/i.test(t),
               implicit: /Implicit/i.test(t) || /Enchant|Enhancement|Rune/i.test(t) && !/Prefix|Suffix/i.test(t), kind: /Implicit/i.test(t) ? 'implicit' : /Rune/i.test(t) ? 'rune' : 'enchant',
-              tier: (/Tier:\s*(\d+)/i.exec(t) || [])[1] ? +(/Tier:\s*(\d+)/i.exec(t))[1] : null };
+              tier: (/Tier:\s*(\d+)/i.exec(t) || [])[1] ? +(/Tier:\s*(\d+)/i.exec(t))[1] : null,
+              name: (/Modifier\s+"([^"]+)"/i.exec(t) || [])[1] || null };
             continue;
           }
           modLines.push({ l, hint, si });
@@ -1068,7 +1076,10 @@
         if (/unrevealed/i.test(clean)) { info.mods.push({ placeholder: true, m: null, de: true, fr: false, text: clean, raw: [l], parts: [clean], side: /prefix/i.test(clean) || (hh && hh.side === PREFIX) ? PREFIX : /suffix/i.test(clean) || (hh && hh.side === SUFFIX) ? SUFFIX : null }); i++; continue; }
         if (plain) { const k = normTemplate(clean); if (!clausesFor(info.slug).keys.has(k)) { if (clean.length > 3 && !/^[\W\d]*$/.test(clean)) { unparsed.push(clean); strange.push({ clean, l, si: cand[i].si }); } } else flat.push({ si: cand[i].si, key: k, vals: valuesOf(clean), fr: fractured, de: desec, cr: crafted, clean, raw: l, at: info.mods.length }); i++; continue; }
         const bn = blockLen(i), blk = bn > 1 ? cand.slice(i, i + bn) : null, tpl = x => normTemplate(cleanMod(x.l));
-        const cands = blk ? [...new Set(blk.flatMap(x => idx.get(tpl(x)) || []))] : idx.get(tpl(cand[i]));   // the game does not keep the data's line order
+        // A detailed copy names each mod over its lines ("Reaver's", "of the Titan"), and a name belongs to one mod of one tier. So the
+        // mod is read by its name first: a hybrid is then never taken for single mods whose numbers happen to fit (27 Dec 2026).
+        const byName = bn && hh.name ? (namesFor(info.slug).get(hh.name) || []).filter(m => m.side === hh.side) : [];
+        const cands = byName.length ? byName : blk ? [...new Set(blk.flatMap(x => idx.get(tpl(x)) || []))] : idx.get(tpl(cand[i]));   // the game does not keep the data's line order
         if (!cands || !cands.length) { if (bn) { info.mods.push(unknown(hh.side, cand.slice(i, i + bn).map(x => x.l), hh)); i += bn; continue; } if (clean.length > 3 && !/^[\W\d]*$/.test(clean)) unparsed.push(clean); i++; continue; }
         let bestM = null, bestD = Infinity, bestL = null, bestSpan = 1, bestRaw = 0;
         for (const m of cands) {
@@ -1085,6 +1096,9 @@
 
           if (d < bestD - 1e-9 || (Math.abs(d - bestD) < 1e-9 && m.p === 'normal')) { bestD = d; bestM = m; bestSpan = nCl; bestL = L.concat(blk ? left : []); bestRaw = raw; }
         }
+        if (byName.length) {   // named: it is that mod whatever the numbers say (quality, a rounding the data does not have, a line worded another way)
+          if (!bestM || bestM._cl.length !== bn) { const fit = byName.filter(m => m._cl.length === bn); bestM = (fit.length ? fit : byName).sort((a, b) => (a.p === 'normal' ? 0 : 1) - (b.p === 'normal' ? 0 : 1))[0]; bestL = cand.slice(i, i + bn); bestRaw = 0; bestD = 0; }
+        } else
         if (bn && (!bestM || (bestM._cl.length !== bn && (bestRaw > 0.02 || bestM.side !== hh.side)))) { info.mods.push(unknown(hh.side, cand.slice(i, i + bn).map(x => x.l), hh)); i += bn; continue; }
         if (!bestM) { unparsed.push(clean); i++; continue; }
         if (bn) bestSpan = bn;

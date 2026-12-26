@@ -2,7 +2,7 @@
 """game_data.py [--check] [--from DIR with mods.json and base_items.json]
 Brings the crafting data (local/data/cr_g_*.json, cr_index.json) and the item card's tier labels (modtiers.json) up to the game's
 current patch, from RePoE's export of the game files. Run it after every patch, then implicits.py, weights.py and trade_ids.py.
-  - every ordinary and desecrated mod: its rolls, level and which bases it can roll on; mods the data was missing are added
+  - every ordinary and desecrated mod: its rolls, level, name and which bases it can roll on; mods the data was missing are added
   - the Bloodforged suffixes (Bloodmarks) with the Bloodvial that gives each, into cr_index.json as "blood"
   - released bases the data was missing, and essences whose mod is known here (ESSENCES)
 --check changes nothing and exits 1 when something is out of date."""
@@ -52,7 +52,7 @@ def rolls(sw, tg):
     return False
 def row(i, q, p, w):
     sw = [[x['tag'], x['weight']] for x in q['spawn_weights']]
-    return {'id': i, 'p': p, 'fam': q['groups'][0] if q['groups'] else i, 'fams': q['groups'] or [i], 'side': q['generation_type'], 'tier': 1, 'lvl': q['required_level'], 'w': w, 'sw': sw, 'adds': q.get('adds_tags') or [],
+    return {'id': i, 'n': q.get('name') or '', 'p': p, 'fam': q['groups'][0] if q['groups'] else i, 'fams': q['groups'] or [i], 'side': q['generation_type'], 'tier': 1, 'lvl': q['required_level'], 'w': w, 'sw': sw, 'adds': q.get('adds_tags') or [],
             'txt': clean(q['text']).replace('\n', '; ') if p != 'perfect_essence' else clean(q['text']), 'boss': next((v for k, v in BOSS.items() if any(k == x[0] and x[1] for x in sw)), None), 'stats': [{'id': x['id'], 'min': x['min'], 'max': x['max']} for x in q.get('stats') or []]}
 touched = collections.defaultdict(set); moved = {}
 for f, F in FILES.items():
@@ -65,6 +65,9 @@ for f, F in FILES.items():
             if sorted(nums(t)) != sorted(nums(m['txt'])):
                 moved[m['id']] = (m['txt'], t, m['lvl']); m['txt'] = t.replace('\n', '; '); m['stats'] = [{'id': x['id'], 'min': x['min'], 'max': x['max']} for x in q.get('stats') or []]; log['rolls changed'] += 1; touched[f].add(s)
             if m['p'] in ('normal', 'desecrated') and m['lvl'] != q['required_level']: m['lvl'] = q['required_level']; log['levels changed'] += 1; touched[f].add(s)
+            # the mod's own name ("Reaver's", "of the Titan"): a detailed copy (Ctrl+Alt+C) prints it over the mod's lines, so the page can
+            # read the mod by name and need not tell a hybrid from two single mods by their numbers (27 Dec 2026)
+            if q.get('name') and m.get('n') != q['name']: m['n'] = q['name']; log['names set'] += 1; touched[f].add(s)
         if not bt[s]: continue
         dw = collections.Counter(m['w'] for m in g['mods'] if m['p'] == 'desecrated').most_common(1); dw = dw[0][0] if dw else 2500
         grown = set()
