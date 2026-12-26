@@ -482,29 +482,19 @@ dash.calc('c_bosses', {
   }
 });
 const pctEnc = (v) => String(v).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D');
-// The headline is written from the numbers as they are now (your config, ticked-off upgrades and buffs included), so it never
-// goes stale; the analysis's own sentence, written on the day, heads the findings with its age.
-function liveHeadline() {
-  const L = (rowsOf('c_live') || [])[0]; if (!L || L.dps == null) return '';
-  const est = L.mode === 'estimate' ? 'about ' : '';
-  let t = 'Boss DPS is ' + est + fmtInt(L.dps);
-  if (L.top != null && L.top_vs != null && L.top_vs >= 0.5) t += ', and your next steps take it to ' + fmtInt(L.top) + ' (' + signPct(L.top_vs) + ')';
-  t += '.';
-  if (L.ehp != null) t += ' EHP is ' + est + fmtInt(L.ehp) + '.';
-  return t;
-}
+// liveHeadline() is in dashboard/live.js (part 11): main.js is at the 256 KB a stored file may hold.
 dash.draw('glance_head', (el) => {
   const r = rowsOf('c_findings');
   const h = r && r.find((x) => x.kind === 'headline');
   // the big numbers above already say it when there are live figures
-  const live = h ? liveHeadline() : ''; el.classList.toggle('nj-off', !!live);
+  const live = h && typeof liveHeadline === 'function' ? liveHeadline() : ''; el.classList.toggle('nj-off', !!live);
   el.textContent = live ? '' : (h ? h.text : (r ? 'Not analysed yet. Press Analyse to get damage, defence and upgrade advice.' : '\u2014'));
   if (h && !live) el.setAttribute('data-row', String(r.indexOf(h))); else el.removeAttribute('data-row');
 });
 dash.draw('glance_find', (el) => {
   const r = rowsOf('c_findings') || [];
   el.replaceChildren();
-  const live = liveHeadline(), M = typeof metaRow === 'function' ? metaRow() : null;
+  const live = typeof liveHeadline === 'function' ? liveHeadline() : '', M = typeof metaRow === 'function' ? metaRow() : null;
   r.forEach((x, i) => {
     if (x.kind !== 'finding' && !(x.kind === 'headline' && live)) return;
     const li = make('li', null, x.kind === 'headline' ? 'From the analysis' + (M && M.analysed_at ? ' ' + ageText(M.analysed_at) : '') + ': ' + x.text : x.text);

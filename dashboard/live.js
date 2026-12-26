@@ -1091,7 +1091,7 @@ document.querySelectorAll('#drop-paste').forEach((t) => t.addEventListener('inpu
 Only for something that happened: you changed a setting, tried an item or ticked a step off. Nothing moves when a page opens or
 a character is switched, and nothing at all with the system's reduce-motion setting on. The page code is untouched: this watches
 the headline numbers and takes over from wherever the last value was. */
-const MO = { key: null, seen: new Map(), anim: new Map(), tick: 0 };
+const MO = { key: null, seen: new Map(), anim: new Map(), tick: 0, t0: 0, n: 0, ob: null };
 const MO_SEL = '#kpis .pg-kn, #kpis .pg-kd b, .sv-stat .sv-n, #try-bar .tb-fig b';
 const MO_RE = /^(\u2248\s*)?([+\u2212-]?)(\d[\d,]*)(\.\d+)?(\s?[KMB%]?)$/;
 const moStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1107,7 +1107,9 @@ function moFmt(v, f) {
 }
 function moKey(el) { const c = el.closest('.pg-card, .tb-fig'); if (!c) return null; const l = c.id ? null : c.querySelector('.sv-l, i'); return (c.id || (l ? l.textContent.trim() : '')) + '|' + (el.className.replace(/\s*mo-(up|down)/g, '') || el.tagName); }
 function moScan() {
-  const k = typeof lvKey === 'function' ? lvKey() : charKey(), fresh = k !== MO.key;
+  // Runs on every change to the page, so it reads the page only (never the dashboard's data), and stops for good if it is called in a storm.
+  const now = performance.now(); if (now - MO.t0 > 1000) { MO.t0 = now; MO.n = 0; } if (++MO.n > 400) { if (MO.ob) MO.ob.disconnect(); MO.anim.clear(); return; }
+  const pick = document.getElementById('char-pick'), k = pick ? pick.value : '', fresh = k !== MO.key;
   if (fresh) { MO.key = k; MO.seen.clear(); MO.anim.clear(); }
   document.querySelectorAll(MO_SEL).forEach((el) => {
     const key = moKey(el); if (!key || el.childElementCount) return;
@@ -1136,7 +1138,7 @@ function moTick(now) {
   });
   if (MO.anim.size) MO.tick = requestAnimationFrame(moTick);
 }
-document.querySelectorAll('#view-char').forEach((v) => new MutationObserver(moScan).observe(v, { subtree: true, childList: true, characterData: true }));
+document.querySelectorAll('#view-char').forEach((v) => { MO.ob = new MutationObserver(() => { try { moScan(); } catch (e) { MO.ob.disconnect(); } }); MO.ob.observe(v, { subtree: true, childList: true, characterData: true }); });
 
 // Done: the ring fills and the step folds away before the lists are drawn again. The button's own click runs after that, unchanged.
 document.addEventListener('click', (ev) => {
@@ -1153,3 +1155,38 @@ document.addEventListener('click', (ev) => {
   // if the save fails the list is not drawn again: put the step back
   setTimeout(() => { if (card.isConnected) { card.classList.remove('mo-fold'); card.style.height = ''; b.classList.remove('mo-ticked'); delete b.dataset.mo; b.disabled = false; } }, 4000);
 }, true);
+
+/* ---------- 11. kept here for room: main.js is at the 256 KB a stored file may hold (27 Dec 2026) ----------
+The page calls these when it draws, never while main.js loads, and checks that they exist first. */
+// The headline is written from the numbers as they are now (your config, ticked-off upgrades and buffs included), so it never
+// goes stale; the analysis's own sentence, written on the day, heads the findings with its age.
+function liveHeadline() {
+  const L = (rowsOf('c_live') || [])[0]; if (!L || L.dps == null) return '';
+  const est = L.mode === 'estimate' ? 'about ' : '';
+  let t = 'Boss DPS is ' + est + fmtInt(L.dps);
+  if (L.top != null && L.top_vs != null && L.top_vs >= 0.5) t += ', and your next steps take it to ' + fmtInt(L.top) + ' (' + signPct(L.top_vs) + ')';
+  t += '.';
+  if (L.ehp != null) t += ' EHP is ' + est + fmtInt(L.ehp) + '.';
+  return t;
+}
+// The Analysed line's "Out of date": a tap opens the reason under the tabs.
+function oodBtn(why, open, toggle) {
+  const b = make('button', 'nj-ood', 'Out of date'); b.type = 'button'; b.title = why; b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-controls', 'stale');
+  b.addEventListener('click', toggle); return b;
+}
+// The gear picture fills the badge of the three biggest open gains only: this is the third biggest.
+function topGain(vis, up) { const g = vis.map((x) => slotBest(x.slot, up)).filter(Boolean).map((x) => x.g).sort((a, b) => b - a); return g.length ? g[Math.min(2, g.length - 1)] : 0; }
+// Why the analysis on screen is out of date, or '' when it is not.
+function staleText() {
+  const r = rowsOf('c_run');
+  const h = r && r[0] ? (Date.now() - new Date(r[0].snapshot_at).getTime()) / 36e5 : 0, M = typeof metaRow === 'function' ? metaRow() : null;
+  // only when it matters, worst first. An analysis waiting to run needs no telling.
+  const why = [], bud = savedBudget(), was = M && M.budget_built > 0 ? M.budget_built : 0;
+  if (M && M.code_changed) why.push('your build code changed after it');
+  if (M && (M.config_changed || M.buffs_changed)) why.push('your settings changed after it');
+  if (M && !M.basic && adviceOld(M.analysed_at)) why.push('the way upgrades are chosen improved on ' + new Date(ADVICE.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' (' + ADVICE.what + ')');
+  if (M && !M.basic && bud && was && Math.abs(bud / was - 1) > 0.2) why.push('it was made for ' + fmtDiv(was) + ' div and you now have ' + fmtDiv(bud));
+  if (h > STALE_HOURS) why.push('it is ' + ageText(r[0].snapshot_at).replace(' ago', '') + ' old');
+  const on = why.length > 0 && !(M && (M.status === 'requested' || M.status === 'running'));
+  return !on ? '' : 'Out of date: ' + (why.length < 2 ? why[0] : why.slice(0, -1).join('; ') + '; and ' + why[why.length - 1]) + '. Treat the upgrades as a guide until you ' + (M && !M.code_changed && h > STALE_HOURS ? 'paste your current code with Update code and ' : '') + 'press Analyse.';
+}
