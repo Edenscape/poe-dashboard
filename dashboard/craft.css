@@ -261,7 +261,9 @@
 /* loot filter rules: replaces the page while it is open, like Bases to buy */
 .cr.is-filtering main.grid,.cr.is-filtering #foot{display:none}
 .cr #p-filter{max-width:900px}
-.cr .flt-opts{display:flex;flex-wrap:wrap;gap:4px 20px;margin:12px 0 4px}
+.cr .flt-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:4px 28px;margin:12px 0 4px}
+.cr .flt-g{border:0;border-top:1px solid var(--line);margin:0;padding:8px 0 6px;min-width:0;display:flex;flex-wrap:wrap;gap:0 18px;align-content:flex-start}
+.cr .flt-g legend{padding:0 8px 0 0;font-size:var(--fs-12, 12px);color:var(--muted)}
 .cr .flt-opts label{display:inline-flex;align-items:center;gap:8px;min-height:36px}
 .cr .flt-opts input[type=number]{width:72px}
 .cr #filter-sub{margin:8px 0}
