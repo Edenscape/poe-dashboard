@@ -11,6 +11,7 @@ ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan'
 # The page test does not catch this: a browser loading the files as plain scripts shares their variables.
 BUNDLES = [('main.js', ORDER), ('more.js', ['setup', 'more', 'refresh', 'treemap'])]
 LIMIT, WARN = 262144, 245000   # a stored file's limit, and where to say that room is running out
+here = os.path.dirname(os.path.abspath(__file__))
 def type_scale(css):
   """Every text size from 10 to 18px becomes a step of one scale, `var(--fs-13, 13px)`, and every bigger one a heading, `var(--fs-h2, 24px)`.
   pics.css gives them their values in one place: three text sizes and three headings, plus one for the headline number. Corners likewise come
