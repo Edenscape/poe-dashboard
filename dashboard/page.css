@@ -1281,6 +1281,10 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .try-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; align-items: start; }
 .try-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 4px 10px; padding: 9px 0; border-top: 1px solid var(--line); cursor: pointer; }
 .try-row:first-child { border-top: 0; }
+/* breakpoints: a list of steps and caps, each with its measured gain */
+.bk-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+.bk-row:first-child { border-top: 0; }
+.bk-k { font-size: var(--fs-12, 12px); color: var(--fg-3); padding-top: 2px; }
 .try-row input { margin-top: 3px; } .try-t small { display: block; margin-top: 1px; font-size: var(--fs-12, 12px); color: var(--fg-3); }
 .try-g { font-size: var(--fs-13, 13px); color: var(--fg-2); text-align: right; font-variant-numeric: tabular-nums; }
 .try-gem { display: grid; grid-template-columns: 62px minmax(0, 1fr) 92px; align-items: center; gap: 10px; padding: 6px 0; }

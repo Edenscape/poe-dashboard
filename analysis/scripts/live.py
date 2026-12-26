@@ -120,6 +120,8 @@ STATS = {
  'atk': (INC('Attack Damage'), (-20, 20, 60)), 'physp': (INC('Physical Damage'), (-20, 20, 60)), 'dmg': (INC('Damage'), (20, 60)), 'melee': (INC('Melee Damage'), (20, 60)), 'eleatk': (INC('Elemental Damage with Attacks'), (20, 60)),
  'surr': (INC('Attack Damage while Surrounded'), (-86, -40, 40, 86)), 'crit': (INC('Critical Hit Chance'), (15, 40, 80)), 'critd': (INC('Critical Damage Bonus'), (15, 40)), 'critd2': (PM('% to Critical Damage Bonus'), (15, 40)), 'acc': (PM(' to Accuracy Rating'), (-300, 200, 600)), 'accp': (INC('Accuracy Rating'), (10, 30)),
  'mlvl': (PM(' to Level of all Melee Skills'), (-3, -2, -1, 1, 2, 3)), 'alvl': (PM(' to Level of all Attack Skills'), (-3, -2, -1, 1, 2, 3)), 'slvl': (PM(' to Level of all Skills'), (-1, 1, 2)), 'plvl': (PM(' to Level of all Physical Skill Gems'), (1, 2)), 'stlvl': (PM(' to Level of all Strike Skill Gems'), (-1, 1, 2)),
+ 'splvl': (PM(' to Level of all Spell Skills'), (-1, 1, 2, 3)), 'prlvl': (PM(' to Level of all Projectile Skills'), (-1, 1, 2, 3)), 'minlvl': (PM(' to Level of all Minion Skills'), (-1, 1, 2, 3)),
+ 'cs': (INC('Cast Speed'), (-15, -6, 6, 15, 28)), 'spell': (INC('Spell Damage'), (-20, 20, 60)),
  'gphys': (GAIN('Physical'), (5, 15, 30)), 'gfire': (GAIN('Fire'), (5, 15, 30)), 'gcold': (GAIN('Cold'), (5, 15, 30)), 'glight': (GAIN('Lightning'), (5, 15, 30)), 'gchaos': (GAIN('Chaos'), (5, 13, 30)),
  'armele': (PM('% of Armour also applies to Elemental Damage'), (-26, 15, 40)), 'mom': (lambda v: '%g%% of Damage is taken from Mana before Life' % v if v > 0 else None, (8, 16)), 'rage': (PM(' to Maximum Rage'), (-4, 4, 8)), 'maxres': (PM('% to all Maximum Elemental Resistances'), (-1, 1, 2)), 'maxchaos': (PM('% to Maximum Chaos Resistance'), (1, 3)),
 }
@@ -132,6 +134,23 @@ if spot:
             if s and any(s): r.append([v] + s)
         one[k] = line(1) or line(10)
         if r: out['stats'][k] = r
+    # ---- caps (27 Dec 2026): a stat that stops helping past some amount (Accuracy once every hit lands, crit chance at 100%).
+    # caps[k] = {need: the least amount tried that gets all of the gain, r: that gain, top: the most that was tried}; need 0 = there
+    # already. One fixed set of amounts each, all asked in the same pass (par_run.py answers a pass in parallel, and an amount
+    # chosen from the last answer would cost a pass of its own). No entry when it is still gaining at the top amount: no cap in reach.
+    out['caps'] = {}
+    def cap(k, amounts):
+        line = STATS[k][0]; R = [(v, rel(addm(spot, [line(v)]))) for v in amounts]
+        R = [(v, r) for v, r in R if r]
+        if len(R) < len(amounts) or R[-1][1][0] <= 0: return   # not all measured, or it does nothing for this build
+        full = R[-1][1]
+        if full[0] - R[-2][1][0] >= 5: return                  # 0.05% more from the last step up: still growing
+        need = next(v for v, r in R if full[0] - r[0] < 5)
+        out['caps'][k] = {'need': need, 'r': full, 'top': amounts[-1]}
+    cap('acc', (50, 100, 150, 200, 300, 400, 500, 700, 1000, 1500, 2000, 3000, 4000))
+    cap('crit', (20, 40, 60, 80, 100, 150, 200, 300, 400, 600, 900))
+    # at 100% already: say so. (Accuracy has no such line: the engine's numbers here do not include the chance to hit, and a spell never misses.)
+    if 'crit' not in out['caps'] and (B.get('crit_chance') or 0) >= 100: out['caps']['crit'] = {'need': 0, 'r': [0, 0, 0], 'top': 0}
 lap('stats')
 # ---- a weapon's own numbers, for the weapons of the main weapon set
 out['weapons'] = {}

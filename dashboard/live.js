@@ -29,6 +29,8 @@ const LV_LINES = [
   ['#% to Critical Hit Chance', () => ({}), 'wpn'], ['#% (increased|reduced) Critical Hit Chance', (m) => ({ crit: lvSign(m) }), 'wpn'], ['#% (increased|reduced) Critical Damage Bonus', (m) => ({ critd: lvSign(m) })], ['#% to Critical Damage Bonus', (m) => ({ critd2: +m[1] })],
   ['# to Accuracy Rating', (m) => ({ acc: +m[1] })], ['#% (increased|reduced) Accuracy Rating', (m) => ({ accp: lvSign(m) })],
   ['# to Level of all Melee Skills?(?: Gems)?', (m) => ({ mlvl: +m[1] })], ['# to Level of all Attack Skills?(?: Gems)?', (m) => ({ alvl: +m[1] })], ['# to Level of all Skills?(?: Gems)?', (m) => ({ slvl: +m[1] })],
+  ['# to Level of all Spell Skills?(?: Gems)?', (m) => ({ splvl: +m[1] })], ['# to Level of all Projectile Skills?(?: Gems)?', (m) => ({ prlvl: +m[1] })], ['# to Level of all Minion Skills?(?: Gems)?', (m) => ({ minlvl: +m[1] })],
+  ['#% (increased|reduced) Cast Speed', (m) => ({ cs: lvSign(m) })], ['#% (increased|reduced) Spell Damage', (m) => ({ spell: lvSign(m) })],
   ['# to Level of all Physical Skill Gems', (m) => ({ plvl: +m[1] })], ['# to Level of all Strike Skill Gems', (m) => ({ stlvl: +m[1] })],
   ['Gain #% of Damage as Extra (Physical|Fire|Cold|Lightning|Chaos) Damage', (m) => ({ ['g' + { physical: 'phys', fire: 'fire', cold: 'cold', lightning: 'light', chaos: 'chaos' }[m[2].toLowerCase()]]: +m[1] })],
   ['Gain #% of Damage as Extra Damage of all Elements', (m) => ({ gfire: +m[1], gcold: +m[1], glight: +m[1] })],
@@ -256,6 +258,59 @@ function lvSwitch(on, title, sub, gain, fn, art) {
   const l = make('label', 'try-row'), i = make('input'); i.type = 'checkbox'; i.checked = on; i.addEventListener('change', () => fn(i.checked));
   const t = make('span', 'try-t', title); if (sub) t.append(make('small', null, sub)); l.append(i, art || make('span'), t, make('span', 'try-g', gain)); return l;
 }
+/* ---------- breakpoints: where a little more of a stat does more than usual, or stops doing anything ---------- */
+// Built from what the analysis already measured (live.py): skill-level steps, the resistance caps, one more maximum resistance,
+// and the caps it looks for (Accuracy once every hit lands, crit chance at 100%). Nothing here is estimated: a line shows only
+// when its gain was measured on this build.
+const BK_LVL = [['slvl', 'all skills'], ['splvl', 'Spell skills'], ['prlvl', 'Projectile skills'], ['minlvl', 'Minion skills'], ['mlvl', 'Melee skills'], ['alvl', 'Attack skills'], ['plvl', 'Physical skills'], ['stlvl', 'Strike skills']];
+function bkRows(L) {
+  const rows = [], pct = (m) => Math.round((m - 1) * 1e4), has = (pts, v) => (pts || []).some((p) => p[0] >= v);
+  // skill levels: kinds that measure the same are one line
+  const seen = {};
+  BK_LVL.forEach(([k, name]) => {
+    const pts = L.stats && L.stats[k]; if (!has(pts, 1)) return;
+    const g1 = pct(lvCurve(pts, 1)[0]), g2 = has(pts, 2) ? pct(lvCurve(pts, 2)[0]) : null; if (g1 <= 0) return;
+    const id = g1 + ':' + g2; if (seen[id]) { seen[id].names.push(name); return; }
+    rows.push(seen[id] = { kind: 'step', names: [name], sort: g1, r: [g1, 0], more: g2 != null && g2 > g1 ? 'Two levels: ' + signPct(g2 / 100) + ' DPS.' : '' });
+  });
+  rows.forEach((r) => {
+    const all = r.names.indexOf('all skills') >= 0, rest = r.names.filter((n) => n !== 'all skills').map((n) => n.replace(' skills', ''));
+    r.title = all ? '+1 level of your main skill' : '+1 level of ' + r.names.join(' or ');
+    r.sub = [all ? 'From \u201cto Level of all ' + (rest.length ? rest.join(', ') + ' or all' : '') + ' Skills\u201d on an amulet, a weapon or a corruption.' : 'On an amulet, a weapon or a corruption.', r.more].filter(Boolean).join(' ').replace('all  Skills', 'all Skills');
+  });
+  // resistances under their cap
+  const ck = rowsOf('c_checks') || [];
+  [['fire', 'Fire'], ['cold', 'Cold'], ['lightning', 'Lightning'], ['chaos', 'Chaos']].forEach(([k, name]) => {
+    const c = ck.find((x) => x.check === name + ' resistance'), now = L.res && L.res[k], cap = c && typeof c.target === 'number' ? c.target : 75;
+    if (typeof now !== 'number' || now >= cap) return;
+    const pts = L.stats && L.stats[k], short = Math.round(cap - now), top = Math.max(0, ...(pts || []).map((p) => p[0]));
+    if (!top) return;
+    const part = Math.min(short, top), e = pct(lvCurve(pts, part)[1]); if (e <= 0) return;
+    rows.push({ kind: 'cap', title: name + ' resistance is ' + Math.round(now) + '%: the cap is ' + cap + '%', sub: part < short ? 'The gain is for the first ' + part + '% of the ' + short + '% you are short. The rest adds more.' : 'The gain is for the ' + short + '% you are short. Past the cap, more only covers curses and exposure.', r: [0, e], sort: e });
+  });
+  // one more maximum resistance: worth something only once the resistance itself is capped
+  [['maxres', '+1% to all maximum elemental resistances'], ['maxchaos', '+1% to maximum Chaos resistance']].forEach(([k, title]) => {
+    const pts = L.stats && L.stats[k]; if (!has(pts, 1)) return;
+    const e = pct(lvCurve(pts, 1)[1]); if (e > 0) rows.push({ kind: 'step', title, sub: 'Every point of maximum resistance cuts the hits of that kind you take.', r: [0, e], sort: e });
+  });
+  // caps the analysis looked for
+  const C = L.caps || {};
+  if (C.acc && C.acc.need > 0) rows.push({ kind: 'cap', title: 'Accuracy: about ' + fmtInt(C.acc.need) + ' more and it stops missing', sub: 'More Accuracy than that adds nothing.', r: [C.acc.r[0], 0], sort: C.acc.r[0] });
+  if (C.crit && C.crit.need > 0) rows.push({ kind: 'cap', title: 'Critical hit chance: about ' + fmtInt(C.crit.need) + '% more increased chance reaches the cap', sub: 'Past that, only Critical Damage Bonus adds anything.', r: [C.crit.r[0], 0], sort: C.crit.r[0] });
+  if (C.crit && C.crit.need === 0) rows.push({ kind: 'done', title: 'Critical hit chance is at 100%', sub: 'More chance adds nothing: look for Critical Damage Bonus.', r: [0, 0], sort: -1 });
+  return rows.sort((a, b) => b.sort - a.sort);
+}
+dash.draw('breaks', (el) => {
+  el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
+  const rows = bkRows(L);
+  if (!rows.length) el.append(make('p', 'pg-note', 'Nothing measured on this build is short of a cap, and no skill-level step gains anything.'));
+  rows.forEach((r) => {
+    const d = make('div', 'bk-row'), t = make('span', 'try-t', r.title); if (r.sub) t.append(make('small', null, r.sub));
+    const g = make('span', 'try-g', r.kind === 'done' ? 'reached' : lvGain(r.r)); if (r.kind !== 'done') g.classList.add('cl-up');
+    d.append(make('span', 'bk-k', r.kind === 'step' ? 'Step' : r.kind === 'cap' ? 'Cap' : 'Cap'), t, g); el.append(d);
+  });
+  if (!L.caps) el.append(make('p', 'pg-note', 'Accuracy and critical hit caps show after the next analysis.'));
+});
 dash.draw('try_ups', (el) => {
   el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
   const S = lvTrial(L), base = lvReal(L), rows = (rowsOf('c_upgrades') || []).filter((d) => L.ups[d.rank]).sort((a, b) => a.rank - b.rank);
