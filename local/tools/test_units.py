@@ -61,6 +61,16 @@ if m:
         NEVER = eval('re.compile(%s)' % m[1], dict(re=re, MINION=minion))
         must(bool(NEVER.search('Minions deal 30% increased Damage')) == want, 'a minion line is %s on a build whose damage %s from minions' % ('kept' if not want else 'left out', 'comes' if minion else 'does not come'))
 
+# ---- top players' passives, read on demand for one build: only notables most of them take are kept, and too few codes keep nothing
+with tempfile.TemporaryDirectory() as d:
+    tree = os.path.join(d, 'tree.json'); json.dump({'nodes': {'1': {'name': 'Big One', 'isNotable': True}, '2': {'name': 'Small'}, '3': {'name': 'Key', 'isKeystone': True, 'isNotable': True},
+                                                         '4': {'name': 'Asc', 'isNotable': True, 'ascendancyName': 'Titan'}, '5': {'name': 'Rare One', 'isNotable': True}}}, open(tree, 'w'))
+    run = lambda ans: subprocess.run([sys.executable, '-X', 'utf8', os.path.join(S, 'top_counts.py'), '--dir', os.path.join(d, 'run'), '--tree', tree, '--ascendancy', 'Titan', '--skill', 'Sunder', '--json', json.dumps(ans), '--day', '2026-12-27'], capture_output=True, text=True)
+    r = run({'n': 4, 'blocked': True, 'c': {'1': 100}})
+    must(r.returncode != 0 and not os.path.exists(os.path.join(d, 'run', 'top_counts.json')), 'four codes are too few to say what top players take: nothing is kept')
+    r = run({'n': 30, 'c': {'1': 80, '2': 99, '3': 90, '4': 95, '5': 20}}); got = json.load(open(os.path.join(d, 'run', 'top_counts.json'))) if r.returncode == 0 else {}
+    must(got.get('notables') == {'1': 80} and got.get('n') == 30 and got.get('skill') == 'Sunder', 'only notables that 35% or more take are kept, not small passives, keystones or ascendancy picks' + ('' if r.returncode == 0 else ': ' + r.stderr[-200:]))
+
 # ---- the change log covers the tools, not anybody's build
 LOG = json.load(open(os.path.join(HERE, '..', 'data', 'changelog.json'), encoding='utf-8'))
 odd = sorted({x.get('area') for x in LOG} - {'Dashboard', 'Crafting advisor', 'Analysis', 'Windows app'})

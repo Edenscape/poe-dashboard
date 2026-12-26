@@ -249,6 +249,12 @@ TOPD = (load(H.get('top_builds') or os.path.join(KIT, 'top_builds.json'), {}) or
 ASCN = load_.get('ascendancy_name') or (re.search(r'ascendClassName="([^"]*)"', X) or ['', ''])[1]; TOPS = re.sub(r' Minion$', '', load_.get('main_skill') or ''); TOPB = TOPD.get('%s|%s' % (ASCN, TOPS)) or {}; TOPANY = not TOPB
 if TOPANY: TOPB = {k: v for k, v in (TOPD.get(ASCN + '|*') or {}).items() if k not in ('skills', 'supports', 'other_supports', 'anoints', 'weapons')}   # none for this skill: what the whole ascendancy uses, without what goes with a skill
 if TOPANY and TOPB.get('uniques'): TOPB['uniques'] = {k: v for k, v in TOPB['uniques'].items() if k not in ('Weapon', 'Off hand')}
+# Passives read on demand for this one build (top_counts.py: the top 30 of this ascendancy and main skill, read from poe.ninja through a browser).
+# poe.ninja allows about 100 such reads an hour, so they are read for the build being analysed, never for every build. They stand in where the
+# app's own file has none for this skill.
+TC = load(os.path.join(D, 'top_counts.json'), {}) or {}
+if TOPB and TC.get('notables') and TC.get('ascendancy') == ASCN and TC.get('skill') == TOPS and (TOPANY or not TOPB.get('notables')):
+    TOPB = dict(TOPB, notables=TC['notables'], notables_n=TC.get('n'), notables_at=TC.get('at'))
 def popular_uniques():
     for sl, L in (TOPB.get('uniques') or {}).items():
         for slot in [s for s in WORN if re.sub(r' \d$', '', s) == sl and s in ('Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1')]:
@@ -1472,7 +1478,9 @@ def top_check():
         if not t['rank'] and 'no change Path of Building can see' in t['note']: t['note'] += ' It most likely cannot score this one, so read it yourself.'
     out.sort(key=lambda t: -t['pct']); miss = [t for t in out if not t['rank']]
     checked('top', 'found' if out else 'none', 'Compared with %s %s characters of level %s and up on poe.ninja, %s%s.' % (format(d['n'], ','), asc_ if TOPANY else asc_ + ' ' + TOPS, d['min_level'], d['at'], ', whatever their main skill, as there are no figures for %s' % (TOPS or 'yours') if TOPANY else '') + (' %d thing%s most of them use %s not on your build.' % (len(out), '' if len(out) == 1 else 's', 'is' if len(out) == 1 else 'are') if out else ' You use everything most of them do.'))
-    return {'n': d['n'], 'at': d['at'], 'min_level': d['min_level'], 'url': d['url'], 'any': TOPANY, 'asc': asc_, 'skill': TOPS, 'list': out, 'unsaid': len(miss)}
+    # passives are only compared when somebody has read them for this build: say which it is
+    CHECK['top'][1] += (' Passives: compared with the trees of %s of them, read %s.' % (d.get('notables_n') or 'some', d.get('notables_at') or 'earlier')) if d.get('notables') else ' Passives were not compared: nobody has read the top trees for this build yet. A second opinion from Claude reads them.'
+    return {'n': d['n'], 'at': d['at'], 'min_level': d['min_level'], 'url': d['url'], 'any': TOPANY, 'asc': asc_, 'skill': TOPS, 'list': out, 'unsaid': len(miss), 'passives': bool(d.get('notables'))}
 TOP_ = None
 try: TOP_ = top_check()
 except Exception as e: print('top players: %s: %s' % (type(e).__name__, e), flush=True)

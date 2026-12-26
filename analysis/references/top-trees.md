@@ -1,24 +1,37 @@
 # Top trees from poe.ninja
 
-The workspace shell cannot reach poe.ninja, so read it through a browser (the built-in browser first). Open
-`https://poe.ninja/poe2/builds/<league-url>?class=<Ascendancy>&skills=<Main skill>` (league url from
-`poe2 ninja snapshots`, for example `conquerorsofwraeclast`), wait for the list, then run this in the page with the
-browser's JavaScript tool. It reads the top 60 characters' PoB codes from poe.ninja's own code endpoint, decodes them
-in the page and returns only node adoption counts, so no codes pass through the conversation.
+The workspace shell cannot reach poe.ninja, so read it through a browser that can run a script in the page (the built-in browser of
+the Claude desktop app). **Read one build per analysis, on demand**: the build being analysed, and only when `top_builds.json` has no
+`notables` for its `Ascendancy|Main skill` and the run's dir has no `top_counts.json` for it. poe.ninja allows about 100 code reads an
+hour and then refuses for an hour (27 Dec 2026: five at once were refused after 105 reads), so never read a list of builds, never more
+than one code at a time, and if it answers 429, stop, say so, and do not try again within the hour.
+
+1. Open `https://poe.ninja/poe2/builds/<league-url>?class=<Ascendancy>&skills=<Main skill>&min-level=96` (league url from
+   `poe2 ninja snapshots`, for example `conquerorsofwraeclast`) and wait for the list.
+2. Start this in the page with the browser's JavaScript tool. It reads the top 30 characters' PoB codes from poe.ninja's own code
+   endpoint, one at a time with a pause, decodes them in the page and keeps only how many took each passive, so no code passes through
+   the conversation. `overview` is the league's name in small letters with hyphens (`conquerors-of-wraeclast`).
 
 ```js
-const links=[...document.querySelectorAll('a[href*="/character/"]')].map(a=>a.getAttribute('href').split('#')[0]).filter((v,i,s)=>s.indexOf(v)===i).slice(0,60);
-async function dec(code){const b64=code.trim().replace(/-/g,'+').replace(/_/g,'/');const bin=atob(b64+'='.repeat((4-b64.length%4)%4));const u=Uint8Array.from(bin,c=>c.charCodeAt(0));return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).text();}
-const counts={}; let ok=0;
-for (const l of links){const m=l.match(/character\/([^/]+)\/([^/]+)$/); if(!m) continue;
- try{const r=await fetch('/poe2/pob/raw/overview/code?overview=<overview-slug>&type=exp&account='+m[1]+'&name='+m[2]); if(!r.ok) continue;
-  const xml=await dec(await r.text()); const s=xml.match(/<Spec [^>]*nodes="([^"]*)"/); if(!s) continue; ok++;
-  new Set(s[1].split(',')).forEach(id=>{counts[id]=(counts[id]||0)+1});}catch(e){}}
-JSON.stringify({n:ok,counts:Object.fromEntries(Object.entries(counts).filter(([k,v])=>v>=Math.ceil(ok*0.1)))})
+const OV='conquerors-of-wraeclast', wait=(ms)=>new Promise(r=>setTimeout(r,ms)); window.__P={done:false,n:0,tried:0,blocked:false,c:{}};
+const dec=async(code)=>{const b=code.trim().replace(/-/g,'+').replace(/_/g,'/');const u=Uint8Array.from(atob(b+'='.repeat((4-b.length%4)%4)),c=>c.charCodeAt(0));return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).text();};
+const links=[...document.querySelectorAll('a[href*="/character/"]')].map(a=>a.getAttribute('href').split('#')[0].split('?')[0]).filter((v,i,s)=>s.indexOf(v)===i).slice(0,30);
+(async()=>{const P=window.__P;
+ for(const l of links){const m=l.match(/character\/([^/]+)\/([^/?]+)/); if(!m) continue; P.tried++;
+  try{const r=await fetch('/poe2/pob/raw/overview/code?overview='+OV+'&type=exp&account='+m[1]+'&name='+m[2]);
+   if(r.status===429){P.blocked=true;break;} if(!r.ok) continue;
+   const xml=await dec(await r.text()), act=+((xml.match(/<Tree[^>]*activeSpec="(\d+)"/)||[0,1])[1])||1, specs=[...xml.matchAll(/<Spec [^>]*nodes="([^"]*)"/g)], s=specs[act-1]||specs[0]; if(!s) continue;
+   P.n++; new Set(s[1].split(',')).forEach(id=>{P.c[id]=(P.c[id]||0)+1});}catch(e){}
+  await wait(3000);}
+ P.done=true;})(); links.length+' characters to read: about 2 minutes'
 ```
 
-Then, for the candidate and kept nodes, ask once more for their exact counts (`counts[id]||0`). Save the result as
-`top_counts.json` (`{id: count}`) and pass `--counts top_counts.json --top-n <n>` to `node_value.py`.
+3. Ask until it is done (about 2 minutes; do not reload the page, which throws the counts away):
+   `const P=window.__P; JSON.stringify(P.done?{n:P.n,blocked:P.blocked,c:Object.fromEntries(Object.entries(P.c).map(([k,v])=>[k,Math.round(v*100/P.n)]).filter(e=>e[1]>=35))}:{done:false,tried:P.tried})`
+4. Keep it: `python -X utf8 scripts/top_counts.py --dir <the run's dir> --tree <tree> --ascendancy "<Ascendancy>" --skill "<Main skill>" --json '<the answer>'`
+   (add `--repo <clone>` when working in a clone of the repository, so the next release carries it). It keeps the notables 35% or more
+   of them take in `<dir>/top_counts.json`. `autoplan.py` reads that file on the next run and tries what most of them take; for
+   `node_value.py`, pass `--counts` a file of `{id: count}` and `--top-n <n>` as before.
 
 How to use it:
 - A node most top builds take but this build lacks is a candidate to measure, not an automatic pick.
@@ -34,8 +47,9 @@ One entry per `Ascendancy|Main skill`; a build with no entry is told there are n
 `Ascendancy|*` holds what the whole ascendancy uses, for a main skill without figures of its own: the page then says so.
 To refresh all of it (after a league patch or every few weeks), run `local/tools/read_top_builds.js` in the page of the built-in browser, then
 `python3 local/tools/top_builds.py <the result> <PathOfBuilding-PoE2> <day> <tree.json>`. It takes about 12 minutes. It names what it does not
-recognise: look at that list. `notables` cannot be read there (the heatmap is a picture): they come from the script above (percent of the codes
-read) and are kept from the last file.
+recognise: look at that list. `notables` cannot be read there (the heatmap is a picture): they come from the script above, one build at a time as builds are
+analysed (`top_counts.py --repo`), and are kept from the last file. Reading them for every build at once is not possible: it is about
+2,600 code reads against a limit of about 100 an hour.
 
 ## Known answers
 `local/tools/test_auto.py` runs the whole analysis on a request and, when the file has `expect`, fails if an answer is
