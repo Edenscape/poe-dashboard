@@ -11,9 +11,11 @@ Last updated: 27 Dec 2026, with the commit after a61cbda (How to play it).
 - The live dashboard has the same page files as `main` (compared file by file, 27 Dec 2026), and the stored analysis guide.
 
 ## In progress
-Both read poe.ninja, which refuses for about an hour after roughly 100 build-code reads. Never run them in the same hour.
-- **Good mods from this league.** `local/tools/read_worn.js` (about 108 reads) has not run to the end. Then `worn.py`
-  updates the crafting data. Until then the page uses last league's mods and says so.
+Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
+every two minutes. Repeated refusals turn into an hour-long one. Never run them in the same hour.
+- **Good mods from this league.** `local/tools/read_worn.js` got 23 builds in two tries and was stopped; nothing was written
+  (`worn.py` needs 100). It cannot do 108 reads in one visit. Next step: keep its counts between visits, or let `worn.py`
+  blend a smaller count with last league's. Until then the page uses last league's mods and says so.
 - **More test builds and top players' passives.** A bow build and an energy shield build through the full analysis, then
   passives for Deadeye and Lich into `local/data/top_builds.json` (about 60 reads).
 

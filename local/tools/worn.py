@@ -8,8 +8,7 @@ mostly uniques at the top, so those keep the written scores). The release build 
 local/data/cr_prices.json instead: the nightly job does, so the app gets it with the prices, without a new version.
 Early in a league the index has next to nothing for it (27 Dec 2026: 2 builds, 16 days in). local/data/worn_counts.json is then used
 instead when it is for the current league and has 100 builds: the same counts, read from this league's top characters by
-local/tools/read_worn.js in a browser. The index takes over again once it has 100 builds of the league itself.
---wk prints the weapon table read_worn.js needs."""
+local/tools/read_worn.js in a browser. The index takes over again once it has 100 builds of the league itself."""
 import base64, collections, gzip, html, json, os, re, sys, urllib.request, zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); APP = os.path.join(ROOT, 'dashboard', 'craft_data.js')
 REL = 'https://github.com/lifan-builds/poe2brain/releases/download/build-index/'; POB = 'https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/dev/src/Data/Bases/'
@@ -29,10 +28,6 @@ except (OSError, ValueError): pass
 TYPE = {}
 for f in ('axe', 'bow', 'claw', 'crossbow', 'dagger', 'flail', 'focus', 'mace', 'sceptre', 'spear', 'staff', 'sword', 'talisman', 'wand', 'buckler', 'quiver'):
     for n, t in re.findall(r'name = "([^"]+)",\s*type = "([^"]+)"', get(POB + f + '.lua').decode()): TYPE[n] = t
-if '--wk' in sys.argv:
-    by = {}
-    for n, t in TYPE.items(): by.setdefault({'Focus': 'caster', 'Wand': 'caster', 'Sceptre': 'caster', 'Staff': 'caster', 'Quiver': 'quiver', 'Buckler': 'shield'}.get(t, 'attack'), []).append(n)
-    print(json.dumps(by, ensure_ascii=False, separators=(',', ':'))); sys.exit(0)
 KIND = {'Ring': 'ring', 'Amulet': 'amulet', 'Belt': 'belt', 'Gloves': 'gloves', 'Boots': 'boots', 'Helmet': 'helmet', 'Body Armour': 'body', 'Jewel': 'jewel'}
 WK = {'Focus': 'caster', 'Wand': 'caster', 'Sceptre': 'caster', 'Staff': 'caster', 'Quiver': 'quiver', 'Buckler': 'shield'}
 norm = lambda l: re.sub(r'\s+', ' ', re.sub(r'[()\d.+%-]+', ' ', re.sub(r'\{[^}]*\}', '', l).lower())).strip()   # as wantTxt in craft_app.js
@@ -40,9 +35,11 @@ old = max(0, 100 - cur) / max(1, len(builds) - cur)   # what a build from last l
 count, eff, sq, share, asc = collections.Counter(), collections.Counter(), collections.Counter(), collections.defaultdict(collections.Counter), collections.defaultdict(set)
 if COUNTS:   # read from the league itself: every build counts in full, and the index is not used at all
     builds = [None] * COUNTS['builds']; cur = COUNTS['builds']; leagues = ['%s (%d)' % (COUNTS['league'], cur)]; man['updated_at'] = COUNTS['at']
-    for k, n in COUNTS['count'].items():
-        count[k] = eff[k] = sq[k] = n
-        for m, (c, mask) in COUNTS['share'].get(k, {}).items(): share[k][m] = c; asc[k, m] = {i for i in range(len(COUNTS['asc'])) if mask >> i & 1}
+    for k0, n in COUNTS['count'].items():   # a weapon comes by its base name ("w:Attuned Wand"): its kind is worked out here
+        k = (WK.get(TYPE[k0[2:]], 'attack') if k0[2:] in TYPE else None) if k0.startswith('w:') else k0
+        if not k: continue
+        count[k] += n; eff[k] += n; sq[k] += n
+        for m, (c, mask) in COUNTS['share'].get(k0, {}).items(): share[k][m] += c; asc[k, m] |= {i for i in range(len(COUNTS['asc'])) if mask >> i & 1}
 for b in ([] if COUNTS else builds):
     w = 1 if b['now'] else min(1, old); x = dec(b['pob_code']); items = {i: html.unescape(t) for i, t in re.findall(r'<Item id="(\d+)"[^>]*>(.*?)</Item>', x, re.S)}; worn = []
     act = re.search(r'<Items [^>]*activeItemSet="(\d+)"', x); s = re.search(r'<ItemSet [^>]*id="%s"[^>]*>(.*?)</ItemSet>' % (act[1] if act else 1), x, re.S)
