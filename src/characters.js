@@ -20,7 +20,8 @@ function cardNext(id) {
    sees anyone else's. STORE_PATH is filled in once the signed-in id is known; writes wait for it. */
 /* true for the dashboard's owner and editors. Before the check has answered: false, or with whenUnknown true, true. */
 // the owner is who owns this dashboard (user.isOwner()), not anyone who may save: every viewer may save their own characters
-function ownerView(whenUnknown) { try { return setupLoaded ? (setupOwner !== null ? setupOwner : setupEdit === true) : !!whenUnknown; } catch (e) { return !!whenUnknown; } }
+// setup.js is in more.js, which the live dashboard runs in another scope: its answer is read from window (setupShare), never from its variables
+function ownerView(whenUnknown) { let s = null; try { s = window.__dashSetup || null; } catch (e) { s = null; } return s && s.loaded ? (s.owner !== null ? s.owner : s.edit === true) : !!whenUnknown; }
 let STORE_PATH = 'data/users/me/dashboard/characters';
 const storeReady = (async () => { try { const u = await claude.use('user'); if (u && u.id) STORE_PATH = 'data/users/' + (await u.id()) + '/dashboard/characters'; } catch (e) { /* stays on the store's own "me" path */ } })();
 async function storePath() { await storeReady; return STORE_PATH; }

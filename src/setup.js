@@ -1,6 +1,9 @@
 // ----- Setup checklist (Settings): what someone needs before Analyse works for them
 const SETUP_KEYS = ['pob', 'pc'];
 let setupTicks = {}, setupEdit = null, setupLoaded = false, setupOwn = null, setupOwner = null;
+/* The live dashboard runs each script file in a scope of its own, so main.js cannot read this file's variables: what it needs
+   (ownerView in characters.js: is this the owner?) goes on window. Without it the owner's main character was hidden (27 Dec 2026). */
+function setupShare() { try { window.__dashSetup = { loaded: setupLoaded, owner: setupOwner, edit: setupEdit }; } catch (e) { /* no window: nothing reads it */ } }
 async function setupLoad() {
   try {
     const user = await claude.use('user');
@@ -22,6 +25,7 @@ async function setupLoad() {
     }
   } catch (e) { /* the checklist still shows, unticked */ }
   setupLoaded = true;
+  setupShare();
   dash.draw('setup_list');
   dash.draw('app_panel');
   if (ownerView()) { try { dash.refresh('maindoc'); } catch (e) { /* the Duelist shows on the next refresh */ } }

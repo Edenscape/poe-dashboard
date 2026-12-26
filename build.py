@@ -5,11 +5,12 @@ several <script> tags, a function in a later file is not yet defined when an ear
 import os
 ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan', 'qol', 'extras']
 # more.js loads after main.js and only registers its own drawings, calling main.js's functions (main.js never calls into it)
-# setup.js moved there on 27 Dec 2026, when main.js had 11 KB left of the 256 KB a stored file may have. Nothing in main.js calls it:
-# ownerView (characters.js) reads its variables inside a try, and answers "not known yet" until more.js has loaded, as it did before the checklist had loaded.
+# setup.js moved there on 27 Dec 2026, when main.js had 11 KB left of the 256 KB a stored file may have.
+# The live dashboard runs each file in a scope of its own: main.js CANNOT read a variable that a more.js part declares (it did, in ownerView,
+# and the owner's main character vanished from the live dashboard). What main.js needs from a more.js part goes on window (setupShare in setup.js).
+# The page test does not catch this: a browser loading the files as plain scripts shares their variables.
 BUNDLES = [('main.js', ORDER), ('more.js', ['setup', 'more', 'refresh', 'treemap'])]
 LIMIT, WARN = 262144, 245000   # a stored file's limit, and where to say that room is running out
-here = os.path.dirname(os.path.abspath(__file__))
 def type_scale(css):
   """Every text size from 10 to 18px becomes a step of one scale, `var(--fs-13, 13px)`, and every bigger one a heading, `var(--fs-h2, 24px)`.
   pics.css gives them their values in one place: three text sizes and three headings, plus one for the headline number. Corners likewise come
