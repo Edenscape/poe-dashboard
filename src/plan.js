@@ -356,6 +356,7 @@ dash.draw('rm_list', (ol) => {
     nums.append(' \u00b7 ', rmNum(fmtDiv(p.running_div), 'roadmap', 'running_div', w), ' div spent so far');
     if (p.status === 'Over budget' && !warned) { warned = true; li.append(make('p', 'nj-rm-warn', 'This step does not fit what is left of the budget. The steps after it were measured with it in, so their DPS is a little high without it.')); }
     const u = p.rank != null ? ups.find((x) => Number(x.rank) === p.rank) : ups.find((x) => !DONE_COST[x.cost] && ((p.kind === 'Gear' && slotWord(x.slot) && slotWord(x.slot) === slotWord(p.label)) || (p.kind !== 'Gear' && p.label.toLowerCase().indexOf(String(x.upgrade).split(':')[0].toLowerCase()) >= 0)));
+    { const nd = u && typeof needOf === 'function' ? needOf(u) : []; if (nd.length) li.append(make('p', 'nj-rm-warn', 'First: ' + nd.map((x) => x.upgrade).join(' and ') + '. Without it this step leaves you short.')); }
     const det = make('details', 'nj-rm-det');
     det.append(make('summary', null, 'Why and how'), nums); if (p.search) det.append(make('p', null, 'Search: ' + p.search));
     if (p.note) det.append(make('p', null, p.note));

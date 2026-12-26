@@ -72,8 +72,17 @@ function budgetPlan() {
     const better = paid.filter((q) => q !== p && String(q.d.slot || '').trim().toLowerCase() === slot && q.score > p.score && q.div <= room + 1e-9).sort((a, b) => b.score - a.score)[0];
     if (better) { spent += better.div - p.div; pick[i] = better; }
   });
+  // a buy that needs another step first only counts with that step: add it when it fits, else leave the buy out
+  let wait = 0;
+  for (let i = pick.length - 1; i >= 0; i--) {
+    const nd = (typeof needOf === 'function' ? needOf(pick[i].d) : []).filter((x) => !free.concat(pick).some((p) => p.d === x));
+    if (!nd.length) continue;
+    const add = nd.map((x) => { const c = costOf(x); return c ? cand.find((p) => p.d === x) || { d: x, div: c.div, how: c.how, real: c.real, dps: 0, ehp: 0, score: 0 } : null; });
+    const cost = add.reduce((s, p) => s + (p ? p.div : Infinity), 0);
+    if (spent + cost <= bud + 1e-9) { spent += cost; pick.splice(i, 0, ...add); } else { spent -= pick[i].div; pick.splice(i, 1); wait++; }
+  }
   const skipped = paid.filter((p) => pick.indexOf(p) < 0 && p.div <= bud).length;
-  return { bud, free, pick, spent, skipped, held, over: paid.filter((p) => p.div > bud).length };
+  return { bud, free, pick, spent, skipped, held, wait, over: paid.filter((p) => p.div > bud).length };
 }
 const fmtD = (v) => (v < 10 ? (Math.round(v * 100) / 100).toString() : String(Math.round(v)));
 dash.draw('budget_pick', (el) => {
@@ -99,6 +108,7 @@ dash.draw('budget_pick', (el) => {
   { const cap = P.pick.filter((p) => !p.real).length; if (cap) notes.push((cap === P.pick.length ? 'every cost here is' : cap + ' of these costs ' + (cap === 1 ? 'is' : 'are')) + ' a search limit, not a checked price, so look each one up before you buy'); }
   if (P.skipped) notes.push(P.skipped + ' more fit the budget alone but not together with these, or are for a slot already picked');
   if (P.held) notes.push(P.held + (P.held === 1 ? ' is' : ' are') + ' for bosses only and left out while you play for Mapping');
+  if (P.wait) notes.push(P.wait + (P.wait === 1 ? ' needs' : ' need') + ' another step first that does not fit the budget with ' + (P.wait === 1 ? 'it' : 'them'));
   if (P.over) notes.push(P.over + ' cost more than the whole budget');
   const dn = (rowsOf('c_upgrades') || []).filter(isGot).length; if (dn) notes.push(dn + ' already done');
   if (notes.length) el.append(make('p', 'nj-setnote', notes.join('; ') + '. Change the budget in Settings.'));

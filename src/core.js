@@ -198,7 +198,7 @@ const ADAPT = {
       detail: d.detail, gain_map: pctOf(d.gain_dps), gain_boss: pctOf(d.gain_dps), gain_ehp: pctOf(d.gain_ehp),
       gain_dps_text: d.gain_dps && d.gain_dps !== '\u2014' ? String(d.gain_dps) : '', gain_ehp_text: d.gain_ehp && d.gain_ehp !== '\u2014' ? String(d.gain_ehp) : '',
       cost: d.cost, confidence: d.evidence, source: d.evidence, do_now: !!d.do_now,
-      why: d.why || '', tradeoff: d.tradeoff || '', fits: d.fits || '', nodes: d.nodes || null, pay: d.pay || ''
+      why: d.why || '', tradeoff: d.tradeoff || '', fits: d.fits || '', nodes: d.nodes || null, pay: d.pay || '', needs: Array.isArray(d.needs) ? d.needs : null
     };
     (d.links || []).slice(0, 3).forEach((l, i) => { o['link' + (i + 1) + '_label'] = l.label; o['link' + (i + 1) + '_url'] = l.url; });
     return planRow(o, p);

@@ -17,7 +17,8 @@ wr('asc_art.js', rd(os.path.join(src, 'asc_art.js')) + '\n;\n/* ===== pics_data.
 pj = rd(os.path.join(src, 'pics.js'))   # main.js is close to the 256 KB cap: pics.js goes in without its comment lines and indents
 if not any(l.count('`') % 2 for l in pj.split('\n')): pj = '\n'.join(l.lstrip() for l in pj.split('\n') if l.strip() and not l.lstrip().startswith('//'))
 ters = os.environ.get('TERSER') or shutil.which('terser')   # the same whitespace-only squeeze build.py gives main.js
-if ters: pj = subprocess.run([ters, os.path.join(src, 'pics.js'), '--no-compress', '--no-mangle', '-f', 'beautify=false,comments=false,max_line_len=500'], capture_output=True, text=True, check=True).stdout
+# names inside its functions are shortened too (27 Dec 2026: main.js was 254 bytes over). Top-level names stay, since main.js calls them.
+if ters: pj = subprocess.run([ters, os.path.join(src, 'pics.js'), '--no-compress', '--mangle', '-f', 'beautify=false,comments=false,max_line_len=500'], capture_output=True, text=True, check=True).stdout
 wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + rd(os.path.join(src, 'main.js')))
 wr('more.js', '/* ===== craft_data.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'craft_data.js')) + '\n;\n/* ===== more ===== */\n' + rd(os.path.join(src, 'more.js')))
 wr('page.css', rd(os.path.join(src, 'page.css')) + '\n/* ===== pics.css (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'pics.css')))

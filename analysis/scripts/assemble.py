@@ -84,6 +84,7 @@ for i, r in enumerate(P['rows'], 1):
     for k in ('why', 'tradeoff'):
         if r.get(k): row[k] = fill(r[k], ex)
     if r.get('fits') in ('map', 'boss', 'both'): row['fits'] = r['fits']
+    if r.get('after'): row['needs'] = [n for n in r['after'] if isinstance(n, int)]   # the ranks of the steps to do first
     if r.get('links'): row['links'] = links(r)
     # where the points come from (ALWAYS, owner 21 Dec 2026): stack_plan.py's record of what pays for the change. The
     # dashboard draws "nodes" on the Recommended tree and shows "pay" on the row.

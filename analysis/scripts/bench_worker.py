@@ -31,6 +31,7 @@ def answer(au):
     return {'sheet': round(w.effective_dps), 'sus': round(s.effective_dps), 'ehp': round(s.total_ehp), 'phys': getattr(s, 'phys_max_hit', None),
             'life': g('life'), 'es': g('energy_shield'), 'attrs': {k: [g(k + '_total'), g('req_' + k)] for k in ('str', 'dex', 'int')},
             'res': {k: g(k + '_resist') for k in ('fire', 'cold', 'lightning', 'chaos')}, 'spirit': [g('spirit_reserved'), g('spirit_total')],
+            'mana': [round(getattr(w, 'mana_regen', 0) or 0, 1), round(getattr(w, 'mana_per_second_cost', 0) or 0, 1), getattr(w, 'mana_sustainable', True) is not False], 'move': round(((getattr(w, 'movement_speed_mod', 1) or 1) - 1) * 100, 1), 'regen': [round(getattr(w, 'life_regen', 0) or 0), round(getattr(w, 'es_recharge', 0) or 0)],
             'sus_exact': s.effective_dps, 'ehp_exact': s.total_ehp}
 def own_mods(x):
     """the custom modifiers a build has switched on, as one text"""

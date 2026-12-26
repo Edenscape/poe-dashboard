@@ -200,11 +200,13 @@ def measure_now(x):
     s = d['sustainable_pinnacle_stats']
     return {'sheet': round(d['raw_stats']['effective_dps']), 'sus': round(s['effective_dps']), 'ehp': round(s['total_ehp']), 'phys': s.get('phys_max_hit'),
             'life': L['life'], 'es': L['energy_shield'], 'attrs': {k: [L[k + '_total'], L['req_' + k]] for k in ('str', 'dex', 'int')},
-            'res': {k: L[k + '_resist'] for k in ('fire', 'cold', 'lightning', 'chaos')}, 'spirit': [L['spirit_reserved'], L['spirit_total']]}
+            'res': {k: L[k + '_resist'] for k in ('fire', 'cold', 'lightning', 'chaos')}, 'spirit': [L['spirit_reserved'], L['spirit_total']],
+            'mana': [round(L.get('mana_regen') or 0, 1), round(L.get('mana_per_second_cost') or 0, 1), L.get('mana_sustainable') is not False], 'move': round(((L.get('movement_speed_mod') or 1) - 1) * 100, 1), 'regen': [round(L.get('life_regen') or 0), round(L.get('es_recharge') or 0)]}
 def breaks(r, base):
     b = [k for k, (have, need) in r['attrs'].items() if have < need and base['attrs'][k][0] >= base['attrs'][k][1]]
     b += [k + ' res' for k in ('fire', 'cold', 'lightning') if r['res'][k] < 75 <= base['res'][k]]
     if r['spirit'][0] - r['spirit'][1] > max(0, base['spirit'][0] - base['spirit'][1]): b.append('spirit')
+    if r.get('mana') and base.get('mana') and base['mana'][2] and not r['mana'][2]: b.append('mana')   # it held before and no longer does
     return b
 # ----- Every passive point comes from somewhere (owner, 21 Dec 2026: ALWAYS). A change that takes passives must say what
 # pays for them: nodes given up ("dealloc", a respec) or the points still to come from levelling ("points_from": "levels",
@@ -300,14 +302,14 @@ for part, entries in (('steps', todo_steps), ('alone', todo_alone)):
         if n is None: out[part].append({'key': c['key'], 'error': 'cuts the tree'}); print(c['key'], 'CUTS THE TREE'); continue
         if R[n] is None: out[part].append({'key': c['key'], 'error': 'Path of Building could not work it out'}); print(c['key'], 'NOT MEASURED'); continue
         r = dict(R[n]); on = prev if part == 'steps' else out['base']
-        r.update(key=c['key'], dps_pct=pc(r['sus'], on['sus']), ehp_pct=pc(r['ehp'], on['ehp']))
+        r.update(key=c['key'], dps_pct=pc(r['sus'], on['sus']), ehp_pct=pc(r['ehp'], on['ehp']), move_d=round((r.get('move') or 0) - (on.get('move') or 0), 1))
         if part == 'steps': r['total_pct'] = pc(r['sus'], out['base']['sus']); prev = r
         r['breaks'] = breaks(r, out['base'])
         out[part].append(r); print(c['key'], r['sus'], r['dps_pct'], r['ehp_pct'], r['breaks'], flush=True)
 def ALONE_OF_STEPS():
     '''the main plan's own steps, each on the unchanged build (they were only measured stacked)'''
     ks = [c['key'] for c in plan.get('steps', []) if not cut(c)]; pc_ = lambda n, d: round((n / d - 1) * 100, 1) if d else None
-    return {k: dict(r[0], key=k, dps_pct=pc_(r[0]['sus'], out['base']['sus']), ehp_pct=pc_(r[0]['ehp'], out['base']['ehp'])) for k, r in zip(ks, stacked([[k] for k in ks]))}
+    return {k: dict(r[0], key=k, dps_pct=pc_(r[0]['sus'], out['base']['sus']), ehp_pct=pc_(r[0]['ehp'], out['base']['ehp']), move_d=round((r[0].get('move') or 0) - (out['base'].get('move') or 0), 1)) for k, r in zip(ks, stacked([[k] for k in ks]))}
 # ----- the same changes put together as a damage, a balanced and a survival plan (plans.py), once the rows are written
 if plan.get('rows') and float(plan.get('budget') or 0) > 0:
     import plans

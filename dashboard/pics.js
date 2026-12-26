@@ -97,6 +97,11 @@ function gainTags(d, est) {
   return w;
 }
 const TRADE_OK = /^https:\/\/www\.pathofexile\.com\/trade2\//;
+// the steps this one needs first and that are still open (d.needs holds their ranks)
+function needOf(d) {
+  const r = (typeof rowsOf === 'function' && rowsOf('c_upgrades')) || [];
+  return (d.needs || []).map((n) => r.find((x) => Number(x.rank) === Number(n))).filter((x) => x && x.cost !== 'Done' && !(typeof isGot === 'function' && isGot(x)));
+}
 // one upgrade as a row: picture, what to do, what it is worth, what it costs and one reason. The trade-off and everything else fold away behind it
 function upCard(d, i, o) {
   o = o || {};
@@ -108,6 +113,7 @@ function upCard(d, i, o) {
   if (d.slot && !/^passive/i.test(d.slot) && String(d.upgrade).toLowerCase().indexOf(String(d.slot).toLowerCase()) !== 0) t.append(make('span', 'nj-nslot', d.slot));
   if (d.cost === 'Cheap') t.append(make('span', 'nj-fits', 'Cheaper option'));
   if (d.fits === 'boss' && focusKey() === 'map') { const f = make('span', 'nj-fits nj-fits-boss nj-fits-off'); f.append(sy('skull'), 'Bosses only'); t.append(f); }
+  { const w = needOf(d); if (w.length) { const f = make('span', 'nj-fits nj-fits-off', 'First: ' + w.map((x) => x.upgrade).join(' and ')); f.title = 'Do that step before this one, or this one leaves you short'; t.append(f); } }
   b.append(t);
   const g = gainTags(d, d.scen === 'estimate' ? '\u2248' : ''), cost = make('span', 'gt gt-cost');
   if (d.cost === 'Points') { const m = /(\d+) points?/.exec(d.upgrade), n = m ? +m[1] : d.nodes && d.nodes.add ? d.nodes.add.length : 0; cost.append(sy('point'), n ? n + (n === 1 ? ' point' : ' points') : 'Points'); }
