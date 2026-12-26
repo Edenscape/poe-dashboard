@@ -597,3 +597,41 @@ body, .pg, .cr, .nj-portal { font-family: Archivo, "Helvetica Neue", Helvetica, 
 .pg.pg .up-flash { outline: 2px solid var(--acc); outline-offset: 10px; border-radius: 4px; }
 .pg.pg .up-later { margin-top: 14px; } .pg.pg .up-later > summary { min-height: 44px; display: flex; align-items: center; }
 .pg.pg .up-lrow { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; padding: 10px 0; border-top: 1px solid var(--line); color: var(--fg-2); } .pg.pg .up-lrow .gts { flex: none; }
+
+/* ===== 27 Dec 2026: a quieter top, a ranked gear picture, and motion that marks a change ===== */
+/* Below the rail's width the header shrinks to one row on every tab but Overview, so the tab's own content starts high. */
+@media (min-width: 861px) and (max-width: 1439px), (min-width: 1440px) and (max-height: 699px) {
+  #view-char:has(> .nj-nav .nj-tabbtn.on:not([data-tab="overview"])) > #top { min-height: 76px; padding-left: 100px; margin-bottom: 4px; align-items: center; }
+  #view-char:has(> .nj-nav .nj-tabbtn.on:not([data-tab="overview"])) > #top > .nj-portrait { left: -12px; top: -12px; width: 104px; height: 100px; }
+  #view-char:has(> .nj-nav .nj-tabbtn.on:not([data-tab="overview"])) > #top > .nj-portrait img { width: 104px; height: 104px; }
+  #view-char:has(> .nj-nav .nj-tabbtn.on:not([data-tab="overview"])) > #top .nj-name { font-size: var(--fs-h2, 24px); }
+  #view-char:has(> .nj-nav .nj-tabbtn.on:not([data-tab="overview"])) > #top .nj-class { margin-top: 3px; font-size: var(--fs-14, 14px); }
+  #view-char:has(> .nj-nav .nj-tabbtn.on:not([data-tab="overview"])) > #top .nj-meta { margin-top: 2px; }
+}
+/* The app's "second opinion" line belongs to Overview: closed, it stays off the other tabs at every width. */
+body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmini:not([open]) { display: none; }   /* body: on a phone the tabs sit outside the page */
+/* Out of date: a word on the Analysed line and a dot on Analyse. The sentence opens on a tap, as plain text. */
+.nj-ood { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 0; border: 0; background: none; color: var(--color-warn); font: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.nj-ood::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+@media (max-width: 860px) { .nj-ood { margin: -10px 0; padding: 10px 0; } }
+/* in the rail the line is narrow: Out of date takes a line of its own */
+@media (min-width: 1440px) and (min-height: 700px) { #view-char > #top .nj-meta:has(.nj-ood) { display: block; overflow: visible; -webkit-line-clamp: none; } #view-char > #top .nj-meta .nj-sep:has(+ .nj-ood) { display: none; } #view-char > #top .nj-meta .nj-ood { display: flex; margin-top: 3px; } }
+#view-char.is-stale #char-analyse { position: relative; }
+#view-char.is-stale #char-analyse::after { content: ""; position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-warn); box-shadow: 0 0 0 3px #0a0a0a; }
+.pg.pg #view-char > #stale.pg-on { padding: 0; border: 0; background: none; color: var(--fg-2); }
+/* Gear picture: only the three biggest open gains are filled. */
+.pg.pg .nj-tgain.lo { background: rgba(10,10,10,.72); color: #d8d4cc; font-weight: 600; }
+/* Home: a character with no analysis is a short row, and the add box is a row too. */
+.pg.pg .nj-cwrap:has(> .nj-bare) { align-self: start; }
+.pg.pg .nj-bare { gap: 6px; padding-block: 16px; } .pg.pg .nj-bare .nj-ctop:has(.nj-cicon img) { min-height: 60px; padding-left: 132px; } .pg.pg .nj-bare .nj-cicon:has(img) { width: 150px; height: 138px; } .pg.pg .nj-bare .nj-cicon img { width: 150px; height: 150px; }
+.pg.pg .nj-bare .nj-cmeta { margin-top: 0; min-height: 0; } .pg.pg .nj-char.nj-bare:not(:has(.nj-cstats)):has(.nj-cicon img) :is(.nj-cmeta, .nj-cfoot) { padding-left: 132px; }
+.pg.pg .nj-addcard { min-height: 96px; align-self: start; }
+/* Numbers that changed flash green or red while they roll (live.js, part 10); a ticked step fills and folds away. */
+@keyframes mo-up { 0%, 60% { color: var(--color-good, #3c9); } }
+@keyframes mo-down { 0%, 60% { color: var(--color-bad, #e0584f); } }
+.mo-up { animation: mo-up 1.25s ease-out; } .mo-down { animation: mo-down 1.25s ease-out; }
+@keyframes mo-pop { from { transform: scale(.3); } 60% { transform: scale(1.18); } }
+.nj-donebtn.mo-ticked { color: var(--fg); pointer-events: none; }
+.nj-donebtn.mo-ticked .sy { -webkit-mask: none; mask: none; border-radius: 50%; background: var(--color-good, #3c9); animation: mo-pop .26s ease-out; }
+.upc.mo-fold { overflow: hidden; opacity: 0; transition: height .3s cubic-bezier(.3,0,.2,1) .08s, opacity .22s ease .06s, padding .3s ease .08s, margin .3s ease .08s; padding-block: 0 !important; margin-block: 0 !important; }
+@media (prefers-reduced-motion: reduce) { .mo-up, .mo-down, .nj-donebtn.mo-ticked .sy { animation: none; } .upc.mo-fold { transition: none; } }

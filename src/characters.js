@@ -454,6 +454,7 @@ function buildHome(box) {
     card.append(top);
     if (c.main_skill) { const m = make('div', 'nj-cmeta'); m.append(pic(c.main_skill, null, 'swords', 'gem'), make('span', null, c.main_skill)); card.append(m); }
     const hasNums = c.status === 'Analysed' && (c.sus_dps != null || c.ehp != null || c.life != null);
+    if (!full && !hasNums && !c.running && !c.requested) card.classList.add('nj-bare');   // nothing measured yet: a short row (pics.css)
     if (full || hasNums) {
       const st = make('div', 'nj-cstats');
       const bossFirst = !full || c.dps_boss != null; // the same sustainable boss number the character's Overview leads with

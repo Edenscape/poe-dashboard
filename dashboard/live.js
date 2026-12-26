@@ -1086,3 +1086,70 @@ dash.draw('drop_check', (el) => {
   const b = make('button', 'pg-btn dr-clear', 'Clear'); b.type = 'button'; b.addEventListener('click', () => { DROP.text = ''; document.querySelectorAll('#drop-paste').forEach((t) => { t.value = ''; }); dash.draw('drop_check'); }); el.append(b);
 });
 document.querySelectorAll('#drop-paste').forEach((t) => t.addEventListener('input', () => { DROP.key = charKey(); DROP.text = t.value.trim(); dash.draw('drop_check'); }));
+
+/* ---------- 10. motion: a number rolls to its new value, and a ticked step folds away (27 Dec 2026) ----------
+Only for something that happened: you changed a setting, tried an item or ticked a step off. Nothing moves when a page opens or
+a character is switched, and nothing at all with the system's reduce-motion setting on. The page code is untouched: this watches
+the headline numbers and takes over from wherever the last value was. */
+const MO = { key: null, seen: new Map(), anim: new Map(), tick: 0 };
+const MO_SEL = '#kpis .pg-kn, #kpis .pg-kd b, .sv-stat .sv-n, #try-bar .tb-fig b';
+const MO_RE = /^(\u2248\s*)?([+\u2212-]?)(\d[\d,]*)(\.\d+)?(\s?[KMB%]?)$/;
+const moStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function moParse(t) {
+  const m = MO_RE.exec(String(t).trim()); if (!m) return null;
+  const mult = { K: 1e3, M: 1e6, B: 1e9 }[m[5].trim()] || 1, neg = m[2] && m[2] !== '+';
+  return { v: (neg ? -1 : 1) * Number(m[3].replace(/,/g, '') + (m[4] || '')) * mult, pre: m[1] || '', plus: m[2] === '+', neg: neg ? m[2] : '\u2212', dec: m[4] ? m[4].length - 1 : 0, suf: m[5], mult };
+}
+function moFmt(v, f) {
+  // 8.65M on its way to 9M passes 8.83M: a shortened number keeps three figures while it moves
+  const n = Math.abs(v) / f.mult, dec = f.mult > 1 ? Math.max(0, 3 - String(Math.floor(n)).length) : f.dec;
+  return f.pre + (v < 0 ? f.neg : f.plus ? '+' : '') + n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + f.suf;
+}
+function moKey(el) { const c = el.closest('.pg-card, .tb-fig'); if (!c) return null; const l = c.id ? null : c.querySelector('.sv-l, i'); return (c.id || (l ? l.textContent.trim() : '')) + '|' + (el.className.replace(/\s*mo-(up|down)/g, '') || el.tagName); }
+function moScan() {
+  const k = typeof lvKey === 'function' ? lvKey() : charKey(), fresh = k !== MO.key;
+  if (fresh) { MO.key = k; MO.seen.clear(); MO.anim.clear(); }
+  document.querySelectorAll(MO_SEL).forEach((el) => {
+    const key = moKey(el); if (!key || el.childElementCount) return;
+    const txt = el.textContent, a = MO.anim.get(key);
+    if (a && (txt === a.shown || txt === a.text)) return;   // our own frame, or the page drew the same number again
+    const f = moParse(txt), was = a ? a.at : MO.seen.get(key);
+    if (!f) { MO.seen.delete(key); MO.anim.delete(key); return; }
+    MO.seen.set(key, f.v);
+    if (was == null || fresh || moStill() || !el.checkVisibility() || Math.abs(f.v - was) <= Math.abs(was) * 0.0005) { MO.anim.delete(key); return; }
+    // straight back to where it was, before the new number is ever painted
+    const an = { from: was, at: was, to: f.v, f, text: txt, shown: moFmt(was, f), t0: performance.now(), cls: f.v > was ? 'mo-up' : 'mo-down' };
+    MO.anim.set(key, an); el.textContent = an.shown;
+  });
+  if (MO.anim.size && !MO.tick) MO.tick = requestAnimationFrame(moTick);
+}
+function moTick(now) {
+  MO.tick = 0;
+  const els = new Map(); document.querySelectorAll(MO_SEL).forEach((el) => { const key = moKey(el); if (key) els.set(key, el); });
+  MO.anim.forEach((a, key) => {
+    const el = els.get(key); if (!el || el.childElementCount) { MO.anim.delete(key); return; }
+    const p = Math.min(1, (now - a.t0) / 620), e = 1 - Math.pow(1 - p, 3);
+    a.at = a.from + (a.to - a.from) * e; a.shown = p < 1 ? moFmt(a.at, a.f) : a.text;
+    if (!el.classList.contains(a.cls)) { el.classList.remove('mo-up', 'mo-down'); void el.offsetWidth; el.classList.add(a.cls); }
+    if (el.textContent !== a.shown) el.textContent = a.shown;
+    if (p >= 1) MO.anim.delete(key);
+  });
+  if (MO.anim.size) MO.tick = requestAnimationFrame(moTick);
+}
+document.querySelectorAll('#view-char').forEach((v) => new MutationObserver(moScan).observe(v, { subtree: true, childList: true, characterData: true }));
+
+// Done: the ring fills and the step folds away before the lists are drawn again. The button's own click runs after that, unchanged.
+document.addEventListener('click', (ev) => {
+  const b = ev.target && ev.target.closest ? ev.target.closest('.nj-donebtn') : null;
+  if (!b || b.disabled || moStill() || b.textContent.trim() !== 'Done') return;
+  if (b.dataset.mo === 'go') { delete b.dataset.mo; return; }
+  const card = b.closest('.upc'); if (!card) return;
+  ev.stopImmediatePropagation(); ev.preventDefault();
+  if (b.dataset.mo) return;
+  b.dataset.mo = 'tick'; b.classList.add('mo-ticked');
+  const fold = !!card.closest('.nj-nextlist') || (typeof hideDone === 'function' && hideDone());
+  if (fold) { card.style.height = card.offsetHeight + 'px'; void card.offsetHeight; card.classList.add('mo-fold'); card.style.height = '0px'; }
+  setTimeout(() => { b.dataset.mo = 'go'; b.classList.remove('mo-ticked'); b.click(); b.classList.add('mo-ticked'); }, fold ? 400 : 260);
+  // if the save fails the list is not drawn again: put the step back
+  setTimeout(() => { if (card.isConnected) { card.classList.remove('mo-fold'); card.style.height = ''; b.classList.remove('mo-ticked'); delete b.dataset.mo; b.disabled = false; } }, 4000);
+}, true);

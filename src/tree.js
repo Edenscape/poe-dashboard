@@ -320,6 +320,7 @@ function tmSync() {
 }
 function tmGoTo(id, asc) {
   TM.show = 'all'; TM.view = asc ? 'asc' : 'tree'; TM.cmd = 'goto'; TM.goto = id;
+  TM.trace = TM.traceNext ? { ids: TM.traceNext, t0: performance.now() + 460 } : null; TM.traceNext = null;   // the route waits for the flight to land
   tmSync();
   tmDraw(); dash.draw('tm_find_msg');
   const sec = document.getElementById('sec-treemap');
@@ -327,7 +328,7 @@ function tmGoTo(id, asc) {
 }
 document.querySelectorAll('[data-tmplan]').forEach((b) => {
   b.addEventListener('click', () => {
-    TM.plan = ['rec', 'try'].indexOf(b.dataset.tmplan) >= 0 ? b.dataset.tmplan : 'cur';
+    TM.plan = ['rec', 'try'].indexOf(b.dataset.tmplan) >= 0 ? b.dataset.tmplan : 'cur'; TM.trace = null;
     tmSync();
     tmDraw(); dash.draw('tm_plan_msg'); dash.draw('tree_picks'); dash.draw('tm_find_msg');
     dash.draw('try_treemsg');

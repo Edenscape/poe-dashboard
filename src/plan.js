@@ -527,7 +527,7 @@ dash.draw('glance_att', (el) => {
     b.addEventListener('click', () => (step ? goStep(step) : selectTab(tab || 'health')));
     el.append(b);
   };
-  ck.filter((c) => c.status === 'warn' || c.status === 'bad').forEach((c) => {
+  ck.filter((c) => c.status === 'warn' || c.status === 'bad').sort((a, b) => (b.status === 'bad') - (a.status === 'bad')).forEach((c) => {
     const v = c.value == null ? null : make('span', 'nj-chip-v');
     if (!v) { chip(c.status === 'bad' ? 'nj-chip-bad' : 'nj-chip-warn', ATT_SHORT[c.check] || c.check, null, c.note || '', /quest/i.test(c.check) ? 'config' : 'health'); return; }
     const n = make('b', null, (typeof c.value === 'number' ? fmtInt(c.value) : String(c.value ?? '\u2014')) + (c.unit || ''));

@@ -343,6 +343,8 @@ dash.draw('num', (el) => {
 // starts to recommend differently: every analysis made before it says so at the top.
 const ADVICE = { at: '2026-12-25T01:46:00Z', what: 'it now builds a damage, a balanced and a survival plan to choose from' };
 const adviceOld = (at) => !!at && String(at) < ADVICE.at;
+// Shown as "Out of date" on the Analysed line with a dot on Analyse; a tap on it opens this sentence (27 Dec 2026: it was a box across every tab).
+let staleOpen = false, staleWhy = '';
 dash.draw('stale', (el) => {
   const r = rowsOf('c_run');
   const h = r && r[0] ? (Date.now() - new Date(r[0].snapshot_at).getTime()) / 36e5 : 0, M = typeof metaRow === 'function' ? metaRow() : null;
@@ -355,7 +357,10 @@ dash.draw('stale', (el) => {
   if (h > STALE_HOURS) why.push('it is ' + ageText(r[0].snapshot_at).replace(' ago', '') + ' old');
   const on = why.length > 0 && !(M && (M.status === 'requested' || M.status === 'running'));
   el.textContent = !on ? '' : 'Out of date: ' + (why.length < 2 ? why[0] : why.slice(0, -1).join('; ') + '; and ' + why[why.length - 1]) + '. Treat the upgrades as a guide until you ' + (M && !M.code_changed && h > STALE_HOURS ? 'paste your current code with Update code and ' : '') + 'press Analyse.';
-  el.classList.toggle('pg-on', on);
+  staleWhy = el.textContent;
+  el.classList.toggle('pg-on', on && staleOpen);
+  document.querySelectorAll('#view-char').forEach((v) => v.classList.toggle('is-stale', on));
+  dash.draw('code_status');
 });
 
 dash.draw('err', (el) => {
@@ -673,6 +678,9 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
   };
   const sel = () => vis.find((x) => x.key === st.selKey) || vis[0];
 
+  // the gear picture fills the badge of the three biggest open gains only, so the eye lands on them (27 Dec 2026: every badge was green)
+  let cut3 = null;
+  const gainCut = () => { if (cut3 == null) { const g = vis.map((x) => slotBest(x.slot, up)).filter(Boolean).map((x) => x.g).sort((a, b) => b - a); cut3 = g.length ? g[Math.min(2, g.length - 1)] : 0; } return cut3; };
   const mkTile = (it, place, cls) => {
     const b = make('button', 'nj-tile nj-rar-' + it.rarity + (it.priority === 'High' ? ' nj-up' : '') + (it.corrupted ? ' nj-corr' : '') + (it.key === st.selKey ? ' sel' : '') + (cls ? ' ' + cls : ''));
     b.type = 'button';
@@ -684,7 +692,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     if (pic) { b.classList.add('nj-hasart'); const el = artEl(pic, () => { if (el.isConnected) { el.replaceWith(outline()); b.classList.remove('nj-hasart'); } }); b.append(el); }
     else b.append(outline());
     if (it.priority === 'High') b.append(make('span', 'nj-dot'));
-    if (typeof slotBest === 'function') { const sb = slotBest(it.slot, up); if (sb) { const t = make('span', 'nj-tgain ' + (sb.g >= 10 ? 'hi' : sb.g >= 4 ? 'mid' : 'lo'), '+' + (sb.g < 10 ? sb.g.toFixed(1) : Math.round(sb.g)) + '%'); t.title = 'Best open upgrade: #' + sb.u.rank + ' ' + sb.u.upgrade; b.append(t); b.title = it.name + ' \u2014 best open upgrade +' + sb.g.toFixed(1) + '%'; } }
+    if (typeof slotBest === 'function') { const sb = slotBest(it.slot, up); if (sb) { const t = make('span', 'nj-tgain ' + (sb.g >= gainCut() ? 'hi' : 'lo'), '+' + (sb.g < 10 ? sb.g.toFixed(1) : Math.round(sb.g)) + '%'); t.title = 'Best open upgrade: #' + sb.u.rank + ' ' + sb.u.upgrade; b.append(t); b.title = it.name + ' \u2014 best open upgrade +' + sb.g.toFixed(1) + '%'; } }
     b.addEventListener('mouseenter', () => showDetail(it));
     b.addEventListener('focus', () => showDetail(it));
     b.addEventListener('mouseleave', () => showDetail(sel()));

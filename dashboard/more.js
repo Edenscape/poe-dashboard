@@ -716,7 +716,7 @@ h.append(sy(full ? (tree ? 'tree' : 'swords') : 'up'), title); s.append(h, b); i
 function svShow(a, d) {   // to the passive on the map
 
 const ids = d.nodes && d.nodes.add || []; if (!ids.length) return;
-const b = make('button', 'pg-btn upc-link'); b.type = 'button'; b.append(sy('tree'), 'Show me'); b.addEventListener('click', () => { if (svOn() !== 'tree') selectTab('tree'); tmGoTo(Number(ids[ids.length - 1]), false); }); a.append(b);
+const b = make('button', 'pg-btn upc-link'); b.type = 'button'; b.append(sy('tree'), 'Show me'); b.addEventListener('click', () => { if (svOn() !== 'tree') selectTab('tree'); TM.traceNext = ids.map(Number); tmGoTo(Number(ids[ids.length - 1]), false); }); a.append(b);
 }
 dash.draw('sv_gear', (box) => svSide(box, false, 'What to change', 'Nothing here needs changing right now.'));
 dash.draw('sv_tree', (box) => svSide(box, true, 'Passives to change', 'No passives to change right now.', svShow));
@@ -1496,12 +1496,13 @@ const b = m.prep[k].box;
 m.vs[k].kmin = Math.min((w - 24) / (b.x1 - b.x0), (h - 24) / (b.y1 - b.y0)) * 0.85;
 });
 const v = m.vs[TM.view], P = m.prep[TM.view];
-const from = v.fitted && TM.cmd ? { cx: v.cx, cy: v.cy, k: v.k } : null;
+let from = v.fitted && TM.cmd ? { cx: v.cx, cy: v.cy, k: v.k } : null;
 if (TM.cmd) m.flying = null;
 if (!v.fitted || TM.cmd === 'fit') {
 const taken = P.list.filter((n) => n.taken);
 tmFit(m, taken.length ? taken : P.list, w > 600 ? 56 : 34, TM.view === 'asc' ? 0.35 : 0.2);
 v.fitted = true;
+if (!from && TM.cmd === 'goto') from = { cx: v.cx, cy: v.cy, k: v.k };   // Show me from another tab: start from the whole build, then fly in
 }
 if (TM.cmd === 'all') tmFit(m, P.list, 12);
 else if (TM.cmd === 'in') m.zoomAt(w / 2, h / 2, 1.5);
@@ -1541,6 +1542,19 @@ ctx.lineWidth = Math.max(2, Math.min(3.5, q * 0.16)); ctx.beginPath(); ctx.arc(n
 if (key) { ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(n.sx, n.sy, q + 4.5, 0, 6.2832); ctx.stroke(); }
 n.pr = q + (key ? 5 : 1); return true;
 }
+function tmTrace(P) {
+const T = TM.trace; if (!T || TM.view !== 'tree') return null;
+if (T.P === P) return T;
+const ids = new Set(T.ids), adj = new Map(), node = new Map(), dep = new Map(), segs = [], keys = new Set();
+P.edges.forEach((e) => [0, 1].forEach((i) => { const n = e[i]; if (!ids.has(n.id)) return; node.set(n.id, n); if (!adj.has(n.id)) adj.set(n.id, []); adj.get(n.id).push(e[1 - i]); }));
+let front = [];
+node.forEach((n, id) => { const o = adj.get(id).find((x) => !ids.has(x.id) && x.taken && x.taken !== 'drop'); if (o) { dep.set(id, 1); front.push(id); segs.push([o, n, 0]); } });
+while (front.length) { const nx = []; front.forEach((id) => adj.get(id).forEach((o) => { if (!ids.has(o.id) || dep.has(o.id)) return; dep.set(o.id, dep.get(id) + 1); nx.push(o.id); segs.push([node.get(id), o, dep.get(id)]); })); front = nx; }
+node.forEach((n, id) => { if (dep.has(id)) return; dep.set(id, 0); adj.get(id).forEach((o) => { if (ids.has(o.id) && !keys.has(o.id + '-' + id)) { keys.add(id + '-' + o.id); segs.push([n, o, -1]); } }); });
+segs.forEach((s) => { keys.add(s[0].id + '-' + s[1].id); keys.add(s[1].id + '-' + s[0].id); });
+T.P = P; T.segs = segs; T.dep = dep; T.keys = keys; T.n = Math.max(1, ...segs.map((s) => s[2] + 1)); T.ms = Math.min(1300, 240 + 190 * T.n);
+return T;
+}
 function tmPaint(m) {
 if (!m.prep || !m.w) return;
 const ctx = m.ctx; if (!ctx) return;
@@ -1559,10 +1573,11 @@ if (n.vis) vis.push(n);
 m.vis = vis;
 ctx.lineWidth = 1; ctx.strokeStyle = '#2f2e2c'; ctx.beginPath();
 const colored = { core: [], set1: [], set2: [], set3: [], add: [], drop: [] };
+const T = tmTrace(P), tq = !T ? 0 : window.matchMedia('(prefers-reduced-motion: reduce)').matches ? T.n : Math.max(0, (performance.now() - T.t0) / T.ms) * T.n, tracing = T && tq < T.n;
 P.edges.forEach((e) => {
 const a = e[0], b = e[1];
 if (!a.vis && !b.vis && ((a.sx < 0 && b.sx < 0) || (a.sx > w && b.sx > w) || (a.sy < 0 && b.sy < 0) || (a.sy > h && b.sy > h))) return;
-if (a.taken && b.taken && !tmFaded(a) && !tmFaded(b)) {
+if (a.taken && b.taken && !tmFaded(a) && !tmFaded(b) && !(tracing && T.keys.has(a.id + '-' + b.id))) {
 const g = a.taken === 'add' || b.taken === 'add' ? 'add' : a.taken === 'drop' || b.taken === 'drop' ? 'drop' : a.taken === 'core' ? b.taken : a.taken;
 colored[g].push(e);
 return;
@@ -1596,7 +1611,7 @@ const mine = vis.filter((n) => n.taken && !tmFaded(n));
 ['core', 'set1', 'set2', 'set3', 'drop', 'add'].forEach((g) => {
 ctx.fillStyle = TM_COL[g]; ctx.strokeStyle = TM_COL[g]; ctx.globalAlpha = dim(g);
 mine.forEach((n) => {
-if (n.taken !== g) return;
+if (n.taken !== g || (tracing && g === 'add' && T.dep.get(n.id) > tq)) return;
 const r = tmRad(n, k) + (isRec && dim(g) === 1 ? 2.6 : 1.6);
 if (n.kind === 'Keystone') {
 if (tmIcon(ctx, n, r)) return;
@@ -1615,6 +1630,13 @@ if (n.kind === 'Notable') { ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(n.sx, 
 });
 });
 ctx.globalAlpha = 1;
+if (T && T.segs.length) {
+ctx.strokeStyle = ctx.fillStyle = TM_COL.add; ctx.lineWidth = wide + 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+T.segs.forEach(([a, b, d]) => { const f = Math.max(0, Math.min(1, tq - d)); if (f > 0) { ctx.moveTo(a.sx, a.sy); ctx.lineTo(a.sx + (b.sx - a.sx) * f, a.sy + (b.sy - a.sy) * f); } });
+ctx.stroke();
+T.segs.forEach(([a, b, d]) => { [a, b].forEach((n) => { if (T.dep.has(n.id) && n.taken !== 'add' && T.dep.get(n.id) <= tq) { ctx.beginPath(); ctx.arc(n.sx, n.sy, tmRad(n, k) + 2.2, 0, 6.2832); ctx.fill(); } }); });
+if (tracing) m.schedule();
+}
 const hits = words.length ? vis.filter((n) => words.every((t) => n.hay.includes(t))) : [];
 if (hits.length) {
 ctx.strokeStyle = TM_HIT; ctx.lineWidth = 2;

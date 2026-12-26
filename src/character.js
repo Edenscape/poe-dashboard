@@ -2,7 +2,7 @@
 function setChar(id) {
   const cur = activeChar();
   if ((id || null) === cur) return;
-  GS.main.selKey = null; GS.main.wset = 1;
+  GS.main.selKey = null; GS.main.wset = 1; TM.trace = null; staleOpen = false;
   dash.setParams({ char: id || null });
 }
 function openChar(id) { if (id && (rowsOf('roster') || []).some((c) => c.id === id && !c.has_detail)) { openSaved(id); return; } rememberChar(id); setChar(id); const t = charSet(id || 'main').tab; selectTab(TAB_KEYS.indexOf(t) >= 0 ? t : 'overview'); showView('char'); if (typeof svReset === 'function') svReset(); }
@@ -159,6 +159,11 @@ dash.draw('code_status', (el) => {
   const what = [M.code_changed ? 'new code' : '', M.buffs_changed && !(typeof lvData === 'function' && lvData()) ? 'Spirit buffs switched on or off' : ''].filter(Boolean);
   if (M.status === 'running') { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Analysing now')); }
   else if (M.status === 'requested') { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Analysis requested: send the message in the Claude chat')); }
+  else if (staleWhy) {
+    const b = make('button', 'nj-ood', 'Out of date'); b.type = 'button'; b.title = staleWhy; b.setAttribute('aria-expanded', String(staleOpen)); b.setAttribute('aria-controls', 'stale');
+    b.addEventListener('click', () => { staleOpen = !staleOpen; dash.draw('stale'); });
+    el.append(make('span', 'nj-sep', ' \u00b7 '), b);
+  }
   else if (what.length) { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Changed since the analysis: ' + what.join(', '))); }
 });
 let showChatLink = false;
