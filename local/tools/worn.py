@@ -6,9 +6,11 @@ The crafting advisor blends it into its own wanted scores (DEMAND). The current 
 then the last one fills in, counting for less with every new build: together they always weigh as much as 100. Only mods seen on 5% of a kind and in 3 ascendancies are kept, and only kinds with 60 rare items (belts, shields and quivers are
 mostly uniques at the top, so those keep the written scores). The release build runs this. --check only prints. --prices puts it in
 local/data/cr_prices.json instead: the nightly job does, so the app gets it with the prices, without a new version.
-Early in a league the index has next to nothing for it (27 Dec 2026: 2 builds, 16 days in). local/data/worn_counts.json is then used
-instead when it is for the current league and has 100 builds: the same counts, read from this league's top characters by
-local/tools/read_worn.js in a browser. The index takes over again once it has 100 builds of the league itself."""
+Early in a league the index has next to nothing for it (27 Dec 2026: 2 builds, 16 days in). local/data/worn_counts.json then stands in
+for this league's builds: the same counts, read from the league's top characters by local/tools/read_worn.js in a browser, about 20
+characters a visit (the site allows no more). Each of them counts in full and last league's builds fill in up to a weight of 100, as
+above. The index takes over again once it has 100 builds of the league itself.
+--add <file> adds one visit's counts (what read_worn.js returned) to worn_counts.json and stops."""
 import base64, collections, gzip, html, json, os, re, sys, urllib.request, zlib
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); APP = os.path.join(ROOT, 'dashboard', 'craft_data.js')
 REL = 'https://github.com/lifan-builds/poe2brain/releases/download/build-index/'; POB = 'https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/dev/src/Data/Bases/'
@@ -20,11 +22,20 @@ for s in sorted((s for s in man['slices'] if s['mode'] == 'sc_trade'), key=lambd
     if s['league'] == man['default_league']: cur += len(b)
     if b: leagues.append('%s (%d)' % (s['league'], len(b)))
 def dec(c): c = c.strip().replace('-', '+').replace('_', '/'); return zlib.decompress(base64.b64decode(c + '=' * (-len(c) % 4))).decode('utf-8', 'replace')
-COUNTS = None
-try:
-    c = json.load(open(os.path.join(ROOT, 'local', 'data', 'worn_counts.json'), encoding='utf-8'))
-    if c.get('league') == man['default_league'] and c.get('builds', 0) >= 100 and cur < 100: COUNTS = c
-except (OSError, ValueError): pass
+COUNTS = None; CP = os.path.join(ROOT, 'local', 'data', 'worn_counts.json')
+try: have = json.load(open(CP, encoding='utf-8'))
+except (OSError, ValueError): have = None
+if '--add' in sys.argv:
+    v = json.load(open(sys.argv[sys.argv.index('--add') + 1], encoding='utf-8'))
+    if v.get('league') != man['default_league'] or not v.get('builds'): sys.exit('that visit is not for %s, or read nothing' % man['default_league'])
+    if not have or have.get('league') != v['league']: have = {'league': v['league'], 'asc': v['asc'], 'builds': 0, 'visits': 0, 'next': [0, 0], 'count': {}, 'share': {}}
+    if have['asc'] != v['asc'] or have['next'] != v['start']: sys.exit('that visit does not carry on from where the saved counts stop (%s)' % have['next'])
+    for k, n in v['count'].items():
+        have['count'][k] = have['count'].get(k, 0) + n; S = have['share'].setdefault(k, {})
+        for m, (c, mask) in v['share'].get(k, {}).items(): o = S.get(m, [0, 0]); S[m] = [o[0] + c, o[1] | mask]
+    have.update(builds=have['builds'] + v['builds'], visits=have['visits'] + 1, next=v['next'], at=v['at'])
+    json.dump(have, open(CP, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print('worn_counts.json:', have['builds'], 'builds in', have['visits'], 'visits; next visit starts at', have['next']); sys.exit(0)
+if have and have.get('league') == man['default_league'] and have.get('builds', 0) > cur and cur < 100: COUNTS = have
 TYPE = {}
 for f in ('axe', 'bow', 'claw', 'crossbow', 'dagger', 'flail', 'focus', 'mace', 'sceptre', 'spear', 'staff', 'sword', 'talisman', 'wand', 'buckler', 'quiver'):
     for n, t in re.findall(r'name = "([^"]+)",\s*type = "([^"]+)"', get(POB + f + '.lua').decode()): TYPE[n] = t
@@ -33,14 +44,15 @@ WK = {'Focus': 'caster', 'Wand': 'caster', 'Sceptre': 'caster', 'Staff': 'caster
 norm = lambda l: re.sub(r'\s+', ' ', re.sub(r'[()\d.+%-]+', ' ', re.sub(r'\{[^}]*\}', '', l).lower())).strip()   # as wantTxt in craft_app.js
 old = max(0, 100 - cur) / max(1, len(builds) - cur)   # what a build from last league counts for
 count, eff, sq, share, asc = collections.Counter(), collections.Counter(), collections.Counter(), collections.defaultdict(collections.Counter), collections.defaultdict(set)
-if COUNTS:   # read from the league itself: every build counts in full, and the index is not used at all
-    builds = [None] * COUNTS['builds']; cur = COUNTS['builds']; leagues = ['%s (%d)' % (COUNTS['league'], cur)]; man['updated_at'] = COUNTS['at']
+if COUNTS:   # this league's builds, read from the league itself: each counts in full. The index's few builds of it are left out (they may be the same characters)
+    builds = [b for b in builds if not b['now']]; cur = COUNTS['builds']; old = max(0, 100 - cur) / max(1, len(builds))
+    leagues = ['%s (%d)' % (COUNTS['league'], cur)] + [l for l in leagues if not l.startswith(COUNTS['league'] + ' (')]; man['updated_at'] = COUNTS['at']
     for k0, n in COUNTS['count'].items():   # a weapon comes by its base name ("w:Attuned Wand"): its kind is worked out here
         k = (WK.get(TYPE[k0[2:]], 'attack') if k0[2:] in TYPE else None) if k0.startswith('w:') else k0
         if not k: continue
         count[k] += n; eff[k] += n; sq[k] += n
-        for m, (c, mask) in COUNTS['share'].get(k0, {}).items(): share[k][m] += c; asc[k, m] |= {i for i in range(len(COUNTS['asc'])) if mask >> i & 1}
-for b in ([] if COUNTS else builds):
+        for m, (c, mask) in COUNTS['share'].get(k0, {}).items(): share[k][m] += c; asc[k, m] |= {COUNTS['asc'][i] for i in range(len(COUNTS['asc'])) if mask >> i & 1}
+for b in builds:
     w = 1 if b['now'] else min(1, old); x = dec(b['pob_code']); items = {i: html.unescape(t) for i, t in re.findall(r'<Item id="(\d+)"[^>]*>(.*?)</Item>', x, re.S)}; worn = []
     act = re.search(r'<Items [^>]*activeItemSet="(\d+)"', x); s = re.search(r'<ItemSet [^>]*id="%s"[^>]*>(.*?)</ItemSet>' % (act[1] if act else 1), x, re.S)
     for t in re.findall(r'<Slot [^>]*>', s[1] if s else ''):
@@ -66,11 +78,11 @@ for k in share:   # the three elements are worth the same: one build's gap is an
         for x in n:
             if m: share[k][x] = m; asc[k, x] |= set().union(*(asc[k, y] for y in n))
 out = {k: {m: round(100 * c / eff[k]) for m, c in share[k].most_common() if c >= .05 * eff[k] and len(asc[k, m]) >= 3} for k in sorted(count) if count[k] >= 60}
-head = {'from': ' and '.join(leagues), 'builds': len(builds), 'cur': cur, 'at': man['updated_at'][:10], 'n': {k: count[k] for k in out}, 'eff': {k: round(eff[k] ** 2 / sq[k]) for k in out}}   # eff: how many equal items this is worth as evidence
+head = {'from': ' and '.join(leagues), 'builds': len(builds) + (cur if COUNTS else 0), 'cur': cur, 'at': man['updated_at'][:10], 'n': {k: count[k] for k in out}, 'eff': {k: round(eff[k] ** 2 / sq[k]) for k in out}}   # eff: how many equal items this is worth as evidence
 line = '    const WORN = ' + json.dumps({**head, 'share': out}, ensure_ascii=False, separators=(',', ':')) + ';'
 print(head, sum(map(len, out.values())), 'mods', len(line), 'bytes')
 if '--check' in sys.argv: sys.exit(0)
-if len(builds) < 100 or len(out) < 6: sys.exit('too few builds: kept the committed copy')
+if head['builds'] < 100 or len(out) < 6: sys.exit('too few builds: kept the committed copy')
 if '--prices' in sys.argv:
     p = os.path.join(ROOT, 'local', 'data', 'cr_prices.json'); d = json.load(open(p, encoding='utf-8')); d['worn'] = {**head, 'share': out}
     json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); sys.exit(0)

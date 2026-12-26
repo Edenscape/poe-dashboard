@@ -13,9 +13,10 @@ Last updated: 27 Dec 2026, with the commit after a61cbda (How to play it).
 ## In progress
 Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
 every two minutes. Repeated refusals turn into an hour-long one. Never run them in the same hour.
-- **Good mods from this league.** `local/tools/read_worn.js` got 23 builds in two tries and was stopped; nothing was written
-  (`worn.py` needs 100). It cannot do 108 reads in one visit. Next step: keep its counts between visits, or let `worn.py`
-  blend a smaller count with last league's. Until then the page uses last league's mods and says so.
+- **Good mods from this league.** Blended: `local/data/worn_counts.json` holds 18 builds of this league (visit 1, the first five
+  ascendancies in A to Z order, so casters weigh heavy for now), each counted in full, with last league filling in to a weight of 100
+  (`worn.py`). To add a visit: `local/tools/read_worn.js` with START set to `next` from that file, then `worn.py --add`,
+  `worn.py`, `worn.py --prices`, publish. About five more visits, 45 minutes or more apart. Not tested: a second visit's merge.
 - **More test builds and top players' passives.** A bow build and an energy shield build through the full analysis, then
   passives for Deadeye and Lich into `local/data/top_builds.json` (about 60 reads).
 

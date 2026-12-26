@@ -2,24 +2,25 @@
 // poe2brain's published build index is what local/tools/worn.py normally reads, but early in a league it has almost nothing for
 // the new league (27 Dec 2026: 2 builds), so the good mods came from the league before. This reads the league itself, the way
 // read_top_builds.js does: in a browser, on poe.ninja's own page.
-// Open https://poe.ninja/poe2/builds/<league> in a browser and run this in the page. It opens each ascendancy's list in a hidden frame,
-// takes its first PER characters, reads each one's Path of Building code from the page's own code link, one at a time with a pause,
-// and counts the mods on their rare items in the page: no code or character leaves the page, only the counts.
-// NOT YET RUN TO THE END. What the site allows, measured 27 Dec 2026: about 20 code reads, then 429 with retry-after 120 to 300 seconds,
-// and after a 5.5 minute wait only 3 more at one every 10 seconds. So roughly 20 at once and then one every two minutes: 108 reads
-// would take about three hours. Hitting the limit again and again made it an hour-long refusal. Before running this again, make it
-// keep its counts between runs (20 builds a visit), or have worn.py blend a smaller count with last league's.
-// It returns at once; window.__W.done turns true when it has finished (about 4 minutes). Then save JSON.stringify(__W.out) as
-// local/data/worn_counts.json and run local/tools/worn.py. Weapons are counted by base name; worn.py sorts them into kinds.
+// The site allows about 20 build-code reads, then refuses (429) and gives back roughly one read every two minutes; repeated
+// refusals turn into an hour-long one (measured 27 Dec 2026). So one visit reads MAX characters and stops at the first refusal,
+// and the visits add up: four characters of each ascendancy, 108 in all, about six visits at least 45 minutes apart.
+// A visit: open https://poe.ninja/poe2/builds/<league>, set START below to "next" from local/data/worn_counts.json, run this in
+// the page, wait until __W.done (about a minute), save JSON.stringify(__W.out) to a file, then
+//   python3 local/tools/worn.py --add <file>     adds the visit to worn_counts.json
+//   python3 local/tools/worn.py                  writes the good mods (and --prices for the nightly copy)
+// It opens an ascendancy's list in a hidden frame and reads each character's Path of Building code from the page's own code
+// link, one every 3 seconds, and counts the mods on their rare items in the page: only the counts leave it.
 (() => {
-  const LEAGUE = 'conquerorsofwraeclast', OVER = 'conquerors-of-wraeclast', NAME = 'Conquerors of Wraeclast', PER = 4,   // 27 ascendancies x 4 = 108 builds: worn.py needs 100
-  wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  // START: where the last visit stopped ("next" in local/data/worn_counts.json; [0, 0] the first time). MAX: reads this visit.
+  const START = [0, 0], MAX = 18;
+  const LEAGUE = 'conquerorsofwraeclast', OVER = 'conquerors-of-wraeclast', NAME = 'Conquerors of Wraeclast', PER = 4, wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const ASC = ["Abyssal Lich", "Acolyte of Chayula", "Amazon", "Assassin", "Blood Mage", "Chronomancer", "Deadeye", "Disciple of Varashta", "Gemling Legionnaire", "Infernalist", "Infiltrator", "Invoker", "Knight", "Lich", "Martial Artist", "Master at Arms", "Oracle", "Pathfinder", "Ritualist", "Shaman", "Smith of Kitava", "Spirit Walker", "Stormweaver", "Tactician", "Titan", "Warbringer", "Witchhunter"];
   const KIND = { Ring: 'ring', Amulet: 'amulet', Belt: 'belt', Gloves: 'gloves', Boots: 'boots', Helmet: 'helmet', 'Body Armour': 'body', Jewel: 'jewel' };
   const norm = (l) => l.replace(/\{[^}]*\}/g, '').toLowerCase().replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim();   // as norm in worn.py
   const ta = document.createElement('textarea'), un = (s) => { ta.innerHTML = s; return ta.value; };
   async function dec(code) { const b = code.trim().replace(/-/g, '+').replace(/_/g, '/'), bin = atob(b + '='.repeat((4 - b.length % 4) % 4)), u = Uint8Array.from(bin, (c) => c.charCodeAt(0)); return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).text(); }
-  const W = window.__W = { done: false, lists: {}, builds: 0, tried: 0, fail: 0, err: [], count: {}, share: {}, out: null };
+  const W = window.__W = { done: false, builds: 0, tried: 0, err: [], count: {}, share: {}, next: START.slice(), out: null };
   async function links(asc) {
     const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:0;top:0;width:1300px;height:900px;opacity:0.01;pointer-events:none;z-index:-1';
     f.src = '/poe2/builds/' + LEAGUE + '?class=' + encodeURIComponent(asc); document.body.append(f);
@@ -45,24 +46,22 @@
     }
   }
   (async () => {
-    for (let ai = 0; ai < ASC.length; ai++) {
-      try {
-        const L = await links(ASC[ai]); W.lists[ASC[ai]] = L.length;
-        for (const l of L) {
-          const m = l.match(/character\/([^/]+)\/([^/]+)$/); if (!m) continue; W.tried++;
-          try {
-            const r = await fetch('/poe2/pob/raw/overview/code?overview=' + OVER + '&type=exp&account=' + m[1] + '&name=' + m[2]);
-            if (!r.ok) { W.fail++; if (r.status === 429 || r.status === 403) { W.err.push(ASC[ai] + ' ' + r.status); await wait(8000); } continue; }
-            take(await dec(await r.text()), ai); W.builds++;
-          } catch (e) { W.fail++; }
-          await wait(3000);   // slow on purpose: the code link is rate limited
-        }
-      } catch (e) { W.err.push(ASC[ai] + ': ' + (e && e.message)); }
-      if (W.err.length > 2) break;   // the site is refusing: stop asking
+    out: for (let ai = START[0]; ai < ASC.length; ai++) {
+      let L = []; try { L = await links(ASC[ai]); } catch (e) { W.err.push(ASC[ai] + ': ' + (e && e.message)); }
+      for (let o = ai === START[0] ? START[1] : 0; o < L.length; o++) {
+        if (W.tried >= MAX) { W.next = [ai, o]; break out; }
+        const m = L[o].match(/character\/([^/]+)\/([^/]+)$/); W.next = [ai, o + 1]; if (!m) continue; W.tried++;
+        try {
+          const r = await fetch('/poe2/pob/raw/overview/code?overview=' + OVER + '&type=exp&account=' + m[1] + '&name=' + m[2]);
+          if (r.status === 429 || r.status === 403) { W.err.push(ASC[ai] + ' ' + r.status + ', retry after ' + r.headers.get('retry-after')); W.next = [ai, o]; break out; }   // refused: stop at once, this one is read next visit
+          if (r.ok) { take(await dec(await r.text()), ai); W.builds++; }
+        } catch (e) { /* a character that cannot be read is skipped */ }
+        await wait(3000);
+      }
+      W.next = [ai + 1, 0];
     }
-    // what leaves the page: counts only. A mod is kept when 2% of its kind wears it (worn.py keeps 5%, after it evens out the three elements)
-    const share = {}; for (const k in W.share) { share[k] = {}; for (const m in W.share[k]) if (k.slice(0, 2) === 'w:' || W.share[k][m][0] >= Math.max(2, 0.02 * W.count[k])) share[k][m] = W.share[k][m]; }
-    W.out = { league: NAME, at: new Date().toISOString().slice(0, 10), builds: W.builds, tried: W.tried, asc: ASC, count: W.count, share }; W.done = true;
+    // what leaves the page: counts only, no character and no code
+    W.out = { league: NAME, at: new Date().toISOString().slice(0, 10), builds: W.builds, asc: ASC, start: START, next: W.next, count: W.count, share: W.share }; W.done = true;
   })();
   return 'started';
 })()
