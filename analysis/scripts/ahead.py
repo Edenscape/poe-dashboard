@@ -17,7 +17,7 @@ Once it is ready it goes on in the background with the part of the what-ifs and 
 import argparse, base64, glob, json, os, re, subprocess, sys, threading, time, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
 sys.path.insert(0, HERE)
-import timelog
+import cores, timelog
 from main_skill import candidates
 ap = argparse.ArgumentParser()
 ap.add_argument('--setup'); ap.add_argument('--request'); ap.add_argument('--wait'); ap.add_argument('--max', type=int, default=540)
@@ -109,7 +109,7 @@ def main():
     global RUN, AUTO
     if A.request:
         R = load(A.request) or {}; RUN = os.path.join(W, 'runs', R['id'])
-        timelog.start(RUN, '%s, %s analysis, app %s%s' % (R.get('name') or R['id'], R.get('mode') or 'full', R.get('dashboard_version') or '?', ', by the app' if R.get('by') == 'app' else ''), T0)
+        timelog.start(RUN, '%s, %s analysis, app %s%s, %d threads' % (R.get('name') or R['id'], R.get('mode') or 'full', R.get('dashboard_version') or '?', ', by the app' if R.get('by') == 'app' else '', os.cpu_count() or 0), T0)
         AUTO = R.get('by') == 'app'; progress('Getting ready', 1)
     try: e = last(run('Getting the tools ready', ['engine.py', '--work', W], ok=(0, 1)))
     except Stop: raise
@@ -194,8 +194,8 @@ def main():
     k = {'digest': os.path.join(M, 'digest.txt'), 'modules': {x: s.get(x) for x in ('sections', 'workers', 'seconds', 'failed')}, 'ran_modules': len(s.get('ran') or []), 'reused': len(s.get('reused') or []), 'budget_div': R.get('budget_div')}
     watch['mods'] = None
     lp = prices('lineage_prices', D); k['uniq_prices'] = prices('uniq_prices', D)
-    if os.path.exists(lp) and R.get('budget_div'):
-        try: open(os.path.join(M, 'lineage.txt'), 'w', encoding='utf-8').write(run('Measuring', ['lineage.py', '--mods', M, '--prices', lp, '--budget', str(R['budget_div']), '--poe2', P])); k['lineage'] = os.path.join(M, 'lineage.txt')
+    if os.path.exists(lp) and R.get('budget_div'):   # without Claude, trade links wait until it is known which gems are in the result (autoplan.py): each one is a search on the trade site
+        try: open(os.path.join(M, 'lineage.txt'), 'w', encoding='utf-8').write(run('Measuring', ['lineage.py', '--mods', M, '--prices', lp, '--budget', str(R['budget_div'])] + ([] if AUTO else ['--poe2', P]))); k['lineage'] = os.path.join(M, 'lineage.txt')
         except Stop as x: k['lineage'] = str(x)[:300]
     save(**k)
     return P, py, os.path.join(B, 'build.xml'), T, group, cf, code, opt, D
@@ -209,7 +209,7 @@ def behind(P, py, xml, T, group, cf, code, opt, D):
             except OSError: pass
             time.sleep(4)
     threading.Thread(target=tick, daemon=True).start(); t = time.time(); ok = []
-    n = max(2, min(3, (os.cpu_count() or 2) - 1)); env = dict(os.environ, POE2_MEMO=D); none = os.path.join(D, 'behind_plan.json'); open(none, 'w').write('{"rows": [], "steps": [], "alone": []}')
+    n = cores.side(); env = dict(os.environ, POE2_MEMO=D); none = os.path.join(D, 'behind_plan.json'); open(none, 'w').write('{"rows": [], "steps": [], "alone": []}')
     par = lambda pre, script: [py, '-X', 'utf8', os.path.join(HERE, 'par_run.py'), str(n), '1400', pre, group, os.path.join(HERE, script)]
     try:
         for name, c in (('what-ifs', par('wif=' + xml, 'whatif.py') + ['--poe2', os.path.dirname(os.path.dirname(os.path.dirname(P))), '--slot', 'wif', '--build', xml, '--configopts', opt, '--config-json', '@' + cf, '--code-file', code]),

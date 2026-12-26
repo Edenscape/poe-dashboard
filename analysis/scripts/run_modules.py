@@ -22,13 +22,13 @@ per module, the build it measured (a hash of the build XML and the module's argu
  - A module outside the selected sections keeps its saved result, marked stale in the index when the build moved.
 <out_dir>/run_summary.json lists what ran, what was reused, what is stale, what was kept from other slots, failures and seconds per job.
 
-Environment: TREE (PoB's tree.json, from engine.py: lets the digest drop passives it cannot measure), SECTIONS, JOBS (workers; default: cores - 1, at most 4), FORCE=1, NO_RUNES=1 (set it when prep_build.py
+Environment: TREE (PoB's tree.json, from engine.py: lets the digest drop passives it cannot measure), SECTIONS, JOBS (workers; default: cores.py's answer for this computer), FORCE=1, NO_RUNES=1 (set it when prep_build.py
 removed socketed-rune lines: the rune solver then sees empty sockets and its picks are wrong)."""
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile, threading, time, html
 from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fresh import exe, fresh, load_path
-import timelog
+import timelog, cores
 if len(sys.argv) < 5: sys.exit(__doc__)
 T0 = time.time()
 P, X, O, G = exe(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4]
@@ -39,7 +39,7 @@ SEC = set(ALL) if not SEC or 'all' in SEC else set(SEC) | {'overview'}
 bad = SEC - set(ALL)
 if bad: sys.exit('unknown section(s): %s (use %s)' % (', '.join(sorted(bad)), ', '.join(ALL)))
 FORCE = os.environ.get('FORCE', '0') == '1'
-JOBS = int(os.environ.get('JOBS') or max(2, min(4, (os.cpu_count() or 2) - 1)))
+JOBS = int(os.environ.get('JOBS') or cores.workers())
 JOBS = max(1, JOBS)
 BASE_ENV = dict(os.environ, POE2BRAIN_NO_UPDATE_CHECK='1', POE2BRAIN_NO_AUTO_UPDATE='1')  # engine.py updates; no network per call
 

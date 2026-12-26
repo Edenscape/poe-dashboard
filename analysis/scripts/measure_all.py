@@ -21,7 +21,7 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from fresh import exe
-import timelog
+import cores, timelog
 from progress import read, write
 
 ap = argparse.ArgumentParser()
@@ -38,8 +38,7 @@ BASE = dict(os.environ, POE2_MEMO=D); T0 = time.time()
 if A.audit_keep: BASE['POE2BRAIN_AUDIT_KEEP'] = A.audit_keep
 cfg = ['--config-json', A.config_json] if A.config_json else []
 
-CORES = os.cpu_count() or 2
-PAR = A.par if A.par >= 0 else max(2, min(3, CORES - 1))   # in-process calls are far quicker even on 2 cores; 0: the plain scripts
+PAR = A.par if A.par >= 0 else cores.side()   # in-process calls are far quicker even on 2 cores; 0: the plain scripts
 def par(n, pre, script):  # par_run.py: one script's Path of Building calls spread over n processes of its own
     return [PY, '-X', 'utf8', os.path.join(HERE, 'par_run.py'), str(n), '1400', pre, str(A.group), os.path.join(HERE, script)]
 def via(script):  # stack_plan.py and node_value.py spend their time loading builds (par_run.py does not speed them up)

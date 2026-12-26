@@ -2,7 +2,7 @@
 """bench_worker.py: one Path of Building process that stays open and measures builds for bench.py.
 
 usage: <poe2brain python> bench_worker.py [--group 7]
-stdin: one JSON line per build {"i", "xml": path, "kind": "audit" | "load", "keep": [flags]}; stdout: {"i", "r": {...}} or {"i", "err"}.
+stdin: one JSON line per build {"i", "xml": path, "kind": "audit" | "load", "keep": [flags], "group": 7}; stdout: {"i", "r": {...}} or {"i", "err"}.
 A new engine per measurement costs about 5 seconds; this one starts once. Each build gets its own slot and a unique comment
 line, and the slot is dropped afterwards, so no measurement shares state with another. poe2brain's "what if your Vaal limbs
 are lost" simulation is skipped: it doubles the time and changes no number used here."""
@@ -21,15 +21,15 @@ def blank(service, *x, **k):   # what the real one returns when it cannot measur
     finally: service.bridge.call = call
 if real: A._simulate_vaal_limb_death_loss = blank
 for n, line in enumerate(sys.stdin):
-    q = json.loads(line); sl = 'bw%d_%d' % (os.getpid(), n)
+    q = json.loads(line); sl = 'bw%d_%d' % (os.getpid(), n); grp = int(q.get('group') or a.group or 0) or None   # the main skill's group: each question may name its own
     try:
         t = open(q['xml'], encoding='utf-8', errors='replace').read().split('\n')
         x = '\n'.join(t[:1] + ['<!-- %d%d -->' % (time.time_ns(), random.randrange(1 << 30))] + t[1:])
         if q['kind'] == 'load':
-            L = svc.load_build(x, slot=sl, skill_group=a.group); r = {'dps': L.combined_dps, 'ehp': L.total_ehp}
+            L = svc.load_build(x, slot=sl, skill_group=grp); r = {'dps': L.combined_dps, 'ehp': L.total_ehp}
         else:
             p = {'slot': sl, 'xml': x, 'name': sl}
-            if a.group: p['skillGroup'] = a.group
+            if grp: p['skillGroup'] = grp
             svc.bridge.call('load_build_xml', p)
             au = svc.audit_build(slot=sl, keep=q.get('keep') or None); w, s = au.raw_stats, au.sustainable_pinnacle_stats; g = lambda k: getattr(w, k)
             r = {'sheet': round(w.effective_dps), 'sus': round(s.effective_dps), 'ehp': round(s.total_ehp), 'phys': getattr(s, 'phys_max_hit', None),
@@ -41,7 +41,7 @@ for n, line in enumerate(sys.stdin):
                     b = re.sub(r'<Input name="enemyIsBoss"[^>]*/>', '', x); b = re.sub(r'(<ConfigSet [^>]*[^/]>)', lambda m: m.group(1) + '<Input name="enemyIsBoss" string="Pinnacle"/>', b)
                     svc.bridge.call('load_build_xml', dict(p, slot=sl + 'b', xml=b, name=sl + 'b')); o = {}
                     for k in ('ShockChance', 'ShockDuration', 'ShockEffectMod', 'Speed'):
-                        for y in svc.bridge.call('calc_breakdown', dict({'slot': sl + 'b', 'query': k, 'limit': 1}, **({'skillGroup': a.group} if a.group else {}))).get('matchedOutputs') or []: o[y['key']] = y['value']
+                        for y in svc.bridge.call('calc_breakdown', dict({'slot': sl + 'b', 'query': k, 'limit': 1}, **({'skillGroup': grp} if grp else {}))).get('matchedOutputs') or []: o[y['key']] = y['value']
                     r['shock'] = [round(float(o.get(k) or d), 3) for k, d in (('ShockChance', 0), ('Speed', 1), ('ShockEffectMod', 1), ('ShockDuration', 8))]
                 except Exception: pass
                 try: svc.delete_slot(sl + 'b')

@@ -1,7 +1,7 @@
 {
- "version": "2026.12.26.4",
+ "version": "2026.12.26.5",
  "date": "26 Dec 2026",
- "notes": "The Crafting page and the answer box over the game now always name the same thing to use. Before, the box could say Preserved Collarbone while the page said Exalted Orb.",
+ "notes": "Faster analysis: up to 8 measurements at once, and Smart only measures what changed again. Crafting answers come about twice as fast, the plan no longer changes after an essence, white items get a plan, and all Abyss omens and +3 to +4 amulets are weighed up.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

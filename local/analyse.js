@@ -365,8 +365,9 @@
     // keep anything a deep analysis left (its runs history), replace the rest
     const prev = row.analysis || {};
     A.runs = (prev.runs || []).concat([{ at: A.done_at, mode: 'basic', took_s: 0 }]).slice(-10);
-    // a deep analysis is kept beside the basic one, so its plan still drives the next smart refresh with Claude
-    A.deep_prev = prev.status === 'done' && !prev.basic && prev.detail ? Object.assign({}, prev, { deep_prev: null }) : (prev.deep_prev || null);
+    // a deep analysis is kept beside the basic one, so its plan still drives the next smart refresh. By now the Analyse button has
+    // already marked it "requested", so its state says nothing: what counts is that it finished once
+    A.deep_prev = prev.done_at && !prev.basic && prev.detail ? Object.assign({}, prev, { deep_prev: null, status: 'done', requested_at: null, progress: null, last_error: null }) : (prev.deep_prev || null);
     await db.doc(path).update({ analysis: { __delete__: true } });
     await db.doc(path).update({ analysis: A });
     return A;

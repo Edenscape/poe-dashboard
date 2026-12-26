@@ -15,7 +15,7 @@ is not there in a real fight. Such picks are shown as options with that warning,
 Rules of the player (SKILL.md) kept here: every passive says what pays for it; overcapped resistance is never waste; Spirit,
 attribute, movement speed and needed resistance lines are never replaced; a line that Path of Building scores at nothing is
 called that, not useless; gear caps are shares of the budget, never prices."""
-import argparse, collections, glob, html, json, os, re, subprocess, sys, time
+import argparse, atexit, collections, glob, html, json, os, re, subprocess, sys, time
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.path.dirname(HERE); sys.path.insert(0, HERE)
 import treepath
@@ -48,6 +48,10 @@ def stage(name, step):
         try: os.replace(p + '.part', p); return
         except PermissionError: time.sleep(0.05)
 stage('Choosing upgrades', 3)
+# the engines that measure stay open for the whole analysis and start now, while the candidates are still being picked (bench.py)
+POOL = subprocess.Popen([sys.executable, '-X', 'utf8', os.path.join(HERE, 'bench.py'), '--serve', P2, '--warm', XML, '--group', str(G)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                        text=True, encoding='utf-8', **({'creationflags': 0x08000000} if os.name == 'nt' else {}))
+atexit.register(POOL.stdin.close)   # that ends it, and so does this process ending in any other way
 
 # ---------- what the boss setup keeps: conditions the player set, or that the build makes by itself ----------
 stripped = [f['flag'] for f in AU.get('stripped_flags') or []]
@@ -56,7 +60,9 @@ KEEP = [f for f in stripped if f in own and not re.match(r'enemyIsBoss|banner|en
 if 'multiplierRage' in CFG and 'multiplierRage' not in KEEP: KEEP.append('multiplierRage')
 if re.search(r'<CustomModifierBlock[^>]*>\s*[^\s<]', X): KEEP.append('customMods')
 ROOTS = {n: c.get('label') or c['var'] for c in COND if c.get('state') in ('on', 'auto') for n in c.get('by') or []}   # what makes the conditions these numbers count: never swapped out, as Path of Building would go on counting the condition
-ENV = dict(os.environ, POE2_MEMO=D)
+ENV = dict(os.environ, POE2_MEMO=D); AT_ONCE = 0
+try: b_ = POOL.stdout.readline().strip(); AT_ONCE = json.loads(b_)['n']; ENV['BENCH_POOL'] = b_
+except (ValueError, KeyError): pass   # each batch starts its own, as before
 if KEEP: ENV['POE2BRAIN_AUDIT_KEEP'] = ','.join(KEEP)
 
 # ---------- the game's mods: which side, which tiers, on which bases ----------
@@ -842,13 +848,18 @@ def link(l):
     if not u and l['stats']:
         ok = [s for s in l['stats'] if ask([s])]; u = ask(ok) if ok else ''; l['label'] = naming(ok)
     return {'label': l['label'], 'url': u} if u else None
+def gem_link(m):
+    cap = max(round((m.get('price') or 0) * 1.25 + .05, 2), .05)
+    try: u = json.loads(subprocess.run([P2, 'trade', 'link', '-c', 'gem', '--base', m['name'], '--securable', '--max-price', str(cap), '--currency', 'divine', '--json', '--full'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120).stdout).get('trade_url') or ''
+    except Exception: u = ''
+    return {'label': '%s, up to %s div' % (m['name'], cap), 'url': u} if u.startswith('https://www.pathofexile.com/trade2/') else None
 jobs = [(o, dict(l, cap=o.get('cap', BUD or 100))) for o in rows for l in o.get('links') or []]
 with ThreadPoolExecutor(4) as ex: got = list(ex.map(lambda t: link(t[1]), jobs))
 for o in rows:
     o['links'] = [g for (x, _), g in zip(jobs, got) if x is o and g]
     if o.pop('_url', None) or not o['links']: pass
 for o in rows:
-    u = META[o['key']].get('link')
+    u = META[o['key']].get('link') or (META[o['key']].get('lineage') and gem_link(META[o['key']]))
     if u: o['links'] = [{'label': META[o['key']]['name'], 'url': u}]
     if not o['links']: o.pop('links')
 
@@ -919,7 +930,7 @@ PLAN = {'skill_group': G, 'by': 'app', 'budget': BUD, 'steps': [E[k] for k in st
 if isinstance(dr.get('in_code'), int): PLAN['points'] = {'in_code': dr['in_code'], 'dropped': [n.get('name') for n in dr.get('dropped') or []]}
 pf = os.path.join(D, 'plan.json'); json.dump(PLAN, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('chose %d steps and %d options from %d measured, %ds' % (len(steps), len(rows) - len(steps), len(RES), time.time() - T0), flush=True)
-timelog.log(D, 'choosing upgrades', time.time() - T0, '%d measured' % len(RES))
+timelog.log(D, 'choosing upgrades', time.time() - T0, '%d measured%s' % (len(RES), ', %d at once' % AT_ONCE if AT_ONCE else ''))
 if A.plan_only: sys.exit(0)
 
 # ---------- the same measuring and assembling as a Claude run ----------
