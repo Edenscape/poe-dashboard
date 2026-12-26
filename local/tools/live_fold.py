@@ -21,8 +21,11 @@ ters = os.environ.get('TERSER') or shutil.which('terser')   # the same whitespac
 if ters: pj = subprocess.run([ters, os.path.join(src, 'pics.js'), '--no-compress', '--mangle', '-f', 'beautify=false,comments=false,max_line_len=500'], capture_output=True, text=True, check=True).stdout
 # pics.js has to stay on top of main.js: folded into asc_art.js instead (27 Dec 2026) the live page came up blank, since the live
 # dashboard runs asc_art.js in a scope of its own. When main.js is over the cap, move code from src/ into dashboard/live.js.
-wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + rd(os.path.join(src, 'main.js')))
-wr('more.js', '/* ===== craft_data.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'craft_data.js')) + '\n;\n/* ===== more ===== */\n' + rd(os.path.join(src, 'more.js')))
+def short(name):   # main.js and more.js the same way (27 Dec 2026: main.js had 895 bytes left). The Windows app keeps the long names
+    p = os.path.join(src, name)
+    return subprocess.run([ters, p, '--no-compress', '--mangle', '-f', 'beautify=false,comments=false,max_line_len=500'], capture_output=True, text=True, encoding='utf-8', check=True).stdout if ters else rd(p)
+wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + short('main.js'))
+wr('more.js', '/* ===== craft_data.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'craft_data.js')) + '\n;\n/* ===== more ===== */\n' + short('more.js'))
 wr('page.css', rd(os.path.join(src, 'page.css')) + '\n/* ===== pics.css (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'pics.css')))
 wr('strats.css', rd(os.path.join(src, 'strats.css')) + '\n' + rd(os.path.join(src, 'font.css')))
 h = rd(os.path.join(src, 'index.html'))

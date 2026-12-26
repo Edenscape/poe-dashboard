@@ -417,3 +417,7 @@
 .cr .ask{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 4px}.cr #triage .ask{margin-left:16px}.cr .ask p{flex-basis:100%;margin:0}.cr .ask p:empty{display:none}
 .cr .sure{margin:10px 0 0;padding-left:18px}.cr .sure li{margin:3px 0}
 .cr #p-econ > .chk{align-items:center;min-height:44px;margin:2px 0 4px;padding:0;border:0;background:none;display:flex}.cr #p-econ > .chk input{margin:0;width:18px;height:18px;flex:none;accent-color:var(--acc)}
+.cr .use-row{margin:12px 0 0;gap:6px}
+.cr .use-row .btn{min-height:40px}
+.cr .use-row .btn.on{border-color:var(--acc);color:var(--text)}
+@media (max-width:640px){.cr .use-row .btn{min-height:44px}}

@@ -11,13 +11,15 @@ most damage wins. Counting supports is not enough: two skills often have five ea
 Buffs, banners, cries, curses and auras (references/not_main_skills.json) and skills a tree, weapon or Thorns grants never count.
 When another skill comes within 30% of the best, it is a close call: the one selected in Path of Building wins, then --last
 (the skill the last analysis measured, so refreshes stay comparable), then the best. `close` says so: check it by reading the build.
-Prints one JSON line {group, skill, how, close, ranked: [{group, skill, supports, dps}]}. About 3 seconds a skill."""
+Prints one JSON line {group, skill, how, close, selected, ranked: [{group, skill, supports, dps}]}. About 3 seconds a skill."""
 import argparse, base64, html, json, os, re, subprocess, sys, time, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from fresh import fresh, load_path, tmp
 
 def dec(c):
     c = c.strip().replace('-', '+').replace('_', '/'); return zlib.decompress(base64.b64decode(c + '=' * (-len(c) % 4))).decode('utf-8', 'replace')
+
+HELD = {}   # group -> (gem, skill): a gem that is no damage skill itself but casts one put inside it (Demon Magus with Detonate Dead). Path of Building cannot score those
 
 def candidates(xml):
     """(damage groups [{group, skill, names, supports}], the group selected in Path of Building)"""
@@ -27,12 +29,14 @@ def candidates(xml):
     if sets:
         m = re.search(r'<SkillSet [^>]*id="%s"[^>]*>(.*?)</SkillSet>' % sets.group(1), xml, re.S)
         if m: body = m.group(1)
-    out = []
+    out = []; HELD.clear()
     for i, m in enumerate(re.finditer(r'<Skill ([^>]*)>(.*?)</Skill>', body, re.S), 1):
         a = dict(re.findall(r'(\w+)="([^"]*)"', m.group(1)))
         gems = [g for g in (dict(re.findall(r'(\w+)="([^"]*)"', g)) for g in re.findall(r'<Gem ([^>]*)/?>', m.group(2))) if g.get('nameSpec')]
         act = [html.unescape(g['nameSpec']) for g in gems if 'Support' not in (g.get('skillId') or '') and 'SupportGem' not in (g.get('gemId') or '')]
         granted = a.get('source') or any('Ascendancy' in (g.get('gemId') or '') for g in gems[:1])
+        inside = next((n for n in act[1:] if n not in no), None)
+        if a.get('enabled') != 'false' and not granted and act and act[0] in no and inside: HELD[i] = (act[0], inside)
         if a.get('enabled') == 'false' or granted or not act or act[0] in no: continue
         out.append({'group': i, 'skill': act[0], 'names': act, 'supports': len(gems) - len(act)})
     sel = re.search(r'<Build [^>]*mainSocketGroup="(\d+)"', xml)
@@ -55,7 +59,7 @@ def main():
     ap.add_argument('--config-json', default='{}'); A = ap.parse_args()
     found, selected = candidates(dec(open(A.code_file, encoding='utf-8').read())); T0 = time.time()
     def done(r, how, close=False, ranked=()):
-        print(json.dumps({'group': r['group'], 'skill': r['skill'], 'how': how, 'close': close, 'ranked': list(ranked), 'seconds': round(time.time() - T0)}, ensure_ascii=False)); sys.exit(0)
+        print(json.dumps({'group': r['group'], 'skill': r['skill'], 'how': how, 'close': close, 'selected': selected, 'held': HELD.get(selected), 'ranked': list(ranked), 'seconds': round(time.time() - T0)}, ensure_ascii=False)); sys.exit(0)
     if A.want:
         for r in found:
             if A.want.strip().lower() in (n.lower() for n in r['names']): done(r, 'chosen by the player')

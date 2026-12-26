@@ -1,0 +1,36 @@
+#!/usr/bin/env python3
+"""live_run.py: runs the Windows app's own analysis for a character of the live dashboard, so both give the same answer by construction.
+
+  live_run.py --kit <claude-kit made by local/build_download.py> --doc <file of db_get data..., as_file> --id <main | character id>
+              --budget <div> --focus map|boss|both [--mode full|smart] --out <folder>
+Writes <out>/request.json, runs the kit's ahead.py on it (10 to 15 minutes on two cores; run it in the background) and then
+<out>/merge.json: the fields to write with db_write_files, op "update", with the document's current version. It never writes to the dashboard."""
+import argparse, json, os, subprocess, sys, time
+ap = argparse.ArgumentParser()
+for a in ('kit', 'doc', 'id', 'budget', 'focus', 'out'): ap.add_argument('--' + a, required=True)
+ap.add_argument('--mode', default='full'); A = ap.parse_args()
+def doc(p):
+    for l in open(p, encoding='utf-8-sig'):
+        if l.lstrip().startswith('{'):
+            d = json.loads(l)
+            if isinstance(d.get('data'), dict) and d['data'].get('code'): return d['data']
+            if d.get('code'): return d
+    sys.exit('no character with a build code in ' + p)
+D = doc(A.doc); a = D.get('analysis') or {}; a = (a.get('deep_prev') or {}) if a.get('basic') else a; det = a.get('detail') or {}
+os.makedirs(A.out, exist_ok=True); W = lambda n, d: json.dump(d, open(os.path.join(A.out, n), 'w', encoding='utf-8'), ensure_ascii=False)
+prev = {k: a.get(k) for k in ('by', 'plan', 'code_analysed', 'config_hash', 'budget_used', 'sections_at')}
+prev.update(runs=a.get('runs') or [], track=a.get('track') or [], conditions=det.get('conditions') or [], was={'done_at': a.get('done_at'), 'kpis': det.get('kpis'),
+            'upgrades': [{k: u.get(k) for k in ('rank', 'upgrade', 'slot', 'cost', 'gain_dps', 'gain_ehp', 'nodes')} for u in det.get('upgrades') or []]})
+W('request.json', {'kind': 'poe2-dashboard-request', 'format': 1, 'dashboard_version': 'live', 'made_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'id': 'live-' + A.id, 'name': D.get('name'),
+    'cls': D.get('cls'), 'asc': D.get('asc'), 'level': D.get('level'), 'main_skill': D.get('main_pick') or '', 'main_skill_last': D.get('main_skill') or '', 'code': D['code'], 'config_json': D.get('config_json'),
+    'buffs_off': D.get('buffs_off') or [], 'budget_div': float(A.budget), 'focus': A.focus, 'mode': A.mode, 'by': 'app', 'previous': prev if a else None})
+uv = [sys.executable, '-X', 'utf8']
+r = subprocess.run(uv + [os.path.join(A.kit, 'scripts', 'ahead.py'), '--request', os.path.join(A.out, 'request.json')])
+f = os.path.join(A.out, 'result.json')
+if not os.path.exists(f): sys.exit('no result: read %s (%s)' % (os.path.join(A.out, 'ahead.json'), r.returncode))
+R = json.load(open(f, encoding='utf-8')); N = dict(R['analysis'], status='done', requested_at=None, progress=None, basic=False)
+M = {'analysis': N}
+if R.get('main_skill'): M['main_skill'] = R['main_skill']
+if isinstance(R.get('config_json'), str) and R['config_json']: M['config_json'] = R['config_json']
+W('merge.json', M); n = len(json.dumps(dict(D, **M), ensure_ascii=False).encode())
+print(json.dumps({'headline': N.get('headline'), 'rows': len(N['detail']['upgrades']), 'bytes_of_document': n, 'fits': n < 262144, 'merge': os.path.join(A.out, 'merge.json')}, ensure_ascii=False, indent=1))

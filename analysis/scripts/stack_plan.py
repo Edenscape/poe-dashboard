@@ -202,6 +202,13 @@ def measure_now(x):
             'life': L['life'], 'es': L['energy_shield'], 'attrs': {k: [L[k + '_total'], L['req_' + k]] for k in ('str', 'dex', 'int')},
             'res': {k: L[k + '_resist'] for k in ('fire', 'cold', 'lightning', 'chaos')}, 'spirit': [L['spirit_reserved'], L['spirit_total']],
             'mana': [round(L.get('mana_regen') or 0, 1), round(L.get('mana_per_second_cost') or 0, 1), L.get('mana_sustainable') is not False], 'move': round(((L.get('movement_speed_mod') or 1) - 1) * 100, 1), 'regen': [round(L.get('life_regen') or 0), round(L.get('es_recharge') or 0)]}
+def reach(p):
+    """a rough size of what one use hits: the area, a gentle count for more projectiles (they overlap), and each enemy it goes on to"""
+    return max(p['area'], .01) * max(p['proj'], 1) ** .5 * (1 + min(p['chain'], 10) + min(p['pierce'], 5) + min(p['fork'], 3)) ** .5
+def clear(r, on):
+    """how much more or less of a pack that is than before, in percent. An estimate, not a measurement of clear speed"""
+    a, b = r.get('pack'), on.get('pack')
+    return round(max(-60, min(60, (reach(a) / reach(b) - 1) * 100)), 1) if a and b and bool(a['area']) == bool(b['area']) else 0
 def breaks(r, base):
     b = [k for k, (have, need) in r['attrs'].items() if have < need and base['attrs'][k][0] >= base['attrs'][k][1]]
     b += [k + ' res' for k in ('fire', 'cold', 'lightning') if r['res'][k] < 75 <= base['res'][k]]
@@ -281,15 +288,18 @@ if errs: sys.exit('Points must come from somewhere:\n  ' + '\n  '.join(errs))
 
 pc = lambda n, d: round((n / d - 1) * 100, 1) if d else None
 XF = fill(X0, TP, G) if TP else X0; LINES0 = {}
+BAD_ = {}
 jobs, x, todo_steps, todo_alone, ask, zap = [X0], X0, [], [], set(), False   # the base, each step on top of the ones before it, then each alone entry
 for c in plan.get('steps', []):
     if cut(c): todo_steps.append((c, None)); continue
     x = apply(x, c); zap = zap or zaps(c); ask |= {len(jobs)} if zap else set(); todo_steps.append((c, len(jobs))); jobs.append(x)
 for c in plan.get('alone', []):
     if cut(c): todo_alone.append((c, None)); continue
+    try: made = apply(X0, c)
+    except SystemExit as e: print(c['key'], 'LEFT OUT:', e, flush=True); todo_alone.append((c, None)); BAD_[c['key']] = str(e)[:200]; continue   # one idea that does not fit the build must not cost the whole round
     ask |= {len(jobs)} if zaps(c) else set(); todo_alone.append((c, len(jobs)))
     if set(c) <= {'key', 'lines'}: LINES0[len(jobs)] = (XF, '\n'.join(c['lines']))
-    jobs.append(apply(X0, c))
+    jobs.append(made)
 if ask: ask.add(0)
 R = measure_all(jobs, ask, True, LINES0); up0, s0 = shocked(R[0].get('shock'))
 for i in ask - {0}:   # what the change does to how long a boss stays shocked, against the build as it is
@@ -299,17 +309,17 @@ out = {'base': R[0], 'steps': [], 'alone': [], 'points': out_pts, 'level': LEVEL
 print('base', json.dumps(out['base']), flush=True)
 for part, entries in (('steps', todo_steps), ('alone', todo_alone)):
     for c, n in entries:
-        if n is None: out[part].append({'key': c['key'], 'error': 'cuts the tree'}); print(c['key'], 'CUTS THE TREE'); continue
+        if n is None: out[part].append({'key': c['key'], 'error': BAD_.get(c['key'], 'cuts the tree')}); print(c['key'], BAD_.get(c['key'], 'CUTS THE TREE')); continue
         if R[n] is None: out[part].append({'key': c['key'], 'error': 'Path of Building could not work it out'}); print(c['key'], 'NOT MEASURED'); continue
         r = dict(R[n]); on = prev if part == 'steps' else out['base']
-        r.update(key=c['key'], dps_pct=pc(r['sus'], on['sus']), ehp_pct=pc(r['ehp'], on['ehp']), move_d=round((r.get('move') or 0) - (on.get('move') or 0), 1))
+        r.update(key=c['key'], dps_pct=pc(r['sus'], on['sus']), ehp_pct=pc(r['ehp'], on['ehp']), move_d=round((r.get('move') or 0) - (on.get('move') or 0), 1), clear_d=clear(r, on))
         if part == 'steps': r['total_pct'] = pc(r['sus'], out['base']['sus']); prev = r
         r['breaks'] = breaks(r, out['base'])
         out[part].append(r); print(c['key'], r['sus'], r['dps_pct'], r['ehp_pct'], r['breaks'], flush=True)
 def ALONE_OF_STEPS():
     '''the main plan's own steps, each on the unchanged build (they were only measured stacked)'''
     ks = [c['key'] for c in plan.get('steps', []) if not cut(c)]; pc_ = lambda n, d: round((n / d - 1) * 100, 1) if d else None
-    return {k: dict(r[0], key=k, dps_pct=pc_(r[0]['sus'], out['base']['sus']), ehp_pct=pc_(r[0]['ehp'], out['base']['ehp']), move_d=round((r[0].get('move') or 0) - (out['base'].get('move') or 0), 1)) for k, r in zip(ks, stacked([[k] for k in ks]))}
+    return {k: dict(r[0], key=k, dps_pct=pc_(r[0]['sus'], out['base']['sus']), ehp_pct=pc_(r[0]['ehp'], out['base']['ehp']), move_d=round((r[0].get('move') or 0) - (out['base'].get('move') or 0), 1), clear_d=clear(r[0], out['base'])) for k, r in zip(ks, stacked([[k] for k in ks]))}
 # ----- the same changes put together as a damage, a balanced and a survival plan (plans.py), once the rows are written
 if plan.get('rows') and float(plan.get('budget') or 0) > 0:
     import plans

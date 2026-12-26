@@ -264,13 +264,14 @@ dash.calc('roadmap_sum', {
     const inPlan = plan.filter((p) => p.status === 'In plan');
     // a step you can afford counts even when one before it has no price yet. The steps were measured stacked, so with one left out the total is an estimate
     const gap = ticked || inPlan.length > reached.length, part = inPlan.reduce((a, p) => a * (1 + (p.step_pct || 0) / 100), 1);
+    const ehpOf = new Map((ups || []).map((d) => [Number(d.rank), typeof d.gain_ehp === 'number' ? d.gain_ehp : 0]));
     let best = null;
     (tiers || []).forEach((t) => {
       if (have.has(Number(t.rank)) || later.has(Number(t.rank))) return;
-      const p = tierPrice(t, pm), g = t.gain_map;
-      if (!(p > 0) || g == null || p > bud) return;
-      const v = perDiv(g, p, bud);
-      if (!best || v > best.v) best = { v, t, p };
+      const p = tierPrice(t, pm), g = t.gain_map, e = Math.min(0, ehpOf.get(Number(t.rank)) || 0);
+      if (!(p > 0) || g == null || p > bud || g + e <= 0) return; // EHP given up counts in full, as in budgetPlan()
+      const v = perDiv(g + e, p, bud);
+      if (!best || v > best.v) best = { v, t, p, e };
     });
     const freeSteps = (plan || []).filter((p) => p.kind === 'No divines').sort((a, b) => (b.step_pct || 0) - (a.step_pct || 0));
     return [{
@@ -281,6 +282,7 @@ dash.calc('roadmap_sum', {
       dps_start: start, gap: gap, dps_end: gap ? Math.round(start * part) : last ? last.dps : start, gain_pct: gap ? Math.round((part - 1) * 1000) / 10 : last ? last.total_pct : 0,
       best_label: best ? best.t.slot + ', ' + String(best.t.tier).toLowerCase() : '', best_need: best ? best.t.need : '',
       best_price: best ? best.p : null, best_gain: best ? best.t.gain_map : null, best_per_div: best && best.p >= 0.1 ? Math.round(best.t.gain_map / best.p * 100) / 100 : null,
+      best_ehp: best ? best.e : null,
       best_url: best ? best.t.url : '',
       free_label: freeSteps.length ? freeSteps[0].label : '', free_gain: freeSteps.length ? freeSteps[0].step_pct : null
     }];
@@ -322,6 +324,7 @@ dash.draw('rm_best', (el) => {
     const g = make('div', 'nj-rm-g');
     g.append(mk(signPct(s.best_gain), 'best_gain', 'pg-good'), ' DPS for ', mk(divTxt(s.best_price), 'best_price'));
     if (s.best_per_div != null) g.append(', ', mk(fmtDec(s.best_per_div) + '%', 'best_per_div'), ' per divine');
+    if (s.best_ehp < -0.05) g.append(', and ', mk(signPct(s.best_ehp), 'best_ehp'), ' EHP');
     c2.append(g);
     if (safeTradeUrl(s.best_url)) { const a = make('a', 'nj-rm-a', 'Open the search'); a.href = capUrl(s.best_url); a.target = '_blank'; a.rel = 'noopener'; c2.append(a); }
   } else {

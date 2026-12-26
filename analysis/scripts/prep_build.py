@@ -31,6 +31,28 @@ def dec(c):
     return zlib.decompress(base64.b64decode(c)).decode()
 x = dec(open(a.code_file).read()) if a.code_file else open(a.xml).read()
 fixes, unread = [], []
+def only_active(x):
+    """A code can hold several trees, item sets, skill sets and configs (one per act in many guides). Only the ones in use are kept: scripts that
+    took the first set tested gear upgrades on items nobody wears, or stopped (27 Dec 2026, a Titan with five item sets)."""
+    gone = 0
+    for box, one, key in (('Items', 'ItemSet', 'activeItemSet'), ('Skills', 'SkillSet', 'activeSkillSet'), ('Config', 'ConfigSet', 'activeConfigSet'), ('Tree', 'Spec', 'activeSpec')):
+        m = re.search(r'<%s\b[^>]*>' % box, x); e = x.find('</%s>' % box)
+        if not m or e < m.end(): continue
+        body = x[m.end():e]; L = list(re.finditer(r'<%s\b(?:[^>]*/>|[^>]*>.*?</%s>)' % (one, one), body, re.S))
+        if len(L) < 2: continue
+        k = re.search(key + r'="(\d+)"', m[0]); k = k[1] if k else '1'
+        if one == 'Spec': keep = L[min(max(int(k), 1), len(L)) - 1]
+        else: keep = next((i for i in L if re.search(r'\bid="%s"' % k, re.match(r'<[^>]*>', i[0])[0])), L[0])
+        for i in reversed(L):
+            if i is not keep: body = body[:i.start()] + body[i.end():]; gone += 1
+        head = m[0]
+        if one == 'Spec': head = re.sub(r'activeSpec="\d+"', 'activeSpec="1"', head)
+        elif keep is L[0] and not re.search(r'\bid="%s"' % k, re.match(r'<[^>]*>', keep[0])[0]):
+            i_ = re.search(r'\bid="(\d+)"', re.match(r'<[^>]*>', keep[0])[0]); head = re.sub(key + r'="\d+"', '%s="%s"' % (key, i_[1] if i_ else '1'), head)
+        x = x[:m.start()] + head + body + x[e:]
+    return x, gone
+x, n = only_active(x)
+if n: fixes.append('trees, item sets, skill sets and configs not in use left out (%d)' % n)
 n = len(re.findall(r'<Slot name="Coin [12]"', x))
 if n:
     x = re.sub(r'<Slot name="Coin ([12])"', r'<Slot name="Prospero&apos;s Coin \1"', x); fixes.append('coin slots renamed (%d)' % n)

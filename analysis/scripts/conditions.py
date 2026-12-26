@@ -99,6 +99,9 @@ def add(var, val, state, why, by):
     if gone: r['off_by_player'] = True
     if moves is not None and var not in moves and state != 'auto': return
     out.append(r)
+def spends(t, kind):
+    """does this skill or support use up that kind of charge for more damage? Not one that only skips a cooldown with it"""
+    return any(re.search(r'(consum|expend|spend)[^.]*\b%s\b[^.]*charge' % kind, l, re.I) and not re.search(r'cooldown can be bypassed|supports? (any )?skills? that|prevents? it|(gain|grants?)( you)? an? (frenzy|power|endurance) charge', l, re.I) for l in (t or '').split('.'))
 for var, val, state, pat, no, why in RULES:
     hit = find(pat, no)
     if not hit: continue
@@ -106,7 +109,12 @@ for var, val, state, pat, no, why in RULES:
     st = state if boss or state == 'mapping' else 'mapping'
     if st == 'mapping' and state != 'mapping': why += ', but only when you kill something'
     by = list(dict.fromkeys(n for n, _ in (boss or hit)))[:3]
-    if var == 'useFrenzyCharges' and re.search('consumes your frenzy charges', main, re.I): st, why, by = 'on', mainname + ' spends Frenzy Charges, so it only strikes when you have them', by
+    kind_ = re.match(r'use(Frenzy|Power|Endurance)Charges$', var)
+    if kind_:   # a skill that spends charges is played with them: for any such skill, not only Eviscerate (27 Dec 2026: Falling Thunder read 180 thousand in place of 5 million)
+        eats = [n for n, t in [(mainname, main)] + [(n, gem.get(n) or '') for n in sorted(own - {mainname})] if spends(t, kind_[1])]
+        if var == 'useFrenzyCharges' and re.search('consumes your frenzy charges to teleport', main, re.I): st, why = 'on', mainname + ' spends Frenzy Charges, so it only strikes when you have them'
+        elif eats and st == 'sometimes': st, why = 'on', '%s spends %s Charges, and your build makes them in a boss fight' % (eats[0], kind_[1])
+        elif eats and st == 'mapping': why = '%s spends %s Charges, but yours only come from kills' % (eats[0], kind_[1])
     if var == 'multiplierRage' and st == 'on':
         # hits by the main skill fill it, so it is counted at its maximum (ahead.py asks Path of Building for the exact one). A warcry, or Rage from a support on some other skill, does not keep it up by itself.
         # Path of Building counts 0 unless a number is set, and that used to be left to the player (26 Dec 2026)

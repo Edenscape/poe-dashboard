@@ -33,6 +33,18 @@ def answer(au):
             'res': {k: g(k + '_resist') for k in ('fire', 'cold', 'lightning', 'chaos')}, 'spirit': [g('spirit_reserved'), g('spirit_total')],
             'mana': [round(getattr(w, 'mana_regen', 0) or 0, 1), round(getattr(w, 'mana_per_second_cost', 0) or 0, 1), getattr(w, 'mana_sustainable', True) is not False], 'move': round(((getattr(w, 'movement_speed_mod', 1) or 1) - 1) * 100, 1), 'regen': [round(getattr(w, 'life_regen', 0) or 0), round(getattr(w, 'es_recharge', 0) or 0)],
             'sus_exact': s.effective_dps, 'ehp_exact': s.total_ehp}
+def packs(sl, grp):
+    """how much of a pack one use of the main skill reaches, from Path of Building's own output: area, projectiles, chains, pierces and forks"""
+    o = {}
+    try:
+        for k in ('AreaOfEffectMod', 'Count', 'ChainMax'):
+            for y in svc.bridge.call('calc_breakdown', dict({'slot': sl, 'query': k, 'limit': 1}, **({'skillGroup': grp} if grp else {}))).get('matchedOutputs') or []: o[y['key']] = y['value']
+        f = lambda k, d: float(o[k]) if isinstance(o.get(k), (int, float)) else d
+        return {'area': f('AreaOfEffectMod', 0), 'proj': f('ProjectileCount', 0), 'chain': f('ChainMax', 0), 'pierce': f('PierceCount', 0), 'fork': f('ForkCountMax', 0)}
+    except Exception: return None
+def on_group(x, grp):
+    """the build saved on the skill group being measured, so it is worked out once and not twice (quick/quickpob.py)"""
+    return re.sub(r'(<Build [^>]*mainSocketGroup=")\d+"', lambda m: '%s%d"' % (m.group(1), grp), x, count=1) if grp and not os.environ.get('POB_TWICE') else x
 def own_mods(x):
     """the custom modifiers a build has switched on, as one text"""
     c = re.search(r'activeConfigSet="([^"]*)"', x); m = re.search(r'<ConfigSet [^>]*id="%s"[^>]*?(/?)>(.*?)(?:</ConfigSet>|$)' % (c.group(1) if c else '1'), x, re.S)
@@ -41,6 +53,7 @@ def with_lines(x, grp, lines, keep):
     """what the build does with these lines added: no new load, so about a quarter of the time"""
     k = (x, grp); sl = 'lines%d' % os.getpid()
     if OPEN.get('k') != k:
+        x = on_group(x, grp)
         OPEN.clear(); p = {'slot': sl, 'xml': x.replace('\n', '\n<!-- %d%d -->\n' % (time.time_ns(), random.randrange(1 << 30)), 1), 'name': sl}
         if grp: p['skillGroup'] = grp
         svc.bridge.call('load_build_xml', p); OPEN.update(k=k, mods=own_mods(x))
@@ -55,10 +68,16 @@ for n, line in enumerate(sys.stdin):
         elif q['kind'] == 'load':
             L = svc.load_build(x, slot=sl, skill_group=grp); r = {'dps': L.combined_dps, 'ehp': L.total_ehp}
         else:
-            p = {'slot': sl, 'xml': x, 'name': sl}
+            x = on_group(x, grp); p = {'slot': sl, 'xml': x, 'name': sl}
             if grp: p['skillGroup'] = grp
             svc.bridge.call('load_build_xml', p)
             r = answer(svc.audit_build(slot=sl, keep=q.get('keep') or None))
+            r['pack'] = packs(sl, grp)
+            if not r['mana'][2]:   # Mana that comes back by leech counts as well: regeneration alone called a leeching build dry
+                try:
+                    for y in svc.bridge.call('calc_breakdown', dict({'slot': sl, 'query': 'ManaLeechGainRate', 'limit': 1}, **({'skillGroup': grp} if grp else {}))).get('matchedOutputs') or []:
+                        if y['key'] == 'ManaLeechGainRate': r['mana'][0] = round(r['mana'][0] + float(y['value'] or 0), 1); r['mana'][2] = r['mana'][0] >= r['mana'][1]
+                except Exception: pass
             if q.get('shock'):   # on a boss: [shock chance per hit %, hits a second, shock effect, seconds it lasts]
                 try:
                     b = re.sub(r'<Input name="enemyIsBoss"[^>]*/>', '', x); b = re.sub(r'(<ConfigSet [^>]*[^/]>)', lambda m: m.group(1) + '<Input name="enemyIsBoss" string="Pinnacle"/>', b)

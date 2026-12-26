@@ -37,3 +37,14 @@ for _name, _order in BUNDLES:
       if not ters: raise SystemExit('main.js is over the 256 KB document limit: install terser (npm install -g terser@5) and build again')
       subprocess.run([ters, dst, '--no-compress', '--no-mangle', '-f', 'beautify=false,comments=false,max_line_len=500', '-o', dst], check=True)
   print('dashboard/' + _name, len(out))
+
+# The crafting page is written in src/craft_app.js. The stored copy leaves out comments and spacing: at 261 KB it was 800 bytes from the
+# limit (27 Dec 2026). No renaming, so an error in the page still names the function it came from.
+import shutil, subprocess, json as _json
+_t = os.environ.get('TERSER') or shutil.which('terser')
+if not _t: raise SystemExit('dashboard/craft_app.js is made from src/craft_app.js: install terser (npm install -g terser@5) and build again')
+_d = os.path.join(here, 'dashboard', 'craft_app.js')
+subprocess.run([_t, os.path.join(here, 'src', 'craft_app.js'), '--no-compress', '--no-mangle', '-f', 'beautify=false,comments=false,max_line_len=500', '-o', _d], check=True)
+_b = open(_d, encoding='utf-8').read(); open(_d, 'w', encoding='utf-8', newline='\n').write('/* Made by build.py from src/craft_app.js: edit that file, not this one. */\n' + _b)
+_n = len(_json.dumps({'text': open(_d, encoding='utf-8').read()}, ensure_ascii=False).encode()); print('dashboard/craft_app.js', _n)
+if _n > 262144: raise SystemExit('dashboard/craft_app.js is over the 256 KB a stored file may have')

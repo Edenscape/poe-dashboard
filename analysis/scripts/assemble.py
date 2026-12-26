@@ -84,6 +84,7 @@ for i, r in enumerate(P['rows'], 1):
     for k in ('why', 'tradeoff'):
         if r.get(k): row[k] = fill(r[k], ex)
     if r.get('fits') in ('map', 'boss', 'both'): row['fits'] = r['fits']
+    if not r.get('after') and r.get('needs'): r['after'] = sorted(n for n, q in enumerate(P['rows'], 1) if q.get('key') in r['needs'] and q is not r)   # a plan written by Claude names the keys
     if r.get('after'): row['needs'] = [n for n in r['after'] if isinstance(n, int)]   # the ranks of the steps to do first
     if r.get('links'): row['links'] = links(r)
     # where the points come from (ALWAYS, owner 21 Dec 2026): stack_plan.py's record of what pays for the change. The
@@ -96,7 +97,7 @@ for i, r in enumerate(P['rows'], 1):
         if pt.get('set'): row['nodes']['set'] = pt['set']
         if pt.get('from_set'): bits.append('%d open point%s in weapon set %d' % (pt['from_set'], '' if pt['from_set'] == 1 else 's', pt['set'])); row['nodes']['from_set'] = pt['from_set']
         if pt.get('dealloc'): bits.append('dropping ' + ', '.join(pt.get('drop_names') or map(str, pt['dealloc'])))
-        if pt.get('from_levels'): bits.append('%d point%s from levelling (level %s to %s)' % (pt['from_levels'], '' if pt['from_levels'] == 1 else 's', *pt['levels'])); row['nodes']['from_levels'] = pt['from_levels']
+        if pt.get('from_levels'): bits.append('%d point%s from levelling (level %s)' % (pt['from_levels'], '' if pt['from_levels'] == 1 else 's', '%s to %s' % tuple(pt['levels']) if pt['levels'][0] != pt['levels'][1] else pt['levels'][0])); row['nodes']['from_levels'] = pt['from_levels']
         if pt.get('from_free'): bits.append('%d point%s you said are free' % (pt['from_free'], '' if pt['from_free'] == 1 else 's'))
         row['pay'] = 'Paid for by ' + ' and '.join(bits) + '.'
         if pt.get('opens'): row['pay'] += ' It also opens ' + ' and '.join('%d point%s in weapon set %s' % (v, '' if v == 1 else 's', n) for n, v in sorted(pt['opens'].items())) + '.'

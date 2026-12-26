@@ -8,8 +8,9 @@ Source for the PoE2 characters dashboard (a Claude artifact and a Windows app) a
 - `src/` - most of the page's script, split by area. `python3 build.py` joins it into `dashboard/main.js` and
   `dashboard/more.js` (it has to run as one script: the dashboard runs drawings between script tags). It needs
   [terser](https://terser.org) to fit the 256 KB a stored file may have: `npm install -g terser@5`.
+  `src/craft_app.js` is the crafting page: the same build writes `dashboard/craft_app.js` from it without comments and spacing.
 - `dashboard/` - the page's files, as published. `live.js` (live figures, Try changes, the Ask box, What's new, mod tier
-  labels), `craft_*.js`, `strats*.js`, `index.html` and the stylesheets are edited here directly. `asc_art.js` holds the
+  labels), `craft_engine.js`, `craft_data.js`, `strats*.js`, `index.html` and the stylesheets are edited here directly. `asc_art.js` holds the
   picture links: classes, ascendancies and the game's icon for every gear base and unique, made by `local/tools/art.py`.
   The item pictures are game art and are not in this repository: the live dashboard has them uploaded, the app links to
   RePoE's export of the game files.
@@ -27,7 +28,9 @@ The live dashboard is the author's own and private. Everyone else uses the Windo
 so a change to the page goes to both: publish `dashboard/` to the live dashboard, and release a version of the app.
 
 The live dashboard keeps its own copy of the analysis guide (`data/team/analysis_kit`), which is what the Analyse
-button uses. This repository is the versioned source and backup.
+button uses. This repository is the versioned source and backup. After a change under `analysis/`, run
+`python3 local/tools/live_kit.py <out>` and publish each file it writes to `data/team/`. The guide tells Claude to clone this repository first and run
+the app's own analysis (`analysis/scripts/live_run.py`), so the stored copy is the fallback.
 
 ## Get it (Windows)
 

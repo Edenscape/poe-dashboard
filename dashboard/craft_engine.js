@@ -427,9 +427,15 @@
       }
       return out;
     }
-    /** Best mod to replace for a reveal in hitSet. Ties go to the lowest-level mod. */
+    /** What a mod is worth on this item, from the page (null: only the odds count). Set for "any good mod"; exact targets are all worth the same. */
+    let modWorth = null;
+    /** Best mod to replace for a reveal in hitSet: the odds, or with modWorth what lands on average less what is given up. Ties go to the lowest-level mod. */
     function forgeBest(state, floor, hitSet, keep) {
-      let best = null;
+      let best = null; const W = modWorth && hitSet && hitSet.any ? modWorth : null;
+      if (W) {
+        for (const c of forgeChoices(state, floor, hitSet, keep)) if (c.p > 0 && (!best || c.v > best.v + 1e-12 || (Math.abs(c.v - best.v) <= 1e-12 && state.mods[c.idx].m.lvl < state.mods[best.idx].m.lvl))) best = c;
+        if (best) return best;
+      }
       for (const i of forgeVictims(state, keep)) {
         const sub = cloneState(state); sub.mods.splice(i, 1);
         const L = poolOf(sub, { floor }), p = L.total ? hitWeight(L, hitSet) / L.total : 0;
@@ -443,11 +449,13 @@
     function forgeChoices(state, floor, hitSet, keep) {
       const L = forgeVictims(state, keep).map(i => {
         const sub = cloneState(state); sub.mods.splice(i, 1); fillScratch(sub, { floor: floor || 1 });
-        const fams = state.mods[i].m.fams || [state.mods[i].m.fam]; let hw = 0, up = 0;
-        for (let k = 0; k < scrCount; k++) if (hitSet.has(scrM[k].id)) { hw += scrW[k]; if ((scrM[k].fams || [scrM[k].fam]).some(f => fams.includes(f))) up += scrW[k]; }
-        return { idx: i, p: scrTotal ? hw / scrTotal : 0, up: scrTotal ? up / scrTotal : 0 };
+        const W = modWorth && hitSet && hitSet.any ? modWorth : null, fams = state.mods[i].m.fams || [state.mods[i].m.fam]; let hw = 0, up = 0, vw = 0;
+        if (W) for (let k = 0; k < scrCount; k++) vw += scrW[k] * W(state, scrM[k]);
+        for (let k = 0; k < scrCount; k++) if (hitSet && hitSet.has(scrM[k].id)) { hw += scrW[k]; if ((scrM[k].fams || [scrM[k].fam]).some(f => fams.includes(f))) up += scrW[k]; }
+        const p = scrTotal ? hw / scrTotal : 0, get = W ? (scrTotal ? vw / scrTotal : 0) : p, lose = W ? W(state, state.mods[i].m, state.mods[i]) : 0;
+        return { idx: i, p, up: scrTotal ? up / scrTotal : 0, get, lose, v: get - lose };
       });
-      return L.sort((x, y) => y.p - x.p);
+      return L.sort((x, y) => y.v - x.v || y.p - x.p);
     }
 
     // ---------- omens ----------
@@ -796,7 +804,7 @@
       return false;
     }
     function allSatisfied(state, targets) { for (let i = 0; i < targets.length; i++) if (!targetSatisfied(state, targets[i])) return false; return true; }
-    function wantSet(targets) { const s = new Set(); for (const t of targets) for (const i of t.ids) s.add(i); return s; }
+    function wantSet(targets) { const s = new Set(); for (const t of targets) { for (const i of t.ids) s.add(i); if (t.anyGood) s.any = true; } return s; }
 
     // ---------- item parsing ----------
     const NUM = /[+-]?\d+(?:\.\d+)?/g;
@@ -2073,10 +2081,8 @@
         if (!ops.length) out.blocked.forge = 'none fits this item.';
         for (const op of ops) {
           if (markable.length > 1) run('forge', [{ op: op.name, omens: [], marks: markable }], { all: true });
-          let best = null;
-          for (const i of markable) { const sub = cloneState(state); sub.mods.splice(i, 1); fillScratch(sub, { floor: op.floor || 1 }); let w = 0; for (let k = 0; k < scrCount; k++) if (good.has(scrM[k].id)) w += scrW[k]; const p = scrTotal ? w / scrTotal : 0; if (!best || p > best.p) best = { i, p }; }
-          const choices = forgeChoices(state, op.floor || 1, good, good);
-          run('forge', [{ op: op.name, omens: [], marks: [best.i], choices, victimIdx: best.i, allHit: 1 - choices.reduce((q, c) => q * (1 - c.p), 1) }]);
+          good.any = true; const choices = forgeChoices(state, op.floor || 1, good, good), best = choices[0] || { idx: markable[0] };
+          run('forge', [{ op: op.name, omens: [], marks: [best.idx], choices, victimIdx: best.idx, allHit: 1 - choices.reduce((q, c) => q * (1 - c.p), 1) }]);
         }
       }
 
@@ -2358,7 +2364,7 @@
       setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
-      UNID, detectSlug, openOn, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, useKey, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
+      UNID, detectSlug, openOn, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
       rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
     };
   }
@@ -2366,16 +2372,16 @@
   /** Why one mod is the one to put a Forgemark on, in words. list: every mod that could be marked (me = the one picked), with its chance of a hit p,
       up = the part of p that is a better roll of that same mod, side, name (html). tier: its tier; cut: the lowest tier that sells (0: none does). */
   function markReason(o) {
-    const pc = p => (p < 0.0005 ? '0' : (p * 100).toFixed(p < 0.095 ? 1 : 0)) + '%', L = o.list.slice().sort((x, y) => y.p - x.p), c = L.find(x => x.me), rest = L.filter(x => !x.me); if (!c) return '';
-    const worth = o.cut && o.tier > o.cut ? `only T${o.tier}, and buyers want T${o.cut} or better` : o.cut ? 'not one of the mods you are after' : 'not a mod buyers want', next = rest[0];
+    const pc = p => (p < 0.0005 ? '0' : (p * 100).toFixed(p < 0.095 ? 1 : 0)) + '%', L = o.list.slice().sort((x, y) => y.v - x.v || y.p - x.p), c = L.find(x => x.me), rest = L.filter(x => !x.me); if (!c) return '';
+    const worth = o.cut && o.tier > o.cut ? `only T${o.tier}, and ${o.mine ? `T${o.cut} or better is a good roll` : `buyers want T${o.cut} or better`}` : o.cut ? 'not one of the mods you are after' : o.mine ? 'not a mod worth having on this kind of item' : 'not a mod buyers want', next = rest[0];
     if (!next) return o.brief ? `It is ${worth}.` : `<b>Why this one:</b> it is ${worth}, and nothing else here can be given up.`;
-    const near = c.p - next.p < 0.015;
-    if (o.brief) return `It is ${worth}${near ? '' : `. Marking another mod hits ${pc(next.p)} at most`}.`;
+    const near = Math.abs(c.p - next.p) < 0.015, less = c.p < next.p - 0.015, keep = next.lose - c.lose > next.get - c.get;   // keep: the other one is worth more left where it is
+    if (o.brief) return `It is ${worth}${less ? (keep ? '. The others are worth more to keep' : '. What can land instead is worth more') : near ? '' : `. Marking another mod hits ${pc(Math.max(...rest.map(x => x.p)))} at most`}.`;
     // where the difference comes from: the slot it frees, a better roll of the same mod, or how much junk it puts back into the draw
     const from = o.full && rest.every(x => x.side !== c.side) ? `It frees a ${c.side}, and more good mods can land there.`
       : next.side === c.side && c.p - c.up > next.p - next.up ? 'Whatever you take off can roll again, and this one has the fewest bad rolls to come back.'
       : c.up > next.up ? (o.cut ? 'It also lets a better roll of itself land, which it blocks while it is on.' : 'It also blocks better mods of the same kind, and they can land once it is gone.') : 'More good mods can land once it is gone.';
-    return `<b>Why this one:</b> it is ${worth}. ${near ? `The odds are about the same as on ${next.name} (${pc(c.p)} and ${pc(next.p)}).` : `Replacing it hits ${pc(c.p)} of the time, against ${pc(next.p)} for ${rest.length > 1 ? 'the next best, ' : ''}${next.name}. ${from}`}${o.all - c.p < 0.02 ? '' : ` Marking ${L.length === 2 ? 'both' : `all ${L.length}`} hits ${pc(o.all)}, for ${L.length === 2 ? 'twice' : `${L.length} times`} the price.`}`;
+    return `<b>Why this one:</b> it is ${worth}. ${less ? `Replacing it hits ${pc(c.p)} of the time. ${next.name} would hit ${pc(next.p)}, but ${keep ? 'it is worth more left on' : 'what lands here is worth more on average'}.` : near ? `The odds are about the same as on ${next.name} (${pc(c.p)} and ${pc(next.p)})${c.v > next.v * 1.02 + 1e-9 ? (keep ? `, and ${next.name} is worth more left on` : ', and what can land here is worth a little more') : ''}.` : `Replacing it hits ${pc(c.p)} of the time, against ${pc(next.p)} for ${rest.length > 1 ? 'the next best, ' : ''}${next.name}. ${from}`}${o.all - c.p < 0.02 ? '' : ` Marking ${L.length === 2 ? 'both' : `all ${L.length}`} hits ${pc(o.all)}, for ${L.length === 2 ? 'twice' : `${L.length} times`} the price.`}`;
   }
   const api = { markReason, CATALYSTS, CAT_OMEN, DBL_OMEN, CAT_USE, createEngine, mulberry32, OM, BOSS_OMEN, PUTRE, TIER_NAMES, REVEAL_OP, DEFAULT_MAX_CHAOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PoE2Craft = api;

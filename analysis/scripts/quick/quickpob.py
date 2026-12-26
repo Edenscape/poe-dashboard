@@ -37,6 +37,25 @@ do   -- the dashboard: the breakdown page and the "what if" calculators are not 
 	end
 end
 '''
+ONCE = '''
+do   -- the dashboard: a loaded build is worked out, then worked out again after its skill group is picked. When it was already on that group and
+     -- weapon set, the second pass gives the same numbers, so it is left out (27 Dec 2026: a quarter to a third of a measurement)
+	local pick = ctx.selectImportedSkillGroup
+	if pick then ctx.selectImportedSkillGroup = function(index, active)
+		local again, b, first = ctx.refreshBuild, ctx.build, true
+		local was, group = b.mainSocketGroup, b.skillsTab.socketGroupList[index]
+		ctx.refreshBuild = function(...)
+			if first and not active and group then
+				first = false; local e = b.calcsTab and b.calcsTab.mainEnv
+				if e and was == index and e.mainSocketGroup == index and e.weaponSet == b.skillsTab:GetSocketGroupWeaponSet(group) then return end
+			end
+			return again(...)
+		end
+		local ok, err = pcall(pick, index, active); ctx.refreshBuild = again
+		if not ok then error(err, 0) end
+	end end
+end
+'''
 HERE, HELP, OBJ, RUN = 'local bridgeDir = resolveBridgeDir()', 'loadBridgeModule("helpers")', 'ctx.mainObj = mainObj\n', 'ctx.runRpcLoop()'
 def path(orig, quick=False):
     """the copy of poe2brain's bridge script to run, or the original"""
@@ -45,7 +64,7 @@ def path(orig, quick=False):
         t = open(orig, encoding='utf-8').read()
         if any(t.count(k) != 1 for k in (HERE, HELP, OBJ, RUN)): return orig
         t = t.replace(HERE, 'local bridgeDir = "%s"' % os.path.dirname(os.path.abspath(str(orig))).replace('\\', '/')).replace(HELP, GC + HELP).replace(RUN, '__quickStart()\n' + RUN)
-        if quick: t = t.replace(OBJ, MAIN + OBJ)
+        if quick: t = t.replace(OBJ, MAIN + OBJ).replace('__quickStart()\n' + RUN, ('' if os.environ.get('POB_TWICE') else ONCE) + '__quickStart()\n' + RUN)
         f = os.path.join(tempfile.gettempdir(), 'pob_quick_%s.lua' % hashlib.sha1(t.encode()).hexdigest()[:12])
         if not os.path.exists(f):
             g = '%s.%d' % (f, os.getpid())
