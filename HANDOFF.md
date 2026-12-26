@@ -2,13 +2,13 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, at commit a001841.
+Last updated: 27 Dec 2026, with the commit after a61cbda (How to play it).
 
 ## Released
 - Latest version tag: **2026.12.27.1**.
 - **2026.12.27.2 is prepared but not tagged.** `local/version.json` and its notes are ready. It has the missing-states fixes,
-  loot filter, Breakpoints and mods read by name. The notes leave out the last change, top players' passives read on demand.
-- `main` was not compared with the live dashboard when this was written. Compare them before the next publish.
+  loot filter, Breakpoints, mods read by name and How to play it. The notes leave out top players' passives read on demand.
+- The live dashboard has the same page files as `main` (compared file by file, 27 Dec 2026), and the stored analysis guide.
 
 ## In progress
 Both read poe.ninja, which refuses for about an hour after roughly 100 build-code reads. Never run them in the same hour.
@@ -18,11 +18,18 @@ Both read poe.ninja, which refuses for about an hour after roughly 100 build-cod
   passives for Deadeye and Lich into `local/data/top_builds.json` (about 60 reads).
 
 ## Next, in this order
-1. **Uptime and rotation:** how often each buff and condition is really up, and the order to press skills.
-2. **Currency per hour on Strats:** from estimates only, not the player's own tracked runs.
-3. **Mapping score:** the analysis has a rough mapping estimate to start from.
+1. **Currency per hour on Strats:** from estimates only, not the player's own tracked runs.
+2. **Mapping score:** the analysis has a rough mapping estimate to start from.
 
-Done from the same list: loot filter, Breakpoints. Dropped: character import (it needs a client ID from Grinding Gear Games).
+Done from the same list: loot filter, Breakpoints, uptime and rotation. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Uptime and rotation: what is there and what is not (27 Dec 2026)
+`analysis/scripts/rotation.py` writes `detail.rotation`; the Skills tab draws it as How to play it (`dashboard/live.js`, `rotation`).
+- A percentage only where the figures give one: lasts over ready-every, Shock, always on. A banner, a parry, Rage, charges a
+  skill spends and Fully Broken Armour say what they depend on. Next step if wanted: Glory per hit, Rage filled per second.
+- A character shows the panel after its next analysis. Nothing was written into saved characters.
+- Tested: unit cases, the four test builds by hand, one full run of the app's analysis on the sample build, the panel on a PC
+  and a phone in Simple and Details. Not tested: a bow build, a build with a curse or a mark, a totem build, the Windows window.
 
 ## Undecided
 - A Path of Exile 1 version: the same dashboard or a separate one.

@@ -1281,6 +1281,19 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .try-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; align-items: start; }
 .try-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: start; gap: 4px 10px; padding: 9px 0; border-top: 1px solid var(--line); cursor: pointer; }
 .try-row:first-child { border-top: 0; }
+/* how to play it: the order to press the skills, then how often each condition is up */
+.rot-list { list-style: none; margin: 0; padding: 0; }
+.rot-row { display: grid; grid-template-columns: 22px auto minmax(0, 1fr) minmax(0, auto); align-items: center; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.rot-row:first-child { border-top: 0; } .rot-row .try-g { max-width: 260px; }
+.rot-n { font-size: var(--fs-13, 13px); color: var(--fg-3); text-align: center; font-variant-numeric: tabular-nums; }
+.rot-main .try-t { font-weight: 600; } .rot-main .try-t small { font-weight: 400; }
+.rot-always { display: flex; align-items: center; gap: 7px; margin: 10px 0 0; } .rot-always .sy { width: 16px; height: 16px; flex: none; }
+.rot-up { margin-top: 20px; }
+.rot-u { display: grid; grid-template-columns: minmax(0, 1fr) 120px 64px; align-items: center; gap: 4px 14px; padding: 10px 0; border-top: 1px solid var(--line); }
+.rot-bar { height: 6px; border-radius: 3px; background: var(--line-strong); overflow: hidden; }
+.rot-bar i { display: block; height: 100%; border-radius: 3px; background: var(--acc, #e9e4da); }
+.rot-bar[hidden] { display: block; visibility: hidden; }
+@media (max-width: 560px) { .rot-u { grid-template-columns: minmax(0, 1fr) 56px; } .rot-u .rot-bar { grid-column: 1 / -1; grid-row: 2; } .rot-u .rot-bar[hidden] { display: none; } .rot-row { grid-template-columns: 18px auto minmax(0, 1fr); } .rot-row .try-g { grid-column: 3; text-align: left; } }
 /* breakpoints: a list of steps and caps, each with its measured gain */
 .bk-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; padding: 11px 0; border-top: 1px solid var(--line); }
 .bk-row:first-child { border-top: 0; }

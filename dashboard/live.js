@@ -528,6 +528,32 @@ dash.draw('cfg_conds', (el) => {
     el.append(box);
   });
 });
+// how to play it (detail.rotation, from rotation.py): the order to press the skills, and how often each buff and condition is really up
+// A percentage is only there when the analysis could work one out; the rest say what they depend on.
+dash.draw('rotation', (el) => {
+  el.replaceChildren(); const R = aqD().rotation;
+  if (!R || !Array.isArray(R.order) || !R.order.length) { el.append(make('p', 'pg-note', 'The order to press your skills shows after the next analysis.')); return; }
+  const s = (n) => n + (n === 1 ? ' second' : ' seconds'), ol = make('ol', 'rot-list'), nm = (t) => condName(String(t).replace(/^Do you have\s+/i, ''));
+  R.order.forEach((w, i) => {
+    const li = make('li', 'rot-row' + (w.step === 'main' ? ' rot-main' : '')), t = make('span', 'try-t', w.skill + (w.with && w.with.length ? ' (' + w.with.join(', ') + ')' : ''));
+    t.append(make('small', null, [w.when, w.every_s ? 'ready every ' + s(w.every_s) : '', w.lasts_s ? 'lasts ' + s(w.lasts_s) : '', w.per_s ? w.per_s + ' a second' : ''].filter(Boolean).join(' \u00b7 ')));
+    const g = make('span', 'try-g sv-hide', (w.gives || []).map(nm).join(', '));
+    li.append(make('span', 'rot-n', String(i + 1)), pic(w.skill, null, 'swords'), t, g); ol.append(li);
+  });
+  el.append(ol);
+  if ((R.always || []).length) { const p = make('p', 'pg-note rot-always'); p.append(sy('okc'), 'Always on: ' + R.always.join(', ')); el.append(p); }
+  const U = R.uptime || []; if (!U.length) return;
+  const box = make('div', 'rot-up sv-hide'); box.append(make('h3', 'pg-h3', 'How often it is up'));
+  U.forEach((u) => {
+    const d = make('div', 'rot-u'), t = make('span', 'try-t', nm(u.label)), has = typeof u.pct === 'number';
+    t.append(make('small', null, u.how + (u.how && !/[.!?]$/.test(u.how) ? '.' : '')));
+    const b = make('span', 'rot-bar'); b.setAttribute('role', 'img'); b.setAttribute('aria-label', has ? u.pct + '% of the fight' : 'Depends on the fight');
+    if (has) { const f = make('i'); f.style.width = Math.max(2, Math.min(100, u.pct)) + '%'; b.append(f); } else b.hidden = true;   // no number, so no bar
+    d.append(t, b, make('span', 'try-g', has ? (u.basis === 'estimate' ? '\u2248 ' : '') + u.pct + '%' : 'varies')); box.append(d);
+  });
+  box.append(make('p', 'pg-note', '\u2248 is worked out from how long it lasts and how often it is ready, pressing it as soon as you can. \u201cVaries\u201d has no honest number: it depends on the boss and your timing.' + (R.base ? ' Durations here are the gems\u2019 own, without your build\u2019s modifiers.' : '')));
+  el.append(box);
+});
 dash.draw('cfg_presets', (el) => {
   el.replaceChildren();
   const C = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []), W = C.W;

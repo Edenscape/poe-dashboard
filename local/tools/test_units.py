@@ -16,6 +16,23 @@ def fn(script, name, env=None):
     node = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == name)
     g = dict(re=re, html=html, json=json, os=os); g.update(env or {}); exec(compile(ast.Module([node], []), script, 'exec'), g); return g[name]
 
+# ---- the order to press skills, and how often a condition is up (rotation.py): a number only where the figures give one
+sys.path.insert(0, S); import rotation
+g_ = lambda types, sup=False, cd=None, const=None: {'types': set(types.split()), 'sup': sup, 'desc': '', 'cd': {20: cd} if cd else {}, 'const': const or {}, 'uses': 1}
+RG = {'Strike': g_('Attack Hit Melee ConsumesCharges'), 'Roar': g_('Warcry Cooldown', cd=8), 'Expose': g_('', True, const={'all_exposure_on_hit_for_duration_ms': 5000}), 'Aura': g_('Persistent HasReservation Buff'),
+      'Flag': g_('Banner Persistent HasReservation Duration'), 'Poke': g_('Attack Hit GeneratesCharges'), 'Guard': g_('Attack AppliesParried'), 'Slash': g_('Attack Hit')}
+gem_ = lambda n: '<Gem enabled="true" level="20" nameSpec="%s"/>' % n; grp_ = lambda *n: '<Skill enabled="true" x="1">' + ''.join(map(gem_, n)) + '</Skill>'
+RX = grp_('Strike') + grp_('Roar', 'Expose') + grp_('Aura') + grp_('Flag') + grp_('Poke') + grp_('Guard') + grp_('Guard') + grp_('Slash')
+RC = [{'var': 'conditionEnemyFireExposure', 'label': 'Is the enemy Exposed to Fire?', 'state': 'sometimes', 'by': ['Expose'], 'why': ''}, {'var': 'bannerPlanted', 'label': 'Is Banner Planted?', 'state': 'sometimes', 'by': ['Flag'], 'why': ''},
+      {'var': 'useFrenzyCharges', 'label': 'Do you use Frenzy Charges?', 'state': 'on', 'by': ['Poke'], 'why': ''}, {'var': 'parryActive', 'label': 'Enemy has Parry Debuff', 'state': 'sometimes', 'by': ['Guard'], 'why': ''},
+      {'var': 'conditionSurrounded', 'label': 'Are you surrounded?', 'state': 'auto', 'by': ['Ring'], 'why': ''}, {'var': 'conditionKilledRecently', 'label': 'Killed recently', 'state': 'mapping', 'by': ['Node'], 'why': ''}]
+RO = rotation.build(RX, 1, RC, RG); up = {u['var']: u for u in RO['uptime']}
+must([w['skill'] for w in RO['order']] == ['Flag', 'Roar', 'Guard', 'Poke', 'Strike'], 'skills are pressed in order: what is ready, what the boss allows, the builder, then the main skill last; a plain attack and a second copy are left out')
+must(RO['always'] == ['Aura'], 'a buff that reserves Spirit is always on and is not in the order')
+must(up['conditionEnemyFireExposure'].get('pct') == 62 and up['conditionEnemyFireExposure']['basis'] == 'estimate', 'five seconds of Exposure from a warcry ready every eight is up 62% of the time')
+must(all('pct' not in up[k] and up[k]['basis'] == 'timing' for k in ('bannerPlanted', 'useFrenzyCharges', 'parryActive')), 'a banner, charges a skill spends and a parry get no made-up percentage')
+must(up['conditionSurrounded'].get('pct') == 100 and 'conditionKilledRecently' not in up, 'what Path of Building counts by itself is always up, and what needs kills is not listed for a boss')
+
 # ---- a skill that spends charges is measured with them (Falling Thunder read 180 thousand in place of 5 million)
 spends = fn('conditions.py', 'spends')
 must(spends('Consumes all Power Charges to fire lightning projectiles. Deals more damage per Power Charge consumed.', 'Power'), 'a skill that consumes Power Charges spends them')

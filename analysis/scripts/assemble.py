@@ -27,7 +27,7 @@ Writes {"analysis": {...}} ready for db_write_files merge (status done, hashes, 
 import argparse, base64, datetime, json, os, re, subprocess, sys
 ap = argparse.ArgumentParser()
 for k in ('--mods', '--plan', '--measured', '--poe2', '--out'): ap.add_argument(k, required=True)
-ap.add_argument('--live'); ap.add_argument('--conditions'); ap.add_argument('--whatif'); ap.add_argument('--budget', type=float, default=100); ap.add_argument('--code-file'); ap.add_argument('--prev-code-file', help='the code the previous analysis measured (analysis.code_analysed before this run)'); ap.add_argument('--config-json', default='{}')
+ap.add_argument('--live'); ap.add_argument('--rotation'); ap.add_argument('--conditions'); ap.add_argument('--whatif'); ap.add_argument('--budget', type=float, default=100); ap.add_argument('--code-file'); ap.add_argument('--prev-code-file', help='the code the previous analysis measured (analysis.code_analysed before this run)'); ap.add_argument('--config-json', default='{}')
 ap.add_argument('--buffs-off', default='', help='Spirit buffs the player marked off, comma separated (the doc\'s buffs_off)')
 ap.add_argument('--engine', default='poe2brain 0.10.0 with Path of Building 2 (01b8050), offline (no live trade prices)')
 a = ap.parse_args(); a.buffs_off = [b.strip() for b in a.buffs_off.split(',') if b.strip()]; here = os.path.dirname(os.path.abspath(__file__))
@@ -237,6 +237,7 @@ detail['coverage'] = COV
 if P.get('checked'): detail['checked'] = P['checked']   # every area, with what was found or that it was not checked (autoplan.py)
 if P.get('top_players'): detail['top_players'] = P['top_players']
 if a.whatif: detail['whatif'] = json.load(open(a.whatif, encoding='utf-8'))
+if a.rotation and os.path.exists(a.rotation): detail['rotation'] = json.load(open(a.rotation, encoding='utf-8'))  # rotation.py: the order to press the skills, and how often each condition is up
 if a.conditions: detail['conditions'] = json.load(open(a.conditions, encoding='utf-8'))  # conditions.py: which combat conditions the build makes
 if a.live: detail['live'] = json.load(open(a.live, encoding='utf-8'))  # live.py: what each part is worth on its own
 if a.live:  # shock is not in the live engine's numbers: a row that keeps a boss shocked longer gets its own part of that here too

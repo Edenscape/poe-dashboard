@@ -151,6 +151,7 @@ except Exception as e: done.append('track record skipped (%s)' % e)
 AN['refresh'] = {'__delete__': True}  # the request is done; the merge removes it
 ps = json.dumps(plan)
 if len(ps) < 80000: AN['plan'] = plan
+if not det.get('rotation') and oldd.get('rotation') and old.get('code_hash') == AN.get('code_hash'): det['rotation'] = oldd['rotation']; kept.append('rotation')
 if not det.get('conditions') and oldd.get('conditions') and old.get('code_hash') == AN.get('code_hash'): det['conditions'] = oldd['conditions']; kept.append('conditions')
 if not det.get('live') and oldd.get('live') and old.get('code_hash') == AN.get('code_hash'): det['live'] = oldd['live']; kept.append('live')  # same build: still true
 # the write is a merge, which keeps every old key the new detail lacks (old gains on rows that now mean something else): delete them
