@@ -32,7 +32,11 @@
    "Karui Artefacts",
    "jewel with",
    "Rune|Soul Core",
-   "Aspect of the Sisters"
+   "Aspect of the Sisters",
+   "Megalomaniac",
+   "Maximum Frenzy",
+   "Prism of Belief",
+   "Add Enfeeble"
   ],
   "not_rows": [
    "Lunaris"
@@ -47,7 +51,11 @@
    "passives",
    "ascendancy",
    "top",
-   "locked"
+   "locked",
+   "unique_jewels",
+   "corruption",
+   "skills",
+   "body"
   ],
   "says": {
    "Karui Artefacts": "Strength",

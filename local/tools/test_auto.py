@@ -34,7 +34,7 @@ if ok:
     def must(ok_, what):
         if not ok_: bad.append(what)
     must([a for a, _ in gaps.AREAS] == list(C), 'the checklist has every area'); must(all(c['state'] in ('found', 'none', 'skipped') and c['note'] for c in C.values()), 'every area says what happened')
-    KNOWN = {'swap', 'unique_jewels', 'corruption', 'body', 'skills'}   # never checked, and the page says so
+    KNOWN = set()   # areas the app never checks: none since 26 Dec 2026
     must(not [a for a, c in C.items() if c['state'] == 'skipped' and 'no check for this yet' in c['note']], 'no check stopped early: ' + ', '.join(a for a, c in C.items() if 'no check for this yet' in c['note']))
     names = [u['upgrade'] for u in d['upgrades']]; must(len(set(names)) == len(names), 'no upgrade is listed twice'); must(all(t.get('rank') or t.get('note') for t in (d.get('top_players') or {}).get('list', [])), 'everything top players use has a word about it')
     # known answers: every miss a player found becomes a line in the request's "expect" (26 Dec 2026: Rage left at 0, no anoints, a passive he already had)
@@ -47,7 +47,7 @@ if ok:
         for p in X['not_rows']: must(not any(re.search(p, n) for n in names), 'the list does not have ' + p)
         for p, w in (X.get('says') or {}).items(): must(any(re.search(p, u['upgrade']) and w in (u.get('tradeoff') or '') for u in d['upgrades']), 'the row of %s says %s' % (p, w))
         for a in X['found']: must(C.get(a, {}).get('state') == 'found', 'something was found for ' + a)
-        must(not [a for a, c in C.items() if c['state'] == 'skipped' and a not in KNOWN], 'only %s are left unchecked, not %s' % (', '.join(sorted(KNOWN)), [a for a, c in C.items() if c['state'] == 'skipped']))
+        must(not [a for a, c in C.items() if c['state'] == 'skipped' and a not in KNOWN], 'every area was checked, but not: ' + ', '.join(a for a, c in C.items() if c['state'] == 'skipped'))
     print('checks: %d of 26 areas found something, %d nothing better, %d not checked%s' % (*(sum(c['state'] == s for c in C.values()) for s in ('found', 'none', 'skipped')), '' if not X else ', and the known answers were looked for'))
     for b in bad: print('WRONG:', b)
     ok = ok and not bad

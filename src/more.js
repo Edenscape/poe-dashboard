@@ -1014,7 +1014,7 @@ const MONTH = (iso) => { const d = new Date(iso + 'T12:00:00'); return isNaN(d) 
 function chkRank(n) { const d = (rowsOf('c_upgrades') || []).find((x) => Number(x.rank) === Number(n)); return d || null; }
 function chkTop(T, short) {
   const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy('swords'), 'What top players use'); s.append(h, b);
-  const p = make('p', 'pg-sub', 'Not on your build, and how many of ' + fmtInt(T.n) + ' characters with your ascendancy and skill at level ' + T.min_level + ' or higher use it (' + MONTH(T.at) + ').'); b.append(p);
+  const p = make('p', 'pg-sub', 'Not on your build, and how many of ' + fmtInt(T.n) + (T.any ? ' ' + T.asc + ' characters, whatever their main skill, at level ' : ' characters with your ascendancy and skill at level ') + T.min_level + ' or higher use it (' + MONTH(T.at) + ').'); b.append(p);
   const L = T.list || []; if (!L.length) { b.append(make('p', 'pg-note', 'You use everything most of them do.')); }
   const ul = make('ul', 'chk-l'), [some, mb] = upMore('chktop' + (short ? 's' : ''), L, short ? 5 : 8, () => dash.draw('chk'));
   some.forEach((t) => {
@@ -1029,9 +1029,14 @@ function chkList(C) {
   const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), by = (k) => C.filter((c) => c.state === k); h.append(sy('rows'), 'What was checked'); s.append(h, b);
   b.append(make('p', 'pg-sub', by('found').length + ' of ' + C.length + ' areas have something for you. ' + (by('skipped').length ? by('skipped').length + ' were not checked, so look at those yourself.' : 'Everything was checked.')));
   CHK_G.forEach(([k, t]) => {
-    const L = by(k); if (!L.length) return; const f = make('details', 'nj-donelist chk-g'); f.open = MORE['chk' + k] == null ? k === 'skipped' : MORE['chk' + k]; f.addEventListener('toggle', () => { MORE['chk' + k] = f.open; });
+    const L = by(k); if (!L.length) return; const f = make('details', 'nj-donelist chk-g'); f.open = MORE['chk' + k] == null ? k === 'skipped' || k === 'found' && !by('skipped').length : MORE['chk' + k]; f.addEventListener('toggle', () => { MORE['chk' + k] = f.open; });
     f.append(make('summary', null, t + ' (' + L.length + ')')); const ul = make('ul', 'chk-l');
-    L.forEach((c) => { const li = make('li', 'chk-r chk-' + k), m = make('span', 'chk-m'); m.append(make('b', null, c.area), make('small', null, c.note)); li.append(make('span', 'chk-s', k === 'found' ? '\u2191' : k === 'none' ? '\u2713' : '?'), m); if (c.ranks && c.ranks.length) li.append(make('span', 'chk-n', c.ranks.length + (c.ranks.length === 1 ? ' idea' : ' ideas'))); ul.append(li); });
+    L.forEach((c) => { const li = make('li', 'chk-r chk-' + k), m = make('span', 'chk-m'); m.append(make('b', null, c.area), make('small', null, c.note)); li.append(make('span', 'chk-s', k === 'found' ? '\u2191' : k === 'none' ? '\u2713' : '?'), m); if (c.ranks && c.ranks.length) li.append(make('span', 'chk-n', c.ranks.length + (c.ranks.length === 1 ? ' idea' : ' ideas')));
+      if (c.ranks && c.ranks.length) {   // the ideas themselves, the biggest first: some of them (a skill, a corrupted item) are on no other short list
+        const W = (d) => Math.max(Number(d.gain_map) || 0, Number(d.gain_ehp) || 0), I = c.ranks.map(chkRank).filter(Boolean).sort((a, b) => W(b) - W(a)).slice(0, 3), il = make('span', 'chk-i');
+        I.forEach((d) => { const r = make('span', 'chk-ir'); r.append(make('span', null, d.upgrade), gainTags(d)); r.title = [d.detail, d.tradeoff].filter(Boolean).join(' '); il.append(r); }); m.append(il);
+      }
+      ul.append(li); });
     f.append(ul); b.append(f);
   });
   return s;

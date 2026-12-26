@@ -16,6 +16,7 @@ Once it is ready it goes on in the background with the part of the what-ifs and 
 (memo.py keeps the answers), while Claude reads and plans; measure_all.py waits for that and then has little left to do."""
 import argparse, base64, glob, json, os, re, subprocess, sys, threading, time, zlib
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
+if os.path.join(HERE, 'quick') not in os.environ.get('PYTHONPATH', ''): os.environ['PYTHONPATH'] = os.pathsep.join(p for p in (os.path.join(HERE, 'quick'), os.environ.get('PYTHONPATH')) if p)   # every poe2brain process this starts opens Path of Building the quick way (quick/sitecustomize.py)
 sys.path.insert(0, HERE)
 import cores, timelog
 from main_skill import candidates

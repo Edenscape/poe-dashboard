@@ -148,6 +148,7 @@ def apply(x, c):
         x = x.replace(old, new, 1)
     if c.get('alloc') or c.get('dealloc'):
         x = wsets.put(nodes(x, (), c.get('dealloc', [])), int(c['set']), c['alloc']) if c.get('set') and c.get('alloc') else nodes(x, c.get('alloc', []), c.get('dealloc', []))
+    if c.get('wset'): x = re.sub(r'(<(?:Items|ItemSet) [^>]*\bweaponSet=")\d+"', r'\g<1>%d"' % int(c['wset']), x)   # with another weapon set in hand
     if c.get('jewel'): x = jewel(x, c['jewel']['node'], c['jewel']['text'])
     if c.get('lines'): x = try_lines(x, c['lines'])
     x = fill(x, TP, G) if TP else x   # with what PoB drops or cannot read put back
@@ -170,7 +171,7 @@ def shocked(s):
     just about shocks now and then gets little for it and one that keeps it up gets nearly all of it."""
     if not s or not s[0]: return 0.0, 1.0
     up, eff = share(s[0], s[1], s[3]), s[2] or 1; return up, 1 + .2 * eff * up
-def measure_all(xs, ask=(), may_fail=False):   # a build measured before (the plan changed, this part of it did not) is not measured again; the rest go to bench.py's open engines
+def measure_all(xs, ask=(), may_fail=False, only_lines=None):   # a build measured before (the plan changed, this part of it did not) is not measured again; the rest go to bench.py's open engines
     K = [MEMO.key('stack_plan', build_id(x, G), os.environ.get('POE2BRAIN_AUDIT_KEEP', '') + ('|shock' if i in ask else '')) for i, x in enumerate(xs)]; res = {}
     for i, k in enumerate(K):
         v = MEMO.get(k)
@@ -178,7 +179,8 @@ def measure_all(xs, ask=(), may_fail=False):   # a build measured before (the pl
     todo = [i for i in range(len(xs)) if i not in res]; SEEN[0] = len(res); JOB.show(SEEN[0]); at = [time.time()]
     def keep(i, r):
         res[i] = r; MEMO.put([(K[i], json.dumps(r))]); SEEN[0] += 1; now = time.time(); JOB.step(1, now - at[0]); at[0] = now; JOB.show(SEEN[0])
-    R = bench.measure(a.poe2, [{'x': xs[i], 'kind': 'audit', 'keep': KEEP + (['customMods'] if (TITLE in xs[i] or TRY in xs[i]) and 'customMods' not in KEEP else []), 'shock': i in ask} for i in todo], G) if todo else []
+    L0 = {i: t for i, t in (only_lines or {}).items() if i not in ask}   # just lines added: asked of a build that is open already
+    R = bench.measure(a.poe2, [{'x': L0[i][0] if i in L0 else xs[i], 'lines': L0[i][1] if i in L0 else None, 'kind': 'audit', 'keep': KEEP + (['customMods'] if (TITLE in xs[i] or TRY in xs[i]) and 'customMods' not in KEEP else []), 'shock': i in ask} for i in todo], G) if todo else []
     for i, r in zip(todo, R):
         if r: keep(i, {k: v for k, v in r.items() if not k.endswith('_exact')})
         elif not may_fail or not i: keep(i, measure_now(xs[i]))
@@ -276,15 +278,18 @@ for c in plan.get('alone', []):
 if errs: sys.exit('Points must come from somewhere:\n  ' + '\n  '.join(errs))
 
 pc = lambda n, d: round((n / d - 1) * 100, 1) if d else None
+XF = fill(X0, TP, G) if TP else X0; LINES0 = {}
 jobs, x, todo_steps, todo_alone, ask, zap = [X0], X0, [], [], set(), False   # the base, each step on top of the ones before it, then each alone entry
 for c in plan.get('steps', []):
     if cut(c): todo_steps.append((c, None)); continue
     x = apply(x, c); zap = zap or zaps(c); ask |= {len(jobs)} if zap else set(); todo_steps.append((c, len(jobs))); jobs.append(x)
 for c in plan.get('alone', []):
     if cut(c): todo_alone.append((c, None)); continue
-    ask |= {len(jobs)} if zaps(c) else set(); todo_alone.append((c, len(jobs))); jobs.append(apply(X0, c))
+    ask |= {len(jobs)} if zaps(c) else set(); todo_alone.append((c, len(jobs)))
+    if set(c) <= {'key', 'lines'}: LINES0[len(jobs)] = (XF, '\n'.join(c['lines']))
+    jobs.append(apply(X0, c))
 if ask: ask.add(0)
-R = measure_all(jobs, ask, True); up0, s0 = shocked(R[0].get('shock'))
+R = measure_all(jobs, ask, True, LINES0); up0, s0 = shocked(R[0].get('shock'))
 for i in ask - {0}:   # what the change does to how long a boss stays shocked, against the build as it is
     if R[i] and R[i].get('shock'): up, s = shocked(R[i]['shock']); R[i] = dict(R[i], sus=round(R[i]['sus'] * s / s0), shocked=[round(100 * up0), round(100 * up), round((s / s0 - 1) * 100, 1)])
 prev = R[0]

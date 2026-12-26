@@ -169,3 +169,59 @@ def choices(nodes, x, alloc):
             for p in n['options']:
                 if str(p.get('effectId')) != now[1]: out.append((i, {'sub': [[o[0], o[0].replace('effectId="%s"' % now[1], 'effectId="%s"' % p['effectId'])]]}, p.get('stats') or [], p.get('name') or '?', (was or {}).get('name') or name(i), (was or {}).get('stats') or []))
     return out
+
+# ---------- corrupting (26 Dec 2026: what a Vaal Orb can add, so the advice can be "buy one that has it" and not "gamble yours") ----------
+def corruptions(folder):
+    """[{lines, on: [(item tag, weight)]}] of the enchantments a Vaal Orb can put on an item"""
+    t = open(os.path.join(folder, 'ModCorrupted.lua'), encoding='utf-8', errors='replace').read(); out = []
+    for m in re.finditer(r'\n\t\["(\w+)"\] = \{ type = "Corrupted", affix = "[^"]*", ((?:"(?:[^"\\]|\\.)*", )+)statOrder.*?weightKey = \{ ([^}]*)\}, weightVal = \{ ([^}]*)\}', t):
+        out.append({'id': m[1], 'lines': re.findall(r'"((?:[^"\\]|\\.)*)"', m[2]), 'on': list(zip(re.findall(r'"([^"]+)"', m[3]), map(int, re.findall(r'\d+', m[4]))))})
+    return out
+def can_have(c, tags): return next((w for k, w in c['on'] if k in tags), 0) > 0   # the first tag that matches decides, as in the game
+WEAPON_LOCAL = re.compile(r'^(\(|Adds |Causes|\+\(5-10\)% to Critical Damage Bonus)')
+def is_local(c, tags):
+    """the line changes the item's own numbers, so it has to be measured on the item"""
+    l = c['lines'][0]; return bool(('armour' in tags or 'weapon' in tags) and re.search(r'^\([^)]*\)% increased (Armour|Evasion Rating|Energy Shield|Physical Damage|Attack Speed|Spirit)|^Adds |Critical Damage Bonus', l) and 'belt' not in tags)
+def with_enchant(body, lines):
+    """[[old text, new text]] that puts an enchantment on an item of the build file; its roll marks go, as they count lines"""
+    im = re.search(r'\n(\s*)Implicits: (\d+)', body or '')
+    if not im: return None
+    n = body.replace(im[0], '\n%sImplicits: %d' % (im[1], int(im[2]) + len(lines)) + ''.join('\n{enchant}' + html.escape(l, quote=False) for l in lines), 1); return [[body, re.sub(r'\s*<ModRange [^>]*/>', '', n)]]
+
+# ---------- unique jewels ----------
+def heart_mods(folder):
+    t = open(os.path.join(folder, 'ModVeiled.lua'), encoding='utf-8', errors='replace').read()
+    return [{'id': m[1], 'lines': re.findall(r'"((?:[^"\\]|\\.)*)"', m[2])} for m in re.finditer(r'\n\t\["(UniqueHeart\w+)"\] = \{[^\n]*?affix = "[^"]*", ((?:"(?:[^"\\]|\\.)*", )+)statOrder', t)]
+def affinities(folder):
+    """{'Greater Berserk Affinity': [lines]} of Pale Sovereign's Demand"""
+    t = open(os.path.join(folder, 'Affinities.lua'), encoding='utf-8', errors='replace').read()
+    return {' '.join(w.capitalize() for w in m[1].split()): re.findall(r'\n\t\t"((?:[^"\\]|\\.)*)"', m[2]) for m in re.finditer(r'\n\t\["([^"]+ affinity)"\] = \{(.*?)\n\t\}', t, re.S)}
+unique_jewel = lambda name, base, lines, limit=1: 'Rarity: UNIQUE\n%s\n%s\nItem Level: 82\nLimited to: %d\nImplicits: 0\n%s' % (name, base, limit, '\n'.join(lines))
+
+# ---------- body parts ----------
+def limbs(folder):
+    """[{name, kind: Arm|Leg, line}] of the arms and legs from the Vaal Temple"""
+    t = open(os.path.join(folder, 'Bases', 'incursionlimb.lua'), encoding='utf-8', errors='replace').read()
+    return [{'name': m[1], 'kind': m[2], 'line': m[3]} for m in re.finditer(r'name = "([^"]+)",.*?subType = "Transcendent (Arm|Leg)",.*?implicit = "([^"]+)"', t, re.S)]
+
+# ---------- skills ----------
+HELPS = re.compile(r'\b(curse|mark|warcry|exposure|banner|orb|totem|cold|lightning|fire|chaos|physical|buff|herald)\b', re.I)
+def helpers(gems, sale, have, weapon, text):
+    """skills that make enemies take more or you hit harder: curses, marks, warcries and the like, which a build can add beside its main skill"""
+    out = []
+    for n, v in sale.items():
+        g = gems.get(n)
+        if v.get('k') != 'active' or n in have or not g or not g['tier']: continue
+        tags = g['tags'].lower()
+        if not re.search(r'curse|mark|warcry', tags) and not re.search(r'exposure|enemies take|take increased|more damage|buff|empower', (text(n) or '').lower()): continue
+        if re.search(r'minion|companion|command|trigger|meta', tags): continue
+        if g['weapons'] and weapon and 'Any' not in g['weapons'] and not any(w.strip().lower() == weapon.lower() for w in g['weapons'].split(',')): continue
+        if 'Any Melee' in g['weapons'] and weapon.lower() in ('bow', 'crossbow', 'wand', 'sceptre', 'staff'): continue
+        out.append(n)
+    return out
+def as_main(gem_tag, name, g):
+    """the main skill's gem turned into another skill, at the same level and quality"""
+    t = gem_tag
+    for k, v in (('gemId', g['id']), ('nameSpec', html.escape(name, quote=True).replace('&#x27;', '&apos;')), ('skillId', g['eff']), ('variantId', g['var'])):
+        t = re.sub(r'\b%s="[^"]*"' % k, lambda m: '%s="%s"' % (k, v), t)
+    return t

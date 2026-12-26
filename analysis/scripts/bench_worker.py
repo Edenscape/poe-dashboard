@@ -6,12 +6,13 @@ stdin: one JSON line per build {"i", "xml": path, "kind": "audit" | "load", "kee
 A new engine per measurement costs about 5 seconds; this one starts once. Each build gets its own slot and a unique comment
 line, and the slot is dropped afterwards, so no measurement shares state with another. poe2brain's "what if your Vaal limbs
 are lost" simulation is skipped: it doubles the time and changes no number used here."""
-import argparse, json, os, random, re, sys, time
+import argparse, html, json, os, random, re, sys, time
 os.environ.update(POE2BRAIN_NO_UPDATE_CHECK='1', POE2BRAIN_NO_AUTO_UPDATE='1'); os.environ.pop('POE2BRAIN_POB_SOCKET', None)
 ap = argparse.ArgumentParser(); ap.add_argument('--group', type=int); a = ap.parse_args()
 OUT = sys.stdout; sys.stdout = sys.stderr   # nothing else may write to the answer stream
 from poe2brain.mcp.common import get_build_service
 from poe2brain.pob import audit as A
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'quick'))
 svc = get_build_service(); real = getattr(A, '_simulate_vaal_limb_death_loss', None)
 def blank(service, *x, **k):   # what the real one returns when it cannot measure
     call = service.bridge.call
@@ -20,22 +21,43 @@ def blank(service, *x, **k):   # what the real one returns when it cannot measur
     try: return real(service, *x, **k)
     finally: service.bridge.call = call
 if real: A._simulate_vaal_limb_death_loss = blank
+try:
+    import pathlib, quickpob; from poe2brain.pob import bridge as BR   # the engine without the parts nobody reads here (quick/quickpob.py)
+    svc.bridge.bridge_lua_path = pathlib.Path(quickpob.path(getattr(BR, 'ORIGINAL_LUA', BR.BRIDGE_LUA_PATH), quick=True))
+except Exception: pass
+OPEN = {}   # the build that small questions are asked of: loaded once, then only its custom modifiers change
+def answer(au):
+    w, s = au.raw_stats, au.sustainable_pinnacle_stats; g = lambda k: getattr(w, k)
+    return {'sheet': round(w.effective_dps), 'sus': round(s.effective_dps), 'ehp': round(s.total_ehp), 'phys': getattr(s, 'phys_max_hit', None),
+            'life': g('life'), 'es': g('energy_shield'), 'attrs': {k: [g(k + '_total'), g('req_' + k)] for k in ('str', 'dex', 'int')},
+            'res': {k: g(k + '_resist') for k in ('fire', 'cold', 'lightning', 'chaos')}, 'spirit': [g('spirit_reserved'), g('spirit_total')],
+            'sus_exact': s.effective_dps, 'ehp_exact': s.total_ehp}
+def own_mods(x):
+    """the custom modifiers a build has switched on, as one text"""
+    c = re.search(r'activeConfigSet="([^"]*)"', x); m = re.search(r'<ConfigSet [^>]*id="%s"[^>]*?(/?)>(.*?)(?:</ConfigSet>|$)' % (c.group(1) if c else '1'), x, re.S)
+    return '\n'.join(html.unescape(t) for a_, t in re.findall(r'<CustomModifierBlock ([^>]*)>(.*?)</CustomModifierBlock>', m.group(2) if m and not m.group(1) else '', re.S) if 'enabled="false"' not in a_)
+def with_lines(x, grp, lines, keep):
+    """what the build does with these lines added: no new load, so about a quarter of the time"""
+    k = (x, grp); sl = 'lines%d' % os.getpid()
+    if OPEN.get('k') != k:
+        OPEN.clear(); p = {'slot': sl, 'xml': x.replace('\n', '\n<!-- %d%d -->\n' % (time.time_ns(), random.randrange(1 << 30)), 1), 'name': sl}
+        if grp: p['skillGroup'] = grp
+        svc.bridge.call('load_build_xml', p); OPEN.update(k=k, mods=own_mods(x))
+    try: svc.bridge.call('set_config', {'slot': sl, 'customMods': '\n'.join(t for t in (OPEN['mods'], lines) if t)}); return answer(svc.audit_build(slot=sl, keep=keep or None))
+    except Exception: OPEN.clear(); raise
 for n, line in enumerate(sys.stdin):
     q = json.loads(line); sl = 'bw%d_%d' % (os.getpid(), n); grp = int(q.get('group') or a.group or 0) or None   # the main skill's group: each question may name its own
     try:
         t = open(q['xml'], encoding='utf-8', errors='replace').read().split('\n')
         x = '\n'.join(t[:1] + ['<!-- %d%d -->' % (time.time_ns(), random.randrange(1 << 30))] + t[1:])
-        if q['kind'] == 'load':
+        if q.get('lines'): r = with_lines(open(q['xml'], encoding='utf-8', errors='replace').read(), grp, q['lines'], q.get('keep'))
+        elif q['kind'] == 'load':
             L = svc.load_build(x, slot=sl, skill_group=grp); r = {'dps': L.combined_dps, 'ehp': L.total_ehp}
         else:
             p = {'slot': sl, 'xml': x, 'name': sl}
             if grp: p['skillGroup'] = grp
             svc.bridge.call('load_build_xml', p)
-            au = svc.audit_build(slot=sl, keep=q.get('keep') or None); w, s = au.raw_stats, au.sustainable_pinnacle_stats; g = lambda k: getattr(w, k)
-            r = {'sheet': round(w.effective_dps), 'sus': round(s.effective_dps), 'ehp': round(s.total_ehp), 'phys': getattr(s, 'phys_max_hit', None),
-                 'life': g('life'), 'es': g('energy_shield'), 'attrs': {k: [g(k + '_total'), g('req_' + k)] for k in ('str', 'dex', 'int')},
-                 'res': {k: g(k + '_resist') for k in ('fire', 'cold', 'lightning', 'chaos')}, 'spirit': [g('spirit_reserved'), g('spirit_total')],
-                 'sus_exact': s.effective_dps, 'ehp_exact': s.total_ehp}
+            r = answer(svc.audit_build(slot=sl, keep=q.get('keep') or None))
             if q.get('shock'):   # on a boss: [shock chance per hit %, hits a second, shock effect, seconds it lasts]
                 try:
                     b = re.sub(r'<Input name="enemyIsBoss"[^>]*/>', '', x); b = re.sub(r'(<ConfigSet [^>]*[^/]>)', lambda m: m.group(1) + '<Input name="enemyIsBoss" string="Pinnacle"/>', b)

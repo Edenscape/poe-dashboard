@@ -7,7 +7,7 @@ Path of Building is one busy thread and about half a gigabyte each, so more than
 free it stays at 4. The game is often open at the same time: half the threads leaves it room."""
 import os
 
-EACH = 0.7   # GB a process may need
+EACH = 0.5   # GB a process may need (0.45 measured since quick/quickpob.py, 26 Dec 2026)
 def free_gb():
     try:
         if os.name == 'nt':

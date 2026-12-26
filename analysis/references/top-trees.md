@@ -31,10 +31,11 @@ How to use it:
 ## The app's own copy: `local/data/top_builds.json`
 The analysis compares every build with this file (`top_check()` in `autoplan.py`) and tries what most top players use.
 One entry per `Ascendancy|Main skill`; a build with no entry is told there are no figures yet, never that it matches.
-To add or refresh one, open the builds page above with `&min-level=96` and read the shares poe.ninja shows for
-ascendancy picks, keystones, unique and rare items per slot, skills, supports, Spirit buffs and anoints. `notables` come
-from the script above (percent of the codes read). Set `n`, `at` (the day it was read), `min_level` and `url`, and keep
-names exactly as Path of Building spells them. Read it again after a league patch or every few weeks.
+`Ascendancy|*` holds what the whole ascendancy uses, for a main skill without figures of its own: the page then says so.
+To refresh all of it (after a league patch or every few weeks), run `local/tools/read_top_builds.js` in the page of the built-in browser, then
+`python3 local/tools/top_builds.py <the result> <PathOfBuilding-PoE2> <day> <tree.json>`. It takes about 12 minutes. It names what it does not
+recognise: look at that list. `notables` cannot be read there (the heatmap is a picture): they come from the script above (percent of the codes
+read) and are kept from the last file.
 
 ## Known answers
 `local/tools/test_auto.py` runs the whole analysis on a request and, when the file has `expect`, fails if an answer is

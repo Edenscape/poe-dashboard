@@ -40,7 +40,7 @@ class Pool:
             try:
                 if p is None or p.poll() is not None: p = self.start(w)
                 with open(f, 'w', encoding='utf-8', newline='\n') as o: o.write(j['x'])
-                a = self.ask(p, {'i': i, 'xml': f, 'kind': j['kind'], 'keep': j.get('keep') or [], 'shock': bool(j.get('shock')), 'group': group})
+                a = self.ask(p, {'i': i, 'xml': f, 'kind': j['kind'], 'keep': j.get('keep') or [], 'shock': bool(j.get('shock')), 'group': group, 'lines': j.get('lines')})
                 if a is None: p = None
                 else: r = a.get('r')
             except Exception as e: print('worker', w, 'stopped:', repr(e)[:200], file=sys.stderr, flush=True); p = None

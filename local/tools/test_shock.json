@@ -30,7 +30,11 @@
    "Charge Regulation",
    "Karui Artefacts",
    "jewel with",
-   "Rune|Soul Core"
+   "Rune|Soul Core",
+   "Megalomaniac",
+   "Maximum Frenzy",
+   "Prism of Belief",
+   "Add Enfeeble"
   ],
   "not_rows": [
    "Aspect of the Sisters",
@@ -46,7 +50,11 @@
    "buffs",
    "passives",
    "ascendancy",
-   "top"
+   "top",
+   "unique_jewels",
+   "corruption",
+   "skills",
+   "body"
   ],
   "says": {
    "Karui Artefacts": "Strength",
