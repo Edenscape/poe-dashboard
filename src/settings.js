@@ -122,9 +122,11 @@ function rankTiers() {
   const list = rows.map((t0) => {
     const t = typeof upTier === 'function' ? upTier(t0) : t0;
     const p = tierPrice(t, pm);
-    return Object.assign({}, t, { price: p, typed: pm[t.key] || 0, value: p ? perDiv(gainOf(t), p, bud) : 0, fits: p ? p <= bud : null });
+    // EHP given up counts against the gain, and a boss-only buy is never the best value while mapping
+    const lose = typeof t.gain_ehp === 'number' && t.gain_ehp < 0 ? t.gain_ehp : 0, off = t.fits === 'boss' && focusKey() === 'map';
+    return Object.assign({}, t, { price: p, typed: pm[t.key] || 0, lose, off, value: p ? perDiv(gainOf(t) + lose, p, bud) : 0, fits: p ? p <= bud : null });
   });
-  const grp = (t) => (t.price && t.fits ? 0 : !t.price ? 1 : 2);
+  const grp = (t) => (t.off ? 3 : t.price && t.fits ? 0 : !t.price ? 1 : 2);
   list.sort((a, b) => grp(a) - grp(b) || (grp(a) === 1 ? gainOf(b) - gainOf(a) : b.value - a.value));
   return list;
 }
@@ -134,7 +136,7 @@ dash.draw('tier_body', (tb) => {
   tb.replaceChildren();
   if (!list) return;
   const bud = budgetDiv();
-  const bestKey = (list[0] && list[0].price && list[0].fits) ? list[0].key : null;
+  const bestKey = (list[0] && list[0].price && list[0].fits && !list[0].off && list[0].value > 0) ? list[0].key : null;
   list.forEach((t) => {
     const tr = make('tr', t.key === bestKey ? 'pg-hot' : '');
     const name = make('td', 'pg-strong');
@@ -178,7 +180,7 @@ dash.draw('budget_sent', (el) => {
   if (!list) { el.textContent = '\u2014'; return; }
   const bud = budgetDiv(), saved = savedBudget();
   const head = 'Budget: ' + fmtDiv(bud) + ' divines' + (saved ? '.' : ', until you say what you have.');
-  const priced = list.filter((t) => t.price && t.fits);
+  const priced = list.filter((t) => t.price && t.fits && !t.off && t.value > 0);
   if (!priced.length) {
     el.textContent = head + ' Open a search, then type its top price here to rank these by gain per divine.';
     return;
@@ -190,7 +192,7 @@ dash.draw('budget_sent', (el) => {
   let spent = 0; const buy = [];
   picks.forEach((t) => { if (spent + t.price <= bud) { spent += t.price; buy.push(t); } });
   const best = priced[0];
-  el.textContent = head + ' Best value so far: ' + best.slot + ', ' + best.tier.toLowerCase() + ' at ' + fmtDiv(best.price) + ' div, +' + fmtDec(gainOf(best)) + '% ' + gainWord() + ' (' + fmtDec(best.value) + '% per divine).'
+  el.textContent = head + ' Best value so far: ' + best.slot + ', ' + best.tier.toLowerCase() + ' at ' + fmtDiv(best.price) + ' div, +' + fmtDec(gainOf(best)) + '% ' + gainWord() + (best.lose ? ', ' + fmtDec(best.lose) + '% EHP' : '') + ' (' + fmtDec(best.value) + '% per divine).'
     + (buy.length > 1 ? ' Buying ' + buy.map((t) => t.slot.toLowerCase() + ' (' + t.tier.toLowerCase() + ')').join(' and ') + ' costs ' + fmtDiv(spent) + ' div and gains about +' + fmtDec(buy.reduce((s, t) => s + gainOf(t), 0)) + '% together, a little less in practice since gains do not add up exactly.' : '');
 });
 

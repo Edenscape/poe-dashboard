@@ -37,16 +37,21 @@ function budgetPlan() {
   const r = rowsOf('c_upgrades');
   if (!r) return null;
   const bud = budgetDiv();
+  // while mapping, a boss-only buy is not a best use of the budget: it stays in the list, and the note counts it
+  const bossOnly = (d) => d.fits === 'boss' && focusKey() === 'map';
+  const loss = (x) => (typeof x === 'number' && x < 0 ? x : 0);   // EHP given up, which a gain in DPS has to outweigh
+  let held = 0;
   const cand = r.filter((d) => !isTreeUp(d) && d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep' && !isGot(d)).map((d) => {
     const c = costOf(d); if (!c) return null;
+    if (bossOnly(d)) { held++; return null; }
     const v = typeof upPick === 'function' ? upPick(d) : null; // sorted by DPS or EHP: only what raises it, scored by it
-    if (v) return v.s > 0 ? { d, div: c.div, how: c.how, real: c.real, dps: Math.max(0, v.dps || 0), ehp: Math.max(0, v.ehp || 0), score: v.s } : null;
+    if (v) return v.s > 0 && v.s + loss(v.ehp) + loss(v.dps) > 0 ? { d, div: c.div, how: c.how, real: c.real, dps: Math.max(0, v.dps || 0), ehp: Math.max(0, v.ehp || 0), lose: loss(v.ehp), score: v.s } : null;
     const dps = typeof d.gain_map === 'number' && d.gain_map > 0 ? d.gain_map : 0;
     const ehp = typeof d.gain_ehp === 'number' && d.gain_ehp > 0 ? d.gain_ehp : 0;
     if (!dps && !ehp) return null;
-    const off = d.fits === 'boss' && focusKey() === 'map';
-    const score = (dps + ehp * 0.5) * (off ? 0.5 : 1);  // damage first; EHP counts half; a boss-only pick counts half while mapping
-    return { d, div: c.div, how: c.how, real: c.real, dps, ehp, score };
+    const lose = loss(d.gain_ehp), score = dps + ehp * 0.5 + lose;  // damage first; EHP gained counts half; EHP lost counts in full
+    if (score <= 0) return null;
+    return { d, div: c.div, how: c.how, real: c.real, dps, ehp, lose, score };
   }).filter(Boolean);
   const free = cand.filter((p) => p.div === 0).sort((a, b) => b.score - a.score);
   // a cost nobody has checked must not decide the order: what is known to be cheap goes first, by gain per divine, then the biggest gain
@@ -68,7 +73,7 @@ function budgetPlan() {
     if (better) { spent += better.div - p.div; pick[i] = better; }
   });
   const skipped = paid.filter((p) => pick.indexOf(p) < 0 && p.div <= bud).length;
-  return { bud, free, pick, spent, skipped, over: paid.filter((p) => p.div > bud).length };
+  return { bud, free, pick, spent, skipped, held, over: paid.filter((p) => p.div > bud).length };
 }
 const fmtD = (v) => (v < 10 ? (Math.round(v * 100) / 100).toString() : String(Math.round(v)));
 dash.draw('budget_pick', (el) => {
@@ -78,12 +83,12 @@ dash.draw('budget_pick', (el) => {
   if (!P.free.length && !P.pick.length) { el.append(make('p', 'pg-note', 'Nothing with both a measured gain and a cost is left to buy within ' + fmtD(P.bud) + ' div.')); return; }
   const sum = (a, k) => a.reduce((s, p) => s + p[k], 0);
   const all = P.free.concat(P.pick), on = all.filter((p) => p.d.fits !== 'boss' || focusKey() !== 'map'); // the total leaves out boss-only ones while mapping
-  { const t = make('div', 'gts'); if (sum(on, 'dps')) t.append(gainTag(sum(on, 'dps'), 'DPS', '\u2248')); if (sum(on, 'ehp')) t.append(gainTag(sum(on, 'ehp'), 'EHP', '\u2248')); const c = make('span', 'gt gt-cost'); c.append(pic('Divine Orb', 'px-xs') || sy('coin'), 'about ' + fmtD(P.spent) + ' of ' + fmtD(P.bud) + ' div'); t.append(c); t.title = 'Each gain was measured on its own, so the total is a rough guide'; el.append(t); }
+  { const t = make('div', 'gts'); if (sum(on, 'dps')) t.append(gainTag(sum(on, 'dps'), 'DPS', '\u2248')); { const e = sum(on, 'ehp') + on.reduce((s, p) => s + (p.lose || 0), 0); if (e) t.append(gainTag(e, 'EHP', '\u2248')); } const c = make('span', 'gt gt-cost'); c.append(pic('Divine Orb', 'px-xs') || sy('coin'), 'about ' + fmtD(P.spent) + ' of ' + fmtD(P.bud) + ' div'); t.append(c); t.title = 'Each gain was measured on its own, so the total is a rough guide'; el.append(t); }
   const ol = make('ol', 'nj-bplan');
   all.forEach((p) => {
     const li = make('li');
     const b = make('div'), t = make('div', 'gts'), c = make('span', 'gt gt-cost'); b.append(make('b', null, p.d.upgrade));
-    if (p.dps) t.append(gainTag(p.dps, 'DPS')); if (p.ehp) t.append(gainTag(p.ehp, 'EHP'));
+    if (p.dps) t.append(gainTag(p.dps, 'DPS')); if (p.ehp || p.lose) t.append(gainTag(p.ehp || p.lose, 'EHP'));
     c.append(p.div ? pic('Divine Orb', 'px-xs') || sy('coin') : sy('ok'), p.div ? costTxt(p) : 'Free'); if (p.div) c.title = p.how + (p.dps ? ', ' + fmtD(p.dps / p.div) + '% per div' : ''); t.append(c);
     if (p.d.fits === 'boss' && focusKey() === 'map') t.append(make('span', 'nj-fits nj-fits-boss nj-fits-off', 'Bosses only'));
     b.append(t); li.append(rowPic(p.d, 'px-m'), b);
@@ -93,6 +98,7 @@ dash.draw('budget_pick', (el) => {
   const notes = [];
   { const cap = P.pick.filter((p) => !p.real).length; if (cap) notes.push((cap === P.pick.length ? 'every cost here is' : cap + ' of these costs ' + (cap === 1 ? 'is' : 'are')) + ' a search limit, not a checked price, so look each one up before you buy'); }
   if (P.skipped) notes.push(P.skipped + ' more fit the budget alone but not together with these, or are for a slot already picked');
+  if (P.held) notes.push(P.held + (P.held === 1 ? ' is' : ' are') + ' for bosses only and left out while you play for Mapping');
   if (P.over) notes.push(P.over + ' cost more than the whole budget');
   const dn = (rowsOf('c_upgrades') || []).filter(isGot).length; if (dn) notes.push(dn + ' already done');
   if (notes.length) el.append(make('p', 'nj-setnote', notes.join('; ') + '. Change the budget in Settings.'));

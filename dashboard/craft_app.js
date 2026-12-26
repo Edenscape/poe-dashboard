@@ -54,8 +54,7 @@ window.craftMount = function (ROOT, API) {
     const c = ex / DIV() * CPD(), rc = Math.abs(ref / DIV() * CPD());
     return Math.abs(c) < 1 && Math.abs(c) >= 0.1 && rc >= 1 && Math.abs(ref) < DIV() ? c.toFixed(1) + ' c' : money(ex);
   }
-  /** What the costs on a plan are said beside: the dearer of its cost per finished item and what a finished one sells for.
-      A step that costs "9.7 ex" under a plan of "1.3 c" for an item "worth 11 c" reads "0.9 c", so nothing has to be converted. */
+  /** What a plan's costs are said beside (its cost per finished item, or the finished value if dearer), so all read in one currency. */
   let COST_REF = null;
   const costRef = r => r ? Math.min(Math.max((r.comb && r.comb.expected) || 0, r.win || 0), DIV() * 0.99) || null : null;
   const divTxt = d => money(d * DIV());
@@ -1247,7 +1246,7 @@ window.craftMount = function (ROOT, API) {
       PLAN_TOP = top; EST_EV = top.evNet; EST_CALL = sure ? 'craft' : pays ? 'maybe' : W0 >= sellMinDiv() ? 'sell' : 'vendor';
       vh = sure ? `<div class="verdict good"><h2>Craft it</h2><div>Good mods, a fair base and fair odds, and it still pays if a finished one sells for half this. ${nums}</div></div>`
         : pays && long ? `<div class="verdict warn"><h2>A long shot</h2><div>It misses about ${Math.round(100 * (1 - top.A0.p))} times in 100, and only pays if you do it many times over. ${nums}</div></div>`
-        : pays ? `<div class="verdict warn"><h2>${word}</h2><div>${PLAN_WHY} It could go either way, so only do it if you like the odds. ${nums}</div></div>`
+        : pays ? `<div class="verdict warn"><h2>${word}</h2><div>${PLAN_WHY} ${top.A0.p >= 0.9 ? 'The craft nearly always lands: the doubt is what it sells for, so look at a listing or two first.' : 'It could go either way, so only do it if you like the odds.'} ${nums}</div></div>`
           : `<div class="verdict bad"><h2>${W0 >= sellMinDiv() ? sellWord(W0) : blank(STATE, baseNow()) === '' && !strict() ? 'Nothing on it yet, and no craft clearly pays' : 'Not worth crafting: vendor it'}</h2><div>The best plan ${top.evNet > 0 ? 'earns too little for what it risks' : 'is likely to lose money'}. ${nums}</div></div>`;
       if (!sure && !pays) vh = vh.replace('</div></div>', ' The plans are below if you want to try anyway.</div></div>');
       vh = vh.replace(/<\/div><\/div>$/, ` <span class="note">Prices are estimates.</span></div></div>`);
@@ -2022,7 +2021,9 @@ window.craftMount = function (ROOT, API) {
     $('#item-text').addEventListener('input', ev => {
       if (/^insertFromPaste/.test(ev.inputType || '') && /^(Item Class|Rarity):/m.test($('#item-text').value)) setTimeout(() => $('#item-text').blur(), 0);   // tuck the text away again
       if (SORTING) { const v = $('#item-text').value; $('#item-text').value = S.itemText || ''; addDrops(v); return; }   // pasted anywhere on the page while sorting
-      keepGoal($('#item-text').value); IS_EX = false; S.targets = S.targets || []; TRK = null; AUTO_FILL = true; renderTrack(); refreshAll(false); persist(); });
+      keepGoal($('#item-text').value); IS_EX = false; S.targets = S.targets || []; TRK = null; AUTO_FILL = true; renderTrack();
+      PLAN_FIRST = !/^(insertText|insertComp|delete)/.test(ev.inputType || '') && /^(Item Class|Rarity):/m.test($('#item-text').value);   // the pause is for typing
+      refreshAll(false).finally(() => { PLAN_FIRST = false; }); persist(); });
     $('#comps-text').addEventListener('input', () => { renderComps(); persist(); });
     for (const id of ['#e-budget', '#e-value', '#e-cur', '#e-salv', '#e-rate', '#e-sellmin']) moneyBox($(id));
     for (const id of ['#e-budget', '#e-value', '#e-cur', '#e-salv', '#e-rank', '#e-chaos', '#e-rate', '#e-sellmin']) $(id).addEventListener('input', persist);
