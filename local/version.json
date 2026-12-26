@@ -1,7 +1,7 @@
 {
- "version": "2026.12.26.6",
+ "version": "2026.12.26.7",
  "date": "26 Dec 2026",
- "notes": "New on the Crafting page, under Budget: tick \"Vendor anything under 1 div\" to skip everything that is not worth 1 div and cannot clearly be crafted into it.",
+ "notes": "The analysis now weighs up amulet anoints, with what they cost, and counts your Rage by itself. New on the Crafting page, under Budget: tick \"Vendor anything under 1 div\" to skip everything that is not worth 1 div and cannot clearly be crafted into it.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

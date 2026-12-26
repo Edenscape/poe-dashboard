@@ -146,6 +146,13 @@ def main():
         was = put('prev_doc.json', json.dumps({'analysis': {'detail': {'conditions': prev.get('conditions') or []}}})); cj = os.path.join(D, 'conditions.json')
         c = json.loads(run('Checking the build', ['conditions.py', '--build', os.path.join(B, 'build.xml'), '--tree', T, '--group', group, '--configopts', opt, '--config-json', '@' + cf, '--prev', was, '--config-out', cf, '--out', cj]))
         cond = {'file': cj, 'states': c['states'], 'added': c['added']}
+        rows = load(cj) or []; rage = next((r for r in rows if r['var'] == 'multiplierRage' and r['state'] == 'on' and r.get('assumed') and not r.get('off_by_player')), None)
+        if rage:   # the analysis filled this in, so it is the build's own maximum: only Path of Building knows every source of it
+            try: n = int(subprocess.run([os.path.join(os.path.dirname(P), 'python.exe' if os.name == 'nt' else 'python'), '-X', 'utf8', os.path.join(HERE, 'maxrage.py'), '--build', os.path.join(B, 'build.xml'), '--group', group], capture_output=True, text=True, timeout=120, **({'creationflags': 0x08000000} if os.name == 'nt' else {})).stdout.split()[-1])
+            except Exception: n = 0
+            if n:
+                rage['value'] = n; w = json.load(open(cf, encoding='utf-8')); w['multiplierRage'] = n
+                for f_, v_, k_ in ((cj, rows, {'indent': 1}), (cf, w, {'separators': (',', ':')})): json.dump(v_, open(f_, 'w', encoding='utf-8'), ensure_ascii=False, **k_)
         cfg = open(cf, encoding='utf-8').read()
         if c['added']:
             q = prep(group, src, 'check with conditions')
@@ -193,7 +200,7 @@ def main():
     s = load(os.path.join(M, 'run_summary.json')) or {}
     k = {'digest': os.path.join(M, 'digest.txt'), 'modules': {x: s.get(x) for x in ('sections', 'workers', 'seconds', 'failed')}, 'ran_modules': len(s.get('ran') or []), 'reused': len(s.get('reused') or []), 'budget_div': R.get('budget_div')}
     watch['mods'] = None
-    lp = prices('lineage_prices', D); k['uniq_prices'] = prices('uniq_prices', D)
+    lp = prices('lineage_prices', D); k['uniq_prices'] = prices('uniq_prices', D); k['cur_prices'] = prices('cr_prices', D)
     if os.path.exists(lp) and R.get('budget_div'):   # without Claude, trade links wait until it is known which gems are in the result (autoplan.py): each one is a search on the trade site
         try: open(os.path.join(M, 'lineage.txt'), 'w', encoding='utf-8').write(run('Measuring', ['lineage.py', '--mods', M, '--prices', lp, '--budget', str(R['budget_div'])] + ([] if AUTO else ['--poe2', P]))); k['lineage'] = os.path.join(M, 'lineage.txt')
         except Stop as x: k['lineage'] = str(x)[:300]

@@ -35,17 +35,19 @@ for f in glob.glob(os.path.join(pob, 'Data', 'Skills', '*.lua')):
     for b in re.split(r'\nskills\[', open(f, encoding='utf-8', errors='replace').read())[1:]:
         n = re.search(r'name = "([^"]*)"', b); t = re.search(r'description = "((?:[^"\\]|\\.)*)"', b)
         if n and t: gem.setdefault(n[1], t[1])
-src = []; main = ''
+src = []; main = ''; own, other = set(), set()   # own: gems in the main skill's group
 names = lambda s: [html.unescape(n) for n in re.findall(r'nameSpec="([^"]+)"', s)]
 sk = re.findall(r'(<Skill [^>]*?(?<!/)>)(.*?)</Skill>', x, re.S)
 for i, (h, b) in enumerate(sk, 1):
     if 'enabled="false"' in h: continue
     for n in names(b): src.append((n, gem.get(n, '')))
-    if i == int(A.group): main = ' '.join(gem.get(n, '') for n in names(b)[:1]); mainname = (names(b) or ['Your main skill'])[0]
+    if i != int(A.group): other.update(names(b))
+    if i == int(A.group): own.update(names(b)); main = ' '.join(gem.get(n, '') for n in names(b)[:1]); mainname = (names(b) or ['Your main skill'])[0]
 worn = {}
 for s in re.findall(r'<Slot [^>]*/>', x):
     a = dict(re.findall(r'(\w+)="([^"]*)"', s))
     if a.get('itemId', '0') != '0': worn[a['itemId']] = a['name']
+for i in re.findall(r'<Socket [^>]*itemId="([1-9]\d*)"', x): worn.setdefault(i, 'Jewel')   # jewels in the tree sit in sockets, not in slots
 for m in re.finditer(r'<Item [^>]*id="(\d+)"[^>]*>(.*?)</Item>', x, re.S):
     if m[1] not in worn: continue
     L = [html.unescape(re.sub(r'\{[^}]*\}', '', l)).strip() for l in m[2].split('\n') if l.strip()]
@@ -105,6 +107,12 @@ for var, val, state, pat, no, why in RULES:
     if st == 'mapping' and state != 'mapping': why += ', but only when you kill something'
     by = list(dict.fromkeys(n for n, _ in (boss or hit)))[:3]
     if var == 'useFrenzyCharges' and re.search('consumes your frenzy charges', main, re.I): st, why, by = 'on', mainname + ' spends Frenzy Charges, so it only strikes when you have them', by
+    if var == 'multiplierRage' and st == 'on':
+        # hits by the main skill fill it, so it is counted at its maximum (ahead.py asks Path of Building for the exact one). A warcry, or Rage from a support on some other skill, does not keep it up by itself.
+        # Path of Building counts 0 unless a number is set, and that used to be left to the player (26 Dec 2026)
+        sure = [n for n, l in hit if re.search(r'\brage on (melee )?hit', l, re.I) and not re.search(r'\bkill|when hit by', l, re.I) and not (n in other and n not in own)]
+        if sure: val = 30 + sum(int(m[1]) for _, l in src for m in [re.search(r'^\+(\d+) to Maximum Rage$', l, re.I)] if m); by = list(dict.fromkeys(sure))[:3]
+        else: st, val, why = 'sometimes', 30, 'You gain Rage, but not from the hits of your main skill'
     add(var, val, st, why, by)
 if 'scavengedPlatingStacks' in opts and any(n == 'Scavenged Plating' for n, _ in src) and any(o['var'] == 'conditionEnemyArmourBroken' for o in out):
     add('scavengedPlatingStacks', 10, 'sometimes', 'Fully Breaking a boss\u2019s Armour gives all 10 stacks for 8 seconds', ['Scavenged Plating'])

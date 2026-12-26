@@ -354,6 +354,7 @@ if rs.get('added') and rs.get('removed') and len(rs['added']) <= len(rs['removed
 # as rows of their own and never counted in the plan's numbers.
 SETS = wsets.group_sets(X); MS = wsets.active_set(X, G); SETNUMS = [n for n in range(1, ST0.count + 1)] if any(ST0.ws.values()) else []
 SKIN = lambda n: [g['gem'] for g in SETS.values() if g['on'] and not g['sourced'] and g['gem'] and n in g['sets']]   # skills used in that set
+RAW = {}   # weapon set -> {passive id: [damage %, EHP %, emotions, name, stats]}, every notable by itself
 def ranked(n, xml, grp):
     """{passive id: what each notable alone is worth while weapon set n is out}: one quick run for damage and one for EHP"""
     slot = 'wsr%d_%s' % (n, str(time.time_ns())[-6:]); out = {}
@@ -362,6 +363,7 @@ def ranked(n, xml, grp):
         q = subprocess.run([P2, 'pob', 'nodes', '--slot', slot, '--mode', 'anoint', '--stat', st, '--top', '400', '--json', '--full'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300)
         try: L = json.loads(q.stdout).get('upgrades') or []
         except ValueError: L = []
+        for u in L: RAW.setdefault(n, {}).setdefault(int(u['node_id']), [0, 0, u.get('anoint_emotions') or [], u.get('name') or '', u.get('stats') or []])[0 if st == 'FullDPS' else 1] = u.get('single_node_pct') or 0
         for u in L: out[int(u['node_id'])] = out.get(int(u['node_id']), 0) + w * (u.get('single_node_pct') or 0)
     return out
 def small(near, most=8):
@@ -392,6 +394,31 @@ def setcands():
         if not CH:   # nothing on the main tree was tried as payment yet
             for n, ch in enumerate(leaves()): steps_all.append({'key': 'drop_%d' % n, 'dealloc': ch}); META['drop_%d' % n] = dict(key='drop_%d' % n, kind='drop', ids=ch)
 setcands()
+
+# ---------- anoints: a notable on the amulet, for three emotions and no points ----------
+# The passive searches above rank by gain per point walked, so a strong notable far away never shows there. Fervour was missed that way (26 Dec 2026).
+CUR = load(H.get('cur_prices') or os.path.join(KIT, 'cr_prices.json'), {}) or {}; EMO = CUR.get('prices') or {}; DIVEX = CUR.get('divine_ex') or 0
+def emo_price(L):
+    """what the emotions cost in divines, or None when one has no price"""
+    p = [EMO.get(e) for e in L]; return round(sum(p) / DIVEX, 2) if L and DIVEX and all(v is not None for v in p) else None
+def anoints():
+    it = ITEMS.get('Amulet')
+    if not it: return
+    if MS not in RAW: ranked(MS, XML, G)
+    was = next((m[1].strip() for l in it['lines'] for m in [re.search(r'Allocates ([^{}<]+)$', html.unescape(l))] if m), None)
+    if was and was in ROOTS: return   # it makes a condition these numbers count
+    last = next((html.unescape(l) for l in reversed(it['lines']) if re.search(r'\d', l) and not re.match(r'[A-Z][A-Za-z ]+: ', l)), None)
+    have = set(spec); C = []
+    for i, (d, e, em, name, stats) in RAW.get(MS, {}).items():
+        p = emo_price(em)
+        if i in have or name == was or p is None or p > max(1, BUD * .3) or d < -5 or e < -10: continue
+        C.append((WD * d + WE * e, d, e, p, em, name, stats, i))
+    pick = [max(C, key=k, default=None) for k in (lambda c: c[0], lambda c: c[1], lambda c: c[2])] + sorted(C, reverse=True)[:4] + sorted((c for c in C if c[3] <= 1), reverse=True)[:3]
+    for c in pick:
+        if not c or c[0] < 1 or not (was or last): continue
+        _, d, e, p, em, name, stats, i = c
+        add('anoint_%d' % i, {'slot': 'Amulet', 'replace': [['Allocates ' + was, 'Allocates ' + name] if was else [last, last + '\nAllocates ' + name]]}, kind='anoint', name=name, old=was or '', price=p, emo=em, stats=stats)
+anoints()
 
 # ---------- charms and flasks ----------
 # They only do something while they last, so what one gives is measured as if it were up and always said that way: it never counts
@@ -571,6 +598,8 @@ for k in kinds('gem'):
     if not META[k]['old'] and len(SG.get('current_support_impacts') or []) + sum(1 for g in plan_gem if not META[g]['old']) >= 4: continue   # a fifth socket costs real money: an option, not part of the plan
     if SHAKY(k) or META[k]['price'] > left * .5 or any((META[g]['old'] and META[g]['old'] == META[k]['old']) or META[g]['name'] == META[k]['name'] for g in plan_gem) or len(plan_gem) >= 2: continue
     plan_gem.append(k); left -= META[k]['price']
+plan_an = [k for k in kinds('anoint') if not SHAKY(k) and META[k]['price'] <= left * .2 and val(k) >= 1][:1]   # one amulet, one anoint
+if plan_an: left -= META[plan_an[0]]['price']
 picks = sorted(best_slot.values(), key=lambda k: -val(k)); tot = sum(max(1, val(k)) for k in picks if META[k]['kind'] == 'gear') or 1
 for k in picks:
     if META[k]['kind'] == 'unique': META[k]['cap'] = max(1, round(META[k]['price'] * 1.5 + .4)); left -= META[k]['cap']
@@ -618,8 +647,8 @@ if again:
     for (e, gone), q in zip(again, measure({'skill_group': G, 'steps': [], 'alone': [e for e, _ in again]}, 'auto_pay')['alone']):
         if 'error' not in q and score(q) >= max(1.5, .5 * val(e['key'])): RES[e['key']], E[e['key']], META[e['key']]['drop'] = q, e, gone
     steps, taken, paid = points()
-steps += plan_gem + sorted([k for k in picks if BUD and val(k) >= 1][:7 + sum(1 for k in picks if META[k].get('tier') == 'new')], key=lambda k: (META[k]['kind'] != 'unique' or META[k]['cap'] > max(1, BUD * .02), -val(k)))   # a rare's cap is a guess: it must not decide the order
-if FIX: steps = [k for k in steps if META[k].get('slot') not in {META[f]['slot'] for f in FIX}]; n_ = sum(1 for k in steps if META[k]['kind'] in ('passive', 'respec', 'gem')); steps[n_:n_] = FIX
+steps += plan_gem + plan_an + sorted([k for k in picks if BUD and val(k) >= 1][:7 + sum(1 for k in picks if META[k].get('tier') == 'new')], key=lambda k: (META[k]['kind'] != 'unique' or META[k]['cap'] > max(1, BUD * .02), -val(k)))   # a rare's cap is a guess: it must not decide the order
+if FIX: steps = [k for k in steps if META[k].get('slot') not in {META[f]['slot'] for f in FIX}]; n_ = sum(1 for k in steps if META[k]['kind'] in ('passive', 'respec', 'gem', 'anoint')); steps[n_:n_] = FIX
 for u in [k for k in steps if META[k].get('with')]:   # the covering pieces come first, in place of what the plan had for those slots
     cv = META[u]['with']; at_ = {META[c]['slot'] for c in cv}
     steps = [k for k in steps if META[k].get('slot') not in at_]; i = steps.index(u); steps[i:i] = cv
@@ -769,6 +798,12 @@ def row(k):
                  tradeoff=(CONDITIONAL if m.get('flags') else 'You lose what %s does. Check the gem\'s text for conditions Path of Building assumes are met.' % m['old']) + brk)
         if m['price']: o['cap'] = max(1, round(m['price'] * 1.3 + .4))
         if m.get('link'): o['_url'] = m['link']
+    elif m['kind'] == 'anoint':
+        ch = re.search(r'to Maximum (Frenzy|Power|Endurance) Charges', ' '.join(m['stats'])); pr = money(m['price']) if m['price'] < .1 else 'about ' + money(m['price'])
+        o.update(upgrade='Anoint your amulet with %s' % m['name'], slot='Amulet', cost='Cheap' if m['price'] < 1 else 'Gear', cap=max(1, round(m['price'] * 1.2 + .4)), ladder='+ Anoint: ' + m['name'],
+                 detail='%s. %s. It takes %s, %s div on poe.ninja.' % (statline(m['stats']).rstrip('.'), say(r), ', '.join(m['emo']), pr),
+                 why='An anoint gives you a notable without points or pathing%s.' % (', and this one does more for you than %s' % m['old'] if m['old'] else ', and your amulet has none'),
+                 tradeoff=(('You lose %s. ' % m['old']) if m['old'] else '') + ('It only helps when you reach the extra %s Charge before you spend them. ' % ch[1] if ch else '') + 'You pay again if you change amulet later.' + brk)
     elif m['kind'] == 'unique':
         lost = ', '.join('%s %+d%%' % (a.lower(), v) for a, v in (m.get('res') or {}).items())
         o.update(upgrade=m['name'], slot=m['slot'], cost='Gear', cap=m['cap'], ladder='+ ' + m['name'], links=[{'label': m['name'], 'unique': m['name'], 'cat': cat(m['slot']), 'stats': []}],

@@ -159,7 +159,7 @@ def main():
     sk = os.path.join(kit, 'SKILL.md'); t = open(sk, encoding='utf-8').read()
     if "## The Duelist's setup" in t: t = t[:t.index("## The Duelist's setup")].rstrip() + '\n'
     open(sk, 'w', encoding='utf-8').write(t)
-    for ds in ('lineage_prices', 'uniq_prices', 'configopts'):
+    for ds in ('lineage_prices', 'uniq_prices', 'cr_prices', 'configopts'):
         shutil.copy(os.path.join(HERE, 'data', FILES[ds] + '.json'), os.path.join(kit, ds + '.json'))
     json.dump({'version': ver['version'], 'repo': ver['repo']}, open(os.path.join(out, 'app-version.json'), 'w'))
 
