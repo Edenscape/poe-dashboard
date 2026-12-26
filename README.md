@@ -1,6 +1,7 @@
 # PoE2 characters dashboard
 
 Source for the PoE2 characters dashboard (a Claude artifact and a Windows app) and the character analysis it runs.
+Where the project stands and what is next: `HANDOFF.md`.
 
 - `analysis/` - the analysis guide (`SKILL.md`) and its Python scripts. They run on Windows, macOS or Linux, on a
   player's PC or in Claude's cloud, using [poe2brain](https://github.com/lifan-builds/poe2brain) and headless
