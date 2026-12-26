@@ -113,6 +113,7 @@ window.craftMount = function (ROOT, API) {
   /** Settings folded away under "More settings" still count, so say how many are set. */
   function markMore() {
     const n = ['#e-rate', '#e-sellmin', '#e-salv', '#e-chaos'].filter(id => $(id).value.trim() !== '').length + ($('#e-rank').value !== 'auto' ? 1 : 0) + Object.values(readEx()).filter(Boolean).length;
+    const lim = sellMinDiv(); $('#e-v1').checked = lim >= 1; $('#e-v1-n').textContent = lim > 1 ? limTxt() : '1 div';
     $('#econ-set').textContent = n ? ` (${n} set)` : '';
   }
   function persist() {
@@ -960,15 +961,16 @@ window.craftMount = function (ROOT, API) {
     }
     const say = o => onItem(info, state, () => o.targets.filter(t => !state.mods.some(x => x.m.fam === t.fam && x.m.tier <= t.maxTier)).map(t => goalName(t).replace(/ \(T.*$/, '')).join(' and '));
     // by estimate it only counts as worth it with a fair chance, and when it still pays at half the price
-    const seen = best && mine(FRESH).some(b => setKey(b.s, b.t) === setKey(slug, best.targets)), asEx = (c.asIs != null ? c.asIs : c.est) * DIV(), sale = best && best.gain != null ? best.need + (best.gain - lineEx()) / best.p : 0;
+    const seen = best && mine(FRESH).some(b => setKey(b.s, b.t) === setKey(slug, best.targets)), asEx = (c.asIs != null ? c.asIs : c.est) * DIV(), sale = best && best.gain != null ? best.need + (best.gain - lineEx()) / best.p : 0; if (sale && !seen && !lowClears(sale)) best = null;
     if (best && best.gain != null && best.gain >= lineEx() && !seen && (best.p < LONG_SHOT || best.p * sale / 2 - best.cost - asEx / 2 <= 0)) return { name, g: 2, sort: best.gain, why: `${own}Add ${say(best)}: ${pctf(best.p)} success. It could pay by estimate, but not surely: check what a finished one sells for.` };
     if (best && best.gain != null && best.gain >= lineEx()) return { name, g: 1, sort: best.gain, why: `${own}Add ${say(best)}: ${seen ? `about +${money(best.gain)} a try` : 'likely pays by estimate'}, ${pctf(best.p)} success.` };
     if (c.asIs != null && c.asIs >= sellMinDiv() && !(best && best.score > 0)) return { name, g: sellGroup(c.asIs), sell: true, sort: c.asIs * DIV(), why: own + 'Sell it as it is.' };
+    if (c.asIs == null && overLim(c.est, true)) return { name, g: 3, sort: c.est * DIV(), why: `Worth ${estTxt(c.est * DIV())}, and it could be over ${limTxt()}: check its price.` };
     if (c.asIs == null && c.est >= sellMinDiv()) return { name, g: sellGroup(c.est), sell: true, sort: c.est * DIV(), why: `Looks worth ${estTxt(c.est * DIV())} as it is. Check a few listings first.` };
     if (best && best.score > 0 && best.need <= 30 * DIV() && c.good.length + 0 >= (state.rarity === 'rare' ? 1 : 0)) return { name, g: 2, sort: best.score, why: `${own}Add ${say(best)}. Worth it above ${money(best.need)}, ${pctf(best.p)} success, about ${money(best.cost)} a try.` };
-    { const w = info.corrupted ? null : blank(state, out.b); if (w != null) return { name, g: w ? 4 : 2, sort: 0, why: 'Nothing on it yet' + (w ? ', and ' + w + '.' : ': a blank to craft on.') }; }
-    if (c.good.length >= 3) return { name, g: 3, sort: c.good.length, why: `${own}${c.good.length} mods buyers want, but little room to improve it: check its price.` };
-    return { name, g: 4, sort: 0, why: own + (info.corrupted ? 'Corrupted, and short of mods buyers want.' : 'Too few mods buyers want, and no fair craft inside your budget.') };
+    { const w = info.corrupted ? null : blank(state, out.b); if (w != null) return { name, g: w || strict() ? 4 : 2, sort: 0, why: 'Nothing on it yet' + (w ? ', and ' + w + '.' : strict() ? `, so it is worth under ${limTxt()}.` : ': a blank to craft on.') }; }
+    if (c.good.length >= 3 && !strict()) return { name, g: 3, sort: c.good.length, why: `${own}${c.good.length} mods buyers want, but little room to improve it: check its price.` };
+    return { name, g: 4, sort: 0, why: own + (info.corrupted ? 'Corrupted, and short of mods buyers want.' : strict() ? `Worth under ${limTxt()}, and no craft on it clearly gets there.` : 'Too few mods buyers want, and no fair craft inside your budget.') };
   }
   // ---------- copied in game (the Windows app): craft, sell or vendor, and what to use next ----------
   let PLAN_FIRST = false;   // a copied rare is planned at once; comparing versions of it waits, it changes nothing in the answer
@@ -1037,18 +1039,19 @@ window.craftMount = function (ROOT, API) {
       if (!r || !m || c.cls === 'bad') return out(c ? c.h : 'Stop here', 'bad', null, c ? plain(c.p) : 'No next move from here.');
       return out('Craft, step ' + (TRK.log.length + 1), 'good', m, m.text);
     }
-    const orElse = sell ? ` Or sell it: worth ${estTxt(w * DIV())}.` : ' Or vendor it.';
+    const chk = STATE.rarity === 'rare' && overLim(w, isEst()), orElse = sell ? ` Or ${chk ? 'check its price' : 'sell it'}: worth ${estTxt(w * DIV())}.` : ' Or vendor it.';
     if (RR_PAYS) { const m = rrMove(RR_PAYS, []), f = RR_PAYS.firm; return out(f ? 'Craft' : RR_PAYS.word, f ? 'good' : 'warn', m, [m.text, `${pctf(RR_PAYS.p)} to hit, ${money(RR_PAYS.cost)}. One go only.`, f ? '' : RR_PAYS.why].filter(Boolean).join(' ') + (f ? '' : orElse), { g: 2, sort: RR_PAYS.gain }); }
     if (PLAN_VERDICT === 'craft' || PLAN_VERDICT === 'maybe') {
       const m = PLAN_TOP && nextMove(PLAN_TOP), sure = PLAN_VERDICT === 'craft', P = PLAN_TOP ? PLAN_TOP.A0.p : 0;
       if (m && LAST_MOVE && LAST_MOVE.hit > 0 && P > LAST_MOVE.hit + 0.05) m.text = m.text.replace(/(\d+(?:\.\d+)?%) to hit/, `$1 with this one, ${pctf(P)} by the end`);
       if (m) return out(sure ? 'Craft' : PLAN_WORD || 'Maybe craft', sure ? 'good' : 'warn', m, sure ? `${m.text} It already has ${goodOn()} good mod${goodOn() === 1 ? '' : 's'}.` : `${m.text} ${PLAN_WHY}${orElse}`, { g: sure ? 1 : 2, craft: sure, sort: PLAN_EV || 0 });
     }
+    if (chk) return out('Check price', 'warn', null, `${worth} It could be over ${limTxt()}. No craft on it pays.`, { g: 3, sort: w * DIV() });
     if (RR_FILL && sell) return out('Fill the free ' + RR_FILL.slot + ', then sell', 'good', rrMove(RR_FILL, []), `${pctf(RR_FILL.p)} for a good mod, ${money(RR_FILL.cost)}. ${worth}`, { g: sellGroup(w), sell: true, sort: w * DIV() });
     if (sell) return out('Sell', 'good', null, `${worth} No craft on it pays.`, { g: sellGroup(w), sell: true, sort: w * DIV() });
-    const bw = blank(STATE, bn); if (bw != null) { const m = !bw && PLAN_TOP && nextMove(PLAN_TOP); return bw ? out('Vendor', 'bad', null, `Nothing on it yet, and ${bw}.`, { g: 4 }) : out('A blank', 'warn', m || null, 'Nothing on it yet. By estimate no craft on it pays, so only start one if you want the item.', { g: 2 }); }
+    const bw = blank(STATE, bn); if (bw != null) { const m = !bw && PLAN_TOP && nextMove(PLAN_TOP); return bw || strict() ? out('Vendor', 'bad', null, bw ? `Nothing on it yet, and ${bw}.` : 'Nothing on it yet, and no craft on it clearly gets over ' + limTxt() + '.', { g: 4 }) : out('A blank', 'warn', m || null, 'Nothing on it yet. By estimate no craft on it pays, so only start one if you want the item.', { g: 2 }); }
     if (!PLAN_VERDICT || PLAN_VERDICT === 'cheap') return null;   // no answer worth giving: the quick look stands
-    return out('Vendor', 'bad', null, 'No craft on it pays, and it is worth too little to sell.', { g: 4 });
+    return out('Vendor', 'bad', null, strict() ? `Worth under ${limTxt()}, and no craft on it clearly gets there.` : 'No craft on it pays, and it is worth too little to sell.', { g: 4 });
   }
   /** Put a copied item in Your item, as if it was pasted there, and wait for its answer. */
   async function takeItem(text) {
@@ -1209,7 +1212,7 @@ window.craftMount = function (ROOT, API) {
           : `The margin is under ${Math.round(THIN * 100)}% of what you put in (${money((tr.A0.meanCost || 0) + (Sx || 0))}), so a small drop in the sale price wipes it out.`;
         const W0 = nowDiv(), vend = W0 < sellMinDiv();
         vh = vend
-          ? `<div class="verdict warn"><h2>Not worth crafting: vendor it</h2><div>The best route makes only <b class="num">+${money(tr.evNet)}</b> on average, and ${pctf(1 - tr.A0.p)} of attempts miss. ${why} As it is, the item is worth about <span class="num">${divTxt(W0)}</span>, under the ${divTxt(sellMinDiv())} you set as worth selling. </div></div>`
+          ? `<div class="verdict warn"><h2>Not worth crafting: vendor it</h2><div>The best route makes only <b class="num">+${money(tr.evNet)}</b> on average, and ${pctf(1 - tr.A0.p)} of attempts miss. ${why} As it is, the item is worth about <span class="num">${divTxt(W0)}</span>, under the ${limTxt()} you set as worth selling. </div></div>`
           : `<div class="verdict warn"><h2>Not worth crafting</h2><div>The best route makes only <b class="num">+${money(tr.evNet)}</b> on average over selling now, and ${pctf(1 - tr.A0.p)} of attempts miss. ${why} </div></div>`;
       }
       else if (best.evNet != null && best.evNet > 0) vh = `<div class="verdict good"><h2>Craft it: ${bn}</h2><div>Expected profit <b class="num good-t">+${money(best.evNet)}</b> compared with selling the item as it is.</div></div>`;
@@ -1218,14 +1221,14 @@ window.craftMount = function (ROOT, API) {
       // on estimates: a clear yes only when it still pays with every price half as high, and the plans are listed whatever the answer
       const EV = stay(slotsFirst(R0.filter(r => r.evNet != null).sort((a, b) => b.evNet - a.evNet))), top = EV.find(r => r.A0.p >= LONG_SHOT && r.evNet > 0) || EV[0], long = top.A0.p < LONG_SHOT, bar = Math.max(sellMinDiv(), divIn('#e-rate') || 0) * div, firm = firmly(top, Sx), weak = weakStart(), W0 = nowDiv();
       // the item's mods and base come first, then the odds; the estimate only has to agree. A dear try that fails at half the price is no gamble worth naming
-      const word = gambleWord(top.A0.meanCost + Math.max(0, (Sx || 0) - top.A0.left), top.A0.p), pays = top.evNet >= bar && (word !== 'Gamble' || top.evLo > 0), sure = pays && !long && firm && !weak && top.A0.p >= FAIR_P;
+      const word = gambleWord(top.A0.meanCost + Math.max(0, (Sx || 0) - top.A0.left), top.A0.p), pays = top.evNet >= bar && lowClears(top.win) && (word !== 'Gamble' || top.evLo > 0), sure = pays && !long && firm && !weak && top.A0.p >= FAIR_P;
       PLAN_WORD = word; PLAN_WHY = weak || (top.A0.p < FAIR_P ? 'The odds are thin.' : 'The profit is too small to be sure of.');
       const nums = `${pctf(top.A0.p)} chance, about ${money(top.A0.meanCost)} a try. A finished one is worth <b class="num">${estTxt(top.win)}</b>, against ${isEst() ? estTxt(Sx) : 'about ' + money(Sx)} as it is.`;
       PLAN_TOP = top; EST_EV = top.evNet; EST_CALL = sure ? 'craft' : pays ? 'maybe' : W0 >= sellMinDiv() ? 'sell' : 'vendor';
       vh = sure ? `<div class="verdict good"><h2>Craft it</h2><div>Good mods, a fair base and fair odds, and it still pays if a finished one sells for half this. ${nums}</div></div>`
         : pays && long ? `<div class="verdict warn"><h2>A long shot</h2><div>It misses about ${Math.round(100 * (1 - top.A0.p))} times in 100, and only pays if you do it many times over. ${nums}</div></div>`
         : pays ? `<div class="verdict warn"><h2>${word}</h2><div>${PLAN_WHY} It could go either way, so only do it if you like the odds. ${nums}</div></div>`
-          : `<div class="verdict bad"><h2>${W0 >= sellMinDiv() ? 'Sell it as it is' : blank(STATE, baseNow()) === '' ? 'Nothing on it yet, and no craft clearly pays' : 'Not worth crafting: vendor it'}</h2><div>The best plan ${top.evNet > 0 ? 'earns too little for what it risks' : 'is likely to lose money'}. ${nums}</div></div>`;
+          : `<div class="verdict bad"><h2>${W0 >= sellMinDiv() ? sellWord(W0) : blank(STATE, baseNow()) === '' && !strict() ? 'Nothing on it yet, and no craft clearly pays' : 'Not worth crafting: vendor it'}</h2><div>The best plan ${top.evNet > 0 ? 'earns too little for what it risks' : 'is likely to lose money'}. ${nums}</div></div>`;
       if (!sure && !pays) vh = vh.replace('</div></div>', ' The plans are below if you want to try anyway.</div></div>');
       vh = vh.replace(/<\/div><\/div>$/, ` <span class="note">Prices are estimates.</span></div></div>`);
     } else {
@@ -1440,9 +1443,9 @@ window.craftMount = function (ROOT, API) {
     let head;
     // the plan box and this one give one answer: whichever earns more on average is what to do, and the other says so
     const sureRr = !!(best && sureOf(best.o) > 0), planPays = (PLAN_VERDICT === 'craft' || PLAN_VERDICT === 'maybe') && PLAN_EV != null, planWins = planPays && (!best || PLAN_EV >= gainOf(best.o) || (PLAN_VERDICT === 'craft' && !firmRr(best.o)));
-    const decided = PLAN_VERDICT === 'sell' || PLAN_VERDICT === 'vendor' || PLAN_VERDICT === 'nocraft', tiny = sureRr && !planPays && decided && gainOf(best.o) < sellMinDiv() * DIV();   // under what is worth selling at all: not a reason to craft
+    const decided = PLAN_VERDICT === 'sell' || PLAN_VERDICT === 'vendor' || PLAN_VERDICT === 'nocraft', tiny = sureRr && !planPays && decided && gainOf(best.o) < sellMinDiv() * DIV() || decided && best && !lowClears(best.o.hit);   // under what is worth selling at all: not a reason to craft
     // no plan or reroll pays, but filling a free slot is cheap and puts nothing at risk: do it, then sell
-    if (PLAN_VERDICT === 'sell' && R.open && !(sureRr && !tiny)) {
+    if (PLAN_VERDICT === 'sell' && !overLim(nowDiv(), isEst()) && R.open && !(sureRr && !tiny)) {
       const x = R.options.filter(o => o.kind === 'exalt' && !o.pLoss && !o.noPrice.length && o.cost <= budget && (gainOf(o) > 0 || o.cost <= 0.03 * eo.value(STATE))).sort((a, b) => score(a) - score(b))[0];
       if (x) { const [mp, ms] = ENG.maxSlots(STATE, 'rare'), [pc, sc] = ENG.counts(STATE), free = [mp > pc ? 'prefix' : '', ms > sc ? 'suffix' : ''].filter(Boolean); RR_FILL = { name: shortName(x), first: x.steps[0], op: x.steps[0].op, p: x.pGain, cost: x.cost, slot: R.open > 1 ? 'slots' : free[0] || 'slot', sides: free }; }
     }
@@ -1454,11 +1457,11 @@ window.craftMount = function (ROOT, API) {
       head = `<div class="tri-head good"><h3>Fill the free ${RR_FILL.slot}, then sell it</h3><p>${RR_FILL.name} can only add a mod, so nothing on it is at risk. ${pctf(RR_FILL.p)} odds of a good one for <span class="num">${costTxt(RR_FILL.cost)}</span>. A bigger craft does not pay.</p></div>`;
     } else if (tiny) {
       const w = eo.value(STATE);
-      head = `<div class="tri-head bad"><h3>${w / DIV() >= sellMinDiv() ? 'Sell it as it is' : 'Vendor it'}: a reroll earns next to nothing</h3><p>The best one is ${shortName(best.o)}: ${pctf(best.o.pGain)} to hit, for <span class="num">${costTxt(best.o.cost)}</span>.</p></div>`;
+      head = `<div class="tri-head bad"><h3>${sellWord(w / DIV())}: a reroll earns next to nothing</h3><p>The best one is ${shortName(best.o)}: ${pctf(best.o.pGain)} to hit, for <span class="num">${costTxt(best.o.cost)}</span>.</p></div>`;
     } else if (scored && !sureRr) {
       const t = best || rows[0], w = eo.value(STATE), sell = w / DIV() >= sellMinDiv();
       head = best ? `<div class="tri-head warn"><h3>Might pay: ${shortName(t.o)}</h3><p><b class="num">${pctf(t.o.pGain)}</b> odds of a better item, worth <span class="num">${estTxt(t.o.hit)}</span> if it hits. Costs <span class="num">${costTxt(t.o.cost)}</span>. It loses if the prices are twice too high, so check one on trade first.</p></div>`
-        : `<div class="tri-head bad"><h3>${decided ? `${sell ? 'Sell it as it is' : 'Vendor it'}: no reroll earns back its cost` : 'No single reroll earns back its cost'}</h3><p>It is worth <span class="num">${estTxt(w)}</span> now. The closest is ${shortName(t.o)}: ${pctf(t.o.pGain)} to hit, worth <span class="num">${estTxt(t.o.hit)}</span> if it does, for <span class="num">${costTxt(t.o.cost)}</span>.</p></div>`;
+        : `<div class="tri-head bad"><h3>${decided ? `${sellWord(w / DIV())}: no reroll earns back its cost` : 'No single reroll earns back its cost'}</h3><p>It is worth <span class="num">${estTxt(w)}</span> now. The closest is ${shortName(t.o)}: ${pctf(t.o.pGain)} to hit, worth <span class="num">${estTxt(t.o.hit)}</span> if it does, for <span class="num">${costTxt(t.o.cost)}</span>.</p></div>`;
     } else if (!best) head = `<div class="tri-head bad"><h3>No reroll is worth it at your budget</h3><p>${scored ? `The closest is ${shortName(rows[0].o)}: ${pctf(rows[0].o.pGain)} to end with more good mods for about <span class="num">${money(rows[0].o.cost)}</span>.` : 'Nothing priced here is likely to improve the item.'}${PLAN_VERDICT ? ' Sell or vendor it as it is.' : ''}</p></div>`;
     else {
       const t = R.have === 0 ? ['warn', 'Cheap gamble only', 'It has no mod worth keeping yet, so do not put much in: vendoring it is just as reasonable.']
@@ -1526,7 +1529,7 @@ window.craftMount = function (ROOT, API) {
     if (r.evNet != null) return r.evNet > 0
       ? { cls: 'good', h: 'Keep going', p: `Finishing still looks better than selling it now, with about ${money(R)} more to spend.${nowTxt}` }
       : (() => { const W0 = W; return W0 < sellMinDiv()
-        ? { cls: 'bad', h: 'Stop and vendor it', p: `Carrying on is likely to lose money, and as it is the item is worth under the ${divTxt(sellMinDiv())} you set as worth selling.` }
+        ? { cls: 'bad', h: 'Stop and vendor it', p: `Carrying on is likely to lose money, and as it is the item is worth under the ${limTxt()} you set as worth selling.` }
         : { cls: 'bad', h: 'Stop and sell it as it is', p: `Carrying on is likely to lose money compared with selling now.${nowTxt}` }; })();
     return { cls: '', h: 'About ' + money(R) + ' more to finish', p: 'No value could be estimated for it, so this is the cost alone.' };
   }
@@ -1677,6 +1680,12 @@ window.craftMount = function (ROOT, API) {
 
   // ---------- triage: sell, craft or vendor. Judged on profit alone, never on what a character of yours could wear ----------
   /** Smallest value (div) worth listing for sale; below it the advice is to vendor. Set under Money, 1 chaos if blank. */
+  /** With "Vendor anything under 1 div" on, an estimate has to clear that by its low end, the figure that is shown, before a craft is worth naming.
+      An item that may or may not clear it is not called junk: overLim says so, and the answer is to check its price. */
+  const strict = () => sellMinDiv() >= 1, lowClears = ex => !strict() || ex / VAL.span >= sellMinDiv() * DIV();
+  const overLim = (w, est) => est && strict() && w >= sellMinDiv() && !lowClears(w * DIV());
+  const sellWord = w => (w < sellMinDiv() ? 'Vendor it' : overLim(w, isEst()) ? 'Check its price' : 'Sell it as it is');
+  const limTxt = () => (sellMinDiv() === 1 ? '1 div' : divTxt(sellMinDiv()));
   function sellMinDiv() { const v = divIn('#e-sellmin'); return v == null || !(v >= 0) ? 1 / CPD() : v; }
   const goodHtml = kind => { const W = (DEM && DEM.worn) || {}, n = (W.n || {})[kind]; return `<li><b>Good mods:</b> ${n ? `judged from guides and ${n} rare items worn by top players: ${W.cur >= W.builds ? `${W.builds} builds, all from this league` : `${W.cur} builds from this league, which count the most, and ${W.builds - W.cur} from last league`}. Updated ${dayTxt(Date.parse(W.at))}.` : 'judged from guides only. Too few top players wear a rare one to check against.'}</li>`; };
   /** What the verdict rests on, in plain words: where the odds and the price come from. */
@@ -1708,7 +1717,7 @@ window.craftMount = function (ROOT, API) {
     else if (INFO.corrupted || INFO.rarity === 'unique') {
       head = worth == null ? `<div class="tri-head"><h3>Look up its price</h3><p>It cannot be crafted, and there is no price for it on poe.ninja.</p>${priceRow}</div>`
         : worth >= sellMinDiv() ? `<div class="tri-head good"><h3>Sell it</h3><p>It cannot be crafted, but it is worth <span class="num">${wTxt}</span>${how}.</p></div>`
-        : `<div class="tri-head bad"><h3>Vendor it</h3><p>It cannot be crafted, and it is worth under ${divTxt(sellMinDiv())}.</p></div>`;
+        : `<div class="tri-head bad"><h3>Vendor it</h3><p>It cannot be crafted, and it is worth under ${limTxt()}.</p></div>`;
     } else if (PLAN_WAIT) {
       head = `<div class="tri-head"><h3>Working out what to do with it…</h3>${worth == null ? '' : `<p>It is worth <span class="num">${wTxt}</span> as it is${how}.</p>`}</div>`;
     } else if (RR_PAYS && RR_PAYS.over) {
@@ -1722,11 +1731,13 @@ window.craftMount = function (ROOT, API) {
     } else if (RR_FILL && worth != null && worth >= sellMinDiv()) {
       head = `<div class="tri-head good"><h3>Fill the free ${RR_FILL.slot}, then sell it</h3><p>${RR_FILL.name}, <span class="num">${money(RR_FILL.cost)}</span>. It is worth <span class="num">${wTxt}</span> as it is${how}.</p></div>`;
     } else if (worth == null) {
-      head = `<div class="tri-head"><h3>${(bw => bw || (bw == null && /vendor|sell/.test(PLAN_VERDICT)) ? 'Vendor it' : bw == null ? 'An item to craft on' : 'A blank to craft on')(blank(STATE, bn))}</h3></div>`;
+      head = `<div class="tri-head"><h3>${(bw => bw || ((bw == null || strict()) && /vendor|sell/.test(PLAN_VERDICT)) ? 'Vendor it' : bw == null ? 'An item to craft on' : 'A blank to craft on')(blank(STATE, bn))}</h3></div>`;
+    } else if (overLim(worth, typed == null && !uniq && isEst())) {
+      head = `<div class="tri-head warn"><h3>Check its price</h3><p>It is worth <span class="num">${wTxt}</span> as it is${how}, and it could be over ${limTxt()}.</p></div>`;
     } else if (worth >= sellMinDiv()) {
       head = `<div class="tri-head good"><h3>Sell it</h3><p>It is worth <span class="num">${wTxt}</span> as it is${how}.${PLAN_VERDICT ? '' : ' Plan crafts to see if crafting first pays more.'}</p></div>`;
     } else {
-      head = `<div class="tri-head bad"><h3>Vendor it</h3><p>It is worth under ${divTxt(sellMinDiv())}${how}.</p></div>`;
+      head = `<div class="tri-head bad"><h3>Vendor it</h3><p>It is worth under ${limTxt()}${how}.</p></div>`;
     }
     const steps = `<div class="tri-steps"><b>1 · Worth</b><span class="${worth != null ? 'ok' : 'no'}">${worth != null ? wTxt + how : 'no price'}</span><b>2 · Craft?</b><span class="${PLAN_VERDICT ? 'ok' : 'no'}">${PLAN_VERDICT === 'craft' ? 'The planner says craft it' : PLAN_VERDICT === 'sell' ? 'The planner says sell as it is' : PLAN_VERDICT === 'vendor' ? 'Not worth crafting or selling' : PLAN_VERDICT === 'nocraft' ? 'Crafting loses money' : PLAN_VERDICT === 'maybe' ? 'It could go either way' : PLAN_WAIT ? 'Planning…' : PLAN_VERDICT === 'cheap' ? 'Planned' : 'Not planned yet'}</span></div>`;
     if (!/price-row/.test(head)) head += priceRow;   // a price can be given, or changed, whatever the verdict
@@ -1979,6 +1990,7 @@ window.craftMount = function (ROOT, API) {
     $('#sort-clear').onclick = () => { S.drops = []; persist(); renderDrops(); $('#sort-in').focus(); };
     const recheck = () => { drops().forEach(d => { delete d.g; delete d.why; delete d.sell; delete d.craft; }); renderDrops(); sortNext(); };
     $('#sort-again').onclick = recheck;
+    $('#e-v1').onchange = e => { const el = $('#e-sellmin'); el.value = e.target.checked ? '1' : ''; el.dispatchEvent(new Event('input', { bubbles: true })); queueReroll(); recheck(); };
     $('#sort-in').addEventListener('input', () => { const el = $('#sort-in'); if (addDrops(el.value)) el.value = ''; else if (/^(Item Class:|Rarity:)/m.test(el.value)) { el.value = ''; $('#sort-sub').textContent = 'That one is already on the list.'; } });
     $('#sort-list').addEventListener('click', e => {
       const o = e.target.closest('[data-dropopen]'), x = e.target.closest('[data-dropdel]');

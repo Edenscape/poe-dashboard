@@ -72,6 +72,7 @@
         <label class="f">Budget<input type="text" id="e-budget" autocomplete="off" placeholder="10 div"></label>
       </div>
       <p class="note">Plans stop spending here, replacements included.</p>
+      <label class="chk"><input type="checkbox" id="e-v1"><span>Vendor anything under <span id="e-v1-n">1 div</span></span></label>
       <div class="row" id="trade-links"></div>
       <details id="econ-more"><summary>More settings<span id="econ-set"></span></summary>
         <div class="fgrid">

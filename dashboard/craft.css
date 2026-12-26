@@ -416,3 +416,4 @@
 .cr .bl{margin:4px 0 10px;padding:0;border:0;min-width:0}.cr .bl legend{padding:0;margin:0 0 6px;font-size:var(--fs-13h, 13.5px)}.cr .bl label{display:flex;gap:9px;align-items:flex-start;padding:5px 0;font-size:var(--fs-13h, 13.5px);line-height:1.4;cursor:pointer}.cr .bl input{margin:2px 0 0;flex:0 0 auto}
 .cr .ask{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 4px}.cr #triage .ask{margin-left:16px}.cr .ask p{flex-basis:100%;margin:0}.cr .ask p:empty{display:none}
 .cr .sure{margin:10px 0 0;padding-left:18px}.cr .sure li{margin:3px 0}
+.cr #p-econ > .chk{align-items:center;min-height:44px;margin:2px 0 4px;padding:0;border:0;background:none;display:flex}.cr #p-econ > .chk input{margin:0;width:18px;height:18px;flex:none;accent-color:var(--acc)}

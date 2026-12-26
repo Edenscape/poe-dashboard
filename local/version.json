@@ -1,7 +1,7 @@
 {
- "version": "2026.12.26.5",
+ "version": "2026.12.26.6",
  "date": "26 Dec 2026",
- "notes": "Faster analysis: up to 8 measurements at once, and Smart only measures what changed again. Crafting answers come about twice as fast, the plan no longer changes after an essence, white items get a plan, and all Abyss omens and +3 to +4 amulets are weighed up.",
+ "notes": "New on the Crafting page, under Budget: tick \"Vendor anything under 1 div\" to skip everything that is not worth 1 div and cannot clearly be crafted into it.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
