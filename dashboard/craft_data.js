@@ -18,7 +18,7 @@
   const MARKUP = `
 <header class="top">
   <h1>Crafting</h1>
-  <div class="meta"><button class="btn small quiet" id="btn-shop" type="button">Bases to buy</button><button class="btn small quiet" id="btn-sort" type="button">Sort drops</button><span id="meta"></span></div>
+  <div class="meta"><button class="btn small quiet" id="btn-shop" type="button">Bases to buy</button><button class="btn small quiet" id="btn-sort" type="button">Sort drops</button><button class="btn small quiet" id="btn-filter" type="button">Loot filter</button><span id="meta"></span></div>
 </header>
 
 <section class="panel" id="p-slow" hidden></section>
@@ -28,6 +28,16 @@
   <textarea id="sort-in" spellcheck="false" aria-label="Paste drops to sort" placeholder="Paste a drop here, then the next one"></textarea>
   <p class="sub" id="sort-sub" role="status"></p>
   <div id="sort-list"></div>
+</section>
+
+<section class="panel" id="p-filter" hidden>
+  <header><h2>Loot filter</h2><span class="row"><button class="btn small" id="filter-done" type="button">Done</button></span></header>
+  <p class="sub">Rules that light up the bases this page rates, to sit on top of your own filter. The game uses the first rule that matches an item, so everything else still looks the way your filter shows it.</p>
+  <div class="flt-opts" id="filter-opts"></div>
+  <p class="sub" id="filter-sub" role="status"></p>
+  <textarea id="filter-out" readonly spellcheck="false" aria-label="Loot filter rules"></textarea>
+  <div class="row flt-acts" id="filter-acts"></div>
+  <p class="note" id="filter-msg" role="status" aria-live="polite"></p>
 </section>
 
 <section class="panel" id="p-shop" hidden>

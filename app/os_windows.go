@@ -244,6 +244,22 @@ func installTool(name string) error {
 	return windows.ShellExecute(0, ptr("open"), ptr("cmd.exe"), ptr("/k winget install --id "+id+" -e --source winget"), nil, windows.SW_SHOWNORMAL)
 }
 
+// filterPlaces: where the game reads loot filters from. Documents may have been moved to OneDrive or another drive.
+func filterPlaces() []string {
+	const game = "Path of Exile 2"
+	var out []string
+	if p := os.Getenv("POE2_DASHBOARD_FILTERS"); p != "" { // tests
+		return []string{p}
+	}
+	if d, err := windows.KnownFolderPath(windows.FOLDERID_Documents, 0); err == nil {
+		out = append(out, filepath.Join(d, "My Games", game))
+	}
+	if h, err := os.UserHomeDir(); err == nil {
+		out = append(out, filepath.Join(h, "Documents", "My Games", game), filepath.Join(h, "OneDrive", "Documents", "My Games", game))
+	}
+	return out
+}
+
 // pobPlaces: where Path of Building (PoE2) keeps its settings and builds. Installed, that is the Documents folder, which
 // Windows may have moved to OneDrive or another drive; unpacked to a folder (portable), it is that folder.
 func pobPlaces() []string {

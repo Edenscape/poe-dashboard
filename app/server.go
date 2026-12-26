@@ -186,6 +186,14 @@ func (s *server) api(r *http.Request) (any, error) {
 			return nil, err
 		}
 		return M{"ok": true}, installTool(b.Tool)
+	case "GET /api/filter": // the loot filters in the game's folder (filter.go)
+		return s.filterList(), nil
+	case "POST /api/filter": // a copy of one of them with the crafting page's rules on top
+		var b struct{ Name, Rules string }
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		return s.filterWrite(b.Name, b.Rules)
 	case "GET /api/pob": // the player's Path of Building saves (pob.go)
 		return s.pobList(), nil
 	case "GET /api/pob/build":

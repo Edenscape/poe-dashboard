@@ -41,6 +41,8 @@
     const tier = !L ? null : L[0].includes(n) ? 1 : L[1].includes(n) ? 2 : 3, slow = /^(Body_Armours|Boots|Gloves|Helmets)_dex$/.test(slug);
     return { name: n, tier, low: tier === 3, better: L ? L[0] : [], slow, k: (tier === 2 ? 0.9 : 1) * (slow ? 0.65 : 1) };
   }
+  /** Every item type's tier 1 and tier 2 bases, for the loot filter rules (craft_app.js). slow as in baseInfo. */
+  const filterBases = () => Object.keys(BASE_TIERS).map(slug => ({ slug, t1: BASE_TIERS[slug][0].split('|').filter(Boolean), t2: BASE_TIERS[slug][1].split('|').filter(Boolean), slow: /^(Body_Armours|Boots|Gloves|Helmets)_dex$/.test(slug) }));
   const implicitsOf = n => { if (!IMPL_OF) { IMPL_OF = {}; for (const t in BASE_IMPLICITS) for (const b of BASE_IMPLICITS[t].split('|')) IMPL_OF[b] = t.split('\n'); } return IMPL_OF[n] || []; };
   const catGroup = slug => (/^(Rings|Amulets)$/.test(slug) ? 'jewellery' : /^(Time-Lost_)?(Emerald|Ruby|Sapphire|Diamond)$/.test(slug) ? 'jewel' : null);
   const CAT_FAMS = {}; for (const g of Object.keys(CATALYSTS)) for (const n of Object.keys(CATALYSTS[g])) CAT_FAMS[n] = new Set(CATALYSTS[g][n]);
@@ -2361,7 +2363,7 @@
     }
 
     return {
-      setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
+      setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
       UNID, detectSlug, openOn, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,

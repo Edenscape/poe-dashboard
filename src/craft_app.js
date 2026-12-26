@@ -936,6 +936,82 @@ window.craftMount = function (ROOT, API) {
     showSort(false); if (!SHOP || SHOP.at !== BUNDLE.prices.fetchedAt) runShop(); else renderShop();
   }
 
+  // ---------- loot filter: the bases this page rates, as rules for the game's item filter ----------
+  // The rules go on top of the player's own filter (NeverSink or any other): the game stops at the first rule that matches.
+  // Weapon types the game does not drop yet are left out, and one base no filter names: a filter that names a base the game
+  // does not know can fail to load. Checked against NeverSink's PoE2 filter, 27 Dec 2026: look again when a weapon type is added.
+  const FILTER_SKIP = /^(Claws|Flails|One_Hand_Axes|Two_Hand_Axes)$/, FILTER_SKIP_BASE = new Set(["Runefather's Grasping Mail"]);
+  const filterGroup = slug => (/^(Body_Armours|Boots|Gloves|Helmets)/.test(slug) ? 'armour' : /^(Shields|Bucklers|Foci)/.test(slug) ? 'off' : 'weapon');
+  const FILTER_LOOK = [['SetFontSize 40', 'SetTextColor 233 228 218 255', 'SetBorderColor 233 228 218 255', 'SetBackgroundColor 24 22 18 255', 'PlayEffect White', 'MinimapIcon 1 White Diamond'],
+    ['SetFontSize 36', 'SetTextColor 233 228 218 255', 'SetBorderColor 233 228 218 150', 'SetBackgroundColor 24 22 18 220', 'MinimapIcon 2 White Diamond']];
+  let FILTER_ON = false, FILTER_FILES = null;
+  const filterOpts = () => { const o = Object.assign({ armour: true, off: true, weapon: true, evasion: false, t2: true, rare: true, ilvl: 82 }, S.filter || {}); o.ilvl = Math.min(100, Math.max(1, Math.round(+o.ilvl) || 82)); return o; };
+  function filterRules(o) {
+    const T = [[], []];
+    for (const b of ENG.filterBases()) {
+      if (FILTER_SKIP.test(b.slug) || !o[filterGroup(b.slug)] || (b.slow && !o.evasion)) continue;
+      T[0].push(...b.t1); T[1].push(...b.t2);
+    }
+    const tidy = L => [...new Set(L)].filter(n => !FILTER_SKIP_BASE.has(n) && !/"/.test(n)).sort();
+    const t1 = tidy(T[0]), t2 = o.t2 ? tidy(T[1]).filter(n => !t1.includes(n)) : [];
+    const block = (title, L, look) => ['Show # Dashboard: ' + title, 'Corrupted False', 'Mirrored False', 'Rarity Normal Magic' + (o.rare ? ' Rare' : ''), 'ItemLevel >= ' + o.ilvl, 'BaseType == ' + L.map(n => '"' + n + '"').join(' ')].concat(look).join('\n\t');
+    const made = new Date().toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
+    const out = ['#==== PoE2 Dashboard: crafting bases ====', '# Made ' + made + ' from the crafting advisor. Keep this block at the very top of the filter: the game stops at the', '# first rule that matches an item. Uniques, corrupted and mirrored items are left to the filter below.'];
+    if (t1.length) out.push(block('tier 1 crafting bases', t1, FILTER_LOOK[0]));
+    if (t2.length) out.push(block('tier 2 crafting bases', t2, FILTER_LOOK[1]));
+    out.push('#==== PoE2 Dashboard: end ====');
+    return { text: out.join('\n') + '\n', n1: t1.length, n2: t2.length };
+  }
+  function renderFilter() {
+    const o = filterOpts(), box = (k, t) => `<label><input type="checkbox" data-flt="${k}"${o[k] ? ' checked' : ''}>${t}</label>`;
+    $('#filter-opts').innerHTML = box('armour', 'Armour') + box('off', 'Shields and off-hands') + box('weapon', 'Weapons') + box('evasion', 'Evasion-only armour') + box('t2', 'Tier 2 bases too') + box('rare', 'Rare items too')
+      + `<label>Item level at least <input type="number" data-flt="ilvl" min="1" max="100" step="1" inputmode="numeric" value="${o.ilvl}"></label>`;
+    filterShow();
+    const A = $('#filter-acts'), app = !!window.LOCAL_APP;
+    A.innerHTML = (app ? `<select id="filter-file" aria-label="Your filter"><option value="">Looking for your filters…</option></select><button class="btn primary" id="filter-add" type="button" disabled>Add to my filter</button>` : '') + `<button class="btn${app ? '' : ' primary'}" id="filter-copy" type="button">Copy rules</button>`;
+    $('#filter-copy').onclick = async () => { const ok = await copyText($('#filter-out').value); filterSay(ok ? 'Copied. Paste the rules at the very top of your filter file (Documents, My Games, Path of Exile 2), save it, then in game open Options, Game, Item Filter and press reload.' : 'Copy did not work here. Select the rules in the box and copy them.', !ok); };
+    if (app) { $('#filter-add').onclick = filterAdd; filterFiles(); }
+  }
+  function filterSay(t, bad) { const m = $('#filter-msg'); m.textContent = t || ''; m.classList.toggle('bad-t', !!bad); }
+  function filterShow() {
+    const o = filterOpts(), r = filterRules(o);
+    $('#filter-out').value = r.n1 + r.n2 ? r.text : '';
+    $('#filter-sub').textContent = r.n1 + r.n2 ? `${r.n1} tier 1 base${r.n1 === 1 ? '' : 's'}${r.n2 ? ` and ${r.n2} tier 2` : ''}, item level ${o.ilvl} and up. Rings, amulets and belts have no base tiers, so your filter keeps showing them its own way.` : 'Tick at least one kind of gear.';
+    document.querySelectorAll('#filter-copy, #filter-add').forEach(b => { if (b.id === 'filter-copy' || $('#filter-file') && $('#filter-file').value) b.disabled = !(r.n1 + r.n2); });
+  }
+  // the Windows app: the filters in the game's folder, and a copy of the chosen one with the rules on top
+  async function filterFiles() {
+    const sel = $('#filter-file'), add = $('#filter-add');
+    try {
+      const r = await fetch('/api/filter'); if (!r.ok) throw new Error('the app did not answer'); FILTER_FILES = await r.json();
+    } catch (e) { FILTER_FILES = null; sel.innerHTML = '<option value="">Could not look in the filter folder</option>'; filterSay('The filter folder could not be read (' + e.message + '). Copy the rules and paste them at the top of your filter.', true); return; }
+    const L = FILTER_FILES.filters || [], keep = (S.filter || {}).file;
+    if (!L.length) {
+      sel.innerHTML = '<option value="">No filter found</option>'; add.disabled = true;
+      filterSay(FILTER_FILES.folder ? 'No filter file is in ' + FILTER_FILES.folder + '. In FilterBlade press Save & Download, put the file there, then open this again.' : 'The game\u2019s filter folder was not found (Documents, My Games, Path of Exile 2). Copy the rules and paste them at the top of your filter.');
+      return;
+    }
+    sel.innerHTML = L.map(f => `<option value="${esc(f.name)}"${f.name === keep ? ' selected' : ''}>${esc(f.name.replace(/\.filter$/i, ''))}${f.made ? ' (has a copy)' : ''}</option>`).join('');
+    sel.onchange = () => { S.filter = Object.assign({}, S.filter, { file: sel.value }); persist(); };
+    add.disabled = !$('#filter-out').value;
+  }
+  async function filterAdd() {
+    const sel = $('#filter-file'), add = $('#filter-add'), name = sel.value; if (!name || !$('#filter-out').value) return;
+    add.disabled = true; filterSay('Writing the copy…');
+    try {
+      const r = await fetch('/api/filter', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, rules: $('#filter-out').value }) }), j = await r.json();
+      if (!r.ok) throw new Error(j.error || 'the app did not answer');
+      S.filter = Object.assign({}, S.filter, { file: name }); persist();
+      filterSay('Made \u201c' + j.file.replace(/\.filter$/i, '') + '\u201d next to your filter, which is unchanged. In game: Options, Game, Item Filter, pick it and press reload. Do this again whenever you download a newer filter.');
+      filterFiles();
+    } catch (e) { filterSay('Not written: ' + e.message, true); }
+    add.disabled = false;
+  }
+  function showFilter(on) {
+    FILTER_ON = on; ROOT.classList.toggle('is-filtering', on); $('#p-filter').hidden = !on; if (!on) return;
+    showSort(false); showShop(false); filterSay(''); renderFilter();
+  }
+
   // ---------- sorting several drops (optional: only runs while the player has it open) ----------
   let SORTING = false, SORT_BUSY = false, UNIQ = null, QUICK = 0;   // QUICK: items being looked at for the app, with the sorter closed
   const drops = () => (Array.isArray(S.drops) ? S.drops : (S.drops = []));
@@ -2029,8 +2105,10 @@ window.craftMount = function (ROOT, API) {
   function bind() {
     $('#triage').addEventListener('click', askClick);
     $('#triage').addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (!b || (S.use || '') === b.dataset.use) return; S.use = b.dataset.use; AUTO_FILL = true; persist(); refreshAll(false); });
-    $('#btn-shop').onclick = () => showShop(!SHOP_ON); $('#shop-done').onclick = () => showShop(false); $('#shop-again').onclick = () => runShop();
-    $('#btn-sort').onclick = () => { showShop(false); showSort(true); }; $('#sort-done').onclick = () => showSort(false);
+    $('#btn-shop').onclick = () => { showFilter(false); showShop(!SHOP_ON); }; $('#shop-done').onclick = () => showShop(false); $('#shop-again').onclick = () => runShop();
+    $('#btn-sort').onclick = () => { showShop(false); showFilter(false); showSort(true); }; $('#sort-done').onclick = () => showSort(false);
+    $('#btn-filter').onclick = () => showFilter(!FILTER_ON); $('#filter-done').onclick = () => showFilter(false);
+    $('#filter-opts').addEventListener('change', e => { const k = e.target.dataset.flt; if (!k) return; S.filter = Object.assign({}, S.filter, { [k]: k === 'ilvl' ? +e.target.value : e.target.checked }); persist(); filterSay(''); filterShow(); });
     $('#sort-clear').onclick = () => { S.drops = []; persist(); renderDrops(); $('#sort-in').focus(); };
     const recheck = () => { drops().forEach(d => { delete d.g; delete d.why; delete d.sell; delete d.craft; }); renderDrops(); sortNext(); };
     $('#sort-again').onclick = recheck;

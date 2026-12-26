@@ -59,3 +59,11 @@ func pobPlaces() []string {
 	return []string{filepath.Join(h, "Documents", pobData)}
 }
 func onlineOnly(os.FileInfo) bool { return false }
+
+func filterPlaces() []string {
+	if p := os.Getenv("POE2_DASHBOARD_FILTERS"); p != "" { // tests
+		return []string{p}
+	}
+	h, _ := os.UserHomeDir()
+	return []string{filepath.Join(h, "Documents", "My Games", "Path of Exile 2")}
+}

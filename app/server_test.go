@@ -260,3 +260,46 @@ func TestPathOfBuildingSaves(t *testing.T) {
 		t.Fatal(b)
 	}
 }
+
+// The loot filter copy: our rules on top, the player's filter unchanged below, their own file untouched, and nothing
+// outside the game's folder can be named.
+func TestFilterCopy(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("POE2_DASHBOARD_FILTERS", dir)
+	own := "Show\r\n\tBaseType == \"Mirror of Kalandra\"\r\n"
+	if err := os.WriteFile(filepath.Join(dir, "NeverSink 1.filter"), []byte(own), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.WriteFile(filepath.Join(dir, "notes.txt"), []byte("x"), 0o644)
+	_, do := testServer(t)
+	code, body := do("GET", "/api/filter", "", nil)
+	if code != 200 || !strings.Contains(body, `"NeverSink 1.filter"`) || strings.Contains(body, "notes.txt") || !strings.Contains(body, `"made":false`) {
+		t.Fatalf("list: %d %s", code, body)
+	}
+	rules := "#==== PoE2 Dashboard: crafting bases ====\nShow\n\tBaseType == \"Warlord Cuirass\"\n#==== PoE2 Dashboard: end ===="
+	post := func(name, r string) (int, string) {
+		b, _ := json.Marshal(map[string]string{"name": name, "rules": r})
+		return do("POST", "/api/filter", string(b), nil)
+	}
+	if code, body = post("NeverSink 1.filter", rules); code != 200 || !strings.Contains(body, "NeverSink 1 + Dashboard.filter") {
+		t.Fatalf("write: %d %s", code, body)
+	}
+	got, _ := os.ReadFile(filepath.Join(dir, "NeverSink 1 + Dashboard.filter"))
+	if want := strings.ReplaceAll(rules, "\n", "\r\n") + "\r\n\r\n" + own; string(got) != want {
+		t.Fatalf("copy is %q, want %q", got, want)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "NeverSink 1.filter")); string(b) != own {
+		t.Fatal("the player's own filter was changed")
+	}
+	if code, body = do("GET", "/api/filter", "", nil); strings.Contains(body, "+ Dashboard.filter\"") || !strings.Contains(body, `"made":true`) {
+		t.Fatalf("our copy is offered as a filter, or not marked made: %s", body)
+	}
+	for _, bad := range []string{"../x.filter", `..\x.filter`, "notes.txt", "NeverSink 1 + Dashboard.filter", "gone.filter", ""} {
+		if code, _ = post(bad, rules); code == 200 {
+			t.Fatalf("%q was accepted", bad)
+		}
+	}
+	if code, _ = post("NeverSink 1.filter", "Hide\n"); code == 200 {
+		t.Fatal("rules that are not the dashboard's were accepted")
+	}
+}
