@@ -84,7 +84,7 @@ dash.calc('roster', {
       out.push({
         id: 'main', name: m.name || 'Main character', cls: m.cls, asc: m.asc, level: m.level || null, main_skill: m.main_skill, league: '', headline: ma.headline || '', status: 'Full dashboard',
         dps_map: mk.sheet_dps, dps_boss: mk.sustainable_dps, ehp: mk.ehp, life: mk.life, when: ma.done_at || null, code_at: m.code_at || null, analysed_at: ma.done_at || null,
-        requested: ma.status === 'requested', running: ma.status === 'running', progress: ma.progress || null,
+        requested: ma.status === 'requested', running: ma.status === 'running', progress: ma.progress || null, failed: typeof ma.last_error === 'string' && !!ma.last_error,
         changed: (({ code, config }) => code || config)(changedSince(m, ma, ma.done_at || null))
       });
     }
@@ -95,7 +95,7 @@ dash.calc('roster', {
         id: u.id, name: u.name, cls: u.cls, asc: u.asc, level: u.level, main_skill: u.main_skill, league: '', status: (u.analysis && u.analysis.status === 'requested') ? 'Analysis requested' : (u.analysis && Array.isArray(u.analysis.findings)) ? 'Analysed' : 'Basic details', headline: (u.analysis && u.analysis.headline) || '',
         dps_map: null, dps_boss: null, sus_dps: num(k.sustainable_dps), ehp: num(k.ehp), life: num(k.life), when: u.added_at,
         has_detail: !!(u.analysis && u.analysis.detail && u.analysis.detail.kpis), basic: !!(u.analysis && u.analysis.basic),
-        code_at: u.code_at || u.added_at, analysed_at: (u.analysis && u.analysis.done_at) || null, requested: !!(u.analysis && u.analysis.status === 'requested'), running: !!(u.analysis && u.analysis.status === 'running'), progress: (u.analysis && u.analysis.progress) || null,
+        code_at: u.code_at || u.added_at, analysed_at: (u.analysis && u.analysis.done_at) || null, requested: !!(u.analysis && u.analysis.status === 'requested'), running: !!(u.analysis && u.analysis.status === 'running'), progress: (u.analysis && u.analysis.progress) || null, failed: !!(u.analysis && typeof u.analysis.last_error === 'string' && u.analysis.last_error),
         changed: (({ code, config }) => code || config)(changedSince(u, u.analysis || {}, u.analysis && u.analysis.done_at))
       });
     });
@@ -439,7 +439,12 @@ function renameForm(c) {
 function buildHome(box) {
   const r = rowsOf('roster');
   box.replaceChildren();
-  if (!r) { box.append(make('span', 'pg-note', 'Loading characters\u2026')); return; }
+  if (!r) {
+    const d = dash.data('roster');
+    if (d.status === 'error') box.append(loadFailBox('Your characters did not load, so this list is empty for now. Nothing has been deleted.', d.message || ''));
+    else box.append(make('span', 'pg-note', 'Loading characters\u2026'));
+    return;
+  }
   r.forEach((c) => {
     const full = c.status === 'Full dashboard';
     if (renaming === c.id) { const w = make('div', 'nj-cwrap'); w.append(renameForm(c)); box.append(w); return; }
@@ -478,6 +483,7 @@ function buildHome(box) {
     const foot = make('div', 'nj-cfoot', c.analysed_at ? 'Analysed ' + ageText(c.analysed_at) : 'Not analysed yet'); foot.title = 'Build code updated ' + (c.code_at ? ageText(c.code_at) : 'never');
     if (c.running) foot.append(' ', chip('Analysing', 'pg-c-check'));
     else if (c.requested) foot.append(' ', chip('Analysis requested', 'pg-c-check'));
+    else if (c.failed) foot.append(' ', chip('Last analysis did not finish', 'pg-c-check'));
     else if (c.changed) foot.append(' ', chip('Changed since analysis', 'pg-c-check'));
     else if (c.has_detail && !c.basic && adviceOld(c.analysed_at)) foot.append(' ', chip('Analyse again: better advice now', 'pg-c-check'));
     card.append(foot);

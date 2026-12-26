@@ -137,8 +137,21 @@ dash.draw('tier_body', (tb) => {
   if (!list) return;
   const bud = budgetDiv();
   const bestKey = (list[0] && list[0].price && list[0].fits && !list[0].off && list[0].value > 0) ? list[0].key : null;
-  list.forEach((t) => {
-    const tr = make('tr', t.key === bestKey ? 'pg-hot' : '');
+  // on a phone each row is a card: the first four show, the rest fold behind one button (page.css)
+  const table = tb.closest('table'), wrap = table && table.parentElement;
+  if (wrap) {
+    let more = wrap.parentElement.querySelector('#tiers-more');
+    if (!more) {
+      more = make('button', 'pg-btn tb-morebtn'); more.type = 'button'; more.id = 'tiers-more';
+      more.addEventListener('click', () => { table.classList.toggle('tb-all'); dash.draw('tier_body'); });
+      wrap.after(more);
+    }
+    more.hidden = list.length <= 4;
+    more.textContent = table.classList.contains('tb-all') ? 'Show fewer' : 'Show all ' + list.length;
+    more.setAttribute('aria-expanded', table.classList.contains('tb-all') ? 'true' : 'false');
+  }
+  list.forEach((t, ti) => {
+    const tr = make('tr', (t.key === bestKey ? 'pg-hot' : '') + (ti >= 4 ? ' tb-extra' : ''));
     const name = make('td', 'pg-strong');
     { const box = make('div', 'tdp'), w = make('span', null, t.slot + ', ' + t.tier.toLowerCase()); if (t.key === bestKey) w.append(' ', chip('Best value', 'pg-c-best')); box.append(wornPic(t.slot, 'px-m'), w); name.append(box); }
     tr.append(name);
