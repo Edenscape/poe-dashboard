@@ -17,8 +17,14 @@
   const DOCS = new Map();
   let idb = null;
   const APP = !!window.LOCAL_APP;
-  const storeReady = APP ? fetch('/api/store').then((r) => { if (!r.ok) throw new Error('store ' + r.status); return r.json(); })
-    .then((all) => { Object.keys(all).forEach((k) => DOCS.set(k, all[k])); }) : new Promise((resolve) => {
+  // The app's saved files can fail to read (the app closed, or its folder is locked). storeErr keeps why, so the page can say so
+  // and offer Try again (load() below reads the store once more); nothing waits for ever on a read that already failed.
+  let storeErr = null;
+  const readStore = () => fetch('/api/store').then((r) => { if (!r.ok) throw new Error('the app answered ' + r.status); return r.json(); })
+    .then((all) => { Object.keys(all).forEach((k) => DOCS.set(k, all[k])); storeErr = null; });
+  let storeTry = APP ? readStore() : null;
+  if (storeTry) storeTry.catch((e) => { storeErr = e || new Error('no answer'); });
+  const storeReady = APP ? { then: (ok, bad) => storeTry.then(ok, bad), catch: (bad) => storeTry.catch(bad) } : new Promise((resolve) => {
     let req;
     try { req = indexedDB.open(DB_NAME, 1); } catch (e) { resolve(); return; }
     req.onupgradeneeded = () => { req.result.createObjectStore(DB_STORE); };
@@ -149,7 +155,11 @@
     if (pending[id] && !force) return pending[id];
     if (!STATE[id] || force) { if (!STATE[id]) setState(id, { status: 'loading', data: [], message: '' }); else STATE[id].refreshing = true; }
     let p;
-    if (s.kind === 'store') p = storeReady.then(() => { setState(id, { status: 'ok', data: listRows(norm(s.path).replace('/me/', '/' + USER_ID + '/')), message: '' }); });
+    if (s.kind === 'store') {
+      if (APP && storeErr && force) { storeErr = null; storeTry = readStore(); storeTry.catch((e) => { storeErr = e || new Error('no answer'); }); }   // Try again
+      p = Promise.resolve(storeReady).then(() => { setState(id, { status: 'ok', data: listRows(norm(s.path).replace('/me/', '/' + USER_ID + '/')), message: '' }); },
+        (e) => { setState(id, { status: 'error', data: [], message: 'Your saved characters could not be read (' + ((e && e.message) || 'no answer') + ')' }); });
+    }
     else if (s.kind === 'empty') p = Promise.resolve().then(() => setState(id, { status: 'ok', data: [], message: '' }));
     else {
       p = loadFile(id, 'data/' + id + '.js').then((j) => { setState(id, { status: 'ok', data: rowsFromJson(j), message: '', meta: { bundled: true, fresher: !!s.remote && window.LOCAL_REMOTE_OK !== false } }); })
@@ -285,5 +295,5 @@
     },
   };
   window.LOCAL_RT = { db, exportAll, importAll, storeReady, schedule, sources: SOURCES };
-  document.addEventListener('DOMContentLoaded', () => { watch(); storeReady.then(() => { Object.keys(SOURCES).forEach((id) => { if (STATE[id] && SOURCES[id].kind === 'store') invalidate(id); }); schedule(); }); });
+  document.addEventListener('DOMContentLoaded', () => { watch(); Promise.resolve(storeReady).then(() => { Object.keys(SOURCES).forEach((id) => { if (STATE[id] && SOURCES[id].kind === 'store') invalidate(id); }); schedule(); }, () => schedule()); });
 })();

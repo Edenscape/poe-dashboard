@@ -375,7 +375,7 @@ body, .pg, .cr, .nj-portal { font-family: Archivo, "Helvetica Neue", Helvetica, 
 .pg.pg .nj-prog { gap: 0 40px; } .pg.pg .nj-prog .nj-progrow { padding: 14px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
 .pg.pg .chk-grid { gap: 0 36px; } .pg.pg .chk:not(label) { padding: 14px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
 .pg.pg .rk-list { gap: 0; } .pg.pg .rk { padding: 16px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; } .pg.pg .bs-list { gap: 0 40px; } .pg.pg .bs { padding: 16px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
-.pg.pg .pg-wrap { border: 0; border-radius: 0; background: none; } .pg.pg .pg-tbl th { padding: 10px 14px 10px 0; background: none; font-size: var(--fs-13, 13px); font-weight: 400; } .pg.pg .pg-tbl td { padding: 14px 14px 14px 0; }
+.pg.pg .pg-wrap { border: 0; border-radius: 0; background: none; } .pg.pg .pg-tbl th { padding: 10px 14px 10px 0; background: none; font-size: var(--fs-13, 13px); font-weight: 400; } @media (min-width: 721px) { .pg.pg .pg-tbl td { padding: 14px 14px 14px 0; } }
 .pg.pg :is(.nj-rm-card, .nj-prev) { border: 0; border-radius: var(--radius); background: var(--surface-2); }
 .pg.pg .nj-pb .ba.ba-q, .pg.pg .ba.ba-q { padding: 18px 20px; border: 0; border-radius: var(--radius); background: var(--surface-2); }
 .pg.pg .stepn, .pg.pg .nj-rm-yes .nj-rm-n { background: var(--surface-3); color: var(--fg); }
@@ -635,3 +635,10 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
 .nj-donebtn.mo-ticked .sy { -webkit-mask: none; mask: none; border-radius: 50%; background: var(--color-good, #3c9); animation: mo-pop .26s ease-out; }
 .upc.mo-fold { overflow: hidden; opacity: 0; transition: height .3s cubic-bezier(.3,0,.2,1) .08s, opacity .22s ease .06s, padding .3s ease .08s, margin .3s ease .08s; padding-block: 0 !important; margin-block: 0 !important; }
 @media (prefers-reduced-motion: reduce) { .mo-up, .mo-down, .nj-donebtn.mo-ticked .sy { animation: none; } .upc.mo-fold { transition: none; } }
+/* ---- touch screens: links and toggles that were under finger size get the room to be tapped. A mouse layout is unchanged. ---- */
+@media (pointer: coarse) {
+  .pg.pg .term { padding-block: 12px; margin-block: -12px; }
+  .pg.pg .nj-rm-a { padding-block: 12px; margin-top: -4px; margin-bottom: -8px; }
+  .pg.pg .nj-rm-det > summary, .pg.pg .nj-gl-more > summary { padding-block: 12px; }
+  .pg.pg .nj-bufft { min-height: 40px; padding-inline: 16px; }
+}

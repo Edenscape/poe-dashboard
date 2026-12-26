@@ -9,6 +9,27 @@ function rowsOf(id) {
   const d = dash.data(id);
   return d.status === 'ok' && Array.isArray(d.data) ? d.data : null;
 }
+// "Still loading" and "failed" both come back from rowsOf() as nothing, so a page that only read rowsOf() showed a dash or
+// "Loading..." for ever when a file or the saved characters did not load. These say which, and give a way to try again.
+const RETRY_IDS = ['uploads', 'maindoc', 'settings', 'budget', 'prices', 'treemap', 'configopts', 'modtiers', 'gems_db', 'explain', 'changelog'];
+function loadFailed(ids) { return ids.filter((id) => { try { return dash.data(id).status === 'error'; } catch (e) { return false; } }); }
+function retryLoad() {
+  RETRY_IDS.forEach((id) => { try { if (dash.data(id).status === 'error') Promise.resolve(dash.refresh(id)).catch(() => {}); } catch (e) { /* not a table here */ } });
+  if (typeof doRefresh === 'function') doRefresh();
+}
+function loadFailBox(text, detail) {
+  const b = make('div', 'nj-loadfail'); b.setAttribute('role', 'alert');
+  const t = make('p', null, text); if (detail) t.title = detail;
+  const btn = make('button', 'pg-btn', 'Try again'); btn.type = 'button';
+  btn.addEventListener('click', () => { btn.disabled = true; btn.textContent = 'Trying\u2026'; retryLoad(); setTimeout(() => { btn.disabled = false; btn.textContent = 'Try again'; }, 7000); });
+  b.append(t, btn); return b;
+}
+// The character page: one line under the header when any of its tables failed, since the headline cards only show a dash.
+dash.draw('load_fail', (el) => {
+  const bad = loadFailed(['c_run', 'c_live', 'c_upgrades', 'c_tree', 'c_treemap', 'roadmap', 'configopts']);
+  el.replaceChildren();
+  if (bad.length) el.append(loadFailBox('Part of this page did not load, so some numbers show as a dash. The analysis itself is still saved.', bad.join(', ')));
+});
 // The runtime gives the page every table cell as a number, text or true/false. A saved object (a character's analysis) arrives as JSON text, so read it back here.
 // Analyses are stored as JSON text, and many drawings read the same one: each text is parsed once (callers only read the result).
 const asObjCache = new Map();

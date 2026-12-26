@@ -5,7 +5,7 @@
      message filled in, shows its progress and loads the result by itself. No files to save, find or import.
    - Links open in the player's normal browser, where they are signed in to the trade site.
    - Updates install from the notice. */
-const APP_STATE = { deep: {}, sent: {}, bad: {}, failed: {}, ahead: {}, setup: null, updating: false, updateMsg: '' };
+const APP_STATE = { deep: {}, sent: {}, bad: {}, failed: {}, ahead: {}, setup: null, updating: false, updateMsg: '', lost: 0 };
 async function appApi(path, body) {
   const r = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json();
@@ -36,13 +36,15 @@ async function appDeepStart(id, by) {
   if (by === 'claude') APP_STATE.sent[id] = r; else delete APP_STATE.sent[id];
   delete APP_STATE.bad[id]; delete APP_STATE.deep[id]; delete APP_STATE.failed[id];
   const at = new Date().toISOString();
-  await setAnalysis(id, by === 'app' ? { status: 'running', run_by: 'app', requested_at: at, progress: { stage: 'Getting ready', step: 1, steps: 4, by: 'app', started_at: at, updated_at: at }, config_sent: req.config_json || '' }
-    : { status: 'requested', run_by: 'claude', requested_at: at, progress: null, config_sent: req.config_json || '' });
+  await setAnalysis(id, by === 'app' ? { status: 'running', run_by: 'app', requested_at: at, last_error: null, progress: { stage: 'Getting ready', step: 1, steps: 4, by: 'app', started_at: at, updated_at: at }, config_sent: req.config_json || '' }
+    : { status: 'requested', run_by: 'claude', requested_at: at, last_error: null, progress: null, config_sent: req.config_json || '' });
   localDeepDraw();
 }
-async function appDeepStop(id, doc) {
+async function appDeepStop(id, doc, why) {
   await appApi('deep/done', { id });
-  await setAnalysis(id, { status: (doc.analysis || {}).done_at ? 'done' : 'cancelled', run_by: null, requested_at: null, progress: null });
+  const patch = { status: (doc.analysis || {}).done_at ? 'done' : 'cancelled', run_by: null, requested_at: null, progress: null };
+  if (why) patch.last_error = String(why).slice(0, 600);   // saved with the character: still there after the app is closed, and on its card
+  await setAnalysis(id, patch);
   delete APP_STATE.deep[id]; delete APP_STATE.ahead[id]; localDeepDraw();
 }
 let deepBusy = false, deepPolls = 0;
@@ -51,6 +53,7 @@ async function pollDeep() {
   deepBusy = true;
   try {
     const { analyses } = await appApi('deep'); deepPolls++;
+    if (APP_STATE.lost) { APP_STATE.lost = 0; localDeepDraw(); }
     const E = {}; analyses.forEach((d) => { if (d.eta) { const at = Date.now(); E[d.id] = { left: d.eta.left, at, run: d.eta.run }; } }); window.DEEP_ETA = E;
     for (const d of analyses) {
       const doc = await lcCharDoc(d.id);
@@ -71,7 +74,7 @@ async function pollDeep() {
       } else if (d.result === 'unreadable') appBad(d.id, 'The result could not be read.');
       const A0 = doc.analysis || {}, busyNow = A0.status === 'requested' || A0.status === 'running';
       if (d.result === 'none' && A0.run_by === 'app' && busyNow && d.ahead && d.ahead.state === 'failed') {
-        APP_STATE.failed[d.id] = d.ahead.error || 'unknown error'; await appDeepStop(d.id, doc); continue;
+        APP_STATE.failed[d.id] = d.ahead.error || 'unknown error'; await appDeepStop(d.id, doc, APP_STATE.failed[d.id]); continue;
       }
       { const k = JSON.stringify(d.ahead || null); if (d.result === 'none' && APP_STATE.ahead[d.id + ':k'] !== k) { APP_STATE.ahead[d.id + ':k'] = k; APP_STATE.ahead[d.id] = d.ahead || null; localDeepDraw(); } }
       if (d.result === 'none' && d.progress) {
@@ -85,7 +88,11 @@ async function pollDeep() {
         }
       }
     }
-  } catch (e) { console.error('deep analysis', e); } finally { deepBusy = false; }
+  } catch (e) {
+    console.error('deep analysis', e);
+    // three checks in a row with no answer (12 s): say so, instead of a progress bar that just stops moving
+    if (++APP_STATE.lost === 3) localDeepDraw();
+  } finally { deepBusy = false; }
 }
 function appBad(id, why) { if (APP_STATE.bad[id] === why) return; APP_STATE.bad[id] = why; localDeepDraw(); }
 setInterval(pollDeep, 4000); pollDeep();
@@ -111,7 +118,10 @@ function deepBox(id) {
   };
   const btns = make('div', 'pg-btns');
   if (D && D.step === 'basic') { box.append(make('p', 'pg-note', 'Running the basic check\u2026')); return box; }
-  if (APP_STATE.failed[id]) { const p = make('p', 'pg-bad', 'The deep analysis stopped before it was done. Run it again; if it stops again, have Claude do it.'); const d = make('details'); d.append(make('summary', null, 'What went wrong'), make('p', 'pg-note', APP_STATE.failed[id])); box.append(p, d); }
+  const lostNow = APP_STATE.lost >= 3 && (st === 'running' || st === 'requested');
+  if (lostNow) { const p = make('p', 'pg-bad', 'This window has lost touch with the app, so progress here has stopped updating. The analysis may still be running. Close the app and open it again to see where it is.'); p.setAttribute('role', 'alert'); box.append(p); }
+  const failWhy = APP_STATE.failed[id] || (st !== 'running' && st !== 'requested' && typeof (row.analysis || {}).last_error === 'string' ? row.analysis.last_error : '');
+  if (failWhy) { const p = make('p', 'pg-bad', 'The deep analysis stopped before it was done. Run it again; if it stops again, have Claude do it.'); const d = make('details'); d.append(make('summary', null, 'What went wrong'), make('p', 'pg-note', failWhy)); box.append(p, d); }
   if (APP_STATE.bad[id]) box.append(make('p', 'pg-bad', APP_STATE.bad[id] + ' Ask Claude, in the same chat, to check result.json and write it again. It loads here when it is fixed.'));
   const ah = APP_STATE.ahead[id], app = (row.analysis || {}).run_by === 'app';
   if (st === 'running' && app) {
@@ -151,9 +161,20 @@ function deepBox(id) {
   cl.title = 'Opens the Claude desktop app with the request written. It takes longer and uses your own Claude plan.';
   btns.append(...(chosen ? [cl, own] : [own, cl]));
   box.append(btns, msg);
-  if (!((dash.data('budget').data || [])[0] || {}).div) box.append(make('p', 'pg-note', 'No divine budget is set yet. Set it in Settings first.'));
-  if (need.length) box.append(make('p', 'pg-note', 'First time? This needs ' + need.join(' and ') + '. Settings > Setup checklist installs ' + (need.length > 1 ? 'them.' : 'it.')));
-  else if (S && S.tools && S.tools.state !== 'ready') box.append(make('p', 'pg-note', S.tools.state === 'running' ? 'The analysis tools are still downloading.' : 'First time? The analysis tools download first, which adds a few minutes.'));
+  // What stops it from running is said next to a button that goes to the fix; the run button waits until it can work.
+  const noBud = !((dash.data('budget').data || [])[0] || {}).div;
+  const fixRow = (text, label, sel, focus) => {
+    const r = make('div', 'lc-fix'); const b = make('button', 'pg-btn', label); b.type = 'button';
+    b.addEventListener('click', () => {
+      showView('settings');
+      setTimeout(() => { const s = document.querySelector(sel); if (!s) return; if (s.tagName === 'DETAILS') s.open = true; s.scrollIntoView({ block: 'start' }); const f = focus && document.querySelector(focus); if (f) f.focus({ preventScroll: true }); }, 60);
+    });
+    r.append(make('p', 'pg-note', text), b); return r;
+  };
+  if (noBud) box.append(fixRow('Set your divine budget first: the analysis only suggests what you can afford.', 'Set budget', '#sec-trade', '#bud-in'));
+  if (need.length) box.append(fixRow('This needs ' + need.join(' and ') + ' on this PC. The Setup checklist installs ' + (need.length > 1 ? 'them.' : 'it.'), 'Open Setup checklist', '#sec-setup'));
+  if (noBud || need.length) { own.disabled = true; own.title = noBud ? 'Set your divine budget first' : 'Install ' + need.join(' and ') + ' first'; }
+  if (!need.length && S && S.tools && S.tools.state !== 'ready') box.append(make('p', 'pg-note', S.tools.state === 'running' ? 'The analysis tools are still downloading.' : 'First time? The analysis tools download first, which adds a few minutes.'));
   return box;
 }
 dash.draw('lc_deep', (el) => {
@@ -164,8 +185,9 @@ dash.draw('lc_deep', (el) => {
   const A = r && r.analysis, mine = LOCAL_STATE.deep && LOCAL_STATE.deep.id === id;
   const busy = A && (A.status === 'requested' || A.status === 'running');
   const own = A && A.by === 'app';
-  if (!mine && !busy && !(A && A.basic) && !own && !APP_STATE.bad[id] && !APP_STATE.failed[id]) return;
-  if (mine || busy || APP_STATE.bad[id] || APP_STATE.failed[id]) { el.append(deepBox(id)); return; }
+  const failed = APP_STATE.failed[id] || (A && typeof A.last_error === 'string' && A.last_error);
+  if (!mine && !busy && !(A && A.basic) && !own && !APP_STATE.bad[id] && !failed) return;
+  if (mine || busy || APP_STATE.bad[id] || failed) { el.append(deepBox(id)); return; }
   const d = make('details', 'nj-panel lc-deepmini');
   d.append(make('summary', null, own && !A.basic ? 'Chosen by this app\u2019s own rules. Want a second opinion?' : 'Basic check. Want measured upgrades? Run the deep analysis'), deepBox(id));
   el.append(d);

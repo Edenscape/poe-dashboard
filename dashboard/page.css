@@ -176,6 +176,11 @@
 .pg-det summary { cursor: pointer; font-weight: 600; color: #e3e0d8; }
 .pg-det p { margin: 8px 0; max-width: 72em; color: var(--color-fg-muted); }
 .pg-err { color: var(--color-fg-muted); font-size: var(--fs-13, 13px); }
+/* something did not load: what, and a way to try again (amber: a warning, not a broken build) */
+.nj-loadfail { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 0 0 14px; padding: 12px 16px; border: 1px solid rgba(224,165,58,.45); border-radius: 12px; background: rgba(224,165,58,.08); }
+.nj-loadfail p { margin: 0; flex: 1 1 240px; font-size: var(--fs-14, 14px); }
+.nj-cards .nj-loadfail { grid-column: 1 / -1; }
+.nj-loadfail-slot:empty { display: none; }
 @media (max-width: 960px) { .nj-main { grid-template-columns: 1fr; } }
 @media (max-width: 600px) { .nj-doll { --u: min(50px, calc((100vw - 76px - 42px) / 8)); } .nj-detail { flex-basis: 100%; } .pg-row { grid-template-columns: 1fr; gap: 4px; } .pg-rv { text-align: left; } .nj-name { font-size: var(--fs-h2, 26px); } }
 
@@ -507,6 +512,7 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
   .nj-wide .pg-row { grid-template-columns: 1fr auto; }
 }
 
+.tb-morebtn { display: none; } .tb-morebtn[hidden] { display: none !important; }
 /* ---- narrow screens: tables become stacked cards ---- */
 @media (max-width: 720px) {
   .pg-wrap { overflow: visible; border: 0; background: transparent; }
@@ -527,6 +533,8 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
   #tiers-table td:nth-child(5)::before { content: "Top listing (div)"; } #tiers-table td:nth-child(6)::before { content: "DPS per div"; }
   #tiers-table td:nth-child(7)::before { content: "Budget"; }
   #tiers-table .nj-pin { width: 100%; text-align: left; }
+  #tiers-table:not(.tb-all) tr.tb-extra { display: none; }
+  .tb-morebtn { display: inline-flex; margin: 10px 0 0; }
   /* upgrades */
   #upgrades-table td:nth-child(1), #upgrades-table td:nth-child(2), #upgrades-table td:nth-child(3) { grid-column: 1 / -1; }
   #upgrades-table td:nth-child(1) { color: var(--fg-3); font-size: var(--fs-12, 12px); }
