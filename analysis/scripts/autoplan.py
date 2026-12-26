@@ -895,7 +895,7 @@ for k, alts in ALT.items():
 miss_of = lambda u: [b.split()[0] for b in RES[u].get('breaks') or [] if b.endswith(' res')]
 strong = [u for u in sorted((k for k in RES if META[k]['kind'] == 'unique' and (RES[k].get('dps_pct') or 0) >= 6 and RES[k].get('breaks')), key=lambda k: -RES[k]['dps_pct']) if len(miss_of(u)) == len(RES[u]['breaks']) <= 2][:3]
 own_slot = {META[u]['slot'] for u in strong}; CV = []
-SHORT = [k for k in ('fire', 'cold', 'lightning') if BASE['res'][k] < 75][:2]   # not capped today: closing that comes before any other gear
+SHORT = sorted((k for k in ('fire', 'cold', 'lightning') if BASE['res'][k] < 75), key=lambda k: BASE['res'][k])   # not capped today: closing that comes before any other gear, the widest gap first
 for el in sorted({e for u in strong for e in miss_of(u)} | set(SHORT)):
     n = '#% to ' + el + ' resistance'
     for sl, c in COVER.items():
@@ -1185,7 +1185,7 @@ def row(k):
         n = len(m['ids']); dr = m.get('drop') or []; lost = ''.join(' %s: %s.' % (nname(i), '; '.join(node(i).get('stats') or [])[:160].rstrip('.')) for i in dr if node(i).get('isNotable')); dn = ', '.join(dict.fromkeys(map(nname, dr)))
         o.update(upgrade='%s (%d point%s)' % (m['name'], n, '' if n == 1 else 's') if m['kind'] == 'passive' else 'Respec into ' + m['name'], slot='Passives', cost='Points', do_now=st, ladder='+ ' + m['name'],
                  detail='%s. %s.' % ((statline(m['stats']) if m.get('stats') else 'Moves %d points' % n).rstrip('.'), say(r)[0].upper() + say(r)[1:] if not say(r).startswith('{') else say(r)),
-                 why=('One of the best %s gains per point your tree can still reach.' % ('damage' if m.get('side') == 'dps' else 'defence')) if m['kind'] == 'passive' else 'The optimiser found these points do more here than where they are now.',
+                 why=('One of the best %s gains per point your tree can still reach.%s' % ('defence' if (r.get('ehp_pct') or 0) > (r.get('dps_pct') or 0) else 'damage' if (r.get('dps_pct') or 0) > 0 or m.get('side') == 'dps' else 'defence', ' It is a keystone: it changes how the build works, not only its numbers.' if m.get('keystone') else '')) if m['kind'] == 'passive' else 'The optimiser found these points do more here than where they are now.',
                  tradeoff=('You give up %s. Path of Building may not count everything those do, such as area, movement or ailments, so read them first.%s' % (dn, lost)) if dr else 'It uses points from levelling, so other passives wait.')
         if m.get('set'):
             w = m['set']; room = ST0.room(w); also = [n for n in (SETS.get(G) or {}).get('sets', []) if n != w and n in SETNUMS]
@@ -1201,7 +1201,8 @@ def row(k):
                  why='Your main skill has %d support%s and can hold 5.' % (len(SG.get('current_support_impacts') or []), '' if len(SG.get('current_support_impacts') or []) == 1 else 's'), tradeoff=('It needs a free support socket%s. ' % (' (%s if the gem has none left)' % orb if orb else '')) + 'Each support also raises the skill\'s Mana cost.' + brk)
     elif m.get('tier') == 'new':
         L = m['lines']; stats = [stat(*label(l), .7) for l in L]
-        o.update(upgrade='Rare %s with %s' % (re.sub(r' \d$', '', m['slot']).lower(), ' and '.join(l for l in L[:2])), slot=m['slot'], cost='Gear', cap=m['cap'], ladder='+ %s: %s' % (m['slot'], L[-1]),
+        els = [x.group(1).lower() for x in (re.search(r'to (\w+) Resistance', l) for l in L) if x]; rest = [l for l in L if not re.search(r'to \w+ Resistance', l)]   # every resistance on it is named, not only the first
+        o.update(upgrade='Rare %s with %s' % (re.sub(r' \d$', '', m['slot']).lower(), ' and '.join(rest[:2] + (['%s resistance' % (', '.join(els[:-1]) + ' and ' + els[-1] if len(els) > 1 else els[0])] if els else []))), slot=m['slot'], cost='Gear', cap=m['cap'], ladder='+ %s: %s' % (m['slot'], L[-1]),
                  detail='Measured as a %s with %s: %s. Budget share %g div, a cap and not a price.' % (m['base'], ', '.join(L), say(r), m['cap']), why='You wear %s there, so any fair rare is a big step.' % ('a plain item (%s)' % m['had'] if m.get('had') else 'nothing'),
                  tradeoff=('You lose what %s gives you. ' % m['had'] if m.get('had') else 'Nothing is lost. ') + 'Put resistances first until all three are at 75%.' + brk, links=[{'label': naming(stats), 'cat': cat(m['slot']), 'stats': stats}])
     elif m['kind'] == 'gem':
@@ -1219,10 +1220,11 @@ def row(k):
                  tradeoff=(('You lose %s. ' % m['old']) if m['old'] else '') + ('It only helps when you reach the extra %s Charge before you spend them. ' % ch[1] if ch else '') + 'You pay again if you change amulet later.' + brk)
     elif m['kind'] == 'unique':
         lost = ', '.join('%s %+d%%' % (a.lower(), v) for a, v in (m.get('res') or {}).items())
+        deeper = ['%s (%d under the cap today)' % (a.lower(), 75 - BASE['res'][a.lower()]) for a, v in (m.get('res') or {}).items() if v < 0 and BASE['res'].get(a.lower(), 75) < 75]
         o.update(upgrade=m['name'], slot=m['slot'], cost='Gear', cap=m['cap'], ladder='+ ' + m['name'], links=[{'label': m['name'], 'unique': m['name'], 'cat': cat(m['slot']), 'stats': []}],
                  detail='%s with middle rolls, in place of %s. poe.ninja has it at %s div.' % (say(r), ITEMS[m['slot']]['name'], money(m['price']) if m['price'] < .1 else 'about ' + money(m['price'])),
                  why='Of the uniques that fit this slot and your budget, it measured among the best on your build.',
-                 tradeoff=('It needs %s first, or you drop below a resistance cap. ' % ' and '.join('%s on your %s' % (short(META[c]['parts'][0]['new']), META[c]['slot'].lower()) for c in m['with']) if m.get('with') else '') + ('It changes your resistances (%s).' % lost if lost else 'You lose every mod on the item you wear now.') + brk + ' Read its text: some uniques only work with a certain way of playing.')
+                 tradeoff=('It needs %s first, or you drop below a resistance cap. ' % ' and '.join('%s on your %s' % (short(META[c]['parts'][0]['new']), META[c]['slot'].lower()) for c in m['with']) if m.get('with') else '') + ('It changes your resistances (%s).' % lost if lost else 'You lose every mod on the item you wear now.') + (' That takes from %s, so close %s first.' % (' and '.join(deeper), 'those gaps' if len(deeper) > 1 else 'that gap') if deeper else '') + brk + ' Read its text: some uniques only work with a certain way of playing.')
     else:
         P = m['parts']; ch = ' and '.join('%s instead of %s' % (short(p['new']), short(p['old'])) for p in P); ks = keepers(m['slot'], {p['old'] for p in P}, 2 if m['tier'] != 'cheap' else 1)
         f = .85 if m['tier'] != 'cheap' else .7
@@ -1422,12 +1424,16 @@ risks = [x for x in HC.get('rip_risks') or [] if x['severity'] in ('critical', '
 prev = (R.get('previous') or {}).get('sus'); main_skill = load_.get('main_skill') or 'Your main skill'
 top = FIN['steps'][-1] if FIN['steps'] else BASE; gain = (top['sus'] / BASE['sus'] - 1) * 100 if BASE['sus'] else 0; egain = (top['ehp'] / BASE['ehp'] - 1) * 100 if BASE['ehp'] else 0
 capped = [k for k in ('fire', 'cold', 'lightning') if BASE['res'][k] < 75]
+rows_at = {o.get('key'): i for i, o in enumerate(rows, 1)}
 first = rows[0]['upgrade'] if rows else ''
 head = ('%s does {sus} boss DPS with {ehp} EHP. ' % main_skill) + (('The plan adds {top_pct} DPS and {top_ehp_pct} EHP, starting with %s.' % first) if steps else 'Nothing measured clearly better inside your budget.')
 summ = ['%s: {sus} boss DPS and {ehp} EHP. The Path of Building sheet reads {sheet}, which counts bonuses a boss fight does not hold.' % main_skill]
 if steps: summ.append('The plan has %d steps, passives and free gems first, then gear by gain per divine. Together: {top_sus} boss DPS ({top_pct}) and {top_ehp_pct} EHP, with gear caps adding up to {cap_total} div.' % len(steps))
 summ.append('Your biggest physical hit survived is {phys}%s.' % (', below the 6,000 worth aiming for' if (HC.get('max_hits') or {}).get('physical', 9e9) < 6000 else ''))
-if capped: summ.append('Fix first: %s resistance is under 75%%.' % ' and '.join(capped))
+if capped:
+    end = top.get('res') or {}; still = ['%s (%d short)' % (k, 75 - end[k]) for k in capped if k in end and end[k] < 75]; fx = {META[k].get('el'): rows_at.get(k) for k in FIX if rows_at.get(k)}
+    summ.append('Fix first: %s resistance is under 75%%.%s%s' % (' and '.join(capped), ''.join(' Step %d closes %s.' % (n, el) for el, n in fx.items() if el) if fx else '',
+                (' After the whole plan %s %s still under the cap.' % (' and '.join(still), 'is' if len(still) == 1 else 'are')) if still else (' The whole plan ends with all three at the cap.' if end else '')))
 find = []; dr_added = (H.get('dropped') or {}).get('added')
 KSAY = [k for k in KEEP if k != 'customMods']
 if dr_added: find.append('Path of Building cannot place some of your passives, so their stats were added back by hand and are counted here.')
