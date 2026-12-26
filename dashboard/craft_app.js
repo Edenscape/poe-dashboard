@@ -171,7 +171,7 @@ window.craftMount = function (ROOT, API) {
       const blank = !(($('#item-text').value || '').trim());
       v.innerHTML = blank ? `<h2>Or try one</h2><div class="ex-chips" role="group" aria-label="Try an example">${[['ring', 'Ring'], ['amulet', 'Amulet'], ['body', 'Body armour'], ['boots', 'Boots'], ['shield', 'Shield'], ['bow', 'Bow']].map(([k, t]) => `<button class="ex-chip" type="button" data-ex="${k}">${ico((EXAMPLE_SPECS[k] || {}).base)}<span>${t}</span></button>`).join('')}</div>` : `<div class="errbox">${esc(INFO && INFO.warnings.length ? INFO.warnings[0] : 'Could not read that as an item.')}</div>`; return;
     }
-    const sat = x => TARGETS.some(t => x.m && t.ids.has(x.m.id));
+    const gd = anyGoal() && ENG.G[STATE.slug].loaded ? GOOD_FOR() : null, sat = x => (gd ? !!x.m && gd.has(x.m.id) : TARGETS.some(t => x.m && t.ids.has(x.m.id)));
     const cap = n => (INFO.rarity === 'magic' ? Math.min(1, n) : n);
     let h = `<div class="it-head">${ico(INFO.base.n, 'base')}<div><b class="r-${esc(INFO.rarity || 'rare')}">${esc(INFO.name && INFO.rarity !== 'normal' ? INFO.name : INFO.base.n)}</b><span class="note">${INFO.name && INFO.rarity !== 'normal' && INFO.name !== INFO.base.n ? esc(INFO.base.n) + ' · ' : ''}item level ${INFO.ilvl}${INFO.locked ? ' · ' + esc(INFO.locked.toLowerCase()) : ''}</span>${(b => { const h = b && basePills(b); return h ? `<span class="b-pills">${h}</span>` : ''; })(baseNow())}</div></div>`;
     const q = INFO.quality ? 1 + INFO.quality.pct / 100 : 0, rollTxt = x => { const a = x.m._cl ? ENG.rollOf(x.m, x.parts || [x.text], q, INFO.quality && INFO.quality.kind) : null; return a == null ? '' : ` <span class="note${a >= 0.8 ? ' good-t' : ''}" title="How high it rolled in its tier: 0% is the lowest, 100% the highest">${Math.round(100 * a)}%</span>`; };
@@ -369,7 +369,9 @@ window.craftMount = function (ROOT, API) {
     /** The wanted mods an orb that removes at random can take. */
     const riskTxt = (sd, safe) => { const w = names(TARGETS.filter(t => ENG.targetSatisfied(state, t) && (!sd || t.side === sd) && !state.mods.some(x => t.ids.has(x.m.id) && (x.fr || (safe && safe(x)))))); return w.length ? `Risk: it can take ${w.length < 2 ? w[0] : `one of the ${w.length} ${sd === 'prefix' ? 'prefixes' : sd ? 'suffixes' : 'mods'} you want (${either(w)})`}.` : ''; };
     k = 'desec';
-    const lich = good && p.desec && p.desec.boss && good.mods.filter(m => m.boss === p.desec.boss), offer = lich && lich.length ? Object.assign({}, good, { mods: lich }) : good;
+    const lich = good && p.desec && p.desec.boss && good.mods.filter(m => m.boss === p.desec.boss), offer = lich && lich.length ? Object.assign({}, good, { mods: lich }) : null;
+    // only what this orb can land: one side when an omen or the free slots say so
+    const goodAt = l => { if (!good || !good.both) return good; const o = ENG.openOn(state), n = (l || []).length === 1 ? (/Sinistral/.test(l[0]) ? 'prefix' : 'suffix') : state.rarity !== 'rare' || p.fix === 'annul' ? null : o.suffix <= 0 && o.prefix > 0 ? 'prefix' : o.prefix <= 0 && o.suffix > 0 ? 'suffix' : null, L = n && good.mods.filter(m => m.side === n); return L && L.length ? Object.assign({}, good, { mods: L }) : good; };
     const pickOne = good ? 'Three mods are offered. Take one of these:' : `Take ${list || 'a wanted mod'} if it is one of the three offered.`;
     // nothing wanted offered: name the kinds worth taking on this very item, the ones that shut out the most junk
     const elseTake = (side, floor, boss) => {
@@ -377,11 +379,11 @@ window.craftMount = function (ROOT, API) {
       const nm = x => nameOf(x.fam, state.slug).replace(/^#%?\s+(to\s+)?/, '').replace(/ # to #/, '').replace(/^of /, '% of ');
       return (L.length ? `If not, take the first of these on offer: ${L.map(nm).join(', ')}. They are the most useful of what can show up.` : 'If not, keep the most useful one.') + ' Skip a low roll of a mod you want: it blocks the good one.';
     };
-    if (p.desec && p.desec.reveal) push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne, good: offer, after: elseTake((state.mods.find(ENG.isUnrevealed) || { m: {} }).m.side, (state.reveal || {}).floor, (state.reveal || {}).boss) });
+    if (p.desec && p.desec.reveal) push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne, good: offer || good, after: elseTake((state.mods.find(ENG.isUnrevealed) || { m: {} }).m.side, (state.reveal || {}).floor, (state.reveal || {}).boss) });
     else if (p.desec) {
       const l = [].concat(np.necro || []), bs = l.length !== 1 ? null : /Sinistral/.test(l[0]) ? 'prefix' : 'suffix', bf = state.rarity === 'rare' && (bs ? !ENG.openOn(state)[bs] : !roomOn(state)), oms = om(l).concat(p.desec.boss ? om([PoE2Craft.BOSS_OMEN[p.desec.boss]]) : []);
       push({ use: p.desec.bone, omens: oms, gets: `${bf ? `The item is full, so it removes one random ${bs || 'mod'} first. The hidden mod is the same kind (prefix or suffix).` : 'Adds one hidden mod.'} One per item.`, then: bf ? riskTxt(bs) : '' });
-      push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne, good: offer, after: elseTake(bs, (ENG.OPS.get(p.desec.bone) || {}).floor, p.desec.boss), then: p.desec.reset && np.light !== false ? 'Useless reveal? Turn on Omen of Light, use an Orb of Annulment (it removes only that mod), and do the last step again.' : '' });
+      push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne, good: offer || goodAt(l), after: elseTake(bs, (ENG.OPS.get(p.desec.bone) || {}).floor, p.desec.boss), then: p.desec.reset && np.light !== false ? 'Useless reveal? Turn on Omen of Light, use an Orb of Annulment (it removes only that mod), and do the last step again.' : '' });
     }
     if (p.free) {
       k = 'free'; const x = state.mods[ENG.craftedIdx(state)], nm = x ? rangeTxt(x.m.txt) : 'the essence mod';
@@ -402,12 +404,12 @@ window.craftMount = function (ROOT, API) {
     k = 'cat';
     if (p.cat) {
       if (p.catN) push({ use: `${p.catN} \u00d7 ${p.cat}`, unit: p.cat, n: p.catN, gets: `Brings quality to 20%.${state.rarity === 'rare' ? '' : ' Far cheaper before the item is rare.'}` });
-      push({ use: T.exalt[p.t], omens: om([PoE2Craft.CAT_OMEN]), gets: `Leans toward what the quality boosts. These odds are an estimate.${good ? ' You want one of these:' : list ? ` You want ${list}.` : ''}`, good });
+      push({ use: T.exalt[p.t], omens: om([PoE2Craft.CAT_OMEN]), gets: `Leans toward what the quality boosts. These odds are an estimate.${good ? ' You want one of these:' : list ? ` You want ${list}.` : ''}`, good: goodAt(np.exalt) });
     }
     k = 'blk'; if (p.blk) push({ use: 'Exalted Orb', omens: om(np.fill ? [np.fill] : []), when: `Until every ${np.fillSide || 'unwanted'} slot is full`, gets: 'Fills the side you want nothing on, so later orbs land on the other.' });
     const exOm = (l) => { const first = (l || []).length > 1 ? exaltNow(state, miss) : null; if (!first) return om(l);
       return l.slice().sort((a, b) => (b.includes(first) ? 1 : 0) - (a.includes(first) ? 1 : 0)).map(n => omenLine(n, l, n.includes(first))); };
-    k = 'fill'; push({ use: T.exalt[p.t], omens: exOm(np.exalt).concat(np.dbl ? [{ n: PoE2Craft.DBL_OMEN, fx: 'adds two mods; only while two slots are open' }] : []), when: 'Repeat until it hits or the item is full', gets: good ? 'You want one of these:' : `You want ${list || 'the missing mod'}.`, good });
+    k = 'fill'; push({ use: T.exalt[p.t], omens: exOm(np.exalt).concat(np.dbl ? [{ n: PoE2Craft.DBL_OMEN, fx: 'adds two mods; only while two slots are open' }] : []), when: 'Repeat until it hits or the item is full', gets: good ? 'You want one of these:' : `You want ${list || 'the missing mod'}.`, good: goodAt(np.exalt) });
     if (p.forge != null) {
       k = 'forge'; const fl = ENG.FORGE_TIERS[p.forge].floor;
       if (p.forgeAll) {
@@ -460,7 +462,7 @@ window.craftMount = function (ROOT, API) {
       <p class="mv-gets">${esc(m.gets)}</p>${m.good ? goodList(m.good) : ''}${m.after ? `<p class="mv-gets">${esc(m.after)}</p>` : ''}
       ${first && first.victimIdxs && first.victimIdxs.length > 1 ? `<p class="mv-gets">Put one on each: ${first.victimIdxs.map(i => `<b>${itemLine(i)}</b>`).join(', ')}. Marking them all costs more but rerolls every slot you do not need in the one reforge.</p>` : first && first.victim ? `<p class="mv-gets">Put it on <b>${first.victimIdx != null && itemLine(first.victimIdx) ? itemLine(first.victimIdx) : esc(rangeTxt(first.victim))}</b>. ${STATE && ENG.forgeMarks(STATE, TARGETS).length > 1 ? 'Marking only this one does better here than marking every mod you do not want.' : ''}</p>` : ''}
       ${m.then ? `<p class="mv-then">${esc(m.then)}</p>` : ''}
-      ${first && first.hit != null || m.share < 0.95 ? `<p class="mv-share">${[first && first.hit != null ? `<b class="num">${pctf(first.hit)}</b> to hit` : '', m.share < 0.95 ? `needed in ${pctf(m.share, 0)} of tries` : ''].filter(Boolean).join(' · ')}</p>` : ''}
+      ${first && first.hit >= 0.0005 || m.share < 0.95 ? `<p class="mv-share">${[first && first.hit >= 0.0005 ? `<b class="num">${pctf(first.hit)}</b> to hit` : '', m.share < 0.95 ? `needed in ${pctf(m.share, 0)} of tries` : ''].filter(Boolean).join(' · ')}</p>` : ''}
     </div><span class="mv-c num">${cost}</span></li>`;
   }
   /** Put the engine's next move on the matching step (normally the first one). */
@@ -528,14 +530,21 @@ window.craftMount = function (ROOT, API) {
       const ids = new Set(), mods = [], extra = [];
       for (const f of fl) if (f.side === sd) {
         const only = f.tiers.every(t => alloy.has(t.id) && !t.w), L = f.tiers.filter(t => good.has(t.id) && !(free && alloy.has(t.id) && !t.w)); for (const t of L) ids.add(t.id);
-        if (L.length && ![...f.groups].some(g => taken.has(g))) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); (only ? extra : mods).push({ txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, boss: f.boss, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
+        if (L.length && ![...f.groups].some(g => taken.has(g))) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); (only ? extra : mods).push({ side: sd, txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, boss: f.boss, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
       }
       if (!mods.length) mods.push(...extra);
       mods.sort((a, b) => b.want - a.want || b.w - a.w);   // the best first, then the likeliest
       if (ids.size) sides[sd] = { fam: 'AnyGood:' + sd, maxTier: 99, side: sd, ids, mods, anyGood: true, label: mods.length === 1 ? mods[0].txt : `one of ${mods.length} ${sd === 'prefix' ? 'prefixes' : 'suffixes'}` };
     }
+    // a run aims at one side, but a good mod landing on the other is a hit too: counted as a miss, the odds came out too low
+    if (sides.prefix && sides.suffix) {
+      const L = [sides.prefix, sides.suffix], ids = new Set(L.flatMap(t => [...t.ids])), mods = L.flatMap(t => t.mods).sort((x, y) => y.want - x.want || y.w - x.w);
+      for (const t of L) Object.assign(t, { ids, mods, both: true, label: `one of ${mods.length} mods` });
+    }
     return { keep, sides };
   }
+  /** The two runs can end on the same craft: the better earner stays. */
+  const oncePer = L => { const seen = new Set(); return L.filter(r => { const k = ENG.useKey(r.used) + !!r.p.forgeAll; return !seen.has(k) && !!seen.add(k); }); };
   async function runPlan(fromUser) {
     if (!LOAD_HALF) planLoad(null);
     try { await runPlan0(fromUser); } finally { if (!$('#btn-plan').disabled) planLoad(null); if (PLAN_WAIT) queueReroll(); }
@@ -579,7 +588,7 @@ window.craftMount = function (ROOT, API) {
     // the essence named last time stays while it is about as good
     const was = WAY && sameItem(WAY.i, INFO) && best.find(b => 'ess:' + (b.e && b.e.op) === WAY.p.opener && near(b.v.evNet, evOf(top.v))), e = (was || top).e, G = goals(e), all = []; let base = null;
     for (let k = 0; k < G.length; k++) { const x = await run(e, G[k], {}, g => f(0.4 + 0.6 * (k + g) / G.length)); if (st !== STATE) return null; if (base) base.evaluated += x.evaluated; else base = x; for (const r of x.ranked) all.push(Object.assign(r, { targets: G[k] })); }
-    return all.length ? Object.assign(base, { ranked: all.sort(by).slice(0, 16), unpriced: [] }) : null;
+    return all.length ? Object.assign(base, { ranked: oncePer(all.sort(by)).slice(0, 16), unpriced: [] }) : null;
   }
 
   /** Plan for one more good mod: a run for a good prefix and one for a good suffix, merged by cost per finished item. */
@@ -600,7 +609,7 @@ window.craftMount = function (ROOT, API) {
       }
       const ex = r => r.comb && r.comb.expected != null ? r.comb.expected : Infinity;
       const ev = r => (r.evNet == null ? 0 : -r.evNet); ranked.sort((a, b) => ev(a) - ev(b) || ex(a) - ex(b) || b.A0.p - a.A0.p);
-      ranked = ranked.slice(0, 16);
+      ranked = oncePer(ranked).slice(0, 16);
       const lead = ranked[0] || unpriced[0]; TARGETS = lead && lead.targets ? lead.targets : keep;
       const res = Object.assign({}, base, { ranked, evaluated, unpriced: unpriced.slice(0, 3) });
       lastResult = res; renderResults(res, o); setProgress(1);
@@ -1022,7 +1031,7 @@ window.craftMount = function (ROOT, API) {
       else if (!m.good) say.push(m.gets.replace(', then adds ', ' and adds '));
       if (/^Risk:/.test(m.then || '')) say.push(m.then);
       if (nx) LAST_MOVE = { op: nx.op, omens: nx.omens || [], hit: nx.hit, goals: ENG.missingTargets(STATE, TARGETS) };
-      const cost = nx && nx.cost != null ? nx.cost : m.cost, odds = nx && nx.hit > 0 && nx.hit < 0.995 ? pctf(nx.hit) + ' to hit' : '';
+      const cost = nx && nx.cost != null ? nx.cost : m.cost, odds = nx && nx.hit >= 0.0005 && nx.hit < 0.995 ? pctf(nx.hit) + ' to hit' : '';
       return oneMove(m.use, om, { unit: m.unit, on: m.on, tip: m.tip && m.tip.n, say, odds, cost: m.free && !om.length ? (odds ? 'free' : 'It is free') : cost == null ? 'no price for it' : money(cost) });
     } finally { TARGETS = T0; }
   }
@@ -1443,7 +1452,7 @@ window.craftMount = function (ROOT, API) {
     let head;
     // the plan box and this one give one answer: whichever earns more on average is what to do, and the other says so
     const sureRr = !!(best && sureOf(best.o) > 0), planPays = (PLAN_VERDICT === 'craft' || PLAN_VERDICT === 'maybe') && PLAN_EV != null, planWins = planPays && (!best || PLAN_EV >= gainOf(best.o) || (PLAN_VERDICT === 'craft' && !firmRr(best.o)));
-    const decided = PLAN_VERDICT === 'sell' || PLAN_VERDICT === 'vendor' || PLAN_VERDICT === 'nocraft', tiny = sureRr && !planPays && decided && gainOf(best.o) < sellMinDiv() * DIV() || decided && best && !lowClears(best.o.hit);   // under what is worth selling at all: not a reason to craft
+    const decided = PLAN_VERDICT === 'sell' || PLAN_VERDICT === 'vendor' || PLAN_VERDICT === 'nocraft', tiny = decided && best && (gainOf(best.o) < sellMinDiv() * DIV() || !lowClears(best.o.hit));   // under what is worth selling at all: not a reason to craft
     // no plan or reroll pays, but filling a free slot is cheap and puts nothing at risk: do it, then sell
     if (PLAN_VERDICT === 'sell' && !overLim(nowDiv(), isEst()) && R.open && !(sureRr && !tiny)) {
       const x = R.options.filter(o => o.kind === 'exalt' && !o.pLoss && !o.noPrice.length && o.cost <= budget && (gainOf(o) > 0 || o.cost <= 0.03 * eo.value(STATE))).sort((a, b) => score(a) - score(b))[0];
@@ -1459,9 +1468,9 @@ window.craftMount = function (ROOT, API) {
       const w = eo.value(STATE);
       head = `<div class="tri-head bad"><h3>${sellWord(w / DIV())}: a reroll earns next to nothing</h3><p>The best one is ${shortName(best.o)}: ${pctf(best.o.pGain)} to hit, for <span class="num">${costTxt(best.o.cost)}</span>.</p></div>`;
     } else if (scored && !sureRr) {
-      const t = best || rows[0], w = eo.value(STATE), sell = w / DIV() >= sellMinDiv();
-      head = best ? `<div class="tri-head warn"><h3>Might pay: ${shortName(t.o)}</h3><p><b class="num">${pctf(t.o.pGain)}</b> odds of a better item, worth <span class="num">${estTxt(t.o.hit)}</span> if it hits. Costs <span class="num">${costTxt(t.o.cost)}</span>. It loses if the prices are twice too high, so check one on trade first.</p></div>`
-        : `<div class="tri-head bad"><h3>${decided ? `${sellWord(w / DIV())}: no reroll earns back its cost` : 'No single reroll earns back its cost'}</h3><p>It is worth <span class="num">${estTxt(w)}</span> now. The closest is ${shortName(t.o)}: ${pctf(t.o.pGain)} to hit, worth <span class="num">${estTxt(t.o.hit)}</span> if it does, for <span class="num">${costTxt(t.o.cost)}</span>.</p></div>`;
+      const t = best || rows[0], w = eo.value(STATE);
+      head = best && !decided ? `<div class="tri-head warn"><h3>Could go either way: ${shortName(t.o)}</h3><p><b class="num">${pctf(t.o.pGain)}</b> odds of a better item for <span class="num">${costTxt(t.o.cost)}</span>. It only pays if that sells for about <span class="num">${money(w + t.o.cost / t.o.pGain)}</span> or more, so check one on trade first.</p></div>`
+        : `<div class="tri-head bad"><h3>${decided ? `${sellWord(w / DIV())}: no reroll ${best ? 'clearly pays' : 'earns back its cost'}` : 'No single reroll earns back its cost'}</h3><p>It is worth <span class="num">${estTxt(w)}</span> now. The closest is ${shortName(t.o)}: ${pctf(t.o.pGain)} to hit, worth <span class="num">${estTxt(t.o.hit)}</span> if it does, for <span class="num">${costTxt(t.o.cost)}</span>.${best ? ` It only pays if that sells for about <span class="num">${money(w + t.o.cost / t.o.pGain)}</span> or more.` : ''}</p></div>`;
     } else if (!best) head = `<div class="tri-head bad"><h3>No reroll is worth it at your budget</h3><p>${scored ? `The closest is ${shortName(rows[0].o)}: ${pctf(rows[0].o.pGain)} to end with more good mods for about <span class="num">${money(rows[0].o.cost)}</span>.` : 'Nothing priced here is likely to improve the item.'}${PLAN_VERDICT ? ' Sell or vendor it as it is.' : ''}</p></div>`;
     else {
       const t = R.have === 0 ? ['warn', 'Cheap gamble only', 'It has no mod worth keeping yet, so do not put much in: vendoring it is just as reasonable.']
@@ -1474,7 +1483,7 @@ window.craftMount = function (ROOT, API) {
     { const h = $('#verdict h2'); if (h && decided) { if (h.dataset.own == null) h.dataset.own = h.innerHTML; h.innerHTML = RR_PAYS ? 'No crafting plan pays, but one reroll does' : RR_FILL ? `Fill the free ${RR_FILL.slot}, then sell it` : h.dataset.own; } renderTriage(); }
     let body = '';
     if (rows.length && (R.junk.length || R.open || R.hidden)) {
-      body += `<div class="rr-list"><div class="rr-cols" aria-hidden="true"><span>Option</span><span>Better</span><span>Pays?</span><span>Cost</span></div>` + rows.map(({ o, alt, other, plain }) => `<details class="rr"${over && o === best.o ? ' open' : ''}${o.vial ? ` data-vial="${esc(o.vial)}"${v.querySelector(`details[data-vial="${o.vial}"][open]`) ? ' open' : ''}` : ''}><summary><span class="rr-n"><b>${RR_NAME[o.kind]}</b>${o.vial ? ` <span class="note">${esc(o.vial.replace('Bloodvial of ', ''))}</span>` : ''}${best && !tiny && o === best.o ? ' <span class="pill acc">top pick</span>' : ''}${o.cost > budget ? ' <span class="pill warn">over budget</span>' : ''}${o.noPrice.length ? ' <span class="pill warn">no price</span>' : ''}</span><span class="num" aria-label="${plain ? 'open it and tick what you want' : pctf(o.pGain) + ' better'}">${plain ? '<span class="note">pick</span>' : pctf(o.pGain)}</span>${plain || o.noPrice.length ? '<span class="num">–</span>' : `<span class="${says(o)[0]}">${{ 'likely pays': 'likely', 'could go either way': 'maybe' }[says(o)[1]] || 'no'}</span>`}<span class="num">${costTxt(o.cost, o.noPrice)}</span></summary>
+      body += `<div class="rr-list"><div class="rr-cols" aria-hidden="true"><span>Option</span><span>Better</span><span>Pays?</span><span>Cost</span></div>` + rows.map(({ o, alt, other, plain }) => `<details class="rr"${over && o === best.o ? ' open' : ''}${o.vial ? ` data-vial="${esc(o.vial)}"${v.querySelector(`details[data-vial="${o.vial}"][open]`) ? ' open' : ''}` : ''}><summary><span class="rr-n"><b>${RR_NAME[o.kind]}</b>${o.vial ? ` <span class="note">${esc(o.vial.replace('Bloodvial of ', ''))}</span>` : ''}${best && !tiny && (sureRr || !decided) && o === best.o ? ' <span class="pill acc">top pick</span>' : ''}${o.cost > budget ? ' <span class="pill warn">over budget</span>' : ''}${o.noPrice.length ? ' <span class="pill warn">no price</span>' : ''}</span><span class="num" aria-label="${plain ? 'open it and tick what you want' : pctf(o.pGain) + ' better'}">${plain ? '<span class="note">pick</span>' : pctf(o.pGain)}</span>${plain || o.noPrice.length ? '<span class="num">–</span>' : `<span class="${says(o)[0]}">${{ 'likely pays': 'likely', 'could go either way': 'maybe' }[says(o)[1]] || 'no'}</span>`}<span class="num">${costTxt(o.cost, o.noPrice)}</span></summary>
         <ol class="steps">${rrSteps(o)}</ol>
         ${o.noPrice.length ? `<p class="note">There is no price for <b>${o.noPrice.map(esc).join(', ')}</b>, so the cost leaves it out. Type a price under Currency prices to rank this.</p>` : ''}${o.vial ? bloodHtml(o) : ''}<p class="note">${rrWhy(o)}${o.lands.length && !o.vial ? ` Likeliest good results: ${o.lands.map(l => `${esc(nameOf(l.fam, STATE.slug))} (${pctf(l.p)})`).join(', ')}.` : ''}</p>
         ${!plain && o.hit ? `<p class="note">If it hits: worth <b class="num">${estTxt(o.hit)}</b>.${o.pLoss > 0 ? ` ${pctf(o.pLoss)} odds of losing a good mod.` : ''}</p>` : ''}${alt ? `<p class="note"><b>Better odds:</b> ${shortName(alt)}, ${pctf(alt.pGain)} for ${money(alt.cost)}${alt.pLoss > 0 ? `, ${pctf(alt.pLoss)} to lose one` : ''}${alt.cost > budget ? ' (over budget)' : ''}.</p>` : ''}

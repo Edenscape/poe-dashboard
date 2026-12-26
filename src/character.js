@@ -54,7 +54,7 @@ dash.draw('tree_ups', (box) => {
   box.replaceChildren();
   if (!r) return;
   if (typeof passBox === 'function') {   // DPS, Balanced or EHP (more.js), then what is ticked off or skipped
-    passBox(box, { key: 'ups', show: 4, redraw: () => dash.draw('tree_ups'), card: (d, n) => upCard(d, n, { actions: (a) => a.append(gotBtn(d)) }) });
+    passBox(box, { key: 'ups', show: 4, redraw: () => dash.draw('tree_ups'), card: (d, n) => upCard(d, n, { actions: (a) => { svShow(a, d); a.append(gotBtn(d)); } }) });
     if (!hideDone()) r.filter((d) => isTreeUp(d) && (DONE_COST[d.cost] || isGot(d))).sort(byRank).forEach((d) => box.append(upCard(d, '', { off: true, actions: (a) => { if (!DONE_COST[d.cost]) a.append(gotBtn(d)); } })));
     laterList(box, true); return;
   }

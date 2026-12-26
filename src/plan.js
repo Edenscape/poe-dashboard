@@ -30,7 +30,7 @@ function clip(text, n) {
 // a short list first, the rest one press away
 const MORE = {};
 function upMore(key, rows, n, redraw) {
-  const all = !!MORE[key]; if (rows.length <= n) return [rows, null];
+  const all = !!MORE[key]; if (rows.length <= n + 1) return [rows, null];   // one row is not worth a button
   const b = make('button', 'pg-btn up-morebtn', all ? 'Show fewer' : 'Show ' + (rows.length - n) + ' more'); b.type = 'button'; b.setAttribute('aria-expanded', String(all));
   b.addEventListener('click', () => { MORE[key] = !all; redraw(); }); return [all ? rows : rows.slice(0, n), b];
 }
@@ -91,7 +91,7 @@ dash.draw('do_next', (box) => {
   const rows = openUpgrades(tk);
   if (!rows) { box.append(make('span', 'pg-note', 'Loading\u2026')); return; }
   if (tk && typeof passBox === 'function') {
-    passBox(box, { key: 'next', show: 3, redraw: () => dash.draw('do_next'), card: (d, n) => upCard(d, n, { actions: (a) => { const b = make('button', 'nj-donebtn'); b.type = 'button'; b.title = 'Tick this off your list'; b.append(sy('ring0'), 'Done'); b.addEventListener('click', () => { b.disabled = true; setDone(d, true); }); a.append(b); } }) });
+    passBox(box, { key: 'next', show: 3, redraw: () => dash.draw('do_next'), card: (d, n) => upCard(d, n, { actions: (a) => { svShow(a, d); const b = make('button', 'nj-donebtn'); b.type = 'button'; b.title = 'Tick this off your list'; b.append(sy('ring0'), 'Done'); b.addEventListener('click', () => { b.disabled = true; setDone(d, true); }); a.append(b); } }) });
     laterList(box, tk); doneList(box, tk); return;
   }
   if (typeof upRanked === 'function' && upRanked(box, tk, { key: 'nexts' + tk, show: 5, redraw: () => dash.draw('do_next'), brief: true })) { doneList(box, tk); return; } // sorted by what each one gains (more.js)
@@ -345,7 +345,8 @@ dash.draw('rm_list', (ol) => {
     head.append(make('span', 'nj-rm-n', String((p.rank != null && stepNo(p)) || i + 1)), rowPic({ label: p.label, slot: p.kind === 'Gear' ? p.label.split(':')[0] : '' }), make('b', 'nj-rm-label', p.label));
     // the gain and the cost on the right, as on every other upgrade; the running totals are in the fold
     const g = make('div', 'gts'), cost = make('span', 'gt gt-cost');
-    if (Math.abs(p.step_pct || 0) >= 0.05) { const t = gainTag(p.step_pct, 'DPS'); rmMark(t.querySelector('b'), 'roadmap', 'step_pct', w); g.append(t); } else g.append(make('span', 'gt gt-zero', 'No DPS change'));
+    if (Math.abs(p.step_pct || 0) >= 0.05) { const t = gainTag(p.step_pct, 'DPS'); rmMark(t.querySelector('b'), 'roadmap', 'step_pct', w); g.append(t); }
+    { const u = p.rank != null && ups.find((d) => Number(d.rank) === Number(p.rank)), e = u && u.gain_ehp; if (typeof e === 'number' && Math.abs(e) >= 0.05) g.append(gainTag(e, 'EHP')); else if (!g.children.length) g.append(make('span', 'gt gt-zero', 'No DPS change')); }
     if (p.kind !== 'Gear') cost.append(sy('ok'), 'Free');
     else if (p.price != null) { cost.append(pic('Divine Orb', 'px-xs') || sy('coin'), p.cap ? 'check price, max ' : '', rmNum(divTxt(p.price), 'roadmap', 'price', w)); if (p.status === 'Over budget') { cost.classList.add('gt-over'); cost.title = 'Over budget'; } }
     else { cost.classList.add('gt-zero'); cost.append('Check price'); cost.title = 'Nobody has checked this one. Type its cheapest listing in Best buys below'; }

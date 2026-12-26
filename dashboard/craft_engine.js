@@ -1212,8 +1212,8 @@
     const otherSide = sd => (sd === PREFIX ? SUFFIX : PREFIX);
     function addOmenNeeded(state, sd) { return !!sd && openOn(state)[otherSide(sd)] > 0; }
     function removeOmenNeeded(state, sd) { return !!sd && state.mods.some(x => x.m && !x.fr && x.m.side === otherSide(sd)); }
-    /** The side with no missing target on it, when all of them are on the other one. */
-    function blockSide(miss) { const p = miss.some(t => t.side === PREFIX), s = miss.some(t => t.side === SUFFIX); return p && !s ? SUFFIX : s && !p ? PREFIX : null; }
+    /** The side with no missing target on it, when all of them are on the other one. both: a goal that a good mod on either side meets. */
+    function blockSide(miss) { const p = miss.some(t => t.both || t.side === PREFIX), s = miss.some(t => t.both || t.side === SUFFIX); return p && !s ? SUFFIX : s && !p ? PREFIX : null; }
     function missingTargets(state, targets) { return targets.filter(t => !targetSatisfied(state, t)); }
     const boneFull = (s, sd) => { const o = openOn(s); return sd ? o[sd] <= 0 : o.prefix <= 0 && o.suffix <= 0; };
     const necroNeeded = (s, sd) => addOmenNeeded(s, sd) || (boneFull(s, sd) && removeOmenNeeded(s, sd));
@@ -2345,7 +2345,7 @@
       setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
-      UNID, detectSlug, openOn, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
+      UNID, detectSlug, openOn, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, useKey, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
       rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
     };
   }

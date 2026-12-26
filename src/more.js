@@ -177,8 +177,9 @@ function planUnit() { const id = activeChar(); return id ? (charRows(rowsOf('upl
 dash.draw('plan_pick', (el) => {
   el.replaceChildren();
   const u = planUnit(), P = u && u.analysis && u.analysis.detail && u.analysis.detail.plans, cur = planPicked(u); el.classList.toggle('nj-off', !cur || P.list.length < 2); if (!cur || P.list.length < 2) return;
-  P.list.map((q) => planFocus(u, q)).forEach((p) => {
-    const A = PLAN_ABOUT[p.id] || [p.name, ''], on = p.id === cur.id, b = make('button', 'pl3-b' + (on ? ' on' : '')), g = make('span', 'gts'), top = make('span', 'pl3-t');
+  const PL = P.list.map((q) => planFocus(u, q)), D = PL.find((q) => q.id === 'dps');
+  PL.forEach((p) => {
+    const A0 = PLAN_ABOUT[p.id] || [p.name, ''], tie = D && p !== D && p.dps_pct >= D.dps_pct - 0.5 && p.ehp_pct >= D.ehp_pct + 1, A = tie ? [A0[0], 'Hits as hard as Damage, and tougher'] : A0, on = p.id === cur.id, b = make('button', 'pl3-b' + (on ? ' on' : '')), g = make('span', 'gts'), top = make('span', 'pl3-t');
     b.type = 'button'; b.setAttribute('aria-pressed', String(on)); top.append(sy(p.id === 'dps' ? 'swords' : p.id === 'ehp' ? 'shield' : 'flag'), make('b', null, A[0]), make('small', null, A[1]));
     const c = make('span', 'gt gt-cost'); c.append(pic('Divine Orb', 'px-xs') || sy('coin'), 'up to ' + fmtDiv(p.cost) + ' div'); c.title = 'The search limits of its steps added up, not checked prices. Made for ' + fmtDiv(P.budget) + ' div.';
     g.append(gainTag(p.dps_pct, 'DPS', p.est ? '\u2248' : ''), gainTag(p.ehp_pct, 'EHP', p.est ? '\u2248' : ''), c); b.append(top, g);
@@ -751,10 +752,11 @@ function svSide(box, tree, title, none, more, full) {
   const [rows, mb] = upMore((full ? 'svu' : 'side') + tree, all, full ? 5 : 3, () => dash.draw(full ? 'sv_ups' : tree ? 'sv_tree' : 'sv_gear')), s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
   h.append(sy(full ? (tree ? 'tree' : 'swords') : 'up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); { const fn = focusNote(rows); if (fn) b.append(make('p', 'pg-note up-fnote', fn)); } b.append(l); if (mb) b.append(mb); laterList(b, tree); if (full) doneList(b, tree); box.append(s);
 }
-const svShow = (a, d) => {
+function svShow(a, d) {   // to the passive on the map
+
   const ids = d.nodes && d.nodes.add || []; if (!ids.length) return;
   const b = make('button', 'pg-btn upc-link'); b.type = 'button'; b.append(sy('tree'), 'Show me'); b.addEventListener('click', () => { if (svOn() !== 'tree') selectTab('tree'); tmGoTo(Number(ids[ids.length - 1]), false); }); a.append(b);
-};
+}
 dash.draw('sv_gear', (box) => svSide(box, false, 'What to change', 'Nothing here needs changing right now.'));
 dash.draw('sv_tree', (box) => svSide(box, true, 'Passives to change', 'No passives to change right now.', svShow));
 dash.draw('sv_ups', (box) => {
@@ -812,7 +814,7 @@ dash.draw('simple_view', (box) => {
   const nb = panel('up', 'Do these next', focusNote(next));
   if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The basic check found nothing urgent. The deep analysis above finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
   const list = make('div', 'nj-nextlist'); nb.append(list);
-  svCards(list, next);
+  svCards(list, next, svShow);
   if (todo.length > 3) { const b = make('button', 'pg-btn up-morebtn', 'See all ' + todo.length + ' upgrades'); b.type = 'button'; b.addEventListener('click', () => selectTab('upgrades')); nb.append(b); }
 
   const ord = { bad: 0, warn: 1 }, bad = (rowsOf('c_checks') || []).filter((c) => c.status in ord).sort((a, b) => ord[a.status] - ord[b.status]);
