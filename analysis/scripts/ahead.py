@@ -134,8 +134,12 @@ def main():
                    '--last', last_skill, '--config-json', '@' + cf] + (['--prev-code-file', pc] if pc else []) + (['--buffs-off', off] if off else [])))
     group = str(ms['group'])
     save(main_skill=ms['skill'], main_skill_pick=ms, dir=D, build=os.path.join(B, 'build.xml'), mods=M, code_file=code, prev_code_file=pc, skill_group=int(group))
+    full = {}
     def prep(g, src, label=None):
-        run('Checking the build', ['prep_build.py', '--poe2', P, '--out', B] + src + (['--prev-code-file', pc] if pc else []) + ['--skill-group', str(g), '--config-json', '@' + cf] + (['--buffs-off', off] if off else []), ok=(0, 1, 2, 3), label=label)
+        c_ = cf
+        if full.get('rage'):   # Rage at its maximum goes into the build file as more than that: Path of Building stops at the maximum, and an upgrade that raises it counts
+            w = json.load(open(cf, encoding='utf-8')); c_ = put('config_full.json', json.dumps(dict(w, multiplierRage=99)))
+        run('Checking the build', ['prep_build.py', '--poe2', P, '--out', B] + src + (['--prev-code-file', pc] if pc else []) + ['--skill-group', str(g), '--config-json', '@' + c_] + (['--buffs-off', off] if off else []), ok=(0, 1, 2, 3), label=label)
         return load(os.path.join(B, 'prep.json')) or {}
     src = ['--code-file', code]; q = prep(group, src)
     if not q: raise Stop('prep_build.py wrote no prep.json')
@@ -152,12 +156,14 @@ def main():
         was = put('prev_doc.json', json.dumps({'analysis': {'detail': {'conditions': prev.get('conditions') or []}}})); cj = os.path.join(D, 'conditions.json')
         c = json.loads(run('Checking the build', ['conditions.py', '--build', os.path.join(B, 'build.xml'), '--tree', T, '--group', group, '--configopts', opt, '--config-json', '@' + cf, '--prev', was, '--config-out', cf, '--out', cj]))
         cond = {'file': cj, 'states': c['states'], 'added': c['added']}
-        rows = load(cj) or []; rage = next((r for r in rows if r['var'] == 'multiplierRage' and r['state'] == 'on' and r.get('assumed') and not r.get('off_by_player')), None)
-        if rage:   # the analysis filled this in, so it is the build's own maximum: only Path of Building knows every source of it
+        rows = load(cj) or []; rage = next((r for r in rows if r['var'] == 'multiplierRage' and r['state'] == 'on' and not r.get('off_by_player')), None)
+        if rage:   # where the analysis filled this in, it is the build's own maximum: only Path of Building knows every source of it
             n = int(ask('maxrage.py'))
-            if n: rage['value'] = n; count(rows, 'multiplierRage', n)
+            if n: rage['max'] = n
+            if n and rage.get('assumed'): rage['value'] = n
+            if n: count(rows, 'multiplierRage', rage['value']); full['rage'] = float(rage['value'] or 0) >= n
         cfg = open(cf, encoding='utf-8').read()
-        if c['added']:
+        if c['added'] or full.get('rage'):
             q = prep(group, src, 'check with conditions')
             if not q.get('stable'): raise Stop('the build is UNSTABLE in Path of Building once its own conditions are on: check %s (SKILL.md step 3)' % ', '.join(c['added']))
     save(config=cf, conditions=cond)
@@ -213,7 +219,7 @@ def main():
     s = load(os.path.join(M, 'run_summary.json')) or {}
     k = {'digest': os.path.join(M, 'digest.txt'), 'modules': {x: s.get(x) for x in ('sections', 'workers', 'seconds', 'failed')}, 'ran_modules': len(s.get('ran') or []), 'reused': len(s.get('reused') or []), 'budget_div': R.get('budget_div')}
     watch['mods'] = None
-    lp = prices('lineage_prices', D); k['uniq_prices'] = prices('uniq_prices', D); k['cur_prices'] = prices('cr_prices', D)
+    lp = prices('lineage_prices', D); k['uniq_prices'] = prices('uniq_prices', D); k['cur_prices'] = prices('cr_prices', D); k['top_builds'] = prices('top_builds', D)
     if os.path.exists(lp) and R.get('budget_div'):   # without Claude, trade links wait until it is known which gems are in the result (autoplan.py): each one is a search on the trade site
         try: open(os.path.join(M, 'lineage.txt'), 'w', encoding='utf-8').write(run('Measuring', ['lineage.py', '--mods', M, '--prices', lp, '--budget', str(R['budget_div'])] + ([] if AUTO else ['--poe2', P]))); k['lineage'] = os.path.join(M, 'lineage.txt')
         except Stop as x: k['lineage'] = str(x)[:300]

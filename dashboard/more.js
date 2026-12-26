@@ -26,7 +26,7 @@ el.append(b);
 });
 
 const UP_SORTS = [['plan', 'Plan order'], ['dps', 'DPS gained'], ['ehp', 'EHP gained'], ['both', 'Both']];
-const UP_DRAWS = ['do_next', 'sv_ups', 'up_sort', 'up_note', 'up_gear_h', 'gear_ups', 'tree_ups', 'upg_body', 'tier_per', 'tier_body', 'budget_sent', 'budget_pick'];
+const UP_DRAWS = ['do_next', 'sv_ups', 'up_sort', 'up_note', 'up_gear_h', 'gear_ups', 'tree_ups', 'upg_body', 'tier_per', 'tier_body', 'budget_sent', 'budget_pick', 'chk'];
 const UP_FOR = { map: 'mapping', boss: 'bosses', both: 'mapping and bosses' };
 let upLocal = null;
 function upGoal() { const v = upLocal && upLocal.key === charKey() ? upLocal.v : charSet().up_sort; return v === 'dps' || v === 'ehp' || v === 'both' ? v : ''; }
@@ -621,7 +621,7 @@ svWas = on; SV_DRAWS.forEach((n) => dash.draw(n));
 }
 }
 function gnMark(v) { const at = v === 'char' || v === 'basic' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
-const SV_DRAWS = ['simple_view', 'sv_gear', 'sv_tree', 'sv_ups', 'view_switch'];
+const SV_DRAWS = ['simple_view', 'sv_gear', 'sv_tree', 'sv_ups', 'view_switch', 'chk'];
 function svTab(id, jump) {
 if (VIEW === 'char' && svSimple()) {
 const el = jump && document.getElementById(jump);
@@ -957,6 +957,40 @@ if (VIEW === 'home' && !n && !sees.home) tourStart('home'); else if (VIEW === 'c
 }
 setInterval(tourAuto, 1500);
 
+const CHK_G = [['skipped', 'Not checked'], ['found', 'Found something'], ['none', 'Checked, nothing better']];
+const MONTH = (iso) => { const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }); };
+function chkRank(n) { const d = (rowsOf('c_upgrades') || []).find((x) => Number(x.rank) === Number(n)); return d || null; }
+function chkTop(T, short) {
+const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy('swords'), 'What top players use'); s.append(h, b);
+const p = make('p', 'pg-sub', 'Not on your build, and how many of ' + fmtInt(T.n) + ' characters with your ascendancy and skill at level ' + T.min_level + ' or higher use it (' + MONTH(T.at) + ').'); b.append(p);
+const L = T.list || []; if (!L.length) { b.append(make('p', 'pg-note', 'You use everything most of them do.')); }
+const ul = make('ul', 'chk-l'), [some, mb] = upMore('chktop' + (short ? 's' : ''), L, short ? 5 : 8, () => dash.draw('chk'));
+some.forEach((t) => {
+const li = make('li', 'chk-r'), n = make('span', 'chk-p', t.pct + '%'), m = make('span', 'chk-m'), d = t.rank && chkRank(t.rank); m.append(make('b', null, t.name), make('small', null, [t.kind, t.note].filter(Boolean).join('. ').replace(/\.\. /g, '. ')));
+li.append(n, m); if (d) li.append(make('span', 'pg-chip pg-c-swap', d.off ? 'In your ideas' : isGot(d) || isDone(d) ? 'Done' : 'In your plan')); ul.append(li);
+});
+b.append(ul); if (mb) b.append(mb);
+if (/^https:\/\/poe\.ninja\//.test(T.url || '')) { const a = make('a', 'pg-btn', 'See them on poe.ninja'); a.href = T.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; b.append(a); }
+b.append(make('p', 'pg-note', 'Popular is not the same as better for you. Read each one before you copy it.')); return s;
+}
+function chkList(C) {
+const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), by = (k) => C.filter((c) => c.state === k); h.append(sy('rows'), 'What was checked'); s.append(h, b);
+b.append(make('p', 'pg-sub', by('found').length + ' of ' + C.length + ' areas have something for you. ' + (by('skipped').length ? by('skipped').length + ' were not checked, so look at those yourself.' : 'Everything was checked.')));
+CHK_G.forEach(([k, t]) => {
+const L = by(k); if (!L.length) return; const f = make('details', 'nj-donelist chk-g'); f.open = MORE['chk' + k] == null ? k === 'skipped' : MORE['chk' + k]; f.addEventListener('toggle', () => { MORE['chk' + k] = f.open; });
+f.append(make('summary', null, t + ' (' + L.length + ')')); const ul = make('ul', 'chk-l');
+L.forEach((c) => { const li = make('li', 'chk-r chk-' + k), m = make('span', 'chk-m'); m.append(make('b', null, c.area), make('small', null, c.note)); li.append(make('span', 'chk-s', k === 'found' ? '\u2191' : k === 'none' ? '\u2713' : '?'), m); if (c.ranks && c.ranks.length) li.append(make('span', 'chk-n', c.ranks.length + (c.ranks.length === 1 ? ' idea' : ' ideas'))); ul.append(li); });
+f.append(ul); b.append(f);
+});
+return s;
+}
+dash.draw('chk', (el) => {
+el.replaceChildren(); const u = planUnit(), D = (u && u.analysis && u.analysis.detail) || null; if (!D || !D.kpis) return; const short = el.dataset.kind === 'short'; if (short !== svSimple()) return;
+if (D.top_players) el.append(chkTop(D.top_players, short));
+if (Array.isArray(D.checked) && D.checked.length) el.append(chkList(D.checked));
+else if (!short) el.append(make('p', 'pg-note', 'This analysis is from before the checklist. Analyse again to see what was checked and what was not.'));
+});
+
 /* ===== src/refresh.js ===== */
 /* ===================== Analyse panel: smart refresh, chosen sections or a full analysis =====================
 After the first full analysis, Analyse opens this panel. Smart refresh compares the build code with the one the
@@ -1062,6 +1096,22 @@ el.append(make('li', null, bits.filter(Boolean).join(' \u00b7 ')));
 });
 });
 
+const CODE_OLD = 45 * 60000;
+function codeAge(M) { const t = M && M.code_at ? Date.parse(M.code_at) : NaN; return isFinite(t) ? Date.now() - t : null; }
+function clockText(iso) { const d = new Date(iso), day = d.toDateString() === new Date().toDateString(); return (day ? '' : d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }) + ', ') + d.toLocaleTimeString('en-NZ', { hour: 'numeric', minute: '2-digit' }); }
+dash.draw('an_code', (el) => {
+const M = metaRow(), age = codeAge(M); el.replaceChildren(); el.classList.remove('an-old');
+if (!M || !M.code) return;
+if (age != null && age < CODE_OLD) { el.append(make('p', 'pg-note', 'Build code saved ' + ageText(M.code_at) + '.')); return; }
+el.classList.add('an-old');
+const t = make('p'); t.append(make('b', null, age == null ? 'Your build code has no date.' : 'Your build code is from ' + ageText(M.code_at) + ' (' + clockText(M.code_at) + ').'), ' Changed any gear, gems or passives since? Paste a new code first, or the advice will be for your old build.');
+const b = make('button', 'pg-btn', 'Paste a new code'); b.type = 'button';
+b.addEventListener('click', () => {
+document.querySelectorAll('#sec-analyse').forEach((s) => { s.hidden = true; }); document.querySelectorAll('#sec-code').forEach((s) => { s.hidden = false; });
+const i = document.getElementById('code-in'); if (i) { i.focus(); if (i.scrollIntoView) i.scrollIntoView({ block: 'center' }); }
+});
+el.append(t, b);
+});
 function anMode() { const r = document.querySelector('#sec-analyse input[name="an-mode"]:checked'); return r ? r.value : 'smart'; }
 function anSyncMode() {
 const M = metaRow(), ok = canRefresh(M);
@@ -1073,7 +1123,7 @@ document.querySelectorAll('#an-msg').forEach((m) => { m.hidden = true; });
 function openAnalysePanel() {
 document.querySelectorAll('#sec-analyse').forEach((s) => { s.hidden = false; });
 anSyncMode();
-dash.draw('main_ask'); dash.draw('an_est'); dash.draw('an_age'); dash.draw('an_runs');
+dash.draw('main_ask'); dash.draw('an_code'); dash.draw('an_est'); dash.draw('an_age'); dash.draw('an_runs');
 const p = document.querySelector('#sec-analyse'); if (p && p.scrollIntoView) p.scrollIntoView({ block: 'nearest' });
 }
 document.querySelectorAll('#sec-analyse input[name="an-mode"]').forEach((r) => r.addEventListener('change', () => { anSyncMode(); dash.draw('an_est'); }));
@@ -1103,7 +1153,7 @@ setTimeout(() => { const i = document.querySelector('#sec-analyse .ba-in'); if (
 document.querySelectorAll("#char-analyse").forEach(btn => btn.addEventListener("click", ev => {
 const M = metaRow();
 if (M && M.code && M.status !== "running" && !savedBudget()) { ev.stopImmediatePropagation(); ev.preventDefault(); budFirst('Enter how many divines you have, then press Start.'); return; }
-if (!M || !M.code || !canRefresh(M) || M.status === "running") return;
+if (!M || !M.code || M.status === "running" || !canRefresh(M) && !(codeAge(M) > CODE_OLD)) return;
 ev.stopImmediatePropagation();
 ev.preventDefault();
 document.querySelectorAll('#sec-analyse input[name="an-mode"]').forEach(r => {

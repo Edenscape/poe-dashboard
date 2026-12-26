@@ -30,7 +30,7 @@ dash.draw('focus_switch', (el) => {
 //   bosses: the analysis's boss setup (detail.live.ups, else the row's own figure)
 //   mapping: the what-if run with no boss on (whatif.gains_base, a preset or a toggle); a row it left out falls back to the boss figure, marked as about
 const UP_SORTS = [['plan', 'Plan order'], ['dps', 'DPS gained'], ['ehp', 'EHP gained'], ['both', 'Both']];
-const UP_DRAWS = ['do_next', 'sv_ups', 'up_sort', 'up_note', 'up_gear_h', 'gear_ups', 'tree_ups', 'upg_body', 'tier_per', 'tier_body', 'budget_sent', 'budget_pick'];
+const UP_DRAWS = ['do_next', 'sv_ups', 'up_sort', 'up_note', 'up_gear_h', 'gear_ups', 'tree_ups', 'upg_body', 'tier_per', 'tier_body', 'budget_sent', 'budget_pick', 'chk'];
 const UP_FOR = { map: 'mapping', boss: 'bosses', both: 'mapping and bosses' };
 let upLocal = null;
 function upGoal() { const v = upLocal && upLocal.key === charKey() ? upLocal.v : charSet().up_sort; return v === 'dps' || v === 'ehp' || v === 'both' ? v : ''; }
@@ -656,7 +656,7 @@ function svApply() {
 }
 // the main menu: which page is open. A character and its basic page belong to Characters
 function gnMark(v) { const at = v === 'char' || v === 'basic' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
-const SV_DRAWS = ['simple_view', 'sv_gear', 'sv_tree', 'sv_ups', 'view_switch'];
+const SV_DRAWS = ['simple_view', 'sv_gear', 'sv_tree', 'sv_ups', 'view_switch', 'chk'];
 function svTab(id, jump) {
   if (VIEW === 'char' && svSimple()) {
     const el = jump && document.getElementById(jump);
@@ -1006,3 +1006,39 @@ function tourAuto() {
   if (VIEW === 'home' && !n && !sees.home) tourStart('home'); else if (VIEW === 'char' && sees.home && !sees.char) tourStart('char');
 }
 setInterval(tourAuto, 1500);
+
+// ----- What was checked, and what top players use that this build does not (26 Dec 2026). The analysis fills both in: an area nobody looked at
+// is on the list as not checked, so nothing is left out without saying so.
+const CHK_G = [['skipped', 'Not checked'], ['found', 'Found something'], ['none', 'Checked, nothing better']];
+const MONTH = (iso) => { const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }); };
+function chkRank(n) { const d = (rowsOf('c_upgrades') || []).find((x) => Number(x.rank) === Number(n)); return d || null; }
+function chkTop(T, short) {
+  const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy('swords'), 'What top players use'); s.append(h, b);
+  const p = make('p', 'pg-sub', 'Not on your build, and how many of ' + fmtInt(T.n) + ' characters with your ascendancy and skill at level ' + T.min_level + ' or higher use it (' + MONTH(T.at) + ').'); b.append(p);
+  const L = T.list || []; if (!L.length) { b.append(make('p', 'pg-note', 'You use everything most of them do.')); }
+  const ul = make('ul', 'chk-l'), [some, mb] = upMore('chktop' + (short ? 's' : ''), L, short ? 5 : 8, () => dash.draw('chk'));
+  some.forEach((t) => {
+    const li = make('li', 'chk-r'), n = make('span', 'chk-p', t.pct + '%'), m = make('span', 'chk-m'), d = t.rank && chkRank(t.rank); m.append(make('b', null, t.name), make('small', null, [t.kind, t.note].filter(Boolean).join('. ').replace(/\.\. /g, '. ')));
+    li.append(n, m); if (d) li.append(make('span', 'pg-chip pg-c-swap', d.off ? 'In your ideas' : isGot(d) || isDone(d) ? 'Done' : 'In your plan')); ul.append(li);
+  });
+  b.append(ul); if (mb) b.append(mb);
+  if (/^https:\/\/poe\.ninja\//.test(T.url || '')) { const a = make('a', 'pg-btn', 'See them on poe.ninja'); a.href = T.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; b.append(a); }
+  b.append(make('p', 'pg-note', 'Popular is not the same as better for you. Read each one before you copy it.')); return s;
+}
+function chkList(C) {
+  const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), by = (k) => C.filter((c) => c.state === k); h.append(sy('rows'), 'What was checked'); s.append(h, b);
+  b.append(make('p', 'pg-sub', by('found').length + ' of ' + C.length + ' areas have something for you. ' + (by('skipped').length ? by('skipped').length + ' were not checked, so look at those yourself.' : 'Everything was checked.')));
+  CHK_G.forEach(([k, t]) => {
+    const L = by(k); if (!L.length) return; const f = make('details', 'nj-donelist chk-g'); f.open = MORE['chk' + k] == null ? k === 'skipped' : MORE['chk' + k]; f.addEventListener('toggle', () => { MORE['chk' + k] = f.open; });
+    f.append(make('summary', null, t + ' (' + L.length + ')')); const ul = make('ul', 'chk-l');
+    L.forEach((c) => { const li = make('li', 'chk-r chk-' + k), m = make('span', 'chk-m'); m.append(make('b', null, c.area), make('small', null, c.note)); li.append(make('span', 'chk-s', k === 'found' ? '\u2191' : k === 'none' ? '\u2713' : '?'), m); if (c.ranks && c.ranks.length) li.append(make('span', 'chk-n', c.ranks.length + (c.ranks.length === 1 ? ' idea' : ' ideas'))); ul.append(li); });
+    f.append(ul); b.append(f);
+  });
+  return s;
+}
+dash.draw('chk', (el) => {
+  el.replaceChildren(); const u = planUnit(), D = (u && u.analysis && u.analysis.detail) || null; if (!D || !D.kpis) return; const short = el.dataset.kind === 'short'; if (short !== svSimple()) return;
+  if (D.top_players) el.append(chkTop(D.top_players, short));
+  if (Array.isArray(D.checked) && D.checked.length) el.append(chkList(D.checked));
+  else if (!short) el.append(make('p', 'pg-note', 'This analysis is from before the checklist. Analyse again to see what was checked and what was not.'));
+});

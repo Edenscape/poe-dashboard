@@ -1,7 +1,7 @@
 {
- "version": "2026.12.26.8",
+ "version": "2026.12.26.9",
  "date": "26 Dec 2026",
- "notes": "Crafting odds for one more good mod are higher and closer to the truth: a good mod on either side now counts. Rerolls that would lose money are no longer suggested. Passives are split into DPS, Balanced and EHP. The analysis now weighs up amulet anoints and more EHP passives, and counts your Rage, and Shock that you keep up, by itself. New on the Crafting page, under Budget: tick \"Vendor anything under 1 div\" to skip everything that is not worth 1 div and cannot clearly be crafted into it.",
+ "notes": "Every analysis now ends with a list of what was checked and what was not, and what most top players of your class and skill use that you do not. It also tries runes, jewels, Spirit buffs, ascendancy picks, keystones, quality and more maximum Rage, and warns you when your build code is old. Crafting odds for one more good mod are higher and closer to the truth: a good mod on either side now counts. Rerolls that would lose money are no longer suggested. Passives are split into DPS, Balanced and EHP. The analysis now weighs up amulet anoints and more EHP passives, and counts your Rage, and Shock that you keep up, by itself. New on the Crafting page, under Budget: tick \"Vendor anything under 1 div\" to skip everything that is not worth 1 div and cannot clearly be crafted into it.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

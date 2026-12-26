@@ -29,6 +29,9 @@ otherwise need a source like any other passive (see wsets.py for how the game co
 skill does not use, give a build with that set out (wsets.show_set) and a "skill_group" used in it.
 Gem swaps take the new gem's XML from another group in the build that already uses it; otherwise give
 "gem_xml": "<Gem .../>" in the step.
+Also (gaps.py): "skill": "<Skill>...</Skill>" adds a skill, "skill_off": "<name>" switches one off, "other_gem": {"group": n, "add": xml} or
+{"group": n, "swap": [old name, xml]} changes a support on another skill, "jewel": {"node": id, "text": item text} puts a jewel in a tree
+socket, "sub": [[old, new]] changes the build text itself, "lines": [...] counts lines as if the build had them.
 """
 import argparse, html, json, os, re, subprocess, sys, time
 import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
@@ -46,6 +49,7 @@ a = ap.parse_args()
 here = os.path.dirname(os.path.abspath(__file__))
 plan = json.load(open(a.plan)); G = str(plan.get('skill_group', ''))
 X0 = open(a.xml).read()
+if os.environ.get('RAGE_FULL'): X0 = re.sub(r'(<Input name="multiplierRage" number=")[\d.]+"', r'\g<1>99"', X0)   # you are at your maximum: Path of Building stops there, and a change to the maximum counts
 
 def slot_item(x, slot):
     for tag in re.findall(r'<Slot [^>]*/>', x):
@@ -99,15 +103,56 @@ def gem_swap(x, old, new, gem_xml=None):
         if not ng: raise SystemExit('no XML for gem %s: give gem_xml' % new)
         gem_xml = ng.group(0)
     return x.replace(g, g.replace(og.group(0), gem_xml, 1), 1)
+def skill_set(x):   # where the skill set in use starts and ends
+    m = re.search(r'<Skills [^>]*activeSkillSet="(\d+)"', x); s = (m and re.search(r'<SkillSet [^>]*id="%s"[^>]*>' % m.group(1), x)) or re.search(r'<SkillSet[^>]*>', x)
+    if not s: raise SystemExit('no skill set in the build')
+    return s.end(), x.index('</SkillSet>', s.end())
+def other_gem(x, c):
+    '''a support on another skill: {"group": n, "add": xml} or {"group": n, "swap": [old name, xml]}'''
+    s, e = skill_set(x); g = re.findall(r'<Skill [^>]*>.*?</Skill>', x[s:e], re.S)[int(c['group']) - 1]
+    if c.get('add'): new = g.replace('</Skill>', c['add'] + '</Skill>', 1)
+    else:
+        og = re.search(r'<Gem [^>]*nameSpec="%s"[^>]*/>' % re.escape(html.escape(c['swap'][0], quote=True).replace('&#x27;', '&apos;')), g)
+        if not og: raise SystemExit('gem not in group %s: %s' % (c['group'], c['swap'][0]))
+        new = g.replace(og.group(0), c['swap'][1], 1)
+    return x[:s] + x[s:e].replace(g, new, 1) + x[e:]
+def jewel(x, node, text):
+    '''a jewel in a socket of the tree, in place of the one that is there'''
+    new = str(max([int(i) for i in re.findall(r'<Item id="(\d+)"', x)] or [0]) + 1); at = re.search(r'<ItemSet [^>]*>', x)
+    if not at: raise SystemExit('no item set to put a jewel beside')
+    x = x[:at.start()] + '<Item id="%s">\n%s\n</Item>' % (new, html.escape(text, quote=False)) + x[at.start():]; tag = '<Socket itemId="%s" nodeId="%s"/>' % (new, node)
+    sp = re.search(r'<Spec [^>]*? nodes="[^"]*"[^>]*?(/?)>', x)
+    if sp.group(1): return x[:sp.end() - 2] + '><Sockets>' + tag + '</Sockets></Spec>' + x[sp.end():]
+    e = x.index('</Spec>', sp.end()); body = re.sub(r'<Socket [^>]*nodeId="%s"[^>]*/>' % node, '', x[sp.end():e])
+    body = body.replace('<Sockets/>', '<Sockets></Sockets>', 1); body = body.replace('<Sockets>', '<Sockets>' + tag, 1) if '<Sockets>' in body else body + '<Sockets>' + tag + '</Sockets>'
+    return x[:sp.end()] + body + x[e:]
+TRY = 'Lines being tried'
+def try_lines(x, L):
+    '''lines counted as if the build had them, to see what they are worth'''
+    c = re.search(r'activeConfigSet="([^"]*)"', x); s = x.find('<ConfigSet id="%s"' % c.group(1)) if c else -1; s = x.find('<ConfigSet') if s < 0 else s
+    if s < 0: raise SystemExit('no config to put lines in')
+    at = x.find('>', s) + 1; blk = '<CustomModifierBlock enabled="true" title="%s">%s</CustomModifierBlock>' % (TRY, html.escape('\n'.join(L), quote=False))
+    return x[:at - 2] + '>' + blk + '</ConfigSet>' + x[at:] if x[at - 2] == '/' else x[:at] + blk + x[at:]
 TP = Tree(a.tree) if a.tree else None; TEXT = skill_text(main_skill(X0, G))
 def apply(x, c):
     if c.get('gem_add'): x = gem_add(x, c['gem_add'], c['gem_xml'])
     if c.get('gem_swap'): x = gem_swap(x, *c['gem_swap'], c.get('gem_xml'))
+    if c.get('other_gem'): x = other_gem(x, c['other_gem'])
+    if c.get('skill_off'):   # a Spirit buff taken out, to make room for another
+        s, e = skill_set(x); g = next((g for g in re.findall(r'<Skill [^>]*>.*?</Skill>', x[s:e], re.S) if html.unescape((re.search(r'nameSpec="([^"]*)"', g) or ['', ''])[1]) == c['skill_off']), None)
+        if not g: raise SystemExit('no skill %s to take out' % c['skill_off'])
+        new = re.sub(r'<Skill ([^>]*)>', lambda m: '<Skill ' + re.sub(r'\benabled="[^"]*"', '', m.group(1)) + ' enabled="false">', g, count=1); x = x[:s] + x[s:e].replace(g, new, 1) + x[e:]
+    if c.get('skill'): _, e = skill_set(x); x = x[:e] + c['skill'] + x[e:]
+    for old, new in c.get('sub') or []:
+        if old not in x: raise SystemExit('%s: text to change not found' % c.get('key'))
+        x = x.replace(old, new, 1)
     if c.get('alloc') or c.get('dealloc'):
         x = wsets.put(nodes(x, (), c.get('dealloc', [])), int(c['set']), c['alloc']) if c.get('set') and c.get('alloc') else nodes(x, c.get('alloc', []), c.get('dealloc', []))
-        x = fill(x, TP, G) if TP else x   # with what PoB drops or cannot read put back
+    if c.get('jewel'): x = jewel(x, c['jewel']['node'], c['jewel']['text'])
+    if c.get('lines'): x = try_lines(x, c['lines'])
+    x = fill(x, TP, G) if TP else x   # with what PoB drops or cannot read put back
     if c.get('item'): x = whole_item(x, c['slot'], c['item'])
-    elif c.get('slot'): x = replace_lines(x, c['slot'], c['replace'])
+    elif c.get('slot') and c.get('replace'): x = replace_lines(x, c['slot'], c['replace'])
     return x
 def cut(c):
     '''True when the change leaves a passive cut off from the class start: on the main tree or in any weapon set'''
@@ -118,14 +163,14 @@ ROWS = 1 + len(plan.get('steps', [])) + len(plan.get('alone', [])); JOB = Job('s
 KEEP = [k for k in os.environ.get('POE2BRAIN_AUDIT_KEEP', '').split(',') if k]
 BOOST = 'conditionEnemyShocked' not in KEEP   # shock already counted in full: nothing to add
 def zaps(c):   # could change how often a boss is shocked: worth asking Path of Building for the shock chance
-    t = json.dumps([[n for _, n in c.get('replace') or []], c.get('item'), c.get('gem_xml')]) + ' '.join(l for n in c.get('alloc') or [] if TP for l in lines_for(TP.n.get(int(n), {}).get('stats'), TEXT))
+    t = json.dumps([[n for _, n in c.get('replace') or []], c.get('item'), c.get('gem_xml'), c.get('lines'), c.get('jewel'), c.get('skill'), c.get('other_gem')]) + ' '.join(l for n in c.get('alloc') or [] if TP for l in lines_for(TP.n.get(int(n), {}).get('stats'), TEXT))
     return bool(re.search(r'lightning damage|shock|elemental damage', t, re.I)) and BOOST
 def shocked(s):
     """(share of a boss fight it is shocked, what that does to all damage). Hitting only half of the time is assumed, so a build that
     just about shocks now and then gets little for it and one that keeps it up gets nearly all of it."""
     if not s or not s[0]: return 0.0, 1.0
     up, eff = share(s[0], s[1], s[3]), s[2] or 1; return up, 1 + .2 * eff * up
-def measure_all(xs, ask=()):   # a build measured before (the plan changed, this part of it did not) is not measured again; the rest go to bench.py's open engines
+def measure_all(xs, ask=(), may_fail=False):   # a build measured before (the plan changed, this part of it did not) is not measured again; the rest go to bench.py's open engines
     K = [MEMO.key('stack_plan', build_id(x, G), os.environ.get('POE2BRAIN_AUDIT_KEEP', '') + ('|shock' if i in ask else '')) for i, x in enumerate(xs)]; res = {}
     for i, k in enumerate(K):
         v = MEMO.get(k)
@@ -133,10 +178,13 @@ def measure_all(xs, ask=()):   # a build measured before (the plan changed, this
     todo = [i for i in range(len(xs)) if i not in res]; SEEN[0] = len(res); JOB.show(SEEN[0]); at = [time.time()]
     def keep(i, r):
         res[i] = r; MEMO.put([(K[i], json.dumps(r))]); SEEN[0] += 1; now = time.time(); JOB.step(1, now - at[0]); at[0] = now; JOB.show(SEEN[0])
-    R = bench.measure(a.poe2, [{'x': xs[i], 'kind': 'audit', 'keep': KEEP + (['customMods'] if TITLE in xs[i] and 'customMods' not in KEEP else []), 'shock': i in ask} for i in todo], G) if todo else []
+    R = bench.measure(a.poe2, [{'x': xs[i], 'kind': 'audit', 'keep': KEEP + (['customMods'] if (TITLE in xs[i] or TRY in xs[i]) and 'customMods' not in KEEP else []), 'shock': i in ask} for i in todo], G) if todo else []
     for i, r in zip(todo, R):
         if r: keep(i, {k: v for k, v in r.items() if not k.endswith('_exact')})
-        else: keep(i, measure_now(xs[i]))
+        elif not may_fail or not i: keep(i, measure_now(xs[i]))
+        else:   # one change Path of Building cannot work out is that change's trouble, not the whole round's (all 91 were lost to one of them on a minion build, 26 Dec 2026)
+            try: keep(i, measure_now(xs[i]))
+            except (subprocess.SubprocessError, OSError, ValueError, KeyError, IndexError) as e: print('could not measure', i, type(e).__name__, flush=True); res[i] = None
     return [res[i] for i in range(len(xs))]
 def measure_now(x):
     sl = 'sp' + str(time.time_ns())[-9:]; path = tmp('%s.xml' % sl)
@@ -236,15 +284,16 @@ for c in plan.get('alone', []):
     if cut(c): todo_alone.append((c, None)); continue
     ask |= {len(jobs)} if zaps(c) else set(); todo_alone.append((c, len(jobs))); jobs.append(apply(X0, c))
 if ask: ask.add(0)
-R = measure_all(jobs, ask); up0, s0 = shocked(R[0].get('shock'))
+R = measure_all(jobs, ask, True); up0, s0 = shocked(R[0].get('shock'))
 for i in ask - {0}:   # what the change does to how long a boss stays shocked, against the build as it is
-    if R[i].get('shock'): up, s = shocked(R[i]['shock']); R[i] = dict(R[i], sus=round(R[i]['sus'] * s / s0), shocked=[round(100 * up0), round(100 * up), round((s / s0 - 1) * 100, 1)])
+    if R[i] and R[i].get('shock'): up, s = shocked(R[i]['shock']); R[i] = dict(R[i], sus=round(R[i]['sus'] * s / s0), shocked=[round(100 * up0), round(100 * up), round((s / s0 - 1) * 100, 1)])
 prev = R[0]
 out = {'base': R[0], 'steps': [], 'alone': [], 'points': out_pts, 'level': LEVEL}
 print('base', json.dumps(out['base']), flush=True)
 for part, entries in (('steps', todo_steps), ('alone', todo_alone)):
     for c, n in entries:
         if n is None: out[part].append({'key': c['key'], 'error': 'cuts the tree'}); print(c['key'], 'CUTS THE TREE'); continue
+        if R[n] is None: out[part].append({'key': c['key'], 'error': 'Path of Building could not work it out'}); print(c['key'], 'NOT MEASURED'); continue
         r = dict(R[n]); on = prev if part == 'steps' else out['base']
         r.update(key=c['key'], dps_pct=pc(r['sus'], on['sus']), ehp_pct=pc(r['ehp'], on['ehp']))
         if part == 'steps': r['total_pct'] = pc(r['sus'], out['base']['sus']); prev = r

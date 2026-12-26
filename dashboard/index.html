@@ -110,6 +110,7 @@
     <div class="nj-pb">
       <div class="ba" data-draw="bud_ask" data-source="budget c_meta"></div>
       <div class="ma" data-draw="main_ask" data-source="c_meta uploads maindoc" style="display:none"></div>
+      <div class="an-code" data-draw="an_code" data-source="c_meta" role="status"></div>
       <div class="an-modes" role="radiogroup" aria-label="What to analyse">
         <label class="an-mode"><input type="radio" name="an-mode" value="smart" checked><span><b>Smart refresh</b><small>Only the parts your changes touch. Everything else keeps its last results.</small></span></label>
         <label class="an-mode"><input type="radio" name="an-mode" value="custom"><span><b>Choose sections</b><small>Pick what to run again.</small></span></label>
@@ -288,6 +289,7 @@
     <div class="ba" data-draw="bud_ask" data-source="budget c_meta"></div>
     <div class="up-sortrow"><div class="nj-fswitch" role="group" aria-label="Sort upgrades by" data-draw="up_sort" data-source="settings">—</div><p class="pg-note" data-draw="up_note" data-kind="short" data-source="settings c_upgrades" aria-live="polite"></p></div>
     <div class="nj-duo" data-draw="sv_ups" data-source="settings c_upgrades uniq_prices lineage_prices budget"></div>
+    <div class="nj-duo" data-draw="chk" data-kind="short" data-source="uploads maindoc c_upgrades settings"></div>
   </div>
   <div class="pl3" role="group" aria-label="Which plan to follow" data-draw="plan_pick" data-source="settings uploads maindoc"></div>
   <div class="nj-panel up-bar" id="up-bar">
@@ -317,6 +319,7 @@
   </div>
   </div>
 
+  <div class="nj-duo" data-draw="chk" data-source="uploads maindoc c_upgrades settings"></div>
   <section class="nj-panel" id="sec-passpicks" hidden>
     <h2 class="pg-h2"><i class="sy sy-point" aria-hidden="true"></i>Best passives to take next</h2>
     <div class="nj-pb">

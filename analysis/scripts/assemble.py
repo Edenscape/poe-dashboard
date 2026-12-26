@@ -232,6 +232,8 @@ if os.path.exists(_cin):
     _miss = [s_ for s_ in _ci.get('slots', []) if s_ not in _have] + [g[1] for g in _ci.get('groups', []) if g[1] not in _have]
     if _miss: print('WARNING coverage has no verdict for: ' + ', '.join(_miss), file=sys.stderr)
 detail['coverage'] = COV
+if P.get('checked'): detail['checked'] = P['checked']   # every area, with what was found or that it was not checked (autoplan.py)
+if P.get('top_players'): detail['top_players'] = P['top_players']
 if a.whatif: detail['whatif'] = json.load(open(a.whatif, encoding='utf-8'))
 if a.conditions: detail['conditions'] = json.load(open(a.conditions, encoding='utf-8'))  # conditions.py: which combat conditions the build makes
 if a.live: detail['live'] = json.load(open(a.live, encoding='utf-8'))  # live.py: what each part is worth on its own

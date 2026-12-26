@@ -1,0 +1,171 @@
+#!/usr/bin/env python3
+"""gaps.py: the parts of a build the upgrade list used to leave out (owner, 26 Dec 2026: "ensure things aren't left out next time").
+
+Runes and soul cores, jewels, Spirit buffs, supports on the other skills, ascendancy choices, keystones, gem level and quality, item quality
+and catalysts. autoplan.py imports it. Everything here only makes candidates and reads the build: autoplan.py measures them, in two rounds:
+  first()   small questions ("what is this line worth here?") that tell which candidates are worth measuring whole
+  second()  the candidates themselves, from the answers of the first round
+AREAS is the list of everything an analysis should look at. One that nobody filled in is shown as not checked, never left out."""
+import collections, html, itertools, os, re
+
+AREAS = [('gear', 'Mods on your gear'), ('uniques', 'Unique items'), ('runes', 'Runes and soul cores'), ('quality', 'Item quality'), ('catalysts', 'Catalysts on rings and amulet'), ('anoint', 'Amulet anoint'), ('jewels', 'Jewels and jewel sockets'),
+         ('supports', 'Supports on your main skill'), ('lineage', 'Lineage supports'), ('others', 'Supports on your other skills'), ('buffs', 'Spirit buffs'), ('gems', 'Gem levels and quality'),
+         ('passives', 'Passive tree'), ('locked', 'Locked passives'), ('sets', 'Weapon set passives'), ('keystones', 'Keystones'), ('ascendancy', 'Ascendancy choices'), ('charms', 'Charms'), ('flasks', 'Flasks'),
+         ('conditions', 'Rage, charges and other conditions'), ('swap', 'Weapons in your other sets'), ('unique_jewels', 'Other unique jewels'), ('corruption', 'Corrupting your items'), ('body', 'Body parts'), ('skills', 'Which skills you use'), ('top', 'What top players use')]
+NUM = r'[+-]?\d+(?:\.\d+)?'
+nums = lambda t: [float(v) for v in re.findall(r'\d+(?:\.\d+)?', t)]
+clean = lambda l: html.unescape(re.sub(r'\{[^}]*\}', '', l)).strip()
+shape = lambda t: re.sub(r'\d+(?:\.\d+)?', '#', clean(t)).strip().lower()
+mid = lambda t, at=.5: re.sub(r'\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)', lambda m: ('%g' % (round(float(m[1]) + (float(m[2]) - float(m[1])) * at, 2) if '.' in m[1] + m[2] else round(float(m[1]) + (float(m[2]) - float(m[1])) * at))), t)
+def times(line, n):
+    """the line of n runes that say the same thing: Path of Building and the game show their sum"""
+    return line if n == 1 else re.sub(r'\d+(?:\.\d+)?', lambda m: '%g' % (float(m[0]) * n), line)
+
+# ---------- what a line is about, so a sword build is not asked about minions ----------
+TOPICS = [r'minion', r'compan', r'totem', r'allies|ally', r'spell', r'\bcast', r'curse|hex', r'\bmark', r'\bbow|quiver|arrow', r'crossbow|bolt|grenade|ammunition', r'spear', r'quarterstaff|quarterstaves', r'\bmaces?\b', r'\baxes?\b', r'\bswords?\b', r'dagger',
+          r'flail', r'\bwand', r'\bstaves|\bstaff\b', r'talisman|shapeshift', r'projectile', r'trap|hazard', r'offering|corpse', r'plant', r'herald', r'warcr', r'banner', r'block|shield\b(?! )', r'energy shield', r'aura|presence', r'poison', r'bleed', r'ignite|flammab|burning',
+          r'freez|chill', r'electrocut', r'impale', r'parr', r'channel', r'\bmeta\b|invocation', r'remnant', r'sorcer|elemental skill', r'unarmed', r'darkness|shades?\b', r'sand disk|fissure|fragment', r'ambush', r'idol|bonded']
+# lines a boss fight does not show, or that Path of Building does not count: asking what they are worth only costs time
+DULL = re.compile(r'flask|charm|thorns|\bpin\b|threshold|on kill|per enemy killed|movement speed|recoup|experience|rarity|quantity of gold|area of effect|mana regen|mana leech|maximum mana on|knockback|\bmeta\b|transforms|upgrades a|destroys all|guard\b|glory|slowing|debuffs on you|on you\b|dodge roll|sprint|'
+                  r'recently|shapeshift|warcry (speed|cooldown)|cooldown recovery|duration|arcane surge|to intelligence|to dexterity|to strength|\+\d+% to (fire|cold|lightning) resistance|all elemental resistances|requirement|light radius|pierce|combo|corrupted item|corrupting|command skill|stun buildup|break .*armour|armour break', re.I)
+LOCAL = re.compile(r'damage|attack speed|critical|armour|evasion|energy shield|ward', re.I)
+def about(line, words):
+    """True unless the line is about something this build does not have"""
+    t = line.lower(); return not any(re.search(p, t) and not re.search(p, words) for p in TOPICS)
+
+# ---------- runes ----------
+def runes(folder):
+    """{(slot type): [{name, lines, bonded, unique, corrupted, level}]} from Path of Building's own list"""
+    t = open(os.path.join(folder, 'ModRunes.lua'), encoding='utf-8', errors='replace').read(); out = collections.defaultdict(list)
+    for m in re.finditer(r'\n\t\["((?:[^"\\]|\\.)+)"\] = \{(.*?)\n\t\},', t, re.S):
+        for s in re.finditer(r'\n\t\t\["([^"]+)"\] = \{(.*?)\n\t\t\},', m[2] + '\n\t\t},', re.S):
+            b = re.search(r'bonded = \{(.*?)\n\t+\},', s[2], re.S); head = s[2].replace(b[0], '') if b else s[2]
+            L = re.findall(r'\n\t+"((?:[^"\\]|\\.)*)",', head)
+            if L: out[s[1]].append({'name': m[1].replace("\\'", "'"), 'lines': [x.replace('\\n', '\n') for x in L], 'bonded': re.findall(r'\n\t+"((?:[^"\\]|\\.)*)",', b[1]) if b else [], 'unique': 'canSocketInUniqueItems = true' in s[2],
+                                    'corrupted': 'canSocketInCorruptedSanctified = true' in s[2], 'local': 'localMod = true' in s[2], 'limit': int((re.search(r'limit = (\d+)', s[2]) or [0, 0])[1]), 'level': int((re.search(r'levelReq = (\d+)', s[2]) or [0, 0])[1])})
+    return out
+MARTIAL = {'one hand sword', 'two hand sword', 'one hand axe', 'two hand axe', 'one hand mace', 'two hand mace', 'warstaff', 'quarterstaff', 'bow', 'crossbow', 'spear', 'flail', 'dagger', 'claw', 'talisman'}
+ARMOUR = {'helmet', 'body armour', 'gloves', 'boots', 'shield', 'targe', 'crest shield', 'tower shield', 'buckler', 'focus'}
+def rune_types(typ):
+    """the names Path of Building files a rune's effect under, for an item of this type (Item.lua, GetSocketedAugmentTypes)"""
+    t = typ.lower()
+    return [t, 'weapon'] if t in MARTIAL else [t, 'caster'] if t in ('wand', 'staff', 'sceptre') else [t, 'armour'] if t in ARMOUR else []
+def rune_lines(it): return [l for l in it['lines'] if '{rune}' in l]
+def sockets(it): return next((len(l.split(':', 1)[1].split()) for l in it['lines'] if l.startswith('Sockets:')), 0)
+def total(rs, part):
+    """the lines a set of runes shows: the same line twice is shown once, added up"""
+    c = collections.OrderedDict()
+    for r in rs:
+        for l in r[part]: c.setdefault(shape(l), []).append(l)
+    out = []
+    for L in c.values():
+        if len(L) == 1: out.append(L[0]); continue
+        s = [sum(v) for v in zip(*map(nums, L))]; it = iter(s); out.append(re.sub(r'\d+(?:\.\d+)?', lambda m: '%g' % next(it), L[0]))
+    return out
+def worn_runes(it, R):
+    """the runes in an item, worked out from the lines they left on it; None when no set of runes gives those lines"""
+    n = sockets(it); have = [clean(l) for l in rune_lines(it)]; norm = lambda L: sorted((shape(l), tuple(nums(l))) for l in L); want = norm(have)
+    if not n or not have: return []
+    pool = [r for r in R if {shape(l) for l in r['lines']} <= {w[0] for w in want}]
+    for k in range(1, n + 1):
+        for c in itertools.combinations_with_replacement(pool, k):
+            bonded = ['Bonded: ' + b for b in total(c, 'bonded')]
+            if norm(total(c, 'lines') + bonded) == want or norm(total(c, 'lines')) == norm(l for l in have if not l.startswith('Bonded:')): return list(c)
+    return None
+def with_runes(it, rs):
+    """the item's text with these runes in it"""
+    old = rune_lines(it); new = ['{enchant}{rune}' + l for l in total(rs, 'lines')] + ['{enchant}{rune}Bonded: ' + l for l in total(rs, 'bonded')]; L = [html.unescape(l) for l in it['lines'] if l not in old]
+    at = next(i for i, l in enumerate(L) if l.startswith('Implicits:')); L[at] = 'Implicits: %d' % (int(L[at].split(':')[1]) - len(old) + len(new))
+    return '\n'.join(L[:at + 1] + new + L[at + 1:])
+
+# ---------- jewels ----------
+JTAG = {'Ruby': 'strjewel', 'Emerald': 'dexjewel', 'Sapphire': 'intjewel'}
+def jewel_mods(folder):
+    t = open(os.path.join(folder, 'ModJewel.lua'), encoding='utf-8', errors='replace').read(); out = []
+    for m in re.finditer(r'\n\t\["(\w+)"\] = \{ type = "(Prefix|Suffix)", affix = "[^"]*", ((?:"(?:[^"\\]|\\.)*", )+)statOrder.*?group = "([^"]*)", weightKey = \{ ([^}]*)\}, weightVal = \{ ([^}]*)\}', t):
+        w = dict(zip(re.findall(r'"([^"]+)"', m[5]), re.findall(r'\d+', m[6]))); on = [b for b, k in JTAG.items() if int(w.get(k) or 0) > 0]
+        if on: out.append({'id': m[1], 'side': m[2], 'lines': re.findall(r'"((?:[^"\\]|\\.)*)"', m[3]), 'group': m[4], 'bases': on})
+    return out
+def best_jewel(mods, worth):
+    """the rare jewel this build gains most from: two prefixes and two suffixes one base can really have"""
+    best = None
+    for base in JTAG:
+        got = []
+        for side in ('Prefix', 'Suffix'):
+            seen = set()
+            for v, m in sorted(((worth(m), m) for m in mods if m['side'] == side and base in m['bases']), key=lambda t: -t[0]):
+                if v <= 0.05 or m['group'] in seen or len(seen) == 2: continue
+                seen.add(m['group']); got.append((v, m))
+        s = sum(v for v, _ in got)
+        if got and (best is None or s > best[0]): best = (s, base, [m for _, m in got])
+    return best
+def jewel_text(base, mods, at=.5): return 'Rarity: RARE\nNew Jewel\n%s\nItem Level: 82\nImplicits: 0\n%s' % (base, '\n'.join(mid(l, at) for m in mods for l in m['lines']))
+
+# ---------- catalysts ----------
+CATALYSTS = {'Flesh': ('life',), 'Neural': ('mana',), 'Carapace': ('defences', 'armour', 'evasion', 'energy_shield'), "Uul-Netol's": ('physical',), "Xoph's": ('fire',), "Tul's": ('cold',), "Esh's": ('lightning',), "Chayula's": ('chaos',),
+             'Reaver': ('attack',), 'Sibilant': ('caster',), 'Skittering': ('speed',), 'Adaptive': ('attribute',)}
+def catalysts(it):
+    """[(name, item lines to change)]: 20% quality of each kind that lifts one of this item's own mods"""
+    L = it['lines']; cat = next((l for l in L if l.startswith('Catalyst:')), None); q = next((l for l in L if l.startswith('CatalystQuality:')), None)
+    if q and int(nums(q)[0]) >= 20 or it['corrupted']: return []
+    tags = {t for l in L for t in ((re.search(r'\{tags:([^}]*)\}', l) or ['', ''])[1]).split(',') if t}; lv = next((l for l in L if l.startswith('Item Level:')), None); out = []
+    for name, on in CATALYSTS.items():
+        if not set(on) & tags: continue
+        new = 'Catalyst: %s\nCatalystQuality: 20' % name
+        if cat and q: out.append((name, [[cat, 'Catalyst: ' + name], [q, 'CatalystQuality: 20']]))
+        elif not cat and lv: out.append((name, [[lv, new + '\n' + lv]]))
+    return out
+
+# ---------- skills ----------
+def skill_groups(x):
+    """[(number, attributes, body, start, end)] of the skill groups, numbered as Path of Building does"""
+    m = re.search(r'<Skills [^>]*activeSkillSet="(\d+)"', x); s = (m and re.search(r'<SkillSet [^>]*id="%s"[^>]*>' % m[1], x)) or re.search(r'<SkillSet[^>]*>', x)
+    if not s: return []
+    e = x.index('</SkillSet>', s.end()); return [(i, g[1], g[2], s.end() + g.start(), s.end() + g.end()) for i, g in enumerate(re.finditer(r'<Skill ([^>]*)>(.*?)</Skill>', x[s.end():e], re.S), 1)]
+def gem(body, i=0):
+    g = re.findall(r'<Gem [^>]*/>', body); return g[i] if len(g) > i else ''
+attr = lambda tag, k: html.unescape((re.search(r'\b%s="([^"]*)"' % k, tag) or ['', ''])[1])
+def gem_list(folder):
+    """{name: {id, tags, weapons, tier, var, eff}} of Path of Building's gems"""
+    t = open(os.path.join(folder, 'Gems.lua'), encoding='utf-8', errors='replace').read(); out = {}
+    for m in re.finditer(r'\n\t\["(Metadata/Items/Gems/[^"]+)"\] = \{\s*name = "([^"]*)",(.*?)\n\t\}', t, re.S):
+        f = lambda k: (re.search(r'%s = "([^"]*)"' % k, m[3]) or ['', ''])[1]
+        out.setdefault(m[2], {'id': m[1], 'tags': f('tagString'), 'weapons': f('weaponRequirements'), 'tier': int((re.search(r'Tier = (\d+)', m[3]) or [0, 0])[1]), 'var': f('variantId'), 'eff': f('grantedEffectId'), 'support': 'support = true' in m[3]})
+    return out
+def gem_xml(name, g, level, quality=0):
+    return '<Gem corruptLevel="0" count="1" enableGlobal1="true" enableGlobal2="true" enabled="true" gemId="%s" level="%d" nameSpec="%s" quality="%d" skillId="%s" variantId="%s"/>' % (g['id'], level, html.escape(name, quote=True).replace('&#x27;', '&apos;'), quality, g['eff'], g['var'])
+NOT_BUFF = re.compile(r'minion|companion|undead|command|trigger|meta|invocation|remnant|travel|\bpack\b|curse|mark', re.I)
+def buffs(gems, sale, have, weapon):
+    """the Spirit buffs a player can buy a gem for that could help a build by themselves: no minions, no triggers"""
+    out = []
+    for n, v in sale.items():
+        g = gems.get(n)
+        if v.get('k') != 'spirit' or not v.get('sp') or n in have or not g or not g['tier'] or NOT_BUFF.search(g['tags']): continue
+        if g['weapons'] and 'Any Martial Weapon' not in g['weapons'] and not (weapon and any(w.strip().lower() == weapon.lower() or w.strip() == 'Any Melee Martial Weapon' and weapon.lower() in MARTIAL - {'bow', 'crossbow'} for w in g['weapons'].split(','))): continue
+        if 'Any Martial Weapon' in g['weapons'] and weapon.lower() not in MARTIAL: continue
+        out.append(n)
+    return out
+
+# ---------- ascendancy ----------
+def choices(nodes, x, alloc):
+    """[(what is changed, {alloc, dealloc, set} or {sub}, stats, name, old name, old stats)]: every pick the ascendancy lets you make differently"""
+    out = []; name = lambda i: ' '.join((nodes[i].get('name') or '').split()); asc = {i: n for i, n in nodes.items() if n.get('ascendancyName')}; mine = {n['ascendancyName'] for i, n in asc.items() if i in alloc}
+    asc = {i: n for i, n in asc.items() if n['ascendancyName'] in mine}
+    ws = {int(i): int(k) for k, L in re.findall(r'<WeaponSet(\d)[^>]*? nodes="([^"]*)"', x) for i in L.split(',') if i}
+    par = lambda i: {int(c['id']) for c in asc[i].get('connections') or []}
+    for i, n in asc.items():
+        if i not in alloc: continue
+        if n.get('isMultipleChoiceOption'):
+            for j, m in asc.items():
+                if j not in alloc and m.get('isMultipleChoiceOption') and par(i) & par(j): out.append((i, {'alloc': [j], 'dealloc': [i]}, m.get('stats') or [], name(j), name(i), n.get('stats') or []))
+        elif n.get('isFreeAllocate') and n.get('isOnlyWeaponSet') and i in ws:
+            for j, m in asc.items():
+                if j not in alloc and m.get('isFreeAllocate') and m.get('isOnlyWeaponSet'): out.append((i, {'set': ws[i], 'alloc': [j], 'dealloc': [i]}, m.get('stats') or [], name(j), name(i), n.get('stats') or []))
+        elif n.get('options'):
+            o = re.search(r'<VariantOverride [^>]*nodeId="%d"[^>]*/>' % i, x) or re.search(r'<VariantOverride [^>]*nodeId="%d"[^>]*>' % i, x); now = o and re.search(r'effectId="(\d+)"', o[0])
+            if not now: continue
+            if 'source="Tree:%d"' % i in x: out.append((i, None, [], '', next((p.get('name') for p in n['options'] if str(p.get('effectId')) == now[1]), name(i)), [])); continue   # it gives a skill: taking that away changes how the build is played, not a number
+            was = next((p for p in n['options'] if str(p.get('effectId')) == now[1]), None)
+            for p in n['options']:
+                if str(p.get('effectId')) != now[1]: out.append((i, {'sub': [[o[0], o[0].replace('effectId="%s"' % now[1], 'effectId="%s"' % p['effectId'])]]}, p.get('stats') or [], p.get('name') or '?', (was or {}).get('name') or name(i), (was or {}).get('stats') or []))
+    return out

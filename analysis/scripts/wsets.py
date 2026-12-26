@@ -25,6 +25,7 @@ class Tree:
         n = self.N.get(i) or {}; return not (n.get('ascendancyName') or n.get('isAscendancyStart') or n.get('isFreeAllocate') or n.get('classesStart') or n.get('isQuestReward'))
     def settable(self, i):
         n = self.N.get(i) or {}; lock = n.get('unlockConstraint')
+        if n.get('isOnlyWeaponSet') and n.get('isFreeAllocate'): return True   # a weapon mastery: free, and only ever in a set
         return bool(n) and self.costs(i) and not (n.get('isKeystone') or n.get('isJewelSocket') or n.get('containJewelSocket') or n.get('isOnlyImage') or n.get('isMultipleChoiceOption')) and not lock
     def name(self, i): return (self.N.get(i) or {}).get('name') or str(i)
 
@@ -80,7 +81,7 @@ class State:
         for cur, d in q:
             if d >= far: continue
             for b in sorted(self.t.adj.get(cur, ())):
-                if b in seen or b in no or b in have or not self.t.settable(b): continue
+                if b in seen or b in no or b in have or not self.t.settable(b) or not self.t.costs(b): continue
                 seen.add(b); prev[b] = cur; q.append((b, d + 1)); path = [b]
                 while path[-1] in prev and prev[path[-1]] not in have: path.append(prev[path[-1]])
                 out.append((path[::-1], b))
@@ -89,7 +90,7 @@ class State:
         """chains at the ends of weapon set s that can go without cutting anything off"""
         have = self.core | self.ws[s]; out = []; deg = lambda i, gone: [n for n in self.t.adj.get(i, ()) if n in have and n not in gone]
         for i in sorted(self.ws[s]):
-            if not self.t.settable(i) or len(deg(i, ())) != 1: continue
+            if not self.t.settable(i) or not self.t.costs(i) or len(deg(i, ())) != 1: continue
             ch = [i]
             while len(ch) < most:
                 nx = deg(ch[-1], ch)

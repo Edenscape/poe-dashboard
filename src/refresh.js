@@ -103,6 +103,24 @@ dash.draw('an_runs', (el) => {
   });
 });
 
+// The code is a picture of the build on the day it was copied. Say how old it is before an analysis runs on it (26 Dec 2026: advice came
+// back for a passive he had already taken, because the code was from before he took it)
+const CODE_OLD = 45 * 60000;
+function codeAge(M) { const t = M && M.code_at ? Date.parse(M.code_at) : NaN; return isFinite(t) ? Date.now() - t : null; }
+function clockText(iso) { const d = new Date(iso), day = d.toDateString() === new Date().toDateString(); return (day ? '' : d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }) + ', ') + d.toLocaleTimeString('en-NZ', { hour: 'numeric', minute: '2-digit' }); }
+dash.draw('an_code', (el) => {
+  const M = metaRow(), age = codeAge(M); el.replaceChildren(); el.classList.remove('an-old');
+  if (!M || !M.code) return;
+  if (age != null && age < CODE_OLD) { el.append(make('p', 'pg-note', 'Build code saved ' + ageText(M.code_at) + '.')); return; }
+  el.classList.add('an-old');
+  const t = make('p'); t.append(make('b', null, age == null ? 'Your build code has no date.' : 'Your build code is from ' + ageText(M.code_at) + ' (' + clockText(M.code_at) + ').'), ' Changed any gear, gems or passives since? Paste a new code first, or the advice will be for your old build.');
+  const b = make('button', 'pg-btn', 'Paste a new code'); b.type = 'button';
+  b.addEventListener('click', () => {
+    document.querySelectorAll('#sec-analyse').forEach((s) => { s.hidden = true; }); document.querySelectorAll('#sec-code').forEach((s) => { s.hidden = false; });
+    const i = document.getElementById('code-in'); if (i) { i.focus(); if (i.scrollIntoView) i.scrollIntoView({ block: 'center' }); }
+  });
+  el.append(t, b);
+});
 function anMode() { const r = document.querySelector('#sec-analyse input[name="an-mode"]:checked'); return r ? r.value : 'smart'; }
 function anSyncMode() {
   const M = metaRow(), ok = canRefresh(M);
@@ -114,7 +132,7 @@ function anSyncMode() {
 function openAnalysePanel() {
   document.querySelectorAll('#sec-analyse').forEach((s) => { s.hidden = false; });
   anSyncMode();
-  dash.draw('main_ask'); dash.draw('an_est'); dash.draw('an_age'); dash.draw('an_runs');
+  dash.draw('main_ask'); dash.draw('an_code'); dash.draw('an_est'); dash.draw('an_age'); dash.draw('an_runs');
   const p = document.querySelector('#sec-analyse'); if (p && p.scrollIntoView) p.scrollIntoView({ block: 'nearest' });
 }
 document.querySelectorAll('#sec-analyse input[name="an-mode"]').forEach((r) => r.addEventListener('change', () => { anSyncMode(); dash.draw('an_est'); }));
@@ -146,7 +164,7 @@ function budFirst(msg) {
 document.querySelectorAll("#char-analyse").forEach(btn => btn.addEventListener("click", ev => {
     const M = metaRow();
     if (M && M.code && M.status !== "running" && !savedBudget()) { ev.stopImmediatePropagation(); ev.preventDefault(); budFirst('Enter how many divines you have, then press Start.'); return; }
-    if (!M || !M.code || !canRefresh(M) || M.status === "running") return;
+    if (!M || !M.code || M.status === "running" || !canRefresh(M) && !(codeAge(M) > CODE_OLD)) return;
     ev.stopImmediatePropagation();
     ev.preventDefault();
     document.querySelectorAll('#sec-analyse input[name="an-mode"]').forEach(r => {

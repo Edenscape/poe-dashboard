@@ -199,6 +199,7 @@ for rk, row in enumerate(plan.get('rows') or [], 1):
     if (row.get('live') or {}).get('situ'):
         s = next((s for s in out['situ'] if s['id'] == row['live']['situ']), None)
         if s: u = {'situ': s['id'], 'r': s['r']}
+    elif e and any(e.get(k) for k in ('jewel', 'skill', 'skill_off', 'other_gem', 'sub', 'lines')): pass   # the page keeps the figure it was measured with
     elif e and e.get('gem_swap') and not e.get('alloc'):
         o, n = e['gem_swap']; v = (out['gems']['r'].get(n) or [None] * 9)[gems.index(o) - 1] if o in gems else None
         if v is not None: u = {'gem': [gems.index(o) - 1, n], 'r': [v, 0, 0]}

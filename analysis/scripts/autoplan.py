@@ -20,6 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.path.dirname(HERE); sys.path.insert(0, HERE)
 import treepath
 import timelog, wsets
+import gaps
 ap = argparse.ArgumentParser()
 for k in ('--ahead', '--request', '--out'): ap.add_argument(k, required=True)
 ap.add_argument('--plan-only', action='store_true')
@@ -61,7 +62,7 @@ if any(c.get('var') == 'conditionEnemyShocked' and c.get('state') == 'on' for c 
 if 'multiplierRage' in CFG and 'multiplierRage' not in KEEP: KEEP.append('multiplierRage')
 if re.search(r'<CustomModifierBlock[^>]*>\s*[^\s<]', X): KEEP.append('customMods')
 ROOTS = {n: c.get('label') or c['var'] for c in COND if c.get('state') in ('on', 'auto') for n in c.get('by') or []}   # what makes the conditions these numbers count: never swapped out, as Path of Building would go on counting the condition
-ENV = dict(os.environ, POE2_MEMO=D); AT_ONCE = 0
+ENV = dict(os.environ, POE2_MEMO=D, **({'RAGE_FULL': '1'} if any(c.get('var') == 'multiplierRage' and c.get('state') == 'on' and c.get('max') and float(c.get('value') or 0) >= c['max'] for c in COND) else {})); AT_ONCE = 0
 try: b_ = POOL.stdout.readline().strip(); AT_ONCE = json.loads(b_)['n']; ENV['BENCH_POOL'] = b_
 except (ValueError, KeyError): pass   # each batch starts its own, as before
 if KEEP: ENV['POE2BRAIN_AUDIT_KEEP'] = ','.join(KEEP)
@@ -235,6 +236,19 @@ def uniques():
             res={k[:-6]: v for k, v in x['delta'].items() if re.match(r'(Fire|Cold|Lightning|Chaos)Resist$', k) and v})
 uniques()
 
+# ---------- what top players of the same ascendancy and skill use: tried here whatever the searches think of it ----------
+TOPD = (load(H.get('top_builds') or os.path.join(KIT, 'top_builds.json'), {}) or {}).get('builds') or {}
+ASCN = load_.get('ascendancy_name') or (re.search(r'ascendClassName="([^"]*)"', X) or ['', ''])[1]; TOPB = TOPD.get('%s|%s' % (ASCN, load_.get('main_skill'))) or {}
+def popular_uniques():
+    for sl, L in (TOPB.get('uniques') or {}).items():
+        for slot in [s for s in WORN if re.sub(r' \d$', '', s) == sl and s in ('Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1')]:
+            for n, p in L.items():
+                pr = (UP.get(n) or {}).get('div')
+                if p < 15 or ITEMS[slot]['name'] == n or ITEMS[slot]['name'] in ROOTS or n not in UTEXT or pr is None or pr > BUD * .6: continue
+                add('uniq_%s_%s' % (slot.replace(' ', '_').lower(), re.sub(r'\W+', '_', n.lower())), {'slot': slot, 'item': 'Rarity: UNIQUE\n' + UTEXT[n]}, kind='unique', slot=slot, name=n, base=(UTEXT[n].split('\n') + ['', ''])[1], price=pr, res={}, top=p)
+popular_uniques()
+LINEAGE_ = {u['name']: u['div'] for u in (load(H.get('lineage_prices') or os.path.join(KIT, 'lineage_prices.json'), []) or []) if isinstance(u, dict) and u.get('div') is not None}
+
 # ---------- support gems ----------
 def gems():
     cur = SG.get('current_support_impacts') or []
@@ -248,6 +262,8 @@ def gems():
         if (c.get('replaces_gem') or weak) in ROOTS or n in names or fam(n) in seen or fam(n) in {fam(x) for x in names if x != (c.get('replaces_gem') or weak)} or (dry and c.get('mana_sustainable_after') is False) or c.get('spirit_overflow') or (c.get('dps_pct') or 0) <= 0.3: continue
         seen.add(fam(n)); want.append((n, c.get('replaces_gem') if c.get('replaces_gem') in names else weak))
         if len(want) >= 8: break
+    for n, p in (TOPB.get('supports') or {}).items():   # most top players use it and you do not
+        if p >= 40 and n not in names and n not in [w for w, _ in want] and weak not in ROOTS and LINEAGE_.get(n, 0) <= BUD * .6: want.append((n, weak))
     if want:
         r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, 'gemxml.py')] + [n for n, _ in want], capture_output=True, text=True, encoding='utf-8', errors='replace')
         try: xm = json.loads(r.stdout[r.stdout.index('{'):])
@@ -307,6 +323,23 @@ def locked():
         ids = TP.path(main, i)
         if ids and len(ids) <= 7 and reach(ids): META['node_%d' % i] = dict(key='node_%d' % i, kind='passive', name=nname(i), ids=ids, stats=s, side='dps')
 locked()
+KEYS = []
+def keystones():
+    """keystones change how a build works, so no search by gain per point offers them. Each one within reach is measured like a notable"""
+    now = set(spec)
+    for i in sorted(TP.n):
+        if not node(i).get('isKeystone') or i in now or node(i).get('ascendancyName'): continue
+        ids = TP.path(main, i)
+        if ids and len(ids) <= 7 and reach(ids): KEYS.append(nname(i)); META['node_%d' % i] = dict(key='node_%d' % i, kind='passive', name=nname(i), ids=ids, stats=node(i).get('stats') or [], side='dps', keystone=True)
+keystones()
+def popular():
+    """the notables most top players take and you do not, where the way to them is short enough"""
+    for n, p in (TOPB.get('notables') or {}).items():
+        i = int(n)
+        if p < 45 or i in set(spec) or 'node_%d' % i in META or not node(i).get('isNotable'): continue
+        ids = TP.path(main, i)
+        if ids and len(ids) <= 7 and reach(ids): META['node_%d' % i] = dict(key='node_%d' % i, kind='passive', name=nname(i), ids=ids, stats=node(i).get('stats') or [], side='dps', top=p)
+popular()
 def leaves():
     """chains at the tree's ends, up to 4 nodes, that can go without cutting anything off"""
     out = []; deg = lambda i, gone: len([n for n in ADJ.get(i, ()) if n in main and n not in gone])
@@ -497,6 +530,178 @@ def measure(plan, out, xml=None):
     r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, 'stack_plan.py'), '--poe2', P2, '--xml', xml or XML, '--plan', pj, '--out', mj, '--tree', TREE], capture_output=True, text=True, encoding='utf-8', errors='replace', env=ENV)
     if r.returncode: sys.exit('measuring the choices failed: ' + (r.stdout[-300:] + r.stderr[-900:]))
     return load(mj)
+# ---------- what the list used to leave out: runes, jewels, Spirit buffs, the other skills, choices, quality (gaps.py) ----------
+CHECK = {}   # area -> [state, note]: found (there is a row), none (checked, nothing better), skipped (not checked). The page shows them all
+def checked(area, state, note): CHECK[area] = [state, note]
+GEMDB = gaps.gem_list(POB); SALE = load(os.path.join(KIT, 'gems_db.json'), {}) or {}; GROUPS = gaps.skill_groups(X); PRICE = lambda n: round(EMO[n] / DIVEX, 3) if EMO.get(n) is not None and DIVEX else None
+MG = next((g for g in GROUPS if g[0] == G), None); MGEM = gaps.gem(MG[2]) if MG else ''; WTYPE = next((ITEMS[s]['type'] for s in ('Weapon 1', 'Weapon 2') if s in ITEMS and ITEMS[s]['type']), '')
+WORDS = ' '.join([TEXT, WTYPE, load_.get('main_skill') or ''] + [ITEMS[s]['type'] for s in ('Weapon 1', 'Weapon 2') if s in ITEMS] + [n + ' ' + (GEMDB.get(n) or {}).get('tags', '') for g in GROUPS for n in [gaps.attr(t, 'nameSpec') for t in re.findall(r'<Gem [^>]*/>', g[2])]]).lower()
+JMODS = [m for m in gaps.jewel_mods(POB) if all(gaps.about(l, WORDS) and not gaps.DULL.search(l) for l in m['lines'])]; RUNES = gaps.runes(POB); VAL = {}
+def rune_pool(slot):
+    it = ITEMS[slot]; return [r for t in gaps.rune_types(it['type']) for r in RUNES.get(t, []) if r['level'] <= (LEVEL or 100) and (r['unique'] or it['rarity'] != 'UNIQUE') and (r['corrupted'] or not it['corrupted'])]
+RSLOTS = {s: gaps.worn_runes(ITEMS[s], [r for t in gaps.rune_types(ITEMS[s]['type']) for r in RUNES.get(t, [])]) for s in WORN if gaps.sockets(ITEMS[s])}
+def body_of(slot):   # the item as it stands in the build file, for a change to its text
+    i = next((re.search(r'itemId="(\d+)"', t)[1] for t in re.findall(r'<Slot [^>]*>', iset.group(1) if iset else X) if html.unescape((re.search(r'name="([^"]*)"', t) or ['', ''])[1]) == slot and re.search(r'itemId="(\d+)"', t)), None)
+    m = re.search(r'<Item id="%s"[^>]*>.*?</Item>' % i, X, re.S) if i else None; return m and m.group(0)
+def runed(slot, rs):
+    """the change to the build file that puts these runes in the item, everything else left as it is"""
+    b = body_of(slot); it = ITEMS[slot]; old = gaps.rune_lines(it); new = ['{enchant}{rune}' + html.escape(l, quote=False) for l in gaps.total(rs, 'lines')] + ['{enchant}{rune}Bonded: ' + html.escape(l, quote=False) for l in gaps.total(rs, 'bonded')]
+    im = re.search(r'\n\s*Implicits: (\d+)', b or ''); n = b
+    if not im: return None
+    for l in old: n = n.replace('\n' + re.search(r'\n([ \t]*)' + re.escape(l), n)[1] + l, '', 1) if re.search(r'\n([ \t]*)' + re.escape(l), n) else n
+    if '{rune}' in n: return None
+    n = re.sub(r'\s*<ModRange [^>]*/>', '', n)   # they go by line number, which this moves; every line says its own roll as well
+    return [[b, n.replace(im.group(0), re.sub(r'\d+$', str(int(im.group(1)) - len(old) + len(new)), im.group(0)) + ''.join('\n' + l for l in new), 1)]]
+def gap_round():
+    """the small questions: what one line, one rune taken out, one buff or one support is worth here"""
+    ask, seen = [], {}
+    def line(L):
+        k = tuple(gaps.mid(l) for l in L)
+        if k not in seen: seen[k] = 'v%d' % len(seen); ask.append({'key': seen[k], 'lines': list(k)})
+        return seen[k]
+    for m in JMODS: m['ask'] = line(m['lines'])
+    for s, w in RSLOTS.items():
+        if w is None: continue
+        same = {}
+        for r in rune_pool(s):   # of runes that differ only in how strong they are, the strongest
+            k = (r['local'], tuple(gaps.shape(l) for l in r['lines'])); q = same.get(k)
+            if PRICE(r['name']) is None or PRICE(r['name']) > max(.5, BUD * .15) or not all(gaps.about(l, WORDS) and not gaps.DULL.search(l) for l in r['lines']) or r['local'] and not gaps.LOCAL.search(' '.join(r['lines'])): continue
+            if q is None or sum(map(sum, map(gaps.nums, r['lines']))) > sum(map(sum, map(gaps.nums, q['lines']))): same[k] = r
+        META.setdefault('_runes', {})[s] = list(same.values())
+        for r in same.values():
+            if not r['local']: line(r['lines'])
+        c = runed(s, w)   # the same runes put back by this script: has to measure like the build itself, or the item is left alone
+        if c: ask.append({'key': 'same_' + s, 'sub': c})
+        for n in range(len(w)):
+            c = runed(s, w[:n] + w[n + 1:])
+            if c: ask.append({'key': 'ro_%s_%d' % (s, n), 'sub': c})
+        for r in same.values():
+            if r['local'] and len(w) < gaps.sockets(ITEMS[s]) or r['local'] and w:
+                c = runed(s, (w if len(w) < gaps.sockets(ITEMS[s]) else w[:-1]) + [r])
+                if c: ask.append({'key': 'rl_%s_%s' % (s, r['name']), 'sub': c})
+    lv = int(gaps.attr(MGEM, 'level') or 20); have = {gaps.attr(gaps.gem(g[2]), 'nameSpec') for g in GROUPS}
+    for n in gaps.buffs(GEMDB, SALE, have, WTYPE): ask.append({'key': 'buff_' + n, 'skill': '<Skill enabled="true" includeInFullDPS="nil" label="" mainActiveSkill="1" mainActiveSkillCalcs="1">%s</Skill>' % gaps.gem_xml(n, GEMDB[n], min(20, lv))})
+    own = [(g[0], gaps.attr(gaps.gem(g[2]), 'nameSpec'), g) for g in GROUPS if g[0] != G and 'source=' not in g[1] and 'enabled="false"' not in g[1] and (SALE.get(gaps.attr(gaps.gem(g[2]), 'nameSpec')) or {}).get('k') == 'spirit']
+    for _, n, _g in own: ask.append({'key': 'off_' + n, 'skill_off': n})
+    # a support that helps you wherever it sits: tried on one Spirit buff, the one with a socket free
+    host = min(own, key=lambda o: len(re.findall(r'<Gem ', o[2][2])), default=None)
+    if host:
+        on = re.findall(r'<Gem ', host[2][2]); names = {gaps.attr(t, 'nameSpec') for g in GROUPS for t in re.findall(r'<Gem [^>]*/>', g[2])}; C = {}
+        for c in (J('sup_g%d' % host[0]).get('candidates') or []):
+            n = c['name']; fam = c.get('gem_family') or n
+            if n in names or n not in GEMDB or c.get('is_lineage') and ((LINP.get(n) is None) or LINP[n] > max(.5, BUD * .2)): continue
+            if fam not in C or (c.get('support_tier') or 0) > (C[fam].get('support_tier') or 0): C[fam] = c
+        last = [gaps.attr(t, 'nameSpec') for t in re.findall(r'<Gem [^>]*/>', host[2][2])]
+        for c in C.values():
+            g = gaps.gem_xml(c['name'], GEMDB[c['name']], 1); ask.append({'key': 'bs_' + c['name'], 'other_gem': dict({'group': host[0]}, **({'add': g} if len(on) < 6 else {'swap': [last[-1], g]}))})
+    META['_host'] = host; META['_own'] = own
+    r = measure({'skill_group': G, 'steps': [], 'alone': ask}, 'auto_gap'); VAL['base'] = r['base']; VAL['E'] = {a['key']: a for a in ask}; VAL['seen'] = seen
+    VAL.update({q['key']: q for q in r['alone'] if 'error' not in q})
+worth = lambda k: (WD * (VAL[k].get('dps_pct') or 0) + WE * (VAL[k].get('ehp_pct') or 0)) if k in VAL else 0
+LINP = LINEAGE_
+def gap_runes():
+    for s in RSLOTS:
+        q = VAL.get('same_' + s)
+        if RSLOTS[s] and (not q or abs(q.get('dps_pct') or 0) > .1 or abs(q.get('ehp_pct') or 0) > .1): RSLOTS[s] = None
+    n = tried = 0; bad = [s for s, w in RSLOTS.items() if w is None]; empty = []
+    for s, w in RSLOTS.items():
+        if w is None: continue
+        free = gaps.sockets(ITEMS[s]) - len(w); C = []; empty += [s] * free
+        out = [(0, None)] if free else [(worth('ro_%s_%d' % (s, i)), i) for i in range(len(w)) if 'ro_%s_%d' % (s, i) in VAL]
+        if not out or ITEMS[s]['name'] in ROOTS and not free: continue
+        for r in META['_runes'][s]:
+            tried += 1
+            if r['limit'] and any(q['name'] == r['name'] for v_ in RSLOTS.values() for q in v_ or []): continue   # you can only wear one of these
+            loss, i = max(out, key=lambda t: t[0])
+            if r['local']:
+                k = 'rl_%s_%s' % (s, r['name']); v = worth(k) if k in VAL else 0; i = None if free else len(w) - 1
+            else: v = worth(VAL['seen'].get(tuple(gaps.mid(l) for l in r['lines']))) + loss
+            if v >= .8 and not (i is not None and w[i]['name'] == r['name']): C.append((v, r, i))
+        for v, r, i in sorted(C, key=lambda t: -t[0])[:2]:
+            c = runed(s, w + [r] if i is None else w[:i] + w[i + 1:] + [r])
+            if c: add('rune_%s_%s' % (s.replace(' ', '_').lower(), re.sub(r'\W+', '_', r['name'].lower())), {'slot': s, 'sub': c}, kind='rune', slot=s, name=r['name'], old='' if i is None else w[i]['name'], lines=r['lines'], lost=[] if i is None else w[i]['lines'], price=PRICE(r['name'])); n += 1
+    t = '%d runes and soul cores were tried on your %d item%s with sockets. Ones that only help while mapping, or that Path of Building cannot score, were left out.' % (tried, len(RSLOTS) - len(bad), '' if len(RSLOTS) - len(bad) == 1 else 's')
+    checked('runes', 'none' if RSLOTS else 'skipped', (t if RSLOTS else 'Nothing you wear has a rune socket in your build code.') + (' The runes in your %s could not be read, so those were not checked.' % ' and '.join(bad) if bad else ''))
+    if bad and len(bad) == len(RSLOTS): CHECK['runes'][0] = 'skipped'
+JSOCK = {int(n): i for i, n in re.findall(r'<Socket [^>]*itemId="(\d+)"[^>]*nodeId="(\d+)"', X)}
+def gap_jewels():
+    best = gaps.best_jewel(JMODS, lambda m: worth(m['ask'])); mine = [i for i in main if node(i).get('isJewelSocket')]; full = {n for n, i in JSOCK.items() if i != '0'}
+    if not best or best[0] < .8: checked('jewels', 'none', '%d jewel mods were tried. No rare jewel would add 1%% or more.' % len(JMODS)); return
+    text = gaps.jewel_text(best[1], best[2]); L = [gaps.mid(l) for m in best[2] for l in m['lines']]; base = dict(kind='jewel', name='%s jewel' % best[1], base=best[1], lines=L)
+    for n in [i for i in mine if i not in full][:1]: add('jewel_%d' % n, {'jewel': {'node': n, 'text': text}, 'only': 'jewel_%d' % n}, ids=[], had='', **base)
+    for n in [i for i in mine if i in full][:3]:
+        t = bodies.get(JSOCK[n]) or ''; rar = (re.search(r'Rarity: (\w+)', t) or ['', ''])[1]; nm = html.unescape([l.strip() for l in t.split('\n') if l.strip()][1:2][0]) if len([l for l in t.split('\n') if l.strip()]) > 1 else 'your jewel'
+        if nm in ROOTS: continue
+        add('jewel_%d' % n, {'jewel': {'node': n, 'text': text}, 'only': 'jewel_%d' % n}, ids=[], had=nm, unique=rar == 'UNIQUE', **base)
+    near = sorted((p for p in (TP.path(main, i) for i in TP.n if node(i).get('isJewelSocket') and i not in set(spec) and not node(i).get('ascendancyName')) if p and len(p) <= 6 and reach(p)), key=len)[:2]
+    for p in near:
+        k = 'jewel_%d' % p[-1]; e = {'jewel': {'node': p[-1], 'text': text}, 'alloc': p, 'only': k}; META[k] = dict(base, key=k, ids=p, had='', extra=e)
+        if len(p) <= LV: steps_all.append(dict(e, key=k, points_from='levels'))
+        else: NEEDPAY.append(META[k])
+    checked('jewels', 'none', '%d jewel mods were tried, and the best four put together on a %s, in your sockets and in the nearest %d you do not have.' % (len(JMODS), best[1], len(near)))
+SHORTS = 15   # Spirit a player can still find on an amulet, a jewel or a passive
+def gap_buffs():
+    b = VAL['base']['spirit']; free = b[1] - b[0]; own = [n for _, n, _g in META['_own']]; T = sorted((k for k in VAL if k.startswith('buff_') and worth(k) >= 1), key=lambda k: -worth(k)); n = short = 0; near = []
+    for k in T[:6]:
+        name = k[5:]; cost = VAL[k]['spirit'][0] - b[0]; e = {'skill': VAL['E'][k]['skill'], 'only': 'spirit'}
+        if cost <= max(0, free): add('buff_' + re.sub(r'\W+', '_', name.lower()), e, kind='buff', name=name, old='', cost=cost); n += 1; continue
+        near.append((cost - free, name, worth(k)))
+        if cost - free <= SHORTS: add('buff_%s_soon' % re.sub(r'\W+', '_', name.lower()), e, kind='buff', name=name, old='', cost=cost, short=cost - max(0, free), flags=['short of Spirit']); n += 1
+        for o in sorted((o for o in own if o not in ROOTS and 'off_' + o in VAL and free + b[0] - VAL['off_' + o]['spirit'][0] >= cost), key=lambda o: -worth('off_' + o))[:1]:
+            if worth(k) + worth('off_' + o) >= 1: add('buff_%s_for_%s' % tuple(re.sub(r'\W+', '_', q.lower()) for q in (name, o)), dict(e, skill_off=o), kind='buff', name=name, old=o, cost=cost, flags=['blind'] if abs(worth('off_' + o)) < .3 else []); n += 1   # Path of Building sees no change without it, which mostly means it cannot score it
+    tried = sum(1 for k in VAL if k.startswith('buff_')); near.sort()
+    checked('buffs', 'none', '%d buffs were tried. You have %d of %d Spirit free.' % (tried, max(0, free), b[1]) + (' %s would add about %.0f%% but needs %d more Spirit than you have free.' % (near[0][1], near[0][2], near[0][0]) if near else ''))
+def gap_others():
+    host = META['_host']; b = VAL['base']['spirit']; free = max(0, b[1] - b[0]); T = sorted((k for k in VAL if k.startswith('bs_') and worth(k) >= .8), key=lambda k: -worth(k)); short = []
+    for k in T:
+        cost = VAL[k]['spirit'][0] - b[0]
+        if cost > free: short.append((k[3:], worth(k), cost - free)); continue
+        if sum(1 for m in META.values() if isinstance(m, dict) and m.get('kind') == 'osup') < 3: add('osup_' + re.sub(r'\W+', '_', k[3:].lower()), dict({q: v for q, v in VAL['E'][k].items() if q != 'key'}, only='osup'), kind='osup', name=k[3:], host=host[1], swap=(VAL['E'][k]['other_gem'].get('swap') or [''])[0], cost=cost, price=LINP.get(k[3:]) or 0)
+    tried = sum(1 for k in VAL if k.startswith('bs_')); rest = [gaps.attr(gaps.gem(g[2]), 'nameSpec') for g in GROUPS if 'source=' not in g[1] and g[0] != G and (not host or g[0] not in [o[0] for o in META['_own']])]
+    checked('others', 'none' if tried else 'skipped', ('%d supports were tried on your Spirit buffs for what they do for your main skill.' % tried if tried else 'You have no Spirit buff to put one on.') + (' %s would help but needs %d more Spirit.' % (short[0][0], short[0][2]) if short else '')
+            + (' The supports on %s only change that skill, so they were not tried.' % ' and '.join(rest[:3]) if rest else ''))
+def gap_choices():
+    n = 0; skip = []
+    for i, e, stats, name, old, lost in gaps.choices(TP.n, X, set(spec)):
+        if not e or e.get('set') and e['set'] != MS: skip.append(old); continue
+        if old in ROOTS or any(rx.search(' '.join(str(t).split())) for rx in FEEDS for t in lost): skip.append(old); continue
+        add('asc_%s_%s' % (i, re.sub(r'\W+', '_', name.lower())), dict(e, only='asc_%s' % i), kind='asc', name=name, old=old, stats=stats, lost=lost, ids=e.get('alloc') or [], drop=e.get('dealloc') or [], nodes=bool(e.get('alloc'))); n += 1
+    skip = list(dict.fromkeys(skip)); checked('ascendancy', 'none' if n else 'skipped', ('%d other picks were tried.' % n if n else 'Your ascendancy has no pick that can be swapped on its own. Moving its points around is not checked.') + (' Not tried, because they give you a skill, these numbers count on them, or they are for another weapon set: %s.' % ', '.join(skip[:4]) if skip else ''))
+def gap_quality():
+    low = []
+    for s in WORN:
+        it = ITEMS[s]; q = next((l for l in it['lines'] if re.match(r'Quality: \d', l)), None)
+        if not gaps.rune_types(it['type']): continue
+        if (int(gaps.nums(q)[0]) if q else 0) >= 20: continue
+        low.append(s); b = body_of(s); lv = re.search(r'\n\s*Item Level: \d+', b or '')
+        if it['corrupted'] or not b or not (q or lv): continue
+        add('quality_' + s.replace(' ', '_').lower(), {'slot': s, 'sub': [[b, b.replace(q, 'Quality: 20', 1) if q else b.replace(lv.group(0), lv.group(0) + '\nQuality: 20', 1)]]}, kind='quality', slot=s, name=it['name'], had=int(gaps.nums(q)[0]) if q else 0, weapon=s.startswith('Weapon'))
+    checked('quality', 'none', 'Your weapons and armour are at 20% quality.' if not low else 'Under 20%% quality: %s.' % ', '.join(low))
+    n = 0
+    for s in [s for s in WORN if re.match(r'Ring|Amulet', s)]:
+        for name, rep in gaps.catalysts(ITEMS[s]):
+            p = PRICE(name + ' Catalyst')
+            if p is None or p * 10 > max(1, BUD * .1): continue
+            add('cat_%s_%s' % (s.replace(' ', '_').lower(), re.sub(r'\W+', '_', name.lower())), {'slot': s, 'replace': [[html.unescape(a), b] for a, b in rep]}, kind='catalyst', slot=s, name=name, price=round(p * 10, 2)); n += 1
+    checked('catalysts', 'none', '%d catalysts were tried on your rings and amulet.' % n if n else 'Your rings and amulet have their quality already, or cannot take any.')
+    lvl, q = int(gaps.attr(MGEM, 'level') or 0), int(gaps.attr(MGEM, 'quality') or 0); low = []
+    for g in GROUPS:
+        t = gaps.gem(g[2]); nm = gaps.attr(t, 'nameSpec')
+        if 'source=' in g[1] or not nm or 'enabled="false"' in g[1]: continue
+        if int(gaps.attr(t, 'quality') or 0) < 20 or int(gaps.attr(t, 'level') or 0) < min(20, lvl): low.append('%s (level %s, %s%%)' % (nm, gaps.attr(t, 'level'), gaps.attr(t, 'quality')))
+        if int(gaps.attr(t, 'quality') or 0) < 20: add('gemq_%d' % g[0], {'sub': [[t, re.sub(r'\bquality="\d+"', 'quality="20"', t)]], 'only': 'gemq_%d' % g[0]}, kind='gemq', name=nm, had=int(gaps.attr(t, 'quality') or 0))
+    if lvl == 20 and gaps.attr(MGEM, 'corruptLevel') in ('', '0'): add('gem21', {'sub': [[MGEM, re.sub(r'\blevel="20"', 'level="21"', MGEM)]], 'only': 'gem21'}, kind='gem21', name=gaps.attr(MGEM, 'nameSpec'))
+    checked('gems', 'none', ('Below level 20 or 20% quality: ' + ', '.join(low[:4]) + '.') if low else 'All your skill gems are at full level and quality.')
+t_ = time.time()
+asked = False
+for f_ in (gap_round, gap_runes, gap_jewels, gap_buffs, gap_others, gap_choices, gap_quality):   # one that stops does not take the others with it: its area stays marked as not checked
+    if f_ in (gap_runes, gap_jewels, gap_buffs, gap_others) and not asked: continue
+    try: f_(); asked = asked or f_ is gap_round
+    except SystemExit as e: print('gaps, %s: %s' % (f_.__name__, str(e)[:300]), flush=True)
+    except Exception as e: print('gaps, %s: %s: %s' % (f_.__name__, type(e).__name__, e), flush=True)
+for k in ('_runes', '_host', '_own'): META.pop(k, None)
+timelog.log(D, 'gaps', time.time() - t_, '%d small questions' % max(0, len(VAL) - 3))
+
 Q = measure({'skill_group': G, 'steps': [], 'alone': steps_all}, 'auto1'); BASE = Q['base']; E = {s['key']: s for s in steps_all}
 RES = {r['key']: r for r in Q['alone'] if 'error' not in r}
 score = lambda r: WD * (r.get('dps_pct') or 0) + WE * (r.get('ehp_pct') or 0)
@@ -525,6 +730,7 @@ def pay(m, taken=()):
     for k in drops:
         ids = META[k]['ids']
         if need <= 0: break
+        if ST0.cuts(ST0.apply({'alloc': m['ids'], 'dealloc': gone + ids[:need]})[0]): continue   # with the ones already given up it would cut the tree
         if set(ids) & (set(m['ids']) | set(taken)) or any(set(ids) & ADJ.get(i, set()) for i in list(m['ids']) + list(taken)): continue   # never pay with what a new path hangs from
         if score(RES[k]) < -6: break
         take = ids[:need]; gone += take; need -= len(take)
@@ -532,7 +738,7 @@ def pay(m, taken=()):
 more = []
 for m in NEEDPAY:
     gone = pay(m)
-    if gone: m['drop'] = gone; more.append(dict({'key': m['key'], 'alloc': m['ids'], 'dealloc': gone}, **({'gem_swap': m['swap'], 'gem_xml': m['xml']} if m.get('swap') else {})))
+    if gone: m['drop'] = gone; more.append(dict(dict(m.get('extra') or {}, key=m['key'], alloc=m['ids'], dealloc=gone), **({'gem_swap': m['swap'], 'gem_xml': m['xml']} if m.get('swap') else {})))
 for m in SETCAND:
     if m['key'] in RES: continue
     gone = pay_set(m)
@@ -604,7 +810,7 @@ val = lambda k: score(RES[k])
 # the cheap version of a piece is only worth a row beside a better one when it still does something for it, and the tank one when it differs
 for k in list(good):
     s = META[k].get('slot', '').replace(' ', '_').lower()
-    if META[k]['kind'] == 'gear' and META[k]['tier'] == 'cheap' and s + '_best' in good and val(k) < .35 * val(s + '_best'): good.remove(k)
+    if META[k]['kind'] == 'gear' and META[k]['tier'] == 'cheap' and s + '_best' in good and (val(k) < .35 * val(s + '_best') or E[k]['replace'] == E[s + '_best']['replace']): good.remove(k)   # a mod with one or two tiers gives the same line twice
     if META[k]['kind'] == 'gear' and META[k]['tier'] == 'tank' and s + '_best' in good and (E[k]['replace'] == E[s + '_best']['replace'] or (RES[k]['ehp_pct'] or 0) < (RES[s + '_best']['ehp_pct'] or 0) + 2): good.remove(k)
 
 # ---------- caps: shares of the budget by gain ----------
@@ -618,6 +824,11 @@ for k in kinds('gem'):
     if not META[k]['old'] and len(SG.get('current_support_impacts') or []) + sum(1 for g in plan_gem if not META[g]['old']) >= 4: continue   # a fifth socket costs real money: an option, not part of the plan
     if SHAKY(k) or META[k]['price'] > left * .5 or any((META[g]['old'] and META[g]['old'] == META[k]['old']) or META[g]['name'] == META[k]['name'] for g in plan_gem) or len(plan_gem) >= 2: continue
     plan_gem.append(k); left -= META[k]['price']
+plan_gap, only_ = [], set()
+for k in kinds('buff', 'osup', 'asc', 'quality', 'gemq', 'rune', 'catalyst'):   # cheap and known: runes and quality only on items that stay
+    o_ = E[k].get('only') or META[k].get('slot')
+    if SHAKY(k) or val(k) < 1 or o_ in only_ or META[k].get('slot') in best_slot or (META[k].get('price') or 0) > left * .1 or len(plan_gap) >= 5: continue
+    only_.add(o_); plan_gap.append(k); left -= META[k].get('price') or 0
 plan_an = [k for k in kinds('anoint') if not SHAKY(k) and META[k]['price'] <= left * .2 and val(k) >= 1][:1]   # one amulet, one anoint
 if plan_an: left -= META[plan_an[0]]['price']
 picks = sorted(best_slot.values(), key=lambda k: -val(k)); tot = sum(max(1, val(k)) for k in picks if META[k]['kind'] == 'gear') or 1
@@ -667,7 +878,7 @@ if again:
     for (e, gone), q in zip(again, measure({'skill_group': G, 'steps': [], 'alone': [e for e, _ in again]}, 'auto_pay')['alone']):
         if 'error' not in q and score(q) >= max(1.5, .5 * val(e['key'])): RES[e['key']], E[e['key']], META[e['key']]['drop'] = q, e, gone
     steps, taken, paid = points()
-steps += plan_gem + plan_an + sorted([k for k in picks if BUD and val(k) >= 1][:7 + sum(1 for k in picks if META[k].get('tier') == 'new')], key=lambda k: (META[k]['kind'] != 'unique' or META[k]['cap'] > max(1, BUD * .02), -val(k)))   # a rare's cap is a guess: it must not decide the order
+steps += plan_gem + plan_gap + plan_an + sorted([k for k in picks if BUD and val(k) >= 1][:7 + sum(1 for k in picks if META[k].get('tier') == 'new')], key=lambda k: (META[k]['kind'] != 'unique' or META[k]['cap'] > max(1, BUD * .02), -val(k)))   # a rare's cap is a guess: it must not decide the order
 if FIX: steps = [k for k in steps if META[k].get('slot') not in {META[f]['slot'] for f in FIX}]; n_ = sum(1 for k in steps if META[k]['kind'] in ('passive', 'respec', 'gem', 'anoint')); steps[n_:n_] = FIX
 for u in [k for k in steps if META[k].get('with')]:   # the covering pieces come first, in place of what the plan had for those slots
     cv = META[u]['with']; at_ = {META[c]['slot'] for c in cv}
@@ -785,10 +996,47 @@ def util_row(k):
                  why=('You cannot be affected by %s anyway (%s), so %s never fires.' % (m['dead'][0], m['dead'][1], m['had']) if m.get('dead') else 'You have a charm slot with nothing in it.') + ' %s.' % m['text'],
                  tradeoff='%s. Path of Building cannot score this, so there is no gain to show.%s' % (each, '' if m.get('had') else ' If you do wear one in game, only the code is missing it.'))
     rows.append(o)
+def gap_row(o, m, r, st, brk):
+    """the rows of gaps.py's candidates"""
+    kd = m['kind']; p = m.get('price') or 0; cost_ = lambda v: '%s div' % money(v) if v >= .1 or not DIVEX else '%s Exalted Orb%s' % ('%.1f' % (v * DIVEX), '' if abs(v * DIVEX - 1) < .05 else 's'); G_ = say(r)
+    if kd == 'rune':
+        o.update(upgrade=('%s in place of %s' % (m['name'], m['old'])) if m['old'] else '%s in your empty socket' % m['name'], slot=m['slot'], cost='Cheap', cap=max(1, round(p * 1.3 + .4)), do_now=st, ladder='+ %s: %s' % (m['slot'], m['name']),
+                 detail='%s: %s. About %s.' % ('; '.join(m['lines']), G_, cost_(p)), why='Of the runes and soul cores that fit your %s, this one does the most for you here.' % m['slot'].lower(),
+                 tradeoff=('You lose %s, and the old rune is destroyed.' % '; '.join(m['lost']) if m['old'] else 'Nothing is lost: the socket is empty in your build code.') + ' If you replace the item, the rune goes with it.' + brk)
+    elif kd == 'catalyst':
+        o.update(upgrade='%s Catalysts on %s' % (m['name'], m['slot'].lower().replace('amulet', 'your amulet').replace('ring', 'ring')), slot=m['slot'], cost='Cheap', cap=max(1, round(p * 1.3 + .4)), do_now=st, ladder='+ %s: %s Catalysts' % (m['slot'], m['name']),
+                 detail='20%% quality of this kind: %s. About %s for ten of them.' % (G_, cost_(p)), why='Quality on jewellery makes every mod of one kind stronger, and this kind helps you most.', tradeoff='It replaces any other quality on the item. If you replace the item, the quality goes with it.' + brk)
+    elif kd == 'quality':
+        o.update(upgrade='Bring %s to 20%% quality' % m['name'], slot=m['slot'], cost='Cheap', cap=1, do_now=st, ladder='+ %s: 20%% quality' % m['slot'], detail='It is at %d%% now. %s.' % (m['had'], G_[0].upper() + G_[1:] if not G_.startswith('{') else G_), why='Quality is the cheapest gain an item can have.', tradeoff="It takes some %s. Nothing else on the item changes." % ("Blacksmith's Whetstones" if m['weapon'] else "Armourer's Scraps"))
+    elif kd == 'jewel':
+        ids = m.get('ids') or []; dn = ', '.join(dict.fromkeys(map(nname, m.get('drop') or [])))
+        o.update(upgrade=('A %s with %s' % (m['name'], ' and '.join(m['lines'][:2]))) + (' in a new socket (%d points)' % len(ids) if ids else ' in your empty socket' if not m['had'] else ''), slot='Jewel', cost='Gear', cap=max(1, round(BUD * .06)), ladder='+ Jewel: ' + m['lines'][0],
+                 detail='Measured with %s: %s. Budget share %g div, a cap and not a price.' % (', '.join(m['lines']), G_, max(1, round(BUD * .06))), why='These are the four mods this build gains most from on one jewel.',
+                 tradeoff=('You give up %s for the way to the socket. Path of Building may not count everything those do. ' % dn if dn else 'The way to the socket uses points from levelling. ' if ids else 'It takes the place of %s. ' % m['had'] if m['had'] else '') + 'All four together are rare: two or three of them is a good buy.' + brk,
+                 links=[{'label': naming([stat(*label(l), .8) for l in m['lines'][:3]]), 'cat': 'jewel', 'stats': [stat(*label(l), .8) for l in m['lines'][:3]]}])
+    elif kd == 'buff' and m.get('short'):
+        o.update(upgrade='%s, once you have %d more Spirit' % (m['name'], m['short']), slot='Skill gems', cost='Spirit', do_now=False, ladder='+ ' + m['name'], detail='It takes %d Spirit. %s.' % (m['cost'], G_[0].upper() + G_[1:] if not G_.startswith('{') else G_),
+                 why='It is the buff you gain most from, and you are only %d Spirit short.' % m['short'], tradeoff='You cannot use it yet. Spirit can roll on amulets, and some passives and runes give it. Read the gem: some buffs only work under a condition.')
+    elif kd == 'buff':
+        o.update(upgrade='%s%s' % (m['name'], ' in place of %s' % m['old'] if m['old'] else ''), slot='Skill gems', cost='Spirit', do_now=st, ladder='+ ' + m['name'], detail='It takes %d Spirit. %s.' % (m['cost'], G_[0].upper() + G_[1:] if not G_.startswith('{') else G_),
+                 why='You have the Spirit for it.' if not m['old'] else 'It does more for you than %s for the Spirit it takes.' % m['old'], tradeoff=(('Path of Building shows no change without %s, which mostly means it cannot score what it does. Read both before you swap.' if 'blind' in (m.get('flags') or []) else 'You lose %s, and Path of Building may not count everything it does.') % m['old'] if m['old'] else 'It uses Spirit you could want for something else.') + ' Read the gem: some buffs only work under a condition.' + brk)
+    elif kd == 'osup':
+        o.update(upgrade='%s on %s' % (m['name'], m['host']), slot='Skill gems', cost='Spirit' if not p else 'Gear', do_now=st and not p, ladder='+ ' + m['name'], detail='It works for you whichever skill it sits on%s. %s.%s' % (' and takes %d Spirit' % m['cost'] if m['cost'] > 0 else '', G_[0].upper() + G_[1:] if not G_.startswith('{') else G_, ' About %s.' % cost_(p) if p else ''),
+                 why='%s has a socket free.' % m['host'] if not m['swap'] else 'It does more for you than %s there.' % m['swap'], tradeoff=('You lose %s on %s. ' % (m['swap'], m['host']) if m['swap'] else '') + 'It needs the Spirit and a support socket on that gem.' + brk)
+        if p: o['cap'] = max(1, round(p * 1.3 + .4))
+    elif kd == 'asc':
+        o.update(upgrade='%s in place of %s' % (m['name'], m['old']), slot='Passives', cost='Points' if m['nodes'] else 'Free', do_now=st, ladder='+ ' + m['name'], detail='%s. %s.' % ('; '.join(' '.join(str(s).split()) for s in m['stats']).rstrip('.'), G_[0].upper() + G_[1:] if not G_.startswith('{') else G_),
+                 why='It is a pick of your ascendancy you can change, and this one measures better.', tradeoff='You lose: %s. Path of Building may not count everything either of them does, so read both first.' % '; '.join(' '.join(str(s).split()) for s in m['lost'])[:260])
+    elif kd == 'gemq':
+        o.update(upgrade='%s to 20%% quality' % m['name'], slot='Skill gems', cost='Cheap', cap=1, do_now=st, ladder='+ %s quality' % m['name'], detail='It is at %d%% now. %s.' % (m['had'], G_[0].upper() + G_[1:] if not G_.startswith('{') else G_), why="Gem quality is a small, lasting gain.", tradeoff="It takes Gemcutter's Prisms.")
+    elif kd == 'gem21':
+        o.update(upgrade='A level 21 %s' % m['name'], slot='Skill gems', cost='Gear', cap=max(1, round(BUD * .06)), ladder='+ Level 21 ' + m['name'], detail='%s. Budget share %g div, a cap and not a price.' % (G_[0].upper() + G_[1:] if not G_.startswith('{') else G_, max(1, round(BUD * .06))), why='Level 20 is as far as a gem goes by itself. A corrupted one can be level 21.',
+                 tradeoff='Buy one that is already level 21. Corrupting your own can just as well lower it.')
 rows = []; main_skill = load_.get('main_skill') or 'Your main skill'
 def row(k):
     m, st = META[k], k in ST; r = ST.get(k) or RES[k]; o = {'key': k, 'fits': fits(r), 'do_now': False}; br = r.get('breaks') or []
-    brk = (' On its own it leaves you short of %s, so cover that first.' % need(br)) if br else ''
+    lack = ['%d %s' % (r['attrs'][b][1] - r['attrs'][b][0], need([b])) for b in br if b in (r.get('attrs') or {})]
+    brk = (' On its own it leaves you short of %s, so cover that first.' % need(br)) if br and not lack else (' On its own it leaves you %s short%s, so find that first.' % (' and '.join(lack), '' if len(lack) == len(br) else ', and under a resistance cap')) if br else ''
     if m['kind'] in ('passive', 'respec'):
         n = len(m['ids']); dr = m.get('drop') or []; lost = ''.join(' %s: %s.' % (nname(i), '; '.join(node(i).get('stats') or [])[:160].rstrip('.')) for i in dr if node(i).get('isNotable')); dn = ', '.join(dict.fromkeys(map(nname, dr)))
         o.update(upgrade='%s (%d point%s)' % (m['name'], n, '' if n == 1 else 's') if m['kind'] == 'passive' else 'Respec into ' + m['name'], slot='Passives', cost='Points', do_now=st, ladder='+ ' + m['name'],
@@ -802,6 +1050,7 @@ def row(k):
                           '%s is used in weapon set %d, so this only has to be there.%s' % (main_skill, w, ' What it gives up on the main tree opens points in your other weapon sets.' if any(i in ST0.core for i in dr) else '')),
                      tradeoff=(o['tradeoff'] + ' ' if dr else '') + 'It only works while weapon set %d is out.' % w + (' %s can also be used from weapon set %s, where these are not active.' % (main_skill, ' and '.join(map(str, also))) if also else ''))
         if m.get('needs') or m.get('temp') or m.get('swap') or (RES.get(k) or {}).get('shocked') or treepath.lines_for(m.get('stats'), TEXT) != [l for s in m.get('stats') or [] for l in str(s).split('\n')]: locked_words(o, m, r)
+    elif m['kind'] in ('rune', 'catalyst', 'quality', 'jewel', 'buff', 'osup', 'asc', 'gemq', 'gem21'): gap_row(o, m, r, st, brk)
     elif m['kind'] == 'gem' and not m['old']:
         before = [g for g in steps if META[g]['kind'] == 'gem' and not META[g]['old']]; n = 1 + len(SG.get('current_support_impacts') or []) + (before.index(k) if k in before else 0); orb = {3: 'a Lesser Jeweller\'s Orb', 4: 'a Greater Jeweller\'s Orb', 5: 'a Perfect Jeweller\'s Orb'}.get(n)
         o.update(upgrade='Add ' + m['name'], slot=load_.get('main_skill') or 'Main skill', cost='Free' if n < 5 else 'Gear', do_now=st and n < 4, ladder='+ ' + m['name'], detail=say(r) + '.',
@@ -840,7 +1089,9 @@ def row(k):
                  why={'best': 'It swaps the line%s that help%s you least on this piece for what helps you most.' % (('s', '') if len(P) > 1 else ('', 's')), 'cheap': 'Most of the idea at an easier roll, for less.', 'tank': 'The most survival this slot can add.', 'fix': 'Your %s resistance is %d%% under the cap, which makes every hit of it hurt more. This closes the gap.' % (m.get('el'), 75 - BASE['res'].get(m.get('el'), 75)), 'cover': 'It covers the resistance you lose with %s, which comes next.' % (META[m['cover']]['name'] if m.get('cover') else '')}[m['tier']] + rarer(P),
                  tradeoff='You lose: %s.' % '; '.join(short(p['old']) for p in P) + ' Keep your other good lines, above all the resistances.' + brk,
                  links=[{'label': naming(stats), 'cat': cat(m['slot']), 'stats': stats}] if cat(m['slot']) else [])
+    if brk and not m.get('short') and brk.strip() not in (o.get('tradeoff') or ''): o['tradeoff'] = ((o.get('tradeoff') or '') + brk).strip()   # whatever kind of row it is, what it leaves you short of is said
     rows.append(o)
+GAPK = ('rune', 'catalyst', 'quality', 'jewel', 'buff', 'osup', 'asc', 'gemq', 'gem21')
 for k in steps: row(k)
 rest = sorted((k for k in good if k not in steps), key=lambda k: -val(k)); per = {}; sides = {}; told = {META[k]['name'] for k in steps if META[k]['kind'] == 'passive'}
 for k in rest:
@@ -849,8 +1100,10 @@ for k in rest:
         s_ = 'ehp' if (RES[k].get('ehp_pct') or 0) > (RES[k].get('dps_pct') or 0) else 'dps'   # enough of each kind for the DPS, Balanced and EHP lists on the page
         if sides.get(s_, 0) >= 4: continue
         told.add(META[k]['name']); sides[s_] = sides.get(s_, 0) + 1; row(k); continue
-    g = META[k].get('slot') or META[k]['kind']
-    if per.get(g, 0) >= (3 if META[k]['kind'] in ('gem', 'respec') else 2) or sum(1 for o in rows if META[o['key']]['kind'] != 'passive') >= 17 - len(UTIL): continue
+    gap_ = META[k]['kind'] in ('rune', 'catalyst', 'quality', 'jewel', 'buff', 'osup', 'asc', 'gemq', 'gem21')
+    g = META[k]['kind'] if gap_ else META[k].get('slot') or META[k]['kind']
+    if gap_ and (per.get(g, 0) >= (1 if META[k]['kind'] == 'jewel' else 3) or META[k]['kind'] == 'rune' and any(META[o['key']]['kind'] == 'rune' and META[o['key']]['slot'] == META[k]['slot'] for o in rows)): continue
+    if not gap_ and (per.get(g, 0) >= (3 if META[k]['kind'] in ('gem', 'respec') else 2) or sum(1 for o in rows if META[o['key']]['kind'] not in GAPK + ('passive',)) >= 17 - len(UTIL)): continue
     if META[k]['kind'] == 'gem' and (RES[k].get('dps_pct') or 0) > 60: continue   # nothing honest gains that much from one socket
     per[g] = per.get(g, 0) + 1; row(k)
 for k in UTIL: util_row(k)
@@ -952,6 +1205,77 @@ for g, nm in CI.get('groups') or []:
     n = at.get('gem') if g == G else None
     cov.append({'area': 'Skills', 'slot': nm, 'item': nm, 'verdict': 'Upgrade' if n and rows[n - 1]['key'] in ST else 'Option' if n else 'Keep', 'note': 'See the upgrade list.' if n else ('No support swap measured 1% or more.' if g == G else 'Only the main skill\'s supports were measured.'), 'rank': n})
 
+# ---------- the checklist: every area of gaps.AREAS, with what was found, or that it was not checked ----------
+def fill_checks():
+    KD = {'gear': ('gear',), 'uniques': ('unique',), 'runes': ('rune',), 'quality': ('quality',), 'catalysts': ('catalyst',), 'anoint': ('anoint',), 'jewels': ('jewel',), 'supports': ('gem',), 'others': ('osup',), 'buffs': ('buff',), 'gems': ('gemq', 'gem21'), 'ascendancy': ('asc',)}
+    tried = lambda *t: sum(1 for k in META if isinstance(META[k], dict) and META[k].get('kind') in t); on = lambda f: [i for i, o in enumerate(rows, 1) if f(META[o['key']], o)]
+    checked('gear', 'none' if GS.get('items') else 'skipped', 'Every mod on your rare gear was weighed against what else could roll there.' if GS.get('items') else 'Path of Building gave no scores for your gear.')
+    nu = sum(len((load(f) or {}).get('ranked') or []) for f in glob.glob(os.path.join(M, 'u_*.json'))); checked('uniques', 'none' if nu else 'skipped', '%d uniques were tried in your slots. Ones over 60%% of your budget are left out.' % nu if nu else 'No unique could be tried.')
+    checked('anoint', 'none' if RAW else 'skipped', 'Every notable was tried as an anoint.' if RAW and ITEMS.get('Amulet') else 'There is no amulet in your build code.')
+    if not ITEMS.get('Amulet'): CHECK['anoint'][0] = 'skipped'
+    ns = len(SG.get('candidates') or []); checked('supports', 'none' if ns else 'skipped', '%d supports that fit %s were compared.' % (ns, main_skill) if ns else 'No supports were compared.')
+    nl = len(J('lineage').get('picks') or []); checked('lineage', 'none' if BUD else 'skipped', 'Lineage supports were priced and compared, up to 60% of your budget.' if BUD else 'They need a budget: say how many divines you have.')
+    checked('passives', 'none' if PN else 'skipped', 'The best of the whole tree for damage and for EHP were measured, with what pays for them.')
+    checked('locked', 'none', 'Passives that open once others are taken were worked out as well.'); checked('keystones', 'none', ('In reach and measured: %s.' % ', '.join(KEYS[:6])) if KEYS else 'No keystone you do not have is within 7 points.')
+    checked('sets', 'none' if SETNUMS else 'none', 'The passives of each weapon set were weighed, and open points looked for.' if SETNUMS else 'You use no weapon set passives.')
+    c_ = [c for c in cov if c['area'] == 'Charms and flasks']; ch_, fl_ = (any(c['slot'].startswith(w) for c in c_) for w in ('Charm', 'Flask'))
+    checked('charms', 'none' if ch_ else 'skipped', 'Each charm was checked for whether it can fire and what it gives.' if ch_ else 'There is no charm in your build code, so there was nothing to judge.'); checked('flasks', 'none' if fl_ else 'skipped', 'Only the flask base is checked. Path of Building does not count what flasks recover.' if fl_ else 'There is no flask in your build code, so there was nothing to judge.')
+    checked('conditions', 'none' if COND or os.path.exists((H.get('conditions') or {}).get('file') or '') else 'skipped', 'What your build keeps up by itself in a boss fight is counted: %s.' % (', '.join(c['label'].replace('Do you use ', '').replace('Is the enemy ', '').rstrip('?') for c in COND if c.get('state') == 'on') or 'nothing right now') if COND else 'Your build has no charges, Rage or other conditions to keep up.' if os.path.exists((H.get('conditions') or {}).get('file') or '') else 'The conditions of your build could not be read.')
+    sw = [s for s in ITEMS if s.startswith('Weapon') and s not in WORN]; em = [s for s in sw if gaps.sockets(ITEMS[s]) and not gaps.rune_lines(ITEMS[s])]
+    checked('swap', 'skipped' if sw else 'none', ('%s: Path of Building measures one weapon set at a time, so these were not judged.' % ', '.join(ITEMS[s]['name'] for s in sw) + (' %s an empty rune socket.' % ('One of them has' if len(em) == 1 else '%d of them have' % len(em)) if em else '')) if sw else 'You use one set of weapons.')
+    checked('unique_jewels', 'skipped', 'What they do depends on where they sit or on random mods, so they are not measured.'); checked('corruption', 'skipped', 'A Vaal Orb is a gamble, so the app does not suggest one.')
+    checked('body', 'skipped', 'Arms and legs from the Temple are counted, but no others are tried.'); checked('skills', 'skipped', 'The app improves the skills you use. It does not suggest other ones.')
+    for a_, t in KD.items():
+        hit = on(lambda m, o: m['kind'] in t)
+        if hit: CHECK.setdefault(a_, ['', ''])[0] = 'found'; CHECK[a_].append(hit)
+    for a_, f in (('passives', lambda m, o: m['kind'] in ('passive', 'respec') and not m.get('set') and not m.get('keystone') and not str(m['key']).startswith('lock_')), ('locked', lambda m, o: str(m['key']).startswith('lock_')), ('keystones', lambda m, o: bool(m.get('keystone'))), ('sets', lambda m, o: m['kind'] == 'passive' and bool(m.get('set'))),
+                  ('lineage', lambda m, o: bool(m.get('lineage'))), ('charms', lambda m, o: m['kind'] == 'util' and str(m.get('slot')).startswith('Charm')), ('flasks', lambda m, o: m['kind'] == 'util' and str(m.get('slot')).startswith('Flask'))):
+        hit = on(f)
+        if hit: CHECK[a_][0] = 'found'; CHECK[a_].append(hit)
+fill_checks()
+def gem_text(n):   # what a skill does, in its own first sentence
+    t = ' '.join(treepath.skill_text(n).replace('\\n', ' ').split()); one = re.split(r'(?<=[a-z)])\. ', t)[0].rstrip('.'); return one + '.' if 10 < len(one) <= 170 else ''
+def top_check():
+    """what most top players of this ascendancy and skill use and this build does not, with what the analysis said about it"""
+    asc_, d = ASCN, TOPB
+    if not d: checked('top', 'skipped', 'There are no figures yet for %s with %s.' % (asc_ or 'this class', load_.get('main_skill') or 'this skill')); return None
+    names = {gaps.attr(t, 'nameSpec') for g in GROUPS for t in re.findall(r'<Gem [^>]*/>', g[2])}; worn = {it['name'] for it in ITEMS.values()} | {html.unescape([l.strip() for l in b.split('\n') if l.strip()][1]) for b in bodies.values() if len([l for l in b.split('\n') if l.strip()]) > 1}
+    have = names | worn | {nname(i) for i in spec} | {html.unescape(m) for m in re.findall(r'Allocates ([^\n<{]+)', X)}
+    for i in spec:   # a pick with options goes by the option's name
+        o_ = re.search(r'<VariantOverride [^>]*effectId="(\d+)"[^>]*nodeId="%d"' % i, X); have |= {p.get('name') for p in node(i).get('options') or [] if o_ and str(p.get('effectId')) == o_[1]}
+    said = lambda n: next((i for i, o in enumerate(rows, 1) if n.lower() in (o['upgrade'] + ' ' + o.get('ladder', '')).lower()), None); sg = {c['name']: c for c in SG.get('candidates') or []}; out = []
+    def got(q): t_ = ['%+.1f%% %s' % (q.get(w) or 0, l) for w, l in (('dps_pct', 'boss DPS'), ('ehp_pct', 'EHP')) if abs(q.get(w) or 0) >= .1]; return ' and '.join(t_) or 'no change Path of Building can see'
+    def tell(kind, n, pct, note=''): out.append({'kind': kind, 'name': n, 'pct': pct, 'rank': said(n), 'note': note})
+    for n, p in (d.get('supports') or {}).items():
+        if p >= 40 and n not in names:
+            c = sg.get(n); g_ = RES.get('gem_' + re.sub(r'\W+', '_', n.lower())) or RES.get('lin_' + re.sub(r'\W+', '_', n.lower())); tell('Support on ' + main_skill, n, p, 'Measured here: %s in place of %s.' % (got(g_), META[g_['key']].get('old') or 'nothing') if g_ else 'Compared here: it came out weaker than what you have.' if c else 'Path of Building does not offer it for this skill, so it was not measured.')
+    for sec, kind, lim in (('skills', 'Skill', 40), ('spirit', 'Spirit buff', 40), ('other_supports', 'Support on another skill', 60)):
+        for n, p in (d.get(sec) or {}).items():
+            if p < lim or n in names or n in have: continue
+            v = VAL.get('buff_' + n) or VAL.get('bs_' + n); tell(kind, n, p, 'Tried here: %s.' % got(v) if v else (gem_text(n) + ' The app cannot measure what it does for you.').strip() if kind != 'Support on another skill' else 'It only changes the skill it sits on, so it was not measured.')
+    for sl, L in (d.get('uniques') or {}).items():
+        for n, p in L.items():
+            pr = (UP.get(n) or {}).get('div')
+            if p >= 25 and n not in worn: k = next((k for k in RES if META[k]['kind'] == 'unique' and META[k]['name'] == n), None); tell('Unique ' + sl.lower(), n, p, ('Measured here: %s. ' % got(RES[k]) if k else 'Not measured. ' if sl in ('Jewel', 'Charm', 'Flask', 'Weapon') else 'Over what one item may cost of your budget, so it was not tried. ' if pr is not None and pr > BUD * .6 else 'Tried, and not among the best here. ') + ('About %s div.' % money(pr) if pr is not None else ''))
+    if (d.get('rare') or {}).get('Jewel', 0) >= 50 and not any('RARE' in (bodies.get(i) or '') for i in JSOCK.values()): out.append({'kind': 'Jewel', 'name': 'A rare jewel', 'pct': d['rare']['Jewel'], 'rank': next((i for i, o in enumerate(rows, 1) if META[o['key']]['kind'] == 'jewel'), None), 'note': CHECK.get('jewels', ['', ''])[1]})
+    for sec, kind, lim in (('ascendancy', 'Ascendancy pick', 50), ('keystones', 'Keystone', 40), ('notables', 'Passive', 65)):
+        for n, p in (d.get(sec) or {}).items():
+            i_ = int(n) if sec == 'notables' else None; nm = nname(i_) if i_ else n
+            if p < lim or (i_ in set(spec) if i_ else n in have) or nm in have: continue
+            k = next((k for k in RES if META[k].get('name') == nm and META[k]['kind'] in ('passive', 'asc')), None); tell(kind, nm, p, 'Measured here: %s.' % got(RES[k]) if k else 'It is more than 7 points away from your tree.' if sec == 'notables' else 'It was not measured.')
+    an = sorted((d.get('anoints') or {}).items(), key=lambda t: -t[1])[:1]; mine = next((m[1].strip() for l in (ITEMS.get('Amulet') or {}).get('lines', []) for m in [re.search(r'Allocates ([^{}<]+)$', html.unescape(l))] if m), None)
+    for n, p in an:
+        if n != mine and n not in have and p >= 25: k = next((k for k in RES if META[k]['kind'] == 'anoint' and META[k]['name'] == n), None); tell('Anoint', n, p, ('Yours is %s, on %s%% of them.' % (mine, d['anoints'].get(mine, 'under 5')) if mine else 'You have no anoint.') + (' Measured here: %s.' % got(RES[k]) if k else ''))
+    for t in out:   # popular and worth nothing in Path of Building: that is a hint about Path of Building, not about the pick
+        if not t['rank'] and 'no change Path of Building can see' in t['note']: t['note'] += ' It most likely cannot score this one, so read it yourself.'
+    out.sort(key=lambda t: -t['pct']); miss = [t for t in out if not t['rank']]
+    checked('top', 'found' if out else 'none', 'Compared with %s characters of level %s and up on poe.ninja, %s.' % (format(d['n'], ','), d['min_level'], d['at']) + (' %d thing%s most of them use %s not on your build.' % (len(out), '' if len(out) == 1 else 's', 'is' if len(out) == 1 else 'are') if out else ' You use everything most of them do.'))
+    return {'n': d['n'], 'at': d['at'], 'min_level': d['min_level'], 'url': d['url'], 'list': out, 'unsaid': len(miss)}
+TOP_ = None
+try: TOP_ = top_check()
+except Exception as e: print('top players: %s: %s' % (type(e).__name__, e), flush=True)
+CHECKED = [dict({'id': a_, 'area': t_, 'state': (CHECK.get(a_) or ['skipped'])[0], 'note': (CHECK.get(a_) or ['', 'The app has no check for this yet, or it stopped early.'])[1]}, **({'ranks': CHECK[a_][2]} if a_ in CHECK and len(CHECK[a_]) > 2 else {})) for a_, t_ in gaps.AREAS]
+
 # ---------- the words ----------
 risks = [x for x in HC.get('rip_risks') or [] if x['severity'] in ('critical', 'high') and not re.search(r'Item Rarity|Charm Slots|Bonded|Sekhemas|Unmodeled|Unmet Attribute|One-Shot', x['title'])]
 prev = (R.get('previous') or {}).get('sus'); main_skill = load_.get('main_skill') or 'Your main skill'
@@ -978,11 +1302,11 @@ if q: find.append('Path of Building could not read %d quest choice%s in your cod
 dr = H.get('dropped') or {}
 if dr.get('dropped') and not dr.get('added') and dr.get('note'): find.append('Path of Building drops %d of your passives when it loads the code, so the real numbers are a little higher.' % len(dr.get('dropped') or []))
 find += SETSAY
-find.append('The app chose these by measuring them. It does not know how you play or what top players take, so read the trade-offs. Claude can review the result if you want a second opinion.')
+find.append('The app chose these by measuring them. It does not know how you play%s, so read the trade-offs. Claude can review the result if you want a second opinion.' % ('' if TOP_ else ' or what top players take'))
 for o in rows:   # plans.py: what has to be in a plan with it, and what is no part of one (charms and flasks PoB cannot score)
     if META[o['key']].get('with'): o['needs'] = META[o['key']]['with']
     if META[o['key']]['kind'] == 'util' or SHAKY(o['key']) and not META[o['key']].get('with'): o['plans'] = False
-PLAN = {'skill_group': G, 'by': 'app', 'budget': BUD, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'notes': {},
+PLAN = {'skill_group': G, 'by': 'app', 'budget': BUD, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'notes': {},
         'text': {'headline': head, 'summary': summ, 'findings': find}, 'basis_extra': 'Chosen by the app\'s own rules, without Claude: %d changes were measured and the ones that gained are listed.' % len(RES)}
 if isinstance(dr.get('in_code'), int): PLAN['points'] = {'in_code': dr['in_code'], 'dropped': [n.get('name') for n in dr.get('dropped') or []]}
 pf = os.path.join(D, 'plan.json'); json.dump(PLAN, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

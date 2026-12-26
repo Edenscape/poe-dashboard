@@ -27,3 +27,16 @@ How to use it:
   (0% adoption) was worth 9.6% of sustainable DPS.
 - A node many top builds take while PoB scores it at zero is a sign that PoB does not model its condition (Reprisal
   and the Parried debuff, Heightened Charges and Frenzy Charges): keep it and say why.
+
+## The app's own copy: `local/data/top_builds.json`
+The analysis compares every build with this file (`top_check()` in `autoplan.py`) and tries what most top players use.
+One entry per `Ascendancy|Main skill`; a build with no entry is told there are no figures yet, never that it matches.
+To add or refresh one, open the builds page above with `&min-level=96` and read the shares poe.ninja shows for
+ascendancy picks, keystones, unique and rare items per slot, skills, supports, Spirit buffs and anoints. `notables` come
+from the script above (percent of the codes read). Set `n`, `at` (the day it was read), `min_level` and `url`, and keep
+names exactly as Path of Building spells them. Read it again after a league patch or every few weeks.
+
+## Known answers
+`local/tools/test_auto.py` runs the whole analysis on a request and, when the file has `expect`, fails if an answer is
+missing (`test_rage.json`, `test_shock.json`). **Every time a player says something was missed, add it there first**,
+see the test fail, then fix it. Strip character names, unique item ids and notes from the code before committing it.

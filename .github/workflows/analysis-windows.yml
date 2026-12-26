@@ -7,7 +7,7 @@ permissions:
 jobs:
   measure:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,6 +21,8 @@ jobs:
       - run: python -X utf8 local/tools/test_ahead.py ./dash.exe
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_minion.json
+      - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_rage.json   # known answers: every miss a player found is a line in there
+      - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_shock.json
       - name: Disk used
         if: always()
         shell: pwsh

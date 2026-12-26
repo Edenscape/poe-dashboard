@@ -1,0 +1,165 @@
+{
+ "about": "What high-level players of one ascendancy and main skill use, read from poe.ninja's builds page. Percent of characters. The analysis compares a build with it (autoplan.py, top_check). Refresh with analysis/references/top-trees.md.",
+ "builds": {
+  "Master at Arms|Eviscerate": {
+   "league": "Conquerors of Wraeclast",
+   "at": "2026-12-26",
+   "n": 12384,
+   "min_level": 96,
+   "url": "https://poe.ninja/poe2/builds/conquerorsofwraeclast?class=Master+at+Arms&skills=Eviscerate&min-level=96",
+   "uniques": {
+    "Weapon": {
+     "Greentusk": 98,
+     "Benevolence": 20,
+     "Amor Mandragora": 12,
+     "Shyaba": 12
+    },
+    "Helmet": {
+     "Constricting Command": 25,
+     "Blood Price": 18,
+     "Decree of Acuity": 9
+    },
+    "Body Armour": {
+     "Morior Invictus": 30,
+     "Pragmatism": 19,
+     "The Fallen Formation": 5
+    },
+    "Belt": {
+     "Mageblood": 33,
+     "Headhunter": 23,
+     "Ryslatha's Coil": 8
+    },
+    "Boots": {
+     "Atziri's Step": 3
+    },
+    "Gloves": {
+     "Atziri's Acuity": 1
+    },
+    "Jewel": {
+     "Heart of the Well": 72,
+     "Pale Sovereign's Demand": 56,
+     "From Nothing": 9,
+     "Megalomaniac": 7,
+     "Prism of Belief": 6
+    },
+    "Charm": {
+     "For Utopia": 39,
+     "Nascent Hope": 26,
+     "The Fall of the Axe": 22,
+     "Rite of Passage": 18,
+     "Beira's Anguish": 15,
+     "Arakaali's Gift": 15,
+     "Sanguis Heroum": 14
+    },
+    "Flask": {
+     "Cradle of Blood": 33,
+     "Uhtred's Chalice": 23
+    }
+   },
+   "rare": {
+    "Jewel": 72,
+    "Ring": 100,
+    "Boots": 96,
+    "Gloves": 98,
+    "Amulet": 88,
+    "Helmet": 46,
+    "Body Armour": 42,
+    "Belt": 32
+   },
+   "skills": {
+    "Engage": 97,
+    "Sandblast": 91,
+    "Infernal Cry": 46,
+    "Sword Slash": 35,
+    "Whispers of the Damned": 33,
+    "Shock and Awe": 29,
+    "Rending Dash": 25,
+    "Sand of the Dunes": 21,
+    "Slicing Winds": 21
+   },
+   "supports": {
+    "Close Combat II": 86,
+    "Atalui's Bloodletting": 78,
+    "Momentum": 67,
+    "Heft": 52,
+    "Heightened Charges": 44,
+    "Rageforged II": 38,
+    "Vampirism": 35,
+    "Medved's Felling": 19,
+    "Heavy Swing": 16,
+    "Silas' Hunger": 12,
+    "Brutality II": 12
+   },
+   "other_supports": {
+    "Prolonged Duration II": 96,
+    "Rapid Attacks II": 96,
+    "Magnified Area II": 96,
+    "Eroding Sands": 87,
+    "Rage III": 85,
+    "Ancestral Advantage": 83,
+    "Ancestral Call II": 83
+   },
+   "spirit": {
+    "Blood of the Arena": 83,
+    "Scavenged Plating": 67,
+    "Berserk": 64,
+    "War Banner": 48,
+    "Herald of Ash": 36,
+    "Wind Dancer": 29,
+    "Herald of Blood": 23,
+    "Cast on Block": 14,
+    "Charge Regulation": 13,
+    "Summon Squire": 11
+   },
+   "ascendancy": {
+    "Manifold Master": 100,
+    "Formative Years": 100,
+    "Traditions of Combat": 100,
+    "Defensive Styles": 100,
+    "Abundance": 97,
+    "Pit Fighter": 83,
+    "Karui Artefacts": 62,
+    "Vaal Artefacts": 38,
+    "Slumborn Cunning": 17
+   },
+   "keystones": {
+    "Giant's Blood": 98,
+    "Iron Reflexes": 28,
+    "Blood Magic": 20
+   },
+   "anoints": {
+    "Fervour": 36,
+    "Bestial Rage": 32,
+    "Honed Blade": 6
+   },
+   "notables": {
+    "37276": 97,
+    "11037": 89,
+    "44424": 84,
+    "18157": 82,
+    "25513": 76,
+    "44605": 76,
+    "42981": 74,
+    "59263": 68,
+    "47316": 66,
+    "52392": 66,
+    "32976": 63,
+    "33400": 63,
+    "17029": 61,
+    "16981": 55,
+    "20827": 55,
+    "41210": 55,
+    "47363": 55,
+    "25619": 50,
+    "27290": 50,
+    "1169": 47,
+    "24753": 47,
+    "27950": 45,
+    "44765": 45,
+    "17340": 42
+   },
+   "notables_n": 38,
+   "notables_at": "2026-12-23"
+  }
+ }
+}

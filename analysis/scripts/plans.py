@@ -32,6 +32,7 @@ def clash(a, b):
     """two changes that cannot both be made"""
     A, B = a['e'], b['e']
     if a['slot'] and a['slot'] == b['slot'] and not lines_apart(A, B): return True
+    if A.get('only') and A.get('only') == B.get('only'): return True   # two answers to one question, such as what the free Spirit goes to
     ga, gb = A.get('gem_swap') or [], B.get('gem_swap') or []
     if ga and gb and (ga[0] == gb[0] or ga[1] == gb[1]): return True
     if A.get('gem_add') and A.get('gem_add') in (B.get('gem_add'), (gb or [0, 0])[1]): return True
