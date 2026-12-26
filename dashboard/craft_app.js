@@ -54,6 +54,10 @@ window.craftMount = function (ROOT, API) {
     const c = ex / DIV() * CPD(), rc = Math.abs(ref / DIV() * CPD());
     return Math.abs(c) < 1 && Math.abs(c) >= 0.1 && rc >= 1 && Math.abs(ref) < DIV() ? c.toFixed(1) + ' c' : money(ex);
   }
+  /** What the costs on a plan are said beside: the dearer of its cost per finished item and what a finished one sells for.
+      A step that costs "9.7 ex" under a plan of "1.3 c" for an item "worth 11 c" reads "0.9 c", so nothing has to be converted. */
+  let COST_REF = null;
+  const costRef = r => r ? Math.min(Math.max((r.comb && r.comb.expected) || 0, r.win || 0), DIV() * 0.99) || null : null;
   const divTxt = d => money(d * DIV());
   /** A typed amount in divines: a bare number is divines; "5c", "5 chaos", "30ex" and "1.5 div" are read in their unit. */
   function parseAmt(t) {
@@ -459,7 +463,7 @@ window.craftMount = function (ROOT, API) {
   }
   /** One move on the page. n = its number, first = the engine's look at the very next move (its odds and what it replaces). */
   function moveHtml(m, n, first, now) {
-    const cost = m.free && !m.omens.length ? 'free' : m.cost == null ? 'no price' : money(m.cost);
+    const cost = m.free && !m.omens.length ? 'free' : m.cost == null ? 'no price' : moneyLike(m.cost, COST_REF);
     const pic = ico(m.unit || m.use, 'orb');
     return `<li class="mv${now ? ' now' : ''}${pic ? ' pic' : ''}">${pic ? `<span class="mv-i">${pic}<span class="mv-n" aria-hidden="true">${n}</span></span>` : `<span class="mv-n" aria-hidden="true">${n}</span>`}<div class="mv-b">
       ${m.when ? `<p class="mv-when">${esc(m.when)}</p>` : ''}
@@ -1239,7 +1243,7 @@ window.craftMount = function (ROOT, API) {
       // the item's mods and base come first, then the odds; the estimate only has to agree. A dear try that fails at half the price is no gamble worth naming
       const word = gambleWord(top.A0.meanCost + Math.max(0, (Sx || 0) - top.A0.left), top.A0.p), pays = top.evNet >= bar && lowClears(top.win) && (word !== 'Gamble' || top.evLo > 0), sure = pays && !long && firm && !weak && top.A0.p >= FAIR_P;
       PLAN_WORD = word; PLAN_WHY = weak || (top.A0.p < FAIR_P ? 'The odds are thin.' : 'The profit is too small to be sure of.');
-      const nums = `${pctf(top.A0.p)} chance, about ${moneyLike(top.A0.meanCost, top.comb && top.comb.expected)} a try. A finished one is worth <b class="num">${estTxt(top.win)}</b>, against ${isEst() ? estTxt(Sx) : 'about ' + money(Sx)} as it is.`;
+      const nums = `${pctf(top.A0.p)} chance, about ${moneyLike(top.A0.meanCost, costRef(top))} a try. A finished one is worth <b class="num">${estTxt(top.win)}</b>, against ${isEst() ? estTxt(Sx) : 'about ' + money(Sx)} as it is.`;
       PLAN_TOP = top; EST_EV = top.evNet; EST_CALL = sure ? 'craft' : pays ? 'maybe' : W0 >= sellMinDiv() ? 'sell' : 'vendor';
       vh = sure ? `<div class="verdict good"><h2>Craft it</h2><div>Good mods, a fair base and fair odds, and it still pays if a finished one sells for half this. ${nums}</div></div>`
         : pays && long ? `<div class="verdict warn"><h2>A long shot</h2><div>It misses about ${Math.round(100 * (1 - top.A0.p))} times in 100, and only pays if you do it many times over. ${nums}</div></div>`
@@ -1300,6 +1304,7 @@ window.craftMount = function (ROOT, API) {
     R.forEach((r, i) => { const T0 = TARGETS; if (r.targets) TARGETS = r.targets; try {
       if (i === FIRST) h += `<details class="more-routes"><summary>${R.length - FIRST} more route${R.length - FIRST === 1 ? '' : 's'}</summary>`;
       const c = r.comb, a = r.A0;
+      COST_REF = costRef(r);
       let first = null;
       try { if (r.first) first = ENG.nextStepDetail(STATE, r.first, TARGETS); } catch (e) { first = null; }
       const ev = r.evNet;
@@ -1309,7 +1314,7 @@ window.craftMount = function (ROOT, API) {
       const line = (k, v) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`;
       h += `<article class="plan${i === 0 ? ' top1' : ''}">
         <h3 class="plan-t">${i === 0 ? r.noPrice ? 'Possible, but not priced' : 'Do this' : i >= FIRST ? 'Route ' + (i + 1) : why(r)}</h3>
-        <div class="facts">${fact(pctf(a.p), 'success')}${fact(r.noPrice ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : money(c.expected), 'per finished item')}${r.noPrice ? noPriceTag(r.noPrice) : ''}${ev != null && !r.noPrice ? (est ? (w => fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}${c.withinBudget < 0.5 ? '<span class="pill warn">likely over budget</span>' : ''}</div>
+        <div class="facts">${fact(pctf(a.p), 'success')}${fact(r.noPrice ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${r.noPrice ? noPriceTag(r.noPrice) : ''}${ev != null && !r.noPrice ? (est ? (w => fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}${c.withinBudget < 0.5 ? '<span class="pill warn">likely over budget</span>' : ''}</div>
         ${i === 0 ? '<div>' : `<ol class="route" aria-label="Option ${i + 1} in short">${chips}</ol><details><summary>Steps</summary>`}
           ${r.noPrice ? `<p class="note">The costs here leave out ${r.noPrice.map(esc).join(' and ')}. Type a price under Currency prices to rank this plan with the others.</p>` : ''}${movesHtml(r, first)}${i === 0 && !res.partial ? afterHtml(a.wins) : ''}
           <div class="row"><button class="btn small${i === 0 ? ' primary' : ''} trk-start" data-i="${i}" type="button">Step by step</button><button class="btn small quiet copy-plan" data-i="${i}" type="button">Copy</button></div>
@@ -1603,7 +1608,7 @@ window.craftMount = function (ROOT, API) {
     form = `<div class="trk-form trk-pastebox"><b>Done the step? Paste the item here</b><p class="note">In the game, hover the item and press Ctrl+Alt+C, then paste it here (Ctrl+V). It is recorded straight away and the next steps update.</p><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step" placeholder="Paste the item"></textarea><div class="row"><button class="btn small" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + form;
     const M = planMoves(r.p, STATE, r.omens, r.used), mi = nowAt(M, nx), mv = Object.assign({ gets: '' }, mi >= 0 ? M[mi] : { use: nx.op, free: nx.op === PoE2Craft.REVEAL_OP }, nx.omens.includes(PoE2Craft.DBL_OMEN) ? { tip: null } : {}, { omens: nx.omens.map(n => omenLine(n)), cost: nx.cost, share: 1, when: '' });
     const after = mi >= 0 ? M[mi + 1] : null;
-    box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${after ? `<p class="note">After that: ${after.when ? esc(after.when.charAt(0).toLowerCase() + after.when.slice(1)) + ', ' : ''}<b>${esc(after.use)}</b>${after.on ? ' ' + esc(after.on) : ''}.</p>` : ''}
+    COST_REF = costRef(r); box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${after ? `<p class="note">After that: ${after.when ? esc(after.when.charAt(0).toLowerCase() + after.when.slice(1)) + ', ' : ''}<b>${esc(after.use)}</b>${after.on ? ' ' + esc(after.on) : ''}.</p>` : ''}
       ${goalHtml(nx, !!mv.good)}
       <div class="trk-call ${call.cls}"><h3>${call.h}</h3><p>${call.p}${TRK.spent ? ` You have spent ${money(TRK.spent)} so far; that is gone either way, so it does not count in this call.` : ''}</p></div>${form}${log}`;
     if (nx.victimIdx != null && $('#trk-rem')) $('#trk-rem').value = String(nx.victimIdx);

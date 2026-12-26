@@ -436,7 +436,7 @@ body, .pg, .cr, .nj-portal { font-family: Archivo, "Helvetica Neue", Helvetica, 
 @media (max-width: 640px) {
   .tm-bar { gap: 10px; } .tm-plans { display: flex; width: 100%; } .tm-plans .tm-btn { flex: 1 1 auto; min-height: 40px; padding: 8px 6px; } .tm-find { order: 2; font-size: var(--fs-16, 16px); } .tm-sets { order: 3; width: calc(100% + 32px); margin: 0 -16px; padding: 0 16px; overflow-x: auto; scrollbar-width: none; } .tm-set { min-height: 40px; }
   .tm-stage { margin-inline: -16px; } .pg.pg .tm-box { border-radius: 0; } .tm-mini { display: none; } .tm-zoom { top: 12px; bottom: auto; display: flex; } #tm-in, #tm-out { display: none; } /* pinch does it */ .tm-tip.tm-dock { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-width: none; }
-  body:has(#view-char.tree-on) .nj-askdock.nj-portal:not(.open) .nj-askfab { width: 3.25rem; padding: 0; justify-content: center; gap: 0; font-size: 0; } /* just the bubble, so it covers less of the map */
+  .nj-askdock.nj-portal:not(.open) .nj-askfab { width: 3.25rem; padding: 0; justify-content: center; gap: 0; font-size: 0; } /* just the bubble on a phone, so it covers less of the page */
   .tm-hint-pc { display: none; } .tm-hint-ph { display: inline; } .tm-hint { padding-right: 90px; }
 }
 @media (max-width: 860px) {
