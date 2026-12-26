@@ -47,6 +47,13 @@ window.craftMount = function (ROOT, API) {
     }
     return (a >= 100 ? d.toFixed(0) : a >= 10 ? d.toFixed(1) : d.toFixed(2)) + ' div';
   }
+  /** An amount said beside another one, in that one's currency: a try that costs a little under 1 c reads "0.9 c" next to a plan
+      that costs "1.5 c", not "12 ex". Only for chaos, and only when it is not too small to say in chaos. */
+  function moneyLike(ex, ref) {
+    if (ex == null || !isFinite(ex) || ref == null || !isFinite(ref)) return money(ex);
+    const c = ex / DIV() * CPD(), rc = Math.abs(ref / DIV() * CPD());
+    return Math.abs(c) < 1 && Math.abs(c) >= 0.1 && rc >= 1 && Math.abs(ref) < DIV() ? c.toFixed(1) + ' c' : money(ex);
+  }
   const divTxt = d => money(d * DIV());
   /** A typed amount in divines: a bare number is divines; "5c", "5 chaos", "30ex" and "1.5 div" are read in their unit. */
   function parseAmt(t) {
@@ -754,7 +761,7 @@ window.craftMount = function (ROOT, API) {
   /** An estimate is said by its low end. */
   // An estimate is said by its low end (asked 26 Dec 2026), and never as an exact profit
   const rough = ex => { const d = ex / DIV(), c = d * CPD(), n = d >= 0.95 ? d : c; return (n >= 10 ? Math.round(n) : d >= 0.95 ? Math.round(n * 2) / 2 : Math.max(1, Math.round(n))) + (d >= 0.95 ? ' div' : ' c'); };
-  const estTxt = ex => (ex < DIV() / CPD() ? 'under 1c' : `at least ${rough(ex / VAL.span)}`);
+  const estTxt = ex => (ex < DIV() / CPD() ? 'under 1 c' : `at least ${rough(ex / VAL.span)}`);
   /** Does it pay? firm: still when a finished one sells for half the estimate, which means earning more than all that goes in. */
   const firmly = (r, Sx) => r.evNet > (r.A0.meanCost || 0) + (Sx || 0);
   const payWord = (ev, firm) => (!(ev > 0) ? ['bad-t', 'likely a loss'] : firm ? ['good-t', 'likely pays'] : ['', 'could go either way']);
@@ -1232,7 +1239,7 @@ window.craftMount = function (ROOT, API) {
       // the item's mods and base come first, then the odds; the estimate only has to agree. A dear try that fails at half the price is no gamble worth naming
       const word = gambleWord(top.A0.meanCost + Math.max(0, (Sx || 0) - top.A0.left), top.A0.p), pays = top.evNet >= bar && lowClears(top.win) && (word !== 'Gamble' || top.evLo > 0), sure = pays && !long && firm && !weak && top.A0.p >= FAIR_P;
       PLAN_WORD = word; PLAN_WHY = weak || (top.A0.p < FAIR_P ? 'The odds are thin.' : 'The profit is too small to be sure of.');
-      const nums = `${pctf(top.A0.p)} chance, about ${money(top.A0.meanCost)} a try. A finished one is worth <b class="num">${estTxt(top.win)}</b>, against ${isEst() ? estTxt(Sx) : 'about ' + money(Sx)} as it is.`;
+      const nums = `${pctf(top.A0.p)} chance, about ${moneyLike(top.A0.meanCost, top.comb && top.comb.expected)} a try. A finished one is worth <b class="num">${estTxt(top.win)}</b>, against ${isEst() ? estTxt(Sx) : 'about ' + money(Sx)} as it is.`;
       PLAN_TOP = top; EST_EV = top.evNet; EST_CALL = sure ? 'craft' : pays ? 'maybe' : W0 >= sellMinDiv() ? 'sell' : 'vendor';
       vh = sure ? `<div class="verdict good"><h2>Craft it</h2><div>Good mods, a fair base and fair odds, and it still pays if a finished one sells for half this. ${nums}</div></div>`
         : pays && long ? `<div class="verdict warn"><h2>A long shot</h2><div>It misses about ${Math.round(100 * (1 - top.A0.p))} times in 100, and only pays if you do it many times over. ${nums}</div></div>`
@@ -1694,7 +1701,7 @@ window.craftMount = function (ROOT, API) {
   const strict = () => sellMinDiv() >= 1, lowClears = ex => !strict() || ex / VAL.span >= sellMinDiv() * DIV();
   const overLim = (w, est) => est && strict() && w >= sellMinDiv() && !lowClears(w * DIV());
   const sellWord = w => (w < sellMinDiv() ? 'Vendor it' : overLim(w, isEst()) ? 'Check its price' : 'Sell it as it is');
-  const limTxt = () => (sellMinDiv() === 1 ? '1 div' : divTxt(sellMinDiv()));
+  const limTxt = () => (sellMinDiv() === 1 ? '1 div' : divTxt(sellMinDiv()).replace(/\.0(?= )/, ''));
   function sellMinDiv() { const v = divIn('#e-sellmin'); return v == null || !(v >= 0) ? 1 / CPD() : v; }
   const goodHtml = kind => { const W = (DEM && DEM.worn) || {}, n = (W.n || {})[kind]; return `<li><b>Good mods:</b> ${n ? `judged from guides and ${n} rare items worn by top players: ${W.cur >= W.builds ? `${W.builds} builds, all from this league` : `${W.cur} builds from this league, which count the most, and ${W.builds - W.cur} from last league`}. Updated ${dayTxt(Date.parse(W.at))}.` : 'judged from guides only. Too few top players wear a rare one to check against.'}</li>`; };
   /** What the verdict rests on, in plain words: where the odds and the price come from. */
