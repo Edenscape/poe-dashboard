@@ -140,6 +140,12 @@ def main():
     src = ['--code-file', code]; q = prep(group, src)
     if not q: raise Stop('prep_build.py wrote no prep.json')
     if not q.get('stable'): raise Stop('the build is UNSTABLE in Path of Building (drift %s%%): bisect its items first (SKILL.md step 3)' % q.get('drift_pct'))
+    def ask(script):   # one number about the build, straight from Path of Building
+        try: return float(subprocess.run([py, '-X', 'utf8', os.path.join(HERE, script), '--build', os.path.join(B, 'build.xml'), '--group', group], capture_output=True, text=True, timeout=120, **({'creationflags': 0x08000000} if os.name == 'nt' else {})).stdout.split()[-1])
+        except Exception: return 0
+    def count(rows, var, v):   # a condition the analysis counts: into the list the page shows and into the config
+        w = json.load(open(cf, encoding='utf-8')); w[var] = v
+        for f_, v_, k_ in ((cj, rows, {'indent': 1}), (cf, w, {'separators': (',', ':')})): json.dump(v_, open(f_, 'w', encoding='utf-8'), ensure_ascii=False, **k_)
     # the combat conditions this build makes by itself go into the config before anything is measured (SKILL.md step 3)
     cond = None
     if os.path.exists(opt):
@@ -148,11 +154,8 @@ def main():
         cond = {'file': cj, 'states': c['states'], 'added': c['added']}
         rows = load(cj) or []; rage = next((r for r in rows if r['var'] == 'multiplierRage' and r['state'] == 'on' and r.get('assumed') and not r.get('off_by_player')), None)
         if rage:   # the analysis filled this in, so it is the build's own maximum: only Path of Building knows every source of it
-            try: n = int(subprocess.run([os.path.join(os.path.dirname(P), 'python.exe' if os.name == 'nt' else 'python'), '-X', 'utf8', os.path.join(HERE, 'maxrage.py'), '--build', os.path.join(B, 'build.xml'), '--group', group], capture_output=True, text=True, timeout=120, **({'creationflags': 0x08000000} if os.name == 'nt' else {})).stdout.split()[-1])
-            except Exception: n = 0
-            if n:
-                rage['value'] = n; w = json.load(open(cf, encoding='utf-8')); w['multiplierRage'] = n
-                for f_, v_, k_ in ((cj, rows, {'indent': 1}), (cf, w, {'separators': (',', ':')})): json.dump(v_, open(f_, 'w', encoding='utf-8'), ensure_ascii=False, **k_)
+            n = int(ask('maxrage.py'))
+            if n: rage['value'] = n; count(rows, 'multiplierRage', n)
         cfg = open(cf, encoding='utf-8').read()
         if c['added']:
             q = prep(group, src, 'check with conditions')
@@ -173,10 +176,20 @@ def main():
             x = dec(open(code, encoding='utf-8').read()); i = re.search(r'activeConfigSet="([^"]*)"', x); s = x.find('<ConfigSet id="%s"' % i.group(1)) if i else x.find('<ConfigSet'); s = x.find('<ConfigSet') if s < 0 else s; at = x.find('</ConfigSet>', s)
             if s >= 0 and at >= 0:
                 esc = lambda t: t.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
-                q2 = prep(group, ['--xml', put('code_plus.xml', fill(x[:at] + ('<CustomModifierBlock enabled="true" title="Passives Path of Building drops">\n' + '\n'.join(map(esc, lost)) + '\n</CustomModifierBlock>' if lost else '') + x[at:], TP, group, readd=False))], 'dropped passives')
-                if q2.get('stable'): q = q2; drop['added'] = True; drop['note'] = 'their stats are already back in as a CustomModifierBlock: keep customMods in --audit-keep'
+                src2 = ['--xml', put('code_plus.xml', fill(x[:at] + ('<CustomModifierBlock enabled="true" title="Passives Path of Building drops">\n' + '\n'.join(map(esc, lost)) + '\n</CustomModifierBlock>' if lost else '') + x[at:], TP, group, readd=False))]; q2 = prep(group, src2, 'dropped passives')
+                if q2.get('stable'): q = q2; src = src2; drop['added'] = True; drop['note'] = 'their stats are already back in as a CustomModifierBlock: keep customMods in --audit-keep'
                 else: prep(group, src, 'build check')
         except Stop: prep(group, src, 'build check')
+    # Shock counts once the hits keep a boss Shocked nearly all the time: only known now, with every passive back in
+    if cond:
+        rows = load(cj) or []; row = next((r for r in rows if r['var'] == 'conditionEnemyShocked'), None); up = 0 if row and row.get('off_by_player') else ask('shocked.py')
+        if up >= .9:
+            if not row: row = {'var': 'conditionEnemyShocked', 'label': 'Is the enemy Shocked', 'by': [ms['skill']]}; rows.insert(0, row)
+            row.update(value=True, state='on', why='Your hits keep a boss Shocked about %d%% of the time' % round(up * 100))
+            had = json.loads(cfg).get('conditionEnemyShocked')
+            if not had: row['assumed'] = True
+            rows.sort(key=lambda r: r['state'] != 'on'); count(rows, 'conditionEnemyShocked', True); cfg = open(cf, encoding='utf-8').read()
+            if not had: q = prep(group, src, 'check with Shock'); cond['added'].append('conditionEnemyShocked')
     ch, sect, slots = {'sections': ['all'], 'full': True}, 'all', []
     if R.get('mode') == 'smart' and pc and prev.get('plan'):
         ks = json.dumps(sorted([k, v] for k, v in json.loads(cfg).items()), separators=(',', ':'), ensure_ascii=False)

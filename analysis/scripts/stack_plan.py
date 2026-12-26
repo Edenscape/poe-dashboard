@@ -38,6 +38,7 @@ from memo import Memo, build_id
 import bench
 from progress import Job
 from treepath import Tree, TITLE, fill, lines_for, main_skill, skill_text
+from shocked import share
 ap = argparse.ArgumentParser()
 for k in ('--poe2', '--xml', '--plan', '--out'): ap.add_argument(k, required=True)
 ap.add_argument('--tree')
@@ -123,8 +124,7 @@ def shocked(s):
     """(share of a boss fight it is shocked, what that does to all damage). Hitting only half of the time is assumed, so a build that
     just about shocks now and then gets little for it and one that keeps it up gets nearly all of it."""
     if not s or not s[0]: return 0.0, 1.0
-    p, speed, eff, dur = min(1.0, s[0] / 100), max(.1, s[1]), s[2] or 1, s[3] or 8
-    up = 1 - (1 - p) ** max(1.0, speed * dur * .5); return up, 1 + .2 * eff * up
+    up, eff = share(s[0], s[1], s[3]), s[2] or 1; return up, 1 + .2 * eff * up
 def measure_all(xs, ask=()):   # a build measured before (the plan changed, this part of it did not) is not measured again; the rest go to bench.py's open engines
     K = [MEMO.key('stack_plan', build_id(x, G), os.environ.get('POE2BRAIN_AUDIT_KEEP', '') + ('|shock' if i in ask else '')) for i, x in enumerate(xs)]; res = {}
     for i, k in enumerate(K):

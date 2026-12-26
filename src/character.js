@@ -53,7 +53,11 @@ dash.draw('tree_ups', (box) => {
   const r = rowsOf('c_upgrades');
   box.replaceChildren();
   if (!r) return;
-  if (typeof upRanked === 'function' && upRanked(box, true)) return; // sorted by DPS or EHP (more.js)
+  if (typeof passBox === 'function') {   // DPS, Balanced or EHP (more.js), then what is ticked off or skipped
+    passBox(box, { key: 'ups', show: 4, redraw: () => dash.draw('tree_ups'), card: (d, n) => upCard(d, n, { actions: (a) => a.append(gotBtn(d)) }) });
+    if (!hideDone()) r.filter((d) => isTreeUp(d) && (DONE_COST[d.cost] || isGot(d))).sort(byRank).forEach((d) => box.append(upCard(d, '', { off: true, actions: (a) => { if (!DONE_COST[d.cost]) a.append(gotBtn(d)); } })));
+    laterList(box, true); return;
+  }
   const rows = r.filter((d) => !d.off && isTreeUp(d) && !(hideDone() && (d.cost === 'Done' || d.cost === 'Skip'))).sort(byRank);
   if (!rows.length) { box.append(make('p', 'pg-note', 'No passive tree changes left to make.')); return; }
   if (typeof focusNote === 'function' && !(typeof upGoal === 'function' && upGoal())) { const fn = focusNote(rows); if (fn) box.append(make('p', 'pg-note up-fnote', fn)); }

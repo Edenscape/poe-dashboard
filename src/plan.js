@@ -90,6 +90,10 @@ dash.draw('do_next', (box) => {
   const tk = box.dataset.kind === 'tree';
   const rows = openUpgrades(tk);
   if (!rows) { box.append(make('span', 'pg-note', 'Loading\u2026')); return; }
+  if (tk && typeof passBox === 'function') {
+    passBox(box, { key: 'next', show: 3, redraw: () => dash.draw('do_next'), card: (d, n) => upCard(d, n, { actions: (a) => { const b = make('button', 'nj-donebtn'); b.type = 'button'; b.title = 'Tick this off your list'; b.append(sy('ring0'), 'Done'); b.addEventListener('click', () => { b.disabled = true; setDone(d, true); }); a.append(b); } }) });
+    laterList(box, tk); doneList(box, tk); return;
+  }
   if (typeof upRanked === 'function' && upRanked(box, tk, { key: 'nexts' + tk, show: 5, redraw: () => dash.draw('do_next'), brief: true })) { doneList(box, tk); return; } // sorted by what each one gains (more.js)
   if (!rows.length) { box.append(make('p', 'pg-note', tk ? 'No passive tree changes left to make.' : 'Everything on your gear and gem list is done or skipped.')); return; }
   const [few, mb] = upMore('next' + tk, rows, 5, () => dash.draw('do_next')), fn = focusNote(rows); if (fn) box.append(make('p', 'pg-note up-fnote', fn));

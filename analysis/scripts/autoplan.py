@@ -57,6 +57,7 @@ atexit.register(POOL.stdin.close)   # that ends it, and so does this process end
 stripped = [f['flag'] for f in AU.get('stripped_flags') or []]
 own = {c['var'] for c in COND if c.get('state') == 'on'} | {k for k, v in CFG.items() if v}
 KEEP = [f for f in stripped if f in own and not re.match(r'enemyIsBoss|banner|enemyDistance|conditionEnemy', f)]
+if any(c.get('var') == 'conditionEnemyShocked' and c.get('state') == 'on' for c in COND) and CFG.get('conditionEnemyShocked'): KEEP.append('conditionEnemyShocked')   # ahead.py measured that the hits keep it up
 if 'multiplierRage' in CFG and 'multiplierRage' not in KEEP: KEEP.append('multiplierRage')
 if re.search(r'<CustomModifierBlock[^>]*>\s*[^\s<]', X): KEEP.append('customMods')
 ROOTS = {n: c.get('label') or c['var'] for c in COND if c.get('state') in ('on', 'auto') for n in c.get('by') or []}   # what makes the conditions these numbers count: never swapped out, as Path of Building would go on counting the condition
@@ -272,7 +273,7 @@ node = lambda i: TR.get(str(i)) or {}
 nname = lambda i: ' '.join((node(i).get('name') or str(i)).split())
 # what makes or keeps a resource these numbers count as up: Path of Building would go on counting it after the passive is gone
 FEEDS = [re.compile(t, re.I) for f, t in (('multiplierRage', r'gain \d+ rage|rage (on|when|per second)|rage decay|loss of rage|lose rage'), ('useFrenzyCharges', r'(gain|generate|chance)[^;]*frenzy charge|frenzy charge duration'), ('usePowerCharges', r'(gain|generate|chance)[^;]*power charge|power charge duration'),
-         ('useEnduranceCharges', r'(gain|generate|chance)[^;]*endurance charge|endurance charge duration'), ('conditionSurrounded', r'(count|considered)[^;]*surrounded|require[^;]*surrounded')) if f in KEEP or CFG.get(f)]
+         ('useEnduranceCharges', r'(gain|generate|chance)[^;]*endurance charge|endurance charge duration'), ('conditionEnemyShocked', r'extra lightning damage|shock|elemental ailment|non-damaging ailments'), ('conditionSurrounded', r'(count|considered)[^;]*surrounded|require[^;]*surrounded')) if f in KEEP or CFG.get(f)]
 feeds = lambda i: any(rx.search(' '.join(str(t).split())) for rx in FEEDS for t in node(i).get('stats') or [])
 plain = lambda i: not (nname(i) in ROOTS or feeds(i) or node(i).get('ascendancyName') or node(i).get('isFreeAllocate') or node(i).get('isJewelSocket') or node(i).get('classesStart') or node(i).get('isAscendancyStart') or node(i).get('isKeystone'))
 def reach(path):
@@ -540,6 +541,25 @@ if more:
     for r in measure({'skill_group': G, 'steps': [], 'alone': more}, 'auto2')['alone']:
         if 'error' not in r: RES[r['key']] = r
     E.update({e['key']: e for e in more})
+def swap_in():
+    """The best passives for EHP, paid for by refunds that cost the least EHP. Path levels are few at the end, so only one of them could
+    ever be bought with those, and the Balanced and EHP lists had nothing else to offer (26 Dec 2026)."""
+    w = lambda r: .3 * (r.get('dps_pct') or 0) + (r.get('ehp_pct') or 0); blind = lambda k: any(re.search(r'movement speed|area of effect|charge|recover|gain |stun|threshold|duration|recently', t, re.I) for i in META[k]['ids'] for t in node(i).get('stats') or [])
+    order = sorted((k for k in drops if w(RES[k]) > -6), key=lambda k: -(w(RES[k]) - (1.5 if blind(k) else 0)) / max(1, len(META[k]['ids']))); busy, out = set(), []
+    for m in sorted((m for m in PN if m['key'] in RES and not m.get('drop') and not m.get('set') and not m.get('swap') and (RES[m['key']].get('ehp_pct') or 0) >= 3), key=lambda m: -w(RES[m['key']]))[:4]:
+        gone = []
+        for k in order:
+            ids = META[k]['ids']
+            if len(gone) >= len(m['ids']): break
+            if set(ids) & (busy | set(gone) | set(m['ids'])) or any(set(ids) & ADJ.get(i, set()) for i in list(m['ids']) + list(busy)): continue
+            new = gone + ids[:len(m['ids']) - len(gone)]
+            if not ST0.cuts(ST0.apply({'alloc': m['ids'], 'dealloc': sorted(busy & set(sum([META[d]['ids'] for d in drops], []))) + new})[0]): gone = new
+        if len(gone) < len(m['ids']): continue
+        out.append((m, gone)); busy |= set(gone) | set(m['ids'])
+    if not out: return
+    for (m, gone), r in zip(out, measure({'skill_group': G, 'steps': [], 'alone': [{'key': m['key'], 'alloc': m['ids'], 'dealloc': g} for m, g in out]}, 'auto_ehp')['alone']):
+        if 'error' not in r and not r.get('breaks') and w(r) >= .6 * w(RES[m['key']]): RES[m['key']], E[m['key']] = r, {'key': m['key'], 'alloc': m['ids'], 'dealloc': gone}; m['drop'] = gone
+swap_in()
 for k, alts in ALT.items():
     L_ = sorted((a for a in [k] + alts if a in RES), key=lambda a: -score(RES[a]))
     for a in L_[1:]: RES.pop(a)
@@ -822,13 +842,15 @@ def row(k):
                  links=[{'label': naming(stats), 'cat': cat(m['slot']), 'stats': stats}] if cat(m['slot']) else [])
     rows.append(o)
 for k in steps: row(k)
-rest = sorted((k for k in good if k not in steps), key=lambda k: -val(k)); per = {}; told = {META[k]['name'] for k in steps if META[k]['kind'] == 'passive'}
+rest = sorted((k for k in good if k not in steps), key=lambda k: -val(k)); per = {}; sides = {}; told = {META[k]['name'] for k in steps if META[k]['kind'] == 'passive'}
 for k in rest:
     if META[k]['kind'] == 'passive':   # one row for a notable, also when it was measured for the main tree and for a weapon set
         if META[k]['name'] in told: continue
-        told.add(META[k]['name'])
+        s_ = 'ehp' if (RES[k].get('ehp_pct') or 0) > (RES[k].get('dps_pct') or 0) else 'dps'   # enough of each kind for the DPS, Balanced and EHP lists on the page
+        if sides.get(s_, 0) >= 4: continue
+        told.add(META[k]['name']); sides[s_] = sides.get(s_, 0) + 1; row(k); continue
     g = META[k].get('slot') or META[k]['kind']
-    if per.get(g, 0) >= (3 if META[k]['kind'] in ('gem', 'passive', 'respec') else 2) or len(rows) >= 20 - len(UTIL): continue
+    if per.get(g, 0) >= (3 if META[k]['kind'] in ('gem', 'respec') else 2) or sum(1 for o in rows if META[o['key']]['kind'] != 'passive') >= 17 - len(UTIL): continue
     if META[k]['kind'] == 'gem' and (RES[k].get('dps_pct') or 0) > 60: continue   # nothing honest gains that much from one socket
     per[g] = per.get(g, 0) + 1; row(k)
 for k in UTIL: util_row(k)
@@ -944,7 +966,7 @@ if capped: summ.append('Fix first: %s resistance is under 75%%.' % ' and '.join(
 find = []; dr_added = (H.get('dropped') or {}).get('added')
 KSAY = [k for k in KEEP if k != 'customMods']
 if dr_added: find.append('Path of Building cannot place some of your passives, so their stats were added back by hand and are counted here.')
-if KSAY: find.append('These numbers count %s as up in a boss fight, because %s.' % (' and '.join({'useFrenzyCharges': 'Frenzy Charges', 'usePowerCharges': 'Power Charges', 'useEnduranceCharges': 'Endurance Charges', 'multiplierRage': 'Rage', 'customMods': 'your custom modifiers', 'conditionSurrounded': 'being Surrounded'}.get(k) or next((c['label'] for c in COND if c['var'] == k), k) for k in KSAY), 'you set it or your build makes it'))
+if KSAY: find.append('These numbers count %s as up in a boss fight, because %s.' % (' and '.join({'useFrenzyCharges': 'Frenzy Charges', 'usePowerCharges': 'Power Charges', 'useEnduranceCharges': 'Endurance Charges', 'multiplierRage': 'Rage', 'customMods': 'your custom modifiers', 'conditionSurrounded': 'being Surrounded', 'conditionEnemyShocked': 'Shock'}.get(k) or next((c['label'] for c in COND if c['var'] == k), k) for k in KSAY), 'you set it or your build makes it'))
 off = [c['label'] for c in COND if c.get('state') == 'sometimes'][:4]
 if off: find.append('Not counted, as a boss may not allow it: ' + ', '.join(off) + '. Switch them on in the Config tab to see what they add.')
 if BASE['spirit'][0] > BASE['spirit'][1]: find.append('Path of Building sees %d Spirit in use but only %d to spend. Check that your campaign rewards are ticked there; if they are, switch a buff off.' % (BASE['spirit'][0], BASE['spirit'][1]))

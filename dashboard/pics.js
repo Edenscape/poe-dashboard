@@ -104,7 +104,7 @@ function upCard(d, i, o) {
   card.dataset.rank = d.rank;
   const p = make('div', 'upc-p'); p.append(rowPic(d, 'px-l')); card.append(p);
   const b = make('div', 'upc-b'), t = make('div', 'upc-t');
-  { const h = make('b'); h.append(make('span', 'upc-n', i + '\u2002'), d.upgrade); t.append(h); }
+  { const h = make('b'); if (i !== '') h.append(make('span', 'upc-n', i + '\u2002')); h.append(d.upgrade); t.append(h); }
   if (d.slot && !/^passive/i.test(d.slot)) t.append(make('span', 'nj-nslot', d.slot));
   if (d.cost === 'Cheap') t.append(make('span', 'nj-fits', 'Cheaper option'));
   if (d.fits === 'boss' && focusKey() === 'map') { const f = make('span', 'nj-fits nj-fits-boss nj-fits-off'); f.append(sy('skull'), 'Bosses only'); t.append(f); }

@@ -113,6 +113,50 @@ function upRanked(box, tree, o) {
   if (rest.length && !o.brief) box.append(make('p', 'pg-note', 'Left out, no measured ' + word + ' gain for ' + UP_FOR[play] + ': ' + rest.map((x) => x.d.upgrade).join('; ') + '.'));
   return true;
 }
+// ----- Passives by goal: DPS, Balanced or EHP, for the passive lists alone (26 Dec 2026). Each shows the passives of the plan made for that
+// goal, in its order and with the gains measured there, then the other passives that help it. It opens on the plan picked above.
+const PASS_GOALS = [['dps', 'DPS', 'swords'], ['balanced', 'Balanced', 'flag'], ['ehp', 'EHP', 'shield']];
+const PASS_NONE = { dps: 'No passive in reach adds damage right now.', balanced: 'No passive in reach adds enough of either right now.', ehp: 'No passive in reach adds EHP right now.' };
+let passLocal = null;
+function passGoal() {
+  if (passLocal && passLocal.key === charKey()) return passLocal.v;
+  const p = planPicked(planUnit()); return { dps: 'dps', ehp: 'ehp', both: 'balanced' }[upGoal()] || (p && p.id) || 'balanced';
+}
+function passSplit(g) {
+  const all = (rowsOf('c_upgrades') || []).filter((d) => isTreeUp(d) && !DONE_COST[d.cost] && !isDone(d) && !isGot(d));
+  const u = planUnit(), cur = planPicked(u), P = cur && u.analysis.detail.plans, q = P && P.list.find((x) => x.id === g), p = q && planFocus(u, q), M = upData(), play = focusKey();
+  const steps = [], used = new Set(), txt = (v) => (v == null ? '' : signPct(v));
+  ((p && p.steps) || []).forEach((s) => {
+    const d = all.find((x) => Number(x.rank) === Number(s.rank)); if (!d) return; used.add(d);
+    steps.push(p.id === cur.id ? d : Object.assign({}, d, { off: false, later: false, gain_map: s.dps, gain_boss: s.dps, gain_ehp: s.ehp, gain_dps_text: txt(s.dps), gain_ehp_text: txt(s.ehp) }));
+  });
+  const more = all.filter((d) => !used.has(d) && !(p && p.later && p.later.has(Number(d.rank)))).map((d) => { const v = upVal(d, M, play), a = v.dps || 0, b = v.ehp || 0; return { d, v, s: g === 'dps' ? a : g === 'ehp' ? b : a + b }; })
+    .filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s || byRank(a.d, b.d)).map(({ d, v }) => Object.assign({}, d, { off: false, do_now: false, gain_map: v.dps, gain_boss: v.dps, gain_ehp: v.ehp, gain_dps_text: txt(v.dps), gain_ehp_text: txt(v.ehp) }));
+  return { steps, more, mine: !!p && p.id === cur.id, cur, est: !!(p && p.est) };
+}
+// o: key and show, how many of the others before Show more; redraw; card(d, number), how this list draws a card
+function passBox(box, o) {
+  if (!rowsOf('c_upgrades')) return false;
+  const g = passGoal(), S = passSplit(g), bar = make('div', 'nj-fswitch ps-bar'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Show passives for');
+  PASS_GOALS.forEach(([v, t, i]) => {
+    const b = make('button', 'nj-fsw' + (v === g ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(v === g)); b.append(sy(i), t);
+    b.addEventListener('click', () => { if (v === passGoal()) return; passLocal = { key: charKey(), v }; ['tree_ups', 'do_next', 'sv_tree', 'sv_ups'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); });
+    bar.append(b);
+  });
+  box.append(bar);
+  if (!S.steps.length && !S.more.length) { box.append(make('p', 'pg-note', PASS_NONE[g])); return true; }
+  if (S.steps.length > 1) {
+    const tot = (k) => (S.steps.reduce((m, d) => m * (1 + (d[k] || 0) / 100), 1) - 1) * 100, r = make('p', 'ps-sum'), G_ = make('span', 'gts'), r1 = (v) => Math.round(v * 10) / 10;
+    [['gain_map', 'DPS'], ['gain_ehp', 'EHP']].forEach(([k, w]) => { const v = r1(tot(k)); if (v) G_.append(gainTag(v, w, S.est ? '\u2248' : '')); }); r.append(make('span', null, 'All ' + S.steps.length + ' together'), G_); box.append(r);
+  }
+  S.steps.forEach((d, i) => box.append(o.card(d, S.mine && !upGoal() ? stepNo(d) || i + 1 : i + 1)));
+  if (S.more.length) {
+    if (S.steps.length) box.append(make('p', 'pg-note ps-or', (g === 'balanced' ? 'Other good ones' : 'Other good ones for ' + g.toUpperCase()) + '. These can compete for the same points.'));
+    const [some, mb] = upMore('pass' + (o.key || '') + g, S.more, o.show || 3, o.redraw); some.forEach((d) => box.append(o.card(d, S.steps.length ? '' : some.indexOf(d) + 1))); if (mb) box.append(mb);
+  }
+  if (S.cur && !S.mine) box.append(make('p', 'pg-note', 'Your plan and tree map still follow ' + (PLAN_ABOUT[S.cur.id] || [S.cur.name])[0] + '.'));
+  return true;
+}
 dash.draw('gear_ups', (box) => {
   box.replaceChildren();
   const on = !!rowsOf('c_upgrades') && upRanked(box, false), sec = box.closest('#sec-roadmap');
@@ -139,7 +183,7 @@ dash.draw('plan_pick', (el) => {
     const c = make('span', 'gt gt-cost'); c.append(pic('Divine Orb', 'px-xs') || sy('coin'), 'up to ' + fmtDiv(p.cost) + ' div'); c.title = 'The search limits of its steps added up, not checked prices. Made for ' + fmtDiv(P.budget) + ' div.';
     g.append(gainTag(p.dps_pct, 'DPS', p.est ? '\u2248' : ''), gainTag(p.ehp_pct, 'EHP', p.est ? '\u2248' : ''), c); b.append(top, g);
     b.addEventListener('click', async () => {
-      if (on) return; const mine = planLocal = { key: u.id, v: p.id }; dash.draw('plan_pick');
+      if (on) return; passLocal = null; const mine = planLocal = { key: u.id, v: p.id }; dash.draw('plan_pick');
       try { await saveChar({ plan: p.id === P.default ? null : p.id, up_sort: null }, u.id); toast(A[0] + ' plan: the steps, the tree and the totals follow it.'); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
       if (planLocal === mine) { planLocal = null; ['plan_pick'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }
     });
@@ -152,7 +196,7 @@ dash.draw('up_sort', (el) => {
   UP_SORTS.forEach(([v, t]) => {
     const b = make('button', 'nj-fsw' + (cur === v ? ' on' : ''), t); b.type = 'button'; b.setAttribute('aria-pressed', cur === v ? 'true' : 'false');
     b.addEventListener('click', async () => {
-      if (cur === v) return;
+      if (cur === v) return; passLocal = null;
       const redraw = () => UP_DRAWS.forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
       const mine = upLocal = { key: charKey(), v }; redraw();
       try { await saveChar({ up_sort: v === 'plan' ? null : v }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
@@ -686,17 +730,20 @@ window.addEventListener('scroll', () => { if (termAt && Date.now() - termAt.at >
 
 // why a failing check matters, in plain words
 const SV_WHY = [[/resist/i, 'Every percent short means more damage from each hit of that type.'], [/max hit|hit survived/i, 'One big hit can kill you from full life. More life, armour or resistances raise it.'], [/spirit/i, 'Your always-on buffs need more Spirit than you have, so one of them will not start.'], [/strength|dexterity|intelligence|attribute/i, 'Too low to use something you have equipped, so it may stop working.'], [/mana/i, 'You can run out of mana in a long fight and stop attacking.'], [/life regen|recover|leech/i, 'You get little life back during a fight, so damage adds up.']];
-function svCards(list, rows, more) {
-  rows.forEach((d, i) => {
-    const card = upCard(d, stepNo(d) || i + 1, { actions: (a) => { if (more) more(a, d); const b = make('button', 'nj-donebtn'); b.type = 'button'; b.append(sy('ring0'), 'Done'); b.addEventListener('click', async () => { b.disabled = true; await setDone(d, true); SV_DRAWS.forEach((n) => dash.draw(n)); }); a.append(b); } });
+function svCard(d, n, more) {
+    const card = upCard(d, n, { actions: (a) => { if (more) more(a, d); const b = make('button', 'nj-donebtn'); b.type = 'button'; b.append(sy('ring0'), 'Done'); b.addEventListener('click', async () => { b.disabled = true; await setDone(d, true); SV_DRAWS.forEach((n) => dash.draw(n)); }); a.append(b); } });
     if (d.gain_map == null && d.gain_ehp == null) card.querySelectorAll('.gt-zero').forEach((g) => { g.textContent = 'Gain not measured'; });
-    list.append(card);
-  });
+    return card;
 }
+function svCards(list, rows, more) { rows.forEach((d, i) => list.append(svCard(d, stepNo(d) || i + 1, more))); }
 // beside the picture of the gear, and under the tree: only what to change there. The Upgrades tab has both lists, longer, with what is done.
 function svSide(box, tree, title, none, more, full) {
   if (!full) box.replaceChildren(); if (!svSimple()) return;
   const all = openUpgrades(tree); if (!all) return;
+  if (tree) {   // DPS, Balanced or EHP
+    const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist'); h.append(sy(full ? 'tree' : 'up'), title); s.append(h, b); b.append(l);
+    passBox(l, { key: full ? 'svu' : 'side', show: full ? 5 : 2, redraw: () => dash.draw(full ? 'sv_ups' : 'sv_tree'), card: (d, n) => svCard(d, n, more) }); laterList(b, true); if (full) doneList(b, true); box.append(s); return;
+  }
   if (full && upGoal()) {   // sorted by what each one gains, the same list as in Details
     const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist'); h.append(sy(tree ? 'tree' : 'swords'), title); s.append(h, b); b.append(l);
     upRanked(l, tree, { key: 'svs' + tree, show: 5, redraw: () => dash.draw('sv_ups'), more, brief: true }); doneList(b, tree); box.append(s); return;
