@@ -1,7 +1,7 @@
 {
  "version": "2026.12.27.2",
  "date": "27 Dec 2026",
- "notes": "Crafting: when a step says which mod to put a Forgemark on, it now says why that one: what the mod is worth, the odds against the next best choice, and what marking them all would do. Odds for Forgemarks and Chaos Orbs now count a better roll of the mod being replaced, which used to be left out.",
+ "notes": "The dashboard moves when something changes: Boss DPS, EHP and the Try changes bar count to their new value, Show me flies the tree to the passive and draws the route from the passives you have, and ticking Done folds the step away. Out of date is now a word on the Analysed line with a dot on Analyse, in place of a box on every tab. The gear picture fills only its three biggest gains, red findings come first, and on a narrower window the header shrinks to one row off Overview. Crafting: when a step says which mod to put a Forgemark on, it now says why that one: what the mod is worth, the odds against the next best choice, and what marking them all would do. Odds for Forgemarks and Chaos Orbs now count a better roll of the mod being replaced, which used to be left out.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
