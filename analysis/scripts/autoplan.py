@@ -1397,7 +1397,7 @@ def top_check():
     for sl, L in (d.get('uniques') or {}).items():
         for n, p in L.items():
             pr = (UP.get(n) or {}).get('div')
-            if p >= 25 and n not in worn: k = next((k for k in RES if META[k]['kind'] in ('unique', 'ujewel') and META[k]['name'] == n), None); tell('Unique ' + sl.lower(), n, p, ('Measured here: %s. ' % got(RES[k]) if k else 'Not measured. ' if sl in ('Jewel', 'Charm', 'Flask', 'Weapon') else 'Over what one item may cost of your budget, so it was not tried. ' if pr is not None and pr > BUD * .6 else 'Tried, and not among the best here. ') + ('About %s div.' % money(pr) if pr is not None else ''))
+            if p >= 25 and n not in worn: k = next((k for k in RES if META[k]['kind'] in ('unique', 'ujewel') and META[k]['name'] == n), None); tell('Unique ' + sl.lower(), n, p, ('Measured here: %s. ' % got(RES[k]) if k else 'Not measured. ' if sl in ('Jewel', 'Charm', 'Flask', 'Weapon') else 'Over what one item may cost of your budget, so it was not tried. ' if pr is not None and pr > BUD * .6 else 'Tried, and not among the best here. ') + (('Less than 0.1 div.' if pr < .1 else 'About %s div.' % money(pr)) if pr is not None else ''))
     if (d.get('rare') or {}).get('Jewel', 0) >= 50 and not any('RARE' in (bodies.get(i) or '') for i in JSOCK.values()): out.append({'kind': 'Jewel', 'name': 'A rare jewel', 'pct': d['rare']['Jewel'], 'rank': next((i for i, o in enumerate(rows, 1) if META[o['key']]['kind'] == 'jewel'), None), 'note': CHECK.get('jewels', ['', ''])[1]})
     for sec, kind, lim in (('ascendancy', 'Ascendancy pick', 50), ('keystones', 'Keystone', 40), ('notables', 'Passive', 65)):
         for n, p in (d.get(sec) or {}).items():
@@ -1410,7 +1410,7 @@ def top_check():
     for t in out:   # popular and worth nothing in Path of Building: that is a hint about Path of Building, not about the pick
         if not t['rank'] and 'no change Path of Building can see' in t['note']: t['note'] += ' It most likely cannot score this one, so read it yourself.'
     out.sort(key=lambda t: -t['pct']); miss = [t for t in out if not t['rank']]
-    checked('top', 'found' if out else 'none', 'Compared with %s %s characters of level %s and up on poe.ninja, %s.' % (format(d['n'], ','), asc_ + (' with any main skill, as there are no figures for %s' % TOPS if TOPANY else ' ' + TOPS), d['min_level'], d['at']) + (' %d thing%s most of them use %s not on your build.' % (len(out), '' if len(out) == 1 else 's', 'is' if len(out) == 1 else 'are') if out else ' You use everything most of them do.'))
+    checked('top', 'found' if out else 'none', 'Compared with %s %s characters of level %s and up on poe.ninja, %s%s.' % (format(d['n'], ','), asc_ if TOPANY else asc_ + ' ' + TOPS, d['min_level'], d['at'], ', whatever their main skill, as there are no figures for %s' % (TOPS or 'yours') if TOPANY else '') + (' %d thing%s most of them use %s not on your build.' % (len(out), '' if len(out) == 1 else 's', 'is' if len(out) == 1 else 'are') if out else ' You use everything most of them do.'))
     return {'n': d['n'], 'at': d['at'], 'min_level': d['min_level'], 'url': d['url'], 'any': TOPANY, 'asc': asc_, 'skill': TOPS, 'list': out, 'unsaid': len(miss)}
 TOP_ = None
 try: TOP_ = top_check()
