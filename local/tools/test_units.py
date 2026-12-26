@@ -1,0 +1,92 @@
+#!/usr/bin/env python3
+"""test_units.py: quick known answers for faults found on builds of other classes (27 Dec 2026), so they stay fixed.
+Needs no Path of Building and no poe2brain: it reads the functions out of the analysis scripts and tries them. A few seconds.
+
+  python3 -X utf8 local/tools/test_units.py
+
+Add a case here whenever a fault is found on a build that is not in the repository."""
+import ast, base64, html, json, os, re, subprocess, sys, tempfile, zlib
+HERE = os.path.dirname(os.path.abspath(__file__)); S = os.path.join(HERE, '..', '..', 'analysis', 'scripts'); bad = []
+def must(ok, what):
+    print(('ok    ' if ok else 'WRONG ') + what)
+    if not ok: bad.append(what)
+def fn(script, name, env=None):
+    """one function of a script that cannot be imported (it reads its arguments as it loads)"""
+    src = open(os.path.join(S, script), encoding='utf-8').read()
+    node = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == name)
+    g = dict(re=re, html=html, json=json, os=os); g.update(env or {}); exec(compile(ast.Module([node], []), script, 'exec'), g); return g[name]
+
+# ---- a skill that spends charges is measured with them (Falling Thunder read 180 thousand in place of 5 million)
+spends = fn('conditions.py', 'spends')
+must(spends('Consumes all Power Charges to fire lightning projectiles. Deals more damage per Power Charge consumed.', 'Power'), 'a skill that consumes Power Charges spends them')
+must(spends('Expends your Frenzy Charges to strike again.', 'Frenzy'), 'a skill that expends Frenzy Charges spends them')
+must(not spends('Consumes all Power Charges to fire lightning projectiles.', 'Frenzy'), 'Power Charges spent are not Frenzy Charges spent')
+must(not spends('Cooldown can be bypassed by consuming a Power Charge.', 'Power'), 'skipping a cooldown with a charge is not spending it for damage')
+must(not spends('Gain a Frenzy Charge when you consume a Frenzy Charge.', 'Frenzy'), 'a line that gives a charge is not spending')
+must(not spends('Supports skills that consume Endurance Charges.', 'Endurance'), 'a support that only names such skills is not spending')
+must(not spends('', 'Power') and not spends(None, 'Power'), 'a skill with no text spends nothing')
+
+# ---- a code with several gear sets is analysed on the one in use (a Titan with five item sets)
+ITEM = '<Item id="%d">\nRarity: RARE\n%s\nIron Ring\nItem Level: 60\nImplicits: 0\n+40 to maximum Life\n</Item>'
+XML = ('<?xml version="1.0" encoding="UTF-8"?><PathOfBuilding2><Build level="60" targetVersion="0_1" className="Warrior" ascendClassName="Titan" mainSocketGroup="1" viewMode="IMPORT"></Build>'
+       '<Skills activeSkillSet="2"><SkillSet id="1" title="Act 1"><Skill enabled="true" slot="Weapon 1" mainActiveSkill="1"><Gem nameSpec="Boneshatter" level="1" quality="0" enabled="true" count="1"/></Skill></SkillSet>'
+       '<SkillSet id="2" title="Maps"><Skill enabled="true" slot="Weapon 1" mainActiveSkill="1"><Gem nameSpec="Earthquake" level="12" quality="0" enabled="true" count="1"/></Skill></SkillSet></Skills>'
+       '<Tree activeSpec="2"><Spec title="Act 1" treeVersion="0_1" ascendClassId="0" classId="0" nodes="" masteryEffects=""></Spec><Spec title="Maps" treeVersion="0_1" ascendClassId="0" classId="0" nodes="" masteryEffects=""></Spec></Tree>'
+       '<Items activeItemSet="3" useSecondWeaponSet="false">' + ITEM % (1, 'Old Loop') + ITEM % (2, 'Worn Loop')
+       + '<ItemSet id="1" title="Act 1"><Slot name="Ring 1" itemId="1"/></ItemSet><ItemSet id="3" title="Maps"><Slot name="Ring 1" itemId="2"/></ItemSet></Items>'
+       '<Config activeConfigSet="1"><ConfigSet id="1" title="Default"></ConfigSet></Config></PathOfBuilding2>')
+only_active = fn('prep_build.py', 'only_active')
+x, gone = only_active(XML)
+must(gone == 3, 'three sets not in use are left out (%s)' % gone)
+must(len(re.findall(r'<ItemSet\b', x)) == 1 and 'title="Maps"><Slot name="Ring 1" itemId="2"' in x, 'the item set you wear is the one kept')
+must('Earthquake' in x and 'Boneshatter' not in x, 'the skill set in use is the one kept')
+must(len(re.findall(r'<Spec\b', x)) == 1 and 'title="Maps"' in re.search(r'<Spec\b[^>]*>', x)[0] and 'activeSpec="1"' in x, 'the tree in use is kept, and is now the first')
+must(re.search(r'activeItemSet="3"', x) is not None, 'the code still points at the set that was kept')
+y, none = only_active(x)
+must(none == 0 and y == x, 'a code with one of each is left as it is')
+
+# the same through the script itself, as an analysis runs it
+with tempfile.TemporaryDirectory() as d:
+    f = os.path.join(d, 'in.xml'); open(f, 'w', encoding='utf-8').write(XML)
+    r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(S, 'prep_build.py'), '--poe2', 'none', '--out', d, '--xml', f, '--no-check'], capture_output=True, text=True)
+    out = os.path.join(d, 'build.xml'); got = open(out, encoding='utf-8').read() if os.path.exists(out) else ''
+    must(r.returncode == 0 and got.count('<ItemSet') == 1 and 'Earthquake' in got, 'prep_build.py writes a build with only the sets in use' + ('' if r.returncode == 0 else ': ' + (r.stderr or r.stdout)[-300:]))
+
+# ---- minion builds: minion lines are never thrown away, and a sword build is still not asked about minions
+src = open(os.path.join(S, 'autoplan.py'), encoding='utf-8').read()
+m = re.search(r"^NEVER = re\.compile\((.*)\)\s*$", src, re.M)
+must(m is not None, 'autoplan.py still has its list of lines it never weighs')
+if m:
+    for minion, want in ((True, False), (False, True)):
+        NEVER = eval('re.compile(%s)' % m[1], dict(re=re, MINION=minion))
+        must(bool(NEVER.search('Minions deal 30% increased Damage')) == want, 'a minion line is %s on a build whose damage %s from minions' % ('kept' if not want else 'left out', 'comes' if minion else 'does not come'))
+
+# ---- the change log covers the tools, not anybody's build
+LOG = json.load(open(os.path.join(HERE, '..', 'data', 'changelog.json'), encoding='utf-8'))
+odd = sorted({x.get('area') for x in LOG} - {'Dashboard', 'Crafting advisor', 'Analysis', 'Windows app'})
+must(not odd, 'every change log entry is about one of the tools' + (': ' + ', '.join(map(str, odd)) if odd else ''))
+must(all(x.get('title') and x.get('detail') and x.get('at') and not x.get('character') for x in LOG), 'every change log entry has a title, a text and a date, and names no character')
+must(len({x['id'] for x in LOG}) == len(LOG), 'no change log id is used twice')
+
+# ---- shared with other players: nothing of the author's own may be in the app (after local/build_download.py has made app/web)
+WEB = os.path.join(HERE, '..', '..', 'app', 'web')
+if os.path.isdir(WEB):
+    import hashlib
+    OWN = {'3d24dcb351a694f5d0f8516074301ee9', 'aa47f8215c6f30a0dcdb2a36a9f4168e'}   # md5 of words that must not ship; add one with: python3 -c "import hashlib;print(hashlib.md5(b'word').hexdigest())"
+    codes, own = [], []
+    for r_, _, fs in os.walk(WEB):
+        for f in fs:
+            if not f.endswith(('.js', '.json', '.html', '.md', '.css', '.py', '.txt')): continue
+            t = open(os.path.join(r_, f), encoding='utf-8', errors='replace').read()
+            for m_ in re.finditer(r'eN[A-Za-z0-9_-]{900,}={0,2}', t):   # a Path of Building code: zlib, then base64
+                try:
+                    c = m_[0].replace('-', '+').replace('_', '/')
+                    if b'<PathOfBuilding' in zlib.decompress(base64.b64decode(c + '=' * (-len(c) % 4)))[:200]: codes.append(f)
+                except Exception: pass
+            if f == 'LICENSES.txt' or f.endswith('.min.js'): continue   # other people's licences and libraries name their own authors
+            own += [f for w in set(re.findall(r'[a-z]{4,}', t.lower())) if hashlib.md5(w.encode()).hexdigest() in OWN]
+    must(not codes, 'no character of the author is built into the app' + (': ' + ', '.join(sorted(set(codes))) if codes else ''))
+    must(not own, 'no name of the author or his friends is built into the app' + (': ' + ', '.join(sorted(set(own))) if own else ''))
+else: print('skip  app/web is not built, so the shared app was not looked through (python3 local/build_download.py)')
+
+print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))

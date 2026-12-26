@@ -3,9 +3,12 @@
 The page runs some drawings as soon as they are registered, so the code must run as one script: split across
 several <script> tags, a function in a later file is not yet defined when an earlier file needs it."""
 import os
-ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan', 'setup', 'qol', 'extras']
+ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan', 'qol', 'extras']
 # more.js loads after main.js and only registers its own drawings, calling main.js's functions (main.js never calls into it)
-BUNDLES = [('main.js', ORDER), ('more.js', ['more', 'refresh', 'treemap'])]
+# setup.js moved there on 27 Dec 2026, when main.js had 11 KB left of the 256 KB a stored file may have. Nothing in main.js calls it:
+# ownerView (characters.js) reads its variables inside a try, and answers "not known yet" until more.js has loaded, as it did before the checklist had loaded.
+BUNDLES = [('main.js', ORDER), ('more.js', ['setup', 'more', 'refresh', 'treemap'])]
+LIMIT, WARN = 262144, 245000   # a stored file's limit, and where to say that room is running out
 here = os.path.dirname(os.path.abspath(__file__))
 def type_scale(css):
   """Every text size from 10 to 18px becomes a step of one scale, `var(--fs-13, 13px)`, and every bigger one a heading, `var(--fs-h2, 24px)`.
@@ -36,7 +39,9 @@ for _name, _order in BUNDLES:
       ters = os.environ.get('TERSER') or shutil.which('terser')
       if not ters: raise SystemExit('main.js is over the 256 KB document limit: install terser (npm install -g terser@5) and build again')
       subprocess.run([ters, dst, '--no-compress', '--no-mangle', '-f', 'beautify=false,comments=false,max_line_len=500', '-o', dst], check=True)
-  print('dashboard/' + _name, len(out))
+  _n = len(_json.dumps({'text': open(dst, encoding='utf-8').read()}, ensure_ascii=False).encode())   # what the live dashboard stores: the file as JSON text
+  print('dashboard/%s %d bytes stored, %d free%s' % (_name, _n, LIMIT - _n, '' if _n < WARN else ': RUNNING OUT OF ROOM, move a part that nothing in main.js calls into more.js'))
+  if _n > LIMIT: raise SystemExit('dashboard/%s is over the 256 KB a stored file may have' % _name)
 
 # The crafting page is written in src/craft_app.js. The stored copy leaves out comments and spacing: at 261 KB it was 800 bytes from the
 # limit (27 Dec 2026). No renaming, so an error in the page still names the function it came from.

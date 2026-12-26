@@ -36,18 +36,29 @@ if ok:
     must([a for a, _ in gaps.AREAS] == list(C), 'the checklist has every area'); must(all(c['state'] in ('found', 'none', 'skipped') and c['note'] for c in C.values()), 'every area says what happened')
     KNOWN = set()   # areas the app never checks: none since 26 Dec 2026
     must(not [a for a, c in C.items() if c['state'] == 'skipped' and 'no check for this yet' in c['note']], 'no check stopped early: ' + ', '.join(a for a, c in C.items() if 'no check for this yet' in c['note']))
-    names = [u['upgrade'] for u in d['upgrades']]; must(len(set(names)) == len(names), 'no upgrade is listed twice'); must(all(t.get('rank') or t.get('note') for t in (d.get('top_players') or {}).get('list', [])), 'everything top players use has a word about it')
+    names = [u['upgrade'] for u in d['upgrades']]; must(len(set(names)) == len(names), 'no upgrade is listed twice');
+    # rules that used to be checked by eye (27 Dec 2026): they hold for any build, so every run looks
+    must(all(u.get('evidence') for u in d['upgrades']), 'every row says how it was measured')
+    must(not [u['upgrade'] for u in d['upgrades'] if u['cost'] == 'Gear' and u['upgrade'].startswith('Rare ') and 'price unchecked' not in u['evidence']], "a rare's price is a guess, and its row says so")
+    plan_ = [u for u in sorted(d['upgrades'], key=lambda u: u['rank']) if 'stacked in plan order' in u['evidence']]; paid_ = [i for i, u in enumerate(plan_) if u['cost'] == 'Gear']
+    must(not [u['upgrade'] for i, u in enumerate(plan_) if paid_ and i > paid_[0] and u['cost'] in ('Free', 'Points')], 'what costs nothing comes before gear in the plan: ' + ', '.join('%s %s' % (u['rank'], u['cost']) for u in plan_))
+    run_ = sum(s_.get('spirit_rec') or 0 for s_ in d.get('skills') or [] if s_.get('verdict') in ('Keep', 'Use'))
+    must(run_ <= (d['kpis'].get('spirit_total') or 0), 'the buffs it says to run fit your Spirit (%s of %s)' % (run_, d['kpis'].get('spirit_total')))
+    must(all(c.get('state') in ('on', 'sometimes', 'mapping', 'auto') and c.get('why') for c in d.get('conditions') or []), 'every condition says whether it counts on a boss, and why')
+    must(not [c['var'] for c in d.get('conditions') or [] if c['state'] in ('sometimes', 'mapping') and c.get('assumed')], 'nothing a boss may not allow is switched on by the analysis')
+    must(all(t.get('rank') or t.get('note') for t in (d.get('top_players') or {}).get('list', [])), 'everything top players use has a word about it')
     # known answers: every miss a player found becomes a line in the request's "expect" (26 Dec 2026: Rage left at 0, no anoints, a passive he already had)
     X = EXPECT; k = d['kpis']; on = {c['var']: c['value'] for c in d.get('conditions') or [] if c['state'] == 'on'}
     if X:
         must(X['dps'][0] <= k['sustainable_dps'] <= X['dps'][1], 'boss DPS %s is in %s' % (k['sustainable_dps'], X['dps'])); must(X['ehp'][0] <= k['ehp'] <= X['ehp'][1], 'EHP %s is in %s' % (k['ehp'], X['ehp']))
-        for v, w in X['conditions'].items(): must(on.get(v) == w, '%s counts as %s, not %s' % (v, w, on.get(v)))
-        for v in X['off']: must(v not in on, v + ' does not count')
-        for p in X['rows']: must(any(re.search(p, n) for n in names), 'the list has ' + p)
-        for p in X['not_rows']: must(not any(re.search(p, n) for n in names), 'the list does not have ' + p)
+        for v, w in (X.get('conditions') or {}).items(): must(on.get(v) == w, '%s counts as %s, not %s' % (v, w, on.get(v)))
+        for v in X.get('off') or []: must(v not in on, v + ' does not count')
+        for p in X.get('rows') or []: must(any(re.search(p, n) for n in names), 'the list has ' + p)
+        for p in X.get('not_rows') or []: must(not any(re.search(p, n) for n in names), 'the list does not have ' + p)
         for p, w in (X.get('says') or {}).items(): must(any(re.search(p, u['upgrade']) and w in (u.get('tradeoff') or '') for u in d['upgrades']), 'the row of %s says %s' % (p, w))
-        for a in X['found']: must(C.get(a, {}).get('state') == 'found', 'something was found for ' + a)
-        must(not [a for a, c in C.items() if c['state'] == 'skipped' and a not in KNOWN], 'every area was checked, but not: ' + ', '.join(a for a, c in C.items() if c['state'] == 'skipped'))
+        for a in X.get('found') or []: must(C.get(a, {}).get('state') == 'found', 'something was found for ' + a)
+        OK_ = set(X.get('skipped') or [])   # areas a small test build has nothing for (no ascendancy points, no charm slot): named in the request, so one more is still caught
+        must(not [a for a, c in C.items() if c['state'] == 'skipped' and a not in KNOWN and a not in OK_], 'every area was checked, but not: ' + ', '.join(a for a, c in C.items() if c['state'] == 'skipped' and a not in OK_))
     print('checks: %d of 26 areas found something, %d nothing better, %d not checked%s' % (*(sum(c['state'] == s for c in C.values()) for s in ('found', 'none', 'skipped')), '' if not X else ', and the known answers were looked for'))
     for b in bad: print('WRONG:', b)
     ok = ok and not bad

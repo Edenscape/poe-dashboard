@@ -70,7 +70,7 @@ browser version any more (the zip ended with 2026.12.22.4).
 - `local.js` and `app.js` are what differs in the app: no owner; Analyse runs `analyse.js` (the basic check in the page: Path of
   Building's exported numbers, caps, attributes, Spirit, rule-based trade searches within the budget) and offers the deep
   analysis with `claude-kit/` (this `analysis/` folder plus `DEEP_ANALYSIS.md`). The app runs it alone (`ahead.py` measures, `autoplan.py`
-  picks by rules, measures every pick and writes it up; test: `local/tools/test_auto.py`) or the player's own Claude does; picking
+  picks by rules, measures every pick and writes it up; test: `local/tools/test_auto.py`, which also holds every run to the rules that hold for any build, and to the known answers in a request's `expect`; `local/tools/test_units.py` checks in seconds, with no Path of Building, that faults found on other classes stay fixed and that nothing of the author's is in the app) or the player's own Claude does; picking
   Path of Building saves; setup; updates; backup and restore.
 - `data/` holds the bundled data: crafting data, passive tree, mod tiers (`analysis/scripts/tier_table.py`), gem table
   (`tools/gems.py`, from poe2brain), trade stat ids (`tools/trade_ids.py`), prices (`tools/prices.py`, poe.ninja), change log.

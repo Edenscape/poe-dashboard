@@ -16,11 +16,13 @@ jobs:
         with: { go-version: stable, cache-dependency-path: app/go.sum }
       - run: python -m pip install uv
       - run: python local/build_download.py
+      - run: python -X utf8 local/tools/test_units.py   # seconds: faults found on other classes stay fixed, and nothing of the author's is in the app
       - run: go build -o ../dash.exe .
         working-directory: app
       - run: python -X utf8 local/tools/test_ahead.py ./dash.exe
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_minion.json
+      - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_spark.json
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_rage.json   # known answers: every miss a player found is a line in there
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_shock.json
       - name: Disk used

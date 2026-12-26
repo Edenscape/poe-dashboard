@@ -27,6 +27,7 @@ jobs:
       - run: python local/tools/worn.py || echo "top players' gear not refreshed, using the committed copy"
       - run: pip install pillow zstandard texture2ddecoder && python local/tools/skill_art.py local/skill_art || echo "no gem and passive pictures this time"
       - run: app/build.sh
+      - run: python -X utf8 local/tools/test_units.py   # known answers for other classes, and nothing of the author's in the app: a wrong one stops the release
       - uses: actions/upload-artifact@v4
         with:
           name: download

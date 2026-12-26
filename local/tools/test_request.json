@@ -8,5 +8,47 @@
  "buffs_off": [],
  "budget_div": 20,
  "mode": "full",
- "previous": null
+ "previous": null,
+ "expect": {
+  "dps": [
+   8,
+   20
+  ],
+  "ehp": [
+   620,
+   845
+  ],
+  "conditions": {
+   "enemyDistance": 10
+  },
+  "off": [
+   "useEnduranceCharges"
+  ],
+  "rows": [
+   "20% quality",
+   "Tidebreaker",
+   "Rare boots",
+   "Ultimate Life Flask"
+  ],
+  "not_rows": [],
+  "found": [
+   "gear",
+   "uniques",
+   "quality",
+   "anoint",
+   "gems",
+   "passives",
+   "flasks",
+   "corruption",
+   "body"
+  ],
+  "skipped": [
+   "runes",
+   "others",
+   "ascendancy",
+   "charms",
+   "top"
+  ]
+ },
+ "expect_note": "Known answers, read from a run on 27 Dec 2026 (poe2brain 0.10.1, Path of Building cce19dd). Widen a range only when the engine moved it, and say why here. Boss DPS is 13 on this bare build, so its range is wide."
 }
