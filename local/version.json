@@ -1,7 +1,7 @@
 {
- "version": "2026.12.27.1",
+ "version": "2026.12.27.2",
  "date": "27 Dec 2026",
- "notes": "The analysis now checks more of what makes a plan work, for any build. It records Mana for every step, holds back a step that would leave your main skill running dry, and says what the whole plan costs in Mana. A step that needs another one first says so, and budget picks keep them together. Movement speed counts while you play for Mapping. A fix is looked for every resistance under the cap, chaos included, and uniques quote the lines that change how the build works. Reasons follow what was measured. While mapping, boss-only buys are left out of Best use of your budget, and EHP a buy gives up counts against it. Crafting: a pasted item is answered about a third sooner, costs and values are said in one currency, and a gamble whose craft nearly always lands says the doubt is the sale price.",
+ "notes": "Crafting: when a step says which mod to put a Forgemark on, it now says why that one: what the mod is worth, the odds against the next best choice, and what marking them all would do. Odds for Forgemarks and Chaos Orbs now count a better roll of the mod being replaced, which used to be left out.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

@@ -357,7 +357,7 @@ window.craftMount = function (ROOT, API) {
     const push = o => L.push(Object.assign({ k, omens: [] }, o));
     const miss = ENG.missingTargets(state, TARGETS), sure = [p.opener && p.opener.startsWith('ess:') ? p.opener.slice(4) : null, p.forcedOp].filter(Boolean).map(forcedAll).filter(L => L.length === 1).map(L => L[0].id);
     // a mod an essence or alloy guarantees is not something to look for in the random steps
-    const rest = miss.filter(t => !sure.some(i => t.ids.has(i))), list = (rest.length ? rest : miss).map(shortGoal).join(' or '), good = (rest.length ? rest : miss).find(t => t.anyGood && t.mods.length > 1);
+    const rest = miss.filter(t => !sure.some(i => t.ids.has(i))), list = (rest.length ? rest : miss).map(shortGoal).join(' or '), good = (rest.length ? rest : miss).find(t => t.anyGood && t.mods.length > 1), goodOff = good && good.again.length ? Object.assign({}, good, { mods: good.mods.concat(good.again.filter(m => !good.mods.includes(m))).sort((x, y) => y.want - x.want || y.w - x.w) }) : good;
     const names = L => L.map(shortGoal), either = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' or ' + L[L.length - 1], wantNow = names(TARGETS.filter(t => !t.anyGood && ENG.targetSatisfied(state, t)));
     const om = l => (l || []).map(n => omenLine(n, l)), junkEx = 'a mod you do not want';
     const ess = op => ({ slot: true, gets: forcedAll(op).length > 1 ? `Adds one of these at random: ${forcedTxt(op)}` : `Adds ${forcedTxt(op)}, guaranteed` });
@@ -425,14 +425,14 @@ window.craftMount = function (ROOT, API) {
       if (p.forgeAll) {
         const nm = ENG.forgeMarks(state, TARGETS).length;
         push({ use: (nm > 1 ? nm + ' × ' : '') + p.forgeName, unit: p.forgeName, n: nm > 1 ? nm : null, on: 'on every mod you do not want', when: 'Only if the item is full and still missing a mod', gets: `One on each${nm > 1 ? ` (${nm} now)` : ''}: the one reforge then rerolls every slot you do not need.` });
-        push({ use: 'Reforge', on: 'at the Reforging Bench', free: true, gets: `Random fractured mods${fl > 1 ? ' (level ' + fl + '+)' : ''} replace every marked one. Once per item.${good ? ' You want one of these:' : list ? ` You want ${list}.` : ''}`, good });
+        push({ use: 'Reforge', on: 'at the Reforging Bench', free: true, gets: `Random fractured mods${fl > 1 ? ' (level ' + fl + '+)' : ''} replace every marked one. Once per item.${good ? ' You want one of these:' : list ? ` You want ${list}.` : ''}`, good: goodOff });
       } else {
         push({ use: p.forgeName, on: `on ${junkEx}`, when: 'Only if the item is full and still missing a mod', gets: 'Marks that mod to be replaced.' });
         push({ use: 'Reforge', on: 'at the Reforging Bench', free: true, gets: `A random fractured mod${fl > 1 ? ' (level ' + fl + '+)' : ''} replaces it. Once per item.${good ? ' You want one of these:' : list ? ` You want ${list}.` : ''}`, good });
       }
     }
     k = 'fix';
-    if (p.fix === 'chaos') push({ use: T.chaos[p.tc], omens: om(p.whittle && np.whittle !== false ? ['Omen of Whittling'] : []).concat(om(np.erase)), when: 'Only if the item is full and still missing a mod', gets: `Swaps one random mod. ${CHAOS_CAP} at most.${good ? ' You want one of these:' : list ? ` You want ${list}.` : ''}`, good });
+    if (p.fix === 'chaos') push({ use: T.chaos[p.tc], omens: om(p.whittle && np.whittle !== false ? ['Omen of Whittling'] : []).concat(om(np.erase)), when: 'Only if the item is full and still missing a mod', gets: `Swaps one random mod. ${CHAOS_CAP} at most.${good ? ' You want one of these:' : list ? ` You want ${list}.` : ''}`, good: goodOff });
     else if (p.fix === 'annul') push({ use: 'Orb of Annulment', omens: om(np.annul), when: 'Only if the item is full and still missing a mod', gets: 'Removes one mod to open a slot.', then: 'Then fill the open slot again.' });
     const at = x => (U && U.k[x] ? U.k[x].at / U.k[x].runs : 0), keep = L.filter(x => used(x.k));
     if (U) keep.sort((a, b) => at(a.k) - at(b.k));
@@ -460,6 +460,12 @@ window.craftMount = function (ROOT, API) {
     const fix = p.fix !== 'none' && (!U || ENG.useOf(U, 'fix'));
     return { n: TARGETS.length, done: TARGETS.map(shortGoal).join(', '), stop: p.fix === 'chaos' && fix ? `the ${CHAOS_CAP === 1 ? 'Chaos Orb is' : CHAOS_CAP + ' Chaos Orbs are'} used and a mod is still missing` : 'the item is full and a mod is still missing' };
   }
+  /** Why this mod is the one to mark (worded in craft_engine.js). brief: for the box over the game. */
+  function markWhy(d, brief) {
+    const at = i => STATE.mods[i], x = d.choices && at(d.victimIdx); if (!x || !x.m) return '';
+    const good = GOOD_FOR(), f = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).find(y => y.fam === x.m.fam), T = f ? f.tiers.filter(t => good.has(t.id)).map(t => t.tier) : [];
+    return PoE2Craft.markReason({ list: d.choices.map(c => ({ me: c.idx === d.victimIdx, p: c.p, up: c.up, side: at(c.idx).m.side, name: itemLine(c.idx) })), tier: x.m.tier, cut: T.length ? Math.max(...T) : 0, full: !roomOn(STATE), all: d.allHit, brief });
+  }
   /** One move on the page. n = its number, first = the engine's look at the very next move (its odds and what it replaces). */
   function moveHtml(m, n, first, now) {
     const cost = m.free && !m.omens.length ? 'free' : m.cost == null ? 'no price' : moneyLike(m.cost, COST_REF);
@@ -470,7 +476,7 @@ window.craftMount = function (ROOT, API) {
       ${m.omens.map(o => `<p class="mv-om">${ico((PoE2Craft.CAT_USE.exec(o.n) || [])[2] || o.n, 'sm')}<span><b>${o.alt ? 'With' : PoE2Craft.CAT_USE.test(o.n) ? 'First use' : 'First turn on'} ${esc(o.n)}</b> ${esc(o.fx)}</span></p>`).join('')}
       ${m.tip ? `<p class="mv-om mv-tip">${ico(m.tip.n, 'sm')}<span><b>Worth adding: ${esc(m.tip.n)}</b> ${esc(m.tip.t)}</span></p>` : ''}
       <p class="mv-gets">${esc(m.gets)}</p>${m.good ? goodList(m.good) : ''}${m.after ? `<p class="mv-gets">${esc(m.after)}</p>` : ''}
-      ${first && first.victimIdxs && first.victimIdxs.length > 1 ? `<p class="mv-gets">Put one on each: ${first.victimIdxs.map(i => `<b>${itemLine(i)}</b>`).join(', ')}. Marking them all costs more but rerolls every slot you do not need in the one reforge.</p>` : first && first.victim ? `<p class="mv-gets">Put it on <b>${first.victimIdx != null && itemLine(first.victimIdx) ? itemLine(first.victimIdx) : esc(rangeTxt(first.victim))}</b>. ${STATE && ENG.forgeMarks(STATE, TARGETS).length > 1 ? 'Marking only this one does better here than marking every mod you do not want.' : ''}</p>` : ''}
+      ${first && first.victimIdxs && first.victimIdxs.length > 1 ? `<p class="mv-gets">Put one on each: ${first.victimIdxs.map(i => `<b>${itemLine(i)}</b>`).join(', ')}. Marking them all costs more but rerolls every slot you do not need in the one reforge.</p>` : first && first.victim ? `<p class="mv-gets">Put it on <b>${first.victimIdx != null && itemLine(first.victimIdx) ? itemLine(first.victimIdx) : esc(rangeTxt(first.victim))}</b>. ${markWhy(first)}</p>` : ''}
       ${m.then ? `<p class="mv-then">${esc(m.then)}</p>` : ''}
       ${first && first.hit >= 0.0005 || m.share < 0.95 ? `<p class="mv-share">${[first && first.hit >= 0.0005 ? `<b class="num">${pctf(first.hit)}</b> to hit` : '', m.share < 0.95 ? `needed in ${pctf(m.share, 0)} of tries` : ''].filter(Boolean).join(' · ')}</p>` : ''}
     </div><span class="mv-c num">${cost}</span></li>`;
@@ -530,26 +536,26 @@ window.craftMount = function (ROOT, API) {
   const nextBtn = '<p><button class="btn small primary" type="button" data-nextmod>Plan the next mod</button></p>';
   /** The good mods already on the item, as targets, so no plan trades one away; and "any good prefix / suffix" targets. */
   function anyGoodTargets() {
-    const good = GOOD_FOR(), taken = new Set(STATE.mods.flatMap(x => x.m ? [...x.m.fams] : [])), have = new Set(STATE.mods.filter(x => x.m && !ENG.isUnrevealed(x)).map(x => x.m.fam));
+    const good = GOOD_FOR(), taken = new Set(STATE.mods.flatMap(x => x.m ? [...x.m.fams] : [])), have = new Set(STATE.mods.filter(x => x.m && !ENG.isUnrevealed(x) && (x.fr || good.has(x.m.id))).map(x => x.m.fam));
     const keep = []; for (const x of STATE.mods) if (x.m && !ENG.isUnrevealed(x) && good.has(x.m.id)) { const t = ENG.resolveTarget(STATE.slug, x.m.fam, x.m.tier); if (t.ids.size) keep.push(t); }
-    const fl = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(f => !f.any && !have.has(f.fam));
+    const fl = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(f => !f.any && !have.has(f.fam));   // have: good ones only. A junk roll's own better tiers do land once it is replaced (27 Dec 2026)
     // a mod only an essence or alloy gives fills no free slot, so not while there is room
     const free = roomOn(STATE), alloy = new Set(); for (const op of ENG.OPS.values()) if (op.kind === 'perfect_essence_or_alloy') for (const m of forcedAll(op.name)) alloy.add(m.id);
     const sides = {};
     for (const sd of ['prefix', 'suffix']) {
-      const ids = new Set(), mods = [], extra = [];
+      const ids = new Set(), mods = [], extra = [], again = [];
       for (const f of fl) if (f.side === sd) {
         const only = f.tiers.every(t => alloy.has(t.id) && !t.w), L = f.tiers.filter(t => good.has(t.id) && !(free && alloy.has(t.id) && !t.w)); for (const t of L) ids.add(t.id);
-        if (L.length && ![...f.groups].some(g => taken.has(g))) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); (only ? extra : mods).push({ side: sd, txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, boss: f.boss, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
+        if (L.length) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); ([...f.groups].some(g => taken.has(g)) ? again : only ? extra : mods).push({ side: sd, txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, boss: f.boss, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
       }
-      if (!mods.length) mods.push(...extra);
+      if (!mods.length) mods.push(...(extra.length ? extra : again));
       mods.sort((a, b) => b.want - a.want || b.w - a.w);   // the best first, then the likeliest
-      if (ids.size) sides[sd] = { fam: 'AnyGood:' + sd, maxTier: 99, side: sd, ids, mods, anyGood: true, label: mods.length === 1 ? mods[0].txt : `one of ${mods.length} ${sd === 'prefix' ? 'prefixes' : 'suffixes'}` };
+      if (ids.size) sides[sd] = { fam: 'AnyGood:' + sd, maxTier: 99, side: sd, ids, mods, again, anyGood: true, label: mods.length === 1 ? mods[0].txt : `one of ${mods.length} ${sd === 'prefix' ? 'prefixes' : 'suffixes'}` };
     }
     // a run aims at one side, but a good mod landing on the other is a hit too: counted as a miss, the odds came out too low
     if (sides.prefix && sides.suffix) {
-      const L = [sides.prefix, sides.suffix], ids = new Set(L.flatMap(t => [...t.ids])), mods = L.flatMap(t => t.mods).sort((x, y) => y.want - x.want || y.w - x.w);
-      for (const t of L) Object.assign(t, { ids, mods, both: true, label: `one of ${mods.length} mods` });
+      const L = [sides.prefix, sides.suffix], ids = new Set(L.flatMap(t => [...t.ids])), mods = L.flatMap(t => t.mods).sort((x, y) => y.want - x.want || y.w - x.w), again = L.flatMap(t => t.again);
+      for (const t of L) Object.assign(t, { ids, mods, again, both: true, label: `one of ${mods.length} mods` });
     }
     return { keep, sides };
   }
@@ -1036,7 +1042,7 @@ window.craftMount = function (ROOT, API) {
       const M = planMoves(r.p, STATE, r.omens, r.used), at = nowAt(M, nx), m = M[Math.max(0, at)]; if (!m) return null; if (at < 0) nx = null;
       const om = nx ? (nx.omens || []) : m.omens.filter(o => !o.alt || o.now).map(o => o.n), say = [];
       if (nx && nx.victimIdxs && nx.victimIdxs.length > 1) say.push('One on each: ' + nx.victimIdxs.map(k => plain(itemLine(k))).join(', ') + '.');
-      else if (nx && nx.victim) say.push('Put it on ' + ((nx.victimIdx != null && plain(itemLine(nx.victimIdx))) || rangeTxt(nx.victim)) + '.');
+      else if (nx && nx.victim) say.push('Put it on ' + ((nx.victimIdx != null && plain(itemLine(nx.victimIdx))) || rangeTxt(nx.victim)) + '. ' + markWhy(nx, true));
       else if (m.good && m.free) say.push('Take one of: ' + m.good.mods.slice(0, 3).map(modLine).join('; ') + (m.good.mods.length > 3 ? '; or another good one' : '') + '.');
       else if (!m.good) say.push(m.gets.replace(', then adds ', ' and adds '));
       if (/^Risk:/.test(m.then || '')) say.push(m.then);
@@ -1046,7 +1052,7 @@ window.craftMount = function (ROOT, API) {
     } finally { TARGETS = T0; }
   }
   /** The first move of a single reroll. */
-  const rrMove = (x, say) => { const st = x.first, n = (st.marks || []).length; return oneMove((n > 1 ? n + ' \u00d7 ' : '') + (st.blood ? st.blood.vial : st.op), st.omens || [], { unit: st.blood ? st.blood.vial : st.cat || st.op, say: (n ? ['Put it on ' + st.marks.map(k => plain(itemLine(k))).join(', ') + '.'] : []).concat(say) }); };
+  const rrMove = (x, say) => { const st = x.first, n = (st.marks || []).length; return oneMove((n > 1 ? n + ' \u00d7 ' : '') + (st.blood ? st.blood.vial : st.op), st.omens || [], { unit: st.blood ? st.blood.vial : st.cat || st.op, say: (n ? ['Put it on ' + st.marks.map(k => plain(itemLine(k))).join(', ') + '. ' + markWhy(st, true)] : []).concat(say) }); };
   /** What the page says about its item right now, as the box over the game shows it. d: the same answer for the drops list. */
   function gameAnswer() {
     LAST_MOVE = null;
@@ -1401,7 +1407,7 @@ window.craftMount = function (ROOT, API) {
         return `<li>${ico(st.blood.vial, 'xs')}<b>${esc(st.blood.vial)}</b> on ${n(st.blood.i)}</li>` + (rest.length ? `<li>${ico(st.op, 'xs')}<b>${rest.length > 1 ? rest.length + ' × ' : ''}${esc(st.op)}</b> on ${rest.map(n).join(', ')}</li>` : '') + '<li>Reforge once</li>';
       }
       const names = st.marks.map(i => `<b>${itemLine(i)}</b>`);
-      return `<li>${ico(st.op, 'xs')}<b>${st.marks.length > 1 ? st.marks.length + ' × ' : ''}${esc(st.op)}</b> on ${names.join(', ')}, then reforge once${st.marks.length > 1 ? ' (every mod you do not want, for the best chance of any good mod)' : ''}</li>`;
+      return `<li>${ico(st.op, 'xs')}<b>${st.marks.length > 1 ? st.marks.length + ' × ' : ''}${esc(st.op)}</b> on ${names.join(', ')}, then reforge once${st.marks.length > 1 ? ' (every mod you do not want, for the best chance of any good mod)' : `. ${markWhy(st)}`}</li>`;
     }).join('');
   }
   function rrWhy(o) {

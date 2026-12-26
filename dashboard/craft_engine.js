@@ -438,6 +438,18 @@
       return best;
     }
 
+    /** Why a mod is the one to mark: the chance of a hit for every mod that could be marked instead, best first. up: a better roll of the
+        marked mod's own group is among the hits, and it cannot land while the old one is there. */
+    function forgeChoices(state, floor, hitSet, keep) {
+      const L = forgeVictims(state, keep).map(i => {
+        const sub = cloneState(state); sub.mods.splice(i, 1); fillScratch(sub, { floor: floor || 1 });
+        const fams = state.mods[i].m.fams || [state.mods[i].m.fam]; let hw = 0, up = 0;
+        for (let k = 0; k < scrCount; k++) if (hitSet.has(scrM[k].id)) { hw += scrW[k]; if ((scrM[k].fams || [scrM[k].fam]).some(f => fams.includes(f))) up += scrW[k]; }
+        return { idx: i, p: scrTotal ? hw / scrTotal : 0, up: scrTotal ? up / scrTotal : 0 };
+      });
+      return L.sort((x, y) => y.p - x.p);
+    }
+
     // ---------- omens ----------
     const NO_FLAGS = Object.freeze(readFlags(null)), FLAGS = new Map();
     function omenFlags(names) {
@@ -2063,7 +2075,8 @@
           if (markable.length > 1) run('forge', [{ op: op.name, omens: [], marks: markable }], { all: true });
           let best = null;
           for (const i of markable) { const sub = cloneState(state); sub.mods.splice(i, 1); fillScratch(sub, { floor: op.floor || 1 }); let w = 0; for (let k = 0; k < scrCount; k++) if (good.has(scrM[k].id)) w += scrW[k]; const p = scrTotal ? w / scrTotal : 0; if (!best || p > best.p) best = { i, p }; }
-          run('forge', [{ op: op.name, omens: [], marks: [best.i] }]);
+          const choices = forgeChoices(state, op.floor || 1, good, good);
+          run('forge', [{ op: op.name, omens: [], marks: [best.i], choices, victimIdx: best.i, allHit: 1 - choices.reduce((q, c) => q * (1 - c.p), 1) }]);
         }
       }
 
@@ -2152,7 +2165,7 @@
       }
       if (fop && (fop.kind === 'forgemark' || fop.kind === 'forge_up')) {
         const b = action.k === 'free' ? { idx: craftedIdx(state) } : forgeBest(state, fop.floor || 1, missIds, want);
-        if (b && state.mods[b.idx]) { const x = state.mods[b.idx]; out.victim = x.text || x.m.txt || x.m.fam; out.victimSide = x.m.side; out.victimIdx = b.idx; }
+        if (b && state.mods[b.idx]) { const x = state.mods[b.idx]; out.victim = x.text || x.m.txt || x.m.fam; out.victimSide = x.m.side; out.victimIdx = b.idx; if (fop.kind === 'forgemark') { out.choices = forgeChoices(state, fop.floor || 1, missIds, want); out.allHit = 1 - out.choices.reduce((q, c) => q * (1 - c.p), 1); } }
       }
       return out;
     }
@@ -2350,6 +2363,20 @@
     };
   }
 
-  const api = { CATALYSTS, CAT_OMEN, DBL_OMEN, CAT_USE, createEngine, mulberry32, OM, BOSS_OMEN, PUTRE, TIER_NAMES, REVEAL_OP, DEFAULT_MAX_CHAOS };
+  /** Why one mod is the one to put a Forgemark on, in words. list: every mod that could be marked (me = the one picked), with its chance of a hit p,
+      up = the part of p that is a better roll of that same mod, side, name (html). tier: its tier; cut: the lowest tier that sells (0: none does). */
+  function markReason(o) {
+    const pc = p => (p < 0.0005 ? '0' : (p * 100).toFixed(p < 0.095 ? 1 : 0)) + '%', L = o.list.slice().sort((x, y) => y.p - x.p), c = L.find(x => x.me), rest = L.filter(x => !x.me); if (!c) return '';
+    const worth = o.cut && o.tier > o.cut ? `only T${o.tier}, and buyers want T${o.cut} or better` : o.cut ? 'not one of the mods you are after' : 'not a mod buyers want', next = rest[0];
+    if (!next) return o.brief ? `It is ${worth}.` : `<b>Why this one:</b> it is ${worth}, and nothing else here can be given up.`;
+    const near = c.p - next.p < 0.015;
+    if (o.brief) return `It is ${worth}${near ? '' : `. Marking another mod hits ${pc(next.p)} at most`}.`;
+    // where the difference comes from: the slot it frees, a better roll of the same mod, or how much junk it puts back into the draw
+    const from = o.full && rest.every(x => x.side !== c.side) ? `It frees a ${c.side}, and more good mods can land there.`
+      : next.side === c.side && c.p - c.up > next.p - next.up ? 'Whatever you take off can roll again, and this one has the fewest bad rolls to come back.'
+      : c.up > next.up ? (o.cut ? 'It also lets a better roll of itself land, which it blocks while it is on.' : 'It also blocks better mods of the same kind, and they can land once it is gone.') : 'More good mods can land once it is gone.';
+    return `<b>Why this one:</b> it is ${worth}. ${near ? `The odds are about the same as on ${next.name} (${pc(c.p)} and ${pc(next.p)}).` : `Replacing it hits ${pc(c.p)} of the time, against ${pc(next.p)} for ${rest.length > 1 ? 'the next best, ' : ''}${next.name}. ${from}`}${o.all - c.p < 0.02 ? '' : ` Marking ${L.length === 2 ? 'both' : `all ${L.length}`} hits ${pc(o.all)}, for ${L.length === 2 ? 'twice' : `${L.length} times`} the price.`}`;
+  }
+  const api = { markReason, CATALYSTS, CAT_OMEN, DBL_OMEN, CAT_USE, createEngine, mulberry32, OM, BOSS_OMEN, PUTRE, TIER_NAMES, REVEAL_OP, DEFAULT_MAX_CHAOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PoE2Craft = api;
 })(typeof self !== 'undefined' ? self : this);
