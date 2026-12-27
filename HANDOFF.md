@@ -17,10 +17,10 @@ Last updated: 27 Dec 2026, after the fixes from the bow and energy shield test b
 ## In progress
 Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
 every two minutes. Repeated refusals turn into an hour-long one. Never run them in the same hour.
-- **Good mods from this league.** Blended: `local/data/worn_counts.json` holds 72 builds of this league (4 visits, Abyssal Lich to Pathfinder,
+- **Good mods from this league.** Blended: `local/data/worn_counts.json` holds 90 builds of this league (5 visits, Abyssal Lich to Spirit Walker, and half of Stormweaver,
   in A to Z order), each counted in full, with last league filling in to a weight of 100 (`worn.py`). To add a visit:
   `local/tools/read_worn.js` with START set to `next` from that file, save `__W.text`, then `worn.py --add`, `worn.py`,
-  `worn.py --prices`, publish. About two more visits, 45 minutes or more apart.
+  `worn.py --prices`, publish. One more visit, 45 minutes or more apart.
 - **A bow build and an energy shield caster through the full analysis** (27 Dec 2026, both read from poe.ninja). Fixed:
   - A skill cast by Spellslinger, Cast on Critical or another trigger gem is a main skill candidate, measured with that skill selected
     in its group (`main_skill.py`, `prep_build.py --main-active`, `gaps.main_gem`). The caster went from 17 thousand boss DPS on the
