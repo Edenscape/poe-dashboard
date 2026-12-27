@@ -66,6 +66,21 @@ must('with' not in mb_({'others': [{'skill': 'Poke', 'share': .01, 'per_s': 2, '
 must(part_(mb_({'kills': [{'name': 'Rite', 'how': 'x', 'extra': .6}]}), 'reach')['score'] > part_(m0_, 'reach')['score'] and mb_({'kills': [{'name': 'Rite', 'how': 'x', 'extra': 2, 'needs': 'Shock'}]})['also'] == ['Rite (needs Shock)'], 'what explodes adds to reach only when the build sets it off')
 must(part_(mb_({'minions': {'skill': 'Archer', 'count': 6, 'radius': 0, 'proj': 1, 'chain': 0}}), 'reach')['value'] == '6 minions' and part_(mb_({'minions': {'skill': 'Archer', 'count': 6, 'radius': 0, 'proj': 1, 'chain': 0}}), 'reach')['score'] > 50, 'six minions reach more than one enemy at a time')
 
+# ---- Glory, Rage, charges from a mark and too many curses in How to play it (rotation.py)
+import rotation as rt_
+q_ = lambda types, sup=False, cd=None, const=None: {'types': set(types.split()), 'sup': sup, 'desc': '', 'cd': {20: cd} if cd else {}, 'const': const or {}, 'uses': 1}
+QG = {'Hit': q_('Attack Melee Hit'), 'Bolt': q_('Spell Hit'), 'Fury': q_('', True, const={'gain_x_rage_on_melee_hit': 2}), 'Half': q_('', True, const={'support_glory_required_+%_final': -50}),
+      'Flag': q_('Banner Persistent', const={'active_skill_requires_X_glory': 100, 'active_skill_generates_mp_%_glory_per_attack_hit': 100, 'glory_generated_from_unique_monsters_+%_final': -50, 'base_skill_effect_duration': 10000}),
+      'Mark': q_('Mark', cd=6, const={'base_skill_effect_duration': 8000}), 'Hex': q_('AppliesCurse', const={'base_skill_effect_duration': 9000}), 'Doom': q_('AppliesCurse', const={'base_skill_effect_duration': 9000}), 'Idol': q_('SummonsTotem', const={'base_totem_duration': 8000})}
+qx_ = lambda *G: ''.join('<Skill enabled="true" x="1">' + ''.join('<Gem enabled="true" level="20" nameSpec="%s"/>' % n for n in g) + '</Skill>' for g in G)
+QC = [{'var': 'bannerPlanted', 'label': 'Is Banner Planted?', 'state': 'sometimes', 'by': ['Flag'], 'why': ''}, {'var': 'multiplierRage', 'label': 'Rage', 'state': 'on', 'by': ['Fury'], 'max': 30, 'why': ''}, {'var': 'useFrenzyCharges', 'label': 'Do you use Frenzy Charges?', 'state': 'sometimes', 'by': ['Mark'], 'why': ''}]
+QA = lambda g, keys: {'Speed': 2, 'EnemyCurseLimit': 1} if g == 1 else {}
+QR = rt_.build(qx_(['Hit', 'Fury'], ['Flag', 'Half'], ['Mark'], ['Hex'], ['Doom'], ['Idol']), 1, QC, QG, QA, [('Belt', 'Gain 1 Rage on Melee Hit'), ('Node', '25% increased Glory generation')]); qu_ = {u['var']: u for u in QR['uptime']}; qo_ = {w['skill']: w for w in QR['order']}
+must(qo_['Flag']['glory'] == 50 and qo_['Flag']['fills_s'] == 4 and qu_['bannerPlanted']['pct'] == 100, 'a banner fills from attack hits: 10 Glory a hit on a boss, one hit a second, a quarter more from passives')
+must(qu_['multiplierRage']['per_s'] == 6 and qu_['multiplierRage']['fill_s'] == 5, 'Rage from the support and from gear add up: three a hit, two hits a second')
+must('pct' not in qu_['useFrenzyCharges'] and len(QR['notes']) == 1 and qo_['Idol'].get('lasts_s') == 8, 'charges from a mark get no percentage, a second curse is warned about, and a totem says how long it stands')
+QS = rt_.build(qx_(['Bolt'], ['Flag']), 1, QC[:1], QG, QA); must('fills_s' not in QS['order'][0] and 'pct' not in QS['uptime'][0], 'a spell does not fill a banner that wants attack hits')
+
 # ---- Exposure that does not run out on a Shocked boss (Aspect of the Sisters): counted only when the hits keep it Shocked and something applies Exposure
 LF = fn('ahead.py', 'lasting'); ex_ = lambda **k: dict({'var': 'conditionEnemyFireExposure', 'state': 'sometimes', 'by': ['Exposing Cry'], 'lasting': 'Aspect of the Sisters'}, **k); on_ = {'state': 'on'}
 a_, b_, c_, d_ = ex_(), ex_(off_by_player=True), ex_(state='mapping'), {'var': 'conditionEnemyColdExposure', 'state': 'sometimes', 'by': ['Expose']}

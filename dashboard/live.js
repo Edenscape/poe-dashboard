@@ -546,12 +546,13 @@ dash.draw('rotation', (el) => {
   const s = (n) => n + (n === 1 ? ' second' : ' seconds'), ol = make('ol', 'rot-list'), nm = (t) => condName(String(t).replace(/^Do you have\s+/i, ''));
   R.order.forEach((w, i) => {
     const li = make('li', 'rot-row' + (w.step === 'main' ? ' rot-main' : '')), t = make('span', 'try-t', w.skill + (w.with && w.with.length ? ' (' + w.with.join(', ') + ')' : ''));
-    t.append(make('small', null, [w.when, w.every_s ? 'ready every ' + s(w.every_s) : '', w.lasts_s ? 'lasts ' + s(w.lasts_s) : '', w.per_s ? w.per_s + ' a second' : ''].filter(Boolean).join(' \u00b7 ')));
+    t.append(make('small', null, [w.when, w.every_s ? 'ready every ' + s(w.every_s) : w.fills_s ? 'about every ' + s(w.fills_s) + ' on a boss' : w.glory ? 'needs ' + w.glory + ' Glory' : '', w.lasts_s ? 'lasts ' + s(w.lasts_s) : '', w.per_s ? w.per_s + ' a second' : ''].filter(Boolean).join(' \u00b7 ')));
     const g = make('span', 'try-g sv-hide', (w.gives || []).map(nm).join(', '));
     li.append(make('span', 'rot-n', String(i + 1)), pic(w.skill, null, 'swords'), t, g); ol.append(li);
   });
   el.append(ol);
   if ((R.always || []).length) { const p = make('p', 'pg-note rot-always'); p.append(sy('okc'), 'Always on: ' + R.always.join(', ')); el.append(p); }
+  (R.notes || []).forEach((t) => { const p = make('p', 'pg-note rot-always'); p.append(sy('warn'), t); el.append(p); });
   const U = R.uptime || []; if (!U.length) return;
   const box = make('div', 'rot-up sv-hide'); box.append(make('h3', 'pg-h3', 'How often it is up'));
   U.forEach((u) => {
