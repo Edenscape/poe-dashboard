@@ -6,8 +6,9 @@ Last updated: 27 Dec 2026, after a run of the full suite.
 
 ## Released
 - Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
-- **On `main` and not released:** everything pushed since that tag (`git log v2026.12.27.3..main`), the known items, the clearer
-  "not sure" warning, Vendor for all low rolls, the finished marked passives, faster what-ifs, the caster with many jewels, the fuller mapping score and rotation panel, the item card in the game's layout, Banners counted on bosses the League tab's Army Power boxes and the Temple tab's Snake board among it. The next release needs a new version and notes in `local/version.json` first.
+- **Ready to release as 2026.12.28.1:** `local/version.json` has that version and its notes, for everything on `main` since the
+  last tag (`git log v2026.12.27.3..main`). The full suite ran on it (section below). It is out once the owner publishes a release
+  with the tag `v2026.12.28.1` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - All of `main` is also live on the dashboard.
