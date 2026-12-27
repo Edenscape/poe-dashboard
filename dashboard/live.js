@@ -103,7 +103,7 @@ const lvOf = (r) => (r ? r.map((x) => 1 + x / 1e4) : [1, 1, 1]);
 function lvItemDelta(L, slot, it, sameRunes) {
   const cur = L.items[slot] || { lines: [] }, kind = cur.wpn || it.wpn ? 'wpn' : LV_DEF[it.type || cur.type] ? 'def' : null;
   const cr = cur.runes || [], nr = it.runes.length ? it.runes : sameRunes ? cr : [];
-  const A = lvSum((cur.lines || []).concat(cr), kind), N = lvSum(it.lines.concat(nr), kind), D = {};
+  const A = lvSum(gmShown(slot, cur.lines || []).concat(cr), kind), N = lvSum(it.lines.concat(nr), kind), D = {};
   Object.keys(Object.assign({}, A.tot, N.tot)).forEach((k) => { const v = (N.tot[k] || 0) - (A.tot[k] || 0); if (Math.abs(v) > 1e-9) D[k] = v; });
   if (kind === 'def') ['arm', 'eva', 'es'].forEach((k) => { const v = (it[k] || 0) - (cur[k] || 0); if (v) D[k] = (D[k] || 0) + v; });
   const inf = {}; Object.keys(Object.assign({}, A.info, N.info)).forEach((k) => { const v = (N.info[k] || 0) - (A.info[k] || 0); if (v) inf[k] = v; });
@@ -701,10 +701,32 @@ function gmLines(src) {
     const tags = (l.match(/\{[^}]*\}/g) || []).join(' '), r = /\{range:([\d.]+)\}/.exec(tags); let t = l.replace(/\{[^}]*\}/g, '').trim(); if (!t) return;
     if (r) t = t.replace(/\((-?[\d.]+)-(-?[\d.]+)\)/g, (m, a, b) => String(Math.round((+a + (+b - +a) * +r[1]) * (/\./.test(m) ? 100 : 1)) / (/\./.test(m) ? 100 : 1)));
     const has = (w) => new RegExp('\\{' + w + '\\}').test(tags), v = [], tp = t.replace(/\+?-?\d+(?:\.\d+)?/g, (x) => { v.push(Math.abs(+x)); return '#'; }).replace(/reduced/, 'increased').toLowerCase();
-    out.push({ t, tp, v, rune: has('rune') || /^Bonded:/i.test(t), ench: has('enchant'), craft: has('crafted'), des: has('desecrated') || /^(Unrevealed .*Modifier|.*Mark of the Abyss)/i.test(t), unr: /^(Unrevealed .*Modifier|.*Mark of the Abyss)/i.test(t), mut: has('mutated') || has('corrupted'), frac: has('fractured'), imp: imp > 0 }); imp -= 1;
+    out.push({ t, tp, v, mt: ((/\{tags:([^}]*)\}/.exec(tags) || [0, ''])[1]).split(',').filter(Boolean), rune: has('rune') || /^Bonded:/i.test(t), ench: has('enchant'), craft: has('crafted'), des: has('desecrated') || /^(Unrevealed .*Modifier|.*Mark of the Abyss)/i.test(t), unr: /^(Unrevealed .*Modifier|.*Mark of the Abyss)/i.test(t), mut: has('mutated') || has('corrupted'), frac: has('fractured'), imp: imp > 0 }); imp -= 1;
   });
+  gmScale(String(src || ''), out);
   return out;
 }
+// What the game shows is not always what rolled: catalyst quality raises the lines with its tag, and a line such as "27% increased
+// Explicit Resistance Modifier magnitudes" raises the lines it names. The two add up, and the result is rounded down (a ring with
+// both, checked against the game: 16 > 23, 35 > 44, 44 > 64, implicit 24 > 28). `t` and `v` stay as rolled, for the tiers; `show` is
+// what the item reads. Skill level lines are left alone.
+const GM_CAT = { Flesh: ['life'], Neural: ['mana'], Carapace: ['defences', 'armour', 'evasion', 'energy_shield'], "Uul-Netol's": ['physical'], "Xoph's": ['fire'], "Tul's": ['cold'], "Esh's": ['lightning'], "Chayula's": ['chaos'], Reaver: ['attack'], Sibilant: ['caster'], Skittering: ['speed'], Adaptive: ['attribute'], Necrotic: ['minion'] };
+const GM_CATW = { Flesh: 'Life', Neural: 'Mana', Carapace: 'Defence', "Uul-Netol's": 'Physical', "Xoph's": 'Fire', "Tul's": 'Cold', "Esh's": 'Lightning', "Chayula's": 'Chaos', Reaver: 'Attack', Sibilant: 'Caster', Skittering: 'Speed', Adaptive: 'Attribute', Necrotic: 'Minion' };
+function gmCat(src) { const c = /^\s*Catalyst: *(.+?)\s*$/m.exec(String(src || '')); if (!c || !GM_CAT[c[1]]) return null; const q = /^\s*CatalystQuality: *(\d+)/m.exec(src); return { name: c[1], word: GM_CATW[c[1]], tags: GM_CAT[c[1]], q: q ? Number(q[1]) : 20 }; }
+function gmScale(src, L) {
+  const cat = gmCat(src);
+  const mags = L.map((l) => { const m = /^(\d+(?:\.\d+)?)% (increased|reduced) (.*?) ?modifier magnitudes$/i.exec(l.t); if (!m || l.rune) return null; const w = m[3].toLowerCase().split(/\s+/).filter(Boolean); return { k: (m[2].toLowerCase() === 'reduced' ? -1 : 1) * m[1] / 100, exp: w.indexOf('explicit') >= 0, imp: w.indexOf('implicit') >= 0, tags: w.filter((x) => x !== 'explicit' && x !== 'implicit').map((x) => (x === 'defence' ? 'defences' : x)) }; }).filter(Boolean);
+  if (!cat && !mags.length) return;
+  L.forEach((l) => {
+    if (l.rune || l.ench || /to Level of|modifier magnitudes/i.test(l.t)) return;
+    let k = cat && cat.q && cat.tags.some((t) => l.mt.indexOf(t) >= 0) ? cat.q / 100 : 0;
+    mags.forEach((g) => { if ((g.exp && l.imp) || (g.imp && !l.imp)) return; if (g.tags.every((t) => l.mt.indexOf(t) >= 0)) k += g.k; });
+    if (k) l.show = l.t.replace(/\d+(?:\.\d+)?/g, (x) => (/\./.test(x) ? String(Math.floor(x * (1 + k) * 100 + 1e-9) / 100) : String(Math.floor(x * (1 + k) + 1e-9))));
+  });
+}
+window.gearCatalyst = (it) => { const c = gmCat(it && it.src); return c && c.q ? [c.word, c.q] : null; };
+// the lines of a worn item as the item reads them, for sums made from the lines the analysis wrote down as rolled
+function gmShown(slot, lines) { const W = typeof wornItems === 'function' && wornItems(), it = W && Object.keys(W).map((k) => W[k]).find((x) => x.slot === slot); if (!it || !it.src) return lines; const M = {}; gmLines(it.src).forEach((l) => { if (l.show) M[l.t] = l.show; }); return lines.map((l) => M[l] || l); }
 const gmOk = (T, tags, key) => { const k = T.keys[key]; for (const p of k) if (tags.has(p[0])) return !!p[1]; return false; };
 // every way one mod can account for a line (or a pair of lines): its tier list on this item, best first
 function gmTiers(T, tags, m) { return m[3].filter((r) => m[1] === 'e' || gmOk(T, tags, r[1])).slice().sort((a, b) => b[0] - a[0] || b[2] - a[2]); }
@@ -801,8 +823,8 @@ window.gearMods = (ul, it) => {
   rows.forEach(([g, , , l]) => {
     const blood = (l.mods || []).some((x) => x.m[1] === 'b'), league = g === 3 && (blood || (l.frac && nFr > 1)), frac = l.frac && !league, cor = l.mut || (it.corrupted && l.ench && !l.rune), [tag, tip] = gmTag(l);
     const li = make('li', (l.craft || l.rune || l.ench ? 'gm-white' : '') + (cor ? ' gm-cor' : l.des ? ' gm-des' + (l.unr ? ' gm-unr' : '') : league ? ' gm-cow' : frac ? ' gm-frac' : '') + (last != null && g !== last ? ' gm-sep' : ''));
-    li.append(make('span', 'gm-tag', tag), make('span', 'gm-t', l.t)); last = g;
-    const kind = [tip, l.des ? (l.unr ? 'desecrated, not revealed yet' : 'desecrated') : '', league ? (blood ? 'Conquerors of Wraeclast: Bloodmark' : 'Conquerors of Wraeclast: fractured by a Forgemark reforge') : '', frac ? 'fractured: locked, crafting cannot change it. The only fractured mod here, so it could be from a Fracturing Orb or a single Forgemark' : '', cor ? 'from corruption' : '', l.craft ? 'crafted' : '', l.rune ? 'from a rune or soul core' : l.ench ? 'enchantment' : g === 2 ? 'implicit' : ''].filter(Boolean).join(' \u00b7 '); if (kind) li.title = kind.charAt(0).toUpperCase() + kind.slice(1);
+    li.append(make('span', 'gm-tag', tag), make('span', 'gm-t', l.show || l.t)); last = g;
+    const kind = [tip, l.show ? 'rolled ' + l.v.join(' and ') + ', raised by the item\u2019s quality or a magnitude mod' : '', l.des ? (l.unr ? 'desecrated, not revealed yet' : 'desecrated') : '', league ? (blood ? 'Conquerors of Wraeclast: Bloodmark' : 'Conquerors of Wraeclast: fractured by a Forgemark reforge') : '', frac ? 'fractured: locked, crafting cannot change it. The only fractured mod here, so it could be from a Fracturing Orb or a single Forgemark' : '', cor ? 'from corruption' : '', l.craft ? 'crafted' : '', l.rune ? 'from a rune or soul core' : l.ench ? 'enchantment' : g === 2 ? 'implicit' : ''].filter(Boolean).join(' \u00b7 '); if (kind) li.title = kind.charAt(0).toUpperCase() + kind.slice(1);
     ul.append(li);
     [[l.des, 'Desecrated', '#3fae5a'], [frac, 'Fractured', '#9b6bff'], [league, 'Conquerors of Wraeclast', '#c8322f'], [cor, 'Corruption', '#ff5a4f'], [l.craft, 'Crafted', '#fff']].forEach(([on, n, c]) => { if (on) types.set(n, c); });
   });

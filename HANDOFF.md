@@ -100,6 +100,14 @@ Same questions and the same `whatif.json`, with fewer Path of Building runs (`wh
   Not shown: range, Runic Ward on a base that has it. Not checked against the game: armour pieces, block, Spirit, reload time, an item with
   elemental damage, a Sanctified item, a unique whose own lines change its base figures in a way a rare's cannot.
   `live.js` is 224 KB as stored, of 256. The game's own font (Fontin) is not used: it would have to be built in like Archivo.
+- **Catalyst quality and magnitude mods** (owner's report, a ring in the game): `gmScale` in `live.js` gives each line a `show`, what
+  the item reads: rolled x (1 + catalyst quality on a line with its tag + every "...Modifier magnitudes" line that names it), rounded
+  down. `t` and `v` stay as rolled, for the tiers. The card draws `show` and "Quality (Cold Modifiers)" (`window.gearCatalyst`);
+  `lvItemDelta` sums the worn item's lines through `gmShown`, since `analysis/scripts/live.py` writes them down as rolled (its lines
+  are also what `--remove-mod` is given, so they were left alone). Checked against the game on that ring: 16 > 23, 35 > 44, 44 > 64,
+  implicit 24 > 28. Not looked at: whether `autoplan.py` and `gaps.py` build a replacement's trade search from the rolled lines
+  (a search could ask for less resistance than the ring really gives; Path of Building still measures the swap itself), the
+  crafting page on a pasted item with a magnitude line, a "reduced" or an "Implicit" magnitude line, a jewel.
 - The card stays beside the gear from about 1340 wide (measured beside at 1400, under at 1280): the gear squares are 45px from 961 to 1700 wide (Stats 310px from 1440).
   Narrower than that it sits under the gear, as before, up to 440px wide.
 - Weapon sets: serif numerals, the set's colour as a line under the one in use. An empty slot is drawn with the slot's outline (`GHOST`).

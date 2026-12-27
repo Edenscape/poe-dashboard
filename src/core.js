@@ -672,6 +672,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     const kind = window.gearClass ? window.gearClass(it) : '', ql = num(/^\s*Quality: *(\d+)/m), lv = num(/^\s*LevelReq: *(\d+)/m);
     if (kind) props.append(make('div', 'k', kind));
     if (ql) props.append(prop('Quality', '+' + ql + '%', true));
+    const ct = window.gearCatalyst ? window.gearCatalyst(it) : null; if (ct) props.append(prop('Quality (' + ct[0] + ' Modifiers)', '+' + ct[1] + '%', true));
     (window.gearProps ? window.gearProps(it) : []).forEach(([k, v, aug]) => props.append(prop(k, v, aug)));
     if (lv > 1) { if (props.children.length) props.append(make('hr', 'nj-rule')); props.append(prop('Requires', 'Level ' + lv)); }
     if (props.children.length) body.append(props, make('hr', 'nj-rule'));
