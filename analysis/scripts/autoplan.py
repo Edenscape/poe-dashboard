@@ -146,6 +146,7 @@ def add(key, entry, **meta):
     steps_all.append(dict(entry, key=key)); META[key] = dict(meta, key=key)
 
 COVER = {}   # slot -> suffixes that could make room for a resistance
+SEARCH = {}   # slot -> what a search that weighs the whole piece needs: every stat's worth to this build, and the piece's own lines
 def gear():
     for it in GS.get('items') or []:
         slot = it['equipment_slot']
@@ -173,6 +174,14 @@ def gear():
                 if not ts or ts[0]['fam'] in fams: continue
                 e = W.setdefault(n, {'label': w['stat_label'], 'tiers': ts, 'side': ts[0]['side'], 'd': 0, 'e': 0})
                 e['d'] = max(e['d'], (w.get('dps_per_unit') or 0) / SHEET * 100); e['e'] = max(e['e'], (w.get('ehp_per_unit') or 0) / EHP * 100)
+        SW = {}
+        for o in ('dps', 'ehp'):
+            for w in (J('w_%s_%s' % (stem, o)).get('weights') or []):
+                if not str(w.get('stat_id') or '').startswith('explicit.') or NEVER.search(w['stat_label']): continue
+                e = SW.setdefault(norm(w['stat_label']), {'id': w['stat_id'], 'd': 0, 'e': 0, 'max': None})
+                e['d'] = max(e['d'], (w.get('dps_per_unit') or 0) / SHEET * 100); e['e'] = max(e['e'], (w.get('ehp_per_unit') or 0) / EHP * 100)
+                if w.get('roll_max'): e['max'] = max(e['max'] or 0, abs(w['roll_max']))
+        SEARCH[slot] = {'w': SW, 'lines': [l for l in it['lines'] or [] if l['group'] not in ('implicit', 'rune', 'enchant')]}
         odds = lambda n: (ODDS.get(ITEMS[slot]['type']) or {}).get(n) or 0
         def variant(kind, per, tier, at, most):
             """replace the weakest line of each side with the stat that side gains most from"""
@@ -1129,6 +1138,17 @@ def keepers(slot, gone, most=2):
         n, v = label(l['text']); out.append((n, v, l['text']))
         if len(out) >= most: break
     return out
+def whole_link(m, f):
+    '''a search that weighs the whole piece (gaps.whole): the worn one's score is the bar, what must stay is asked for outright'''
+    S = SEARCH.get(m['slot']); P = m['parts']
+    if not S: return None
+    per = (lambda w: w['e']) if m['tier'] == 'tank' else (lambda w: WD * w['d'] + WE * w['e'])
+    gone = {p['old'] for p in P}; L = S['lines']
+    ws = gaps.whole([(norm(l['text']), avg(l['text'])) for l in L if nums(l['text'])], {n: (w['id'], per(w), w['max']) for n, w in S['w'].items()}, [(norm(p['old']), avg(p['old']), norm(p['new']), avg(p['new'])) for p in P], f)
+    if not ws: return None
+    keep = ['total %s resistance >= %d' % (el, v) for el, v in gaps.res_floor([(l['text'], l.get('requirements')) for l in L if l['text'] not in gone]).items()]
+    keep += [stat(*label(l['text']), f) for l in L if l['text'] not in gone and KEEPLINE.search(l['text']) and not re.search(r'resistance', l['text'], re.I)]
+    return {'label': 'Best %s overall for your build' % re.sub(r' \d$', '', m['slot']).lower(), 'cat': cat(m['slot']), 'stats': keep, 'weights': ws['stats'], 'min': ws['min'], 'tier': 'Best overall'}
 def stat(n, v, f):
     if v is None: return n   # a line without a number, like an affinity or a notable
     v = max(1, round(v) - (f < .8)) if 'to Level of all' in n else v * f
@@ -1319,7 +1339,9 @@ def row(k):
                  ladder='+ %s: %s' % (m['slot'], short(P[0]['new'])), detail='%s: %s. Budget share %g div, a cap and not a price.%s' % (ch, say(r), m['cap'], ' Your current one cannot be changed there, so this means a new item.' if fixed else ''),
                  why={'best': 'It swaps the line%s that help%s you least on this piece for what helps you most.' % (('s', '') if len(P) > 1 else ('', 's')), 'cheap': 'Most of the idea at an easier roll, for less.', 'tank': 'The most survival this slot can add.', 'fixc': 'Your chaos resistance is %d%%, and 75%% is worth aiming for. Path of Building\'s EHP barely counts it, so it is listed on what it does and not on its gain.' % BASE['res'].get('chaos', 0), 'fix': 'Your %s resistance is %d%% under the cap, which makes every hit of it hurt more. This closes the gap.' % (m.get('el'), 75 - BASE['res'].get(m.get('el'), 75)), 'cover': 'It covers the resistance you lose with %s, which comes next.' % (META[m['cover']]['name'] if m.get('cover') else '')}[m['tier']] + rarer(P),
                  tradeoff='You lose: %s.' % '; '.join(short(p['old']) for p in P) + ' Keep your other good lines, above all the resistances.' + brk,
-                 links=[{'label': naming(stats), 'cat': cat(m['slot']), 'stats': stats}] if cat(m['slot']) else [])
+                 links=[{'label': naming(stats), 'cat': cat(m['slot']), 'stats': stats, 'tier': 'These lines'}] if cat(m['slot']) else [])
+        wl = whole_link(m, f) if o['links'] and m['tier'] in ('best', 'cheap', 'tank') else None
+        if wl: o['links'].insert(0, wl); o['why'] += ' The first search weighs every stat on a piece by what it does for your build and lists the best first: what it shows beats your %s as a whole, with other lines than these.' % re.sub(r' \d$', '', m['slot']).lower()
         # catalyst quality or a magnitude line makes the worn piece read higher than it rolled, and the search asks for what rolled
         up_ = [(a, b) for a, b, imp_ in gaps.raised(ITEMS[m['slot']]) if not imp_ and a not in {p['old'] for p in P}]
         if up_: o['tradeoff'] += ' Your %s reads higher than it rolled, from its quality or a magnitude line: %s. The search asks for what rolled, so a piece from it gives less than yours does now. Make up the difference on other gear.' % (re.sub(r' \d$', '', m['slot']).lower(), '; '.join('%s (%s rolled)' % (short(b), ' to '.join('%g' % v for v in nums(a))) for a, b in up_))
@@ -1408,10 +1430,14 @@ for n in SETNUMS:
 
 # trade links: made by poe2brain's trade module, checked here so a stat it does not know is left out instead of stopping the run
 def link(l):
-    def ask(stats):
+    def ask(stats, wt=True):
+        wt = wt and l.get('weights')
         c = [P2, 'trade', 'link', '--securable', '--max-price', str(l['cap']), '--currency', 'divine', '--json', '--full'] + (['--unique', l['unique']] if l.get('unique') else ['--base', l['base'], '--rarity', 'magic'] if l.get('base') else ['-c', l['cat']])
         if l.get('corrupted'): c += ['--corrupted', 'yes']
         for s in stats: c += ['-s', s]
+        if wt:   # the whole piece, weighed: a sum of what each stat is worth, sorted best first
+            for i, w in l['weights']: c += ['-w', '%s:%s' % (i, w)]
+            c += ['--min-weight', str(l['min']), '--rarity', 'nonunique']
         r = subprocess.run(c, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120)
         try: u = json.loads(r.stdout).get('trade_url') or ''
         except Exception: u = ''
@@ -1420,8 +1446,10 @@ def link(l):
         return u if u.startswith('https://www.pathofexile.com/trade2/') else ''
     u = ask(l['stats'])
     if not u and l['stats']:
-        ok = [s for s in l['stats'] if ask([s])]; u = ask(ok) if ok else ''; l['label'] = naming(ok)
-    return {'label': l['label'], 'url': u} if u else None
+        ok = [s for s in l['stats'] if ask([s], False)]; u = ask(ok) if ok or l.get('weights') else ''
+        if not l.get('weights'): l['label'] = naming(ok)
+    if l.get('weights') and '"weight"' not in __import__('urllib.parse').parse.unquote(u): u = ''   # a link that lost its sum is not this search
+    return dict({'label': l['label'], 'url': u}, **({'tier': l['tier']} if l.get('tier') else {})) if u else None
 def gem_link(m):
     cap = max(round((m.get('price') or 0) * 1.25 + .05, 2), .05)
     try: u = json.loads(subprocess.run([P2, 'trade', 'link', '-c', 'gem', '--base', m['name'], '--securable', '--max-price', str(cap), '--currency', 'divine', '--json', '--full'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120).stdout).get('trade_url') or ''

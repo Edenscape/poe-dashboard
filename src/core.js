@@ -229,7 +229,7 @@ const ADAPT = {
       (d.links || []).forEach((l, i) => {
         if (!safeTradeUrl(l.url)) return;
         out.push({
-          key: u.id + ':' + d.rank + ':' + i, rank: d.rank, slot: d.slot || 'Gear', tier: (d.cost === 'Cheap' ? ['Cheaper', 'Cheaper, looser'] : ['Best', 'Looser', 'Cheaper'])[i] || 'Option ' + (i + 1), need: l.label, up: d.upgrade,
+          key: u.id + ':' + d.rank + ':' + i, rank: d.rank, slot: d.slot || 'Gear', tier: l.tier || (d.cost === 'Cheap' ? ['Cheaper', 'Cheaper, looser'] : ['Best', 'Looser', 'Cheaper'])[i] || 'Option ' + (i + 1), need: l.label, up: d.upgrade,
           gain_map: pctOf(d.gain_dps), gain_boss: pctOf(d.gain_dps), gain_ehp: pctOf(d.gain_ehp), fits: d.fits || '', extra: i === 0 ? d.upgrade : '', url: l.url, built_for: built
         });
       });

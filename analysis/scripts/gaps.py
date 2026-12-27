@@ -126,6 +126,29 @@ def jewel_text(base, mods, at=.5): return 'Rarity: RARE\nNew Jewel\n%s\nItem Lev
 # ---------- catalysts ----------
 CATALYSTS = {'Flesh': ('life',), 'Neural': ('mana',), 'Carapace': ('defences', 'armour', 'evasion', 'energy_shield'), "Uul-Netol's": ('physical',), "Xoph's": ('fire',), "Tul's": ('cold',), "Esh's": ('lightning',), "Chayula's": ('chaos',),
              'Reaver': ('attack',), 'Sibilant': ('caster',), 'Skittering': ('speed',), 'Adaptive': ('attribute',), 'Necrotic': ('minion',)}
+def whole(worn, weights, parts, f=.85, most=14):
+    """The search that weighs a whole item, for a gear step: every stat counts for what one point of it does for this build, and a
+    piece has to score above the worn one. worn: [(stat, value)] of the piece's own lines; weights: {stat: (trade id, score per
+    point, the most it rolls)}; parts: [(stat lost, its value, stat gained, its value)], the swap the step measured.
+    The bar is the worn piece's score plus the share f of what the swap adds, so a piece that passes is worth about the step by
+    another road. None when the weights see no gain in the swap. A sum is straight where the game is not: say so beside it."""
+    w = lambda n: (weights.get(n) or (None, 0, None))[1]
+    now = sum(w(n) * v for n, v in worn); aim = now + sum(w(b) * vb - w(a) * va for a, va, b, vb in parts)
+    if aim <= now + 1e-9: return None
+    must = {n for n, _ in worn} | {b for _, _, b, _ in parts}
+    pool = sorted(((n, i, x, x * (m or 0)) for n, (i, x, m) in weights.items() if i and x > 0 and (n in must or (m and x * m >= .3))), key=lambda t: (t[0] not in must, -t[3]))[:most]
+    seen, stats = set(), []
+    for n, i, x, _ in pool:
+        if i not in seen: seen.add(i); stats.append((i, round(x, 4)))
+    return {'now': round(now, 2), 'aim': round(aim, 2), 'min': round(now + f * (aim - now), 2), 'stats': stats} if stats else None
+def res_floor(lines):
+    """{element: resistance a replacement must bring}, from a piece's lines as [(text, {Missing<El>Resist: short of the cap without
+    this line})]. What the piece gives above the cap is not asked for again; overcap is never called waste, it is just not required."""
+    out = {}
+    for el in ('Fire', 'Cold', 'Lightning', 'Chaos'):
+        has = [(nums(t)[0], (rq or {}).get('Missing%sResist' % el) or 0) for t, rq in lines if nums(t) and re.search(r'Resistances?\b', t) and (re.search(r'\b%s\b' % el, t) or (el != 'Chaos' and 'all Elemental' in t))]
+        if any(m > 0 for _, m in has): out[el.lower()] = int(max(0, sum(v for v, _ in has) - min(v - m for v, m in has if m > 0)))
+    return {k: v for k, v in out.items() if v > 0}
 def raised(it):
     """[(the line as it rolled, the line as the item reads)] for an item whose catalyst quality or "... Modifier magnitudes" line
     raises its other lines: rolled x (1 + quality on a line with the catalyst's tag + each magnitude line that names it), rounded

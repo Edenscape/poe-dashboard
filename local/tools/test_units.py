@@ -324,6 +324,16 @@ try:
     must(got == [('+24% to Cold Resistance', '+28% to Cold Resistance', True), ('+16% to all Elemental Resistances', '+23% to all Elemental Resistances', False), ('+35% to Fire Resistance', '+44% to Fire Resistance', False), ('+44% to Cold Resistance', '+64% to Cold Resistance', False)], 'a ring with cold quality and a resistance magnitude line reads as the game shows it: ' + json.dumps(got))
     must(GR_.raised({'corrupted': False, 'lines': [l for l in ring['lines'] if 'Catalyst' not in l and 'magnitudes' not in l]}) == [], 'a ring with neither reads as it rolled')
 except Exception as e: must(False, 'the raised lines of an item could not be worked out: %r' % e)
+# ---- a gear step's first search weighs the whole piece (gaps.whole, gaps.res_floor)
+try:
+    WW_ = {'life': ('e.1', .05, 139), 'cold': ('e.2', .03, 45), 'phys': ('e.3', .4, 25.5), 'acc': ('e.4', .0001, 450), 'odd': (None, 1, 10)}
+    got = GR_.whole([('life', 40), ('cold', 25), ('junk', 10)], WW_, [('junk', 10, 'phys', 15)])
+    must(got == {'now': 2.75, 'aim': 8.75, 'min': 7.85, 'stats': [('e.3', .4), ('e.1', .05), ('e.2', .03)]}, 'the bar of a whole-item search is the worn piece plus 85%% of what the swap adds, and it weighs the worn lines too: %r' % (got,))
+    must(GR_.whole([('life', 40)], WW_, [('life', 40, 'acc', 100)]) is None, 'no whole-item search when the weights see no gain in the swap')
+    got = GR_.res_floor([('+25% to Cold Resistance', {'MissingColdResist': 25}), ('+10% to all Elemental Resistances', {'MissingColdResist': 10, 'MissingFireResist': 4}), ('+40 to maximum Life', {})])
+    must(got == {'fire': 4, 'cold': 35}, 'a replacement must bring the resistance the build is short of without the piece, and no more: %r' % (got,))
+    must(GR_.res_floor([('+30% to Fire Resistance', {'MissingFireResist': 0})]) == {}, 'resistance over the cap is not asked for again')
+except Exception as e: must(False, 'the whole-item search could not be worked out: %r' % e)
 # ---- defence is more than EHP (defence.py): the weakest hit, the chaos hit, thresholds and recovery steer the plan with it
 import defence, plans
 dm_ = lambda ehp=10000, p=3000, f=2000, c=2500, l=2600, ch=1500, stun=1000, ail=1000, regen=0, leech=0, life=2000, es=0: {'ehp': ehp, 'sus': 1000, 'life': life, 'es': es, 'hits': {'physical': p, 'fire': f, 'cold': c, 'lightning': l, 'chaos': ch}, 'stun': stun, 'ail': ail, 'regen': [regen, 0], 'leech': leech, 'esregen': 0}

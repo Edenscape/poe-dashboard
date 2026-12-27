@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after Defence is more than EHP, and after the box over the game and the page were made one answer (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after gear searches that weigh the whole item (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, and Defence is more than EHP: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, and the whole-item gear search: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -47,19 +47,35 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 
 ## Next, in this order
 From a review of the logic (28 Dec 2026, read from the code, no build run): what a top player would not trust. One per chat.
-1. **Gear advice is two line swaps.** `gear()` / `variant` in `autoplan.py` replaces the weakest prefix and suffix of the worn rare
-   with a middle roll of the second tier. No search weighs a whole item (`trade_links.py` has no weighted search).
-2. **Crafting prices add up mods.** `rawWorth` in `src/craft_app.js` sums wanted mods; a weapon is not priced by its physical or
+1. **Crafting prices add up mods.** `rawWorth` in `src/craft_app.js` sums wanted mods; a weapon is not priced by its physical or
    elemental DPS. `VAL` and `VAL_K` are assumptions.
-3. **Good mods count each ascendancy the same** (`worn.py`, 108 builds, four each), not by how many play it.
-4. **The mapping score tops out.** Killing is full at about 2.5 million DPS on normal monsters, and speed counts boots only (`mapping.py`).
-5. **Currency per hour is typed in by hand** (`EARN`), with nothing to refresh it.
-6. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
+2. **Good mods count each ascendancy the same** (`worn.py`, 108 builds, four each), not by how many play it.
+3. **The mapping score tops out.** Killing is full at about 2.5 million DPS on normal monsters, and speed counts boots only (`mapping.py`).
+4. **Currency per hour is typed in by hand** (`EARN`), with nothing to refresh it.
+5. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
 
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
-Done from the review: defence is more than EHP (section below).
+Done from the review: defence is more than EHP, gear searches weigh the whole item (sections below).
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Gear searches weigh the whole item (28 Dec 2026)
+A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best overall** first, then the old one as **These lines**.
+- `gaps.whole`: every stat of the slot's weight files (`w_<slot>_dps/ehp.json`, explicit ids only) is worth `WD` x DPS% + `WE` x EHP% a
+  point (EHP alone for `tank`). The worn piece's lines are scored the same way; the bar is that score plus 85% (70% for `cheap`)
+  of what the measured swap adds. At most 14 stats, the worn and swapped-in ones first. No link when the weights see no gain.
+- Asked for outright (`whole_link` in `autoplan.py`): the `KEEPLINE` lines at the same share, and per element the total resistance
+  the build is short of without the piece (`gaps.res_floor`, from the gear score's `Missing...Resist`). Overcap is not asked for.
+- `link()` passes `-w id:weight` and `--min-weight` to poe2brain's trade module, non-unique only, sorted by the sum. A link carries
+  `tier`, which the Shopping list shows in place of Best / Looser (`src/core.js`, `assemble.py`). `trade_links.py` takes `-w` and
+  `--min-weight` too.
+- Tested: unit cases; full runs on the sample build and `test_spark` (ring, boots and both weapons got the link; rows and gains as
+  before); the verify skill's files, pages and analysis checks.
+- Not tested: the search opened on the trade site (it refuses Claude's browsers, so whether it finds good pieces is unknown), the
+  Shopping list looked at with the new names, a minion build, Windows.
+- Not done: **the row's gain is still the two-line swap**, and `variant` still picks it; nothing measures a whole other item. A
+  weapon is summed line by line, not read by its DPS. Fractured, desecrated and rune lines of a listed piece do not count in the
+  sum. Empty slots (`new`) and resistance fixes keep the plain search. The sum is a straight line through today's build.
 
 ## Defence is more than EHP (28 Dec 2026)
 `analysis/scripts/defence.py`. Every measurement of `stack_plan.py` now carries `hits` (the biggest hit of each of the five types, on
