@@ -378,7 +378,7 @@ dash.draw('try_buffs', (el) => {
   const S = lvTrial(L), sp = make('p', 'pg-note'); let used = L.spirit[0];
   Object.keys(L.buffs || {}).forEach((b) => { const x = L.buffs[b], on = b in S.buffs ? S.buffs[b] : x.on; if (on !== x.on) used += on ? x.spirit : -x.spirit;
     const zero = !x.r.some(Boolean); el.append(lvSwitch(on, b, x.spirit + ' Spirit', (x.on ? 'off: ' : 'on: ') + (zero ? 'PoB shows no change' : lvGain(x.r)), (v) => lvEdit((T) => { T.buffs[b] = v; }), pic(b, null, 'spirit', 'gem'))); });
-  sp.textContent = 'Spirit: ' + used + ' of ' + L.spirit[1] + '.' + ((L.buffs || {})['War Banner'] ? ' War Banner\u2019s damage only counts once planted, which is a setting on the Config tab.' : ''); el.append(sp);
+  sp.textContent = 'Spirit: ' + used + ' of ' + L.spirit[1] + '.' + ((L.buffs || {})['War Banner'] && !bannerUp() ? ' War Banner\u2019s damage only counts once planted, which is a setting on the Config tab.' : ''); el.append(sp);
   (L.situ || []).forEach((x) => el.append(lvSwitch(S.situ.has(x.id), x.name, x.sub, lvGain(x.r), (v) => lvEdit((T) => { if (v) T.situ.add(x.id); else T.situ.delete(x.id); Array.from(T.ups).forEach((k) => { if ((L.ups[k] || {}).situ === x.id && !v) T.ups.delete(k); }); }), pic(picIn(x.name) || x.name, null, slotSym(x.sub + ' ' + x.name)))));
 });
 dash.draw('try_tree', (el) => {
@@ -538,6 +538,7 @@ dash.draw('cfg_conds', (el) => {
     el.append(box);
   });
 });
+const bannerUp = () => (aqD().conditions || []).some((c) => c.var === 'bannerPlanted' && c.state === 'on');   // the boss numbers count it already
 // how to play it (detail.rotation, from rotation.py): the order to press the skills, and how often each buff and condition is really up
 // A percentage is only there when the analysis could work one out; the rest say what they depend on.
 dash.draw('rotation', (el) => {
@@ -922,7 +923,7 @@ function aqSpirit() {
   const worth = (s) => { const b = L && L.buffs && L.buffs[s.skill]; if (!b) return ''; const v = lvGain(b.r); return !b.r.some(Boolean) ? 'not visible in PoB' : b.on ? v.replace(/-/g, '\u2212') + ' without it' : v; };
   return { say: 'Run **' + aqList(on.map((s) => s.skill)) + '**. That uses **' + tot + ' of ' + max + '** Spirit' + (max >= tot ? ', with ' + (max - tot) + ' spare.' : ', which is ' + (tot - max) + ' too many.'),
     rows: on.map((s) => ({ t: s.skill, sub: s.spirit_rec + ' Spirit', g: worth(s) })).concat(no.map((s) => ({ t: s.skill, sub: s.spirit_cost + ' Spirit, leave off', g: worth(s) }))),
-    notes: [run !== tot ? 'What you run now uses ' + run + '.' : '', L && L.buffs && L.buffs['War Banner'] ? 'War Banner\u2019s damage only counts once it\u2019s planted, so its figure here leaves that out.' : ''].filter(Boolean),
+    notes: [run !== tot ? 'What you run now uses ' + run + '.' : '', L && L.buffs && L.buffs['War Banner'] && !bannerUp() ? 'War Banner\u2019s damage only counts once it\u2019s planted, so its figure here leaves that out.' : ''].filter(Boolean),
     acts: [['Open skills', () => aqGo('skills')]], next: on.slice(-1).map((s) => 'What if I drop ' + s.skill + '?').concat('Which support is weakest?'), ref: { t: 'topic', k: 'spirit' } };
 }
 function aqSurvive() {

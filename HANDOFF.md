@@ -2,12 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after the item card in the game's layout and a visual pass.
+Last updated: 27 Dec 2026, after counting a Banner the build keeps up on a boss.
 
 ## Released
 - Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
 - **On `main` and not released:** everything pushed since that tag (`git log v2026.12.27.3..main`), the known items, the clearer
-  "not sure" warning, Vendor for all low rolls, the finished marked passives, faster what-ifs, the fuller mapping score and rotation panel, and the item card in the game's layout among it. The next release needs a new version and notes in `local/version.json` first.
+  "not sure" warning, Vendor for all low rolls, the finished marked passives, faster what-ifs, the fuller mapping score and rotation panel, the item card in the game's layout and Banners counted on bosses among it. The next release needs a new version and notes in `local/version.json` first.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - All of `main` is also live on the dashboard.
@@ -67,7 +67,13 @@ Same questions and the same `whatif.json`, with fewer Path of Building runs (`wh
 - A percentage only where the figures give one: lasts over ready-every, Shock, always on, and a banner whose Glory the main attack fills
   (a boss is 20 Power, a banner gets half, hitting half of the time). A parry, Rage, charges a skill spends or a mark makes, Glory from
   Freezes or Stuns, and Fully Broken Armour say what they depend on. Rage has a rate a second.
-- The boss numbers do not use it yet: a banner that is up all fight is still `sometimes` in `conditions.py`. Next step if wanted.
+- **A Banner held on a boss** (`banner.py`, with these sums): from 90% of the fight `ahead.py` (`planted`) turns `bannerPlanted` on after Shock,
+  `autoplan.py` keeps it in the boss numbers, `live.py` leaves it on, and the page's `bossSet` (`src/whatif.js`) follows. The attack rate is
+  asked without the Banner's own bonus. One an earlier analysis counted is taken off again when the build stops holding it; one the player
+  switched off stays off. The game holds one placed Banner (more with the Tactician's
+  Whoever Pays Best or a line for it) while Path of Building plants them all: a build with more than it can place is not counted, and no
+  second one is suggested. Tested: unit cases, full runs of `test_shock` (12.2 to 17.2 million boss DPS) and `test_rage` (12.9 million), and
+  switching it off on the page gives the old figure back. Not tested: a Tactician, the Windows window. Not done: an upgrade that slows the attacks is not checked against it.
 - Notes: more curses than Path of Building's `EnemyCurseLimit`.
 - A character shows the panel after its next analysis. Nothing was written into saved characters.
 - Tested: unit cases; the test builds; invented bow, totem and curse builds with a mark and with skills that need Glory, asked of Path of

@@ -67,7 +67,8 @@ function scenModel(W, base, cfg) {
   return { ratio, exact, diffs, real, missing };
 }
 // what a Pinnacle fight does not hold: the boss number is measured with these, so it is worked out with them too
-const BOSS_SET = { enemyIsBoss: 'Pinnacle', bannerPlanted: false };
+// (a Banner the analysis found the build keeps up is part of its boss number, so there it stays as the config says)
+const bossSet = (a) => (((a && a.detail && a.detail.conditions) || []).some((c) => c.var === 'bannerPlanted' && c.state === 'on') ? { enemyIsBoss: 'Pinnacle' } : { enemyIsBoss: 'Pinnacle', bannerPlanted: false });
 // the boss DPS with the config changes in, for any character: the home card and Gear show the same number as Overview
 function bossNow(id, was) { try { const s = scenarioOf(rowsOf('uploads') || [], rowsOf('maindoc') || [], null, id || 'main'); return s.now.boss || was; } catch (e) { return was; } }
 function scenarioOf(uploads, maindoc, live, who) {
@@ -82,7 +83,7 @@ function scenarioOf(uploads, maindoc, live, who) {
   const preset = (W.presets || []).find((p) => !cfgDiffs(W, Object.assign({}, base, p.set || p.config || {}), cfg).length);
   const r = preset ? { dps: preset.dps / W.base.dps, ehp: preset.ehp / W.base.ehp, phys_max_hit: W.base.phys_max_hit ? preset.phys_max_hit / W.base.phys_max_hit : 1 } : m.ratio;
   // the boss numbers move by what the same change does in the boss setup
-  const b0 = scenModel(W, base, Object.assign({}, base, BOSS_SET)), b1 = scenModel(W, base, Object.assign({}, cfg, BOSS_SET));
+  const b0 = scenModel(W, base, Object.assign({}, base, bossSet(C.a))), b1 = scenModel(W, base, Object.assign({}, cfg, bossSet(C.a)));
   const br = (x) => (b0.ratio[x] ? b1.ratio[x] / b0.ratio[x] : 1);
   const exact = !!preset || m.exact;
   let gains = {};

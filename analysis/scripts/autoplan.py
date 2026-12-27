@@ -64,6 +64,7 @@ KEEP = [f for f in stripped if f in own and not re.match(r'enemyIsBoss|banner|en
 if any(c.get('var') == 'conditionEnemyShocked' and c.get('state') == 'on' for c in COND) and CFG.get('conditionEnemyShocked'): KEEP.append('conditionEnemyShocked')   # ahead.py measured that the hits keep it up
 EXPO = [c for c in COND if re.match(r'conditionEnemy(Fire|Cold|Lightning)Exposure$', c.get('var') or '')]
 KEEP += [c['var'] for c in EXPO if c.get('state') == 'on' and CFG.get(c['var'])]   # Exposure that does not run out on a Shocked boss (ahead.py)
+if any(c.get('var') == 'bannerPlanted' and c.get('state') == 'on' for c in COND) and CFG.get('bannerPlanted'): KEEP.append('bannerPlanted')   # banner.py: its Glory fills as fast as it runs out
 if 'multiplierRage' in CFG and 'multiplierRage' not in KEEP: KEEP.append('multiplierRage')
 if re.search(r'<CustomModifierBlock[^>]*>\s*[^\s<]', X): KEEP.append('customMods')
 ROOTS = {n: c.get('label') or c['var'] for c in COND if c.get('state') in ('on', 'auto') for n in c.get('by') or []}   # what makes the conditions these numbers count: never swapped out, as Path of Building would go on counting the condition
@@ -718,6 +719,9 @@ SHORTS = 15   # Spirit a player can still find on an amulet, a jewel or a passiv
 SPM = J('spirit'); SP_SUM = sum(x.get('total_reserved') or 0 for x in SPM.get('spirit_breakdown') or []); SP_CAP = SPM.get('capacity') or 0; SP_OVER = bool(SP_CAP) and SP_SUM > SP_CAP
 def gap_buffs():
     b = VAL['base']['spirit']; free = b[1] - b[0] if not SP_OVER else min(b[1] - b[0], SPM.get('unreserved_after') or 0); own = [n for _, n, _g in META['_own']]; T = sorted((k for k in VAL if k.startswith('buff_') and worth(k) >= 1), key=lambda k: -worth(k)); n = short = 0; near = []
+    if any(o.endswith(' Banner') for o in own):   # Path of Building plants every Banner at once, the game one: a second is worth nothing (27 Dec 2026)
+        import banner, clears
+        if sum(1 for o in own if o.endswith(' Banner')) >= banner.limit(clears.worn(X) + clears.taken(X, TREE)): T = [k for k in T if not k.endswith(' Banner')]
     for k in T[:6]:
         name = k[5:]; cost = VAL[k]['spirit'][0] - b[0]; e = {'skill': VAL['E'][k]['skill'], 'only': 'spirit'}
         if SP_OVER or free < 0: near.append((max(1, SP_SUM - SP_CAP if SP_OVER else -free), name, worth(k))); continue   # the code already holds more buffs than fit: what one more costs cannot be read, and none can be added (27 Dec 2026: one was, as a step of the plan)
@@ -1559,7 +1563,7 @@ if TH.get('add') or TH.get('drop'):
     on_, off_ = TH.get('add') or [], [i for i in TH.get('drop') or {} if int(i) not in (TH.get('add') or [])]; say_n = lambda L, n: '%d passive%s%s' % (n, '' if n == 1 else 's', ' (%s%s)' % (', '.join(L[:4]), ' and more' if len(L) > 4 else '') if L else '')
     find.append('This is measured for the tree you marked, not the one in your build code: ' + ' and '.join(filter(None, ['%s counted as taken' % say_n(TH.get('names') or [], len(on_)) if on_ else '', '%s as not taken' % say_n(TH.get('names_off') or [], len(off_)) if off_ else ''])) + '.' + (' That is %d more than you marked as given up, so the numbers may be a little high if you refunded others to pay for them.' % (len(on_) - len(off_)) if len(on_) > len(off_) else ''))
 if dr_added: find.append('Path of Building cannot place some of your passives, so their stats were added back by hand and are counted here.')
-if KSAY: find.append('These numbers count %s as up in a boss fight, because %s.' % ((lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1])([{'useFrenzyCharges': 'Frenzy Charges', 'usePowerCharges': 'Power Charges', 'useEnduranceCharges': 'Endurance Charges', 'multiplierRage': 'Rage', 'customMods': 'your custom modifiers', 'conditionSurrounded': 'being Surrounded', 'conditionEnemyShocked': 'Shock'}.get(k) or next((c['label'] for c in COND if c['var'] == k), k) for k in KSAY if not k.endswith('Exposure')] + ['Exposure'] * any(k.endswith('Exposure') for k in KSAY)), 'you set it or your build makes it'))
+if KSAY: find.append('These numbers count %s as up in a boss fight, because %s.' % ((lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1])([{'useFrenzyCharges': 'Frenzy Charges', 'usePowerCharges': 'Power Charges', 'useEnduranceCharges': 'Endurance Charges', 'multiplierRage': 'Rage', 'customMods': 'your custom modifiers', 'conditionSurrounded': 'being Surrounded', 'conditionEnemyShocked': 'Shock', 'bannerPlanted': 'your planted Banner'}.get(k) or next((c['label'] for c in COND if c['var'] == k), k) for k in KSAY if not k.endswith('Exposure')] + ['Exposure'] * any(k.endswith('Exposure') for k in KSAY)), 'you set it or your build makes it'))
 bare_ = lambda l: re.sub(r'^(Is|Are|Have|Has|Do you have|Do you use|Did) (the |you |your )?', '', l)   # Path of Building words them as questions
 big = sorted(((f.get('dps_inflation_pct') or 0, f['flag']) for f in AU.get('stripped_flags') or [] if f['flag'] not in KEEP and (f.get('dps_inflation_pct') or 0) >= 40), reverse=True)[:2]
 off = [bare_(c['label']) for c in COND if c.get('state') == 'sometimes' and c['var'] not in {v for _, v in big}][:4]

@@ -106,6 +106,16 @@ def prices(name, D):
         return out
     except Exception: return kit
 
+def planted(rows, b):
+    """the Banner row, once banner.py says whether the build keeps it planted on a boss: counted from 90% of the fight. Returns its new value, or None to leave the config alone"""
+    r = next((r for r in rows if r['var'] == 'bannerPlanted'), None)
+    if not r or r.get('off_by_player') or r['state'] not in ('on', 'sometimes'): return None
+    if (b or {}).get('share', 0) >= .9:
+        r.update(value=True, state='on', by=b['by'], why='Your attacks fill the Glory for %s in about %g seconds on a boss, hitting half of the time, and it lasts %g, so it can stay up. You still have to stay near it' % (b['by'][0], b['fill'], b['lasts'])); return True
+    r['state'] = 'sometimes'
+    if (b or {}).get('many'): r['why'] = 'You can place one Banner at a time and your build has %d, while Path of Building counts them all as planted' % b['many']
+    if r.pop('assumed', None): r['value'] = True; return False   # an earlier analysis switched it on and the build no longer holds it
+    return None
 def lasting(rows, shock, up):
     '''the Exposure rows a passive keeps from running out while the boss is Shocked, now counted as up; shock: the Shock row, up: how much of a fight it holds'''
     out = [r for r in rows if r.get('lasting') and r['state'] == 'sometimes' and not r.get('off_by_player')] if shock.get('state') == 'on' and up >= .9 else []
@@ -240,6 +250,23 @@ def main():
                     if r.get('lasting') and r['state'] == 'on': count(rows, r['var'], True)
                 cfg = open(cf, encoding='utf-8').read()
             if new_: q = prep(group, src, 'check with Shock'); cond['added'] += new_
+    # a Banner counts once the build fills its Glory as fast as it runs out: the attack rate decides, so this comes last (owner, 27 Dec 2026)
+    if cond:
+        rows = load(cj) or []
+        if any(r['var'] == 'bannerPlanted' for r in rows):
+            try: bn = json.loads(subprocess.run([py, '-X', 'utf8', os.path.join(HERE, 'banner.py'), '--build', os.path.join(B, 'build.xml'), '--group', group, '--tree', T], capture_output=True, text=True, timeout=180, **({'creationflags': 0x08000000} if os.name == 'nt' else {})).stdout.strip().splitlines()[-1])
+            except Exception: bn = {}
+            had = json.loads(cfg).get('bannerPlanted'); v_ = planted(rows, bn)
+            if v_ and not had: next(r for r in rows if r['var'] == 'bannerPlanted')['assumed'] = True
+            if v_ is not None:
+                rows.sort(key=lambda r: r['state'] != 'on'); count(rows, 'bannerPlanted', v_)
+                if not v_:   # off again, as if it had never been set
+                    w = json.load(open(cf, encoding='utf-8')); w.pop('bannerPlanted', None); json.dump(w, open(cf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+                cfg = open(cf, encoding='utf-8').read()
+                if bool(had) != bool(v_): q = prep(group, src, 'check with Banner'); cond['added'] += ['bannerPlanted'] if v_ else []
+                rage = next((r for r in rows if r['var'] == 'multiplierRage' and r['state'] == 'on' and r.get('assumed')), None)
+                n = int(ask('maxrage.py')) if v_ and rage else 0   # a planted Banner is a Glory skill used, which can raise the maximum
+                if n and n != rage.get('value'): rage['value'] = rage['max'] = n; count(rows, 'multiplierRage', n); cfg = open(cf, encoding='utf-8').read(); full['rage'] = True; q = prep(group, src, 'check with Rage')
     ch, sect, slots = {'sections': ['all'], 'full': True}, 'all', []
     if R.get('mode') == 'smart' and pc and prev.get('plan'):
         ks = json.dumps(sorted([k, v] for k, v in json.loads(cfg).items()), separators=(',', ':'), ensure_ascii=False)
@@ -279,7 +306,9 @@ def behind(P, py, xml, T, group, cf, code, opt, D):
             except OSError: pass
             time.sleep(4)
     threading.Thread(target=tick, daemon=True).start(); t = time.time(); ok = []
-    n = cores.side(); env = dict(os.environ, POE2_MEMO=D); none = os.path.join(D, 'behind_plan.json'); open(none, 'w').write('{"rows": [], "steps": [], "alone": []}')
+    n = cores.side(); env = dict(os.environ, POE2_MEMO=D)
+    if any(r['var'] == 'bannerPlanted' and r['state'] == 'on' for r in load(os.path.join(D, 'conditions.json')) or []): env['POE2BRAIN_AUDIT_KEEP'] = 'bannerPlanted'   # live.py measures with it up, as the plan does
+    none = os.path.join(D, 'behind_plan.json'); open(none, 'w').write('{"rows": [], "steps": [], "alone": []}')
     par = lambda pre, script: [py, '-X', 'utf8', os.path.join(HERE, 'par_run.py'), str(n), '1400', pre, group, os.path.join(HERE, script)]
     try:
         for name, c in (('what-ifs', par('wif=' + xml, 'whatif.py') + ['--poe2', os.path.dirname(os.path.dirname(os.path.dirname(P))), '--slot', 'wif', '--build', xml, '--configopts', opt, '--config-json', '@' + cf, '--code-file', code]),

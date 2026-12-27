@@ -12,8 +12,8 @@
  "requested_at": "2026-12-26T00:00:00Z",
  "expect": {
   "dps": [
-   10500000.0,
-   13000000.0
+   15000000.0,
+   19500000.0
   ],
   "ehp": [
    10700,
@@ -21,7 +21,8 @@
   ],
   "conditions": {
    "multiplierRage": 37,
-   "conditionEnemyShocked": true
+   "conditionEnemyShocked": true,
+   "bannerPlanted": true
   },
   "off": [],
   "rows": [
@@ -39,7 +40,8 @@
   "not_rows": [
    "Aspect of the Sisters",
    "Viridi's Will",
-   "Solaris' Wrath"
+   "Solaris' Wrath",
+   "Defiance Banner"
   ],
   "found": [
    "gear",

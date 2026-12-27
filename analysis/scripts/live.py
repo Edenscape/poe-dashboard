@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """live.py --poe2 <poe2> --xml <build.xml from prep_build.py> --tree <tree.json> --group <main skill group> --plan plan.json
            --out live.json [--reach 6] [--level-cap 100] [--no-gems] [--no-nodes]
-Measures what each part of the build is worth on its own, on the boss setup (Pinnacle boss, Banner not planted, everything
+Measures what each part of the build is worth on its own, on the boss setup (Pinnacle boss, Banner planted only when the build holds it, everything
 else as configured), so the page can move the figures without a new analysis (23 Dec 2026):
   stats   what more or less of a gear stat does, at several amounts: the page adds up a pasted item and compares it with the one worn
   weapons the same for a weapon's own damage, attack speed and crit
@@ -28,7 +28,8 @@ def put(name, attr):
     tag = '<Input name="%s" %s/>' % (name, attr); x2, n = re.subn(r'<Input [^>]*name="%s"[^>]*/>' % name, tag, x)
     if not n: x2 = re.sub(r'(<ConfigSet [^>]*>)', lambda m: m.group(1) + tag, x, count=1)
     x = x2
-put('enemyIsBoss', 'string="Pinnacle"'); put('bannerPlanted', 'boolean="false"')
+put('enemyIsBoss', 'string="Pinnacle"')
+if 'bannerPlanted' not in os.environ.get('POE2BRAIN_AUDIT_KEEP', '').split(','): put('bannerPlanted', 'boolean="false"')   # kept when the build holds it all fight (banner.py)
 bx = tmp('live_boss.xml'); open(bx, 'w', encoding='utf-8', newline='\n').write(x)
 if fresh(P, bx, SL, A.group): sys.exit('the build did not load')
 

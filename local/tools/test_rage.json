@@ -12,15 +12,16 @@
  "requested_at": "2026-12-26T00:00:00Z",
  "expect": {
   "dps": [
-   8200000.0,
-   10200000.0
+   11300000.0,
+   14500000.0
   ],
   "ehp": [
    11300,
    14000
   ],
   "conditions": {
-   "multiplierRage": 37
+   "multiplierRage": 37,
+   "bannerPlanted": true
   },
   "off": [
    "conditionEnemyShocked"
@@ -39,7 +40,8 @@
    "Add Enfeeble"
   ],
   "not_rows": [
-   "Lunaris"
+   "Lunaris",
+   "Defiance Banner"
   ],
   "found": [
    "gear",

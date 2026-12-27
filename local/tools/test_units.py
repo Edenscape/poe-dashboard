@@ -81,6 +81,19 @@ must(qu_['multiplierRage']['per_s'] == 6 and qu_['multiplierRage']['fill_s'] == 
 must('pct' not in qu_['useFrenzyCharges'] and len(QR['notes']) == 1 and qo_['Idol'].get('lasts_s') == 8, 'charges from a mark get no percentage, a second curse is warned about, and a totem says how long it stands')
 QS = rt_.build(qx_(['Bolt'], ['Flag']), 1, QC[:1], QG, QA); must('fills_s' not in QS['order'][0] and 'pct' not in QS['uptime'][0], 'a spell does not fill a banner that wants attack hits')
 
+# ---- a Banner counts on a boss once its Glory fills as fast as it runs out (banner.py, ahead.py)
+import banner
+bw_ = lambda gx, sp=2, L=(): banner.work(gx, 1, QG, lambda g, keys: {'Speed': sp} if g == 1 else {}, list(L))
+must(bw_(qx_(['Hit'], ['Flag', 'Half'])) == {'share': 2.0, 'fill': 5.0, 'lasts': 10.0, 'by': ['Flag', 'Half']} and bw_(qx_(['Hit'], ['Flag']), 1)['share'] == .5, 'how long a Banner takes to fill against how long it lasts, and the support it rests on is named')
+QG['Flag2'] = QG['Flag']; must(bw_(qx_(['Hit'], ['Flag'], ['Flag2'])) == {'many': 2} and 'share' in bw_(qx_(['Hit'], ['Flag'], ['Flag2']), 2, [('Node', '+1 to maximum number of placed Banners')]), 'two Banners do not count where one can be placed, and do with room for both')
+must(bw_(qx_(['Bolt'], ['Flag'])) == {} and bw_(qx_(['Hit'])) == {}, 'a spell build, or one with no Banner, has no answer')
+PL = fn('ahead.py', 'planted'); bn_ = lambda **k: dict({'var': 'bannerPlanted', 'state': 'sometimes', 'value': True, 'by': ['Flag'], 'why': ''}, **k); up_ = {'share': 1.2, 'fill': 8.3, 'lasts': 10, 'by': ['Flag']}
+r1_, r2_, r3_, r4_ = bn_(), bn_(), bn_(assumed=True), bn_(off_by_player=True)
+must(PL([r1_], up_) is True and r1_['state'] == 'on' and 'Flag' in r1_['why'], 'a Banner that holds is counted')
+must(PL([r2_], dict(up_, share=.89)) is None and r2_['state'] == 'sometimes' and PL([r3_], {}) is False and 'assumed' not in r3_, 'under 90% it is not, and one an earlier analysis counted is taken off again')
+r5_ = bn_(); must(PL([r5_], {'many': 2}) is None and 'one Banner' in r5_['why'], 'a build with more Banners than it can place is told so')
+must(PL([r4_], up_) is None and r4_['state'] == 'sometimes', 'a Banner the player switched off stays off')
+
 # ---- Exposure that does not run out on a Shocked boss (Aspect of the Sisters): counted only when the hits keep it Shocked and something applies Exposure
 LF = fn('ahead.py', 'lasting'); ex_ = lambda **k: dict({'var': 'conditionEnemyFireExposure', 'state': 'sometimes', 'by': ['Exposing Cry'], 'lasting': 'Aspect of the Sisters'}, **k); on_ = {'state': 'on'}
 a_, b_, c_, d_ = ex_(), ex_(off_by_player=True), ex_(state='mapping'), {'var': 'conditionEnemyColdExposure', 'state': 'sometimes', 'by': ['Expose']}
