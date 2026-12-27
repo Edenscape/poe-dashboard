@@ -909,6 +909,8 @@
       if (L.length === 3) { let s = 0; for (let x = L[2][0]; x <= L[2][1]; x++) s += two(v - x, L[0], L[1]); return s / size(L[2]); }
       return 0;
     }
+    /** A plain copy is called sure from here. On 15,000 random rares (27 Dec 2026) 0.95 left 38 wrong without a word, 0.8 left 94, and it warns on 21% in place of 18%. */
+    const SURE = 0.95;
     /** Which lines a catalyst's quality raises. */
     const QUAL = { life: /life/, mana: /mana/, defence: /armour|evasion|energy shield/, attribute: /strength|dexterity|intelligence|attribute/, attack: /attack|accuracy/, caster: /spell|cast/, speed: /speed/, minion: /minion/, fire: /fire/, cold: /cold/, lightning: /lightning/, physical: /physical/, chaos: /chaos/ };
     /** lines: [{key, vals, fr, de, cr, clean}] in item order. Returns {mods: [{m, parts: [{j, text, own}]}], left: [line index], off: [{j, m}], p, alt}. */
@@ -1132,7 +1134,7 @@
         info.mods = got.concat(info.mods);
         for (const j of sol.left) strange.push({ clean: flat[j].clean, l: flat[j].raw, si: flat[j].si });
         info.merged = got.some(x => x.merged || x.parts.length > 1);
-        if (sol.p < 0.8 && sol.alt) { const ids = new Set(sol.mods.map(x => x.m.ix)); info.unsure = { p: sol.p, alt: sol.alt.filter(x => !ids.has(x.m.ix)).map(x => x.parts.map(q => q.text).join(' / ') + ' (T' + x.m.tier + ')') }; }
+        if (sol.p < SURE && sol.alt) { const ids = new Set(sol.mods.map(x => x.m.ix)); info.unsure = { p: sol.p, alt: sol.alt.filter(x => !ids.has(x.m.ix)).map(x => x.parts.map(q => q.text).join(' / ') + ' (T' + x.m.tier + ')') }; }
       }
       // a mod nobody knows still fills a slot: without it a full item looks like it has room for another orb
       if (strange.length) {

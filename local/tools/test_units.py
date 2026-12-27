@@ -193,6 +193,12 @@ if shutil.which('node'):
             else: must(r.returncode == 0, 'no page file reads a variable of a file that loads after it' + ('' if r.returncode == 0 else ': ' + r.stdout.strip()[:400]))
 else: print('skip  node is not installed, so the page files were not checked for reading each other\'s variables')
 
+# ---- known items through the crafting advisor's reader (known/items.js): hybrids, plain and detailed copies, what takes a slot
+if shutil.which('node'):
+    r = subprocess.run(['node', os.path.join(HERE, 'known', 'test_items.js')], capture_output=True, text=True, encoding='utf-8')
+    must(r.returncode == 0, 'the crafting advisor reads every known item right' + ('' if r.returncode == 0 else ': ' + ' / '.join(l[6:] for l in r.stdout.splitlines() if l.startswith('WRONG'))[:900] + r.stderr[-300:]))
+else: print('skip  node is not installed, so the known items were not read')
+
 # ---- the change log covers the tools, not anybody's build
 LOG = json.load(open(os.path.join(HERE, '..', 'data', 'changelog.json'), encoding='utf-8'))
 odd = sorted({x.get('area') for x in LOG} - {'Dashboard', 'Crafting advisor', 'Analysis', 'Windows app'})

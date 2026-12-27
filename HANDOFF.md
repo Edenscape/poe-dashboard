@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after marking any passive by hand.
+Last updated: 27 Dec 2026, after the known items and known drops.
 
 ## Released
 - Latest version tag: **2026.12.27.2** (on GitHub since 27 Dec 2026).
@@ -180,10 +180,24 @@ counted), Everything is the old list, Simple shows the highlights only, and What
 
 ## Reading items (27 Dec 2026)
 - A detailed copy (Ctrl+Alt+C) is read by each mod's name; a real one with two hybrids, fractured and crafted mods read right.
-- A plain copy cannot always tell a hybrid from single mods. When more than one set fits, the card and the drop verdict say to
-  copy with Ctrl+Alt+C. A magic item's name settles its mods (tested on generated items only, not a real magic copy).
+- A plain copy cannot always tell a hybrid from single mods. Under 95% sure (`SURE` in `craft_engine.js`, was 80%) the card, the drop
+  verdict and the answer over the game say to copy with Ctrl+Alt+C. On 15,000 random plain rares 38 are still wrong without a word
+  (94 before) and 21% get the warning (18% before). A magic item's name settles its mods (generated items only, not a real magic copy).
 - The live dashboard's crafting data has no mod names yet, so by-name reading only works in the Windows app from the next release.
-- Not tested: the drop verdict's wording through "Watch items I copy" in the real app.
+- Not tested: the wording through "Watch items I copy" in the real app.
+
+## Known items and known drops (27 Dec 2026)
+`local/tools/known/`: fixed cases, beside the random ones in `local/tools/stress/`.
+- `items.js` + `test_items.js` (two seconds, no browser): 25 items with the mods they really have. `test_units.py` runs it, so a release waits for it.
+- `drops.js` + `test_advice.py` (under a minute, real page): 21 drops with the call each should get. Run it after a change to
+  `craft_app.js`, `craft_engine.js` or the crafting data. Prices are fixed in `prices.json`; `--today` uses the current ones. Not part of a
+  release: roll weights are refreshed there, and a close call that moved should not stop one.
+- An answer the owner reports as wrong goes in here first, then gets fixed. Broken on purpose in three ways (names ignored, the old 80%,
+  weak bases let through): each was caught.
+- All of them are written by hand in the game's format. None is a real copy from the game yet: add real ones as they turn up, without a
+  character name or anything else of a player's.
+- For the owner to settle: a full ring of six low rolls gets "Cheap gamble" (Omen of Putrefaction, about 4 chaos) or vendor, while a ring with
+  two low rolls gets Vendor. Both are accepted for now.
 
 ## Undecided
 - A Path of Exile 1 version: the same dashboard or a separate one.

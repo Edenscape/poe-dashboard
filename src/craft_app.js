@@ -1249,7 +1249,8 @@ window.craftMount = function (ROOT, API) {
     if (TRK && STATE) return plan && d.g !== 4 ? { title: 'Keep it for now: ' + first.trim(), text: 'It is on your drops list. Finish or stop the craft you are on, then copy it again to see if it is worth crafting.', kind: 'warn' } : quick;   // its full plan would end that craft
     if (!plan) { takeItem(text); return quick; }
     if (say) say(d.g === 4 ? quick : { title: 'Working it out: ' + first.trim(), text: 'Checking whether a craft on it pays.', kind: 'wait' });
-    const a = await takeItem(text); if (!a) return $('#item-text').value.trim() === text.trim() ? quick : null;
+    const a = await takeItem(text); if (a && info.unsure) a.text = 'Copy it with Ctrl+Alt+C to be sure of its mods. ' + a.text;   // a plain copy that fits more than one set of mods
+    if (!a) return $('#item-text').value.trim() === text.trim() ? quick : null;
     if (LAST_MOVE && !(TRK && STATE)) { const key = itemKey(info); MOVES.delete(key); MOVES.set(key, Object.assign({ key, text }, LAST_MOVE)); if (MOVES.size > 20) MOVES.delete(MOVES.keys().next().value); }
     keep(a.d); delete a.d; return d.g === 4 && v.g === 4 && say ? null : a;   // still junk: already said
   };

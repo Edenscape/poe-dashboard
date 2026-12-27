@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""test_advice.py: known drops through the real crafting page, each held to the call it should get (drops.js). About two minutes.
+
+  python3 -X utf8 local/tools/known/test_advice.py [--today] [--show] [--only WORD] [--repo FOLDER]
+
+Prices are the copy in prices.json, so a wrong call comes from a change to the rules and not from tonight's prices. --today uses the current
+ones instead: a call that only fails there is a close one that the market moved. Needs Go, Node and terser, Python with playwright and Chromium.
+Works on a copy; nothing in the repository is changed."""
+import argparse, json, os, re, shutil, subprocess, sys, tempfile
+from playwright.sync_api import sync_playwright
+HERE = os.path.dirname(os.path.abspath(__file__)); A = argparse.ArgumentParser(); A.add_argument('--today', action='store_true'); A.add_argument('--show', action='store_true'); A.add_argument('--only', default=''); A.add_argument('--repo', default=os.path.join(HERE, '..', '..', '..')); A = A.parse_args()
+JS = """const D = require(process.argv[1]), C = require(process.argv[2]), f = require('fs'), J = n => JSON.parse(f.readFileSync(process.argv[3] + '/local/data/' + n + '.json', 'utf8')), T = {};
+for (const b of C.createEngine(J('cr_index'), J('cr_prices')).filterBases()) T[b.slug] = b; const rx = r => r ? r.source : null;
+console.log(JSON.stringify(D.map((d, i) => ({ name: d.name, call: d.call, never: rx(d.never), says: rx(d.says), text: d.text.map(l => l === '%NAME%' ? 'Known Drop ' + String.fromCharCode(65 + i) : l.replace(/^(@@?)(\\w+)$/, (_, a, s) => T[s][a === '@' ? 't1' : 't2'][0])).join('\\n') }))))"""
+def kind(title):   # the first words of the answer, as one of the calls in drops.js
+    t = title.split(':')[0].lower()
+    return next((k for w, k in (('gamble', 'Gamble'), ('long shot', 'Gamble'), ('maybe', 'Gamble'), ('worth a look', 'Gamble'), ('then sell', 'Sell'), ('check price', 'Sell'), ('sell', 'Sell'), ('vendor', 'Vendor'), ('blank', 'Blank'), ('worth it', 'Craft'), ('craft', 'Craft')) if w in t), title or 'no answer')
+bad = 0; tmp = tempfile.mkdtemp(prefix='advice-'); srv = None
+try:
+    src = os.path.join(tmp, 'src'); shutil.copytree(A.repo, src, ignore=shutil.ignore_patterns('.git', 'node_modules', 'web'))
+    if not A.today: shutil.copy(os.path.join(HERE, 'prices.json'), os.path.join(src, 'local', 'data', 'cr_prices.json'))
+    exe = os.path.join(tmp, 'dash'); do = lambda c, d=src: subprocess.run(c, cwd=d, check=True, stdout=subprocess.DEVNULL)
+    do([sys.executable, 'build.py']); do([sys.executable, 'local/build_download.py']); do(['go', 'build', '-o', exe, '.'], os.path.join(src, 'app'))
+    drops = json.loads(subprocess.run(['node', '-e', JS, os.path.join(HERE, 'drops.js'), os.path.join(src, 'dashboard', 'craft_engine.js'), src], capture_output=True, text=True, check=True).stdout)
+    srv = subprocess.Popen([exe, '--serve'], env=dict(os.environ, POE2_DASHBOARD_HOME=os.path.join(tmp, 'h'), POE2_DASHBOARD_OPENED=os.path.join(tmp, 'o')), stdout=subprocess.PIPE, text=True); url = srv.stdout.readline().strip()
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport=dict(width=1400, height=950)); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
+        pg.route('**/raw.githubusercontent.com/**', lambda r: r.abort())   # the app would read tonight's prices over the ones it was built with
+        pg.goto(url); pg.wait_for_selector('.nj-fsw'); pg.wait_for_timeout(2000); pg.evaluate("document.querySelector('[data-go=craft]').click()"); pg.wait_for_selector('#item-text'); pg.wait_for_timeout(1500)
+        for d in drops:
+            if A.only.lower() not in d['name'].lower(): continue
+            r = pg.evaluate("async t => { let s = null; const a = await document.querySelector('#craft .cr').__crClip(t, x => { s = x; }); return a || s || {}; }", d['text']); k = kind(r.get('title', '')); all_ = ' '.join(str(r.get(x) or '') for x in ('title', 'step', 'add', 'text')); why = []
+            if k not in d['call']: why.append('says %s, and it should say %s' % (k, ' or '.join(d['call'])))
+            if d['never'] and re.search(d['never'], all_): why.append('it may not mention ' + d['never'])
+            if d['says'] and not re.search(d['says'], all_): why.append('it does not mention ' + d['says'].replace('\\', ''))
+            if errs: why.append('script error: ' + errs[0]); errs.clear()
+            bad += bool(why); print(('WRONG ' if why else 'ok    ') + d['name'] + (': ' + '; '.join(why) if why else ''), flush=True)
+            if A.show or why: print('        ' + all_[:330], flush=True)
+        b.close()
+finally:
+    if srv: srv.kill()
+    shutil.rmtree(tmp, ignore_errors=True)
+print('%d calls are wrong' % bad if bad else 'every known drop gets the right call'); sys.exit(bool(bad))

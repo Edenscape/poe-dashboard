@@ -1,0 +1,37 @@
+/* Drops with the call a player should get, for test_advice.py. The calls come from the owner's rules (two good mods on a fair base before a plain
+   Craft, thorns and low rolls are not good, a corrupted item is only priced, a low base is flagged), not from what the advisor said that day.
+   call: the calls that are right, any of them: Craft, Gamble (Cheap gamble, Gamble, Long shot), Sell (also Check price, and Fill the slot, then sell),
+   Vendor, Blank. never: words the answer may not have. "@slug" is that type's best base, "@@slug" its second best.
+   A call here is wrong? Change it here first, then the advisor. */
+const it = (cls, base, mods, o = {}) => ({ text: ['Item Class: ' + cls, 'Rarity: ' + (o.rarity || 'Rare'), ...(o.rarity ? [] : ['%NAME%']), base, '--------', 'Item Level: ' + (o.ilvl || 82), ...(o.imp ? ['--------', o.imp + ' (implicit)'] : []), ...(mods.length ? ['--------', ...mods] : []), ...(o.corrupted ? ['--------', 'Corrupted'] : [])] });
+const ring = (mods, o) => it('Rings', 'Iron Ring', mods, Object.assign({ imp: 'Adds 2 to 4 Physical Damage to Attacks' }, o)), body = (mods, base = '@Body_Armours_str') => it('Body Armours', base, mods);
+const LIFE = '+115 to maximum Life', FIRE = '+38% to Fire Resistance', COLD = '+38% to Cold Resistance', LIGHT = '+38% to Lightning Resistance';
+module.exports = [
+  // ---- good starts with room: craft
+  { name: 'ring: high life, two high resistances, three slots free', ...ring([LIFE, FIRE, COLD]), call: ['Craft'] },
+  { name: 'the same ring with Lightning in place of Fire', ...ring([LIFE, LIGHT, COLD]), call: ['Craft'] },
+  { name: 'ring: life, mana and two resistances, two slots free', ...ring([LIFE, '+155 to maximum Mana', FIRE, COLD]), call: ['Craft'] },
+  { name: 'body armour, best base: top life, top armour, high resistance', ...body(['+230 to maximum Life', '+300 to Armour', FIRE]), call: ['Craft'] },
+  { name: 'boots, best base: 30% movement speed, high life, high resistance', ...it('Boots', '@Boots_str', ['30% increased Movement Speed', '+145 to maximum Life', COLD]), call: ['Craft'] },
+  { name: 'belt: high life and two high resistances', ...it('Belts', 'Heavy Belt', ['+165 to maximum Life', FIRE, COLD]), call: ['Craft'] },
+  { name: 'amulet: +3 to Melee Skills and high life', ...it('Amulets', 'Stellar Amulet', ['+145 to maximum Life', '+3 to Level of all Melee Skills'], { imp: '+6 to all Attributes' }), call: ['Craft', 'Sell'] },
+  // ---- nothing on them: vendor
+  { name: 'ring: low mana and low strength', ...ring(['+20 to maximum Mana', '+6 to Strength']), call: ['Vendor'] },
+  { name: 'ring: six low rolls, full (a cheap gamble on it is allowed, a Craft is not)', ...ring(['+15 to maximum Life', '+16 to maximum Mana', '+20 to Accuracy Rating', '+7% to Fire Resistance', '+6 to Strength', '+7 to Dexterity']), call: ['Vendor', 'Gamble'] },
+  { name: 'body armour: thorns, Stun Threshold and light requirements', ...body(['120 to 180 Physical Thorns damage', '+20 to Stun Threshold', '15% reduced Attribute Requirements']), call: ['Vendor'], never: /Thorns/ },
+  { name: 'belt: top thorns alone is not a good mod', ...it('Belts', 'Heavy Belt', ['120 to 180 Physical Thorns damage', '+20 to Stun Threshold', '8% increased Charm Charges gained']), call: ['Vendor'], never: /Thorns/ },
+  { name: 'boots: 10% movement speed and low life', ...it('Boots', '@Boots_str', ['10% increased Movement Speed', '+15 to maximum Life', '+7% to Fire Resistance']), call: ['Vendor'] },
+  { name: 'quarterstaff: low rolls', ...it('Quarterstaves', '@Quarterstaves', ['42% increased Physical Damage', '+15 to Accuracy Rating', '15% reduced Attribute Requirements']), call: ['Vendor'] },
+  { name: 'ring, corrupted: low rolls', ...ring(['+20 to maximum Mana', '+6 to Strength'], { corrupted: true }), call: ['Vendor'] },
+  { name: 'white body armour, weak base', ...it('Body Armours', 'Iron Cuirass', [], { rarity: 'Normal' }), call: ['Vendor'] },
+  // ---- between: never a plain Craft
+  { name: 'ring: one good mod', ...ring([LIFE, '+15 to maximum Mana', '+6 to Strength']), call: ['Gamble', 'Vendor', 'Sell'] },
+  { name: 'body armour, weak base, good mods', ...body(['+145 to maximum Life', FIRE, COLD], 'Iron Cuirass'), call: ['Gamble', 'Vendor', 'Sell'] },
+  // ---- finished or locked: sell
+  { name: 'ring: six good mods, full', ...ring([LIFE, '+155 to maximum Mana', '+320 to Accuracy Rating', FIRE, COLD, LIGHT]), call: ['Sell', 'Gamble'], never: /Exalted Orb/ },
+  { name: 'ring, corrupted: life and three high resistances', ...ring([LIFE, FIRE, COLD, LIGHT], { corrupted: true }), call: ['Sell'] },
+  // ---- a blank worth starting on is not junk
+  { name: 'white ring, high level', ...it('Rings', 'Iron Ring', [], { rarity: 'Normal', imp: 'Adds 2 to 4 Physical Damage to Attacks' }), call: ['Blank', 'Gamble', 'Vendor'] },
+  // ---- a plain copy that fits two sets of mods says so with its call
+  { name: 'dagger: a hybrid or two single mods', ...it('Daggers', '@Daggers', ['70% increased Physical Damage', '+163 to Accuracy Rating', 'Adds 1 to 5 Lightning Damage']), call: ['Craft', 'Gamble', 'Sell', 'Vendor'], says: /Ctrl\+Alt\+C/ },
+];
