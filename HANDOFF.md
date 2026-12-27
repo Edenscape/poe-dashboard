@@ -53,6 +53,11 @@ From a review of the logic (28 Dec 2026, read from the code, no build run): what
 1. **Currency per hour is typed in by hand** (`EARN`), with nothing to refresh it.
 2. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
 
+Optional, when the owner asks for it:
+- **A better name for the app** (28 Dec 2026). "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor.
+  Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. Nothing is renamed yet: the owner picks first.
+  A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.
+
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
