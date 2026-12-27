@@ -357,4 +357,14 @@ pa_ = {'a': dict(dm_(ehp=11200), key='a', dps_pct=0, ehp_pct=12.0, def_pct=defen
 pl_ = plans.build(pp_, DB, pa_, lambda seqs: [[pa_[k] for k in ks] for ks in seqs], lambda ks: True, 0, 5)
 must(pl_ and [s['key'] for s in next(p for p in pl_['list'] if p['id'] == 'ehp')['steps']] == ['b'], 'the Survival plan picks the piece that raises the weakest hit over the one with more EHP')
 
+# ---- good mods: a build counts by how many play its ascendancy (worn_weight.py), not the same for each
+sys.path.insert(0, HERE); import worn_weight as ww_
+wr_ = ww_.rel({'A': 60, 'B': 30, 'C': 10}, {'A': 4, 'B': 4, 'C': 4})
+must([round(wr_[a], 2) for a in 'ABC'] == [1.8, .9, .3] and abs(sum(wr_[a] * 4 for a in 'ABC') - 12) < 1e-9, 'four builds each of ascendancies with 60, 30 and 10% of players count 1.8, 0.9 and 0.3: the mean stays 1')
+must(all(abs(v - 1) < 1e-9 for v in ww_.rel({'A': 60, 'B': 30, 'C': 10}, {'A': 6, 'B': 3, 'C': 1}).values()) and ww_.rel(None, {'A': 4, 'B': 2}) == {'A': 1.0, 'B': 1.0}, 'builds read in proportion to the players all count 1, and so do all of them when no shares are known')
+must(ww_.rel({'A': 50, 'B': 50}, {'A': 4, 'B': 4, 'C': 4})['C'] == 0 and ww_.rel({'A': 1}, {'A': 0, 'B': 0}) == {'A': 1.0, 'B': 1.0}, 'an ascendancy with no share listed counts for nothing; nothing read is no fault')
+must(round(ww_.kish([(1.8, 4), (.9, 4), (.3, 4)])) == 9 and round(ww_.kish([(1, 12)])) == 12, 'twelve items at uneven weights are worth nine equal ones as evidence')
+must(abs(ww_.masked(6, [0, 1], [1.8, .9, .3]) - 8.1) < 1e-9 and ww_.masked(6, [], [1.8]) == 6.0, 'a count known only by which ascendancies wore the mod is spread evenly over them')
+must(ww_.share({'A': 23, 'B': 2}, {'A': 28006, 'B': 2100}, ['A', 'B']) == {'A': 28006, 'B': 2100} and ww_.share({'A': 23, 'B': 2}, {'A': 28006}, ['A', 'B']) == {'A': 23, 'B': 2} and ww_.share(None, {}, ['A']) is None, 'the exact counts of players are used once every ascendancy has one, the rounded percentages until then')
+
 print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))

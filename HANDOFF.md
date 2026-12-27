@@ -2,23 +2,26 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after weapons priced by their DPS (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after good mods counted by players (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search and weapons priced by DPS: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS and good mods counted by players: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
-- The live dashboard has the same page files as `main` (28 Dec 2026), and the stored analysis guide.
+- The live dashboard has the same page files as `main` (28 Dec 2026), and the stored analysis guide. Its prices copy (which carries the
+  good mods) follows `main` each morning.
 
 ## In progress
 Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
 every two minutes. Repeated refusals turn into an hour-long one. Never run them in the same hour.
-- **Good mods from this league.** Blended: `local/data/worn_counts.json` holds 108 builds of this league (6 visits, all 27 ascendancies, four each,
-  in A to Z order), each counted in full, with last league filling in to a weight of 100 (`worn.py`). To add a visit:
-  `local/tools/read_worn.js` with START set to `next` from that file, save `__W.text`, then `worn.py --add`, `worn.py`,
-  `worn.py --prices`, publish. Complete: no more visits needed. Run it again when the league's top builds have moved on.
+- **Good mods from this league.** `local/data/worn_counts.json` holds 108 builds of this league (6 visits, four of each of the 27
+  ascendancies), with last league filling in to a weight of 100 (`worn.py`). They now count by players, as an estimate, and **a new
+  read is wanted** (section "Good mods count by players" below): `local/tools/read_worn.js` with `START = [0, 0]`, `PER0 = null` in a
+  browser that can run a script in the page (Claude's cloud browser cannot), save `__W.text`, `worn.py --add`, then set START and
+  PER to what it prints for the next visit, six or seven visits 45 minutes apart. When it is whole: `worn.py`, `worn.py --prices`,
+  the same `worn` into `local/tools/known/prices.json`, publish.
 - **A bow build and an energy shield caster through the full analysis** (27 Dec 2026, both read from poe.ninja). Fixed:
   - A skill cast by Spellslinger, Cast on Critical or another trigger gem is a main skill candidate, measured with that skill selected
     in its group (`main_skill.py`, `prep_build.py --main-active`, `gaps.main_gem`). The caster went from 17 thousand boss DPS on the
@@ -47,15 +50,42 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 
 ## Next, in this order
 From a review of the logic (28 Dec 2026, read from the code, no build run): what a top player would not trust. One per chat.
-1. **Good mods count each ascendancy the same** (`worn.py`, 108 builds, four each), not by how many play it.
-2. **The mapping score tops out.** Killing is full at about 2.5 million DPS on normal monsters, and speed counts boots only (`mapping.py`).
-3. **Currency per hour is typed in by hand** (`EARN`), with nothing to refresh it.
-4. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
+1. **The mapping score tops out.** Killing is full at about 2.5 million DPS on normal monsters, and speed counts boots only (`mapping.py`).
+2. **Currency per hour is typed in by hand** (`EARN`), with nothing to refresh it.
+3. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
 
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
-Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS (sections below).
+Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
+players (sections below).
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Good mods count by players (28 Dec 2026)
+`local/tools/worn_weight.py`, used by `worn.py`. A build's weight is its ascendancy's share of players over its share of the builds
+read (mean 1). Master at Arms has 23% of the ladder, Abyssal Lich 0.2%; read four each, they counted the same.
+- The shares are `play` in `worn_counts.json`: the percentages on the class tiles of poe.ninja's builds page, read by hand 27 Dec
+  2026 (rounded: "1%" can be 0.95 to 1.5). A new read saves them itself, and `found`, the exact number of characters per
+  ascendancy, which `worn.py` uses once it has all 27. Nothing else refreshes them. Last league's index builds get the same weights.
+- **An estimate for now** (`by: play-est` in `WORN`): the saved read kept, per mod, a count and which ascendancies wore it, not how
+  many of each. So a count is spread evenly over those ascendancies, and a kind's items over the ascendancies that wear it (a weapon
+  per base). Right in direction, rough in size.
+- What moved: melee and armour mods up (melee skill levels on gloves 26 to 41%, armour on body armour 12 to 27%), caster mods down
+  (more spell damage 52 to 37%, cast speed on amulets 17 to 8%). 234 mods kept became 224.
+- **The evidence is thinner**: four builds stand for 23% of players, so `eff` fell to about 38% (rings 140 to 54) and the page's
+  `sure` with it (0.74 to 0.52): the written scores (`DEMAND`) count for more until the new read.
+- **The new read** (`read_worn.js`): characters by share of players (`TOTAL` 108: 24 of the biggest, at least 1 of each), counts per
+  ascendancy (`by` in `worn_counts.json`), `PER` fixed for the whole read. It refuses to start on a page with a class picked (the
+  tiles then read 100% and 0%). `worn.py --add` keeps a read that starts at `[0, 0]` apart (`redo`) until it has every ascendancy,
+  then it replaces the saved counts; the old ones stay in use meanwhile.
+- `local/tools/test_worn.js` (10 seconds, a made-up builds page, needs GitHub for the league's name; not part of a release): the
+  reader and `--add` end to end, with a known answer. `test_units.py` has the sums. `WORN_COUNTS` points `worn.py` at another file,
+  `--check --dump` prints every share before the cuts.
+- Tested: both of those; the crafting checks of the verify skill (63 passed); the known drops at fixed and current prices (26 of
+  26; `known/prices.json` now carries the new `worn`, since the page takes the one that comes with the prices).
+- Not tested: **`read_worn.js` in a real browser on the real page** (the tile text, "Found N characters" and 100 links a list were
+  seen there by hand, the script was only run against the made-up page), random items before and after, the Windows window.
+- Not done: the page does not say how the builds are weighed. The cut "seen in 3 ascendancies" is unweighted. "Top players" is the
+  whole ladder's mix of ascendancies, not the top of it.
 
 ## Weapons are priced by their DPS (28 Dec 2026)
 `weaponDps` and `rawWorth` in `src/craft_app.js`. On a martial weapon (`DEM.kind` is `attack`, and the base has damage in `BASE_STATS`)
