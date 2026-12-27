@@ -65,8 +65,10 @@ def main():
     cr = {'league': league, 'fetchedAt': now, 'source': 'poe.ninja exchange', 'divine_ex': divine_ex,
           'chaos_per_divine': chaos_per_div, 'prices': dict(sorted(prices.items()))}
 
-    try: cr['worn'] = json.load(open(os.path.join(a.out, 'cr_prices.json'), encoding='utf-8'))['worn']   # top players' gear, from worn.py --prices: kept until that reads a newer one
-    except (OSError, ValueError, KeyError): pass
+    try: was = json.load(open(os.path.join(a.out, 'cr_prices.json'), encoding='utf-8'))
+    except (OSError, ValueError): was = {}
+    for k in ('worn', 'earn'):   # top players' gear (worn.py --prices) and currency per hour (earn.py): kept until those read newer ones
+        if k in was: cr[k] = was[k]
 
     best = {}
     for t in UNIQUES:

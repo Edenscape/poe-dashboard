@@ -1,0 +1,273 @@
+{
+ "built": "2026-12-27",
+ "src": {
+  "v": {
+   "reports": [
+    {
+     "farms": [
+      "abyss"
+     ],
+     "who": "66e8dd3d",
+     "lo": 26.3,
+     "hi": 26.3,
+     "per": "hour",
+     "claim": false,
+     "t": "26.3 div an hour over 71 maps in 5.9 hours, 335 chaos spent"
+    },
+    {
+     "farms": [
+      "abyss"
+     ],
+     "who": "a1e92ddb",
+     "lo": 22.9,
+     "hi": 22.9,
+     "per": "hour",
+     "claim": false,
+     "t": "22.9 div an hour over 20 maps, 42 chaos spent"
+    },
+    {
+     "farms": [
+      "abyss"
+     ],
+     "who": "3a611d71",
+     "lo": 19.9,
+     "hi": 19.9,
+     "per": "hour",
+     "claim": false,
+     "t": "19.9 div an hour over 50 maps, 30.6 div spent"
+    },
+    {
+     "farms": [
+      "abyss"
+     ],
+     "who": "401b586c",
+     "lo": 18.0,
+     "hi": 18.0,
+     "per": "hour",
+     "claim": false,
+     "t": "18 div an hour over 5 hours, 34 div spent"
+    },
+    {
+     "farms": [
+      "abyss"
+     ],
+     "who": "38b0c8e9",
+     "lo": 30.0,
+     "hi": 40.0,
+     "per": "hour",
+     "claim": true,
+     "t": "30 to 40 div an hour, 3 div a Tablet spent"
+    },
+    {
+     "farms": [
+      "breach",
+      "genesis"
+     ],
+     "who": "3a611d71",
+     "lo": 25.0,
+     "hi": 25.0,
+     "per": "hour",
+     "claim": false,
+     "t": "About 25 div an hour over 50 maps, 24.2 div spent"
+    },
+    {
+     "farms": [
+      "breach",
+      "genesis"
+     ],
+     "who": "6e511ab3",
+     "lo": 25.0,
+     "hi": 25.0,
+     "per": "hour",
+     "claim": false,
+     "t": "About 25 div an hour over 10 maps in 1.2 hours"
+    },
+    {
+     "farms": [
+      "breach",
+      "genesis"
+     ],
+     "who": "401b586c",
+     "lo": 15.0,
+     "hi": 15.0,
+     "per": "hour",
+     "claim": false,
+     "t": "About 15 div an hour"
+    },
+    {
+     "farms": [
+      "breach",
+      "genesis"
+     ],
+     "who": "b3ca3a16",
+     "lo": 13.7,
+     "hi": 13.7,
+     "per": "hour",
+     "claim": false,
+     "t": "13.7 div an hour over 5 hours"
+    },
+    {
+     "farms": [
+      "breach",
+      "genesis"
+     ],
+     "who": "43d28f59",
+     "lo": 12.6,
+     "hi": 12.6,
+     "per": "hour",
+     "claim": false,
+     "t": "About 12.6 div an hour over 43 maps in 4.5 hours"
+    },
+    {
+     "farms": [
+      "ritual"
+     ],
+     "who": "21ab7080",
+     "lo": 19.6,
+     "hi": 19.6,
+     "per": "hour",
+     "claim": false,
+     "t": "19.6 div an hour over 50 maps in 6 hours, 11 div spent"
+    },
+    {
+     "farms": [
+      "boss"
+     ],
+     "who": "75ef7e97",
+     "lo": 20.0,
+     "hi": 20.0,
+     "per": "hour",
+     "claim": false,
+     "t": "20 or more div an hour over 3 hours"
+    },
+    {
+     "farms": [
+      "grand"
+     ],
+     "who": "6b83c091",
+     "lo": 25.5,
+     "hi": 25.5,
+     "per": "hour",
+     "claim": false,
+     "t": "25.5 div an hour over 66 maps in 7 hours, 13.5 div spent"
+    },
+    {
+     "farms": [
+      "grand"
+     ],
+     "who": "6b83c091",
+     "lo": 45.0,
+     "hi": 45.0,
+     "per": "hour",
+     "claim": false,
+     "t": "45 div an hour over 67 maps in 7.25 hours, 86 div spent"
+    },
+    {
+     "farms": [
+      "exped"
+     ],
+     "who": "401b586c",
+     "lo": 10.0,
+     "hi": 10.0,
+     "per": "hour",
+     "claim": false,
+     "t": "About 10 div an hour over 5 hours"
+    }
+   ],
+   "read": "2026-12-27",
+   "ok": true,
+   "at": "2026-12-25"
+  },
+  "f": {
+   "reports": [
+    {
+     "farms": [
+      "grand"
+     ],
+     "who": "6b83c091",
+     "lo": 44.5,
+     "hi": 44.5,
+     "per": "hour",
+     "claim": false,
+     "t": "44.5 div an hour at today’s prices: Juiced Grand Expedition Farm"
+    },
+    {
+     "farms": [
+      "ritual"
+     ],
+     "who": "bd7337aa",
+     "lo": 39.4,
+     "hi": 39.4,
+     "per": "hour",
+     "claim": false,
+     "t": "39.4 div an hour at today’s prices: Ritual Omen Farming with Head of the King Chains"
+    },
+    {
+     "farms": [
+      "ritual"
+     ],
+     "who": "50dcbed8",
+     "lo": 35.1,
+     "hi": 35.1,
+     "per": "hour",
+     "claim": false,
+     "t": "35.1 div an hour at today’s prices: Ritual Farming in Cities"
+    },
+    {
+     "farms": [
+      "breach",
+      "genesis"
+     ],
+     "who": "ddbdd813",
+     "lo": 25.5,
+     "hi": 25.5,
+     "per": "hour",
+     "claim": false,
+     "t": "25.5 div an hour at today’s prices: Breach Hive Farm"
+    },
+    {
+     "farms": [
+      "abyss"
+     ],
+     "who": "a1e92ddb",
+     "lo": 20.9,
+     "hi": 20.9,
+     "per": "hour",
+     "claim": false,
+     "t": "20.9 div an hour at today’s prices: Amanamu Abyss Farming for Omens and Invitations"
+    },
+    {
+     "farms": [
+      "abyss"
+     ],
+     "who": "d335a002",
+     "lo": 16.1,
+     "hi": 16.1,
+     "per": "hour",
+     "claim": false,
+     "t": "16.1 div an hour at today’s prices: Abyss City Farm with Ulaman"
+    },
+    {
+     "farms": [
+      "essence"
+     ],
+     "who": "ddbdd813",
+     "lo": 8.5,
+     "hi": 8.5,
+     "per": "hour",
+     "claim": false,
+     "t": "8.5 div an hour at today’s prices: Essence Farming While Progressing the Atlas"
+    }
+   ],
+   "read": "2026-12-27",
+   "ok": true,
+   "at": "2026-12-27"
+  },
+  "k": {
+   "hand": "2026-12-27",
+   "changed": false,
+   "read": "2026-12-27",
+   "seen": "8acca380331e"
+  }
+ }
+}

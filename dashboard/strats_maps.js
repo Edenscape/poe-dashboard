@@ -439,6 +439,8 @@ const ul = (a) => { const u = mk('ul', 'st-ul'); a.forEach((t) => u.append(mk('l
 // ---------- Currency per hour: players' reports of 1.0 runs, not measurements. [low, high, where most hourly reports sit],
 // in Divine Orbs an hour. A report given per map is counted at EARN_PACE maps an hour. Sources: v vtomes (25 Dec 2026),
 // k kami-labs (20 Dec 2026), f farmofexile (23 Dec 2026). A setup with no 1.0 report has no entry, and says so.
+// These typed-in figures are only what shows until the prices arrive: local/tools/earn.py reads the sources again every night
+// and sends its figures along with the prices (px.earn), which then replace all of these (earnLive, earnOf).
 const EARN_PACE = 8, EARN_AT = '27 Dec 2026';
 const EARN = {
   ritual: { lo: 20, hi: 31, mid: 27, r: [['About 20 div an hour over 50 maps, on ordinary Ritual Tablets', 'v'], ['27 to 31 div an hour in city maps or with Head of the King chains', 'f']], note: '1.0 took four omens out of Ritual, so older figures are too high.' },
@@ -459,24 +461,48 @@ const EARN_MORE = {
   farm: { lo: 30, hi: 40, mid: 35, r: [['30 to 40 div an hour, 3 to 5 div a run, on smithy rooms without killing Atziri', 'k']], note: 'One report, and it starts once the temple is built, which takes many runs.' },
   rush: { lo: 5, hi: 13, mid: 10, r: [['About 20 div from 60 crystals', 'k'], ['10 to 20 div from 60 crystals on a modest build', 'a'], ['About 11 div in two hours that were only partly temple', 'v']], note: 'Nobody has timed an hour in 1.0: 60 crystals are counted at an hour and a half, beacon maps included. Atziri\u2019s Communion is a bonus, not counted.' },
 };
+const EMON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+const eDay = (iso) => { const d = new Date(iso + 'T12:00:00Z'); return isNaN(d) ? '' : d.getUTCDate() + ' ' + EMON[d.getUTCMonth()]; };
+let eSeen = null, eLive = null;
+// the figures that came with the prices, or null: every farm must be whole, or none of it is used
+const earnLive = (px) => {
+  const e = px && px.earn; if (e === eSeen) return eLive; eSeen = e; eLive = null;
+  const ok = (f) => f && [f.lo, f.mid, f.hi].every(Number.isFinite) && f.lo >= 0 && f.lo <= f.mid && f.mid <= f.hi && Array.isArray(f.r) && f.r.every((x) => Array.isArray(x) && typeof x[0] === 'string');
+  if (e && e.farms && e.src && eDay(e.at || '') && Object.keys(e.farms).length && Object.keys(e.farms).every((k) => ok(e.farms[k]))) eLive = e;
+  return eLive;
+};
+const earnOf = (id, px) => { const L = earnLive(px); return L ? L.farms[id] : EARN[id] || EARN_MORE[id]; };
+const earnSrc = (k, px) => { const L = earnLive(px); return (L && L.src[k] && L.src[k].name) || EARN_SRC[k] || k; };
+// when the figures were read, and what is wrong with them, in a sentence or two
+const earnAge = (px) => {
+  const L = earnLive(px); if (!L) return 'Checked ' + EARN_AT + '.';
+  const S = Object.values(L.src), auto = S.filter((x) => x.auto), names = (a) => a.map((x) => x.name).join(' and ');
+  const good = auto.filter((x) => x.ok !== false), bad = auto.filter((x) => x.ok === false), moved = S.filter((x) => x.changed), days = Math.floor((Date.now() - new Date(L.at + 'T12:00:00Z')) / 864e5);
+  const out = [(good.length ? names(good) + ' read ' + eDay(L.at) + ', the rest' : 'Read') + ' by hand ' + eDay(L.hand || L.at) + '.'];
+  bad.forEach((x) => out.push(x.name + ' could not be read, so its figures' + (x.read ? ' of ' + eDay(x.read) : '') + ' stand.'));
+  moved.forEach((x) => out.push(x.name + ' has changed its page since, so its reports here may be out of date.'));
+  if (days > 7) out.push('Not refreshed for ' + days + ' days.');
+  return out.join(' ');
+};
 const divPic = (c) => KIT.art('Divine Orb', c || 'px-xs');
 const earnFig = (e) => { const b = mk('b', 'st-ef', e.lo + ' to ' + e.hi), p = divPic(); if (p) b.append(' ', p); else b.append(' div'); return b; };
 // one or more reported figures, drawn into a .st-earn box: [label or '', figure]. foot adds where the figures come from
 const earnBox = (eb, list, px, foot) => {
+  if (!list.length) { eb.replaceChildren(); return; }
   const heads = [], more = [];
   list.forEach(([label, e]) => {
     const head = mk('p', 'st-eh'), ex = px && px.divine_ex ? Math.round(e.lo * px.divine_ex / 100) * 100 : 0;
     head.append(mk('small', '', label ? label + ', reported an hour' : 'Reported, an hour'), earnFig(e));
-    const det = mk('ul', 'st-ul sv-x'); e.r.forEach(([t, k]) => { const li = mk('li', '', t + ' '); li.append(mk('small', '', '(' + EARN_SRC[k] + ')')); det.append(li); });
+    const det = mk('ul', 'st-ul sv-x'); e.r.forEach(([t, k]) => { const li = mk('li', '', t + ' '); li.append(mk('small', '', '(' + earnSrc(k, px) + ')')); det.append(li); });
     const tail = [e.note, ex ? 'The low end is about ' + ex.toLocaleString() + ' exalted an hour at today\u2019s price.' : ''].filter(Boolean).join(' ');
     heads.push(head); more.push(...(foot && label ? [mk('h3', 'st-h3', label)] : []), det, ...(tail ? [mk('p', 'pg-note sv-x', tail)] : []));
   });
   if (!foot) { eb.replaceChildren(heads[0], ...more); return; }   // Map setups: one figure, its reports open
   const was = eb.querySelector('details'), d = mk('details', 'st-more sv-x'); d.open = !!(was && was.open);
-  d.append(mk('summary', '', 'The reports behind ' + (list.length > 1 ? 'these' : 'this')), ...more, mk('p', 'pg-note', 'Players\u2019 reports of 1.0 runs, not measured. Checked ' + EARN_AT + '. Map setups compares the farms.'));
+  d.append(mk('summary', '', 'The reports behind ' + (list.length > 1 ? 'these' : 'this')), ...more, mk('p', 'pg-note', 'Players\u2019 reports of 1.0 runs, not measured. ' + earnAge(px) + ' Map setups compares the farms.'));
   eb.replaceChildren(...heads, d);
 };
-KIT.earnInto = (eb, id, px) => { if (!eb) return; const e = EARN[id] || EARN_MORE[id]; if (e) earnBox(eb, [['', e]], px, true); else eb.replaceChildren(); };   // no report: the box empties, so the last board's figure does not stay
+KIT.earnInto = (eb, id, px) => { if (!eb) return; const e = earnOf(id, px); if (e) earnBox(eb, [['', e]], px, true); else eb.replaceChildren(); };   // no report: the box empties, so the last board's figure does not stay
 
 { const g = document.querySelector('#strat-genesis [data-s="earn"]'); if (g) KIT.earnInto(g, 'genesis', readPrices()); }
 
@@ -494,7 +520,7 @@ const MAPS = `
   <details class="st-more"><summary>All Waystone modifiers by what they pay</summary><div class="st-scroll"><table class="st-tab-ways"><thead><tr><th>Modifier</th><th>What it does</th><th>Pays</th><th>More Waystones</th></tr></thead><tbody></tbody></table></div></details></div></section>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-tree" aria-hidden="true"></i>Atlas passives for it</h2><div class="nj-pb"><p class="st-p" data-s="nodes"></p><h3 class="st-h3">Set your choice nodes to</h3><div class="st-keys" data-s="key"></div><details class="st-more"><summary>Every other choice node, for this setup</summary><div class="st-keys" data-s="rest"></div></details><button type="button" class="nj-btn nj-ghost" data-s="tochoices">Open these on the Atlas map, with reasons</button> <button type="button" class="nj-btn nj-ghost" data-s="torunes">Which runes to prioritise</button></div></section>
 <section class="nj-panel" data-s="lootbox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>What pays</h2><div class="nj-pb"><p class="pg-note" data-s="lootnote"></p><div class="st-bars" data-s="loot"></div></div></section>
-<section class="nj-panel" data-s="paybox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Currency per hour</h2><div class="nj-pb"><p class="pg-note">Divine Orbs an hour, from players\u2019 reports of 1.0 runs. Not measured, and not your own runs. The dot is where most reports sit. Press a row to open that setup.</p><div class="st-pay" data-s="pay"></div><p class="pg-note" data-s="paynone"></p><p class="pg-note sv-x">Reports come from fast builds on good days, so expect the low end until your build clears quickly. A report given per map is counted at ${EARN_PACE} maps an hour. Prices move: checked ${EARN_AT}, from <a href="https://vtomes.com/poe2/guides/1-0-farming-tier-list/" target="_blank" rel="noopener">vtomes</a>, <a href="https://kami-labs.fr/en/path-of-exile-2/meilleurs-farms-de-poe2-tier-list-1-0/" target="_blank" rel="noopener">kami-labs</a> and <a href="https://farmofexile.com/poe2/news/what-to-farm-in-path-of-exile-2" target="_blank" rel="noopener">farmofexile</a>.</p></div></section>
+<section class="nj-panel" data-s="paybox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Currency per hour</h2><div class="nj-pb"><p class="pg-note">Divine Orbs an hour, from players\u2019 reports of 1.0 runs. Not measured, and not your own runs. The dot is the middle of the timed runs. Press a row to open that setup.</p><div class="st-pay" data-s="pay"></div><p class="pg-note" data-s="paynone"></p><p class="pg-note sv-x">Reports come from fast builds on good days, so expect the low end until your build clears quickly. A report given per map is counted at ${EARN_PACE} maps an hour. Prices move. <span data-s="payat"></span> Sources: <a href="https://vtomes.com/poe2/guides/1-0-farming-tier-list/" target="_blank" rel="noopener">vtomes</a>, <a href="https://kami-labs.fr/en/path-of-exile-2/meilleurs-farms-de-poe2-tier-list-1-0/" target="_blank" rel="noopener">kami-labs</a> and <a href="https://farmofexile.com/poe2/strategies" target="_blank" rel="noopener">farmofexile</a>.</p></div></section>
 <p class="pg-note">Setups come from guides checked against the game\u2019s modifier lists: <a href="https://conquestcapped.com/guides/path-of-exile-2/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://www.aoeah.com/news/4955--poe-2-10-atlas-tree--map-farming-strategies-conquerors-of-wraeclast" target="_blank" rel="noopener">AOEAH</a> and <a href="https://dving.net/guides/poe-2-precursor-towers-guide" target="_blank" rel="noopener">dving</a>. Strongboxes and Essences are mostly a judgement call built from the same pieces. Drop rates are not published, so the hourly figures are players\u2019 reports, not measurements.</p>`;
 function tabletCard(t, i) {
   const c = mk('div', 'st-item'); itemHead(c, t.uniq || t.type + ' Tablet', 'Tablet ' + (i + 1), t.uniq || t.type + ' Tablet', t.uniq); if (t.uniq && !c.querySelector('.px')) { const p = KIT.art((t.type || 'Overseer') + ' Tablet', 'px-m'); if (p) c.firstChild.prepend(p); }
@@ -514,22 +540,27 @@ dash.draw('strat_maps', {
     host.querySelector('.st-tab-ways tbody').replaceChildren(...WAY.slice().sort((a, b) => order.indexOf(a[3]) - order.indexOf(b[3]) || b[4] - a[4]).map((w) => {
       const tr = mk('tr', w[6] ? 'risk' : ''); tr.append(mk('td', '', cur(w[0])), mk('td', '', cur(w[2])), mk('td', '', KIND[w[3]] + ' +' + w[4] + '%'), mk('td', '', '+' + w[5] + '%')); return tr;
     }));
-    const top = Math.max(...Object.keys(EARN).map((k) => EARN[k].hi));
-    const rows = SETUPS.filter((g) => EARN[g.id]).sort((a, b) => EARN[b.id].mid - EARN[a.id].mid || EARN[b.id].hi - EARN[a.id].hi).map((g) => {
-      const e = EARN[g.id], b = mk('button', 'st-pr'), nm = mk('span', 'st-ln'), p = KIT.art(SETUP_ART[g.id], 'px-s'), tr = mk('span', 'st-pt'), bar = mk('i'), dot = mk('u');
-      b.type = 'button'; b.dataset.g = g.id; if (p) nm.append(p); nm.append(g.name);
-      bar.style.left = 100 * e.lo / top + '%'; bar.style.width = 100 * (e.hi - e.lo) / top + '%'; dot.style.left = 100 * e.mid / top + '%'; tr.append(bar, dot);
-      b.setAttribute('aria-label', g.name + ': ' + e.lo + ' to ' + e.hi + ' Divine Orbs an hour, most reports near ' + e.mid);
-      b.append(nm, earnFig(e), tr); b.addEventListener('click', () => { setGoal(g.id); host.scrollIntoView({ block: 'start' }); }); return b;
-    });
-    S('pay').replaceChildren(...rows);
-    S('paynone').textContent = 'No figures yet: ' + SETUPS.filter((g) => !EARN[g.id]).map((g) => g.name).join(', ') + '.';
+    let rows = [], drawn;
+    function chart() {   // again whenever other figures arrive with the prices
+      const L = earnLive(px); if (drawn === L) return; drawn = L;
+      const got = SETUPS.filter((g) => earnOf(g.id, px)), top = Math.max(1, ...got.map((g) => earnOf(g.id, px).hi));
+      rows = got.sort((a, b) => earnOf(b.id, px).mid - earnOf(a.id, px).mid || earnOf(b.id, px).hi - earnOf(a.id, px).hi).map((g) => {
+        const e = earnOf(g.id, px), b = mk('button', 'st-pr'), nm = mk('span', 'st-ln'), p = KIT.art(SETUP_ART[g.id], 'px-s'), tr = mk('span', 'st-pt'), bar = mk('i'), dot = mk('u');
+        b.type = 'button'; b.dataset.g = g.id; if (p) nm.append(p); nm.append(g.name);
+        bar.style.left = 100 * e.lo / top + '%'; bar.style.width = 100 * (e.hi - e.lo) / top + '%'; dot.style.left = 100 * e.mid / top + '%'; tr.append(bar, dot);
+        b.setAttribute('aria-label', g.name + ': ' + e.lo + ' to ' + e.hi + ' Divine Orbs an hour, the middle run near ' + e.mid);
+        b.append(nm, earnFig(e), tr); b.addEventListener('click', () => { setGoal(g.id); host.scrollIntoView({ block: 'start' }); }); return b;
+      });
+      S('pay').replaceChildren(...rows);
+      S('paynone').textContent = 'No figures yet: ' + SETUPS.filter((g) => !earnOf(g.id, px)).map((g) => g.name).join(', ') + '.';
+      S('payat').textContent = earnAge(px);
+    }
     function show() {
-      const s = SETUPS.find((x) => x.id === ST.goal); mark();
+      const s = SETUPS.find((x) => x.id === ST.goal); mark(); chart();
       rows.forEach((b) => b.classList.toggle('on', b.dataset.g === s.id));
-      const e = EARN[s.id], eb = S('earn');
+      const e = earnOf(s.id, px), eb = S('earn');
       if (e) earnBox(eb, [['', e]], px);
-      else eb.replaceChildren(mk('p', 'pg-note', 'Currency per hour: ' + EARN_NONE[s.id]));
+      else eb.replaceChildren(mk('p', 'pg-note', 'Currency per hour: ' + (EARN_NONE[s.id] || 'No reports yet.')));
       S('torunes').hidden = s.id !== 'exped'; S('name').textContent = s.name; S('line').textContent = s.line;
       const way = mk('div', 'st-item way'); itemHead(way, 'Waystone (Tier 15)', 'Waystone', s.mods + ' modifiers'); way.append(...s.ways.map((t) => mk('p', '', t)));
       S('device').replaceChildren(way, ...s.tabs.map(tabletCard)); S('device').style.setProperty('--n', s.tabs.length + 1);
@@ -726,7 +757,7 @@ dash.draw('strat_exped', {
     S('slots').replaceChildren(...SLOTS.map(([n, w, t], i) => { const d = mk('div', 'rn-slot' + (i < 2 ? ' top' : '')); d.append(mk('b', '', n), mk('span', '', w), mk('small', '', t)); return d; }));
     S('avoid').replaceChildren(...AVOID.map(([w, r]) => { const d = mk('div'); d.append(mk('small', '', w), mk('b', '', r)); return d; }));
     S('maps').addEventListener('click', () => { setGoal('exped'); KIT.tab('maps'); });
-    const show = () => { earnBox(S('earn'), [['In maps', { ...EARN.exped, note: '' }], ['Juiced Grand Expedition', EARN_MORE.grand]], px, true); S('lootbox').hidden = !bars(S('loot'), LOOT_EXPED, px); };
+    const show = () => { earnBox(S('earn'), [['In maps', earnOf('exped', px) && { ...earnOf('exped', px), note: '' }], ['Juiced Grand Expedition', earnOf('grand', px)]].filter((x) => x[1]), px, true); S('lootbox').hidden = !bars(S('loot'), LOOT_EXPED, px); };
     show();
     return { prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } } };
   },

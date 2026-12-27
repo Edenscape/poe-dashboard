@@ -1,0 +1,41 @@
+{
+ "about": "Currency per hour: what local/tools/earn.py cannot read by itself. Reports typed in by hand from pages written as prose, and the note under each farm. A report is in Divine Orbs unless unit says chaos; per says what it was given by: hour, map (counted at pace maps an hour) or temple (60 crystals, counted at temple hours). dup: the same run is on a page earn.py reads, so it only counts while that page cannot be read. {id} in a note becomes that farm's range.",
+ "read": "2026-12-27",
+ "pace": 8,
+ "temple": 1.5,
+ "src": {
+  "v": { "name": "vtomes", "url": "https://vtomes.com/poe2/guides/1-0-farming-tier-list/", "auto": true },
+  "f": { "name": "farmofexile", "url": "https://farmofexile.com/poe2/strategies", "auto": true },
+  "k": { "name": "kami-labs", "url": "https://kami-labs.fr/en/path-of-exile-2/meilleurs-farms-de-poe2-tier-list-1-0/", "watch": true },
+  "a": { "name": "AOEAH" }
+ },
+ "farms": {
+  "ritual": { "note": "1.0 took four omens out of Ritual, so older figures are too high.", "hand": [] },
+  "breach": { "note": "The high figures count selling what the Genesis tree births.", "hand": [
+   { "t": "About 1 div every 2 to 3 maps on three Breach Tablets", "k": "k", "per": "map", "lo": 0.3333, "hi": 0.5 }
+  ] },
+  "abyss": { "note": "1.0 lowered Abyss omen drops, so older figures are too high.", "hand": [
+   { "t": "22 to 23 div an hour at 10 maps an hour, from a single test", "k": "k", "per": "hour", "lo": 22, "hi": 23, "dup": "v" },
+   { "t": "About 1 div every 3 maps on cheap tablets", "k": "k", "per": "map", "lo": 0.3333, "hi": 0.3333 }
+  ] },
+  "boss": { "note": "Few hourly reports so far, from builds that kill bosses in seconds.", "hand": [
+   { "t": "About 6 chaos of profit per map boss", "k": "k", "per": "map", "lo": 6, "hi": 6, "unit": "chaos" }
+  ] },
+  "exped": { "note": "Juiced Grand Expedition is a different farm: reports run from {grand} div an hour on eight-modifier Waystones.", "hand": [
+   { "t": "20 or more div in 3 to 4 hours, alch and go with no tablets", "k": "k", "per": "hour", "lo": 5, "hi": 6.67 }
+  ] },
+  "essence": { "note": "", "hand": [
+   { "t": "About 26 div over the 30 to 40 maps from tier 1 to 15", "k": "k", "per": "map", "lo": 0.65, "hi": 0.8667 }
+  ] },
+  "genesis": { "note": "This is the whole Breach farm, tree included. Nobody reports the tree alone by the hour: one run took about 17 div from births over 50 maps.", "hand": [] },
+  "grand": { "note": "It costs a Divine Orb or more a map, and it is the hardest content in the game.", "hand": [] },
+  "farm": { "note": "One report, and it starts once the temple is built, which takes many runs.", "hand": [
+   { "t": "30 to 40 div an hour, 3 to 5 div a run, on smithy rooms without killing Atziri", "k": "k", "per": "hour", "lo": 30, "hi": 40 }
+  ] },
+  "rush": { "note": "Nobody has timed an hour in 1.0: 60 crystals are counted at an hour and a half, beacon maps included. Atziri\u2019s Communion is a bonus, not counted.", "hand": [
+   { "t": "About 20 div from 60 crystals", "k": "k", "per": "temple", "lo": 20, "hi": 20 },
+   { "t": "10 to 20 div from 60 crystals on a modest build", "k": "a", "per": "temple", "lo": 10, "hi": 20 },
+   { "t": "About 11 div in two hours that were only partly temple", "k": "v", "per": "hour", "lo": 5.5, "hi": 5.5 }
+  ] }
+ }
+}

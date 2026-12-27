@@ -76,5 +76,5 @@ browser version any more (the zip ended with 2026.12.22.4).
 - `data/` holds the bundled data: crafting data, passive tree, mod tiers (`analysis/scripts/tier_table.py`), gem table
   (`tools/gems.py`, from poe2brain), trade stat ids (`tools/trade_ids.py`), prices (`tools/prices.py`, poe.ninja), change log.
 - `build_download.py` puts all of it in `app/web`; `app/build.sh` runs it.
-- `.github/workflows/prices.yml` refreshes the prices nightly. The app reads them from `main` when it opens, and a scheduled task
+- `.github/workflows/prices.yml` refreshes the prices nightly, and with them the currency per hour of the Strats tabs (`tools/earn.py`, from the guide pages; `data/earn_hand.json` holds what is still typed in). The app reads them from `main` when it opens, and a scheduled task
   copies them into the live dashboard each morning. This works only while the repository is public.

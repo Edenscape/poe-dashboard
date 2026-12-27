@@ -1,4 +1,5 @@
-# Refreshes the item prices of the Windows app and the live dashboard from poe.ninja every night.
+# Refreshes the item prices of the Windows app and the live dashboard from poe.ninja every night, and the currency per hour
+# of the Strats tabs from the guide pages (local/tools/earn.py), which rides in cr_prices.json.
 # The dashboard reads local/data/{cr_prices,uniq_prices,lineage_prices}.json from this repository when it opens
 # (this only reaches players while the repository is public).
 name: Nightly prices
@@ -17,9 +18,10 @@ jobs:
         with: { python-version: '3.12' }
       - run: python local/tools/prices.py
       - run: python local/tools/worn.py --prices || echo "Gear of top players not refreshed, the last copy stays"
+      - run: python local/tools/earn.py || echo "Currency per hour not refreshed, the last figures stay"
       - run: |
           git config user.name "prices bot"
           git config user.email "actions@users.noreply.github.com"
-          git add local/data/cr_prices.json local/data/uniq_prices.json local/data/lineage_prices.json
+          git add local/data/cr_prices.json local/data/uniq_prices.json local/data/lineage_prices.json local/data/earn.json
           git diff --cached --quiet || git commit -m "Nightly poe.ninja prices"
           git push

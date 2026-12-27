@@ -374,4 +374,32 @@ must(round(ww_.kish([(1.8, 4), (.9, 4), (.3, 4)])) == 9 and round(ww_.kish([(1, 
 must(abs(ww_.masked(6, [0, 1], [1.8, .9, .3]) - 8.1) < 1e-9 and ww_.masked(6, [], [1.8]) == 6.0, 'a count known only by which ascendancies wore the mod is spread evenly over them')
 must(ww_.share({'A': 23, 'B': 2}, {'A': 28006, 'B': 2100}, ['A', 'B']) == {'A': 28006, 'B': 2100} and ww_.share({'A': 23, 'B': 2}, {'A': 28006}, ['A', 'B']) == {'A': 23, 'B': 2} and ww_.share(None, {}, ['A']) is None, 'the exact counts of players are used once every ascendancy has one, the rounded percentages until then')
 
+# ---- currency per hour is read from the guide pages (earn.py), on made-up pages with known answers: the range, the middle, one run on two pages, a claim, a page that breaks
+sys.path.insert(0, HERE); import earn as EA
+def ev_(rows, head='Abyss + Delirium'): return '<h3>%s</h3><table><tr><th>Creator</th><th>Run</th><th>Spent</th><th>Profit</th><th>Per hour</th><th>Proof</th></tr>%s</table>' % (head, ''.join('<tr>' + ''.join('<td>%s</td>' % c for c in r) + '</tr>' for r in rows))
+EV = '<script>{"dateModified":"2026-12-25"}</script>' + ev_([['Ann checked Dec 20', '71 maps, 5.9 h', '335 chaos', '3,108 chaos', '26.3 div', 'x'], ['Bob checked Dec 18', '20 maps', '\u2013', '777 chaos', '22.9 div', 'x'],
+    ['Cy checked Dec 19', '\u2013', '~3 div a Tablet', '\u2013', '30\u201340 div', 'x'], ['Old checked 0.5 \u00b7 Jun 18', '100 maps', '\u2013', '9 div', '90 div', 'x'], ['Dee checked Dec 20', '5 h', '\u2013', '90 div', '\u2013', 'x']]) + \
+    ev_([['Eve checked Dec 18', '66 maps, 7 h', '13.5 div', '178 div', '25.5 div', 'x'], ['Eve checked Dec 22', '67 maps', '86 div', '325 div', '45 div', 'x']], 'Grand Expeditions, Olroth &amp; The Aberration') + \
+    ev_([['Fay checked Dec 21', '3 h', '\u2013', '73 div', '20+ div', 'x']], 'Citadel &amp; Anomaly Boss Rush') + ev_([['Gus checked Dec 21', '9 maps', '\u2013', '7 div', '~34 div', 'x']], 'A Farm Nobody Has Seen')
+def ef_(rows): return '<p>Browse Strategies</p><span>12</span><span>strategies</span>' + ''.join('<a>%s</a><b>%s</b><i>divines</i><i>/h</i>%s<u>%s</u>%s<span>Difficulty </span><span>4</span><span>/5</span>' % (n, v, '<em>(+3%)</em>' if i % 2 else '', k, '<u>%s</u>' % w if w else '') for i, (n, v, k, w) in enumerate(rows)) + '<p>Latest Strategies</p><a>Ritual Farming in Cities</a><b>99</b><i>divines</i><i>/h</i><u>Ritual</u><span>Difficulty </span>'
+EF = ef_([('Juiced Grand Expedition Farm', '44.5', 'Expedition', 'Eve'), ('Ritual Farming in Cities', '35.1', 'Ritual', 'Hal'), ('Amanamu Abyss Farming', '20.9', 'Abyss', 'Bob'), ('Abyss City Farm with Ulaman', '16.1', 'Abyss', 'Ida'),
+          ('The Raven Trickster', '\u221211.2', 'Boss', ''), ('Essence Farming While Progressing the Atlas', '8.5', 'Essence', 'Jo')])
+EH = json.load(open(os.path.join(HERE, '..', 'data', 'earn_hand.json'), encoding='utf-8'))
+es, ee, esaid = EA.build(EH, {}, {'v': EV, 'f': EF, 'k': '<p>About 20 Divines, then 3 to 5 div</p>'}, '2026-12-28', 24)
+ef = ee['farms']; ab = ef['abyss']
+must((ab['lo'], ab['hi'], ab['mid'], ab['n']) == (3, 26, 21, 4), 'currency per hour: lowest report (a per-map one at 8 maps an hour) to highest, the dot on the middle of the timed ones (abyss 3 to 26, most near 21: %s)' % ((ab['lo'], ab['hi'], ab['mid'], ab['n']),))
+must(sum('22.9' in r[0] for r in ab['r']) == 0 and sum('22 to 23' in r[0] for r in ab['r']) == 0, 'one run on two pages counts once: the creator\u2019s own figure and the typed-in copy of it give way to today\u2019s pricing')
+must(any('30 to 40' in r[0] and 'not counted' in r[0] for r in ab['r']) and not any('90 div' in r[0] for r in ab['r']), 'a claim with no run behind it is shown and not counted; a run from before 1.0 is not read at all')
+must((ef['grand']['lo'], ef['grand']['hi'], ef['grand']['mid']) == (25, 45, 35) and '25 to 45' in ef['exped']['note'], 'two runs by one creator stay two when the figures differ (grand 25 to 45), and a note that quotes another farm follows it')
+must((ef['boss']['lo'], ef['boss']['hi']) == (2, 20) and (ef['rush']['lo'], ef['rush']['hi'], ef['rush']['mid']) == (5, 13, 10), 'chaos per boss goes through today\u2019s chaos price, a temple run through its hour and a half')
+must(any('A Farm Nobody Has Seen' in x for x in esaid) and not any('Raven' in x for x in esaid), 'a farm the tool has never seen is named; one known and left out on purpose is not')
+es2, ee2, esaid2 = EA.build(EH, es, {'v': '<html>new layout</html>', 'f': None, 'k': '<p>About 25 Divines, then 3 to 5 div</p>'}, '2026-12-30', 24)
+must(ee2['farms'] == ef and ee2['src']['v'] == dict(ee['src']['v'], ok=False) and ee2['src']['f']['ok'] is False and ee2['src']['f']['read'] == '2026-12-28', 'a page that breaks or cannot be read keeps its last good reports, and says since when')
+must(ee2['src']['k'].get('changed') == '2026-12-30' and any('kami-labs changed' in x for x in esaid2) and not ee['src']['k'].get('changed'), 'a prose page whose figures moved is flagged for a read by hand')
+SM = open(os.path.join(HERE, '..', '..', 'dashboard', 'strats_maps.js'), encoding='utf-8').read()
+must(re.search(r'const EARN_PACE = (\d+)', SM).group(1) == str(EH['pace']) and re.search(r'const EARN_TEMPLE = ([\d.]+)', SM).group(1) == str(EH['temple']), 'the page and the reader count a map and a temple run the same')
+EP = json.load(open(os.path.join(HERE, '..', 'data', 'cr_prices.json'), encoding='utf-8')).get('earn') or {}
+EID = set(re.findall(r'^  (\w+): \{ lo:', SM, re.M))
+must(EID == set(EH['farms']) and set(EP.get('farms', {})) <= EID and len(EP.get('farms', {})) >= 6 and all(0 <= f['lo'] <= f['mid'] <= f['hi'] and f['r'] for f in EP['farms'].values()), 'the figures sent with the prices are whole, for farms the page knows')
+
 print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))

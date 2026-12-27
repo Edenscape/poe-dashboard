@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after the mapping score's longer scales (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after currency per hour is read again every night (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players and the mapping score's longer scales: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales and currency per hour read every night: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -50,8 +50,7 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 
 ## Next, in this order
 From a review of the logic (28 Dec 2026, read from the code, no build run): what a top player would not trust. One per chat.
-1. **Currency per hour is typed in by hand** (`EARN`), with nothing to refresh it.
-2. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
+1. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
 
 Optional, when the owner asks for it:
 - **A better name for the app** (28 Dec 2026). "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor.
@@ -70,8 +69,34 @@ Optional, when the owner asks for it:
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
-players, the mapping score's longer scales (sections below).
+players, the mapping score's longer scales, currency per hour read again every night (sections below).
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Currency per hour is read again every night (28 Dec 2026)
+`local/tools/earn.py`, run by `.github/workflows/prices.yml` after the prices. It writes `earn` into `cr_prices.json`, which the app
+and the live dashboard's morning copy already fetch, so the figures move with no release (`prices.py` keeps `earn` as it keeps `worn`).
+- **Read by the tool:** vtomes' "Profit reports" tables (a creator's run and its div an hour) and farmofexile's strategies list (runs
+  priced again at today's prices: these move daily). **Still by hand:** kami-labs and AOEAH are prose, in
+  `local/data/earn_hand.json` with each farm's note. kami-labs is only watched: when the div figures on its page are not the ones
+  seen before, `changed` is set, the page says so, and the workflow log says to read it. After reading it, change `read` in
+  `earn_hand.json`: that clears the flag.
+- **One rule for every farm** (top of `earn.py`, known answers in `test_units.py`): lowest report to highest, a per-map one at 8 maps
+  an hour; the dot on the median of the timed runs. A vtomes run and a farmofexile run by one creator within 15% are one run
+  (today's pricing kept). A claim with no maps, hours or profit is listed, not counted. Runs marked as from before 1.0 are skipped.
+- A page that cannot be read, or gives fewer reports than `MIN`, keeps its last good ones (`local/data/earn.json`, which also holds
+  what was seen of kami-labs; creators are kept as a hash, only to tell runs apart) and the page says since when.
+- The page (`dashboard/strats_maps.js`): `earnLive` takes `px.earn` only when every farm in it is whole, else the typed-in `EARN` and
+  `EARN_MORE` stand (they are now only the fallback: do not update them by hand). `earnAge` writes when each source was read and
+  what is wrong. The Map setups chart is drawn again when other figures arrive.
+- What moved on the first read: Ritual 20 to 31 became 20 to 39 (farmofexile's live pricing); the dot for Breach (24 to 20), Abyss
+  (21 to 20), Genesis (24 to 20) and Grand Expedition (43 to 35) sits lower, Essences higher (7 to 9).
+- Tested: unit cases on made-up pages (range, one run on two pages, a claim, a broken page, a changed prose page); a real read of
+  all three pages; the page checks (`files,pages`); Map setups and the five other tabs on a PC and a phone in Simple and Details
+  with the new figures, none, a failed source, a changed page, old figures, a broken farm (falls back) and missing farms.
+- Not tested: **the nightly job on GitHub** (the step is new: look at the first run's log), a real layout change on either site, the
+  Windows window.
+- Not done: Simple does not say how old the figures are (the sentence is in Details). The typed-in reports still need a person.
+  A farm of theirs the tool does not know is only named in the log. Nothing scales the figures to the player's own speed.
 
 ## The mapping score does not top out (28 Dec 2026)
 `analysis/scripts/mapping.py`, `detail.mapping.v` 2. Two parts were full too early.
@@ -370,9 +395,9 @@ Building run). The Overview draws it under the mapping score (`dashboard/live.js
 ## Currency per hour (27 Dec 2026)
 `EARN` in `dashboard/strats_maps.js`: Divine Orbs an hour for six map setups, as a low, a high and where most hourly reports
 sit. Map setups shows the figure under a setup's name and ranks the six in a chart at the bottom.
-- The figures are players' reports of 1.0 runs collected by three guide sites (linked on the page), typed in by hand and dated
-  `EARN_AT`. Nothing refreshes them: read the three pages again after a patch or every few weeks. A report given per map is
-  counted at 8 maps an hour (`EARN_PACE`).
+- The figures are players' reports of 1.0 runs collected by three guide sites (linked on the page). Since 28 Dec they are read
+  again every night (section above); `EARN`, dated `EARN_AT`, is what shows until the prices arrive. A report given per map is
+  counted at 8 maps an hour (`EARN_PACE`, the same in `earn_hand.json`: a unit check compares them).
 - No figure, and the page says so: climbing tiers, everyday maps, Delirium, Strongboxes (no 1.0 reports found). Not done: the
   scaling by the player's own speed.
 - **The other tabs** (27 Dec 2026): Genesis, Temple, Ritual, Essences and Expedition open with the figure (`earnBox`, `KIT.earnInto`),
