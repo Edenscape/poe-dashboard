@@ -493,7 +493,7 @@ body, .pg, .cr, .nj-portal { font-family: Archivo, "Helvetica Neue", Helvetica, 
   #view-char > #top > .nj-portrait { width: 128px; height: 112px; } #view-char > #top > .nj-portrait img { width: 128px; height: 128px; }
   .pg.pg #view-char > .nj-nav { top: 400px; margin-top: 380px; } .pg.pg #view-char > .nj-nav .nj-tabbtn { padding-block: 8px; }
 }
-@media (min-width: 1440px) and (max-width: 1700px) and (min-height: 700px) { #view-char.on { --rail: 212px; column-gap: 52px; } .pg.pg #view-char .nj-main { grid-template-columns: minmax(0, 1fr) 330px; gap: 40px; } }
+@media (min-width: 1440px) and (max-width: 1700px) and (min-height: 700px) { #view-char.on { --rail: 212px; column-gap: 52px; } .pg.pg #view-char .nj-main { grid-template-columns: minmax(0, 1fr) 310px; gap: 36px; } .pg.pg #view-char .nj-doll { --u: 45px; } .pg.pg #view-char .nj-eq { flex-wrap: nowrap; } }
 
 /* ===== One frame for every page, 25 Dec 2026 =====
    The main menu and the Simple / Details switch stand in the same place whatever is open: a bar down the left on a computer; on a phone a bar
@@ -647,3 +647,5 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
   .pg.pg .nj-rm-det > summary, .pg.pg .nj-gl-more > summary { padding-block: 12px; }
   .pg.pg .nj-bufft { min-height: 40px; padding-inline: 16px; }
 }
+/* A phone zooms the whole page in when a field's text is under 16px, and does not zoom back out. Every field is 16px there (27 Dec 2026). */
+@media (max-width: 600px) { :is(.pg, .cr) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) { font-size: var(--fs-16, 16px) !important; } }

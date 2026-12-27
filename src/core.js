@@ -660,30 +660,39 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
 
   const showDetail = (it) => {
     detail.replaceChildren();
+    // drawn the way the game draws an item: name band, type and requirements, a rule, then the mods; what the dashboard adds sits underneath (27 Dec 2026)
+    detail.dataset.rar = it.rarity;
     const head = make('div', 'nj-th nj-rar-' + it.rarity);
     head.append(make('div', 'nj-tn', it.name));
     if (it.base && it.base !== it.name) head.append(make('div', 'nj-tb', it.base));
-    if (it.rarity === 'unique') { const pc = priceChip(it.name); if (pc) head.append(pc); }
     detail.append(head);
-    const body = make('div', 'nj-tbody');
+    const body = make('div', 'nj-tbody'), foot = make('div', 'nj-tfoot');
+    const src = String(it.src || ''), num = (re) => Number((re.exec(src) || [0, 0])[1]) || 0;
+    const props = make('div', 'nj-props'), prop = (k, v, aug) => { const d = make('div'); d.append(make('span', 'k', k + ': '), make('span', aug ? 'v aug' : 'v', v)); return d; };
+    const kind = window.gearClass ? window.gearClass(it) : '', ql = num(/^\s*Quality: *(\d+)/m), lv = num(/^\s*LevelReq: *(\d+)/m);
+    if (kind) props.append(make('div', 'k', kind));
+    if (ql) props.append(prop('Quality', '+' + ql + '%', true));
+    if (lv > 1) { if (props.children.length) props.append(make('hr', 'nj-rule')); props.append(prop('Requires', 'Level ' + lv)); }
+    if (props.children.length) body.append(props, make('hr', 'nj-rule'));
     const meta = make('div', 'nj-tmeta', it.slot);
-    body.append(meta);
+    foot.append(meta);
+    if (it.rarity === 'unique') { const pc = priceChip(it.name); if (pc) foot.append(pc); }
     const ul = make('ul', 'nj-mods');
     if (it.src && window.gearMods) window.gearMods(ul, it); else it.mods.forEach((m) => ul.append(make('li', null, m)));
-    body.append(ul); if (window.gearMore) window.gearMore(it, detail, meta, ul, up);
-    if (it.flag) body.append(make('div', 'nj-flag', it.flag));
-    const slotKey = it.slot === 'Weapon 1' || it.slot === 'Weapon 2' ? it.slot : it.slot;
+    body.append(ul); if (window.gearMore) window.gearMore(it, detail, meta, ul, up, foot);
+    if (it.flag) foot.append(make('div', 'nj-flag', it.flag));
+    const slotKey = it.slot;
     const links = [];
     up.filter((u) => u.slot === slotKey && u.cost !== 'Done' && u.cost !== 'Skip').forEach((u) => {
       [1, 2, 3].forEach((i) => { const url = u['link' + i + '_url']; if (/^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(url || ''))) links.push([u['link' + i + '_label'] || 'Trade search', capUrl(url)]); });
-      if (u.gain_map != null) { const g = make('div', 'nj-gain gts'); g.append(make('span', 'gt', 'Upgrade')); if (Math.abs(u.gain_map) >= 0.05) g.append(gainTag(u.gain_map, 'DPS')); if (Math.abs(u.gain_ehp || 0) >= 0.05) g.append(gainTag(u.gain_ehp, 'EHP')); if (g.children.length > 1) body.append(g); }
+      if (u.gain_map != null) { const g = make('div', 'nj-gain gts'); g.append(make('span', 'gt', 'Upgrade')); if (Math.abs(u.gain_map) >= 0.05) g.append(gainTag(u.gain_map, 'DPS')); if (Math.abs(u.gain_ehp || 0) >= 0.05) g.append(gainTag(u.gain_ehp, 'EHP')); if (g.children.length > 1) foot.append(g); }
     });
     if (links.length) {
       const lk = make('div', 'pg-links');
       links.forEach(([t, u]) => { const a = make('a', null, t); a.href = u; a.target = '_blank'; a.rel = 'noopener'; lk.append(a); });
-      body.append(lk);
+      foot.append(lk);
     }
-    detail.append(body);
+    detail.append(body, foot);
   };
   const sel = () => vis.find((x) => x.key === st.selKey) || vis[0];
 

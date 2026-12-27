@@ -751,6 +751,17 @@ function gmTag(l) {
   return [l.mods.map((x) => 'PS'[x.side] + (x.m[1] === 'e' ? '' : x.tier)).join('+') + (l.alt ? '?' : ''),
     l.mods.map((x) => (x.m[1] === 'e' ? 'Crafted ' : 'Tier ' + x.tier + ' ') + ['prefix', 'suffix'][x.side] + (x.m[2].length > 1 ? ', shared with ' + x.m[2].length + ' stats' : '') + (x.m[1] === 'e' ? '' : ', rolls ' + l.v.map((_, j) => { const a = x.r[2 + (x.at + j) * 2], b = x.r[3 + (x.at + j) * 2]; return a === b ? a : a + ' to ' + b; }).join(' and '))).join('; ') + (l.alt ? '. The build code adds up mods that share a stat, so it could also be split another way' : '')];
 }
+// the item's type as the game words it ("Two Hand Mace"), from the tags of its base
+const GM_KIND = [['body_armour', 'Body Armour'], ['helmet', 'Helmet'], ['gloves', 'Gloves'], ['boots', 'Boots'], ['buckler', 'Buckler'], ['shield', 'Shield'], ['focus', 'Focus'], ['amulet', 'Amulet'], ['ring', 'Ring'], ['belt', 'Belt'], ['quiver', 'Quiver'], ['charm', 'Charm'], ['life_flask', 'Life Flask'], ['mana_flask', 'Mana Flask'], ['jewel', 'Jewel'],
+  ['warstaff', 'Quarterstaff'], ['staff', 'Staff'], ['wand', 'Wand'], ['sceptre', 'Sceptre'], ['bow', 'Bow'], ['crossbow', 'Crossbow'], ['spear', 'Spear'], ['flail', 'Flail'], ['talisman', 'Talisman'], ['claw', 'Claw'], ['dagger', 'Dagger'], ['trap', 'Trap']];
+window.gearClass = (it) => {
+  const T = gmIndex(); if (!T || !it) return '';
+  const base = T.bases[it.base] != null ? it.base : T.bases[it.name] != null ? it.name : Object.keys(T.bases).filter((b) => (' ' + it.name + ' ' + (it.base || '') + ' ').indexOf(' ' + b + ' ') >= 0).sort((a, b) => b.length - a.length)[0];
+  if (base == null) return '';
+  const tags = new Set(T.prof[T.bases[base]]), hit = GM_KIND.find(([t]) => tags.has(t)); if (hit) return hit[1];
+  const w = ['mace', 'axe', 'sword'].find((t) => tags.has(t)); if (!w) return '';
+  return (tags.has('twohand') ? 'Two Hand ' : 'One Hand ') + w.charAt(0).toUpperCase() + w.slice(1);
+};
 window.gearMods = (ul, it) => {
   const L = gmExplain(it); if (!L.length) { (it.mods || []).forEach((m) => ul.append(make('li', null, m))); return; }
   ul.classList.add('gm'); const types = new Map();   // the kinds on this item, named under its lines

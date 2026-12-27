@@ -2,12 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after faster what-ifs, a fuller mapping score and a fuller rotation panel.
+Last updated: 27 Dec 2026, after the item card in the game's layout and a visual pass.
 
 ## Released
 - Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
 - **On `main` and not released:** everything pushed since that tag (`git log v2026.12.27.3..main`), the known items, the clearer
-  "not sure" warning, Vendor for all low rolls, the finished marked passives, faster what-ifs, and the fuller mapping score and rotation panel among it. The next release needs a new version and notes in `local/version.json` first.
+  "not sure" warning, Vendor for all low rolls, the finished marked passives, faster what-ifs, the fuller mapping score and rotation panel, and the item card in the game's layout among it. The next release needs a new version and notes in `local/version.json` first.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - All of `main` is also live on the dashboard.
@@ -73,17 +73,31 @@ Same questions and the same `whatif.json`, with fewer Path of Building runs (`wh
 - Tested: unit cases; the test builds; invented bow, totem and curse builds with a mark and with skills that need Glory, asked of Path of
   Building; full runs of the app's analysis; the panel on a PC and a phone in Simple and Details. Not tested: the Windows window.
 
-## Gear picture: look and rune sockets (27 Dec 2026)
-`renderGear` in `src/core.js`; styles in `dashboard/page.css` (item card head, weapon sets, empty slots) and `dashboard/pics.css` (sockets).
-- Item card head: no colour band; the name in its rarity colour (`--rc`) over a thin rule with a diamond. Weapon sets: serif
-  numerals, the set's colour as a line under the one in use. An empty slot is drawn in its place with the slot's outline (`GHOST`).
+## Gear picture and item card (27 Dec 2026)
+`renderGear` in `src/core.js`; styles in `dashboard/page.css` (item card, weapon sets, empty slots) and `dashboard/pics.css` (sockets).
+- **Item card, as the game draws an item** (owner's request, with a screenshot of the game): `showDetail` builds `.nj-th` (name and
+  base in a band of the rarity's colour, `--rc` on `.nj-detail[data-rar]`), `.nj-tbody` (`.nj-props`: type, quality, level needed;
+  `hr.nj-rule`; the mods; `.nj-tstate` for Corrupted, Sanctified, Mirrored), then `.nj-tfoot` for what the dashboard adds (slot,
+  verdict, price, sockets, flag, gains, trade links). Serif small capitals (`--gfont`), centred. Tier labels and the coloured bars stay.
+  `window.gearClass` (`dashboard/live.js`) words the type from the base's tags in the mod tier data ("Two Hand Sword").
+  The crafting page writes the item's name and mods in the same type (`craft.css`, `.it-head b`, `.it-mods`).
+- Not there: weapon damage, crit, attacks per second, armour, evasion, energy shield. The page holds no base stats; it would need
+  them from the game data and the local mods worked out. Next step if wanted. The game's own font (Fontin) is not used: it would
+  have to be built in like Archivo.
+- 1440 to 1700 wide: the gear squares are 45px and Stats 310px, so the card (about 330px) stays beside the gear.
+- Weapon sets: serif numerals, the set's colour as a line under the one in use. An empty slot is drawn with the slot's outline (`GHOST`).
 - Sockets: read from the item's `Rune:` lines, drawn in the tile's top left corner; an empty one is an amber ring. Pictures come
-  from `SKILL_ART.item`: `local/tools/skill_art.py` now packs every `SoulCore` item (runes, soul cores, idols: 319 names), so 14
-  sheets in place of 12. The live dashboard has the 14 new sheets uploaded and a new `pics_data.js` folded in; the 12 old sheets
-  are still stored there, unused. The Windows app gets the pictures with its next release (`release.yml` runs the tool).
-- Tested: the owner's own character and the sample build on a phone and a PC (1536 by 730), Simple and Details; the unit checks
-  and the page checks (`files,pages`). Not tested: an item with an empty socket on screen, a soul core or idol picture, a
-  non-ivory accent, 1920 wide, the Windows window.
+  from `SKILL_ART.item` (`local/tools/skill_art.py`, 14 sheets). The 12 old sheets are still stored on the live dashboard, unused.
+- **Visual pass, same day:** fields are 16px on a phone (under that an iPhone zooms in), at the end of `pics.css`, with `!important`
+  on purpose. Tick boxes 18px in the accent colour (`:where(.pg, .cr) input[type=checkbox]` in `page.css`, early, so the switches'
+  own rule wins). `.nj-tgain.hi` has dark text (was 2.1:1). Temple Workshop tile darker (4.1:1 before). On a phone: Craft this, tree
+  chips and crafting folds are taller. Found by a script that reads every screen for text under 13px, contrast under 4.5 and
+  targets under 36px. Left as it is: Temple tile words are 8.5px on a phone (36px tiles).
+- `main.js` has 10.9 KB left as stored by `build.py`: the next addition to `src/` should go to a file that lands in `more.js`.
+- Tested: the card on a PC (1536 by 730, 1920 by 950) and a phone, Simple and Details, a rare, a unique, a corrupted item, a
+  fractured and desecrated amulet, a blue accent; the crafting page with an example on a PC and a phone; the unit checks and the
+  page checks (`files,pages`). Not tested: a magic or normal item, a jewel, an item whose base is not in the tier data (no type
+  line then), the Text size setting, the Windows window.
 
 ## Undo on Done (27 Dec 2026)
 `toast(msg, act)` in `src/qol.js` takes one button (`{ label, run }`) and then stays 7 seconds, not 4. `setDone` (`src/plan.js`) and
@@ -91,7 +105,7 @@ Same questions and the same `whatif.json`, with fewer Path of Building runs (`wh
 sits above the bottom bar and stops short of the Ask button (`page.css`, `html.nj-barup .nj-toast.act`).
 - Tested: every Done button on the sample build, pressed and undone, on a PC and a phone in Simple and Details; two Dones then
   one Undo; the toast leaving by itself; the unit checks and the page checks (`files,pages`). Not tested: a failed save, a
-  non-ivory accent, the Windows window. `main.js` has 13.9 KB left as stored by `build.py`.
+  non-ivory accent, the Windows window.
 
 ## Passives marked by hand (27 Dec 2026)
 Any passive's card on the tree (Current) has "I have this" or "I don't have this", for a build code that differs from the game.

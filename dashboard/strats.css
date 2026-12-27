@@ -103,7 +103,7 @@
 .tp-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 4px; margin: 4px 0; }
 .st .tp-c { display: grid; place-items: center; aspect-ratio: 1; padding: 0; border: 1px solid transparent; border-radius: 8px; background: #272624; font-size: var(--fs-12, 12px); font-weight: 650; line-height: 1; color: #fff; overflow: hidden; }
 .st .tp-0 { background: rgba(255,255,255,.025); } .st .tp-p { background: #e3e0d9; }
-.st .tp-S { background: #c98a1b; color: #160f02; } .st .tp-W { background: #2f7fd0; } .st .tp-G { background: #8a55d6; } .st .tp-D { background: #2b7f78; }
+.st .tp-S { background: #c98a1b; color: #160f02; } .st .tp-W { background: #2972bd; } .st .tp-G { background: #8a55d6; } .st .tp-D { background: #2b7f78; }
 .st .tp-g, .st .tp-c.tp-c[data-k="c"] { background: #464441; color: #d7d2c7; } .st .tp-j { background: none; border: 1px dashed #5c5a54; color: var(--fg-3); }
 .st .tp-A { background: #b8323a; } .st .tp-R { background: var(--accent); color: #04140d; }
 .st .tp-c.on { box-shadow: 0 0 0 2px #fff; }
