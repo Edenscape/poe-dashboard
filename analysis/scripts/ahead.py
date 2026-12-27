@@ -140,10 +140,21 @@ def main():
         c_ = cf
         if full.get('rage'):   # Rage at its maximum goes into the build file as more than that: Path of Building stops at the maximum, and an upgrade that raises it counts
             w = json.load(open(cf, encoding='utf-8')); c_ = put('config_full.json', json.dumps(dict(w, multiplierRage=99)))
-        run('Checking the build', ['prep_build.py', '--poe2', P, '--out', B] + src + (['--prev-code-file', pc] if pc else []) + ['--skill-group', str(g), '--config-json', '@' + c_] + (['--buffs-off', off] if off else []), ok=(0, 1, 2, 3), label=label)
+        run('Checking the build', ['prep_build.py', '--poe2', P, '--out', B] + src + (['--prev-code-file', pc] if pc else []) + ['--skill-group', str(g), '--config-json', '@' + c_] + (['--buffs-off', off] if off else []) + (['--main-active', str(ms['main_active'])] if ms.get('main_active') and str(g) == str(ms['group']) else []), ok=(0, 1, 2, 3), label=label)
         return load(os.path.join(B, 'prep.json')) or {}
     src = ['--code-file', code]; q = prep(group, src)
     if not q: raise Stop('prep_build.py wrote no prep.json')
+    # Path of Building numbers the skill groups itself once the build is loaded. If the group that was chosen now holds another skill
+    # (a granted group it could not match is rebuilt at the end of the list), find the chosen skill again by its name before anything is measured.
+    names_ = {str(k): v for k, v in (q.get('skill_groups') or {}).items()}; want_ = [n for n in [ms.get('skill')] + list(ms.get('names') or []) if n]
+    same_ = lambda a_, b_: bool(a_ and b_) and (lambda x_, y_: x_ == y_ or x_ in y_ or y_ in x_)(*(re.sub(r' minion$', '', str(t_).strip().lower()) for t_ in (a_, b_)))   # Path of Building says "Skeletal Arsonist Minion" for the gem "Skeletal Arsonist"
+    if want_ and names_ and not any(same_(names_.get(group), w_) for w_ in want_):
+        again = [k for k, v in names_.items() if same_(v, ms.get('skill'))]
+        if len(again) != 1: raise Stop('Path of Building numbers this build\'s skills differently from its code: group %s holds %s there, not %s. Open the code in Path of Building, select %s as the main skill, export it again and analyse that.' % (group, names_.get(group) or 'nothing', ms.get('skill'), ms.get('skill')))
+        group = again[0]; save(skill_group=int(group)); q = prep(group, src)
+    # no damage at all: every gain would be a share of nothing (and the run used to stop 15 minutes later, dividing by zero)
+    if not ((q.get('audit_first') or [0])[0] or (q.get('load') or {}).get('combined_dps')):
+        raise Stop('Path of Building reads no damage for %s, so nothing can be measured against it. Choose another main skill in the Analyse panel, or select the skill that does your damage in Path of Building and export the code again.' % (ms.get('skill') or 'the main skill'))
     if not q.get('stable'): raise Stop('the build is UNSTABLE in Path of Building (drift %s%%): bisect its items first (SKILL.md step 3)' % q.get('drift_pct'))
     def ask(script):   # one number about the build, straight from Path of Building
         try: return float(subprocess.run([py, '-X', 'utf8', os.path.join(HERE, script), '--build', os.path.join(B, 'build.xml'), '--group', group], capture_output=True, text=True, timeout=120, **({'creationflags': 0x08000000} if os.name == 'nt' else {})).stdout.split()[-1])

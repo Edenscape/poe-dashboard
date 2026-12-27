@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after the new logo (before that: the Waystone regex idea in the open choices, the mapping score, currency per hour on Strats, the bow and energy shield test builds, and the refused tag push for 2026.12.27.2).
+Last updated: 27 Dec 2026, after the fixes from the bow and energy shield test builds.
 
 ## Released
 - Latest version tag: **2026.12.27.1**.
@@ -21,23 +21,25 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
   in A to Z order), each counted in full, with last league filling in to a weight of 100 (`worn.py`). To add a visit:
   `local/tools/read_worn.js` with START set to `next` from that file, save `__W.text`, then `worn.py --add`, `worn.py`,
   `worn.py --prices`, publish. About two more visits, 45 minutes or more apart.
-- **Faults from a bow build and an energy shield build** (27 Dec 2026, both read from poe.ninja and run through the app's full
-  analysis; nothing is fixed yet, the owner decides the order):
-  1. **Wrong main skill after loading.** Path of Building moves skill groups that an item or the tree grants to the end of the list,
-     so the group number in the code can point at another skill. The bow build ended on a mark with 0 DPS, ran 15 minutes and
-     stopped with a division by zero in `assemble.py`. Wanted: find the main skill again by name after loading, and stop in the
-     first minute when it reads 0 DPS.
-  2. **Triggered skills.** On a Spellslinger / Cast on Critical build the skill that triggers was taken as the main skill
-     (17 thousand boss DPS; poe.ninja reads 410 thousand for the triggered one), so the whole plan was built for the wrong skill.
-  3. **Spirit with weapon sets.** Meta gems that are only on in one weapon set were all counted: 330 of 202 in use, the finding
-     blames campaign rewards, and the buffs it says to keep need 280. The new Spirit rule in `test_auto.py` catches it.
-  4. **Advice.** A close-range ascendancy pick as the second free step of a bow build; a unique whose main line Path of Building
-     cannot score swapped for a cheap one; the trade-off for a conditional support says only "you lose what it does".
-  5. **Small.** "Your sheet counts Do you use Frenzy Charges" (the label is not cleaned); runes in gloves and boots not read on
-     both builds; 14 to 20 minutes a run against 6 for the test builds (what-ifs took 7 of them on the caster).
-  What held: resistances, Energy Shield and EHP matched poe.ninja's own figures, and every general rule passed on the bow build.
-  The two builds are other players' characters and are not in the repository. A code rebuilt by hand must keep `{tags:...}` on
-  item lines (affinities count them) and `source` on skill groups.
+- **A bow build and an energy shield caster through the full analysis** (27 Dec 2026, both read from poe.ninja). Fixed:
+  - A skill cast by Spellslinger, Cast on Critical or another trigger gem is a main skill candidate, measured with that skill selected
+    in its group (`main_skill.py`, `prep_build.py --main-active`, `gaps.main_gem`). The caster went from 17 thousand boss DPS on the
+    trigger to 283 thousand on the skill it casts; EHP matches poe.ninja.
+  - `ahead.py` stops in the first minute when the main skill reads no damage, and finds the chosen skill again by name when Path of
+    Building numbers the groups differently. (The wrong group on the bow build came from a code rebuilt by hand with `slot=""` on a
+    tree-granted group; real exports keep their order. The stop is still worth having.)
+  - Spirit: buffs are kept by group, so a gem an item also grants is not kept twice; a code with more buffs than Spirit gets a
+    finding that says so, and no buff is added. Path of Building's own Spirit figure can read far too low with two weapon sets, so
+    the sum comes from the Spirit module.
+  - Out of the plan, kept as options with the reason: a swap for a unique with a line Path of Building cannot score or that 25% or
+    more of top players wear; dropping a support it sees nothing from that half of top players use; a pick that depends on distance.
+  - A dropped support's trade-off quotes what the gem does. "Do you use" is cleaned from condition names. Runes are read in items
+    with "increased effect of Socketed Augment Items".
+  Not fixed: one pair of gloves whose rune text runs over two lines still reads as unknown runes; the caster takes about 20 minutes
+  on 2 cores, 10 of them what-ifs (the same number of questions as other builds, each slower in Path of Building). A second run of
+  the same code reuses its measurements and takes about a minute.
+  The two builds are other players' characters and are not in the repository. A code rebuilt by hand must keep `{tags:...}` on item
+  lines (affinities count them), `source` on skill groups, and no empty `slot`.
 - **Top players' passives** are read on demand, one build per analysis (`analysis/scripts/top_counts.py`). Deadeye Ice Shot is
   in `local/data/top_builds.json` from 12 trees. 13 reads at one every 3.5 seconds were not refused.
 

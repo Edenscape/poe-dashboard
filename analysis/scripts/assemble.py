@@ -177,11 +177,18 @@ risks = [{'severity': r['severity'], 'title': r['title'], 'summary': clip(r['sum
 if SETS and attr_ok: risks = [r for r in risks if not r['title'].startswith('Unmet Attribute Requirements')]
 
 vs = {x['skill_name']: round(x['value_score']) for x in S['selected_skills']}
+selg = {x.get('group_index') for x in S['selected_skills'] if x.get('group_index') is not None}
 skills = [{'skill': L['main_skill'], 'kind': 'Main attack', 'supports': ', '.join(x['name'] for x in SU['current_support_impacts']), 'spirit_cost': None, 'spirit_now': 0, 'spirit_rec': 0, 'verdict': 'Keep',
            'note': N.get('skills', {}).get(L['main_skill']) or 'Supports by share of damage: ' + ', '.join('%s %.1f%%' % (x['name'], x['dps_contribution_pct']) for x in SU['current_support_impacts']) + '.'}]
 for b in S['spirit_breakdown']:
-    skills.append({'skill': b['label'], 'kind': 'Spirit buff', 'supports': '', 'spirit_cost': b['total_reserved'], 'spirit_now': b['total_reserved'], 'spirit_rec': b['total_reserved'] if b['label'] in vs else 0,
-                   'verdict': 'Keep' if b['label'] in vs else 'Drop', 'note': N.get('skills', {}).get(b['label']) or ('Costs %s%s. Optimiser value %s.' % (b['flat_reserved'], (' plus %s for its supports' % b['support_flat_reserved']) if b.get('support_flat_reserved') else '', vs.get(b['label'], '-')))})
+    # by group, not by name: the same buff can be there twice (a Cast on Critical gem beside the one an amulet grants for no Spirit), and keeping
+    # both by name had the kept buffs cost more Spirit than there is (27 Dec 2026: 280 of 202)
+    keep_ = (b.get('group_index') in selg) if selg and b.get('group_index') is not None else b['label'] in vs
+    why_ = next((x for x in S.get('dropped_skills') or [] if x.get('group_index') == b.get('group_index')), None) if not keep_ else None
+    twin_ = why_ and next((x for x in S['selected_skills'] if x['skill_name'] == b['label'] and x.get('item_granted')), None)
+    skills.append({'skill': b['label'], 'kind': 'Spirit buff', 'supports': '', 'spirit_cost': b['total_reserved'], 'spirit_now': b['total_reserved'], 'spirit_rec': b['total_reserved'] if keep_ else 0,
+                   'verdict': 'Keep' if keep_ else 'Drop', 'note': N.get('skills', {}).get(b['label']) or ('Costs %s%s. Optimiser value %s.' % (b['flat_reserved'], (' plus %s for its supports' % b['support_flat_reserved']) if b.get('support_flat_reserved') else '', vs.get(b['label'], '-') if keep_ else round((why_ or {}).get('value_score') or 0) or '-'))
+                   + (' Your %s already grants this one for no Spirit, and the game runs only one of them: take this gem out, or move its supports across.' % (twin_.get('source_item_name') or 'gear').split(',')[0] if twin_ else ' It does not fit beside the others, which are worth more for their Spirit.' if why_ else '')})
 # the spirit module can mark a running buff Drop even when every buff fits: if the total covers them all, keep them all
 _buffs = [r for r in skills if r['kind'] == 'Spirit buff']
 if _buffs and L.get('spirit_total') and L['spirit_total'] >= sum(r['spirit_now'] or 0 for r in _buffs):

@@ -92,6 +92,16 @@ def skill_text(name):
         for f in glob.glob(os.path.join(DATA(), 'Skills', 'act_*.lua')):
             for m in re.finditer(r'\n\tname = "([^"]*)",(?:\n\t(?!name)[^\n]*){0,3}?\n\tdescription = "((?:[^"\\]|\\.)*)"', open(f, encoding='utf-8', errors='replace').read()): _desc.setdefault(m.group(1).lower(), m.group(2))
     return _desc.get(str(name or '').lower(), '')
+_sup = {}
+def support_text(name):
+    """what a support gem says it does, without its opening "Supports ..." sentence (for a trade-off that says what is lost)"""
+    if not _sup:
+        _sup[''] = ''
+        for f in glob.glob(os.path.join(DATA(), 'Skills', 'sup_*.lua')):
+            for m in re.finditer(r'\n\tname = "([^"]*)",(?:\n\t(?!name)[^\n]*){0,3}?\n\tdescription = "((?:[^"\\]|\\.)*)"', open(f, encoding='utf-8', errors='replace').read()):
+                t = re.sub(r'\s+', ' ', m.group(2).replace('\\n', ' ').replace('\\"', '"')).strip()
+                _sup.setdefault(m.group(1).lower(), re.sub(r'^Supports [^.]*\.\s*', '', t) or t)
+    return _sup.get(str(name or '').lower(), '')
 def readable(line, text):
     for rx, needs in LINES:
         m = rx.match(line.strip())
@@ -107,6 +117,9 @@ def lines_for(stats, text):
 def main_skill(x, group):
     G = re.findall(r'<Skill [^>]*>.*?</Skill>', x, re.S)
     g = G[int(group) - 1] if str(group or '').isdigit() and 0 < int(group) <= len(G) else ''
+    act = [html.unescape(n) for n, i in re.findall(r'<Gem [^>]*nameSpec="([^"]*)"[^>]*skillId="([^"]*)"', g) if 'Support' not in i]
+    m = re.search(r'<Skill [^>]*mainActiveSkill="(\d+)"', g)   # a skill another gem casts (Spellslinger, Cast on Critical) is the one selected in the group
+    if m and 1 < int(m[1]) <= len(act) and skill_text(act[int(m[1]) - 1]): return act[int(m[1]) - 1]
     for n in re.findall(r'<Gem [^>]*nameSpec="([^"]*)"', g):
         if skill_text(html.unescape(n)): return html.unescape(n)
     return ''

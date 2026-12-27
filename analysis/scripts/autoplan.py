@@ -562,7 +562,7 @@ def measure(plan, out, xml=None):
 CHECK = {}   # area -> [state, note]: found (there is a row), none (checked, nothing better), skipped (not checked). The page shows them all
 def checked(area, state, note): CHECK[area] = [state, note]
 GEMDB = gaps.gem_list(POB); SALE = load(os.path.join(KIT, 'gems_db.json'), {}) or {}; GROUPS = gaps.skill_groups(X); PRICE = lambda n: round(EMO[n] / DIVEX, 3) if EMO.get(n) is not None and DIVEX else None
-MG = next((g for g in GROUPS if g[0] == G), None); MGEM = gaps.gem(MG[2]) if MG else ''; WTYPE = next((ITEMS[s]['type'] for s in ('Weapon 1', 'Weapon 2') if s in ITEMS and ITEMS[s]['type']), '')
+MG = next((g for g in GROUPS if g[0] == G), None); MGEM = gaps.main_gem(MG[1], MG[2]) if MG else ''; WTYPE = next((ITEMS[s]['type'] for s in ('Weapon 1', 'Weapon 2') if s in ITEMS and ITEMS[s]['type']), '')
 WORDS = ' '.join([TEXT, WTYPE, load_.get('main_skill') or ''] + [ITEMS[s]['type'] for s in ('Weapon 1', 'Weapon 2') if s in ITEMS] + [n + ' ' + (GEMDB.get(n) or {}).get('tags', '') for g in GROUPS for n in [gaps.attr(t, 'nameSpec') for t in re.findall(r'<Gem [^>]*/>', g[2])]]).lower()
 JMODS = [m for m in gaps.jewel_mods(POB) if all(gaps.about(l, WORDS) and not gaps.DULL.search(l) for l in m['lines'])]; RUNES = gaps.runes(POB); VAL = {}
 def rune_pool(slot):
@@ -707,10 +707,14 @@ def gap_jewels():
         else: NEEDPAY.append(META[k])
     checked('jewels', 'none', '%d jewel mods were tried, and the best four put together on a %s, in your sockets and in the nearest %d you do not have.' % (len(JMODS), best[1], len(near)))
 SHORTS = 15   # Spirit a player can still find on an amulet, a jewel or a passive
+# The code's buffs added up, from the Spirit module: Path of Building's own figure can read far too low on a build with two weapon sets
+# (27 Dec 2026: 30 in use where the buffs came to 330 of 202), and a buff was then added to a build that had none to spare.
+SPM = J('spirit'); SP_SUM = sum(x.get('total_reserved') or 0 for x in SPM.get('spirit_breakdown') or []); SP_CAP = SPM.get('capacity') or 0; SP_OVER = bool(SP_CAP) and SP_SUM > SP_CAP
 def gap_buffs():
-    b = VAL['base']['spirit']; free = b[1] - b[0]; own = [n for _, n, _g in META['_own']]; T = sorted((k for k in VAL if k.startswith('buff_') and worth(k) >= 1), key=lambda k: -worth(k)); n = short = 0; near = []
+    b = VAL['base']['spirit']; free = b[1] - b[0] if not SP_OVER else min(b[1] - b[0], SPM.get('unreserved_after') or 0); own = [n for _, n, _g in META['_own']]; T = sorted((k for k in VAL if k.startswith('buff_') and worth(k) >= 1), key=lambda k: -worth(k)); n = short = 0; near = []
     for k in T[:6]:
         name = k[5:]; cost = VAL[k]['spirit'][0] - b[0]; e = {'skill': VAL['E'][k]['skill'], 'only': 'spirit'}
+        if SP_OVER or free < 0: near.append((max(1, SP_SUM - SP_CAP if SP_OVER else -free), name, worth(k))); continue   # the code already holds more buffs than fit: what one more costs cannot be read, and none can be added (27 Dec 2026: one was, as a step of the plan)
         if cost <= max(0, free): add('buff_' + re.sub(r'\W+', '_', name.lower()), e, kind='buff', name=name, old='', cost=cost); n += 1; continue
         near.append((cost - free, name, worth(k)))
         if cost - free <= SHORTS: add('buff_%s_soon' % re.sub(r'\W+', '_', name.lower()), e, kind='buff', name=name, old='', cost=cost, short=cost - max(0, free), flags=['short of Spirit']); n += 1
@@ -808,12 +812,15 @@ def gap_swap():
             add('swaprune_%d' % n, {q_: v_ for q_, v_ in VAL['E'][R_[0][1]].items() if q_ not in ('key', 'wset')}, kind='swaprune', slot=s, wset=n, name=r, item=ITEMS[s]['name'], lines=rr['lines'], price=PRICE(r) or 0, pct=[round(100 * (VAL[R_[0][1]]['sus'] / q['sus'] - 1), 1), round(100 * (VAL[R_[0][1]]['ehp'] / q['ehp'] - 1), 1)], n=len(empty), flags=['another weapon set'])
         out.append(t)
     checked('swap', 'none' if out else 'skipped', '. '.join(out) + '.' if out else 'The weapons of your other sets could not be measured.')
+# Worth that depends on how far away the enemy stands (Point Blank against Far Shot): Path of Building measures at one distance, a fight is not
+# fought at one. Never a step of the plan: an option that says so (27 Dec 2026: Point Blank was the second free step of a bow build).
+FAR = re.compile(r'distance travelled|with distance|close range|further away|farther away|metres of their movement|Point Blank|Far Shot', re.I)
 def gap_choices():
     n = 0; skip = []
     for i, e, stats, name, old, lost in gaps.choices(TP.n, X, set(spec)):
         if not e or e.get('set') and e['set'] != MS: skip.append(old); continue
         if old in ROOTS or any(rx.search(' '.join(str(t).split())) for rx in FEEDS for t in lost): skip.append(old); continue
-        add('asc_%s_%s' % (i, re.sub(r'\W+', '_', name.lower())), dict(e, only='asc_%s' % i), kind='asc', name=name, old=old, stats=stats, lost=lost, ids=e.get('alloc') or [], drop=e.get('dealloc') or [], nodes=bool(e.get('alloc'))); n += 1
+        add('asc_%s_%s' % (i, re.sub(r'\W+', '_', name.lower())), dict(e, only='asc_%s' % i), kind='asc', name=name, old=old, stats=stats, lost=lost, ids=e.get('alloc') or [], drop=e.get('dealloc') or [], nodes=bool(e.get('alloc')), flags=['distance'] if any(FAR.search(' '.join(str(t).split())) for t in list(stats) + list(lost)) else []); n += 1
     skip = list(dict.fromkeys(skip)); checked('ascendancy', 'none' if n else 'skipped', ('%d other picks were tried.' % n if n else 'Your ascendancy has no pick that can be swapped on its own. Moving its points around is not checked.') + (' Not tried, because they give you a skill, these numbers count on them, or they are for another weapon set: %s.' % ', '.join(skip[:4]) if skip else ''))
 def gap_quality():
     low = []
@@ -972,6 +979,28 @@ for k in list(good):
     if META[k]['kind'] == 'gear' and META[k]['tier'] == 'tank' and s + '_best' in good and (E[k]['replace'] == E[s + '_best']['replace'] or (RES[k]['ehp_pct'] or 0) < (RES[s + '_best']['ehp_pct'] or 0) + 2): good.remove(k)
 
 # ---------- caps: shares of the budget by gain ----------
+def kept_uniques():
+    """{slot: why} for each unique you wear that should not be swapped out on a measurement alone: a line Path of Building cannot score, or most top
+    players of this build wearing it. A swap for that slot stays an option (27 Dec 2026: a quiver whose main line reads as nothing was swapped for a cheap one)."""
+    try: cache = rd(os.path.join(POB, 'ModCache.lua'))
+    except OSError: cache = ''
+    out = {}
+    for s_, it in ITEMS.items():
+        if it['rarity'] != 'UNIQUE' or s_ not in WORN: continue
+        blind = [l for l in (re.sub(r'\{[^}]*\}', '', html.unescape(l)).strip() for l in it['lines'][3:]) if l and '(' not in l and ('c["%s"]={nil,' % l.replace('\\', '\\\\').replace('"', '\\"')) in cache]
+        top = max([p for g, L in (TOPB.get('uniques') or {}).items() for n, p in L.items() if n == it['name']] or [0])
+        if blind or top >= 25:
+            out[s_] = ' and '.join(([('Path of Building cannot score "%s"' % blind[0])] if blind else []) + (['%d%% of top players of this build wear it' % top] if top >= 25 else []))
+    return out
+KEPT = kept_uniques()
+for k_ in list(META):
+    if META[k_]['kind'] in ('unique', 'gear') and META[k_].get('slot') in KEPT: META[k_]['flags'] = list(META[k_].get('flags') or []) + ['kept unique']
+# A support Path of Building sees nothing from, which most top players of this skill use: it does something the sheet cannot show. Swapping it out stays
+# an option (27 Dec 2026: Ice Bite II, on 92% of top Ice Shot builds, was the first step of the plan to go).
+BLINDSUP = {x.get('name') for x in SG.get('current_support_impacts') or [] if abs(x.get('dps_contribution_pct') or 0) < .05}
+for k_ in list(META):
+    o_ = META[k_].get('old') if META[k_]['kind'] == 'gem' else None
+    if o_ and o_ in BLINDSUP and (TOPB.get('supports') or {}).get(o_, 0) >= 50: META[k_]['flags'] = list(META[k_].get('flags') or []) + ['top support']
 SHAKY = lambda k: bool(META[k].get('flags')) or bool((RES.get(k) or {}).get('breaks'))
 kinds = lambda *t: sorted((k for k in good if META[k]['kind'] in t), key=lambda k: -val(k))
 best_slot = {}
@@ -1121,6 +1150,11 @@ def statline(s):   # lines that only differ in the damage type read as one
     w = lambda q: q[0] if len(q) == 1 else ', '.join(q[:-1]) + ' and ' + q[-1]
     t = '; '.join(a.replace('\0', w(q)) if '\0' in a else a for a, q in out); return t if len(t) <= 330 else t[:330].rsplit('; ', 1)[0]
 need = lambda b: (lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1])([{'str': 'Strength', 'dex': 'Dexterity', 'int': 'Intelligence', 'spirit': 'Spirit', 'mana': 'Mana to keep using your main skill'}.get(x, x.replace(' res', ' resistance')) for x in b])
+def LOSE_SUP(old):
+    """what the support that goes does, in its own words, and whether Path of Building saw it do anything"""
+    t = treepath.support_text(old); share = next((x.get('dps_contribution_pct') for x in SG.get('current_support_impacts') or [] if x.get('name') == old), None)
+    seen = 'Path of Building shows no change without it, which mostly means it cannot score that, not that it does nothing. ' if share is not None and abs(share) < .05 else ''
+    return ('You lose %s: %s %sKeep it if your build leans on that.' % (old, t.rstrip('.') + '.', seen)) if t else ('You lose what %s does. %sCheck the gem\'s text for conditions Path of Building assumes are met.' % (old, seen))
 CONDITIONAL = 'Path of Building counts its full bonus, which only works under a condition. Check that your build really meets it in a fight before you buy.'
 upsay = lambda k: (lambda r: ' and '.join(x for x in ('%+.0f%% boss DPS' % r['dps_pct'] if (r.get('dps_pct') or 0) >= 1 else '', '%+.0f%% EHP' % r['ehp_pct'] if (r.get('ehp_pct') or 0) >= 1 else '') if x))(RES.get(k) or {})
 UTIL = [k for k in RES if META[k]['kind'] == 'util' and (not META[k].get('up') or val(META[k]['up']) >= 3)]
@@ -1247,7 +1281,7 @@ def row(k):
         o.update(upgrade='%s in place of %s' % (m['name'], m['old']), slot=load_.get('main_skill') or 'Main skill', cost='Free' if not m['price'] else 'Gear', do_now=st and not m['price'], ladder='+ ' + m['name'],
                  detail='%s%s.%s' % ((m['does'].rstrip('.') + '. ') if m.get('does') else '', say(r), (' About %s div on poe.ninja.' % money(m['price'])) if m['price'] else ''),
                  why='%s is the support your main skill loses least without.' % m['old'],
-                 tradeoff=(CONDITIONAL if m.get('flags') else 'You lose what %s does. Check the gem\'s text for conditions Path of Building assumes are met.' % m['old']) + brk)
+                 tradeoff=(CONDITIONAL if 'conditional' in (m.get('flags') or []) else LOSE_SUP(m['old'])) + brk)
         if m['price']: o['cap'] = max(1, round(m['price'] * 1.3 + .4))
         if m.get('link'): o['_url'] = m['link']
     elif m['kind'] == 'anoint':
@@ -1515,14 +1549,19 @@ elif RK and PK.get('how') != 'chosen by the player':   # a guess has to say it i
     elif near_: find.append('All of this is measured for %s, but %s come%s close to it. If you play another one, pick it under Measuring for before you analyse.' % (PK['skill'], ' and '.join(near_), '' if len(near_) > 1 else 's'))
 if dr_added: find.append('Path of Building cannot place some of your passives, so their stats were added back by hand and are counted here.')
 if KSAY: find.append('These numbers count %s as up in a boss fight, because %s.' % ((lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1])([{'useFrenzyCharges': 'Frenzy Charges', 'usePowerCharges': 'Power Charges', 'useEnduranceCharges': 'Endurance Charges', 'multiplierRage': 'Rage', 'customMods': 'your custom modifiers', 'conditionSurrounded': 'being Surrounded', 'conditionEnemyShocked': 'Shock'}.get(k) or next((c['label'] for c in COND if c['var'] == k), k) for k in KSAY]), 'you set it or your build makes it'))
-bare_ = lambda l: re.sub(r'^(Is|Are|Have|Has|Do you have|Did) (the |you |your )?', '', l)   # Path of Building words them as questions
+bare_ = lambda l: re.sub(r'^(Is|Are|Have|Has|Do you have|Do you use|Did) (the |you |your )?', '', l)   # Path of Building words them as questions
 big = sorted(((f.get('dps_inflation_pct') or 0, f['flag']) for f in AU.get('stripped_flags') or [] if f['flag'] not in KEEP and (f.get('dps_inflation_pct') or 0) >= 40), reverse=True)[:2]
 off = [bare_(c['label']) for c in COND if c.get('state') == 'sometimes' and c['var'] not in {v for _, v in big}][:4]
 if off: find.append('Not counted, as a boss may not allow it: ' + ', '.join(off) + '. Switch them on in the Config tab to see what they add.')
 if big:   # one switch that makes most of the damage has to be said out loud: either the player keeps it up, or the sheet is dreaming
     lab_ = lambda v: next((bare_(c['label']) for c in COND if c['var'] == v), (lambda t: t[:1].upper() + t[1:])(re.sub(r'(?<!^)(?=[A-Z])', ' ', re.sub(r'^(condition|multiplier|buff|use)', '', v))))
     find.insert(0, 'Your sheet counts %s, and these boss numbers do not. It makes %s the damage by itself, so if you do keep it up in a boss fight, switch it on in the Config tab and analyse again: the advice may change.' % (' and '.join(lab_(v) for _, v in big), 'about %.1f times' % (1 + big[0][0] / 100)))
-if BASE['spirit'][0] > BASE['spirit'][1]: find.append('Path of Building sees %d Spirit in use but only %d to spend. Check that your campaign rewards are ticked there; if they are, switch a buff off.' % (BASE['spirit'][0], BASE['spirit'][1]))
+if BASE['spirit'][0] > BASE['spirit'][1] or SP_OVER:
+    sp_ = SPM; dup_ = [n for n in sp_.get('duplicate_granted_skills') or [] if isinstance(n, str)]
+    # the game's export does not say which buffs are running, so a code often holds more than fit. Blaming campaign rewards sent players the wrong way.
+    find.append('Your code has buffs for %d Spirit and you have %d. %s' % (max(BASE['spirit'][0], SP_SUM), BASE['spirit'][1],
+        ('%s is there twice, as a gem and from an item that grants it for no Spirit: the game runs only one, so the gem is counted as out. ' % ' and '.join(dup_) if dup_ else '')
+        + 'The code does not say which ones you run, so the Skills tab shows the set that fits and is worth most. Switch off there what you do not run and analyse again. If you do run them all, tick your campaign rewards in Path of Building.'))
 if BASE.get('mana') and (top.get('mana') or [0, 0, True])[1] > BASE['mana'][1] * 1.05 + .5 and not (top.get('mana') or [0, 0, True])[2]: find.append('With the whole plan your main skill spends %g Mana a second and %g comes back%s. Plan a Mana flask, Mana on kill or more regeneration with it.' % (top['mana'][1], top['mana'][0], '' if BASE['mana'][2] else ' (today: %g spent)' % BASE['mana'][1]))
 if globals().get('ALTSK') and ALTSK[0][0] >= 25: find.append('With your supports and gear as they are, %s as the main skill reads %+.0f%% boss DPS against %s. It plays differently and wants its own supports, so try it in Path of Building before you change anything.' % (ALTSK[0][1], ALTSK[0][0], main_skill))
 if WM: find.append('Mapping is judged here on boss DPS, EHP, movement speed and a rough clear estimate from your main skill\'s area, projectiles, chaining and piercing. What happens on a kill, and other skills that clear for you, are not counted, so weigh those yourself.')
@@ -1536,6 +1575,11 @@ dr = H.get('dropped') or {}
 if dr.get('dropped') and not dr.get('added') and dr.get('note'): find.append('Path of Building drops %d of your passives when it loads the code, so the real numbers are a little higher.' % len(dr.get('dropped') or []))
 find += SETSAY
 find.append('The app chose these by measuring them. It does not know how you play%s, so read the trade-offs. Claude can review the result if you want a second opinion.' % ('' if TOP_ else ' or what top players take'))
+for o in rows:   # why a measured pick is no step of the plan
+    m_ = META.get(o.get('key')) or {}
+    if 'kept unique' in (m_.get('flags') or []): o['tradeoff'] = 'You wear %s there: %s, so its worth to you is not in these numbers. Not part of the plan: swap it only if you know you do not need it. ' % (ITEMS[m_['slot']]['name'], KEPT[m_['slot']]) + (o.get('tradeoff') or '')
+    if 'top support' in (m_.get('flags') or []): o['tradeoff'] = '%d%% of top players of this build use %s, and Path of Building cannot see what it does. Not part of the plan: this gain is what the sheet shows, not what you would feel. ' % (TOPB['supports'][m_['old']], m_['old']) + (o.get('tradeoff') or '')
+    if 'distance' in (m_.get('flags') or []): o['tradeoff'] = 'This depends on how far you stand from the enemy, and Path of Building measures at one distance (%s). Not part of the plan: choose it by how you fight. ' % ('%g metres' % float(CFG['enemyDistance']) if str(CFG.get('enemyDistance') or '').replace('.', '', 1).isdigit() else 'its default') + (o.get('tradeoff') or '')
 for o in rows:   # plans.py: what has to be in a plan with it, and what is no part of one (charms and flasks PoB cannot score)
     if META[o['key']].get('with'): o['needs'] = META[o['key']]['with']
     if META[o['key']]['kind'] == 'util' or SHAKY(o['key']) and not META[o['key']].get('with'): o['plans'] = False

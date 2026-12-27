@@ -95,6 +95,39 @@ if m:
         NEVER = eval('re.compile(%s)' % m[1], dict(re=re, MINION=minion))
         must(bool(NEVER.search('Minions deal 30% increased Damage')) == want, 'a minion line is %s on a build whose damage %s from minions' % ('kept' if not want else 'left out', 'comes' if minion else 'does not come'))
 
+# ---- a skill another gem casts is a main skill candidate, with that skill selected in its group (a Spellslinger build read the trigger as its main skill)
+sys.path.insert(0, S)
+try:
+    import main_skill as MS_, gaps as G_
+    SK = ('<PathOfBuilding2><Build mainSocketGroup="1"/><Skills activeSkillSet="1"><SkillSet id="1">'
+          '<Skill enabled="true" slot="Weapon 1" mainActiveSkill="2" source="Item:4:A Wand"><Gem nameSpec="Spellslinger" skillId="MetaSpellslingerPlayer"/><Gem nameSpec="Comet" skillId="CometPlayer"/><Gem nameSpec="Cold Mastery" skillId="SupportColdMasteryPlayer"/></Skill>'
+          '<Skill enabled="true" mainActiveSkill="1"><Gem nameSpec="Ice Nova" skillId="IceNovaPlayer"/><Gem nameSpec="Ice Bite II" skillId="SupportIceBitePlayerTwo"/></Skill>'
+          '<Skill enabled="true" mainActiveSkill="1" source="Tree:1"><Gem nameSpec="Mirage Deadeye" skillId="MetaMirageDeadeyePlayer"/><Gem nameSpec="Ice Shot" skillId="IceShotPlayer"/></Skill>'
+          '</SkillSet></Skills></PathOfBuilding2>')
+    found, sel = MS_.candidates(SK); by = {r['group']: r for r in found}
+    must(by.get(1, {}).get('skill') == 'Comet' and by[1].get('via') == 'Spellslinger' and by[1].get('main_active') == 2, 'Comet behind a Spellslinger that a wand grants can be the main skill: ' + json.dumps(by.get(1)))
+    must(by.get(2, {}).get('skill') == 'Ice Nova' and not by[2].get('via'), 'an ordinary skill is still a candidate')
+    must(3 not in by, 'a skill the tree casts for you is not a main skill')
+    grp = G_.skill_groups(SK)
+    must(G_.attr(G_.main_gem(grp[0][1], grp[0][2]), 'nameSpec') == 'Comet' and G_.attr(G_.main_gem(grp[1][1], grp[1][2]), 'nameSpec') == 'Ice Nova', 'the gem a group\'s damage comes from is the one selected in it')
+    it = {'lines': ['Rarity: RARE', 'A', 'B', 'Sockets: S S', 'Implicits: 2', '{enchant}{rune}64% increased Armour, Evasion and Energy Shield', '{suffix}{crafted}60% increased effect of Socketed Augment Items']}
+    iron = {'name': 'Iron', 'lines': ['20% increased Armour, Evasion and Energy Shield'], 'bonded': []}
+    got = G_.worn_runes(it, [iron])
+    must(got is not None and [r['name'] for r in got] == ['Iron', 'Iron'] and G_.augment(it) == 1.6, 'runes are read in an item that makes its runes 60% stronger')
+except Exception as e: must(False, 'the main skill and rune cases ran: %r' % (e,))
+with tempfile.TemporaryDirectory() as d:
+    f = os.path.join(d, 'in.xml'); open(f, 'w', encoding='utf-8').write(XML.replace('<Skill enabled="true" slot="Weapon 1" mainActiveSkill="1"><Gem nameSpec="Earthquake"', '<Skill enabled="true" slot="Weapon 1" mainActiveSkill="1"><Gem nameSpec="Spellslinger" level="1" quality="0" enabled="true" count="1"/><Gem nameSpec="Earthquake"'))
+    r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(S, 'prep_build.py'), '--poe2', 'none', '--out', d, '--xml', f, '--no-check', '--skill-group', '1', '--main-active', '2'], capture_output=True, text=True)
+    got = open(os.path.join(d, 'build.xml'), encoding='utf-8').read() if r.returncode == 0 else ''
+    must('mainActiveSkill="2"' in got and 'mainActiveSkillCalcs="2"' in got, 'prep_build.py selects the cast skill in its group' + ('' if r.returncode == 0 else ': ' + (r.stderr or r.stdout)[-300:]))
+AP = open(os.path.join(S, 'autoplan.py'), encoding='utf-8').read(); m = re.search(r"^FAR = re\.compile\((.*)\)\s*$", AP, re.M)
+must(m is not None, 'autoplan.py still knows which picks depend on distance')
+if m:
+    FAR = eval('re.compile(%s)' % m[1], dict(re=re))
+    must(FAR.search('Projectiles deal 20% more Hit damage to targets in the first 3.5 metres of their movement, scaling down with distance travelled') and not FAR.search('20% increased Projectile Damage'), 'Point Blank and Far Shot depend on distance, plain projectile damage does not')
+m = re.search(r"^bare_ = (lambda .*?)\s*(#.*)?$", AP, re.M)
+must(bool(m) and eval(m[1], dict(re=re))('Do you use Frenzy Charges') == 'Frenzy Charges' and eval(m[1], dict(re=re))('Is the enemy Blinded') == 'enemy Blinded', 'a condition is named without its question words')
+
 # ---- top players' passives, read on demand for one build: only notables most of them take are kept, and too few codes keep nothing
 with tempfile.TemporaryDirectory() as d:
     tree = os.path.join(d, 'tree.json'); json.dump({'nodes': {'1': {'name': 'Big One', 'isNotable': True}, '2': {'name': 'Small'}, '3': {'name': 'Key', 'isKeystone': True, 'isNotable': True},

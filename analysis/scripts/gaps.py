@@ -62,10 +62,21 @@ def total(rs, part):
         if len(L) == 1: out.append(L[0]); continue
         s = [sum(v) for v in zip(*map(nums, L))]; it = iter(s); out.append(re.sub(r'\d+(?:\.\d+)?', lambda m: '%g' % next(it), L[0]))
     return out
+def augment(it):
+    """how much more the runes in this item do: "60% increased effect of Socketed Augment Items" makes every number of theirs 1.6 times as big
+    (rounded down). Without it the runes of such gloves and boots could not be told from their lines (27 Dec 2026)."""
+    m = next((re.search(r'(\d+)% increased effect of Socketed (?:Augment )?Items', clean(l)) for l in it['lines'] if 'increased effect of Socketed' in l), None)
+    return 1 + int(m[1]) / 100 if m else 1
+def stronger(r, f):
+    """a rune as it reads in an item that makes its runes stronger"""
+    if f == 1 or r.get('_x') == f: return r
+    up = lambda l: re.sub(r'\d+(?:\.\d+)?', lambda m: '%g' % int(float(m[0]) * f + 1e-6), l)
+    return dict(r, lines=[up(l) for l in r['lines']], bonded=[up(l) for l in r.get('bonded') or []], _x=f)
 def worn_runes(it, R):
     """the runes in an item, worked out from the lines they left on it; None when no set of runes gives those lines"""
     n = sockets(it); have = [clean(l) for l in rune_lines(it)]; norm = lambda L: sorted((shape(l), tuple(nums(l))) for l in L); want = norm(have)
     if not n or not have: return []
+    R = [stronger(r, augment(it)) for r in R]
     pool = [r for r in R if {shape(l) for l in r['lines']} <= {w[0] for w in want}]
     for k in range(1, n + 1):
         for c in itertools.combinations_with_replacement(pool, k):
@@ -74,6 +85,7 @@ def worn_runes(it, R):
     return None
 def with_runes(it, rs):
     """the item's text with these runes in it"""
+    rs = [stronger(r, augment(it)) for r in rs]
     old = rune_lines(it); new = ['{enchant}{rune}' + l for l in total(rs, 'lines')] + ['{enchant}{rune}Bonded: ' + l for l in total(rs, 'bonded')]; L = [html.unescape(l) for l in it['lines'] if l not in old]
     at = next(i for i, l in enumerate(L) if l.startswith('Implicits:')); L[at] = 'Implicits: %d' % (int(L[at].split(':')[1]) - len(old) + len(new))
     return '\n'.join(L[:at + 1] + new + L[at + 1:])
@@ -125,6 +137,12 @@ def skill_groups(x):
 def gem(body, i=0):
     g = re.findall(r'<Gem [^>]*/>', body); return g[i] if len(g) > i else ''
 attr = lambda tag, k: html.unescape((re.search(r'\b%s="([^"]*)"' % k, tag) or ['', ''])[1])
+def main_gem(attrs, body):
+    """The gem a group's damage comes from: the first one, unless Path of Building has another active skill of the group selected
+    (mainActiveSkill). A skill cast by Spellslinger or Cast on Critical sits behind that gem, which has to stay first (27 Dec 2026)."""
+    act = [g for g in re.findall(r'<Gem [^>]*/?>', body) if 'Support' not in attr(g, 'skillId') and 'SupportGem' not in attr(g, 'gemId')]
+    n = attr('<a %s>' % attrs, 'mainActiveSkill')
+    return act[int(n) - 1] if n.isdigit() and 1 < int(n) <= len(act) else gem(body)
 def gem_list(folder):
     """{name: {id, tags, weapons, tier, var, eff}} of Path of Building's gems"""
     t = open(os.path.join(folder, 'Gems.lua'), encoding='utf-8', errors='replace').read(); out = {}

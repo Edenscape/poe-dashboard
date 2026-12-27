@@ -37,6 +37,12 @@ def candidates(xml):
         granted = a.get('source') or any('Ascendancy' in (g.get('gemId') or '') for g in gems[:1])
         inside = next((n for n in act[1:] if n not in no), None)
         if a.get('enabled') != 'false' and not granted and act and act[0] in no and inside: HELD[i] = (act[0], inside)
+        # a skill that Spellslinger, Cast on Critical or another trigger gem casts: measured like any other, with that skill selected in its group.
+        # The trigger gem may come from a weapon or amulet (source Item:...). Path of Building scores some (27 Dec 2026: Comet through
+        # Spellslinger read 297 thousand, and the analysis had picked a 63 thousand skill beside it); one it cannot score reads 0 and drops out.
+        if a.get('enabled') != 'false' and act and act[0] in no and inside and not str(a.get('source') or '').startswith(('Tree', 'Default', 'Thorns', 'Explode')):
+            n_ = a.get('mainActiveSkill') or ''; k_ = int(n_) if n_.isdigit() and 1 < int(n_) <= len(act) and act[int(n_) - 1] not in no else act.index(inside) + 1
+            out.append({'group': i, 'skill': act[k_ - 1], 'names': act, 'supports': len(gems) - len(act), 'via': act[0], 'main_active': k_}); continue
         if a.get('enabled') == 'false' or granted or not act or act[0] in no: continue
         out.append({'group': i, 'skill': act[0], 'names': act, 'supports': len(gems) - len(act)})
     sel = re.search(r'<Build [^>]*mainSocketGroup="(\d+)"', xml)
@@ -59,7 +65,8 @@ def main():
     ap.add_argument('--config-json', default='{}'); A = ap.parse_args()
     found, selected = candidates(dec(open(A.code_file, encoding='utf-8').read())); T0 = time.time()
     def done(r, how, close=False, ranked=()):
-        print(json.dumps({'group': r['group'], 'skill': r['skill'], 'how': how, 'close': close, 'selected': selected, 'held': HELD.get(selected), 'ranked': list(ranked), 'seconds': round(time.time() - T0)}, ensure_ascii=False)); sys.exit(0)
+        held = None if r['group'] == selected or any(x['group'] == selected and x.get('dps') for x in ranked) else HELD.get(selected)
+        print(json.dumps({'group': r['group'], 'skill': r['skill'], 'names': r.get('names') or [], 'via': r.get('via'), 'main_active': r.get('main_active'), 'how': how, 'close': close, 'selected': selected, 'held': held, 'ranked': list(ranked), 'seconds': round(time.time() - T0)}, ensure_ascii=False)); sys.exit(0)
     if A.want:
         for r in found:
             if A.want.strip().lower() in (n.lower() for n in r['names']): done(r, 'chosen by the player')
@@ -69,18 +76,19 @@ def main():
     os.makedirs(A.out, exist_ok=True); py = [sys.executable, '-X', 'utf8']
     cfg = A.config_json if not A.config_json.startswith('@') else open(A.config_json[1:], encoding='utf-8').read()
     f = lambda n: os.path.join(A.out, n)
-    def prep(cj):
+    def prep(cj, r=None):
         open(f('pick_config.json'), 'w', encoding='utf-8').write(cj)
         c = py + [os.path.join(HERE, 'prep_build.py'), '--poe2', A.poe2, '--out', A.out, '--code-file', A.code_file, '--config-json', '@' + f('pick_config.json'), '--no-check']
         if A.prev_code_file: c += ['--prev-code-file', A.prev_code_file]
         if A.buffs_off: c += ['--buffs-off', A.buffs_off]
+        if r and r.get('main_active'): c += ['--skill-group', str(r['group']), '--main-active', str(r['main_active'])]
         subprocess.run(c, check=True, capture_output=True, text=True, encoding='utf-8', errors='replace')
     ranked = []
     for r in pool:
-        g = str(r['group']); dps = 0; prep(cfg)
+        g = str(r['group']); dps = 0; prep(cfg, r)
         c = subprocess.run(py + [os.path.join(HERE, 'conditions.py'), '--build', f('build.xml'), '--tree', A.tree, '--group', g, '--configopts', A.configopts, '--config-json', '@' + f('pick_config.json'),
                                  '--config-out', f('pick_with.json'), '--out', f('pick_conditions.json')], capture_output=True, text=True, encoding='utf-8', errors='replace')
-        if c.returncode == 0: prep(open(f('pick_with.json'), encoding='utf-8').read())
+        if c.returncode == 0: prep(open(f('pick_with.json'), encoding='utf-8').read(), r)
         sl = 'pick%s_%s' % (g, str(time.time_ns())[-7:])
         try:
             fresh(A.poe2, f('build.xml'), sl, g); d = json.load(open(load_path(sl), encoding='utf-8')); dps = d.get('effective_dps') or d.get('combined_dps') or 0
@@ -88,7 +96,7 @@ def main():
         for x in (load_path(sl), tmp('fresh_%s.xml' % sl)):
             try: os.remove(x)
             except OSError: pass
-        ranked.append({'group': r['group'], 'skill': r['skill'], 'supports': r['supports'], 'dps': round(dps)})
+        ranked.append(dict(r, dps=round(dps)))
     ranked.sort(key=lambda r: (-r['dps'], -r['supports'], r['group']))
     if not ranked[0]['dps']: done(max(pool, key=lambda r: (r['supports'], r['group'] == selected)), 'most supports (no damage could be measured)', True, ranked)
     done(*choose(ranked, selected, A.last), ranked)

@@ -23,6 +23,7 @@ ap.add_argument('--poe2', required=True); ap.add_argument('--out', required=True
 ap.add_argument('--code-file'); ap.add_argument('--xml'); ap.add_argument('--prev-code-file'); ap.add_argument('--skill-group')
 ap.add_argument('--config-json', default='', help="the doc's config_json (JSON text, or @file): each key is written into the active ConfigSet")
 ap.add_argument('--quest-nodes', default='', help="quest-reward passives to put on the tree, comma separated: node or node:variantEffect (see SKILL.md, The Duelist's setup)")
+ap.add_argument('--main-active', default='', help='which active skill of --skill-group is the main one (main_skill.py: a skill cast by Spellslinger or Cast on Critical)')
 ap.add_argument('--no-check', action='store_true', help='only write build.xml: no load and no drift test (main_skill.py)')
 ap.add_argument('--buffs-off', default='', help="Spirit buffs the player switched off on the dashboard (the doc's buffs_off), comma separated")
 a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
@@ -126,6 +127,16 @@ if off:
     fixes.append('Spirit buffs switched off as marked on the dashboard: ' + (', '.join(sorted(set(done))) or 'none found'))
     missing = [b for b in off if b not in {n.replace('&apos;', "'") for n in done}]
     if missing: fixes.append('marked off but not in this build: ' + ', '.join(missing))
+if a.main_active.isdigit() and str(a.skill_group or '').isdigit():
+    # the skill a trigger gem casts is the group's main one: Path of Building takes the first skill of a group unless told
+    ms_ = re.search(r'<Skills [^>]*activeSkillSet="(\d+)"', x); st_ = (ms_ and re.search(r'<SkillSet [^>]*id="%s"[^>]*>' % ms_[1], x)) or re.search(r'<SkillSet[^>]*>', x)
+    if st_:
+        L_ = list(re.finditer(r'<Skill ([^>]*)>', x[st_.end():x.index('</SkillSet>', st_.end())]))
+        if 0 < int(a.skill_group) <= len(L_):
+            m_ = L_[int(a.skill_group) - 1]; h_ = m_[0]
+            for k_ in ('mainActiveSkill', 'mainActiveSkillCalcs'):
+                h_ = re.sub(r'\b%s="[^"]*"' % k_, '%s="%s"' % (k_, a.main_active), h_) if re.search(r'\b%s="' % k_, h_) else h_[:-1] + ' %s="%s">' % (k_, a.main_active)
+            if h_ != m_[0]: x = x[:st_.end() + m_.start()] + h_ + x[st_.end() + m_.end():]; fixes.append('main skill of group %s set to its skill number %s' % (a.skill_group, a.main_active))
 open(os.path.join(a.out, 'build.xml'), 'w').write(x)
 if a.no_check: sys.exit(0)
 
