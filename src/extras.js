@@ -15,11 +15,11 @@ function isGot(d) { const k = gotKey(d); return !!k && (gotList().indexOf(k) >= 
 function tickDraws() { ['do_next', 'badge_upgrades', 'upg_body', 'tree_ups', 'gear_ups', 'budget_pick', 'simple_view', 'sv_gear', 'sv_tree', 'sv_ups'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }
 async function toggleGot(d) {
   const k = gotKey(d); if (!k) return;
-  const was = isGot(d), i = was ? 0 : -1, cur = gotList().filter((x) => x !== k), dn = Object.assign({}, doneMap());
+  const was = isGot(d), cur = gotList().filter((x) => x !== k), dn = Object.assign({}, doneMap());
   if (was) delete dn[doneKey(d)]; else cur.push(k);
   gotLocal = { key: charKey(), list: cur };
   tickDraws();
-  toast(i >= 0 ? 'Back on the list: ' + d.upgrade : 'Ticked off: ' + d.upgrade + '. It drops out of the budget plan.');
+  if (was) toast('Back on the list: ' + clip(d.upgrade, 60)); else toast('Done: ' + clip(d.upgrade, 60), { label: 'Undo', run: () => toggleGot(d) });
   try { await saveChar({ got: cur.length ? cur : null, done: Object.keys(dn).length ? dn : null }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
   gotLocal = null;
 }

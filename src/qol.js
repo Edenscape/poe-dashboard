@@ -3,16 +3,22 @@
    (toast, new_badge) or static HTML (the shortcuts card), per the page's one-writer rule. */
 
 // ----- toast: one short line at the bottom of the screen, gone after a few seconds
-let toastMsg = '', toastTimer = null;
-function toast(msg) {
-  toastMsg = msg || '';
+let toastMsg = '', toastTimer = null, toastAct = null;
+// act: { label, run } adds one button to the line (Undo), and the line then stays a little longer
+function toast(msg, act) {
+  toastMsg = msg || ''; toastAct = toastMsg && act && act.run ? act : null;
   dash.draw('toast');
   clearTimeout(toastTimer);
-  if (toastMsg) toastTimer = setTimeout(() => { toastMsg = ''; dash.draw('toast'); }, 4200);
+  if (toastMsg) toastTimer = setTimeout(() => { toastMsg = ''; toastAct = null; dash.draw('toast'); }, toastAct ? 7000 : 4200);
 }
 dash.draw('toast', (el) => {
   el.textContent = toastMsg;
-  el.classList.toggle('on', !!toastMsg);
+  if (toastAct) {
+    const a = toastAct, b = make('button', 'nj-toastbtn', a.label || 'Undo'); b.type = 'button';
+    b.addEventListener('click', () => { toast(''); a.run(); });
+    el.append(b);
+  }
+  el.classList.toggle('on', !!toastMsg); el.classList.toggle('act', !!toastAct);
 });
 
 // ----- keyboard shortcuts

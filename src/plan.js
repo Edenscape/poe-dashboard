@@ -12,6 +12,8 @@ async function setDone(d, on) {
   const got = gotList().filter((k) => on || k !== gotKey(d));
   await saveChar({ done: Object.keys(cur).length ? cur : null, got: got.length ? got : null });
   tickDraws();
+  // a slip of the thumb is one press to take back, without opening the done list
+  if (on) toast('Done: ' + clip(d.upgrade, 60), { label: 'Undo', run: () => setDone(d, false) }); else toast('Back on the list: ' + clip(d.upgrade, 60));
 }
 function openUpgrades(tree) {
   const r = rowsOf('c_upgrades');

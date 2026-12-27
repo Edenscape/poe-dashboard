@@ -2,13 +2,13 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after 2026.12.27.3's notes were completed.
+Last updated: 27 Dec 2026, after Undo on Done.
 
 ## Released
 - Latest version tag: **2026.12.27.2** (on GitHub since 27 Dec 2026).
 - **2026.12.27.3 is ready and not tagged.** `local/version.json` and its notes are complete and on `main` (everything since
   2026.12.27.2: the trigger-build and Spirit fixes, safer swaps, the mapping score, currency per hour on every Strats tab, good
-  mods from this league, the logo, the Waystone search, Highlights, the gear picture). Checked before tagging (27 Dec 2026): the
+  mods from this league, the logo, the Waystone search, Highlights, the gear picture, Undo on Done). Checked before tagging (27 Dec 2026): the
   page, crafting and analysis checks on `main`, nothing failed. Not checked: the Windows window (`release.yml` does that).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v2026.12.27.3` on `main` > Publish.
@@ -74,6 +74,14 @@ Done from the same list: loot filter, Breakpoints, uptime and rotation, currency
 - Tested: the owner's own character and the sample build on a phone and a PC (1536 by 730), Simple and Details; the unit checks
   and the page checks (`files,pages`). Not tested: an item with an empty socket on screen, a soul core or idol picture, a
   non-ivory accent, 1920 wide, the Windows window.
+
+## Undo on Done (27 Dec 2026)
+`toast(msg, act)` in `src/qol.js` takes one button (`{ label, run }`) and then stays 7 seconds, not 4. `setDone` (`src/plan.js`) and
+`toggleGot` (`src/extras.js`) show "Done: ..." with Undo; the folded done list keeps its own Undo. On a phone a toast with a button
+sits above the bottom bar and stops short of the Ask button (`page.css`, `html.nj-barup .nj-toast.act`).
+- Tested: every Done button on the sample build, pressed and undone, on a PC and a phone in Simple and Details; two Dones then
+  one Undo; the toast leaving by itself; the unit checks and the page checks (`files,pages`). Not tested: a failed save, a
+  non-ivory accent, the Windows window. `main.js` has 13.9 KB left as stored by `build.py`.
 
 ## Mapping score (27 Dec 2026)
 `analysis/scripts/mapping.py` works out `detail.mapping` inside `assemble.py`, from what the run already measured (no extra Path of
