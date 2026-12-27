@@ -62,6 +62,8 @@ stripped = [f['flag'] for f in AU.get('stripped_flags') or []]
 own = {c['var'] for c in COND if c.get('state') == 'on'} | {k for k, v in CFG.items() if v}
 KEEP = [f for f in stripped if f in own and not re.match(r'enemyIsBoss|banner|enemyDistance|conditionEnemy', f)]
 if any(c.get('var') == 'conditionEnemyShocked' and c.get('state') == 'on' for c in COND) and CFG.get('conditionEnemyShocked'): KEEP.append('conditionEnemyShocked')   # ahead.py measured that the hits keep it up
+EXPO = [c for c in COND if re.match(r'conditionEnemy(Fire|Cold|Lightning)Exposure$', c.get('var') or '')]
+KEEP += [c['var'] for c in EXPO if c.get('state') == 'on' and CFG.get(c['var'])]   # Exposure that does not run out on a Shocked boss (ahead.py)
 if 'multiplierRage' in CFG and 'multiplierRage' not in KEEP: KEEP.append('multiplierRage')
 if re.search(r'<CustomModifierBlock[^>]*>\s*[^\s<]', X): KEEP.append('customMods')
 ROOTS = {n: c.get('label') or c['var'] for c in COND if c.get('state') in ('on', 'auto') for n in c.get('by') or []}   # what makes the conditions these numbers count: never swapped out, as Path of Building would go on counting the condition
@@ -69,6 +71,9 @@ ENV = dict(os.environ, POE2_MEMO=D, **({'RAGE_FULL': '1'} if any(c.get('var') ==
 try: b_ = POOL.stdout.readline().strip(); AT_ONCE = json.loads(b_)['n']; ENV['BENCH_POOL'] = b_
 except (ValueError, KeyError): pass   # each batch starts its own, as before
 if KEEP: ENV['POE2BRAIN_AUDIT_KEEP'] = ','.join(KEEP)
+# a build that applies Exposure and keeps a boss Shocked, without the passive that stops Exposure running out: a change that takes it is measured with Exposure up (stack_plan.py)
+LASTS = [int(i) for i, n in TR.items() if any(re.search(r'exposure you inflict does not expire', str(l), re.I) for l in n.get('stats') or [])]
+if LASTS and 'conditionEnemyShocked' in KEEP and any(c.get('state') == 'sometimes' and not c.get('off_by_player') for c in EXPO): ENV['POE2_LASTING'] = json.dumps({'ids': LASTS, 'vars': [c['var'] for c in EXPO if c.get('state') == 'sometimes' and not c.get('off_by_player')]})
 
 # ---------- the game's mods: which side, which tiers, on which bases ----------
 NUM = r'[+-]?\(?-?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?\))?'
@@ -304,8 +309,9 @@ main = set(spec) - wset; TP = treepath.Tree(TR); ADJ = TP.adj; TEXT = treepath.s
 node = lambda i: TR.get(str(i)) or {}
 nname = lambda i: ' '.join((node(i).get('name') or str(i)).split())
 # what makes or keeps a resource these numbers count as up: Path of Building would go on counting it after the passive is gone
+EXPOLINE = r'exposure[^;]*does not expire|(apply|applies|inflict)[^;]*exposure'
 FEEDS = [re.compile(t, re.I) for f, t in (('multiplierRage', r'gain \d+ rage|rage (on|when|per second)|rage decay|loss of rage|lose rage'), ('useFrenzyCharges', r'(gain|generate|chance)[^;]*frenzy charge|frenzy charge duration'), ('usePowerCharges', r'(gain|generate|chance)[^;]*power charge|power charge duration'),
-         ('useEnduranceCharges', r'(gain|generate|chance)[^;]*endurance charge|endurance charge duration'), ('conditionEnemyShocked', r'extra lightning damage|shock|elemental ailment|non-damaging ailments'), ('conditionSurrounded', r'(count|considered)[^;]*surrounded|require[^;]*surrounded')) if f in KEEP or CFG.get(f)]
+         ('useEnduranceCharges', r'(gain|generate|chance)[^;]*endurance charge|endurance charge duration'), ('conditionEnemyShocked', r'extra lightning damage|shock|elemental ailment|non-damaging ailments'), ('conditionEnemyFireExposure', EXPOLINE), ('conditionEnemyColdExposure', EXPOLINE), ('conditionEnemyLightningExposure', EXPOLINE), ('conditionSurrounded', r'(count|considered)[^;]*surrounded|require[^;]*surrounded')) if f in KEEP or CFG.get(f)]
 feeds = lambda i: any(rx.search(' '.join(str(t).split())) for rx in FEEDS for t in node(i).get('stats') or [])
 plain = lambda i: not (nname(i) in ROOTS or feeds(i) or node(i).get('ascendancyName') or node(i).get('isFreeAllocate') or node(i).get('isJewelSocket') or node(i).get('classesStart') or node(i).get('isAscendancyStart') or node(i).get('isKeystone'))
 def reach(path):
@@ -1172,6 +1178,7 @@ def locked_words(o, m, r):
     if m.get('swap'): t.append('Swap %s for %s in the same go: %s halves elemental damage.' % (m['swap'][0], m['swap'][1], m['swap'][0]))
     h = (RES.get(m['key']) or r).get('shocked')   # its own part, not what the steps before it did
     if h and h[1] - h[0] >= 10: t.append('Your hits would keep a boss shocked about %d%% of the time, against %d%% now, and that part of the gain is an estimate.' % (h[1], h[0]))
+    if ENV.get('POE2_LASTING') and set(m.get('ids') or []) & set(LASTS): t.append('%s puts Exposure on the boss, and with this it does not run out while the boss is Shocked, so the gain counts Exposure as up all the time.' % ((next((c for c in EXPO if c.get('by')), {}).get('by') or ['Your build'])[0]))
     if any(treepath.readable(l, TEXT) for s in m.get('stats') or [] for l in str(s).split('\n')): t.append('Path of Building cannot read some of these lines, so their effect was put in by hand to measure it.')
     o['detail'] = (o['detail'] + ' ' + ' '.join(t)).strip()
 def util_row(k):
@@ -1550,7 +1557,7 @@ elif RK and PK.get('how') != 'chosen by the player':   # a guess has to say it i
 TH = H.get('tree_have') or {}
 if TH.get('nodes'): find.append('You marked passives as yours that your build code does not have, so %s are counted here. What you refunded for those %d points is not known and still counts too, so the numbers may be a little high. A fresh build code settles it.' % ((lambda L: ', '.join(L[:-1]) + ' and ' + L[-1] if len(L) > 1 else (L or ['they'])[0])(TH['names']), len(TH['nodes'])))
 if dr_added: find.append('Path of Building cannot place some of your passives, so their stats were added back by hand and are counted here.')
-if KSAY: find.append('These numbers count %s as up in a boss fight, because %s.' % ((lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1])([{'useFrenzyCharges': 'Frenzy Charges', 'usePowerCharges': 'Power Charges', 'useEnduranceCharges': 'Endurance Charges', 'multiplierRage': 'Rage', 'customMods': 'your custom modifiers', 'conditionSurrounded': 'being Surrounded', 'conditionEnemyShocked': 'Shock'}.get(k) or next((c['label'] for c in COND if c['var'] == k), k) for k in KSAY]), 'you set it or your build makes it'))
+if KSAY: find.append('These numbers count %s as up in a boss fight, because %s.' % ((lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1])([{'useFrenzyCharges': 'Frenzy Charges', 'usePowerCharges': 'Power Charges', 'useEnduranceCharges': 'Endurance Charges', 'multiplierRage': 'Rage', 'customMods': 'your custom modifiers', 'conditionSurrounded': 'being Surrounded', 'conditionEnemyShocked': 'Shock'}.get(k) or next((c['label'] for c in COND if c['var'] == k), k) for k in KSAY if not k.endswith('Exposure')] + ['Exposure'] * any(k.endswith('Exposure') for k in KSAY)), 'you set it or your build makes it'))
 bare_ = lambda l: re.sub(r'^(Is|Are|Have|Has|Do you have|Do you use|Did) (the |you |your )?', '', l)   # Path of Building words them as questions
 big = sorted(((f.get('dps_inflation_pct') or 0, f['flag']) for f in AU.get('stripped_flags') or [] if f['flag'] not in KEEP and (f.get('dps_inflation_pct') or 0) >= 40), reverse=True)[:2]
 off = [bare_(c['label']) for c in COND if c.get('state') == 'sometimes' and c['var'] not in {v for _, v in big}][:4]
@@ -1629,7 +1636,7 @@ def clean(o):   # merge markers mean something only to a database write
     return [clean(v) for v in o] if isinstance(o, list) else o
 AN = clean(AN); AN['by'] = 'app'
 if AN['detail'].get('ladder') and KEEP:   # say what the boss setup keeps and leaves out, in words
-    names = {'useFrenzyCharges': 'Frenzy Charges', 'usePowerCharges': 'Power Charges', 'useEnduranceCharges': 'Endurance Charges', 'multiplierRage': 'Rage', 'enemyIsBoss': 'a weaker enemy', 'bannerPlanted': 'a planted Banner', 'enemyDistance': 'the enemy standing close', 'conditionSurrounded': 'being Surrounded', 'customMods': 'custom modifiers'}
+    names = {'useFrenzyCharges': 'Frenzy Charges', 'usePowerCharges': 'Power Charges', 'useEnduranceCharges': 'Endurance Charges', 'multiplierRage': 'Rage', 'enemyIsBoss': 'a weaker enemy', 'bannerPlanted': 'a planted Banner', 'enemyDistance': 'the enemy standing close', 'conditionSurrounded': 'being Surrounded', 'customMods': 'custom modifiers', 'conditionEnemyShocked': 'Shock', 'conditionEnemyFireExposure': 'Fire Exposure', 'conditionEnemyColdExposure': 'Cold Exposure', 'conditionEnemyLightningExposure': 'Lightning Exposure'}
     say_ = lambda f: names.get(f) or next((c['label'] for c in COND if c['var'] == f), None) or f
     cut = [say_(f) for f in stripped if f not in KEEP]
     AN['detail']['ladder'][0]['note'] = 'Path of Building as saved. ' + ('It also counts %s, which a boss fight does not hold.' % ', '.join(cut) if cut else 'Nothing in it is taken away for a boss.')

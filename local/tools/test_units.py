@@ -27,6 +27,14 @@ must(sorted(hn) == [7, 9] and 'nodes="2,3,4,8,9,7"' in hx and '<WeaponSet1 nodes
 must(treepath.own(hx, treepath.Tree(HT), [9]) == (hx, []), 'a code that has the locked passive is left alone')
 must(treepath.own(HX, treepath.Tree(HT), []) == (HX, []) and treepath.own(HX, treepath.Tree(HT), [3, 77]) == (HX, []), 'nothing marked, or something that is not locked, changes nothing')
 
+# ---- Exposure that does not run out on a Shocked boss (Aspect of the Sisters): counted only when the hits keep it Shocked and something applies Exposure
+LF = fn('ahead.py', 'lasting'); ex_ = lambda **k: dict({'var': 'conditionEnemyFireExposure', 'state': 'sometimes', 'by': ['Exposing Cry'], 'lasting': 'Aspect of the Sisters'}, **k); on_ = {'state': 'on'}
+a_, b_, c_, d_ = ex_(), ex_(off_by_player=True), ex_(state='mapping'), {'var': 'conditionEnemyColdExposure', 'state': 'sometimes', 'by': ['Expose']}
+must(LF([a_, b_, c_, d_], on_, .99) == [a_] and a_['state'] == 'on' and 'Aspect of the Sisters' in a_['by'], 'lasting Exposure counts on a boss kept Shocked, and not when the player switched it off, when it needs kills, or without the passive')
+must(LF([ex_()], on_, .72) == [] and LF([ex_()], {'state': 'sometimes'}, 1) == [], 'lasting Exposure is not counted when Shock comes and goes')
+LX = '<Config activeConfigSet="2"><ConfigSet id="1"><Input name="fx" boolean="false"/></ConfigSet><ConfigSet id="2"></ConfigSet></Config>'
+must(fn('stack_plan.py', 'switch_on')(LX, ['fx']).endswith('<ConfigSet id="2"><Input name="fx" boolean="true"/></ConfigSet></Config>'), 'a config option is switched on in the config set in use')
+
 # ---- the order to press skills, and how often a condition is up (rotation.py): a number only where the figures give one
 sys.path.insert(0, S); import rotation
 g_ = lambda types, sup=False, cd=None, const=None: {'types': set(types.split()), 'sup': sup, 'desc': '', 'cd': {20: cd} if cd else {}, 'const': const or {}, 'uses': 1}

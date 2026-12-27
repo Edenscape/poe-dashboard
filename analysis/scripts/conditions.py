@@ -97,11 +97,14 @@ def add(var, val, state, why, by):
     if any(p['var'] == var and p.get('assumed') for p in prev) and was: r['assumed'] = True
     if state == 'on' and not was and not gone and val is not None: r['assumed'] = True
     if gone: r['off_by_player'] = True
+    if var in EXPOSED and state == 'sometimes' and stays: r['lasting'] = stays
     if moves is not None and var not in moves and state != 'auto': return
     out.append(r)
 def spends(t, kind):
     """does this skill or support use up that kind of charge for more damage? Not one that only skips a cooldown with it"""
     return any(re.search(r'(consum|expend|spend)[^.]*\b%s\b[^.]*charge' % kind, l, re.I) and not re.search(r'cooldown can be bypassed|supports? (any )?skills? that|prevents? it|(gain|grants?)( you)? an? (frenzy|power|endurance) charge', l, re.I) for l in (t or '').split('.'))
+EXPOSED = ('conditionEnemyFireExposure', 'conditionEnemyColdExposure', 'conditionEnemyLightningExposure')
+stays = next((n for n, _ in find('exposure you inflict does not expire')), '')   # Aspect of the Sisters
 for var, val, state, pat, no, why in RULES:
     hit = find(pat, no)
     if not hit: continue
@@ -115,6 +118,8 @@ for var, val, state, pat, no, why in RULES:
         if var == 'useFrenzyCharges' and re.search('consumes your frenzy charges to teleport', main, re.I): st, why = 'on', mainname + ' spends Frenzy Charges, so it only strikes when you have them'
         elif eats and st == 'sometimes': st, why = 'on', '%s spends %s Charges, and your build makes them in a boss fight' % (eats[0], kind_[1])
         elif eats and st == 'mapping': why = '%s spends %s Charges, but yours only come from kills' % (eats[0], kind_[1])
+    if var in EXPOSED and st == 'sometimes' and stays:   # ahead.py counts it once it has measured that the hits keep a boss Shocked
+        why = 'It applies Exposure, and %s keeps it from running out while the boss has an Elemental Ailment. How long your hits keep one on a boss is not certain' % stays
     if var == 'multiplierRage' and st == 'on':
         # hits by the main skill fill it, so it is counted at its maximum (ahead.py asks Path of Building for the exact one). A warcry, or Rage from a support on some other skill, does not keep it up by itself.
         # Path of Building counts 0 unless a number is set, and that used to be left to the player (26 Dec 2026)

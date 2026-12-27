@@ -133,6 +133,17 @@ def try_lines(x, L):
     if s < 0: raise SystemExit('no config to put lines in')
     at = x.find('>', s) + 1; blk = '<CustomModifierBlock enabled="true" title="%s">%s</CustomModifierBlock>' % (TRY, html.escape('\n'.join(L), quote=False))
     return x[:at - 2] + '>' + blk + '</ConfigSet>' + x[at:] if x[at - 2] == '/' else x[:at] + blk + x[at:]
+LASTING = json.loads(os.environ.get('POE2_LASTING') or '{}')   # autoplan.py: {"ids": passives that stop Exposure running out, "vars": the Exposure options that then hold}
+def lasts(x):
+    '''the Exposure options that hold in this build because it has that passive'''
+    m = LASTING and re.search(r'<Spec [^>]*? nodes="([^"]*)"', x); return LASTING['vars'] if m and set(m.group(1).split(',')) & {str(i) for i in LASTING['ids']} else []
+def switch_on(x, vs):
+    '''config options on, in the config set in use'''
+    x = re.sub(r'<Input name="(%s)"[^>]*/>' % '|'.join(vs), '', x)
+    c = re.search(r'activeConfigSet="([^"]*)"', x); s = x.find('<ConfigSet id="%s"' % c.group(1)) if c else -1; s = x.find('<ConfigSet') if s < 0 else s
+    if s < 0: return x
+    at = x.find('>', s) + 1; new = ''.join('<Input name="%s" boolean="true"/>' % v for v in vs)
+    return x[:at - 2] + '>' + new + '</ConfigSet>' + x[at:] if x[at - 2] == '/' else x[:at] + new + x[at:]
 TP = Tree(a.tree) if a.tree else None; TEXT = skill_text(main_skill(X0, G))
 def apply(x, c):
     if c.get('gem_add'): x = gem_add(x, c['gem_add'], c['gem_xml'])
@@ -148,6 +159,7 @@ def apply(x, c):
         x = x.replace(old, new, 1)
     if c.get('alloc') or c.get('dealloc'):
         x = wsets.put(nodes(x, (), c.get('dealloc', [])), int(c['set']), c['alloc']) if c.get('set') and c.get('alloc') else nodes(x, c.get('alloc', []), c.get('dealloc', []))
+    if c.get('alloc') and lasts(x): x = switch_on(x, lasts(x))
     if c.get('wset'): x = re.sub(r'(<(?:Items|ItemSet) [^>]*\bweaponSet=")\d+"', r'\g<1>%d"' % int(c['wset']), x)   # with another weapon set in hand
     if c.get('jewel'): x = jewel(x, c['jewel']['node'], c['jewel']['text'])
     if c.get('lines'): x = try_lines(x, c['lines'])
@@ -172,7 +184,7 @@ def shocked(s):
     if not s or not s[0]: return 0.0, 1.0
     up, eff = share(s[0], s[1], s[3]), s[2] or 1; return up, 1 + .2 * eff * up
 def measure_all(xs, ask=(), may_fail=False, only_lines=None):   # a build measured before (the plan changed, this part of it did not) is not measured again; the rest go to bench.py's open engines
-    K = [MEMO.key('stack_plan', build_id(x, G), os.environ.get('POE2BRAIN_AUDIT_KEEP', '') + ('|shock' if i in ask else '')) for i, x in enumerate(xs)]; res = {}
+    K = [MEMO.key('stack_plan', build_id(x, G), os.environ.get('POE2BRAIN_AUDIT_KEEP', '') + ('|shock' if i in ask else '') + ('|lasting' if lasts(x) else '')) for i, x in enumerate(xs)]; res = {}
     for i, k in enumerate(K):
         v = MEMO.get(k)
         if v: res[i] = json.loads(v)
@@ -180,7 +192,7 @@ def measure_all(xs, ask=(), may_fail=False, only_lines=None):   # a build measur
     def keep(i, r):
         res[i] = r; MEMO.put([(K[i], json.dumps(r))]); SEEN[0] += 1; now = time.time(); JOB.step(1, now - at[0]); at[0] = now; JOB.show(SEEN[0])
     L0 = {i: t for i, t in (only_lines or {}).items() if i not in ask}   # just lines added: asked of a build that is open already
-    R = bench.measure(a.poe2, [{'x': L0[i][0] if i in L0 else xs[i], 'lines': L0[i][1] if i in L0 else None, 'kind': 'audit', 'keep': KEEP + (['customMods'] if (TITLE in xs[i] or TRY in xs[i]) and 'customMods' not in KEEP else []), 'shock': i in ask} for i in todo], G) if todo else []
+    R = bench.measure(a.poe2, [{'x': L0[i][0] if i in L0 else xs[i], 'lines': L0[i][1] if i in L0 else None, 'kind': 'audit', 'keep': KEEP + [v for v in lasts(xs[i]) if v not in KEEP] + (['customMods'] if (TITLE in xs[i] or TRY in xs[i]) and 'customMods' not in KEEP else []), 'shock': i in ask} for i in todo], G) if todo else []
     for i, r in zip(todo, R):
         if r: keep(i, {k: v for k, v in r.items() if not k.endswith('_exact')})
         elif not may_fail or not i: keep(i, measure_now(xs[i]))
@@ -193,7 +205,7 @@ def measure_now(x):
     open(path, 'w').write(x)
     subprocess.run([sys.executable, '-X', 'utf8', os.path.join(here, 'fresh.py'), a.poe2, path, sl] + ([G] if G else []), check=True)
     L = json.load(open(load_path(sl), encoding='utf-8'))
-    keep = os.environ.get('POE2BRAIN_AUDIT_KEEP', '')  # flags the boss setup keeps on (audit_keep.py), e.g. useFrenzyCharges,customMods
+    keep = ','.join(filter(None, [os.environ.get('POE2BRAIN_AUDIT_KEEP', '')] + lasts(x)))  # flags the boss setup keeps on (audit_keep.py), e.g. useFrenzyCharges,customMods
     cmd = ([os.path.join(os.path.dirname(a.poe2), 'python'), os.path.join(here, 'audit_keep.py'), '--slot', sl, '--keep', keep] + (['--group', G] if G else [])
            if keep else [a.poe2, 'pob', 'audit', '--slot', sl, '--json', '--full'])
     d = json.loads(subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300).stdout.strip().splitlines()[-1])

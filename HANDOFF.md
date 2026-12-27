@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after locked passives marked as yours.
+Last updated: 27 Dec 2026, after Exposure that does not run out.
 
 ## Released
 - Latest version tag: **2026.12.27.2** (on GitHub since 27 Dec 2026).
@@ -91,11 +91,21 @@ sits above the bottom bar and stops short of the Ask button (`page.css`, `html.n
   (`code_raw`), with `analysis.tree_have` and `detail.tree_have_nodes`, which the page takes off again when the mark goes.
 - A code that has the passive already is left alone. What the player refunded to pay for it is not known, and the findings say so.
 - `unlock` / `lockPlan`: an opener that is taken already can be the way in, so no second path is charged (it was 5 points where 3 do).
-- Not done: Exposure that does not expire (Aspect of the Sisters) still counts as "sometimes" on a boss. The basic check in the page
-  does not count marked passives.
+- Not done: the basic check in the page does not count marked passives.
 - Tested: unit cases; a full run of the app's analysis on a build with the mark; the button, reload and Undo on a PC (1536 by 730,
   Details) and a phone (Simple), before and after that analysis; the page checks (`files,pages`). Not tested: a locked passive other
   than Aspect of the Sisters, a smart refresh after a mark, the Windows window. Released with the next version.
+
+## Exposure that does not run out (27 Dec 2026)
+Aspect of the Sisters: `conditions.py` marks the Exposure rows `lasting`; `ahead.py` (`lasting`) turns them on once `shocked.py` says the
+hits hold Shock on a boss 90% of the time or more, and `autoplan.py` keeps them in the boss numbers.
+- For a build that holds Shock but lacks the passive, `POE2_LASTING` makes `stack_plan.py` measure a change that takes it with Exposure up.
+- Only Shock is measured: Chill and Ignite would hold it too, but nothing says how long a build keeps those on a boss. A build that only
+  holds Shock once it has the passive gets no Exposure in the row that offers it (the row reads low).
+- Path of Building's option is a plain 30% Exposure, raised by the build's Exposure Effect.
+- Tested: unit cases; a full run on a build with the passive (all three Exposures counted, +5% boss DPS); taking the passive on the same
+  build without it reads the same final DPS; the known answers of `test_shock.json`. Not tested: a build whose Shock comes and goes
+  end to end, another source of Exposure than Exposing Cry, a refresh after dropping the passive, the Windows window.
 
 ## Mapping score (27 Dec 2026)
 `analysis/scripts/mapping.py` works out `detail.mapping` inside `assemble.py`, from what the run already measured (no extra Path of

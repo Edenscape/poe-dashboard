@@ -106,6 +106,14 @@ def prices(name, D):
         return out
     except Exception: return kit
 
+def lasting(rows, shock, up):
+    '''the Exposure rows a passive keeps from running out while the boss is Shocked, now counted as up; shock: the Shock row, up: how much of a fight it holds'''
+    out = [r for r in rows if r.get('lasting') and r['state'] == 'sometimes' and not r.get('off_by_player')] if shock.get('state') == 'on' and up >= .9 else []
+    for r in out:
+        r.update(value=True, state='on', why='%s applies Exposure, and with %s it does not run out while the boss is Shocked, which your hits keep up about %d%% of the time' % ((r.get('by') or ['Your build'])[0], r['lasting'], round(up * 100)))
+        r['by'] = list(dict.fromkeys((r.get('by') or []) + [r['lasting']]))
+    return out
+
 def main():
     global RUN, AUTO
     if A.request:
@@ -215,7 +223,16 @@ def main():
             had = json.loads(cfg).get('conditionEnemyShocked')
             if not had: row['assumed'] = True
             rows.sort(key=lambda r: r['state'] != 'on'); count(rows, 'conditionEnemyShocked', True); cfg = open(cf, encoding='utf-8').read()
-            if not had: q = prep(group, src, 'check with Shock'); cond['added'].append('conditionEnemyShocked')
+            new_ = [] if had else ['conditionEnemyShocked']
+            # Exposure that does not expire on a boss with an elemental ailment (Aspect of the Sisters): the Shock above holds it, so it counts as well
+            for r in lasting(rows, row, up):
+                if not json.loads(cfg).get(r['var']): new_.append(r['var']); r['assumed'] = True
+            if any(r.get('lasting') and r['state'] == 'on' for r in rows):
+                rows.sort(key=lambda r: r['state'] != 'on')
+                for r in rows:
+                    if r.get('lasting') and r['state'] == 'on': count(rows, r['var'], True)
+                cfg = open(cf, encoding='utf-8').read()
+            if new_: q = prep(group, src, 'check with Shock'); cond['added'] += new_
     ch, sect, slots = {'sections': ['all'], 'full': True}, 'all', []
     if R.get('mode') == 'smart' and pc and prev.get('plan'):
         ks = json.dumps(sorted([k, v] for k, v in json.loads(cfg).items()), separators=(',', ':'), ensure_ascii=False)

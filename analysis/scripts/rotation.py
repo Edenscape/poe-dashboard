@@ -135,12 +135,14 @@ def build(x, main, cond, G, ask=None):
     if mo.get('Speed'): mrow['per_s'] = round(float(mo['Speed']), 2)
     out['order'].append(mrow)
     # ---- how often each one is up
+    shock = next((c.get('up') for c in live if c['var'] == 'conditionEnemyShocked' and c['state'] == 'on'), None)
     for c in live:
         v = c['var']; u = {'var': v, 'label': lab(c), 'by': c.get('by') or []}
         g, r, d, cd = seen.get(v) or (None, None, None, None)
         if c['state'] == 'auto': u.update(pct=100, basis='measured', how='Path of Building counts it from your build, whatever you press')
         elif r == 'always' and c['state'] == 'on': u.update(pct=100, basis='measured', how='It reserves Spirit, so it is on all the time')
         elif v == 'conditionEnemyShocked' and c.get('up') is not None: u.update(pct=round(c['up'] * 100), basis='measured', how='Each hit\u2019s chance to Shock a boss and how long it lasts, hitting half of the time')
+        elif c.get('lasting') and c['state'] == 'on': u.update(basis='estimate', how='%s stops it running out while the boss is Shocked, so once is enough' % c['lasting'], **({'pct': round(min(1, shock) * 100)} if shock else {}))
         elif r == 'banner': u.update(basis='timing', how='A banner lasts %s seconds once placed. You need full Glory first, and a boss fills it half as fast' % secs(d) if d else 'You need full Glory to place it')
         elif r in ('warcry', 'debuff', 'ready', 'totem') and d and cd:
             u.update(pct=min(100, round(d / cd * 100)), basis='estimate', how='%s puts it up for %s seconds and is ready every %s' % (g['act'][0], secs(d), secs(cd)))
