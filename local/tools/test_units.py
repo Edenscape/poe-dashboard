@@ -16,16 +16,14 @@ def fn(script, name, env=None):
     node = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == name)
     g = dict(re=re, html=html, json=json, os=os); g.update(env or {}); exec(compile(ast.Module([node], []), script, 'exec'), g); return g[name]
 
-# ---- locked passives the player marked as theirs (treepath.own): in with what opens them, without the way in that was refunded
+# ---- passives the player marked on the tree (treepath.mark): in or out of the code, in the weapon set they were marked for
 sys.path.insert(0, S); import treepath
-# 1 start - 2 - 3 - 4 (opener A); 2 - 5 - 6 - 7 (opener B); 9 is locked by 4 and 7 and touches both, 8 is in weapon set 1
-HT = {'1': {'classesStart': ['X'], 'connections': [2]}, '2': {'connections': [3, 5]}, '3': {'connections': [4]}, '4': {'name': 'A', 'connections': [9]}, '5': {'connections': [6]}, '6': {'connections': [7]}, '7': {'name': 'B', 'connections': [9]},
-      '8': {'connections': [2]}, '9': {'name': 'Locked', 'unlockConstraint': {'nodes': [4, 7]}}}
-HX = '<Spec classId="1" nodes="2,3,4,8"><WeaponSet1 nodes="8"/></Spec>'
-hx, hn = treepath.own(HX, treepath.Tree(HT), [9])
-must(sorted(hn) == [7, 9] and 'nodes="2,3,4,8,9,7"' in hx and '<WeaponSet1 nodes="8"/>' in hx, 'a locked passive marked as yours goes in with its other opener, and the way in stays out')
-must(treepath.own(hx, treepath.Tree(HT), [9]) == (hx, []), 'a code that has the locked passive is left alone')
-must(treepath.own(HX, treepath.Tree(HT), []) == (HX, []) and treepath.own(HX, treepath.Tree(HT), [3, 77]) == (HX, []), 'nothing marked, or something that is not locked, changes nothing')
+HT = {str(i): {'name': 'N%d' % i, 'connections': []} for i in range(1, 12)}
+HX = '<Spec classId="1" nodes="2,3,4,8"><WeaponSet1 nodes="8"/><Sockets><Socket itemId="5" nodeId="3"/></Sockets></Spec>'
+hx, hd = treepath.mark(HX, treepath.Tree(HT), {'have': {'9': 0, '7': 2, '8': 0}, 'gone': [3]})
+must('nodes="2,4,9,7,8"' in hx and '<WeaponSet1 nodes=""/>' in hx and '<WeaponSet2 nodes="7"/>' in hx and '<Socket ' not in hx, 'marked passives go in and out of the code: main tree, a weapon set, a move between them, and a jewel leaves with its socket')
+must(hd == {'add': [9, 7, 8], 'drop': {3: 0, 8: 1}}, 'what the marks changed is told, with the weapon set each one had')
+must(treepath.mark(hx, treepath.Tree(HT), {'have': {'9': 0, '7': 2}, 'gone': [3]}) == (hx, {'add': [], 'drop': {}}) and treepath.mark(HX, treepath.Tree(HT), {'have': {'77': 0}, 'gone': [5]})[0] == HX, 'marks the code agrees with, or on passives that do not exist, change nothing')
 
 # ---- Exposure that does not run out on a Shocked boss (Aspect of the Sisters): counted only when the hits keep it Shocked and something applies Exposure
 LF = fn('ahead.py', 'lasting'); ex_ = lambda **k: dict({'var': 'conditionEnemyFireExposure', 'state': 'sometimes', 'by': ['Exposing Cry'], 'lasting': 'Aspect of the Sisters'}, **k); on_ = {'state': 'on'}

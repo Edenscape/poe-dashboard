@@ -130,14 +130,21 @@ def main():
     put = lambda n, t: (open(os.path.join(D, n), 'w', encoding='utf-8', newline='').write(t), os.path.join(D, n))[1]
     code = put('code.txt', R['code'].strip()); prev = R.get('previous') or {}
     pc = put('prev.txt', prev['code_analysed'].strip()) if prev.get('code_analysed') else None
-    # locked passives the player marked as theirs (tree_have), which the code does not hold: measured as taken. The result keeps the code as pasted.
-    from treepath import Tree, own
-    def mine(c, ids):
-        x, new = own(dec(c), e['tree'], ids); return (base64.b64encode(zlib.compress(x.encode('utf-8'))).decode().replace('+', '-').replace('/', '_'), new) if new else (c, new)
-    if R.get('tree_have'):
-        c_, new = mine(R['code'].strip(), R['tree_have'])
-        if new: save(code_raw=put('code_raw.txt', R['code'].strip()), tree_have={'ids': R['tree_have'], 'nodes': new, 'names': [n for n in dict.fromkeys(T_.n[i].get('name') for T_ in [Tree(e['tree'])] for i in new if T_.n[i].get('isNotable'))]}); code = put('code.txt', c_)
-    if pc and prev.get('tree_have'): pc = put('prev.txt', mine(prev['code_analysed'].strip(), prev['tree_have'])[0])
+    # passives the player marked on the tree as taken or not taken (tree_marks), for a code that differs from the game: measured that way.
+    # They belong to the code they were made on. The result keeps the code as pasted.
+    from treepath import Tree, mark
+    def fnv0(s):
+        h = 0x811c9dc5; b = s.encode('utf-16-le')
+        for i in range(0, len(b), 2): h ^= b[i] | (b[i + 1] << 8); h = (h * 16777619) & 0xffffffff
+        return '%08x' % h
+    def marked(c, m):
+        x, did = mark(dec(c), e['tree'], m); return (base64.b64encode(zlib.compress(x.encode('utf-8'))).decode().replace('+', '-').replace('/', '_') if did['add'] or did['drop'] else c), did
+    obj = lambda v: (json.loads(v) if isinstance(v, str) and v else v) or {}   # saved as text
+    TM = obj(R.get('tree_marks'))
+    if TM and TM.get('code') == fnv0(R['code']):
+        c_, did = marked(R['code'].strip(), TM); T_ = Tree(e['tree']); nm_ = lambda L: list(dict.fromkeys(T_.n[i].get('name') for i in L if i in T_.n and (T_.n[i].get('isNotable') or T_.n[i].get('isKeystone'))))
+        if c_ != R['code'].strip(): save(code_raw=put('code_raw.txt', R['code'].strip()), tree_marks={'have': TM.get('have') or {}, 'gone': TM.get('gone') or [], **did, 'names': nm_(did['add']), 'names_off': nm_(i for i in did['drop'] if i not in did['add'])}); code = put('code.txt', c_)
+    if pc and prev.get('tree_marks'): pc = put('prev.txt', marked(prev['code_analysed'].strip(), obj(prev['tree_marks']))[0])
     cfg = R.get('config_json') or '{}'; cf = put('config.json', cfg); off = ','.join(R.get('buffs_off') or [])
     P, T = e['poe2'], e['tree']; py = os.path.join(os.path.dirname(P), 'python.exe' if os.name == 'nt' else 'python')
     save(stage='Checking the build'); progress('Checking the build', 1)

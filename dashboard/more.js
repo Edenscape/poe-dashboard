@@ -1187,7 +1187,7 @@ if (o.tree !== n.tree) add('passives', 'passive tree changed');
 if (o.level !== n.level) add('passives', 'level ' + o.level + ' to ' + n.level);
 if (o.gems !== n.gems) add('skills', 'gems or supports changed');
 if (M.buffs_changed) add('skills', 'Spirit buffs switched on or off');
-if (M.have_changed) add('passives', 'passives you marked as yours changed');
+if (M.have_changed) add('passives', 'passives you marked on the tree');
 if (M.config_changed) add('bosses', 'config settings changed');
 const ra = secAges(M).risks;
 if (out.sections.length && ra && Date.now() - Date.parse(ra) > 7 * 86400000) add('risks', 'risks last checked ' + ageText(ra));
@@ -1390,21 +1390,66 @@ function tmRad(n, k) {
 const s = TM_SZ[n.kind] || TM_SZ.Normal;
 return Math.max(s[1], Math.min(s[2], s[0] * k));
 }
-/* On a locked passive's card: "I have this in game", for a build code that lacks it. Saved with the character. */
+/* On a passive's card: "I have this" or "I don't have this", for a build code that differs from the game (tree.js, marks). */
+const MARK_SET = (n) => (/^set[123]$/.test(TM.show) && !n.asc && n.kind !== 'Keystone' && n.kind !== 'Socket' && !lockNeeds(n.id) ? Number(TM.show.slice(3)) : 0);
+/* { on: true, ids } to take it with the way to it, { on: false, ids } to take it off with what hangs off it, or null when nothing leads there */
+function markPlan(rows, id, set) {
+const by = new Map(rows.map((r) => [Number(r.id), r])), r = by.get(id); if (!r || !window.treeGraph || /start$/.test(r.kind)) return null;
+const asc = Number(r.asc) === 1, mine = rows.filter((x) => (Number(x.asc) === 1) === asc), T = window.treeGraph(rows); let adj = T.adj, start = T.start;
+if (asc) {
+adj = new Map(); const link = (a, b) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b); };
+mine.forEach((x) => String(x.links == null ? '' : x.links).split(',').forEach((s) => { const b = by.get(Number(s)); if (s && b && Number(b.asc) === 1) { link(Number(x.id), Number(s)); link(Number(s), Number(x.id)); } }));
+start = Number((mine.find((x) => x.kind === 'Ascendancy start') || {}).id);
+}
+const all = new Set(rows.filter((x) => x.taken).map((x) => Number(x.id))), of = (n) => new Set(mine.filter((x) => x.taken === 'core' || (n && x.taken === 'set' + n)).map((x) => Number(x.id)));
+if (r.taken) {
+const reach = (n, no) => { const have = of(n), seen = new Set([start]), q = [start]; if (no) { have.delete(no); } const has = (i) => i !== no && (have.has(i) || (asc ? false : all.has(i) && Number(by.get(i).asc) === 1)); for (const i of q) (adj.get(i) || []).forEach((m) => { if (have.has(m) && !seen.has(m) && lockOpen(m, has)) { seen.add(m); q.push(m); } }); return seen; };
+const ids = new Set([id]);
+[0, 1, 2, 3].forEach((n) => { const a = reach(n), b = reach(n, id); a.forEach((i) => { if (i !== start && !b.has(i) && by.get(i).taken === (n ? 'set' + n : 'core')) ids.add(i); }); });
+return { on: false, ids: Array.from(ids) };
+}
+const have = of(set); if (asc) have.add(start);
+const ok = (n) => { const x = by.get(n); return x && (!x.taken || have.has(n)) && !/start$/.test(x.kind); }, has = (i) => have.has(i) || all.has(i);
+if (!lockOpen(id, has)) { const p = lockPlan(adj, of(0), id, ok, new Set(rows.filter((x) => x.taken && Number(x.asc) === 1).map((x) => Number(x.id)))); return p ? { on: true, ids: p.keep } : null; }
+const prev = new Map(), q = Array.from(have); q.forEach((i) => prev.set(i, null));
+for (let k = 0; k < q.length && !prev.has(id); k++) (adj.get(q[k]) || []).forEach((n) => { if (!prev.has(n) && ok(n) && lockOpen(n, has)) { prev.set(n, q[k]); q.push(n); } });
+if (!prev.has(id)) return null;
+const ids = []; for (let c = id; c != null && !have.has(c); c = prev.get(c)) ids.push(c);
+return { on: true, ids };
+}
+async function markSave(m) {
+const doc = charDoc(), M = metaRow(), none = !Object.keys(m.have).length && !m.gone.length;
+await writeCharDoc(M, { tree_marks: none ? '' : JSON.stringify({ code: fnv(String(doc.code || '')), have: m.have, gone: m.gone }) });   /* as text: a write merges objects, and a mark taken back would stay */
+dash.refresh(M.id === 'main' ? 'maindoc' : 'uploads');
+}
 function tmHave(tip, n) {
-const doc = typeof charDoc === 'function' ? charDoc() : null, rows = rowsOf('c_treemap') || [], had = haveIds(doc), on = had.indexOf(Number(n.id)) >= 0;
-if (!doc || !rows.length || (!on && (rows.find((r) => Number(r.id) === Number(n.id)) || {}).taken)) return;
-const p = on ? null : haveWay(rows, Number(n.id)); if (!on && !p) return;
-const by = new Map(rows.map((r) => [Number(r.id), r])), box = make('div', 'tm-have'), b = make('button', 'nj-btn', on ? 'Undo' : 'I have this in game'), say = make('p', 'pg-note');
-say.textContent = on ? 'You marked this as yours. It counts as taken, with what opens it.' : 'Not in your build code? This also counts ' + lockNames(p.keep.filter((i) => i !== Number(n.id)), by) + ' as taken.';
+const doc = typeof charDoc === 'function' ? charDoc() : null, rows = rowsOf('c_treemap') || [], M = metaRow(); if (!doc || !doc.code || !M || !rows.some((r) => r.taken)) return;
+const box = make('div', 'tm-have'), say = make('p', 'pg-note');
+if (M.code_changed) { say.textContent = 'Your new build code is not on the map yet. Press Analyse first.'; box.append(say); tip.append(box); return; }
+let set = MARK_SET(n), p = markPlan(rows, Number(n.id), set); if (/start$/.test(n.kind)) return;
+if (!p && !n.asc && n.kind !== 'Keystone' && n.kind !== 'Socket' && !lockNeeds(n.id)) [1, 2, 3].forEach((s) => { const q = markPlan(rows, Number(n.id), s); if (q && (!p || q.ids.length < p.ids.length)) { p = q; set = s; } });   /* only a weapon set's passives lead there */
+if (!p) { say.textContent = 'None of your passives leads here yet, so it cannot be marked as taken.'; box.append(say); tip.append(box); return; }
+const by = new Map(rows.map((r) => [Number(r.id), r])), rest = p.ids.filter((i) => i !== Number(n.id)), b = make('button', 'nj-btn', p.on ? 'I have this' + (set ? ' in weapon set ' + set : ' in game') : 'I don\u2019t have this');
+say.textContent = !rest.length ? '' : p.on ? 'Also counts ' + lockNames(rest, by) + ' as taken.' : rest.length > 6 ? 'Also takes off the ' + rest.length + ' passives that hang off it. If you go another way in game, mark that way first.' : 'Also takes off ' + lockNames(rest, by) + ', which hang' + (rest.length === 1 ? 's' : '') + ' off it.';
 b.type = 'button';
 b.addEventListener('click', async () => {
 b.disabled = true;
-try { await writeCharDoc(metaRow(), { tree_have: on ? had.filter((i) => i !== Number(n.id)) : had.concat(Number(n.id)).sort((x, y) => x - y) }); dash.refresh(metaRow().id === 'main' ? 'maindoc' : 'uploads'); say.textContent = on ? 'Taken off. Press Analyse to measure your build without it.' : 'Marked. Press Analyse to count it in your numbers.'; }
+const old = marksOf(charDoc()), m = { have: Object.assign({}, old.have), gone: old.gone.slice() }, place = p.on && set ? 'set' + set : 'core';
+p.ids.forEach((i) => { const was = by.get(i).was; delete m.have[i]; m.gone = m.gone.filter((x) => x !== i); if (p.on ? was !== place : was) { if (p.on) m.have[i] = set; else m.gone.push(i); } });
+try { await markSave(m); toast((p.on ? 'Marked as taken: ' : 'Marked as not taken: ') + n.name + (rest.length ? ' and ' + rest.length + ' more' : ''), { label: 'Undo', run: () => markSave(old).catch((e) => toast('Not saved: ' + savedErr(e))) }); }
 catch (e) { say.textContent = 'Not saved: ' + savedErr(e); b.disabled = false; }
 });
-box.append(say, b); tip.append(box);
+if (say.textContent) box.append(say); box.append(b); tip.append(box);
 }
+/* under the map's buttons: how the marked tree differs from the code */
+window.tmMarks = (el, rows) => {
+const a = rows.filter((r) => r.taken && r.taken !== r.was), d = rows.filter((r) => r.was && !r.taken); if (!a.length && !d.length) return;
+const pool = (k) => { const c = { core: 0, set1: 0, set2: 0, set3: 0 }; rows.forEach((r) => { if (Number(r.asc) !== 1 && c[r[k]] != null) c[r[k]] += 1; }); return c.core + Math.max(c.set1, c.set2, c.set3); }, n = pool('taken') - pool('was');
+const w = make('div', 'tm-marks'), b = make('button', 'nj-btn', 'Clear marks'); b.type = 'button';
+w.append(make('p', 'tm-say', 'You marked ' + [a.length ? a.length + ' as taken' : '', d.length ? d.length + ' as not taken' : ''].filter(Boolean).join(' and ') + '. ' + (n > 0 ? 'That is ' + n + ' point' + (n === 1 ? '' : 's') + ' more than your build code: if you refunded others to pay for them, mark those too.' : n < 0 ? 'That is ' + -n + ' point' + (n === -1 ? '' : 's') + ' fewer than your build code.' : 'The points match your build code.')), b);
+b.addEventListener('click', async () => { const old = marksOf(charDoc()); b.disabled = true; try { await markSave(NO_MARKS); toast('Marks cleared.', { label: 'Undo', run: () => markSave(old).catch((e) => toast('Not saved: ' + savedErr(e))) }); } catch (e) { b.disabled = false; toast('Not saved: ' + savedErr(e)); } });
+el.append(w);
+};
 function tmSetName(t) { return t ? TM_SET[t] : 'Not taken'; }
 
 /** The scroll wheel zooms a tree map towards the mouse, anywhere over it, buttons and all. Shared with the Genesis tree in strats.js.
@@ -1488,7 +1533,7 @@ if (dock) { const x = make('button', 'tm-x', '\u00d7'); x.type = 'button'; x.set
 tip.append(h);
 String(n.effect).split(' / ').filter(Boolean).forEach((l) => tip.append(make('div', 'tm-tl', l)));
 if (lockNeeds(n.id) && !n.asc) { const by = new Map((rowsOf('c_treemap') || []).map((r) => [Number(r.id), r])); tip.append(make('div', 'tm-tl tm-lock', (n.taken ? 'Opened by ' : 'Locked until you have ') + lockNeeds(n.id).map((i) => (by.get(i) || {}).name || (i === 5571 ? 'The Unseen Path (Oracle)' : 'another passive')).join(', '))); }
-if (dock && lockNeeds(n.id) && !n.asc && TM.plan !== 'try') tmHave(tip, n);
+if (dock && TM.plan !== 'try') tmHave(tip, n);
 const lt = TM.plan === 'try' && !n.asc && window.liveNodeText ? window.liveNodeText(n.id, n.taken) : '';
 if (lt) tip.append(make('div', 'tm-tl tm-live', lt));
 }

@@ -127,6 +127,15 @@ function lvStart(rows) {
   by.forEach((r, id) => { if (r.taken === 'core') G.core.add(id); else if (r.taken) G.sets.set(id, String(r.taken)); });
   lvStart.c = G; return G;
 }
+window.treeGraph = lvStart;
+// passives marked on the tree since the analysis: what they do to its figures, from what each was measured at on its own
+function lvMarks(L, rows) {
+  if (!L || !rows) return [1, 1, 1];
+  if (lvMarks.rows === rows && lvMarks.L === L) return lvMarks.r;
+  const S = lvEmpty(); rows.forEach((r) => { if (Number(r.asc) === 1) return; if (r.taken && !r.an) S.add.add(Number(r.id)); else if (r.an && !r.taken) S.drop.add(Number(r.id)); });
+  let r = [1, 1, 1]; if (S.add.size || S.drop.size) { const c = lvStart.c; r = lvEval(L, S, rows.map((x) => Object.assign({}, x, { taken: x.an }))).r; lvStart.c = c; }
+  lvMarks.rows = rows; lvMarks.L = L; lvMarks.r = r; return r;
+}
 function lvReach(G, have) {
   const seen = new Set([G.start]), q = [G.start];
   for (let i = 0; i < q.length; i++) (G.adj.get(q[i]) || []).forEach((n) => { if (have.has(n) && !seen.has(n) && lockOpen(n, (i) => have.has(i) || G.asc.has(i))) { seen.add(n); q.push(n); } });
@@ -214,7 +223,7 @@ function lvNow(L) {
   // the figures everything is compared with: the analysis, your config, and the upgrades you ticked off
   const s = scenarioOf(rowsOf('uploads') || [], rowsOf('maindoc') || [], cfgPending()), on = s.mode === 'exact' || s.mode === 'estimate', w = s.was, z = s.now;
   const b = { dps: (on && z.boss != null ? z.boss : w.boss) || L.base.dps, ehp: (on && z.boss_ehp != null ? z.boss_ehp : w.boss_ehp) || L.base.ehp, phys: (on && z.phys != null ? z.phys : w.phys) || L.base.phys, sheet: on ? z.sheet : w.sheet };
-  const R = lvEval(L, lvReal(L), lvRows()).r;
+  const R = lvMul(lvEval(L, lvReal(L), lvRows()).r, lvMarks(L, lvRows()));
   return { dps: b.dps * R[0], ehp: b.ehp * R[1], phys: b.phys * R[2], sheet: b.sheet == null ? null : b.sheet * R[0], R };
 }
 function lvNames(L, S, base) {
@@ -468,10 +477,11 @@ dash.calc('c_live', {
       const rest = (S) => { const P = lvClone(S); (ups || []).slice().sort((a, b) => a.rank - b.rank).forEach((d) => { if ((d.cost === 'Points' || d.cost === 'Gear') && L.ups[d.rank] && !Array.from(S.ups).some((r) => L.ups[r].slot && L.ups[r].slot === L.ups[d.rank].slot)) lvUp(L, P, String(d.rank), true); }); return lvEval(L, P, rows).r[0]; };
       t = Math.max(1, t * rest(real) / rest(S0) * lvEval(L, S0, rows).r[0] / x[0]);
     }
+    const mk = L ? lvMarks(L, lvRows()) : [1, 1, 1]; [0, 1].forEach((i) => { x[i] *= mk[i]; });
     const bd = f('boss') * x[0], n = (v, q) => (v == null ? null : Math.round(v * q));
     const now = n(l0.dps_map, bd), plan = Math.round(l0.dps_map * bd * t);
     return [{ dps: now, boss: n(l0.dps_boss, bd), sheet: n(R.sheet_dps, f('sheet') * x[0]), top: plan, top_vs: Math.round((t - 1) * 1000) / 10, ehp: n(R.ehp, f('boss_ehp') * x[1]),
-      was_dps: Math.round(l0.dps_map), was_top: Math.round(top.dps_map), was_ehp: R.ehp == null ? null : Math.round(R.ehp), was_sheet: R.sheet_dps == null ? null : Math.round(R.sheet_dps), mode: s.mode === 'estimate' || (real && real.ups.size > 1) ? 'estimate' : s.mode, ticked: real ? real.ups.size : 0 }];
+      was_dps: Math.round(l0.dps_map), was_top: Math.round(top.dps_map), was_ehp: R.ehp == null ? null : Math.round(R.ehp), was_sheet: R.sheet_dps == null ? null : Math.round(R.sheet_dps), mode: s.mode === 'estimate' || mk[0] !== 1 || mk[1] !== 1 || (real && real.ups.size > 1) ? 'estimate' : s.mode, ticked: real ? real.ups.size : 0 }];
   }
 });
 // under a headline card: what the analysis had, only while your config moves it
@@ -1334,7 +1344,7 @@ function staleText() {
   const why = [], bud = savedBudget(), was = M && M.budget_built > 0 ? M.budget_built : 0;
   if (M && M.code_changed) why.push('your build code changed after it');
   if (M && (M.config_changed || M.buffs_changed)) why.push('your settings changed after it');
-  if (M && M.have_changed) why.push('you marked passives as yours after it');
+  if (M && M.have_changed) why.push('you marked passives on the tree after it');
   if (M && !M.basic && adviceOld(M.analysed_at)) why.push('the way upgrades are chosen improved on ' + new Date(ADVICE.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' (' + ADVICE.what + ')');
   if (M && !M.basic && bud && was && Math.abs(bud / was - 1) > 0.2) why.push('it was made for ' + fmtDiv(was) + ' div and you now have ' + fmtDiv(bud));
   if (h > STALE_HOURS) why.push('it is ' + ageText(r[0].snapshot_at).replace(' ago', '') + ' old');

@@ -53,7 +53,7 @@ function compareBuilds(o, n, M) {
   if (o.level !== n.level) add('passives', 'level ' + o.level + ' to ' + n.level);
   if (o.gems !== n.gems) add('skills', 'gems or supports changed');
   if (M.buffs_changed) add('skills', 'Spirit buffs switched on or off');
-  if (M.have_changed) add('passives', 'passives you marked as yours changed');
+  if (M.have_changed) add('passives', 'passives you marked on the tree');
   if (M.config_changed) add('bosses', 'config settings changed');
   const ra = secAges(M).risks;
   if (out.sections.length && ra && Date.now() - Date.parse(ra) > 7 * 86400000) add('risks', 'risks last checked ' + ageText(ra));

@@ -12,7 +12,7 @@ Tree(tree.json)   .path(have, to)      shortest way from the passives taken, nev
                   .reach(alloc, start) what the class start reaches in the game
                   .hidden(alloc)       passives the game allows that Path of Building drops when it loads the build
 readable(line, skill text): a tree line Path of Building cannot read, as the line that does the same for this skill, or None.
-own(xml, tree, ids): the build with the locked passives the player says they have, and what opens them, for a code that lacks them.
+mark(xml, tree, marks): the build with the passives the player marked on the dashboard as taken or not taken.
 fill(xml, tree, group): the build with the stats of both kinds put back as custom modifiers, so they are measured."""
 import collections, glob, html, itertools, json, os, re
 
@@ -115,19 +115,27 @@ def lines_for(stats, text):
         for l in str(s).split('\n'):
             r = readable(l, text); out += [l] if r is None else [r] if r else []
     return out
-def own(x, tree, ids):
-    """(the build, the passives put into it). ids: locked passives the player marked as theirs on the tree (the character's tree_have).
-    Each goes in with what opens it and the way that is left after the refund; one that is in the code already changes nothing."""
-    t = tree if isinstance(tree, Tree) else Tree(tree); m = re.search(r'(<Spec [^>]*? nodes=")([^"]*)(")', x); new = []
-    if not m: return x, new
-    num = lambda s: [int(i) for i in s.split(',') if i.strip().isdigit()]; al = num(m.group(2)); sets = {i for s in re.findall(r'<WeaponSet\d[^>]*? nodes="([^"]*)"', x) for i in num(s)}
-    for i in sorted({int(v) for v in ids or [] if str(v).isdigit()}):
-        if i in al or i not in t.lock or t.n[i].get('ascendancyName'): continue
-        u = t.unlock(set(al) - sets, i); add = [k for k in (u or {}).get('keep') or [] if k not in al or k in sets]
-        al += [k for k in add if k not in al]; sets -= set(add); new += add
-    if not new: return x, new
-    x = x[:m.start(2)] + ','.join(map(str, al)) + x[m.end(2):]   # a passive a weapon set had moves to the main tree
-    return re.sub(r'(<WeaponSet\d[^>]*? nodes=")([^"]*)(")', lambda w: w[1] + ','.join(str(i) for i in num(w[2]) if i not in new) + w[3], x), new
+def mark(x, tree, marks):
+    """(the build with the passives the player marked on the dashboard's tree, {"add": [ids], "drop": {id: weapon set, 0 for all}}).
+    marks: {"have": {id: weapon set or 0}, "gone": [ids]}. The page works out the way to each, so every id is written out here."""
+    t = tree if isinstance(tree, Tree) else Tree(tree); m = re.search(r'(<Spec [^>]*? nodes=")([^"]*)(")', x); did = {'add': [], 'drop': {}}
+    if not m or not marks: return x, did
+    num = lambda s: [int(i) for i in str(s).split(',') if i.strip().isdigit()]; al = num(m.group(2)); W = {int(n): num(s) for n, s in re.findall(r'<WeaponSet(\d)[^>]*? nodes="([^"]*)"', x)}
+    at = lambda i: next((n for n, L in W.items() if i in L), 0) if i in al else None
+    have = {int(k): int(v or 0) for k, v in (marks.get('have') or {}).items() if str(k).isdigit() and int(k) in t.n}
+    for i in [int(i) for i in marks.get('gone') or []] + list(have):
+        was = at(i)
+        if i in have and was == have[i] or i not in have and was is None: continue
+        if was is not None: did['drop'][i] = was; al.remove(i); W = {n: [k for k in L if k != i] for n, L in W.items()}
+        if i in have:
+            did['add'].append(i); al.append(i)
+            if have[i]: W.setdefault(have[i], []).append(i)
+    if not did['add'] and not did['drop']: return x, did
+    x = x[:m.start(2)] + ','.join(map(str, al)) + x[m.end(2):]
+    for n, L in W.items():
+        s = ','.join(map(str, L)); x, k = re.subn(r'(<WeaponSet%d[^>]*? nodes=")[^"]*(")' % n, lambda w: w[1] + s + w[2], x)
+        if not k and L: x = re.sub(r'(<Spec [^>]*?)(/?)>', lambda w: w[1] + '><WeaponSet%d nodes="%s"/>' % (n, s) + ('</Spec>' if w[2] else ''), x, count=1)
+    return re.sub(r'<Socket [^>]*nodeId="(\d+)"[^>]*/>', lambda w: '' if int(w[1]) in did['drop'] and int(w[1]) not in have else w[0], x), did   # a jewel goes with its socket
 def main_skill(x, group):
     G = re.findall(r'<Skill [^>]*>.*?</Skill>', x, re.S)
     g = G[int(group) - 1] if str(group or '').isdigit() and 0 < int(group) <= len(G) else ''

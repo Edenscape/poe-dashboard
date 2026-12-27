@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after Exposure that does not run out.
+Last updated: 27 Dec 2026, after marking any passive by hand.
 
 ## Released
 - Latest version tag: **2026.12.27.2** (on GitHub since 27 Dec 2026).
@@ -83,18 +83,24 @@ sits above the bottom bar and stops short of the Ask button (`page.css`, `html.n
   one Undo; the toast leaving by itself; the unit checks and the page checks (`files,pages`). Not tested: a failed save, a
   non-ivory accent, the Windows window. `main.js` has 13.9 KB left as stored by `build.py`.
 
-## Locked passives marked as yours (27 Dec 2026)
-"I have this in game" on a locked passive's card on the tree saves its id in the character's `tree_have`. For a build code that lacks it.
-- Page: `haveIds`, `haveWay`, `haveRows`, `haveUp` in `src/tree.js`; the button is `tmHave` in `src/treemap.js`. It lights up with what opens
-  it, rows that offer any of them leave the lists and the plans, and the analysis reads as out of date until the next one.
-- Analysis: `treepath.own` puts them into the code before anything is measured (`ahead.py`); the result keeps the code as pasted
-  (`code_raw`), with `analysis.tree_have` and `detail.tree_have_nodes`, which the page takes off again when the mark goes.
-- A code that has the passive already is left alone. What the player refunded to pay for it is not known, and the findings say so.
+## Passives marked by hand (27 Dec 2026)
+Any passive's card on the tree (Current) has "I have this" or "I don't have this", for a build code that differs from the game.
+- Saved on the character as `tree_marks`, text of `{code, have: {id: weapon set, 0 for all}, gone: [ids]}`. It is text because a write
+  merges objects. The marks only count for the code whose hash they carry, so a new code starts clean.
+- Page: `marksOf`, `treePlaces`, `haveUp` in `src/tree.js` (each map row has `taken`, `was` in the code, `an` as analysed); `markPlan`,
+  `markSave`, `tmHave`, `tmMarks` in `src/treemap.js`; `lvMarks` in `dashboard/live.js` moves the headline figures at once, from what each
+  passive was measured at alone. That estimate is low for passives that help each other: only the next analysis is exact.
+- Analysis: `treepath.mark` changes the code before anything is measured (`ahead.py`); the result keeps the code as pasted, with
+  `analysis.tree_marks` and `detail.tree_marked` (what they changed, so the page can take it back).
 - `unlock` / `lockPlan`: an opener that is taken already can be the way in, so no second path is charged (it was 5 points where 3 do).
-- Not done: the basic check in the page does not count marked passives.
-- Tested: unit cases; a full run of the app's analysis on a build with the mark; the button, reload and Undo on a PC (1536 by 730,
-  Details) and a phone (Simple), before and after that analysis; the page checks (`files,pages`). Not tested: a locked passive other
-  than Aspect of the Sisters, a smart refresh after a mark, the Windows window. Released with the next version.
+- Not done: the basic check in the page does not count marks; an attribute passive marked as taken has no attribute chosen; the points
+  line does not say when the marks go over the points a level allows.
+- Known: the headline does not move when a passive Path of Building drops (Aspect of the Sisters and what it opens) is marked as not taken
+  after an analysis that counted it: nothing was measured for losing it.
+- Tested: on a PC (1536 by 730, Details) and a phone (Simple): locked, core, weapon set and ascendancy passives, chains, Undo, Clear
+  marks, before and after an analysis; the page's tree and `treepath.mark` agree each time; a plan for every taken passive and about
+  150 others; a full analysis with marks both ways; unit cases; the page checks (`files,pages`). Not tested: a blank tree, a smart
+  refresh after a mark, the Windows window.
 
 ## Exposure that does not run out (27 Dec 2026)
 Aspect of the Sisters: `conditions.py` marks the Exposure rows `lasting`; `ahead.py` (`lasting`) turns them on once `shocked.py` says the

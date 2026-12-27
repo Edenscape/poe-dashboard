@@ -205,13 +205,11 @@ const ADAPT = {
   treemap: (u, base) => {
     // base = { tree: the passive tree map, asc: every ascendancy's nodes }. The main tree is shared by every class;
     // the ascendancy part is swapped for the one named in this character's build.
-    const was = new Set((u.analysis.detail.tree_have_nodes || []).map(Number)), set = new Set((u.analysis.detail.tree_nodes || []).map(Number).filter((i) => !was.has(i)));
-    const ws = u.analysis.detail.tree_sets || {}, inSet = new Map();
-    ['set1', 'set2', 'set3'].forEach((k) => (ws[k] || []).forEach((n) => inSet.set(Number(n), k)));
+    const P = treePlaces(u);
     const want = String(u.asc || '').toLowerCase();
     const mine = (base.asc || []).filter((r) => String(r.ascendancy || '').toLowerCase() === want);
     const tree = base.tree.filter((r) => !(mine.length && Number(r.asc) === 1));
-    return haveRows(tree.concat(mine).map((r) => Object.assign({}, r, { taken: set.has(Number(r.id)) ? (inSet.get(Number(r.id)) || 'core') : '' })), haveIds(u));
+    return tree.concat(mine).map((r) => { const n = Number(r.id); return Object.assign({}, r, { taken: P.now.get(n) || '', was: P.was.get(n) || '', an: P.an.get(n) || '' }); });
   },
   upgrades: (u) => { const p = planPicked(u); return (u.analysis.detail.upgrades || []).filter((d) => !haveUp(u, d)).map((d) => {
     const o = {

@@ -83,27 +83,30 @@ function lockPlan(adj, have0, id, ok, asc) {
   });
   return best;
 }
-// ----- "I have this in game": locked passives the player marked as theirs (tree_have on the character's document), for a build code that
-// lacks them. They count as taken with what opens them, on the map at once and in the next analysis (treepath.py, own: the same rule).
-function haveIds(doc) { const v = doc && doc.tree_have; return (Array.isArray(v) ? v : []).map(Number).filter((i) => TREE_LOCKS.has(i)).sort((a, b) => a - b); }
-function haveWay(rows, id) {
-  const by = new Map(rows.map((r) => [Number(r.id), r])), adj = new Map(), link = (a, b) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b); }, asc = (r) => Number(r.asc) === 1, r0 = by.get(id);
-  if (!r0 || asc(r0)) return null;
-  rows.forEach((r) => { if (!asc(r)) String(r.links == null ? '' : r.links).split(',').forEach((s) => { const b = by.get(Number(s)); if (s && b && !asc(b)) { link(Number(r.id), Number(s)); link(Number(s), Number(r.id)); } }); });
-  const ids = (f) => new Set(rows.filter(f).map((r) => Number(r.id)));
-  return lockPlan(adj, ids((r) => r.taken === 'core' && !asc(r)), id, (n) => !/^set/.test(by.get(n).taken) && by.get(n).kind !== 'Class start', ids((r) => r.taken && asc(r)));
+// ----- passives marked by hand on the tree ("I have this", "I don't have this"), for a build code that differs from the game. Saved on the
+// character as tree_marks, text holding {code: fnv of the build code, have: {id: weapon set, 0 for all}, gone: [ids]}. They belong to that code: a new
+// one is the truth again. The map shows them at once; the next analysis puts them into the code (treepath.py, mark).
+const NO_MARKS = { have: {}, gone: [] };
+function marksIn(m) {
+  m = asObj(m); if (!m) return NO_MARKS;
+  const have = {}; Object.keys(asObj(m.have) || {}).forEach((k) => { const s = Number(m.have[k]); if (Number(k) > 0 && s >= 0 && s <= 3) have[k] = s; });
+  return { have, gone: (Array.isArray(m.gone) ? m.gone : []).map(Number).filter((n) => n > 0).sort((a, b) => a - b) };
 }
-function haveRows(rows, ids) {
-  ids.forEach((id) => {
-    const r = rows.find((x) => Number(x.id) === id); if (!r || r.taken) return;
-    const p = haveWay(rows, id), k = p && new Set(p.keep); if (k) rows = rows.map((x) => (k.has(Number(x.id)) ? Object.assign({}, x, { taken: 'core' }) : x));
-  });
-  return rows;
+function marksOf(doc) { const m = doc && asObj(doc.tree_marks); return m && m.code === fnv(String(doc.code || '')) ? marksIn(m) : NO_MARKS; }
+const marksKey = (m) => JSON.stringify([Object.keys(m.have).map(Number).sort((a, b) => a - b).map((k) => [k, m.have[k]]), m.gone]);
+/** every passive's place, '' or core or set1..3: an = as analysed, was = as the code has it, now = with the marks */
+function treePlaces(u) {
+  const D = u.analysis.detail, ws = D.tree_sets || {}, an = new Map((D.tree_nodes || []).map((n) => [Number(n), 'core']));
+  ['set1', 'set2', 'set3'].forEach((k) => (ws[k] || []).forEach((n) => { if (an.has(Number(n))) an.set(Number(n), k); }));
+  if (changedSince(u, u.analysis, u.analysis.done_at || null).code) return { an, was: an, now: an };   // a newer code is waiting: the map is still the old tree
+  const t = D.tree_marked || {}, was = new Map(an), m = marksOf(u); (t.add || []).forEach((n) => was.delete(Number(n))); Object.keys(t.drop || {}).forEach((n) => was.set(Number(n), t.drop[n] ? 'set' + t.drop[n] : 'core'));
+  const now = new Map(was); m.gone.forEach((n) => now.delete(n)); Object.keys(m.have).forEach((n) => now.set(Number(n), m.have[n] ? 'set' + m.have[n] : 'core'));
+  return { an, was, now };
 }
-/** true for an upgrade that offers a passive the player marked as theirs, or one that opens it */
+/** true for an upgrade that offers a passive the player marked as taken (the small ones on the way to another do not count) */
 function haveUp(u, d) {
-  const add = d && d.nodes && d.nodes.add; if (!Array.isArray(add) || !add.length) return false;
-  return haveIds(u).some((i) => [i].concat(TREE_LOCKS.get(i)).some((n) => add.indexOf(n) >= 0));
+  const add = d && d.nodes && d.nodes.add; if (!Array.isArray(add) || !add.length || !u.tree_marks) return false;
+  const h = marksOf(u).have, has = (n) => h[n] != null; return add.every(has) || has(add[add.length - 1]) || add.some((n) => TREE_LOCKS.has(Number(n)) && has(n));
 }
 /** The names in a list of passives, small ones counted: "Shock Chance (2), Attribute". */
 function lockNames(ids, by) { const n = new Map(); ids.forEach((i) => { const k = (by.get(i) || {}).name || 'passive'; n.set(k, (n.get(k) || 0) + 1); }); return Array.from(n).map(([k, c]) => k + (c > 1 ? ' (' + c + ')' : '')).join(', '); }
@@ -244,6 +247,7 @@ function tmShown(rows) { return TM.plan === 'try' && window.liveTree ? window.li
 dash.draw('tm_plan_msg', (el) => {
   el.replaceChildren();
   const rows = rowsOf('c_treemap');
+  if (rows && TM.plan === 'cur' && window.tmMarks) window.tmMarks(el, rows);
   if (!rows || TM.plan !== 'rec') return;
   const P = tmPlan(rows, rowsOf('c_upgrades') || []);
   const say = (s) => { if (s) el.append(make('p', 'tm-say', s)); };
@@ -278,7 +282,8 @@ dash.draw('tm_plan_msg', (el) => {
 dash.draw('tm_rec_n', (el) => { const r = rowsOf('c_treemap'), n = r ? tmPlan(r, rowsOf('c_upgrades') || []).items.filter((x) => !x.cut && !x.unpaid).length : 0; el.textContent = n ? String(n) : ''; });
 dash.draw('tm_set_n', (el) => {
   const r = rowsOf('c_tree'), k = el.dataset.k, x = r && r.find((d) => (k === 'core' ? /^core|every weapon set$/i : new RegExp('set ' + k.slice(3) + '$', 'i')).test(String(d.label)));
-  el.textContent = x && x.points != null ? String(x.points) : '';
+  const moved = (rowsOf('c_treemap') || []).reduce((n, d) => n + (Number(d.asc) === 1 ? 0 : (d.taken === k ? 1 : 0) - (d.an === k ? 1 : 0)), 0);   // marked by hand since the analysis
+  el.textContent = x && x.points != null ? String(x.points + moved) : '';
 });
 dash.draw('tm_find_msg', (el) => {
   const d = dash.data('c_treemap');
