@@ -84,7 +84,8 @@ Same questions and the same `whatif.json`, with fewer Path of Building runs (`wh
 - Not there: weapon damage, crit, attacks per second, armour, evasion, energy shield. The page holds no base stats; it would need
   them from the game data and the local mods worked out. Next step if wanted. The game's own font (Fontin) is not used: it would
   have to be built in like Archivo.
-- 1440 to 1700 wide: the gear squares are 45px and Stats 310px, so the card (about 330px) stays beside the gear.
+- The card stays beside the gear from about 1280 wide: the gear squares are 45px from 961 to 1700 wide (Stats 310px from 1440).
+  Narrower than that it sits under the gear, as before, up to 440px wide.
 - Weapon sets: serif numerals, the set's colour as a line under the one in use. An empty slot is drawn with the slot's outline (`GHOST`).
 - Sockets: read from the item's `Rune:` lines, drawn in the tile's top left corner; an empty one is an amber ring. Pictures come
   from `SKILL_ART.item` (`local/tools/skill_art.py`, 14 sheets). The 12 old sheets are still stored on the live dashboard, unused.

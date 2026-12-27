@@ -649,3 +649,5 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
 }
 /* A phone zooms the whole page in when a field's text is under 16px, and does not zoom back out. Every field is 16px there (27 Dec 2026). */
 @media (max-width: 600px) { :is(.pg, .cr) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) { font-size: var(--fs-16, 16px) !important; } }
+/* between a phone and the wide layout the gear squares are a little smaller, so the item card stays beside the gear */
+@media (min-width: 961px) and (max-width: 1439px) { .pg.pg #view-char .nj-doll { --u: 45px; } }
