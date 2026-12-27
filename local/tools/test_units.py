@@ -50,6 +50,29 @@ must(mp['kill']['value'] == '2 uses, 1 second' and mp['kill']['basis'] == 'estim
 must(MO['also'] == ['Herald of Ice'] and len(MO['watch']) == 1 and 'Mana' in MO['watch'][0], 'a Herald is named and not scored, and Mana that runs out is flagged')
 must('score' not in mapping.build({'move': 30}, None, None, {}, [], monster=(1000, 100)) and mapping.log_score(0, 1, 8) == 0 and mapping.log_score(99, 1, 8) == 100, 'no damage figure gives no score, and a part stays between 0 and 100')
 
+# ---- Waystone modifiers to avoid (waystone.py): only what this build's own figures make dangerous, and a search that finds exactly those
+import waystone
+WJ = re.search(r'const WAY = \[(.*?)\n\];', open(os.path.join(HERE, '..', '..', 'dashboard', 'strats_maps.js'), encoding='utf-8').read(), re.S).group(1)
+must([(r[0], r[2]) for r in json.loads('[' + WJ + ']')] == [tuple(w) for w in waystone.WAY], 'waystone.py has the same Waystone modifiers, word for word, as the Strats page')
+wreal = lambda t: re.sub(r'\((\d+)\u2013(\d+)\)', r'\1', t).replace('; ', '\n')
+must(all([m for m, x in waystone.WAY if re.search(waystone.token(n), wreal(x), re.I)] == [n] for n, _ in waystone.WAY), 'every search piece finds its own modifier and no other')
+must(all(re.fullmatch(r'[a-z]+( [a-z]+)*', waystone.token(n)) and waystone.token(n) not in waystone.OTHER for n, _ in waystone.WAY), 'a search piece is whole words, and not wording every Waystone has')
+wchk = lambda f, c, l, ch, o=20: [{'check': k + ' resistance', 'value': v, 'over_cap': o if v >= 75 else 0} for k, v in (('Fire', f), ('Cold', c), ('Lightning', l), ('Chaos', ch))]
+wdef = lambda p, f, c, l, ch: [{'type': t, 'max_hit': v} for t, v in (('Physical', p), ('Fire', f), ('Cold', c), ('Lightning', l), ('Chaos', ch))]
+WT = waystone.build({'kpis': {'life': 3000, 'es': 0, 'crit_chance': 10}, 'checks': wchk(75, 75, 75, 30), 'defence': wdef(9000, 9000, 9000, 9000, 5000)}, {'mana': [50, 10, True]}, grp_('Strike'), monster=(1000, 100))
+must(WT['avoid'] == [] and WT['slow'] == [] and 'regex' not in WT, 'a build with nothing to avoid gets no modifiers and no search')
+WG = waystone.build({'kpis': {'life': 1000, 'es': 1500, 'crit_chance': 55}, 'checks': wchk(60, 75, 75, -10, 5), 'defence': wdef(900, 2000, 2000, 2000, 800),
+                     'rotation': {'order': [{'skill': 'Roar', 'every_s': 8}, {'skill': 'Strike', 'step': 'main'}]}}, {'mana': [10, 50, False]}, grp_('Strike', 'Despair') + '<Item id="1">Ring\n5% of Physical Damage Leeched as Life</Item>', monster=(1000, 100))
+wn = lambda L: [x['name'] for x in L]
+must(wn(WG['avoid']) == ['Infernal', 'Profane', 'of Erosion', 'Painful', 'Destructive', 'Fleeting', 'of Smothering', 'of Drought'], 'a thin build gets the modifiers its own figures make dangerous, and not penetration when its elemental hits hold')
+must(wn(WG['slow']) == ['of Hexwarding', 'of Obstruction', 'of Fatigue'] and all(t['tok'] not in WG['regex'] for t in WG['slow']), 'what only slows a build is listed apart and is not in the search')
+must(WG['regex'] == '"extra fire|chaos|weakness|increased monster|bonus|speed|rate of|flask"' and len(WG['regex']) <= waystone.LIMIT, 'the search is the pieces joined with | in quotes, inside the game\u2019s limit')
+must('60%' in WG['avoid'][0]['why'] and 'Energy Shield' in WG['avoid'][6]['why'] and all(x['why'] and x['text'] for x in WG['avoid'] + WG['slow']), 'every modifier says which figure of the build makes it a problem')
+must(wn(waystone.build({'kpis': {'life': 3000}, 'checks': wchk(75, 75, 75, 30, 5), 'defence': wdef(9000, 5000, 5000, 5000, 5000)}, None, '', monster=(1000, 100))['avoid']) == [], 'thin overcap is no reason to avoid Elemental Weakness on a build whose elemental hits are three times the bar')
+must(wn(waystone.build({'kpis': {'life': 3000}, 'checks': wchk(75, 75, 75, 30), 'defence': wdef(9000, 9000, 1100, 9000, 5000)}, None, '<Item id="1">Ring\nRecoup 10% of Damage taken as Life</Item>', monster=(1000, 100))['avoid']) == ['Frostbitten', 'Penetrating', 'of Exposure', 'Painful', 'Destructive', 'Fleeting', 'of Smothering'], 'one weak element brings the modifiers that hit it, and recoup counts as recovery')
+must(waystone.plain('-(10–8)% maximum; Monsters have +(26–30)% and (40–36)% less') == '-8 to -10% maximum. Monsters have +26 to 30% and 36 to 40% less', 'a range is written smaller number first, and a lowered one keeps its minus')
+must(waystone.search(['x' * 30] * 9) is None and waystone.search([]) is None, 'a search that would not fit, or with nothing in it, is not written')
+
 # ---- a skill that spends charges is measured with them (Falling Thunder read 180 thousand in place of 5 million)
 spends = fn('conditions.py', 'spends')
 must(spends('Consumes all Power Charges to fire lightning projectiles. Deals more damage per Power Charge consumed.', 'Power'), 'a skill that consumes Power Charges spends them')

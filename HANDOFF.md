@@ -2,17 +2,17 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after the change log's Highlights.
+Last updated: 27 Dec 2026, after Waystones to skip.
 
 ## Released
 - Latest version tag: **2026.12.27.2** (on GitHub since 27 Dec 2026).
 - **2026.12.27.3 is prepared but not tagged.** `local/version.json` and its notes are ready: the trigger-build and Spirit fixes, safer
-  swaps, the mapping score, currency per hour, good mods from this league, the logo. A Claude chat cannot push tags or delete
+  swaps, the mapping score, currency per hour, good mods from this league, the logo, the Waystone search, Highlights. A Claude chat cannot push tags or delete
   branches (403; pushes to `main` work). The owner tags it: GitHub > Releases > Draft a new release > tag `v2026.12.27.3` on `main`.
 - On `main` and live, waiting for 2026.12.27.3: currency per hour on Strats, the mapping score, and the new logo (a cut gem: app icon, favicon, loading screen in `local/boot.html`, the rail logo in `dashboard/index.html`; the live dashboard has the rail logo). Add all three to the notes of the next version.
-- On `main` and live, but not in the 2026.12.27.3 notes: the change log's Highlights (below). Add it to the notes before tagging, or to the next version.
+- On `main` and live, and in the 2026.12.27.3 notes: the change log's Highlights and Waystones to skip (both below).
   The logo was checked on the page (`files,pages`) and the loading animation in Chrome; not in the Windows window, where the icon and loading screen show.
-- The live dashboard has the same page files as `main` (compared file by file before and after the mapping score, 27 Dec 2026), and the stored analysis guide.
+- The live dashboard has the same page files as `main` (compared file by file before and after Waystones to skip, 27 Dec 2026), and the stored analysis guide.
 
 ## In progress
 Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
@@ -50,15 +50,9 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
   little low); once written into the item it is measured at its real one.
 
 ## Next, in this order
-Nothing is queued: the owner picks the next item. Open choices are the faults under In progress, the next steps named in the sections below, and the idea here.
+Nothing is queued: the owner picks the next item. Open choices are the faults under In progress and the next steps named in the sections below.
 
-- **Waystone regex for a build** (the owner's idea, 27 Dec 2026; not started). Where a build has Waystone mods that are dangerous for it,
-  the dashboard suggests by itself a search regex to paste into the game, so those Waystones light up. Only where appropriate: a build
-  with nothing to avoid gets none. Waystone mods only, not vendor gear or stash upgrades. To settle when building: which mods count as
-  dangerous for a build (the mapping score's safety part already has the weakest damage type), the game's length limit on a search,
-  and whether good mods get a regex of their own.
-
-Done from the same list: loot filter, Breakpoints, uptime and rotation, currency per hour, mapping score. Dropped: character import (it needs a client ID from Grinding Gear Games).
+Done from the same list: loot filter, Breakpoints, uptime and rotation, currency per hour, mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
 ## Uptime and rotation: what is there and what is not (27 Dec 2026)
 `analysis/scripts/rotation.py` writes `detail.rotation`; the Skills tab draws it as How to play it (`dashboard/live.js`, `rotation`).
@@ -86,6 +80,25 @@ Building run). The Overview draws it (`dashboard/live.js`, `mapPanel`); Simple d
   (`files,pages`). Not tested: a real area skill with a radius end to end, a minion or totem build, the Windows window, the crafting checks.
 - Found on the way, not fixed: on a phone in Details the Build health names "Quest reward: ..." run 17px off the right edge
   (`.chk-n`) on a build with unpicked quest rewards. It was there before this change.
+
+## Waystones to skip (27 Dec 2026)
+`analysis/scripts/waystone.py` works out `detail.waystones` inside `assemble.py`, from what the run already has (no extra Path of
+Building run). The Overview draws it under the mapping score (`dashboard/live.js`, `wayPanel`); Simple draws the search alone.
+- Dangerous for a build, by its own figures (the bars are our own choice, at the top of `waystone.py`, with known answers in
+  `test_units.py`): an extra element where that resistance is under its cap or its biggest hit is small, extra Chaos, penetration
+  and lower maximum resistances, Elemental Weakness with little over the cap, more damage, crits and speed on a small biggest hit,
+  less recovery on Energy Shield, leech or recoup, fewer flask charges when Mana needs the flask. A build with none gets no search.
+- Slower, not dangerous, listed apart and unticked: curses do less (the build curses), crits do less (40% crit or more), slower
+  cooldowns (a skill of the rotation has one). The player ticks rows on and off; ticks last until the page closes, not saved.
+- The search is one run of whole words from each modifier's wording, joined with `|` in quotes, held to 250 characters (guides
+  of 2026 say 250; early access had 50, and twelve modifiers come to about 120). `WAY` in `waystone.py` must stay word for word
+  the list in `dashboard/strats_maps.js` (a unit check compares them). Settled: no search for good modifiers; Strats has those.
+- A character shows the panel after its next analysis. Nothing was written into saved characters.
+- Tested: unit cases; a full run of the app's analysis on the sample build (11 modifiers, 1 slower); the panel on a PC (1536 by
+  730, 1920) and a phone in Simple and Details with a thin, a safe and the sample build, ticking rows, Copy, nothing ticked; the
+  page checks (`files,pages`). Not tested: the search pasted into the real game (the pieces are only checked against our own list
+  of modifiers, so a Waystone line we do not list could light up too), the 250 limit in the game, a leech or recoup build end to
+  end (only gear lines are read, not passives), the Windows window.
 
 ## Currency per hour (27 Dec 2026)
 `EARN` in `dashboard/strats_maps.js`: Divine Orbs an hour for six map setups, as a low, a high and where most hourly reports

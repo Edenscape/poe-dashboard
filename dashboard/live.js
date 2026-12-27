@@ -583,6 +583,44 @@ dash.draw('mapping', (el) => {
   el.replaceChildren();
   if (!window.mapPanel(el, false)) el.append(make('p', 'pg-note', 'Your mapping score shows after the next analysis.'));
 });
+// Waystones to skip (detail.waystones, from waystone.py): the modifiers that are dangerous for this build, and a search for the game's
+// stash that lights them up. A tick adds or drops a modifier; the search is built again from each row's piece of wording (tok).
+// window.wayPanel so Simple can draw the short form; it says whether there was anything to draw. Ticks last until the page closes.
+const WAY_ON = {};
+window.wayPanel = (el, short) => {
+  const D = aqD(), W = D.waystones;
+  if (!W || !Array.isArray(W.avoid)) return false;
+  const slow = Array.isArray(W.slow) ? W.slow : [], lim = W.limit || 250, key = String(activeChar() || 'main') + ' ' + String(D.built_at || '');
+  if (!W.avoid.length && (short || !slow.length)) { if (!short) el.append(make('p', 'pg-note', 'Nothing to skip: no Waystone modifier is dangerous for this build.')); return !short; }
+  const on = WAY_ON[key] || (WAY_ON[key] = new Set(W.avoid.map((x) => x.name)));
+  const str = () => { const t = W.avoid.concat(slow).filter((x) => on.has(x.name)).map((x) => x.tok); return t.length ? '"' + t.join('|') + '"' : ''; };
+  const bar = make('div', 'wy-bar'), code = make('code', 'wy-code'), btn = make('button', 'pg-btn', 'Copy search'), note = make('p', 'pg-note');
+  btn.type = 'button'; btn.prepend(sy('copy')); btn.addEventListener('click', () => { const r = str(); if (r && r.length <= lim) copyText(r, 'Copied. Paste it into your stash search.'); });
+  const show = () => {
+    const r = str(), n = W.avoid.concat(slow).filter((x) => on.has(x.name)).length, over = r.length > lim;
+    code.textContent = r || 'Tick a modifier to search for it'; code.classList.toggle('wy-off', !r); btn.disabled = !r || over;
+    note.textContent = over ? 'Too long for the game: ' + r.length + ' of ' + lim + ' characters. Untick one.'
+      : !r ? 'Nothing is ticked.' : 'Paste it into the stash search and ' + (n === 1 ? 'Waystones with this modifier light up.' : 'Waystones with any of these ' + n + ' light up.') + (short ? '' : ' ' + r.length + ' of ' + lim + ' characters.');
+    note.classList.toggle('tb-warn', over);
+  };
+  bar.append(code, btn); el.append(bar, note);
+  if (!short) {
+    const row = (x) => {
+      const l = make('label', 'wy-row'), i = make('input'), t = make('span', 'try-t', x.text); i.type = 'checkbox'; i.checked = on.has(x.name);
+      i.addEventListener('change', () => { if (i.checked) on.add(x.name); else on.delete(x.name); show(); });
+      t.append(make('small', null, x.why)); l.append(i, t); return l;
+    };
+    if (W.avoid.length) el.append(...W.avoid.map(row)); else el.append(make('p', 'pg-note', 'No Waystone modifier is dangerous for this build.'));
+    if (slow.length) { el.append(make('h3', 'wy-h', 'Slower, not dangerous')); el.append(...slow.map(row)); }
+    el.append(make('p', 'pg-note', 'Worked out from this analysis: a modifier is here when your own figures make it a problem. Waystone modifiers only.'));
+  }
+  show();
+  return true;
+};
+dash.draw('waystones', (el) => {
+  el.replaceChildren();
+  if (!window.wayPanel(el, false)) el.append(make('p', 'pg-note', 'Your Waystone search shows after the next analysis.'));
+});
 dash.draw('cfg_presets', (el) => {
   el.replaceChildren();
   const C = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []), W = C.W;

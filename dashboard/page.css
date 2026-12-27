@@ -1306,6 +1306,15 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .mp-v { margin-left: 10px; font-size: var(--fs-13, 13px); color: var(--fg-2); }
 .mp > .pg-note { margin: 12px 0 0; }
 @media (max-width: 560px) { .mp-v { display: block; margin: 1px 0 0 24px; } .mp-row .try-g { align-self: start; } .mp-n { font-size: var(--fs-h1, 36px); } }
+/* Waystones to skip: the search to paste, then one row for each modifier */
+.wy-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.wy-code { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #0f0f0e; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--fs-14, 14px); color: var(--fg); overflow-wrap: anywhere; user-select: all; }
+.wy-code.wy-off { color: var(--fg-3); user-select: none; }
+.wy-bar .pg-btn { flex: none; min-height: 44px; white-space: nowrap; } .wy-bar .pg-btn .sy { width: 16px; height: 16px; margin-right: 7px; vertical-align: -3px; } .wy-bar .pg-btn:disabled { opacity: .45; cursor: default; }
+.wy-row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 4px 12px; min-height: 44px; padding: 10px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.wy-row input { margin-top: 3px; } .wy .wy-bar + .pg-note { margin-bottom: 12px; }
+.wy-h { margin: 18px 0 6px; font-size: var(--fs-14, 14px); font-weight: 600; color: var(--fg-2); }
+@media (max-width: 560px) { .wy-bar { flex-direction: column; align-items: stretch; } }
 .bk-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; padding: 11px 0; border-top: 1px solid var(--line); }
 .bk-row:first-child { border-top: 0; }
 .bk-k { font-size: var(--fs-12, 12px); color: var(--fg-3); padding-top: 2px; }

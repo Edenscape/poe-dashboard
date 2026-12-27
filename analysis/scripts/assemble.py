@@ -250,6 +250,9 @@ if a.live: detail['live'] = json.load(open(a.live, encoding='utf-8'))  # live.py
 try:   # mapping.py: a mapping score from what was measured above. It never stops the analysis
     import mapping; detail['mapping'] = mapping.build(M.get('base'), detail.get('whatif'), detail.get('conditions'), detail.get('kpis'), detail.get('defence'), X, L.get('main_skill'))
 except Exception as e: print('WARNING no mapping score: %r' % e, file=sys.stderr)
+try:   # waystone.py: the Waystone modifiers that are dangerous for this build, and a search for them. It never stops the analysis
+    import waystone; detail['waystones'] = waystone.build(detail, M.get('base'), X)
+except Exception as e: print('WARNING no Waystone search: %r' % e, file=sys.stderr)
 if a.live:  # shock is not in the live engine's numbers: a row that keeps a boss shocked longer gets its own part of that here too
     was, own_ = 0.0, {k: (s.get('shocked') or [0, 0, 0])[2] for k, s in alone.items()}
     for k in order: sh_ = (steps[k].get('shocked') or [0, 0, was])[2]; own_[k] = ((1 + sh_ / 100) / (1 + was / 100) - 1) * 100; was = sh_

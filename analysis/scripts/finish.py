@@ -153,6 +153,7 @@ ps = json.dumps(plan)
 if len(ps) < 80000: AN['plan'] = plan
 if not det.get('rotation') and oldd.get('rotation') and old.get('code_hash') == AN.get('code_hash'): det['rotation'] = oldd['rotation']; kept.append('rotation')
 if not det.get('mapping') and oldd.get('mapping') and old.get('code_hash') == AN.get('code_hash'): det['mapping'] = oldd['mapping']; kept.append('mapping')
+if not det.get('waystones') and oldd.get('waystones') and old.get('code_hash') == AN.get('code_hash'): det['waystones'] = oldd['waystones']; kept.append('waystones')
 if not det.get('conditions') and oldd.get('conditions') and old.get('code_hash') == AN.get('code_hash'): det['conditions'] = oldd['conditions']; kept.append('conditions')
 if not det.get('live') and oldd.get('live') and old.get('code_hash') == AN.get('code_hash'): det['live'] = oldd['live']; kept.append('live')  # same build: still true
 # the write is a merge, which keeps every old key the new detail lacks (old gains on rows that now mean something else): delete them
