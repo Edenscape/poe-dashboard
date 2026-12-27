@@ -622,8 +622,10 @@ dash.onData(() => {
 });
 dash.draw('whats_new', (el) => {
   el.replaceChildren();
-  (lvNews || []).slice(0, 5).forEach((x) => { const i = make('article', 'wn-i'); i.append(make('h3', null, x.title), make('p', null, x.detail || '')); el.append(i); });
-  const more = (lvNews || []).length - 5; if (more > 0) el.append(make('p', 'pg-note', 'And ' + more + ' smaller change' + (more === 1 ? '' : 's') + ' in the change log.'));
+  // a few words each: the highlights' short lines, or titles when none of the new entries is a highlight. The detail stays in the change log.
+  const n = lvNews || [], hi = n.filter((x) => x.short), show = (hi.length ? hi : n).slice(0, 6);
+  const ul = make('ul', 'nj-log-hi'); show.forEach((x) => ul.append(make('li', null, x.short || x.title))); if (show.length) el.append(ul);
+  const more = n.length - show.length; if (more > 0) el.append(make('p', 'pg-note', 'And ' + more + ' smaller change' + (more === 1 ? '' : 's') + ' in the change log.'));
 });
 document.querySelectorAll('#wn-ok, #wn-x').forEach((b) => b.addEventListener('click', () => lvNewsClose(false)));
 document.querySelectorAll('#wn-log').forEach((b) => b.addEventListener('click', () => lvNewsClose(true)));

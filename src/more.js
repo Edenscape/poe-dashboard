@@ -656,7 +656,7 @@ function svApply() {
 }
 // the main menu: which page is open. A character and its basic page belong to Characters
 function gnMark(v) { const at = v === 'char' || v === 'basic' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
-const SV_DRAWS = ['simple_view', 'sv_gear', 'sv_tree', 'sv_ups', 'view_switch', 'chk'];
+const SV_DRAWS = ['simple_view', 'sv_gear', 'sv_tree', 'sv_ups', 'view_switch', 'chk', 'log_list'];
 function svTab(id, jump) {
   if (VIEW === 'char' && svSimple()) {
     const el = jump && document.getElementById(jump);

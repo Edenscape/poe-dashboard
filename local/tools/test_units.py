@@ -159,6 +159,8 @@ odd = sorted({x.get('area') for x in LOG} - {'Dashboard', 'Crafting advisor', 'A
 must(not odd, 'every change log entry is about one of the tools' + (': ' + ', '.join(map(str, odd)) if odd else ''))
 must(all(x.get('title') and x.get('detail') and x.get('at') and not x.get('character') for x in LOG), 'every change log entry has a title, a text and a date, and names no character')
 must(len({x['id'] for x in LOG}) == len(LOG), 'no change log id is used twice')
+must(all(len(x['short']) <= 90 and x['short'].endswith('.') for x in LOG if 'short' in x), 'a change log highlight is one short line')
+must(any('short' in x for x in LOG[:12]), 'the newest change log entries have a highlight for people who skip the details')
 
 # ---- shared with other players: nothing of the author's own may be in the app (after local/build_download.py has made app/web)
 WEB = os.path.join(HERE, '..', '..', 'app', 'web')

@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after the fixes from the bow and energy shield test builds.
+Last updated: 27 Dec 2026, after the change log's Highlights.
 
 ## Released
 - Latest version tag: **2026.12.27.2** (on GitHub since 27 Dec 2026).
@@ -10,6 +10,7 @@ Last updated: 27 Dec 2026, after the fixes from the bow and energy shield test b
   swaps, the mapping score, currency per hour, good mods from this league, the logo. A Claude chat cannot push tags or delete
   branches (403; pushes to `main` work). The owner tags it: GitHub > Releases > Draft a new release > tag `v2026.12.27.3` on `main`.
 - On `main` and live, waiting for 2026.12.27.3: currency per hour on Strats, the mapping score, and the new logo (a cut gem: app icon, favicon, loading screen in `local/boot.html`, the rail logo in `dashboard/index.html`; the live dashboard has the rail logo). Add all three to the notes of the next version.
+- On `main` and live, but not in the 2026.12.27.3 notes: the change log's Highlights (below). Add it to the notes before tagging, or to the next version.
   The logo was checked on the page (`files,pages`) and the loading animation in Chrome; not in the Windows window, where the icon and loading screen show.
 - The live dashboard has the same page files as `main` (compared file by file before and after the mapping score, 27 Dec 2026), and the stored analysis guide.
 
@@ -96,6 +97,13 @@ sit. Map setups shows the figure under a setup's name and ranks the six in a cha
   Genesis, Temple, Ritual, Essences and Expedition tabs, and scaling by the player's own speed.
 - Tested: the Map setups tab on a PC and a phone in Simple and Details, pressing a chart row, a setup with no figure, and the
   page checks (`files,pages`). Not tested: the Windows window.
+
+## Change log: Highlights (27 Dec 2026)
+An entry with a `short` line is a highlight. The change log opens on Highlights (short lines by day, at most six a day, the rest
+counted), Everything is the old list, Simple shows the highlights only, and What's new shows short lines with no long text.
+- 27 of the 170 entries have a `short`. Give one only to a headline change, or the list stops being short.
+- Tested: the change log and What's new on a PC (1536 by 730, 1920) and a phone in Simple and Details, the filters, Show all,
+  the unit checks, and the page checks (`files,pages`). Not tested: the Windows window.
 
 ## Reading items (27 Dec 2026)
 - A detailed copy (Ctrl+Alt+C) is read by each mod's name; a real one with two hybrids, fractured and crafted mods read right.

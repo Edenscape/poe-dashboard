@@ -60,7 +60,7 @@ browser version any more (the zip ended with 2026.12.22.4).
 - Build: `app/build.sh` makes `app/PoE2-Dashboard.exe`. Try it without Windows: `go run . --serve` in `app/`.
 - Try a build before releasing it: Actions > the latest run on `main` > Artifacts > `download`. Or tick *Set as a pre-release* on the
   release: apps are only offered the latest full release.
-- Release: set `local/version.json` (version, date, notes), add what is new to `local/data/changelog.json` (dated just before
+- Release: set `local/version.json` (version, date, notes), add what is new to `local/data/changelog.json` (with a `short` line on the headline changes; dated just before
   the release: players see the entries newer than their last visit), push to `main`, then push a tag of the same version.
   `release.yml` builds, opens the app on a Windows machine to check it, and publishes. Apps already out there offer the update.
 

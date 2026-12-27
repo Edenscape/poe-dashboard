@@ -753,6 +753,9 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
 .pg-chip.nj-log-a-build { background: rgba(154,154,255,.12); border-color: rgba(154,154,255,.4); color: #b9b9ff; }
 .pg-chip.nj-log-a-dashboard { background: color-mix(in srgb, var(--acc) 10%, transparent); border-color: var(--accent-line); color: var(--acc-hi); }
 .pg-chip.nj-log-a-crafting { background: rgba(242,184,75,.11); border-color: rgba(242,184,75,.38); color: #f5c76b; }
+.nj-log-hi { list-style: none; margin: 0 0 6px; padding: 0; }
+.nj-log-hi li { padding: 5px 0; font-size: var(--fs-14, 14px); line-height: 1.4; color: var(--fg); }
+.nj-log-hi .nj-log-rest { font-size: var(--fs-13, 13px); color: var(--fg-3); }
 .nj-log-foot { margin: 8px 0 0; }
 .nj-log-add { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
 .nj-log-in { flex: 1 1 240px; }
@@ -1477,7 +1480,7 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .sv-seg { display: inline-flex; gap: 3px; padding: 4px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface-2); }
 .sv-seg .nj-fsw { border: 0; padding: 6px 18px; font-size: var(--fs-13, 13px); }
 /* Simple: home and settings */
-.sv-on .nj-palerts, .sv-on #sec-saved, .sv-on #set-sum, .sv-on #changelog, .sv-on #sec-settings .nj-setrow:nth-child(n+3), .sv-on #sec-trade .nj-setrow:nth-child(n+2), .sv-on .nj-keysbtn { display: none !important; }
+.sv-on .nj-palerts, .sv-on #sec-saved, .sv-on #set-sum, .sv-on #changelog :is(.nj-log-filters, .nj-log-add, .nj-log-meta), .sv-on #sec-settings .nj-setrow:nth-child(n+3), .sv-on #sec-trade .nj-setrow:nth-child(n+2), .sv-on .nj-keysbtn { display: none !important; }
 /* Simple: crafting. Paste an item, get the verdict and the one plan to follow */
 .sv-on #btn-sort, .sv-on #p-targets, .sv-on #p-econ > *:not(#trade-links, .fgrid, .chk), .sv-on #p-econ > .fgrid > :not(:has(#e-value, #e-budget)), .sv-on #tri-why, .sv-on #sortbar, .sv-on #craft .stepn, .sv-on #results > .plan:not(.top1), .sv-on #results > details, .sv-on #results .nums,
 .sv-on #p-ideas, .sv-on #p-finish, .sv-on #craft .tool, .sv-on #foot, .sv-on #craft .tools { display: none !important; }
