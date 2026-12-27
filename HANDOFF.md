@@ -87,9 +87,15 @@ Same questions and the same `whatif.json`, with fewer Path of Building runs (`wh
   verdict, price, sockets, flag, gains, trade links). Serif small capitals (`--gfont`), centred. Tier labels and the coloured bars stay.
   `window.gearClass` (`dashboard/live.js`) words the type from the base's tags in the mod tier data ("Two Hand Sword").
   The crafting page writes the item's name and mods in the same type (`craft.css`, `.it-head b`, `.it-mods`).
-- Not there: weapon damage, crit, attacks per second, armour, evasion, energy shield. The page holds no base stats; it would need
-  them from the game data and the local mods worked out. Next step if wanted. The game's own font (Fontin) is not used: it would
-  have to be built in like Archivo.
+- **Damage and defences on the card:** `window.gearProps` (`dashboard/live.js`) gives Physical Damage, added elemental and Chaos
+  damage, Critical Hit Chance and Attacks per Second for a weapon, and Armour, Evasion Rating and Energy Shield for armour:
+  (base + added) x (1 + increased) x (1 + quality), from the item's own lines (`gmLines`), Bonded lines left out. A figure the item
+  raised is blue (`.v.aug`). The bases' raw numbers are `BASE_STATS` in `live.js`, one packed string written by
+  `local/tools/base_stats.py` from RePoE's export (1660 bases; `--check` says when it is out of date; run it after a patch).
+  Checked against the owner's screenshot of the game (a Giant Maul: 600-974, 5.00%, 1.08, all three exact).
+  Not shown: block chance, Spirit on a sceptre, reload time, range. Not checked against the game: armour pieces, an item with
+  elemental damage, a Sanctified item, a unique whose own lines change its base figures in a way a rare's cannot.
+  `live.js` is 219.5 KB as stored, of 256. The game's own font (Fontin) is not used: it would have to be built in like Archivo.
 - The card stays beside the gear from about 1340 wide (measured beside at 1400, under at 1280): the gear squares are 45px from 961 to 1700 wide (Stats 310px from 1440).
   Narrower than that it sits under the gear, as before, up to 440px wide.
 - Weapon sets: serif numerals, the set's colour as a line under the one in use. An empty slot is drawn with the slot's outline (`GHOST`).
