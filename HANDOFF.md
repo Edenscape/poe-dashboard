@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after the mapping score (and currency per hour on Strats, the bow and energy shield test builds, and the refused tag push for 2026.12.27.2).
+Last updated: 27 Dec 2026, after adding the Waystone regex idea to the open choices (before that: the mapping score, currency per hour on Strats, the bow and energy shield test builds, and the refused tag push for 2026.12.27.2).
 
 ## Released
 - Latest version tag: **2026.12.27.1**.
@@ -41,7 +41,13 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
   in `local/data/top_builds.json` from 12 trees. 13 reads at one every 3.5 seconds were not refused.
 
 ## Next, in this order
-Nothing is queued: the owner picks the next item. Open choices are the faults under In progress and the next steps named in the sections below.
+Nothing is queued: the owner picks the next item. Open choices are the faults under In progress, the next steps named in the sections below, and the idea here.
+
+- **Waystone regex for a build** (the owner's idea, 27 Dec 2026; not started). Where a build has Waystone mods that are dangerous for it,
+  the dashboard suggests by itself a search regex to paste into the game, so those Waystones light up. Only where appropriate: a build
+  with nothing to avoid gets none. Waystone mods only, not vendor gear or stash upgrades. To settle when building: which mods count as
+  dangerous for a build (the mapping score's safety part already has the weakest damage type), the game's length limit on a search,
+  and whether good mods get a regex of their own.
 
 Done from the same list: loot filter, Breakpoints, uptime and rotation, currency per hour, mapping score. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
