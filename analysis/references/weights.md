@@ -44,6 +44,8 @@ poe2brain 0.10.2, Path of Building cce19dd.
 (`POE2_KNOBS={"bar": 0.97}`) reads 13.3 million boss DPS where today's reads 17.2 million (Shock, and the Exposure it keeps up, are
 gone). Of the 6 steps, 5 stay, the gloves get another damage line, and 3 steps are added. So the bar moves the headline by a
 quarter on a build that sits near it, and the plan by less. A build far from the bar on either side is not touched by it.
+Since 28 Dec 2026 the analysis says that figure itself (`sway.other`, read from the what-ifs: Shock off, each Exposure it holds
+up off, times how far those land from their product): 13.3 million on `test_shock`, the same as the whole run.
 
 ## From the app: Check the weights (28 Dec 2026)
 The Windows app runs `reweigh.py` on a finished analysis of its own (the folded line under the character, `wtBox` in `local/app.js`)

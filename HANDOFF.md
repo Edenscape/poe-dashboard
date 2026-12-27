@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after Check the weights in the app (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after What a condition near the bar is worth (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights and Check the weights: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights, Check the weights and what a condition near the bar is worth: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -52,8 +52,6 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 ## Next, in this order
 The review of the logic (28 Dec 2026) is done: nothing numbered is left. What its last item left open, for the owner to pick from.
 One per chat.
-- **What a condition near the bar is worth**: the finding names Shock at 94%, not the boss DPS without it (17.2 against 13.3
-  million on `test_shock`). The what-ifs may already hold that figure.
 - **Defence counted double moves a quarter to a third of the steps.** `WE` is the one weight that matters, and it is one figure
   per focus. A setting the player moves (glass cannon to tank) would make it theirs and not ours.
 
@@ -79,8 +77,26 @@ Optional, when the owner asks for it:
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
-players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights (sections below).
+players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights,
+what a condition near the bar is worth (sections below).
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## What a condition near the bar is worth (28 Dec 2026)
+The finding about the 90% bar now says the boss DPS that stands on the condition. No page file changed: it is a plain finding.
+- `sway.other(row, conditions, whatif)`: what boss DPS is multiplied by with the condition counted the other way, from the what-ifs
+  the analysis has anyway (the setting alone; with others, times `pairs`). Nothing is measured for it. A condition another one holds
+  up goes with it: `ahead.py` (`lasting`) writes `rests` on the Exposure rows that only stay while the boss is Shocked.
+- `sway.bars(cond, whatif=, now=)` words it. `autoplan.py` still writes the sentence without a figure (the what-ifs of the plan are
+  measured after it); `assemble.py` replaces it once it has them, against `kpis.sustainable_dps`. No what-if for the setting: the
+  old sentence stays.
+- On `test_shock`: "held to 97% it would not, and boss DPS would be about 13.3 million, not 17.2 million (Fire, Cold and Lightning
+  Exposure, which it keeps from running out, go with it)". The whole run with the bar at 97% had read the same 13.3.
+- Tested: unit cases (`test_units.py`); a full analysis of `test_shock` through the built app, inside its known answers; the verify
+  skill's files and analysis checks.
+- Not tested: a condition left out at 80 to 90% end to end (unit case only: no test build has one), a Banner near the bar, the
+  finding looked at on the page, a smart refresh that keeps old what-ifs, the Windows window.
+- Not done: EHP is not said (a condition that moves defence). Only the finding has the figure, not the condition's own row. A
+  character shows it after its next analysis. Shock under the bar with no row in the conditions list still gets no word.
 
 ## Check the weights, from the app (28 Dec 2026)
 Windows app only. Under a character the app analysed, a second folded line (`wtBox` in `local/app.js`, styles in `local/base.css`)

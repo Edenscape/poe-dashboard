@@ -122,7 +122,7 @@ def lasting(rows, shock, up):
     out = [r for r in rows if r.get('lasting') and r['state'] == 'sometimes' and not r.get('off_by_player')] if shock.get('state') == 'on' and up >= knobs.BAR else []
     for r in out:
         r.update(value=True, state='on', why='%s applies Exposure, and with %s it does not run out while the boss is Shocked, which your hits keep up about %d%% of the time' % ((r.get('by') or ['Your build'])[0], r['lasting'], round(up * 100)))
-        r['by'] = list(dict.fromkeys((r.get('by') or []) + [r['lasting']]))
+        r['by'] = list(dict.fromkeys((r.get('by') or []) + [r['lasting']])); r['rests'] = shock.get('var') or 'conditionEnemyShocked'   # it goes when Shock does (sway.other)
     return out
 
 def main():

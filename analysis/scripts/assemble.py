@@ -269,6 +269,10 @@ if a.live:  # with: a step worth something else once the step before it is in (a
             w = [round((s[x] / was[x] - 1) * 1e4) if s.get(x) and was.get(x) else 0 for x in ('sus', 'ehp', 'phys')]
             if max(abs(w[0] - u['r'][0]), abs(w[1] - u['r'][1])) > 200: u['with'] = [int(rk[wk])] + w
         was, wk = s, k
+try:   # sway.py: a condition near the bar now says the boss DPS it stands for, from the what-ifs above (autoplan.py wrote the sentence before they were measured)
+    import sway; _full = sway.bars(detail.get('conditions'), whatif=detail.get('whatif'), now=(detail.get('kpis') or {}).get('sustainable_dps')); _at = [i for i, f_ in enumerate(T.get('findings') or []) if str(f_).startswith('A condition counts in the boss numbers from ')]
+    if _full and _at: T['findings'][_at[0]] = _full
+except Exception as e: print('WARNING no boss DPS for the conditions near the bar: %r' % e, file=sys.stderr)
 def fnv(s):
     h = 0x811c9dc5; b = s.encode('utf-16-le')
     for i in range(0, len(b), 2): h ^= b[i] | (b[i + 1] << 8); h = (h * 16777619) & 0xffffffff

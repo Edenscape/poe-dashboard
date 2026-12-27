@@ -13,11 +13,14 @@ be steps and what would be tried in their place. Nothing is measured again: it c
                piece a slot, the points and the budget there are), and the score a step has to keep once it is stacked
   finding(...) one sentence for the whole plan
   bars(...)    the 90% bar for a held condition: which ones sit close enough to it that another bar would count them differently
+  other(...)   what such a condition is worth: boss DPS with it counted the other way, read from the what-ifs the analysis has anyway
+               (whatif.py: every setting switched alone, and how far two together land from their product). Nothing is measured for it
 
 What it is not: a second plan, and it is a floor. The weights also decide what is looked for before anything is measured (which
 lines of a piece are worth replacing, which uniques are tried), so a whole run with another weight measures other things and
 moves more steps than this can see; and a step that drops out frees a slot, points or money for something else. Only a whole
 run shows that: local/tools/sway_check.py, with what it found on the test builds in analysis/references/weights.md."""
+import re
 import defence, knobs
 
 HIT_FIRST = {'ehp': .3, 'hit': .5, 'chaos': .1, 'stun': .1}
@@ -101,14 +104,52 @@ def finding(S):
     if s: t += ' Tried %s: %s.' % ('in their place' if c else 'beside them', names(s))
     return t + ' Only what was measured is counted, and other weights would look for other things too, so more may move.'
 
-def bars(cond, bar=None):
+def amount(v):
+    """a DPS figure in words"""
+    f = lambda x: ('%.1f' % x if x < 100 else '%.0f' % x).rstrip('0').rstrip('.') if x < 100 else '%.0f' % x
+    return '%s million' % f(v / 1e6) if v >= 1e6 else '%s thousand' % f(v / 1e3) if v >= 1e4 else '%.0f' % v
+
+def other(r, cond, whatif):
+    """what boss DPS is multiplied by when the condition of row r is counted the other way (off when it counts, on when it is left out),
+    with the names of what goes with it: a condition another one holds up ('rests', written by ahead.py: Exposure that only stays while
+    the boss is Shocked) goes when that one does. From the what-ifs: each setting alone, times how far two together land from their
+    product. Returns (factor, [names]) or None when the what-ifs cannot say (not measured, or a pair still to come)"""
+    W = whatif or {}; b = (W.get('base') or {}).get('dps'); T = W.get('toggles') or []
+    if not b or not r.get('var'): return None
+    on = r.get('state') == 'on'; rows = [r] + ([x for x in cond or [] if x.get('rests') == r['var'] and x.get('state') == 'on' and not x.get('off_by_player')] if on else [])
+    idx, f = [], 1.0
+    for x in rows:
+        i = next((i for i, t in enumerate(T) if t.get('var') == x['var'] and not t.get('quest') and (not t.get('value') if on else t.get('value') in (True, x.get('value')))), None)
+        if i is None:
+            if x['var'] in (W.get('flat') or []): continue   # tried, and it moves nothing
+            return None
+        if not T[i].get('dps'): return None
+        idx.append(i); f *= T[i]['dps'] / b
+    if not idx: return (1.0, [])
+    for p in W.get('pairs') or []:
+        if p[0] in idx and p[1] in idx: f *= p[2]
+    name = lambda x: (lambda m: m.group(1) + ' Exposure' if m else re.sub(r'^(Is the enemy|Enemy has|Do you use|Do you have)\s+', '', str(x.get('label') or x['var'])).rstrip('?:').strip())(re.match(r'conditionEnemy(Fire|Cold|Lightning)Exposure$', x['var']))
+    return f, [name(x) for x in rows[1:]]
+
+def bars(cond, bar=None, whatif=None, now=None):
     """cond: the conditions of the boss setup; a row whose 'share' says how much of a boss fight the build holds it. Returns the
-    sentence about the ones another bar would count differently, or ''"""
+    sentence about the ones another bar would count differently, or ''. With the what-ifs (assemble.py has them, autoplan.py not yet)
+    each one also says the boss DPS it stands for; now: the boss DPS of the result, when it is not the what-ifs' own base"""
     bar = knobs.BAR if bar is None else bar; out = []; nm = lambda r: {'conditionEnemyShocked': 'Shock', 'bannerPlanted': 'your planted Banner'}.get(r.get('var')) or r.get('label') or r.get('var')
+    now = now or ((whatif or {}).get('base') or {}).get('dps')
+    def worth(r, on):
+        w = other(r, cond, whatif) if whatif and now else None
+        if not w: return '' if on else ', and the Config tab shows what it adds'
+        f, more = w
+        if len(more) > 1 and all(m.endswith(' Exposure') for m in more): more = [m[:-9] for m in more[:-1]] + [more[-1]]   # Fire, Cold and Lightning Exposure
+        also = ' (%s, which it keeps from running out, %s with it)' % (more[0] if len(more) == 1 else ', '.join(more[:-1]) + ' and ' + more[-1], ('goes' if on else 'comes') if len(more) == 1 else ('go' if on else 'come')) if more else ''
+        if abs(f - 1) < .005: return ', which would leave boss DPS where it is%s' % also
+        if amount(now * f) == amount(now): return ', which would move boss DPS by %+.1f%%%s' % ((f - 1) * 100, also)
+        return (', and boss DPS would be about %s, not %s%s' if on else ', for about %s boss DPS, not %s%s') % (amount(now * f), amount(now), also)
     for r in cond or []:
         s = r.get('share')
         if not isinstance(s, (int, float)) or r.get('off_by_player'): continue
         p = round(s * 100); p = min(p, round(bar * 100) - 1) if s < bar else p   # as the condition's own row words it, but a share just under the bar never reads as the bar
-        if r.get('state') == 'on' and bar <= s < HIGH: out.append('%s counts because your build holds it about %d%% of a boss fight; held to %d%% it would not' % (nm(r), p, round(HIGH * 100)))
-        elif r.get('state') != 'on' and LOW <= s < bar: out.append('%s is left out at about %d%% of a boss fight; a bar of %d%% would count it, and the Config tab shows what it adds' % (nm(r), p, round(LOW * 100)))
-    return ('A condition counts in the boss numbers from %d%% of the fight, which is our own choice. ' % round(bar * 100) + '. '.join(out) + '.') if out else ''
+        if r.get('state') == 'on' and bar <= s < HIGH: out.append('%s counts because your build holds it about %d%% of a boss fight; held to %d%% it would not%s' % (nm(r), p, round(HIGH * 100), worth(r, True)))
+        elif r.get('state') != 'on' and LOW <= s < bar: out.append('%s is left out at about %d%% of a boss fight; a bar of %d%% would count it%s' % (nm(r), p, round(LOW * 100), worth(r, False)))
+    return ('A condition counts in the boss numbers from %d%% of the fight, which is our own choice. ' % round(bar * 100) + '. '.join(t[:1].upper() + t[1:] for t in out) + '.') if out else ''
