@@ -57,6 +57,15 @@ Optional, when the owner asks for it:
 - **A better name for the app** (28 Dec 2026). "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor.
   Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. Nothing is renamed yet: the owner picks first.
   A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.
+- **For new players** (28 Dec 2026, from a read of the code and this file, no new player asked). What would stop them: a build
+  only gets in as a Path of Building code, the unsigned app and Git and uv to install, an empty first screen, a long analysis,
+  advice that assumes endgame and trade, game terms with no explanation, crafting for profit only. One per chat:
+  - A built-in sample character on first open, to look around before anything is installed.
+  - A step-by-step "get your build code" guide with pictures.
+  - A quick result in under a minute, before the full analysis.
+  - A levelling or no-trade mode (campaign, no currency, solo self-found).
+  - Tap-to-explain on game terms (EHP, overcap, Spirit, tiers, desecrated).
+  - "Your top 3 next steps" at the top of Simple.
 
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
