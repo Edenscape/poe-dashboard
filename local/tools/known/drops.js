@@ -1,5 +1,5 @@
 /* Drops with the call a player should get, for test_advice.py. The calls come from the owner's rules (two good mods on a fair base before a plain
-   Craft, thorns and low rolls are not good, a corrupted item is only priced, a low base is flagged), not from what the advisor said that day.
+   Craft, thorns and low rolls are not good, a corrupted item is only priced, a low base is flagged, all low rolls is a vendor item, Omen of Putrefaction is never the advice), not from what the advisor said that day.
    call: the calls that are right, any of them: Craft, Gamble (Cheap gamble, Gamble, Long shot), Sell (also Check price, and Fill the slot, then sell),
    Vendor, Blank. never: words the answer may not have. "@slug" is that type's best base, "@@slug" its second best.
    A call here is wrong? Change it here first, then the advisor. */
@@ -17,7 +17,9 @@ module.exports = [
   { name: 'amulet: +3 to Melee Skills and high life', ...it('Amulets', 'Stellar Amulet', ['+145 to maximum Life', '+3 to Level of all Melee Skills'], { imp: '+6 to all Attributes' }), call: ['Craft', 'Sell'] },
   // ---- nothing on them: vendor
   { name: 'ring: low mana and low strength', ...ring(['+20 to maximum Mana', '+6 to Strength']), call: ['Vendor'] },
-  { name: 'ring: six low rolls, full (a cheap gamble on it is allowed, a Craft is not)', ...ring(['+15 to maximum Life', '+16 to maximum Mana', '+20 to Accuracy Rating', '+7% to Fire Resistance', '+6 to Strength', '+7 to Dexterity']), call: ['Vendor', 'Gamble'] },
+  { name: 'ring: six low rolls, full', ...ring(['+15 to maximum Life', '+16 to maximum Mana', '+20 to Accuracy Rating', '+7% to Fire Resistance', '+6 to Strength', '+7 to Dexterity']), call: ['Vendor'] },
+  { name: 'gloves: six low rolls, full', ...it('Gloves', '@Gloves_str', ['+15 to maximum Life', '+16 to maximum Mana', '+20 to Accuracy Rating', '+7% to Fire Resistance', '+8% to Cold Resistance', '+6 to Strength']), call: ['Vendor'] },
+  { name: 'amulet: four low rolls, room for two', ...it('Amulets', 'Stellar Amulet', ['+15 to maximum Life', '+16 to maximum Mana', '+7% to Fire Resistance', '+6 to Strength'], { imp: '+6 to all Attributes' }), call: ['Vendor'] },
   { name: 'body armour: thorns, Stun Threshold and light requirements', ...body(['120 to 180 Physical Thorns damage', '+20 to Stun Threshold', '15% reduced Attribute Requirements']), call: ['Vendor'], never: /Thorns/ },
   { name: 'belt: top thorns alone is not a good mod', ...it('Belts', 'Heavy Belt', ['120 to 180 Physical Thorns damage', '+20 to Stun Threshold', '8% increased Charm Charges gained']), call: ['Vendor'], never: /Thorns/ },
   { name: 'boots: 10% movement speed and low life', ...it('Boots', '@Boots_str', ['10% increased Movement Speed', '+15 to maximum Life', '+7% to Fire Resistance']), call: ['Vendor'] },

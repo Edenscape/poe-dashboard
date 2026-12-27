@@ -788,6 +788,9 @@ window.craftMount = function (ROOT, API) {
     const n = goodOn(), b = baseNow(), need = STATE.rarity === 'rare' ? 2 : 1;
     return n < need ? (n ? 'Only one good mod on it so far.' : 'No good mod on it yet.') : b && b.low ? 'The base is weak.' : '';
   }
+  /** A rare with mods and not one of them good, worth less than what is worth selling: vendor it, whatever a gamble might bring (owner, 27 Dec
+      2026). Not while you follow a plan, aim for exact mods or make it for yourself, nor with a hidden mod still to reveal for free. */
+  const lowRolls = () => !!(STATE && STATE.rarity === 'rare' && STATE.mods.length && !TRK && !mineOn() && anyGoal() && GOOD_FOR && !goodOn() && !STATE.mods.some(ENG.isUnrevealed) && nowDiv() < sellMinDiv());
   // What is at stake is the orbs and whatever a miss takes off the item. Up to 10 chaos is cheap; under one in five is not fair odds
   const CHEAP_C = 10, FAIR_P = 0.2;
   const gambleWord = (ex, p) => (p < LONG_SHOT ? 'Long shot' : ex / DIV() * CPD() <= CHEAP_C ? 'Cheap gamble' : 'Gamble');
@@ -1109,9 +1112,10 @@ window.craftMount = function (ROOT, API) {
     const name = (info.name && info.rarity !== 'normal' ? info.name + ', ' : '') + info.base.n, kind = DEM.kind(slug); out.b = ENG.baseInfo(slug, info.base.n);
     const c = onItem(info, state, () => {
       const b = bookOf(likeThis());
-      return { asIs: b ? b.d : null, w: worthFn(), est: rawWorth(state) > 0 ? worthFn()(state) / DIV() : 0, learn: learned(), good: state.mods.filter(x => x.m.tier <= 3 && ENG.familyList(slug, state.ilvl).some(f => f.fam === x.m.fam && DEM.rank(f, kind) < Infinity)).map(x => x.m.fam) };
+      return { none: STATE.rarity === 'rare' && STATE.mods.length > 0 && !goodOn(), asIs: b ? b.d : null, w: worthFn(), est: rawWorth(state) > 0 ? worthFn()(state) / DIV() : 0, learn: learned(), good: state.mods.filter(x => x.m.tier <= 3 && ENG.familyList(slug, state.ilvl).some(f => f.fam === x.m.fam && DEM.rank(f, kind) < Infinity)).map(x => x.m.fam) };
     });
     if (info.corrupted && state.mods.some(ENG.isUnrevealed)) return { name, g: 2, sort: 0, why: 'Reveal its hidden mods at the Well of Souls, then copy it again.' };
+    if (c.none && !info.corrupted && c.asIs == null && c.est < sellMinDiv() && !state.mods.some(ENG.isUnrevealed)) return { name, g: 4, sort: 0, why: 'All low rolls: no good mod on it.' };
     const own = c.asIs != null ? `You priced one like it at ${divTxt(c.asIs)}. ` : '';
     let best = null;
     if (!info.corrupted) {
@@ -1211,7 +1215,7 @@ window.craftMount = function (ROOT, API) {
     if (sell) return out('Sell', 'good', null, `${worth} No craft on it pays.`, { g: sellGroup(w), sell: true, sort: w * DIV() });
     const bw = blank(STATE, bn); if (bw != null) { const m = !bw && PLAN_TOP && nextMove(PLAN_TOP); return bw || strict() ? out('Vendor', 'bad', null, bw ? `Nothing on it yet, and ${bw}.` : 'Nothing on it yet, and no craft on it clearly gets over ' + limTxt() + '.', { g: 4 }) : out('A blank', 'warn', m || null, 'Nothing on it yet. By estimate no craft on it pays, so only start one if you want the item.', { g: 2 }); }
     if (!PLAN_VERDICT || PLAN_VERDICT === 'cheap') return null;   // no answer worth giving: the quick look stands
-    return out('Vendor', 'bad', null, strict() ? `Worth under ${limTxt()}, and no craft on it clearly gets there.` : 'No craft on it pays, and it is worth too little to sell.', { g: 4 });
+    return out('Vendor', 'bad', null, strict() ? `Worth under ${limTxt()}, and no craft on it clearly gets there.` : lowRolls() ? 'All low rolls: no good mod on it.' : 'No craft on it pays, and it is worth too little to sell.', { g: 4 });
   }
   /** Put a copied item in Your item, as if it was pasted there, and wait for its answer. */
   async function takeItem(text) {
@@ -1387,14 +1391,14 @@ window.craftMount = function (ROOT, API) {
       // on estimates: a clear yes only when it still pays with every price half as high, and the plans are listed whatever the answer
       const EV = stay(slotsFirst(R0.filter(r => r.evNet != null).sort((a, b) => b.evNet - a.evNet))), top = EV.find(r => r.A0.p >= LONG_SHOT && r.evNet > 0) || EV[0], long = top.A0.p < LONG_SHOT, bar = Math.max(sellMinDiv(), divIn('#e-rate') || 0) * div, firm = firmly(top, Sx), weak = weakStart(), W0 = nowDiv();
       // the item's mods and base come first, then the odds; the estimate only has to agree. A dear try that fails at half the price is no gamble worth naming
-      const word = gambleWord(top.A0.meanCost + Math.max(0, (Sx || 0) - top.A0.left), top.A0.p), pays = top.evNet >= bar && lowClears(top.win) && (word !== 'Gamble' || top.evLo > 0), sure = pays && !long && firm && !weak && top.A0.p >= FAIR_P;
+      const word = gambleWord(top.A0.meanCost + Math.max(0, (Sx || 0) - top.A0.left), top.A0.p), pays = !lowRolls() && top.evNet >= bar && lowClears(top.win) && (word !== 'Gamble' || top.evLo > 0), sure = pays && !long && firm && !weak && top.A0.p >= FAIR_P;
       PLAN_WORD = word; PLAN_WHY = weak || (top.A0.p < FAIR_P ? 'The odds are thin.' : 'The profit is too small to be sure of.');
       const nums = `${pctf(top.A0.p)} chance, about ${moneyLike(top.A0.meanCost, costRef(top))} a try. A finished one is worth <b class="num">${estTxt(top.win)}</b>, against ${isEst() ? estTxt(Sx) : 'about ' + money(Sx)} as it is.`;
       PLAN_TOP = top; EST_EV = top.evNet; EST_CALL = sure ? 'craft' : pays ? 'maybe' : W0 >= sellMinDiv() ? 'sell' : 'vendor';
       vh = sure ? `<div class="verdict good"><h2>Craft it</h2><div>Good mods, a fair base and fair odds, and it still pays if a finished one sells for half this. ${nums}</div></div>`
         : pays && long ? `<div class="verdict warn"><h2>A long shot</h2><div>It misses about ${Math.round(100 * (1 - top.A0.p))} times in 100, and only pays if you do it many times over. ${nums}</div></div>`
         : pays ? `<div class="verdict warn"><h2>${word}</h2><div>${PLAN_WHY} ${top.A0.p >= 0.9 ? 'The craft nearly always lands: the doubt is what it sells for, so look at a listing or two first.' : 'It could go either way, so only do it if you like the odds.'} ${nums}</div></div>`
-          : `<div class="verdict bad"><h2>${W0 >= sellMinDiv() ? sellWord(W0) : blank(STATE, baseNow()) === '' && !strict() ? 'Nothing on it yet, and no craft clearly pays' : 'Not worth crafting: vendor it'}</h2><div>The best plan ${top.evNet > 0 ? 'earns too little for what it risks' : 'is likely to lose money'}. ${nums}</div></div>`;
+          : `<div class="verdict bad"><h2>${W0 >= sellMinDiv() ? sellWord(W0) : blank(STATE, baseNow()) === '' && !strict() ? 'Nothing on it yet, and no craft clearly pays' : 'Not worth crafting: vendor it'}</h2><div>${lowRolls() ? 'All low rolls: no good mod on it. ' : ''}The best plan ${top.evNet > 0 ? 'earns too little for what it risks' : 'is likely to lose money'}. ${nums}</div></div>`;
       if (!sure && !pays) vh = vh.replace('</div></div>', ' The plans are below if you want to try anyway.</div></div>');
       vh = vh.replace(/<\/div><\/div>$/, ` <span class="note">Prices are estimates.</span></div></div>`);
     } else {
@@ -1559,7 +1563,7 @@ window.craftMount = function (ROOT, API) {
     if (o.kind === 'forge') n.push('You choose what goes, so the good mods are safe. The new mods are fractured for good and the item can never be reforged again' + (o.steps[0].marks.length > 1 ? ', which is why every unwanted mod is marked in the same go.' : '; mark any other unwanted mods before you reforge.'));
     if (o.kind === 'blood') n.push('You choose the suffix that goes, so the good mods are safe. The new mods are fractured for good, and the item can never be reforged again' + (o.steps[0].marks.length > 1 ? '.' : ': put Forgemarks on any other mod you do not want first.'));
     if (o.kind === 'desec') n.push('You pick one of three at the Well of Souls. An item only gets one desecrated mod.' + (o.steps.length > 1 ? ' The Annulment clears the old one first.' : isFull() ? ` The item is full, so the bone removes a random mod first${o.pLoss > 0 ? ', which can be a good one' : ''}, and the new one is the same kind (prefix or suffix).` : ''));
-    if (o.kind === 'putre') n.push('Every mod on it goes. Each slot gets a hidden mod with three offers to pick from at the Well of Souls. The item is corrupted, so nothing can be changed after.');
+    if (o.kind === 'putre') n.push('A last resort, never the advice here. Every mod on it goes. Each slot gets a hidden mod with three offers to pick from at the Well of Souls. The item is corrupted, so nothing can be changed after.');
     if (o.kind === 'four') n.push(`At 34% of the right quality +3 to skills reads +4.${o.steps.length > 1 ? ' The cap is 20%, and the essence raises it to 40% with a locked prefix.' : ''}${o.pLoss > 0 ? ' The essence takes a random mod off, which can be a good one.' : ''}`);
     if (o.kind === 'annul') n.push(o.pLoss > 0 ? 'The Annulment picks at random, so check what it removed: if a good mod went, stop there and save the Exalted Orb.' : 'The Annulment can only hit unwanted mods here.');
     if (o.kind === 'exalt') n.push('Fills an open slot and removes nothing, but the slot is gone if it misses.');
@@ -1585,12 +1589,14 @@ window.craftMount = function (ROOT, API) {
     const total = STATE.mods.length, budget = eo.budgetDiv * DIV();
     sub.textContent = `${R.have} of ${total} mods worth keeping${R.open ? ` · ${R.open} open slot${R.open === 1 ? '' : 's'}` : ' · full'}`;
     // the best value of each kind, then the strongest version of it when that is clearly better odds
-    const un = [], by = new Map(); for (const o of R.options) { if ((o.net <= 0.002 && o.kind !== 'four') || (o.vial && !o.picked)) continue; if (o.noPrice.length) { un.push(o); continue; } const k = o.kind + (o.vial || ''); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
+    // Omen of Putrefaction wipes and corrupts the item: listed at the bottom, never the pick or the closest one (owner, 27 Dec 2026)
+    const last = R.options.filter(o => o.kind === 'putre' && o.net > 0.002 && !o.noPrice.length).sort((a, b) => a.cost - b.cost).slice(0, 1).map(o => ({ o }));
+    const un = [], by = new Map(); for (const o of R.options) { if (o.kind === 'putre' || (o.net <= 0.002 && o.kind !== 'four') || (o.vial && !o.picked)) continue; if (o.noPrice.length) { un.push(o); continue; } const k = o.kind + (o.vial || ''); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
     // a Bloodvial only gives its own suffixes: until some are ticked it is listed without odds
     const vials = [...new Set(R.options.filter(o => o.vial && !o.picked).map(o => o.vial))].map(v => ({ o: R.options.find(o => o.vial === v), plain: true }));
     // an open slot (or the one reforge) can only be spent once, so cheap long shots must not win on price alone: rank by what the
     // gain is worth minus what it costs, with one more good mod valued at a fifth of the budget
-    const gainOf = o => o.dv - o.cost, sureOf = o => o.dv / 2 - o.cost, score = mineOn() ? o => o.cost / Math.max(0.01, o.pGain - 1.5 * o.pLoss) + (o.pGain <= 1.5 * o.pLoss || (o.kind === 'putre' && R.have) ? 1e9 : 0) : o => -gainOf(o), weakRr = weakStart(), firmRr = o => sureOf(o) > 0 && !weakRr && o.pGain >= FAIR_P, says = mineOn() ? o => (o.pLoss > 0.005 ? ['', 'can lose a good mod'] : ['good-t', 'nothing good at risk']) : o => payWord(gainOf(o), sureOf(o) > 0 && !weakRr);
+    const gainOf = o => o.dv - o.cost, sureOf = o => o.dv / 2 - o.cost, score = mineOn() ? o => o.cost / Math.max(0.01, o.pGain - 1.5 * o.pLoss) + (o.pGain <= 1.5 * o.pLoss ? 1e9 : 0) : o => -gainOf(o), weakRr = weakStart(), firmRr = o => sureOf(o) > 0 && !weakRr && o.pGain >= FAIR_P, says = o => (o.kind === 'putre' ? ['', 'a last resort'] : pays2(o)), pays2 = mineOn() ? o => (o.pLoss > 0.005 ? ['', 'can lose a good mod'] : ['good-t', 'nothing good at risk']) : o => payWord(gainOf(o), sureOf(o) > 0 && !weakRr);
     const rows = [...by.values()].map(L => {
       L.sort((a, b) => score(a) - score(b)); const top = L[0];
       const alt = L.filter(o => o !== top && o.pGain >= top.pGain + 0.08 && o.pLoss <= top.pLoss + 0.02);
@@ -1603,7 +1609,7 @@ window.craftMount = function (ROOT, API) {
     const scored = rows.length; 
     // ones that need something with no price are listed too, below the rest, when they beat every priced option of their kind
     const unBy = new Map(); for (const o of un.sort((a, b) => b.pGain - a.pGain || a.cost - b.cost)) { const k = o.kind + (o.vial || ''); if (!unBy.has(k) && !(by.get(k) || []).some(x => x.pGain >= o.pGain - 0.01)) unBy.set(k, o); }
-    rows.push(...[...unBy.values()].map(o => ({ o }))); rows.push(...vials);
+    rows.push(...[...unBy.values()].map(o => ({ o }))); rows.push(...vials, ...last);
     for (const k of ['forge', 'desec', 'annul', 'chaos', 'blood']) if (![...by.keys()].some(x => x.indexOf(k) === 0) && ![...unBy.keys()].some(x => x.indexOf(k) === 0) && !(k === 'blood' && vials.length) && !R.blocked[k]) R.blocked[k] = R.options.some(o => o.kind === k) ? 'likely to cost you more good mods than it adds.' : 'nothing for it to do here.';
     const afford = rows.slice(0, scored).filter(r => r.o.cost <= budget);
     const best = afford[0] && (mineOn() ? score(afford[0].o) < 1e9 : score(afford[0].o) < 0) ? afford[0] : null, safe = afford.find(r => r.o.pLoss === 0);
@@ -1611,7 +1617,7 @@ window.craftMount = function (ROOT, API) {
     if (!R.junk.length && !R.open && !R.hidden) { box.hidden = true; v.innerHTML = ''; return; }   // every mod on it is worth having
     let head;
     // the plan box and this one give one answer: whichever earns more on average is what to do, and the other says so
-    const sureRr = !mineOn() && !!(best && sureOf(best.o) > 0), planPays = (PLAN_VERDICT === 'craft' || PLAN_VERDICT === 'maybe') && PLAN_EV != null, planWins = planPays && (!best || PLAN_EV >= gainOf(best.o) || (PLAN_VERDICT === 'craft' && !firmRr(best.o)));
+    const sureRr = !mineOn() && !lowRolls() && !!(best && sureOf(best.o) > 0), planPays = (PLAN_VERDICT === 'craft' || PLAN_VERDICT === 'maybe') && PLAN_EV != null, planWins = planPays && (!best || PLAN_EV >= gainOf(best.o) || (PLAN_VERDICT === 'craft' && !firmRr(best.o)));
     const decided = PLAN_VERDICT === 'sell' || PLAN_VERDICT === 'vendor' || PLAN_VERDICT === 'nocraft', tiny = decided && best && (gainOf(best.o) < sellMinDiv() * DIV() || !lowClears(best.o.hit));   // under what is worth selling at all: not a reason to craft
     // no plan or reroll pays, but filling a free slot is cheap and puts nothing at risk: do it, then sell
     if (PLAN_VERDICT === 'sell' && !overLim(nowDiv(), isEst()) && R.open && !(sureRr && !tiny)) {
@@ -1645,7 +1651,7 @@ window.craftMount = function (ROOT, API) {
     { const h = $('#verdict h2'); if (h && decided) { if (h.dataset.own == null) h.dataset.own = h.innerHTML; h.innerHTML = RR_PAYS ? 'No crafting plan pays, but one reroll does' : RR_FILL ? `Fill the free ${RR_FILL.slot}, then sell it` : h.dataset.own; } renderTriage(); }
     let body = '';
     if (rows.length && (R.junk.length || R.open || R.hidden)) {
-      body += `<div class="rr-list"><div class="rr-cols" aria-hidden="true"><span>Option</span><span>Better</span><span>${mineOn() ? 'Risk' : 'Pays?'}</span><span>Cost</span></div>` + rows.map(({ o, alt, other, plain }) => `<details class="rr"${over && o === best.o ? ' open' : ''}${o.vial ? ` data-vial="${esc(o.vial)}"${v.querySelector(`details[data-vial="${o.vial}"][open]`) ? ' open' : ''}` : ''}><summary><span class="rr-n"><b>${RR_NAME[o.kind]}</b>${o.vial ? ` <span class="note">${esc(o.vial.replace('Bloodvial of ', ''))}</span>` : ''}${best && !tiny && (sureRr || !decided) && o === best.o ? ' <span class="pill acc">top pick</span>' : ''}${o.cost > budget ? ' <span class="pill warn">over budget</span>' : ''}${o.noPrice.length ? ' <span class="pill warn">no price</span>' : ''}</span><span class="num" aria-label="${plain ? 'open it and tick what you want' : pctf(o.pGain) + ' better'}">${plain ? '<span class="note">pick</span>' : pctf(o.pGain)}</span>${plain || o.noPrice.length ? '<span class="num">–</span>' : `<span class="${says(o)[0]}">${{ 'likely pays': 'likely', 'could go either way': 'maybe', 'nothing good at risk': 'none', 'can lose a good mod': pctf(o.pLoss) }[says(o)[1]] || 'no'}</span>`}<span class="num">${costTxt(o.cost, o.noPrice)}</span></summary>
+      body += `<div class="rr-list"><div class="rr-cols" aria-hidden="true"><span>Option</span><span>Better</span><span>${mineOn() ? 'Risk' : 'Pays?'}</span><span>Cost</span></div>` + rows.map(({ o, alt, other, plain }) => `<details class="rr"${over && o === best.o ? ' open' : ''}${o.vial ? ` data-vial="${esc(o.vial)}"${v.querySelector(`details[data-vial="${o.vial}"][open]`) ? ' open' : ''}` : ''}><summary><span class="rr-n"><b>${RR_NAME[o.kind]}</b>${o.vial ? ` <span class="note">${esc(o.vial.replace('Bloodvial of ', ''))}</span>` : ''}${best && !tiny && (sureRr || !decided) && o === best.o ? ' <span class="pill acc">top pick</span>' : ''}${o.cost > budget ? ' <span class="pill warn">over budget</span>' : ''}${o.noPrice.length ? ' <span class="pill warn">no price</span>' : ''}</span><span class="num" aria-label="${plain ? 'open it and tick what you want' : pctf(o.pGain) + ' better'}">${plain ? '<span class="note">pick</span>' : pctf(o.pGain)}</span>${plain || o.noPrice.length ? '<span class="num">–</span>' : `<span class="${says(o)[0]}">${{ 'likely pays': 'likely', 'could go either way': 'maybe', 'nothing good at risk': 'none', 'can lose a good mod': pctf(o.pLoss), 'a last resort': 'last resort' }[says(o)[1]] || 'no'}</span>`}<span class="num">${costTxt(o.cost, o.noPrice)}</span></summary>
         <ol class="steps">${rrSteps(o)}</ol>
         ${o.noPrice.length ? `<p class="note">There is no price for <b>${o.noPrice.map(esc).join(', ')}</b>, so the cost leaves it out. Type a price under Currency prices to rank this.</p>` : ''}${o.vial ? bloodHtml(o) : ''}<p class="note">${rrWhy(o)}${o.lands.length && !o.vial ? ` Likeliest good results: ${o.lands.map(l => `${esc(nameOf(l.fam, STATE.slug))} (${pctf(l.p)})`).join(', ')}.` : ''}</p>
         ${!plain && o.hit && !mineOn() ? `<p class="note">If it hits: worth <b class="num">${estTxt(o.hit)}</b>.${o.pLoss > 0 ? ` ${pctf(o.pLoss)} odds of losing a good mod.` : ''}</p>` : ''}${alt ? `<p class="note"><b>Better odds:</b> ${shortName(alt)}, ${pctf(alt.pGain)} for ${money(alt.cost)}${alt.pLoss > 0 ? `, ${pctf(alt.pLoss)} to lose one` : ''}${alt.cost > budget ? ' (over budget)' : ''}.</p>` : ''}

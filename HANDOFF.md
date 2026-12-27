@@ -7,7 +7,7 @@ Last updated: 27 Dec 2026, after finishing the passives marked by hand.
 ## Released
 - Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
 - **On `main` and not released:** everything pushed since that tag (`git log v2026.12.27.3..main`), the known items, the clearer
-  "not sure" warning and the finished marked passives among it. The next release needs a new version and notes in `local/version.json` first.
+  "not sure" warning, Vendor for all low rolls and the finished marked passives among it. The next release needs a new version and notes in `local/version.json` first.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - All of `main` is also live on the dashboard.
@@ -192,15 +192,19 @@ counted), Everything is the old list, Simple shows the highlights only, and What
 ## Known items and known drops (27 Dec 2026)
 `local/tools/known/`: fixed cases, beside the random ones in `local/tools/stress/`.
 - `items.js` + `test_items.js` (two seconds, no browser): 25 items with the mods they really have. `test_units.py` runs it, so a release waits for it.
-- `drops.js` + `test_advice.py` (under a minute, real page): 21 drops with the call each should get. Run it after a change to
+- `drops.js` + `test_advice.py` (under a minute, real page): 23 drops with the call each should get. Run it after a change to
   `craft_app.js`, `craft_engine.js` or the crafting data. Prices are fixed in `prices.json`; `--today` uses the current ones. Not part of a
   release: roll weights are refreshed there, and a close call that moved should not stop one.
 - An answer the owner reports as wrong goes in here first, then gets fixed. Broken on purpose in three ways (names ignored, the old 80%,
   weak bases let through): each was caught.
 - All of them are written by hand in the game's format. None is a real copy from the game yet: add real ones as they turn up, without a
   character name or anything else of a player's.
-- For the owner to settle: a full ring of six low rolls gets "Cheap gamble" (Omen of Putrefaction, about 4 chaos) or vendor, while a ring with
-  two low rolls gets Vendor. Both are accepted for now.
+- **All low rolls is Vendor** (`lowRolls` in `craft_app.js`, and the same test in `judgeDrop0` for Sort drops): a rare with no good mod, worth under the
+  sell line. Not while following a plan, with exact targets, made for yourself, or with a hidden mod to reveal. A middling item with no
+  good mod that is worth selling can still be a Cheap gamble.
+- **Omen of Putrefaction is never the advice**: listed last among the rerolls as a last resort, and `test_advice.py` fails if the headline, the
+  verdict, the reroll advice or the answer over the game names it.
+- Tested: 23 drops at fixed and current prices, the crafting checks (64 passed), three rings on a PC, the reroll list on a phone. Not tested: Windows.
 
 ## Undecided
 - A Path of Exile 1 version: the same dashboard or a separate one.
