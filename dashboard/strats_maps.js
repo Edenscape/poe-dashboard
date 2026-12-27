@@ -476,7 +476,7 @@ const earnBox = (eb, list, px, foot) => {
   d.append(mk('summary', '', 'The reports behind ' + (list.length > 1 ? 'these' : 'this')), ...more, mk('p', 'pg-note', 'Players\u2019 reports of 1.0 runs, not measured. Checked ' + EARN_AT + '. Map setups compares the farms.'));
   eb.replaceChildren(...heads, d);
 };
-KIT.earnInto = (eb, id, px) => { if (eb && (EARN[id] || EARN_MORE[id])) earnBox(eb, [['', EARN[id] || EARN_MORE[id]]], px, true); };
+KIT.earnInto = (eb, id, px) => { if (!eb) return; const e = EARN[id] || EARN_MORE[id]; if (e) earnBox(eb, [['', e]], px, true); else eb.replaceChildren(); };   // no report: the box empties, so the last board's figure does not stay
 
 { const g = document.querySelector('#strat-genesis [data-s="earn"]'); if (g) KIT.earnInto(g, 'genesis', readPrices()); }
 
@@ -610,7 +610,7 @@ dash.draw('strat_choices', {
   unmount(el, made) { if (made) { LIVE.delete(made.show); made.map.stop(); } },
 });
 
-// ---------- Temple: two boards for Atziri's Temple (added 24 Dec 2026)
+// ---------- Temple: three boards for Atziri's Temple (added 24 Dec 2026; the snake 27 Dec 2026)
 // The rules are from guides current for 1.0. No guide gives square-by-square positions as text, so the squares are this page's own arrangement of those rules.
 const ROOMS = {
   p: ['Path', '', 'Straight path tile. Links to every room beside it.'],
@@ -622,6 +622,9 @@ const ROOMS = {
   c: ['Commander\u2019s Chamber', 'Commander', 'Bait at the very end, so it is lost first. It can drop the Medallion that adds a room.'],
   j: ['Leftover room', '', 'Any card you have no use for. Rooms in the corners stop the Architect offering you a far corner for the Royal Access Chamber.'],
   A: ['Architect', '', 'Xipocado. He appears somewhere different each time, so bend one short branch to wherever he is.'],
+  H: ['Chamber of Souls', 'Alchemy Lab', 'Item rarity from monsters. The Thaumaturge\u2019s Laboratory beside it raises it.'],
+  T: ['Thaumaturge\u2019s Laboratory', 'Thaumaturge', 'Raises the Chambers of Souls on both sides of it.'],
+  Y: ['Spymaster\u2019s Study', 'Spymaster', 'Makes special rooms stronger. Keep one only: a second one can be lost to raise the first.'],
   R: ['Royal Access Chamber', '', 'You get it from the Architect\u2019s console. Complete it to open Atziri\u2019s door. It is used up each time.'],
 };
 const LOOT_TEMPLE = ['Vaal Catalysing Infuser', 'Vaal Blacksmith\u2019s Infuser', 'Vaal Armourer\u2019s Infuser', 'Ancient Infuser', 'Architect\u2019s Orb', 'Vaal Cultivation Orb', 'Core Destabiliser', 'Crystallised Corruption', 'Kamasa\u2019s Orb of Sacrifice'];
@@ -637,6 +640,11 @@ const BOARDS = [
     rows: ['jj.Rp..jj', 'j...p...j', '....p....', '....p....', '....ppA..', '....p....', '....p....', 'j...p...j', 'jj..p..jj'],
     steps: [['Path', 'Straight up the middle, with as few side rooms as you can: every extra room has to be cleared before the boss doors open.'], ['Architect run', 'Branch to the Architect and kill him, at area level 75 or higher. Take the Royal Access Chamber from his console.'], ['Royal Access', 'Put it at the top, beside Atziri\u2019s door.'], ['Atziri run', 'Next temple: do the Royal Access Chamber first, then Atziri.'], ['Her Medallion', 'Pick it up before you leave. Without it her vault stays shut.'], ['Corners', 'Put leftover cards in the corners, never along the path.']],
     trade: 'You need to beat Atziri reliably. Never kill the Architect and Atziri in the same temple, because each one destroys a large part of it.' },
+  { id: 'snake', name: 'Snake', tag: 'Biggest loot, longest build', art: 'Architect\u2019s Orb',
+    line: 'One chain wound around the edge of the temple and ending beside the Architect, who holds it in place. Every room adds to the monsters and the loot, so the whole run pays, not one room.',
+    rows: ['THDcgcgDH', 'H.j..j..T', 'D.......H', 'gj.....jD', 'c....AH.c', 'gj....T.g', 'c.j...H.Y', 'DSWSp.Dcg', '....pG...'],
+    steps: [['Atlas first', 'Run Atziri rush until you have the Temple passives, with less destabilisation taken early. Then stop killing her.'], ['Dynamo', 'Beside the path at the Foyer, so the Workshop in the chain has power.'], ['One chain', 'Out from the Foyer and around the edge, one room wide. Never let it touch itself: a loop gives destabilisation a second way in.'], ['Three kinds in a row', 'Depot, Commander\u2019s Chamber, Guardhouse and back, or Depot, Chamber of Souls, Thaumaturge\u2019s Laboratory and back. Two kinds going back and forth don\u2019t raise each other.'], ['Architect', 'End the chain on a room beside him, and leave him alive. Keep the squares around him empty: he moves.'], ['Bait', 'Leftover rooms that touch the chain on one side only. Have six or more before you close a temple, so they are lost and the chain is not.'], ['Devices', 'Skip the device in a tier 3 room you want to keep. Using it destabilises that room.']],
+    trade: 'The old snake, kept alive with one Lock Medallion on the last room, was removed in 0.5: a room that can\u2019t be taken out without cutting the temple in two now turns into a path, and Lock Medallions only drop from the Architect and Atziri. This is the version that still works, held by the Architect and by bait. Guides for 0.5 say 80 temples or more to finish it, and 5 to 10 Divine Orbs a run once built. Nobody has timed it in 1.0, where one guide says side branches are lost faster, so there is no hourly figure here. Stay near 60 rooms unless you have bait to spare.' },
 ];
 const LINKS = [['Bronzeworks', 'Workshop, Dynamo', 'Chest rarity, Infusers'], ['Workshop', 'Dynamo', 'Makes room effects stronger'], ['Depot', 'Bronzeworks, Chamber of Souls', 'Tougher human monsters, more loot'], ['Guardhouse', 'Commander\u2019s Chamber, Depot', 'More monster packs'], ['Commander\u2019s Chamber', 'Guardhouse', 'Tougher rare monsters, more loot'], ['Chamber of Souls', 'Thaumaturge\u2019s Laboratory', 'Item rarity from monsters'], ['Crimson Hall', 'Thaumaturge\u2019s Laboratory, Altar of Sacrifice', 'Extra modifiers on rares, corruption altar'], ['Dynamo', 'Thaumaturge\u2019s Laboratory, Altar of Sacrifice', 'Power reaches further'], ['Prosthetic Research', 'Surgeon\u2019s Ward, Dynamo', 'Experience']];
 const TEMPLE = `
@@ -649,7 +657,7 @@ const TEMPLE = `
 <section class="nj-panel sv-x"><h2 class="pg-h2"><i class="sy sy-up" aria-hidden="true"></i>What raises what</h2><div class="nj-pb"><p class="pg-note">Put these side by side, not corner to corner. Hold Alt over a room in game to check before you place it. Rooms go to tier 3, or 4 with the Atlas passive Transcendent Progress.</p><div class="st-scroll tp-tab"><table class="st-tab-ways"><thead><tr><th>Room</th><th>Raised by</th><th>What it gives</th></tr></thead><tbody></tbody></table></div></div></section>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-shield" aria-hidden="true"></i>Keeping your rooms</h2><div class="nj-pb"><ul class="st-ul"><li>Closing the temple removes about 1 room in 8. Killing the Architect or Atziri removes about 1 in 3.</li><li>Rooms at the end of a chain go first. Always have a cheap room after a good one.</li><li>Rooms from the Architect\u2019s console always go when you leave, if you could reach them.</li></ul></div></section>
 <section class="nj-panel" data-s="lootbox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>What pays</h2><div class="nj-pb"><p class="pg-note">Exalted each, from this dashboard\u2019s poe.ninja prices.</p><div class="st-bars" data-s="loot"></div></div></section>
-<p class="pg-note sv-x">The rules come from current guides, and most carry over from 0.5, because the 1.0 patch notes list no temple rework: <a href="https://guides-factory.com/guides/poe2-temple-guide" target="_blank" rel="noopener">Guides Factory</a>, <a href="https://raiddex.com/en/path-of-exile-2/guides/atziris-temple" target="_blank" rel="noopener">Raiddex</a>, <a href="https://exiledb.com/tools/temple" target="_blank" rel="noopener">ExileDB</a> and <a href="https://poe2hub.net/mechanics/temple-of-atziri/" target="_blank" rel="noopener">PoE2 Hub</a>. The warning about corner tiles is from <a href="https://www.aoeah.com/news/4987--poe-2-10-vaal-temple-cheat-sheet-best-layout--farm-guide" target="_blank" rel="noopener">AOEAH</a>. Before 1.0, one guide put both styles at roughly 50 divines an hour for an experienced player. The long \u201csnake\u201d temples in older guides were patched out in 0.5.</p>`;
+<p class="pg-note sv-x">The rules come from current guides, and most carry over from 0.5, because the 1.0 patch notes list no temple rework: <a href="https://guides-factory.com/guides/poe2-temple-guide" target="_blank" rel="noopener">Guides Factory</a>, <a href="https://raiddex.com/en/path-of-exile-2/guides/atziris-temple" target="_blank" rel="noopener">Raiddex</a>, <a href="https://exiledb.com/tools/temple" target="_blank" rel="noopener">ExileDB</a> and <a href="https://poe2hub.net/mechanics/temple-of-atziri/" target="_blank" rel="noopener">PoE2 Hub</a>. The warning about corner tiles is from <a href="https://www.aoeah.com/news/4987--poe-2-10-vaal-temple-cheat-sheet-best-layout--farm-guide" target="_blank" rel="noopener">AOEAH</a>. Before 1.0, one guide put both styles at roughly 50 divines an hour for an experienced player. The snake board follows the version that outlived the 0.5 change, from <a href="https://www.aoeah.com/news/4609--poe-2-05-vaal-temple-cheat-sheet-best-layouts--farm-guide" target="_blank" rel="noopener">AOEAH\u2019s 0.5 guide</a>, <a href="https://github.com/HonorCodes/a-temple-solver" target="_blank" rel="noopener">Temple Solver</a> and <a href="https://boosting-ground.com/path-of-exile-2/guides/endgame-guides/vaal-temple-strategies" target="_blank" rel="noopener">Boosting Ground</a> (written for 0.4, used for the room order only). What 0.5 changed is in <a href="https://mobalytics.gg/poe-2/guides/fate-of-the-vaal-core-mechanic" target="_blank" rel="noopener">its patch notes</a>.</p>`;
 const bars = (box, names, px) => {
   const P = (px && px.prices) || {}, by = new Map(Object.keys(P).map((k) => [cur(k), P[k]])), L = names.map((n) => [n, by.get(cur(n))]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
   box.replaceChildren(...L.map(([n, v], i) => { const d = mk('div', 'st-fam' + (i ? '' : ' keep')), bar = mk('i'), nm = mk('span', 'st-ln'), p = KIT.art(n, 'px-s'), pv = mk('b', '', fmt(v)), ex = KIT.art('Exalted Orb', 'px-xs'); bar.style.width = Math.max(1, 100 * v / L[0][1]) + '%'; if (p) nm.append(p); nm.append(n); if (ex) pv.append(' ', ex); d.append(nm, pv, bar); return d; }));
@@ -668,11 +676,11 @@ dash.draw('strat_temple', {
       S('grid').replaceChildren(...b.rows.join('').split('').map((k) => {
         if (k === '.') return mk('span', 'tp-c tp-0');
         const c = mk('button', 'tp-c tp-' + k); c.type = 'button'; c.dataset.k = k; c.setAttribute('aria-label', ROOMS[k][0]);
-        if (k !== 'p') c.append(mk('span', '', { S: 'Bronze', W: 'Work', G: 'Dynamo', D: 'Depot', g: 'Guard', c: 'Cmdr', j: 'Any', A: 'Arch.', R: 'Royal' }[k]));
+        if (k !== 'p') c.append(mk('span', '', { S: 'Bronze', W: 'Work', G: 'Dynamo', D: 'Depot', g: 'Guard', c: 'Cmdr', j: 'Any', A: 'Arch.', R: 'Royal', H: 'Souls', T: 'Thaum', Y: 'Spy' }[k]));
         c.addEventListener('click', () => say(k)); c.addEventListener('mouseenter', () => say(k)); return c;
       }));
       S('steps').replaceChildren(...b.steps.map(([h, t]) => { const li = mk('li'); li.append(mk('b', '', h), ' ' + t); return li; }));
-      say(b.id === 'farm' ? 'S' : 'R');
+      say({ farm: 'S', rush: 'R' }[b.id] || 'A');
       KIT.earnInto(S('earn'), b.id, px); S('lootbox').hidden = !bars(S('loot'), LOOT_TEMPLE, px);
     }
     BOARDS.forEach((g) => { const b = KIT.goalBtn(g, g.art); b.addEventListener('click', () => { id = g.id; try { localStorage.setItem('strats-temple', id); } catch (e) { /* no storage */ } show(); }); host.querySelector('.st-goals').append(b); });

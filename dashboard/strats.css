@@ -106,6 +106,7 @@
 .st .tp-S { background: #c98a1b; color: #160f02; } .st .tp-W { background: #2972bd; } .st .tp-G { background: #8a55d6; } .st .tp-D { background: #2b7f78; }
 .st .tp-g, .st .tp-c.tp-c[data-k="c"] { background: #464441; color: #d7d2c7; } .st .tp-j { background: none; border: 1px dashed #5c5a54; color: var(--fg-3); }
 .st .tp-A { background: #b8323a; } .st .tp-R { background: var(--accent); color: #04140d; }
+.st .tp-H { background: #a8731f; color: #160f02; } .st .tp-T { background: #7a4fa8; } .st .tp-Y { background: #3f6f3a; }
 .st .tp-c.on { box-shadow: 0 0 0 2px #fff; }
 @media (max-width: 560px) { .tp-wrap { padding: 8px; } .tp-grid { gap: 3px; } .st .tp-c { font-size: 8.5px; border-radius: 8px; } }
 .tp-say { min-height: 42px; margin: 8px 2px 0; font-size: var(--fs-13h, 13.5px); line-height: 1.5; color: var(--fg-2); } .tp-say b { color: var(--fg); }

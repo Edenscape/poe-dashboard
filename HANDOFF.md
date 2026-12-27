@@ -2,12 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after the League tab's Army Power boxes.
+Last updated: 27 Dec 2026, after the Temple tab's Snake board.
 
 ## Released
 - Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
 - **On `main` and not released:** everything pushed since that tag (`git log v2026.12.27.3..main`), the known items, the clearer
-  "not sure" warning, Vendor for all low rolls, the finished marked passives, faster what-ifs, the caster with many jewels, the fuller mapping score and rotation panel, the item card in the game's layout, Banners counted on bosses and the League tab's Army Power boxes among it. The next release needs a new version and notes in `local/version.json` first.
+  "not sure" warning, Vendor for all low rolls, the finished marked passives, faster what-ifs, the caster with many jewels, the fuller mapping score and rotation panel, the item card in the game's layout, Banners counted on bosses the League tab's Army Power boxes and the Temple tab's Snake board among it. The next release needs a new version and notes in `local/version.json` first.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - All of `main` is also live on the dashboard.
@@ -249,6 +249,16 @@ sit. Map setups shows the figure under a setup's name and ranks the six in a cha
   and Details. Not tested: the fold opened, the Atziri rush board's figure on screen, a non-ivory accent, the Windows window.
 - Tested: the Map setups tab on a PC and a phone in Simple and Details, pressing a chart row, a setup with no figure, and the
   page checks (`files,pages`). Not tested: the Windows window.
+
+## Temple tab: the Snake board (27 Dec 2026)
+A third entry in `BOARDS` (`dashboard/strats_maps.js`, id `snake`), with rooms `H`, `T`, `Y` in `ROOMS` and their colours in
+`strats.css`. It draws the snake that outlived 0.5: one chain around the edge, ended beside the Architect, with bait rooms that
+touch it on one side. The squares are this page's own arrangement of the guides' rules, checked only for no loops (no room or bait
+touches two parts of the chain). The room order comes from a guide written for 0.4, the rest from guides for 0.5 and a planner with
+no patch named: nothing here is confirmed for 1.0, and the board says so. No figure in `EARN_MORE` (no 1.0 report), so
+`KIT.earnInto` now empties the box for an id with none.
+- Tested: the page checks (`files,pages`); the three boards switched back and forth on a PC and a phone in Simple and Details
+  (the figure clears on Snake), a room pressed, no script errors. Not tested: in the game, the Windows window, a non-ivory accent.
 
 ## League tab: enemy Army Power (27 Dec 2026)
 `LEAGUE` in `dashboard/strats_maps.js` has two more boxes (`#lg-power`, `#lg-farm`): how to bring the enemy's Army Power down, and
