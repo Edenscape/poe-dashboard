@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after Undo on Done.
+Last updated: 27 Dec 2026, after locked passives marked as yours.
 
 ## Released
 - Latest version tag: **2026.12.27.2** (on GitHub since 27 Dec 2026).
@@ -13,7 +13,7 @@ Last updated: 27 Dec 2026, after Undo on Done.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v2026.12.27.3` on `main` > Publish.
 - All of it is also live on the dashboard.
-- The live dashboard has the same page files as `main` (compared file by file after this change, 27 Dec 2026), and the stored analysis guide.
+- The live dashboard has the same page files as `main` (compared file by file, 27 Dec 2026), and the stored analysis guide.
 
 ## In progress
 Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
@@ -82,6 +82,20 @@ sits above the bottom bar and stops short of the Ask button (`page.css`, `html.n
 - Tested: every Done button on the sample build, pressed and undone, on a PC and a phone in Simple and Details; two Dones then
   one Undo; the toast leaving by itself; the unit checks and the page checks (`files,pages`). Not tested: a failed save, a
   non-ivory accent, the Windows window. `main.js` has 13.9 KB left as stored by `build.py`.
+
+## Locked passives marked as yours (27 Dec 2026)
+"I have this in game" on a locked passive's card on the tree saves its id in the character's `tree_have`. For a build code that lacks it.
+- Page: `haveIds`, `haveWay`, `haveRows`, `haveUp` in `src/tree.js`; the button is `tmHave` in `src/treemap.js`. It lights up with what opens
+  it, rows that offer any of them leave the lists and the plans, and the analysis reads as out of date until the next one.
+- Analysis: `treepath.own` puts them into the code before anything is measured (`ahead.py`); the result keeps the code as pasted
+  (`code_raw`), with `analysis.tree_have` and `detail.tree_have_nodes`, which the page takes off again when the mark goes.
+- A code that has the passive already is left alone. What the player refunded to pay for it is not known, and the findings say so.
+- `unlock` / `lockPlan`: an opener that is taken already can be the way in, so no second path is charged (it was 5 points where 3 do).
+- Not done: Exposure that does not expire (Aspect of the Sisters) still counts as "sometimes" on a boss. The basic check in the page
+  does not count marked passives.
+- Tested: unit cases; a full run of the app's analysis on a build with the mark; the button, reload and Undo on a PC (1536 by 730,
+  Details) and a phone (Simple), before and after that analysis; the page checks (`files,pages`). Not tested: a locked passive other
+  than Aspect of the Sisters, a smart refresh after a mark, the Windows window. Released with the next version.
 
 ## Mapping score (27 Dec 2026)
 `analysis/scripts/mapping.py` works out `detail.mapping` inside `assemble.py`, from what the run already measured (no extra Path of

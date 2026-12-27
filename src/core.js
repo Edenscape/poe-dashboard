@@ -112,7 +112,7 @@ function planPicked(u) {
 // plans had the fewest of the taken-out steps before it, so the same step reads the same in every plan; the totals are then an estimate (est).
 function playOf(id) { const v = charSet(id).focus || settingsNow().focus; return v === 'boss' || v === 'both' ? v : 'map'; }
 function planLater(u, p, play) {
-  if (play === 'both') return new Set();
+  const own = (u.analysis.detail.upgrades || []).filter((d) => haveUp(u, d)).map((d) => Number(d.rank)); if (play === 'both') return new Set(own);   // passives the player has already
   const ups = u.analysis.detail.upgrades || [], row = (s) => ups.find((d) => Number(d.rank) === Number(s.rank)) || {}, name = (d) => String(d.upgrade || '');
   const S = p.steps.map((s) => ({ s, d: row(s) })), out = new Set(), skip = (x) => out.add(Number(x.s.rank));
   S.forEach((x) => { if (x.d.fits === (play === 'map' ? 'boss' : 'map') || (play === 'map' && /\bpaid with\b[^,;]*\bmapping\b/i.test(name(x.d)))) skip(x); });
@@ -123,7 +123,7 @@ function planLater(u, p, play) {
     const gone = (text) => S.some((y) => y !== x && out.has(Number(y.s.rank)) && near(text, y)), after = /\b(?:only )?once (.+)$/i.exec(name(x.d)), before = /\bbefore the (.+)$/i.exec(name(x.d));
     if ((after && gone(after[1])) || (before && !x.s.dps && !x.s.ehp && gone(before[1]))) skip(x);
   });
-  return out;
+  own.forEach((r) => out.add(r)); return out;
 }
 function planFocus(u, p) {
   const play = playOf(u.id), later = planLater(u, p, play); if (!later.size || !p.steps.some((s) => !later.has(Number(s.rank)))) return p;
@@ -205,15 +205,15 @@ const ADAPT = {
   treemap: (u, base) => {
     // base = { tree: the passive tree map, asc: every ascendancy's nodes }. The main tree is shared by every class;
     // the ascendancy part is swapped for the one named in this character's build.
-    const set = new Set((u.analysis.detail.tree_nodes || []).map(Number));
+    const was = new Set((u.analysis.detail.tree_have_nodes || []).map(Number)), set = new Set((u.analysis.detail.tree_nodes || []).map(Number).filter((i) => !was.has(i)));
     const ws = u.analysis.detail.tree_sets || {}, inSet = new Map();
     ['set1', 'set2', 'set3'].forEach((k) => (ws[k] || []).forEach((n) => inSet.set(Number(n), k)));
     const want = String(u.asc || '').toLowerCase();
     const mine = (base.asc || []).filter((r) => String(r.ascendancy || '').toLowerCase() === want);
     const tree = base.tree.filter((r) => !(mine.length && Number(r.asc) === 1));
-    return tree.concat(mine).map((r) => Object.assign({}, r, { taken: set.has(Number(r.id)) ? (inSet.get(Number(r.id)) || 'core') : '' }));
+    return haveRows(tree.concat(mine).map((r) => Object.assign({}, r, { taken: set.has(Number(r.id)) ? (inSet.get(Number(r.id)) || 'core') : '' })), haveIds(u));
   },
-  upgrades: (u) => { const p = planPicked(u); return (u.analysis.detail.upgrades || []).map((d) => {
+  upgrades: (u) => { const p = planPicked(u); return (u.analysis.detail.upgrades || []).filter((d) => !haveUp(u, d)).map((d) => {
     const o = {
       rank: d.rank, upgrade: d.upgrade, slot: d.slot || (d.cost === 'Points' ? 'Passives' : d.cost === 'Spirit' ? 'Skill gems' : ''),
       detail: d.detail, gain_map: pctOf(d.gain_dps), gain_boss: pctOf(d.gain_dps), gain_ehp: pctOf(d.gain_ehp),

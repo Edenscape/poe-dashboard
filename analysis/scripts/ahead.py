@@ -122,6 +122,14 @@ def main():
     put = lambda n, t: (open(os.path.join(D, n), 'w', encoding='utf-8', newline='').write(t), os.path.join(D, n))[1]
     code = put('code.txt', R['code'].strip()); prev = R.get('previous') or {}
     pc = put('prev.txt', prev['code_analysed'].strip()) if prev.get('code_analysed') else None
+    # locked passives the player marked as theirs (tree_have), which the code does not hold: measured as taken. The result keeps the code as pasted.
+    from treepath import Tree, own
+    def mine(c, ids):
+        x, new = own(dec(c), e['tree'], ids); return (base64.b64encode(zlib.compress(x.encode('utf-8'))).decode().replace('+', '-').replace('/', '_'), new) if new else (c, new)
+    if R.get('tree_have'):
+        c_, new = mine(R['code'].strip(), R['tree_have'])
+        if new: save(code_raw=put('code_raw.txt', R['code'].strip()), tree_have={'ids': R['tree_have'], 'nodes': new, 'names': [n for n in dict.fromkeys(T_.n[i].get('name') for T_ in [Tree(e['tree'])] for i in new if T_.n[i].get('isNotable'))]}); code = put('code.txt', c_)
+    if pc and prev.get('tree_have'): pc = put('prev.txt', mine(prev['code_analysed'].strip(), prev['tree_have'])[0])
     cfg = R.get('config_json') or '{}'; cf = put('config.json', cfg); off = ','.join(R.get('buffs_off') or [])
     P, T = e['poe2'], e['tree']; py = os.path.join(os.path.dirname(P), 'python.exe' if os.name == 'nt' else 'python')
     save(stage='Checking the build'); progress('Checking the build', 1)

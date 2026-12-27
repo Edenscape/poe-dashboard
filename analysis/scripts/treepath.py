@@ -12,6 +12,7 @@ Tree(tree.json)   .path(have, to)      shortest way from the passives taken, nev
                   .reach(alloc, start) what the class start reaches in the game
                   .hidden(alloc)       passives the game allows that Path of Building drops when it loads the build
 readable(line, skill text): a tree line Path of Building cannot read, as the line that does the same for this skill, or None.
+own(xml, tree, ids): the build with the locked passives the player says they have, and what opens them, for a code that lacks them.
 fill(xml, tree, group): the build with the stats of both kinds put back as custom modifiers, so they are measured."""
 import collections, glob, html, itertools, json, os, re
 
@@ -51,7 +52,7 @@ class Tree:
         have = set(have); need = self.lock.get(node) or set(); best = None
         if not need or any(i not in self.n or self.n[i].get('ascendancyName') and i not in have or i in self.lock and not self.open(i, have) for i in need): return None
         todo = sorted(i for i in need if i not in have)
-        for first in itertools.permutations(todo, min(2, len(todo))):   # which of them is the way in decides what can go afterwards
+        for first in ([()] if len(todo) < len(need) else []) + list(itertools.permutations(todo, min(2, len(todo)))):   # which of them is the way in decides what can go afterwards; one that is taken already can be it
             base = self._join(have, first[:1]) if first else []
             if base is None: continue
             for order in ({first[:1] + first[1:], first[:1]} if first else {()}):
@@ -114,6 +115,19 @@ def lines_for(stats, text):
         for l in str(s).split('\n'):
             r = readable(l, text); out += [l] if r is None else [r] if r else []
     return out
+def own(x, tree, ids):
+    """(the build, the passives put into it). ids: locked passives the player marked as theirs on the tree (the character's tree_have).
+    Each goes in with what opens it and the way that is left after the refund; one that is in the code already changes nothing."""
+    t = tree if isinstance(tree, Tree) else Tree(tree); m = re.search(r'(<Spec [^>]*? nodes=")([^"]*)(")', x); new = []
+    if not m: return x, new
+    num = lambda s: [int(i) for i in s.split(',') if i.strip().isdigit()]; al = num(m.group(2)); sets = {i for s in re.findall(r'<WeaponSet\d[^>]*? nodes="([^"]*)"', x) for i in num(s)}
+    for i in sorted({int(v) for v in ids or [] if str(v).isdigit()}):
+        if i in al or i not in t.lock or t.n[i].get('ascendancyName'): continue
+        u = t.unlock(set(al) - sets, i); add = [k for k in (u or {}).get('keep') or [] if k not in al or k in sets]
+        al += [k for k in add if k not in al]; sets -= set(add); new += add
+    if not new: return x, new
+    x = x[:m.start(2)] + ','.join(map(str, al)) + x[m.end(2):]   # a passive a weapon set had moves to the main tree
+    return re.sub(r'(<WeaponSet\d[^>]*? nodes=")([^"]*)(")', lambda w: w[1] + ','.join(str(i) for i in num(w[2]) if i not in new) + w[3], x), new
 def main_skill(x, group):
     G = re.findall(r'<Skill [^>]*>.*?</Skill>', x, re.S)
     g = G[int(group) - 1] if str(group or '').isdigit() and 0 < int(group) <= len(G) else ''

@@ -14,7 +14,7 @@ function defaultRefresh(M) {
   const r = SMART.key === smartKey(M) && SMART.res ? SMART.res : null;
   return { mode: 'smart', sections: r ? r.sections : null, slots: r ? r.slots : null, preview: r ? r.text : '' };
 }
-function smartKey(M) { return M ? M.id + ':' + fnv(String(M.code || '')) + ':' + fnv(String(M.prev_code || '')) + ':' + (M.config_changed ? 1 : 0) + (M.buffs_changed ? 1 : 0) + ':' + savedBudget() : ''; }
+function smartKey(M) { return M ? M.id + ':' + fnv(String(M.code || '')) + ':' + fnv(String(M.prev_code || '')) + ':' + (M.config_changed ? 1 : 0) + (M.buffs_changed ? 1 : 0) + (M.have_changed ? 1 : 0) + ':' + savedBudget() : ''; }
 function secAges(M) { return (M && asObj(M.sections_at)) || {}; }
 
 /* Build-to-build comparison, the same rules as the analysis kit's changes.py */
@@ -53,6 +53,7 @@ function compareBuilds(o, n, M) {
   if (o.level !== n.level) add('passives', 'level ' + o.level + ' to ' + n.level);
   if (o.gems !== n.gems) add('skills', 'gems or supports changed');
   if (M.buffs_changed) add('skills', 'Spirit buffs switched on or off');
+  if (M.have_changed) add('passives', 'passives you marked as yours changed');
   if (M.config_changed) add('bosses', 'config settings changed');
   const ra = secAges(M).risks;
   if (out.sections.length && ra && Date.now() - Date.parse(ra) > 7 * 86400000) add('risks', 'risks last checked ' + ageText(ra));

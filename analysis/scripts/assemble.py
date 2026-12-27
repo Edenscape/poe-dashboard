@@ -29,6 +29,7 @@ ap = argparse.ArgumentParser()
 for k in ('--mods', '--plan', '--measured', '--poe2', '--out'): ap.add_argument(k, required=True)
 ap.add_argument('--live'); ap.add_argument('--rotation'); ap.add_argument('--conditions'); ap.add_argument('--whatif'); ap.add_argument('--budget', type=float, default=100); ap.add_argument('--code-file'); ap.add_argument('--prev-code-file', help='the code the previous analysis measured (analysis.code_analysed before this run)'); ap.add_argument('--config-json', default='{}')
 ap.add_argument('--buffs-off', default='', help='Spirit buffs the player marked off, comma separated (the doc\'s buffs_off)')
+ap.add_argument('--tree-have', default='{}', help='locked passives the player marked as theirs: {"ids": [the doc\'s tree_have], "nodes": [what was put into the code for them]}')
 ap.add_argument('--engine', default='poe2brain 0.10.0 with Path of Building 2 (01b8050), offline (no live trade prices)')
 a = ap.parse_args(); a.buffs_off = [b.strip() for b in a.buffs_off.split(',') if b.strip()]; here = os.path.dirname(os.path.abspath(__file__))
 def J(n):
@@ -164,7 +165,7 @@ A['warnings'] = [w for w in A['warnings'] if not w.startswith('Passive skill poi
 pts = P.get('points')  # {"in_code": n, "dropped": ["name", ...]} from dropped_nodes.py, written into plan.json
 if pts:
     checks.append({'check': 'Passive points used', 'area': 'Passives', 'value': pts['in_code'], 'target': None, 'unit': '', 'status': 'info',
-                   'note': 'All the points in your code.' + (' PoB cannot path to %s, so it drops them on load; their effects are added back as custom modifiers.' % ', '.join(pts['dropped']) if pts.get('dropped') else '')})
+                   'note': ('The points in your code, with %d you marked as yours on the tree.' % len(json.loads(a.tree_have)['nodes']) if json.loads(a.tree_have or '{}').get('nodes') else 'All the points in your code.') + (' PoB cannot path to %s, so it drops them on load; their effects are added back as custom modifiers.' % ', '.join(pts['dropped']) if pts.get('dropped') else '')})
 for q in A.get('unselected_quest_rewards') or []: checks.append({'check': 'Quest reward: ' + q['source'], 'area': 'Quests', 'value': None, 'target': None, 'unit': '', 'status': 'warn', 'note': q.get('reward', '')})
 checks.append({'check': 'Maximum life', 'area': 'Resources', 'value': L['life'], 'target': None, 'unit': '', 'status': 'info', 'note': 'Plus %s Energy Shield.' % f(L['energy_shield'])})
 for c in checks:
@@ -210,7 +211,8 @@ def plist(D, key):
         out.append({'name': n, 'points': u['path_dist'], 'stats': '; '.join(u['stats'][:3]), 'gain': g, 'gold': u.get('respec_gold_if_swapped')})
     return out
 tree = {'rows': [{'label': 'Notables taken', 'points': len(L['notables']), 'note': ', '.join(L['notables'])}, {'label': 'Ascendancy notables', 'points': len(L['ascendancy_notables']), 'note': ', '.join(L['ascendancy_notables'])}]}
-if pts: tree['rows'].insert(0, {'label': 'Points allocated', 'points': pts['in_code'], 'note': 'In your code.' + (' PoB drops %s on load; their effects are counted as custom modifiers.' % ', '.join(pts['dropped']) if pts.get('dropped') else '')})
+_n = len(json.loads(a.tree_have or '{}').get('nodes') or [])
+if pts: tree['rows'].insert(0, {'label': 'Points allocated', 'points': pts['in_code'], 'note': ('In your code, with %d you marked as yours.' % _n if _n else 'In your code.') + (' PoB drops %s on load; their effects are counted as custom modifiers.' % ', '.join(pts['dropped']) if pts.get('dropped') else '')})
 
 subprocess.run([sys.executable, '-X', 'utf8', os.path.join(here, 'extras_summary.py'), a.mods, os.path.join(a.mods, 'extra.json')], check=True)
 EX = json.load(open(os.path.join(a.mods, 'extra.json')))
@@ -273,9 +275,10 @@ def fnv(s):
     return '%08x' % h
 if (a.config_json or '').startswith('@'): a.config_json = open(a.config_json[1:], encoding='utf-8').read()   # @file
 cfg = json.loads(a.config_json or '{}')
+_th = json.loads(a.tree_have or '{}'); detail['tree_have_nodes'] = _th.get('nodes') or []   # not in the player's code: the page takes them off again when the mark goes
 an = {'status': 'done', 'done_at': now, 'engine': a.engine, 'budget_used': '%g divine, from the dashboard budget setting' % a.budget,
       'config_hash': fnv(json.dumps(sorted(cfg.items()), separators=(',', ':'))), 'headline': fill(T.get('headline', '')), 'findings': [fill(s) for s in T.get('findings', [])],
-      'detail': detail, 'buffs_off': sorted(a.buffs_off), 'progress': {'__delete__': True}}
+      'detail': detail, 'tree_have': sorted(int(i) for i in _th.get('ids') or []), 'buffs_off': sorted(a.buffs_off), 'progress': {'__delete__': True}}
 if a.code_file:
     _code = open(a.code_file).read()
     an['code_hash'] = fnv(_code)

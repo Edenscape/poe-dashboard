@@ -18,12 +18,12 @@ def doc(p):
     sys.exit('no character with a build code in ' + p)
 D = doc(A.doc); a = D.get('analysis') or {}; a = (a.get('deep_prev') or {}) if a.get('basic') else a; det = a.get('detail') or {}
 os.makedirs(A.out, exist_ok=True); W = lambda n, d: json.dump(d, open(os.path.join(A.out, n), 'w', encoding='utf-8'), ensure_ascii=False)
-prev = {k: a.get(k) for k in ('by', 'plan', 'code_analysed', 'config_hash', 'budget_used', 'sections_at')}
+prev = {k: a.get(k) for k in ('by', 'plan', 'code_analysed', 'config_hash', 'budget_used', 'sections_at', 'tree_have')}
 prev.update(runs=a.get('runs') or [], track=a.get('track') or [], conditions=det.get('conditions') or [], was={'done_at': a.get('done_at'), 'kpis': det.get('kpis'),
             'upgrades': [{k: u.get(k) for k in ('rank', 'upgrade', 'slot', 'cost', 'gain_dps', 'gain_ehp', 'nodes')} for u in det.get('upgrades') or []]})
 W('request.json', {'kind': 'poe2-dashboard-request', 'format': 1, 'dashboard_version': 'live', 'made_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'id': 'live-' + A.id, 'name': D.get('name'),
     'cls': D.get('cls'), 'asc': D.get('asc'), 'level': D.get('level'), 'main_skill': D.get('main_pick') or '', 'main_skill_last': D.get('main_skill') or '', 'code': D['code'], 'config_json': D.get('config_json'),
-    'buffs_off': D.get('buffs_off') or [], 'budget_div': float(A.budget), 'focus': A.focus, 'mode': A.mode, 'by': 'app', 'previous': prev if a else None})
+    'buffs_off': D.get('buffs_off') or [], 'tree_have': D.get('tree_have') or [], 'budget_div': float(A.budget), 'focus': A.focus, 'mode': A.mode, 'by': 'app', 'previous': prev if a else None})
 uv = [sys.executable, '-X', 'utf8']
 r = subprocess.run(uv + [os.path.join(A.kit, 'scripts', 'ahead.py'), '--request', os.path.join(A.out, 'request.json')])
 f = os.path.join(A.out, 'result.json')

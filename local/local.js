@@ -73,10 +73,10 @@ async function buildRequest(id) {
   const a = row.analysis || {};
   return {
     kind: 'poe2-dashboard-request', format: 1, dashboard_version: LV.version, made_at: new Date().toISOString(),
-    id, name: row.name, cls: row.cls, asc: row.asc, level: row.level, main_skill: row.main_pick || '', main_skill_last: a.done_at && !a.basic || a.deep_prev ? row.main_skill || '' : '', code: row.code, config_json: row.config_json || null, buffs_off: row.buffs_off || [],
+    id, name: row.name, cls: row.cls, asc: row.asc, level: row.level, main_skill: row.main_pick || '', main_skill_last: a.done_at && !a.basic || a.deep_prev ? row.main_skill || '' : '', code: row.code, config_json: row.config_json || null, buffs_off: row.buffs_off || [], tree_have: haveIds(row),
     budget_div: budget, focus: (st.chars && st.chars[id] && st.chars[id].focus) || st.focus || 'map',
     mode: (LOCAL_STATE.deep && LOCAL_STATE.deep.id === id && LOCAL_STATE.deep.mode) || 'full',
-    previous: (a.basic ? a.deep_prev : a) ? (function (d) { return { by: d.by || null, plan: d.plan || null, code_analysed: d.code_analysed || null, config_hash: d.config_hash || null, budget_used: d.budget_used || null, sections_at: d.sections_at || null, runs: d.runs || [], conditions: (d.detail || {}).conditions || [], track: d.track || [], was: { done_at: d.done_at || null, kpis: (d.detail || {}).kpis || null, upgrades: ((d.detail || {}).upgrades || []).map(function (u) { return { rank: u.rank, upgrade: u.upgrade, slot: u.slot, cost: u.cost, gain_dps: u.gain_dps, gain_ehp: u.gain_ehp, nodes: u.nodes || null }; }) } }; })(a.basic ? a.deep_prev : a) : null,
+    previous: (a.basic ? a.deep_prev : a) ? (function (d) { return { by: d.by || null, plan: d.plan || null, code_analysed: d.code_analysed || null, config_hash: d.config_hash || null, tree_have: haveIds(d), budget_used: d.budget_used || null, sections_at: d.sections_at || null, runs: d.runs || [], conditions: (d.detail || {}).conditions || [], track: d.track || [], was: { done_at: d.done_at || null, kpis: (d.detail || {}).kpis || null, upgrades: ((d.detail || {}).upgrades || []).map(function (u) { return { rank: u.rank, upgrade: u.upgrade, slot: u.slot, cost: u.cost, gain_dps: u.gain_dps, gain_ehp: u.gain_ehp, nodes: u.nodes || null }; }) } }; })(a.basic ? a.deep_prev : a) : null,
   };
 }
 async function importFile() {

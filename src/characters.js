@@ -2,7 +2,7 @@
 // drawn, from that character's own ticks, so ticking a step on its page moves the card on.
 function cardNext(id) {
   const u = id === 'main' ? (rowsOf('maindoc') || [])[0] : (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id);
-  const a = u ? asObj(u.analysis) : null, ups = a && a.detail && Array.isArray(a.detail.upgrades) ? a.detail.upgrades : [];
+  const a = u ? asObj(u.analysis) : null, ups = a && a.detail && Array.isArray(a.detail.upgrades) ? a.detail.upgrades.filter((x) => !haveUp(u, x)) : [];
   if (!ups.length) return null;
   const S = charSet(id), done = S.done && typeof S.done === 'object' ? S.done : {}, got = Array.isArray(S.got) ? S.got : [];
   // follows the character's Playing for switch: picks that only help in the other kind of play come last

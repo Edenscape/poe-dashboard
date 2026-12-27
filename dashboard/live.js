@@ -1334,6 +1334,7 @@ function staleText() {
   const why = [], bud = savedBudget(), was = M && M.budget_built > 0 ? M.budget_built : 0;
   if (M && M.code_changed) why.push('your build code changed after it');
   if (M && (M.config_changed || M.buffs_changed)) why.push('your settings changed after it');
+  if (M && M.have_changed) why.push('you marked passives as yours after it');
   if (M && !M.basic && adviceOld(M.analysed_at)) why.push('the way upgrades are chosen improved on ' + new Date(ADVICE.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' (' + ADVICE.what + ')');
   if (M && !M.basic && bud && was && Math.abs(bud / was - 1) > 0.2) why.push('it was made for ' + fmtDiv(was) + ' div and you now have ' + fmtDiv(bud));
   if (h > STALE_HOURS) why.push('it is ' + ageText(r[0].snapshot_at).replace(' ago', '') + ' old');

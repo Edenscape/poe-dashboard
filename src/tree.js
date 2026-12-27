@@ -72,7 +72,7 @@ function lockPlan(adj, have0, id, ok, asc) {
   };
   const todo = need.filter((i) => !has(have0)(i)); if (todo.some((i) => !adj.has(i))) return null;
   let best = null;
-  const tries = todo.length ? todo.map((i) => [i]).concat(...todo.map((a) => todo.filter((b) => b !== a).map((b) => [a, b]))) : [[]];
+  const tries = todo.length ? todo.map((i) => [i]).concat(...todo.map((a) => todo.filter((b) => b !== a).map((b) => [a, b])), todo.length < need.length ? [[]] : []) : [[]];   // one that is taken already can be the way in
   tries.forEach((first) => {
     const base = join(have0, first.slice(0, 1)); if (!base) return;
     const a = join(plus(have0, base), first.slice(1)); if (!a) return;
@@ -82,6 +82,28 @@ function lockPlan(adj, have0, id, ok, asc) {
     if (!best || keep.length < best.keep.length || (keep.length === best.keep.length && temp.length < best.temp.length)) best = { keep, temp, needs: need };
   });
   return best;
+}
+// ----- "I have this in game": locked passives the player marked as theirs (tree_have on the character's document), for a build code that
+// lacks them. They count as taken with what opens them, on the map at once and in the next analysis (treepath.py, own: the same rule).
+function haveIds(doc) { const v = doc && doc.tree_have; return (Array.isArray(v) ? v : []).map(Number).filter((i) => TREE_LOCKS.has(i)).sort((a, b) => a - b); }
+function haveWay(rows, id) {
+  const by = new Map(rows.map((r) => [Number(r.id), r])), adj = new Map(), link = (a, b) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(b); }, asc = (r) => Number(r.asc) === 1, r0 = by.get(id);
+  if (!r0 || asc(r0)) return null;
+  rows.forEach((r) => { if (!asc(r)) String(r.links == null ? '' : r.links).split(',').forEach((s) => { const b = by.get(Number(s)); if (s && b && !asc(b)) { link(Number(r.id), Number(s)); link(Number(s), Number(r.id)); } }); });
+  const ids = (f) => new Set(rows.filter(f).map((r) => Number(r.id)));
+  return lockPlan(adj, ids((r) => r.taken === 'core' && !asc(r)), id, (n) => !/^set/.test(by.get(n).taken) && by.get(n).kind !== 'Class start', ids((r) => r.taken && asc(r)));
+}
+function haveRows(rows, ids) {
+  ids.forEach((id) => {
+    const r = rows.find((x) => Number(x.id) === id); if (!r || r.taken) return;
+    const p = haveWay(rows, id), k = p && new Set(p.keep); if (k) rows = rows.map((x) => (k.has(Number(x.id)) ? Object.assign({}, x, { taken: 'core' }) : x));
+  });
+  return rows;
+}
+/** true for an upgrade that offers a passive the player marked as theirs, or one that opens it */
+function haveUp(u, d) {
+  const add = d && d.nodes && d.nodes.add; if (!Array.isArray(add) || !add.length) return false;
+  return haveIds(u).some((i) => [i].concat(TREE_LOCKS.get(i)).some((n) => add.indexOf(n) >= 0));
 }
 /** The names in a list of passives, small ones counted: "Shock Chance (2), Attribute". */
 function lockNames(ids, by) { const n = new Map(); ids.forEach((i) => { const k = (by.get(i) || {}).name || 'passive'; n.set(k, (n.get(k) || 0) + 1); }); return Array.from(n).map(([k, c]) => k + (c > 1 ? ' (' + c + ')' : '')).join(', '); }

@@ -16,6 +16,17 @@ def fn(script, name, env=None):
     node = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == name)
     g = dict(re=re, html=html, json=json, os=os); g.update(env or {}); exec(compile(ast.Module([node], []), script, 'exec'), g); return g[name]
 
+# ---- locked passives the player marked as theirs (treepath.own): in with what opens them, without the way in that was refunded
+sys.path.insert(0, S); import treepath
+# 1 start - 2 - 3 - 4 (opener A); 2 - 5 - 6 - 7 (opener B); 9 is locked by 4 and 7 and touches both, 8 is in weapon set 1
+HT = {'1': {'classesStart': ['X'], 'connections': [2]}, '2': {'connections': [3, 5]}, '3': {'connections': [4]}, '4': {'name': 'A', 'connections': [9]}, '5': {'connections': [6]}, '6': {'connections': [7]}, '7': {'name': 'B', 'connections': [9]},
+      '8': {'connections': [2]}, '9': {'name': 'Locked', 'unlockConstraint': {'nodes': [4, 7]}}}
+HX = '<Spec classId="1" nodes="2,3,4,8"><WeaponSet1 nodes="8"/></Spec>'
+hx, hn = treepath.own(HX, treepath.Tree(HT), [9])
+must(sorted(hn) == [7, 9] and 'nodes="2,3,4,8,9,7"' in hx and '<WeaponSet1 nodes="8"/>' in hx, 'a locked passive marked as yours goes in with its other opener, and the way in stays out')
+must(treepath.own(hx, treepath.Tree(HT), [9]) == (hx, []), 'a code that has the locked passive is left alone')
+must(treepath.own(HX, treepath.Tree(HT), []) == (HX, []) and treepath.own(HX, treepath.Tree(HT), [3, 77]) == (HX, []), 'nothing marked, or something that is not locked, changes nothing')
+
 # ---- the order to press skills, and how often a condition is up (rotation.py): a number only where the figures give one
 sys.path.insert(0, S); import rotation
 g_ = lambda types, sup=False, cd=None, const=None: {'types': set(types.split()), 'sup': sup, 'desc': '', 'cd': {20: cd} if cd else {}, 'const': const or {}, 'uses': 1}

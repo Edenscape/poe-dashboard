@@ -1148,7 +1148,7 @@ if (!canRefresh(M)) return { mode: 'full', sections: null, slots: null, preview:
 const r = SMART.key === smartKey(M) && SMART.res ? SMART.res : null;
 return { mode: 'smart', sections: r ? r.sections : null, slots: r ? r.slots : null, preview: r ? r.text : '' };
 }
-function smartKey(M) { return M ? M.id + ':' + fnv(String(M.code || '')) + ':' + fnv(String(M.prev_code || '')) + ':' + (M.config_changed ? 1 : 0) + (M.buffs_changed ? 1 : 0) + ':' + savedBudget() : ''; }
+function smartKey(M) { return M ? M.id + ':' + fnv(String(M.code || '')) + ':' + fnv(String(M.prev_code || '')) + ':' + (M.config_changed ? 1 : 0) + (M.buffs_changed ? 1 : 0) + (M.have_changed ? 1 : 0) + ':' + savedBudget() : ''; }
 function secAges(M) { return (M && asObj(M.sections_at)) || {}; }
 
 /* Build-to-build comparison, the same rules as the analysis kit's changes.py */
@@ -1187,6 +1187,7 @@ if (o.tree !== n.tree) add('passives', 'passive tree changed');
 if (o.level !== n.level) add('passives', 'level ' + o.level + ' to ' + n.level);
 if (o.gems !== n.gems) add('skills', 'gems or supports changed');
 if (M.buffs_changed) add('skills', 'Spirit buffs switched on or off');
+if (M.have_changed) add('passives', 'passives you marked as yours changed');
 if (M.config_changed) add('bosses', 'config settings changed');
 const ra = secAges(M).risks;
 if (out.sections.length && ra && Date.now() - Date.parse(ra) > 7 * 86400000) add('risks', 'risks last checked ' + ageText(ra));
@@ -1389,6 +1390,21 @@ function tmRad(n, k) {
 const s = TM_SZ[n.kind] || TM_SZ.Normal;
 return Math.max(s[1], Math.min(s[2], s[0] * k));
 }
+/* On a locked passive's card: "I have this in game", for a build code that lacks it. Saved with the character. */
+function tmHave(tip, n) {
+const doc = typeof charDoc === 'function' ? charDoc() : null, rows = rowsOf('c_treemap') || [], had = haveIds(doc), on = had.indexOf(Number(n.id)) >= 0;
+if (!doc || !rows.length || (!on && (rows.find((r) => Number(r.id) === Number(n.id)) || {}).taken)) return;
+const p = on ? null : haveWay(rows, Number(n.id)); if (!on && !p) return;
+const by = new Map(rows.map((r) => [Number(r.id), r])), box = make('div', 'tm-have'), b = make('button', 'nj-btn', on ? 'Undo' : 'I have this in game'), say = make('p', 'pg-note');
+say.textContent = on ? 'You marked this as yours. It counts as taken, with what opens it.' : 'Not in your build code? This also counts ' + lockNames(p.keep.filter((i) => i !== Number(n.id)), by) + ' as taken.';
+b.type = 'button';
+b.addEventListener('click', async () => {
+b.disabled = true;
+try { await writeCharDoc(metaRow(), { tree_have: on ? had.filter((i) => i !== Number(n.id)) : had.concat(Number(n.id)).sort((x, y) => x - y) }); dash.refresh(metaRow().id === 'main' ? 'maindoc' : 'uploads'); say.textContent = on ? 'Taken off. Press Analyse to measure your build without it.' : 'Marked. Press Analyse to count it in your numbers.'; }
+catch (e) { say.textContent = 'Not saved: ' + savedErr(e); b.disabled = false; }
+});
+box.append(say, b); tip.append(box);
+}
 function tmSetName(t) { return t ? TM_SET[t] : 'Not taken'; }
 
 /** The scroll wheel zooms a tree map towards the mouse, anywhere over it, buttons and all. Shared with the Genesis tree in strats.js.
@@ -1472,6 +1488,7 @@ if (dock) { const x = make('button', 'tm-x', '\u00d7'); x.type = 'button'; x.set
 tip.append(h);
 String(n.effect).split(' / ').filter(Boolean).forEach((l) => tip.append(make('div', 'tm-tl', l)));
 if (lockNeeds(n.id) && !n.asc) { const by = new Map((rowsOf('c_treemap') || []).map((r) => [Number(r.id), r])); tip.append(make('div', 'tm-tl tm-lock', (n.taken ? 'Opened by ' : 'Locked until you have ') + lockNeeds(n.id).map((i) => (by.get(i) || {}).name || (i === 5571 ? 'The Unseen Path (Oracle)' : 'another passive')).join(', '))); }
+if (dock && lockNeeds(n.id) && !n.asc && TM.plan !== 'try') tmHave(tip, n);
 const lt = TM.plan === 'try' && !n.asc && window.liveNodeText ? window.liveNodeText(n.id, n.taken) : '';
 if (lt) tip.append(make('div', 'tm-tl tm-live', lt));
 }
