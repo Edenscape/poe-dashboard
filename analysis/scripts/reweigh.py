@@ -12,7 +12,7 @@ Nothing of the analysis is touched: the plans go to <run>/weights/, and plan.jso
 The bar for a held condition is not tried: it decides what the boss setup is, so only a whole analysis shows it.
 
 --state: {state: running|ready|failed, done, total, stage, at, error, result}, written at least every 5 seconds while it runs.
-result: {v, at, focus, weights, steps, firm, same, plan: [{key, name, out: [labels]}], runs: [{kind, x, label, stay, out, in, order, seconds,
+result: {v, at, focus, safety, weights, steps, firm, same, plan: [{key, name, out: [labels]}], runs: [{kind, x, label, stay, out, in, order, seconds,
          miss, unsaid}], seconds}
          out and in are [{key, name}]; same: today's weights gave the analysis's own steps again (prices or top builds may have moved
          since); miss and unsaid: what sway.py said that did not happen, and what happened unsaid (local/tools/sway_check.py prints them)"""
@@ -40,7 +40,7 @@ def check(ahead, request, scripts=HERE, only=None, tick=lambda **k: None):
     D = H['dir']; out = os.path.join(D, 'weights'); shutil.rmtree(out, ignore_errors=True); os.makedirs(out)
     sys.path.insert(0, scripts) if scripts not in sys.path else None
     import knobs
-    focus = R.get('focus') if R.get('focus') in knobs.FOCUS else 'both'; K = knobs.focus(focus); T = tries(K, only); pf = os.path.join(out, 'plan.json'); T0 = time.time()
+    focus = R.get('focus') if R.get('focus') in knobs.FOCUS else 'both'; safety = knobs.safe(R.get('safety')); K = knobs.focus(focus, safety); T = tries(K, only); pf = os.path.join(out, 'plan.json'); T0 = time.time()
     said = {(r['kind'], r['x']): r for r in (load(os.path.join(D, 'sway.json')) or {}).get('runs') or []}
     def choose(kn):
         env = dict(os.environ, POE2_MEMO=D); env.pop('POE2_KNOBS', None)
@@ -61,7 +61,7 @@ def check(ahead, request, scripts=HERE, only=None, tick=lambda **k: None):
         if s: run['miss'] = [k for k in s['out'] if k not in gone] + [k for k in s['in'] if k not in new]; run['unsaid'] = [k for k in gone if k not in s['out']] + [k for k in new if k not in s['in']]
         runs.append(run)
     shutil.rmtree(out, ignore_errors=True)
-    return {'v': 1, 'at': now(), 'focus': focus, 'weights': {'wd': K[0], 'we': K[1], 'wm': K[2], 'wc': K[3]}, 'steps': len(base), 'firm': len([k for k in base if not gone_for[k]]), 'same': base == own,
+    return {'v': 1, 'at': now(), 'focus': focus, 'safety': safety, 'weights': {'wd': K[0], 'we': K[1], 'wm': K[2], 'wc': K[3]}, 'steps': len(base), 'firm': len([k for k in base if not gone_for[k]]), 'same': base == own,
             'plan': [{'key': k, 'name': names.get(k, k), 'out': gone_for[k]} for k in base], 'runs': runs, 'seconds': round(time.time() - T0)}
 
 if __name__ == '__main__':

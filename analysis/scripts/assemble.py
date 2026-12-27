@@ -283,6 +283,7 @@ if _tm.get('add') or _tm.get('drop'): detail['tree_marked'] = {'add': _tm.get('a
 an = {'status': 'done', 'done_at': now, 'engine': a.engine, 'budget_used': '%g divine, from the dashboard budget setting' % a.budget,
       'config_hash': fnv(json.dumps(sorted(cfg.items()), separators=(',', ':'))), 'headline': fill(T.get('headline', '')), 'findings': [fill(s) for s in T.get('findings', [])],
       'detail': detail, 'tree_marks': json.dumps({'have': _tm.get('have') or {}, 'gone': _tm.get('gone') or [], 'attr': _tm.get('attr') or {}}) if _tm else '', 'buffs_off': sorted(a.buffs_off), 'progress': {'__delete__': True}}
+if P.get('safety') in ('glass', 'even', 'tank'): an['safety'] = P['safety']   # what defence was worth in the choosing: the player's setting (knobs.SAFE). The page says when it has moved since
 if a.code_file:
     _code = open(a.code_file).read()
     an['code_hash'] = fnv(_code)

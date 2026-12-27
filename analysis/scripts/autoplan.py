@@ -39,7 +39,8 @@ CFG = load(H['config'], {}) or {}; COND = load((H.get('conditions') or {}).get('
 OUTD = os.path.dirname(os.path.abspath(A.plan_to)) if A.plan_to else D   # where the choosing writes its own files
 LOG = (lambda *a, **k: None) if A.plan_to else timelog.log
 BUD = float(R.get('budget_div') or 0); FOCUS = R.get('focus') if R.get('focus') in ('map', 'boss', 'both') else 'both'
-WD, WE, WM, WC = knobs.focus(FOCUS)   # our own choice, kept in knobs.py: what defence, movement speed while mapping (a boss fight does not reward it) and the rough clear figure (stack_plan.clear: area, projectiles, chains; low, because it is an estimate) count against boss DPS. sway.py says how far the plan moves when they do
+SAFE = knobs.safe(R.get('safety'))   # the player's own setting: glass cannon, balanced or tank
+WD, WE, WM, WC = knobs.focus(FOCUS, SAFE)   # our own choice (what defence is worth times the player's setting), kept in knobs.py: what defence, movement speed while mapping (a boss fight does not reward it) and the rough clear figure (stack_plan.clear: area, projectiles, chains; low, because it is an estimate) count against boss DPS. sway.py says how far the plan moves when they do
 X = open(XML, encoding='utf-8', errors='replace').read(); TR = (load(TREE) or {}).get('nodes', {})
 POB = os.path.join(os.environ.get('POE2BRAIN_CACHE_DIR') or os.path.join(os.path.expanduser('~'), '.cache', 'poe2brain'), 'pob2', 'PathOfBuilding-PoE2', 'src', 'Data')
 rd = lambda p: open(p, encoding='utf-8', errors='replace').read()
@@ -1644,9 +1645,9 @@ try:
     why_ = {x['key']: x['why'] for x in SWAY['close'] + SWAY['swaps']}
     for o in rows:
         if o['key'] in why_: o['tradeoff'] = ((o.get('tradeoff') or '') + ' ' + why_[o['key']]).strip()
-    for t_ in (sway.finding(SWAY), sway.bars(COND)):
+    for t_ in (sway.finding(SWAY, SAFE), sway.bars(COND)):
         if t_: find.append(t_)
-    json.dump(dict(SWAY, focus=FOCUS, plan=steps, knobs=knobs.SET), open(os.path.join(OUTD, 'sway.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    json.dump(dict(SWAY, focus=FOCUS, safety=SAFE, plan=steps, knobs=knobs.SET), open(os.path.join(OUTD, 'sway.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 except Exception as e: print('sway: %s: %s' % (type(e).__name__, e), flush=True)
 find.append('The app chose these by measuring them. It does not know how you play%s, so read the trade-offs. Claude can review the result if you want a second opinion.' % ('' if TOP_ else ' or what top players take'))
 for o in rows:   # why a measured pick is no step of the plan
@@ -1657,7 +1658,7 @@ for o in rows:   # why a measured pick is no step of the plan
 for o in rows:   # plans.py: what has to be in a plan with it, and what is no part of one (charms and flasks PoB cannot score)
     if META[o['key']].get('with'): o['needs'] = META[o['key']]['with']
     if META[o['key']]['kind'] == 'util' or SHAKY(o['key']) and not META[o['key']].get('with'): o['plans'] = False
-PLAN = {'skill_group': G, 'by': 'app', 'budget': BUD, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'notes': {},
+PLAN = {'skill_group': G, 'by': 'app', 'budget': BUD, 'safety': SAFE, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'notes': {},
         'text': {'headline': head, 'summary': summ, 'findings': find}, 'basis_extra': 'Chosen by the app\'s own rules, without Claude: %d changes were measured and the ones that gained are listed.' % len(RES)}
 if isinstance(dr.get('in_code'), int): PLAN['points'] = {'in_code': dr['in_code'], 'dropped': [n.get('name') for n in dr.get('dropped') or []]}
 pf = A.plan_to or os.path.join(D, 'plan.json'); json.dump(PLAN, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

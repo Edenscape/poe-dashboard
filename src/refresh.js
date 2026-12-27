@@ -44,6 +44,7 @@ function compareBuilds(o, n, M) {
   const add = (s, w) => { if (out.sections.indexOf(s) < 0) out.sections.push(s); out.why.push(w); };
   if (o.cls !== n.cls) { out.full = true; out.why.push('class or ascendancy changed'); }
   else if (o.main !== n.main) { out.full = true; out.why.push('main skill changed'); }
+  if (!out.full && M.safety_built && safetyKey() !== M.safety_built) { out.full = true; out.why.push('Damage or defence set to ' + safeWord(safetyKey())); }   // what defence is worth decides every pick
   if (out.full) { out.sections = AN_SECS.map((s) => s.id); return out; }
   const ch = Array.from(new Set(Object.keys(o.slots).concat(Object.keys(n.slots)))).filter((k) => o.slots[k] !== n.slots[k]).sort();
   if (ch.length) { add('gear', 'new item' + (ch.length === 1 ? '' : 's') + ' in ' + ch.join(', ')); out.slots = ch.length > Math.max(4, Object.keys(n.slots).length * 0.4) ? [] : ch; }

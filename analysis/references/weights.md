@@ -10,6 +10,12 @@ in `scripts/knobs.py`:
 | What the defence figure is made of (`W`, `REC`, `LEECH`) | EHP 50%, weakest hit 30%, chaos hit 10%, thresholds 10%; 1% of the pool back a second counts 2%; leech half | `defence.py` |
 | How much of a boss fight a condition has to be held to count (`BAR`) | 90% | `ahead.py`: Shock, a planted Banner, Exposure that Shock keeps up |
 
+## The one weight that is the player's (28 Dec 2026)
+What defence is worth is set per character: Settings > Damage or defence. Glass cannon halves the figure in the table, Balanced
+leaves it, Tank doubles it (`knobs.SAFE`, the request's `safety`). The analysis names the setting in its finding about the
+weights, and everything below that halves or doubles a weight starts from the player's figure. On the sample Spark build Tank
+keeps 12 of 16 steps, drops 4 and adds 3; Glass cannon changes none.
+
 ## What every analysis says
 `sway.py`, called at the end of `autoplan.py`, takes what was measured and moves one weight at a time: defence, movement speed and
 clear to half and to double, the defence figure to EHP alone and to the weakest hit first (30 / 50 / 10 / 10), recovery to half

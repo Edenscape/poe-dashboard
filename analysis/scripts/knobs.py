@@ -4,6 +4,8 @@ None of these is the game's. Each is a judgement, and sway.py says for every ana
   FOCUS    what 1% of defence, 1% movement speed and 1% of the rough clear figure are worth against 1% boss DPS, by what the
            character is for (autoplan.py: WD, WE, WM, WC)
   W, REC   what the defence figure is made of (defence.py), LEECH with it
+  SAFE     the one weight the player sets: what defence is worth, as a multiple of the figure for the focus (the request's
+           'safety': glass, even or tank). Half and double are the two whole runs have shown (references/weights.md)
   BAR      the share of a boss fight a condition has to be held for to count in the boss numbers (ahead.py: Shock, a planted
            Banner, Exposure that Shock keeps from running out)
 
@@ -12,6 +14,7 @@ multiple of the figure for the focus), {"w": {"ehp": 1}} and {"rec": 1} replace 
 Only local/tools/sway_check.py sets it, to compare a whole run against what sway.py worked out. An analysis a player sees never has it."""
 import json, os
 FOCUS = {'boss': {'wd': 1, 'we': .4, 'wm': 0, 'wc': 0}, 'map': {'wd': 1, 'we': .5, 'wm': .6, 'wc': .3}, 'both': {'wd': 1, 'we': .6, 'wm': .3, 'wc': .15}}
+SAFE = {'glass': .5, 'even': 1.0, 'tank': 2.0}   # the player's own setting, Settings > Damage or defence; even is ours
 W = {'ehp': .5, 'hit': .3, 'chaos': .1, 'stun': .1}   # shares of the defence figure; they add up to 1
 REC = 2.0    # recovery: each 1% of your life and energy shield back a second counts as 2% more defence
 LEECH = .5   # leech only runs while you hit
@@ -26,7 +29,11 @@ if isinstance(SET.get('w'), dict) and SET['w']: W = {k: float(v) for k, v in SET
 if isinstance(SET.get('rec'), (int, float)): REC = float(SET['rec'])
 if isinstance(SET.get('bar'), (int, float)) and 0 < SET['bar'] <= 1: BAR = float(SET['bar'])
 
-def focus(name):
-    """(WD, WE, WM, WC) for a focus, with POE2_KNOBS's multiples on them"""
-    f = FOCUS[name if name in FOCUS else 'both']
+def safe(name):
+    """the player's setting as saved, or 'even' for none or one this version does not know"""
+    return name if name in SAFE else 'even'
+
+def focus(name, safety=None):
+    """(WD, WE, WM, WC) for a focus, with the player's setting on what defence is worth and POE2_KNOBS's multiples on them"""
+    f = dict(FOCUS[name if name in FOCUS else 'both']); f['we'] *= SAFE[safe(safety)]
     return (f['wd'],) + tuple(f[k] * float(SET[k]) if isinstance(SET.get(k), (int, float)) else f[k] for k in ('we', 'wm', 'wc'))

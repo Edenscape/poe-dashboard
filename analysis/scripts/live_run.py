@@ -2,13 +2,13 @@
 """live_run.py: runs the Windows app's own analysis for a character of the live dashboard, so both give the same answer by construction.
 
   live_run.py --kit <claude-kit made by local/build_download.py> --doc <file of db_get data..., as_file> --id <main | character id>
-              --budget <div> --focus map|boss|both [--mode full|smart] --out <folder>
+              --budget <div> --focus map|boss|both [--safety glass|even|tank] [--mode full|smart] --out <folder>
 Writes <out>/request.json, runs the kit's ahead.py on it (10 to 15 minutes on two cores; run it in the background) and then
 <out>/merge.json: the fields to write with db_write_files, op "update", with the document's current version. It never writes to the dashboard."""
 import argparse, json, os, subprocess, sys, time
 ap = argparse.ArgumentParser()
 for a in ('kit', 'doc', 'id', 'budget', 'focus', 'out'): ap.add_argument('--' + a, required=True)
-ap.add_argument('--mode', default='full'); A = ap.parse_args()
+ap.add_argument('--mode', default='full'); ap.add_argument('--safety', default='even', choices=['glass', 'even', 'tank']); A = ap.parse_args()
 def doc(p):
     for l in open(p, encoding='utf-8-sig'):
         if l.lstrip().startswith('{'):
@@ -23,7 +23,7 @@ prev.update(runs=a.get('runs') or [], track=a.get('track') or [], conditions=det
             'upgrades': [{k: u.get(k) for k in ('rank', 'upgrade', 'slot', 'cost', 'gain_dps', 'gain_ehp', 'nodes')} for u in det.get('upgrades') or []]})
 W('request.json', {'kind': 'poe2-dashboard-request', 'format': 1, 'dashboard_version': 'live', 'made_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'id': 'live-' + A.id, 'name': D.get('name'),
     'cls': D.get('cls'), 'asc': D.get('asc'), 'level': D.get('level'), 'main_skill': D.get('main_pick') or '', 'main_skill_last': D.get('main_skill') or '', 'code': D['code'], 'config_json': D.get('config_json'),
-    'buffs_off': D.get('buffs_off') or [], 'tree_marks': D.get('tree_marks'), 'budget_div': float(A.budget), 'focus': A.focus, 'mode': A.mode, 'by': 'app', 'previous': prev if a else None})
+    'buffs_off': D.get('buffs_off') or [], 'tree_marks': D.get('tree_marks'), 'budget_div': float(A.budget), 'focus': A.focus, 'safety': A.safety, 'mode': A.mode, 'by': 'app', 'previous': prev if a else None})
 uv = [sys.executable, '-X', 'utf8']
 r = subprocess.run(uv + [os.path.join(A.kit, 'scripts', 'ahead.py'), '--request', os.path.join(A.out, 'request.json')])
 f = os.path.join(A.out, 'result.json')

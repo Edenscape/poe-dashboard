@@ -403,6 +403,13 @@ with tempfile.TemporaryDirectory() as rw_:
 fs_ = sway.finding(sp_)
 must('2 of the 4 steps would not be steps' in fs_ and 'Glass and Boots' in fs_ and 'Tried in their place: Tank ring' in fs_ and 'so more may move' in fs_ and '1% of defence counts as 0.6% of boss DPS' in fs_, 'the finding says the weights, how many steps lean on them, and that it is a floor')
 must('none of the 2 steps would be dropped' in sway.finding(sway.check(st_[:1] + st_[3:], (1, .6, .3, .15))), 'a plan nothing moves says so')
+# the one weight the player sets (knobs.SAFE, the request's safety): glass cannon halves what defence is worth, tank doubles it, and nothing else moves
+must(knobs.focus('both', 'tank') == (1, 1.2, .3, .15) and knobs.focus('map', 'glass') == (1, .25, .6, .3) and knobs.focus('boss', 'even') == knobs.focus('boss') == knobs.focus('boss', 'nonsense') == knobs.focus('boss', None)
+     and knobs.safe('tank') == 'tank' and knobs.safe(None) == knobs.safe('x') == 'even', 'the player\'s setting moves what defence is worth, and only that; none or an unknown one is balanced')
+must(sway.finding(sp_, 'tank').startswith('You set what defence is worth (Settings > Damage or defence: Tank); the plan\'s other weights are our own choice. Here 1% of defence counts as')
+     and sway.finding(sp_, 'even').startswith('What defence is worth is yours to set (Settings > Damage or defence: Balanced)') and sway.finding(sp_) == fs_ and sway.finding(sp_, 'tank')[-60:] == fs_[-60:], 'the finding names the player\'s setting, and reads as before for a plan made without one')
+ks_ = [l for l in open(os.path.join(HERE, '..', 'local.js'), encoding='utf-8') if 'safety:' in l]; pg_ = open(os.path.join(HERE, '..', '..', 'dashboard', 'index.html'), encoding='utf-8').read()
+must(ks_ and all('value="%s"' % k in pg_.split('id="set-safety"')[1][:300] for k in knobs.SAFE) and "'glass'" in ks_[0] and "'tank'" in ks_[0] and "'even'" in ks_[0], 'the settings screen offers the settings the analysis knows, and the app\'s request sends one of them')
 cb_ = [{'var': 'conditionEnemyShocked', 'state': 'on', 'share': .939}, {'var': 'bannerPlanted', 'state': 'sometimes', 'share': .84}, {'var': 'x', 'label': 'Far', 'state': 'sometimes', 'share': .5}, {'var': 'y', 'label': 'Always', 'state': 'on', 'share': 1.4}, {'var': 'z', 'state': 'on'}]
 bs_ = sway.bars(cb_)
 must('Shock counts because your build holds it about 94% of a boss fight; held to 97% it would not' in bs_ and 'Your planted Banner is left out at about 84%' in bs_ and 'Far' not in bs_ and 'Always' not in bs_ and sway.bars(cb_[2:]) == '', 'a condition near the 90% bar is named with how much of the fight it is held; one far from it is not')

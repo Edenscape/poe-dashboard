@@ -92,12 +92,16 @@ def check(steps, K, pick=None, names=None):
     return {'v': 1, 'steps': len(steps), 'firm': len(steps) - len(close), 'tried': len(tries), 'weights': {'wd': K[0], 'we': K[1], 'wm': K[2], 'wc': K[3]},
             'close': [close[k] for k in plan if k in close], 'swaps': list(swaps.values()), 'runs': runs}
 
-def finding(S):
-    """one sentence for the whole plan: what the weights are, what was tried, and how much of the plan stood"""
+SAFE_WORD = {'glass': 'Glass cannon', 'even': 'Balanced', 'tank': 'Tank'}
+def finding(S, safety=None):
+    """one sentence for the whole plan: what the weights are, what was tried, and how much of the plan stood. safety: the player's
+    setting for what defence is worth (knobs.SAFE), said by name so that the figure reads as theirs"""
     if not S or not S['steps']: return ''
     K = S['weights']; lst = lambda L: L[0] if len(L) == 1 else ', '.join(L[:-1]) + ' and ' + L[-1]
     what = ['1%% of defence counts as %s%% of boss DPS' % g(K['we'])] + (['1%% movement speed as %s%%' % g(K['wm'])] if K['wm'] else []) + (['1%% of the clear estimate as %s%%' % g(K['wc'])] if K['wc'] else [])
-    t = 'The plan\'s weights are our own choice: %s. At half or double of each, or with defence judged on EHP alone or mostly on your weakest hit, ' % lst(what)
+    tail = ' or double of each, or with defence judged on EHP alone or mostly on your weakest hit, '
+    if safety in SAFE_WORD: t = '%s (Settings > Damage or defence: %s); the plan\'s other weights are our own choice. Here %s. At half' % ('You set what defence is worth' if safety != 'even' else 'What defence is worth is yours to set', SAFE_WORD[safety], lst(what)) + tail
+    else: t = 'The plan\'s weights are our own choice: %s. At half' % lst(what) + tail
     n, c, s = S['steps'], S['close'], S['swaps']; names = lambda L: lst([x['name'] for x in L[:4]] + (['%d more' % (len(L) - 4)] if len(L) > 4 else []))
     if not c: t += 'none of the %d steps would be dropped.' % n if n > 1 else 'the one step would not be dropped.'
     else: t += '%d of the %d steps would not be steps (%s from which weight): %s.' % (len(c), n, 'its row says' if len(c) == 1 else 'their rows say', names(c))

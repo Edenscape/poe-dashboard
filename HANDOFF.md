@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after What a condition near the bar is worth (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after Damage or defence is the player's setting (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights, Check the weights and what a condition near the bar is worth: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights, Check the weights, what a condition near the bar is worth and Damage or defence: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -50,10 +50,9 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
   little low); once written into the item it is measured at its real one.
 
 ## Next, in this order
-The review of the logic (28 Dec 2026) is done: nothing numbered is left. What its last item left open, for the owner to pick from.
+The review of the logic (28 Dec 2026) is done, and so is what its last item left open (Damage or defence, section below).
+Nothing is next until the owner picks: the optional items here, the faults under In progress, or a "Not done" of a section below.
 One per chat.
-- **Defence counted double moves a quarter to a third of the steps.** `WE` is the one weight that matters, and it is one figure
-  per focus. A setting the player moves (glass cannon to tank) would make it theirs and not ours.
 
 Optional, when the owner asks for it:
 - **From a look check on a phone** (28 Dec 2026, measured on every screen with the sample build): the Temple layout's room labels
@@ -78,8 +77,32 @@ Other open choices are the faults under In progress and the next steps named in 
 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
 players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights,
-what a condition near the bar is worth (sections below).
+what a condition near the bar is worth, Damage or defence as the player's setting (sections below).
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Damage or defence is the player's setting (28 Dec 2026)
+What 1% of defence counts for against 1% of boss DPS (`WE`) was the one weight of ours that moved plans. It is now the player's,
+for each character: Settings for a character > Damage or defence, Glass cannon, Balanced or Tank (`#set-safety`, saved as
+`chars[<id>].safety`: `glass` or `tank`, nothing for Balanced).
+- `knobs.SAFE`: glass 0.5, even 1, tank 2, times the focus's `we` (`knobs.focus(name, safety)`). Half and double are the two
+  the whole runs of `weights.md` had measured. Balanced is what every plan used before: every known answer holds.
+- The request carries `safety` (`local/local.js`; `live_run.py --safety`, read from the settings as the focus is: `SKILL.md`).
+  `autoplan.py` reads it, writes it into `plan.json` and `sway.json`; `assemble.py` keeps it as `analysis.safety`; `reweigh.py`
+  (Check the weights) halves and doubles from the player's figure.
+- The finding about the weights names the setting (`sway.finding(S, safety)`). A plan with no `safety` reads as before.
+- The page: an analysis made for another setting is out of date (`staleText` in `live.js`, `safety_built` in `refreshInfo`), and
+  a refresh is then a full run (`compareBuilds`). An analysis from before this counts as Balanced.
+- On the sample Spark build (the verify skill's, 16 steps): Tank keeps 12, drops 4 and adds 3 (an Energy Shield passive, The
+  Taming, gloves with Energy Shield), the same steps `weights.md` has for defence doubled. Glass cannon changes no step.
+- Tested: unit cases; the verify skill's files, pages and analysis checks (26 passed, the full analysis inside its known answers
+  with the finding naming Balanced); the choosing run again as Tank and as Glass cannon on that analysis; the setting on the built
+  app on a PC (1400) and a phone: shown, saved, kept over a reload, the out of date note there and gone again, no script errors.
+- Not tested: a whole analysis from the start as Tank (the choosing was, on a Balanced run's measurements: what `ahead.py`
+  measures does not depend on it), the live dashboard's Analyse with `--safety`, a smart refresh after the change, Check the
+  weights on a Tank plan, the Windows window.
+- Not done: Glass cannon moves little, since the plans were damage plans already: a stronger stop (a quarter) is untried. The
+  setting is not on the character's header, only in its settings. The three plans (`plans.py`) keep their own weights and floors.
+  The basic check and Try changes do not read it. The close call sentence in a row still says "by our own weights".
 
 ## What a condition near the bar is worth (28 Dec 2026)
 The finding about the 90% bar now says the boss DPS that stands on the condition. No page file changed: it is a plain finding.

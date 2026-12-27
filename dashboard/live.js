@@ -1413,6 +1413,7 @@ function staleText() {
   if (M && M.have_changed) why.push('you marked passives on the tree after it');
   if (M && !M.basic && adviceOld(M.analysed_at)) why.push('the way upgrades are chosen improved on ' + new Date(ADVICE.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' (' + ADVICE.what + ')');
   if (M && !M.basic && bud && was && Math.abs(bud / was - 1) > 0.2) why.push('it was made for ' + fmtDiv(was) + ' div and you now have ' + fmtDiv(bud));
+  if (M && !M.basic && M.safety_built && typeof safetyKey === 'function' && safetyKey() !== M.safety_built) why.push('it was chosen as ' + safeWord(M.safety_built) + ' and Damage or defence is now ' + safeWord(safetyKey()));
   if (h > STALE_HOURS) why.push('it is ' + ageText(r[0].snapshot_at).replace(' ago', '') + ' old');
   const on = why.length > 0 && !(M && (M.status === 'requested' || M.status === 'running'));
   return !on ? '' : 'Out of date: ' + (why.length < 2 ? why[0] : why.slice(0, -1).join('; ') + '; and ' + why[why.length - 1]) + '. Treat the upgrades as a guide until you ' + (M && !M.code_changed && h > STALE_HOURS ? 'paste your current code with Update code and ' : '') + 'press Analyse.';
