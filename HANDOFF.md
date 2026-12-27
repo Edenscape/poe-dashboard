@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after a run of the full suite.
+Last updated: 28 Dec 2026, after a review of the logic (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
@@ -48,7 +48,19 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
   little low); once written into the item it is measured at its real one.
 
 ## Next, in this order
-Nothing is queued: the owner picks the next item. Open choices are the faults under In progress and the next steps named in the sections below.
+From a review of the logic (28 Dec 2026, read from the code, no build run): what a top player would not trust. One per chat.
+1. **Defence is one number.** `score` in `autoplan.py` is DPS% + `WE` x EHP%. The biggest hit of each damage type, recovery and stun
+   or ailment safety do not steer the plan; only `phys_max_hit` is reported (`stack_plan.py`).
+2. **Gear advice is two line swaps.** `gear()` / `variant` in `autoplan.py` replaces the weakest prefix and suffix of the worn rare
+   with a middle roll of the second tier. No search weighs a whole item (`trade_links.py` has no weighted search).
+3. **Crafting prices add up mods.** `rawWorth` in `src/craft_app.js` sums wanted mods; a weapon is not priced by its physical or
+   elemental DPS. `VAL` and `VAL_K` are assumptions.
+4. **Good mods count each ascendancy the same** (`worn.py`, 108 builds, four each), not by how many play it.
+5. **The mapping score tops out.** Killing is full at about 2.5 million DPS on normal monsters, and speed counts boots only (`mapping.py`).
+6. **Currency per hour is typed in by hand** (`EARN`), with nothing to refresh it.
+7. **The weights are our own choice** (`WE`, `WM`, `WC`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
+
+Other open choices are the faults under In progress and the next steps named in the sections below.
 
 Done from the same list: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
