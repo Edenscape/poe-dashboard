@@ -452,10 +452,8 @@ dash.draw('welcome', (el) => {
   const loaded = () => ['uploads', 'maindoc', 'settings', 'budget'].every((id) => dash.data(id).status !== 'loading');
   function leave() {
     if (state) return; state = 1;
-    // on screen for at least 3 s from when it first showed: the logo draws in 1.8 s loops, so this ends on a finished logo
-    const MIN = 3000;
-    let t = 0; try { t = +sessionStorage.getItem('pd.boot') || 0; } catch (e) { /* storage blocked */ }
-    setTimeout(() => { boot.classList.add('gone'); setTimeout(() => boot.remove(), 400); }, Math.max(0, Math.min(MIN, t + MIN - Date.now())));
+    // no minimum time: a skeleton is the page's own shape, so it goes as soon as the page is there
+    boot.classList.add('gone'); setTimeout(() => boot.remove(), 400);
   }
   function check() {
     if (state || !loaded()) return;

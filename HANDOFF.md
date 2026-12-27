@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after currency per hour is read again every night (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after the loading screen became a skeleton (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales and currency per hour read every night: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night and the skeleton loading screen: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -53,6 +53,11 @@ From a review of the logic (28 Dec 2026, read from the code, no build run): what
 1. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
 
 Optional, when the owner asks for it:
+- **From a look check on a phone** (28 Dec 2026, measured on every screen with the sample build): the Temple layout's room labels
+  are 8.5px (68 of them; the smallest text anywhere else is 11px); the Overview's finding chips say how bad a figure is by colour
+  alone (red or amber, no word); the Strats tab strip scrolls sideways with nothing showing that it does. Passed: the page never
+  scrolls sideways, no thin text, no button label wraps, greys share one warm hue, full-height panels use `dvh`.
+
 - **A better name for the app** (28 Dec 2026). "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor.
   Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. Nothing is renamed yet: the owner picks first.
   A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.
@@ -71,6 +76,18 @@ Other open choices are the faults under In progress and the next steps named in 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
 players, the mapping score's longer scales, currency per hour read again every night (sections below).
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## The loading screen is a skeleton (28 Dec 2026)
+`local/boot.html`, Windows app only (the live dashboard has no loading screen, so nothing was published there; its change log is
+one entry behind `main` until the next publish). Grey shapes for the rail, the heading and two character cards, at the sizes
+`pics.css` gives the Characters screen; below 861 wide, the phone layout. When the home screen's layout moves, move these.
+- `local/app.js` takes it away as soon as the data is loaded and the cards are drawn: the 3 second minimum went with the logo.
+- Tested: the skeleton laid over the real page at 1440, 1100 and 393 wide (shapes within a few pixels); the built app's server
+  opened with two characters and with none (up at 0.25 s, gone by 0.9 s, no script errors); the verify skill's files check.
+- Not tested: the Windows window itself, a slow PC, the full suite.
+- Not done: it always draws two cards, whatever the number of characters (with none, the Welcome text fades in over them); the
+  phone layout has no Simple / Details switch shape. A design check of the page against 7 look rules was run in the same chat:
+  what it found is under "Optional" above.
 
 ## Currency per hour is read again every night (28 Dec 2026)
 `local/tools/earn.py`, run by `.github/workflows/prices.yml` after the prices. It writes `earn` into `cr_prices.json`, which the app
