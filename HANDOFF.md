@@ -2,12 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after the Build health names on a phone.
+Last updated: 27 Dec 2026, after faster what-ifs, a fuller mapping score and a fuller rotation panel.
 
 ## Released
 - Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
 - **On `main` and not released:** everything pushed since that tag (`git log v2026.12.27.3..main`), the known items, the clearer
-  "not sure" warning, Vendor for all low rolls and the finished marked passives among it. The next release needs a new version and notes in `local/version.json` first.
+  "not sure" warning, Vendor for all low rolls, the finished marked passives, faster what-ifs, and the fuller mapping score and rotation panel among it. The next release needs a new version and notes in `local/version.json` first.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - All of `main` is also live on the dashboard.
@@ -34,10 +34,9 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
     more of top players wear; dropping a support it sees nothing from that half of top players use; a pick that depends on distance.
   - A dropped support's trade-off quotes what the gem does. "Do you use" is cleaned from condition names. Runes are read in items
     with "increased effect of Socketed Augment Items".
-  Not fixed: the caster takes about 20 minutes on 2 cores, 10 of them what-ifs (the same number of questions as other builds, each
-  slower in Path of Building; `whatif.py --no-pairs` would halve it but the live figures for two toggles at once need the pairs). A second
-  run of the same code reuses its measurements and takes about two minutes. The bow build's sheet DPS read 6% under poe.ninja's, on a
-  code rebuilt by hand: check it on a code pasted whole.
+  The caster took about 20 minutes on 2 cores, 10 of them what-ifs. `whatif.py` now needs about half the runs (next section); the caster
+  itself has not been timed again. The bow build's sheet DPS read 6% under poe.ninja's, on a code rebuilt by hand: check it on a code
+  pasted whole.
   The two builds are other players' characters and are not in the repository. A code rebuilt by hand must keep `{tags:...}` on item
   lines (affinities count them), `source` on skill groups, and no empty `slot`.
 - **Top players' passives** are read on demand, one build per analysis, 15 codes (`analysis/references/top-trees.md`, kept with
@@ -53,13 +52,26 @@ Nothing is queued: the owner picks the next item. Open choices are the faults un
 
 Done from the same list: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
+## What-ifs in fewer runs (27 Dec 2026)
+Same questions and the same `whatif.json`, with fewer Path of Building runs (`whatif.py`, `par_run.py`, `quick/sitecustomize.py`).
+- An upgrade under a setting was three runs, two of them for a breakdown nobody reads: `POE2_WHOLE_ONLY` (set by `par_run.py`) leaves them out.
+- Settings not in `USUAL` go eight at a time; a group that lands exactly on the base has nothing in it, any other is halved.
+- Pairs unlikely to interact are cleared in groups against the product of their parts (`bundles`). Two that cancel out inside a group would
+  be missed: over five builds 22 of 1380 pairs were, none over 0.4%, most of them rounding.
+- `par_run.py` answers an unmeasured question with exit code 75, so a pass does not ask what depends on it.
+- Tested: `whatif.json` old against new on five builds (all but those pairs the same), the sample build with its upgrades (42 to 26 seconds),
+  an invented engine in `test_units.py`. Not timed: a slow caster.
+
 ## Uptime and rotation: what is there and what is not (27 Dec 2026)
 `analysis/scripts/rotation.py` writes `detail.rotation`; the Skills tab draws it as How to play it (`dashboard/live.js`, `rotation`).
-- A percentage only where the figures give one: lasts over ready-every, Shock, always on. A banner, a parry, Rage, charges a
-  skill spends and Fully Broken Armour say what they depend on. Next step if wanted: Glory per hit, Rage filled per second.
+- A percentage only where the figures give one: lasts over ready-every, Shock, always on, and a banner whose Glory the main attack fills
+  (a boss is 20 Power, a banner gets half, hitting half of the time). A parry, Rage, charges a skill spends or a mark makes, Glory from
+  Freezes or Stuns, and Fully Broken Armour say what they depend on. Rage has a rate a second.
+- The boss numbers do not use it yet: a banner that is up all fight is still `sometimes` in `conditions.py`. Next step if wanted.
+- Notes: more curses than Path of Building's `EnemyCurseLimit`.
 - A character shows the panel after its next analysis. Nothing was written into saved characters.
-- Tested: unit cases, the four test builds by hand, one full run of the app's analysis on the sample build, the panel on a PC
-  and a phone in Simple and Details. Not tested: a bow build, a build with a curse or a mark, a totem build, the Windows window.
+- Tested: unit cases; the test builds; invented bow, totem and curse builds with a mark and with skills that need Glory, asked of Path of
+  Building; full runs of the app's analysis; the panel on a PC and a phone in Simple and Details. Not tested: the Windows window.
 
 ## Gear picture: look and rune sockets (27 Dec 2026)
 `renderGear` in `src/core.js`; styles in `dashboard/page.css` (item card head, weapon sets, empty slots) and `dashboard/pics.css` (sockets).
@@ -123,15 +135,19 @@ Building run). The Overview draws it (`dashboard/live.js`, `mapPanel`); Simple d
   on, against a normal monster's life at area level 79), reach (radius, projectiles, chains: always an estimate), speed (movement
   speed, full at 35%) and safety (the biggest hit of the weakest type against a normal monster's base hit). The scales are our own
   choice, written at the top of `mapping.py`: change them there, and the known answers in `test_units.py` with them.
-- Not in the score, and the panel says so: Heralds (named), Mana that runs out (flagged). Not looked at at all: other skills that
-  clear, explosions on kill from gear or passives, minions' own reach, flask and life recovery, magic and rare monsters' real life.
+- `clears.py` (asked by `rotation.py`, which has Path of Building open) adds: explosions on a kill and Heralds (chance x share of life x 6
+  enemies nearby, counted only when the build sets them off, else named with what they need), a second skill with two or more supports that
+  clears better than the main one (scored in its place, `with`), and for minions their own attack's size times how many there are.
+- Not in the score, and the panel says so: Heralds whose damage Path of Building does not give (Ash, Plague), Mana that runs out. Not looked
+  at at all: flask and life recovery, magic and rare monsters' real life, the player's bonuses to a minion's area.
 - `measured.base.pack` now has the skill's `radius` in metres when Path of Building knows it. A base measured before this change and
   still in `memo.db` (kept 3 days) has none: the size is then guessed from the area bonus and the row says so.
 - A character shows the score after its next analysis. Nothing was written into saved characters. The plan's own weights for
   movement speed and clear (`WM`, `WC` in `autoplan.py`) are unchanged: the score describes the build, it does not rank upgrades.
 - Tested: unit cases; a full run of the app's analysis on the Spark test build (35, Slow) and the analysis check (10 of 10); the
   panel on a PC (1400, 1536 by 730, 1920) and a phone in Simple and Details with a weak and a made-up strong build; the page checks
-  (`files,pages`). Not tested: a real area skill with a radius end to end, a minion or totem build, the Windows window, the crafting checks.
+  (`files,pages`). Then, with `clears.py`: Heralds on an invented
+  build measured in Path of Building, a minion and an area build. Not tested: a real build with an explosion, the Windows window.
 - Found on the way, fixed since: Build health names ("Quest reward: ...") ran off the right edge on a phone. `.chk-n` in `page.css` belongs
   to the "What was checked" list and is now held to it (`.chk-r .chk-n`). Tested: four long names on phones 360, 393 and 440 wide and a
   PC (1400), Details. Not tested: the Windows window.
