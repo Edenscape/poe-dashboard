@@ -6,7 +6,7 @@
 // refusals turn into an hour-long one (measured 27 Dec 2026). So one visit reads MAX characters and stops at the first refusal,
 // and the visits add up: four characters of each ascendancy, 108 in all, about six visits at least 45 minutes apart.
 // A visit: open https://poe.ninja/poe2/builds/<league>, set START below to "next" from local/data/worn_counts.json, run this in
-// the page, wait until __W.done (about a minute), save JSON.stringify(__W.out) to a file, then
+// the page, wait until __W.done (about a minute), save __W.text to a file, then
 //   python3 local/tools/worn.py --add <file>     adds the visit to worn_counts.json
 //   python3 local/tools/worn.py                  writes the good mods (and --prices for the nightly copy)
 // It opens an ascendancy's list in a hidden frame and reads each character's Path of Building code from the page's own code
@@ -61,7 +61,10 @@
       W.next = [ai + 1, 0];
     }
     // what leaves the page: counts only, no character and no code
-    W.out = { league: NAME, at: new Date().toISOString().slice(0, 10), builds: W.builds, asc: ASC, start: START, next: W.next, count: W.count, share: W.share }; W.done = true;
+    W.out = { league: NAME, at: new Date().toISOString().slice(0, 10), builds: W.builds, asc: ASC, start: START, next: W.next, count: W.count, share: W.share };
+    // the same as text, a third shorter to carry out of the page: worn.py --add reads either
+    W.text = JSON.stringify({ league: NAME, at: W.out.at, builds: W.builds, start: START, next: W.next }) + '\n' + Object.keys(W.count).map((k) => '#' + k + '|' + W.count[k] + '\n' + Object.entries(W.share[k] || {}).map(([m, v]) => m + '|' + v[0] + '|' + v[1]).join('\n')).join('\n');
+    W.done = true;
   })();
   return 'started';
 })()

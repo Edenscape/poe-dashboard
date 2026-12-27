@@ -22,11 +22,19 @@ for s in sorted((s for s in man['slices'] if s['mode'] == 'sc_trade'), key=lambd
     if s['league'] == man['default_league']: cur += len(b)
     if b: leagues.append('%s (%d)' % (s['league'], len(b)))
 def dec(c): c = c.strip().replace('-', '+').replace('_', '/'); return zlib.decompress(base64.b64decode(c + '=' * (-len(c) % 4))).decode('utf-8', 'replace')
+ASC27 = sorted({k.split('|')[0].strip() for k in json.load(open(os.path.join(ROOT, 'local', 'data', 'top_builds.json'), encoding='utf-8'))['builds'] if '|' in k})   # as in read_worn.js
 COUNTS = None; CP = os.path.join(ROOT, 'local', 'data', 'worn_counts.json')
 try: have = json.load(open(CP, encoding='utf-8'))
 except (OSError, ValueError): have = None
 if '--add' in sys.argv:
-    v = json.load(open(sys.argv[sys.argv.index('--add') + 1], encoding='utf-8'))
+    raw = open(sys.argv[sys.argv.index('--add') + 1], encoding='utf-8').read().strip().split('\n')
+    if len(raw) == 1: v = json.loads(raw[0])
+    else:   # __W.text: a line of JSON (league, at, builds, start, next), then "#kind|items" and "mod|count|ascendancy bits" lines: shorter to carry out of the page
+        v = dict(json.loads(raw[0]), asc=(have or {}).get('asc') or ASC27, count={}, share={}); k = None
+        for l in raw[1:]:
+            f = l.rsplit('|', 2) if not l.startswith('#') else l[1:].rsplit('|', 1)
+            if l.startswith('#'): k = f[0]; v['count'][k] = int(f[1]); v['share'][k] = {}
+            else: v['share'][k][f[0]] = [int(f[1]), int(f[2])]
     if v.get('league') != man['default_league'] or not v.get('builds'): sys.exit('that visit is not for %s, or read nothing' % man['default_league'])
     if not have or have.get('league') != v['league']: have = {'league': v['league'], 'asc': v['asc'], 'builds': 0, 'visits': 0, 'next': [0, 0], 'count': {}, 'share': {}}
     if have['asc'] != v['asc'] or have['next'] != v['start']: sys.exit('that visit does not carry on from where the saved counts stop (%s)' % have['next'])
