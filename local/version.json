@@ -1,7 +1,7 @@
 {
- "version": "2026.12.28.1",
+ "version": "2026.12.28.2",
  "date": "28 Dec 2026",
- "notes": "Item cards look like the game's and show damage, attack speed, defences, block, reload time and Spirit; catalyst quality and magnitude mods raise the lines as in the game. Passive tree: mark any passive as taken or not when your build code differs from the game, with the attribute you picked and a warning when you are over your points. Analysis: a Banner your attacks keep up counts on bosses, and so does Exposure that does not run out on a Shocked boss. A caster with many jewels is analysed in about half the time, with its gear upgrades back, and the settings check is faster for everyone. The mapping score counts explosions on a kill, Heralds, a second clearing skill and minions. How to play it shows Glory and Rage figures, and says when you have more curses than you can keep. A gear step warns when your piece reads higher than it rolled. Crafting: a rare with only low rolls is a vendor item, Omen of Putrefaction is a last resort and never the advice, and the page says more clearly when a plain copy leaves it unsure of an item's mods. Strats: a Snake board on the Temple tab, and on the League tab how to bring the enemy's Army Power down. On a phone: bigger fields and buttons, and Build health names fit.",
+ "notes": "The answer over the game now always matches the app: it waits for the full plan instead of saying Vendor from a quick look, which was wrong about one time in six.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

@@ -742,9 +742,9 @@ window.craftMount = function (ROOT, API) {
   let STALE = false, STALE_T = null;
   function booked() {
     persist(); renderBook(); if (!STATE) return; renderTriage(); renderIdeas(); queueReroll();
-    STALE = !TRK && !IS_EX; clearTimeout(STALE_T); if (STALE && document.hasFocus()) STALE_T = setTimeout(replan, 900);
+    STALE = !TRK && !IS_EX; clearTimeout(STALE_T); if (STALE && document.hasFocus()) STALE_T = setTimeout(replanStale, 900);
   }
-  const replan = () => { if (STALE && STATE && !TRK) { AUTO_RUN = true; refreshAll(false); } };
+  const replanStale = () => { if (STALE && STATE && !TRK) { AUTO_RUN = true; refreshAll(false); } };
   /** Keep a price for an item the player sold or saw listed. Returns { msg } or { err }. */
   async function logPrice(text, txt, src, his) {
     const d = typeof txt === 'number' ? txt : parseAmt(txt); if (!(d > 0)) return { err: 'Type a price first.' };
@@ -1115,7 +1115,7 @@ window.craftMount = function (ROOT, API) {
       return { none: STATE.rarity === 'rare' && STATE.mods.length > 0 && !goodOn(), asIs: b ? b.d : null, w: worthFn(), est: rawWorth(state) > 0 ? worthFn()(state) / DIV() : 0, learn: learned(), good: state.mods.filter(x => x.m.tier <= 3 && ENG.familyList(slug, state.ilvl).some(f => f.fam === x.m.fam && DEM.rank(f, kind) < Infinity)).map(x => x.m.fam) };
     });
     if (info.corrupted && state.mods.some(ENG.isUnrevealed)) return { name, g: 2, sort: 0, why: 'Reveal its hidden mods at the Well of Souls, then copy it again.' };
-    if (c.none && !info.corrupted && c.asIs == null && c.est < sellMinDiv() && !state.mods.some(ENG.isUnrevealed)) return { name, g: 4, sort: 0, why: 'All low rolls: no good mod on it.' };
+    if (c.none && !info.corrupted && c.asIs == null && c.est < sellMinDiv() && !state.mods.some(ENG.isUnrevealed)) return { name, g: 4, sort: 0, sure: true, why: 'All low rolls: no good mod on it.' };
     const own = c.asIs != null ? `You priced one like it at ${divTxt(c.asIs)}. ` : '';
     let best = null;
     if (!info.corrupted) {
@@ -1194,33 +1194,44 @@ window.craftMount = function (ROOT, API) {
   /** What the page says about its item right now, as the box over the game shows it. d: the same answer for the drops list. */
   function gameAnswer() {
     LAST_MOVE = null;
-    const w = nowDiv(), name = shortItem(), worth = w >= sellMinDiv() ? `Worth ${estTxt(w * DIV())} as it is.` : '', out = (title, kind, m, text, d) => ({ title: title + ': ' + name, kind, step: m ? m.step : '', add: m ? m.add : '', pics: m ? m.pics : [], text, d: Object.assign({ sell: false, craft: false, sort: 0, why: [m ? 'Next: ' + m.step + (m.add ? ', ' + m.add.charAt(0).toLowerCase() + m.add.slice(1) : '') + '.' : '', text].filter(Boolean).join(' ') }, d) });
-    const bn = baseNow(), weak = bn && bn.low ? 'The base is weak. ' : '', sell = STATE.rarity === 'rare' && w >= sellMinDiv();
+    const call = callNow(); if (!call || call === 'wait') return null;
+    const w = worthNow() || 0, name = shortItem(), worth = w >= sellMinDiv() ? `Worth ${estTxt(w * DIV())} as it is.` : '', out = (title, kind, m, text, d) => ({ title: title + ': ' + name, kind, step: m ? m.step : '', add: m ? m.add : '', pics: m ? m.pics : [], text, d: Object.assign({ sell: false, craft: false, sort: 0, why: [m ? 'Next: ' + m.step + (m.add ? ', ' + m.add.charAt(0).toLowerCase() + m.add.slice(1) : '') + '.' : '', text].filter(Boolean).join(' ') }, d) });
+    const bn = baseNow(), sell = w >= sellMinDiv(), src = isEst() ? estTxt(w * DIV()) : 'about ' + divTxt(w);
+    if (call === 'reveal') return out('Reveal its hidden mods', 'warn', null, 'Take it to the Well of Souls, pick the best of each three, then copy it again.', { g: 2 });
+    if (noCraft()) {
+      const u = INFO.rarity === 'unique', at = u && isEst() ? `about ${divTxt(w)} on poe.ninja` : src;
+      return call === 'look' ? out('Check price', 'warn', null, 'It cannot be crafted, and there is no price for it on poe.ninja.', { g: 3 })
+        : call === 'check' ? out('Check price', 'warn', null, `It cannot be crafted. Worth ${at}, and it could be over ${limTxt()}.`, { g: 3, sort: w * DIV() })
+        : call === 'sell' ? out('Sell', 'good', null, `It cannot be crafted. Worth ${at}.`, { g: sellGroup(w), sell: true, sort: w * DIV() })
+        : out('Vendor', 'bad', null, worthNow() == null ? 'It cannot be crafted, and it has too few mods to sell.' : `It cannot be crafted, and it is worth under ${limTxt()}.`, { g: 4 });
+    }
     if (TRK) {   // following a plan: this copy was recorded as its step
-      if (TARGETS.length && ENG.allSatisfied(STATE, TARGETS)) return out('Done', 'good', null, `It has what you were after. ${worth} Sell it, or press Stop in the app to plan another mod.`);
+      if (call === 'done') return out('Done', 'good', null, `It has what you were after. ${worth} Sell it, or press Stop in the app to plan another mod.`);
       const r = trkRoute(), c = r && trkCall(r), m = r && nextMove(r);
       if (!r || !m || c.cls === 'bad') return out(c ? c.h : 'Stop here', 'bad', null, c ? plain(c.p) : 'No next move from here.');
       return out('Craft, step ' + (TRK.log.length + 1), 'good', m, m.text);
     }
-    const chk = STATE.rarity === 'rare' && overLim(w, isEst()), orElse = sell ? ` Or ${chk ? 'check its price' : 'sell it'}: worth ${estTxt(w * DIV())}.` : ' Or vendor it.';
-    if (RR_PAYS) { const m = rrMove(RR_PAYS, []), f = RR_PAYS.firm; return out(f ? 'Craft' : RR_PAYS.word, f ? 'good' : 'warn', m, [m.text, `${pctf(RR_PAYS.p)} to hit, ${money(RR_PAYS.cost)}. One go only.`, f ? '' : RR_PAYS.why].filter(Boolean).join(' ') + (f ? '' : orElse), { g: 2, sort: RR_PAYS.gain }); }
-    if (PLAN_VERDICT === 'mine') { const m = PLAN_TOP && nextMove(PLAN_TOP); return m ? out('Improve it', 'good', m, m.text, { g: 0 }) : null; }
-    if (PLAN_VERDICT === 'craft' || PLAN_VERDICT === 'maybe') {
-      const m = PLAN_TOP && nextMove(PLAN_TOP), sure = PLAN_VERDICT === 'craft', P = PLAN_TOP ? PLAN_TOP.A0.p : 0;
+    const chk = overLim(w, isEst()), orElse = sell ? ` Or ${chk ? 'check its price' : 'sell it'}: worth ${estTxt(w * DIV())}.` : ' Or vendor it.';
+    if (call === 'reroll') { const m = rrMove(RR_PAYS, []), f = RR_PAYS.firm; return out(f ? 'Craft' : RR_PAYS.word, f ? 'good' : 'warn', m, [m.text, `${pctf(RR_PAYS.p)} to hit, ${money(RR_PAYS.cost)}. One go only.`, f ? '' : RR_PAYS.why].filter(Boolean).join(' ') + (f ? '' : orElse), { g: 2, sort: RR_PAYS.gain }); }
+    if (call === 'mine') { const m = PLAN_VERDICT === 'mine' && PLAN_TOP && nextMove(PLAN_TOP); return out('Improve it', 'good', m || null, m ? m.text : 'No plan improves it at your budget.', { g: 0 }); }
+    if (call === 'craft' || call === 'maybe') {
+      const m = PLAN_TOP && nextMove(PLAN_TOP), sure = call === 'craft', P = PLAN_TOP ? PLAN_TOP.A0.p : 0;
       if (m && LAST_MOVE && LAST_MOVE.hit > 0 && P > LAST_MOVE.hit + 0.05) m.text = m.text.replace(/(\d+(?:\.\d+)?%) to hit/, `$1 with this one, ${pctf(P)} by the end`);
-      if (m) return out(sure ? 'Craft' : PLAN_WORD || 'Maybe craft', sure ? 'good' : 'warn', m, sure ? `${m.text} It already has ${goodOn()} good mod${goodOn() === 1 ? '' : 's'}.` : `${m.text} ${PLAN_WHY}${orElse}`, { g: sure ? 1 : 2, craft: sure, sort: PLAN_EV || 0 });
+      return out(sure ? 'Craft' : PLAN_WORD || 'Maybe craft', sure ? 'good' : 'warn', m || null, !m ? 'Open the app for the steps.' : sure ? `${m.text} It already has ${goodOn()} good mod${goodOn() === 1 ? '' : 's'}.` : `${m.text} ${PLAN_WHY}${orElse}`, { g: sure ? 1 : 2, craft: sure, sort: PLAN_EV || 0 });
     }
-    if (chk) return out('Check price', 'warn', null, `${worth} It could be over ${limTxt()}. No craft on it pays.`, { g: 3, sort: w * DIV() });
-    if (RR_FILL && sell) return out('Fill the free ' + RR_FILL.slot + ', then sell', 'good', rrMove(RR_FILL, []), `${pctf(RR_FILL.p)} for a good mod, ${money(RR_FILL.cost)}. ${worth}`, { g: sellGroup(w), sell: true, sort: w * DIV() });
-    if (sell) return out('Sell', 'good', null, `${worth} No craft on it pays.`, { g: sellGroup(w), sell: true, sort: w * DIV() });
-    const bw = blank(STATE, bn); if (bw != null) { const m = !bw && PLAN_TOP && nextMove(PLAN_TOP); return bw || strict() ? out('Vendor', 'bad', null, bw ? `Nothing on it yet, and ${bw}.` : 'Nothing on it yet, and no craft on it clearly gets over ' + limTxt() + '.', { g: 4 }) : out('A blank', 'warn', m || null, 'Nothing on it yet. By estimate no craft on it pays, so only start one if you want the item.', { g: 2 }); }
-    if (!PLAN_VERDICT || PLAN_VERDICT === 'cheap') return null;   // no answer worth giving: the quick look stands
-    return out('Vendor', 'bad', null, strict() ? `Worth under ${limTxt()}, and no craft on it clearly gets there.` : lowRolls() ? 'All low rolls: no good mod on it.' : 'No craft on it pays, and it is worth too little to sell.', { g: 4 });
+    const no = PLAN_VERDICT ? ' No craft on it pays.' : ' No craft is planned for it.';
+    if (call === 'check') return out('Check price', 'warn', null, `${worth} It could be over ${limTxt()}.${no}`, { g: 3, sort: w * DIV() });
+    if (call === 'fill') return out('Fill the free ' + RR_FILL.slot + ', then sell', 'good', rrMove(RR_FILL, []), `${pctf(RR_FILL.p)} for a good mod, ${money(RR_FILL.cost)}. ${worth}`, { g: sellGroup(w), sell: true, sort: w * DIV() });
+    if (call === 'sell') return out('Sell', 'good', null, worth + no, { g: sellGroup(w), sell: true, sort: w * DIV() });
+    if (call === 'blank') return out('A blank', 'warn', PLAN_TOP && nextMove(PLAN_TOP) || null, 'Nothing on it yet. By estimate no craft on it pays, so only start one if you want the item.', { g: 2 });
+    if (call === 'item') return out('An item to craft on', 'warn', PLAN_VERDICT && PLAN_TOP && nextMove(PLAN_TOP) || null, 'There is no sale price to judge it by.', { g: 2 });
+    const bw = blank(STATE, bn);
+    return out('Vendor', 'bad', null, bw ? `Nothing on it yet, and ${bw}.` : bw === '' ? 'Nothing on it yet, and no craft on it clearly gets over ' + limTxt() + '.' : strict() ? `Worth under ${limTxt()}, and no craft on it clearly gets there.` : lowRolls() ? 'All low rolls: no good mod on it.' : 'No craft on it pays, and it is worth too little to sell.', { g: 4 });
   }
   /** Put a copied item in Your item, as if it was pasted there, and wait for its answer. */
   async function takeItem(text) {
     const box = $('#item-text');
-    if (text.trim() !== box.value.trim() || !STATE || !PLAN_VERDICT || STALE) {
+    if (text.trim() !== box.value.trim() || !STATE || (!PLAN_VERDICT && !noCraft()) || STALE) {
       keepGoal(text); box.value = text; IS_EX = false; S.targets = S.targets || []; TRK = null; AUTO_FILL = true; PLAN_FIRST = true; renderTrack();
       try { await refreshAll(false); } finally { PLAN_FIRST = false; } persist();
     }
@@ -1230,10 +1241,11 @@ window.craftMount = function (ROOT, API) {
   async function trackItem(text) {
     if (!(await answered($('#item-text').value)) || !TRK || !STATE) return null;
     if (!trkUnchanged(text)) await trkCommit(tagUsed(text.trim()) + '\n', 'copied the item');
-    return TRK && STATE && !TRK.busy ? gameAnswer() : null;
+    return (await answered($('#item-text').value)) && TRK && STATE ? gameAnswer() : null;
   }
-  /** For the Windows app: an item copied in game. Junk is called at once from a quick look; anything else gets the page's own full plan, and
-      say() shows that it is being worked out. One with a seller's price on it is a listing, and corrects the estimates instead. */
+  /** For the Windows app: an item copied in game. It gets the page's own full plan, and say() shows that it is being worked out. The quick look used to
+      call junk at once, but one Vendor in six became a craft once planned, after the player had read the box (28 Dec 2026). Only all low rolls is
+      still said at once: no plan changes that. One with a seller's price on it is a listing, and corrects the estimates instead. */
   ROOT.__crClip = async (text, say) => {
     for (let i = 0; i < 100 && !(ENG && CHARS && DEM); i++) await new Promise(r => setTimeout(r, 100)); if (!ENG || !DEM) return null;
     const ask = notePrice(text), first = (/^Rarity:.*\r?\n(.+)/m.exec(text) || [])[1] || 'Item';
@@ -1245,18 +1257,19 @@ window.craftMount = function (ROOT, API) {
     const key = t => (/^Rarity:\s*Rare/mi.test(t) ? (/^Rarity:.*\r?\n(.+\r?\n.+)/m.exec(t) || [])[1] + (/^Item Level:.*/m.exec(t) || [''])[0] : t);
     let d = drops().find(x => x.text === text) || drops().find(x => key(x.text) === key(text));
     if (!d) { d = { text }; drops().push(d); S.drops = drops().slice(-60); } d.text = text; d.at = Date.now();
+    const wait = { title: 'Working it out: ' + first.trim(), text: 'Checking whether a craft on it pays.', kind: 'wait' }, early = say && !(TRK && STATE) && ENG.detectSlug(text) && !/^(Rarity: Unique|Unidentified|Corrupted|Mirrored|Sanctified)\s*$/mi.test(text); if (early) say(wait);   // at once: the quick look takes a moment too
     QUICK++; let v = null; try { v = await judgeDrop(text); } catch (e) { console.error(e); } finally { QUICK--; }
     if (!v) v = { g: 5, name: first, why: 'Could not check this one.' };
-    const keep = x => { delete d.sell; delete d.craft; Object.assign(d, x); persist(); renderDrops(); }; keep(v);
+    const sure = !!v.sure && S.goal !== 'exact' && !mineOn(); delete v.sure; const keep = x => { delete d.sell; delete d.craft; Object.assign(d, x); persist(); renderDrops(); }; keep(v);
     const tag = dropTag(d), quick = { title: tag[1] + ': ' + (/^Rarity:\s*Rare/mi.test(text) ? first.trim() : d.name), text: (d.flag ? d.flag + '. ' : '') + d.why, kind: d.g <= 1 || d.sell ? 'good' : d.g === 4 ? 'bad' : 'warn' };
     const info = ENG.parseItem(text), plan = d.g !== 5 && info && info.slug && !info.corrupted && info.rarity !== 'unique';
     if (TRK && STATE) return plan && d.g !== 4 ? { title: 'Keep it for now: ' + first.trim(), text: 'It is on your drops list. Finish or stop the craft you are on, then copy it again to see if it is worth crafting.', kind: 'warn' } : quick;   // its full plan would end that craft
-    if (!plan) { takeItem(text); return quick; }
-    if (say) say(d.g === 4 ? quick : { title: 'Working it out: ' + first.trim(), text: 'Checking whether a craft on it pays.', kind: 'wait' });
+    if (!plan) { const a = await takeItem(text); if (!a) return $('#item-text').value.trim() === text.trim() ? quick : null; if (info && info.unsure && info.rarity !== 'unique') a.text = 'Copy it with Ctrl+Alt+C to be sure of its mods. ' + a.text; keep(a.d); delete a.d; return a; }
+    if (say && (sure || !early)) say(sure ? quick : wait);
     const a = await takeItem(text); if (a && info.unsure) a.text = 'Copy it with Ctrl+Alt+C to be sure of its mods. ' + a.text;   // a plain copy that fits more than one set of mods
     if (!a) return $('#item-text').value.trim() === text.trim() ? quick : null;
     if (LAST_MOVE && !(TRK && STATE)) { const key = itemKey(info); MOVES.delete(key); MOVES.set(key, Object.assign({ key, text }, LAST_MOVE)); if (MOVES.size > 20) MOVES.delete(MOVES.keys().next().value); }
-    keep(a.d); delete a.d; return d.g === 4 && v.g === 4 && say ? null : a;   // still junk: already said
+    keep(a.d); delete a.d; return sure && d.g === 4 && say ? null : a;   // already said
   };
   const dropTag = d => (d.g == null ? ['', 'Waiting'] : d.sell ? ['good', 'Sell'] : d.craft && d.g === 1 ? ['good', 'Craft'] : DROP_TAG[d.g]);
   /** Tell the page what an item went for: a small box with two answers. at: a drop's number, or "now" for the item on the page. */
@@ -1446,6 +1459,7 @@ window.craftMount = function (ROOT, API) {
       line('Forgemarks', r => r.p && r.p.forge != null, ex.forge, fu.length && STATE && STATE.rarity === 'rare' ? 'no price for ' + fu.map(esc).join(', ') + ' (add one in the price table).' : 'none fits this item (they need a rare with nothing fractured yet).');
       if (out.length) altLine = `<details class="alt"><summary>Omen and Forgemark routes</summary><p class="note alt-line">${out.join('<br>')}</p></details>`;
     })();
+    const junk = !res.partial && STATE.rarity !== 'rare' && /^(sell|vendor|nocraft)$/.test(PLAN_VERDICT) && (blank(STATE, baseNow()) !== '' || strict());   // a rare's title is set in renderReroll
     const why = r => { if (r.noPrice) return 'Or, if you can find one'; const t = R[0], cheap = r.comb.expected != null && (t.comb.expected == null || r.comb.expected < 0.9 * t.comb.expected), sure = r.A0.p > t.A0.p * 1.05; return cheap && !sure ? 'Or, cheaper' : sure && !cheap ? 'Or, better odds' : 'Or'; };
     if (goalLine) h += goalLine;
     if (STATE && TARGETS.length) h += nearEssence();
@@ -1463,7 +1477,7 @@ window.craftMount = function (ROOT, API) {
       const fact = (v, k, cls) => `<span class="fact"><b class="num${cls ? ' ' + cls : ''}">${v}</b> ${k}</span>`;
       const line = (k, v) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`;
       h += `<article class="plan${i === 0 ? ' top1' : ''}">
-        <h3 class="plan-t">${i === 0 ? r.noPrice ? 'Possible, but not priced' : 'Do this' : i >= FIRST ? 'Route ' + (i + 1) : why(r)}</h3>
+        <h3 class="plan-t">${i === 0 ? r.noPrice ? 'Possible, but not priced' : junk ? 'If you try it anyway' : 'Do this' : i >= FIRST ? 'Route ' + (i + 1) : why(r)}</h3>
         <div class="facts">${fact(pctf(a.p), 'success')}${fact(r.noPrice ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${r.noPrice ? noPriceTag(r.noPrice) : ''}${ev != null && !r.noPrice && !mineOn() ? (est ? (w => fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}${c.withinBudget < 0.5 ? '<span class="pill warn">likely over budget</span>' : ''}</div>
         ${i === 0 ? '<div>' : `<ol class="route" aria-label="Option ${i + 1} in short">${chips}</ol><details><summary>Steps</summary>`}
           ${r.noPrice ? `<p class="note">The costs here leave out ${r.noPrice.map(esc).join(' and ')}. Type a price under Currency prices to rank this plan with the others.</p>` : ''}${movesHtml(r, first)}${i === 0 && !res.partial ? afterHtml(a.wins) : ''}
@@ -1833,7 +1847,7 @@ window.craftMount = function (ROOT, API) {
     TRK.busy = false; if (TRK.targets && STATE) TARGETS = TRK.targets;   // the goal this craft started with, not one worked out again from the new item
     if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { S.hits = [{ p: said, h: landed.length ? 1 : 0, at: Date.now() }].concat(S.hits || []).slice(0, 400); persist(); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : ' — miss'; }
     if (STATE && TARGETS.length && !ENG.allSatisfied(STATE, TARGETS)) await runPlan();
-    renderTrack();   // also when planning stopped early, or the card would stay on "Planning again"
+    renderTrack(); renderTriage();   // also when planning stopped early, or the card would stay on "Planning again"
   }
   function trkApply() {
     let text = $('#item-text').value.replace(/\s+$/, '');
@@ -1879,41 +1893,69 @@ window.craftMount = function (ROOT, API) {
     const E = mine(30 * DAY).filter(b => b.est > 0).map(b => Math.max(b.d / b.est, b.est / b.d)).sort((a, b) => a - b), m = E[Math.floor(E.length / 2)];
     return `<li><b>Track record, odds:</b> ${n ? `${n} step${n === 1 ? '' : 's'} recorded, ${exp.toFixed(1)} hit${exp.toFixed(1) === '1.0' ? '' : 's'} expected, ${got} landed. ${n < 20 || exp < 3 ? 'Too few to judge yet.' : Math.abs(z) < 2 ? 'In line with the odds.' : z < 0 ? 'Fewer than luck explains, so treat the odds as too kind.' : 'More than luck explains, so the odds may be too harsh.'}` : 'none yet. Copy the item in game after each orb, or use Step by step here.'}</li><li><b>Track record, prices:</b> ${E.length ? `off by ${m < 1.05 ? 'almost nothing' : m.toFixed(1) + '\u00d7'} in the middle case, over ${E.length} price${E.length === 1 ? '' : 's'} you gave.` : 'none yet. Log what an item sold for.'}</li>`;
   }
+  /** What to do with the item now, in one word. The page's headline and the box over the game both word this one, so they cannot disagree.
+      worth: in divines, null when the item has no price. */
+  function worthNow() {
+    const typed = divIn('#e-cur'), uniq = INFO.rarity === 'unique', u = uniq && UNIQ && UNIQ.find(x => String(x.name).toLowerCase() === String(INFO.name || '').toLowerCase());
+    return typed != null ? typed : uniq ? (u && u.div != null ? u.div : null) : STATE.rarity === 'rare' ? nowDiv() : null;
+  }
+  function callNow() {
+    if (!INFO || !INFO.slug || !STATE) return '';
+    const uniq = INFO.rarity === 'unique', w = worthNow(), sell = w != null && w >= sellMinDiv(), chk = sell && !uniq && overLim(w, isEst());
+    if (INFO.corrupted && STATE.mods.some(ENG.isUnrevealed)) return 'reveal';
+    if (noCraft()) return w == null ? (uniq ? 'look' : 'vendor') : chk ? 'check' : sell ? 'sell' : 'vendor';
+    if (PLAN_WAIT || (TRK && TRK.busy)) return 'wait';
+    if (TRK) return TARGETS.length && ENG.allSatisfied(STATE, TARGETS) ? 'done' : 'track';
+    if (mineOn() && STATE.rarity === 'rare') return 'mine';
+    if (RR_PAYS) return 'reroll';
+    if (PLAN_VERDICT === 'craft' || PLAN_VERDICT === 'maybe') return PLAN_VERDICT;
+    if (chk) return 'check';
+    if (sell) return RR_FILL ? 'fill' : 'sell';
+    if (w != null) return 'vendor';
+    const b = blank(STATE, baseNow());   // white or magic: no price of its own
+    return b ? 'vendor' : b === '' ? (strict() ? 'vendor' : 'blank') : PLAN_VERDICT && PLAN_VERDICT !== 'cheap' ? 'vendor' : 'item';
+  }
   function renderTriage() {
     const v = $('#triage'); if (!v) return;
     if (!INFO || !INFO.slug || !STATE) { v.innerHTML = ''; renderFinish(); return; }
     const uniq = INFO.rarity === 'unique', u = uniq && UNIQ && UNIQ.find(x => String(x.name).toLowerCase() === String(INFO.name || '').toLowerCase());
     if (uniq && !UNIQ) API.data('uniq_prices').then(r => { UNIQ = Array.isArray(r) ? r : []; renderTriage(); }, () => { UNIQ = []; });
-    const typed = divIn('#e-cur'), worth = typed != null ? typed : uniq ? (u && u.div != null ? u.div : null) : STATE.rarity === 'rare' ? nowDiv() : null;
+    const typed = divIn('#e-cur'), worth = worthNow(), call = callNow();
     const wTxt = worth == null ? '' : typed != null || uniq ? 'about ' + divTxt(worth) : estTxt(worth * DIV()), how = typed != null ? '' : uniq ? ' on poe.ninja' : ' (estimate)';
     const like = likeThis();
     const priceRow = `<div class="row price-row">${like.length ? `<a class="btn small" target="_blank" rel="noopener" href="${tradeUrl(like)}">Similar ones</a>` : ''}${INFO.rarity === 'rare' ? '<button class="btn small quiet" type="button" data-ask="now">Sold it, or saw a price?</button>' : ''}</div>${askHtml('now')}`;
     const bn = baseNow(), flag = bn ? baseFlag(bn) : '';
     let head;
-    if (INFO.corrupted && STATE.mods.some(ENG.isUnrevealed)) head = '<div class="tri-head"><h3>Reveal its hidden mods</h3><p>Take it to the Well of Souls, pick the best of each three, then copy it again.</p></div>';
-    else if (INFO.corrupted || INFO.rarity === 'unique') {
-      head = worth == null ? `<div class="tri-head"><h3>Look up its price</h3><p>It cannot be crafted, and there is no price for it on poe.ninja.</p>${priceRow}</div>`
-        : worth >= sellMinDiv() ? `<div class="tri-head good"><h3>Sell it</h3><p>It cannot be crafted, but it is worth <span class="num">${wTxt}</span>${how}.</p></div>`
-        : `<div class="tri-head bad"><h3>Vendor it</h3><p>It cannot be crafted, and it is worth under ${limTxt()}.</p></div>`;
-    } else if (PLAN_WAIT) {
+    if (call === 'reveal') head = '<div class="tri-head"><h3>Reveal its hidden mods</h3><p>Take it to the Well of Souls, pick the best of each three, then copy it again.</p></div>';
+    else if (noCraft()) {
+      head = call === 'look' ? `<div class="tri-head"><h3>Look up its price</h3><p>It cannot be crafted, and there is no price for it on poe.ninja.</p>${priceRow}</div>`
+        : call === 'check' ? `<div class="tri-head warn"><h3>Check its price</h3><p>It cannot be crafted. It is worth <span class="num">${wTxt}</span>${how}, and it could be over ${limTxt()}.</p></div>`
+        : call === 'sell' ? `<div class="tri-head good"><h3>Sell it</h3><p>It cannot be crafted, but it is worth <span class="num">${wTxt}</span>${how}.</p></div>`
+        : `<div class="tri-head bad"><h3>Vendor it</h3><p>${worth == null ? 'It cannot be crafted, and it has too few mods to sell.' : `It cannot be crafted, and it is worth under ${limTxt()}.`}</p></div>`;
+    } else if (call === 'wait') {
       head = `<div class="tri-head"><h3>Working out what to do with it…</h3>${worth == null ? '' : `<p>It is worth <span class="num">${wTxt}</span> as it is${how}.</p>`}</div>`;
-    } else if (mineOn() && STATE.rarity === 'rare') {
+    } else if (call === 'done') {
+      head = `<div class="tri-head good"><h3>Done: it has what you were after</h3></div>`;
+    } else if (call === 'track') {
+      const r = trkRoute(), c = r && trkCall(r), stop = !r || !r.first || c.cls === 'bad';
+      head = `<div class="tri-head ${stop ? 'bad' : 'good'}"><h3>${c && (stop || c.cls === 'good') ? c.h : stop ? 'Stop here' : 'Keep going'}</h3>${stop ? '' : `<p>Craft, step ${TRK.log.length + 1}.</p>`}</div>`;
+    } else if (call === 'mine') {
       head = `<div class="tri-head"><h3>Improve it for yourself</h3></div>`;
-    } else if (RR_PAYS && RR_PAYS.over) {
+    } else if (call === 'reroll' && RR_PAYS.over) {
       head = `<div class="tri-head ${RR_PAYS.firm ? 'good' : 'warn'}"><h3>${RR_PAYS.firm ? 'Craft it' : RR_PAYS.word}: use ${RR_PAYS.name} once</h3><p><span class="num">${pctf(RR_PAYS.p)}</span> to hit for <span class="num">${money(RR_PAYS.cost)}</span>. It earns more than the full plan.</p></div>`;
-    } else if (PLAN_VERDICT === 'craft') {
+    } else if (call === 'craft') {
       head = `<div class="tri-head ${bn && bn.low ? 'warn' : 'good'}"><h3>${bn && bn.low ? 'Craft it to sell, but the base is weak' : 'Craft it to sell'}</h3></div>`;
-    } else if (PLAN_VERDICT === 'maybe') {
+    } else if (call === 'maybe') {
       head = `<div class="tri-head warn"><h3>${PLAN_WORD || 'Maybe craft it'}</h3><p>${worth == null ? '' : `It is worth <span class="num">${wTxt}</span> as it is${how}.`}</p></div>`;
-    } else if (RR_PAYS && (PLAN_VERDICT === 'sell' || PLAN_VERDICT === 'vendor' || PLAN_VERDICT === 'nocraft')) {
+    } else if (call === 'reroll') {
       head = `<div class="tri-head ${RR_PAYS.firm ? 'good' : 'warn'}"><h3>${RR_PAYS.firm ? 'Reroll it once, then sell it' : RR_PAYS.word + ': one reroll'}</h3><p>${RR_PAYS.name}, <span class="num">${pctf(RR_PAYS.p)}</span> to hit for <span class="num">${money(RR_PAYS.cost)}</span>. No full crafting plan pays.</p></div>`;
-    } else if (RR_FILL && worth != null && worth >= sellMinDiv()) {
+    } else if (call === 'fill') {
       head = `<div class="tri-head good"><h3>Fill the free ${RR_FILL.slot}, then sell it</h3><p>${RR_FILL.name}, <span class="num">${money(RR_FILL.cost)}</span>. It is worth <span class="num">${wTxt}</span> as it is${how}.</p></div>`;
     } else if (worth == null) {
-      head = `<div class="tri-head"><h3>${(bw => bw || ((bw == null || strict()) && /vendor|sell/.test(PLAN_VERDICT)) ? 'Vendor it' : bw == null ? 'An item to craft on' : 'A blank to craft on')(blank(STATE, bn))}</h3></div>`;
-    } else if (overLim(worth, typed == null && !uniq && isEst())) {
+      head = `<div class="tri-head${call === 'vendor' ? ' bad' : ''}"><h3>${call === 'vendor' ? 'Vendor it' : call === 'item' ? 'An item to craft on' : 'A blank to craft on'}</h3></div>`;
+    } else if (call === 'check') {
       head = `<div class="tri-head warn"><h3>Check its price</h3><p>It is worth <span class="num">${wTxt}</span> as it is${how}, and it could be over ${limTxt()}.</p></div>`;
-    } else if (worth >= sellMinDiv()) {
+    } else if (call === 'sell') {
       head = `<div class="tri-head good"><h3>Sell it</h3><p>It is worth <span class="num">${wTxt}</span> as it is${how}.${PLAN_VERDICT ? '' : ' Plan crafts to see if crafting first pays more.'}</p></div>`;
     } else {
       head = `<div class="tri-head bad"><h3>Vendor it</h3><p>It is worth under ${limTxt()}${how}.</p></div>`;
@@ -2200,9 +2242,9 @@ window.craftMount = function (ROOT, API) {
       const r = lastShown[+b.dataset.i]; if (!r) return;
       TRK = { name: r.title || r.name, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || TARGETS.slice() };
       if (r.targets) TARGETS = r.targets;
-      renderTrack(); try { $('#p-track').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* ignore */ }
+      renderTrack(); renderTriage(); try { $('#p-track').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* ignore */ }
     });
-    $('#trk-stop').addEventListener('click', () => { TRK = null; renderTrack(); });
+    $('#trk-stop').addEventListener('click', () => { TRK = null; renderTrack(); renderTriage(); });
     $('#trk').addEventListener('click', e => {
       const p = e.target.closest('[data-trkpick]'); if (p) { trkPick(p.dataset.trkpick); return; }
       if (e.target.id === 'trk-apply') { trkApply(); return; }
@@ -2226,7 +2268,7 @@ window.craftMount = function (ROOT, API) {
     $('#e-cur').addEventListener('change', () => { if (!(TRK && TRK.log.length)) remember(likeThis(), $('#e-cur').value); });
     $('#book-view').addEventListener('click', e => { const b = e.target.closest('[data-bookdel]'); if (!b) return; S.book = b.dataset.bookdel === 'all' ? [] : book().filter(x => String(x.at) !== b.dataset.bookdel); booked(); });
     $('#p-slow').addEventListener('click', e => { const b = e.target.closest('[data-slow]'); if (b) { PRICES.answer(b.dataset.at, b.dataset.slow); booked(); } });
-    window.addEventListener('focus', () => { if (DEM && BUNDLE) { renderBook(); replan(); } });
+    window.addEventListener('focus', () => { if (DEM && BUNDLE) { renderBook(); replanStale(); } });   // only when a price came in: planning again for nothing hid the answer the box had just given
     for (const id of ['#e-cur', '#e-value', '#e-budget', '#e-salv', '#e-chaos', '#e-rate', '#e-rank']) $(id).addEventListener('change', replan);
     $('#price-filter').addEventListener('input', () => renderPrices());
     $('#results').addEventListener('click', async e => {

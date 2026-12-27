@@ -29,9 +29,13 @@ try:
         pg.goto(url); pg.wait_for_selector('.nj-fsw'); pg.wait_for_timeout(2000); pg.evaluate("document.querySelector('[data-go=craft]').click()"); pg.wait_for_selector('#item-text'); pg.wait_for_timeout(1500)
         for d in drops:
             if A.only.lower() not in d['name'].lower(): continue
-            r = pg.evaluate("async t => { let s = null; const a = await document.querySelector('#craft .cr').__crClip(t, x => { s = x; }); return a || s || {}; }", d['text']); k = kind(r.get('title', '')); page = pg.evaluate("['#triage','#verdict','#reroll .tri-head'].map(q => (document.querySelector('#craft .cr ' + q) || {}).textContent || '').join(' ')"); all_ = ' '.join(str(r.get(x) or '') for x in ('title', 'step', 'add', 'text')); why = []
+            r = pg.evaluate("async t => { let s = null; const a = await document.querySelector('#craft .cr').__crClip(t, x => { s = x; }); return Object.assign({ first: (s && s.kind !== 'wait' && s.title) || '', head: (document.querySelector('#craft .cr #triage h3') || {}).textContent || '', lead: (document.querySelector('#craft .cr #results .top1 .plan-t') || {}).textContent || '' }, a || s || {}); }", d['text']); k = kind(r.get('title', '')); page = pg.evaluate("['#triage','#verdict','#reroll .tri-head'].map(q => (document.querySelector('#craft .cr ' + q) || {}).textContent || '').join(' ')"); all_ = ' '.join(str(r.get(x) or '') for x in ('title', 'step', 'add', 'text')); why = []
             if k not in d['call']: why.append('says %s, and it should say %s' % (k, ' or '.join(d['call'])))
             if d['never'] and re.search(d['never'], all_): why.append('it may not mention ' + d['never'])
+            # the box over the game and the page are one answer: the same call, never taken back once shown, and no "Do this" under a Vendor
+            if kind(r.get('head', '').replace('Check its', 'Check').replace('Look up its', 'Check').replace('Craft it to sell', 'Craft')) != k: why.append('the page says "%s" and the box says "%s"' % (r.get('head'), r.get('title')))
+            if r.get('first') and kind(r['first']) != k: why.append('the box first said "%s", then "%s"' % (r['first'], r.get('title')))
+            if k in ('Vendor', 'Sell') and r.get('lead') == 'Do this' and 'Fill' not in r.get('title', ''): why.append('it says %s over a plan headed "Do this"' % k)
             if 'Putrefaction' in all_ + page: why.append('it recommends Omen of Putrefaction')
             if d['says'] and not re.search(d['says'], all_): why.append('it does not mention ' + d['says'].replace('\\', ''))
             if errs: why.append('script error: ' + errs[0]); errs.clear()

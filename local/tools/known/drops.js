@@ -34,6 +34,10 @@ module.exports = [
   { name: 'ring, corrupted: life and three high resistances', ...ring([LIFE, FIRE, COLD, LIGHT], { corrupted: true }), call: ['Sell'] },
   // ---- a blank worth starting on is not junk
   { name: 'white ring, high level', ...it('Rings', 'Iron Ring', [], { rarity: 'Normal', imp: 'Adds 2 to 4 Physical Damage to Attacks' }), call: ['Blank', 'Gamble', 'Vendor'] },
+  // ---- the box over the game said Vendor first on these, and the page something else (28 Dec 2026)
+  { name: 'magic sword: only Stun Buildup, an essence can still make it', ...it('One Hand Swords', '@One_Hand_Swords', ['Causes 64% increased Stun Buildup'], { rarity: 'Magic' }), call: ['Gamble', 'Vendor', 'Craft'] },
+  { name: 'magic ring, corrupted', ...it('Rings', 'Iron Ring of the Lion', [LIFE], { rarity: 'Magic', imp: 'Adds 2 to 4 Physical Damage to Attacks', corrupted: true }), call: ['Vendor'] },
+  { name: 'white sword, weak base', ...it('Two Hand Swords', 'Corroded Longsword', [], { rarity: 'Normal' }), call: ['Vendor', 'Gamble'] },
   // ---- a plain copy that fits two sets of mods says so with its call
   { name: 'dagger: a hybrid or two single mods', ...it('Daggers', '@Daggers', ['70% increased Physical Damage', '+163 to Accuracy Rating', 'Adds 1 to 5 Lightning Damage']), call: ['Craft', 'Gamble', 'Sell', 'Vendor'], says: /Ctrl\+Alt\+C/ },
 ];

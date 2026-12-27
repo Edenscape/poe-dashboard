@@ -2,17 +2,15 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after a review of the logic (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after a review of the logic and after the box over the game and the page were made one answer (the full suite last ran 27 Dec 2026).
 
 ## Released
-- Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
-- **Ready to release as 2026.12.28.1:** `local/version.json` has that version and its notes, for everything on `main` since the
-  last tag (`git log v2026.12.27.3..main`). The full suite ran on it (section below). It is out once the owner publishes a release
-  with the tag `v2026.12.28.1` on `main`. Anything pushed after this needs the notes looked at again.
+- Latest version tag: **2026.12.28.1**.
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, section below).
+  It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
-- All of `main` is also live on the dashboard.
-- The live dashboard has the same page files as `main` (compared file by file, 27 Dec 2026), and the stored analysis guide.
+- The live dashboard has the same page files as `main` (28 Dec 2026), and the stored analysis guide.
 
 ## In progress
 Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
@@ -287,6 +285,19 @@ counted), Everything is the old list, Simple shows the highlights only, and What
 - 27 of the 170 entries have a `short`. Give one only to a headline change, or the list stops being short.
 - Tested: the change log and What's new on a PC (1536 by 730, 1920) and a phone in Simple and Details, the filters, Show all,
   the unit checks, and the page checks (`files,pages`). Not tested: the Windows window.
+
+## The box over the game and the page: one answer (28 Dec 2026)
+Owner's report: the box and the app sometimes said different things. The box called junk from a quick look (`judgeDrop`) before the full
+plan ran; on 104 random items it had called Vendor at once, 17 became a craft or a gamble once planned.
+- `callNow` in `src/craft_app.js` is the one decision; `renderTriage` (the page) and `gameAnswer` (the box) only word it. Change the call there.
+- The box says "Working it out" until the plan is done (median 1.9 s, slowest 7 s here). Only `lowRolls` is said at once (`sure`).
+- Following a plan: the page's headline says the same as the box (Keep going, Stop, Done).
+- Coming back to the window planned the item again every time (a `replan` that hid the intended one): now only after a price came in.
+- `test_advice.py` fails when the page and the box differ, when the box takes a call back, or when Vendor stands over "Do this". On the old page it finds 6.
+- Tested: 129 random items, 22 with "Vendor under 1 div", 12 pasted after another item, a plan followed step by step, listings noted in
+  between, corrupted, mirrored and unique items; the crafting checks. Not tested: the real box in the Windows app.
+- Left: Sort drops still uses the quick look for items pasted there, and says so; opening one can change its call. An item copied while the
+  one before is still being worked out takes its place, so the first gets no box.
 
 ## Reading items (27 Dec 2026)
 - A detailed copy (Ctrl+Alt+C) is read by each mod's name; a real one with two hybrids, fractured and crafted mods read right.
