@@ -5,4 +5,7 @@ p='src/craft_app.js';s=open(p).read();a="DEM = { kind: demandKind, rank: demandR
 s=s.replace(a,a+" window.__T={get E(){return ENG},get D(){return DEM},rawWorth,modValue,ensureGroup,DIV,get S(){return STATE},get I(){return INFO},get V(){return PLAN_VERDICT},get EV(){return PLAN_EV}};")
 open(p,'w').write(s)
 P
-sed -i 's/250000/9e9/' build.py; python3 build.py | tail -1; python3 local/build_download.py | tail -1; cd app; go build -o ../../dash .
+# build.py has to finish: stopped half way it leaves the old craft_app.js, without the hook, and every item then times out
+python3 build.py > build.log || { tail -3 build.log; exit 1; }; tail -1 build.log
+grep -q '__T' dashboard/craft_app.js || { echo 'the test hook is not in dashboard/craft_app.js'; exit 1; }
+python3 local/build_download.py | tail -1; cd app; go build -o ../../dash .

@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after the Temple tab's Snake board.
+Last updated: 27 Dec 2026, after a run of the full suite.
 
 ## Released
 - Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
@@ -299,6 +299,20 @@ counted), Everything is the old list, Simple shows the highlights only, and What
 - **Omen of Putrefaction is never the advice**: listed last among the rerolls as a last resort, and `test_advice.py` fails if the headline, the
   verdict, the reroll advice or the answer over the game names it.
 - Tested: 23 drops at fixed and current prices, the crafting checks (64 passed), three rings on a PC, the reroll list on a phone. Not tested: Windows.
+
+## Full suite (27 Dec 2026, on `6c97e6e`)
+The owner asked for all of it: the page checks on `main` and on the live files, the analysis check, the unit checks with the app built,
+the known items and drops (fixed and current prices), and the four stress steps. Nothing a player would see is broken.
+- **Fixed, the stress test itself:** `stress/setup.sh` lifted `build.py`'s size cap, so `build.py` stopped before it made `craft_app.js`,
+  the test hook never reached the page and every item timed out. It now builds as written and stops when the hook is missing.
+  `judge.py` counted "Put it on ... Thorns" (the mod marked to be replaced) as aiming for Thorns.
+- The live files are `live_fold.py`'s output of `main`, byte for byte. The verify skill's own comparison says `main.js` and `more.js`
+  differ, because it does not know they are stored with short names since today: its check is out of date, not the page.
+- Left, all in the tests or the data, none on the page: `stress/gen.js` fills bases with fewer slots (a ring with one suffix, an amulet
+  with two) past their limit, which `ops.js` reports as "too many mods"; Essence of Hysteria on a belt is given the ordinary top Stun
+  Threshold mod (level 72) where the data also has the essence's own, 6 of 25,664 operations; a change log entry was stamped half an
+  hour ahead of its push, which the files check fails until that time passes.
+- Not tested: the Windows window, the clipboard and the updater.
 
 ## Undecided
 - A Path of Exile 1 version: the same dashboard or a separate one.
