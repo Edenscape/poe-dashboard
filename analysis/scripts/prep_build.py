@@ -12,7 +12,7 @@ Fixes, each applied only when the export needs it (newer PoB exports, from about
   * quest choices saved under the new keys (questG4_..., questTattoo..., etc.) are unreadable here; if the previous code
     is given, its questAct... choices are carried over (they are the player's; fixed rewards stay at PoB's default, taken),
     otherwise they are listed for the user
-Then the drift test: fresh load, audit, gear-score, audit again on the same slot. Any change over 0.5% means some
+Then the drift test: fresh load, audit, every worn item swapped once (gear_lines.py --touch), audit again on the same slot. Any change over 0.5% means some
 item still re-applies itself; stop and bisect items (replace one item at a time with a stable version) before measuring.
 """
 import argparse, base64, json, re, subprocess, sys, time, zlib, os
@@ -147,12 +147,14 @@ here = os.path.dirname(os.path.abspath(__file__)); slot = 'prep' + str(time.time
 subprocess.run([sys.executable, '-X', 'utf8', os.path.join(here, 'fresh.py'), a.poe2, os.path.join(a.out, 'build.xml'), slot] + ([a.skill_group] if a.skill_group else []), check=True)
 L = json.load(open(load_path(slot), encoding='utf-8'))
 first = audit(slot)
-subprocess.run([exe(a.poe2), 'pob', 'eval-item', '--gear-score', '--slot', slot, '--json', '--full'], capture_output=True, timeout=600)
-second = audit(slot)
+P_ = exe(a.poe2); PY_ = os.path.join(os.path.dirname(P_), 'python.exe' if os.name == 'nt' else 'python')
+stir = subprocess.run([PY_, '-X', 'utf8', os.path.join(here, 'gear_lines.py'), '--slot', slot, '--touch'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=600)
+second = audit(slot); tested = stir.returncode == 0   # when the swaps fail, the second audit proves nothing: say so
+if not tested: print('the drift test could not swap the items: ' + (stir.stderr or stir.stdout or '')[-300:], file=sys.stderr)
 drift = max(abs(b / f - 1) * 100 for f, b in zip(first, second) if f)
-rep = {'fixes': fixes, 'quest_keys_unread': unread, 'drift_pct': round(drift, 2), 'stable': drift < 0.5, 'audit_first': first, 'audit_after_gearscore': second,
+rep = {'fixes': fixes, 'quest_keys_unread': unread, 'drift_pct': round(drift, 2), 'stable': drift < 0.5, 'drift_tested': tested, 'audit_first': first, 'audit_after_swaps': second,
        'skill_groups': L.get('skill_groups'),
        'load': {k: L.get(k) for k in ('class_name', 'ascendancy_name', 'level', 'main_skill', 'combined_dps', 'life', 'energy_shield', 'total_ehp', 'str_total', 'req_str', 'dex_total', 'req_dex', 'int_total', 'req_int', 'spirit_total', 'spirit_reserved')}}
 json.dump(rep, open(os.path.join(a.out, 'prep.json'), 'w'), indent=1)
-print(json.dumps({k: rep[k] for k in ('fixes', 'quest_keys_unread', 'drift_pct', 'stable', 'audit_first')}))
+print(json.dumps({k: rep[k] for k in ('fixes', 'quest_keys_unread', 'drift_pct', 'stable', 'drift_tested', 'audit_first')}))
 if not rep['stable']: sys.exit('UNSTABLE: numbers drift %.1f%% between calls; bisect items before measuring anything' % drift)

@@ -277,6 +277,18 @@ must(len({x['id'] for x in LOG}) == len(LOG), 'no change log id is used twice')
 must(all(len(x['short']) <= 90 and x['short'].endswith('.') for x in LOG if 'short' in x), 'a change log highlight is one short line')
 must(any('short' in x for x in LOG[:12]), 'the newest change log entries have a highlight for people who skip the details')
 
+# ---- the gear score in parts, and the quicker passive tree (27 Dec 2026: a caster with twelve jewels in the tree lost its gear score, and the check of the build tested nothing)
+import gear_lines, tempfile
+GJ = [('Ring 1', 'a'), ('Ring 1', 'b'), ('Jewel 7960', 'c'), ('Gloves Jewel Socket 1', 'd'), ('Jewel 1', 'e'), ('Jewel 2', 'f'), ('Jewel 3', 'g'), ('Belt', 'h')]
+must(gear_lines.split([s_ for s_, _ in GJ])[0] == ['Ring 1', 'Ring 1', 'Gloves Jewel Socket 1', 'Belt'], 'worn gear is scored before the jewels in the tree')
+must([t_ for _, t_ in gear_lines.touches(GJ)] == ['a', 'd', 'h', 'c', 'e', 'f'], 'the check of the build swaps every worn item once and three jewels')
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(gear_lines.__file__)), 'quick')); import quickpob
+with tempfile.TemporaryDirectory() as d_:
+    f_ = os.path.join(d_, 'bridge.lua'); open(f_, 'w').write('\n'.join((quickpob.HERE, quickpob.HELP, quickpob.OBJ, quickpob.RUN)))
+    for q_ in (False, True):
+        t_ = open(quickpob.path(f_, quick=q_), encoding='utf-8').read()
+        must(all(t_.count(k_) == 1 for k_ in (quickpob.TREE, quickpob.RUN)) and t_.index(quickpob.TREE) < t_.index('ctx.mainObj') < t_.index(quickpob.RUN), 'the engine opens with the quicker tree in place' + (' (quick)' if q_ else ''))
+
 # ---- shared with other players: nothing of the author's own may be in the app (after local/build_download.py has made app/web)
 WEB = os.path.join(HERE, '..', '..', 'app', 'web')
 if os.path.isdir(WEB):

@@ -2,12 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after counting a Banner the build keeps up on a boss.
+Last updated: 27 Dec 2026, after the slow energy shield caster.
 
 ## Released
 - Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
 - **On `main` and not released:** everything pushed since that tag (`git log v2026.12.27.3..main`), the known items, the clearer
-  "not sure" warning, Vendor for all low rolls, the finished marked passives, faster what-ifs, the fuller mapping score and rotation panel, the item card in the game's layout and Banners counted on bosses among it. The next release needs a new version and notes in `local/version.json` first.
+  "not sure" warning, Vendor for all low rolls, the finished marked passives, faster what-ifs, the caster with many jewels, the fuller mapping score and rotation panel, the item card in the game's layout and Banners counted on bosses among it. The next release needs a new version and notes in `local/version.json` first.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - All of `main` is also live on the dashboard.
@@ -34,8 +34,7 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
     more of top players wear; dropping a support it sees nothing from that half of top players use; a pick that depends on distance.
   - A dropped support's trade-off quotes what the gem does. "Do you use" is cleaned from condition names. Runes are read in items
     with "increased effect of Socketed Augment Items".
-  The caster took about 20 minutes on 2 cores, 10 of them what-ifs. `whatif.py` now needs about half the runs (next section); the caster
-  itself has not been timed again. The bow build's sheet DPS read 6% under poe.ninja's, on a code rebuilt by hand: check it on a code
+  The slow caster is done (section below). The bow build's sheet DPS read 6% under poe.ninja's, on a code rebuilt by hand: check it on a code
   pasted whole.
   The two builds are other players' characters and are not in the repository. A code rebuilt by hand must keep `{tags:...}` on item
   lines (affinities count them), `source` on skill groups, and no empty `slot`.
@@ -52,6 +51,23 @@ Nothing is queued: the owner picks the next item. Open choices are the faults un
 
 Done from the same list: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
+## A caster with many jewels in the tree (27 Dec 2026)
+A line on a jewel in the tree takes poe2brain one to two seconds, because the whole tree is worked out again. With twelve of them its gear
+score ran past poe2brain's limit of two minutes and gave nothing. Two things rested on it, both without a word:
+- The check of the build (`prep_build.py`, up to four times a run) lost two minutes each time, and Path of Building was restarted, so it
+  compared two fresh loads. Now `gear_lines.py --touch` swaps each worn item once and three jewels: seconds. On 22 builds, 5 of them with drift, it reads
+  the same drift as the gear score did, to two decimals. `prep.json` says `drift_tested: false` when the swaps fail.
+- `autoplan.py` takes its swaps of single mods from the gear score, so such a build got none. `run_modules.py` now asks `gear_lines.py`:
+  worn gear first, then the jewels for 40 seconds (`not_scored` names the ones left out; only the digest shows jewels).
+- `quickpob.py` (`TREE`): keystones are listed once instead of looked for among 5,000 passives at each question, and a line like "Notable
+  Passive Skills in Radius also grant" is read once. A load takes a quarter less. `POB_TREE_SLOW=1` leaves it out, to compare.
+- Timed on a top caster with twelve jewels, 2 cores: 24:33 before, 14:14 now (the check 8 minutes to 40 seconds, what-ifs 2:47 to 1:20).
+- Tested: `whatif.json` and `live.json` the same with and without `TREE`; two full runs with the same rows; the known answers of `test_spark` and
+  `test_trigger` (before merging the Banner change); unit cases. Not tested: Windows.
+- Left: the small questions (`gaps`, 3 minutes) are now the slowest part. `eval-item --rank-uniques` fails on a jewel socket in gloves, so no
+  unique is offered there. Of the sample builds in poe2brain's own tests, several top casters read 28 to 32% drift and are refused with
+  "bisect its items": which item does it is not known (they are exports of an older patch).
+
 ## What-ifs in fewer runs (27 Dec 2026)
 Same questions and the same `whatif.json`, with fewer Path of Building runs (`whatif.py`, `par_run.py`, `quick/sitecustomize.py`).
 - An upgrade under a setting was three runs, two of them for a breakdown nobody reads: `POE2_WHOLE_ONLY` (set by `par_run.py`) leaves them out.
@@ -60,7 +76,7 @@ Same questions and the same `whatif.json`, with fewer Path of Building runs (`wh
   be missed: over five builds 22 of 1380 pairs were, none over 0.4%, most of them rounding.
 - `par_run.py` answers an unmeasured question with exit code 75, so a pass does not ask what depends on it.
 - Tested: `whatif.json` old against new on five builds (all but those pairs the same), the sample build with its upgrades (42 to 26 seconds),
-  an invented engine in `test_units.py`. Not timed: a slow caster.
+  an invented engine in `test_units.py`. A slow caster: section above.
 
 ## Uptime and rotation: what is there and what is not (27 Dec 2026)
 `analysis/scripts/rotation.py` writes `detail.rotation`; the Skills tab draws it as How to play it (`dashboard/live.js`, `rotation`).

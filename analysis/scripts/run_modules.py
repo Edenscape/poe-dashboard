@@ -67,7 +67,7 @@ J = [('audit', 'overview', 300, ['pob', 'audit']), ('spirit', 'overview', 300, [
      ('respec_dps', 'passives', 300, ['pob', 'respec', '--points', '4', '--stat', 'CombinedDPS', '--cap-resists']),
      ('boss_arbiter', 'bosses', 300, ['pob', 'boss-check', 'Arbiter of Ash']), ('boss_xesht', 'bosses', 300, ['pob', 'boss-check', 'Xesht']),
      ('ablate_all', 'risks', 600, ['pob', 'ablate', '--kind', 'all', '--top', '15']),
-     ('gearscore', 'gear', 600, ['pob', 'eval-item', '--gear-score'])]
+     ('gearscore', 'gear', 600, ['gear_lines.py'])]   # one of ours: it asks poe2brain's gear score in parts, so it does not run out of time
 if os.environ.get('NO_RUNES', '0') != '1':
     J.append(('runes', 'gear', 300, ['pob', 'runes', '--objective', 'balanced', '--offline-prices']))
 SWAPSET = re.compile(r'(Swap|Set \d)')  # weapon-swap and set-3 slots: PoB measures them as if you fought with them
@@ -144,7 +144,7 @@ def run(job):
     env = ENVS[w]; t = time.time(); ok = False
     try:
         fresh(P, X, sl, G, env=env)
-        a = [P] + args + ['--slot', sl, '--json', '--full']
+        a = ([PY, '-X', 'utf8', os.path.join(os.path.dirname(os.path.abspath(__file__)), args[0])] + args[1:] if args[0].endswith('.py') else [P] + args) + ['--slot', sl, '--json', '--full']
         p = subprocess.run(a, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=to, env=env)
         open(os.path.join(O, name + '.json'), 'w', encoding='utf-8').write(p.stdout)
         open(os.path.join(O, name + '.err'), 'w', encoding='utf-8').write(p.stderr)
