@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """skill_art.py <out folder> [--live urls.json]
-The game's own pictures for every skill gem, support gem, notable and keystone, plus the maps items the Strats page names. Gems and items
+The game's own pictures for every skill gem, support gem, notable and keystone, the maps items the Strats page names, and every rune and soul core. Gems and items
 come from RePoE's export of the game files (https://repoe-fork.github.io/poe2/), passives from Path of Building's tree data.
 Writes small picture sheets (skills0.webp, ...) and skill_art.json (name -> [sheet, x, y, width, height]) to the out folder.
   the Windows app:     release.yml runs `skill_art.py local/skill_art`; build_download.py puts them in the app
@@ -43,6 +43,7 @@ for b in json.loads(get(SITE + 'base_items.min.json')).values():
     f = (b.get('visual_identity') or {}).get('dds_file', '')
     if key(b['name']) in bad and f.endswith('.dds'): gems[key(b['name'])] = f[:-4]
     if want.search(b['name']) and f.endswith('.dds') and not re.search(r'Metadata/Items/(Armours|Weapons|Gem)', f): items.setdefault(key(b['name']), f[:-4])
+    if b.get('item_class') == 'SoulCore' and f.endswith('.dds'): items.setdefault(key(b['name']), f[:-4])   # runes, soul cores, idols: what sits in a socket (27 Dec 2026)
 def fetch(p): d = get(SITE + urllib.parse.quote(p + '.png')); return p, d and Image.open(io.BytesIO(d)).convert('RGBA')
 with ThreadPoolExecutor(12) as ex: art = dict(ex.map(fetch, sorted(set(gems.values()) | set(items.values()))))
 

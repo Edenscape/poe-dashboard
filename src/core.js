@@ -639,6 +639,7 @@ dash.draw('stats_panel', (el) => {
   }
 });
 
+function runePic(n) { return pic(n, null, null, 'item'); }   // mkTile has a pic of its own
 const PL = { main: ['1 / 3', '2 / 6'], off: ['7 / 9', '2 / 6'], 'Helmet': ['4 / 6', '2 / 4'], 'Body armour': ['4 / 6', '4 / 7'], 'Amulet': ['6 / 7', '4 / 5'], 'Ring 1': ['3 / 4', '5 / 6'], 'Ring 2': ['6 / 7', '5 / 6'], 'Gloves': ['2 / 4', '6 / 8'], 'Belt': ['4 / 6', '7 / 8'], 'Boots': ['6 / 8', '6 / 8'], flask0: ['2 / 3', '8 / 10'], flask1: ['7 / 8', '8 / 10'] };
 const GS = { main: { wset: 1, selKey: null }, basic: { wset: 1, selKey: null } };
 
@@ -701,6 +702,14 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     if (pic) { b.classList.add('nj-hasart'); const el = artEl(pic, () => { if (el.isConnected) { el.replaceWith(outline()); b.classList.remove('nj-hasart'); } }); b.append(el); }
     else b.append(outline());
     if (it.priority === 'High') b.append(make('span', 'nj-dot'));
+    // what sits in the item's sockets, as in the game: each rune's own picture, a ring for an empty socket (27 Dec 2026)
+    const socks = String(it.src || '').split('\n').map((l) => /^\s*Rune: *(.+?)\s*$/.exec(l)).filter(Boolean).map((m) => m[1]);
+    if (socks.length) {
+      const w = make('span', 'nj-socks');
+      socks.forEach((n) => { const e = n === 'None', k = make('i', 'nj-sock' + (e ? ' empty' : '')), f = e ? null : runePic(n); if (f) k.append(f); w.append(k); });
+      b.append(w); const full = socks.filter((n) => n !== 'None');
+      b.setAttribute('aria-label', it.slot + ': ' + it.name + '. Sockets: ' + (full.join(', ') || 'none filled') + (full.length < socks.length ? ', ' + (socks.length - full.length) + ' empty' : ''));
+    }
     if (typeof slotBest === 'function') { const sb = slotBest(it.slot, up); if (sb) { const t = make('span', 'nj-tgain ' + (sb.g >= (cut3 ??= typeof topGain === 'function' ? topGain(vis, up) : 10) ? 'hi' : 'lo'), '+' + (sb.g < 10 ? sb.g.toFixed(1) : Math.round(sb.g)) + '%'); t.title = 'Best open upgrade: #' + sb.u.rank + ' ' + sb.u.upgrade; b.append(t); b.title = it.name + ' \u2014 best open upgrade +' + sb.g.toFixed(1) + '%'; } }
     b.addEventListener('mouseenter', () => showDetail(it));
     b.addEventListener('focus', () => showDetail(it));
@@ -721,10 +730,11 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     return w;
   };
   doll.append(sets('1 / 3'), sets('7 / 9'));
-  if (main) doll.append(mkTile(main, PL.main)); else doll.append(Object.assign(make('div', 'nj-tile nj-empty'), {}));
-  if (off) doll.append(mkTile(off, PL.off)); else { const e = make('div', 'nj-tile nj-empty'); e.style.gridColumn = PL.off[0]; e.style.gridRow = PL.off[1]; doll.append(e); }
-  if (!main) { const e = doll.querySelector('.nj-empty'); e.style.gridColumn = PL.main[0]; e.style.gridRow = PL.main[1]; }
-  ['Helmet', 'Body armour', 'Amulet', 'Ring 1', 'Ring 2', 'Gloves', 'Belt', 'Boots', 'flask0', 'flask1'].forEach((k) => { if (items[k]) doll.append(mkTile(items[k], PL[k])); });
+  // an empty slot keeps its place and shows the slot's outline, so the picture always has the game's shape (27 Dec 2026)
+  const GHOST = { main: ['sword', 'Weapon 1'], off: ['sword', 'Weapon 2'], 'Helmet': ['helm'], 'Body armour': ['body'], 'Amulet': ['amulet'], 'Ring 1': ['ring'], 'Ring 2': ['ring'], 'Gloves': ['gloves'], 'Belt': ['belt'], 'Boots': ['boots'], flask0: ['flask', 'Life flask'], flask1: ['flask', 'Mana flask'] };
+  const ghost = (k) => { const e = make('div', 'nj-tile nj-empty'); e.style.gridColumn = PL[k][0]; e.style.gridRow = PL[k][1]; e.title = (GHOST[k][1] || k) + ': empty'; e.innerHTML = '<svg viewBox="0 0 64 64" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">' + ICONS[GHOST[k][0]] + '</svg>'; return e; };
+  doll.append(main ? mkTile(main, PL.main) : ghost('main'), off ? mkTile(off, PL.off) : ghost('off'));
+  ['Helmet', 'Body armour', 'Amulet', 'Ring 1', 'Ring 2', 'Gloves', 'Belt', 'Boots', 'flask0', 'flask1'].forEach((k) => doll.append(items[k] ? mkTile(items[k], PL[k]) : ghost(k)));
   const ch = make('div', 'nj-charms');
   ['charm0', 'charm1', 'charm2'].forEach((k) => { if (items[k]) ch.append(mkTile(items[k], null, 'nj-sq')); });
   doll.append(ch);

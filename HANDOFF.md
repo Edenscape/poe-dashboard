@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after currency per hour on the other Strats tabs.
+Last updated: 27 Dec 2026, after the gear picture's new look and rune sockets.
 
 ## Released
 - Latest version tag: **2026.12.27.2** (on GitHub since 27 Dec 2026).
@@ -14,6 +14,8 @@ Last updated: 27 Dec 2026, after currency per hour on the other Strats tabs.
   The logo was checked on the page (`files,pages`) and the loading animation in Chrome; not in the Windows window, where the icon and loading screen show.
 - On `main` and live, not in the 2026.12.27.3 notes yet: currency per hour on the Genesis, Temple, Ritual, Essences and Expedition
   tabs (below). Add it to `local/version.json` before tagging.
+- On `main` and live, not in the 2026.12.27.3 notes yet: the gear picture's new look and rune sockets (below). Add it to
+  `local/version.json` before tagging.
 - The live dashboard has the same page files as `main` (compared file by file after this change, 27 Dec 2026), and the stored analysis guide.
 
 ## In progress
@@ -63,6 +65,18 @@ Done from the same list: loot filter, Breakpoints, uptime and rotation, currency
 - A character shows the panel after its next analysis. Nothing was written into saved characters.
 - Tested: unit cases, the four test builds by hand, one full run of the app's analysis on the sample build, the panel on a PC
   and a phone in Simple and Details. Not tested: a bow build, a build with a curse or a mark, a totem build, the Windows window.
+
+## Gear picture: look and rune sockets (27 Dec 2026)
+`renderGear` in `src/core.js`; styles in `dashboard/page.css` (item card head, weapon sets, empty slots) and `dashboard/pics.css` (sockets).
+- Item card head: no colour band; the name in its rarity colour (`--rc`) over a thin rule with a diamond. Weapon sets: serif
+  numerals, the set's colour as a line under the one in use. An empty slot is drawn in its place with the slot's outline (`GHOST`).
+- Sockets: read from the item's `Rune:` lines, drawn in the tile's top left corner; an empty one is an amber ring. Pictures come
+  from `SKILL_ART.item`: `local/tools/skill_art.py` now packs every `SoulCore` item (runes, soul cores, idols: 319 names), so 14
+  sheets in place of 12. The live dashboard has the 14 new sheets uploaded and a new `pics_data.js` folded in; the 12 old sheets
+  are still stored there, unused. The Windows app gets the pictures with its next release (`release.yml` runs the tool).
+- Tested: the owner's own character and the sample build on a phone and a PC (1536 by 730), Simple and Details; the unit checks
+  and the page checks (`files,pages`). Not tested: an item with an empty socket on screen, a soul core or idol picture, a
+  non-ivory accent, 1920 wide, the Windows window.
 
 ## Mapping score (27 Dec 2026)
 `analysis/scripts/mapping.py` works out `detail.mapping` inside `assemble.py`, from what the run already measured (no extra Path of
