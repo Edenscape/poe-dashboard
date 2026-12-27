@@ -2,12 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after the slow energy shield caster.
+Last updated: 27 Dec 2026, after the League tab's Army Power boxes.
 
 ## Released
 - Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
 - **On `main` and not released:** everything pushed since that tag (`git log v2026.12.27.3..main`), the known items, the clearer
-  "not sure" warning, Vendor for all low rolls, the finished marked passives, faster what-ifs, the caster with many jewels, the fuller mapping score and rotation panel, the item card in the game's layout and Banners counted on bosses among it. The next release needs a new version and notes in `local/version.json` first.
+  "not sure" warning, Vendor for all low rolls, the finished marked passives, faster what-ifs, the caster with many jewels, the fuller mapping score and rotation panel, the item card in the game's layout, Banners counted on bosses and the League tab's Army Power boxes among it. The next release needs a new version and notes in `local/version.json` first.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - All of `main` is also live on the dashboard.
@@ -249,6 +249,14 @@ sit. Map setups shows the figure under a setup's name and ranks the six in a cha
   and Details. Not tested: the fold opened, the Atziri rush board's figure on screen, a non-ivory accent, the Windows window.
 - Tested: the Map setups tab on a PC and a phone in Simple and Details, pressing a chart row, a setup with no figure, and the
   page checks (`files,pages`). Not tested: the Windows window.
+
+## League tab: enemy Army Power (27 Dec 2026)
+`LEAGUE` in `dashboard/strats_maps.js` has two more boxes (`#lg-power`, `#lg-farm`): how to bring the enemy's Army Power down, and
+what to farm once it is low. The 1,800 minimum is from the game's own hotfix notes; that enemy power follows the army placed in the
+last battle is players' reading from one guide, with no official formula, and the note at the bottom says so. Typed in by hand and
+dated: read the linked pages again after a patch.
+- Tested: the page checks (`files,pages`); the League tab's text on a PC and a phone in Simple and Details. Not tested: the two
+  boxes looked at below the first screen on a phone, whether 1.0.1 changed the scaling, the Windows window.
 
 ## Change log: Highlights (27 Dec 2026)
 An entry with a `short` line is a highlight. The change log opens on Highlights (short lines by day, at most six a day, the rest
