@@ -16,10 +16,10 @@ Last updated: 27 Dec 2026, after currency per hour on Strats (and the bow and en
 ## In progress
 Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
 every two minutes. Repeated refusals turn into an hour-long one. Never run them in the same hour.
-- **Good mods from this league.** Blended: `local/data/worn_counts.json` holds 54 builds of this league (3 visits, Abyssal Lich to Knight, and half of Lich,
+- **Good mods from this league.** Blended: `local/data/worn_counts.json` holds 72 builds of this league (4 visits, Abyssal Lich to Pathfinder,
   in A to Z order), each counted in full, with last league filling in to a weight of 100 (`worn.py`). To add a visit:
   `local/tools/read_worn.js` with START set to `next` from that file, save `__W.text`, then `worn.py --add`, `worn.py`,
-  `worn.py --prices`, publish. About three more visits, 45 minutes or more apart.
+  `worn.py --prices`, publish. About two more visits, 45 minutes or more apart.
 - **Faults from a bow build and an energy shield build** (27 Dec 2026, both read from poe.ninja and run through the app's full
   analysis; nothing is fixed yet, the owner decides the order):
   1. **Wrong main skill after loading.** Path of Building moves skill groups that an item or the tree grants to the end of the list,
