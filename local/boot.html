@@ -7,22 +7,28 @@ html, body { background: #0a0a0a; }
 #boot.gone { opacity: 0; pointer-events: none; }
 #boot svg { width: 72px; height: 72px; overflow: visible; }
 #boot .hx { fill: #141413; stroke: #e9e4da; stroke-width: 3.5; stroke-linejoin: round; animation: boot-hx 1.8s ease-in-out infinite var(--d, 0ms); }
-#boot .ln { fill: none; stroke: #e9e4da; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 38; animation: boot-ln 1.8s ease-in-out infinite var(--d, 0ms); }
-#boot .dt { fill: #f2c14e; transform-origin: 45.75px 23px; animation: boot-dt 1.8s ease-in-out infinite var(--d, 0ms); }
+#boot .in, #boot .sp { fill: none; stroke: #e9e4da; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; }
+#boot .in { animation: boot-in 1.8s ease-in-out infinite var(--d, 0ms); }
+#boot .sp { animation: boot-sp 1.8s ease-in-out infinite var(--d, 0ms); }
 #boot .bt { text-align: center; }
 #boot .bn { margin: 0 0 3px; font-weight: 600; font-size: 15px; letter-spacing: .01em; }
 #boot .bs { margin: 0; font-size: 12px; color: #8d99a6; }
 @keyframes boot-hx { 0%, 100% { stroke-opacity: .55; } 50% { stroke-opacity: 1; } }
-@keyframes boot-ln { 0% { stroke-dashoffset: 38; opacity: 1; } 50% { stroke-dashoffset: 0; opacity: 1; } 82% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-@keyframes boot-dt { 0%, 44% { transform: scale(0); opacity: 0; } 56% { transform: scale(1.35); opacity: 1; } 66%, 82% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { #boot .hx, #boot .ln, #boot .dt { animation: none; } #boot .ln { stroke-dashoffset: 0; } }
+@keyframes boot-in { 0% { stroke-dashoffset: 1; opacity: 1; } 38% { stroke-dashoffset: 0; opacity: 1; } 82% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes boot-sp { 0%, 36% { stroke-dashoffset: 1; opacity: 0; } 37% { stroke-dashoffset: 1; opacity: 1; } 62%, 82% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #boot .hx, #boot .in, #boot .sp { animation: none; } }
 </style>
 <!--split-->
 <div id="boot" role="status" aria-label="Loading">
   <svg viewBox="0 0 64 64" aria-hidden="true">
     <polygon class="hx" points="32,4.5 56.25,18.75 56.25,45.75 32,60 7.75,45.75 7.75,18.75"/>
-    <polyline class="ln" points="18,40 27.5,31.25 33.75,36.25 44.5,23.75"/>
-    <circle class="dt" cx="45.75" cy="23" r="3.9"/>
+    <polygon class="in" pathLength="1" points="32,18 44.12,25 44.12,39 32,46 19.88,39 19.88,25"/>
+    <line class="sp" pathLength="1" x1="32" y1="18" x2="32" y2="4.5"/>
+    <line class="sp" pathLength="1" x1="44.12" y1="25" x2="56.25" y2="18.75"/>
+    <line class="sp" pathLength="1" x1="44.12" y1="39" x2="56.25" y2="45.75"/>
+    <line class="sp" pathLength="1" x1="32" y1="46" x2="32" y2="60"/>
+    <line class="sp" pathLength="1" x1="19.88" y1="39" x2="7.75" y2="45.75"/>
+    <line class="sp" pathLength="1" x1="19.88" y1="25" x2="7.75" y2="18.75"/>
   </svg>
   <div class="bt"><p class="bn">PoE2 Dashboard</p><p class="bs">Loading your characters</p></div>
 </div>

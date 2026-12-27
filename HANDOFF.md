@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after adding the Waystone regex idea to the open choices (before that: the mapping score, currency per hour on Strats, the bow and energy shield test builds, and the refused tag push for 2026.12.27.2).
+Last updated: 27 Dec 2026, after the new logo (before that: the Waystone regex idea in the open choices, the mapping score, currency per hour on Strats, the bow and energy shield test builds, and the refused tag push for 2026.12.27.2).
 
 ## Released
 - Latest version tag: **2026.12.27.1**.
@@ -10,7 +10,8 @@ Last updated: 27 Dec 2026, after adding the Waystone regex idea to the open choi
   loot filter, Breakpoints, mods read by name, How to play it and the plain-copy notice. The notes leave out top players' passives read on demand.
   27 Dec 2026: the page checks passed on the repo (70 of 70), but the tag push was refused from a Claude chat (403; pushes to
   `main` work). The owner tags it: GitHub > Releases > Draft a new release > tag `v2026.12.27.2` on `main`, or `git push origin v2026.12.27.2`.
-- On `main` and live but in no version yet: currency per hour on Strats, and the mapping score. Add both to the notes of the next version.
+- On `main` and live but in no version yet: currency per hour on Strats, the mapping score, and the new logo (a cut gem: app icon, favicon, loading screen in `local/boot.html`, the rail logo in `dashboard/index.html`; the live dashboard has the rail logo). Add all three to the notes of the next version.
+  The logo was checked on the page (`files,pages`) and the loading animation in Chrome; not in the Windows window, where the icon and loading screen show.
 - The live dashboard has the same page files as `main` (compared file by file before and after the mapping score, 27 Dec 2026), and the stored analysis guide.
 
 ## In progress
