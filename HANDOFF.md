@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after finishing the passives marked by hand.
+Last updated: 27 Dec 2026, after the Build health names on a phone.
 
 ## Released
 - Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
@@ -132,8 +132,9 @@ Building run). The Overview draws it (`dashboard/live.js`, `mapPanel`); Simple d
 - Tested: unit cases; a full run of the app's analysis on the Spark test build (35, Slow) and the analysis check (10 of 10); the
   panel on a PC (1400, 1536 by 730, 1920) and a phone in Simple and Details with a weak and a made-up strong build; the page checks
   (`files,pages`). Not tested: a real area skill with a radius end to end, a minion or totem build, the Windows window, the crafting checks.
-- Found on the way, not fixed: on a phone in Details the Build health names "Quest reward: ..." run 17px off the right edge
-  (`.chk-n`) on a build with unpicked quest rewards. It was there before this change.
+- Found on the way, fixed since: Build health names ("Quest reward: ...") ran off the right edge on a phone. `.chk-n` in `page.css` belongs
+  to the "What was checked" list and is now held to it (`.chk-r .chk-n`). Tested: four long names on phones 360, 393 and 440 wide and a
+  PC (1400), Details. Not tested: the Windows window.
 
 ## Waystones to skip (27 Dec 2026)
 `analysis/scripts/waystone.py` works out `detail.waystones` inside `assemble.py`, from what the run already has (no extra Path of
