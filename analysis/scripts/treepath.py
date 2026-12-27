@@ -117,7 +117,10 @@ def lines_for(stats, text):
     return out
 def mark(x, tree, marks):
     """(the build with the passives the player marked on the dashboard's tree, {"add": [ids], "drop": {id: weapon set, 0 for all}}).
-    marks: {"have": {id: weapon set or 0}, "gone": [ids]}. The page works out the way to each, so every id is written out here."""
+    marks: {"have": {id: weapon set or 0}, "gone": [ids], "attr": {id: Str, Dex or Int, for a passive that gives the one you pick}}. The page works out the way to each, so every id is written out here."""
+    S = list(re.finditer(r'<Spec\b[^>]*/>|<Spec\b.*?</Spec>', x, re.S))
+    if len(S) > 1:   # a guide's code holds a tree per act: the marks are for the one in use
+        a = re.search(r'activeSpec="(\d+)"', x); s = S[int(a[1]) - 1] if a and 0 < int(a[1]) <= len(S) else S[0]; y, did = mark(s[0], tree, marks); return x[:s.start()] + y + x[s.end():], did
     t = tree if isinstance(tree, Tree) else Tree(tree); m = re.search(r'(<Spec [^>]*? nodes=")([^"]*)(")', x); did = {'add': [], 'drop': {}}
     if not m or not marks: return x, did
     num = lambda s: [int(i) for i in str(s).split(',') if i.strip().isdigit()]; al = num(m.group(2)); W = {int(n): num(s) for n, s in re.findall(r'<WeaponSet(\d)[^>]*? nodes="([^"]*)"', x)}
@@ -135,6 +138,16 @@ def mark(x, tree, marks):
     for n, L in W.items():
         s = ','.join(map(str, L)); x, k = re.subn(r'(<WeaponSet%d[^>]*? nodes=")[^"]*(")' % n, lambda w: w[1] + s + w[2], x)
         if not k and L: x = re.sub(r'(<Spec [^>]*?)(/?)>', lambda w: w[1] + '><WeaponSet%d nodes="%s"/>' % (n, s) + ('</Spec>' if w[2] else ''), x, count=1)
+    pick = {i: v for i, v in ((int(k), str(v)) for k, v in (marks.get('attr') or {}).items() if str(k).isdigit()) if i in did['add'] and v in ('Str', 'Dex', 'Int') and t.n[i].get('isAttribute')}
+    if pick:   # without a choice such a passive gives nothing in Path of Building
+        s = re.search(r'<Spec [^>]*? nodes="', x).start(); e = x.find('</Spec>', s); o = re.compile(r'<AttributeOverride\b[^>]*>').search(x, s, e if e > 0 else s); L = {k: [j for j in num((re.search(r'\b%sNodes="([^"]*)"' % k, o[0]) or ['', ''])[1] if o else '') if j not in pick] + sorted(i for i, v in pick.items() if v.lower() == k) for k in ('str', 'dex', 'int')}
+        tag = '<AttributeOverride ' + ' '.join('%sNodes="%s"' % (k, ','.join(map(str, v))) for k, v in L.items())
+        if o: x = x[:o.start()] + tag + ('/>' if o[0].endswith('/>') else '>') + x[o.end():]
+        else:   # none yet: into the overrides of this tree, or a new list at its end
+            v = re.search(r'<Overrides\s*(/?)>', x[s:e] if e > 0 else '')
+            if v: x = x[:s + v.start()] + '<Overrides>' + tag + '/>' + ('</Overrides>' if v[1] else '') + x[s + v.end():]
+            elif e > 0: x = x[:e] + '<Overrides>' + tag + '/></Overrides>' + x[e:]
+            else: x = x[:s] + re.sub(r'(<Spec [^>]*?)/>', lambda w: w[1] + '><Overrides>' + tag + '/></Overrides></Spec>', x[s:], count=1)
     return re.sub(r'<Socket [^>]*nodeId="(\d+)"[^>]*/>', lambda w: '' if int(w[1]) in did['drop'] and int(w[1]) not in have else w[0], x), did   # a jewel goes with its socket
 def main_skill(x, group):
     G = re.findall(r'<Skill [^>]*>.*?</Skill>', x, re.S)

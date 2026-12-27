@@ -2,12 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after the known items and known drops.
+Last updated: 27 Dec 2026, after finishing the passives marked by hand.
 
 ## Released
 - Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
-- **On `main` and not released:** everything pushed since that tag (`git log v2026.12.27.3..main`), the known items and the clearer
-  "not sure" warning among it. The next release needs a new version and notes in `local/version.json` first.
+- **On `main` and not released:** everything pushed since that tag (`git log v2026.12.27.3..main`), the known items, the clearer
+  "not sure" warning and the finished marked passives among it. The next release needs a new version and notes in `local/version.json` first.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - All of `main` is also live on the dashboard.
@@ -83,7 +83,7 @@ sits above the bottom bar and stops short of the Ask button (`page.css`, `html.n
 
 ## Passives marked by hand (27 Dec 2026)
 Any passive's card on the tree (Current) has "I have this" or "I don't have this", for a build code that differs from the game.
-- Saved on the character as `tree_marks`, text of `{code, have: {id: weapon set, 0 for all}, gone: [ids]}`. It is text because a write
+- Saved on the character as `tree_marks`, text of `{code, have: {id: weapon set, 0 for all}, gone: [ids], attr: {id: Str, Dex or Int}}`. It is text because a write
   merges objects. The marks only count for the code whose hash they carry, so a new code starts clean.
 - Page: `marksOf`, `treePlaces`, `haveUp` in `src/tree.js` (each map row has `taken`, `was` in the code, `an` as analysed); `markPlan`,
   `markSave`, `tmHave`, `tmMarks` in `src/treemap.js`; `lvMarks` in `dashboard/live.js` moves the headline figures at once, from what each
@@ -91,12 +91,17 @@ Any passive's card on the tree (Current) has "I have this" or "I don't have this
 - Analysis: `treepath.mark` changes the code before anything is measured (`ahead.py`); the result keeps the code as pasted, with
   `analysis.tree_marks` and `detail.tree_marked` (what they changed, so the page can take it back).
 - `unlock` / `lockPlan`: an opener that is taken already can be the way in, so no second path is charged (it was 5 points where 3 do).
-- Not done: the basic check in the page does not count marks; an attribute passive marked as taken has no attribute chosen; the points
-  line does not say when the marks go over the points a level allows.
+- Attribute passives ask which one was picked (`tmAttr`, first choice `attrShort`: least to spare); `treepath.mark` writes it into the code's
+  `AttributeOverride`, without which Path of Building gives nothing. On a code with several trees the marks go on the one in use.
+- Points: `tmPoints` in `src/treemap.js`. The most a build may have is level - 1 + 24, 24 in a weapon set and 8 ascendancy, or what the
+  code already uses when that is more. The card warns before a mark, the line above the map after it (on Current, not on Recommended).
+- The basic check (`addMarks` in `local/analyse.js`) counts marks in passives, points and attributes (5 per attribute passive only, no other
+  passive's attributes or resistances). Its points now leave out quest rewards and count only the fullest weapon set.
 - Known: the headline does not move when a passive Path of Building drops (Aspect of the Sisters and what it opens) is marked as not taken
   after an analysis that counted it: nothing was measured for losing it.
 - Tested: on a PC (1536 by 730, Details) and a phone (Simple): locked, core, weapon set and ascendancy passives, chains, Undo, Clear
-  marks, before and after an analysis; the page's tree and `treepath.mark` agree each time; a plan for every taken passive and about
+  marks, before and after an analysis; the attribute choice, the warnings and the basic check on the sample build; the attribute read
+  back in Path of Building (+5 each); a full run of the app's analysis with two marked attribute passives; the page's tree and `treepath.mark` agree each time; a plan for every taken passive and about
   150 others; a full analysis with marks both ways; unit cases; the page checks (`files,pages`). Not tested: a blank tree, a smart
   refresh after a mark, the Windows window.
 

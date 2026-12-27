@@ -587,7 +587,7 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
 .tm-x { flex: none; width: 32px; height: 32px; margin: -6px -8px 0 0; border: 0; border-radius: 50%; background: none; color: var(--fg-3); font: inherit; font-size: var(--fs-h3, 22px); line-height: 1; cursor: pointer; } .tm-x:hover { color: var(--fg); background: rgba(255,250,240,.08); }
 .tm-tip[hidden] { display: none; }
 .tm-have { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); } .tm-have p { margin: 0 0 10px; } .tm-have p:last-child { margin: 0; }
-.tm-marks { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .tm-marks .tm-say { margin: 0; flex: 1 1 260px; }
+.tm-marks { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .tm-marks .tm-say { margin: 0; flex: 1 1 260px; } .tm-marks .tm-over, .tm-have .tm-over { color: var(--warn, #b45309); } .tm-attr { margin: 0 0 12px; }
 #sec-ptree[hidden] { display: none; }
 .pg-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .tm-tn { font-size: var(--fs-16, 16px); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; color: var(--fg); }

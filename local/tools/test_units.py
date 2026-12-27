@@ -25,6 +25,14 @@ must('nodes="2,4,9,7,8"' in hx and '<WeaponSet1 nodes=""/>' in hx and '<WeaponSe
 must(hd == {'add': [9, 7, 8], 'drop': {3: 0, 8: 1}}, 'what the marks changed is told, with the weapon set each one had')
 must(treepath.mark(hx, treepath.Tree(HT), {'have': {'9': 0, '7': 2}, 'gone': [3]}) == (hx, {'add': [], 'drop': {}}) and treepath.mark(HX, treepath.Tree(HT), {'have': {'77': 0}, 'gone': [5]})[0] == HX, 'marks the code agrees with, or on passives that do not exist, change nothing')
 
+HA = dict(HT, **{'10': {'name': 'Attribute', 'isAttribute': True, 'connections': []}, '11': {'name': 'Attribute', 'isAttribute': True, 'connections': []}}); at_ = {'have': {'10': 0, '11': 1, '9': 0}, 'gone': [], 'attr': {'10': 'Dex', '11': 'Str', '9': 'Int', '3': 'Int'}}
+for hx_, say_ in ((HX, 'none yet'), (HX.replace('</Spec>', '<Overrides/></Spec>'), 'an empty list'), (HX.replace('</Spec>', '<Overrides>\n<VariantOverride effectId="1" nodeId="2"/><AttributeOverride dexNodes="4" intNodes="10" strNodes=""/></Overrides></Spec>'), 'a choice of its own'), ('<Spec classId="1" nodes="2"/>', 'a tree with nothing in it')):
+    r_ = treepath.mark(hx_, treepath.Tree(HA), at_)[0]; ET_ = __import__('xml.etree.ElementTree', fromlist=['x']).fromstring(r_); O_ = ET_.findall('Overrides/AttributeOverride')
+    must(len(O_) == 1 and len(ET_.findall('Overrides')) == 1 and O_[0].get('strNodes') == '11' and O_[0].get('dexNodes') == ('4,10' if 'dexNodes' in hx_ else '10') and O_[0].get('intNodes') == '', 'the attribute picked on a marked passive goes into the code: ' + say_)
+
+hx2_ = treepath.mark('<Tree activeSpec="2"><Spec classId="1" nodes="2"/><Spec classId="1" nodes="3"/></Tree>', treepath.Tree(HA), at_)[0]
+must('<Spec classId="1" nodes="2"/>' in hx2_ and 'nodes="3,10,11,9"' in hx2_, 'marks go on the tree in use when a code holds several')
+
 # ---- Exposure that does not run out on a Shocked boss (Aspect of the Sisters): counted only when the hits keep it Shocked and something applies Exposure
 LF = fn('ahead.py', 'lasting'); ex_ = lambda **k: dict({'var': 'conditionEnemyFireExposure', 'state': 'sometimes', 'by': ['Exposing Cry'], 'lasting': 'Aspect of the Sisters'}, **k); on_ = {'state': 'on'}
 a_, b_, c_, d_ = ex_(), ex_(off_by_player=True), ex_(state='mapping'), {'var': 'conditionEnemyColdExposure', 'state': 'sometimes', 'by': ['Expose']}

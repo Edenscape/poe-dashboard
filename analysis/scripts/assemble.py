@@ -278,7 +278,7 @@ cfg = json.loads(a.config_json or '{}')
 if _tm.get('add') or _tm.get('drop'): detail['tree_marked'] = {'add': _tm.get('add') or [], 'drop': _tm.get('drop') or {}}   # what the marks changed: the page takes it back when they go
 an = {'status': 'done', 'done_at': now, 'engine': a.engine, 'budget_used': '%g divine, from the dashboard budget setting' % a.budget,
       'config_hash': fnv(json.dumps(sorted(cfg.items()), separators=(',', ':'))), 'headline': fill(T.get('headline', '')), 'findings': [fill(s) for s in T.get('findings', [])],
-      'detail': detail, 'tree_marks': json.dumps({'have': _tm.get('have') or {}, 'gone': _tm.get('gone') or []}) if _tm else '', 'buffs_off': sorted(a.buffs_off), 'progress': {'__delete__': True}}
+      'detail': detail, 'tree_marks': json.dumps({'have': _tm.get('have') or {}, 'gone': _tm.get('gone') or [], 'attr': _tm.get('attr') or {}}) if _tm else '', 'buffs_off': sorted(a.buffs_off), 'progress': {'__delete__': True}}
 if a.code_file:
     _code = open(a.code_file).read()
     an['code_hash'] = fnv(_code)

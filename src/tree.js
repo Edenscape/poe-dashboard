@@ -84,16 +84,19 @@ function lockPlan(adj, have0, id, ok, asc) {
   return best;
 }
 // ----- passives marked by hand on the tree ("I have this", "I don't have this"), for a build code that differs from the game. Saved on the
-// character as tree_marks, text holding {code: fnv of the build code, have: {id: weapon set, 0 for all}, gone: [ids]}. They belong to that code: a new
+// character as tree_marks, text holding {code: fnv of the build code, have: {id: weapon set, 0 for all}, gone: [ids], attr: {id: Str, Dex or Int}}. They belong to that code: a new
 // one is the truth again. The map shows them at once; the next analysis puts them into the code (treepath.py, mark).
-const NO_MARKS = { have: {}, gone: [] };
+const NO_MARKS = { have: {}, gone: [], attr: {} };
+const ATTR_NAME = { Str: 'Strength', Dex: 'Dexterity', Int: 'Intelligence' };
+const isAttr = (r) => /^\+5 to (any Attribute|Strength|Dexterity|Intelligence)$/.test(String(r.effect));   // the map's own copy of one may show a choice already
 function marksIn(m) {
   m = asObj(m); if (!m) return NO_MARKS;
   const have = {}; Object.keys(asObj(m.have) || {}).forEach((k) => { const s = Number(m.have[k]); if (Number(k) > 0 && s >= 0 && s <= 3) have[k] = s; });
-  return { have, gone: (Array.isArray(m.gone) ? m.gone : []).map(Number).filter((n) => n > 0).sort((a, b) => a - b) };
+  const attr = {}, at = asObj(m.attr) || {}; Object.keys(at).forEach((k) => { if (have[k] != null && ATTR_NAME[at[k]]) attr[k] = at[k]; });
+  return { have, attr, gone: (Array.isArray(m.gone) ? m.gone : []).map(Number).filter((n) => n > 0).sort((a, b) => a - b) };
 }
 function marksOf(doc) { const m = doc && asObj(doc.tree_marks); return m && m.code === fnv(String(doc.code || '')) ? marksIn(m) : NO_MARKS; }
-const marksKey = (m) => JSON.stringify([Object.keys(m.have).map(Number).sort((a, b) => a - b).map((k) => [k, m.have[k]]), m.gone]);
+const marksKey = (m) => JSON.stringify([Object.keys(m.have).map(Number).sort((a, b) => a - b).map((k) => (m.attr[k] ? [k, m.have[k], m.attr[k]] : [k, m.have[k]])), m.gone]);
 /** every passive's place, '' or core or set1..3: an = as analysed, was = as the code has it, now = with the marks */
 function treePlaces(u) {
   const D = u.analysis.detail, ws = D.tree_sets || {}, an = new Map((D.tree_nodes || []).map((n) => [Number(n), 'core']));

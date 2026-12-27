@@ -143,7 +143,7 @@ def main():
     TM = obj(R.get('tree_marks'))
     if TM and TM.get('code') == fnv0(R['code']):
         c_, did = marked(R['code'].strip(), TM); T_ = Tree(e['tree']); nm_ = lambda L: list(dict.fromkeys(T_.n[i].get('name') for i in L if i in T_.n and (T_.n[i].get('isNotable') or T_.n[i].get('isKeystone'))))
-        if c_ != R['code'].strip(): save(code_raw=put('code_raw.txt', R['code'].strip()), tree_marks={'have': TM.get('have') or {}, 'gone': TM.get('gone') or [], **did, 'names': nm_(did['add']), 'names_off': nm_(i for i in did['drop'] if i not in did['add'])}); code = put('code.txt', c_)
+        if c_ != R['code'].strip(): save(code_raw=put('code_raw.txt', R['code'].strip()), tree_marks={'have': TM.get('have') or {}, 'gone': TM.get('gone') or [], 'attr': TM.get('attr') or {}, **did, 'names': nm_(did['add']), 'names_off': nm_(i for i in did['drop'] if i not in did['add'])}); code = put('code.txt', c_)
     if pc and prev.get('tree_marks'): pc = put('prev.txt', marked(prev['code_analysed'].strip(), obj(prev['tree_marks']))[0])
     cfg = R.get('config_json') or '{}'; cf = put('config.json', cfg); off = ','.join(R.get('buffs_off') or [])
     P, T = e['poe2'], e['tree']; py = os.path.join(os.path.dirname(P), 'python.exe' if os.name == 'nt' else 'python')

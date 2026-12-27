@@ -47,7 +47,9 @@
         if (gems.length) groups.push({ enabled: s.getAttribute('enabled') !== 'false', slot: s.getAttribute('slot') || '', source: s.getAttribute('source') || '', gems });
       });
     }
-    return { S, sets, groups };
+    const attr = {}, over = spec && spec.querySelector(':scope > Overrides > AttributeOverride');   // which attribute each passive gives
+    if (over) [['str', 'Str'], ['dex', 'Dex'], ['int', 'Int']].forEach(([k, a]) => (over.getAttribute(k + 'Nodes') || '').split(',').forEach((n) => { if (n) attr[n] = a; }));
+    return { S, sets, groups, attr };
   }
 
   function tradeUrl(league, category, filters, capDiv, rarity) {
@@ -92,6 +94,23 @@
     return used;
   }
 
+  /* Passives the player marked on the tree as taken or not (tree.js, marks), for a code that differs from the game: they change which
+     passives are listed, the points and the attributes. Damage, life and the rest stay as the export saved them, and the page says so. */
+  function addMarks(row, X, ids) {
+    const m = marksOf(row), out = { ids, add: [], drop: {}, marks: null, moved: {} };
+    if (!Object.keys(m.have).length && !m.gone.length) return out;
+    const L = new Set(ids), setOf = (n) => ['set1', 'set2', 'set3'].findIndex((k) => (X.sets[k] || []).indexOf(n) >= 0) + 1;
+    const give = (a, n) => { if (a && X.S[a] != null) { X.S[a] += n; out.moved[a] = (out.moved[a] || 0) + n; } };
+    m.gone.concat(Object.keys(m.have).map(Number)).forEach((i) => {
+      const n = String(i), on = m.have[i] != null, was = L.has(n) ? setOf(n) : null;
+      if (on ? was === m.have[i] : was === null) return;
+      if (was !== null) { out.drop[n] = was; L.delete(n); Object.keys(X.sets).forEach((k) => { X.sets[k] = X.sets[k].filter((x) => x !== n); }); if (!on) give(X.attr[n], -5); }
+      if (on) { out.add.push(i); L.add(n); if (m.have[i]) { const k = 'set' + m.have[i]; X.sets[k] = (X.sets[k] || []).concat([n]); } if (was === null) give(m.attr[i], 5); }
+    });
+    out.ids = Array.from(L); out.marks = { have: m.have, gone: m.gone, attr: m.attr };
+    return out;
+  }
+
   /* the analysis itself: row = the character's saved document, xml = its build. Returns the analysis object. */
   function basicAnalysis(row, xml, P, opts) {
     opts = opts || {};
@@ -104,6 +123,7 @@
     const level = P.level || num(S.Level) || 1;
     const name = row.name || 'This character';
     const hasStats = Object.keys(S).length > 5;
+    const MK = addMarks(row, X, (P.nodeIds || []).map(String));
     const campaign = hasStats ? addCampaign(S, xml, level) : [];
 
     /* ---------- numbers ---------- */
@@ -128,8 +148,10 @@
     const tm = dataRows('treemap');
     const isStart = new Set();
     if (Array.isArray(tm)) tm.forEach((r) => { if (r && Number(r.asc) === 1) ascIds.add(String(r.id)); if (r && /start/i.test(String(r.kind || r.type || ''))) isStart.add(String(r.id)); });
-    const nodeIds = (P.nodeIds || []).map(String);
-    const mainPts = nodeIds.filter((n) => !ascIds.has(n) && !isStart.has(n)).length;
+    const onMap = Array.isArray(tm) && tm.length ? new Set(tm.map((r) => String(r.id))) : null;   // quest rewards are in the code as passives, cost no point and are not on the map
+    const nodeIds = MK.ids;
+    const setN = Object.values(X.sets).map((l) => l.length);   // a point spent in one weapon set is there for the others too: only the fullest set costs points
+    const mainPts = nodeIds.filter((n) => !ascIds.has(n) && !isStart.has(n) && (!onMap || onMap.has(n))).length - setN.reduce((a, b) => a + b, 0) + Math.max(0, ...setN);
     const ascPts = nodeIds.filter((n) => ascIds.has(n)).length;
     kpis.points_allocated = mainPts;
     kpis.points_expected = Math.max(0, level - 1) + 24;
@@ -329,18 +351,22 @@
     summary.push('This is the basic check done in the page. The deep analysis runs the build through Path of Building and poe2brain to measure each upgrade.');
     checks.filter((c) => c.status === 'bad' || c.status === 'warn').forEach((c) => findings.push(c.check + ': ' + c.note));
     if (campaign.length) summary.push('Your build code leaves out campaign quest rewards, so ' + campaign.join(', ') + ' were added here.');
+    if (MK.marks) {
+      const d = Object.keys(MK.moved).filter((a) => MK.moved[a]).map((a) => (MK.moved[a] > 0 ? '+' : '') + MK.moved[a] + ' ' + ATTR_NAME[a]);
+      summary.push('Your marks on the passive tree are counted in the passives and points' + (d.length ? ' and in your attributes (' + d.join(', ') + ')' : '') + '. DPS, life and resistances are still the ones in your build code: the deep analysis measures the marked tree.');
+    }
     if (!findings.length) findings.push('No caps or requirements are off.');
 
     const now = new Date().toISOString();
     const ladder = sheet ? [{ step: 0, label: 'Sheet DPS (as exported)', cost: '', dps: r0(sheet), ehp: kpis.ehp, note: 'The numbers Path of Building saved in the build.' }, { step: 1, label: 'Sustainable (not separated in the basic check)', cost: '', dps: r0(sheet), ehp: kpis.ehp, note: 'The deep analysis strips conditions a boss fight does not hold.' }] : [];
     return {
       status: 'done', basic: true, done_at: now, engine: 'Basic check in the page (no Path of Building run)', budget_used: budget ? budget + ' div' : '',
-      headline: summary[0], findings: findings.slice(0, 8), code_analysed: row.code, refresh: 'full', requested_at: null, progress: null, last_error: null,
+      headline: summary[0], findings: findings.slice(0, 8), code_analysed: row.code, tree_marks: MK.marks ? JSON.stringify(MK.marks) : '', refresh: 'full', requested_at: null, progress: null, last_error: null,
       detail: {
         built_at: now, basis: 'Numbers are the ones Path of Building saved in the export, with its own config; nothing was re-run. Upgrades are rule-based searches, not measured.',
-        summary: summary.slice(0, 6), kpis, defence, ladder, checks, risks, skills, supports, gems: gemRows, upgrades: ups, coverage,
+        summary: summary.slice(0, 7), kpis, defence, ladder, checks, risks, skills, supports, gems: gemRows, upgrades: ups, coverage,
         tree: { rows: [{ label: 'Points allocated', points: mainPts, note: 'Main tree, without ascendancy' }, { label: 'Ascendancy points', points: ascPts, note: '' }].concat(setPts ? [{ label: 'Weapon-set points', points: Object.values(X.sets).reduce((a, b) => a + b.length, 0), note: setPts }] : []), weapon_sets: setPts },
-        passives_defence: [], passives_damage: [], tree_nodes: nodeIds.map(Number).filter(isFinite), tree_sets: X.sets,
+        passives_defence: [], passives_damage: [], tree_nodes: nodeIds.map(Number).filter(isFinite), tree_sets: X.sets, ...(MK.add.length || Object.keys(MK.drop).length ? { tree_marked: { add: MK.add, drop: MK.drop } } : {}),
       },
     };
   }

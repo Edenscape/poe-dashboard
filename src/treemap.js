@@ -38,9 +38,28 @@ return { on: true, ids };
 }
 async function markSave(m) {
 const doc = charDoc(), M = metaRow(), none = !Object.keys(m.have).length && !m.gone.length;
-await writeCharDoc(M, { tree_marks: none ? '' : JSON.stringify({ code: fnv(String(doc.code || '')), have: m.have, gone: m.gone }) });   /* as text: a write merges objects, and a mark taken back would stay */
+await writeCharDoc(M, { tree_marks: none ? '' : JSON.stringify({ code: fnv(String(doc.code || '')), have: m.have, gone: m.gone, attr: m.attr }) });   /* as text: a write merges objects, and a mark taken back would stay */
 dash.refresh(M.id === 'main' ? 'maindoc' : 'uploads');
 }
+/* what the tree on the map costs, and what the character's level gives: 24 points come from the campaign, and as many can go in a weapon set.
+Never less than the build code has: gear can give more. over: what does not fit, in words */
+function tmPoints(rows, level) {
+const count = (k) => { const c = { core: 0, set1: 0, set2: 0, set3: 0, asc: 0 }; rows.forEach((r) => { if (r[k] && !/start$/.test(r.kind)) c[Number(r.asc) === 1 ? 'asc' : r[k]] += 1; }); c.set = Math.max(c.set1, c.set2, c.set3); c.all = c.core + c.set; return c; };
+const now = count('taken'), was = count('was'), L = Number(level) || 0, max = L ? Math.max(L - 1 + 24, was.all) : 0, over = [];
+if (max && now.all > max) over.push('it needs ' + now.all + ' points and ' + (max === was.all ? 'your build code has ' : 'level ' + L + ' gives ') + max);
+[1, 2, 3].forEach((s) => { const m = Math.max(24, was.set); if (now['set' + s] > m) over.push('weapon set ' + s + ' has ' + now['set' + s] + ' passives and a set holds ' + m); });
+if (now.asc > Math.max(8, was.asc)) over.push('it needs ' + now.asc + ' ascendancy points and there are ' + Math.max(8, was.asc));
+return { now, was, max, over };
+}
+/* Strength, Dexterity or Intelligence, for passives that give the one you pick */
+function tmAttr(on, pick) {
+const w = make('div', 'nj-fswitch tm-attr'); w.setAttribute('role', 'group'); w.setAttribute('aria-label', 'Attribute');
+Object.keys(ATTR_NAME).forEach((k) => { const b = make('button', 'nj-fsw' + (k === on ? ' on' : ''), ATTR_NAME[k]); b.type = 'button'; b.setAttribute('aria-pressed', String(k === on));
+b.addEventListener('click', () => { w.querySelectorAll('button').forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); }); pick(k); }); w.append(b); });
+return w;
+}
+/* the attribute the build has least to spare of */
+function attrShort() { const c = (rowsOf('c_checks') || []).filter((x) => x.area === 'Attributes' && Number(x.target) > 0).sort((a, b) => (a.value - a.target) - (b.value - b.target))[0]; return c && Object.keys(ATTR_NAME).find((k) => String(c.check).indexOf(ATTR_NAME[k]) === 0) || 'Str'; }
 function tmHave(tip, n) {
 const doc = typeof charDoc === 'function' ? charDoc() : null, rows = rowsOf('c_treemap') || [], M = metaRow(); if (!doc || !doc.code || !M || !rows.some((r) => r.taken)) return;
 const box = make('div', 'tm-have'), say = make('p', 'pg-note');
@@ -51,10 +70,15 @@ if (!p) { say.textContent = 'None of your passives leads here yet, so it cannot 
 const by = new Map(rows.map((r) => [Number(r.id), r])), rest = p.ids.filter((i) => i !== Number(n.id)), b = make('button', 'nj-btn', p.on ? 'I have this' + (set ? ' in weapon set ' + set : ' in game') : 'I don\u2019t have this');
 say.textContent = !rest.length ? '' : p.on ? 'Also counts ' + lockNames(rest, by) + ' as taken.' : rest.length > 6 ? 'Also takes off the ' + rest.length + ' passives that hang off it. If you go another way in game, mark that way first.' : 'Also takes off ' + lockNames(rest, by) + ', which hang' + (rest.length === 1 ? 's' : '') + ' off it.';
 b.type = 'button';
+const at = p.on ? p.ids.filter((i) => isAttr(by.get(i)) && !by.get(i).was) : [], mine = marksOf(doc); let attr = attrShort();
+if (at.length) box.append(make('p', 'pg-note', at.length === 1 ? 'Which attribute did you pick' + (at[0] === Number(n.id) ? '?' : ' on the way?') : 'Which attribute did you pick on these ' + at.length + '? You can change one by itself afterwards.'), tmAttr(attr, (k) => { attr = k; }));
+else if (!p.on && mine.have[n.id] != null && isAttr(n) && !by.get(Number(n.id)).was) box.append(make('p', 'pg-note', mine.attr[n.id] ? 'The attribute you picked:' : 'Which attribute did you pick?'), tmAttr(mine.attr[n.id], (k) => { markSave(Object.assign({}, mine, { attr: Object.assign({}, mine.attr, { [n.id]: k }) })).then(() => toast('Marked as ' + ATTR_NAME[k] + '.')).catch((e) => toast('Not saved: ' + savedErr(e))); }));
+if (p.on) { const ids = new Set(p.ids), P = tmPoints(rows.map((x) => (ids.has(Number(x.id)) ? Object.assign({}, x, { taken: set ? 'set' + set : 'core' }) : x)), doc.level); if (P.over.length) box.append(make('p', 'pg-note tm-over', 'More than you have: ' + P.over.join(', and ') + '.')); }
 b.addEventListener('click', async () => {
 b.disabled = true;
-const old = marksOf(charDoc()), m = { have: Object.assign({}, old.have), gone: old.gone.slice() }, place = p.on && set ? 'set' + set : 'core';
-p.ids.forEach((i) => { const was = by.get(i).was; delete m.have[i]; m.gone = m.gone.filter((x) => x !== i); if (p.on ? was !== place : was) { if (p.on) m.have[i] = set; else m.gone.push(i); } });
+const old = marksOf(charDoc()), m = { have: Object.assign({}, old.have), gone: old.gone.slice(), attr: Object.assign({}, old.attr) }, place = p.on && set ? 'set' + set : 'core';
+p.ids.forEach((i) => { const was = by.get(i).was; delete m.have[i]; delete m.attr[i]; m.gone = m.gone.filter((x) => x !== i); if (p.on ? was !== place : was) { if (p.on) m.have[i] = set; else m.gone.push(i); } });
+at.forEach((i) => { m.attr[i] = attr; });
 try { await markSave(m); toast((p.on ? 'Marked as taken: ' : 'Marked as not taken: ') + n.name + (rest.length ? ' and ' + rest.length + ' more' : ''), { label: 'Undo', run: () => markSave(old).catch((e) => toast('Not saved: ' + savedErr(e))) }); }
 catch (e) { say.textContent = 'Not saved: ' + savedErr(e); b.disabled = false; }
 });
@@ -63,9 +87,9 @@ if (say.textContent) box.append(say); box.append(b); tip.append(box);
 /* under the map's buttons: how the marked tree differs from the code */
 window.tmMarks = (el, rows) => {
 const a = rows.filter((r) => r.taken && r.taken !== r.was), d = rows.filter((r) => r.was && !r.taken); if (!a.length && !d.length) return;
-const pool = (k) => { const c = { core: 0, set1: 0, set2: 0, set3: 0 }; rows.forEach((r) => { if (Number(r.asc) !== 1 && c[r[k]] != null) c[r[k]] += 1; }); return c.core + Math.max(c.set1, c.set2, c.set3); }, n = pool('taken') - pool('was');
+const P = tmPoints(rows, (charDoc() || {}).level), n = P.now.all - P.was.all, none = a.filter((r) => !r.was && isAttr(r) && /any Attribute$/.test(r.effect)).length;
 const w = make('div', 'tm-marks'), b = make('button', 'nj-btn', 'Clear marks'); b.type = 'button';
-w.append(make('p', 'tm-say', 'You marked ' + [a.length ? a.length + ' as taken' : '', d.length ? d.length + ' as not taken' : ''].filter(Boolean).join(' and ') + '. ' + (n > 0 ? 'That is ' + n + ' point' + (n === 1 ? '' : 's') + ' more than your build code: if you refunded others to pay for them, mark those too.' : n < 0 ? 'That is ' + -n + ' point' + (n === -1 ? '' : 's') + ' fewer than your build code.' : 'The points match your build code.')), b);
+w.append(make('p', 'tm-say' + (P.over.length ? ' tm-over' : ''), 'You marked ' + [a.length ? a.length + ' as taken' : '', d.length ? d.length + ' as not taken' : ''].filter(Boolean).join(' and ') + '. ' + (P.over.length ? 'That is more than you have: ' + P.over.join(', and ') + '. Mark what you refunded as well, or paste a new build code if you have levelled since.' : n > 0 ? 'That is ' + n + ' point' + (n === 1 ? '' : 's') + ' more than your build code' + (P.max ? ', and it fits: ' + P.now.all + ' of the ' + P.max + ' you have' : ': if you refunded others to pay for them, mark those too') + '.' : n < 0 ? 'That is ' + -n + ' point' + (n === -1 ? '' : 's') + ' fewer than your build code.' : 'The points match your build code.') + (none ? ' ' + none + ' attribute passive' + (none === 1 ? ' has' : 's have') + ' no attribute picked: press it on the map to pick one.' : '')), b);
 b.addEventListener('click', async () => { const old = marksOf(charDoc()); b.disabled = true; try { await markSave(NO_MARKS); toast('Marks cleared.', { label: 'Undo', run: () => markSave(old).catch((e) => toast('Not saved: ' + savedErr(e))) }); } catch (e) { b.disabled = false; toast('Not saved: ' + savedErr(e)); } });
 el.append(w);
 };

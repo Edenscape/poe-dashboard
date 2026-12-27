@@ -205,11 +205,11 @@ const ADAPT = {
   treemap: (u, base) => {
     // base = { tree: the passive tree map, asc: every ascendancy's nodes }. The main tree is shared by every class;
     // the ascendancy part is swapped for the one named in this character's build.
-    const P = treePlaces(u);
+    const P = treePlaces(u), at = marksOf(u).attr;
     const want = String(u.asc || '').toLowerCase();
     const mine = (base.asc || []).filter((r) => String(r.ascendancy || '').toLowerCase() === want);
     const tree = base.tree.filter((r) => !(mine.length && Number(r.asc) === 1));
-    return tree.concat(mine).map((r) => { const n = Number(r.id); return Object.assign({}, r, { taken: P.now.get(n) || '', was: P.was.get(n) || '', an: P.an.get(n) || '' }); });
+    return tree.concat(mine).map((r) => { const n = Number(r.id), c = at[n] && ATTR_NAME[at[n]]; return Object.assign({}, r, c ? { name: c, effect: '+5 to ' + c } : null, { taken: P.now.get(n) || '', was: P.was.get(n) || '', an: P.an.get(n) || '' }); });
   },
   upgrades: (u) => { const p = planPicked(u); return (u.analysis.detail.upgrades || []).filter((d) => !haveUp(u, d)).map((d) => {
     const o = {
