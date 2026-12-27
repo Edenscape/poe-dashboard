@@ -587,6 +587,7 @@ window.mapPanel = (el, short) => {
   });
   (M.watch || []).forEach((t) => { const p = make('p', 'pg-note rot-always'); p.append(sy('warn'), t + ' The score does not count this.'); el.append(p); });
   if (short) return true;
+  if (!(M.v >= 2)) el.append(make('p', 'pg-note', 'Scored on the old scale, where killing and speed reached full marks early. The next analysis uses the new one, so expect a lower number.'));
   if ((M.kills || []).length) el.append(make('p', 'pg-note', 'Counted in reach, on a kill: ' + M.kills.map((k) => k.name + ' (' + k.how + ')').join('; ') + '.'));
   if ((M.also || []).length) el.append(make('p', 'pg-note', 'Not counted: ' + M.also.join(', ') + (M.also.some((t) => t.indexOf('(needs') > 0) ? '.' : (M.also.length > 1 ? ' also clear' : ' also clears') + ' for you on a kill.')));
   el.append(make('p', 'pg-note', 'Worked out from this analysis, not timed in a map. \u2248 is an estimate. Killing counts for 35 of the 100, reach for 25, speed and safety for 20 each.'));

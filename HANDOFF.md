@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after good mods counted by players (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after the mapping score's longer scales (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS and good mods counted by players: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players and the mapping score's longer scales: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -50,15 +50,35 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 
 ## Next, in this order
 From a review of the logic (28 Dec 2026, read from the code, no build run): what a top player would not trust. One per chat.
-1. **The mapping score tops out.** Killing is full at about 2.5 million DPS on normal monsters, and speed counts boots only (`mapping.py`).
-2. **Currency per hour is typed in by hand** (`EARN`), with nothing to refresh it.
-3. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
+1. **Currency per hour is typed in by hand** (`EARN`), with nothing to refresh it.
+2. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
 
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
-players (sections below).
+players, the mapping score's longer scales (sections below).
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## The mapping score does not top out (28 Dec 2026)
+`analysis/scripts/mapping.py`, `detail.mapping.v` 2. Two parts were full too early.
+- **Killing:** the same log scale, 0 at five seconds a normal monster, but 100 at `KILL_TOP` 4,000 monsters' worth of life a second
+  (about 100 million at area level 79; it was 100, about 2.5 million). The top is our own choice. What it rests on is the game's:
+  a rare has 8 times a normal monster's life and a unique 29 (`RARE`, `BOSS`: `monster_life_+%_final_from_rarity` in RePoE's
+  `mods.json`), a waystone adds up to 30%. 2.5 million now scores 63, 25 million 86. The row says the uses a monster and a rare take.
+- **Speed:** the share of the time between packs saved, 1 - 1 / (1 + movement speed), full at `SPEED_TOP` 75% (the most Queen of the
+  Forest allows). Boots' 35% is 60 of the 100. A travel skill among the enabled gems (`TRAVEL`: the game's Travel type in RePoE's
+  `skills.json`, less Disengage and Gathering Storm, typed in by hand: read again after a patch) counts once as `TRAVEL_EQ` 10%,
+  our own choice, and makes the part an estimate.
+- Every score reads lower than before for the same build (the sample build 35 to 30). A character keeps its `v` 1 score until its
+  next analysis; the panel says so under it (`dashboard/live.js`, `mapPanel`). The words (Fast from 80) did not move.
+- Tested: unit cases with the new known answers; a full run of the app's analysis on the sample build (the analysis check, 10 of
+  10; score 30); the page checks (`files,pages`); the panel on a PC and a phone in Simple and Details with a strong, a middling, a
+  fresh and an old-scale score.
+- Not tested: a real strong build end to end (the strong one on screen was made up), a build whose main skill is the travel skill,
+  the Windows window.
+- Not done: sprinting and its bonuses, what using skills costs in movement, a mount. The travel list does not know cooldowns or
+  distance. Boss life has no per-boss multiplier, and no tablet or Delirium figure is in the scale. Reach and safety still stop
+  at 8 enemies and 40 hits. The plan's own `WM` and `WC` are unchanged: the score still does not rank upgrades.
 
 ## Good mods count by players (28 Dec 2026)
 `local/tools/worn_weight.py`, used by `worn.py`. A build's weight is its ascendancy's share of players over its share of the builds
@@ -295,7 +315,7 @@ hits hold Shock on a boss 90% of the time or more, and `autoplan.py` keeps them 
 Building run). The Overview draws it (`dashboard/live.js`, `mapPanel`); Simple draws the short form unless the character is set to bosses.
 - Four parts, 0 to 100 each, weighed 35 / 25 / 20 / 20: killing (boss damage with the boss taken away and what needs kills switched
   on, against a normal monster's life at area level 79), reach (radius, projectiles, chains: always an estimate), speed (movement
-  speed, full at 35%) and safety (the biggest hit of the weakest type against a normal monster's base hit). The scales are our own
+  speed; killing and speed have longer scales since 28 Dec, section above) and safety (the biggest hit of the weakest type against a normal monster's base hit). The scales are our own
   choice, written at the top of `mapping.py`: change them there, and the known answers in `test_units.py` with them.
 - `clears.py` (asked by `rotation.py`, which has Path of Building open) adds: explosions on a kill and Heralds (chance x share of life x 6
   enemies nearby, counted only when the build sets them off, else named with what they need), a second skill with two or more supports that

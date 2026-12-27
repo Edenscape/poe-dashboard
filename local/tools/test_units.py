@@ -131,9 +131,16 @@ must(round(mapping.map_dps(MB, dict(MW, config_used={'conditionKilledRecently': 
 must(mapping.map_dps(MB, None, MC) == (800.0, [], True), 'with no what-ifs the boss figure is used, and the score says so')
 MO = mapping.build(MB, MW, MC, {'attacks_per_s': 2}, [{'type': 'Fire', 'max_hit': 4000}, {'type': 'Chaos', 'max_hit': 1000}], grp_('Herald of Ice') + grp_('Strike'), 'Strike', monster=(1000, 100))
 mp = {p['key']: p for p in MO['parts']}
-must([mp[k]['score'] for k in ('kill', 'reach', 'speed', 'safe')] == [32, 100, 50, 46] and MO['score'] == 55 and MO['word'] == 'Steady' and MO['weakest'] == 'kill', 'the four parts and the score have their known answers: %s %s' % ([p['score'] for p in MO['parts']], MO.get('score')))
-must(mp['kill']['value'] == '2 uses, 1 second' and mp['kill']['basis'] == 'estimate' and mp['safe']['value'] == 'Chaos hit of 1,000' and mp['reach']['basis'] == 'estimate', 'each part says what it was worked out from, and reach is always an estimate')
+must([mp[k]['score'] for k in ('kill', 'reach', 'speed', 'safe')] == [20, 100, 35, 46] and MO['score'] == 48 and MO['word'] == 'Steady' and MO['weakest'] == 'kill', 'the four parts and the score have their known answers: %s %s' % ([p['score'] for p in MO['parts']], MO.get('score')))
+must(mp['kill']['value'] == '2 uses a monster, 6 seconds a rare' and mp['kill']['basis'] == 'estimate' and mp['safe']['value'] == 'Chaos hit of 1,000' and mp['reach']['basis'] == 'estimate', 'each part says what it was worked out from, and reach is always an estimate')
 must(MO['also'] == ['Herald of Ice'] and len(MO['watch']) == 1 and 'Mana' in MO['watch'][0], 'a Herald is named and not scored, and Mana that runs out is flagged')
+ks_ = lambda d: {p['key']: p for p in mapping.build({'sus': d, 'move': 35}, None, None, {'attacks_per_s': 2}, [], None, monster=(1000, 100))['parts']}
+must([ks_(d)['kill']['score'] for d in (1e5, 1e6, 4e6, 4e7)] == [63, 86, 100, 100] and ks_(1e5)['kill']['value'] == 'One use kills a rare' and ks_(3000)['kill']['value'] == 'One use a monster, 6 a rare (3 seconds)' and '4 million' in ks_(1e5)['kill']['how'],
+     'killing does not stop at a hundred monsters a second: ten times the damage still scores more, up to 4,000 a second, and the value counts the uses a rare takes')
+sp_ = lambda mv, gem=None: next(p for p in mapping.build({'sus': 5000, 'move': mv}, None, None, {}, [], grp_(gem) if gem else None, monster=(1000, 100))['parts'] if p['key'] == 'speed')
+must([sp_(m)['score'] for m in (-10, 0, 20, 35, 60, 75, 120)] == [0, 0, 39, 60, 87, 100, 100] and sp_(35)['basis'] == 'measured', 'speed is the travel time saved: boots alone are 60 of the 100 and full marks are at 75%')
+must(sp_(35, 'Blink')['score'] == 72 and sp_(35, 'Blink')['basis'] == 'estimate' and sp_(35, 'Blink')['value'] == '+35% movement speed, Blink' and sp_(35, 'Disengage')['score'] == 60 and sp_(35, 'Strike')['score'] == 60,
+     'a travel skill counts as 10% more movement speed, as an estimate, and a jump backwards or an ordinary skill does not')
 must('score' not in mapping.build({'move': 30}, None, None, {}, [], monster=(1000, 100)) and mapping.log_score(0, 1, 8) == 0 and mapping.log_score(99, 1, 8) == 100, 'no damage figure gives no score, and a part stays between 0 and 100')
 
 # ---- Waystone modifiers to avoid (waystone.py): only what this build's own figures make dangerous, and a search that finds exactly those
