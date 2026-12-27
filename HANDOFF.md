@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after gear searches that weigh the whole item (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after weapons priced by their DPS (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, and the whole-item gear search: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search and weapons priced by DPS: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -47,17 +47,40 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 
 ## Next, in this order
 From a review of the logic (28 Dec 2026, read from the code, no build run): what a top player would not trust. One per chat.
-1. **Crafting prices add up mods.** `rawWorth` in `src/craft_app.js` sums wanted mods; a weapon is not priced by its physical or
-   elemental DPS. `VAL` and `VAL_K` are assumptions.
-2. **Good mods count each ascendancy the same** (`worn.py`, 108 builds, four each), not by how many play it.
-3. **The mapping score tops out.** Killing is full at about 2.5 million DPS on normal monsters, and speed counts boots only (`mapping.py`).
-4. **Currency per hour is typed in by hand** (`EARN`), with nothing to refresh it.
-5. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
+1. **Good mods count each ascendancy the same** (`worn.py`, 108 builds, four each), not by how many play it.
+2. **The mapping score tops out.** Killing is full at about 2.5 million DPS on normal monsters, and speed counts boots only (`mapping.py`).
+3. **Currency per hour is typed in by hand** (`EARN`), with nothing to refresh it.
+4. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
 
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
-Done from the review: defence is more than EHP, gear searches weigh the whole item (sections below).
+Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS (sections below).
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Weapons are priced by their DPS (28 Dec 2026)
+`weaponDps` and `rawWorth` in `src/craft_app.js`. On a martial weapon (`DEM.kind` is `attack`, and the base has damage in `BASE_STATS`)
+the lines that change its own damage are no longer points to add up.
+- `dmgOf` reads a mod's text: added physical, added elemental or chaos, % physical, % attack speed (a "reduced" line counts against).
+  `dpsOf` is the game's sum, (base + added) x (1 + increased) x 1.2 quality x attacks a second; a roll not known is the middle.
+- `topDps`: the best physical and the best elemental DPS of the type, every choice of ordinary prefixes at perfect rolls plus the best
+  attack speed, on the strongest tier 1 or 2 base. Runeforged, Runemastered and tier 3 bases are not the yardstick.
+- The share of the best becomes points on a straight line (`WDPS`: `floor` 0.1, `top` 24.2), fitted to what the old sum gave a weapon
+  with every damage line at T3, T2, T1 and perfect. So the level did not move: such a weapon on the strongest base is priced as
+  before. Elemental counts at 0.92 of physical and a mix of both at 0.9, as the old sum had them. The base tier factor is off for
+  these weapons (the base is in the DPS). A weapon with no damage line is priced as before.
+- What moved: the same mods on a weak base (131 to 0.5 div on a level 40 maul), one top line with nothing to multiply (lower), and a
+  weapon on a tier 1 base that is not the strongest of its type (a Ruination Maul with every T1 line: 131 to 33 div).
+- The page: `dpsNote` writes the DPS and its share of the best under a weapon's name. `window.gearBase` in `dashboard/live.js` hands
+  `BASE_STATS` to the crafting page (it loads later: `topDps` remembers nothing until it is there).
+- `local/tools/known/test_weapons.py` (about two minutes, real page, not part of a release): six weapon types held to what must be true
+  of any weapon, the level, and the DPS worked out by hand. Run it after a change to `rawWorth`, `WDPS` or `BASE_STATS`.
+- Tested: that test; the known drops (26 of 26); the unit checks; the verify skill's files and crafting checks; five made-up weapons
+  read on the page on a PC and a phone.
+- Not tested: a real weapon copied from the game, a Runeforged or Runemastered weapon (their base figures are far above the plain
+  base's and were not checked against the game), a talisman, a trap, the Windows window.
+- Not done: **`VAL`, `VAL_K` and `WDPS` are still assumptions**: no feed of rare prices exists, so only the player's own sales and
+  listings move the level. Which mod to replace (`markValue`), the wanted lists and the targets still go line by line. Runes, the
+  item's own quality, crit and a crossbow's reload time are not in the DPS. Armour is still a sum of lines, not its defence figures.
 
 ## Gear searches weigh the whole item (28 Dec 2026)
 A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best overall** first, then the old one as **These lines**.
@@ -74,7 +97,7 @@ A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best o
 - Not tested: the search opened on the trade site (it refuses Claude's browsers, so whether it finds good pieces is unknown), the
   Shopping list looked at with the new names, a minion build, Windows.
 - Not done: **the row's gain is still the two-line swap**, and `variant` still picks it; nothing measures a whole other item. A
-  weapon is summed line by line, not read by its DPS. Fractured, desecrated and rune lines of a listed piece do not count in the
+  weapon is summed line by line here, not read by its DPS (the crafting page does: section above). Fractured, desecrated and rune lines of a listed piece do not count in the
   sum. Empty slots (`new`) and resistance fixes keep the plain search. The sum is a straight line through today's build.
 
 ## Defence is more than EHP (28 Dec 2026)
@@ -352,6 +375,7 @@ plan ran; on 104 random items it had called Vendor at once, 17 became a craft or
 - `drops.js` + `test_advice.py` (under a minute, real page): 23 drops with the call each should get. Run it after a change to
   `craft_app.js`, `craft_engine.js` or the crafting data. Prices are fixed in `prices.json`; `--today` uses the current ones. Not part of a
   release: roll weights are refreshed there, and a close call that moved should not stop one.
+- `test_weapons.py`: weapons priced by their DPS (section above).
 - An answer the owner reports as wrong goes in here first, then gets fixed. Broken on purpose in three ways (names ignored, the old 80%,
   weak bases let through): each was caught.
 - All of them are written by hand in the game's format. None is a real copy from the game yet: add real ones as they turn up, without a

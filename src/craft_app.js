@@ -172,6 +172,12 @@ window.craftMount = function (ROOT, API) {
     return (b.tier ? `<span class="pill ${b.tier === 1 ? 'good' : b.low ? 'warn' : ''}"${b.tier > 1 && b.better.length ? ` title="Tier 1 here: ${esc(b.better.slice(0, 3).join(', '))}"` : ''}>${b.low ? 'Low base' : 'Tier ' + b.tier + ' base'}</span>` : '') + (b.slow ? '<span class="pill">Less in demand</span>' : '');
   }
   const baseNow = () => (INFO && INFO.slug && INFO.base && INFO.rarity !== 'unique' ? ENG.baseInfo(INFO.slug, INFO.base.n) : null);
+  /** Under a weapon's name: its DPS as buyers search it, and how close that is to the best its type rolls. This is what its price is read from. */
+  function dpsNote() {
+    const W = STATE && INFO.rarity !== 'unique' ? weaponDps(STATE) : null; if (!W) return '';
+    const n = x => Math.round(x).toLocaleString('en-US'), parts = [W.e < 1 || W.p >= 0.15 * W.e ? `${n(W.p)} physical` : '', W.e >= 1 ? `${n(W.e)} elemental` : ''].filter(Boolean);
+    return `<span class="note it-dps" title="Damage per second from the base and the mods on it, at 20% quality, without runes. The best: perfect mods on the strongest base that drops (${n(W.top.p)} physical${W.top.e ? `, ${n(W.top.e)} elemental` : ''}). The price estimate reads a weapon by this, not by adding up its damage mods.">${parts.join(' + ')} DPS · ${Math.min(100, Math.round(100 * W.share))}% of the best</span>`;
+  }
   function renderItem() {
     const v = $('#item-view');
     ROOT.classList.toggle('no-craft', noCraft());
@@ -183,7 +189,7 @@ window.craftMount = function (ROOT, API) {
     }
     const gd = anyGoal() && ENG.G[STATE.slug].loaded ? GOOD_FOR() : null, sat = x => (gd ? !!x.m && gd.has(x.m.id) : TARGETS.some(t => x.m && t.ids.has(x.m.id)));
     const cap = n => (INFO.rarity === 'magic' ? Math.min(1, n) : n);
-    let h = `<div class="it-head">${ico(INFO.base.n, 'base')}<div><b class="r-${esc(INFO.rarity || 'rare')}">${esc(INFO.name && INFO.rarity !== 'normal' ? INFO.name : INFO.base.n)}</b><span class="note">${INFO.name && INFO.rarity !== 'normal' && INFO.name !== INFO.base.n ? esc(INFO.base.n) + ' · ' : ''}item level ${INFO.ilvl}${INFO.locked ? ' · ' + esc(INFO.locked.toLowerCase()) : ''}</span>${(b => { const h = b && basePills(b); return h ? `<span class="b-pills">${h}</span>` : ''; })(baseNow())}</div></div>`;
+    let h = `<div class="it-head">${ico(INFO.base.n, 'base')}<div><b class="r-${esc(INFO.rarity || 'rare')}">${esc(INFO.name && INFO.rarity !== 'normal' ? INFO.name : INFO.base.n)}</b><span class="note">${INFO.name && INFO.rarity !== 'normal' && INFO.name !== INFO.base.n ? esc(INFO.base.n) + ' · ' : ''}item level ${INFO.ilvl}${INFO.locked ? ' · ' + esc(INFO.locked.toLowerCase()) : ''}</span>${dpsNote()}${(b => { const h = b && basePills(b); return h ? `<span class="b-pills">${h}</span>` : ''; })(baseNow())}</div></div>`;
     // a plain copy that fits more than one set of mods: say so first, with how to get an exact read, before any advice built on a guess
     if (INFO.unsure) h += `<div class="warnbox" role="status"><b>Copy this item with Ctrl+Alt+C for an exact read.</b> A plain copy does not name its mods, and more than one set fits these numbers. Shown: the likeliest (${Math.max(1, Math.round(INFO.unsure.p * 100))}%). It could also have ${INFO.unsure.alt.map(esc).join(', ') || 'one mod fewer'}.</div>`;
     const q = INFO.quality ? 1 + INFO.quality.pct / 100 : 0, rollTxt = x => { const a = x.m._cl ? ENG.rollOf(x.m, x.parts || [x.text], q, INFO.quality && INFO.quality.kind) : null; return a == null ? '' : ` <span class="note${a >= 0.8 ? ' good-t' : ''}" title="How high it rolled in its tier: 0% is the lowest, 100% the highest">${Math.round(100 * a)}%</span>`; };
@@ -710,7 +716,7 @@ window.craftMount = function (ROOT, API) {
     const f = ENG.familyList(st.slug, st.ilvl).find(x => x.fam === m.fam), r = f ? DEM.rank(f, DEM.kind(st.slug)) : Infinity;
     const tier = m.also && Object.keys(m.also).length ? Math.min(...Object.values(m.also)) : m.tier;   // an essence's or desecrated mod counts as the ordinary tier it is as good as
     const want = f && r < Infinity ? DEM.want(f, DEM.kind(st.slug)) : 0, roll = VAL_TIER[tier] || 0;
-    const k = (VAL_K[DEM.kind(st.slug)] || 5.3) * want, out = { k, t: tier, v: k * roll, up: roll ? k * ((tier > 1 ? VAL_TIER[tier - 1] : 1.18) - roll) : 0, down: roll ? k * (roll - (VAL_TIER[tier + 1] || 0)) : 0, rare: 3.5, style: styleTxt(String(m.txt)), ms: /movement speed/i.test(String(m.txt)) }; VAL_M.m.set(m.id, out); return out;
+    const k = (VAL_K[DEM.kind(st.slug)] || 5.3) * want, out = { k, t: tier, v: k * roll, up: roll ? k * ((tier > 1 ? VAL_TIER[tier - 1] : 1.18) - roll) : 0, down: roll ? k * (roll - (VAL_TIER[tier + 1] || 0)) : 0, rare: 3.5, style: styleTxt(String(m.txt)), ms: /movement speed/i.test(String(m.txt)), dmg: dmgOf(m.txt) }; VAL_M.m.set(m.id, out); return out;
   }
   /** A roll moves a mod up to halfway to the next tier: a perfect T2 is nearly a low T1, a low T2 nearly a high T3. Not known (a mod still to come): the middle. */
   const rolled = (v, at) => (at == null || !v.v ? v.v : at >= 0.5 ? v.v + v.up * (at - 0.5) : v.v - v.down * (0.5 - at));
@@ -718,17 +724,71 @@ window.craftMount = function (ROOT, API) {
   const OWN_TIER = [0, 1, 0.82, 0.66, 0.52, 0.42, 0.33, 0.25, 0.18, 0.12], mineOn = () => S.use === 'me';
   /** What a mod is worth when the engine picks which one to replace: x is given for a mod on the item, whose roll is known. */
   function markValue(st, m, x) { if (!DEM || !m || m.fam === '__unknown' || /^__/.test(m.fam)) return 0; const v = modValue(st, m); return mineOn() ? v.k * (OWN_TIER[v.t] || 0.08) : x ? Math.max(0, rolled(v, x.at)) : v.v; }
+  // ---------- a weapon is priced by its damage ----------
+  // Buyers search weapons by physical or elemental DPS, not by lines: 170% increased Physical Damage on a slow, weak base is worth little,
+  // and three middling damage lines that multiply can beat one perfect line. So on a martial weapon the lines that change its own damage
+  // (added and increased physical, added elemental, attack speed) are not added up as points: the weapon's DPS is worked out as the game
+  // does, at 20% quality (buyers add it), and set against the best DPS this weapon type can roll on its best base. Crit, skill levels and
+  // the rest still count as lines. WDPS keeps the level where the sum of lines had it for a weapon with every damage line (T3, T2, T1
+  // and perfect rolls on the best base came to 14.5, 18, 22 and 24.2 points: a straight line in the share of the best DPS), so only what
+  // the sum got wrong moves. `floor` is about what a bare base has. The level itself is still an assumption, like VAL.
+  const WDPS = { floor: 0.1, top: 24.2, q: 1.2, ele: 0.92, mix: 0.9 };   // ele: an elemental weapon against a physical one as close to its best, as the sum of lines had it. mix: both together, which fewer builds can use
+  const RUNED = /^(Runeforged|Runemastered) /;   // left out of the best a type can roll, as they are left out of the bases to buy
+  const baseDmg = n => { const f = typeof window !== 'undefined' && window.gearBase, B = f ? f(String(n || '')) || f(String(n || '').replace(RUNED, '')) : null; return B && B.length === 5 && B[3] > 0 ? B : null; };
+  /** What a mod's lines do to a weapon's own damage: [[kind, low, high]] with kind p (added physical, average), e (added elemental or chaos), i (% physical), s (% attack speed); null when nothing. */
+  function dmgOf(txt) {
+    const out = [];
+    for (const l of String(txt || '').split(/;|\n/)) {
+      const t = l.trim(), n = []; t.replace(/\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?)/g, (_, a, b, c) => { n.push(c != null ? [+c, +c] : [+a, +b]); return ''; });
+      const add = /^Adds .+ to .+ (Physical|Fire|Cold|Lightning|Chaos) Damage$/i.exec(t);
+      if (add && n.length === 2) out.push([/phys/i.test(add[1]) ? 'p' : 'e', (n[0][0] + n[1][0]) / 2, (n[0][1] + n[1][1]) / 2]);
+      else if (n.length === 1 && /% (increased|reduced) Physical Damage$/i.test(t)) { const g = /reduced/i.test(t) ? -1 : 1; out.push(['i', g * n[0][0], g * n[0][1]]); }
+      else if (n.length === 1 && /% (increased|reduced) Attack Speed$/i.test(t)) { const g = /reduced/i.test(t) ? -1 : 1; out.push(['s', g * n[0][0], g * n[0][1]]); }
+    }
+    return out.length ? out : null;
+  }
+  /** { p, e } DPS of a base with these [dmg, roll] lines on it. A roll that is not known counts as the middle. */
+  function dpsOf(B, lines) {
+    const t = { p: 0, e: 0, i: 0, s: 0 }; for (const [d, at] of lines) for (const [k, lo, hi] of d) t[k] += lo + (hi - lo) * (at == null ? 0.5 : at);
+    const aps = 1000 / B[3] * Math.max(0.1, 1 + t.s / 100);
+    return { p: ((B[0] + B[1]) / 2 + t.p) * Math.max(0, 1 + t.i / 100) * WDPS.q * aps, e: t.e * aps };
+  }
+  /** The best physical and the best elemental DPS this weapon type can roll: every choice of ordinary prefixes, perfect, on its best tier 1 or 2 base, with the best attack speed. */
+  const WTOP = new Map();
+  function topDps(st) {
+    if (typeof window === 'undefined' || !window.gearBase) return null;   // live.js loads after this file: nothing is remembered until it has
+    const had = WTOP.get(st.slug); if (had !== undefined) return had;
+    const g = ENG.G[st.slug], Bs = [...g.bases.values()].filter(b => !(b.tags || []).includes('not_for_sale') && !RUNED.test(b.n) && ENG.baseInfo(st.slug, b.n).tier !== 3).map(b => baseDmg(b.n)).filter(Boolean);   // tier 1 and 2: the bases that drop and that buyers want (a level 90 one-off is not the yardstick)
+    const F = ENG.familyList(st.slug, 82).filter(f => !f.desecOnly && f.tiers[0] && !f.tiers[0].desec && f.tiers[0].w > 0).map(f => ({ f, d: dmgOf(f.tiers[0].txt) })).filter(x => x.d);
+    const pre = F.filter(x => x.f.side === 'prefix'), suf = F.filter(x => x.f.side !== 'prefix' && x.d.some(y => y[0] === 's')).sort((a, b) => b.d[0][2] - a.d[0][2]).slice(0, 1);
+    const mp = Math.max(1, ...[...g.bases.values()].map(b => b.mp || 0)), top = { p: 0, e: 0 };
+    const go = (i, pick) => {
+      if (pick.length === mp || i === pre.length) { for (const B of Bs) { const r = dpsOf(B, pick.concat(suf).map(x => [x.d, 1])); top.p = Math.max(top.p, r.p); top.e = Math.max(top.e, r.e); } return; }
+      go(i + 1, pick); if (!pick.some(x => [...x.f.groups].some(y => pre[i].f.groups.has(y)))) go(i + 1, pick.concat(pre[i]));
+    };
+    if (Bs.length && pre.length) go(0, []);
+    const out = top.p > 0 ? top : null; WTOP.set(st.slug, out); return out;
+  }
+  /** A martial weapon's damage: { p, e, top, r (how close to the best of its type, 0 to 1), pts, mods (the lines that are in it) }; null for anything else. */
+  function weaponDps(st) {
+    if (!st || !DEM || DEM.kind(st.slug) !== 'attack' || !st.base) return null; const B = baseDmg(st.base.n), top = B && topDps(st); if (!top) return null;
+    const mods = new Set(), lines = [];
+    for (const x of st.mods) { if (!x.m || ENG.isUnrevealed(x) || x.m.fam === '__unknown') continue; const d = modValue(st, x.m).dmg; if (d) { mods.add(x); lines.push([d, x.at]); } }
+    const d = dpsOf(B, lines), r = Math.min(1.05, Math.max(d.p / top.p, top.e ? WDPS.ele * d.e / top.e : 0, WDPS.mix * (d.p + WDPS.ele * d.e) / Math.max(top.p, top.e)));   // shopped for as physical, as elemental, or as both together
+    return { p: d.p, e: d.e, top, r, share: Math.max(d.p / top.p, top.e ? d.e / top.e : 0, (d.p + d.e) / Math.max(top.p, top.e)), mods, pts: mods.size ? WDPS.top * Math.max(0, r - WDPS.floor) / (1 - WDPS.floor) : 0 };
+  }
   /** Divines, before the player's own prices correct it. */
   function rawWorth(st) {
     if (!st || st.rarity !== 'rare' || !DEM || !ENG.G[st.slug] || !ENG.G[st.slug].loaded) return 0;
-    const by = { '': 0, spell: 0, attack: 0 }, cnt = { '': 0, spell: 0, attack: 0 }; let ms = false;
+    const by = { '': 0, spell: 0, attack: 0 }, cnt = { '': 0, spell: 0, attack: 0 }, W0 = weaponDps(st), W = W0 && W0.mods.size ? W0 : null; let ms = false;   // no damage line on it: judged as before
+    if (W && W.pts > 0) { by.attack += W.pts; cnt.attack += W.mods.size; }
     for (const x of st.mods) {
-      if (!x.m || ENG.isUnrevealed(x) || x.m.fam === '__unknown') continue; const v = modValue(st, x.m); ms = ms || v.ms;
+      if (!x.m || ENG.isUnrevealed(x) || x.m.fam === '__unknown' || (W && W.mods.has(x))) continue; const v = modValue(st, x.m); ms = ms || v.ms;
       const y = x.m.p === 'blood' && bloodPicks().includes(x.m.id) ? v.rare * 0.8 : rolled(v, x.at); if (y > 0) { by[v.style] += y; cnt[v.style]++; }
     }
     const s = by.spell > by.attack ? 'spell' : 'attack', n = cnt[''] + cnt[s]; if (!n) return 0;   // nobody shops for attack and spell mods together
     const b = ENG.baseInfo(st.slug, st.base.n), [mp, mx] = ENG.maxSlots(st, 'rare'), open = Math.max(0, mp + mx - st.mods.length);
-    return Math.min(VAL.cap, Math.exp(VAL.a + VAL.b * (by[''] + by[s])) * (n < 2 ? 0.2 : 1) * (/^Boots/.test(st.slug) && !ms ? 0.35 : 1) * (st.lvl4 ? VAL.four : 1) * (st.sealed ? VAL.sealed : 1 + 0.06 * open) * (b && b.k ? b.k * (b.low ? 0.6 : 1) : 1));
+    return Math.min(VAL.cap, Math.exp(VAL.a + VAL.b * (by[''] + by[s])) * (n < 2 ? 0.2 : 1) * (/^Boots/.test(st.slug) && !ms ? 0.35 : 1) * (st.lvl4 ? VAL.four : 1) * (st.sealed ? VAL.sealed : 1 + 0.06 * open) * (W ? 1 : b && b.k ? b.k * (b.low ? 0.6 : 1) : 1));   // W: the base is already in the weapon's DPS
   }
   /** A made-up item that carries exactly these targets, to price a finished craft or a remembered price. */
   function asItem(slug, list, base, ilvl) {
