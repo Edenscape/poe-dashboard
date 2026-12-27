@@ -95,7 +95,7 @@ def head_start():   # ahead.py may still be measuring the same what-ifs and live
         except OSError: return
         time.sleep(1)
 # ---- how long is left, for the dashboard: each job's own count where it has one, else its last run's time
-LAST = read(os.path.join(D, 'jobs.json')) or {}; USUAL = {'whatif': 160, 'live': 70, 'stack': 110, 'nodes': 100, 'whatif@warm': 55, 'live@warm': 10}; went = {}; ticking = [1]
+LAST = read(os.path.join(D, 'jobs.json')) or {}; USUAL = {'whatif': 95, 'live': 70, 'stack': 110, 'nodes': 100, 'whatif@warm': 55, 'live@warm': 10}; went = {}; ticking = [1]
 try: WARM = os.path.exists(os.path.join(D, 'behind')) or time.time() - os.path.getmtime(os.path.join(D, 'behind.log')) < 7200   # ahead.py's head start: only the plan's own part is left
 except OSError: WARM = False
 def key(j): return j + '@warm' if WARM and j in ('whatif', 'live') else j

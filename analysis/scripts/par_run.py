@@ -34,7 +34,7 @@ def is_poe2(c):
 if __name__ == '__main__':
     N, LIM, pre, group, script = int(sys.argv[1]), float(sys.argv[2]), sys.argv[3], sys.argv[4], sys.argv[5]; args = sys.argv[5:]
     T0 = time.time(); real = subprocess.run; tmp = tempfile.gettempdir(); D = []; S = []
-    env = dict(os.environ, POE2BRAIN_NO_UPDATE_CHECK='1', POE2BRAIN_NO_AUTO_UPDATE='1')
+    env = dict(os.environ, POE2BRAIN_NO_UPDATE_CHECK='1', POE2BRAIN_NO_AUTO_UPDATE='1', POE2_WHOLE_ONLY='1')
     kw = {'creationflags': 0x08000000} if os.name == 'nt' else {}
     for w in range(N):
         s = os.path.join(tmp, 'par-%d-%d' % (os.getpid(), w) + ('.tcp.json' if os.name == 'nt' else '.sock')); S.append(s)
@@ -80,11 +80,11 @@ if __name__ == '__main__':
             if key not in C:
                 mk = mkey(key); v = memo.get(mk) if mk else None
                 if v is not None: C[key] = (v, 0)
-            if key not in C: miss[key] = 1; return subprocess.CompletedProcess(cmd, 1, '', '')
+            if key not in C: miss[key] = 1; return subprocess.CompletedProcess(cmd, 75, '', '')   # 75: not measured yet (whatif.py waits with what depends on it)
             return subprocess.CompletedProcess(cmd, C[key][1], C[key][0], '')
         subprocess.run = fake
         sys.path.insert(0, os.path.dirname(os.path.abspath(script)))
-        for ps in range(12):
+        for ps in range(24):
             miss.clear(); sys.argv = list(args)
             with contextlib.redirect_stdout(io.StringIO()) as so:
                 try: runpy.run_path(script, run_name='__main__'); e = None
@@ -101,7 +101,7 @@ if __name__ == '__main__':
             bad = [k for k in m if C[k][1]]
             print('   %.2fs a call, failed %d' % ((time.time() - t) / len(m), len(bad)), flush=True)
         else:
-            print('NOT COMPLETE after 12 passes', flush=True); sys.exit(4)
+            print('NOT COMPLETE after 24 passes', flush=True); sys.exit(4)
     finally:
         for p in P: p.terminate()
         for d in D: d.terminate()

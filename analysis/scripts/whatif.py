@@ -22,7 +22,10 @@ The page works out live figures from this file as soon as a toggle is pressed (2
                moves something it is kept as a toggle with the base numbers, and its pair with the other option carries the effect.
   pairs        [i, j, dps, ehp, phys]: how far two toggles together land from their product (1 = no interaction), left out within 0.2%
   presets      `set` is the change on top of the analysed config, never a whole config
-Every run is about 60 ms, so the pairs cost well under a minute.
+Most questions have a known answer, so they are asked several at a time (27 Dec 2026, half as many runs):
+  - settings that rarely do anything (not in USUAL) go eight at a time. A group that lands exactly on the base has nothing in it; any other
+    is halved until the one that moves something is found
+  - pairs that are unlikely to interact go in groups too: all of them at once has to land on the product of their parts, or each pair is asked alone
 """
 import argparse, base64, json, re, subprocess, sys, html, zlib
 import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
@@ -86,8 +89,11 @@ def cfgargs(cfg):
         if v is None: continue
         out += ['--config', '%s=%s' % (k, ('true' if v else 'false') if isinstance(v, bool) else v)]
     return out
+waiting = False   # par_run.py answers a question it has not measured yet with 75: this pass is only collecting questions
 def run(extra):
+    global waiting
     r = subprocess.run([POE2, 'pob', 'what-if', '--slot', A.slot, '--json', '--full'] + extra, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=280)
+    if r.returncode == 75: waiting = True; return None
     try: d = json.loads(r.stdout)
     except Exception: return None
     s = d.get('after_stats') or {}
@@ -126,8 +132,44 @@ def more(o, done):  # a number option that moves something: more values, so the 
     pts = [round(cur * f) for f in (.05, .1, .15, .2, .25, .4, .6, .75, .9, 1.5, 2)] if isinstance(cur, (int, float)) and cur else [2, 3, 5, 20, 50, 100]
     return [p for p in dict.fromkeys(pts) if p not in done and p != cur]
 
+USUAL = set('''EHPUnluckyWorstOf ailmentMode bannerPlanted buffAdrenaline buffArcaneSurge buffChaoticMight buffOnslaught buffUnholyMight conditionBeenHitRecently
+conditionBeenSavageHitRecently conditionBlinded conditionChilled conditionChilledEffect conditionCritRecently conditionEnemyArmourBroken
+conditionEnemyBlinded conditionEnemyColdExposure conditionEnemyCoveredInAsh conditionEnemyCoveredInFrost conditionEnemyCriticalWeakness
+conditionEnemyCrushed conditionEnemyDebilitated conditionEnemyFireExposure conditionEnemyIntimidated conditionEnemyLightningExposure
+conditionEnemyMaimed conditionEnemyOnProfaneGround conditionEnemyOnShockedGround conditionEnemyPinned conditionEnemyShocked conditionEnemyUnnerved
+conditionFrozen conditionFullLife conditionHaveArborix conditionHaveAugyre conditionHaveVulconus conditionHitByColdDamageRecently
+conditionHitByFireDamageRecently conditionHitByLightningDamageRecently conditionHitBySpellDamageRecently conditionInfusionConsumedRecently
+conditionKilledRecently conditionLowEnergyShield conditionLowLife conditionMinionsDiedRecently conditionMoving conditionNoLifeFlaskUsesLeft
+conditionOnChilledGround conditionSelfChill conditionShocked conditionStunnedRecently conditionTakenFireDamageFromEnemyHitRecently
+conditionUsedManaFlaskInPast8Sec conditionUsingManaFlask deliriousPercentage embraceMadnessActive enemyDamageType enemyDistance enemyIsBoss enemyLevel
+enemyPhysicalReduction guardAmount minionBuffOnslaught minionbuffChaoticMight minionbuffUnholyMight multiplierArmourBreak multiplierBeenHitRecently
+multiplierFaerieFireStackCount multiplierIgniteOnEnemy multiplierKilledRecently multiplierRage multiplierTailwind multiplierWarcryPower
+overrideBuffBlinded overrideFrenzyCharges parryActive repeatMode resistancePenalty risingTempestCold risingTempestFire risingTempestLightning
+scavengedPlatingStacks useFrenzyCharges warcryMode whirlwindBuffLightning'''.split())
+quiet, held = set(), set()   # (option, value): nothing in it, and still in a group that is being measured
+def group(L):
+    if len(L) < 2: return
+    r = run(cfgargs({v: x for v, x in L}))
+    if waiting and r is None: held.update((v, str(x)) for v, x in L); return
+    if r and all(abs((r[k] or 0) - (base[k] or 0)) <= 1e-6 * abs(base[k] or 1) for k in base): quiet.update((v, str(x)) for v, x in L); return
+    group(L[:len(L) // 2]); group(L[len(L) // 2:])
+def sift():
+    G = []
+    for o in opts:
+        if o['var'].startswith('quest') or o['var'] in USUAL: continue
+        for k, x in enumerate(tries(o)):
+            while len(G) <= k: G.append([])
+            G[k].append((o['var'], x))   # one list for each try, so a group never holds an option twice
+    for L in G:
+        for i in range(0, len(L), 8):
+            w_ = waiting; globals()['waiting'] = False; group(L[i:i + 8]); globals()['waiting'] = w_ or waiting
+sift()
+
+exact = {}   # toggle -> its numbers before rounding, for the pairs
 def measure(o, val, always=False):
     out['tested'] += 1
+    if (o['var'], str(val)) in held: return None
+    if (o['var'], str(val)) in quiet and not always: return False
     r = run(cfgargs({o['var']: val}))
     if not r: return None
     dp = (r['dps'] / base['dps'] - 1) * 100 if base['dps'] else 0
@@ -136,6 +178,7 @@ def measure(o, val, always=False):
     if not moved and not always: return False
     lab = o['label'].rstrip(':?')
     vtxt = ('on' if val else 'off') if isinstance(val, bool) else str(val)
+    exact[len(out['toggles'])] = r
     out['toggles'].append({'var': o['var'], 'value': val, 'label': lab + ': ' + vtxt, 'dps': round(r['dps']), 'ehp': round(r['ehp']), 'phys_max_hit': r['phys'],
                            'gains': {} if always else gains({o['var']: val}, r)})  # in-between values use the nearest value's gains
     return True
@@ -150,6 +193,7 @@ def dormant(o, vals):
             for v in vals:
                 r = run(cfgargs({par: True, o['var']: v})) if q else None
                 if r and any(abs(r[k] / q[k] - 1) * 100 >= A.min_pct for k in ('dps', 'ehp') if q[k]):
+                    exact[len(out['toggles'])] = base
                     out['toggles'].append({'var': o['var'], 'value': v, 'label': o['label'].rstrip(':?') + ': ' + (('on' if v else 'off') if isinstance(v, bool) else str(v)),
                                            'dps': round(base['dps']), 'ehp': round(base['ehp']), 'phys_max_hit': base['phys'], 'gains': {}}); kept = True
     return kept
@@ -218,18 +262,57 @@ for name, node, rew in QUESTS:  # a cleared quest choice goes back to what the c
         s = re.search(r' string="([^"]*)"', m); out['unset']['quest' + name] = html.unescape(s.group(1)) if s else 'None'
 
 # two toggles at once: how far each pair lands from the product of its parts. Number options pair at their first value only.
-if not A.no_pairs:
+def bundles(pick, T):
+    """[toggles measured together to clear every pair between them], chosen so that the runs expected are fewest"""
+    ks = ('dps', 'ehp', 'phys'); rt = {i: [(exact[i][k] or 0) / base[k] if base[k] else 1 for k in ks] for i in pick}
+    kind = {i: ''.join(l for l, v in zip('DEP', rt[i]) if abs(v - 1) > 1e-6) for i in pick}
+    free = [i for i in pick if min(rt[i][:2]) > .05 and base['dps'] and base['ehp']]   # one that takes everything away would hide what the others do
+    odds = {'D/D': .18, 'D/DEP': .1, 'D/DE': .3, 'DEP/EP': .3, 'E/EP': .3}   # how often two of these kinds interact, over five builds
+    def p(i, j):
+        a, b = sorted((kind[i], kind[j])); return .01 if not set(a) & set(b) else odds.get(a + '/' + b, .5)
+    ok = lambda i, j: T[i]['var'] != T[j]['var']
+    todo = {(i, j) for n, i in enumerate(free) for j in free[n + 1:] if ok(i, j) and p(i, j) < .5}; done, G = set(), []
+    for a in sorted(todo, key=lambda q: (p(*q), q)):
+        if a in done: continue
+        g = list(a); q = 1 - p(*a); n = 1; cost = 1   # a pair alone costs one run
+        while len(g) < 8:
+            best = None
+            for c in free:
+                if c in g or not all(ok(c, i) for i in g): continue
+                P = [(min(c, i), max(c, i)) for i in g]; new = [x for x in P if x in todo and x not in done]
+                if not new or any(p(*x) >= .5 for x in P): continue
+                q2 = q
+                for x in P: q2 *= 1 - p(*x)
+                n2 = n + len(new); k = (1 + (1 - q2) * n2) / n2
+                if best is None or k < best[0]: best = (k, c, q2, n2, new)
+            if not best or best[0] >= cost - 1e-9: break
+            cost, c, q, n = best[0], best[1], best[2], best[3]; g.append(c)
+        if len(g) > 2: G.append(sorted(g)); done |= {(i, j) for i in g for j in g if i < j}
+    return G
+if not A.no_pairs and not waiting:   # with single toggles still to come the groups would not be the same next time
     T = out['toggles']; seen = set(); pick = []
     for i, t in enumerate(T):
         num = not isinstance(t['value'], (bool, str))
         if t.get('quest') or num and t['var'] in seen: continue
         seen.add(t['var']); pick.append(i)
     out['pairs'] = []; npairs = 0
-    rr = lambda x, b: x / b if b else 1
+    rr = lambda x, b: x / b if b else 1; clear, later = set(), set()
+    for g in bundles(pick, T):
+        P = {(i, j) for i in g for j in g if i < j}; waiting = False; r = run(cfgargs({T[i]['var']: T[i]['value'] for i in g}))
+        if r is None and waiting: later |= P; continue
+        if r:
+            off = 0
+            for k in ('dps', 'ehp', 'phys'):
+                m = 1
+                for i in g: m *= rr(exact[i][k] or 0, base[k] or 0)
+                off = max(off, abs(rr(r[k] or 0, base[k] or 0) / m - 1) if m else 1)
+            if off <= .0005: clear |= P
     for a_, i in enumerate(pick):
         for j in pick[a_ + 1:]:
             if T[i]['var'] == T[j]['var']: continue
-            r = run(cfgargs({T[i]['var']: T[i]['value'], T[j]['var']: T[j]['value']})); npairs += 1
+            npairs += 1
+            if (i, j) in clear or (i, j) in later: continue
+            r = run(cfgargs({T[i]['var']: T[i]['value'], T[j]['var']: T[j]['value']}))
             if not r: continue
             x = []
             for k, bk in (('dps', 'dps'), ('ehp', 'ehp'), ('phys', 'phys_max_hit')):

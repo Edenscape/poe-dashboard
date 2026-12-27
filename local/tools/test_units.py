@@ -33,6 +33,24 @@ for hx_, say_ in ((HX, 'none yet'), (HX.replace('</Spec>', '<Overrides/></Spec>'
 hx2_ = treepath.mark('<Tree activeSpec="2"><Spec classId="1" nodes="2"/><Spec classId="1" nodes="3"/></Tree>', treepath.Tree(HA), at_)[0]
 must('<Spec classId="1" nodes="2"/>' in hx2_ and 'nodes="3,10,11,9"' in hx2_, 'marks go on the tree in use when a code holds several')
 
+# ---- whatif.py asks several settings at once: what does something is still found, and so is a pair that interacts
+with tempfile.TemporaryDirectory() as wd_:
+    w_ = lambda n, t: (open(os.path.join(wd_, n), 'w', encoding='utf-8').write(t), os.path.join(wd_, n))[1]
+    eng_ = w_('poe2', '''import sys, json
+c = [v.split('=')[0] for k, v in zip(sys.argv, sys.argv[1:]) if k == '--config']; d, e = 1000., 5000.
+open(__file__ + '.n', 'a').write('.')
+for k, a, b in (('rare3', 1.5, 1), ('conditionEnemyShocked', 1.2, 1), ('buffOnslaught', 1.1, 1), ('conditionFullLife', 1, 1.3), ('conditionLowLife', 1, .5), ('conditionMoving', 1.05, 1)): d, e = (d * a, e * b) if k in c else (d, e)
+if 'conditionEnemyShocked' in c and 'conditionFullLife' in c: d *= 1.25
+if 'buffOnslaught' in c and 'conditionMoving' in c: d *= 1.1
+print(json.dumps({'after_stats': {'effective_dps': d, 'total_ehp': e, 'phys_max_hit': e / 2}}))''')
+    names_ = ['conditionEnemyShocked', 'buffOnslaught', 'conditionFullLife', 'conditionLowLife', 'conditionMoving'] + ['rare%d' % i for i in range(20)]
+    co_ = w_('o.json', json.dumps({'rows': [{'var': v, 'label': v, 'type': 'check'} for v in names_]})); bx_ = w_('b.xml', '<PathOfBuilding2><Config><ConfigSet id="1"></ConfigSet></Config></PathOfBuilding2>')
+    src_ = open(os.path.join(S, 'whatif.py'), encoding='utf-8').read().replace("[POE2, 'pob'", "[sys.executable, POE2, 'pob'"); ws_ = w_('whatif.py', src_)
+    r_ = subprocess.run([sys.executable, ws_, '--poe2', eng_, '--slot', 'x', '--build', bx_, '--configopts', co_, '--out', os.path.join(wd_, 'out.json')], capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=S))
+    o_ = json.load(open(os.path.join(wd_, 'out.json'), encoding='utf-8')) if not r_.returncode else {}; T_ = o_.get('toggles') or []
+    must({t['var'] for t in T_ if not t.get('quest')} == {'rare3', 'conditionEnemyShocked', 'buffOnslaught', 'conditionFullLife', 'conditionLowLife', 'conditionMoving'} and len(o_['flat']) == 19, 'a setting that does something is found inside a group of ones that do nothing')
+    must({tuple(sorted((T_[p[0]]['var'], T_[p[1]]['var']))): p[2] for p in o_.get('pairs') or []} == {('conditionEnemyShocked', 'conditionFullLife'): 1.25, ('buffOnslaught', 'conditionMoving'): 1.1}, 'two settings that interact are found when pairs are measured in groups')
+
 # ---- Exposure that does not run out on a Shocked boss (Aspect of the Sisters): counted only when the hits keep it Shocked and something applies Exposure
 LF = fn('ahead.py', 'lasting'); ex_ = lambda **k: dict({'var': 'conditionEnemyFireExposure', 'state': 'sometimes', 'by': ['Exposing Cry'], 'lasting': 'Aspect of the Sisters'}, **k); on_ = {'state': 'on'}
 a_, b_, c_, d_ = ex_(), ex_(off_by_player=True), ex_(state='mapping'), {'var': 'conditionEnemyColdExposure', 'state': 'sometimes', 'by': ['Expose']}
