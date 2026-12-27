@@ -912,7 +912,7 @@
     /** Which lines a catalyst's quality raises. */
     const QUAL = { life: /life/, mana: /mana/, defence: /armour|evasion|energy shield/, attribute: /strength|dexterity|intelligence|attribute/, attack: /attack|accuracy/, caster: /spell|cast/, speed: /speed/, minion: /minion/, fire: /fire/, cold: /cold/, lightning: /lightning/, physical: /physical/, chaos: /chaos/ };
     /** lines: [{key, vals, fr, de, cr, clean}] in item order. Returns {mods: [{m, parts: [{j, text, own}]}], left: [line index], off: [{j, m}], p, alt}. */
-    function solveLines(slug, base, ilvl, rarity, lines, taken, quality) {
+    function solveLines(slug, base, ilvl, rarity, lines, taken, quality, named) {
       const ci = clausesFor(slug), tags = new Set(base.tags.concat('default')), W = { [PREFIX]: 0, [SUFFIX]: 0 }, q = quality ? 1 + quality.pct / 100 : 0;
       for (const m of G[slug].pools.normal) if (m.lvl <= ilvl && m.w > 0 && tagEligible(m, tags)) W[m.side] += m.w;
       const cap = { [PREFIX]: rarity === 'magic' ? 1 : base.mp, [SUFFIX]: rarity === 'magic' ? 1 : base.ms };
@@ -920,6 +920,7 @@
       const prior = (m, ln) => {
         let v = lpOf.get(m);
         if (v == null) { v = m.p === 'normal' ? (m.w > 0 && tagEligible(m, tags) ? Math.log(m.w / (W[m.side] || 1)) : -10) : m.p === 'desecrated' ? -4 : -10; if (m.lvl > ilvl) v -= 12; lpOf.set(m, v); }
+        if (named) v += named[m.side] && named[m.side].has(m) ? 14 : -14;   // a magic item's name says which prefix and suffix it has
         if (m.p === 'desecrated') return ln.de ? v : v - 8;
         return (ln.de ? v - 8 : v) + (ln.cr && m.p !== 'normal' ? 7 : 0);
       };
@@ -1112,7 +1113,14 @@
       }
       if (flat.length) {
         const taken = { [PREFIX]: 0, [SUFFIX]: 0 }; for (const x of info.mods) if (x.side) taken[x.side]++;
-        const sol = solveLines(info.slug, info.base, info.ilvl, info.rarity, flat, taken, quality), got = [];
+        // A magic item is named after its mods ("Mercenary's Greatsword of Light"), even in a plain copy: those names settle which mods it has.
+        let named = null;
+        if (info.rarity === 'magic') {
+          const h = header.find(x => x !== info.base.n && x.includes(info.base.n)), by = namesFor(info.slug);
+          if (h) { const at = h.indexOf(info.base.n), pre = h.slice(0, at).trim(), post = h.slice(at + info.base.n.length).trim(), P = (by.get(pre) || []).filter(m => m.side === PREFIX), S = (by.get(post) || []).filter(m => m.side === SUFFIX);
+            if ((!pre || P.length) && (!post || S.length) && (pre || post)) named = { [PREFIX]: new Set(P), [SUFFIX]: new Set(S) }; }   // a name the data does not know: read by the numbers as before
+        }
+        const sol = solveLines(info.slug, info.base, info.ilvl, info.rarity, flat, taken, quality, named), got = [];
         for (const o of sol.off) warnings.push(`"${flat[o.j].clean}" is outside the known roll range; matched to ${o.m.txt.split(/\n|;/)[0]} (tier ${o.m.tier}).`);
         for (const j of sol.left) unparsed.push(flat[j].clean);
         const ess = m => m.p === 'essence' || m.p === 'perfect_essence' || (G[info.slug].byId.get(m.id) || []).some(y => y.p === 'essence' || y.p === 'perfect_essence');

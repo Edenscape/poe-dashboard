@@ -7,7 +7,7 @@ Last updated: 27 Dec 2026, with the commit after a61cbda (How to play it).
 ## Released
 - Latest version tag: **2026.12.27.1**.
 - **2026.12.27.2 is prepared but not tagged.** `local/version.json` and its notes are ready. It has the missing-states fixes,
-  loot filter, Breakpoints, mods read by name and How to play it. The notes leave out top players' passives read on demand.
+  loot filter, Breakpoints, mods read by name, How to play it and the plain-copy notice. The notes leave out top players' passives read on demand.
 - The live dashboard has the same page files as `main` (compared file by file, 27 Dec 2026), and the stored analysis guide.
 
 ## In progress
@@ -33,6 +33,13 @@ Done from the same list: loot filter, Breakpoints, uptime and rotation. Dropped:
 - A character shows the panel after its next analysis. Nothing was written into saved characters.
 - Tested: unit cases, the four test builds by hand, one full run of the app's analysis on the sample build, the panel on a PC
   and a phone in Simple and Details. Not tested: a bow build, a build with a curse or a mark, a totem build, the Windows window.
+
+## Reading items (27 Dec 2026)
+- A detailed copy (Ctrl+Alt+C) is read by each mod's name; a real one with two hybrids, fractured and crafted mods read right.
+- A plain copy cannot always tell a hybrid from single mods. When more than one set fits, the card and the drop verdict say to
+  copy with Ctrl+Alt+C. A magic item's name settles its mods (tested on generated items only, not a real magic copy).
+- The live dashboard's crafting data has no mod names yet, so by-name reading only works in the Windows app from the next release.
+- Not tested: the drop verdict's wording through "Watch items I copy" in the real app.
 
 ## Undecided
 - A Path of Exile 1 version: the same dashboard or a separate one.

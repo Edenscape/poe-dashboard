@@ -184,6 +184,8 @@ window.craftMount = function (ROOT, API) {
     const gd = anyGoal() && ENG.G[STATE.slug].loaded ? GOOD_FOR() : null, sat = x => (gd ? !!x.m && gd.has(x.m.id) : TARGETS.some(t => x.m && t.ids.has(x.m.id)));
     const cap = n => (INFO.rarity === 'magic' ? Math.min(1, n) : n);
     let h = `<div class="it-head">${ico(INFO.base.n, 'base')}<div><b class="r-${esc(INFO.rarity || 'rare')}">${esc(INFO.name && INFO.rarity !== 'normal' ? INFO.name : INFO.base.n)}</b><span class="note">${INFO.name && INFO.rarity !== 'normal' && INFO.name !== INFO.base.n ? esc(INFO.base.n) + ' · ' : ''}item level ${INFO.ilvl}${INFO.locked ? ' · ' + esc(INFO.locked.toLowerCase()) : ''}</span>${(b => { const h = b && basePills(b); return h ? `<span class="b-pills">${h}</span>` : ''; })(baseNow())}</div></div>`;
+    // a plain copy that fits more than one set of mods: say so first, with how to get an exact read, before any advice built on a guess
+    if (INFO.unsure) h += `<div class="warnbox" role="status"><b>Copy this item with Ctrl+Alt+C for an exact read.</b> A plain copy does not name its mods, and more than one set fits these numbers. Shown: the likeliest (${Math.max(1, Math.round(INFO.unsure.p * 100))}%). It could also have ${INFO.unsure.alt.map(esc).join(', ') || 'one mod fewer'}.</div>`;
     const q = INFO.quality ? 1 + INFO.quality.pct / 100 : 0, rollTxt = x => { const a = x.m._cl ? ENG.rollOf(x.m, x.parts || [x.text], q, INFO.quality && INFO.quality.kind) : null; return a == null ? '' : ` <span class="note${a >= 0.8 ? ' good-t' : ''}" title="How high it rolled in its tier: 0% is the lowest, 100% the highest">${Math.round(100 * a)}%</span>`; };
     const line = x => !x.m ? `<tr><td>${esc(x.text)}</td><td>?</td><td><span class="pill warn">unrevealed</span></td></tr>`
       : x.unk ? `<tr><td>${modLabel(x)}</td><td>?</td><td><span class="pill">not known</span></td></tr>`
@@ -200,7 +202,6 @@ window.craftMount = function (ROOT, API) {
         h += head(cls, t, `<span class="pips" role="img" aria-label="${L.length} of ${max} used">${Array.from({ length: Math.max(max, L.length) }, (_, i) => `<i${i < L.length ? ' class="on"' : ''}></i>`).join('')}</span>${L.length < max ? `${max - L.length} open` : ''}`) + L.map(line).join('');
       }
       h += ext + '</tbody></table></div>';
-      if (INFO.unsure) h += `<p class="note"><b>More than one reading fits this item.</b> Shown: the likeliest (${Math.max(1, Math.round(INFO.unsure.p * 100))}%). It could also have ${INFO.unsure.alt.map(esc).join(', ') || 'one mod fewer'}. Copy it with Ctrl+Alt+C to be sure.</p>`;
       // the copied text may not say which mod came from an essence, so it can be set by hand
       if (STATE && STATE.rarity === 'rare' && !INFO.corrupted) { const ci = INFO.mods.findIndex(x => x.cr); h += `<details class="ess-pick"${ci >= 0 ? ' open' : ''}><summary>Essence or alloy mod on it?</summary><select id="it-ess" aria-label="Essence or alloy mod on the item"><option value="-1">None</option>${sideOpts(x => x.m, ci)}</select></details>`; }
     } else h += (imp || ext ? `<div class="scroll"><table class="it-mods"><tbody>${imp}${ext}</tbody></table></div>` : '') + '<p class="note">No prefixes or suffixes yet.</p>';
@@ -1089,7 +1090,9 @@ window.craftMount = function (ROOT, API) {
   const sellGroup = d => (d * DIV() >= lineEx() ? 1 : d >= sellMinDiv() ? 3 : 4);
   /** A weak base stays on the list, flagged: below every tier 1 or 2 base with the same verdict. */
   async function judgeDrop(text) {
-    const out = {}, v = await judgeDrop0(text, out), b = out.b; if (!v || !b || !(v.g >= 1 && v.g <= 3) || v.up) return v;
+    const out = {}, v = await judgeDrop0(text, out), b = out.b;
+    if (v && out.unsure && v.why) v.why = 'Copy it with Ctrl+Alt+C to be sure: a plain copy fits more than one set of mods. If this reading is right: ' + v.why;
+    if (!v || !b || !(v.g >= 1 && v.g <= 3) || v.up) return v;
     return Object.assign(v, { sort: (v.sort || 0) * b.k, flag: b.low ? 'Low base' : '', low: b.low });
   }
   async function judgeDrop0(text, out) {
@@ -1102,7 +1105,7 @@ window.craftMount = function (ROOT, API) {
     if (!slug) return { name: first, g: 5, why: 'Not an item the advisor can craft or judge.' };
     if (ENG.UNID.test(text)) return { name: first, g: 5, why: 'Not identified yet: use a Scroll of Wisdom, then copy it again.' };
     if (!ENG.G[slug].loaded) await ensureGroup(slug);
-    const info = ENG.parseItem(text), state = info && info.slug ? ENG.stateFromInfo(info) : null; if (!state) return { name: first, g: 5, why: (info && info.warnings[0]) || 'Could not read it.' };
+    const info = ENG.parseItem(text); if (out && info && info.unsure) out.unsure = true; const state = info && info.slug ? ENG.stateFromInfo(info) : null; if (!state) return { name: first, g: 5, why: (info && info.warnings[0]) || 'Could not read it.' };
     const name = (info.name && info.rarity !== 'normal' ? info.name + ', ' : '') + info.base.n, kind = DEM.kind(slug); out.b = ENG.baseInfo(slug, info.base.n);
     const c = onItem(info, state, () => {
       const b = bookOf(likeThis());
