@@ -436,10 +436,28 @@ function goalRow(box) {
 }
 const ul = (a) => { const u = mk('ul', 'st-ul'); a.forEach((t) => u.append(mk('li', '', t))); return u; };
 
+// ---------- Currency per hour: players' reports of 1.0 runs, not measurements. [low, high, where most hourly reports sit],
+// in Divine Orbs an hour. A report given per map is counted at EARN_PACE maps an hour. Sources: v vtomes (25 Dec 2026),
+// k kami-labs (20 Dec 2026), f farmofexile (23 Dec 2026). A setup with no 1.0 report has no entry, and says so.
+const EARN_PACE = 8, EARN_AT = '27 Dec 2026';
+const EARN = {
+  ritual: { lo: 20, hi: 31, mid: 27, r: [['About 20 div an hour over 50 maps, on ordinary Ritual Tablets', 'v'], ['27 to 31 div an hour in city maps or with Head of the King chains', 'f']], note: '1.0 took four omens out of Ritual, so older figures are too high.' },
+  breach: { lo: 3, hi: 25, mid: 24, r: [['About 25 div an hour over 50 maps, with Delirium added and about 24 div of setup', 'v'], ['About 24 div an hour on a priced run', 'f'], ['About 1 div every 2 to 3 maps on three Breach Tablets', 'k']], note: 'The high figures count selling what the Genesis tree births.' },
+  abyss: { lo: 3, hi: 26, mid: 21, r: [['26 div an hour over 71 maps, with Delirium added', 'v'], ['22 to 23 div an hour at 10 maps an hour, from a single test', 'k'], ['20 to 21 div an hour on priced runs', 'f'], ['About 1 div every 3 maps on cheap tablets', 'k']], note: '1.0 lowered Abyss omen drops, so older figures are too high.' },
+  boss: { lo: 2, hi: 20, mid: 20, r: [['20 or more div an hour over three hours, rushing Citadels and anomaly bosses', 'v'], ['About 6 chaos of profit per map boss', 'k']], note: 'Only one hourly report so far, from a build that kills bosses in seconds.' },
+  exped: { lo: 5, hi: 10, mid: 8, r: [['20 or more div in 3 to 4 hours, alch and go with no tablets', 'k'], ['About 10 div an hour rushing currency chests on self-found Waystones', 'v']], note: 'Juiced Grand Expedition is a different farm: reports run from 25 to 45 div an hour on eight-modifier Waystones.' },
+  essence: { lo: 5, hi: 9, mid: 7, r: [['About 9 div an hour at three minutes a map', 'f'], ['About 26 div over the 30 to 40 maps from tier 1 to 15', 'k']], note: '' },
+};
+const EARN_NONE = { climb: 'Not a profit farm. It is here to get you to tier 15.', maps: 'No reports for plain mapping in 1.0 yet.', delirium: 'No 1.0 reports yet. Figures from before 1.0 do not carry over.', boxes: 'No reports yet. Most of the value is gear you price yourself.' };
+const EARN_SRC = { v: 'vtomes', k: 'kami-labs', f: 'farmofexile' };
+const divPic = (c) => KIT.art('Divine Orb', c || 'px-xs');
+const earnFig = (e) => { const b = mk('b', 'st-ef', e.lo + ' to ' + e.hi), p = divPic(); if (p) b.append(' ', p); else b.append(' div'); return b; };
+
 // ---------- Map setups
 const MAPS = `
 <div class="st-goals" role="group" aria-label="What to farm"></div>
 <section class="nj-panel"><div class="nj-pb"><h2 class="st-h" data-s="name"></h2><p class="st-p" data-s="line"></p>
+  <div class="st-earn" data-s="earn"></div>
   <div class="st-dev" data-s="device"></div></div></section>
 <div class="st-two">
   <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-skull" aria-hidden="true"></i>Atlas master</h2><div class="nj-pb" data-s="master"></div></section>
@@ -449,7 +467,8 @@ const MAPS = `
   <details class="st-more"><summary>All Waystone modifiers by what they pay</summary><div class="st-scroll"><table class="st-tab-ways"><thead><tr><th>Modifier</th><th>What it does</th><th>Pays</th><th>More Waystones</th></tr></thead><tbody></tbody></table></div></details></div></section>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-tree" aria-hidden="true"></i>Atlas passives for it</h2><div class="nj-pb"><p class="st-p" data-s="nodes"></p><h3 class="st-h3">Set your choice nodes to</h3><div class="st-keys" data-s="key"></div><details class="st-more"><summary>Every other choice node, for this setup</summary><div class="st-keys" data-s="rest"></div></details><button type="button" class="nj-btn nj-ghost" data-s="tochoices">Open these on the Atlas map, with reasons</button> <button type="button" class="nj-btn nj-ghost" data-s="torunes">Which runes to prioritise</button></div></section>
 <section class="nj-panel" data-s="lootbox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>What pays</h2><div class="nj-pb"><p class="pg-note" data-s="lootnote"></p><div class="st-bars" data-s="loot"></div></div></section>
-<p class="pg-note">Setups come from guides checked against the game\u2019s modifier lists: <a href="https://conquestcapped.com/guides/path-of-exile-2/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://www.aoeah.com/news/4955--poe-2-10-atlas-tree--map-farming-strategies-conquerors-of-wraeclast" target="_blank" rel="noopener">AOEAH</a> and <a href="https://dving.net/guides/poe-2-precursor-towers-guide" target="_blank" rel="noopener">dving</a>. Strongboxes and Essences are mostly a judgement call built from the same pieces. Drop rates are not published, so no setup here has a measured profit per hour.</p>`;
+<section class="nj-panel" data-s="paybox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Currency per hour</h2><div class="nj-pb"><p class="pg-note">Divine Orbs an hour, from players\u2019 reports of 1.0 runs. Not measured, and not your own runs. The dot is where most reports sit. Press a row to open that setup.</p><div class="st-pay" data-s="pay"></div><p class="pg-note" data-s="paynone"></p><p class="pg-note sv-x">Reports come from fast builds on good days, so expect the low end until your build clears quickly. A report given per map is counted at ${EARN_PACE} maps an hour. Prices move: checked ${EARN_AT}, from <a href="https://vtomes.com/poe2/guides/1-0-farming-tier-list/" target="_blank" rel="noopener">vtomes</a>, <a href="https://kami-labs.fr/en/path-of-exile-2/meilleurs-farms-de-poe2-tier-list-1-0/" target="_blank" rel="noopener">kami-labs</a> and <a href="https://farmofexile.com/poe2/news/what-to-farm-in-path-of-exile-2" target="_blank" rel="noopener">farmofexile</a>.</p></div></section>
+<p class="pg-note">Setups come from guides checked against the game\u2019s modifier lists: <a href="https://conquestcapped.com/guides/path-of-exile-2/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://www.aoeah.com/news/4955--poe-2-10-atlas-tree--map-farming-strategies-conquerors-of-wraeclast" target="_blank" rel="noopener">AOEAH</a> and <a href="https://dving.net/guides/poe-2-precursor-towers-guide" target="_blank" rel="noopener">dving</a>. Strongboxes and Essences are mostly a judgement call built from the same pieces. Drop rates are not published, so the hourly figures are players\u2019 reports, not measurements.</p>`;
 function tabletCard(t, i) {
   const c = mk('div', 'st-item'); itemHead(c, t.uniq || t.type + ' Tablet', 'Tablet ' + (i + 1), t.uniq || t.type + ' Tablet', t.uniq); if (t.uniq && !c.querySelector('.px')) { const p = KIT.art((t.type || 'Overseer') + ' Tablet', 'px-m'); if (p) c.firstChild.prepend(p); }
   if (t.uniq) c.append(mk('p', '', t.text));
@@ -468,8 +487,27 @@ dash.draw('strat_maps', {
     host.querySelector('.st-tab-ways tbody').replaceChildren(...WAY.slice().sort((a, b) => order.indexOf(a[3]) - order.indexOf(b[3]) || b[4] - a[4]).map((w) => {
       const tr = mk('tr', w[6] ? 'risk' : ''); tr.append(mk('td', '', cur(w[0])), mk('td', '', cur(w[2])), mk('td', '', KIND[w[3]] + ' +' + w[4] + '%'), mk('td', '', '+' + w[5] + '%')); return tr;
     }));
+    const top = Math.max(...Object.keys(EARN).map((k) => EARN[k].hi));
+    const rows = SETUPS.filter((g) => EARN[g.id]).sort((a, b) => EARN[b.id].mid - EARN[a.id].mid || EARN[b.id].hi - EARN[a.id].hi).map((g) => {
+      const e = EARN[g.id], b = mk('button', 'st-pr'), nm = mk('span', 'st-ln'), p = KIT.art(SETUP_ART[g.id], 'px-s'), tr = mk('span', 'st-pt'), bar = mk('i'), dot = mk('u');
+      b.type = 'button'; b.dataset.g = g.id; if (p) nm.append(p); nm.append(g.name);
+      bar.style.left = 100 * e.lo / top + '%'; bar.style.width = 100 * (e.hi - e.lo) / top + '%'; dot.style.left = 100 * e.mid / top + '%'; tr.append(bar, dot);
+      b.setAttribute('aria-label', g.name + ': ' + e.lo + ' to ' + e.hi + ' Divine Orbs an hour, most reports near ' + e.mid);
+      b.append(nm, earnFig(e), tr); b.addEventListener('click', () => { setGoal(g.id); host.scrollIntoView({ block: 'start' }); }); return b;
+    });
+    S('pay').replaceChildren(...rows);
+    S('paynone').textContent = 'No figures yet: ' + SETUPS.filter((g) => !EARN[g.id]).map((g) => g.name).join(', ') + '.';
     function show() {
       const s = SETUPS.find((x) => x.id === ST.goal); mark();
+      rows.forEach((b) => b.classList.toggle('on', b.dataset.g === s.id));
+      const e = EARN[s.id], eb = S('earn');
+      if (e) {
+        const head = mk('p', 'st-eh'), ex = px && px.divine_ex ? Math.round(e.lo * px.divine_ex / 100) * 100 : 0;
+        head.append(mk('small', '', 'Reported, an hour'), earnFig(e));
+        const det = mk('ul', 'st-ul sv-x'); e.r.forEach(([t, k]) => { const li = mk('li', '', t + ' '); li.append(mk('small', '', '(' + EARN_SRC[k] + ')')); det.append(li); });
+        const tail = [e.note, ex ? 'The low end is about ' + ex.toLocaleString() + ' exalted an hour at today\u2019s price.' : ''].filter(Boolean).join(' ');
+        eb.replaceChildren(head, det, ...(tail ? [mk('p', 'pg-note sv-x', tail)] : []));
+      } else eb.replaceChildren(mk('p', 'pg-note', 'Currency per hour: ' + EARN_NONE[s.id]));
       S('torunes').hidden = s.id !== 'exped'; S('name').textContent = s.name; S('line').textContent = s.line;
       const way = mk('div', 'st-item way'); itemHead(way, 'Waystone (Tier 15)', 'Waystone', s.mods + ' modifiers'); way.append(...s.ways.map((t) => mk('p', '', t)));
       S('device').replaceChildren(way, ...s.tabs.map(tabletCard)); S('device').style.setProperty('--n', s.tabs.length + 1);

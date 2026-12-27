@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after the bow and energy shield test builds (and the refused tag push for 2026.12.27.2).
+Last updated: 27 Dec 2026, after currency per hour on Strats (and the bow and energy shield test builds, and the refused tag push for 2026.12.27.2).
 
 ## Released
 - Latest version tag: **2026.12.27.1**.
@@ -10,6 +10,7 @@ Last updated: 27 Dec 2026, after the bow and energy shield test builds (and the 
   loot filter, Breakpoints, mods read by name, How to play it and the plain-copy notice. The notes leave out top players' passives read on demand.
   27 Dec 2026: the page checks passed on the repo (70 of 70), but the tag push was refused from a Claude chat (403; pushes to
   `main` work). The owner tags it: GitHub > Releases > Draft a new release > tag `v2026.12.27.2` on `main`, or `git push origin v2026.12.27.2`.
+- On `main` and live but in no version yet: currency per hour on Strats. Add it to the notes of the next version.
 - The live dashboard has the same page files as `main` (compared file by file, 27 Dec 2026), and the stored analysis guide.
 
 ## In progress
@@ -40,10 +41,9 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
   in `local/data/top_builds.json` from 12 trees. 13 reads at one every 3.5 seconds were not refused.
 
 ## Next, in this order
-1. **Currency per hour on Strats:** from estimates only, not the player's own tracked runs.
-2. **Mapping score:** the analysis has a rough mapping estimate to start from.
+1. **Mapping score:** the analysis has a rough mapping estimate to start from.
 
-Done from the same list: loot filter, Breakpoints, uptime and rotation. Dropped: character import (it needs a client ID from Grinding Gear Games).
+Done from the same list: loot filter, Breakpoints, uptime and rotation, currency per hour. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
 ## Uptime and rotation: what is there and what is not (27 Dec 2026)
 `analysis/scripts/rotation.py` writes `detail.rotation`; the Skills tab draws it as How to play it (`dashboard/live.js`, `rotation`).
@@ -52,6 +52,17 @@ Done from the same list: loot filter, Breakpoints, uptime and rotation. Dropped:
 - A character shows the panel after its next analysis. Nothing was written into saved characters.
 - Tested: unit cases, the four test builds by hand, one full run of the app's analysis on the sample build, the panel on a PC
   and a phone in Simple and Details. Not tested: a bow build, a build with a curse or a mark, a totem build, the Windows window.
+
+## Currency per hour (27 Dec 2026)
+`EARN` in `dashboard/strats_maps.js`: Divine Orbs an hour for six map setups, as a low, a high and where most hourly reports
+sit. Map setups shows the figure under a setup's name and ranks the six in a chart at the bottom.
+- The figures are players' reports of 1.0 runs collected by three guide sites (linked on the page), typed in by hand and dated
+  `EARN_AT`. Nothing refreshes them: read the three pages again after a patch or every few weeks. A report given per map is
+  counted at 8 maps an hour (`EARN_PACE`).
+- No figure, and the page says so: climbing tiers, everyday maps, Delirium, Strongboxes (no 1.0 reports found). Not done: the
+  Genesis, Temple, Ritual, Essences and Expedition tabs, and scaling by the player's own speed.
+- Tested: the Map setups tab on a PC and a phone in Simple and Details, pressing a chart row, a setup with no figure, and the
+  page checks (`files,pages`). Not tested: the Windows window.
 
 ## Reading items (27 Dec 2026)
 - A detailed copy (Ctrl+Alt+C) is read by each mod's name; a real one with two hybrids, fractured and crafted mods read right.
