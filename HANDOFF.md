@@ -2,20 +2,17 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after the gear picture's new look and rune sockets.
+Last updated: 27 Dec 2026, after 2026.12.27.3's notes were completed.
 
 ## Released
 - Latest version tag: **2026.12.27.2** (on GitHub since 27 Dec 2026).
-- **2026.12.27.3 is prepared but not tagged.** `local/version.json` and its notes are ready: the trigger-build and Spirit fixes, safer
-  swaps, the mapping score, currency per hour, good mods from this league, the logo, the Waystone search, Highlights. A Claude chat cannot push tags or delete
-  branches (403; pushes to `main` work). The owner tags it: GitHub > Releases > Draft a new release > tag `v2026.12.27.3` on `main`.
-- On `main` and live, waiting for 2026.12.27.3: currency per hour on Strats, the mapping score, and the new logo (a cut gem: app icon, favicon, loading screen in `local/boot.html`, the rail logo in `dashboard/index.html`; the live dashboard has the rail logo). Add all three to the notes of the next version.
-- On `main` and live, and in the 2026.12.27.3 notes: the change log's Highlights and Waystones to skip (both below).
-  The logo was checked on the page (`files,pages`) and the loading animation in Chrome; not in the Windows window, where the icon and loading screen show.
-- On `main` and live, not in the 2026.12.27.3 notes yet: currency per hour on the Genesis, Temple, Ritual, Essences and Expedition
-  tabs (below). Add it to `local/version.json` before tagging.
-- On `main` and live, not in the 2026.12.27.3 notes yet: the gear picture's new look and rune sockets (below). Add it to
-  `local/version.json` before tagging.
+- **2026.12.27.3 is ready and not tagged.** `local/version.json` and its notes are complete and on `main` (everything since
+  2026.12.27.2: the trigger-build and Spirit fixes, safer swaps, the mapping score, currency per hour on every Strats tab, good
+  mods from this league, the logo, the Waystone search, Highlights, the gear picture). Checked before tagging (27 Dec 2026): the
+  page, crafting and analysis checks on `main`, nothing failed. Not checked: the Windows window (`release.yml` does that).
+- A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
+  `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v2026.12.27.3` on `main` > Publish.
+- All of it is also live on the dashboard.
 - The live dashboard has the same page files as `main` (compared file by file after this change, 27 Dec 2026), and the stored analysis guide.
 
 ## In progress
