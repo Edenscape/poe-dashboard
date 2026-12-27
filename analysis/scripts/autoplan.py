@@ -1623,9 +1623,10 @@ c = py + [s('assemble.py'), '--mods', M, '--plan', pf, '--measured', os.path.joi
 for f, k in (('whatif.json', '--whatif'), ('live.json', '--live')):
     if os.path.exists(os.path.join(D, f)) and os.path.getmtime(os.path.join(D, f)) > T0: c += [k, os.path.join(D, f)]
 if H.get('conditions'): c += ['--conditions', H['conditions']['file']]
+rkf = os.path.join(D, 'ranked.json'); json.dump({'ranked': RK}, open(rkf, 'w', encoding='utf-8'))
 rot = os.path.join(D, 'rotation.json')   # the order to press the skills and how often each condition is up: it never stops the analysis
 ppy = os.path.join(os.path.dirname(P2), 'python.exe' if os.name == 'nt' else 'python')   # poe2brain's own Python, as ahead.py asks Path of Building
-if run('rotation', ([ppy, '-X', 'utf8'] if os.path.exists(ppy) else py) + [s('rotation.py'), '--build', XML, '--group', str(G), '--out', rot] + (['--conditions', H['conditions']['file']] if H.get('conditions') else []), must=False).returncode == 0 and os.path.exists(rot): c += ['--rotation', rot]
+if run('rotation', ([ppy, '-X', 'utf8'] if os.path.exists(ppy) else py) + [s('rotation.py'), '--build', XML, '--group', str(G), '--out', rot, '--tree', TREE, '--ranked', rkf] + (['--conditions', H['conditions']['file']] if H.get('conditions') else []), must=False).returncode == 0 and os.path.exists(rot): c += ['--rotation', rot]
 if H.get('prev_code_file'): c += ['--prev-code-file', H['prev_code_file']]
 run('putting the result together', c)
 run('weapon sets', py + [s('postfix.py'), '--doc', doc, '--build', XML, '--tree', TREE, '--current', cur], must=False)

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """rotation.py: how often each buff and condition is really up in a boss fight, and the order to press the skills.
 
-usage: rotation.py --build build.xml --group <main skill group> --conditions conditions.json --out rotation.json [--pob <PathOfBuilding src folder>] [--no-pob]
+usage: rotation.py --build build.xml --group <main skill group> --conditions conditions.json --out rotation.json [--tree tree.json] [--ranked main_skill.json] [--pob <PathOfBuilding src folder>] [--no-pob]
+  --tree, --ranked  for `clears` (clears.py: what else clears a map; assemble.py takes it out again for the mapping score)
 
 Run with poe2brain's own Python, after conditions.py and with the final config. It reads every enabled skill group, the game's own
 figures for each gem (cooldown, how long it lasts) and what Path of Building works out for the build (durations with the
@@ -171,12 +172,12 @@ def build(x, main, cond, G, ask=None):
 if __name__ == '__main__':
     os.environ.update(POE2BRAIN_NO_UPDATE_CHECK='1', POE2BRAIN_NO_AUTO_UPDATE='1')
     ap = argparse.ArgumentParser()
-    for a in ('build', 'group', 'conditions', 'out', 'pob'): ap.add_argument('--' + a, required=a in ('build', 'group', 'out'))
+    for a in ('build', 'group', 'conditions', 'out', 'pob', 'tree', 'ranked'): ap.add_argument('--' + a, required=a in ('build', 'group', 'out'))
     ap.add_argument('--no-pob', action='store_true'); A = ap.parse_args()
     x = open(A.build, encoding='utf-8').read()
     pob = A.pob or os.path.join(os.environ.get('POE2BRAIN_CACHE_DIR') or os.path.join(os.path.expanduser('~'), '.cache', 'poe2brain'), 'pob2', 'PathOfBuilding-PoE2', 'src')
     cond = json.load(open(A.conditions, encoding='utf-8')) if A.conditions and os.path.exists(A.conditions) else []
-    ask = None
+    ask = outs = None
     if not A.no_pob:
         try:
             from poe2brain.mcp.common import get_build_service
@@ -186,6 +187,10 @@ if __name__ == '__main__':
                 for k in keys:
                     for y in call('calc_breakdown', {'slot': 'rotation', 'query': k, 'limit': 12, 'skillGroup': g}).get('matchedOutputs') or []:
                         if y['key'] == k: o[k] = y['value']
+                return o
+            def outs(g, queries, xx=None):
+                call('load_build_xml', {'slot': 'rotation', 'xml': xx or x, 'name': 'rotation', 'skillGroup': g}); o = {}
+                for q in queries: o.update({y['key']: y['value'] for y in call('calc_breakdown', {'slot': 'rotation', 'query': q, 'limit': 30, 'skillGroup': g}).get('matchedOutputs') or []})
                 return o
             row = next((c for c in cond if c['var'] == 'conditionEnemyShocked' and c.get('state') in ('on', 'sometimes')), None)
             if row:   # against a Pinnacle boss, as shocked.py asks it
@@ -197,7 +202,14 @@ if __name__ == '__main__':
                 if float(o.get('ShockChance') or 0) > 0: row['up'] = share(float(o['ShockChance']), float(o.get('Speed') or 1), float(o.get('ShockDuration') or 8))
         except Exception as e:
             ask = None; print('Path of Building was not asked (%s): the gems\u2019 own figures are used' % str(e)[:120])
-    out = build(x, A.group, cond, gems(pob), ask)
+    G_ = gems(pob); out = build(x, A.group, cond, G_, ask)
+    try:   # never in the way of the order and the figures above
+        import clears, mapping
+        GR = groups(x)
+        for g in GR: g['act'] = [m['name'] for m in g['gems'] if m['name'] in G_ and not G_[m['name']]['sup']]; g['sup'] = [m['name'] for m in g['gems'] if m['name'] in G_ and G_[m['name']]['sup']]
+        rk = json.load(open(A.ranked, encoding='utf-8')) if A.ranked and os.path.exists(A.ranked) else {}
+        out['clears'] = clears.build(x, A.group, G_, [g for g in GR if g['act']], cond, outs, rk.get('ranked') if isinstance(rk, dict) else rk, A.tree, pob, mapping.table(pob)[0])
+    except Exception as e: print('what else clears was not worked out: %s' % str(e)[:200])
     if not ask: out['base'] = True   # no build modifiers in the durations
     json.dump(out, open(A.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
-    print(json.dumps({'order': [w['skill'] for w in out['order']], 'always': out['always'], 'uptime': {u['var']: u.get('pct', u['basis']) for u in out['uptime']}}))
+    print(json.dumps({'order': [w['skill'] for w in out['order']], 'always': out['always'], 'uptime': {u['var']: u.get('pct', u['basis']) for u in out['uptime']}, 'clears': out.get('clears')}))

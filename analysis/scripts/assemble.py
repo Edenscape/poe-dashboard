@@ -250,7 +250,7 @@ if a.rotation and os.path.exists(a.rotation): detail['rotation'] = json.load(ope
 if a.conditions: detail['conditions'] = json.load(open(a.conditions, encoding='utf-8'))  # conditions.py: which combat conditions the build makes
 if a.live: detail['live'] = json.load(open(a.live, encoding='utf-8'))  # live.py: what each part is worth on its own
 try:   # mapping.py: a mapping score from what was measured above. It never stops the analysis
-    import mapping; detail['mapping'] = mapping.build(M.get('base'), detail.get('whatif'), detail.get('conditions'), detail.get('kpis'), detail.get('defence'), X, L.get('main_skill'))
+    import mapping; clears_ = (detail.get('rotation') or {}).pop('clears', None); detail['mapping'] = mapping.build(M.get('base'), detail.get('whatif'), detail.get('conditions'), detail.get('kpis'), detail.get('defence'), X, L.get('main_skill'), clears=clears_)
 except Exception as e: print('WARNING no mapping score: %r' % e, file=sys.stderr)
 try:   # waystone.py: the Waystone modifiers that are dangerous for this build, and a search for them. It never stops the analysis
     import waystone; detail['waystones'] = waystone.build(detail, M.get('base'), X)

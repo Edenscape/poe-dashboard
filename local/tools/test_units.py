@@ -51,6 +51,21 @@ print(json.dumps({'after_stats': {'effective_dps': d, 'total_ehp': e, 'phys_max_
     must({t['var'] for t in T_ if not t.get('quest')} == {'rare3', 'conditionEnemyShocked', 'buffOnslaught', 'conditionFullLife', 'conditionLowLife', 'conditionMoving'} and len(o_['flat']) == 19, 'a setting that does something is found inside a group of ones that do nothing')
     must({tuple(sorted((T_[p[0]]['var'], T_[p[1]]['var']))): p[2] for p in o_.get('pairs') or []} == {('conditionEnemyShocked', 'conditionFullLife'): 1.25, ('buffOnslaught', 'conditionMoving'): 1.1}, 'two settings that interact are found when pairs are measured in groups')
 
+# ---- what else clears a map (clears.py) and how the mapping score counts it
+import clears, mapping
+EX = clears.explosions([('Ring', 'Enemies you kill have a 10% chance to explode, dealing a quarter of their maximum Life as Chaos damage'), ('Rupture', 'Cursed Enemies killed by you, or by Allies in your Presence, have a 33% chance to explode, dealing a quarter of their maximum Life as Chaos damage'),
+    ('Rite', '10% chance for Enemies you Kill to Explode, dealing 100% of their maximum Life as Physical Damage'), ('Helm', 'Minions explode on death, dealing 10% of their maximum life as Physical Damage to enemies within 2 metres'), ('Node', 'Allocates Primed to Explode')], {'curse'})
+must([(k['name'], k['extra'], 'needs' in k) for k in EX] == [('Ring', .15, False), ('Rupture', round(.33 * .25 * 6, 2), False), ('Rite', .6, False)], 'explosions on a kill are read with their chance and size, and minions blowing up are not one of them')
+must(clears.explosions([('Rupture', 'Cursed Enemies killed by you, or by Allies in your Presence, have a 33% chance to explode, dealing a quarter of their maximum Life as Chaos damage')], set())[0].get('needs') == 'a curse', 'an explosion the build cannot set off says what it needs')
+must('needs' not in clears.herald('Herald of Ice', 12426, 24852, {'freeze'}, True) and clears.herald('Herald of Ice', 12426, 24852, {'freeze'}, True)['extra'] == 3 and clears.herald('Herald of Ice', 12426, 24852, {'freeze'}, False)['needs'].startswith('an attack') and clears.herald('Herald of Ash', 5, 9, set(), True) is None, 'a Herald counts for what its blast does, for an attack build that sets it off')
+PK_ = {'area': 0, 'proj': 0, 'chain': 0, 'pierce': 0, 'fork': 0, 'radius': 0}; mb_ = lambda c, **k: mapping.build(dict({'sus': 50000, 'move': 20, 'pack': PK_}, **k), None, None, {'attacks_per_s': 2}, [], None, 'Strike', monster=(1000, 100), clears=c)
+part_ = lambda o, k: next(p for p in o['parts'] if p['key'] == k)
+m0_, m1_ = mb_(None), mb_({'others': [{'skill': 'Wave', 'share': .5, 'per_s': 2, 'pack': dict(PK_, area=1.5, radius=5)}], 'kills': [], })
+must('with' not in m0_ and m1_.get('with') == 'Wave' and 'With Wave' in part_(m1_, 'kill')['how'] and part_(m1_, 'reach')['score'] > part_(m0_, 'reach')['score'] and part_(m1_, 'kill')['score'] < part_(m0_, 'kill')['score'], 'a second skill that clears better is scored in place of the main one, with its own damage')
+must('with' not in mb_({'others': [{'skill': 'Poke', 'share': .01, 'per_s': 2, 'pack': dict(PK_, area=1, radius=1.5)}]}), 'a second skill that hardly does damage is not')
+must(part_(mb_({'kills': [{'name': 'Rite', 'how': 'x', 'extra': .6}]}), 'reach')['score'] > part_(m0_, 'reach')['score'] and mb_({'kills': [{'name': 'Rite', 'how': 'x', 'extra': 2, 'needs': 'Shock'}]})['also'] == ['Rite (needs Shock)'], 'what explodes adds to reach only when the build sets it off')
+must(part_(mb_({'minions': {'skill': 'Archer', 'count': 6, 'radius': 0, 'proj': 1, 'chain': 0}}), 'reach')['value'] == '6 minions' and part_(mb_({'minions': {'skill': 'Archer', 'count': 6, 'radius': 0, 'proj': 1, 'chain': 0}}), 'reach')['score'] > 50, 'six minions reach more than one enemy at a time')
+
 # ---- Exposure that does not run out on a Shocked boss (Aspect of the Sisters): counted only when the hits keep it Shocked and something applies Exposure
 LF = fn('ahead.py', 'lasting'); ex_ = lambda **k: dict({'var': 'conditionEnemyFireExposure', 'state': 'sometimes', 'by': ['Exposing Cry'], 'lasting': 'Aspect of the Sisters'}, **k); on_ = {'state': 'on'}
 a_, b_, c_, d_ = ex_(), ex_(off_by_player=True), ex_(state='mapping'), {'var': 'conditionEnemyColdExposure', 'state': 'sometimes', 'by': ['Expose']}

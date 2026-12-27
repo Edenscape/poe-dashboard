@@ -2,7 +2,7 @@
 """mapping.py: a mapping score from 0 to 100 for the build as it is, from figures the analysis already has. No Path of Building run.
 
 assemble.py calls build() and writes the answer to detail.mapping. By hand:
-  mapping.py --measured measured.json --whatif whatif.json --conditions conditions.json --doc doc.json [--build build.xml] [--out mapping.json]
+  mapping.py --measured measured.json --whatif whatif.json --conditions conditions.json --doc doc.json [--build build.xml] [--rotation rotation.json] [--out mapping.json]
 
 Four parts, each 0 to 100, weighed 35 / 25 / 20 / 20:
   kill   damage while mapping against a normal monster's life at area level 79 (a tier 15 waystone). The damage is the boss
@@ -11,13 +11,15 @@ Four parts, each 0 to 100, weighed 35 / 25 / 20 / 20:
          modifiers have several times a normal monster's life, so killing one normal monster in one hit is not full marks.
   reach  how much one use of the main skill covers: its radius in metres (1 for a skill with no area), a gentle count for more
          projectiles, and each enemy it goes on to (stack_plan.reach has the same shape). 0 at one enemy, 100 at eight times that.
-         An estimate, never a measurement of clear speed: other skills that clear and what happens on a kill are not in it.
+         An estimate, never a measurement of clear speed. What explodes on a kill counts as that many more enemies (clears.py), and
+         a minion build is what its minions' own attack covers, times how many there are.
+  Another skill of the build that clears better than the main one takes its place in the first two parts (`with` names it).
   speed  movement speed: 0 at none, 100 at 35% (the most boots roll).
   safe   the biggest hit survived of the weakest damage type, in normal monsters' base hits at that level: 0 at 3, 100 at 40.
 A part with no figure is left out and the others are weighed again; with no damage figure there is no score at all.
 
-detail.mapping: {v, score, word, level, dps, weakest, parts[{key, label, score, weight, value, how, basis: measured | estimate}], on[], also[], watch[]}
-  on: what needs kills and was counted; also: what clears for you but is not in the score; watch: what will stop you that the score does not count.
+detail.mapping: {v, score, word, level, dps, weakest, with?, kills[{name, how, extra}], parts[{key, label, score, weight, value, how, basis: measured | estimate}], on[], also[], watch[]}
+  on: what needs kills and was counted; also: what clears for you but is not in the score, with what it lacks; watch: what will stop you that the score does not count.
 """
 import argparse, glob, html, json, math, os, re
 
@@ -88,10 +90,23 @@ def heralds(x):
             if n and 'enabled="false"' not in g and re.match(r'Herald of ', n.group(1)) and html.unescape(n.group(1)) not in out: out.append(html.unescape(n.group(1)))
     return out
 
-def build(base, whatif=None, cond=None, kpis=None, defence=None, xml=None, main=None, monster=None):
+def cover(pk, extra=0):
+    """enemies' worth of what one use reaches; pk is bench_worker.packs(), or clears.minions()"""
+    if pk.get('count'): return max(pk.get('radius') or 1, 1) * pk['count'] ** .75 * max(pk.get('proj') or 1, 1) ** .5 * (1 + min(pk.get('chain') or 0, 10) + extra) ** .5   # each minion picks its own enemy, so they overlap less than projectiles
+    area, r = pk.get('area') or 0, pk.get('radius') or 0; wide = max(r, 1) if r else 1.5 * area if area else 1
+    return wide * max(pk.get('proj') or 0, 1) ** .5 * (1 + min(pk.get('chain') or 0, 10) + min(pk.get('pierce') or 0, 5) + min(pk.get('fork') or 0, 3) + extra) ** .5
+
+def build(base, whatif=None, cond=None, kpis=None, defence=None, xml=None, main=None, monster=None, clears=None):
     base, kpis = base or {}, kpis or {}; life, hit = monster or table(); P = []
     def part(key, score, value, how, basis='measured'): P.append({'key': key, 'label': LABEL[key], 'score': int(max(0, min(100, score))), 'weight': WEIGHT[key], 'value': value, 'how': how, 'basis': basis})
-    dps, on, same = map_dps(base, whatif, cond)
+    dps, on, same = map_dps(base, whatif, cond); C = clears or {}; used = None
+    K = sorted((k for k in C.get('kills') or [] if 'needs' not in k and k.get('extra', 0) >= .05), key=lambda k: -k['extra']); extra = min(6, sum(k['extra'] for k in K))
+    if C.get('minions') and not (base.get('pack') or {}).get('radius'): base = dict(base, pack=C['minions'])
+    if dps and dps > 0 and base.get('pack'):   # a second skill that clears better than the main one is what the player would use in a map
+        worth = lambda d, p: .35 * log_score(d / life, .2, 100) + .25 * log_score(cover(p, extra), 1, 8); own = worth(dps, base['pack'])
+        o = max(C.get('others') or [], key=lambda o: worth(dps * o['share'], o['pack']), default=None)
+        if o and worth(dps * o['share'], o['pack']) >= own + 3:
+            used = o; dps *= o['share']; base = dict(base, pack=o['pack']); kpis = dict(kpis, attacks_per_s=o.get('per_s')); main = o['skill']; same = same or bool(on)
     if dps and dps > 0:
         aps = kpis.get('attacks_per_s') or 0; per = dps / aps if aps > 0 else 0; t = life / dps
         if per >= life: v = 'One use, %s times over' % num(per / life) if per >= 1.5 * life else 'One use'
@@ -99,20 +114,24 @@ def build(base, whatif=None, cond=None, kpis=None, defence=None, xml=None, main=
         else: v = secs(t) if t >= .1 else 'At once'
         how = '%s damage a second %s, against a normal monster\u2019s %s life at area level %d (a tier 15 waystone). Magic and rare monsters and waystone modifiers have several times that.' % (
             num(dps), 'as against a boss, because the figure with no boss was not measured' if same else 'while mapping' + (' with ' + ', '.join(on) if on else ''), num(life), LEVEL)
-        part('kill', log_score(dps / life, .2, 100), v, how, 'estimate' if on or same else 'measured')
+        if used: how = 'With %s, which clears better than your main skill: ' % main + how[0].lower() + how[1:]
+        part('kill', log_score(dps / life, .2, 100), v, how, 'estimate' if on or same or used else 'measured')
     pk = base.get('pack')
     if pk:
-        area, r = pk.get('area') or 0, pk.get('radius') or 0; wide = r if r else 1.5 * area if area else 1; guess = bool(area and not r)
-        proj, more = max(pk.get('proj') or 0, 1), min(pk.get('chain') or 0, 10) + min(pk.get('pierce') or 0, 5) + min(pk.get('fork') or 0, 3)
-        bits = (['%s metre radius' % num(r)] if r else ['An area'] if area else []) + (['%d projectiles' % proj] if proj > 1 else [])
+        area, r = pk.get('area') or 0, pk.get('radius') or 0; guess = bool(area and not r); proj = max(pk.get('proj') or 0, 1)
+        bits = (['%d minions' % pk['count']] if (pk.get('count') or 0) > 1 else []) + (['%s metre radius' % num(r)] if r else ['An area'] if area else []) + (['%d projectiles' % proj] if proj > 1 else [])
         bits += ['%s %d' % (w, pk[k]) for k, w in (('chain', 'chains'), ('pierce', 'pierces'), ('fork', 'forks')) if pk.get(k)]
         v = ', '.join(bits) or 'One enemy at a time'; v = v[0].upper() + v[1:]
-        part('reach', log_score(wide * proj ** .5 * (1 + more) ** .5, 1, 8), v, 'What one use of %s covers%s. An estimate, not a measurement of clear speed.' % (main or 'your main skill', ', with its size guessed from its area bonus' if guess else ''), 'estimate')
+        part('reach', log_score(cover(pk, extra), 1, 8), v, ('What one attack of each %s covers%s.' if pk.get('count') else 'What one use of %s covers%s.') % (main or 'your main skill', ', with its size guessed from its area bonus' if guess else ', from its own figures without your bonuses' if pk.get('count') else '')
+             + (' What explodes on a kill takes about %s more with it.' % num(extra) if K else '') + ' An estimate, not a measurement of clear speed.', 'estimate')
     mv = base.get('move') if base.get('move') is not None else kpis.get('move_pct')
     if mv is not None: part('speed', mv / 35 * 100, '%s%s%% movement speed' % ('+' if mv > 0 else '', num(mv) if mv >= 0 else '-' + num(-mv)), 'How fast you get from pack to pack. Full marks at 35%, the most boots give.')
     D = sorted([d for d in defence or [] if isinstance(d.get('max_hit'), (int, float)) and d['max_hit'] > 0], key=lambda d: d['max_hit'])
     if D: part('safe', log_score(D[0]['max_hit'] / hit, 3, 40), '%s hit of %s' % (D[0]['type'], num(D[0]['max_hit'])), 'The biggest hit you survive of your weakest type, against a normal monster\u2019s base hit of %s at that level. A resistance under its cap shows up here.' % num(hit))
-    out = {'v': 1, 'level': LEVEL, 'parts': P, 'on': on, 'also': heralds(xml), 'watch': []}
+    out = {'v': 1, 'level': LEVEL, 'parts': P, 'on': on, 'watch': [], 'kills': [{'name': k['name'], 'how': k['how'], 'extra': k['extra']} for k in K]}
+    lack = [k for k in C.get('kills') or [] if 'needs' in k]
+    out['also'] = [h for h in heralds(xml) if h not in [k['name'] for k in K + lack]] + ['%s%s' % (k['name'], ' (needs %s)' % k['needs'] if k['needs'] else '') for k in lack]
+    if used: out['with'] = main
     m = base.get('mana')
     if m and len(m) > 2 and m[2] is False: out['watch'].append('Mana runs out: %s a second comes back and %s is spent.' % (num(m[0]), num(m[1])))
     if not any(p['key'] == 'kill' for p in P): return out   # no damage figure: the parts say what is known, and there is no score
@@ -123,10 +142,10 @@ def build(base, whatif=None, cond=None, kpis=None, defence=None, xml=None, main=
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
-    for k in ('measured', 'whatif', 'conditions', 'doc', 'build', 'out'): ap.add_argument('--' + k, required=k == 'measured')
+    for k in ('measured', 'whatif', 'conditions', 'doc', 'build', 'rotation', 'out'): ap.add_argument('--' + k, required=k == 'measured')
     A = ap.parse_args(); rd = lambda p, d: json.load(open(p, encoding='utf-8')) if p and os.path.exists(p) else d
     det = (rd(A.doc, {}).get('analysis') or {}).get('detail') or {}
     o = build(rd(A.measured, {}).get('base'), rd(A.whatif, det.get('whatif')), rd(A.conditions, det.get('conditions')), det.get('kpis'), det.get('defence'),
-              open(A.build, encoding='utf-8', errors='replace').read() if A.build else None, (det.get('rotation') or {}).get('main'))
+              open(A.build, encoding='utf-8', errors='replace').read() if A.build else None, (det.get('rotation') or {}).get('main'), clears=rd(A.rotation, {}).get('clears'))
     if A.out: json.dump(o, open(A.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(json.dumps(o, ensure_ascii=False, indent=1))
