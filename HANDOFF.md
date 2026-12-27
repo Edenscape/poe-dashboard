@@ -82,7 +82,8 @@ Same questions and the same `whatif.json`, with fewer Path of Building runs (`wh
 ## Gear picture and item card (27 Dec 2026)
 `renderGear` in `src/core.js`; styles in `dashboard/page.css` (item card, weapon sets, empty slots) and `dashboard/pics.css` (sockets).
 - **Item card, as the game draws an item** (owner's request, with a screenshot of the game): `showDetail` builds `.nj-th` (name and
-  base in a band of the rarity's colour, `--rc` on `.nj-detail[data-rar]`), `.nj-tbody` (`.nj-props`: type, quality, level needed;
+  base in a banner of the rarity's colour, `--rc` on `.nj-detail[data-rar]`: bright ends, a double rule, a diamond each side, drawn
+  in `page.css`; the game's own header art is not used, on purpose: it is not in RePoE's export and the app is shared), `.nj-tbody` (`.nj-props`: type, quality, level needed;
   `hr.nj-rule`; the mods; `.nj-tstate` for Corrupted, Sanctified, Mirrored), then `.nj-tfoot` for what the dashboard adds (slot,
   verdict, price, sockets, flag, gains, trade links). Serif small capitals (`--gfont`), centred. Tier labels and the coloured bars stay.
   `window.gearClass` (`dashboard/live.js`) words the type from the base's tags in the mod tier data ("Two Hand Sword").

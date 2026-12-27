@@ -368,7 +368,11 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
    rules, then the mods, all centred in small capitals. What the dashboard adds (slot, verdict, sockets, links) sits under it in .nj-tfoot. */
 .nj-detail { --rc: #c8c4bb; --gfont: var(--font-anthropic-serif, Georgia, "Times New Roman", serif); flex: 1 1 250px; min-width: 250px; max-width: 440px; align-self: flex-start; }
 .nj-detail[data-rar="unique"] { --rc: #f0954d; } .nj-detail[data-rar="rare"] { --rc: #f1ec7a; } .nj-detail[data-rar="magic"] { --rc: #a3a3ff; }
-.nj-th { padding: 9px 14px 10px; border-top: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--rc) 55%, transparent); background: color-mix(in srgb, var(--rc) 9%, #0b0b0a); }
+/* the name band: bright at the ends and dark behind the name, a double rule above and below, a small diamond at each end. Drawn here, not the game's art. */
+.nj-th { --rl: color-mix(in srgb, var(--rc) 32%, transparent); --rd: color-mix(in srgb, var(--rc) 7%, #0b0b0a); --re: color-mix(in srgb, var(--rc) 30%, #0b0b0a); position: relative; padding: 11px 34px 12px; border-top: 1px solid color-mix(in srgb, var(--rc) 75%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--rc) 75%, transparent);
+  background: linear-gradient(var(--rl), var(--rl)) 0 3px / 100% 1px no-repeat, linear-gradient(var(--rl), var(--rl)) 0 calc(100% - 3px) / 100% 1px no-repeat, linear-gradient(90deg, var(--re), var(--rd) 24%, var(--rd) 76%, var(--re)); }
+.nj-th::before, .nj-th::after { content: ""; position: absolute; top: 50%; width: 8px; height: 8px; box-sizing: border-box; border: 1px solid var(--rc); background: color-mix(in srgb, var(--rc) 22%, #0b0b0a); transform: translateY(-50%) rotate(45deg); }
+.nj-th::before { left: 13px; } .nj-th::after { right: 13px; }
 .nj-th .nj-tn, .nj-th .nj-tb { font-family: var(--gfont); font-variant-caps: small-caps; font-size: var(--fs-h3, 20px); line-height: 1.2; letter-spacing: .02em; color: var(--rc); overflow-wrap: anywhere; }
 .nj-th .nj-tb { margin-top: 1px; }
 .nj-tbody { padding: 10px 14px 12px; font-family: var(--gfont); font-variant-caps: small-caps; letter-spacing: .015em; }
