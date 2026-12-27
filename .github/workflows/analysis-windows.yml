@@ -23,6 +23,7 @@ jobs:
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_minion.json
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_spark.json
+      - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_trigger.json
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_rage.json   # known answers: every miss a player found is a line in there
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_shock.json
       - name: Disk used

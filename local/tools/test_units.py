@@ -138,6 +138,21 @@ with tempfile.TemporaryDirectory() as d:
     r = run({'n': 30, 'c': {'1': 80, '2': 99, '3': 90, '4': 95, '5': 20}}); got = json.load(open(os.path.join(d, 'run', 'top_counts.json'))) if r.returncode == 0 else {}
     must(got.get('notables') == {'1': 80} and got.get('n') == 30 and got.get('skill') == 'Sunder', 'only notables that 35% or more take are kept, not small passives, keystones or ascendancy picks' + ('' if r.returncode == 0 else ': ' + r.stderr[-200:]))
 
+# ---- the live dashboard runs each script file in a scope of its own: no file may read a let, const or class of a file that loads after it
+import shutil
+DASH = os.path.join(HERE, '..', '..', 'dashboard')
+if shutil.which('node'):
+    with tempfile.TemporaryDirectory() as d:   # the files as the live dashboard gets them (live_fold.py puts pics.js into main.js, craft_data.js into more.js)
+        open(os.path.join(d, 'no_pics.js'), 'w').write('{}')   # the pictures are data, and not in the repository
+        f_ = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, 'live_fold.py'), DASH, os.path.join(d, 'no_pics.js'), os.path.join(d, 'live')], capture_output=True, text=True); d = os.path.join(d, 'live')
+        if f_.returncode: must(False, 'live_fold.py made the live copies: ' + (f_.stderr or f_.stdout)[-300:])
+        else:
+            order = re.findall(r'<script[^>]*src="([^"]+)"', open(os.path.join(d, 'index.html'), encoding='utf-8').read())
+            r = subprocess.run(['node', os.path.join(HERE, 'scope_check.js')] + [os.path.join(d, f) if os.path.exists(os.path.join(d, f)) else os.path.join(DASH, f) for f in order], capture_output=True, text=True)
+            if r.stdout.startswith('skip'): print('skip  ' + r.stdout.strip()[6:] + ', so the page files were not checked for reading each other\'s variables')
+            else: must(r.returncode == 0, 'no page file reads a variable of a file that loads after it' + ('' if r.returncode == 0 else ': ' + r.stdout.strip()[:400]))
+else: print('skip  node is not installed, so the page files were not checked for reading each other\'s variables')
+
 # ---- the change log covers the tools, not anybody's build
 LOG = json.load(open(os.path.join(HERE, '..', 'data', 'changelog.json'), encoding='utf-8'))
 odd = sorted({x.get('area') for x in LOG} - {'Dashboard', 'Crafting advisor', 'Analysis', 'Windows app'})

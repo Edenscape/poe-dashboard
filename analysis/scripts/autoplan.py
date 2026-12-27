@@ -573,7 +573,7 @@ def body_of(slot):   # the item as it stands in the build file, for a change to 
     m = re.search(r'<Item id="%s"[^>]*>.*?</Item>' % i, X, re.S) if i else None; return m and m.group(0)
 def runed(slot, rs):
     """the change to the build file that puts these runes in the item, everything else left as it is"""
-    b = body_of(slot); it = ITEMS[slot]; old = gaps.rune_lines(it); new = ['{enchant}{rune}' + html.escape(l, quote=False) for l in gaps.total(rs, 'lines')] + ['{enchant}{rune}Bonded: ' + html.escape(l, quote=False) for l in gaps.total(rs, 'bonded')]
+    b = body_of(slot); it = ITEMS[slot]; rs = [gaps.stronger(r, gaps.augment(it)) for r in rs]; old = gaps.rune_lines(it); new = ['{enchant}{rune}' + html.escape(l, quote=False) for l in gaps.total(rs, 'lines')] + ['{enchant}{rune}Bonded: ' + html.escape(l, quote=False) for l in gaps.total(rs, 'bonded')]
     im = re.search(r'\n\s*Implicits: (\d+)', b or ''); n = b
     if not im: return None
     for l in old: n = n.replace('\n' + re.search(r'\n([ \t]*)' + re.escape(l), n)[1] + l, '', 1) if re.search(r'\n([ \t]*)' + re.escape(l), n) else n

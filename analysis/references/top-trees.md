@@ -1,21 +1,21 @@
 # Top trees from poe.ninja
 
 The workspace shell cannot reach poe.ninja, so read it through a browser that can run a script in the page (the built-in browser of
-the Claude desktop app). **Read one build per analysis, on demand**: the build being analysed, and only when `top_builds.json` has no
+the Claude desktop app). **Read one build per analysis, on demand, 15 codes** (another chat measured about 20 reads before a refusal): the build being analysed, and only when `top_builds.json` has no
 `notables` for its `Ascendancy|Main skill` and the run's dir has no `top_counts.json` for it. poe.ninja allows about 100 code reads an
 hour and then refuses for an hour (27 Dec 2026: five at once were refused after 105 reads), so never read a list of builds, never more
 than one code at a time, and if it answers 429, stop, say so, and do not try again within the hour.
 
 1. Open `https://poe.ninja/poe2/builds/<league-url>?class=<Ascendancy>&skills=<Main skill>&min-level=96` (league url from
    `poe2 ninja snapshots`, for example `conquerorsofwraeclast`) and wait for the list.
-2. Start this in the page with the browser's JavaScript tool. It reads the top 30 characters' PoB codes from poe.ninja's own code
+2. Start this in the page with the browser's JavaScript tool. It reads the top 15 characters' PoB codes from poe.ninja's own code
    endpoint, one at a time with a pause, decodes them in the page and keeps only how many took each passive, so no code passes through
    the conversation. `overview` is the league's name in small letters with hyphens (`conquerors-of-wraeclast`).
 
 ```js
 const OV='conquerors-of-wraeclast', wait=(ms)=>new Promise(r=>setTimeout(r,ms)); window.__P={done:false,n:0,tried:0,blocked:false,c:{}};
 const dec=async(code)=>{const b=code.trim().replace(/-/g,'+').replace(/_/g,'/');const u=Uint8Array.from(atob(b+'='.repeat((4-b.length%4)%4)),c=>c.charCodeAt(0));return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).text();};
-const links=[...document.querySelectorAll('a[href*="/character/"]')].map(a=>a.getAttribute('href').split('#')[0].split('?')[0]).filter((v,i,s)=>s.indexOf(v)===i).slice(0,30);
+const links=[...document.querySelectorAll('a[href*="/character/"]')].map(a=>a.getAttribute('href').split('#')[0].split('?')[0]).filter((v,i,s)=>s.indexOf(v)===i).slice(0,15);
 (async()=>{const P=window.__P;
  for(const l of links){const m=l.match(/character\/([^/]+)\/([^/?]+)/); if(!m) continue; P.tried++;
   try{const r=await fetch('/poe2/pob/raw/overview/code?overview='+OV+'&type=exp&account='+m[1]+'&name='+m[2]);
@@ -23,10 +23,10 @@ const links=[...document.querySelectorAll('a[href*="/character/"]')].map(a=>a.ge
    const xml=await dec(await r.text()), act=+((xml.match(/<Tree[^>]*activeSpec="(\d+)"/)||[0,1])[1])||1, specs=[...xml.matchAll(/<Spec [^>]*nodes="([^"]*)"/g)], s=specs[act-1]||specs[0]; if(!s) continue;
    P.n++; new Set(s[1].split(',')).forEach(id=>{P.c[id]=(P.c[id]||0)+1});}catch(e){}
   await wait(3000);}
- P.done=true;})(); links.length+' characters to read: about 2 minutes'
+ P.done=true;})(); links.length+' characters to read: about a minute'
 ```
 
-3. Ask until it is done (about 2 minutes; do not reload the page, which throws the counts away):
+3. Ask until it is done (about a minute; do not reload the page, which throws the counts away):
    `const P=window.__P; JSON.stringify(P.done?{n:P.n,blocked:P.blocked,c:Object.fromEntries(Object.entries(P.c).map(([k,v])=>[k,Math.round(v*100/P.n)]).filter(e=>e[1]>=35))}:{done:false,tried:P.tried})`
 4. Keep it: `python -X utf8 scripts/top_counts.py --dir <the run's dir> --tree <tree> --ascendancy "<Ascendancy>" --skill "<Main skill>" --json '<the answer>'`
    (add `--repo <clone>` when working in a clone of the repository, so the next release carries it). It keeps the notables 35% or more

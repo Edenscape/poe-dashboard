@@ -73,15 +73,25 @@ def stronger(r, f):
     up = lambda l: re.sub(r'\d+(?:\.\d+)?', lambda m: '%g' % int(float(m[0]) * f + 1e-6), l)
     return dict(r, lines=[up(l) for l in r['lines']], bonded=[up(l) for l in r.get('bonded') or []], _x=f)
 def worn_runes(it, R):
-    """the runes in an item, worked out from the lines they left on it; None when no set of runes gives those lines"""
-    n = sockets(it); have = [clean(l) for l in rune_lines(it)]; norm = lambda L: sorted((shape(l), tuple(nums(l))) for l in L); want = norm(have)
+    """the runes in an item, worked out from the lines they left on it; None when no set of runes gives those lines.
+    A rune line can run over two lines of the item, and in an item that makes its runes stronger a number reads either as the rune has it or
+    that much bigger (a time in seconds stays as it is), so both are taken (27 Dec 2026)."""
+    n = sockets(it); have = [clean(l) for l in rune_lines(it)]; f = augment(it)
     if not n or not have: return []
-    R = [stronger(r, augment(it)) for r in R]
-    pool = [r for r in R if {shape(l) for l in r['lines']} <= {w[0] for w in want}]
+    flat = lambda L: [p.strip() for l in L for p in l.split('\n') if p.strip()]
+    key = lambda L: sorted((shape(l), tuple(nums(l))) for l in flat(L)); want = key(have); shapes = {w[0] for w in want}
+    def same(got):
+        got = key(got)
+        return len(got) == len(want) and all(a[0] == b[0] and len(a[1]) == len(b[1]) and all(x == y or (f != 1 and x == int(y * f + 1e-6)) for x, y in zip(a[1], b[1])) for a, b in zip(want, got))
+    pool = [r for r in R if {shape(l) for l in flat(r['lines'])} <= shapes]
     for k in range(1, n + 1):
-        for c in itertools.combinations_with_replacement(pool, k):
+        for c in sorted(itertools.combinations_with_replacement(pool, k), key=lambda c: len({r['name'] for r in c})):   # the same rune twice before two that add up to it
             bonded = ['Bonded: ' + b for b in total(c, 'bonded')]
-            if norm(total(c, 'lines') + bonded) == want or norm(total(c, 'lines')) == norm(l for l in have if not l.startswith('Bonded:')): return list(c)
+            if same(total(c, 'lines') + bonded): return list(c)
+            if key(l for l in have if not l.startswith('Bonded:')) and len(want) != len(key(total(c, 'lines'))): 
+                w2 = want; want = key(l for l in have if not l.startswith('Bonded:'))
+                ok = same(total(c, 'lines')); want = w2
+                if ok: return list(c)
     return None
 def with_runes(it, rs):
     """the item's text with these runes in it"""

@@ -5,12 +5,11 @@ Where the project stands, for whoever picks it up next. Keep it to one page: his
 Last updated: 27 Dec 2026, after the fixes from the bow and energy shield test builds.
 
 ## Released
-- Latest version tag: **2026.12.27.1**.
-- **2026.12.27.2 is prepared but not tagged.** `local/version.json` and its notes are ready. It has the missing-states fixes,
-  loot filter, Breakpoints, mods read by name, How to play it and the plain-copy notice. The notes leave out top players' passives read on demand.
-  27 Dec 2026: the page checks passed on the repo (70 of 70), but the tag push was refused from a Claude chat (403; pushes to
-  `main` work). The owner tags it: GitHub > Releases > Draft a new release > tag `v2026.12.27.2` on `main`, or `git push origin v2026.12.27.2`.
-- On `main` and live but in no version yet: currency per hour on Strats, the mapping score, and the new logo (a cut gem: app icon, favicon, loading screen in `local/boot.html`, the rail logo in `dashboard/index.html`; the live dashboard has the rail logo). Add all three to the notes of the next version.
+- Latest version tag: **2026.12.27.2** (on GitHub since 27 Dec 2026).
+- **2026.12.27.3 is prepared but not tagged.** `local/version.json` and its notes are ready: the trigger-build and Spirit fixes, safer
+  swaps, the mapping score, currency per hour, good mods from this league, the logo. A Claude chat cannot push tags or delete
+  branches (403; pushes to `main` work). The owner tags it: GitHub > Releases > Draft a new release > tag `v2026.12.27.3` on `main`.
+- On `main` and live, waiting for 2026.12.27.3: currency per hour on Strats, the mapping score, and the new logo (a cut gem: app icon, favicon, loading screen in `local/boot.html`, the rail logo in `dashboard/index.html`; the live dashboard has the rail logo). Add all three to the notes of the next version.
   The logo was checked on the page (`files,pages`) and the loading animation in Chrome; not in the Windows window, where the icon and loading screen show.
 - The live dashboard has the same page files as `main` (compared file by file before and after the mapping score, 27 Dec 2026), and the stored analysis guide.
 
@@ -35,13 +34,19 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
     more of top players wear; dropping a support it sees nothing from that half of top players use; a pick that depends on distance.
   - A dropped support's trade-off quotes what the gem does. "Do you use" is cleaned from condition names. Runes are read in items
     with "increased effect of Socketed Augment Items".
-  Not fixed: one pair of gloves whose rune text runs over two lines still reads as unknown runes; the caster takes about 20 minutes
-  on 2 cores, 10 of them what-ifs (the same number of questions as other builds, each slower in Path of Building). A second run of
-  the same code reuses its measurements and takes about a minute.
+  Not fixed: the caster takes about 20 minutes on 2 cores, 10 of them what-ifs (the same number of questions as other builds, each
+  slower in Path of Building; `whatif.py --no-pairs` would halve it but the live figures for two toggles at once need the pairs). A second
+  run of the same code reuses its measurements and takes about two minutes. The bow build's sheet DPS read 6% under poe.ninja's, on a
+  code rebuilt by hand: check it on a code pasted whole.
   The two builds are other players' characters and are not in the repository. A code rebuilt by hand must keep `{tags:...}` on item
   lines (affinities count them), `source` on skill groups, and no empty `slot`.
-- **Top players' passives** are read on demand, one build per analysis (`analysis/scripts/top_counts.py`). Deadeye Ice Shot is
-  in `local/data/top_builds.json` from 12 trees. 13 reads at one every 3.5 seconds were not refused.
+- **Top players' passives** are read on demand, one build per analysis, 15 codes (`analysis/references/top-trees.md`, kept with
+  `analysis/scripts/top_counts.py`). The guide's script was run as written on Titan Sunder: 15 of 15 read, none refused. In
+  `local/data/top_builds.json`: Master at Arms Eviscerate, Deadeye Ice Shot (12 trees) and Titan Sunder (15).
+- **Known answers:** `local/tools/test_trigger.json` is an invented build whose Comet is cast by a wand's Spellslinger; `expect.skill`
+  says which skill must be the main one. Runes are told from their lines also when the text runs over two lines. In an item that
+  makes its runes stronger, a rune that works on the whole character is still weighed at its plain value before it is tried (a
+  little low); once written into the item it is measured at its real one.
 
 ## Next, in this order
 Nothing is queued: the owner picks the next item. Open choices are the faults under In progress, the next steps named in the sections below, and the idea here.
@@ -115,8 +120,10 @@ sit. Map setups shows the figure under a setup's name and ranks the six in a cha
 
 ## Traps
 - A stored page file may be at most 256 KB. `build.py` says how much room is left.
-- The live dashboard runs each script in a scope of its own, so `main.js` cannot read a variable from `more.js`. A plain browser
-  test does not catch this.
+- The live dashboard runs each script in a scope of its own. As far as it shows: a file can use the let, const and class of files
+  loaded before it, not of files loaded after it, so `main.js` cannot read a variable of `more.js`. A plain browser test does not
+  catch this; `local/tools/scope_check.js` does (run by `test_units.py` on the folded files, which a release waits for).
+  Every part of `main.js` is used by another part, so the next move out of it needs the live page looked at.
 - New page files do not load on the live dashboard: publish the output of `local/tools/live_fold.py`.
 - After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`).
 - A pushed version tag releases to everyone. Set `local/version.json` to the same version first.

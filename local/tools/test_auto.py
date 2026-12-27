@@ -57,6 +57,7 @@ if ok:
         for p in X.get('not_rows') or []: must(not any(re.search(p, n) for n in names), 'the list does not have ' + p)
         for p, w in (X.get('says') or {}).items(): must(any(re.search(p, u['upgrade']) and w in (u.get('tradeoff') or '') for u in d['upgrades']), 'the row of %s says %s' % (p, w))
         for a in X.get('found') or []: must(C.get(a, {}).get('state') == 'found', 'something was found for ' + a)
+        if X.get('skill'): must((d.get('skills') or [{}])[0].get('skill') == X['skill'], 'the main skill is %s, not %s' % (X['skill'], (d.get('skills') or [{}])[0].get('skill')))
         OK_ = set(X.get('skipped') or [])   # areas a small test build has nothing for (no ascendancy points, no charm slot): named in the request, so one more is still caught
         must(not [a for a, c in C.items() if c['state'] == 'skipped' and a not in KNOWN and a not in OK_], 'every area was checked, but not: ' + ', '.join(a for a, c in C.items() if c['state'] == 'skipped' and a not in OK_))
     print('checks: %d of 26 areas found something, %d nothing better, %d not checked%s' % (*(sum(c['state'] == s for c in C.values()) for s in ('found', 'none', 'skipped')), '' if not X else ', and the known answers were looked for'))
