@@ -2,12 +2,14 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, with the release of 2026.12.27.2.
+Last updated: 27 Dec 2026, after the refused tag push for 2026.12.27.2.
 
 ## Released
-- Latest version tag: **2026.12.27.2** (tagged 27 Dec 2026): the missing-states fixes, loot filter, Breakpoints, mods read by
-  name, How to play it and the plain-copy notice. Before tagging, the page checks passed on the repo (70 of 70); the analysis
-  run and the live comparison were not repeated.
+- Latest version tag: **2026.12.27.1**.
+- **2026.12.27.2 is prepared but not tagged.** `local/version.json` and its notes are ready. It has the missing-states fixes,
+  loot filter, Breakpoints, mods read by name, How to play it and the plain-copy notice. The notes leave out top players' passives read on demand.
+  27 Dec 2026: the page checks passed on the repo (70 of 70), but the tag push was refused from a Claude chat (403; pushes to
+  `main` work). The owner tags it: GitHub > Releases > Draft a new release > tag `v2026.12.27.2` on `main`, or `git push origin v2026.12.27.2`.
 - The live dashboard has the same page files as `main` (compared file by file, 27 Dec 2026), and the stored analysis guide.
 
 ## In progress
@@ -38,7 +40,7 @@ Done from the same list: loot filter, Breakpoints, uptime and rotation. Dropped:
 - A detailed copy (Ctrl+Alt+C) is read by each mod's name; a real one with two hybrids, fractured and crafted mods read right.
 - A plain copy cannot always tell a hybrid from single mods. When more than one set fits, the card and the drop verdict say to
   copy with Ctrl+Alt+C. A magic item's name settles its mods (tested on generated items only, not a real magic copy).
-- The live dashboard's crafting data has no mod names yet, so by-name reading only works in the Windows app, from 2026.12.27.2.
+- The live dashboard's crafting data has no mod names yet, so by-name reading only works in the Windows app from the next release.
 - Not tested: the drop verdict's wording through "Watch items I copy" in the real app.
 
 ## Undecided
