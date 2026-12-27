@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.path.dirname(HERE); 
 if os.path.join(HERE, 'quick') not in os.environ.get('PYTHONPATH', ''): os.environ['PYTHONPATH'] = os.pathsep.join(p for p in (os.path.join(HERE, 'quick'), os.environ.get('PYTHONPATH')) if p)   # every poe2brain process this starts opens Path of Building the quick way (quick/sitecustomize.py)
 import treepath
 import timelog, wsets
-import gaps, defence
+import gaps, defence, knobs, sway
 ap = argparse.ArgumentParser()
 for k in ('--ahead', '--request', '--out'): ap.add_argument(k, required=True)
 ap.add_argument('--plan-only', action='store_true')
@@ -34,9 +34,7 @@ D, M, XML, TREE, P2 = H['dir'], H['mods'], H['build'], H['tree'], H['poe2']; G =
 J = lambda n: load(os.path.join(M, n + '.json')) or {}
 CFG = load(H['config'], {}) or {}; COND = load((H.get('conditions') or {}).get('file', ''), []) or []
 BUD = float(R.get('budget_div') or 0); FOCUS = R.get('focus') if R.get('focus') in ('map', 'boss', 'both') else 'both'
-WD, WE = {'boss': (1, .4), 'map': (1, .5), 'both': (1, .6)}[FOCUS]
-WM = {'boss': 0, 'map': .6, 'both': .3}[FOCUS]   # movement speed while mapping: each 1% counts as this much of 1% DPS. A boss fight does not reward it.
-WC = {'boss': 0, 'map': .3, 'both': .15}[FOCUS]   # the rough clear figure (stack_plan.clear: area, projectiles, chains). Low, because it is an estimate
+WD, WE, WM, WC = knobs.focus(FOCUS)   # our own choice, kept in knobs.py: what defence, movement speed while mapping (a boss fight does not reward it) and the rough clear figure (stack_plan.clear: area, projectiles, chains; low, because it is an estimate) count against boss DPS. sway.py says how far the plan moves when they do
 X = open(XML, encoding='utf-8', errors='replace').read(); TR = (load(TREE) or {}).get('nodes', {})
 POB = os.path.join(os.environ.get('POE2BRAIN_CACHE_DIR') or os.path.join(os.path.expanduser('~'), '.cache', 'poe2brain'), 'pob2', 'PathOfBuilding-PoE2', 'src', 'Data')
 rd = lambda p: open(p, encoding='utf-8', errors='replace').read()
@@ -989,16 +987,7 @@ free_set = lambda k: bool(META[k].get('set')) and not META[k].get('drop')   # it
 for k in [k for k in RES if META[k].get('side') == 'set']:   # the same notable for the main tree and for one set, paid for the same way: the better one stays
     twin = next((q for q in RES if META[q]['kind'] == 'passive' and not META[q].get('set') and META[q].get('name') == META[k]['name']), None)
     if twin and bool(META[twin].get('drop')) == bool(META[k].get('drop')): RES.pop(twin if score(RES[k]) >= score(RES[twin]) else k)
-good = FIX + [k for k in RES if META[k]['kind'] not in ('up', 'util') and META[k].get('tier') not in ('cover', 'fix') and not k.startswith('drop_') and score(RES[k]) >= (.2 if free_set(k) else 1) and (RES[k].get('dps_pct') or 0) > -5 and min(RES[k].get('ehp_pct') or 0, DEFP(RES[k])) > -30 and (free_set(k) or max(RES[k].get('dps_pct') or 0, RES[k].get('ehp_pct') or 0, DEFP(RES[k])) >= 1 or WC and (RES[k].get('clear_d') or 0) >= 5)]
-val = lambda k: score(RES[k])
-if CHAOS and CHAOS not in good: good.append(CHAOS)
-# the cheap version of a piece is only worth a row beside a better one when it still does something for it, and the tank one when it differs
-for k in list(good):
-    s = META[k].get('slot', '').replace(' ', '_').lower()
-    if META[k]['kind'] == 'gear' and META[k]['tier'] == 'cheap' and s + '_best' in good and (val(k) < .35 * val(s + '_best') or E[k]['replace'] == E[s + '_best']['replace']): good.remove(k)   # a mod with one or two tiers gives the same line twice
-    if META[k]['kind'] == 'gear' and META[k]['tier'] == 'tank' and s + '_best' in good and (E[k]['replace'] == E[s + '_best']['replace'] or (RES[k]['ehp_pct'] or 0) < (RES[s + '_best']['ehp_pct'] or 0) + 2): good.remove(k)
-
-# ---------- caps: shares of the budget by gain ----------
+# ---------- what must not be swapped out on a measurement alone ----------
 def kept_uniques():
     """{slot: why} for each unique you wear that should not be swapped out on a measurement alone: a line Path of Building cannot score, or most top
     players of this build wearing it. A swap for that slot stays an option (27 Dec 2026: a quiver whose main line reads as nothing was swapped for a cheap one)."""
@@ -1021,6 +1010,18 @@ BLINDSUP = {x.get('name') for x in SG.get('current_support_impacts') or [] if ab
 for k_ in list(META):
     o_ = META[k_].get('old') if META[k_]['kind'] == 'gem' else None
     if o_ and o_ in BLINDSUP and (TOPB.get('supports') or {}).get(o_, 0) >= 50: META[k_]['flags'] = list(META[k_].get('flags') or []) + ['top support']
+# <pick> from here to </pick> is the picking: what is good enough, one piece a slot, the points and the budget there are. sway.py runs these same
+# lines again with other weights on what was measured (picked, below), so nothing in between may measure anything it cannot do without
+good = FIX + [k for k in RES if META[k]['kind'] not in ('up', 'util') and META[k].get('tier') not in ('cover', 'fix') and not k.startswith('drop_') and score(RES[k]) >= (.2 if free_set(k) else 1) and (RES[k].get('dps_pct') or 0) > -5 and min(RES[k].get('ehp_pct') or 0, DEFP(RES[k])) > -30 and (free_set(k) or max(RES[k].get('dps_pct') or 0, RES[k].get('ehp_pct') or 0, DEFP(RES[k])) >= 1 or WC and (RES[k].get('clear_d') or 0) >= 5)]
+val = lambda k: score(RES[k])
+if CHAOS and CHAOS not in good: good.append(CHAOS)
+# the cheap version of a piece is only worth a row beside a better one when it still does something for it, and the tank one when it differs
+for k in list(good):
+    s = META[k].get('slot', '').replace(' ', '_').lower()
+    if META[k]['kind'] == 'gear' and META[k]['tier'] == 'cheap' and s + '_best' in good and (val(k) < .35 * val(s + '_best') or E[k]['replace'] == E[s + '_best']['replace']): good.remove(k)   # a mod with one or two tiers gives the same line twice
+    if META[k]['kind'] == 'gear' and META[k]['tier'] == 'tank' and s + '_best' in good and (E[k]['replace'] == E[s + '_best']['replace'] or (RES[k]['ehp_pct'] or 0) < (RES[s + '_best']['ehp_pct'] or 0) + 2): good.remove(k)
+
+# ---------- caps: shares of the budget by gain ----------
 SHAKY = lambda k: bool(META[k].get('flags')) or bool((RES.get(k) or {}).get('breaks'))
 kinds = lambda *t: sorted((k for k in good if META[k]['kind'] in t), key=lambda k: -val(k))
 best_slot = {}
@@ -1091,6 +1092,7 @@ for u in [k for k in steps if META[k].get('with')]:   # the covering pieces come
     cv = META[u]['with']; at_ = {META[c]['slot'] for c in cv}
     steps = [k for k in steps if META[k].get('slot') not in at_]; i = steps.index(u); steps[i:i] = cv
     for c in cv: META[c]['cap'] = max(1, round(BUD * .05))
+# </pick>
 def settle(steps):
     """stack them; leave out whatever stops paying, or breaks a cap or requirement, once it is on top of the others"""
     while not holds(steps): steps = [k for k in steps if k != next(q for q in reversed(steps) if META[q]['kind'] in ('passive', 'respec'))]
@@ -1624,6 +1626,23 @@ if q: find.append('Path of Building could not read %d quest choice%s in your cod
 dr = H.get('dropped') or {}
 if dr.get('dropped') and not dr.get('added') and dr.get('note'): find.append('Path of Building drops %d of your passives when it loads the code, so the real numbers are a little higher.' % len(dr.get('dropped') or []))
 find += SETSAY
+# how far the plan moves when our own weights do (sway.py): from what was measured, nothing is measured again. It never stops the analysis
+try:
+    import copy
+    PICK = compile(rd(os.path.abspath(__file__)).split('\n# <pick>', 1)[1].split('\n', 1)[1].split('\n# </pick>', 1)[0], 'autoplan.py picking', 'exec')
+    def picked(K, w=None, rec=None):
+        """the steps the picking above would send to stacking with other weights: the same lines, on a copy, with measuring switched off"""
+        ns = dict(globals()); ns.update(WD=K[0], WE=K[1], WM=K[2], WC=K[3], META=copy.deepcopy(META), RES=dict(RES), E=dict(E), measure=lambda *a, **k: {'alone': [], 'steps': []}, score=lambda r: sway.score(r, BASE, K, w, rec))
+        exec(PICK, ns); return list(ns['steps'])
+    nm_ = lambda k: re.sub(r'\s*\([^()]*\)\s*$', '', next((o.get('upgrade') for o in rows if o['key'] == k), None) or META.get(k, {}).get('name') or ('%s%s' % ({'tank': 'a tankier ', 'cheap': 'a cheaper ', 'cover': 'a resistance on the ', 'fix': 'a resistance on the '}.get(META[k].get('tier'), 'another '), META[k]['slot'].lower()) if META.get(k, {}).get('slot') else k)); keepc_ = set(FIX) | {c for k in steps for c in META[k].get('with') or []}
+    SWAY = sway.check([{'key': k, 'name': nm_(k), 'r': ST[k], 'on': PREV[k], 'bar': None if k in keepc_ else (.1 if free_set(k) else .5)} for k in steps if k in ST], (WD, WE, WM, WC), picked, {k: nm_(k) for k in RES})
+    why_ = {x['key']: x['why'] for x in SWAY['close'] + SWAY['swaps']}
+    for o in rows:
+        if o['key'] in why_: o['tradeoff'] = ((o.get('tradeoff') or '') + ' ' + why_[o['key']]).strip()
+    for t_ in (sway.finding(SWAY), sway.bars(COND)):
+        if t_: find.append(t_)
+    json.dump(dict(SWAY, focus=FOCUS, plan=steps, knobs=knobs.SET), open(os.path.join(D, 'sway.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+except Exception as e: print('sway: %s: %s' % (type(e).__name__, e), flush=True)
 find.append('The app chose these by measuring them. It does not know how you play%s, so read the trade-offs. Claude can review the result if you want a second opinion.' % ('' if TOP_ else ' or what top players take'))
 for o in rows:   # why a measured pick is no step of the plan
     m_ = META.get(o.get('key')) or {}

@@ -2,16 +2,17 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after the loading screen became a skeleton (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after the plan says how far it leans on our own weights (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night and the skeleton loading screen: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen and the close calls by our own weights: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
-- The live dashboard has the same page files as `main` (28 Dec 2026), and the stored analysis guide. Its prices copy (which carries the
-  good mods) follows `main` each morning.
+- The live dashboard has the same page files as `main` (28 Dec 2026), and the stored analysis guide (published again 28 Dec with
+  `knobs.py` and `sway.py`). Its prices copy (which carries the good mods) follows `main` each morning.
+- The live change log has every entry of `local/data/changelog.json` again (28 Dec 2026: three were added with this publish).
 
 ## In progress
 Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
@@ -49,8 +50,14 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
   little low); once written into the item it is measured at its real one.
 
 ## Next, in this order
-From a review of the logic (28 Dec 2026, read from the code, no build run): what a top player would not trust. One per chat.
-1. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
+The review of the logic (28 Dec 2026) is done: nothing numbered is left. What its last item left open, for the owner to pick from.
+One per chat.
+- **A whole run with other weights from the app** ("Check the weights"): the analysis only names a floor (section below). The
+  choosing again takes 20 seconds a weight on a small build and about a minute on a big one, once `memo.db` has the answers.
+- **What a condition near the bar is worth**: the finding names Shock at 94%, not the boss DPS without it (17.2 against 13.3
+  million on `test_shock`). The what-ifs may already hold that figure.
+- **Defence counted double moves a quarter to a third of the steps.** `WE` is the one weight that matters, and it is one figure
+  per focus. A setting the player moves (glass cannon to tank) would make it theirs and not ours.
 
 Optional, when the owner asks for it:
 - **From a look check on a phone** (28 Dec 2026, measured on every screen with the sample build): the Temple layout's room labels
@@ -74,12 +81,38 @@ Optional, when the owner asks for it:
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
-players, the mapping score's longer scales, currency per hour read again every night (sections below).
+players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights (sections below).
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
+## How far the plan leans on our own weights (28 Dec 2026)
+`analysis/scripts/knobs.py` now holds every weight that is our choice (`FOCUS`: what defence, movement speed and clear count
+against DPS; `W`, `REC`, `LEECH` of the defence figure; `BAR`, the 90% of a boss fight a condition has to be held). `defence.py`,
+`autoplan.py` and `ahead.py` read them there. Same figures as before: every known answer holds.
+- **Every analysis says it** (`sway.py`, called at the end of `autoplan.py`, under a second, nothing measured): each weight at half
+  and double, the defence figure as EHP alone and as weakest hit first. It runs `autoplan.py`'s own picking again, the lines
+  between `# <pick>` and `# </pick>`, on a copy with measuring switched off, and holds each step to the score it must keep once
+  stacked. A step that would be none gets "A close call, by our own weights" in its trade-off with the weight from which it
+  moves; one finding for the plan; one more for a condition held 90 to 97% of the fight, or left out at 80 to 90% (`share` on the
+  condition's row, written by `ahead.py`). `<run>/sway.json` keeps what each weight moved. No page file changed.
+- **It is a floor.** The weights also decide what is measured in the first place (which uniques, which lines of a piece).
+- **Whole runs** (`local/tools/sway_check.py <run folder> --kit <kit>`, the choosing again with `POE2_KNOBS` for each weight;
+  results in `analysis/references/weights.md`): `test_spark` keeps 11 of 16 steps whatever the weight, `test_shock` 4 of 6.
+  Defence doubled or judged on EHP alone is what moves them; movement speed, clear and recovery moved no step or one. The
+  analysis had named 2 of the 5 steps that moved on the first (and 1 that did not) and both on the second. The bar at 97% on
+  `test_shock`: 13.3 million boss DPS for 17.2, 5 of 6 steps stay.
+- `POE2_KNOBS` (JSON in the environment) moves a weight for one run. Only the tool sets it; `test_units.py` fails if it is set.
+- Tested: unit cases (`test_units.py`); full analyses of `test_spark` and `test_shock` from a kit, both inside their known answers
+  (`test_spark` with the same 16 steps as before the change); `sway_check.py` on both; a whole analysis with the bar at 97%; the verify skill's files
+  and analysis checks (20 passed).
+- Not tested: the finding and the row sentence looked at on the page (they are plain findings and trade-offs, as before), a boss
+  focus build, a build with a Banner near the bar, a smart refresh, the Windows window.
+- Not done: the three plans (`plans.py`: their own weights and floors), `KILL_TOP`, `SPEED_TOP` and the other scales of the
+  mapping score, `WD` x `WE` in the whole-item search, the bars of `waystone.py`, and the 80% and 97% tried for the bar, which
+  are our own choice again. Shock under the bar gets no word when the conditions list has no row for it. Nothing here changes a
+  weight: it only says what leans on them.
+
 ## The loading screen is a skeleton (28 Dec 2026)
-`local/boot.html`, Windows app only (the live dashboard has no loading screen, so nothing was published there; its change log is
-one entry behind `main` until the next publish). Grey shapes for the rail, the heading and two character cards, at the sizes
+`local/boot.html`, Windows app only (the live dashboard has no loading screen, so nothing was published there). Grey shapes for the rail, the heading and two character cards, at the sizes
 `pics.css` gives the Characters screen; below 861 wide, the phone layout. When the home screen's layout moves, move these.
 - `local/app.js` takes it away as soon as the data is loaded and the cards are drawn: the 3 second minimum went with the logo.
 - Tested: the skeleton laid over the real page at 1440, 1100 and 393 wide (shapes within a few pixels); the built app's server
@@ -529,4 +562,9 @@ the known items and drops (fixed and current prices), and the four stress steps.
   Every part of `main.js` is used by another part, so the next move out of it needs the live page looked at.
 - New page files do not load on the live dashboard: publish the output of `local/tools/live_fold.py`.
 - After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`).
+- `ahead.py` run straight from `analysis/` has no `configopts.json` beside it: no condition is worked out and nothing says so
+  (`test_shock` read 632 thousand boss DPS for 17 million). Run it from a kit: `analysis/` plus the six data files that
+  `local/build_download.py` puts beside it (`claude-kit`).
+- Nothing between `# <pick>` and `# </pick>` in `autoplan.py` may need a measurement to go on: `sway.py` runs those lines with
+  measuring switched off.
 - A pushed version tag releases to everyone. Set `local/version.json` to the same version first.

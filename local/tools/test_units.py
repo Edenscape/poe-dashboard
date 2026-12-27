@@ -14,7 +14,8 @@ def fn(script, name, env=None):
     """one function of a script that cannot be imported (it reads its arguments as it loads)"""
     src = open(os.path.join(S, script), encoding='utf-8').read()
     node = next(n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == name)
-    g = dict(re=re, html=html, json=json, os=os); g.update(env or {}); exec(compile(ast.Module([node], []), script, 'exec'), g); return g[name]
+    sys.path.insert(0, S) if S not in sys.path else None; import knobs
+    g = dict(re=re, html=html, json=json, os=os, knobs=knobs); g.update(env or {}); exec(compile(ast.Module([node], []), script, 'exec'), g); return g[name]
 
 # ---- passives the player marked on the tree (treepath.mark): in or out of the code, in the weapon set they were marked for
 sys.path.insert(0, S); import treepath
@@ -363,6 +364,29 @@ pp_ = {'steps': [], 'alone': [{'key': 'a', 'slot': 'Helmet', 'replace': [['x', '
 pa_ = {'a': dict(dm_(ehp=11200), key='a', dps_pct=0, ehp_pct=12.0, def_pct=defence.pct(dm_(ehp=11200), DB)), 'b': dict(dm_(ehp=10600, f=2400), key='b', dps_pct=0, ehp_pct=6.0, def_pct=defence.pct(dm_(ehp=10600, f=2400), DB))}
 pl_ = plans.build(pp_, DB, pa_, lambda seqs: [[pa_[k] for k in ks] for ks in seqs], lambda ks: True, 0, 5)
 must(pl_ and [s['key'] for s in next(p for p in pl_['list'] if p['id'] == 'ehp')['steps']] == ['b'], 'the Survival plan picks the piece that raises the weakest hit over the one with more EHP')
+
+# ---- how far the plan moves when our own weights do (knobs.py, sway.py): today's weights give today's plan, and a close call is named with its weight
+import knobs, sway
+must(knobs.focus('both') == (1, .6, .3, .15) and knobs.focus('boss') == (1, .4, 0, 0) and knobs.focus('map') == (1, .5, .6, .3) and knobs.W == {'ehp': .5, 'hit': .3, 'chaos': .1, 'stun': .1} and (knobs.REC, knobs.LEECH, knobs.BAR) == (2.0, .5, .9) and not knobs.SET, 'the weights are the ones every known answer was read with, and nothing moves them outside a test')
+must(defence.pct(dm_(ehp=11000), DB, {'ehp': 1}, 0) == 10.0 and defence.pct(dm_(ehp=11000, f=1600), DB, sway.HIT_FIRST) == -8.0 and defence.pct(dm_(regen=20), DB, None, 4.0) == 4.0, 'the defence figure can be made another way for one question: EHP alone, the weakest hit first, recovery double')
+sw_ = lambda d, e, m=0, c=0: {'dps_pct': d, 'ehp_pct': e, 'def_pct': e, 'move_d': m, 'clear_d': c}
+st_ = [{'key': 'a', 'name': 'Sure', 'r': sw_(10, 0), 'on': None, 'bar': .5}, {'key': 'b', 'name': 'Glass', 'r': sw_(4, -5), 'on': None, 'bar': .5}, {'key': 'c', 'name': 'Boots', 'r': sw_(0, 0, 3), 'on': None, 'bar': .5},
+       {'key': 'f', 'name': 'Fix', 'r': sw_(-2, 1), 'on': None, 'bar': None}]
+sc_ = sway.check(st_, (1, .6, .3, .15))
+must([x['key'] for x in sc_['close']] == ['b', 'c'] and sc_['firm'] == 2 and sc_['tried'] == 10, 'a step that pays damage with defence, and one that lives on movement speed, are close calls; a sure one and one kept to close a resistance are not')
+must('more than 0.7% of boss DPS (0.6% here)' in sc_['close'][0]['why'] and 'less than 0.17% of boss DPS (0.3% here)' in sc_['close'][1]['why'], 'the row says from which weight it would be no step: 4 - 5w = 0.5 at 0.7, and 3w = 0.5 at 0.17')
+must([r['out'] for r in sc_['runs'] if r['kind'] == 'we'] == [[], ['b']] and next(r['knobs'] for r in sc_['runs'] if r['kind'] == 'def' and r['x'] == 'ehp') == {'w': {'ehp': 1}, 'rec': 0}, 'each weight tried says what it moved and how a whole run is given the same weight')
+must(sway.check(st_, (1, .4, 0, 0))['tried'] == 6 and [x['key'] for x in sway.check(st_, (1, .4, 0, 0))['close']] == ['b'], 'on a boss, where movement speed and clear count for nothing, they are not tried, and a step today\'s weights would not keep is not called a close call')
+pk_ = lambda K, w, rec: ['a', 'b', 'c', 'f'] if K[1] < 1 else ['a', 'c', 'f', 'tank']   # the picking with defence counted double takes another piece for a slot
+sp_ = sway.check(st_, (1, .6, .3, .15), pk_, {'tank': 'Tank ring'})
+must([x['name'] for x in sp_['swaps']] == ['Tank ring'] and 'would be tried as a step' in sp_['swaps'][0]['why'] and 'more than 1% of boss DPS' in sp_['swaps'][0]['why'], 'what the picking would take in a step\'s place is named, with the weight from which it would')
+fs_ = sway.finding(sp_)
+must('2 of the 4 steps would not be steps' in fs_ and 'Glass and Boots' in fs_ and 'Tried in their place: Tank ring' in fs_ and 'so more may move' in fs_ and '1% of defence counts as 0.6% of boss DPS' in fs_, 'the finding says the weights, how many steps lean on them, and that it is a floor')
+must('none of the 2 steps would be dropped' in sway.finding(sway.check(st_[:1] + st_[3:], (1, .6, .3, .15))), 'a plan nothing moves says so')
+cb_ = [{'var': 'conditionEnemyShocked', 'state': 'on', 'share': .939}, {'var': 'bannerPlanted', 'state': 'sometimes', 'share': .84}, {'var': 'x', 'label': 'Far', 'state': 'sometimes', 'share': .5}, {'var': 'y', 'label': 'Always', 'state': 'on', 'share': 1.4}, {'var': 'z', 'state': 'on'}]
+bs_ = sway.bars(cb_)
+must('Shock counts because your build holds it about 94% of a boss fight; held to 97% it would not' in bs_ and 'your planted Banner is left out at about 84%' in bs_ and 'Far' not in bs_ and 'Always' not in bs_ and sway.bars(cb_[2:]) == '', 'a condition near the 90% bar is named with how much of the fight it is held; one far from it is not')
+must(sway.bars([{'var': 'conditionEnemyShocked', 'state': 'sometimes', 'share': .8999}]).count('about 89%') == 1, 'a share just under the bar never reads as the bar')
 
 # ---- good mods: a build counts by how many play its ascendancy (worn_weight.py), not the same for each
 sys.path.insert(0, HERE); import worn_weight as ww_

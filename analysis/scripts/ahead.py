@@ -18,7 +18,7 @@ import argparse, base64, glob, json, os, re, subprocess, sys, threading, time, z
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
 if os.path.join(HERE, 'quick') not in os.environ.get('PYTHONPATH', ''): os.environ['PYTHONPATH'] = os.pathsep.join(p for p in (os.path.join(HERE, 'quick'), os.environ.get('PYTHONPATH')) if p)   # every poe2brain process this starts opens Path of Building the quick way (quick/sitecustomize.py)
 sys.path.insert(0, HERE)
-import cores, timelog
+import cores, timelog, knobs
 from main_skill import candidates
 ap = argparse.ArgumentParser()
 ap.add_argument('--setup'); ap.add_argument('--request'); ap.add_argument('--wait'); ap.add_argument('--max', type=int, default=540)
@@ -110,7 +110,8 @@ def planted(rows, b):
     """the Banner row, once banner.py says whether the build keeps it planted on a boss: counted from 90% of the fight. Returns its new value, or None to leave the config alone"""
     r = next((r for r in rows if r['var'] == 'bannerPlanted'), None)
     if not r or r.get('off_by_player') or r['state'] not in ('on', 'sometimes'): return None
-    if (b or {}).get('share', 0) >= .9:
+    if isinstance((b or {}).get('share'), (int, float)): r['share'] = b['share']   # how much of the fight it is held, for sway.py: the bar is our own choice
+    if (b or {}).get('share', 0) >= knobs.BAR:
         r.update(value=True, state='on', by=b['by'], why='Your attacks fill the Glory for %s in about %g seconds on a boss, hitting half of the time, and it lasts %g, so it can stay up. You still have to stay near it' % (b['by'][0], b['fill'], b['lasts'])); return True
     r['state'] = 'sometimes'
     if (b or {}).get('many'): r['why'] = 'You can place one Banner at a time and your build has %d, while Path of Building counts them all as planted' % b['many']
@@ -118,7 +119,7 @@ def planted(rows, b):
     return None
 def lasting(rows, shock, up):
     '''the Exposure rows a passive keeps from running out while the boss is Shocked, now counted as up; shock: the Shock row, up: how much of a fight it holds'''
-    out = [r for r in rows if r.get('lasting') and r['state'] == 'sometimes' and not r.get('off_by_player')] if shock.get('state') == 'on' and up >= .9 else []
+    out = [r for r in rows if r.get('lasting') and r['state'] == 'sometimes' and not r.get('off_by_player')] if shock.get('state') == 'on' and up >= knobs.BAR else []
     for r in out:
         r.update(value=True, state='on', why='%s applies Exposure, and with %s it does not run out while the boss is Shocked, which your hits keep up about %d%% of the time' % ((r.get('by') or ['Your build'])[0], r['lasting'], round(up * 100)))
         r['by'] = list(dict.fromkeys((r.get('by') or []) + [r['lasting']]))
@@ -234,9 +235,10 @@ def main():
     # Shock counts once the hits keep a boss Shocked nearly all the time: only known now, with every passive back in
     if cond:
         rows = load(cj) or []; row = next((r for r in rows if r['var'] == 'conditionEnemyShocked'), None); up = 0 if row and row.get('off_by_player') else ask('shocked.py')
-        if up >= .9:
+        if row and up and not row.get('off_by_player'): row['share'] = round(up, 3)   # how much of the fight it is held, for sway.py: the bar is our own choice
+        if up >= knobs.BAR:
             if not row: row = {'var': 'conditionEnemyShocked', 'label': 'Is the enemy Shocked', 'by': [ms['skill']]}; rows.insert(0, row)
-            row.update(value=True, state='on', why='Your hits keep a boss Shocked about %d%% of the time' % round(up * 100))
+            row.update(value=True, state='on', share=round(up, 3), why='Your hits keep a boss Shocked about %d%% of the time' % round(up * 100))
             had = json.loads(cfg).get('conditionEnemyShocked')
             if not had: row['assumed'] = True
             rows.sort(key=lambda r: r['state'] != 'on'); count(rows, 'conditionEnemyShocked', True); cfg = open(cf, encoding='utf-8').read()
@@ -250,6 +252,7 @@ def main():
                     if r.get('lasting') and r['state'] == 'on': count(rows, r['var'], True)
                 cfg = open(cf, encoding='utf-8').read()
             if new_: q = prep(group, src, 'check with Shock'); cond['added'] += new_
+        elif row and row.get('share'): json.dump(rows, open(cj, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     # a Banner counts once the build fills its Glory as fast as it runs out: the attack rate decides, so this comes last (owner, 27 Dec 2026)
     if cond:
         rows = load(cj) or []
@@ -258,6 +261,7 @@ def main():
             except Exception: bn = {}
             had = json.loads(cfg).get('bannerPlanted'); v_ = planted(rows, bn)
             if v_ and not had: next(r for r in rows if r['var'] == 'bannerPlanted')['assumed'] = True
+            if v_ is None and any(r.get('share') is not None for r in rows if r['var'] == 'bannerPlanted'): json.dump(rows, open(cj, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
             if v_ is not None:
                 rows.sort(key=lambda r: r['state'] != 'on'); count(rows, 'bannerPlanted', v_)
                 if not v_:   # off again, as if it had never been set

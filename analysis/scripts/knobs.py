@@ -1,0 +1,32 @@
+"""knobs.py: every weight the plan rests on that is our own choice, in one place, so that it can be moved and the plan read again.
+
+None of these is the game's. Each is a judgement, and sway.py says for every analysis how far the plan moves when one of them does.
+  FOCUS    what 1% of defence, 1% movement speed and 1% of the rough clear figure are worth against 1% boss DPS, by what the
+           character is for (autoplan.py: WD, WE, WM, WC)
+  W, REC   what the defence figure is made of (defence.py), LEECH with it
+  BAR      the share of a boss fight a condition has to be held for to count in the boss numbers (ahead.py: Shock, a planted
+           Banner, Exposure that Shock keeps from running out)
+
+POE2_KNOBS in the environment moves them for one run, as JSON: {"we": 2} doubles what defence is worth (wm and wc likewise, as a
+multiple of the figure for the focus), {"w": {"ehp": 1}} and {"rec": 1} replace the defence figure's parts, {"bar": 0.8} the bar.
+Only local/tools/sway_check.py sets it, to compare a whole run against what sway.py worked out. An analysis a player sees never has it."""
+import json, os
+FOCUS = {'boss': {'wd': 1, 'we': .4, 'wm': 0, 'wc': 0}, 'map': {'wd': 1, 'we': .5, 'wm': .6, 'wc': .3}, 'both': {'wd': 1, 'we': .6, 'wm': .3, 'wc': .15}}
+W = {'ehp': .5, 'hit': .3, 'chaos': .1, 'stun': .1}   # shares of the defence figure; they add up to 1
+REC = 2.0    # recovery: each 1% of your life and energy shield back a second counts as 2% more defence
+LEECH = .5   # leech only runs while you hit
+BAR = .9     # held for this share of a boss fight, a condition counts
+
+def _moved():
+    try: s = json.loads(os.environ.get('POE2_KNOBS') or '{}')
+    except ValueError: s = {}
+    return s if isinstance(s, dict) else {}
+SET = _moved()
+if isinstance(SET.get('w'), dict) and SET['w']: W = {k: float(v) for k, v in SET['w'].items() if k in W and float(v) > 0} or W
+if isinstance(SET.get('rec'), (int, float)): REC = float(SET['rec'])
+if isinstance(SET.get('bar'), (int, float)) and 0 < SET['bar'] <= 1: BAR = float(SET['bar'])
+
+def focus(name):
+    """(WD, WE, WM, WC) for a focus, with POE2_KNOBS's multiples on them"""
+    f = FOCUS[name if name in FOCUS else 'both']
+    return (f['wd'],) + tuple(f[k] * float(SET[k]) if isinstance(SET.get(k), (int, float)) else f[k] for k in ('we', 'wm', 'wc'))

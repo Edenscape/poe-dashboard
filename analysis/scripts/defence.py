@@ -11,14 +11,14 @@ long fight is won on. This module reads a measurement of stack_plan.py (bench_wo
   pct(r, on)   how much that figure moved against another measurement, in percent. This is what the plan weighs in place of EHP%
   moved(r, on) the parts that went another way than EHP did, in words, for a row's trade-off
 
-The weights are our own choice (W, REC): change them here, and the known answers in local/tools/test_units.py with them. A part
+The weights are our own choice (W, REC, LEECH, kept in knobs.py with the plan's other weights): change them there, and the known
+answers in local/tools/test_units.py with them. index, ratio and pct take another make-up of the figure (w, rec) for sway.py,
+which says how far the plan moves when they do. A part
 that a measurement lacks (an older answer in memo.db, a build immune to chaos) is left out and the others share its weight, so a
 measurement with nothing but EHP gives EHP's own percentage.
 Not counted, and the row says so where it moves: energy shield recharge (it stops while you are hit) and recoup."""
 import math
-W = {'ehp': .5, 'hit': .3, 'chaos': .1, 'stun': .1}   # shares of the index; they add up to 1
-REC = 2.0    # recovery: each 1% of your life and energy shield back a second counts as 2% more defence
-LEECH = .5   # leech only runs while you hit
+from knobs import W, REC, LEECH
 HITS = ('physical', 'fire', 'cold', 'lightning')
 ok = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and 0 < v < 1e9
 
@@ -35,22 +35,23 @@ def parts(r):
         out['rec'] = ((g[0] if g else 0) or 0) + (r.get('esregen') or 0) + LEECH * (r.get('leech') or 0); out['pool'] = float(pool)
     return out
 
-def index(r, only=None):
-    """the figure the plan ranks by. only: the parts to count (those two measurements share)"""
-    p = parts(r); ks = [k for k in W if k in p and (only is None or k in only)]
+def index(r, only=None, w=None, rec=None):
+    """the figure the plan ranks by. only: the parts to count (those two measurements share); w, rec: another make-up than W and REC"""
+    w = W if w is None else w; rec = REC if rec is None else rec
+    p = parts(r); ks = [k for k in w if k in p and (only is None or k in only)]
     if not ks: return 0.0
-    tw = sum(W[k] for k in ks); x = math.exp(sum(W[k] / tw * math.log(p[k]) for k in ks))
-    return x * max(.2, 1 + REC * p['rec'] / p['pool']) if 'rec' in p and (only is None or 'rec' in only) else x
+    tw = sum(w[k] for k in ks); x = math.exp(sum(w[k] / tw * math.log(p[k]) for k in ks))
+    return x * max(.2, 1 + rec * p['rec'] / p['pool']) if 'rec' in p and (only is None or 'rec' in only) else x
 
 def shared(r, on):
     a, b = parts(r), parts(on); return {k for k in list(W) + ['rec'] if k in a and k in b}
 
-def ratio(r, on):
+def ratio(r, on, w=None, rec=None):
     """index(r) / index(on), over the parts both have; 1 when they share none"""
-    s = shared(r, on); a, b = index(r, s), index(on, s)
+    s = shared(r, on); a, b = index(r, s, w, rec), index(on, s, w, rec)
     return a / b if a > 0 and b > 0 else 1.0
 
-def pct(r, on): return round((ratio(r, on) - 1) * 100, 1)
+def pct(r, on, w=None, rec=None): return round((ratio(r, on, w, rec) - 1) * 100, 1)
 
 num = lambda v: '{:,.0f}'.format(v)
 def moved(r, on, least=3.0):

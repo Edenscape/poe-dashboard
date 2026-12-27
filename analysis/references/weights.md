@@ -1,0 +1,47 @@
+# The plan's own weights, and how far it moves when they do
+
+The plan ranks every measured change by one sum. Four kinds of figure in it are our own choice, not the game's. They are kept
+in `scripts/knobs.py`:
+
+| What | Today | Where it acts |
+|---|---|---|
+| 1% of defence against 1% of boss DPS (`WE`) | 0.4 for bosses, 0.5 for mapping, 0.6 for both | `autoplan.py`: what is looked for, what is good enough, the order |
+| 1% movement speed (`WM`), 1% of the clear estimate (`WC`) | 0 and 0, 0.6 and 0.3, 0.3 and 0.15 | the same, while mapping |
+| What the defence figure is made of (`W`, `REC`, `LEECH`) | EHP 50%, weakest hit 30%, chaos hit 10%, thresholds 10%; 1% of the pool back a second counts 2%; leech half | `defence.py` |
+| How much of a boss fight a condition has to be held to count (`BAR`) | 90% | `ahead.py`: Shock, a planted Banner, Exposure that Shock keeps up |
+
+## What every analysis says
+`sway.py`, called at the end of `autoplan.py`, takes what was measured and moves one weight at a time: defence, movement speed and
+clear to half and to double, the defence figure to EHP alone and to the weakest hit first (30 / 50 / 10 / 10), recovery to half
+and double. For each it runs `autoplan.py`'s own picking again (the lines between `# <pick>` and `# </pick>`, on a copy, with
+measuring switched off) and holds each step to the score it has to keep once stacked. A step that would be none gets "A close
+call, by our own weights" in its row, with the weight from which it moves; one finding sums it up. A condition held between 90%
+and 97% of the fight, or left out between 80% and 90%, gets a finding of its own. It costs under a second.
+
+It is a floor. The weights also decide what is looked for before anything is measured (which lines of a piece are worth
+replacing, which uniques are tried), and a step that leaves frees a slot, points or money. Only a whole run shows that.
+
+## What whole runs showed (28 Dec 2026)
+`local/tools/sway_check.py <run folder> --kit <kit>` runs the whole choosing again with each weight (`POE2_KNOBS`) and compares.
+poe2brain 0.10.2, Path of Building cce19dd.
+
+| Build | Steps | Stay whatever the weight | What moved them | The analysis had named |
+|---|---|---|---|---|
+| `test_spark` (weak caster, both, 40 div) | 16 | 11 | defence double: 4 steps out, 3 in. EHP alone: 2 out, 1 in. Nothing else moved a step | 3 steps: 2 of the 5 that moved, and 1 that did not |
+| `test_shock` (strong melee, mapping, 260 div) | 6 | 4 | defence double: 2 out, 4 in. EHP alone: 2 out, 6 in. Defence half, weakest hit first, recovery double: 1 out each time (the same step), 1 in | 2 steps: both that moved, and no other |
+
+- **Movement speed and clear moved no step** on either build, at half or at double. They changed the order once.
+- **Recovery at half and the weakest hit first** moved nothing on the caster and one marginal step on the melee build.
+- **What defence is worth is the weight that matters**: doubled, a quarter to a third of the steps change, and they change to
+  defensive pieces and passives, as one would want. Halved, next to nothing moves: the plans are damage plans already.
+- The step that moved for almost any weight on the melee build was the chaos resistance piece, which is in the plan as one row
+  among others and scores close to its bar.
+- The steps the analysis did not see coming were uniques and rares for a slot that the run with the other weight measured and
+  today's run did not (The Taming, a rare with Energy Shield). That is the floor above.
+
+**The bar.** `test_shock` holds Shock about 94% of a boss fight, so it counts. A whole analysis with the bar at 97%
+(`POE2_KNOBS={"bar": 0.97}`) reads 13.3 million boss DPS where today's reads 17.2 million (Shock, and the Exposure it keeps up, are
+gone). Of the 6 steps, 5 stay, the gloves get another damage line, and 3 steps are added. So the bar moves the headline by a
+quarter on a build that sits near it, and the plan by less. A build far from the bar on either side is not touched by it.
+
+Run the tool again after a change to `knobs.py`, `sway.py` or how `autoplan.py` picks, and put what it shows here.
