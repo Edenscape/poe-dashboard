@@ -14,7 +14,7 @@ function defaultRefresh(M) {
   const r = SMART.key === smartKey(M) && SMART.res ? SMART.res : null;
   return { mode: 'smart', sections: r ? r.sections : null, slots: r ? r.slots : null, preview: r ? r.text : '' };
 }
-function smartKey(M) { return M ? M.id + ':' + fnv(String(M.code || '')) + ':' + fnv(String(M.prev_code || '')) + ':' + (M.config_changed ? 1 : 0) + (M.buffs_changed ? 1 : 0) + (M.have_changed ? 1 : 0) + ':' + savedBudget() : ''; }
+function smartKey(M) { return M ? M.id + ':' + fnv(String(M.code || '')) + ':' + fnv(String(M.prev_code || '')) + ':' + (M.config_changed ? 1 : 0) + (M.buffs_changed ? 1 : 0) + (M.have_changed ? 1 : 0) + ':' + (noTrade() ? 'none' : savedBudget()) : ''; }
 function secAges(M) { return (M && asObj(M.sections_at)) || {}; }
 
 /* Build-to-build comparison, the same rules as the analysis kit's changes.py */
@@ -45,10 +45,11 @@ function compareBuilds(o, n, M) {
   if (o.cls !== n.cls) { out.full = true; out.why.push('class or ascendancy changed'); }
   else if (o.main !== n.main) { out.full = true; out.why.push('main skill changed'); }
   if (!out.full && M.safety_built && safetyKey() !== M.safety_built) { out.full = true; out.why.push('Damage or defence set to ' + safeWord(safetyKey())); }   // what defence is worth decides every pick
+  if (!out.full && M.trade_built && (noTrade() ? 'none' : 'yes') !== M.trade_built) { out.full = true; out.why.push(noTrade() ? 'you play without trade now' : 'you trade now'); }
   if (out.full) { out.sections = AN_SECS.map((s) => s.id); return out; }
   const ch = Array.from(new Set(Object.keys(o.slots).concat(Object.keys(n.slots)))).filter((k) => o.slots[k] !== n.slots[k]).sort();
   if (ch.length) { add('gear', 'new item' + (ch.length === 1 ? '' : 's') + ' in ' + ch.join(', ')); out.slots = ch.length > Math.max(4, Object.keys(n.slots).length * 0.4) ? [] : ch; }
-  const bud = savedBudget();
+  const bud = noTrade() ? 0 : savedBudget();
   if (bud && M.budget_built && bud !== M.budget_built) { add('gear', 'budget ' + M.budget_built + ' to ' + bud + ' divine'); out.slots = []; }
   if (o.tree !== n.tree) add('passives', 'passive tree changed');
   if (o.level !== n.level) add('passives', 'level ' + o.level + ' to ' + n.level);
@@ -142,7 +143,7 @@ document.querySelectorAll('#an-cancel').forEach((b) => b.addEventListener('click
 document.querySelectorAll('#an-start').forEach((btn) => btn.addEventListener('click', async () => {
   const M = metaRow();
   if (!M) return;
-  if (!savedBudget()) { budFirst('Enter how many divines you have first, then press Start.'); return; } // the analysis plans around it
+  if (!budgetReady()) { budFirst('Enter how many divines you have first, then press Start.'); return; } // the analysis plans around it
   const mode = anMode();
   let R;
   if (mode === 'custom') {
@@ -165,7 +166,7 @@ function budFirst(msg) {
 }
 document.querySelectorAll("#char-analyse").forEach(btn => btn.addEventListener("click", ev => {
     const M = metaRow();
-    if (M && M.code && M.status !== "running" && !savedBudget()) { ev.stopImmediatePropagation(); ev.preventDefault(); budFirst('Enter how many divines you have, then press Start.'); return; }
+    if (M && M.code && M.status !== "running" && !budgetReady()) { ev.stopImmediatePropagation(); ev.preventDefault(); budFirst('Enter how many divines you have, then press Start.'); return; }
     if (!M || !M.code || M.status === "running" || !canRefresh(M) && !(codeAge(M) > CODE_OLD)) return;
     ev.stopImmediatePropagation();
     ev.preventDefault();
@@ -185,7 +186,7 @@ document.querySelectorAll("#code-save").forEach(btn => btn.addEventListener("cli
     const M = metaRow(), t = document.querySelector("#code-in");
     if (!M || !t || !t.value.trim() || M.status === "running") return;
     if (codeSeen.bad && codeSeen.t === t.value.trim()) return; // character.js says what is wrong with it
-    if (!savedBudget()) { budFirst('Your code is saved. Enter how many divines you have, then press Start.'); return; }
+    if (!budgetReady()) { budFirst('Your code is saved. Enter how many divines you have, then press Start.'); return; }
     const mode = canRefresh(M) ? "smart" : "full";
     openChat(M.id, M.name || (M.id === "main" ? "Eviscerate Duelist" : ""), mode);
     const R = mode === "smart" ? {

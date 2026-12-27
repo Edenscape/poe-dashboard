@@ -180,7 +180,6 @@ function slotWord(t) {
   const x = String(t || '').toLowerCase();
   return SLOT_WORDS.find((w) => x.indexOf(w) >= 0) || '';
 }
-const FREE_COST = { Points: 1, Spirit: 1, Free: 1, Gems: 1, Respec: 1, Swap: 1, Use: 1 };
 // passive tree changes are shown apart from gear and gems
 function isTreeUp(d) { return /^passives?$/i.test(String((d && d.slot) || '').trim()) || (d && (d.cost === 'Points' || d.cost === 'Respec')); }
 function isTreeStep(r) { return /^(points|respec)$/i.test(String((r && r.cost) || '')) || /passive/i.test(String((r && r.label) || '')); }
@@ -233,6 +232,7 @@ dash.calc('roadmap', {
       let status;
       if (done) status = 'Done';
       else if (free) status = 'In plan';
+      else if (noTrade()) status = 'In plan';
       else if (price == null) status = 'Needs a price';
       else if (spent + price <= bud + 1e-9) { status = 'In plan'; spent += price; }
       else status = 'Over budget';
@@ -300,6 +300,7 @@ dash.draw('rm_sent', (el) => {
   const s = r[0], w = 'step=';
   const b = (t, f) => { const x = make('b', null, t); x.dataset.source = 'roadmap_sum'; x.dataset.field = f; x.dataset.row = '0'; return x; };
   if (!s.steps_total) { el.textContent = ''; return; } // all ticked off: the list says so
+  if (noTrade()) { el.textContent = 'In order: what is free first, then what to look out for or craft. Each step is measured on top of the ones before it.'; return; }
   if (!savedBudget()) { el.textContent = 'Say what you can spend, then open a step\u2019s trade search and type its cheapest listing into Best buys.'; return; }
   // nothing priced yet: say what to do instead of a plan that reads 0 div and 0.0%
   if (s.unpriced && !s.steps_reached && !s.spent) {
@@ -314,8 +315,8 @@ dash.draw('rm_sent', (el) => {
 dash.draw('rm_best', (el) => {
   const r = rowsOf('roadmap_sum');
   el.replaceChildren();
-  el.classList.toggle('nj-off', !r || !r[0]); // a class, not the hidden attribute: the page never draws inside a hidden element
-  if (!r || !r[0]) return;
+  el.classList.toggle('nj-off', !r || !r[0] || noTrade()); // a class, not the hidden attribute: the page never draws inside a hidden element
+  if (!r || !r[0] || noTrade()) return;
   const s = r[0];
   const mk = (t, f, cls) => { const x = make('b', cls || null, t); x.dataset.source = 'roadmap_sum'; x.dataset.field = f; x.dataset.row = '0'; return x; };
   const c2 = make('div', 'nj-rm-card nj-rm-card-best');
@@ -353,12 +354,13 @@ dash.draw('rm_list', (ol) => {
     if (Math.abs(p.step_pct || 0) >= 0.05) { const t = gainTag(p.step_pct, 'DPS'); rmMark(t.querySelector('b'), 'roadmap', 'step_pct', w); g.append(t); }
     { const u = p.rank != null && ups.find((d) => Number(d.rank) === Number(p.rank)), e = u && u.gain_ehp; if (typeof e === 'number' && Math.abs(e) >= 0.05) g.append(gainTag(e, 'EHP')); else if (!g.children.length) g.append(make('span', 'gt gt-zero', 'No DPS change')); }
     if (p.kind !== 'Gear') cost.append(sy('ok'), 'Free');
+    else if (noTrade()) cost.append(sy('search'), 'Find or craft');
     else if (p.price != null) { cost.append(pic('Divine Orb', 'px-xs') || sy('coin'), p.cap ? 'check price, max ' : '', rmNum(divTxt(p.price), 'roadmap', 'price', w)); if (p.status === 'Over budget') { cost.classList.add('gt-over'); cost.title = 'Over budget'; } }
     else { cost.classList.add('gt-zero'); cost.append('Check price'); cost.title = 'Nobody has checked this one. Type its cheapest listing in Best buys below'; }
     g.append(cost); head.append(g); li.append(head);
     const nums = make('p', 'nj-rm-nums'); nums.append(rmNum(fmtInt(p.dps), 'roadmap', 'dps', w), ' DPS after this step, ', rmNum(signPct(p.total_pct), 'roadmap', 'total_pct', w), ' in all');
     if (p.ehp != null) nums.append(' \u00b7 ', rmNum(fmtInt(p.ehp), 'roadmap', 'ehp', w), ' EHP');
-    nums.append(' \u00b7 ', rmNum(fmtDiv(p.running_div), 'roadmap', 'running_div', w), ' div spent so far');
+    if (!noTrade()) nums.append(' \u00b7 ', rmNum(fmtDiv(p.running_div), 'roadmap', 'running_div', w), ' div spent so far');
     if (p.status === 'Over budget' && !warned) { warned = true; li.append(make('p', 'nj-rm-warn', 'This step does not fit what is left of the budget. The steps after it were measured with it in, so their DPS is a little high without it.')); }
     const u = p.rank != null ? ups.find((x) => Number(x.rank) === p.rank) : ups.find((x) => !DONE_COST[x.cost] && ((p.kind === 'Gear' && slotWord(x.slot) && slotWord(x.slot) === slotWord(p.label)) || (p.kind !== 'Gear' && p.label.toLowerCase().indexOf(String(x.upgrade).split(':')[0].toLowerCase()) >= 0)));
     { const nd = u && typeof needOf === 'function' ? needOf(u) : []; if (nd.length) li.append(make('p', 'nj-rm-warn', 'First: ' + nd.map((x) => x.upgrade).join(' and ') + '. Without it this step leaves you short.')); }
@@ -383,7 +385,7 @@ dash.draw('rm_extra', (box) => {
   const taken = new Set(r.map((p) => slotWord(p.label)).filter(Boolean)), planned = new Set(r.map((p) => p.rank));
   const rest = ups.filter((u) => !u.off && !DONE_COST[u.cost] && u.cost === 'Gear' && slotWord(u.slot) && !taken.has(slotWord(u.slot)) && !planned.has(Number(u.rank)) && !isDone(u));
   if (!rest.length) { doneList(box, false); return; }
-  box.append(make('div', 'nj-rm-k', 'Bigger buys not in the measured plan yet'));
+  box.append(make('div', 'nj-rm-k', noTrade() ? 'More to look out for, not in the measured plan' : 'Bigger buys not in the measured plan yet'));
   const ul = make('ul', 'nj-rm-ul');
   rest.forEach((u) => {
     const li = make('li');

@@ -74,9 +74,9 @@ Follow `SKILL.md` for the analysis itself (engine, prep, modules, plan, measurin
 wording). Replace its storage steps with these:
 
 - **Step 1 (read the doc):** read the request file instead of a database document. It has `id`, `name`, `code`,
-  `config_json`, `buffs_off`, `budget_div`, `focus` (`map`, `boss` or `both`), `safety` (`glass`, `even` or `tank`: what defence counts for), `mode` (`smart`, `custom` or `full`) and
+  `config_json`, `buffs_off`, `budget_div`, `focus` (`map`, `boss` or `both`), `safety` (`glass`, `even` or `tank`: what defence counts for), `trade` (`none`: the player does not trade, so no prices, links or budget, and a `get` line on each row that says how to find or craft it), `mode` (`smart`, `custom` or `full`) and
   `previous` (`plan`, `code_analysed`, `config_hash`, `budget_used`, `sections_at`, `runs`, `conditions` from the last deep
-  analysis, or null after only the basic check: then run `full`). Budget comes from `budget_div`: if it is null, ask
+  analysis, or null after only the basic check: then run `full`). Budget comes from `budget_div`: if it is null and `trade` is not `none`, ask
   the player for a divine budget and say it in the result.
 - **Database progress writes, step 9 (crafting advisor), step 10 (change log), step 11
   (check):** skip them all. There is no `db_whoami`, `db_get`, `db_write_files` or `data/team/...`.

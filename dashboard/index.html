@@ -256,7 +256,7 @@
   <details class="pg-det" id="notes-added">
     <summary>How these numbers were made, and what they cannot tell you</summary>
     <p>Every number is a Path of Building run made with poe2brain from this character’s build code, not an in-game measurement. Damage is shown two ways: the sheet number, which is what PoB shows with every assumption in the build switched on, and the sustainable number, which drops what the build cannot keep up (charges it cannot sustain, mana it cannot pay). Gains are percentages of the sustainable number.</p>
-    <p>Gear rows were measured by swapping one line on the item worn, then stacked one after another in the order shown, which is why the ladder total is not the rows added up. The trade links come from poe2brain’s trade module with a divine cap from your budget; no live prices were read.</p>
+    <p>Gear rows were measured by swapping one line on the item worn, then stacked one after another in the order shown, which is why the ladder total is not the rows added up. <span class="tr-x">The trade links come from poe2brain’s trade module with a divine cap from your budget; no live prices were read.</span></p>
     <p>Figures follow your config using effects measured in PoB during the analysis, alone and in pairs. Three or more changes at once are an estimate, marked ≈. PoB cannot value some effects (on-kill effects, some charms and supports), so those show as no measured change rather than useless.</p>
   </details>
   <div data-draw="term_list">—</div>
@@ -350,7 +350,7 @@
       <p class="pg-note">Sheet damage is overstated for bosses.</p>
     </div>
   </section>
-  <section class="nj-panel" id="sec-budget" data-embeddable>
+  <section class="nj-panel tr-x" id="sec-budget" data-embeddable>
     <h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Best buys for your budget</h2>
     <div class="nj-pb">
       <p class="pg-sub" id="bud-sent" data-draw="budget_sent" data-source="budget c_tiers prices">—</p>
@@ -382,7 +382,7 @@
     <h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>Every upgrade, one at a time</h2>
     <details class="nj-pb nj-fold" id="upg-fold">
       <summary class="nj-fold-sum">Show the full list, each idea measured on its own against your build (<span data-draw="upg_count" data-source="c_upgrades">—</span> rows)</summary>
-      <p class="pg-sub">Green rows are the ones to do now. Trade links are capped at your budget.</p>
+      <p class="pg-sub">Green rows are the ones to do now. <span class="tr-x">Trade links are capped at your budget.</span></p>
       <div class="upg-filter" role="group" aria-label="Show upgrades">
         <button type="button" class="tm-btn on" data-upf="all" aria-pressed="true">All</button><button type="button" class="tm-btn" data-upf="now" aria-pressed="false">Do now</button><button type="button" class="tm-btn" data-upf="Gear" aria-pressed="false">Gear</button><button type="button" class="tm-btn" data-upf="Free" aria-pressed="false">Free</button><button type="button" class="tm-btn" data-upf="Gems" aria-pressed="false">Gems</button><button type="button" class="tm-btn" data-upf="Keep" aria-pressed="false">Keep and done</button>
       </div>
@@ -607,6 +607,18 @@
               <option value="map">Mapping</option>
               <option value="boss">Bosses</option>
               <option value="both">Both</option>
+            </select>
+          </div>
+        </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <label class="nj-setname" for="set-solo"><i class="sy sy-coin" aria-hidden="true"></i>Getting gear</label>
+            <p class="nj-sethelp">Without trade, the plan is what you can find or craft, with no prices or searches. Used from the next analysis.</p>
+          </div>
+          <div class="nj-setctl">
+            <select id="set-solo" class="nj-input nj-select">
+              <option value="yes">I trade</option>
+              <option value="none">No trade (solo self-found)</option>
             </select>
           </div>
         </div>

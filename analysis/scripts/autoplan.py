@@ -38,7 +38,8 @@ J = lambda n: load(os.path.join(M, n + '.json')) or {}
 CFG = load(H['config'], {}) or {}; COND = load((H.get('conditions') or {}).get('file', ''), []) or []
 OUTD = os.path.dirname(os.path.abspath(A.plan_to)) if A.plan_to else D   # where the choosing writes its own files
 LOG = (lambda *a, **k: None) if A.plan_to else timelog.log
-BUD = float(R.get('budget_div') or 0); FOCUS = R.get('focus') if R.get('focus') in ('map', 'boss', 'both') else 'both'
+SOLO = R.get('trade') == 'none'   # no trade (solo self-found): nothing is bought, so BUD only says how rare a thing may be and no row carries a price or a search
+BUD = knobs.FIND if SOLO else float(R.get('budget_div') or 0); FOCUS = R.get('focus') if R.get('focus') in ('map', 'boss', 'both') else 'both'
 SAFE = knobs.safe(R.get('safety'))   # the player's own setting: glass cannon, balanced or tank
 WD, WE, WM, WC = knobs.focus(FOCUS, SAFE)   # our own choice (what defence is worth times the player's setting), kept in knobs.py: what defence, movement speed while mapping (a boss fight does not reward it) and the rough clear figure (stack_plan.clear: area, projectiles, chains; low, because it is an estimate) count against boss DPS. sway.py says how far the plan moves when they do
 X = open(XML, encoding='utf-8', errors='replace').read(); TR = (load(TREE) or {}).get('nodes', {})
@@ -46,7 +47,7 @@ POB = os.path.join(os.environ.get('POE2BRAIN_CACHE_DIR') or os.path.join(os.path
 rd = lambda p: open(p, encoding='utf-8', errors='replace').read()
 load_, SG, GS = J('load'), J('sup_g%d' % G) or J('supports'), J('gearscore'); AU = J('audit'); HC = J('hcaudit')
 SHEET = load_.get('effective_dps') or AU['raw_stats']['effective_dps'] or 1; EHP = load_.get('total_ehp') or 1
-LEVEL = int(load_.get('level') or 0); LV = max(0, 100 - LEVEL)
+LEVEL = int(load_.get('level') or 0); LV = knobs.points_ahead(LEVEL); YOUNG = knobs.young(LEVEL)
 fnum = lambda v: format(int(round(v)), ',')
 
 def stage(name, step):
@@ -144,9 +145,19 @@ def gear_line(slot, text):
         if norm(html.unescape(t)) == n: hit.append(t)
     return html.unescape(hit[0]) if len(hit) == 1 and not re.search(r"['\"]", html.unescape(hit[0])) else None
 
+GEMTIER, UNCUT = {}, {1: 1, 2: 16, 3: 33, 4: 45, 5: 55}   # support -> the Uncut Support Gem level it is cut from; that level -> the area level it drops from (RePoE base_items, 28 Dec 2026)
+for q in re.finditer(r'name = "([^"]+)",(.*?)naturalMaxLevel', rd(os.path.join(POB, 'Gems.lua')), re.S):
+    t_ = re.search(r'Tier = (\d+)', q.group(2))
+    if t_ and 'support = true' in q.group(2): GEMTIER[q.group(1)] = int(t_.group(1))
+TOOEARLY = {'anoint': 'anoint', 'catalyst': 'catalysts', 'corr': 'corruption', 'gem21': 'gems', 'gemq': 'gems', 'limb': 'body'}   # kind -> its area of the checklist: a character in the campaign changes gear too often for these
 steps_all, META = [], {}   # every candidate and what is known about it
 def add(key, entry, **meta):
     if key in META: return
+    if YOUNG and meta.get('kind') in TOOEARLY: return
+    if SOLO:   # only sold ready made, or a matter of luck: the second kind is shown, and never a step of the plan
+        if meta.get('kind') in ('corr', 'gem21'): return
+        if YOUNG and meta.get('kind') == 'gem' and UNCUT.get(GEMTIER.get(meta.get('name')), 0) > LEVEL + 3: meta['flags'] = list(meta.get('flags') or []) + ['later']
+        if meta.get('kind') == 'unique' or meta.get('kind') in ('gem', 'osup', 'util') and meta.get('price'): meta['flags'] = list(meta.get('flags') or []) + ['must drop']
     steps_all.append(dict(entry, key=key)); META[key] = dict(meta, key=key)
 
 COVER = {}   # slot -> suffixes that could make room for a resistance
@@ -207,7 +218,8 @@ def gear():
             rep = sorted(rep, key=lambda r: -r[0])[:most]; COVER.setdefault(slot, {'free': [l for l in lines if l['side'] == 'Suffix' and l['loss'] < 2], 'tags': tags, 'here': here})
             if rep: add('%s_%s' % (stem.lower(), kind), {'slot': slot, 'replace': [[l['raw'], b[1]] for _, l, b in rep]}, kind='gear', slot=slot, tier=kind, parts=[{'old': l['text'], 'group': l['group'], 'new': b[1], 'label': b[2]['label'], 'over': b[5]} for _, l, b in rep])
         both = lambda w: WD * w['d'] + WE * w['e']
-        variant('best', both, 1, .5, 2); variant('cheap', both, 3, .5, 1); variant('tank', lambda w: w['e'], 1, .5, 2)
+        reach = 2 if SOLO else 1   # found or crafted, a good tier is more likely than a very good one
+        variant('best', both, reach, .5, 2); variant('cheap', both, 3, .5, 1); variant('tank', lambda w: w['e'], reach, .5, 2)
 gear()
 
 # ---------- slots with nothing in them, or a white or blue item: any fair rare is a big step ----------
@@ -240,6 +252,10 @@ for u in (lambda v: v if isinstance(v, list) else v.get('rows', []))(load(H.get(
 UTEXT = {}
 for f in glob.glob(os.path.join(POB, 'Uniques', '*.lua')):
     for m in re.finditer(r'\[\[\n(.*?)\n\]\]', rd(f), re.S): UTEXT.setdefault(m.group(1).split('\n')[0].strip(), m.group(1))
+def ureq(t):   # the level a unique asks for: its own line, or its base's
+    q = re.search(r'(?:Requires Level|LevelReq:?) (\d+)', t); L = t.split('\n') + ['', '']
+    return max(int(q.group(1)) if q else 0, (BASES.get(L[1].strip()) or {}).get('req') or 0)
+if LEVEL: UTEXT = {n: t for n, t in UTEXT.items() if ureq(t) <= LEVEL}   # one you cannot wear yet is no upgrade
 base_viol = None
 def uniques():
     found = []
@@ -274,6 +290,7 @@ if TOPANY and TOPB.get('uniques'): TOPB['uniques'] = {k: v for k, v in TOPB['uni
 TC = load(os.path.join(D, 'top_counts.json'), {}) or {}
 if TOPB and TC.get('notables') and TC.get('ascendancy') == ASCN and TC.get('skill') == TOPS and (TOPANY or not TOPB.get('notables')):
     TOPB = dict(TOPB, notables=TC['notables'], notables_n=TC.get('n'), notables_at=TC.get('at'))
+if YOUNG: TOPB, TOPANY = {}, False   # the players counted there finished the campaign long ago
 def popular_uniques():
     for sl, L in (TOPB.get('uniques') or {}).items():
         for slot in [s for s in WORN if re.sub(r' \d$', '', s) == sl and s in ('Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1')]:
@@ -1348,7 +1365,7 @@ def row(k):
                  why={'best': 'It swaps the line%s that help%s you least on this piece for what helps you most.' % (('s', '') if len(P) > 1 else ('', 's')), 'cheap': 'Most of the idea at an easier roll, for less.', 'tank': 'The most survival this slot can add.', 'fixc': 'Your chaos resistance is %d%%, and 75%% is worth aiming for. Path of Building\'s EHP barely counts it, so it is listed on what it does and not on its gain.' % BASE['res'].get('chaos', 0), 'fix': 'Your %s resistance is %d%% under the cap, which makes every hit of it hurt more. This closes the gap.' % (m.get('el'), 75 - BASE['res'].get(m.get('el'), 75)), 'cover': 'It covers the resistance you lose with %s, which comes next.' % (META[m['cover']]['name'] if m.get('cover') else '')}[m['tier']] + rarer(P),
                  tradeoff='You lose: %s.' % '; '.join(short(p['old']) for p in P) + ' Keep your other good lines, above all the resistances.' + brk,
                  links=[{'label': naming(stats), 'cat': cat(m['slot']), 'stats': stats, 'tier': 'These lines'}] if cat(m['slot']) else [])
-        wl = whole_link(m, f) if o['links'] and m['tier'] in ('best', 'cheap', 'tank') else None
+        wl = whole_link(m, f) if not SOLO and o['links'] and m['tier'] in ('best', 'cheap', 'tank') else None
         if wl: o['links'].insert(0, wl); o['why'] += ' The first search weighs every stat on a piece by what it does for your build and lists the best first: what it shows beats your %s as a whole, with other lines than these.' % re.sub(r' \d$', '', m['slot']).lower()
         # catalyst quality or a magnitude line makes the worn piece read higher than it rolled, and the search asks for what rolled
         up_ = [(a, b) for a, b, imp_ in gaps.raised(ITEMS[m['slot']]) if not imp_ and a not in {p['old'] for p in P}]
@@ -1463,13 +1480,13 @@ def gem_link(m):
     try: u = json.loads(subprocess.run([P2, 'trade', 'link', '-c', 'gem', '--base', m['name'], '--securable', '--max-price', str(cap), '--currency', 'divine', '--json', '--full'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=120).stdout).get('trade_url') or ''
     except Exception: u = ''
     return {'label': '%s, up to %s div' % (m['name'], cap), 'url': u} if u.startswith('https://www.pathofexile.com/trade2/') else None
-jobs = [(o, dict(l, cap=o.get('cap', BUD or 100))) for o in rows for l in o.get('links') or []]
+jobs = [] if SOLO else [(o, dict(l, cap=o.get('cap', BUD or 100))) for o in rows for l in o.get('links') or []]
 with ThreadPoolExecutor(4) as ex: got = list(ex.map(lambda t: link(t[1]), jobs))
 for o in rows:
     o['links'] = [g for (x, _), g in zip(jobs, got) if x is o and g]
     if o.pop('_url', None) or not o['links']: pass
 for o in rows:
-    u = META[o['key']].get('link') or (META[o['key']].get('lineage') and gem_link(META[o['key']]))
+    u = not SOLO and (META[o['key']].get('link') or (META[o['key']].get('lineage') and gem_link(META[o['key']])))
     if u: o['links'] = [{'label': META[o['key']]['name'], 'url': u}]
     if not o['links']: o.pop('links')
 
@@ -1529,9 +1546,12 @@ def fill_checks():
         hit = on(f)
         if hit: CHECK[a_][0] = 'found'; CHECK[a_].append(hit)
 fill_checks()
+if YOUNG:
+    for a_ in set(TOOEARLY.values()): CHECK[a_] = ['skipped', 'Not looked at yet: you change gear and gems too often while levelling for this to be worth it.']
 def top_check():
     """what most top players of this ascendancy and skill use and this build does not, with what the analysis said about it"""
     asc_, d = ASCN, TOPB
+    if YOUNG: checked('top', 'skipped', 'Top players are at the end of the game and you are level %d, so they were not compared.' % LEVEL); return None
     if not d: checked('top', 'skipped', 'There are no figures for %s.' % (asc_ or 'a build without an ascendancy')); return None
     names = {gaps.attr(t, 'nameSpec') for g in GROUPS for t in re.findall(r'<Gem [^>]*/>', g[2])}; worn = {it['name'] for it in ITEMS.values()} | {html.unescape([l.strip() for l in b.split('\n') if l.strip()][1]) for b in bodies.values() if len([l for l in b.split('\n') if l.strip()]) > 1}
     have = names | worn | {nname(i) for i in spec} | {html.unescape(m) for m in re.findall(r'Allocates ([^\n<{]+)', X)}
@@ -1572,6 +1592,60 @@ try: TOP_ = top_check()
 except Exception as e: print('top players: %s: %s' % (type(e).__name__, e), flush=True)
 CHECKED = [dict({'id': a_, 'area': t_, 'state': (CHECK.get(a_) or ['skipped'])[0], 'note': (CHECK.get(a_) or ['', 'The app has no check for this yet, or it stopped early.'])[1]}, **({'ranks': CHECK[a_][2]} if a_ in CHECK and len(CHECK[a_]) > 2 else {})) for a_, t_ in gaps.AREAS]
 
+# ---------- no trade, or still in the campaign: how to get a thing ----------
+def essences():
+    """{item type: [(name, mod text)]} of the essences that force an ordinary mod"""
+    by, out = {}, {}
+    for l in rd(os.path.join(POB, 'ModItem.lua')).splitlines():
+        q = re.match(r'\s*\["(\w+)"\] = \{ type = "(?:Prefix|Suffix)", affix = "[^"]*", "([^"]+)", statOrder', l)
+        if q: by[q.group(1)] = q.group(2)
+    for l in rd(os.path.join(POB, 'Essence.lua')).splitlines():
+        q = re.search(r'name = "([^"]+)".*?mods = \{(.*)\}', l)
+        for typ, mod in re.findall(r'\["([^"]+)"\] = "(\w+)"', q.group(2)) if q and re.match(r'(Lesser |Greater )?Essence of', q.group(1)) else []:
+            if mod in by: out.setdefault(typ, []).append((q.group(1), by[mod]))
+    return out
+try: ESS = essences()
+except Exception as e: ESS = {}; print('essences: %s: %s' % (type(e).__name__, e), flush=True)
+def getting(o):
+    """how to get what a row asks for without buying it, from the game's own tables; '' when the row says enough"""
+    m = META[o['key']]; kd = m['kind']
+    if not (SOLO or YOUNG): return ''
+    if kd == 'gear':
+        it = ITEMS.get(m['slot']); typ = BASES.get(m['base'], {}).get('type') if m.get('tier') == 'new' else (it or {}).get('type'); tags = BASES[m['base']]['tags'] | {'default'} if m.get('tier') == 'new' else it['tags']
+        want = m['lines'] if m.get('tier') == 'new' else [p['new'] for p in m['parts']]; need_, via = 0, []
+        for l in want:
+            ts = tiers(norm(l), tags); mine = [t for t in ts if all(a <= v <= b for v, (a, b) in zip(nums(l), rolls(t['text'])))]
+            if mine: need_ = max(need_, min(t['lvl'] for t in mine))
+            e = sorted((abs(avg(mid(t)) - avg(l)), n) for n, t in ESS.get(typ, []) if norm(t) == norm(l))
+            if e and not any(e[0][1] == v[0] for v in via): via.append((e[0][1], re.sub(r'\s+', ' ', re.sub(NUM + r'%? ?(?:to )?', '', l)).strip()))
+        s_ = 'Any rare with these lines, or make one from %s%s: ' % ('magic ' + typ.lower() if typ in ('Gloves', 'Boots') else 'a magic ' + typ.lower() if typ else 'a magic one', ' of item level %d or higher' % need_ if need_ > 1 else '')
+        s_ += '%s %s makes it rare with %s on it' % ('an' if via[0][0][0] in 'AEIOU' else 'a', *via[0]) if via else 'a Regal Orb makes it rare'
+        return s_ + ', then Exalted Orbs fill the rest.' + (' Vendors have new items each time you level up, so look there too.' if YOUNG else '')
+    if kd == 'gem' and not m.get('lineage'):
+        t = GEMTIER.get(m['name']); return 'It is cut from an Uncut Support Gem%s.' % (' of level %d or higher, which %s from area level %d' % (t, 'drops', UNCUT.get(t, 1)) if t and t > 1 else '')
+    if kd == 'unique' and SOLO: return 'Keep it if it drops. Unless it only comes from one boss, an Orb of Chance on a normal %s can become it too, but that mostly destroys the item.' % m['base']
+    if kd == 'anoint' and SOLO: return 'The emotions drop in Delirium mirrors.'
+    return ''
+def rolls(t):
+    """[(low, high)] of a mod's text"""
+    return [(float(a or c), float(b or c)) for a, b, c in re.findall(r'\((-?\d+(?:\.\d+)?)-(-?\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?)', t)]
+UNPRICED = [(re.compile(a), b) for a, b in (
+    (r' Budget share [\d.]+ div, a cap and not a price\.', ''), (r' poe\.ninja has it at (?:about )?[^.]*?[\d.]+ div\.', ''), (r', (?:about |less than )?[\d.]+ div on poe\.ninja\.', '.'), (r'so it is harder to find and costs more', 'so it is harder to find'), (r' About [\d.]+ div on poe\.ninja\.', ''),
+    (r' About (?:[\d.]+ (?:div|Exalted Orbs?)) for ten of them\.', ' It takes about ten of them.'), (r' (?:About|Less than|less than) (?:[\d.]+ (?:div|Exalted Orbs?))\.', ''), (r' A new one costs [^.]*(?:\.\d[^.]*)*, more with the three you want\.', ''),
+    (r' Any ([^.]+?) is (?:about )?[\d.]+ (?:div|Exalted Orbs?); the right one costs more\.', ''), ('Of the uniques that fit this slot and your budget, it', 'Of the uniques that fit this slot and are common enough to drop, it'),
+    ('two or three of them is a good buy', 'two or three of them is a good find'), ('so check the listing before you buy', 'so read the one you find'), ('You pay again if you change amulet later', 'A new amulet needs its own'),
+    (r'^Cheaper: ', 'Easier: '), ('at an easier roll, for less', 'at an easier roll'), ('a cheaper ', 'an easier '), ('then gear by gain per divine', 'then gear by gain'), (r', with gear caps adding up to \{cap_total\} div', ''),
+    ('Nothing measured clearly better inside your budget', 'Nothing you can find or craft measured clearly better'), (r' Ones over 60% of your budget are left out\.', ' The rarest are left out.'), ('for your budget', 'here'), (' measured clearly better here here', ' measured clearly better here'),
+    (r'Lineage supports were priced and compared, up to 60% of your budget\.', 'The more common Lineage supports were compared.'), (r'Over what one item may cost of your budget, so it was not tried\.', 'Too rare to count on, so it was not tried.'), ('is over what one item may cost of your budget', 'is too rare to count on'),
+    ('Quality is the cheapest gain an item can have', 'Quality is the easiest gain an item can have'), ('It is worth paying extra for when you replace this piece', 'It is worth having when you replace this piece'), (r'^Buy one', 'Find one'))]
+def unpriced(v):
+    """the same words without prices, budgets and searches"""
+    if isinstance(v, dict): return {k: x if k in ('key', 'links') else unpriced(x) for k, x in v.items()}
+    if isinstance(v, list): return [unpriced(x) for x in v]
+    if not isinstance(v, str): return v
+    for a, b in UNPRICED: v = a.sub(b, v)
+    return v
+
 # ---------- the words ----------
 risks = [x for x in HC.get('rip_risks') or [] if x['severity'] in ('critical', 'high') and not re.search(r'Item Rarity|Charm Slots|Bonded|Sekhemas|Unmodeled|Unmet Attribute|One-Shot', x['title']) and 'removes 2x Energy Shield' not in str(x.get('summary'))]
 prev = (R.get('previous') or {}).get('sus'); main_skill = load_.get('main_skill') or 'Your main skill'
@@ -1586,7 +1660,7 @@ head = ('%s does {sus} boss DPS with {ehp} EHP. ' % main_skill) + (('The plan ad
 summ = ['%s: {sus} boss DPS and {ehp} EHP. The Path of Building sheet reads {sheet}, which counts bonuses a boss fight does not hold.' % main_skill]
 if steps: summ.append('The plan has %d steps, passives and free gems first, then gear by gain per divine. Together: {top_sus} boss DPS ({top_pct}) and {top_ehp_pct} EHP, with gear caps adding up to {cap_total} div.' % len(steps))
 DP = defence.parts(BASE); weak_ = DP.get('hit_type')
-summ.append(('You die first to %s: the biggest hit of it you survive is %s. ' % (weak_, format(round(DP['hit']), ',')) if weak_ and weak_ != 'physical' else '') + 'Your biggest physical hit survived is {phys}%s.' % (', below the 6,000 worth aiming for' if (HC.get('max_hits') or {}).get('physical', 9e9) < 6000 else ''))
+summ.append(('You die first to %s: the biggest hit of it you survive is %s. ' % (weak_, format(round(DP['hit']), ',')) if weak_ and weak_ != 'physical' else '') + 'Your biggest physical hit survived is {phys}%s.' % (', below the 6,000 worth aiming for' if not YOUNG and (HC.get('max_hits') or {}).get('physical', 9e9) < 6000 else ''))
 if capped:
     end = top.get('res') or {}; still = ['%s (%d short)' % (k, 75 - end[k]) for k in capped if k in end and end[k] < 75]; fx = {META[k].get('el'): rows_at.get(k) for k in FIX if rows_at.get(k)}
     summ.append('Fix first: %s resistance is under 75%%.%s%s' % (' and '.join(capped), ''.join(' Step %d closes %s.' % (n, el) for el, n in fx.items() if el) if fx else '',
@@ -1622,7 +1696,7 @@ if BASE['spirit'][0] > BASE['spirit'][1] or SP_OVER:
 if BASE.get('mana') and (top.get('mana') or [0, 0, True])[1] > BASE['mana'][1] * 1.05 + .5 and not (top.get('mana') or [0, 0, True])[2]: find.append('With the whole plan your main skill spends %g Mana a second and %g comes back%s. Plan a Mana flask, Mana on kill or more regeneration with it.' % (top['mana'][1], top['mana'][0], '' if BASE['mana'][2] else ' (today: %g spent)' % BASE['mana'][1]))
 if globals().get('ALTSK') and ALTSK[0][0] >= 25: find.append('With your supports and gear as they are, %s as the main skill reads %+.0f%% boss DPS against %s. It plays differently and wants its own supports, so try it in Path of Building before you change anything.' % (ALTSK[0][1], ALTSK[0][0], main_skill))
 if steps and defence.moved(top, BASE): find.append('With the whole plan, beyond the EHP: ' + ' '.join(defence.moved(top, BASE)))
-if WM: find.append('Mapping is judged here on boss DPS, EHP, movement speed and a rough clear estimate from your main skill\'s area, projectiles, chaining and piercing. What happens on a kill, and other skills that clear for you, are not counted, so weigh those yourself.')
+if WM and not YOUNG: find.append('Mapping is judged here on boss DPS, EHP, movement speed and a rough clear estimate from your main skill\'s area, projectiles, chaining and piercing. What happens on a kill, and other skills that clear for you, are not counted, so weigh those yourself.')
 if (not BASE['mana'][2] if BASE.get('mana') else load_.get('mana_sustainable') is False) and not any(f.startswith('With the whole plan your main skill spends') for f in find): find.append('Path of Building has your main skill using Mana faster than it comes back, so a long fight may run it dry.')
 for x in risks[:3]:
     if 'BOTH Bleeding' in str(x.get('summary')): find.append('Bleeding and Poison go past Energy Shield to your Life, and you have only %s Life to take them%s.' % (format(int(x.get('metric_value') or 0), ','), ''.join(', with ' + q.replace(', no', ' or') + ' on' for q in re.findall(r'\((no [^()]*Charm)\)', str(x.get('summary')))))); continue
@@ -1632,6 +1706,8 @@ if q: find.append('Path of Building could not read %d quest choice%s in your cod
 dr = H.get('dropped') or {}
 if dr.get('dropped') and not dr.get('added') and dr.get('note'): find.append('Path of Building drops %d of your passives when it loads the code, so the real numbers are a little higher.' % len(dr.get('dropped') or []))
 find += SETSAY
+if YOUNG: find.insert(0, 'You are level %d, so this plans the next %d levels and not the end of the game. The boss here is a Pinnacle boss of your level, which is tougher than what the campaign sends at you. Paste a new code every 10 levels or so.' % (LEVEL, LV))
+if SOLO: find.insert(0, 'You do not trade, so nothing here has to be bought. The plan is passives, gems, and rare items to find or craft; each says how to get it. Uniques are listed only as good drops to keep.')
 # how far the plan moves when our own weights do (sway.py): from what was measured, nothing is measured again. It never stops the analysis
 try:
     import copy
@@ -1658,7 +1734,13 @@ for o in rows:   # why a measured pick is no step of the plan
 for o in rows:   # plans.py: what has to be in a plan with it, and what is no part of one (charms and flasks PoB cannot score)
     if META[o['key']].get('with'): o['needs'] = META[o['key']]['with']
     if META[o['key']]['kind'] == 'util' or SHAKY(o['key']) and not META[o['key']].get('with'): o['plans'] = False
-PLAN = {'skill_group': G, 'by': 'app', 'budget': BUD, 'safety': SAFE, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'notes': {},
+for o in rows:
+    how = getting(o)
+    if how: o['get'] = how
+    if 'later' in (META[o['key']].get('flags') or []): o['do_now'] = False; o['tradeoff'] = 'Not part of the plan yet: the gem it is cut from drops in later areas. ' + (o.get('tradeoff') or '')
+    if 'must drop' in (META[o['key']].get('flags') or []): o['do_now'] = False; o['tradeoff'] = 'Not part of the plan, as you cannot count on finding it. ' + (o.get('tradeoff') or '')
+if SOLO: rows, cov, CHECKED, TOP_, head, summ, find = (unpriced(v) for v in (rows, cov, CHECKED, TOP_, head, summ, find))
+PLAN = {'skill_group': G, 'by': 'app', 'trade': 'none' if SOLO else 'yes', 'young': YOUNG, 'budget': 99 if SOLO else BUD, 'safety': SAFE, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'notes': {},
         'text': {'headline': head, 'summary': summ, 'findings': find}, 'basis_extra': 'Chosen by the app\'s own rules, without Claude: %d changes were measured and the ones that gained are listed.' % len(RES)}
 if isinstance(dr.get('in_code'), int): PLAN['points'] = {'in_code': dr['in_code'], 'dropped': [n.get('name') for n in dr.get('dropped') or []]}
 pf = A.plan_to or os.path.join(D, 'plan.json'); json.dump(PLAN, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

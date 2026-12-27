@@ -325,6 +325,12 @@
     if (!charms.length && level >= 40) ups.push({ upgrade: 'Equip charms', slot: 'Charms', cost: 'Gear', gain_dps: '\u2014', gain_ehp: 'safety', evidence: 'Charm slots in the build', do_now: false,
       detail: 'No charms are equipped. Thawing, Grounding and Stone charms answer freeze, shock and stun.', why: 'Charms trigger on their own when the danger comes.', tradeoff: 'Belt charm slots come from the belt\u2019s own line.', fits: 'both', links: [] });
     ups.forEach((u, i) => { u.rank = i + 1; });
+    if (opts.trade === 'none') ups.forEach((u) => {   // no trade: the same advice, with nothing to search for or pay
+      u.links = [];
+      u.evidence = u.evidence.replace(/; (rule-based search|uncut gem price from poe\.ninja)$/, '');
+      u.detail = u.detail.replace(/,? ?(capped at \d+ div|no budget set, so no price cap)/g, '').replace(', cheapest first', '').replace(/The search asks for/g, 'Look for').replace(/The search starts with the (.+?), asking for/, 'Start with the $1: look for')
+        .replace(/A level 20 uncut skill gem costs about [\d.]+ div on poe\.ninja\./, 'An Uncut Skill Gem (Level 20) does it.');
+    });
 
     /* ---------- coverage: every slot and skill group ---------- */
     const coverage = [];
@@ -360,10 +366,10 @@
     const now = new Date().toISOString();
     const ladder = sheet ? [{ step: 0, label: 'Sheet DPS (as exported)', cost: '', dps: r0(sheet), ehp: kpis.ehp, note: 'The numbers Path of Building saved in the build.' }, { step: 1, label: 'Sustainable (not separated in the basic check)', cost: '', dps: r0(sheet), ehp: kpis.ehp, note: 'The deep analysis strips conditions a boss fight does not hold.' }] : [];
     return {
-      status: 'done', basic: true, done_at: now, engine: 'Basic check in the page (no Path of Building run)', budget_used: budget ? budget + ' div' : '',
+      status: 'done', basic: true, done_at: now, engine: 'Basic check in the page (no Path of Building run)', budget_used: budget && opts.trade !== 'none' ? budget + ' div' : '', trade: opts.trade === 'none' ? 'none' : 'yes',
       headline: summary[0], findings: findings.slice(0, 8), code_analysed: row.code, tree_marks: MK.marks ? JSON.stringify(MK.marks) : '', refresh: 'full', requested_at: null, progress: null, last_error: null,
       detail: {
-        built_at: now, basis: 'Numbers are the ones Path of Building saved in the export, with its own config; nothing was re-run. Upgrades are rule-based searches, not measured.',
+        built_at: now, basis: 'Numbers are the ones Path of Building saved in the export, with its own config; nothing was re-run. Upgrades are picked by rules, not measured.',
         summary: summary.slice(0, 7), kpis, defence, ladder, checks, risks, skills, supports, gems: gemRows, upgrades: ups, coverage,
         tree: { rows: [{ label: 'Points allocated', points: mainPts, note: 'Main tree, without ascendancy' }, { label: 'Ascendancy points', points: ascPts, note: '' }].concat(setPts ? [{ label: 'Weapon-set points', points: Object.values(X.sets).reduce((a, b) => a + b.length, 0), note: setPts }] : []), weapon_sets: setPts },
         passives_defence: [], passives_damage: [], tree_nodes: nodeIds.map(Number).filter(isFinite), tree_sets: X.sets, ...(MK.add.length || Object.keys(MK.drop).length ? { tree_marked: { add: MK.add, drop: MK.drop } } : {}),
@@ -387,7 +393,7 @@
     const budget = budgetRows && budgetRows[0] && Number(budgetRows[0].div) > 0 ? Number(budgetRows[0].div) : null;
     const st = (settingsRows && settingsRows[0]) || {};
     const focus = (st.chars && st.chars[id] && st.chars[id].focus) || st.focus || 'map';
-    const A = basicAnalysis(Object.assign({ id }, row), xml, P, { gems: gems || {}, prices: prices || {}, budget, focus });
+    const A = basicAnalysis(Object.assign({ id }, row), xml, P, { gems: gems || {}, prices: prices || {}, budget, focus, trade: st.chars && st.chars[id] && st.chars[id].trade });
     // keep anything a deep analysis left (its runs history), replace the rest
     const prev = row.analysis || {};
     A.runs = (prev.runs || []).concat([{ at: A.done_at, mode: 'basic', took_s: 0 }]).slice(-10);

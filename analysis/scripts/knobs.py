@@ -8,6 +8,9 @@ None of these is the game's. Each is a judgement, and sway.py says for every ana
            'safety': glass, even or tank). Half and double are the two whole runs have shown (references/weights.md)
   BAR      the share of a boss fight a condition has to be held for to count in the boss numbers (ahead.py: Shock, a planted
            Banner, Exposure that Shock keeps from running out)
+  FIND     no trade: what still counts as common enough to find by playing, as its price in divines on the trade league (a price
+           is the only figure there is for how rare a thing is)
+  YOUNG    below this level a character is still in the campaign; its plan looks NEAR levels ahead, not to level 100
 
 POE2_KNOBS in the environment moves them for one run, as JSON: {"we": 2} doubles what defence is worth (wm and wc likewise, as a
 multiple of the figure for the focus), {"w": {"ehp": 1}} and {"rec": 1} replace the defence figure's parts, {"bar": 0.8} the bar.
@@ -19,6 +22,12 @@ W = {'ehp': .5, 'hit': .3, 'chaos': .1, 'stun': .1}   # shares of the defence fi
 REC = 2.0    # recovery: each 1% of your life and energy shield back a second counts as 2% more defence
 LEECH = .5   # leech only runs while you hit
 BAR = .9     # held for this share of a boss fight, a condition counts
+FIND = 1.0   # divines
+YOUNG, NEAR = 65, 10
+def young(level): return 0 < int(level or 0) < YOUNG
+def points_ahead(level):
+    """the points from levelling a plan may spend"""
+    left = max(0, 100 - int(level or 0)); return min(left, NEAR) if young(level) else left
 
 def _moved():
     try: s = json.loads(os.environ.get('POE2_KNOBS') or '{}')

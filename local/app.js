@@ -162,7 +162,7 @@ function deepBox(id) {
   btns.append(...(chosen ? [cl, own] : [own, cl]));
   box.append(btns, msg);
   // What stops it from running is said next to a button that goes to the fix; the run button waits until it can work.
-  const noBud = !((dash.data('budget').data || [])[0] || {}).div;
+  const noBud = !noTrade() && (!((dash.data('budget').data || [])[0] || {}).div);
   const fixRow = (text, label, sel, focus) => {
     const r = make('div', 'lc-fix'); const b = make('button', 'pg-btn', label); b.type = 'button';
     b.addEventListener('click', () => {
@@ -503,7 +503,7 @@ dash.draw('welcome', (el) => {
   [['Add a character', 'Press Add a character and pick one of your Path of Building saves, or paste a code (Import/Export Build, then Generate, then Copy).'],
     ['Analyse', 'The basic check runs straight away: Path of Building\u2019s own numbers, resistance and attribute checks, Spirit and upgrade searches.'],
     ['Go deeper (optional)', 'The deep analysis tries upgrades on your build and keeps what gains. The app does it by itself in 5 to 10 minutes; your own Claude can go over it if you want.'],
-    ['Set your budget', 'In Settings, so trade searches are capped at what you want to spend.']].forEach(([h, d]) => { const li = document.createElement('li'); li.append(make('b', null, h + ': '), d); ol.append(li); });
+    ['Set your budget', 'In Settings, so trade searches are capped at what you want to spend. If you do not trade, say so on the character instead.']].forEach(([h, d]) => { const li = document.createElement('li'); li.append(make('b', null, h + ': '), d); ol.append(li); });
   el.append(ol);
 });
 

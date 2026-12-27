@@ -590,7 +590,8 @@ function itemsFromProfile(P) {
   return out;
 }
 
-function safeTradeUrl(u) { return typeof u === 'string' && u.indexOf('https://www.pathofexile.com/trade2/search/') === 0; }
+// no search is offered to a character that does not trade, whatever its analysis holds
+function safeTradeUrl(u) { return !(VIEW === 'char' && noTrade()) && typeof u === 'string' && u.indexOf('https://www.pathofexile.com/trade2/search/') === 0; }
 dash.draw('basic_view', (box) => {
   const rows = charRows(rowsOf('uploads'));
   box.replaceChildren();

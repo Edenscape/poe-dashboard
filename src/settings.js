@@ -80,6 +80,7 @@ dash.onData(() => {
   document.querySelectorAll('#bud-in, #rm-bud').forEach((inp) => { if (free(inp)) { const v = savedBudget(); inp.value = v ? String(v) : ''; } });
   document.querySelectorAll('#set-listing').forEach((el) => { if (free(el)) el.value = listingStatus(); });
   document.querySelectorAll('#set-focus').forEach((el) => { if (free(el)) el.value = focusKey(); });
+  document.querySelectorAll('#set-solo').forEach((el) => { if (free(el)) el.value = noTrade() ? 'none' : 'yes'; });
   document.querySelectorAll('#set-safety').forEach((el) => { if (free(el)) el.value = safetyKey(); });
   document.querySelectorAll('#set-spirit').forEach((el) => { if (free(el)) { const cv = Number(charSet().max_spirit); el.value = cv > 0 ? String(cv) : ''; } });
   document.querySelectorAll('#set-hide').forEach((el) => { el.checked = s.hide_done === true; });
@@ -273,6 +274,14 @@ function focusKey() { const v = charSet().focus || settingsNow().focus; return v
 // what defence counts for against damage when a plan is chosen: glass, even or tank (the analysis reads it; knobs.SAFE)
 function safeWord(k) { return k === 'glass' ? 'Glass cannon' : k === 'tank' ? 'Tank' : 'Balanced'; }
 function safetyKey() { const v = charSet().safety || settingsNow().safety; return v === 'glass' || v === 'tank' ? v : 'even'; }
+// no trade (solo self-found): nothing is bought, so no prices, budget or searches, and the plan is what can be found or crafted (autoplan.py: SOLO)
+function noTrade(id) { return charSet(id).trade === 'none'; }
+function budgetReady() { return noTrade() || !!savedBudget(); }
+const TRADE_DRAWS = ['bud_ask', 'stale', 'code_status', 'settings_sum', 'simple_view', 'do_next', 'sv_ups', 'sv_gear', 'gear_ups', 'upg_body', 'plan_pick', 'rm_sent', 'rm_best', 'rm_list', 'rm_extra', 'gear_cards', 'tier_body', 'budget_sent', 'budget_pick', 'an_est'];
+async function setTrade(none) {
+  await saveChar({ trade: none ? 'none' : null });
+  TRADE_DRAWS.forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+}
 function gainWord() { return (typeof upWord === 'function' && upWord()) || 'sustainable DPS'; }
 function gainOf(t) { return t.s != null ? t.s : focusKey() === 'boss' && t.gain_boss != null ? t.gain_boss : t.gain_map; }
 function hideDone() { const c = charSet().hide_done; return c != null ? c === true : settingsNow().hide_done === true; }
@@ -311,6 +320,7 @@ async function saveChar(patch, id) {
 document.querySelectorAll('#set-listing').forEach((el) => el.addEventListener('change', () => saveSettings({ listing: LISTING_KEYS.indexOf(el.value) >= 0 ? el.value : DEFAULT_LISTING })));
 document.querySelectorAll('#set-focus').forEach((el) => el.addEventListener('change', () => saveChar({ focus: ['boss', 'both'].indexOf(el.value) >= 0 ? el.value : 'map' })));
 document.querySelectorAll('#set-safety').forEach((el) => el.addEventListener('change', async () => { await saveChar({ safety: ['glass', 'tank'].indexOf(el.value) >= 0 ? el.value : null }); ['stale', 'code_status'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }));
+document.querySelectorAll('#set-solo').forEach((el) => el.addEventListener('change', () => setTrade(el.value === 'none')));
 document.querySelectorAll('#set-hide').forEach((el) => el.addEventListener('change', () => saveChar({ hide_done: el.checked })));
 document.querySelectorAll('#set-large').forEach((el) => el.addEventListener('change', async () => { await saveSettings({ large: el.checked ? true : null }); applyTheme(); }));
 document.querySelectorAll('input[name="set-theme"]').forEach((el) => el.addEventListener('change', async () => { if (!el.checked) return; await saveSettings({ accent: el.value === 'ivory' ? null : accentOf(el.value) }); applyTheme(); dash.draw('home_cards'); }));

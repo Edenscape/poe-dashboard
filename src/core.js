@@ -11,6 +11,7 @@ function rowsOf(id) {
 }
 // "Still loading" and "failed" both come back from rowsOf() as nothing, so a page that only read rowsOf() showed a dash or
 // "Loading..." for ever when a file or the saved characters did not load. These say which, and give a way to try again.
+const FREE_COST = { Points: 1, Spirit: 1, Free: 1, Gems: 1, Respec: 1, Swap: 1, Use: 1 };
 const RETRY_IDS = ['uploads', 'maindoc', 'settings', 'budget', 'prices', 'treemap', 'configopts', 'modtiers', 'gems_db', 'explain', 'changelog'];
 function loadFailed(ids) { return ids.filter((id) => { try { return dash.data(id).status === 'error'; } catch (e) { return false; } }); }
 function retryLoad() {
@@ -76,7 +77,7 @@ function themeKey() { return accentOf((VIEW === 'char' && charSet().accent) || s
 function applyTheme() {
   try {
     const k = themeKey(), big = settingsNow().large === true;
-    document.querySelectorAll('.pg').forEach((p) => { setAccentVars(p, k); p.classList.toggle('nj-large', big); });
+    document.querySelectorAll('.pg').forEach((p) => { setAccentVars(p, k); p.classList.toggle('nj-large', big); p.classList.toggle('no-trade', VIEW === 'char' && noTrade()); });
   } catch (e) { /* settings not read yet: the next onData applies it */ }
 }
 // ----- which character the full view shows: the owner's main character (no filter) or an added one (filter "char" = its id)
@@ -217,7 +218,7 @@ const ADAPT = {
       detail: d.detail, gain_map: pctOf(d.gain_dps), gain_boss: pctOf(d.gain_dps), gain_ehp: pctOf(d.gain_ehp),
       gain_dps_text: d.gain_dps && d.gain_dps !== '\u2014' ? String(d.gain_dps) : '', gain_ehp_text: d.gain_ehp && d.gain_ehp !== '\u2014' ? String(d.gain_ehp) : '',
       cost: d.cost, confidence: d.evidence, source: d.evidence, do_now: !!d.do_now,
-      why: d.why || '', tradeoff: d.tradeoff || '', fits: d.fits || '', nodes: d.nodes || null, pay: d.pay || '', needs: Array.isArray(d.needs) ? d.needs : null
+      why: d.why || '', get: d.get || '', tradeoff: d.tradeoff || '', fits: d.fits || '', nodes: d.nodes || null, pay: d.pay || '', needs: Array.isArray(d.needs) ? d.needs : null
     };
     (d.links || []).slice(0, 3).forEach((l, i) => { o['link' + (i + 1) + '_label'] = l.label; o['link' + (i + 1) + '_url'] = l.url; });
     return planRow(o, p);
@@ -407,7 +408,7 @@ dash.draw('cov_empty', (el) => {
 const FITS = { map: 'Mapping', boss: 'Bosses', both: 'Mapping and bosses' };
 function upgReasons(el, d) {
   const pts = d.cost === 'Points' && !['Done', 'Skip', 'Keep'].includes(d.cost);
-  if (!d.why && !d.tradeoff && !d.fits && !pts) return;
+  if (!d.why && !d.tradeoff && !d.fits && !d.get && !pts) return;
   const box = make('div', 'nj-why');
   if (d.fits && FITS[d.fits]) {
     const off = d.fits === 'boss' && focusKey() === 'map';
@@ -416,6 +417,7 @@ function upgReasons(el, d) {
     box.append(f);
   }
   if (d.why) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); box.append(p); }
+  if (d.get) { const p = make('p'); p.append(make('b', null, 'Getting it: '), d.get); box.append(p); }
   if (d.tradeoff) { const p = make('p'); p.append(make('b', null, 'Trade-off: '), d.tradeoff); box.append(p); }
   // every passive point comes from somewhere: say what pays for it, or that the analysis did not say
   if (pts) { const p = make('p', d.pay || pointsSource(d) ? '' : 'nj-paywarn'); p.append(make('b', null, 'Points: '), d.pay || pointsSource(d) || 'the analysis did not say which points pay for this. Analyse again to get it.'); box.append(p); }
@@ -437,7 +439,7 @@ dash.draw('upg_body', (tb) => {
     const dt = make('td', 'pg-detail', d.detail);
     upgReasons(dt, d);
     { const uc = uniqChips(d, [d.upgrade, d.detail, d.why, d.tradeoff]); if (uc) dt.append(uc); }
-    const lk = [1, 2, 3].filter((i) => /^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(d['link' + i + '_url'] || '')));
+    const lk = [1, 2, 3].filter((i) => safeTradeUrl(d['link' + i + '_url']));
     if (lk.length) {
       const box = make('div', 'pg-links');
       lk.forEach((i) => {
@@ -461,7 +463,7 @@ dash.draw('upg_body', (tb) => {
     const gb = make('td', 'pg-num', second == null ? (d.gain_ehp_text || '—') : signPct(second));
     tr.append(gm, gb);
     const c = make('td');
-    c.append(chip(d.cost, 'pg-c-' + String(d.cost).toLowerCase().split(' ')[0]));
+    c.append(chip(d.cost === 'Cheap' && noTrade() ? 'Easy' : d.cost, 'pg-c-' + String(d.cost).toLowerCase().split(' ')[0]));
     { const k = DONE_COST[d.cost] ? null : costOf(d); if (k && k.real) { const s = make('small', 'nj-uqp', costTxt(k)); s.title = k.how; if (savedBudget() && k.div > savedBudget()) { s.classList.add('gt-over'); s.title += '. More than your ' + fmtDiv(savedBudget()) + ' div.'; } c.append(' ', s); } }
     tr.append(c);
     tr.append(make('td', null, evidenceOf(d)));
@@ -503,7 +505,7 @@ dash.draw('gems_body', (tb) => {
     { const u = make('td', 'pg-strong'), box = make('div', 'tdp'); box.append(pic(d.skill, 'px-m', 'gem', 'gem'), make('span', null, d.skill)); u.append(box); tr.append(u); }
     tr.append(make('td', 'pg-detail', d.now));
     const dt = make('td', 'pg-detail', d.advice);
-    if (/^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(d.link_url || ''))) {
+    if (safeTradeUrl(d.link_url)) {
       const box = make('div', 'pg-links');
       const a = make('a', null, d.link_label || 'Trade search'); a.href = d.link_url; a.target = '_blank'; a.rel = 'noopener'; box.append(a);
       dt.append(box);
@@ -686,7 +688,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     const slotKey = it.slot;
     const links = [];
     up.filter((u) => u.slot === slotKey && u.cost !== 'Done' && u.cost !== 'Skip').forEach((u) => {
-      [1, 2, 3].forEach((i) => { const url = u['link' + i + '_url']; if (/^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(url || ''))) links.push([u['link' + i + '_label'] || 'Trade search', capUrl(url)]); });
+      [1, 2, 3].forEach((i) => { const url = u['link' + i + '_url']; if (safeTradeUrl(url)) links.push([u['link' + i + '_label'] || 'Trade search', capUrl(url)]); });
       if (u.gain_map != null) { const g = make('div', 'nj-gain gts'); g.append(make('span', 'gt', 'Upgrade')); if (Math.abs(u.gain_map) >= 0.05) g.append(gainTag(u.gain_map, 'DPS')); if (Math.abs(u.gain_ehp || 0) >= 0.05) g.append(gainTag(u.gain_ehp, 'EHP')); if (g.children.length > 1) foot.append(g); }
     });
     if (links.length) {

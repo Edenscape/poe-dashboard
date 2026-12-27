@@ -235,7 +235,7 @@ def breaks(r, base):
 # up to level 100). The player can add others only by saying so ("points_free": n with "points_free_why"). Ascendancy
 # points are their own pool. A plan that breaks this stops here, before anything is measured.
 lv = re.search(r'<Build [^>]*?level="(\d+)"', X0); LEVEL = int(lv.group(1)) if lv else None
-LEVEL_PTS = max(0, 100 - LEVEL) if LEVEL else 0
+import knobs; LEVEL_PTS = knobs.points_ahead(LEVEL) if LEVEL else 0   # in the campaign only the next levels count
 spec_nodes = set(int(i) for i in (re.search(r'<Spec [^>]*? nodes="([^"]*)"', X0) or re.search(r'()', '')).group(1).split(',') if i)
 ASC = set(); STATE = None
 if a.tree:
@@ -281,7 +281,7 @@ def pay(c, used):
         src = c.get('points_from')
         if src == 'levels':
             left = LEVEL_PTS - used['levels']
-            if need > left: return '%s needs %d points from levelling but only %d are left (level %s, then up to 100%s): drop nodes for the rest (dealloc)' % (c['key'], need, left, LEVEL, ', after earlier steps' if used['levels'] else ''), rec
+            if need > left: return '%s needs %d points from levelling but only %d are left (level %s%s): drop nodes for the rest (dealloc)' % (c['key'], need, left, LEVEL, ', after earlier steps' if used['levels'] else ''), rec
             used['levels'] += need; rec['from_levels'] = need; rec['levels'] = [LEVEL + used['levels'] - need + 1, LEVEL + used['levels']]
         elif src == 'free':
             left = FREE - used['free']

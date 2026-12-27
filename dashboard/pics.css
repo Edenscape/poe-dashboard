@@ -651,3 +651,7 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
 @media (max-width: 600px) { :is(.pg, .cr) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) { font-size: var(--fs-16, 16px) !important; } }
 /* between a phone and the wide layout the gear squares are a little smaller, so the item card stays beside the gear */
 @media (min-width: 961px) and (max-width: 1439px) { .pg.pg #view-char .nj-doll { --u: 45px; } }
+
+/* a character that does not trade: no budget, prices or searches; and how to get a thing, on its card */
+.no-trade .tr-x { display: none !important; }
+.ba-solo { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }

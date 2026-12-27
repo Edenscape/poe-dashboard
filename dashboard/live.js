@@ -366,7 +366,7 @@ dash.draw('try_gems', (el) => {
     const others = eff.filter((x, j) => j !== i).map(fam), none = g.none[i];
     const list = Object.keys(g.r).filter((x) => g.r[x][i] != null && x !== n).sort((a, b) => g.r[b][i] - g.r[a][i]);
     const grp = [['Measured', (x) => g.r[x][i] !== none], ['PoB cannot score these', (x) => g.r[x][i] === none]];
-    grp.forEach(([t, f]) => { const og = document.createElement('optgroup'); og.label = t; list.filter(f).forEach((x) => { const o = new Option(x + '  ' + (t === 'Measured' ? signPct(g.r[x][i] / 100) : '') + (div[x] != null && g.lin.indexOf(x) >= 0 ? '  \u00b7 ' + (div[x] < 1 ? '<1' : Math.round(div[x])) + ' div' : ''), x); if (others.indexOf(fam(x)) >= 0) o.disabled = true; og.append(o); }); if (og.children.length) s.append(og); });
+    grp.forEach(([t, f]) => { const og = document.createElement('optgroup'); og.label = t; list.filter(f).forEach((x) => { const o = new Option(x + '  ' + (t === 'Measured' ? signPct(g.r[x][i] / 100) : '') + (div[x] != null && !noTrade() && g.lin.indexOf(x) >= 0 ? '  \u00b7 ' + (div[x] < 1 ? '<1' : Math.round(div[x])) + ' div' : ''), x); if (others.indexOf(fam(x)) >= 0) o.disabled = true; og.append(o); }); if (og.children.length) s.append(og); });
     s.value = eff[i] === n ? '' : eff[i];
     s.addEventListener('change', () => lvEdit((T) => { Array.from(T.ups).forEach((k) => { const u = L.ups[k]; if (u && u.gem && u.gem[0] === i) T.ups.delete(k); }); if (s.value) T.gems[i] = s.value; else delete T.gems[i]; }));
     const v = eff[i] === n ? null : (g.r[eff[i]] || [])[i];
@@ -595,7 +595,7 @@ window.mapPanel = (el, short) => {
 };
 dash.draw('mapping', (el) => {
   el.replaceChildren();
-  if (!window.mapPanel(el, false)) el.append(make('p', 'pg-note', 'Your mapping score shows after the next analysis.'));
+  if (!window.mapPanel(el, false)) el.append(make('p', 'pg-note', aqD().young ? 'This is about maps. It shows once you are level 65 and analyse again.' : 'Your mapping score shows after the next analysis.'));
 });
 // Waystones to skip (detail.waystones, from waystone.py): the modifiers that are dangerous for this build, and a search for the game's
 // stash that lights them up. A tick adds or drops a modifier; the search is built again from each row's piece of wording (tok).
@@ -633,7 +633,7 @@ window.wayPanel = (el, short) => {
 };
 dash.draw('waystones', (el) => {
   el.replaceChildren();
-  if (!window.wayPanel(el, false)) el.append(make('p', 'pg-note', 'Your Waystone search shows after the next analysis.'));
+  if (!window.wayPanel(el, false)) el.append(make('p', 'pg-note', aqD().young ? 'This is about maps. It shows once you are level 65 and analyse again.' : 'Your Waystone search shows after the next analysis.'));
 });
 dash.draw('cfg_presets', (el) => {
   el.replaceChildren();
@@ -944,7 +944,7 @@ function aqUpgrade(d, lead) {
   if (u && Math.abs(u.r[2]) >= 50) figs.push(['Physical max hit', B.phys * (1 + u.r[2] / 1e4), u.r[2] / 100]);
   const st = { Skip: 'It was measured, but it isn\u2019t in the plan.', Done: 'You already have this one.', Keep: '' }[d.cost], pts = isTreeUp(d) && !DONE_COST[d.cost] || (isTreeUp(d) && d.pay);
   return { say: (lead || '') + '**' + aqTitle(d) + '**' + (aqCost(d) && !DONE_COST[d.cost] ? ', ' + aqCost(d) : '') + '.' + (st ? ' ' + st : ''), figs,
-    notes: [d.why, d.tradeoff && '**Trade-off:** ' + d.tradeoff, pts && '**Points:** ' + aqPay(d), d.fits === 'boss' && focusKey() === 'map' && 'It only helps on bosses, and this character is set to mapping.'].filter(Boolean),
+    notes: [d.why, d.get && '**Getting it:** ' + d.get, d.tradeoff && '**Trade-off:** ' + d.tradeoff, pts && '**Points:** ' + aqPay(d), d.fits === 'boss' && focusKey() === 'map' && 'It only helps on bosses, and this character is set to mapping.'].filter(Boolean),
     acts: aqUpActs(d), next: ['What else?', d.cost === 'Gear' ? 'What do I have to keep on it?' : 'How do I survive longer?'], ref: { t: 'up', d } };
 }
 function aqNext(goal, tree, skip) {
@@ -959,6 +959,7 @@ function aqNext(goal, tree, skip) {
   a.ref.done = (skip || []).concat(r[0].rank); a.ref.goal = goal; a.ref.tree = tree; return a;
 }
 function aqBudget(div) {
+  if (noTrade() && div) { const a = aqNext(null, false); a.say = 'You play without trade, so there is nothing to spend. ' + a.say; return a; }
   const seen = new Set(), pick = []; let spent = 0;
   const all = aqOpenUps().filter((d) => !isTreeUp(d)).map((d) => { const c = costOf(d); return c && (d.gain_boss > 0 || d.gain_ehp > 0) ? { d, div: c.div, v: Math.max(0, d.gain_boss || 0) + Math.max(0, d.gain_ehp || 0) * 0.5 } : null; }).filter(Boolean);
   all.sort((a, b) => (a.div ? 1 : 0) - (b.div ? 1 : 0) || b.v / (b.div || 1) - a.v / (a.div || 1)).forEach((p) => { const s = String(p.d.slot).toLowerCase(); if (seen.has(s) || spent + p.div > div + 1e-9) return; seen.add(s); spent += p.div; pick.push(p); });
@@ -1123,7 +1124,7 @@ function aqThing(e, q, E) {
     return { say: '**' + e.n + '**: ' + ((s && s.verdict) || c.verdict || 'Keep').toLowerCase() + ' it' + (s && s.spirit_cost ? ', for ' + s.spirit_cost + ' Spirit' : '') + '.', notes: [c && c.note, b && b.r.some(Boolean) ? 'Without it: ' + lvGain(b.r).replace(/-/g, '\u2212') + '.' : '', c && c.item ? 'Supports: ' + c.item + '.' : ''].filter(Boolean), acts: [['Open skills', () => aqGo('skills')]], next: b ? ['Which auras should I run?'] : ['Which support is weakest?'] }; }
   const U = uniqMap(), men = aqMentions(e.n, 3), up = (rowsOf('c_upgrades') || []).find((d) => aqNorm(d.upgrade).indexOf(aqNorm(e.n)) >= 0);
   if (up) { const a = aqUpgrade(up); a.notes.unshift(e.n + ' is about ' + fmtD(U.m[e.n]) + ' div on poe.ninja.'); return a; }
-  return { say: '**' + e.n + '** is about **' + fmtD(U.m[e.n]) + ' div** on poe.ninja.' + (U.m[e.n] > budgetDiv() ? ' That\u2019s over your ' + fmtD(budgetDiv()) + ' div budget.' : ''), notes: men.length ? men : ['The analysis says nothing about it, so it wasn\u2019t a standout for this build. Paste one here and I\u2019ll compare it with what you wear.'], next: ['What can I get for ' + fmtD(budgetDiv()) + ' div?'] };
+  return { say: '**' + e.n + '** is about **' + fmtD(U.m[e.n]) + ' div** on poe.ninja.' + (!noTrade() && U.m[e.n] > budgetDiv() ? ' That\u2019s over your ' + fmtD(budgetDiv()) + ' div budget.' : ''), notes: men.length ? men : ['The analysis says nothing about it, so it wasn\u2019t a standout for this build. Paste one here and I\u2019ll compare it with what you wear.'], next: ['What can I get for ' + fmtD(budgetDiv()) + ' div?'] };
 }
 const AQ_GLOSS = [[/\bwhat (is|does|are)\b.*\behp\b|\behp mean/, '**EHP** is how much total damage you can take before you die, once armour, evasion, block and resistances have done their part. It\u2019s an average, so also look at your max hit, which is the biggest single blow you survive.'],
   [/\b(sustainable|boss) dps mean|what (is|does|are).*(sustainable|boss) dps\b/, '**Boss DPS** counts only what your build keeps up by itself against a Pinnacle boss. **Sheet DPS** is Path of Building\u2019s number with your saved Config, which can include things you only have some of the time.'],
@@ -1163,8 +1164,8 @@ function aqFollow(q, ref) {
     if (/^(why|how come|explain|tell me more|why (that|this|it)( one)?|why is (that|it)( .{0,20})?|explain (it|that|this)|more detail|details)$/.test(n)) return { say: '**' + aqTitle(d) + ':** ' + (d.why || d.detail), notes: [d.why ? d.detail : '', d.confidence ? '**How it was measured:** ' + d.confidence + '.' : ''].filter(Boolean), acts: aqUpActs(d), next: ['What do I give up?', 'What else?'], ref };
     if (/^(what (do|would|will) i (give up|lose)|(whats|what is|what are) the (trade ?offs?|downsides?|catch|risks?)|any (downsides?|risks?|catch|trade ?offs?)|trade ?offs?|downsides?)$/.test(n)) return { say: d.tradeoff ? '**' + aqTitle(d) + ':** ' + d.tradeoff : 'The analysis lists no trade-off for this one.', acts: aqUpActs(d), next: ['What else?'], ref };
     if (/\b(keep on it|have to keep|must keep|what to look for|which mods|what mods|what stats)\b/.test(n)) return { say: '**' + aqTitle(d) + ':** ' + d.detail, notes: [1, 2, 3].filter((i) => d['link' + i + '_label']).map((i) => '**Search ' + i + ':** ' + d['link' + i + '_label']), acts: aqUpActs(d), next: ['What do I give up?', 'What else?'], ref };
-    if (/^((where|how) (do|can|would) i (buy|find|get) (it|that|one|this)|where from|(trade |search |the )*(link|search|trade)|(show|give) me the (trade |search )*(link|search|trade)|find (it|one)|buy (it|one))$/.test(n)) { const u = aqTrade(d); return { say: u ? 'Here\u2019s the trade search for **' + aqTitle(d) + '**, capped at ' + fmtD(urlCap(u)) + ' div.' : 'That one isn\u2019t something to buy.', acts: u ? [['Search trade', u]] : [], ref }; }
-    if (/^(how much|how much (is|does|would|for) (it|that|this)( cost)?|price|cost|(is|are) (it|that|this) (worth it|expensive|cheap)|worth it|(whats|what is) the (price|cost))$/.test(n)) { const c = costOf(d); return { say: '**' + aqTitle(d) + '**: ' + (c ? c.div ? costTxt(c) + ' (' + c.how + ')' : 'free' : 'the analysis has no price for it') + (aqGain(d) ? ', for ' + aqGain(d) : '') + '.', acts: aqUpActs(d), ref }; }
+    if (/^((where|how) (do|can|would) i (buy|find|get) (it|that|one|this)|where from|(trade |search |the )*(link|search|trade)|(show|give) me the (trade |search )*(link|search|trade)|find (it|one)|buy (it|one))$/.test(n)) { const u = aqTrade(d); return { say: u ? 'Here\u2019s the trade search for **' + aqTitle(d) + '**, capped at ' + fmtD(urlCap(u)) + ' div.' : d.get || 'That one isn\u2019t something to buy.', acts: u ? [['Search trade', u]] : [], ref }; }
+    if (/^(how much|how much (is|does|would|for) (it|that|this)( cost)?|price|cost|(is|are) (it|that|this) (worth it|expensive|cheap)|worth it|(whats|what is) the (price|cost))$/.test(n)) { const c = costOf(d); return { say: '**' + aqTitle(d) + '**: ' + (c && c.find ? 'you do not trade, so find or craft it' : c ? c.div ? costTxt(c) + ' (' + c.how + ')' : 'free' : 'the analysis has no price for it') + (aqGain(d) ? ', for ' + aqGain(d) : '') + '.', acts: aqUpActs(d), ref }; }
     if (/^(try it|try that|do it|show me|test it)$/.test(n)) { const t = aqTryUp(d); if (t) { t[1](); return { say: 'Trying **' + aqTitle(d) + '**. The bar at the top of the page shows the effect, and Reset undoes it.', ref }; } return { say: 'That one can\u2019t be tried out on the page.', ref }; }
   }
   return null;
@@ -1222,7 +1223,7 @@ function aqStart() {
 function askCharName() { return aqRun().name || 'this character'; }
 function askContext() { // what goes with a question that is handed to Claude
   const run = aqRun(), f = (v) => (v == null || v === '' ? '?' : typeof v === 'number' ? fmtInt(v) : String(v)), B = aqNow(), up = rowsOf('c_upgrades') || [], ck = rowsOf('c_checks') || [], sk = rowsOf('c_skills') || [], l = [];
-  l.push('Character: ' + f(run.name) + ' (' + f(run.class_line) + ').', 'Sustainable boss DPS ' + f(B.dps) + ', sheet DPS ' + f(run.sheet_dps) + ', life ' + f(run.life) + ', EHP ' + f(B.ehp) + ', physical max hit ' + f(B.phys) + ', max Spirit ' + f(maxSpirit()) + '.', 'Divine budget: ' + f(budgetDiv()) + ' div. Gear advice must be cost-effective for that budget, and trade caps are caps, not prices.');
+  l.push('Character: ' + f(run.name) + ' (' + f(run.class_line) + ').', 'Sustainable boss DPS ' + f(B.dps) + ', sheet DPS ' + f(run.sheet_dps) + ', life ' + f(run.life) + ', EHP ' + f(B.ehp) + ', physical max hit ' + f(B.phys) + ', max Spirit ' + f(maxSpirit()) + '.', noTrade() ? 'They do not trade (solo self-found): suggest only what can be found or crafted.' : 'Divine budget: ' + f(budgetDiv()) + ' div. Gear advice must be cost-effective for that budget, and trade caps are caps, not prices.');
   const w = ck.filter((c) => c.status === 'warn' || c.status === 'bad').map((c) => c.check + ' ' + f(c.value) + (c.unit || '') + (c.target != null ? ' of ' + f(c.target) : '')); if (w.length) l.push('Health checks to watch: ' + w.join('; ') + '.');
   const s = sk.filter((x) => x.spirit_saved > 0).map((x) => x.skill + ' ' + x.spirit_saved); if (s.length) l.push('Spirit buffs running: ' + s.join(', ') + '.');
   const m = sk.find((x) => /main/i.test(String(x.kind || ''))); if (m && m.supports) l.push('Main skill ' + m.skill + ' with ' + m.supports + '.');
@@ -1407,13 +1408,14 @@ function staleText() {
   const r = rowsOf('c_run');
   const h = r && r[0] ? (Date.now() - new Date(r[0].snapshot_at).getTime()) / 36e5 : 0, M = typeof metaRow === 'function' ? metaRow() : null;
   // only when it matters, worst first. An analysis waiting to run needs no telling.
-  const why = [], bud = savedBudget(), was = M && M.budget_built > 0 ? M.budget_built : 0;
+  const why = [], bud = noTrade() ? 0 : savedBudget(), was = M && M.budget_built > 0 ? M.budget_built : 0;
   if (M && M.code_changed) why.push('your build code changed after it');
   if (M && (M.config_changed || M.buffs_changed)) why.push('your settings changed after it');
   if (M && M.have_changed) why.push('you marked passives on the tree after it');
   if (M && !M.basic && adviceOld(M.analysed_at)) why.push('the way upgrades are chosen improved on ' + new Date(ADVICE.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) + ' (' + ADVICE.what + ')');
   if (M && !M.basic && bud && was && Math.abs(bud / was - 1) > 0.2) why.push('it was made for ' + fmtDiv(was) + ' div and you now have ' + fmtDiv(bud));
   if (M && !M.basic && M.safety_built && typeof safetyKey === 'function' && safetyKey() !== M.safety_built) why.push('it was chosen as ' + safeWord(M.safety_built) + ' and Damage or defence is now ' + safeWord(safetyKey()));
+  if (M && !M.basic && M.trade_built && (noTrade() ? 'none' : 'yes') !== M.trade_built) why.push(noTrade() ? 'it was made for buying on trade and you now play without it' : 'it was made without trade and you now trade');
   if (h > STALE_HOURS) why.push('it is ' + ageText(r[0].snapshot_at).replace(' ago', '') + ' old');
   const on = why.length > 0 && !(M && (M.status === 'requested' || M.status === 'running'));
   return !on ? '' : 'Out of date: ' + (why.length < 2 ? why[0] : why.slice(0, -1).join('; ') + '; and ' + why[why.length - 1]) + '. Treat the upgrades as a guide until you ' + (M && !M.code_changed && h > STALE_HOURS ? 'paste your current code with Update code and ' : '') + 'press Analyse.';

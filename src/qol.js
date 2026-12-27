@@ -233,7 +233,7 @@ function uniquesIn(text) {
   return out;
 }
 function priceChip(name) {
-  const U = uniqMap(); if (!U || !(name in U.m)) return null;
+  const U = uniqMap(); if (!U || !(name in U.m) || (VIEW === 'char' && noTrade())) return null;
   const c = make('span', 'nj-uqp');
   const isGem = !!(U.gem && U.gem[name]);
   c.title = isGem ? 'poe.ninja price of the Lineage support gem ' + name : 'poe.ninja price of ' + name + ' (the most-listed version)';
@@ -251,7 +251,7 @@ function uniqChips(d, texts) {
   const own = buyIn(d);
   const U = uniqMap();
   const g = d && typeof d.gain_map === 'number' ? d.gain_map : null;
-  if (own.length === 1 && g != null && g > 0 && U.m[own[0]] > 0 && !LUCKY.has(own[0])) {
+  if (!noTrade() && own.length === 1 && g != null && g > 0 && U.m[own[0]] > 0 && !LUCKY.has(own[0])) {
     const per = g / Math.max(U.m[own[0]], 0.01);
     box.append(make('span', 'nj-uqper', (per >= 100 ? '>100' : per.toFixed(per < 10 ? 1 : 0)) + '% per divine'));
   }
@@ -323,12 +323,13 @@ function buyIn(d) {
   return n.length ? n : U && first in U.m ? [first] : [];
 }
 // poe.ninja's price of the one unique (or, with gemOnly, Lineage gem) a line of text asks you to buy, else null
-function realPrice(text, gemOnly) { const U = uniqMap(), n = U ? buyIn({ upgrade: text }) : []; return n.length === 1 && n[0] in U.m && !LUCKY.has(n[0]) && (!gemOnly || (U.gem && U.gem[n[0]])) ? U.m[n[0]] : null; }
+function realPrice(text, gemOnly) { if (noTrade()) return null; const U = uniqMap(), n = U ? buyIn({ upgrade: text }) : []; return n.length === 1 && n[0] in U.m && !LUCKY.has(n[0]) && (!gemOnly || (U.gem && U.gem[n[0]])) ? U.m[n[0]] : null; }
 // gain per divine to rank buys by: anything under 2% of the budget counts as that much, or a 0.01 div unique with a small gain beats everything
 const perDiv = (gain, div, bud) => gain / Math.max(div, bud * 0.02, 0.01);
 const tierPrice = (t, pm) => pm[t.key] || realPrice(t.up) || 0; // what you typed wins
 // real: a price someone asks today (poe.ninja, refreshed nightly). Without it the number is only the cap on the row's search.
 function costOf(d) {
+  if (noTrade()) return FREE_COST[d.cost] ? { div: 0, real: false, how: 'free' } : { div: 0, real: false, find: true, how: 'found or crafted, as you do not trade' };
   const U = uniqMap(), own = d.cost === 'Points' || d.cost === 'Free' || d.cost === 'Spirit' ? [] : buyIn(d);
   if (U && own.length === 1 && own[0] in U.m && !LUCKY.has(own[0]) && (d.cost !== 'Gems' || (U.gem && U.gem[own[0]]))) return { div: U.m[own[0]], real: true, how: own[0] + ' on poe.ninja, refreshed nightly' };
   if (d.cost === 'Free' || d.cost === 'Points' || d.cost === 'Gems' || d.cost === 'Spirit') return { div: 0, how: 'free' };
@@ -337,7 +338,7 @@ function costOf(d) {
   return null;
 }
 const divTxt = (v) => (v < 0.01 ? 'under 0.01' : fmtDiv(v)) + ' div';
-const costTxt = (c) => (!c ? '' : c.real ? divTxt(c.div) : c.div ? 'check price, max ' + divTxt(c.div) : 'free'); // rare gear has no price feed: the number is only where its search stops
+const costTxt = (c) => (!c ? '' : c.find ? 'find or craft' : c.real ? divTxt(c.div) : c.div ? 'check price, max ' + divTxt(c.div) : 'free'); // rare gear has no price feed: the number is only where its search stops
 // what the numbers of a row rest on, with the price part brought up to date
 function evidenceOf(d) {
   const e = String(d.confidence || '').replace(/,? ?price unchecked/i, ''), c = d.cost === 'Gear' || d.cost === 'Cheap' || d.cost === 'Gems' ? costOf(d) : null;

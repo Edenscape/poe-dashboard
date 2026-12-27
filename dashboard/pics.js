@@ -96,7 +96,6 @@ function gainTags(d, est) {
   if (!w.children.length) { const s = document.createElement('span'); s.className = 'gt gt-zero'; const ws = /in weapon set (\d)/.exec(d.upgrade || ''); s.textContent = ws ? 'Helps weapon set ' + ws[1] + ' only' : d.gain_map != null || d.gain_ehp != null ? 'No measured change' : 'Not measured'; w.append(s); }
   return w;
 }
-const TRADE_OK = /^https:\/\/www\.pathofexile\.com\/trade2\//;
 // the steps this one needs first and that are still open (d.needs holds their ranks)
 function needOf(d) {
   const r = (typeof rowsOf === 'function' && rowsOf('c_upgrades')) || [];
@@ -111,17 +110,19 @@ function upCard(d, i, o) {
   const b = make('div', 'upc-b'), t = make('div', 'upc-t');
   { const h = make('b'); if (i !== '') h.append(make('span', 'upc-n', i + '\u2002')); h.append(d.upgrade); t.append(h); }
   if (d.slot && !/^passive/i.test(d.slot) && String(d.upgrade).toLowerCase().indexOf(String(d.slot).toLowerCase()) !== 0) t.append(make('span', 'nj-nslot', d.slot));
-  if (d.cost === 'Cheap') t.append(make('span', 'nj-fits', 'Cheaper option'));
+  if (d.cost === 'Cheap' && !noTrade()) t.append(make('span', 'nj-fits', 'Cheaper option'));
   if (d.fits === 'boss' && focusKey() === 'map') { const f = make('span', 'nj-fits nj-fits-boss nj-fits-off'); f.append(sy('skull'), 'Bosses only'); t.append(f); }
   { const w = needOf(d); if (w.length) { const f = make('span', 'nj-fits nj-fits-off', 'First: ' + w.map((x) => x.upgrade).join(' and ')); f.title = 'Do that step before this one, or this one leaves you short'; t.append(f); } }
   b.append(t);
   const g = gainTags(d, d.scen === 'estimate' ? '\u2248' : ''), cost = make('span', 'gt gt-cost');
   if (d.cost === 'Points') { const m = /(\d+) points?/.exec(d.upgrade), n = m ? +m[1] : d.nodes && d.nodes.add ? d.nodes.add.length : 0; cost.append(sy('point'), n ? n + (n === 1 ? ' point' : ' points') : 'Points'); }
+  else if (noTrade() && !FREE_COST[d.cost]) { cost.append(sy('search'), 'Find or craft'); cost.title = 'You do not trade, so nothing here has a price'; }
   else if (d.cost === 'Gear' || d.cost === 'Cheap') { const c = costOf(d); const dv = pic('Divine Orb', 'px-xs'); if (dv) cost.append(dv); else cost.append(sy('coin')); cost.append(c && c.div ? costTxt(c) : 'Gear'); if (c) cost.title = c.how; const sb = savedBudget(); if (sb && c && c.div > sb) { cost.classList.add('gt-over'); cost.title = 'More than your ' + fmtDiv(sb) + ' div. ' + (c.real ? 'Price: ' + c.how + '.' : 'The search only shows what you can afford, so expect a smaller gain.'); } }
   else { const c = d.cost === 'Gems' ? costOf(d) : null; if (c && c.real) { const sb = savedBudget(); cost.append(pic('Divine Orb', 'px-xs') || sy('coin'), costTxt(c)); cost.title = c.how; if (sb && c.div > sb) cost.classList.add('gt-over'); } else cost.append(d.cost === 'Free' ? sy('ok') : sy('gem'), d.cost); }
   g.append(cost); b.append(g);
   if (d.why || d.tradeoff) b.append(make('p', 'upc-l', firstSentence(d.why || d.tradeoff)));
-  const lk = [1, 2, 3].filter((n) => TRADE_OK.test(String(d['link' + n + '_url'] || '')));
+  if (d.get) { const x = make('p', 'upc-l upc-get'); x.append(make('b', null, 'Getting it: '), d.get); b.append(x); }
+  const lk = [1, 2, 3].filter((n) => safeTradeUrl(d['link' + n + '_url']));
   const act = make('div', 'upc-a');
   lk.forEach((n) => { const a = make('a', 'pg-btn upc-link'); a.href = capUrl(d['link' + n + '_url']); a.target = '_blank'; a.rel = 'noopener'; a.append(sy('search'), n === 1 ? 'Search trade' : /^looser/i.test(d['link' + n + '_label'] || '') ? 'Looser search' : 'Search ' + n); a.title = d['link' + n + '_label'] || 'Trade search'; act.append(a); });
   if (o.actions) o.actions(act);

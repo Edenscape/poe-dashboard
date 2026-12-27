@@ -182,7 +182,7 @@ dash.draw('plan_pick', (el) => {
     const A0 = PLAN_ABOUT[p.id] || [p.name, ''], tie = D && p !== D && p.dps_pct >= D.dps_pct - 0.5 && p.ehp_pct >= D.ehp_pct + 1, A = tie ? [A0[0], 'Hits as hard as Damage, and tougher'] : A0, on = p.id === cur.id, b = make('button', 'pl3-b' + (on ? ' on' : '')), g = make('span', 'gts'), top = make('span', 'pl3-t');
     b.type = 'button'; b.setAttribute('aria-pressed', String(on)); top.append(sy(p.id === 'dps' ? 'swords' : p.id === 'ehp' ? 'shield' : 'flag'), make('b', null, A[0]), make('small', null, A[1]));
     const c = make('span', 'gt gt-cost'); c.append(pic('Divine Orb', 'px-xs') || sy('coin'), 'up to ' + fmtDiv(p.cost) + ' div'); c.title = 'The search limits of its steps added up, not checked prices. Made for ' + fmtDiv(P.budget) + ' div.';
-    g.append(gainTag(p.dps_pct, 'DPS', p.est ? '\u2248' : ''), gainTag(p.ehp_pct, 'EHP', p.est ? '\u2248' : ''), c); b.append(top, g);
+    g.append(gainTag(p.dps_pct, 'DPS', p.est ? '\u2248' : ''), gainTag(p.ehp_pct, 'EHP', p.est ? '\u2248' : '')); if (!noTrade()) g.append(c); b.append(top, g);
     b.addEventListener('click', async () => {
       if (on) return; passLocal = null; const mine = planLocal = { key: u.id, v: p.id }; dash.draw('plan_pick');
       try { await saveChar({ plan: p.id === P.default ? null : p.id, up_sort: null }, u.id); toast(A[0] + ' plan: the steps, the tree and the totals follow it.'); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
@@ -484,6 +484,7 @@ function priceAlerts() {
   const seen = alertsSeenLocal || (settingsNow().uq_seen && typeof settingsNow().uq_seen === 'object' ? settingsNow().uq_seen : {});
   const bud = budgetDiv(), out = [], have = new Set();
   allUpgrades().forEach(({ id, name, d }) => {
+    if (noTrade(id)) return;
     uniquesIn([d.upgrade, d.detail].join(' ')).forEach((u) => {
       if (!(u in U.m) || have.has(u + '|' + id)) return;
       const now = U.m[u], was = typeof seen[u] === 'number' ? seen[u] : null;
@@ -531,29 +532,34 @@ let budAskOpen = false, budAskMsg = '', budAskT = 0;
 dash.draw('bud_ask', (el) => {
   const v = savedBudget(), M = metaRow(), built = M && M.budget_built > 0 ? M.budget_built : 0;
   el.replaceChildren();
-  const asking = !v || budAskOpen;
+  const solo = noTrade(), asking = budAskOpen || !v && !solo;
   el.hidden = !asking && el.dataset.when === 'unset';
   el.classList.toggle('ba-q', asking);
   if (!asking) {
-    const row = make('div', 'ba-line'); row.append(sy('coin'), make('span', null, 'You have '), make('b', null, fmtDiv(v) + ' div'), make('span', null, ' to spend'));
+    const row = make('div', 'ba-line'); if (solo) row.append(sy('search'), make('span', null, 'No trade: '), make('b', null, 'find or craft'), make('span', null, ' everything')); else row.append(sy('coin'), make('span', null, 'You have '), make('b', null, fmtDiv(v) + ' div'), make('span', null, ' to spend'));
     const b = make('button', 'pg-btn ba-change', 'Change'); b.type = 'button';
     b.addEventListener('click', () => { budAskOpen = true; budAskMsg = ''; dash.draw('bud_ask'); setTimeout(() => { const i = el.querySelector('.ba-in'); if (i) i.focus(); }, 0); });
     row.append(b); if (budAskMsg) row.append(make('span', 'ba-ok', budAskMsg)); el.append(row);
-    if (built && Math.abs(built - v) > 0.001 && el.dataset.when !== 'unset') el.append(make('p', 'ba-note', 'The last analysis planned for ' + fmtDiv(built) + ' div. Press Analyse to plan again for ' + fmtDiv(v) + '.'));
+    if (!solo && built && Math.abs(built - v) > 0.001 && el.dataset.when !== 'unset') el.append(make('p', 'ba-note', 'The last analysis planned for ' + fmtDiv(built) + ' div. Press Analyse to plan again for ' + fmtDiv(v) + '.'));
     return;
   }
   el.append(make('h2', 'ba-h', 'How many divines do you have?'), make('p', 'ba-sub', 'Your upgrade plan, Lineage gems and every trade search are kept to what you can afford. You can change it any time.'));
   const f = make('form', 'ba-form'), i = make('input', 'nj-input ba-in'), s = make('button', 'nj-btn ba-save', 'Save');
   i.type = 'number'; i.min = '0'; i.step = '0.5'; i.inputMode = 'decimal'; i.placeholder = 'e.g. 50'; i.setAttribute('aria-label', 'Divines you have'); if (v) i.value = String(v);
   s.type = 'submit'; f.append(i, make('span', 'ba-unit', 'div'), s);
-  if (v) { const c = make('button', 'pg-btn', 'Cancel'); c.type = 'button'; c.addEventListener('click', () => { budAskOpen = false; budAskMsg = ''; dash.draw('bud_ask'); }); f.append(c); }
+  if (v || solo) { const c = make('button', 'pg-btn', 'Cancel'); c.type = 'button'; c.addEventListener('click', () => { budAskOpen = false; budAskMsg = ''; dash.draw('bud_ask'); }); f.append(c); }
   f.addEventListener('submit', async (e) => {
     e.preventDefault();
     const m = await saveBudget(i, s);
+    if (solo && /^Saved/.test(m)) await setTrade(false);   // a budget means they trade after all
     if (/^Saved/.test(m)) { budAskOpen = false; budAskMsg = 'Saved'; clearTimeout(budAskT); budAskT = setTimeout(() => { budAskMsg = ''; dash.draw('bud_ask'); }, 2500); } else budAskMsg = m;
     dash.draw('bud_ask');
   });
   el.append(f);
+  if (!solo) {
+    const p = make('p', 'ba-sub ba-solo', 'Solo self-found, or still in the campaign with nothing to spend? '), n = make('button', 'pg-btn', 'I don\u2019t trade'); n.type = 'button';
+    n.addEventListener('click', async () => { n.disabled = true; budAskOpen = false; budAskMsg = ''; await setTrade(true); }); p.append(n); el.append(p);
+  }
   if (budAskMsg && !/^Saved/.test(budAskMsg)) el.append(make('p', 'ba-err', budAskMsg));
 });
 

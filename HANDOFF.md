@@ -2,17 +2,17 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after the next 3 steps at the top of Simple (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after the plan for no trade and the campaign (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights, Check the weights, what a condition near the bar is worth, Damage or defence and the next 3 steps: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights, Check the weights, what a condition near the bar is worth, Damage or defence, the next 3 steps, and no trade and the campaign: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` (28 Dec 2026), and the stored analysis guide (published again 28 Dec with
-  `reweigh.py`). Its prices copy (which carries the good mods) follows `main` each morning.
-- The live change log has every entry of `local/data/changelog.json` again (28 Dec 2026: three were added with this publish).
+  no trade and the campaign). Its prices copy (which carries the good mods) follows `main` each morning.
+- The live change log has every entry of `local/data/changelog.json` again (28 Dec 2026).
 
 ## In progress
 Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
@@ -65,19 +65,46 @@ Optional, when the owner asks for it:
   A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.
 - **For new players** (28 Dec 2026, from a read of the code and this file, no new player asked). What would stop them: a build
   only gets in as a Path of Building code, the unsigned app and Git and uv to install, an empty first screen, a long analysis,
-  advice that assumes endgame and trade, game terms with no explanation, crafting for profit only. One per chat:
+  game terms with no explanation, crafting for profit only. One per chat:
   - A built-in sample character on first open, to look around before anything is installed.
   - A step-by-step "get your build code" guide with pictures.
   - A quick result in under a minute, before the full analysis.
-  - A levelling or no-trade mode (campaign, no currency, solo self-found).
   - Tap-to-explain on game terms (EHP, overcap, Spirit, tiers, desecrated).
 
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
 players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights,
-what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps.
+what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## No trade, and the campaign (28 Dec 2026)
+Two things that go together but do not need each other: a setting for each character, and what the analysis does below level 65.
+- **No trade** (`chars[<id>].trade` = `none`, nothing saved for trading; `noTrade()` and `setTrade()` in `src/settings.js`): "I don't
+  trade" where the page asks for divines, or Settings for a character > Getting gear. A budget saved there turns it off again. With it
+  no budget is asked for, `costOf` gives no price, `safeTradeUrl` refuses every link on a character's pages, and `.tr-x` is hidden
+  (`.no-trade` on `.pg`). An analysis made the other way (`analysis.trade`, `trade_built`) is out of date, and a refresh is a full run.
+- **The analysis** (`SOLO` in `autoplan.py`; request `trade`, `live_run.py --trade none`): `knobs.FIND` (1 div) stands in for the budget
+  as a measure of how rare a thing is, our own choice. Uniques, Lineage gems and random jewels are options only (`must drop`); what is
+  only sold ready made (corrupted, level 21 gems) is left out; rares aim one tier lower. No search is made. `unpriced` takes the money
+  out of every sentence: a new sentence with a price in it needs a line in `UNPRICED`.
+- **Getting it** (`getting`, the row's `get`, shown on the card): the item level the rolls need, the essence that forces one of them
+  (Path of Building's `Essence.lua`), or the Uncut Support Gem and the area level it drops from (`UNCUT`, from RePoE's base items:
+  read again after a patch).
+- **The campaign** (`knobs.young`, below 65, with or without trade): plans `NEAR` 10 levels (`points_ahead`, also in
+  `stack_plan.py`), leaves out what is thrown away while levelling (`TOOEARLY`), the top players, the mapping score and the Waystone
+  search (`detail.young`), and says so. In no trade, a support whose gem drops more than 3 levels ahead is an option only.
+- For everyone: a unique the character is too low a level to wear is no longer tried (`ureq`).
+- Tested: unit cases; whole analyses without trade of the sample Spark at level 92 and of the same build cut down to level 30 (38
+  passives, weak gear), every row read; the pages of both on a PC (1536 by 730) and a phone, Simple and Details, searched for any word
+  about money; the setting on, off and on again; the basic check with it; the verify skill's files, pages and analysis checks (the analysis of a
+  trading character inside its known answers); the level 30 build trading with 2 div through the analysis.
+- Not tested: a real character of someone levelling or playing solo self-found, a boss or
+  minion build, Check the weights on a no trade plan, the live dashboard's Analyse with `--trade none`, the Windows window.
+- Fault seen, older than this: every rare in a plan is given at least 1 div, so with a budget of 2 the caps added up to 7.
+- Not done: bosses are still a Pinnacle boss of the character's level (the finding says so), not act bosses. Quest rewards and
+  what an act's vendor sells are not known. Runes and jewels have no Getting it line. The Ask box and the crafting page know nothing of
+  levelling, and crafting is still for profit. `main.js` has 6 KB left of the 256 KB a stored file may have: move a part to `more.js` soon.
 
 ## Simple opens with the next 3 steps (28 Dec 2026)
 The panel is above the figures, and what is in it is no longer the first three of the plan. Page only: no analysis is needed.

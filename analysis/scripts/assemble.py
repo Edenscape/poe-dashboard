@@ -40,6 +40,9 @@ X = open(os.path.join(a.mods, 'build_used.xml')).read() if os.path.exists(os.pat
 ND = {u['name']: u for u in (J('nodes_dps') or {}).get('upgrades', [])}
 NE = {u['name']: u for u in (J('nodes_ehp') or {}).get('upgrades', [])}
 P, M = json.load(open(a.plan)), json.load(open(a.measured))
+SOLO = P.get('trade') == 'none'   # nothing is bought: the caps only ordered the plan and no row shows one
+if SOLO:
+    for r_ in P['rows']: r_.pop('cap', None); r_.pop('links', None)
 f = lambda v: '-' if v is None else format(int(round(v)), ',')
 sp = lambda v: '\u2014' if v is None else ('+' if v > 0.04 else '\u2212' if v < -0.04 else '') + '%.1f%%' % abs(v)
 pc = lambda n, d: (n / d - 1) * 100
@@ -70,7 +73,7 @@ rows, ladder = [], [
     {'step': 1, 'label': 'What a Pinnacle fight gives', 'cost': 'Sustainable', 'dps': round(sus), 'ehp': round(ehp), 'note': 'The same build with those assumptions removed. Every step below is stacked on this number, in this order.'}]
 for i, r in enumerate(P['rows'], 1):
     m = steps.get(r.get('key')) or alone.get(r.get('key'))
-    row = {k: r[k] for k in ('upgrade', 'slot', 'cost') if k in r}; row.update(rank=i, do_now=bool(r.get('do_now')), evidence=r.get('evidence') or ('PoB-measured, sustainable setup' + (', stacked in plan order' if r.get('key') in steps else '') + (', price unchecked' if r.get('cost') == 'Gear' else '')))
+    row = {k: r[k] for k in ('upgrade', 'slot', 'cost') if k in r}; row.update(rank=i, do_now=bool(r.get('do_now')), evidence=r.get('evidence') or ('PoB-measured, sustainable setup' + (', stacked in plan order' if r.get('key') in steps else '') + (', price unchecked' if r.get('cost') == 'Gear' and not SOLO else '')))
     if m and not r.get('own_gain'):   # own_gain: passives for a weapon set the main skill does not use, so its numbers say nothing
         prev = B
         if r['key'] in steps: k = order.index(r['key']); prev = steps[order[k - 1]] if k else B
@@ -82,7 +85,7 @@ for i, r in enumerate(P['rows'], 1):
     row['detail'] = fill(r.get('detail', ''), ex)
     # the reasoning the player asked for (20 Dec 2026): why this pick for this build, what it costs or gives up, and
     # whether it helps mapping, bosses or both. Required on every row that is not Done or Keep.
-    for k in ('why', 'tradeoff'):
+    for k in ('why', 'tradeoff', 'get'):
         if r.get(k): row[k] = fill(r[k], ex)
     if r.get('fits') in ('map', 'boss', 'both'): row['fits'] = r['fits']
     if not r.get('after') and r.get('needs'): r['after'] = sorted(n for n, q in enumerate(P['rows'], 1) if q.get('key') in r['needs'] and q is not r)   # a plan written by Claude names the keys
@@ -121,7 +124,7 @@ if PLANS:
         r = P['rows'][s['rank'] - 1]; sl = r.get('slot') or ''
         lab = r.get('ladder') or '+ ' + ('' if r['cost'] in ('Points', 'Free', 'Gems') or r['upgrade'].lower().startswith(sl.lower()) else sl + ': ') + r['upgrade'].split(', ')[0]
         return dict({k: s[k] for k in ('rank', 'dps', 'ehp', 'sus', 'ehp_n')}, label=lab, cost=('%g div cap' % r['cap']) if r['cost'] in ('Gear', 'Cheap') and r.get('cap') else r['cost'])
-    PLANS = dict(PLANS, list=[dict(p, steps=[pstep(s) for s in p['steps']]) for p in PLANS['list']])
+    PLANS = dict(PLANS, **({'budget': 0} if SOLO else {}), list=[dict(p, **({'cost': 0} if SOLO else {}), steps=[pstep(s) for s in p['steps']]) for p in PLANS['list']])
 
 N = P.get('notes', {})
 ov = lambda k: L[k + '_resist_overcap'] if k + '_resist_overcap' in L else 0
@@ -227,7 +230,7 @@ K = {'sheet_dps': round(sheet, 1), 'sustainable_dps': round(sus, 1), 'inflation_
 if pts: K['points_allocated'] = pts['in_code']  # never points_expected: a ceiling read as a target makes a 'missing' claim
 T = P.get('text', {})
 now = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.000Z')
-detail = {'built_at': now, 'basis': 'Sustainable Pinnacle setup unless a row says otherwise. Plan steps are stacked in the order shown. Trade links carry a divine cap, not a price.' + (' ' + P['basis_extra'] if P.get('basis_extra') else ''),
+detail = {'built_at': now, 'basis': 'Sustainable Pinnacle setup unless a row says otherwise. Plan steps are stacked in the order shown. ' + ('Nothing is bought: gear is found or crafted.' if SOLO else 'Trade links carry a divine cap, not a price.') + (' ' + P['basis_extra'] if P.get('basis_extra') else ''),
           'summary': [fill(s) for s in T.get('summary', [])], 'kpis': K, 'defence': [{'type': t.capitalize(), 'max_hit': mh[t]} for t in ('physical', 'fire', 'cold', 'lightning', 'chaos')],
           'ladder': ladder, **({'plans': PLANS} if PLANS else {}), 'checks': checks, 'risks': risks, 'skills': skills, 'supports': supports, 'upgrades': rows, 'tree': tree,
           'passives_defence': plist(NE, 'ehp'), 'passives_damage': plist(ND, 'dps'), 'extra': EX}
@@ -243,18 +246,20 @@ if os.path.exists(_cin):
     _miss = [s_ for s_ in _ci.get('slots', []) if s_ not in _have] + [g[1] for g in _ci.get('groups', []) if g[1] not in _have]
     if _miss: print('WARNING coverage has no verdict for: ' + ', '.join(_miss), file=sys.stderr)
 detail['coverage'] = COV
+if P.get('young'): detail['young'] = True   # still in the campaign: no mapping score and no Waystone search
 if P.get('checked'): detail['checked'] = P['checked']   # every area, with what was found or that it was not checked (autoplan.py)
 if P.get('top_players'): detail['top_players'] = P['top_players']
 if a.whatif: detail['whatif'] = json.load(open(a.whatif, encoding='utf-8'))
 if a.rotation and os.path.exists(a.rotation): detail['rotation'] = json.load(open(a.rotation, encoding='utf-8'))  # rotation.py: the order to press the skills, and how often each condition is up
 if a.conditions: detail['conditions'] = json.load(open(a.conditions, encoding='utf-8'))  # conditions.py: which combat conditions the build makes
 if a.live: detail['live'] = json.load(open(a.live, encoding='utf-8'))  # live.py: what each part is worth on its own
-try:   # mapping.py: a mapping score from what was measured above. It never stops the analysis
-    import mapping; clears_ = (detail.get('rotation') or {}).pop('clears', None); detail['mapping'] = mapping.build(M.get('base'), detail.get('whatif'), detail.get('conditions'), detail.get('kpis'), detail.get('defence'), X, L.get('main_skill'), clears=clears_)
-except Exception as e: print('WARNING no mapping score: %r' % e, file=sys.stderr)
-try:   # waystone.py: the Waystone modifiers that are dangerous for this build, and a search for them. It never stops the analysis
-    import waystone; detail['waystones'] = waystone.build(detail, M.get('base'), X)
-except Exception as e: print('WARNING no Waystone search: %r' % e, file=sys.stderr)
+if not P.get('young'):   # both are about maps, which a character in the campaign has not seen
+  try:   # mapping.py: a mapping score from what was measured above. It never stops the analysis
+      import mapping; clears_ = (detail.get('rotation') or {}).pop('clears', None); detail['mapping'] = mapping.build(M.get('base'), detail.get('whatif'), detail.get('conditions'), detail.get('kpis'), detail.get('defence'), X, L.get('main_skill'), clears=clears_)
+  except Exception as e: print('WARNING no mapping score: %r' % e, file=sys.stderr)
+  try:   # waystone.py: the Waystone modifiers that are dangerous for this build, and a search for them. It never stops the analysis
+      import waystone; detail['waystones'] = waystone.build(detail, M.get('base'), X)
+  except Exception as e: print('WARNING no Waystone search: %r' % e, file=sys.stderr)
 if a.live:  # shock is not in the live engine's numbers: a row that keeps a boss shocked longer gets its own part of that here too
     was, own_ = 0.0, {k: (s.get('shocked') or [0, 0, 0])[2] for k, s in alone.items()}
     for k in order: sh_ = (steps[k].get('shocked') or [0, 0, was])[2]; own_[k] = ((1 + sh_ / 100) / (1 + was / 100) - 1) * 100; was = sh_
@@ -280,7 +285,7 @@ def fnv(s):
 if (a.config_json or '').startswith('@'): a.config_json = open(a.config_json[1:], encoding='utf-8').read()   # @file
 cfg = json.loads(a.config_json or '{}')
 if _tm.get('add') or _tm.get('drop'): detail['tree_marked'] = {'add': _tm.get('add') or [], 'drop': _tm.get('drop') or {}}   # what the marks changed: the page takes it back when they go
-an = {'status': 'done', 'done_at': now, 'engine': a.engine, 'budget_used': '%g divine, from the dashboard budget setting' % a.budget,
+an = {'status': 'done', 'done_at': now, 'engine': a.engine, 'budget_used': 'none, as you do not trade' if SOLO else '%g divine, from the dashboard budget setting' % a.budget, 'trade': 'none' if SOLO else 'yes',
       'config_hash': fnv(json.dumps(sorted(cfg.items()), separators=(',', ':'))), 'headline': fill(T.get('headline', '')), 'findings': [fill(s) for s in T.get('findings', [])],
       'detail': detail, 'tree_marks': json.dumps({'have': _tm.get('have') or {}, 'gone': _tm.get('gone') or [], 'attr': _tm.get('attr') or {}}) if _tm else '', 'buffs_off': sorted(a.buffs_off), 'progress': {'__delete__': True}}
 if P.get('safety') in ('glass', 'even', 'tank'): an['safety'] = P['safety']   # what defence was worth in the choosing: the player's setting (knobs.SAFE). The page says when it has moved since

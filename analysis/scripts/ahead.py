@@ -128,7 +128,9 @@ def lasting(rows, shock, up):
 def main():
     global RUN, AUTO
     if A.request:
-        R = load(A.request) or {}; RUN = os.path.join(W, 'runs', R['id'])
+        R = load(A.request) or {}
+        if R.get('trade') == 'none': R['budget_div'] = knobs.FIND   # no trade: how rare a thing may be, not what may be spent
+        RUN = os.path.join(W, 'runs', R['id'])
         timelog.start(RUN, '%s, %s analysis, app %s%s, %d threads' % (R.get('name') or R['id'], R.get('mode') or 'full', R.get('dashboard_version') or '?', ', by the app' if R.get('by') == 'app' else '', os.cpu_count() or 0), T0)
         AUTO = R.get('by') == 'app'; progress('Getting ready', 1)
     try: e = last(run('Getting the tools ready', ['engine.py', '--work', W], ok=(0, 1)))
