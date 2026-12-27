@@ -310,4 +310,18 @@ if os.path.isdir(WEB):
     must(not own, 'no name of the author or his friends is built into the app' + (': ' + ', '.join(sorted(set(own))) if own else ''))
 else: print('skip  app/web is not built, so the shared app was not looked through (python3 local/build_download.py)')
 
+# ---- catalyst quality and a magnitude line raise what a ring reads over what rolled (the numbers a player read off the game)
+try:
+    import gaps as GR_
+    ring = {'corrupted': False, 'lines': ['Rarity: RARE', 'Test Loop', 'Sapphire Ring', "Catalyst: Tul's", 'CatalystQuality: 20', 'Implicits: 1',
+            '{tags:cold_resistance,elemental_resistance,elemental,cold,resistance}{range:0.4}+(20-30)% to Cold Resistance',
+            '{tags:resource,life}{prefix}{range:0.315789}+(100-119) to maximum Life',
+            '{tags:cold_resistance,elemental_resistance,fire_resistance,lightning_resistance,elemental,fire,cold,lightning,resistance}{suffix}{range:1}+(15-16)% to all Elemental Resistances',
+            '{tags:elemental_resistance,fire_resistance,elemental,fire,resistance}{suffix}{range:1}+(31-35)% to Fire Resistance',
+            '{tags:cold_resistance,elemental_resistance,elemental,cold,resistance}{suffix}{range:0.75}+(41-45)% to Cold Resistance',
+            '{prefix}{crafted}{range:0.7}(20-30)% increased Explicit Resistance Modifier magnitudes']}
+    got = GR_.raised(ring)
+    must(got == [('+24% to Cold Resistance', '+28% to Cold Resistance', True), ('+16% to all Elemental Resistances', '+23% to all Elemental Resistances', False), ('+35% to Fire Resistance', '+44% to Fire Resistance', False), ('+44% to Cold Resistance', '+64% to Cold Resistance', False)], 'a ring with cold quality and a resistance magnitude line reads as the game shows it: ' + json.dumps(got))
+    must(GR_.raised({'corrupted': False, 'lines': [l for l in ring['lines'] if 'Catalyst' not in l and 'magnitudes' not in l]}) == [], 'a ring with neither reads as it rolled')
+except Exception as e: must(False, 'the raised lines of an item could not be worked out: %r' % e)
 print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))

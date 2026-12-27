@@ -121,9 +121,13 @@ Same questions and the same `whatif.json`, with fewer Path of Building runs (`wh
   down. `t` and `v` stay as rolled, for the tiers. The card draws `show` and "Quality (Cold Modifiers)" (`window.gearCatalyst`);
   `lvItemDelta` sums the worn item's lines through `gmShown`, since `analysis/scripts/live.py` writes them down as rolled (its lines
   are also what `--remove-mod` is given, so they were left alone). Checked against the game on that ring: 16 > 23, 35 > 44, 44 > 64,
-  implicit 24 > 28. Not looked at: whether `autoplan.py` and `gaps.py` build a replacement's trade search from the rolled lines
-  (a search could ask for less resistance than the ring really gives; Path of Building still measures the swap itself), the
-  crafting page on a pasted item with a magnitude line, a "reduced" or an "Implicit" magnitude line, a jewel.
+  implicit 24 > 28.
+  **Replacement searches** (owner chose a warning, not a stricter search): a gear step's search keeps two lines at 85% of what
+  rolled (`keepers`), so on such a piece it asks for less than the piece gives (35 where it reads 44). `gaps.raised` (the same
+  rule as `gmScale`, with a known answer in `test_units.py`) finds those lines and the row in `autoplan.py` adds a sentence to the
+  trade-off with both figures. The search is unchanged. Tested: the unit case, the sentence printed for that ring, the analysis
+  check on the sample build (which has no such piece). Not tested: a full analysis of a build with such a piece.
+  Not looked at: the crafting page on a pasted item with a magnitude line, a "reduced" or an "Implicit" magnitude line, a jewel.
 - The card stays beside the gear from about 1340 wide (measured beside at 1400, under at 1280): the gear squares are 45px from 961 to 1700 wide (Stats 310px from 1440).
   Narrower than that it sits under the gear, as before, up to 440px wide.
 - Weapon sets: serif numerals, the set's colour as a line under the one in use. An empty slot is drawn with the slot's outline (`GHOST`).

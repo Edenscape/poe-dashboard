@@ -6,7 +6,7 @@ and catalysts. autoplan.py imports it. Everything here only makes candidates and
   first()   small questions ("what is this line worth here?") that tell which candidates are worth measuring whole
   second()  the candidates themselves, from the answers of the first round
 AREAS is the list of everything an analysis should look at. One that nobody filled in is shown as not checked, never left out."""
-import collections, html, itertools, os, re
+import collections, html, itertools, math, os, re
 
 AREAS = [('gear', 'Mods on your gear'), ('uniques', 'Unique items'), ('runes', 'Runes and soul cores'), ('quality', 'Item quality'), ('catalysts', 'Catalysts on rings and amulet'), ('anoint', 'Amulet anoint'), ('jewels', 'Jewels and jewel sockets'),
          ('supports', 'Supports on your main skill'), ('lineage', 'Lineage supports'), ('others', 'Supports on your other skills'), ('buffs', 'Spirit buffs'), ('gems', 'Gem levels and quality'),
@@ -125,7 +125,33 @@ def jewel_text(base, mods, at=.5): return 'Rarity: RARE\nNew Jewel\n%s\nItem Lev
 
 # ---------- catalysts ----------
 CATALYSTS = {'Flesh': ('life',), 'Neural': ('mana',), 'Carapace': ('defences', 'armour', 'evasion', 'energy_shield'), "Uul-Netol's": ('physical',), "Xoph's": ('fire',), "Tul's": ('cold',), "Esh's": ('lightning',), "Chayula's": ('chaos',),
-             'Reaver': ('attack',), 'Sibilant': ('caster',), 'Skittering': ('speed',), 'Adaptive': ('attribute',)}
+             'Reaver': ('attack',), 'Sibilant': ('caster',), 'Skittering': ('speed',), 'Adaptive': ('attribute',), 'Necrotic': ('minion',)}
+def raised(it):
+    """[(the line as it rolled, the line as the item reads)] for an item whose catalyst quality or "... Modifier magnitudes" line
+    raises its other lines: rolled x (1 + quality on a line with the catalyst's tag + each magnitude line that names it), rounded
+    down. Checked against the game on a ring with both (16 > 23, 35 > 44, 44 > 64). The page does the same in gmScale (live.js)."""
+    L = [html.unescape(l) for l in it['lines']]; at = next((i for i, l in enumerate(L) if l.startswith('Implicits:')), None)
+    if at is None: return []
+    cat = next((l.split(':', 1)[1].strip() for l in L if l.startswith('Catalyst:')), None); q = next((nums(l)[0] for l in L if l.startswith('CatalystQuality:')), 20 if cat else 0)
+    imp = int((nums(L[at]) or [0])[0]); rows = []
+    for i, l in enumerate(L[at + 1:]):
+        tg = ' '.join(re.findall(r'\{[^}]*\}', l)); r = re.search(r'\{range:([\d.]+)\}', tg); t = re.sub(r'\{[^}]*\}', '', l).strip()
+        if not t or re.match(r'((Twice )?Corrupted|Mirrored|Unidentified|Split|Sanctified)$', t, re.I): continue
+        if r: t = re.sub(r'\((-?[\d.]+)-(-?[\d.]+)\)', lambda g: '%g' % round(float(g.group(1)) + (float(g.group(2)) - float(g.group(1))) * float(r.group(1)), 2 if '.' in g.group(0) else 0), t)
+        rows.append({'t': t, 'tags': ((re.search(r'\{tags:([^}]*)\}', tg) or ['', ''])[1]).split(','), 'imp': i < imp, 'skip': '{rune}' in tg or '{enchant}' in tg})
+    mags = []
+    for x in rows:
+        m = re.match(r'(\d+(?:\.\d+)?)% (increased|reduced) (.*?) ?modifier magnitudes$', x['t'], re.I)
+        if m and not x['skip']: w = m.group(3).lower().split(); mags.append((float(m.group(1)) / 100 * (-1 if m.group(2).lower() == 'reduced' else 1), 'explicit' in w, 'implicit' in w, ['defences' if t == 'defence' else t for t in w if t not in ('explicit', 'implicit')]))
+    out = []
+    for x in rows:
+        if x['skip'] or re.search(r'to Level of|modifier magnitudes', x['t'], re.I): continue
+        k = q / 100 if cat and any(t in x['tags'] for t in CATALYSTS.get(cat, ())) else 0
+        k += sum(v for v, ex, im, tags in mags if not (ex and x['imp']) and not (im and not x['imp']) and all(t in x['tags'] for t in tags))
+        if k:
+            show = re.sub(r'\d+(?:\.\d+)?', lambda g: '%g' % (math.floor(float(g.group(0)) * (1 + k) * 100 + 1e-9) / 100 if '.' in g.group(0) else math.floor(float(g.group(0)) * (1 + k) + 1e-9)), x['t'])
+            if show != x['t']: out.append((x['t'], show, x['imp']))
+    return out
 def catalysts(it):
     """[(name, item lines to change)]: 20% quality of each kind that lifts one of this item's own mods"""
     L = it['lines']; cat = next((l for l in L if l.startswith('Catalyst:')), None); q = next((l for l in L if l.startswith('CatalystQuality:')), None)
