@@ -2,16 +2,16 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after the plan says how far it leans on our own weights (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after Check the weights in the app (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen and the close calls by our own weights: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights and Check the weights: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` (28 Dec 2026), and the stored analysis guide (published again 28 Dec with
-  `knobs.py` and `sway.py`). Its prices copy (which carries the good mods) follows `main` each morning.
+  `reweigh.py`). Its prices copy (which carries the good mods) follows `main` each morning.
 - The live change log has every entry of `local/data/changelog.json` again (28 Dec 2026: three were added with this publish).
 
 ## In progress
@@ -52,8 +52,6 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 ## Next, in this order
 The review of the logic (28 Dec 2026) is done: nothing numbered is left. What its last item left open, for the owner to pick from.
 One per chat.
-- **A whole run with other weights from the app** ("Check the weights"): the analysis only names a floor (section below). The
-  choosing again takes 20 seconds a weight on a small build and about a minute on a big one, once `memo.db` has the answers.
 - **What a condition near the bar is worth**: the finding names Shock at 94%, not the boss DPS without it (17.2 against 13.3
   million on `test_shock`). The what-ifs may already hold that figure.
 - **Defence counted double moves a quarter to a third of the steps.** `WE` is the one weight that matters, and it is one figure
@@ -81,8 +79,34 @@ Optional, when the owner asks for it:
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
-players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights (sections below).
+players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights (sections below).
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Check the weights, from the app (28 Dec 2026)
+Windows app only. Under a character the app analysed, a second folded line (`wtBox` in `local/app.js`, styles in `local/base.css`)
+runs the whole choosing again with each weight of `sway.TRY` and shows which steps hold. No page file of `dashboard/` changed.
+- `analysis/scripts/reweigh.py --run <runs/id> --state <file>`: `autoplan.py --plan-only --plan-to <run>/weights/plan.json`, once
+  with today's weights and once for each weight (`POE2_KNOBS`). With `--plan-to` the choosing writes nothing of the analysis's
+  own: `plan.json`, `sway.json` and `timing.log` stay (checked by hash). `autoplan.py` keeps `ahead_kept.json` and
+  `request_kept.json` in the run folder at the end of an analysis, since the app clears its own copies once the result is loaded.
+  So only an analysis run from this version on can be checked; an older one gets "Run the deep analysis again first".
+- `app/server.go`: `GET /api/weights?id=` (state, `can`), `POST /api/weights` (`{id}` starts, `{id, stop: true}` stops and clears).
+  `startScript` is `startAhead` for any script of the kit; the check is kept as `"w:" + id`, and a new analysis stops and clears it.
+- The page saves a finished result as `analysis.detail.weights` (`of`: the analysis's `done_at`), then clears it in the app's
+  folder. The next analysis replaces `detail`, so the check goes with the plan it was made for. Simple shows the count and the
+  steps that lean; Details adds a row per weight.
+- `local/tools/sway_check.py` now prints what `reweigh.py` returns, beside what `sway.py` had said; it takes a run folder too.
+- Tested: unit cases with a made-up `autoplan.py` (`test_units.py`); the server (`TestCheckTheWeights`); a full analysis of
+  `test_spark` through the built app, then the check through its API (11 of 16 hold, 4:18 on two cores, the same steps out and in
+  as `analysis/references/weights.md`); the panel in a browser on a PC (1536 by 730, 1920) and a phone, Simple and Details:
+  not checkable, fresh, running, stopped (no process left), failed, done. The verify skill's files, pages and analysis checks (26 passed;
+  the full analysis of `test_spark` inside its known answers with the changed `autoplan.py`).
+- Not tested: the Windows window, a big build (the time), an analysis older than `memo.db` keeps its answers (3 days: every
+  choosing then measures again, slowly), the app closed while a check runs (the check goes on; the page picks the result up when
+  the character is opened again), a boss focus build, a non-ivory accent.
+- Not done: the live dashboard has no button (there Claude can run `sway_check.py`). The bar is not tried. No time left is shown,
+  only "3 of 11". A stopped check leaves an empty `<run>/weights/` until the next one. The three plans (`plans.py`) are not
+  chosen again. The result is not in the Ask box's context.
 
 ## How far the plan leans on our own weights (28 Dec 2026)
 `analysis/scripts/knobs.py` now holds every weight that is our choice (`FOCUS`: what defence, movement speed and clear count

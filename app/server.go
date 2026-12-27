@@ -172,6 +172,20 @@ func (s *server) api(r *http.Request) (any, error) {
 			return nil, err
 		}
 		return M{"ok": true}, s.deepDone(b.ID)
+	case "GET /api/weights": // the choosing again with each of our own weights moved (claude-kit/scripts/reweigh.py)
+		return s.weightsState(r.URL.Query().Get("id"))
+	case "POST /api/weights":
+		var b struct {
+			ID   string
+			Stop bool
+		}
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		if b.Stop {
+			return M{"ok": true}, s.weightsStop(b.ID)
+		}
+		return M{"ok": true}, s.weightsStart(b.ID)
 	case "GET /api/setup":
 		return M{"claude": hasClaude(), "git": hasTool("git"), "uv": hasTool("uv"), "tools": s.toolsState(), "ahead": true, "characters": s.store.dir, "work": s.work, "window": windowKind}, nil
 	case "POST /api/ready": // fetch the analysis tools now, so the first analysis does not have to
@@ -366,7 +380,8 @@ func (s *server) deepStart(id, name string, req json.RawMessage) (any, error) {
 	var how struct{ By string }
 	_ = json.Unmarshal(req, &how)
 	s.stopAhead(id)
-	for _, f := range []string{"progress.json", "result.json", "ahead.json"} {
+	s.stopAhead("w:" + id) // a check of the weights belongs to the analysis before this one
+	for _, f := range []string{"progress.json", "result.json", "ahead.json", "weights.json"} {
 		if err := os.Remove(filepath.Join(dir, f)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
 		}
@@ -529,21 +544,27 @@ func (s *server) deepResult(id string) (any, error) {
    no Claude and nothing to allow. Claude waits for it (ahead.py --wait) and goes straight to choosing and writing. */
 
 func (s *server) startAhead(id string, args ...string) error {
+	name := "setup"
+	if id != "" {
+		name = filepath.Join("analyses", id, "ahead")
+	}
+	return s.startScript(id, name, "ahead.py", args...)
+}
+
+// startScript runs one of the kit's scripts in the background, with its output in <work>/<name>.log. id is what stopAhead
+// knows it by: a character's id for its analysis, "w:" + id for a check of the weights (an id has no colon).
+func (s *server) startScript(id, name, script string, args ...string) error {
 	uv, path := toolPath("uv"), freshPath()
 	if uv == "" || !hasTool("git") || s.noAhead {
 		return errors.New("this needs Git and uv first")
 	}
 	s.stopAhead(id)
-	name := "setup"
-	if id != "" {
-		name = filepath.Join("analyses", id, "ahead")
-	}
 	log, err := os.Create(filepath.Join(s.work, name+".log"))
 	if err != nil {
 		return err
 	}
 	defer log.Close()
-	c := exec.Command(uv, append([]string{"run", "--no-project", "--python", "3.13", "python", "-X", "utf8", filepath.Join(s.work, "claude-kit", "scripts", "ahead.py")}, args...)...)
+	c := exec.Command(uv, append([]string{"run", "--no-project", "--python", "3.13", "python", "-X", "utf8", filepath.Join(s.work, "claude-kit", "scripts", script)}, args...)...)
 	c.Dir, c.Stdout, c.Stderr = s.work, log, log
 	if path != "" {
 		c.Env = append(os.Environ(), "PATH="+path)
@@ -577,6 +598,82 @@ func (s *server) stopAhead(id string) {
 	if c != nil {
 		killTree(c)
 	}
+}
+
+/* Check the weights: every analysis says which steps lean on our own weights, from what it measured. This runs the whole choosing
+   again with each weight moved (claude-kit/scripts/reweigh.py), from the two files autoplan.py keeps in the run folder. */
+
+func (s *server) weightsKept(id string) bool {
+	_, err := os.Stat(filepath.Join(s.runsDir(), id, "ahead_kept.json"))
+	return err == nil
+}
+
+func (s *server) weightsStart(id string) error {
+	dir, err := s.deepDir(id)
+	if err != nil {
+		return err
+	}
+	s.aheadMu.Lock()
+	busy := s.aheadRun[id] != nil
+	s.aheadMu.Unlock()
+	if busy {
+		return errors.New("an analysis of this character is running")
+	}
+	if !s.weightsKept(id) {
+		return errors.New("run the deep analysis again first: this one was made before the app kept what the check needs")
+	}
+	if err := s.writeKit(); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	s.stopAhead("w:" + id)
+	_ = os.Remove(filepath.Join(dir, "weights.json"))
+	return s.startScript("w:"+id, filepath.Join("analyses", id, "weights"), "reweigh.py", "--run", filepath.Join(s.runsDir(), id), "--state", filepath.Join(dir, "weights.json"))
+}
+
+// weightsStop: stopped by the player, or its result is saved with the character.
+func (s *server) weightsStop(id string) error {
+	dir, err := s.deepDir(id)
+	if err != nil {
+		return err
+	}
+	s.stopAhead("w:" + id)
+	if err := os.Remove(filepath.Join(dir, "weights.json")); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
+// weightsState: "can" says whether this character's last analysis can be checked at all. A check that has written nothing for
+// two minutes has died (reweigh.py writes every five seconds).
+func (s *server) weightsState(id string) (any, error) {
+	dir, err := s.deepDir(id)
+	if err != nil {
+		return nil, err
+	}
+	out := M{"state": "none", "can": s.weightsKept(id)}
+	b, err := os.ReadFile(filepath.Join(dir, "weights.json"))
+	if err != nil {
+		return out, nil
+	}
+	var w struct {
+		State, Stage, At, Error string
+		Done, Total             int
+		Result                  json.RawMessage
+	}
+	if json.Unmarshal(trimBOM(b), &w) != nil || w.State == "" {
+		return out, nil
+	}
+	if t, err := time.Parse(time.RFC3339, w.At); w.State == "running" && (err != nil || time.Since(t) > 2*time.Minute) {
+		w.State, w.Error = "failed", "it stopped"
+	}
+	out["state"], out["stage"], out["done"], out["total"], out["error"] = w.State, w.Stage, w.Done, w.Total, w.Error
+	if w.State == "ready" && json.Valid(w.Result) {
+		out["result"] = w.Result
+	}
+	return out, nil
 }
 
 // aheadState: the few fields the page shows. A run that has written nothing for two minutes has died.

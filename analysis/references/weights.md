@@ -22,7 +22,8 @@ It is a floor. The weights also decide what is looked for before anything is mea
 replacing, which uniques are tried), and a step that leaves frees a slot, points or money. Only a whole run shows that.
 
 ## What whole runs showed (28 Dec 2026)
-`local/tools/sway_check.py <run folder> --kit <kit>` runs the whole choosing again with each weight (`POE2_KNOBS`) and compares.
+`scripts/reweigh.py` runs the whole choosing again with each weight (`POE2_KNOBS`); `local/tools/sway_check.py <run folder> --kit <kit>`
+prints it beside what `sway.py` had said.
 poe2brain 0.10.2, Path of Building cce19dd.
 
 | Build | Steps | Stay whatever the weight | What moved them | The analysis had named |
@@ -43,5 +44,12 @@ poe2brain 0.10.2, Path of Building cce19dd.
 (`POE2_KNOBS={"bar": 0.97}`) reads 13.3 million boss DPS where today's reads 17.2 million (Shock, and the Exposure it keeps up, are
 gone). Of the 6 steps, 5 stay, the gloves get another damage line, and 3 steps are added. So the bar moves the headline by a
 quarter on a build that sits near it, and the plan by less. A build far from the bar on either side is not touched by it.
+
+## From the app: Check the weights (28 Dec 2026)
+The Windows app runs `reweigh.py` on a finished analysis of its own (the folded line under the character, `wtBox` in `local/app.js`)
+and keeps the result with the character as `analysis.detail.weights`. `autoplan.py` leaves `ahead_kept.json` and
+`request_kept.json` in the run folder for it, and with `--plan-to` writes the plan and its working files to `<run>/weights/`, so
+the analysis's own `plan.json`, `sway.json` and `timing.log` are not touched. `test_spark` through the app: 11 of 16 steps hold,
+the same steps out and in as the table above, 4:18 on two cores. The bar is not tried there.
 
 Run the tool again after a change to `knobs.py`, `sway.py` or how `autoplan.py` picks, and put what it shows here.

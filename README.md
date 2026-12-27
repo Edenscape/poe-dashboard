@@ -52,6 +52,8 @@ browser version any more (the zip ended with 2026.12.22.4).
 
 - `server.go`: serves the embedded page on 127.0.0.1 with a one-time key; saves characters as files; the hand-off to
   Claude in `%USERPROFILE%\PoE2 Dashboard` (`claude-kit/`, `analyses/<id>/request.json`, `progress.json`, `result.json`).
+  Check the weights (`/api/weights`, `analysis/scripts/reweigh.py`, `wtBox` in `local/app.js`): the whole choosing again with each of
+  our own weights moved, for a character the app analysed; the result is kept with the character.
 - `eta.go`: how much longer an analysis takes; `eta_test.go` replays a real run against it.
 - `filter.go`: the loot filters in the game's folder, and a copy of one with the crafting page's rules on top (the player's own
   file is never written to). The rules themselves are made in `src/craft_app.js` from the engine's base tiers.

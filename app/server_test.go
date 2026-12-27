@@ -303,3 +303,63 @@ func TestFilterCopy(t *testing.T) {
 		t.Fatal("rules that are not the dashboard's were accepted")
 	}
 }
+
+func TestCheckTheWeights(t *testing.T) {
+	s, do := testServer(t)
+	s.home = t.TempDir()
+	get := func() map[string]any {
+		c, b := do("GET", "/api/weights?id=abc", "", nil)
+		var m map[string]any
+		if c != 200 || json.Unmarshal([]byte(b), &m) != nil {
+			t.Fatalf("%d %s", c, b)
+		}
+		return m
+	}
+	if m := get(); m["state"] != "none" || m["can"] != false {
+		t.Errorf("nothing there: %v", m)
+	}
+	if c, b := do("POST", "/api/weights", `{"id":"abc"}`, nil); c == 200 || !strings.Contains(b, "again first") {
+		t.Errorf("an analysis with nothing kept was checked: %d %s", c, b)
+	}
+	if c, _ := do("GET", "/api/weights?id=../x", "", nil); c == 200 {
+		t.Error("a bad id was accepted")
+	}
+	run := filepath.Join(s.home, "poe2-analysis", "runs", "abc")
+	if err := os.MkdirAll(run, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(run, "ahead_kept.json"), []byte("{}"), 0o644)
+	if m := get(); m["can"] != true {
+		t.Errorf("kept, but cannot: %v", m)
+	}
+	dir := filepath.Join(s.work, "analyses", "abc")
+	os.MkdirAll(dir, 0o755)
+	f := filepath.Join(dir, "weights.json")
+	at := func(d time.Duration) string { return time.Now().Add(-d).UTC().Format(time.RFC3339) }
+	os.WriteFile(f, []byte(`{"state":"running","stage":"Defence counted double","done":2,"total":11,"at":"`+at(0)+`"}`), 0o644)
+	if m := get(); m["state"] != "running" || m["done"] != float64(2) || m["total"] != float64(11) {
+		t.Errorf("running: %v", m)
+	}
+	os.WriteFile(f, []byte(`{"state":"running","at":"`+at(5*time.Minute)+`"}`), 0o644)
+	if m := get(); m["state"] != "failed" {
+		t.Errorf("a dead check still runs: %v", m)
+	}
+	os.WriteFile(f, []byte(`{"state":"ready","at":"`+at(time.Hour)+`","result":{"steps":16,"firm":11}}`), 0o644)
+	if m := get(); m["state"] != "ready" || m["result"].(map[string]any)["firm"] != float64(11) {
+		t.Errorf("ready: %v", m)
+	}
+	if c, b := do("POST", "/api/weights", `{"id":"abc","stop":true}`, nil); c != 200 {
+		t.Fatal(b)
+	}
+	if m := get(); m["state"] != "none" {
+		t.Errorf("stopped, and still there: %v", m)
+	}
+	// a new analysis takes the old check with it
+	os.WriteFile(f, []byte(`{"state":"ready","at":"`+at(0)+`","result":{}}`), 0o644)
+	if c, b := do("POST", "/api/deep", `{"id":"abc","name":"x","request":{"by":"claude"}}`, nil); c != 200 {
+		t.Fatal(b)
+	}
+	if m := get(); m["state"] != "none" {
+		t.Errorf("a new analysis kept the old check: %v", m)
+	}
+}

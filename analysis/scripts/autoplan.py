@@ -2,6 +2,9 @@
 """autoplan.py: the deep analysis without Claude. Runs after ahead.py's measuring, on the same files.
 
   autoplan.py --ahead <analyses/<id>/ahead.json> --request <analyses/<id>/request.json> --out <analyses/<id>>
+              [--plan-only [--plan-to <file>]]   only the choosing. With --plan-to the plan goes to that file and what the choosing
+                                                 writes on the way goes beside it: the run folder keeps the analysis's own plan.json,
+                                                 sway.json and timing.log (weights.py: the choosing again with other weights)
 
 It picks candidates from what the modules measured, measures every one of them on the boss setup (stack_plan.py), keeps the ones
 that gain, stacks the best into a plan, and writes the rows from fixed wording. Then the same scripts as always make the result:
@@ -24,7 +27,7 @@ import timelog, wsets
 import gaps, defence, knobs, sway
 ap = argparse.ArgumentParser()
 for k in ('--ahead', '--request', '--out'): ap.add_argument(k, required=True)
-ap.add_argument('--plan-only', action='store_true')
+ap.add_argument('--plan-only', action='store_true'); ap.add_argument('--plan-to')
 A = ap.parse_args(); T0 = time.time(); ASKED = open(A.request, 'rb').read()
 def load(p, d=None):
     try: return json.load(open(p, encoding='utf-8-sig'))
@@ -33,6 +36,8 @@ H, R = load(A.ahead), load(A.request)
 D, M, XML, TREE, P2 = H['dir'], H['mods'], H['build'], H['tree'], H['poe2']; G = int(H['skill_group'])
 J = lambda n: load(os.path.join(M, n + '.json')) or {}
 CFG = load(H['config'], {}) or {}; COND = load((H.get('conditions') or {}).get('file', ''), []) or []
+OUTD = os.path.dirname(os.path.abspath(A.plan_to)) if A.plan_to else D   # where the choosing writes its own files
+LOG = (lambda *a, **k: None) if A.plan_to else timelog.log
 BUD = float(R.get('budget_div') or 0); FOCUS = R.get('focus') if R.get('focus') in ('map', 'boss', 'both') else 'both'
 WD, WE, WM, WC = knobs.focus(FOCUS)   # our own choice, kept in knobs.py: what defence, movement speed while mapping (a boss fight does not reward it) and the rough clear figure (stack_plan.clear: area, projectiles, chains; low, because it is an estimate) count against boss DPS. sway.py says how far the plan moves when they do
 X = open(XML, encoding='utf-8', errors='replace').read(); TR = (load(TREE) or {}).get('nodes', {})
@@ -568,7 +573,7 @@ charms()
 
 # ---------- measure every candidate on the boss setup ----------
 def measure(plan, out, xml=None):
-    pj, mj = os.path.join(D, out + '_plan.json'), os.path.join(D, out + '.json'); json.dump(plan, open(pj, 'w', encoding='utf-8'), ensure_ascii=False)
+    pj, mj = os.path.join(OUTD, out + '_plan.json'), os.path.join(OUTD, out + '.json'); json.dump(plan, open(pj, 'w', encoding='utf-8'), ensure_ascii=False)
     r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, 'stack_plan.py'), '--poe2', P2, '--xml', xml or XML, '--plan', pj, '--out', mj, '--tree', TREE], capture_output=True, text=True, encoding='utf-8', errors='replace', env=ENV)
     if r.returncode: sys.exit('measuring the choices failed: ' + (r.stdout[-300:] + r.stderr[-900:]))
     return load(mj)
@@ -872,7 +877,7 @@ for f_ in (gap_round, gap_runes, gap_jewels, gap_buffs, gap_others, gap_unique_j
     except SystemExit as e: print('gaps, %s: %s' % (f_.__name__, str(e)[:300]), flush=True)
     except Exception as e: print('gaps, %s: %s: %s' % (f_.__name__, type(e).__name__, e), flush=True)
 for k in ('_runes', '_host', '_own'): META.pop(k, None)
-timelog.log(D, 'gaps', time.time() - t_, '%d small questions' % max(0, len(VAL) - 3))
+LOG(D, 'gaps', time.time() - t_, '%d small questions' % max(0, len(VAL) - 3))
 
 try: wide()
 except Exception as e: print('wide: %s: %s' % (type(e).__name__, e), flush=True)
@@ -1641,7 +1646,7 @@ try:
         if o['key'] in why_: o['tradeoff'] = ((o.get('tradeoff') or '') + ' ' + why_[o['key']]).strip()
     for t_ in (sway.finding(SWAY), sway.bars(COND)):
         if t_: find.append(t_)
-    json.dump(dict(SWAY, focus=FOCUS, plan=steps, knobs=knobs.SET), open(os.path.join(D, 'sway.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    json.dump(dict(SWAY, focus=FOCUS, plan=steps, knobs=knobs.SET), open(os.path.join(OUTD, 'sway.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 except Exception as e: print('sway: %s: %s' % (type(e).__name__, e), flush=True)
 find.append('The app chose these by measuring them. It does not know how you play%s, so read the trade-offs. Claude can review the result if you want a second opinion.' % ('' if TOP_ else ' or what top players take'))
 for o in rows:   # why a measured pick is no step of the plan
@@ -1655,9 +1660,9 @@ for o in rows:   # plans.py: what has to be in a plan with it, and what is no pa
 PLAN = {'skill_group': G, 'by': 'app', 'budget': BUD, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'notes': {},
         'text': {'headline': head, 'summary': summ, 'findings': find}, 'basis_extra': 'Chosen by the app\'s own rules, without Claude: %d changes were measured and the ones that gained are listed.' % len(RES)}
 if isinstance(dr.get('in_code'), int): PLAN['points'] = {'in_code': dr['in_code'], 'dropped': [n.get('name') for n in dr.get('dropped') or []]}
-pf = os.path.join(D, 'plan.json'); json.dump(PLAN, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+pf = A.plan_to or os.path.join(D, 'plan.json'); json.dump(PLAN, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('chose %d steps and %d options from %d measured, %ds' % (len(steps), len(rows) - len(steps), len(RES), time.time() - T0), flush=True)
-timelog.log(D, 'choosing upgrades', time.time() - T0, '%d measured%s' % (len(RES), ', %d at once' % AT_ONCE if AT_ONCE else ''))
+LOG(D, 'choosing upgrades', time.time() - T0, '%d measured%s' % (len(RES), ', %d at once' % AT_ONCE if AT_ONCE else ''))
 if A.plan_only: sys.exit(0)
 
 # ---------- the same measuring and assembling as a Claude run ----------
@@ -1707,5 +1712,8 @@ out = os.path.join(A.out, 'result.json')
 if not os.path.exists(A.request) or open(A.request, 'rb').read() != ASKED: sys.exit('the request changed while this ran, so its result is not wanted')
 json.dump({'kind': 'poe2-dashboard-analysis', 'format': 1, 'id': R['id'], 'name': R.get('name'), 'code': R['code'], 'main_skill': H.get('main_skill'), 'made_at': now, 'config_json': rd(H['config']), 'analysis': AN}, open(out + '.part', 'w', encoding='utf-8'), ensure_ascii=False)
 os.replace(out + '.part', out)
+for f_, n_ in ((A.ahead, 'ahead_kept.json'), (A.request, 'request_kept.json')):   # the app clears its own copies once the result is loaded; weights.py chooses again from these
+    try: open(os.path.join(D, n_), 'wb').write(open(f_, 'rb').read())
+    except OSError: pass
 timelog.log(D, 'result written', time.time() - t)
 print('done in %ds: %s' % (time.time() - T0, AN.get('headline')), flush=True)

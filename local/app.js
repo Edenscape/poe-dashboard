@@ -5,7 +5,7 @@
      message filled in, shows its progress and loads the result by itself. No files to save, find or import.
    - Links open in the player's normal browser, where they are signed in to the trade site.
    - Updates install from the notice. */
-const APP_STATE = { deep: {}, sent: {}, bad: {}, failed: {}, ahead: {}, setup: null, updating: false, updateMsg: '', lost: 0 };
+const APP_STATE = { deep: {}, sent: {}, bad: {}, failed: {}, ahead: {}, wt: {}, setup: null, updating: false, updateMsg: '', lost: 0 };
 async function appApi(path, body) {
   const r = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json();
@@ -34,7 +34,7 @@ async function appDeepStart(id, by) {
   if (by === 'claude' && req.previous && req.previous.by === 'app') { req.review = true; req.mode = 'full'; } // a second opinion on what the app chose
   const r = await appApi('deep', { id, name: req.name, request: req });
   if (by === 'claude') APP_STATE.sent[id] = r; else delete APP_STATE.sent[id];
-  delete APP_STATE.bad[id]; delete APP_STATE.deep[id]; delete APP_STATE.failed[id];
+  delete APP_STATE.bad[id]; delete APP_STATE.deep[id]; delete APP_STATE.failed[id]; delete APP_STATE.wt[id];
   const at = new Date().toISOString();
   await setAnalysis(id, by === 'app' ? { status: 'running', run_by: 'app', requested_at: at, last_error: null, progress: { stage: 'Getting ready', step: 1, steps: 4, by: 'app', started_at: at, updated_at: at }, config_sent: req.config_json || '' }
     : { status: 'requested', run_by: 'claude', requested_at: at, last_error: null, progress: null, config_sent: req.config_json || '' });
@@ -63,7 +63,7 @@ async function pollDeep() {
         if (res.kind !== 'poe2-dashboard-analysis' || !res.analysis || !res.analysis.detail) { appBad(d.id, 'The result is not complete.'); continue; }
         await importObject(Object.assign({}, res, { id: d.id }));
         await appApi('deep/done', { id: d.id });
-        delete APP_STATE.sent[d.id]; delete APP_STATE.bad[d.id]; delete APP_STATE.deep[d.id];
+        delete APP_STATE.sent[d.id]; delete APP_STATE.bad[d.id]; delete APP_STATE.deep[d.id]; delete APP_STATE.wt[d.id];
         if (LOCAL_STATE.deep && LOCAL_STATE.deep.id === d.id) LOCAL_STATE.deep = null;
         localDeepDraw();
         // told from here: loading the result clears the old analysis first, so the page never saw it go from running to done
@@ -191,7 +191,70 @@ dash.draw('lc_deep', (el) => {
   const d = make('details', 'nj-panel lc-deepmini');
   d.append(make('summary', null, own && !A.basic ? 'Chosen by this app\u2019s own rules. Want a second opinion?' : 'Basic check. Want measured upgrades? Run the deep analysis'), deepBox(id));
   el.append(d);
+  if (own && !A.basic && A.detail) el.append(wtBox(id, A));
 });
+
+/* ---------- Check the weights: the whole choosing again with each of our own weights moved (claude-kit/scripts/reweigh.py) ----------
+   Every analysis says which steps lean on the weights, from what it measured. This is the whole run that finding points to. The
+   result is saved with the character as analysis.detail.weights, so it goes when the next analysis replaces the plan. */
+let wtOpen = false, wtBusy = false;
+async function wtPoll(force) {
+  const id = activeChar(); if (!id || wtBusy) return;
+  const was = APP_STATE.wt[id]; if (was && was.state !== 'running' && !force) return;
+  wtBusy = true;
+  try {
+    const w = await appApi('weights?id=' + encodeURIComponent(id));
+    if (w.state === 'ready' && w.result) {   // kept with the character, then cleared in the app's folder
+      const doc = await lcCharDoc(id);
+      if (doc && doc.analysis && doc.analysis.detail) { await setAnalysis(id, { detail: { weights: Object.assign({}, w.result, { of: doc.analysis.done_at || '' }) } }); toast('Weights checked: ' + wtHead(w.result)); }
+      await appApi('weights', { id, stop: true }); w.state = 'none'; delete w.result;
+    }
+    if (JSON.stringify(was) !== JSON.stringify(w)) { APP_STATE.wt[id] = w; dash.draw('lc_deep'); }
+  } catch (e) { console.error('weights', e); } finally { wtBusy = false; }
+}
+setInterval(wtPoll, 4000);
+function wtHead(W) { return W.steps ? (W.firm === W.steps ? (W.steps === 1 ? 'the one step holds' : 'all ' + W.steps + ' steps hold') : W.firm + ' of ' + W.steps + ' steps hold') + ' whatever the weight' : 'the plan has no steps'; }
+function wtBox(id, A) {
+  const st = APP_STATE.wt[id]; if (!st) wtPoll(true);
+  const W = A.detail.weights && A.detail.weights.runs && (A.detail.weights.of || '') === (A.done_at || '') ? A.detail.weights : null;
+  const run = st && st.state === 'running', d = make('details', 'nj-panel lc-deepmini wt'); d.open = wtOpen || run; d.addEventListener('toggle', () => { wtOpen = d.open; });
+  const n = run && st.total ? ' ' + Math.min(st.done + 1, st.total) + ' of ' + st.total : '';
+  d.append(make('summary', null, run ? 'Checking the weights\u2026' + n : W ? 'Weights checked: ' + wtHead(W) : 'How much of this plan rests on this app\u2019s own weights? Check them'));
+  const box = make('div', 'lc-deep'), msg = make('p', 'pg-note'); msg.setAttribute('aria-live', 'polite');
+  const btn = (label, fn) => {
+    const b = make('button', 'pg-btn', label); b.type = 'button';
+    b.addEventListener('click', async () => { b.disabled = true; try { await fn(); } catch (e) { msg.textContent = 'That did not work: ' + ((e && e.message) || 'unknown error'); b.disabled = false; } });
+    return b;
+  };
+  const btns = make('div', 'pg-btns');
+  if (run) {
+    box.append(make('p', 'pg-note', 'Choosing the plan again' + (st.stage ? ': ' + st.stage.charAt(0).toLowerCase() + st.stage.slice(1) : '') + '\u2026 Your plan stays as it is. Leave this PC on.'));
+    btns.append(btn('Stop', async () => { await appApi('weights', { id, stop: true }); APP_STATE.wt[id] = null; await wtPoll(true); }));
+    box.append(btns, msg); d.append(box); return d;
+  }
+  if (W) {
+    const names = (L) => L.map((o) => o.name).join('; ');
+    const lean = (W.plan || []).filter((o) => o.out && o.out.length);
+    if (lean.length) box.append(make('p', 'pg-note', (lean.length === 1 ? 'The step that leans on a weight: ' : 'The ' + lean.length + ' steps that lean on a weight: ') + names(lean) + '.'));
+    if (!W.same) box.append(make('p', 'pg-note sv-hide', 'Prices or top builds have moved since this analysis, so today\u2019s weights already choose a little differently. The comparison below is against that.'));
+    const ul = make('ul', 'wt-l sv-hide');
+    W.runs.forEach((r) => {
+      const li = make('li', 'wt-r'), same = !r.out.length && !r.in.length;
+      li.append(make('span', 'wt-n', r.label), make('span', 'wt-v' + (same ? '' : ' moved'), same ? (r.order ? 'Same steps, another order' : 'Nothing moves') : r.stay + ' of ' + W.steps + ' stay'));
+      if (r.out.length) li.append(make('span', 'wt-d', 'Out: ' + names(r.out)));
+      if (r.in.length) li.append(make('span', 'wt-d', 'In: ' + names(r.in)));
+      ul.append(li);
+    });
+    box.append(ul, make('p', 'pg-note sv-hide', 'Each line is the whole plan chosen again with one weight moved, so other weights also looked for other things. The share of a boss fight a condition has to be held (90%) is not tried here: the findings say when one sits close to it.'));
+  } else {
+    box.append(make('p', 'pg-sub', 'The plan ranks upgrades by boss DPS plus defence, movement speed and clear, at weights this app chose. This chooses the whole plan again with each weight at half and at double, and with defence judged two other ways, and shows which steps hold. It takes a few minutes, longer on a big build or an analysis that is some days old. Your plan stays as it is.'));
+    if (st && st.state === 'failed') { const p = make('p', 'pg-bad', 'The check stopped before it was done. Try again; if it stops again, run the deep analysis again first.'); if (st.error) p.title = st.error; box.append(p); }
+  }
+  const go = btn(W ? 'Check again' : 'Check the weights', async () => { wtOpen = true; await appApi('weights', { id }); APP_STATE.wt[id] = { state: 'running', done: 0, total: 0, stage: '' }; dash.draw('lc_deep'); });
+  if (st && st.can === false) { go.disabled = true; if (!W) box.append(make('p', 'pg-note', 'Run the deep analysis again first: this one was made before the app kept what the check needs.')); }
+  btns.append(go); box.append(btns, msg); d.append(box);
+  return d;
+}
 
 /* ---------- setup: what is installed, and buttons to install it ---------- */
 let toolsTimer = 0;

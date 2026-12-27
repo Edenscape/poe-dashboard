@@ -380,6 +380,26 @@ must(sway.check(st_, (1, .4, 0, 0))['tried'] == 6 and [x['key'] for x in sway.ch
 pk_ = lambda K, w, rec: ['a', 'b', 'c', 'f'] if K[1] < 1 else ['a', 'c', 'f', 'tank']   # the picking with defence counted double takes another piece for a slot
 sp_ = sway.check(st_, (1, .6, .3, .15), pk_, {'tank': 'Tank ring'})
 must([x['name'] for x in sp_['swaps']] == ['Tank ring'] and 'would be tried as a step' in sp_['swaps'][0]['why'] and 'more than 1% of boss DPS' in sp_['swaps'][0]['why'], 'what the picking would take in a step\'s place is named, with the weight from which it would')
+# ---- the whole choosing again with each weight (reweigh.py, the app's "Check the weights"): a made-up autoplan.py, so no Path of Building
+import reweigh, tempfile
+must([reweigh.label(k, x) for k, x in reweigh.tries((1, .4, 0, 0))] == ['Defence counted half', 'Defence counted double', 'Defence judged on EHP alone', 'Defence judged mostly on your weakest hit', 'Life and energy shield recovery counted half', 'Life and energy shield recovery counted double']
+     and len(reweigh.tries((1, .6, .3, .15))) == 10 and reweigh.tries((1, .6, .3, .15), ['wm']) == [('wm', .5), ('wm', 2.0)], 'a whole run tries the weights sway.py does, in words, and leaves out the ones that are zero for the focus')
+with tempfile.TemporaryDirectory() as rw_:
+    rs_ = os.path.join(rw_, 'scripts'); rd_ = os.path.join(rw_, 'run'); os.makedirs(rs_); os.makedirs(rd_)
+    open(os.path.join(rs_, 'autoplan.py'), 'w').write('import json, os, sys\nk = json.loads(os.environ.get("POE2_KNOBS") or "{}"); a = sys.argv; assert "--plan-only" in a\n'
+        's = ["a", "c", "tank"] if k.get("we") == 2 else ["b", "a", "c"] if k.get("rec") == 4 else ["a", "b", "c"]\n'
+        'json.dump({"steps": [{"key": x} for x in s], "rows": [{"key": x, "upgrade": "Row " + x} for x in s + ["z"]]}, open(a[a.index("--plan-to") + 1], "w"))\n')
+    jd_ = lambda n, o: json.dump(o, open(os.path.join(rd_, n), 'w')); jd_('ahead_kept.json', {'dir': rd_}); jd_('request_kept.json', {'focus': 'boss'}); jd_('plan.json', {'steps': [{'key': x} for x in 'abc']})
+    jd_('sway.json', {'runs': [{'kind': 'we', 'x': 2.0, 'out': ['b', 'c'], 'in': []}, {'kind': 'we', 'x': .5, 'out': [], 'in': []}]}); seen_ = []
+    rw = reweigh.check(os.path.join(rd_, 'ahead_kept.json'), os.path.join(rd_, 'request_kept.json'), rs_, None, lambda **k: seen_.append((k['done'], k['total'])))
+    w2_ = next(r for r in rw['runs'] if (r['kind'], r['x']) == ('we', 2.0)); r2_ = next(r for r in rw['runs'] if (r['kind'], r['x']) == ('rec', 2.0))
+    must(rw['steps'] == 3 and rw['firm'] == 2 and rw['same'] and len(rw['runs']) == 6 and seen_[0] == (0, 7) and seen_[-1] == (6, 7), 'three steps, two of them in the plan whatever the weight, and it says how far it is')
+    must(w2_['stay'] == 2 and w2_['out'] == [{'key': 'b', 'name': 'Row b'}] and w2_['in'] == [{'key': 'tank', 'name': 'Row tank'}] and not w2_['order'] and w2_['miss'] == ['c'] and w2_['unsaid'] == ['tank'], 'defence doubled: one step out, one in, by name, and what sway.py had said of it')
+    must(r2_['stay'] == 3 and r2_['order'] and not r2_['out'] and [o['out'] for o in rw['plan']] == [[], ['Defence counted double'], []], 'another order is said, and each step says for which weight it leaves')
+    must(json.load(open(os.path.join(rd_, 'plan.json'))) == {'steps': [{'key': x} for x in 'abc']} and sorted(os.listdir(rd_)) == ['ahead_kept.json', 'plan.json', 'request_kept.json', 'sway.json'], 'the analysis\'s own plan is not touched and nothing is left behind')
+    jd_('plan.json', {'steps': [{'key': 'a'}]}); must(not reweigh.check(os.path.join(rd_, 'ahead_kept.json'), os.path.join(rd_, 'request_kept.json'), rs_, ['wm'])['same'], 'a plan that today\'s weights no longer choose is said')
+    try: reweigh.check(os.path.join(rd_, 'gone.json'), os.path.join(rd_, 'request_kept.json'), rs_); must(False, 'an analysis that is gone is refused')
+    except RuntimeError as x_: must('again first' in str(x_), 'an analysis that is gone says to run it again')
 fs_ = sway.finding(sp_)
 must('2 of the 4 steps would not be steps' in fs_ and 'Glass and Boots' in fs_ and 'Tried in their place: Tank ring' in fs_ and 'so more may move' in fs_ and '1% of defence counts as 0.6% of boss DPS' in fs_, 'the finding says the weights, how many steps lean on them, and that it is a floor')
 must('none of the 2 steps would be dropped' in sway.finding(sway.check(st_[:1] + st_[3:], (1, .6, .3, .15))), 'a plan nothing moves says so')
