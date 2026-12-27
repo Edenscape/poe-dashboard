@@ -88,14 +88,17 @@ Same questions and the same `whatif.json`, with fewer Path of Building runs (`wh
   `window.gearClass` (`dashboard/live.js`) words the type from the base's tags in the mod tier data ("Two Hand Sword").
   The crafting page writes the item's name and mods in the same type (`craft.css`, `.it-head b`, `.it-mods`).
 - **Damage and defences on the card:** `window.gearProps` (`dashboard/live.js`) gives Physical Damage, added elemental and Chaos
-  damage, Critical Hit Chance and Attacks per Second for a weapon, and Armour, Evasion Rating and Energy Shield for armour:
+  damage, Critical Hit Chance, Attacks per Second and Reload Time for a weapon, Block chance, Armour, Evasion Rating and Energy
+  Shield for armour, and Spirit for a sceptre:
   (base + added) x (1 + increased) x (1 + quality), from the item's own lines (`gmLines`), Bonded lines left out. A figure the item
   raised is blue (`.v.aug`). The bases' raw numbers are `BASE_STATS` in `live.js`, one packed string written by
-  `local/tools/base_stats.py` from RePoE's export (1660 bases; `--check` says when it is out of date; run it after a patch).
+  `local/tools/base_stats.py` from RePoE's export, with reload time and Spirit from Path of Building's base lists, which is also
+  where the rules for block (rounded down), Spirit (no quality) and reload time come from (1675 bases; `--check` says when it is
+  out of date; run it after a patch).
   Checked against the owner's screenshot of the game (a Giant Maul: 600-974, 5.00%, 1.08, all three exact).
-  Not shown: block chance, Spirit on a sceptre, reload time, range. Not checked against the game: armour pieces, an item with
+  Not shown: range, Runic Ward on a base that has it. Not checked against the game: armour pieces, block, Spirit, reload time, an item with
   elemental damage, a Sanctified item, a unique whose own lines change its base figures in a way a rare's cannot.
-  `live.js` is 219.5 KB as stored, of 256. The game's own font (Fontin) is not used: it would have to be built in like Archivo.
+  `live.js` is 224 KB as stored, of 256. The game's own font (Fontin) is not used: it would have to be built in like Archivo.
 - The card stays beside the gear from about 1340 wide (measured beside at 1400, under at 1280): the gear squares are 45px from 961 to 1700 wide (Stats 310px from 1440).
   Narrower than that it sits under the gear, as before, up to 440px wide.
 - Weapon sets: serif numerals, the set's colour as a line under the one in use. An empty slot is drawn with the slot's outline (`GHOST`).
