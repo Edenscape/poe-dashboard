@@ -5,14 +5,12 @@ Where the project stands, for whoever picks it up next. Keep it to one page: his
 Last updated: 27 Dec 2026, after the known items and known drops.
 
 ## Released
-- Latest version tag: **2026.12.27.2** (on GitHub since 27 Dec 2026).
-- **2026.12.27.3 is ready and not tagged.** `local/version.json` and its notes are complete and on `main` (everything since
-  2026.12.27.2: the trigger-build and Spirit fixes, safer swaps, the mapping score, currency per hour on every Strats tab, good
-  mods from this league, the logo, the Waystone search, Highlights, the gear picture, Undo on Done). Checked before tagging (27 Dec 2026): the
-  page, crafting and analysis checks on `main`, nothing failed. Not checked: the Windows window (`release.yml` does that).
+- Latest version tag: **2026.12.27.3** (released on GitHub 27 Dec 2026).
+- **On `main` and not released:** everything pushed since that tag (`git log v2026.12.27.3..main`), the known items and the clearer
+  "not sure" warning among it. The next release needs a new version and notes in `local/version.json` first.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
-  `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v2026.12.27.3` on `main` > Publish.
-- All of it is also live on the dashboard.
+  `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
+- All of `main` is also live on the dashboard.
 - The live dashboard has the same page files as `main` (compared file by file, 27 Dec 2026), and the stored analysis guide.
 
 ## In progress
