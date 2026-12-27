@@ -827,6 +827,9 @@ dash.draw('simple_view', (box) => {
   });
   if (bad.length > 4) fb.append(make('p', 'pg-note', (bad.length - 4) + ' more under Details.'));
 
+  // the mapping score in short (dashboard/live.js draws it); not while the character is set to bosses
+  if (window.mapPanel && focusKey() !== 'boss') { const mb = panel('map', 'Mapping score'); if (!window.mapPanel(mb, true)) mb.parentElement.remove(); }
+
   const foot = make('div', 'sv-foot'), all = make('button', 'pg-btn', 'Show details'); all.type = 'button'; all.addEventListener('click', () => svSet('full'));
   foot.append(termList(), all, make('span', 'pg-note', 'The numbers behind every upgrade, all settings, and a page to try changes.')); box.append(foot);
 });

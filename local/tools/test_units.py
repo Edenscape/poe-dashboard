@@ -33,6 +33,23 @@ must(up['conditionEnemyFireExposure'].get('pct') == 62 and up['conditionEnemyFir
 must(all('pct' not in up[k] and up[k]['basis'] == 'timing' for k in ('bannerPlanted', 'useFrenzyCharges', 'parryActive')), 'a banner, charges a skill spends and a parry get no made-up percentage')
 must(up['conditionSurrounded'].get('pct') == 100 and 'conditionKilledRecently' not in up, 'what Path of Building counts by itself is always up, and what needs kills is not listed for a boss')
 
+# ---- the mapping score (mapping.py): from what was measured, with the boss taken away and what needs kills switched on
+import mapping
+MW = {'base': {'dps': 1000}, 'config_used': {}, 'unset': {'enemyIsBoss': 'Pinnacle'}, 'presets': [{'name': 'Pinnacle boss', 'set': {'enemyIsBoss': 'Pinnacle'}, 'dps': 1000}],
+      'toggles': [{'var': 'enemyIsBoss', 'value': 'None', 'dps': 1500}, {'var': 'conditionKilledRecently', 'value': True, 'dps': 1200}, {'var': 'bannerPlanted', 'value': True, 'dps': 3000}]}
+MC = [{'var': 'conditionKilledRecently', 'value': True, 'label': 'Have you Killed Recently?', 'state': 'mapping'}, {'var': 'bannerPlanted', 'value': True, 'label': 'Is Banner Planted?', 'state': 'sometimes'}]
+MB = {'sus': 800, 'move': 17.5, 'mana': [10, 50, False], 'pack': {'area': 1.2, 'radius': 2, 'proj': 4, 'chain': 3, 'pierce': 0, 'fork': 0}}
+d_, on_, same_ = mapping.map_dps(MB, MW, MC)
+must(round(d_) == 1440 and on_ == ['Killed Recently'] and not same_, 'damage while mapping is the boss figure with the boss taken away and what needs kills switched on, and nothing a boss fight only sometimes allows')
+must(round(mapping.map_dps(MB, dict(MW, config_used={'conditionKilledRecently': True}, toggles=[MW['toggles'][0], {'var': 'conditionKilledRecently', 'value': False, 'dps': 800}]), MC)[0]) == 1500, 'what needs kills and was ticked by the player is put back as it was measured, not counted twice')
+must(mapping.map_dps(MB, None, MC) == (800.0, [], True), 'with no what-ifs the boss figure is used, and the score says so')
+MO = mapping.build(MB, MW, MC, {'attacks_per_s': 2}, [{'type': 'Fire', 'max_hit': 4000}, {'type': 'Chaos', 'max_hit': 1000}], grp_('Herald of Ice') + grp_('Strike'), 'Strike', monster=(1000, 100))
+mp = {p['key']: p for p in MO['parts']}
+must([mp[k]['score'] for k in ('kill', 'reach', 'speed', 'safe')] == [32, 100, 50, 46] and MO['score'] == 55 and MO['word'] == 'Steady' and MO['weakest'] == 'kill', 'the four parts and the score have their known answers: %s %s' % ([p['score'] for p in MO['parts']], MO.get('score')))
+must(mp['kill']['value'] == '2 uses, 1 second' and mp['kill']['basis'] == 'estimate' and mp['safe']['value'] == 'Chaos hit of 1,000' and mp['reach']['basis'] == 'estimate', 'each part says what it was worked out from, and reach is always an estimate')
+must(MO['also'] == ['Herald of Ice'] and len(MO['watch']) == 1 and 'Mana' in MO['watch'][0], 'a Herald is named and not scored, and Mana that runs out is flagged')
+must('score' not in mapping.build({'move': 30}, None, None, {}, [], monster=(1000, 100)) and mapping.log_score(0, 1, 8) == 0 and mapping.log_score(99, 1, 8) == 100, 'no damage figure gives no score, and a part stays between 0 and 100')
+
 # ---- a skill that spends charges is measured with them (Falling Thunder read 180 thousand in place of 5 million)
 spends = fn('conditions.py', 'spends')
 must(spends('Consumes all Power Charges to fire lightning projectiles. Deals more damage per Power Charge consumed.', 'Power'), 'a skill that consumes Power Charges spends them')

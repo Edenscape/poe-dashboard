@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after currency per hour on Strats (and the bow and energy shield test builds, and the refused tag push for 2026.12.27.2).
+Last updated: 27 Dec 2026, after the mapping score (and currency per hour on Strats, the bow and energy shield test builds, and the refused tag push for 2026.12.27.2).
 
 ## Released
 - Latest version tag: **2026.12.27.1**.
@@ -10,8 +10,8 @@ Last updated: 27 Dec 2026, after currency per hour on Strats (and the bow and en
   loot filter, Breakpoints, mods read by name, How to play it and the plain-copy notice. The notes leave out top players' passives read on demand.
   27 Dec 2026: the page checks passed on the repo (70 of 70), but the tag push was refused from a Claude chat (403; pushes to
   `main` work). The owner tags it: GitHub > Releases > Draft a new release > tag `v2026.12.27.2` on `main`, or `git push origin v2026.12.27.2`.
-- On `main` and live but in no version yet: currency per hour on Strats. Add it to the notes of the next version.
-- The live dashboard has the same page files as `main` (compared file by file, 27 Dec 2026), and the stored analysis guide.
+- On `main` and live but in no version yet: currency per hour on Strats, and the mapping score. Add both to the notes of the next version.
+- The live dashboard has the same page files as `main` (compared file by file before and after the mapping score, 27 Dec 2026), and the stored analysis guide.
 
 ## In progress
 Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
@@ -41,9 +41,9 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
   in `local/data/top_builds.json` from 12 trees. 13 reads at one every 3.5 seconds were not refused.
 
 ## Next, in this order
-1. **Mapping score:** the analysis has a rough mapping estimate to start from.
+Nothing is queued: the owner picks the next item. Open choices are the faults under In progress and the next steps named in the sections below.
 
-Done from the same list: loot filter, Breakpoints, uptime and rotation, currency per hour. Dropped: character import (it needs a client ID from Grinding Gear Games).
+Done from the same list: loot filter, Breakpoints, uptime and rotation, currency per hour, mapping score. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
 ## Uptime and rotation: what is there and what is not (27 Dec 2026)
 `analysis/scripts/rotation.py` writes `detail.rotation`; the Skills tab draws it as How to play it (`dashboard/live.js`, `rotation`).
@@ -52,6 +52,25 @@ Done from the same list: loot filter, Breakpoints, uptime and rotation, currency
 - A character shows the panel after its next analysis. Nothing was written into saved characters.
 - Tested: unit cases, the four test builds by hand, one full run of the app's analysis on the sample build, the panel on a PC
   and a phone in Simple and Details. Not tested: a bow build, a build with a curse or a mark, a totem build, the Windows window.
+
+## Mapping score (27 Dec 2026)
+`analysis/scripts/mapping.py` works out `detail.mapping` inside `assemble.py`, from what the run already measured (no extra Path of
+Building run). The Overview draws it (`dashboard/live.js`, `mapPanel`); Simple draws the short form unless the character is set to bosses.
+- Four parts, 0 to 100 each, weighed 35 / 25 / 20 / 20: killing (boss damage with the boss taken away and what needs kills switched
+  on, against a normal monster's life at area level 79), reach (radius, projectiles, chains: always an estimate), speed (movement
+  speed, full at 35%) and safety (the biggest hit of the weakest type against a normal monster's base hit). The scales are our own
+  choice, written at the top of `mapping.py`: change them there, and the known answers in `test_units.py` with them.
+- Not in the score, and the panel says so: Heralds (named), Mana that runs out (flagged). Not looked at at all: other skills that
+  clear, explosions on kill from gear or passives, minions' own reach, flask and life recovery, magic and rare monsters' real life.
+- `measured.base.pack` now has the skill's `radius` in metres when Path of Building knows it. A base measured before this change and
+  still in `memo.db` (kept 3 days) has none: the size is then guessed from the area bonus and the row says so.
+- A character shows the score after its next analysis. Nothing was written into saved characters. The plan's own weights for
+  movement speed and clear (`WM`, `WC` in `autoplan.py`) are unchanged: the score describes the build, it does not rank upgrades.
+- Tested: unit cases; a full run of the app's analysis on the Spark test build (35, Slow) and the analysis check (10 of 10); the
+  panel on a PC (1400, 1536 by 730, 1920) and a phone in Simple and Details with a weak and a made-up strong build; the page checks
+  (`files,pages`). Not tested: a real area skill with a radius end to end, a minion or totem build, the Windows window, the crafting checks.
+- Found on the way, not fixed: on a phone in Details the Build health names "Quest reward: ..." run 17px off the right edge
+  (`.chk-n`) on a build with unpicked quest rewards. It was there before this change.
 
 ## Currency per hour (27 Dec 2026)
 `EARN` in `dashboard/strats_maps.js`: Divine Orbs an hour for six map setups, as a low, a high and where most hourly reports

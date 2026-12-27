@@ -1295,6 +1295,14 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .rot-bar[hidden] { display: block; visibility: hidden; }
 @media (max-width: 560px) { .rot-u { grid-template-columns: minmax(0, 1fr) 56px; } .rot-u .rot-bar { grid-column: 1 / -1; grid-row: 2; } .rot-u .rot-bar[hidden] { display: none; } .rot-row { grid-template-columns: 18px auto minmax(0, 1fr); } .rot-row .try-g { grid-column: 3; text-align: left; } }
 /* breakpoints: a list of steps and caps, each with its measured gain */
+.mp-head { display: flex; align-items: center; gap: 18px; margin-bottom: 12px; }
+.mp-n { font-size: var(--fs-h1, 44px); font-weight: 700; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mp-n small { margin-left: 6px; font-size: var(--fs-13, 13px); font-weight: 400; letter-spacing: 0; color: var(--fg-3); }
+.mp-w { font-size: var(--fs-16, 16px); font-weight: 600; } .mp-w small { display: block; margin-top: 2px; font-size: var(--fs-13, 13px); font-weight: 400; color: var(--fg-2); }
+.mp-row .try-t > .sy { width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; color: var(--fg-3); }
+.mp-v { margin-left: 10px; font-size: var(--fs-13, 13px); color: var(--fg-2); }
+.mp > .pg-note { margin: 12px 0 0; }
+@media (max-width: 560px) { .mp-v { display: block; margin: 1px 0 0 24px; } .mp-row .try-g { align-self: start; } .mp-n { font-size: var(--fs-h1, 36px); } }
 .bk-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; padding: 11px 0; border-top: 1px solid var(--line); }
 .bk-row:first-child { border-top: 0; }
 .bk-k { font-size: var(--fs-12, 12px); color: var(--fg-3); padding-top: 2px; }

@@ -37,10 +37,10 @@ def packs(sl, grp):
     """how much of a pack one use of the main skill reaches, from Path of Building's own output: area, projectiles, chains, pierces and forks"""
     o = {}
     try:
-        for k in ('AreaOfEffectMod', 'Count', 'ChainMax'):
+        for k in ('AreaOfEffect', 'Count', 'ChainMax'):   # AreaOfEffect: the bonus and, for a skill with an area, its radius
             for y in svc.bridge.call('calc_breakdown', dict({'slot': sl, 'query': k, 'limit': 1}, **({'skillGroup': grp} if grp else {}))).get('matchedOutputs') or []: o[y['key']] = y['value']
         f = lambda k, d: float(o[k]) if isinstance(o.get(k), (int, float)) else d
-        return {'area': f('AreaOfEffectMod', 0), 'proj': f('ProjectileCount', 0), 'chain': f('ChainMax', 0), 'pierce': f('PierceCount', 0), 'fork': f('ForkCountMax', 0)}
+        return {'area': f('AreaOfEffectMod', 0), 'proj': f('ProjectileCount', 0), 'chain': f('ChainMax', 0), 'pierce': f('PierceCount', 0), 'fork': f('ForkCountMax', 0), 'radius': round(f('AreaOfEffectRadiusMetres', 0), 2)}
     except Exception: return None
 def on_group(x, grp):
     """the build saved on the skill group being measured, so it is worked out once and not twice (quick/quickpob.py)"""

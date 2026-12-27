@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""mapping.py: a mapping score from 0 to 100 for the build as it is, from figures the analysis already has. No Path of Building run.
+
+assemble.py calls build() and writes the answer to detail.mapping. By hand:
+  mapping.py --measured measured.json --whatif whatif.json --conditions conditions.json --doc doc.json [--build build.xml] [--out mapping.json]
+
+Four parts, each 0 to 100, weighed 35 / 25 / 20 / 20:
+  kill   damage while mapping against a normal monster's life at area level 79 (a tier 15 waystone). The damage is the boss
+         figure with the boss taken away and what needs kills switched on (whatif.py measured both). 0 at five seconds a
+         monster, 100 at a hundred monsters' worth of life a second, on a log scale: magic and rare monsters and waystone
+         modifiers have several times a normal monster's life, so killing one normal monster in one hit is not full marks.
+  reach  how much one use of the main skill covers: its radius in metres (1 for a skill with no area), a gentle count for more
+         projectiles, and each enemy it goes on to (stack_plan.reach has the same shape). 0 at one enemy, 100 at eight times that.
+         An estimate, never a measurement of clear speed: other skills that clear and what happens on a kill are not in it.
+  speed  movement speed: 0 at none, 100 at 35% (the most boots roll).
+  safe   the biggest hit survived of the weakest damage type, in normal monsters' base hits at that level: 0 at 3, 100 at 40.
+A part with no figure is left out and the others are weighed again; with no damage figure there is no score at all.
+
+detail.mapping: {v, score, word, level, dps, weakest, parts[{key, label, score, weight, value, how, basis: measured | estimate}], on[], also[], watch[]}
+  on: what needs kills and was counted; also: what clears for you but is not in the score; watch: what will stop you that the score does not count.
+"""
+import argparse, glob, html, json, math, os, re
+
+LEVEL = 79                      # a tier 15 waystone
+LIFE, HIT = 24852, 324.19       # Path of Building's monsterLifeTable and monsterDamageTable at that level (read 27 Dec 2026); table() reads them fresh when it can
+WEIGHT = {'kill': 35, 'reach': 25, 'speed': 20, 'safe': 20}
+LABEL = {'kill': 'Killing', 'reach': 'Reach', 'speed': 'Speed', 'safe': 'Safety'}
+WORDS = ((80, 'Fast'), (60, 'Quick'), (40, 'Steady'), (0, 'Slow'))
+
+def table(pob=None):
+    """(life, hit) of a normal monster at LEVEL from Path of Building's own data, or the figures above"""
+    pob = pob or os.path.join(os.environ.get('POE2BRAIN_CACHE_DIR') or os.path.join(os.path.expanduser('~'), '.cache', 'poe2brain'), 'pob2', 'PathOfBuilding-PoE2', 'src')
+    try:
+        t = open(os.path.join(pob, 'Data', 'Misc.lua'), encoding='utf-8', errors='replace').read()
+        row = lambda k: [float(v) for v in re.search(r'data\.%s = \{([^}]*)\}' % k, t).group(1).split(',') if v.strip()]
+        return row('monsterLifeTable')[LEVEL - 1], row('monsterDamageTable')[LEVEL - 1]
+    except Exception: return LIFE, HIT
+
+def log_score(x, lo, hi):
+    """0 at lo, 100 at hi, even steps for each doubling in between"""
+    if not x or x <= lo: return 0
+    return round(min(1, math.log(x / lo) / math.log(hi / lo)) * 100)
+
+def num(v):
+    v = float(v)
+    return '{:,}'.format(round(v)) if v >= 100 else ('%.1f' % v).rstrip('0').rstrip('.')
+
+def secs(t):
+    return num(t) + (' second' if num(t) == '1' else ' seconds')
+
+def clean(label):
+    return re.sub(r'^(Do you use|Do you have|Have you|Are you|Is the enemy|Is|Enemy has|# of)\s+', '', str(label or '')).rstrip('?:').strip()
+
+def map_dps(base, whatif, cond):
+    """(damage a second while mapping, labels of what needs kills and was counted, True when the boss could not be taken away)"""
+    sus = (base or {}).get('sus'); W = whatif or {}; b = (W.get('base') or {}).get('dps')
+    if not sus: return None, [], False
+    if not b: return float(sus), [], True
+    cfg, T = W.get('config_used') or {}, W.get('toggles') or []
+    tog = lambda var, val=None: next((t for t in T if t.get('var') == var and (val is None or t.get('value') == val) and t.get('dps')), None)
+    foe = cfg.get('enemyIsBoss') or (W.get('unset') or {}).get('enemyIsBoss') or 'Pinnacle'
+    f, same = 1.0, False
+    if foe == 'None':   # analysed with no boss: the boss figure is the Pinnacle preset
+        p = next((p for p in W.get('presets') or [] if (p.get('set') or {}).get('enemyIsBoss') == 'Pinnacle' and len(p['set']) == 1 and p.get('dps')), None) or tog('enemyIsBoss', 'Pinnacle')
+        if p: f = b / p['dps']
+        else: same = True
+    else:
+        t = tog('enemyIsBoss', 'None')
+        if t and foe == 'Pinnacle': f = t['dps'] / b
+        else: same = True
+    on = []
+    for c in cond or []:
+        if c.get('state') != 'mapping' or c.get('off_by_player'): continue
+        var = c.get('var'); had = cfg.get(var) not in (None, False, 0, '')
+        t = tog(var) if had else tog(var, c.get('value'))
+        if not t: continue
+        g = b / t['dps'] if had else t['dps'] / b   # already on in the analysed config: the what-if is it switched off
+        if g > 1.005: f *= g; on.append(clean(c.get('label')))
+    return float(sus) * f, on, same
+
+def heralds(x):
+    """enabled gems that clear on a kill: named, never scored"""
+    out = []
+    for h, b in re.findall(r'(<Skill [^>]*?(?<!/)>)(.*?)</Skill>', x or '', re.S):
+        if 'enabled="false"' in h: continue
+        for g in re.findall(r'<Gem [^>]*>', b):
+            n = re.search(r'nameSpec="([^"]*)"', g)
+            if n and 'enabled="false"' not in g and re.match(r'Herald of ', n.group(1)) and html.unescape(n.group(1)) not in out: out.append(html.unescape(n.group(1)))
+    return out
+
+def build(base, whatif=None, cond=None, kpis=None, defence=None, xml=None, main=None, monster=None):
+    base, kpis = base or {}, kpis or {}; life, hit = monster or table(); P = []
+    def part(key, score, value, how, basis='measured'): P.append({'key': key, 'label': LABEL[key], 'score': int(max(0, min(100, score))), 'weight': WEIGHT[key], 'value': value, 'how': how, 'basis': basis})
+    dps, on, same = map_dps(base, whatif, cond)
+    if dps and dps > 0:
+        aps = kpis.get('attacks_per_s') or 0; per = dps / aps if aps > 0 else 0; t = life / dps
+        if per >= life: v = 'One use, %s times over' % num(per / life) if per >= 1.5 * life else 'One use'
+        elif per: n = math.ceil(life / per); v = '%d uses, %s' % (n, secs(n / aps))
+        else: v = secs(t) if t >= .1 else 'At once'
+        how = '%s damage a second %s, against a normal monster\u2019s %s life at area level %d (a tier 15 waystone). Magic and rare monsters and waystone modifiers have several times that.' % (
+            num(dps), 'as against a boss, because the figure with no boss was not measured' if same else 'while mapping' + (' with ' + ', '.join(on) if on else ''), num(life), LEVEL)
+        part('kill', log_score(dps / life, .2, 100), v, how, 'estimate' if on or same else 'measured')
+    pk = base.get('pack')
+    if pk:
+        area, r = pk.get('area') or 0, pk.get('radius') or 0; wide = r if r else 1.5 * area if area else 1; guess = bool(area and not r)
+        proj, more = max(pk.get('proj') or 0, 1), min(pk.get('chain') or 0, 10) + min(pk.get('pierce') or 0, 5) + min(pk.get('fork') or 0, 3)
+        bits = (['%s metre radius' % num(r)] if r else ['An area'] if area else []) + (['%d projectiles' % proj] if proj > 1 else [])
+        bits += ['%s %d' % (w, pk[k]) for k, w in (('chain', 'chains'), ('pierce', 'pierces'), ('fork', 'forks')) if pk.get(k)]
+        v = ', '.join(bits) or 'One enemy at a time'; v = v[0].upper() + v[1:]
+        part('reach', log_score(wide * proj ** .5 * (1 + more) ** .5, 1, 8), v, 'What one use of %s covers%s. An estimate, not a measurement of clear speed.' % (main or 'your main skill', ', with its size guessed from its area bonus' if guess else ''), 'estimate')
+    mv = base.get('move') if base.get('move') is not None else kpis.get('move_pct')
+    if mv is not None: part('speed', mv / 35 * 100, '%s%s%% movement speed' % ('+' if mv > 0 else '', num(mv) if mv >= 0 else '-' + num(-mv)), 'How fast you get from pack to pack. Full marks at 35%, the most boots give.')
+    D = sorted([d for d in defence or [] if isinstance(d.get('max_hit'), (int, float)) and d['max_hit'] > 0], key=lambda d: d['max_hit'])
+    if D: part('safe', log_score(D[0]['max_hit'] / hit, 3, 40), '%s hit of %s' % (D[0]['type'], num(D[0]['max_hit'])), 'The biggest hit you survive of your weakest type, against a normal monster\u2019s base hit of %s at that level. A resistance under its cap shows up here.' % num(hit))
+    out = {'v': 1, 'level': LEVEL, 'parts': P, 'on': on, 'also': heralds(xml), 'watch': []}
+    m = base.get('mana')
+    if m and len(m) > 2 and m[2] is False: out['watch'].append('Mana runs out: %s a second comes back and %s is spent.' % (num(m[0]), num(m[1])))
+    if not any(p['key'] == 'kill' for p in P): return out   # no damage figure: the parts say what is known, and there is no score
+    w = sum(p['weight'] for p in P); out['score'] = round(sum(p['score'] * p['weight'] for p in P) / w)
+    out['word'] = next(t for n, t in WORDS if out['score'] >= n); out['dps'] = round(dps)
+    out['weakest'] = min(P, key=lambda p: (p['score'], -p['weight']))['key']
+    return out
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    for k in ('measured', 'whatif', 'conditions', 'doc', 'build', 'out'): ap.add_argument('--' + k, required=k == 'measured')
+    A = ap.parse_args(); rd = lambda p, d: json.load(open(p, encoding='utf-8')) if p and os.path.exists(p) else d
+    det = (rd(A.doc, {}).get('analysis') or {}).get('detail') or {}
+    o = build(rd(A.measured, {}).get('base'), rd(A.whatif, det.get('whatif')), rd(A.conditions, det.get('conditions')), det.get('kpis'), det.get('defence'),
+              open(A.build, encoding='utf-8', errors='replace').read() if A.build else None, (det.get('rotation') or {}).get('main'))
+    if A.out: json.dump(o, open(A.out, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(json.dumps(o, ensure_ascii=False, indent=1))

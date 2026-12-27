@@ -554,6 +554,35 @@ dash.draw('rotation', (el) => {
   box.append(make('p', 'pg-note', '\u2248 is worked out from how long it lasts and how often it is ready, pressing it as soon as you can. \u201cVaries\u201d has no honest number: it depends on the boss and your timing.' + (R.base ? ' Durations here are the gems\u2019 own, without your build\u2019s modifiers.' : '')));
   el.append(box);
 });
+// Mapping score (detail.mapping, from mapping.py): one number out of 100 for a tier 15 map and the four parts it is made of.
+// window.mapPanel so Simple (more.js, a scope of its own on the live dashboard) can draw the short form; it says whether there was anything to draw.
+const MAP_SYM = { kill: 'swords', reach: 'burst', speed: 'boots', safe: 'shield' };
+window.mapPanel = (el, short) => {
+  const M = aqD().mapping;
+  if (!M || !Array.isArray(M.parts) || !M.parts.length) return false;
+  if (typeof M.score === 'number') {
+    const h = make('div', 'mp-head'), n = make('div', 'mp-n', String(M.score)), w = make('div', 'mp-w', M.word || ''), low = M.parts.find((p) => p.key === M.weakest);
+    n.append(make('small', null, 'of 100')); n.setAttribute('aria-label', 'Mapping score ' + M.score + ' of 100');
+    w.append(make('small', null, 'In a tier 15 map' + (low && low.score < 80 ? '. ' + low.label + ' holds it back most' : '') + '.'));
+    h.append(n, w); el.append(h);
+  } else el.append(make('p', 'pg-note', 'No score: the analysis has no damage figure for this build. What it does know is below.'));
+  M.parts.forEach((p) => {
+    const d = make('div', 'rot-u mp-row'), t = make('span', 'try-t'), b = make('span', 'rot-bar'), f = make('i');
+    t.append(sy(MAP_SYM[p.key] || 'map'), p.label, make('span', 'mp-v', p.value));
+    if (!short) t.append(make('small', null, p.how));
+    b.setAttribute('role', 'img'); b.setAttribute('aria-label', p.label + ' ' + p.score + ' of 100'); f.style.width = Math.max(2, Math.min(100, p.score)) + '%'; b.append(f);
+    d.append(t, b, make('span', 'try-g', (p.basis === 'estimate' ? '\u2248 ' : '') + p.score)); el.append(d);
+  });
+  (M.watch || []).forEach((t) => { const p = make('p', 'pg-note rot-always'); p.append(sy('warn'), t + ' The score does not count this.'); el.append(p); });
+  if (short) return true;
+  if ((M.also || []).length) el.append(make('p', 'pg-note', 'Not counted: ' + M.also.join(', ') + (M.also.length > 1 ? ' also clear' : ' also clears') + ' for you on a kill.'));
+  el.append(make('p', 'pg-note', 'Worked out from this analysis, not timed in a map. \u2248 is an estimate. Killing counts for 35 of the 100, reach for 25, speed and safety for 20 each.'));
+  return true;
+};
+dash.draw('mapping', (el) => {
+  el.replaceChildren();
+  if (!window.mapPanel(el, false)) el.append(make('p', 'pg-note', 'Your mapping score shows after the next analysis.'));
+});
 dash.draw('cfg_presets', (el) => {
   el.replaceChildren();
   const C = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []), W = C.W;

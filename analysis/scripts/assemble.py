@@ -240,6 +240,9 @@ if a.whatif: detail['whatif'] = json.load(open(a.whatif, encoding='utf-8'))
 if a.rotation and os.path.exists(a.rotation): detail['rotation'] = json.load(open(a.rotation, encoding='utf-8'))  # rotation.py: the order to press the skills, and how often each condition is up
 if a.conditions: detail['conditions'] = json.load(open(a.conditions, encoding='utf-8'))  # conditions.py: which combat conditions the build makes
 if a.live: detail['live'] = json.load(open(a.live, encoding='utf-8'))  # live.py: what each part is worth on its own
+try:   # mapping.py: a mapping score from what was measured above. It never stops the analysis
+    import mapping; detail['mapping'] = mapping.build(M.get('base'), detail.get('whatif'), detail.get('conditions'), detail.get('kpis'), detail.get('defence'), X, L.get('main_skill'))
+except Exception as e: print('WARNING no mapping score: %r' % e, file=sys.stderr)
 if a.live:  # shock is not in the live engine's numbers: a row that keeps a boss shocked longer gets its own part of that here too
     was, own_ = 0.0, {k: (s.get('shocked') or [0, 0, 0])[2] for k, s in alone.items()}
     for k in order: sh_ = (steps[k].get('shocked') or [0, 0, was])[2]; own_[k] = ((1 + sh_ / 100) / (1 + was / 100) - 1) * 100; was = sh_
