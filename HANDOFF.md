@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 27 Dec 2026, after Waystones to skip.
+Last updated: 27 Dec 2026, after currency per hour on the other Strats tabs.
 
 ## Released
 - Latest version tag: **2026.12.27.2** (on GitHub since 27 Dec 2026).
@@ -12,7 +12,9 @@ Last updated: 27 Dec 2026, after Waystones to skip.
 - On `main` and live, waiting for 2026.12.27.3: currency per hour on Strats, the mapping score, and the new logo (a cut gem: app icon, favicon, loading screen in `local/boot.html`, the rail logo in `dashboard/index.html`; the live dashboard has the rail logo). Add all three to the notes of the next version.
 - On `main` and live, and in the 2026.12.27.3 notes: the change log's Highlights and Waystones to skip (both below).
   The logo was checked on the page (`files,pages`) and the loading animation in Chrome; not in the Windows window, where the icon and loading screen show.
-- The live dashboard has the same page files as `main` (compared file by file before and after Waystones to skip, 27 Dec 2026), and the stored analysis guide.
+- On `main` and live, not in the 2026.12.27.3 notes yet: currency per hour on the Genesis, Temple, Ritual, Essences and Expedition
+  tabs (below). Add it to `local/version.json` before tagging.
+- The live dashboard has the same page files as `main` (compared file by file after this change, 27 Dec 2026), and the stored analysis guide.
 
 ## In progress
 Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
@@ -52,7 +54,7 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 ## Next, in this order
 Nothing is queued: the owner picks the next item. Open choices are the faults under In progress and the next steps named in the sections below.
 
-Done from the same list: loot filter, Breakpoints, uptime and rotation, currency per hour, mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+Done from the same list: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
 ## Uptime and rotation: what is there and what is not (27 Dec 2026)
 `analysis/scripts/rotation.py` writes `detail.rotation`; the Skills tab draws it as How to play it (`dashboard/live.js`, `rotation`).
@@ -107,7 +109,16 @@ sit. Map setups shows the figure under a setup's name and ranks the six in a cha
   `EARN_AT`. Nothing refreshes them: read the three pages again after a patch or every few weeks. A report given per map is
   counted at 8 maps an hour (`EARN_PACE`).
 - No figure, and the page says so: climbing tiers, everyday maps, Delirium, Strongboxes (no 1.0 reports found). Not done: the
-  Genesis, Temple, Ritual, Essences and Expedition tabs, and scaling by the player's own speed.
+  scaling by the player's own speed.
+- **The other tabs** (27 Dec 2026): Genesis, Temple, Ritual, Essences and Expedition open with the figure (`earnBox`, `KIT.earnInto`),
+  and the reports fold away under it. Ritual, Essences and Expedition in maps reuse `EARN`. `EARN_MORE` holds the rest, kept out of
+  `EARN` so the Map setups chart keeps its six rows: `genesis` (the whole Breach farm with births sold; nobody reports the tree
+  alone by the hour), `grand` (juiced Grand Expedition), and one for each Temple board. `farm` rests on a single report. `rush`
+  has no timed 1.0 hour: reports per 60 crystals are counted at `EARN_TEMPLE` hours (1.5: ten runs and about 40 minutes of beacon
+  maps, a pace taken from guides of 0.5). A fourth source, AOEAH, is used for the rush only. The Genesis tab is drawn by
+  `strats.js`, which loads first, so it asks `window.StratsKit.earnInto` and `strats_maps.js` also fills the box when it loads.
+- Tested (the other tabs): the unit checks and the page checks (`files,pages`); the five tabs read on a PC and a phone in Simple
+  and Details. Not tested: the fold opened, the Atziri rush board's figure on screen, a non-ivory accent, the Windows window.
 - Tested: the Map setups tab on a PC and a phone in Simple and Details, pressing a chart row, a setup with no figure, and the
   page checks (`files,pages`). Not tested: the Windows window.
 

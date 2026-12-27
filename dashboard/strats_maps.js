@@ -449,9 +449,36 @@ const EARN = {
   essence: { lo: 5, hi: 9, mid: 7, r: [['About 9 div an hour at three minutes a map', 'f'], ['About 26 div over the 30 to 40 maps from tier 1 to 15', 'k']], note: '' },
 };
 const EARN_NONE = { climb: 'Not a profit farm. It is here to get you to tier 15.', maps: 'No reports for plain mapping in 1.0 yet.', delirium: 'No 1.0 reports yet. Figures from before 1.0 do not carry over.', boxes: 'No reports yet. Most of the value is gear you price yourself.' };
-const EARN_SRC = { v: 'vtomes', k: 'kami-labs', f: 'farmofexile' };
+const EARN_SRC = { v: 'vtomes', k: 'kami-labs', f: 'farmofexile', a: 'AOEAH' };
+// The other Strats tabs (27 Dec 2026). Not in EARN, so the Map setups chart keeps its six rows and its scale.
+// A Temple report given per 60 crystals is counted at EARN_TEMPLE hours: ten runs and about 40 minutes of beacon maps.
+const EARN_TEMPLE = 1.5;
+const EARN_MORE = {
+  genesis: { lo: 13, hi: 25, mid: 24, r: [['About 25 div an hour on two runs of Breach with the tree\u2019s births sold, one of them over 50 maps', 'v'], ['12 to 15 div an hour on three other runs', 'v'], ['23 to 24 div an hour on a priced run', 'f']], note: 'This is the whole Breach farm, tree included. Nobody reports the tree alone by the hour: one run took about 17 div from births over 50 maps.' },
+  grand: { lo: 25, hi: 45, mid: 43, r: [['25 div an hour over 66 maps, on Olroth and the Aberration', 'v'], ['45 div an hour on the same farm with 86 div spent over 67 maps', 'v'], ['42 to 45 div an hour on eight-modifier Waystones and three tablets', 'f']], note: 'It costs a Divine Orb or more a map, and it is the hardest content in the game.' },
+  farm: { lo: 30, hi: 40, mid: 35, r: [['30 to 40 div an hour, 3 to 5 div a run, on smithy rooms without killing Atziri', 'k']], note: 'One report, and it starts once the temple is built, which takes many runs.' },
+  rush: { lo: 5, hi: 13, mid: 10, r: [['About 20 div from 60 crystals', 'k'], ['10 to 20 div from 60 crystals on a modest build', 'a'], ['About 11 div in two hours that were only partly temple', 'v']], note: 'Nobody has timed an hour in 1.0: 60 crystals are counted at an hour and a half, beacon maps included. Atziri\u2019s Communion is a bonus, not counted.' },
+};
 const divPic = (c) => KIT.art('Divine Orb', c || 'px-xs');
 const earnFig = (e) => { const b = mk('b', 'st-ef', e.lo + ' to ' + e.hi), p = divPic(); if (p) b.append(' ', p); else b.append(' div'); return b; };
+// one or more reported figures, drawn into a .st-earn box: [label or '', figure]. foot adds where the figures come from
+const earnBox = (eb, list, px, foot) => {
+  const heads = [], more = [];
+  list.forEach(([label, e]) => {
+    const head = mk('p', 'st-eh'), ex = px && px.divine_ex ? Math.round(e.lo * px.divine_ex / 100) * 100 : 0;
+    head.append(mk('small', '', label ? label + ', reported an hour' : 'Reported, an hour'), earnFig(e));
+    const det = mk('ul', 'st-ul sv-x'); e.r.forEach(([t, k]) => { const li = mk('li', '', t + ' '); li.append(mk('small', '', '(' + EARN_SRC[k] + ')')); det.append(li); });
+    const tail = [e.note, ex ? 'The low end is about ' + ex.toLocaleString() + ' exalted an hour at today\u2019s price.' : ''].filter(Boolean).join(' ');
+    heads.push(head); more.push(...(foot && label ? [mk('h3', 'st-h3', label)] : []), det, ...(tail ? [mk('p', 'pg-note sv-x', tail)] : []));
+  });
+  if (!foot) { eb.replaceChildren(heads[0], ...more); return; }   // Map setups: one figure, its reports open
+  const was = eb.querySelector('details'), d = mk('details', 'st-more sv-x'); d.open = !!(was && was.open);
+  d.append(mk('summary', '', 'The reports behind ' + (list.length > 1 ? 'these' : 'this')), ...more, mk('p', 'pg-note', 'Players\u2019 reports of 1.0 runs, not measured. Checked ' + EARN_AT + '. Map setups compares the farms.'));
+  eb.replaceChildren(...heads, d);
+};
+KIT.earnInto = (eb, id, px) => { if (eb && (EARN[id] || EARN_MORE[id])) earnBox(eb, [['', EARN[id] || EARN_MORE[id]]], px, true); };
+
+{ const g = document.querySelector('#strat-genesis [data-s="earn"]'); if (g) KIT.earnInto(g, 'genesis', readPrices()); }
 
 // ---------- Map setups
 const MAPS = `
@@ -501,13 +528,8 @@ dash.draw('strat_maps', {
       const s = SETUPS.find((x) => x.id === ST.goal); mark();
       rows.forEach((b) => b.classList.toggle('on', b.dataset.g === s.id));
       const e = EARN[s.id], eb = S('earn');
-      if (e) {
-        const head = mk('p', 'st-eh'), ex = px && px.divine_ex ? Math.round(e.lo * px.divine_ex / 100) * 100 : 0;
-        head.append(mk('small', '', 'Reported, an hour'), earnFig(e));
-        const det = mk('ul', 'st-ul sv-x'); e.r.forEach(([t, k]) => { const li = mk('li', '', t + ' '); li.append(mk('small', '', '(' + EARN_SRC[k] + ')')); det.append(li); });
-        const tail = [e.note, ex ? 'The low end is about ' + ex.toLocaleString() + ' exalted an hour at today\u2019s price.' : ''].filter(Boolean).join(' ');
-        eb.replaceChildren(head, det, ...(tail ? [mk('p', 'pg-note sv-x', tail)] : []));
-      } else eb.replaceChildren(mk('p', 'pg-note', 'Currency per hour: ' + EARN_NONE[s.id]));
+      if (e) earnBox(eb, [['', e]], px);
+      else eb.replaceChildren(mk('p', 'pg-note', 'Currency per hour: ' + EARN_NONE[s.id]));
       S('torunes').hidden = s.id !== 'exped'; S('name').textContent = s.name; S('line').textContent = s.line;
       const way = mk('div', 'st-item way'); itemHead(way, 'Waystone (Tier 15)', 'Waystone', s.mods + ' modifiers'); way.append(...s.ways.map((t) => mk('p', '', t)));
       S('device').replaceChildren(way, ...s.tabs.map(tabletCard)); S('device').style.setProperty('--n', s.tabs.length + 1);
@@ -619,6 +641,7 @@ const BOARDS = [
 const LINKS = [['Bronzeworks', 'Workshop, Dynamo', 'Chest rarity, Infusers'], ['Workshop', 'Dynamo', 'Makes room effects stronger'], ['Depot', 'Bronzeworks, Chamber of Souls', 'Tougher human monsters, more loot'], ['Guardhouse', 'Commander\u2019s Chamber, Depot', 'More monster packs'], ['Commander\u2019s Chamber', 'Guardhouse', 'Tougher rare monsters, more loot'], ['Chamber of Souls', 'Thaumaturge\u2019s Laboratory', 'Item rarity from monsters'], ['Crimson Hall', 'Thaumaturge\u2019s Laboratory, Altar of Sacrifice', 'Extra modifiers on rares, corruption altar'], ['Dynamo', 'Thaumaturge\u2019s Laboratory, Altar of Sacrifice', 'Power reaches further'], ['Prosthetic Research', 'Surgeon\u2019s Ward, Dynamo', 'Experience']];
 const TEMPLE = `
 <div class="st-goals" role="group" aria-label="What to build"></div>
+<div class="st-earn st-ebar" data-s="earn"></div>
 <div class="st-row tp-row">
   <div class="tp-wrap"><p class="tp-end">Atziri\u2019s Chamber</p><div class="tp-grid" data-s="grid" role="group" aria-label="Temple board, 9 by 9"></div><p class="tp-end">Foyer, where you come in</p><p class="tp-say" data-s="say" aria-live="polite"></p><p class="pg-note">Drawn from the rules in current guides, not tested in game. Your cards won\u2019t always allow it, so copy the pattern rather than every square.</p></div>
   <section class="nj-panel"><div class="nj-pb"><h2 class="st-h" data-s="name"></h2><p class="st-p" data-s="line"></p><ol class="tp-steps" data-s="steps"></ol><div class="sv-x"><h3 class="st-h3">Trade-offs</h3><p class="st-p" data-s="trade"></p></div></div></section>
@@ -626,7 +649,7 @@ const TEMPLE = `
 <section class="nj-panel sv-x"><h2 class="pg-h2"><i class="sy sy-up" aria-hidden="true"></i>What raises what</h2><div class="nj-pb"><p class="pg-note">Put these side by side, not corner to corner. Hold Alt over a room in game to check before you place it. Rooms go to tier 3, or 4 with the Atlas passive Transcendent Progress.</p><div class="st-scroll tp-tab"><table class="st-tab-ways"><thead><tr><th>Room</th><th>Raised by</th><th>What it gives</th></tr></thead><tbody></tbody></table></div></div></section>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-shield" aria-hidden="true"></i>Keeping your rooms</h2><div class="nj-pb"><ul class="st-ul"><li>Closing the temple removes about 1 room in 8. Killing the Architect or Atziri removes about 1 in 3.</li><li>Rooms at the end of a chain go first. Always have a cheap room after a good one.</li><li>Rooms from the Architect\u2019s console always go when you leave, if you could reach them.</li></ul></div></section>
 <section class="nj-panel" data-s="lootbox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>What pays</h2><div class="nj-pb"><p class="pg-note">Exalted each, from this dashboard\u2019s poe.ninja prices.</p><div class="st-bars" data-s="loot"></div></div></section>
-<p class="pg-note sv-x">The rules come from current guides, and most carry over from 0.5, because the 1.0 patch notes list no temple rework: <a href="https://guides-factory.com/guides/poe2-temple-guide" target="_blank" rel="noopener">Guides Factory</a>, <a href="https://raiddex.com/en/path-of-exile-2/guides/atziris-temple" target="_blank" rel="noopener">Raiddex</a>, <a href="https://exiledb.com/tools/temple" target="_blank" rel="noopener">ExileDB</a> and <a href="https://poe2hub.net/mechanics/temple-of-atziri/" target="_blank" rel="noopener">PoE2 Hub</a>. The warning about corner tiles is from <a href="https://www.aoeah.com/news/4987--poe-2-10-vaal-temple-cheat-sheet-best-layout--farm-guide" target="_blank" rel="noopener">AOEAH</a>. One guide puts both styles at roughly 50 divines an hour, for an experienced player. The long \u201csnake\u201d temples in older guides were patched out in 0.5.</p>`;
+<p class="pg-note sv-x">The rules come from current guides, and most carry over from 0.5, because the 1.0 patch notes list no temple rework: <a href="https://guides-factory.com/guides/poe2-temple-guide" target="_blank" rel="noopener">Guides Factory</a>, <a href="https://raiddex.com/en/path-of-exile-2/guides/atziris-temple" target="_blank" rel="noopener">Raiddex</a>, <a href="https://exiledb.com/tools/temple" target="_blank" rel="noopener">ExileDB</a> and <a href="https://poe2hub.net/mechanics/temple-of-atziri/" target="_blank" rel="noopener">PoE2 Hub</a>. The warning about corner tiles is from <a href="https://www.aoeah.com/news/4987--poe-2-10-vaal-temple-cheat-sheet-best-layout--farm-guide" target="_blank" rel="noopener">AOEAH</a>. Before 1.0, one guide put both styles at roughly 50 divines an hour for an experienced player. The long \u201csnake\u201d temples in older guides were patched out in 0.5.</p>`;
 const bars = (box, names, px) => {
   const P = (px && px.prices) || {}, by = new Map(Object.keys(P).map((k) => [cur(k), P[k]])), L = names.map((n) => [n, by.get(cur(n))]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
   box.replaceChildren(...L.map(([n, v], i) => { const d = mk('div', 'st-fam' + (i ? '' : ' keep')), bar = mk('i'), nm = mk('span', 'st-ln'), p = KIT.art(n, 'px-s'), pv = mk('b', '', fmt(v)), ex = KIT.art('Exalted Orb', 'px-xs'); bar.style.width = Math.max(1, 100 * v / L[0][1]) + '%'; if (p) nm.append(p); nm.append(n); if (ex) pv.append(' ', ex); d.append(nm, pv, bar); return d; }));
@@ -650,7 +673,7 @@ dash.draw('strat_temple', {
       }));
       S('steps').replaceChildren(...b.steps.map(([h, t]) => { const li = mk('li'); li.append(mk('b', '', h), ' ' + t); return li; }));
       say(b.id === 'farm' ? 'S' : 'R');
-      S('lootbox').hidden = !bars(S('loot'), LOOT_TEMPLE, px);
+      KIT.earnInto(S('earn'), b.id, px); S('lootbox').hidden = !bars(S('loot'), LOOT_TEMPLE, px);
     }
     BOARDS.forEach((g) => { const b = KIT.goalBtn(g, g.art); b.addEventListener('click', () => { id = g.id; try { localStorage.setItem('strats-temple', id); } catch (e) { /* no storage */ } show(); }); host.querySelector('.st-goals').append(b); });
     show();
@@ -675,6 +698,7 @@ const AVOID = [
 ];
 const SLOTS = [['9 to 10', 'Always', 'Rare. The best recipes, up to 10 Divine Orbs.'], ['7 to 8', 'Always', 'The best everyday rewards. Save these for the end of the chain.'], ['5 to 6', 'If it sells', 'Alloys, Fluxes and Sagas.'], ['3 to 4', 'Skip', 'Unless it passes on Opulent or Power.']];
 const EXPED = `
+<div class="st-earn st-ebar" data-s="earn"></div>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-up" aria-hidden="true"></i>Runes to pass on, best first</h2><div class="nj-pb"><p class="st-p">Each Remnant you blow up passes one rune, the one with the gold border, to everything after it in the chain. Pick the reward whose gold rune is highest on this list.</p><ol class="rn-list" data-s="runes"></ol>
   <p class="pg-note">If Opulent is there without the gold border it won\u2019t be passed on, so blow that Remnant up late instead. Two of the same rune don\u2019t stack: spread your picks.</p></div></section>
 <div class="st-two rn-two">
@@ -694,7 +718,7 @@ dash.draw('strat_exped', {
     S('slots').replaceChildren(...SLOTS.map(([n, w, t], i) => { const d = mk('div', 'rn-slot' + (i < 2 ? ' top' : '')); d.append(mk('b', '', n), mk('span', '', w), mk('small', '', t)); return d; }));
     S('avoid').replaceChildren(...AVOID.map(([w, r]) => { const d = mk('div'); d.append(mk('small', '', w), mk('b', '', r)); return d; }));
     S('maps').addEventListener('click', () => { setGoal('exped'); KIT.tab('maps'); });
-    const show = () => { S('lootbox').hidden = !bars(S('loot'), LOOT_EXPED, px); };
+    const show = () => { earnBox(S('earn'), [['In maps', { ...EARN.exped, note: '' }], ['Juiced Grand Expedition', EARN_MORE.grand]], px, true); S('lootbox').hidden = !bars(S('loot'), LOOT_EXPED, px); };
     show();
     return { prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } } };
   },
@@ -714,6 +738,7 @@ const priceOf = (px) => { const P = (px && px.prices) || {}, by = new Map(Object
 const divOfPx = (px) => (px && px.divine_ex) || ((px && px.prices) || {})['Divine Orb'] || 300;
 const exTag = (v) => { const b = mk('b', 'rt-ex', fmt(v)), i = KIT.art('Exalted Orb', 'px-xs'); if (i) b.append(' ', i); else b.append(' ex'); return b; };
 const RITUAL = `
+<div class="st-earn st-ebar" data-s="earn"></div>
 <div class="st-two rt-top">
   <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>At every map</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Finish every altar first.</b> The full page of Favours only opens after the last one.</li><li><b>Defer</b> anything in the first group below that you can\u2019t afford. It comes back cheaper later.</li><li><b>Reroll</b>, and do the same again.</li><li><b>Keep 1,000 to 1,500 Tribute</b> after your last reroll, so you can still defer a surprise.</li><li><b>Spend the rest</b> on the second group, then offer what is left to the King. Tribute you don\u2019t use is lost when you leave.</li></ol></div></section>
   <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-up" aria-hidden="true"></i>More Tribute per map</h2><div class="nj-pb"><ul class="st-ul"><li>Kill map bosses, Rogue Exiles and essence monsters <b>inside</b> the circle: anything that dies there is raised again and pays again.</li><li>Open Strongboxes and essences in the circle before you start the altar.</li><li>Pack size is the best stat for it. The last altar pays the most, because it raises everything from the earlier ones too.</li></ul><button type="button" class="nj-btn nj-ghost" data-s="maps">Map setup for Ritual</button></div></section>
@@ -732,6 +757,7 @@ const live = (name, html, build) => dash.draw(name, {
 live('strat_ritual', RITUAL, (S, host, px) => {
   S('maps').addEventListener('click', () => { setGoal('ritual'); KIT.tab('maps'); });
   return () => {
+    KIT.earnInto(S('earn'), 'ritual', px());
     const P = priceOf(px()), div = divOfPx(px());
     const L = OMENS.map(([n, t, x]) => ({ n, t, x, v: P(n), per: P(n) / t * 1000 })), known = L.some((o) => o.v > 0);
     if (!known) { S('groups').replaceChildren(mk('p', 'pg-note', 'Loading today\u2019s prices\u2026')); return; }
@@ -749,6 +775,7 @@ live('strat_ritual', RITUAL, (S, host, px) => {
 const ETYPES = ['Abrasion', 'Alacrity', 'Battle', 'Command', 'Electricity', 'Enhancement', 'Flames', 'Grounding', 'Haste', 'Ice', 'Insulation', 'Opulence', 'Ruin', 'Seeking', 'Sorcery', 'Thawing', 'the Body', 'the Infinite', 'the Mind'];
 const TIERS = [['Lesser ', 'Lesser'], ['', 'Normal'], ['Greater ', 'Greater'], ['Perfect ', 'Perfect']];
 const ESSENCE = `
+<div class="st-earn st-ebar" data-s="earn"></div>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-scales" aria-hidden="true"></i>Corrupt it, or take it?</h2><div class="nj-pb"><p class="st-p">Tap what the trapped monster is holding, before you free it.</p>
   <div class="st-seg" data-s="tier" role="group" aria-label="Tier"></div><div class="es-types" data-s="types"></div>
   <label class="chk es-chk"><input type="checkbox" data-s="node"> I have Intensifying Energies on my Atlas (37% chance to corrupt twice)</label>
@@ -766,6 +793,7 @@ live('strat_essence', ESSENCE, (S, host, px) => {
   TIERS.forEach(([, n], i) => { const b = mk('button', '', n); b.type = 'button'; b.addEventListener('click', () => { tier = i; show(); }); S('tier').append(b); });
   S('node').addEventListener('change', () => show());
   function show() {
+    KIT.earnInto(S('earn'), 'essence', px());
     const P = priceOf(px()), name = (t, e) => TIERS[t][0] + 'Essence of ' + e, avg = (t) => { const v = ETYPES.map((e) => P(name(t, e))).filter((x) => x > 0); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0; };
     const corr = ['Hysteria', 'Horror', 'Insanity', 'Delirium'].map((e) => P('Essence of ' + e)).filter((x) => x > 0), cAvg = corr.length ? corr.reduce((a, b) => a + b, 0) / corr.length : 0, vaal = P('Vaal Orb');
     S('tier').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', String(i === tier)));

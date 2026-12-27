@@ -646,6 +646,7 @@ function Stage(host, rows, links) {
 
 const MARKUP = `
 <div class="st-goals" role="group" aria-label="What to go for"></div>
+<div class="st-earn st-ebar" data-s="earn"></div>
 <div class="st-row">
   <div>
     <div class="st-box" data-s="tree"></div>
@@ -689,6 +690,7 @@ dash.draw('strat_genesis', {
       [['Womb', WOMB[g.womb] + ', ' + max + ' points'], ['Feed it', g.gift + ' Wombgifts'], ['Gift level', g.lvl]].forEach(([a, b]) => { const dd = mk('dd', '', b), p = a === 'Feed it' ? art(g.gift + ' Wombgift', 'px-s') : null; if (p) dd.prepend(p); dl.append(mk('dt', '', a), dd); });
       g.why.forEach((t) => ul.append(mk('li', '', t)));
       q('.st-info .nj-pb').replaceChildren(mk('h2', 'st-h', g.name), mk('p', 'st-p', g.line), dl, mk('h3', 'st-h3', 'Why this route'), ul, mk('h3', 'st-h3', 'Trade-offs'), mk('p', 'st-p', g.trade));
+      if (window.StratsKit && window.StratsKit.earnInto) window.StratsKit.earnInto(S('earn'), 'genesis', px);   // strats_maps.js holds the figures
       S('fam').hidden = id !== 'catalysts';
       const day = px && px.fetchedAt ? new Date(px.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
       S('famnote').textContent = 'The route above takes none of these three. If you do take one, it stops a single catalyst that you choose, so block the cheapest' + (c.known ? ' (exalted, from this dashboard\u2019s poe.ninja prices' + (day ? ', ' + day : '') + ').' : '. Prices have not loaded yet.');
