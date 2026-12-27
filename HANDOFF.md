@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after a review of the logic and after the box over the game and the page were made one answer (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after Defence is more than EHP, and after the box over the game and the page were made one answer (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, section below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, and Defence is more than EHP: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -47,20 +47,43 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 
 ## Next, in this order
 From a review of the logic (28 Dec 2026, read from the code, no build run): what a top player would not trust. One per chat.
-1. **Defence is one number.** `score` in `autoplan.py` is DPS% + `WE` x EHP%. The biggest hit of each damage type, recovery and stun
-   or ailment safety do not steer the plan; only `phys_max_hit` is reported (`stack_plan.py`).
-2. **Gear advice is two line swaps.** `gear()` / `variant` in `autoplan.py` replaces the weakest prefix and suffix of the worn rare
+1. **Gear advice is two line swaps.** `gear()` / `variant` in `autoplan.py` replaces the weakest prefix and suffix of the worn rare
    with a middle roll of the second tier. No search weighs a whole item (`trade_links.py` has no weighted search).
-3. **Crafting prices add up mods.** `rawWorth` in `src/craft_app.js` sums wanted mods; a weapon is not priced by its physical or
+2. **Crafting prices add up mods.** `rawWorth` in `src/craft_app.js` sums wanted mods; a weapon is not priced by its physical or
    elemental DPS. `VAL` and `VAL_K` are assumptions.
-4. **Good mods count each ascendancy the same** (`worn.py`, 108 builds, four each), not by how many play it.
-5. **The mapping score tops out.** Killing is full at about 2.5 million DPS on normal monsters, and speed counts boots only (`mapping.py`).
-6. **Currency per hour is typed in by hand** (`EARN`), with nothing to refresh it.
-7. **The weights are our own choice** (`WE`, `WM`, `WC`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
+3. **Good mods count each ascendancy the same** (`worn.py`, 108 builds, four each), not by how many play it.
+4. **The mapping score tops out.** Killing is full at about 2.5 million DPS on normal monsters, and speed counts boots only (`mapping.py`).
+5. **Currency per hour is typed in by hand** (`EARN`), with nothing to refresh it.
+6. **The weights are our own choice** (`WE`, `WM`, `WC`, `W` and `REC` in `defence.py`, the 90% bar for a held condition): nothing shows how far the plan moves when they do.
 
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
-Done from the same list: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+Done from the review: defence is more than EHP (section below).
+Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Defence is more than EHP (28 Dec 2026)
+`analysis/scripts/defence.py`. Every measurement of `stack_plan.py` now carries `hits` (the biggest hit of each of the five types, on
+the boss setup), `stun`, `ail`, `leech` and `esregen` (`bench_worker.py`: `answer`, `more`, one call of a few milliseconds), and
+every row `def_pct` beside `ehp_pct`.
+- The figure: EHP 50%, the weakest of the physical, fire, cold and lightning hits 30%, the chaos hit 10%, stun and ailment
+  thresholds 10%, multiplied together, times recovery (each 1% of life and energy shield back a second is 2%; regeneration, and
+  leech at half; below zero for a build that pays life). `W`, `REC`, `LEECH` at the top of `defence.py` are our own choice, with
+  known answers in `test_units.py`. A measurement with nothing but EHP gives EHP's own percentage, so old answers still read.
+- It steers: `score` and `DEFP` in `autoplan.py` (the order, what is good enough, the "not worth dying for" check, which now holds
+  for EHP and for the figure), and the Damage, Balanced and Survival plans (`plans.py`, their floors included).
+- It says: `defence.moved` adds to a row's trade-off what went another way than EHP (a new weakest type, the chaos hit,
+  thresholds, recovery, a weakest hit that stays put while EHP rises); the summary names the type you die to first; one finding
+  for the whole plan. Rows, headline and plans still show EHP. No page file changed.
+- `memo.db` answers of the plan are asked again once (`stack_plan2`), so the first analysis after this is not faster for them.
+- Tested: unit cases; full runs of the app's analysis on `test_spark`, `test_request` and `test_shock`, each inside its known
+  answers. On `test_spark` against the run before: 15 steps became 16, two passives changed places, and resistance pieces that
+  do not lift the weakest hit count for less. On `test_shock` it found that more maximum Rage costs life a second.
+- Not done, still EHP alone: what is tried in the first place (`gear()` line weights and `nodes_ehp` come from poe2brain's gear
+  score and node search), runes (`worth`), `auto_ehp`, the other weapon sets, Try changes and the live figures (`live.py`,
+  `whatif.py`: `phys` only). Energy shield recharge and recoup are in nothing; a row says when recharge moves. The thresholds are
+  read with every condition on, not on the boss setup. Block, evasion and deflection count only through EHP.
+- Not tested: a build with leech, an energy shield or Chaos Inoculation build end to end, the fallback when a build cannot be
+  measured in the open engine (`measure_now`: no thresholds or leech), a smart refresh, Windows.
 
 ## A caster with many jewels in the tree (27 Dec 2026)
 A line on a jewel in the tree takes poe2brain one to two seconds, because the whole tree is worked out again. With twelve of them its gear

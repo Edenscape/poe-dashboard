@@ -324,4 +324,27 @@ try:
     must(got == [('+24% to Cold Resistance', '+28% to Cold Resistance', True), ('+16% to all Elemental Resistances', '+23% to all Elemental Resistances', False), ('+35% to Fire Resistance', '+44% to Fire Resistance', False), ('+44% to Cold Resistance', '+64% to Cold Resistance', False)], 'a ring with cold quality and a resistance magnitude line reads as the game shows it: ' + json.dumps(got))
     must(GR_.raised({'corrupted': False, 'lines': [l for l in ring['lines'] if 'Catalyst' not in l and 'magnitudes' not in l]}) == [], 'a ring with neither reads as it rolled')
 except Exception as e: must(False, 'the raised lines of an item could not be worked out: %r' % e)
+# ---- defence is more than EHP (defence.py): the weakest hit, the chaos hit, thresholds and recovery steer the plan with it
+import defence, plans
+dm_ = lambda ehp=10000, p=3000, f=2000, c=2500, l=2600, ch=1500, stun=1000, ail=1000, regen=0, leech=0, life=2000, es=0: {'ehp': ehp, 'sus': 1000, 'life': life, 'es': es, 'hits': {'physical': p, 'fire': f, 'cold': c, 'lightning': l, 'chaos': ch}, 'stun': stun, 'ail': ail, 'regen': [regen, 0], 'leech': leech, 'esregen': 0}
+DB = dm_()
+must(defence.parts(DB)['hit_type'] == 'fire' and defence.parts(DB)['hit'] == 2000, 'the weakest hit is the smallest of physical, fire, cold and lightning; chaos is weighed apart')
+must(defence.pct(dm_(ehp=11000, p=3300, f=2200, c=2750, l=2860, ch=1650, stun=1100, ail=1100), DB) == 10.0, 'everything 10% up is 10% more defence, as EHP alone would say')
+must(defence.pct({'ehp': 11000, 'sus': 1}, DB) == 10.0 and defence.pct({'ehp': 11000}, {'ehp': 10000, 'phys': 3000}) == 10.0, 'a measurement with nothing but EHP is judged on EHP')
+must(defence.pct(dm_(ehp=11000), DB) == 4.9, 'EHP up 10% with every hit and threshold where it was is worth half of that')
+must(defence.pct(dm_(ehp=11000, f=1600), DB) == -1.9, 'EHP up 10% while the weakest hit drops 20% leaves you worse off')
+must(defence.pct(dm_(p=6000), DB) == 0.0 and defence.pct(dm_(f=2400), DB) == 5.6, 'a bigger hit of a type that is not the weakest changes nothing; the weakest one does')
+must(defence.pct(dm_(regen=20), DB) == 2.0 and defence.pct(dm_(leech=40), DB) == 2.0, '1% of your pool back a second is 2% more defence, and leech counts half')
+must(defence.pct(dm_(ch=float('inf')), DB) == 0.0, 'a chaos hit with no limit (Chaos Inoculation) is left out, not counted as endless defence')
+mv_ = defence.moved(dm_(ehp=11000, f=1600), DB)
+must(len(mv_) == 1 and 'fire' in mv_[0] and '2,000 to 1,600' in mv_[0], 'a row that raises EHP and lowers the weakest hit says so: ' + ' '.join(mv_))
+must(defence.moved(dm_(ehp=11000, p=3300, f=2200, c=2750, l=2860, ch=1650, stun=1100, ail=1100), DB) == [], 'a row where everything moves with EHP adds no sentence')
+must(any('is then cold (2,500)' in t for t in defence.moved(dm_(f=2700), DB)) and any('20 more' in t for t in defence.moved(dm_(regen=20), DB)), 'a new weakest type and a change in recovery are named')
+must(defence.moved(dm_(regen=-94), dm_(regen=-69)) == ['The life you lose a second, after regeneration and leech, goes from 69 to 94.'] and defence.pct(dm_(regen=-94), dm_(regen=-69)) == -2.7, 'a build that pays life each second is told when a change makes it pay more, and it counts against the change')
+# the three plans weigh it too: of two pieces for one slot, the Survival plan takes the one that lifts the weakest hit over the one that only lifts EHP
+pp_ = {'steps': [], 'alone': [{'key': 'a', 'slot': 'Helmet', 'replace': [['x', 'y']]}, {'key': 'b', 'slot': 'Helmet', 'replace': [['x', 'z']]}], 'rows': [{'key': 'a', 'cap': 1}, {'key': 'b', 'cap': 1}]}
+pa_ = {'a': dict(dm_(ehp=11200), key='a', dps_pct=0, ehp_pct=12.0, def_pct=defence.pct(dm_(ehp=11200), DB)), 'b': dict(dm_(ehp=10600, f=2400), key='b', dps_pct=0, ehp_pct=6.0, def_pct=defence.pct(dm_(ehp=10600, f=2400), DB))}
+pl_ = plans.build(pp_, DB, pa_, lambda seqs: [[pa_[k] for k in ks] for ks in seqs], lambda ks: True, 0, 5)
+must(pl_ and [s['key'] for s in next(p for p in pl_['list'] if p['id'] == 'ehp')['steps']] == ['b'], 'the Survival plan picks the piece that raises the weakest hit over the one with more EHP')
+
 print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))

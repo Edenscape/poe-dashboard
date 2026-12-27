@@ -21,7 +21,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.path.dirname(HERE); 
 if os.path.join(HERE, 'quick') not in os.environ.get('PYTHONPATH', ''): os.environ['PYTHONPATH'] = os.pathsep.join(p for p in (os.path.join(HERE, 'quick'), os.environ.get('PYTHONPATH')) if p)   # every poe2brain process this starts opens Path of Building the quick way (quick/sitecustomize.py)
 import treepath
 import timelog, wsets
-import gaps
+import gaps, defence
 ap = argparse.ArgumentParser()
 for k in ('--ahead', '--request', '--out'): ap.add_argument(k, required=True)
 ap.add_argument('--plan-only', action='store_true')
@@ -874,7 +874,8 @@ for k_ in [k for k in META if META[k].get('wide')]:
     else: NEEDPAY.append(META[k_])
 Q = measure({'skill_group': G, 'steps': [], 'alone': steps_all}, 'auto1'); BASE = Q['base']; E = {s['key']: s for s in steps_all}
 RES = {r['key']: r for r in Q['alone'] if 'error' not in r}
-score = lambda r: WD * (r.get('dps_pct') or 0) + WE * (r.get('ehp_pct') or 0) + WM * (r.get('move_d') or 0) + WC * (r.get('clear_d') or 0)
+DEFP = lambda r: r['def_pct'] if r.get('def_pct') is not None else (r.get('ehp_pct') or 0)   # defence as the plan weighs it (defence.py): EHP, the weakest hit, the chaos hit, thresholds and recovery. EHP alone for a row that has nothing else
+score = lambda r: WD * (r.get('dps_pct') or 0) + WE * DEFP(r) + WM * (r.get('move_d') or 0) + WC * (r.get('clear_d') or 0)
 # passives that levels cannot pay for: the cheapest leaves pay, and the two are measured together
 alldrops = sorted((k for k in RES if k.startswith('drop_')), key=lambda k: -score(RES[k]) / max(1, len(META[k]['ids'])))
 drops = [k for k in alldrops if not META[k].get('set')]   # what a weapon set gives up does not pay for the main tree
@@ -970,7 +971,7 @@ for u in strong:
     if not cv: continue
     q = measure({'skill_group': G, 'steps': [E[k] for k in cv + [u]], 'alone': []}, 'auto_' + u)['steps']
     if any('error' in r for r in q) or q[-1].get('breaks'): continue
-    RES[u] = dict(q[-1], dps_pct=(q[-1]['sus'] / BASE['sus'] - 1) * 100, ehp_pct=(q[-1]['ehp'] / BASE['ehp'] - 1) * 100, move_d=round((q[-1].get('move') or 0) - (BASE.get('move') or 0), 1), clear_d=sum(x.get('clear_d') or 0 for x in q)); META[u]['with'] = cv
+    RES[u] = dict(q[-1], dps_pct=(q[-1]['sus'] / BASE['sus'] - 1) * 100, ehp_pct=(q[-1]['ehp'] / BASE['ehp'] - 1) * 100, def_pct=defence.pct(q[-1], BASE), move_d=round((q[-1].get('move') or 0) - (BASE.get('move') or 0), 1), clear_d=sum(x.get('clear_d') or 0 for x in q)); META[u]['with'] = cv
     for k, r in zip(cv, q): RES[k] = r; META[k]['cover'] = u
 if LOWC:   # chaos has no cap to defend, so it is one row among the others and never ahead of an elemental fix or of the piece a strong unique needs to cover what it takes
     o = sorted((k for k, e in CV if e == 'chaos' and k in CR and META[k]['slot'] not in used_cover and not CR[k].get('breaks')), key=lambda k: -score(CR[k]))
@@ -979,7 +980,7 @@ free_set = lambda k: bool(META[k].get('set')) and not META[k].get('drop')   # it
 for k in [k for k in RES if META[k].get('side') == 'set']:   # the same notable for the main tree and for one set, paid for the same way: the better one stays
     twin = next((q for q in RES if META[q]['kind'] == 'passive' and not META[q].get('set') and META[q].get('name') == META[k]['name']), None)
     if twin and bool(META[twin].get('drop')) == bool(META[k].get('drop')): RES.pop(twin if score(RES[k]) >= score(RES[twin]) else k)
-good = FIX + [k for k in RES if META[k]['kind'] not in ('up', 'util') and META[k].get('tier') not in ('cover', 'fix') and not k.startswith('drop_') and score(RES[k]) >= (.2 if free_set(k) else 1) and (RES[k].get('dps_pct') or 0) > -5 and (RES[k].get('ehp_pct') or 0) > -30 and (free_set(k) or max(RES[k].get('dps_pct') or 0, RES[k].get('ehp_pct') or 0) >= 1 or WC and (RES[k].get('clear_d') or 0) >= 5)]
+good = FIX + [k for k in RES if META[k]['kind'] not in ('up', 'util') and META[k].get('tier') not in ('cover', 'fix') and not k.startswith('drop_') and score(RES[k]) >= (.2 if free_set(k) else 1) and (RES[k].get('dps_pct') or 0) > -5 and min(RES[k].get('ehp_pct') or 0, DEFP(RES[k])) > -30 and (free_set(k) or max(RES[k].get('dps_pct') or 0, RES[k].get('ehp_pct') or 0, DEFP(RES[k])) >= 1 or WC and (RES[k].get('clear_d') or 0) >= 5)]
 val = lambda k: score(RES[k])
 if CHAOS and CHAOS not in good: good.append(CHAOS)
 # the cheap version of a piece is only worth a row beside a better one when it still does something for it, and the tank one when it differs
@@ -1103,9 +1104,9 @@ def settle(steps):
     return steps, r
 steps, FIN = settle(steps)
 for _ in range(4):   # damage is not worth dying for: the whole plan may not leave you clearly easier to kill
-    end = FIN['steps'][-1]['ehp'] / BASE['ehp'] if FIN['steps'] else 1
+    end = min(FIN['steps'][-1]['ehp'] / BASE['ehp'], defence.ratio(FIN['steps'][-1], BASE)) if FIN['steps'] else 1   # by EHP and by the weakest hit, thresholds and recovery with it: neither may end clearly lower
     if end >= (.88 if FOCUS == 'boss' else .95): break
-    worst = min((s for s in FIN['steps'] if (s.get('ehp_pct') or 0) < 0), key=lambda s: (s['dps_pct'] or 0) / -s['ehp_pct'] if (s['dps_pct'] or 0) > 0 else 99, default=None)
+    worst = min((s for s in FIN['steps'] if DEFP(s) < 0), key=lambda s: (s['dps_pct'] or 0) / -DEFP(s) if (s['dps_pct'] or 0) > 0 else 99, default=None)
     if not worst: break
     gone = {worst['key']} | set(META[worst['key']].get('with') or []); steps, FIN = settle([k for k in steps if k not in gone])
 ST = {s['key']: s for s in FIN['steps'] if 'error' not in s}
@@ -1148,7 +1149,7 @@ def rarer(P):   # said on the row when a commoner mod was taken over one that ga
     if not o: return ''
     if not o['over']['times']: return ' %s would gain about the same, but it cannot roll the ordinary way, so it is harder to find and costs more.' % re.sub(r'^\W*#%?\s*(to\s+)?', '', o['over']['label']).replace(' # to #', '').strip().capitalize()
     return ' %s would gain about the same, but it rolls around %s times less often on this item than %s, so it is harder to find and costs more.' % (re.sub(r'^\W*#%?\s*(to\s+)?', '', o['over']['label']).replace(' # to #', '').strip().capitalize(), ('%.1f' % o['over']['times']).replace('.0', ''), re.sub(r'^[+\d.%\s]+(to\s+)?', '', short(o['new'])))
-fits = lambda r: 'boss' if FOCUS == 'boss' and (r.get('ehp_pct') or 0) < 1 else 'both'
+fits = lambda r: 'boss' if FOCUS == 'boss' and max(r.get('ehp_pct') or 0, DEFP(r)) < 1 else 'both'
 say = lambda r: ' and '.join(x for x in ('{dps} boss DPS' if abs(r.get('dps_pct') or 0) >= .1 else '', '{ehp} EHP' if abs(r.get('ehp_pct') or 0) >= .1 else '') if x) or 'no measurable change'
 money = lambda v: 'less than 0.1' if v < .1 else ('%.1f' % v if v < 10 else '%.0f' % v)
 def statline(s):   # lines that only differ in the damage type read as one
@@ -1329,9 +1330,10 @@ def row(k):
     if WC and abs(r.get('clear_d') or 0) >= 3 and re.search('no measurable change', o.get('detail') or '', re.I): o['detail'] = re.sub('no measurable change', 'Boss damage and EHP stay the same' if 'No measurable' in o['detail'] else 'boss damage and EHP stay the same', o['detail'], flags=re.I)
     if WC and abs(r.get('clear_d') or 0) >= 3: o['tradeoff'] = ((o.get('tradeoff') or '') + ' While mapping: each use reaches roughly %d%% %s of a pack (an estimate from area, projectiles and chaining).' % (abs(r['clear_d']), 'more' if r['clear_d'] > 0 else 'less')).strip()
     if WM and abs(r.get('move_d') or 0) >= 1: o['tradeoff'] = ((o.get('tradeoff') or '') + ' While mapping: %+g%% movement speed, which this plan counts.' % r['move_d']).strip()
-    for i_, what_ in ((0, 'Life regeneration'), (1, 'energy shield recharge')):   # recovery is not part of EHP, so a step that moves it says so
-        b_, n_ = (BASE.get('regen') or [0, 0])[i_], (r.get('regen') or BASE.get('regen') or [0, 0])[i_]
-        if k not in ST and abs(n_ - b_) >= max(10, .2 * b_): o['tradeoff'] = ((o.get('tradeoff') or '') + ' It also %s %d a second of %s, which EHP does not count.' % ('adds' if n_ > b_ else 'costs you', abs(n_ - b_), what_)).strip()
+    on_ = (PREV.get(k) if k in ST else None) or BASE   # a step of the plan is read against the step before it
+    for t_ in defence.moved(r, on_): o['tradeoff'] = ((o.get('tradeoff') or '') + ' ' + t_).strip()   # what EHP does not show, and the plan weighs: the weakest hit, the chaos hit, thresholds, recovery
+    b_, n_ = (on_.get('regen') or [0, 0])[1], (r.get('regen') or on_.get('regen') or [0, 0])[1]   # energy shield recharge stops while you are hit, so nothing counts it: a step that moves it says so
+    if abs(n_ - b_) >= max(10, .2 * b_): o['tradeoff'] = ((o.get('tradeoff') or '') + ' It also %s %d a second of energy shield recharge, which only runs once you stop being hit and is not counted.' % ('adds' if n_ > b_ else 'costs you', abs(n_ - b_))).strip()
     bm, rm = BASE.get('mana'), r.get('mana'); pm = (PREV.get(k) or {}).get('mana') or bm if k in ST else bm   # for a step of the plan: against the step before it
     if bm and rm and pm and not bm[2] and rm[1] > pm[1] * 1.05 + .5: o['tradeoff'] = ((o.get('tradeoff') or '') + ' Your Mana already runs out in a long fight (%g back a second against %g spent), and this raises what you spend %s%g.' % (bm[0], bm[1], 'from %g to ' % pm[1] if k in ST else 'to ', rm[1])).strip()
     if bm and not bm[2] and m.get('name') == 'Mind Over Matter': o['tradeoff'] = ((o.get('tradeoff') or '') + ' It takes damage from your Mana before your Life, and your Mana already runs out in a long fight, so the EHP shown is only there while the pool is full.').strip()
@@ -1547,7 +1549,8 @@ first = rows[0]['upgrade'] if rows else ''
 head = ('%s does {sus} boss DPS with {ehp} EHP. ' % main_skill) + (('The plan adds {top_pct} DPS and {top_ehp_pct} EHP, starting with %s.' % first) if steps else 'Nothing measured clearly better inside your budget.')
 summ = ['%s: {sus} boss DPS and {ehp} EHP. The Path of Building sheet reads {sheet}, which counts bonuses a boss fight does not hold.' % main_skill]
 if steps: summ.append('The plan has %d steps, passives and free gems first, then gear by gain per divine. Together: {top_sus} boss DPS ({top_pct}) and {top_ehp_pct} EHP, with gear caps adding up to {cap_total} div.' % len(steps))
-summ.append('Your biggest physical hit survived is {phys}%s.' % (', below the 6,000 worth aiming for' if (HC.get('max_hits') or {}).get('physical', 9e9) < 6000 else ''))
+DP = defence.parts(BASE); weak_ = DP.get('hit_type')
+summ.append(('You die first to %s: the biggest hit of it you survive is %s. ' % (weak_, format(round(DP['hit']), ',')) if weak_ and weak_ != 'physical' else '') + 'Your biggest physical hit survived is {phys}%s.' % (', below the 6,000 worth aiming for' if (HC.get('max_hits') or {}).get('physical', 9e9) < 6000 else ''))
 if capped:
     end = top.get('res') or {}; still = ['%s (%d short)' % (k, 75 - end[k]) for k in capped if k in end and end[k] < 75]; fx = {META[k].get('el'): rows_at.get(k) for k in FIX if rows_at.get(k)}
     summ.append('Fix first: %s resistance is under 75%%.%s%s' % (' and '.join(capped), ''.join(' Step %d closes %s.' % (n, el) for el, n in fx.items() if el) if fx else '',
@@ -1582,6 +1585,7 @@ if BASE['spirit'][0] > BASE['spirit'][1] or SP_OVER:
         + 'The code does not say which ones you run, so the Skills tab shows the set that fits and is worth most. Switch off there what you do not run and analyse again. If you do run them all, tick your campaign rewards in Path of Building.'))
 if BASE.get('mana') and (top.get('mana') or [0, 0, True])[1] > BASE['mana'][1] * 1.05 + .5 and not (top.get('mana') or [0, 0, True])[2]: find.append('With the whole plan your main skill spends %g Mana a second and %g comes back%s. Plan a Mana flask, Mana on kill or more regeneration with it.' % (top['mana'][1], top['mana'][0], '' if BASE['mana'][2] else ' (today: %g spent)' % BASE['mana'][1]))
 if globals().get('ALTSK') and ALTSK[0][0] >= 25: find.append('With your supports and gear as they are, %s as the main skill reads %+.0f%% boss DPS against %s. It plays differently and wants its own supports, so try it in Path of Building before you change anything.' % (ALTSK[0][1], ALTSK[0][0], main_skill))
+if steps and defence.moved(top, BASE): find.append('With the whole plan, beyond the EHP: ' + ' '.join(defence.moved(top, BASE)))
 if WM: find.append('Mapping is judged here on boss DPS, EHP, movement speed and a rough clear estimate from your main skill\'s area, projectiles, chaining and piercing. What happens on a kill, and other skills that clear for you, are not counted, so weigh those yourself.')
 if (not BASE['mana'][2] if BASE.get('mana') else load_.get('mana_sustainable') is False) and not any(f.startswith('With the whole plan your main skill spends') for f in find): find.append('Path of Building has your main skill using Mana faster than it comes back, so a long fight may run it dry.')
 for x in risks[:3]:

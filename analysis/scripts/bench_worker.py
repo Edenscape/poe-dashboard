@@ -26,9 +26,17 @@ try:
     svc.bridge.bridge_lua_path = pathlib.Path(quickpob.path(getattr(BR, 'ORIGINAL_LUA', BR.BRIDGE_LUA_PATH), quick=True))
 except Exception: pass
 OPEN = {}   # the build that small questions are asked of: loaded once, then only its custom modifiers change
-def answer(au):
+def more(sl):
+    """what the plan weighs beside EHP (defence.py) and the audit does not carry: thresholds, leech and energy shield regeneration, from
+    Path of Building's own output. One call of a few milliseconds"""
+    try: o = svc.bridge.call('get_build_summary', {'slot': sl, 'includeItemRaw': False}).get('stats') or {}
+    except Exception: return {}
+    f = lambda k: round(float(o[k]), 1) if isinstance(o.get(k), (int, float)) and not isinstance(o.get(k), bool) else None
+    return {'stun': f('StunThreshold'), 'ail': f('AilmentThreshold'), 'leech': f('LifeLeechGainRate') or 0, 'esregen': f('EnergyShieldRegenRecovery') or 0}
+def answer(au, sl=None):
     w, s = au.raw_stats, au.sustainable_pinnacle_stats; g = lambda k: getattr(w, k)
-    return {'sheet': round(w.effective_dps), 'sus': round(s.effective_dps), 'ehp': round(s.total_ehp), 'phys': getattr(s, 'phys_max_hit', None),
+    return {'hits': {t: getattr(s, k + '_max_hit', None) for t, k in (('physical', 'phys'), ('fire', 'fire'), ('cold', 'cold'), ('lightning', 'lightning'), ('chaos', 'chaos'))}, **(more(sl) if sl else {}),
+            'sheet': round(w.effective_dps), 'sus': round(s.effective_dps), 'ehp': round(s.total_ehp), 'phys': getattr(s, 'phys_max_hit', None),
             'life': g('life'), 'es': g('energy_shield'), 'attrs': {k: [g(k + '_total'), g('req_' + k)] for k in ('str', 'dex', 'int')},
             'res': {k: g(k + '_resist') for k in ('fire', 'cold', 'lightning', 'chaos')}, 'spirit': [g('spirit_reserved'), g('spirit_total')],
             'mana': [round(getattr(w, 'mana_regen', 0) or 0, 1), round(getattr(w, 'mana_per_second_cost', 0) or 0, 1), getattr(w, 'mana_sustainable', True) is not False], 'move': round(((getattr(w, 'movement_speed_mod', 1) or 1) - 1) * 100, 1), 'regen': [round(getattr(w, 'life_regen', 0) or 0), round(getattr(w, 'es_recharge', 0) or 0)],
@@ -57,7 +65,7 @@ def with_lines(x, grp, lines, keep):
         OPEN.clear(); p = {'slot': sl, 'xml': x.replace('\n', '\n<!-- %d%d -->\n' % (time.time_ns(), random.randrange(1 << 30)), 1), 'name': sl}
         if grp: p['skillGroup'] = grp
         svc.bridge.call('load_build_xml', p); OPEN.update(k=k, mods=own_mods(x))
-    try: svc.bridge.call('set_config', {'slot': sl, 'customMods': '\n'.join(t for t in (OPEN['mods'], lines) if t)}); return answer(svc.audit_build(slot=sl, keep=keep or None))
+    try: svc.bridge.call('set_config', {'slot': sl, 'customMods': '\n'.join(t for t in (OPEN['mods'], lines) if t)}); return answer(svc.audit_build(slot=sl, keep=keep or None), sl)
     except Exception: OPEN.clear(); raise
 for n, line in enumerate(sys.stdin):
     q = json.loads(line); sl = 'bw%d_%d' % (os.getpid(), n); grp = int(q.get('group') or a.group or 0) or None   # the main skill's group: each question may name its own
@@ -71,7 +79,7 @@ for n, line in enumerate(sys.stdin):
             x = on_group(x, grp); p = {'slot': sl, 'xml': x, 'name': sl}
             if grp: p['skillGroup'] = grp
             svc.bridge.call('load_build_xml', p)
-            r = answer(svc.audit_build(slot=sl, keep=q.get('keep') or None))
+            r = answer(svc.audit_build(slot=sl, keep=q.get('keep') or None), sl)
             r['pack'] = packs(sl, grp)
             if not r['mana'][2]:   # Mana that comes back by leech counts as well: regeneration alone called a leeching build dry
                 try:

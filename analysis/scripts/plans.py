@@ -2,11 +2,14 @@
 
 Every open row of plan.json (not Done, Skip or Keep) that was measured is a candidate, with its cap or price as its cost. A row may say
 "needs": ["boots"], the rows that have to be in the plan with it, and "plans": false to stay out (a Temple limb, a gamble).
-  dps       the most damage, down to 70% of the EHP you have now
-  balanced  damage and EHP count the same, and neither may end lower than now
-  ehp       the most EHP, giving up at most 5% damage
+  dps       the most damage, down to 70% of the defence you have now
+  balanced  damage and defence count the same, and neither may end lower than now
+  ehp       the most defence, giving up at most 5% damage
+Defence is defence.py's figure (EHP, the weakest hit, the chaos hit, thresholds and recovery), which is EHP alone for a measurement
+that has nothing else. The plans still show EHP, the number a player knows.
 room is how many supports fit without a fifth socket, which costs real money. One piece per slot, one use of every passive and point, and never over plan.json's "budget"."""
 import math, re
+import defence
 GOALS = {'dps': ('Damage', 1.0, .1, None, math.log(.70)), 'balanced': ('Balanced', 1.0, 1.0, 0.0, 0.0), 'ehp': ('Survival', .1, 1.0, math.log(.95), None)}
 OFF = {'Done', 'Skip', 'Keep'}
 free = lambda e: bool(e.get('set')) and not e.get('dealloc') and not e.get('points_from')   # fills a point its weapon set has open: any gain is worth it
@@ -105,11 +108,11 @@ def build(plan, base, alone, measure, legal, levels, budget, room=9):
         if k in got:
             r = got[k]
             if any(x is None for x in r) or r[-1].get('breaks'): bad.add(k); continue
-            p = r[-2]; V[k] = (math.log(max(1, r[-1]['sus']) / max(1, p['sus'])), math.log(max(1, r[-1]['ehp']) / max(1, p['ehp'])))
+            p = r[-2]; V[k] = (math.log(max(1, r[-1]['sus']) / max(1, p['sus'])), math.log(defence.ratio(r[-1], p)))
         else:
             r = alone.get(k)
             if not r or r.get('error') or r.get('breaks'): bad.add(k); continue
-            V[k] = (lg(r['dps_pct']), lg(r['ehp_pct']))
+            V[k] = (lg(r['dps_pct']), lg(r['def_pct'] if r.get('def_pct') is not None else r['ehp_pct']))
     out = []
     for g, (name, wd, we, fd, fe) in GOALS.items():
         ban, slack, done = set(bad), 0.0, None
@@ -118,9 +121,9 @@ def build(plan, base, alone, measure, legal, levels, budget, room=9):
             if not ks: break
             if not legal(ks):   # the passives cut each other off: leave out the weakest of them
                 ban.add(min((k for k in ks if C[k]['e'].get('alloc') or C[k]['e'].get('dealloc')), key=lambda k: wd * V[k][0] + we * V[k][1])); continue
-            R = measure([ks])[0]; prev = base; drop = None; d = math.log(R[-1]['sus'] / base['sus']); e = math.log(R[-1]['ehp'] / base['ehp'])
+            R = measure([ks])[0]; prev = base; drop = None; d = math.log(R[-1]['sus'] / base['sus']); e = math.log(defence.ratio(R[-1], base))
             for k, r in zip(ks, R):
-                gain = wd * math.log(r['sus'] / prev['sus']) + we * math.log(r['ehp'] / prev['ehp'])
+                gain = wd * math.log(r['sus'] / prev['sus']) + we * math.log(defence.ratio(r, prev))
                 if r.get('breaks') or (gain < least(C[k]['e'], .002) and not any(k in C[x]['needs'] for x in ks)): drop = k; break
                 prev = r
             if drop: ban.add(drop); continue

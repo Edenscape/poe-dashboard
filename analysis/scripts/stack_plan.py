@@ -16,7 +16,8 @@ plan.json:
 
 Writes, for "base", every step (cumulative) and every alone entry: sheet DPS, sustainable DPS and EHP, physical max hit,
 life, attributes against requirements, resistances, and gain percentages against the row before (steps) or the base
-(alone). A change that drops an attribute below its requirement or a capped resistance below 75 is flagged in "breaks".
+(alone). "def_pct" is the gain in defence as the plan weighs it (defence.py): EHP, the weakest hit, the chaos hit, the stun
+and ailment thresholds and recovery together; "hits", "stun", "ail", "leech" and "esregen" are what it is worked out from. A change that drops an attribute below its requirement or a capped resistance below 75 is flagged in "breaks".
 Any dealloc is checked with treecheck.py when --tree is given; a cut tree is flagged and not measured.
 Every passive point comes from somewhere: a change that takes more passives than it drops needs "points_from": "levels"
 (the points from levelling to 100; stacked steps share them) or, only when the player said so, "points_free" in the plan
@@ -42,6 +43,7 @@ import bench
 from progress import Job
 from treepath import Tree, TITLE, fill, lines_for, main_skill, skill_text
 from shocked import share
+import defence
 ap = argparse.ArgumentParser()
 for k in ('--poe2', '--xml', '--plan', '--out'): ap.add_argument(k, required=True)
 ap.add_argument('--tree')
@@ -184,7 +186,7 @@ def shocked(s):
     if not s or not s[0]: return 0.0, 1.0
     up, eff = share(s[0], s[1], s[3]), s[2] or 1; return up, 1 + .2 * eff * up
 def measure_all(xs, ask=(), may_fail=False, only_lines=None):   # a build measured before (the plan changed, this part of it did not) is not measured again; the rest go to bench.py's open engines
-    K = [MEMO.key('stack_plan', build_id(x, G), os.environ.get('POE2BRAIN_AUDIT_KEEP', '') + ('|shock' if i in ask else '') + ('|lasting' if lasts(x) else '')) for i, x in enumerate(xs)]; res = {}
+    K = [MEMO.key('stack_plan2', build_id(x, G), os.environ.get('POE2BRAIN_AUDIT_KEEP', '') + ('|shock' if i in ask else '') + ('|lasting' if lasts(x) else '')) for i, x in enumerate(xs)]; res = {}
     for i, k in enumerate(K):
         v = MEMO.get(k)
         if v: res[i] = json.loads(v)
@@ -210,7 +212,8 @@ def measure_now(x):
            if keep else [a.poe2, 'pob', 'audit', '--slot', sl, '--json', '--full'])
     d = json.loads(subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300).stdout.strip().splitlines()[-1])
     s = d['sustainable_pinnacle_stats']
-    return {'sheet': round(d['raw_stats']['effective_dps']), 'sus': round(s['effective_dps']), 'ehp': round(s['total_ehp']), 'phys': s.get('phys_max_hit'),
+    return {'hits': {t: s.get(k + '_max_hit') for t, k in (('physical', 'phys'), ('fire', 'fire'), ('cold', 'cold'), ('lightning', 'lightning'), ('chaos', 'chaos'))},   # no thresholds or leech this way: defence.py leaves those parts out
+            'sheet': round(d['raw_stats']['effective_dps']), 'sus': round(s['effective_dps']), 'ehp': round(s['total_ehp']), 'phys': s.get('phys_max_hit'),
             'life': L['life'], 'es': L['energy_shield'], 'attrs': {k: [L[k + '_total'], L['req_' + k]] for k in ('str', 'dex', 'int')},
             'res': {k: L[k + '_resist'] for k in ('fire', 'cold', 'lightning', 'chaos')}, 'spirit': [L['spirit_reserved'], L['spirit_total']],
             'mana': [round(L.get('mana_regen') or 0, 1), round(L.get('mana_per_second_cost') or 0, 1), L.get('mana_sustainable') is not False], 'move': round(((L.get('movement_speed_mod') or 1) - 1) * 100, 1), 'regen': [round(L.get('life_regen') or 0), round(L.get('es_recharge') or 0)]}
@@ -324,14 +327,14 @@ for part, entries in (('steps', todo_steps), ('alone', todo_alone)):
         if n is None: out[part].append({'key': c['key'], 'error': BAD_.get(c['key'], 'cuts the tree')}); print(c['key'], BAD_.get(c['key'], 'CUTS THE TREE')); continue
         if R[n] is None: out[part].append({'key': c['key'], 'error': 'Path of Building could not work it out'}); print(c['key'], 'NOT MEASURED'); continue
         r = dict(R[n]); on = prev if part == 'steps' else out['base']
-        r.update(key=c['key'], dps_pct=pc(r['sus'], on['sus']), ehp_pct=pc(r['ehp'], on['ehp']), move_d=round((r.get('move') or 0) - (on.get('move') or 0), 1), clear_d=clear(r, on))
+        r.update(key=c['key'], dps_pct=pc(r['sus'], on['sus']), ehp_pct=pc(r['ehp'], on['ehp']), def_pct=defence.pct(r, on), move_d=round((r.get('move') or 0) - (on.get('move') or 0), 1), clear_d=clear(r, on))
         if part == 'steps': r['total_pct'] = pc(r['sus'], out['base']['sus']); prev = r
         r['breaks'] = breaks(r, out['base'])
         out[part].append(r); print(c['key'], r['sus'], r['dps_pct'], r['ehp_pct'], r['breaks'], flush=True)
 def ALONE_OF_STEPS():
     '''the main plan's own steps, each on the unchanged build (they were only measured stacked)'''
     ks = [c['key'] for c in plan.get('steps', []) if not cut(c)]; pc_ = lambda n, d: round((n / d - 1) * 100, 1) if d else None
-    return {k: dict(r[0], key=k, dps_pct=pc_(r[0]['sus'], out['base']['sus']), ehp_pct=pc_(r[0]['ehp'], out['base']['ehp']), move_d=round((r[0].get('move') or 0) - (out['base'].get('move') or 0), 1), clear_d=clear(r[0], out['base'])) for k, r in zip(ks, stacked([[k] for k in ks]))}
+    return {k: dict(r[0], key=k, dps_pct=pc_(r[0]['sus'], out['base']['sus']), ehp_pct=pc_(r[0]['ehp'], out['base']['ehp']), def_pct=defence.pct(r[0], out['base']), move_d=round((r[0].get('move') or 0) - (out['base'].get('move') or 0), 1), clear_d=clear(r[0], out['base'])) for k, r in zip(ks, stacked([[k] for k in ks]))}
 # ----- the same changes put together as a damage, a balanced and a survival plan (plans.py), once the rows are written
 if plan.get('rows') and float(plan.get('budget') or 0) > 0:
     import plans
