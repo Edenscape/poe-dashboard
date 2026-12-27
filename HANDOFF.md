@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after Damage or defence is the player's setting (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after the next 3 steps at the top of Simple (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights, Check the weights, what a condition near the bar is worth and Damage or defence: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights, Check the weights, what a condition near the bar is worth, Damage or defence and the next 3 steps: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -71,14 +71,27 @@ Optional, when the owner asks for it:
   - A quick result in under a minute, before the full analysis.
   - A levelling or no-trade mode (campaign, no currency, solo self-found).
   - Tap-to-explain on game terms (EHP, overcap, Spirit, tiers, desecrated).
-  - "Your top 3 next steps" at the top of Simple.
 
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
 players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights,
-what a condition near the bar is worth, Damage or defence as the player's setting (sections below).
+what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Simple opens with the next 3 steps (28 Dec 2026)
+The panel is above the figures, and what is in it is no longer the first three of the plan. Page only: no analysis is needed.
+- `nextSteps` in `src/characters.js` (used by `topSteps` in `src/more.js` and by `cardNext`, the Next line of a character's card):
+  a failing attribute or Spirit check (`fixOf`, status `bad`), then the open step that gives back the most missing Fire, Cold and
+  Lightning Resistance (`resGain`, read from the step's own words; 10% short or more), then the plan in its order. A passive that
+  needs points from levelling, or a step whose `needs` are still open, waits. New code since the analysis: step 1 is Analyse.
+- A fix has no upgrade row. Done on one is saved under its text ("Get 45 more Intelligence"), so another figure brings it back.
+- The numbers 1 to 3 are the panel's own: the Upgrades tab keeps the plan's. Weak spots leaves out what a step above already says
+  and points at the step that helps.
+- Tested: known answers (`test_units.py`); the sample build broken, healthy, one resistance short, with one step, none, and new
+  code, on a PC (1536 by 730, 1920) and a phone; Done, Undo, a reload; the page checks (`files,pages`).
+- Not tested: a picked plan (DPS, EHP) with something broken, a real character, the Windows window.
+- Not done: Chaos Resistance does not count as missing resistance here. The Ask box's "what next" and Details keep the plan's order.
 
 ## Damage or defence is the player's setting (28 Dec 2026)
 What 1% of defence counts for against 1% of boss DPS (`WE`) was the one weight of ours that moved plans. It is now the player's,

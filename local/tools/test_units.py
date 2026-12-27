@@ -465,4 +465,17 @@ EP = json.load(open(os.path.join(HERE, '..', 'data', 'cr_prices.json'), encoding
 EID = set(re.findall(r'^  (\w+): \{ lo:', SM, re.M))
 must(EID == set(EH['farms']) and set(EP.get('farms', {})) <= EID and len(EP.get('farms', {})) >= 6 and all(0 <= f['lo'] <= f['mid'] <= f['hi'] and f['r'] for f in EP['farms'].values()), 'the figures sent with the prices are whole, for farms the page knows')
 
+# the next steps (28 Dec 2026): what is broken first, then the most missing resistance, then the plan; what waits for levels or another step comes last
+if shutil.which('node'):
+    _cs = open(os.path.join(HERE, '..', '..', 'src', 'characters.js'), encoding='utf-8').read(); _cs = _cs[_cs.index('// ----- The next steps'):_cs.index('// The first step the player')]
+    _js = "const fmtInt = String, doneKey = (d) => d.rank + ':' + d.upgrade;\n" + _cs + """
+const bad = [{ check: 'Intelligence', value: 112, target: 157, status: 'bad', note: '45 short.' }, { check: 'Spirit used', value: 130, target: 100, status: 'bad', note: 'Aura 100, Herald 30.' }, { check: 'Strength', value: 9, target: 0, status: 'ok' }];
+const res = (f, c, l) => [['Fire', f], ['Cold', c], ['Lightning', l]].map(([k, v]) => ({ check: k + ' resistance', value: v, target: 75, status: v < 75 ? 'warn' : 'ok' }));
+const plan = [{ rank: 1, upgrade: 'Far passive', nodes: { from_levels: 6 } }, { rank: 2, upgrade: 'Needs four', needs: [4] }, { rank: 3, upgrade: 'Helmet with +38% to Fire Resistance', detail: '+38% to Fire Resistance instead of +40% to Cold Resistance' }, { rank: 4, upgrade: 'Belt', detail: '+33% to Fire Resistance, +33% to Cold Resistance' }, { rank: 5, upgrade: 'Support' }];
+const r = (c, d, n, p) => nextSteps(c, p || plan, d || {}, n || 3).map((x) => x.rank === 'fix' ? x.upgrade : x.rank);
+console.log(JSON.stringify([r(bad.concat(res(0, 5, 75))), r(bad, { 'fix:Get 45 more Intelligence': 1 }, 1), r(res(75, 75, 75), {}, 5), r(res(75, 0, 75)), r(res(70, 75, 75)), r([], {}, 3, [plan[0]]), r(res(40, 75, 75), {}, 1)]));"""
+    r = subprocess.run(['node', '-e', _js], capture_output=True, text=True, encoding='utf-8')
+    got = json.loads(r.stdout) if not r.returncode else r.stderr[-300:]
+    must(got == [['Get 45 more Intelligence', 'Free up 30 Spirit', 4], ['Free up 30 Spirit'], [3, 4, 5, 1, 2], [4, 2, 3], [3, 4, 5], [1], [3]], 'the next 3 steps: broken things, then the most missing resistance, then the plan (%s)' % (got,))
+
 print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))

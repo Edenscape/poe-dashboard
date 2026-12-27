@@ -1,14 +1,43 @@
-// The first ranked upgrade the player has not ticked off (Done or Got it), for a character card. Worked out when the card is
+// ----- The next steps (28 Dec 2026): the top of Simple and the Next line of a character's card. What is broken first, then what closes most of the missing resistance, then the plan in its order.
+// A step has to be something to do today: passives that wait for levels, and steps that wait for another step, come after the rest.
+const RES3 = ['fire', 'cold', 'lightning'];
+const checkBad = (c) => typeof c.value === 'number' && typeof c.target === 'number' && c.status === 'bad';
+function fixOf(c) {   // a check that means something in the build is not working right now. No upgrade row says it, so it is written here
+  if (!checkBad(c)) return null;
+  const nm = String(c.check), at = /^(strength|dexterity|intelligence)$/i.test(nm) && c.target > c.value, sp = /^spirit/i.test(nm) && c.value > c.target; if (!at && !sp) return null;
+  const n = fmtInt(Math.abs(c.target - c.value)), used = sp && /^[^.]+ \d+(, [^.]+ \d+)*\.?$/.test(c.note || '') ? ' In use: ' + String(c.note).replace(/\.$/, '') + '.' : '';
+  return { fix: c, rank: 'fix', sym: at ? nm.toLowerCase().slice(0, 3) : 'spirit', upgrade: at ? 'Get ' + n + ' more ' + nm : 'Free up ' + n + ' Spirit',
+    have: fmtInt(c.value) + ' of ' + fmtInt(c.target) + (sp ? ' used' : ''),
+    why: at ? 'Something you have equipped needs it and may not be working. Look for it on a ring, an amulet or other gear, or set attribute points on your tree to ' + nm + ' (5 each).'
+      : 'Your always-on buffs need more than you have, so at least one is off. Turn off the one you can spare, or find more Spirit.' + used };
+}
+// how much of the missing Fire, Cold and Lightning Resistance a step gives back, counting only what its new lines add
+function resGain(d, short) {
+  const t = (String(d.upgrade || '') + '; ' + String(d.detail || '').split(/ instead of | in place of /)[0]).toLowerCase(), all = /\+(\d+)% to all elemental resist/.exec(t); let sum = 0;
+  RES3.forEach((k) => { const m = new RegExp('\\+(\\d+)% to ' + k + ' (?:and \\w+ )?resist|\\+(\\d+)% to \\w+ and ' + k + ' resist').exec(t); sum += Math.min(short[k] || 0, (m ? +(m[1] || m[2]) : 0) + (all ? +all[1] : 0)); });
+  return sum;
+}
+function nextSteps(checks, plan, done, n) {   // plan: the open upgrades in their order
+  const out = checks.map(fixOf).filter((f) => f && !done[doneKey(f)]), has = (r) => out.some((x) => Number(x.rank) === Number(r)), short = {};
+  const ready = (d) => (d.needs || []).every((r) => has(r) || !plan.some((x) => Number(x.rank) === Number(r))), later = (d) => !!(d.nodes && d.nodes.from_levels);
+  RES3.forEach((k) => { const c = checks.find((x) => String(x.check).toLowerCase() === k + ' resistance'); if (c && typeof c.value === 'number' && c.target - c.value >= 10) short[k] = c.target - c.value; });
+  const best = plan.filter((d) => ready(d) && !later(d)).map((d) => ({ d, r: resGain(d, short) })).filter((x) => x.r >= 10).sort((a, b) => b.r - a.r)[0]; // the plan's order settles a tie
+  if (best) out.push(Object.assign({}, best.d, { helps: RES3.filter((k) => short[k] && resGain(best.d, { [k]: short[k] })) }));
+  [(d) => !later(d), () => true].forEach((ok) => plan.forEach((d) => { if (out.length < n && ok(d) && ready(d) && !has(d.rank)) out.push(d); }));
+  return out.slice(0, n);
+}
+// The first step the player has not ticked off (Done or Got it), for a character card. Worked out when the card is
 // drawn, from that character's own ticks, so ticking a step on its page moves the card on.
 function cardNext(id) {
   const u = id === 'main' ? (rowsOf('maindoc') || [])[0] : (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id);
   const a = u ? asObj(u.analysis) : null, ups = a && a.detail && Array.isArray(a.detail.upgrades) ? a.detail.upgrades.filter((x) => !haveUp(u, x)) : [];
-  if (!ups.length) return null;
+  if (!a || !a.detail) return null;   // not analysed yet
   const S = charSet(id), done = S.done && typeof S.done === 'object' ? S.done : {}, got = Array.isArray(S.got) ? S.got : [];
   // follows the character's Playing for switch: picks that only help in the other kind of play come last
   const fk = S.focus || settingsNow().focus || 'map', off = (x) => ((fk === 'map' && x.fits === 'boss') || (fk === 'boss' && x.fits === 'map') ? 1 : 0);
   const pl = planPicked(Object.assign({}, u, { id })), at = (x) => pl.steps.findIndex((s) => Number(s.rank) === Number(x.rank));   // the plan picked on its page
-  const d = (pl ? ups.filter((x) => at(x) >= 0).sort((x, y) => at(x) - at(y)) : ups.slice().sort((x, y) => off(x) - off(y) || Number(x.rank) - Number(y.rank))).find((x) => !DONE_COST[x.cost] && !done[doneKey(x)] && got.indexOf(gotKey(x)) < 0);
+  const list = (pl ? ups.filter((x) => at(x) >= 0).sort((x, y) => at(x) - at(y)) : ups.slice().sort((x, y) => off(x) - off(y) || Number(x.rank) - Number(y.rank))).filter((x) => !DONE_COST[x.cost] && !done[doneKey(x)] && got.indexOf(gotKey(x)) < 0);
+  const d = nextSteps(Array.isArray(a.detail.checks) ? a.detail.checks : [], list, done, 1)[0];
   if (!d) return null;
   const full = String(d.upgrade || ''), text = full;
   const g = pctOf(d.gain_dps), e = pctOf(d.gain_ehp);

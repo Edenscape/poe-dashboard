@@ -1504,6 +1504,7 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .sv-fix { padding: 11px 0; border-top: 1px solid var(--line); } .sv-fix:first-of-type { border-top: 0; padding-top: 0; }
 .sv-fix > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; } .sv-fix span { color: var(--color-warn); font-variant-numeric: tabular-nums; }
 .sv-fix p { margin: 4px 0 0; font-size: var(--fs-13h, 13.5px); line-height: 1.5; color: var(--fg-2); }
+.sv-fix .sv-at { color: var(--fg); }
 .sv-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-bottom: 80px; } .sv-foot .pg-note { margin: 0; }
 .sv-words { flex: 1 1 100%; margin: 0 0 10px; padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-1, transparent); } .sv-words summary { cursor: pointer; font-weight: 600; font-size: var(--fs-13h, 13.5px); }
 .sv-words dl { margin: 10px 0 0; } .sv-words dt { font-weight: 650; font-size: var(--fs-13h, 13.5px); } .sv-words dd { margin: 2px 0 10px; font-size: var(--fs-13h, 13.5px); line-height: 1.5; color: var(--fg-2); }
