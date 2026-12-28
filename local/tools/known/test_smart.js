@@ -1,0 +1,45 @@
+// The plan that adapts after every roll, on known goals, played out with the real rules: node local/tools/known/test_smart.js [--random N] [--show]
+// Held to: every move is legal, what it expects to spend is close to what it spends, it is no dearer than the set routes, and the search stays quick.
+// Prices are fixed (prices.json). Not part of a release: about half a minute. --random adds goals picked at random on every kind of item.
+const fs = require('fs'), path = require('path'), R = process.env.REPO || path.join(__dirname, '../../..'), D = n => JSON.parse(fs.readFileSync(R + '/local/data/' + n + '.json', 'utf8')), arg = n => { const i = process.argv.indexOf(n); return i < 0 ? 0 : +process.argv[i + 1]; };
+const C = require(R + '/dashboard/craft_engine.js'), E = C.createEngine(D('cr_index'), JSON.parse(fs.readFileSync(path.join(__dirname, 'prices.json'), 'utf8'))), DIV = E.DIV;
+for (const f of fs.readdirSync(R + '/local/data').filter(f => /^cr_g_/.test(f))) { const j = D(f.slice(0, -5)); for (const s in j) if (j[s]) E.loadGroup(s, j[s]); }
+const T1 = {}; for (const b of E.filterBases()) T1[b.slug] = b.t1[0];
+const mod = (slug, f, t, o) => { const m = E.G[slug].pools.normal.find(m => m.fam === f && m.tier === t); if (!m) throw new Error('no ' + f + ' T' + t + ' on ' + slug); return Object.assign({ m, fr: false, de: false }, o); };
+// name, item type, worth in divine, mods on it [group, tier, F = fractured], goal [group, tier or better], rarity
+const CASES = [
+  ['boots, one great mod, three more wanted', 'Boots_int', 1, [['MovementVelocity', 1], ['IncreasedMana', 6], ['Intelligence', 5], ['StunThreshold', 7]], [['MovementVelocity', 1], ['IncreasedLife', 2], ['FireResistance', 2], ['ColdResistance', 2]]],
+  ['the same, dear to replace', 'Boots_int', 5, [['MovementVelocity', 1], ['IncreasedMana', 6], ['Intelligence', 5], ['StunThreshold', 7]], [['MovementVelocity', 1], ['IncreasedLife', 2], ['FireResistance', 2], ['ColdResistance', 2]]],
+  ['the great mod locked already', 'Boots_int', 5, [['MovementVelocity', 1, 'F'], ['IncreasedMana', 6], ['Intelligence', 5]], [['MovementVelocity', 1], ['IncreasedLife', 2], ['FireResistance', 2]]],
+  ['one mod to go, a low roll of it in the way', 'Boots_int', 1, [['MovementVelocity', 2], ['IncreasedLife', 8], ['Intelligence', 5]], [['MovementVelocity', 2], ['IncreasedLife', 2]]],
+  ['a white base', 'Boots_int', 0.1, [], [['MovementVelocity', 2], ['IncreasedLife', 2]], 'normal'],
+  ['ring, two resistances and life', 'Rings', 1, [['IncreasedLife', 2], ['IncreasedMana', 6], ['FireResistance', 6]], [['IncreasedLife', 2], ['FireResistance', 2], ['ColdResistance', 2]]],
+];
+let bad = 0; const show = process.argv.includes('--show');
+function run(name, slug, worth, mods, goal, rarity, base) {
+  const why = [], bn = base || T1[slug] || [...E.G[slug].bases.keys()].pop(), st = E.freshState(slug, bn, 82); st.rarity = rarity || 'rare'; st.mods = mods.map(([f, t, k]) => mod(slug, f, t, { fr: k === 'F' }));
+  const targets = goal.map(([f, t]) => E.resolveTarget(slug, f, t)), S = worth * DIV, t0 = Date.now(), o = { budgetDiv: 5000, capDiv: 5000, currentValueDiv: worth, hassleDiv: 0.5, n1: 140, n2: 1500, adaptive: true };
+  const res = E.planAll(st, targets, o), ms = Date.now() - t0, x = res.ranked.find(r => r.p.smart), set = res.ranked.filter(r => !r.p.smart && r.comb.expected != null);
+  if (!x) return { skip: true, name };
+  const want = E.wantSet(targets), rng = C.mulberry32(11), full = r => r.comb.expected + (1 / r.A0.p - 1) * 0.5 * DIV; let spent = 0, won = 0, moves = 0;
+  if (st.rarity === 'rare') {
+    for (let i = 0; i < 1500; i++) { let s = st; for (let k = 0; k < 20000; k++) { if (E.allSatisfied(s, targets)) { won++; break; } const a = x.p.smart.act(s); if (!a) { spent += S; break; } const q = E.applyOp(s, a.op, a.omens, rng, want, a.k); if (!q.ok) { why.push('a move the game refuses: ' + a.op + (a.omens.length ? ' + ' + a.omens.join(' + ') : '') + ' (' + q.why + ')'); break; } spent += E.opCost(a.op, a.omens); moves++; s = q.state; } if (why.length) break; }
+  }
+  const played = won ? spent / won : x.comb.expected, said = x.p.smart.v; if (Math.abs(played / said - 1) > 0.3) why.push('it expects ' + (said / DIV).toFixed(2) + ' div and spends ' + (played / DIV).toFixed(2));
+  const best = Math.min(...set.map(full)); if (full(x) > best * 1.15) why.push('a set route does it for ' + (best / DIV).toFixed(2) + ' div, bother counted, and it takes ' + (full(x) / DIV).toFixed(2));
+  if (ms > 12000) why.push('planning took ' + ms + ' ms'); bad += !!why.length;
+  console.log((why.length ? 'WRONG ' : 'ok    ') + name + (why.length ? ': ' + why.join('; ') : '') + (show || why.length ? '\n        ' + `${(x.comb.expected / DIV).toFixed(2)} div, ${(1 / x.A0.p).toFixed(1)} items, ${won ? Math.round(moves / won) : '?'} moves, ${x.p.smart.n} groups, ${ms} ms; set routes from ${(Math.min(...set.map(r => r.comb.expected)) / DIV).toFixed(2)} div with ${set.length ? (1 / set.sort((a, b) => a.comb.expected - b.comb.expected)[0].A0.p).toFixed(0) : '?'} items; now ${x.first && x.first.op}` : '')); return {};
+}
+for (const c of CASES) run(...c);
+const N = arg('--random'), rnd = C.mulberry32(arg('--seed') || 3), any = L => L[Math.floor(rnd() * L.length)]; let skip = 0;
+const slugs = Object.keys(E.G).filter(s => E.G[s].pools && E.G[s].pools.normal.length);
+for (let i = 0; i < N; i++) {
+  const slug = any(slugs), base = any([...E.G[slug].bases.keys()]), st = E.freshState(slug, base, 82); st.rarity = 'rare'; const n = 2 + Math.floor(rnd() * 5);
+  for (let k = 0; k < n; k++) { const L = E.eligiblePool(st, {}); if (!L.total) break; let r = rnd() * L.total, j = 0; while (j < L.mods.length - 1 && (r -= L.ws[j]) >= 0) j++; st.mods.push({ m: L.mods[j], fr: false, de: false }); }
+  const taken = new Set(), goal = [], room = { prefix: st.base.mp, suffix: st.base.ms }, add = m => { if (!room[m.side] || m.fams.some(f => taken.has(f))) return; m.fams.forEach(f => taken.add(f)); room[m.side]--; goal.push([m.fam, Math.max(m.tier, 2)]); };
+  if (st.mods.length) add(any(st.mods).m); for (let k = 0; k < 1 + Math.floor(rnd() * 3); k++) add(any(E.G[slug].pools.normal.filter(m => m.tier <= 2 && m.lvl <= 82)));
+  const t = goal.map(([f, q]) => E.resolveTarget(slug, f, q)); if (E.allSatisfied(st, t) || !goal.length) continue;
+  try { const r = run('random ' + i + ': ' + base + ', ' + goal.map(g => g.join(' T')).join(', '), slug, any([0.05, 0.5, 3]), st.mods.map(x => [x.m.fam, x.m.tier]), goal, 'rare', base); if (r.skip) skip++; } catch (e) { bad++; console.log('WRONG random ' + i + ' ' + base + ' ' + JSON.stringify(goal) + ': stopped, ' + e.stack.split('\n').slice(0, 3).join(' ')); }
+}
+if (N) console.log(skip + ' goals the adaptive plan does not take on');
+console.log(bad ? bad + ' goals are wrong' : 'every goal holds'); process.exit(bad ? 1 : 0);

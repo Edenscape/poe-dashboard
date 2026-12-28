@@ -88,7 +88,7 @@
         <div class="fgrid">
           <label class="f">Worth crafting from<input type="text" id="e-rate" autocomplete="off" placeholder="1 div profit"></label>
           <label class="f">Sell only from<input type="text" id="e-sellmin" autocomplete="off" placeholder="1c"></label>
-          <label class="f">Most Chaos Orbs per item<input type="number" id="e-chaos" min="0" max="10" step="1" placeholder="2"></label>
+          <label class="f">Most Chaos Orbs per item<input type="number" id="e-chaos" min="0" max="10" step="1" placeholder="auto"></label>
           <label class="f">Rank plans by
             <select id="e-rank">
               <option value="auto">Best fit (auto)</option>
@@ -106,7 +106,7 @@
           <label class="chk"><input type="checkbox" id="x-essence"><span>Essences and alloys</span></label>
           <label class="chk"><input type="checkbox" id="x-fracture"><span>Fracturing</span></label>
         </fieldset>
-        <p class="note"><b>Worth crafting from:</b> smallest average profit worth your time. <b>Sell only from:</b> below this, vendor it.</p>
+        <p class="note"><b>Worth crafting from:</b> smallest average profit worth your time. <b>Sell only from:</b> below this, vendor it. <b>Most Chaos Orbs:</b> left empty, a set route uses 2 at most, and the plan that adapts after every roll uses what it needs.</p>
         <div class="fgrid">
           <label class="f">Real price as it is<input type="text" id="e-cur" autocomplete="off" placeholder="estimated" inputmode="text"></label>
           <label class="f">Real price finished<input type="text" id="e-value" autocomplete="off" placeholder="estimated"></label>

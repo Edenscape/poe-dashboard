@@ -368,6 +368,7 @@ window.craftMount = function (ROOT, API) {
     const names = L => L.map(shortGoal), either = L => L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' or ' + L[L.length - 1], wantNow = names(TARGETS.filter(t => !t.anyGood && ENG.targetSatisfied(state, t)));
     const om = l => (l || []).map(n => omenLine(n, l)), junkEx = 'a mod you do not want';
     const ess = op => ({ slot: true, gets: forcedAll(op).length > 1 ? `Adds one of these at random: ${forcedTxt(op)}` : `Adds ${forcedTxt(op)}, guaranteed` });
+    if (p.smart && state.rarity === 'rare') return smartMoves(p, state, U, list, om, ess);
     k = 'open';
     if (state.rarity === 'normal' || state.rarity === 'magic') {
       const es = p.opener && p.opener.startsWith('ess:') ? p.opener.slice(4) : null;
@@ -462,8 +463,30 @@ window.craftMount = function (ROOT, API) {
     }
     return keep;
   }
+  /** The adaptive plan as moves: the one to use now, then the others it may ask for, with how often each comes up. */
+  function smartMoves(p, state, U, list, om, ess) {
+    const a = p.smart.act(state), L = ENG.smartUse(U), now = a && { op: a.op, omens: a.omens, k: a.k }, N = TARGETS.length, out = [];
+    const reveal = o => ({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: o.includes('Omen of Abyssal Echoes') ? om(['Omen of Abyssal Echoes']) : [], gets: `Take ${list || 'a wanted mod'} if it is one of the three offered. If not, skip low rolls of a mod you want: they block the good one.` });
+    for (const x of (now ? [now] : []).concat(L)) {
+      const op = ENG.OPS.get(x.op) || {}, kind = op.kind, bone = kind === 'desecration_bone', o = x.omens.filter(n => !bone || n !== 'Omen of Abyssal Echoes'), first = x === now, aim = first ? ` You want ${list}.` : '';
+      const m = { k: x.k || 'fill', use: x.op, omens: om(o).map(y => Object.assign(y, { alt: false, fx: OMEN_FX[y.n] || y.fx })), share: 1,
+        when: first ? '' : `${x.each >= 1.5 ? `About ${Math.round(x.each)} an item` : x.each >= 0.75 ? 'About one an item' : `On ${pctf(x.each, 0)} of items`}, mostly with ${x.had} of ${N} on` };
+      if (kind === 'exalt') m.gets = `${o.includes(PoE2Craft.DBL_OMEN) ? 'Adds two random mods.' : 'Adds a random mod.'}${aim}`;
+      else if (kind === 'chaos') m.gets = 'Swaps one random mod.' + aim;
+      else if (kind === 'annul') m.gets = o.includes('Omen of Light') ? 'Takes the desecrated mod off.' : 'Takes one random mod off, to make room or clear junk.';
+      else if (kind === 'fracture') m.gets = 'Locks one random mod for good.';
+      else if (bone) m.gets = 'Adds one hidden mod. One per item.';
+      else if (/^forge/.test(kind)) Object.assign(m, { on: 'on a mod you do not want', gets: 'Marks that mod. Then reforge it at the Reforging Bench: a random locked (fractured) mod takes its place. Once per item.' });
+      else if (kind === 'perfect_essence_or_alloy') Object.assign(m, ess(x.op), { gets: `Removes one random mod, then adds ${forcedTxt(x.op)}, guaranteed.` });
+      else continue;
+      const pr = [m.use].concat(m.omens.map(y => y.n)).map(n => ENG.price(n)); m.cost = pr.some(v => v == null) ? null : pr.reduce((u, v) => u + v, 0); out.push(m); if (bone && first) out.push(Object.assign(reveal(x.omens), { cost: x.omens.includes('Omen of Abyssal Echoes') ? ENG.price('Omen of Abyssal Echoes') : 0, share: 1, k: 'desec', now: true }));
+    }
+    if (out[0] && now) out[0].now = true;
+    return out;
+  }
   /** When to stop: said once, after the last step. */
   function planEnd(p, U) {
+    if (p.smart) return { n: TARGETS.length, done: TARGETS.map(shortGoal).join(', '), stop: 'Step by step says another item is cheaper than saving this one' };
     const fix = p.fix !== 'none' && (!U || ENG.useOf(U, 'fix'));
     return { n: TARGETS.length, done: TARGETS.map(shortGoal).join(', '), stop: p.fix === 'chaos' && fix ? `the ${CHAOS_CAP === 1 ? 'Chaos Orb is' : CHAOS_CAP + ' Chaos Orbs are'} used and a mod is still missing` : 'the item is full and a mod is still missing' };
   }
@@ -477,7 +500,7 @@ window.craftMount = function (ROOT, API) {
   function moveHtml(m, n, first, now) {
     const cost = m.free && !m.omens.length ? 'free' : m.cost == null ? 'no price' : moneyLike(m.cost, COST_REF);
     const pic = ico(m.unit || m.use, 'orb');
-    return `<li class="mv${now ? ' now' : ''}${pic ? ' pic' : ''}">${pic ? `<span class="mv-i">${pic}<span class="mv-n" aria-hidden="true">${n}</span></span>` : `<span class="mv-n" aria-hidden="true">${n}</span>`}<div class="mv-b">
+    return `<li class="mv${now ? ' now' : ''}${pic ? ' pic' : ''}">${pic ? `<span class="mv-i">${pic}${n ? `<span class="mv-n" aria-hidden="true">${n}</span>` : ''}</span>` : `<span class="mv-n" aria-hidden="true">${n || '•'}</span>`}<div class="mv-b">
       ${m.when ? `<p class="mv-when">${esc(m.when)}</p>` : ''}
       <p class="mv-use"><b>${esc(m.use)}</b>${m.on ? ' ' + esc(m.on) : ''}${m.slot ? ' <span class="pill acc" title="An item can hold one essence or alloy mod at a time">takes the essence slot</span>' : ''}</p>
       ${m.omens.map(o => `<p class="mv-om">${ico((PoE2Craft.CAT_USE.exec(o.n) || [])[2] || o.n, 'sm')}<span><b>${o.alt ? 'With' : PoE2Craft.CAT_USE.test(o.n) ? 'First use' : 'First turn on'} ${esc(o.n)}</b> ${esc(o.fx)}</span></p>`).join('')}
@@ -492,6 +515,12 @@ window.craftMount = function (ROOT, API) {
   function nowAt(M, first) { if (!first) return -1; const i = M.findIndex(m => m.use === first.op || (first.op === PoE2Craft.REVEAL_OP && /^Reveal/.test(m.use))); return i; }
   function movesHtml(r, first) {
     const M = planMoves(r.p, STATE, r.omens, r.used), e = planEnd(r.p, r.used), at = nowAt(M, first);
+    if (r.p.smart) {
+      const A = M.filter(m => m.now), B = M.filter(m => !m.now), li = (m, i) => moveHtml(m, i + 1, i === at ? first : null, i === 0);
+      return `<p class="note">There is no fixed order: the next orb depends on what each one lands. <b>Step by step</b> tells you which.</p><ol class="moves">${(A.length ? A : B).map(li).join('')}</ol>
+        ${A.length && B.length ? `<details class="alt"><summary>What it can ask for after that</summary><ol class="moves any">${B.map(m => moveHtml(m, 0)).join('')}</ol></details>` : ''}
+        <p class="mv-end good"><b>Done</b> when ${esc(doneTxt(r.p, M, e))}.</p><p class="mv-end bad"><b>Start again</b> with another item when ${esc(e.stop)}.</p>`;
+    }
     return `<ol class="moves">${M.map((m, i) => moveHtml(m, i + 1, i === at ? first : null, i === 0)).join('')}</ol>
       <p class="mv-end good"><b>Done</b> when ${esc(doneTxt(r.p, M, e))}.</p><p class="mv-end bad"><b>Stop</b> when ${esc(e.stop)}. ${mineOn() ? 'Use it as it is.' : 'Sell or vendor it.'}</p>`;
   }
@@ -524,6 +553,11 @@ window.craftMount = function (ROOT, API) {
     const cv = $('#e-chaos').value.trim(); const maxChaos = cv === '' || !isFinite(+cv) ? PoE2Craft.DEFAULT_MAX_CHAOS : Math.max(0, Math.min(10, Math.floor(+cv)));
     CHAOS_CAP = maxChaos;
     return { budgetDiv: budget, capDiv: budget, currentValueDiv: nowDiv(), known: knownPrices(), salvageDiv: 0, value: worthFn(), valueDiv: divIn('#e-value'), rankBy: $('#e-rank').value === 'auto' ? null : $('#e-rank').value, exclude: readEx(), maxChaos, hassleDiv: minProfitDiv() };
+  }
+  /** Exact mods also get the plan that adapts after every roll. A Chaos limit the player typed is kept to: it then goes without Chaos. While following it,
+      starting over means an item like the one the craft began with. Following another plan leaves it out: it would only slow each step. */
+  function smartOpts(o) {
+    if (TRK && TRK.name !== ENG.SMART) return; o.adaptive = $('#e-chaos').value.trim() === '' ? true : 'nochaos'; if (TRK && TRK.from) o.smartFrom = TRK.from;
   }
   function setProgress(f) { $('#prog').style.width = Math.round(f * 100) + '%'; planLoad(f > 0 && f < 1 ? f : null, 'Loading plans'); }
   /** The bar where the plans appear. The comparison before a new item's first plan fills the first half, the plan the second. f = null: done. */
@@ -590,7 +624,8 @@ window.craftMount = function (ROOT, API) {
     const t0 = performance.now();
     try {
       const st = STATE, on = st.rarity !== 'rare' && S.goal !== 'exact' && GOOD_FOR, go = f => { if (my === runId) setProgress(Math.max(0.02, f)); }; if (on) o.onPartial = null;
-      let res = on ? await thenAny(st, o, go) : null; if (planGone(my)) return; if (!res) res = await ENG.planAsync(st, TARGETS, o, go);
+      let res = on ? await thenAny(st, o, go) : null; if (planGone(my)) return;
+      if (!res) { smartOpts(o); res = await ENG.planAsync(st, TARGETS, o, go); }
       if (planGone(my)) return; if (res.ranked[0] && res.ranked[0].targets) TARGETS = res.ranked[0].targets;
       lastResult = res; renderResults(res, o); setProgress(1);
       $('#plan-note').textContent = `${res.evaluated} routes tried in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
@@ -1267,6 +1302,7 @@ window.craftMount = function (ROOT, API) {
     }
     if (TRK) {   // following a plan: this copy was recorded as its step
       if (call === 'done') return out('Done', 'good', null, `It has what you were after. ${worth} Sell it, or press Stop in the app to plan another mod.`);
+      if (lastResult && lastResult.startOver) return out('Start again with another item', 'bad', null, plain(overTxt()));
       const r = trkRoute(), c = r && trkCall(r), m = r && nextMove(r);
       if (!r || !m || c.cls === 'bad') return out(c ? c.h : 'Stop here', 'bad', null, c ? plain(c.p) : 'No next move from here.');
       return out('Craft, step ' + (TRK.log.length + 1), 'good', m, m.text);
@@ -1311,7 +1347,7 @@ window.craftMount = function (ROOT, API) {
     const ask = notePrice(text), first = (/^Rarity:.*\r?\n(.+)/m.exec(text) || [])[1] || 'Item';
     if (ask > 0) { const r = await logPrice(text, ask, 'listing', true); return r.title ? r : { title: r.err ? first : 'Price noted: ' + r.name, text: r.err || r.msg, kind: '' }; }
     if (!ENG.detectSlug(text) && !/^Rarity:\s*Unique/mi.test(text)) return null;   // currency, maps, gems: nothing to say
-    if (TRK && STATE && trkSame(text)) return trackItem(text);
+    if (TRK && STATE && (trkSame(text) || trkNext(text))) return trackItem(text);
     try { const s = ENG.detectSlug(text); if (s && !ENG.G[s].loaded) await ensureGroup(s); if (s) moveDone(text); } catch (e) { console.error(e); }
     // a rare you crafted on and copied again is the same drop, not another one
     const key = t => (/^Rarity:\s*Rare/mi.test(t) ? (/^Rarity:.*\r?\n(.+\r?\n.+)/m.exec(t) || [])[1] + (/^Item Level:.*/m.exec(t) || [''])[0] : t);
@@ -1358,7 +1394,7 @@ window.craftMount = function (ROOT, API) {
     const lines = [`Route #${i + 1}: ${r.title || r.name}`];
     const a = r.A0, c = r.comb;
     lines.push(`Success on this item ${pctf(a.p)} · spend per attempt ${money(a.meanCost)} · per finished item ${c.expected == null ? 'n/a' : money(c.expected)}${r.evNet != null ? ' · profit vs selling now ' + (r.evNet >= 0 ? '+' : '-') + money(Math.abs(r.evNet)) : ''}`);
-    const M = planMoves(r.p, STATE, r.omens, r.used); M.forEach((m, k) => lines.push(`${k + 1}. ${m.when ? m.when + ': ' : ''}${m.free ? '' : 'Use '}${m.use}${m.on ? ' ' + m.on : ''}${m.omens.length ? ' (' + m.omens.map(o => (o.alt ? 'with ' : 'first turn on ') + o.n).join('; ') + ')' : ''}. ${m.gets}${m.good ? ' ' + m.good.mods.map(modLine).join('; ') + '.' : ''}${m.after ? ' ' + m.after : ''}${m.tip ? ' Worth adding: ' + m.tip.n + '. ' + m.tip.t : ''}${m.then ? ' ' + m.then : ''}`));
+    const M = planMoves(r.p, STATE, r.omens, r.used); if (r.p.smart) lines.push('No fixed order after step 1: the next orb depends on what each one lands.'); M.forEach((m, k) => lines.push(`${k + 1}. ${m.when ? m.when + ': ' : ''}${m.free ? '' : 'Use '}${m.use}${m.on ? ' ' + m.on : ''}${m.omens.length ? ' (' + m.omens.map(o => (o.alt ? 'with ' : 'first turn on ') + o.n).join('; ') + ')' : ''}. ${m.gets}${m.good ? ' ' + m.good.mods.map(modLine).join('; ') + '.' : ''}${m.after ? ' ' + m.after : ''}${m.tip ? ' Worth adding: ' + m.tip.n + '. ' + m.tip.t : ''}${m.then ? ' ' + m.then : ''}`));
     const e = planEnd(r.p, r.used); lines.push(`Done when ${doneTxt(r.p, M, e)}. Stop when ${e.stop}.`);
     lines.push(`(PoE2 crafting advisor, prices ${BUNDLE.prices.fetchedAt.slice(0, 10)}; chances are simulation estimates)`);
     return lines.join('\n');
@@ -1462,7 +1498,9 @@ window.craftMount = function (ROOT, API) {
       vh = `<div class="verdict"><h2>${top.A0.p >= 0.6 ? 'The cheapest fair way to improve it' : 'No sure way to improve it'}</h2><div><b class="num">${pctf(top.A0.p)}</b> chance of one more good mod, for about <b class="num">${money(top.A0.meanCost)}</b>. What it sells for is left out, as you will use it.${top.A0.p >= 0.6 ? '' : ' A miss can leave it worse, so keep it as it is unless you have a spare.'}</div></div>`;
     } else if (est) {
       // on estimates: a clear yes only when it still pays with every price half as high, and the plans are listed whatever the answer
-      const EV = stay(slotsFirst(R0.filter(r => r.evNet != null).sort((a, b) => b.evNet - a.evNet))), top = EV.find(r => r.A0.p >= LONG_SHOT && r.evNet > 0) || EV[0], long = top.A0.p < LONG_SHOT, bar = Math.max(sellMinDiv(), divIn('#e-rate') || 0) * div, firm = firmly(top, Sx), weak = weakStart(), W0 = nowDiv();
+      const EV = stay(slotsFirst(R0.filter(r => r.evNet != null).sort((a, b) => b.evNet - a.evNet))), smart = R0.find(r => r.p.smart), allIn = r => (r.comb.expected == null ? Infinity : r.comb.expected + (1 / r.A0.p - 1) * smart.p.smart.bother), cheapS = smart && smart.comb.expected != null && !R0.some(x => allIn(x) < allIn(smart)) ? smart : null;
+      // nothing pays: then the cheapest way to the mods you picked leads, finding every new item counted, not the one that loses least by hardly ever landing
+      const top = EV.find(r => r.A0.p >= LONG_SHOT && r.evNet > 0) || cheapS || EV[0], long = top.A0.p < LONG_SHOT, bar = Math.max(sellMinDiv(), divIn('#e-rate') || 0) * div, firm = firmly(top, Sx), weak = weakStart(), W0 = nowDiv();
       // the item's mods and base come first, then the odds; the estimate only has to agree. A dear try that fails at half the price is no gamble worth naming
       const word = gambleWord(top.A0.meanCost + Math.max(0, (Sx || 0) - top.A0.left), top.A0.p), pays = !lowRolls() && top.evNet >= bar && lowClears(top.win) && (word !== 'Gamble' || top.evLo > 0), sure = pays && !long && firm && !weak && top.A0.p >= FAIR_P;
       PLAN_WORD = word; PLAN_WHY = weak || (top.A0.p < FAIR_P ? 'The odds are thin.' : 'The profit is too small to be sure of.');
@@ -1500,6 +1538,7 @@ window.craftMount = function (ROOT, API) {
       for (const r of R) (show.length < 3 && !show.some(x => x.A0.p >= r.A0.p - 0.005 && price(x) <= price(r) * 1.02) ? show : later).push(r);
       R.length = 0; R.push(...show, ...later); FIRST = show.length;
     }
+    { const i = R.findIndex(r => r.p.smart); if (i >= FIRST) R.splice(Math.min(1, FIRST), 0, R.splice(i, 1)[0]); }   // always in sight: it is the only one that changes with the rolls
     FIRST = Math.min(FIRST, R.length); R.splice(FIRST, 0, ...U); FIRST += U.length;
     const goalLine = (() => { if (anyGoal()) return `<p class="note goal-line"><b>Goal:</b> one more good mod, prefix or suffix. The steps list the mods that count.</p>`; if (!STATE || !TARGETS.length) return ''; const miss = ENG.missingTargets(STATE, TARGETS); return miss.length ? `<p class="note goal-line"><b>To add:</b> ${miss.map(t => esc(goalName(t))).join(', ')}</p>` : ''; })();
     // Omen and Forgemark routes are always tried; say where the best of each landed, or why none could be planned.
@@ -1520,7 +1559,7 @@ window.craftMount = function (ROOT, API) {
       if (out.length) altLine = `<details class="alt"><summary>Omen and Forgemark routes</summary><p class="note alt-line">${out.join('<br>')}</p></details>`;
     })();
     const junk = !res.partial && STATE.rarity !== 'rare' && /^(sell|vendor|nocraft)$/.test(PLAN_VERDICT) && (blank(STATE, baseNow()) !== '' || strict());   // a rare's title is set in renderReroll
-    const why = r => { if (r.noPrice) return 'Or, if you can find one'; const t = R[0], cheap = r.comb.expected != null && (t.comb.expected == null || r.comb.expected < 0.9 * t.comb.expected), sure = r.A0.p > t.A0.p * 1.05; return cheap && !sure ? 'Or, cheaper' : sure && !cheap ? 'Or, better odds' : 'Or'; };
+    const why = r => { if (r.noPrice) return 'Or, if you can find one'; if (r.p.smart) return 'Or, adapt after every roll'; const t = R[0], cheap = r.comb.expected != null && (t.comb.expected == null || r.comb.expected < 0.9 * t.comb.expected), sure = r.A0.p > t.A0.p * 1.05; return cheap && !sure ? 'Or, cheaper' : sure && !cheap ? 'Or, better odds' : 'Or'; };
     if (goalLine) h += goalLine;
     if (STATE && TARGETS.length) h += nearEssence();
     h += slotNote();
@@ -1538,7 +1577,7 @@ window.craftMount = function (ROOT, API) {
       const line = (k, v) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`;
       h += `<article class="plan${i === 0 ? ' top1' : ''}">
         <h3 class="plan-t">${i === 0 ? r.noPrice ? 'Possible, but not priced' : junk ? 'If you try it anyway' : 'Do this' : i >= FIRST ? 'Route ' + (i + 1) : why(r)}</h3>
-        <div class="facts">${fact(pctf(a.p), 'success')}${fact(r.noPrice ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${r.noPrice ? noPriceTag(r.noPrice) : ''}${ev != null && !r.noPrice && !mineOn() ? (est ? (w => fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}${c.withinBudget < 0.5 ? '<span class="pill warn">likely over budget</span>' : ''}</div>
+        <div class="facts">${fact(pctf(a.p), 'success')}${fact(r.noPrice ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${1 / a.p >= (r.p.smart ? 1.5 : 10) ? fact('about ' + Math.round(1 / a.p), 'items like it') : ''}${r.noPrice ? noPriceTag(r.noPrice) : ''}${ev != null && !r.noPrice && !mineOn() ? (est ? (w => fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}${c.withinBudget < 0.5 ? '<span class="pill warn">likely over budget</span>' : ''}</div>
         ${i === 0 ? '<div>' : `<ol class="route" aria-label="Option ${i + 1} in short">${chips}</ol><details><summary>Steps</summary>`}
           ${r.noPrice ? `<p class="note">The costs here leave out ${r.noPrice.map(esc).join(' and ')}. Type a price under Currency prices to rank this plan with the others.</p>` : ''}${movesHtml(r, first)}${i === 0 && !res.partial ? afterHtml(a.wins) : ''}
           <div class="row"><button class="btn small${i === 0 ? ' primary' : ''} trk-start" data-i="${i}" type="button">Step by step</button><button class="btn small quiet copy-plan" data-i="${i}" type="button">Copy</button></div>
@@ -1772,8 +1811,11 @@ window.craftMount = function (ROOT, API) {
     if (!lastResult || !lastResult.ranked || !lastResult.ranked.length) return null;
     return lastResult.ranked.find(r => (r.title || r.name) === TRK.name) || (lastShown && lastShown[0]) || lastResult.ranked[0];
   }
+  /** The adaptive plan has given up on this item. */
+  const overTxt = () => `Saving this one would cost more than a new one like it was. Finishing takes about ${money(lastResult.startOver.again)} from there. Sell or vendor this one.`;
   function trkCall(r) {
     const R = r && r.comb ? r.comb.expected : null, div = DIV();
+    if (r && r.p.smart) { const left = TRK && TRK.from && STATE.rarity === 'rare' ? r.p.smart.left(STATE) : R; return { cls: '', h: 'About ' + money(left) + ' more to finish', p: 'New items included, if this one goes wrong.' + (r.evNet != null && !(r.evNet > 0) && !mineOn() ? ' By estimate that is more than you would get back by selling it.' : '') }; }
     if (R == null) return { cls: 'bad', h: 'Stop here', p: 'No route finishes from here inside your budget.' };
     const W = nowDiv(), has = TRK.log.length && W > 0 ? knownPrices().filter(k => k.ex >= W * div - 1e-6 && ENG.allSatisfied(STATE, k.targets))[0] : null;
     const nowTxt = has ? ` As it is now it should sell for about <b class="num">${money(W * div)}</b>, going by your price for ${has.t.map(t => esc(goalName(t).replace(/ \(T.*$/, ''))).join(' + ')}.` : '';
@@ -1798,6 +1840,7 @@ window.craftMount = function (ROOT, API) {
     const log = TRK.log.length ? '<ol class="trk-log">' + TRK.log.map(x => `<li>${esc(x.op)}${x.omens.length ? ' + ' + esc(x.omens.join(' + ')) : ''} · ${x.cost == null ? 'unpriced' : money(x.cost)} · ${esc(x.what)}</li>`).join('') + '</ol>' : '';
     if (TARGETS.length && ENG.allSatisfied(STATE, TARGETS)) { box.innerHTML = `<div class="trk-call good"><h3>Done: ${TARGETS.some(t => t.anyGood) ? 'the good mod landed' : 'every target is on the item'}</h3><p>${TRK.log.length} step${TRK.log.length === 1 ? '' : 's'}, about <b class="num">${money(TRK.spent)}</b> spent.</p>${roomOn(STATE) ? afterHtml([STATE], true) + nextBtn : ''}</div>${log}`; return; }
     if (TRK.busy) { box.innerHTML = '<p class="note" role="status">Planning again from the new item…</p>' + log; return; }
+    if (lastResult && lastResult.startOver) { box.innerHTML = `<div class="trk-call bad"><h3>Start again with another item</h3><p>${overTxt()}</p></div><div class="trk-form trk-pastebox"><b>Have the next one? Paste it here to carry on</b><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="The next item" placeholder="Paste the item"></textarea><div class="row"><button class="btn small" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + log; return; }
     const r = trkRoute(); if (!r || !r.first) { box.innerHTML = '<p class="note">Press Plan crafts to get a next move.</p>' + log; return; }
     let nx = null; try { nx = ENG.nextStepDetail(STATE, r.first, TARGETS); } catch (e) { nx = null; }
     if (!nx) { box.innerHTML = '<p class="note">No next move from here.</p>' + log; return; }
@@ -1837,7 +1880,7 @@ window.craftMount = function (ROOT, API) {
     if (form && !ENG.isEssence(nx.op)) form = `<details class="trk-hand"><summary>Or record it by hand</summary>${form}</details>`;
     form = `<div class="trk-form trk-pastebox"><b>Done the step? Paste the item here</b><p class="note">In the game, hover the item and press Ctrl+Alt+C, then paste it here (Ctrl+V). It is recorded straight away and the next steps update.</p><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step" placeholder="Paste the item"></textarea><div class="row"><button class="btn small" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + form;
     const M = planMoves(r.p, STATE, r.omens, r.used), mi = nowAt(M, nx), mv = Object.assign({ gets: '' }, mi >= 0 ? M[mi] : { use: nx.op, free: nx.op === PoE2Craft.REVEAL_OP }, nx.omens.includes(PoE2Craft.DBL_OMEN) ? { tip: null } : {}, { omens: nx.omens.map(n => omenLine(n)), cost: nx.cost, share: 1, when: '' });
-    const after = mi >= 0 ? M[mi + 1] : null;
+    const after = mi >= 0 && !r.p.smart ? M[mi + 1] : null;
     COST_REF = costRef(r); box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${after ? `<p class="note">After that: ${after.when ? esc(after.when.charAt(0).toLowerCase() + after.when.slice(1)) + ', ' : ''}<b>${esc(after.use)}</b>${after.on ? ' ' + esc(after.on) : ''}.</p>` : ''}
       ${goalHtml(nx, !!mv.good)}
       <div class="trk-call ${call.cls}"><h3>${call.h}</h3><p>${call.p}${TRK.spent ? ` You have spent ${money(TRK.spent)} so far; that is gone either way, so it does not count in this call.` : ''}</p></div>${form}${log}`;
@@ -1882,13 +1925,19 @@ window.craftMount = function (ROOT, API) {
   /** Nothing has been used on it since: the same lines, whichever way it was copied. */
   function trkUnchanged(text) {
     const n = t => t.split(/\r?\n/).filter(l => !/^\s*(\{|-+\s*$|$)/.test(l)).map(l => l.replace(/\([\d.]+-[\d.]+\)|\s*\(crafted\)/g, '').trim()).join('\n');
-    return n(text) === n($('#item-text').value);
+    const cur = $('#item-text').value, locked = t => ENG.parseItem(t).mods.filter(x => x.fr).map(x => x.m && x.m.id).join();   // a Fracturing Orb changes no line, only the mark on one
+    return n(text) === n(cur) && locked(text) === locked(cur);
+  }
+  /** The adaptive plan gave up on the last item: another one of its kind carries the same craft on, and its price goes on the bill. */
+  function trkNext(text) {
+    if (!TRK || !TRK.from || !lastResult || !lastResult.startOver) return false; const b = ENG.parseItem(text); if (!b.slug || !INFO || b.slug !== INFO.slug || b.corrupted || b.rarity === 'unique' || trkSame(text)) return false;
+    TRK.next = { op: 'New item', omens: [], cost: TRK.from.redo }; return true;
   }
   function trkPasted() {
     const ta = $('#trk-paste'), msg = $('#trk-pmsg'), t = ((ta && ta.value) || '').trim();
     if (!t) return;
     if (!/Rarity\s*:|Item Class\s*:/i.test(t)) { if (msg) msg.textContent = 'That does not look like an item: hover it in the game and press Ctrl+Alt+C.'; return; }
-    if (STATE && !trkSame(t)) { if (msg) msg.textContent = 'That is a different item. Paste the one you are crafting, or press Stop to leave this plan.'; return; }
+    if (STATE && !trkSame(t) && !trkNext(t)) { if (msg) msg.textContent = 'That is a different item. Paste the one you are crafting, or press Stop to leave this plan.'; return; }
     if (STATE && trkUnchanged(t)) { if (msg) msg.textContent = 'Nothing has changed on it yet. Use the step above on it, then copy it again.'; return; }
     trkCommit(tagUsed(t) + '\n', 'pasted the item');
   }
@@ -1905,7 +1954,7 @@ window.craftMount = function (ROOT, API) {
     await refreshAll(false);
     if (!TRK) return;   // stopped or cleared while it was reading
     TRK.busy = false; if (TRK.targets && STATE) TARGETS = TRK.targets;   // the goal this craft started with, not one worked out again from the new item
-    if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { S.hits = [{ p: said, h: landed.length ? 1 : 0, at: Date.now() }].concat(S.hits || []).slice(0, 400); persist(); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : ' — miss'; }
+    if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { S.hits = [{ p: said, h: landed.length ? 1 : 0, at: Date.now() }].concat(S.hits || []).slice(0, 400); persist(); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += last.op === 'New item' ? '' : last.op === 'Fracturing Orb' ? (x => (x ? `: locked ${rangeTxt(x.m.txt)}` : ''))(STATE.mods.find(y => y.fr)) : landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : ' — miss'; }
     if (STATE && TARGETS.length && !ENG.allSatisfied(STATE, TARGETS)) await runPlan();
     renderTrack(); renderTriage();   // also when planning stopped early, or the card would stay on "Planning again"
   }
@@ -2300,7 +2349,7 @@ window.craftMount = function (ROOT, API) {
     $('#results').addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.trk-start'); if (!b) return;
       const r = lastShown[+b.dataset.i]; if (!r) return;
-      TRK = { name: r.title || r.name, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || TARGETS.slice() };
+      TRK = { name: r.title || r.name, from: r.p.smart ? { state: STATE, redo: nowDiv() * DIV(), bother: r.p.smart.bother, open: r.p.opener ? r.p.opener + '|' + (r.p.to || 0) : null } : null, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || TARGETS.slice() };
       if (r.targets) TARGETS = r.targets;
       renderTrack(); renderTriage(); try { $('#p-track').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* ignore */ }
     });
@@ -2425,7 +2474,7 @@ window.craftMount = function (ROOT, API) {
     $('#btn-addt').onclick = () => {
       if (!STATE) return;
       S.autoTargets = false; S.goal = 'exact'; S.targetsSlug = STATE.slug;
-      const pick = addModPick();
+      const pick = addModPick() || addModPick(false, true);   // no slot free: a mod can still take the place of one you do not want
       if (!pick) { $('#plan-note').textContent = 'Nothing else worth having fits on this item.'; return; }
       S.targets.push({ fam: pick.f.fam, maxTier: pick.tier }); parseCurrent(); renderTargets(); renderExplore(); renderComps(); persist();
       const tt = pick.f.tiers.find(t => t.tier === pick.tier) || pick.f.tiers[0];
@@ -2433,7 +2482,7 @@ window.craftMount = function (ROOT, API) {
     };
     /** The next target worth adding: the most wanted mod on this kind of item (DEMAND) that the item still has room for; failing
         that, the most useful of the rest, never junk because it is common. strict: only wanted mods. */
-    function addModPick(strict) {
+    function addModPick(strict, swap) {
       const every = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base), taken = new Set(); // one mod of a group per item
       for (const x of STATE.mods) if (x.m) for (const g of x.m.fams) taken.add(g);
       for (const t of S.targets) { const f = every.find(y => y.fam === t.fam); if (f) for (const g of f.groups) taken.add(g); }
@@ -2442,7 +2491,7 @@ window.craftMount = function (ROOT, API) {
       // every plan takes a normal or magic item to rare first (Alchemy or Regal), so the room is the rare's
       const cap = { prefix: b.mp, suffix: b.ms };
       const used = { prefix: 0, suffix: 0 };
-      STATE.mods.forEach(x => { if (x.m) used[x.m.side] = (used[x.m.side] || 0) + 1; });
+      STATE.mods.forEach(x => { if (x.m && !(swap && !x.fr && !TARGETS.some(t => t.ids.has(x.m.id)))) used[x.m.side] = (used[x.m.side] || 0) + 1; });
       S.targets.forEach(t => { const f = ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === t.fam); if (f && !STATE.mods.some(x => x.m && x.m.fam === t.fam)) used[f.side] = (used[f.side] || 0) + 1; });
       const room = f => (used[f.side] || 0) < (cap[f.side] != null ? cap[f.side] : 3);
       const open = fams.filter(room);

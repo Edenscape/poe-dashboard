@@ -1274,6 +1274,7 @@
     function strategyParts(p, np, U) {
       const parts = []; const oneOf = a => a.join(' or ');
       const add = (k, op, omens, note) => parts.push({ k, op, omens: omens || [], note: note || '' });
+      if (p.smart) return smartUse(U).sort((a, b) => b.each - a.each).slice(0, 4).map(x => ({ k: x.k, op: x.op, omens: [], note: '', share: 1 }));
       const om = (l, any) => (l && l.length ? [oneOf(l)] : np && U ? [] : [any]);
       if (p.desec && p.desec.reveal) add('desec', REVEAL_OP, p.desec.echoes ? [OM.echoes] : []);
       else if (p.desec) {
@@ -1307,6 +1308,7 @@
       return L.length ? L : parts;
     }
     function strategyName(p, np, U) {
+      if (p.smart) return SMART;
       return strategyParts(p, np, U).map(x => x.op + (x.omens.length ? ' + ' + x.omens.join(' + ') : '') + (x.note ? ' (' + x.note + ')' : '')).join(' → ');
     }
     /** Does a route avoid everything the user left out (ex)? A reveal cannot be skipped. */
@@ -1389,6 +1391,7 @@
         }
         return { op: TIER_NAMES.regal[p.to], omens: [] };
       }
+      if (p.smart) return p.smart.act(state);
       // ---- rare ----
       const open = openOn(state);
       // fracture lock
@@ -1485,6 +1488,166 @@
       return null;
     }
 
+    // ---------- the adaptive plan: the best move after every roll ----------
+    // The other routes fix their orbs up front. This one works out, for every kind of item the craft can turn into, which move finishes it
+    // for the least, starting over with another item included. Items are grouped by what matters: per target free, hit, or shut out by a low
+    // roll of its own kind; how many other mods sit on each side; which one is fractured, desecrated or crafted. The odds between groups
+    // are close, not exact (which junk it is hardly matters), so what the page shows always comes from playing the plan with the real rules.
+    const SMART = 'Adapt after every roll', SMART_MAX = 60000, SMART_STEPS = 20000, CLICK = 1;   // CLICK: an Exalted Orb's worth for every move, so a long way round has to earn it
+    /** Generator. Returns {act(state) => move or null (start over), n, v, left(state)} or null when the goal does not suit it. roots: what the craft starts from,
+        redo: what another one of those costs, also: an item halfway through it. v and left: what finishing should cost from there, new items included,
+        in real prices only: redo also counts the bother of another item, paid is that without it. */
+    function* solveSmart(roots, targets, opts, redo, also, paid) {
+      const s0 = roots[0], slug = s0.slug, K = targets.length, ex = (opts && opts.exclude) || {}, mp = s0.base.mp, ms = s0.base.ms;
+      if (!K || K > 6 || targets.some(t => t.anyGood || t.both || !t.ids.size) || roots.some(s => s.mods.some(isUnrevealed))) return null;
+      { const seen = new Set(); for (const t of targets) for (const id of t.ids) { if (seen.has(id)) return null; seen.add(id); } }
+      const isP = targets.map(t => t.side === PREFIX); if (isP.filter(Boolean).length > mp || isP.filter(x => !x).length > ms) return null;
+      // a target of one mod group is shut out by a low roll of it; "any elemental resistance" is not
+      const rowsOf = t => POOLS.flatMap(p => G[slug].pools[p]).filter(m => t.ids.has(m.id)), famsOf = targets.map(t => { const L = rowsOf(t); return new Set(L.length ? L[0].fams.filter(f => L.every(m => m.fams.includes(f))) : []); });
+      const lvlOf = targets.map(t => Math.min(...rowsOf(t).map(m => m.lvl)));
+      const classOf = m => { for (let i = 0; i < K; i++) if (targets[i].ids.has(m.id)) return i; for (let i = 0; i < K; i++) if (m.fams.some(f => famsOf[i].has(f))) return K + i; return -1; };
+      const JP = K + 1, JS = K + 2, W3 = []; for (let i = 0; i < K; i++) W3.push(3 ** i); const C = K + 3;
+      const keyOf = s => { let k = 0; for (let i = 0; i < K; i++) k += s.t[i] * W3[i]; return ((((k * 7 + s.p) * 7 + s.s) * C + s.fr) * C + s.de) * C + s.cr; };
+      const copy = s => ({ t: s.t.slice(), p: s.p, s: s.s, fr: s.fr, de: s.de, cr: s.cr });
+      const used = (s, pre) => { let n = pre ? s.p : s.s; for (let i = 0; i < K; i++) if (s.t[i] && isP[i] === pre) n++; return n; };
+      /** The group a real item belongs to. */
+      const groupOf = st => {
+        const s = { t: new Array(K).fill(0), p: 0, s: 0, fr: 0, de: 0, cr: 0 };
+        for (const x of st.mods) {
+          const c = classOf(x.m), i = c < 0 ? -1 : c % K; let code;
+          if (i >= 0 && !s.t[i] && x.m.isP === isP[i]) { s.t[i] = c < K ? 1 : 2; code = i + 1; } else if (x.m.isP) { s.p++; code = JP; } else { s.s++; code = JS; }
+          if (x.fr) s.fr = code; if (x.de) s.de = code; if (x.cr) s.cr = code;
+        }
+        return s;
+      };
+      // ---- what a draw can land, per pool, floor and side ----
+      const blank = { slug, base: s0.base, ilvl: s0.ilvl, rarity: 'rare', mods: [] }, stats = new Map();
+      const statOf = (source, floor, boss, pre) => {
+        const key = [source, floor, boss || '', pre].join('|'); let r = stats.get(key); if (r) return r;
+        const L = eligiblePool(blank, { source, floor, boss, side: pre ? PREFIX : SUFFIX }), hit = new Float64Array(K), low = new Float64Array(K), fam = new Map(); let rest = 0;
+        L.mods.forEach((m, j) => { const c = classOf(m), w = L.ws[j]; if (c < 0) { rest += w; fam.set(m.fam, (fam.get(m.fam) || 0) + w); } else if (c < K) hit[c] += w; else low[c - K] += w; });
+        let sq = 0; for (const w of fam.values()) sq += w * w; stats.set(key, r = { hit, low, rest, step: rest ? sq / rest : 0 }); return r;   // step: the weight one landed junk group takes out of the pool
+      };
+      /** Where one draw goes: [[group, chance]]. three: how many are offered to pick from (a reveal), 1 for an orb. */
+      const draw = (s, source, floor, boss, side, three, mark) => {
+        const out = [], ways = []; let total = 0, want = 0;
+        for (const pre of [true, false]) {
+          if (side && (side === PREFIX) !== pre) continue; if (used(s, pre) >= (pre ? mp : ms)) continue;
+          const q = statOf(source, floor, boss, pre), n = pre ? s.p : s.s;
+          for (let i = 0; i < K; i++) if (!s.t[i]) { if (q.hit[i]) { ways.push([i, 1, pre, q.hit[i]]); want += q.hit[i]; total += q.hit[i]; } if (q.low[i]) { ways.push([i, 2, pre, q.low[i]]); total += q.low[i]; } }
+          const r = Math.max(q.rest * 0.05, q.rest - n * q.step); if (q.rest) { ways.push([-1, 0, pre, r]); total += r; }
+        }
+        if (!total) return null;
+        const junk = ways.reduce((a, w) => a + (w[0] < 0 ? w[3] : 0), 0), pw = three > 1 ? 1 - (1 - want / total) ** three : 0;
+        for (const [i, v, pre, w] of ways) {
+          let p = w / total; if (three > 1) p = v === 1 ? pw * w / want : junk ? (i < 0 ? (1 - pw) * w / junk : 0) : (1 - pw) * w / (total - want); if (!p) continue;
+          const n = copy(s); let code; if (i >= 0) { n.t[i] = v; code = i + 1; } else if (pre) { n.p++; code = JP; } else { n.s++; code = JS; } if (mark) n[mark] = code; out.push([n, p]);
+        }
+        return out;
+      };
+      /** Every mod that can come off: [[group after, 1 each, code, wanted, low roll of]]. */
+      const offs = (s, side) => {
+        const out = [], off = (code, n, good) => { if (s.fr === code && code <= K) return; const c = copy(s); for (const f of ['de', 'cr']) if (code <= K && c[f] === code) c[f] = 0; if (code <= K) c.t[code - 1] = 0; out.push([c, n, code, good]); };
+        for (let i = 0; i < K; i++) if (s.t[i] && (!side || (side === PREFIX) === isP[i])) off(i + 1, 1, s.t[i] === 1);
+        for (const [code, f, sd] of [[JP, 'p', PREFIX], [JS, 's', SUFFIX]]) {
+          if (side && side !== sd) continue; let n = s[f] - (s.fr === code ? 1 : 0); if (n <= 0) continue;
+          for (const mark of ['de', 'cr']) if (s[mark] === code && s.fr !== code) { const c = copy(s); c[f]--; c[mark] = 0; out.push([c, 1, code, false, mark]); n--; }
+          if (n > 0) { const c = copy(s); c[f]--; out.push([c, n, code, false]); }
+        }
+        return out;
+      };
+      const mix = L => { const m = new Map(); for (const [s, p] of L) { const k = keyOf(s), o = m.get(k); if (o) o[1] += p; else m.set(k, [s, p]); } return [...m.values()]; };
+      const then = (L, f) => { let sum = 0; for (const x of L) sum += x[1]; const out = []; for (const x of L) { const D = f(x[0]); if (!D) return null; for (const d of D) out.push([d[0], d[1] * x[1] / sum]); } return out; };
+      // ---- the moves there are ----
+      const sides = [null, PREFIX, SUFFIX], priced = (op, om) => opCost(op, om), omOk = !ex.omens;
+      const wantLvl = Math.min(...lvlOf), junkLow = (() => { const L = eligiblePool(blank, { floor: 35 }); let a = 0; L.mods.forEach((m, j) => { if (m.lvl < wantLvl) a += L.ws[j]; }); return L.total ? a / L.total : 0; })();
+      const alloys = ex.essence ? [] : DATA.operators.filter(o => o.kind === 'perfect_essence_or_alloy' && o.name !== 'Essence of the Breach' && o.forced && o.forced[slug] && P(o.name) != null).map(o => { const F = forcedOptions(slug, o); return F.length === 1 ? { op: o.name, i: targets.findIndex(t => t.ids.has(F[0].id)) } : { i: -1 }; }).filter(x => x.i >= 0);
+      const bones = ex.desec ? [] : bonesFor(slug).filter(b => !(b.maxIlvl != null && s0.ilvl > b.maxIlvl) && P(b.name) != null), lichs = omOk && bones.length && s0.ilvl >= 65 ? bossesFor(slug, targets).filter(b => bossOmenOk(b, slug) && P(BOSS_OMEN[b]) != null) : [], cheapBone = bones.slice().sort((a, b) => P(a.name) - P(b.name))[0];
+      const forges = ex.forge ? [] : forgeOpsFor(slug).filter(o => P(o.name) != null && !(o.maxIlvl != null && s0.ilvl > o.maxIlvl));
+      const movesOf = s => {
+        const L = [], open = { prefix: mp - used(s, true), suffix: ms - used(s, false) }, room = open.prefix + open.suffix, all = offs(s), junk = all.filter(x => !x[3]);
+        const add = (op, omens, out, k) => { if (!out) return; const c = priced(op, omens); if (c != null) L.push({ op, omens, c, out: mix(out), k }); };
+        const miss = [PREFIX, SUFFIX].map(sd => targets.some((t, i) => !s.t[i] && t.side === sd));
+        if (room) for (const op of TIER_NAMES.exalt) {
+          const fl = (OPS.get(op) || {}).floor || 1;
+          for (const sd of sides) {
+            if (sd && (!omOk || !open[sd] || !open[otherSide(sd)])) continue; const om = sd ? [sideOmen('exalt', sd)] : [], one = draw(s, 'normal', fl, null, sd, 1);
+            add(op, om, one); if (omOk && one && (sd ? open[sd] : room) >= 2) add(op, om.concat(DBL_OMEN), then(one, n => draw(n, 'normal', fl, null, sd, 1) || [[n, 1]]));
+          }
+        }
+        if (all.length) {
+          for (const sd of sides) {
+            const om = sd ? [sideOmen('annul', sd)] : [], R = sd ? offs(s, sd) : all; if (!R.length || (sd && (!omOk || R.length === all.length))) continue;
+            if (R.some(x => !x[3])) add('Orb of Annulment', om, then(R, n => [[n, 1]]));
+          }
+          if (omOk && s.de && s.de !== s.fr) { const x = all.find(y => (y[2] <= K ? y[2] === s.de : y[4] === 'de' && y[2] === s.de)); if (x && !x[3]) add('Orb of Annulment', [OM.light], [[x[0], 1]]); }
+          if (!ex.chaos && junk.length) for (const op of TIER_NAMES.chaos) {
+            const fl = (OPS.get(op) || {}).floor || 1, roll = n => draw(n, 'normal', fl, null, null, 1);
+            add(op, [], then(all, roll));
+            if (omOk) for (const sd of [PREFIX, SUFFIX]) { const R = offs(s, sd); if (R.some(x => !x[3]) && R.length < all.length) add(op, [sideOmen('erase', sd)], then(R, roll)); }
+            if (omOk && junk.length < all.length && junkLow > 0.3) { const a = then(junk, roll), b = then(all, roll); if (a && b) add(op, [OM.whittling], a.map(x => [x[0], x[1] * junkLow]).concat(b.map(x => [x[0], x[1] * (1 - junkLow)]))); }
+          }
+        }
+        if (!s.fr && !ex.fracture) {
+          const F = []; for (let i = 0; i < K; i++) if (s.t[i] && s.de !== i + 1) F.push([i + 1, 1]);
+          for (const [code, f] of [[JP, 'p'], [JS, 's']]) { const n = s[f] - (s.de === code ? 1 : 0); if (n > 0) F.push([code, n]); }
+          const n = F.reduce((a, x) => a + x[1], 0); if (n >= 4 && s.t.some((v, i) => v === 1 && s.de !== i + 1)) add('Fracturing Orb', [], F.map(([code, w]) => { const c = copy(s); c.fr = code; return [c, w / n]; }));
+        }
+        if (!s.de) for (const b of bones) for (const sd of sides) for (const boss of [null].concat(b === cheapBone ? lichs : [])) {
+          if (sd && (!omOk || !miss[sd === PREFIX ? 0 : 1])) continue; const full = sd ? !open[sd] : !room, R = full ? offs(s, sd) : null; if (full && !R.length) continue;
+          if (sd && !(open[otherSide(sd)] > 0 || (full && offs(s, otherSide(sd)).length))) continue;
+          for (const echo of omOk ? [false, true] : [false]) {
+            const om = (sd ? [sideOmen('necro', sd)] : []).concat(boss ? [BOSS_OMEN[boss]] : [], echo ? [OM.echoes] : []), rev = n => draw(n, boss ? 'desecrated' : 'desecrated_combined', b.floor || 1, boss, sd, echo ? 6 : 3, 'de');
+            add(b.name, om, R ? then(R, rev) : rev(s), 'desec');
+          }
+        }
+        if (!s.cr) for (const a of alloys) if (s.t[a.i] !== 1) {
+          const pre = isP[a.i], sd0 = pre ? PREFIX : SUFFIX, full = used(s, pre) >= (pre ? mp : ms), fit = R => (s.t[a.i] === 2 ? R.filter(x => x[2] === a.i + 1) : full ? R.filter(x => (x[2] <= K ? isP[x[2] - 1] === pre : (x[2] === JP) === pre)) : R), base = fit(all);
+          for (const sd of sides) {
+            const R = sd ? fit(offs(s, sd)) : base; if (!R.length || (sd && (!omOk || R.length === base.length || !R.some(x => !x[3])))) continue;
+            add(a.op, sd ? [sideOmen('cryst', sd)] : [], then(R, n => { const c = copy(n); c.t[a.i] = 1; c.cr = a.i + 1; return [[c, 1]]; }), 'forced');
+          }
+        }
+        if (!s.fr) for (const f of forges) {
+          let best = null; for (const x of junk) { if (x[4] === 'de' || (x[2] <= K && s.de === x[2])) continue; const D = draw(x[0], 'normal', f.floor || 1, null, null, 1, 'fr'); if (!D) continue; let p = 0; for (const d of D) if (d[0].fr <= K && d[0].t[d[0].fr - 1] === 1) p += d[1]; if (!best || p > best.p) best = { p, D }; }
+          if (best && best.p > 0) add(f.name, [], best.D, 'forge');
+        }
+        return L;
+      };
+      // ---- every group the craft can reach ----
+      const ix = new Map(), S = [], M = [], id = s => { const k = keyOf(s); let i = ix.get(k); if (i === undefined) { i = S.length; ix.set(k, i); S.push(s); } return i; };
+      const from = roots.map(r => id(groupOf(r))); if (also) id(groupOf(also));
+      for (let i = 0; i < S.length; i++) {
+        if (S.length > SMART_MAX) return null;
+        const s = S[i]; if (s.t.every(v => v === 1)) { M.push(null); continue; }
+        M.push(movesOf(s).map(a => { const to = new Int32Array(a.out.length), p = new Float64Array(a.out.length); let stayP = 0; a.out.forEach((x, j) => { to[j] = id(x[0]); p[j] = x[1]; if (to[j] === i) { stayP += x[1]; p[j] = 0; } }); return stayP > 0.99999 ? null : { op: a.op, omens: a.omens, k: a.k, c: (a.c + CLICK) / (1 - stayP), c0: a.c / (1 - stayP), to, p: p.map(v => v / (1 - stayP)) }; }).filter(Boolean));
+        if (i % 400 === 0) yield 0;
+      }
+      // ---- the least it costs to finish from each: pick the best moves, see what they cost, pick again ----
+      const n = S.length, V = new Float64Array(n), pick = new Int32Array(n).fill(-1), q = (a, v) => { let c = a.c; for (let j = 0; j < a.to.length; j++) c += a.p[j] * v[a.to[j]]; return c; };
+      let again = redo, was = -1, same = 0; const anew = () => { let v = 0; for (const f of from) v += V[f]; return redo + v / from.length; };
+      for (let round = 0; round < 400 && same < 3; round++) {
+        for (let i = n - 1; i >= 0; i--) { const L = M[i]; if (!L) continue; let b = again, w = -1; for (let j = 0; j < L.length; j++) { const v = q(L[j], V); if (v < b) { b = v; w = j; } } V[i] = b; pick[i] = w; }
+        for (let k = 0; k < 60; k++) { again = anew(); if (k & 1) { for (let i = 0; i < n; i++) if (M[i]) V[i] = pick[i] < 0 ? again : q(M[i][pick[i]], V); } else for (let i = n - 1; i >= 0; i--) if (M[i]) V[i] = pick[i] < 0 ? again : q(M[i][pick[i]], V); }
+        again = anew(); same = Math.abs(again - was) < 0.0005 * again ? same + 1 : 0; was = again; yield 0;
+      }
+      // each group's moves that beat starting over, best first: the second is there for when an omen would take the wrong mod
+      const best = new Array(n).fill(null), rank = i => best[i] || (best[i] = (M[i] || []).map(a => ({ a, v: q(a, V) })).filter(x => x.v < again).sort((x, y) => x.v - y.v).slice(0, 12));
+      const fits = (st, a) => {
+        if (a.omens.includes(OM.whittling)) return removableIdx(st, { whittling: true }).every(i => !targets.some(t => t.ids.has(st.mods[i].m.id)));
+        if (a.k === 'forced') return givesUp(st, a.op, a.omens.length ? omenFlags(a.omens).side : null).length > 0;
+        return true;
+      };
+      const act = st => { const i = ix.get(keyOf(groupOf(st))); if (i === undefined) return null; const x = rank(i).find(y => fits(st, y.a)); return x ? { op: x.a.op, omens: x.a.omens, k: x.a.k } : null; };
+      // what those moves cost in prices alone
+      const R = Float64Array.from(V), pay = paid == null ? redo : paid; let over = again, old = -1;
+      for (let k = 0; k < 6000; k++) {
+        for (let j = 0; j < n; j++) { const i = k & 1 ? j : n - 1 - j, a = M[i] && pick[i] >= 0 && M[i][pick[i]]; if (!M[i]) continue; if (!a) { R[i] = over; continue; } let c = a.c0; for (let z = 0; z < a.to.length; z++) c += a.p[z] * R[a.to[z]]; R[i] = c; }
+        over = pay; for (const f of from) over += R[f] / from.length; if (k % 50 === 49) { if (Math.abs(over - old) < 1e-4 * over) break; old = over; yield 0; }
+      }
+      return { act, n, v: over - pay, best: again - redo, left: st => { const i = ix.get(keyOf(groupOf(st))); return i === undefined ? over : R[i]; } };
+    }
+
     /** Which part of a route a move belongs to; strategyParts and the page's "How to do it" use the same keys. */
     function stepKind(p, state, a) {
       if (a.k) return a.k;
@@ -1502,8 +1665,26 @@
       if (!seen[k]) { seen[k] = 1; u.runs++; u.at += at; }
       u.ops[a.op] = (u.ops[a.op] || 0) + 1; for (const o of a.omens) u.omens[o] = (u.omens[o] || 0) + 1;
     }
+    /** What the adaptive plan does with each orb: how often, how early, with which omens, and how many wanted mods the item had then. */
+    function noteSmart(U, ctx, s, a, k, at) {
+      const L = U.smart || (U.smart = {}), u = L[a.op] || (L[a.op] = { op: a.op, k, n: 0, at: 0, omens: {}, had: [] }), h = ctx.targets.length - missingTargets(s, ctx.targets).length;
+      u.n++; u.at += Math.min(at, 200); u.had[h] = (u.had[h] || 0) + 1; for (const o of a.omens) u.omens[o] = (u.omens[o] || 0) + 1;
+    }
+    /** The same as a list, in the order the orbs mostly come up. each: uses per try. An omen is named when at least one use in four has it; an orb
+        fewer than one try in ten needs is left out. */
+    function smartUse(U) {
+      if (!U || !U.smart) return [];
+      return Object.values(U.smart).filter(x => x.n >= 0.1 * U.N).sort((a, b) => a.at / a.n - b.at / b.n).map(x => {
+        let top = 0; for (let i = 0; i < x.had.length; i++) if ((x.had[i] || 0) > (x.had[top] || 0)) top = i;
+        return { op: x.op, k: x.k, each: x.n / U.N, had: top, share: (x.had[top] || 0) / x.n, omens: Object.keys(x.omens).filter(o => x.omens[o] >= 0.25 * x.n).sort((a, b) => x.omens[b] - x.omens[a]) };
+      });
+    }
     function addUse(A, B) {
       const out = { N: A.N + B.N, k: {} };
+      for (const X of [A, B]) for (const n in X.smart || {}) {
+        const s = X.smart[n], o = out.smart || (out.smart = {}), u = o[n] || (o[n] = { op: s.op, k: s.k, n: 0, at: 0, omens: {}, had: [] }); u.n += s.n; u.at += s.at;
+        for (const m in s.omens) u.omens[m] = (u.omens[m] || 0) + s.omens[m]; s.had.forEach((v, i) => { u.had[i] = (u.had[i] || 0) + v; });
+      }
       for (const X of [A, B]) for (const k in X.k) {
         const s = X.k[k], u = out.k[k] || (out.k[k] = { runs: 0, at: 0, ops: {}, omens: {} }); u.runs += s.runs; u.at += s.at;
         for (const f of ['ops', 'omens']) for (const n in s[f]) u[f][n] = (u[f][n] || 0) + s[f][n];
@@ -1514,6 +1695,7 @@
     const useOf = (U, k) => { const u = U && U.k[k]; return u && u.runs >= RARE_STEP * U.N ? u : null; };
     /** Two routes with the same signature are the same craft on this item, whatever else they would allow. */
     function useKey(U) {
+      if (U.smart) return SMART;
       return Object.keys(U.k).filter(k => useOf(U, k)).sort((a, b) => U.k[a].at / U.k[a].runs - U.k[b].at / U.k[b].runs || (a < b ? -1 : 1))
         .map(k => k + ':' + Object.keys(U.k[k].ops).sort().join('+') + '|' + Object.keys(U.k[k].omens).sort().join('+')).join(' > ');
     }
@@ -1528,7 +1710,7 @@
         if (a.marks) { const f = forgeMany(s, (OPS.get(a.op) || {}).floor || 1, a.marks, rng); r = f ? { state: f, ok: true } : { state: s, ok: false }; }
         else r = applyOp(s, a.op, a.omens, rng, ctx.want, a.k);
         if (!r.ok) break;
-        if (U) noteUse(U, seen, stepKind(p, s, a), a, steps);
+        if (U) { noteUse(U, seen, stepKind(p, s, a), a, steps); if (p.smart) noteSmart(U, ctx, s, a, stepKind(p, s, a), steps); }
         cost += c; steps++; if (trail.length < 40) trail.push(a); s = r.state;
         { const ao = OPS.get(a.op); if (ao && ao.kind === 'chaos') ctx.chaosUsed++; }
         if (cost > capEx) return { success: allSatisfied(s, ctx.targets), cost, steps, state: s, trail, capped: !allSatisfied(s, ctx.targets) };
@@ -1734,7 +1916,7 @@
         ctx.chaosUsed = 0; const a0 = policy(p, ctx, state);
         if (!a0 && !allSatisfied(state, targets)) { if (i % 8 === 0) yield 0.35 * i / all.length; continue; }
         const sim = simulate(p, ctx, state, n1, 1000 + i, capEx, 80);
-        if (sim.unpriced) dropped.push(p); else results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used });
+        if (sim.unpriced) dropped.push(p); else results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used, win: sim.win });
         if (i % 4 === 0) yield 0.35 * i / all.length;
       }
       results.sort((a, b) => a.prelim - b.prelim);
@@ -1754,7 +1936,7 @@
         for (const tail of tails) for (const v of variants) {
           const p = Object.assign({}, tail, { opener: opener.opener, to: opener.to, desec: v }); if (!allowedRoute(p, opts.exclude)) continue; p.name = strategyName(p); evaluated++;
           const sim = simulate(p, ctx, state, n1b, 5000 + k, capEx, 80);
-          if (sim.unpriced) dropped.push(p); else results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used });
+          if (sim.unpriced) dropped.push(p); else results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used, win: sim.win });
           if (++k % 4 === 0) yield 0.35 + 0.1 * k / total;
         }
         results.sort((a, b) => a.prelim - b.prelim);
@@ -1803,6 +1985,32 @@
         if (best) { seen.add(best.p.name); finalists.push(best); }
       }
       const n2 = opts.n2 || 1500; const ranked = [];
+      // the adaptive plan: worked out for this item, or for what the best way of opening a white or magic one leaves
+      let startOver = null;
+      if (opts.adaptive && targets.length) {
+        // F: the item a craft in progress began with. Starting over means going back to one like that, not to one like today's
+        const F0 = state.rarity === 'rare' ? opts.smartFrom : null, src = F0 ? F0.state : state;
+        const open = src.rarity === 'rare' ? [null] : F0 ? [F0.open] : [...new Set(results.filter(r => r.prelim !== Infinity && r.p.opener).map(r => r.p.opener + '|' + (r.p.to || 0)))].slice(0, 2);
+        let bestS = null;
+        // finding another item is a bother, but never more of one than a tenth of what a finished item sells for: nobody spends a divine to save a one chaos item
+        const sells = V != null ? V : results.reduce((a, x) => Math.max(a, x.win || 0), 0), HS = F0 ? F0.bother : sells > 0 ? Math.min(H, sells / 10) : H;
+        for (const o of open) {
+          const p = { opener: o ? o.split('|')[0] : null, to: o ? +o.split('|')[1] : 0, t: 1, tc: 0, sided: false, fix: 'none', whittle: false, erase: false, fracture: false, desec: null, name: SMART }; if (!allowedRoute(p, opts.exclude)) continue;
+          let roots = [src], c = 0;
+          if (o) {   // what the opening leaves: a few hundred goes at it
+            const rng = mulberry32(77); roots = [];
+            for (let i = 0; i < 200; i++) { let s = src; for (let k = 0; k < 6 && s.rarity !== 'rare'; k++) { const a = policy(p, ctx, s); if (!a) break; const q = applyOp(s, a.op, a.omens, rng, ctx.want); if (!q.ok) break; c += opCost(a.op, a.omens) || 0; s = q.state; } if (s.rarity === 'rare') roots.push(s); }
+            if (!roots.length) continue; c /= roots.length;
+          }
+          const g = solveSmart(roots, targets, { exclude: Object.assign({}, opts.exclude, opts.adaptive === 'nochaos' ? { chaos: true } : null) }, (F0 ? F0.redo : S) + HS + c + CLICK, F0 ? state : null, (F0 ? F0.redo : S) + c); let x; while (!(x = g.next()).done) yield 0.45;
+          if (x.value && (!bestS || x.value.best + c < bestS.b)) bestS = { p: Object.assign(p, { smart: x.value }), v: x.value.v + c, b: x.value.best + c };
+        }
+        if (bestS) {
+          evaluated++; bestS.p.smart.bother = HS;
+          if (F0 && !bestS.p.smart.act(state)) startOver = { again: bestS.v };   // another item is cheaper than saving this one
+          else { const sim = simulate(bestS.p, ctx, state, 60, 3000, capEx, SMART_STEPS); if (sim.p > 0) finalists.unshift({ p: bestS.p, prelim: 0, p1: sim.p, used: sim.used }); }
+        }
+      }
       const wilson = (k, n) => { if (!n) return [0, 1]; const z = 1.645, ph = k / n, d = 1 + z * z / n, c = ph + z * z / (2 * n), h = z * Math.sqrt(ph * (1 - ph) / n + z * z / (4 * n * n)); return [Math.max(0, (c - h) / d), Math.min(1, (c + h) / d)]; };
       const key = {
         fit: r => r.A0.p > 0 ? (r.A0.meanCost + (1 - r.A0.p) * (S - r.A0.left + H)) / r.A0.p : Infinity,
@@ -1830,7 +2038,7 @@
       };
       for (let i = 0; i < finalists.length; i++) {
         const p = finalists[i].p;
-        ranked.push(finish(p, simulate(p, ctx, state, n2, 7000 + i, capEx, 120), 4242 + i));
+        ranked.push(finish(p, simulate(p, ctx, state, n2, 7000 + i, capEx, p.smart ? SMART_STEPS : 120), 4242 + i));
         yield 0.45 + 0.35 * (i + 1) / finalists.length;
       }
       settle(ranked);
@@ -1838,7 +2046,7 @@
       // refine the leaders: more samples tighten the success-rate estimate
       const topN = Math.min(opts.refine == null ? 4 : opts.refine, ranked.length);
       for (let i = 0; i < topN; i++) {
-        const old = ranked[i], p = old.p; const extra = simulate(p, ctx, state, opts.n3 || 3000, 31000 + i, capEx, 120);
+        const old = ranked[i], p = old.p; const extra = simulate(p, ctx, state, p.smart ? n2 : opts.n3 || 3000, 31000 + i, capEx, p.smart ? SMART_STEPS : 120);
         const A = old.sim, N = A.N + extra.N, costs = new Float64Array(N), ok = new Uint8Array(N), left = new Float64Array(N); left.set(A.left, 0); left.set(extra.left, A.N); costs.set(A.costs, 0); costs.set(extra.costs, A.N); ok.set(A.ok, 0); ok.set(extra.ok, A.N);
         let succ = 0, sum = 0; for (let j = 0; j < N; j++) { succ += ok[j]; sum += costs[j]; }
         let lf = 0; for (let j = 0; j < N; j++) lf += left[j];
@@ -1854,7 +2062,7 @@
       const unpriced = [];
       if (opts.unpriced) {
         const id = q => JSON.stringify(Object.assign({}, q, { name: 0 })), had = new Set(all.map(id)), hadV = new Set(variants.map(id)), best = new Map();
-        const tail = (ranked[0] || {}).p || { opener: state.rarity === 'rare' ? null : state.rarity === 'normal' ? 'alch' : 'tar', to: 0, t: 1, tc: 0, sided: false, fix: 'none', whittle: false, erase: false, fracture: false, desec: null };
+        const tail = (ranked.find(r => !r.p.smart) || {}).p || { opener: state.rarity === 'rare' ? null : state.rarity === 'normal' ? 'alch' : 'tar', to: 0, t: 1, tc: 0, sided: false, fix: 'none', whittle: false, erase: false, fracture: false, desec: null };
         const more = loose(() => {
           const L = enumerateStrategies(state, targets, opts).filter(q => !had.has(id(q)));
           if (!(opts.exclude && opts.exclude.desec)) for (const v of desecVariants(state, targets)) if (!hadV.has(id(v))) L.push(Object.assign({}, tail, { desec: v }));
@@ -1874,7 +2082,7 @@
           yield 0.99;
         }
       }
-      return { ranked, unpriced, evaluated, ctx, restartEx, S, F, V, forgeUnpriced: forgeOpsFor(state.slug).filter(o => P(o.name) == null).map(o => o.name) };
+      return { ranked, startOver, unpriced, evaluated, ctx, restartEx, S, F, V, forgeUnpriced: forgeOpsFor(state.slug).filter(o => P(o.name) == null).map(o => o.name) };
     }
     function planAll(state, targets, opts) { const g = planSteps(state, targets, opts); let r; while (!(r = g.next()).done); return r.value; }
     // a timer waits 4 ms or more once a few follow each other; a message does not, and typing and drawing still get their turn between two
@@ -2387,7 +2595,7 @@
     }
 
     return {
-      setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
+      SMART, smartUse, setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
       UNID, detectSlug, openOn, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,

@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after the phone look fixes (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after the crafting plan that adapts (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights, Check the weights, what a condition near the bar is worth, Damage or defence, the next 3 steps, no trade and the campaign, and the phone look fixes: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the crafting plan that adapts, the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights, Check the weights, what a condition near the bar is worth, Damage or defence, the next 3 steps, no trade and the campaign, and the phone look fixes: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -73,6 +73,32 @@ Done from the review: defence is more than EHP, gear searches weigh the whole it
 players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights,
 what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## The crafting plan that adapts after every roll (28 Dec 2026)
+The first of four steps towards an advisor top crafters would use (the owner's question). The set routes fix their orbs up front; this one
+picks the cheapest next move from wherever the item is. Exact mods only: "any good mod" (every pasted drop) is planned as before.
+- `solveSmart` in `dashboard/craft_engine.js`: items are grouped by what matters (each wanted mod free, on, or shut out by a low roll of its
+  own kind; other mods on each side; which is fractured, desecrated, crafted), every move's odds between groups are worked out, and policy
+  iteration finds the least it costs to finish, starting over included. The odds between groups are close, not exact, so every figure
+  shown comes from playing the plan with the real rules (`simulate`). `CLICK` (1 ex a move) and the bother of another item (the least profit worth
+  crafting for, at most a tenth of what a finished one sells for) are our own choice; they steer it and are not in the prices shown.
+- `planSteps` tries it when `opts.adaptive` is set (`smartOpts` in `src/craft_app.js`). A number typed under Most Chaos Orbs keeps Chaos out of it.
+  While following it, `TRK.from` is the item the craft began with, so starting over means one like that; `startOver` on the result is "take another".
+- It leads when nothing pays by estimate and it is the cheapest with the bother counted. Otherwise it is always among the first routes.
+- On the test boots (top movement speed, three more at T2 or better, 1 div each): 27 div, against 280 for the best set route.
+- Fixed on the way: a Fracturing Orb's step was read as "nothing changed"; + Add mod refused on a full item.
+- `local/tools/known/test_smart.js` (half a minute, not part of a release): six known goals, `--random N` for more. Every move legal, expected
+  against played within 30%, no dearer than the set routes.
+- Tested: that, with 60 random goals on every kind of item; each Leave out box; every known drop and item; the unit checks; the verify skill's
+  files and crafting checks; the four mod craft on the page on a PC (1536 by 864) and a phone, followed step by step through a lock, hits,
+  misses, a restart and Done. Searching takes 1 to 5 seconds here, longest with four wanted mods.
+- Not tested: the box over the game while following it (Windows), a real item, a white base on the page (the engine was), six wanted mods.
+- Not done: Homogenising omens, recombining, Hinekora's Lock and marking several mods for one reforge are not among its moves; it waits while a hidden
+  mod is unrevealed (the set routes say reveal); a Fracturing Orb's step can only be pasted, not recorded by hand.
+- Next steps of the four, one per chat, when the owner picks: start from a goal and name the base to buy, the most to pay and how many;
+  stop or go on at each step with the unlucky case; log what was spent and sold so the estimates correct themselves.
+- The verify skill's "Fire, Cold and Lightning Resistance ... within 15%" fails on `main` before this too (88, 91 and 92%, and 3 points are allowed): the odds
+  moved with the prices.
 
 ## Phone look fixes (28 Dec 2026)
 Page only: no analysis is needed.
