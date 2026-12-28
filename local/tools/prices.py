@@ -67,7 +67,7 @@ def main():
 
     try: was = json.load(open(os.path.join(a.out, 'cr_prices.json'), encoding='utf-8'))
     except (OSError, ValueError): was = {}
-    for k in ('worn', 'earn'):   # top players' gear (worn.py --prices) and currency per hour (earn.py): kept until those read newer ones
+    for k in ('worn', 'earn', 'game'):   # top players' gear (worn.py --prices), currency per hour (earn.py) and whether the game moved on (refresh.py --night): kept until those read newer ones
         if k in was: cr[k] = was[k]
 
     best = {}

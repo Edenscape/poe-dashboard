@@ -274,6 +274,21 @@ window.craftHow = (x) => {
 };
 // main.js may have drawn its lists before this file was there
 UP_DRAWS.concat(['coach', 'simple_view', 'rm_list']).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+// ----- The game has moved on since the advice was looked at (29 Dec 2026). The nightly job works it out (local/tools/refresh.py --night) and sends it with the prices.
+// It only says so: what follows from it is for a person to go through. Prices from before it was there say nothing
+window.gameMoved = (g) => {
+  const due = g && Array.isArray(g.due) ? g.due : [], v = (x) => String(x || '').split('.').slice(0, 3).join('.'), p = due.includes('patch'), l = due.includes('league');
+  if (!due.length) return '';
+  const day = new Date(String(g.at) + 'T12:00:00'), on = isNaN(day) ? '' : ' on ' + day.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return (l ? 'A new league is on: ' + g.league + (p ? ', with patch ' + v(g.now) : '') + '. The advice here was last checked in ' + g.was_league + '.'
+    : p ? 'Path of Exile 2 is now on ' + v(g.now) + '. The advice here was last checked for ' + v(g.was) + '.'
+      : 'A small update changed something this advice rests on. It was last checked' + on + '.')
+    + ' Some of it may be out of date' + (typeof ownerView === 'function' && ownerView() ? '. Tell Claude: check it\u2019s still relevant.' : '.');
+};
+dash.draw('game_moved', (el) => {
+  const d = dash.data('cr_prices'), t = d.status === 'ok' && d.data ? window.gameMoved(d.data.game) : '';
+  el.classList.toggle('pg-on', !!t); el.replaceChildren(); if (t) el.append(sy('warn'), make('span', null, t));
+});
 // ----- The Ask box: how to do the step it just named, how sure that is, and where the build stands (live.js, aqAnswer). n: the question in plain lower case; d: the
 // upgrade the last answer was about
 window.guideAsk = (n, d) => {

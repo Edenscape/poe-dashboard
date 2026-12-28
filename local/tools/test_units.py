@@ -576,4 +576,17 @@ must(why_({'Chaos Orb': 'one', 'Ring': 'x'}) == [] and why_({'Chaos Orb': 'two'}
 must(['patch' in w for w in why_({'Chaos Orb': 'one'}, n=dict(NW_, patch='1.1.0'))] == [True] and 'the league is B' in why_({'Chaos Orb': 'one'}, n=dict(NW_, league='B'))[0] and why_({'Chaos Orb': 'one'}, n=dict(NW_, league=None)) == [] and '30 days ago' in why_({'Chaos Orb': 'one'}, day='2026-12-31')[0] and 'nobody has looked' in why_({}, {'rules': {}})[0], 'a new patch, a new league, too many days or never looked at: each is a reason')
 must(not [f for f in ('local/tools/read_worn.js', 'local/tools/read_top_builds.js', 'local/tools/top_builds.py', 'local/tools/worn.py', 'analysis/references/top-trees.md') if re.search('conquerors ?-?of', open(os.path.join(HERE, '..', '..', f), encoding='utf-8').read(), re.I)], 'no script has the league typed in: prices.py finds it')
 
+# the line that says the game has moved on (refresh.py --night, game_moved in guide.js)
+RB_ = [{'id': 'a', 'when': ['patch']}, {'id': 'b', 'when': ['text', 'league']}, {'id': 'q', 'when': ['patch', 'league'], 'quiet': True}]
+SB_ = lambda a='1.0.1.2', b='A', data='1.0.1.2': {'patch': data, 'league': 'A', 'at': '2026-12-29', 'rules': {'a': {'patch': a, 'league': 'A', 'at': '2026-12-29'}, 'b': {'patch': a, 'league': b, 'at': '2026-12-29'}, 'q': {'patch': '0.9', 'league': 'Z', 'at': '2026-01-01'}}}
+bh_ = lambda s, *a: refresh.behind(s, RB_, *a)['due']
+must([bh_(SB_(), '1.0.1.2', 'A'), bh_(SB_(), '1.0.1.3', 'A'), bh_(SB_(), '1.0.1.3', 'A', True), bh_(SB_(), '1.0.2.1', 'A'), bh_(SB_(), '1.1.0', 'B'), bh_(SB_(), '1.0.1.2', '')] == [[], [], ['small'], ['patch'], ['patch', 'league'], []], 'the page is told of a patch and of a league, of a small update only when it changed something, and of nothing between two leagues')
+must([bh_(SB_('1.0.2.1'), '1.0.2.1', 'A'), bh_(SB_('1.0.2.1', data='1.0.2.1'), '1.0.2.1', 'A'), bh_(SB_('1.0.2.1', data='1.0.2.1'), '1.0.2.1', 'B')] == [['patch'], [], ['league']], 'it stays until the data and every rule have been looked at, and pictures or the sample do not keep it up')
+MV_ = lambda name, now, w=(): refresh.moved([{'name': name, 'state': 'old'}], [(RB_[1], list(w))], SB_(), {'patch': now})
+must([MV_('Passive tree', '1.0.1.3'), MV_('How often mods roll', '1.0.1.3'), MV_('Passive tree', '1.0.1.2'), MV_('What top players wear', '1.0.1.3', ['x'])] == [True, False, False, True], 'what moves without the game is no update of the game')
+_gm = open(os.path.join(HERE, '..', '..', 'src', 'guide.js'), encoding='utf-8').read(); _gm = _gm[_gm.index('window.gameMoved ='):_gm.index("dash.draw('game_moved'")]
+_g = lambda due: {'now': '1.0.2.1.4', 'was': '1.0.1.2', 'league': 'B', 'was_league': 'A', 'at': '2026-12-29', 'due': due}
+r = subprocess.run(['node', '-e', 'const window = {};' + _gm + 'console.log(JSON.stringify(%s.map(window.gameMoved)))' % json.dumps([None, {}, _g([]), _g(['patch']), _g(['patch', 'league']), _g(['small'])])], capture_output=True, text=True, encoding='utf-8'); got = json.loads(r.stdout) if not r.returncode else [r.stderr[-300:]]
+must(got[:3] == ['', '', ''] and got[3].startswith('Path of Exile 2 is now on 1.0.2. The advice here was last checked for 1.0.1.') and got[4].startswith('A new league is on: B, with patch 1.0.2. The advice here was last checked in A.') and got[5].startswith('A small update changed something'), 'the line on the page: ' + str(got[3:]))
+
 print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))

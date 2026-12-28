@@ -1,5 +1,5 @@
 {
- "about": "Rules in this project that a person wrote, what each rests on and how to check it. Read by refresh.py, which explains \"when\". Add one here whenever a figure, name or list from the game is typed into the code.",
+ "about": "Rules in this project that a person wrote, what each rests on and how to check it. Read by refresh.py, which explains \"when\". Add one here whenever a figure, name or list from the game is typed into the code. \"quiet\": it is not advice, so it does not keep the line up on the page that says the game has moved on.",
  "rules": [
   {
    "id": "craft-moves",
@@ -52,7 +52,8 @@
      "*"
     ]
    },
-   "how": "poe.ninja trades something it did not. Read what it does in the game files (base_items.json): if it crafts gear, it needs a move in the engine, a line in game_data.py or both. Runes, soul cores and map pieces need nothing"
+   "how": "poe.ninja trades something it did not. Read what it does in the game files (base_items.json): if it crafts gear, it needs a move in the engine, a line in game_data.py or both. Runes, soul cores and map pieces need nothing",
+   "quiet": true
   },
   {
    "id": "craft-league-bench",
@@ -465,7 +466,8 @@
    "when": [
     "league"
    ],
-   "how": "HANDOFF.md, The sample character: how to make it again"
+   "how": "HANDOFF.md, The sample character: how to make it again",
+   "quiet": true
   },
   {
    "id": "pictures",
@@ -481,7 +483,8 @@
      "*"
     ]
    },
-   "how": "art.py (its first lines say how; the live dashboard needs the sheets uploaded). Some have none in the game export"
+   "how": "art.py (its first lines say how; the live dashboard needs the sheets uploaded). Some have none in the game export",
+   "quiet": true
   },
   {
    "id": "tier-labels",
@@ -497,7 +500,8 @@
      "*"
     ]
    },
-   "how": "analysis/scripts/tier_table.py, then game_data.py again for what Path of Building lacks"
+   "how": "analysis/scripts/tier_table.py, then game_data.py again for what Path of Building lacks",
+   "quiet": true
   }
  ]
 }

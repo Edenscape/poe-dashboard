@@ -19,6 +19,7 @@ jobs:
       - run: python local/tools/prices.py
       - run: python local/tools/worn.py --prices || echo "Gear of top players not refreshed, the last copy stays"
       - run: python local/tools/earn.py || echo "Currency per hour not refreshed, the last figures stay"
+      - run: python local/tools/refresh.py --night || echo "Could not tell whether the game moved on, the last answer stays"
       - run: |
           git config user.name "prices bot"
           git config user.email "actions@users.noreply.github.com"

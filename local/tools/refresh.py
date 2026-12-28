@@ -5,6 +5,8 @@
                               rules written by hand (rules.json), each with the reason, where it is and how to check it. 2 to 4 minutes
   refresh.py --update         the same, and keeps the new data; then builds the page and runs the unit checks. The rules are left to a person
   refresh.py --ok ID [ID..]   these rules were looked at and hold (or were corrected): the list is quiet about them until their ground moves
+  refresh.py --night          for the nightly job: has the game moved on since the last look? Writes the answer to cr_prices.json ("game"), which the
+                              page reads (game_moved in src/guide.js). Asks two small pages; only a small update of the game makes it look at everything
   --json FILE                 the answer as JSON too          --keep   use the game files fetched last time (for trying things out)
 
 Needs git, node and the network; --update also terser (README). Ends with 0 when nothing is left to do, 1 when something is, 2 when something could
@@ -175,8 +177,41 @@ def ages(N):
     if days(e.get('at') or '2000-01-01') > 7: out.append(['Currency per hour', 'read %s' % e.get('at'), 'earn.py --check says which guide page it can no longer read'])
     return out
 
+# ---------- the line on the page: the game has moved on since this was looked at ----------
+OURS = ('How often mods roll', 'Trade filters', 'Mod odds for the analysis', 'What top players wear')   # these move without the game: not a reason to say it did
+PRICES = os.path.join(ROOT, 'local', 'data', 'cr_prices.json')
+def behind(seen, R, patch, league, small=False):
+    """what the page is told: {now, was, league, was_league, at, due}. due: "patch" (the first three numbers moved), "league", or "small" for a small update
+    that did change something we rest on. It stays until every rule that a patch or a league makes old has been looked at (--ok) and the data is brought up to
+    date (--update). Rules marked "quiet" in rules.json are not advice (pictures, the sample character) and keep nothing up."""
+    S = seen.get('rules') or {}; L = [(r, S.get(r['id']) or {'patch': '0', 'league': '', 'at': seen['at']}) for r in R if not r.get('quiet')]
+    P = [s['patch'] for r, s in L if 'patch' in r['when']] + [seen['patch']]; G = [s['league'] for r, s in L if 'league' in r['when']] + [seen['league']]
+    was = min(P, key=lambda v: num(v)[:3]); old = next((g for g in G if league and g != league), ''); due = []
+    if num(patch)[:3] > num(was)[:3]: due.append('patch')
+    if old: due.append('league')
+    if not due and small: due.append('small')
+    return {'now': patch, 'was': was, 'league': league or seen['league'], 'was_league': old or league or seen['league'], 'at': min([s['at'] for r, s in L if 'patch' in r['when']] or [seen['at']]), 'due': due}
+def moved(D, J, seen, N):
+    """did a small update change something we rest on: the game's data, or the words under a rule nobody has looked at since"""
+    S = seen.get('rules') or {}
+    return any(d['state'] == 'old' and d['name'] not in OURS for d in D) and N['patch'] != seen['patch'] or any(w and 'text' in r['when'] and not r.get('quiet') and (S.get(r['id']) or {}).get('patch') != N['patch'] for r, w in J)
+def tell(g):
+    p = load(PRICES)
+    if p.get('game') != g: p['game'] = g; open(PRICES, 'w', encoding='utf-8').write(json.dumps(p, ensure_ascii=False, separators=(',', ':')))   # as prices.py writes it
+    print('the page says: ' + (' and '.join(g['due']) + ' since %s, %s' % (g['was'], g['was_league']) if g['due'] else 'nothing, the game is where it was')); return 0
+def night(seen, R):
+    patch, league = fetch(SITE + 'version.txt').strip(), load(PRICES)['league']
+    if not re.fullmatch(r'\d+(\.\d+){2,5}', patch): sys.exit('that is no version of the game: ' + patch[:80])
+    league = '' if league == 'Standard' else league; g = behind(seen, R, patch, league)
+    if g['due'] or patch == seen['patch'] and not any(s.get('patch') != patch and s.get('text') for s in (seen.get('rules') or {}).values()): return tell(g)
+    N = sources(seen, False); top = tempfile.mkdtemp(prefix='refresh-'); tmp = os.path.join(top, 'copy'); os.makedirs(tmp)   # a small update: did it change anything here?
+    try: D = data(N, tmp)
+    finally: shutil.rmtree(top, ignore_errors=True)
+    W = words(lambda n: load(os.path.join(GAME, n + '.json'))); return tell(behind(seen, R, N['patch'], league, moved(D, [(r, judge(r, W, seen, N)) for r in R], seen, N)))
+
 def main():
     A = sys.argv[1:]; seen, R = load(SEEN), load(RULES)['rules']; ids = {r['id'] for r in R}
+    if '--night' in A: return night(seen, R)
     if '--ok' in A:
         want = [a for a in A[A.index('--ok') + 1:] if not a.startswith('--')]; odd = [a for a in want if a not in ids]
         if odd or not want: sys.exit('no rule called %s. They are: %s' % (', '.join(odd) or '(none given)', ', '.join(sorted(ids))))
@@ -184,7 +219,7 @@ def main():
         N = load(os.path.join(CACHE, 'now.json')); W = words(lambda n: load(os.path.join(GAME, n + '.json')))
         for r in R:
             if r['id'] in want: seen.setdefault('rules', {})[r['id']] = {'patch': N['patch'], 'league': N['league'], 'at': TODAY, 'text': watched(r, W) if 'text' in r['when'] else {}}
-        dump(SEEN, seen, indent=0, sort_keys=True); print('noted for %s, %s: %s' % (N['patch'], N['league'], ', '.join(want))); return 0
+        dump(SEEN, seen, indent=0, sort_keys=True); print('noted for %s, %s: %s' % (N['patch'], N['league'], ', '.join(want))); return tell(behind(seen, R, N['patch'], N['league'], moved([{'state': 'old', 'name': ''}], [(r, judge(r, W, seen, N)) for r in R], seen, N)))
     try: N = sources(seen, '--keep' in A)
     except Exception as e: print('STOPPED: a source could not be read, so nothing was looked at: %s: %s' % (type(e).__name__, e)); return 2
     print('Game files %s (our data: %s). League: %s. Path of Building tree %s.' % (N['patch'], seen['patch'], N['league'] or 'not known: poe.ninja lists none', N['tree']))
@@ -216,6 +251,7 @@ def main():
     for r, w in todo: print('  [%s] %s\n%s\n      where: %s\n      how: %s' % (r['id'], r['what'], '\n'.join('      why: ' + x for x in w), ', '.join(r['where']), r['how']))
     if todo: print('\nWhen one holds, or is corrected: refresh.py --ok <id>')
     failed = [d['name'] for d in D if d['state'] == 'failed']; left = todo or old or broke or not up and any(d['state'] == 'old' for d in D)
+    if up: tell(behind(seen, R, N['patch'], N['league'], moved(D, J, seen, N)))
     if '--json' in A: dump(A[A.index('--json') + 1], {'now': N, 'data': D, 'by_hand': old, 'rules': [{'id': r['id'], 'what': r['what'], 'why': w} for r, w in todo], 'broke': broke}, indent=1)
     print('\n%s' % ('COULD NOT LOOK AT: ' + ', '.join(failed) if failed else 'Something is left to do.' if left else 'Everything is still true.')); return 2 if failed else 1 if left else 0
 if __name__ == '__main__': sys.exit(main())

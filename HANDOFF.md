@@ -119,7 +119,10 @@ The item was "Ready for a new league". The owner asked for a check he can ask fo
 - **Another league's top players** (`agree.now`): they still give ideas to measure, but neither back a passive nor rule one out; the row says that only Path of Building backs it, and the analysis says which league they are from.
   The item said "marked unsure". That would have taken every passive out of the plan at the start of a league, so it was not done that way. Trees read by hand carry their own league (`notables_league`).
 - `engine.py` takes Path of Building's newest tree folder. `bootstrap_pob2_git.sh` only repairs `0_5` when that folder is there: read, nothing to change.
-- Not done: nothing notices a patch by itself. The nightly job could run the check and the page could say "the game has moved on since this was checked".
+- **The page says when the game has moved on** (`game_moved` in `src/guide.js`, above every page). The nightly job runs `refresh.py --night`, which writes `game` into `cr_prices.json`: a new patch (the first three numbers)
+  or a new league always shows; a smaller update only when it changed the game's data or the words under a rule. It goes once `--update` has run and every rule a patch or league makes old has its `--ok` (both write `game` again), but for
+  the rules marked `quiet`. Only the owner sees "Tell Claude: check it's still relevant". The live dashboard gets it with the morning price copy, a scheduled task that names the parts it copies: a new part of `cr_prices.json` has to be added there.
+  Tested: a pretended small update with and without an effect, a patch and a league, each through the nightly path; the line on a PC and a phone size. Not tested: the job on GitHub, a real patch, the owner's hint on the live page.
 - Tested: unit checks; `test_worn.js`; the page and crafting checks (81 pass); a pretended patch and league with a changed omen and a broken source, each told apart; one Master at Arms build through the whole
   analysis twice: in this league as before, and in a pretended next one, where 3 agreements and 8 disagreements with top players were gone, every passive said it rests on Path of Building, and the summary said why.
 - Not tested: a real new league or patch, the two browser scripts on poe.ninja itself, `top_builds.py`, a new tree folder on a PC, the Windows window.

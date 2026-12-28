@@ -248,6 +248,19 @@ out.push('Hover the item, press Ctrl+Alt+C and bring it back here for the next m
 return out;
 };
 UP_DRAWS.concat(['coach', 'simple_view', 'rm_list']).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+window.gameMoved = (g) => {
+const due = g && Array.isArray(g.due) ? g.due : [], v = (x) => String(x || '').split('.').slice(0, 3).join('.'), p = due.includes('patch'), l = due.includes('league');
+if (!due.length) return '';
+const day = new Date(String(g.at) + 'T12:00:00'), on = isNaN(day) ? '' : ' on ' + day.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+return (l ? 'A new league is on: ' + g.league + (p ? ', with patch ' + v(g.now) : '') + '. The advice here was last checked in ' + g.was_league + '.'
+: p ? 'Path of Exile 2 is now on ' + v(g.now) + '. The advice here was last checked for ' + v(g.was) + '.'
+: 'A small update changed something this advice rests on. It was last checked' + on + '.')
++ ' Some of it may be out of date' + (typeof ownerView === 'function' && ownerView() ? '. Tell Claude: check it\u2019s still relevant.' : '.');
+};
+dash.draw('game_moved', (el) => {
+const d = dash.data('cr_prices'), t = d.status === 'ok' && d.data ? window.gameMoved(d.data.game) : '';
+el.classList.toggle('pg-on', !!t); el.replaceChildren(); if (t) el.append(sy('warn'), make('span', null, t));
+});
 window.guideAsk = (n, d) => {
 if (d && /\bhow (do|can|should|would) i (do|get|take|make|buy|use|go about) (that|this|it)\b|\b(show|tell) me how\b|^how$/.test(n)) {
 const H = howTo(d); if (!H.length) return null;

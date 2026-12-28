@@ -16,7 +16,8 @@ Changing the dashboard, crafting advisor, analysis or Windows app:
 2. `python3 local/tools/refresh.py` changes nothing and lists what is out of date and why. `--update` brings the data up to date.
 3. Go through the rules it lists, each with its own "how". Correct the code, or keep it, then `refresh.py --ok <id>`. Never `--ok` one that was
    not looked at: say it is still open. A figure or list from the game typed into the code gets a line in `local/tools/rules.json`.
-4. Tell the owner in plain words what changed, what still holds and what could not be checked. Then as below.
+4. Commit `cr_prices.json` too: `--update` and `--ok` write into it whether the line "the game has moved on" stays up on the page.
+5. Tell the owner in plain words what changed, what still holds and what could not be checked. Then as below.
 
 Before saying it is done:
 
