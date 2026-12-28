@@ -269,6 +269,16 @@ if m:
 m = re.search(r"^bare_ = (lambda .*?)\s*(#.*)?$", AP, re.M)
 must(bool(m) and eval(m[1], dict(re=re))('Do you use Frenzy Charges') == 'Frenzy Charges' and eval(m[1], dict(re=re))('Is the enemy Blinded') == 'enemy Blinded', 'a condition is named without its question words')
 
+# ---- a passive is recommended outright only where top players and Path of Building agree (agree.py, 28 Dec 2026)
+import agree
+TA = {'notables': {'1': 80, '2': 40, '3': 60}, 'keystones': {'Big Rule': 29, 'Old Rule': 70}, 'ascendancy': {'First Pick': 97}, 'n': 15, 'of': 'Titan Sunder', 'any': False}
+ju = lambda t, g=(), T=TA: agree.judge(T, t, g); no_ = lambda i: ('notables', i, 'N%d' % i)
+must([ju([no_(1)])['state'], ju([no_(2)])['state'], ju([no_(9)])['state'], ju([no_(1)], [no_(3)])['state'], ju([no_(1)], [no_(2)])['state'], ju([])['state']] == ['agree', 'agree', 'clash', 'clash', 'agree', ''], 'few top players take it, or it gives up what most of them take: a clash. A small passive gets no opinion')
+must(ju([no_(9)], [no_(3)], dict(TA, notables=None))['state'] == '' and ju([('keystones', 'Big Rule', 'Big Rule')], (), dict(TA, notables=None))['state'] == 'clash', 'a build whose trees nobody has read gets no opinion on its notables, while keystones are counted for it')
+must(agree.line(TA, ju([no_(9)], [no_(3)]), '+5.2% boss DPS') == 'Path of Building measures +5.2% boss DPS, but fewer than 35% of the 15 top players compared take N9, and 60% of them take N3, which this gives up.', 'both sides are in one sentence')
+must(agree.says(TA, ju([('keystones', 'Big Rule', 'Big Rule')])) == 'only 29% of top Titan Sunder players take Big Rule' and agree.says(dict(TA, any=True, of='Titan'), ju([('ascendancy', 'Other', 'Other')], [('ascendancy', 'First Pick', 'First Pick')])) == 'fewer than 10% of top Titan players, whatever their main skill, take Other, and 97% of them take First Pick, which this gives up', 'a keystone and an ascendancy pick are told by who was counted')
+must(agree.backed(TA, ju([no_(3)])) == '60% of the 15 top players compared take N3', 'the other way round: what top players take')
+
 # ---- top players' passives, read on demand for one build: only notables most of them take are kept, and too few codes keep nothing
 with tempfile.TemporaryDirectory() as d:
     tree = os.path.join(d, 'tree.json'); json.dump({'nodes': {'1': {'name': 'Big One', 'isNotable': True}, '2': {'name': 'Small'}, '3': {'name': 'Key', 'isKeystone': True, 'isNotable': True},

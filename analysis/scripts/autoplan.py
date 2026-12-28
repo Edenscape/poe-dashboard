@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.path.dirname(HERE); 
 if os.path.join(HERE, 'quick') not in os.environ.get('PYTHONPATH', ''): os.environ['PYTHONPATH'] = os.pathsep.join(p for p in (os.path.join(HERE, 'quick'), os.environ.get('PYTHONPATH')) if p)   # every poe2brain process this starts opens Path of Building the quick way (quick/sitecustomize.py)
 import treepath
 import timelog, wsets
-import gaps, defence, followed, knobs, sway
+import agree, gaps, defence, followed, knobs, sway
 ap = argparse.ArgumentParser()
 for k in ('--ahead', '--request', '--out'): ap.add_argument(k, required=True)
 ap.add_argument('--plan-only', action='store_true'); ap.add_argument('--plan-to')
@@ -299,6 +299,7 @@ TC = load(os.path.join(D, 'top_counts.json'), {}) or {}
 if TOPB and TC.get('notables') and TC.get('ascendancy') == ASCN and TC.get('skill') == TOPS and (TOPANY or not TOPB.get('notables')):
     TOPB = dict(TOPB, notables=TC['notables'], notables_n=TC.get('n'), notables_at=TC.get('at'))
 if YOUNG: TOPB, TOPANY = {}, False   # the players counted there finished the campaign long ago
+TOPS_ = {'notables': TOPB.get('notables'), 'keystones': TOPB.get('keystones'), 'ascendancy': TOPB.get('ascendancy'), 'n': TOPB.get('notables_n'), 'of': ASCN if TOPANY else ('%s %s' % (ASCN, TOPS)).strip(), 'any': TOPANY}
 def popular_uniques():
     for sl, L in (TOPB.get('uniques') or {}).items():
         for slot in [s for s in WORN if re.sub(r' \d$', '', s) == sl and s in ('Helmet', 'Body Armour', 'Gloves', 'Boots', 'Belt', 'Amulet', 'Ring 1')]:
@@ -347,6 +348,17 @@ wset = {int(i) for ids in re.findall(r'<WeaponSet\d[^>]*? nodes="([^"]*)"', X) f
 main = set(spec) - wset; TP = treepath.Tree(TR); ADJ = TP.adj; TEXT = treepath.skill_text(treepath.main_skill(X, G)); LOCKCAP = 12
 node = lambda i: TR.get(str(i)) or {}
 nname = lambda i: ' '.join((node(i).get('name') or str(i)).split())
+# what top players say about a passive (agree.py). Only the notable or keystone a change is about is judged, not what lies on the way to it
+def listed(i):
+    n = node(i); return ('ascendancy', nname(i), nname(i)) if n.get('ascendancyName') else ('keystones', nname(i), nname(i)) if n.get('isKeystone') else ('notables', i, nname(i)) if n.get('isNotable') else None
+def topsay(k, drop=None):
+    m = META[k]
+    if m['kind'] == 'asc': return agree.judge(TOPS_, [('ascendancy', m['name'], m['name'])], [('ascendancy', m['old'], m['old'])] if m.get('old') else [])
+    if m['kind'] not in ('passive', 'respec', 'ujewel', 'jewel'): return agree.judge(TOPS_, [], [])
+    goal = m['ids'] if m['kind'] == 'respec' else [] if 'jewel' in m['kind'] else [i for i in m['ids'] if i == m.get('node') or nname(i) == ' '.join(m['name'].split())][-1:]
+    return agree.judge(TOPS_, [x for x in map(listed, goal) if x], [x for x in map(listed, m.get('drop') or [] if drop is None else drop) if x])
+disagree = lambda k, drop=None: topsay(k, drop)['state'] == 'clash'
+liked = lambda ids: any(x and (agree.share(TOPS_, x[0], x[1]) or 0) >= agree.MOST for x in map(listed, ids))   # most top players take one of these: it pays for something else only when nothing better can
 # what makes or keeps a resource these numbers count as up: Path of Building would go on counting it after the passive is gone
 EXPOLINE = r'exposure[^;]*does not expire|(apply|applies|inflict)[^;]*exposure'
 FEEDS = [re.compile(t, re.I) for f, t in (('multiplierRage', r'gain \d+ rage|rage (on|when|per second)|rage decay|loss of rage|lose rage'), ('useFrenzyCharges', r'(gain|generate|chance)[^;]*frenzy charge|frenzy charge duration'), ('usePowerCharges', r'(gain|generate|chance)[^;]*power charge|power charge duration'),
@@ -397,7 +409,7 @@ def popular():
     """the notables most top players take and you do not, where the way to them is short enough"""
     for n, p in (TOPB.get('notables') or {}).items():
         i = int(n)
-        if p < 45 or i in set(spec) or 'node_%d' % i in META or not node(i).get('isNotable'): continue
+        if p < agree.FEW or i in set(spec) or 'node_%d' % i in META or not node(i).get('isNotable'): continue
         ids = TP.path(main, i)
         if ids and len(ids) <= 7 and reach(ids): META['node_%d' % i] = dict(key='node_%d' % i, kind='passive', name=nname(i), ids=ids, stats=node(i).get('stats') or [], side='dps', top=p)
 popular()
@@ -915,16 +927,16 @@ RES = {r['key']: r for r in Q['alone'] if 'error' not in r}
 DEFP = lambda r: r['def_pct'] if r.get('def_pct') is not None else (r.get('ehp_pct') or 0)   # defence as the plan weighs it (defence.py): EHP, the weakest hit, the chaos hit, thresholds and recovery. EHP alone for a row that has nothing else
 score = lambda r: WD * (r.get('dps_pct') or 0) + WE * DEFP(r) + WM * (r.get('move_d') or 0) + WC * (r.get('clear_d') or 0)
 # passives that levels cannot pay for: the cheapest leaves pay, and the two are measured together
-alldrops = sorted((k for k in RES if k.startswith('drop_')), key=lambda k: (bool(MINE & set(META[k]['ids'])), -score(RES[k]) / max(1, len(META[k]['ids']))))
+alldrops = sorted((k for k in RES if k.startswith('drop_')), key=lambda k: (bool(MINE & set(META[k]['ids'])), liked(META[k]['ids']), -score(RES[k]) / max(1, len(META[k]['ids']))))
 drops = [k for k in alldrops if not META[k].get('set')]   # what a weapon set gives up does not pay for the main tree
 def pay_set(m, busy=()):
     """what pays for passives in a weapon set: its open points first, then the cheapest ends of that set or of
     the main tree. busy: passives the plan already takes or gives up"""
     c = {'set': m['set'], 'alloc': m['ids']}; gone = []
     blind = lambda k: any(re.search(r'movement speed|area of effect|charge|recover|gain |stun|threshold|duration|recently', t, re.I) for i in META[k]['ids'] for t in node(i).get('stats') or [])   # does something these numbers may miss
-    for k in [None] + sorted(alldrops, key=lambda k: (bool(MINE & set(META[k]['ids'])), -(score(RES[k]) - (1.5 if blind(k) else 0)) / max(1, len(META[k]['ids'])))):
+    for k in [None] + sorted(alldrops, key=lambda k: (bool(MINE & set(META[k]['ids'])), liked(META[k]['ids']), -(score(RES[k]) - (1.5 if blind(k) else 0)) / max(1, len(META[k]['ids'])))):
         if k:
-            if score(RES[k]) < -6: break
+            if score(RES[k]) < -6: continue
             ids = META[k]['ids']
             if set(ids) & (set(gone) | set(busy)) or any(ADJ.get(i, set()) & set(busy) for i in ids) and busy or any(set(ids) & ADJ.get(i, set()) for i in m['ids']): continue
             for i in ids:
@@ -941,7 +953,7 @@ def pay(m, taken=()):
         if need <= 0: break
         if ST0.cuts(ST0.apply({'alloc': m['ids'], 'dealloc': gone + ids[:need]})[0]): continue   # with the ones already given up it would cut the tree
         if set(ids) & (set(m['ids']) | set(taken)) or any(set(ids) & ADJ.get(i, set()) for i in list(m['ids']) + list(taken)): continue   # never pay with what a new path hangs from
-        if score(RES[k]) < -6: break
+        if score(RES[k]) < -6: continue
         take = ids[:need]; gone += take; need -= len(take)
     return gone if need <= 0 else None
 more = []
@@ -960,7 +972,7 @@ def swap_in():
     """The best passives for EHP, paid for by refunds that cost the least EHP. Path levels are few at the end, so only one of them could
     ever be bought with those, and the Balanced and EHP lists had nothing else to offer (26 Dec 2026)."""
     w = lambda r: .3 * (r.get('dps_pct') or 0) + (r.get('ehp_pct') or 0); blind = lambda k: any(re.search(r'movement speed|area of effect|charge|recover|gain |stun|threshold|duration|recently', t, re.I) for i in META[k]['ids'] for t in node(i).get('stats') or [])
-    order = sorted((k for k in drops if w(RES[k]) > -6), key=lambda k: (bool(MINE & set(META[k]['ids'])), -(w(RES[k]) - (1.5 if blind(k) else 0)) / max(1, len(META[k]['ids'])))); busy, out = set(), []
+    order = sorted((k for k in drops if w(RES[k]) > -6), key=lambda k: (bool(MINE & set(META[k]['ids'])), liked(META[k]['ids']), -(w(RES[k]) - (1.5 if blind(k) else 0)) / max(1, len(META[k]['ids'])))); busy, out = set(), []
     for m in sorted((m for m in PN if m['key'] in RES and not m.get('drop') and not m.get('set') and not m.get('swap') and (RES[m['key']].get('ehp_pct') or 0) >= 3), key=lambda m: -w(RES[m['key']]))[:4]:
         gone = []
         for k in order:
@@ -1054,7 +1066,7 @@ for k in list(good):
     if META[k]['kind'] == 'gear' and META[k]['tier'] == 'tank' and s + '_best' in good and (E[k]['replace'] == E[s + '_best']['replace'] or (RES[k]['ehp_pct'] or 0) < (RES[s + '_best']['ehp_pct'] or 0) + 2): good.remove(k)
 
 # ---------- caps: shares of the budget by gain ----------
-SHAKY = lambda k: bool(META[k].get('flags')) or bool((RES.get(k) or {}).get('breaks'))
+SHAKY = lambda k: bool(META[k].get('flags')) or bool((RES.get(k) or {}).get('breaks')) or disagree(k)   # disagree: top players do not back it, so it is shown with both sides and never a step
 kinds = lambda *t: sorted((k for k in good if META[k]['kind'] in t), key=lambda k: -val(k))
 best_slot = {}
 for k in kinds('gear', 'unique'):
@@ -1108,15 +1120,15 @@ def points():
         if sum(1 for s in steps if not free_set(s)) >= 4: break
     return steps, taken, paid
 steps, taken, paid = points(); again = []
-for k in [k for k in kinds('passive') if k not in steps and not META[k].get('drop') and not META[k].get('set') and val(k) >= 3 and not set(META[k]['ids']) & taken][:3]:   # strong, but the levels are used up: respec into it instead
+for k in [k for k in kinds('passive') if k not in steps and not META[k].get('drop') and not META[k].get('set') and val(k) >= 3 and not disagree(k) and not set(META[k]['ids']) & taken][:3]:   # strong, but the levels are used up: respec into it instead
     gone = pay(META[k], taken | paid)
     if gone: again.append((dict({q_: v for q_, v in E[k].items() if q_ != 'points_from'}, dealloc=gone), gone)); paid = paid | set(gone)
-for k in [k for k in kinds('passive') if META[k].get('set') and k not in steps and val(k) >= 3 and not set(META[k]['ids']) & (taken | paid)][:2]:   # the same for a weapon set, when what was to pay for it is used
+for k in [k for k in kinds('passive') if META[k].get('set') and k not in steps and val(k) >= 3 and not disagree(k, []) and not set(META[k]['ids']) & (taken | paid)][:2]:   # the same for a weapon set, when what was to pay for it is used
     gone = pay_set(META[k], taken | paid)
     if gone: again.append((dict(E[k], dealloc=gone), gone)); paid = paid | set(gone)
 if again:
     for (e, gone), q in zip(again, measure({'skill_group': G, 'steps': [], 'alone': [e for e, _ in again]}, 'auto_pay')['alone']):
-        if 'error' not in q and score(q) >= max(1.5, .5 * val(e['key'])) and not weak(e['key'], score(q), e): RES[e['key']], E[e['key']], META[e['key']]['drop'] = q, e, gone
+        if 'error' not in q and score(q) >= max(1.5, .5 * val(e['key'])) and not weak(e['key'], score(q), e) and not disagree(e['key'], gone): RES[e['key']], E[e['key']], META[e['key']]['drop'] = q, e, gone
     steps, taken, paid = points()
 steps += plan_gem + plan_gap + plan_an + sorted([k for k in picks if BUD and val(k) >= 1][:7 + sum(1 for k in picks if META[k].get('tier') == 'new')], key=lambda k: (META[k]['kind'] != 'unique' or META[k]['cap'] > max(1, BUD * .02), -val(k)))   # a rare's cap is a guess: it must not decide the order
 if FIX: steps = [k for k in steps if META[k].get('slot') not in {META[f]['slot'] for f in FIX}]; n_ = sum(1 for k in steps if META[k]['kind'] in ('passive', 'respec', 'gem', 'anoint')); steps[n_:n_] = FIX
@@ -1159,9 +1171,9 @@ PREV = {b['key']: a for a, b in zip([BASE] + FIN['steps'], FIN['steps'])}   # th
 gs = [k for k in steps if META[k]['kind'] == 'gear' and META[k]['tier'] != 'cover']; fixed = sum(META[k].get('cap') or (round(META[k]['price'] * 1.3 + .4) if META[k].get('price') else 0) for k in steps if k not in gs)
 room = max(len(gs), BUD - fixed); w = {k: max(1, score(ST[k]) if k in ST else 1) for k in gs}
 for k in gs: META[k]['cap'] = max(1, int(room * w[k] / sum(w.values())))
-over = sum(META[k]['cap'] for k in gs) - room
+past = sum(META[k]['cap'] for k in gs) - room
 for k in sorted(gs, key=lambda k: -META[k]['cap']):
-    if over > 0 and META[k]['cap'] > 1: d_ = min(over, META[k]['cap'] - 1); META[k]['cap'] = int(META[k]['cap'] - d_); over -= d_
+    if past > 0 and META[k]['cap'] > 1: d_ = min(past, META[k]['cap'] - 1); META[k]['cap'] = int(META[k]['cap'] - d_); past -= d_
 
 # ---------- the rows ----------
 def label(line):   # "+117 to maximum Life" -> ("# to maximum Life", 117), as the trade module words it
@@ -1398,7 +1410,17 @@ def row(k):
     if bk:   # a way back is called one, with what changed or how big it is
         o['back'] = bk[:4]; o['why'] = 'This goes back on advice you followed (%s). %s ' % (', '.join(bk[:3]) + (' and %d more' % (len(bk) - 3) if len(bk) > 3 else ''), FREE or ('It is here because a resistance under its cap comes first.' if m.get('tier') in ('fix', 'cover') else
             'It is suggested again only because the gain is big: worth %.0f%% boss DPS by this plan\'s weights, where %g%% is the least for a way back.' % (score(RES[k]), knobs.BACK))) + (o.get('why') or '')
+    j = topsay(k); PAID = ' after what pays for it' if m.get('drop') and m['kind'] in ('passive', 'respec') else ''
+    if j['state'] == 'clash': o['clash'] = 'top'; o['why'] = agree.line(TOPS_, j, both(RES[k]) + PAID) + ' ' + (o.get('why') or '')
+    elif j['state'] == 'agree' and k not in AGAINST: o['why'] = ((o.get('why') or '') + ' Top players agree: %s.' % agree.backed(TOPS_, j)).strip()
+    if k in AGAINST:
+        o['clash'] = 'pob'; o['why'] = '%s, but Path of Building measures %s.' % (agree.backed(TOPS_, j), both(RES[k]) + PAID) + ' It may do something Path of Building cannot count, or lean on gear or passives you do not have.'
     rows.append(o)
+def both(r):
+    """what a change measured, for the sentence that sets it against top players"""
+    t = ['%+.1f%% %s' % (r.get(w) or 0, l) for w, l in (('dps_pct', 'boss DPS'), ('ehp_pct', 'EHP')) if abs(r.get(w) or 0) >= .05]; return ' and '.join(t) or 'no change'
+# most top players take it, and Path of Building sees no gain: the other kind of disagreement. The three most taken are shown, never as a step
+AGAINST = [k for _, k in sorted((-topsay(k)['has'][0][1], k) for k in RES if META[k]['kind'] == 'passive' and k not in good and k not in HELD and k not in steps and score(RES[k]) < 1 and not weak(k, score(RES[k])) and topsay(k)['has'] and topsay(k)['has'][0][1] >= agree.MOST and not topsay(k)['gives'])][:3]
 GAPK = ('rune', 'catalyst', 'quality', 'jewel', 'buff', 'osup', 'asc', 'gemq', 'gem21', 'ujewel', 'corr', 'limb', 'skill', 'swaprune')
 for k in steps: row(k)
 for k in UTIL: util_row(k)   # cheap holes to close (an empty charm slot, a charm that never fires, a weak flask): Path of Building cannot score them, so they sit by rule right after the plan
@@ -1412,7 +1434,7 @@ for k in rest:
     if twice: META[k]['twice'] = twice
     if META[k]['kind'] == 'passive':   # one row for a notable, also when it was measured for the main tree and for a weapon set
         if META[k]['name'] in told: continue
-        s_ = 'ehp' if (RES[k].get('ehp_pct') or 0) > (RES[k].get('dps_pct') or 0) else 'dps'   # enough of each kind for the DPS, Balanced and EHP lists on the page
+        s_ = 'top' if disagree(k) else 'ehp' if (RES[k].get('ehp_pct') or 0) > (RES[k].get('dps_pct') or 0) else 'dps'   # enough of each kind for the DPS, Balanced and EHP lists on the page
         if sides.get(s_, 0) >= 4: continue
         told.add(META[k]['name']); sides[s_] = sides.get(s_, 0) + 1; row(k); continue
     gap_ = META[k]['kind'] in ('rune', 'catalyst', 'quality', 'jewel', 'buff', 'osup', 'asc', 'gemq', 'gem21', 'ujewel', 'corr', 'limb', 'skill', 'swaprune')
@@ -1429,6 +1451,8 @@ UJ = max((o for o in rows if META.get(o['key'], {}).get('kind') == 'ujewel' and 
 for o in rows:
     q = META.get(o['key']) or {}
     if UJ and o['key'] in steps and q.get('kind') == 'passive' and not q.get('drop') and not q.get('set') and len(q.get('ids') or []) >= len(META[UJ['key']]['ids']) and val(UJ['key']) >= 1.5 * val(o['key']): o['tradeoff'] = (o.get('tradeoff') or '') + ' The jewel socket for %s takes the same points and does more, so if you find a good one first, start there.' % META[UJ['key']]['name']
+for k in AGAINST:
+    if META[k]['name'] not in told: told.add(META[k]['name']); row(k)
 for k in [k for k in RES if META[k]['kind'] == 'swaprune']: row(k)   # it changes nothing while the main weapons are out, so it is listed for what it does in its own set
 
 # ---------- the other weapon sets: points they have open, for what each of them is used for ----------
@@ -1590,7 +1614,7 @@ def top_check():
         for n, p in (d.get(sec) or {}).items():
             i_ = int(n) if sec == 'notables' else None; nm = nname(i_) if i_ else n
             if p < lim or (i_ in set(spec) if i_ else n in have) or nm in have: continue
-            k = next((k for k in RES if META[k].get('name') == nm and META[k]['kind'] in ('passive', 'asc')), None); tell(kind, nm, p, 'Measured here: %s.' % got(RES[k]) if k else 'It is more than 7 points away from your tree.' if sec == 'notables' else 'It was not measured.')
+            k = next((k for k in RES if META[k].get('name') == nm and META[k]['kind'] in ('passive', 'asc')), None); tell(kind, nm, p, 'Measured here: %s.' % got(RES[k]) if k else 'It is more than 7 points away from your tree, or nothing cheap enough could pay for it.' if sec == 'notables' else 'It was not measured.')
     an = sorted((d.get('anoints') or {}).items(), key=lambda t: -t[1])[:1]; mine = next((m[1].strip() for l in (ITEMS.get('Amulet') or {}).get('lines', []) for m in [re.search(r'Allocates ([^{}<]+)$', html.unescape(l))] if m), None)
     for n, p in an:
         if n != mine and n not in have and p >= 25: k = next((k for k in RES if META[k]['kind'] == 'anoint' and META[k]['name'] == n), None); tell('Anoint', n, p, ('Yours is %s, on %s%% of them.' % (mine, d['anoints'].get(mine, 'under 5')) if mine else 'You have no anoint.') + (' Measured here: %s.' % got(RES[k]) if k else ''))
@@ -1724,6 +1748,11 @@ if HELD:
     hn_ = list(dict.fromkeys((META[k].get('name') or 'another ' + (META[k].get('slot') or k).lower()).strip() for k in sorted(HELD, key=lambda k: -val(k)))); un_ = list(dict.fromkeys(n for k in HELD for n in undo(k)))
     find.append('Advice you followed stands: %s. %s would undo some of it for less than %g%% by this plan\'s weights, so %s left out (the most was %.1f%%: %s).' % (', '.join(un_[:3]) + (' and %d more' % (len(un_) - 3) if len(un_) > 3 else ''),
         '1 measured change' if len(HELD) == 1 else '%d measured changes' % len(HELD), knobs.BACK, 'it is' if len(HELD) == 1 else 'they are', max(map(val, HELD)), hn_[0]))
+CL = [o for o in rows if o.get('clash')]
+if CL:
+    cn_ = [META[o['key']]['name'].split(',')[0].strip() for o in CL]
+    find.append('Path of Building and top players disagree on %s (%s). Each is shown with both sides, and none is in the plan.' % ('1 passive change' if len(CL) == 1 else '%d passive changes' % len(CL), ', '.join(cn_[:3]) + (' and %d more' % (len(cn_) - 3) if len(cn_) > 3 else '')))
+if not YOUNG and not TOPS_['notables'] and any(META[k]['kind'] in ('passive', 'respec') and any(node(i).get('isNotable') for i in META[k]['ids']) for k in steps): find.append('Nobody has read the passive trees of top %s players yet, so the notables in this plan rest on Path of Building alone.' % ('%s %s' % (ASCN, TOPS)).strip())
 if YOUNG: find.insert(0, 'You are level %d, so this plans the next %d levels and not the end of the game. The boss here is a Pinnacle boss of your level, which is tougher than what the campaign sends at you. Paste a new code every 10 levels or so.' % (LEVEL, LV))
 if SOLO: find.insert(0, 'You do not trade, so nothing here has to be bought. The plan is passives, gems, and rare items to find or craft; each says how to get it. Uniques are listed only as good drops to keep.')
 # how far the plan moves when our own weights do (sway.py): from what was measured, nothing is measured again. It never stops the analysis
@@ -1749,16 +1778,18 @@ for o in rows:   # why a measured pick is no step of the plan
     if 'kept unique' in (m_.get('flags') or []): o['tradeoff'] = 'You wear %s there: %s, so its worth to you is not in these numbers. Not part of the plan: swap it only if you know you do not need it. ' % (ITEMS[m_['slot']]['name'], KEPT[m_['slot']]) + (o.get('tradeoff') or '')
     if 'top support' in (m_.get('flags') or []): o['tradeoff'] = '%d%% of top players of this build use %s, and Path of Building cannot see what it does. Not part of the plan: this gain is what the sheet shows, not what you would feel. ' % (TOPB['supports'][m_['old']], m_['old']) + (o.get('tradeoff') or '')
     if 'distance' in (m_.get('flags') or []): o['tradeoff'] = 'This depends on how far you stand from the enemy, and Path of Building measures at one distance (%s). Not part of the plan: choose it by how you fight. ' % ('%g metres' % float(CFG['enemyDistance']) if str(CFG.get('enemyDistance') or '').replace('.', '', 1).isdigit() else 'its default') + (o.get('tradeoff') or '')
+for o in rows:
+    if o.get('clash'): o['tradeoff'] = ('Not part of the plan, because top players do not back it. ' if o['clash'] == 'top' else 'Not part of the plan, because Path of Building sees no gain in it. Look at how top players build around it before you decide. ') + (o.get('tradeoff') or '')
 for o in rows:   # plans.py: what has to be in a plan with it, and what is no part of one (charms and flasks PoB cannot score)
     if META[o['key']].get('with'): o['needs'] = META[o['key']]['with']
-    if META[o['key']]['kind'] == 'util' or SHAKY(o['key']) and not META[o['key']].get('with'): o['plans'] = False
+    if META[o['key']]['kind'] == 'util' or o.get('clash') or SHAKY(o['key']) and not META[o['key']].get('with'): o['plans'] = False
 for o in rows:
     how = getting(o)
     if how: o['get'] = how
     if 'later' in (META[o['key']].get('flags') or []): o['do_now'] = False; o['tradeoff'] = 'Not part of the plan yet: the gem it is cut from drops in later areas. ' + (o.get('tradeoff') or '')
     if 'must drop' in (META[o['key']].get('flags') or []): o['do_now'] = False; o['tradeoff'] = 'Not part of the plan, as you cannot count on finding it. ' + (o.get('tradeoff') or '')
 if SOLO: rows, cov, CHECKED, TOP_, head, summ, find = (unpriced(v) for v in (rows, cov, CHECKED, TOP_, head, summ, find))
-PLAN = {'skill_group': G, 'by': 'app', 'trade': 'none' if SOLO else 'yes', 'young': YOUNG, 'budget': 99 if SOLO else BUD, 'safety': SAFE, 'focus': FOCUS, 'followed': FOL, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'notes': {},
+PLAN = {'skill_group': G, 'by': 'app', 'trade': 'none' if SOLO else 'yes', 'young': YOUNG, 'budget': 99 if SOLO else BUD, 'safety': SAFE, 'focus': FOCUS, 'followed': FOL, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'top_shares': {'n': TOPS_['n'], 'by': {nname(int(i)): p for i, p in (TOPS_['notables'] or {}).items()}} if TOPS_['notables'] else None, 'notes': {},
         'text': {'headline': head, 'summary': summ, 'findings': find}, 'basis_extra': 'Chosen by the app\'s own rules, without Claude: %d changes were measured and the ones that gained are listed.' % len(RES)}
 if isinstance(dr.get('in_code'), int): PLAN['points'] = {'in_code': dr['in_code'], 'dropped': [n.get('name') for n in dr.get('dropped') or []]}
 pf = A.plan_to or os.path.join(D, 'plan.json'); json.dump(PLAN, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

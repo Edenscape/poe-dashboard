@@ -252,9 +252,10 @@ const steps = [], used = new Set(), txt = (v) => (v == null ? '' : signPct(v));
 const d = all.find((x) => Number(x.rank) === Number(s.rank)); if (!d) return; used.add(d);
 steps.push(p.id === cur.id ? d : Object.assign({}, d, { off: false, later: false, gain_map: s.dps, gain_boss: s.dps, gain_ehp: s.ehp, gain_dps_text: txt(s.dps), gain_ehp_text: txt(s.ehp) }));
 });
-const more = all.filter((d) => !used.has(d) && !(p && p.later && p.later.has(Number(d.rank)))).map((d) => { const v = upVal(d, M, play), a = v.dps || 0, b = v.ehp || 0; return { d, v, s: g === 'dps' ? a : g === 'ehp' ? b : a + b }; })
+const more = all.filter((d) => !used.has(d) && !d.clash && !(p && p.later && p.later.has(Number(d.rank)))).map((d) => { const v = upVal(d, M, play), a = v.dps || 0, b = v.ehp || 0; return { d, v, s: g === 'dps' ? a : g === 'ehp' ? b : a + b }; })
 .filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s || byRank(a.d, b.d)).map(({ d, v }) => Object.assign({}, d, { off: false, do_now: false, gain_map: v.dps, gain_boss: v.dps, gain_ehp: v.ehp, gain_dps_text: txt(v.dps), gain_ehp_text: txt(v.ehp) }));
-return { steps, more, mine: !!p && p.id === cur.id, cur, est: !!(p && p.est) };
+const clash = all.filter((d) => d.clash && !used.has(d)).sort(byRank).map((d) => Object.assign({}, d, { off: false, do_now: false }));   // Path of Building and top players disagree: apart from the rest, whatever the goal
+return { steps, more, clash, mine: !!p && p.id === cur.id, cur, est: !!(p && p.est) };
 }
 function passBox(box, o) {
 if (!rowsOf('c_upgrades')) return false;
@@ -265,7 +266,7 @@ b.addEventListener('click', () => { if (v === passGoal()) return; passLocal = { 
 bar.append(b);
 });
 box.append(bar);
-if (!S.steps.length && !S.more.length) { box.append(make('p', 'pg-note', PASS_NONE[g])); return true; }
+if (!S.steps.length && !S.more.length) box.append(make('p', 'pg-note', PASS_NONE[g]));
 if (S.steps.length > 1) {
 const tot = (k) => (S.steps.reduce((m, d) => m * (1 + (d[k] || 0) / 100), 1) - 1) * 100, r = make('p', 'ps-sum'), G_ = make('span', 'gts'), r1 = (v) => Math.round(v * 10) / 10;
 [['gain_map', 'DPS'], ['gain_ehp', 'EHP']].forEach(([k, w]) => { const v = r1(tot(k)); if (v) G_.append(gainTag(v, w, S.est ? '\u2248' : '')); }); r.append(make('span', null, 'All ' + S.steps.length + ' together'), G_); box.append(r);
@@ -274,6 +275,10 @@ S.steps.forEach((d, i) => box.append(o.card(d, S.mine && !upGoal() ? stepNo(d) |
 if (S.more.length) {
 if (S.steps.length) box.append(make('p', 'pg-note ps-or', (g === 'balanced' ? 'Other good ones' : 'Other good ones for ' + g.toUpperCase()) + '. These can compete for the same points.'));
 const [some, mb] = upMore('pass' + (o.key || '') + g, S.more, o.show || 3, o.redraw); some.forEach((d) => box.append(o.card(d, S.steps.length ? '' : some.indexOf(d) + 1))); if (mb) box.append(mb);
+}
+if (S.clash.length) {
+box.append(make('p', 'pg-note ps-or', 'Path of Building and top players disagree on these, so they are not in your plan.'));
+const [some, mb] = upMore('passc' + (o.key || ''), S.clash, 2, o.redraw); some.forEach((d) => box.append(o.card(d, ''))); if (mb) box.append(mb);
 }
 if (S.cur && !S.mine) box.append(make('p', 'pg-note', 'Your plan and tree map still follow ' + (PLAN_ABOUT[S.cur.id] || [S.cur.name])[0] + '.'));
 return true;

@@ -90,6 +90,7 @@ for i, r in enumerate(P['rows'], 1):
     if r.get('fits') in ('map', 'boss', 'both'): row['fits'] = r['fits']
     if not r.get('after') and r.get('needs'): r['after'] = sorted(n for n, q in enumerate(P['rows'], 1) if q.get('key') in r['needs'] and q is not r)   # a plan written by Claude names the keys
     if r.get('after'): row['needs'] = [n for n in r['after'] if isinstance(n, int)]   # the ranks of the steps to do first
+    if r.get('clash'): row['clash'] = r['clash']   # 'top': top players do not back it; 'pob': they take it and Path of Building sees no gain (agree.py)
     if r.get('back'): row['back'] = r['back']   # what earlier advice it undoes (followed.py)
     if r.get('links'): row['links'] = links(r)
     # where the points come from (ALWAYS, owner 21 Dec 2026): stack_plan.py's record of what pays for the change. The
@@ -208,12 +209,16 @@ nb = S.get('next_breakpoint') or {}
 if nb.get('target_skill') and nb['target_skill'] not in {r['skill'] for r in skills}: skills.append({'skill': nb['target_skill'], 'kind': 'Spirit buff, not in your file', 'supports': '', 'spirit_cost': nb.get('target_skill_cost'), 'spirit_now': 0, 'spirit_rec': 0, 'verdict': 'Option', 'note': N.get('skills', {}).get(nb['target_skill']) or 'Needs %s more Spirit. %s' % (nb.get('additional_spirit_needed'), (nb.get('ways_to_gain') or [''])[0])})
 supports = [{'name': x['name'], 'contribution_pct': round(x['dps_contribution_pct'], 1), 'note': N.get('supports', {}).get(x['name']) or (('Without it DPS falls %.1f%%.' % abs(x['dps_loss_pct'])) if x['dps_contribution_pct'] else 'PoB shows no change from removing it.')} for x in SU['current_support_impacts']]
 
+_top = P.get('top_shares') or {}   # the share of top players that takes each notable, when their trees were read for this build
+def tops(n):
+    if not _top.get('by'): return ''
+    p = _top['by'].get(' '.join(n.split())); return '. Taken by %s of top players' % ('%d%%' % p if p else 'fewer than 35%')
 def plist(D, key):
     out = []
     for n, u in list(D.items())[:8]:
         al = alone.get(n.lower().replace(' ', '_')) or alone.get(n)
         g = ('%s %s (sustainable)' % (sp(al['dps_pct'] if key == 'dps' else al['ehp_pct']), 'DPS' if key == 'dps' else 'EHP')) if al else '%s per point on the sheet' % sp(u['per_point_pct'])
-        out.append({'name': n, 'points': u['path_dist'], 'stats': '; '.join(u['stats'][:3]), 'gain': g, 'gold': u.get('respec_gold_if_swapped')})
+        out.append({'name': n, 'points': u['path_dist'], 'stats': '; '.join(u['stats'][:3]) + tops(n), 'gain': g, 'gold': u.get('respec_gold_if_swapped')})
     return out
 tree = {'rows': [{'label': 'Notables taken', 'points': len(L['notables']), 'note': ', '.join(L['notables'])}, {'label': 'Ascendancy notables', 'points': len(L['ascendancy_notables']), 'note': ', '.join(L['ascendancy_notables'])}]}
 if pts: tree['rows'].insert(0, {'label': 'Points allocated', 'points': pts['in_code'], 'note': ('In your code, with the passives you marked on the tree.' if _tm.get('add') or _tm.get('drop') else 'In your code.') + (' PoB drops %s on load; their effects are counted as custom modifiers.' % ', '.join(pts['dropped']) if pts.get('dropped') else '')})

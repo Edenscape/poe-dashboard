@@ -114,6 +114,7 @@ function upCard(d, i, o) {
   if (d.fits === 'boss' && focusKey() === 'map') { const f = make('span', 'nj-fits nj-fits-boss nj-fits-off'); f.append(sy('skull'), 'Bosses only'); t.append(f); }
   { const w = needOf(d); if (w.length) { const f = make('span', 'nj-fits nj-fits-off', 'First: ' + w.map((x) => x.upgrade).join(' and ')); f.title = 'Do that step before this one, or this one leaves you short'; t.append(f); } }
   if (d.back) { const f = make('span', 'nj-fits nj-fits-off', 'Goes back on earlier advice'); f.title = 'You followed: ' + d.back.join(', '); t.append(f); }
+  if (d.clash) t.append(make('span', 'nj-fits nj-fits-off', d.clash === 'pob' ? 'Path of Building disagrees' : 'Top players disagree'));
   b.append(t);
   const g = gainTags(d, d.scen === 'estimate' ? '\u2248' : ''), cost = make('span', 'gt gt-cost');
   if (d.cost === 'Points') { const m = /(\d+) points?/.exec(d.upgrade), n = m ? +m[1] : d.nodes && d.nodes.add ? d.nodes.add.length : 0; cost.append(sy('point'), n ? n + (n === 1 ? ' point' : ' points') : 'Points'); }
