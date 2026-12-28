@@ -55,8 +55,8 @@ new MutationObserver(() => {
 // ----- crafting: a new next move steps in
 let mvMove = '';
 new MutationObserver(() => {
-  const t = document.querySelector('#craft .cr #results .top1 .moves, #craft .cr #results .top1 ol, #craft .cr #results .top1'), h = document.querySelector('#craft .cr #results .top1 b'); if (!t) { if (!document.querySelector('#craft .cr #results > *')) mvMove = ''; return; }
-  const li = t.querySelector('li') || t, k = (li.textContent || '').replace(/\s+/g, ' ').slice(0, 90); if (!h || k === mvMove) return;
+  const on = document.querySelector('#craft .cr.trk-on'), t = document.querySelector(on ? '#craft .cr #trk .moves' : '#craft .cr #results .top1 .moves'); if (!t) { if (!document.querySelector('#craft .cr #results > *')) mvMove = ''; return; }
+  const li = t.querySelector('li') || t, k = (li.textContent || '').replace(/\s+/g, ' ').slice(0, 90); if (k === mvMove) return;
   const had = mvMove; mvMove = k; if (!had || mvStill()) return;
   li.animate([{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: MV_EASE });
 }).observe(document.querySelector('#craft') || document.body, { subtree: true, childList: true });

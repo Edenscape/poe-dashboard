@@ -91,10 +91,13 @@ The owner asked for a night of improvements with guidance first, for beginners a
 - **How to do it** (`howTo`): by kind of row (passive, gear, rune, gem, Spirit, corrupted). Refunds at the Hooded One, checked against 1.0 guides on 29 Dec. `whyLine` replaces the first sentence on a card when the analysis's own is about its method.
 - **Which farm suits** (`ASKS`, `lacks`, `fit` in `strats_maps.js`): what a farm asks for is our judgement, on the mapping score's scale, and the page says so.
 - **Why this** under Do this (`whyMove` in `craft_app.js`, the words in `craftWhy`): by kind of orb, only what always holds.
+- **The Ask box** (`guideAsk`, called first in `aqAnswer`): how to do the step it just named, how sure that is, and where the build stands.
+- **What does not work comes first:** short of an attribute or of Spirit is the headline before resistances (`broke` in `standing`).
+- **Step by step:** `.trk-on` on the crafting page hides the plan's own copy of the move, and in Simple the plans and rerolls. The recommended tree has a colour key (`.tm-key`).
 - **Motion:** only after a press, never on load, off with the system's reduced motion. A list is often drawn twice for one press, so a moving step hands its movement to its new copy (`mvAct`).
 - Fixed on the way: the card on Home showed the gain before the plan; a lost notable's text was cut inside a line (`whole` in `autoplan.py`, from the next analysis on).
 - Tested: 192 unit cases and more; the owner's character and the sample on a PC (1536) and a phone size (393), Simple and Details; a plan followed from the panel; the verify skill's files, pages and crafting checks.
-- Not tested: a whole new analysis after the change to `whole`, the Windows window, a real phone, a non-ivory accent, a build with uncapped resistances in the panel.
+- Not tested: a whole new analysis after the change to `whole`, the Windows window, a real phone, a real analysis of a build with a strong or an uncapped side in the panel (made-up figures only).
 - Room: `main.js` 3 KB, `page.css` on the live dashboard 4 KB (put new styles in `strats.css`), `guide.js` plenty.
 
 ## Crafting has no budget (29 Dec 2026)

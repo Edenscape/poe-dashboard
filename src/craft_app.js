@@ -2029,7 +2029,7 @@ window.craftMount = function (ROOT, API) {
     const want = ENG.wantSet(TARGETS);
     const odds = t => {
       if (!withOdds) return '';
-      try { const p = ENG.stepHitProb(STATE, withOdds.op, withOdds.omens, t.ids, want); return p == null ? '' : ` <span class="note">\u00b7 ${pctf(p, 2)} with this orb</span>`; } catch (e) { return ''; }
+      try { const p = ENG.stepHitProb(STATE, withOdds.op, withOdds.omens, t.ids, want); return p == null ? '' : ` <span class="note">\u00b7 ${pctf(p)} with this orb</span>`; } catch (e) { return ''; }
     };
     let h = '<div class="goal">';
     if (miss.length) h += `<div><b>Aiming for:</b><ul>${miss.map(t => `<li>${esc(goalName(t))}${odds(t)}${t.anyGood && t.mods.length > 1 && !listed ? goodList(t) : ''}</li>`).join('')}</ul></div>`;
@@ -2073,6 +2073,7 @@ window.craftMount = function (ROOT, API) {
   }
   function renderTrack() {
     const box = $('#trk'), panel = $('#p-track'); if (!box || !panel) return;
+    ROOT.classList.toggle('trk-on', !!(TRK && STATE));   // the plan being followed is the step on show: the same move is not drawn a second time under it (craft.css)
     // while you follow a plan step by step it sits above the plans, where you are looking; otherwise it stays below them
     const res = $('#p-results');
     if (res && res.parentNode === panel.parentNode) {
@@ -2125,7 +2126,7 @@ window.craftMount = function (ROOT, API) {
     if (form && !ENG.isEssence(nx.op)) form = `<details class="trk-hand"><summary>Or record it by hand</summary>${form}</details>`;
     form = `<div class="trk-form trk-pastebox"><b>Done the step? Paste the item here</b><p class="note">In the game, hover the item and press Ctrl+Alt+C, then paste it here (Ctrl+V). It is recorded straight away and the next step shows.</p><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step" placeholder="Paste the item"></textarea><div class="row"><button class="btn small" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + form;
     const mv = theMove(r, nx);
-    COST_REF = costRef(r); box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>
+    COST_REF = costRef(r); box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${whyMove(r, nx)}
       ${goalHtml(nx, !!mv.good)}
       <div class="trk-call ${call.cls}"><h3>${call.h}</h3><p>${call.p}${TRK.spent ? ` You have spent ${money(TRK.spent)} so far; that is gone either way, so it does not count in this call.` : ''}</p>${call.cls === 'bad' ? '' : unluckyHtml(r)}</div>${form}${log}`;
     if (nx.victimIdx != null && $('#trk-rem')) $('#trk-rem').value = String(nx.victimIdx);
@@ -2293,7 +2294,7 @@ window.craftMount = function (ROOT, API) {
       head = `<div class="tri-head good"><h3>Done: it has ${niceT().length ? 'every must-have' : 'what you were after'}</h3></div>`;
     } else if (call === 'track') {
       const r = trkRoute(), c = r && trkCall(r), stop = !r || !r.first || c.cls === 'bad';
-      head = `<div class="tri-head ${stop ? 'bad' : 'good'}"><h3>${c && (stop || c.cls === 'good') ? c.h : stop ? 'Stop here' : 'Keep going'}</h3>${stop ? '' : `<p>Craft, step ${TRK.log.length + 1}.</p>`}</div>`;
+      head = `<div class="tri-head ${stop ? 'bad' : 'good'}"><h3>${c && (stop || (c.cls === 'good' && TRK.log.length)) ? c.h : stop ? 'Stop here' : TRK.log.length ? 'Keep going' : 'Craft it, one step at a time'}</h3>${stop ? '' : `<p>Craft, step ${TRK.log.length + 1}.</p>`}</div>`;
     } else if (call === 'aim') {
       const n = TARGETS.length, k = n - ENG.missingTargets(STATE, TARGETS).length, ok = PLAN_VERDICT === 'aim' || (S.copy.made && !PLAN_VERDICT && !lastResult);
       head = `<div class="tri-head${ok ? ' good' : ' warn'}"><h3>${ok ? S.copy.on ? 'How to get there' : 'How to make it' : 'No way there from this item'}</h3>${ok ? !n ? '<p>Add the mods it should have.</p>' : k ? `<p>It has ${k} of the ${n} ${niceT().length ? 'must-haves' : 'mods'} already.</p>` : '' : '<p>Ask for fewer or lower mods, or start from another item.</p>'}</div>`;
