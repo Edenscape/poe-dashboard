@@ -323,6 +323,8 @@
 .cr .plan-t{font-size:var(--fs-16, 16px)}
 .cr .plan.top1>.plan-t{font-size:var(--fs-18, 18px);color:var(--accent)}
 .cr .plan .route{margin-top:8px}
+.cr .plan .route{gap:6px}.cr .plan .route li+li::before{content:none}
+.cr .mv-hits .good-mods{margin-top:4px}
 .cr .moves{list-style:none;margin:8px 0 0;padding:0}
 .cr .mv{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:0 12px;padding:12px 0;border-top:1px solid var(--line);position:relative}
 .cr .mv:first-child{border-top:0}

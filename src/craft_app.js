@@ -431,11 +431,11 @@ window.craftMount = function (ROOT, API) {
     else if (p.desec) {
       const l = [].concat(np.necro || []), bs = l.length !== 1 ? null : /Sinistral/.test(l[0]) ? 'prefix' : 'suffix', bf = state.rarity === 'rare' && (bs ? !ENG.openOn(state)[bs] : !roomOn(state)), oms = om(l).concat(p.desec.boss ? om([PoE2Craft.BOSS_OMEN[p.desec.boss]]) : []);
       push({ use: p.desec.bone, omens: oms, gets: `${bf ? `The item is full, so it removes one random ${bs || 'mod'} first. The hidden mod is the same kind (prefix or suffix).` : 'Adds one hidden mod.'} One per item.`, then: bf ? riskTxt(bs) : '' });
-      push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne, good: offer || goodAt(l), after: elseTake(bs, (ENG.OPS.get(p.desec.bone) || {}).floor, p.desec.boss), then: p.desec.reset && np.light !== false ? 'Useless reveal? Turn on Omen of Light, use an Orb of Annulment (it removes only that mod), and do the last step again.' : '' });
+      push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne, good: offer || goodAt(l), after: elseTake(bs, (ENG.OPS.get(p.desec.bone) || {}).floor, p.desec.boss) });
     }
     if (p.free) {
       k = 'free'; const x = state.mods[ENG.craftedIdx(state)], nm = x ? rangeTxt(x.m.txt) : 'the essence mod';
-      if (p.free.annul) push({ use: p.free.op, omens: om(np.annul), gets: `You are after ${nm} coming off, which frees the essence slot.`, then: `It took another mod instead? Use another one, unless it took ${wantNow.length ? either(wantNow) : 'a mod you want'}.` });
+      if (p.free.annul) push({ use: p.free.op, omens: om(np.annul), gets: `You are after ${nm} coming off, which frees the essence slot.` });
       else {
         push({ use: p.free.op, on: 'on the essence mod', gets: p.free.up ? 'Marks the essence mod to go up a tier.' : `Marks ${nm} to be replaced.` });
         push({ use: 'Reforge', on: 'at the Reforging Bench', free: true, gets: (p.free.up ? 'The mod goes up a tier and is locked in for good.' : 'A random locked (fractured) mod takes its place.') + ' That frees the essence slot. Once per item.' });
@@ -471,7 +471,7 @@ window.craftMount = function (ROOT, API) {
     }
     k = 'fix';
     if (p.fix === 'chaos') push({ use: T.chaos[p.tc], omens: om(p.whittle && np.whittle !== false ? ['Omen of Whittling'] : []).concat(om(np.erase)), when: 'Only if the item is full and still missing a mod', gets: `Swaps one random mod. ${CHAOS_CAP} at most.${good ? ' You want one of these:' : list ? ` You want ${list}.` : ''}`, good: goodOff });
-    else if (p.fix === 'annul') push({ use: 'Orb of Annulment', omens: om(np.annul), when: 'Only if the item is full and still missing a mod', gets: 'Removes one mod to open a slot.', then: 'Then fill the open slot again.' });
+    else if (p.fix === 'annul') push({ use: 'Orb of Annulment', omens: om(np.annul), when: 'Only if the item is full and still missing a mod', gets: 'Removes one mod to open a slot.' });
     const at = x => (U && U.k[x] ? U.k[x].at / U.k[x].runs : 0), keep = L.filter(x => used(x.k));
     if (U) keep.sort((a, b) => at(a.k) - at(b.k));
     const pi = keep.findIndex(x => x.k === 'prep'), fi = keep.findIndex(x => x.k === 'forced'); if (pi > fi && fi >= 0) keep.splice(fi, 0, keep.splice(pi, 1)[0]);   // the spare mod always goes on first
@@ -543,16 +543,19 @@ window.craftMount = function (ROOT, API) {
   }
   /** Put the engine's next move on the matching step (normally the first one). */
   function nowAt(M, first) { if (!first) return -1; const i = M.findIndex(m => m.use === first.op || (first.op === PoE2Craft.REVEAL_OP && /^Reveal/.test(m.use))); return i; }
+  /** The one move to show: the engine's next move on this item, in the plan's words. Nothing past it is shown or copied (owner's rule, 28 Dec 2026):
+   *  every roll changes what comes after. A mark does not show on a copied item, so the visit to the bench belongs to the same move. */
+  function theMove(r, nx) {
+    const M = planMoves(r.p, STATE, r.omens, r.used), at = nowAt(M, nx), m = at >= 0 ? M[at] : nx ? { use: nx.op, free: nx.op === PoE2Craft.REVEAL_OP } : M.find(x => x.now) || M[0]; if (!m) return null;
+    const mv = Object.assign({ gets: '', omens: [] }, m, nx ? Object.assign(nx.omens.includes(PoE2Craft.DBL_OMEN) ? { tip: null } : {}, { omens: nx.omens.map(n => omenLine(n)), cost: nx.cost, when: '' }) : {}, { share: 1 });
+    const b = at >= 0 && M[at + 1]; if (b && b.use === 'Reforge' && b.k === m.k) { mv.then = 'Reforge it at the Reforging Bench before you copy the item again. ' + b.gets.replace(/ You want one of these:$/, ''); if (b.good) { mv.good = b.good; mv.gets += ' You want one of these:'; } }
+    return mv;
+  }
   function movesHtml(r, first) {
-    const M = planMoves(r.p, STATE, r.omens, r.used), e = planEnd(r.p, r.used), at = nowAt(M, first);
-    if (r.p.smart) {
-      const A = M.filter(m => m.now), B = M.filter(m => !m.now), li = (m, i) => moveHtml(m, i + 1, i === at ? first : null, i === 0);
-      return `<p class="note">There is no fixed order: the next orb depends on what each one lands. <b>Step by step</b> tells you which.</p><ol class="moves">${(A.length ? A : B).map(li).join('')}</ol>
-        ${A.length && B.length ? `<details class="alt"><summary>What it can ask for after that</summary><ol class="moves any">${B.map(m => moveHtml(m, 0)).join('')}</ol></details>` : ''}
-        <p class="mv-end good"><b>Done</b> when ${esc(doneTxt(r.p, M, e))}.</p><p class="mv-end bad"><b>Start again</b> with another item when ${esc(e.stop)}.</p>`;
-    }
-    return `<ol class="moves">${M.map((m, i) => moveHtml(m, i + 1, i === at ? first : null, i === 0)).join('')}</ol>
-      <p class="mv-end good"><b>Done</b> when ${esc(doneTxt(r.p, M, e))}.</p><p class="mv-end bad"><b>Stop</b> when ${esc(e.stop)}. ${mineOn() ? 'Use it as it is.' : 'Sell or vendor it.'}</p>`;
+    const mv = theMove(r, first), e = planEnd(r.p, r.used), any = !(mv && mv.good) && TARGETS.find(t => t.anyGood && t.mods.length > 1);
+    return `${mv ? `<ol class="moves">${moveHtml(mv, 1, first, true)}</ol>` : ''}${any ? `<div class="mv-end mv-hits"><b>A hit is one of these</b>${goodList(any)}</div>` : ''}
+      <p class="mv-end mv-again">Then copy the item again: the step after depends on what this one lands.</p>
+      <p class="mv-end good"><b>Done</b> when ${esc(doneTxt(r.p, mv && mv.good || any ? [{ good: 1 }] : [], e))}.</p><p class="mv-end bad">${r.p.smart ? '<b>Start again</b> with another item' : '<b>Stop</b>'} when ${esc(e.stop)}.${r.p.smart ? '' : mineOn() ? ' Use it as it is.' : ' Sell or vendor it.'}</p>`;
   }
   /** The mods a plan for one more good mod counts as a hit, by name and lowest roll, best first. */
   const modLine = m => `${m.txt} (T${m.tier}${m.tier > m.best ? ' or better' : ''})`;
@@ -564,7 +567,7 @@ window.craftMount = function (ROOT, API) {
   /** Done when: the list is in the steps, so only point at it when a step has one; an essence or alloy on its own adds a known mod. */
   function doneTxt(p, M, e) {
     if (!TARGETS.some(t => t.anyGood)) return `it has ${e.done}`;
-    return `${M.some(m => m.good) ? 'one of the mods listed in the steps lands' : p.forcedOp ? `${forcedTxt(p.forcedOp)} is on it` : `${shortGoal(TARGETS.find(t => t.anyGood))} lands`}${TARGETS.some(t => !t.anyGood) ? ` and it still has ${keepTxt()}` : ''}`;
+    return `${M.some(m => m.good) ? 'one of the mods listed above lands' : p.forcedOp ? `${forcedTxt(p.forcedOp)} is on it` : `${shortGoal(TARGETS.find(t => t.anyGood))} lands`}${TARGETS.some(t => !t.anyGood) ? ` and it still has ${keepTxt()}` : ''}`;
   }
   /** The mods already on the item that the plan protects. */
   function keepTxt() { const L = TARGETS.filter(t => !t.anyGood).map(shortGoal); return L.length ? L.join(', ') : 'what you want to keep'; }
@@ -573,9 +576,6 @@ window.craftMount = function (ROOT, API) {
     const i = STATE ? ENG.craftedIdx(STATE) : -1; if (i < 0) return '';
     const x = STATE.mods[i], fr = STATE.mods.some(y => y.fr), low = STATE.ilvl <= 35, up = ENG.upgradeOpFor(STATE.slug), fo = ENG.forgeOpsFor(STATE.slug).filter(o => !(o.maxIlvl != null && STATE.ilvl > o.maxIlvl));
     return `<p class="note slot-note"><b>Essence slot taken</b> by ${esc(rangeTxt(x.m.txt))}. No other can go on until that mod is gone${fr || !fo.length ? '' : `, or is reforged with ${esc(fo.map(o => o.name).join(' or '))}${low && up ? ` (or ${esc(up.name)} to keep it)` : ''}`}.</p>`;
-  }
-  function trailChips(tr) {
-    return (tr || []).map(a => `<span class="s">${esc(a.op.replace(/ Orb$/, '').replace(/^Orb of /, ''))}${(ENG.OPS.get(a.op) || {}).kind === 'forgemark' ? ' → fractured reveal' : ''}${a.omens.length ? ' + ' + esc(a.omens.join(' + ')) : ''}</span>`).join('');
   }
   let CHAOS_CAP = 2;
   function econOpts() {
@@ -1486,7 +1486,10 @@ window.craftMount = function (ROOT, API) {
       if (/^Risk:/.test(m.then || '')) say.push(m.then);
       if (nx) LAST_MOVE = { op: nx.op, omens: nx.omens || [], hit: nx.hit, goals: ENG.missingTargets(STATE, TARGETS) };
       const cost = nx && nx.cost != null ? nx.cost : m.cost, odds = nx && nx.hit >= 0.0005 && nx.hit < 0.995 ? pctf(nx.hit) + ' to hit' : '';
-      return oneMove(m.use, om, { unit: m.unit, on: m.on, tip: m.tip && m.tip.n, say, odds, cost: m.free && !om.length ? (odds ? 'free' : 'It is free') : cost == null ? '' : money(cost) });
+      const e = planEnd(r.p, r.used), any = TARGETS.some(t => t.anyGood);
+      // what does not change from one roll to the next stays in the box: the goal, the odds of getting there, when to stop
+      return Object.assign(oneMove(m.use, om, { unit: m.unit, on: m.on, tip: m.tip && m.tip.n, say, odds, cost: m.free && !om.length ? (odds ? 'free' : 'It is free') : cost == null ? '' : money(cost) }),
+        { keep: [`Goal: ${any ? 'one more good mod' : e.done}.`, r.A0 && r.A0.p > 0 ? `${pctf(r.A0.p)} to get there.` : '', r.p.smart ? 'Take another item when the app says it is cheaper.' : `Stop when ${e.stop}.`] });
     } finally { TARGETS = T0; }
   }
   /** The first move of a single reroll. */
@@ -1497,7 +1500,9 @@ window.craftMount = function (ROOT, API) {
   function gameAnswer() {
     LAST_MOVE = null;
     const call = callNow(); if (!call || call === 'wait') return null;
-    const w = worthNow() || 0, name = shortItem(), worth = w >= sellMinDiv() ? `Worth ${estTxt(w * DIV())} as it is.` : '', out = (title, kind, m, text, d) => ({ title: title + ': ' + name, kind, step: m ? m.step : '', add: m ? m.add : '', pics: m ? m.pics : [], text, d: Object.assign({ sell: false, craft: false, sort: 0, why: [m ? 'Next: ' + m.step + (m.add ? ', ' + m.add.charAt(0).toLowerCase() + m.add.slice(1) : '') + '.' : '', text].filter(Boolean).join(' ') }, d) });
+    // the box cuts its text at 260: the move comes first, and of what stays in view the goal's names go before its odds do
+    const fit = (text, k) => { if (!k || !text) return text; const f = L => [text].concat(L).filter(Boolean).join(' '); return [k, [k[0].length > 60 ? `Goal: ${TARGETS.length} mods.` : k[0], k[1], k[2]], [k[1], k[2]], [k[1]]].map(f).find(t => t.length <= 258) || text; };
+    const w = worthNow() || 0, name = shortItem(), worth = w >= sellMinDiv() ? `Worth ${estTxt(w * DIV())} as it is.` : '', out = (title, kind, m, text, d) => (text = fit(text, m && m.keep), { title: title + ': ' + name, kind, step: m ? m.step : '', add: m ? m.add : '', pics: m ? m.pics : [], text, d: Object.assign({ sell: false, craft: false, sort: 0, why: [m ? 'Next: ' + m.step + (m.add ? ', ' + m.add.charAt(0).toLowerCase() + m.add.slice(1) : '') + '.' : '', text].filter(Boolean).join(' ') }, d) });
     const bn = baseNow(), sell = w >= sellMinDiv(), src = isEst() ? estTxt(w * DIV()) : 'about ' + divTxt(w);
     if (call === 'reveal') return out('Reveal its hidden mods', 'warn', null, 'Take it to the Well of Souls, pick the best of each three, then copy it again.', { g: 2 });
     if (noCraft()) {
@@ -1520,8 +1525,7 @@ window.craftMount = function (ROOT, API) {
     if (call === 'done') return out('Done', 'good', null, `It has what you were after. ${niceSay()}${worth}`);
     if (call === 'aim') { const m = PLAN_VERDICT === 'aim' && PLAN_TOP && nextMove(PLAN_TOP); return out('Next step', m ? 'good' : 'warn', m || null, m ? m.text : 'No way to your target inside your budget.', { g: 2 }); }
     if (call === 'craft' || call === 'maybe') {
-      const m = PLAN_TOP && nextMove(PLAN_TOP), sure = call === 'craft', P = PLAN_TOP ? PLAN_TOP.A0.p : 0;
-      if (m && LAST_MOVE && LAST_MOVE.hit > 0 && P > LAST_MOVE.hit + 0.05) m.text = m.text.replace(/(\d+(?:\.\d+)?%) to hit/, `$1 with this one, ${pctf(P)} by the end`);
+      const m = PLAN_TOP && nextMove(PLAN_TOP), sure = call === 'craft';
       return out(sure ? 'Craft' : PLAN_WORD || 'Maybe craft', sure ? 'good' : 'warn', m || null, !m ? 'Open the app for the steps.' : sure ? `${m.text} It already has ${goodOn()} good mod${goodOn() === 1 ? '' : 's'}.` : `${m.text} ${PLAN_WHY}${orElse}`, { g: sure ? 1 : 2, craft: sure, sort: PLAN_EV || 0 });
     }
     const no = PLAN_VERDICT ? ' No craft on it pays.' : ' No craft is planned for it.';
@@ -1600,11 +1604,12 @@ window.craftMount = function (ROOT, API) {
 
   let lastShown = [], lastOpts = null;
   function planText(r, i) {
-    const lines = [`Route #${i + 1}: ${r.title || r.name}`];
+    const lines = [`Route #${i + 1}, which can use: ${(r.title || r.name).replace(/ \u2192 /g, ', ')}`];
     const a = r.A0, c = r.comb;
     lines.push(`Success on this item ${pctf(a.p)} · spend per attempt ${money(a.meanCost)} · per finished item ${c.expected == null ? 'n/a' : money(c.expected)}${r.evNet != null ? ' · profit vs selling now ' + (r.evNet >= 0 ? '+' : '-') + money(Math.abs(r.evNet)) : ''}`);
-    const M = planMoves(r.p, STATE, r.omens, r.used); if (r.p.smart) lines.push('No fixed order after step 1: the next orb depends on what each one lands.'); M.forEach((m, k) => lines.push(`${k + 1}. ${m.when ? m.when + ': ' : ''}${m.free ? '' : 'Use '}${m.use}${m.on ? ' ' + m.on : ''}${m.omens.length ? ' (' + m.omens.map(o => (o.alt ? 'with ' : 'first turn on ') + o.n).join('; ') + ')' : ''}. ${m.gets}${m.good ? ' ' + m.good.mods.map(modLine).join('; ') + '.' : ''}${m.after ? ' ' + m.after : ''}${m.tip ? ' Worth adding: ' + m.tip.n + '. ' + m.tip.t : ''}${m.then ? ' ' + m.then : ''}`));
-    const e = planEnd(r.p, r.used); lines.push(`Done when ${doneTxt(r.p, M, e)}. Stop when ${e.stop}.`); if (niceT().length) lines.push(`Nice to have: ${niceT().map(shortGoal).join(', ')}. Done without them too.`);
+    let nx = null; try { nx = r.first ? ENG.nextStepDetail(STATE, r.first, TARGETS) : null; } catch (e) { nx = null; }
+    const m = theMove(r, nx); if (m) lines.push(`Next step: ${m.when ? m.when + ': ' : ''}${m.free ? '' : 'Use '}${m.use}${m.on ? ' ' + m.on : ''}${m.omens.length ? ' (' + m.omens.map(o => (o.alt ? 'with ' : 'first turn on ') + o.n).join('; ') + ')' : ''}. ${m.gets}${m.good ? ' ' + m.good.mods.map(modLine).join('; ') + '.' : ''}${m.after ? ' ' + m.after : ''}${m.tip ? ' Worth adding: ' + m.tip.n + '. ' + m.tip.t : ''}${m.then ? ' ' + m.then : ''}`, 'Then copy the item again: the step after depends on what this one lands.');
+    const e = planEnd(r.p, r.used); lines.push(`Done when ${doneTxt(r.p, m && m.good ? [m] : [], e)}. ${r.p.smart ? 'Start again' : 'Stop'} when ${e.stop}.`); if (niceT().length) lines.push(`Nice to have: ${niceT().map(shortGoal).join(', ')}. Done without them too.`);
     lines.push(`(PoE2 crafting advisor, prices ${BUNDLE.prices.fetchedAt.slice(0, 10)}; chances are simulation estimates)`);
     return lines.join('\n');
   }
@@ -1751,7 +1756,7 @@ window.craftMount = function (ROOT, API) {
     }
     { const i = R.findIndex(r => r.p.smart); if (i >= FIRST) R.splice(Math.min(1, FIRST), 0, R.splice(i, 1)[0]); }   // always in sight: it is the only one that changes with the rolls
     FIRST = Math.min(FIRST, R.length);
-    const goalLine = (() => { if (anyGoal()) return `<p class="note goal-line"><b>Goal:</b> one more good mod, prefix or suffix. The steps list the mods that count.</p>`; if (!STATE || !TARGETS.length) return ''; const miss = ENG.missingTargets(STATE, TARGETS); const ex = ENG.missingTargets(STATE, niceT()); return miss.length ? `<p class="note goal-line"><b>To add:</b> ${miss.map(t => esc(goalName(t))).join(', ')}${ex.length ? `<br><b>Nice to have:</b> ${ex.map(t => esc(goalName(t))).join(', ')}` : ''}</p>` : ''; })();
+    const goalLine = (() => { if (anyGoal()) return `<p class="note goal-line"><b>Goal:</b> one more good mod, prefix or suffix.</p>`; if (!STATE || !TARGETS.length) return ''; const miss = ENG.missingTargets(STATE, TARGETS); const ex = ENG.missingTargets(STATE, niceT()); return miss.length ? `<p class="note goal-line"><b>To add:</b> ${miss.map(t => esc(goalName(t))).join(', ')}${ex.length ? `<br><b>Nice to have:</b> ${ex.map(t => esc(goalName(t))).join(', ')}` : ''}</p>` : ''; })();
     // Omen and Forgemark routes are always tried; say where the best of each landed, or why none could be planned.
     (() => {
       const ex = readEx(), out = [], top = R.slice(0, 3);
@@ -1762,7 +1767,7 @@ window.craftMount = function (ROOT, API) {
         if (!b) { out.push(`<b>${label}:</b> ${why}`); return; }
         if (top.includes(b)) return;
         const at = R.indexOf(b), more = lead != null && b.comb.expected != null ? b.comb.expected - lead : null;
-        out.push(`<b>${label}:</b> best is ${esc(b.title || b.name)} at ${b.comb.expected == null ? 'n/a' : money(b.comb.expected)} per finished item${more != null && more > 0 ? ` (${money(more)} more than the top route)` : ''}${at < 0 ? ', hidden as not worth crafting' : ` (route ${at + 1})`}.`);
+        out.push(`<b>${label}:</b> best is ${esc((b.title || b.name).replace(/ \u2192 /g, ', '))} at ${b.comb.expected == null ? 'n/a' : money(b.comb.expected)} per finished item${more != null && more > 0 ? ` (${money(more)} more than the top route)` : ''}${at < 0 ? ', hidden as not worth crafting' : ` (route ${at + 1})`}.`);
       };
       line('Omens', r => omenList(r.omens).length > 0, ex.omens, 'no omen route reaches these targets on this item.');
       line('Forgemarks', r => r.p && r.p.forge != null, ex.forge, 'none fits this item (they need a rare with nothing fractured yet).');
@@ -1788,8 +1793,8 @@ window.craftMount = function (ROOT, API) {
       h += `<article class="plan${i === 0 ? ' top1' : ''}">
         <h3 class="plan-t">${i === 0 ? junk ? 'If you try it anyway' : 'Do this' : i >= FIRST ? 'Route ' + (i + 1) : why(r)}</h3>
         <div class="facts">${fact(pctf(a.p), 'success')}${fact(r.noPrice || (aiming() && c.expected != null) ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${1 / a.p >= (r.p.smart ? 1.5 : 10) ? fact('about ' + Math.round(1 / a.p), 'items like it') : ''}${ev != null && !mineOn() && !(est && aiming()) ? (est ? (w => fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}${c.withinBudget < 0.5 ? '<span class="pill warn">likely over budget</span>' : ''}</div>
-        ${i === 0 ? '<div>' : `<ol class="route" aria-label="Option ${i + 1} in short">${chips}</ol><details><summary>Steps</summary>`}
-          ${movesHtml(r, first)}${i === 0 && !res.partial ? niceLine(a.wins) || afterHtml(a.wins) : ''}
+        ${i === 0 ? '<div>' : `<ol class="route" aria-label="What option ${i + 1} can use">${chips}</ol><details><summary>Next step</summary>`}
+          ${movesHtml(r, first)}${i === 0 && !res.partial ? niceLine(a.wins) : ''}
           <div class="row"><button class="btn small${i === 0 ? ' primary' : ''} trk-start" data-i="${i}" type="button">Step by step</button><button class="btn small quiet copy-plan" data-i="${i}" type="button">Copy</button></div>
           <details class="nums"><summary>Numbers</summary><table><tbody>
             ${line('Success on this item', `${pctf(a.p)}, 90% range ${pctf(a.lo)}–${pctf(a.hi)}`)}
@@ -1801,7 +1806,6 @@ window.craftMount = function (ROOT, API) {
             ${ev != null && !(est && aiming()) ? line('Profit against selling now' + (est ? ' (estimate)' : ''), est ? payWord(ev, firmly(r, Sx) && !weakNow)[1] : `${sgn(ev)}${r.profitPerFinished != null ? ', per finished item ' + sgn(r.profitPerFinished) : ''}${r.roi != null ? `, <span title="Expected value after one attempt, divided by what you put in (the item's current value plus the average spend), minus 1">return ${r.roi >= 0 ? '+' : '−'}${Math.abs(r.roi * 100).toFixed(0)}%</span>` : ''}`) : ''}
           </tbody></table>
           ${first ? goalHtml(first) : ''}
-          ${r.exampleTrail && r.exampleTrail.length ? `<p class="note">One run that worked (${r.exampleTrail.length} step${r.exampleTrail.length === 1 ? '' : 's'}):</p><div class="trail">${trailChips(r.exampleTrail)}</div>` : ''}
           </details>
         ${i === 0 ? '</div>' : '</details>'}</article>`;
     } finally { TARGETS = T0; } });
@@ -2067,7 +2071,7 @@ window.craftMount = function (ROOT, API) {
     let nx = null; try { nx = ENG.nextStepDetail(STATE, r.first, TARGETS); } catch (e) { nx = null; }
     if (!nx) { box.innerHTML = '<p class="note">No next move from here.</p>' + log; return; }
     TRK.next = nx;
-    const call = trkCall(r);
+    const call = trkCall(r); if (r.A0 && r.A0.p > 0) $('#trk-sub').textContent += ' \u00b7 ' + pctf(r.A0.p) + ' to finish on this item';
     const kind = (ENG.OPS.get(nx.op) || {}).kind;
     const fl = ENG.omenFlags(nx.omens || []);
     let tbl = null; try { tbl = ENG.modPoolTable(STATE, { op: nx.op, omens: nx.omens }, TARGETS); } catch (e) { tbl = null; }
@@ -2100,10 +2104,9 @@ window.craftMount = function (ROOT, API) {
     // the easy way first: paste the item after the step and it is recorded at once; picking what happened is the fallback
     // (an essence or alloy stays one press, so its form stays open)
     if (form && !ENG.isEssence(nx.op)) form = `<details class="trk-hand"><summary>Or record it by hand</summary>${form}</details>`;
-    form = `<div class="trk-form trk-pastebox"><b>Done the step? Paste the item here</b><p class="note">In the game, hover the item and press Ctrl+Alt+C, then paste it here (Ctrl+V). It is recorded straight away and the next steps update.</p><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step" placeholder="Paste the item"></textarea><div class="row"><button class="btn small" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + form;
-    const M = planMoves(r.p, STATE, r.omens, r.used), mi = nowAt(M, nx), mv = Object.assign({ gets: '' }, mi >= 0 ? M[mi] : { use: nx.op, free: nx.op === PoE2Craft.REVEAL_OP }, nx.omens.includes(PoE2Craft.DBL_OMEN) ? { tip: null } : {}, { omens: nx.omens.map(n => omenLine(n)), cost: nx.cost, share: 1, when: '' });
-    const after = mi >= 0 && !r.p.smart ? M[mi + 1] : null;
-    COST_REF = costRef(r); box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${after ? `<p class="note">After that: ${after.when ? esc(after.when.charAt(0).toLowerCase() + after.when.slice(1)) + ', ' : ''}<b>${esc(after.use)}</b>${after.on ? ' ' + esc(after.on) : ''}.</p>` : ''}
+    form = `<div class="trk-form trk-pastebox"><b>Done the step? Paste the item here</b><p class="note">In the game, hover the item and press Ctrl+Alt+C, then paste it here (Ctrl+V). It is recorded straight away and the next step shows.</p><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step" placeholder="Paste the item"></textarea><div class="row"><button class="btn small" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + form;
+    const mv = theMove(r, nx);
+    COST_REF = costRef(r); box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>
       ${goalHtml(nx, !!mv.good)}
       <div class="trk-call ${call.cls}"><h3>${call.h}</h3><p>${call.p}${TRK.spent ? ` You have spent ${money(TRK.spent)} so far; that is gone either way, so it does not count in this call.` : ''}</p>${call.cls === 'bad' ? '' : unluckyHtml(r)}</div>${form}${log}`;
     if (nx.victimIdx != null && $('#trk-rem')) $('#trk-rem').value = String(nx.victimIdx);

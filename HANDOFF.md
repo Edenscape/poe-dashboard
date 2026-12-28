@@ -2,12 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after the owner's interview added five items to Next (no code changed since must-have and nice to have) (the full suite last ran 28 Dec 2026, on the 2026.12.28.6 code: 78 passed, only the known resistance check failed).
+Last updated: 28 Dec 2026, after Crafting shows only the next step, the first of the five items from the owner's interview (the full suite last ran 28 Dec 2026, before this change: 78 passed, only the known resistance check failed).
 
 ## Released
 - Latest release: **2026.12.28.5** (28 Dec 2026: up to and including Paste a target, commit `1b102c8`; an earlier note here wrongly counted the ready-made goals in).
 - **Ready to release as 2026.12.28.6:** `local/version.json` has that version and its notes: Cheap, Good and Great,
-  the ready-made goals, and must-have or nice to have (none of the three is in .5).
+  the ready-made goals, must-have or nice to have, and only the next step (none of the four is in .5).
   It is out once the owner publishes a release with the tag `v2026.12.28.6` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -56,22 +56,19 @@ The review of the logic (28 Dec 2026) is done, and so is what its last item left
 One per chat, in this order. After these, nothing is next until the owner picks: the optional items here, the faults under
 In progress, or a "Not done" of a section below.
 
-From the owner's interview (28 Dec 2026). The aim behind all five: advice he does not have to doubt. A suggestion is backed by
+From the owner's interview (28 Dec 2026): five items, the first done (Crafting shows only the next step, section below). The aim behind all five: advice he does not have to doubt. A suggestion is backed by
 top players and a measured Path of Building number, shows its reason and what it costs, and stays the same from one run to the next.
-1. **Crafting shows only the next step.** One move at a time: paste the item, get the single next move. Nothing past it is shown,
-   since every roll changes it. What does not change stays in view: the goal, the odds of getting there, when to stop. Covers the
-   adaptive plan and the set routes, on the page and in the box over the game.
-2. **No going back on advice already followed.** An analysis must not undo what the last one suggested and the player did (the
+1. **No going back on advice already followed.** An analysis must not undo what the last one suggested and the player did (the
    case: passives swapped for EHP, then the next run sends them back to DPS). A reversal is suggested only for a big gain, and
    is named as a reversal. Needs the analysis to know what was followed (Done marks, the previous plan) and a bar for "big".
    Levelling is the exception (the owner, 28 Dec 2026): the right advice can change as the character levels, with more passive
    points and other gear. The guard is for a character that has not changed; where the level has moved since the last run, a
    change of advice is allowed and says that the new level is why.
-3. **Top players against Path of Building.** Where the two disagree on a passive, show both and flag the clash; recommend
+2. **Top players against Path of Building.** Where the two disagree on a passive, show both and flag the clash; recommend
    outright only where they agree.
-4. **Unsure suggestions are marked and kept apart.** Still shown, in their own group below the confident ones, with what makes
+3. **Unsure suggestions are marked and kept apart.** Still shown, in their own group below the confident ones, with what makes
    them unsure.
-5. **Crafting has no budget.** Mods, base and odds decide a craft; cost and sale estimates do not steer or cap it. Upgrades keep
+4. **Crafting has no budget.** Mods, base and odds decide a craft; cost and sale estimates do not steer or cap it. Upgrades keep
    the player's divine budget and best gain per divine.
 
 Optional, when the owner asks for it:
@@ -87,11 +84,32 @@ Optional, when the owner asks for it:
 
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
+Done from the interview: crafting shows only the next step.
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
 players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights,
 what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain, the sample character.
 Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Crafting shows only the next step (28 Dec 2026)
+Page only: no analysis is needed. The first item of the owner's interview. Every roll changes what comes after, so nothing past the next move is shown, copied or said.
+- **The rule:** `theMove(r, nx)` in `src/craft_app.js` is the one move of a plan: the engine's next move on the item as it is (`nextStepDetail`), in the plan's words (`planMoves`).
+  The plan card (`movesHtml`), the other routes (their fold is now Next step), Step by step (`renderTrack`) and Copy (`planText`) all draw it. A new place that words a plan should call it too.
+- **One move can be two visits:** a mark does not show on a copied item, so a Forgemark (or the mark on an essence mod) carries its Reforge in the same move (`then`). A catalyst goes with its Exalted Orb as before.
+- **Gone:** the list of later steps, "What it can ask for after that" on the adaptive plan, "After that" in Step by step, "One run that worked" under Numbers, the sentences that told the move after
+  ("Then fill the open slot again", the useless reveal, "It took another mod instead?"), and the arrows between a route's orbs (`.cr .plan .route` in `craft.css`: what it can use, with no order).
+- **Stays in view:** the goal (the line over the plans; with any good mod, "A hit is one of these" when the move lists none), the odds (the facts row; Step by step's heading now has "to finish on this item"),
+  Done when and Stop when. The box over the game says the three after its move (`keep` on `nextMove`, fitted into the box's 260 characters by `fit` in `gameAnswer`: the goal's names go first when it is too long).
+  "N% by the end" in the box went: "to get there" says it.
+- **Room:** `craft_app.js` is 251 KB as stored, of 256.
+- Tested: on the page on a PC (1536 by 730, Details) and a phone size (393, Simple): a ring with three good mods, a full ring (an alloy), a white and a magic ring, a goal from a white base followed through
+  Step by step (magic, rare, a hidden mod, a full item: start again), Forgemark routes (mark and bench in one move), the text of the box for each; the unit checks; every known drop;
+  the verify skill's files and crafting checks (66 passed, the one known resistance fail).
+- Not tested: the Windows window and the real box, a real phone, Copy's text read back (the clipboard), a catalyst route and a reveal with Omen of Light on the page, `test_smart.js` and `test_nice.js` (the engine did not change),
+  the live dashboard itself after publishing.
+- Not done: a single reroll (What a single reroll could do) still lists its two steps where it has two (Annul and refill, +3 to +4): it is priced as one go. The other routes still name every orb they can use.
+  `smartMoves` still works out the later moves, unused. The adaptive plan's Stop still points at Step by step, since only a followed craft knows what the first item cost.
+  The numbered badge on the one move is always 1 outside Step by step (the verify skill reads the step by it).
 
 ## Must-have or nice to have (28 Dec 2026)
 Page only: no analysis is needed.
@@ -534,7 +552,7 @@ the lines that change its own damage are no longer points to add up.
   `BASE_STATS` to the crafting page (it loads later: `topDps` remembers nothing until it is there).
 - `local/tools/known/test_weapons.py` (about two minutes, real page, not part of a release): six weapon types held to what must be true
   of any weapon, the level, and the DPS worked out by hand. Run it after a change to `rawWorth`, `WDPS` or `BASE_STATS`.
-- Tested: that test; the known drops (26 of 26); the unit checks; the verify skill's files and crafting checks; five made-up weapons
+- Tested: that test; every known drop; the unit checks; the verify skill's files and crafting checks; five made-up weapons
   read on the page on a PC and a phone.
 - Not tested: a real weapon copied from the game, a Runeforged or Runemastered weapon (their base figures are far above the plain
   base's and were not checked against the game), a talisman, a trap, the Windows window.
