@@ -461,3 +461,4 @@
 .cr .use-row .btn.on{border-color:var(--acc);color:var(--text)}
 @media (max-width:640px){.cr .use-row .btn{min-height:44px}}
 @media (pointer:coarse){.cr .trow .tdel{min-width:44px;min-height:44px}}
+.cr .aim-box{margin-top:10px}.cr .aim-box textarea{min-height:92px}.cr .aim-box p{margin:8px 0}

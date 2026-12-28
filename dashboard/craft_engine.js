@@ -1178,11 +1178,9 @@
     }
 
     // ---------- strategies ----------
-    // Things nobody has listed: inside loose() they cost 0 here, and every plan or reroll that needs one names it in noPrice, so the
-    // page can still show it with the cost left out. Outside loose() a missing price rules a route out, so priced routes never compete with them.
-    let LOOSE = false; const CEIL = 3;
-    const P = n => { const v = price(n); return v == null && LOOSE && n ? 0 : v; };
-    const loose = f => { const w = LOOSE; LOOSE = true; try { return f(); } finally { LOOSE = w; } };
+    // Something nobody has listed is planned with like anything else (owner, 28 Dec 2026): it counts for 0, it can lead, and every plan or reroll that
+    // uses one names it in noPrice, so the page can say which cost is left out. It used to rule a route out, or list it last.
+    const CEIL = 3, P = n => { const v = price(n); return v == null && n ? 0 : v; };
     const unlisted = L => [...new Set(L.map(n => (CAT_USE.exec(n) || [])[2] || n))].filter(n => n && n !== REVEAL_OP && price(n) == null);
     // ---------- before you sell: quality, sockets, Divine Orb, sanctifying, corrupting ----------
     // Rules checked 22 Dec 2026 against the game data and poe2brain: quality stops at 20% (more on bases that say so) and a use adds 5 / 2 / 1% on
@@ -1204,7 +1202,7 @@
     function finish(text, info, targets, value) {
       if (!info || !info.base || !G[info.slug].loaded || info.rarity === 'unique') return null;
       const slug = info.slug, out = { locked: info.locked || (info.corrupted ? 'Corrupted' : null), rarity: info.rarity }, per = info.rarity === 'normal' ? 5 : info.rarity === 'magic' ? 2 : 1;
-      const T = String(text || ''), mods = info.mods.filter(x => x.m), n = c => (P(c) == null ? null : P(c));
+      const T = String(text || ''), mods = info.mods.filter(x => x.m), n = price;
       const armour = FIN.armour.test(slug), caster = FIN.caster.test(slug), martial = !caster && FIN.martial.test(slug), grp = catGroup(slug);
       const want = x => !(targets || []).length || targets.some(t => t.ids.has(x.m.id));
       // quality
@@ -1248,6 +1246,8 @@
       for (const o of omens || []) { const cu = CAT_USE.exec(o), p1 = cu ? P(cu[2]) : null, p = cu ? (p1 == null ? null : p1 * Number(cu[1])) : P(o); if (p == null) return null; c += p; }
       return c;
     }
+    /** The same for the page: null when a part of it has no price. */
+    const listedCost = (name, omens) => (unlisted([name].concat(omens || [])).length ? null : opCost(name, omens));
     function sideOmen(kind, side) {
       if (!side) return null;
       const m = { exalt: [OM.sinExalt, OM.dexExalt], erase: [OM.sinErase, OM.dexErase], annul: [OM.sinAnnul, OM.dexAnnul], necro: [OM.sinNecro, OM.dexNecro], cryst: [OM.sinCryst, OM.dexCryst] }[kind];
@@ -1909,14 +1909,14 @@
       // The player holds one item, and each try costs effort even when a replacement is cheap. Routes are compared as if every
       // failed try also cost the least profit they would bother for, so long shots that only pay with a stack of spare items sink.
       const H = (opts.hassleDiv || 0) * DIV, again = sim => S - sim.leftMean + H;
-      const all = enumerateStrategies(state, targets, opts), dropped = [];
+      const all = enumerateStrategies(state, targets, opts);
       const results = []; const n1 = opts.n1 || 150;
       for (let i = 0; i < all.length; i++) {
         const p = all[i];
         ctx.chaosUsed = 0; const a0 = policy(p, ctx, state);
         if (!a0 && !allSatisfied(state, targets)) { if (i % 8 === 0) yield 0.35 * i / all.length; continue; }
         const sim = simulate(p, ctx, state, n1, 1000 + i, capEx, 80);
-        if (sim.unpriced) dropped.push(p); else results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used, win: sim.win });
+        results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used, win: sim.win });
         if (i % 4 === 0) yield 0.35 * i / all.length;
       }
       results.sort((a, b) => a.prelim - b.prelim);
@@ -1936,7 +1936,7 @@
         for (const tail of tails) for (const v of variants) {
           const p = Object.assign({}, tail, { opener: opener.opener, to: opener.to, desec: v }); if (!allowedRoute(p, opts.exclude)) continue; p.name = strategyName(p); evaluated++;
           const sim = simulate(p, ctx, state, n1b, 5000 + k, capEx, 80);
-          if (sim.unpriced) dropped.push(p); else results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used, win: sim.win });
+          results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used, win: sim.win });
           if (++k % 4 === 0) yield 0.35 + 0.1 * k / total;
         }
         results.sort((a, b) => a.prelim - b.prelim);
@@ -1956,11 +1956,11 @@
           for (const tail of tailsF) for (const f of forgeNames) {
             const p = Object.assign({}, tail, { forge: f.i, forgeName: f.nm, fracture: false }); if (!allowedRoute(p, opts.exclude)) continue; p.name = strategyName(p); evaluated++;
             const simF = simulate(p, ctx, state, Math.max(70, Math.floor(n1 * 0.7)), 9000 + kf++, capEx, 80);
-            if (!simF.unpriced) results.push({ p, prelim: simF.p > 0 ? (simF.meanCost + (1 - simF.p) * again(simF)) / simF.p : Infinity, p1: simF.p, used: simF.used });
+            results.push({ p, prelim: simF.p > 0 ? (simF.meanCost + (1 - simF.p) * again(simF)) / simF.p : Infinity, p1: simF.p, used: simF.used });
             if (forgeVictims(state, ctx.want).length > 1 || state.mods.length < 6) {   // marking every unwanted mod: more slots rerolled for more forgemarks
               const pa = Object.assign({}, p, { forgeAll: true }); pa.name = strategyName(pa); evaluated++;
               const simA = simulate(pa, ctx, state, Math.max(70, Math.floor(n1 * 0.7)), 9500 + kf, capEx, 80);
-              if (!simA.unpriced) results.push({ p: pa, prelim: simA.p > 0 ? (simA.meanCost + (1 - simA.p) * again(simA)) / simA.p : Infinity, p1: simA.p, used: simA.used });
+              results.push({ p: pa, prelim: simA.p > 0 ? (simA.meanCost + (1 - simA.p) * again(simA)) / simA.p : Infinity, p1: simA.p, used: simA.used });
             }
             if (kf % 4 === 0) yield 0.45;
           }
@@ -2034,6 +2034,7 @@
         const k = Math.round(A0.p * A0.N), ci = wilson(k, A0.N);
         const np = omenPlan(p, state, targets, A0.used);
         const r = { p, name: p.name, title: strategyName(p, np, A0.used), parts: strategyParts(p, np, A0.used), omens: np, used: A0.used, sim: A0, A0: { p: A0.p, left: A0.leftMean, fails: opts.keepFails ? A0.fails : undefined, wins: A0.wins, lo: ci[0], hi: ci[1], N: A0.N, chaosMax: A0.chaosMax || 0, meanCost: A0.meanCost, capped: A0.capped, meanSteps: A0.meanSteps, succSteps: A0.succSteps }, comb, first, exampleTrail: A0.exampleTrail };
+        const np0 = unlisted(Object.values(A0.used.k).flatMap(u => Object.keys(u.ops).concat(Object.keys(u.omens)))); if (np0.length) r.noPrice = np0;
         r.raw = A0.win; money0(r);   // win: what a finished one sells for, typed or estimated from the items this route really makes; evLo: the profit if estimates are twice too high
         return r;
       };
@@ -2059,31 +2060,7 @@
       for (const r of ranked) delete r.sim;
       // a route whose omen is never needed on this item reads the same as the plain one: keep the better of the two
       { const seenT = new Set(); for (let i = 0; i < ranked.length; i++) { if (seenT.has(ranked[i].title)) { ranked.splice(i, 1); i--; } else seenT.add(ranked[i].title); } }
-      // The best routes that need something with no price, unless a priced one is as good
-      const unpriced = [];
-      if (opts.unpriced) {
-        const id = q => JSON.stringify(Object.assign({}, q, { name: 0 })), had = new Set(all.map(id)), hadV = new Set(variants.map(id)), best = new Map();
-        const tail = (ranked.find(r => !r.p.smart) || {}).p || { opener: state.rarity === 'rare' ? null : state.rarity === 'normal' ? 'alch' : 'tar', to: 0, t: 1, tc: 0, sided: false, fix: 'none', whittle: false, erase: false, fracture: false, desec: null };
-        const more = loose(() => {
-          const L = enumerateStrategies(state, targets, opts).filter(q => !had.has(id(q)));
-          if (!(opts.exclude && opts.exclude.desec)) for (const v of desecVariants(state, targets)) if (!hadV.has(id(v))) L.push(Object.assign({}, tail, { desec: v }));
-          if (!state.mods.some(x => x.fr)) for (const f of forgeOpsFor(state.slug)) if (price(f.name) == null && !(f.maxIlvl != null && state.ilvl > f.maxIlvl)) L.push(Object.assign({}, tail, { forge: f.forgeTier, forgeName: f.name, fracture: false }));
-          return L.filter(q => allowedRoute(q, opts.exclude));
-        }).concat(dropped).slice(0, 240);
-        for (let i = 0; i < more.length; i++) {
-          const p = more[i], sim = loose(() => { p.name = strategyName(p); return simulate(p, ctx, state, 60, 12000 + i, capEx, 80); }); evaluated++;
-          const np = unlisted(Object.values(sim.used.k).flatMap(u => Object.keys(u.ops).concat(Object.keys(u.omens))));
-          if (np.length && sim.p) { const k = np.sort().join('|'), prelim = (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p, o = best.get(k); if (!o || prelim < o.prelim) best.set(k, { p, np, prelim }); }
-          if (i % 8 === 0) yield 0.99;
-        }
-        for (const b of [...best.values()].sort((x, y) => x.np.length - y.np.length || x.prelim - y.prelim).slice(0, 6)) {
-          const r = loose(() => finish(b.p, simulate(b.p, ctx, state, n2, 13000, capEx, 120), 4242)), cost = x => x.comb.expected == null ? Infinity : x.comb.expected; delete r.sim;
-          if (r.A0.p > 0 && !ranked.some(x => x.A0.p >= r.A0.p - 0.005 && cost(x) <= cost(r) * 1.02)) unpriced.push(Object.assign(r, { noPrice: b.np }));
-          if (unpriced.length > 2) break;
-          yield 0.99;
-        }
-      }
-      return { ranked, startOver, unpriced, evaluated, ctx, restartEx, S, F, V, forgeUnpriced: forgeOpsFor(state.slug).filter(o => P(o.name) == null).map(o => o.name) };
+      return { ranked, startOver, evaluated, ctx, restartEx, S, F, V };
     }
     /** Buying the item a craft starts from: the most one may cost, and how many it takes. Generator; r: the route to follow (one of planSteps' ranked,
         res: what planSteps returned), o.sell(a): what a finished one brings in Exalted Orbs, given a = { p, cost } of a try, o.keep: the profit wanted
@@ -2278,7 +2255,7 @@
      *  Returns {options, blocked, have, junk, open}: every option is simulated and carries
      *  pGain (ends with more good mods), pLoss (ends with fewer), net (average good mods gained), cost, perGood (cost / net). */
     function rerollOptions(state, good, opts) {
-      const R = loose(() => rerolls(state, good, opts)), val = opts && opts.value; if (!val) return R;
+      const R = rerolls(state, good, opts), val = opts && opts.value; if (!val) return R;
       const v0 = val(state), top = CEIL * (v0 + Math.min(...R.options.filter(o => o.pGain > 0 && o.cost > 0 && !o.noPrice.length).map(o => o.cost / o.pGain)));
       for (const o of R.options) if (o.hit > top) { o.dv -= o.pGain * (o.hit - top); o.hit = top; }
       return R;
@@ -2412,7 +2389,7 @@
     function nextStepDetail(state, action, targets) {
       const want = wantSet(targets); const miss = missingTargets(state, targets);
       const missIds = wantSet(miss);
-      const cost = opCost(action.op, action.omens);
+      const cost = listedCost(action.op, action.omens);
       const hit = action.k === 'free' || isEssence(action.op) ? null : stepHitProb(state, action.op, action.omens, missIds, want);
       const out = { k: action.k, cost, hit, op: action.op, omens: (action.omens || []).filter(o => !/^0 × /.test(o)) };
       const fop = OPS.get(action.op);
@@ -2619,7 +2596,7 @@
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
       UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
-      rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
+      rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost: listedCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
     };
   }
 

@@ -2,12 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after Make one like this (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after Paste a target (the full suite last ran 27 Dec 2026).
 
 ## Released
-- Latest release: **2026.12.28.3** (28 Dec 2026, on `c53e176`: up to and including the unlucky case and the craft log).
-- **Ready to release as 2026.12.28.4:** `local/version.json` has that version and its notes (Make one like this, section below).
-  It is out once the owner publishes a release with the tag `v2026.12.28.4` on `main`. Anything pushed after this needs the notes looked at again.
+- Latest release: **2026.12.28.4** (28 Dec 2026, tag on `37864b1`: up to and including Make one like this).
+- **Ready to release as 2026.12.28.5:** `local/version.json` has that version and its notes (Paste a target and missing prices, section below).
+  It is out once the owner publishes a release with the tag `v2026.12.28.5` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` (28 Dec 2026), and the stored analysis guide (published again 28 Dec with
@@ -71,6 +71,24 @@ players, the mapping score's longer scales, currency per hour read again every n
 what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain, the sample character.
 Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Paste a target, and missing prices (28 Dec 2026)
+Page only: no analysis is needed.
+- **Paste a target** (`aimHtml`, `aimItem`, `goalOf`, `aiming` in `src/craft_app.js`): the text of the item wanted sets the goal and the item in hand stays the
+  start (`S.copy.on`); with none in hand it is Make one like this. Refused with the reason: a unique, another kind of item, too low an item level, a mod the base cannot roll.
+- **While `aiming()`** (also Make one like this) the call is `aim`: How to get there, never sell or vendor, no reroll box. Routes are ranked by `fit`, and costs are currency
+  alone (the item's estimated worth counts 0 unless typed). Another white base counts as a bother of 0.1 div, not Worth crafting from. A typed Real price finished brings
+  the profit judgement back. The Buy card gives the count of bases for the plan on show and no price to pay.
+- Nothing finishing inside the budget: planned again with 30 times the budget a try, so it still says what one takes (about 45 seconds on a five mod goal).
+- The target stays while the same item comes back (`keepGoal`), and is dropped by another item, Drop the target, or Aim for any good mod.
+- **Missing prices are ignored in planning** (owner's rule, replaces flagged and never the top pick): `P` in `craft_engine.js` reads them as 0, routes and rerolls compete as usual,
+  and `noPrice` only makes the cost end in "+ ?" (named under Numbers). On 28 Dec no orb or omen the planner uses was without a price.
+- Tested: on the page on a PC (1536 by 730, Details) and a phone size (393, Simple): a ring to a target, after a step, reached, a reload, dropped, each refusal, from a white
+  base, from empty, a magic start, Step by step, five mods past the budget, two prices blanked, the text of the box over the game; the known drops, items and goals; the unit
+  checks; the verify skill's files and crafting checks (67 passed, the one known resistance fail).
+- Not tested: a real copy from the game or the trade site, the Windows window, a jewel, a desecrated mod in a target, the live dashboard itself after publishing.
+- Not done: something without a price counts as free, so a rare one can lead a plan it would be too dear for. A target on another base of the same kind takes the mods only.
+- `craft_app.js` is 253 KB as stored, of 262 (thousand bytes).
 
 ## Make one like this: copy an item (28 Dec 2026)
 Page only: no analysis is needed. An item pasted on the crafting page (magic or rare, corrupted or not) has the button Make one like this under its mods.
