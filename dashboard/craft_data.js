@@ -77,11 +77,7 @@
     </section>
 
     <section class="panel" id="p-econ">
-      <header><h2><span class="stepn" aria-hidden="true">3</span>Budget and prices</h2></header>
-      <div class="fgrid">
-        <label class="f">Budget<input type="text" id="e-budget" autocomplete="off" placeholder="10 div"></label>
-      </div>
-      <p class="note">Plans stop spending here, replacements included.</p>
+      <header><h2><span class="stepn" aria-hidden="true">3</span>Prices</h2></header>
       <label class="chk"><input type="checkbox" id="e-v1"><span>Vendor anything under <span id="e-v1-n">1 div</span></span></label>
       <div class="row" id="trade-links"></div>
       <details id="econ-more"><summary>More settings<span id="econ-set"></span></summary>
@@ -94,7 +90,6 @@
               <option value="auto">Best fit (auto)</option>
               <option value="ev">Expected profit</option>
               <option value="cps">Cheapest per finished item</option>
-              <option value="budget">Chance inside budget</option>
               <option value="p0">Chance on this item</option>
             </select></label>
         </div>
@@ -106,7 +101,7 @@
           <label class="chk"><input type="checkbox" id="x-essence"><span>Essences and alloys</span></label>
           <label class="chk"><input type="checkbox" id="x-fracture"><span>Fracturing</span></label>
         </fieldset>
-        <p class="note"><b>Worth crafting from:</b> smallest average profit worth your time. <b>Sell only from:</b> below this, vendor it. <b>Most Chaos Orbs:</b> left empty, a set route uses 2 at most, and the plan that adapts after every roll uses what it needs.</p>
+        <p class="note"><b>Worth crafting from:</b> on an item with a weak start, the smallest average profit worth your time. A good item is judged by its mods, base and odds. <b>Sell only from:</b> below this, vendor it. <b>Most Chaos Orbs:</b> left empty, a set route uses 2 at most, and the plan that adapts after every roll uses what it needs.</p>
         <div class="fgrid">
           <label class="f">Real price as it is<input type="text" id="e-cur" autocomplete="off" placeholder="estimated" inputmode="text"></label>
           <label class="f">Real price finished<input type="text" id="e-value" autocomplete="off" placeholder="estimated"></label>
@@ -135,7 +130,6 @@
             <option value="ppf" data-v="1">Profit per finished item</option>
             <option value="cps">Cheapest per finished item</option>
             <option value="attempt">Cheapest per attempt</option>
-            <option value="budget">Chance inside budget</option>
             <option value="p95">Safest worst case (95% cost)</option>
           </select></label>
       </header>
