@@ -6,7 +6,7 @@ Last updated: 29 Dec 2026, after the night's work on guidance, which includes Cr
 
 ## Released
 - Latest release: **2026.12.28.6** (tag on `83f30c2`: up to and including top players against Path of Building).
-- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions, crafting without a budget, and guidance (two sections below).
+- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions, crafting without a budget, guidance, and the odds of each good mod (sections below).
   It is out once the owner publishes a release with the tag `v2026.12.29.1` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -111,6 +111,14 @@ The owner asked for a night of improvements with guidance first, for beginners a
 - Tested: 192 unit cases and more; the owner's character and the sample on a PC (1536) and a phone size (393), Simple and Details; a plan followed from the panel; the verify skill's files, pages and crafting checks.
 - Not tested: a whole new analysis after the change to `whole`, the Windows window, a real phone, a real analysis of a build with a strong or an uncapped side in the panel (made-up figures only).
 - Room: `main.js` 3 KB; on the live dashboard `more.js` 2 KB and `page.css` 4 KB (put new styles in `strats.css`); `craft_app.js` 4 KB; `guide.js` plenty.
+
+## The odds of each good mod (29 Dec 2026)
+Asked for by the owner. Page only: "A hit is one of these" (the plan card, the other routes, Step by step, Copy) says how likely each mod is on this move.
+- **`landOdds`** in `craft_engine.js`: exact for every orb, omen, Forgemark and bone, counted over 6000 tries for an Orb of Alchemy. One mod at a time they add up to the "to hit" above them.
+  With two mods or a bone they add up to more: a bone's odds are the chance that the mod is among the ones offered, and the page says so.
+- **`goodOdds`, `goodList`** in `src/craft_app.js`: what the move cannot land (wrong side, too high for the orb, boss or essence only) goes last and is folded. An essence or an annulment rolls none of them, and the list says so.
+- Tested: `local/tools/known/test_odds.js` (new: against the odds of a hit, and against 20,000 orbs used), six rings on the page on a phone size and a PC, Step by step, the verify skill's files and crafting checks.
+- Not tested: the Windows window, a real phone, Copy's text read back, a Forgemark or a real reveal on the page (both only in the script). The box over the game still says only the total.
 
 ## Crafting has no budget (29 Dec 2026)
 The last item of the owner's interview. Page only.

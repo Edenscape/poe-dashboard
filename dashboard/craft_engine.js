@@ -782,6 +782,44 @@
       return null;
     }
 
+    /** The odds of each kind of mod on its own, for one use of an orb: groups = [{ids, side}], the answer in the same order (null: this move adds no
+        random mod). Added up they are the odds of a hit when one mod lands. With two mods, or three on offer, more than one can come up, so they add up to more.
+        A bone or a reveal: the chance that it is among the ones offered. Marks go on action.victimIdxs or victimIdx. */
+    function landOdds(state, action, groups) {
+      const op = OPS.get(action.op) || {}, kind = action.op === REVEAL_OP ? 'reveal' : op.kind, fl = omenFlags(action.omens), floor = op.floor || 1, n = cloneState(state), G0 = groups.map(() => 0);
+      const sets = groups.map(g => new Set(g.ids)), isIn = (g, m) => m.side === groups[g].side && sets[g].has(m.id), without = i => { const s = cloneState(n); s.mods.splice(i, 1); return s; };
+      const one = p => groups.map((_, g) => { let w = 0; for (let k = 0; k < p.mods.length; k++) if (isIn(g, p.mods[k])) w += p.ws[k]; return p.total ? w / p.total : 0; });
+      const mean = L => L.length ? G0.map((_, g) => L.reduce((a, x) => a + x[g], 0) / L.length) : G0;
+      if (kind === 'transmute' || kind === 'augment' || kind === 'regal' || kind === 'exalt') {
+        if (kind === 'transmute') n.rarity = 'magic'; if (kind === 'regal') n.rarity = 'rare';
+        const p = poolOf(n, { side: fl.side, floor, cat: fl.cat }), out = one(p); if (kind !== 'exalt' || !fl.greaterExalt || !p.total) return out;
+        const add = out.slice();
+        for (let k = 0; k < p.mods.length; k++) { const s = cloneState(n); s.mods.push(mk(p.mods[k])); const b = one(eligiblePool(s, { side: fl.side, floor })); for (let g = 0; g < add.length; g++) if (!isIn(g, p.mods[k])) add[g] += p.ws[k] / p.total * b[g]; }
+        return add;
+      }
+      if (kind === 'chaos') return mean(removableIdx(n, { side: fl.side, whittling: fl.whittling }).map(i => one(poolOf(without(i), { floor }))));
+      if (kind === 'forgemark') {
+        const V = action.victimIdxs && action.victimIdxs.length ? action.victimIdxs : action.victimIdx != null ? [action.victimIdx] : []; if (!V.length) return null;
+        const L = V.map(i => one(poolOf(without(i), { floor }))); return G0.map((_, g) => 1 - L.reduce((a, x) => a * (1 - x[g]), 1));
+      }
+      if (kind === 'reveal' || (kind === 'desecration_bone' && !fl.putre)) {
+        // three different ones are drawn: the chance that none of the three is of the group, exactly
+        const offered = p => groups.map((_, g) => {
+          const W = p.ws, T = p.total, L = []; let hit = 0; for (let k = 0; k < W.length; k++) if (isIn(g, p.mods[k])) hit += W[k]; else L.push(W[k]); if (!T || !hit) return 0;
+          let miss = 0; for (let a = 0; a < L.length; a++) for (let b = 0; b < L.length; b++) if (a !== b) { const r = T - L[a] - L[b]; miss += L[a] / T * L[b] / (T - L[a]) * (r - hit) / r; }
+          return 1 - (fl.echoes ? miss * miss : miss);
+        });
+        if (kind === 'reveal') { const i = n.mods.findIndex(isUnrevealed); if (i < 0) return null; const side = n.mods[i].m.side, cfg = n.reveal || {}; return offered(poolOf(without(i), { source: cfg.boss ? 'desecrated' : 'desecrated_combined', side, floor: cfg.floor || 1, boss: cfg.boss || null })); }
+        if (n.mods.some(x => x.de)) return null; const o = { source: fl.boss ? 'desecrated' : 'desecrated_combined', side: fl.side, floor, boss: fl.boss };
+        return boneFull(n, fl.side) ? mean(removableIdx(n, { side: fl.side }).map(i => offered(poolOf(without(i), o)))) : offered(poolOf(n, o));
+      }
+      if (kind === 'alchemy') {   // four mods, each closing doors for the next: counted, with a fixed seed
+        const rng = mulberry32(99), N = 6000; for (let i = 0; i < N; i++) { const r = applyOp(state, action.op, action.omens, rng); if (!r.ok) return null; for (let g = 0; g < G0.length; g++) if (r.state.mods.some(x => !state.mods.includes(x) && isIn(g, x.m))) G0[g]++; }
+        return G0.map(x => x / N);
+      }
+      return null;
+    }
+
     // ---------- targets ----------
     /* Fire, Cold and Lightning Resistance are worth the same, so they can be asked for as one target: "AnyOf:FireResistance+ColdResistance".
        Any one of them counts. familyList offers every mix, and only a mix with nothing on the item already is of use. */
@@ -2622,7 +2660,7 @@
       SMART, smartUse, setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet, niceStep, niceOdds,
-      UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
+      UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, landOdds, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
       rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost: listedCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
     };
   }

@@ -535,7 +535,7 @@ window.craftMount = function (ROOT, API) {
       <p class="mv-use"><b>${esc(m.use)}</b>${m.on ? ' ' + esc(m.on) : ''}${m.slot ? ' <span class="pill acc" title="An item can hold one essence or alloy mod at a time">takes the essence slot</span>' : ''}</p>
       ${m.omens.map(o => `<p class="mv-om">${ico((PoE2Craft.CAT_USE.exec(o.n) || [])[2] || o.n, 'sm')}<span><b>${o.alt ? 'With' : PoE2Craft.CAT_USE.test(o.n) ? 'First use' : 'First turn on'} ${esc(o.n)}</b> ${esc(o.fx)}</span></p>`).join('')}
       ${m.tip ? `<p class="mv-om mv-tip">${ico(m.tip.n, 'sm')}<span><b>Worth adding: ${esc(m.tip.n)}</b> ${esc(m.tip.t)}</span></p>` : ''}
-      <p class="mv-gets">${esc(m.gets)}</p>${m.good ? goodList(m.good) : ''}${m.after ? `<p class="mv-gets">${esc(m.after)}</p>` : ''}
+      <p class="mv-gets">${esc(m.gets)}</p>${m.good ? goodList(m.good, first) : ''}${m.after ? `<p class="mv-gets">${esc(m.after)}</p>` : ''}
       ${first && first.victimIdxs && first.victimIdxs.length > 1 ? `<p class="mv-gets">Put one on each: ${first.victimIdxs.map(i => `<b>${itemLine(i)}</b>`).join(', ')}. Marking them all costs more but rerolls every slot you do not need in the one reforge.</p>` : first && first.victim ? `<p class="mv-gets">Put it on <b>${first.victimIdx != null && itemLine(first.victimIdx) ? itemLine(first.victimIdx) : esc(rangeTxt(first.victim))}</b>. ${markWhy(first)}</p>` : ''}
       ${m.then ? `<p class="mv-then">${esc(m.then)}</p>` : ''}
       ${first && first.hit >= 0.0005 || m.share < 0.95 ? `<p class="mv-share">${[first && first.hit >= 0.0005 ? `<b class="num">${pctf(first.hit)}</b> to hit` : '', m.share < 0.95 ? `needed in ${pctf(m.share, 0)} of tries` : ''].filter(Boolean).join(' · ')}</p>` : ''}
@@ -553,7 +553,7 @@ window.craftMount = function (ROOT, API) {
   }
   function movesHtml(r, first) {
     const mv = theMove(r, first), e = planEnd(r.p, r.used), sureOp = !!(r.p.forcedOp && first && first.op === r.p.forcedOp), any = !sureOp && !(mv && mv.good) && TARGETS.find(t => t.anyGood && t.mods.length > 1);
-    return `${mv ? `<ol class="moves">${moveHtml(mv, 1, first, true)}</ol>${howMove(first)}` : ''}${any ? `<div class="mv-end mv-hits"><b>A hit is one of these</b>${goodList(any)}</div>` : ''}
+    return `${mv ? `<ol class="moves">${moveHtml(mv, 1, first, true)}</ol>${howMove(first)}` : ''}${any ? `<div class="mv-end mv-hits"><b>A hit is one of these</b>${goodList(any, first)}</div>` : ''}
       <p class="mv-end mv-again">Then copy the item again: the step after depends on what this one lands.</p>
       <p class="mv-end good"><b>Done</b> when ${esc(doneTxt(r.p, !sureOp && (mv && mv.good || any) ? [{ good: 1 }] : [], e))}.</p><p class="mv-end bad">${r.p.smart ? '<b>Start again</b> with another item' : '<b>Stop</b>'} when ${esc(e.stop)}.${r.p.smart ? '' : mineOn() ? ' Use it as it is.' : ' Sell or vendor it.'}</p>`;
   }
@@ -572,10 +572,17 @@ window.craftMount = function (ROOT, API) {
   }
   /** The mods a plan for one more good mod counts as a hit, by name and lowest roll, best first. */
   const modLine = m => `${m.txt} (T${m.tier}${m.tier > m.best ? ' or better' : ''})`;
-  function goodList(t) {
-    const li = L => `<ul class="good-mods">${L.map(m => `<li>${esc(modLine(m))}</li>`).join('')}</ul>`, L = t.mods || [];
-    const n = L.length > 7 ? 5 : L.length;
-    return li(L.slice(0, n)) + (L.length > n ? `<details class="good-more"><summary>${L.length - n} more that count</summary>${li(L.slice(n))}</details>` : '');
+  const oddsTxt = p => p < 0.001 ? 'under 0.1%' : pctf(p);
+  /** Each mod of the list with its odds on this move (p: null when the move rolls no mod). What this move cannot land goes last. */
+  function goodOdds(t, nx) {
+    const L = t.mods || []; let O = null; try { O = nx ? ENG.landOdds(STATE, nx, L) : null; } catch (e) { O = null; }
+    const R = L.map((m, i) => ({ m, p: O ? O[i] : null })); return O && O.some(p => p > 0) ? R.filter(x => x.p > 0).concat(R.filter(x => !x.p)) : R.map(x => ({ m: x.m, p: null }));
+  }
+  function goodList(t, nx) {
+    const L = goodOdds(t, nx), on = L.some(x => x.p), k = on && ((ENG.OPS.get(nx.op) || {}).kind || 'reveal'), can = on ? L.filter(x => x.p).length : L.length, n = can > 7 ? 5 : can, rest = L.length - n;
+    const li = L => `<ul class="good-mods${on ? ' odds' : ''}">${L.map(x => `<li><span>${esc(modLine(x.m))}</span>${on ? `<b class="num${x.p ? '' : ' no'}">${x.p ? oddsTxt(x.p) : 'not this step'}</b>` : ''}</li>`).join('')}</ul>`;
+    const say = !on ? nx ? 'This step does not roll for them, so there are no odds yet.' : '' : k === 'reveal' || k === 'desecration_bone' ? 'Odds that each is among the mods offered.' : 'Odds of each on this step.';
+    return (say ? `<p class="note good-say">${say}</p>` : '') + li(L.slice(0, n)) + (rest ? `<details class="good-more"><summary>${rest} more ${n === can && on ? 'count, but not on this step' : 'that count'}</summary>${li(L.slice(n))}</details>` : '');
   }
   /** Done when: the list is in the steps, so only point at it when a step has one; an essence or alloy on its own adds a known mod. */
   function doneTxt(p, M, e) {
@@ -632,7 +639,7 @@ window.craftMount = function (ROOT, API) {
       const ids = new Set(), mods = [], extra = [], again = [];
       for (const f of fl) if (f.side === sd) {
         const only = f.tiers.every(t => alloy.has(t.id) && !t.w), L = f.tiers.filter(t => good.has(t.id) && !(free && alloy.has(t.id) && !t.w)); for (const t of L) ids.add(t.id);
-        if (L.length) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); ([...f.groups].some(g => taken.has(g)) ? again : only ? extra : mods).push({ side: sd, txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, boss: f.boss, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
+        if (L.length) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); ([...f.groups].some(g => taken.has(g)) ? again : only ? extra : mods).push({ side: sd, ids: L.map(t => t.id), txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, boss: f.boss, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
       }
       if (!mods.length) mods.push(...(extra.length ? extra : again));
       mods.sort((a, b) => b.want - a.want || b.w - a.w);   // the best first, then the likeliest
@@ -1637,7 +1644,7 @@ window.craftMount = function (ROOT, API) {
     const a = r.A0, c = r.comb;
     lines.push(`Success on this item ${pctf(a.p)} · spend per attempt ${money(a.meanCost)} · per finished item ${c.expected == null ? 'n/a' : money(c.expected)}${r.evNet != null ? ' · profit vs selling now ' + (r.evNet >= 0 ? '+' : '-') + money(Math.abs(r.evNet)) : ''}`);
     let nx = null; try { nx = r.first ? ENG.nextStepDetail(STATE, r.first, TARGETS) : null; } catch (e) { nx = null; }
-    const m = theMove(r, nx); if (m) lines.push(`Next step: ${m.when ? m.when + ': ' : ''}${m.free ? '' : 'Use '}${m.use}${m.on ? ' ' + m.on : ''}${m.omens.length ? ' (' + m.omens.map(o => (o.alt ? 'with ' : 'first turn on ') + o.n).join('; ') + ')' : ''}. ${m.gets}${m.good ? ' ' + m.good.mods.map(modLine).join('; ') + '.' : ''}${m.after ? ' ' + m.after : ''}${m.tip ? ' Worth adding: ' + m.tip.n + '. ' + m.tip.t : ''}${m.then ? ' ' + m.then : ''}`, 'Then copy the item again: the step after depends on what this one lands.');
+    const m = theMove(r, nx); if (m) lines.push(`Next step: ${m.when ? m.when + ': ' : ''}${m.free ? '' : 'Use '}${m.use}${m.on ? ' ' + m.on : ''}${m.omens.length ? ' (' + m.omens.map(o => (o.alt ? 'with ' : 'first turn on ') + o.n).join('; ') + ')' : ''}. ${m.gets}${m.good ? ' ' + goodOdds(m.good, nx).map(x => modLine(x.m) + (x.p ? ', ' + oddsTxt(x.p) : '')).join('; ') + '.' : ''}${m.after ? ' ' + m.after : ''}${m.tip ? ' Worth adding: ' + m.tip.n + '. ' + m.tip.t : ''}${m.then ? ' ' + m.then : ''}`, 'Then copy the item again: the step after depends on what this one lands.');
     const e = planEnd(r.p, r.used); lines.push(`Done when ${doneTxt(r.p, m && m.good ? [m] : [], e)}. ${r.p.smart ? 'Start again' : 'Stop'} when ${e.stop}.`); if (niceT().length) lines.push(`Nice to have: ${niceT().map(shortGoal).join(', ')}. Done without them too.`);
     lines.push(`(PoE2 crafting advisor, prices ${BUNDLE.prices.fetchedAt.slice(0, 10)}; chances are simulation estimates)`);
     return lines.join('\n');
@@ -2041,7 +2048,7 @@ window.craftMount = function (ROOT, API) {
       try { const p = ENG.stepHitProb(STATE, withOdds.op, withOdds.omens, t.ids, want); return p == null ? '' : ` <span class="note">\u00b7 ${pctf(p)} with this orb</span>`; } catch (e) { return ''; }
     };
     let h = '<div class="goal">';
-    if (miss.length) h += `<div><b>Aiming for:</b><ul>${miss.map(t => `<li>${esc(goalName(t))}${odds(t)}${t.anyGood && t.mods.length > 1 && !listed ? goodList(t) : ''}</li>`).join('')}</ul></div>`;
+    if (miss.length) h += `<div><b>Aiming for:</b><ul>${miss.map(t => `<li>${esc(goalName(t))}${odds(t)}${t.anyGood && t.mods.length > 1 && !listed ? goodList(t, withOdds) : ''}</li>`).join('')}</ul></div>`;
     if (have.length) h += `<div class="note"><b>Already on the item:</b> ${have.map(t => esc(goalName(t))).join('; ')}</div>`;
     return h + '</div>';
   }
