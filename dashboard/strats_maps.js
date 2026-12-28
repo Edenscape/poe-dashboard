@@ -658,6 +658,8 @@ const ROOMS = {
   Y: ['Spymaster\u2019s Study', 'Spymaster', 'Makes special rooms stronger. Keep one only: a second one can be lost to raise the first.'],
   R: ['Royal Access Chamber', '', 'You get it from the Architect\u2019s console. Complete it to open Atziri\u2019s door. It is used up each time.'],
 };
+// the word on a square, and the two letters a phone has room for (named in full in the key under the board)
+const TILE = { S: ['Bronze', 'Br'], W: ['Work', 'Wo'], G: ['Dynamo', 'Dy'], D: ['Depot', 'De'], g: ['Guard', 'Gu'], c: ['Cmdr', 'Co'], j: ['Any', 'Any'], A: ['Arch.', 'Ar'], R: ['Royal', 'Ro'], H: ['Souls', 'So'], T: ['Thaum', 'Th'], Y: ['Spy', 'Sp'] };
 const LOOT_TEMPLE = ['Vaal Catalysing Infuser', 'Vaal Blacksmith\u2019s Infuser', 'Vaal Armourer\u2019s Infuser', 'Ancient Infuser', 'Architect\u2019s Orb', 'Vaal Cultivation Orb', 'Core Destabiliser', 'Crystallised Corruption', 'Kamasa\u2019s Orb of Sacrifice'];
 const LOOT_EXPED = ['Uhtred\u2019s Saga', 'Olroth\u2019s Saga', 'Medved\u2019s Saga', 'Celestial Alloy', 'Transcendent Alloy', 'Sovereign Alloy', 'Void Flux', 'Expedition Logbook', 'Liquid Verisium'];
 const BOARDS = [
@@ -682,7 +684,7 @@ const TEMPLE = `
 <div class="st-goals" role="group" aria-label="What to build"></div>
 <div class="st-earn st-ebar" data-s="earn"></div>
 <div class="st-row tp-row">
-  <div class="tp-wrap"><p class="tp-end">Atziri\u2019s Chamber</p><div class="tp-grid" data-s="grid" role="group" aria-label="Temple board, 9 by 9"></div><p class="tp-end">Foyer, where you come in</p><p class="tp-say" data-s="say" aria-live="polite"></p><p class="pg-note">Drawn from the rules in current guides, not tested in game. Your cards won\u2019t always allow it, so copy the pattern rather than every square.</p></div>
+  <div class="tp-wrap"><p class="tp-end">Atziri\u2019s Chamber</p><div class="tp-grid" data-s="grid" role="group" aria-label="Temple board, 9 by 9"></div><p class="tp-end">Foyer, where you come in</p><ul class="tp-key" data-s="key" aria-label="Rooms on this board"></ul><p class="tp-say" data-s="say" aria-live="polite"></p><p class="pg-note">Drawn from the rules in current guides, not tested in game. Your cards won\u2019t always allow it, so copy the pattern rather than every square.</p></div>
   <section class="nj-panel"><div class="nj-pb"><h2 class="st-h" data-s="name"></h2><p class="st-p" data-s="line"></p><ol class="tp-steps" data-s="steps"></ol><div class="sv-x"><h3 class="st-h3">Trade-offs</h3><p class="st-p" data-s="trade"></p></div></div></section>
 </div>
 <section class="nj-panel sv-x"><h2 class="pg-h2"><i class="sy sy-up" aria-hidden="true"></i>What raises what</h2><div class="nj-pb"><p class="pg-note">Put these side by side, not corner to corner. Hold Alt over a room in game to check before you place it. Rooms go to tier 3, or 4 with the Atlas passive Transcendent Progress.</p><div class="st-scroll tp-tab"><table class="st-tab-ways"><thead><tr><th>Room</th><th>Raised by</th><th>What it gives</th></tr></thead><tbody></tbody></table></div></div></section>
@@ -699,7 +701,7 @@ dash.draw('strat_temple', {
     const host = mk('div', 'st'); host.innerHTML = TEMPLE; el.replaceChildren(host);
     const S = (n) => host.querySelector('[data-s="' + n + '"]'); let px = null, id = 'farm'; try { id = localStorage.getItem('strats-temple') || id; } catch (e) { /* no storage */ }
     host.querySelector('.tp-tab tbody').replaceChildren(...LINKS.map((r) => { const tr = mk('tr'); r.forEach((x) => tr.append(mk('td', '', x))); return tr; }));
-    const say = (k) => { const r = ROOMS[k]; S('say').replaceChildren(mk('b', '', r[0] + (r[1] ? ' (' + r[1] + ')' : '')), ' ' + r[2]); host.querySelectorAll('.tp-c').forEach((c) => c.classList.toggle('on', c.dataset.k === k)); };
+    const say = (k) => { const r = ROOMS[k]; S('say').replaceChildren(mk('b', '', r[0] + (r[1] ? ' (' + r[1] + ')' : '')), ' ' + r[2]); host.querySelectorAll('.tp-grid .tp-c').forEach((c) => c.classList.toggle('on', c.dataset.k === k)); };
     function show() {
       const b = BOARDS.find((x) => x.id === id) || BOARDS[0];
       host.querySelectorAll('.st-goals button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.g === b.id)));
@@ -707,9 +709,10 @@ dash.draw('strat_temple', {
       S('grid').replaceChildren(...b.rows.join('').split('').map((k) => {
         if (k === '.') return mk('span', 'tp-c tp-0');
         const c = mk('button', 'tp-c tp-' + k); c.type = 'button'; c.dataset.k = k; c.setAttribute('aria-label', ROOMS[k][0]);
-        if (k !== 'p') c.append(mk('span', '', { S: 'Bronze', W: 'Work', G: 'Dynamo', D: 'Depot', g: 'Guard', c: 'Cmdr', j: 'Any', A: 'Arch.', R: 'Royal', H: 'Souls', T: 'Thaum', Y: 'Spy' }[k]));
+        if (k !== 'p') c.append(mk('span', 'tp-w', TILE[k][0]), mk('span', 'tp-k', TILE[k][1]));
         c.addEventListener('click', () => say(k)); c.addEventListener('mouseenter', () => say(k)); return c;
       }));
+      S('key').replaceChildren(...Object.keys(TILE).filter((k) => b.rows.join('').includes(k)).map((k) => { const li = mk('li'), i = mk('span', 'tp-c tp-' + k, TILE[k][1]); i.dataset.k = k; i.setAttribute('aria-hidden', 'true'); li.append(i, ROOMS[k][0]); return li; }));
       S('steps').replaceChildren(...b.steps.map(([h, t]) => { const li = mk('li'); li.append(mk('b', '', h), ' ' + t); return li; }));
       say({ farm: 'S', rush: 'R' }[b.id] || 'A');
       KIT.earnInto(S('earn'), b.id, px); S('lootbox').hidden = !bars(S('loot'), LOOT_TEMPLE, px);

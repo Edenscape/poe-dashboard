@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after the plan for no trade and the campaign (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after the phone look fixes (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights, Check the weights, what a condition near the bar is worth, Damage or defence, the next 3 steps, and no trade and the campaign: sections below).
+- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights, Check the weights, what a condition near the bar is worth, Damage or defence, the next 3 steps, no trade and the campaign, and the phone look fixes: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -55,11 +55,6 @@ Nothing is next until the owner picks: the optional items here, the faults under
 One per chat.
 
 Optional, when the owner asks for it:
-- **From a look check on a phone** (28 Dec 2026, measured on every screen with the sample build): the Temple layout's room labels
-  are 8.5px (68 of them; the smallest text anywhere else is 11px); the Overview's finding chips say how bad a figure is by colour
-  alone (red or amber, no word); the Strats tab strip scrolls sideways with nothing showing that it does. Passed: the page never
-  scrolls sideways, no thin text, no button label wraps, greys share one warm hue, full-height panels use `dvh`.
-
 - **A better name for the app** (28 Dec 2026). "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor.
   Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. Nothing is renamed yet: the owner picks first.
   A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.
@@ -77,6 +72,18 @@ Done from the review: defence is more than EHP, gear searches weigh the whole it
 players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights,
 what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Phone look fixes (28 Dec 2026)
+Page only: no analysis is needed.
+- **Temple board:** under 560px a square shows two letters at 13px (`TILE` in `dashboard/strats_maps.js`) and a key under the board names the
+  rooms on it (`.tp-key`). Wider screens keep the words. A new room needs a line in `ROOMS` and in `TILE`.
+- **Strats strips:** the tab row and the goals row fade on the side that has more (`st-more-l`, `st-more-r`; `stripEdge` in
+  `dashboard/strats.js`), and open with the chosen one in view. The Temple's third board had been off the screen with nothing to say so.
+- **Overview's checks** start with Fix or Watch, the words of the Health tiles (`CHK_SYM`), as well as red or amber.
+- Tested: the three boards, the strips (start, end, middle, after a reload) and the checks at 360, 393, 600, 844, 1536 and 1920 wide, Simple
+  and Details: nothing under 12px on the Temple tab, no word wider than its square, no script errors; the page checks (`files,pages`).
+- Not tested: a real phone (Safari), the Windows window, a non-ivory accent.
+- Not done: Watch is also the word for a resistance far under its cap, as on the Health tiles.
 
 ## No trade, and the campaign (28 Dec 2026)
 Two things that go together but do not need each other: a setting for each character, and what the analysis does below level 65.

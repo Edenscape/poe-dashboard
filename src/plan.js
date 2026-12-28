@@ -536,6 +536,7 @@ dash.draw('glance_att', (el) => {
   const chip = (cls, label, valNode, tip, tab, step) => {
     const b = make('button', 'nj-chip ' + cls); b.type = 'button';
     const ic = statSym(label); if (ic) b.append(ic);
+    b.prepend(make('b', 'nj-chip-s', CHK_SYM[cls === 'nj-chip-bad' ? 'bad' : 'warn'][1]));   // how bad, in the word the Health tiles use: not by colour alone
     b.append(make('span', 'nj-chip-l', label));
     if (valNode) b.append(valNode);
     if (tip) b.title = tip;

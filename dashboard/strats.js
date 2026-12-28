@@ -712,6 +712,15 @@ dash.draw('strat_genesis', {
   unmount(el, made) { if (made) made.stop(); },
 });
 
+// the tab row, and the row of goals on a tab, scroll sideways on a phone: each fades on the side that has more
+const stripView = document.getElementById('view-strats');
+const stripEdge = (s) => { const left = s.scrollWidth - s.clientWidth, on = left > 4 && getComputedStyle(s).overflowX !== 'visible'; s.classList.toggle('st-more-l', on && s.scrollLeft > 4); s.classList.toggle('st-more-r', on && s.scrollLeft < left - 4); };
+const stripAll = () => stripView.querySelectorAll('.st-tabs, .st-goals').forEach(stripEdge);
+const stripShow = () => stripView.querySelectorAll('.st-tabs, .st-goals').forEach((s) => { const b = s.querySelector('.on, [aria-pressed="true"]'); if (!b || s.scrollWidth <= s.clientWidth) return; const r = b.getBoundingClientRect(), w = s.getBoundingClientRect(); s.scrollLeft += r.left + r.width / 2 - w.left - w.width / 2; });   // the chosen one in view
+stripView.addEventListener('scroll', (e) => { if (e.target.matches && e.target.matches('.st-tabs, .st-goals')) stripEdge(e.target); }, true);
+let stripWide = 0;   // the view has no width while it is hidden: this runs when it opens, turns, or a tab is drawn
+if (window.ResizeObserver) new ResizeObserver(() => { const w = stripView.clientWidth; if (w && w !== stripWide) stripShow(); stripWide = w; stripAll(); }).observe(stripView);
+
 // the tab row: one button per strategy, each naming its panel with data-strat
 const tabs = Array.from(document.querySelectorAll('.st-tabbtn'));
 const pickTab = (k) => {
@@ -719,6 +728,7 @@ const pickTab = (k) => {
   try { localStorage.setItem('strats-tab', k); } catch (e) { /* no storage */ }
   tabs.forEach((b) => { const on = b.dataset.strat === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   document.querySelectorAll('.st-tab').forEach((p) => { p.hidden = p.dataset.strat !== k; });
+  stripShow(); stripAll();
 };
 tabs.forEach((b, i) => {
   b.addEventListener('click', () => pickTab(b.dataset.strat));

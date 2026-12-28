@@ -910,6 +910,7 @@ button.aq-row { cursor: pointer; } button.aq-row:hover .aq-t { color: var(--acc-
 .nj-chip-warn .nj-chip-v b { color: var(--color-warn); }
 .nj-chip-bad { border-color: rgba(224,88,79,.5); background: rgba(224,88,79,.09); }
 .nj-chip-bad .nj-chip-v b { color: var(--color-bad); }
+.nj-chip-s { font-weight: 650; } .nj-chip-warn .nj-chip-s { color: var(--color-warn); } .nj-chip-bad .nj-chip-s { color: var(--color-bad); }
 .nj-chip-ok { cursor: default; border-color: var(--accent-line); color: var(--color-ok); }
 .nj-gl-more { margin-top: 10px; }
 .nj-gl-more > summary { cursor: pointer; font-size: var(--fs-12h, 12.5px); color: var(--fg-3); }
