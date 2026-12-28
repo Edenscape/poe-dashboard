@@ -98,6 +98,15 @@ what a condition near the bar is worth, Damage or defence as the player's settin
 Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
+## Strats: one list of farms, one page for each (29 Dec 2026)
+- Three tabs: Farms, Atlas choices, League. What shows is decided at the end of `strats_maps.js` (`go`, `head`, `FARMS`, `GUIDES`, `OUTSIDE`); the old tabs are still
+  panels of their own, shown inside a farm. `StratsKit.tab(name)` still takes the old names. The place is kept in the browser (`strats-nav`).
+- **Owner's rule:** Strats never judges what a build can do. `HARD` marks a farm easy or hard for everyone, from what guides say; a farm in between has no label.
+  `ASKS`, `lacks` and `guideBuild`, which did judge, are gone.
+- Older sections below name Map setups, its chart and its goal buttons: the chart is now the bar in each row of the list, the buttons are the list.
+- Tested: every farm and its guide part, PC (1536 by 730) and phone (393), Simple and Details; the page checks on `main` and on the live copy. Not tested: the Windows
+  window, a non-ivory accent. The League, Temple, Genesis and guide panels moved but were not redrawn.
+
 ## Strats checked against 1.0.1 (29 Dec 2026)
 Every tab read against 1.0 and 1.0.1 guides, the patch notes and the game's own Atlas tree (RePoE, 1.0.1.2.2).
 - **New:** setups `cleansed` and `grand`, and a Trial of Chaos tab (`strat_trial`, `TRIAL_MODS`). `earn.py` reads `cleansed` and `trial` from the
@@ -121,7 +130,6 @@ The owner asked for a night of improvements with guidance first, for beginners a
 - **How sure** (`sureOf`): 3 dots measured and used by half of top players, 2 measured, 1 `unsure` or `clash`. For an analysis from before the `unsure` field, `doubtOf` in `core.js` reads it from the text the analysis wrote
   (a buff counted as always on, part of a gain an estimate). A step of the plan can carry the mark and keeps its place.
 - **How to do it** (`howTo`): by kind of row (passive, gear, rune, gem, Spirit, corrupted). Refunds at the Hooded One, checked against 1.0 guides on 29 Dec. `whyLine` replaces the first sentence on a card when the analysis's own is about its method.
-- **Which farm suits** (`ASKS`, `lacks`, `fit` in `strats_maps.js`): what a farm asks for is our judgement, on the mapping score's scale, and the page says so.
 - **Why this** under Do this (`whyMove` in `craft_app.js`, the words in `craftWhy`): by kind of orb, only what always holds.
 - **Gear plan in Details** (`guideRow`, called from `rm_list` in `plan.js`): the same dots, steps and reasons as the cards; a step under 0.5% on DPS and EHP says what it is for.
 - **The Ask box** (`guideAsk`, called first in `aqAnswer`): how to do the step it just named, how sure that is, and where the build stands.
@@ -134,7 +142,6 @@ The owner asked for a night of improvements with guidance first, for beginners a
 - **Check an item** (`aqItem`, `aqStep` in `live.js`; was Found a drop?): on the Upgrades tab in Simple, on the Overview in Details. `aqStep` holds it against the plan's step for that slot. The biggest physical hit comes from `c_defence` (`physNow`), as everywhere else. The PoE2 trade site has no copy button of its own (add-ons only), so the page says to copy the item in the seller's shop; that was not tried in the game.
 - **One visit to the Hooded One** (`treeOrder`, called from `tm_plan_msg` in `tree.js`): refunds by name, then picks per weapon set. Not shown when a change moves passives between sets or opens a locked one.
 - **No trading** (`howTo`): gear steps say how to find or craft the piece. `guideCard` also takes the analysis's notes on its own searches and caps off the card.
-- **Map setups with nobody to judge** says where a new player starts; the two dearer farms on other tabs (`farm`; `grand` is a setup now) are named in Details with their reported figures, not judged for the build.
 - Looked at on 29 Dec at 360, 393, 768, 1024, 1366, 1536 and 1920 wide: nothing runs off the side.
 - **Order and progress** (`guideOrder`, `guideProg`): the column with the next step is first in plan order (from 961px), and a bar counts the plan's ticked steps.
 - **A bone is counted** as a hit or a miss when its hidden mod is revealed (`moveDone`), so the verify skill's counting check passes again (79 pass, 0 fail, 29 Dec).

@@ -198,13 +198,6 @@ const n = p.steps.filter((s) => { const d = R.find((x) => Number(x.rank) === Num
 if (!n) return; i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute('aria-hidden', 'true'); w.append(t, make('span', null, n + ' of ' + all + ' steps done')); box.append(w);
 };
 dash.draw('coach', (el) => { el.replaceChildren(); nowKeep(); const on = !(typeof svSimple === 'function' && svSimple()) && coachBox(el); el.classList.toggle('nj-off', !on); });
-window.guideBuild = () => {
-const c = startChar(); if (!c) return null;
-const u = c.id === 'main' ? mainU(rowsOf('maindoc') || []) : (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === c.id), M = u && u.analysis && u.analysis.detail && u.analysis.detail.mapping;
-if (!M || !Array.isArray(M.parts) || !M.parts.length) return null;
-const score = {}; M.parts.forEach((p) => { if (typeof p.score === 'number') score[p.key] = p.score; }); return { name: c.name, score };
-};
-
 let ORDER_OPEN = false;
 window.treeOrder = (el, all, rows) => {
 const R = rowsOf('c_upgrades') || [], L = all.filter((x) => { const d = R.find((u) => Number(u.rank) === Number(x.rank)); return !d || !isDone(d); });   // what is ticked off is behind you

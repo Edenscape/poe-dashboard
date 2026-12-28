@@ -217,14 +217,6 @@ window.guideProg = (box) => {
   if (!n) return; i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute('aria-hidden', 'true'); w.append(t, make('span', null, n + ' of ' + all + ' steps done')); box.append(w);
 };
 dash.draw('coach', (el) => { el.replaceChildren(); nowKeep(); const on = !(typeof svSimple === 'function' && svSimple()) && coachBox(el); el.classList.toggle('nj-off', !on); });
-// for the Strats pages: the character used last and its mapping scores, or null while it has none
-window.guideBuild = () => {
-  const c = startChar(); if (!c) return null;
-  const u = c.id === 'main' ? mainU(rowsOf('maindoc') || []) : (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === c.id), M = u && u.analysis && u.analysis.detail && u.analysis.detail.mapping;
-  if (!M || !Array.isArray(M.parts) || !M.parts.length) return null;
-  const score = {}; M.parts.forEach((p) => { if (typeof p.score === 'number') score[p.key] = p.score; }); return { name: c.name, score };
-};
-
 // ----- The recommended tree as one visit to the Hooded One: every refund first, by name, then what to take, one weapon set after the other. L: the changes on
 // the map (tmPlan in tree.js). Left out when a change opens a locked passive or moves one between sets: those have an order of their own, said under the buttons
 let ORDER_OPEN = false;
