@@ -279,6 +279,12 @@ must(agree.line(TA, ju([no_(9)], [no_(3)]), '+5.2% boss DPS') == 'Path of Buildi
 must(agree.says(TA, ju([('keystones', 'Big Rule', 'Big Rule')])) == 'only 29% of top Titan Sunder players take Big Rule' and agree.says(dict(TA, any=True, of='Titan'), ju([('ascendancy', 'Other', 'Other')], [('ascendancy', 'First Pick', 'First Pick')])) == 'fewer than 10% of top Titan players, whatever their main skill, take Other, and 97% of them take First Pick, which this gives up', 'a keystone and an ascendancy pick are told by who was counted')
 must(agree.backed(TA, ju([no_(3)])) == '60% of the 15 top players compared take N3', 'the other way round: what top players take')
 
+# ---- unsure suggestions say why, and what is only hard to find is not one of them (agree.doubt, 29 Dec 2026)
+must([bool(agree.doubt({'flags': f, 'old': 'Ice Bite II'})) for f in (['distance'], ['conditional'], ['top support'], ['kept unique'], ['blind'], ['by text'], [], None, ['random mods'], ['must drop'], ['short of Spirit'], ['later'])] == [True] * 6 + [False] * 6, 'distance, a condition, or something Path of Building cannot judge makes a suggestion unsure; a rare drop does not')
+must(agree.doubt({'flags': ['must drop', 'top support', 'top support'], 'old': 'Ice Bite II'}) == 'Most top players keep Ice Bite II, and Path of Building cannot see what it does.', 'the reason is one sentence, said once')
+must([agree.alone(T, [t], s) for T, t, s in ((dict(TA, notables=None), no_(1), ''), (TA, no_(1), ''), (dict(TA, notables=None), no_(1), 'top'), (dict(TA, notables=None), ('keystones', 'Big Rule', 'Big Rule'), ''))] == [True, False, False, False], 'a notable rests on Path of Building alone only when nobody has read the trees')
+must(all("'%s'" % f in AP for f in agree.DOUBT), 'autoplan.py still sets every flag that makes a suggestion unsure')
+
 # ---- top players' passives, read on demand for one build: only notables most of them take are kept, and too few codes keep nothing
 with tempfile.TemporaryDirectory() as d:
     tree = os.path.join(d, 'tree.json'); json.dump({'nodes': {'1': {'name': 'Big One', 'isNotable': True}, '2': {'name': 'Small'}, '3': {'name': 'Key', 'isKeystone': True, 'isNotable': True},

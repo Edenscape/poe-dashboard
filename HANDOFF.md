@@ -2,17 +2,16 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 29 Dec 2026, after Top players against Path of Building, the third of the five items from the owner's interview (the full suite last ran 29 Dec 2026, with all three in: 78 passed, only the known resistance check failed; the live page's own files and pages checks: 22 passed).
+Last updated: 29 Dec 2026, after Unsure suggestions, the fourth of the five items from the owner's interview (the full suite last ran 29 Dec 2026, before this item: 78 passed, only the known resistance check failed).
 
 ## Released
-- Latest release: **2026.12.28.5** (28 Dec 2026: up to and including Paste a target, commit `1b102c8`; an earlier note here wrongly counted the ready-made goals in).
-- **Ready to release as 2026.12.28.6:** `local/version.json` has that version and its notes: Cheap, Good and Great,
-  the ready-made goals, must-have or nice to have, only the next step, advice you followed stands, and top players against Path of Building (none of the six is in .5).
-  It is out once the owner publishes a release with the tag `v2026.12.28.6` on `main`. Anything pushed after this needs the notes looked at again.
+- Latest release: **2026.12.28.6** (tag on `83f30c2`: up to and including top players against Path of Building).
+- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions marked and kept apart.
+  It is out once the owner publishes a release with the tag `v2026.12.29.1` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` (29 Dec 2026), and the stored analysis guide (published again 29 Dec with
-  top players against Path of Building). Its prices copy (which carries the good mods) follows `main` each morning.
+  unsure suggestions). Its prices copy (which carries the good mods) follows `main` each morning.
 - The live change log is short of 40 older entries of `local/data/changelog.json` (23 to 27 Dec, counted by id and title on 28 Dec 2026;
   an earlier note here said it had them all). Not looked into. Every entry from 28 Dec is there.
 
@@ -56,12 +55,10 @@ The review of the logic (28 Dec 2026) is done, and so is what its last item left
 One per chat, in this order. After these, nothing is next until the owner picks: the optional items here, the faults under
 In progress, or a "Not done" of a section below.
 
-From the owner's interview (28 Dec 2026): five items, the first three done (Crafting shows only the next step, No going back on advice already followed, Top players against Path of Building: sections below). The aim behind all five: advice he does not have to doubt. A suggestion is backed by
+From the owner's interview (28 Dec 2026): five items, the first four done (Crafting shows only the next step, No going back on advice already followed, Top players against Path of Building,
+Unsure suggestions: sections below). The aim behind all five: advice he does not have to doubt. A suggestion is backed by
 top players and a measured Path of Building number, shows its reason and what it costs, and stays the same from one run to the next.
-1. **Unsure suggestions are marked and kept apart.** Still shown, in their own group below the confident ones, with what makes
-   them unsure. The passives that clash have such a group already (`S.clash` in `passBox`). A notable on a build whose top trees
-   nobody has read is a step on Path of Building's word alone: a finding says so, the row does not yet.
-2. **Crafting has no budget.** Mods, base and odds decide a craft; cost and sale estimates do not steer or cap it. Upgrades keep
+1. **Crafting has no budget.** Mods, base and odds decide a craft; cost and sale estimates do not steer or cap it. Upgrades keep
    the player's divine budget and best gain per divine.
 
 Optional, when the owner asks for it:
@@ -77,12 +74,28 @@ Optional, when the owner asks for it:
 
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
-Done from the interview: crafting shows only the next step, no going back on advice already followed, top players against Path of Building.
+Done from the interview: crafting shows only the next step, no going back on advice already followed, top players against Path of Building, unsure suggestions.
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
 players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights,
 what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain, the sample character.
 Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Unsure suggestions (29 Dec 2026)
+The fourth item of the owner's interview. It works from the next analysis on.
+- **What counts as unsure** (`DOUBT`, `doubt` in `analysis/scripts/agree.py`, from the flags `autoplan.py` sets): the gain depends on distance, or on a condition that may not hold (Lineage gems); it replaces a support most
+  top players keep, or a unique, that Path of Building cannot judge; it gives up a buff it sees nothing from; it was picked by its text. The row gets `unsure`, one sentence, and is never a step. Clashes keep their own tags.
+- **What does not:** something hard to find (a drop, a corruption, random mods, a gem of a later area) or that leaves you short of something. The number holds once you have it, and the row says what it takes.
+- **A notable nobody can give a second opinion on** (no trees read for the build) gets `alone` and stays a step. That is true of every notable of such a build, so the page says it once over the passives, and inside each card.
+- **Open points of another weapon set:** the pick measured there is now the step, where one gained. The one picked by its text came first before; it is now unsure and in no plan, and a finding says when that leaves the points open.
+- **The page:** `apart` in `src/core.js` says which rows go last; `unsureCards` and `unsureBox` in `src/more.js` draw the group, for passives, gear and gems, in plan order and sorted by a gain. The Ask box names them last and leaves them
+  out of what a budget buys. An analysis with no plans keeps them out of its numbered list too.
+- Tested: the unit checks; whole analyses of the sample Spark build (10 rule checks passed), `test_rage.json`, `test_trigger.json` and `test_shock.json` (every known answer holds; rage and shock each have one real unsure row, a buff swap Path of Building cannot judge);
+  the group on a PC (1536) and a phone size (393), Simple and Details, in plan order and by DPS, with and without plans, on a result with four rows marked by hand; the verify skill's files and pages checks (16 passed).
+- Not tested: an idea picked by its text in a whole run (no test build has one), a Claude-made plan with `unsure`, a smart refresh, the Windows window, a real phone, the owner's own character, the live dashboard itself after publishing.
+- Not done: part of a gain being an estimate (how long a boss stays Shocked), a step close to the bar, and charms and flasks scored by rule say so in their text but are not called unsure. The full table under Details names the reason but keeps
+  the rows in their places. Passives over a build with no trees read are not held to a higher gain.
+  `main.js` has 4 KB left of 256 (8 on the live dashboard), and `more.js` on the live dashboard about 2.
 
 ## Top players against Path of Building (29 Dec 2026)
 The third item of the owner's interview. It works from the next analysis on.

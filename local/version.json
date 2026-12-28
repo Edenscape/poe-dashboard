@@ -1,7 +1,7 @@
 {
- "version": "2026.12.28.6",
- "date": "28 Dec 2026",
- "notes": "Crafting: Start from a goal has ready-made goals (Defence, Attack, Caster) and shows a cheap, a good and a great version, each with its cost and odds. Mark each mod as Must have or Nice to have: plans, odds and costs go by the must-haves alone, and the page shows how often a finished one gets the extras too, and how to try for one safely once the rest is on. A plan now shows only the next step, with the goal, the odds and when to stop kept in view, on the page and in the box over the game. Analysis: advice you followed stands. A later analysis turns it round only for a big gain or because you levelled, and the card says so. Passives are recommended only where top players and Path of Building agree; where they disagree you see both sides, apart from the plan.",
+ "version": "2026.12.29.1",
+ "date": "29 Dec 2026",
+ "notes": "Analysis: suggestions it is unsure about are marked, say why, and sit in a group of their own under the others, for gear and gems as well as passives. None is a step of your plan. Open points in a second weapon set go to a pick that was measured there, not to one picked by its text. Where nobody has read the trees of top players for your build, the passive list says that only Path of Building backs it.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

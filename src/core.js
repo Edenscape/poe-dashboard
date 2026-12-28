@@ -146,6 +146,8 @@ function planRow(o, p) {
   const i = p.steps.findIndex((s) => Number(s.rank) === Number(o.rank)), s = p.steps[i]; if (i < 0) return Object.assign(o, { off: true, later: !!(p.later && p.later.has(Number(o.rank))), ord: 1000 + Number(o.rank), do_now: false });
   return Object.assign(o, { ord: i + 1, gain_map: s.dps, gain_boss: s.dps, gain_ehp: s.ehp, gain_dps_text: signPct(s.dps), gain_ehp_text: signPct(s.ehp), do_now: p.steps.slice(0, i + 1).every((x) => /^(points|free|gems|spirit|respec|swap|use)$/i.test(x.cost || '') && !/levels? \d/i.test(x.label || '')) });
 }
+// a suggestion that is unsure, or that top players or Path of Building speak against, and is no step of the plan: every list shows these last, apart
+function apart(d) { return !!(d.unsure || d.clash) && !(d.ord < 1000); }
 // Turns a character's saved analysis into the rows the page draws.
 const ADAPT = {
   run: (u) => {
@@ -218,7 +220,7 @@ const ADAPT = {
       detail: d.detail, gain_map: pctOf(d.gain_dps), gain_boss: pctOf(d.gain_dps), gain_ehp: pctOf(d.gain_ehp),
       gain_dps_text: d.gain_dps && d.gain_dps !== '\u2014' ? String(d.gain_dps) : '', gain_ehp_text: d.gain_ehp && d.gain_ehp !== '\u2014' ? String(d.gain_ehp) : '',
       cost: d.cost, confidence: d.evidence, source: d.evidence, do_now: !!d.do_now,
-      why: d.why || '', get: d.get || '', tradeoff: d.tradeoff || '', fits: d.fits || '', nodes: d.nodes || null, pay: d.pay || '', needs: Array.isArray(d.needs) ? d.needs : null, back: Array.isArray(d.back) ? d.back : null, clash: d.clash || ''
+      why: d.why || '', get: d.get || '', tradeoff: d.tradeoff || '', fits: d.fits || '', nodes: d.nodes || null, pay: d.pay || '', needs: Array.isArray(d.needs) ? d.needs : null, back: Array.isArray(d.back) ? d.back : null, clash: d.clash || '', unsure: d.unsure || '', alone: !!d.alone
     };
     (d.links || []).slice(0, 3).forEach((l, i) => { o['link' + (i + 1) + '_label'] = l.label; o['link' + (i + 1) + '_url'] = l.url; });
     return planRow(o, p);
@@ -416,6 +418,7 @@ function upgReasons(el, d) {
     if (off) f.title = 'This character is set to mapping (Settings): this pick is for bosses.';
     box.append(f);
   }
+  if (d.unsure) { const p = make('p'); p.append(make('b', null, 'Unsure: '), d.unsure); box.append(p); }
   if (d.why) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); box.append(p); }
   if (d.get) { const p = make('p'); p.append(make('b', null, 'Getting it: '), d.get); box.append(p); }
   if (d.tradeoff) { const p = make('p'); p.append(make('b', null, 'Trade-off: '), d.tradeoff); box.append(p); }

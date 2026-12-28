@@ -18,7 +18,7 @@ async function setDone(d, on) {
 function openUpgrades(tree) {
   const r = rowsOf('c_upgrades');
   if (!r) return null;
-  const open = r.filter((d) => !d.off && isTreeUp(d) === !!tree && !DONE_COST[d.cost] && !isDone(d)).sort(byRank), off = (d) => (!d.ord && d.fits === 'boss' && focusKey() === 'map' ? 1 : 0); // boss-only last while mapping, unless a plan was picked
+  const open = r.filter((d) => !d.off && !apart(d) && isTreeUp(d) === !!tree && !DONE_COST[d.cost] && !isDone(d)).sort(byRank), off = (d) => (!d.ord && d.fits === 'boss' && focusKey() === 'map' ? 1 : 0); // boss-only last while mapping, unless a plan was picked
   open.sort((x, y) => off(x) - off(y));
   return open.filter((d) => d.do_now).concat(open.filter((d) => !d.do_now));
 }
@@ -97,7 +97,7 @@ dash.draw('do_next', (box) => {
     laterList(box, tk); doneList(box, tk); return;
   }
   if (typeof upRanked === 'function' && upRanked(box, tk, { key: 'nexts' + tk, show: 5, redraw: () => dash.draw('do_next'), brief: true })) { doneList(box, tk); return; } // sorted by what each one gains (more.js)
-  if (!rows.length) { box.append(make('p', 'pg-note', tk ? 'No passive tree changes left to make.' : 'Everything on your gear and gem list is done or skipped.')); return; }
+  if (!rows.length) { box.append(make('p', 'pg-note', tk ? 'No passive tree changes left to make.' : 'Everything on your gear and gem list is done or skipped.')); if (typeof unsureBox === 'function') unsureBox(box, tk, { key: 'next', redraw: () => dash.draw('do_next') }); return; }
   const [few, mb] = upMore('next' + tk, rows, 5, () => dash.draw('do_next')), fn = focusNote(rows); if (fn) box.append(make('p', 'pg-note up-fnote', fn));
   few.forEach((d, i) => {
     box.append(upCard(d, stepNo(d) || i + 1, { actions: (a) => {
@@ -107,6 +107,7 @@ dash.draw('do_next', (box) => {
     } }));
   });
   if (mb) box.append(mb);
+  if (typeof unsureBox === 'function') unsureBox(box, tk, { key: 'next', redraw: () => dash.draw('do_next') });
   laterList(box, tk); doneList(box, tk);
 });
 document.querySelectorAll('#go-upgrades').forEach((b) => b.addEventListener('click', () => selectTab('upgrades')));
@@ -381,9 +382,10 @@ dash.draw('rm_extra', (box) => {
   const r = rowsOf('roadmap'), ups = rowsOf('c_upgrades');
   box.replaceChildren();
   if (!r || !ups) return;
+  if (typeof unsureBox === 'function') unsureBox(box, false, { key: 'rm', redraw: () => dash.draw('rm_extra') });
   laterList(box, false);
   const taken = new Set(r.map((p) => slotWord(p.label)).filter(Boolean)), planned = new Set(r.map((p) => p.rank));
-  const rest = ups.filter((u) => !u.off && !DONE_COST[u.cost] && u.cost === 'Gear' && slotWord(u.slot) && !taken.has(slotWord(u.slot)) && !planned.has(Number(u.rank)) && !isDone(u));
+  const rest = ups.filter((u) => !u.off && !apart(u) && !DONE_COST[u.cost] && u.cost === 'Gear' && slotWord(u.slot) && !taken.has(slotWord(u.slot)) && !planned.has(Number(u.rank)) && !isDone(u));
   if (!rest.length) { doneList(box, false); return; }
   box.append(make('div', 'nj-rm-k', noTrade() ? 'More to look out for, not in the measured plan' : 'Bigger buys not in the measured plan yet'));
   const ul = make('ul', 'nj-rm-ul');
