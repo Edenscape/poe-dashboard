@@ -64,6 +64,9 @@ top players and a measured Path of Building number, shows its reason and what it
 2. **No going back on advice already followed.** An analysis must not undo what the last one suggested and the player did (the
    case: passives swapped for EHP, then the next run sends them back to DPS). A reversal is suggested only for a big gain, and
    is named as a reversal. Needs the analysis to know what was followed (Done marks, the previous plan) and a bar for "big".
+   Levelling is the exception (the owner, 28 Dec 2026): the right advice can change as the character levels, with more passive
+   points and other gear. The guard is for a character that has not changed; where the level has moved since the last run, a
+   change of advice is allowed and says that the new level is why.
 3. **Top players against Path of Building.** Where the two disagree on a passive, show both and flag the clash; recommend
    outright only where they agree.
 4. **Unsure suggestions are marked and kept apart.** Still shown, in their own group below the confident ones, with what makes
