@@ -2449,6 +2449,23 @@
       else for (const t of [0, 1, 2]) for (const w of (ex.omens ? [[]] : [[], [OM.whittling]])) run('chaos', [{ op: TIER_NAMES.chaos[t], omens: w }]);
       return out;
     }
+    /** How many mods came onto an item and how many went, between two copies of it. */
+    function modDiff(a, b) {
+      const left = a.mods.map(x => x.m && x.m.id), add = b.mods.filter(x => { const k = left.indexOf(x.m && x.m.id); if (k < 0) return true; left.splice(k, 1); return false; }).length;
+      return { add, gone: left.length };
+    }
+    /** Could one use of this step (nextStepDetail) have turned item a into item b? By how many mods came and went, not by which. */
+    function stepFits(a, b, nx) {
+      const { add, gone } = modDiff(a, b), kind = (OPS.get(nx.op) || {}).kind || '', fr = s => s.mods.some(x => x.fr);
+      if (kind === 'alchemy') return !gone && add > 0;
+      if (/^(exalt|augment|regal|transmute)$/.test(kind)) return !gone && add > 0 && add <= ((nx.omens || []).includes(DBL_OMEN) ? 2 : 1);
+      if (kind === 'annul') return !add && gone > 0 && gone < 3;
+      if (kind === 'fracture') return !add && !gone && fr(b) && !fr(a);
+      if (/^forge/.test(kind)) return add > 0 && gone === add;
+      if (kind === 'regular_essence') return add === 1 && !gone && b.rarity === 'rare';
+      if (/bone|essence/.test(kind)) return add === 1 && gone < 2;
+      return add === 1 && gone === 1;   // chaos, a reveal
+    }
 
     // first-step breakdown for the UI (exact where possible)
     function nextStepDetail(state, action, targets) {
@@ -2660,7 +2677,7 @@
       SMART, smartUse, setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet, niceStep, niceOdds,
-      UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, landOdds, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
+      UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, modDiff, stepFits, landOdds, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
       rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost: listedCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
     };
   }

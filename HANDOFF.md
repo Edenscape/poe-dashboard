@@ -6,7 +6,7 @@ Last updated: 29 Dec 2026, after the night's work on guidance, which includes Cr
 
 ## Released
 - Latest release: **2026.12.28.6** (tag on `83f30c2`: up to and including top players against Path of Building).
-- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions, crafting without a budget, guidance, the odds of each good mod, and Strats against 1.0.1 (sections below).
+- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions, crafting without a budget, guidance, the odds of each good mod, Step by step that fills itself in, and Strats against 1.0.1 (sections below).
   It is out once the owner publishes a release with the tag `v2026.12.29.1` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -143,6 +143,22 @@ The owner asked for a night of improvements with guidance first, for beginners a
 - Tested: 192 unit cases and more; the owner's character and the sample on a PC (1536) and a phone size (393), Simple and Details; a plan followed from the panel; the verify skill's files, pages and crafting checks.
 - Not tested: a whole new analysis after the change to `whole`, the Windows window, a real phone, a real analysis of a build with a strong or an uncapped side in the panel (made-up figures only).
 - Room: `main.js` 3 KB; on the live dashboard `more.js` 2 KB and `page.css` 4 KB (put new styles in `strats.css`); `craft_app.js` 4 KB; `guide.js` plenty.
+
+## Step by step fills itself in (29 Dec 2026)
+Asked for by the owner: a copy after a step goes to Step by step, not in as a new item, with nothing to press. Page and `local/app.js` only.
+- **One door:** `follows(text)` in `src/craft_app.js` says whether a copy belongs to the craft, for a paste in Your item, a paste anywhere on the page and a copy in the game (`__crClip`); `trackItem` records it.
+- **No plan followed yet** (`stepDone`): the same item, a plan that leads (`planLeads`: craft, maybe, aim, mine, blank, item), and a change that fits its next step. That starts the record (`TRK.auto`).
+  `stepFits` and `modDiff` in `craft_engine.js` compare how many mods came and went, not which. A change that does not fit is planned as a new item, as before.
+- **A good mod landed** (`trkOn`): judged afresh, and while a plan leads the same record goes on to its next step; else the panel closes and the headline says what to do. An exact goal stops at Done.
+- **Another item** takes over from a craft that began by itself. One started with the button, or on its way to an exact goal, still says Keep it for now in the app.
+- A white or magic item has no name, so there the change has to fit at every step, or a look-alike drop would be recorded. A bone revealed before the copy counts as a hit or a miss.
+- With a Stop call the step under it is headed If you carry on anyway.
+- `ROOT.__crWatch` (set by `clipDraw`) says that the app is watching copies: the page then does not ask for a paste.
+- Tested on the page (1536 and 393 wide) and through `__crClip`: a miss, a hit, unchanged, another item, a look-alike, white to magic to rare, a hidden mod and its reveal, a pasted target to Done, Stop and on again,
+  a full item; the known drops; the verify skill's files and crafting checks.
+- Not tested: the Windows window and a real copy in the game, a real phone, Forgemarks, Annulment and Fracturing Orbs through a copy, a reload in the middle (the record is not kept over one, as before).
+- Not done: a single reroll that leads (What a single reroll could do) has no Step by step: a copy after it is judged afresh. A base with another item level than the goal's (82) is a new item and drops the goal.
+- Room: `craft_app.js` has under 1 KB left as stored. Put new code in `craft_engine.js` or `guide.js`.
 
 ## The odds of each good mod (29 Dec 2026)
 Asked for by the owner. Page only: "A hit is one of these" (the plan card, the other routes, Step by step, Copy) says how likely each mod is on this move.

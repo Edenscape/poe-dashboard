@@ -167,8 +167,9 @@ window.craftMount = function (ROOT, API) {
   }
 
   // ---------- item ----------
+  let HELD = '';   // the text of the item on show, for when a paste has just replaced it in the box
   function parseCurrent() {
-    INFO = ENG.parseItem($('#item-text').value || ''); const rv = S.reveal || {};
+    INFO = ENG.parseItem(HELD = $('#item-text').value || ''); const rv = S.reveal || {};
     STATE = INFO && INFO.slug ? ENG.stateFromInfo(INFO, { unrevealedSide: rv.side || 'suffix', bone: rv.bone || null, boss: rv.boss || null }) : null;
     TARGETS = []; if (!STATE && $('#plan-note')) $('#plan-note').textContent = '';
     if (STATE) {
@@ -285,7 +286,7 @@ window.craftMount = function (ROOT, API) {
   function renderTargets() {
     const v = $('#targets');
     if (!STATE) { v.innerHTML = '<p class="note">Paste an item first.</p>'; queueReroll(); return; }
-    let h = anyGoal() || (STATE.rarity !== 'rare' && S.goal !== 'exact') ? `<p class="note goal-mode"><b>Aiming for any good mod:</b> the plans count one more mod worth having, prefix or suffix, as a win. Change or add a mod below to aim for exact ones.</p>`
+    let h = S.goal !== 'exact' ? `<p class="note goal-mode"><b>Aiming for any good mod:</b> the plans count one more mod worth having, prefix or suffix, as a win. Change or add a mod below to aim for exact ones.</p>`
       : `<p class="note goal-mode"><b>${S.targets.some(t => t.nice) ? 'Aiming for the must-haves below. The others are a bonus.' : 'Aiming for the mods below, exactly.'}</b> <button class="btn small quiet" id="btn-anygoal" type="button">Aim for any good mod instead</button></p>`;
     const locks = ENG.blockReport(STATE, allT()).filter(b => b.locks.length);
     S.targets.forEach((t, i) => {
@@ -554,7 +555,7 @@ window.craftMount = function (ROOT, API) {
   function movesHtml(r, first) {
     const mv = theMove(r, first), e = planEnd(r.p, r.used), sureOp = !!(r.p.forcedOp && first && first.op === r.p.forcedOp), any = !sureOp && !(mv && mv.good) && TARGETS.find(t => t.anyGood && t.mods.length > 1);
     return `${mv ? `<ol class="moves">${moveHtml(mv, 1, first, true)}</ol>${howMove(first)}` : ''}${any ? `<div class="mv-end mv-hits"><b>A hit is one of these</b>${goodList(any, first)}</div>` : ''}
-      <p class="mv-end mv-again">Then copy the item again: the step after depends on what this one lands.</p>
+      <p class="mv-end mv-again">Then ${copyTxt()}</p>
       <p class="mv-end good"><b>Done</b> when ${esc(doneTxt(r.p, !sureOp && (mv && mv.good || any) ? [{ good: 1 }] : [], e))}.</p><p class="mv-end bad">${r.p.smart ? '<b>Start again</b> with another item' : '<b>Stop</b>'} when ${esc(e.stop)}.${r.p.smart ? '' : mineOn() ? ' Use it as it is.' : ' Sell or vendor it.'}</p>`;
   }
   let HOW_OPEN = false;   // left open, it stays open from one step to the next
@@ -1500,7 +1501,7 @@ window.craftMount = function (ROOT, API) {
   function moveDone(text) {
     const b = ENG.parseItem(text), g = MOVES.get(itemKey(b)) || MOVES.get(itemKey(Object.assign({}, b, { rarity: 'magic' }))); if (!g || !b.slug) return;
     const sa = ENG.stateFromInfo(ENG.parseItem(g.text)), sb = ENG.stateFromInfo(b); if (!sa || !sb || sb.mods.some(x => !x.m || x.m.fam === '__unknown')) return;
-    const left = sa.mods.map(x => x.m && x.m.id), add = sb.mods.filter(x => { const k = left.indexOf(x.m.id); if (k < 0) return true; left.splice(k, 1); return false; }).length, gone = left.length;
+    const { add, gone } = ENG.modDiff(sa, sb);
     if (!add && !gone) return;   // nothing used on it yet
     const kind = (ENG.OPS.get(g.op) || {}).kind, bone = kind === 'desecration_bone'; if (bone && add === 1 && sb.mods.some(ENG.isUnrevealed)) return;   // a bone lands hidden: it counts once the mod is revealed
     MOVES.delete(g.key); const n = g.omens.includes(PoE2Craft.DBL_OMEN) ? 2 : 1;
@@ -1582,12 +1583,17 @@ window.craftMount = function (ROOT, API) {
     }
     return await answered(box.value) && STATE && box.value.trim() === text.trim() ? gameAnswer() : null;
   }
-  /** While you follow a plan, a copy of that same item is its next step, and any other item leaves the craft alone. */
-  async function trackItem(text) {
-    if (!(await answered($('#item-text').value)) || !TRK || !STATE) return null;
-    if (!trkUnchanged(text)) await trkCommit(tagUsed(text.trim()) + '\n', 'copied the item');
-    return (await answered($('#item-text').value)) && TRK && STATE ? gameAnswer() : null;
+  /** A copy of the item being crafted is the plan's next step, whichever way it came in; any other item leaves the craft alone. */
+  async function trackItem(text, what) {
+    if (!(await answered($('#item-text').value)) || !STATE) return null;
+    if (!follows(text)) return takeItem(text);   // the craft ended while this waited
+    if (!TRK) { startTrack(PLAN_TOP); TRK.auto = true; }
+    if (!trkUnchanged(text)) await trkCommit(tagUsed(text.trim()) + '\n', what || 'copied the item'); else if ($('#trk-pmsg')) $('#trk-pmsg').textContent = NO_CHANGE;
+    const a = (await answered($('#item-text').value)) && STATE ? gameAnswer() : null, d = a && drops().find(x => dropKey(x.text) === dropKey(text));
+    if (d) { delete d.sell; delete d.craft; Object.assign(d, a.d, { text }); persist(); renderDrops(); } return a;
   }
+  // a rare you crafted on and copied again is the same drop, not another one
+  const dropKey = t => (/^Rarity:\s*Rare/mi.test(t) ? (/^Rarity:.*\r?\n(.+\r?\n.+)/m.exec(t) || [])[1] + (/^Item Level:.*/m.exec(t) || [''])[0] : t);
   /** For the Windows app: an item copied in game. It gets the page's own full plan, and say() shows that it is being worked out. The quick look used to
       call junk at once, but one Vendor in six became a craft once planned, after the player had read the box (28 Dec 2026). Only all low rolls is
       still said at once: no plan changes that. One with a seller's price on it is a listing, and corrects the estimates instead. */
@@ -1596,11 +1602,9 @@ window.craftMount = function (ROOT, API) {
     const ask = notePrice(text), first = (/^Rarity:.*\r?\n(.+)/m.exec(text) || [])[1] || 'Item';
     if (ask > 0) { const r = await logPrice(text, ask, 'listing', true); return r.title ? r : { title: r.err ? first : 'Price noted: ' + r.name, text: r.err || r.msg, kind: '' }; }
     if (!ENG.detectSlug(text) && !/^Rarity:\s*Unique/mi.test(text)) return null;   // currency, maps, gems: nothing to say
-    if (TRK && STATE && (trkSame(text) || trkNext(text))) return trackItem(text);
+    if (follows(text)) return trackItem(text);
     try { const s = ENG.detectSlug(text); if (s && !ENG.G[s].loaded) await ensureGroup(s); if (s) moveDone(text); } catch (e) { console.error(e); }
-    // a rare you crafted on and copied again is the same drop, not another one
-    const key = t => (/^Rarity:\s*Rare/mi.test(t) ? (/^Rarity:.*\r?\n(.+\r?\n.+)/m.exec(t) || [])[1] + (/^Item Level:.*/m.exec(t) || [''])[0] : t);
-    let d = drops().find(x => x.text === text) || drops().find(x => key(x.text) === key(text));
+    let d = drops().find(x => x.text === text) || drops().find(x => dropKey(x.text) === dropKey(text));
     if (!d) { d = { text }; drops().push(d); S.drops = drops().slice(-60); } d.text = text; d.at = Date.now();
     const wait = { title: 'Working it out: ' + first.trim(), text: 'Checking whether a craft on it pays.', kind: 'wait' }, early = say && !(TRK && STATE) && ENG.detectSlug(text) && !/^(Rarity: Unique|Unidentified|Corrupted|Mirrored|Sanctified)\s*$/mi.test(text); if (early) say(wait);   // at once: the quick look takes a moment too
     QUICK++; let v = null; try { v = await judgeDrop(text); } catch (e) { console.error(e); } finally { QUICK--; }
@@ -1608,7 +1612,7 @@ window.craftMount = function (ROOT, API) {
     const sure = !!v.sure && S.goal !== 'exact' && !mineOn(); delete v.sure; const keep = x => { delete d.sell; delete d.craft; Object.assign(d, x); persist(); renderDrops(); }; keep(v);
     const tag = dropTag(d), quick = { title: tag[1] + ': ' + (/^Rarity:\s*Rare/mi.test(text) ? first.trim() : d.name), text: (d.flag ? d.flag + '. ' : '') + d.why, kind: d.g <= 1 || d.sell ? 'good' : d.g === 4 ? 'bad' : 'warn' };
     const info = ENG.parseItem(text), plan = d.g !== 5 && info && info.slug && !info.corrupted && info.rarity !== 'unique';
-    if (TRK && STATE) return plan && d.g !== 4 ? { title: 'Keep it for now: ' + first.trim(), text: 'It is on your drops list. Finish or stop the craft you are on, then copy it again to see if it is worth crafting.', kind: 'warn' } : quick;   // its full plan would end that craft
+    if (TRK && STATE && !(TRK.auto && S.goal !== 'exact')) return plan && d.g !== 4 ? { title: 'Keep it for now: ' + first.trim(), text: 'It is on your drops list. Finish or stop the craft you are on, then copy it again to see if it is worth crafting.', kind: 'warn' } : quick;   // its full plan would end that craft. One that began by itself gives way, unless it is on its way to a goal
     if (!plan) { const a = await takeItem(text); if (!a) return $('#item-text').value.trim() === text.trim() ? quick : null; if (info && info.unsure && info.rarity !== 'unique') a.text = 'Copy it with Ctrl+Alt+C to be sure of its mods. ' + a.text; keep(a.d); delete a.d; return a; }
     if (say && (sure || !early)) say(sure ? quick : wait);
     const a = await takeItem(text); if (a && info.unsure) a.text = 'Copy it with Ctrl+Alt+C to be sure of its mods. ' + a.text;   // a plain copy that fits more than one set of mods
@@ -2096,6 +2100,7 @@ window.craftMount = function (ROOT, API) {
       if (TRK && STATE) { if (panel.nextElementSibling !== res) res.parentNode.insertBefore(panel, res); }
       else if (res.nextElementSibling !== panel) res.parentNode.insertBefore(panel, res.nextElementSibling);
     }
+    if (!TRK && GOING && STATE) return;   // what landed stays up while the next step is worked out
     if (!TRK || !STATE) { panel.hidden = true; return; }
     panel.hidden = false;
     $('#trk-sub').textContent = TRK.log.length ? TRK.log.length + (TRK.log.length === 1 ? ' step' : ' steps') + ' · spent ' + money(TRK.spent) : 'Nothing spent yet';
@@ -2140,9 +2145,9 @@ window.craftMount = function (ROOT, API) {
     // the easy way first: paste the item after the step and it is recorded at once; picking what happened is the fallback
     // (an essence or alloy stays one press, so its form stays open)
     if (form && !ENG.isEssence(nx.op)) form = `<details class="trk-hand"><summary>Or record it by hand</summary>${form}</details>`;
-    form = `<div class="trk-form trk-pastebox"><b>Done the step? Paste the item here</b><p class="note">In the game, hover the item and press Ctrl+Alt+C, then paste it here (Ctrl+V). It is recorded straight away and the next step shows.</p><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step" placeholder="Paste the item"></textarea><div class="row"><button class="btn small" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + form;
+    form = `<div class="trk-form trk-pastebox"><b>Done the step?</b><p class="note">Now ${copyTxt()}</p><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step" placeholder="Paste the item"></textarea><div class="row"><button class="btn small" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + form;
     const mv = theMove(r, nx);
-    COST_REF = costRef(r); box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${howMove(nx)}${whyMove(r, nx)}
+    COST_REF = costRef(r); box.innerHTML = `<h3 class="plan-t">${call.cls === 'bad' ? 'If you carry on anyway' : 'Do this now'}</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${howMove(nx)}${whyMove(r, nx)}
       ${goalHtml(nx, !!mv.good)}
       <div class="trk-call ${call.cls}"><h3>${call.h}</h3><p>${call.p}${TRK.spent ? ` You have spent ${money(TRK.spent)} so far; that is gone either way, so it does not count in this call.` : ''}</p>${call.cls === 'bad' ? '' : unluckyHtml(r)}</div>${form}${log}`;
     if (nx.victimIdx != null && $('#trk-rem')) $('#trk-rem').value = String(nx.victimIdx);
@@ -2194,19 +2199,53 @@ window.craftMount = function (ROOT, API) {
     if (!TRK || !TRK.from || !lastResult || !lastResult.startOver) return false; const b = ENG.parseItem(text); if (!b.slug || !INFO || b.slug !== INFO.slug || b.corrupted || b.rarity === 'unique' || trkSame(text)) return false;
     TRK.next = { op: 'New item', omens: [], cost: TRK.from.redo }; return true;
   }
+  const NO_CHANGE = 'Nothing has changed on it yet. Use the step above on it, then copy it again.';
+  /** How the next step comes up. __crWatch: the Windows app is reading what is copied in the game (local/app.js). */
+  const copyTxt = () => `copy the item in the game again (Ctrl+Alt+C)${ROOT.__crWatch ? '' : ' and paste it on this page'}: the next step shows by itself.`;
   function trkPasted() {
     const ta = $('#trk-paste'), msg = $('#trk-pmsg'), t = ((ta && ta.value) || '').trim();
     if (!t) return;
     if (!/Rarity\s*:|Item Class\s*:/i.test(t)) { if (msg) msg.textContent = 'That does not look like an item: hover it in the game and press Ctrl+Alt+C.'; return; }
     if (STATE && !trkSame(t) && !trkNext(t)) { if (msg) msg.textContent = 'That is a different item. Paste the one you are crafting, or press Stop to leave this plan.'; return; }
-    if (STATE && trkUnchanged(t)) { if (msg) msg.textContent = 'Nothing has changed on it yet. Use the step above on it, then copy it again.'; return; }
+    if (STATE && trkUnchanged(t)) { if (msg) msg.textContent = NO_CHANGE; return; }
     trkCommit(tagUsed(t) + '\n', 'pasted the item');
+  }
+  /** Begin to follow a plan. old: the record it carries on, when a good mod landed and there is a next one to go for. */
+  function startTrack(r, old) {
+    MOVES.delete(itemKey(INFO));   // the record counts its hits itself
+    TRK = { id: Date.now().toString(36), exp: r.comb ? r.comb.expected : null, start: nowDiv() * DIV(), name: r.title || r.name, from: r.p.smart ? { state: STATE, redo: nowDiv() * DIV(), bother: r.p.smart.bother, open: r.p.opener ? r.p.opener + '|' + (r.p.to || 0) : null } : null, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || Object.assign(TARGETS.slice(), { nice: niceT() }) };
+    if (old) Object.assign(TRK, { id: old.id, start: old.start, spent: old.spent, log: old.log, auto: old.auto, exp: old.exp == null || TRK.exp == null ? null : old.exp + TRK.exp });
+    if (r.targets) TARGETS = r.targets;
+    renderTrack(); renderTriage();
+  }
+  function seeTrack(top) { const p = $('#p-track'), b = p.getBoundingClientRect(); if (!p.hidden && (top || b.top < 0 || b.top > window.innerHeight * 0.6)) try { p.scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* ignore */ } }
+  /** The page and the box over the game both say to take the plan's next step. */
+  const planLeads = () => !!(PLAN_TOP && PLAN_TOP.first && /^(craft|maybe|aim|mine|blank|item)$/.test(callNow()));
+  /** With no plan followed yet: is this the item on show, after the step it was told to take? */
+  function stepDone(text) {
+    if (IS_EX || !STATE || planBusy() || !planLeads() || !trkSame(text) || trkUnchanged(text)) return false;
+    let nx = null; try { nx = ENG.nextStepDetail(STATE, PLAN_TOP.first, PLAN_TOP.targets || TARGETS); } catch (e) { /* no step */ } return !!nx && stepFits(text, nx);
+  }
+  /** What changed on it has to be what the step does (stepFits in craft_engine.js), so another drop that looks like it is still a new item. */
+  function stepFits(text, nx) { const b = ENG.parseItem(text), sb = !b.corrupted && ENG.stateFromInfo(b); return !!sb && ENG.stepFits(STATE, sb, nx); }
+  /** Does this copy belong in Step by step? Nothing has to be pressed first: the copy after the first step starts the record (TRK.auto). A white or magic item
+      has no name of its own, so there the change has to fit. */
+  const follows = text => (!TRK || !STATE ? stepDone(text) : trkSame(text) ? !TRK.auto || TRK.busy || !TRK.next || (STATE.rarity === 'rare' && /^Rarity:\s*Rare/mi.test(text)) || trkUnchanged(text) || stepFits(text, TRK.next) : trkNext(text));
+  /** A good mod landed. The item is judged afresh, and while a plan still leads the same record goes on to its next step; else the headline says what to do. */
+  let GOING = false;
+  async function trkOn() {
+    const old = TRK, text = $('#item-text').value; GOING = true; S.goal = 'any'; S.copy = null; TRK = null; AUTO_FILL = PLAN_FIRST = true; renderTrack();
+    try {
+      try { await refreshAll(false); } finally { PLAN_FIRST = false; } persist();
+      if (!(await answered(text)) || TRK || !STATE) return;
+      GOING = false; if (planLeads()) startTrack(PLAN_TOP, old); else $('#plan-note').textContent = `The good mod landed: ${old.log.length} step${old.log.length === 1 ? '' : 's'}, about ${money(old.spent)} spent.`;
+    } finally { GOING = false; if (!TRK) renderTrack(); }
   }
   async function trkCommit(newText, what) {
     const nx = TRK.next || {};
     const extra = STATE ? ENG.missingTargets(STATE, niceT()) : [], before = STATE ? ENG.missingTargets(STATE, TARGETS) : [];   // the goals themselves: the list can change once the item does
     TRK.spent += nx.cost || 0;
-    const bone = (ENG.OPS.get(nx.op) || {}).kind === 'desecration_bone';   // its mod is still hidden: neither a hit nor a miss yet
+    const bone = (ENG.OPS.get(nx.op) || {}).kind === 'desecration_bone' && ENG.parseItem(newText).mods.some(x => !x.m);   // its mod is still hidden: neither a hit nor a miss yet
     const said = !bone && nx.hit > 0.005 && nx.hit < 0.995 && !IS_EX && before.length ? nx.hit : null;
     TRK.log.push({ op: nx.op || 'Step', omens: nx.omens || [], cost: nx.cost, what });
     TRK.busy = true; renderTrack();
@@ -2218,7 +2257,7 @@ window.craftMount = function (ROOT, API) {
     if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { S.hits = [{ p: said, h: landed.length ? 1 : 0, at: Date.now() }].concat(S.hits || []).slice(0, 400); persist(); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += last.op === 'New item' ? '' : last.op === 'Fracturing Orb' ? (x => (x ? `: locked ${rangeTxt(x.m.txt)}` : ''))(STATE.mods.find(y => y.fr)) : landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : (N => (N.length ? ' — nice to have: ' + N.map(goalName).join(', ') : ' — miss'))(extra.filter(t => ENG.targetSatisfied(STATE, t))); }
     if (STATE && TARGETS.length && !ENG.allSatisfied(STATE, TARGETS)) await runPlan();
     renderTrack(); renderTriage();   // also when planning stopped early, or the card would stay on "Planning again"
-    craftNote();
+    craftNote(); if (TRK && !TRK.busy && STATE && TARGETS.some(t => t.anyGood) && ENG.allSatisfied(STATE, TARGETS)) await trkOn();
   }
   function trkApply() {
     let text = $('#item-text').value.replace(/\s+$/, '');
@@ -2609,13 +2648,16 @@ window.craftMount = function (ROOT, API) {
       const o = e.target.closest('[data-dropopen]'), x = e.target.closest('[data-dropdel]');
       if (askClick(e)) return;
       if (x) { ASK = null; drops().splice(+x.dataset.dropdel, 1); persist(); renderDrops(); return; }
-      if (o) { const d = drops()[+o.dataset.dropopen]; if (!d) return; showSort(false); $('#item-text').value = d.text; $('#item-text').dispatchEvent(new Event('input')); }
+      if (o) { const d = drops()[+o.dataset.dropopen]; if (!d) return; showSort(false); $('#item-text').value = d.text; $('#item-text').dispatchEvent(new CustomEvent('input', { detail: 1 })); }
     });
     $('#item-text').addEventListener('input', ev => {
       if (/^insertFromPaste/.test(ev.inputType || '') && /^(Item Class|Rarity):/m.test($('#item-text').value)) setTimeout(() => $('#item-text').blur(), 0);   // tuck the text away again
       if (SORTING) { const v = $('#item-text').value; $('#item-text').value = S.itemText || ''; addDrops(v); return; }   // pasted anywhere on the page while sorting
-      keepGoal($('#item-text').value); IS_EX = false; S.targets = S.targets || []; TRK = null; AUTO_FILL = true; renderTrack();
-      PLAN_FIRST = !/^(insertText|insertComp|delete)/.test(ev.inputType || '') && /^(Item Class|Rarity):/m.test($('#item-text').value);   // the pause is for typing
+      const box = $('#item-text'), t = box.value; PLAN_FIRST = !/^(insertText|insertComp|delete)/.test(ev.inputType || '') && /^(Item Class|Rarity):/m.test(t);   // the pause is for typing
+      // the item on show, pasted again after a step, goes to Step by step (detail: one opened from the drops list never does)
+      if (PLAN_FIRST && !ev.detail && STATE && t.trim() !== HELD.trim()) { box.value = HELD; if (follows(t)) { PLAN_FIRST = false; trackItem(t, 'pasted the item').then(() => seeTrack()); setTimeout(seeTrack, 80); return; } box.value = t; }
+      if (TRK && STATE && t.trim() === HELD.trim()) { if ($('#trk-pmsg')) $('#trk-pmsg').textContent = NO_CHANGE; PLAN_FIRST = false; return; }
+      keepGoal(t); IS_EX = false; S.targets = S.targets || []; TRK = null; AUTO_FILL = true; renderTrack();
       refreshAll(false).finally(() => { PLAN_FIRST = false; }); persist(); });
     $('#comps-text').addEventListener('input', () => { renderComps(); persist(); });
     for (const id of ['#e-value', '#e-cur', '#e-salv', '#e-rate', '#e-sellmin']) moneyBox($(id));
@@ -2627,9 +2669,7 @@ window.craftMount = function (ROOT, API) {
     $('#results').addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.trk-start'); if (!b) return;
       const r = lastShown[+b.dataset.i]; if (!r) return;
-      TRK = { id: Date.now().toString(36), exp: r.comb ? r.comb.expected : null, start: nowDiv() * DIV(), name: r.title || r.name, from: r.p.smart ? { state: STATE, redo: nowDiv() * DIV(), bother: r.p.smart.bother, open: r.p.opener ? r.p.opener + '|' + (r.p.to || 0) : null } : null, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || Object.assign(TARGETS.slice(), { nice: niceT() }) };
-      if (r.targets) TARGETS = r.targets;
-      renderTrack(); renderTriage(); try { $('#p-track').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* ignore */ }
+      startTrack(r); seeTrack(true);
     });
     $('#trk-stop').addEventListener('click', () => { TRK = null; renderTrack(); renderTriage(); });
     $('#trk').addEventListener('click', e => {

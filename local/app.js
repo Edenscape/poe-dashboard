@@ -435,7 +435,7 @@ async function clipLoop(run) {
   }
 }
 function clipDraw() {
-  const h = craftHost(), top = h && h.querySelector('header.top'); if (!top) return false;
+  const h = craftHost(), top = h && h.querySelector('header.top'); if (h) h.__crWatch = CLIP.on; if (!top) return false;
   let el = h.querySelector('.clipbar');
   if (!el) { el = make('section', 'panel clipbar'); top.after(el); }
   const chk = (label, val, fn) => { const l = make('label', 'chk'), i = make('input'); i.type = 'checkbox'; i.checked = val; i.addEventListener('change', () => fn(i.checked)); l.append(i, make('span', null, label)); return l; };
