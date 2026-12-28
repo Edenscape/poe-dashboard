@@ -30,7 +30,7 @@ dash.draw('focus_switch', (el) => {
 //   bosses: the analysis's boss setup (detail.live.ups, else the row's own figure)
 //   mapping: the what-if run with no boss on (whatif.gains_base, a preset or a toggle); a row it left out falls back to the boss figure, marked as about
 const UP_SORTS = [['plan', 'Plan order'], ['dps', 'DPS gained'], ['ehp', 'EHP gained'], ['both', 'Both']];
-const UP_DRAWS = ['do_next', 'sv_ups', 'up_sort', 'up_note', 'up_gear_h', 'gear_ups', 'tree_ups', 'upg_body', 'tier_per', 'tier_body', 'budget_sent', 'budget_pick', 'chk'];
+const UP_DRAWS = ['do_next', 'sv_ups', 'up_sort', 'up_note', 'upg_body', 'buys', 'chk'];
 const UP_FOR = { map: 'mapping', boss: 'bosses', both: 'mapping and bosses' };
 let upLocal = null;
 function upGoal() { const v = upLocal && upLocal.key === charKey() ? upLocal.v : charSet().up_sort; return v === 'dps' || v === 'ehp' || v === 'both' ? v : ''; }
@@ -78,11 +78,6 @@ function upTable(r) {
   const last = (x) => (x.d.cost === 'Done' || x.d.cost === 'Keep' ? 1 : 0);
   return r.map((d) => ({ d, v: upScore(d, M) })).sort((a, b) => last(a) - last(b) || upOrder(a, b)).map(({ d, v }) => Object.assign({}, d, { gain_map: v.dps, gain_ehp: v.ehp, scen: v.about ? 'estimate' : '', gain_dps_text: v.dps == null && !v.off ? d.gain_dps_text : '', gain_ehp_text: v.ehp == null && !v.off ? d.gain_ehp_text : '' }));
 }
-function upTier(t) {
-  const d = upGoal() && (rowsOf('c_upgrades') || []).find((x) => String(x.rank) === String(t.rank));
-  if (!d) return t;
-  const v = upScore(d, upData()); return Object.assign({}, t, { gain_map: v.dps, gain_ehp: v.ehp, s: v.s || 0 });
-}
 function upPick(d) { return upGoal() ? upScore(d, upData()) : null; }
 // o (all optional): key and show, how many before Show more; redraw, for that button; more(a, d), extra buttons on a card; brief, no list of what was left out
 function upRanked(box, tree, o) {
@@ -110,7 +105,7 @@ function upRanked(box, tree, o) {
     box.append(card);
   });
   if (mb) box.append(mb);
-  unsureBox(box, tree, { key: 'rank' + (o.key || ''), redraw: o.redraw || (() => dash.draw('gear_ups')), more: o.more });
+  unsureBox(box, tree, { key: 'rank' + (o.key || ''), redraw: o.redraw, more: o.more });
   if (rest.length && !o.brief) box.append(make('p', 'pg-note', 'Left out, no measured ' + word + ' gain for ' + UP_FOR[play] + ': ' + rest.map((x) => x.d.upgrade).join('; ') + '.'));
   return true;
 }
@@ -153,7 +148,7 @@ function passBox(box, o) {
   const g = passGoal(), S = passSplit(g), bar = make('div', 'nj-fswitch ps-bar'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Show passives for');
   PASS_GOALS.forEach(([v, t, i]) => {
     const b = make('button', 'nj-fsw' + (v === g ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(v === g)); b.append(sy(i), t);
-    b.addEventListener('click', () => { if (v === passGoal()) return; passLocal = { key: charKey(), v }; ['tree_ups', 'do_next', 'sv_tree', 'sv_ups'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); });
+    b.addEventListener('click', () => { if (v === passGoal()) return; passLocal = { key: charKey(), v }; ['do_next', 'sv_tree', 'sv_ups'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); });
     bar.append(b);
   });
   box.append(bar);
@@ -173,20 +168,13 @@ function passBox(box, o) {
   if (S.cur && !S.mine) box.append(make('p', 'pg-note', 'Your plan and tree map still follow ' + (PLAN_ABOUT[S.cur.id] || [S.cur.name])[0] + '.'));
   return true;
 }
-dash.draw('gear_ups', (box) => {
-  box.replaceChildren();
-  const on = !!rowsOf('c_upgrades') && upRanked(box, false), sec = box.closest('#sec-roadmap');
-  if (sec) sec.classList.toggle('up-on', on);
-});
-dash.draw('up_gear_h', (el) => { el.textContent = upGoal() ? 'Gear and gems, by ' + upWord() : 'Gear and gems plan'; });
-dash.draw('tier_per', (el) => { el.textContent = (upWord() || 'DPS') + ' per div'; });
 dash.draw('up_note', (el) => {
   if (window.guideOrder) window.guideOrder();
   const g = upGoal(), play = focusKey();
-  if (el.dataset.kind === 'short') { const pq = !g && planPicked(planUnit()); if (pq) { el.textContent = 'Numbered in the order to do them, across both lists.' + (pq.est ? ' Only steps that help ' + UP_FOR[play] + ' count.' : ''); el.classList.remove('nj-off'); return; } el.textContent = g ? 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first. Each is measured on its own, so the gains overlap.' : ''; el.classList.toggle('nj-off', !g); return; }
-  const pp = planPicked(planUnit());
-  el.textContent = !g ? (pp ? 'Numbered in the order to do them, across both lists. ' : 'Each list is numbered on its own, best first. ') + (pp && pp.est ? 'Only steps that help ' + UP_FOR[play] + ' count, so the totals are estimates.' : 'Each step is measured on top of the ones before it.') + (pp ? ' Ideas this plan leaves out show when you sort by a gain, and in the full list.' : '')
-    : 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first' + (g === 'both' ? ' (the two percentages added together)' : '') + '. Each is measured on its own, so gains overlap and picks can compete for the same points or slot.' + (play === 'both' ? ' Best buys and the full list show the average of the two.' : '') + (play === 'boss' ? '' : ' \u2248 means it was only measured against a boss.');
+  const pp = !g && planPicked(planUnit());
+  el.textContent = g ? 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first. Each is measured on its own, so the gains overlap.' + (play === 'boss' ? '' : ' \u2248 means it was only measured against a boss.')
+    : pp ? 'Numbered in the order to do them, across both lists.' + (pp.est ? ' Only steps that help ' + UP_FOR[play] + ' count.' : '') : '';
+  el.classList.toggle('nj-off', !g && !pp);
 });
 // ----- Damage, Balanced or Survival: which of the three measured plans the page follows (25 Dec 2026)
 const PLAN_ABOUT = { dps: ['Damage', 'Hits hardest'], balanced: ['Balanced', 'More of both'], ehp: ['Survival', 'Hardest to kill'] };
@@ -224,7 +212,7 @@ dash.draw('up_sort', (el) => {
   });
 });
 // main.js drew these before this file was here to sort them
-['tree_ups', 'upg_body', 'tier_body', 'budget_sent', 'budget_pick'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+['upg_body'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 
 // ----- Before a boss: what to have ready, from the analysis (checks that are not OK, charms and flasks, what the boss numbers assume)
 dash.draw('boss_check', (el) => {
@@ -679,7 +667,7 @@ function svApply() {
 }
 // the main menu: which page is open. A character and its basic page belong to Characters
 function gnMark(v) { const at = v === 'char' || v === 'basic' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
-const SV_DRAWS = ['simple_view', 'sv_gear', 'sv_tree', 'sv_ups', 'view_switch', 'chk', 'log_list'];
+const SV_DRAWS = ['simple_view', 'sv_gear', 'sv_tree', 'sv_ups', 'view_switch', 'log_list'];
 function svTab(id, jump) {
   if (VIEW === 'char' && svSimple()) {
     const el = jump && document.getElementById(jump);
@@ -761,18 +749,19 @@ function svCard(d, n, more) {
 }
 function svCards(list, rows, more) { rows.forEach((d, i) => list.append(svCard(d, stepNo(d) || i + 1, more))); }
 // beside the picture of the gear, and under the tree: only what to change there. The Upgrades tab has both lists, longer, with what is done.
+const svSec = (tree, full) => { const s = make('section', 'nj-panel'); if (full) s.id = tree ? 'sec-treeups' : 'sec-gearups'; return s; };
 function svSide(box, tree, title, none, more, full) {
-  if (!full) box.replaceChildren(); if (!svSimple()) return;
+  if (!full) { box.replaceChildren(); if (!svSimple()) return; }
   const all = openUpgrades(tree); if (!all) return;
   if (tree) {   // DPS, Balanced or EHP
-    const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist'); h.append(sy(full ? 'tree' : 'up'), title); s.append(h, b); b.append(l);
+    const s = svSec(tree, full), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist'); h.append(sy(full ? 'tree' : 'up'), title); s.append(h, b); b.append(l);
     passBox(l, { key: full ? 'svu' : 'side', show: full ? 5 : 2, redraw: () => dash.draw(full ? 'sv_ups' : 'sv_tree'), card: (d, n) => svCard(d, n, more) }); laterList(b, true); if (full) doneList(b, true); box.append(s); return;
   }
-  if (full && upGoal()) {   // sorted by what each one gains, the same list as in Details
-    const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist'); h.append(sy(tree ? 'tree' : 'swords'), title); s.append(h, b); b.append(l);
+  if (full && upGoal()) {   // sorted by what each one gains, the same order as on the Overview
+    const s = svSec(tree, full), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist'); h.append(sy(tree ? 'tree' : 'swords'), title); s.append(h, b); b.append(l);
     upRanked(l, tree, { key: 'svs' + tree, show: 5, redraw: () => dash.draw('sv_ups'), more, brief: true }); doneList(b, tree); box.append(s); return;
   }
-  const [rows, mb] = upMore((full ? 'svu' : 'side') + tree, all, full ? 5 : 3, () => dash.draw(full ? 'sv_ups' : tree ? 'sv_tree' : 'sv_gear')), s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
+  const [rows, mb] = upMore((full ? 'svu' : 'side') + tree, all, full ? 5 : 3, () => dash.draw(full ? 'sv_ups' : tree ? 'sv_tree' : 'sv_gear')), s = svSec(tree, full), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
   h.append(sy(full ? (tree ? 'tree' : 'swords') : 'up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); { const fn = focusNote(rows); if (fn) b.append(make('p', 'pg-note up-fnote', fn)); } b.append(l); if (mb) b.append(mb); if (full) unsureBox(b, tree, { key: 'sv', redraw: () => dash.draw('sv_ups'), more }); laterList(b, tree); if (full) doneList(b, tree); box.append(s);
 }
 function svShow(a, d) {   // to the passive on the map
@@ -782,10 +771,11 @@ function svShow(a, d) {   // to the passive on the map
 }
 dash.draw('sv_gear', (box) => svSide(box, false, 'What to change', 'Nothing here needs changing right now.'));
 dash.draw('sv_tree', (box) => svSide(box, true, 'Passives to change', 'No passives to change right now.', svShow));
+// the Upgrades tab, the same in Simple and Details: the list that holds the next step comes first, on the page and for a screen reader
 dash.draw('sv_ups', (box) => {
   box.replaceChildren();
-  svSide(box, false, 'Gear and gems', 'Nothing left to buy or swap.', null, true);
-  svSide(box, true, 'Passive tree', 'No passives to change right now.', svShow, true);
+  const gear = () => svSide(box, false, 'Gear and gems', 'Nothing left to buy or swap.', null, true), tree = () => svSide(box, true, 'Passive tree', 'No passives to change right now.', svShow, true);
+  if (window.treeFirst && window.treeFirst()) { tree(); gear(); } else { gear(); tree(); }
 });
 // ----- Energy shield, Runic Ward and mana: Path of Building writes them into the build code, so they need no analysis
 const POOLS = [['es', 'es', 'Energy shield'], ['ward', 'ward', 'Runic Ward'], ['mana', 'drop', 'Mana']];
@@ -1080,11 +1070,11 @@ setInterval(tourAuto, 1500);
 const CHK_G = [['skipped', 'Not checked'], ['found', 'Found something'], ['none', 'Checked, nothing better']];
 const MONTH = (iso) => { const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }); };
 function chkRank(n) { const d = (rowsOf('c_upgrades') || []).find((x) => Number(x.rank) === Number(n)); return d || null; }
-function chkTop(T, short) {
+function chkTop(T) {
   const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy('swords'), 'What top players use'); s.append(h, b);
   const p = make('p', 'pg-sub', 'Not on your build, and how many of ' + fmtInt(T.n) + (T.any ? ' ' + T.asc + ' characters, whatever their main skill, at level ' : ' characters with your ascendancy and skill at level ') + T.min_level + ' or higher use it (' + MONTH(T.at) + ').'); b.append(p);
   const L = T.list || []; if (!L.length) { b.append(make('p', 'pg-note', 'You use everything most of them do.')); }
-  const ul = make('ul', 'chk-l'), [some, mb] = upMore('chktop' + (short ? 's' : ''), L, short ? 5 : 8, () => dash.draw('chk'));
+  const ul = make('ul', 'chk-l'), [some, mb] = upMore('chktop', L, 5, () => dash.draw('chk'));
   some.forEach((t) => {
     const li = make('li', 'chk-r'), n = make('span', 'chk-p', t.pct + '%'), m = make('span', 'chk-m'), d = t.rank && chkRank(t.rank); m.append(make('b', null, t.name), make('small', null, [t.kind, t.note].filter(Boolean).join('. ').replace(/\.\. /g, '. ')));
     li.append(n, m); if (d) li.append(make('span', 'pg-chip pg-c-swap', d.off ? 'In your ideas' : isGot(d) || isDone(d) ? 'Done' : 'In your plan')); ul.append(li);
@@ -1094,7 +1084,7 @@ function chkTop(T, short) {
   b.append(make('p', 'pg-note', 'Popular is not the same as better for you. Read each one before you copy it.')); return s;
 }
 function chkList(C) {
-  const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), by = (k) => C.filter((c) => c.state === k); h.append(sy('rows'), 'What was checked'); s.append(h, b);
+  const s = make('div'), b = s, by = (k) => C.filter((c) => c.state === k);
   b.append(make('p', 'pg-sub', by('found').length + ' of ' + C.length + ' areas have something for you. ' + (by('skipped').length ? by('skipped').length + ' were not checked, so look at those yourself.' : 'Everything was checked.')));
   CHK_G.forEach(([k, t]) => {
     const L = by(k); if (!L.length) return; const f = make('details', 'nj-donelist chk-g'); f.open = MORE['chk' + k] == null ? k === 'skipped' || k === 'found' && !by('skipped').length : MORE['chk' + k]; f.addEventListener('toggle', () => { MORE['chk' + k] = f.open; });
@@ -1109,9 +1099,9 @@ function chkList(C) {
   });
   return s;
 }
-dash.draw('chk', (el) => {
-  el.replaceChildren(); const u = planUnit(), D = (u && u.analysis && u.analysis.detail) || null; if (!D || !D.kpis) return; const short = el.dataset.kind === 'short'; if (short !== svSimple()) return;
-  if (D.top_players) el.append(chkTop(D.top_players, short));
-  if (Array.isArray(D.checked) && D.checked.length) el.append(chkList(D.checked));
-  else if (!short) el.append(make('p', 'pg-note', 'This analysis is from before the checklist. Analyse again to see what was checked and what was not.'));
+dash.draw('chk', (el) => {   // part: what top players use, or the areas looked at, inside Everything that was checked
+  el.replaceChildren(); const u = planUnit(), D = (u && u.analysis && u.analysis.detail) || null; if (!D || !D.kpis) return;
+  if (el.dataset.part === 'top') { if (D.top_players) el.append(chkTop(D.top_players)); }
+  else if (Array.isArray(D.checked) && D.checked.length) el.append(chkList(D.checked));
+  else el.append(make('p', 'pg-note', 'This analysis is from before the checklist. Analyse again to see what was checked and what was not.'));
 });

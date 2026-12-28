@@ -1324,7 +1324,7 @@ document.addEventListener('keydown', (e) => { if (e.key !== 'q' || e.ctrlKey || 
 document.querySelectorAll('.nj-tabbtn').forEach((b) => b.addEventListener('click', () => setTimeout(() => dash.draw('ask_chips'), 0)));
 claude.use('sample').then((s) => { AQ.sample = s || null; }).catch(() => { AQ.sample = null; });
 
-/* ---------- Found a drop? (Overview): paste an item, get the same answer the Ask bubble gives ---------- */
+/* ---------- Check an item (Upgrades): paste an item, get the same answer the Ask bubble gives ---------- */
 const DROP = { text: '', key: '' };
 dash.draw('drop_check', (el) => {
   el.replaceChildren();
@@ -1332,7 +1332,7 @@ dash.draw('drop_check', (el) => {
   const on = !!lvData();
   document.querySelectorAll('.dr-paste').forEach((t) => { t.hidden = !on; });
   if (!on) { el.append(make('p', 'pg-note', 'Drop checks turn on after this character\u2019s next analysis, which measures each piece of gear it wears. Press Analyse once, then paste drops here.')); return; }
-  if (!DROP.text) { el.append(make('p', 'pg-note', 'You get whether to wear it, with the change to boss DPS, EHP and your biggest hit, and how it compares with what your plan asks for.')); return; }
+  if (!DROP.text) return;
   let a; try { a = aqItem(DROP.text); } catch (e) { a = { say: 'That item could not be read. Copy it again in game with Ctrl+C.' }; }
   const cd = aqCard(a), ab = cd.querySelector('.aq-acts'); el.append(cd);
   const b = make('button', ab ? 'aq-act' : 'pg-btn dr-clear', 'Clear'); b.type = 'button'; b.addEventListener('click', () => { DROP.text = ''; document.querySelectorAll('.dr-paste').forEach((t) => { t.value = ''; }); dash.draw('drop_check'); }); (ab || el).append(b);

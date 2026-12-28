@@ -112,16 +112,19 @@ function rangeLine(d) {
   const say = (L) => L.filter(([v]) => Math.abs(v) >= 0.05).map(([v, w]) => signPct(v) + ' ' + w).join(', ') || 'no change', a = say(end(0)), b = say(end(1));
   return a !== b ? make('p', 'pg-note rng-l', 'Depends on the item: ' + a + ' for ' + RANGE_W[R.from] + ', ' + b + ' for ' + RANGE_W[R.to] + '.') : null;
 }
-// the gear plan in Details draws its own rows (rm_list in plan.js): the same dots and the same steps
-window.guideRow = (d, gains, det) => { const t = sureTag(d); if (t) gains.append(t); guideFold(d, sureOf(d), howTo(d), det, det.children[1] || null);
-  const w = whyLine(d), li = gains.closest('li'); if (li && w && Math.max(d.gain_map || 0, d.gain_ehp || 0) < 0.5) li.append(make('p', 'pg-note rm-why', w)); const r = rangeLine(d); if (li && r) { r.classList.add('rm-why'); li.append(r); } };   // a step that gains nothing on paper says what it is for
+// where the build stands after a step of the plan and every step before it. Not beside a gain measured another way (sorted by a gain, or a passive of another plan)
+function runLine(d) {
+  const p = planPicked(planUnit()); if (!p || upGoal() || !(d.ord < 1000) || (isTreeUp(d) && passGoal() !== p.id)) return '';
+  const r = (rowsOf('c_ladder') || []).find((x) => x.rank != null && Number(x.rank) === Number(d.rank)); if (!r || !r.dps_map) return '';
+  return 'With this and every step before it: about ' + shortNum(r.dps_map) + ' boss DPS' + (r.ehp ? ' and ' + fmtInt(r.ehp) + ' EHP' : '') + '.';
+}
 // pics.js calls this for every upgrade card, before the fold goes in. A card's fold opens with what to do, then the reasons
 window.guideCard = (d, card, gains, more) => {
   const s = sureOf(d), t = sureTag(d), no = guideA().basic ? '' : whyNot(d, planPicked(planUnit()), rowsOf('c_upgrades') || []); if (t) gains.append(t);
   const rg = rangeLine(d); if (rg) { const at = card.querySelector('.gts'); if (at) at.after(rg); }
   if (no) { const x = make('p', 'upc-l sure-l not-l'); x.append(make('b', null, 'Not in your plan: '), no); const at = card.querySelector('.upc-l'); if (at) at.before(x); }
   const l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = whyLine(d); if (l && w) { l.textContent = w; if (d.why && firstSentence(d.why) === String(d.why).trim()) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); more.append(p); } }
-  const H = howTo(d); guideFold(d, s, H, more, more.children[1] || null);
+  const H = howTo(d); guideFold(d, s, H, more, more.children[1] || null); { const t = runLine(d); if (t) more.append(make('p', 'pg-note', t)); }
   // the analysis's notes on its own searches and rows mean nothing on a card, and less to someone who does not trade
   more.querySelectorAll('p').forEach((p) => p.childNodes.forEach((t) => { if (t.nodeType === 3) { const v = t.textContent.replace(/ ?The weighted search for this slot is on row \d+\./, '').replace(noTrade() ? /( ?The first search weighs [^.]*\.| ?Budget share [^.]*\.)/g : /$^/, ''); if (v !== t.textContent) t.textContent = v; } }));
   const sm = more.querySelector('summary'); if (sm && H.length) sm.replaceChildren(sy('why'), 'How and why');
@@ -214,11 +217,50 @@ function nowKeep() {
   try { localStorage.setItem('now:' + id, JSON.stringify({ m: nowMark(id), dps: L.dps, ehp: L.ehp })); } catch (e) { /* no storage: the card shows the analysis's figure */ }
 }
 // ----- In plan order the list that holds the next step comes first, so the eye lands on step 1 and not on step 3
+window.treeFirst = () => { const low = (t) => Math.min(...(openUpgrades(t) || []).map((d) => stepNo(d) || 999), 999); return !upGoal() && !!planPicked(planUnit()) && low(true) < low(false); };
 window.guideOrder = () => {
-  const low = (t) => Math.min(...(openUpgrades(t) || []).map((d) => stepNo(d) || 999), 999), first = !upGoal() && !!planPicked(planUnit()) && low(true) < low(false);
-  document.querySelectorAll('.nj-tab[data-tab="upgrades"] .up-sortrow, #up-bar').forEach((b) => { b.querySelectorAll('.pr-l').forEach((x) => x.remove()); window.guideProg(b); });   // how far along, beside the sort
-  document.querySelectorAll('#upg-duo, #sec-nextup, .sv-upt .nj-duo').forEach((b) => b.classList.toggle('tree-1st', first));
+  document.querySelectorAll('.up1 .up-sortrow').forEach((b) => { b.querySelectorAll('.pr-l').forEach((x) => x.remove()); window.guideProg(b); });   // how far along, beside the sort
+  document.querySelectorAll('#sec-nextup').forEach((b) => b.classList.toggle('tree-1st', window.treeFirst()));
 };
+// ----- Best buys: everything that costs divines, once each. First what the budget covers together, then the rest, best first. A price typed here
+// takes the place of the search limit wherever that upgrade shows (costOf in qol.js)
+const buyName = (l, i) => (/^best .*overall/i.test(l || '') ? 'Best overall' : /^looser/i.test(l || '') ? 'Looser' : /[%+\d]/.test(l || '') ? 'These lines' : i ? 'Search ' + (i + 1) : 'Search trade');
+function buyRow(p, bud, best) {
+  const d = p.d, li = make('li', 'by-r' + (p.div > bud ? ' by-over' : '')), m = make('div', 'by-m'), g = make('div', 'gts'), a = make('div', 'by-a'), c = costOf(d) || {}, box = make('label', 'by-p'), inp = make('input', 'nj-input');
+  li.dataset.buy = d.rank;
+  const t = make('div', 'by-t'); t.append(make('b', null, d.upgrade)); if (best) t.append(make('span', 'nj-fits by-best', 'Best value')); m.append(t);
+  if (p.dps) g.append(gainTag(p.dps, 'DPS')); if (p.ehp || p.lose) g.append(gainTag(p.ehp || p.lose, 'EHP'));
+  if (c.real) { const s = make('span', 'gt gt-cost', fmtDec(perDiv(p.score, p.div, bud)) + '% a div'); s.title = 'Gain for each divine spent' + (p.div < bud * 0.02 ? '. Anything this cheap counts as ' + fmtDiv(bud * 0.02) + ' div' : ''); g.append(s); }
+  m.append(g);
+  const L = [1, 2, 3].map((n) => ({ u: d['link' + n + '_url'], l: d['link' + n + '_label'] })).filter((x) => safeTradeUrl(x.u)), lines = L.map((x) => x.l).find((l) => l && !/^best .*overall/i.test(l));
+  if (lines && !String(d.upgrade).includes(lines)) m.append(make('small', null, 'Look for: ' + lines));
+  L.forEach((x, i) => { const b = make('a', 'pg-btn upc-link', L.length > 1 ? buyName(x.l, i) : 'Search trade'); b.prepend(sy('search')); b.href = capUrl(x.u); b.target = '_blank'; b.rel = 'noopener'; b.title = (x.l || 'Trade search') + ', up to ' + fmtDiv(urlCap(x.u)) + ' div'; a.append(b); });
+  inp.type = 'number'; inp.min = '0'; inp.step = '0.1'; inp.inputMode = 'decimal'; inp.placeholder = c.real && !c.typed ? divTxt(c.div).replace(/ div$/, '') : 'max ' + fmtDiv(p.div); if (c.typed) inp.value = String(c.div);
+  inp.setAttribute('aria-label', 'Price you found for ' + d.upgrade + ', in divines');
+  inp.addEventListener('change', async () => {
+    const cur = priceMap(), v = Number(inp.value), k = buyKey(d); if (v > 0) cur[k] = v; else delete cur[k];
+    try { await (await userDoc('prices')).set(cur); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
+  });
+  inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
+  box.append(inp, make('span', null, 'div')); li.append(rowPic(d, 'px-m'), m, box, a); return li;
+}
+dash.draw('buys', (el) => {
+  if (el.contains(document.activeElement) && /^(INPUT|A)$/.test(document.activeElement.tagName)) {   // rows never move under a price being typed or a link in use: they sort once it is left
+    if (!el.dataset.wait) { el.dataset.wait = '1'; el.addEventListener('focusout', () => { delete el.dataset.wait; setTimeout(() => dash.draw('buys'), 0); }, { once: true }); } return;
+  }
+  el.replaceChildren(); if (noTrade()) return;
+  const P = budgetPlan(); if (!P) { el.append(make('p', 'pg-note', dash.data('c_upgrades').status === 'error' ? 'The upgrade list did not load.' : 'Loading\u2026')); return; }
+  const sum = (k) => P.pick.reduce((s, p) => s + (p[k] || 0), 0), all = P.pick.concat(P.rest), real = all.filter((p) => p.real && p.div <= P.bud).sort((a, b) => perDiv(b.score, b.div, P.bud) - perDiv(a.score, a.div, P.bud))[0], row = (p) => buyRow(p, P.bud, p === real && all.length > 1);
+  if (!all.length) { el.append(make('p', 'pg-note', 'Nothing left to buy has a measured gain.')); return; }
+  const head = make('div', 'by-h'), g = make('div', 'gts');
+  head.append(make('h3', 'pg-h3', P.pick.length ? 'Together for ' + fmtDiv(P.bud) + ' div' : 'Nothing fits ' + fmtDiv(P.bud) + ' div'));
+  if (P.pick.length) { if (sum('dps')) g.append(gainTag(sum('dps'), 'DPS', '\u2248')); { const e = sum('ehp') + sum('lose'); if (e) g.append(gainTag(e, 'EHP', '\u2248')); } g.title = 'Each gain was measured on its own, so the total is a rough guide'; head.append(g); }
+  el.append(head);
+  const note = [savedBudget() ? '' : fmtDiv(P.bud) + ' div is a guess until you say what you have.', all.some((p) => !p.real) ? 'Rare items have no price feed, so \u201cmax\u201d is only where the search stops. Type the cheapest listing you would buy, and this sorts itself again.' : '', P.held ? P.held + (P.held === 1 ? ' idea is' : ' ideas are') + ' for bosses only and left out while you play for mapping.' : '', P.wait ? P.wait + (P.wait === 1 ? ' needs' : ' need') + ' another step first that does not fit the budget as well.' : ''].filter(Boolean).join(' ');
+  if (note) el.append(make('p', 'pg-note', note));
+  if (P.pick.length) { const ul = make('ul', 'by-l'), [some, mb] = upMore('buyp', P.pick, 5, () => dash.draw('buys')); some.forEach((p) => ul.append(row(p))); el.append(ul); if (mb) el.append(mb); }
+  if (P.rest.length) { const ul = make('ul', 'by-l'), [some, mb] = upMore('buys', P.rest, 3, () => dash.draw('buys')); el.append(make('h3', 'pg-h3', P.pick.length ? 'Other buys' : 'What there is to save for')); some.forEach((p) => ul.append(row(p))); el.append(ul); if (mb) el.append(mb); }
+});
 // ----- How far along the plan is
 window.guideProg = (box) => {
   const p = planPicked(planUnit()), R = rowsOf('c_upgrades') || []; if (!p || !p.steps.length) return;
@@ -282,7 +324,7 @@ window.craftHow = (x) => {
   return out;
 };
 // main.js may have drawn its lists before this file was there
-UP_DRAWS.concat(['coach', 'simple_view', 'rm_list']).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+UP_DRAWS.concat(['coach', 'simple_view']).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 // ----- The game has moved on since the advice was looked at (29 Dec 2026). The nightly job works it out (local/tools/refresh.py --night) and sends it with the prices.
 // It only says so: what follows from it is for a person to go through. Prices from before it was there say nothing
 window.gameMoved = (g) => {

@@ -114,7 +114,7 @@
       <small class="nj-rmsg" id="dash-refresh-msg" data-draw="refresh_msg" data-source="c_run" aria-live="polite">—</small>
     </div>
   </header>
-  <div class="nj-loadfail-slot" data-draw="load_fail" data-source="c_run c_live c_upgrades c_tree c_treemap roadmap"></div>
+  <div class="nj-loadfail-slot" data-draw="load_fail" data-source="c_run c_live c_upgrades c_tree c_treemap"></div>
   <div class="an-wrap" id="an-progress" data-draw="an_progress" data-source="c_meta"></div>
 
   <section class="nj-panel" id="sec-analyse" hidden aria-label="Analyse">
@@ -202,7 +202,7 @@
   </section>
 
   <div class="nj-duo" id="sec-nextup">
-  <div class="up-sortrow"><div class="nj-fswitch" role="group" aria-label="Sort upgrades by" data-draw="up_sort" data-source="settings">—</div><p class="pg-note" data-draw="up_note" data-kind="short" data-source="settings c_upgrades" aria-live="polite"></p></div>
+  <div class="up-sortrow"><div class="nj-fswitch" role="group" aria-label="Sort upgrades by" data-draw="up_sort" data-source="settings">—</div><p class="pg-note" data-draw="up_note" data-source="settings c_upgrades" aria-live="polite"></p></div>
   <section class="nj-panel nj-next" id="sec-donext">
     <h2 class="pg-h2"><i class="sy sy-swords" aria-hidden="true"></i>Next: gear and gems</h2>
     <div class="nj-pb">
@@ -239,14 +239,6 @@
     <div class="nj-pb">
       <p class="pg-sub">Where a little more of a stat does more than usual, or stops doing anything. Each gain was measured on this build, against a Pinnacle boss.</p>
       <div class="bk-list" data-draw="breaks" data-source="uploads maindoc c_checks"></div>
-    </div>
-  </section>
-
-  <section class="nj-panel" id="sec-drop">
-    <h2 class="pg-h2"><i class="sy sy-search" aria-hidden="true"></i>Check an item</h2>
-    <div class="nj-pb">
-      <textarea class="nj-input dr-paste" id="drop-paste" rows="2" spellcheck="false" aria-label="An item copied from the game" placeholder="A drop, or one in a seller’s shop: hover it in game, press Ctrl+C, then paste it here"></textarea>
-      <div class="dr-out" data-draw="drop_check" data-source="uploads maindoc settings">—</div>
     </div>
   </section>
 
@@ -320,92 +312,32 @@
   </div>
 </div>
   <div class="nj-tab" data-tab="upgrades" role="tabpanel" hidden>
-  <div class="sv-upt">
-    <div class="pl3" role="group" aria-label="Which plan to follow" data-draw="plan_pick" data-source="settings uploads maindoc"></div>
-    <div class="ba" data-draw="bud_ask" data-source="budget c_meta"></div>
-    <section class="nj-panel" id="sec-dropsv">
-      <h2 class="pg-h2"><i class="sy sy-search" aria-hidden="true"></i>Check an item</h2>
-      <div class="nj-pb">
-        <textarea class="nj-input dr-paste" rows="2" spellcheck="false" aria-label="An item copied from the game" placeholder="A drop, or one in a seller’s shop: hover it in game, press Ctrl+C, then paste it here"></textarea>
-        <div class="dr-out" data-draw="drop_check" data-source="uploads maindoc settings">—</div>
-      </div>
-    </section>
-    <div class="up-sortrow"><div class="nj-fswitch" role="group" aria-label="Sort upgrades by" data-draw="up_sort" data-source="settings">—</div><p class="pg-note" data-draw="up_note" data-kind="short" data-source="settings c_upgrades" aria-live="polite"></p></div>
-    <div class="nj-duo" data-draw="sv_ups" data-source="settings c_upgrades uniq_prices lineage_prices budget"></div>
-    <div class="nj-duo" data-draw="chk" data-kind="short" data-source="uploads maindoc c_upgrades settings"></div>
-  </div>
+  <div class="up1">
   <div class="pl3" role="group" aria-label="Which plan to follow" data-draw="plan_pick" data-source="settings uploads maindoc"></div>
-  <div class="nj-panel up-bar" id="up-bar">
-    <div class="nj-fswitch" role="group" aria-label="Sort upgrades by" data-draw="up_sort" data-source="settings">—</div>
-    
-    <p class="pg-note" data-draw="up_note" data-source="settings c_upgrades" aria-live="polite">—</p>
+  <div class="ba" data-draw="bud_ask" data-source="budget c_meta"></div>
+  <div class="up-tools">
+    <div class="up-sortrow"><div class="nj-fswitch" role="group" aria-label="Sort upgrades by" data-draw="up_sort" data-source="settings">—</div><p class="pg-note" data-draw="up_note" data-source="settings c_upgrades" aria-live="polite"></p></div>
+    <section class="up-drop" id="sec-dropsv" aria-label="Check an item">
+      <label for="drop-paste">Check an item</label>
+      <textarea class="nj-input dr-paste" id="drop-paste" rows="1" spellcheck="false" placeholder="Hover it in game, press Ctrl+C, paste it here"></textarea>
+      <div class="dr-out" data-draw="drop_check" data-source="uploads maindoc settings"></div>
+    </section>
   </div>
-  <div class="nj-duo" id="upg-duo">
-  <section class="nj-panel" id="sec-roadmap" data-embeddable>
-    <h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i><span data-draw="up_gear_h" data-source="settings">—</span></h2>
-    <div class="nj-pb">
-      <div class="upc-list up-ranked" data-draw="gear_ups" data-source="c_upgrades settings uniq_prices lineage_prices budget"></div>
-      <p class="pg-sub nj-rm-sent" data-draw="rm_sent" data-source="roadmap_sum">—</p>
-      <div class="ba" data-draw="bud_ask" data-source="budget c_meta"></div>
-      <div class="nj-rm-best" id="rm-best" data-draw="rm_best" data-source="roadmap_sum">—</div>
-      <ol class="nj-rm-list" id="rm-list" data-draw="rm_list" data-source="roadmap roadmap_sum"></ol>
-      <div class="nj-rm-extra" data-draw="rm_extra" data-source="c_upgrades roadmap"></div>
-    </div>
-  </section>
-  <div class="nj-col">
-  <section class="nj-panel" id="sec-treeups" data-embeddable>
-    <h2 class="pg-h2"><i class="sy sy-tree" aria-hidden="true"></i>Passive tree changes</h2>
-    <div class="nj-pb">
-      <div class="upc-list" data-draw="tree_ups" data-source="c_upgrades settings uniq_prices lineage_prices">—</div>
-    </div>
-  </section>
-  </div>
-  </div>
-
-  <div class="nj-duo" data-draw="chk" data-source="uploads maindoc c_upgrades settings"></div>
-  <section class="nj-panel" id="sec-passpicks" hidden>
-    <h2 class="pg-h2"><i class="sy sy-point" aria-hidden="true"></i>Best passives to take next</h2>
-    <div class="nj-pb">
-      <div class="pk-list" data-draw="pass_list" data-source="c_picks">—</div>
-      <p class="pg-note">Sheet damage is overstated for bosses.</p>
-    </div>
-  </section>
+  <div class="nj-duo" data-draw="sv_ups" data-source="settings c_upgrades uniq_prices lineage_prices budget"></div>
   <section class="nj-panel tr-x" id="sec-budget" data-embeddable>
-    <h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Best buys for your budget</h2>
-    <div class="nj-pb">
-      <p class="pg-sub" id="bud-sent" data-draw="budget_sent" data-source="budget c_tiers prices">—</p>
-      <p class="pg-note" id="tiers-note" data-draw="tiers_note" data-source="c_tiers budget">—</p>
-      <div class="nj-budget"><button type="button" class="pg-btn" id="go-settings"><i class="sy sy-gear" aria-hidden="true"></i>Budget and listing settings</button></div>
-      <div class="pg-wrap">
-        <table class="pg-tbl" id="tiers-table" data-source="c_tiers" data-row-key="key">
-          <thead><tr>
-            <th data-field="slot">Search</th>
-            <th data-field="need">What to look for</th>
-            <th class="pg-num" data-field="gain_map">DPS</th>
-            <th class="pg-num" data-field="gain_boss">EHP</th>
-            <th class="pg-num">Top listing (div)</th>
-            <th class="pg-num" data-draw="tier_per" data-source="settings">—</th>
-            <th>Budget</th>
-            <th>Trade search</th>
-          </tr></thead>
-          <tbody data-draw="tier_body"></tbody>
-        </table>
-      </div>
-      <p class="pg-err" data-draw="tiers_err" data-source="c_tiers"></p>
-      <h3 class="pg-h3">Best use of your budget</h3>
-      <p class="pg-sub">What fits your budget together, best gain per divine first.</p>
-      <div class="nj-bpick" data-draw="budget_pick" data-source="c_upgrades uniq_prices lineage_prices settings budget">—</div>
-    </div>
+    <h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Best buys</h2>
+    <div class="nj-pb" data-draw="buys" data-source="c_upgrades uniq_prices lineage_prices settings budget prices">—</div>
   </section>
-
-  <section class="nj-panel" id="sec-next">
-    <h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>Every upgrade, one at a time</h2>
-    <details class="nj-pb nj-fold" id="upg-fold">
-      <summary class="nj-fold-sum">Show the full list, each idea measured on its own against your build (<span data-draw="upg_count" data-source="c_upgrades">—</span> rows)</summary>
-      <p class="pg-sub">Green rows are the ones to do now. <span class="tr-x">Trade links are capped at your budget.</span></p>
-      <div class="upg-filter" role="group" aria-label="Show upgrades">
-        <button type="button" class="tm-btn on" data-upf="all" aria-pressed="true">All</button><button type="button" class="tm-btn" data-upf="now" aria-pressed="false">Do now</button><button type="button" class="tm-btn" data-upf="Gear" aria-pressed="false">Gear</button><button type="button" class="tm-btn" data-upf="Free" aria-pressed="false">Free</button><button type="button" class="tm-btn" data-upf="Gems" aria-pressed="false">Gems</button><button type="button" class="tm-btn" data-upf="Keep" aria-pressed="false">Keep and done</button>
-      </div>
+  <div data-draw="chk" data-part="top" data-source="uploads maindoc c_upgrades settings"></div>
+  <details class="nj-panel nj-log" id="sec-next">
+    <summary class="nj-log-sum"><span class="nj-log-title">Everything that was checked</span> <span class="nj-log-meta">All <span data-draw="upg_count" data-source="c_upgrades">—</span> ideas, and what was looked at</span></summary>
+    <div class="nj-pb">
+      <div data-draw="chk" data-part="list" data-source="uploads maindoc c_upgrades settings"></div>
+      <details class="nj-fold" id="upg-fold">
+        <summary class="nj-fold-sum">Every gear and gem idea, each measured on its own</summary>
+        <div class="upg-filter" role="group" aria-label="Show upgrades">
+          <button type="button" class="tm-btn on" data-upf="all" aria-pressed="true">All</button><button type="button" class="tm-btn" data-upf="now" aria-pressed="false">Do now</button><button type="button" class="tm-btn" data-upf="Gear" aria-pressed="false">Gear</button><button type="button" class="tm-btn" data-upf="Free" aria-pressed="false">Free</button><button type="button" class="tm-btn" data-upf="Gems" aria-pressed="false">Gems</button><button type="button" class="tm-btn" data-upf="Keep" aria-pressed="false">Keep and done</button>
+        </div>
       <div class="pg-wrap">
         <table class="pg-tbl" id="upgrades-table" data-source="c_upgrades" data-row-key="rank">
           <thead><tr>
@@ -422,10 +354,9 @@
       </div>
       <p class="pg-note nj-hidnote" id="upg-hidden" data-draw="upg_hidden_note" data-source="c_upgrades settings">—</p>
       <p class="pg-err" data-draw="err" data-source="c_upgrades"></p>
-    </details>
-    <details class="nj-pb nj-fold" id="cov-fold">
-      <summary class="nj-fold-sum">Everything that was checked (<span data-draw="cov_count" data-source="c_coverage">—</span> slots and skills)</summary>
-      <p class="pg-sub">Every slot and skill, with what to do and why.</p>
+      </details>
+      <details class="nj-fold" id="cov-fold">
+        <summary class="nj-fold-sum">Every slot and skill (<span data-draw="cov_count" data-source="c_coverage">—</span>), with its verdict</summary>
       <div class="pg-wrap">
         <table class="pg-tbl" id="coverage-table" data-source="c_coverage" data-row-key="order">
           <thead><tr>
@@ -439,10 +370,15 @@
         </table>
       </div>
       <p class="pg-note" data-draw="cov_empty" data-source="c_coverage">—</p>
-    </details>
-  </section>
-
-
+      </details>
+      <details class="nj-fold" id="sec-passpicks" hidden>
+        <summary class="nj-fold-sum">Best passives by gain a point</summary>
+        <div class="pk-list" data-draw="pass_list" data-source="c_picks">—</div>
+        <p class="pg-note">Sheet damage is overstated for bosses.</p>
+      </details>
+    </div>
+  </details>
+  </div>
   </div>
   <div class="nj-tab" data-tab="try" role="tabpanel" hidden>
   <p class="pg-sub">See what a change does before you make it. Nothing here is saved. Figures are for a Pinnacle boss.</p>
@@ -831,7 +767,7 @@
           <div class="nj-setinfo">
             <label class="nj-setname" for="bud-in"><i class="sy sy-coin" aria-hidden="true"></i>Divines you have to spend</label>
             <p class="nj-sethelp">Your upgrade plan, the analysis and every trade search are kept within it.</p>
-            <p class="nj-setnote" data-draw="tiers_note" data-source="c_tiers budget">—</p>
+            <p class="nj-setnote" data-draw="tiers_note" data-source="uploads maindoc budget">—</p>
           </div>
           <div class="nj-setctl">
             <span class="nj-setfield"><input type="number" id="bud-in" class="nj-input nj-pin" min="0" step="0.5" inputmode="decimal" placeholder="e.g. 50"><span class="nj-unit">div</span></span>

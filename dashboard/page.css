@@ -244,7 +244,7 @@
 .nj-budget .nj-lab { flex-direction: row; align-items: center; }
 .nj-pin { width: 96px; }
 .nj-budmsg { margin: 0; }
-.pg-tbl td.pg-pin { text-align: right; white-space: nowrap; }
+
 .pg-tbl .nj-pin { width: 84px; text-align: right; }
 .pg-c-fits { color: var(--color-ok); border-color: var(--color-ok); }
 .pg-c-over { color: #f0908a; border-color: var(--color-bad); }
@@ -531,8 +531,6 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
   .pg-rv { text-align: right; }
   .nj-wide .pg-row { grid-template-columns: 1fr auto; }
 }
-
-.tb-morebtn { display: none; } .tb-morebtn[hidden] { display: none !important; }
 /* ---- narrow screens: tables become stacked cards ---- */
 @media (max-width: 720px) {
   .pg-wrap { overflow: visible; border: 0; background: transparent; }
@@ -540,7 +538,7 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
   .pg-tbl thead { display: none; }
   .pg-tbl tbody { display: grid; gap: 10px; }
   .pg-tbl tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 14px 15px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); }
-  .pg-tbl td, .pg-tbl td.pg-num, .pg-tbl td.pg-pin, .pg-tbl td.pg-detail { display: block; min-width: 0; padding: 0; border: 0; text-align: left; white-space: normal; }
+  .pg-tbl td, .pg-tbl td.pg-num, .pg-tbl td.pg-detail { display: block; min-width: 0; padding: 0; border: 0; text-align: left; white-space: normal; }
   .pg-tbl tr:hover td, .pg-tbl tr.pg-hot td, .pg-tbl tr.pg-hot:hover td { background: transparent; box-shadow: none; }
   .pg-tbl tr.pg-hot { border-color: var(--accent-line); background: color-mix(in srgb, var(--acc) 8%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
   .pg-tbl tr.pg-hot td:first-child { box-shadow: none; }
@@ -548,13 +546,6 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
   .pg-tbl td::before { display: block; margin: 0 0 2px; color: var(--fg-3); font-size: var(--fs-10, 10px); font-weight: 600; }
   .pg-tbl td.pg-strong { font-size: var(--fs-15, 15px); }
   /* tiers */
-  #tiers-table td:nth-child(1), #tiers-table td:nth-child(2), #tiers-table td:nth-child(8) { grid-column: 1 / -1; }
-  #tiers-table td:nth-child(3)::before { content: "Mapping DPS"; } #tiers-table td:nth-child(4)::before { content: "Boss DPS"; }
-  #tiers-table td:nth-child(5)::before { content: "Top listing (div)"; } #tiers-table td:nth-child(6)::before { content: "DPS per div"; }
-  #tiers-table td:nth-child(7)::before { content: "Budget"; }
-  #tiers-table .nj-pin { width: 100%; text-align: left; }
-  #tiers-table:not(.tb-all) tr.tb-extra { display: none; }
-  .tb-morebtn { display: inline-flex; margin: 10px 0 0; }
   /* upgrades */
   #upgrades-table td:nth-child(1), #upgrades-table td:nth-child(2), #upgrades-table td:nth-child(3) { grid-column: 1 / -1; }
   #upgrades-table td:nth-child(1) { color: var(--fg-3); font-size: var(--fs-12, 12px); }
@@ -712,40 +703,9 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
 .cfg-pl { font-size: var(--fs-12h, 12.5px); color: var(--fg-2); margin-right: 4px; }
 
 /* ===== Round 11: upgrade plan and change log ===== */
-.nj-rm-sent b { color: var(--fg); font-variant-numeric: tabular-nums; }
-.nj-rm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
 .nj-rm-lab { font-size: var(--fs-12h, 12.5px); color: var(--fg-2); font-weight: 500; }
-.nj-rm-in { width: 90px; }
+
 .nj-rm-msg { color: var(--fg-3); font-size: var(--fs-12, 12px); }
-.nj-rm-best { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; margin: 0 0 16px; }
-.nj-rm-card { padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface-2); min-width: 0; }
-.nj-rm-card-best { border-color: var(--accent-line); background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 9%, transparent), color-mix(in srgb, var(--acc) 2%, transparent)); }
-.nj-rm-k { font-size: var(--fs-11, 11px); color: var(--fg-3); margin: 0 0 4px; font-weight: 600; }
-.nj-rm-t { display: block; font-size: var(--fs-15, 15px); font-weight: 600; color: var(--fg); margin: 0 0 3px; }
-.nj-rm-need { font-size: var(--fs-12h, 12.5px); color: var(--fg-2); margin: 0 0 6px; line-height: 1.45; }
-.nj-rm-g { font-size: var(--fs-13, 13px); color: var(--fg-2); font-variant-numeric: tabular-nums; }
-.nj-rm-g b { color: var(--fg); }
-.nj-rm-g b.pg-good { color: #4ade9a; }
-.nj-rm-a { display: inline-block; margin-top: 6px; font-size: var(--fs-12h, 12.5px); color: var(--acc-hi); }
-.nj-rm-list { list-style: none; margin: 0 0 12px; padding: 0; position: relative; }
-.nj-rm-step { position: relative; padding: 10px 12px 10px 40px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(255,255,255,.02); }
-.nj-rm-step::before { content: ""; position: absolute; left: 19px; top: 34px; bottom: -10px; width: 2px; background: var(--line-strong); }
-.nj-rm-step:last-child::before { display: none; }
-.nj-rm-yes { border-color: var(--accent-line); }
-.nj-rm-out { opacity: .78; }
-.nj-rm-n { position: absolute; left: 9px; top: 9px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: var(--fs-11h, 11.5px); font-weight: 700; background: var(--surface-3); color: var(--fg-2); }
-.nj-rm-yes .nj-rm-n { background: var(--accent); color: var(--acc-ink); }
-.nj-rm-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.nj-rm-label { font-size: var(--fs-14, 14px); color: var(--fg); }
-.nj-rm-nums { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 5px; font-size: var(--fs-12h, 12.5px); color: var(--fg-3); font-variant-numeric: tabular-nums; }
-.nj-rm-nums b { color: var(--fg-2); }
-.nj-rm-nums b.pg-good { color: #4ade9a; }
-.nj-rm-warn { margin: 8px 0 0; font-size: var(--fs-12h, 12.5px); color: #f5c76b; line-height: 1.45; }
-.nj-rm-det { margin-top: 6px; font-size: var(--fs-12h, 12.5px); }
-.nj-rm-det summary { cursor: pointer; color: var(--fg-3); }
-.nj-rm-det p { margin: 6px 0; color: var(--fg-2); line-height: 1.5; max-width: 72em; }
-.nj-rm-extra .nj-rm-ul { margin: 4px 0 6px; padding-left: 18px; font-size: var(--fs-13, 13px); color: var(--fg-2); }
-.nj-rm-extra .nj-rm-ul li { margin: 3px 0; }
 .nj-fold { padding-top: 0; }
 .nj-fold-sum { cursor: pointer; font-size: var(--fs-13, 13px); color: var(--fg-2); padding: 4px 0 10px; }
 .nj-fold[open] .nj-fold-sum { margin-bottom: 6px; }
@@ -926,8 +886,8 @@ button.aq-row { cursor: pointer; } button.aq-row:hover .aq-t { color: var(--acc-
   .nj-chip { font-size: var(--fs-12, 12px); padding: 4px 9px; }
 }
 @media (max-width: 720px) {
-  .pg #tiers-table td:nth-child(3)::before, .pg #upgrades-table td:nth-child(4)::before, .pg #gems-table td:nth-child(5)::before { content: "DPS"; }
-  .pg #tiers-table td:nth-child(4)::before, .pg #upgrades-table td:nth-child(5)::before { content: "EHP"; }
+  .pg #upgrades-table td:nth-child(4)::before, .pg #gems-table td:nth-child(5)::before { content: "DPS"; }
+  .pg #upgrades-table td:nth-child(5)::before { content: "EHP"; }
   .pg #gems-table td:nth-child(6)::before { content: "Boss"; }
 }
 
@@ -1173,10 +1133,6 @@ button.aq-row { cursor: pointer; } button.aq-row:hover .aq-t { color: var(--acc-
 #upgrades-table tr.nj-got > td { opacity: 0.55; }
 #upgrades-table tr.nj-got > td:nth-child(2) { text-decoration: line-through; }
 #upgrades-table tr.nj-got .nj-gotbtn { opacity: 1; }
-.nj-bplan { margin: 6px 0 4px; padding-left: 22px; }
-.nj-bplan li { margin: 4px 0; line-height: 1.45; }
-.nj-bplan .nj-bmeta { color: var(--fg-2); font-size: var(--fs-13, 13px); }
-.nj-bplan .nj-fits { margin-left: 6px; }
 .chip.cr-stale { border-color: var(--color-warn, #d93); color: var(--color-warn, #d93); }
 
 /* ----- 21 Dec 2026, second batch: focus switch, before a boss, then and now, compare, price alerts, slot gains, phone */
@@ -1465,30 +1421,21 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .pl3-b { display: grid; gap: 10px; align-content: start; padding: 14px 16px; text-align: left; font: inherit; color: var(--fg); background: transparent; border: 1px solid var(--line-strong); border-radius: 12px; cursor: pointer; }
 .pl3-b:hover { border-color: var(--fg-2); } .pl3-b.on { border-color: var(--acc); box-shadow: inset 0 0 0 1px var(--acc); }
 .pl3-t { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: var(--fs-15, 15px); } .pl3-t small { flex: 1 1 100%; color: var(--fg-2); font-size: var(--fs-13, 13px); }
-.pl3-b .gts { flex-wrap: wrap; } .sv-upt .pl3 { margin: 0; }
+.pl3-b .gts { flex-wrap: wrap; }
 @media (max-width: 640px) { .pl3 { grid-template-columns: 1fr; gap: 8px; } .pl3-b { padding: 11px 14px; gap: 6px; } .pl3-t small { flex: 0 1 auto; } }
 
 /* Upgrades: sort by DPS, EHP or both, for mapping, bosses or both */
-.up-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 26px; padding: 12px 16px; margin: 0 0 14px; }
-.up-bar .nj-fswitch { margin: 0; }
 .an-code:empty { display: none; } .an-old { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 14px; margin: 0 0 14px; border: 1px solid var(--color-warn); border-radius: 12px; } .an-old p { flex: 1 1 260px; margin: 0; }
 .chk-l { list-style: none; margin: 0; padding: 0; } .chk-r { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } .chk-r:first-child { border-top: 0; } .chk-m { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; } .chk-m small { color: var(--fg-2); font-size: var(--fs-13, 13px); line-height: 1.45; } .chk-p { flex: 0 0 44px; font-weight: 700; font-variant-numeric: tabular-nums; } .chk-s { flex: 0 0 18px; text-align: center; color: var(--fg-2); } .chk-skipped .chk-s { color: var(--color-warn); font-weight: 700; } .chk-r .chk-n { color: var(--fg-2); font-size: var(--fs-13, 13px); white-space: nowrap; } .chk-g > summary { padding: 10px 0; } .chk-m b { color: var(--fg); } .chk-i { display: block; margin-top: 6px; } .chk-ir { display: block; padding: 3px 0; color: var(--fg); font-size: var(--fs-13, 13px); line-height: 1.45; } .chk-ir .gts { display: flex; justify-content: flex-start; margin: 0; gap: 0 10px; } .chk-ir .gt, .chk-ir .gt b { font-size: var(--fs-13, 13px); } .chk-r .pg-chip { flex: none; white-space: nowrap; } .chk-l ~ .pg-btn { margin: 10px 8px 0 0; } .chk-l ~ .pg-note { margin-top: 10px; }
 .ps-bar { margin: 0 0 6px; } .ps-bar .sy { margin-right: 6px; } .ps-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 4px 0 8px; font-size: var(--fs-13, 13px); color: var(--fg-2); } .ps-or { margin: 14px 0 2px; }
-.up-bar .pg-note { flex: 1 1 100%; margin: 0; }
-.up-ranked { display: none; }
 .up-sortrow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; } .up-sortrow > * { margin: 0; } .pg.pg .nj-duo > .up-sortrow { margin-bottom: -34px; } @media (max-width: 960px) { .pg.pg .nj-duo > .up-sortrow { margin-bottom: 14px; } }
 @media (max-width: 480px) { [data-draw="up_sort"] .nj-fsw-l { display: none; } [data-draw="up_sort"] { gap: 0; } }
-.up-on .up-ranked { display: grid; }
-.up-on .nj-pb > *:not(.up-ranked) { display: none; }
-
 /* Simple view: one screen for new players. Tabs and extras come back with View: Everything */
 .sv { display: none; }
 .sv-home .sv { display: grid; gap: 14px; margin-top: 14px; }
 .sv-on .nj-tab[data-tab="overview"], .sv-on .try-bar, .sv-on #scen-note, .sv-on .sv-hide { display: none !important; }
 .nj-nav.sv-nav [data-tab="try"], .nj-nav.sv-nav .nj-badge { display: none; }
 /* upgrades: gear and gems beside the passive tree, and nothing else */
-.sv-upt { display: none; } .sv-on .sv-upt { display: grid; gap: 14px; padding-bottom: 80px; } .sv-on .nj-tab[data-tab="upgrades"] > :not(.sv-upt) { display: none !important; }
-.sv-upt a.upc-link ~ a.upc-link { display: none; } .sv-upt .nj-duo { margin: 0; }
 /* gear and skills: the picture of the gear, what to change beside it, then each skill with its supports */
 .sv-side { display: none; } .sv-on .sv-side { display: block; } .sv-side .nj-panel { margin: 0; }
 .sv-on #sec-res, .sv-on #sec-skills, .sv-on .gm-key, .sv-on .gm-tag, .sv-on .nj-share, .sv-on .nj-sfoot, .sv-on .nj-slvl { display: none; }
@@ -1552,8 +1499,6 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .up-morebtn { justify-self: start; margin-top: 10px; }
 @media (max-width: 860px) { .up-morebtn { width: 100%; min-height: 40px; justify-content: center; } }
 @media (min-width: 861px) { .nj-top { right: 3px; bottom: 62px; width: 34px; height: 34px; } }
-
-
 /* 24 Dec 2026: the passive tree has its tab to itself: nothing else of the page can show with it, and the map takes the window */
 #view-char.tree-on > .sv, #view-char.tree-on > .nj-tab:not([data-tab="tree"]), #view-char.tree-on #sec-analyse, #view-char.tree-on > #top { display: none !important; }
 /* what kind of mod each line is */

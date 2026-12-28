@@ -27,7 +27,7 @@ function loadFailBox(text, detail) {
 }
 // The character page: one line under the header when any of its tables failed, since the headline cards only show a dash.
 dash.draw('load_fail', (el) => {
-  const bad = loadFailed(['c_run', 'c_live', 'c_upgrades', 'c_tree', 'c_treemap', 'roadmap', 'configopts']);
+  const bad = loadFailed(['c_run', 'c_live', 'c_upgrades', 'c_tree', 'c_treemap', 'configopts']);
   el.replaceChildren();
   if (bad.length) el.append(loadFailBox('Part of this page did not load, so some numbers show as a dash. The analysis itself is still saved.', bad.join(', ')));
 });
@@ -235,20 +235,6 @@ const ADAPT = {
     (d.links || []).slice(0, 3).forEach((l, i) => { o['link' + (i + 1) + '_label'] = l.label; o['link' + (i + 1) + '_url'] = l.url; });
     return planRow(o, p);
   }); },
-  tiers: (u) => {
-    const built = divOf(u.analysis.budget_used);
-    const out = [];
-    (u.analysis.detail.upgrades || []).forEach((d) => {
-      (d.links || []).forEach((l, i) => {
-        if (!safeTradeUrl(l.url)) return;
-        out.push({
-          key: u.id + ':' + d.rank + ':' + i, rank: d.rank, slot: d.slot || 'Gear', tier: l.tier || (d.cost === 'Cheap' ? ['Cheaper', 'Cheaper, looser'] : ['Best', 'Looser', 'Cheaper'])[i] || 'Option ' + (i + 1), need: l.label, up: d.upgrade,
-          gain_map: pctOf(d.gain_dps), gain_boss: pctOf(d.gain_dps), gain_ehp: pctOf(d.gain_ehp), fits: d.fits || '', extra: i === 0 ? d.upgrade : '', url: l.url, built_for: built
-        });
-      });
-    });
-    return out;
-  },
   risks: (u) => {
     const ord = { critical: 0, high: 1, medium: 2, info: 3 };
     return (u.analysis.detail.risks || []).slice().sort((a, b) => (ord[a.severity] ?? 9) - (ord[b.severity] ?? 9));
@@ -285,7 +271,6 @@ dash.calc('c_checks', { inputs: ['uploads', 'maindoc'], title: 'Build health che
 dash.calc('c_gems', { inputs: ['uploads', 'maindoc'], title: 'Skill gems and supports', description: 'Support advice for the character on screen.', fn: (uploads, maindoc) => charTable('gems', null, uploads, maindoc) });
 dash.calc('c_tree', { inputs: ['uploads', 'maindoc'], title: 'Passive points', description: 'Passive point split for the character on screen.', fn: (uploads, maindoc) => charTable('tree', null, uploads, maindoc) });
 dash.calc('c_treemap', { inputs: ['treemap', 'asctrees', 'uploads', 'maindoc'], title: 'Passive tree map', description: 'The tree map with the nodes of the character on screen lit, and the ascendancy named in that character\u2019s build.', fn: (treemap, asctrees, uploads, maindoc) => { const t = charTable('treemap', { tree: treemap, asc: asctrees }, uploads, maindoc); return t && t.tree ? t.tree : t; } });
-dash.calc('c_tiers', { inputs: ['uploads', 'maindoc'], title: 'Gear searches by tier', description: 'Trade searches for the character on screen.', fn: (uploads, maindoc) => charTable('tiers', null, uploads, maindoc) });
 dash.calc('c_upgrades', { inputs: ['uploads', 'maindoc', 'settings'], title: 'Upgrade list', description: 'Ranked upgrades for the character on screen. When you change config settings that were measured, the gains are the measured (or estimated) ones for those settings.', fn: (uploads, maindoc) => withScenario(charTable('upgrades', null, uploads, maindoc), uploads, maindoc) });
 dash.calc('c_risks', { inputs: ['uploads', 'maindoc'], title: 'Risks the audit flagged', description: 'poe2brain\u2019s hardcore audit risks for the character on screen.', fn: (uploads, maindoc) => {
   if (activeChar() || mainU(maindoc)) return charTable('risks', [], uploads, maindoc);

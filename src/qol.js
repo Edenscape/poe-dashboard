@@ -259,7 +259,7 @@ function uniqChips(d, texts) {
 }
 
 // ----- Arrange the Overview tab: hide sections or move them, per character (saved in your settings)
-const OV_SECS = [['sec-budask', 'Divines you have'], ['kpis', 'Headline numbers'], ['sec-glance', 'At a glance'], ['sec-nextup', 'Next upgrades'], ['sec-drop', 'Check an item'], ['sec-progress', 'Progress'], ['sec-checks', 'Checks']];
+const OV_SECS = [['sec-budask', 'Divines you have'], ['kpis', 'Headline numbers'], ['sec-glance', 'At a glance'], ['sec-nextup', 'Next upgrades'], ['sec-progress', 'Progress'], ['sec-checks', 'Checks']];
 function ovLayout() {
   const c = charSet() || {};
   const hide = Array.isArray(c.ov_hide) ? c.ov_hide : [];
@@ -322,14 +322,14 @@ function buyIn(d) {
   const first = t.split(/[,:(]/)[0].trim(); // a name that is also an ordinary word counts when it is the whole title
   return n.length ? n : U && first in U.m ? [first] : [];
 }
-// poe.ninja's price of the one unique (or, with gemOnly, Lineage gem) a line of text asks you to buy, else null
-function realPrice(text, gemOnly) { if (noTrade()) return null; const U = uniqMap(), n = U ? buyIn({ upgrade: text }) : []; return n.length === 1 && n[0] in U.m && !LUCKY.has(n[0]) && (!gemOnly || (U.gem && U.gem[n[0]])) ? U.m[n[0]] : null; }
 // gain per divine to rank buys by: anything under 2% of the budget counts as that much, or a 0.01 div unique with a small gain beats everything
 const perDiv = (gain, div, bud) => gain / Math.max(div, bud * 0.02, 0.01);
-const tierPrice = (t, pm) => pm[t.key] || realPrice(t.up) || 0; // what you typed wins
+// a price you typed under Best buys. Saved by the upgrade's own words, so it cannot land on another idea after the next analysis
+const buyKey = (d) => 'b:' + charKey() + ':' + fnv(gotKey(d));
 // real: a price someone asks today (poe.ninja, refreshed nightly). Without it the number is only the cap on the row's search.
 function costOf(d) {
   if (noTrade()) return FREE_COST[d.cost] ? { div: 0, real: false, how: 'free' } : { div: 0, real: false, find: true, how: 'found or crafted, as you do not trade' };
+  const seen = FREE_COST[d.cost] && d.cost !== 'Gems' ? 0 : priceMap()[buyKey(d)]; if (seen) return { div: seen, real: true, typed: true, how: 'the price you typed' };
   const U = uniqMap(), own = d.cost === 'Points' || d.cost === 'Free' || d.cost === 'Spirit' ? [] : buyIn(d);
   if (U && own.length === 1 && own[0] in U.m && !LUCKY.has(own[0]) && (d.cost !== 'Gems' || (U.gem && U.gem[own[0]]))) return { div: U.m[own[0]], real: true, how: own[0] + ' on poe.ninja, refreshed nightly' };
   if (d.cost === 'Free' || d.cost === 'Points' || d.cost === 'Gems' || d.cost === 'Spirit') return { div: 0, how: 'free' };

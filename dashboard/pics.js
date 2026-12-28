@@ -58,7 +58,7 @@ function wornItems() {
   if (wornItems.busy !== row.code) {
     const id = row.id, code = row.code; wornItems.busy = code;
     decodeBuild(code).then((xml) => { profileCache[id] = { code, P: parseProfile(xml) }; }).catch((e) => { profileCache[id] = { code, err: (e && e.message) || 'unknown error' }; })
-      .then(() => { wornItems.busy = ''; ['do_next', 'tree_ups', 'upg_body', 'cov_body', 'rm_list', 'rm_best', 'tier_body', 'value_chart', 'budget_pick', 'ladder_bars', 'try_ups', 'try_buffs', 'cfg_conds', 'gear_cards', 'ex_runes', 'ex_contrib'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); });
+      .then(() => { wornItems.busy = ''; ['do_next', 'sv_ups', 'upg_body', 'cov_body', 'buys', 'try_ups', 'try_buffs', 'cfg_conds', 'gear_cards', 'ex_runes', 'ex_contrib'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); });
   }
   return null;
 }

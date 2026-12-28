@@ -1,5 +1,5 @@
 /* ===================== Overnight batch, 21 Dec 2026: Got it ticks, best use of the budget, copy summary, analysis-done notice =====================
-   Per the one-writer rule, words are written in drawings (budget_pick) or in elements built inside drawings (upg_body's Got it button);
+   Per the one-writer rule, words are written in drawings or in elements built inside drawings (upg_body's Got it button);
    listeners only set state, save and ask for redraws. */
 
 // ----- Got it: tick an upgrade you have bought or done. Saved per character (settings.chars[<id>].got), keyed by the upgrade's
@@ -12,7 +12,7 @@ function gotList() {
   return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
 }
 function isGot(d) { const k = gotKey(d); return !!k && (gotList().indexOf(k) >= 0 || (!gotLocal && !!doneMap()[doneKey(d)])); }
-function tickDraws() { ['do_next', 'badge_upgrades', 'tm_plan_msg', 'upg_body', 'tree_ups', 'gear_ups', 'budget_pick', 'simple_view', 'sv_gear', 'sv_tree', 'sv_ups'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }
+function tickDraws() { ['do_next', 'badge_upgrades', 'tm_plan_msg', 'upg_body', 'buys', 'simple_view', 'sv_gear', 'sv_tree', 'sv_ups'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }
 async function toggleGot(d) {
   const k = gotKey(d); if (!k) return;
   const was = isGot(d), cur = gotList().filter((x) => x !== k), dn = Object.assign({}, doneMap());
@@ -32,7 +32,9 @@ function gotBtn(d) {
   return b;
 }
 
-// ----- Best use of your budget: the upgrades that fit, best gain per divine first, one per gear slot, free ones always in.
+const fmtD = (v) => (v < 10 ? (Math.round(v * 100) / 100).toString() : String(Math.round(v)));
+// ----- Best buys: which of the ideas that cost divines fit the budget together (pick), best gain per divine first and one per gear slot, and the others (rest).
+// Drawn by `buys` in guide.js. Free steps are not buys and an unsure idea is never a pick: both have their place in the lists above.
 function budgetPlan() {
   const r = rowsOf('c_upgrades');
   if (!r) return null;
@@ -41,7 +43,7 @@ function budgetPlan() {
   const bossOnly = (d) => d.fits === 'boss' && focusKey() === 'map';
   const loss = (x) => (typeof x === 'number' && x < 0 ? x : 0);   // EHP given up, which a gain in DPS has to outweigh
   let held = 0;
-  const cand = r.filter((d) => !isTreeUp(d) && d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep' && !isGot(d)).map((d) => {
+  const cand = r.filter((d) => !isTreeUp(d) && !apart(d) && !DONE_COST[d.cost] && !isDone(d)).map((d) => {
     const c = costOf(d); if (!c) return null;
     if (bossOnly(d)) { held++; return null; }
     const v = typeof upPick === 'function' ? upPick(d) : null; // sorted by DPS or EHP: only what raises it, scored by it
@@ -81,39 +83,8 @@ function budgetPlan() {
     const cost = add.reduce((s, p) => s + (p ? p.div : Infinity), 0);
     if (spent + cost <= bud + 1e-9) { spent += cost; pick.splice(i, 0, ...add); } else { spent -= pick[i].div; pick.splice(i, 1); wait++; }
   }
-  const skipped = paid.filter((p) => pick.indexOf(p) < 0 && p.div <= bud).length;
-  return { bud, free, pick, spent, skipped, held, wait, over: paid.filter((p) => p.div > bud).length };
+  return { bud, pick, spent, held, wait, rest: paid.filter((p) => pick.indexOf(p) < 0).sort((a, b) => (a.div > bud) - (b.div > bud)) };
 }
-const fmtD = (v) => (v < 10 ? (Math.round(v * 100) / 100).toString() : String(Math.round(v)));
-dash.draw('budget_pick', (el) => {
-  el.replaceChildren();
-  const P = budgetPlan();
-  if (!P) { el.textContent = '\u2014'; return; }
-  if (!P.free.length && !P.pick.length) { el.append(make('p', 'pg-note', 'Nothing with both a measured gain and a cost is left to buy within ' + fmtD(P.bud) + ' div.')); return; }
-  const sum = (a, k) => a.reduce((s, p) => s + p[k], 0);
-  const all = P.free.concat(P.pick), on = all.filter((p) => p.d.fits !== 'boss' || focusKey() !== 'map'); // the total leaves out boss-only ones while mapping
-  { const t = make('div', 'gts'); if (sum(on, 'dps')) t.append(gainTag(sum(on, 'dps'), 'DPS', '\u2248')); { const e = sum(on, 'ehp') + on.reduce((s, p) => s + (p.lose || 0), 0); if (e) t.append(gainTag(e, 'EHP', '\u2248')); } const c = make('span', 'gt gt-cost'); c.append(pic('Divine Orb', 'px-xs') || sy('coin'), 'about ' + fmtD(P.spent) + ' of ' + fmtD(P.bud) + ' div'); t.append(c); t.title = 'Each gain was measured on its own, so the total is a rough guide'; el.append(t); }
-  const ol = make('ol', 'nj-bplan');
-  all.forEach((p) => {
-    const li = make('li');
-    const b = make('div'), t = make('div', 'gts'), c = make('span', 'gt gt-cost'); b.append(make('b', null, p.d.upgrade));
-    if (p.dps) t.append(gainTag(p.dps, 'DPS')); if (p.ehp || p.lose) t.append(gainTag(p.ehp || p.lose, 'EHP'));
-    c.append(p.div ? pic('Divine Orb', 'px-xs') || sy('coin') : sy('ok'), p.div ? costTxt(p) : 'Free'); if (p.div) c.title = p.how + (p.dps ? ', ' + fmtD(p.dps / p.div) + '% per div' : ''); t.append(c);
-    if (p.d.fits === 'boss' && focusKey() === 'map') t.append(make('span', 'nj-fits nj-fits-boss nj-fits-off', 'Bosses only'));
-    b.append(t); li.append(rowPic(p.d, 'px-m'), b);
-    ol.append(li);
-  });
-  el.append(ol);
-  const notes = [];
-  { const cap = P.pick.filter((p) => !p.real).length; if (cap) notes.push((cap === P.pick.length ? 'every cost here is' : cap + ' of these costs ' + (cap === 1 ? 'is' : 'are')) + ' a search limit, not a checked price, so look each one up before you buy'); }
-  if (P.skipped) notes.push(P.skipped + ' more fit the budget alone but not together with these, or are for a slot already picked');
-  if (P.held) notes.push(P.held + (P.held === 1 ? ' is' : ' are') + ' for bosses only and left out while you play for Mapping');
-  if (P.wait) notes.push(P.wait + (P.wait === 1 ? ' needs' : ' need') + ' another step first that does not fit the budget with ' + (P.wait === 1 ? 'it' : 'them'));
-  if (P.over) notes.push(P.over + ' cost more than the whole budget');
-  const dn = (rowsOf('c_upgrades') || []).filter(isGot).length; if (dn) notes.push(dn + ' already done');
-  if (notes.length) el.append(make('p', 'nj-setnote', notes.join('; ') + '. Change the budget in Settings.'));
-});
-
 // ----- Copy summary in the character header: the same text as Progress's Copy a build summary
 document.querySelectorAll('#char-share').forEach((b) => b.addEventListener('click', () => copyText(buildSummary(), 'Summary copied: paste it anywhere.')));
 

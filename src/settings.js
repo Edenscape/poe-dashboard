@@ -33,9 +33,10 @@ function savedBudget() {
   return v > 0 ? v : 0;
 }
 function budgetDiv() { return savedBudget() || DEFAULT_BUDGET; }
+// typed prices (buyKey in qol.js). Ones from before 29 Dec 2026 were saved by an idea's number, which the next analysis gives to another, so they are left out
 function priceMap() {
   const r = rowsOf('prices'), out = {};
-  if (r && r[0]) Object.keys(r[0]).forEach((k) => { if (k !== 'id' && Number(r[0][k]) > 0) out[k] = Number(r[0][k]); });
+  if (r && r[0]) Object.keys(r[0]).forEach((k) => { if (/^b:/.test(k) && Number(r[0][k]) > 0) out[k] = Number(r[0][k]); });
   return out;
 }
 // The divine cap a search ends up with: the budget, or a lower share the analysis gave that row (a cap, never a price).
@@ -77,7 +78,7 @@ dash.onData(() => {
   }
   const free = (el) => document.activeElement !== el;
   const s = settingsNow();
-  document.querySelectorAll('#bud-in, #rm-bud').forEach((inp) => { if (free(inp)) { const v = savedBudget(); inp.value = v ? String(v) : ''; } });
+  document.querySelectorAll('#bud-in').forEach((inp) => { if (free(inp)) { const v = savedBudget(); inp.value = v ? String(v) : ''; } });
   document.querySelectorAll('#set-listing').forEach((el) => { if (free(el)) el.value = listingStatus(); });
   document.querySelectorAll('#set-focus').forEach((el) => { if (free(el)) el.value = focusKey(); });
   document.querySelectorAll('#set-solo').forEach((el) => { if (free(el)) el.value = noTrade() ? 'none' : 'yes'; });
@@ -112,105 +113,6 @@ document.querySelectorAll('#bud-save').forEach((btn) => btn.addEventListener('cl
   budMsg = await saveBudget(document.querySelector('#bud-in'), btn); dash.draw('bud_msg');
 }));
 dash.draw('bud_msg', (el) => { el.textContent = budMsg || ''; });
-dash.draw('tiers_err', (el) => {
-  const d = dash.data('c_tiers');
-  el.textContent = d.status === 'error' ? 'The gear searches did not load.' : '';
-});
-
-function rankTiers() {
-  const rows = rowsOf('c_tiers');
-  if (!rows) return null;
-  const pm = priceMap(), bud = budgetDiv();
-  const list = rows.map((t0) => {
-    const t = typeof upTier === 'function' ? upTier(t0) : t0;
-    const p = tierPrice(t, pm);
-    // EHP given up counts against the gain, and a boss-only buy is never the best value while mapping
-    const lose = typeof t.gain_ehp === 'number' && t.gain_ehp < 0 ? t.gain_ehp : 0, off = t.fits === 'boss' && focusKey() === 'map';
-    return Object.assign({}, t, { price: p, typed: pm[t.key] || 0, lose, off, value: p ? perDiv(gainOf(t) + lose, p, bud) : 0, fits: p ? p <= bud : null });
-  });
-  const grp = (t) => (t.off ? 3 : t.price && t.fits ? 0 : !t.price ? 1 : 2);
-  list.sort((a, b) => grp(a) - grp(b) || (grp(a) === 1 ? gainOf(b) - gainOf(a) : b.value - a.value));
-  return list;
-}
-
-dash.draw('tier_body', (tb) => {
-  const list = rankTiers();
-  tb.replaceChildren();
-  if (!list) return;
-  const bud = budgetDiv();
-  const bestKey = (list[0] && list[0].price && list[0].fits && !list[0].off && list[0].value > 0) ? list[0].key : null;
-  // on a phone each row is a card: the first four show, the rest fold behind one button (page.css)
-  const table = tb.closest('table'), wrap = table && table.parentElement;
-  if (wrap) {
-    let more = wrap.parentElement.querySelector('#tiers-more');
-    if (!more) {
-      more = make('button', 'pg-btn tb-morebtn'); more.type = 'button'; more.id = 'tiers-more';
-      more.addEventListener('click', () => { table.classList.toggle('tb-all'); dash.draw('tier_body'); });
-      wrap.after(more);
-    }
-    more.hidden = list.length <= 4;
-    more.textContent = table.classList.contains('tb-all') ? 'Show fewer' : 'Show all ' + list.length;
-    more.setAttribute('aria-expanded', table.classList.contains('tb-all') ? 'true' : 'false');
-  }
-  list.forEach((t, ti) => {
-    const tr = make('tr', (t.key === bestKey ? 'pg-hot' : '') + (ti >= 4 ? ' tb-extra' : ''));
-    const name = make('td', 'pg-strong');
-    { const box = make('div', 'tdp'), w = make('span', null, t.slot + ', ' + t.tier.toLowerCase()); if (t.key === bestKey) w.append(' ', chip('Best value', 'pg-c-best')); box.append(wornPic(t.slot, 'px-m'), w); name.append(box); }
-    tr.append(name);
-    const need = make('td', 'pg-detail', t.need);
-    if (t.extra) need.append(make('div', 'pg-note', String(t.extra).replace(/\s*EHP [+-]?0\.0%\.?$/, '')));
-    tr.append(need);
-    const t2 = t.gain_ehp;
-    tr.append(make('td', 'pg-num', t.gain_map == null ? '\u2014' : signPct(t.gain_map)), make('td', 'pg-num', t2 == null ? '\u2014' : signPct(t2)));
-    const pc = make('td', 'pg-num pg-pin');
-    const inp = make('input', 'nj-input nj-pin');
-    inp.type = 'number'; inp.min = '0'; inp.step = '0.1'; inp.inputMode = 'decimal';
-    inp.placeholder = t.price && !t.typed ? divTxt(t.price).replace(' div', '') : 'div'; if (t.typed) inp.value = String(t.typed); else if (t.price) inp.title = 'poe.ninja price. Type what you see on trade to use that instead.';
-    inp.setAttribute('aria-label', 'Top listing price in divines for ' + t.slot + ', ' + t.tier);
-    inp.addEventListener('change', async () => {
-      const v = Number(inp.value);
-      try {
-        const cur = priceMap();
-        if (v > 0) cur[t.key] = v; else delete cur[t.key];
-        await (await userDoc('prices')).set(cur);
-      } catch (e) { inp.title = 'Not saved'; }
-    });
-    pc.append(inp);
-    tr.append(pc);
-    tr.append(make('td', 'pg-num', t.price ? fmtDec(t.value) + '%' : '\u2014'));
-    const fit = make('td');
-    fit.append(t.price ? (t.fits ? chip('Fits ' + fmtDiv(bud) + ' div', 'pg-c-fits') : chip('Over budget', 'pg-c-over')) : make('span', 'pg-note', '\u2014'));
-    tr.append(fit);
-    const lk = make('td', 'pg-nowrap');
-    if (/^https:\/\/www\.pathofexile\.com\/trade2\//.test(String(t.url || ''))) {
-      const a = make('a', 'pg-btn upc-link'); a.append(sy('search'), 'Up to ' + fmtDiv(urlCap(t.url)) + ' div'); a.href = capUrl(t.url); a.target = '_blank'; a.rel = 'noopener'; lk.append(a);
-    }
-    tr.append(lk);
-    tb.append(tr);
-  });
-});
-
-dash.draw('budget_sent', (el) => {
-  const list = rankTiers();
-  if (!list) { el.textContent = '\u2014'; return; }
-  const bud = budgetDiv(), saved = savedBudget();
-  const head = 'Budget: ' + fmtDiv(bud) + ' divines' + (saved ? '.' : ', until you say what you have.');
-  const priced = list.filter((t) => t.price && t.fits && !t.off && t.value > 0);
-  if (!priced.length) {
-    el.textContent = head + ' Open a search, then type its top price here to rank these by gain per divine.';
-    return;
-  }
-  // best value fitting search per slot, within the budget
-  const bySlot = {};
-  priced.forEach((t) => { if (!bySlot[t.slot] || t.value > bySlot[t.slot].value) bySlot[t.slot] = t; });
-  const picks = Object.keys(bySlot).map((k) => bySlot[k]).sort((a, b) => b.value - a.value);
-  let spent = 0; const buy = [];
-  picks.forEach((t) => { if (spent + t.price <= bud) { spent += t.price; buy.push(t); } });
-  const best = priced[0];
-  el.textContent = head + ' Best value so far: ' + best.slot + ', ' + best.tier.toLowerCase() + ' at ' + fmtDiv(best.price) + ' div, +' + fmtDec(gainOf(best)) + '% ' + gainWord() + (best.lose ? ', ' + fmtDec(best.lose) + '% EHP' : '') + ' (' + fmtDec(best.value) + '% per divine).'
-    + (buy.length > 1 ? ' Buying ' + buy.map((t) => t.slot.toLowerCase() + ' (' + t.tier.toLowerCase() + ')').join(' and ') + ' costs ' + fmtDiv(spent) + ' div and gains about +' + fmtDec(buy.reduce((s, t) => s + gainOf(t), 0)) + '% together, a little less in practice since gains do not add up exactly.' : '');
-});
-
 // ---- Refresh button: reloads every dataset from the dashboard store ----
 const REFRESH_IDS = ['treemap', 'uploads', 'budget', 'prices', 'settings', 'maindoc'];
 const RF_STATE = { busy: false, at: null, before: null, after: null, failed: 0 };
@@ -250,8 +152,7 @@ dash.draw('refresh_msg', (el) => {
 
 // ---- note on which budget the search set was built for
 dash.draw('tiers_note', (el) => {
-  const rows = rowsOf('c_tiers');
-  const built = rows && rows[0] ? Number(rows[0].built_for) : 0;
+  const u = planUnit(), built = (u && u.analysis && divOf(u.analysis.budget_used)) || 0;
   const bud = budgetDiv();
   if (!built) { el.textContent = ''; return; }
   el.textContent = built === bud ? '' : 'Built for ' + fmtDiv(built) + ' div; the links are capped at ' + fmtDiv(bud) + ' div.';
@@ -277,13 +178,11 @@ function safetyKey() { const v = charSet().safety || settingsNow().safety; retur
 // no trade (solo self-found): nothing is bought, so no prices, budget or searches, and the plan is what can be found or crafted (autoplan.py: SOLO)
 function noTrade(id) { return charSet(id).trade === 'none'; }
 function budgetReady() { return noTrade() || !!savedBudget(); }
-const TRADE_DRAWS = ['bud_ask', 'stale', 'code_status', 'settings_sum', 'simple_view', 'do_next', 'sv_ups', 'sv_gear', 'gear_ups', 'upg_body', 'plan_pick', 'rm_sent', 'rm_best', 'rm_list', 'rm_extra', 'gear_cards', 'tier_body', 'budget_sent', 'budget_pick', 'an_est'];
+const TRADE_DRAWS = ['bud_ask', 'stale', 'code_status', 'settings_sum', 'simple_view', 'do_next', 'sv_ups', 'sv_gear', 'upg_body', 'plan_pick', 'gear_cards', 'buys', 'an_est'];
 async function setTrade(none) {
   await saveChar({ trade: none ? 'none' : null });
   TRADE_DRAWS.forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 }
-function gainWord() { return (typeof upWord === 'function' && upWord()) || 'sustainable DPS'; }
-function gainOf(t) { return t.s != null ? t.s : focusKey() === 'boss' && t.gain_boss != null ? t.gain_boss : t.gain_map; }
 function hideDone() { const c = charSet().hide_done; return c != null ? c === true : settingsNow().hide_done === true; }
 function maxSpirit() {
   const cv = Number(charSet().max_spirit);
@@ -342,8 +241,6 @@ document.querySelectorAll('#set-spirit-save').forEach((btn) => btn.addEventListe
   await saveChar({ max_spirit: raw === '' ? null : v });
   btn.disabled = false;
 }));
-document.querySelectorAll('#go-settings').forEach((b) => b.addEventListener('click', () => showView('settings')));
-
 dash.draw('settings_sum', (el) => {
   const s = settingsNow(), saved = savedBudget();
   const lst = LISTING.find((x) => x[0] === listingStatus());

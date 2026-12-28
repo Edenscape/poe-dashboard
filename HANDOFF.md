@@ -2,10 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 29 Dec 2026, after gear steps and pasted items became whole items (the full suite last ran in the night: see the section Guidance).
+Last updated: 29 Dec 2026, after the Upgrades tab became one page for Simple and Details (section One view).
 
 ## Released
 - Latest release: **2026.12.29.2** (tag on `cefc6fd`: up to and including whole items). At most one release a day stands, unless the owner asks.
+- **Not released yet:** One view, Upgrades (on `main` and live). `local/version.json` still has the last release's version and notes: set both before the next one.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` (29 Dec 2026), and the stored analysis guide (published again 29 Dec with
@@ -14,6 +15,14 @@ Last updated: 29 Dec 2026, after gear steps and pasted items became whole items 
   an earlier note here said it had them all). Not looked into. Every entry from 28 Dec is there.
 
 ## In progress
+- **One view in place of Simple and Details** (agreed with the owner 29 Dec 2026; the section One view). One page per chat, and the switch goes when the last is done:
+  1. Upgrades: done.
+  2. **Overview:** where the build stands, the next three steps, then closed sections (mapping score, Waystones to skip, breakpoints, progress, checks). `simple_view` in `more.js` and the Details panels become one. Passive points table and the second boss of
+     Pinnacle boss readiness go (Redundant now). Playing for (Mapping, Bosses, Both) shows for everyone.
+  3. Gear & skills and Passive tree. Try changes shows for everyone.
+  4. Crafting: the answer and the next step, with odds, prices and other routes closed.
+  5. Strats, Settings and Home, then the switch, `svSimple`, `svPeek` and every `.sv-on` rule.
+  The rules: what only repeats something else is deleted, not folded, and a pro gets one button a page that opens every closed section.
 - **The refined look** (chosen by the owner and begun 29 Dec 2026; the section Refined look). Built: the font and colours on every page, the frosted column, the Overview. Left, one per chat:
   1. **Crafting**, drawn in the design "PoE2 dashboard glass mockup": the item on the frosted column at the left, the answer on the plain page, Step by step the one filled button.
   2. Upgrades, Gear & skills, Try changes, Passive tree, Strats, Settings and Home: filled boxes and symbol tiles still to go. Not drawn.
@@ -99,11 +108,23 @@ what a condition near the bar is worth, Damage or defence as the player's settin
 Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
+## One view (29 Dec 2026)
+The owner agreed to drop the Simple / Details switch for one version of each page: Simple's layout, with the depth closed on the page. Upgrades is the first.
+- **The page** is `.up1` in `index.html`, styles at the end of `look.css`: the plan, the budget, Sort by beside Check an item, the two lists (`sv_ups`: the one that holds the next step is first, `treeFirst`), Best buys, What top players use, and Everything that was
+  checked (closed: the areas, every idea, every slot, passives by gain a point). In Details it went from about 26 screens to 5 on a PC.
+- **Best buys** (`buys`, `buyRow` in `guide.js`; `budgetPlan` in `extras.js`): one row per idea that costs divines, with all its searches. The picks that fit the budget together, then the rest. An unsure idea and a free step are not in it.
+- **A typed price** is saved by the upgrade's words (`buyKey`), not its number, and `costOf` uses it everywhere: cards, picks, the Ask box. Older ones (`main:3:0`) are left out, as they could land on another idea after an analysis.
+- **How and why** on a plan step ends with the boss DPS and EHP once it is done (`runLine`, from `c_ladder`).
+- **Gone:** the calcs `roadmap`, `roadmap_sum`, `c_ladder_gear`, `c_tiers`, their drawings (`rm_*`, `tier_*`, `budget_*`, `gear_ups`, `tree_ups`), Best single buy, and Check an item on the Overview. `main.js` has 27 KB free.
+- Tested: unit checks; the page checks on the repo and on the folded copy; by hand on a PC (1536, 1920, 1100 wide) and a phone size: budget, a typed price kept over a reload, Tab through the prices, each sort, Done and undo, each plan, an item pasted, no trade,
+  an analysis with no plans, the links from the Overview.
+- Not tested: the Windows window, a real phone, whether a search finds what a row asks for.
+- Not done: "Open everything" for a pro, wanted on every page once there is more than one.
+
 ## Redundant now (reviewed 29 Dec 2026, nothing removed yet)
 Found by reading the code, by opening every page (PC and phone, Simple and Details) and noting what never showed, and by reading what the live dashboard stores. The owner picks what goes.
-- **Repeated on the page (Details):** the Upgrades tab is about 26 screens long at 1536 by 900, because the same ideas come back in up to six lists: the plan's cards, What top players use, What was checked, Best buys (an idea with two searches
-  has a row for each, with the same gain), Best use of your budget, and the full list. The Overview draws the plan's cards again. Passive points table repeats Where your points go and Keystones and notables. Pinnacle boss readiness shows
-  two bosses with the same figures (true of both analyses looked at). The biggest physical hit is on the Overview about a dozen times with every section open.
+- **Repeated on the page (Details):** Upgrades is done. The Overview draws the plan's cards again. Passive points table repeats Where your points go and Keystones and notables. Pinnacle boss readiness shows two bosses with the same figures (true of both
+  analyses looked at). The biggest physical hit is on the Overview about a dozen times with every section open.
 - **Never shown, safe to take out:** `compare` and `boss_check` in `src/more.js` (about 6 KB; no place on the page has them); the Skill gems and supports panel (`#sec-skills`, `gems_body`, `gems_err` in `core.js`: the analysis writes no swaps there, so
   it is always hidden; keep `c_gems`, the Ask box reads it); `ICONKEY` in `core.js`; `welcome` in `src/refresh.js` and the "shared with you to look at only" text in `setup.js` (the live dashboard is private, and the app draws its own); the hidden `#e-salv`
   field, always 0; `foreign` and `NUM` in `craft_app.js`; `scrF`, `coll`, `NUM`, `sd0`, `needsRare` in `craft_engine.js`; the change log's code for Build entries, which `logRows` leaves out; about 11 KB of styles for classes nothing uses, mostly in `page.css`.
@@ -274,7 +295,7 @@ The fourth item of the owner's interview. It works from the next analysis on.
 - Not tested: an idea picked by its text in a whole run (no test build has one), a Claude-made plan with `unsure`, a smart refresh, the Windows window, a real phone, a new analysis of the owner's character, the live dashboard inside Claude (its published files were opened in a browser with the owner's character: 22 checks passed).
 - Not done: part of a gain being an estimate (how long a boss stays Shocked), a step close to the bar, and charms and flasks scored by rule say so in their text but are not called unsure. The full table under Details names the reason but keeps
   the rows in their places. Passives over a build with no trees read are not held to a higher gain.
-  `main.js` has 4 KB left of 256 (8 on the live dashboard), and `more.js` on the live dashboard about 2.
+  `more.js` on the live dashboard has about 3 KB left.
 
 ## Top players against Path of Building (29 Dec 2026)
 The third item of the owner's interview. It works from the next analysis on.
@@ -1108,7 +1129,7 @@ the known items and drops (fixed and current prices), and the four stress steps.
 
 ## Decisions to keep
 - **Look:** dark, with a changeable accent (Ivory unless changed), in the refined look: glass only over a picture, plain pages with hairlines, one filled button a page, Helvetica in two weights. Minimalist, little text, pictures where possible. One Simple / Details switch
-  changes every page. It has to work on a phone and a PC.
+  changes every page but Upgrades, until One view is done and it goes. It has to work on a phone and a PC.
 - **Crafting:** for profit, not for the player's own characters. Mods, base and odds decide; an estimated price never settles a
   close call. In the game, show craft or vendor, then only the next step.
 - **Advice:** passives stay apart from gear and gems. Every upgrade gives a reason and a trade-off, and every passive change says

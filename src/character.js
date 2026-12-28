@@ -48,22 +48,6 @@ dash.draw('pass_list', (box) => {
     c.append(pic(d.name, 'px-m', 'tree', 'node'), make('b', null, d.name), g, make('small', null, d.stats)); col.append(c);
   });
 });
-// every passive change of the plan, as cards
-dash.draw('tree_ups', (box) => {
-  const r = rowsOf('c_upgrades');
-  box.replaceChildren();
-  if (!r) return;
-  if (typeof passBox === 'function') {   // DPS, Balanced or EHP (more.js), then what is ticked off or skipped
-    passBox(box, { key: 'ups', show: 4, redraw: () => dash.draw('tree_ups'), card: (d, n) => upCard(d, n, { actions: (a) => { svShow(a, d); a.append(gotBtn(d)); } }) });
-    if (!hideDone()) r.filter((d) => isTreeUp(d) && (DONE_COST[d.cost] || isGot(d))).sort(byRank).forEach((d) => box.append(upCard(d, '', { off: true, actions: (a) => { if (!DONE_COST[d.cost]) a.append(gotBtn(d)); } })));
-    laterList(box, true); return;
-  }
-  const rows = r.filter((d) => !d.off && isTreeUp(d) && !(hideDone() && (d.cost === 'Done' || d.cost === 'Skip'))).sort(byRank);
-  if (!rows.length) { box.append(make('p', 'pg-note', 'No passive tree changes left to make.')); return; }
-  if (typeof focusNote === 'function' && !(typeof upGoal === 'function' && upGoal())) { const fn = focusNote(rows); if (fn) box.append(make('p', 'pg-note up-fnote', fn)); }
-  rows.forEach((d, i) => box.append(upCard(d, isGot(d) ? '' : stepNo(d) || i + 1, { off: isGot(d) || d.cost === 'Skip' || d.cost === 'Done', actions: (a) => { if (d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep') a.append(gotBtn(d)); } })));
-  laterList(box, true);
-});
 // a character's gear: read from its saved build code (as the home page's basic view does), flagged from its upgrade list
 function addedGear(box) {
   box.replaceChildren();
