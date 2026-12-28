@@ -34,6 +34,30 @@ for hx_, say_ in ((HX, 'none yet'), (HX.replace('</Spec>', '<Overrides/></Spec>'
 hx2_ = treepath.mark('<Tree activeSpec="2"><Spec classId="1" nodes="2"/><Spec classId="1" nodes="3"/></Tree>', treepath.Tree(HA), at_)[0]
 must('<Spec classId="1" nodes="2"/>' in hx2_ and 'nodes="3,10,11,9"' in hx2_, 'marks go on the tree in use when a code holds several')
 
+# ---- advice the player followed is not undone for a small gain (followed.py, 28 Dec 2026: passives swapped for EHP, then the next run sent them back to DPS)
+import followed, knobs
+def fcode(nodes, level=90, gems=('Spark', 'Rapid Casting I'), ring='Life Ring\nRuby Ring\n+80 to maximum Life\n+30% to Fire Resistance', helm='Rarity: UNIQUE\nOld Hat\nCap\n+10 to maximum Life', amulet='Allocates First Light'):
+    x = '<PathOfBuilding2><Build level="%d" className="Sorceress"/><Skills><Skill>%s</Skill></Skills><Items activeItemSet="1"><Item id="1">\nRarity: RARE\n%s\n</Item><Item id="2">\n%s\n</Item><Item id="3">\nRarity: RARE\nNeck\nGold Amulet\n+20 to Spirit\n%s\n</Item><ItemSet id="1"><Slot name="Ring 1" itemId="1"/><Slot name="Helmet" itemId="2"/><Slot name="Amulet" itemId="3"/></ItemSet></Items><Tree activeSpec="1"><Spec nodes="%s"></Spec></Tree></PathOfBuilding2>' % (
+        level, ''.join('<Gem nameSpec="%s" level="20"/>' % g for g in gems), ring, helm, amulet, ','.join(map(str, nodes)))
+    return base64.b64encode(zlib.compress(x.encode())).decode().replace('+', '-').replace('/', '_')
+fu = lambda name, slot='Passives', cost='Points', **k: dict({'rank': k.pop('rank', 1), 'upgrade': name, 'slot': slot, 'cost': cost, 'gain_dps': '-1.0%', 'gain_ehp': '+6.0%'}, **k)
+F0 = fcode([1, 2, 3, 4]); F1 = fcode([1, 2, 5, 6]); FP = {'was': {'done_at': 'x', 'upgrades': [fu('Thick Skin (2 points)', nodes={'add': [5, 6], 'drop': [3, 4]}), fu('Not Taken (1 point)', rank=2, nodes={'add': [9], 'drop': []})]}}
+FL = followed.ledger(FP, F0, F1); must([(e['n'], e['add'], e['drop']) for e in FL] == [('Thick Skin', [5, 6], [3, 4])], 'a passive swap the player made is known as followed, one he did not make is not')
+P_ = {'kind': 'passive', 'name': 'Sharp Mind'}
+must([bool(followed.undoes(FL, e, P_)) for e in ({'alloc': [3, 4], 'dealloc': [5, 6]}, {'alloc': [3, 4], 'dealloc': [2]}, {'alloc': [8], 'dealloc': [6]}, {'alloc': [8], 'dealloc': [2]}, {'alloc': [6, 8], 'dealloc': [6], 'set': 1}, {'alloc': [3, 8]}, {'alloc': [3, 7, 8, 9], 'dealloc': [2]})] == [True, True, True, False, False, False, False], 'paying for what it dropped, or with what it added, undoes it; other points, a move to a weapon set and a path over one dropped passive do not')
+must(followed.ledger({'followed': FL, 'was': {'upgrades': []}}, F1, F1) == FL and followed.ledger({'followed': FL}, F1, fcode([1, 2, 5, 6, 7])) == FL, 'it is still known two analyses later')
+must(followed.ledger({'followed': FL}, F1, F0) == [] and followed.ledger(None, '', F1) == [] and followed.ledger({}, F0, F1) == [], 'advice the player undid himself is forgotten, and a first analysis has none')
+FB = followed.ledger({'followed': FL, 'was': {'done_at': 'y', 'upgrades': [fu('Sharp Mind (2 points)', nodes={'add': [3, 4], 'drop': [2]})]}}, F1, fcode([1, 3, 4, 5, 6])); must([(e['n'], e['add'], e['drop']) for e in FB] == [('Thick Skin', [5, 6], []), ('Sharp Mind', [3, 4], [2])], 'a way back that was followed is no longer guarded against')
+G1 = fcode([1, 2, 3, 4], gems=('Spark', 'Rapid Casting II'), ring='New Ring\nRuby Ring\n+90 to maximum Mana\n+30% to Fire Resistance', helm='Rarity: UNIQUE\nNew Hat\nCap\n+50 to maximum Life', amulet='Allocates Second Wind')
+GU = [fu('Rapid Casting II in place of Rapid Casting I', 'Spark', 'Free'), fu('Ring 1 with +95 to maximum Mana', 'Ring 1', 'Gear', rank=2), fu('Cheaper: Ring 1 with +60 to maximum Mana', 'Ring 1', 'Cheap', rank=3), fu('New Hat', 'Helmet', 'Gear', rank=4), fu('Anoint your amulet with Second Wind', 'Amulet', 'Cheap', rank=5)]
+GL = followed.ledger({'was': {'done_at': 'x', 'upgrades': GU}}, F0, G1); must([next(e[k] for k in ('gem', 'words', 'item', 'notable') if k in e) for e in GL] == ['Rapid Casting II', ['to maximum mana'], 'New Hat', 'Second Wind'], 'a gem, a rare, a unique and an anoint that were followed are found, a rare once')
+pt_ = lambda a, b: {'kind': 'gear', 'slot': 'Ring 1', 'parts': [{'old': a, 'new': b}]}
+must([len(followed.undoes(GL, {}, m)) for m in ({'kind': 'gem', 'name': 'Rapid Casting I', 'old': 'Rapid Casting II'}, {'kind': 'gem', 'name': 'Other', 'old': 'Spare'}, pt_('+90 to maximum Mana', '+90 to maximum Life'), pt_('+90 to maximum Mana', '+140 to maximum Mana'), pt_('+30% to Fire Resistance', '+90 to maximum Life'),
+    {'kind': 'unique', 'slot': 'Helmet', 'name': 'Old Hat'}, {'kind': 'unique', 'slot': 'Boots', 'name': 'Shoes'}, {'kind': 'anoint', 'slot': 'Amulet', 'name': 'First Light', 'old': 'Second Wind'})] == [1, 0, 1, 0, 0, 1, 0, 1], 'only a step that takes the followed gem, line, unique or anoint out goes back on it: a better roll of the same line does not')
+wf_ = lambda p, a, b, s=('Spark', 'spark'), f='map', d='even': followed.why_free(p, a, b, s, f, d)
+must(not wf_({'focus': 'map', 'safety': 'even'}, 90, 90) and not wf_({}, 90, 90) and 'level 90 then and are 91' in wf_({}, 90, 91) and wf_({}, 90, 90, ('Spark', 'Comet')) and wf_({'focus': 'boss'}, 90, 90) and wf_({'safety': 'glass'}, 90, 90), 'advice may turn round when the character levelled, or the skill, focus or Damage or defence changed, and it says which')
+must(followed.level(F0) == 90, 'the level is read from the code')
+
 # ---- whatif.py asks several settings at once: what does something is still found, and so is a pair that interacts
 with tempfile.TemporaryDirectory() as wd_:
     w_ = lambda n, t: (open(os.path.join(wd_, n), 'w', encoding='utf-8').write(t), os.path.join(wd_, n))[1]

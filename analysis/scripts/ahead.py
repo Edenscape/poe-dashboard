@@ -170,7 +170,7 @@ def main():
     ms = last(run('Finding the main skill', ['main_skill.py', '--poe2', P, '--tree', T, '--configopts', opt, '--code-file', code, '--out', os.path.join(D, 'pick'), '--want', R.get('main_skill') or '',
                    '--last', last_skill, '--config-json', '@' + cf] + (['--prev-code-file', pc] if pc else []) + (['--buffs-off', off] if off else [])))
     group = str(ms['group'])
-    save(main_skill=ms['skill'], main_skill_pick=ms, dir=D, build=os.path.join(B, 'build.xml'), mods=M, code_file=code, prev_code_file=pc, skill_group=int(group))
+    save(main_skill=ms['skill'], last_skill=last_skill, main_skill_pick=ms, dir=D, build=os.path.join(B, 'build.xml'), mods=M, code_file=code, prev_code_file=pc, skill_group=int(group))
     full = {}
     def prep(g, src, label=None):
         c_ = cf

@@ -2,17 +2,17 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after Crafting shows only the next step, the first of the five items from the owner's interview (the full suite last ran 28 Dec 2026, before this change: 78 passed, only the known resistance check failed).
+Last updated: 28 Dec 2026, after No going back on advice already followed, the second of the five items from the owner's interview (the full suite last ran 28 Dec 2026, before the first of them: 78 passed, only the known resistance check failed).
 
 ## Released
 - Latest release: **2026.12.28.5** (28 Dec 2026: up to and including Paste a target, commit `1b102c8`; an earlier note here wrongly counted the ready-made goals in).
 - **Ready to release as 2026.12.28.6:** `local/version.json` has that version and its notes: Cheap, Good and Great,
-  the ready-made goals, must-have or nice to have, and only the next step (none of the four is in .5).
+  the ready-made goals, must-have or nice to have, only the next step, and advice you followed stands (none of the five is in .5).
   It is out once the owner publishes a release with the tag `v2026.12.28.6` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` (28 Dec 2026), and the stored analysis guide (published again 28 Dec with
-  no trade and the campaign). Its prices copy (which carries the good mods) follows `main` each morning.
+  advice you followed stands). Its prices copy (which carries the good mods) follows `main` each morning.
 - The live change log is short of 40 older entries of `local/data/changelog.json` (23 to 27 Dec, counted by id and title on 28 Dec 2026;
   an earlier note here said it had them all). Not looked into. Every entry from 28 Dec is there.
 
@@ -56,19 +56,13 @@ The review of the logic (28 Dec 2026) is done, and so is what its last item left
 One per chat, in this order. After these, nothing is next until the owner picks: the optional items here, the faults under
 In progress, or a "Not done" of a section below.
 
-From the owner's interview (28 Dec 2026): five items, the first done (Crafting shows only the next step, section below). The aim behind all five: advice he does not have to doubt. A suggestion is backed by
+From the owner's interview (28 Dec 2026): five items, the first two done (Crafting shows only the next step, No going back on advice already followed: sections below). The aim behind all five: advice he does not have to doubt. A suggestion is backed by
 top players and a measured Path of Building number, shows its reason and what it costs, and stays the same from one run to the next.
-1. **No going back on advice already followed.** An analysis must not undo what the last one suggested and the player did (the
-   case: passives swapped for EHP, then the next run sends them back to DPS). A reversal is suggested only for a big gain, and
-   is named as a reversal. Needs the analysis to know what was followed (Done marks, the previous plan) and a bar for "big".
-   Levelling is the exception (the owner, 28 Dec 2026): the right advice can change as the character levels, with more passive
-   points and other gear. The guard is for a character that has not changed; where the level has moved since the last run, a
-   change of advice is allowed and says that the new level is why.
-2. **Top players against Path of Building.** Where the two disagree on a passive, show both and flag the clash; recommend
+1. **Top players against Path of Building.** Where the two disagree on a passive, show both and flag the clash; recommend
    outright only where they agree.
-3. **Unsure suggestions are marked and kept apart.** Still shown, in their own group below the confident ones, with what makes
+2. **Unsure suggestions are marked and kept apart.** Still shown, in their own group below the confident ones, with what makes
    them unsure.
-4. **Crafting has no budget.** Mods, base and odds decide a craft; cost and sale estimates do not steer or cap it. Upgrades keep
+3. **Crafting has no budget.** Mods, base and odds decide a craft; cost and sale estimates do not steer or cap it. Upgrades keep
    the player's divine budget and best gain per divine.
 
 Optional, when the owner asks for it:
@@ -84,12 +78,30 @@ Optional, when the owner asks for it:
 
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
-Done from the interview: crafting shows only the next step.
+Done from the interview: crafting shows only the next step, no going back on advice already followed.
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
 players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights,
 what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain, the sample character.
 Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## No going back on advice already followed (28 Dec 2026)
+The second item of the owner's interview. It works from the next analysis on; the page only gained a tag.
+- **What was followed** (`analysis/scripts/followed.py`, `ledger`): an upgrade of the last analysis that the new build code has and the last one had not. Saved as `analysis.followed` (the last 60),
+  so it holds over later runs too, and dropped once the player undoes it. Passives count when all of them are there, whatever paid for them. A Done tick only settles a rare in that slot whose lines do not say which upgrade it was.
+- **What undoes it** (`undoes`): giving up a passive it added; paying again for most of what it dropped; swapping out its gem, unique, anoint, rune or the line asked for on a rare (a better roll of that line is fine,
+  and a unique over a Cheaper piece is the next step, not a way back). A path over one dropped passive with points from levels is not one.
+- **The bar:** `knobs.BACK`, 10% in the plan's own sum, alone and once stacked (`weak`, `floor` in `autoplan.py`). The figure is ours; the owner said "a big gain". Below it the change is no step and no option: one finding says how many and the best of them.
+  The bar is off, and the row says why (`why_free`), when the level is higher than at the last run (even by one, as the owner asked), or the main skill, the focus or Damage or defence changed.
+- Passives taken on earlier advice pay last (`MINE`). A resistance under its cap may still go back on advice, and says so.
+- **The page:** the tag "Goes back on earlier advice" on the card (`back` on the row, `upCard` in `pics.js`), the reason first under Why. `previous` in the request carries `followed`, `focus`, `safety` and `done` on each upgrade
+  (`local/local.js`; `live_run.py --settings` for the live dashboard).
+- Tested: 184 unit cases; whole runs on the sample Spark build: analysed, three defence passives of its plan followed, analysed again. The choosing before this change went back on them three times (once as a step), now never.
+  With nearly every passive that could pay marked as followed: one change held back, two over 10% kept as options and named; the same with a level gained: named with the level. A first analysis gives the same plan as before, to the letter.
+  The tag on a phone (393), the request built on the page with and without a tick, `live_run.py`'s request.
+- Not tested: gems, items and anoints in a whole run (unit cases only), the tag on a PC's Upgrades tab (same card), Check the weights with followed advice, a smart refresh, the owner's own character, the live dashboard itself after publishing.
+- Not done: advice followed before the last analysis is not known, as only its names were kept. Charms, flasks, jewels chosen by hand, quality and corruption are not guarded. The three plans (`plans.py`) and Try changes do not know about it.
+  `main.js` has 5 KB left of 256 (8 on the live dashboard): the next page change should move something out first.
 
 ## Crafting shows only the next step (28 Dec 2026)
 Page only: no analysis is needed. The first item of the owner's interview. Every roll changes what comes after, so nothing past the next move is shown, copied or said.

@@ -8,6 +8,7 @@ None of these is the game's. Each is a judgement, and sway.py says for every ana
            'safety': glass, even or tank). Half and double are the two whole runs have shown (references/weights.md)
   BAR      the share of a boss fight a condition has to be held for to count in the boss numbers (ahead.py: Shock, a planted
            Banner, Exposure that Shock keeps from running out)
+  BACK     what a change has to gain, in the plan's own sum, to undo advice the player followed (followed.py)
   FIND     no trade: what still counts as common enough to find by playing, as its price in divines on the trade league (a price
            is the only figure there is for how rare a thing is)
   YOUNG    below this level a character is still in the campaign; its plan looks NEAR levels ahead, not to level 100
@@ -22,6 +23,7 @@ W = {'ehp': .5, 'hit': .3, 'chaos': .1, 'stun': .1}   # shares of the defence fi
 REC = 2.0    # recovery: each 1% of your life and energy shield back a second counts as 2% more defence
 LEECH = .5   # leech only runs while you hit
 BAR = .9     # held for this share of a boss fight, a condition counts
+BACK = 10.0  # % of boss DPS, defence and the rest counted at the plan's weights. Most passive steps gain 2 to 5
 FIND = 1.0   # divines
 YOUNG, NEAR = 65, 10
 def young(level): return 0 < int(level or 0) < YOUNG

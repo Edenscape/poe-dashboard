@@ -90,6 +90,7 @@ for i, r in enumerate(P['rows'], 1):
     if r.get('fits') in ('map', 'boss', 'both'): row['fits'] = r['fits']
     if not r.get('after') and r.get('needs'): r['after'] = sorted(n for n, q in enumerate(P['rows'], 1) if q.get('key') in r['needs'] and q is not r)   # a plan written by Claude names the keys
     if r.get('after'): row['needs'] = [n for n in r['after'] if isinstance(n, int)]   # the ranks of the steps to do first
+    if r.get('back'): row['back'] = r['back']   # what earlier advice it undoes (followed.py)
     if r.get('links'): row['links'] = links(r)
     # where the points come from (ALWAYS, owner 21 Dec 2026): stack_plan.py's record of what pays for the change. The
     # dashboard draws "nodes" on the Recommended tree and shows "pay" on the row.
@@ -289,6 +290,8 @@ an = {'status': 'done', 'done_at': now, 'engine': a.engine, 'budget_used': 'none
       'config_hash': fnv(json.dumps(sorted(cfg.items()), separators=(',', ':'))), 'headline': fill(T.get('headline', '')), 'findings': [fill(s) for s in T.get('findings', [])],
       'detail': detail, 'tree_marks': json.dumps({'have': _tm.get('have') or {}, 'gone': _tm.get('gone') or [], 'attr': _tm.get('attr') or {}}) if _tm else '', 'buffs_off': sorted(a.buffs_off), 'progress': {'__delete__': True}}
 if P.get('safety') in ('glass', 'even', 'tank'): an['safety'] = P['safety']   # what defence was worth in the choosing: the player's setting (knobs.SAFE). The page says when it has moved since
+if P.get('focus') in ('map', 'boss', 'both'): an['focus'] = P['focus']
+if isinstance(P.get('followed'), list): an['followed'] = P['followed']   # advice the player took (followed.py): the next analysis does not undo it for a small gain
 if a.code_file:
     _code = open(a.code_file).read()
     an['code_hash'] = fnv(_code)
