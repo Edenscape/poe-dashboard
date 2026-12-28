@@ -619,7 +619,7 @@ window.craftMount = function (ROOT, API) {
     if (!TARGETS.length) { $('#plan-note').textContent = 'Add at least one target mod.'; noFit('There is no target to plan for.'); return; }
     if (STATE.rarity === 'rare' && ENG.allSatisfied(STATE, TARGETS)) { $('#results').innerHTML = '<p class="note">It has every mod you want.</p>' + (roomOn(STATE) ? afterHtml([STATE], true) + nextBtn : ''); $('#verdict').innerHTML = ''; noFit(roomOn(STATE) ? 'It already has every mod you picked.' : 'It already has every target mod, and no other wanted mod has room.'); return; }
     noFit(null); const my = ++runId; const btn = $('#btn-plan'); btn.disabled = true; planStart(); $('#plan-note').textContent = 'Simulating…'; setProgress(0.02); dropBuy();
-    const o = econOpts(); o.n1 = STATE.rarity === 'normal' ? 80 : 140; o.n2 = 1500; if (aiming()) { if (!o.rankBy) o.rankBy = 'fit'; if (divIn('#e-cur') == null) o.currentValueDiv = 0; if (STATE.rarity === 'normal') o.hassleDiv = Math.min(o.hassleDiv, 0.1); }   // another white base is easily had. And to a target, costs are currency alone: an estimate of what the next item costs would only blur them
+    const o = econOpts(); o.n1 = STATE.rarity === 'normal' ? 80 : 140; o.n2 = 1500; if (aiming()) aimOpts(o);
     o.onPartial = ranked => { if (my === runId) renderResults({ ranked, restartEx: Math.max(0, (o.currentValueDiv - o.salvageDiv)) * DIV(), V: o.valueDiv != null ? o.valueDiv * DIV() : null, S: o.currentValueDiv * DIV(), partial: true }, o); };
     const t0 = performance.now();
     try {
@@ -629,7 +629,7 @@ window.craftMount = function (ROOT, API) {
         // no way to a pasted target inside the budget: say what one costs, instead of only that there is none
         if (my === runId && aiming() && !res.ranked.some(r => r.A0.p > 0)) res = await ENG.planAsync(st, TARGETS, Object.assign({}, o, { capDiv: o.budgetDiv * 30, onPartial: null }), go); }
       if (planGone(my)) return; if (res.ranked[0] && res.ranked[0].targets) TARGETS = res.ranked[0].targets;
-      lastResult = res; renderResults(res, o); setProgress(1); runBuy(res, o);
+      lastResult = res; renderResults(res, o); setProgress(1); runBuy(res, o); runVers(res, o);
       $('#plan-note').textContent = `${res.evaluated} routes tried in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
       if (fromUser === true && window.matchMedia('(max-width:980px)').matches) { try { $('#verdict').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* ignore */ } }
     } catch (e) { $('#plan-note').textContent = 'Planner error: ' + e.message; console.error(e); }
@@ -1082,7 +1082,7 @@ window.craftMount = function (ROOT, API) {
   function goalPick() {
     if (!ENG) return '';
     const L = shopBases().map(x => x.s).sort((a, b) => typeWord(a).localeCompare(typeWord(b))), cur = L.includes(S.goalType) ? S.goalType : 'Rings';
-    return `<h2>Or start from a goal</h2><p class="note">No item yet? Pick what to make and the mods it should have. You get the base to buy, the most to pay for one, and how many. </p><div class="row goal-row"><select id="goal-type" aria-label="Kind of item">${L.map(s => `<option value="${s}"${s === cur ? ' selected' : ''}>${esc(typeWord(s))}</option>`).join('')}</select><select id="goal-base" aria-label="Base">${goalOpts(cur)}</select><button class="btn small" id="goal-go" type="button">Start</button></div>${aimHtml()}`;
+    return `<h2>Or start from a goal</h2><p class="note">No item yet? Pick what to make. You get a cheap, a good and a great version, and how to make each.</p><div class="row goal-row"><select id="goal-type" aria-label="Kind of item">${L.map(s => `<option value="${s}"${s === cur ? ' selected' : ''}>${esc(typeWord(s))}</option>`).join('')}</select><select id="goal-base" aria-label="Base">${goalOpts(cur)}</select><button class="btn small" id="goal-go" type="button">Start</button></div>${aimHtml()}`;
   }
   /** A white base of that kind becomes the item on the page, with the most wanted mods as a first goal to change. Nothing is planned until asked. */
   async function goalStart(slug, base, copy) {
@@ -1090,10 +1090,71 @@ window.craftMount = function (ROOT, API) {
     $('#item-text').value = 'Rarity: Normal\n' + base + '\n--------\nItem Level: ' + (copy ? copy.lvl : SHOP_ILVL) + '\n';
     S.copy = copy ? copy.memo : null; S.targets = []; S.autoTargets = false; S.goal = 'exact'; S.use = ''; TRK = null; IS_EX = false; $('#e-cur').value = ''; $('#e-value').value = '';
     await refreshAll(false); if (!STATE) return;
-    if (copy) { S.targets = copy.targets; S.targetsSlug = slug; } else if (ROOT.__crAutoFill) ROOT.__crAutoFill(); S.goal = 'exact';
+    if (copy) { S.targets = copy.targets; S.targetsSlug = slug; } else { if (ROOT.__crAutoFill) ROOT.__crAutoFill(); S.autoTargets = false; S.copy = madeMemo('good'); S.targets = verTargets('good'); } S.goal = 'exact';
     parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); renderTriage(); persist();
-    if (copy) return runPlan(false);   // the goal is known, so nothing is left to ask
-    $('#plan-note').textContent = 'Set the mods you want, then plan.';
+    if (S.targets.length) return runPlan(false);
+    $('#plan-note').textContent = 'Add the mods you want.';
+  }
+  // Cheap, Good, Great (28 Dec 2026): the goal's mods at three levels of roll, each planned in full, so a tap shows its plan at once and the figures on
+  // the button are the plan's own. S.copy.made marks a goal made here: it is planned like a pasted target (aiming), by chance and currency, never by profit.
+  // S.copy.v is the version picked, '' when the tiers were set by hand.
+  const VERSIONS = [['cheap', 'Cheap', 4], ['good', 'Good', 3], ['great', 'Great', 2]];
+  const madeMemo = v => ({ made: true, v, s: STATE.slug, b: STATE.base.n, n: STATE.base.n, left: [] });
+  const madeOn = () => goalOn() && aiming() && !!S.copy.made;
+  const verTargets = id => { const k = VERSIONS.find(x => x[0] === id)[2], fl = ENG.familyList(STATE.slug, STATE.ilvl); return S.targets.map(t => { const f = fl.find(x => x.fam === t.fam); return { fam: t.fam, maxTier: f ? Math.min(k, Math.max(...f.tiers.map(x => x.tier))) : t.maxTier }; }); };
+  const tierSig = L => L.map(t => t.fam + ':' + t.maxTier).sort().join();
+  /** The versions that differ. Where the mods have too few tiers for all three, the lower one goes. */
+  const verList = () => VERSIONS.filter(([id], i) => !VERSIONS.slice(i + 1).some(y => tierSig(verTargets(y[0])) === tierSig(verTargets(id))));
+  const verOn = () => madeOn() && TARGETS.length > 0 && verList().length > 1;   // mods with too few tiers for two versions have nothing to pick
+  const verKey = () => JSON.stringify([STATE.base.n, STATE.ilvl, S.targets.map(t => t.fam).sort(), readEx(), S.prices || {}].concat(['#e-budget', '#e-value', '#e-cur', '#e-chaos', '#e-rank', '#e-rate'].map(q => $(q).value)));
+  let VERS = null, VER_SEQ = 0, VER_T = null;   // VERS: { key, r: { id: { top, res, o } } }
+  /** What a plan to a goal goes by: another white base is easily had, and costs are currency alone. An estimate of what the next item costs would only blur them. */
+  function aimOpts(o) { if (!o.rankBy) o.rankBy = 'fit'; if (divIn('#e-cur') == null) o.currentValueDiv = 0; if (STATE.rarity === 'normal') o.hassleDiv = Math.min(o.hassleDiv, 0.1); return o; }
+  /** The cheapest finished one, finding every new item counted. */
+  function aimTop(L, o) { const all = r => (r.comb.expected == null ? Infinity : r.comb.expected + (1 / r.A0.p - 1) * o.hassleDiv * DIV()); return L.filter(r => r.A0.p > 0).sort((a, b) => all(a) - all(b))[0] || null; }
+  /** The plan on show goes on its version's button, then the others are planned while the page stays usable. */
+  async function runVers(res, o) {
+    const my = ++VER_SEQ; if (!madeOn() || !TARGETS.length) { VERS = null; return renderVers(); }
+    const key = verKey(), st = STATE, L = verList(); if (!VERS || VERS.key !== key) VERS = { key, r: {} };
+    const now = L.find(x => tierSig(verTargets(x[0])) === tierSig(S.targets)); if (now) VERS.r[now[0]] = { top: PLAN_TOP && PLAN_TOP.A0.p > 0 ? PLAN_TOP : null, res: res.V == null ? res : null, o };
+    renderVers();
+    for (const [id] of L) {
+      if (VERS.r[id]) continue;
+      const q = aimOpts(Object.assign(econOpts(), { n1: 80, n2: 1500, valueDiv: null })), T = verTargets(id).map(t => ENG.resolveTarget(st.slug, t.fam, t.maxTier)).filter(t => t.ids.size); smartOpts(q);
+      try {
+        const g = ENG.planSteps(st, T, q); let x;
+        for (;;) { const t0 = Date.now(); do x = g.next(); while (!x.done && Date.now() - t0 < 30); if (x.done) break; await new Promise(f => setTimeout(f, 0)); if (my !== VER_SEQ || st !== STATE) return; }
+        VERS.r[id] = { top: aimTop(x.value.ranked, q), res: x.value, o: q };
+      } catch (e) { console.error(e); VERS.r[id] = { top: null, res: null, o: q }; }
+      renderVers();
+    }
+  }
+  function renderVers() {
+    const v = $('#vers'); if (!v) return; const on = verOn(); v.hidden = !on; if (!on) { v.innerHTML = ''; return; }
+    const C = VERS && VERS.key === verKey() ? VERS.r : {}, sig = tierSig(S.targets), had = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.ver : '';
+    v.innerHTML = `<div class="vers" role="group" aria-label="How good it should be">${verList().map(([id, name, k]) => {
+      const c = C[id], r = c && c.top, sel = tierSig(verTargets(id)) === sig, e = r && r.comb.expected, n = r ? Math.max(1, Math.round(1 / r.A0.p)) : 0;
+      return `<button type="button" class="ver" data-ver="${id}" aria-pressed="${sel}"><span class="ver-n">${name}</span><small>T${k} or better</small>${!c ? '<b class="num">\u2026</b><small>Working it out</small>' : !r || e == null ? '<b>Over budget</b><small>Tap to plan it anyway</small>' : `<b class="num">${costTxt(e, r.noPrice)}</b>${e > (divIn('#e-budget') || 10) * DIV() ? '<small class="bad-t">over your budget</small>' : '<small>a finished one</small>'}<small><span class="num">${pctf(r.A0.p)}</span> a base \u00b7 <span class="num">${n}</span> base${n > 1 ? 's' : ''}</small>`}</button>`; }).join('')}</div>`;
+    if (had) { const b = v.querySelector(`[data-ver="${had}"]`); if (b) b.focus({ preventScroll: true }); }
+  }
+  function goalDraw() { parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); }
+  /** A sale price is for one set of mods at one version: another gets the price last typed for it, or none. */
+  function verPrice() { const b = bookOf(S.targets); $('#e-value').value = b ? divTxt(b.d) : ''; return b; }
+  function verPick(id) {
+    if (!madeOn()) return; S.copy.v = id; S.targets = verTargets(id); S.autoTargets = false; clearTimeout(VER_T);
+    const b = verPrice(); goalDraw(); const c = VERS && VERS.key === verKey() && VERS.r[id];
+    if (!c || !c.res || !c.top || b) return runPlan(false);
+    runId++; VER_SEQ++; $('#btn-plan').disabled = false; setProgress(0); $('#plan-note').textContent = ''; noFit(null); dropBuy();
+    lastResult = c.res; renderResults(c.res, c.o); runBuy(c.res, c.o); runVers(c.res, c.o);
+  }
+  /** The goal's mods were changed by hand on a white base: a version keeps its tiers, a tier set by hand is kept as it is, and it is planned again after a pause. */
+  function goalEdit(tier) {
+    if (!STATE || STATE.rarity !== 'normal' || STATE.mods.length || TRK || mineOn()) return;
+    if (!S.copy) S.copy = madeMemo(''); if (!S.copy.made) return;
+    if (!tier && S.copy.v) S.targets = verTargets(S.copy.v); else { const x = verList().find(y => tierSig(verTargets(y[0])) === tierSig(S.targets)); S.copy.v = x ? x[0] : ''; }
+    verPrice();
+    runId++; VER_SEQ++; clearTimeout(VER_T); $('#btn-plan').disabled = false; setProgress(0); goalDraw(); lastResult = null; PLAN_VERDICT = null; PLAN_TOP = null;
+    $('#verdict').innerHTML = $('#results').innerHTML = ''; dropBuy(); if (S.targets.length) { planStart(); VER_T = setTimeout(() => runPlan(false), 700); } renderTriage();
   }
   // Make one like this: the item on the page (someone else's, corrupted or not) becomes the goal, each mod at its tier or better, from a white one of its
   // base. Mods buyers do not look for are left out unless asked for (all): every extra exact mod makes the craft many times dearer.
@@ -1139,7 +1200,8 @@ window.craftMount = function (ROOT, API) {
     return goalStart(info.slug, info.base.n, { lvl: Math.max(SHOP_ILVL, ...g.pick.map(x => x.m.lvl || 0)), targets: g.targets, memo: Object.assign(g.memo, { t: text }) });
   }
   function copyNote() {
-    const c = S.copy; if (!aiming()) return ''; const on = c.on, btn = (id, t, q) => `<button class="btn small${q ? ' quiet' : ''}" id="${id}" type="button">${t}</button>`;
+    const c = S.copy; if (!aiming() || (c.made && goalOn())) return ''; const on = c.on, btn = (id, t, q) => `<button class="btn small${q ? ' quiet' : ''}" id="${id}" type="button">${t}</button>`;
+    if (c.made) return `<div class="copy-n"><p class="note"><b>On the way to your goal.</b></p>${TRK ? '' : `<div class="row">${btn('aim-go', 'Paste a target') + btn('aim-drop', 'Drop the goal', true)}</div>${aimBox()}`}</div>`;
     return `<div class="copy-n"><p class="note"><b>Making one like ${esc(c.n)}</b>, from ${on ? 'your item' : 'a white base'}.${c.left.length ? ` Left out: ${c.left.map(esc).join('; ')}.` : ''}</p>${TRK ? '' : `<div class="row">${c.more ? btn('copy-all', 'Copy every mod') : ''}${btn('aim-go', 'Another target') + (on ? btn('aim-white', 'Start from a white one') + btn('aim-drop', 'Drop the target', true) : btn('copy-back', 'Back to the item', true))}</div>${aimBox()}`}</div>`;
   }
   /** A white base and mods picked by hand: the craft starts with buying it. */
@@ -1149,22 +1211,20 @@ window.craftMount = function (ROOT, API) {
   async function runBuy(res, o) {
     const my = ++BUY_SEQ, run = runId, st = STATE; BUY = null;
     if (!goalOn() || !TARGETS.length || !res.ctx) return renderBuy();
-    // the route that lets a base cost most: the page's own pick can be one that loses least by hardly ever finishing
-    const typed = res.V != null, keep = minProfitDiv() * DIV(), sellOf = r => a => (typed ? res.V : Math.min((r.raw || 0) / 2, SHOP_CEIL * a.cost / a.p)), first = r => { const a = { p: r.A0.p, cost: r.A0.meanCost }; return a.p * (sellOf(r)(a) - keep) - a.cost; };
-    if (aiming() && !typed && PLAN_TOP && PLAN_TOP.A0.p > 0) { const a = PLAN_TOP.A0, q = a.p, n = { p: q, each: 1 / q, n90: q >= 1 ? 1 : Math.ceil(Math.log(0.1) / Math.log(1 - q)) }; BUY = Object.assign({ at: n, cost: a.meanCost, noPrice: PLAN_TOP.noPrice, base: st.base.n, ilvl: st.ilvl }, n); return renderBuy(); }   // the count for the plan on show
-    const L = res.ranked.filter(x => x.p && x.A0.p > 0), pays = L.filter(x => first(x) > 0);   // when none pays, the one that finishes an item for the least currency is the one to show
-    const r = pays.length ? pays.sort((x, y) => first(y) - first(x))[0] : L.sort((x, y) => x.A0.meanCost / x.A0.p - y.A0.meanCost / y.A0.p)[0], sell = r && sellOf(r);
+    // always the plan under Do this, so the two never give two counts (28 Dec 2026; it used to look for the route that lets a base cost most)
+    const typed = res.V != null, keep = minProfitDiv() * DIV(), r = PLAN_TOP && PLAN_TOP.p && PLAN_TOP.A0.p > 0 ? PLAN_TOP : null, sell = r && (a => (typed ? res.V : Math.min((r.raw || 0) / 2, SHOP_CEIL * a.cost / a.p)));
+    if (aiming() && !typed && r) { const a = r.A0, q = a.p, n = { p: q, each: 1 / q, n90: q >= 1 ? 1 : Math.ceil(Math.log(0.1) / Math.log(1 - q)) }; BUY = Object.assign({ at: n, cost: a.meanCost, noPrice: r.noPrice, base: st.base.n, ilvl: st.ilvl }, n); return renderBuy(); }
     if (!r) { BUY = { none: true, base: st.base.n, ilvl: st.ilvl, budget: (o.capDiv || 10) * DIV() }; return renderBuy(); }   // every try ran into the budget
     BUY = { busy: true }; renderBuy();
     try {
       const g = ENG.buySteps(st, res, r, { sell, keep, capEx: (o.capDiv || 10) * DIV(), n: 800 }); let x;
       for (;;) { const t0 = Date.now(); do x = g.next(); while (!x.done && Date.now() - t0 < 40); if (x.done) break; await new Promise(f => setTimeout(f, 0)); if (my !== BUY_SEQ || run !== runId) return; }
-      BUY = Object.assign(x.value, { typed, keep, base: st.base.n, ilvl: st.ilvl, raw: r.raw || 0, smart: !!r.p.smart, plan: r !== PLAN_TOP ? r.title || r.name : '' });
+      BUY = Object.assign(x.value, { typed, keep, base: st.base.n, ilvl: st.ilvl, raw: r.raw || 0, smart: !!r.p.smart });
     } catch (e) { console.error(e); BUY = null; }
     renderBuy();
   }
   function renderBuy() {
-    const v = $('#buy'); if (!v) return; ROOT.classList.toggle('is-goal', goalOn() || aiming());
+    renderVers(); const v = $('#buy'); if (!v) return; ROOT.classList.toggle('is-goal', goalOn() || aiming());
     if (!BUY || !goalOn()) { v.innerHTML = ''; v.hidden = true; return; }
     v.hidden = false; if (BUY.busy) { v.innerHTML = '<p class="note">Working out what a base may cost…</p>'; return; }
     const head = `<div><b>Buy: ${esc(BUY.base)}</b><span class="note">white, item level ${BUY.ilvl} or higher</span></div>`;
@@ -1174,7 +1234,7 @@ window.craftMount = function (ROOT, API) {
     const pay = !ok ? '<b class="num bad-t">Nothing</b><small>no price for the base makes this pay</small>' : b.pay < 1 ? '<b class="num">under 1 ex</b><small>each: only when it is nearly free</small>' : `<b class="num">${money(b.pay)}</b><small>each</small>`;
     const what = b.typed ? `A finished one sells for <span class="num">${money(b.sell)}</span>, the price you typed.` : `A finished one is counted at <span class="num">${money(b.sell)}</span>: ${b.sell < b.raw / 2 - 0.5 ? `no more than ${SHOP_CEIL} times its currency, since its price is an estimate` : 'half its estimated price'}. Type a real one under Real price finished to settle it.`;
     const why = aim ? `Currency is about <span class="num">${costTxt(cur, b.noPrice)}</span> a finished item. <b>If one like it is for sale for less, buy it instead.</b>` : `${what} Currency is about <span class="num">${money(cur)}</span> a finished item${b.keep > 0 ? `, and <span class="num">${money(b.keep)}</span> of profit is kept on each` : ''}.${aiming() ? ` <b>If one like it is for sale for less than ${money(cur)}, buy it instead.</b>` : ''}`;
-    const more = aim ? '' : `Worked out on ${b.plan ? `the plan “${esc(b.plan)}”, which ${ok ? 'lets a base cost most' : 'finishes one for the least'}` : 'the top plan'}, with every base that misses written off.${ok && b.smart && Math.abs(b.p - a.p) > 0.03 ? ` At that price the plan gives up on a base less often: about ${n(b.each)} for each finished item.` : ''} Know what one costs? Type it under Real price as it is, and the plan is made for that price.`;
+    const more = aim ? '' : `Worked out on the plan below, with every base that misses written off.${ok && b.smart && Math.abs(b.p - a.p) > 0.03 ? ` At that price the plan gives up on a base less often: about ${n(b.each)} for each finished item.` : ''} Know what one costs? Type it under Real price as it is, and the plan is made for that price.`;
     v.innerHTML = `<div class="buy"><div class="buy-h">${ico(b.base)}${head}${ok || aim ? `<a class="btn small" target="_blank" rel="noopener" href="${esc(shopUrl({ b: b.base, pay: aim ? 0 : b.pay }, b.ilvl))}">Find one</a>` : ''}</div><div class="buy-f">${aim ? '' : `<div><small>Pay up to</small>${pay}</div>`}<div><small>Buy</small>${many}</div></div><p class="note">${why}</p>${more ? `<p class="note buy-d">${more}</p>` : ''}</div>`;
   }
 
@@ -1640,9 +1700,9 @@ window.craftMount = function (ROOT, API) {
       vh = `<div class="verdict"><h2>${top.A0.p >= 0.6 ? 'The cheapest fair way to improve it' : 'No sure way to improve it'}</h2><div><b class="num">${pctf(top.A0.p)}</b> chance of one more good mod, for about <b class="num">${money(top.A0.meanCost)}</b>. What it sells for is left out, as you will use it.${top.A0.p >= 0.6 ? '' : ' A miss can leave it worse, so keep it as it is unless you have a spare.'}</div></div>`;
     } else if (est && aiming()) {
       // a pasted target: how to get there. The cheapest finished one, finding every new item counted; what it sells for is not asked
-      const all = r => (r.comb.expected == null ? Infinity : r.comb.expected + (1 / r.A0.p - 1) * o.hassleDiv * div), L = R0.filter(r => r.A0.p > 0).sort((a, b) => all(a) - all(b)), top = L[0] || best, c = top.comb.expected;
+      const top = aimTop(R0, o) || best, c = top.comb.expected;
       PLAN_TOP = top; EST_EV = null; EST_CALL = 'aim';
-      vh = `<div class="verdict"><h2>${c == null || top.A0.meanCost > o.budgetDiv * div || top.comb.withinBudget < 0.05 ? 'It goes past your budget' : top.A0.p >= 0.95 ? 'It nearly always lands' : top.A0.p >= FAIR_P ? 'A fair chance on this item' : 'Expect to need more than one item'}</h2><div><b class="num">${pctf(top.A0.p)}</b> on this one, for about <b class="num">${costTxt(top.A0.meanCost, top.noPrice)}</b> of currency.${c == null ? '' : top.A0.p >= 0.95 ? '' : ` A finished one takes about <b class="num">${Math.max(1, Math.round(1 / top.A0.p))}</b> item${Math.round(1 / top.A0.p) > 1 ? 's' : ''} and <b class="num">${costTxt(c, top.noPrice)}</b> of currency.`}</div></div>`;
+      vh = verOn() ? '' : `<div class="verdict"><h2>${c == null || top.A0.meanCost > o.budgetDiv * div || top.comb.withinBudget < 0.05 ? 'It goes past your budget' : top.A0.p >= 0.95 ? 'It nearly always lands' : top.A0.p >= FAIR_P ? 'A fair chance on this item' : 'Expect to need more than one item'}</h2><div><b class="num">${pctf(top.A0.p)}</b> on this one, for about <b class="num">${costTxt(top.A0.meanCost, top.noPrice)}</b> of currency.${c == null ? '' : top.A0.p >= 0.95 ? '' : ` A finished one takes about <b class="num">${Math.max(1, Math.round(1 / top.A0.p))}</b> item${Math.round(1 / top.A0.p) > 1 ? 's' : ''} and <b class="num">${costTxt(c, top.noPrice)}</b> of currency.`}</div></div>`;
     } else if (est) {
       // on estimates: a clear yes only when it still pays with every price half as high, and the plans are listed whatever the answer
       const EV = stay(slotsFirst(R0.filter(r => r.evNet != null).sort((a, b) => b.evNet - a.evNet))), smart = R0.find(r => r.p.smart), allIn = r => (r.comb.expected == null ? Infinity : r.comb.expected + (1 / r.A0.p - 1) * smart.p.smart.bother), cheapS = smart && smart.comb.expected != null && !R0.some(x => allIn(x) < allIn(smart)) ? smart : null;
@@ -1723,7 +1783,7 @@ window.craftMount = function (ROOT, API) {
       const line = (k, v) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`;
       h += `<article class="plan${i === 0 ? ' top1' : ''}">
         <h3 class="plan-t">${i === 0 ? junk ? 'If you try it anyway' : 'Do this' : i >= FIRST ? 'Route ' + (i + 1) : why(r)}</h3>
-        <div class="facts">${fact(pctf(a.p), 'success')}${fact(r.noPrice ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${1 / a.p >= (r.p.smart ? 1.5 : 10) ? fact('about ' + Math.round(1 / a.p), 'items like it') : ''}${ev != null && !mineOn() && !(est && aiming()) ? (est ? (w => fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}${c.withinBudget < 0.5 ? '<span class="pill warn">likely over budget</span>' : ''}</div>
+        <div class="facts">${fact(pctf(a.p), 'success')}${fact(r.noPrice || (aiming() && c.expected != null) ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${1 / a.p >= (r.p.smart ? 1.5 : 10) ? fact('about ' + Math.round(1 / a.p), 'items like it') : ''}${ev != null && !mineOn() && !(est && aiming()) ? (est ? (w => fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}${c.withinBudget < 0.5 ? '<span class="pill warn">likely over budget</span>' : ''}</div>
         ${i === 0 ? '<div>' : `<ol class="route" aria-label="Option ${i + 1} in short">${chips}</ol><details><summary>Steps</summary>`}
           ${movesHtml(r, first)}${i === 0 && !res.partial ? afterHtml(a.wins) : ''}
           <div class="row"><button class="btn small${i === 0 ? ' primary' : ''} trk-start" data-i="${i}" type="button">Step by step</button><button class="btn small quiet copy-plan" data-i="${i}" type="button">Copy</button></div>
@@ -2185,7 +2245,7 @@ window.craftMount = function (ROOT, API) {
     return b ? 'vendor' : b === '' ? (strict() ? 'vendor' : 'blank') : PLAN_VERDICT && PLAN_VERDICT !== 'cheap' ? 'vendor' : 'item';
   }
   function renderTriage() {
-    const v = $('#triage'); if (!v) return;
+    renderVers(); const v = $('#triage'); if (!v) return;
     if (!INFO || !INFO.slug || !STATE) { v.innerHTML = ''; renderFinish(); return; }
     const uniq = INFO.rarity === 'unique', u = uniq && UNIQ && UNIQ.find(x => String(x.name).toLowerCase() === String(INFO.name || '').toLowerCase());
     if (uniq && !UNIQ) API.data('uniq_prices').then(r => { UNIQ = Array.isArray(r) ? r : []; renderTriage(); }, () => { UNIQ = []; });
@@ -2209,8 +2269,8 @@ window.craftMount = function (ROOT, API) {
       const r = trkRoute(), c = r && trkCall(r), stop = !r || !r.first || c.cls === 'bad';
       head = `<div class="tri-head ${stop ? 'bad' : 'good'}"><h3>${c && (stop || c.cls === 'good') ? c.h : stop ? 'Stop here' : 'Keep going'}</h3>${stop ? '' : `<p>Craft, step ${TRK.log.length + 1}.</p>`}</div>`;
     } else if (call === 'aim') {
-      const n = TARGETS.length, k = n - ENG.missingTargets(STATE, TARGETS).length, ok = PLAN_VERDICT === 'aim';
-      head = `<div class="tri-head${ok ? ' good' : ' warn'}"><h3>${ok ? S.copy.on ? 'How to get there' : 'How to make it' : 'No way there inside your budget'}</h3>${ok ? k ? `<p>It has ${k} of the ${n} mods already.</p>` : '' : '<p>Raise the budget, ask for fewer or lower mods, or start from another item.</p>'}</div>`;
+      const n = TARGETS.length, k = n - ENG.missingTargets(STATE, TARGETS).length, ok = PLAN_VERDICT === 'aim' || (S.copy.made && !PLAN_VERDICT && !lastResult);
+      head = `<div class="tri-head${ok ? ' good' : ' warn'}"><h3>${ok ? S.copy.on ? 'How to get there' : 'How to make it' : 'No way there inside your budget'}</h3>${ok ? !n ? '<p>Add the mods it should have.</p>' : k ? `<p>It has ${k} of the ${n} mods already.</p>` : '' : '<p>Raise the budget, ask for fewer or lower mods, or start from another item.</p>'}</div>`;
     } else if (call === 'mine') {
       head = `<div class="tri-head"><h3>Improve it for yourself</h3></div>`;
     } else if (call === 'reroll' && RR_PAYS.over) {
@@ -2481,7 +2541,8 @@ window.craftMount = function (ROOT, API) {
   function bind() {
     $('#triage').addEventListener('click', askClick);
     $('#triage').addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (!b || (S.use || '') === b.dataset.use) return; S.use = b.dataset.use; AUTO_FILL = true; persist(); refreshAll(false); });
-    $('#verdict').insertAdjacentHTML('afterend', '<div id="buy" hidden></div>');
+    $('#verdict').insertAdjacentHTML('afterend', '<div id="buy" hidden></div>'); $('#verdict').insertAdjacentHTML('beforebegin', '<div id="vers" hidden></div>');
+    $('#vers').addEventListener('click', e => { const b = e.target.closest('[data-ver]'); if (b && b.getAttribute('aria-pressed') !== 'true') verPick(b.dataset.ver); });
     $('#p-book').insertAdjacentHTML('afterend', '<details class="tool" id="p-crafts"><summary><b>Your crafts</b><span id="crafts-n"></span></summary><div id="crafts-view"></div></details>');
     $('#crafts-view').addEventListener('click', craftClick);
     $('#item-view').addEventListener('change', e => { if (e.target.id === 'goal-type') { S.goalType = e.target.value; $('#goal-base').innerHTML = goalOpts(e.target.value); } });
@@ -2652,7 +2713,7 @@ window.craftMount = function (ROOT, API) {
       if (!pick) { $('#plan-note').textContent = 'Nothing else worth having fits on this item.'; return; }
       S.targets.push({ fam: pick.f.fam, maxTier: pick.tier }); parseCurrent(); renderTargets(); renderExplore(); renderComps(); persist();
       const tt = pick.f.tiers.find(t => t.tier === pick.tier) || pick.f.tiers[0];
-      $('#plan-note').textContent = 'Added ' + tt.txt + ', tier ' + pick.tier + ' or better (' + pick.why + '). Change it in the list if you want another.';
+      $('#plan-note').textContent = 'Added ' + tt.txt + ', tier ' + pick.tier + ' or better (' + pick.why + '). Change it in the list if you want another.'; goalEdit();
     };
     /** The next target worth adding: the most wanted mod on this kind of item (DEMAND) that the item still has room for; failing
         that, the most useful of the rest, never junk because it is common. strict: only wanted mods. */
@@ -2681,18 +2742,18 @@ window.craftMount = function (ROOT, API) {
       return use ? { f: use.f, tier: tierFor(use.f), why: 'nothing buyers pay much for is left, so the most useful of the rest' } : null;
     }
     $('#btn-keep').onclick = () => { if (!STATE) return; S.autoTargets = false; S.goal = 'exact'; S.targets = STATE.mods.filter(x => x.m && !x.de).map(x => ({ fam: x.m.fam, maxTier: x.m.tier })); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); };
-    $('#btn-clear').onclick = () => { S.targets = []; parseCurrent(); renderItem(); renderTargets(); renderExplore(); persist(); };
+    $('#btn-clear').onclick = () => { S.targets = []; parseCurrent(); renderItem(); renderTargets(); renderExplore(); persist(); goalEdit(); };
     $('#targets').addEventListener('change', e => {
       const i = +e.target.dataset.i; S.autoTargets = false; S.goal = 'exact';
       if (e.target.classList.contains('tsel-f')) { const f = ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === e.target.value); S.targets[i] = { fam: e.target.value, maxTier: Math.min(2, Math.max(...f.tiers.map(t => t.tier))) }; }
       if (e.target.classList.contains('tsel-t')) S.targets[i].maxTier = +e.target.value;
-      parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist();
+      parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); goalEdit(e.target.classList.contains('tsel-t'));
     });
     $('#targets').addEventListener('click', e => { if (e.target.id === 'btn-anygoal') { S.goal = 'any'; S.copy = null; persist(); refreshAll(false); return; } });
-    $('#targets').addEventListener('click', e => { const b = e.target.closest('.tdel'); if (!b) return; S.autoTargets = false; S.goal = 'exact'; S.targets.splice(+b.dataset.i, 1); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); });
+    $('#targets').addEventListener('click', e => { const b = e.target.closest('.tdel'); if (!b) return; S.autoTargets = false; S.goal = 'exact'; S.targets.splice(+b.dataset.i, 1); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); goalEdit(); });
     $('#comps-view').addEventListener('click', e => {
       const u = e.target.closest('[data-use]'); if (u) { const card = u.closest('.stat'); const txt = card.querySelector('.v').textContent.trim(); if (parseAmt(txt) != null) { $(u.dataset.use === 'value' ? '#e-value' : '#e-cur').value = txt.replace(/\s+(div|c|ex)$/, '$1'); persist(); $('#plan-note').textContent = 'Money updated from comps. Press Plan crafts again.'; } return; }
-      const a = e.target.closest('[data-addfam]'); if (a && STATE) { if (!S.targets.some(t => t.fam === a.dataset.addfam)) S.targets.push({ fam: a.dataset.addfam, maxTier: +a.dataset.tier }); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); }
+      const a = e.target.closest('[data-addfam]'); if (a && STATE) { if (!S.targets.some(t => t.fam === a.dataset.addfam)) S.targets.push({ fam: a.dataset.addfam, maxTier: +a.dataset.tier }); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); goalEdit(); }
     });
     $('#ex-controls').addEventListener('change', e => {
       if (e.target.id === 'ex-op') exploreSel = { op: e.target.value, omens: [] };

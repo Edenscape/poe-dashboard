@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after Paste a target (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after Cheap, Good and Great (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest release: **2026.12.28.4** (28 Dec 2026, tag on `37864b1`: up to and including Make one like this).
-- **Ready to release as 2026.12.28.5:** `local/version.json` has that version and its notes (Paste a target and missing prices, section below).
+- **Ready to release as 2026.12.28.5:** `local/version.json` has that version and its notes (Paste a target, missing prices, and Cheap, Good and Great: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.5` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -56,6 +56,10 @@ Nothing is next until the owner picks: the optional items here, the faults under
 One per chat.
 
 Optional, when the owner asks for it:
+- **Better goals, the other half** (28 Dec 2026, offered to the owner, who picked the versions and the single plan first):
+  - Ready-made goals: a kind such as life and resistances, attack or caster, with mods that belong together, from what top players wear. Today the
+    first two mods are the two most wanted, so an amulet starts with Spirit and Melee Skills whatever the build.
+  - Must-have or nice-to-have for each mod, so a missing extra is not a miss. The larger change: the planner knows exact targets only.
 - **A better name for the app** (28 Dec 2026). "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor.
   Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. Nothing is renamed yet: the owner picks first.
   A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.
@@ -71,6 +75,23 @@ players, the mapping score's longer scales, currency per hour read again every n
 what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain, the sample character.
 Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Cheap, Good and Great, and one plan (28 Dec 2026)
+Page only: no analysis is needed. Before it, all 8 kinds tried started on a goal said to lose money, and the Buy card counted bases for another plan than Do this.
+- **Three versions** (`VERSIONS`, `runVers`, `renderVers`, `verPick`, `#vers` in `src/craft_app.js`): the goal's mods at T4, T3 and T2 or better (a mod with fewer tiers
+  stops at its last). The one picked is planned as before, then the others in the background with the same settings; a tap shows a finished plan at once.
+  Good is picked at the start. Versions that come out the same are dropped, and with one left there are no buttons (quivers).
+- **A goal is planned like a pasted target**: `S.copy.made` makes `aiming()` true, so the headline is How to make it, by chance and currency; a typed Real price finished brings
+  profit back. A price goes with one set of mods at one version (`verPrice`). It holds until the item is finished or Drop the goal.
+- **Changing a mod plans again by itself** (`goalEdit`): the version keeps its tiers, a tier set by hand picks none. Mods picked by hand on a pasted white base do the same.
+- **The Buy card is always for the plan under Do this**, also with a typed price and for Craft this. It no longer looks for the route that lets a base cost most.
+- Tested on the page: 13 kinds on a PC (1536 and 1920 wide), Simple on a phone size (393): each version against its plan and Buy count, add, remove, a tier by hand, quick taps,
+  a typed price, a reload, a tiny budget, no mods, one mod, Any good mod, a white base pasted, a copied item, a magic and a rare one coming back, Step by step started
+  and stopped; the verify skill's files and crafting checks (the one known resistance fail), the unit checks, the known drops, items and goals.
+- Not tested: the Windows window, a real phone, a jewel, five or six mods, the box over the game, the live dashboard itself after publishing.
+- Not done: Great can cost no more than Good (a wand), when a sure essence gives the higher tier; nothing points that out. What the bases cost is not in the figure. Three
+  mods take about 10 seconds for all three.
+- `craft_app.js` is 257 KB as stored, of 262 (thousand bytes): **move something out before the next addition.**
 
 ## Paste a target, and missing prices (28 Dec 2026)
 Page only: no analysis is needed.
@@ -88,7 +109,6 @@ Page only: no analysis is needed.
   checks; the verify skill's files and crafting checks (67 passed, the one known resistance fail).
 - Not tested: a real copy from the game or the trade site, the Windows window, a jewel, a desecrated mod in a target, the live dashboard itself after publishing.
 - Not done: something without a price counts as free, so a rare one can lead a plan it would be too dear for. A target on another base of the same kind takes the mods only.
-- `craft_app.js` is 253 KB as stored, of 262 (thousand bytes).
 
 ## Make one like this: copy an item (28 Dec 2026)
 Page only: no analysis is needed. An item pasted on the crafting page (magic or rare, corrupted or not) has the button Make one like this under its mods.
@@ -137,7 +157,7 @@ The third and fourth of the four steps towards an advisor top crafters would use
 The second of the four steps towards an advisor top crafters would use. Page only: no analysis is needed.
 - **The picker** (`goalPick`, `goalStart` in `src/craft_app.js`): under the paste box, a kind of item and a base (tier 1 first, then tier 2; the kinds are
   those of Bases to buy). Start puts a white one at item level 82 in Your item, sets exact targets from the most wanted mods, and plans
-  nothing until asked. The kind is remembered (`S.goalType`).
+  the three versions (section above). The kind is remembered (`S.goalType`).
 - **The card** (`runBuy`, `renderBuy`, `#buy` under the verdict): for any white base with picked mods (`goalOn`: also a pasted one and Craft this). It
   names the base, the most one may cost, and how many for each finished item (the mean, and the count that finishes one nine times in ten),
   with a search for white ones at that item level up to that price (`shopUrl`).
@@ -146,8 +166,6 @@ The second of the four steps towards an advisor top crafters would use. Page onl
   `SHOP_CEIL` (1.5) times the currency a finished one takes, as Bases to buy has it, so on estimates the answer is mostly "Nothing" until a
   price is typed: on purpose (an estimate never settles a close call). The adaptive plan is solved again at the price found, up to three
   rounds (`smart.again`, kept by `planSteps`), since it gives up on a base sooner the cheaper the next one is; a set route is the same at any price.
-- The route is the one that lets a base cost most, not always the page's top plan (that one can lose least by never finishing); when
-  none pays, the one that finishes for the least currency. Details names it when it is not the top plan. No try inside the budget: the card says so.
 - In Simple the mods and the Plan button stay while a goal is open (`.is-goal` on `.cr`, rules in `craft.css`).
 - `local/tools/known/test_smart.js` has a known answer for it (the price is one its plan breaks even at, never under the first round's).
 - Tested: that; the unit checks; the known drops (23 of 23); the verify skill's files and crafting checks (62 passed, the one known resistance

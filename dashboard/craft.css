@@ -293,6 +293,13 @@
 .cr .buy-f b{font-size:var(--fs-h2, 26px);line-height:1.15;font-variant-numeric:tabular-nums}
 .cr .buy p{margin:6px 0 0}
 .sv-on .cr .buy-d{display:none}
+/* Cheap, Good, Great: three versions of a goal, the picked one outlined */
+.cr .vers{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:10px;margin:14px 0 18px}
+.cr .ver{display:grid;gap:2px;align-content:start;text-align:left;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:none;color:inherit;font:inherit;cursor:pointer;min-width:0}
+.cr .ver:hover{border-color:var(--muted)}.cr .ver[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cr .ver-n{font-size:var(--fs-16, 16px);font-weight:600}.cr .ver small{font-size:var(--fs-13, 13px);color:var(--muted)}.cr .ver small.bad-t{color:var(--bad)}
+.cr .ver b{font-size:var(--fs-h3, 20px);line-height:1.2;margin-top:8px;font-variant-numeric:tabular-nums}
+@media (max-width:640px){.cr .vers{gap:8px}.cr .ver{padding:12px 10px}}
 /* in Simple the goal's mods and the Plan button stay, or a goal could not be set */
 .sv-on .cr.is-goal #p-targets{display:block!important}.sv-on .cr.is-goal #p-econ>.plan-row:not(#_){display:flex!important}
 .cr .shop-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
