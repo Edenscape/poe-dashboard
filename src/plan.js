@@ -86,45 +86,12 @@ function laterList(box, tree) {
   L.forEach((d) => { const r = make('div', 'up-lrow'), g = make('span', 'gts'); if (d.gain_map) g.append(gainTag(d.gain_map, 'DPS')); if (d.gain_ehp) g.append(gainTag(d.gain_ehp, 'EHP')); r.append(make('span', null, d.upgrade), g); f.append(r); });
   box.append(f);
 }
-dash.draw('do_next', (box) => {
-  box.replaceChildren();
-  if (dash.data('c_upgrades').status === 'error') { box.append(make('span', 'pg-err', 'The upgrade list did not load.')); return; }
-  const tk = box.dataset.kind === 'tree';
-  const rows = openUpgrades(tk);
-  if (!rows) { box.append(make('span', 'pg-note', 'Loading\u2026')); return; }
-  if (tk && typeof passBox === 'function') {
-    passBox(box, { key: 'next', show: 3, redraw: () => dash.draw('do_next'), card: (d, n) => upCard(d, n, { actions: (a) => { svShow(a, d); const b = make('button', 'nj-donebtn'); b.type = 'button'; b.title = 'Tick this off your list'; b.append(sy('ring0'), 'Done'); b.addEventListener('click', () => { b.disabled = true; setDone(d, true); }); a.append(b); } }) });
-    laterList(box, tk); doneList(box, tk); return;
-  }
-  if (typeof upRanked === 'function' && upRanked(box, tk, { key: 'nexts' + tk, show: 5, redraw: () => dash.draw('do_next'), brief: true })) { doneList(box, tk); return; } // sorted by what each one gains (more.js)
-  if (!rows.length) { box.append(make('p', 'pg-note', tk ? 'No passive tree changes left to make.' : 'Everything on your gear and gem list is done or skipped.')); if (typeof unsureBox === 'function') unsureBox(box, tk, { key: 'next', redraw: () => dash.draw('do_next') }); return; }
-  const [few, mb] = upMore('next' + tk, rows, 5, () => dash.draw('do_next')), fn = focusNote(rows); if (fn) box.append(make('p', 'pg-note up-fnote', fn));
-  few.forEach((d, i) => {
-    box.append(upCard(d, stepNo(d) || i + 1, { actions: (a) => {
-      const done = make('button', 'nj-donebtn'); done.type = 'button'; done.title = 'Tick this off your list'; done.append(sy('ring0'), 'Done');
-      done.addEventListener('click', () => { done.disabled = true; setDone(d, true); });
-      a.append(done);
-    } }));
-  });
-  if (mb) box.append(mb);
-  if (typeof unsureBox === 'function') unsureBox(box, tk, { key: 'next', redraw: () => dash.draw('do_next') });
-  laterList(box, tk); doneList(box, tk);
-});
-document.querySelectorAll('#go-upgrades').forEach((b) => b.addEventListener('click', () => selectTab('upgrades')));
-
 dash.draw('badge_upgrades', (el) => {
   const r = rowsOf('c_upgrades');
   const n = r ? r.filter((d) => d.do_now && !DONE_COST[d.cost] && !isTreeUp(d)).length : 0;
   el.textContent = String(n); el.hidden = n === 0;
   el.title = n + (n === 1 ? ' upgrade to do now' : ' upgrades to do now');
 });
-dash.draw('badge_health', (el) => {
-  const r = rowsOf('c_checks');
-  const n = r ? r.filter((d) => d.status === 'warn').length : 0;
-  el.textContent = String(n); el.hidden = n === 0;
-  el.title = n + (n === 1 ? ' check to look at' : ' checks to look at');
-});
-
 // ---------- passive points
 function pointParts() {
   const r = rowsOf('c_tree');
@@ -264,7 +231,7 @@ document.querySelectorAll('#log-add').forEach((f) => f.addEventListener('submit'
 }));
 
 
-/* ===================== At a glance (Overview): headline, what needs attention, key findings ===================== */
+/* ===================== What the analysis noted (Overview, under Checks) ===================== */
 dash.calc('c_findings', {
   inputs: ['uploads', 'maindoc'],
   title: 'Key findings',
@@ -277,75 +244,18 @@ dash.calc('c_findings', {
     return out;
   }
 });
-dash.calc('c_bosses', {
-  inputs: ['uploads', 'maindoc'],
-  title: 'Pinnacle boss check',
-  description: 'poe2brain\u2019s boss check for the character on screen: the hit to survive and the biggest one survived.',
-  fn: (uploads, maindoc) => {
-    const { a } = whatifOf(uploads, maindoc);
-    const x = a.extra || (a.detail && a.detail.extra) || {};
-    return (x.bosses || []).map((b) => ({ boss: b.boss, meets: !!b.meets, slam_type: b.slam_type || '', slam_target: b.slam_target, survived: b.max_hits ? b.max_hits[b.slam_type || 'physical'] : null, fix: b.fix || '' }));
-  }
-});
-const pctEnc = (v) => String(v).replace(/%/g, '%25').replace(/&/g, '%26').replace(/=/g, '%3D');
 // liveHeadline() is in dashboard/live.js (part 11): main.js is at the 256 KB a stored file may hold.
-dash.draw('glance_head', (el) => {
-  const r = rowsOf('c_findings');
-  const h = r && r.find((x) => x.kind === 'headline');
-  // the big numbers above already say it when there are live figures
-  const live = h && typeof liveHeadline === 'function' ? liveHeadline() : ''; el.classList.toggle('nj-off', !!live);
-  el.textContent = live ? '' : (h ? h.text : (r ? 'Not analysed yet. Press Analyse to get damage, defence and upgrade advice.' : '\u2014'));
-  if (h && !live) el.setAttribute('data-row', String(r.indexOf(h))); else el.removeAttribute('data-row');
-});
 dash.draw('glance_find', (el) => {
-  const r = rowsOf('c_findings') || [];
+  const r = rowsOf('c_findings') || [], said = new Set((rowsOf('c_risks') || []).map((d) => d.summary));   // a risk above says it already
   el.replaceChildren();
-  const live = typeof liveHeadline === 'function' ? liveHeadline() : '', M = typeof metaRow === 'function' ? metaRow() : null;
   r.forEach((x, i) => {
-    if (x.kind !== 'finding' && !(x.kind === 'headline' && live)) return;
-    const li = make('li', null, x.kind === 'headline' ? 'From the analysis' + (M && M.analysed_at ? ' ' + ageText(M.analysed_at) : '') + ': ' + x.text : x.text);
+    if (x.kind !== 'finding' || said.has(x.text)) return;
+    const li = make('li', null, x.text);
     li.setAttribute('data-source', 'c_findings'); li.setAttribute('data-field', 'text'); li.setAttribute('data-row', String(i));
     el.append(li);
   });
-  const d = el.closest('details');
-  if (d) d.hidden = !el.children.length;
 });
 const ATT_SHORT = { 'Largest physical hit survived': 'Biggest physical hit', 'Net life regeneration per second': 'Net life regen', 'Unselected quest rewards': 'Quest rewards unpicked', 'Strength (weapon set 1)': 'Strength', 'Intelligence (weapon set 3)': 'Intelligence' };
-dash.draw('glance_att', (el) => {
-  const ck = rowsOf('c_checks') || [], bs = rowsOf('c_bosses') || [];
-  el.replaceChildren();
-  const chip = (cls, label, valNode, tip, tab, step) => {
-    const b = make('button', 'nj-chip ' + cls); b.type = 'button';
-    const ic = statSym(label); if (ic) b.append(ic);
-    b.prepend(make('b', 'nj-chip-s', CHK_SYM[cls === 'nj-chip-bad' ? 'bad' : 'warn'][1]));   // how bad, in the word the Health tiles use: not by colour alone
-    b.append(make('span', 'nj-chip-l', label));
-    if (valNode) b.append(valNode);
-    if (tip) b.title = tip;
-    b.addEventListener('click', () => (step ? goStep(step) : selectTab(tab || 'health')));
-    el.append(b);
-  };
-  ck.filter((c) => c.status === 'warn' || c.status === 'bad').sort((a, b) => (b.status === 'bad') - (a.status === 'bad')).forEach((c) => {
-    const v = c.value == null ? null : make('span', 'nj-chip-v');
-    if (!v) { chip(c.status === 'bad' ? 'nj-chip-bad' : 'nj-chip-warn', ATT_SHORT[c.check] || c.check, null, c.note || '', /quest/i.test(c.check) ? 'config' : 'health'); return; }
-    const n = make('b', null, (typeof c.value === 'number' ? fmtInt(c.value) : String(c.value ?? '\u2014')) + (c.unit || ''));
-    n.setAttribute('data-source', 'c_checks'); n.setAttribute('data-field', 'value'); n.setAttribute('data-where', 'check=' + pctEnc(c.check));
-    v.append(n);
-    // a capped resistance shows how far over its cap it is; older analyses only say it in the note
-    const ocm = c.over_cap != null ? null : /(\d+(?:\.\d+)?) over the cap/i.exec(String(c.note || ''));
-    const oc = c.over_cap != null ? Number(c.over_cap) : (ocm ? Number(ocm[1]) : null);
-    if (oc != null && isFinite(oc) && oc > 0) {
-      const o = make('b', null, '+' + fmtInt(oc) + (c.unit || ''));
-      if (c.over_cap != null) { o.setAttribute('data-source', 'c_checks'); o.setAttribute('data-field', 'over_cap'); o.setAttribute('data-where', 'check=' + pctEnc(c.check)); }
-      v.append(' \u00b7 ', o, ' over cap');
-    } else if (c.target != null && c.target !== '' && c.target !== 0) v.append(' / ' + fmtInt(c.target) + (c.unit || ''));
-    const fx = weakFix(c); if (fx) v.append(' \u00b7 step ' + fx.no);
-    chip(c.status === 'bad' ? 'nj-chip-bad' : 'nj-chip-warn', ATT_SHORT[c.check] || c.check, v, (c.note || '') + (fx ? ' Step ' + fx.no + ' helps: ' + fx.d.upgrade + '.' : ''), /quest/i.test(c.check) ? 'config' : 'health', fx && fx.d);
-  });
-  if (!el.children.length && ck.length) el.append(make('span', 'nj-chip nj-chip-ok', 'Every health check passes'));
-});
-
-
-
 /* ===================== Progress over time and the build summary ===================== */
 // Each analysis appends {at, sus_dps, ehp, life, phys} to the character's history (see the analysis guide), so the
 // page can show how boss DPS and EHP moved. Until there are two points it says so.
@@ -404,8 +314,6 @@ dash.draw('progress', (box) => {
 });
 
 // a plain-text summary to paste in Discord or a forum post
-let copyMsg = '';
-dash.draw('copy_msg', (el) => { el.textContent = copyMsg; });
 function buildSummary() {
   const doc = charDoc() || {}, a = asObj(doc.analysis) || {}, D = a.detail || {}, k = D.kpis || {};
   const run = (rowsOf('c_run') || [])[0] || {};
@@ -425,8 +333,3 @@ function buildSummary() {
   if (a.done_at) lines.push('Analysed ' + new Date(a.done_at).toLocaleDateString() + ' with poe2brain and Path of Building');
   return lines.join('\n');
 }
-document.querySelectorAll('#copy-summary').forEach((b) => b.addEventListener('click', async () => {
-  const t = buildSummary();
-  try { await navigator.clipboard.writeText(t); copyMsg = 'Copied. Paste it anywhere.'; } catch (e) { copyMsg = 'Copy was blocked by the browser.'; }
-  dash.draw('copy_msg'); setTimeout(() => { copyMsg = ''; dash.draw('copy_msg'); }, 3000);
-}));

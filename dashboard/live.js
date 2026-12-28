@@ -201,7 +201,21 @@ function lvDist(G, L, id) {
 }
 
 /* ---------- 3. what is real and what is only being tried ---------- */
-function lvData(uploads, maindoc) { const C = whatifOf(uploads || rowsOf('uploads') || [], maindoc || rowsOf('maindoc') || []); const L = C.a && C.a.detail && C.a.detail.live; return L && L.v === 1 ? L : null; }
+// A save that merges leaves what an older analysis said about the same row number: a gear row with that one's passives, a passive with a slot. A row says itself
+// what it is, so what does not belong to it is dropped here (29 Dec 2026)
+const LV_OK = new WeakMap();
+function lvOwn(L, rows) {
+  if (LV_OK.has(L)) return LV_OK.get(L);
+  const by = new Map((rows || []).map((d) => [String(d.rank), d])), ups = {}; let odd = 0;
+  Object.keys(L.ups || {}).forEach((k) => {
+    const u = L.ups[k], d = by.get(k), N = d && d.nodes; if (!d || !u) return; const o = Object.assign({}, u);
+    if (u.add && !(N && (N.add || []).length) && d.cost !== 'Points') { delete o.add; delete o.drop; odd++; }
+    if (u.slot && d.cost === 'Points') { delete o.slot; odd++; }
+    ups[k] = o;
+  });
+  const r = odd ? Object.assign({}, L, { ups }) : L; LV_OK.set(L, r); LV_OK.set(r, r); return r;
+}
+function lvData(uploads, maindoc) { const C = whatifOf(uploads || rowsOf('uploads') || [], maindoc || rowsOf('maindoc') || []); const L = C.a && C.a.detail && C.a.detail.live; return L && L.v === 1 ? lvOwn(L, C.a.detail.upgrades) : null; }
 function lvReal(L) {
   const S = lvEmpty(); if (!L) return S;
   ((rowsOf('c_upgrades')) || []).slice().sort((a, b) => a.rank - b.rank).forEach((d) => { if (L.ups[d.rank] && (isDone(d) || (typeof isGot === 'function' && isGot(d)))) lvUp(L, S, String(d.rank), true); });
@@ -311,6 +325,9 @@ function bkRows(L) {
   if (C.crit && C.crit.need === 0) rows.push({ kind: 'done', title: 'Critical hit chance is at 100%', sub: 'More chance adds nothing: look for Critical Damage Bonus.', r: [0, 0], sort: -1 });
   return rows.sort((a, b) => b.sort - a.sort);
 }
+// for the name of the closed section (guide.js): the one that is worth most, or null when nothing was measured
+window.breakTop = () => { const L = lvData(), r = L && bkRows(L)[0]; return !L ? null : r && r.kind !== 'done' ? r.title.replace(/ is \d+%: the cap is \d+%$/, ' to its cap') + ', ' + lvGain(r.r) : ''; };
+try { window.ovShow(); } catch (e) { /* guide.js is not there */ }
 dash.draw('breaks', (el) => {
   el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
   const rows = bkRows(L);
@@ -476,7 +493,8 @@ dash.calc('c_live', {
     let t = top.dps_map / l0.dps_map;
     if (L && real.ups.size) { // the measured plan, moved only by what you ticked that is not one of its steps (a cheaper version, say)
       const rows = lvRows(), S0 = lvClone(real); Array.from(S0.ups).forEach((r) => lvUp(L, S0, r, false));
-      const rest = (S) => { const P = lvClone(S); (ups || []).slice().sort((a, b) => a.rank - b.rank).forEach((d) => { if ((d.cost === 'Points' || d.cost === 'Gear') && L.ups[d.rank] && !Array.from(S.ups).some((r) => L.ups[r].slot && L.ups[r].slot === L.ups[d.rank].slot)) lvUp(L, P, String(d.rank), true); }); return lvEval(L, P, rows).r[0]; };
+      const steps = new Set(ladder.map((r) => r.rank).filter((r) => r != null).map(Number));   // the plan followed; an analysis without step numbers takes every gear and passive idea
+      const rest = (S) => { const P = lvClone(S); (ups || []).slice().sort((a, b) => a.rank - b.rank).forEach((d) => { if ((steps.size ? steps.has(Number(d.rank)) : d.cost === 'Points' || d.cost === 'Gear') && L.ups[d.rank] && !Array.from(S.ups).some((r) => L.ups[r].slot && L.ups[r].slot === L.ups[d.rank].slot)) lvUp(L, P, String(d.rank), true); }); return lvEval(L, P, rows).r[0]; };
       t = Math.max(1, t * rest(real) / rest(S0) * lvEval(L, S0, rows).r[0] / x[0]);
     }
     const mk = L ? lvMarks(L, lvRows()) : [1, 1, 1]; [0, 1].forEach((i) => { x[i] *= mk[i]; });
@@ -485,12 +503,6 @@ dash.calc('c_live', {
     return [{ dps: now, boss: n(l0.dps_boss, bd), sheet: n(R.sheet_dps, f('sheet') * x[0]), top: plan, top_vs: Math.round((t - 1) * 1000) / 10, ehp: n(R.ehp, f('boss_ehp') * x[1]),
       was_dps: Math.round(l0.dps_map), was_top: Math.round(top.dps_map), was_ehp: R.ehp == null ? null : Math.round(R.ehp), was_sheet: R.sheet_dps == null ? null : Math.round(R.sheet_dps), mode: s.mode === 'estimate' || mk[0] !== 1 || mk[1] !== 1 || (real && real.ups.size > 1) ? 'estimate' : s.mode, ticked: real ? real.ups.size : 0 }];
   }
-});
-// under a headline card: what the analysis had, only while your config moves it
-dash.draw('live_was', (el) => {
-  const L = (rowsOf('c_live') || [])[0], k = el.dataset.k;
-  if (!L || L[k] == null || L['was_' + k] == null || L[k] === L['was_' + k]) { el.textContent = ''; return; }
-  el.textContent = (L.mode === 'estimate' ? '\u2248 ' : '') + signPct(pctChange(L[k], L['was_' + k])) + ' since the analysis, was ' + fmtInt(L['was_' + k]);
 });
 dash.draw('cfg_live', (el) => {
   const M = metaRow(); el.replaceChildren();
@@ -569,9 +581,9 @@ dash.draw('rotation', (el) => {
   el.append(box);
 });
 // Mapping score (detail.mapping, from mapping.py): one number out of 100 for a tier 15 map and the four parts it is made of.
-// window.mapPanel so Simple (more.js, a scope of its own on the live dashboard) can draw the short form; it says whether there was anything to draw.
+// mapPanel says whether there was anything to draw.
 const MAP_SYM = { kill: 'swords', reach: 'burst', speed: 'boots', safe: 'shield' };
-window.mapPanel = (el, short) => {
+const mapPanel = (el) => {
   const M = aqD().mapping;
   if (!M || !Array.isArray(M.parts) || !M.parts.length) return false;
   if (typeof M.score === 'number') {
@@ -583,12 +595,11 @@ window.mapPanel = (el, short) => {
   M.parts.forEach((p) => {
     const d = make('div', 'rot-u mp-row'), t = make('span', 'try-t'), b = make('span', 'rot-bar'), f = make('i');
     t.append(sy(MAP_SYM[p.key] || 'map'), p.label, make('span', 'mp-v', p.value));
-    if (!short) t.append(make('small', null, p.how));
+    t.append(make('small', null, p.how));
     b.setAttribute('role', 'img'); b.setAttribute('aria-label', p.label + ' ' + p.score + ' of 100'); f.style.width = Math.max(2, Math.min(100, p.score)) + '%'; b.append(f);
     d.append(t, b, make('span', 'try-g', (p.basis === 'estimate' ? '\u2248 ' : '') + p.score)); el.append(d);
   });
   (M.watch || []).forEach((t) => { const p = make('p', 'pg-note rot-always'); p.append(sy('warn'), t + ' The score does not count this.'); el.append(p); });
-  if (short) return true;
   if (!(M.v >= 2)) el.append(make('p', 'pg-note', 'Scored on the old scale, where killing and speed reached full marks early. The next analysis uses the new one, so expect a lower number.'));
   if ((M.kills || []).length) el.append(make('p', 'pg-note', 'Counted in reach, on a kill: ' + M.kills.map((k) => k.name + ' (' + k.how + ')').join('; ') + '.'));
   if ((M.also || []).length) el.append(make('p', 'pg-note', 'Not counted: ' + M.also.join(', ') + (M.also.some((t) => t.indexOf('(needs') > 0) ? '.' : (M.also.length > 1 ? ' also clear' : ' also clears') + ' for you on a kill.')));
@@ -597,17 +608,17 @@ window.mapPanel = (el, short) => {
 };
 dash.draw('mapping', (el) => {
   el.replaceChildren();
-  if (!window.mapPanel(el, false)) el.append(make('p', 'pg-note', aqD().young ? 'This is about maps. It shows once you are level 65 and analyse again.' : 'Your mapping score shows after the next analysis.'));
+  if (!mapPanel(el)) el.append(make('p', 'pg-note', aqD().young ? 'This is about maps. It shows once you are level 65 and analyse again.' : 'Your mapping score shows after the next analysis.'));
 });
 // Waystones to skip (detail.waystones, from waystone.py): the modifiers that are dangerous for this build, and a search for the game's
 // stash that lights them up. A tick adds or drops a modifier; the search is built again from each row's piece of wording (tok).
-// window.wayPanel so Simple can draw the short form; it says whether there was anything to draw. Ticks last until the page closes.
+// wayPanel says whether there was anything to draw. Ticks last until the page closes.
 const WAY_ON = {};
-window.wayPanel = (el, short) => {
+const wayPanel = (el) => {
   const D = aqD(), W = D.waystones;
   if (!W || !Array.isArray(W.avoid)) return false;
   const slow = Array.isArray(W.slow) ? W.slow : [], lim = W.limit || 250, key = String(activeChar() || 'main') + ' ' + String(D.built_at || '');
-  if (!W.avoid.length && (short || !slow.length)) { if (!short) el.append(make('p', 'pg-note', 'Nothing to skip: no Waystone modifier is dangerous for this build.')); return !short; }
+  if (!W.avoid.length && !slow.length) { el.append(make('p', 'pg-note', 'Nothing to skip: no Waystone modifier is dangerous for this build.')); return true; }
   const on = WAY_ON[key] || (WAY_ON[key] = new Set(W.avoid.map((x) => x.name)));
   const str = () => { const t = W.avoid.concat(slow).filter((x) => on.has(x.name)).map((x) => x.tok); return t.length ? '"' + t.join('|') + '"' : ''; };
   const bar = make('div', 'wy-bar'), code = make('code', 'wy-code'), btn = make('button', 'pg-btn', 'Copy search'), note = make('p', 'pg-note');
@@ -616,26 +627,24 @@ window.wayPanel = (el, short) => {
     const r = str(), n = W.avoid.concat(slow).filter((x) => on.has(x.name)).length, over = r.length > lim;
     code.textContent = r || 'Tick a modifier to search for it'; code.classList.toggle('wy-off', !r); btn.disabled = !r || over;
     note.textContent = over ? 'Too long for the game: ' + r.length + ' of ' + lim + ' characters. Untick one.'
-      : !r ? 'Nothing is ticked.' : 'Paste it into the stash search and ' + (n === 1 ? 'Waystones with this modifier light up.' : 'Waystones with any of these ' + n + ' light up.') + (short ? '' : ' ' + r.length + ' of ' + lim + ' characters.');
+      : !r ? 'Nothing is ticked.' : 'Paste it into the stash search and ' + (n === 1 ? 'Waystones with this modifier light up.' : 'Waystones with any of these ' + n + ' light up.') + ' ' + r.length + ' of ' + lim + ' characters.';
     note.classList.toggle('tb-warn', over);
   };
   bar.append(code, btn); el.append(bar, note);
-  if (!short) {
-    const row = (x) => {
-      const l = make('label', 'wy-row'), i = make('input'), t = make('span', 'try-t', x.text); i.type = 'checkbox'; i.checked = on.has(x.name);
-      i.addEventListener('change', () => { if (i.checked) on.add(x.name); else on.delete(x.name); show(); });
-      t.append(make('small', null, x.why)); l.append(i, t); return l;
-    };
-    if (W.avoid.length) el.append(...W.avoid.map(row)); else el.append(make('p', 'pg-note', 'No Waystone modifier is dangerous for this build.'));
-    if (slow.length) { el.append(make('h3', 'wy-h', 'Slower, not dangerous')); el.append(...slow.map(row)); }
-    el.append(make('p', 'pg-note', 'Worked out from this analysis: a modifier is here when your own figures make it a problem. Waystone modifiers only.'));
-  }
+  const row = (x) => {
+    const l = make('label', 'wy-row'), i = make('input'), t = make('span', 'try-t', x.text); i.type = 'checkbox'; i.checked = on.has(x.name);
+    i.addEventListener('change', () => { if (i.checked) on.add(x.name); else on.delete(x.name); show(); });
+    t.append(make('small', null, x.why)); l.append(i, t); return l;
+  };
+  if (W.avoid.length) el.append(...W.avoid.map(row)); else el.append(make('p', 'pg-note', 'No Waystone modifier is dangerous for this build.'));
+  if (slow.length) { el.append(make('h3', 'wy-h', 'Slower, not dangerous')); el.append(...slow.map(row)); }
+  el.append(make('p', 'pg-note', 'Worked out from this analysis: a modifier is here when your own figures make it a problem. Waystone modifiers only.'));
   show();
   return true;
 };
 dash.draw('waystones', (el) => {
   el.replaceChildren();
-  if (!window.wayPanel(el, false)) el.append(make('p', 'pg-note', aqD().young ? 'This is about maps. It shows once you are level 65 and analyse again.' : 'Your Waystone search shows after the next analysis.'));
+  if (!wayPanel(el)) el.append(make('p', 'pg-note', aqD().young ? 'This is about maps. It shows once you are level 65 and analyse again.' : 'Your Waystone search shows after the next analysis.'));
 });
 dash.draw('cfg_presets', (el) => {
   el.replaceChildren();
@@ -1344,7 +1353,7 @@ Only for something that happened: you changed a setting, tried an item or ticked
 a character is switched, and nothing at all with the system's reduce-motion setting on. The page code is untouched: this watches
 the headline numbers and takes over from wherever the last value was. */
 const MO = { key: null, seen: new Map(), anim: new Map(), tick: 0, t0: 0, n: 0, ob: null };
-const MO_SEL = '#kpis .pg-kn, #kpis .pg-kd b, .sv-stat .sv-n, #try-bar .tb-fig b';
+const MO_SEL = '.ov-fig .ov-fn, .sv-stat .sv-n, #try-bar .tb-fig b';
 const MO_RE = /^(\u2248\s*)?([+\u2212-]?)(\d[\d,]*)(\.\d+)?(\s?[KMB%]?)$/;
 const moStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 function moParse(t) {
@@ -1357,7 +1366,7 @@ function moFmt(v, f) {
   const n = Math.abs(v) / f.mult, dec = f.mult > 1 ? Math.max(0, 3 - String(Math.floor(n)).length) : f.dec;
   return f.pre + (v < 0 ? f.neg : f.plus ? '+' : '') + n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + f.suf;
 }
-function moKey(el) { const c = el.closest('.pg-card, .tb-fig'); if (!c) return null; const l = c.id ? null : c.querySelector('.sv-l, i'); return (c.id || (l ? l.textContent.trim() : '')) + '|' + (el.className.replace(/\s*mo-(up|down)/g, '') || el.tagName); }
+function moKey(el) { const c = el.closest('.pg-card, .ov-fig, .tb-fig'); if (!c) return null; const l = c.id ? null : c.querySelector('.sv-l, .ov-fl, i'); return (c.id || (l ? l.textContent.trim() : '')) + '|' + (el.className.replace(/\s*mo-(up|down)/g, '') || el.tagName); }
 function moScan() {
   // Runs on every change to the page, so it reads the page only (never the dashboard's data), and stops for good if it is called in a storm.
   const now = performance.now(); if (now - MO.t0 > 1000) { MO.t0 = now; MO.n = 0; } if (++MO.n > 400) { if (MO.ob) MO.ob.disconnect(); MO.anim.clear(); return; }
@@ -1412,15 +1421,6 @@ document.addEventListener('click', (ev) => {
 The page calls these when it draws, never while main.js loads, and checks that they exist first. */
 // The headline is written from the numbers as they are now (your config, ticked-off upgrades and buffs included), so it never
 // goes stale; the analysis's own sentence, written on the day, heads the findings with its age.
-function liveHeadline() {
-  const L = (rowsOf('c_live') || [])[0]; if (!L || L.dps == null) return '';
-  const est = L.mode === 'estimate' ? 'about ' : '';
-  let t = 'Boss DPS is ' + est + fmtInt(L.dps);
-  if (L.top != null && L.top_vs != null && L.top_vs >= 0.5) t += ', and your next steps take it to ' + fmtInt(L.top) + ' (' + signPct(L.top_vs) + ')';
-  t += '.';
-  if (L.ehp != null) t += ' EHP is ' + est + fmtInt(L.ehp) + '.';
-  return t;
-}
 // The Analysed line's "Out of date": a tap opens the reason under the tabs.
 function oodBtn(why, open, toggle) {
   const b = make('button', 'nj-ood', 'Out of date'); b.type = 'button'; b.title = why; b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-controls', 'stale');

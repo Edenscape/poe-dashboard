@@ -339,7 +339,6 @@ dash.calc('pool', {
 });
 
 // its own drawing, so the sign and % do not depend on how the host formats plain numbers
-dash.draw('vs_now', (el) => { const r = (rowsOf('c_live') || [])[0], v = r && r.top_vs; el.textContent = v == null || !isFinite(v) ? '\u2014' : signPct(v); });
 // a million or more reads as 8.65M; the exact figure shows when you rest on it
 function shortNum(v) { return typeof v === 'number' && Math.abs(v) >= 1e6 ? d3.format('.3~s')(v).replace('G', 'B') : fmtInt(v); }
 dash.draw('num', (el) => {
@@ -473,14 +472,6 @@ dash.draw('upg_body', (tb) => {
   });
 });
 
-dash.draw('kpi_weak', (el) => {
-  const r = rowsOf('c_defence');
-  el.replaceChildren();
-  if (!r || r.length < 2) { el.append(make('div', 'pg-kl', 'Smallest max hit'), make('div', 'pg-kn', '—')); return; }
-  const s = r.slice().sort((a, b) => a.max_map - b.max_map);
-  const kl = make('div', 'pg-kl'); kl.append(statSym(s[0].type) || sy('shield'), 'Biggest ' + s[0].type.toLowerCase() + ' hit'); kl.title = 'The largest single hit you survive, for the damage type you are weakest to';
-  el.append(kl, make('div', 'pg-kn', fmtInt(s[0].max_map)), make('div', 'pg-kd', 'next: ' + s[1].type.toLowerCase() + ' ' + fmtInt(s[1].max_map)));
-});
 
 dash.draw('gems_err', (el) => {
   const d = dash.data('c_gems');
@@ -896,17 +887,6 @@ function currentCharDoc() {
   if (!id) return (rowsOf('maindoc') || [])[0] || {};
   return (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id) || {};
 }
-dash.draw('kpi_spirit', (el) => {
-  const r = rowsOf('c_skills');
-  el.replaceChildren();
-  if (!r) { el.append(make('div', 'pg-kl', 'Spirit'), make('div', 'pg-kn', '\u2014')); return; }
-  const max = maxSpirit();
-  const rec = r.reduce((s, x) => s + (x.spirit_rec || 0), 0), saved = r.reduce((s, x) => s + (x.spirit_saved || 0), 0);
-  const kd = make('div', 'pg-kd');
-  kd.append(saved <= max ? 'what you run now: ' : 'all buffs on at once: ', make('b', null, String(saved)));
-  const kl = make('div', 'pg-kl'); kl.append(sy('spirit'), rec === saved ? 'Spirit' : 'Spirit, recommended'); if (rec === saved) kd.replaceChildren(max - rec > 0 ? (max - rec) + ' spare' : 'all used');
-  el.append(kl, make('div', 'pg-kn', rec + ' / ' + max), kd);
-});
 
 dash.draw('spirit_sent', (el) => {
   const r = rowsOf('c_skills');
@@ -928,15 +908,14 @@ dash.draw('spirit_sent', (el) => {
 
 // one tile per check: its symbol, the figure against what it needs, and whether that is fine
 const CHK_SYM = { ok: ['okc', 'OK'], warn: ['warn', 'Watch'], info: ['info', 'Info'], bad: ['x', 'Fix'] };
-dash.draw('risk_count', (el) => { const r = rowsOf('c_risks') || [], n = r.filter((x) => x.severity === 'critical').length; el.textContent = r.length ? '(' + r.length + (n ? ', ' + n + ' critical' : '') + ')' : ''; });
 dash.draw('chk_list', (box) => {
   const r = rowsOf('c_checks');
   box.replaceChildren();
   if (!r) return;
   // only what needs attention shows; the checks that pass sit under All checks (kept open once opened)
   const first = { bad: 0, warn: 1, ok: 2, info: 3 }, rest = make('div', 'chk-grid');
-  const fold = make('details', 'chk-all'); fold.open = !!chkAllOpen; fold.addEventListener('toggle', () => { chkAllOpen = fold.open; });
-  r.slice().sort((a, b) => (first[a.status] ?? 2) - (first[b.status] ?? 2)).forEach((d) => {
+  const fold = make('details', 'chk-all'); fold.open = !!chkAllOpen || !!(window.allOpen && window.allOpen('overview')); fold.addEventListener('toggle', () => { chkAllOpen = fold.open; });
+  r.filter((d) => !/^maximum life$/i.test(d.check)).sort((a, b) => (first[a.status] ?? 2) - (first[b.status] ?? 2)).forEach((d) => {
     const c = make('div', 'chk chk-' + d.status), u = d.unit || '', st = CHK_SYM[d.status] || CHK_SYM.info, v = make('b', null, d.value == null ? '\u2014' : fmtInt(d.value) + u);
     if (d.target != null && d.target !== '' && !(d.status === 'ok' && d.target === d.value)) v.append(make('small', null, ' / ' + fmtInt(d.target) + u));
     const s = sy(st[0], 'chk-s'); s.title = st[1];
@@ -951,24 +930,6 @@ dash.draw('chk_list', (box) => {
 });
 let chkAllOpen = false;
 
-dash.draw('tree_body', (tb) => {
-  const r = rowsOf('c_tree');
-  tb.replaceChildren();
-  if (!r) return;
-  let setIx = 0;
-  r.forEach((d) => {
-    const tr = make('tr');
-    const lab = make('td', 'pg-strong');
-    const dotKey = d.kind === 'core' ? 'core' : d.kind === 'set' ? 'set' + (++setIx) : '';
-    if (dotKey) lab.append(make('i', 'tm-dot tm-d-' + dotKey));
-    lab.append(d.label);
-    tr.append(lab);
-    tr.append(make('td', 'pg-num', fmtInt(d.points)));
-    tr.append(make('td', null, d.mastery || '—'));
-    tr.append(make('td', 'pg-detail', d.note || ''));
-    tb.append(tr);
-  });
-});
 
 function barRows(box, items, opts) {
   box.replaceChildren();

@@ -139,8 +139,8 @@ function standing() {
   const kill = part('kill'), safe = part('safe'), move = part('speed'), live = (rowsOf('c_live') || [])[0] || {};
   L.push({ k: 'dmg', sym: 'swords', name: 'Damage', s: !boss && kill ? by(kill.score) : 'none', v: live.dps ? shortNum(live.dps) + ' boss DPS' : '', why: !boss && kill ? kill.value + ', ' + Math.round(kill.score) + ' of 100 for killing in a tier 15 map' : 'A boss has no pass mark here: compare it with how long your fights take' });
   const r = hit ? hit.value / hit.target : null, sv = r != null ? (r >= 1 ? 'good' : r >= 0.7 ? 'mid' : 'low') : by(safe && safe.score);
-  if (hit || safe) L.push({ k: 'safe', sym: 'shield', name: 'Survival', s: sv, v: hit ? 'biggest ' + (/physical|fire|cold|lightning|chaos/i.exec(hit.check) || [''])[0].toLowerCase() + ' hit ' + fmtInt(hit.value) : safe ? safe.value : '', why: hit ? 'The hardest hits want ' + fmtInt(hit.target) + ' or more' : '' });
-  if (el.length) L.push({ k: 'res', sym: 'ward', name: 'Resistances', s: un.length ? 'low' : ch && ch.value < 50 ? 'mid' : 'good', v: un.length ? un.map((c) => c.check.split(' ')[0] + ' ' + c.value + '%').join(', ') : 'elements capped' + (ch ? ', chaos ' + ch.value + '%' : ''), why: un.length ? 'Fire, cold and lightning should all be 75% in maps' : ch && ch.value < 50 ? 'Chaos is not a must, but it is the next one to raise' : 'Nothing to do here' });
+  if (hit || safe) L.push({ k: 'safe', sym: 'shield', name: 'Survival', s: sv, v: hit ? 'biggest ' + (/physical|fire|cold|lightning|chaos/i.exec(hit.check) || [''])[0].toLowerCase() + ' hit ' + fmtInt(hit.value) : safe ? safe.value : '', why: hit ? 'The hardest hits want ' + fmtInt(hit.target) + ' or more' : '', c: hit });
+  if (el.length) L.push({ k: 'res', sym: 'ward', name: 'Resistances', s: un.length ? 'low' : ch && ch.value < 50 ? 'mid' : 'good', v: un.length ? un.map((c) => c.check.split(' ')[0] + ' ' + c.value + '%').join(', ') : 'elements capped' + (ch ? ', chaos ' + ch.value + '%' : ''), why: un.length ? 'Fire, cold and lightning should all be 75% in maps' : ch && ch.value < 50 ? 'Chaos is not a must, but it is the next one to raise' : 'Nothing to do here', c: un.slice().sort((a, b) => a.value - b.value)[0] || ch });
   if (move && !boss) L.push({ k: 'speed', sym: 'boots', name: 'Speed', s: by(move.score), v: String(move.value).replace(' movement speed', ''), why: 'Movement speed saves the time between packs' });
   const g = (k) => (L.find((x) => x.k === k) || {}).s;
   // something worn or switched on that the build cannot support comes before any of them
@@ -174,7 +174,7 @@ function planFit(S) {
 async function planFollow(p) {
   const u = planUnit(), P = u.analysis.detail.plans, nm = (PLAN_ABOUT[p.id] || [p.name])[0]; passLocal = null; const mine = planLocal2(u.id, p.id);
   try { await saveChar({ plan: p.id === P.default ? null : p.id, up_sort: null }, u.id); toast(nm + ' plan: the steps, the tree and the totals follow it.'); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
-  mine(); ['plan_pick', 'coach', 'simple_view'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+  mine(); ['plan_pick', 'coach'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 }
 // planLocal is main.js's; more.js already sets it from plan_pick
 function planLocal2(key, v) { const m = planLocal = { key, v }; return () => { if (planLocal === m) planLocal = null; }; }
@@ -193,7 +193,9 @@ function coachBox(box) {
   box.append(h, make('p', 'co-p', S.focus === 'broke' ? 'You are short of ' + S.broke.join(' and ') + '. ' + line : S.focus === 'safe' && S.hit ? 'A ' + (/physical|fire|cold|lightning|chaos/i.exec(S.hit.check) || ['single'])[0].toLowerCase() + ' hit over ' + fmtInt(S.hit.value) + ' kills you from full life. ' + line : line));
   S.L.forEach((x) => {
     const c = make('div', 'co-i co-' + x.s + (x.k === S.focus ? ' co-now' : '')), t = make('div', 'co-t'), [w, i] = LANE[x.s]; c.setAttribute('role', 'listitem');
-    t.append(sy(x.sym), x.name); c.append(t, make('b', 'co-w', w || x.v)); if (w) c.append(make('span', 'co-v', x.v)); if (x.why) c.append(make('small', null, x.why)); row.append(c);
+    t.append(sy(x.sym), x.name); c.append(t, make('b', 'co-w', w || x.v)); if (w) c.append(make('span', 'co-v', x.v)); if (x.why) c.append(make('small', null, x.why));
+    const fx = x.c && (x.s === 'low' || x.s === 'mid') ? weakFix(x.c) : null; if (fx && fx.no) { const b = make('button', 'co-lb co-fx', 'Step ' + fx.no + (/hit/i.test(x.c.check) ? ' helps most' : ' helps')); b.type = 'button'; b.title = fx.d.upgrade; b.addEventListener('click', () => goStep(fx.d)); c.append(b); }
+    row.append(c);
   });
   box.append(row);
   const F = planFit(S), U = levelUps();
@@ -220,7 +222,6 @@ function nowKeep() {
 window.treeFirst = () => { const low = (t) => Math.min(...(openUpgrades(t) || []).map((d) => stepNo(d) || 999), 999); return !upGoal() && !!planPicked(planUnit()) && low(true) < low(false); };
 window.guideOrder = () => {
   document.querySelectorAll('.up1 .up-sortrow').forEach((b) => { b.querySelectorAll('.pr-l').forEach((x) => x.remove()); window.guideProg(b); });   // how far along, beside the sort
-  document.querySelectorAll('#sec-nextup').forEach((b) => b.classList.toggle('tree-1st', window.treeFirst()));
 };
 // ----- Best buys: everything that costs divines, once each. First what the budget covers together, then the rest, best first. A price typed here
 // takes the place of the search limit wherever that upgrade shows (costOf in qol.js)
@@ -267,7 +268,6 @@ window.guideProg = (box) => {
   const n = p.steps.filter((s) => { const d = R.find((x) => Number(x.rank) === Number(s.rank)); return d && (d.cost === 'Done' || isDone(d) || isGot(d)); }).length, all = p.steps.length, w = make('div', 'pr-l'), t = make('span', 'pr-b'), i = make('i');
   if (!n) return; i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute('aria-hidden', 'true'); w.append(t, make('span', null, n + ' of ' + all + ' steps done')); box.append(w);
 };
-dash.draw('coach', (el) => { el.replaceChildren(); nowKeep(); const on = !(typeof svSimple === 'function' && svSimple()) && coachBox(el); el.classList.toggle('nj-off', !on); });
 // ----- The recommended tree as one visit to the Hooded One: every refund first, by name, then what to take, one weapon set after the other. L: the changes on
 // the map (tmPlan in tree.js). Left out when a change opens a locked passive or moves one between sets: those have an order of their own, said under the buttons
 let ORDER_OPEN = false;
@@ -324,7 +324,7 @@ window.craftHow = (x) => {
   return out;
 };
 // main.js may have drawn its lists before this file was there
-UP_DRAWS.concat(['coach', 'simple_view']).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+UP_DRAWS.forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 // ----- The game has moved on since the advice was looked at (29 Dec 2026). The nightly job works it out (local/tools/refresh.py --night) and sends it with the prices.
 // It only says so: what follows from it is for a person to go through. Prices from before it was there say nothing
 window.gameMoved = (g) => {

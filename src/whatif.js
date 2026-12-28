@@ -190,7 +190,7 @@ dash.draw('ex_sus', (el) => {
   if (!x || !x.sustainable) { el.textContent = 'Not checked yet: tap Analyse at the top.'; return; }
   const s = x.sustainable;
   const f = make('div', 'sus-f');
-  [['Boss DPS', fmtInt(s.sus_dps)], ['Sheet DPS', fmtInt(s.sheet_dps)], ['Sheet overstates by', signPct(s.inflation_pct)], ['EHP', fmtInt(s.sus_ehp)]].forEach(([k, v]) => { const c = make('div'); c.append(make('span', null, k), make('b', null, v)); f.append(c); });
+  [['Boss DPS when analysed', fmtInt(s.sus_dps)], ['Sheet DPS', fmtInt(s.sheet_dps)], ['Sheet reads higher by', signPct(s.inflation_pct)]].forEach(([k, v]) => { const c = make('div'); c.append(make('span', null, k), make('b', null, v)); f.append(c); });
   el.append(f);
   // the audit's own lines, without its tags; the ones the checks and risks above already say are left out
   const seen = [rowsOf('c_risks') || [], rowsOf('c_checks') || []].map((r) => r.map((d) => String(d.title || d.check).toLowerCase())).flat();
@@ -202,9 +202,12 @@ dash.draw('ex_boss', (box) => {
   const x = extraRow(); box.replaceChildren();
   if (!x || !(x.bosses || []).length) { box.textContent = '\u2014'; return; }
   const l = make('div', 'bs-list');
-  x.bosses.forEach((b) => {
+  // bosses that hit alike and take the same damage are one row with every name on it
+  const alike = (b) => JSON.stringify([b.sus_dps, b.max_hits, b.meets, b.slam_target, b.slam_type, b.fix]);
+  x.bosses.filter((b, i) => x.bosses.findIndex((y) => alike(y) === alike(b)) === i).forEach((b) => {
+    const names = x.bosses.filter((y) => alike(y) === alike(b)).map((y) => y.boss);
     const c = make('div', 'bs'), h = make('div', 'bs-h'), d = make('span', 'gt gt-dps'), hits = make('div', 'bs-hits');
-    d.append(sy('swords'), make('b', null, kfmt(b.sus_dps)), ' DPS'); h.append(sy('skull'), b.boss, d);
+    d.append(sy('swords'), make('b', null, kfmt(b.sus_dps)), ' DPS'); h.append(sy('skull'), names.join(' and '), d);
     if (b.max_hits) ['physical', 'fire', 'cold', 'lightning', 'chaos'].forEach((k) => { const s = make('span', null); s.title = 'Biggest ' + k + ' hit you survive'; s.append(statSym(k), kfmt(b.max_hits[k] || 0)); hits.append(s); });
     c.append(h, hits);
     if (b.slam_target) { const p = make('p'); p.append(sy(b.meets ? 'okc' : 'warn', b.meets ? 'c-dex' : 'c-light'), ' ' + (b.meets ? 'Survives' : 'Below') + ' the ' + fmtInt(b.slam_target) + ' ' + (b.slam_type || '') + ' slam.' + (b.fix ? ' Closest fix: ' + b.fix + '.' : '')); c.append(p); }
@@ -214,13 +217,15 @@ dash.draw('ex_boss', (box) => {
 });
 dash.draw('ex_runes', (box) => {
   const x = extraRow(); box.replaceChildren();
-  if (!x || !(x.runes || []).length) { box.textContent = '\u2014'; return; }
+  if (!x || !(x.runes || []).length) return;
   exTable(box, [['Slot'], ['Rune or soul core'], ['Effect'], ['Why']], x.runes.map((r) => [withPic(wornPic(r.slot, 'px-s'), r.slot), withPic(pic(r.augment, 'px-s', 'gem'), (r.count > 1 ? r.count + 'x ' : '') + r.augment), r.effect, r.purpose]));
 });
+// a setting by the name people know, not Path of Building's own: useFrenzyCharges = True, multiplierRage = 99
+const setName = (t) => { const m = /^(?:use|multiplier|condition|buff)([A-Z]\w*) = (.+)$/.exec(t); return m ? m[1].replace(/([a-z])([A-Z])/g, '$1 $2') + (/^\d/.test(m[2]) ? ' (' + m[2] + ')' : '') : t; };
 dash.draw('ex_contrib', (box) => {
   const x = extraRow(); box.replaceChildren();
   if (!x || !(x.contributions || []).length) { box.textContent = '\u2014'; return; }
-  exTable(box, [['What'], ['Type'], ['DPS without it', 1], ['EHP without it', 1]], x.contributions.map((c) => [withPic(pic(picIn(c.label), 'px-s', slotSym(c.kind + ' ' + c.label)), c.label), c.kind, pctTxt(c.dps_pct), pctTxt(c.ehp_pct)]));
+  exTable(box, [['What'], ['Type'], ['DPS without it', 1], ['EHP without it', 1]], x.contributions.map((c) => [withPic(pic(picIn(c.label), 'px-s', slotSym(c.kind + ' ' + c.label)), c.kind === 'config' ? setName(c.label) : c.label), c.kind === 'config' ? 'setting' : c.kind, pctTxt(c.dps_pct), pctTxt(c.ehp_pct)]));
 });
 
 /* ===================== Quality of life: analysis progress, loading bar, switcher, filters ===================== */

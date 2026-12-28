@@ -40,6 +40,11 @@ r = subprocess.run(uv + [os.path.join(A.kit, 'scripts', 'ahead.py'), '--request'
 f = os.path.join(A.out, 'result.json')
 if not os.path.exists(f): sys.exit('no result: read %s (%s)' % (os.path.join(A.out, 'ahead.json'), r.returncode))
 R = json.load(open(f, encoding='utf-8')); N = dict(R['analysis'], status='done', requested_at=None, progress=None, basic=False)
+def drop_old(new, was):   # the write merges, which keeps every old key the new result lacks: the last run's passives stayed on rows that are now gear (29 Dec 2026, as in finish.py)
+    for k, v in was.items():
+        if k not in new: new[k] = {'__delete__': True}
+        elif isinstance(v, dict) and isinstance(new[k], dict): drop_old(new[k], v)
+if isinstance(N.get('detail'), dict): drop_old(N['detail'], (D.get('analysis') or {}).get('detail') or {})
 M = {'analysis': N}
 if R.get('main_skill'): M['main_skill'] = R['main_skill']
 if isinstance(R.get('config_json'), str) and R['config_json']: M['config_json'] = R['config_json']

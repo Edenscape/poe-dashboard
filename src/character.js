@@ -9,7 +9,7 @@ function openChar(id) { if (id && (rowsOf('roster') || []).some((c) => c.id === 
 // sections only some analyses fill
 dash.onData(() => {
   const rk = dash.data('c_risks'), pk = dash.data('c_picks');
-  document.querySelectorAll('#sec-risks').forEach((s) => { s.hidden = !(rk.status === 'ok' && rk.data.length); });
+  document.querySelectorAll('#sec-risks').forEach((s) => { s.hidden = !(rk.status === 'ok' && rk.data.some((d) => !(window.riskSaid && window.riskSaid(d)))); });
   document.querySelectorAll('#sec-passpicks').forEach((s) => { s.hidden = !(pk.status === 'ok' && pk.data.length); });
 });
 dash.draw('char_name', (el) => {
@@ -26,7 +26,7 @@ dash.draw('risk_list', (box) => {
   const r = rowsOf('c_risks');
   box.replaceChildren();
   if (!r) return;
-  r.forEach((d) => {
+  r.filter((d) => !(window.riskSaid && window.riskSaid(d))).forEach((d) => {   // one a check above already flags is not said again
     const c = make('div', 'rk rk-' + d.severity), b = make('div'), t = make('div', 'rk-t');
     t.append(make('b', null, d.title), make('span', null, String(d.severity || '').replace(/^./, (x) => x.toUpperCase())));
     b.append(t, make('p', null, d.summary));

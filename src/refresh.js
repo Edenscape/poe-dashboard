@@ -252,4 +252,3 @@ dash.draw("app_panel", el => {
 
 document.querySelectorAll("#char-settings").forEach(b => b.addEventListener("click", () => selectTab("settings")));
 
-document.querySelectorAll("#go-tree").forEach(b => b.addEventListener("click", () => selectTab("treeups")));

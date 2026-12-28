@@ -49,7 +49,7 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
 .pg.pg .co-t { color: var(--fg-2); font-size: var(--fs-14, 14px); } .pg.pg .co-t .sy { display: none; } .pg.pg .co-now .co-t { color: var(--fg); font-weight: 700; }
 .pg.pg .co-w { font-size: var(--fs-h2, 25px); line-height: 1.25; letter-spacing: -.02em; } .pg.pg .co-i small { color: var(--fg-2); }
 .pg.pg .co-lv > .sy { display: none; }
-.pg.pg .pg-kl > .sy { display: none; }
+
 .pg.pg .upc-p .px-sym { background: none; box-shadow: none; color: var(--fg-3); } /* a symbol is not a picture: no tile around it */
 .pg.pg .lc-deepmini { padding-inline: 0; }
 .pg.pg .nj-char:has(.nj-cchip) .nj-cname { padding-right: 100px; }
@@ -78,3 +78,23 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
   .by-r { grid-template-columns: 38px auto minmax(0, 1fr); gap: 10px 14px; align-items: start; } .by-m { grid-column: 2 / -1; } .by-p { grid-column: 2; } .pg.pg .by-p input { width: 92px; } .by-a { justify-content: flex-start; } .by-a .upc-link { min-height: 44px; }
 }
 @media (max-width: 480px) { .up-drop { grid-template-columns: minmax(0, 1fr); gap: 6px; } .pg.pg .up-drop .dr-paste { font-size: var(--fs-16, 16px); } }
+
+/* ----- Overview: one page for everyone (29 Dec 2026). Where the build stands, the next three steps, its figures, and everything else closed ----- */
+.pg.pg #sec-coach { margin-bottom: 40px; }
+.pg.pg .co-f { margin-top: 14px; padding: 16px 0 0; border-top: 1px solid var(--line); border-radius: 0; background: none; } .pg.pg .co-f p { flex: 0 1 62ch; }
+.pg.pg .co-b { background: none; border-color: var(--line-strong); color: var(--fg) !important; } .pg.pg .co-b:hover { background: rgba(255,250,240,.06); }   /* Analyse is the one filled button */
+.co-fx { justify-self: start; min-height: 32px; padding: 4px 0; font-size: var(--fs-14, 14px); }
+.ov-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 24px; padding: 18px 0 2px; } .pg.pg .ov-h .pg-h2, .pg.pg .ov-more .pg-h2 { margin: 0; padding: 0; font-size: var(--fs-h3, 20px); font-weight: 700; line-height: 1.25; letter-spacing: -.015em; }
+.pg.pg .nj-track { grid-column: 1 / -1; max-width: 86ch; }
+#sec-steps a.upc-link ~ a.upc-link { display: none; }   /* a card has its best search; Best buys has them all */
+@container (min-width: 720px) { .pg.pg #sec-steps .upc-b > .gts { grid-row: 1; flex-direction: row; align-items: center; gap: 0 18px; } }
+.pg.pg #sec-steps .upc { padding: 18px 0; } .pg.pg #sec-steps .nj-pb { padding-top: 0; } .pg.pg #sec-coach.nj-off + .nj-panel { border-top: 0; }
+.ov-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 22px 28px; margin: 0 0 var(--gap-sec); padding-top: 20px; border-top: 1px solid var(--line-strong); } .ov-figs:empty { display: none; }
+.ov-fig { min-width: 0; } .ov-fl { color: var(--fg-2); font-size: var(--fs-14, 14px); } .ov-fn { margin: 2px 0; font-size: var(--fs-h2, 25px); font-weight: 700; line-height: 1.25; letter-spacing: -.02em; white-space: nowrap; }
+.ov-fig p { margin: 0; color: var(--fg-2); font-size: var(--fs-13, 13px); line-height: 1.45; } .ov-up p { color: var(--color-ok); }
+.ov-more { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; } .ov-more > .ov-all { margin-left: auto; }
+.ov-all { min-height: 44px; padding: 0; border: 0; background: none; color: var(--fg-2); font: inherit; font-size: var(--fs-14, 14px); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; } .ov-all:hover { color: var(--fg); }
+.pg.pg .nj-tab[data-tab="overview"] .nj-log[open] { margin-bottom: 32px; } .pg.pg .nj-tab[data-tab="overview"] .nj-log .pg-h3 { margin: 26px 0 8px; } .pg.pg .nj-tab[data-tab="overview"] .nj-log-meta { color: var(--fg-2); font-size: var(--fs-14, 14px); font-weight: 400; }
+#notes-added p { max-width: 76ch; margin: 0 0 12px; color: var(--fg-2); font-size: var(--fs-14, 14px); line-height: 1.55; }
+.nj-tab[data-tab="overview"] { padding-bottom: 40px; }
+@media (max-width: 640px) { .pg.pg .nj-tab[data-tab="overview"] .nj-log-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; } .nj-tab[data-tab="overview"] .nj-log-sum > * { grid-column: 1; } .nj-tab[data-tab="overview"] .nj-log-sum::after { grid-column: 2; grid-row: 1 / span 2; } .ov-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 14px; } .ov-fn { font-size: var(--fs-h3, 20px); } .ov-fig p { font-size: var(--fs-12, 12px); } .co-fx { min-height: 44px; } }

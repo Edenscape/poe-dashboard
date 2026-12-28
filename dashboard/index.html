@@ -110,7 +110,7 @@
     </div>
     <div class="nj-hact">
       <div class="nj-btns"><button type="button" class="nj-btn" id="char-analyse"><i class="sy sy-spark" aria-hidden="true"></i>Analyse</button><details class="nj-more" id="char-more"><summary class="nj-btn nj-ghost nj-moresum" aria-label="More actions"><span>More</span><i class="nj-chev" aria-hidden="true"></i></summary><div class="nj-menu" role="menu"><button type="button" class="nj-btn nj-ghost nj-mi" role="menuitem" id="code-open"><i class="sy sy-paste" aria-hidden="true"></i>Update code</button><button type="button" class="nj-btn nj-ghost nj-mi" role="menuitem" id="char-share" title="Copy a short summary of this character: stats and the next three upgrades"><i class="sy sy-copy" aria-hidden="true"></i>Copy summary</button><button type="button" class="nj-btn nj-ghost nj-mi nj-refresh" role="menuitem" id="dash-refresh" title="Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything."><i class="sy sy-refresh" aria-hidden="true"></i>Refresh</button><button type="button" class="nj-btn nj-ghost nj-cogbtn nj-mi" role="menuitem" id="char-settings" title="Settings for this character" aria-label="Settings for this character"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7c-.1-.6-.1-1.2 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 7.1a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" transform="translate(0 1.5)"/></svg>Character settings and config</button></div></details></div>
-      <div class="nj-fswitch sv-hide" role="group" aria-label="Playing for" data-draw="focus_switch" data-source="settings">—</div>
+      <div class="nj-fswitch" role="group" aria-label="Playing for" data-draw="focus_switch" data-source="settings">—</div>
       <small class="nj-rmsg" id="dash-refresh-msg" data-draw="refresh_msg" data-source="c_run" aria-live="polite">—</small>
     </div>
   </header>
@@ -158,92 +158,38 @@
     <button type="button" role="tab" class="nj-tabbtn on" data-tab="overview" aria-selected="true"><i class="sy sy-grid" aria-hidden="true"></i><span class="tl">Overview</span><span class="ts">Overview</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="upgrades" aria-selected="false" tabindex="-1"><i class="sy sy-up" aria-hidden="true"></i><span class="tl">Upgrades</span><span class="ts">Upgrades</span><span class="nj-badge" data-draw="badge_upgrades" data-source="c_upgrades" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="try" aria-selected="false" tabindex="-1"><i class="sy sy-try" aria-hidden="true"></i><span class="tl">Try changes</span><span class="ts">Try</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="skills" aria-selected="false" tabindex="-1"><i class="sy sy-helm" aria-hidden="true"></i><span class="tl">Gear &amp; skills</span><span class="ts">Gear</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="tree" aria-selected="false" tabindex="-1"><i class="sy sy-tree" aria-hidden="true"></i><span class="tl">Passive tree</span><span class="ts">Tree</span></button>
   </nav>
 
-  <div class="sv" data-draw="simple_view" data-source="settings c_upgrades c_checks c_live c_run c_defence uniq_prices lineage_prices budget"></div>
   <div class="try-bar" id="try-bar" data-draw="try_bar" data-source="c_upgrades c_live c_treemap settings" role="status"></div>
   <p class="pg-stale" id="stale" data-draw="stale" data-source="c_run c_meta">—</p>
   <p class="pg-stale" id="scen-note" data-draw="scen_note" data-source="c_scenario" role="status">—</p>
 
   <div class="nj-tab on" data-tab="overview" role="tabpanel">
-  <div class="ba nj-panel" id="sec-budask" data-draw="bud_ask" data-when="unset" data-source="budget c_meta" hidden></div>
-  <section class="pg-kpis" id="kpis" aria-label="Headline numbers">
-    <div class="pg-card nj-stat" id="kpi-saved" data-embeddable>
-      <div class="pg-kl" title="What the build can keep up against a Pinnacle boss"><i class="sy sy-swords" aria-hidden="true"></i><button type="button" class="term" data-term="boss">Boss DPS now</button></div>
-      <div class="pg-kn" data-draw="num" data-fmt="short" data-source="c_live" data-field="dps" data-row="0">—</div>
-      <div class="pg-kd"><button type="button" class="term" data-term="sheet">Sheet</button> <b data-draw="num" data-fmt="short" data-source="c_live" data-field="sheet" data-row="0">—</b></div>
-      <div class="kl-was" data-draw="live_was" data-k="dps" data-source="c_live"></div>
-    </div>
-    <div class="pg-card nj-stat" id="kpi-plan" data-embeddable>
-      <div class="pg-kl"><i class="sy sy-up" aria-hidden="true"></i>After your next steps</div>
-      <div class="pg-kn" data-draw="num" data-fmt="short" data-source="c_live" data-field="top" data-row="0">—</div>
-      <div class="pg-kd"><b class="pg-good" data-draw="vs_now" data-source="c_live" data-field="top_vs" data-row="0">—</b> vs now</div>
-    </div>
-    <div class="pg-card nj-stat" id="kpi-life" data-embeddable>
-      <div class="pg-kl"><i class="sy sy-heart" aria-hidden="true"></i>Life</div>
-      <div class="pg-kn" data-draw="num" data-fmt="int" data-source="c_run" data-field="life" data-row="0">—</div>
-      <div class="pg-kd"><button type="button" class="term" data-term="ehp">EHP</button> <b data-draw="num" data-fmt="int" data-source="c_live" data-field="ehp" data-row="0">—</b></div>
-      <div class="kl-was" data-draw="live_was" data-k="ehp" data-source="c_live"></div>
-    </div>
-    <div class="pg-card nj-stat" id="kpi-es" data-embeddable data-draw="kpi_pool" data-k="es" data-source="c_meta">—</div>
-    <div class="pg-card nj-stat" id="kpi-ward" data-embeddable data-draw="kpi_pool" data-k="ward" data-source="c_meta">—</div>
-    <div class="pg-card nj-stat" id="kpi-mana" data-embeddable data-draw="kpi_pool" data-k="mana" data-source="c_meta">—</div>
-    <div class="pg-card nj-stat" id="kpi-weak" data-embeddable data-draw="kpi_weak" data-source="c_defence">—</div>
-    <div class="pg-card nj-stat" id="kpi-spirit" data-embeddable data-draw="kpi_spirit" data-source="c_skills settings">—</div>
-  </section>
+  <section class="co" id="sec-coach" data-draw="coach" data-source="uploads maindoc c_checks c_live c_upgrades settings" aria-label="Where this build stands"></section>
+  <section class="nj-panel" id="sec-steps" data-draw="ov_steps" data-source="settings c_upgrades c_checks c_live c_run uniq_prices lineage_prices budget"></section>
+  <section class="nj-panel" id="sec-weak" data-draw="ov_weak" data-source="c_checks c_upgrades settings" hidden></section>
+  <section class="ov-figs" id="sec-figs" data-draw="ov_figs" data-source="c_live c_run c_skills c_meta settings" aria-label="Figures"></section>
 
-  <section class="co" id="sec-coach" data-draw="coach" data-source="uploads maindoc c_checks c_live settings" aria-label="Where this build stands"></section>
-
-  <section class="nj-glance" id="sec-glance" data-embeddable aria-label="At a glance">
-    <p class="nj-gl-head" data-draw="glance_head" data-source="c_findings" data-field="text">—</p>
-    <div class="nj-att" data-draw="glance_att" data-source="c_checks c_bosses"></div>
-    <details class="nj-gl-more">
-      <summary>More findings</summary>
-      <ul class="nj-findings" data-draw="glance_find" data-source="c_findings"></ul>
-    </details>
-  </section>
-
-  <div class="nj-duo" id="sec-nextup">
-  <div class="up-sortrow"><div class="nj-fswitch" role="group" aria-label="Sort upgrades by" data-draw="up_sort" data-source="settings">—</div><p class="pg-note" data-draw="up_note" data-source="settings c_upgrades" aria-live="polite"></p></div>
-  <section class="nj-panel nj-next" id="sec-donext">
-    <h2 class="pg-h2"><i class="sy sy-swords" aria-hidden="true"></i>Next: gear and gems</h2>
-    <div class="nj-pb">
-      <div class="nj-nextlist" data-draw="do_next" data-source="c_upgrades budget settings">—</div>
-      <div class="nj-nextfoot"><button type="button" class="pg-btn" id="go-upgrades">See every gear and gem upgrade</button></div>
-    </div>
-  </section>
-
-  <section class="nj-panel nj-next" id="sec-treenext">
-    <h2 class="pg-h2"><i class="sy sy-tree" aria-hidden="true"></i>Next: passive tree</h2>
-    <div class="nj-pb">
-      <div class="nj-nextlist" data-draw="do_next" data-kind="tree" data-source="c_upgrades budget settings">—</div>
-      <div class="nj-nextfoot"><button type="button" class="pg-btn" id="go-tree">See every tree change</button></div>
-    </div>
-  </section>
-  </div>
-
-  <section class="nj-panel" id="sec-mapping">
-    <h2 class="pg-h2"><i class="sy sy-map" aria-hidden="true"></i>Mapping score</h2>
+  <div class="ov-more"><h2 class="pg-h2">More about this build</h2><button type="button" class="ov-all" data-all="overview">Open everything</button></div>
+  <details class="nj-panel nj-log" id="sec-mapping">
+    <summary class="nj-log-sum"><span class="nj-log-title">Mapping score</span> <span class="nj-log-meta" data-k="mapping"></span></summary>
     <div class="nj-pb">
       <div class="mp" data-draw="mapping" data-source="uploads maindoc"></div>
     </div>
-  </section>
-
-  <section class="nj-panel" id="sec-waystones">
-    <h2 class="pg-h2"><i class="sy sy-search" aria-hidden="true"></i>Waystones to skip</h2>
+  </details>
+  <details class="nj-panel nj-log" id="sec-waystones">
+    <summary class="nj-log-sum"><span class="nj-log-title">Waystones to skip</span> <span class="nj-log-meta" data-k="waystones"></span></summary>
     <div class="nj-pb">
       <div class="wy" data-draw="waystones" data-source="uploads maindoc"></div>
     </div>
-  </section>
-
-  <section class="nj-panel sv-hide" id="sec-breaks">
-    <h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i>Breakpoints</h2>
+  </details>
+  <details class="nj-panel nj-log" id="sec-breaks">
+    <summary class="nj-log-sum"><span class="nj-log-title">Breakpoints</span> <span class="nj-log-meta" data-k="breaks"></span></summary>
     <div class="nj-pb">
       <p class="pg-sub">Where a little more of a stat does more than usual, or stops doing anything. Each gain was measured on this build, against a Pinnacle boss.</p>
       <div class="bk-list" data-draw="breaks" data-source="uploads maindoc c_checks"></div>
     </div>
-  </section>
-
-  <section class="nj-panel" id="sec-progress">
-    <h2 class="pg-h2"><i class="sy sy-chart" aria-hidden="true"></i>Progress</h2>
+  </details>
+  <details class="nj-panel nj-log" id="sec-progress">
+    <summary class="nj-log-sum"><span class="nj-log-title">Progress</span> <span class="nj-log-meta" data-k="progress"></span></summary>
     <div class="nj-pb">
       <div class="nj-prog" data-draw="progress" data-source="uploads maindoc">—</div>
       <details class="nj-changes" id="what-changed">
@@ -254,62 +200,52 @@
         <summary>Then and now</summary>
         <div data-draw="then_now" data-source="uploads maindoc">—</div>
       </details>
-      <div class="nj-nextfoot"><button type="button" class="pg-btn" id="copy-summary">Copy a build summary</button> <span class="pg-note" data-draw="copy_msg" aria-live="polite"></span></div>
     </div>
-  </section>
-
-  <details class="pg-det" id="notes-added">
-    <summary>How these numbers were made, and what they cannot tell you</summary>
-    <p>Every number is a Path of Building run made with poe2brain from this character’s build code, not an in-game measurement. Damage is shown two ways: the sheet number, which is what PoB shows with every assumption in the build switched on, and the sustainable number, which drops what the build cannot keep up (charges it cannot sustain, mana it cannot pay). Gains are percentages of the sustainable number.</p>
-    <p>Gear rows were measured by swapping one line on the item worn, then stacked one after another in the order shown, which is why the ladder total is not the rows added up. <span class="tr-x">The trade links come from poe2brain’s trade module with a divine cap from your budget; no live prices were read.</span></p>
-    <p>Figures follow your config using effects measured in PoB during the analysis, alone and in pairs. Three or more changes at once are an estimate, marked ≈. PoB cannot value some effects (on-kill effects, some charms and supports), so those show as no measured change rather than useless.</p>
   </details>
-  <div data-draw="term_list">—</div>
-  <div class="nj-checks" id="sec-checks">
-    <h2 class="nj-checks-h"><i class="sy sy-checks" aria-hidden="true"></i>Checks<span class="nj-badge nj-badge-warn" data-draw="badge_health" data-source="c_checks" hidden>—</span></h2>
-  <details class="nj-panel nj-hfold" id="sec-health" open>
-    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-checks" aria-hidden="true"></i>Build health</summary>
+  <details class="nj-panel nj-log" id="sec-checks">
+    <summary class="nj-log-sum"><span class="nj-log-title">Checks</span> <span class="nj-log-meta" data-k="checks"></span></summary>
     <div class="nj-pb">
       <div class="chk-grid" data-draw="chk_list" data-source="c_checks">—</div>
+      <div id="sec-risks" hidden>
+        <h3 class="pg-h3">Risks the audit flagged</h3>
+        <div class="rk-list" data-draw="risk_list" data-source="c_risks c_checks">—</div>
+      </div>
+      <div class="ov-find" hidden>
+        <h3 class="pg-h3">What the analysis noted</h3>
+        <ul class="nj-findings" data-draw="glance_find" data-source="c_findings"></ul>
+      </div>
     </div>
   </details>
-
-  <details class="nj-panel nj-hfold" id="sec-risks" hidden>
-    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-warn" aria-hidden="true"></i>Risks the audit flagged <span class="nj-log-meta" data-draw="risk_count" data-source="c_risks"></span></summary>
-    <div class="nj-pb">
-      <div class="rk-list" data-draw="risk_list" data-source="c_risks">—</div>
-      <details class="upc-more"><summary>About this analysis</summary><p id="basis-added" data-draw="char_basis" data-source="c_run">—</p></details>
-    </div>
-  </details>
-
-  <details class="nj-panel nj-hfold" id="sec-boss">
-    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-skull" aria-hidden="true"></i>Pinnacle boss readiness</summary>
+  <details class="nj-panel nj-log" id="sec-boss">
+    <summary class="nj-log-sum"><span class="nj-log-title">Boss fights</span> <span class="nj-log-meta" data-k="boss"></span></summary>
     <div class="nj-pb">
       <div id="ex-boss" data-draw="ex_boss" data-source="c_extra">—</div>
+      <h3 class="pg-h3">Path of Building’s number against a real fight</h3>
+      <div id="ex-sus" data-draw="ex_sus" data-source="c_extra">—</div>
     </div>
   </details>
-  <details class="nj-panel nj-hfold" id="sec-sus">
-    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-scales" aria-hidden="true"></i>Sheet against a real boss fight</summary>
-    <div class="nj-pb"><div id="ex-sus" data-draw="ex_sus" data-source="c_extra">—</div></div>
-  </details>
-  <details class="nj-panel nj-log nj-morechk" id="more-checks">
-    <summary class="nj-log-sum"><i class="sy sy-checks" aria-hidden="true"></i><span class="nj-log-title">More poe2brain checks</span> <span class="nj-log-meta">What carries the build, runes</span></summary>
-  <details class="nj-panel nj-hfold" id="sec-contrib" open>
-    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-chart" aria-hidden="true"></i>What carries the build</summary>
+  <details class="nj-panel nj-log" id="sec-carries">
+    <summary class="nj-log-sum"><span class="nj-log-title">What carries the build</span> <span class="nj-log-meta" data-k="carries"></span></summary>
     <div class="nj-pb">
       <p class="pg-sub">The biggest losses when each piece is removed.</p>
       <div id="ex-contrib" data-draw="ex_contrib" data-source="c_extra">—</div>
+      <div class="ov-runes" hidden>
+        <h3 class="pg-h3">Runes and soul cores</h3>
+        <p class="pg-sub">poe2brain’s socket picks for damage, defence and resistance gaps.</p>
+        <div id="ex-runes" data-draw="ex_runes" data-source="c_extra">—</div>
+      </div>
     </div>
   </details>
-  <details class="nj-panel nj-hfold" id="sec-runes" open>
-    <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-gem" aria-hidden="true"></i>Runes and soul cores</summary>
+  <details class="nj-panel nj-log" id="notes-added">
+    <summary class="nj-log-sum"><span class="nj-log-title">How these numbers were made</span> <span class="nj-log-meta">and what they cannot tell you</span></summary>
     <div class="nj-pb">
-      <p class="pg-sub">poe2brain’s socket picks for damage, defence and resistance gaps.</p>
-      <div id="ex-runes" data-draw="ex_runes" data-source="c_extra">—</div>
+    <p>Every number is a Path of Building run made with poe2brain from this character’s build code, not an in-game measurement. Damage is shown two ways: the sheet number, which is what PoB shows with every assumption in the build switched on, and the sustainable number, which drops what the build cannot keep up (charges it cannot sustain, mana it cannot pay). Gains are percentages of the sustainable number.</p>
+    <p>Gear rows were measured by swapping one line on the item worn, then stacked one after another in the order shown, which is why the ladder total is not the rows added up. <span class="tr-x">The trade links come from poe2brain’s trade module with a divine cap from your budget; no live prices were read.</span></p>
+    <p>Figures follow your config using effects measured in PoB during the analysis, alone and in pairs. Three or more changes at once are an estimate, marked ≈. PoB cannot value some effects (on-kill effects, some charms and supports), so those show as no measured change rather than useless.</p>
+    <p id="basis-added" data-draw="char_basis" data-source="c_run">—</p>
     </div>
   </details>
-  </details>
-  </div>
+  <div data-draw="term_list">—</div>
 </div>
   <div class="nj-tab" data-tab="upgrades" role="tabpanel" hidden>
   <div class="up1">
@@ -329,6 +265,7 @@
     <div class="nj-pb" data-draw="buys" data-source="c_upgrades uniq_prices lineage_prices settings budget prices">—</div>
   </section>
   <div data-draw="chk" data-part="top" data-source="uploads maindoc c_upgrades settings"></div>
+  <div class="ov-more"><button type="button" class="ov-all" data-all="upgrades">Open everything</button></div>
   <details class="nj-panel nj-log" id="sec-next">
     <summary class="nj-log-sum"><span class="nj-log-title">Everything that was checked</span> <span class="nj-log-meta">All <span data-draw="upg_count" data-source="c_upgrades">—</span> ideas, and what was looked at</span></summary>
     <div class="nj-pb">
@@ -664,23 +601,6 @@
     <div class="nj-pb">
       <p class="pg-sub">Tap a name to find it on the map. With Recommended on, green is new and struck out is dropped.</p>
       <div class="tm-pgroups" id="picks-list" data-draw="tree_picks" data-source="c_treemap c_upgrades">—</div>
-    </div>
-  </details>
-
-  <details class="nj-panel nj-log" id="sec-tree">
-    <summary class="nj-log-sum"><i class="sy sy-rows" aria-hidden="true"></i><span class="nj-log-title">Passive points table</span> <span class="nj-log-meta">Core, weapon sets and masteries</span></summary>
-    <div class="nj-pb">
-      <div class="pg-wrap">
-        <table class="pg-tbl" id="tree-table" data-source="c_tree" data-row-key="label">
-          <thead><tr>
-            <th data-field="label">Part</th>
-            <th class="pg-num" data-field="points">Points</th>
-            <th data-field="mastery">Weapon mastery</th>
-            <th data-field="note">Note</th>
-          </tr></thead>
-          <tbody data-draw="tree_body"></tbody>
-        </table>
-      </div>
     </div>
   </details>
 

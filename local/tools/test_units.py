@@ -604,6 +604,27 @@ must(why_({'Chaos Orb': 'one', 'Ring': 'x'}) == [] and why_({'Chaos Orb': 'two'}
 must(['patch' in w for w in why_({'Chaos Orb': 'one'}, n=dict(NW_, patch='1.1.0'))] == [True] and 'the league is B' in why_({'Chaos Orb': 'one'}, n=dict(NW_, league='B'))[0] and why_({'Chaos Orb': 'one'}, n=dict(NW_, league=None)) == [] and '30 days ago' in why_({'Chaos Orb': 'one'}, day='2026-12-31')[0] and 'nobody has looked' in why_({}, {'rules': {}})[0], 'a new patch, a new league, too many days or never looked at: each is a reason')
 must(not [f for f in ('local/tools/read_worn.js', 'local/tools/read_top_builds.js', 'local/tools/top_builds.py', 'local/tools/worn.py', 'analysis/references/top-trees.md') if re.search('conquerors ?-?of', open(os.path.join(HERE, '..', '..', f), encoding='utf-8').read(), re.I)], 'no script has the league typed in: prices.py finds it')
 
+# the Overview and the live figures (src/overview.js, dashboard/live.js)
+OV_ = open(os.path.join(HERE, '..', '..', 'src', 'overview.js'), encoding='utf-8').read(); LV_ = open(os.path.join(HERE, '..', '..', 'dashboard', 'live.js'), encoding='utf-8').read(); IX_ = open(os.path.join(HERE, '..', '..', 'dashboard', 'index.html'), encoding='utf-8').read()
+keys_ = set(re.findall(r'nj-log-meta" data-k="(\w+)"', IX_)); must(keys_ and all(re.search(r'^  %s: \(' % k, OV_, re.M) for k in keys_), 'every closed section of the Overview has its few words (%s)' % sorted(keys_))
+must(not [i for i in re.findall(r"\['(sec-[a-z]+)', '", open(os.path.join(HERE, '..', '..', 'src', 'qol.js'), encoding='utf-8').read()) if 'id="%s"' % i not in IX_], 'every section that can be arranged is on the page')
+if shutil.which('node'):
+    _js = LV_[LV_.index('const LV_OK ='):LV_.index('function lvData(')] + OV_[OV_.index('const riskSaid ='):OV_.index('window.riskSaid =')] + r"""
+const C = [{ check: 'Chaos resistance', status: 'warn' }, { check: 'Largest physical hit survived', status: 'warn' }, { check: 'Fire resistance', status: 'ok' }]; function rowsOf() { return C; }
+const L = { v: 1, ups: { 2: { r: [1, 2, 3], add: [5], drop: [6], slot: 'Body Armour' }, 8: { r: [0, 5, 4], add: [7], drop: [], slot: 'Boots' }, 9: { r: [1, 1, 1], add: [8], drop: [], slot: 'Boots' }, 40: { r: [1, 0, 0] } } }, ok = { v: 1, ups: { 2: { r: [1, 2, 3], add: [5], drop: [] } } };
+const R = [{ rank: 2, cost: 'Points', slot: 'Passives', nodes: { add: [5] } }, { rank: 8, cost: 'Gear', slot: 'Boots' }, { rank: 9, cost: 'Gear', slot: 'Boots', nodes: { add: [8] } }], o = lvOwn(L, R);
+console.log(JSON.stringify([o.ups, lvOwn(L, R) === o && lvOwn(o, R) === o, lvOwn(ok, R) === ok, ['Low Chaos Mitigation', 'Pinnacle Physical Slam One-Shot Risk', 'Net Life Degeneration', 'Pinnacle Fire Slam'].map((title) => riskSaid({ title }))]));"""
+    r = subprocess.run(['node', '-e', _js], capture_output=True, text=True, encoding='utf-8'); got = json.loads(r.stdout) if not r.returncode else [r.stderr[-400:]]
+    must(got == [{'2': {'r': [1, 2, 3], 'add': [5], 'drop': [6]}, '8': {'r': [0, 5, 4], 'slot': 'Boots'}, '9': {'r': [1, 1, 1], 'add': [8], 'drop': [], 'slot': 'Boots'}}, True, True, [True, True, False, False]], 'a row keeps no passives or slot of an older analysis, and a risk a check already flags is not said twice (%s)' % (got,))
+# a save for the live dashboard takes out what the last analysis had and this one has not
+with tempfile.TemporaryDirectory() as d_:
+    os.makedirs(os.path.join(d_, 'kit', 'scripts')); W_ = lambda n, o: json.dump(o, open(os.path.join(d_, n), 'w', encoding='utf-8'))
+    open(os.path.join(d_, 'kit', 'scripts', 'ahead.py'), 'w').write("import json, os, sys\njson.dump({'analysis': {'detail': {'upgrades': [], 'live': {'ups': {'8': {'r': [0, 1, 1], 'slot': 'Boots'}}}}}}, open(os.path.join(os.path.dirname(sys.argv[2]), 'result.json'), 'w'))")
+    W_('doc.json', {'code': 'x', 'analysis': {'detail': {'upgrades': [], 'gone': 1, 'live': {'ups': {'2': {'r': [1]}, '8': {'r': [1, 1, 1], 'add': [7]}}}}}})
+    r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, '..', '..', 'analysis', 'scripts', 'live_run.py'), '--kit', os.path.join(d_, 'kit'), '--doc', os.path.join(d_, 'doc.json'), '--id', 'main', '--focus', 'map', '--trade', 'none', '--out', os.path.join(d_, 'out')], capture_output=True, text=True, encoding='utf-8')
+    got = json.load(open(os.path.join(d_, 'out', 'merge.json'), encoding='utf-8'))['analysis']['detail'] if not r.returncode else r.stderr[-300:]; X_ = {'__delete__': True}
+    must(got == {'upgrades': [], 'gone': X_, 'live': {'ups': {'2': X_, '8': {'r': [0, 1, 1], 'slot': 'Boots', 'add': X_}}}}, 'a live save deletes what the last analysis left behind (%s)' % (got,))
+
 # the line that says the game has moved on (refresh.py --night, game_moved in guide.js)
 RB_ = [{'id': 'a', 'when': ['patch']}, {'id': 'b', 'when': ['text', 'league']}, {'id': 'q', 'when': ['patch', 'league'], 'quiet': True}]
 SB_ = lambda a='1.0.1.2', b='A', data='1.0.1.2': {'patch': data, 'league': 'A', 'at': '2026-12-29', 'rules': {'a': {'patch': a, 'league': 'A', 'at': '2026-12-29'}, 'b': {'patch': a, 'league': b, 'at': '2026-12-29'}, 'q': {'patch': '0.9', 'league': 'Z', 'at': '2026-01-01'}}}

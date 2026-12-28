@@ -151,7 +151,7 @@ focusLocal = { key: charKey(), v };
 dash.draw('focus_switch');
 try { await saveChar({ focus: v }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
 focusLocal = null;
-['focus_switch', 'do_next', 'plan_pick', 'sv_gear', 'sv_tree', 'simple_view'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+['focus_switch', 'plan_pick', 'sv_gear', 'sv_tree', 'coach', 'ov_figs', 'ov_weak'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 toast(v === 'map' ? 'Planned for mapping.' : v === 'both' ? 'Planned for mapping and bosses alike.' : 'Planned for bosses.');
 });
 el.append(b);
@@ -159,7 +159,7 @@ el.append(b);
 });
 
 const UP_SORTS = [['plan', 'Plan order'], ['dps', 'DPS gained'], ['ehp', 'EHP gained'], ['both', 'Both']];
-const UP_DRAWS = ['do_next', 'sv_ups', 'up_sort', 'up_note', 'upg_body', 'buys', 'chk'];
+const UP_DRAWS = ['ov_steps', 'sv_ups', 'up_sort', 'up_note', 'upg_body', 'buys', 'chk'];
 const UP_FOR = { map: 'mapping', boss: 'bosses', both: 'mapping and bosses' };
 let upLocal = null;
 function upGoal() { const v = upLocal && upLocal.key === charKey() ? upLocal.v : charSet().up_sort; return v === 'dps' || v === 'ehp' || v === 'both' ? v : ''; }
@@ -268,7 +268,7 @@ if (!rowsOf('c_upgrades')) return false;
 const g = passGoal(), S = passSplit(g), bar = make('div', 'nj-fswitch ps-bar'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Show passives for');
 PASS_GOALS.forEach(([v, t, i]) => {
 const b = make('button', 'nj-fsw' + (v === g ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(v === g)); b.append(sy(i), t);
-b.addEventListener('click', () => { if (v === passGoal()) return; passLocal = { key: charKey(), v }; ['do_next', 'sv_tree', 'sv_ups'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); });
+b.addEventListener('click', () => { if (v === passGoal()) return; passLocal = { key: charKey(), v }; ['sv_tree', 'sv_ups'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); });
 bar.append(b);
 });
 box.append(bar);
@@ -754,8 +754,8 @@ const SV_TABS = ['overview', 'upgrades', 'skills', 'tree'];
 const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;
 let svWas = null;
 function svApply() {
-const on = svSimple(), tab = svOn();
-document.querySelectorAll('.pg').forEach((e) => { e.classList.toggle('sv-on', on); e.classList.toggle('sv-home', on && tab === 'overview'); });
+const on = svSimple();
+document.querySelectorAll('.pg').forEach((e) => { e.classList.toggle('sv-on', on); });
 if (PORTAL.nav) PORTAL.nav.classList.toggle('sv-nav', on); // on a phone the tab bar sits outside the view
 if (on !== svWas) { // the simple tree shows the tree to aim for; the full one opens on the tree as it is
 if (on || svWas) { TM.plan = on ? 'rec' : 'cur'; TM.show = 'all'; TM.q = ''; tmSync(); ['tree_map', 'tm_plan_msg', 'tree_picks', 'tm_find_msg'].forEach((n) => dash.draw(n)); }
@@ -763,11 +763,11 @@ svWas = on; SV_DRAWS.forEach((n) => dash.draw(n));
 }
 }
 function gnMark(v) { const at = v === 'char' || v === 'basic' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
-const SV_DRAWS = ['simple_view', 'sv_gear', 'sv_tree', 'sv_ups', 'view_switch', 'log_list'];
+const SV_DRAWS = ['ov_steps', 'sv_gear', 'sv_tree', 'sv_ups', 'view_switch', 'log_list'];
 function svTab(id, jump) {
 if (VIEW === 'char' && svSimple()) {
 const el = jump && document.getElementById(jump);
-if (SV_TABS.indexOf(id) < 0 || (jump && (id === 'overview' || (el && !el.getClientRects().length)))) svPeek = true;
+if (SV_TABS.indexOf(id) < 0 || (el && !el.getClientRects().length)) svPeek = true;
 }
 svApply();
 }
@@ -834,7 +834,6 @@ termOpen(t.dataset.term || (t.classList.contains('gt-dps') ? (/sheet/.test(t.tex
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') termClose(); });
 window.addEventListener('scroll', () => { if (termAt && Date.now() - termAt.at > 400) termClose(); }, { passive: true, capture: true });
 
-const SV_WHY = [[/resist/i, 'Every percent short means more damage from each hit of that type.'], [/max hit|hit survived/i, 'One big hit can kill you from full life. More life, armour or resistances raise it.'], [/spirit/i, 'Your always-on buffs need more Spirit than you have, so one of them will not start.'], [/strength|dexterity|intelligence|attribute/i, 'Too low to use something you have equipped, so it may stop working.'], [/mana/i, 'You can run out of mana in a long fight and stop attacking.'], [/life regen|recover|leech/i, 'You get little life back during a fight, so damage adds up.']];
 function svCard(d, n, more) {
 const card = upCard(d, n, { actions: (a) => { if (more) more(a, d); const b = make('button', 'nj-donebtn'); b.type = 'button'; b.append(sy('ring0'), 'Done'); b.addEventListener('click', async () => { b.disabled = true; await setDone(d, true); SV_DRAWS.forEach((n) => dash.draw(n)); }); a.append(b); } });
 if (d.gain_map == null && d.gain_ehp == null) card.querySelectorAll('.gt-zero').forEach((g) => { g.textContent = 'Gain not measured'; });
@@ -874,7 +873,7 @@ function pools() {
 const M = metaRow(); if (!M || !M.code) return null;
 const c = profileCache[M.id];
 if (!c || c.code !== M.code) {
-if (poolWait[M.id] !== M.code) { poolWait[M.id] = M.code; const id = M.id, code = M.code; decodeBuild(code).then((x) => { profileCache[id] = { code, P: parseProfile(x) }; }).catch((e) => { profileCache[id] = { code, err: (e && e.message) || 'unknown error' }; }).then(() => { ['kpi_pool', 'simple_view'].forEach((n) => dash.draw(n)); }); }
+if (poolWait[M.id] !== M.code) { poolWait[M.id] = M.code; const id = M.id, code = M.code; decodeBuild(code).then((x) => { profileCache[id] = { code, P: parseProfile(x) }; }).catch((e) => { profileCache[id] = { code, err: (e && e.message) || 'unknown error' }; }).then(() => { dash.draw('ov_figs'); }); }
 return null;
 }
 const s = (c.P && c.P.stats) || {}, v = (k) => (isFinite(s[k]) ? s[k] : null);
@@ -885,92 +884,7 @@ if (p[k] == null) return 'Not in this build code';
 if (!p[k]) return 'None on this build';
 const r = p[k + 'R']; return r ? '+' + Math.round(r * 10) / 10 + ' a second' : k === 'es' ? 'On top of your life' : 'No regeneration';
 }
-dash.draw('kpi_pool', (el) => {
-const x = POOLS.find((q) => q[0] === el.dataset.k), p = pools(), h = make('div', 'pg-kl'); h.append(sy(x[1]), termBtn(x[0], x[2]));
-el.replaceChildren(h, make('div', 'pg-kn', !p || p[x[0]] == null ? '\u2014' : fmtInt(p[x[0]])), make('div', 'pg-kd', p ? poolSub(x[0], p) : ''));
-});
-function topSteps(n) {
-const M = metaRow() || {}, run = M.code_changed && !M.basic, out = nextSteps(rowsOf('c_checks') || [], openAll(), doneMap(), n);
-if (run) out.unshift({ run: true, sym: 'spark', upgrade: 'Analyse your new build', why: 'Your build code changed after the last analysis, so the steps below are for the old one.' });
-return out.slice(0, n);
-}
-function weakStep(p, c, next) {
-const k = (/^(\w+) resist/i.exec(c.check) || [])[1], at = next.findIndex((d) => k && (d.helps || []).indexOf(k.toLowerCase()) >= 0);
-if (at >= 0) { p.append(make('p', 'sv-at', 'Step ' + (at + 1) + ' above ' + 'helps with this.')); return; }
-const f = weakFix(c); if (!f) return;
-const b = f.btn(), h = b.querySelector('b'); if (h) { h.textContent = 'See'; if (h.nextSibling) h.nextSibling.textContent = ' what ' + h.nextSibling.textContent.trim(); } p.append(b);
-}
-function fixCard(d, i) {   // the same row as an upgrade, for a step that is not one
-const card = make('article', 'upc'), p = make('div', 'upc-p'), b = make('div', 'upc-b'), t = make('div', 'upc-t'), h = make('b'), a = make('div', 'upc-a'); card.dataset.rank = d.rank || 'run';
-p.append(pic('', 'px-l', d.sym)); h.append(make('span', 'upc-n', i + '\u2002'), d.upgrade); t.append(h); b.append(t);
-if (d.have) { const g = make('div', 'gts'), s = make('span', 'gt'); s.append(sy('warn'), d.have); g.append(s); b.append(g); }
-b.append(make('p', 'upc-l', d.why));
-if (d.run) { const r = make('button', 'pg-btn', 'Analyse'); r.type = 'button'; r.addEventListener('click', () => { const x = document.getElementById('char-analyse'); if (x) x.click(); }); a.append(r); }
-else { const x = make('button', 'nj-donebtn'); x.type = 'button'; x.append(sy('ring0'), 'Done'); x.addEventListener('click', async () => { x.disabled = true; await setDone(d, true); SV_DRAWS.forEach((k) => dash.draw(k)); }); a.append(x); }
-b.append(a); card.append(p, b); return card;
-}
-dash.draw('simple_view', (box) => {
-box.replaceChildren();
-if (!svSimple()) return;
-const L = (rowsOf('c_live') || [])[0], R = (rowsOf('c_run') || [])[0], ups = rowsOf('c_upgrades');
-if (!ups || !R) { box.append(make('p', 'pg-note', 'Loading\u2026')); return; }
-const basic = !!whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []).a.basic;
-const panel = (sym, title, sub) => { const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy(sym), title); if (sub) b.append(make('p', 'pg-sub', sub)); s.append(h, b); box.append(s); return b; };
-const todo = openAll(), next = topSteps(3);
-let co = false; if (!basic) { const c = make('section', 'co'); co = !!window.coachBox && window.coachBox(c); if (co) box.append(c); }
-const nb = panel('up', next.length === 1 ? 'Your next step' : next.length ? 'Your next ' + next.length + ' steps' : 'Your next steps', focusNote(next.filter((d) => !d.sym)));
-if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The quick result found nothing urgent. The deep analysis above finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
-if (window.guideProg) window.guideProg(nb);
-const list = make('div', 'nj-nextlist'); nb.append(list);
-next.forEach((d, i) => {
-if (d.sym) { list.append(fixCard(d, i + 1)); return; }
-const c = svCard(d, i + 1, svShow);
-if (d.helps && d.helps.length) { const l = c.querySelector('.upc-l:not(.sure-l)'), w = 'Your ' + (d.helps.length > 1 ? d.helps.slice(0, -1).join(', ') + ' and ' : '') + d.helps[d.helps.length - 1] + ' resistance ' + (d.helps.length > 1 ? 'are' : 'is') + ' under the cap, and this closes more of the gap than any other step.'; if (l) l.textContent = w; }
-list.append(c);
-});
-if (todo.some((d) => !next.some((x) => Number(x.rank) === Number(d.rank)))) { const b = make('button', 'pg-btn up-morebtn', 'See all ' + todo.length + ' upgrades'); b.type = 'button'; b.addEventListener('click', () => selectTab('upgrades')); nb.append(b); }
-
-const now = L || {}, n = (v) => typeof v === 'number' && v > 0;
-const stats = make('section', 'sv-stats');
-const stat = (sym, key, label, v, sub) => { if (!n(v)) return; const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy(sym), termBtn(key, label)); const nv = make('div', 'sv-n', shortNum(v)); if (v >= 1e6) nv.title = fmtInt(v); c.append(h, nv, make('p', null, sub)); stats.append(c); };
-const boss = basic ? null : now.dps || R.sus_dps, sheet = now.sheet || R.sheet_dps; // the basic check only has the sheet
-if (n(boss)) stat('swords', 'boss', 'Boss DPS', boss, 'How fast you kill bosses'); else stat('swords', 'sheet', 'Sheet DPS', sheet, 'Path of Building\u2019s number. The deep analysis works out your real boss damage');
-if (basic && !n(sheet)) { const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy('swords'), termBtn('dps', 'DPS')); c.append(h, make('div', 'sv-n', '\u2014'), make('p', null, 'Not in this build code. The deep analysis works it out')); stats.append(c); }
-stat('shield', 'ehp', 'EHP', now.ehp || R.ehp, 'How much damage you can take');
-const put = (sym, key, label, v, sub) => { const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy(sym), termBtn(key, label)); c.append(h, make('div', 'sv-n', v), make('p', null, sub)); stats.append(c); };
-const pl = pools(), life = R.life > 1 ? R.life : 0;   // a build on 1 life lives off its energy shield
-if (life) put('heart', 'life', 'Life', fmtInt(life), 'What you have left when a hit gets through');
-const cr = (rowsOf('c_checks') || []).find((c) => /^chaos resist/i.test(c.check) && typeof c.value === 'number');
-if (cr && !co) put('chaos', 'chaosres', 'Chaos resistance', cr.value + '%', cr.value >= (cr.target || 75) ? 'Capped' : 'Aim for ' + (cr.target || 75) + '%');
-const df = (rowsOf('c_defence') || []).filter((d) => n(d.max_map)).sort((a, b) => a.max_map - b.max_map)[0];
-if (df && !co) stat('burst', 'hit', 'Biggest ' + String(df.type).toLowerCase() + ' hit', df.max_map, 'Your weak spot: a bigger ' + String(df.type).toLowerCase() + ' hit kills you');
-if (pl) POOLS.filter(([k]) => pl[k] > (k === 'mana' ? 0 : 0.1 * (life + (pl.es || 0)))).slice(0, Math.max(0, 6 - stats.children.length)).forEach(([k, sym, label]) => put(sym, k, label, fmtInt(pl[k]), poolSub(k, pl)));
-if (stats.children.length) box.append(stats);
-
-const ord = { bad: 0, warn: 1 }, weak = (rowsOf('c_checks') || []).filter((c) => c.status in ord).sort((a, b) => ord[a.status] - ord[b.status]);
-const bad = weak.filter((c) => !next.some((d) => d.fix && d.fix.check === c.check));   // a step above already says it
-if (bad.length || !weak.length) {
-const fb = panel(bad.length ? 'warn' : 'ok', bad.length ? 'Weak spots' : 'No weak spots found', bad.length ? '' : 'Every check on this build passes.');
-bad.slice(0, 4).forEach((c) => {
-const p = make('div', 'sv-fix'), h = make('div'), u = c.unit || '', val = (v) => (typeof v === 'number' ? fmtInt(v) : String(v)) + u, why = SV_WHY.find(([re]) => re.test(c.check));
-h.append(statSym(c.check) || sy('warn'), make('b', null, c.check));
-if (c.value != null && c.target != null) h.append(make('span', null, /spirit/i.test(c.check) && c.value > c.target ? 'your buffs need ' + val(c.value) + ', you have ' + val(c.target) : val(c.value) + ', aim for ' + val(c.target)));
-p.append(h, make('p', null, why ? why[1] : firstSentence(c.note || ''))); weakStep(p, c, next); fb.append(p);
-});
-if (bad.length > 4) fb.append(make('p', 'pg-note', (bad.length - 4) + ' more under Details.'));
-}
-
-if (window.mapPanel && focusKey() !== 'boss') { const mb = panel('map', 'Mapping score'); if (!window.mapPanel(mb, true)) mb.parentElement.remove(); }
-if (window.wayPanel && focusKey() !== 'boss') { const wb = panel('search', 'Waystones to skip'); wb.classList.add('wy'); if (!window.wayPanel(wb, true)) wb.parentElement.remove(); }
-
-const foot = make('div', 'sv-foot'), all = make('button', 'pg-btn', 'Show details'); all.type = 'button'; all.addEventListener('click', () => svSet('full'));
-foot.append(termList(), all, make('span', 'pg-note', 'The numbers behind every upgrade, all settings, and a page to try changes.')); box.append(foot);
-});
 dash.onData(svApply);
-dash.onData(() => {
-const M = metaRow(), k = document.querySelector('#kpis'), b = k && k.querySelector('#kpi-saved .term'), on = !!(M && M.basic); if (!b || k.classList.contains('kp-quick') === on) return;
-k.classList.toggle('kp-quick', on); b.textContent = on ? 'Sheet DPS' : 'Boss DPS now'; b.dataset.term = on ? 'sheet' : 'boss'; b.parentElement.title = on ? 'From your build code, with every buff on' : 'What the build can keep up against a Pinnacle boss';
-});
 
 document.querySelectorAll('.nj-sw-any input').forEach((el) => {
 el.addEventListener('input', () => document.querySelectorAll('.pg').forEach((p) => setAccentVars(p, el.value)));
@@ -1494,7 +1408,6 @@ el.append(row);
 
 document.querySelectorAll("#char-settings").forEach(b => b.addEventListener("click", () => selectTab("settings")));
 
-document.querySelectorAll("#go-tree").forEach(b => b.addEventListener("click", () => selectTab("treeups")));
 
 /* ===== src/treemap.js ===== */
 /* The passive tree map's drawing and touch handling. In more.js, because main.js is at the live dashboard's 256 KB limit;

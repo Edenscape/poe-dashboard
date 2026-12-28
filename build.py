@@ -10,7 +10,7 @@ ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan'
 # and the owner's main character vanished from the live dashboard). What main.js needs from a more.js part goes on window (setupShare in setup.js).
 # The page test does not catch this: a browser loading the files as plain scripts shares their variables.
 BUNDLES = [('main.js', ORDER), ('more.js', ['setup', 'more', 'terms', 'refresh', 'treemap']),
-           ('guide.js', ['guide', 'motion', 'frost'])]   # after more.js: folded into strats.js on the live dashboard, where more.js has no room for it
+           ('guide.js', ['guide', 'overview', 'motion', 'frost'])]   # after more.js: folded into strats.js on the live dashboard, where more.js has no room for it
 LIMIT, WARN = 262144, 245000   # a stored file's limit, and where to say that room is running out
 here = os.path.dirname(os.path.abspath(__file__))
 def type_scale(css):

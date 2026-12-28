@@ -259,12 +259,13 @@ function uniqChips(d, texts) {
 }
 
 // ----- Arrange the Overview tab: hide sections or move them, per character (saved in your settings)
-const OV_SECS = [['sec-budask', 'Divines you have'], ['kpis', 'Headline numbers'], ['sec-glance', 'At a glance'], ['sec-nextup', 'Next upgrades'], ['sec-progress', 'Progress'], ['sec-checks', 'Checks']];
+const OV_SECS = [['sec-coach', 'Where the build stands'], ['sec-steps', 'Next steps'], ['sec-figs', 'Figures'], ['sec-mapping', 'Mapping score'], ['sec-waystones', 'Waystones to skip'], ['sec-breaks', 'Breakpoints'], ['sec-progress', 'Progress'], ['sec-checks', 'Checks'], ['sec-boss', 'Boss fights'], ['sec-carries', 'What carries the build']];
+const OV_WAS = { kpis: 'sec-figs', 'sec-glance': 'sec-coach', 'sec-nextup': 'sec-steps' }, ovId = (x) => OV_WAS[x] || x;   // what these were called before 29 Dec 2026
 function ovLayout() {
   const c = charSet() || {};
-  const hide = Array.isArray(c.ov_hide) ? c.ov_hide : [];
+  const hide = Array.isArray(c.ov_hide) ? c.ov_hide.map(ovId) : [];
   const known = OV_SECS.map((x) => x[0]);
-  let order = Array.isArray(c.ov_order) ? c.ov_order.filter((x) => known.indexOf(x) >= 0) : [];
+  let order = Array.isArray(c.ov_order) ? c.ov_order.map(ovId).filter((x) => known.indexOf(x) >= 0) : [];
   known.forEach((x) => { if (order.indexOf(x) < 0) order.push(x); });
   return { hide, order, custom: Array.isArray(c.ov_order) && c.ov_order.length > 0 };
 }
