@@ -214,13 +214,11 @@ function upRanked(box, tree, o) {
 o = o || {};
 if (!upGoal()) return false;
 const M = upData(), play = focusKey(), word = upWord();
-const all = (rowsOf('c_upgrades') || []).filter((d) => isTreeUp(d) === tree && d.cost !== 'Done' && d.cost !== 'Keep' && !isDone(d) && !isGot(d)).map((d) => ({ d, v: upScore(d, M), alt: d.cost === 'Skip' || !!d.off })).sort(upOrder);
+const all = (rowsOf('c_upgrades') || []).filter((d) => isTreeUp(d) === tree && !apart(d) && d.cost !== 'Done' && d.cost !== 'Keep' && !isDone(d) && !isGot(d)).map((d) => ({ d, v: upScore(d, M), alt: d.cost === 'Skip' || !!d.off })).sort(upOrder);
 const good = all.filter((x) => x.v.s >= 0.05), blank = all.filter((x) => x.v.s == null && !x.v.off && !x.alt), rest = all.filter((x) => (!x.alt || x.d.off) && good.indexOf(x) < 0 && blank.indexOf(x) < 0);
 if (!good.length && !blank.length) box.append(make('p', 'pg-note', 'Nothing left here has a measured ' + word + ' gain for ' + UP_FOR[play] + '.'));
-const list = good.concat(blank), un = (x) => !!window.guideUnsure && window.guideUnsure(x.d), sorted = list.filter((x) => !un(x)).concat(list.filter(un));   // unsure ones after the rest, each part by its gain
-const [some, mb] = o.key ? upMore(o.key, sorted, o.show, o.redraw) : [sorted, null], ds = some.map((x) => x.d);
+const [some, mb] = o.key ? upMore(o.key, good.concat(blank), o.show, o.redraw) : [good.concat(blank), null];
 some.forEach(({ d, v, alt }, i) => {
-if (window.guideSplit) window.guideSplit(box, ds, i);
 const c = Object.assign({}, d, alt ? { do_now: false, cost: d.cost !== 'Skip' ? d.cost : isTreeUp(d) ? 'Points' : isGearRow(Object.assign({}, d, { cost: 'Gear' })) ? 'Gear' : 'Gems' } : {});
 const card = upCard(c, i + 1, { actions: (a) => { if (o.more) o.more(a, d); a.append(gotBtn(d)); } }), g = card.querySelector('.gts'), cost = g.querySelector('.gt-cost');
 const tags = [], sheet = /sheet/i.test(d.gain_dps_text || '');
@@ -236,6 +234,7 @@ if (alt) { const f = make('span', 'nj-fits nj-fits-off', 'Not in your plan'); f.
 box.append(card);
 });
 if (mb) box.append(mb);
+unsureBox(box, tree, { key: 'rank' + (o.key || ''), redraw: o.redraw || (() => dash.draw('gear_ups')), more: o.more });
 if (rest.length && !o.brief) box.append(make('p', 'pg-note', 'Left out, no measured ' + word + ' gain for ' + UP_FOR[play] + ': ' + rest.map((x) => x.d.upgrade).join('; ') + '.'));
 return true;
 }
@@ -254,10 +253,19 @@ const steps = [], used = new Set(), txt = (v) => (v == null ? '' : signPct(v));
 const d = all.find((x) => Number(x.rank) === Number(s.rank)); if (!d) return; used.add(d);
 steps.push(p.id === cur.id ? d : Object.assign({}, d, { off: false, later: false, gain_map: s.dps, gain_boss: s.dps, gain_ehp: s.ehp, gain_dps_text: txt(s.dps), gain_ehp_text: txt(s.ehp) }));
 });
-const more = all.filter((d) => !used.has(d) && !d.clash && !(p && p.later && p.later.has(Number(d.rank)))).map((d) => { const v = upVal(d, M, play), a = v.dps || 0, b = v.ehp || 0; return { d, v, s: g === 'dps' ? a : g === 'ehp' ? b : a + b }; })
+const more = all.filter((d) => !used.has(d) && !apart(d) && !(p && p.later && p.later.has(Number(d.rank)))).map((d) => { const v = upVal(d, M, play), a = v.dps || 0, b = v.ehp || 0; return { d, v, s: g === 'dps' ? a : g === 'ehp' ? b : a + b }; })
 .filter((x) => x.s >= 0.5).sort((a, b) => b.s - a.s || byRank(a.d, b.d)).map(({ d, v }) => Object.assign({}, d, { off: false, do_now: false, gain_map: v.dps, gain_boss: v.dps, gain_ehp: v.ehp, gain_dps_text: txt(v.dps), gain_ehp_text: txt(v.ehp) }));
-const clash = all.filter((d) => d.clash && !used.has(d)).sort(byRank).map((d) => Object.assign({}, d, { off: false, do_now: false }));   // Path of Building and top players disagree: apart from the rest, whatever the goal
-return { steps, more, clash, mine: !!p && p.id === cur.id, cur, est: !!(p && p.est) };
+const unsure = all.filter((d) => apart(d) && !used.has(d)).sort(byRank).map((d) => Object.assign({}, d, { off: false, do_now: false }));   // unsure, or Path of Building and top players disagree: apart from the rest, whatever the goal
+return { steps, more, unsure, mine: !!p && p.id === cur.id, cur, est: !!(p && p.est) };
+}
+function unsureCards(box, L, key, redraw, card) {
+if (!L.length) return;
+box.append(make('p', 'pg-note ps-or', L.every((d) => d.clash) ? 'Path of Building and top players disagree on these, so they are not in your plan.' : 'Less sure about these, so they are not in your plan. Each says why.'));
+const [some, mb] = upMore(key, L, 2, redraw); some.forEach((d) => box.append(card(d))); if (mb) box.append(mb);
+}
+function unsureBox(box, tree, o) {
+const L = (rowsOf('c_upgrades') || []).filter((d) => apart(d) && isTreeUp(d) === !!tree && !DONE_COST[d.cost] && !isDone(d) && !isGot(d)).sort(byRank).map((d) => Object.assign({}, d, { off: false, do_now: false }));
+unsureCards(box, L, 'uns' + o.key + !!tree, o.redraw, (d) => upCard(d, '', { actions: (a) => { if (o.more) o.more(a, d); a.append(gotBtn(d)); } }));
 }
 function passBox(box, o) {
 if (!rowsOf('c_upgrades')) return false;
@@ -269,20 +277,17 @@ bar.append(b);
 });
 box.append(bar);
 if (!S.steps.length && !S.more.length) box.append(make('p', 'pg-note', PASS_NONE[g]));
+else if (S.steps.concat(S.more).some((d) => d.alone)) box.append(make('p', 'pg-note', 'Only Path of Building backs these. Top players\u2019 trees have not been read for this build.'));   // true of every notable of such a build, so it is said once
 if (S.steps.length > 1) {
 const tot = (k) => (S.steps.reduce((m, d) => m * (1 + (d[k] || 0) / 100), 1) - 1) * 100, r = make('p', 'ps-sum'), G_ = make('span', 'gts'), r1 = (v) => Math.round(v * 10) / 10;
 [['gain_map', 'DPS'], ['gain_ehp', 'EHP']].forEach(([k, w]) => { const v = r1(tot(k)); if (v) G_.append(gainTag(v, w, S.est ? '\u2248' : '')); }); r.append(make('span', null, 'All ' + S.steps.length + ' together'), G_); box.append(r);
 }
-S.steps = sureLast(S.steps); S.more = sureLast(S.more);
-S.steps.forEach((d, i) => { if (window.guideSplit) window.guideSplit(box, S.steps, i); box.append(o.card(d, S.mine && !upGoal() ? stepNo(d) || i + 1 : i + 1)); });
+S.steps.forEach((d, i) => box.append(o.card(d, S.mine && !upGoal() ? stepNo(d) || i + 1 : i + 1)));
 if (S.more.length) {
 if (S.steps.length) box.append(make('p', 'pg-note ps-or', (g === 'balanced' ? 'Other good ones' : 'Other good ones for ' + g.toUpperCase()) + '. These can compete for the same points.'));
-const [some, mb] = upMore('pass' + (o.key || '') + g, S.more, o.show || 3, o.redraw); some.forEach((d, i) => { if (window.guideSplit) window.guideSplit(box, some, i); box.append(o.card(d, S.steps.length ? '' : i + 1)); }); if (mb) box.append(mb);
+const [some, mb] = upMore('pass' + (o.key || '') + g, S.more, o.show || 3, o.redraw); some.forEach((d, i) => box.append(o.card(d, S.steps.length ? '' : i + 1))); if (mb) box.append(mb);
 }
-if (S.clash.length) {
-box.append(make('p', 'pg-note ps-or', 'Path of Building and top players disagree on these, so they are not in your plan.'));
-const [some, mb] = upMore('passc' + (o.key || ''), S.clash, 2, o.redraw); some.forEach((d) => box.append(o.card(d, ''))); if (mb) box.append(mb);
-}
+unsureCards(box, S.unsure, 'passc' + (o.key || ''), o.redraw, (d) => o.card(d, ''));
 if (S.cur && !S.mine) box.append(make('p', 'pg-note', 'Your plan and tree map still follow ' + (PLAN_ABOUT[S.cur.id] || [S.cur.name])[0] + '.'));
 return true;
 }
@@ -844,7 +849,7 @@ const card = upCard(d, n, { actions: (a) => { if (more) more(a, d); const b = ma
 if (d.gain_map == null && d.gain_ehp == null) card.querySelectorAll('.gt-zero').forEach((g) => { g.textContent = 'Gain not measured'; });
 return card;
 }
-function svCards(list, rows, more) { rows.forEach((d, i) => { if (window.guideSplit) window.guideSplit(list, rows, i); list.append(svCard(d, stepNo(d) || i + 1, more)); }); }
+function svCards(list, rows, more) { rows.forEach((d, i) => list.append(svCard(d, stepNo(d) || i + 1, more))); }
 function svSide(box, tree, title, none, more, full) {
 if (!full) box.replaceChildren(); if (!svSimple()) return;
 const all = openUpgrades(tree); if (!all) return;
@@ -857,7 +862,7 @@ const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 
 upRanked(l, tree, { key: 'svs' + tree, show: 5, redraw: () => dash.draw('sv_ups'), more, brief: true }); doneList(b, tree); box.append(s); return;
 }
 const [rows, mb] = upMore((full ? 'svu' : 'side') + tree, all, full ? 5 : 3, () => dash.draw(full ? 'sv_ups' : tree ? 'sv_tree' : 'sv_gear')), s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
-h.append(sy(full ? (tree ? 'tree' : 'swords') : 'up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); { const fn = focusNote(rows); if (fn) b.append(make('p', 'pg-note up-fnote', fn)); } b.append(l); if (mb) b.append(mb); laterList(b, tree); if (full) doneList(b, tree); box.append(s);
+h.append(sy(full ? (tree ? 'tree' : 'swords') : 'up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); { const fn = focusNote(rows); if (fn) b.append(make('p', 'pg-note up-fnote', fn)); } b.append(l); if (mb) b.append(mb); if (full) unsureBox(b, tree, { key: 'sv', redraw: () => dash.draw('sv_ups'), more }); laterList(b, tree); if (full) doneList(b, tree); box.append(s);
 }
 function svShow(a, d) {   // to the passive on the map
 
@@ -927,7 +932,7 @@ const list = make('div', 'nj-nextlist'); nb.append(list);
 next.forEach((d, i) => {
 if (d.sym) { list.append(fixCard(d, i + 1)); return; }
 const c = svCard(d, i + 1, svShow);
-if (d.helps && d.helps.length) { const l = c.querySelector('.upc-l'), w = 'Your ' + (d.helps.length > 1 ? d.helps.slice(0, -1).join(', ') + ' and ' : '') + d.helps[d.helps.length - 1] + ' resistance ' + (d.helps.length > 1 ? 'are' : 'is') + ' under the cap, and this closes more of the gap than any other step.'; if (l) l.textContent = w; }
+if (d.helps && d.helps.length) { const l = c.querySelector('.upc-l:not(.sure-l)'), w = 'Your ' + (d.helps.length > 1 ? d.helps.slice(0, -1).join(', ') + ' and ' : '') + d.helps[d.helps.length - 1] + ' resistance ' + (d.helps.length > 1 ? 'are' : 'is') + ' under the cap, and this closes more of the gap than any other step.'; if (l) l.textContent = w; }
 list.append(c);
 });
 if (todo.some((d) => !next.some((x) => Number(x.rank) === Number(d.rank)))) { const b = make('button', 'pg-btn up-morebtn', 'See all ' + todo.length + ' upgrades'); b.type = 'button'; b.addEventListener('click', () => selectTab('upgrades')); nb.append(b); }

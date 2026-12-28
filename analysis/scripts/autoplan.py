@@ -1472,9 +1472,9 @@ def other_set(n):
     trade = 'It only works while weapon set %d is out, so it adds nothing to your boss DPS here.' % n
     fit = sorted(((-sum(text(i).count(w) for w, _ in tp), len(p), p, i) for p, i in near if node(i).get('isNotable') and any(w in text(i) for w, _ in tp)), key=lambda q: q[:2])
     if fit:
-        _, _, p, i = fit[0]; k = 'set%d_%d' % (n, i); E[k] = {'key': k, 'set': n, 'alloc': p, 'other_set': True}; META[k] = dict(key=k, kind='passive', set=n, ids=p, name=nname(i)); about = ' and '.join(dict.fromkeys(t for w, t in tp if w in text(i)))
+        _, _, p, i = fit[0]; k = 'set%d_%d' % (n, i); E[k] = {'key': k, 'set': n, 'alloc': p, 'other_set': True}; META[k] = dict(key=k, kind='passive', set=n, ids=p, name=nname(i), flags=['by text']); about = ' and '.join(dict.fromkeys(t for w, t in tp if w in text(i)))
         others = [nname(q[3]) + ' (' + pts(q[1]) + ')' for q in fit[1:4]]
-        rows.append(dict(base, key=k, do_now=True, ladder='+ %s (%s)' % (nname(i), where), upgrade='%s in %s (%s)' % (nname(i), where, pts(len(p))), detail='%s.%s' % (statline(node(i)['stats']).rstrip('.'), ' Also in reach: %s.' % ', '.join(others) if others else ''), why=why + ' This one is about %s, which is what that set is for.' % about,
+        rows.append(dict(base, key=k, do_now=False, ladder='+ %s (%s)' % (nname(i), where), upgrade='%s in %s (%s)' % (nname(i), where, pts(len(p))), detail='%s.%s' % (statline(node(i)['stats']).rstrip('.'), ' Also in reach: %s.' % ', '.join(others) if others else ''), why=why + ' This one is about %s, which is what that set is for.' % about,
                          tradeoff=trade + ' Path of Building cannot score it, so it was picked by its text.', evidence='Picked by its text for what that weapon set does, not measured'))
     xml = os.path.join(D, 'set%d.xml' % n); open(xml, 'w', encoding='utf-8').write(wsets.show_set(X, n)); worth = ranked(n, xml, grp); ok = {}
     cand = sorted((q for q in near if worth.get(q[1], 0) > .5 and node(q[1]).get('isNotable')), key=lambda q: -worth[q[1]] / len(q[0]))[:4] + small(near, 6)
@@ -1490,8 +1490,8 @@ def other_set(n):
         k = 'set%d_ehp' % n; E[k] = {'key': k, 'set': n, 'alloc': take, 'other_set': True}; META[k] = dict(key=k, kind='passive', set=n, ids=take, name=(names or ['small passives'])[0]); q = measure({'skill_group': grp, 'steps': [], 'alone': [{'key': k, 'set': n, 'alloc': take}]}, 'auto_set%d_all' % n, xml)['alone'][0]
         gain = q.get('ehp_pct') or 0
         if gain >= .5:
-            rows.append(dict(base, key=k, do_now=not fit, ladder='+ %s (%s)' % ((names or ['Small passives'])[0], where), upgrade='%s in %s (%s)' % (' and '.join(names + (['%d small passive%s' % (extra, '' if extra == 1 else 's')] if extra else [])), where, pts(len(take))), detail='%+.1f%% EHP while weapon set %d is out: %s.' % (gain, n, whole(list(dict.fromkeys(t for i in take for t in node(i).get('stats') or [])), 260)), why=why + (' This is the safe use of them, instead of %s.' % rows[-1]['upgrade'].split(' in weapon')[0] if fit else ''), tradeoff=trade, evidence='PoB-measured with weapon set %d out' % n))
-    if not fit and not take: SETSAY.append('Weapon set %d (%s) has %s open: it holds fewer passives than your largest set. Nothing in reach measured better, so pick what helps %s.' % (n, ', '.join(only[:2]), pts(room), only[0]))
+            rows.append(dict(base, key=k, do_now=True, ladder='+ %s (%s)' % ((names or ['Small passives'])[0], where), upgrade='%s in %s (%s)' % (' and '.join(names + (['%d small passive%s' % (extra, '' if extra == 1 else 's')] if extra else [])), where, pts(len(take))), detail='%+.1f%% EHP while weapon set %d is out: %s.' % (gain, n, whole(list(dict.fromkeys(t for i in take for t in node(i).get('stats') or [])), 260)), why=why + (' This is the measured use of them. %s is the other idea, and nothing could measure that one.' % rows[-1]['upgrade'].split(' in weapon')[0] if fit else ''), tradeoff=trade, evidence='PoB-measured with weapon set %d out' % n))
+    if not any(o['key'] == 'set%d_ehp' % n for o in rows): SETSAY.append('Weapon set %d (%s) has %s open: it holds fewer passives than your largest set. Nothing in reach measured better, so pick what helps %s.%s' % (n, ', '.join(only[:2]), pts(room), only[0], ' %s is an idea, marked Unsure.' % nname(fit[0][3]) if fit else ''))
 for n in SETNUMS:
     if n != MS: other_set(n)
 
@@ -1784,6 +1784,14 @@ for o in rows:   # why a measured pick is no step of the plan
     if 'distance' in (m_.get('flags') or []): o['tradeoff'] = 'This depends on how far you stand from the enemy, and Path of Building measures at one distance (%s). Not part of the plan: choose it by how you fight. ' % ('%g metres' % float(CFG['enemyDistance']) if str(CFG.get('enemyDistance') or '').replace('.', '', 1).isdigit() else 'its default') + (o.get('tradeoff') or '')
 for o in rows:
     if o.get('clash'): o['tradeoff'] = ('Not part of the plan, because top players do not back it. ' if o['clash'] == 'top' else 'Not part of the plan, because Path of Building sees no gain in it. Look at how top players build around it before you decide. ') + (o.get('tradeoff') or '')
+for o in rows:   # what makes a suggestion unsure (agree.py): shown under the others with the reason. A clash has both sides in Why already
+    m_ = META[o['key']]
+    if o['key'] in steps or o.get('clash'): t_ = ''
+    else: t_ = agree.doubt(m_)
+    if t_: o['unsure'] = t_
+    if m_['kind'] in ('passive', 'respec') and not YOUNG and not t_ and agree.alone(TOPS_, [x for x in map(listed, m_['ids']) if x], o.get('clash')): o['alone'] = True
+UN = [o for o in rows if o.get('unsure')]
+if UN: find.insert(len(find) - 1, '%s marked Unsure, with the reason (%s). %s under the others and not in the plan.' % ('1 suggestion is' if len(UN) == 1 else '%d suggestions are' % len(UN), ', '.join(o['upgrade'].split(' (')[0] for o in UN[:3]) + (' and %d more' % (len(UN) - 3) if len(UN) > 3 else ''), 'It is' if len(UN) == 1 else 'They are'))   # before the closing line
 for o in rows:   # plans.py: what has to be in a plan with it, and what is no part of one (charms and flasks PoB cannot score)
     if META[o['key']].get('with'): o['needs'] = META[o['key']]['with']
     if META[o['key']]['kind'] == 'util' or o.get('clash') or SHAKY(o['key']) and not META[o['key']].get('with'): o['plans'] = False

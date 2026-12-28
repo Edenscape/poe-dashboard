@@ -122,6 +122,7 @@ function upCard(d, i, o) {
   else if (d.cost === 'Gear' || d.cost === 'Cheap') { const c = costOf(d); const dv = pic('Divine Orb', 'px-xs'); if (dv) cost.append(dv); else cost.append(sy('coin')); cost.append(c && c.div ? costTxt(c) : 'Gear'); if (c) cost.title = c.how; const sb = savedBudget(); if (sb && c && c.div > sb) { cost.classList.add('gt-over'); cost.title = 'More than your ' + fmtDiv(sb) + ' div. ' + (c.real ? 'Price: ' + c.how + '.' : 'The search only shows what you can afford, so expect a smaller gain.'); } }
   else { const c = d.cost === 'Gems' ? costOf(d) : null; if (c && c.real) { const sb = savedBudget(); cost.append(pic('Divine Orb', 'px-xs') || sy('coin'), costTxt(c)); cost.title = c.how; if (sb && c.div > sb) cost.classList.add('gt-over'); } else cost.append(d.cost === 'Free' ? sy('ok') : sy('gem'), d.cost); }
   g.append(cost); b.append(g);
+  if (d.unsure) { const x = make('p', 'upc-l sure-l'); x.append(make('b', null, 'Unsure: '), d.unsure); b.append(x); }
   if (d.why || d.tradeoff) b.append(make('p', 'upc-l', firstSentence(d.why || d.tradeoff)));
   if (d.get) { const x = make('p', 'upc-l upc-get'); x.append(make('b', null, 'Getting it: '), d.get); b.append(x); }
   const lk = [1, 2, 3].filter((n) => safeTradeUrl(d['link' + n + '_url']));
@@ -131,6 +132,7 @@ function upCard(d, i, o) {
   b.append(act);
   const more = make('details', 'upc-more'); const ms = make('summary'), pts = d.cost === 'Points'; ms.append(sy(d.tradeoff ? 'scales' : 'info'), d.tradeoff ? (pts ? 'Trade-off and points' : 'Trade-off') : pts ? 'Points' : 'More'); more.append(ms);
   [['Trade-off', d.tradeoff], ['Why', d.why], ['Points', d.cost === 'Points' ? d.pay || pointsSource(d) || 'the analysis did not say which points pay for this. Analyse again to get it.' : '']].forEach(([k, v]) => { if (v && (k !== 'Why' || firstSentence(v) !== String(v).trim())) { const x = make('p'); x.append(make('b', null, k + ': '), v); more.append(x); } });
+  if (d.alone && !window.guideCard) more.append(make('p', null, 'Only Path of Building backs this: nobody has read the passive trees of top players of this build yet.'));
   if (d.detail) more.append(make('p', null, d.detail));
   if (lk.length) more.append(make('p', 'pg-note', 'Search: ' + lk.map((n) => d['link' + n + '_label']).filter(Boolean).join('; ')));
   { const uc = uniqChips(d, [d.upgrade, d.detail, d.why, d.tradeoff]); if (uc) more.append(uc); }

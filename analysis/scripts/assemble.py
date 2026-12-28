@@ -91,6 +91,8 @@ for i, r in enumerate(P['rows'], 1):
     if not r.get('after') and r.get('needs'): r['after'] = sorted(n for n, q in enumerate(P['rows'], 1) if q.get('key') in r['needs'] and q is not r)   # a plan written by Claude names the keys
     if r.get('after'): row['needs'] = [n for n in r['after'] if isinstance(n, int)]   # the ranks of the steps to do first
     if r.get('clash'): row['clash'] = r['clash']   # 'top': top players do not back it; 'pob': they take it and Path of Building sees no gain (agree.py)
+    if r.get('unsure'): row['unsure'] = fill(r['unsure'], ex)   # one sentence: what makes it unsure (agree.doubt)
+    if r.get('alone'): row['alone'] = True   # a notable on Path of Building's word alone: nobody has read top players' trees for this build
     if r.get('back'): row['back'] = r['back']   # what earlier advice it undoes (followed.py)
     if r.get('links'): row['links'] = links(r)
     # where the points come from (ALWAYS, owner 21 Dec 2026): stack_plan.py's record of what pays for the change. The

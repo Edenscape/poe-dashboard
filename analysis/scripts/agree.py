@@ -13,6 +13,7 @@ Both are our own choice (like the weights in knobs.py).
 
   judge(T, takes, gives) -> {'state': 'agree' | 'clash' | '', 'few', 'gives', 'has': [(name, share or None, kind)]}
         T: {'notables', 'keystones', 'ascendancy', 'n', 'of', 'any'}; takes, gives: [(kind, id or name, name)], kind one of T's three lists
+  doubt, alone: what else makes a suggestion unsure, and a notable nobody can give a second opinion on
   says, line, backed: the same in words. line() is both sides in one sentence, for a clash"""
 FEW, MOST, LEAST = 35, 50, 10
 def share(T, kind, key):
@@ -50,3 +51,18 @@ def line(T, j, pob): return 'Path of Building measures %s, but %s.' % (pob, says
 def backed(T, j):
     """top players' yes in words: '73% of the 15 top players compared take Heavy Ammunition'"""
     n, p, k = j['has'][0]; return '%d%% of %s take %s' % (p, who(T, k), n)
+# ---- what else makes a suggestion unsure (29 Dec 2026): the number may not be what the player gets, whatever top players do. Such a row is shown
+# under the others with the reason and is never a step. Not here: what is hard to come by (a drop, a corruption, random mods) or leaves you short of
+# something. Those numbers hold once you have it, and the row says what it takes
+DOUBT = {'distance': lambda m: 'the gain depends on how far you stand from the enemy',
+         'conditional': lambda m: 'the gain counts a condition as met that may not hold in your fights',
+         'top support': lambda m: 'most top players keep %s, and Path of Building cannot see what it does' % (m.get('old') or 'the support it replaces'),
+         'kept unique': lambda m: 'it replaces a unique whose worth these numbers do not show',
+         'blind': lambda m: 'you give up %s, and Path of Building cannot score what it does' % (m.get('old') or 'something'),
+         'by text': lambda m: 'it was picked by its text, as Path of Building cannot measure it'}
+def doubt(m):
+    """why a change is unsure, from its flags: '' when nothing is"""
+    L = [DOUBT[f](m) for f in dict.fromkeys(m.get('flags') or []) if f in DOUBT]; t = ', and '.join(L[:2]); return t[:1].upper() + t[1:] + '.' if t else ''
+def alone(T, takes, state):
+    """a notable that only Path of Building speaks for, because nobody has read the trees of top players of this build. No opinion is not a no: it stays where it is"""
+    return not T.get('notables') and not state and any(k == 'notables' for k, _, _ in takes)

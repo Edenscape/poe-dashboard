@@ -279,6 +279,12 @@ must(agree.line(TA, ju([no_(9)], [no_(3)]), '+5.2% boss DPS') == 'Path of Buildi
 must(agree.says(TA, ju([('keystones', 'Big Rule', 'Big Rule')])) == 'only 29% of top Titan Sunder players take Big Rule' and agree.says(dict(TA, any=True, of='Titan'), ju([('ascendancy', 'Other', 'Other')], [('ascendancy', 'First Pick', 'First Pick')])) == 'fewer than 10% of top Titan players, whatever their main skill, take Other, and 97% of them take First Pick, which this gives up', 'a keystone and an ascendancy pick are told by who was counted')
 must(agree.backed(TA, ju([no_(3)])) == '60% of the 15 top players compared take N3', 'the other way round: what top players take')
 
+# ---- unsure suggestions say why, and what is only hard to find is not one of them (agree.doubt, 29 Dec 2026)
+must([bool(agree.doubt({'flags': f, 'old': 'Ice Bite II'})) for f in (['distance'], ['conditional'], ['top support'], ['kept unique'], ['blind'], ['by text'], [], None, ['random mods'], ['must drop'], ['short of Spirit'], ['later'])] == [True] * 6 + [False] * 6, 'distance, a condition, or something Path of Building cannot judge makes a suggestion unsure; a rare drop does not')
+must(agree.doubt({'flags': ['must drop', 'top support', 'top support'], 'old': 'Ice Bite II'}) == 'Most top players keep Ice Bite II, and Path of Building cannot see what it does.', 'the reason is one sentence, said once')
+must([agree.alone(T, [t], s) for T, t, s in ((dict(TA, notables=None), no_(1), ''), (TA, no_(1), ''), (dict(TA, notables=None), no_(1), 'top'), (dict(TA, notables=None), ('keystones', 'Big Rule', 'Big Rule'), ''))] == [True, False, False, False], 'a notable rests on Path of Building alone only when nobody has read the trees')
+must(all("'%s'" % f in AP for f in agree.DOUBT), 'autoplan.py still sets every flag that makes a suggestion unsure')
+
 # ---- top players' passives, read on demand for one build: only notables most of them take are kept, and too few codes keep nothing
 with tempfile.TemporaryDirectory() as d:
     tree = os.path.join(d, 'tree.json'); json.dump({'nodes': {'1': {'name': 'Big One', 'isNotable': True}, '2': {'name': 'Small'}, '3': {'name': 'Key', 'isKeystone': True, 'isNotable': True},
@@ -527,16 +533,17 @@ console.log(JSON.stringify([r(bad.concat(res(0, 5, 75))), r(bad, { 'fix:Get 45 m
 
 # guidance (29 Dec 2026): the doubts the page looks for are sentences autoplan.py still writes, and the steps in game come out right
 GD = open(os.path.join(HERE, '..', '..', 'src', 'guide.js'), encoding='utf-8').read(); AP_ = open(os.path.join(HERE, '..', '..', 'analysis', 'scripts', 'autoplan.py'), encoding='utf-8').read()
-gone = [x for x in re.findall(r"^  \[/(.+?)/i, '", GD, re.M) if not re.search(x.replace('\\b', ''), AP_, re.I)]
-must(len(re.findall(r"^  \[/(.+?)/i, '", GD, re.M)) >= 5 and not gone, 'every doubt the page looks for is still written by the analysis (%s)' % (gone or 'all found'))
+CO_ = open(os.path.join(HERE, '..', '..', 'src', 'core.js'), encoding='utf-8').read(); CO_ = CO_[CO_.index('const DOUBTS = ['):CO_.index('function apart(d)')]
+gone = [x for x in re.findall(r"^  \[/(.+?)/i, '", CO_, re.M) if not re.search(x.replace('\\b', ''), AP_, re.I)]
+must(len(re.findall(r"^  \[/(.+?)/i, '", CO_, re.M)) >= 5 and not gone, 'every doubt the page looks for is still written by the analysis (%s)' % (gone or 'all found'))
 whole_ = fn('autoplan.py', 'whole')
 must(whole_(['15% increased Armour', 'Immune to Bleeding if Equipped Helmet has higher Armour than Evasion Rating.', 'Third'], 60) == '15% increased Armour; and more' and whole_(['A.', 'B'], 60) == 'A; B' and whole_(['x' * 90], 60) == 'x' * 90, 'a list of lines is cut between lines, never inside one')
 if shutil.which('node'):
     _js = """const dash = { draw() {}, data() { return {}; } }, window = {}, UP_DRAWS = [], A = { detail: { top_players: { list: [{ rank: 2, pct: 97 }] } } }, whatifOf = () => ({ a: A }), rowsOf = () => [], noTrade = () => false, pointsSource = () => '', fmtDec = String, safeTradeUrl = (u) => u || '';
-""" + GD + r"""
+""" + CO_ + GD + r"""
 const pob = 'PoB-measured, sustainable setup, stacked in plan order', T = { rank: 2, upgrade: 'Battle Trance in weapon set 1 (4 points)', slot: 'Passives', cost: 'Points', pay: 'Paid for by dropping Tempered Defences, Armour, Armour.', nodes: { add: [1, 2, 3, 4] }, confidence: pob, gain_map: 15, why: 'It is there.' };
 const L = howTo(T), G = howTo({ rank: 5, upgrade: 'Ring 2 with Life', slot: 'Ring 2', cost: 'Gear', link1_url: 'x', tradeoff: 'You lose: +44% to Cold Resistance. Keep the rest.' });
-const E = sureOf({ rank: 15, upgrade: 'Add Enfeeble', confidence: 'PoB-measured, sustainable setup', tradeoff: 'Path of Building counts it as always up.' });
+const e_ = { rank: 15, upgrade: 'Add Enfeeble', confidence: 'PoB-measured, sustainable setup', tradeoff: 'Path of Building counts it as always up.' }, E = sureOf(Object.assign(e_, { unsure: doubtOf(e_) }));
 console.log(JSON.stringify([L.length, L[0], L[1], L[2], G[1], sureOf(T).n, sureOf({ rank: 9, confidence: pob }).n, E.n, sureOf({ rank: 9, confidence: '' }).n, sureOf({ rank: 9, confidence: pob, clash: 'top' }).n, whyLine(T), window.craftWhy({ kind: 'exalt', open: 1, good: 2, p: .9, alt: .5 }), window.craftWhy({ kind: 'nope' })]));"""
     r = subprocess.run(['node', '-e', _js], capture_output=True, text=True, encoding='utf-8'); got = json.loads(r.stdout) if not r.returncode else [r.stderr[-400:]]
     must(got == [4, 'In town, talk to the Hooded One and choose Refund Passives. Refund Tempered Defences, Armour \u00d72. Each point costs gold.', 'Open the passive tree and pick weapon set 1, so the points only count with those weapons out.', 'Take Battle Trance and the 3 passives on the way. Show me lights the path up.', 'Compare it with yours before you buy. Fire, cold and lightning resistance have to stay at 75% with it on: yours gives +44% to Cold Resistance.', 3, 2, 1, 1, 1, '97% of top players of this build take it, and it gains on yours too.', 'It has one open slot, and this orb only adds, so the 2 good mods on it are safe. The next best way gets there 50% of the time, this one 90%.', ''], 'how sure, how to do it and why this orb (%s)' % (got,))

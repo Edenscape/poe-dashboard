@@ -944,7 +944,7 @@ function aqUpgrade(d, lead) {
   if (u && Math.abs(u.r[2]) >= 50) figs.push(['Physical max hit', B.phys * (1 + u.r[2] / 1e4), u.r[2] / 100]);
   const st = { Skip: 'It was measured, but it isn\u2019t in the plan.', Done: 'You already have this one.', Keep: '' }[d.cost], pts = isTreeUp(d) && !DONE_COST[d.cost] || (isTreeUp(d) && d.pay);
   return { say: (lead || '') + '**' + aqTitle(d) + '**' + (aqCost(d) && !DONE_COST[d.cost] ? ', ' + aqCost(d) : '') + '.' + (st ? ' ' + st : ''), figs,
-    notes: [d.why, d.get && '**Getting it:** ' + d.get, d.tradeoff && '**Trade-off:** ' + d.tradeoff, pts && '**Points:** ' + aqPay(d), d.fits === 'boss' && focusKey() === 'map' && 'It only helps on bosses, and this character is set to mapping.'].filter(Boolean),
+    notes: [d.unsure && '**Unsure:** ' + d.unsure, d.why, d.alone && 'Only Path of Building backs this: top players\u2019 trees have not been read for this build.', d.get && '**Getting it:** ' + d.get, d.tradeoff && '**Trade-off:** ' + d.tradeoff, pts && '**Points:** ' + aqPay(d), d.fits === 'boss' && focusKey() === 'map' && 'It only helps on bosses, and this character is set to mapping.'].filter(Boolean),
     acts: aqUpActs(d), next: ['What else?', d.cost === 'Gear' ? 'What do I have to keep on it?' : 'How do I survive longer?'], ref: { t: 'up', d } };
 }
 function aqNext(goal, tree, skip) {
@@ -952,7 +952,7 @@ function aqNext(goal, tree, skip) {
   let r = aqOpenUps(); if (tree != null) r = r.filter((d) => isTreeUp(d) === tree);
   if (goal === 'dps') r = r.filter((d) => d.gain_boss > 0).sort((a, b) => off(a) - off(b) || b.gain_boss - a.gain_boss); else if (goal === 'ehp') r = r.filter((d) => d.gain_ehp > 0).sort((a, b) => b.gain_ehp - a.gain_ehp);
   else r = r.slice().sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || off(a) - off(b) || byRank(a, b));
-  const seen = new Set(skip || []); r = r.filter((d) => !seen.has(d.rank)); r = r.filter((d) => !d.clash).concat(r.filter((d) => d.clash));   // what top players or Path of Building speak against comes last
+  const seen = new Set(skip || []); r = r.filter((d) => !seen.has(d.rank)); r = r.filter((d) => !apart(d)).concat(r.filter(apart));   // what is unsure, or top players or Path of Building speak against, comes last
   if (!r.length) return { say: skip ? 'That\u2019s everything in the plan.' : tree ? 'No passive changes are left in the plan.' : 'Nothing is left in the plan for that. Analyse again after your next change and it will look for more.', next: ['What can I drop from my tree?', 'Which line on my gear does least?'] };
   const a = aqUpgrade(r[0], skip ? 'After that, ' : goal === 'dps' ? 'Most damage: ' : goal === 'ehp' ? 'Best for survival: ' : 'Next: ');
   a.rowsH = r.length > 1 ? 'Then' : ''; a.rows = r.slice(1, 4).map((d) => ({ t: aqTitle(d), sub: aqCost(d), g: aqGain(d), go: () => aqAsk(aqTitle(d), aqUpgrade(d)) }));
@@ -961,7 +961,7 @@ function aqNext(goal, tree, skip) {
 function aqBudget(div) {
   if (noTrade() && div) { const a = aqNext(null, false); a.say = 'You play without trade, so there is nothing to spend. ' + a.say; return a; }
   const seen = new Set(), pick = []; let spent = 0;
-  const all = aqOpenUps().filter((d) => !isTreeUp(d)).map((d) => { const c = costOf(d); return c && (d.gain_boss > 0 || d.gain_ehp > 0) ? { d, div: c.div, v: Math.max(0, d.gain_boss || 0) + Math.max(0, d.gain_ehp || 0) * 0.5 } : null; }).filter(Boolean);
+  const all = aqOpenUps().filter((d) => !isTreeUp(d) && !apart(d)).map((d) => { const c = costOf(d); return c && (d.gain_boss > 0 || d.gain_ehp > 0) ? { d, div: c.div, v: Math.max(0, d.gain_boss || 0) + Math.max(0, d.gain_ehp || 0) * 0.5 } : null; }).filter(Boolean);
   all.sort((a, b) => (a.div ? 1 : 0) - (b.div ? 1 : 0) || b.v / (b.div || 1) - a.v / (a.div || 1)).forEach((p) => { const s = String(p.d.slot).toLowerCase(); if (seen.has(s) || spent + p.div > div + 1e-9) return; seen.add(s); spent += p.div; pick.push(p); });
   const over = all.filter((p) => p.div > div).sort((a, b) => a.div - b.div)[0];
   if (!pick.length) return { say: 'Nothing in the plan fits in **' + fmtD(div) + ' div**.' + (over ? ' The cheapest is ' + aqTitle(over.d) + ', capped at ' + fmtD(over.div) + ' div.' : ''), next: ['What can I do for free?', 'Which line on my gear does least?'] };
@@ -981,7 +981,7 @@ function aqSpirit() {
 }
 function aqSurvive() {
   const B = aqNow(), def = (rowsOf('c_defence') || []).slice().sort((a, b) => a.max_boss - b.max_boss), warn = (rowsOf('c_checks') || []).filter((c) => /resist|defen/i.test(c.area) && (c.status === 'warn' || c.status === 'bad') && c.value < c.target), low = def[0];
-  const ups = aqOpenUps().filter((d) => d.gain_ehp > 0).sort((a, b) => b.gain_ehp - a.gain_ehp).slice(0, 3), risk = (rowsOf('c_risks') || []).find((r) => !/max hit|one-shot|mana/i.test(r.title) && r.severity !== 'info');
+  const ups = aqOpenUps().filter((d) => d.gain_ehp > 0 && !apart(d)).sort((a, b) => b.gain_ehp - a.gain_ehp).slice(0, 3), risk = (rowsOf('c_risks') || []).find((r) => !/max hit|one-shot|mana/i.test(r.title) && r.severity !== 'info');
   return { say: low ? '**' + low.type + ' hits** are the most likely to kill you. The biggest one you survive from full Life is **' + fmtInt(low.type === 'Physical' && B.phys ? B.phys : low.max_boss) + '**.' : 'The analysis has no hit sizes for this character.',
     figs: [['EHP', B.ehp, null]].concat(def.slice(0, 2).map((d) => [d.type + ' max hit', d.type === 'Physical' && B.phys ? B.phys : d.max_boss, null])), rowsH: ups.length ? 'What helps most' : '',
     rows: ups.map((d) => ({ t: aqTitle(d), sub: aqCost(d), g: signPct(d.gain_ehp) + ' EHP', go: () => aqAsk(aqTitle(d), aqUpgrade(d)) })),

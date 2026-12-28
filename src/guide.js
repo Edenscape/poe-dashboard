@@ -1,20 +1,11 @@
 /* ===================== guide.js: the guidance around the advice (29 Dec 2026) =====================
    Three things, all worked out on the page from what an analysis already wrote, so no build has to be analysed again:
-   - how sure each suggestion is, and what makes one unsure (sureOf); unsure ones go below the others everywhere (main.js asks window.guideUnsure)
+   - how sure each suggestion is, and what makes one unsure (sureOf); more.js puts the unsure ones below the others
    - how to do it in game, step by step, in the fold of each card (howTo)
    - where the build stands and whether the plan followed fits it (coach)
    main.js and pics.js cannot see this file's names on the live dashboard: what they call is on window. */
 
 // ----- How sure
-// What an analysis says about a gain it does not fully stand behind. [what its text says, what makes it unsure]. local/tools/test_units.py checks that
-// autoplan.py still writes these sentences, so a rewording there cannot quietly switch a doubt off.
-const DOUBTS = [
-  [/that part of the gain is an estimate/i, 'Part of the gain is an estimate, not a measurement.'],
-  [/their effect was put in by hand/i, 'Path of Building cannot read all of its lines, so their effect was put in by hand.'],
-  [/mostly means it cannot score/i, 'Path of Building cannot score what you would give up for it.'],
-  [/counts it as always up/i, 'It is counted as always on. The real gain depends on how often you keep it up.'],
-  [/Path of Building cannot score (?:it|this|that)\b|picked by its text/i, 'Path of Building cannot score it, so it was picked by what its text says.']
-];
 const guideA = () => (whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []).a || {});
 // how many top players of this build have it: from the comparison, else from the sentence the analysis wrote
 function topShare(d) {
@@ -22,27 +13,21 @@ function topShare(d) {
   return t ? t.pct : m ? +m[1] : null;
 }
 function sureOf(d) {
-  const text = [d.why, d.detail, d.tradeoff, d.confidence].filter(Boolean).join(' '), no = [], yes = [], pct = topShare(d), basic = !!guideA().basic;
+  const no = [], no2 = [], yes = [], pct = topShare(d), basic = !!guideA().basic;
   if (basic) return { n: 0, word: 'A rule', no: ['A rule of thumb, not measured. The deep analysis measures it on your build.'], yes: [] };
   if (d.clash) no.push(d.clash === 'pob' ? 'Top players take it, but it gains next to nothing here in Path of Building.' : 'It gains in Path of Building, but few top players take it.');
-  if (Array.isArray(d.unsure)) no.push(...d.unsure);
-  DOUBTS.forEach(([re, t]) => { if (re.test(text) && no.indexOf(t) < 0) no.push(t); });
+  if (d.unsure) no.push(d.unsure);   // from the analysis, or read from its text for an older one (doubtOf in core.js)
   const seen = /PoB-measured|measured in path of building/i.test(d.confidence || '');
   if (!seen && !no.length) no.push('Not measured in Path of Building.');
   if (seen) yes.push(/stacked in plan order/.test(d.confidence) || d.ord ? 'Measured on your build in Path of Building, on top of the steps before it.' : 'Measured on your build in Path of Building.');
+  if (d.alone) no2.push('Only Path of Building backs it: nobody has read the trees of top players of this build yet.');
   if (pct != null && pct >= 35) yes.push(pct + '% of top players of this build use it.');
-  return no.length ? { n: 1, word: 'Unsure', no, yes } : pct != null && pct >= 50 ? { n: 3, word: 'Very sure', no, yes } : { n: 2, word: 'Sure', no, yes };
+  return no.length ? { n: 1, word: 'Unsure', no: no.concat(no2), yes } : pct != null && pct >= 50 ? { n: 3, word: 'Very sure', no, yes } : { n: 2, word: 'Sure', no: no2, yes };
 }
-window.guideUnsure = (d) => { const s = sureOf(d); return s.n === 1; };
 function sureTag(d) {
   const s = sureOf(d), t = make('span', 'gt sure sure-' + s.n), p = make('span', 'sure-p'); if (!s.n) return null;
   p.setAttribute('aria-hidden', 'true'); for (let i = 1; i < 4; i++) p.append(make('i', i <= s.n ? 'on' : '')); t.append(p, s.word); t.title = s.no.concat(s.yes).join(' '); return t;
 }
-// a heading where the less sure ones start; box: the list, L: its rows as drawn, i: the one about to be drawn
-window.guideSplit = (box, L, i) => {
-  if (window.guideUnsure(L[i]) && (i === 0 || !window.guideUnsure(L[i - 1]))) box.append(make('p', 'pg-note ps-or sure-h', (i ? 'Less sure. ' : 'All of these are less sure. ') + 'Each says why. Do them after the others, or skip them.'));
-};
-
 // ----- The one reason on the card. The analysis's own first sentence is sometimes about the method; what it does for the player comes first here.
 function whyLine(d) {
   const g = Math.max(d.gain_map || 0, d.gain_ehp || 0), pct = topShare(d), hit = /The biggest (\w+) hit you survive goes from ([\d,]+) to ([\d,]+)\./.exec(d.tradeoff || ''), n = (s) => Number(String(s).replace(/,/g, ''));
@@ -92,8 +77,7 @@ function howTo(d) {
 // pics.js calls this for every upgrade card, before the fold goes in. A card's fold opens with what to do, then the reasons
 window.guideCard = (d, card, gains, more) => {
   const s = sureOf(d), t = sureTag(d); if (t) gains.append(t);
-  const l = card.querySelector('.upc-l:not(.upc-get)'), w = whyLine(d); if (l && w) { l.textContent = w; if (d.why && firstSentence(d.why) === String(d.why).trim()) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); more.append(p); } }
-  if (s.n === 1 && !d.clash) { const u = make('p', 'upc-l sure-l'); u.append(make('b', null, 'Unsure: '), s.no[0].charAt(0).toLowerCase() === 'p' && /^Path of/.test(s.no[0]) ? s.no[0] : s.no[0].charAt(0).toLowerCase() + s.no[0].slice(1)); if (l) l.after(u); }
+  const l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = whyLine(d); if (l && w) { l.textContent = w; if (d.why && firstSentence(d.why) === String(d.why).trim()) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); more.append(p); } }
   const H = howTo(d), first = more.children[1] || null;
   const two = make('div', 'how2'); if (H.length) { const b = make('div', 'how'), ol = make('ol'); b.append(make('b', 'how-h', 'How to do it')); H.forEach((x) => ol.append(make('li', null, x))); b.append(ol); two.append(b); }
   if (s.n) { const b = make('div', 'how how-s'); b.append(make('b', 'how-h', 'How sure is this?')); const ul = make('ul'); s.yes.forEach((x) => { const li = make('li'); li.append(sy('ok'), x); ul.append(li); }); s.no.forEach((x) => { const li = make('li', 'no'); li.append(sy('warn'), x); ul.append(li); });
