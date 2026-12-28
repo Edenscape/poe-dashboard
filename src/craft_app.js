@@ -185,7 +185,7 @@ window.craftMount = function (ROOT, API) {
     ROOT.classList.toggle('is-empty', !(INFO && INFO.slug));
     if (!INFO || !INFO.slug) {
       const blank = !(($('#item-text').value || '').trim());
-      v.innerHTML = blank ? `<h2>Or try one</h2><div class="ex-chips" role="group" aria-label="Try an example">${[['ring', 'Ring'], ['amulet', 'Amulet'], ['body', 'Body armour'], ['boots', 'Boots'], ['shield', 'Shield'], ['bow', 'Bow']].map(([k, t]) => `<button class="ex-chip" type="button" data-ex="${k}">${ico((EXAMPLE_SPECS[k] || {}).base)}<span>${t}</span></button>`).join('')}</div>` : `<div class="errbox">${esc(INFO && INFO.warnings.length ? INFO.warnings[0] : 'Could not read that as an item.')}</div>`; return;
+      v.innerHTML = blank ? `<h2>Or try one</h2><div class="ex-chips" role="group" aria-label="Try an example">${[['ring', 'Ring'], ['amulet', 'Amulet'], ['body', 'Body armour'], ['boots', 'Boots'], ['shield', 'Shield'], ['bow', 'Bow']].map(([k, t]) => `<button class="ex-chip" type="button" data-ex="${k}">${ico((EXAMPLE_SPECS[k] || {}).base)}<span>${t}</span></button>`).join('')}</div>${goalPick()}` : `<div class="errbox">${esc(INFO && INFO.warnings.length ? INFO.warnings[0] : 'Could not read that as an item.')}</div>`; return;
     }
     const gd = anyGoal() && ENG.G[STATE.slug].loaded ? GOOD_FOR() : null, sat = x => (gd ? !!x.m && gd.has(x.m.id) : TARGETS.some(t => x.m && t.ids.has(x.m.id)));
     const cap = n => (INFO.rarity === 'magic' ? Math.min(1, n) : n);
@@ -618,7 +618,7 @@ window.craftMount = function (ROOT, API) {
     if (anyGoal()) return runAnyPlan(fromUser);
     if (!TARGETS.length) { $('#plan-note').textContent = 'Add at least one target mod.'; noFit('There is no target to plan for.'); return; }
     if (STATE.rarity === 'rare' && ENG.allSatisfied(STATE, TARGETS)) { $('#results').innerHTML = '<p class="note">It has every mod you want.</p>' + (roomOn(STATE) ? afterHtml([STATE], true) + nextBtn : ''); $('#verdict').innerHTML = ''; noFit(roomOn(STATE) ? 'It already has every mod you picked.' : 'It already has every target mod, and no other wanted mod has room.'); return; }
-    noFit(null); const my = ++runId; const btn = $('#btn-plan'); btn.disabled = true; planStart(); $('#plan-note').textContent = 'Simulating…'; setProgress(0.02);
+    noFit(null); const my = ++runId; const btn = $('#btn-plan'); btn.disabled = true; planStart(); $('#plan-note').textContent = 'Simulating…'; setProgress(0.02); dropBuy();
     const o = econOpts(); o.n1 = STATE.rarity === 'normal' ? 80 : 140; o.n2 = 1500; o.unpriced = true;
     o.onPartial = ranked => { if (my === runId) renderResults({ ranked, restartEx: Math.max(0, (o.currentValueDiv - o.salvageDiv)) * DIV(), V: o.valueDiv != null ? o.valueDiv * DIV() : null, S: o.currentValueDiv * DIV(), partial: true }, o); };
     const t0 = performance.now();
@@ -627,7 +627,7 @@ window.craftMount = function (ROOT, API) {
       let res = on ? await thenAny(st, o, go) : null; if (planGone(my)) return;
       if (!res) { smartOpts(o); res = await ENG.planAsync(st, TARGETS, o, go); }
       if (planGone(my)) return; if (res.ranked[0] && res.ranked[0].targets) TARGETS = res.ranked[0].targets;
-      lastResult = res; renderResults(res, o); setProgress(1);
+      lastResult = res; renderResults(res, o); setProgress(1); runBuy(res, o);
       $('#plan-note').textContent = `${res.evaluated} routes tried in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
       if (fromUser === true && window.matchMedia('(max-width:980px)').matches) { try { $('#verdict').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* ignore */ } }
     } catch (e) { $('#plan-note').textContent = 'Planner error: ' + e.message; console.error(e); }
@@ -1019,8 +1019,9 @@ window.craftMount = function (ROOT, API) {
     return `<ol class="shop-steps">${L.map(([o, t]) => `<li>${o.map(n => ico(n, 'sm')).join('')}<span><b>${o.map(esc).join(' + ')}</b> ${t}.</span></li>`).join('')}<li><span><b>Paste it here</b> to see what it is worth and whether to go on. Sell the good ones, vendor the rest.</span></li></ol>`;
   };
   /** White bases of this type on the trade site, up to the most it is worth paying. */
-  function shopUrl(r) {
-    const q = { query: { status: { option: 'securable' }, type: r.b, stats: [{ type: 'and', filters: [] }], filters: { type_filters: { filters: { rarity: { option: 'normal' }, ilvl: { min: SHOP_ILVL } } }, trade_filters: { filters: { price: { option: 'exalted', max: Math.floor(r.pay) } } } } }, sort: { price: 'asc' } };
+  function shopUrl(r, lvl) {
+    const q = { query: { status: { option: 'securable' }, type: r.b, stats: [{ type: 'and', filters: [] }], filters: { type_filters: { filters: { rarity: { option: 'normal' }, ilvl: { min: lvl || SHOP_ILVL } } } } }, sort: { price: 'asc' } };
+    if (r.pay >= 1) q.query.filters.trade_filters = { filters: { price: { option: 'exalted', max: Math.floor(r.pay) } } };
     return 'https://www.pathofexile.com/trade2/search/poe2/' + encodeURIComponent(BUNDLE.prices.league) + '?q=' + encodeURIComponent(JSON.stringify(q));
   }
   function renderShop() {
@@ -1033,6 +1034,71 @@ window.craftMount = function (ROOT, API) {
   function showShop(on) {
     SHOP_ON = on; ROOT.classList.toggle('is-shopping', on); $('#p-shop').hidden = !on; if (!on) { if (SHOP && SHOP.busy) SHOP = null; return; }
     showSort(false); if (!SHOP || SHOP.at !== BUNDLE.prices.fetchedAt) runShop(); else renderShop();
+  }
+
+  // ---------- start from a goal: the base to buy, the most to pay for one, and how many (28 Dec 2026) ----------
+  // No item yet: pick a kind of item and a base, and the page takes a white one at item level SHOP_ILVL with mods picked by hand as the goal.
+  // Such a base has to be bought, so the plan's top route is turned round: what may one cost so that a finished item still leaves "Worth
+  // crafting from", every miss written off. On an estimated sale price a finished one counts for half of it and never for more than SHOP_CEIL
+  // times its currency, as under Bases to buy. The engine works the adaptive plan out again at the price found (buySteps), since that plan
+  // gives up on a base sooner the cheaper the next one is. The same card shows for any white base with picked mods (a pasted one, Craft this).
+  const DEF_WORD = { str: 'armour', dex: 'evasion', int: 'energy shield', str_dex: 'armour and evasion', str_int: 'armour and energy shield', dex_int: 'evasion and energy shield' };
+  const typeWord = s => { const m = s.match(/^(.*?)_((?:str|dex|int)(?:_(?:dex|int))?)$/); return (m ? m[1] : s).replace(/_/g, ' ') + (m ? ' (' + DEF_WORD[m[2]] + ')' : ''); };
+  /** A kind of item's bases worth starting from, best first: tier 1, then tier 2; where a kind has no tiers, every base that drops by SHOP_ILVL. */
+  function goalBases(slug) {
+    const all = [...ENG.G[slug].bases.values()].filter(b => !b.tags.includes('not_for_sale') && !/^Rune(forged|mastered) /.test(b.n) && (b.dl || 0) <= SHOP_ILVL), t = b => ENG.baseInfo(slug, b.n).tier;
+    const L = all.filter(b => t(b) === 1).concat(all.filter(b => t(b) === 2)), first = SHOP_BASE[slug] && all.find(b => b.n === SHOP_BASE[slug]);
+    return (L.length ? L : all.slice().sort((a, b) => (b.dl || 0) - (a.dl || 0))).sort((a, b) => (b === first) - (a === first)).map(b => ({ n: b.n, t: t(b) }));
+  }
+  const goalOpts = slug => goalBases(slug).map(b => `<option value="${esc(b.n)}">${esc(b.n)}${b.t === 2 ? ' (tier 2)' : ''}</option>`).join('');
+  function goalPick() {
+    if (!ENG) return '';
+    const L = shopBases().map(x => x.s).sort((a, b) => typeWord(a).localeCompare(typeWord(b))), cur = L.includes(S.goalType) ? S.goalType : 'Rings';
+    return `<h2>Or start from a goal</h2><p class="note">No item yet? Pick what to make and the mods it should have. You get the base to buy, the most to pay for one, and how many.</p><div class="row goal-row"><select id="goal-type" aria-label="Kind of item">${L.map(s => `<option value="${s}"${s === cur ? ' selected' : ''}>${esc(typeWord(s))}</option>`).join('')}</select><select id="goal-base" aria-label="Base">${goalOpts(cur)}</select><button class="btn small" id="goal-go" type="button">Start</button></div>`;
+  }
+  /** A white base of that kind becomes the item on the page, with the most wanted mods as a first goal to change. Nothing is planned until asked. */
+  async function goalStart(slug, base) {
+    clearTimeout(AUTO_RUN_T); AUTO_RUN_T = null; AUTO_RUN = false; S.goalType = slug;
+    $('#item-text').value = 'Rarity: Normal\n' + base + '\n--------\nItem Level: ' + SHOP_ILVL + '\n';
+    S.targets = []; S.autoTargets = false; S.goal = 'exact'; S.use = ''; TRK = null; IS_EX = false; $('#e-cur').value = ''; $('#e-value').value = '';
+    await refreshAll(false); if (!STATE) return;
+    if (ROOT.__crAutoFill) ROOT.__crAutoFill(); S.goal = 'exact';
+    parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); renderTriage(); persist();
+    $('#plan-note').textContent = 'Set the mods you want, then plan.';
+  }
+  /** A white base and mods picked by hand: the craft starts with buying it. */
+  const goalOn = () => !!(STATE && STATE.rarity === 'normal' && !STATE.mods.length && S.goal === 'exact' && !TRK && !mineOn());
+  let BUY = null, BUY_SEQ = 0;
+  function dropBuy() { BUY_SEQ++; BUY = null; renderBuy(); }
+  async function runBuy(res, o) {
+    const my = ++BUY_SEQ, run = runId, st = STATE; BUY = null;
+    if (!goalOn() || !TARGETS.length || !res.ctx) return renderBuy();
+    // the route that lets a base cost most: the page's own pick can be one that loses least by hardly ever finishing
+    const typed = res.V != null, keep = minProfitDiv() * DIV(), sellOf = r => a => (typed ? res.V : Math.min((r.raw || 0) / 2, SHOP_CEIL * a.cost / a.p)), first = r => { const a = { p: r.A0.p, cost: r.A0.meanCost }; return a.p * (sellOf(r)(a) - keep) - a.cost; };
+    const L = res.ranked.filter(x => x.p && x.A0.p > 0), pays = L.filter(x => first(x) > 0);   // when none pays, the one that finishes an item for the least currency is the one to show
+    const r = pays.length ? pays.sort((x, y) => first(y) - first(x))[0] : L.sort((x, y) => x.A0.meanCost / x.A0.p - y.A0.meanCost / y.A0.p)[0], sell = r && sellOf(r);
+    if (!r) { BUY = { none: true, base: st.base.n, ilvl: st.ilvl, budget: (o.capDiv || 10) * DIV() }; return renderBuy(); }   // every try ran into the budget
+    BUY = { busy: true }; renderBuy();
+    try {
+      const g = ENG.buySteps(st, res, r, { sell, keep, capEx: (o.capDiv || 10) * DIV(), n: 800 }); let x;
+      for (;;) { const t0 = Date.now(); do x = g.next(); while (!x.done && Date.now() - t0 < 40); if (x.done) break; await new Promise(f => setTimeout(f, 0)); if (my !== BUY_SEQ || run !== runId) return; }
+      BUY = Object.assign(x.value, { typed, keep, base: st.base.n, ilvl: st.ilvl, raw: r.raw || 0, smart: !!r.p.smart, plan: r !== PLAN_TOP ? r.title || r.name : '' });
+    } catch (e) { console.error(e); BUY = null; }
+    renderBuy();
+  }
+  function renderBuy() {
+    const v = $('#buy'); if (!v) return; ROOT.classList.toggle('is-goal', goalOn());
+    if (!BUY || !goalOn()) { v.innerHTML = ''; v.hidden = true; return; }
+    v.hidden = false; if (BUY.busy) { v.innerHTML = '<p class="note">Working out what a base may cost…</p>'; return; }
+    const head = `<div><b>Buy: ${esc(BUY.base)}</b><span class="note">white, item level ${BUY.ilvl} or higher</span></div>`;
+    if (BUY.none) { v.innerHTML = `<div class="buy"><div class="buy-h">${ico(BUY.base)}${head}</div><p class="note"><b>No try finishes inside your ${money(BUY.budget)} budget</b>, so there is no price to name for the base. Raise the budget, or ask for fewer or lower mods.</p></div>`; return; }
+    const b = BUY, a = b.at, n = x => Math.max(1, Math.round(x)), ok = b.pay > 0, one = a.p >= 0.95, cur = b.cost / b.p;
+    const many = one ? '<b class="num">1</b><small>for each finished item</small>' : `<b class="num">${n(a.each)}</b><small>for each finished item, on average${a.n90 > n(a.each) ? ` · ${a.n90} to be nearly sure of one` : ''}</small>`;
+    const pay = !ok ? '<b class="num bad-t">Nothing</b><small>no price for the base makes this pay</small>' : b.pay < 1 ? '<b class="num">under 1 ex</b><small>each: only when it is nearly free</small>' : `<b class="num">${money(b.pay)}</b><small>each</small>`;
+    const what = b.typed ? `A finished one sells for <span class="num">${money(b.sell)}</span>, the price you typed.` : `A finished one is counted at <span class="num">${money(b.sell)}</span>: ${b.sell < b.raw / 2 - 0.5 ? `no more than ${SHOP_CEIL} times its currency, since its price is an estimate` : 'half its estimated price'}. Type a real one under Real price finished to settle it.`;
+    const why = `${what} Currency is about <span class="num">${money(cur)}</span> a finished item${b.keep > 0 ? `, and <span class="num">${money(b.keep)}</span> of profit is kept on each` : ''}.`;
+    const more = `Worked out on ${b.plan ? `the plan “${esc(b.plan)}”, which ${ok ? 'lets a base cost most' : 'finishes one for the least'}` : 'the top plan'}, with every base that misses written off.${ok && b.smart && Math.abs(b.p - a.p) > 0.03 ? ` At that price the plan gives up on a base less often: about ${n(b.each)} for each finished item.` : ''} Know what one costs? Type it under Real price as it is, and the plan is made for that price.`;
+    v.innerHTML = `<div class="buy"><div class="buy-h">${ico(b.base)}${head}${ok ? `<a class="btn small" target="_blank" rel="noopener" href="${esc(shopUrl({ b: b.base, pay: b.pay }, b.ilvl))}">Find one</a>` : ''}</div><div class="buy-f"><div><small>Pay up to</small>${pay}</div><div><small>Buy</small>${many}</div></div><p class="note">${why}</p><p class="note buy-d">${more}</p></div>`;
   }
 
   // ---------- loot filter: the bases this page rates, as rules for the game's item filter ----------
@@ -2267,7 +2333,7 @@ window.craftMount = function (ROOT, API) {
       if (isNew && INFO && INFO.base) rememberItem();
     }
     renderItem(); renderTargets(); renderComps(); renderExplore();
-    if (!keepResult) { $('#verdict').innerHTML = ''; PLAN_VERDICT = null; $('#results').innerHTML = ''; $('#res-sub').textContent = ''; }
+    if (!keepResult) { $('#verdict').innerHTML = ''; PLAN_VERDICT = null; $('#results').innerHTML = ''; $('#res-sub').textContent = ''; dropBuy(); } else renderBuy();
     if (AUTO_RUN) planStart(); renderTriage(); renderIdeas();
     if (AUTO_RUN || AUTO_RUN_T) {   // still waiting: start the pause again, so more typing does not cancel the run
       AUTO_RUN = false; clearTimeout(AUTO_RUN_T);
@@ -2317,6 +2383,9 @@ window.craftMount = function (ROOT, API) {
   function bind() {
     $('#triage').addEventListener('click', askClick);
     $('#triage').addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (!b || (S.use || '') === b.dataset.use) return; S.use = b.dataset.use; AUTO_FILL = true; persist(); refreshAll(false); });
+    $('#verdict').insertAdjacentHTML('afterend', '<div id="buy" hidden></div>');
+    $('#item-view').addEventListener('change', e => { if (e.target.id === 'goal-type') { S.goalType = e.target.value; $('#goal-base').innerHTML = goalOpts(e.target.value); } });
+    $('#item-view').addEventListener('click', e => { if (e.target.id === 'goal-go') goalStart($('#goal-type').value, $('#goal-base').value); });
     $('#btn-shop').onclick = () => { showFilter(false); showShop(!SHOP_ON); }; $('#shop-done').onclick = () => showShop(false); $('#shop-again').onclick = () => runShop();
     $('#btn-sort').onclick = () => { showShop(false); showFilter(false); showSort(true); }; $('#sort-done').onclick = () => showSort(false);
     $('#btn-filter').onclick = () => showFilter(!FILTER_ON); $('#filter-done').onclick = () => showFilter(false);

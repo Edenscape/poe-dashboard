@@ -2003,10 +2003,11 @@
             if (!roots.length) continue; c /= roots.length;
           }
           const g = solveSmart(roots, targets, { exclude: Object.assign({}, opts.exclude, opts.adaptive === 'nochaos' ? { chaos: true } : null) }, (F0 ? F0.redo : S) + HS + c + CLICK, F0 ? state : null, (F0 ? F0.redo : S) + c); let x; while (!(x = g.next()).done) yield 0.45;
-          if (x.value && (!bestS || x.value.best + c < bestS.b)) bestS = { p: Object.assign(p, { smart: x.value }), v: x.value.v + c, b: x.value.best + c };
+          // again(ex): the same plan worked out for another price of the item it starts from (buySteps)
+          if (x.value && (!bestS || x.value.best + c < bestS.b)) bestS = { p: Object.assign(p, { smart: x.value }), v: x.value.v + c, b: x.value.best + c, again: F0 ? null : ex => solveSmart(roots, targets, { exclude: Object.assign({}, opts.exclude, opts.adaptive === 'nochaos' ? { chaos: true } : null) }, ex + HS + c + CLICK, null, ex + c) };
         }
         if (bestS) {
-          evaluated++; bestS.p.smart.bother = HS;
+          evaluated++; bestS.p.smart.bother = HS; bestS.p.smart.again = bestS.again;
           if (F0 && !bestS.p.smart.act(state)) startOver = { again: bestS.v };   // another item is cheaper than saving this one
           else { const sim = simulate(bestS.p, ctx, state, 60, 3000, capEx, SMART_STEPS); if (sim.p > 0) finalists.unshift({ p: bestS.p, prelim: 0, p1: sim.p, used: sim.used }); }
         }
@@ -2083,6 +2084,25 @@
         }
       }
       return { ranked, startOver, unpriced, evaluated, ctx, restartEx, S, F, V, forgeUnpriced: forgeOpsFor(state.slug).filter(o => P(o.name) == null).map(o => o.name) };
+    }
+    /** Buying the item a craft starts from: the most one may cost, and how many it takes. Generator; r: the route to follow (one of planSteps' ranked,
+        res: what planSteps returned), o.sell(a): what a finished one brings in Exalted Orbs, given a = { p, cost } of a try, o.keep: the profit wanted
+        of every finished one. A try that fails is written off whole. Returns { pay (may be negative: no price pays), p, cost, sell, each (items a finished one), n90
+        (items for nine crafts in ten to finish one), at: { p, each, n90 } the same at the price the plan was made for }.
+        A set route does the same at any price. The adaptive plan gives up on an item sooner the cheaper the next one is, so it is worked out again at the
+        price found until that stops moving: each round's price is one its own plan breaks even at, so it only climbs. */
+    function* buySteps(state, res, r, o) {
+      const N = o.n || 1500, cap = o.capEx || Infinity, of = a => a.p * (o.sell(a) - (o.keep || 0)) - a.cost;
+      const count = p => ({ p, each: p > 0 ? 1 / p : null, n90: p >= 1 ? 1 : p > 0 ? Math.ceil(Math.log(0.1) / Math.log(1 - p)) : null });
+      let a = { p: r.A0.p, cost: r.A0.meanCost }, pay = of(a); const at = count(a.p);
+      if (r.p.smart && r.p.smart.again) for (let k = 0; k < 3 && pay > 0; k++) {
+        const g = r.p.smart.again(pay); let x; while (!(x = g.next()).done) yield (k + 0.5) / 3;
+        if (!x.value) break;
+        const sim = simulate(Object.assign({}, r.p, { smart: x.value }), res.ctx, state, N, 52000 + k, cap, SMART_STEPS), b = { p: sim.p, cost: sim.meanCost }, v = of(b);
+        yield (k + 1) / 3; if (!(v > pay)) break;
+        const near = v < pay * 1.05; a = b; pay = v; if (near) break;
+      }
+      return Object.assign({ pay, cost: a.cost, sell: o.sell(a), at }, count(a.p));
     }
     function planAll(state, targets, opts) { const g = planSteps(state, targets, opts); let r; while (!(r = g.next()).done); return r.value; }
     // a timer waits 4 ms or more once a few follow each other; a message does not, and typing and drawing still get their turn between two
@@ -2598,7 +2618,7 @@
       SMART, smartUse, setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet,
-      UNID, detectSlug, openOn, planAll, planAsync, planSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
+      UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
       rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
     };
   }

@@ -2,12 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after the sample character (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after Start from a goal (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest release: **2026.12.28.2** (28 Dec 2026, on `5cafb71`: up to and including the next 3 steps).
 - **Ready to release as 2026.12.28.3:** `local/version.json` has that version and its notes (the sample character, the quick result, tap-to-explain, the crafting
-  plan that adapts, no trade and the campaign, the phone look fixes: sections below).
+  plan that adapts, start from a goal, no trade and the campaign, the phone look fixes: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.3` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -70,7 +70,36 @@ Other open choices are the faults under In progress and the next steps named in 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
 players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights,
 what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain, the sample character.
+Done from the advisor's four steps: the plan that adapts, start from a goal.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Start from a goal: the base to buy, the most to pay, how many (28 Dec 2026)
+The second of the four steps towards an advisor top crafters would use. Page only: no analysis is needed.
+- **The picker** (`goalPick`, `goalStart` in `src/craft_app.js`): under the paste box, a kind of item and a base (tier 1 first, then tier 2; the kinds are
+  those of Bases to buy). Start puts a white one at item level 82 in Your item, sets exact targets from the most wanted mods, and plans
+  nothing until asked. The kind is remembered (`S.goalType`).
+- **The card** (`runBuy`, `renderBuy`, `#buy` under the verdict): for any white base with picked mods (`goalOn`: also a pasted one and Craft this). It
+  names the base, the most one may cost, and how many for each finished item (the mean, and the count that finishes one nine times in ten),
+  with a search for white ones at that item level up to that price (`shopUrl`).
+- **The price** (`buySteps` in `dashboard/craft_engine.js`): chance to finish x (sale - profit kept) - currency a try, every miss written off. Profit
+  kept is Worth crafting from, for each finished item. The sale is the typed Real price finished; on an estimate, half of it and at most
+  `SHOP_CEIL` (1.5) times the currency a finished one takes, as Bases to buy has it, so on estimates the answer is mostly "Nothing" until a
+  price is typed: on purpose (an estimate never settles a close call). The adaptive plan is solved again at the price found, up to three
+  rounds (`smart.again`, kept by `planSteps`), since it gives up on a base sooner the cheaper the next one is; a set route is the same at any price.
+- The route is the one that lets a base cost most, not always the page's top plan (that one can lose least by never finishing); when
+  none pays, the one that finishes for the least currency. Details names it when it is not the top plan. No try inside the budget: the card says so.
+- In Simple the mods and the Plan button stay while a goal is open (`.is-goal` on `.cr`, rules in `craft.css`).
+- `local/tools/known/test_smart.js` has a known answer for it (the price is one its plan breaks even at, never under the first round's).
+- Tested: that; the unit checks; the known drops (23 of 23); the verify skill's files and crafting checks (62 passed, the one known resistance
+  fail); on the page on a PC (1536 by 730) in Details and a phone (393) in Simple: boots and a ring, a typed sale price, an estimate, a goal over
+  the budget, one that loses, a typed base price, the same plan twice, a reload, Aim for any good mod, Clear item, an example over a goal.
+- Not tested: the Windows window, 1920 wide, a non-ivory accent, the search opened on the trade site (it refuses Claude's browsers), a weapon or
+  a jewel, six mods, the live dashboard itself after publishing.
+- Not done: only white bases are named: a magic or fractured one with a wanted mod already on it, which is what top crafters often buy, is not
+  weighed. The item level is the one planned at (82), not the lowest that can roll the mods. What a base costs today is not known (no
+  feed), so the count is for a nearly free base unless a price is typed under Real price as it is. The card takes 1 to 10 seconds
+  after the plan on a three mod goal. The bother of another item still counts in the plan, though a stack is being bought. Leftovers of a miss count for nothing.
+- `craft_app.js` is 241 KB as stored by `build.py`, of 256. `craft_engine.js` is 225 KB on disk.
 
 ## The sample character (28 Dec 2026)
 Windows app only: the live dashboard is private and has characters. `local/data/sample.json` (176 KB) is a made-up level 85 Spark Sorceress with a
@@ -128,8 +157,8 @@ picks the cheapest next move from wherever the item is. Exact mods only: "any go
 - Not tested: the box over the game while following it (Windows), a real item, a white base on the page (the engine was), six wanted mods.
 - Not done: Homogenising omens, recombining, Hinekora's Lock and marking several mods for one reforge are not among its moves; it waits while a hidden
   mod is unrevealed (the set routes say reveal); a Fracturing Orb's step can only be pasted, not recorded by hand.
-- Next steps of the four, one per chat, when the owner picks: start from a goal and name the base to buy, the most to pay and how many;
-  stop or go on at each step with the unlucky case; log what was spent and sold so the estimates correct themselves.
+- Next steps of the four, one per chat, when the owner picks: stop or go on at each step with the unlucky case; log what was spent and
+  sold so the estimates correct themselves. (Start from a goal is done: section above.)
 - The verify skill's "Fire, Cold and Lightning Resistance ... within 15%" fails on `main` before this too (88, 91 and 92%, and 3 points are allowed): the odds
   moved with the prices.
 

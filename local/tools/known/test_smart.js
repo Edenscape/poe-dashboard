@@ -31,6 +31,21 @@ function run(name, slug, worth, mods, goal, rarity, base) {
   console.log((why.length ? 'WRONG ' : 'ok    ') + name + (why.length ? ': ' + why.join('; ') : '') + (show || why.length ? '\n        ' + `${(x.comb.expected / DIV).toFixed(2)} div, ${(1 / x.A0.p).toFixed(1)} items, ${won ? Math.round(moves / won) : '?'} moves, ${x.p.smart.n} groups, ${ms} ms; set routes from ${(Math.min(...set.map(r => r.comb.expected)) / DIV).toFixed(2)} div with ${set.length ? (1 / set.sort((a, b) => a.comb.expected - b.comb.expected)[0].A0.p).toFixed(0) : '?'} items; now ${x.first && x.first.op}` : '')); return {};
 }
 for (const c of CASES) run(...c);
+// Start from a goal: what a white base may cost. Held to: the price found is one the plan breaks even at (a finished one's sale less the profit kept and
+// the currency, times the chance to finish), it is never under the first round's, and a dearer sale never lowers it.
+{
+  const slug = 'Boots_int', st = E.freshState(slug, T1[slug], 82), targets = [['MovementVelocity', 1], ['IncreasedLife', 2], ['FireResistance', 2]].map(([f, t]) => E.resolveTarget(slug, f, t)), why = [];
+  const res = E.planAll(st, targets, { budgetDiv: 5000, capDiv: 5000, currentValueDiv: 0.01, hassleDiv: 1, n1: 80, n2: 1500, adaptive: true }), r = res.ranked.find(x => x.p.smart), keep = DIV;
+  const buy = sell => { const g = E.buySteps(st, res, r, { sell: () => sell * DIV, keep, capEx: 5000 * DIV }); let x; while (!(x = g.next()).done); return x.value; };
+  if (!r) why.push('no adaptive plan for a white base'); else {
+    const a = buy(60), b = buy(90), first = r.A0.p * (60 * DIV - keep) - r.A0.meanCost, even = a.p * (60 * DIV - keep) - a.cost;
+    if (!(a.pay > 0)) why.push('nothing to pay at a sale of 60 div'); if (a.pay < first - 1) why.push('the price fell under the first round\'s');
+    if (Math.abs(a.pay - even) > 1) why.push('the price is not the one its plan breaks even at'); if (b.pay < a.pay) why.push('a dearer sale lowered the price');
+    if (!(a.each >= 1 && a.n90 >= 1 && a.at.each >= a.each - 0.5)) why.push('the count of bases is off: ' + JSON.stringify([a.each, a.n90, a.at]));
+    if (show) console.log('        pay ' + (a.pay / DIV).toFixed(1) + ' div at 60, ' + (b.pay / DIV).toFixed(1) + ' at 90; ' + a.at.each.toFixed(1) + ' bases a finished one at a free base, ' + a.each.toFixed(1) + ' at that price');
+  }
+  bad += !!why.length; console.log((why.length ? 'WRONG ' : 'ok    ') + 'what a white base may cost' + (why.length ? ': ' + why.join('; ') : ''));
+}
 const N = arg('--random'), rnd = C.mulberry32(arg('--seed') || 3), any = L => L[Math.floor(rnd() * L.length)]; let skip = 0;
 const slugs = Object.keys(E.G).filter(s => E.G[s].pools && E.G[s].pools.normal.length);
 for (let i = 0; i < N; i++) {

@@ -273,6 +273,20 @@
 .cr #filter-msg:empty{display:none}
 .cr #filter-msg{margin:10px 0 0}
 .cr #shop-sub{margin:8px 0}
+/* start from a goal: the picker under the paste box, and what to buy above the plans */
+.cr #item-view .ex-chips+h2{margin-top:22px}
+.cr .goal-row select{min-width:0;flex:1 1 150px;max-width:280px}
+.cr #buy{margin:14px 0 4px;padding-top:14px;border-top:1px solid var(--line)}
+.cr .buy-h{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+.cr .buy-h>:first-child{width:44px;height:56px;max-width:44px;max-height:56px;object-fit:contain;justify-self:center}.cr .buy-h>:first-child img{max-width:100%;max-height:100%;object-fit:contain}
+.cr .buy-h b{display:block;font-size:var(--fs-16, 16px)}
+.cr .buy-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;margin:14px 0 10px}
+.cr .buy-f>div{display:grid;gap:2px;align-content:start}.cr .buy-f small{font-size:var(--fs-13, 13px);color:var(--muted)}
+.cr .buy-f b{font-size:var(--fs-h2, 26px);line-height:1.15;font-variant-numeric:tabular-nums}
+.cr .buy p{margin:6px 0 0}
+.sv-on .cr .buy-d{display:none}
+/* in Simple the goal's mods and the Plan button stay, or a goal could not be set */
+.sv-on .cr.is-goal #p-targets{display:block!important}.sv-on .cr.is-goal #p-econ>.plan-row:not(#_){display:flex!important}
 .cr .shop-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .cr .shop-row>:first-child{width:44px;height:56px;max-width:44px;max-height:56px;object-fit:contain;justify-self:center}.cr .shop-row>:first-child img{max-width:100%;max-height:100%;object-fit:contain}
 .cr .shop-row p{margin:2px 0 0}
