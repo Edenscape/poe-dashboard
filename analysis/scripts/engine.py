@@ -52,12 +52,23 @@ def runtime_linux():
     if not head or manifest_commit() == head: return
     did.append('pob runtime'); env = dict(os.environ, POE2BRAIN_POB2_REF=head, POE2BRAIN_DIR=PB)
     if not run(['bash', os.path.join(HERE, 'bootstrap_pob2_git.sh')], 'engine_pob.log', env=env): failed.append('pob runtime')
+def newest(names):
+    """the newest tree folder of src/TreeData: 1_0 today, whatever a later league's is called"""
+    return max((n for n in names if re.fullmatch(r'\d+_\d+', n)), key=lambda n: [int(x) for x in n.split('_')], default='1_0')
+def folder():
+    r = subprocess.run(['git', 'ls-tree', '--name-only', 'HEAD', 'src/TreeData/'], cwd=POB, capture_output=True, text=True) if os.path.isdir(os.path.join(POB, '.git')) else None
+    return newest([l.rsplit('/', 1)[-1] for l in r.stdout.split()] if r else [])
 def tree():
     if not need('git'): return
-    if os.path.isdir(os.path.join(POB, '.git')): run(['git', 'pull', '-q', '--ff-only'], 'engine_tree.log', cwd=POB); return
+    if os.path.isdir(os.path.join(POB, '.git')):
+        run(['git', 'pull', '-q', '--ff-only'], 'engine_tree.log', cwd=POB); f = folder()
+        if not os.path.exists(os.path.join(POB, 'src', 'TreeData', f, 'tree.json')):   # a new league's tree: a sparse copy only has the folder it was told about
+            did.append('tree ' + f)
+            if not run(['git', 'sparse-checkout', 'set', 'src/TreeData/' + f], 'engine_tree.log', cwd=POB): failed.append('tree')
+        return
     did.append('tree')
     if not (run(['git', 'clone', '-q', '--depth', '1', '--filter=blob:none', '--sparse', 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git', POB], 'engine_tree.log')
-            and run(['git', 'sparse-checkout', 'set', 'src/TreeData/1_0'], 'engine_tree.log', cwd=POB)): failed.append('tree')
+            and run(['git', 'sparse-checkout', 'set', 'src/TreeData/' + folder()], 'engine_tree.log', cwd=POB)): failed.append('tree')
 with ThreadPoolExecutor(3) as ex:
     jobs = [ex.submit(poe2brain), ex.submit(tree)] + ([ex.submit(runtime_linux)] if platform.system() == 'Linux' and not A.use else [])
     [j.result() for j in jobs]
@@ -78,7 +89,7 @@ if A.gamedata and os.path.exists(P):
     subprocess.Popen([py, os.path.join('scripts', 'sync_gamedata.py'), '--out', os.path.join('data', 'poe2.sqlite')], cwd=PB,
                      stdout=open(os.path.join(W, 'engine_gamedata.log'), 'w'), stderr=subprocess.STDOUT)
 v = subprocess.run([P, '--version'], capture_output=True, text=True, encoding='utf-8', errors='replace').stdout.split() if os.path.exists(P) else []
-print(json.dumps({'poe2': P, 'tree': os.path.join(POB, 'src', 'TreeData', '1_0', 'tree.json'), 'work': W,
+print(json.dumps({'poe2': P, 'tree': os.path.join(POB, 'src', 'TreeData', folder(), 'tree.json'), 'work': W,
                   'poe2brain': v[1] if len(v) > 1 else '', 'pob': manifest_commit()[:10], 'did': ', '.join(did),
                   'failed': ', '.join(failed), 'seconds': round(time.time() - T0)}))
 sys.exit(1 if failed else 0)

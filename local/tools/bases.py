@@ -34,7 +34,7 @@ for s, G in sorted(group.items()):
         if n in one or x[0] < 40: continue
         if best and x[1] > best * 1.02: one.add(n); two.discard(n)
         elif best and x[1] >= best * 0.995: two.add(n)
-    order = lambda L: '|'.join(sorted(L, key=lambda n: (-G[n][0], -G[n][1])))
+    order = lambda L: '|'.join(sorted(L, key=lambda n: (-G[n][0], -G[n][1], n)))
     tiers[s] = [order(one), order(two)]
 if len(tiers) < 35: sys.exit('the game data does not look right: only %d item types' % len(tiers))
 line = '  const BASE_TIERS = ' + json.dumps(tiers, ensure_ascii=False, separators=(',', ':')) + ';   // local/tools/bases.py\n'

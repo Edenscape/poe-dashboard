@@ -20,7 +20,7 @@
   // START: where the last visit stopped ([0, 0] the first time). PER: how many of each ascendancy, in ASC's order (null the first
   // time). MAX: reads this visit. TOTAL: reads in the whole read, shared out by players.
   const START = [0, 0], PER0 = null, MAX = 18, TOTAL = 108;
-  const LEAGUE = 'conquerorsofwraeclast', OVER = 'conquerors-of-wraeclast', NAME = 'Conquerors of Wraeclast', wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const LEAGUE = location.pathname.split('/')[3], wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const ASC = ["Abyssal Lich", "Acolyte of Chayula", "Amazon", "Assassin", "Blood Mage", "Chronomancer", "Deadeye", "Disciple of Varashta", "Gemling Legionnaire", "Infernalist", "Infiltrator", "Invoker", "Knight", "Lich", "Martial Artist", "Master at Arms", "Oracle", "Pathfinder", "Ritualist", "Shaman", "Smith of Kitava", "Spirit Walker", "Stormweaver", "Tactician", "Titan", "Warbringer", "Witchhunter"];
   const KIND = { Ring: 'ring', Amulet: 'amulet', Belt: 'belt', Gloves: 'gloves', Boots: 'boots', Helmet: 'helmet', 'Body Armour': 'body', Jewel: 'jewel' };
   const norm = (l) => l.replace(/\{[^}]*\}/g, '').toLowerCase().replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim();   // as norm in worn.py
@@ -57,6 +57,10 @@
     }
   }
   (async () => {
+    // the league of the page it runs in: its name, and the name in the form the code links use
+    const ix = await (await fetch('/poe2/api/data/index-state')).json(), lg = (ix.buildLeagues || []).concat(ix.economyLeagues || []).find((l) => l.url === LEAGUE);
+    if (!lg) { W.err.push('poe.ninja lists no league called ' + LEAGUE); W.done = true; return; }
+    const NAME = lg.name, OVER = NAME.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     out: for (let ai = START[0]; ai < ASC.length; ai++) {
       let L = []; try { L = await links(ASC[ai], PER[ai]); } catch (e) { W.err.push(ASC[ai] + ': ' + (e && e.message)); }
       for (let o = ai === START[0] ? START[1] : 0; o < L.length; o++) {

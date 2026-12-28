@@ -158,7 +158,7 @@ function passBox(box, o) {
   });
   box.append(bar);
   if (!S.steps.length && !S.more.length) box.append(make('p', 'pg-note', PASS_NONE[g]));
-  else if (S.steps.concat(S.more).some((d) => d.alone)) box.append(make('p', 'pg-note', 'Only Path of Building backs these. Top players\u2019 trees have not been read for this build.'));   // true of every notable of such a build, so it is said once
+  else if (S.steps.concat(S.more).some((d) => d.alone)) box.append(make('p', 'pg-note', 'Only Path of Building backs these. This league\u2019s top players\u2019 trees have not been read for this build.'));   // true of every notable of such a build, so it is said once
   if (S.steps.length > 1) {
     const tot = (k) => (S.steps.reduce((m, d) => m * (1 + (d[k] || 0) / 100), 1) - 1) * 100, r = make('p', 'ps-sum'), G_ = make('span', 'gts'), r1 = (v) => Math.round(v * 10) / 10;
     [['gain_map', 'DPS'], ['gain_ehp', 'EHP']].forEach(([k, w]) => { const v = r1(tot(k)); if (v) G_.append(gainTag(v, w, S.est ? '\u2248' : '')); }); r.append(make('span', null, 'All ' + S.steps.length + ' together'), G_); box.append(r);

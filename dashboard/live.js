@@ -946,7 +946,7 @@ function aqUpgrade(d, lead) {
   if (u && Math.abs(u.r[2]) >= 50) figs.push(['Physical max hit', B.phys * (1 + u.r[2] / 1e4), u.r[2] / 100]);
   const st = { Skip: 'It was measured, but it isn\u2019t in the plan.', Done: 'You already have this one.', Keep: '' }[d.cost], pts = isTreeUp(d) && !DONE_COST[d.cost] || (isTreeUp(d) && d.pay);
   return { say: (lead || '') + '**' + aqTitle(d) + '**' + (aqCost(d) && !DONE_COST[d.cost] ? ', ' + aqCost(d) : '') + '.' + (st ? ' ' + st : ''), figs,
-    notes: [d.unsure && '**Unsure:** ' + d.unsure, d.why, d.alone && 'Only Path of Building backs this: top players\u2019 trees have not been read for this build.', d.get && '**Getting it:** ' + d.get, d.tradeoff && '**Trade-off:** ' + d.tradeoff, pts && '**Points:** ' + aqPay(d), d.fits === 'boss' && focusKey() === 'map' && 'It only helps on bosses, and this character is set to mapping.'].filter(Boolean),
+    notes: [d.unsure && '**Unsure:** ' + d.unsure, d.why, d.alone && 'Only Path of Building backs this: this league\u2019s top players\u2019 trees have not been read for this build.', d.get && '**Getting it:** ' + d.get, d.tradeoff && '**Trade-off:** ' + d.tradeoff, pts && '**Points:** ' + aqPay(d), d.fits === 'boss' && focusKey() === 'map' && 'It only helps on bosses, and this character is set to mapping.'].filter(Boolean),
     acts: aqUpActs(d), next: DONE_COST[d.cost] ? ['What else?'] : ['How do I do that?', 'How sure is that?', 'What else?', d.cost === 'Gear' ? 'What do I have to keep on it?' : 'How do I survive longer?'], ref: { t: 'up', d } };
 }
 function aqNext(goal, tree, skip) {

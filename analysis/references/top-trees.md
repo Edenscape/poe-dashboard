@@ -6,14 +6,14 @@ the Claude desktop app). **Read one build per analysis, on demand, 15 codes** (a
 hour and then refuses for an hour (27 Dec 2026: five at once were refused after 105 reads), so never read a list of builds, never more
 than one code at a time, and if it answers 429, stop, say so, and do not try again within the hour.
 
-1. Open `https://poe.ninja/poe2/builds/<league-url>?class=<Ascendancy>&skills=<Main skill>&min-level=96` (league url from
-   `poe2 ninja snapshots`, for example `conquerorsofwraeclast`) and wait for the list.
+1. Open `https://poe.ninja/poe2/builds/<league-url>?class=<Ascendancy>&skills=<Main skill>&min-level=96` (league url: the one
+   poe.ninja's own builds page opens with) and wait for the list.
 2. Start this in the page with the browser's JavaScript tool. It reads the top 15 characters' PoB codes from poe.ninja's own code
    endpoint, one at a time with a pause, decodes them in the page and keeps only how many took each passive, so no code passes through
-   the conversation. `overview` is the league's name in small letters with hyphens (`conquerors-of-wraeclast`).
+   the conversation. The league is the one of the page it runs in.
 
 ```js
-const OV='conquerors-of-wraeclast', wait=(ms)=>new Promise(r=>setTimeout(r,ms)); window.__P={done:false,n:0,tried:0,blocked:false,c:{}};
+const LG=(await (await fetch('/poe2/api/data/index-state')).json()).buildLeagues.find(l=>l.url===location.pathname.split('/')[3]).name, OV=LG.toLowerCase().replace(/[^a-z0-9]+/g,'-'), wait=(ms)=>new Promise(r=>setTimeout(r,ms)); window.__P={done:false,n:0,tried:0,blocked:false,c:{}};
 const dec=async(code)=>{const b=code.trim().replace(/-/g,'+').replace(/_/g,'/');const u=Uint8Array.from(atob(b+'='.repeat((4-b.length%4)%4)),c=>c.charCodeAt(0));return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate'))).text();};
 const links=[...document.querySelectorAll('a[href*="/character/"]')].map(a=>a.getAttribute('href').split('#')[0].split('?')[0]).filter((v,i,s)=>s.indexOf(v)===i).slice(0,15);
 (async()=>{const P=window.__P;

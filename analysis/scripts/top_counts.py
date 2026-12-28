@@ -24,7 +24,11 @@ for i, p in c.items():
     if t.get('isNotable') and not t.get('ascendancyName') and not t.get('isKeystone') and float(p) >= 35: keep[str(i)] = int(round(float(p)))
 keep = dict(sorted(keep.items(), key=lambda t: -t[1]))
 day = A.day or datetime.date.today().isoformat()
-out = {'ascendancy': A.ascendancy, 'skill': A.skill, 'n': n, 'at': day, 'notables': keep}
+HERE = os.path.dirname(os.path.abspath(__file__)); league = ''   # the league being played, as the prices name it: beside the kit, or in the repository
+for p in ([os.path.join(A.repo, 'local', 'data', 'cr_prices.json')] if A.repo else []) + [os.path.join(HERE, '..', 'cr_prices.json'), os.path.join(HERE, '..', '..', 'local', 'data', 'cr_prices.json')]:
+    try: league = json.load(open(p, encoding='utf-8'))['league']; break
+    except (OSError, ValueError, KeyError): pass
+out = {'ascendancy': A.ascendancy, 'skill': A.skill, 'n': n, 'at': day, 'league': league, 'notables': keep}
 os.makedirs(A.dir, exist_ok=True)
 json.dump(out, open(os.path.join(A.dir, 'top_counts.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 said = '%d notables that 35%% or more of %d top %s %s characters take: kept for this build' % (len(keep), n, A.ascendancy, A.skill)
@@ -32,6 +36,6 @@ if A.repo:
     p = os.path.join(A.repo, 'local', 'data', 'top_builds.json'); d = json.load(open(p, encoding='utf-8')); e = d['builds'].get('%s|%s' % (A.ascendancy, A.skill))
     if e is None: said += '; not added to the app\'s file, which has no entry for this build (run local/tools/read_top_builds.js to make one)'
     else:
-        e.update(notables=keep, notables_n=n, notables_at=day)
+        e.update(notables=keep, notables_n=n, notables_at=day, notables_league=league or d.get('league'))
         json.dump(d, open(p, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); said += ', and in the app\'s file for the next release'
 print(said + '. Most taken: ' + ', '.join('%s %d%%' % (' '.join((nodes[i].get('name') or i).split()), v) for i, v in list(keep.items())[:6]))

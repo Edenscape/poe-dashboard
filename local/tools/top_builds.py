@@ -5,7 +5,9 @@ One entry per "Ascendancy|Main skill", and "Ascendancy|*" for a main skill that 
 import glob, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); sys.path.insert(0, os.path.join(ROOT, 'analysis', 'scripts'))
 import gaps
-raw, pob, day = json.load(open(sys.argv[1], encoding='utf-8')), sys.argv[2], sys.argv[3]; data = os.path.join(pob, 'src', 'Data')
+raw, pob, day = json.load(open(sys.argv[1], encoding='utf-8')), sys.argv[2], sys.argv[3]; LEAGUE = json.load(open(os.path.join(ROOT, 'local', 'data', 'cr_prices.json'), encoding='utf-8'))['league']; SLUG = re.sub(r'[^a-z0-9]', '', LEAGUE.lower())
+if raw.pop('league', SLUG) != SLUG: sys.exit('that read is not of %s, the league cr_prices.json names: read its page, or run prices.py first' % LEAGUE)
+data = os.path.join(pob, 'src', 'Data')
 SLOT = {'amulet': 'Amulet', 'belt': 'Belt', 'body': 'Body Armour', 'boots': 'Boots', 'gloves': 'Gloves', 'helmet': 'Helmet', 'ring': 'Ring', 'jewel': 'Jewel', 'flask': 'Flask', 'incursionlimb': 'Body part', 'quiver': 'Off hand', 'focus': 'Off hand', 'buckler': 'Off hand', 'targe': 'Off hand', 'towershield': 'Off hand', 'crestshield': 'Off hand', 'coin': 'Coin', 'traptool': 'Off hand', 'soulcore': '', 'tincture': '', 'fishing': ''}
 CHARM = {l.strip() for f in ('flask.lua',) for b in re.findall(r'\[\[\s*(.*?)\]\]', open(os.path.join(data, 'Uniques', f), encoding='utf-8').read(), re.S) if 'Charm' in b.split('\n')[1] for l in [b.split('\n')[0]]}
 UNI = {}
@@ -18,11 +20,11 @@ tree = json.load(open(sys.argv[4], encoding='utf-8'))['nodes']; tree = {k: n for
 UNI.update({n: 'Jewel' for n in ('Heart of the Well', 'Megalomaniac', 'From Nothing', 'Prism of Belief', 'Against the Darkness', 'Flesh Crucible')}); UNI.update({'Grip of Kulemak': 'Ring', 'Loreweave': 'Body Armour'})   # Path of Building makes these from a list, so they are in no file
 KEY = {' '.join(n['name'].split()) for n in tree.values() if n.get('isKeystone')}
 OPT = {o.get('name') for n in tree.values() for o in (n.get('options').values() if isinstance(n.get('options'), dict) else n.get('options') or []) if isinstance(o, dict)}; ASC = {' '.join((n.get('name') or '').split()) for n in tree.values() if n.get('ascendancyName')} | OPT
-old = json.load(open(os.path.join(ROOT, 'local', 'data', 'top_builds.json'), encoding='utf-8'))['builds']; out, odd = {}, set()
+old = json.load(open(os.path.join(ROOT, 'local', 'data', 'top_builds.json'), encoding='utf-8')); was_league, old = old['league'], old['builds']; out, odd = {}, set()
 top = lambda d, lo: {k: round(v) for k, v in sorted(d.items(), key=lambda t: -t[1]) if v >= lo}
 for k, r in raw.items():
     asc, sk = (k.split('|') + ['*'])[:2]; q = lambda t: r.get(t) or {}; link = next((v for t, v in r.items() if t.endswith('Linked Gems')), {}); key = '%s|%s' % (asc, sk)
-    e = {'at': day, 'n': r['n'], 'min_level': 96, 'url': 'https://poe.ninja/poe2/builds/conquerorsofwraeclast?class=%s%s&min-level=96' % (asc.replace(' ', '+'), '' if sk == '*' else '&skills=' + sk.replace(' ', '+')), 'uniques': {}, 'rare': {}}
+    e = {'at': day, 'n': r['n'], 'min_level': 96, 'url': 'https://poe.ninja/poe2/builds/%s?class=%s%s&min-level=96' % (SLUG, asc.replace(' ', '+'), '' if sk == '*' else '&skills=' + sk.replace(' ', '+')), 'uniques': {}, 'rare': {}}
     for n, p in q('Items').items():
         if n.startswith(('Rare ', 'Magic ', 'Normal ')):
             if n.startswith('Rare ') and n[5:] in RARE: e['rare'][n[5:]] = round(p)
@@ -36,7 +38,8 @@ for k, r in raw.items():
     was = old.get(key) or {}
     for t in ('notables', 'notables_n', 'notables_at'):
         if t in was: e[t] = was[t]
+    if 'notables' in was: e['notables_league'] = was.get('notables_league') or was_league   # trees read in an earlier league stay marked as that league's (agree.now)
     out[key] = {t: v for t, v in e.items() if v}
-json.dump({'about': "What high-level players of one ascendancy and main skill use (| * : any main skill), read from poe.ninja's builds page. Percent of characters. The analysis compares a build with it (autoplan.py, top_check). Refresh: analysis/references/top-trees.md.", 'league': 'Conquerors of Wraeclast', 'builds': dict(sorted(out.items()))},
+json.dump({'about': "What high-level players of one ascendancy and main skill use (| * : any main skill), read from poe.ninja's builds page. Percent of characters. The analysis compares a build with it (autoplan.py, top_check). Refresh: analysis/references/top-trees.md.", 'league': LEAGUE, 'builds': dict(sorted(out.items()))},
           open(os.path.join(ROOT, 'local', 'data', 'top_builds.json'), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(len(out), 'builds,', sum(k.endswith('|*') for k in out), 'ascendancies; not recognised:', sorted(odd)[:60])

@@ -68,7 +68,7 @@ RULES = [
  ('multiplierRage', None, 'on', r'\brage on (melee )?hit|gaining rage|gain \d+ rage', None, 'Hitting keeps your Rage up'),
  ('bannerPlanted', True, 'sometimes', r'place an inspiring banner', None, 'You have to plant it, and stay near it'),
  ('parryActive', True, 'sometimes', r'applies parried|blocking the hit and retaliating', None, 'It only counts while the enemy is Parried, so it depends on your timing'),
- ('conditionEnemyArmourBroken', True, 'sometimes', r'\bbreaks? (\d+% (of )?)?(enem\w+ )?armour|to break armour', r'fully br', 'Fully Broken Armour lasts 12 seconds, but a boss takes several hits to break'),
+ ('conditionEnemyArmourBroken', True, 'sometimes', r'\bbreaks? (\d+% (of )?)?(enem\w+ )?armour|to break armour', r'fully br', 'Fully Broken Armour lasts 15 seconds, but a boss takes several hits to break'),
  ('conditionEnemyIntimidated', True, 'sometimes', r'\bintimidate\b', 'against intimidated', 'It Intimidates enemies'),
  ('conditionEnemyBlinded', True, 'sometimes', r'chance to blind|\bblinds? (enem|target)|to blind enem', 'blinded', 'It Blinds enemies'),
  ('conditionEnemyMaimed', True, 'sometimes', r'\bmaims?\b', 'maimed', 'It Maims enemies'),

@@ -2,8 +2,9 @@
 // Open https://poe.ninja/poe2/builds/<league>?min-level=96 in a browser, run this in the page, and wait until __done is true (about 4 seconds a page,
 // slower while the tab is in the background). Then return JSON.stringify(__R), save it, and run local/tools/top_builds.py on it.
 // It opens each page in a hidden frame, one at a time with a pause, and reads the lists the page shows. It calls none of the site's own endpoints.
-const LEAGUE = 'conquerorsofwraeclast', MIN = 96, wait = (ms) => new Promise((r) => setTimeout(r, ms));
-window.__R = {}; window.__E = []; window.__done = false;
+const LEAGUE = location.pathname.split('/')[3], MIN = 96,   // the league of the page it runs in
+  wait = (ms) => new Promise((r) => setTimeout(r, ms));
+window.__R = { league: LEAGUE }; window.__E = []; window.__done = false;
 async function one(cls, skill) {
   const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:0;top:0;width:1300px;height:900px;opacity:0.01;pointer-events:none;z-index:-1';
   f.src = '/poe2/builds/' + LEAGUE + '?class=' + encodeURIComponent(cls) + (skill ? '&skills=' + encodeURIComponent(skill) : '') + '&min-level=' + MIN; document.body.append(f);

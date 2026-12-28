@@ -132,7 +132,7 @@ function upCard(d, i, o) {
   b.append(act);
   const more = make('details', 'upc-more'); const ms = make('summary'), pts = d.cost === 'Points'; ms.append(sy(d.tradeoff ? 'scales' : 'info'), d.tradeoff ? (pts ? 'Trade-off and points' : 'Trade-off') : pts ? 'Points' : 'More'); more.append(ms);
   [['Trade-off', d.tradeoff], ['Why', d.why], ['Points', d.cost === 'Points' ? d.pay || pointsSource(d) || 'the analysis did not say which points pay for this. Analyse again to get it.' : '']].forEach(([k, v]) => { if (v && (k !== 'Why' || firstSentence(v) !== String(v).trim())) { const x = make('p'); x.append(make('b', null, k + ': '), v); more.append(x); } });
-  if (d.alone && !window.guideCard) more.append(make('p', null, 'Only Path of Building backs this: nobody has read the passive trees of top players of this build yet.'));
+  if (d.alone && !window.guideCard) more.append(make('p', null, 'Only Path of Building backs this: nobody has read the passive trees of this league\u2019s top players of this build yet.'));
   if (d.detail) more.append(make('p', null, d.detail));
   if (lk.length) more.append(make('p', 'pg-note', 'Search: ' + lk.map((n) => d['link' + n + '_label']).filter(Boolean).join('; ')));
   { const uc = uniqChips(d, [d.upgrade, d.detail, d.why, d.tradeoff]); if (uc) more.append(uc); }

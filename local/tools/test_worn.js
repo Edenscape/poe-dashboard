@@ -3,21 +3,22 @@
 // The page: every ascendancy's share as on 27 Dec 2026. Master at Arms, Acolyte of Chayula and Knight (45 of 101.5) wear a ring with
 // life, everyone else one with mana. Known answers: the read takes more characters of the bigger ascendancies, the counts leave
 // per ascendancy, a new read sits beside the saved counts until it is whole, and life then reads 44% of rings (it was 3 of 27, 11%,
-// when every ascendancy counted the same). worn.py needs poe2brain's build index (GitHub) for the league's name.
+// when every ascendancy counted the same). worn.py needs poe2brain's build index (GitHub).
 const fs = require('fs'), os = require('os'), path = require('path'), zlib = require('zlib'), { execFileSync } = require('child_process');
 const HERE = __dirname, bad = [], must = (ok, what) => { console.log((ok ? 'ok    ' : 'WRONG ') + what); if (!ok) bad.push(what); };
 const PLAY = { 'Master at Arms': 23, 'Acolyte of Chayula': 13, Knight: 9, Infiltrator: 7, Infernalist: 6, 'Gemling Legionnaire': 5, Ritualist: 5, Deadeye: 5, Assassin: 5, Titan: 4, 'Blood Mage': 3, Stormweaver: 2, Shaman: 2, Pathfinder: 2, Lich: 2, 'Spirit Walker': 2, Tactician: 1, 'Smith of Kitava': 1, 'Martial Artist': 0.9, 'Disciple of Varashta': 0.8, Chronomancer: 0.8, Amazon: 0.4, Oracle: 0.4, Invoker: 0.4, Witchhunter: 0.3, Warbringer: 0.3, 'Abyssal Lich': 0.2 };
+const LG = JSON.parse(fs.readFileSync(path.join(HERE, '..', 'data', 'cr_prices.json'), 'utf8')).league;   // the league is named in one place
 const LIFE = ['Master at Arms', 'Acolyte of Chayula', 'Knight'];
 const code = (asc) => zlib.deflateSync(Buffer.from('<PathOfBuilding><Items activeItemSet="1"><Item id="1">\nRarity: RARE\nTest Loop\nSapphire Ring\nImplicits: 1\n+25% to Cold Resistance\n' + (LIFE.includes(asc) ? '+80 to maximum Life' : '+90 to maximum Mana') + '\n</Item><ItemSet id="1"><Slot name="Ring 1" itemId="1"/></ItemSet></Items></PathOfBuilding>')).toString('base64').replace(/\+/g, '-').replace(/\//g, '_');
 function page(picked) {   // what read_worn.js touches of a browser
   const el = (tag) => tag === 'textarea' ? { set innerHTML(v) { this.value = v.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'); } } : {
     style: {}, remove() {}, set src(u) { const a = decodeURIComponent(u.split('class=')[1]); this.contentDocument = { querySelector: () => ({ innerText: 'Found ' + (PLAY[a] * 1000).toLocaleString('en-US') + ' characters.' }), querySelectorAll: () => Array.from({ length: 100 }, (_, i) => ({ getAttribute: () => '/poe2/builds/x/character/acc-' + i + '/' + encodeURIComponent(a) + '#i=' + i })) }; } };
-  return { window: {}, document: { createElement: el, body: { append() {} }, querySelectorAll: () => Object.keys(PLAY).map((a) => ({ textContent: a + ' ' + (picked ? (a === picked ? 100 : 0) : PLAY[a]) + '%' })).concat([{ textContent: 'Huntress 0.0%' }]) },
-    fetch: async (u) => ({ ok: true, status: 200, headers: { get: () => null }, text: async () => code(decodeURIComponent(u.split('name=')[1])) }) };
+  return { window: {}, location: { pathname: '/poe2/builds/testleague' }, document: { createElement: el, body: { append() {} }, querySelectorAll: () => Object.keys(PLAY).map((a) => ({ textContent: a + ' ' + (picked ? (a === picked ? 100 : 0) : PLAY[a]) + '%' })).concat([{ textContent: 'Huntress 0.0%' }]) },
+    fetch: async (u) => /index-state/.test(u) ? { json: async () => ({ buildLeagues: [{ name: LG, url: 'testleague' }] }) } : ({ ok: true, status: 200, headers: { get: () => null }, text: async () => code(decodeURIComponent(u.split('name=')[1])) }) };
 }
 async function visit(start, per, picked) {
   const src = fs.readFileSync(path.join(HERE, 'read_worn.js'), 'utf8').replace('START = [0, 0], PER0 = null', 'START = ' + JSON.stringify(start) + ', PER0 = ' + JSON.stringify(per)).replace('setTimeout(r, ms)', 'setTimeout(r, 0)');
-  const g = page(picked); const ret = new Function('window', 'document', 'fetch', 'return ' + src.slice(src.indexOf('(() => {')))(g.window, g.document, g.fetch);
+  const g = page(picked); const ret = new Function('window', 'document', 'fetch', 'location', 'return ' + src.slice(src.indexOf('(() => {')))(g.window, g.document, g.fetch, g.location);
   for (let i = 0; i < 4000 && !g.window.__W.done; i++) await new Promise((r) => setTimeout(r, 5));
   return Object.assign(g.window.__W, { ret });
 }

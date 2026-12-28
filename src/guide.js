@@ -21,7 +21,7 @@ function sureOf(d) {
   const seen = /PoB-measured|measured in path of building/i.test(d.confidence || '');
   if (!seen && !no.length) no.push('Not measured in Path of Building.');
   if (seen) yes.push(/stacked in plan order/.test(d.confidence) || d.ord ? 'Measured on your build in Path of Building, on top of the steps before it.' : 'Measured on your build in Path of Building.');
-  if (d.alone) no2.push('Only Path of Building backs it: nobody has read the trees of top players of this build yet.');
+  if (d.alone) no2.push('Only Path of Building backs it: nobody has read the trees of this league\u2019s top players of this build yet.');
   if (pct != null && pct >= 35) yes.push(pct + '% of top players of this build use it.');
   return no.length ? { n: 1, word: 'Unsure', no: no.concat(no2), yes } : pct != null && pct >= 50 && !shortOf(d) ? { n: 3, word: 'Very sure', no, yes } : { n: 2, word: 'Sure', no: no2, yes };
 }

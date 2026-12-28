@@ -21,6 +21,14 @@ def share(T, kind, key):
     L = T.get(kind)
     if not L: return False
     return L.get(str(key))
+def now(T, was, trees, league):
+    """T without what is not of this league. was, trees: the league the shares and the trees were read in; league: the one being played.
+    After a new league starts, last league's players are no second opinion: balance has moved, so they neither back a passive nor speak
+    against it, and a notable then rests on Path of Building alone, which its row says. Returns T and the old league's name ('' when none).
+    Without a league to compare with (no prices, or Standard between two leagues) nothing is called old."""
+    if not league or league == 'Standard': return T, ''
+    old = [k for k, l in (('notables', trees), ('keystones', was), ('ascendancy', was)) if T.get(k) and l and l != league]
+    return dict(T, **{k: None for k in old}), (was if was and was != league else trees if old else '')
 def judge(T, takes, gives):
     few, has, lost = [], [], []
     for kind, key, name in takes:

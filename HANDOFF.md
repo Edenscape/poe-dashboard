@@ -6,7 +6,7 @@ Last updated: 29 Dec 2026, after the night's work on guidance, which includes Cr
 
 ## Released
 - Latest release: **2026.12.28.6** (tag on `83f30c2`: up to and including top players against Path of Building).
-- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions, crafting without a budget, guidance, the odds of each good mod, Step by step that fills itself in, and Strats against 1.0.1 (sections below).
+- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions, crafting without a budget, guidance, the odds of each good mod, Step by step that fills itself in, Strats against 1.0.1, and ready for a new league (sections below).
   It is out once the owner publishes a release with the tag `v2026.12.29.1` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -52,37 +52,28 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 
 ## Next, in this order
 The review of the logic (28 Dec 2026) is done, and so is what its last item left open (Damage or defence, section below).
-One per chat, in this order. After the four items below, nothing is next until the owner picks: the optional items here, the faults under
+One per chat, in this order. After the three items below, nothing is next until the owner picks: the optional items here, the faults under
 In progress, or a "Not done" of a section below.
 
 From the owner's interview (28 Dec 2026): five items, all done (Crafting shows only the next step, No going back on advice already followed, Top players against Path of Building,
 Unsure suggestions, Crafting has no budget: sections below). The aim behind all five: advice he does not have to doubt. A suggestion is backed by
 top players and a measured Path of Building number, shows its reason and what it costs, and stays the same from one run to the next.
-1. **Ready for a new league** (picked by the owner, 29 Dec 2026, from a read of the code; nothing was run). Have it done before the next league starts.
-   - One command that runs the refresh scripts in order after a patch or a new league (`game_data.py`, `implicits.py`, `weights.py`, `trade_ids.py`,
-     `tree.py`, `gems.py`, `explain.py`, the art and the rest of `local/tools/`; work out the full list and order first), says what failed, and lists
-     what is left to do by hand: the reads of top players' trees and gear, the League tab and the other Strats text, new essences and vials in
-     `game_data.py`, new currency in the crafting engine.
-   - The league's name in one place. Today `prices.py` finds it by itself, but `read_top_builds.js` and `read_worn.js` have it typed in.
-   - Advice that rests on last league's top players is marked unsure. `top_builds.json` says which league it is from, but no mention of
-     the league was found in `autoplan.py`, `agree.py` or `ahead.py`, so old trees would count as current.
-   - Look at as well: `bootstrap_pob2_git.sh` names the tree folder `0_5`; check that a new tree folder does not break it.
-2. **Measure whole items** (picked by the owner, 29 Dec 2026, from a read of the code; nothing was run). A gear step's gain is a two-line swap on the worn rare (`variant` in `autoplan.py`), so it is
+1. **Measure whole items** (picked by the owner, 29 Dec 2026, from a read of the code; nothing was run). A gear step's gain is a two-line swap on the worn rare (`variant` in `autoplan.py`), so it is
    not the gain of anything that can be bought. Divines are spent on that number.
    - **An item in hand:** Check an item (`aqItem` in `live.js`) adds a pasted item up from the live figures. In the Windows app, measure the same item in Path of Building, all its lines
      at once, and show that figure in its place. Where it cannot be measured (the live dashboard), keep the estimate and call it one.
    - **A step of the plan:** measure two or three whole rares that could really turn up for that slot (cheap, fair, good: modifiers that share a side and a level, resistances and attributes kept), and show
      the gain as a range. The search behind Best overall already weighs the whole item: the row and its link should then speak of the same thing.
    - Say what it adds to the length of an analysis before switching it on for every slot.
-   - The track record (item 4) can use it to judge a rare the player chose: that item, measured in the build it was bought for.
-3. **A short handoff and a daily release** (picked by the owner, 29 Dec 2026).
+   - The track record (item 3) can use it to judge a rare the player chose: that item, measured in the build it was bought for.
+2. **A short handoff and a daily release** (picked by the owner, 29 Dec 2026).
    - **This file back to one page.** It is over 1,000 lines and every chat reads it. Keep Released, In progress, Next, Undecided, Decisions to keep and Traps. A finished section goes; what a later
      change still needs from it (how a part works, bars that are our own choice, "Not done") moves to a file per area under `docs/`, read only when that area is changed. Lose no "Not done" and no trap.
      Check that `CLAUDE.md`, `README.md` and comments that name a section here still point somewhere.
    - **At most one release a day** for now (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Write it into `CLAUDE.md` and Released.
    - **A short test for the owner before each one,** a few minutes, only what changed since the last release, on the build from Actions: a short tick list of what a chat cannot try (the Windows window, a real copy in the game, the box over the game, a search opened on
      the trade site, a real phone). Fill it from the "Not tested" lines, and take a line off once it has passed.
-4. **The track record where the advice is** (picked by the owner, 29 Dec 2026, from a read of the code; nothing was run). Half of it exists, so build on it, do not
+3. **The track record where the advice is** (picked by the owner, 29 Dec 2026, from a read of the code; nothing was run). Half of it exists, so build on it, do not
    start again: `track.py` and `trackBox` (Was the advice right?, Overview) for upgrades, `S.hits` and `recordHtml` for crafting odds, copies in game included. What is missing:
    - **Seen next to the advice.** Today it sits at the end of the Overview's progress box and in the crafting details. Put one short line by the plan and by Do this, and say when
      there are too few results to judge.
@@ -112,6 +103,26 @@ players, the mapping score's longer scales, currency per hour read again every n
 what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain, the sample character.
 Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Still true? One command, on request (29 Dec 2026)
+The item was "Ready for a new league". The owner asked for a check he can ask for at any time, as things change within a league too. `CLAUDE.md` has the steps for "check it is still relevant".
+- **`local/tools/refresh.py`** (20 seconds, 2 to 4 minutes the first time): runs the 13 data scripts in order on a copy and compares. `--update` keeps what changed, builds, runs the unit checks. A step that
+  fails, or leaves a file under 70% of its size, leaves nothing behind. `gems.py` and `explain.py` wait while poe2brain's database is older than the patch (1.0.0 today): they would bring old words back.
+- **`local/tools/rules.json`**: 26 things a person typed in, where they are, what makes them old (the game's own words, a patch, a league, a number of days) and how to check each. **`seen.json`**: the game's
+  words at the last look, so a changed omen or passive is shown as was and is. A unit check fails when a rule is no longer where the list says.
+- **Found by the first run, and corrected:** Pounce was missing from the travel skills (`mapping.py`); Fully Broken Armour lasts 15 seconds, not 12 (`conditions.py`); Shrouded Mail is a tier 2 base; Tornado Shot's
+  wording. `bases.py` also wrote bases of equal worth in a random order.
+- **How well the 26 were looked at:** held against the game's words today: orbs and omens, the bench, conditions, caps, quests, travel, monsters, Waystones, the glossary, the Atlas. Taken from earlier work of 27 to 29 Dec: the
+  Strats tabs, how to do it, hourly figures, our own weights, good mods, the sample. **Only noted as they are, not judged:** which mod families each catalyst boosts, today's list of traded currency, the skills that are never the main one,
+  30 bases and uniques without a picture, 27 bases without tier labels.
+- **The league is named in one place**, `cr_prices.json` (`prices.py` finds it). `read_worn.js` and `read_top_builds.js` take it from the page they run in.
+- **Another league's top players** (`agree.now`): they still give ideas to measure, but neither back a passive nor rule one out; the row says that only Path of Building backs it, and the analysis says which league they are from.
+  The item said "marked unsure". That would have taken every passive out of the plan at the start of a league, so it was not done that way. Trees read by hand carry their own league (`notables_league`).
+- `engine.py` takes Path of Building's newest tree folder. `bootstrap_pob2_git.sh` only repairs `0_5` when that folder is there: read, nothing to change.
+- Not done: nothing notices a patch by itself. The nightly job could run the check and the page could say "the game has moved on since this was checked".
+- Tested: unit checks; `test_worn.js`; the page and crafting checks (81 pass); a pretended patch and league with a changed omen and a broken source, each told apart; one Master at Arms build through the whole
+  analysis twice: in this league as before, and in a pretended next one, where 3 agreements and 8 disagreements with top players were gone, every passive said it rests on Path of Building, and the summary said why.
+- Not tested: a real new league or patch, the two browser scripts on poe.ninja itself, `top_builds.py`, a new tree folder on a PC, the Windows window.
 
 ## Strats: one list of farms, one page for each (29 Dec 2026)
 - Three tabs: Farms, Atlas choices, League. What shows is decided at the end of `strats_maps.js` (`go`, `head`, `FARMS`, `GUIDES`, `OUTSIDE`); the old tabs are still

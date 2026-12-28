@@ -1,0 +1,503 @@
+{
+ "about": "Rules in this project that a person wrote, what each rests on and how to check it. Read by refresh.py, which explains \"when\". Add one here whenever a figure, name or list from the game is typed into the code.",
+ "rules": [
+  {
+   "id": "craft-moves",
+   "what": "What each orb, omen, essence and bone does in the crafting plans",
+   "where": [
+    "dashboard/craft_engine.js#const BOSS_OMEN",
+    "dashboard/craft_engine.js#const BONE_KIND",
+    "src/craft_app.js#const OMEN_FX"
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "item": [
+     "/^Omen of (Sinistral|Dextral|Greater|Catalysing|Whittling|Light$|the Sovereign|the Liege|the Blackblooded|Abyssal Echoes|Putrefaction)/",
+     "/^(Greater |Perfect )?(Chaos|Exalted|Regal) Orb$/",
+     "/^(Greater |Perfect )?Orb of (Annulment|Alchemy|Transmutation|Augmentation)$/",
+     "Fracturing Orb",
+     "Vaal Orb",
+     "Divine Orb",
+     "/^(Preserved|Ancient|Gnawed|Altered) (Collarbone|Jawbone|Rib|Cranium)$/",
+     "/(^| )Essence(s)? of /",
+     "/ Alloy$/",
+     "Bloodbound Essence"
+    ],
+    "keyword": [
+     "Desecrated Modifiers",
+     "Fractured Modifiers",
+     "Crafted Modifiers",
+     "Minimum Modifier Level",
+     "Corrupted Items",
+     "Sanctified Items"
+    ]
+   },
+   "how": "Read the changed text against the move in simulate() and OMEN_FX, then local/tools/known (test_items.js, test_smart.js)"
+  },
+  {
+   "id": "craft-new",
+   "what": "New currency the crafting advisor may not know",
+   "where": [
+    "dashboard/craft_engine.js#const OPS",
+    "local/tools/game_data.py#ESSENCES",
+    "local/tools/art.py#Catalyst"
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "currency": [
+     "*"
+    ]
+   },
+   "how": "poe.ninja trades something it did not. Read what it does in the game files (base_items.json): if it crafts gear, it needs a move in the engine, a line in game_data.py or both. Runes, soul cores and map pieces need nothing"
+  },
+  {
+   "id": "craft-league-bench",
+   "what": "Forgemarks, Bloodmarks and vials: this league's bench",
+   "where": [
+    "dashboard/craft_engine.js#const FORGE_TIERS",
+    "local/tools/game_data.py#VIALS",
+    "dashboard/live.js#Conquerors of Wraeclast",
+    "src/more.js#conquerors of wraeclast"
+   ],
+   "when": [
+    "text",
+    "league"
+   ],
+   "watch": {
+    "keyword": [
+     "Forgemarks",
+     "Bloodmarks",
+     "Upgrading Forgemarks"
+    ],
+    "item": [
+     "/^Bloodvial of /",
+     "/^Sanguar (Resin|Thread|Oil)$/",
+     "Crimson Iron",
+     "Scarlet Hide",
+     "Vermilion Gold"
+    ]
+   },
+   "how": "In a new league: is the Reforging Bench still in the game? If not, take it out of the plans and rerolls. If a new league brings its own bench, it needs moves of its own"
+  },
+  {
+   "id": "craft-catalysts",
+   "what": "What each catalyst boosts",
+   "where": [
+    "dashboard/craft_engine.js#const CATALYSTS",
+    "dashboard/live.js#const GM_CAT "
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "item": [
+     "/Catalyst$/"
+    ],
+    "keyword": [
+     "Catalysts"
+    ]
+   },
+   "how": "Read the changed catalyst against its list of mod families"
+  },
+  {
+   "id": "roll-patches",
+   "what": "Roll chances changed by a patch that Craft of Exile has not caught up with",
+   "where": [
+    "local/tools/weights.py#PATCHES"
+   ],
+   "when": [
+    "patch"
+   ],
+   "how": "the official patch notes (pathofexile.com, Patch Notes forum) since the patch it was last looked at: any mod said to be more or less common goes into PATCHES with its day. Then the sentence about it in Sources and limits (craft_engine.js)"
+  },
+  {
+   "id": "craft-limits",
+   "what": "Sources and limits: what the crafting page says about itself, with patch numbers in it",
+   "where": [
+    "dashboard/craft_engine.js#Sources and limits"
+   ],
+   "when": [
+    "patch"
+   ],
+   "how": "Read the list as a player would: every patch named, every \"not known yet\" and every item type without figures"
+  },
+  {
+   "id": "conditions",
+   "what": "What a buff, charge or debuff does and how long it lasts",
+   "where": [
+    "analysis/scripts/conditions.py#RULES",
+    "analysis/scripts/rotation.py",
+    "analysis/scripts/shocked.py"
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "keyword": [
+     "Rage",
+     "Shock",
+     "Charges",
+     "Exposure",
+     "Armour Break",
+     "Intimidate",
+     "Blind",
+     "Maim",
+     "Crushed",
+     "Debilitate",
+     "Critical Weakness",
+     "Onslaught",
+     "Tailwind",
+     "Unholy Might",
+     "Parried",
+     "Glory",
+     "Limit",
+     "Recently",
+     "Banner Skills",
+     "Leech",
+     "Warcries"
+    ]
+   },
+   "how": "Read the changed definition against the rule of that name, then test_shock.json and test_rage.json (test_auto.py)"
+  },
+  {
+   "id": "caps",
+   "what": "Resistance caps: 75%, and 90% at most",
+   "where": [
+    "analysis/scripts/assemble.py#over_cap",
+    "dashboard/quick.js#Math.min(75"
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "keyword": [
+     "Maximum Resistances"
+    ]
+   },
+   "how": "If the default cap moved, every 75 in these files and in autoplan.py"
+  },
+  {
+   "id": "quests",
+   "what": "Campaign rewards, Spirit and resistances among them",
+   "where": [
+    "src/character.js#const QUEST_RAW",
+    "analysis/scripts/whatif.py#QUESTS",
+    "dashboard/quick.js#const CAMPAIGN"
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "passive": [
+     "34570",
+     "14354",
+     "17386",
+     "22820",
+     "49308",
+     "46213",
+     "52660",
+     "49123",
+     "9654",
+     "61963",
+     "30762",
+     "61559",
+     "7855",
+     "64768",
+     "48343",
+     "55625"
+    ]
+   },
+   "how": "The three lists have to say the same as the passives named here"
+  },
+  {
+   "id": "travel",
+   "what": "Which skills count as travel skills for the mapping score",
+   "where": [
+    "analysis/scripts/mapping.py#TRAVEL = ("
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "travel": [
+     "*"
+    ]
+   },
+   "how": "TRAVEL is this list without Disengage and Gathering Storm, which jump backwards"
+  },
+  {
+   "id": "monsters",
+   "what": "A normal, rare and boss monster's life and hit on a tier 15 map",
+   "where": [
+    "analysis/scripts/mapping.py#LIFE, HIT",
+    "analysis/scripts/mapping.py#RARE, BOSS"
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "monster": [
+     "79"
+    ],
+    "mod": [
+     "MonsterRare2",
+     "MonsterUnique2"
+    ]
+   },
+   "how": "Put the new figures in: LIFE, HIT, RARE and BOSS. The scale of the score (KILL_TOP) is our own choice"
+  },
+  {
+   "id": "not-main",
+   "what": "Which skills are never a build's main one",
+   "where": [
+    "analysis/references/not_main_skills.json",
+    "src/more.js#const NOT_MAIN"
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "gem-name": [
+     "*"
+    ]
+   },
+   "how": "A new gem that is a buff, aura, curse, mark or banner goes into both lists. Names in them that are no gem are skills an item or passive grants"
+  },
+  {
+   "id": "waystones",
+   "what": "Waystone modifiers: which are dangerous, and the search for them",
+   "where": [
+    "analysis/scripts/waystone.py#WAY = [",
+    "dashboard/strats_maps.js#const WAY = ["
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "waystone": [
+     "*"
+    ]
+   },
+   "how": "Both lists take the new wording (test_units.py compares them), and the short search pieces have to match only their own modifier"
+  },
+  {
+   "id": "atlas-tree",
+   "what": "The Atlas passives the setups pick",
+   "where": [
+    "dashboard/strats_maps.js#const NODES = [",
+    "dashboard/strats_maps.js#const CHOICES = [",
+    "dashboard/strats_maps.js#const EDGES"
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "atlas": [
+     "*"
+    ]
+   },
+   "how": "Correct the passive in NODES or CHOICES, then ask whether a setup still wants it"
+  },
+  {
+   "id": "genesis-tree",
+   "what": "The Genesis Tree and its goals",
+   "where": [
+    "dashboard/strats.js#const NODES = [",
+    "dashboard/strats.js#const GOALS = ["
+   ],
+   "when": [
+    "text",
+    "league"
+   ],
+   "watch": {
+    "genesis": [
+     "*"
+    ]
+   },
+   "how": "Correct the passive in NODES, then ask whether a goal still wants it"
+  },
+  {
+   "id": "strats",
+   "what": "Strats, the list of farms: which ones pay, their tablets and Waystones, which are easy or hard",
+   "where": [
+    "dashboard/strats_maps.js#const SETUPS = [",
+    "dashboard/strats_maps.js#HARD"
+   ],
+   "when": [
+    "patch",
+    "league",
+    21
+   ],
+   "how": "1.0 and later guides dated after the last look (vtomes, kami-labs, farmofexile, Maxroll, Mobalytics), and the official patch notes (pathofexile.com, Patch Notes forum) since the patch it was last looked at. A farm nobody reports any more goes, a new one needs a report with a figure"
+  },
+  {
+   "id": "strats-tabs",
+   "what": "The other Strats tabs: Temple, Expedition, Ritual, Essences, Trial of Chaos",
+   "where": [
+    "dashboard/strats_maps.js#const ROOMS",
+    "dashboard/strats_maps.js#const RUNES = [",
+    "dashboard/strats_maps.js#const RITUAL",
+    "dashboard/strats_maps.js#const ODDS",
+    "dashboard/strats_maps.js#const TRIAL_MODS"
+   ],
+   "when": [
+    "text",
+    "patch",
+    "league"
+   ],
+   "watch": {
+    "item": [
+     "Omen of Chance",
+     "Omen of the Blessed",
+     "Omen of Sanctification",
+     "Omen of the Ancients",
+     "Omen of Bartering",
+     "Omen of Amelioration",
+     "Omen of Resurgence",
+     "Omen of Refreshment",
+     "Omen of Gambling"
+    ],
+    "keyword": [
+     "Temple Destabilisation",
+     "Room Upgrades",
+     "Verisium Remnant",
+     "Verisium Inscriptions"
+    ]
+   },
+   "how": "1.0 and later guides dated after the last look (vtomes, kami-labs, farmofexile, Maxroll, Mobalytics), and the official patch notes (pathofexile.com, Patch Notes forum) since the patch it was last looked at"
+  },
+  {
+   "id": "league-tab",
+   "what": "The League tab: armies, castles and factions",
+   "where": [
+    "dashboard/strats_maps.js#const FACTIONS = [",
+    "dashboard/strats_maps.js#lg-farm"
+   ],
+   "when": [
+    "patch",
+    "league"
+   ],
+   "how": "1.0 and later guides dated after the last look (vtomes, kami-labs, farmofexile, Maxroll, Mobalytics), and the official patch notes (pathofexile.com, Patch Notes forum) since the patch it was last looked at. In a new league the tab needs writing again, or taking out"
+  },
+  {
+   "id": "hourly-hand",
+   "what": "Currency per hour typed in by hand",
+   "where": [
+    "local/data/earn_hand.json",
+    "dashboard/strats_maps.js#const EARN_MORE"
+   ],
+   "when": [
+    "league",
+    21
+   ],
+   "how": "The pages marked \"watch\" in earn_hand.json"
+  },
+  {
+   "id": "how-to",
+   "what": "How to do it in the game: refunds, orbs, the bench, copying an item",
+   "where": [
+    "src/guide.js#window.craftHow",
+    "src/guide.js#howTo",
+    "src/guide.js#Well of Souls"
+   ],
+   "when": [
+    "patch"
+   ],
+   "how": "the official patch notes (pathofexile.com, Patch Notes forum) since the patch it was last looked at: anything about towns, vendors, the passive tree or item copying"
+  },
+  {
+   "id": "our-weights",
+   "what": "What we decided ourselves: how much damage, survival and speed count, and when top players are asked",
+   "where": [
+    "analysis/scripts/knobs.py",
+    "analysis/scripts/agree.py#FEW, MOST"
+   ],
+   "when": [
+    "league"
+   ],
+   "how": "Settings > Check the weights in the Windows app (reweigh.py) on a character of the new league: does the plan hold when one moves?"
+  },
+  {
+   "id": "good-mods",
+   "what": "How wanted each mod is before top players' gear is counted, and what an item sells for",
+   "where": [
+    "dashboard/craft_data.js#const DEMAND",
+    "src/craft_app.js#const VAL ="
+   ],
+   "when": [
+    "league"
+   ],
+   "how": "local/tools/known/test_advice.py with the new league's prices: known junk has to stay Vendor and known good items Keep"
+  },
+  {
+   "id": "glossary",
+   "what": "Tap to explain: our own wording of game terms",
+   "where": [
+    "src/more.js#const X_OWN"
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "keyword": [
+     "Fractured Modifiers",
+     "Desecrated Modifiers",
+     "Sanctified Items",
+     "Mirrored Items",
+     "Crafted Modifiers",
+     "Bonded Modifiers",
+     "Corrupted Items"
+    ]
+   },
+   "how": "Read the changed definition against ours"
+  },
+  {
+   "id": "sample",
+   "what": "The sample character of the first screen",
+   "where": [
+    "local/data/sample.json",
+    "local/tools/make_sample.py"
+   ],
+   "when": [
+    "league"
+   ],
+   "how": "HANDOFF.md, The sample character: how to make it again"
+  },
+  {
+   "id": "pictures",
+   "what": "Bases and uniques without a picture",
+   "where": [
+    "local/data/item_art.json"
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "picture": [
+     "*"
+    ]
+   },
+   "how": "art.py (its first lines say how; the live dashboard needs the sheets uploaded). Some have none in the game export"
+  },
+  {
+   "id": "tier-labels",
+   "what": "Bases without tier labels on the item card",
+   "where": [
+    "local/data/modtiers.json"
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "label": [
+     "*"
+    ]
+   },
+   "how": "analysis/scripts/tier_table.py, then game_data.py again for what Path of Building lacks"
+  }
+ ]
+}

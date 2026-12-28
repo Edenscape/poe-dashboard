@@ -37,7 +37,7 @@ RARE, BOSS = 8, 29              # a rare and a unique monster's life in normal m
 KILL_LO, KILL_TOP = .2, 4000    # normal monsters' worth of life a second: 0 and 100 of the kill part
 SPEED_TOP, TRAVEL_EQ = 75, 10   # % movement speed that is full marks, and what a travel skill counts as
 # gems whose skill has the game's Travel type (RePoE's skill_gems.json and skills.json, read 28 Dec 2026), without Disengage and Gathering Storm, which move you backwards
-TRAVEL = ('Black Powder Blitz', 'Blink', "Dreamer's Path", 'Leap Slam', "Liberator's Chariot", 'Molten Crash', 'Perfect Draw', 'Rampage', 'Rending Dash', 'Righteous Descent', 'Sand Blink',
+TRAVEL = ('Black Powder Blitz', 'Blink', "Dreamer's Path", 'Leap Slam', "Liberator's Chariot", 'Molten Crash', 'Perfect Draw', 'Pounce', 'Rampage', 'Rending Dash', 'Righteous Descent', 'Sand Blink',
           'Shadowstep', 'Shield Charge', 'Shroud', 'Skewer', 'Soaring Midnight', 'Stampede', 'Thunderous Leap', 'Vaulting Impact')
 WEIGHT = {'kill': 35, 'reach': 25, 'speed': 20, 'safe': 20}
 LABEL = {'kill': 'Killing', 'reach': 'Reach', 'speed': 'Speed', 'safe': 'Safety'}

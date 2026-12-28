@@ -21,7 +21,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import worn_weig
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); APP = os.path.join(ROOT, 'dashboard', 'craft_data.js')
 REL = 'https://github.com/lifan-builds/poe2brain/releases/download/build-index/'; POB = 'https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/dev/src/Data/Bases/'
 get = lambda u: urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'poe2-dashboard'}), timeout=90).read()
-man = json.loads(get(REL + 'manifest.json')); builds, leagues, cur = [], [], 0
+man = json.loads(get(REL + 'manifest.json')); man['default_league'] = json.load(open(os.path.join(ROOT, 'local', 'data', 'cr_prices.json'), encoding='utf-8'))['league']   # the one place the league is named (prices.py): the index can be days behind a new one
+builds, leagues, cur = [], [], 0
 for s in sorted((s for s in man['slices'] if s['mode'] == 'sc_trade'), key=lambda s: s['league'] != man['default_league']):
     if len(builds) >= 100: break
     b = [dict(x, now=s['league'] == man['default_league']) for x in json.loads(gzip.decompress(get(REL + s['asset'])))['builds'] if x.get('pob_code')]; builds += b
