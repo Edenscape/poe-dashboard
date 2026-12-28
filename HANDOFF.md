@@ -1066,9 +1066,9 @@ the known items and drops (fixed and current prices), and the four stress steps.
     near-black at 29%. Text stays at 4.5:1 or better on all of them. Small tags need the dark inset fill, not the raised button fill.
   - Drawn: Overview in Simple (PC, phone, dark, light), Overview in Details and Crafting (PC, dark). Not drawn: Upgrades, Gear & skills, Passive tree, Try changes, Strats,
     Settings, other accent colours.
-  - A quieter version is drawn as well (29 Dec 2026), after the owner asked whether glass suits and for a less generic font: glass only on the left column, over the
-    art; content on a plain dark page with hairlines; one filled button; Alegreya for headings and Alegreya Sans for text (both SIL Open Font License), against Archivo and Fira Sans.
-    Waiting for the owner to pick the version and the font.
+  - **Chosen: the refined version** (29 Dec 2026). Glass only on the left column, over the art; content on a plain dark page with hairlines; one filled button, minor
+    actions as links; item art instead of icon tiles; calmer colours. The other boards show the earlier, full glass version.
+  - Font: the owner wants it minimalist and not sans. Drawn in Source Serif 4 (SIL Open Font License), one family in two weights; Newsreader and IBM Plex Serif beside it. Waiting for the pick.
   - Open for the owner: a light mode that follows Windows (Ivory is the only look today), and a yes to build it. It moves the "own rules" and "own weights" rows under the steps.
 - A Path of Exile 1 version: the same dashboard or a separate one.
 
