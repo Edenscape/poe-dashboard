@@ -1,0 +1,56 @@
+/* look.css: the refined look, 29 Dec 2026. Loaded last (at the end of strats.css on the live dashboard, where page.css has no room left).
+   Glass only where there is a picture behind it: the left column. What is read stands on a plain page with hairlines. One filled button a page,
+   the rest quiet. Two weights: bold for headings, figures and names, regular for the rest. The colours themselves are in pics.css (.pg.pg). */
+html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.nj-th .nj-tn, .nj-th .nj-tb, .nj-tbody, .cr .it-head b, .cr .it-mods tr:not(.grp) td:first-child { font-variant-caps: normal; letter-spacing: 0; }
+.nj-th .nj-tn, .cr .it-head b { font-weight: 700; letter-spacing: -.01em; }
+.nj-tbody { font-size: var(--fs-14, 14px); }
+.pg { font-variant-numeric: tabular-nums; }
+.sy-ask { --m: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.8%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5%22/%3E%3C/svg%3E"); }
+.gn-ask, .fr { display: none; } .fr-m { position: absolute; }
+
+/* the main menu: frosted, the page you are on marked by a line on the edge */
+@media (min-width: 861px) {
+  .pg .gn { --fr-w: 408px; background: linear-gradient(rgba(18,15,18,.66), rgba(18,15,18,.66)), linear-gradient(rgba(20,17,21,.4), rgba(20,17,21,.4)), var(--frost, none) 0 0 / var(--fr-w) 100% no-repeat, #1a171b; border-right: 1px solid var(--line); }
+  .gn-logo { color: var(--fg); }
+  .gn-ask { display: inline-flex; }
+  .gn-b, .pg.pg .gn .sv-seg .nj-fsw { width: calc(100% + 12px); margin: 0 -6px; border-radius: 0; color: var(--fg-2); font-weight: 400; }
+  .gn-b[aria-current="page"], .pg.pg .gn .sv-seg .nj-fsw.on { background: none; color: var(--fg); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
+  .pg.pg .gn .sv-seg { padding: 0; border: 0; border-radius: 0; } .pg.pg .gn .sv-seg .nj-fsw { min-height: 40px; }
+  .nj-askfab { display: none; } .nj-askdock { bottom: 16px; }
+}
+
+/* a character's column on a computer: the class art, and one sheet of frosted glass under it that holds the name, the buttons and the tabs */
+@media (min-width: 1440px) and (min-height: 700px) {
+  #view-char.on { --rail: 272px; --pt: clamp(150px, calc(var(--gn-h, 100vh) - 570px), 318px); margin-left: -20px; column-gap: 80px; }
+  #view-char.fr-none { --pt: 72px; }
+  #view-char > .fr { display: block; grid-column: 1; grid-row: 1 / 30; position: sticky; top: 0; z-index: 0; box-sizing: border-box; width: 320px; height: var(--gn-h, 100vh); margin: -31px 0 calc(-1 * var(--gn-h, 100vh)) -24px; /* below, so it stays to the end of the page */ overflow: hidden; border-right: 1px solid var(--line);
+    background: linear-gradient(rgba(20,17,21,.4), rgba(20,17,21,.4)), var(--frost, none) -88px 0 / 408px 100% no-repeat, #1a171b; }
+  .fr-art { position: absolute; inset: 0 0 auto; height: calc(var(--pt) + 90px); overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 90px), transparent); mask-image: linear-gradient(#000 calc(100% - 90px), transparent); }
+  .fr-art img { position: absolute; left: 50%; top: 0; display: block; width: max(100%, calc(var(--pt) + 80px)); height: auto; aspect-ratio: 1; transform: translateX(-50%); }
+  .fr-sheet { position: absolute; inset: var(--pt) 0 0; border-top: 1px solid var(--line-strong); background: rgba(18,15,18,.6); -webkit-backdrop-filter: blur(22px) saturate(1.15); backdrop-filter: blur(22px) saturate(1.15); }
+  #view-char > .nj-crumb { top: 14px; margin: -14px 0 0 -10px; z-index: 3; }
+  .pg.pg #view-char > .nj-crumb .nj-charpick { width: auto; max-width: 250px; border-radius: 999px; border-color: rgba(241,236,226,.22); background-color: rgba(18,15,18,.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  #view-char > #top, #view-char.tree-on > #top { top: 0; margin: -31px 0 0; padding: calc(var(--pt) + 20px) 0 0; gap: 16px; z-index: 1; }
+  #view-char > #top > .nj-portrait { display: none; }
+  .pg.pg #view-char > .nj-nav, .pg.pg.sv-on #view-char > .nj-nav { top: calc(var(--fr-top, 520px) + 14px); margin: calc(var(--fr-top, 520px) - 14px) -24px 0; width: auto; background: none; z-index: 1; }
+  .pg.pg #view-char > .nj-nav .nj-tabbtn { margin: 0; padding: 11px 24px; border-radius: 0; font-weight: 400; color: var(--fg-2); }
+  .pg.pg #view-char > .nj-nav .nj-tabbtn > .sy { display: none; }
+  .pg.pg #view-char > .nj-nav .nj-tabbtn.on { background: none; color: var(--fg); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
+  .pg.pg #view-char > #top .nj-meta { color: var(--fg-2); } .pg.pg #view-char > #top .nj-fsw { color: var(--fg-2); } .pg.pg #view-char > #top .nj-fsw.on { background: rgba(241,236,226,.13); color: var(--fg); }
+  /* what stands behind the plan (how it was chosen, our own weights) comes after the plan; an analysis that needs you stays on top */
+  #view-char > .lc-deepwrap:not(:has(> :not(.lc-deepmini:not([open])))) { order: 9; }
+}
+@media (min-width: 1440px) and (max-width: 1700px) and (min-height: 700px) { #view-char.on { --rail: 240px; column-gap: 72px; } #view-char > .fr { width: 288px; } .pg .gn { --fr-w: 376px; } #view-char > .fr { background-size: auto, 376px 100%, auto; } }
+
+/* the Overview: where the build stands, then the steps */
+.pg.pg .co-h { font-size: var(--fs-h1, 34px); font-weight: 700; line-height: 1.1; letter-spacing: -.025em; } .pg.pg .co-p { margin-top: 12px; }
+.pg.pg .co-l { gap: 0 32px; margin-top: 26px; border-top: 1px solid var(--line-strong); } .pg.pg .co-i { padding: 16px 0 8px; border-top: 0; }
+.pg.pg .co-t { color: var(--fg-2); font-size: var(--fs-14, 14px); } .pg.pg .co-t .sy { display: none; } .pg.pg .co-now .co-t { color: var(--fg); font-weight: 700; }
+.pg.pg .co-w { font-size: var(--fs-h2, 25px); line-height: 1.25; letter-spacing: -.02em; } .pg.pg .co-i small { color: var(--fg-2); }
+.pg.pg .co-lv > .sy { display: none; }
+.pg.pg .pg-kl > .sy { display: none; }
+.pg.pg .upc-p .px-sym { background: none; box-shadow: none; color: var(--fg-3); } /* a symbol is not a picture: no tile around it */
+.pg.pg .lc-deepmini { padding-inline: 0; }
+.pg.pg .nj-char:has(.nj-cchip) .nj-cname { padding-right: 100px; }
+.pg.pg .sv-stat .sy { color: var(--fg-3); }

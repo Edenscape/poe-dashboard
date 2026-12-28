@@ -5,13 +5,15 @@
 <link rel="stylesheet" href="craft.css">
 <link rel="stylesheet" href="strats.css">
 <link rel="stylesheet" href="pics.css">
+<link rel="stylesheet" href="look.css">
 
 <div class="pg">
   <div class="pg-loadbar" id="load-bar" data-draw="load_bar" data-source="uploads maindoc settings budget" role="progressbar" aria-label="Loading"></div>
   <p class="pg-stale" id="game-moved" data-draw="game_moved" data-source="cr_prices" role="status"></p>
   <div class="gn" id="gn">
+    <span class="fr-m" data-draw="frost_menu" data-source="roster" aria-hidden="true"></span>
     <span class="gn-logo" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><polygon points="32,4.5 56.25,18.75 56.25,45.75 32,60 7.75,45.75 7.75,18.75" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 18 44.12 25 44.12 39 32 46 19.88 39 19.88 25ZM32 18 32 4.5M44.12 25 56.25 18.75M44.12 39 56.25 45.75M32 46 32 60M19.88 39 7.75 45.75M19.88 25 7.75 18.75" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <nav class="gn-nav" id="gn-nav" aria-label="Pages"><button type="button" class="gn-b" data-go="home" aria-current="page"><i class="sy sy-home" aria-hidden="true"></i><span>Home</span></button><button type="button" class="gn-b" data-go="craft"><i class="sy sy-hammer" aria-hidden="true"></i><span>Crafting</span></button><button type="button" class="gn-b" data-go="strats"><i class="sy sy-map" aria-hidden="true"></i><span>Strats</span></button><button type="button" class="gn-b" data-go="settings" id="home-settings"><i class="sy sy-gear" aria-hidden="true"></i><span>Settings</span></button></nav>
+    <nav class="gn-nav" id="gn-nav" aria-label="Pages"><button type="button" class="gn-b" data-go="home" aria-current="page"><i class="sy sy-home" aria-hidden="true"></i><span>Home</span></button><button type="button" class="gn-b" data-go="craft"><i class="sy sy-hammer" aria-hidden="true"></i><span>Crafting</span></button><button type="button" class="gn-b" data-go="strats"><i class="sy sy-map" aria-hidden="true"></i><span>Strats</span></button><button type="button" class="gn-b" data-go="settings" id="home-settings"><i class="sy sy-gear" aria-hidden="true"></i><span>Settings</span></button><button type="button" class="gn-b gn-ask" id="gn-ask" title="Ask about your character (q)"><i class="sy sy-ask" aria-hidden="true"></i><span>Ask</span></button></nav>
     <div class="sv-top"><div class="sv-seg" role="group" aria-label="Dashboard view" data-draw="view_switch" data-source="settings">—</div></div>
   </div>
   <div class="nj-view on" id="view-home" data-view="home">
@@ -75,6 +77,7 @@
   </div>
 
   <div class="nj-view" id="view-char" data-view="char" hidden>
+  <div class="fr" data-draw="frost" data-source="c_run roster" aria-hidden="true"></div>
   <div class="nj-askdock">
     <section class="nj-askpanel" id="ask-panel" role="dialog" aria-label="Ask about this character" hidden>
       <header class="nj-askhead">

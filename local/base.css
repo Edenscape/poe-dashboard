@@ -1,14 +1,14 @@
 /* base.css: what the Claude artifact used to supply around the page (fonts, page background, a few shared names),
    plus the download's own parts (update notice, deep-analysis box, toast). */
 :root {
-  --font-anthropic-sans: Archivo, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-anthropic-sans: "TeX Gyre Heros", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-anthropic-serif: Georgia, "Times New Roman", serif;
   --body: var(--font-anthropic-sans); --display: var(--font-anthropic-sans); --mono: ui-monospace, Consolas, "Cascadia Mono", Menlo, monospace;
   --text: #e6eaf0; --muted: #8d99a6; --good: #2ecc8f; --warn: #e0a53a; --bad: #e0584f; --color-good: #2ecc8f;
   --fg-1: #e6eaf0; --accent-ink: #04140d; --focus: #8ff0cb; --pg-line: #2b3542;
   color-scheme: dark;
 }
-html, body { margin: 0; background: #0a0a0a; color: #f2efe9; font-family: var(--font-anthropic-sans); font-size: 14px; line-height: 1.45; }
+html, body { margin: 0; background: #141115; color: #f1ece2; font-family: var(--font-anthropic-sans); font-size: 14px; line-height: 1.45; }
 [hidden] { display: none !important; }
 #dash-root { min-height: 100vh; }
 button, input, select, textarea { font: inherit; }
@@ -39,7 +39,7 @@ button, input, select, textarea { font: inherit; }
 .wt-v.moved { color: var(--fg-1, #f2efe9); font-weight: 600; }
 .wt-d { grid-column: 1 / -1; color: var(--fg-2, #bfbab1); line-height: 1.5; }
 .lc-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0; pointer-events: none;
-  background: #1b1b19; border: 1px solid #e9e4da; color: #e6eaf0; padding: 10px 16px; border-radius: 6px; transition: all .2s; z-index: 50; max-width: 90vw; }
+  background: #211e23; border: 1px solid #e9e4da; color: #e6eaf0; padding: 10px 16px; border-radius: 6px; transition: all .2s; z-index: 50; max-width: 90vw; }
 .lc-toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 /* the player's Path of Building saves (app.js) */

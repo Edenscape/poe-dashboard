@@ -18,6 +18,8 @@ Where the project stands and what is next: `HANDOFF.md`.
   `pics.js` and `pics.css` draw the pictures and symbols on every other screen. Gem, passive and map-item pictures come
   from `local/tools/skill_art.py`, which packs them into sheets: the release build runs it for the app, and for the live
   dashboard upload the sheets, then run it with `--live urls.json` to write `pics_data.js` (neither is in this repository).
+- `dashboard/look.css` (loaded last) and `src/frost.js` make the refined look: the frosted menu and character column over the class art, and the
+  Overview. The frost colours come from `local/tools/frost.py`; run it again when the class art changes. `dashboard/font.css` holds the font, TeX Gyre Heros (a free Helvetica).
 - `app/` and `local/` - the Windows app that shows the same page (below).
 
 **Publishing to the live dashboard:** it does not load page files added after it was first set up, so run

@@ -73,6 +73,8 @@ function wornPic(slot, cls) {
   }
   return pic('', cls, slotSym(slot));
 }
+// a slot with nothing in it: a plain base of its kind stands for the rare the step asks for
+const SLOT_PIC = { belt: 'heavy belt', helm: 'felt cap', body: 'leather vest', gloves: 'gold gloves', boots: 'bound boots', amulet: 'crimson amulet', ring: 'iron ring', charm: 'ruby charm' };
 // one picture for an upgrade, check or plan row: what it names first, then the item in that slot
 function rowPic(d, cls) {
   const title = d.upgrade || d.label || '', slot = d.slot || '';
@@ -80,7 +82,7 @@ function rowPic(d, cls) {
   const n = picIn(title, only) || (only === 'gem' ? picIn(slot, 'gem') : '') || (only === 'node' ? picIn(d.detail, 'node') : '');
   if (n) return pic(n, cls, slotSym(slot), only);
   if (only === 'node') return pic('', cls, 'tree');
-  return !slot && picIn(title, 'gem') ? pic(picIn(title, 'gem'), cls, 'gem', 'gem') : wornPic(slot || title, cls);
+  return !slot && picIn(title, 'gem') ? pic(picIn(title, 'gem'), cls, 'gem', 'gem') : ((w) => (w.classList.contains('px-sym') && /^(rare|magic) /i.test(title) && pic(SLOT_PIC[slotSym(slot)], cls)) || w)(wornPic(slot || title, cls));
 }
 
 // ---------- short text: the first sentence shows, the rest opens
