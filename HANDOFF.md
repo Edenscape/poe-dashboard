@@ -2,11 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after must-have and nice to have (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after must-have and nice to have (the full suite last ran 28 Dec 2026, on the 2026.12.28.6 code: 78 passed, only the known resistance check failed).
 
 ## Released
-- Latest release: **2026.12.28.5** (28 Dec 2026: up to and including the ready-made goals).
-- **Ready to release as 2026.12.28.6:** `local/version.json` has that version and its notes (must-have or nice to have: section below).
+- Latest release: **2026.12.28.5** (28 Dec 2026: up to and including Paste a target, commit `1b102c8`; an earlier note here wrongly counted the ready-made goals in).
+- **Ready to release as 2026.12.28.6:** `local/version.json` has that version and its notes: Cheap, Good and Great,
+  the ready-made goals, and must-have or nice to have (none of the three is in .5).
   It is out once the owner publishes a release with the tag `v2026.12.28.6` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.

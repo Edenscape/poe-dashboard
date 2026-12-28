@@ -1,7 +1,7 @@
 {
  "version": "2026.12.28.6",
  "date": "28 Dec 2026",
- "notes": "Crafting: mark each mod of a goal as Must have or Nice to have. Plans, odds and costs go by the must-haves alone, and the page shows how often a finished one gets the extras too, and how to try for one safely once the rest is on.",
+ "notes": "Crafting: Start from a goal has ready-made goals (Defence, Attack, Caster) and shows a cheap, a good and a great version, each with its cost and odds. Mark each mod as Must have or Nice to have: plans, odds and costs go by the must-haves alone, and the page shows how often a finished one gets the extras too, and how to try for one safely once the rest is on.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
