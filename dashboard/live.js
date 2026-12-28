@@ -945,7 +945,7 @@ function aqUpgrade(d, lead) {
   const st = { Skip: 'It was measured, but it isn\u2019t in the plan.', Done: 'You already have this one.', Keep: '' }[d.cost], pts = isTreeUp(d) && !DONE_COST[d.cost] || (isTreeUp(d) && d.pay);
   return { say: (lead || '') + '**' + aqTitle(d) + '**' + (aqCost(d) && !DONE_COST[d.cost] ? ', ' + aqCost(d) : '') + '.' + (st ? ' ' + st : ''), figs,
     notes: [d.unsure && '**Unsure:** ' + d.unsure, d.why, d.alone && 'Only Path of Building backs this: top players\u2019 trees have not been read for this build.', d.get && '**Getting it:** ' + d.get, d.tradeoff && '**Trade-off:** ' + d.tradeoff, pts && '**Points:** ' + aqPay(d), d.fits === 'boss' && focusKey() === 'map' && 'It only helps on bosses, and this character is set to mapping.'].filter(Boolean),
-    acts: aqUpActs(d), next: ['What else?', d.cost === 'Gear' ? 'What do I have to keep on it?' : 'How do I survive longer?'], ref: { t: 'up', d } };
+    acts: aqUpActs(d), next: DONE_COST[d.cost] ? ['What else?'] : ['How do I do that?', 'How sure is that?', 'What else?', d.cost === 'Gear' ? 'What do I have to keep on it?' : 'How do I survive longer?'], ref: { t: 'up', d } };
 }
 function aqNext(goal, tree, skip) {
   const fk = focusKey(), off = (d) => ((fk === 'map' && d.fits === 'boss') || (fk === 'boss' && d.fits === 'map') ? 1 : 0);
@@ -1178,6 +1178,7 @@ function aqAnswer(q) {
   if (!(rowsOf('c_upgrades') || []).length && !(rowsOf('c_checks') || []).length) return { say: 'This character hasn\u2019t been analysed yet, so I have nothing to answer from.', acts: [['Analyse', () => { askOpen(false); clickFirst('#char-analyse'); }]] };
   if (/^(hi|hello|hey|help|yo|what can you do|what can i ask( you)?|what do you know|how does this work)$/.test(n)) return aqHelp();
   if (/^(thanks?|thank you|cheers|ta|ok|okay|great|nice|cool)\b/.test(n) && n.split(' ').length < 4) return { say: 'Any time.', next: aqStart().slice(0, 2) };
+  { const h = window.guideAsk && window.guideAsk(n, ref && ref.t === 'up' ? ref.d : null); if (h) return h; }   // how to do it, how sure, where the build stands (guide.js)
   const f = aqFollow(raw, ref); if (f) return f;
   const g = AQ_GLOSS.find((x) => x[0].test(n)); if (g) return { say: g[1], next: ['How do I survive longer?', 'Where does my damage come from?'] };
   if (/\b(drop|item|this)\b.*\b(better|upgrade)\b/.test(n) && /\b(found|drop|paste|compare)\b/.test(n)) return aqDropHow();
@@ -1213,7 +1214,7 @@ const aqOk = (l) => (lvData() ? l : l.filter((x) => !/gear does least|found a dr
 // questions offered before you type, by the tab you are on
 function aqStart() {
   const t = (document.querySelector('.nj-tabbtn.on') || { dataset: {} }).dataset.tab, b = fmtD(budgetDiv()), L = lvData();
-  const m = { overview: ['What should I do next?', 'What is most likely to kill me?', 'Where does my damage come from?', 'What can I get for ' + b + ' div?'], upgrades: ['What can I get for ' + b + ' div?', 'What is the best damage upgrade?', 'What helps me survive most?', 'Is there a Lineage gem worth buying?'],
+  const m = { overview: ['Where does my build stand?', 'What should I do next?', 'What is most likely to kill me?', 'Where does my damage come from?', 'What can I get for ' + b + ' div?'], upgrades: ['What can I get for ' + b + ' div?', 'What is the best damage upgrade?', 'What helps me survive most?', 'Is there a Lineage gem worth buying?'],
     skills: ['Which auras should I run?', 'Which support is weakest?', 'Which line on my gear does least?', 'I found a drop, is it better?'], tree: ['Where do my next points go?', 'What can I drop from my tree?', 'What should I do next?'], health: ['What is most likely to kill me?', 'Am I ready for bosses?', 'How do I fix my resistances?', 'What does my boss number assume?'],
     try: ['I found a drop, is it better?', 'Which support is weakest?', 'What can I drop from my tree?'], charset: ['What does my boss number assume?', 'Where does my damage come from?', 'Am I ready for bosses?'] };
   return aqOk(m[t] || m.overview);

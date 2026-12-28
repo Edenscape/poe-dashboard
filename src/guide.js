@@ -96,14 +96,17 @@ function standing() {
   const kill = part('kill'), safe = part('safe'), move = part('speed'), live = (rowsOf('c_live') || [])[0] || {};
   L.push({ k: 'dmg', sym: 'swords', name: 'Damage', s: !boss && kill ? by(kill.score) : 'none', v: live.dps ? shortNum(live.dps) + ' boss DPS' : '', why: !boss && kill ? kill.value + ', ' + Math.round(kill.score) + ' of 100 for killing in a tier 15 map' : 'A boss has no pass mark here: compare it with how long your fights take' });
   const r = hit ? hit.value / hit.target : null, sv = r != null ? (r >= 1 ? 'good' : r >= 0.7 ? 'mid' : 'low') : by(safe && safe.score);
-  L.push({ k: 'safe', sym: 'shield', name: 'Survival', s: sv, v: hit ? 'biggest ' + (/physical|fire|cold|lightning|chaos/i.exec(hit.check) || [''])[0].toLowerCase() + ' hit ' + fmtInt(hit.value) : safe ? safe.value : '', why: hit ? 'The hardest hits want ' + fmtInt(hit.target) + ' or more' : '' });
+  if (hit || safe) L.push({ k: 'safe', sym: 'shield', name: 'Survival', s: sv, v: hit ? 'biggest ' + (/physical|fire|cold|lightning|chaos/i.exec(hit.check) || [''])[0].toLowerCase() + ' hit ' + fmtInt(hit.value) : safe ? safe.value : '', why: hit ? 'The hardest hits want ' + fmtInt(hit.target) + ' or more' : '' });
   if (el.length) L.push({ k: 'res', sym: 'ward', name: 'Resistances', s: un.length ? 'low' : ch && ch.value < 50 ? 'mid' : 'good', v: un.length ? un.map((c) => c.check.split(' ')[0] + ' ' + c.value + '%').join(', ') : 'elements capped' + (ch ? ', chaos ' + ch.value + '%' : ''), why: un.length ? 'Fire, cold and lightning should all be 75% in maps' : ch && ch.value < 50 ? 'Chaos is not a must, but it is the next one to raise' : 'Nothing to do here' });
   if (move && !boss) L.push({ k: 'speed', sym: 'boots', name: 'Speed', s: by(move.score), v: String(move.value).replace(' movement speed', ''), why: 'Movement speed saves the time between packs' });
   const g = (k) => (L.find((x) => x.k === k) || {}).s;
-  const focus = g('res') === 'low' ? 'res' : g('safe') === 'low' ? 'safe' : g('dmg') === 'low' ? 'dmg' : g('safe') === 'mid' && g('dmg') !== 'mid' ? 'safe' : g('dmg') === 'mid' ? 'dmg' : g('speed') === 'low' ? 'speed' : '';
-  return { L, focus, un, hit, D };
+  // something worn or switched on that the build cannot support comes before any of them
+  const broke = C.filter((c) => /^(strength|dexterity|intelligence)$/i.test(c.check) && c.value < c.target).map((c) => fmtInt(c.target - c.value) + ' ' + c.check).concat(C.filter((c) => /^spirit used/i.test(c.check) && c.value > c.target).map((c) => fmtInt(c.value - c.target) + ' Spirit'));
+  const focus = broke.length ? 'broke' : g('res') === 'low' ? 'res' : g('safe') === 'low' ? 'safe' : g('dmg') === 'low' ? 'dmg' : g('safe') === 'mid' && g('dmg') !== 'mid' ? 'safe' : g('dmg') === 'mid' ? 'dmg' : g('speed') === 'low' ? 'speed' : '';
+  return { L, focus, un, hit, D, broke, all: L.every((x) => x.s !== 'none') };
 }
 const COACH = {
+  broke: ['Fix what does not work first', 'Until then a gem, a buff or a piece of gear may do nothing, so every other figure here can be wrong in game.'],
   res: ['Cap your resistances first', 'Every percent under 75% makes each hit of that type hurt more. It is the cheapest safety there is, so it comes before damage.'],
   safe: ['Survival is what to fix next', 'You will gain more from not dying than from killing faster.'],
   dmg: ['Damage is what to fix next', 'You survive well enough. Killing faster now also means fewer hits taken.'],
@@ -134,8 +137,8 @@ async function planFollow(p) {
 function planLocal2(key, v) { const m = planLocal = { key, v }; return () => { if (planLocal === m) planLocal = null; }; }
 function coachBox(box) {
   const S = standing(); if (!S) return false;
-  const [head, line] = COACH[S.focus], h = make('h2', 'co-h', head), row = make('div', 'co-l'); row.setAttribute('role', 'list');
-  box.append(h, make('p', 'co-p', S.focus === 'safe' && S.hit ? 'A ' + (/physical|fire|cold|lightning|chaos/i.exec(S.hit.check) || ['single'])[0].toLowerCase() + ' hit over ' + fmtInt(S.hit.value) + ' kills you from full life. ' + line : line));
+  const [head, line] = S.focus || S.all ? COACH[S.focus] : ['No weak spot in what could be judged', 'Not everything has a word here, so follow the plan in order and take what is cheap first.'], h = make('h2', 'co-h', head), row = make('div', 'co-l'); row.setAttribute('role', 'list');
+  box.append(h, make('p', 'co-p', S.focus === 'broke' ? 'You are short of ' + S.broke.join(' and ') + '. ' + line : S.focus === 'safe' && S.hit ? 'A ' + (/physical|fire|cold|lightning|chaos/i.exec(S.hit.check) || ['single'])[0].toLowerCase() + ' hit over ' + fmtInt(S.hit.value) + ' kills you from full life. ' + line : line));
   S.L.forEach((x) => {
     const c = make('div', 'co-i co-' + x.s + (x.k === S.focus ? ' co-now' : '')), t = make('div', 'co-t'), [w, i] = LANE[x.s]; c.setAttribute('role', 'listitem');
     t.append(sy(x.sym), x.name); c.append(t, make('b', 'co-w', w || x.v)); if (w) c.append(make('span', 'co-v', x.v)); if (x.why) c.append(make('small', null, x.why)); row.append(c);
@@ -178,3 +181,19 @@ window.craftWhy = (x) => {
 };
 // main.js may have drawn its lists before this file was there
 UP_DRAWS.concat(['coach', 'simple_view', 'rm_list']).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+// ----- The Ask box: how to do the step it just named, how sure that is, and where the build stands (live.js, aqAnswer). n: the question in plain lower case; d: the
+// upgrade the last answer was about
+window.guideAsk = (n, d) => {
+  if (d && /\bhow (do|can|should|would) i (do|get|take|make|buy|use|go about) (that|this|it)\b|\b(show|tell) me how\b|^how$/.test(n)) {
+    const H = howTo(d); if (!H.length) return null;
+    return { say: 'How to do it: **' + d.upgrade + '**.', rows: H.map((t, i) => ({ t: (i + 1) + '. ' + t, long: true })), next: ['How sure is that?', 'What else?'], ref: { t: 'up', d } };
+  }
+  if (d && /\bhow sure\b|\bare you sure\b|\bcan i trust\b|\bis (that|this|it) (right|true|certain|reliable)\b/.test(n)) {
+    const s = sureOf(d); return { say: '**' + s.word + '**: ' + d.upgrade + '.', notes: s.yes.concat(s.no), next: ['How do I do that?', 'What else?'], ref: { t: 'up', d } };
+  }
+  if (/\bwhere (does|do|is) (my|the|this) (build|character)?.*\bstand\b|\bwhats? (is )?wrong with my (build|character)\b|\bhow (good|strong) is my (build|character)\b|\b(im|i am) (new|a beginner)\b|\bwhere (do|should) i (start|begin)\b/.test(n)) {
+    const S = standing(); if (!S) return null; const F = planFit(S), [head, line] = COACH[S.focus];
+    return { say: '**' + head + '.** ' + (S.broke.length ? 'You are short of ' + S.broke.join(' and ') + '. ' : '') + line, rows: S.L.map((x) => ({ t: x.name + (LANE[x.s][0] ? ': ' + LANE[x.s][0].toLowerCase() : ''), sub: x.v })), notes: [F && F.text], acts: F ? [['Follow ' + (PLAN_ABOUT[F.to.id] || [F.to.name])[0], () => planFollow(F.to)]] : [], next: ['What should I do next?', 'What is most likely to kill me?'] };
+  }
+  return null;
+};
