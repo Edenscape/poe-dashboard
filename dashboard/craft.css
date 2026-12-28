@@ -273,6 +273,12 @@
 .cr #filter-msg:empty{display:none}
 .cr #filter-msg{margin:10px 0 0}
 .cr #shop-sub{margin:8px 0}
+/* following a plan: what finishing can cost from here; the craft log */
+.cr .trk-odds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 16px;margin:10px 0 4px}
+.cr .trk-odds>div{display:grid;gap:2px;align-content:start}.cr .trk-odds small{font-size:var(--fs-13, 13px);color:var(--muted)}.cr .trk-odds b{font-size:var(--fs-18, 18px);font-variant-numeric:tabular-nums}
+.cr .cl-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.cr .cl-row p{margin:2px 0 0}.cr .cl-in{width:120px}
+@media (max-width:640px){.cr .cl-row{grid-template-columns:minmax(0,1fr) auto auto}.cr .cl-row .d-main{grid-column:1/-1}.cr .cl-in{width:100%}}
 /* start from a goal: the picker under the paste box, and what to buy above the plans */
 .cr #item-view .ex-chips+h2{margin-top:22px}
 .cr .goal-row select{min-width:0;flex:1 1 150px;max-width:280px}

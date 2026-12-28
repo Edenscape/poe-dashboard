@@ -900,7 +900,34 @@ window.craftMount = function (ROOT, API) {
     const v = $('#book-view'); if (!v) return; const L = book().filter(b => b.lg === BUNDLE.prices.league);
     $('#book-n').textContent = L.length ? L.length + ' remembered' : 'fills up as you type prices in';
     v.innerHTML = PRICES.bookHtml(L);
-    const w = $('#p-slow'), x = PRICES.slowHtml(); w.innerHTML = x; w.hidden = !x;
+    const w = $('#p-slow'), x = PRICES.slowHtml(); w.innerHTML = x; w.hidden = !x; renderCrafts();
+  }
+  // ---------- the craft log: what each followed craft cost against its plan, and what it sold for (28 Dec 2026) ----------
+  // Kept up to date after every recorded step, so it needs no end: a craft that is stopped stays as it was. A sale typed here goes to the price
+  // checks as well (logPrice), which is what moves the estimates. The costs are only shown against the plans: luck explains a few crafts.
+  const crafts = () => (Array.isArray(S.crafts) ? S.crafts : (S.crafts = []));
+  function craftNote() {
+    if (!TRK || !TRK.id || !TRK.log.length || IS_EX || !STATE || !INFO) return;
+    const L = crafts(), i = L.findIndex(c => c.id === TRK.id), T = TRK.targets || TARGETS;
+    const e = Object.assign(i >= 0 ? L[i] : { at: Date.now() }, { id: TRK.id, lg: BUNDLE.prices.league, name: shortItem(), goal: T.some(t => t.anyGood) ? 'one more good mod' : T.map(shortGoal).join(', ').slice(0, 200), spent: TRK.spent, exp: TRK.exp, start: TRK.start, steps: TRK.log.length, items: 1 + TRK.log.filter(x => x.op === 'New item').length, done: !!(T.length && ENG.allSatisfied(STATE, T)), text: $('#item-text').value });
+    if (i < 0) L.unshift(e); S.crafts = L.slice(0, 60); persist(); renderCrafts();
+  }
+  function renderCrafts() {
+    const v = $('#crafts-view'); if (!v) return; const L = crafts().filter(c => c.lg === BUNDLE.prices.league), div = DIV();
+    $('#crafts-n').textContent = L.length ? L.length + ' logged' : 'fills up as you follow plans';
+    if (!L.length) { v.innerHTML = '<p class="note">Follow a plan with Step by step and it is logged here: what it cost against what the plan expected, and what it sold for once you say.</p>'; return; }
+    const E = L.filter(c => c.done && c.exp > 0), a = E.reduce((s, c) => s + c.spent, 0), b = E.reduce((s, c) => s + c.exp, 0), k = b ? a / b : 1, sold = L.filter(c => c.sold > 0), got = sold.reduce((s, c) => s + c.sold * div, 0), cost = sold.reduce((s, c) => s + c.spent + (c.start || 0), 0);
+    const sum = `${L.length} craft${L.length === 1 ? '' : 's'}, ${money(L.reduce((s, c) => s + c.spent, 0))} of currency.${E.length ? ` The ${E.length} finished cost ${money(a)}; the plans expected ${money(b)}. ${E.length < 5 ? 'Too few to judge yet.' : k > 1.5 ? 'Dearer than planned by more than luck usually explains, so treat the costs as too kind.' : k < 0.67 ? 'Cheaper than planned so far.' : 'In line with the plans.'}` : ''}${sold.length ? ` ${sold.length} sold for ${money(got)}: <b class="num ${got >= cost ? 'good-t' : 'bad-t'}">${sgn(got - cost)}</b> after currency and what the items were worth at the start.` : ''}`;
+    v.innerHTML = `<p class="note">${sum}</p>` + L.map(c => `<div class="cl-row"><div class="d-main"><b>${esc(c.name)}</b><p class="note">${esc(c.goal)}</p><p class="note">${c.done ? 'Finished' : TRK && TRK.id === c.id ? 'In progress' : 'Stopped'} after ${c.steps} step${c.steps === 1 ? '' : 's'}${c.items > 1 ? ', ' + c.items + ' items' : ''} · spent <span class="num">${money(c.spent)}</span>${c.exp > 0 ? ` (plan: about ${money(c.exp)})` : ''}${c.note ? ' · ' + esc(c.note) : ''}</p></div>${c.sold > 0 ? `<span class="shop-pay"><small>Sold</small><b class="num">${divTxt(c.sold)}</b></span>` : `<input type="text" class="cl-in" data-clin="${esc(c.id)}" autocomplete="off" placeholder="Sold for" aria-label="What ${esc(c.name)} sold for"><button class="btn small" type="button" data-clsold="${esc(c.id)}">Sold</button>`}<button class="btn small quiet" type="button" data-cldel="${esc(c.id)}" aria-label="Remove ${esc(c.name)} from the log">\u2715</button></div>`).join('');
+  }
+  async function craftClick(e) {
+    const d = e.target.closest('[data-cldel]'), b = e.target.closest('[data-clsold]');
+    if (d) { S.crafts = crafts().filter(c => c.id !== d.dataset.cldel); persist(); renderCrafts(); return; }
+    if (!b) return; const c = crafts().find(x => x.id === b.dataset.clsold), box = $(`[data-clin="${b.dataset.clsold}"]`), v = parseAmt(box ? box.value : ''); if (!c) return;
+    if (!(v > 0)) { if (box) { box.placeholder = 'e.g. 3 div or 40c'; box.focus(); } return; }
+    c.sold = v; c.note = ''; persist(); renderCrafts();
+    try { const r = await logPrice(c.text || '', v, 'sold'); c.note = r && r.msg ? 'the estimates now follow it' : ''; } catch (x) { console.error(x); }
+    persist(); renderCrafts();
   }
   const plainFam = fam => ENG.anyOf(fam) ? ENG.anyOf(fam).map(f => f.replace('Resistance', '').toLowerCase()).join(' / ') + ' resistance' : fam.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^Increased |^Base /, '').toLowerCase();
 
@@ -1881,7 +1908,12 @@ window.craftMount = function (ROOT, API) {
   const overTxt = () => `Saving this one would cost more than a new one like it was. Finishing takes about ${money(lastResult.startOver.again)} from there. Sell or vendor this one.`;
   function trkCall(r) {
     const R = r && r.comb ? r.comb.expected : null, div = DIV();
-    if (r && r.p.smart) { const left = TRK && TRK.from && STATE.rarity === 'rare' ? r.p.smart.left(STATE) : R; return { cls: '', h: 'About ' + money(left) + ' more to finish', p: 'New items included, if this one goes wrong.' + (r.evNet != null && !(r.evNet > 0) && !mineOn() ? ' By estimate that is more than you would get back by selling it.' : '') }; }
+    if (r && r.p.smart) { const left = TRK && TRK.from && STATE.rarity === 'rare' ? r.p.smart.left(STATE) : R;
+      // a typed price for the finished item settles it: go on while finishing adds more than it costs from here. An estimate never does
+      if (lastResult && lastResult.V != null && left != null && !mineOn()) { const W = nowDiv(), gain = lastResult.V - W * div; return left < gain
+        ? { cls: 'good', h: 'Keep going', p: `About ${money(left)} more to finish, new items included, and finishing adds about ${money(gain)} over selling it now.` }
+        : { cls: 'bad', h: W < sellMinDiv() ? 'Stop and vendor it' : 'Stop and sell it as it is', p: `Finishing takes about ${money(left)} more, new items included, and adds ${gain > 0 ? 'only about ' + money(gain) : 'nothing'} over selling it now.` }; }
+      return { cls: '', h: 'About ' + money(left) + ' more to finish', p: 'New items included, if this one goes wrong.' + (r.evNet != null && !(r.evNet > 0) && !mineOn() ? ' By estimate that is more than you would get back by selling it.' : '') }; }
     if (R == null) return { cls: 'bad', h: 'Stop here', p: 'No route finishes from here inside your budget.' };
     const W = nowDiv(), has = TRK.log.length && W > 0 ? knownPrices().filter(k => k.ex >= W * div - 1e-6 && ENG.allSatisfied(STATE, k.targets))[0] : null;
     const nowTxt = has ? ` As it is now it should sell for about <b class="num">${money(W * div)}</b>, going by your price for ${has.t.map(t => esc(goalName(t).replace(/ \(T.*$/, ''))).join(' + ')}.` : '';
@@ -1891,6 +1923,13 @@ window.craftMount = function (ROOT, API) {
         ? { cls: 'bad', h: 'Stop and vendor it', p: `Carrying on is likely to lose money, and as it is the item is worth under the ${limTxt()} you set as worth selling.` }
         : { cls: 'bad', h: 'Stop and sell it as it is', p: `Carrying on is likely to lose money compared with selling now.${nowTxt}` }; })();
     return { cls: '', h: 'About ' + money(R) + ' more to finish', p: 'No value could be estimated for it, so this is the cost alone.' };
+  }
+  /** The unlucky case of the plan being followed: what finishing costs from here on a typical run, on one run in five and on one in twenty. The figures are
+      the plan's own (combine): tries drawn from the simulation until one finishes, a replacement counted as another item like this one. */
+  function unluckyHtml(r) {
+    const c = r && r.comb; if (!c || c.p50 == null) return '';
+    const ref = c.p95 || c.p80 || c.p50, f = v => (v == null ? 'over budget' : moneyLike(v, ref)), V = lastResult && lastResult.V, gain = V != null ? V - nowDiv() * DIV() : null, far = gain != null && !mineOn() && (c.p80 == null || c.p80 > gain);
+    return `<div class="trk-odds" role="group" aria-label="What finishing can cost from here"><div><small>Typical</small><b class="num">${f(c.p50)}</b></div><div><small>Unlucky, 1 in 5</small><b class="num">${f(c.p80)}</b></div><div><small>Very unlucky, 1 in 20</small><b class="num">${f(c.p95)}</b></div></div><p class="note">Still to spend from here, replacements included.${c.withinBudget < 0.95 ? ` It stays inside your budget ${pctf(c.withinBudget)} of the time.` : ''}${far ? ` An unlucky run costs more than finishing adds (${money(Math.max(0, gain))}). This is worked out again after every step: stop when it says so.` : ''}</p>`;
   }
   function renderTrack() {
     const box = $('#trk'), panel = $('#p-track'); if (!box || !panel) return;
@@ -1949,7 +1988,7 @@ window.craftMount = function (ROOT, API) {
     const after = mi >= 0 && !r.p.smart ? M[mi + 1] : null;
     COST_REF = costRef(r); box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${after ? `<p class="note">After that: ${after.when ? esc(after.when.charAt(0).toLowerCase() + after.when.slice(1)) + ', ' : ''}<b>${esc(after.use)}</b>${after.on ? ' ' + esc(after.on) : ''}.</p>` : ''}
       ${goalHtml(nx, !!mv.good)}
-      <div class="trk-call ${call.cls}"><h3>${call.h}</h3><p>${call.p}${TRK.spent ? ` You have spent ${money(TRK.spent)} so far; that is gone either way, so it does not count in this call.` : ''}</p></div>${form}${log}`;
+      <div class="trk-call ${call.cls}"><h3>${call.h}</h3><p>${call.p}${TRK.spent ? ` You have spent ${money(TRK.spent)} so far; that is gone either way, so it does not count in this call.` : ''}</p>${call.cls === 'bad' ? '' : unluckyHtml(r)}</div>${form}${log}`;
     if (nx.victimIdx != null && $('#trk-rem')) $('#trk-rem').value = String(nx.victimIdx);
     const sel = $('#trk-add'), line = $('#trk-line');
     if (sel && line) { line.value = sel.value; sel.onchange = () => { line.value = sel.value; }; }
@@ -2023,6 +2062,7 @@ window.craftMount = function (ROOT, API) {
     if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { S.hits = [{ p: said, h: landed.length ? 1 : 0, at: Date.now() }].concat(S.hits || []).slice(0, 400); persist(); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += last.op === 'New item' ? '' : last.op === 'Fracturing Orb' ? (x => (x ? `: locked ${rangeTxt(x.m.txt)}` : ''))(STATE.mods.find(y => y.fr)) : landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : ' — miss'; }
     if (STATE && TARGETS.length && !ENG.allSatisfied(STATE, TARGETS)) await runPlan();
     renderTrack(); renderTriage();   // also when planning stopped early, or the card would stay on "Planning again"
+    craftNote();
   }
   function trkApply() {
     let text = $('#item-text').value.replace(/\s+$/, '');
@@ -2384,6 +2424,8 @@ window.craftMount = function (ROOT, API) {
     $('#triage').addEventListener('click', askClick);
     $('#triage').addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (!b || (S.use || '') === b.dataset.use) return; S.use = b.dataset.use; AUTO_FILL = true; persist(); refreshAll(false); });
     $('#verdict').insertAdjacentHTML('afterend', '<div id="buy" hidden></div>');
+    $('#p-book').insertAdjacentHTML('afterend', '<details class="tool" id="p-crafts"><summary><b>Your crafts</b><span id="crafts-n"></span></summary><div id="crafts-view"></div></details>');
+    $('#crafts-view').addEventListener('click', craftClick);
     $('#item-view').addEventListener('change', e => { if (e.target.id === 'goal-type') { S.goalType = e.target.value; $('#goal-base').innerHTML = goalOpts(e.target.value); } });
     $('#item-view').addEventListener('click', e => { if (e.target.id === 'goal-go') goalStart($('#goal-type').value, $('#goal-base').value); });
     $('#btn-shop').onclick = () => { showFilter(false); showShop(!SHOP_ON); }; $('#shop-done').onclick = () => showShop(false); $('#shop-again').onclick = () => runShop();
@@ -2418,7 +2460,7 @@ window.craftMount = function (ROOT, API) {
     $('#results').addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.trk-start'); if (!b) return;
       const r = lastShown[+b.dataset.i]; if (!r) return;
-      TRK = { name: r.title || r.name, from: r.p.smart ? { state: STATE, redo: nowDiv() * DIV(), bother: r.p.smart.bother, open: r.p.opener ? r.p.opener + '|' + (r.p.to || 0) : null } : null, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || TARGETS.slice() };
+      TRK = { id: Date.now().toString(36), exp: r.comb ? r.comb.expected : null, start: nowDiv() * DIV(), name: r.title || r.name, from: r.p.smart ? { state: STATE, redo: nowDiv() * DIV(), bother: r.p.smart.bother, open: r.p.opener ? r.p.opener + '|' + (r.p.to || 0) : null } : null, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || TARGETS.slice() };
       if (r.targets) TARGETS = r.targets;
       renderTrack(); renderTriage(); try { $('#p-track').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* ignore */ }
     });

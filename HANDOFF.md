@@ -2,12 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after the start page (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after the unlucky case and the craft log (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest release: **2026.12.28.2** (28 Dec 2026, on `5cafb71`: up to and including the next 3 steps).
 - **Ready to release as 2026.12.28.3:** `local/version.json` has that version and its notes (the start page, the sample character, the quick result, tap-to-explain, the crafting
-  plan that adapts, start from a goal, no trade and the campaign, the phone look fixes: sections below).
+  plan that adapts, start from a goal, the unlucky case, the craft log, no trade and the campaign, the phone look fixes: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.3` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -70,7 +70,7 @@ Other open choices are the faults under In progress and the next steps named in 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
 players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights,
 what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain, the sample character.
-Done from the advisor's four steps: the plan that adapts, start from a goal.
+Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
 ## The start page (28 Dec 2026)
@@ -79,6 +79,29 @@ in `index.html`, `START_DO` and `startChar` in `src/characters.js`, `.hs` at the
 - Upgrade my character opens the character used last (`lastChar`), else the first analysed one; with none it opens Add a character. The sample is left out.
 - Tested: every button on a PC (1536 by 730) and a phone, with a character and from empty; the look also at 1920 and 800 wide; the page checks (`files,pages`).
 - Not tested: the Windows window, a real phone, a non-ivory accent, the live dashboard itself after publishing.
+
+## The unlucky case, and the craft log (28 Dec 2026)
+The third and fourth of the four steps towards an advisor top crafters would use, done in one chat at the owner's word. Page only.
+- **The unlucky case** (`unluckyHtml` in `src/craft_app.js`, inside the call of Step by step): what is still to spend on a typical run, one in
+  five and one in twenty, from the followed plan's own `comb` (`p50`, `p80`, `p95`; "over budget" where the budget cuts it off), and how often
+  it stays inside the budget when under 95%. Not shown under a Stop call.
+- **The adaptive plan makes a call** (`trkCall`): with Real price finished typed, Keep going while `smart.left` is under what finishing adds over
+  selling now, else Stop and sell or vendor. The box over the game and the headline read the same call. On an estimate it is as before: the cost only.
+  With a typed price, a warning when the one in five run costs more than finishing adds.
+- **The craft log** (`craftNote`, `renderCrafts`, `craftClick`; `S.crafts`, at most 60, this league's shown): Your crafts under More tools, added by
+  `bind()` after Your price checks. `TRK` now carries `id`, `exp` (the plan's cost per finished item when following began) and `start` (the
+  item's worth then). `trkCommit` writes the entry after every step, so nothing has to mark the end. Sold goes through `logPrice` as a sale,
+  which is what corrects the estimates (the price checks did that already: the log is the way in from a craft). Costs are shown against the
+  plans and judged from five finished crafts (over 1.5 times or under two thirds), never fed back: currency prices are live, and the rest is luck.
+- Tested: on the page on a PC (1536 by 730, Details): a pasted ring followed two steps by hand to Done, logged, sold, kept over a reload; an
+  exact goal with a typed price on a set route (over budget shown); the adaptive plan from a goal with a typed price (Keep going, three figures),
+  also on a phone (393, Simple). The unit checks, the known drops, the verify skill's files and crafting checks.
+- Not tested: the adaptive plan's Stop call and the warning on the page (no plan is offered to follow when it does not pay, so they only show
+  mid-craft), a craft over several items, an example (left out of the log on purpose), the box over the game, the Windows window, a non-ivory accent, the log on a phone.
+- Not done: the three figures count a replacement as another item like the one in hand, at its worth now: for the adaptive plan mid-craft the
+  real replacement is an item like the first one. A sale of an item that is not rare is kept in the log but teaches the estimates nothing. A
+  craft followed by copying in game (the box) is logged only if Step by step is on. No export. Simple does not show the log.
+- **All four steps are done.** `craft_app.js` is 246 KB as stored by `build.py`, of 256: the next addition should move something out first.
 
 ## Start from a goal: the base to buy, the most to pay, how many (28 Dec 2026)
 The second of the four steps towards an advisor top crafters would use. Page only: no analysis is needed.
@@ -164,8 +187,7 @@ picks the cheapest next move from wherever the item is. Exact mods only: "any go
 - Not tested: the box over the game while following it (Windows), a real item, a white base on the page (the engine was), six wanted mods.
 - Not done: Homogenising omens, recombining, Hinekora's Lock and marking several mods for one reforge are not among its moves; it waits while a hidden
   mod is unrevealed (the set routes say reveal); a Fracturing Orb's step can only be pasted, not recorded by hand.
-- Next steps of the four, one per chat, when the owner picks: stop or go on at each step with the unlucky case; log what was spent and
-  sold so the estimates correct themselves. (Start from a goal is done: section above.)
+- The other three of the four steps are done: start from a goal, the unlucky case and the craft log (sections above).
 - The verify skill's "Fire, Cold and Lightning Resistance ... within 15%" fails on `main` before this too (88, 91 and 92%, and 3 points are allowed): the odds
   moved with the prices.
 
