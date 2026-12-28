@@ -1,5 +1,5 @@
 {
- "built": "2026-12-27",
+ "built": "2026-12-28",
  "src": {
   "v": {
    "reports": [
@@ -174,7 +174,7 @@
      "t": "About 10 div an hour over 5 hours"
     }
    ],
-   "read": "2026-12-27",
+   "read": "2026-12-28",
    "ok": true,
    "at": "2026-12-25"
   },
@@ -185,33 +185,33 @@
       "grand"
      ],
      "who": "6b83c091",
-     "lo": 44.5,
-     "hi": 44.5,
+     "lo": 49.4,
+     "hi": 49.4,
      "per": "hour",
      "claim": false,
-     "t": "44.5 div an hour at today’s prices: Juiced Grand Expedition Farm"
+     "t": "49.4 div an hour at today’s prices: Juiced Grand Expedition Farm"
     },
     {
      "farms": [
       "ritual"
      ],
      "who": "bd7337aa",
-     "lo": 39.4,
-     "hi": 39.4,
+     "lo": 47.0,
+     "hi": 47.0,
      "per": "hour",
      "claim": false,
-     "t": "39.4 div an hour at today’s prices: Ritual Omen Farming with Head of the King Chains"
+     "t": "47 div an hour at today’s prices: Ritual Omen Farming with Head of the King Chains"
     },
     {
      "farms": [
       "ritual"
      ],
      "who": "50dcbed8",
-     "lo": 35.1,
-     "hi": 35.1,
+     "lo": 38.9,
+     "hi": 38.9,
      "per": "hour",
      "claim": false,
-     "t": "35.1 div an hour at today’s prices: Ritual Farming in Cities"
+     "t": "38.9 div an hour at today’s prices: Ritual Farming in Cities"
     },
     {
      "farms": [
@@ -219,54 +219,54 @@
       "genesis"
      ],
      "who": "ddbdd813",
-     "lo": 25.5,
-     "hi": 25.5,
+     "lo": 26.6,
+     "hi": 26.6,
      "per": "hour",
      "claim": false,
-     "t": "25.5 div an hour at today’s prices: Breach Hive Farm"
+     "t": "26.6 div an hour at today’s prices: Breach Hive Farm"
     },
     {
      "farms": [
       "abyss"
      ],
      "who": "a1e92ddb",
-     "lo": 20.9,
-     "hi": 20.9,
+     "lo": 24.4,
+     "hi": 24.4,
      "per": "hour",
      "claim": false,
-     "t": "20.9 div an hour at today’s prices: Amanamu Abyss Farming for Omens and Invitations"
+     "t": "24.4 div an hour at today’s prices: Amanamu Abyss Farming for Omens and Invitations"
     },
     {
      "farms": [
       "abyss"
      ],
      "who": "d335a002",
-     "lo": 16.1,
-     "hi": 16.1,
+     "lo": 19.6,
+     "hi": 19.6,
      "per": "hour",
      "claim": false,
-     "t": "16.1 div an hour at today’s prices: Abyss City Farm with Ulaman"
+     "t": "19.6 div an hour at today’s prices: Abyss City Farm with Ulaman"
     },
     {
      "farms": [
       "essence"
      ],
      "who": "ddbdd813",
-     "lo": 8.5,
-     "hi": 8.5,
+     "lo": 8.8,
+     "hi": 8.8,
      "per": "hour",
      "claim": false,
-     "t": "8.5 div an hour at today’s prices: Essence Farming While Progressing the Atlas"
+     "t": "8.8 div an hour at today’s prices: Essence Farming While Progressing the Atlas"
     }
    ],
-   "read": "2026-12-27",
+   "read": "2026-12-28",
    "ok": true,
-   "at": "2026-12-27"
+   "at": "2026-12-28"
   },
   "k": {
    "hand": "2026-12-27",
    "changed": false,
-   "read": "2026-12-27",
+   "read": "2026-12-28",
    "seen": "8acca380331e"
   }
  }
