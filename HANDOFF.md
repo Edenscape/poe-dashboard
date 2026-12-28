@@ -1068,7 +1068,10 @@ the known items and drops (fixed and current prices), and the four stress steps.
     Settings, other accent colours.
   - **Chosen: the refined version** (29 Dec 2026). Glass only on the left column, over the art; content on a plain dark page with hairlines; one filled button, minor
     actions as links; item art instead of icon tiles; calmer colours. The other boards show the earlier, full glass version.
-  - Font: the owner wants it minimalist and not sans. Drawn in Source Serif 4 (SIL Open Font License), one family in two weights; Newsreader and IBM Plex Serif beside it. Waiting for the pick.
+  - **Font chosen: Source Serif 4** (SIL Open Font License) for everything, no sans: regular for headings and figures, 600 for names, key figures and what is selected. Item names lose
+    their small capitals and keep the game's colours.
+  - Refined boards so far: Overview in Simple and Crafting in Details (PC, dark). Ask sits in the left rail instead of floating. Not redrawn: Overview in Details, Upgrades,
+    Gear & skills, Passive tree, Try changes, Strats, Settings, phone.
   - Open for the owner: a light mode that follows Windows (Ivory is the only look today), and a yes to build it. It moves the "own rules" and "own weights" rows under the steps.
 - A Path of Exile 1 version: the same dashboard or a separate one.
 
