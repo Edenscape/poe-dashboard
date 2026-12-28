@@ -95,6 +95,12 @@ The owner asked for a night of improvements with guidance first, for beginners a
 - **The Ask box** (`guideAsk`, called first in `aqAnswer`): how to do the step it just named, how sure that is, and where the build stands.
 - **What does not work comes first:** short of an attribute or of Spirit is the headline before resistances (`broke` in `standing`).
 - **Step by step:** `.trk-on` on the crafting page hides the plan's own copy of the move, and in Simple the plans and rerolls. The recommended tree has a colour key (`.tm-key`).
+- **Why an idea is not in the plan** (`whyNot`, `shortOf` in `guide.js`): read from the sentences `autoplan.py` writes and from the plan's own steps; a unit check fails when those sentences change. Nothing is said when neither explains it.
+- **Next levels** (`levelUps`, in `coachBox`): ideas paid for by points from levelling, best per point for the plan followed. None that is unsure or leaves the character short.
+- **How to do a crafting move** (`craftHow`, drawn by `howMove`): by kind of orb, checked against 1.0 guides on 29 Dec. Only the move itself, as the owner wants. The fold stays open once opened (`HOW_OPEN`).
+- **Home and Overview agree** (`nowKeep`, `nowOf`): the Overview keeps its figures in the browser with a mark of what they came from; the card shows them while the mark holds, else the analysis's.
+- **Order and progress** (`guideOrder`, `guideProg`): the column with the next step is first in plan order (from 961px), and a bar counts the plan's ticked steps.
+- **A bone is counted** as a hit or a miss when its hidden mod is revealed (`moveDone`), so the verify skill's counting check passes again (79 pass, 0 fail, 29 Dec).
 - **Motion:** only after a press, never on load, off with the system's reduced motion. A list is often drawn twice for one press, so a moving step hands its movement to its new copy (`mvAct`).
 - Fixed on the way: the card on Home showed the gain before the plan; a lost notable's text was cut inside a line (`whole` in `autoplan.py`, from the next analysis on).
 - Tested: 192 unit cases and more; the owner's character and the sample on a PC (1536) and a phone size (393), Simple and Details; a plan followed from the panel; the verify skill's files, pages and crafting checks.
@@ -108,8 +114,8 @@ The last item of the owner's interview. Page only.
 - **Money speaks only when it is no close call** (`sane`): a plan that loses even at twice the estimated sale price does not lead; nor does one that rolls over mods already there and does not earn its cost back. This is our reading of "do not steer":
   without it a full ring worth 12 chaos was told to spend 3.4 div. The page says when a craft costs about what it adds.
 - A weak start is judged as before, by estimate, and is never more than a gamble. Single rerolls are still ordered by worth; the plan wins over one when its odds are as good.
-- More plans now start with a bone (Desecrate), as its odds are better. The box over the game counts hits and misses for orbs only, so those steps are not counted.
-- Tested: the 26 known drops (all calls right), the ready-made goals, nice to have and smart checks, the verify skill's crafting checks: all pass but one, whose ring now starts with a bone where it expects an orb (with Desecration left out the count works).
+- More plans now start with a bone (Desecrate), as its odds are better.
+- Tested: the 26 known drops (all calls right), the ready-made goals, nice to have and smart checks, the verify skill's crafting checks: all pass.
   The known resistance check passes now.
 - Not tested: the Windows window, a real copy, very dear goals (past 150 div), the time a plan takes on a slow PC.
 

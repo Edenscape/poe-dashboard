@@ -553,15 +553,22 @@ window.craftMount = function (ROOT, API) {
   }
   function movesHtml(r, first) {
     const mv = theMove(r, first), e = planEnd(r.p, r.used), any = !(mv && mv.good) && TARGETS.find(t => t.anyGood && t.mods.length > 1);
-    return `${mv ? `<ol class="moves">${moveHtml(mv, 1, first, true)}</ol>` : ''}${any ? `<div class="mv-end mv-hits"><b>A hit is one of these</b>${goodList(any)}</div>` : ''}
+    return `${mv ? `<ol class="moves">${moveHtml(mv, 1, first, true)}</ol>${howMove(first)}` : ''}${any ? `<div class="mv-end mv-hits"><b>A hit is one of these</b>${goodList(any)}</div>` : ''}
       <p class="mv-end mv-again">Then copy the item again: the step after depends on what this one lands.</p>
       <p class="mv-end good"><b>Done</b> when ${esc(doneTxt(r.p, mv && mv.good || any ? [{ good: 1 }] : [], e))}.</p><p class="mv-end bad">${r.p.smart ? '<b>Start again</b> with another item' : '<b>Stop</b>'} when ${esc(e.stop)}.${r.p.smart ? '' : mineOn() ? ' Use it as it is.' : ' Sell or vendor it.'}</p>`;
   }
+  let HOW_OPEN = false;   // left open, it stays open from one step to the next
+  document.addEventListener('toggle', e => { const d = e.target; if (d && d.matches && d.matches('.cr .mv-how') && d.isConnected) HOW_OPEN = d.open; }, true);
   /** Why this move, in a sentence or two, for someone who does not know the orbs (the words are in guide.js, for room). alt: the next best route. */
   function whyMove(r, nx, alt) {
     if (!window.craftWhy || !nx) return ''; const [mp, ms] = ENG.maxSlots(STATE, 'rare');
     const t = window.craftWhy({ kind: (ENG.OPS.get(nx.op) || {}).kind || (nx.op === PoE2Craft.REVEAL_OP ? 'reveal' : ''), two: (nx.omens || []).includes(PoE2Craft.DBL_OMEN), rarity: STATE.rarity, open: STATE.rarity === 'rare' ? mp + ms - STATE.mods.length : null, good: goodOn(), p: r.A0.p, alt: alt && alt.A0 && alt.A0.p > 0 ? alt.A0.p : null });
     return t ? `<p class="mv-why"><b>Why this:</b> ${esc(t)}</p>` : '';
+  }
+  /** The same move, press by press in the game. */
+  function howMove(nx) {
+    const h = window.craftHow && nx ? window.craftHow({ kind: (ENG.OPS.get(nx.op) || {}).kind || (nx.op === PoE2Craft.REVEAL_OP ? 'reveal' : ''), use: nx.op, omens: nx.omens || [], marks: (nx.victimIdxs || []).length }) : [];
+    return h.length ? `<details class="mv-how"${HOW_OPEN ? ' open' : ''}><summary>How to do it in game</summary><ol>${h.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : '';
   }
   /** The mods a plan for one more good mod counts as a hit, by name and lowest roll, best first. */
   const modLine = m => `${m.txt} (T${m.tier}${m.tier > m.best ? ' or better' : ''})`;
@@ -1009,7 +1016,7 @@ window.craftMount = function (ROOT, API) {
       const win = pr[i] != null && pr[i] === top && pr[i] >= lineEx(), best = ideaRoute(o, known);
       const res = pr[i] == null ? '' : !(parseAmt(o.price) > 0) ? (w => `<b class="${w[0]}">${w[1].charAt(0).toUpperCase() + w[1].slice(1)}</b> (estimate)`)(payWord(pr[i], pr[i] > (best.r.cost || 0) + nowDiv() * DIV())) : pr[i] > 0 ? `<b class="num${pr[i] >= lineEx() ? ' good-t' : ''}">+${money(pr[i])}</b> average profit${parseAmt(o.price) > 0 ? '' : ' (estimate)'}${pr[i] >= lineEx() ? '' : `, under your ${money(lineEx())} line`}` : `<b class="num bad-t">Loses ${money(-pr[i])}</b> on average${parseAmt(o.price) > 0 ? '' : ' (estimate)'}`;
       return `<article class="idea${ideaOn(o) ? ' on' : ''}"><h3>${esc(o.label)}${best.r.p < LONG_SHOT ? ' <span class="pill warn">long shot</span>' : ''}${win && best.r.p >= LONG_SHOT ? ' <span class="pill good">best earner</span>' : ''}</h3>
-        <ul class="i-add">${add.map(t => `<li>${nm(t)}</li>`).join('')}</ul>
+        <ul class="i-add">${add.map(t => `<li>${nm(t).replace(/^\+/, "")}</li>`).join('')}</ul>
         <p class="i-need">${parseAmt(o.price) > 0 ? `Worth it above <b class="num">${money(best.need)}</b>` : `Sells for <b class="num">${estTxt(ideaSale(o, known))}</b>`}</p><p class="note">${pctf(best.r.p)} success · ${money(best.r.cost)} a try${best.left > 0.5 ? ` · a miss sells for ${money(best.left)}` : ''}</p>
         <label class="f">Cheapest one listed${o.at ? ` (checked ${dayTxt(o.at)})` : ''}<input type="text" data-idprice="${i}" autocomplete="off" placeholder="div, or 5c" value="${esc(o.price || '')}"></label>
         <p class="i-res" aria-live="polite">${res}</p>
@@ -1487,8 +1494,9 @@ window.craftMount = function (ROOT, API) {
     const sa = ENG.stateFromInfo(ENG.parseItem(g.text)), sb = ENG.stateFromInfo(b); if (!sa || !sb || sb.mods.some(x => !x.m || x.m.fam === '__unknown')) return;
     const left = sa.mods.map(x => x.m && x.m.id), add = sb.mods.filter(x => { const k = left.indexOf(x.m.id); if (k < 0) return true; left.splice(k, 1); return false; }).length, gone = left.length;
     if (!add && !gone) return;   // nothing used on it yet
-    MOVES.delete(g.key); const kind = (ENG.OPS.get(g.op) || {}).kind, n = g.omens.includes(PoE2Craft.DBL_OMEN) ? 2 : 1;
-    const fits = /^(exalt|augment|regal|transmute)$/.test(kind) ? !gone && add === n : kind === 'chaos' || g.op === PoE2Craft.REVEAL_OP ? gone === 1 && add === 1 : /^forge/.test(kind) ? gone === add : false;
+    const kind = (ENG.OPS.get(g.op) || {}).kind, bone = kind === 'desecration_bone'; if (bone && add === 1 && sb.mods.some(ENG.isUnrevealed)) return;   // a bone lands hidden: it counts once the mod is revealed
+    MOVES.delete(g.key); const n = g.omens.includes(PoE2Craft.DBL_OMEN) ? 2 : 1;
+    const fits = /^(exalt|augment|regal|transmute)$/.test(kind) ? !gone && add === n : kind === 'chaos' || g.op === PoE2Craft.REVEAL_OP ? gone === 1 && add === 1 : /^forge/.test(kind) ? gone === add : bone ? gone < 2 && add === 1 : false;
     if (!fits || !(g.hit > 0.005 && g.hit < 0.995)) return;
     S.hits = [{ p: g.hit, h: g.goals.some(t => ENG.targetSatisfied(sb, t)) ? 1 : 0, at: Date.now() }].concat(S.hits || []).slice(0, 400); persist();
   }
@@ -2082,7 +2090,7 @@ window.craftMount = function (ROOT, API) {
     }
     if (!TRK || !STATE) { panel.hidden = true; return; }
     panel.hidden = false;
-    $('#trk-sub').textContent = TRK.log.length + (TRK.log.length === 1 ? ' step' : ' steps') + ' · spent ' + money(TRK.spent);
+    $('#trk-sub').textContent = TRK.log.length ? TRK.log.length + (TRK.log.length === 1 ? ' step' : ' steps') + ' · spent ' + money(TRK.spent) : 'Nothing spent yet';
     const log = TRK.log.length ? '<ol class="trk-log">' + TRK.log.map(x => `<li>${esc(x.op)}${x.omens.length ? ' + ' + esc(x.omens.join(' + ')) : ''} · ${x.cost == null ? 'unpriced' : money(x.cost)} · ${esc(x.what)}</li>`).join('') + '</ol>' : '';
     if (TARGETS.length && ENG.allSatisfied(STATE, TARGETS)) { box.innerHTML = `<div class="trk-call good"><h3>Done: ${TARGETS.some(t => t.anyGood) ? 'the good mod landed' : niceT().length ? 'every must-have is on the item' : 'every target is on the item'}</h3><p>${TRK.log.length} step${TRK.log.length === 1 ? '' : 's'}, about <b class="num">${money(TRK.spent)}</b> spent.</p>${niceLeft() || (roomOn(STATE) ? afterHtml([STATE], true) + nextBtn : '')}</div>${log}`; return; }
     if (TRK.busy) { box.innerHTML = '<p class="note" role="status">Planning again from the new item…</p>' + log; return; }
@@ -2126,7 +2134,7 @@ window.craftMount = function (ROOT, API) {
     if (form && !ENG.isEssence(nx.op)) form = `<details class="trk-hand"><summary>Or record it by hand</summary>${form}</details>`;
     form = `<div class="trk-form trk-pastebox"><b>Done the step? Paste the item here</b><p class="note">In the game, hover the item and press Ctrl+Alt+C, then paste it here (Ctrl+V). It is recorded straight away and the next step shows.</p><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step" placeholder="Paste the item"></textarea><div class="row"><button class="btn small" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + form;
     const mv = theMove(r, nx);
-    COST_REF = costRef(r); box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${whyMove(r, nx)}
+    COST_REF = costRef(r); box.innerHTML = `<h3 class="plan-t">Do this now</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${howMove(nx)}${whyMove(r, nx)}
       ${goalHtml(nx, !!mv.good)}
       <div class="trk-call ${call.cls}"><h3>${call.h}</h3><p>${call.p}${TRK.spent ? ` You have spent ${money(TRK.spent)} so far; that is gone either way, so it does not count in this call.` : ''}</p>${call.cls === 'bad' ? '' : unluckyHtml(r)}</div>${form}${log}`;
     if (nx.victimIdx != null && $('#trk-rem')) $('#trk-rem').value = String(nx.victimIdx);

@@ -511,8 +511,8 @@ function buildHome(box) {
     if (!full && !hasNums && !c.running && !c.requested) card.classList.add('nj-bare');   // nothing measured yet: a short row (pics.css)
     if (full || hasNums) {
       const st = make('div', 'nj-cstats');
-      const bossFirst = !full || c.dps_boss != null; // the same sustainable boss number the character's Overview leads with
-      [[bossFirst ? 'DPS' : 'Map DPS', bossFirst ? bossNow(c.id, full ? c.dps_boss : c.sus_dps) : c.dps_map], ['EHP', c.ehp], ['Life', c.life]].forEach(([k, v]) => {
+      const now = (window.nowOf && window.nowOf(c.id)) || {}, bossFirst = !full || c.dps_boss != null; // the same sustainable boss number the character's Overview leads with
+      [[bossFirst ? 'DPS' : 'Map DPS', bossFirst ? now.dps || bossNow(c.id, full ? c.dps_boss : c.sus_dps) : c.dps_map], ['EHP', now.ehp || c.ehp], ['Life', c.life]].forEach(([k, v]) => {
         const cell = make('div', 'nj-cs'); if (k === 'DPS') cell.title = 'Sustainable damage per second in a Pinnacle boss fight, with your config changes';
         // a million or more does not fit the card's small box: show 1.83M, with the exact figure on hover
         const big = v != null && Math.abs(v) >= 1e6;

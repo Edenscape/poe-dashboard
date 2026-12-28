@@ -284,8 +284,9 @@ const tot = (k) => (S.steps.reduce((m, d) => m * (1 + (d[k] || 0) / 100), 1) - 1
 }
 S.steps.forEach((d, i) => box.append(o.card(d, S.mine && !upGoal() ? stepNo(d) || i + 1 : i + 1)));
 if (S.more.length) {
-if (S.steps.length) box.append(make('p', 'pg-note ps-or', (g === 'balanced' ? 'Other good ones' : 'Other good ones for ' + g.toUpperCase()) + '. These can compete for the same points.'));
-const [some, mb] = upMore('pass' + (o.key || '') + g, S.more, o.show || 3, o.redraw); some.forEach((d, i) => box.append(o.card(d, S.steps.length ? '' : i + 1))); if (mb) box.append(mb);
+const num = !S.steps.length && !(S.mine && !upGoal());   // the plan's numbers are its own: ideas beside it carry none, also once its passives are done
+if (!num) box.append(make('p', 'pg-note ps-or', (S.steps.length ? '' : 'No passives left in your plan. ') + (g === 'balanced' ? 'Other good ones' : 'Other good ones for ' + g.toUpperCase()) + '. These can compete for the same points.'));
+const [some, mb] = upMore('pass' + (o.key || '') + g, S.more, o.show || 3, o.redraw); some.forEach((d, i) => box.append(o.card(d, num ? i + 1 : ''))); if (mb) box.append(mb);
 }
 unsureCards(box, S.unsure, 'passc' + (o.key || ''), o.redraw, (d) => o.card(d, ''));
 if (S.cur && !S.mine) box.append(make('p', 'pg-note', 'Your plan and tree map still follow ' + (PLAN_ABOUT[S.cur.id] || [S.cur.name])[0] + '.'));
@@ -299,10 +300,11 @@ if (sec) sec.classList.toggle('up-on', on);
 dash.draw('up_gear_h', (el) => { el.textContent = upGoal() ? 'Gear and gems, by ' + upWord() : 'Gear and gems plan'; });
 dash.draw('tier_per', (el) => { el.textContent = (upWord() || 'DPS') + ' per div'; });
 dash.draw('up_note', (el) => {
+if (window.guideOrder) window.guideOrder();
 const g = upGoal(), play = focusKey();
 if (el.dataset.kind === 'short') { const pq = !g && planPicked(planUnit()); if (pq) { el.textContent = 'Numbered in the order to do them, across both lists.' + (pq.est ? ' Only steps that help ' + UP_FOR[play] + ' count.' : ''); el.classList.remove('nj-off'); return; } el.textContent = g ? 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first. Each is measured on its own, so the gains overlap.' : ''; el.classList.toggle('nj-off', !g); return; }
 const pp = planPicked(planUnit());
-el.textContent = !g ? 'Numbered in the order to do them, across both lists. ' + (pp && pp.est ? 'Only steps that help ' + UP_FOR[play] + ' count, so the totals are estimates.' : 'Each step is measured on top of the ones before it.') + (pp ? ' Ideas this plan leaves out show when you sort by a gain, and in the full list.' : '')
+el.textContent = !g ? (pp ? 'Numbered in the order to do them, across both lists. ' : 'Each list is numbered on its own, best first. ') + (pp && pp.est ? 'Only steps that help ' + UP_FOR[play] + ' count, so the totals are estimates.' : 'Each step is measured on top of the ones before it.') + (pp ? ' Ideas this plan leaves out show when you sort by a gain, and in the full list.' : '')
 : 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first' + (g === 'both' ? ' (the two percentages added together)' : '') + '. Each is measured on its own, so gains overlap and picks can compete for the same points or slot.' + (play === 'both' ? ' Best buys and the full list show the average of the two.' : '') + (play === 'boss' ? '' : ' \u2248 means it was only measured against a boss.');
 });
 const PLAN_ABOUT = { dps: ['Damage', 'Hits hardest'], balanced: ['Balanced', 'More of both'], ehp: ['Survival', 'Hardest to kill'] };
@@ -928,6 +930,7 @@ const todo = openAll(), next = topSteps(3);
 let co = false; if (!basic) { const c = make('section', 'co'); co = !!window.coachBox && window.coachBox(c); if (co) box.append(c); }
 const nb = panel('up', next.length === 1 ? 'Your next step' : next.length ? 'Your next ' + next.length + ' steps' : 'Your next steps', focusNote(next.filter((d) => !d.sym)));
 if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The quick result found nothing urgent. The deep analysis above finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
+if (window.guideProg) window.guideProg(nb);
 const list = make('div', 'nj-nextlist'); nb.append(list);
 next.forEach((d, i) => {
 if (d.sym) { list.append(fixCard(d, i + 1)); return; }
@@ -1208,7 +1211,7 @@ const GLOSS = [
 [/\bdeflect(?:s|ed|ion)?\b/i, 'Deflection', 'A chance to take a hit at less than full strength. Evasion avoids the hit altogether.'],
 [/\bpinnacle boss(?:es)?\b/i, 'Pinnacle boss', 'One of the hardest bosses, at the end of the game. Boss figures here are for a boss like that.'],
 [/\bcharms?\b/i, 'Charm', 'A small item on your belt that goes off by itself when its danger comes, such as being frozen or stunned.'],
-[/\bOmens? of [A-Z][a-z]+(?: [A-Z][a-z]+)*|\bomens?\b/i, 'Omen', xw('omens')],
+[/\bOmens? of (?:the )?[A-Z][a-z]+(?: [A-Z][a-z]+)*|\b[Oo]mens?\b/, 'Omen', xw('omens')],
 [/\bsoul cores?\b/i, 'Soul Core', 'Goes into an item\u2019s socket for a bonus, as a rune does.'], [/\brunes?\b/i, 'Rune', 'Goes into an item\u2019s socket for a bonus. The bonus depends on the kind of item.'],
 [/\bwaystones?\b/i, 'Waystone', xw('waystone')], [/\btablets?\b/i, 'Tablet', xw('tablet')],
 [/\bPath of Building\b/, 'Path of Building', 'A free program that works out a build\u2019s numbers. The code you paste here comes from it.']

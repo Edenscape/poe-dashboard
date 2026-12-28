@@ -16,12 +16,13 @@ const no = [], no2 = [], yes = [], pct = topShare(d), basic = !!guideA().basic;
 if (basic) return { n: 0, word: 'A rule', no: ['A rule of thumb, not measured. The deep analysis measures it on your build.'], yes: [] };
 if (d.clash) no.push(d.clash === 'pob' ? 'Top players take it, but it gains next to nothing here in Path of Building.' : 'It gains in Path of Building, but few top players take it.');
 if (d.unsure) no.push(d.unsure);   // from the analysis, or read from its text for an older one (doubtOf in core.js)
+{ const sh = shortOf(d); if (sh) no2.push('The gain only counts once you have covered what it leaves you short of: ' + sh + '.'); }
 const seen = /PoB-measured|measured in path of building/i.test(d.confidence || '');
 if (!seen && !no.length) no.push('Not measured in Path of Building.');
 if (seen) yes.push(/stacked in plan order/.test(d.confidence) || d.ord ? 'Measured on your build in Path of Building, on top of the steps before it.' : 'Measured on your build in Path of Building.');
 if (d.alone) no2.push('Only Path of Building backs it: nobody has read the trees of top players of this build yet.');
 if (pct != null && pct >= 35) yes.push(pct + '% of top players of this build use it.');
-return no.length ? { n: 1, word: 'Unsure', no: no.concat(no2), yes } : pct != null && pct >= 50 ? { n: 3, word: 'Very sure', no, yes } : { n: 2, word: 'Sure', no: no2, yes };
+return no.length ? { n: 1, word: 'Unsure', no: no.concat(no2), yes } : pct != null && pct >= 50 && !shortOf(d) ? { n: 3, word: 'Very sure', no, yes } : { n: 2, word: 'Sure', no: no2, yes };
 }
 function sureTag(d) {
 const s = sureOf(d), t = make('span', 'gt sure sure-' + s.n), p = make('span', 'sure-p'); if (!s.n) return null;
@@ -41,9 +42,23 @@ if (/^[^.]{1,40} is used in weapon set \d, so this only/.test(d.why || '')) { co
 return '';
 }
 
+const shortOf = (d) => { const m = /On its own it leaves you (.+?) short, so|On its own it leaves you short of (.+?), so/.exec(d.tradeoff || ''); return m ? (m[1] || m[2]) : ''; };
+function whyNot(d, P, R) {
+if (!P || apart(d) || d.cost === 'Done' || d.cost === 'Keep' || P.steps.some((s) => Number(s.rank) === Number(d.rank))) return '';
+const up = String(d.upgrade || ''), sh = shortOf(d), lv = /(\d+) points? from levelling \(([^)]+)\)/.exec(d.pay || ''), row = (s) => R.find((x) => Number(x.rank) === Number(s.rank)), steps = P.steps.map(row).filter(Boolean), nm = (x) => String(x.upgrade).replace(/ \(\d+ points?\)$/, '');
+if (/already corrupted/.test(up)) return 'it only helps on the day you replace that piece.';
+if (sh) return 'on its own it leaves you ' + (/^\d/.test(sh) ? sh + ' short.' : 'short of ' + sh + '.');
+if (lv) return 'it waits for ' + lv[1] + (lv[1] === '1' ? ' point' : ' points') + ' from levelling (' + lv[2] + ').';
+const dr = (d.nodes && d.nodes.drop) || [], rival = dr.length && steps.find((x) => x.nodes && (x.nodes.drop || []).some((n) => dr.includes(n))); if (rival) return 'it is paid for with the same passives as ' + nm(rival) + '.';
+const same = d.slot && !/^(passives|skill gems|jewel)$/i.test(d.slot) && steps.find((x) => x.slot === d.slot); if (same) return /^Cheaper: /.test(up) ? 'it is the cheaper version of a step that is.' : 'the plan already has another change for your ' + String(d.slot).toLowerCase() + '.';
+if (P.id === 'dps' && !(d.gain_map > 0.4) && d.gain_ehp > 0) return 'it adds EHP, and you follow Damage.';
+if (P.id === 'ehp' && !(d.gain_ehp > 0.4) && d.gain_map > 0) return 'it adds damage, and you follow Survival.';
+return '';
+}
+
 const listNames = (t) => { const m = new Map(); String(t).split(/,\s*|\s+and\s+/).map((x) => x.trim()).filter(Boolean).forEach((x) => m.set(x, (m.get(x) || 0) + 1)); return Array.from(m, ([k, n]) => k + (n > 1 ? ' \u00d7' + n : '')).join(', '); };
 function howTo(d) {
-const up = String(d.upgrade || ''), out = [], swap = /^(.+?) in place of (.+?)(?: \(.*)?$/.exec(up), slot = String(d.slot || '').toLowerCase(), pay = d.pay || (d.cost === 'Points' ? pointsSource(d) : '') || '', set = /weapon set (\d)/.exec(up), code = 'Back here, press Update code under More so the next advice knows about it.';
+const up = String(d.upgrade || ''), out = shortOf(d) && !/already corrupted/.test(d.upgrade) ? ['First cover what it leaves you short of: ' + shortOf(d) + '. A line on your next piece of gear, or a rune, does it.'] : [], swap = /^(.+?) in place of (.+?)(?: \(.*)?$/.exec(up), slot = String(d.slot || '').toLowerCase(), pay = d.pay || (d.cost === 'Points' ? pointsSource(d) : '') || '', set = /weapon set (\d)/.exec(up), code = 'Back here, press Update code under More so the next advice knows about it.';
 if (d.cost === 'Points' || /^passive/.test(slot)) {
 const drop = /dropping ([^.]+)\./.exec(pay), name = up.replace(/ in weapon set \d/, '').replace(/ \(\d+ points?\)$/, '').replace(/ in place of .*/, ''), n = d.nodes && d.nodes.add ? d.nodes.add.length : 0;
 if (drop) out.push('In town, talk to the Hooded One and choose Refund Passives. Refund ' + listNames(drop[1]) + '. Each point costs gold.');
@@ -81,7 +96,8 @@ if (two.children.length) more.insertBefore(two, first);
 window.guideRow = (d, gains, det) => { const t = sureTag(d); if (t) gains.append(t); guideFold(d, sureOf(d), howTo(d), det, det.children[1] || null);
 const w = whyLine(d), li = gains.closest('li'); if (li && w && Math.max(d.gain_map || 0, d.gain_ehp || 0) < 0.5) li.append(make('p', 'pg-note rm-why', w)); };   // a step that gains nothing on paper says what it is for
 window.guideCard = (d, card, gains, more) => {
-const s = sureOf(d), t = sureTag(d); if (t) gains.append(t);
+const s = sureOf(d), t = sureTag(d), no = guideA().basic ? '' : whyNot(d, planPicked(planUnit()), rowsOf('c_upgrades') || []); if (t) gains.append(t);
+if (no) { const x = make('p', 'upc-l sure-l not-l'); x.append(make('b', null, 'Not in your plan: '), no); const at = card.querySelector('.upc-l'); if (at) at.before(x); }
 const l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = whyLine(d); if (l && w) { l.textContent = w; if (d.why && firstSentence(d.why) === String(d.why).trim()) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); more.append(p); } }
 const H = howTo(d); guideFold(d, s, H, more, more.children[1] || null);
 const sm = more.querySelector('summary'); if (sm && H.length) sm.replaceChildren(sy('why'), 'How and why');
@@ -130,6 +146,14 @@ try { await saveChar({ plan: p.id === P.default ? null : p.id, up_sort: null }, 
 mine(); ['plan_pick', 'coach', 'simple_view'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 }
 function planLocal2(key, v) { const m = planLocal = { key, v }; return () => { if (planLocal === m) planLocal = null; }; }
+function levelUps() {
+const goal = (planPicked(planUnit()) || {}).id || 'dps', L = (rowsOf('c_upgrades') || []).filter((d) => !apart(d) && !shortOf(d) && !isDone(d) && !isGot(d) && !['Done', 'Skip', 'Keep'].includes(d.cost)).map((d) => {
+const m = /(\d+) points? from levelling \(level (\d+)(?: to (\d+))?\)/.exec(d.pay || ''), a = d.gain_map || 0, b = d.gain_ehp || 0, v = goal === 'ehp' ? b : goal === 'balanced' ? a + b : a; return m && v >= 1 ? { d, n: +m[1], from: +m[2], to: +(m[3] || m[2]), v, per: v / m[1], jewel: d.cost !== 'Points' } : null;
+}).filter(Boolean).sort((a, b) => b.per - a.per), p = L.find((x) => !x.jewel), j = L.find((x) => x.jewel);
+return [j, p].filter(Boolean).sort((a, b) => b.per - a.per);
+}
+const upLvGain = (x) => { const a = x.d.gain_map || 0, b = x.d.gain_ehp || 0; return a >= b ? signPct(a) + ' DPS' : signPct(b) + ' EHP'; };
+const upLvName = (x) => String(x.d.upgrade).replace(/ \(\d+ points?\)$/, '').replace(/ in a new socket$/, '');
 function coachBox(box) {
 const S = standing(); if (!S) return false;
 const [head, line] = S.focus || S.all ? COACH[S.focus] : ['No weak spot in what could be judged', 'Not everything has a word here, so follow the plan in order and take what is cheap first.'], h = make('h2', 'co-h', head), row = make('div', 'co-l'); row.setAttribute('role', 'list');
@@ -139,12 +163,35 @@ const c = make('div', 'co-i co-' + x.s + (x.k === S.focus ? ' co-now' : '')), t 
 t.append(sy(x.sym), x.name); c.append(t, make('b', 'co-w', w || x.v)); if (w) c.append(make('span', 'co-v', x.v)); if (x.why) c.append(make('small', null, x.why)); row.append(c);
 });
 box.append(row);
-const F = planFit(S);
+const F = planFit(S), U = levelUps();
 if (F) { const f = make('div', 'co-f'), b = make('button', 'pg-btn co-b', 'Follow ' + (PLAN_ABOUT[F.to.id] || [F.to.name])[0]); b.type = 'button'; b.addEventListener('click', () => { b.disabled = true; planFollow(F.to); }); f.append(make('p', null, F.text), b, make('span', 'pg-note', F.stay)); box.append(f); }
+if (U.length) {
+const v = make('p', 'co-lv'); v.append(sy('tree'), make('b', null, 'At level ' + U[0].from + ': ')); const one = (x) => { const b = make('button', 'co-lb', upLvName(x)); b.type = 'button'; b.addEventListener('click', () => goStep(x.d)); v.append(x.jewel ? 'a jewel socket for ' : x.n > 1 ? x.n + ' points towards ' : '', b, ' (' + upLvGain(x) + ')'); };
+one(U[0]); if (U[1]) { v.append(U[0].jewel ? '. Without that jewel: ' : '. With the right jewel: '); one(U[1]); } v.append('.'); box.append(v);
+}
 return true;
 }
 window.coachBox = coachBox;
-dash.draw('coach', (el) => { el.replaceChildren(); const on = !(typeof svSimple === 'function' && svSimple()) && coachBox(el); el.classList.toggle('nj-off', !on); });
+const nowMark = (id) => {
+const u = id === 'main' ? (rowsOf('maindoc') || [])[0] : (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id); if (!u) return '';
+const S = charSet(id), at = (asObj(u.analysis) || {}).done_at; return fnv(JSON.stringify([at, u.analysed_at, u.code_at, u.config_json, u.buffs_off, u.have, S.done, S.got, S.focus]));
+};
+window.nowOf = (id) => { try { const x = JSON.parse(localStorage.getItem('now:' + id) || 'null'); return x && x.m && x.m === nowMark(id) ? x : null; } catch (e) { return null; } };
+function nowKeep() {
+const L = (rowsOf('c_live') || [])[0], id = charKey(); if (!L || !L.dps || guideA().basic) return;
+try { localStorage.setItem('now:' + id, JSON.stringify({ m: nowMark(id), dps: L.dps, ehp: L.ehp })); } catch (e) { /* no storage: the card shows the analysis's figure */ }
+}
+window.guideOrder = () => {
+const low = (t) => Math.min(...(openUpgrades(t) || []).map((d) => stepNo(d) || 999), 999), first = !upGoal() && !!planPicked(planUnit()) && low(true) < low(false);
+document.querySelectorAll('.nj-tab[data-tab="upgrades"] .up-sortrow, #up-bar').forEach((b) => { b.querySelectorAll('.pr-l').forEach((x) => x.remove()); window.guideProg(b); });   // how far along, beside the sort
+document.querySelectorAll('#upg-duo, #sec-nextup, .sv-upt .nj-duo').forEach((b) => b.classList.toggle('tree-1st', first));
+};
+window.guideProg = (box) => {
+const p = planPicked(planUnit()), R = rowsOf('c_upgrades') || []; if (!p || !p.steps.length) return;
+const n = p.steps.filter((s) => { const d = R.find((x) => Number(x.rank) === Number(s.rank)); return d && (d.cost === 'Done' || isDone(d) || isGot(d)); }).length, all = p.steps.length, w = make('div', 'pr-l'), t = make('span', 'pr-b'), i = make('i');
+if (!n) return; i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute('aria-hidden', 'true'); w.append(t, make('span', null, n + ' of ' + all + ' steps done')); box.append(w);
+};
+dash.draw('coach', (el) => { el.replaceChildren(); nowKeep(); const on = !(typeof svSimple === 'function' && svSimple()) && coachBox(el); el.classList.toggle('nj-off', !on); });
 window.guideBuild = () => {
 const c = startChar(); if (!c) return null;
 const u = c.id === 'main' ? mainU(rowsOf('maindoc') || []) : (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === c.id), M = u && u.analysis && u.analysis.detail && u.analysis.detail.mapping;
@@ -171,6 +218,20 @@ forgemark: 'It rolls only what you mark, so ' + keep + '. An item can be reforge
 const t = W[x.kind]; if (!t) return '';
 return t + (x.alt != null && x.p > x.alt + 0.05 ? ' The next best way gets there ' + Math.round(100 * x.alt) + '% of the time, this one ' + Math.round(100 * x.p) + '%.' : '');
 };
+window.craftHow = (x) => {
+const om = x.omens.filter((n) => /^Omen /.test(n)), cat = x.omens.filter((n) => !/^Omen /.test(n)), out = [], rev = x.kind === 'reveal', forge = /^forge/.test(x.kind), many = x.marks > 1;
+if (!x.kind) return [];
+out.push(rev ? 'Travel to the Well of Souls. It is on the Atlas once you have closed an Abyss in a map, and in Act 2 behind the Lightless Passage in the Mastodon Badlands.'
+: 'Not in your stash? The Currency Exchange in town sells ' + (om.length + cat.length ? 'all of it' : 'it') + '. Take the item off if you wear it.');
+if (om.length) out.push('Move ' + om.join(' and ') + ' to your inventory (it does nothing from the stash) and right-click ' + (om.length > 1 ? 'each' : 'it') + '. A red border means it is on. Switch off any other omen the same way: the wrong one can be used up.');
+if (cat.length) out.push('Before the orb, use ' + cat.join(' and ') + ' on the item: right-click it, then click the item.');
+if (rev) out.push('Put the item in the window and press Reveal. You are shown three mods.', 'Compare all three with the list here, then pick one. This cannot be undone, so do not rush it.');
+else if (forge) out.push('Right-click ' + x.use + ', click the item, then pick the mod named here. ' + (many ? 'Do that once for each mod to mark. ' : '') + 'You mark what should go, not what you want to keep.', 'Open the Reforging Bench in town or your hideout, put the item in and press Reforge. An item can only be reforged once, so check ' + (many ? 'every mark' : 'the mark') + ' first.');
+else out.push('Right-click ' + x.use + ', then click the item. Do it once, even if you hold a stack.');
+if (x.kind === 'desecration_bone') out.push('The new mod stays hidden for now. That is right.');
+out.push('Hover the item, press Ctrl+Alt+C and bring it back here for the next move.');
+return out;
+};
 UP_DRAWS.concat(['coach', 'simple_view', 'rm_list']).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 window.guideAsk = (n, d) => {
 if (d && /\bhow (do|can|should|would) i (do|get|take|make|buy|use|go about) (that|this|it)\b|\b(show|tell) me how\b|^how$/.test(n)) {
@@ -179,6 +240,18 @@ return { say: 'How to do it: **' + d.upgrade + '**.', rows: H.map((t, i) => ({ t
 }
 if (d && /\bhow sure\b|\bare you sure\b|\bcan i trust\b|\bis (that|this|it) (right|true|certain|reliable)\b/.test(n)) {
 const s = sureOf(d); return { say: '**' + s.word + '**: ' + d.upgrade + '.', notes: s.yes.concat(s.no), next: ['How do I do that?', 'What else?'], ref: { t: 'up', d } };
+}
+if (/\bwhy\b.*\b(in|part of) (my|the) plan\b|^why not( that| this| it)?$/.test(n)) {   // about the one just named, or one named in the question
+const flat = (t) => String(t).toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9%]+/g, ' ').trim(), R = rowsOf('c_upgrades') || [], head = (x) => flat(String(x.upgrade).replace(/^(Cheaper: |Add )/, '').split(/ in place of | with | \(| in weapon set /)[0]);
+const x = R.filter((y) => head(y).length > 4 && n.includes(head(y))).sort((p, q) => head(q).length - head(p).length || p.rank - q.rank)[0] || d, P = planPicked(planUnit());
+if (x && P) {
+const w = whyNot(x, P, R), on = P.steps.some((s) => Number(s.rank) === Number(x.rank));
+return { say: '**' + x.upgrade + '** ' + (on ? 'is in your plan.' : 'is not in your plan' + (w ? ': ' + w : apart(x) ? ', because it is unsure.' : '. The other steps did more together when the plan was measured.')), notes: !on && !w && apart(x) ? sureOf(x).no : [], next: ['How do I do that?', 'How sure is that?'], ref: { t: 'up', d: x } };
+}
+}
+if (/\b(level up|levell?ing up|next level|next levels|new level|spare points?|next points?)\b/.test(n)) {
+const U = levelUps(); if (!U.length) return null;
+return { say: '**At level ' + U[0].from + '**, best for the points first.', rows: U.map((x) => ({ t: upLvName(x), sub: x.n + (x.n > 1 ? ' points' : ' point') + ', ' + upLvGain(x) + (x.jewel ? ', and you need the jewel' : '') })), next: ['How do I do that?', 'What should I do next?'], ref: { t: 'up', d: U[0].d } };
 }
 if (/\bwhere (does|do|is) (my|the|this) (build|character)?.*\bstand\b|\bwhats? (is )?wrong with my (build|character)\b|\bhow (good|strong) is my (build|character)\b|\b(im|i am) (new|a beginner)\b|\bwhere (do|should) i (start|begin)\b/.test(n)) {
 const S = standing(); if (!S) return null; const F = planFit(S), [head, line] = COACH[S.focus];

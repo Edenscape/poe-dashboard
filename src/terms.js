@@ -24,7 +24,7 @@ const GLOSS = [
   [/\bdeflect(?:s|ed|ion)?\b/i, 'Deflection', 'A chance to take a hit at less than full strength. Evasion avoids the hit altogether.'],
   [/\bpinnacle boss(?:es)?\b/i, 'Pinnacle boss', 'One of the hardest bosses, at the end of the game. Boss figures here are for a boss like that.'],
   [/\bcharms?\b/i, 'Charm', 'A small item on your belt that goes off by itself when its danger comes, such as being frozen or stunned.'],
-  [/\bOmens? of [A-Z][a-z]+(?: [A-Z][a-z]+)*|\bomens?\b/i, 'Omen', xw('omens')],
+  [/\bOmens? of (?:the )?[A-Z][a-z]+(?: [A-Z][a-z]+)*|\b[Oo]mens?\b/, 'Omen', xw('omens')],
   [/\bsoul cores?\b/i, 'Soul Core', 'Goes into an item\u2019s socket for a bonus, as a rune does.'], [/\brunes?\b/i, 'Rune', 'Goes into an item\u2019s socket for a bonus. The bonus depends on the kind of item.'],
   [/\bwaystones?\b/i, 'Waystone', xw('waystone')], [/\btablets?\b/i, 'Tablet', xw('tablet')],
   [/\bPath of Building\b/, 'Path of Building', 'A free program that works out a build\u2019s numbers. The code you paste here comes from it.']

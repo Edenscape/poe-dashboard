@@ -2235,7 +2235,7 @@
       const ideas = out.filter(o => o.need != null && (o.need <= line || o.gain > 0 || (!o.ess && o.need <= 3 * line))).sort((a, b) => fair(b) - fair(a) || a.need - b.need);
       // the closer look can change the order, so the names go on last
       const easy = ideas.slice().sort((a, b) => a.need - b.need)[0];
-      ideas.forEach((o, i) => { o.label = o.gain != null && o.gain >= 0 ? 'Good on your last check' : i === 0 && o === easy && ideas.length > 1 ? 'Best mods, and easiest' : i === 0 ? 'Best mods' : o === easy ? 'Easiest to finish' : 'Middle ground'; });
+      ideas.forEach((o, i) => { o.label = o.gain != null && o.gain >= 0 ? 'Good on your last check' : i === 0 && o === easy && ideas.length > 1 ? 'Best mods, and easiest' : i === 0 ? 'Best mods' : o === easy ? 'Easiest to finish' : ideas.slice(0, i).some(x => x.label === 'Middle ground') ? 'Another way' : 'Middle ground'; });
       return { ideas, tried: cands.length, inBudget: res.length };
     }
 

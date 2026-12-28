@@ -735,7 +735,7 @@ tabs.forEach((b, i) => {
   b.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; const t = tabs[(i + d + tabs.length) % tabs.length]; pickTab(t.dataset.strat); t.focus(); e.preventDefault(); });
 });
 let lastTab = null; try { lastTab = localStorage.getItem('strats-tab'); } catch (e) { /* no storage */ }
-if (lastTab) pickTab(lastTab);
+if (lastTab) pickTab(lastTab); else { pickTab('maps'); try { localStorage.removeItem('strats-tab'); } catch (e) { /* no storage */ } }   // a first visit opens on the farms, which say what suits the character
 // what strats_maps.js draws its tabs with
 window.StratsKit = { mk, art, goalBtn, Stage, readPrices, tab(k) { pickTab(k); const v = document.getElementById('view-strats'); if (v) v.scrollIntoView({ block: 'start' }); } };
 })();
