@@ -152,7 +152,7 @@ dash.draw('refresh_msg', (el) => {
 
 // ---- note on which budget the search set was built for
 dash.draw('tiers_note', (el) => {
-  const u = planUnit(), built = (u && u.analysis && divOf(u.analysis.budget_used)) || 0;
+  const r = rowsOf('c_run'), built = (r && r[0] && divOf(r[0].budget_used)) || 0;
   const bud = budgetDiv();
   if (!built) { el.textContent = ''; return; }
   el.textContent = built === bud ? '' : 'Built for ' + fmtDiv(built) + ' div; the links are capped at ' + fmtDiv(bud) + ' div.';
