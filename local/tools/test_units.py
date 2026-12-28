@@ -308,7 +308,7 @@ if os.path.isdir(WEB):
         for f in fs:
             if not f.endswith(('.js', '.json', '.html', '.md', '.css', '.py', '.txt')): continue
             t = open(os.path.join(r_, f), encoding='utf-8', errors='replace').read()
-            for m_ in re.finditer(r'eN[A-Za-z0-9_-]{900,}={0,2}', t):   # a Path of Building code: zlib, then base64
+            for m_ in re.finditer(r'e[AFJN][A-Za-z0-9+/_-]{900,}={0,2}', t):   # a Path of Building code: zlib at any level, then base64 of either kind
                 try:
                     c = m_[0].replace('-', '+').replace('_', '/')
                     x_ = zlib.decompress(base64.b64decode(c + '=' * (-len(c) % 4)))
