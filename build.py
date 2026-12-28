@@ -10,7 +10,7 @@ ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan'
 # and the owner's main character vanished from the live dashboard). What main.js needs from a more.js part goes on window (setupShare in setup.js).
 # The page test does not catch this: a browser loading the files as plain scripts shares their variables.
 BUNDLES = [('main.js', ORDER), ('more.js', ['setup', 'more', 'terms', 'refresh', 'treemap']),
-           ('guide.js', ['guide', 'motion'])]   # after more.js: folded into strats.js on the live dashboard, where more.js has no room for it
+           ('guide.js', ['guide', 'motion', 'frost'])]   # after more.js: folded into strats.js on the live dashboard, where more.js has no room for it
 LIMIT, WARN = 262144, 245000   # a stored file's limit, and where to say that room is running out
 here = os.path.dirname(os.path.abspath(__file__))
 def type_scale(css):
@@ -24,7 +24,7 @@ def type_scale(css):
   css = re.sub(r'(border-radius:\s*)(\d+(?:\.\d+)?)px(?=\s*[;}!])', lambda m: m.group(0) if float(m.group(2)) <= 4 or float(m.group(2)) > 40 else m.group(1) + ('8px' if float(m.group(2)) < 9 else '12px'), css)
   css = re.sub(r'(font-size:\s*)(\d+(?:\.\d+)?)px', step, css)
   return re.sub(r'(font:\s*(?:(?:normal|italic|bold|\d{3})\s+)*)(\d+(?:\.\d+)?)px', step, css)
-for _css in ('page.css', 'craft.css', 'strats.css', 'pics.css'):
+for _css in ('page.css', 'craft.css', 'strats.css', 'pics.css', 'look.css'):
   _p = os.path.join(here, 'dashboard', _css); _old = open(_p, encoding='utf-8').read(); _new = type_scale(_old)
   if _new != _old: open(_p, 'w', encoding='utf-8').write(_new); print('dashboard/' + _css, 'text sizes put on the scale')
 for _name, _order in BUNDLES:

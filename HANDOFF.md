@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 29 Dec 2026, after the night's work on guidance, which includes Crafting has no budget, the last of the five items from the owner's interview (full suite: see the section Guidance).
+Last updated: 29 Dec 2026, after the first part of the refined look and the night's work on guidance, which includes Crafting has no budget, the last of the five items from the owner's interview (full suite: see the section Guidance).
 
 ## Released
 - Latest release: **2026.12.28.6** (tag on `83f30c2`: up to and including top players against Path of Building).
-- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions, crafting without a budget, guidance, the odds of each good mod, Step by step that fills itself in, Strats against 1.0.1, and ready for a new league (sections below).
+- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions, crafting without a budget, guidance, the odds of each good mod, Step by step that fills itself in, Strats against 1.0.1, ready for a new league, and the refined look (sections below).
   It is out once the owner publishes a release with the tag `v2026.12.29.1` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -16,6 +16,11 @@ Last updated: 29 Dec 2026, after the night's work on guidance, which includes Cr
   an earlier note here said it had them all). Not looked into. Every entry from 28 Dec is there.
 
 ## In progress
+- **The refined look** (chosen by the owner and begun 29 Dec 2026; the section Refined look). Built: the font and colours on every page, the frosted column, the Overview. Left, one per chat:
+  1. **Crafting**, drawn in the design "PoE2 dashboard glass mockup": the item on the frosted column at the left, the answer on the plain page, Step by step the one filled button.
+  2. Upgrades, Gear & skills, Try changes, Passive tree, Strats, Settings and Home: filled boxes and symbol tiles still to go. Not drawn.
+  3. Phones, and windows under 1440 wide or 700 tall: they have the font and colours, not the column. Not drawn.
+  4. **A light mode** that follows Windows: asked about, left for last. About 650 colours in the stylesheets and 90 in the scripts are written by hand, and the trees are drawn on a canvas.
 Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
 every two minutes. Repeated refusals turn into an hour-long one. Never run them in the same hour.
 - **Good mods from this league.** `local/data/worn_counts.json` holds 108 builds of this league (6 visits, four of each of the 27
@@ -127,6 +132,19 @@ The item was "Ready for a new league". The owner asked for a check he can ask fo
 - Tested: unit checks; `test_worn.js`; the page and crafting checks (81 pass); a pretended patch and league with a changed omen and a broken source, each told apart; one Master at Arms build through the whole
   analysis twice: in this league as before, and in a pretended next one, where 3 agreements and 8 disagreements with top players were gone, every passive said it rests on Path of Building, and the summary said why.
 - Not tested: a real new league or patch, the two browser scripts on poe.ninja itself, `top_builds.py`, a new tree folder on a PC, the Windows window.
+
+## Refined look (29 Dec 2026)
+- **Styles** are in `dashboard/look.css`, loaded last (folded into `strats.css` on the live dashboard: `page.css` there has 5 KB left). The colours are variables in `pics.css` (`.pg.pg`), where the rules it replaced were
+  taken out. Dark greys written by hand in the older stylesheets were moved to the page's hue by a script.
+- **Font:** `font.css` holds TeX Gyre Heros, a free Helvetica (Windows has none and would show Arial), in 400 and 700 only. `--font-anthropic-serif` points at it too, so item names are Helvetica.
+- **Frost:** `src/frost.js` (in `guide.js`). `FROST` is 8 by 6 points for each class, made by `local/tools/frost.py`, which stops if text over any of them falls under 4.5:1. Run it when `class_art.py` makes a new sheet.
+  The menu keeps the last character's colours on the pages without one (`localStorage` poe2-frost).
+- **The column** (1440 wide and 700 tall or more): `.fr` is the art and the sheet; the name and buttons (`#top`) and the tabs stand on it. `--pt` is the height of the art, less on a short window; `--fr-top` is measured, so the
+  tabs follow whatever stands above them. The computed height is read, not `offsetHeight`, which counts Text size twice.
+- **An empty slot's rare** shows a plain base of its kind (`SLOT_PIC` in `pics.js`).
+- Checked: the page checks on the repo and on the folded live copy (all pass but the one that still asked for Archivo); 1440, 1536 by 730, 1680 and 1920 wide, a phone, five classes, the orange accent, Text size, Ask from another
+  page, the end of a long page. Not tried: the Windows window, a real phone, the crafting suite (its code did not change).
+- Not done: the box over the game (`app/clip_draw.go`) still draws in Archivo, from `app/font/`.
 
 ## Strats: one list of farms, one page for each (29 Dec 2026)
 - Three tabs: Farms, Atlas choices, League. What shows is decided at the end of `strats_maps.js` (`go`, `head`, `FARMS`, `GUIDES`, `OUTSIDE`); the old tabs are still
@@ -1060,24 +1078,10 @@ the known items and drops (fixed and current prices), and the four stress steps.
 - Not tested: the Windows window, the clipboard and the updater.
 
 ## Undecided
-- **A frosted glass look** (mocked up 29 Dec 2026, no code changed), in the glass style of the owner's other Windows apps: same buttons and panels, ivory accent.
-  - Decided: the frost follows the open character's class art. Crafting and Strats have no character of their own, so the mockup uses the last one opened.
-  - Recipe tried on the art of every class: blur the art, bring its colour to one strength (red art held back, grey art lifted), cap its brightness, then lay it over
-    near-black at 29%. Text stays at 4.5:1 or better on all of them. Small tags need the dark inset fill, not the raised button fill.
-  - Drawn: Overview in Simple (PC, phone, dark, light), Overview in Details and Crafting (PC, dark). Not drawn: Upgrades, Gear & skills, Passive tree, Try changes, Strats,
-    Settings, other accent colours.
-  - **Chosen: the refined version** (29 Dec 2026). Glass only on the left column, over the art; content on a plain dark page with hairlines; one filled button, minor
-    actions as links; item art instead of icon tiles; calmer colours. The other boards show the earlier, full glass version.
-  - **Font chosen: Helvetica** (29 Dec 2026, in place of a serif tried before it), bold for headings, figures and names, regular for the rest. Windows has no Helvetica and would show Arial, so build in
-    TeX Gyre Heros, a free Helvetica copy (GUST Font License: keep its licence file beside the font, as for Archivo): two weights cut down to Latin come to about 41 KB.
-    Its digits are all one width. Item names lose their small capitals and keep the game's colours.
-  - Refined boards so far: Overview in Simple and Crafting in Details (PC, dark). Ask sits in the left rail instead of floating. Not redrawn: Overview in Details, Upgrades,
-    Gear & skills, Passive tree, Try changes, Strats, Settings, phone.
-  - Open for the owner: a light mode that follows Windows (Ivory is the only look today), and a yes to build it. It moves the "own rules" and "own weights" rows under the steps.
 - A Path of Exile 1 version: the same dashboard or a separate one.
 
 ## Decisions to keep
-- **Look:** Ivory only, with a changeable accent. Minimalist, little text, pictures where possible. One Simple / Details switch
+- **Look:** dark, with a changeable accent (Ivory unless changed), in the refined look: glass only over a picture, plain pages with hairlines, one filled button a page, Helvetica in two weights. Minimalist, little text, pictures where possible. One Simple / Details switch
   changes every page. It has to work on a phone and a PC.
 - **Crafting:** for profit, not for the player's own characters. Mods, base and odds decide; an estimated price never settles a
   close call. In the game, show craft or vendor, then only the next step.

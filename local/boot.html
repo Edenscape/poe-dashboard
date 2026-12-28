@@ -4,20 +4,20 @@
      It is a skeleton of the Characters screen: grey shapes where the rail, the heading and the cards will be, at the
      sizes pics.css gives them (measured at 1440, 1100 and 393 wide). When those move, move these. -->
 <style>
-html, body { background: #0a0a0a; }
-#boot { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: #0a0a0a; transition: opacity .32s ease; --bone: #1f1f1d; --tx: 192px; --pad: 24px; }
+html, body { background: #141115; }
+#boot { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: #141115; transition: opacity .32s ease; --bone: #2a262c; --tx: 192px; --pad: 24px; }
 #boot.gone { opacity: 0; pointer-events: none; }
 #boot i { position: absolute; display: block; border-radius: 6px; background: var(--bone); animation: boot-p 1.6s ease-in-out infinite var(--d, 0ms); }
-#boot .rl { position: absolute; inset: 0 auto 0 0; width: 88px; box-sizing: border-box; background: #0d0d0c; border-right: 1px solid rgba(255,250,240,.085); }
+#boot .rl { position: absolute; inset: 0 auto 0 0; width: 88px; box-sizing: border-box; background: #141115; border-right: 1px solid rgba(255,250,240,.085); }
 #boot .rl svg { position: absolute; left: 27px; top: 22px; width: 34px; height: 34px; fill: none; stroke: #e9e4da; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
 #boot .rl i { left: 6px; width: 75px; height: 58px; border-radius: 12px; }
-#boot .rl i:nth-of-type(1) { top: 76px; background: #232321; animation: none; } #boot .rl i:nth-of-type(2) { top: 136px; } #boot .rl i:nth-of-type(3) { top: 196px; } #boot .rl i:nth-of-type(4) { top: 256px; }
+#boot .rl i:nth-of-type(1) { top: 76px; background: #2a262c; animation: none; } #boot .rl i:nth-of-type(2) { top: 136px; } #boot .rl i:nth-of-type(3) { top: 196px; } #boot .rl i:nth-of-type(4) { top: 256px; }
 #boot .rl i:nth-of-type(n+2) { left: 22px; width: 43px; height: 12px; margin-top: 23px; border-radius: 6px; }
 #boot .rl i:nth-of-type(5) { top: auto; bottom: 18px; left: 6px; width: 75px; height: 78px; margin: 0; border-radius: 12px; }
 #boot .mn { position: absolute; inset: 0 0 0 88px; padding: 97px max(44px, calc(100% - 1832px)) 0 44px; }
 #boot .mn > i { left: 44px; top: 37px; width: 190px; height: 30px; border-radius: 8px; }
 #boot .cs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 20px; }
-#boot .cd { position: relative; height: 340px; border-radius: 12px; background: #121211; overflow: hidden; }
+#boot .cd { position: relative; height: 340px; border-radius: 12px; background: #1a171b; overflow: hidden; }
 #boot .cd i:nth-child(1) { left: 0; top: 0; width: 196px; height: 180px; border-radius: 0; -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); }
 #boot .cd i:nth-child(2) { left: var(--tx); top: 55px; width: 150px; height: 22px; }
 #boot .cd i:nth-child(3) { left: var(--tx); top: 90px; width: 136px; height: 12px; }
@@ -36,7 +36,7 @@ html, body { background: #0a0a0a; }
   #boot .cd i:nth-child(1) { width: 146px; height: 140px; } #boot .cd i:nth-child(2) { top: 43px; width: 120px; height: 18px; } #boot .cd i:nth-child(3) { top: 74px; width: 110px; }
   #boot .cd i:nth-child(4) { top: 120px; } #boot .cd i:nth-child(5), #boot .cd i:nth-child(6), #boot .cd i:nth-child(7) { top: 182px; }
   #boot .cd i:nth-child(8) { top: 246px; } #boot .cd i:nth-child(9) { top: 264px; } #boot .cd i:nth-child(10) { top: 318px; }
-  #boot .bb { display: block; position: absolute; left: 16px; right: 16px; bottom: 10px; height: 56px; border-radius: 28px; background: #151514; border: 1px solid rgba(255,250,240,.085); }
+  #boot .bb { display: block; position: absolute; left: 16px; right: 16px; bottom: 10px; height: 56px; border-radius: 28px; background: #1e1b20; border: 1px solid rgba(255,250,240,.085); }
 }
 @keyframes boot-p { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { #boot i { animation: none; } }
