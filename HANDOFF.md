@@ -12,7 +12,8 @@ Last updated: 28 Dec 2026, after the phone look fixes (the full suite last ran 2
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` (28 Dec 2026), and the stored analysis guide (published again 28 Dec with
   no trade and the campaign). Its prices copy (which carries the good mods) follows `main` each morning.
-- The live change log has every entry of `local/data/changelog.json` again (28 Dec 2026).
+- The live change log is short of 40 older entries of `local/data/changelog.json` (23 to 27 Dec, counted by id and title on 28 Dec 2026;
+  an earlier note here said it had them all). Not looked into. Every entry from 28 Dec is there.
 
 ## In progress
 Both read poe.ninja's build codes. Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back roughly one read
