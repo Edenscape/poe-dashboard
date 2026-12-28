@@ -92,10 +92,10 @@ function upRanked(box, tree, o) {
   const all = (rowsOf('c_upgrades') || []).filter((d) => isTreeUp(d) === tree && d.cost !== 'Done' && d.cost !== 'Keep' && !isDone(d) && !isGot(d)).map((d) => ({ d, v: upScore(d, M), alt: d.cost === 'Skip' || !!d.off })).sort(upOrder);
   const good = all.filter((x) => x.v.s >= 0.05), blank = all.filter((x) => x.v.s == null && !x.v.off && !x.alt), rest = all.filter((x) => (!x.alt || x.d.off) && good.indexOf(x) < 0 && blank.indexOf(x) < 0);
   if (!good.length && !blank.length) box.append(make('p', 'pg-note', 'Nothing left here has a measured ' + word + ' gain for ' + UP_FOR[play] + '.'));
-  const list = good.concat(blank), un = (x) => window.guideUnsure(x.d), sorted = list.filter((x) => !un(x)).concat(list.filter(un));   // unsure ones after the rest, each part by its gain
+  const list = good.concat(blank), un = (x) => !!window.guideUnsure && window.guideUnsure(x.d), sorted = list.filter((x) => !un(x)).concat(list.filter(un));   // unsure ones after the rest, each part by its gain
   const [some, mb] = o.key ? upMore(o.key, sorted, o.show, o.redraw) : [sorted, null], ds = some.map((x) => x.d);
   some.forEach(({ d, v, alt }, i) => {
-    window.guideSplit(box, ds, i);
+    if (window.guideSplit) window.guideSplit(box, ds, i);
     // an idea the plan left out is shown too: it can be the best pick for this one goal
     const c = Object.assign({}, d, alt ? { do_now: false, cost: d.cost !== 'Skip' ? d.cost : isTreeUp(d) ? 'Points' : isGearRow(Object.assign({}, d, { cost: 'Gear' })) ? 'Gear' : 'Gems' } : {});
     const card = upCard(c, i + 1, { actions: (a) => { if (o.more) o.more(a, d); a.append(gotBtn(d)); } }), g = card.querySelector('.gts'), cost = g.querySelector('.gt-cost');
@@ -153,10 +153,10 @@ function passBox(box, o) {
     [['gain_map', 'DPS'], ['gain_ehp', 'EHP']].forEach(([k, w]) => { const v = r1(tot(k)); if (v) G_.append(gainTag(v, w, S.est ? '\u2248' : '')); }); r.append(make('span', null, 'All ' + S.steps.length + ' together'), G_); box.append(r);
   }
   S.steps = sureLast(S.steps); S.more = sureLast(S.more);
-  S.steps.forEach((d, i) => { window.guideSplit(box, S.steps, i); box.append(o.card(d, S.mine && !upGoal() ? stepNo(d) || i + 1 : i + 1)); });
+  S.steps.forEach((d, i) => { if (window.guideSplit) window.guideSplit(box, S.steps, i); box.append(o.card(d, S.mine && !upGoal() ? stepNo(d) || i + 1 : i + 1)); });
   if (S.more.length) {
     if (S.steps.length) box.append(make('p', 'pg-note ps-or', (g === 'balanced' ? 'Other good ones' : 'Other good ones for ' + g.toUpperCase()) + '. These can compete for the same points.'));
-    const [some, mb] = upMore('pass' + (o.key || '') + g, S.more, o.show || 3, o.redraw); some.forEach((d, i) => { window.guideSplit(box, some, i); box.append(o.card(d, S.steps.length ? '' : i + 1)); }); if (mb) box.append(mb);
+    const [some, mb] = upMore('pass' + (o.key || '') + g, S.more, o.show || 3, o.redraw); some.forEach((d, i) => { if (window.guideSplit) window.guideSplit(box, some, i); box.append(o.card(d, S.steps.length ? '' : i + 1)); }); if (mb) box.append(mb);
   }
   if (S.clash.length) {
     box.append(make('p', 'pg-note ps-or', 'Path of Building and top players disagree on these, so they are not in your plan.'));
@@ -750,7 +750,7 @@ function svCard(d, n, more) {
     if (d.gain_map == null && d.gain_ehp == null) card.querySelectorAll('.gt-zero').forEach((g) => { g.textContent = 'Gain not measured'; });
     return card;
 }
-function svCards(list, rows, more) { rows.forEach((d, i) => { window.guideSplit(list, rows, i); list.append(svCard(d, stepNo(d) || i + 1, more)); }); }
+function svCards(list, rows, more) { rows.forEach((d, i) => { if (window.guideSplit) window.guideSplit(list, rows, i); list.append(svCard(d, stepNo(d) || i + 1, more)); }); }
 // beside the picture of the gear, and under the tree: only what to change there. The Upgrades tab has both lists, longer, with what is done.
 function svSide(box, tree, title, none, more, full) {
   if (!full) box.replaceChildren(); if (!svSimple()) return;
@@ -830,7 +830,7 @@ dash.draw('simple_view', (box) => {
   const basic = !!whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []).a.basic;
   const panel = (sym, title, sub) => { const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy(sym), title); if (sub) b.append(make('p', 'pg-sub', sub)); s.append(h, b); box.append(s); return b; };
   const todo = openAll(), next = topSteps(3);
-  let co = false; if (!basic) { const c = make('section', 'co'); co = coachBox(c); if (co) box.append(c); }
+  let co = false; if (!basic) { const c = make('section', 'co'); co = !!window.coachBox && window.coachBox(c); if (co) box.append(c); }
   const nb = panel('up', next.length === 1 ? 'Your next step' : next.length ? 'Your next ' + next.length + ' steps' : 'Your next steps', focusNote(next.filter((d) => !d.sym)));
   if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The quick result found nothing urgent. The deep analysis above finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
   const list = make('div', 'nj-nextlist'); nb.append(list);

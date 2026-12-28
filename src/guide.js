@@ -161,6 +161,7 @@ function coachBox(box) {
   if (F) { const f = make('div', 'co-f'), b = make('button', 'pg-btn co-b', 'Follow ' + (PLAN_ABOUT[F.to.id] || [F.to.name])[0]); b.type = 'button'; b.addEventListener('click', () => { b.disabled = true; planFollow(F.to); }); f.append(make('p', null, F.text), b, make('span', 'pg-note', F.stay)); box.append(f); }
   return true;
 }
+window.coachBox = coachBox;
 dash.draw('coach', (el) => { el.replaceChildren(); const on = !(typeof svSimple === 'function' && svSimple()) && coachBox(el); el.classList.toggle('nj-off', !on); });
 // for the Strats pages: the character used last and its mapping scores, or null while it has none
 window.guideBuild = () => {
