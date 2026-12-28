@@ -100,13 +100,14 @@ The owner asked for a night of improvements with guidance first, for beginners a
 - **How to do a crafting move** (`craftHow`, drawn by `howMove`): by kind of orb, checked against 1.0 guides on 29 Dec. Only the move itself, as the owner wants. The fold stays open once opened (`HOW_OPEN`).
 - **Home and Overview agree** (`nowKeep`, `nowOf`): the Overview keeps its figures in the browser with a mark of what they came from; the card shows them while the mark holds, else the analysis's.
 - **Check an item** (`aqItem`, `aqStep` in `live.js`; was Found a drop?): on the Upgrades tab in Simple, on the Overview in Details. `aqStep` holds it against the plan's step for that slot. The biggest physical hit comes from `c_defence` (`physNow`), as everywhere else. The PoE2 trade site has no copy button of its own (add-ons only), so the page says to copy the item in the seller's shop; that was not tried in the game.
+- **One visit to the Hooded One** (`treeOrder`, called from `tm_plan_msg` in `tree.js`): refunds by name, then picks per weapon set. Not shown when a change moves passives between sets or opens a locked one.
 - **Order and progress** (`guideOrder`, `guideProg`): the column with the next step is first in plan order (from 961px), and a bar counts the plan's ticked steps.
 - **A bone is counted** as a hit or a miss when its hidden mod is revealed (`moveDone`), so the verify skill's counting check passes again (79 pass, 0 fail, 29 Dec).
 - **Motion:** only after a press, never on load, off with the system's reduced motion. A list is often drawn twice for one press, so a moving step hands its movement to its new copy (`mvAct`).
 - Fixed on the way: the card on Home showed the gain before the plan; a lost notable's text was cut inside a line (`whole` in `autoplan.py`, from the next analysis on).
 - Tested: 192 unit cases and more; the owner's character and the sample on a PC (1536) and a phone size (393), Simple and Details; a plan followed from the panel; the verify skill's files, pages and crafting checks.
 - Not tested: a whole new analysis after the change to `whole`, the Windows window, a real phone, a real analysis of a build with a strong or an uncapped side in the panel (made-up figures only).
-- Room: `main.js` 3 KB, `page.css` on the live dashboard 4 KB (put new styles in `strats.css`), `guide.js` plenty.
+- Room: `main.js` 3 KB; on the live dashboard `more.js` 2 KB and `page.css` 4 KB (put new styles in `strats.css`); `craft_app.js` 4 KB; `guide.js` plenty.
 
 ## Crafting has no budget (29 Dec 2026)
 The last item of the owner's interview. Page only.

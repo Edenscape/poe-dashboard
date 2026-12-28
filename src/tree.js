@@ -235,7 +235,7 @@ function tmPlan(rows, ups) {
     const need = a.length + mv.size - (into ? Number(N.from_set) || 0 : 0);
     if (need > d.length && !(N && (N.from_levels || N.from_free)) && !pointsSource(u)) { items.push({ name, add: a.length, drop: d.length, move: Array.from(mv.values()), how, unpaid: need - d.length }); return; }
     a.forEach((n) => (into ? addIn.set(n, into) : add.add(n))); d.forEach((n) => drop.add(n)); mv.forEach((s, n) => move.set(n, s));
-    items.push({ name, add: a.length, drop: d.length, temp: (N && N.temp) || [], move: Array.from(mv.values()), how, into, checked: start != null, go: a.concat(Array.from(mv.keys()), d) });
+    items.push({ name, add: a.length, drop: d.length, temp: (N && N.temp) || [], move: Array.from(mv.values()), how, into, took: a, gone: d, rank: u.rank, checked: start != null, go: a.concat(Array.from(mv.keys()), d) });
   });
   const out = { add, drop, move, addIn, items, rows: null };
   out.rows = (add.size || addIn.size || drop.size || move.size) ? rows.map((r) => {
@@ -274,7 +274,7 @@ dash.draw('tm_plan_msg', (el) => {
       } else b.disabled = true;
       box.append(b);
     });
-    el.append(box);
+    el.append(box); if (window.treeOrder) window.treeOrder(el, ok, rows);
   } else say('Nothing to change on the map.');
   say([ok.some((x) => x.into) ? 'Passives for one weapon set only work while that set is out. In game, pick the set at the top of the passive tree before you take them.' : ''].concat([ok.some((x) => x.move && x.move.length) ? 'A moved node is one a weapon set has now that the main tree needs for the new path: it costs a main-tree point and gives that weapon set a point back.' : ''],
     bad.map((x) => x.name + ' is left out: dropping its nodes would cut ' + x.cut + ' of your passives off from your class start' + (x.cutSet ? ' in ' + setWord(x.cutSet) : '') + ', so it cannot be right.'),

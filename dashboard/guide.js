@@ -199,6 +199,22 @@ if (!M || !Array.isArray(M.parts) || !M.parts.length) return null;
 const score = {}; M.parts.forEach((p) => { if (typeof p.score === 'number') score[p.key] = p.score; }); return { name: c.name, score };
 };
 
+let ORDER_OPEN = false;
+window.treeOrder = (el, all, rows) => {
+const R = rowsOf('c_upgrades') || [], L = all.filter((x) => { const d = R.find((u) => Number(u.rank) === Number(x.rank)); return !d || !isDone(d); });   // what is ticked off is behind you
+if (!L.length || L.some((x) => (x.temp && x.temp.length) || (x.move && x.move.length))) return;
+const by = new Map(rows.map((r) => [Number(r.id), r])), nm = (ids) => { const m = new Map(); ids.forEach((i) => { const r = by.get(i) || {}, n = r.name || 'a passive'; const e = m.get(n) || { n: 0, big: r.kind && r.kind !== 'Normal' }; e.n++; m.set(n, e); }); return Array.from(m).sort((a, b) => (b[1].big ? 1 : 0) - (a[1].big ? 1 : 0)).map(([n, e]) => n + (e.n > 1 ? ' \u00d7' + e.n : '')).join(', '); };
+const gone = Array.from(new Set(L.flatMap((x) => x.gone || []))), S = [], add = (h, t) => S.push([h, t]);
+if (gone.length) add('Refund ' + gone.length + (gone.length === 1 ? ' passive' : ' passives') + ' at the Hooded One', nm(gone) + '. Orange on the map.');
+Array.from(new Set(L.map((x) => x.into || ''))).sort().forEach((k) => {
+const T = L.filter((x) => (x.into || '') === k && x.took && x.took.length); if (!T.length) return;
+add(k ? 'Pick weapon set ' + k.slice(3) + ' at the top of the tree, then take' : 'On the main tree take', T.map((x) => nm(x.took)).join('; then ') + '. Green on the map.');
+});
+add('Look at your character before you leave', 'Resistances still at 75%, and no gem or piece of gear in red.');
+const d = make('details', 'tm-sum'), ol = make('ol', 'tm-order'); d.open = ORDER_OPEN; d.addEventListener('toggle', () => { ORDER_OPEN = d.open; }); d.append(make('summary', null, 'Do it all in one visit, step by step'));
+S.forEach(([h, t]) => { const li = make('li'); li.append(make('b', null, h + ': '), t); ol.append(li); }); d.append(ol); el.append(d);
+};
+
 window.craftWhy = (x) => {
 const n = x.open, slots = n === 1 ? 'one open slot' : n + ' open slots', keep = x.good ? 'the ' + (x.good === 1 ? 'good mod' : x.good + ' good mods') + ' on it ' + (x.good === 1 ? 'is' : 'are') + ' safe' : 'nothing on it is lost';
 const W = {
