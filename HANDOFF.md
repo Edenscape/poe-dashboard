@@ -5,10 +5,9 @@ Where the project stands, for whoever picks it up next. Keep it to one page: his
 Last updated: 28 Dec 2026, after Make one like this (the full suite last ran 27 Dec 2026).
 
 ## Released
-- Latest release: **2026.12.28.2** (28 Dec 2026, on `5cafb71`: up to and including the next 3 steps).
-- **Ready to release as 2026.12.28.3:** `local/version.json` has that version and its notes (the start page, the sample character, the quick result, tap-to-explain, the crafting
-  plan that adapts, start from a goal, the unlucky case, the craft log, Make one like this, no trade and the campaign, the phone look fixes: sections below).
-  It is out once the owner publishes a release with the tag `v2026.12.28.3` on `main`. Anything pushed after this needs the notes looked at again.
+- Latest release: **2026.12.28.3** (28 Dec 2026, on `c53e176`: up to and including the unlucky case and the craft log).
+- **Ready to release as 2026.12.28.4:** `local/version.json` has that version and its notes (Make one like this, section below).
+  It is out once the owner publishes a release with the tag `v2026.12.28.4` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` (28 Dec 2026), and the stored analysis guide (published again 28 Dec with
