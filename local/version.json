@@ -1,7 +1,7 @@
 {
  "version": "2026.12.28.5",
  "date": "28 Dec 2026",
- "notes": "Crafting: press Paste a target and paste the item you want, and the page gives the steps to take yours there, or to make it from a white base. Start from a goal shows a cheap, a good and a great version, each with its cost and odds. Plans no longer hold back anything that has no price.",
+ "notes": "Crafting: press Paste a target and paste the item you want, and the page gives the steps to take yours there, or to make it from a white base. Start from a goal has ready-made goals (Defence, Attack, Caster) and shows a cheap, a good and a great version, each with its cost and odds. Plans no longer hold back anything that has no price.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

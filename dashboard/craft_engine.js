@@ -2614,6 +2614,79 @@
       : c.up > next.up ? (o.cut ? 'It also lets a better roll of itself land, which it blocks while it is on.' : 'It also blocks better mods of the same kind, and they can land once it is gone.') : 'More good mods can land once it is gone.';
     return `<b>Why this one:</b> it is ${worth}. ${less ? `Replacing it hits ${pc(c.p)} of the time. ${next.name} would hit ${pc(next.p)}, but ${keep ? 'it is worth more left on' : 'what lands here is worth more on average'}.` : near ? `The odds are about the same as on ${next.name} (${pc(c.p)} and ${pc(next.p)})${c.v > next.v * 1.02 + 1e-9 ? (keep ? `, and ${next.name} is worth more left on` : ', and what can land here is worth a little more') : ''}.` : `Replacing it hits ${pc(c.p)} of the time, against ${pc(next.p)} for ${rest.length > 1 ? 'the next best, ' : ''}${next.name}. ${from}`}${o.all - c.p < 0.02 ? '' : ` Marking ${L.length === 2 ? 'both' : `all ${L.length}`} hits ${pc(o.all)}, for ${L.length === 2 ? 'twice' : `${L.length} times`} the price.`}`;
   }
-  const api = { markReason, CATALYSTS, CAT_OMEN, DBL_OMEN, CAT_USE, createEngine, mulberry32, OM, BOSS_OMEN, PUTRE, TIER_NAMES, REVEAL_OP, DEFAULT_MAX_CHAOS };
+  // ---------- loot filter: the rated bases as rules for the game's item filter (from craft_app.js, 28 Dec 2026, for room) ----------
+  /** E: an engine. Without one only the lists of what can be switched are there. rules(o): the text and how many bases it names. */
+  function lootFilter(E) {
+    // Weapon types the game does not drop yet are left out, and one base no filter names: a filter that names a base the game
+    // does not know can fail to load. Checked against NeverSink's PoE2 filter, 27 Dec 2026: look again when a weapon type is added.
+    const FILTER_SKIP = /^(Claws|Flails|One_Hand_Axes|Two_Hand_Axes)$/, FILTER_SKIP_BASE = new Set(["Runefather's Grasping Mail"]);
+    // What can be switched: armour pieces, the defence an armour base gives, off-hands, each weapon type, rarity, tier, and how a match looks.
+    const FILTER_SLOT = [['body', 'Body armour', /^Body_Armours/], ['helmet', 'Helmets', /^Helmets/], ['gloves', 'Gloves', /^Gloves/], ['boots', 'Boots', /^Boots/]];
+    const FILTER_DEF = [['str', 'Armour'], ['dex', 'Evasion'], ['int', 'Energy shield']];
+    const FILTER_OFF = [['Shields', 'Shields', /^Shields/], ['Bucklers', 'Bucklers', /^Bucklers$/], ['Foci', 'Foci', /^Foci$/]];
+    const weapons = () => E.filterBases().map(b => b.slug).filter(s => !FILTER_SKIP.test(s) && !FILTER_SLOT.concat(FILTER_OFF).some(x => x[2].test(s))).sort();
+    const FILTER_LOOK = [['SetFontSize 40', 'SetTextColor 233 228 218 255', 'SetBorderColor 233 228 218 255', 'SetBackgroundColor 24 22 18 255'],
+      ['SetFontSize 36', 'SetTextColor 233 228 218 255', 'SetBorderColor 233 228 218 150', 'SetBackgroundColor 24 22 18 220']];
+    /** Is this item type switched on? An armour base counts when any defence it gives is ticked. */
+    function filterWants(o, slug) {
+      const sl = FILTER_SLOT.find(x => x[2].test(slug));
+      if (sl) return o[sl[0]] && slug.replace(sl[2], '').split('_').filter(Boolean).some(a => o[a]);
+      const off = FILTER_OFF.find(x => x[2].test(slug)); if (off) return o[off[0]];
+      return !!o['w_' + slug];
+    }
+    function rules(o) {
+      const T = [[], []];
+      for (const b of E.filterBases()) { if (FILTER_SKIP.test(b.slug) || !filterWants(o, b.slug)) continue; T[0].push(...b.t1); T[1].push(...b.t2); }
+      const tidy = L => [...new Set(L)].filter(n => !FILTER_SKIP_BASE.has(n) && !/"/.test(n)).sort();
+      const t1 = o.t1 ? tidy(T[0]) : [], t2 = o.t2 ? tidy(T[1]).filter(n => !t1.includes(n)) : [];
+      const rar = [o.normal && 'Normal', o.magic && 'Magic', o.rare && 'Rare'].filter(Boolean);
+      const look = k => FILTER_LOOK[k].concat(o.sound && !k ? ['PlayAlertSound 2 200'] : [], o.beam && !k ? ['PlayEffect White'] : [], o.icon ? ['MinimapIcon ' + (k + 1) + ' White Diamond'] : []);
+      const block = (title, what, k) => ['Show # Dashboard: ' + title, 'Corrupted False', 'Mirrored False', 'Rarity ' + rar.join(' '), 'ItemLevel >= ' + o.ilvl, what].concat(look(k)).join('\n\t');
+      const names = L => 'BaseType == ' + L.map(n => '"' + n + '"').join(' ');
+      const made = new Date().toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
+      const out = ['#==== PoE2 Dashboard: crafting bases ====', '# Made ' + made + ' from the crafting advisor. Keep this block at the very top of the filter: the game stops at the', '# first rule that matches an item. Uniques, corrupted and mirrored items are left to the filter below.'];
+      const n3 = o.jewel && rar.length ? 3 : 0;
+      if (rar.length) {
+        if (t1.length) out.push(block('tier 1 crafting bases', names(t1), 0));
+        if (t2.length) out.push(block('tier 2 crafting bases', names(t2), 1));
+        if (n3) out.push(block('rings, amulets and belts', 'Class == "Rings" "Amulets" "Belts"', 1));
+      }
+      out.push('#==== PoE2 Dashboard: end ====');
+      const n1 = rar.length ? t1.length : 0, n2 = rar.length ? t2.length : 0;
+      return { text: out.join('\n') + '\n', n1, n2, n3, any: n1 + n2 + n3 > 0, rar };
+    }
+    return { SLOT: FILTER_SLOT, DEF: FILTER_DEF, OFF: FILTER_OFF, weapons, rules };
+  }
+
+  // ---------- ready-made goals: a few mods that belong together (28 Dec 2026) ----------
+  // What top players wear is known one mod at a time, not which are worn together, so the kinds are rules written here and the wanted scores (moved
+  // toward what is worn) pick the mods inside each. At most one mod of a class: two flat damage mods, or two resistances, make a thin goal.
+  const TH_DEF = /(^to maximum life$)|increased maximum life$|resistances?$|^(increased|to) .*(armour|evasion|energy shield)|deflection|block chance|physical damage reduction/, TH_ATT = /attack|melee|projectile|bow |physical damage|bolts?$/, TH_CAST = /spell|cast speed|maximum mana$/,
+    TH_ANY = /^to level of all skills$|^(increased|to) critical (hit chance|damage bonus)$|^gain of damage as extra/, TH_NOT = /minion|allies|trap|leech|while|when|if |against|per |recoup|regenerat|taken|taken from|thorns/;
+  const thClass = t => (/^adds to/.test(t) ? 'adds' : /to level of/.test(t) ? 'lvl' : /critical (hit )?chance/.test(t) ? 'cc' : /critical .*bonus/.test(t) ? 'cd' : /as extra/.test(t) ? 'extra' : /chaos resistance/.test(t) ? 'cha' : /resistances?$/.test(t) ? 'ele' : /maximum life$/.test(t) ? 'life' : /armour|evasion|energy shield/.test(t) ? 'def' : /spell damage/.test(t) ? 'sd' : t);
+  /** fl: the mods the base can roll (familyList), kind: the wanted list it goes by, want(f): 0 to 1, good: the least want worth aiming for, ilvl, room: { prefix, suffix }.
+      Any one elemental resistance goes before all of them, which is far rarer. Returns [{ id, name, fams, own }], best mods first, without the kinds that do not suit the item. */
+  function readyGoals(fl, o) {
+    const norm = f => String((f.tiers[0] || {}).txt || '').toLowerCase().replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    const odds = f => (f.any ? fl.filter(y => f.any.includes(y.fam)) : [f]).reduce((s, y) => s + y.tiers.filter(t => t.tier <= 3 && t.lvl <= o.ilvl).reduce((q, t) => q + (t.w || 0), 0), 0);
+    // the best mod sells a weapon, so its odds count for less there. Skill levels on gloves hardly ever roll: a good pair took ten times the currency
+    const weapon = /^(attack|caster|quiver)$/.test(o.kind), n = weapon ? 2 : 3;
+    const two = f => /;|\n/.test(String((f.tiers[0] || {}).txt || '')), mix = Math.max(0, ...fl.map(f => (f.any || []).length));   // two-line mods are left out: a goal should read plainly
+    const L = fl.filter(f => !f.essOnly && !f.desecOnly && !two(f) && !(o.kind === 'gloves' && /^to level of/.test(norm(f))) && !(mix && /^to all elemental resistances$/.test(norm(f))) && !(f.any && f.any.length < mix) && o.want(f) >= o.good && (!o.off || !o.off(f))).map(f => ({ f, t: norm(f), s: o.want(f) + (weapon ? 0.05 : 0.1) * Math.log(Math.max(1, odds(f))) })).map(x => Object.assign(x, { c: thClass(x.t) })).sort((a, b) => b.s - a.s);
+    const lead = o.kind === 'boots' ? /^increased movement speed$/ : /^(body|amulet)$/.test(o.kind) ? /^to spirit$/ : null;
+    const build = (core, most, rest) => {
+      const out = [], used = { prefix: 0, suffix: 0 }, take = (re, max, not) => { for (const x of L) { if (max <= 0 || out.length >= n) return; if (!re.test(x.t) || (not && not.test(x.t)) || out.some(y => y.c === x.c || y.f.fam === x.f.fam || [...y.f.groups].some(g => x.f.groups.has(g))) || used[x.f.side] >= o.room[x.f.side]) continue; out.push(x); used[x.f.side]++; max--; } };
+      take(core, most, TH_NOT); if (!out.length) return null; for (const [re, k] of rest) take(re, k, TH_NOT); return out.map(x => x.f.fam);
+    };
+    const life = [/^to maximum life$/, 1], res = [/resistances?$/, 1], more = [TH_DEF, 3], R = [];
+    if (!weapon) { const d = build(lead || life[0], 1, [life, res, more]) || build(TH_DEF, 3, []); if (d) R.push({ id: 'defence', name: 'Defence', fams: d }); }
+    const pick = (id, name, own, not) => { const re = { test: t => !not.test(t) && (own.test(t) || TH_ANY.test(t)) }, f = build(re, 2, weapon ? [] : [life, res, more]); if (f) R.push({ id, name, fams: f, own: f.some(k => own.test(norm(fl.find(y => y.fam === k)))) }); };
+    if (!/^(caster|boots|body|belt|shield)$/.test(o.kind)) pick('attack', 'Attack', TH_ATT, /spell|cast speed/);
+    if (!/^(attack|quiver|boots|body|belt|shield)$/.test(o.kind)) pick('caster', 'Caster', TH_CAST, /attack|melee|projectile|bow |physical damage/);
+    const a = R.find(x => x.id === 'attack'), c = R.find(x => x.id === 'caster'), drop = x => R.splice(R.indexOf(x), 1);
+    if (a && c) { if (!c.own) { drop(c); if (!a.own) a.name = 'Damage'; } else if (!a.own) drop(a); }   // critical hits alone suit both: one button, not two
+    return R;
+  }
+  const api = { lootFilter, readyGoals, markReason, CATALYSTS, CAT_OMEN, DBL_OMEN, CAT_USE, createEngine, mulberry32, OM, BOSS_OMEN, PUTRE, TIER_NAMES, REVEAL_OP, DEFAULT_MAX_CHAOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PoE2Craft = api;
 })(typeof self !== 'undefined' ? self : this);

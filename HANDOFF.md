@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after Cheap, Good and Great (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after the ready-made goals (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest release: **2026.12.28.4** (28 Dec 2026, tag on `37864b1`: up to and including Make one like this).
-- **Ready to release as 2026.12.28.5:** `local/version.json` has that version and its notes (Paste a target, missing prices, and Cheap, Good and Great: sections below).
+- **Ready to release as 2026.12.28.5:** `local/version.json` has that version and its notes (Paste a target, missing prices, Cheap, Good and Great, and the ready-made goals: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.5` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -56,10 +56,9 @@ Nothing is next until the owner picks: the optional items here, the faults under
 One per chat.
 
 Optional, when the owner asks for it:
-- **Better goals, the other half** (28 Dec 2026, offered to the owner, who picked the versions and the single plan first):
-  - Ready-made goals: a kind such as life and resistances, attack or caster, with mods that belong together, from what top players wear. Today the
-    first two mods are the two most wanted, so an amulet starts with Spirit and Melee Skills whatever the build.
-  - Must-have or nice-to-have for each mod, so a missing extra is not a miss. The larger change: the planner knows exact targets only.
+- **Must-have or nice-to-have for each mod of a goal** (28 Dec 2026), so a missing extra is not a miss. A large change: the planner knows exact targets only.
+- **Ready-made goals from real combinations** (28 Dec 2026): `worn_counts.json` counts one mod at a time. A read that keeps which mods sit on one item together (with the
+  fresh read under In progress) could replace the rules in `readyGoals`; the buttons would stay the same.
 - **A better name for the app** (28 Dec 2026). "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor.
   Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. Nothing is renamed yet: the owner picks first.
   A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.
@@ -76,6 +75,19 @@ what a condition near the bar is worth, Damage or defence as the player's settin
 Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
+## Ready-made goals: Defence, Attack, Caster (28 Dec 2026)
+Page only: no analysis is needed.
+- **The rules** are `readyGoals` in `dashboard/craft_engine.js`: which mods suit each kind, at most one of a class (one flat damage mod, one elemental resistance), three mods, two on weapons and quivers.
+  The wanted scores (moved toward what is worn) and the odds pick inside them. Movement Speed leads on boots, Spirit on body armours and amulets. Left out: two-line, essence-only
+  and desecrated mods, all resistances where any one can be asked for, skill levels on gloves (they made it ten times dearer).
+- **The buttons** (`themes`, `themeBar`, `themePick` in `src/craft_app.js`, over the versions in `#vers`) show with two kinds or more, or when the mods were changed. The version stays when the
+  kind changes; the kind picked last is used for the next item (`S.theme`). When only critical hits fit, Attack and Caster are one button, Damage (helmets).
+- **Room:** the loot filter's rules moved from `src/craft_app.js` to `lootFilter` in `craft_engine.js` (the text came out the same, two sets of ticks). `craft_app.js` is 256 KB as stored and `craft_engine.js` 235, of 262.
+- Tested: the mods picked on all 49 kinds of item; plans on 11 of them; buttons by mouse and keyboard, quick taps, the kind remembered, a price cleared, a reload, a tier by hand, no mods, Step by step; a phone
+  size (393, Simple); `local/tools/known/test_goals.js` (new); the verify skill's files and crafting checks (the one known resistance fail), the unit checks, the known drops and goals.
+- Not tested: the Windows window, a real phone, the live dashboard itself after publishing.
+- Not done: Attack on an amulet means Melee Skills (a bow or spear player changes it by hand). No kind for minions. Life leads on energy shield bases too.
+
 ## Cheap, Good and Great, and one plan (28 Dec 2026)
 Page only: no analysis is needed. Before it, all 8 kinds tried started on a goal said to lose money, and the Buy card counted bases for another plan than Do this.
 - **Three versions** (`VERSIONS`, `runVers`, `renderVers`, `verPick`, `#vers` in `src/craft_app.js`): the goal's mods at T4, T3 and T2 or better (a mod with fewer tiers
@@ -91,7 +103,6 @@ Page only: no analysis is needed. Before it, all 8 kinds tried started on a goal
 - Not tested: the Windows window, a real phone, a jewel, five or six mods, the box over the game, the live dashboard itself after publishing.
 - Not done: Great can cost no more than Good (a wand), when a sure essence gives the higher tier; nothing points that out. What the bases cost is not in the figure. Three
   mods take about 10 seconds for all three.
-- `craft_app.js` is 257 KB as stored, of 262 (thousand bytes): **move something out before the next addition.**
 
 ## Paste a target, and missing prices (28 Dec 2026)
 Page only: no analysis is needed.

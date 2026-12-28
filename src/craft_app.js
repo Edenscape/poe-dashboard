@@ -1090,7 +1090,7 @@ window.craftMount = function (ROOT, API) {
     $('#item-text').value = 'Rarity: Normal\n' + base + '\n--------\nItem Level: ' + (copy ? copy.lvl : SHOP_ILVL) + '\n';
     S.copy = copy ? copy.memo : null; S.targets = []; S.autoTargets = false; S.goal = 'exact'; S.use = ''; TRK = null; IS_EX = false; $('#e-cur').value = ''; $('#e-value').value = '';
     await refreshAll(false); if (!STATE) return;
-    if (copy) { S.targets = copy.targets; S.targetsSlug = slug; } else { if (ROOT.__crAutoFill) ROOT.__crAutoFill(); S.autoTargets = false; S.copy = madeMemo('good'); S.targets = verTargets('good'); } S.goal = 'exact';
+    if (copy) { S.targets = copy.targets; S.targetsSlug = slug; } else { S.copy = madeMemo('good'); const G = themes(), g = G.find(x => x.id === S.theme) || G[0]; if (g) themeSet(g, 'good'); else { if (ROOT.__crAutoFill) ROOT.__crAutoFill(); S.targets = verTargets('good'); } S.autoTargets = false; S.targetsSlug = slug; } S.goal = 'exact';
     parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); renderTriage(); persist();
     if (S.targets.length) return runPlan(false);
     $('#plan-note').textContent = 'Add the mods you want.';
@@ -1129,14 +1129,22 @@ window.craftMount = function (ROOT, API) {
       renderVers();
     }
   }
+  // Ready-made goals: Defence, Attack, Caster (readyGoals in craft_engine.js). S.theme: the kind picked last, used for the next item too.
+  const themes = () => PoE2Craft.readyGoals(ENG.familyList(STATE.slug, STATE.ilvl, STATE.base), { kind: DEM.kind(STATE.slug), want: f => DEM.want(f, DEM.kind(STATE.slug)), good: GOOD, ilvl: STATE.ilvl, off: DEM.off, room: { prefix: STATE.base.mp != null ? STATE.base.mp : 3, suffix: STATE.base.ms != null ? STATE.base.ms : 3 } });
+  const themeSet = (g, v) => { S.targets = g.fams.map(fam => ({ fam, maxTier: 1 })); S.targets = verTargets(v); };
+  const famSig = L => L.slice().sort().join();
+  function themePick(id) { const g = madeOn() && themes().find(x => x.id === id); if (!g) return; S.theme = id; S.copy.v = S.copy.v || 'good'; themeSet(g, S.copy.v); S.autoTargets = false; goalEdit(); }
+  function themeBar() { const G = themes(), now = famSig(S.targets.map(t => t.fam)); return G.length > 1 || (G.length && famSig(G[0].fams) !== now) ? `<div class="ths" role="group" aria-label="Kind of goal">${G.map(g => `<button type="button" class="btn small" data-theme-id="${g.id}" aria-pressed="${famSig(g.fams) === now}">${g.name}</button>`).join('')}</div>` : ''; }
   function renderVers() {
-    const v = $('#vers'); if (!v) return; const on = verOn(); v.hidden = !on; if (!on) { v.innerHTML = ''; return; }
-    const C = VERS && VERS.key === verKey() ? VERS.r : {}, sig = tierSig(S.targets), had = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.ver : '';
-    v.innerHTML = `<div class="vers" role="group" aria-label="How good it should be">${verList().map(([id, name, k]) => {
+    const v = $('#vers'); if (!v) return; const bar = madeOn() ? themeBar() : '', on = verOn(), at = document.activeElement && document.activeElement.dataset; v.hidden = !on && !bar; const th = at && at.themeId;
+    if (!on) { v.innerHTML = bar; if (th) refocus(v, 'theme-id', th); return; }
+    const C = VERS && VERS.key === verKey() ? VERS.r : {}, sig = tierSig(S.targets), had = at && at.ver;
+    v.innerHTML = bar + `<div class="vers" role="group" aria-label="How good it should be">${verList().map(([id, name, k]) => {
       const c = C[id], r = c && c.top, sel = tierSig(verTargets(id)) === sig, e = r && r.comb.expected, n = r ? Math.max(1, Math.round(1 / r.A0.p)) : 0;
-      return `<button type="button" class="ver" data-ver="${id}" aria-pressed="${sel}"><span class="ver-n">${name}</span><small>T${k} or better</small>${!c ? '<b class="num">\u2026</b><small>Working it out</small>' : !r || e == null ? '<b>Over budget</b><small>Tap to plan it anyway</small>' : `<b class="num">${costTxt(e, r.noPrice)}</b>${e > (divIn('#e-budget') || 10) * DIV() ? '<small class="bad-t">over your budget</small>' : '<small>a finished one</small>'}<small><span class="num">${pctf(r.A0.p)}</span> a base \u00b7 <span class="num">${n}</span> base${n > 1 ? 's' : ''}</small>`}</button>`; }).join('')}</div>`;
-    if (had) { const b = v.querySelector(`[data-ver="${had}"]`); if (b) b.focus({ preventScroll: true }); }
+      return `<button type="button" class="ver" data-ver="${id}" aria-pressed="${sel}"><span class="ver-n">${name}</span><small>T${k} or better</small>${!c ? '<b class="num">\u2026</b><small>Working it out</small>' : !r || e == null || e > 100 * (divIn('#e-budget') || 10) * DIV() ? '<b>Over budget</b><small>Tap to plan it anyway</small>' : `<b class="num">${costTxt(e, r.noPrice)}</b>${e > (divIn('#e-budget') || 10) * DIV() ? '<small class="bad-t">over your budget</small>' : '<small>a finished one</small>'}<small><span class="num">${pctf(r.A0.p)}</span> a base \u00b7 <span class="num">${n}</span> base${n > 1 ? 's' : ''}</small>`}</button>`; }).join('')}</div>`;
+    if (had) refocus(v, 'ver', had); if (th) refocus(v, 'theme-id', th);
   }
+  const refocus = (v, k, x) => { const b = v.querySelector(`[data-${k}="${x}"]`); if (b) b.focus({ preventScroll: true }); };
   function goalDraw() { parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); }
   /** A sale price is for one set of mods at one version: another gets the price last typed for it, or none. */
   function verPrice() { const b = bookOf(S.targets); $('#e-value').value = b ? divTxt(b.d) : ''; return b; }
@@ -1240,16 +1248,8 @@ window.craftMount = function (ROOT, API) {
 
   // ---------- loot filter: the bases this page rates, as rules for the game's item filter ----------
   // The rules go on top of the player's own filter (NeverSink or any other): the game stops at the first rule that matches.
-  // Weapon types the game does not drop yet are left out, and one base no filter names: a filter that names a base the game
-  // does not know can fail to load. Checked against NeverSink's PoE2 filter, 27 Dec 2026: look again when a weapon type is added.
-  const FILTER_SKIP = /^(Claws|Flails|One_Hand_Axes|Two_Hand_Axes)$/, FILTER_SKIP_BASE = new Set(["Runefather's Grasping Mail"]);
-  // What can be switched: armour pieces, the defence an armour base gives, off-hands, each weapon type, rarity, tier, and how a match looks.
-  const FILTER_SLOT = [['body', 'Body armour', /^Body_Armours/], ['helmet', 'Helmets', /^Helmets/], ['gloves', 'Gloves', /^Gloves/], ['boots', 'Boots', /^Boots/]];
-  const FILTER_DEF = [['str', 'Armour'], ['dex', 'Evasion'], ['int', 'Energy shield']];
-  const FILTER_OFF = [['Shields', 'Shields', /^Shields/], ['Bucklers', 'Bucklers', /^Bucklers$/], ['Foci', 'Foci', /^Foci$/]];
-  const filterWeapons = () => ENG.filterBases().map(b => b.slug).filter(s => !FILTER_SKIP.test(s) && !FILTER_SLOT.concat(FILTER_OFF).some(x => x[2].test(s))).sort();
-  const FILTER_LOOK = [['SetFontSize 40', 'SetTextColor 233 228 218 255', 'SetBorderColor 233 228 218 255', 'SetBackgroundColor 24 22 18 255'],
-    ['SetFontSize 36', 'SetTextColor 233 228 218 255', 'SetBorderColor 233 228 218 150', 'SetBackgroundColor 24 22 18 220']];
+  // The rules themselves are written in craft_engine.js (lootFilter).
+  const { SLOT: FILTER_SLOT, DEF: FILTER_DEF, OFF: FILTER_OFF } = PoE2Craft.lootFilter(), filterWeapons = () => PoE2Craft.lootFilter(ENG).weapons(), filterRules = o => PoE2Craft.lootFilter(ENG).rules(o);
   let FILTER_ON = false, FILTER_FILES = null;
   // evasion-only armour is off to start with: less in demand than armour this league
   const filterOpts = () => {
@@ -1258,34 +1258,6 @@ window.craftMount = function (ROOT, API) {
     const old = S.filter || {}; for (const k in old) if (k in o) o[k] = old[k];
     o.ilvl = Math.min(100, Math.max(1, Math.round(+o.ilvl) || 82)); return o;
   };
-  /** Is this item type switched on? An armour base counts when any defence it gives is ticked. */
-  function filterWants(o, slug) {
-    const sl = FILTER_SLOT.find(x => x[2].test(slug));
-    if (sl) return o[sl[0]] && slug.replace(sl[2], '').split('_').filter(Boolean).some(a => o[a]);
-    const off = FILTER_OFF.find(x => x[2].test(slug)); if (off) return o[off[0]];
-    return !!o['w_' + slug];
-  }
-  function filterRules(o) {
-    const T = [[], []];
-    for (const b of ENG.filterBases()) { if (FILTER_SKIP.test(b.slug) || !filterWants(o, b.slug)) continue; T[0].push(...b.t1); T[1].push(...b.t2); }
-    const tidy = L => [...new Set(L)].filter(n => !FILTER_SKIP_BASE.has(n) && !/"/.test(n)).sort();
-    const t1 = o.t1 ? tidy(T[0]) : [], t2 = o.t2 ? tidy(T[1]).filter(n => !t1.includes(n)) : [];
-    const rar = [o.normal && 'Normal', o.magic && 'Magic', o.rare && 'Rare'].filter(Boolean);
-    const look = k => FILTER_LOOK[k].concat(o.sound && !k ? ['PlayAlertSound 2 200'] : [], o.beam && !k ? ['PlayEffect White'] : [], o.icon ? ['MinimapIcon ' + (k + 1) + ' White Diamond'] : []);
-    const block = (title, what, k) => ['Show # Dashboard: ' + title, 'Corrupted False', 'Mirrored False', 'Rarity ' + rar.join(' '), 'ItemLevel >= ' + o.ilvl, what].concat(look(k)).join('\n\t');
-    const names = L => 'BaseType == ' + L.map(n => '"' + n + '"').join(' ');
-    const made = new Date().toLocaleDateString('en-NZ', { day: 'numeric', month: 'short', year: 'numeric' });
-    const out = ['#==== PoE2 Dashboard: crafting bases ====', '# Made ' + made + ' from the crafting advisor. Keep this block at the very top of the filter: the game stops at the', '# first rule that matches an item. Uniques, corrupted and mirrored items are left to the filter below.'];
-    const n3 = o.jewel && rar.length ? 3 : 0;
-    if (rar.length) {
-      if (t1.length) out.push(block('tier 1 crafting bases', names(t1), 0));
-      if (t2.length) out.push(block('tier 2 crafting bases', names(t2), 1));
-      if (n3) out.push(block('rings, amulets and belts', 'Class == "Rings" "Amulets" "Belts"', 1));
-    }
-    out.push('#==== PoE2 Dashboard: end ====');
-    const n1 = rar.length ? t1.length : 0, n2 = rar.length ? t2.length : 0;
-    return { text: out.join('\n') + '\n', n1, n2, n3, any: n1 + n2 + n3 > 0, rar };
-  }
   function renderFilter() {
     const o = filterOpts(), box = (k, t) => `<label><input type="checkbox" data-flt="${esc(k)}"${o[k] ? ' checked' : ''}>${esc(t)}</label>`, grp = (t, h) => `<fieldset class="flt-g"><legend>${t}</legend>${h}</fieldset>`;
     $('#filter-opts').innerHTML = grp('Armour pieces', FILTER_SLOT.map(x => box(x[0], x[1])).join(''))
@@ -2542,7 +2514,7 @@ window.craftMount = function (ROOT, API) {
     $('#triage').addEventListener('click', askClick);
     $('#triage').addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (!b || (S.use || '') === b.dataset.use) return; S.use = b.dataset.use; AUTO_FILL = true; persist(); refreshAll(false); });
     $('#verdict').insertAdjacentHTML('afterend', '<div id="buy" hidden></div>'); $('#verdict').insertAdjacentHTML('beforebegin', '<div id="vers" hidden></div>');
-    $('#vers').addEventListener('click', e => { const b = e.target.closest('[data-ver]'); if (b && b.getAttribute('aria-pressed') !== 'true') verPick(b.dataset.ver); });
+    $('#vers').addEventListener('click', e => { const h = e.target.closest('[data-theme-id]'); if (h) return h.getAttribute('aria-pressed') === 'true' ? null : themePick(h.dataset.themeId); const b = e.target.closest('[data-ver]'); if (b && b.getAttribute('aria-pressed') !== 'true') verPick(b.dataset.ver); });
     $('#p-book').insertAdjacentHTML('afterend', '<details class="tool" id="p-crafts"><summary><b>Your crafts</b><span id="crafts-n"></span></summary><div id="crafts-view"></div></details>');
     $('#crafts-view').addEventListener('click', craftClick);
     $('#item-view').addEventListener('change', e => { if (e.target.id === 'goal-type') { S.goalType = e.target.value; $('#goal-base').innerHTML = goalOpts(e.target.value); } });
@@ -2683,6 +2655,7 @@ window.craftMount = function (ROOT, API) {
     }
     ROOT.__crAutoFill = autoFillTargets;
     DEM = { kind: demandKind, rank: demandRank, want: demandWant, worn: WORN };
+    DEM.off = f => offBase(f);
     ENG.setUse((m, slug) => wantTxt(m.txt, demandKind(slug)));   // what a missed reveal is still good for
     /** Mod ids worth having on this item, for the reroll advice: the targets, and the
         mods wanted on this kind of item (DEMAND, 0.4 and up) in the best three tiers its item level can roll. */
