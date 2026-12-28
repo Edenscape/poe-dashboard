@@ -6,7 +6,7 @@ Last updated: 29 Dec 2026, after the night's work on guidance, which includes Cr
 
 ## Released
 - Latest release: **2026.12.28.6** (tag on `83f30c2`: up to and including top players against Path of Building).
-- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions, crafting without a budget, guidance, and the odds of each good mod (sections below).
+- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions, crafting without a budget, guidance, the odds of each good mod, and Strats against 1.0.1 (sections below).
   It is out once the owner publishes a release with the tag `v2026.12.29.1` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -88,6 +88,20 @@ what a condition near the bar is worth, Damage or defence as the player's settin
 Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
+## Strats checked against 1.0.1 (29 Dec 2026)
+Every tab read against 1.0 and 1.0.1 guides, the patch notes and the game's own Atlas tree (RePoE, 1.0.1.2.2).
+- **New:** setups `cleansed` and `grand`, and a Trial of Chaos tab (`strat_trial`, `TRIAL_MODS`). `earn.py` reads `cleansed` and `trial` from the
+  guide pages; both rest on one player so far, so they show as "about". The three tablets' modifiers on Cleansed maps are our pick, and the page says so.
+- **Removed:** the Strongboxes setup (no 1.0 report; guides call it a bonus, not a farm).
+- **Corrected:** Abyss is two Abyss Tablets and one Delirium Tablet (omens come from the Depths); Breach has one Hiveblood tablet; castles reset only
+  from burning battles at Tier 15; two thirds of the enemy's Army Power starts a battle (guides that say half are older); Chaotic omens are out of
+  Ritual; Armaments of Evil is a choice; On the Wind has a third option; the Research Room's extra room is off since Hotfix 5: put it back when it returns.
+- Kept with a warning: the Delirium fog bank (no 1.0 report) and the Snake board (two built in 1.0 on a planner site, no income known).
+- Two options of Armaments of Evil have no text in the game export: their wording follows the patch notes.
+- `EARN_NEW`: prices read up to 29 Dec lack the new farms, so the typed-in figure stands in for them.
+- Tested: unit checks; the page checks (`files,pages`); all 11 setups and six other tabs on a PC and a phone. Not tested: the next nightly read of the
+  two new farms on the real pages, the Windows window, anything in the game.
+
 ## Guidance: where the build stands, how sure, how to do it (29 Dec 2026)
 The owner asked for a night of improvements with guidance first, for beginners and pros alike. Page only, but for one line cut (below): it works on analyses that exist.
 - **`src/guide.js` and `src/motion.js`** make `dashboard/guide.js`, a file of its own: `live_fold.py` puts it at the end of `strats.js`, as `more.js` has no room on the live dashboard. What other files call in it is on `window`
@@ -110,7 +124,7 @@ The owner asked for a night of improvements with guidance first, for beginners a
 - **Check an item** (`aqItem`, `aqStep` in `live.js`; was Found a drop?): on the Upgrades tab in Simple, on the Overview in Details. `aqStep` holds it against the plan's step for that slot. The biggest physical hit comes from `c_defence` (`physNow`), as everywhere else. The PoE2 trade site has no copy button of its own (add-ons only), so the page says to copy the item in the seller's shop; that was not tried in the game.
 - **One visit to the Hooded One** (`treeOrder`, called from `tm_plan_msg` in `tree.js`): refunds by name, then picks per weapon set. Not shown when a change moves passives between sets or opens a locked one.
 - **No trading** (`howTo`): gear steps say how to find or craft the piece. `guideCard` also takes the analysis's notes on its own searches and caps off the card.
-- **Map setups with nobody to judge** says where a new player starts; the two dearer farms on other tabs (`farm`, `grand`) are named in Details with their reported figures, not judged for the build.
+- **Map setups with nobody to judge** says where a new player starts; the two dearer farms on other tabs (`farm`; `grand` is a setup now) are named in Details with their reported figures, not judged for the build.
 - Looked at on 29 Dec at 360, 393, 768, 1024, 1366, 1536 and 1920 wide: nothing runs off the side.
 - **Order and progress** (`guideOrder`, `guideProg`): the column with the next step is first in plan order (from 961px), and a bar counts the plan's ticked steps.
 - **A bone is counted** as a hit or a miss when its hidden mod is revealed (`moveDone`), so the verify skill's counting check passes again (79 pass, 0 fail, 29 Dec).

@@ -27,6 +27,8 @@
   "essence": { "note": "", "hand": [
    { "t": "About 26 div over the 30 to 40 maps from tier 1 to 15", "k": "k", "per": "map", "lo": 0.65, "hi": 0.8667 }
   ] },
+  "cleansed": { "note": "One player so far, with fast maps: 20 an hour.", "hand": [] },
+  "trial": { "note": "One player, ten runs of 30 rounds at about half an hour each, on a build that survives all 30.", "hand": [] },
   "genesis": { "note": "This is the whole Breach farm, tree included. Nobody reports the tree alone by the hour: one run took about 17 div from births over 50 maps.", "hand": [] },
   "grand": { "note": "It costs a Divine Orb or more a map, and it is the hardest content in the game.", "hand": [] },
   "farm": { "note": "One report, and it starts once the temple is built, which takes many runs.", "hand": [

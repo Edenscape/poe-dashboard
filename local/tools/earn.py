@@ -28,9 +28,9 @@ SANE = (-50, 300)               # Divine Orbs an hour outside this is a misread,
 # which farm of ours a section or strategy of theirs is. First match wins; () is known and not used; no match is printed as new
 V_MAP = [(r'^Abyss', ('abyss',)), (r'^Breach \+ Genesis', ('breach', 'genesis')), (r'^Ritual$', ('ritual',)), (r'Citadel|Boss Rush', ('boss',)),
          (r'^Grand Expedition', ('grand',)), (r'^Expedition Currency', ('exped',)), (r'^Essence', ('essence',)),
-         (r'Cleansed|Tablet Farming|Castles|Trial of|Ritual Bosses|Temple|Arbiter|Kulemak|Crafting|Strongbox|Exchange|Waystone|Rogue|Simulacrum|Breach Bosses', ())]
+         (r'^Cleansed', ('cleansed',)), (r'^Trial of Chaos', ('trial',)), (r'Tablet Farming|Castles|Trial of|Ritual Bosses|Temple|Arbiter|Kulemak|Crafting|Strongbox|Exchange|Waystone|Rogue|Simulacrum|Breach Bosses', ())]
 F_MAP = [(r'Grand Expedition', ('grand',)), (r'^Ritual', ('ritual',)), (r'Abyss', ('abyss',)), (r'^Breach', ('breach', 'genesis')), (r'^Essence', ('essence',)),
-         (r'Aberration|Kulemak|Bodach|Raven|Arbiter', ())]
+         (r'^Trial of Chaos', ('trial',)), (r'Aberration|Kulemak|Bodach|Raven|Arbiter', ())]
 
 
 def text(s): return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', s))).strip()
