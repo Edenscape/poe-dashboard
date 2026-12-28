@@ -52,13 +52,21 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 
 ## Next, in this order
 The review of the logic (28 Dec 2026) is done, and so is what its last item left open (Damage or defence, section below).
-One per chat, in this order. After these, nothing is next until the owner picks: the optional items here, the faults under
+One per chat, in this order. After item 1 below, nothing is next until the owner picks: the optional items here, the faults under
 In progress, or a "Not done" of a section below.
 
 From the owner's interview (28 Dec 2026): five items, all done (Crafting shows only the next step, No going back on advice already followed, Top players against Path of Building,
 Unsure suggestions, Crafting has no budget: sections below). The aim behind all five: advice he does not have to doubt. A suggestion is backed by
 top players and a measured Path of Building number, shows its reason and what it costs, and stays the same from one run to the next.
-Nothing is next until the owner picks.
+1. **Ready for a new league** (picked by the owner, 29 Dec 2026, from a read of the code; nothing was run). Have it done before the next league starts.
+   - One command that runs the refresh scripts in order after a patch or a new league (`game_data.py`, `implicits.py`, `weights.py`, `trade_ids.py`,
+     `tree.py`, `gems.py`, `explain.py`, the art and the rest of `local/tools/`; work out the full list and order first), says what failed, and lists
+     what is left to do by hand: the reads of top players' trees and gear, the League tab and the other Strats text, new essences and vials in
+     `game_data.py`, new currency in the crafting engine.
+   - The league's name in one place. Today `prices.py` finds it by itself, but `read_top_builds.js` and `read_worn.js` have it typed in.
+   - Advice that rests on last league's top players is marked unsure. `top_builds.json` says which league it is from, but no mention of
+     the league was found in `autoplan.py`, `agree.py` or `ahead.py`, so old trees would count as current.
+   - Look at as well: `bootstrap_pob2_git.sh` names the tree folder `0_5`; check that a new tree folder does not break it.
 
 Optional, when the owner asks for it:
 - **Ready-made goals from real combinations** (28 Dec 2026): `worn_counts.json` counts one mod at a time. A read that keeps which mods sit on one item together (with the
