@@ -101,6 +101,9 @@ The owner asked for a night of improvements with guidance first, for beginners a
 - **Home and Overview agree** (`nowKeep`, `nowOf`): the Overview keeps its figures in the browser with a mark of what they came from; the card shows them while the mark holds, else the analysis's.
 - **Check an item** (`aqItem`, `aqStep` in `live.js`; was Found a drop?): on the Upgrades tab in Simple, on the Overview in Details. `aqStep` holds it against the plan's step for that slot. The biggest physical hit comes from `c_defence` (`physNow`), as everywhere else. The PoE2 trade site has no copy button of its own (add-ons only), so the page says to copy the item in the seller's shop; that was not tried in the game.
 - **One visit to the Hooded One** (`treeOrder`, called from `tm_plan_msg` in `tree.js`): refunds by name, then picks per weapon set. Not shown when a change moves passives between sets or opens a locked one.
+- **No trading** (`howTo`): gear steps say how to find or craft the piece. `guideCard` also takes the analysis's notes on its own searches and caps off the card.
+- **Map setups with nobody to judge** says where a new player starts; the two dearer farms on other tabs (`farm`, `grand`) are named in Details with their reported figures, not judged for the build.
+- Looked at on 29 Dec at 360, 393, 768, 1024, 1366, 1536 and 1920 wide: nothing runs off the side.
 - **Order and progress** (`guideOrder`, `guideProg`): the column with the next step is first in plan order (from 961px), and a bar counts the plan's ticked steps.
 - **A bone is counted** as a hit or a miss when its hidden mod is revealed (`moveDone`), so the verify skill's counting check passes again (79 pass, 0 fail, 29 Dec).
 - **Motion:** only after a press, never on load, off with the system's reduced motion. A list is often drawn twice for one press, so a moving step hands its movement to its new copy (`mvAct`).

@@ -81,6 +81,11 @@ function howTo(d) {
     out.push(d.cost === 'Spirit' ? 'Put it in and switch it on. Your Spirit figure should not go red.' : 'Put it in' + (swap ? ' the same place' : ' a free skill slot') + '. If it stays red, you are short of an attribute.');
     return out;
   }
+  if (noTrade() && /^(Gear|Cheap)$/.test(d.cost) && /^(ring|amulet|belt|boots|gloves|helmet|body|weapon|shield|quiver|focus)/.test(slot)) {   // finds and crafts it: no search to open
+    const want = up.replace(/^Cheaper: /, '').replace(/^.*? with /, ''), it = slot.replace(/ \d$/, '');
+    out.push('Pick up every ' + (it === 'weapon' ? 'weapon of your type' : it) + ' that drops in your maps, and look for ' + want + ' first.', 'Got one with room on it? Open Crafting and paste it, choose I\u2019ll use it, and set that line as a mod you want. It gives you one move at a time.', 'Nothing yet? In Crafting, start from a goal for the same kind of item: it says which white base to keep and what to use on it.');
+    out.push('Before you swap, paste the new one under Check an item. Fire, cold and lightning resistance have to stay at 75% with it on.', code); return out;
+  }
   if (safeTradeUrl(d.link1_url)) {
     const lose = /You lose: ([^.]+?)\.(?:\s|$)/.exec(d.tradeoff || '');
     out.push('Open the trade search on this step. It lists what helps your build most' + (noTrade() ? '' : ', inside your budget') + '.');
@@ -108,6 +113,8 @@ window.guideCard = (d, card, gains, more) => {
   if (no) { const x = make('p', 'upc-l sure-l not-l'); x.append(make('b', null, 'Not in your plan: '), no); const at = card.querySelector('.upc-l'); if (at) at.before(x); }
   const l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = whyLine(d); if (l && w) { l.textContent = w; if (d.why && firstSentence(d.why) === String(d.why).trim()) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); more.append(p); } }
   const H = howTo(d); guideFold(d, s, H, more, more.children[1] || null);
+  // the analysis's notes on its own searches and rows mean nothing on a card, and less to someone who does not trade
+  more.querySelectorAll('p').forEach((p) => p.childNodes.forEach((t) => { if (t.nodeType === 3) { const v = t.textContent.replace(/ ?The weighted search for this slot is on row \d+\./, '').replace(noTrade() ? /( ?The first search weighs [^.]*\.| ?Budget share [^.]*\.)/g : /$^/, ''); if (v !== t.textContent) t.textContent = v; } }));
   const sm = more.querySelector('summary'); if (sm && H.length) sm.replaceChildren(sy('why'), 'How and why');
 };
 

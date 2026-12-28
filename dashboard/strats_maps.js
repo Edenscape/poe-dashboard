@@ -568,12 +568,17 @@ dash.draw('strat_maps', {
     function fit() {
       const B = window.guideBuild && window.guideBuild(), box = S('fit'), su = S('suit'), s = SETUPS.find((x) => x.id === ST.goal), key = JSON.stringify([B, ST.goal, px && px.fetchedAt]); if (key === fit.was) return; fit.was = key; box.replaceChildren(); su.textContent = '';
       host.querySelectorAll('.st-goals button').forEach((b) => { const old = b.querySelector('.st-ok'); if (old) old.remove(); if (!B) return; const L = lacks(b.dataset.g, B); if (L.length) (b.querySelector('.st-gt') || b).append(mk('small', 'st-ok', L.some((x) => x.want - x.have > 12) ? 'Hard for you now' : 'A stretch')); });
-      if (!B) return;
+      if (!B) {   // nobody to judge: where a new player starts, and what would make this page answer for their character
+        const p = mk('p', ''), b = mk('button', 'nj-btn nj-ghost', 'Show the climb'); b.type = 'button'; b.addEventListener('click', () => setGoal('climb'));
+        p.append(mk('b', '', 'New to maps? Start with Climb Waystone tiers. '), 'It gets you to tier 15 and asks little of a build. Expedition and Everyday maps come next. Once your character is analysed, this names the best paid farm it is ready for.'); box.append(p); if (ST.goal !== 'climb') box.append(b); return;
+      }
       const ok = SETUPS.filter((g) => g.id !== 'climb' && !lacks(g.id, B).length), paid = ok.filter((g) => earnOf(g.id, px)).sort((a, b) => earnOf(b.id, px).mid - earnOf(a.id, px).mid), top = paid[0] || ok[0], L = lacks(s.id, B);
       if (top) {
         const e = earnOf(top.id, px), p = mk('p', ''), next = SETUPS.filter((g) => earnOf(g.id, px) && lacks(g.id, B).length && (!e || earnOf(g.id, px).mid > e.mid)).sort((a, b) => earnOf(b.id, px).mid - earnOf(a.id, px).mid)[0];
-        p.append(mk('b', '', B.name + ' is ready for ' + top.name + '. '), e ? 'It is the best paid farm this build can already do: players report about ' + e.mid + ' div an hour.' : 'It asks little of a build.');
+        p.append(mk('b', '', B.name + ' is ready for ' + top.name + '. '), e ? 'Of these setups it is the best paid one this build can already do: players report about ' + e.mid + ' div an hour.' : 'It asks little of a build.');
         if (next) p.append(' ' + next.name + ' pays more, but ' + lackTxt(lacks(next.id, B)) + '.');
+        const more = [['farm', 'an Infuser temple (Temple tab), once the rooms are built'], ['grand', 'a juiced Grand Expedition (Expedition tab), the hardest content there is']].filter(([k]) => earnOf(k, px) && (!e || earnOf(k, px).mid > e.mid + 3)).map(([k, t]) => t + ', about ' + earnOf(k, px).mid + ' div');
+        if (more.length) p.append(mk('span', 'sv-x', ' Bigger, and slower to get going: ' + more.join('; ') + '.'));
         box.append(p); if (top.id !== ST.goal) { const b = mk('button', 'nj-btn nj-ghost', 'Show ' + top.name); b.type = 'button'; b.addEventListener('click', () => setGoal(top.id)); box.append(b); }
         box.append(mk('small', 'sv-x', 'From the mapping score. What each farm asks for is our judgement, not a published number.'));
       }
