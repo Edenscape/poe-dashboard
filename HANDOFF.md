@@ -1068,8 +1068,9 @@ the known items and drops (fixed and current prices), and the four stress steps.
     Settings, other accent colours.
   - **Chosen: the refined version** (29 Dec 2026). Glass only on the left column, over the art; content on a plain dark page with hairlines; one filled button, minor
     actions as links; item art instead of icon tiles; calmer colours. The other boards show the earlier, full glass version.
-  - **Font chosen: Source Serif 4** (SIL Open Font License) for everything, no sans: regular for headings and figures, 600 for names, key figures and what is selected. Item names lose
-    their small capitals and keep the game's colours.
+  - **Font chosen: Helvetica** (29 Dec 2026, in place of a serif tried before it), bold for headings, figures and names, regular for the rest. Windows has no Helvetica and would show Arial, so build in
+    TeX Gyre Heros, a free Helvetica copy (GUST Font License: keep its licence file beside the font, as for Archivo): two weights cut down to Latin come to about 41 KB.
+    Its digits are all one width. Item names lose their small capitals and keep the game's colours.
   - Refined boards so far: Overview in Simple and Crafting in Details (PC, dark). Ask sits in the left rail instead of floating. Not redrawn: Overview in Details, Upgrades,
     Gear & skills, Passive tree, Try changes, Strats, Settings, phone.
   - Open for the owner: a light mode that follows Windows (Ivory is the only look today), and a yes to build it. It moves the "own rules" and "own weights" rows under the steps.
