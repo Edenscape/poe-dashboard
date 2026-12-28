@@ -310,7 +310,7 @@ dash.draw('progress', (box) => {
     if (vals.length > 1) row.append(sparkline(vals));
     box.append(row);
   });
-  if (typeof trackBox === 'function') trackBox(box);
+  if (window.trackBox) window.trackBox(box);   // record.js, in guide.js
 });
 
 // a plain-text summary to paste in Discord or a forum post

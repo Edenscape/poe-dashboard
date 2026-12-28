@@ -1907,7 +1907,11 @@ for o in rows:
     if 'later' in (META[o['key']].get('flags') or []): o['do_now'] = False; o['tradeoff'] = 'Not part of the plan yet: the gem it is cut from drops in later areas. ' + (o.get('tradeoff') or '')
     if 'must drop' in (META[o['key']].get('flags') or []): o['do_now'] = False; o['tradeoff'] = 'Not part of the plan, as you cannot count on finding it. ' + (o.get('tradeoff') or '')
 if SOLO: rows, cov, CHECKED, TOP_, head, summ, find = (unpriced(v) for v in (rows, cov, CHECKED, TOP_, head, summ, find))
-PLAN = {'skill_group': G, 'by': 'app', 'trade': 'none' if SOLO else 'yes', 'young': YOUNG, 'budget': 99 if SOLO else BUD, 'safety': SAFE, 'focus': FOCUS, 'followed': FOL, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'top_shares': {'n': TOPS_['n'], 'by': {nname(int(i)): p for i, p in (TOPS_['notables'] or {}).items()}} if TOPS_['notables'] else None, 'notes': {},
+def mark(f):   # which copy of a data file this is, for moved.py
+    try: import zlib; return '%08x' % zlib.crc32(open(f, 'rb').read())
+    except OSError: return ''
+DATA = {'prices': str(CUR.get('fetchedAt') or '')[:10], 'top': str((TOP_ or {}).get('at') or '')[:10], 'odds': mark(os.path.join(os.path.dirname(HERE), 'references', 'mod_odds.json'))}   # what the choosing rests on beside the build
+PLAN = {'skill_group': G, 'by': 'app', 'data': DATA, 'trade': 'none' if SOLO else 'yes', 'young': YOUNG, 'budget': 99 if SOLO else BUD, 'safety': SAFE, 'focus': FOCUS, 'followed': FOL, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'top_shares': {'n': TOPS_['n'], 'by': {nname(int(i)): p for i, p in (TOPS_['notables'] or {}).items()}} if TOPS_['notables'] else None, 'notes': {},
         'text': {'headline': head, 'summary': summ, 'findings': find}, 'basis_extra': 'Chosen by the app\'s own rules, without Claude: %d changes were measured and the ones that gained are listed.' % len(RES)}
 if isinstance(dr.get('in_code'), int): PLAN['points'] = {'in_code': dr['in_code'], 'dropped': [n.get('name') for n in dr.get('dropped') or []]}
 pf = A.plan_to or os.path.join(D, 'plan.json'); json.dump(PLAN, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
@@ -1943,8 +1947,11 @@ if run('rotation', ([ppy, '-X', 'utf8'] if os.path.exists(ppy) else py) + [s('ro
 if H.get('prev_code_file'): c += ['--prev-code-file', H['prev_code_file']]
 run('putting the result together', c)
 run('weapon sets', py + [s('postfix.py'), '--doc', doc, '--build', XML, '--tree', TREE, '--current', cur], must=False)
+owf = os.path.join(D, 'own.json')   # what the rares taken since the last analysis really give (owned.py), for the track record: it never stops the analysis
+if os.path.exists(owf): os.remove(owf)
+if H.get('prev_code_file') and (R.get('previous') or {}).get('was'): run('your new rares', py + [s('owned.py'), '--current', cur, '--code-file', H['code_file'], '--prev-code-file', H['prev_code_file'], '--build', XML, '--tree', TREE, '--poe2', P2, '--group', str(G), '--out', owf], must=False)
 sec = H.get('seconds') or {}
-run('finishing', py + [s('finish.py'), '--doc', doc, '--current', cur, '--mods', M, '--build', XML, '--tree', TREE, '--measured', os.path.join(D, 'measured.json'), '--plan', pf, '--mode', 'full', '--sections', 'all'] + (['--audit-keep', ','.join(KEEP)] if KEEP else [])
+run('finishing', py + [s('finish.py'), '--doc', doc, '--current', cur, '--mods', M, '--build', XML, '--tree', TREE, '--measured', os.path.join(D, 'measured.json'), '--plan', pf, '--mode', 'full', '--sections', 'all', '--owned', owf] + (['--audit-keep', ','.join(KEEP)] if KEEP else [])
     + ['--stages', json.dumps({'Reading the build': sec.get('Checking the build', 0), 'poe2brain modules': sec.get('Measuring', 0), 'Choosing': round(FT), 'Measuring the plan': round(tm), 'Writing': round(time.time() - t)})] + (['--started', R['requested_at']] if R.get('requested_at') else []))
 AN = load(doc)['analysis']
 def clean(o):   # merge markers mean something only to a database write

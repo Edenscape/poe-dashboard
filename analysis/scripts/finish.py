@@ -24,6 +24,7 @@ ap = argparse.ArgumentParser()
 for k in ('--doc', '--mods', '--build', '--tree', '--measured', '--plan'): ap.add_argument(k, required=True)
 ap.add_argument('--current'); ap.add_argument('--mode', default='full'); ap.add_argument('--sections', default='all')
 ap.add_argument('--slots', default=''); ap.add_argument('--audit-keep', default=os.environ.get('POE2BRAIN_AUDIT_KEEP', ''))
+ap.add_argument('--owned', help='own.json of owned.py: what the rares taken since the last analysis give')
 ap.add_argument('--stages', default='{}'); ap.add_argument('--started')
 a = ap.parse_args()
 ALL = ['gear', 'skills', 'passives', 'bosses', 'risks']
@@ -146,8 +147,13 @@ AN['last_run'] = {'__delete__': True}  # it is runs[0]
 AN['runs'] = ([run] + [r for r in (old.get('runs') or []) if isinstance(r, dict)])[:5]  # the page reads five
 try:   # what the last analysis promised for the upgrades taken since, against what this one measured
     import track
-    AN['track'] = track.add(old, AN, plan, T)
+    AN['track'] = track.add(old, AN, plan, T, jl(a.owned) if a.owned else None)
 except Exception as e: done.append('track record skipped (%s)' % e)
+try:   # what this analysis rests on beside the build, and why the plan is not the one of last time
+    import moved
+    det['made'] = moved.made(AN, plan); mv_ = moved.build(old, AN, plan, T)
+    if mv_: det['moved'] = mv_
+except Exception as e: done.append('why the plan changed skipped (%s)' % e)
 AN['refresh'] = {'__delete__': True}  # the request is done; the merge removes it
 ps = json.dumps(plan)
 if len(ps) < 80000: AN['plan'] = plan

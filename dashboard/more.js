@@ -497,29 +497,6 @@ el.append(make('p', 'pg-sub', 'Gear swapped since then:'), ul);
 } else el.append(make('p', 'nj-setnote', 'Gear is compared for analyses from 21 Dec 2026 on.'));
 });
 
-function trackBox(box) {
-const a = asObj((charDoc() || {}).analysis) || {};
-if (a.basic || !a.done_at) return;
-const T = (Array.isArray(a.track) ? a.track : []).filter((t) => t && Array.isArray(t.took) && t.took.length), fair = T.filter((t) => t.fair);
-const el = make('div', 'nj-track'); el.append(make('div', 'nj-sh', 'Was the advice right?'));
-if (!T.length) { el.append(make('p', 'pg-note', 'No record yet. Take some upgrades, update your code and analyse again: this then shows what they were meant to give against what they gave.')); box.append(el); return; }
-const pc = (v) => (v == null ? '\u2014' : signPct(v));
-if (fair.length) {
-const n = fair.reduce((s, t) => s + t.took.length, 0), miss = (i) => { const v = fair.filter((t) => t.said[i] != null && t.got[i] != null).map((t) => Math.abs((1 + t.got[i] / 100) / (1 + t.said[i] / 100) - 1) * 100).sort((x, y) => x - y); return v.length ? v[Math.floor(v.length / 2)] : null; };
-const d = miss(0), e = miss(1);
-el.append(make('p', null, n + (n === 1 ? ' upgrade' : ' upgrades') + ' checked. ' + [d != null ? 'DPS landed within ' + fmtDec(d) + '%' : '', e != null ? 'EHP within ' + fmtDec(e) + '%' : ''].filter(Boolean).join(', ') + ' of what was promised' + (fair.length > 2 ? ', typically.' : '. That is too few to judge by yet.')));
-} else el.append(make('p', 'pg-note', 'Nothing can be judged yet: only uniques, gems and passives taken with nothing else changed can be compared fairly.'));
-const ul = make('ul', 'nj-chlist');
-T.slice(-5).reverse().forEach((t) => {
-const li = make('li');
-li.append(make('b', null, t.took.map((x) => x.n + (x.own ? ' (your own version)' : '')).join('; ')), ': promised ' + pc(t.said[0]) + ' DPS and ' + pc(t.said[1]) + ' EHP, got ' + pc(t.got[0]) + ' and ' + pc(t.got[1]) + '.');
-if (!t.fair) li.append(make('span', 'pg-note', ' Not counted: ' + (t.why || 'other things changed') + '.'));
-ul.append(li);
-});
-el.append(ul); box.append(el);
-}
-try { dash.draw('progress'); } catch (e) { /* not on this page */ } // main.js drew it before this was here
-
 let cmpA = null, cmpB = null;
 const cmpProfiles = {};
 function cmpProfile(code) {

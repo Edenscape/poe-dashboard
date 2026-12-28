@@ -10,9 +10,20 @@ ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan'
 # and the owner's main character vanished from the live dashboard). What main.js needs from a more.js part goes on window (setupShare in setup.js).
 # The page test does not catch this: a browser loading the files as plain scripts shares their variables.
 BUNDLES = [('main.js', ORDER), ('more.js', ['setup', 'more', 'terms', 'refresh', 'treemap']),
-           ('guide.js', ['guide', 'overview', 'motion', 'frost'])]   # after more.js: folded into strats.js on the live dashboard, where more.js has no room for it
+           ('guide.js', ['guide', 'record', 'overview', 'motion', 'frost'])]   # after more.js: folded into strats.js on the live dashboard, where more.js has no room for it
+# The marks of the rules that made a piece of advice (29 Dec 2026): a chat changes them without thinking of it, so the build writes them. rulesv.py for the
+# analysis, RULES in craft_engine.js for the crafting odds. The date is the day the mark last changed
+def rule_marks():
+  import datetime, re, sys
+  sys.path.insert(0, os.path.join(here, 'analysis', 'scripts')); sys.dont_write_bytecode = True; import rulesv
+  day = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'); f = os.path.join(here, 'analysis', 'scripts', 'rulesv.py'); g = os.path.join(here, 'dashboard', 'craft_engine.js')
+  t = open(f, encoding='utf-8').read(); n = rulesv.now()
+  if rulesv.RULES['id'] != n: open(f, 'w', encoding='utf-8', newline='\n').write(re.sub(r"(?m)^RULES = .*$", "RULES = {'id': '%s', 'v': '%s'}" % (n, day), t)); print('analysis rules', n)
+  t = open(g, encoding='utf-8').read(); line = re.search(r"(?m)^  const RULES = '(\w*)';.*$", t); n = rulesv.of([t.replace(line.group(0), '')])
+  if line.group(1) != n: open(g, 'w', encoding='utf-8', newline='\n').write(t.replace(line.group(0), line.group(0).replace("'" + line.group(1) + "'", "'" + n + "'"))); print('crafting rules', n)
 LIMIT, WARN = 262144, 245000   # a stored file's limit, and where to say that room is running out
 here = os.path.dirname(os.path.abspath(__file__))
+rule_marks()
 def type_scale(css):
   """Every text size from 10 to 18px becomes a step of one scale, `var(--fs-13, 13px)`, and every bigger one a heading, `var(--fs-h2, 24px)`.
   pics.css gives them their values in one place: three text sizes and three headings, plus one for the headline number. Corners likewise come

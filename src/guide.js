@@ -124,7 +124,7 @@ window.guideCard = (d, card, gains, more) => {
   const rg = rangeLine(d); if (rg) { const at = card.querySelector('.gts'); if (at) at.after(rg); }
   if (no) { const x = make('p', 'upc-l sure-l not-l'); x.append(make('b', null, 'Not in your plan: '), no); const at = card.querySelector('.upc-l'); if (at) at.before(x); }
   const l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = whyLine(d); if (l && w) { l.textContent = w; if (d.why && firstSentence(d.why) === String(d.why).trim()) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); more.append(p); } }
-  const H = howTo(d); guideFold(d, s, H, more, more.children[1] || null); { const t = runLine(d); if (t) more.append(make('p', 'pg-note', t)); }
+  const H = howTo(d); guideFold(d, s, H, more, more.children[1] || null); { const t = runLine(d); if (t) more.append(make('p', 'pg-note', t)); const v = movedLine(d); if (v) more.append(make('p', 'pg-note', v)); }
   // the analysis's notes on its own searches and rows mean nothing on a card, and less to someone who does not trade
   more.querySelectorAll('p').forEach((p) => p.childNodes.forEach((t) => { if (t.nodeType === 3) { const v = t.textContent.replace(/ ?The weighted search for this slot is on row \d+\./, '').replace(noTrade() ? /( ?The first search weighs [^.]*\.| ?Budget share [^.]*\.)/g : /$^/, ''); if (v !== t.textContent) t.textContent = v; } }));
   const sm = more.querySelector('summary'); if (sm && H.length) sm.replaceChildren(sy('why'), 'How and why');

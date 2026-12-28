@@ -4,7 +4,7 @@ How it works, the figures that are our own choice, what was not tested and what 
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
 ## Room (29 Dec 2026)
-A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 27 KB. **Nearly full:** `craft_app.js` (under 1 KB: put new code in `craft_engine.js` or
+A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 27 KB. **Nearly full:** `craft_app.js` (1 KB: put new code in `craft_engine.js` or
 `guide.js`) and, on the live dashboard, `more.js` (2 KB, it carries `craft_data.js`: use `guide.js`, which goes into `strats.js`) and `page.css` (4 KB: use `look.css` or `strats.css`).
 
 ## One view in place of Simple and Details (29 Dec 2026)
@@ -36,6 +36,15 @@ not folded, and a pro gets one button a page that opens every closed section (`.
   them now, as `finish.py` did; until the next analysis `lvOwn` in `live.js` drops what does not belong to a row. A leftover it cannot see is a `with` or `r` on
   a row that has none of its own.
 - Not tested: a real save by `live_run.py` (only a made-up one).
+
+## The track record, where the advice is (29 Dec 2026)
+All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it reads is made by `track.py` and `moved.py` (`docs/analysis.md`).
+- **One line under the three plans** (`adv_rec`, `rcLine`), with See each one to the Overview's Progress (`trackBox`, on `window`: `main.js` calls it). Our own figures: under 5 upgrades is too
+  few to judge (`RC_FEW`), and a middle miss over 10% says the gains are rough (`RC_ROUGH`).
+- **Why the plan changed** (`up_moved`): closed, with the counts beside its name; the same sentence is in the card's fold (`movedLine`).
+- **How it felt** (`felt_ask`): asked on the Overview for one upgrade at a time, the last one ticked off, else one the analysis found in the build. Better, Same, Worse or Skip, saved in
+  `chars[<id>].felt` under the upgrade's words, the last 60. Each can be changed in the record. It is in no figure.
+- Not done: the Ask box knows nothing of the record. What was felt is not used to choose anything.
 
 ## Refined look (29 Dec 2026)
 - **Styles** are in `dashboard/look.css`, loaded last (folded into `strats.css` on the live dashboard: `page.css` there has 5 KB left). The colours are

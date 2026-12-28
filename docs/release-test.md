@@ -13,6 +13,7 @@ what a user would notice and no chat could try. After a release, what was not tr
 - [ ] **App window:** on the Overview press Open everything, close the app and open it again: the sections are still open.
 - [ ] **App window:** type a price under Best buys on Upgrades, close the app and open it again: the price is still there.
 - [ ] **App window:** mark a step Done: the figures under After your plan do not move. Undo brings the step back.
+- [ ] **App window:** buy a rare the plan asked for, update your code and analyse: Upgrades names it under Track record, and what it says the piece gives looks right.
 - [ ] **Trade site:** open one search under Best buys: it finds items for the right slot, and one of them would really be better than yours.
 - [ ] **Phone:** open the live dashboard: the Overview and Upgrades read well and nothing runs off the side.
 

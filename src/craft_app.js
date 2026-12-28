@@ -563,12 +563,13 @@ window.craftMount = function (ROOT, API) {
   /** Why this move, in a sentence or two, for someone who does not know the orbs (the words are in guide.js, for room). alt: the next best route. */
   function whyMove(r, nx, alt) {
     if (!window.craftWhy || !nx) return ''; const [mp, ms] = ENG.maxSlots(STATE, 'rare');
-    const t = window.craftWhy({ kind: (ENG.OPS.get(nx.op) || {}).kind || (nx.op === PoE2Craft.REVEAL_OP ? 'reveal' : ''), two: (nx.omens || []).includes(PoE2Craft.DBL_OMEN), rarity: STATE.rarity, open: STATE.rarity === 'rare' ? mp + ms - STATE.mods.length : null, good: goodOn(), p: r.A0.p, alt: alt && alt.A0 && alt.A0.p > 0 ? alt.A0.p : null });
-    return t ? `<p class="mv-why"><b>Why this:</b> ${esc(t)}</p>` : '';
+    const t = window.craftWhy({ kind: kindOf(nx.op), two: (nx.omens || []).includes(PoE2Craft.DBL_OMEN), rarity: STATE.rarity, open: STATE.rarity === 'rare' ? mp + ms - STATE.mods.length : null, good: goodOn(), p: r.A0.p, alt: alt && alt.A0 && alt.A0.p > 0 ? alt.A0.p : null });
+    const k = !IS_EX && window.craftRecLine ? window.craftRecLine(S.hits || [], kindOf(nx.op)) : '';
+    return (t ? `<p class="mv-why"><b>Why this:</b> ${esc(t)}</p>` : '') + (k ? `<p class="mv-why mv-rec"><b>Track record:</b> ${esc(k)}</p>` : '');
   }
   /** The same move, press by press in the game. */
   function howMove(nx) {
-    const h = window.craftHow && nx ? window.craftHow({ kind: (ENG.OPS.get(nx.op) || {}).kind || (nx.op === PoE2Craft.REVEAL_OP ? 'reveal' : ''), use: nx.op, omens: nx.omens || [], marks: (nx.victimIdxs || []).length }) : [];
+    const h = window.craftHow && nx ? window.craftHow({ kind: kindOf(nx.op), use: nx.op, omens: nx.omens || [], marks: (nx.victimIdxs || []).length }) : [];
     return h.length ? `<details class="mv-how"${HOW_OPEN ? ' open' : ''}><summary>How to do it in game</summary><ol>${h.map(x => `<li>${esc(x)}</li>`).join('')}</ol></details>` : '';
   }
   /** The mods a plan for one more good mod counts as a hit, by name and lowest roll, best first. */
@@ -1497,6 +1498,9 @@ window.craftMount = function (ROOT, API) {
   /** What the box over the game told the player to use, by item: when that item is copied again, did it land? Counted only when what changed on
       it is just what that one orb does, so a different orb, or three in a row, never counts. */
   let LAST_MOVE = null; const MOVES = new Map();
+  const kindOf = op => (ENG.OPS.get(op) || {}).kind || (op === PoE2Craft.REVEAL_OP ? 'reveal' : '');
+  /** One step for the track record: the odds, did it land, the kind of orb and the version of the odds. */
+  function hitAdd(p, h, op) { S.hits = [{ p, h: h ? 1 : 0, at: Date.now(), k: kindOf(op), r: PoE2Craft.RULES }].concat(S.hits || []).slice(0, 400); persist(); }
   const itemKey = i => i && i.base ? [i.base.n, i.ilvl, i.rarity === 'rare' ? i.name : ''].join('|') : '';
   function moveDone(text) {
     const b = ENG.parseItem(text), g = MOVES.get(itemKey(b)) || MOVES.get(itemKey(Object.assign({}, b, { rarity: 'magic' }))); if (!g || !b.slug) return;
@@ -1507,7 +1511,7 @@ window.craftMount = function (ROOT, API) {
     MOVES.delete(g.key); const n = g.omens.includes(PoE2Craft.DBL_OMEN) ? 2 : 1;
     const fits = /^(exalt|augment|regal|transmute)$/.test(kind) ? !gone && add === n : kind === 'chaos' || g.op === PoE2Craft.REVEAL_OP ? gone === 1 && add === 1 : /^forge/.test(kind) ? gone === add : bone ? gone < 2 && add === 1 : false;
     if (!fits || !(g.hit > 0.005 && g.hit < 0.995)) return;
-    S.hits = [{ p: g.hit, h: g.goals.some(t => ENG.targetSatisfied(sb, t)) ? 1 : 0, at: Date.now() }].concat(S.hits || []).slice(0, 400); persist();
+    hitAdd(g.hit, g.goals.some(t => ENG.targetSatisfied(sb, t)), g.op);
   }
   /** The very next move of a plan, worded for reading over the game. */
   function nextMove(r) {
@@ -2254,7 +2258,7 @@ window.craftMount = function (ROOT, API) {
     await refreshAll(false);
     if (!TRK) return;   // stopped or cleared while it was reading
     TRK.busy = false; if (TRK.targets && STATE) TARGETS = TRK.targets;   // the goal this craft started with, not one worked out again from the new item
-    if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { S.hits = [{ p: said, h: landed.length ? 1 : 0, at: Date.now() }].concat(S.hits || []).slice(0, 400); persist(); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += last.op === 'New item' ? '' : last.op === 'Fracturing Orb' ? (x => (x ? `: locked ${rangeTxt(x.m.txt)}` : ''))(STATE.mods.find(y => y.fr)) : landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : (N => (N.length ? ' — nice to have: ' + N.map(goalName).join(', ') : ' — miss'))(extra.filter(t => ENG.targetSatisfied(STATE, t))); }
+    if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { hitAdd(said, landed.length, nx.op); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += last.op === 'New item' ? '' : last.op === 'Fracturing Orb' ? (x => (x ? `: locked ${rangeTxt(x.m.txt)}` : ''))(STATE.mods.find(y => y.fr)) : landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : (N => (N.length ? ' — nice to have: ' + N.map(goalName).join(', ') : ' — miss'))(extra.filter(t => ENG.targetSatisfied(STATE, t))); }
     if (STATE && TARGETS.length && !ENG.allSatisfied(STATE, TARGETS)) await runPlan();
     renderTrack(); renderTriage();   // also when planning stopped early, or the card would stay on "Planning again"
     craftNote(); if (TRK && !TRK.busy && STATE && TARGETS.some(t => t.anyGood) && ENG.allSatisfied(STATE, TARGETS)) await trkOn();
@@ -2297,11 +2301,10 @@ window.craftMount = function (ROOT, API) {
     const price = divIn('#e-value') != null ? '<b>Sale price:</b> yours.' : n >= 4 ? `<b>Sale price:</b> fair. An estimate corrected by ${n} prices you gave for items like it.` : `<b>Sale price:</b> weak. A rough estimate${n ? `, with only ${n} price${n === 1 ? '' : 's'} from you to correct it` : ', with no real prices to correct it'}. Check one on trade before spending much.`;
     return `<ul class="sure note"><li>${odds}</li><li>${price}</li><li><b>Misses:</b> counted as worth no more than the item is now.</li>${goodHtml(kind)}${recordHtml()}</ul>`;
   }
-  /** How the odds and estimates have done so far, from the steps recorded and the prices given in this browser. */
+  /** How the odds and estimates have done so far, from the steps recorded and the prices given in this browser. The odds' words are in record.js. */
   function recordHtml() {
-    const H = S.hits || [], n = H.length, exp = H.reduce((s, x) => s + x.p, 0), got = H.reduce((s, x) => s + x.h, 0), sd = Math.sqrt(H.reduce((s, x) => s + x.p * (1 - x.p), 0)) || 1, z = (got - exp) / sd;
     const E = mine(30 * DAY).filter(b => b.est > 0).map(b => Math.max(b.d / b.est, b.est / b.d)).sort((a, b) => a - b), m = E[Math.floor(E.length / 2)];
-    return `<li><b>Track record, odds:</b> ${n ? `${n} step${n === 1 ? '' : 's'} recorded, ${exp.toFixed(1)} hit${exp.toFixed(1) === '1.0' ? '' : 's'} expected, ${got} landed. ${n < 20 || exp < 3 ? 'Too few to judge yet.' : Math.abs(z) < 2 ? 'In line with the odds.' : z < 0 ? 'Fewer than luck explains, so treat the odds as too kind.' : 'More than luck explains, so the odds may be too harsh.'}` : 'none yet. Copy the item in game after each orb, or use Step by step here.'}</li><li><b>Track record, prices:</b> ${E.length ? `off by ${m < 1.05 ? 'almost nothing' : m.toFixed(1) + '\u00d7'} in the middle case, over ${E.length} price${E.length === 1 ? '' : 's'} you gave.` : 'none yet. Log what an item sold for.'}</li>`;
+    return `${window.craftRecord ? window.craftRecord(S.hits || [], PoE2Craft.RULES) : ''}<li><b>Track record, prices:</b> ${E.length ? `off by ${m < 1.05 ? 'almost nothing' : m.toFixed(1) + '\u00d7'} in the middle case, over ${E.length} price${E.length === 1 ? '' : 's'} you gave.` : 'none yet. Log what an item sold for.'}</li>`;
   }
   /** What to do with the item now, in one word. The page's headline and the box over the game both word this one, so they cannot disagree.
       worth: in divines, null when the item has no price. */

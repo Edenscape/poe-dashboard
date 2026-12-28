@@ -3,6 +3,23 @@
 How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
+## The track record, and why a plan changed (29 Dec 2026)
+- **A rare the player chose is judged by itself** (`owned.py`, called by `autoplan.py` just before `finish.py`): all the gear that changed goes back to what was worn before, on the build of this
+  run, then each new rare is worn on that, one at a time. What it gives stands beside what the row said of a fair one, with the row's range. The passives, gems and settings are today's: only this
+  run's build is at hand, in the app and for the live dashboard alike. One run of `stack_plan.py`, only when a rare was taken.
+- **The rest can still be judged:** what the rares gave is divided out of what the build did (`rest` in `track.py`), so a rare no longer spoils the count of a unique or a passive taken with it.
+- **Also counted now:** an anoint and a rune (an anoint that changed used to go unseen, as it has no number in it), and a rare with none of the lines asked for when the player ticked it off.
+- **What an analysis rests on** (`detail.made`): the mark of the choosing rules, Path of Building's commit, when top players were read, the odds file, the day of the prices, the skill group.
+- **The rules' mark** (`rulesv.py`): made by `build.py` from the scripts in `PARTS`, without comments. Any other change to them counts as new rules, also one that moves no plan. A unit check
+  fails when it was not rebuilt.
+- **Why it changed** (`moved.py`, `detail.moved`): only steps of the plan (new, only an idea before, gone, moved by two places or more). A cause that was the same both times is ruled out. With
+  one left, that is it. With more it says "may be", or "Most likely your build" when the very slot, the passives or the gems it is about changed. With none it is a close call, or prices for
+  something that has one.
+- A plan over 80 KB is not kept with the analysis (most are not), so what these need of it is in `made` and `budget_used`.
+- Not tested: a jewel or a rune taken in a whole run (unit cases only), a weapon set's own rare, the live dashboard's Analyse, a Claude-made plan, a smart refresh.
+- Not done: nothing measures the old steps again on the new build, so with two causes it cannot say which. The first analysis after this one says it does not know the old rules and data. The
+  record is per character; other characters' are not added to it.
+
 ## Whole items (29 Dec 2026)
 A gear step was a two-line swap on the worn rare: it kept your four best lines, which no item for sale does.
 - **A step of the plan** (`whole.py`, `whole_pieces` and `wholes` in `autoplan.py`): up to three whole rares a slot by the plan's weights (cheap, fair, strong)

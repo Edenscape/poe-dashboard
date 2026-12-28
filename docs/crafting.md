@@ -13,6 +13,14 @@ The box once called junk from a quick look (`judgeDrop`) before the full plan ra
 - Left: Sort drops still uses the quick look for items pasted there, and says so; opening one can change its call. An item copied while the one before is still
   being worked out takes its place, so the first gets no box.
 
+## The track record of the odds (29 Dec 2026)
+- Every step recorded (`hitAdd`) keeps the odds, hit or miss, the time, the kind of orb (`k`) and the version of the odds (`r`, `RULES` in `craft_engine.js`, written by `build.py`). Older ones have
+  neither and are counted as "from before the kind was kept".
+- **Under Why this**, for the plan and Step by step: how that kind of orb did (`craftRecLine` in `src/record.js`). Under How sure: all of them, by kind, and the weak spot (`craftRecord`).
+- Too few to judge: under 20 steps, or fewer than 3 hits or 3 misses expected. All together are off from 2 standard deviations, one kind from 2.6, as one of eight is always the unluckiest;
+  from 1.5 it says lucky or unlucky so far. Our own choice.
+- Not done: a new version of the odds does not start the count again, it only says how many are older. Essences are not counted: they always land.
+
 ## No budget: how a good item is judged (29 Dec 2026)
 The owner's rule.
 - **No budget box and no "over budget".** A simulated craft still has to end: at `FAR_DIV` (150 div) it counts as not finished. "Chance inside budget" is gone

@@ -30,8 +30,8 @@ def ticks():
             if c: return c.get('done') or {}, {g for g in c.get('got') or [] if isinstance(g, str)}
     return {}, set()
 DN, GOT = ticks(); got = lambda u: bool(DN.get('%s:%s' % (u.get('rank'), str(u.get('upgrade') or '')[:60]))) or ' '.join(str(u.get('upgrade') or '').lower().split())[:160] in GOT
-prev.update(runs=a.get('runs') or [], track=a.get('track') or [], conditions=det.get('conditions') or [], was={'done_at': a.get('done_at'), 'kpis': det.get('kpis'),
-            'upgrades': [dict({k: u.get(k) for k in ('rank', 'upgrade', 'slot', 'cost', 'gain_dps', 'gain_ehp', 'nodes')}, done=got(u)) for u in det.get('upgrades') or []]})
+prev.update(runs=a.get('runs') or [], track=a.get('track') or [], made=det.get('made'), conditions=det.get('conditions') or [], was={'done_at': a.get('done_at'), 'kpis': det.get('kpis'),
+            'upgrades': [dict({k: u.get(k) for k in ('rank', 'upgrade', 'slot', 'cost', 'gain_dps', 'gain_ehp', 'nodes', 'range')}, step='stacked in plan order' in str(u.get('evidence')), done=got(u)) for u in det.get('upgrades') or []]})
 W('request.json', {'kind': 'poe2-dashboard-request', 'format': 1, 'dashboard_version': 'live', 'made_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'id': 'live-' + A.id, 'name': D.get('name'),
     'cls': D.get('cls'), 'asc': D.get('asc'), 'level': D.get('level'), 'main_skill': D.get('main_pick') or '', 'main_skill_last': D.get('main_skill') or '', 'code': D['code'], 'config_json': D.get('config_json'),
     'buffs_off': D.get('buffs_off') or [], 'tree_marks': D.get('tree_marks'), 'budget_div': float(A.budget) or None, 'focus': A.focus, 'safety': A.safety, 'trade': A.trade, 'mode': A.mode, 'by': 'app', 'previous': prev if a else None})
