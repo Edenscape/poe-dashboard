@@ -2,16 +2,16 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 29 Dec 2026, after the first part of the refined look and the night's work on guidance, which includes Crafting has no budget, the last of the five items from the owner's interview (full suite: see the section Guidance).
+Last updated: 29 Dec 2026, after gear steps and pasted items became whole items (the full suite last ran in the night: see the section Guidance).
 
 ## Released
-- Latest release: **2026.12.28.6** (tag on `83f30c2`: up to and including top players against Path of Building).
-- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions, crafting without a budget, guidance, the odds of each good mod, Step by step that fills itself in, Strats against 1.0.1, ready for a new league, the refined look, and whole items (sections below).
-  It is out once the owner publishes a release with the tag `v2026.12.29.1` on `main`. Anything pushed after this needs the notes looked at again.
+- Latest release: **2026.12.29.1** (tag on `d7630aa`: up to and including the refined look).
+- **Ready to release as 2026.12.30.1:** `local/version.json` has that version and its notes: whole items (section below). At most one release a day (the owner's choice, 29 Dec 2026), so not before 30 Dec.
+  It is out once the owner publishes a release with the tag `v2026.12.30.1` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` (29 Dec 2026), and the stored analysis guide (published again 29 Dec with
-  unsure suggestions). Its prices copy (which carries the good mods) follows `main` each morning.
+  whole items). Its prices copy (which carries the good mods) follows `main` each morning.
 - The live change log is short of 40 older entries of `local/data/changelog.json` (23 to 27 Dec, counted by id and title on 28 Dec 2026;
   an earlier note here said it had them all). Not looked into. Every entry from 28 Dec is there.
 
