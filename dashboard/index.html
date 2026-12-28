@@ -30,7 +30,7 @@
       <ol class="ob-steps">
         <li class="ob-step on" data-obstep="1" aria-current="step"><span class="ob-n">1</span>Copy the build</li>
         <li class="ob-step" data-obstep="2"><span class="ob-n">2</span>Check and save</li>
-        <li class="ob-step" data-obstep="3"><span class="ob-n">3</span>Analyse</li>
+        <li class="ob-step" data-obstep="3"><span class="ob-n">3</span>Quick result</li>
       </ol>
       <div class="nj-pb">
         <div class="ob-pane" data-obpane="1">
@@ -785,6 +785,15 @@
             <label class="nj-switch"><input type="checkbox" id="set-art" checked><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Show pictures</span></label>
           </div>
         </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <span class="nj-setname"><i class="sy sy-text" aria-hidden="true"></i>Explain game terms</span>
+            <p class="nj-sethelp">Underlines words like overcapped and Spirit. Tap one to read what it means.</p>
+          </div>
+          <div class="nj-setctl">
+            <label class="nj-switch"><input type="checkbox" id="set-terms" checked><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Show terms</span></label>
+          </div>
+        </div>
         <div class="nj-setrow nj-help">
           <div class="nj-setinfo"><span class="nj-setname"><i class="sy sy-info" aria-hidden="true"></i>Help</span></div>
           <div class="nj-setctl"><button type="button" class="pg-btn" id="tour-open">Show me around</button><button type="button" class="pg-btn nj-keysbtn" id="keys-open">Shortcuts <kbd>?</kbd></button></div>
@@ -960,6 +969,7 @@
 <script src="pics.js"></script>
 <script src="main.js"></script>
 <script src="more.js"></script>
+<script src="quick.js"></script>
 <script src="craft_data.js"></script>
 <script src="craft_engine.js"></script>
 <script src="craft_app.js"></script>

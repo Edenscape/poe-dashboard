@@ -1,7 +1,7 @@
 /* local.js: what changes when the dashboard runs in the Windows app instead of as a Claude artifact.
    Loaded after the page's own scripts, before app.js. Functions declared here replace main.js's functions of the same
    name (they are global), and drawings registered here replace main.js's drawings of the same name.
-   - Analyse runs the basic check in the page at once (analyse.js); app.js then offers the deep analysis (by the app itself, or by Claude).
+   - Analyse saves the quick result at once (dashboard/quick.js); app.js then offers the deep analysis (by the app itself, or by Claude).
    - No owner: the characters are the player's own, saved on this PC.
    - Backup: every saved character, analysis and setting to one file, and back. */
 (function () { window.__LOCAL_LOADED = true; })();
@@ -121,29 +121,27 @@ async function importObject(j) {
 }
 
 function localDeepDraw() { dash.draw('lc_deep'); dash.draw('basic_view'); }
-/* step 3 of Add a character: Analyse runs the basic check and opens the character */
+/* step 3 of Add a character: the quick result, and a button that saves it and opens the character */
 dash.draw('up_done', (box) => {
   box.replaceChildren();
   if (UP.step !== 3) return;
   const head = make('p', 'ob-done');
-  head.append(make('span', 'ob-tick', '\u2713'), make('b', null, UP.name), ' is on your list. Its gear, gems and passives show on its page now.');
-  box.append(head);
+  head.append(make('span', 'ob-tick', '\u2713'), make('b', null, UP.name), ' is on your list.');
+  box.append(head); if (window.quickPanel && UP.P) box.append(window.quickPanel(UP.id, UP.code));
   const btns = make('div', 'pg-btns');
   const id = UP.id;
   if (id) {
-    const a = make('button', 'nj-btn', UP.started ? 'Checking\u2026' : 'Analyse now'); a.type = 'button'; a.disabled = !!UP.started;
-    a.addEventListener('click', async () => {
-      UP.started = true; dash.draw('up_done');
-      try { await window.LOCAL_ANALYSE.runBasic(id); LOCAL_STATE.deep = { id, name: UP.name, mode: 'full', step: 'offer' }; } catch (e) { LOCAL_STATE.deep = { id, name: UP.name, step: 'error', err: (e && e.message) || 'unknown error' }; }
+    const a = make('button', 'nj-btn', UP.started ? 'Opening\u2026' : 'Open its page'); a.type = 'button'; a.disabled = !!UP.started;
+    a.addEventListener('click', async () => {   // saved as its first analysis on the way, so every tab has something in it
+      const name = UP.name; UP.started = true; a.disabled = true; a.textContent = 'Opening\u2026';
+      try { await window.LOCAL_ANALYSE.runBasic(id); LOCAL_STATE.deep = { id, name, mode: 'full', step: 'offer' }; } catch (e) { LOCAL_STATE.deep = { id, name, step: 'error', err: (e && e.message) || 'unknown error' }; }
       closeAdd(); setTimeout(() => openSaved(id), 300);
     });
     btns.append(a);
   }
-  const open = make('button', 'pg-btn', 'Open its page'); open.type = 'button';
-  open.addEventListener('click', () => { closeAdd(); if (id) openSaved(id); });
   const more = make('button', 'pg-btn', 'Add another'); more.type = 'button';
   more.addEventListener('click', upReset);
-  btns.append(open, more);
+  btns.append(more);
   box.append(btns);
 });
 

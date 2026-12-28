@@ -70,7 +70,7 @@ browser version any more (the zip ended with 2026.12.22.4).
 
 - `runtime.js` stands in for the Claude Data artifact (`dash`, `claude.use('db')`): datasets come from bundled files, saved
   documents go to the app, drawings run as in the artifact. The page code runs unchanged.
-- `local.js` and `app.js` are what differs in the app: no owner; Analyse runs `analyse.js` (the basic check in the page: Path of
+- `local.js` and `app.js` are what differs in the app: no owner; Analyse saves the quick result (`dashboard/quick.js`, worked out in the page: Path of
   Building's exported numbers, caps, attributes, Spirit, rule-based trade searches within the budget) and offers the deep
   analysis with `claude-kit/` (this `analysis/` folder plus `DEEP_ANALYSIS.md`). The app runs it alone (`ahead.py` measures, `autoplan.py`
   picks by rules, measures every pick and writes it up; test: `local/tools/test_auto.py`, which also holds every run to the rules that hold for any build, and to the known answers in a request's `expect`; `local/tools/test_units.py` checks in seconds, with no Path of Building, that faults found on other classes stay fixed and that nothing of the author's is in the app) or the player's own Claude does; picking

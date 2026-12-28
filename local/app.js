@@ -117,7 +117,7 @@ function deepBox(id) {
     return b;
   };
   const btns = make('div', 'pg-btns');
-  if (D && D.step === 'basic') { box.append(make('p', 'pg-note', 'Running the basic check\u2026')); return box; }
+  if (D && D.step === 'basic') { box.append(make('p', 'pg-note', 'Reading the build\u2026')); return box; }
   const lostNow = APP_STATE.lost >= 3 && (st === 'running' || st === 'requested');
   if (lostNow) { const p = make('p', 'pg-bad', 'This window has lost touch with the app, so progress here has stopped updating. The analysis may still be running. Close the app and open it again to see where it is.'); p.setAttribute('role', 'alert'); box.append(p); }
   const failWhy = APP_STATE.failed[id] || (st !== 'running' && st !== 'requested' && typeof (row.analysis || {}).last_error === 'string' ? row.analysis.last_error : '');
@@ -147,9 +147,9 @@ function deepBox(id) {
     box.append(btns, msg);
     return box;
   }
-  if (D && D.step === 'error') box.append(make('p', 'pg-bad', 'The basic check did not finish: ' + D.err));
+  if (D && D.step === 'error') box.append(make('p', 'pg-bad', 'The quick result did not finish: ' + D.err));
   else if (D && D.kept) box.append(make('p', 'pg-note', 'This build has not changed since its deep analysis, so that analysis stays. Run it again for fresh prices or a new budget.'));
-  else if (D) box.append(make('p', 'pg-good', 'Basic check done: the page now shows the Path of Building numbers, the checks and rule-based upgrades.'));
+  else if (D) box.append(make('p', 'pg-good', 'This is the quick result: the numbers in your build code, what is broken, and upgrades picked by rules.'));
   const chosen = (row.analysis || {}).by === 'app' && !(row.analysis || {}).basic;
   const S = APP_STATE.setup, need = S ? [!S.git && 'Git', !S.uv && 'uv'].filter(Boolean) : [];
   box.append(make('h3', 'pg-h3', 'Deep analysis'));
@@ -189,7 +189,7 @@ dash.draw('lc_deep', (el) => {
   if (!mine && !busy && !(A && A.basic) && !own && !APP_STATE.bad[id] && !failed) return;
   if (mine || busy || APP_STATE.bad[id] || failed) { el.append(deepBox(id)); return; }
   const d = make('details', 'nj-panel lc-deepmini');
-  d.append(make('summary', null, own && !A.basic ? 'Chosen by this app\u2019s own rules. Want a second opinion?' : 'Basic check. Want measured upgrades? Run the deep analysis'), deepBox(id));
+  d.append(make('summary', null, own && !A.basic ? 'Chosen by this app\u2019s own rules. Want a second opinion?' : 'Quick result. Want measured upgrades? Run the deep analysis'), deepBox(id));
   el.append(d);
   if (own && !A.basic && A.detail) el.append(wtBox(id, A));
 });
@@ -271,7 +271,7 @@ dash.draw('setup_list', (box) => {
     if (!ok && label) { const b = make('button', 'pg-btn', label); b.type = 'button'; b.addEventListener('click', async () => { try { await fn(); } catch (e) { p.textContent = e.message; } }); t.append(b); }
     r.append(t); box.append(r);
   };
-  row(true, 'This dashboard', 'The basic check needs nothing else.' + (S ? ' Characters are saved in ' + S.characters + '.' : ''));
+  row(true, 'This dashboard', 'The quick result needs nothing else.' + (S ? ' Characters are saved in ' + S.characters + '.' : ''));
   if (!S) return;
   box.append(make('p', 'nj-sethelp', 'For the deep analysis, install Git and uv, once each:'));
   row(S.claude, 'Claude desktop app (optional)', S.claude ? 'Installed. It can go over an analysis for you, with your own account.' : 'Not found, which is fine: the app does the deep analysis by itself. With it, your own Claude can go over the result.', 'Get it', () => appOpen('https://claude.ai/download'));
@@ -501,7 +501,7 @@ dash.draw('welcome', (el) => {
   el.append(make('h2', 'pg-h2', 'Welcome'), make('p', 'nj-setnote', 'This dashboard starts empty. Your characters are saved on this PC only.'));
   const ol = make('ol', 'nj-welcome-steps');
   [['Add a character', 'Press Add a character and pick one of your Path of Building saves, or paste a code (Import/Export Build, then Generate, then Copy).'],
-    ['Analyse', 'The basic check runs straight away: Path of Building\u2019s own numbers, resistance and attribute checks, Spirit and upgrade searches.'],
+    ['Analyse', 'The quick result comes straight away: Path of Building\u2019s own numbers, resistance and attribute checks, Spirit and upgrade searches.'],
     ['Go deeper (optional)', 'The deep analysis tries upgrades on your build and keeps what gains. The app does it by itself in 5 to 10 minutes; your own Claude can go over it if you want.'],
     ['Set your budget', 'In Settings, so trade searches are capped at what you want to spend. If you do not trade, say so on the character instead.']].forEach(([h, d]) => { const li = document.createElement('li'); li.append(make('b', null, h + ': '), d); ol.append(li); });
   el.append(ol);

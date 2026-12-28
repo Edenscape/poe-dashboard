@@ -2,12 +2,13 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after the crafting plan that adapts (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after the quick result and tap-to-explain (the full suite last ran 27 Dec 2026).
 
 ## Released
-- Latest version tag: **2026.12.28.1**.
-- **Ready to release as 2026.12.28.2:** `local/version.json` has that version and its notes (the crafting plan that adapts, the answer over the game, Defence is more than EHP, the whole-item gear search, weapons priced by DPS, good mods counted by players, the mapping score's longer scales, currency per hour read every night, the skeleton loading screen, the close calls by our own weights, Check the weights, what a condition near the bar is worth, Damage or defence, the next 3 steps, no trade and the campaign, and the phone look fixes: sections below).
-  It is out once the owner publishes a release with the tag `v2026.12.28.2` on `main`. Anything pushed after this needs the notes looked at again.
+- Latest release: **2026.12.28.2** (28 Dec 2026, on `5cafb71`: up to and including the next 3 steps).
+- **Ready to release as 2026.12.28.3:** `local/version.json` has that version and its notes (the quick result, tap-to-explain, the crafting
+  plan that adapts, no trade and the campaign, the phone look fixes: sections below).
+  It is out once the owner publishes a release with the tag `v2026.12.28.3` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` (28 Dec 2026), and the stored analysis guide (published again 28 Dec with
@@ -61,18 +62,37 @@ Optional, when the owner asks for it:
   A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.
 - **For new players** (28 Dec 2026, from a read of the code and this file, no new player asked). What would stop them: a build
   only gets in as a Path of Building code, the unsigned app and Git and uv to install, an empty first screen, a long analysis,
-  game terms with no explanation, crafting for profit only. One per chat:
+  crafting for profit only. One per chat:
   - A built-in sample character on first open, to look around before anything is installed.
   - A step-by-step "get your build code" guide with pictures.
-  - A quick result in under a minute, before the full analysis.
-  - Tap-to-explain on game terms (EHP, overcap, Spirit, tiers, desecrated).
 
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
 players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights,
-what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign.
+what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## The quick result, and tap to explain (28 Dec 2026)
+Page only: no analysis is needed. Both came from the list for new players.
+- **Quick result** (`dashboard/quick.js`; it was `local/analyse.js`, the app's basic check, and holds that code unchanged but for its words).
+  `window.quickPanel(id, code)` is drawn by step 3 of Add a character and by the page of a character with no analysis, in the app and on
+  the live dashboard: figures from the `<PlayerStat>` lines, up to three steps from `nextSteps`, and what is fine. No prices or searches,
+  since a budget may not be set. `runBasic` (app only) still saves it as the first analysis, now from Open its page. Players read "quick
+  result"; the code still says `basic`.
+- With only a quick result, Details' headline says Sheet DPS, not Boss DPS, and the figure for the plan is hidden (`.kp-quick`).
+- **Terms** (`src/terms.js`, `GLOSS`): words found in the page's text, underlined with the CSS Custom Highlight API, so nothing is added to the
+  page and no drawing knows of it. Once a panel; not in headings, links, buttons or anything with a pointer cursor (`GL_NOT`). To add
+  a term, add a line to `GLOSS`: longer phrases first. Settings > Explain game terms saves `terms: 'off'`.
+- `live_fold.py` puts `quick.js` at the end of `strats.js`: `more.js` had no room. **The live `more.js` has about 3 KB left** (craft_data.js is
+  in it): move something to `strats.js` before adding to `src/more.js` or `src/terms.js`.
+- Tested: Add a character with made-up numbers (healthy, broken, none at all) on a PC (1536 by 730) and a phone, paste to result in 0.9 s; every
+  underlined word pressed on each character tab, Strats and Settings, PC and phone, Simple and Details; a pasted ring; the setting
+  off and after a reload; unit cases; the page checks (`files,pages`); the live copy's files in a browser.
+- Not tested: a real build code with its own numbers, a real phone (Safari's highlights), the Windows window, a non-ivory accent, the live
+  dashboard itself after publishing.
+- Not done: a keyboard cannot reach an underlined word (What the words mean, under Overview, lists them all). A browser without
+  highlights shows no underline, though a tap still works.
 
 ## The crafting plan that adapts after every roll (28 Dec 2026)
 The first of four steps towards an advisor top crafters would use (the owner's question). The set routes fix their orbs up front; this one

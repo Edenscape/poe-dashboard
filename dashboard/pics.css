@@ -655,3 +655,17 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
 /* a character that does not trade: no budget, prices or searches; and how to get a thing, on its card */
 .no-trade .tr-x { display: none !important; }
 .ba-solo { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+
+/* ----- 28 Dec 2026: the quick result (dashboard/quick.js), and the underline under a game term (src/terms.js) */
+::highlight(gloss) { text-decoration: underline dotted; text-decoration-color: var(--fg-3, #948f86); text-underline-offset: 4px; }
+.pg.pg .qk .qk-do { margin-top: 26px; }
+.pg.pg .qk .qk-do .pg-h3 { margin: 0 0 4px; }
+.pg.pg .qk-step { display: flex; gap: 14px; padding: 13px 0; border-top: 1px solid var(--line); }
+.pg.pg .qk-step:first-of-type { border-top: 0; }
+.pg.pg .qk-n { flex: none; width: 14px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+.pg.pg .qk-step b { font-weight: 600; } .pg.pg .qk-step p { margin: 3px 0 0; font-size: var(--fs-14, 14px); line-height: 1.5; color: var(--fg-2); max-width: 74ch; }
+.pg.pg .qk-ok { display: flex; gap: 9px; align-items: flex-start; margin: 10px 0 0; font-size: var(--fs-14, 14px); line-height: 1.5; color: var(--fg-2); } .pg.pg .qk-ok .sy { flex: none; margin-top: 2px; }
+@media (min-width: 861px) { .pg.pg .qk .sv-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } .pg.pg .qk .sv-stat:nth-child(n) { border-top: 0; padding-top: 0; } }
+.pg.pg .ob-pane .qk { margin: 18px 0; }
+.pg.pg .kp-quick :is(#kpi-plan, #kpi-saved .pg-kd, #kpi-saved .kl-was) { display: none; }
+.pg.pg .kp-quick #kpi-saved { grid-column: 1 / -1; }

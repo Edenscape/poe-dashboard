@@ -7,7 +7,6 @@ app/web:
   index.html               the page (dashboard/index.html inside a plain HTML document)
   runtime.js               the small runtime that replaces the Claude artifact
   local.js, app.js         what the app does differently from the artifact
-  analyse.js               the basic analysis that runs in the page
   main.js, more.js, live.js, craft_*.js, strats*.js, pics.js, the stylesheets, d3.min.js, asc_art.js, pics_data.js
   data/<id>.js             the bundled datasets (crafting data, passive tree, prices, gem table, mod tiers, change log)
   art/                     ascendancy, gem and passive pictures
@@ -36,17 +35,17 @@ STORE = {
 }
 WORDS = [  # plain substrings, each found exactly once in main.js or more.js
     ("About a minute, then Claude can analyse it.", "It is checked here as soon as you press Analyse."),
-    ("Opens a Claude chat with the analysis request written: send it and this page fills in by itself", "Runs the basic check in this page now; the deep analysis is offered after it"),
-    ("The codes could not be compared here; Claude works out what changed when it starts.", "The basic check reads the whole build each time."),
+    ("Opens a Claude chat with the analysis request written: send it and this page fills in by itself", "Shows the quick result on this page now; the deep analysis is offered after it"),
+    ("The codes could not be compared here; Claude works out what changed when it starts.", "The quick result reads the whole build each time."),
 ]
-# live.js: in the app Analyse is the basic check, and these figures need the deep one (old text, new text, how many times)
+# live.js: in the app Analyse is the quick result, and these figures need the deep one (old text, new text, how many times)
 LIVE_WORDS = [
     ('Tap Analyse once and', 'Run the deep analysis once and', 2), ('Tap Analyse to include them', 'Run the deep analysis to include them', 1),
     ('. Analyse again and it will.', '. Run the deep analysis again and it will.', 3), ('. Analyse again and I can.', '. Run the deep analysis again and I can.', 1),
     ('. Analyse again to get them.', '. Run the deep analysis to get them.', 1), (' Analyses from before 23 December did not measure it.', '', 1),
 ]
 CSS = ['font.css', 'page.css', 'craft.css', 'strats.css', 'pics.css']
-PAGE = ['pics.js', 'main.js', 'more.js', 'live.js', 'craft_data.js', 'craft_engine.js', 'craft_app.js', 'strats.js', 'strats_maps.js'] + CSS
+PAGE = ['pics.js', 'main.js', 'more.js', 'quick.js', 'live.js', 'craft_data.js', 'craft_engine.js', 'craft_app.js', 'strats.js', 'strats_maps.js'] + CSS
 
 
 def main():
@@ -70,7 +69,7 @@ def main():
         live = live.replace(old, new)
     texts['live.js'] = live
     for f, t in texts.items(): open(os.path.join(out, f), 'w', encoding='utf-8').write(t)
-    for f in ['runtime.js', 'local.js', 'app.js', 'analyse.js', 'base.css']: shutil.copy(os.path.join(HERE, f), os.path.join(out, f))
+    for f in ['runtime.js', 'local.js', 'app.js', 'base.css']: shutil.copy(os.path.join(HERE, f), os.path.join(out, f))
     shutil.copy(os.path.join(HERE, 'vendor', 'd3.min.js'), os.path.join(out, 'd3.min.js'))
 
     # datasets
@@ -117,7 +116,6 @@ def main():
     body = open(os.path.join(DASH, 'index.html'), encoding='utf-8').read()
     body = re.sub(r'<meta name="dash-[^"]*"[^>]*>\s*', '', body)
     body = re.sub(r'<link rel="stylesheet" href="[^"]+">\s*', '', body)
-    body = body.replace('<script src="craft_app.js"></script>', '<script src="craft_app.js"></script>\n<script src="analyse.js"></script>')
     body = body.replace('<script src="live.js"></script>', '<script src="live.js"></script>\n<script src="local.js"></script>\n<script src="app.js"></script>')
     # an update notice above the character list, and the deep-analysis box under a character's header
     body = body.replace('<div class="nj-view on" id="view-home" data-view="home">', '<div class="nj-view on" id="view-home" data-view="home">\n    <div class="lc-update nj-off" data-draw="lc_update" role="status"></div>', 1)
@@ -125,9 +123,9 @@ def main():
     body = body.replace('<div class="lc-deepwrap"', '<div class="lc-deepwrap" data-draw="pob_note" data-source="uploads"></div>\n  <div class="lc-deepwrap"', 1)
     body = body.replace('<span class="nj-log-title">Windows app</span>', '<span class="nj-log-title">Updates and backup</span>')
     body = re.sub(r'<p class="pg-sub">The analysis runs the build through Path of Building and every poe2brain module[^<]*</p>',
-                  '<p class="pg-sub">Analyse runs the basic check here at once: Path of Building&rsquo;s own numbers, resistance, attribute and Spirit checks, and trade searches within your divine budget. '
+                  '<p class="pg-sub">Its page has the same result with every check and trade searches within your divine budget. '
                   'For measured upgrades, run the deep analysis: this app does it by itself, and your own Claude can go over it afterwards if you want.</p>', body, count=1)
-    body = body.replace('Save and analyse saves it and opens a Claude chat with the analysis request written: just send it.', 'Save and analyse saves it and runs the basic check.')
+    body = body.replace('Save and analyse saves it and opens a Claude chat with the analysis request written: just send it.', 'Save and analyse saves it and shows the quick result.')
     body = body.replace('Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything.', 'Reloads the saved data behind this page (characters, analysis results, prices). It does not re-analyse anything.')
     body = body.replace('Once you save it, anyone who can open this dashboard can see the character.', 'It is saved on this PC only.')
     body = body.replace('The code is read in your browser. ', '').replace('</span>Copy the build</li>', '</span>Choose the build</li>')

@@ -122,7 +122,7 @@ dash.calc('roster', {
       const k = (u.analysis && u.analysis.detail && u.analysis.detail.kpis) || {};
       const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
       out.push({
-        id: u.id, name: u.name, cls: u.cls, asc: u.asc, level: u.level, main_skill: u.main_skill, league: '', status: (u.analysis && u.analysis.status === 'requested') ? 'Analysis requested' : (u.analysis && Array.isArray(u.analysis.findings)) ? 'Analysed' : 'Basic details', headline: (u.analysis && u.analysis.headline) || '',
+        id: u.id, name: u.name, cls: u.cls, asc: u.asc, level: u.level, main_skill: u.main_skill, league: '', status: (u.analysis && u.analysis.status === 'requested') ? 'Analysis requested' : (u.analysis && Array.isArray(u.analysis.findings)) ? (u.analysis.basic ? 'Quick result' : 'Analysed') : 'Not analysed', headline: (u.analysis && u.analysis.headline) || '',
         dps_map: null, dps_boss: null, sus_dps: num(k.sustainable_dps), ehp: num(k.ehp), life: num(k.life), when: u.added_at,
         has_detail: !!(u.analysis && u.analysis.detail && u.analysis.detail.kpis), basic: !!(u.analysis && u.analysis.basic),
         code_at: u.code_at || u.added_at, analysed_at: (u.analysis && u.analysis.done_at) || null, requested: !!(u.analysis && u.analysis.status === 'requested'), running: !!(u.analysis && u.analysis.status === 'running'), progress: (u.analysis && u.analysis.progress) || null, failed: !!(u.analysis && typeof u.analysis.last_error === 'string' && u.analysis.last_error),
@@ -335,7 +335,7 @@ document.querySelectorAll('#up-save').forEach((btn) => btn.addEventListener('cli
     const name = ((nm && nm.value.trim()) || defaultName(P)).slice(0, 60);
     const ref = await db.collection(await storePath()).add({ name, cls: P.cls, asc: P.asc, level: P.level, main_skill: P.mainSkill, items: Object.keys(P.items).length, groups: P.groups.length, code: UP.code, added_at: new Date().toISOString() });
     const id = ref && (ref.id || String(ref.path || '').split('/').pop());
-    UP = { step: 3, id, name, P };
+    UP = { step: 3, id, name, P, code: UP.code };
     btn.disabled = false;
     upGo(3);
     return;
@@ -397,8 +397,8 @@ dash.draw('up_done', (box) => {
   box.replaceChildren();
   if (UP.step !== 3) return;
   const head = make('p', 'ob-done');
-  head.append(make('span', 'ob-tick', '\u2713'), make('b', null, UP.name), ' is on your list. Its gear, gems and passives show on its page now.');
-  box.append(head);
+  head.append(make('span', 'ob-tick', '\u2713'), make('b', null, UP.name), ' is on your list.');
+  box.append(head); if (window.quickPanel && UP.P) box.append(window.quickPanel(UP.id, UP.code));
   const btns = make('div', 'pg-btns');
   if (UP.id) {
     const a = make('a', 'nj-btn', UP.started ? 'Open the chat again' : 'Analyse in a Claude chat');
@@ -488,7 +488,7 @@ function buildHome(box) {
     top.append(ic, id, make('span', 'nj-cchip ' + (full || c.status === 'Analysed' ? 'nj-cchip-on' : ''), full ? 'Analysed' : c.status));
     card.append(top);
     if (c.main_skill) { const m = make('div', 'nj-cmeta'); m.append(pic(c.main_skill, null, 'swords', 'gem'), make('span', null, c.main_skill)); card.append(m); }
-    const hasNums = c.status === 'Analysed' && (c.sus_dps != null || c.ehp != null || c.life != null);
+    const hasNums = (c.status === 'Analysed' || c.basic) && (c.sus_dps != null || c.ehp != null || c.life != null);
     if (!full && !hasNums && !c.running && !c.requested) card.classList.add('nj-bare');   // nothing measured yet: a short row (pics.css)
     if (full || hasNums) {
       const st = make('div', 'nj-cstats');
@@ -610,7 +610,7 @@ dash.draw('basic_view', (box) => {
   const head = make('header', 'nj-head');
   const pt = make('div', 'nj-portrait'); pt.innerHTML = ascArtHTML(row.asc, row.cls) || '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.swords + '</svg>';
   const idb = make('div', 'nj-id');
-  idb.append(make('p', 'nj-league', (row.analysis && Array.isArray(row.analysis.findings)) ? 'Analysed' : 'Basic details'), make('h1', 'nj-name', row.name),
+  idb.append(make('p', 'nj-league', (row.analysis && Array.isArray(row.analysis.findings)) ? 'Analysed' : 'Quick result'), make('h1', 'nj-name', row.name),
     make('p', 'nj-class', ['Level ' + (row.level || '?'), row.asc || row.cls].filter(Boolean).join(' ')),
     make('p', 'nj-meta', 'Added ' + fmtDate(row.added_at)));
   const act = make('div', 'nj-hcols');
@@ -651,8 +651,6 @@ dash.draw('basic_view', (box) => {
   head.append(pt, idb, act);
   box.append(head);
 
-  const note = make('div', 'nj-summary');
-  note.append(make('p', 'pg-lede', 'This is what the file itself says: gear, gems and passive points. It has no damage, defence or upgrade numbers yet, because those come from running the build through Path of Building. Press Analyse and \u201c' + row.name + '\u201d gets a full dashboard like your main character.'));
   const A = (row.analysis && Array.isArray(row.analysis.findings)) ? row.analysis : null;
   if (A) {
     const ap = make('section', 'nj-panel');
@@ -683,7 +681,7 @@ dash.draw('basic_view', (box) => {
     }
     ap.append(ab);
     box.append(ap);
-  } else box.append(note);
+  } else if (window.quickPanel && !c.err) box.append(window.quickPanel(row.id, row.code)); // dashboard/quick.js
   if (asked) box.append(analyseAsk());
 
   if (c.err) { box.append(make('p', 'pg-bad', 'Could not read the saved build: ' + c.err)); return; }

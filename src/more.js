@@ -716,11 +716,11 @@ let termAt = null; // { key, x, y, from }
 function termOpen(key, el) { const r = el.getBoundingClientRect(); termAt = termAt && termAt.from === el ? null : { key, from: el, x: r.left, y: r.bottom + 6, at: Date.now() }; dash.draw('term_pop'); }
 function termClose() { if (termAt) { termAt = null; dash.draw('term_pop'); } }
 function termBtn(key, text) { const b = make('button', 'term', text || TERMS[key][0]); b.type = 'button'; b.dataset.term = key; b.setAttribute('aria-label', (text || TERMS[key][0]) + ': what does this mean?'); return b; }
-function termList() { const d = make('details', 'sv-words'); d.append(make('summary', null, 'What the words mean')); const l = make('dl'); Object.keys(TERMS).forEach((k) => l.append(make('dt', null, TERMS[k][0]), make('dd', null, TERMS[k][1]))); d.append(l); return d; }
+function termList() { const d = make('details', 'sv-words'); d.append(make('summary', null, 'What the words mean')); const l = make('dl'); Object.keys(TERMS).forEach((k) => l.append(make('dt', null, TERMS[k][0]), make('dd', null, TERMS[k][1]))); const own = new Set(Object.values(TERMS).map((t) => t[0])); GLOSS.filter((g) => !own.has(g[1])).sort((a, b) => a[1].localeCompare(b[1])).forEach((g) => l.append(make('dt', null, g[1]), make('dd', null, g[2]))); d.append(l); return d; }
 dash.draw('term_pop', (el) => {
   el.replaceChildren(); el.style.display = termAt ? '' : 'none';
   if (!termAt) return;
-  el.append(make('b', null, TERMS[termAt.key][0]), make('p', null, TERMS[termAt.key][1]));
+  const T = termAt.def ? termAt.def.slice(1) : TERMS[termAt.key]; el.append(make('b', null, T[0]), make('p', null, T[1]));   // def: a word of terms.js
   const w = Math.min(300, innerWidth - 24), h = el.offsetHeight || 120;
   el.style.width = w + 'px'; el.style.left = Math.max(12, Math.min(termAt.x, innerWidth - w - 12)) + 'px';
   el.style.top = (termAt.y + h > innerHeight - 90 ? Math.max(12, termAt.y - h - 44) : termAt.y) + 'px';
@@ -823,7 +823,7 @@ dash.draw('simple_view', (box) => {
   const panel = (sym, title, sub) => { const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy(sym), title); if (sub) b.append(make('p', 'pg-sub', sub)); s.append(h, b); box.append(s); return b; };
   const todo = openAll(), next = topSteps(3);
   const nb = panel('up', next.length === 1 ? 'Your next step' : next.length ? 'Your next ' + next.length + ' steps' : 'Your next steps', focusNote(next.filter((d) => !d.sym)));
-  if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The basic check found nothing urgent. The deep analysis above finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
+  if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The quick result found nothing urgent. The deep analysis above finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
   const list = make('div', 'nj-nextlist'); nb.append(list);
   next.forEach((d, i) => {
     if (d.sym) { list.append(fixCard(d, i + 1)); return; }
@@ -873,6 +873,11 @@ dash.draw('simple_view', (box) => {
   foot.append(termList(), all, make('span', 'pg-note', 'The numbers behind every upgrade, all settings, and a page to try changes.')); box.append(foot);
 });
 dash.onData(svApply);
+// with only the quick result, the headline figure is Path of Building's own and there is no measured plan to put beside it
+dash.onData(() => {
+  const M = metaRow(), k = document.querySelector('#kpis'), b = k && k.querySelector('#kpi-saved .term'), on = !!(M && M.basic); if (!b || k.classList.contains('kp-quick') === on) return;
+  k.classList.toggle('kp-quick', on); b.textContent = on ? 'Sheet DPS' : 'Boss DPS now'; b.dataset.term = on ? 'sheet' : 'boss'; b.parentElement.title = on ? 'From your build code, with every buff on' : 'What the build can keep up against a Pinnacle boss';
+});
 
 // ----- Any colour as the accent: shown while you drag, saved when you let go
 document.querySelectorAll('.nj-sw-any input').forEach((el) => {
@@ -978,7 +983,7 @@ function xFor(e, x, y) {
 let xT = 0, xBox = null, xTip = null;
 function xHide() { clearTimeout(xT); if (xBox) xBox.style.display = 'none'; if (xTip) { if (!xTip[0].title) xTip[0].title = xTip[1]; xTip = null; } }
 function xShow(e, x, y) {
-  const f = xFor(e, x, y); if (!f || termAt) return;
+  const u = glHit(x, y, 1), f = u ? [u.g[1], '', u.g[2]] : xFor(e, x, y); if (!f || termAt) return;
   if (!xBox) { xBox = make('div', 'term-pop x-pop'); xBox.setAttribute('role', 'tooltip'); (document.querySelector('.pg') || document.body).append(xBox); }
   xBox.replaceChildren(make('b', null, f[0])); if (f[1]) xBox.append(make('i', null, f[1])); String(f[2]).split('\n').forEach((l) => xBox.append(make('p', null, l)));
   const h = e.closest('[title]'); if (h && h.title) { if (h.title.length > 3 && f[2].indexOf(h.title) < 0 && h.title.toLowerCase() !== f[0].toLowerCase()) xBox.append(make('p', 'x-more', h.title)); xTip = [h, h.title]; h.removeAttribute('title'); }   // one box, not two

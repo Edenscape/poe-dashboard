@@ -1,4 +1,6 @@
-/* analyse.js: the basic analysis that runs inside the Windows app, with no Claude and no Path of Building run.
+/* quick.js: the quick result, worked out in the page from the build code alone, with no Claude and no Path of Building run.
+   Two uses: quickPanel shows it for a character with no analysis yet (the app and the live dashboard), and runBasic saves it as the
+   character's first analysis (the Windows app only). In the code it is called basic; players read "quick result".
    It reads the numbers Path of Building already wrote into the exported build (its <PlayerStat> lines: DPS, life,
    resistances, max hits, Spirit...), the gear, gems and passives, and checks them against fixed rules:
    resistance caps, attribute requirements, Spirit, mana sustain, empty slots, gem levels, movement speed.
@@ -261,11 +263,11 @@
       }
       delete s._buff; delete s._sup; delete s._item;
     });
-    const supports = mainGrp ? mainGrp.supports.map((s) => ({ name: s.name, contribution_pct: null, note: 'Not measured in the basic check.' })) : [];
+    const supports = mainGrp ? mainGrp.supports.map((s) => ({ name: s.name, contribution_pct: null, note: 'Not measured in the quick result.' })) : [];
     // the support table: plain rows rather than "no change in PoB", which the basic check did not test
     const gemRows = mainGrp ? mainGrp.supports.map((s, i) => ({
       order: i + 1, action: 'Keep', skill: s.name, now: 'Support on ' + mainName, advice: 'Its share of the damage is measured by the deep analysis.',
-      gain_map: null, gain_boss: null, gain_ehp: null, evidence: 'Not measured in the basic check', link_label: null, link_url: null,
+      gain_map: null, gain_boss: null, gain_ehp: null, evidence: 'Not measured in the quick result', link_label: null, link_url: null,
     })) : [];
 
     /* ---------- upgrades (rule-based) ---------- */
@@ -354,7 +356,7 @@
     else if (hasStats) summary.push('Elemental resistances are capped.');
     if (spiritFree != null) summary.push(spiritFree < 0 ? 'Spirit is over-reserved by ' + (-spiritFree) + '.' : spiritFree + ' of ' + fmt(spiritTotal) + ' Spirit is free.');
     if (phys != null) summary.push('The largest physical hit you survive is ' + fmt(phys) + '.');
-    summary.push('This is the basic check done in the page. The deep analysis runs the build through Path of Building and poe2brain to measure each upgrade.');
+    summary.push('This is the quick result, read from the build code. The deep analysis runs the build through Path of Building and poe2brain to measure each upgrade.');
     checks.filter((c) => c.status === 'bad' || c.status === 'warn').forEach((c) => findings.push(c.check + ': ' + c.note));
     if (campaign.length) summary.push('Your build code leaves out campaign quest rewards, so ' + campaign.join(', ') + ' were added here.');
     if (MK.marks) {
@@ -364,9 +366,9 @@
     if (!findings.length) findings.push('No caps or requirements are off.');
 
     const now = new Date().toISOString();
-    const ladder = sheet ? [{ step: 0, label: 'Sheet DPS (as exported)', cost: '', dps: r0(sheet), ehp: kpis.ehp, note: 'The numbers Path of Building saved in the build.' }, { step: 1, label: 'Sustainable (not separated in the basic check)', cost: '', dps: r0(sheet), ehp: kpis.ehp, note: 'The deep analysis strips conditions a boss fight does not hold.' }] : [];
+    const ladder = sheet ? [{ step: 0, label: 'Sheet DPS (as exported)', cost: '', dps: r0(sheet), ehp: kpis.ehp, note: 'The numbers Path of Building saved in the build.' }, { step: 1, label: 'Sustainable (not separated in the quick result)', cost: '', dps: r0(sheet), ehp: kpis.ehp, note: 'The deep analysis strips conditions a boss fight does not hold.' }] : [];
     return {
-      status: 'done', basic: true, done_at: now, engine: 'Basic check in the page (no Path of Building run)', budget_used: budget && opts.trade !== 'none' ? budget + ' div' : '', trade: opts.trade === 'none' ? 'none' : 'yes',
+      status: 'done', basic: true, done_at: now, engine: 'Quick result (no Path of Building run)', budget_used: budget && opts.trade !== 'none' ? budget + ' div' : '', trade: opts.trade === 'none' ? 'none' : 'yes',
       headline: summary[0], findings: findings.slice(0, 8), code_analysed: row.code, tree_marks: MK.marks ? JSON.stringify(MK.marks) : '', refresh: 'full', requested_at: null, progress: null, last_error: null,
       detail: {
         built_at: now, basis: 'Numbers are the ones Path of Building saved in the export, with its own config; nothing was re-run. Upgrades are picked by rules, not measured.',
@@ -405,4 +407,44 @@
     return A;
   }
   window.LOCAL_ANALYSE = { basicAnalysis, runBasic, readXml };
+
+  /* ----- The quick result as a panel (28 Dec 2026): what the code itself says, there as soon as a build is saved. main.js calls
+     window.quickPanel(id, code), for step 3 of Add a character and for the page of a character with no analysis yet. */
+  const FULL = window.LOCAL_APP ? 'deep analysis' : 'analysis';   // what each version calls it
+  const kept = new Map();   // code -> the build as read, so a redraw does not unpack it again
+  const now0 = (k) => { try { const d = dash.data(k); return d.status === 'ok' ? d.data : null; } catch (e) { return null; } };
+  // the gem table prices each buff in Spirit. It may still be on its way: the result does not wait more than 3 seconds for it
+  const gemTable = () => new Promise((res) => { let n = 0; const t = () => { const d = now0('gems_db'); if (d || n++ > 30) res(d || {}); else setTimeout(t, 100); }; t(); });
+  async function quickOf(id, code) {
+    if (!kept.has(code)) { const xml = await decodeBuild(code); kept.set(code, { xml, P: parseProfile(xml) }); if (kept.size > 8) kept.delete(kept.keys().next().value); }
+    const K = kept.get(code), st = (now0('settings') || [])[0] || {}, own = (st.chars && st.chars[id]) || {}, row = (now0('uploads') || []).find((x) => x.id === id) || { id, code };
+    return basicAnalysis(row, K.xml, K.P, { gems: await gemTable(), budget: null, focus: own.focus || st.focus || 'map', trade: 'none' });   // no price or search here: a budget may not be set yet
+  }
+  const resName = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' and ' + l[l.length - 1] : l[0]);
+  function quickDraw(box, A) {
+    const D = A.detail, k = D.kpis, C = D.checks, some = (v) => typeof v === 'number' && v > 0;
+    const stats = make('div', 'sv-stats'), stat = (sym, key, label, v, sub) => { if (!some(v)) return; const c = make('div', 'pg-card sv-stat'), h = make('div', 'sv-l'); h.append(sy(sym), termBtn(key, label)); c.append(h, make('div', 'sv-n', v >= 1e5 ? shortNum(v) : fmtInt(v)), make('p', null, sub)); stats.append(c); };
+    stat('swords', 'sheet', 'Sheet DPS', k.sheet_dps, 'With every buff on, so higher than in a fight');
+    stat('shield', 'ehp', 'EHP', k.ehp, 'How much damage you can take');
+    if (some(k.es) && k.es > (k.life || 0)) stat('es', 'es', 'Energy shield', k.es, 'Your main pool'); else stat('heart', 'life', 'Life', k.life, 'What a hit has to get through');
+    const low = D.defence.filter((d) => some(d.max_hit)).sort((a, b) => a.max_hit - b.max_hit)[0];
+    if (low) stat('burst', 'hit', 'Biggest ' + low.type.toLowerCase() + ' hit', low.max_hit, 'Your weak spot: a bigger one kills you');
+    if (stats.children.length) box.append(stats); else box.append(make('p', 'pg-note', 'This code came without Path of Building\u2019s numbers, so only the gear and gems were checked. Open the build in Path of Building and copy the code again to see them.'));
+
+    // "Switch off X" says what "Free up N Spirit" leaves open, so only one of them is shown
+    const off = D.upgrades.some((u) => u.cost === 'Spirit'), todo = nextSteps(C.filter((c) => !(off && c.check === 'Spirit')), D.upgrades, {}, 3), broken = C.filter((c) => c.status === 'bad').length;
+    const s = make('div', 'qk-do'); s.append(make('h3', 'pg-h3', broken ? 'Fix first' : !C.some((c) => c.area !== 'Gear') ? 'Start here' : todo.length ? 'Nothing is broken. Start here' : 'Nothing is broken'));
+    todo.forEach((d, i) => { const r = make('div', 'qk-step'), t = make('div'); t.append(make('b', null, d.upgrade), make('p', null, d.cost === 'Spirit' ? d.detail : d.why)); r.append(make('span', 'qk-n', String(i + 1)), t); s.append(r); });
+    if (!todo.length) s.append(make('p', 'pg-note', 'Resistances, attributes, Spirit and gear slots are all fine. The ' + FULL + ' finds what to upgrade.'));
+    const ok = C.filter((c) => c.status === 'ok'), res = ok.filter((c) => / resistance$/.test(c.check)).map((c) => c.check.replace(/ resistance$/, '')), rest = ok.filter((c) => !/ resistance$/.test(c.check)).map((c) => c.check);
+    if (res.length) rest.unshift(resName(res) + ' resistance'); if (rest.length) { const p = make('p', 'qk-ok'); p.append(sy('ok'), make('span', null, 'Already fine: ' + rest.join(', ') + '.')); s.append(p); }
+    box.append(s);
+    const said = D.summary.find((x) => /^Your build code leaves out/.test(x)); if (said) box.append(make('p', 'pg-note', said));
+  }
+  window.quickPanel = function (id, code) {
+    const p = make('section', 'nj-panel qk'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), body = make('div'); h.append(sy('bolt'), 'Quick result');
+    b.append(make('p', 'pg-sub', 'Read straight from your build code. The ' + FULL + ' measures real boss damage and every upgrade.'), body); p.append(h, b); body.append(make('p', 'pg-note', 'Reading the build\u2026')); body.setAttribute('aria-live', 'polite');
+    quickOf(id, code).then((A) => { body.replaceChildren(); quickDraw(body, A); }).catch((e) => { body.replaceChildren(make('p', 'pg-bad', 'Could not read this build: ' + ((e && e.message) || 'unknown error'))); });
+    return p;
+  };
 })();
