@@ -62,3 +62,8 @@ button, input, select, textarea { font: inherit; }
 .cr .clipbar .row { gap: 18px; align-items: center; margin: 0; }
 .cr .clipbar p { margin: 6px 0 0; }
 .cr .clipbar .chk { border: 0; background: none; padding: 0; }
+/* the sample character: its bar, the button on the first screen, and what a character that is nobody's does not offer */
+.sm-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px; margin: 0 0 10px; padding: 14px 18px !important; }
+.sm-bar > div:first-child { flex: 1 1 280px; } .sm-bar .pg-note { margin: 2px 0 0; } .sm-bar .pg-btns { margin: 0; align-items: center; }
+.sm-first { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 14px 0 6px; } .sm-first .pg-note { margin: 0; }
+#view-char.is-sample :is(#char-analyse, #char-more, [data-draw="bud_ask"]) { display: none !important; }

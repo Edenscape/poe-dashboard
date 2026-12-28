@@ -181,7 +181,8 @@ dash.draw('lc_deep', (el) => {
   el.replaceChildren();
   const id = activeChar();
   if (!id) return;
-  const r = (dash.data('uploads').data || []).find((x) => x.id === id);
+  const r = (dash.data('uploads').data || []).find((x) => x.id === id), V = document.querySelector('#view-char'); if (V) V.classList.toggle('is-sample', !!(r && r.sample));
+  if (r && r.sample) { el.append(sampleBar()); return; }
   const A = r && r.analysis, mine = LOCAL_STATE.deep && LOCAL_STATE.deep.id === id;
   const busy = A && (A.status === 'requested' || A.status === 'running');
   const own = A && A.by === 'app';
@@ -491,17 +492,47 @@ dash.draw('app_panel', (el) => {
 });
 checkUpdate();
 
+/* ---------- the sample character (28 Dec 2026): an invented build with a finished analysis (data/sample.json, local/tools/make_sample.py), to look
+   around before anything is installed. It is saved as the character "sample" when someone opens it and is theirs to remove; nothing analyses it. */
+const SAMPLE = 'data/users/me/dashboard/characters/sample';
+async function sampleTicks() {   // what was ticked off on it goes with it
+  const S = settingsNow(); if (S.chars && S.chars.sample) { const c = Object.assign({}, S.chars); delete c.sample; await saveSettings({ chars: c }); }
+}
+async function sampleOpen() {
+  const db = await claude.use('db'), has = await db.doc(SAMPLE).get();
+  if (!has || !has.data) { const f = await fetch('sample.json'); if (!f.ok) throw new Error('the sample could not be read'); await db.doc(SAMPLE).set(await f.json()); }
+  for (let n = 0; n < 30 && !(rowsOf('roster') || []).some((c) => c.id === 'sample'); n++) await new Promise((r) => setTimeout(r, 100));
+  openChar('sample');
+}
+async function sampleGone() {
+  const db = await claude.use('db'); rememberChar(null); setChar(null); showView('home'); await db.doc(SAMPLE).delete(); await sampleTicks();
+  alertLine('Sample removed.');
+}
+function sampleBtn(label) {
+  const b = make('button', 'pg-btn', label); b.type = 'button';
+  b.addEventListener('click', async () => { b.disabled = true; try { await sampleOpen(); } catch (e) { alertLine('That did not work: ' + ((e && e.message) || 'unknown error')); } b.disabled = false; });
+  return b;
+}
+function sampleBar() {
+  const w = make('div', 'nj-panel sm-bar'), t = make('div'), a = make('div', 'pg-btns');
+  t.append(make('b', null, 'This is a sample'), make('p', 'pg-note', 'An invented character, so you can look around. Prices and upgrades were worked out for a budget of 40 div.'));
+  [['Add my character', true, 'nj-btn'], ['Remove the sample', false, 'pg-btn']].forEach(([l, add, c]) => { const b = make('button', c, l); b.type = 'button'; b.addEventListener('click', () => { if (add) { rememberChar(null); setChar(null); showView('home'); openAdd(); } else { b.disabled = true; sampleGone().catch((e) => { b.disabled = false; alertLine('Not removed: ' + ((e && e.message) || 'unknown error')); }); } }); a.append(b); });
+  w.append(t, a); return w;
+}
+{ const h = document.querySelector('#tour-open'); if (h) h.after(sampleBtn('Open the sample character')); }
+
 /* ---------- home ---------- */
 dash.draw('welcome', (el) => {
   el.replaceChildren();
   const r = dash.data('uploads');
-  const show = r.status === 'ok' && !(Array.isArray(r.data) && r.data.length);
+  const show = r.status === 'ok' && !(Array.isArray(r.data) && r.data.some((x) => !x.sample));
   el.classList.toggle('nj-off', !show);
   if (!show) return;
   el.append(make('h2', 'pg-h2', 'Welcome'), make('p', 'nj-setnote', 'This dashboard starts empty. Your characters are saved on this PC only.'));
+  if (!r.data.some((x) => x.sample)) { const p = make('div', 'sm-first'); p.append(sampleBtn('Look around a sample character'), make('p', 'pg-note', 'Nothing to install. An invented Sorceress with a finished analysis.')); el.append(p); }
   const ol = make('ol', 'nj-welcome-steps');
   [['Add a character', 'Press Add a character and pick one of your Path of Building saves, or paste a code (Import/Export Build, then Generate, then Copy).'],
-    ['Analyse', 'The quick result comes straight away: Path of Building\u2019s own numbers, resistance and attribute checks, Spirit and upgrade searches.'],
+    ['Read the quick result', 'It comes straight away: Path of Building\u2019s own numbers, and what to fix first.'],
     ['Go deeper (optional)', 'The deep analysis tries upgrades on your build and keeps what gains. The app does it by itself in 5 to 10 minutes; your own Claude can go over it if you want.'],
     ['Set your budget', 'In Settings, so trade searches are capped at what you want to spend. If you do not trade, say so on the character instead.']].forEach(([h, d]) => { const li = document.createElement('li'); li.append(make('b', null, h + ': '), d); ol.append(li); });
   el.append(ol);

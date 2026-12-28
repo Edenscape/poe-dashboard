@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after the quick result and tap-to-explain (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after the sample character (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest release: **2026.12.28.2** (28 Dec 2026, on `5cafb71`: up to and including the next 3 steps).
-- **Ready to release as 2026.12.28.3:** `local/version.json` has that version and its notes (the quick result, tap-to-explain, the crafting
+- **Ready to release as 2026.12.28.3:** `local/version.json` has that version and its notes (the sample character, the quick result, tap-to-explain, the crafting
   plan that adapts, no trade and the campaign, the phone look fixes: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.3` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
@@ -61,17 +61,30 @@ Optional, when the owner asks for it:
   Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. Nothing is renamed yet: the owner picks first.
   A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.
 - **For new players** (28 Dec 2026, from a read of the code and this file, no new player asked). What would stop them: a build
-  only gets in as a Path of Building code, the unsigned app and Git and uv to install, an empty first screen, a long analysis,
+  only gets in as a Path of Building code, the unsigned app and Git and uv to install, a long analysis,
   crafting for profit only. One per chat:
-  - A built-in sample character on first open, to look around before anything is installed.
   - A step-by-step "get your build code" guide with pictures.
 
 Other open choices are the faults under In progress and the next steps named in the sections below.
 
 Done from the review: defence is more than EHP, gear searches weigh the whole item, weapons priced by their DPS, good mods counted by
 players, the mapping score's longer scales, currency per hour read again every night, the plan's own weights, Check the weights,
-what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain.
+what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain, the sample character.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## The sample character (28 Dec 2026)
+Windows app only: the live dashboard is private and has characters. `local/data/sample.json` (176 KB) is a made-up level 85 Spark Sorceress with a
+finished analysis (budget 40, mapping and bosses): 10 thousand boss DPS, 13 thousand EHP, 4 Intelligence and 8% Lightning Resistance short, so
+the plan has something to fix. `sampleOpen` in `local/app.js` saves it as the character `sample` when someone asks for it: nothing is added
+by itself, so the app still starts empty.
+- On its page: a bar in place of the deep analysis box, no Analyse, More or budget question (`#view-char.is-sample`), never out of date
+  (`staleText`). `sample: true` on the document keeps it out of the crafting page's targets, price alerts and "your first character".
+- **To make it again** after a patch or when the analysis changes a lot: `live_run.py` on a document with the sample's code (5 minutes), then
+  `local/tools/make_sample.py <request.json> <merge.json>`. It is never a real player's build: `test_units.py` lets only this one build ship (`SAMPLE`).
+- Tested: from an empty app on a PC (1536 by 730) and a phone: open, every tab in Simple and Details, a tick, a reload, Add my character, remove (its
+  ticks go too), open again from Settings; the page checks (`files,pages`); unit cases.
+- Not tested: the Windows window, the sample beside a real character, a backup with it in.
+- Not done: it ages (prices, league), and nothing reminds anyone to make it again. Its damage is low for a level 85 character.
 
 ## The quick result, and tap to explain (28 Dec 2026)
 Page only: no analysis is needed. Both came from the list for new players.

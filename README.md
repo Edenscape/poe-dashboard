@@ -75,6 +75,7 @@ browser version any more (the zip ended with 2026.12.22.4).
   analysis with `claude-kit/` (this `analysis/` folder plus `DEEP_ANALYSIS.md`). The app runs it alone (`ahead.py` measures, `autoplan.py`
   picks by rules, measures every pick and writes it up; test: `local/tools/test_auto.py`, which also holds every run to the rules that hold for any build, and to the known answers in a request's `expect`; `local/tools/test_units.py` checks in seconds, with no Path of Building, that faults found on other classes stay fixed and that nothing of the author's is in the app) or the player's own Claude does; picking
   Path of Building saves; setup; updates; backup and restore.
+- `data/sample.json` is the sample character of the first screen, an invented build with a finished analysis (`tools/make_sample.py`).
 - `data/` holds the bundled data: crafting data, passive tree, mod tiers (`analysis/scripts/tier_table.py`), gem table
   (`tools/gems.py`, from poe2brain), trade stat ids (`tools/trade_ids.py`), prices (`tools/prices.py`, poe.ninja), change log.
 - `build_download.py` puts all of it in `app/web`; `app/build.sh` runs it.

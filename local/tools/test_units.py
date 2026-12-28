@@ -302,6 +302,7 @@ WEB = os.path.join(HERE, '..', '..', 'app', 'web')
 if os.path.isdir(WEB):
     import hashlib
     OWN = {'3d24dcb351a694f5d0f8516074301ee9', 'aa47f8215c6f30a0dcdb2a36a9f4168e'}   # md5 of words that must not ship; add one with: python3 -c "import hashlib;print(hashlib.md5(b'word').hexdigest())"
+    SAMPLE = 'e391e9e9c50b11bfbe6461d51b978277'   # the one build that may ship: the invented sample character, without its saved figures (28 Dec 2026). Another build in its place fails; change this only for another invented one
     codes, own = [], []
     for r_, _, fs in os.walk(WEB):
         for f in fs:
@@ -310,7 +311,8 @@ if os.path.isdir(WEB):
             for m_ in re.finditer(r'eN[A-Za-z0-9_-]{900,}={0,2}', t):   # a Path of Building code: zlib, then base64
                 try:
                     c = m_[0].replace('-', '+').replace('_', '/')
-                    if b'<PathOfBuilding' in zlib.decompress(base64.b64decode(c + '=' * (-len(c) % 4)))[:200]: codes.append(f)
+                    x_ = zlib.decompress(base64.b64decode(c + '=' * (-len(c) % 4)))
+                    if b'<PathOfBuilding' in x_[:200] and not (f == 'sample.json' and hashlib.md5(re.sub(rb'<PlayerStat[^>]*/>', b'', x_)).hexdigest() == SAMPLE): codes.append(f)
                 except Exception: pass
             if f == 'LICENSES.txt' or f.endswith('.min.js'): continue   # other people's licences and libraries name their own authors
             own += [f for w in set(re.findall(r'[a-z]{4,}', t.lower())) if hashlib.md5(w.encode()).hexdigest() in OWN]

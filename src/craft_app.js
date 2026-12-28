@@ -2726,7 +2726,7 @@ function crChars(stats) {
   const md = dash.data('maindoc');
   if (md.status === 'ok' && md.data && md.data[0]) add('main', md.data[0].name || 'Eviscerate Duelist', md.data[0].analysis);
   const up = dash.data('uploads');
-  if (up.status === 'ok') (up.data || []).forEach((u) => add(u.id, u.name || 'Character', u.analysis));
+  if (up.status === 'ok') (up.data || []).filter((u) => !u.sample).forEach((u) => add(u.id, u.name || 'Character', u.analysis));
   return { built_at: latest || null, characters: list };
 }
 

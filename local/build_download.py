@@ -34,7 +34,7 @@ STORE = {
     'prices': 'data/users/me/prices', 'maindoc': 'data/team/meta',
 }
 WORDS = [  # plain substrings, each found exactly once in main.js or more.js
-    ("About a minute, then Claude can analyse it.", "It is checked here as soon as you press Analyse."),
+    ("About a minute, then Claude can analyse it.", "You get a quick result straight away."),
     ("Opens a Claude chat with the analysis request written: send it and this page fills in by itself", "Shows the quick result on this page now; the deep analysis is offered after it"),
     ("The codes could not be compared here; Claude works out what changed when it starts.", "The quick result reads the whole build each time."),
 ]
@@ -71,6 +71,9 @@ def main():
     for f, t in texts.items(): open(os.path.join(out, f), 'w', encoding='utf-8').write(t)
     for f in ['runtime.js', 'local.js', 'app.js', 'base.css']: shutil.copy(os.path.join(HERE, f), os.path.join(out, f))
     shutil.copy(os.path.join(HERE, 'vendor', 'd3.min.js'), os.path.join(out, 'd3.min.js'))
+
+    # the sample character of the first screen (local/tools/make_sample.py): fetched only when someone opens it
+    shutil.copy(os.path.join(HERE, 'data', 'sample.json'), os.path.join(out, 'sample.json'))
 
     # datasets
     sources = {}

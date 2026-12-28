@@ -1407,6 +1407,7 @@ function topGain(vis, up) { const g = vis.map((x) => slotBest(x.slot, up)).filte
 function staleText() {
   const r = rowsOf('c_run');
   const h = r && r[0] ? (Date.now() - new Date(r[0].snapshot_at).getTime()) / 36e5 : 0, M = typeof metaRow === 'function' ? metaRow() : null;
+  if (M && (rowsOf('uploads') || []).some((x) => x.id === M.id && x.sample)) return '';   // the app's sample character is not anyone's to analyse
   // only when it matters, worst first. An analysis waiting to run needs no telling.
   const why = [], bud = noTrade() ? 0 : savedBudget(), was = M && M.budget_built > 0 ? M.budget_built : 0;
   if (M && M.code_changed) why.push('your build code changed after it');

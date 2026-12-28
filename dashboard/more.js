@@ -596,7 +596,7 @@ const U = uniqMap(); if (!U) return null;
 const seen = alertsSeenLocal || (settingsNow().uq_seen && typeof settingsNow().uq_seen === 'object' ? settingsNow().uq_seen : {});
 const bud = budgetDiv(), out = [], have = new Set();
 allUpgrades().forEach(({ id, name, d }) => {
-if (noTrade(id)) return;
+if (noTrade(id) || id === 'sample') return;
 uniquesIn([d.upgrade, d.detail].join(' ')).forEach((u) => {
 if (!(u in U.m) || have.has(u + '|' + id)) return;
 const now = U.m[u], was = typeof seen[u] === 'number' ? seen[u] : null;
