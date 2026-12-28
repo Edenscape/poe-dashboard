@@ -1060,9 +1060,13 @@ the known items and drops (fixed and current prices), and the four stress steps.
 - Not tested: the Windows window, the clipboard and the updater.
 
 ## Undecided
-- **A frosted glass look** (mocked up 29 Dec 2026, no code changed). The Overview in Simple, dark and light, PC and phone, in the glass style of the owner's
-  other Windows apps: same buttons and panels, ivory accent, the frost coloured by the open character's art. Waiting for the owner's yes. It would add a light
-  mode that follows Windows, move the two "own rules" and "own weights" rows under the steps, and still needs Details, the other pages, the accent colours and the Ask button drawn.
+- **A frosted glass look** (mocked up 29 Dec 2026, no code changed), in the glass style of the owner's other Windows apps: same buttons and panels, ivory accent.
+  - Decided: the frost follows the open character's class art. Crafting and Strats have no character of their own, so the mockup uses the last one opened.
+  - Recipe tried on the art of every class: blur the art, bring its colour to one strength (red art held back, grey art lifted), cap its brightness, then lay it over
+    near-black at 29%. Text stays at 4.5:1 or better on all of them. Small tags need the dark inset fill, not the raised button fill.
+  - Drawn: Overview in Simple (PC, phone, dark, light), Overview in Details and Crafting (PC, dark). Not drawn: Upgrades, Gear & skills, Passive tree, Try changes, Strats,
+    Settings, other accent colours.
+  - Open for the owner: a light mode that follows Windows (Ivory is the only look today), and a yes to build it. It moves the "own rules" and "own weights" rows under the steps.
 - A Path of Exile 1 version: the same dashboard or a separate one.
 
 ## Decisions to keep
