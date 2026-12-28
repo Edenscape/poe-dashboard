@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 29 Dec 2026, after Top players against Path of Building, the third of the five items from the owner's interview (the full suite last ran 28 Dec 2026, before the first of them: 78 passed, only the known resistance check failed).
+Last updated: 29 Dec 2026, after Top players against Path of Building, the third of the five items from the owner's interview (the full suite last ran 29 Dec 2026, with all three in: 78 passed, only the known resistance check failed; the live page's own files and pages checks: 22 passed).
 
 ## Released
 - Latest release: **2026.12.28.5** (28 Dec 2026: up to and including Paste a target, commit `1b102c8`; an earlier note here wrongly counted the ready-made goals in).
