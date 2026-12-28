@@ -54,6 +54,7 @@ function whyLine(d) {
     if (lose && d.slot) return 'The least useful line on your ' + String(d.slot).toLowerCase().replace(/ (\d)$/, ' $1') + ' is ' + lose[1].split(';')[0].trim() + '. This does more in its place.';
     if (per && g >= 0.5) return 'About ' + fmtDec(Math.round(g / per * 10) / 10) + '% a point: one of the best you can still reach.';
   }
+  if (/^[^.]{1,40} is used in weapon set \d, so this only/.test(d.why || '')) { const st = /^(.+?)\.\s+[+\u2212-]?\d/.exec(d.detail || ''); if (st) return 'Gives ' + st[1].split(';')[0].trim() + '.'; }
   return '';
 }
 
@@ -168,3 +169,27 @@ window.guideBuild = () => {
   if (!M || !Array.isArray(M.parts) || !M.parts.length) return null;
   const score = {}; M.parts.forEach((p) => { if (typeof p.score === 'number') score[p.key] = p.score; }); return { name: c.name, score };
 };
+
+// ----- Crafting: why the next move is this one (craft_app.js, whyMove). x: what the move is and what the item has; only what is always true of that kind of
+// orb is said, and the odds beside it are the plan's own.
+window.craftWhy = (x) => {
+  const n = x.open, slots = n === 1 ? 'one open slot' : n + ' open slots', keep = x.good ? 'the ' + (x.good === 1 ? 'good mod' : x.good + ' good mods') + ' on it ' + (x.good === 1 ? 'is' : 'are') + ' safe' : 'nothing on it is lost';
+  const W = {
+    exalt: x.two && n >= 2 ? 'It has ' + slots + '. With the omen one orb adds two mods, so you get two chances at a good one, and ' + keep + '.' : n > 0 ? 'It has ' + slots + ', and this orb only adds, so ' + keep + '.' : '',
+    desecration_bone: n > 0 ? 'It adds a hidden mod, and at the Well of Souls you pick one of three. Three choices beat one blind roll, and ' + keep + '.' : 'Every slot is taken, so it swaps one mod for a hidden one. At the Well of Souls you then pick the best of three.',
+    reveal: 'It costs nothing, and you choose the best of three before anything else is spent.',
+    regular_essence: 'An essence adds the mod it names every time. Take the sure one first, then roll for the rest.',
+    perfect_essence_or_alloy: 'It adds the mod it names every time, in place of one the item has.',
+    transmute: 'A white item cannot take most orbs. This is the cheapest way in: see what the first mod is before you spend more.',
+    augment: 'It has room for a second mod, and this is the cheapest way to fill it.',
+    regal: 'It turns the item rare and keeps what is on it, which opens the other slots.',
+    alchemy: 'It makes the item rare in one go, for less than doing it mod by mod.',
+    chaos: 'No slot is free, so a mod has to go before a better one can come. This does both in one orb, but it picks which one goes.',
+    annul: 'It takes one mod off to open a slot. Only do it when the odds favour losing a bad one.',
+    forgemark: 'It rolls only what you mark, so ' + keep + '. An item can be reforged once, so it is worth doing well.'
+  };
+  const t = W[x.kind]; if (!t) return '';
+  return t + (x.alt != null && x.p > x.alt + 0.05 ? ' The next best way gets there ' + Math.round(100 * x.alt) + '% of the time, this one ' + Math.round(100 * x.p) + '%.' : '');
+};
+// main.js may have drawn its lists before this file was there
+UP_DRAWS.concat(['coach', 'simple_view', 'rm_list']).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });

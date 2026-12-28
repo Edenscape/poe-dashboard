@@ -2114,6 +2114,7 @@ if (pct >= 50) return pct + '% of top players of this build take it, and it gain
 if (lose && d.slot) return 'The least useful line on your ' + String(d.slot).toLowerCase().replace(/ (\d)$/, ' $1') + ' is ' + lose[1].split(';')[0].trim() + '. This does more in its place.';
 if (per && g >= 0.5) return 'About ' + fmtDec(Math.round(g / per * 10) / 10) + '% a point: one of the best you can still reach.';
 }
+if (/^[^.]{1,40} is used in weapon set \d, so this only/.test(d.why || '')) { const st = /^(.+?)\.\s+[+\u2212-]?\d/.exec(d.detail || ''); if (st) return 'Gives ' + st[1].split(';')[0].trim() + '.'; }
 return '';
 }
 
@@ -2221,3 +2222,83 @@ const u = c.id === 'main' ? mainU(rowsOf('maindoc') || []) : (charRows(rowsOf('u
 if (!M || !Array.isArray(M.parts) || !M.parts.length) return null;
 const score = {}; M.parts.forEach((p) => { if (typeof p.score === 'number') score[p.key] = p.score; }); return { name: c.name, score };
 };
+
+window.craftWhy = (x) => {
+const n = x.open, slots = n === 1 ? 'one open slot' : n + ' open slots', keep = x.good ? 'the ' + (x.good === 1 ? 'good mod' : x.good + ' good mods') + ' on it ' + (x.good === 1 ? 'is' : 'are') + ' safe' : 'nothing on it is lost';
+const W = {
+exalt: x.two && n >= 2 ? 'It has ' + slots + '. With the omen one orb adds two mods, so you get two chances at a good one, and ' + keep + '.' : n > 0 ? 'It has ' + slots + ', and this orb only adds, so ' + keep + '.' : '',
+desecration_bone: n > 0 ? 'It adds a hidden mod, and at the Well of Souls you pick one of three. Three choices beat one blind roll, and ' + keep + '.' : 'Every slot is taken, so it swaps one mod for a hidden one. At the Well of Souls you then pick the best of three.',
+reveal: 'It costs nothing, and you choose the best of three before anything else is spent.',
+regular_essence: 'An essence adds the mod it names every time. Take the sure one first, then roll for the rest.',
+perfect_essence_or_alloy: 'It adds the mod it names every time, in place of one the item has.',
+transmute: 'A white item cannot take most orbs. This is the cheapest way in: see what the first mod is before you spend more.',
+augment: 'It has room for a second mod, and this is the cheapest way to fill it.',
+regal: 'It turns the item rare and keeps what is on it, which opens the other slots.',
+alchemy: 'It makes the item rare in one go, for less than doing it mod by mod.',
+chaos: 'No slot is free, so a mod has to go before a better one can come. This does both in one orb, but it picks which one goes.',
+annul: 'It takes one mod off to open a slot. Only do it when the odds favour losing a bad one.',
+forgemark: 'It rolls only what you mark, so ' + keep + '. An item can be reforged once, so it is worth doing well.'
+};
+const t = W[x.kind]; if (!t) return '';
+return t + (x.alt != null && x.p > x.alt + 0.05 ? ' The next best way gets there ' + Math.round(100 * x.alt) + '% of the time, this one ' + Math.round(100 * x.p) + '%.' : '');
+};
+UP_DRAWS.concat(['coach', 'simple_view', 'rm_list']).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+
+/* ===== src/motion.js ===== */
+/* ===================== motion.js: movement that says what changed (29 Dec 2026) =====================
+live.js already rolls the headline numbers and folds a ticked step. This adds three more, each after something the player pressed:
+- the mark of the chosen tab or option glides from the old one to the new one
+- when another plan or sort is picked, the steps move from where they were to where they are now, so you see what went up or down
+- on the crafting page the next move steps in when it is a new one
+Nothing moves on load, or for someone who asked their system for less motion. */
+const mvStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MV_EASE = 'cubic-bezier(.2,.8,.2,1)';
+const MV_ON = '.nj-fsw, .nj-tabbtn, .gn-b';
+const mvOn = (b) => b.classList.contains('on') || b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-pressed') === 'true';
+document.addEventListener('click', (e) => {
+const b = e.target.closest && e.target.closest(MV_ON); if (!b || mvStill() || mvOn(b)) return;
+const g = b.parentElement, was = g && Array.from(g.children).find((x) => x.matches(MV_ON) && mvOn(x)); if (!was) return;
+const r = was.getBoundingClientRect(); if (!r.width) return;
+let n = 0; const wait = () => {
+if (!g.isConnected || n++ > 20) return;
+const now = Array.from(g.children).find((x) => x.matches(MV_ON) && mvOn(x)), q = now && now !== was && now.getBoundingClientRect();
+if (!q || !q.width || Math.abs(q.left - r.left) + Math.abs(q.top - r.top) < 2) { requestAnimationFrame(wait); return; }
+const cs = getComputedStyle(now), solid = !/rgba\(0, 0, 0, 0\)|transparent/.test(cs.backgroundColor); if (!solid) return;   // the underlined tabs keep their line
+now.style.setProperty('--mv-bg', cs.backgroundColor); now.classList.add('mv-g');
+const a = now.animate([{ transform: `translate(${r.left - q.left}px, ${r.top - q.top}px)`, width: r.width + 'px', height: r.height + 'px' }, { transform: 'none', width: q.width + 'px', height: q.height + 'px' }], { duration: 260, easing: MV_EASE, pseudoElement: '::after' });
+const end = () => { now.classList.remove('mv-g'); now.style.removeProperty('--mv-bg'); }; a.onfinish = end; a.oncancel = end;
+};
+requestAnimationFrame(wait);
+}, true);
+const MV_LISTS = '.nj-nextlist, .upc-list'; let mvUntil = 0, mvAt = new Map(), mvAct = new Map(), mvT = 0;
+const mvPlaces = () => {
+const m = new Map();
+document.querySelectorAll(MV_LISTS).forEach((l) => {
+if (!l.getClientRects().length) return; const own = l.closest('[data-draw]'), id = (own ? own.dataset.draw + (own.dataset.kind || '') : '') + (l.closest('.nj-panel') && l.closest('.nj-panel').previousElementSibling ? 'b' : 'a');
+const L = l.querySelectorAll(':scope > .upc[data-rank]'); if (L.length) { const t = L[0].offsetTop; L.forEach((c) => m.set(id + '|' + c.dataset.rank, { y: c.offsetTop - t, c })); }
+}); return m;
+};
+document.addEventListener('click', (e) => {
+if (!e.target.closest || mvStill() || !e.target.closest('.pl3-b, .co-b, .nj-fsw')) return;
+mvAt = mvPlaces(); mvAct.clear(); mvUntil = performance.now() + 1800;
+}, true);
+new MutationObserver(() => {
+if (mvT || performance.now() > mvUntil || !mvAt.size) return;
+mvT = requestAnimationFrame(() => {
+mvT = 0; const t = performance.now(), now = mvPlaces(); let k0 = 0;
+now.forEach((n, k) => {
+const w = mvAt.get(k), a = mvAct.get(k), going = a && t - a.t < 440; if ((w && w.c === n.c) || k0++ > 24) return;   // the same element: still on its way, or never moved
+const from = going ? a.y : w ? w.y : null, dy = from == null ? null : from - n.y; if (dy != null && (Math.abs(dy) < 4 || Math.abs(dy) > 1600)) return;
+if (!going) mvAct.set(k, { y: from, t });
+const an = n.c.animate(dy == null ? [{ opacity: 0 }, { opacity: 1 }] : [{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 440, easing: MV_EASE }); if (going) an.currentTime = t - a.t;
+});
+mvAt = now;
+});
+}).observe(document.querySelector('.pg') || document.body, { subtree: true, childList: true });
+let mvMove = '';
+new MutationObserver(() => {
+const t = document.querySelector('#craft .cr #results .top1 .moves, #craft .cr #results .top1 ol, #craft .cr #results .top1'), h = document.querySelector('#craft .cr #results .top1 b'); if (!t) { if (!document.querySelector('#craft .cr #results > *')) mvMove = ''; return; }
+const li = t.querySelector('li') || t, k = (li.textContent || '').replace(/\s+/g, ' ').slice(0, 90); if (!h || k === mvMove) return;
+const had = mvMove; mvMove = k; if (!had || mvStill()) return;
+li.animate([{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: MV_EASE });
+}).observe(document.querySelector('#craft') || document.body, { subtree: true, childList: true });

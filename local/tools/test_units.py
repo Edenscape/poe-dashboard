@@ -525,4 +525,20 @@ console.log(JSON.stringify([r(bad.concat(res(0, 5, 75))), r(bad, { 'fix:Get 45 m
     got = json.loads(r.stdout) if not r.returncode else r.stderr[-300:]
     must(got == [['Get 45 more Intelligence', 'Free up 30 Spirit', 4], ['Free up 30 Spirit'], [3, 4, 5, 1, 2], [4, 2, 3], [3, 4, 5], [1], [3]], 'the next 3 steps: broken things, then the most missing resistance, then the plan (%s)' % (got,))
 
+# guidance (29 Dec 2026): the doubts the page looks for are sentences autoplan.py still writes, and the steps in game come out right
+GD = open(os.path.join(HERE, '..', '..', 'src', 'guide.js'), encoding='utf-8').read(); AP_ = open(os.path.join(HERE, '..', '..', 'analysis', 'scripts', 'autoplan.py'), encoding='utf-8').read()
+gone = [x for x in re.findall(r"^  \[/(.+?)/i, '", GD, re.M) if not re.search(x.replace('\\b', ''), AP_, re.I)]
+must(len(re.findall(r"^  \[/(.+?)/i, '", GD, re.M)) >= 5 and not gone, 'every doubt the page looks for is still written by the analysis (%s)' % (gone or 'all found'))
+whole_ = fn('autoplan.py', 'whole')
+must(whole_(['15% increased Armour', 'Immune to Bleeding if Equipped Helmet has higher Armour than Evasion Rating.', 'Third'], 60) == '15% increased Armour; and more' and whole_(['A.', 'B'], 60) == 'A; B' and whole_(['x' * 90], 60) == 'x' * 90, 'a list of lines is cut between lines, never inside one')
+if shutil.which('node'):
+    _js = """const dash = { draw() {}, data() { return {}; } }, window = {}, UP_DRAWS = [], A = { detail: { top_players: { list: [{ rank: 2, pct: 97 }] } } }, whatifOf = () => ({ a: A }), rowsOf = () => [], noTrade = () => false, pointsSource = () => '', fmtDec = String, safeTradeUrl = (u) => u || '';
+""" + GD + r"""
+const pob = 'PoB-measured, sustainable setup, stacked in plan order', T = { rank: 2, upgrade: 'Battle Trance in weapon set 1 (4 points)', slot: 'Passives', cost: 'Points', pay: 'Paid for by dropping Tempered Defences, Armour, Armour.', nodes: { add: [1, 2, 3, 4] }, confidence: pob, gain_map: 15, why: 'It is there.' };
+const L = howTo(T), G = howTo({ rank: 5, upgrade: 'Ring 2 with Life', slot: 'Ring 2', cost: 'Gear', link1_url: 'x', tradeoff: 'You lose: +44% to Cold Resistance. Keep the rest.' });
+const E = sureOf({ rank: 15, upgrade: 'Add Enfeeble', confidence: 'PoB-measured, sustainable setup', tradeoff: 'Path of Building counts it as always up.' });
+console.log(JSON.stringify([L.length, L[0], L[1], L[2], G[1], sureOf(T).n, sureOf({ rank: 9, confidence: pob }).n, E.n, sureOf({ rank: 9, confidence: '' }).n, sureOf({ rank: 9, confidence: pob, clash: 'top' }).n, whyLine(T), window.craftWhy({ kind: 'exalt', open: 1, good: 2, p: .9, alt: .5 }), window.craftWhy({ kind: 'nope' })]));"""
+    r = subprocess.run(['node', '-e', _js], capture_output=True, text=True, encoding='utf-8'); got = json.loads(r.stdout) if not r.returncode else [r.stderr[-400:]]
+    must(got == [4, 'In town, talk to the Hooded One and choose Refund Passives. Refund Tempered Defences, Armour \u00d72. Each point costs gold.', 'Open the passive tree and pick weapon set 1, so the points only count with those weapons out.', 'Take Battle Trance and the 3 passives on the way. Show me lights the path up.', 'Compare it with yours before you buy. Fire, cold and lightning resistance have to stay at 75% with it on: yours gives +44% to Cold Resistance.', 3, 2, 1, 1, 1, '97% of top players of this build take it, and it gains on yours too.', 'It has one open slot, and this orb only adds, so the 2 good mods on it are safe. The next best way gets there 50% of the time, this one 90%.', ''], 'how sure, how to do it and why this orb (%s)' % (got,))
+
 print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))

@@ -484,3 +484,5 @@
 .cr .nice li{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-bottom:1px solid var(--line)}
 .cr .nice .note{margin:4px 0 0}
 @media (max-width:560px){.cr .nice{padding-left:0}}
+.cr .mv-why{margin:10px 0 14px;max-width:72ch;font-size:var(--fs-14, 14px);line-height:1.55;color:var(--fg-2)}.cr .mv-why b{color:var(--fg);font-weight:600}
+.cr .mv-hits :is(.good-mods,.good-more){margin-left:0}.cr .mv-hits .good-mods{padding-left:18px}

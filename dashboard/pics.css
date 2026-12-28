@@ -712,3 +712,13 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
 @media (max-width: 900px) { .pg.pg .bc { grid-template-columns: 1fr 1fr; } } @media (max-width: 520px) { .pg.pg .bc { grid-template-columns: 1fr; gap: 14px; } .pg.pg .bc > li { grid-template-columns: 104px minmax(0, 1fr); gap: 2px 14px; } .bc-p { grid-row: span 2; height: 74px; padding: 0 10px; margin: 0; } }
 /* Home: a character with nothing measured yet goes after the ones with figures, so no hole opens beside a tall card */
 .pg.pg .nj-cwrap:has(> .nj-bare) { order: 1; } .pg.pg .nj-addcard { order: 2; }
+.bc-l.s, .bc-l { min-width: 0; } @media (max-width: 520px) { .bc-l { display: none; } .bc-b { font-size: var(--fs-10h, 10.5px); padding: 3px 7px; white-space: normal; text-align: center; } .bc-x { font-size: var(--fs-11, 11px); } }
+/* ----- 29 Dec 2026: motion (src/motion.js). A mark glides, a fold opens at its own height, a button gives a little when pressed */
+.mv-g { position: relative; isolation: isolate; background: none !important; } .mv-g::after { content: ""; position: absolute; left: 0; top: 0; z-index: -1; border-radius: inherit; background: var(--mv-bg); pointer-events: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .pg.pg { interpolate-size: allow-keywords; }
+  .pg.pg :is(.upc-more, .nj-gl-more, .nj-donelist, .st-more)::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease, content-visibility .28s allow-discrete; }
+  .pg.pg :is(.upc-more, .nj-gl-more, .nj-donelist, .st-more)[open]::details-content { block-size: auto; opacity: 1; }
+  .pg.pg :is(.pg-btn, .nj-btn, .cr .btn, .pl3-b, .nj-fsw, .nj-donebtn) { transition: transform .12s ease, background-color .15s ease, border-color .15s ease, color .15s ease; } .pg.pg :is(.pg-btn, .nj-btn, .cr .btn, .pl3-b):active { transform: scale(.975); }
+  .pg.pg .co-i { transition: border-color .4s ease; } .pg.pg .sure-p i { transition: background-color .3s ease; }
+}
