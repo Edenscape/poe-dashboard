@@ -2,7 +2,7 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after must-have and nice to have (the full suite last ran 28 Dec 2026, on the 2026.12.28.6 code: 78 passed, only the known resistance check failed).
+Last updated: 28 Dec 2026, after the owner's interview added five items to Next (no code changed since must-have and nice to have) (the full suite last ran 28 Dec 2026, on the 2026.12.28.6 code: 78 passed, only the known resistance check failed).
 
 ## Released
 - Latest release: **2026.12.28.5** (28 Dec 2026: up to and including Paste a target, commit `1b102c8`; an earlier note here wrongly counted the ready-made goals in).
@@ -53,8 +53,23 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 
 ## Next, in this order
 The review of the logic (28 Dec 2026) is done, and so is what its last item left open (Damage or defence, section below).
-Nothing is next until the owner picks: the optional items here, the faults under In progress, or a "Not done" of a section below.
-One per chat.
+One per chat, in this order. After these, nothing is next until the owner picks: the optional items here, the faults under
+In progress, or a "Not done" of a section below.
+
+From the owner's interview (28 Dec 2026). The aim behind all five: advice he does not have to doubt. A suggestion is backed by
+top players and a measured Path of Building number, shows its reason and what it costs, and stays the same from one run to the next.
+1. **Crafting shows only the next step.** One move at a time: paste the item, get the single next move. Nothing past it is shown,
+   since every roll changes it. What does not change stays in view: the goal, the odds of getting there, when to stop. Covers the
+   adaptive plan and the set routes, on the page and in the box over the game.
+2. **No going back on advice already followed.** An analysis must not undo what the last one suggested and the player did (the
+   case: passives swapped for EHP, then the next run sends them back to DPS). A reversal is suggested only for a big gain, and
+   is named as a reversal. Needs the analysis to know what was followed (Done marks, the previous plan) and a bar for "big".
+3. **Top players against Path of Building.** Where the two disagree on a passive, show both and flag the clash; recommend
+   outright only where they agree.
+4. **Unsure suggestions are marked and kept apart.** Still shown, in their own group below the confident ones, with what makes
+   them unsure.
+5. **Crafting has no budget.** Mods, base and odds decide a craft; cost and sale estimates do not steer or cap it. Upgrades keep
+   the player's divine budget and best gain per divine.
 
 Optional, when the owner asks for it:
 - **Ready-made goals from real combinations** (28 Dec 2026): `worn_counts.json` counts one mod at a time. A read that keeps which mods sit on one item together (with the
