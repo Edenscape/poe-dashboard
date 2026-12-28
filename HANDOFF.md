@@ -92,7 +92,7 @@ The fourth item of the owner's interview. It works from the next analysis on.
   out of what a budget buys. An analysis with no plans keeps them out of its numbered list too.
 - Tested: the unit checks; whole analyses of the sample Spark build (10 rule checks passed), `test_rage.json`, `test_trigger.json` and `test_shock.json` (every known answer holds; rage and shock each have one real unsure row, a buff swap Path of Building cannot judge);
   the group on a PC (1536) and a phone size (393), Simple and Details, in plan order and by DPS, with and without plans, on a result with four rows marked by hand; the verify skill's files and pages checks (16 passed).
-- Not tested: an idea picked by its text in a whole run (no test build has one), a Claude-made plan with `unsure`, a smart refresh, the Windows window, a real phone, the owner's own character, the live dashboard itself after publishing.
+- Not tested: an idea picked by its text in a whole run (no test build has one), a Claude-made plan with `unsure`, a smart refresh, the Windows window, a real phone, a new analysis of the owner's character, the live dashboard inside Claude (its published files were opened in a browser with the owner's character: 22 checks passed).
 - Not done: part of a gain being an estimate (how long a boss stays Shocked), a step close to the bar, and charms and flasks scored by rule say so in their text but are not called unsure. The full table under Details names the reason but keeps
   the rows in their places. Passives over a build with no trees read are not held to a higher gain.
   `main.js` has 4 KB left of 256 (8 on the live dashboard), and `more.js` on the live dashboard about 2.
