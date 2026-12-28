@@ -75,12 +75,12 @@ top players and a measured Path of Building number, shows its reason and what it
      the gain as a range. The search behind Best overall already weighs the whole item: the row and its link should then speak of the same thing.
    - Say what it adds to the length of an analysis before switching it on for every slot.
    - The track record (item 4) can use it to judge a rare the player chose: that item, measured in the build it was bought for.
-3. **A short handoff and a weekly release** (picked by the owner, 29 Dec 2026).
+3. **A short handoff and a daily release** (picked by the owner, 29 Dec 2026).
    - **This file back to one page.** It is over 1,000 lines and every chat reads it. Keep Released, In progress, Next, Undecided, Decisions to keep and Traps. A finished section goes; what a later
      change still needs from it (how a part works, bars that are our own choice, "Not done") moves to a file per area under `docs/`, read only when that area is changed. Lose no "Not done" and no trap.
      Check that `CLAUDE.md`, `README.md` and comments that name a section here still point somewhere.
-   - **One release a week,** sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Write it into `CLAUDE.md` and Released.
-   - **A ten-minute test for the owner before each one,** on the build from Actions: a short tick list of what a chat cannot try (the Windows window, a real copy in the game, the box over the game, a search opened on
+   - **At most one release a day** for now (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Write it into `CLAUDE.md` and Released.
+   - **A short test for the owner before each one,** a few minutes, only what changed since the last release, on the build from Actions: a short tick list of what a chat cannot try (the Windows window, a real copy in the game, the box over the game, a search opened on
      the trade site, a real phone). Fill it from the "Not tested" lines, and take a line off once it has passed.
 4. **The track record where the advice is** (picked by the owner, 29 Dec 2026, from a read of the code; nothing was run). Half of it exists, so build on it, do not
    start again: `track.py` and `trackBox` (Was the advice right?, Overview) for upgrades, `S.hits` and `recordHtml` for crafting odds, copies in game included. What is missing:
