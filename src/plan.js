@@ -369,6 +369,7 @@ dash.draw('rm_list', (ol) => {
     det.append(make('summary', null, 'Why and how'), nums); if (p.search) det.append(make('p', null, 'Search: ' + p.search));
     if (p.note) det.append(make('p', null, p.note));
     if (u && u.detail) det.append(make('p', null, u.detail));
+    if (u && window.guideRow) window.guideRow(u, g, det);
     if (u) upgReasons(det, u);
     if (u) {
       const lk = [1, 2, 3].filter((n) => safeTradeUrl(u['link' + n + '_url']));

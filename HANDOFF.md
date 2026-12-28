@@ -91,6 +91,7 @@ The owner asked for a night of improvements with guidance first, for beginners a
 - **How to do it** (`howTo`): by kind of row (passive, gear, rune, gem, Spirit, corrupted). Refunds at the Hooded One, checked against 1.0 guides on 29 Dec. `whyLine` replaces the first sentence on a card when the analysis's own is about its method.
 - **Which farm suits** (`ASKS`, `lacks`, `fit` in `strats_maps.js`): what a farm asks for is our judgement, on the mapping score's scale, and the page says so.
 - **Why this** under Do this (`whyMove` in `craft_app.js`, the words in `craftWhy`): by kind of orb, only what always holds.
+- **Gear plan in Details** (`guideRow`, called from `rm_list` in `plan.js`): the same dots, steps and reasons as the cards; a step under 0.5% on DPS and EHP says what it is for.
 - **The Ask box** (`guideAsk`, called first in `aqAnswer`): how to do the step it just named, how sure that is, and where the build stands.
 - **What does not work comes first:** short of an attribute or of Spirit is the headline before resistances (`broke` in `standing`).
 - **Step by step:** `.trk-on` on the crafting page hides the plan's own copy of the move, and in Simple the plans and rerolls. The recommended tree has a colour key (`.tm-key`).

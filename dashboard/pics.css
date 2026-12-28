@@ -702,7 +702,7 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
 .pg.pg .co-f { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 8px; padding: 16px 18px; border-radius: 12px; background: var(--surface-2); } .pg.pg .co-f p { flex: 1 1 340px; margin: 0; color: var(--fg); font-size: var(--fs-14, 14px); line-height: 1.55; } .pg.pg .co-b { background: var(--acc); border-color: var(--acc); color: var(--acc-ink) !important; } .pg.pg .co-b:hover { background: var(--acc-hi); }
 @media (max-width: 640px) { .pg.pg .co-l { grid-template-columns: 1fr 1fr; gap: 0 18px; } .pg.pg .co-i small { display: none; } .pg.pg .co-f .pg-note { flex-basis: 100%; } }
 .pg.pg .upc-b { grid-template-rows: auto 1fr; } /* a tall column of figures no longer pushes the reason away from its title */
-.pg.pg .how2 { display: flex; flex-wrap: wrap; gap: 0 48px; margin-bottom: 6px; } .pg.pg .how2 > .how { flex: 1 1 320px; margin: 6px 0 10px; } .pg.pg .how2 > .how-s { flex: 1 1 240px; } .pg.pg .how .inf .sy { color: var(--fg-3); }
+.pg.pg .nj-rm-det .how2 { margin-top: 8px; } .pg.pg .how2 { display: flex; flex-wrap: wrap; gap: 0 48px; margin-bottom: 6px; } .pg.pg .how2 > .how { flex: 1 1 320px; margin: 6px 0 10px; } .pg.pg .how2 > .how-s { flex: 1 1 240px; } .pg.pg .how .inf .sy { color: var(--fg-3); }
 .pg.pg .upc-more p { max-width: 76ch; }
 /* Home: a character with nothing measured yet goes after the ones with figures, so no hole opens beside a tall card */
 .pg.pg .nj-cwrap:has(> .nj-bare) { order: 1; } .pg.pg .nj-addcard { order: 2; }

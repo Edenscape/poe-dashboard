@@ -63,7 +63,7 @@ return out;
 }
 if (safeTradeUrl(d.link1_url)) {
 const lose = /You lose: ([^.]+?)\.(?:\s|$)/.exec(d.tradeoff || '');
-out.push('Press Search trade. It opens the trade site with what helps your build most' + (noTrade() ? '' : ', inside your budget') + '.');
+out.push('Open the trade search on this step. It lists what helps your build most' + (noTrade() ? '' : ', inside your budget') + '.');
 out.push('Compare it with yours before you buy. Fire, cold and lightning resistance have to stay at 75% with it on' + (lose && /resist/i.test(lose[1]) ? ': yours gives ' + lose[1].split(';').map((x) => x.trim()).filter((x) => /resist/i.test(x)).join(' and ') : '') + '.');
 if (/random/.test(d.tradeoff || '') && /jewel/.test(slot)) out.push('Its lines are random. Buy only one that has the lines named above.');
 out.push(safeTradeUrl(d.link2_url) ? 'Nothing you can afford? Use the looser search, or leave this step and do the next.' : 'Nothing you can afford? Leave this step and do the next.');
@@ -71,15 +71,19 @@ out.push(code); return out;
 }
 return out;
 }
-window.guideCard = (d, card, gains, more) => {
-const s = sureOf(d), t = sureTag(d); if (t) gains.append(t);
-const l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = whyLine(d); if (l && w) { l.textContent = w; if (d.why && firstSentence(d.why) === String(d.why).trim()) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); more.append(p); } }
-const H = howTo(d), first = more.children[1] || null;
+function guideFold(d, s, H, more, first) {
 const two = make('div', 'how2'); if (H.length) { const b = make('div', 'how'), ol = make('ol'); b.append(make('b', 'how-h', 'How to do it')); H.forEach((x) => ol.append(make('li', null, x))); b.append(ol); two.append(b); }
 if (s.n) { const b = make('div', 'how how-s'); b.append(make('b', 'how-h', 'How sure is this?')); const ul = make('ul'); s.yes.forEach((x) => { const li = make('li'); li.append(sy('ok'), x); ul.append(li); }); s.no.forEach((x) => { const li = make('li', 'no'); li.append(sy('warn'), x); ul.append(li); });
 const c = /^(Gear|Cheap|Gems)$/.test(d.cost) ? /Price[^.]*:.*$/.exec(evidenceOf(d) || '') : null; if (c) { const li = make('li', 'inf'); li.append(sy('coin'), c[0] + '.'); ul.append(li); }
 b.append(ul); two.append(b); }
 if (two.children.length) more.insertBefore(two, first);
+}
+window.guideRow = (d, gains, det) => { const t = sureTag(d); if (t) gains.append(t); guideFold(d, sureOf(d), howTo(d), det, det.children[1] || null);
+const w = whyLine(d), li = gains.closest('li'); if (li && w && Math.max(d.gain_map || 0, d.gain_ehp || 0) < 0.5) li.append(make('p', 'pg-note rm-why', w)); };   // a step that gains nothing on paper says what it is for
+window.guideCard = (d, card, gains, more) => {
+const s = sureOf(d), t = sureTag(d); if (t) gains.append(t);
+const l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = whyLine(d); if (l && w) { l.textContent = w; if (d.why && firstSentence(d.why) === String(d.why).trim()) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); more.append(p); } }
+const H = howTo(d); guideFold(d, s, H, more, more.children[1] || null);
 const sm = more.querySelector('summary'); if (sm && H.length) sm.replaceChildren(sy('why'), 'How and why');
 };
 
