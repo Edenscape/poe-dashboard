@@ -466,7 +466,7 @@
    "when": [
     "league"
    ],
-   "how": "HANDOFF.md, The sample character: how to make it again",
+   "how": "docs/app.md, The sample character: how to make it again",
    "quiet": true
   },
   {

@@ -1,7 +1,7 @@
 # PoE2 characters dashboard
 
 Source for the PoE2 characters dashboard (a Claude artifact and a Windows app) and the character analysis it runs.
-Where the project stands and what is next: `HANDOFF.md`.
+Where the project stands and what is next: `HANDOFF.md`. How each part works and what is left to do in it: `docs/`.
 
 - `analysis/` - the analysis guide (`SKILL.md`) and its Python scripts. They run on Windows, macOS or Linux, on a
   player's PC or in Claude's cloud, using [poe2brain](https://github.com/lifan-builds/poe2brain) and headless
@@ -64,9 +64,10 @@ browser version any more (the zip ended with 2026.12.22.4).
 - `update.go`: updates from this repository's latest release, checked against GitHub's SHA-256.
 - `os_windows.go`: the window, links, installed-tool checks. `local/app.js`: what the page does differently in the app.
 - Build: `app/build.sh` makes `app/PoE2-Dashboard.exe`. Try it without Windows: `go run . --serve` in `app/`.
-- Try a build before releasing it: Actions > the latest run on `main` > Artifacts > `download`. Or tick *Set as a pre-release* on the
+- Try a build before releasing it: Actions > Release > Run workflow on `main` (it releases nothing), then that run > Artifacts > `download`, and go through
+  `docs/release-test.md`. Or tick *Set as a pre-release* on the
   release: apps are only offered the latest full release.
-- Release: set `local/version.json` (version, date, notes), add what is new to `local/data/changelog.json` (with a `short` line on the headline changes; dated just before
+- Release, at most once a day: set `local/version.json` (version, date, notes), add what is new to `local/data/changelog.json` (with a `short` line on the headline changes; dated just before
   the release: players see the entries newer than their last visit), push to `main`, then push a tag of the same version.
   `release.yml` builds, opens the app on a Windows machine to check it, and publishes. Apps already out there offer the update.
 

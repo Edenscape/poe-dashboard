@@ -5,7 +5,7 @@
 Changing the dashboard, crafting advisor, analysis or Windows app:
 
 1. `git pull` first. Other chats push here, so an old copy can undo their work.
-2. Read `HANDOFF.md`: what is released, in progress and next.
+2. Read `HANDOFF.md`: what is released, in progress and next. It names a file under `docs/` for each area: read the one you change.
 3. Do one item per chat. "Do the next item" means the first one under Next.
 4. Read `README.md` for how to build and publish. Edit `src/`, not the files `build.py` makes from it
    (`dashboard/main.js`, `more.js`, `craft_app.js`).
@@ -24,8 +24,13 @@ Before saying it is done:
 1. Check the part you changed. The full test suite runs at most once a day, or when the owner asks.
 2. Add the change to `local/data/changelog.json` if a user would notice it. A headline change also gets a `short`: one plain line
    for people who skip the details (Highlights and What's new show only those). Most entries have none.
-3. Update `HANDOFF.md` in the same commit: move the item, note what was not tested, remove what is out of date.
+3. Update the notes in the same commit. `HANDOFF.md` stays one page (under 130 lines): take the finished item out, no story of how it was done.
+   How the part works, figures that are our own choice, "Not tested" and "Not done" go in the area's file under `docs/`, in place of what they make out of date.
+   What only the owner can try (the app's window, the game, the trade site, a phone) gets a line in `docs/release-test.md`.
 4. Pull again, then push to `main`.
 5. Publish to the existing live dashboard, never a new copy. Say plainly what is live, what is only on `main` and what is released.
 
-This repository is public: no names, builds, budgets, private links or keys in any file, `HANDOFF.md` included.
+**Releases:** at most one a day, sooner only for something broken. A finished change goes to `main` and the live dashboard and waits there.
+When the owner wants one, set `local/version.json`, then give him the short list under Now in `docs/release-test.md`; he releases once it has passed.
+
+This repository is public: no names, builds, budgets, private links or keys in any file, `HANDOFF.md` and `docs/` included.

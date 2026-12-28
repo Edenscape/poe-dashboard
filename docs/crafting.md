@@ -1,0 +1,241 @@
+# The crafting advisor
+
+How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
+Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
+
+## One call, on the page and in the box over the game (28 Dec 2026)
+The box once called junk from a quick look (`judgeDrop`) before the full plan ran, and 17 of 104 items it had called Vendor became a craft or a gamble.
+- `callNow` in `src/craft_app.js` is the one decision; `renderTriage` (the page) and `gameAnswer` (the box) only word it. Change the call there.
+- The box says "Working it out" until the plan is done (median 1.9 s, slowest 7 s here). Only `lowRolls` is said at once (`sure`).
+- Following a plan: the page's headline says the same as the box (Keep going, Stop, Done).
+- Coming back to the window planned the item again every time (a `replan` that hid the intended one): now only after a price came in.
+- `test_advice.py` fails when the page and the box differ, when the box takes a call back, or when Vendor stands over "Do this".
+- Left: Sort drops still uses the quick look for items pasted there, and says so; opening one can change its call. An item copied while the one before is still
+  being worked out takes its place, so the first gets no box.
+
+## No budget: how a good item is judged (29 Dec 2026)
+The owner's rule.
+- **No budget box and no "over budget".** A simulated craft still has to end: at `FAR_DIV` (150 div) it counts as not finished. "Chance inside budget" is gone
+  from both menus.
+- **The call on a good item** (two good mods, or one on a magic item, and a base that is not weak): `byOdds` puts the best chance first, and of plans within 5
+  points the cheapest (within 10 when it costs less than half: our reading, 29 Dec 2026). Craft from 20% when it fills a free slot, from 60% when it rolls over
+  what is there.
+- **Money speaks only when it is no close call** (`sane`): a plan that loses even at twice the estimated sale price does not lead; nor does one that rolls over
+  mods already there and does not earn its cost back. This is our reading of "do not steer": without it a full ring worth 12 chaos was told to spend 3.4 div.
+  The page says when a craft costs about what it adds.
+- A weak start is judged as before, by estimate, and is never more than a gamble. Single rerolls are still ordered by worth; the plan wins over one when its
+  odds are as good.
+- More plans now start with a bone (Desecrate), as its odds are better.
+- Not tested: very dear goals (past 150 div), the time a plan takes on a slow PC.
+
+## Only the next step (28 Dec 2026)
+The owner's rule. Every roll changes what comes after, so nothing past the next move is shown, copied or said.
+- **The rule:** `theMove(r, nx)` in `src/craft_app.js` is the one move of a plan: the engine's next move on the item as it is (`nextStepDetail`), in the plan's
+  words (`planMoves`). The plan card (`movesHtml`), the other routes (their fold is now Next step), Step by step (`renderTrack`) and Copy (`planText`) all draw
+  it. A new place that words a plan should call it too.
+- **One move can be two visits:** a mark does not show on a copied item, so a Forgemark (or the mark on an essence mod) carries its Reforge in the same move
+  (`then`). A catalyst goes with its Exalted Orb as before.
+- **Stays in view:** the goal (the line over the plans; with any good mod, "A hit is one of these" when the move lists none), the odds (the facts row; Step by
+  step's heading now has "to finish on this item"), Done when and Stop when. The box over the game says the three after its move (`keep` on `nextMove`, fitted
+  into the box's 260 characters by `fit` in `gameAnswer`: the goal's names go first when it is too long). "N% by the end" in the box went: "to get there" says
+  it.
+- Not tested: Copy's text read back (the clipboard), a catalyst route and a reveal with Omen of Light on the page, `test_smart.js` and `test_nice.js` (the
+  engine did not change).
+- Not done: a single reroll (What a single reroll could do) still lists its two steps where it has two (Annul and refill, +3 to +4): it is priced as one go. The
+  other routes still name every orb they can use. `smartMoves` still works out the later moves, unused. The adaptive plan's Stop still points at Step by step,
+  since only a followed craft knows what the first item cost. The numbered badge on the one move is always 1 outside Step by step (the verify skill reads the
+  step by it).
+
+## The plan that adapts after every roll (28 Dec 2026)
+The set routes fix their orbs up front; this one picks the cheapest next move from wherever the item is. Exact mods only: "any good mod" (every pasted drop) is
+planned as before.
+- `solveSmart` in `dashboard/craft_engine.js`: items are grouped by what matters (each wanted mod free, on, or shut out by a low roll of its own kind; other
+  mods on each side; which is fractured, desecrated, crafted), every move's odds between groups are worked out, and policy iteration finds the least it costs to
+  finish, starting over included. The odds between groups are close, not exact, so every figure shown comes from playing the plan with the real rules
+  (`simulate`). `CLICK` (1 ex a move) and the bother of another item (the least profit worth crafting for, at most a tenth of what a finished one sells for) are
+  our own choice; they steer it and are not in the prices shown.
+- `planSteps` tries it when `opts.adaptive` is set (`smartOpts` in `src/craft_app.js`). A number typed under Most Chaos Orbs keeps Chaos out of it. While
+  following it, `TRK.from` is the item the craft began with, so starting over means one like that; `startOver` on the result is "take another".
+- It leads when nothing pays by estimate and it is the cheapest with the bother counted. Otherwise it is always among the first routes.
+- `local/tools/known/test_smart.js` (half a minute, not part of a release): six known goals, `--random N` for more. Every move legal, expected against played
+  within 30%, no dearer than the set routes.
+- Not tested: a white base on the page (the engine was), six wanted mods.
+- Not done: Homogenising omens, recombining, Hinekora's Lock and marking several mods for one reforge are not among its moves; it waits while a hidden mod is
+  unrevealed (the set routes say reveal); a Fracturing Orb's step can only be pasted, not recorded by hand.
+
+## Step by step fills itself in (29 Dec 2026)
+A copy after a step goes to Step by step, not in as a new item, with nothing to press.
+- **One door:** `follows(text)` in `src/craft_app.js` says whether a copy belongs to the craft, for a paste in Your item, a paste anywhere on the page and a
+  copy in the game (`__crClip`); `trackItem` records it.
+- **No plan followed yet** (`stepDone`): the same item, a plan that leads (`planLeads`: craft, maybe, aim, mine, blank, item), and a change that fits its next
+  step. That starts the record (`TRK.auto`). `stepFits` and `modDiff` in `craft_engine.js` compare how many mods came and went, not which. A change that does
+  not fit is planned as a new item, as before.
+- **A good mod landed** (`trkOn`): judged afresh, and while a plan leads the same record goes on to its next step; else the panel closes and the headline says
+  what to do. An exact goal stops at Done.
+- **Another item** takes over from a craft that began by itself. One started with the button, or on its way to an exact goal, still says Keep it for now in the
+  app.
+- A white or magic item has no name, so there the change has to fit at every step, or a look-alike drop would be recorded. A bone revealed before the copy
+  counts as a hit or a miss.
+- With a Stop call the step under it is headed If you carry on anyway.
+- `ROOT.__crWatch` (set by `clipDraw`) says that the app is watching copies: the page then does not ask for a paste.
+- Not tested: Forgemarks, Annulment and Fracturing Orbs through a copy, a reload in the middle (the record is not kept over one, as before).
+- Not done: a single reroll that leads (What a single reroll could do) has no Step by step: a copy after it is judged afresh. A base with another item level
+  than the goal's (82) is a new item and drops the goal.
+
+## The odds of each good mod (29 Dec 2026)
+"A hit is one of these" (the plan card, the other routes, Step by step, Copy) says how likely each mod is on this move.
+- **`landOdds`** in `craft_engine.js`: exact for every orb, omen, Forgemark and bone, counted over 6000 tries for an Orb of Alchemy. One mod at a time they add
+  up to the "to hit" above them. With two mods or a bone they add up to more: a bone's odds are the chance that the mod is among the ones offered, and the page
+  says so.
+- **`goodOdds`, `goodList`** in `src/craft_app.js`: what the move cannot land (wrong side, too high for the orb, boss or essence only) goes last and is folded.
+  An essence or an annulment rolls none of them, and the list says so.
+- Not tested: Copy's text read back, a Forgemark or a real reveal on the page (both only in the script). The box over the game still says only the total.
+
+## Start from a goal: the base to buy, the most to pay, how many (28 Dec 2026)
+- **The picker** (`goalPick`, `goalStart` in `src/craft_app.js`): under the paste box, a kind of item and a base (tier 1 first, then tier 2; the kinds are those
+  of Bases to buy). Start puts a white one at item level 82 in Your item, sets exact targets from the most wanted mods, and plans the three versions (next
+  section). The kind is remembered (`S.goalType`).
+- **The card** (`runBuy`, `renderBuy`, `#buy` under the verdict): for any white base with picked mods (`goalOn`: also a pasted one and Craft this). It names the
+  base, the most one may cost, and how many for each finished item (the mean, and the count that finishes one nine times in ten), with a search for white ones
+  at that item level up to that price (`shopUrl`).
+- **The price** (`buySteps` in `dashboard/craft_engine.js`): chance to finish x (sale - profit kept) - currency a try, every miss written off. Profit kept is
+  Worth crafting from, for each finished item. The sale is the typed Real price finished; on an estimate, half of it and at most `SHOP_CEIL` (1.5) times the
+  currency a finished one takes, as Bases to buy has it, so on estimates the answer is mostly "Nothing" until a price is typed: on purpose (an estimate never
+  settles a close call). The adaptive plan is solved again at the price found, up to three rounds (`smart.again`, kept by `planSteps`), since it gives up on a
+  base sooner the cheaper the next one is; a set route is the same at any price.
+- In Simple the mods and the Plan button stay while a goal is open (`.is-goal` on `.cr`, rules in `craft.css`).
+- `local/tools/known/test_smart.js` has a known answer for it (the price is one its plan breaks even at, never under the first round's).
+- Not tested: a weapon or a jewel, six mods.
+- Not done: only white bases are named: a magic or fractured one with a wanted mod already on it, which is what top crafters often buy, is not weighed. The item
+  level is the one planned at (82), not the lowest that can roll the mods. What a base costs today is not known (no feed), so the count is for a nearly free
+  base unless a price is typed under Real price as it is. The card takes 1 to 10 seconds after the plan on a three mod goal. The bother of another item still
+  counts in the plan, though a stack is being bought. Leftovers of a miss count for nothing.
+
+## Cheap, Good and Great, and one plan (28 Dec 2026)
+- **Three versions** (`VERSIONS`, `runVers`, `renderVers`, `verPick`, `#vers` in `src/craft_app.js`): the goal's mods at T4, T3 and T2 or better (a mod with
+  fewer tiers stops at its last). The one picked is planned as before, then the others in the background with the same settings; a tap shows a finished plan at
+  once. Good is picked at the start. Versions that come out the same are dropped, and with one left there are no buttons (quivers).
+- **A goal is planned like a pasted target**: `S.copy.made` makes `aiming()` true, so the headline is How to make it, by chance and currency; a typed Real price
+  finished brings profit back. A price goes with one set of mods at one version (`verPrice`). It holds until the item is finished or Drop the goal.
+- **Changing a mod plans again by itself** (`goalEdit`): the version keeps its tiers, a tier set by hand picks none. Mods picked by hand on a pasted white base
+  do the same.
+- **The Buy card is always for the plan under Do this**, also with a typed price and for Craft this. It no longer looks for the route that lets a base cost
+  most.
+- Not tested: a jewel, five or six mods.
+- Not done: Great can cost no more than Good (a wand), when a sure essence gives the higher tier; nothing points that out. What the bases cost is not in the
+  figure. Three mods take about 10 seconds for all three.
+
+## Ready-made goals: Defence, Attack, Caster (28 Dec 2026)
+- **The rules** are `readyGoals` in `dashboard/craft_engine.js`: which mods suit each kind, at most one of a class (one flat damage mod, one elemental
+  resistance), three mods, two on weapons and quivers. The wanted scores (moved toward what is worn) and the odds pick inside them. Movement Speed leads on
+  boots, Spirit on body armours and amulets. Left out: two-line, essence-only and desecrated mods, all resistances where any one can be asked for, skill levels
+  on gloves (they made it ten times dearer).
+- **The buttons** (`themes`, `themeBar`, `themePick` in `src/craft_app.js`, over the versions in `#vers`) show with two kinds or more, or when the mods were
+  changed. The version stays when the kind changes; the kind picked last is used for the next item (`S.theme`). When only critical hits fit, Attack and Caster
+  are one button, Damage (helmets).
+- Not done: Attack on an amulet means Melee Skills (a bow or spear player changes it by hand). No kind for minions. Life leads on energy shield bases too.
+
+## Must-have or nice to have (28 Dec 2026)
+- **The rule:** `TARGETS` holds the must-haves alone, so success, cost, bases and Done need no special case. The extras travel on it as `TARGETS.nice`
+  (`resolved` in `src/craft_app.js`); a list made from it by filter or map has none, on purpose. In `S.targets` an extra has `nice: true`. One must-have is
+  always kept: the first mod becomes one when none is left.
+- **The engine** (`wantSet`, `niceStep`, `niceOdds` in `dashboard/craft_engine.js`): an extra is taken on a reveal when no must-have is offered, and is marked
+  for a Forgemark last. The cost of a plan never counts the extras. How often finished ones have them is counted on up to 300 finished items of the simulation,
+  after filling their free slots with the best Exalted Orb that costs at most 3 times the least a hit.
+- **The page:** a second menu beside the tier (`.tsel-n`, `setNice`), which plans again at once, also mid-craft; the odds under Do this (`niceLine`); once done,
+  the safe orb and Go for (`niceLeft`), also in the text of the box over the game (`niceSay`). A sale price and the search for a finished one go by the
+  must-haves.
+- Not tested: a reveal's words on the page, a typed sale price with extras.
+- Not done: the plan that adapts sees an extra as any other mod, so it can take one off while a must-have is missing. Ready-made goals and pasted targets start
+  with every mod a must-have. The filling is not a step of Step by step: it is named on the Done card.
+
+## Paste a target, and missing prices (28 Dec 2026)
+- **Paste a target** (`aimHtml`, `aimItem`, `goalOf`, `aiming` in `src/craft_app.js`): the text of the item wanted sets the goal and the item in hand stays the
+  start (`S.copy.on`); with none in hand it is Make one like this. Refused with the reason: a unique, another kind of item, too low an item level, a mod the
+  base cannot roll.
+- **While `aiming()`** (also Make one like this) the call is `aim`: How to get there, never sell or vendor, no reroll box. Routes are ranked by `fit`, and costs
+  are currency alone (the item's estimated worth counts 0 unless typed). Another white base counts as a bother of 0.1 div, not Worth crafting from. A typed Real
+  price finished brings the profit judgement back. The Buy card gives the count of bases for the plan on show and no price to pay.
+- No route finishing: planned again with ten times the limit a try (`capDiv` in `src/craft_app.js`), so it still says what one takes. Slow on a five mod goal.
+- The target stays while the same item comes back (`keepGoal`), and is dropped by another item, Drop the target, or Aim for any good mod.
+- **Missing prices are ignored in planning** (owner's rule, replaces flagged and never the top pick): `P` in `craft_engine.js` reads them as 0, routes and
+  rerolls compete as usual, and `noPrice` only makes the cost end in "+ ?" (named under Numbers). On 28 Dec no orb or omen the planner uses was without a price.
+- Not tested: a jewel, a desecrated mod in a target.
+- Not done: something without a price counts as free, so a rare one can lead a plan it would be too dear for. A target on another base of the same kind takes
+  the mods only.
+
+## Make one like this: copy an item (28 Dec 2026)
+An item pasted on the crafting page (magic or rare, corrupted or not) has the button Make one like this under its mods.
+- `copyItem`, `copyNote`, `canCopy` in `src/craft_app.js`: it calls `goalStart` with the item's own base and mods (each at its tier or better) and plans at
+  once. Mods with no demand (`DEM.rank`) are left out and named, unless none has any; Copy every mod puts them back. `S.copy` keeps the item for Back to the
+  item, also over a reload.
+- The Buy card adds "If one like it is for sale for less than ..., buy it instead", from the currency a finished one takes. The headline is "How to make it",
+  never Vendor.
+- Not tested: a jewel, desecrated or essence mods on the page (the engine planned a desecrated one).
+- Not done: it always starts from a white base, never from a magic or fractured one that has a wanted mod already. Runes, quality and corruption outcomes are
+  not copied. A base that does not drop white is not flagged.
+
+## The unlucky case, and the craft log (28 Dec 2026)
+- **The unlucky case** (`unluckyHtml` in `src/craft_app.js`, inside the call of Step by step): what is still to spend on a typical run, one in five and one in
+  twenty, from the followed plan's own `comb` (`p50`, `p80`, `p95`; past the limit where the simulation cuts it off). Not shown under a Stop call.
+- **The adaptive plan makes a call** (`trkCall`): with Real price finished typed, Keep going while `smart.left` is under what finishing adds over selling now,
+  else Stop and sell or vendor. The box over the game and the headline read the same call. On an estimate it is as before: the cost only. With a typed price, a
+  warning when the one in five run costs more than finishing adds.
+- **The craft log** (`craftNote`, `renderCrafts`, `craftClick`; `S.crafts`, at most 60, this league's shown): Your crafts under More tools, added by `bind()`
+  after Your price checks. `TRK` now carries `id`, `exp` (the plan's cost per finished item when following began) and `start` (the item's worth then).
+  `trkCommit` writes the entry after every step, so nothing has to mark the end. Sold goes through `logPrice` as a sale, which is what corrects the estimates
+  (the price checks did that already: the log is the way in from a craft). Costs are shown against the plans and judged from five finished crafts (over 1.5
+  times or under two thirds), never fed back: currency prices are live, and the rest is luck.
+- Not tested: the adaptive plan's Stop call and the warning on the page (no plan is offered to follow when it does not pay, so they only show mid-craft), a
+  craft over several items, an example (left out of the log on purpose).
+- Not done: the three figures count a replacement as another item like the one in hand, at its worth now: for the adaptive plan mid-craft the real replacement
+  is an item like the first one. A sale of an item that is not rare is kept in the log but teaches the estimates nothing. A craft followed by copying in game
+  (the box) is logged only if Step by step is on. No export. Simple does not show the log.
+
+## Weapons are priced by their DPS (28 Dec 2026)
+`weaponDps` and `rawWorth` in `src/craft_app.js`. On a martial weapon (`DEM.kind` is `attack`, and the base has damage in `BASE_STATS`) the lines that change
+its own damage are no longer points to add up.
+- `dmgOf` reads a mod's text: added physical, added elemental or chaos, % physical, % attack speed (a "reduced" line counts against). `dpsOf` is the game's sum,
+  (base + added) x (1 + increased) x 1.2 quality x attacks a second; a roll not known is the middle.
+- `topDps`: the best physical and the best elemental DPS of the type, every choice of ordinary prefixes at perfect rolls plus the best attack speed, on the
+  strongest tier 1 or 2 base. Runeforged, Runemastered and tier 3 bases are not the yardstick.
+- The share of the best becomes points on a straight line (`WDPS`: `floor` 0.1, `top` 24.2), fitted to what the old sum gave a weapon with every damage line at
+  T3, T2, T1 and perfect. So the level did not move: such a weapon on the strongest base is priced as before. Elemental counts at 0.92 of physical and a mix of
+  both at 0.9, as the old sum had them. The base tier factor is off for these weapons (the base is in the DPS). A weapon with no damage line is priced as
+  before.
+- What moved: the same mods on a weak base (131 to 0.5 div on a level 40 maul), one top line with nothing to multiply (lower), and a weapon on a tier 1 base
+  that is not the strongest of its type (a Ruination Maul with every T1 line: 131 to 33 div).
+- The page: `dpsNote` writes the DPS and its share of the best under a weapon's name. `window.gearBase` in `dashboard/live.js` hands `BASE_STATS` to the
+  crafting page (it loads later: `topDps` remembers nothing until it is there).
+- `local/tools/known/test_weapons.py` (about two minutes, real page, not part of a release): six weapon types held to what must be true of any weapon, the
+  level, and the DPS worked out by hand. Run it after a change to `rawWorth`, `WDPS` or `BASE_STATS`.
+- Not tested: a real weapon copied from the game, a Runeforged or Runemastered weapon (their base figures are far above the plain base's and were not checked
+  against the game), a talisman, a trap.
+- Not done: **`VAL`, `VAL_K` and `WDPS` are still assumptions**: no feed of rare prices exists, so only the player's own sales and listings move the level.
+  Which mod to replace (`markValue`), the wanted lists and the targets still go line by line. Runes, the item's own quality, crit and a crossbow's reload time
+  are not in the DPS. Armour is still a sum of lines, not its defence figures.
+
+## Reading items (27 Dec 2026)
+- A detailed copy (Ctrl+Alt+C) is read by each mod's name; a real one with two hybrids, fractured and crafted mods read right.
+- A plain copy cannot always tell a hybrid from single mods. Under 95% sure (`SURE` in `craft_engine.js`, was 80%) the card, the drop verdict and the answer
+  over the game say to copy with Ctrl+Alt+C. On 15,000 random plain rares 38 are still wrong without a word (94 before) and 21% get the warning (18% before). A
+  magic item's name settles its mods (generated items only, not a real magic copy).
+- The live dashboard's crafting data has no mod names (27 Dec 2026), so by-name reading only works in the Windows app.
+- Not tested: the wording through "Watch items I copy" in the real app.
+
+## Known items and known drops (27 Dec 2026)
+`local/tools/known/`: fixed cases, beside the random ones in `local/tools/stress/`.
+- `items.js` + `test_items.js` (two seconds, no browser): 25 items with the mods they really have. `test_units.py` runs it, so a release waits for it.
+- `drops.js` + `test_advice.py` (under a minute, real page): 26 drops with the call each should get. Run it after a change to `craft_app.js`, `craft_engine.js`
+  or the crafting data. Prices are fixed in `prices.json`; `--today` uses the current ones. Not part of a release: roll weights are refreshed there, and a close
+  call that moved should not stop one.
+- `test_weapons.py`: weapons priced by their DPS (their own section).
+- An answer the owner reports as wrong goes in here first, then gets fixed. Broken on purpose in three ways (names ignored, the old 80%, weak bases let
+  through): each was caught.
+- All of them are written by hand in the game's format. None is a real copy from the game yet: add real ones as they turn up, without a character name or
+  anything else of a player's.
+- **All low rolls is Vendor** (`lowRolls` in `craft_app.js`, and the same test in `judgeDrop0` for Sort drops): a rare with no good mod, worth under the sell
+  line. Not while following a plan, with exact targets, made for yourself, or with a hidden mod to reveal. A middling item with no good mod that is worth
+  selling can still be a Cheap gamble.
+- **Omen of Putrefaction is never the advice**: listed last among the rerolls as a last resort, and `test_advice.py` fails if the headline, the verdict, the
+  reroll advice or the answer over the game names it.

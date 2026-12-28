@@ -1,0 +1,311 @@
+# The analysis
+
+How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
+Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
+
+## Whole items (29 Dec 2026)
+A gear step was a two-line swap on the worn rare: it kept your four best lines, which no item for sale does.
+- **A step of the plan** (`whole.py`, `whole_pieces` and `wholes` in `autoplan.py`): up to three whole rares a slot by the plan's weights (cheap, fair, strong)
+  and two by EHP alone (not for weapons). Same base, runes, quality and anoint. What the build needs from the slot stays (resistance up to what it is short of
+  without the piece, attributes, Spirit, movement speed, skill levels), then the lines that do most, on tiers and in numbers set by `knobs.WHOLE`: our own
+  choice, not moved by `sway.py`. Only mods with an ordinary roll (`mod_odds.json`), three a side, one of a family, from one item level.
+- The row takes the fair one, or the strong one where only that gains 1 or more by the plan's sum, and the plan stacks that item. `range` holds the least and
+  the best as multiples of the row's own result, so the page (`rangeLine` in `src/guide.js`) can use it in any of the three plans. A slot where none gains gets
+  no row; its note under Everything that was checked has the strong one's figure (`NOWHOLE`).
+- A piece is written as line swaps (`replace`; '' takes a line out, a new text can be two lines), so `followed`, `plans`, `live`, `mkups` and the what-ifs go on
+  reading it. `swap_all` on META is what `followed.undoes` reads. `whole.build` gives None when the swaps would not give exactly the item meant; that slot then
+  falls back to `variant`.
+- **An item in hand** (Check an item and the Ask box): `itemMeasured` in `local/app.js` asks `/api/item`, which runs `measure_item.py` on the last analysis's
+  build with its conditions (`measure.json` in the run folder, so only analyses made since 29 Dec 2026). The page's own sum shows at once, is called an estimate, and gives
+  way. The live dashboard has only the estimate. Not measured where an upgrade in that slot was ticked off since.
+- **Mod tags matter.** Path of Building reads `{tags:...}` on an item's lines for catalysts and for passives that raise some kinds of mods: the same ring
+  without them read 5% less boss DPS. New lines and pasted items get theirs from its own mod lists.
+- **Time:** none to speak of, so it is on for every slot. `test_spark` 5:40 for 5:36, `test_shock` 12:53 for 13:21 (it needs fewer measurements after the first
+  round).
+- Also fixed: Check an item and Try changes said a resistance "falls below 75%" when an item raised one that was already short.
+- Not tested: a real copy from the game (above all a ring or amulet with a catalyst: the numbers are taken as the item reads them), a followed ring or weapon
+  met by a whole item, a smart refresh, whether the trade search finds such items.
+- Not done: steps that close a resistance (`fix`, `cover`, `fixc`) are still one line changed on your piece. A corrupted item's extra socket is kept on the new
+  one. No price is known, so cheap, fair and strong say nothing of divines. What top players' whole items look like is not used (the optional item Ready-made
+  goals would give that). A magnitude line on a pasted item is taken as counted already.
+
+## Gear searches weigh the whole item (28 Dec 2026)
+A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best overall** first, then the old one as **These lines**.
+- `gaps.whole`: every stat of the slot's weight files (`w_<slot>_dps/ehp.json`, explicit ids only) is worth `WD` x DPS% + `WE` x EHP% a point (EHP alone for
+  `tank`). The worn piece's lines are scored the same way; the bar is that score plus 85% (70% for `cheap`) of what the measured swap adds. At most 14 stats,
+  the worn and swapped-in ones first. No link when the weights see no gain.
+- Asked for outright (`whole_link` in `autoplan.py`): the `KEEPLINE` lines at the same share, and per element the total resistance the build is short of without
+  the piece (`gaps.res_floor`, from the gear score's `Missing...Resist`). Overcap is not asked for.
+- `link()` passes `-w id:weight` and `--min-weight` to poe2brain's trade module, non-unique only, sorted by the sum. A link carries `tier`, which the Shopping
+  list shows in place of Best / Looser (`src/core.js`, `assemble.py`). `trade_links.py` takes `-w` and `--min-weight` too.
+- Not tested: the search opened on the trade site (it refuses Claude's browsers, so whether it finds good pieces is unknown), the Shopping list looked at with
+  the new names, a minion build.
+- The row's gain is a whole item's since 29 Dec 2026, and the search starts at the least one that beat yours (`whole_search`, `gaps.search`; section above).
+  `gaps.whole` is left for the fallback.
+- Not done: a weapon is summed line by line here, not read by its DPS (the crafting page does: `docs/crafting.md`). Fractured, desecrated and rune lines of a
+  listed piece do not count in the sum. Empty slots (`new`) and resistance fixes keep the plain search. The sum is a straight line through today's build.
+
+## Unsure suggestions (29 Dec 2026)
+- **What counts as unsure** (`DOUBT`, `doubt` in `analysis/scripts/agree.py`, from the flags `autoplan.py` sets): the gain depends on distance, or on a
+  condition that may not hold (Lineage gems); it replaces a support most top players keep, or a unique, that Path of Building cannot judge; it gives up a buff
+  it sees nothing from; it was picked by its text. The row gets `unsure`, one sentence, and is never a step. Clashes keep their own tags.
+- **What does not:** something hard to find (a drop, a corruption, random mods, a gem of a later area) or that leaves you short of something. The number holds
+  once you have it, and the row says what it takes.
+- **A notable nobody can give a second opinion on** (no trees read for the build) gets `alone` and stays a step. That is true of every notable of such a build,
+  so the page says it once over the passives, and inside each card.
+- **Open points of another weapon set:** the pick measured there is now the step, where one gained. The one picked by its text came first before; it is now
+  unsure and in no plan, and a finding says when that leaves the points open.
+- **The page:** `apart` in `src/core.js` says which rows go last; `unsureCards` and `unsureBox` in `src/more.js` draw the group, for passives, gear and gems, in
+  plan order and sorted by a gain. The Ask box names them last and leaves them out of what a budget buys. An analysis with no plans keeps them out of its
+  numbered list too.
+- Not tested: an idea picked by its text in a whole run (no test build has one), a Claude-made plan with `unsure`, a smart refresh, the live dashboard inside
+  Claude (its published files were opened in a browser with the owner's character: 22 checks passed).
+- Not done: part of a gain being an estimate (how long a boss stays Shocked), a step close to the bar, and charms and flasks scored by rule say so in their text
+  but are not called unsure. The full table under Details names the reason but keeps the rows in their places. Passives over a build with no trees read are not
+  held to a higher gain.
+
+## Top players against Path of Building (29 Dec 2026)
+- **The rule** (`analysis/scripts/agree.py`; `topsay`, `disagree`, `liked` in `autoplan.py`): a passive, keystone or ascendancy swap is a step only when it
+  gains, 35% or more of top players take it (`FEW`) and it gives up nothing half of them take (`MOST`). Both figures are ours; 35% is also where the list of
+  notables stops. Only the notable or keystone the change is about is judged, not the way to it. Small passives get no opinion.
+- **Where the shares come from:** notables from `top_builds.json` or the run's `top_counts.json`, so only for builds whose trees were read (three in the file).
+  With none there is no opinion, the plan is as before, and a finding says the notables rest on Path of Building alone. Keystones and ascendancy picks are there
+  for every build listed.
+- **A clash is a row, never a step or part of the three plans** (`clash` on the row, `plans: false`): `top` when top players do not back it, `pob` when half or
+  more take it and it gains under 1 in the plan's sum here (`AGAINST`, the three most taken). Both sides are the first sentence of Why. A row they agree on says
+  who takes it.
+- What pays: passives most top players take come after the others (`liked`), and a payer that costs too much is passed over where the search used to stop.
+  Notables from 35% are tried (was 45%).
+- The raw list of best passives says how many top players take each, when their trees were read.
+- **The page:** the tag on the card (`upCard` in `pics.js`), a group of its own under the passives whatever the goal (`passSplit`, `passBox` in `more.js`), last
+  in the Ask box's answers (`aqNext`).
+- Not tested: an ascendancy swap or keystone that clashes in a whole run (unit cases only), whether a build with no trees read gives the very same plan as
+  before, a Claude-made plan with `clash`, a smart refresh.
+- Not done: anoints are not compared, as top players spread theirs too thin. Try changes knows nothing of it. The trees read are 12 to 38 a build, so a share
+  moves by 3 to 8 points with one player.
+
+## No going back on advice already followed (28 Dec 2026)
+- **What was followed** (`analysis/scripts/followed.py`, `ledger`): an upgrade of the last analysis that the new build code has and the last one had not. Saved
+  as `analysis.followed` (the last 60), so it holds over later runs too, and dropped once the player undoes it. Passives count when all of them are there,
+  whatever paid for them. A Done tick only settles a rare in that slot whose lines do not say which upgrade it was.
+- **What undoes it** (`undoes`): giving up a passive it added; paying again for most of what it dropped; swapping out its gem, unique, anoint, rune or the line
+  asked for on a rare (a better roll of that line is fine, and a unique over a Cheaper piece is the next step, not a way back). A path over one dropped passive
+  with points from levels is not one.
+- **The bar:** `knobs.BACK`, 10% in the plan's own sum, alone and once stacked (`weak`, `floor` in `autoplan.py`). The figure is ours; the owner said "a big
+  gain". Below it the change is no step and no option: one finding says how many and the best of them. The bar is off, and the row says why (`why_free`), when
+  the level is higher than at the last run (even by one, as the owner asked), or the main skill, the focus or Damage or defence changed.
+- Passives taken on earlier advice pay last (`MINE`). A resistance under its cap may still go back on advice, and says so.
+- **The page:** the tag "Goes back on earlier advice" on the card (`back` on the row, `upCard` in `pics.js`), the reason first under Why. `previous` in the
+  request carries `followed`, `focus`, `safety` and `done` on each upgrade (`local/local.js`; `live_run.py --settings` for the live dashboard).
+- Not tested: gems, items and anoints in a whole run (unit cases only), the tag on a PC's Upgrades tab (same card), Check the weights with followed advice, a
+  smart refresh.
+- Not done: advice followed before the last analysis is not known, as only its names were kept. Charms, flasks, jewels chosen by hand, quality and corruption
+  are not guarded. The three plans (`plans.py`) and Try changes do not know about it.
+
+## No trade, and the campaign (28 Dec 2026)
+Two things that go together but do not need each other: a setting for each character, and what the analysis does below level 65.
+- **No trade** (`chars[<id>].trade` = `none`, nothing saved for trading; `noTrade()` and `setTrade()` in `src/settings.js`): "I don't trade" where the page asks
+  for divines, or Settings for a character > Getting gear. A budget saved there turns it off again. With it no budget is asked for, `costOf` gives no price,
+  `safeTradeUrl` refuses every link on a character's pages, and `.tr-x` is hidden (`.no-trade` on `.pg`). An analysis made the other way (`analysis.trade`,
+  `trade_built`) is out of date, and a refresh is a full run.
+- **The analysis** (`SOLO` in `autoplan.py`; request `trade`, `live_run.py --trade none`): `knobs.FIND` (1 div) stands in for the budget as a measure of how
+  rare a thing is, our own choice. Uniques, Lineage gems and random jewels are options only (`must drop`); what is only sold ready made (corrupted, level 21
+  gems) is left out; rares aim one tier lower. No search is made. `unpriced` takes the money out of every sentence: a new sentence with a price in it needs a
+  line in `UNPRICED`.
+- **Getting it** (`getting`, the row's `get`, shown on the card): the item level the rolls need, the essence that forces one of them (Path of Building's
+  `Essence.lua`), or the Uncut Support Gem and the area level it drops from (`UNCUT`, from RePoE's base items: read again after a patch).
+- **The campaign** (`knobs.young`, below 65, with or without trade): plans `NEAR` 10 levels (`points_ahead`, also in `stack_plan.py`), leaves out what is thrown
+  away while levelling (`TOOEARLY`), the top players, the mapping score and the Waystone search (`detail.young`), and says so. In no trade, a support whose gem
+  drops more than 3 levels ahead is an option only.
+- For everyone: a unique the character is too low a level to wear is no longer tried (`ureq`).
+- Not tested: a real character of someone levelling or playing solo self-found, a boss or minion build, Check the weights on a no trade plan, the live
+  dashboard's Analyse with `--trade none`.
+- Fault seen, older than this: every rare in a plan is given at least 1 div, so with a budget of 2 the caps added up to 7.
+- Not done: bosses are still a Pinnacle boss of the character's level (the finding says so), not act bosses. Quest rewards and what an act's vendor sells are
+  not known. Runes and jewels have no Getting it line. The Ask box and the crafting page know nothing of levelling, and crafting is still for profit.
+
+## Damage or defence is the player's setting (28 Dec 2026)
+What 1% of defence counts for against 1% of boss DPS (`WE`) was the one weight of ours that moved plans. It is now the player's, for each character: Settings
+for a character > Damage or defence, Glass cannon, Balanced or Tank (`#set-safety`, saved as `chars[<id>].safety`: `glass` or `tank`, nothing for Balanced).
+- `knobs.SAFE`: glass 0.5, even 1, tank 2, times the focus's `we` (`knobs.focus(name, safety)`). Half and double are the two the whole runs of `weights.md` had
+  measured. Balanced is what every plan used before: every known answer holds.
+- The request carries `safety` (`local/local.js`; `live_run.py --safety`, read from the settings as the focus is: `SKILL.md`). `autoplan.py` reads it, writes it
+  into `plan.json` and `sway.json`; `assemble.py` keeps it as `analysis.safety`; `reweigh.py` (Check the weights) halves and doubles from the player's figure.
+- The finding about the weights names the setting (`sway.finding(S, safety)`). A plan with no `safety` reads as before.
+- The page: an analysis made for another setting is out of date (`staleText` in `live.js`, `safety_built` in `refreshInfo`), and a refresh is then a full run
+  (`compareBuilds`). An analysis from before this counts as Balanced.
+- On the sample Spark build (the verify skill's, 16 steps): Tank keeps 12, drops 4 and adds 3 (an Energy Shield passive, The Taming, gloves with Energy Shield),
+  the same steps `weights.md` has for defence doubled. Glass cannon changes no step.
+- Not tested: a whole analysis from the start as Tank (the choosing was, on a Balanced run's measurements: what `ahead.py` measures does not depend on it), the
+  live dashboard's Analyse with `--safety`, a smart refresh after the change, Check the weights on a Tank plan.
+- Not done: Glass cannon moves little, since the plans were damage plans already: a stronger stop (a quarter) is untried. The setting is not on the character's
+  header, only in its settings. The three plans (`plans.py`) keep their own weights and floors. The basic check and Try changes do not read it. The close call
+  sentence in a row still says "by our own weights".
+
+## How far the plan leans on our own weights (28 Dec 2026)
+`analysis/scripts/knobs.py` now holds every weight that is our choice (`FOCUS`: what defence, movement speed and clear count against DPS; `W`, `REC`, `LEECH` of
+the defence figure; `BAR`, the 90% of a boss fight a condition has to be held). `defence.py`, `autoplan.py` and `ahead.py` read them there. Same figures as
+before: every known answer holds.
+- **Every analysis says it** (`sway.py`, called at the end of `autoplan.py`, under a second, nothing measured): each weight at half and double, the defence
+  figure as EHP alone and as weakest hit first. It runs `autoplan.py`'s own picking again, the lines between `# <pick>` and `# </pick>`, on a copy with
+  measuring switched off, and holds each step to the score it must keep once stacked. A step that would be none gets "A close call, by our own weights" in its
+  trade-off with the weight from which it moves; one finding for the plan; one more for a condition held 90 to 97% of the fight, or left out at 80 to 90%
+  (`share` on the condition's row, written by `ahead.py`). `<run>/sway.json` keeps what each weight moved. No page file changed.
+- **It is a floor.** The weights also decide what is measured in the first place (which uniques, which lines of a piece).
+- **Whole runs** (`local/tools/sway_check.py <run folder> --kit <kit>`, the choosing again with `POE2_KNOBS` for each weight; results in
+  `analysis/references/weights.md`): `test_spark` keeps 11 of 16 steps whatever the weight, `test_shock` 4 of 6. Defence doubled or judged on EHP alone is what
+  moves them; movement speed, clear and recovery moved no step or one. The analysis had named 2 of the 5 steps that moved on the first (and 1 that did not) and
+  both on the second. The bar at 97% on `test_shock`: 13.3 million boss DPS for 17.2, 5 of 6 steps stay.
+- `POE2_KNOBS` (JSON in the environment) moves a weight for one run. Only the tool sets it; `test_units.py` fails if it is set.
+- Not tested: the finding and the row sentence looked at on the page (they are plain findings and trade-offs, as before), a boss focus build, a build with a
+  Banner near the bar, a smart refresh.
+- Not done: the three plans (`plans.py`: their own weights and floors), `KILL_TOP`, `SPEED_TOP` and the other scales of the mapping score, `WD` x `WE` in the
+  whole-item search, the bars of `waystone.py`, and the 80% and 97% tried for the bar, which are our own choice again. Shock under the bar gets no word when the
+  conditions list has no row for it. Nothing here changes a weight: it only says what leans on them.
+
+## What a condition near the bar is worth (28 Dec 2026)
+The finding about the 90% bar now says the boss DPS that stands on the condition. No page file changed: it is a plain finding.
+- `sway.other(row, conditions, whatif)`: what boss DPS is multiplied by with the condition counted the other way, from the what-ifs the analysis has anyway (the
+  setting alone; with others, times `pairs`). Nothing is measured for it. A condition another one holds up goes with it: `ahead.py` (`lasting`) writes `rests`
+  on the Exposure rows that only stay while the boss is Shocked.
+- `sway.bars(cond, whatif=, now=)` words it. `autoplan.py` still writes the sentence without a figure (the what-ifs of the plan are measured after it);
+  `assemble.py` replaces it once it has them, against `kpis.sustainable_dps`. No what-if for the setting: the old sentence stays.
+- On `test_shock`: "held to 97% it would not, and boss DPS would be about 13.3 million, not 17.2 million (Fire, Cold and Lightning Exposure, which it keeps from
+  running out, go with it)". The whole run with the bar at 97% had read the same 13.3.
+- Not tested: a condition left out at 80 to 90% end to end (unit case only: no test build has one), a Banner near the bar, the finding looked at on the page, a
+  smart refresh that keeps old what-ifs.
+- Not done: EHP is not said (a condition that moves defence). Only the finding has the figure, not the condition's own row. A character shows it after its next
+  analysis. Shock under the bar with no row in the conditions list still gets no word.
+
+## Defence is more than EHP (28 Dec 2026)
+`analysis/scripts/defence.py`. Every measurement of `stack_plan.py` now carries `hits` (the biggest hit of each of the five types, on the boss setup), `stun`,
+`ail`, `leech` and `esregen` (`bench_worker.py`: `answer`, `more`, one call of a few milliseconds), and every row `def_pct` beside `ehp_pct`.
+- The figure: EHP 50%, the weakest of the physical, fire, cold and lightning hits 30%, the chaos hit 10%, stun and ailment thresholds 10%, multiplied together,
+  times recovery (each 1% of life and energy shield back a second is 2%; regeneration, and leech at half; below zero for a build that pays life). `W`, `REC`,
+  `LEECH` at the top of `defence.py` are our own choice, with known answers in `test_units.py`. A measurement with nothing but EHP gives EHP's own percentage,
+  so old answers still read.
+- It steers: `score` and `DEFP` in `autoplan.py` (the order, what is good enough, the "not worth dying for" check, which now holds for EHP and for the figure),
+  and the Damage, Balanced and Survival plans (`plans.py`, their floors included).
+- It says: `defence.moved` adds to a row's trade-off what went another way than EHP (a new weakest type, the chaos hit, thresholds, recovery, a weakest hit that
+  stays put while EHP rises); the summary names the type you die to first; one finding for the whole plan. Rows, headline and plans still show EHP. No page file
+  changed.
+- Not done, still EHP alone: what is tried in the first place (`gear()` line weights and `nodes_ehp` come from poe2brain's gear score and node search), runes
+  (`worth`), `auto_ehp`, the other weapon sets, Try changes and the live figures (`live.py`, `whatif.py`: `phys` only). Energy shield recharge and recoup are in
+  nothing; a row says when recharge moves. The thresholds are read with every condition on, not on the boss setup. Block, evasion and deflection count only
+  through EHP.
+- Not tested: a build with leech, an energy shield or Chaos Inoculation build end to end, the fallback when a build cannot be measured in the open engine
+  (`measure_now`: no thresholds or leech), a smart refresh.
+
+## Uptime and rotation: what is there and what is not (27 Dec 2026)
+`analysis/scripts/rotation.py` writes `detail.rotation`; the Skills tab draws it as How to play it (`dashboard/live.js`, `rotation`).
+- A percentage only where the figures give one: lasts over ready-every, Shock, always on, and a banner whose Glory the main attack fills (a boss is 20 Power, a
+  banner gets half, hitting half of the time). A parry, Rage, charges a skill spends or a mark makes, Glory from Freezes or Stuns, and Fully Broken Armour say
+  what they depend on. Rage has a rate a second.
+- **A Banner held on a boss** (`banner.py`, with these sums): from 90% of the fight `ahead.py` (`planted`) turns `bannerPlanted` on after Shock, `autoplan.py`
+  keeps it in the boss numbers, `live.py` leaves it on, and the page's `bossSet` (`src/whatif.js`) follows. The attack rate is asked without the Banner's own
+  bonus. One an earlier analysis counted is taken off again when the build stops holding it; one the player switched off stays off. The game holds one placed
+  Banner (more with the Tactician's Whoever Pays Best or a line for it) while Path of Building plants them all: a build with more than it can place is not
+  counted, and no second one is suggested. Not tested: a Tactician. Not done: an upgrade that slows the attacks is not checked against it.
+- Notes: more curses than Path of Building's `EnemyCurseLimit`.
+- A character shows the panel after its next analysis. Nothing was written into saved characters.
+
+## Exposure that does not run out (27 Dec 2026)
+Aspect of the Sisters: `conditions.py` marks the Exposure rows `lasting`; `ahead.py` (`lasting`) turns them on once `shocked.py` says the hits hold Shock on a
+boss 90% of the time or more, and `autoplan.py` keeps them in the boss numbers.
+- For a build that holds Shock but lacks the passive, `POE2_LASTING` makes `stack_plan.py` measure a change that takes it with Exposure up.
+- Only Shock is measured: Chill and Ignite would hold it too, but nothing says how long a build keeps those on a boss. A build that only holds Shock once it has
+  the passive gets no Exposure in the row that offers it (the row reads low).
+- Path of Building's option is a plain 30% Exposure, raised by the build's Exposure Effect.
+- Not tested: a build whose Shock comes and goes end to end, another source of Exposure than Exposing Cry, a refresh after dropping the passive.
+
+## Mapping score (27 Dec 2026)
+`analysis/scripts/mapping.py` works out `detail.mapping` inside `assemble.py`, from what the run already measured (no extra Path of Building run). The Overview
+draws it (`dashboard/live.js`, `mapPanel`), in a closed section.
+- Four parts, 0 to 100 each, weighed 35 / 25 / 20 / 20: killing (boss damage with the boss taken away and what needs kills switched on, against a normal
+  monster's life at area level 79), reach (radius, projectiles, chains: always an estimate), speed (movement speed; killing and speed have longer scales since
+  28 Dec 2026, next section) and safety (the biggest hit of the weakest type against a normal monster's base hit). The scales are our own choice, written at the
+  top of `mapping.py`: change them there, and the known answers in `test_units.py` with them.
+- `clears.py` (asked by `rotation.py`, which has Path of Building open) adds: explosions on a kill and Heralds (chance x share of life x 6 enemies nearby,
+  counted only when the build sets them off, else named with what they need), a second skill with two or more supports that clears better than the main one
+  (scored in its place, `with`), and for minions their own attack's size times how many there are.
+- Not in the score, and the panel says so: Heralds whose damage Path of Building does not give (Ash, Plague), Mana that runs out. Not looked at at all: flask
+  and life recovery, magic and rare monsters' real life, the player's bonuses to a minion's area.
+- `measured.base.pack` now has the skill's `radius` in metres when Path of Building knows it. A base measured before this change and still in `memo.db` (kept 3
+  days) has none: the size is then guessed from the area bonus and the row says so.
+- A character shows the score after its next analysis. Nothing was written into saved characters. The plan's own weights for movement speed and clear (`WM`,
+  `WC` in `autoplan.py`) are unchanged: the score describes the build, it does not rank upgrades.
+- Not tested: a real build with an explosion.
+
+## The mapping score does not top out (28 Dec 2026)
+`analysis/scripts/mapping.py`, `detail.mapping.v` 2. Two parts were full too early.
+- **Killing:** the same log scale, 0 at five seconds a normal monster, but 100 at `KILL_TOP` 4,000 monsters' worth of life a second (about 100 million at area
+  level 79; it was 100, about 2.5 million). The top is our own choice. What it rests on is the game's: a rare has 8 times a normal monster's life and a unique
+  29 (`RARE`, `BOSS`: `monster_life_+%_final_from_rarity` in RePoE's `mods.json`), a waystone adds up to 30%. 2.5 million now scores 63, 25 million 86. The row
+  says the uses a monster and a rare take.
+- **Speed:** the share of the time between packs saved, 1 - 1 / (1 + movement speed), full at `SPEED_TOP` 75% (the most Queen of the Forest allows). Boots' 35%
+  is 60 of the 100. A travel skill among the enabled gems (`TRAVEL`: the game's Travel type in RePoE's `skills.json`, less Disengage and Gathering Storm, typed
+  in by hand: read again after a patch) counts once as `TRAVEL_EQ` 10%, our own choice, and makes the part an estimate.
+- Every score reads lower than before for the same build (the sample build 35 to 30). A character keeps its `v` 1 score until its next analysis; the panel says
+  so under it (`dashboard/live.js`, `mapPanel`). The words (Fast from 80) did not move.
+- Not tested: a real strong build end to end (the strong one on screen was made up), a build whose main skill is the travel skill.
+- Not done: sprinting and its bonuses, what using skills costs in movement, a mount. The travel list does not know cooldowns or distance. Boss life has no
+  per-boss multiplier, and no tablet or Delirium figure is in the scale. Reach and safety still stop at 8 enemies and 40 hits. The plan's own `WM` and `WC` are
+  unchanged: the score still does not rank upgrades.
+
+## Waystones to skip (27 Dec 2026)
+`analysis/scripts/waystone.py` works out `detail.waystones` inside `assemble.py`, from what the run already has (no extra Path of Building run). The Overview
+draws it under the mapping score (`dashboard/live.js`, `wayPanel`).
+- Dangerous for a build, by its own figures (the bars are our own choice, at the top of `waystone.py`, with known answers in `test_units.py`): an extra element
+  where that resistance is under its cap or its biggest hit is small, extra Chaos, penetration and lower maximum resistances, Elemental Weakness with little
+  over the cap, more damage, crits and speed on a small biggest hit, less recovery on Energy Shield, leech or recoup, fewer flask charges when Mana needs the
+  flask. A build with none gets no search.
+- Slower, not dangerous, listed apart and unticked: curses do less (the build curses), crits do less (40% crit or more), slower cooldowns (a skill of the
+  rotation has one). The player ticks rows on and off; ticks last until the page closes, not saved.
+- The search is one run of whole words from each modifier's wording, joined with `|` in quotes, held to 250 characters (guides of 2026 say 250; early access had
+  50, and twelve modifiers come to about 120). `WAY` in `waystone.py` must stay word for word the list in `dashboard/strats_maps.js` (a unit check compares
+  them). Settled: no search for good modifiers; Strats has those.
+- A character shows the panel after its next analysis. Nothing was written into saved characters.
+- Not tested: the search pasted into the real game (the pieces are only checked against our own list of modifiers, so a Waystone line we do not list could light
+  up too), the 250 limit in the game, a leech or recoup build end to end (only gear lines are read, not passives).
+
+## A caster with many jewels in the tree (27 Dec 2026)
+A line on a jewel in the tree takes poe2brain one to two seconds, because the whole tree is worked out again. With twelve of them its gear score ran past
+poe2brain's limit of two minutes and gave nothing. Two things rested on it, both without a word:
+- The check of the build (`prep_build.py`, up to four times a run) lost two minutes each time, and Path of Building was restarted, so it compared two fresh
+  loads. Now `gear_lines.py --touch` swaps each worn item once and three jewels: seconds. On 22 builds, 5 of them with drift, it reads the same drift as the
+  gear score did, to two decimals. `prep.json` says `drift_tested: false` when the swaps fail.
+- `autoplan.py` takes its swaps of single mods from the gear score, so such a build got none. `run_modules.py` now asks `gear_lines.py`: worn gear first, then
+  the jewels for 40 seconds (`not_scored` names the ones left out; only the digest shows jewels).
+- `quickpob.py` (`TREE`): keystones are listed once instead of looked for among 5,000 passives at each question, and a line like "Notable Passive Skills in
+  Radius also grant" is read once. A load takes a quarter less. `POB_TREE_SLOW=1` leaves it out, to compare.
+- Timed on a top caster with twelve jewels, 2 cores: 24:33 before, 14:14 now (the check 8 minutes to 40 seconds, what-ifs 2:47 to 1:20).
+- Left: the small questions (`gaps`, 3 minutes) are now the slowest part. `eval-item --rank-uniques` fails on a jewel socket in gloves, so no unique is offered
+  there. Of the sample builds in poe2brain's own tests, several top casters read 28 to 32% drift and are refused with "bisect its items": which item does it is
+  not known (they are exports of an older patch).
+
+## What-ifs in fewer runs (27 Dec 2026)
+Same questions and the same `whatif.json`, with fewer Path of Building runs (`whatif.py`, `par_run.py`, `quick/sitecustomize.py`).
+- An upgrade under a setting was three runs, two of them for a breakdown nobody reads: `POE2_WHOLE_ONLY` (set by `par_run.py`) leaves them out.
+- Settings not in `USUAL` go eight at a time; a group that lands exactly on the base has nothing in it, any other is halved.
+- Pairs unlikely to interact are cleared in groups against the product of their parts (`bundles`). Two that cancel out inside a group would be missed: over five
+  builds 22 of 1380 pairs were, none over 0.4%, most of them rounding.
+- `par_run.py` answers an unmeasured question with exit code 75, so a pass does not ask what depends on it.
+
+## Trigger gems, bows and energy shield casters (27 Dec 2026)
+Two builds read from poe.ninja went through the whole analysis. They are other players' characters and are not in the repository.
+- A skill cast by Spellslinger, Cast on Critical or another trigger gem is a main skill candidate, measured with that skill selected in its group (`main_skill.py`, `prep_build.py --main-active`,
+  `gaps.main_gem`). `test_trigger.json` is an invented one, whose Comet is cast by a wand's Spellslinger; `expect.skill` says which skill must be the main one.
+- `ahead.py` stops in the first minute when the main skill reads no damage, and finds the chosen skill again by name when Path of Building numbers the groups differently.
+- Spirit: buffs are kept by group, so a gem an item also grants is not kept twice; a code with more buffs than Spirit gets a finding that says so, and no buff is added. Path of Building's own
+  Spirit figure can read far too low with two weapon sets, so the sum comes from the Spirit module.
+- Out of the plan, kept as options with the reason: a swap for a unique with a line Path of Building cannot score or that 25% or more of top players wear; dropping a support it sees nothing from
+  that half of top players use; a pick that depends on distance.
+- A dropped support's trade-off quotes what the gem does. "Do you use" is cleaned from condition names.
+- Runes are told from their lines, also when the text runs over two lines, and read in items with "increased effect of Socketed Augment Items". There, a rune that works on the whole character is weighed at its plain
+  value before it is tried (a little low); once written into the item it is measured at its real one.
+- A code rebuilt by hand must keep `{tags:...}` on item lines (affinities count them), `source` on skill groups, and no empty `slot`.
+- Open: the bow build's sheet DPS read 6% under poe.ninja's, on a code rebuilt by hand. Check it on a code pasted whole.
+
+## Top players' passives
+Read on demand, one build per analysis, 15 codes (`analysis/references/top-trees.md`, kept with `analysis/scripts/top_counts.py`). In `local/data/top_builds.json`: Master at Arms Eviscerate, Deadeye
+Ice Shot (12 trees) and Titan Sunder (15). It shares poe.ninja's limit with the read of good mods: `docs/data.md`.

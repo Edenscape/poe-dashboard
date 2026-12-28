@@ -1,0 +1,66 @@
+# Data and tests
+
+How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
+Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
+
+## Reading poe.ninja's build codes
+Two things do: the good mods of this league (`read_worn.js`) and top players' passives (`analysis/references/top-trees.md`). Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back
+roughly one read every two minutes. Repeated refusals turn into an hour-long one. Never run them in the same hour.
+
+**A new read of good mods is wanted.** `local/data/worn_counts.json` holds 108 builds of this league (6 visits, four of each of the 27 ascendancies), with last league filling in to a weight of 100
+(`worn.py`). How: `local/tools/read_worn.js` with `START = [0, 0]`, `PER0 = null` in a browser that can run a script in the page (Claude's cloud browser cannot), save `__W.text`, `worn.py --add`, then set
+START and PER to what it prints for the next visit, six or seven visits 45 minutes apart. When it is whole: `worn.py`, `worn.py --prices`, the same `worn` into `local/tools/known/prices.json`, publish.
+
+## Still true? One command, on request (29 Dec 2026)
+`CLAUDE.md` has the steps for "check it is still relevant".
+- **`local/tools/refresh.py`** (20 seconds, 2 to 4 minutes the first time): runs the 13 data scripts in order on a copy and compares. `--update` keeps what
+  changed, builds, runs the unit checks. A step that fails, or leaves a file under 70% of its size, leaves nothing behind. `gems.py` and `explain.py` wait while
+  poe2brain's database is older than the patch (1.0.0 today): they would bring old words back.
+- **`local/tools/rules.json`**: 26 things a person typed in, where they are, what makes them old (the game's own words, a patch, a league, a number of days) and
+  how to check each. **`seen.json`**: the game's words at the last look, so a changed omen or passive is shown as was and is. A unit check fails when a rule is
+  no longer where the list says.
+- **Found by the first run, and corrected:** Pounce was missing from the travel skills (`mapping.py`); Fully Broken Armour lasts 15 seconds, not 12
+  (`conditions.py`); Shrouded Mail is a tier 2 base; Tornado Shot's wording. `bases.py` also wrote bases of equal worth in a random order.
+- **How well the 26 were looked at:** held against the game's words today: orbs and omens, the bench, conditions, caps, quests, travel, monsters, Waystones, the
+  glossary, the Atlas. Taken from earlier work of 27 to 29 Dec: the Strats tabs, how to do it, hourly figures, our own weights, good mods, the sample. **Only
+  noted as they are, not judged:** which mod families each catalyst boosts, today's list of traded currency, the skills that are never the main one, 30 bases
+  and uniques without a picture, 27 bases without tier labels.
+- **The league is named in one place**, `cr_prices.json` (`prices.py` finds it). `read_worn.js` and `read_top_builds.js` take it from the page they run in.
+- **Another league's top players** (`agree.now`): they still give ideas to measure, but neither back a passive nor rule one out; the row says that only Path of
+  Building backs it, and the analysis says which league they are from. Marking them unsure instead would take every passive out of the plan at the start of a
+  league. Trees read by hand carry their own league (`notables_league`).
+- `engine.py` takes Path of Building's newest tree folder. `bootstrap_pob2_git.sh` only repairs `0_5` when that folder is there: read, nothing to change.
+- **The page says when the game has moved on** (`game_moved` in `src/guide.js`, above every page). The nightly job runs `refresh.py --night`, which writes
+  `game` into `cr_prices.json`: a new patch (the first three numbers) or a new league always shows; a smaller update only when it changed the game's data or the
+  words under a rule. It goes once `--update` has run and every rule a patch or league makes old has its `--ok` (both write `game` again), but for the rules
+  marked `quiet`. Only the owner sees "Tell Claude: check it's still relevant". The live dashboard gets it with the morning price copy, a scheduled task that
+  names the parts it copies: a new part of `cr_prices.json` has to be added there. The hourly farm figures (`earn`) were never copied for that reason: the live
+  Strats list showed the typed-in ones until 29 Dec 2026. Not tested: a real patch, the morning copy with its new parts, the owner's hint on the live page.
+- Not tested: a real new league or patch, the two browser scripts on poe.ninja itself, `top_builds.py`, a new tree folder on a PC.
+
+## Good mods count by players (28 Dec 2026)
+`local/tools/worn_weight.py`, used by `worn.py`. A build's weight is its ascendancy's share of players over its share of the builds read (mean 1). Master at
+Arms has 23% of the ladder, Abyssal Lich 0.2%; read four each, they counted the same.
+- The shares are `play` in `worn_counts.json`: the percentages on the class tiles of poe.ninja's builds page, read by hand 27 Dec 2026 (rounded: "1%" can be
+  0.95 to 1.5). A new read saves them itself, and `found`, the exact number of characters per ascendancy, which `worn.py` uses once it has all 27. Nothing else
+  refreshes them. Last league's index builds get the same weights.
+- **An estimate for now** (`by: play-est` in `WORN`): the saved read kept, per mod, a count and which ascendancies wore it, not how many of each. So a count is
+  spread evenly over those ascendancies, and a kind's items over the ascendancies that wear it (a weapon per base). Right in direction, rough in size.
+- **The evidence is thinner**: four builds stand for 23% of players, so `eff` fell to about 38% (rings 140 to 54) and the page's `sure` with it (0.74 to 0.52):
+  the written scores (`DEMAND`) count for more until the new read.
+- **The new read** (`read_worn.js`): characters by share of players (`TOTAL` 108: 24 of the biggest, at least 1 of each), counts per ascendancy (`by` in
+  `worn_counts.json`), `PER` fixed for the whole read. It refuses to start on a page with a class picked (the tiles then read 100% and 0%). `worn.py --add`
+  keeps a read that starts at `[0, 0]` apart (`redo`) until it has every ascendancy, then it replaces the saved counts; the old ones stay in use meanwhile.
+- `local/tools/test_worn.js` (10 seconds, a made-up builds page, needs GitHub for the league's name; not part of a release): the reader and `--add` end to end,
+  with a known answer. `test_units.py` has the sums. `WORN_COUNTS` points `worn.py` at another file, `--check --dump` prints every share before the cuts.
+- Not tested: **`read_worn.js` in a real browser on the real page** (the tile text, "Found N characters" and 100 links a list were seen there by hand, the
+  script was only run against the made-up page), random items before and after.
+- Not done: the page does not say how the builds are weighed. The cut "seen in 3 ascendancies" is unweighted. "Top players" is the whole ladder's mix of
+  ascendancies, not the top of it.
+
+## The full suite: what is wrong in the tests, not on the page (27 Dec 2026)
+- `stress/gen.js` fills bases with fewer slots (a ring with one suffix, an amulet with two) past their limit, which `ops.js` reports as "too many mods".
+- Essence of Hysteria on a belt is given the ordinary top Stun Threshold mod (level 72) where the data also has the essence's own: 6 of 25,664 operations.
+- A change log entry stamped ahead of its push fails the files check until that time passes.
+- The verify skill's comparison with the live files said `main.js` and `more.js` differ, as it did not know they are stored with short names.
+- `stress/setup.sh` builds the page as written and stops when its test hook is missing: if every item times out, look there first.

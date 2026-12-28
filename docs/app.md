@@ -1,0 +1,44 @@
+# The Windows app
+
+How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
+Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
+
+## Known gaps
+- The box over the game (`app/clip_draw.go`) still draws in Archivo, from `app/font/`; the page is in Helvetica.
+- How the app is built, what it adds to the page and how to release: `README.md`. The owner's short test before a release: `docs/release-test.md`.
+
+## Check the weights, from the app (28 Dec 2026)
+Windows app only. Under a character the app analysed, a second folded line (`wtBox` in `local/app.js`, styles in `local/base.css`) runs the whole choosing again
+with each weight of `sway.TRY` and shows which steps hold. No page file of `dashboard/` changed.
+- `analysis/scripts/reweigh.py --run <runs/id> --state <file>`: `autoplan.py --plan-only --plan-to <run>/weights/plan.json`, once with today's weights and once
+  for each weight (`POE2_KNOBS`). With `--plan-to` the choosing writes nothing of the analysis's own: `plan.json`, `sway.json` and `timing.log` stay (checked by
+  hash). `autoplan.py` keeps `ahead_kept.json` and `request_kept.json` in the run folder at the end of an analysis, since the app clears its own copies once the
+  result is loaded. So only an analysis run from this version on can be checked; an older one gets "Run the deep analysis again first".
+- `app/server.go`: `GET /api/weights?id=` (state, `can`), `POST /api/weights` (`{id}` starts, `{id, stop: true}` stops and clears). `startScript` is
+  `startAhead` for any script of the kit; the check is kept as `"w:" + id`, and a new analysis stops and clears it.
+- The page saves a finished result as `analysis.detail.weights` (`of`: the analysis's `done_at`), then clears it in the app's folder. The next analysis replaces
+  `detail`, so the check goes with the plan it was made for. Simple shows the count and the steps that lean; Details adds a row per weight.
+- `local/tools/sway_check.py` now prints what `reweigh.py` returns, beside what `sway.py` had said; it takes a run folder too.
+- Not tested: a big build (the time), an analysis older than `memo.db` keeps its answers (3 days: every choosing then measures again, slowly), the app closed
+  while a check runs (the check goes on; the page picks the result up when the character is opened again), a boss focus build.
+- Not done: the live dashboard has no button (there Claude can run `sway_check.py`). The bar is not tried. No time left is shown, only "3 of 11". A stopped
+  check leaves an empty `<run>/weights/` until the next one. The three plans (`plans.py`) are not chosen again. The result is not in the Ask box's context.
+
+## The sample character (28 Dec 2026)
+Windows app only: the live dashboard is private and has characters. `local/data/sample.json` (176 KB) is a made-up level 85 Spark Sorceress with a finished
+analysis (budget 40, mapping and bosses): 10 thousand boss DPS, 13 thousand EHP, 4 Intelligence and 8% Lightning Resistance short, so the plan has something to
+fix. `sampleOpen` in `local/app.js` saves it as the character `sample` when someone asks for it: nothing is added by itself, so the app still starts empty.
+- On its page: a bar in place of the deep analysis box, no Analyse, More or budget question (`#view-char.is-sample`), never out of date (`staleText`). `sample:
+  true` on the document keeps it out of the crafting page's targets, price alerts and "your first character".
+- **To make it again** after a patch or when the analysis changes a lot: `live_run.py` on a document with the sample's code (5 minutes), then
+  `local/tools/make_sample.py <request.json> <merge.json>`. It is never a real player's build: `test_units.py` lets only this one build ship (`SAMPLE`).
+- Not tested: the sample beside a real character, a backup with it in.
+- Not done: it ages (prices, league), and nothing reminds anyone to make it again. Its damage is low for a level 85 character.
+
+## The loading screen is a skeleton (28 Dec 2026)
+`local/boot.html`, Windows app only (the live dashboard has no loading screen, so nothing was published there). Grey shapes for the rail, the heading and two
+character cards, at the sizes `pics.css` gives the Characters screen; below 861 wide, the phone layout. When the home screen's layout moves, move these.
+- `local/app.js` takes it away as soon as the data is loaded and the cards are drawn: the 3 second minimum went with the logo.
+- Not tested: a slow PC.
+- Not done: it always draws two cards, whatever the number of characters (with none, the Welcome text fades in over them); the phone layout has no Simple /
+  Details switch shape.

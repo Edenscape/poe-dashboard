@@ -1,0 +1,215 @@
+# The page
+
+How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
+Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
+
+## Room (29 Dec 2026)
+A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 27 KB. **Nearly full:** `craft_app.js` (under 1 KB: put new code in `craft_engine.js` or
+`guide.js`) and, on the live dashboard, `more.js` (2 KB, it carries `craft_data.js`: use `guide.js`, which goes into `strats.js`) and `page.css` (4 KB: use `look.css` or `strats.css`).
+
+## One view in place of Simple and Details (29 Dec 2026)
+Agreed with the owner on 29 Dec 2026: one version of each page, Simple's layout with the depth closed on the page. What only repeats something else is deleted,
+not folded, and a pro gets one button a page that opens every closed section (`.ov-all`, `data-all` is the tab; in `overview.js`). The order of the pages is in
+`HANDOFF.md`.
+- **The page** is `.up1` in `index.html`, styles at the end of `look.css`: the plan, the budget, Sort by beside Check an item, the two lists (`sv_ups`: the one
+  that holds the next step is first, `treeFirst`), Best buys, What top players use, and Everything that was checked (closed: the areas, every idea, every slot,
+  passives by gain a point).
+- **Best buys** (`buys`, `buyRow` in `guide.js`; `budgetPlan` in `extras.js`): one row per idea that costs divines, with all its searches. The picks that fit
+  the budget together, then the rest. An unsure idea and a free step are not in it.
+- **A typed price** is saved by the upgrade's words (`buyKey`), not its number, and `costOf` uses it everywhere: cards, picks, the Ask box. Older ones
+  (`main:3:0`) are left out, as they could land on another idea after an analysis.
+- **How and why** on a plan step ends with the boss DPS and EHP once it is done (`runLine`, from `c_ladder`).
+- **Gone:** the calcs `roadmap`, `roadmap_sum`, `c_ladder_gear`, `c_tiers`, their drawings (`rm_*`, `tier_*`, `budget_*`, `gear_ups`, `tree_ups`), Best single
+  buy, and Check an item on the Overview.
+- Not tested: whether a search finds what a row asks for.
+- **Overview** (`src/overview.js`, a part of `guide.js`; styles at the end of `look.css`): the coach, `ov_steps` (three steps, `topSteps`), `ov_weak` (only a
+  failing check that neither the coach nor a step says), `ov_figs` (one row), then closed sections. The few words beside a section's name are `OV_META`; one
+  that gives null hides its section.
+- **A hidden part may not be drawn again when its data comes,** so what is there at all is settled in `ovShow` (on every change of data), not in a drawing.
+- **A weak or fair area** links to the step that helps it most (`weakFix`), in place of the Weak spots list. A risk a check already flags is left out
+  (`riskSaid`). Bosses with the same figures are one row.
+- **Gone from the Overview:** the headline cards (`kpi_*`), At a glance, the plan's cards (`do_next`), the budget question (Upgrades and Analyse ask it), Copy a
+  build summary (it is under More), the short forms of the mapping score and Waystones, and the Passive points table on the tree. The old names of sections in a
+  saved arrangement are still read (`OV_WAS`).
+- **Found and fixed:** After your plan rose when a step was ticked off. Two causes: `rest` in `c_live` added every gear and passive idea instead of the plan's
+  steps; and `live_run.py` wrote its result as a merge without deleting what the last analysis had, so gear rows kept old passives and old slots. It deletes
+  them now, as `finish.py` did; until the next analysis `lvOwn` in `live.js` drops what does not belong to a row. A leftover it cannot see is a `with` or `r` on
+  a row that has none of its own.
+- Not tested: a real save by `live_run.py` (only a made-up one).
+
+## Refined look (29 Dec 2026)
+- **Styles** are in `dashboard/look.css`, loaded last (folded into `strats.css` on the live dashboard: `page.css` there has 5 KB left). The colours are
+  variables in `pics.css` (`.pg.pg`), where the rules it replaced were taken out. Dark greys written by hand in the older stylesheets were moved to the page's
+  hue by a script.
+- **Font:** `font.css` holds TeX Gyre Heros, a free Helvetica (Windows has none and would show Arial), in 400 and 700 only. `--font-anthropic-serif` points at
+  it too, so item names are Helvetica.
+- **Frost:** `src/frost.js` (in `guide.js`). `FROST` is 8 by 6 points for each class, made by `local/tools/frost.py`, which stops if text over any of them falls
+  under 4.5:1. Run it when `class_art.py` makes a new sheet. The menu keeps the last character's colours on the pages without one (`localStorage` poe2-frost).
+- **The column** (1440 wide and 700 tall or more): `.fr` is the art and the sheet; the name and buttons (`#top`) and the tabs stand on it. `--pt` is the height
+  of the art, less on a short window; `--fr-top` is measured, so the tabs follow whatever stands above them. The computed height is read, not `offsetHeight`,
+  which counts Text size twice.
+- **An empty slot's rare** shows a plain base of its kind (`SLOT_PIC` in `pics.js`).
+- Not done: the box over the game (`app/clip_draw.go`) still draws in Archivo, from `app/font/`.
+
+## Guidance: where the build stands, how sure, how to do it (29 Dec 2026)
+Guidance comes first, for beginners and pros alike (the owner's word). It works on analyses that exist.
+- **`src/guide.js` and `src/motion.js`** make `dashboard/guide.js`, a file of its own: `live_fold.py` puts it at the end of `strats.js`, as `more.js` has no
+  room on the live dashboard. What other files call in it is on `window` (`guideCard`, `coachBox`, `craftWhy`), and each call checks that it is there.
+- **Where the build stands** (`standing`, `coachBox`): Damage and Speed from the mapping score (75 strong, 55 fair), Survival from the biggest hit against its
+  target, Resistances from the checks. The bars are ours. `planFit` offers another plan only when Survival is what to fix and the plan followed takes EHP off,
+  or Damage is and the plan is Survival. Not on a quick result, and Damage has no word while playing for bosses.
+- **How sure** (`sureOf`): 3 dots measured and used by half of top players, 2 measured, 1 `unsure` or `clash`. For an analysis from before the `unsure` field,
+  `doubtOf` in `core.js` reads it from the text the analysis wrote (a buff counted as always on, part of a gain an estimate). A step of the plan can carry the
+  mark and keeps its place.
+- **How to do it** (`howTo`): by kind of row (passive, gear, rune, gem, Spirit, corrupted). Refunds at the Hooded One, checked against 1.0 guides on 29 Dec.
+  `whyLine` replaces the first sentence on a card when the analysis's own is about its method.
+- **Why this** under Do this (`whyMove` in `craft_app.js`, the words in `craftWhy`): by kind of orb, only what always holds.
+- **The Ask box** (`guideAsk`, called first in `aqAnswer`): how to do the step it just named, how sure that is, and where the build stands.
+- **What does not work comes first:** short of an attribute or of Spirit is the headline before resistances (`broke` in `standing`).
+- **Step by step:** `.trk-on` on the crafting page hides the plan's own copy of the move, and in Simple the plans and rerolls. The recommended tree has a colour
+  key (`.tm-key`).
+- **Why an idea is not in the plan** (`whyNot`, `shortOf` in `guide.js`): read from the sentences `autoplan.py` writes and from the plan's own steps; a unit
+  check fails when those sentences change. Nothing is said when neither explains it.
+- **Next levels** (`levelUps`, in `coachBox`): ideas paid for by points from levelling, best per point for the plan followed. None that is unsure or leaves the
+  character short.
+- **How to do a crafting move** (`craftHow`, drawn by `howMove`): by kind of orb, checked against 1.0 guides on 29 Dec. Only the move itself, as the owner
+  wants. The fold stays open once opened (`HOW_OPEN`).
+- **Home and Overview agree** (`nowKeep`, `nowOf`): the Overview keeps its figures in the browser with a mark of what they came from; the card shows them while
+  the mark holds, else the analysis's.
+- **Check an item** (`aqItem`, `aqStep` in `live.js`; was Found a drop?): on the Upgrades tab. `aqStep` holds it against the plan's step for that slot. The
+  biggest physical hit comes from `c_defence` (`physNow`), as everywhere else. The PoE2 trade site has no copy button of its own (add-ons only), so the page
+  says to copy the item in the seller's shop; that was not tried in the game.
+- **One visit to the Hooded One** (`treeOrder`, called from `tm_plan_msg` in `tree.js`): refunds by name, then picks per weapon set. Not shown when a change
+  moves passives between sets or opens a locked one.
+- **No trading** (`howTo`): gear steps say how to find or craft the piece. `guideCard` also takes the analysis's notes on its own searches and caps off the
+  card.
+- **Order and progress** (`guideOrder`, `guideProg`): the column with the next step is first in plan order (from 961px), and a bar counts the plan's ticked
+  steps.
+- **A bone is counted** as a hit or a miss when its hidden mod is revealed (`moveDone`).
+- **Motion:** only after a press, never on load, off with the system's reduced motion. A list is often drawn twice for one press, so a moving step hands its
+  movement to its new copy (`mvAct`).
+- Fixed on the way: the card on Home showed the gain before the plan; a lost notable's text was cut inside a line (`whole` in `autoplan.py`, from the next
+  analysis on).
+- Not tested: a whole new analysis after the change to `whole`, a real analysis of a build with a strong or an uncapped side in the panel (made-up figures
+  only).
+
+## The start page (28 Dec 2026)
+The Characters page is called Home (`data-go="home"`, `#view-home` as before) and has four buttons over the characters: `#home-start` in `index.html`,
+`START_DO` and `startChar` in `src/characters.js`, `.hs` at the end of `pics.css`. They are away while a character is being added.
+- Upgrade my character opens the character used last (`lastChar`), else the first analysed one; with none it opens Add a character. The sample is left out.
+
+## The next three steps (28 Dec 2026)
+What the Overview and a character's card name as next is not simply the first three of the plan.
+- `nextSteps` in `src/characters.js` (used by `topSteps` in `src/overview.js` and by `cardNext`, the Next line of a character's card): a failing attribute or
+  Spirit check (`fixOf`, status `bad`), then the open step that gives back the most missing Fire, Cold and Lightning Resistance (`resGain`, read from the step's
+  own words; 10% short or more), then the plan in its order. A passive that needs points from levelling, or a step whose `needs` are still open, waits. New code
+  since the analysis: step 1 is Analyse.
+- A fix has no upgrade row. Done on one is saved under its text ("Get 45 more Intelligence"), so another figure brings it back.
+- The numbers 1 to 3 are the panel's own: the Upgrades tab keeps the plan's.
+- Not tested: a picked plan (DPS, EHP) with something broken.
+- Not done: Chaos Resistance does not count as missing resistance here. The Ask box's "what next" keeps the plan's order.
+
+## The quick result, and tap to explain (28 Dec 2026)
+Both came from the list for new players.
+- **Quick result** (`dashboard/quick.js`, the app's basic check). `window.quickPanel(id, code)` is drawn by step 3 of Add a character and by the page of a
+  character with no analysis, in the app and on the live dashboard: figures from the `<PlayerStat>` lines, up to three steps from `nextSteps`, and what is fine.
+  No prices or searches, since a budget may not be set. `runBasic` (app only) still saves it as the first analysis, now from Open its page. Players read "quick
+  result"; the code still says `basic`.
+- **Terms** (`src/terms.js`, `GLOSS`): words found in the page's text, underlined with the CSS Custom Highlight API, so nothing is added to the page and no
+  drawing knows of it. Once a panel; not in headings, links, buttons or anything with a pointer cursor (`GL_NOT`). To add a term, add a line to `GLOSS`: longer
+  phrases first. Settings > Explain game terms saves `terms: 'off'`.
+- `live_fold.py` puts `quick.js` at the end of `strats.js`, as `more.js` had no room there.
+- Not tested: a real build code with its own numbers.
+- Not done: a keyboard cannot reach an underlined word (What the words mean, under Overview, lists them all). A browser without highlights shows no underline,
+  though a tap still works.
+
+## Gear picture and item card (27 Dec 2026)
+`renderGear` in `src/core.js`; styles in `dashboard/page.css` (item card, weapon sets, empty slots) and `dashboard/pics.css` (sockets).
+- **Item card, as the game draws an item** (owner's request, with a screenshot of the game): `showDetail` builds `.nj-th` (name and base in a banner of the
+  rarity's colour, `--rc` on `.nj-detail[data-rar]`: bright ends, a double rule, a diamond each side, drawn in `page.css`; the game's own header art is not
+  used, on purpose: it is not in RePoE's export and the app is shared), `.nj-tbody` (`.nj-props`: type, quality, level needed; `hr.nj-rule`; the mods;
+  `.nj-tstate` for Corrupted, Sanctified, Mirrored), then `.nj-tfoot` for what the dashboard adds (slot, verdict, price, sockets, flag, gains, trade links).
+  Serif small capitals (`--gfont`), centred. Tier labels and the coloured bars stay. `window.gearClass` (`dashboard/live.js`) words the type from the base's
+  tags in the mod tier data ("Two Hand Sword"). The crafting page writes the item's name and mods in the same type (`craft.css`, `.it-head b`, `.it-mods`).
+- **Damage and defences on the card:** `window.gearProps` (`dashboard/live.js`) gives Physical Damage, added elemental and Chaos damage, Critical Hit Chance,
+  Attacks per Second and Reload Time for a weapon, Block chance, Armour, Evasion Rating and Energy Shield for armour, and Spirit for a sceptre: (base + added) x
+  (1 + increased) x (1 + quality), from the item's own lines (`gmLines`), Bonded lines left out. A figure the item raised is blue (`.v.aug`). The bases' raw
+  numbers are `BASE_STATS` in `live.js`, one packed string written by `local/tools/base_stats.py` from RePoE's export, with reload time and Spirit from Path of
+  Building's base lists, which is also where the rules for block (rounded down), Spirit (no quality) and reload time come from (1675 bases; `--check` says when
+  it is out of date; run it after a patch). Checked against the owner's screenshot of the game (a Giant Maul: 600-974, 5.00%, 1.08, all three exact). Not shown:
+  range, Runic Ward on a base that has it. Not checked against the game: armour pieces, block, Spirit, reload time, an item with elemental damage, a Sanctified
+  item, a unique whose own lines change its base figures in a way a rare's cannot. The game's own font (Fontin) is not used: it would have to be built in.
+- **Catalyst quality and magnitude mods** (owner's report, a ring in the game): `gmScale` in `live.js` gives each line a `show`, what the item reads: rolled x
+  (1 + catalyst quality on a line with its tag + every "...Modifier magnitudes" line that names it), rounded down. `t` and `v` stay as rolled, for the tiers.
+  The card draws `show` and "Quality (Cold Modifiers)" (`window.gearCatalyst`); `lvItemDelta` sums the worn item's lines through `gmShown`, since
+  `analysis/scripts/live.py` writes them down as rolled (its lines are also what `--remove-mod` is given, so they were left alone). Checked against the game on
+  that ring: 16 > 23, 35 > 44, 44 > 64, implicit 24 > 28. **Replacement searches** (owner chose a warning, not a stricter search): a gear step's search keeps
+  two lines at 85% of what rolled (`keepers`), so on such a piece it asks for less than the piece gives (35 where it reads 44). `gaps.raised` (the same rule as
+  `gmScale`, with a known answer in `test_units.py`) finds those lines and the row in `autoplan.py` adds a sentence to the trade-off with both figures. The
+  search is unchanged. Not tested: a full analysis of a build with such a piece. Not looked at: the crafting page on a pasted item with a magnitude line, a
+  "reduced" or an "Implicit" magnitude line, a jewel.
+- The card stays beside the gear from about 1340 wide (measured beside at 1400, under at 1280): the gear squares are 45px from 961 to 1700 wide (Stats 310px
+  from 1440). Narrower than that it sits under the gear, as before, up to 440px wide.
+- Weapon sets: serif numerals, the set's colour as a line under the one in use. An empty slot is drawn with the slot's outline (`GHOST`).
+- Sockets: read from the item's `Rune:` lines, drawn in the tile's top left corner; an empty one is an amber ring. Pictures come from `SKILL_ART.item`
+  (`local/tools/skill_art.py`, 14 sheets). The 12 old sheets are still stored on the live dashboard, unused.
+- **Visual pass, same day:** fields are 16px on a phone (under that an iPhone zooms in), at the end of `pics.css`, with `!important` on purpose. Tick boxes 18px
+  in the accent colour (`:where(.pg, .cr) input[type=checkbox]` in `page.css`, early, so the switches' own rule wins). `.nj-tgain.hi` has dark text (was 2.1:1).
+  Temple Workshop tile darker (4.1:1 before). On a phone: Craft this, tree chips and crafting folds are taller. Found by a script that reads every screen for
+  text under 13px, contrast under 4.5 and targets under 36px.
+- Not tested: a magic or normal item, a jewel, an item whose base is not in the tier data (no type line then), the Text size setting.
+
+## Passives marked by hand (27 Dec 2026)
+Any passive's card on the tree (Current) has "I have this" or "I don't have this", for a build code that differs from the game.
+- Saved on the character as `tree_marks`, text of `{code, have: {id: weapon set, 0 for all}, gone: [ids], attr: {id: Str, Dex or Int}}`. It is text because a
+  write merges objects. The marks only count for the code whose hash they carry, so a new code starts clean.
+- Page: `marksOf`, `treePlaces`, `haveUp` in `src/tree.js` (each map row has `taken`, `was` in the code, `an` as analysed); `markPlan`, `markSave`, `tmHave`,
+  `tmMarks` in `src/treemap.js`; `lvMarks` in `dashboard/live.js` moves the headline figures at once, from what each passive was measured at alone. That
+  estimate is low for passives that help each other: only the next analysis is exact.
+- Analysis: `treepath.mark` changes the code before anything is measured (`ahead.py`); the result keeps the code as pasted, with `analysis.tree_marks` and
+  `detail.tree_marked` (what they changed, so the page can take it back).
+- `unlock` / `lockPlan`: an opener that is taken already can be the way in, so no second path is charged (it was 5 points where 3 do).
+- Attribute passives ask which one was picked (`tmAttr`, first choice `attrShort`: least to spare); `treepath.mark` writes it into the code's
+  `AttributeOverride`, without which Path of Building gives nothing. On a code with several trees the marks go on the one in use.
+- Points: `tmPoints` in `src/treemap.js`. The most a build may have is level - 1 + 24, 24 in a weapon set and 8 ascendancy, or what the code already uses when
+  that is more. The card warns before a mark, the line above the map after it (on Current, not on Recommended).
+- The basic check (`addMarks` in `dashboard/quick.js`) counts marks in passives, points and attributes (5 per attribute passive only, no other passive's
+  attributes or resistances). Its points now leave out quest rewards and count only the fullest weapon set.
+- Known: the headline does not move when a passive Path of Building drops (Aspect of the Sisters and what it opens) is marked as not taken after an analysis
+  that counted it: nothing was measured for losing it.
+- Not tested: a blank tree, a smart refresh after a mark.
+
+## Undo on Done (27 Dec 2026)
+`toast(msg, act)` in `src/qol.js` takes one button (`{ label, run }`) and then stays 7 seconds, not 4. `setDone` (`src/plan.js`) and `toggleGot`
+(`src/extras.js`) show "Done: ..." with Undo; the folded done list keeps its own Undo. On a phone a toast with a button sits above the bottom bar and stops
+short of the Ask button (`page.css`, `html.nj-barup .nj-toast.act`).
+- Not tested: a failed save.
+
+## Change log: Highlights (27 Dec 2026)
+An entry with a `short` line is a highlight. The change log opens on Highlights (short lines by day, at most six a day, the rest counted), Everything is the old
+list, Simple shows the highlights only, and What's new shows short lines with no long text.
+- 90 of the 264 entries have a `short` (29 Dec 2026). Give one only to a headline change, or the list stops being short.
+
+## Phone look (28 Dec 2026)
+Page only: no analysis is needed.
+- **Temple board:** under 560px a square shows two letters at 13px (`TILE` in `dashboard/strats_maps.js`) and a key under the board names the rooms on it
+  (`.tp-key`). Wider screens keep the words. A new room needs a line in `ROOMS` and in `TILE`.
+- **Strats strips:** the tab row and the goals row fade on the side that has more (`st-more-l`, `st-more-r`; `stripEdge` in `dashboard/strats.js`), and open
+  with the chosen one in view. The Temple's third board had been off the screen with nothing to say so.
+- **Overview's checks** start with Fix or Watch, the words of the Health tiles (`CHK_SYM`), as well as red or amber.
+- Not done: Watch is also the word for a resistance far under its cap, as on the Health tiles.
+
+## Redundant now: found on 29 Dec 2026, the owner picks what goes
+Nothing of this is removed yet. Found by reading the code, opening every page and reading what the live dashboard stores.
+- **Never shown, safe to take out:** `compare` and `boss_check` in `src/more.js` (about 6 KB; no place on the page has them); the Skill gems and supports panel
+  (`#sec-skills`, `gems_body`, `gems_err` in `core.js`: the analysis writes no swaps there, so it is always hidden; keep `c_gems`, the Ask box reads it);
+  `ICONKEY` in `core.js`; `welcome` in `src/refresh.js` and the "shared with you to look at only" text in `setup.js` (the live dashboard is private, and the app
+  draws its own); the hidden `#e-salv` field, always 0; `foreign` and `NUM` in `craft_app.js`; `scrF`, `coll`, `NUM`, `sd0`, `needsRare` in `craft_engine.js`;
+  the change log's code for Build entries, which `logRows` leaves out; about 11 KB of styles for classes nothing uses, mostly in `page.css`. In Python:
+  `with_runes` in `gaps.py`, `shown` in `whatif.py`, and a few unused imports and variables.
+- **Bundled for nothing:** the app carries `top_builds` twice (376 KB each). No page reads the one in `data/`; only the kit's copy is used (`FILES` in
+  `local/build_download.py`).
+- **Stored on the live dashboard:** `files/pics.css`, `files/pics.js` and `files/pics_data.js` are from 22 Dec and not loaded. **Do not fold with that
+  `pics_data.js`:** it has 91 item pictures, and the one inside the live `asc_art.js` has 410. Six Build entries in the stored change log are never shown.
+- **Kept on purpose:** the typed-in hourly figures (shown until prices load), the messages for older analyses (app users may have some), Archivo in `app/font/`
+  (the box over the game still draws in it).

@@ -1,0 +1,46 @@
+# The short test before a release
+
+For the owner, about five minutes. It holds only what a chat cannot try: the app's own window, a real copy in the game, the box over the game, a search
+opened on the trade site, a real phone. Tell Claude what passed and what did not.
+
+**Get the build:** GitHub > Actions > Release > Run workflow, on `main`. When it is done, open that run > Artifacts > `download`. This makes no release.
+
+For a chat: give the owner the list under Now, in plain words. A line that passed is deleted here, one that failed becomes a fault in `HANDOFF.md`. A change adds a line under Now only for
+what a user would notice and no chat could try. After a release, what was not tried moves to Still to try. Keep Now under eight lines: take a few from Still to try when it is short.
+
+## Now: changed since 2026.12.29.2
+- [ ] **App window:** open a character. Overview and Upgrades fill the window with nothing cut off or on top of something else.
+- [ ] **App window:** on the Overview press Open everything, close the app and open it again: the sections are still open.
+- [ ] **App window:** type a price under Best buys on Upgrades, close the app and open it again: the price is still there.
+- [ ] **App window:** mark a step Done: the figures under After your plan do not move. Undo brings the step back.
+- [ ] **Trade site:** open one search under Best buys: it finds items for the right slot, and one of them would really be better than yours.
+- [ ] **Phone:** open the live dashboard: the Overview and Upgrades read well and nothing runs off the side.
+
+## Still to try: in releases already, never tried for real
+Take two or three each time. The names in brackets are where the part is described.
+
+**In the game, with the app open and Watch items I copy on** (`docs/crafting.md`)
+- [ ] Copy a drop: the box over the game and the page say the same, and the box can be read without covering what you need.
+- [ ] Follow a craft: do the step, copy the item again, and the next step shows with nothing pressed. Best with a hidden mod to reveal, a Fracturing Orb or an Annulment.
+- [ ] Copy an item with two hybrid mods with Ctrl+Alt+C: every mod is read right.
+- [ ] Copy a ring or amulet with a catalyst and paste it under Check an item: the numbers are the ones the game shows (`docs/analysis.md`, Whole items).
+- [ ] Copy a weapon: the DPS under its name is the game's. Better still a Runeforged or Runemastered one.
+- [ ] Look at an armour piece, a shield and a sceptre you wear on the item card: Armour, Block and Spirit are the game's (`docs/page.md`, Gear picture).
+- [ ] Copy an item in a seller's shop: it can be pasted as a target and under Check an item.
+- [ ] Paste the Waystones to skip search into your stash: it lights up the right ones and no others, and the game takes all of it (`docs/analysis.md`).
+
+**On the trade site**
+- [ ] Best overall on a gear step finds whole items that beat yours, not just any with the lines (`docs/analysis.md`, Gear searches).
+- [ ] The search on the base to buy for a crafting goal finds white bases of that item level (`docs/crafting.md`, Start from a goal).
+
+**On a phone** (the live dashboard)
+- [ ] Tap an underlined game word: its meaning shows (`docs/page.md`, The quick result).
+- [ ] Paste an item on the crafting page and follow one step.
+- [ ] The Temple board under Strats: every room can be read and pressed.
+
+**In the app window**
+- [ ] Check the weights on a character with a new analysis: it runs, says how far it is, and shows which steps hold (`docs/app.md`).
+- [ ] Copy on a crafting plan: what you paste elsewhere is the plan's next step.
+- [ ] Open the sample character beside your own, make a backup, restore it: both are there.
+- [ ] Pick another accent colour in Settings and look at each page once.
+- [ ] Start the app on a slow PC: the grey shapes give way to the page without a jump.
