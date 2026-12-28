@@ -1,4 +1,4 @@
-/* Strats view: farming strategies, one tab each. The tabs are in index.html (data-strat); each tab's panel is a drawing here.
+/* Strats view: farming strategies, one tab each. The tabs are in index.html (data-strat); each tab's panel is a drawing here. Which panel shows (farm list, a farm, Atlas choices, League) is decided at the end of strats_maps.js.
  * Genesis tree: where to spend Breach Hiveblood. Node positions, links and effects are the game's own (RePoE BrequelTree and
  * Atlas trees, poe2db wording); the catalyst route is worked out from the cr_prices dataset each time the prices load. */
 (() => {
@@ -721,21 +721,6 @@ stripView.addEventListener('scroll', (e) => { if (e.target.matches && e.target.m
 let stripWide = 0;   // the view has no width while it is hidden: this runs when it opens, turns, or a tab is drawn
 if (window.ResizeObserver) new ResizeObserver(() => { const w = stripView.clientWidth; if (w && w !== stripWide) stripShow(); stripWide = w; stripAll(); }).observe(stripView);
 
-// the tab row: one button per strategy, each naming its panel with data-strat
-const tabs = Array.from(document.querySelectorAll('.st-tabbtn'));
-const pickTab = (k) => {
-  if (!tabs.some((b) => b.dataset.strat === k)) return;
-  try { localStorage.setItem('strats-tab', k); } catch (e) { /* no storage */ }
-  tabs.forEach((b) => { const on = b.dataset.strat === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
-  document.querySelectorAll('.st-tab').forEach((p) => { p.hidden = p.dataset.strat !== k; });
-  stripShow(); stripAll();
-};
-tabs.forEach((b, i) => {
-  b.addEventListener('click', () => pickTab(b.dataset.strat));
-  b.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; const t = tabs[(i + d + tabs.length) % tabs.length]; pickTab(t.dataset.strat); t.focus(); e.preventDefault(); });
-});
-let lastTab = null; try { lastTab = localStorage.getItem('strats-tab'); } catch (e) { /* no storage */ }
-if (lastTab) pickTab(lastTab); else { pickTab('maps'); try { localStorage.removeItem('strats-tab'); } catch (e) { /* no storage */ } }   // a first visit opens on the farms, which say what suits the character
 // what strats_maps.js draws its tabs with
-window.StratsKit = { mk, art, goalBtn, Stage, readPrices, tab(k) { pickTab(k); const v = document.getElementById('view-strats'); if (v) v.scrollIntoView({ block: 'start' }); } };
+window.StratsKit = { mk, art, goalBtn, Stage, readPrices, strip() { stripShow(); stripAll(); } };
 })();

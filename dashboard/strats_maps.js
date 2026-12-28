@@ -432,10 +432,6 @@ function pick(c, goal, px) {
 const SETUP_ART = { climb: 'Waystone (Tier 15)', maps: 'Waystone (Tier 1)', breach: 'Breachstone', abyss: 'Abyss Tablet', ritual: 'Ritual Tablet', delirium: 'Simulacrum', cleansed: 'Fracturing Orb', essence: 'Essence of Horror', exped: 'Expedition Tablet', grand: 'Expedition Logbook', boss: 'Ancient Crisis Fragment' };
 // a card's picture, its small label and its name
 const itemHead = (c, name, small, title, uq) => { const p = KIT.art(name, 'px-m'), h = mk('div', 'st-ih'), t = mk('div'); t.append(mk('small', '', small), mk('b', uq ? 'uq' : '', title)); if (p) h.append(p); h.append(t); c.append(h); };
-function goalRow(box) {
-  SETUPS.forEach((g) => { const b = KIT.goalBtn(g, SETUP_ART[g.id]); b.addEventListener('click', () => setGoal(g.id)); box.append(b); });
-  return () => box.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.g === ST.goal)));
-}
 const ul = (a) => { const u = mk('ul', 'st-ul'); a.forEach((t) => u.append(mk('li', '', t))); return u; };
 
 // ---------- Currency per hour: players' reports of 1.0 runs, not measurements. [low, high, where most hourly reports sit],
@@ -504,7 +500,7 @@ const earnBox = (eb, list, px, foot) => {
   });
   if (!foot) { eb.replaceChildren(heads[0], ...more); return; }   // Map setups: one figure, its reports open
   const was = eb.querySelector('details'), d = mk('details', 'st-more sv-x'); d.open = !!(was && was.open);
-  d.append(mk('summary', '', 'The reports behind ' + (list.length > 1 ? 'these' : 'this')), ...more, mk('p', 'pg-note', 'Players\u2019 reports of 1.0 runs, not measured. ' + earnAge(px) + ' Map setups compares the farms.'));
+  d.append(mk('summary', '', 'The reports behind ' + (list.length > 1 ? 'these' : 'this')), ...more, mk('p', 'pg-note', 'Players\u2019 reports of 1.0 runs, not measured. ' + earnAge(px) + ' The farm list compares them.'));
   eb.replaceChildren(...heads, d);
 };
 KIT.earnInto = (eb, id, px) => { if (!eb) return; const e = earnOf(id, px); if (e) earnBox(eb, [['', e]], px, true); else eb.replaceChildren(); };   // no report: the box empties, so the last board's figure does not stay
@@ -520,22 +516,22 @@ const lackTxt = (L) => L.map((x) => ASK_WORD[x.k] + ' is ' + x.have + ' of 100 a
 
 // ---------- Map setups
 const MAPS = `
-<div class="st-fit" data-s="fit" role="status"></div>
-<div class="st-goals" role="group" aria-label="What to farm"></div>
-<section class="nj-panel"><div class="nj-pb"><h2 class="st-h" data-s="name"></h2><p class="st-p" data-s="line"></p>
-  <p class="st-p st-suit" data-s="suit"></p>
-  <div class="st-earn" data-s="earn"></div>
-  <div class="st-dev" data-s="device"></div></div></section>
-<div class="st-two">
-  <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-skull" aria-hidden="true"></i>Atlas master</h2><div class="nj-pb" data-s="master"></div></section>
-  <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-scales" aria-hidden="true"></i>Why, and what it costs you</h2><div class="nj-pb" data-s="why"></div></section>
+<div class="fm-two">
+  <div class="fm-main">
+    <section class="fm-s"><h2>In the map device</h2><div class="st-dev" data-s="device"></div>
+      <details class="st-more"><summary>Which Waystone modifiers pay here</summary><div class="st-ways" data-s="ways"></div><details class="st-more sv-x"><summary>All Waystone modifiers by what they pay</summary><div class="st-scroll"><table class="st-tab-ways"><thead><tr><th>Modifier</th><th>What it does</th><th>Pays</th><th>More Waystones</th></tr></thead><tbody></tbody></table></div></details></details></section>
+    <section class="fm-s"><h2>On the Atlas tree</h2><p class="st-p" data-s="nodes"></p><div class="st-keys" data-s="key"></div>
+      <details class="st-more"><summary>Every other choice for this farm</summary><div class="st-keys" data-s="rest"></div></details><button type="button" class="nj-btn nj-ghost" data-s="tochoices">Show them on the Atlas</button></section>
+    <section class="fm-s"><h2>Atlas master</h2><div data-s="master"></div></section>
+  </div>
+  <aside class="fm-side">
+    <section class="fm-s"><h2>Watch out for</h2><p class="st-p" data-s="trade"></p></section>
+    <section class="fm-s" data-s="lootbox"><h2>What pays</h2><p class="pg-note">Exalted each, today\u2019s poe.ninja prices. The dear ones are rare.</p><div class="st-bars" data-s="loot"></div></section>
+    <section class="fm-s sv-x"><h2>Why this setup</h2><div data-s="why"></div></section>
+    <section class="fm-s sv-x" data-s="earnsec"><h2>Who made what</h2><div class="st-earn" data-s="earn"></div></section>
+  </aside>
 </div>
-<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-map" aria-hidden="true"></i>Waystone modifiers to look for</h2><div class="nj-pb"><p class="pg-note">Every modifier pays you something. These pay in what this setup wants, at the top tier.</p><div class="st-ways" data-s="ways"></div>
-  <details class="st-more"><summary>All Waystone modifiers by what they pay</summary><div class="st-scroll"><table class="st-tab-ways"><thead><tr><th>Modifier</th><th>What it does</th><th>Pays</th><th>More Waystones</th></tr></thead><tbody></tbody></table></div></details></div></section>
-<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-tree" aria-hidden="true"></i>Atlas passives for it</h2><div class="nj-pb"><p class="st-p" data-s="nodes"></p><h3 class="st-h3">Set your choice nodes to</h3><div class="st-keys" data-s="key"></div><details class="st-more"><summary>Every other choice node, for this setup</summary><div class="st-keys" data-s="rest"></div></details><button type="button" class="nj-btn nj-ghost" data-s="tochoices">Open these on the Atlas map, with reasons</button> <button type="button" class="nj-btn nj-ghost" data-s="torunes">Which runes to prioritise</button></div></section>
-<section class="nj-panel" data-s="lootbox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>What pays</h2><div class="nj-pb"><p class="pg-note" data-s="lootnote"></p><div class="st-bars" data-s="loot"></div></div></section>
-<section class="nj-panel" data-s="paybox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Currency per hour</h2><div class="nj-pb"><p class="pg-note">Divine Orbs an hour, from players\u2019 reports of 1.0 runs. Not measured, and not your own runs. The dot is the middle of the timed runs. Press a row to open that setup.</p><div class="st-pay" data-s="pay"></div><p class="pg-note" data-s="paynone"></p><p class="pg-note sv-x">Reports come from fast builds on good days, so expect the low end until your build clears quickly. A report given per map is counted at ${EARN_PACE} maps an hour. Prices move. <span data-s="payat"></span> Sources: <a href="https://vtomes.com/poe2/guides/1-0-farming-tier-list/" target="_blank" rel="noopener">vtomes</a>, <a href="https://kami-labs.fr/en/path-of-exile-2/meilleurs-farms-de-poe2-tier-list-1-0/" target="_blank" rel="noopener">kami-labs</a> and <a href="https://farmofexile.com/poe2/strategies" target="_blank" rel="noopener">farmofexile</a>.</p></div></section>
-<p class="pg-note">Setups come from guides checked against the game\u2019s modifier lists: <a href="https://conquestcapped.com/guides/path-of-exile-2/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://www.aoeah.com/news/4955--poe-2-10-atlas-tree--map-farming-strategies-conquerors-of-wraeclast" target="_blank" rel="noopener">AOEAH</a> and <a href="https://dving.net/guides/poe-2-precursor-towers-guide" target="_blank" rel="noopener">dving</a>. Essences are mostly a judgement call built from the same pieces. Drop rates are not published, so the hourly figures are players\u2019 reports, not measurements.</p>`;
+<p class="pg-note sv-x">Setups come from guides checked against the game\u2019s modifier lists: <a href="https://conquestcapped.com/guides/path-of-exile-2/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://www.aoeah.com/news/4955--poe-2-10-atlas-tree--map-farming-strategies-conquerors-of-wraeclast" target="_blank" rel="noopener">AOEAH</a> and <a href="https://dving.net/guides/poe-2-precursor-towers-guide" target="_blank" rel="noopener">dving</a>. Essences are mostly a judgement call built from the same pieces.</p>`;
 function tabletCard(t, i) {
   const c = mk('div', 'st-item'); itemHead(c, t.uniq || t.type + ' Tablet', 'Tablet ' + (i + 1), t.uniq || t.type + ' Tablet', t.uniq); if (t.uniq && !c.querySelector('.px')) { const p = KIT.art((t.type || 'Overseer') + ' Tablet', 'px-m'); if (p) c.firstChild.prepend(p); }
   if (t.uniq) c.append(mk('p', '', t.text));
@@ -547,60 +543,19 @@ dash.draw('strat_maps', {
   mount(el) {
     const host = mk('div', 'st'); host.innerHTML = MAPS; el.replaceChildren(host);
     const S = (n) => host.querySelector('[data-s="' + n + '"]'); let px = null;
-    const mark = goalRow(host.querySelector('.st-goals'));
-    S('tochoices').addEventListener('click', () => { ST.group = 'core'; save(); LIVE.forEach((f) => f()); KIT.tab('choices'); });
-    S('torunes').addEventListener('click', () => KIT.tab('exped'));
+    S('tochoices').addEventListener('click', () => { const part = { breach: 'bre', abyss: 'aby', ritual: 'rit', delirium: 'del', exped: 'exp', grand: 'exp' }[ST.goal]; ST.group = part || 'core'; save(); LIVE.forEach((f) => f()); KIT.tab('choices'); });
     const order = ['rarity', 'pack', 'eff', 'rares'];
     host.querySelector('.st-tab-ways tbody').replaceChildren(...WAY.slice().sort((a, b) => order.indexOf(a[3]) - order.indexOf(b[3]) || b[4] - a[4]).map((w) => {
       const tr = mk('tr', w[6] ? 'risk' : ''); tr.append(mk('td', '', cur(w[0])), mk('td', '', cur(w[2])), mk('td', '', KIND[w[3]] + ' +' + w[4] + '%'), mk('td', '', '+' + w[5] + '%')); return tr;
     }));
-    let rows = [], drawn;
-    function chart() {   // again whenever other figures arrive with the prices
-      const L = earnLive(px); if (drawn === L) return; drawn = L;
-      const got = SETUPS.filter((g) => earnOf(g.id, px)), top = Math.max(1, ...got.map((g) => earnOf(g.id, px).hi));
-      rows = got.sort((a, b) => earnOf(b.id, px).mid - earnOf(a.id, px).mid || earnOf(b.id, px).hi - earnOf(a.id, px).hi).map((g) => {
-        const e = earnOf(g.id, px), b = mk('button', 'st-pr'), nm = mk('span', 'st-ln'), p = KIT.art(SETUP_ART[g.id], 'px-s'), tr = mk('span', 'st-pt'), bar = mk('i'), dot = mk('u');
-        b.type = 'button'; b.dataset.g = g.id; if (p) nm.append(p); nm.append(g.name);
-        bar.style.left = 100 * e.lo / top + '%'; bar.style.width = 100 * (e.hi - e.lo) / top + '%'; dot.style.left = 100 * e.mid / top + '%'; tr.append(bar, dot);
-        b.setAttribute('aria-label', g.name + ': ' + (e.lo === e.hi ? 'about ' + e.lo + ' Divine Orbs an hour, from one run' : e.lo + ' to ' + e.hi + ' Divine Orbs an hour, the middle run near ' + e.mid));
-        b.append(nm, earnFig(e), tr); b.addEventListener('click', () => { setGoal(g.id); host.scrollIntoView({ block: 'start' }); }); return b;
-      });
-      S('pay').replaceChildren(...rows);
-      S('paynone').textContent = 'No figures yet: ' + SETUPS.filter((g) => !earnOf(g.id, px)).map((g) => g.name).join(', ') + '.';
-      S('payat').textContent = earnAge(px);
-    }
-    // which farm suits the character: the best paid of those it is ready for, and a word on each button
-    function fit() {
-      const B = window.guideBuild && window.guideBuild(), box = S('fit'), su = S('suit'), s = SETUPS.find((x) => x.id === ST.goal), key = JSON.stringify([B, ST.goal, px && px.fetchedAt]); if (key === fit.was) return; fit.was = key; box.replaceChildren(); su.textContent = '';
-      host.querySelectorAll('.st-goals button').forEach((b) => { const old = b.querySelector('.st-ok'); if (old) old.remove(); if (!B) return; const L = lacks(b.dataset.g, B); if (L.length) (b.querySelector('.st-gt') || b).append(mk('small', 'st-ok', L.some((x) => x.want - x.have > 12) ? 'Hard for you now' : 'A stretch')); });
-      if (!B) {   // nobody to judge: where a new player starts, and what would make this page answer for their character
-        const p = mk('p', ''), b = mk('button', 'nj-btn nj-ghost', 'Show the climb'); b.type = 'button'; b.addEventListener('click', () => setGoal('climb'));
-        p.append(mk('b', '', 'New to maps? Start with Climb Waystone tiers. '), 'It gets you to tier 15 and asks little of a build. Expedition and Everyday maps come next. Once your character is analysed, this names the best paid farm it is ready for.'); box.append(p); if (ST.goal !== 'climb') box.append(b); return;
-      }
-      const ok = SETUPS.filter((g) => g.id !== 'climb' && !lacks(g.id, B).length), paid = ok.filter((g) => earnOf(g.id, px)).sort((a, b) => earnOf(b.id, px).mid - earnOf(a.id, px).mid), top = paid[0] || ok[0], L = lacks(s.id, B);
-      if (top) {
-        const e = earnOf(top.id, px), p = mk('p', ''), next = SETUPS.filter((g) => earnOf(g.id, px) && lacks(g.id, B).length && (!e || earnOf(g.id, px).mid > e.mid)).sort((a, b) => earnOf(b.id, px).mid - earnOf(a.id, px).mid)[0];
-        p.append(mk('b', '', B.name + ' is ready for ' + top.name + '. '), e ? 'Of these setups it is the best paid one this build can already do: ' + (e.r.length > 1 ? 'players report' : 'the one player who timed it reports') + ' about ' + e.mid + ' div an hour.' : 'It asks little of a build.');
-        if (next) p.append(' ' + next.name + ' pays more, but ' + lackTxt(lacks(next.id, B)) + '.');
-        const more = [['farm', 'an Infuser temple (Temple tab), once the rooms are built']].filter(([k]) => earnOf(k, px) && (!e || earnOf(k, px).mid > e.mid + 3)).map(([k, t]) => t + ', about ' + earnOf(k, px).mid + ' div');
-        if (more.length) p.append(mk('span', 'sv-x', ' Bigger, and slower to get going: ' + more.join('; ') + '.'));
-        box.append(p); if (top.id !== ST.goal) { const b = mk('button', 'nj-btn nj-ghost', 'Show ' + top.name); b.type = 'button'; b.addEventListener('click', () => setGoal(top.id)); box.append(b); }
-        box.append(mk('small', 'sv-x', 'From the mapping score. What each farm asks for is our judgement, not a published number.'));
-      }
-      su.classList.toggle('no', !!L.length); su.textContent = L.length ? 'Hard for ' + B.name + ' right now: ' + lackTxt(L) + '.' : 'Suits ' + B.name + ' as it is.';
-    }
     function show() {
-      const s = SETUPS.find((x) => x.id === ST.goal); mark(); chart(); fit();
-      rows.forEach((b) => b.classList.toggle('on', b.dataset.g === s.id));
-      const e = earnOf(s.id, px), eb = S('earn');
-      if (e) earnBox(eb, [['', e]], px);
-      else eb.replaceChildren(mk('p', 'pg-note', 'Currency per hour: ' + (EARN_NONE[s.id] || 'No reports yet.')));
-      S('torunes').hidden = s.id !== 'exped' && s.id !== 'grand'; S('name').textContent = s.name; S('line').textContent = s.line;
+      const s = SETUPS.find((x) => x.id === ST.goal), e = earnOf(s.id, px);
+      if (e) earnBox(S('earn'), [['', e]], px); S('earnsec').hidden = !e; S('trade').textContent = s.trade;
       const way = mk('div', 'st-item way'); itemHead(way, 'Waystone (Tier 15)', 'Waystone', s.mods + ' modifiers'); way.append(...s.ways.map((t) => mk('p', '', t)));
       S('device').replaceChildren(way, ...s.tabs.map(tabletCard)); S('device').style.setProperty('--n', s.tabs.length + 1);
       const ms = mk('ul', 'st-mo'); s.mo.forEach((n) => { const li = mk('li'); li.append(mk('b', '', n), mk('span', '', MASTERS[n][1])); ms.append(li); });
       S('master').replaceChildren(mk('p', 'st-h', WHO[s.m]), ms, ...(s.alt ? [mk('p', 'pg-note', 'Or: ' + s.alt)] : []));
-      S('why').replaceChildren(ul(s.why), mk('h3', 'st-h3', 'Trade-offs'), mk('p', 'st-p', s.trade));
+      S('why').replaceChildren(ul(s.why));
       S('ways').replaceChildren(...s.want.map((k) => {
         const val = (w) => (k === 'drop' ? w[5] : w[4]);
         const l = WAY.filter((w) => k === 'drop' || w[3] === k).sort((a, b) => val(b) - val(a) || a[6] - b[6]);
@@ -608,7 +563,7 @@ dash.draw('strat_maps', {
         const d = mk('div'), safe = l.filter((w) => !w[6]).slice(0, 4), risk = l.filter((w) => w[6]).slice(0, 3);
         d.append(mk('h3', 'st-h3', KIND[k]), ...safe.map(chip)); if (risk.length) d.append(mk('p', 'st-rk', 'Pays well, but dangerous'), ...risk.map(chip)); return d;
       }));
-      S('nodes').textContent = 'Worth pathing to: ' + s.nodes.join(', ') + '.';
+      S('nodes').textContent = 'Path to ' + s.nodes.join(', ') + '.';
       const kv = (h) => { const c = CH.get(h), r = pick(c, s.id, px), d = mk('div', 'st-kv'), full = cur(c.text[r.i]); d.append(mk('span', '', cur(c.name)), mk('b', '', c.labels[r.i])); if (full.toLowerCase() !== c.labels[r.i].toLowerCase()) d.append(mk('small', '', full)); return d; };
       S('key').replaceChildren(...s.key.map(kv));
       const part = { breach: 'bre', abyss: 'aby', ritual: 'rit', delirium: 'del', exped: 'exp', grand: 'exp' }[s.id];
@@ -616,19 +571,18 @@ dash.draw('strat_maps', {
       const P = (px && px.prices) || {}, by = new Map(Object.keys(P).map((k) => [cur(k), P[k]]));
       const L = s.loot.map((n) => [n, by.get(n)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
       S('lootbox').hidden = !L.length;
-      S('lootnote').textContent = 'Exalted each, from this dashboard\u2019s poe.ninja prices. The dear ones are rare.';
       S('loot').replaceChildren(...L.map(([n, v], i) => { const d = mk('div', 'st-fam' + (i ? '' : ' keep')), bar = mk('i'); bar.style.width = Math.max(1, 100 * v / L[0][1]) + '%'; const nm = mk('span', 'st-ln'), p = KIT.art(n, 'px-s'), pv = mk('b', '', fmt(v)), ex = KIT.art('Exalted Orb', 'px-xs'); if (p) nm.append(p); nm.append(n); if (ex) pv.append(' ', ex); d.append(nm, pv, bar); return d; }));
     }
     LIVE.add(show); show();
-    return { show, fit, prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } } };
+    return { show, prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } } };
   },
-  update(el, made) { if (made) { made.prices(readPrices()); made.fit(); } },
+  update(el, made) { if (made) made.prices(readPrices()); },
   unmount(el, made) { if (made) LIVE.delete(made.show); },
 });
 
 // ---------- Atlas choices
 const PICKS = `
-<div class="st-goals" role="group" aria-label="What to farm"></div>
+<label class="fm-pick">Picks for <select data-s="goal"></select></label>
 <div class="st-seg" role="group" aria-label="Which Atlas tree"></div>
 <div class="st-box" data-s="map"></div>
 <p class="st-key"><span><i class="k"></i>Choice node</span><span><i></i>Other passives</span><span>Hover over or tap a node to see what to select</span></p>
@@ -639,7 +593,7 @@ dash.draw('strat_choices', {
   mount(el) {
     const host = mk('div', 'st'); host.innerHTML = PICKS; el.replaceChildren(host);
     const S = (n) => host.querySelector('[data-s="' + n + '"]'); let px = null;
-    const mark = goalRow(host.querySelector('.st-goals')), seg = host.querySelector('.st-seg');
+    const goal = S('goal'); goal.append(...SETUPS.map((g) => { const o = mk('option', '', g.name); o.value = g.id; return o; })); goal.addEventListener('change', () => setGoal(goal.value)); const mark = () => { goal.value = ST.goal; }, seg = host.querySelector('.st-seg');
     GROUPS.forEach(([k, n]) => { const b = mk('button', '', n + ' '); b.type = 'button'; b.dataset.k = k; b.append(mk('small', '', CHOICES.filter((c) => c.g === k).length)); b.addEventListener('click', () => { ST.group = k; save(); show(); }); seg.append(b); });
     const map = Stage(S('map'), NODES, EDGES);
     map.onpick = (id) => { const c = host.querySelector('[data-h="' + id + '"]'); if (c) { c.scrollIntoView({ block: 'center' }); host.querySelectorAll('.st-card.hit').forEach((x) => x.classList.remove('hit')); c.classList.add('hit'); } };
@@ -782,8 +736,7 @@ const EXPED = `
   <section class="nj-panel rn-keep"><h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>How many runes to look for</h2><div class="nj-pb"><div data-s="slots"></div></div></section>
 </div>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-warn" aria-hidden="true"></i>Don\u2019t pass these on if\u2026</h2><div class="nj-pb"><p class="pg-note">They stay on for the rest of the chain, and the last Remnant has all of them. Also skip any that makes monsters immune to your damage type.</p><div class="rn-avoid" data-s="avoid"></div></div></section>
-<section class="nj-panel sv-x"><h2 class="pg-h2"><i class="sy sy-info" aria-hidden="true"></i>Tablets, Atlas and Liquid Verisium</h2><div class="nj-pb"><ul class="st-ul"><li>Two Expedition Tablets add a Verisium Remnant to the map, and four add a second.</li><li>On the Atlas, set Calculated Investment to the Power Rune chance, and leave Double or Nothing off \u201cNone\u201d: that option stops runes passing on at all.</li><li>Liquid Verisium rerolls a Remnant\u2019s runes and its reward, once. Use it on one with many runes and a poor reward, never on one that already has what you want.</li><li>Wisdom gives experience, so take it while levelling. Rebirth, Life and Ward are neutral.</li></ul>
-  <button type="button" class="nj-btn nj-ghost" data-s="maps">Map setup for Expedition</button></div></section>
+<section class="nj-panel sv-x"><h2 class="pg-h2"><i class="sy sy-info" aria-hidden="true"></i>Tablets, Atlas and Liquid Verisium</h2><div class="nj-pb"><ul class="st-ul"><li>Two Expedition Tablets add a Verisium Remnant to the map, and four add a second.</li><li>On the Atlas, set Calculated Investment to the Power Rune chance, and leave Double or Nothing off \u201cNone\u201d: that option stops runes passing on at all.</li><li>Liquid Verisium rerolls a Remnant\u2019s runes and its reward, once. Use it on one with many runes and a poor reward, never on one that already has what you want.</li><li>Wisdom gives experience, so take it while levelling. Rebirth, Life and Ward are neutral.</li></ul></div></section>
 <section class="nj-panel" data-s="lootbox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>What pays</h2><div class="nj-pb"><p class="pg-note">Exalted each, from this dashboard\u2019s poe.ninja prices.</p><div class="st-bars" data-s="loot"></div></div></section>
 <p class="pg-note sv-x">Rune order, effects and slot counts are from <a href="https://conquestcapped.com/guides/path-of-exile-2/expedition-remnants-runes/" target="_blank" rel="noopener">conquestcapped</a>\u2019s 1.0 guide. <a href="https://odealo.com/articles/path-of-exile-2-expedition-guide" target="_blank" rel="noopener">Odealo</a> agrees on Opulent and Power first and the biggest Remnants last. Nobody has published drop rates by rune, so this is farmers\u2019 ranking, not a measured one.</p>`;
 dash.draw('strat_exped', {
@@ -793,7 +746,6 @@ dash.draw('strat_exped', {
     S('runes').replaceChildren(...RUNES.map(([n, w, t], i) => { const li = mk('li', i < 2 ? 'top' : ''); li.append(mk('em', '', i + 1), mk('b', '', n), mk('span', 'st-tag', w), mk('small', '', t)); return li; }));
     S('slots').replaceChildren(...SLOTS.map(([n, w, t], i) => { const d = mk('div', 'rn-slot' + (i < 2 ? ' top' : '')); d.append(mk('b', '', n), mk('span', '', w), mk('small', '', t)); return d; }));
     S('avoid').replaceChildren(...AVOID.map(([w, r]) => { const d = mk('div'); d.append(mk('small', '', w), mk('b', '', r)); return d; }));
-    S('maps').addEventListener('click', () => { setGoal('exped'); KIT.tab('maps'); });
     const show = () => { earnBox(S('earn'), [['In maps', earnOf('exped', px) && { ...earnOf('exped', px), note: '' }], ['Juiced Grand Expedition', earnOf('grand', px)]].filter((x) => x[1]), px, true); S('lootbox').hidden = !bars(S('loot'), LOOT_EXPED, px); };
     show();
     return { prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } } };
@@ -817,7 +769,7 @@ const RITUAL = `
 <div class="st-earn st-ebar" data-s="earn"></div>
 <div class="st-two rt-top">
   <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>At every map</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Finish every altar first.</b> The full page of Favours only opens after the last one.</li><li><b>Defer</b> anything in the first group below that you can\u2019t afford. It comes back cheaper later.</li><li><b>Reroll</b>, and do the same again.</li><li><b>Keep 1,000 to 1,500 Tribute</b> after your last reroll, so you can still defer a surprise.</li><li><b>Spend the rest</b> on the second group, then offer what is left to the King. Tribute you don\u2019t use is lost when you leave.</li></ol></div></section>
-  <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-up" aria-hidden="true"></i>More Tribute per map</h2><div class="nj-pb"><ul class="st-ul"><li>Kill map bosses, Rogue Exiles and essence monsters <b>inside</b> the circle: anything that dies there is raised again and pays again.</li><li>Open Strongboxes and essences in the circle before you start the altar.</li><li>Pack size is the best stat for it. The last altar pays the most, because it raises everything from the earlier ones too.</li></ul><button type="button" class="nj-btn nj-ghost" data-s="maps">Map setup for Ritual</button></div></section>
+  <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-up" aria-hidden="true"></i>More Tribute per map</h2><div class="nj-pb"><ul class="st-ul"><li>Kill map bosses, Rogue Exiles and essence monsters <b>inside</b> the circle: anything that dies there is raised again and pays again.</li><li>Open Strongboxes and essences in the circle before you start the altar.</li><li>Pack size is the best stat for it. The last altar pays the most, because it raises everything from the earlier ones too.</li></ul></div></section>
 </div>
 <div data-s="groups"></div>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i>Not omens, still worth it</h2><div class="nj-pb"><ul class="st-ul"><li><b>Mageblood and Headhunter</b>: always defer. They come from Tainted Rituals, along with other belts, flasks and charms.</li><li><b>An Audience with the King</b> fills up as you offer Tribute. Sell it, or use it if you can beat him.</li><li><b>Chaotic omens</b> (Rarity, Quantity, Monsters, Effectiveness) are gone: 1.0 took them out of Ritual. Ignore guides that count on them.</li></ul></div></section>
@@ -831,7 +783,6 @@ const live = (name, html, build) => dash.draw(name, {
   update(el, made) { if (made) made.prices(readPrices()); },
 });
 live('strat_ritual', RITUAL, (S, host, px) => {
-  S('maps').addEventListener('click', () => { setGoal('ritual'); KIT.tab('maps'); });
   return () => {
     KIT.earnInto(S('earn'), 'ritual', px());
     const P = priceOf(px()), div = divOfPx(px());
@@ -949,4 +900,82 @@ live('strat_league', LEAGUE, (S, host) => {
   FACTIONS.forEach((g) => { const b = KIT.goalBtn(g, ''); b.addEventListener('click', () => { id = g.id; try { localStorage.setItem('strats-faction', id); } catch (e) { /* no storage */ } show(); }); host.querySelector('.st-goals').append(b); });
   return show;
 });
+
+// ---------- One list of farms, and one page for each (29 Dec 2026). A farm is a map setup, or something done outside maps; `guide` is the second
+// half of its page, drawn by the panel of that name. The header, the parts and the list all come from here.
+const GUIDES = { breach: ['genesis', 'Genesis tree'], ritual: ['ritual', 'What to buy'], essence: ['essence', 'Corrupt or take'], exped: ['exped', 'Remnant runes'], grand: ['exped', 'Remnant runes'] };
+const OUTSIDE = [
+  { id: 'temple', name: 'Atziri\u2019s Temple', tag: 'Boards to copy', line: 'Build the temple room by room. Three layouts, from quick to slow.', earn: 'farm', panel: 'temple', art: 'Ancient Infuser' },
+  { id: 'trial', name: 'Trial of Chaos', tag: 'No Atlas needed', line: 'Ten to thirty rounds for currency and Soul Cores. No maps, tablets or Atlas passives.', earn: 'trial', panel: 'trial', art: 'Soul Core of Azcapa' },
+];
+const FARMS = SETUPS.map((g) => ({ id: g.id, name: g.name, tag: g.tag, line: g.line, earn: g.id, art: SETUP_ART[g.id], setup: true })).concat(OUTSIDE);
+const NAV = { tab: 'maps', farm: null, part: 'setup' };
+const PANELS = Array.from(document.querySelectorAll('#view-strats .st-tab')), TABS = Array.from(document.querySelectorAll('.st-tabbtn')), HEAD = document.getElementById('fm-head');
+const picture = (n, c) => KIT.art(n, c) || mk('span', 'fm-np');
+const suits = (f, B) => (B && f.setup ? lacks(f.id, B) : []);
+function go(tab, farm, part, still) {
+  const f = tab === 'maps' ? FARMS.find((x) => x.id === farm) : null, guide = f && GUIDES[f.id];
+  NAV.tab = tab; NAV.farm = f ? f.id : null; NAV.part = guide && part === 'guide' ? 'guide' : 'setup';
+  try { localStorage.setItem('strats-nav', JSON.stringify(NAV)); } catch (e) { /* no storage */ }
+  if (f && f.setup && ST.goal !== f.id) setGoal(f.id);
+  const show = !f ? (tab === 'maps' ? 'list' : tab) : !f.setup ? f.panel : NAV.part === 'guide' ? guide[0] : 'maps';
+  TABS.forEach((b) => { const on = b.dataset.strat === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+  document.getElementById('view-strats').classList.toggle('fm-in', !!f); PANELS.forEach((p) => { p.hidden = p.dataset.strat !== show; }); head(f, guide); KIT.strip();
+  if (!still) window.scrollTo({ top: 0 });
+}
+function head(f, guide) {
+  const bar = document.querySelector('#view-strats .st-top'), old = bar.querySelector('.fm-back'); if (old) old.remove(); HEAD.hidden = !f; if (!f) { HEAD.replaceChildren(); return; }
+  const px = readPx(), e = earnOf(f.earn, px), B = window.guideBuild && window.guideBuild(), L = suits(f, B), back = mk('button', 'fm-back', 'All farms'), t = mk('div', 'fm-t'), h = mk('h2', '', f.name);
+  back.type = 'button'; back.addEventListener('click', () => go('maps')); t.append(h, mk('p', '', f.line));
+  const row = mk('div', 'fm-hr'); row.append(picture(f.art, 'px-l'), t);
+  if (e && f.setup) { const x = mk('div', 'fm-he'); x.append(earnFig(e), mk('small', '', e.r.length > 1 ? 'reported an hour' : 'an hour, one report')); row.append(x); }
+  bar.prepend(back); const kids = [row];
+  if (L.length) kids.push(mk('p', 'fm-no', 'Hard for ' + B.name + ' right now: ' + lackTxt(L) + '.'));
+  if (guide) { const s = mk('div', 'fm-seg'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', 'Parts of this farm'); [['setup', 'Setup'], ['guide', guide[1]]].forEach(([k, n]) => { const b = mk('button', '', n); b.type = 'button'; b.setAttribute('aria-pressed', String(NAV.part === k)); b.addEventListener('click', () => go('maps', f.id, k, true)); s.append(b); }); kids.push(s); }
+  HEAD.replaceChildren(...kids);
+}
+const readPx = () => { try { return KIT.readPrices(); } catch (e) { return null; } };
+
+const LIST = `<div data-s="top"></div><div data-s="rows"></div>
+<p class="pg-note" data-s="note"></p>
+<p class="pg-note sv-x">Divine Orbs an hour, from players\u2019 reports of 1.0 runs, not measured. The bar runs from the lowest report to the highest, and the dot is the middle timed run. Reports come from fast builds on good days. One given per map is counted at ${EARN_PACE} maps an hour. <span data-s="at"></span> What a farm asks of a build is our judgement, on the mapping score\u2019s scale. Sources: <a href="https://vtomes.com/poe2/guides/1-0-farming-tier-list/" target="_blank" rel="noopener">vtomes</a>, <a href="https://kami-labs.fr/en/path-of-exile-2/meilleurs-farms-de-poe2-tier-list-1-0/" target="_blank" rel="noopener">kami-labs</a> and <a href="https://farmofexile.com/poe2/strategies" target="_blank" rel="noopener">farmofexile</a>.</p>`;
+dash.draw('strat_list', {
+  mount(el) {
+    const host = mk('div', 'st'); host.innerHTML = LIST; el.replaceChildren(host);
+    const S = (n) => host.querySelector('[data-s="' + n + '"]'); let was = '';
+    function show() {
+      const px = readPx(), B = window.guideBuild && window.guideBuild(), key = JSON.stringify([B, px && px.fetchedAt, px && px.earn && px.earn.at]); if (key === was) return; was = key;
+      const E = new Map(FARMS.map((f) => [f.id, earnOf(f.earn, px)])), mid = (f) => (E.get(f.id) ? E.get(f.id).mid : -1), byPay = (a, b) => mid(b) - mid(a), top = Math.max(1, ...FARMS.map((f) => (E.get(f.id) ? E.get(f.id).hi : 0)));
+      const row = (f, hard) => {
+        const b = mk('button', 'fm-r'), t = mk('span', 'fm-n'), e = E.get(f.id), bar = mk('span', 'st-pt'), v = mk('span', 'fm-v'); b.type = 'button'; b.dataset.farm = f.id;
+        t.append(mk('b', '', f.name), mk('small', '', f.tag)); if (hard) t.append(mk('small', 'fm-hard', 'Needs more ' + suits(f, B).map((x) => ASK_WORD[x.k]).join(' and ')));
+        if (e) { const i = mk('i'), u = mk('u'); i.style.left = 100 * e.lo / top + '%'; i.style.width = 100 * (e.hi - e.lo) / top + '%'; u.style.left = 100 * e.mid / top + '%'; bar.append(i, u); v.append(earnFig(e)); } else { bar.classList.add('no'); v.append(mk('small', '', 'No figure')); }
+        b.append(picture(f.art, 'px-m'), t, bar, v); b.addEventListener('click', () => go('maps', f.id)); return b;
+      };
+      const group = (h, list, hard) => { if (!list.length) return []; const s = mk('section', 'fm-g'); s.append(mk('h2', '', h), ...list.map((f) => row(f, hard))); return [s]; };
+      const maps = FARMS.filter((f) => f.setup && f.id !== 'climb').sort(byPay), out = FARMS.filter((f) => !f.setup).sort(byPay), climb = FARMS.find((f) => f.id === 'climb');
+      const ready = maps.filter((f) => !suits(f, B).length), later = maps.filter((f) => suits(f, B).length), best = B ? ready[0] : climb;
+      const hero = mk('button', 'fm-hero'), ht = mk('span', 'fm-t'), e = best && E.get(best.id); hero.type = 'button';
+      if (best) {
+        ht.append(mk('small', '', B ? 'Best paid farm ' + B.name + ' is ready for' : 'New to maps? Start here'), mk('b', '', best.name), mk('span', '', best.line));
+        hero.append(picture(best.art, 'px-l'), ht); if (e) { const x = mk('span', 'fm-he'); x.append(earnFig(e), mk('small', '', e.r.length > 1 ? 'reported an hour' : 'an hour, one report')); hero.append(x); }
+        hero.append(mk('span', 'fm-go', 'Open')); hero.addEventListener('click', () => go('maps', best.id)); S('top').replaceChildren(hero);
+      }
+      S('rows').replaceChildren(...(B ? [...group('Ready for ' + B.name, ready.filter((f) => f !== best)), ...group('Hard for ' + B.name + ' now', later, true)] : group('In maps, best paid first', maps)), ...group('Outside maps', out), ...(B ? group('Still climbing?', [climb]) : []));
+      S('note').textContent = B ? '' : 'Once a character is analysed, this list says which farms it is ready for.'; S('note').hidden = !!B; S('at').textContent = earnAge(px);
+      if (NAV.farm) go(NAV.tab, NAV.farm, NAV.part, true);   // the open farm's header follows the prices and the character
+    }
+    show(); return { show };
+  },
+  update(el, made) { if (made) made.show(); },
+});
+
+// Old names for the tabs still work: other pages and links ask for a panel by name
+KIT.tab = (k) => { const g = Object.keys(GUIDES).find((id) => GUIDES[id][0] === k && (k !== 'exped' || id === (ST.goal === 'grand' ? 'grand' : 'exped'))); if (k === 'temple' || k === 'trial') go('maps', k); else if (g) go('maps', g, 'guide'); else go(k); };
+TABS.forEach((b, i) => {
+  b.addEventListener('click', () => go(b.dataset.strat));
+  b.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; const t = TABS[(i + d + TABS.length) % TABS.length]; go(t.dataset.strat); t.focus(); e.preventDefault(); });
+});
+{ let n = null; try { n = JSON.parse(localStorage.getItem('strats-nav')); } catch (e) { /* no storage */ }   // back where you were: the farm you run is what you reopen this for
+  if (n && ['maps', 'choices', 'league'].includes(n.tab)) go(n.tab, n.farm, n.part, true); else go('maps', null, null, true); }
 })();
