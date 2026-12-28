@@ -39,7 +39,7 @@ if ok:
     names = [u['upgrade'] for u in d['upgrades']]; must(len(set(names)) == len(names), 'no upgrade is listed twice');
     # rules that used to be checked by eye (27 Dec 2026): they hold for any build, so every run looks
     must(all(u.get('evidence') for u in d['upgrades']), 'every row says how it was measured')
-    must(not [u['upgrade'] for u in d['upgrades'] if u['cost'] == 'Gear' and u['upgrade'].startswith('Rare ') and 'price unchecked' not in u['evidence']], "a rare's price is a guess, and its row says so")
+    must(R.get('trade') == 'none' or not [u['upgrade'] for u in d['upgrades'] if u['cost'] == 'Gear' and u['upgrade'].startswith('Rare ') and 'price unchecked' not in u['evidence']], "a rare's price is a guess, and its row says so")
     plan_ = [u for u in sorted(d['upgrades'], key=lambda u: u['rank']) if 'stacked in plan order' in u['evidence']]; paid_ = [i for i, u in enumerate(plan_) if u['cost'] == 'Gear']
     must(not [u['upgrade'] for i, u in enumerate(plan_) if paid_ and i > paid_[0] and u['cost'] in ('Free', 'Points')], 'what costs nothing comes before gear in the plan: ' + ', '.join('%s %s' % (u['rank'], u['cost']) for u in plan_))
     run_ = sum(s_.get('spirit_rec') or 0 for s_ in d.get('skills') or [] if s_.get('verdict') in ('Keep', 'Use'))

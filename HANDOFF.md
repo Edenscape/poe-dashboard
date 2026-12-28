@@ -6,7 +6,7 @@ Last updated: 29 Dec 2026, after the first part of the refined look and the nigh
 
 ## Released
 - Latest release: **2026.12.28.6** (tag on `83f30c2`: up to and including top players against Path of Building).
-- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions, crafting without a budget, guidance, the odds of each good mod, Step by step that fills itself in, Strats against 1.0.1, ready for a new league, and the refined look (sections below).
+- **Ready to release as 2026.12.29.1:** `local/version.json` has that version and its notes: unsure suggestions, crafting without a budget, guidance, the odds of each good mod, Step by step that fills itself in, Strats against 1.0.1, ready for a new league, the refined look, and whole items (sections below).
   It is out once the owner publishes a release with the tag `v2026.12.29.1` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -57,34 +57,26 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 
 ## Next, in this order
 The review of the logic (28 Dec 2026) is done, and so is what its last item left open (Damage or defence, section below).
-One per chat, in this order. After the three items below, nothing is next until the owner picks: the optional items here, the faults under
+One per chat, in this order. After the two items below, nothing is next until the owner picks: the optional items here, the faults under
 In progress, or a "Not done" of a section below.
 
 From the owner's interview (28 Dec 2026): five items, all done (Crafting shows only the next step, No going back on advice already followed, Top players against Path of Building,
 Unsure suggestions, Crafting has no budget: sections below). The aim behind all five: advice he does not have to doubt. A suggestion is backed by
 top players and a measured Path of Building number, shows its reason and what it costs, and stays the same from one run to the next.
-1. **Measure whole items** (picked by the owner, 29 Dec 2026, from a read of the code; nothing was run). A gear step's gain is a two-line swap on the worn rare (`variant` in `autoplan.py`), so it is
-   not the gain of anything that can be bought. Divines are spent on that number.
-   - **An item in hand:** Check an item (`aqItem` in `live.js`) adds a pasted item up from the live figures. In the Windows app, measure the same item in Path of Building, all its lines
-     at once, and show that figure in its place. Where it cannot be measured (the live dashboard), keep the estimate and call it one.
-   - **A step of the plan:** measure two or three whole rares that could really turn up for that slot (cheap, fair, good: modifiers that share a side and a level, resistances and attributes kept), and show
-     the gain as a range. The search behind Best overall already weighs the whole item: the row and its link should then speak of the same thing.
-   - Say what it adds to the length of an analysis before switching it on for every slot.
-   - The track record (item 3) can use it to judge a rare the player chose: that item, measured in the build it was bought for.
-2. **A short handoff and a daily release** (picked by the owner, 29 Dec 2026).
+1. **A short handoff and a daily release** (picked by the owner, 29 Dec 2026).
    - **This file back to one page.** It is over 1,000 lines and every chat reads it. Keep Released, In progress, Next, Undecided, Decisions to keep and Traps. A finished section goes; what a later
      change still needs from it (how a part works, bars that are our own choice, "Not done") moves to a file per area under `docs/`, read only when that area is changed. Lose no "Not done" and no trap.
      Check that `CLAUDE.md`, `README.md` and comments that name a section here still point somewhere.
    - **At most one release a day** for now (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Write it into `CLAUDE.md` and Released.
    - **A short test for the owner before each one,** a few minutes, only what changed since the last release, on the build from Actions: a short tick list of what a chat cannot try (the Windows window, a real copy in the game, the box over the game, a search opened on
      the trade site, a real phone). Fill it from the "Not tested" lines, and take a line off once it has passed.
-3. **The track record where the advice is** (picked by the owner, 29 Dec 2026, from a read of the code; nothing was run). Half of it exists, so build on it, do not
+2. **The track record where the advice is** (picked by the owner, 29 Dec 2026, from a read of the code; nothing was run). Half of it exists, so build on it, do not
    start again: `track.py` and `trackBox` (Was the advice right?, Overview) for upgrades, `S.hits` and `recordHtml` for crafting odds, copies in game included. What is missing:
    - **Seen next to the advice.** Today it sits at the end of the Overview's progress box and in the crafting details. Put one short line by the plan and by Do this, and say when
      there are too few results to judge.
    - **By kind.** `S.hits` keeps only the odds, hit or miss, and the time. Keep the kind of orb and the version of the rules too, so the weak spot shows.
    - **Rares count for something.** `track.py` never counts a rare the player chose, and most gear is rare. Find a fair way to judge one (for example, measure the item bought in the
-     old build), or say plainly that rares are not judged.
+     old build: `measure_item.check` does that for a pasted one), or say plainly that rares are not judged.
    - **How it felt.** One tap after some maps: better, same or worse, per upgrade taken. Path of Building against itself cannot say this. Shown beside the figures, never mixed into them.
    - **Why a suggestion changed.** Save the version of the rules and the date of the data with each analysis; when a suggestion is new, gone or moved, say which it was: the build, the data or the rules.
      `followed.py` covers only going back on advice that was taken.
@@ -132,6 +124,28 @@ The item was "Ready for a new league". The owner asked for a check he can ask fo
 - Tested: unit checks; `test_worn.js`; the page and crafting checks (81 pass); a pretended patch and league with a changed omen and a broken source, each told apart; one Master at Arms build through the whole
   analysis twice: in this league as before, and in a pretended next one, where 3 agreements and 8 disagreements with top players were gone, every passive said it rests on Path of Building, and the summary said why.
 - Not tested: a real new league or patch, the two browser scripts on poe.ninja itself, `top_builds.py`, a new tree folder on a PC, the Windows window.
+
+## Whole items (29 Dec 2026)
+A gear step was a two-line swap on the worn rare: it kept your four best lines, which no item for sale does.
+- **A step of the plan** (`whole.py`, `whole_pieces` and `wholes` in `autoplan.py`): up to three whole rares a slot by the plan's weights (cheap, fair, strong) and two by EHP alone (not for weapons). Same base, runes, quality and
+  anoint. What the build needs from the slot stays (resistance up to what it is short of without the piece, attributes, Spirit, movement speed, skill levels), then the lines that do most, on tiers and in numbers set by
+  `knobs.WHOLE`: our own choice, not moved by `sway.py`. Only mods with an ordinary roll (`mod_odds.json`), three a side, one of a family, from one item level.
+- The row takes the fair one, or the strong one where only that gains 1 or more by the plan's sum, and the plan stacks that item. `range` holds the least and the best as multiples of the row's own result, so the page
+  (`rangeLine` in `src/guide.js`) can use it in any of the three plans. A slot where none gains gets no row; its note under Everything that was checked has the strong one's figure (`NOWHOLE`).
+- A piece is written as line swaps (`replace`; '' takes a line out, a new text can be two lines), so `followed`, `plans`, `live`, `mkups` and the what-ifs go on reading it. `swap_all` on META is what `followed.undoes` reads. `whole.build` gives
+  None when the swaps would not give exactly the item meant; that slot then falls back to `variant`.
+- **An item in hand** (Check an item and the Ask box): `itemMeasured` in `local/app.js` asks `/api/item`, which runs `measure_item.py` on the last analysis's build with its conditions (`measure.json` in the run folder, so only
+  analyses from now on). The page's own sum shows at once, is called an estimate, and gives way. The live dashboard has only the estimate. Not measured where an upgrade in that slot was ticked off since.
+- **Mod tags matter.** Path of Building reads `{tags:...}` on an item's lines for catalysts and for passives that raise some kinds of mods: the same ring without them read 5% less boss DPS. New lines and pasted items get theirs from its own mod lists.
+- **Time:** none to speak of, so it is on for every slot. `test_spark` 5:40 for 5:36, `test_shock` 12:53 for 13:21 (it needs fewer measurements after the first round).
+- **What moved:** `test_shock`, a well geared build: rings, belt and gloves lost their small gear rows, the main weapon and the boots gain only from a strong one. `test_spark`: weapons 27% and 19% became 20% and 22%.
+- Also fixed: Check an item and Try changes said a resistance "falls below 75%" when an item raised one that was already short.
+- Tested: unit cases; whole analyses of `test_spark`, `test_shock` (before the tags, then its choosing again with them), `test_minion` and a no-trade `test_spark`; every worn rare of `test_shock` pasted back as the game writes it measures 0.0% on all three
+  figures; the item box on a PC and a phone size; the page checks (all but the one that still asks for Archivo); Go tests.
+- Not tested: a real copy from the game (above all a ring or amulet with a catalyst: the numbers are taken as the item reads them), the Windows window, a followed ring or weapon met by a whole item, a smart refresh, the owner's own character,
+  whether the trade search finds such items, the live dashboard itself after publishing.
+- Not done: steps that close a resistance (`fix`, `cover`, `fixc`) are still one line changed on your piece. A corrupted item's extra socket is kept on the new one. No price is known, so cheap, fair and strong say nothing of divines. What top
+  players' whole items look like is not used (the optional item Ready-made goals would give that). A magnitude line on a pasted item is taken as counted already.
 
 ## Refined look (29 Dec 2026)
 - **Styles** are in `dashboard/look.css`, loaded last (folded into `strats.css` on the live dashboard: `page.css` there has 5 KB left). The colours are variables in `pics.css` (`.pg.pg`), where the rules it replaced were
@@ -772,7 +786,8 @@ A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best o
   before); the verify skill's files, pages and analysis checks.
 - Not tested: the search opened on the trade site (it refuses Claude's browsers, so whether it finds good pieces is unknown), the
   Shopping list looked at with the new names, a minion build, Windows.
-- Not done: **the row's gain is still the two-line swap**, and `variant` still picks it; nothing measures a whole other item. A
+- The row's gain is a whole item's since 29 Dec 2026, and the search starts at the least one that beat yours (`whole_search`, `gaps.search`; section Whole items). `gaps.whole` is left for the fallback.
+- Not done: a
   weapon is summed line by line here, not read by its DPS (the crafting page does: section above). Fractured, desecrated and rune lines of a listed piece do not count in the
   sum. Empty slots (`new`) and resistance fixes keep the plain search. The sum is a straight line through today's build.
 

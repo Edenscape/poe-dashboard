@@ -373,7 +373,7 @@ dash.draw('num', (el) => {
 
 // The day the rules for choosing upgrades last changed for the better, and how. Move this whenever analysis/SKILL.md or autoplan.py
 // starts to recommend differently: every analysis made before it says so at the top.
-const ADVICE = { at: '2026-12-28T19:00:00Z', what: 'gear is now measured as whole items you could really get' };
+const ADVICE = { at: '2026-12-28T19:30:00Z', what: 'gear is now measured as whole items you could really get' };
 const adviceOld = (at) => !!at && String(at) < ADVICE.at;
 // Shown as "Out of date" on the Analysed line with a dot on Analyse; a tap on it opens this sentence (27 Dec 2026: it was a box across
 // every tab). staleText() works the sentence out; it is in dashboard/live.js, for room.
