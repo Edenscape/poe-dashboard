@@ -91,7 +91,7 @@ window.craftMount = function (ROOT, API) {
     box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) commit(); });
     el.before(box); box.append(num, sel); el.hidden = true; el.focus = o => num.focus(o); el.scrollIntoView = o => box.scrollIntoView(o); show(sent);
   }
-  const pctf = (p, d) => p == null ? '—' : (p * 100).toFixed(d == null ? (p < 0.1 ? 1 : 0) : d) + '%';
+  const pctf = (p, d) => p == null ? '—' : p >= 0.995 && p < 1 ? 'over 99%' : (p * 100).toFixed(d == null ? (p < 0.1 ? 1 : 0) : d) + '%';
   const divIn = id => { const el = $(id); return el ? parseAmt(el.value) : null; };
   // names never change for a loaded item type; menus sort by them, so each is worked out once
   const NAME_CACHE = new Map();
@@ -552,10 +552,10 @@ window.craftMount = function (ROOT, API) {
     return mv;
   }
   function movesHtml(r, first) {
-    const mv = theMove(r, first), e = planEnd(r.p, r.used), any = !(mv && mv.good) && TARGETS.find(t => t.anyGood && t.mods.length > 1);
+    const mv = theMove(r, first), e = planEnd(r.p, r.used), sureOp = !!(r.p.forcedOp && first && first.op === r.p.forcedOp), any = !sureOp && !(mv && mv.good) && TARGETS.find(t => t.anyGood && t.mods.length > 1);
     return `${mv ? `<ol class="moves">${moveHtml(mv, 1, first, true)}</ol>${howMove(first)}` : ''}${any ? `<div class="mv-end mv-hits"><b>A hit is one of these</b>${goodList(any)}</div>` : ''}
       <p class="mv-end mv-again">Then copy the item again: the step after depends on what this one lands.</p>
-      <p class="mv-end good"><b>Done</b> when ${esc(doneTxt(r.p, mv && mv.good || any ? [{ good: 1 }] : [], e))}.</p><p class="mv-end bad">${r.p.smart ? '<b>Start again</b> with another item' : '<b>Stop</b>'} when ${esc(e.stop)}.${r.p.smart ? '' : mineOn() ? ' Use it as it is.' : ' Sell or vendor it.'}</p>`;
+      <p class="mv-end good"><b>Done</b> when ${esc(doneTxt(r.p, !sureOp && (mv && mv.good || any) ? [{ good: 1 }] : [], e))}.</p><p class="mv-end bad">${r.p.smart ? '<b>Start again</b> with another item' : '<b>Stop</b>'} when ${esc(e.stop)}.${r.p.smart ? '' : mineOn() ? ' Use it as it is.' : ' Sell or vendor it.'}</p>`;
   }
   let HOW_OPEN = false;   // left open, it stays open from one step to the next
   document.addEventListener('toggle', e => { const d = e.target; if (d && d.matches && d.matches('.cr .mv-how') && d.isConnected) HOW_OPEN = d.open; }, true);
@@ -920,7 +920,8 @@ window.craftMount = function (ROOT, API) {
   /** Does it pay? firm: still when a finished one sells for half the estimate, which means earning more than all that goes in. */
   const firmly = (r, Sx) => r.evNet > (r.A0.meanCost || 0) + (Sx || 0);
   const payWord = (ev, firm) => (!(ev > 0) ? ['bad-t', 'likely a loss'] : firm ? ['good-t', 'likely pays'] : ['', 'could go either way']);
-  /** On a good item the odds pick the plan, not the money (owner, 28 Dec 2026): the best chance leads, and of plans within 5 points of it the cheapest.
+  /** On a good item the odds pick the plan, not the money (owner, 28 Dec 2026): the best chance leads, and of plans within 5 points of it the cheapest
+      (within 10 when it costs less than half: 99% for 4 c is no better advice than 91% for 1 c).
       Money only speaks when it is no close call: a plan that loses even if a finished one sells for twice the
       estimate is not one to lead with, nor is one that rolls over mods already there and does not earn its cost back. */
   const sane = (r, Sx) => r.win == null || r.A0.p * (fillsSlot(r) ? 2 : 1) * r.win + (1 - r.A0.p) * r.A0.left > (r.A0.meanCost || 0) + (Sx || 0);
@@ -929,7 +930,7 @@ window.craftMount = function (ROOT, API) {
   function byOdds(L, Sx) {
     if (weakStart()) return L;   // a weak start is a gamble whatever its odds: there the least is put at risk
     const ok = L.filter(r => sane(r, Sx)), out = []; let left = ok.slice();
-    while (left.length) { const best = Math.max(...left.map(r => r.A0.p)), top = left.filter(r => r.A0.p >= best - 0.05).sort((a, b) => a.A0.meanCost - b.A0.meanCost); out.push(...top); left = left.filter(r => !top.includes(r)); }
+    while (left.length) { const best = Math.max(...left.map(r => r.A0.p)), near = left.filter(r => r.A0.p >= best - 0.05), least = Math.min(...near.map(r => r.A0.meanCost)), top = left.filter(r => r.A0.p >= best - 0.05 || (r.A0.p >= best - 0.1 && r.A0.meanCost < least / 2)).sort((a, b) => a.A0.meanCost - b.A0.meanCost); out.push(...top); left = left.filter(r => !top.includes(r)); }
     return out.concat(L.filter(r => !ok.includes(r)));
   }
   /** Is the item itself a fair start? The mods on it and its base decide this, never a price. '' when it is. */

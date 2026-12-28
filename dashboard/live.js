@@ -219,10 +219,12 @@ function lvEdit(fn) {
 function lvDrawTry() { ['try_bar', 'try_ups', 'try_item', 'try_gems', 'try_buffs', 'try_tree', 'try_treemsg', 'tree_map'].forEach((n) => dash.draw(n)); }
 function lvReset() { LVT.S = null; LVT.ver = (LVT.ver || 0) + 1; lvDrawTry(); }
 const lvRows = () => rowsOf('c_treemap') || null;
+// the biggest physical hit the rest of the page shows (against a boss), not the sheet's
+function physNow(q) { const p = (rowsOf('c_defence') || []).find((d) => d.type === 'Physical'), v = p && Number(p.max_boss); return v > 0 ? v * q : 0; }
 function lvNow(L) {
   // the figures everything is compared with: the analysis, your config, and the upgrades you ticked off
   const s = scenarioOf(rowsOf('uploads') || [], rowsOf('maindoc') || [], cfgPending()), on = s.mode === 'exact' || s.mode === 'estimate', w = s.was, z = s.now;
-  const b = { dps: (on && z.boss != null ? z.boss : w.boss) || L.base.dps, ehp: (on && z.boss_ehp != null ? z.boss_ehp : w.boss_ehp) || L.base.ehp, phys: (on && z.phys != null ? z.phys : w.phys) || L.base.phys, sheet: on ? z.sheet : w.sheet };
+  const b = { dps: (on && z.boss != null ? z.boss : w.boss) || L.base.dps, ehp: (on && z.boss_ehp != null ? z.boss_ehp : w.boss_ehp) || L.base.ehp, phys: physNow(on && z.phys != null && w.phys ? z.phys / w.phys : 1) || (on && z.phys != null ? z.phys : w.phys) || L.base.phys, sheet: on ? z.sheet : w.sheet };
   const R = lvMul(lvEval(L, lvReal(L), lvRows()).r, lvMarks(L, lvRows()));
   return { dps: b.dps * R[0], ehp: b.ehp * R[1], phys: b.phys * R[2], sheet: b.sheet == null ? null : b.sheet * R[0], R };
 }
@@ -1098,14 +1100,20 @@ function aqWeak() {
   out.sort((a, b) => a[4] - b[4]); const uns = Object.keys(L.items).filter((s) => L.items[s].x).flatMap((s) => L.items[s].lines.filter((l) => !L.items[s].x[l] && !/^(Allocates|Has \d|Grants)/i.test(l) && !/movement speed|spirit/i.test(l)).map((l) => l + ' (' + s + ')')).slice(0, 4);
   return { say: out.length ? 'The line doing least is **' + out[0][2] + '** on your ' + out[0][0].toLowerCase() + '.' : 'No gear lines were measured.', rowsH: 'Weakest lines, by what you\u2019d lose', rows: out.slice(0, 6).map((o) => ({ t: o[2], sub: o[0] + ' \u00b7 ' + o[1], g: aqLoss(o[3]) })), notes: [uns.length ? 'PoB gives these no score, though they can still matter in play: ' + uns.join('; ') + '.' : '', 'A resistance or attribute line can look small and still hold a cap or a requirement.'].filter(Boolean), next: ['What is my next upgrade?', 'I found a drop, is it better?'] };
 }
+// against the step the plan has for that slot: is this one as good as what it asks for
+function aqStep(s, d, h) {
+  const p = planPicked(planUnit()), R = rowsOf('c_upgrades') || [], y = p && p.steps.find((q) => { const x = R.find((z) => Number(z.rank) === Number(q.rank)); return x && x.slot === s && !isDone(x); }); if (!y) return '';
+  const a = Math.max(0, y.dps || 0), b = Math.max(0, y.ehp || 0), want = a + b, got = (a >= 1 ? d : Math.min(0, d)) + (b >= 1 ? h : Math.min(0, h)); if (want < 1) return '';   // only what the step is for counts, and anything lost
+  return 'Your plan wants about ' + [a >= 1 ? signPct(a) + ' DPS' : '', b >= 1 ? signPct(b) + ' EHP' : ''].filter(Boolean).join(' and ') + ' from this slot. ' + (got >= want * 0.9 ? 'This one is as good, so it does that step.' : got > want * 0.4 ? 'This one gets part of the way: fine as a cheap step, not for a high price.' : got > 0.2 ? 'This one is far short of it, so keep looking.' : 'This one does not bring that.');
+}
 function aqItem(text) {
   const L = lvData(), I = lvParse(text); if (!L) return { say: 'This analysis did not measure your gear, so I can\u2019t compare drops yet. Analyse again and I can.' }; if (I.err) return { say: I.err };
   const fit = Object.keys(L.items).filter((s) => L.items[s].type === I.type), wp = I.wpn && !fit.length ? Object.keys(L.weapons || {}) : [], slots = (fit.length ? fit : wp).filter((s) => !I.wpn || (L.weapons && L.weapons[s])); if (!slots.length) return { say: 'You have nothing in that slot to compare **' + I.name + '** with.' };
   const S0 = lvReal(L), b0 = lvEval(L, S0, lvRows()), B = lvNow(L), R = slots.map((s) => { const T = lvClone(S0); Array.from(T.ups).forEach((k) => { if ((L.ups[k] || {}).slot === s) T.ups.delete(k); }); T.items[s] = { it: I, runes: true }; const e = lvEval(L, T, lvRows()); return { s, q: e.r.map((x, i) => x / b0.r[i]), warn: e.warn.filter((w) => b0.warn.indexOf(w) < 0), X: lvItemDelta(L, s, I, true) }; }).sort((a, b) => (a.warn.length - b.warn.length) || (b.q[0] + b.q[1] / 2) - (a.q[0] + a.q[1] / 2));
-  const x = R[0], d = x.q[0] - 1, h = x.q[1] - 1, eps = 0.002, v = x.warn.length ? '**Not as it is.** ' + x.warn.join('; ') + '.' : d > -eps && h > -eps && (d > eps || h > eps) ? '**Yes, equip it.**' : d < eps && h < eps && (d < -eps || h < -eps) ? '**No, yours is better.**' : Math.abs(d) <= eps && Math.abs(h) <= eps ? '**About the same.**' : '**It\u2019s a trade-off:** ' + (d > 0 ? 'more damage, less defence.' : 'more defence, less damage.');
+  const x = R[0], d = x.q[0] - 1, h = x.q[1] - 1, eps = 0.002, v = x.warn.length ? '**Not as it is.** ' + x.warn.join('; ') + '.' : d > -eps && h > -eps && (d > eps || h > eps) ? '**Yes, equip it.**' : d < eps && h < eps && (d < -eps || h < -eps) ? '**No, yours is better.**' : Math.abs(d) <= eps && Math.abs(h) <= eps ? '**About the same.**' : h >= 0.02 && d < 0 && h > -4 * d ? '**Yes, for most fights.** More defence for very little damage:' : d >= 0.02 && h < 0 && d > -4 * h ? '**Yes, for most fights.** More damage for very little defence:' : '**It\u2019s a trade-off:** ' + (d > 0 ? 'more damage, less defence.' : 'more defence, less damage.');
   return { say: v + ' **' + I.name + '** in ' + x.s + ', instead of ' + (x.X.cur.name || 'nothing') + '.', figs: [['Boss DPS', B.dps * x.q[0], d * 100], ['EHP', B.ehp * x.q[1], h * 100], ['Physical max hit', B.phys * x.q[2], (x.q[2] - 1) * 100]], rows: R.slice(1).map((r) => ({ t: 'In ' + r.s, sub: r.warn.length ? r.warn[0] : 'instead of ' + r.X.cur.name, g: lvGain(r.q.map((y) => Math.round((y - 1) * 1e4))) })),
-    notes: [x.X.un.length ? 'Not scored: ' + x.X.un.join('; ') + '.' : '', x.X.lost.length ? 'You\u2019d also lose, not scored: ' + x.X.lost.join('; ') + '.' : '', x.X.anoint.length ? 'This assumes you put the same anoint on it.' : '', !I.runes.length && (x.X.cur.runes || []).length ? 'Your current runes are counted on it too.' : '', I.wpn && I.type !== x.X.cur.type ? 'It\u2019s a different weapon type, so passives and skills that need yours would stop. That isn\u2019t counted.' : ''].filter(Boolean),
-    acts: [['Try it on', () => { lvEdit((T) => { Array.from(T.ups).forEach((k) => { if ((L.ups[k] || {}).slot === x.s) T.ups.delete(k); }); T.items[x.s] = { it: I, runes: true }; }); if (aqSmall()) askOpen(false); toast('Trying it on. The bar at the top shows the effect.'); }], ['Sell or craft?', () => { askOpen(false); showView('craft'); setTimeout(() => { const ta = document.getElementById('item-text'); if (ta) { ta.value = text; ta.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); }]], next: ['Which line on my gear does least?'] };
+    notes: [aqStep(x.s, d * 100, h * 100), x.X.un.length ? 'Not scored: ' + x.X.un.join('; ') + '.' : '', x.X.lost.length ? 'You\u2019d also lose, not scored: ' + x.X.lost.join('; ') + '.' : '', x.X.anoint.length ? 'This assumes you put the same anoint on it.' : '', !I.runes.length && (x.X.cur.runes || []).length ? 'Your current runes are counted on it too.' : '', I.wpn && I.type !== x.X.cur.type ? 'It\u2019s a different weapon type, so passives and skills that need yours would stop. That isn\u2019t counted.' : ''].filter(Boolean),
+    acts: [typeof svSimple === 'function' && svSimple() ? null : ['Try it on', () => { lvEdit((T) => { Array.from(T.ups).forEach((k) => { if ((L.ups[k] || {}).slot === x.s) T.ups.delete(k); }); T.items[x.s] = { it: I, runes: true }; }); if (aqSmall()) askOpen(false); toast('Trying it on. The bar at the top shows the effect.'); }], ['Sell or craft?', () => { askOpen(false); showView('craft'); setTimeout(() => { const ta = document.getElementById('item-text'); if (ta) { ta.value = text; ta.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); }]].filter(Boolean), next: ['Which line on my gear does least?'] };
 }
 function aqWithout(E, q) {
   const L = lvData(), e = E[0];
@@ -1304,16 +1312,16 @@ claude.use('sample').then((s) => { AQ.sample = s || null; }).catch(() => { AQ.sa
 const DROP = { text: '', key: '' };
 dash.draw('drop_check', (el) => {
   el.replaceChildren();
-  if (DROP.key !== charKey()) { DROP.key = charKey(); DROP.text = ''; document.querySelectorAll('#drop-paste').forEach((t) => { t.value = ''; }); }
+  if (DROP.key !== charKey()) { DROP.key = charKey(); DROP.text = ''; document.querySelectorAll('.dr-paste').forEach((t) => { t.value = ''; }); }
   const on = !!lvData();
-  document.querySelectorAll('#drop-paste').forEach((t) => { t.hidden = !on; });
+  document.querySelectorAll('.dr-paste').forEach((t) => { t.hidden = !on; });
   if (!on) { el.append(make('p', 'pg-note', 'Drop checks turn on after this character\u2019s next analysis, which measures each piece of gear it wears. Press Analyse once, then paste drops here.')); return; }
-  if (!DROP.text) { el.append(make('p', 'pg-note', 'You get whether to equip it, with the change to boss DPS, EHP and your biggest hit.')); return; }
+  if (!DROP.text) { el.append(make('p', 'pg-note', 'You get whether to wear it, with the change to boss DPS, EHP and your biggest hit, and how it compares with what your plan asks for.')); return; }
   let a; try { a = aqItem(DROP.text); } catch (e) { a = { say: 'That item could not be read. Copy it again in game with Ctrl+C.' }; }
-  el.append(aqCard(a));
-  const b = make('button', 'pg-btn dr-clear', 'Clear'); b.type = 'button'; b.addEventListener('click', () => { DROP.text = ''; document.querySelectorAll('#drop-paste').forEach((t) => { t.value = ''; }); dash.draw('drop_check'); }); el.append(b);
+  const cd = aqCard(a), ab = cd.querySelector('.aq-acts'); el.append(cd);
+  const b = make('button', ab ? 'aq-act' : 'pg-btn dr-clear', 'Clear'); b.type = 'button'; b.addEventListener('click', () => { DROP.text = ''; document.querySelectorAll('.dr-paste').forEach((t) => { t.value = ''; }); dash.draw('drop_check'); }); (ab || el).append(b);
 });
-document.querySelectorAll('#drop-paste').forEach((t) => t.addEventListener('input', () => { DROP.key = charKey(); DROP.text = t.value.trim(); dash.draw('drop_check'); }));
+document.querySelectorAll('.dr-paste').forEach((t) => t.addEventListener('input', () => { DROP.key = charKey(); DROP.text = t.value.trim(); dash.draw('drop_check'); }));
 
 /* ---------- 10. motion: a number rolls to its new value, and a ticked step folds away (27 Dec 2026) ----------
 Only for something that happened: you changed a setting, tried an item or ticked a step off. Nothing moves when a page opens or

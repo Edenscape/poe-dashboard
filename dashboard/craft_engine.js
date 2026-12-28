@@ -2060,7 +2060,7 @@
         ctx.chaosUsed = 0; const first = policy(p, ctx, state);
         const k = Math.round(A0.p * A0.N), ci = wilson(k, A0.N);
         const np = omenPlan(p, state, targets, A0.used);
-        const r = { p, name: p.name, title: strategyName(p, np, A0.used), parts: strategyParts(p, np, A0.used), omens: np, used: A0.used, sim: A0, A0: { p: A0.p, left: A0.leftMean, fails: opts.keepFails ? A0.fails : undefined, wins: A0.wins, lo: ci[0], hi: ci[1], N: A0.N, chaosMax: A0.chaosMax || 0, meanCost: A0.meanCost, capped: A0.capped, meanSteps: A0.meanSteps, succSteps: A0.succSteps }, comb, first, exampleTrail: A0.exampleTrail };
+        const r = { p, name: p.name, title: strategyName(p, np, A0.used), parts: strategyParts(p, np, A0.used), omens: np, used: A0.used, sim: A0, A0: { p: A0.p === 1 && !p.forcedOp && !/^ess:/.test(p.opener || '') ? 0.999 : A0.p, left: A0.leftMean, fails: opts.keepFails ? A0.fails : undefined, wins: A0.wins, lo: ci[0], hi: ci[1], N: A0.N, chaosMax: A0.chaosMax || 0, meanCost: A0.meanCost, capped: A0.capped, meanSteps: A0.meanSteps, succSteps: A0.succSteps }, comb, first, exampleTrail: A0.exampleTrail };
         const np0 = unlisted(Object.values(A0.used.k).flatMap(u => Object.keys(u.ops).concat(Object.keys(u.omens)))); if (np0.length) r.noPrice = np0;
         r.raw = A0.win; money0(r);   // win: what a finished one sells for, typed or estimated from the items this route really makes; evLo: the profit if estimates are twice too high
         return r;

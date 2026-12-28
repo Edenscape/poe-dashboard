@@ -79,7 +79,7 @@ return out;
 if (safeTradeUrl(d.link1_url)) {
 const lose = /You lose: ([^.]+?)\.(?:\s|$)/.exec(d.tradeoff || '');
 out.push('Open the trade search on this step. It lists what helps your build most' + (noTrade() ? '' : ', inside your budget') + '.');
-out.push('Compare it with yours before you buy. Fire, cold and lightning resistance have to stay at 75% with it on' + (lose && /resist/i.test(lose[1]) ? ': yours gives ' + lose[1].split(';').map((x) => x.trim()).filter((x) => /resist/i.test(x)).join(' and ') : '') + '.');
+out.push('Before you buy, press Copy Item on the listing and paste it under Check an item. It says whether it beats yours. Fire, cold and lightning resistance have to stay at 75% with it on' + (lose && /resist/i.test(lose[1]) ? ': yours gives ' + lose[1].split(';').map((x) => x.trim()).filter((x) => /resist/i.test(x)).join(' and ') : '') + '.');
 if (/random/.test(d.tradeoff || '') && /jewel/.test(slot)) out.push('Its lines are random. Buy only one that has the lines named above.');
 out.push(safeTradeUrl(d.link2_url) ? 'Nothing you can afford? Use the looser search, or leave this step and do the next.' : 'Nothing you can afford? Leave this step and do the next.');
 out.push(code); return out;

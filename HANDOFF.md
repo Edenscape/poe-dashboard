@@ -99,6 +99,7 @@ The owner asked for a night of improvements with guidance first, for beginners a
 - **Next levels** (`levelUps`, in `coachBox`): ideas paid for by points from levelling, best per point for the plan followed. None that is unsure or leaves the character short.
 - **How to do a crafting move** (`craftHow`, drawn by `howMove`): by kind of orb, checked against 1.0 guides on 29 Dec. Only the move itself, as the owner wants. The fold stays open once opened (`HOW_OPEN`).
 - **Home and Overview agree** (`nowKeep`, `nowOf`): the Overview keeps its figures in the browser with a mark of what they came from; the card shows them while the mark holds, else the analysis's.
+- **Check an item** (`aqItem`, `aqStep` in `live.js`; was Found a drop?): on the Upgrades tab in Simple, on the Overview in Details. `aqStep` holds it against the plan's step for that slot. The biggest physical hit comes from `c_defence` (`physNow`), as everywhere else. That the trade site has Copy Item is from memory, and an item copied there was not tried.
 - **Order and progress** (`guideOrder`, `guideProg`): the column with the next step is first in plan order (from 961px), and a bar counts the plan's ticked steps.
 - **A bone is counted** as a hit or a miss when its hidden mod is revealed (`moveDone`), so the verify skill's counting check passes again (79 pass, 0 fail, 29 Dec).
 - **Motion:** only after a press, never on load, off with the system's reduced motion. A list is often drawn twice for one press, so a moving step hands its movement to its new copy (`mvAct`).
@@ -110,7 +111,7 @@ The owner asked for a night of improvements with guidance first, for beginners a
 ## Crafting has no budget (29 Dec 2026)
 The last item of the owner's interview. Page only.
 - **No budget box and no "over budget".** A simulated craft still has to end: at `FAR_DIV` (150 div) it counts as not finished. "Chance inside budget" is gone from both menus.
-- **The call on a good item** (two good mods, or one on a magic item, and a base that is not weak): `byOdds` puts the best chance first, and of plans within 5 points the cheapest. Craft from 20% when it fills a free slot, from 60% when it rolls over what is there.
+- **The call on a good item** (two good mods, or one on a magic item, and a base that is not weak): `byOdds` puts the best chance first, and of plans within 5 points the cheapest (within 10 when it costs less than half: our reading, 29 Dec 2026). Craft from 20% when it fills a free slot, from 60% when it rolls over what is there.
 - **Money speaks only when it is no close call** (`sane`): a plan that loses even at twice the estimated sale price does not lead; nor does one that rolls over mods already there and does not earn its cost back. This is our reading of "do not steer":
   without it a full ring worth 12 chaos was told to spend 3.4 div. The page says when a craft costs about what it adds.
 - A weak start is judged as before, by estimate, and is never more than a gamble. Single rerolls are still ordered by worth; the plan wins over one when its odds are as good.

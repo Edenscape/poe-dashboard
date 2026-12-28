@@ -239,9 +239,9 @@
   </section>
 
   <section class="nj-panel" id="sec-drop">
-    <h2 class="pg-h2"><i class="sy sy-search" aria-hidden="true"></i>Found a drop?</h2>
+    <h2 class="pg-h2"><i class="sy sy-search" aria-hidden="true"></i>Check an item</h2>
     <div class="nj-pb">
-      <textarea class="nj-input dr-paste" id="drop-paste" rows="2" spellcheck="false" placeholder="Hover the item in game, press Ctrl+C, then paste it here"></textarea>
+      <textarea class="nj-input dr-paste" id="drop-paste" rows="2" spellcheck="false" aria-label="An item copied from the game or the trade site" placeholder="A drop, or one you want to buy: copy it with Ctrl+C in game or Copy Item on the trade site, then paste it here"></textarea>
       <div class="dr-out" data-draw="drop_check" data-source="uploads maindoc settings">—</div>
     </div>
   </section>
@@ -319,6 +319,13 @@
   <div class="sv-upt">
     <div class="pl3" role="group" aria-label="Which plan to follow" data-draw="plan_pick" data-source="settings uploads maindoc"></div>
     <div class="ba" data-draw="bud_ask" data-source="budget c_meta"></div>
+    <section class="nj-panel" id="sec-dropsv">
+      <h2 class="pg-h2"><i class="sy sy-search" aria-hidden="true"></i>Check an item</h2>
+      <div class="nj-pb">
+        <textarea class="nj-input dr-paste" rows="2" spellcheck="false" aria-label="An item copied from the game or the trade site" placeholder="A drop, or one you want to buy: copy it with Ctrl+C in game or Copy Item on the trade site, then paste it here"></textarea>
+        <div class="dr-out" data-draw="drop_check" data-source="uploads maindoc settings">—</div>
+      </div>
+    </section>
     <div class="up-sortrow"><div class="nj-fswitch" role="group" aria-label="Sort upgrades by" data-draw="up_sort" data-source="settings">—</div><p class="pg-note" data-draw="up_note" data-kind="short" data-source="settings c_upgrades" aria-live="polite"></p></div>
     <div class="nj-duo" data-draw="sv_ups" data-source="settings c_upgrades uniq_prices lineage_prices budget"></div>
     <div class="nj-duo" data-draw="chk" data-kind="short" data-source="uploads maindoc c_upgrades settings"></div>
