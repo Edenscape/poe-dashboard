@@ -5,9 +5,7 @@ Where the project stands, for whoever picks it up next. Keep it to one page: his
 Last updated: 29 Dec 2026, after gear steps and pasted items became whole items (the full suite last ran in the night: see the section Guidance).
 
 ## Released
-- Latest release: **2026.12.29.1** (tag on `d7630aa`: up to and including the refined look).
-- **Ready to release as 2026.12.29.2:** `local/version.json` has that version and its notes: whole items (section below). The owner asked for it on 29 Dec, the same day as the one before; the rule of at most one a day stands otherwise.
-  It is out once the owner publishes a release with the tag `v2026.12.29.2` on `main`. Anything pushed after this needs the notes looked at again.
+- Latest release: **2026.12.29.2** (tag on `cefc6fd`: up to and including whole items). At most one release a day stands, unless the owner asks.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` (29 Dec 2026), and the stored analysis guide (published again 29 Dec with
@@ -58,7 +56,7 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 ## Next, in this order
 The review of the logic (28 Dec 2026) is done, and so is what its last item left open (Damage or defence, section below).
 One per chat, in this order. After the two items below, nothing is next until the owner picks: the optional items here, the faults under
-In progress, or a "Not done" of a section below.
+In progress, or a "Not done" of a section below, or what is listed under Redundant now.
 
 From the owner's interview (28 Dec 2026): five items, all done (Crafting shows only the next step, No going back on advice already followed, Top players against Path of Building,
 Unsure suggestions, Crafting has no budget: sections below). The aim behind all five: advice he does not have to doubt. A suggestion is backed by
@@ -100,6 +98,19 @@ players, the mapping score's longer scales, currency per hour read again every n
 what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain, the sample character.
 Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Redundant now (reviewed 29 Dec 2026, nothing removed yet)
+Found by reading the code, by opening every page (PC and phone, Simple and Details) and noting what never showed, and by reading what the live dashboard stores. The owner picks what goes.
+- **Repeated on the page (Details):** the Upgrades tab is about 26 screens long at 1536 by 900, because the same ideas come back in up to six lists: the plan's cards, What top players use, What was checked, Best buys (an idea with two searches
+  has a row for each, with the same gain), Best use of your budget, and the full list. The Overview draws the plan's cards again. Passive points table repeats Where your points go and Keystones and notables. Pinnacle boss readiness shows
+  two bosses with the same figures (true of both analyses looked at). The biggest physical hit is on the Overview about a dozen times with every section open.
+- **Never shown, safe to take out:** `compare` and `boss_check` in `src/more.js` (about 6 KB; no place on the page has them); the Skill gems and supports panel (`#sec-skills`, `gems_body`, `gems_err` in `core.js`: the analysis writes no swaps there, so
+  it is always hidden; keep `c_gems`, the Ask box reads it); `ICONKEY` in `core.js`; `welcome` in `src/refresh.js` and the "shared with you to look at only" text in `setup.js` (the live dashboard is private, and the app draws its own); the hidden `#e-salv`
+  field, always 0; `foreign` and `NUM` in `craft_app.js`; `scrF`, `coll`, `NUM`, `sd0`, `needsRare` in `craft_engine.js`; the change log's code for Build entries, which `logRows` leaves out; about 11 KB of styles for classes nothing uses, mostly in `page.css`.
+  In Python: `with_runes` in `gaps.py`, `shown` in `whatif.py`, and a few unused imports and variables.
+- **Bundled for nothing:** the app carries `top_builds` twice (376 KB each). No page reads the one in `data/`; only the kit's copy is used (`FILES` in `local/build_download.py`).
+- **Stored on the live dashboard:** `files/pics.css`, `files/pics.js` and `files/pics_data.js` are from 22 Dec and not loaded. **Do not fold with that `pics_data.js`:** it has 91 item pictures, and the one inside the live `asc_art.js` has 410. Six Build entries in the stored change log are never shown.
+- **Kept on purpose:** the typed-in hourly figures (shown until prices load), the messages for older analyses (app users may have some), Archivo in `app/font/` (the box over the game still draws in it).
 
 ## Still true? One command, on request (29 Dec 2026)
 The item was "Ready for a new league". The owner asked for a check he can ask for at any time, as things change within a league too. `CLAUDE.md` has the steps for "check it is still relevant".
