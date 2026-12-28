@@ -1056,6 +1056,9 @@ the known items and drops (fixed and current prices), and the four stress steps.
 - Not tested: the Windows window, the clipboard and the updater.
 
 ## Undecided
+- **A frosted glass look** (mocked up 29 Dec 2026, no code changed). The Overview in Simple, dark and light, PC and phone, in the glass style of the owner's
+  other Windows apps: same buttons and panels, ivory accent, the frost coloured by the open character's art. Waiting for the owner's yes. It would add a light
+  mode that follows Windows, move the two "own rules" and "own weights" rows under the steps, and still needs Details, the other pages, the accent colours and the Ask button drawn.
 - A Path of Exile 1 version: the same dashboard or a separate one.
 
 ## Decisions to keep
