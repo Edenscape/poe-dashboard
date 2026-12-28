@@ -682,3 +682,33 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
 #view-home:has(#add-panel:not([hidden])) .hs { display: none; }
 @media (max-width: 1100px) { .hs { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 30px; } }
 @media (max-width: 640px) { .hs { gap: 10px; margin-top: 52px; } /* clear of the Simple and Details switch */ .hs-b { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; min-height: 124px; padding: 14px; } .hs-b .sy { grid-row: auto; margin-bottom: 6px; } }
+
+/* ===== 29 Dec 2026: guidance (src/guide.js). How sure a suggestion is, how to do it, and where the build stands ===== */
+.sure-p { display: inline-flex; gap: 3px; } .sure-p i { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); } .sure-p i.on { background: var(--fg-2); }
+.sure-3 .sure-p i.on { background: var(--color-ok); } .sure-1 { color: var(--color-warn); } .sure-1 .sure-p i.on { background: var(--color-warn); }
+.pg.pg .sure-l b { color: var(--color-warn); font-weight: 600; } .pg.pg .sure-h { margin: 18px 0 0; padding-top: 16px; border-top: 1px solid var(--line-strong); }
+.pg.pg .how { margin: 6px 0 14px; } .pg.pg .how-h { display: block; margin-bottom: 6px; color: var(--fg); font-size: var(--fs-14, 14px); font-weight: 650; }
+.pg.pg .how ol { counter-reset: how; margin: 0; padding: 0; list-style: none; } .pg.pg .how li { position: relative; margin: 0; padding: 5px 0 5px 32px; color: var(--fg-2); font-size: var(--fs-14, 14px); line-height: 1.5; }
+.pg.pg .how ol li { counter-increment: how; } .pg.pg .how ol li::before { content: counter(how); position: absolute; left: 0; top: 5px; display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; border: 1px solid var(--line-strong); color: var(--fg); font-size: var(--fs-12, 12px); font-weight: 600; font-variant-numeric: tabular-nums; }
+.pg.pg .how-s { margin-top: 14px; } .pg.pg .how ul { margin: 0; padding: 0; list-style: none; } .pg.pg .how ul .sy { position: absolute; left: 3px; top: 9px; width: 14px; height: 14px; color: var(--color-ok); } .pg.pg .how ul .no .sy { color: var(--color-warn); }
+/* where the build stands: one line across, the area to fix marked by the accent */
+.pg.pg .co { margin: 0 0 var(--gap-sec); } .pg.pg .sv > .co { margin: 0; }
+.pg.pg .co-h { margin: 0; font-size: var(--fs-h2, 26px); font-weight: 750; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; } .pg.pg .co-p { max-width: 68ch; margin: 8px 0 0; color: var(--fg-2); font-size: var(--fs-15, 15px); line-height: 1.55; }
+.pg.pg .co-l { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 28px; margin-top: 20px; }
+.pg.pg .co-i { display: grid; align-content: start; gap: 2px; padding: 14px 0 16px; border-top: 2px solid var(--line-strong); } .pg.pg .co-now { border-top-color: var(--acc); }
+.pg.pg .co-t { display: flex; align-items: center; gap: 7px; color: var(--fg-3); font-size: var(--fs-13, 13px); } .co-t .sy { width: 14px; height: 14px; }
+.pg.pg .co-w { font-size: var(--fs-h3, 20px); font-weight: 700; letter-spacing: -.01em; } .co-good .co-w { color: #6fe0b0; } .co-mid .co-w { color: var(--color-warn); } .co-low .co-w { color: #f39189; }
+.pg.pg .co-v { color: var(--fg); font-size: var(--fs-14, 14px); font-variant-numeric: tabular-nums; } .co-v::first-letter { text-transform: uppercase; } .pg.pg .co-i small { color: var(--fg-3); font-size: var(--fs-13, 13px); line-height: 1.45; }
+.pg.pg .co-f { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 8px; padding: 16px 18px; border-radius: 12px; background: var(--surface-2); } .pg.pg .co-f p { flex: 1 1 340px; margin: 0; color: var(--fg); font-size: var(--fs-14, 14px); line-height: 1.55; } .pg.pg .co-b { background: var(--acc); border-color: var(--acc); color: var(--acc-ink) !important; } .pg.pg .co-b:hover { background: var(--acc-hi); }
+@media (max-width: 640px) { .pg.pg .co-l { grid-template-columns: 1fr 1fr; gap: 0 18px; } .pg.pg .co-i small { display: none; } .pg.pg .co-f .pg-note { flex-basis: 100%; } }
+.pg.pg .upc-b { grid-template-rows: auto 1fr; } /* a tall column of figures no longer pushes the reason away from its title */
+.pg.pg .how2 { display: flex; flex-wrap: wrap; gap: 0 48px; margin-bottom: 6px; } .pg.pg .how2 > .how { flex: 1 1 320px; margin: 6px 0 10px; } .pg.pg .how2 > .how-s { flex: 1 1 240px; } .pg.pg .how .inf .sy { color: var(--fg-3); }
+.pg.pg .upc-more p { max-width: 76ch; }
+/* how to get a build code, in four pictures: plain blocks, not a copy of the program */
+.pg.pg .bc { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px; margin: 4px 0 18px; padding: 0; list-style: none; counter-reset: bc; } .pg.pg .bc > li { display: grid; align-content: start; gap: 4px; margin: 0; counter-increment: bc; font-size: var(--fs-13, 13px); line-height: 1.5; color: var(--fg-2); }
+.pg.pg .bc > li > b { color: var(--fg); font-size: var(--fs-15, 15px); } .pg.pg .bc > li > b::before { content: counter(bc) "\2002"; color: var(--fg-3); font-weight: 500; }
+.bc-p { display: flex; flex-wrap: wrap; align-content: center; align-items: center; gap: 7px; height: 84px; margin-bottom: 6px; padding: 0 14px; border-radius: 12px; background: var(--surface-3); overflow: hidden; } .bc-p i { font-style: normal; }
+.bc-b { padding: 4px 9px; border-radius: 8px; border: 1px solid var(--line-strong); color: var(--fg-3); font-size: var(--fs-12, 12px); font-weight: 600; white-space: nowrap; } .bc-b.on { border-color: var(--acc); background: var(--acc); color: var(--acc-ink); } .bc-l { flex: 1 1 100%; height: 5px; border-radius: 3px; background: var(--line-strong); } .bc-l.s { flex: 0 0 55%; } .bc-x { font: 500 var(--fs-12, 12px)/1.4 ui-monospace, Consolas, monospace; color: var(--fg-2); white-space: nowrap; }
+@media (max-width: 900px) { .pg.pg .bc { grid-template-columns: 1fr 1fr; } } @media (max-width: 520px) { .pg.pg .bc { grid-template-columns: 1fr; gap: 14px; } .pg.pg .bc > li { grid-template-columns: 104px minmax(0, 1fr); gap: 2px 14px; } .bc-p { grid-row: span 2; height: 74px; padding: 0 10px; margin: 0; } }
+/* Home: a character with nothing measured yet goes after the ones with figures, so no hole opens beside a tall card */
+.pg.pg .nj-cwrap:has(> .nj-bare) { order: 1; } .pg.pg .nj-addcard { order: 2; }

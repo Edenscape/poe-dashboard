@@ -40,7 +40,7 @@ function cardNext(id) {
   const d = nextSteps(Array.isArray(a.detail.checks) ? a.detail.checks : [], list, done, 1)[0];
   if (!d) return null;
   const full = String(d.upgrade || ''), text = full;
-  const g = pctOf(d.gain_dps), e = pctOf(d.gain_ehp);
+  const ps = pl && pl.steps.find((s) => Number(s.rank) === Number(d.rank)), g = ps ? ps.dps : pctOf(d.gain_dps), e = ps ? ps.ehp : pctOf(d.gain_ehp);   // the plan's own figure, as on the character's page
   const gain = g != null && g > 0 && (e == null || g >= e) ? signPct(g) + ' DPS' : e != null && e > 0 ? signPct(e) + ' EHP' : '';
   return { text, full, gain };
 }

@@ -1,0 +1,170 @@
+/* ===================== guide.js: the guidance around the advice (29 Dec 2026) =====================
+   Three things, all worked out on the page from what an analysis already wrote, so no build has to be analysed again:
+   - how sure each suggestion is, and what makes one unsure (sureOf); unsure ones go below the others everywhere (main.js asks window.guideUnsure)
+   - how to do it in game, step by step, in the fold of each card (howTo)
+   - where the build stands and whether the plan followed fits it (coach)
+   main.js and pics.js cannot see this file's names on the live dashboard: what they call is on window. */
+
+// ----- How sure
+// What an analysis says about a gain it does not fully stand behind. [what its text says, what makes it unsure]. local/tools/test_units.py checks that
+// autoplan.py still writes these sentences, so a rewording there cannot quietly switch a doubt off.
+const DOUBTS = [
+  [/that part of the gain is an estimate/i, 'Part of the gain is an estimate, not a measurement.'],
+  [/their effect was put in by hand/i, 'Path of Building cannot read all of its lines, so their effect was put in by hand.'],
+  [/mostly means it cannot score/i, 'Path of Building cannot score what you would give up for it.'],
+  [/counts it as always up/i, 'It is counted as always on. The real gain depends on how often you keep it up.'],
+  [/Path of Building cannot score (?:it|this|that)\b|picked by its text/i, 'Path of Building cannot score it, so it was picked by what its text says.']
+];
+const guideA = () => (whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []).a || {});
+// how many top players of this build have it: from the comparison, else from the sentence the analysis wrote
+function topShare(d) {
+  const T = ((guideA().detail || {}).top_players || {}).list || [], t = T.find((x) => x.rank != null && Number(x.rank) === Number(d.rank)), m = /(\d+)% of (?:the level|top players)/.exec(d.why || '');
+  return t ? t.pct : m ? +m[1] : null;
+}
+function sureOf(d) {
+  const text = [d.why, d.detail, d.tradeoff, d.confidence].filter(Boolean).join(' '), no = [], yes = [], pct = topShare(d), basic = !!guideA().basic;
+  if (basic) return { n: 0, word: 'A rule', no: ['A rule of thumb, not measured. The deep analysis measures it on your build.'], yes: [] };
+  if (d.clash) no.push(d.clash === 'pob' ? 'Top players take it, but it gains next to nothing here in Path of Building.' : 'It gains in Path of Building, but few top players take it.');
+  if (Array.isArray(d.unsure)) no.push(...d.unsure);
+  DOUBTS.forEach(([re, t]) => { if (re.test(text) && no.indexOf(t) < 0) no.push(t); });
+  const seen = /PoB-measured|measured in path of building/i.test(d.confidence || '');
+  if (!seen && !no.length) no.push('Not measured in Path of Building.');
+  if (seen) yes.push(/stacked in plan order/.test(d.confidence) || d.ord ? 'Measured on your build in Path of Building, on top of the steps before it.' : 'Measured on your build in Path of Building.');
+  if (pct != null && pct >= 35) yes.push(pct + '% of top players of this build use it.');
+  return no.length ? { n: 1, word: 'Unsure', no, yes } : pct != null && pct >= 50 ? { n: 3, word: 'Very sure', no, yes } : { n: 2, word: 'Sure', no, yes };
+}
+window.guideUnsure = (d) => { const s = sureOf(d); return s.n === 1; };
+function sureTag(d) {
+  const s = sureOf(d), t = make('span', 'gt sure sure-' + s.n), p = make('span', 'sure-p'); if (!s.n) return null;
+  p.setAttribute('aria-hidden', 'true'); for (let i = 1; i < 4; i++) p.append(make('i', i <= s.n ? 'on' : '')); t.append(p, s.word); t.title = s.no.concat(s.yes).join(' '); return t;
+}
+// a heading where the less sure ones start; box: the list, L: its rows as drawn, i: the one about to be drawn
+window.guideSplit = (box, L, i) => {
+  if (window.guideUnsure(L[i]) && (i === 0 || !window.guideUnsure(L[i - 1]))) box.append(make('p', 'pg-note ps-or sure-h', (i ? 'Less sure. ' : 'All of these are less sure. ') + 'Each says why. Do them after the others, or skip them.'));
+};
+
+// ----- The one reason on the card. The analysis's own first sentence is sometimes about the method; what it does for the player comes first here.
+function whyLine(d) {
+  const g = Math.max(d.gain_map || 0, d.gain_ehp || 0), pct = topShare(d), hit = /The biggest (\w+) hit you survive goes from ([\d,]+) to ([\d,]+)\./.exec(d.tradeoff || ''), n = (s) => Number(String(s).replace(/,/g, ''));
+  if (d.clash || d.back) return '';
+  if (g < 0.5 && hit && n(hit[3]) > n(hit[2]) * 1.1) return 'It closes a gap the EHP figure does not show: the biggest ' + hit[1] + ' hit you survive goes from ' + hit[2] + ' to ' + hit[3] + '.';
+  if (/^(It swaps the lines? that helps? you least|One of the best \w+ gains per point)/.test(d.why || '') || (pct >= 50 && d.cost === 'Points')) {
+    const lose = /You lose: ([^.]+?)\.(?:\s|$)/.exec(d.tradeoff || ''), per = d.cost === 'Points' && d.nodes && d.nodes.add && d.nodes.add.length;
+    if (pct >= 50) return pct + '% of top players of this build take it, and it gains on yours too.';
+    if (lose && d.slot) return 'The least useful line on your ' + String(d.slot).toLowerCase().replace(/ (\d)$/, ' $1') + ' is ' + lose[1].split(';')[0].trim() + '. This does more in its place.';
+    if (per && g >= 0.5) return 'About ' + fmtDec(Math.round(g / per * 10) / 10) + '% a point: one of the best you can still reach.';
+  }
+  return '';
+}
+
+// ----- How to do it in game
+const listNames = (t) => { const m = new Map(); String(t).split(/,\s*|\s+and\s+/).map((x) => x.trim()).filter(Boolean).forEach((x) => m.set(x, (m.get(x) || 0) + 1)); return Array.from(m, ([k, n]) => k + (n > 1 ? ' \u00d7' + n : '')).join(', '); };
+function howTo(d) {
+  const up = String(d.upgrade || ''), out = [], swap = /^(.+?) in place of (.+?)(?: \(.*)?$/.exec(up), slot = String(d.slot || '').toLowerCase(), pay = d.pay || (d.cost === 'Points' ? pointsSource(d) : '') || '', set = /weapon set (\d)/.exec(up), code = 'Back here, press Update code under More so the next advice knows about it.';
+  if (d.cost === 'Points' || /^passive/.test(slot)) {
+    const drop = /dropping ([^.]+)\./.exec(pay), name = up.replace(/ in weapon set \d/, '').replace(/ \(\d+ points?\)$/, '').replace(/ in place of .*/, ''), n = d.nodes && d.nodes.add ? d.nodes.add.length : 0;
+    if (drop) out.push('In town, talk to the Hooded One and choose Refund Passives. Refund ' + listNames(drop[1]) + '. Each point costs gold.');
+    else if (/level/.test(pay)) out.push('Wait for the points: ' + pay.replace(/^Paid for by /, '').replace(/\.$/, '') + '.');
+    if (set) out.push('Open the passive tree and pick weapon set ' + set[1] + ', so the points only count with those weapons out.');
+    out.push('Take ' + name + (n > 1 ? ' and the ' + (n > 2 ? n - 1 + ' passives' : 'passive') + ' on the way. Show me lights the path up' : '') + '.');
+    out.push('Look at your resistances and attributes before you leave town. Nothing you wear should turn red.');
+    return out;
+  }
+  if (/already corrupted/.test(up)) return ['Nothing to do today.', 'When you next replace your ' + slot + ', pay a little more for one that already has this line.', 'Do not use a Vaal Orb on the one you wear: it can change or ruin its mods.'];
+  if (/rune|soul core|idol/i.test(up) && swap) return ['Get ' + swap[1] + ' from the Currency Exchange or trade.', 'Put it in the socket that holds ' + swap[2] + '. The old one is destroyed, so be sure first.', 'Check your resistances: a rune often carries some.'];
+  if (d.cost === 'Spirit' || /skill gem|support/.test(slot)) {
+    if (swap) out.push('Turn ' + swap[2] + ' off or take it out' + (d.cost === 'Spirit' ? ', which frees its Spirit' : '') + '.');
+    out.push('Get ' + (swap ? swap[1] : up.replace(/^Add /, '')) + ': cut it from an uncut gem, or buy it.');
+    out.push(d.cost === 'Spirit' ? 'Put it in and switch it on. Your Spirit figure should not go red.' : 'Put it in' + (swap ? ' the same place' : ' a free skill slot') + '. If it stays red, you are short of an attribute.');
+    return out;
+  }
+  if (safeTradeUrl(d.link1_url)) {
+    const lose = /You lose: ([^.]+?)\.(?:\s|$)/.exec(d.tradeoff || '');
+    out.push('Press Search trade. It opens the trade site with what helps your build most' + (noTrade() ? '' : ', inside your budget') + '.');
+    out.push('Compare it with yours before you buy. Fire, cold and lightning resistance have to stay at 75% with it on' + (lose && /resist/i.test(lose[1]) ? ': yours gives ' + lose[1].split(';').map((x) => x.trim()).filter((x) => /resist/i.test(x)).join(' and ') : '') + '.');
+    if (/random/.test(d.tradeoff || '') && /jewel/.test(slot)) out.push('Its lines are random. Buy only one that has the lines named above.');
+    out.push(safeTradeUrl(d.link2_url) ? 'Nothing you can afford? Use the looser search, or leave this step and do the next.' : 'Nothing you can afford? Leave this step and do the next.');
+    out.push(code); return out;
+  }
+  return out;
+}
+// pics.js calls this for every upgrade card, before the fold goes in. A card's fold opens with what to do, then the reasons
+window.guideCard = (d, card, gains, more) => {
+  const s = sureOf(d), t = sureTag(d); if (t) gains.append(t);
+  const l = card.querySelector('.upc-l:not(.upc-get)'), w = whyLine(d); if (l && w) { l.textContent = w; if (d.why && firstSentence(d.why) === String(d.why).trim()) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); more.append(p); } }
+  if (s.n === 1 && !d.clash) { const u = make('p', 'upc-l sure-l'); u.append(make('b', null, 'Unsure: '), s.no[0].charAt(0).toLowerCase() === 'p' && /^Path of/.test(s.no[0]) ? s.no[0] : s.no[0].charAt(0).toLowerCase() + s.no[0].slice(1)); if (l) l.after(u); }
+  const H = howTo(d), first = more.children[1] || null;
+  const two = make('div', 'how2'); if (H.length) { const b = make('div', 'how'), ol = make('ol'); b.append(make('b', 'how-h', 'How to do it')); H.forEach((x) => ol.append(make('li', null, x))); b.append(ol); two.append(b); }
+  if (s.n) { const b = make('div', 'how how-s'); b.append(make('b', 'how-h', 'How sure is this?')); const ul = make('ul'); s.yes.forEach((x) => { const li = make('li'); li.append(sy('ok'), x); ul.append(li); }); s.no.forEach((x) => { const li = make('li', 'no'); li.append(sy('warn'), x); ul.append(li); });
+    const c = /^(Gear|Cheap|Gems)$/.test(d.cost) ? /Price[^.]*:.*$/.exec(evidenceOf(d) || '') : null; if (c) { const li = make('li', 'inf'); li.append(sy('coin'), c[0] + '.'); ul.append(li); }
+    b.append(ul); two.append(b); }
+  if (two.children.length) more.insertBefore(two, first);
+  const sm = more.querySelector('summary'); if (sm && H.length) sm.replaceChildren(sy('why'), 'How and why');
+};
+
+// ----- Where the build stands: four words a new player can act on, with the figures behind them, and whether the plan followed fits
+const LANE = { good: ['Strong', 'ok'], mid: ['Fair', 'scales'], low: ['Weak', 'warn'], none: ['', 'info'] };
+function standing() {
+  const A = guideA(), D = A.detail; if (!D || A.basic) return null;
+  const C = rowsOf('c_checks') || [], parts = ((D.mapping || {}).parts || []), part = (k) => parts.find((p) => p.key === k), boss = focusKey() === 'boss', by = (v) => (v == null ? 'none' : v >= 75 ? 'good' : v >= 55 ? 'mid' : 'low'), L = [];
+  const el = C.filter((c) => /^(fire|cold|lightning) resist/i.test(c.check) && typeof c.value === 'number'), un = el.filter((c) => c.value < (c.target || 75)), ch = C.find((c) => /^chaos resist/i.test(c.check) && typeof c.value === 'number'), hit = C.find((c) => /hit survived/i.test(c.check) && typeof c.value === 'number' && c.target);
+  const kill = part('kill'), safe = part('safe'), move = part('speed'), live = (rowsOf('c_live') || [])[0] || {};
+  L.push({ k: 'dmg', sym: 'swords', name: 'Damage', s: !boss && kill ? by(kill.score) : 'none', v: live.dps ? shortNum(live.dps) + ' boss DPS' : '', why: !boss && kill ? kill.value + ', ' + Math.round(kill.score) + ' of 100 for killing in a tier 15 map' : 'A boss has no pass mark here: compare it with how long your fights take' });
+  const r = hit ? hit.value / hit.target : null, sv = r != null ? (r >= 1 ? 'good' : r >= 0.7 ? 'mid' : 'low') : by(safe && safe.score);
+  L.push({ k: 'safe', sym: 'shield', name: 'Survival', s: sv, v: hit ? 'biggest ' + (/physical|fire|cold|lightning|chaos/i.exec(hit.check) || [''])[0].toLowerCase() + ' hit ' + fmtInt(hit.value) : safe ? safe.value : '', why: hit ? 'The hardest hits want ' + fmtInt(hit.target) + ' or more' : '' });
+  if (el.length) L.push({ k: 'res', sym: 'ward', name: 'Resistances', s: un.length ? 'low' : ch && ch.value < 50 ? 'mid' : 'good', v: un.length ? un.map((c) => c.check.split(' ')[0] + ' ' + c.value + '%').join(', ') : 'elements capped' + (ch ? ', chaos ' + ch.value + '%' : ''), why: un.length ? 'Fire, cold and lightning should all be 75% in maps' : ch && ch.value < 50 ? 'Chaos is not a must, but it is the next one to raise' : 'Nothing to do here' });
+  if (move && !boss) L.push({ k: 'speed', sym: 'boots', name: 'Speed', s: by(move.score), v: String(move.value).replace(' movement speed', ''), why: 'Movement speed saves the time between packs' });
+  const g = (k) => (L.find((x) => x.k === k) || {}).s;
+  const focus = g('res') === 'low' ? 'res' : g('safe') === 'low' ? 'safe' : g('dmg') === 'low' ? 'dmg' : g('safe') === 'mid' && g('dmg') !== 'mid' ? 'safe' : g('dmg') === 'mid' ? 'dmg' : g('speed') === 'low' ? 'speed' : '';
+  return { L, focus, un, hit, D };
+}
+const COACH = {
+  res: ['Cap your resistances first', 'Every percent under 75% makes each hit of that type hurt more. It is the cheapest safety there is, so it comes before damage.'],
+  safe: ['Survival is what to fix next', 'You will gain more from not dying than from killing faster.'],
+  dmg: ['Damage is what to fix next', 'You survive well enough. Killing faster now also means fewer hits taken.'],
+  speed: ['Speed is what to fix next', 'You hit hard and live. Moving faster is where the time goes now.'],
+  '': ['Nothing is holding you back', 'No weak area stands out, so follow the plan in order and take what is cheap first.']
+};
+// the plan followed against what the build lacks: another one is offered only when it fixes the weak area and still gains in the other
+function planFit(S) {
+  const u = planUnit(), P = u && u.analysis && u.analysis.detail && u.analysis.detail.plans, cur = planPicked(u); if (!P || !cur || P.list.length < 2) return null;
+  const L = P.list.map((q) => planFocus(u, q)), nm = (p) => (PLAN_ABOUT[p.id] || [p.name])[0], pc = (v) => fmtDec(Math.abs(v)) + '%';
+  if (S.focus === 'safe' && cur.ehp_pct < 0) {
+    const b = L.filter((p) => p.id !== cur.id && p.ehp_pct > 0 && p.dps_pct > 0).sort((x, y) => y.dps_pct - x.dps_pct)[0]; if (!b) return null;
+    return { to: b, text: 'You follow the ' + nm(cur) + ' plan, which takes ' + pc(cur.ehp_pct) + ' off your EHP. ' + nm(b) + ' adds ' + pc(b.ehp_pct) + ' instead and still gives about ' + pc(b.dps_pct) + ' more damage.', stay: 'Rarely die? Then staying on ' + nm(cur) + ' is fine.' };
+  }
+  if (S.focus === 'dmg' && cur.id === 'ehp') {
+    const b = L.find((p) => p.id === 'balanced') || L.find((p) => p.id === 'dps'); if (!b || b.dps_pct < cur.dps_pct + 5) return null;
+    return { to: b, text: 'You follow the ' + nm(cur) + ' plan. ' + nm(b) + ' gives about ' + pc(b.dps_pct) + ' more damage against ' + pc(cur.dps_pct) + '.', stay: 'Still dying a lot? Then stay on ' + nm(cur) + '.' };
+  }
+  return null;
+}
+// the same press as the plan cards on the Upgrades tab
+async function planFollow(p) {
+  const u = planUnit(), P = u.analysis.detail.plans, nm = (PLAN_ABOUT[p.id] || [p.name])[0]; passLocal = null; const mine = planLocal2(u.id, p.id);
+  try { await saveChar({ plan: p.id === P.default ? null : p.id, up_sort: null }, u.id); toast(nm + ' plan: the steps, the tree and the totals follow it.'); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
+  mine(); ['plan_pick', 'coach', 'simple_view'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+}
+// planLocal is main.js's; more.js already sets it from plan_pick
+function planLocal2(key, v) { const m = planLocal = { key, v }; return () => { if (planLocal === m) planLocal = null; }; }
+function coachBox(box) {
+  const S = standing(); if (!S) return false;
+  const [head, line] = COACH[S.focus], h = make('h2', 'co-h', head), row = make('div', 'co-l'); row.setAttribute('role', 'list');
+  box.append(h, make('p', 'co-p', S.focus === 'safe' && S.hit ? 'A ' + (/physical|fire|cold|lightning|chaos/i.exec(S.hit.check) || ['single'])[0].toLowerCase() + ' hit over ' + fmtInt(S.hit.value) + ' kills you from full life. ' + line : line));
+  S.L.forEach((x) => {
+    const c = make('div', 'co-i co-' + x.s + (x.k === S.focus ? ' co-now' : '')), t = make('div', 'co-t'), [w, i] = LANE[x.s]; c.setAttribute('role', 'listitem');
+    t.append(sy(x.sym), x.name); c.append(t, make('b', 'co-w', w || x.v)); if (w) c.append(make('span', 'co-v', x.v)); if (x.why) c.append(make('small', null, x.why)); row.append(c);
+  });
+  box.append(row);
+  const F = planFit(S);
+  if (F) { const f = make('div', 'co-f'), b = make('button', 'pg-btn co-b', 'Follow ' + (PLAN_ABOUT[F.to.id] || [F.to.name])[0]); b.type = 'button'; b.addEventListener('click', () => { b.disabled = true; planFollow(F.to); }); f.append(make('p', null, F.text), b, make('span', 'pg-note', F.stay)); box.append(f); }
+  return true;
+}
+dash.draw('coach', (el) => { el.replaceChildren(); const on = !(typeof svSimple === 'function' && svSimple()) && coachBox(el); el.classList.toggle('nj-off', !on); });
+// for the Strats pages: the character used last and its mapping scores, or null while it has none
+window.guideBuild = () => {
+  const c = startChar(); if (!c) return null;
+  const u = c.id === 'main' ? mainU(rowsOf('maindoc') || []) : (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === c.id), M = u && u.analysis && u.analysis.detail && u.analysis.detail.mapping;
+  if (!M || !Array.isArray(M.parts) || !M.parts.length) return null;
+  const score = {}; M.parts.forEach((p) => { if (typeof p.score === 'number') score[p.key] = p.score; }); return { name: c.name, score };
+};

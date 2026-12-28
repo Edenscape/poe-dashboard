@@ -92,8 +92,10 @@ function upRanked(box, tree, o) {
   const all = (rowsOf('c_upgrades') || []).filter((d) => isTreeUp(d) === tree && d.cost !== 'Done' && d.cost !== 'Keep' && !isDone(d) && !isGot(d)).map((d) => ({ d, v: upScore(d, M), alt: d.cost === 'Skip' || !!d.off })).sort(upOrder);
   const good = all.filter((x) => x.v.s >= 0.05), blank = all.filter((x) => x.v.s == null && !x.v.off && !x.alt), rest = all.filter((x) => (!x.alt || x.d.off) && good.indexOf(x) < 0 && blank.indexOf(x) < 0);
   if (!good.length && !blank.length) box.append(make('p', 'pg-note', 'Nothing left here has a measured ' + word + ' gain for ' + UP_FOR[play] + '.'));
-  const [some, mb] = o.key ? upMore(o.key, good.concat(blank), o.show, o.redraw) : [good.concat(blank), null];
+  const list = good.concat(blank), un = (x) => window.guideUnsure(x.d), sorted = list.filter((x) => !un(x)).concat(list.filter(un));   // unsure ones after the rest, each part by its gain
+  const [some, mb] = o.key ? upMore(o.key, sorted, o.show, o.redraw) : [sorted, null], ds = some.map((x) => x.d);
   some.forEach(({ d, v, alt }, i) => {
+    window.guideSplit(box, ds, i);
     // an idea the plan left out is shown too: it can be the best pick for this one goal
     const c = Object.assign({}, d, alt ? { do_now: false, cost: d.cost !== 'Skip' ? d.cost : isTreeUp(d) ? 'Points' : isGearRow(Object.assign({}, d, { cost: 'Gear' })) ? 'Gear' : 'Gems' } : {});
     const card = upCard(c, i + 1, { actions: (a) => { if (o.more) o.more(a, d); a.append(gotBtn(d)); } }), g = card.querySelector('.gts'), cost = g.querySelector('.gt-cost');
@@ -105,7 +107,7 @@ function upRanked(box, tree, o) {
       else add(v[k], what, play === 'both' ? v.m.about : v.about, s);
     });
     if (v.s == null) tags.push(make('span', 'gt gt-zero', word + ' not measured'));
-    g.replaceChildren(...tags, cost);
+    g.replaceChildren(...tags, cost, ...g.querySelectorAll('.sure'));
     if (alt) { const f = make('span', 'nj-fits nj-fits-off', 'Not in your plan'); f.title = 'Measured, but the plan prefers something else: read the trade-off'; card.querySelector('.upc-t').append(f); }
     box.append(card);
   });
@@ -150,10 +152,11 @@ function passBox(box, o) {
     const tot = (k) => (S.steps.reduce((m, d) => m * (1 + (d[k] || 0) / 100), 1) - 1) * 100, r = make('p', 'ps-sum'), G_ = make('span', 'gts'), r1 = (v) => Math.round(v * 10) / 10;
     [['gain_map', 'DPS'], ['gain_ehp', 'EHP']].forEach(([k, w]) => { const v = r1(tot(k)); if (v) G_.append(gainTag(v, w, S.est ? '\u2248' : '')); }); r.append(make('span', null, 'All ' + S.steps.length + ' together'), G_); box.append(r);
   }
-  S.steps.forEach((d, i) => box.append(o.card(d, S.mine && !upGoal() ? stepNo(d) || i + 1 : i + 1)));
+  S.steps = sureLast(S.steps); S.more = sureLast(S.more);
+  S.steps.forEach((d, i) => { window.guideSplit(box, S.steps, i); box.append(o.card(d, S.mine && !upGoal() ? stepNo(d) || i + 1 : i + 1)); });
   if (S.more.length) {
     if (S.steps.length) box.append(make('p', 'pg-note ps-or', (g === 'balanced' ? 'Other good ones' : 'Other good ones for ' + g.toUpperCase()) + '. These can compete for the same points.'));
-    const [some, mb] = upMore('pass' + (o.key || '') + g, S.more, o.show || 3, o.redraw); some.forEach((d) => box.append(o.card(d, S.steps.length ? '' : some.indexOf(d) + 1))); if (mb) box.append(mb);
+    const [some, mb] = upMore('pass' + (o.key || '') + g, S.more, o.show || 3, o.redraw); some.forEach((d, i) => { window.guideSplit(box, some, i); box.append(o.card(d, S.steps.length ? '' : i + 1)); }); if (mb) box.append(mb);
   }
   if (S.clash.length) {
     box.append(make('p', 'pg-note ps-or', 'Path of Building and top players disagree on these, so they are not in your plan.'));
@@ -747,7 +750,7 @@ function svCard(d, n, more) {
     if (d.gain_map == null && d.gain_ehp == null) card.querySelectorAll('.gt-zero').forEach((g) => { g.textContent = 'Gain not measured'; });
     return card;
 }
-function svCards(list, rows, more) { rows.forEach((d, i) => list.append(svCard(d, stepNo(d) || i + 1, more))); }
+function svCards(list, rows, more) { rows.forEach((d, i) => { window.guideSplit(list, rows, i); list.append(svCard(d, stepNo(d) || i + 1, more)); }); }
 // beside the picture of the gear, and under the tree: only what to change there. The Upgrades tab has both lists, longer, with what is done.
 function svSide(box, tree, title, none, more, full) {
   if (!full) box.replaceChildren(); if (!svSimple()) return;
@@ -827,6 +830,7 @@ dash.draw('simple_view', (box) => {
   const basic = !!whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []).a.basic;
   const panel = (sym, title, sub) => { const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy(sym), title); if (sub) b.append(make('p', 'pg-sub', sub)); s.append(h, b); box.append(s); return b; };
   const todo = openAll(), next = topSteps(3);
+  let co = false; if (!basic) { const c = make('section', 'co'); co = coachBox(c); if (co) box.append(c); }
   const nb = panel('up', next.length === 1 ? 'Your next step' : next.length ? 'Your next ' + next.length + ' steps' : 'Your next steps', focusNote(next.filter((d) => !d.sym)));
   if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The quick result found nothing urgent. The deep analysis above finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
   const list = make('div', 'nj-nextlist'); nb.append(list);
@@ -849,9 +853,9 @@ dash.draw('simple_view', (box) => {
   const pl = pools(), life = R.life > 1 ? R.life : 0;   // a build on 1 life lives off its energy shield
   if (life) put('heart', 'life', 'Life', fmtInt(life), 'What you have left when a hit gets through');
   const cr = (rowsOf('c_checks') || []).find((c) => /^chaos resist/i.test(c.check) && typeof c.value === 'number');
-  if (cr) put('chaos', 'chaosres', 'Chaos resistance', cr.value + '%', cr.value >= (cr.target || 75) ? 'Capped' : 'Aim for ' + (cr.target || 75) + '%');
+  if (cr && !co) put('chaos', 'chaosres', 'Chaos resistance', cr.value + '%', cr.value >= (cr.target || 75) ? 'Capped' : 'Aim for ' + (cr.target || 75) + '%');
   const df = (rowsOf('c_defence') || []).filter((d) => n(d.max_map)).sort((a, b) => a.max_map - b.max_map)[0];
-  if (df) stat('burst', 'hit', 'Biggest ' + String(df.type).toLowerCase() + ' hit', df.max_map, 'Your weak spot: a bigger ' + String(df.type).toLowerCase() + ' hit kills you');
+  if (df && !co) stat('burst', 'hit', 'Biggest ' + String(df.type).toLowerCase() + ' hit', df.max_map, 'Your weak spot: a bigger ' + String(df.type).toLowerCase() + ' hit kills you');
   // Energy shield, Runic Ward and mana only when the build has enough of it to matter, and never more than six figures. Details shows them all
   if (pl) POOLS.filter(([k]) => pl[k] > (k === 'mana' ? 0 : 0.1 * (life + (pl.es || 0)))).slice(0, Math.max(0, 6 - stats.children.length)).forEach(([k, sym, label]) => put(sym, k, label, fmtInt(pl[k]), poolSub(k, pl)));
   if (stats.children.length) box.append(stats);

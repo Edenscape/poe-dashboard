@@ -1328,12 +1328,16 @@ def gap_row(o, m, r, st, brk):
                  tradeoff='Buy one that is already level 21. Corrupting your own can just as well lower it.')
 rows = []; main_skill = load_.get('main_skill') or 'Your main skill'
 ODD = re.compile(r'\b(cannot|can\'t|instead|is always|are always|always|never|you have no|is (?:zero|0)\b|converted to|count(?:s)? as|only (?:while|if|when)|removes? all|no longer|unaffected|immune|sacrifice|lose all|equal to|at the cost|in place of)\b', re.I)
+def whole(L, n):   # as many whole lines as fit: cut inside one, a card read "if Equipped Helmet has hi." (29 Dec 2026)
+    out = [str(x).rstrip('.') for x in L]; k = len(out)
+    while k > 1 and len('; '.join(out[:k])) > n: k -= 1
+    return '; '.join(out[:k]) + ('; and more' if k < len(out) else '')
 def row(k):
     m, st = META[k], k in ST; r = ST.get(k) or RES[k]; o = {'key': k, 'fits': fits(r), 'do_now': False}; br = r.get('breaks') or []
     lack = ['%d %s' % (r['attrs'][b][1] - r['attrs'][b][0], need([b])) for b in br if b in (r.get('attrs') or {})]
     brk = (' On its own it leaves you short of %s, so cover that first.' % need(br)) if br and not lack else (' On its own it leaves you %s short%s, so find that first.' % (' and '.join(lack), '' if len(lack) == len(br) else ', and under a resistance cap')) if br else ''
     if m['kind'] in ('passive', 'respec'):
-        n = len(m['ids']); dr = m.get('drop') or []; lost = ''.join(' %s: %s.' % (nname(i), '; '.join(node(i).get('stats') or [])[:160].rstrip('.')) for i in dr if node(i).get('isNotable')); dn = ', '.join(dict.fromkeys(map(nname, dr)))
+        n = len(m['ids']); dr = m.get('drop') or []; lost = ''.join(' %s: %s.' % (nname(i), whole(node(i).get('stats') or [], 220)) for i in dr if node(i).get('isNotable')); dn = ', '.join(dict.fromkeys(map(nname, dr)))
         o.update(upgrade='%s (%d point%s)' % (m['name'], n, '' if n == 1 else 's') if m['kind'] == 'passive' else 'Respec into ' + m['name'], slot='Passives', cost='Points', do_now=st, ladder='+ ' + m['name'],
                  detail='%s. %s.' % ((statline(m['stats']) if m.get('stats') else 'Moves %d points' % n).rstrip('.'), say(r)[0].upper() + say(r)[1:] if not say(r).startswith('{') else say(r)),
                  why='It widens your main skill, so each use reaches more of a pack. A boss does not notice it.' if m.get('wide') and max(r.get('dps_pct') or 0, r.get('ehp_pct') or 0) < 2 else ('One of the best %s gains per point your tree can still reach.%s' % ('defence' if (r.get('ehp_pct') or 0) > (r.get('dps_pct') or 0) else 'damage' if (r.get('dps_pct') or 0) > 0 or m.get('side') == 'dps' else 'defence', ' It is a keystone: it changes how the build works, not only its numbers.' if m.get('keystone') else '')) if m['kind'] == 'passive' else 'The optimiser found these points do more here than where they are now.',
@@ -1486,7 +1490,7 @@ def other_set(n):
         k = 'set%d_ehp' % n; E[k] = {'key': k, 'set': n, 'alloc': take, 'other_set': True}; META[k] = dict(key=k, kind='passive', set=n, ids=take, name=(names or ['small passives'])[0]); q = measure({'skill_group': grp, 'steps': [], 'alone': [{'key': k, 'set': n, 'alloc': take}]}, 'auto_set%d_all' % n, xml)['alone'][0]
         gain = q.get('ehp_pct') or 0
         if gain >= .5:
-            rows.append(dict(base, key=k, do_now=not fit, ladder='+ %s (%s)' % ((names or ['Small passives'])[0], where), upgrade='%s in %s (%s)' % (' and '.join(names + (['%d small passive%s' % (extra, '' if extra == 1 else 's')] if extra else [])), where, pts(len(take))), detail='%+.1f%% EHP while weapon set %d is out: %s.' % (gain, n, '; '.join(dict.fromkeys(t for i in take for t in node(i).get('stats') or []))[:260]), why=why + (' This is the safe use of them, instead of %s.' % rows[-1]['upgrade'].split(' in weapon')[0] if fit else ''), tradeoff=trade, evidence='PoB-measured with weapon set %d out' % n))
+            rows.append(dict(base, key=k, do_now=not fit, ladder='+ %s (%s)' % ((names or ['Small passives'])[0], where), upgrade='%s in %s (%s)' % (' and '.join(names + (['%d small passive%s' % (extra, '' if extra == 1 else 's')] if extra else [])), where, pts(len(take))), detail='%+.1f%% EHP while weapon set %d is out: %s.' % (gain, n, whole(list(dict.fromkeys(t for i in take for t in node(i).get('stats') or [])), 260)), why=why + (' This is the safe use of them, instead of %s.' % rows[-1]['upgrade'].split(' in weapon')[0] if fit else ''), tradeoff=trade, evidence='PoB-measured with weapon set %d out' % n))
     if not fit and not take: SETSAY.append('Weapon set %d (%s) has %s open: it holds fewer passives than your largest set. Nothing in reach measured better, so pick what helps %s.' % (n, ', '.join(only[:2]), pts(room), only[0]))
 for n in SETNUMS:
     if n != MS: other_set(n)

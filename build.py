@@ -9,7 +9,7 @@ ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan'
 # The live dashboard runs each file in a scope of its own: main.js CANNOT read a variable that a more.js part declares (it did, in ownerView,
 # and the owner's main character vanished from the live dashboard). What main.js needs from a more.js part goes on window (setupShare in setup.js).
 # The page test does not catch this: a browser loading the files as plain scripts shares their variables.
-BUNDLES = [('main.js', ORDER), ('more.js', ['setup', 'more', 'terms', 'refresh', 'treemap'])]
+BUNDLES = [('main.js', ORDER), ('more.js', ['setup', 'more', 'terms', 'refresh', 'treemap', 'guide'])]
 LIMIT, WARN = 262144, 245000   # a stored file's limit, and where to say that room is running out
 here = os.path.dirname(os.path.abspath(__file__))
 def type_scale(css):

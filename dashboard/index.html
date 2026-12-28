@@ -40,10 +40,11 @@
       </ol>
       <div class="nj-pb">
         <div class="ob-pane" data-obpane="1">
-          <ol class="ob-how">
-            <li>Open the build in <b>Path of Building (PoE2)</b>. For a character on your account, import it there first.</li>
-            <li>Press <b>Import/Export Build</b>, then <b>Generate</b>, then <b>Copy</b>.</li>
-            <li>Paste it below. It&rsquo;s read straight away.</li>
+          <ol class="bc" aria-label="How to get your build code">
+            <li><span class="bc-p" aria-hidden="true"><i class="bc-b on">Import/Export Build</i><i class="bc-l"></i><i class="bc-l s"></i></span><b>Open Path of Building</b><span>The PoE2 version. Press <b>Import/Export Build</b>, top left.</span></li>
+            <li><span class="bc-p" aria-hidden="true"><i class="bc-b on">Authorize</i><i class="bc-b">Start</i><i class="bc-l s"></i></span><b>Load your character</b><span>Press <b>Authorize with Path of Exile</b> once, then <b>Start</b>. Pick your character and import its passive tree and its items.</span></li>
+            <li><span class="bc-p" aria-hidden="true"><i class="bc-l"></i><i class="bc-b">Generate</i><i class="bc-b on">Copy</i></span><b>Copy the code</b><span>On the same page press <b>Generate</b>, then <b>Copy</b>. A build from a guide works too.</span></li>
+            <li><span class="bc-p" aria-hidden="true"><i class="bc-x">eNrtXVlz2zgSfp9…</i></span><b>Paste it below</b><span>A long line of letters is right. It is read straight away.</span></li>
           </ol>
           <textarea class="pg-code" id="up-code" rows="4" spellcheck="false" aria-label="Path of Building code or build XML" placeholder="Paste the build code here"></textarea>
           <p class="ob-or"><span>or</span></p>
@@ -142,7 +143,7 @@
   <section class="nj-panel" id="sec-code" hidden>
     <h2 class="pg-h2"><i class="sy sy-paste" aria-hidden="true"></i>Update the build code</h2>
     <div class="nj-pb">
-      <p class="pg-sub">In Path of Building, Import/Export Build, then Generate and copy the code. Paste it here. Save and analyse saves it and opens a Claude chat with the analysis request written: just send it.</p>
+      <p class="pg-sub">In Path of Building press Import/Export Build and import your character again, so it has what you changed. Then Generate, Copy, and paste it here. Save and analyse saves it and opens a Claude chat with the analysis request written: just send it.</p>
       <textarea class="pg-code" id="code-in" rows="4" spellcheck="false" aria-label="Path of Building code" placeholder="Paste a PoB code here"></textarea>
       <div class="pg-btns"><button type="button" class="pg-btn" id="code-save">Save and analyse</button><button type="button" class="pg-btn" id="code-cancel">Close</button></div>
       <p class="pg-note" id="code-msg" data-draw="code_msg" data-source="c_meta" aria-live="polite">—</p>
@@ -184,6 +185,8 @@
     <div class="pg-card nj-stat" id="kpi-weak" data-embeddable data-draw="kpi_weak" data-source="c_defence">—</div>
     <div class="pg-card nj-stat" id="kpi-spirit" data-embeddable data-draw="kpi_spirit" data-source="c_skills settings">—</div>
   </section>
+
+  <section class="co" id="sec-coach" data-draw="coach" data-source="uploads maindoc c_checks c_live settings" aria-label="Where this build stands"></section>
 
   <section class="nj-glance" id="sec-glance" data-embeddable aria-label="At a glance">
     <p class="nj-gl-head" data-draw="glance_head" data-source="c_findings" data-field="text">—</p>
@@ -930,7 +933,7 @@
       <button type="button" role="tab" class="st-tabbtn" id="strat-t-exped" data-strat="exped" aria-selected="false" aria-controls="strat-exped" tabindex="-1"><i class="sy sy-flag" aria-hidden="true"></i>Expedition</button>
     </nav>
     <div class="st-tab" id="strat-genesis" data-strat="genesis" role="tabpanel" aria-labelledby="strat-t-genesis" data-draw="strat_genesis" data-source="cr_prices">—</div>
-    <div class="st-tab" id="strat-maps" data-strat="maps" role="tabpanel" aria-labelledby="strat-t-maps" data-draw="strat_maps" data-source="cr_prices" hidden>—</div>
+    <div class="st-tab" id="strat-maps" data-strat="maps" role="tabpanel" aria-labelledby="strat-t-maps" data-draw="strat_maps" data-source="uploads maindoc settings cr_prices" hidden>—</div>
     <div class="st-tab" id="strat-choices" data-strat="choices" role="tabpanel" aria-labelledby="strat-t-choices" data-draw="strat_choices" data-source="cr_prices" hidden>—</div>
     <div class="st-tab" id="strat-league" data-strat="league" role="tabpanel" aria-labelledby="strat-t-league" data-draw="strat_league" data-source="cr_prices" hidden>—</div>
     <div class="st-tab" id="strat-ritual" data-strat="ritual" role="tabpanel" aria-labelledby="strat-t-ritual" data-draw="strat_ritual" data-source="cr_prices" hidden>—</div>

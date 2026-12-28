@@ -506,10 +506,19 @@ KIT.earnInto = (eb, id, px) => { if (!eb) return; const e = earnOf(id, px); if (
 
 { const g = document.querySelector('#strat-genesis [data-s="earn"]'); if (g) KIT.earnInto(g, 'genesis', readPrices()); }
 
+// ---------- Which setup suits the character played last (29 Dec 2026). What each one asks for, on the scale of the mapping score (0 to 100, a tier 15
+// map): kill, reach, speed, safe. Our own judgement from what the mechanic does, said so on the page; nobody publishes such numbers.
+const ASKS = { climb: { safe: 40 }, maps: {}, breach: { kill: 70, speed: 50 }, abyss: { kill: 65, safe: 50 }, ritual: { kill: 60, safe: 60 }, delirium: { kill: 80, safe: 65, speed: 70 }, boxes: { safe: 40 }, essence: { kill: 65, safe: 50 }, exped: {}, boss: { kill: 85, safe: 65 } };
+const ASK_WORD = { kill: 'killing', reach: 'reach', speed: 'speed', safe: 'survival' };
+const lacks = (id, B) => Object.keys(ASKS[id] || {}).filter((k) => B.score[k] != null && B.score[k] < ASKS[id][k]).map((k) => ({ k, have: Math.round(B.score[k]), want: ASKS[id][k] }));
+const lackTxt = (L) => L.map((x) => ASK_WORD[x.k] + ' is ' + x.have + ' of 100 and this wants about ' + x.want).join(', and ');
+
 // ---------- Map setups
 const MAPS = `
+<div class="st-fit" data-s="fit" role="status"></div>
 <div class="st-goals" role="group" aria-label="What to farm"></div>
 <section class="nj-panel"><div class="nj-pb"><h2 class="st-h" data-s="name"></h2><p class="st-p" data-s="line"></p>
+  <p class="st-p st-suit" data-s="suit"></p>
   <div class="st-earn" data-s="earn"></div>
   <div class="st-dev" data-s="device"></div></div></section>
 <div class="st-two">
@@ -555,8 +564,23 @@ dash.draw('strat_maps', {
       S('paynone').textContent = 'No figures yet: ' + SETUPS.filter((g) => !earnOf(g.id, px)).map((g) => g.name).join(', ') + '.';
       S('payat').textContent = earnAge(px);
     }
+    // which farm suits the character: the best paid of those it is ready for, and a word on each button
+    function fit() {
+      const B = window.guideBuild && window.guideBuild(), box = S('fit'), su = S('suit'), s = SETUPS.find((x) => x.id === ST.goal), key = JSON.stringify([B, ST.goal, px && px.fetchedAt]); if (key === fit.was) return; fit.was = key; box.replaceChildren(); su.textContent = '';
+      host.querySelectorAll('.st-goals button').forEach((b) => { const old = b.querySelector('.st-ok'); if (old) old.remove(); if (!B) return; const L = lacks(b.dataset.g, B); if (L.length) (b.querySelector('.st-gt') || b).append(mk('small', 'st-ok', L.some((x) => x.want - x.have > 12) ? 'Hard for you now' : 'A stretch')); });
+      if (!B) return;
+      const ok = SETUPS.filter((g) => g.id !== 'climb' && !lacks(g.id, B).length), paid = ok.filter((g) => earnOf(g.id, px)).sort((a, b) => earnOf(b.id, px).mid - earnOf(a.id, px).mid), top = paid[0] || ok[0], L = lacks(s.id, B);
+      if (top) {
+        const e = earnOf(top.id, px), p = mk('p', ''), next = SETUPS.filter((g) => earnOf(g.id, px) && lacks(g.id, B).length && (!e || earnOf(g.id, px).mid > e.mid)).sort((a, b) => earnOf(b.id, px).mid - earnOf(a.id, px).mid)[0];
+        p.append(mk('b', '', B.name + ' is ready for ' + top.name + '. '), e ? 'It is the best paid farm this build can already do: players report about ' + e.mid + ' div an hour.' : 'It asks little of a build.');
+        if (next) p.append(' ' + next.name + ' pays more, but ' + lackTxt(lacks(next.id, B)) + '.');
+        box.append(p); if (top.id !== ST.goal) { const b = mk('button', 'nj-btn nj-ghost', 'Show ' + top.name); b.type = 'button'; b.addEventListener('click', () => setGoal(top.id)); box.append(b); }
+        box.append(mk('small', 'sv-x', 'From the mapping score. What each farm asks for is our judgement, not a published number.'));
+      }
+      su.classList.toggle('no', !!L.length); su.textContent = L.length ? 'Hard for ' + B.name + ' right now: ' + lackTxt(L) + '.' : 'Suits ' + B.name + ' as it is.';
+    }
     function show() {
-      const s = SETUPS.find((x) => x.id === ST.goal); mark(); chart();
+      const s = SETUPS.find((x) => x.id === ST.goal); mark(); chart(); fit();
       rows.forEach((b) => b.classList.toggle('on', b.dataset.g === s.id));
       const e = earnOf(s.id, px), eb = S('earn');
       if (e) earnBox(eb, [['', e]], px);
@@ -586,9 +610,9 @@ dash.draw('strat_maps', {
       S('loot').replaceChildren(...L.map(([n, v], i) => { const d = mk('div', 'st-fam' + (i ? '' : ' keep')), bar = mk('i'); bar.style.width = Math.max(1, 100 * v / L[0][1]) + '%'; const nm = mk('span', 'st-ln'), p = KIT.art(n, 'px-s'), pv = mk('b', '', fmt(v)), ex = KIT.art('Exalted Orb', 'px-xs'); if (p) nm.append(p); nm.append(n); if (ex) pv.append(' ', ex); d.append(nm, pv, bar); return d; }));
     }
     LIVE.add(show); show();
-    return { show, prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } } };
+    return { show, fit, prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } } };
   },
-  update(el, made) { if (made) made.prices(readPrices()); },
+  update(el, made) { if (made) { made.prices(readPrices()); made.fit(); } },
   unmount(el, made) { if (made) LIVE.delete(made.show); },
 });
 

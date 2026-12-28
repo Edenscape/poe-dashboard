@@ -134,8 +134,9 @@ function upCard(d, i, o) {
   if (d.detail) more.append(make('p', null, d.detail));
   if (lk.length) more.append(make('p', 'pg-note', 'Search: ' + lk.map((n) => d['link' + n + '_label']).filter(Boolean).join('; ')));
   { const uc = uniqChips(d, [d.upgrade, d.detail, d.why, d.tradeoff]); if (uc) more.append(uc); }
-  if (d.confidence) more.append(make('p', 'pg-note', 'Evidence: ' + evidenceOf(d)));
-  b.append(more); card.append(b); return card;
+  if (d.confidence && !window.guideCard) more.append(make('p', 'pg-note', 'Evidence: ' + evidenceOf(d)));
+  card.append(b); if (window.guideCard) window.guideCard(d, card, g, more);   // how sure, and how to do it (guide.js)
+  b.append(more); return card;
 }
 
 // ---------- symbols for named stats

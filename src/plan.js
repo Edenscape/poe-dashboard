@@ -15,12 +15,14 @@ async function setDone(d, on) {
   // a slip of the thumb is one press to take back, without opening the done list
   if (on) toast('Done: ' + clip(d.upgrade, 60), { label: 'Undo', run: () => setDone(d, false) }); else toast('Back on the list: ' + clip(d.upgrade, 60));
 }
+// what the analysis is not sure of goes below the rest, so the numbers follow what to trust (guide.js says which)
+const sureLast = (L) => (window.guideUnsure ? L.filter((d) => !window.guideUnsure(d)).concat(L.filter((d) => window.guideUnsure(d))) : L);
 function openUpgrades(tree) {
   const r = rowsOf('c_upgrades');
   if (!r) return null;
   const open = r.filter((d) => !d.off && isTreeUp(d) === !!tree && !DONE_COST[d.cost] && !isDone(d)).sort(byRank), off = (d) => (!d.ord && d.fits === 'boss' && focusKey() === 'map' ? 1 : 0); // boss-only last while mapping, unless a plan was picked
   open.sort((x, y) => off(x) - off(y));
-  return open.filter((d) => d.do_now).concat(open.filter((d) => !d.do_now));
+  return sureLast(open.filter((d) => d.do_now).concat(open.filter((d) => !d.do_now)));
 }
 function clip(text, n) {
   const t = String(text == null ? '' : text).trim();
@@ -56,7 +58,7 @@ function focusNote(rows) {
   return focusKey() === 'map' && rows.length && !rows[0].ord && rows.every((d) => d.fits === 'boss') ? 'Nothing left here helps mapping. These are for bosses.' : '';
 }
 // one count across gear, gems and passives: a step's number is its place among everything still to do
-function openAll() { return openUpgrades(false).concat(openUpgrades(true)).filter((d) => !isGot(d)).sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || byRank(a, b)); }
+function openAll() { return sureLast(openUpgrades(false).concat(openUpgrades(true)).filter((d) => !isGot(d)).sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || byRank(a, b))); }
 function stepNo(d) { return openAll().findIndex((x) => Number(x.rank) === Number(d.rank)) + 1 || ''; }
 // the step that helps a failing check most: a resistance by name, the biggest hit by what each upgrade was measured to do to it
 function weakFix(c) {
@@ -100,6 +102,7 @@ dash.draw('do_next', (box) => {
   if (!rows.length) { box.append(make('p', 'pg-note', tk ? 'No passive tree changes left to make.' : 'Everything on your gear and gem list is done or skipped.')); return; }
   const [few, mb] = upMore('next' + tk, rows, 5, () => dash.draw('do_next')), fn = focusNote(rows); if (fn) box.append(make('p', 'pg-note up-fnote', fn));
   few.forEach((d, i) => {
+    if (window.guideSplit) window.guideSplit(box, few, i);
     box.append(upCard(d, stepNo(d) || i + 1, { actions: (a) => {
       const done = make('button', 'nj-donebtn'); done.type = 'button'; done.title = 'Tick this off your list'; done.append(sy('ring0'), 'Done');
       done.addEventListener('click', () => { done.disabled = true; setDone(d, true); });
