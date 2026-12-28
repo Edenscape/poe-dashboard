@@ -102,6 +102,25 @@ function showView(v) {
 }
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
 
+// ----- the start page: the four things people come to do, over the characters (index.html, #home-start)
+function startChar() {   // the character used last, else the first one with a page of its own, else the first one
+  const r = (rowsOf('roster') || []).filter((c) => !c.sample), l = lastChar();
+  return r.find((c) => c.id === l) || r.find((c) => c.has_detail || c.id === 'main') || r[0] || null;
+}
+dash.draw('start_char', (el) => { const c = startChar(); el.textContent = c ? c.name : 'Add a character first'; });
+const START_DO = {
+  drop: () => { showView('craft'); setTimeout(() => { const d = document.getElementById('filter-done'), t = document.getElementById('item-text'); if (d && d.offsetParent) d.click(); if (t && t.offsetParent) t.focus({ preventScroll: true }); }, 60); },
+  up: () => {
+    const c = startChar();
+    if (!c) { openAdd(); return; }
+    if (c.id !== 'main' && !c.has_detail) { openSaved(c.id); return; }
+    openChar(c.id === 'main' ? null : c.id); selectTab('upgrades');
+  },
+  farm: () => { showView('strats'); const t = document.getElementById('strat-t-maps'); if (t) t.click(); },
+  filter: () => { showView('craft'); setTimeout(() => { const d = document.getElementById('filter-done'), b = document.getElementById('btn-filter'); if (b && !(d && d.offsetParent)) b.click(); }, 60); }
+};
+document.querySelectorAll('[data-hs]').forEach((b) => b.addEventListener('click', () => START_DO[b.dataset.hs]()));
+
 dash.calc('roster', {
   inputs: ['uploads', 'maindoc'],
   title: 'Characters on the home page',

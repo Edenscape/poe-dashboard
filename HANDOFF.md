@@ -2,11 +2,11 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after Start from a goal (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after the start page (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest release: **2026.12.28.2** (28 Dec 2026, on `5cafb71`: up to and including the next 3 steps).
-- **Ready to release as 2026.12.28.3:** `local/version.json` has that version and its notes (the sample character, the quick result, tap-to-explain, the crafting
+- **Ready to release as 2026.12.28.3:** `local/version.json` has that version and its notes (the start page, the sample character, the quick result, tap-to-explain, the crafting
   plan that adapts, start from a goal, no trade and the campaign, the phone look fixes: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.3` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
@@ -72,6 +72,13 @@ players, the mapping score's longer scales, currency per hour read again every n
 what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain, the sample character.
 Done from the advisor's four steps: the plan that adapts, start from a goal.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## The start page (28 Dec 2026)
+Page only. The Characters page is called Home (`data-go="home"`, `#view-home` as before) and has four buttons over the characters: `#home-start`
+in `index.html`, `START_DO` and `startChar` in `src/characters.js`, `.hs` at the end of `pics.css`. They are away while a character is being added.
+- Upgrade my character opens the character used last (`lastChar`), else the first analysed one; with none it opens Add a character. The sample is left out.
+- Tested: every button on a PC (1536 by 730) and a phone, with a character and from empty; the look also at 1920 and 800 wide; the page checks (`files,pages`).
+- Not tested: the Windows window, a real phone, a non-ivory accent, the live dashboard itself after publishing.
 
 ## Start from a goal: the base to buy, the most to pay, how many (28 Dec 2026)
 The second of the four steps towards an advisor top crafters would use. Page only: no analysis is needed.
