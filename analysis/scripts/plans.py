@@ -44,7 +44,7 @@ def clash(a, b):
 anoint = lambda e: len(e.get('replace') or []) == 1 and e['replace'][0][0].startswith('Allocates ')
 def lines_apart(A, B):
     """an anoint and a new line on the same amulet go together; two versions of one ring do not"""
-    a, b = ({o for o, _ in x.get('replace') or []} for x in (A, B))
+    a, b = ({re.sub(r'\{[^}]*\}', '', o).strip() for o, _ in x.get('replace') or []} for x in (A, B))
     return bool(a and b and not a & b and (anoint(A) or anoint(B)))
 
 def choose(C, V, goal, budget, levels, banned=(), slack=0.0, room=9):

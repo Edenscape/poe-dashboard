@@ -257,6 +257,34 @@ function wtBox(id, A) {
   return d;
 }
 
+/* ---------- Found a drop? The item measured whole in Path of Building (claude-kit/scripts/measure_item.py) ----------
+   live.js calls itemMeasured() each time it draws a pasted item and shows its own sum until this has the answer. One item at a time:
+   a new paste stops the one before it. Answers are kept while the page is open, for the analysis they were measured on. */
+const IT = { got: new Map(), want: '', wait: 0 };
+const itHash = (t) => { let h = 5381, g = 52711; for (let i = 0; i < t.length; i++) { h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; g = ((g * 31) + t.charCodeAt(i)) >>> 0; } return h.toString(36) + g.toString(36); };
+window.itemMeasured = (text, slots) => {
+  const id = activeChar(); if (!id) return null;
+  const a = aqA(), k = itHash([id, a.done_at || '', slots.join('|'), text].join('\n')), g = IT.got.get(k); if (g) return g;
+  if (a.basic || !a.detail) return { state: 'cannot' };
+  const was = IT.got.get(IT.want); if (was && was.state === 'running') IT.got.delete(IT.want);   // given up for this one: asked again if it is drawn again
+  const st = { state: 'running' }; IT.got.set(k, st); IT.want = k; clearTimeout(IT.wait);
+  IT.wait = setTimeout(() => itRun(id, k, st, text, slots), 500);   // someone may still be typing
+  return st;
+};
+async function itRun(id, k, st, text, slots) {
+  try {
+    const c = await appApi('item?id=' + encodeURIComponent(id)); if (!c.can) st.state = 'cannot';
+    else {
+      await appApi('item', { id, key: k, text, slots }); const t0 = Date.now();
+      while (IT.want === k && st.state === 'running') {
+        await new Promise((r) => setTimeout(r, 700)); const w = await appApi('item?id=' + encodeURIComponent(id));
+        if (w.key === k && w.state === 'ready') { st.slots = w.slots; st.state = 'ready'; } else if (w.key === k && w.state === 'failed' || Date.now() - t0 > 200000) { st.state = 'failed'; if (w.error) console.error('item', w.error); }
+      }
+    }
+  } catch (e) { console.error('item', e); st.state = 'failed'; }
+  if (IT.got.get(k) === st && st.state !== 'running' && window.itemAgain) window.itemAgain(text);
+}
+
 /* ---------- setup: what is installed, and buttons to install it ---------- */
 let toolsTimer = 0;
 async function readSetup() { try { APP_STATE.setup = await appApi('setup'); } catch (e) { APP_STATE.setup = null; } dash.draw('setup_list'); localDeepDraw(); }

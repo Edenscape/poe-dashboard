@@ -363,3 +363,59 @@ func TestCheckTheWeights(t *testing.T) {
 		t.Errorf("a new analysis kept the old check: %v", m)
 	}
 }
+
+func TestMeasureAnItem(t *testing.T) {
+	s, do := testServer(t)
+	s.home = t.TempDir()
+	get := func() map[string]any {
+		c, b := do("GET", "/api/item?id=abc", "", nil)
+		var m map[string]any
+		if c != 200 || json.Unmarshal([]byte(b), &m) != nil {
+			t.Fatalf("%d %s", c, b)
+		}
+		return m
+	}
+	ask := `{"id":"abc","key":"k1","text":"Rarity: Rare","slots":["Ring 1","Ring 2"]}`
+	if m := get(); m["state"] != "none" || m["can"] != false {
+		t.Errorf("nothing there: %v", m)
+	}
+	if c, b := do("POST", "/api/item", ask, nil); c == 200 || !strings.Contains(b, "again first") {
+		t.Errorf("an analysis with nothing kept was measured on: %d %s", c, b)
+	}
+	run := filepath.Join(s.home, "poe2-analysis", "runs", "abc")
+	if err := os.MkdirAll(run, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(run, "ahead_kept.json"), []byte("{}"), 0o644)
+	if m := get(); m["can"] != false {
+		t.Errorf("an older analysis has no measure.json, so it cannot: %v", m)
+	}
+	os.WriteFile(filepath.Join(run, "measure.json"), []byte("{}"), 0o644)
+	if m := get(); m["can"] != true {
+		t.Errorf("kept, but cannot: %v", m)
+	}
+	for _, bad := range []string{`{"id":"abc","key":"k1","text":"x","slots":["--out"]}`, `{"id":"abc","key":"../x","text":"x","slots":["Ring 1"]}`, `{"id":"../abc","key":"k1","text":"x","slots":["Ring 1"]}`,
+		`{"id":"abc","key":"k1","text":"","slots":["Ring 1"]}`, `{"id":"abc","key":"k1","text":"x","slots":[]}`, `{"id":"abc","key":"k1","text":"` + strings.Repeat("x", 9000) + `","slots":["Ring 1"]}`} {
+		if c, _ := do("POST", "/api/item", bad, nil); c == 200 {
+			t.Errorf("accepted: %.80s", bad)
+		}
+	}
+	dir := filepath.Join(s.work, "analyses", "abc")
+	os.MkdirAll(dir, 0o755)
+	f := filepath.Join(dir, "item.json")
+	at := func(d time.Duration) string { return time.Now().Add(-d).UTC().Format(time.RFC3339) }
+	os.WriteFile(f, []byte(`{"state":"running","key":"k1","at":"`+at(4*time.Minute)+`"}`), 0o644)
+	if m := get(); m["state"] != "failed" {
+		t.Errorf("a dead one still runs: %v", m)
+	}
+	os.WriteFile(f, []byte(`{"state":"ready","key":"k1","at":"`+at(time.Hour)+`","slots":{"Ring 1":{"dps":4.2}}}`), 0o644)
+	if m := get(); m["state"] != "ready" || m["key"] != "k1" || m["slots"].(map[string]any)["Ring 1"].(map[string]any)["dps"] != 4.2 {
+		t.Errorf("ready: %v", m)
+	}
+	if c, b := do("POST", "/api/deep", `{"id":"abc","name":"x","request":{"by":"claude"}}`, nil); c != 200 {
+		t.Fatal(b)
+	}
+	if m := get(); m["state"] != "none" {
+		t.Errorf("a new analysis kept the old item: %v", m)
+	}
+}

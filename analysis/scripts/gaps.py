@@ -141,6 +141,14 @@ def whole(worn, weights, parts, f=.85, most=14):
     for n, i, x, _ in pool:
         if i not in seen: seen.add(i); stats.append((i, round(x, 4)))
     return {'now': round(now, 2), 'aim': round(aim, 2), 'min': round(now + f * (aim - now), 2), 'stats': stats} if stats else None
+def search(weights, worn, least, names, most=14):
+    """whole() for a step that was measured as a whole item: the bar is what the least piece that beat the worn one scores, a little under it as
+    rolls differ, and never what the worn one scores or less. least, worn: [(stat, value)]; names: the stats any of the measured pieces has"""
+    w = lambda n: (weights.get(n) or (None, 0, None))[1]; now, aim = (sum(w(n) * v for n, v in L) for L in (worn, least)); must = names | {n for n, _ in worn}
+    pool = sorted(((n, i, x, x * (m or 0)) for n, (i, x, m) in weights.items() if i and x > 0 and (n in must or (m and x * m >= .3))), key=lambda t: (t[0] not in must, -t[3]))[:most]; seen, stats = set(), []
+    for n, i, x, _ in pool:
+        if i not in seen: seen.add(i); stats.append((i, round(x, 4)))
+    return {'now': round(now, 2), 'aim': round(aim, 2), 'min': round(max(aim * .95, now * 1.02), 2), 'stats': stats} if stats and aim > 0 else None
 def res_floor(lines):
     """{element: resistance a replacement must bring}, from a piece's lines as [(text, {Missing<El>Resist: short of the cap without
     this line})]. What the piece gives above the cap is not asked for again; overcap is never called waste, it is just not required."""

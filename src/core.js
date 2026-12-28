@@ -230,7 +230,7 @@ const ADAPT = {
       detail: d.detail, gain_map: pctOf(d.gain_dps), gain_boss: pctOf(d.gain_dps), gain_ehp: pctOf(d.gain_ehp),
       gain_dps_text: d.gain_dps && d.gain_dps !== '\u2014' ? String(d.gain_dps) : '', gain_ehp_text: d.gain_ehp && d.gain_ehp !== '\u2014' ? String(d.gain_ehp) : '',
       cost: d.cost, confidence: d.evidence, source: d.evidence, do_now: !!d.do_now,
-      why: d.why || '', get: d.get || '', tradeoff: d.tradeoff || '', fits: d.fits || '', nodes: d.nodes || null, pay: d.pay || '', needs: Array.isArray(d.needs) ? d.needs : null, back: Array.isArray(d.back) ? d.back : null, clash: d.clash || '', unsure: d.unsure || (d.clash ? '' : doubtOf(d)), alone: !!d.alone
+      why: d.why || '', get: d.get || '', tradeoff: d.tradeoff || '', fits: d.fits || '', nodes: d.nodes || null, pay: d.pay || '', needs: Array.isArray(d.needs) ? d.needs : null, back: Array.isArray(d.back) ? d.back : null, clash: d.clash || '', unsure: d.unsure || (d.clash ? '' : doubtOf(d)), alone: !!d.alone, range: d.range || null
     };
     (d.links || []).slice(0, 3).forEach((l, i) => { o['link' + (i + 1) + '_label'] = l.label; o['link' + (i + 1) + '_url'] = l.url; });
     return planRow(o, p);
@@ -373,7 +373,7 @@ dash.draw('num', (el) => {
 
 // The day the rules for choosing upgrades last changed for the better, and how. Move this whenever analysis/SKILL.md or autoplan.py
 // starts to recommend differently: every analysis made before it says so at the top.
-const ADVICE = { at: '2026-12-25T01:46:00Z', what: 'it now builds a damage, a balanced and a survival plan to choose from' };
+const ADVICE = { at: '2026-12-28T19:00:00Z', what: 'gear is now measured as whole items you could really get' };
 const adviceOld = (at) => !!at && String(at) < ADVICE.at;
 // Shown as "Out of date" on the Analysed line with a dot on Analyse; a tap on it opens this sentence (27 Dec 2026: it was a box across
 // every tab). staleText() works the sentence out; it is in dashboard/live.js, for room.

@@ -9,6 +9,7 @@ in `scripts/knobs.py`:
 | 1% movement speed (`WM`), 1% of the clear estimate (`WC`) | 0 and 0, 0.6 and 0.3, 0.3 and 0.15 | the same, while mapping |
 | What the defence figure is made of (`W`, `REC`, `LEECH`) | EHP 50%, weakest hit 30%, chaos hit 10%, thresholds 10%; 1% of the pool back a second counts 2%; leech half | `defence.py` |
 | How much of a boss fight a condition has to be held to count (`BAR`) | 90% | `ahead.py`: Shock, a planted Banner, Exposure that Shock keeps up |
+| The whole rares a gear step is measured with (`WHOLE`) | cheap: 3 useful lines on the 4th best tier; fair: 4 on the 3rd; strong: 5 on the 2nd | `whole.py`. Not moved by `sway.py` |
 
 ## The one weight that is the player's (28 Dec 2026)
 What defence is worth is set per character: Settings > Damage or defence. Glass cannon halves the figure in the table, Balanced

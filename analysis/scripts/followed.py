@@ -91,7 +91,7 @@ def undoes(L, e, m):
         elif x.get('item'): hit = kind == 'unique' and m.get('name') != x['item'] or kind == 'jewel'
         elif kind == 'unique': hit = not x.get('cheap')   # a cheap piece was a stopgap: a better one is the next step, not a way back
         elif kind == 'jewel': hit = not set(x['words']) <= {words(l) for l in m.get('lines') or []}
-        else: ps = m.get('parts') or []; hit = bool(({words(p['old']) for p in ps} - {words(p['new']) for p in ps}) & set(x['words']))   # a better roll of the same line is no way back
+        else: ps = m.get('swap_all') or m.get('parts') or []; hit = bool(({words(p['old']) for p in ps} - {words(p['new']) for p in ps}) & set(x['words']))   # a better roll of the same line is no way back
         if hit and x['n'] not in out: out.append(x['n'])
     return out
 def why_free(prev, lv0, lv1, skill, focus, safety):

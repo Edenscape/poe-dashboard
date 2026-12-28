@@ -94,6 +94,7 @@ for i, r in enumerate(P['rows'], 1):
     if r.get('unsure'): row['unsure'] = fill(r['unsure'], ex)   # one sentence: what makes it unsure (agree.doubt)
     if r.get('alone'): row['alone'] = True   # a notable on Path of Building's word alone: nobody has read top players' trees for this build
     if r.get('back'): row['back'] = r['back']   # what earlier advice it undoes (followed.py)
+    if r.get('range'): row['range'] = r['range']   # a gear step measured with several whole items: the least and the best of them as multiples of the row's own result (autoplan.whole_words)
     if r.get('links'): row['links'] = links(r)
     # where the points come from (ALWAYS, owner 21 Dec 2026): stack_plan.py's record of what pays for the change. The
     # dashboard draws "nodes" on the Recommended tree and shows "pay" on the row.

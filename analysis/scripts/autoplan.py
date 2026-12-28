@@ -25,6 +25,7 @@ if os.path.join(HERE, 'quick') not in os.environ.get('PYTHONPATH', ''): os.envir
 import treepath
 import timelog, wsets
 import agree, gaps, defence, followed, knobs, sway
+import whole as pieces   # 'whole' is a function of this file
 ap = argparse.ArgumentParser()
 for k in ('--ahead', '--request', '--out'): ap.add_argument(k, required=True)
 ap.add_argument('--plan-only', action='store_true'); ap.add_argument('--plan-to')
@@ -94,11 +95,11 @@ NUM = r'[+-]?\(?-?\d+(?:\.\d+)?(?:-\d+(?:\.\d+)?\))?'
 norm = lambda t: re.sub(r'\s+', ' ', re.sub(NUM, '#', re.sub(r'\{[^}]*\}', '', t).replace(' (Local)', ''))).replace('+#', '#').strip().lower()
 MODS = {}
 for line in rd(os.path.join(POB, 'ModItem.lua')).splitlines():
-    m = re.search(r'\["(\w+)"\] = \{ type = "(Prefix|Suffix)", affix = "[^"]*", "([^"]+)", statOrder.*?level = (\d+), group = "([^"]*)".*?weightKey = \{([^}]*)\}, weightVal = \{([^}]*)\}', line)
+    m = re.search(r'\["(\w+)"\] = \{ type = "(Prefix|Suffix)", affix = "[^"]*", "([^"]+)", statOrder.*?level = (\d+), group = "([^"]*)".*?weightKey = \{([^}]*)\}, weightVal = \{([^}]*)\}(?:, modTags = \{([^}]*)\})?', line)
     if not m: continue   # one-line mods only
     ks = [k.strip().strip('"') for k in m.group(6).split(',') if k.strip()]; vs = [v.strip() for v in m.group(7).split(',') if v.strip()]
     fam = 'skill level' if 'to Level of all' in m.group(3) else m.group(5)   # the game keeps every "+ to Level of all ... Skills" in one group: one per item
-    MODS.setdefault(norm(m.group(3)), []).append({'side': m.group(2), 'text': m.group(3), 'lvl': int(m.group(4)), 'fam': fam, 'on': list(zip(ks, vs))})
+    MODS.setdefault(norm(m.group(3)), []).append({'side': m.group(2), 'text': m.group(3), 'lvl': int(m.group(4)), 'fam': fam, 'on': list(zip(ks, vs)), 'tags': ','.join(re.findall(r'"([^"]+)"', m.group(8) or ''))})
 BASES = {}
 for f in glob.glob(os.path.join(POB, 'Bases', '*.lua')):
     for m in re.finditer(r'itemBases\["[^"]+"\] = \{\s*name = "([^"]+)",\s*type = "([^"]+)",(.*?)\n\}', rd(f), re.S):
@@ -170,6 +171,43 @@ def add(key, entry, **meta):
 
 COVER = {}   # slot -> suffixes that could make room for a resistance
 SEARCH = {}   # slot -> what a search that weighs the whole piece needs: every stat's worth to this build, and the piece's own lines
+WHOLE = {}   # slot -> the whole rares made for it (whole.py) and what is known about them: {'best': {grade: piece}, 'tank': {...}}
+def whole_pieces(slot, it, SW, odds, both):
+    """up to three whole rares for the slot by the plan's weights, and two by EHP alone where that makes other pieces. Queued to be measured"""
+    I = ITEMS[slot]; P = pieces.parts(I['lines']); L = [l for l in it['lines'] or [] if l['group'] not in ('implicit', 'rune', 'enchant')]
+    if not P: return None
+    raw = {}   # the build file's line for each line the gear score knows
+    for l in I['lines'][P[0]:P[1]]:
+        t = norm(html.unescape(pieces.text(l))); g = next((x for x in L if norm(x['text']) == t and id(x) not in {id(v) for v in raw.values()}), None)
+        if g: raw[l] = g
+    side = lambda n: next((m['side'] for m in MODS.get(n, [])), None); fams = lambda n, t: {m['fam'] for m in MODS.get(n, [])} | ({'skill level'} if 'to Level of all' in t else set())
+    floor_ = gaps.res_floor([(l['text'], l.get('requirements')) for l in L]); allres = any('all Elemental' in l['text'] and 'Resist' in l['text'] for l in L)
+    def must(l):
+        t = l['text']; el = re.search(r'to (Fire|Cold|Lightning|Chaos) Resistance$', t)
+        if re.search(r'Resistances?$', t): return bool(floor_) if 'all Elemental' in t else bool(el and floor_.get(el[1].lower())) or allres and bool(el)
+        return bool(KEEPLINE.search(t) or l.get('must_not_remove') or re.search(r'mana', t, re.I) and not load_.get('mana_sustainable', True))
+    stay = [(r, l) for r, l in raw.items() if must(l)]
+    if len(stay) > 6 or not L or len(raw) < len([l for l in L]): return None   # a line of yours that cannot be found in the build file: the old way
+    roll = ODDS.get(I['type']) or {}   # only mods with an ordinary roll: a line that takes a desecrated or an essence mod is not on what you find for sale by the dozen
+    pool = [{'n': n, 'label': re.sub(r'^\+#', '#', re.sub(NUM, '#', next((m['text'] for m in tiers(n, I['tags'])), n))), 'side': side(n), 'tiers': tiers(n, I['tags']), 'd': w['d'], 'e': w['e']} for n, w in SW.items() if tiers(n, I['tags']) and (not roll or roll.get(n))]
+    out = {}; seen = set()
+    arms = I['type'].lower() in gaps.MARTIAL | {'wand', 'staff', 'sceptre'}   # nobody buys a weapon for its EHP
+    for kind, per, grades in (('best', both, ('cheap', 'fair', 'good')), ('tank', lambda w: w['e'], () if arms else ('fair', 'good'))):
+        for g in grades:
+            if g == 'good' and (SOLO or YOUNG): continue   # found or crafted, a good tier is more likely than a very good one
+            keep = {}
+            for r, l in stay:
+                t = l['text']; el = re.search(r'to (Fire|Cold|Lightning|Chaos) Resistance$', t); n = norm(t)
+                keep[r] = pieces.res_line(html.unescape(pieces.text(r)), floor_.get(el[1].lower(), 0), tiers(n, I['tags']), knobs.WHOLE[g]['tier']) if el and not allres else \
+                    re.sub(r'\d+', lambda m: str(max(1, int(m[0]) - 1)), t, count=1) if g == 'cheap' and 'to Level of all' in t else html.unescape(pieces.text(r))
+            new = pieces.pick([{'n': norm(l['text']), 'side': side(norm(l['text'])), 'fams': fams(norm(l['text']), l['text'])} for _, l in stay], [dict(p, w=per(p)) for p in pool], g, odds)
+            if not new: continue
+            pairs = pieces.build(I['lines'], keep, [(p['text'], p['tag']) for p in new]); sig = tuple(sorted(norm(p['text']) + p['text'] for p in new))
+            if not pairs or (g, sig) in seen: continue
+            seen.add((g, sig)); k = '%s_w_%s_%s' % (slot.replace(' ', '_').lower(), kind, g); now = {norm(p['text']) for p in new} | {norm(l['text']) for _, l in stay}
+            out.setdefault(kind, {})[g] = {'key': k, 'new': new, 'keep': [l['text'] if keep[r] == html.unescape(pieces.text(r)) else keep[r] for r, l in stay], 'lost': [l for l in L if norm(l['text']) not in now], 'pairs': pairs}
+            add(k, {'slot': slot, 'replace': pairs}, kind='whole', slot=slot, tier=kind, grade=g)
+    return out or None
 def gear():
     for it in GS.get('items') or []:
         slot = it['equipment_slot']
@@ -223,10 +261,14 @@ def gear():
                 if odds(best[4]) < 1.5 * odds(top[4]) or not odds(best[4]): best = top
                 over = {'label': top[2]['label'], 'times': odds(best[4]) / odds(top[4]) if odds(top[4]) else 0} if best is not top else None   # 0: it has no ordinary roll (desecrated, essence)
                 if best[0] > L[0]['loss'] + 0.8: rep.append((best[0] - L[0]['loss'], L[0], best + (over,))); used.add(best[4])
-            rep = sorted(rep, key=lambda r: -r[0])[:most]; COVER.setdefault(slot, {'free': [l for l in lines if l['side'] == 'Suffix' and l['loss'] < 2], 'tags': tags, 'here': here})
+            rep = sorted(rep, key=lambda r: -r[0])[:most]
             if rep: add('%s_%s' % (stem.lower(), kind), {'slot': slot, 'replace': [[l['raw'], b[1]] for _, l, b in rep]}, kind='gear', slot=slot, tier=kind, parts=[{'old': l['text'], 'group': l['group'], 'new': b[1], 'label': b[2]['label'], 'over': b[5]} for _, l, b in rep])
         both = lambda w: WD * w['d'] + WE * w['e']
         reach = 2 if SOLO else 1   # found or crafted, a good tier is more likely than a very good one
+        COVER.setdefault(slot, {'free': [l for l in lines if l['side'] == 'Suffix' and l['loss'] < 2], 'tags': tags, 'here': here})
+        WH = whole_pieces(slot, it, SW, odds, both)
+        if WH:   # whole items take the place of the line swaps (28 Dec 2026: a swap keeps your four best lines, which no item for sale does)
+            WHOLE[slot] = WH; continue
         variant('best', both, reach, .5, 2); variant('cheap', both, 3, .5, 1); variant('tank', lambda w: w['e'], reach, .5, 2)
 gear()
 
@@ -929,6 +971,27 @@ Q = measure({'skill_group': G, 'steps': [], 'alone': steps_all}, 'auto1'); BASE 
 RES = {r['key']: r for r in Q['alone'] if 'error' not in r}
 DEFP = lambda r: r['def_pct'] if r.get('def_pct') is not None else (r.get('ehp_pct') or 0)   # defence as the plan weighs it (defence.py): EHP, the weakest hit, the chaos hit, thresholds and recovery. EHP alone for a row that has nothing else
 score = lambda r: WD * (r.get('dps_pct') or 0) + WE * DEFP(r) + WM * (r.get('move_d') or 0) + WC * (r.get('clear_d') or 0)
+GRADE = {'cheap': 'a cheap one', 'fair': 'a fair one', 'good': 'a strong one'}; NOWHOLE = {}   # slot -> what the whole rares measured where none of them beats the worn one
+def wholes():
+    """the gear steps from the whole rares: each is the fair one, or the strong one where only that beats what you wear, with the others as the range"""
+    for slot, W in WHOLE.items():
+        stem = slot.replace(' ', '_').lower(); per = {}
+        for kind in ('best', 'tank'):
+            G_ = {g: dict(p, r=RES[p['key']]) for g, p in (W.get(kind) or {}).items() if p['key'] in RES and not RES[p['key']].get('breaks')}
+            up = [g for g in ('cheap', 'fair', 'good') if g in G_ and score(G_[g]['r']) >= 1]; main = next((g for g in ('fair', 'good', 'cheap') if g in up), None)
+            if not main:
+                if G_ and kind == 'best': NOWHOLE[slot] = max(G_, key=lambda g: score(G_[g]['r'])), G_
+                continue
+            per[kind] = main; rows_ = [(kind, main)] + ([('cheap', 'cheap')] if kind == 'best' and main == 'fair' and 'cheap' in up else [])
+            for tier, g in rows_:
+                p = G_[g]; had = {norm(l['text']) for l in SEARCH[slot]['lines']}; fresh = [n for n in p['new'] if norm(n['text']) not in had] or p['new']; lost = sorted(p['lost'], key=lambda l: ((l['removal_delta'] or {}).get('CombinedDPS') or 0) / SHEET * WD + ((l['removal_delta'] or {}).get('TotalEHP') or 0) / EHP * WE)
+                k = '%s_%s' % (stem, tier); head = fresh[:1 if tier == 'cheap' else 2]; swap = [{'old': l['text'], 'new': ''} for l in SEARCH[slot]['lines']]
+                for q in swap: q['new'] = next((t for t in [n['text'] for n in p['new']] + p['keep'] if norm(t) == norm(q['old'])), '')
+                META[k] = dict(key=k, kind='gear', slot=slot, tier=tier, parts=[{'old': lost[i]['text'] if i < len(lost) else '', 'group': lost[i]['group'] if i < len(lost) else '', 'new': n['text'], 'label': n['label'], 'over': n['over'] if n['over'] and norm(n['over']['label']) not in {norm(q['text']) for q in p['new']} else None} for i, n in enumerate(head)], swap_all=swap,
+                               whole={'main': g, 'up': up, 'new': [n['text'] for n in p['new']], 'keep': p['keep'], 'lost': [l['text'] for l in lost], 'grades': {x: {'dps': q['r'].get('dps_pct') or 0, 'ehp': q['r'].get('ehp_pct') or 0, 'score': score(q['r']), 'lines': [n['text'] for n in q['new']] + q['keep']} for x, q in G_.items()}})
+                E[k] = {'key': k, 'slot': slot, 'replace': p['pairs']}; RES[k] = dict(p['r'], key=k)
+    for k in [k for k in RES if META[k]['kind'] == 'whole']: RES.pop(k)
+wholes()
 # passives that levels cannot pay for: the cheapest leaves pay, and the two are measured together
 alldrops = sorted((k for k in RES if k.startswith('drop_')), key=lambda k: (bool(MINE & set(META[k]['ids'])), liked(META[k]['ids']), -score(RES[k]) / max(1, len(META[k]['ids']))))
 drops = [k for k in alldrops if not META[k].get('set')]   # what a weapon set gives up does not pay for the main tree
@@ -1192,12 +1255,21 @@ def whole_link(m, f):
     '''a search that weighs the whole piece (gaps.whole): the worn one's score is the bar, what must stay is asked for outright'''
     S = SEARCH.get(m['slot']); P = m['parts']
     if not S: return None
+    if m.get('whole'): return whole_search(m, f)
     per = (lambda w: w['e']) if m['tier'] == 'tank' else (lambda w: WD * w['d'] + WE * w['e'])
     gone = {p['old'] for p in P}; L = S['lines']
     ws = gaps.whole([(norm(l['text']), avg(l['text'])) for l in L if nums(l['text'])], {n: (w['id'], per(w), w['max']) for n, w in S['w'].items()}, [(norm(p['old']), avg(p['old']), norm(p['new']), avg(p['new'])) for p in P], f)
     if not ws: return None
     keep = ['total %s resistance >= %d' % (el, v) for el, v in gaps.res_floor([(l['text'], l.get('requirements')) for l in L if l['text'] not in gone]).items()]
     keep += [stat(*label(l['text']), f) for l in L if l['text'] not in gone and KEEPLINE.search(l['text']) and not re.search(r'resistance', l['text'], re.I)]
+    return {'label': 'Best %s overall for your build' % re.sub(r' \d$', '', m['slot']).lower(), 'cat': cat(m['slot']), 'stats': keep, 'weights': ws['stats'], 'min': ws['min'], 'tier': 'Best overall'}
+def whole_search(m, f):
+    '''the same for a step measured with whole rares: the search starts at the least piece that beat the worn one, so the row's range and the search speak of the same items'''
+    S = SEARCH[m['slot']]; W = m['whole']; L = S['lines']; per = (lambda w: w['e']) if m['tier'] == 'tank' else (lambda w: WD * w['d'] + WE * w['e'])
+    of = lambda T: [(norm(t), avg(t)) for t in T if nums(t)]
+    ws = gaps.search({n: (w['id'], per(w), w['max']) for n, w in S['w'].items()}, of(l['text'] for l in L), of(W['grades'][W['up'][0]]['lines']), {n for g in W['grades'].values() for n, _ in of(g['lines'])})
+    if not ws: return None
+    keep = ['total %s resistance >= %d' % (el, v) for el, v in gaps.res_floor([(l['text'], l.get('requirements')) for l in L]).items()] + [stat(*label(t), f) for t in W['keep'] if KEEPLINE.search(t) and not re.search(r'resistance', t, re.I)]
     return {'label': 'Best %s overall for your build' % re.sub(r' \d$', '', m['slot']).lower(), 'cat': cat(m['slot']), 'stats': keep, 'weights': ws['stats'], 'min': ws['min'], 'tier': 'Best overall'}
 def stat(n, v, f):
     if v is None: return n   # a line without a number, like an affinity or a notable
@@ -1335,6 +1407,27 @@ def whole(L, n):   # as many whole lines as fit: cut inside one, a card read "if
     out = [str(x).rstrip('.') for x in L]; k = len(out)
     while k > 1 and len('; '.join(out[:k])) > n: k -= 1
     return '; '.join(out[:k]) + ('; and more' if k < len(out) else '')
+def pcts(d, e):
+    """'+4% boss DPS and -1% EHP', in whole percent from 3 up"""
+    w = lambda v: ('%+.0f%%' if abs(v) >= 3 else '%+.1f%%') % v; t = ['%s %s' % (w(v), n) for v, n in ((d, 'boss DPS'), (e, 'EHP')) if abs(v) >= .1]; return ' and '.join(t) or 'no change'
+def stacked_range(m, r):
+    """{grade: (dps, ehp)} of the pieces measured, on top of what the plan has by then: each one's own gain against the main piece's, carried over"""
+    W = m['whole']; b = W['grades'][W['main']]; to = lambda v, a, s: ((1 + v / 100) / max(.05, 1 + a / 100) * (1 + s / 100) - 1) * 100
+    return {g: (round(to(q['dps'], b['dps'], r.get('dps_pct') or 0), 1), round(to(q['ehp'], b['ehp'], r.get('ehp_pct') or 0), 1)) for g, q in W['grades'].items()}
+def whole_words(o, m, r, brk):
+    """the words of a gear step that was measured as a whole item, and the range the page shows"""
+    W = m['whole']; R_ = stacked_range(m, r); name = re.sub(r' \d$', '', m['slot']).lower(); order_ = [g for g in ('cheap', 'fair', 'good') if g in R_]; others = [g for g in order_ if g != W['main']]
+    IL = ITEMS[m['slot']]['lines']; on_ = ['runes'] * any('{rune}' in l for l in IL) + ['anoint'] * any('Allocates ' in l for l in IL)
+    lines = lambda g: ', '.join(W['grades'][g]['lines']); bad = [g for g in order_ if g not in W['up'] and order_.index(g) < order_.index(W['main'])]
+    if m['tier'] != 'cheap' and len(W['up']) > 1:
+        x_, ends = W['grades'][W['main']], (W['grades'][W['up'][0]], W['grades'][W['up'][-1]]); times = lambda n: [round((1 + q[n] / 100) / max(.05, 1 + x_[n] / 100), 4) for q in ends]
+        o['range'] = {'dps': times('dps'), 'ehp': times('ehp'), 'from': W['up'][0], 'to': W['up'][-1]}   # as a multiple of what the row itself gives, so it holds in every plan
+    o['detail'] = 'Measured as a whole new item in place of yours: %s. That one gives %s.%s Budget share %g div, a cap and not a price.' % (', '.join(W['new'] + W['keep']), say(r), ''.join(' %s%s (%s) %s %s.' % (GRADE[g][0].upper(), GRADE[g][1:], lines(g), 'gives', pcts(*R_[g])) for g in others) if m['tier'] != 'cheap' else '', m['cap'])
+    if m['tier'] in ('best', 'tank'):
+        o['why'] = ('Yours leaves room: even a cheap one with a few good lines beats it as a whole.' if W['main'] == 'fair' else 'Yours is good, so only a strong one beats it as a whole.' if W['main'] == 'good' else 'Even a cheap one beats yours.') + (' This is the most survival the slot can add.' if m['tier'] == 'tank' else '') + rarer(m['parts'])
+        if W['main'] == 'fair' and W['up'][0] == 'fair': o['why'] = 'A fair one beats yours as a whole.' + (' This is the most survival the slot can add.' if m['tier'] == 'tank' else '') + rarer(m['parts'])
+    else: o['why'] = 'A cheap one already beats yours, so it is a fair stop on the way to the better one.'
+    o['tradeoff'] = ('You lose: %s.' % whole([short(t) for t in W['lost']], 170) if W['lost'] else 'The new one has the same kinds of lines as yours, so what counts is how high they roll.') + (' Do not settle for less: %s measured no better than yours.' % ' and '.join(GRADE[g] for g in bad) if bad else '') + (' The numbers count your %s on the new one.' % ' and '.join(on_) if on_ else '') + (' What a Vaal Orb added to yours is gone.' if any(o_.startswith('Implicits:') for o_, _ in E[m['key']]['replace']) else '') + brk
 def row(k):
     m, st = META[k], k in ST; r = ST.get(k) or RES[k]; o = {'key': k, 'fits': fits(r), 'do_now': False}; br = r.get('breaks') or []
     lack = ['%d %s' % (r['attrs'][b][1] - r['attrs'][b][0], need([b])) for b in br if b in (r.get('attrs') or {})]
@@ -1388,17 +1481,21 @@ def row(k):
         P = m['parts']; ch = ' and '.join('%s instead of %s' % (short(p['new']), short(p['old'])) for p in P); ks = keepers(m['slot'], {p['old'] for p in P}, 2 if m['tier'] != 'cheap' else 1)
         f = .85 if m['tier'] != 'cheap' else .7
         stats = [stat(*label(p['new']), f) for p in P] + [stat(n, v, f) for n, v, _ in ks]
+        WH = m.get('whole')
+        if WH: stats = ([stat(*label(t), f) for t in WH['new'][:3]] + [stat(*label(t), 1 if 'esistance' in t else f) for t in WH['keep']])[:5]
         fixed = [p for p in P if p['group'] == 'fractured'] or ITEMS[m['slot']]['corrupted']
         o.update(upgrade='%s%s with %s' % ('Cheaper: ' if m['tier'] == 'cheap' else '', m['slot'], ' and '.join(short(p['new']) for p in P)), slot=m['slot'], cost='Cheap' if m['tier'] == 'cheap' else 'Gear', cap=m['cap'],
                  ladder='+ %s: %s' % (m['slot'], short(P[0]['new'])), detail='%s: %s. Budget share %g div, a cap and not a price.%s' % (ch, say(r), m['cap'], ' Your current one cannot be changed there, so this means a new item.' if fixed else ''),
                  why={'best': 'It swaps the line%s that help%s you least on this piece for what helps you most.' % (('s', '') if len(P) > 1 else ('', 's')), 'cheap': 'Most of the idea at an easier roll, for less.', 'tank': 'The most survival this slot can add.', 'fixc': 'Your chaos resistance is %d%%, and 75%% is worth aiming for. Path of Building\'s EHP barely counts it, so it is listed on what it does and not on its gain.' % BASE['res'].get('chaos', 0), 'fix': 'Your %s resistance is %d%% under the cap, which makes every hit of it hurt more. This closes the gap.' % (m.get('el'), 75 - BASE['res'].get(m.get('el'), 75)), 'cover': 'It covers the resistance you lose with %s, which comes next.' % (META[m['cover']]['name'] if m.get('cover') else '')}[m['tier']] + rarer(P),
                  tradeoff='You lose: %s.' % '; '.join(short(p['old']) for p in P) + ' Keep your other good lines, above all the resistances.' + brk,
                  links=[{'label': naming(stats), 'cat': cat(m['slot']), 'stats': stats, 'tier': 'These lines'}] if cat(m['slot']) else [])
+        if WH: whole_words(o, m, r, brk)
         wl = whole_link(m, f) if not SOLO and o['links'] and m['tier'] in ('best', 'cheap', 'tank') else None
-        if wl: o['links'].insert(0, wl); o['why'] += ' The first search weighs every stat on a piece by what it does for your build and lists the best first: what it shows beats your %s as a whole, with other lines than these.' % re.sub(r' \d$', '', m['slot']).lower()
+        if wl: o['links'].insert(0, wl); o['why'] += (' The first search weighs every stat on a piece by what it does for your build, lists the best first and starts at %s of these, so its pieces need not have these lines.' % GRADE[WH['up'][0]] if WH else ' The first search weighs every stat on a piece by what it does for your build and lists the best first: what it shows beats your %s as a whole, with other lines than these.' % re.sub(r' \d$', '', m['slot']).lower())
         # catalyst quality or a magnitude line makes the worn piece read higher than it rolled, and the search asks for what rolled
         up_ = [(a, b) for a, b, imp_ in gaps.raised(ITEMS[m['slot']]) if not imp_ and a not in {p['old'] for p in P}]
-        if up_: o['tradeoff'] += ' Your %s reads higher than it rolled, from its quality or a magnitude line: %s. The search asks for what rolled, so a piece from it gives less than yours does now. Make up the difference on other gear.' % (re.sub(r' \d$', '', m['slot']).lower(), '; '.join('%s (%s rolled)' % (short(b), ' to '.join('%g' % v for v in nums(a))) for a, b in up_))
+        if up_ and WH: o['tradeoff'] += ' Your %s has quality or a magnitude line that raises its other lines. The numbers count the same quality on the new one, so put a catalyst on it.' % re.sub(r' \d$', '', m['slot']).lower() if any(l.startswith('Catalyst:') for l in ITEMS[m['slot']]['lines']) else ''
+        elif up_: o['tradeoff'] += ' Your %s reads higher than it rolled, from its quality or a magnitude line: %s. The search asks for what rolled, so a piece from it gives less than yours does now. Make up the difference on other gear.' % (re.sub(r' \d$', '', m['slot']).lower(), '; '.join('%s (%s rolled)' % (short(b), ' to '.join('%g' % v for v in nums(a))) for a, b in up_))
     if brk and not m.get('short') and brk.strip() not in (o.get('tradeoff') or ''): o['tradeoff'] = ((o.get('tradeoff') or '') + brk).strip()   # whatever kind of row it is, what it leaves you short of is said
     nk = list(m.get('with') or [])   # what has to be done before this step: the pieces that cover what it takes away, and the fix for a resistance it lowers further
     if m['kind'] == 'unique': nk += [f for f in FIX if META[f].get('el') in [a_.lower() for a_, v_ in (m.get('res') or {}).items() if v_ < 0] and f not in nk]
@@ -1561,6 +1658,10 @@ for s in CI.get('slots') or []:
     elif s not in WORN: v, t = 'Keep', 'Used by another weapon set. Path of Building measures the main one, so it was not judged.'
     elif it['name'] in ROOTS: v, t = 'Keep', 'It gives you something these numbers count on: %s.' % ROOTS[it['name']].rstrip('?').lower()
     elif it['rarity'] == 'UNIQUE': v, t = 'Keep', 'No unique or rare measured clearly better here for your budget.'
+    elif s in NOWHOLE:
+        g_, G_ = NOWHOLE[s]; g_ = 'good' if 'good' in G_ else g_; q_ = G_[g_]; v, t = 'Keep', 'Good as it is: %s in its place (%s) gives %s.' % (GRADE[g_], ', '.join([n['text'] for n in q_['new']] + q_['keep']), pcts(q_['r'].get('dps_pct') or 0, q_['r'].get('ehp_pct') or 0))
+    elif any(META[k].get('slot') == s for k in good):   # it gains, and the list was full of changes that gain more
+        k_ = max((k for k in good if META[k].get('slot') == s), key=val); v, t = 'Option', 'A change here gives %s. Others do more, so it is not in the list: look again once those are done.' % pcts(RES[k_].get('dps_pct') or 0, RES[k_].get('ehp_pct') or 0)
     else: v, t = 'Keep', 'No single change to it measured 1% or more.'
     cov.append({'area': area, 'slot': s, 'item': nm, 'verdict': v, 'note': t, 'rank': n})
 for g, nm in CI.get('groups') or []:
@@ -1571,7 +1672,7 @@ for g, nm in CI.get('groups') or []:
 def fill_checks():
     KD = {'gear': ('gear',), 'uniques': ('unique',), 'runes': ('rune',), 'quality': ('quality',), 'catalysts': ('catalyst',), 'anoint': ('anoint',), 'jewels': ('jewel',), 'supports': ('gem',), 'others': ('osup',), 'buffs': ('buff',), 'gems': ('gemq', 'gem21'), 'ascendancy': ('asc',), 'unique_jewels': ('ujewel',), 'corruption': ('corr',), 'body': ('limb',), 'skills': ('skill',), 'swap': ('swaprune',)}
     tried = lambda *t: sum(1 for k in META if isinstance(META[k], dict) and META[k].get('kind') in t); on = lambda f: [i for i, o in enumerate(rows, 1) if f(META[o['key']], o)]
-    checked('gear', 'none' if GS.get('items') else 'skipped', 'Every mod on your rare gear was weighed against what else could roll there.' if GS.get('items') else 'Path of Building gave no scores for your gear.')
+    checked('gear', 'none' if GS.get('items') else 'skipped', 'Whole rares were made for each slot and measured in place of yours: %d of them.' % tried('whole') if tried('whole') else 'Every mod on your rare gear was weighed against what else could roll there.' if GS.get('items') else 'Path of Building gave no scores for your gear.')
     nu = sum(len((load(f) or {}).get('ranked') or []) for f in glob.glob(os.path.join(M, 'u_*.json'))); checked('uniques', 'none' if nu else 'skipped', '%d uniques were tried in your slots. Ones over 60%% of your budget are left out.' % nu if nu else 'No unique could be tried.')
     checked('anoint', 'none' if RAW else 'skipped', 'Every notable was tried as an anoint.' if RAW and ITEMS.get('Amulet') else 'There is no amulet in your build code.')
     if not ITEMS.get('Amulet'): CHECK['anoint'][0] = 'skipped'
@@ -1861,6 +1962,7 @@ out = os.path.join(A.out, 'result.json')
 if not os.path.exists(A.request) or open(A.request, 'rb').read() != ASKED: sys.exit('the request changed while this ran, so its result is not wanted')
 json.dump({'kind': 'poe2-dashboard-analysis', 'format': 1, 'id': R['id'], 'name': R.get('name'), 'code': R['code'], 'main_skill': H.get('main_skill'), 'made_at': now, 'config_json': rd(H['config']), 'analysis': AN}, open(out + '.part', 'w', encoding='utf-8'), ensure_ascii=False)
 os.replace(out + '.part', out)
+json.dump({'env': {k: ENV[k] for k in ('POE2BRAIN_AUDIT_KEEP', 'POE2_LASTING', 'RAGE_FULL') if ENV.get(k)}}, open(os.path.join(D, 'measure.json'), 'w', encoding='utf-8'))   # how the boss setup was measured, so that an item pasted later is measured the same way (measure_item.py)
 for f_, n_ in ((A.ahead, 'ahead_kept.json'), (A.request, 'request_kept.json')):   # the app clears its own copies once the result is loaded; weights.py chooses again from these
     try: open(os.path.join(D, n_), 'wb').write(open(f_, 'rb').read())
     except OSError: pass

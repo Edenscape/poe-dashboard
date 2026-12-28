@@ -106,6 +106,10 @@ lap('worn lines')
 
 # ---- gear stats: measured on a ring (or any worn rare), at a few amounts each way. key: (line, amounts, line for less of it)
 spot = next((s for s in ('Ring 1', 'Ring 2', 'Amulet', 'Belt', 'Boots', 'Gloves') if s in out['items']), None)
+def edit(a, b):
+    """one line of an item for another, as a what-if: '' takes it out, and a new text may hold more than one line (whole.py)"""
+    c = lambda t: re.sub(r'\{[^}]*\}', '', t).strip()
+    return [] if a.startswith('Implicits:') else (['--remove-mod', c(a)] if c(a) else []) + sum((['--add-mod', c(l)] for l in b.split('\n') if c(l)), [])
 def addm(slot, lines): return run(['--edit-slot', slot] + sum((['--add-mod', l] for l in lines), []))
 PM = lambda t: (lambda v: ('+' if v >= 0 else '') + '%g' % v + t)
 INC = lambda t: (lambda v: '%g%% %s %s' % (abs(v), 'increased' if v >= 0 else 'reduced', t))
@@ -224,7 +228,7 @@ for rk, row in enumerate(plan.get('rows') or [], 1):
         o, n = e['gem_swap']; v = (out['gems']['r'].get(n) or [None] * 9)[gems.index(o) - 1] if o in gems else None
         if v is not None: u = {'gem': [gems.index(o) - 1, n], 'r': [v, 0, 0]}
     elif e and e.get('slot'):
-        r = rel(run(['--equip-slot', e['slot'], '--item-text', e['item']] if e.get('item') else ['--edit-slot', e['slot']] + sum((['--remove-mod', a, '--add-mod', b] for a, b in e.get('replace') or []), []))); u = r and {'slot': e['slot'], 'r': r}
+        r = rel(run(['--equip-slot', e['slot'], '--item-text', e['item']] if e.get('item') else ['--edit-slot', e['slot']] + sum((edit(a, b) for a, b in e.get('replace') or []), []))); u = r and {'slot': e['slot'], 'r': r}
     elif e and e.get('alloc') and not e.get('other_set'):   # passives of a weapon set the main skill does not use change nothing here
         more = beyond(e['alloc'], e.get('dealloc'))
         r = rel(run(sum((['--dealloc-node', str(n)] for n in e.get('dealloc') or []), []) + sum((['--alloc-node', str(n)] for n in e['alloc']), []) + (['--edit-slot', spot] + sum((['--add-mod', l] for l in more), []) if more and spot else [])

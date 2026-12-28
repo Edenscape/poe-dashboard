@@ -98,10 +98,18 @@ const c = /^(Gear|Cheap|Gems)$/.test(d.cost) ? /Price[^.]*:.*$/.exec(evidenceOf(
 b.append(ul); two.append(b); }
 if (two.children.length) more.insertBefore(two, first);
 }
+const RANGE_W = { cheap: 'a cheap one', fair: 'a fair one', good: 'a strong one' };
+function rangeLine(d) {
+const R = d.range; if (!R || !R.dps || !R.ehp || d.gain_map == null && d.gain_ehp == null) return null;
+const at = (v, x) => ((1 + (v || 0) / 100) * x - 1) * 100, end = (i) => [[d.gain_map, R.dps[i], 'DPS'], [d.gain_ehp, R.ehp[i], 'EHP']].filter((t) => t[0] != null).map(([v, x, w]) => [Math.round(at(v, x) * 10) / 10, w]);
+const say = (L) => L.filter(([v]) => Math.abs(v) >= 0.05).map(([v, w]) => signPct(v) + ' ' + w).join(', ') || 'no change', a = say(end(0)), b = say(end(1));
+return a !== b ? make('p', 'pg-note rng-l', 'Depends on the item: ' + a + ' for ' + RANGE_W[R.from] + ', ' + b + ' for ' + RANGE_W[R.to] + '.') : null;
+}
 window.guideRow = (d, gains, det) => { const t = sureTag(d); if (t) gains.append(t); guideFold(d, sureOf(d), howTo(d), det, det.children[1] || null);
-const w = whyLine(d), li = gains.closest('li'); if (li && w && Math.max(d.gain_map || 0, d.gain_ehp || 0) < 0.5) li.append(make('p', 'pg-note rm-why', w)); };   // a step that gains nothing on paper says what it is for
+const w = whyLine(d), li = gains.closest('li'); if (li && w && Math.max(d.gain_map || 0, d.gain_ehp || 0) < 0.5) li.append(make('p', 'pg-note rm-why', w)); const r = rangeLine(d); if (li && r) { r.classList.add('rm-why'); li.append(r); } };   // a step that gains nothing on paper says what it is for
 window.guideCard = (d, card, gains, more) => {
 const s = sureOf(d), t = sureTag(d), no = guideA().basic ? '' : whyNot(d, planPicked(planUnit()), rowsOf('c_upgrades') || []); if (t) gains.append(t);
+const rg = rangeLine(d); if (rg) { const at = card.querySelector('.gts'); if (at) at.after(rg); }
 if (no) { const x = make('p', 'upc-l sure-l not-l'); x.append(make('b', null, 'Not in your plan: '), no); const at = card.querySelector('.upc-l'); if (at) at.before(x); }
 const l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = whyLine(d); if (l && w) { l.textContent = w; if (d.why && firstSentence(d.why) === String(d.why).trim()) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); more.append(p); } }
 const H = howTo(d); guideFold(d, s, H, more, more.children[1] || null);

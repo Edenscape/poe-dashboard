@@ -186,6 +186,17 @@ func (s *server) api(r *http.Request) (any, error) {
 			return M{"ok": true}, s.weightsStop(b.ID)
 		}
 		return M{"ok": true}, s.weightsStart(b.ID)
+	case "GET /api/item": // one pasted item measured whole (claude-kit/scripts/measure_item.py)
+		return s.itemState(r.URL.Query().Get("id"))
+	case "POST /api/item":
+		var b struct {
+			ID, Key, Text string
+			Slots         []string
+		}
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		return M{"ok": true}, s.itemStart(b.ID, b.Key, b.Text, b.Slots)
 	case "GET /api/setup":
 		return M{"claude": hasClaude(), "git": hasTool("git"), "uv": hasTool("uv"), "tools": s.toolsState(), "ahead": true, "characters": s.store.dir, "work": s.work, "window": windowKind}, nil
 	case "POST /api/ready": // fetch the analysis tools now, so the first analysis does not have to
@@ -381,7 +392,8 @@ func (s *server) deepStart(id, name string, req json.RawMessage) (any, error) {
 	_ = json.Unmarshal(req, &how)
 	s.stopAhead(id)
 	s.stopAhead("w:" + id) // a check of the weights belongs to the analysis before this one
-	for _, f := range []string{"progress.json", "result.json", "ahead.json", "weights.json"} {
+	s.stopAhead("i:" + id) // and so does an item being measured
+	for _, f := range []string{"progress.json", "result.json", "ahead.json", "weights.json", "item.json"} {
 		if err := os.Remove(filepath.Join(dir, f)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
 		}
@@ -672,6 +684,84 @@ func (s *server) weightsState(id string) (any, error) {
 	out["state"], out["stage"], out["done"], out["total"], out["error"] = w.State, w.Stage, w.Done, w.Total, w.Error
 	if w.State == "ready" && json.Valid(w.Result) {
 		out["result"] = w.Result
+	}
+	return out, nil
+}
+
+/* Found a drop? The page adds a pasted item up line by line from the analysis's live figures. This measures the same item whole in Path
+   of Building, on the build of the last analysis (claude-kit/scripts/measure_item.py), and the page shows that figure in its place. */
+
+var (
+	slotOK = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9 ]{1,30}$`)
+	keyOK  = regexp.MustCompile(`^[a-z0-9]{1,32}$`)
+)
+
+func (s *server) itemKept(id string) bool {
+	_, err := os.Stat(filepath.Join(s.runsDir(), id, "measure.json"))
+	return err == nil && s.weightsKept(id)
+}
+
+func (s *server) itemStart(id, key, text string, slots []string) error {
+	dir, err := s.deepDir(id)
+	if err != nil {
+		return err
+	}
+	if !keyOK.MatchString(key) || len(text) == 0 || len(text) > 8192 || len(slots) == 0 || len(slots) > 4 {
+		return errors.New("that is not an item this can measure")
+	}
+	for _, x := range slots {
+		if !slotOK.MatchString(x) {
+			return errors.New("that is not an item this can measure")
+		}
+	}
+	s.aheadMu.Lock()
+	busy := s.aheadRun[id] != nil
+	s.aheadMu.Unlock()
+	if busy {
+		return errors.New("an analysis of this character is running")
+	}
+	if !s.itemKept(id) {
+		return errors.New("run the deep analysis again first: this one was made before the app kept what this needs")
+	}
+	if err := s.writeKit(); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	s.stopAhead("i:" + id) // another item was pasted: the one before it is not wanted any more
+	_ = os.Remove(filepath.Join(dir, "item.json"))
+	if err := os.WriteFile(filepath.Join(dir, "item.txt"), []byte(text), 0o644); err != nil {
+		return err
+	}
+	return s.startScript("i:"+id, filepath.Join("analyses", id, "item"), "measure_item.py", "--run", filepath.Join(s.runsDir(), id), "--item", filepath.Join(dir, "item.txt"),
+		"--slots", strings.Join(slots, "|"), "--key", key, "--state", filepath.Join(dir, "item.json"))
+}
+
+// itemState: "can" says whether items can be measured for this character at all. One that has not answered in three minutes has died.
+func (s *server) itemState(id string) (any, error) {
+	dir, err := s.deepDir(id)
+	if err != nil {
+		return nil, err
+	}
+	out := M{"state": "none", "can": s.itemKept(id)}
+	b, err := os.ReadFile(filepath.Join(dir, "item.json"))
+	if err != nil {
+		return out, nil
+	}
+	var w struct {
+		State, Key, At, Error string
+		Slots                 json.RawMessage
+	}
+	if json.Unmarshal(trimBOM(b), &w) != nil || w.State == "" {
+		return out, nil
+	}
+	if t, err := time.Parse(time.RFC3339, w.At); w.State == "running" && (err != nil || time.Since(t) > 3*time.Minute) {
+		w.State, w.Error = "failed", "it stopped"
+	}
+	out["state"], out["key"], out["error"] = w.State, w.Key, w.Error
+	if w.State == "ready" && json.Valid(w.Slots) {
+		out["slots"] = w.Slots
 	}
 	return out, nil
 }
