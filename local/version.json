@@ -1,6 +1,6 @@
 {
- "version": "2026.12.30.1",
- "date": "30 Dec 2026",
+ "version": "2026.12.29.2",
+ "date": "29 Dec 2026",
  "notes": "A gear upgrade is now measured as a whole item, from a cheap one to a strong one, so its gain is one you can really get. A slot where even a strong item does not beat yours is left alone and says so. Check an item measures the whole item in Path of Building in about 10 seconds, after one new deep analysis of the character. An item that raises a resistance is no longer said to drop it under the cap.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"

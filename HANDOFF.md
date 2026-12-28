@@ -6,8 +6,8 @@ Last updated: 29 Dec 2026, after gear steps and pasted items became whole items 
 
 ## Released
 - Latest release: **2026.12.29.1** (tag on `d7630aa`: up to and including the refined look).
-- **Ready to release as 2026.12.30.1:** `local/version.json` has that version and its notes: whole items (section below). At most one release a day (the owner's choice, 29 Dec 2026), so not before 30 Dec.
-  It is out once the owner publishes a release with the tag `v2026.12.30.1` on `main`. Anything pushed after this needs the notes looked at again.
+- **Ready to release as 2026.12.29.2:** `local/version.json` has that version and its notes: whole items (section below). The owner asked for it on 29 Dec, the same day as the one before; the rule of at most one a day stands otherwise.
+  It is out once the owner publishes a release with the tag `v2026.12.29.2` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` (29 Dec 2026), and the stored analysis guide (published again 29 Dec with
