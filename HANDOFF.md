@@ -52,7 +52,7 @@ every two minutes. Repeated refusals turn into an hour-long one. Never run them 
 
 ## Next, in this order
 The review of the logic (28 Dec 2026) is done, and so is what its last item left open (Damage or defence, section below).
-One per chat, in this order. After the two items below, nothing is next until the owner picks: the optional items here, the faults under
+One per chat, in this order. After the four items below, nothing is next until the owner picks: the optional items here, the faults under
 In progress, or a "Not done" of a section below.
 
 From the owner's interview (28 Dec 2026): five items, all done (Crafting shows only the next step, No going back on advice already followed, Top players against Path of Building,
@@ -67,7 +67,22 @@ top players and a measured Path of Building number, shows its reason and what it
    - Advice that rests on last league's top players is marked unsure. `top_builds.json` says which league it is from, but no mention of
      the league was found in `autoplan.py`, `agree.py` or `ahead.py`, so old trees would count as current.
    - Look at as well: `bootstrap_pob2_git.sh` names the tree folder `0_5`; check that a new tree folder does not break it.
-2. **The track record where the advice is** (picked by the owner, 29 Dec 2026, from a read of the code; nothing was run). Half of it exists, so build on it, do not
+2. **Measure whole items** (picked by the owner, 29 Dec 2026, from a read of the code; nothing was run). A gear step's gain is a two-line swap on the worn rare (`variant` in `autoplan.py`), so it is
+   not the gain of anything that can be bought. Divines are spent on that number.
+   - **An item in hand:** Check an item (`aqItem` in `live.js`) adds a pasted item up from the live figures. In the Windows app, measure the same item in Path of Building, all its lines
+     at once, and show that figure in its place. Where it cannot be measured (the live dashboard), keep the estimate and call it one.
+   - **A step of the plan:** measure two or three whole rares that could really turn up for that slot (cheap, fair, good: modifiers that share a side and a level, resistances and attributes kept), and show
+     the gain as a range. The search behind Best overall already weighs the whole item: the row and its link should then speak of the same thing.
+   - Say what it adds to the length of an analysis before switching it on for every slot.
+   - The track record (item 4) can use it to judge a rare the player chose: that item, measured in the build it was bought for.
+3. **A short handoff and a weekly release** (picked by the owner, 29 Dec 2026).
+   - **This file back to one page.** It is over 1,000 lines and every chat reads it. Keep Released, In progress, Next, Undecided, Decisions to keep and Traps. A finished section goes; what a later
+     change still needs from it (how a part works, bars that are our own choice, "Not done") moves to a file per area under `docs/`, read only when that area is changed. Lose no "Not done" and no trap.
+     Check that `CLAUDE.md`, `README.md` and comments that name a section here still point somewhere.
+   - **One release a week,** sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Write it into `CLAUDE.md` and Released.
+   - **A ten-minute test for the owner before each one,** on the build from Actions: a short tick list of what a chat cannot try (the Windows window, a real copy in the game, the box over the game, a search opened on
+     the trade site, a real phone). Fill it from the "Not tested" lines, and take a line off once it has passed.
+4. **The track record where the advice is** (picked by the owner, 29 Dec 2026, from a read of the code; nothing was run). Half of it exists, so build on it, do not
    start again: `track.py` and `trackBox` (Was the advice right?, Overview) for upgrades, `S.hits` and `recordHtml` for crafting odds, copies in game included. What is missing:
    - **Seen next to the advice.** Today it sits at the end of the Overview's progress box and in the crafting details. Put one short line by the plan and by Do this, and say when
      there are too few results to judge.
