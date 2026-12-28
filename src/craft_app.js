@@ -228,7 +228,7 @@ window.craftMount = function (ROOT, API) {
     const unk = INFO.mods.filter(x => x.unk);
     if (unk.length) h += `<div class="warnbox">${unk.length === 1 ? 'One mod is' : unk.length + ' mods are'} not in my data. ${unk.length === 1 ? 'It counts' : 'They count'} as filling a slot, and plans treat ${unk.length === 1 ? 'it' : 'them'} as fair game to remove.${unk.some(x => x.guess) ? ' Prefix or suffix is a guess: Ctrl+Alt+C says which.' : ''}</div>`;
     if (INFO.unparsed.length) h += `<div class="warnbox">Not recognised, ignored: ${INFO.unparsed.slice(0, 4).map(esc).join('; ')}</div>`;
-    if (STATE && STATE.rarity === 'rare' && STATE.mods.length === 0) h += '';
+    h += canCopy() ? '<div class="row copy-n"><button class="btn small" id="copy-go" type="button">Make one like this</button></div>' : copyNote();
     v.innerHTML = h;
   }
 
@@ -1081,17 +1081,33 @@ window.craftMount = function (ROOT, API) {
   function goalPick() {
     if (!ENG) return '';
     const L = shopBases().map(x => x.s).sort((a, b) => typeWord(a).localeCompare(typeWord(b))), cur = L.includes(S.goalType) ? S.goalType : 'Rings';
-    return `<h2>Or start from a goal</h2><p class="note">No item yet? Pick what to make and the mods it should have. You get the base to buy, the most to pay for one, and how many.</p><div class="row goal-row"><select id="goal-type" aria-label="Kind of item">${L.map(s => `<option value="${s}"${s === cur ? ' selected' : ''}>${esc(typeWord(s))}</option>`).join('')}</select><select id="goal-base" aria-label="Base">${goalOpts(cur)}</select><button class="btn small" id="goal-go" type="button">Start</button></div>`;
+    return `<h2>Or start from a goal</h2><p class="note">No item yet? Pick what to make and the mods it should have. You get the base to buy, the most to pay for one, and how many. Copying an item you have seen? Paste it above, then press <b>Make one like this</b>.</p><div class="row goal-row"><select id="goal-type" aria-label="Kind of item">${L.map(s => `<option value="${s}"${s === cur ? ' selected' : ''}>${esc(typeWord(s))}</option>`).join('')}</select><select id="goal-base" aria-label="Base">${goalOpts(cur)}</select><button class="btn small" id="goal-go" type="button">Start</button></div>`;
   }
   /** A white base of that kind becomes the item on the page, with the most wanted mods as a first goal to change. Nothing is planned until asked. */
-  async function goalStart(slug, base) {
+  async function goalStart(slug, base, copy) {
     clearTimeout(AUTO_RUN_T); AUTO_RUN_T = null; AUTO_RUN = false; S.goalType = slug;
-    $('#item-text').value = 'Rarity: Normal\n' + base + '\n--------\nItem Level: ' + SHOP_ILVL + '\n';
-    S.targets = []; S.autoTargets = false; S.goal = 'exact'; S.use = ''; TRK = null; IS_EX = false; $('#e-cur').value = ''; $('#e-value').value = '';
+    $('#item-text').value = 'Rarity: Normal\n' + base + '\n--------\nItem Level: ' + (copy ? copy.lvl : SHOP_ILVL) + '\n';
+    S.copy = copy ? copy.memo : null; S.targets = []; S.autoTargets = false; S.goal = 'exact'; S.use = ''; TRK = null; IS_EX = false; $('#e-cur').value = ''; $('#e-value').value = '';
     await refreshAll(false); if (!STATE) return;
-    if (ROOT.__crAutoFill) ROOT.__crAutoFill(); S.goal = 'exact';
+    if (copy) { S.targets = copy.targets; S.targetsSlug = slug; } else if (ROOT.__crAutoFill) ROOT.__crAutoFill(); S.goal = 'exact';
     parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); renderTriage(); persist();
+    if (copy) return runPlan(false);   // the goal is known, so nothing is left to ask
     $('#plan-note').textContent = 'Set the mods you want, then plan.';
+  }
+  // Make one like this: the item on the page (someone else's, corrupted or not) becomes the goal, each mod at its tier or better, from a white one of its
+  // base. Mods buyers do not look for are left out unless asked for (all): every extra exact mod makes the craft many times dearer.
+  const canCopy = () => !!(INFO && INFO.slug && INFO.rarity !== 'unique' && !TRK && INFO.mods.some(x => x.m && !x.unk));
+  function copyItem(text, all) {
+    const info = ENG.parseItem(text); if (!info.slug) return;
+    const lvl = Math.max(SHOP_ILVL, info.ilvl || 0), fl = ENG.familyList(info.slug, lvl), kind = DEM.kind(info.slug), of = x => x.m && !x.unk && fl.find(f => f.fam === x.m.fam);
+    const have = info.mods.filter(of), want = have.filter(x => DEM.rank(of(x), kind) < Infinity), pick = all || !want.length ? have : want; if (!pick.length) return;
+    const targets = []; for (const x of pick) if (!targets.some(t => t.fam === x.m.fam)) targets.push({ fam: x.m.fam, maxTier: x.m.tier });
+    const left = info.mods.filter(x => !pick.includes(x)).map(x => noRange(x.text) || 'a hidden mod');
+    return goalStart(info.slug, info.base.n, { lvl: Math.max(SHOP_ILVL, ...pick.map(x => x.m.lvl || 0)), targets, memo: { t: text, b: info.base.n, n: info.rarity === 'rare' && info.name || info.base.n, left, more: have.length > pick.length } });
+  }
+  function copyNote() {
+    const c = S.copy; if (!c || !goalOn() || c.b !== STATE.base.n) return '';
+    return `<div class="copy-n"><p class="note"><b>Making one like ${esc(c.n)}</b>, from a white base.${c.left.length ? ` Left out: ${c.left.map(esc).join('; ')}.` : ''}</p><div class="row">${c.more ? '<button class="btn small" id="copy-all" type="button">Copy every mod</button>' : ''}<button class="btn small quiet" id="copy-back" type="button">Back to the item</button></div></div>`;
   }
   /** A white base and mods picked by hand: the craft starts with buying it. */
   const goalOn = () => !!(STATE && STATE.rarity === 'normal' && !STATE.mods.length && S.goal === 'exact' && !TRK && !mineOn());
@@ -1123,7 +1139,7 @@ window.craftMount = function (ROOT, API) {
     const many = one ? '<b class="num">1</b><small>for each finished item</small>' : `<b class="num">${n(a.each)}</b><small>for each finished item, on average${a.n90 > n(a.each) ? ` · ${a.n90} to be nearly sure of one` : ''}</small>`;
     const pay = !ok ? '<b class="num bad-t">Nothing</b><small>no price for the base makes this pay</small>' : b.pay < 1 ? '<b class="num">under 1 ex</b><small>each: only when it is nearly free</small>' : `<b class="num">${money(b.pay)}</b><small>each</small>`;
     const what = b.typed ? `A finished one sells for <span class="num">${money(b.sell)}</span>, the price you typed.` : `A finished one is counted at <span class="num">${money(b.sell)}</span>: ${b.sell < b.raw / 2 - 0.5 ? `no more than ${SHOP_CEIL} times its currency, since its price is an estimate` : 'half its estimated price'}. Type a real one under Real price finished to settle it.`;
-    const why = `${what} Currency is about <span class="num">${money(cur)}</span> a finished item${b.keep > 0 ? `, and <span class="num">${money(b.keep)}</span> of profit is kept on each` : ''}.`;
+    const why = `${what} Currency is about <span class="num">${money(cur)}</span> a finished item${b.keep > 0 ? `, and <span class="num">${money(b.keep)}</span> of profit is kept on each` : ''}.${copyNote() ? ` <b>If one like it is for sale for less than ${money(cur)}, buy it instead.</b>` : ''}`;
     const more = `Worked out on ${b.plan ? `the plan “${esc(b.plan)}”, which ${ok ? 'lets a base cost most' : 'finishes one for the least'}` : 'the top plan'}, with every base that misses written off.${ok && b.smart && Math.abs(b.p - a.p) > 0.03 ? ` At that price the plan gives up on a base less often: about ${n(b.each)} for each finished item.` : ''} Know what one costs? Type it under Real price as it is, and the plan is made for that price.`;
     v.innerHTML = `<div class="buy"><div class="buy-h">${ico(b.base)}${head}${ok ? `<a class="btn small" target="_blank" rel="noopener" href="${esc(shopUrl({ b: b.base, pay: b.pay }, b.ilvl))}">Find one</a>` : ''}</div><div class="buy-f"><div><small>Pay up to</small>${pay}</div><div><small>Buy</small>${many}</div></div><p class="note">${why}</p><p class="note buy-d">${more}</p></div>`;
   }
@@ -1602,7 +1618,7 @@ window.craftMount = function (ROOT, API) {
       vh = sure ? `<div class="verdict good"><h2>Craft it</h2><div>Good mods, a fair base and fair odds, and it still pays if a finished one sells for half this. ${nums}</div></div>`
         : pays && long ? `<div class="verdict warn"><h2>A long shot</h2><div>It misses about ${Math.round(100 * (1 - top.A0.p))} times in 100, and only pays if you do it many times over. ${nums}</div></div>`
         : pays ? `<div class="verdict warn"><h2>${word}</h2><div>${PLAN_WHY} ${top.A0.p >= 0.9 ? 'The craft nearly always lands: the doubt is what it sells for, so look at a listing or two first.' : 'It could go either way, so only do it if you like the odds.'} ${nums}</div></div>`
-          : `<div class="verdict bad"><h2>${W0 >= sellMinDiv() ? sellWord(W0) : blank(STATE, baseNow()) === '' && !strict() ? 'Nothing on it yet, and no craft clearly pays' : 'Not worth crafting: vendor it'}</h2><div>${lowRolls() ? 'All low rolls: no good mod on it. ' : ''}The best plan ${top.evNet > 0 ? 'earns too little for what it risks' : 'is likely to lose money'}. ${nums}</div></div>`;
+          : `<div class="verdict bad"><h2>${W0 >= sellMinDiv() ? sellWord(W0) : copyNote() || blank(STATE, baseNow()) === '' && !strict() ? 'Nothing on it yet, and no craft clearly pays' : 'Not worth crafting: vendor it'}</h2><div>${lowRolls() ? 'All low rolls: no good mod on it. ' : ''}The best plan ${top.evNet > 0 ? 'earns too little for what it risks' : 'is likely to lose money'}. ${nums}</div></div>`;
       if (!sure && !pays) vh = vh.replace('</div></div>', ' The plans are below if you want to try anyway.</div></div>');
       vh = vh.replace(/<\/div><\/div>$/, ` <span class="note">Prices are estimates.</span></div></div>`);
     } else {
@@ -2167,7 +2183,8 @@ window.craftMount = function (ROOT, API) {
     } else if (call === 'fill') {
       head = `<div class="tri-head good"><h3>Fill the free ${RR_FILL.slot}, then sell it</h3><p>${RR_FILL.name}, <span class="num">${money(RR_FILL.cost)}</span>. It is worth <span class="num">${wTxt}</span> as it is${how}.</p></div>`;
     } else if (worth == null) {
-      head = `<div class="tri-head${call === 'vendor' ? ' bad' : ''}"><h3>${call === 'vendor' ? 'Vendor it' : call === 'item' ? 'An item to craft on' : 'A blank to craft on'}</h3></div>`;
+      const cp = !!copyNote(), vd = call === 'vendor' && !cp;   // the base of a copy is still to be bought: nothing to vendor
+      head = `<div class="tri-head${vd ? ' bad' : ''}"><h3>${cp ? 'How to make it' : vd ? 'Vendor it' : call === 'item' ? 'An item to craft on' : 'A blank to craft on'}</h3></div>`;
     } else if (call === 'check') {
       head = `<div class="tri-head warn"><h3>Check its price</h3><p>It is worth <span class="num">${wTxt}</span> as it is${how}, and it could be over ${limTxt()}.</p></div>`;
     } else if (call === 'sell') {
@@ -2385,7 +2402,7 @@ window.craftMount = function (ROOT, API) {
   let AUTO_RUN = false, AUTO_RUN_T = null;
   function clearItem() {
     clearTimeout(AUTO_RUN_T); AUTO_RUN_T = null; AUTO_RUN = PLAN_WAIT = false; runId++;
-    $('#item-text').value = ''; S.targets = []; S.autoTargets = false; S.autoSig = ''; S.targetsSlug = '';
+    $('#item-text').value = ''; S.targets = []; S.copy = null; S.autoTargets = false; S.autoSig = ''; S.targetsSlug = '';
     TRK = null; lastResult = null; PLAN_VERDICT = null; dropIdeas();
     $('#plan-note').textContent = ''; $('#verdict').innerHTML = ''; $('#res-sub').textContent = ''; setProgress(0);
     const b = $('#btn-plan'); if (b) b.disabled = false;
@@ -2427,7 +2444,10 @@ window.craftMount = function (ROOT, API) {
     $('#p-book').insertAdjacentHTML('afterend', '<details class="tool" id="p-crafts"><summary><b>Your crafts</b><span id="crafts-n"></span></summary><div id="crafts-view"></div></details>');
     $('#crafts-view').addEventListener('click', craftClick);
     $('#item-view').addEventListener('change', e => { if (e.target.id === 'goal-type') { S.goalType = e.target.value; $('#goal-base').innerHTML = goalOpts(e.target.value); } });
-    $('#item-view').addEventListener('click', e => { if (e.target.id === 'goal-go') goalStart($('#goal-type').value, $('#goal-base').value); });
+    $('#item-view').addEventListener('click', e => { const id = e.target.id;
+      if (id === 'goal-go') goalStart($('#goal-type').value, $('#goal-base').value);
+      if (id === 'copy-go') copyItem($('#item-text').value); if (id === 'copy-all') copyItem(S.copy.t, true);
+      if (id === 'copy-back') { S.goal = 'any'; $('#item-text').value = S.copy.t; S.copy = null; $('#item-text').dispatchEvent(new Event('input')); } });
     $('#btn-shop').onclick = () => { showFilter(false); showShop(!SHOP_ON); }; $('#shop-done').onclick = () => showShop(false); $('#shop-again').onclick = () => runShop();
     $('#btn-sort').onclick = () => { showShop(false); showFilter(false); showSort(true); }; $('#sort-done').onclick = () => showSort(false);
     $('#btn-filter').onclick = () => showFilter(!FILTER_ON); $('#filter-done').onclick = () => showFilter(false);

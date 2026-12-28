@@ -2,12 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after the unlucky case and the craft log (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after Make one like this (the full suite last ran 27 Dec 2026).
 
 ## Released
 - Latest release: **2026.12.28.2** (28 Dec 2026, on `5cafb71`: up to and including the next 3 steps).
 - **Ready to release as 2026.12.28.3:** `local/version.json` has that version and its notes (the start page, the sample character, the quick result, tap-to-explain, the crafting
-  plan that adapts, start from a goal, the unlucky case, the craft log, no trade and the campaign, the phone look fixes: sections below).
+  plan that adapts, start from a goal, the unlucky case, the craft log, Make one like this, no trade and the campaign, the phone look fixes: sections below).
   It is out once the owner publishes a release with the tag `v2026.12.28.3` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -73,6 +73,19 @@ what a condition near the bar is worth, Damage or defence as the player's settin
 Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
 
+## Make one like this: copy an item (28 Dec 2026)
+Page only: no analysis is needed. An item pasted on the crafting page (magic or rare, corrupted or not) has the button Make one like this under its mods.
+- `copyItem`, `copyNote`, `canCopy` in `src/craft_app.js`: it calls `goalStart` with the item's own base and mods (each at its tier or better) and plans at once.
+  Mods with no demand (`DEM.rank`) are left out and named, unless none has any; Copy every mod puts them back. `S.copy` keeps the item for Back to the item, also over a reload.
+- The Buy card adds "If one like it is for sale for less than ..., buy it instead", from the currency a finished one takes. The headline is "How to make it", never Vendor.
+- Tested: a corrupted ring, a body armour, a ring with six mods and a magic quarterstaff on a PC (1536 by 730) in Details and Simple, a ring and
+  the quarterstaff on a phone (393): the plan, Copy every mod, a reload, back to the item, a new drop after it; the verify skill's files and crafting checks (62
+  passed, the one known resistance fail), the known drops, the unit checks.
+- Not tested: a real copy from the game or the trade site, a jewel, desecrated or essence mods on the page (the engine planned a desecrated one), the
+  Windows window, the live dashboard itself after publishing.
+- Not done: it always starts from a white base, never from a magic or fractured one that has a wanted mod already. Runes, quality and corruption outcomes
+  are not copied. A base that does not drop white is not flagged. `craft_app.js` is 242 KB as stored, of 256.
+
 ## The start page (28 Dec 2026)
 Page only. The Characters page is called Home (`data-go="home"`, `#view-home` as before) and has four buttons over the characters: `#home-start`
 in `index.html`, `START_DO` and `startChar` in `src/characters.js`, `.hs` at the end of `pics.css`. They are away while a character is being added.
@@ -101,7 +114,7 @@ The third and fourth of the four steps towards an advisor top crafters would use
 - Not done: the three figures count a replacement as another item like the one in hand, at its worth now: for the adaptive plan mid-craft the
   real replacement is an item like the first one. A sale of an item that is not rare is kept in the log but teaches the estimates nothing. A
   craft followed by copying in game (the box) is logged only if Step by step is on. No export. Simple does not show the log.
-- **All four steps are done.** `craft_app.js` is 246 KB as stored by `build.py`, of 256: the next addition should move something out first.
+- **All four steps are done.**
 
 ## Start from a goal: the base to buy, the most to pay, how many (28 Dec 2026)
 The second of the four steps towards an advisor top crafters would use. Page only: no analysis is needed.
