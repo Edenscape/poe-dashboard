@@ -138,6 +138,34 @@ window.craftMount = function (ROOT, API) {
     for (const [k, id] of Object.entries(EX_IDS)) { const el = $(id); if (el) el.checked = !!(S.exclude && S.exclude[k]); }
   }
 
+  // ---------- must-have or nice-to-have (28 Dec 2026) ----------
+  // A mod of the goal with nice: true is an extra. TARGETS holds the must-haves alone, so plans, odds, costs and Done go by them, and carries the extras as
+  // TARGETS.nice, which the engine reads to keep one where it has the choice. A list made from TARGETS by filter or map has none: that is wanted.
+  const mustOf = L => L.filter(t => !t.nice), niceT = () => TARGETS.nice || [], allT = () => TARGETS.concat(niceT()), asT = (t, tier) => Object.assign({ fam: t.fam, maxTier: tier }, t.nice ? { nice: true } : {});
+  const eitherOf = (L, w) => (L.length < 2 ? L.join('') : L.slice(0, -1).join(', ') + ' ' + w + ' ' + L[L.length - 1]), pct0 = p => (p > 0 && p < 0.01 ? 'under 1%' : p > 0.99 && p < 1 ? 'over 99%' : Math.round(100 * p) + '%');
+  /** Goal mods as the engine's targets: the must-haves, with the extras beside them. */
+  function resolved(slug, L) { const f = q => q.map(t => ENG.resolveTarget(slug, t.fam, t.maxTier)).filter(t => t.ids.size), T = f(mustOf(L)); T.nice = f(L.filter(t => t.nice)); return T; }
+  /** After the must-haves on a reveal: the extra to take when it is on offer. */
+  function niceTake(state, side) { const o = ENG.openOn(state), L = ENG.missingTargets(state, niceT()).filter(t => !side || t.side === side); return L.length ? ` If not, take ${eitherOf(L.map(shortGoal), 'or')} (nice to have).` : ''; }
+  /** Under the plan: how many finished ones have the extras, free slots filled. */
+  function niceLine(wins) {
+    const o = niceT().length && ENG.niceOdds(wins || [], niceT()); if (!o) return '';
+    return `<div class="nice"><b>Nice to have, on a finished one</b><ul>${o.each.map(x => `<li>${esc(shortGoal(x.t))} <span class="num">${pct0(x.p)}</span></li>`).join('')}</ul><p class="note">A miss here is still done.${o.cost >= 0.5 ? ` Filling its free slots is counted: about <span class="num">${money(o.cost)}</span> more.` : ''}</p></div>`;
+  }
+  /** The must-haves are on and an extra is not: the safe way to try for it, and a button to make it a must-have. '' when none is missing. */
+  function niceLeft() {
+    const L = STATE && STATE.rarity === 'rare' ? ENG.missingTargets(STATE, niceT()) : []; if (!L.length) return ''; const a = ENG.niceStep(STATE, L);
+    return `<p><b>Nice to have, not on it:</b> ${esc(eitherOf(L.map(shortGoal), 'and'))}.</p><p>${a ? `<b>${esc(a.op)}</b>${a.omens.length ? ' with ' + esc(a.omens.join(', ')) : ''} fills a free slot: <span class="num">${pctf(a.p)}</span> to land ${L.length > 1 ? 'one' : 'it'}, for <span class="num">${money(a.c)}</span>. It takes nothing off.` : 'No free slot can take ' + (L.length > 1 ? 'them' : 'it') + ', so going on risks the mods on it.'}</p><div class="row">${L.map(t => `<button class="btn small" type="button" data-gomust="${esc(t.fam)}">Go for ${esc(shortGoal(t))}</button>`).join('')}</div>`;
+  }
+  /** A goal mod becomes a must-have or an extra, and it is planned again, also half way through a craft. */
+  function setNice(fam, on) {
+    const t = S.targets.find(x => x.fam === fam); if (!t || !STATE) return; const any = TRK && TRK.targets && TRK.targets.some(x => x.anyGood);
+    if (on) t.nice = true; else delete t.nice; S.autoTargets = false; S.goal = 'exact'; S.targetsSlug = STATE.slug;
+    goalDraw(); if (any) return; if (TRK) TRK.targets = TARGETS; verPrice();
+    if (STATE.rarity === 'normal' && !STATE.mods.length && !TRK && S.copy && S.copy.made) return goalEdit();
+    return runPlan(false).then(() => { renderTrack(); renderTriage(); });
+  }
+
   // ---------- item ----------
   function parseCurrent() {
     INFO = ENG.parseItem($('#item-text').value || ''); const rv = S.reveal || {};
@@ -145,7 +173,8 @@ window.craftMount = function (ROOT, API) {
     TARGETS = []; if (!STATE && $('#plan-note')) $('#plan-note').textContent = '';
     if (STATE) {
       S.targets = (S.targets || []).filter(t => ENG.familyList(STATE.slug, STATE.ilvl).some(f => f.fam === t.fam));
-      for (const t of S.targets) { const r = ENG.resolveTarget(STATE.slug, t.fam, t.maxTier); if (r.ids.size) TARGETS.push(r); }
+      if (S.targets.length && !mustOf(S.targets).length) delete S.targets[0].nice;   // a goal needs one must-have
+      TARGETS = resolved(STATE.slug, S.targets);
     }
   }
   /** A mod line without the roll ranges Ctrl+Alt+C adds. */
@@ -257,17 +286,17 @@ window.craftMount = function (ROOT, API) {
     const v = $('#targets');
     if (!STATE) { v.innerHTML = '<p class="note">Paste an item first.</p>'; queueReroll(); return; }
     let h = anyGoal() || (STATE.rarity !== 'rare' && S.goal !== 'exact') ? `<p class="note goal-mode"><b>Aiming for any good mod:</b> the plans count one more mod worth having, prefix or suffix, as a win. Change or add a mod below to aim for exact ones.</p>`
-      : `<p class="note goal-mode"><b>Aiming for the mods below, exactly.</b> <button class="btn small quiet" id="btn-anygoal" type="button">Aim for any good mod instead</button></p>`;
-    const locks = ENG.blockReport(STATE, TARGETS).filter(b => b.locks.length);
+      : `<p class="note goal-mode"><b>${S.targets.some(t => t.nice) ? 'Aiming for the must-haves below. The others are a bonus.' : 'Aiming for the mods below, exactly.'}</b> <button class="btn small quiet" id="btn-anygoal" type="button">Aim for any good mod instead</button></p>`;
+    const locks = ENG.blockReport(STATE, allT()).filter(b => b.locks.length);
     S.targets.forEach((t, i) => {
       const lk = locks.find(b => b.locks.some(x => x.fam === t.fam));
       const f = ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === t.fam);
-      const have = STATE.mods.some(x => TARGETS.some(r => r.fam === t.fam && r.ids.has(x.m.id)));
+      const have = STATE.mods.some(x => allT().some(r => r.fam === t.fam && r.ids.has(x.m.id)));
       const sel = `<select id="tf-${i}" data-i="${i}" class="tsel-f" aria-label="Target mod ${i + 1}">${famOptions(STATE.slug, STATE.ilvl, t.fam)}</select>
-        <select id="tt-${i}" data-i="${i}" class="tsel-t" aria-label="Tier limit ${i + 1}">${tierOptions(STATE.slug, STATE.ilvl, t.fam, t.maxTier)}</select>`;
+        <select id="tt-${i}" data-i="${i}" class="tsel-t" aria-label="Tier limit ${i + 1}">${tierOptions(STATE.slug, STATE.ilvl, t.fam, t.maxTier)}</select>${S.targets.length > 1 ? `<select id="tn-${i}" data-i="${i}" class="tsel-n" aria-label="Must-have or nice to have, mod ${i + 1}"><option value="">Must have</option><option value="1"${t.nice ? ' selected' : ''}${!t.nice && mustOf(S.targets).length < 2 ? ' disabled' : ''}>Nice to have</option></select>` : ''}`;
       const del = `<button class="btn small quiet tdel" data-i="${i}" type="button" aria-label="Remove target ${i + 1}">✕</button>`;
       // a mod the item has already is one line, open it to change the tier asked for
-      h += have ? `<div class="trow on"><details><summary><span class="tick" aria-hidden="true">✓</span> ${esc(nameOf(t.fam, STATE.slug))} <span class="num">T${t.maxTier}${t.maxTier > 1 ? '+' : ''}</span></summary>${sel}</details>${del}</div>`
+      h += have ? `<div class="trow on"><details><summary><span class="tick" aria-hidden="true">✓</span> ${esc(nameOf(t.fam, STATE.slug))} <span class="num">T${t.maxTier}${t.maxTier > 1 ? '+' : ''}${t.nice ? ' · nice to have' : ''}</span></summary>${sel}</details>${del}</div>`
         : `<div class="trow">${sel}${del}${lk ? `<div class="sd bad-t">${esc(textOf(lk))} has to come off first: only one mod of this kind fits</div>` : ''}${f && f.essOnly ? '<div class="sd">Only an essence or alloy adds it</div>' : f && f.desecOnly ? `<div class="sd">Desecrated only, ${esc(f.boss || '?')}</div>` : ''}</div>`;
     });
     if (!S.targets.length) h = '<p class="note">Add the mods the finished item should have.</p>';
@@ -314,7 +343,7 @@ window.craftMount = function (ROOT, API) {
     const v = $('#trade-links'); if (!STATE) { v.innerHTML = ''; return; }
     const link = (list, label) => `<a target="_blank" rel="noopener" href="${tradeUrl(list)}">${label}</a>`, cur = likeThis(), L = [];
     if (cur.length) L.push(link(cur, 'items like this one'));
-    if (S.targets.length) L.push(link(S.targets, 'finished item'));
+    if (S.targets.length) L.push(link(mustOf(S.targets), 'finished item'));
     const h = L.length ? '<span class="note">Trade: ' + L.join(' · ') + '</span>' : '';
     v.innerHTML = h;
   }
@@ -395,7 +424,8 @@ window.craftMount = function (ROOT, API) {
     const elseTake = (side, floor, boss) => {
       const later = used('fill') || used('blk') || used('cat'), L = later ? ENG.blockerList(state, ENG.wantSet(TARGETS), { side, floor, boss }).slice(0, 4) : [];
       const nm = x => nameOf(x.fam, state.slug).replace(/^#%?\s+(to\s+)?/, '').replace(/ # to #/, '').replace(/^of /, '% of ');
-      return (L.length ? `If not, take the first of these on offer: ${L.map(nm).join(', ')}. They are the most useful of what can show up.` : 'If not, keep the most useful one.') + ' Skip a low roll of a mod you want: it blocks the good one.';
+      const x = niceTake(state, side), rest = L.length ? `If not, take the first of these on offer: ${L.map(nm).join(', ')}. They are the most useful of what can show up.` : 'If not, keep the most useful one.';
+      return (x ? x.slice(1) + ' ' + rest.replace(/^If not/, 'Failing that') : rest) + ' Skip a low roll of a mod you want: it blocks the good one.';
     };
     if (p.desec && p.desec.reveal) push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne, good: offer || good, after: elseTake((state.mods.find(ENG.isUnrevealed) || { m: {} }).m.side, (state.reveal || {}).floor, (state.reveal || {}).boss) });
     else if (p.desec) {
@@ -466,7 +496,7 @@ window.craftMount = function (ROOT, API) {
   /** The adaptive plan as moves: the one to use now, then the others it may ask for, with how often each comes up. */
   function smartMoves(p, state, U, list, om, ess) {
     const a = p.smart.act(state), L = ENG.smartUse(U), now = a && { op: a.op, omens: a.omens, k: a.k }, N = TARGETS.length, out = [];
-    const reveal = o => ({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: o.includes('Omen of Abyssal Echoes') ? om(['Omen of Abyssal Echoes']) : [], gets: `Take ${list || 'a wanted mod'} if it is one of the three offered. If not, skip low rolls of a mod you want: they block the good one.` });
+    const reveal = o => ({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: o.includes('Omen of Abyssal Echoes') ? om(['Omen of Abyssal Echoes']) : [], gets: `Take ${list || 'a wanted mod'} if it is one of the three offered.${niceTake(state)} ${niceTake(state) ? 'Failing that' : 'If not'}, skip low rolls of a mod you want: they block the good one.` });
     for (const x of (now ? [now] : []).concat(L)) {
       const op = ENG.OPS.get(x.op) || {}, kind = op.kind, bone = kind === 'desecration_bone', o = x.omens.filter(n => !bone || n !== 'Omen of Abyssal Echoes'), first = x === now, aim = first ? ` You want ${list}.` : '';
       const m = { k: x.k || 'fill', use: x.op, omens: om(o).map(y => Object.assign(y, { alt: false, fx: OMEN_FX[y.n] || y.fx })), share: 1,
@@ -617,7 +647,7 @@ window.craftMount = function (ROOT, API) {
     if (TRK && TRK.targets) TARGETS = TRK.targets;
     if (anyGoal()) return runAnyPlan(fromUser);
     if (!TARGETS.length) { $('#plan-note').textContent = 'Add at least one target mod.'; noFit('There is no target to plan for.'); return; }
-    if (STATE.rarity === 'rare' && ENG.allSatisfied(STATE, TARGETS)) { $('#results').innerHTML = '<p class="note">It has every mod you want.</p>' + (roomOn(STATE) ? afterHtml([STATE], true) + nextBtn : ''); $('#verdict').innerHTML = ''; noFit(roomOn(STATE) ? 'It already has every mod you picked.' : 'It already has every target mod, and no other wanted mod has room.'); return; }
+    if (STATE.rarity === 'rare' && ENG.allSatisfied(STATE, TARGETS)) { $('#results').innerHTML = `<p class="note">It has every ${niceT().length ? 'must-have' : 'mod you want'}.</p>` + (niceLeft() || roomOn(STATE) ? niceLeft() || afterHtml([STATE], true) + nextBtn : ''); $('#verdict').innerHTML = ''; noFit(roomOn(STATE) ? 'It already has every mod you picked.' : 'It already has every target mod, and no other wanted mod has room.'); return; }
     noFit(null); const my = ++runId; const btn = $('#btn-plan'); btn.disabled = true; planStart(); $('#plan-note').textContent = 'Simulating…'; setProgress(0.02); dropBuy();
     const o = econOpts(); o.n1 = STATE.rarity === 'normal' ? 80 : 140; o.n2 = 1500; if (aiming()) aimOpts(o);
     o.onPartial = ranked => { if (my === runId) renderResults({ ranked, restartEx: Math.max(0, (o.currentValueDiv - o.salvageDiv)) * DIV(), V: o.valueDiv != null ? o.valueDiv * DIV() : null, S: o.currentValueDiv * DIV(), partial: true }, o); };
@@ -945,7 +975,7 @@ window.craftMount = function (ROOT, API) {
   /** Average profit of one try at a sale price, on the route that earns most there. */
   const ideaSale = (o, w) => { const v = parseAmt(o.price); return v > 0 ? v * DIV() : Math.min(w(asItem(STATE.slug, o.targets, STATE.base, STATE.ilvl)), 3 * (nowDiv() * DIV() + Math.min(...o.routes.map(r => r.cost / r.p)))); };
   const ideaProfit = (o, w) => { const v = ideaSale(o, w), now = nowDiv() * DIV(); return Math.max(...o.routes.map(r => r.p * v + (1 - r.p) * Math.min(v, missEx(r, w)) - r.cost - now)); };
-  const ideaOn = o => S.goal === 'exact' && tKey(S.targets) === tKey(o.targets);
+  const ideaOn = o => S.goal === 'exact' && tKey(mustOf(S.targets)) === tKey(o.targets);
   function renderIdeas() {
     const box = $('#p-ideas'), v = $('#ideas'); if (!box) return;
     if (!canIdea() || !IDEAS) { box.hidden = true; return; }
@@ -1101,12 +1131,12 @@ window.craftMount = function (ROOT, API) {
   const VERSIONS = [['cheap', 'Cheap', 4], ['good', 'Good', 3], ['great', 'Great', 2]];
   const madeMemo = v => ({ made: true, v, s: STATE.slug, b: STATE.base.n, n: STATE.base.n, left: [] });
   const madeOn = () => goalOn() && aiming() && !!S.copy.made;
-  const verTargets = id => { const k = VERSIONS.find(x => x[0] === id)[2], fl = ENG.familyList(STATE.slug, STATE.ilvl); return S.targets.map(t => { const f = fl.find(x => x.fam === t.fam); return { fam: t.fam, maxTier: f ? Math.min(k, Math.max(...f.tiers.map(x => x.tier))) : t.maxTier }; }); };
+  const verTargets = id => { const k = VERSIONS.find(x => x[0] === id)[2], fl = ENG.familyList(STATE.slug, STATE.ilvl); return S.targets.map(t => { const f = fl.find(x => x.fam === t.fam); return asT(t, f ? Math.min(k, Math.max(...f.tiers.map(x => x.tier))) : t.maxTier); }); };
   const tierSig = L => L.map(t => t.fam + ':' + t.maxTier).sort().join();
   /** The versions that differ. Where the mods have too few tiers for all three, the lower one goes. */
   const verList = () => VERSIONS.filter(([id], i) => !VERSIONS.slice(i + 1).some(y => tierSig(verTargets(y[0])) === tierSig(verTargets(id))));
   const verOn = () => madeOn() && TARGETS.length > 0 && verList().length > 1;   // mods with too few tiers for two versions have nothing to pick
-  const verKey = () => JSON.stringify([STATE.base.n, STATE.ilvl, S.targets.map(t => t.fam).sort(), readEx(), S.prices || {}].concat(['#e-budget', '#e-value', '#e-cur', '#e-chaos', '#e-rank', '#e-rate'].map(q => $(q).value)));
+  const verKey = () => JSON.stringify([STATE.base.n, STATE.ilvl, S.targets.map(t => (t.nice ? '~' : '') + t.fam).sort(), readEx(), S.prices || {}].concat(['#e-budget', '#e-value', '#e-cur', '#e-chaos', '#e-rank', '#e-rate'].map(q => $(q).value)));
   let VERS = null, VER_SEQ = 0, VER_T = null;   // VERS: { key, r: { id: { top, res, o } } }
   /** What a plan to a goal goes by: another white base is easily had, and costs are currency alone. An estimate of what the next item costs would only blur them. */
   function aimOpts(o) { if (!o.rankBy) o.rankBy = 'fit'; if (divIn('#e-cur') == null) o.currentValueDiv = 0; if (STATE.rarity === 'normal') o.hassleDiv = Math.min(o.hassleDiv, 0.1); return o; }
@@ -1120,7 +1150,7 @@ window.craftMount = function (ROOT, API) {
     renderVers();
     for (const [id] of L) {
       if (VERS.r[id]) continue;
-      const q = aimOpts(Object.assign(econOpts(), { n1: 80, n2: 1500, valueDiv: null })), T = verTargets(id).map(t => ENG.resolveTarget(st.slug, t.fam, t.maxTier)).filter(t => t.ids.size); smartOpts(q);
+      const q = aimOpts(Object.assign(econOpts(), { n1: 80, n2: 1500, valueDiv: null })), T = resolved(st.slug, verTargets(id)); smartOpts(q);
       try {
         const g = ENG.planSteps(st, T, q); let x;
         for (;;) { const t0 = Date.now(); do x = g.next(); while (!x.done && Date.now() - t0 < 30); if (x.done) break; await new Promise(f => setTimeout(f, 0)); if (my !== VER_SEQ || st !== STATE) return; }
@@ -1147,7 +1177,7 @@ window.craftMount = function (ROOT, API) {
   const refocus = (v, k, x) => { const b = v.querySelector(`[data-${k}="${x}"]`); if (b) b.focus({ preventScroll: true }); };
   function goalDraw() { parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); }
   /** A sale price is for one set of mods at one version: another gets the price last typed for it, or none. */
-  function verPrice() { const b = bookOf(S.targets); $('#e-value').value = b ? divTxt(b.d) : ''; return b; }
+  function verPrice() { const b = bookOf(mustOf(S.targets)); $('#e-value').value = b ? divTxt(b.d) : ''; return b; }
   function verPick(id) {
     if (!madeOn()) return; S.copy.v = id; S.targets = verTargets(id); S.autoTargets = false; clearTimeout(VER_T);
     const b = verPrice(); goalDraw(); const c = VERS && VERS.key === verKey() && VERS.r[id];
@@ -1462,6 +1492,8 @@ window.craftMount = function (ROOT, API) {
   /** The first move of a single reroll. */
   const rrMove = (x, say) => { const st = x.first, n = (st.marks || []).length; return oneMove((n > 1 ? n + ' \u00d7 ' : '') + (st.blood ? st.blood.vial : st.op), st.omens || [], { unit: st.blood ? st.blood.vial : st.cat || st.op, say: (n ? ['Put it on ' + st.marks.map(k => plain(itemLine(k))).join(', ') + '. ' + markWhy(st, true)] : []).concat(say) }); };
   /** What the page says about its item right now, as the box over the game shows it. d: the same answer for the drops list. */
+  /** The box over the game, once done: the safe try for an extra. */
+  function niceSay() { const L = ENG.missingTargets(STATE, niceT()), a = L.length && ENG.niceStep(STATE, L); return a ? `Nice to have: ${a.op} has ${pctf(a.p)} to land ${eitherOf(L.map(shortGoal), 'or')} in a free slot, for ${money(a.c)}. ` : ''; }
   function gameAnswer() {
     LAST_MOVE = null;
     const call = callNow(); if (!call || call === 'wait') return null;
@@ -1476,7 +1508,7 @@ window.craftMount = function (ROOT, API) {
         : out('Vendor', 'bad', null, worthNow() == null ? 'It cannot be crafted, and it has too few mods to sell.' : `It cannot be crafted, and it is worth under ${limTxt()}.`, { g: 4 });
     }
     if (TRK) {   // following a plan: this copy was recorded as its step
-      if (call === 'done') return out('Done', 'good', null, `It has what you were after. ${worth} Sell it, or press Stop in the app to plan another mod.`);
+      if (call === 'done') return out('Done', 'good', null, `It has what you were after. ${niceSay()}${worth} Sell it, or press Stop in the app to plan another mod.`);
       if (lastResult && lastResult.startOver) return out('Start again with another item', 'bad', null, plain(overTxt()));
       const r = trkRoute(), c = r && trkCall(r), m = r && nextMove(r);
       if (!r || !m || c.cls === 'bad') return out(c ? c.h : 'Stop here', 'bad', null, c ? plain(c.p) : 'No next move from here.');
@@ -1485,7 +1517,7 @@ window.craftMount = function (ROOT, API) {
     const chk = overLim(w, isEst()), orElse = sell ? ` Or ${chk ? 'check its price' : 'sell it'}: worth ${estTxt(w * DIV())}.` : ' Or vendor it.';
     if (call === 'reroll') { const m = rrMove(RR_PAYS, []), f = RR_PAYS.firm; return out(f ? 'Craft' : RR_PAYS.word, f ? 'good' : 'warn', m, [m.text, `${pctf(RR_PAYS.p)} to hit, ${money(RR_PAYS.cost)}. One go only.`, f ? '' : RR_PAYS.why].filter(Boolean).join(' ') + (f ? '' : orElse), { g: 2, sort: RR_PAYS.gain }); }
     if (call === 'mine') { const m = PLAN_VERDICT === 'mine' && PLAN_TOP && nextMove(PLAN_TOP); return out('Improve it', 'good', m || null, m ? m.text : 'No plan improves it at your budget.', { g: 0 }); }
-    if (call === 'done') return out('Done', 'good', null, `It has what you were after. ${worth}`);
+    if (call === 'done') return out('Done', 'good', null, `It has what you were after. ${niceSay()}${worth}`);
     if (call === 'aim') { const m = PLAN_VERDICT === 'aim' && PLAN_TOP && nextMove(PLAN_TOP); return out('Next step', m ? 'good' : 'warn', m || null, m ? m.text : 'No way to your target inside your budget.', { g: 2 }); }
     if (call === 'craft' || call === 'maybe') {
       const m = PLAN_TOP && nextMove(PLAN_TOP), sure = call === 'craft', P = PLAN_TOP ? PLAN_TOP.A0.p : 0;
@@ -1572,7 +1604,7 @@ window.craftMount = function (ROOT, API) {
     const a = r.A0, c = r.comb;
     lines.push(`Success on this item ${pctf(a.p)} · spend per attempt ${money(a.meanCost)} · per finished item ${c.expected == null ? 'n/a' : money(c.expected)}${r.evNet != null ? ' · profit vs selling now ' + (r.evNet >= 0 ? '+' : '-') + money(Math.abs(r.evNet)) : ''}`);
     const M = planMoves(r.p, STATE, r.omens, r.used); if (r.p.smart) lines.push('No fixed order after step 1: the next orb depends on what each one lands.'); M.forEach((m, k) => lines.push(`${k + 1}. ${m.when ? m.when + ': ' : ''}${m.free ? '' : 'Use '}${m.use}${m.on ? ' ' + m.on : ''}${m.omens.length ? ' (' + m.omens.map(o => (o.alt ? 'with ' : 'first turn on ') + o.n).join('; ') + ')' : ''}. ${m.gets}${m.good ? ' ' + m.good.mods.map(modLine).join('; ') + '.' : ''}${m.after ? ' ' + m.after : ''}${m.tip ? ' Worth adding: ' + m.tip.n + '. ' + m.tip.t : ''}${m.then ? ' ' + m.then : ''}`));
-    const e = planEnd(r.p, r.used); lines.push(`Done when ${doneTxt(r.p, M, e)}. Stop when ${e.stop}.`);
+    const e = planEnd(r.p, r.used); lines.push(`Done when ${doneTxt(r.p, M, e)}. Stop when ${e.stop}.`); if (niceT().length) lines.push(`Nice to have: ${niceT().map(shortGoal).join(', ')}. Done without them too.`);
     lines.push(`(PoE2 crafting advisor, prices ${BUNDLE.prices.fetchedAt.slice(0, 10)}; chances are simulation estimates)`);
     return lines.join('\n');
   }
@@ -1719,7 +1751,7 @@ window.craftMount = function (ROOT, API) {
     }
     { const i = R.findIndex(r => r.p.smart); if (i >= FIRST) R.splice(Math.min(1, FIRST), 0, R.splice(i, 1)[0]); }   // always in sight: it is the only one that changes with the rolls
     FIRST = Math.min(FIRST, R.length);
-    const goalLine = (() => { if (anyGoal()) return `<p class="note goal-line"><b>Goal:</b> one more good mod, prefix or suffix. The steps list the mods that count.</p>`; if (!STATE || !TARGETS.length) return ''; const miss = ENG.missingTargets(STATE, TARGETS); return miss.length ? `<p class="note goal-line"><b>To add:</b> ${miss.map(t => esc(goalName(t))).join(', ')}</p>` : ''; })();
+    const goalLine = (() => { if (anyGoal()) return `<p class="note goal-line"><b>Goal:</b> one more good mod, prefix or suffix. The steps list the mods that count.</p>`; if (!STATE || !TARGETS.length) return ''; const miss = ENG.missingTargets(STATE, TARGETS); const ex = ENG.missingTargets(STATE, niceT()); return miss.length ? `<p class="note goal-line"><b>To add:</b> ${miss.map(t => esc(goalName(t))).join(', ')}${ex.length ? `<br><b>Nice to have:</b> ${ex.map(t => esc(goalName(t))).join(', ')}` : ''}</p>` : ''; })();
     // Omen and Forgemark routes are always tried; say where the best of each landed, or why none could be planned.
     (() => {
       const ex = readEx(), out = [], top = R.slice(0, 3);
@@ -1757,7 +1789,7 @@ window.craftMount = function (ROOT, API) {
         <h3 class="plan-t">${i === 0 ? junk ? 'If you try it anyway' : 'Do this' : i >= FIRST ? 'Route ' + (i + 1) : why(r)}</h3>
         <div class="facts">${fact(pctf(a.p), 'success')}${fact(r.noPrice || (aiming() && c.expected != null) ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${1 / a.p >= (r.p.smart ? 1.5 : 10) ? fact('about ' + Math.round(1 / a.p), 'items like it') : ''}${ev != null && !mineOn() && !(est && aiming()) ? (est ? (w => fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}${c.withinBudget < 0.5 ? '<span class="pill warn">likely over budget</span>' : ''}</div>
         ${i === 0 ? '<div>' : `<ol class="route" aria-label="Option ${i + 1} in short">${chips}</ol><details><summary>Steps</summary>`}
-          ${movesHtml(r, first)}${i === 0 && !res.partial ? afterHtml(a.wins) : ''}
+          ${movesHtml(r, first)}${i === 0 && !res.partial ? niceLine(a.wins) || afterHtml(a.wins) : ''}
           <div class="row"><button class="btn small${i === 0 ? ' primary' : ''} trk-start" data-i="${i}" type="button">Step by step</button><button class="btn small quiet copy-plan" data-i="${i}" type="button">Copy</button></div>
           <details class="nums"><summary>Numbers</summary><table><tbody>
             ${line('Success on this item', `${pctf(a.p)}, 90% range ${pctf(a.lo)}–${pctf(a.hi)}`)}
@@ -1785,7 +1817,7 @@ window.craftMount = function (ROOT, API) {
   function famValue(fam) { const f = STATE && DEM ? ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === fam) : null; const k = f ? DEM.rank(f, DEM.kind(STATE.slug)) : Infinity; return k === Infinity ? 0.05 : 1 / (1 + k); }
   function renderFinish() {
     const box = $('#p-finish'), v = $('#finish'); if (!box) return;
-    let F = null; try { F = STATE && INFO ? ENG.finish($('#item-text').value, INFO, TARGETS, famValue) : null; } catch (e) { console.error(e); }
+    let F = null; try { F = STATE && INFO ? ENG.finish($('#item-text').value, INFO, allT(), famValue) : null; } catch (e) { console.error(e); }
     const cur = STATE ? nowDiv() : null, low = cur != null && STATE && STATE.rarity === 'rare' && cur < sellMinDiv();
     box.hidden = !F || !!F.locked || low || PLAN_WAIT; if (box.hidden) { v.innerHTML = ''; return; }
     const early = F.rarity !== 'rare', done = !early && (!TARGETS.length || ENG.allSatisfied(STATE, TARGETS) || /^(sell|vendor|nocraft)$/.test(PLAN_VERDICT || ''));
@@ -2028,7 +2060,7 @@ window.craftMount = function (ROOT, API) {
     panel.hidden = false;
     $('#trk-sub').textContent = TRK.log.length + (TRK.log.length === 1 ? ' step' : ' steps') + ' · spent ' + money(TRK.spent);
     const log = TRK.log.length ? '<ol class="trk-log">' + TRK.log.map(x => `<li>${esc(x.op)}${x.omens.length ? ' + ' + esc(x.omens.join(' + ')) : ''} · ${x.cost == null ? 'unpriced' : money(x.cost)} · ${esc(x.what)}</li>`).join('') + '</ol>' : '';
-    if (TARGETS.length && ENG.allSatisfied(STATE, TARGETS)) { box.innerHTML = `<div class="trk-call good"><h3>Done: ${TARGETS.some(t => t.anyGood) ? 'the good mod landed' : 'every target is on the item'}</h3><p>${TRK.log.length} step${TRK.log.length === 1 ? '' : 's'}, about <b class="num">${money(TRK.spent)}</b> spent.</p>${roomOn(STATE) ? afterHtml([STATE], true) + nextBtn : ''}</div>${log}`; return; }
+    if (TARGETS.length && ENG.allSatisfied(STATE, TARGETS)) { box.innerHTML = `<div class="trk-call good"><h3>Done: ${TARGETS.some(t => t.anyGood) ? 'the good mod landed' : niceT().length ? 'every must-have is on the item' : 'every target is on the item'}</h3><p>${TRK.log.length} step${TRK.log.length === 1 ? '' : 's'}, about <b class="num">${money(TRK.spent)}</b> spent.</p>${niceLeft() || (roomOn(STATE) ? afterHtml([STATE], true) + nextBtn : '')}</div>${log}`; return; }
     if (TRK.busy) { box.innerHTML = '<p class="note" role="status">Planning again from the new item…</p>' + log; return; }
     if (lastResult && lastResult.startOver) { box.innerHTML = `<div class="trk-call bad"><h3>Start again with another item</h3><p>${overTxt()}</p></div><div class="trk-form trk-pastebox"><b>Have the next one? Paste it here to carry on</b><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="The next item" placeholder="Paste the item"></textarea><div class="row"><button class="btn small" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + log; return; }
     const r = trkRoute(); if (!r || !r.first) { box.innerHTML = '<p class="note">Press Plan crafts to get a next move.</p>' + log; return; }
@@ -2044,8 +2076,8 @@ window.craftMount = function (ROOT, API) {
       if (!tbl || !tbl.fams) return '';
       const isT = f => f.tiers.some(t => tf.has(t.id));
       const row = f => { const t = f.tiers.slice().sort((a, b) => a.tier - b.tier)[0]; return `<option value="${esc(midTxt(t.txt).replace(/\n/g, ' / '))}">${esc(nameOf(f.fam, STATE.slug))}</option>`; };
-      const T = tbl.fams.filter(isT), O = tbl.fams.filter(f => !isT(f));
-      return (T.length ? `<optgroup label="Targets (a hit)">${T.map(row).join('')}</optgroup>` : '') + `<optgroup label="Other mods (a miss)">${O.map(row).join('')}</optgroup>`;
+      const nf = new Set(niceT().flatMap(t => [...t.ids])), isN = f => !isT(f) && f.tiers.some(t => nf.has(t.id)), T = tbl.fams.filter(isT), N = tbl.fams.filter(isN), O = tbl.fams.filter(f => !isT(f) && !isN(f));
+      return (T.length ? `<optgroup label="Targets (a hit)">${T.map(row).join('')}</optgroup>` : '') + (N.length ? `<optgroup label="Nice to have">${N.map(row).join('')}</optgroup>` : '') + `<optgroup label="Other mods (a miss)">${O.map(row).join('')}</optgroup>`;
     };
     const remOpt = () => sideOpts(x => !x.fr && x.text);
     const adds = ['exalt', 'augment', 'regal', 'transmute'].includes(kind), chaos = kind === 'chaos', annul = kind === 'annul';
@@ -2100,7 +2132,7 @@ window.craftMount = function (ROOT, API) {
   }
   function trkPick(kind) {
     const sel = $('#trk-add'); if (!sel) return;
-    const g = [...sel.querySelectorAll('optgroup')].find(x => (kind === 'hit') === /Targets/.test(x.label));
+    const g = [...sel.querySelectorAll('optgroup')].find(x => (kind === 'hit' ? /^Targets/ : /^Other/).test(x.label));
     if (g && g.querySelector('option')) { sel.value = g.querySelector('option').value; sel.dispatchEvent(new Event('change')); sel.focus(); }
   }
   /** The item pasted in the step-by-step card: recorded when it reads as an item, otherwise a hint. */
@@ -2133,7 +2165,7 @@ window.craftMount = function (ROOT, API) {
   }
   async function trkCommit(newText, what) {
     const nx = TRK.next || {};
-    const before = STATE ? ENG.missingTargets(STATE, TARGETS) : [];   // the goals themselves: the list can change once the item does
+    const extra = STATE ? ENG.missingTargets(STATE, niceT()) : [], before = STATE ? ENG.missingTargets(STATE, TARGETS) : [];   // the goals themselves: the list can change once the item does
     TRK.spent += nx.cost || 0;
     const bone = (ENG.OPS.get(nx.op) || {}).kind === 'desecration_bone';   // its mod is still hidden: neither a hit nor a miss yet
     const said = !bone && nx.hit > 0.005 && nx.hit < 0.995 && !IS_EX && before.length ? nx.hit : null;
@@ -2144,7 +2176,7 @@ window.craftMount = function (ROOT, API) {
     await refreshAll(false);
     if (!TRK) return;   // stopped or cleared while it was reading
     TRK.busy = false; if (TRK.targets && STATE) TARGETS = TRK.targets;   // the goal this craft started with, not one worked out again from the new item
-    if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { S.hits = [{ p: said, h: landed.length ? 1 : 0, at: Date.now() }].concat(S.hits || []).slice(0, 400); persist(); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += last.op === 'New item' ? '' : last.op === 'Fracturing Orb' ? (x => (x ? `: locked ${rangeTxt(x.m.txt)}` : ''))(STATE.mods.find(y => y.fr)) : landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : ' — miss'; }
+    if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { S.hits = [{ p: said, h: landed.length ? 1 : 0, at: Date.now() }].concat(S.hits || []).slice(0, 400); persist(); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += last.op === 'New item' ? '' : last.op === 'Fracturing Orb' ? (x => (x ? `: locked ${rangeTxt(x.m.txt)}` : ''))(STATE.mods.find(y => y.fr)) : landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : (N => (N.length ? ' — nice to have: ' + N.map(goalName).join(', ') : ' — miss'))(extra.filter(t => ENG.targetSatisfied(STATE, t))); }
     if (STATE && TARGETS.length && !ENG.allSatisfied(STATE, TARGETS)) await runPlan();
     renderTrack(); renderTriage();   // also when planning stopped early, or the card would stay on "Planning again"
     craftNote();
@@ -2236,13 +2268,13 @@ window.craftMount = function (ROOT, API) {
     } else if (call === 'wait') {
       head = `<div class="tri-head"><h3>Working out what to do with it…</h3>${worth == null ? '' : `<p>It is worth <span class="num">${wTxt}</span> as it is${how}.</p>`}</div>`;
     } else if (call === 'done') {
-      head = `<div class="tri-head good"><h3>Done: it has what you were after</h3></div>`;
+      head = `<div class="tri-head good"><h3>Done: it has ${niceT().length ? 'every must-have' : 'what you were after'}</h3></div>`;
     } else if (call === 'track') {
       const r = trkRoute(), c = r && trkCall(r), stop = !r || !r.first || c.cls === 'bad';
       head = `<div class="tri-head ${stop ? 'bad' : 'good'}"><h3>${c && (stop || c.cls === 'good') ? c.h : stop ? 'Stop here' : 'Keep going'}</h3>${stop ? '' : `<p>Craft, step ${TRK.log.length + 1}.</p>`}</div>`;
     } else if (call === 'aim') {
       const n = TARGETS.length, k = n - ENG.missingTargets(STATE, TARGETS).length, ok = PLAN_VERDICT === 'aim' || (S.copy.made && !PLAN_VERDICT && !lastResult);
-      head = `<div class="tri-head${ok ? ' good' : ' warn'}"><h3>${ok ? S.copy.on ? 'How to get there' : 'How to make it' : 'No way there inside your budget'}</h3>${ok ? !n ? '<p>Add the mods it should have.</p>' : k ? `<p>It has ${k} of the ${n} mods already.</p>` : '' : '<p>Raise the budget, ask for fewer or lower mods, or start from another item.</p>'}</div>`;
+      head = `<div class="tri-head${ok ? ' good' : ' warn'}"><h3>${ok ? S.copy.on ? 'How to get there' : 'How to make it' : 'No way there inside your budget'}</h3>${ok ? !n ? '<p>Add the mods it should have.</p>' : k ? `<p>It has ${k} of the ${n} ${niceT().length ? 'must-haves' : 'mods'} already.</p>` : '' : '<p>Raise the budget, ask for fewer or lower mods, or start from another item.</p>'}</div>`;
     } else if (call === 'mine') {
       head = `<div class="tri-head"><h3>Improve it for yourself</h3></div>`;
     } else if (call === 'reroll' && RR_PAYS.over) {
@@ -2556,7 +2588,7 @@ window.craftMount = function (ROOT, API) {
     $('#results').addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.trk-start'); if (!b) return;
       const r = lastShown[+b.dataset.i]; if (!r) return;
-      TRK = { id: Date.now().toString(36), exp: r.comb ? r.comb.expected : null, start: nowDiv() * DIV(), name: r.title || r.name, from: r.p.smart ? { state: STATE, redo: nowDiv() * DIV(), bother: r.p.smart.bother, open: r.p.opener ? r.p.opener + '|' + (r.p.to || 0) : null } : null, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || TARGETS.slice() };
+      TRK = { id: Date.now().toString(36), exp: r.comb ? r.comb.expected : null, start: nowDiv() * DIV(), name: r.title || r.name, from: r.p.smart ? { state: STATE, redo: nowDiv() * DIV(), bother: r.p.smart.bother, open: r.p.opener ? r.p.opener + '|' + (r.p.to || 0) : null } : null, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || Object.assign(TARGETS.slice(), { nice: niceT() }) };
       if (r.targets) TARGETS = r.targets;
       renderTrack(); renderTriage(); try { $('#p-track').scrollIntoView({ block: 'start', behavior: 'smooth' }); } catch (x) { /* ignore */ }
     });
@@ -2580,7 +2612,7 @@ window.craftMount = function (ROOT, API) {
     $('#ideas').addEventListener('click', e => { const b = e.target.closest('[data-idpick]'); if (b) { S.goal = 'exact'; S.copy = null; pickIdea(+b.dataset.idpick); } });
     for (const id of ['#e-cur', '#e-salv']) $(id).addEventListener('change', renderIdeas);
     for (const id of ['#e-budget', '#e-chaos', '#e-rate']) $(id).addEventListener('change', queueIdeas);
-    $('#e-value').addEventListener('change', () => { const o = IDEAS && IDEAS.ideas.find(ideaOn); remember(S.targets, $('#e-value').value); if (o) { o.price = $('#e-value').value.trim(); o.at = null; } renderIdeas(); });
+    $('#e-value').addEventListener('change', () => { const o = IDEAS && IDEAS.ideas.find(ideaOn); remember(mustOf(S.targets), $('#e-value').value); if (o) { o.price = $('#e-value').value.trim(); o.at = null; } renderIdeas(); });
     $('#e-cur').addEventListener('change', () => { if (!(TRK && TRK.log.length)) remember(likeThis(), $('#e-cur').value); });
     $('#book-view').addEventListener('click', e => { const b = e.target.closest('[data-bookdel]'); if (!b) return; S.book = b.dataset.bookdel === 'all' ? [] : book().filter(x => String(x.at) !== b.dataset.bookdel); booked(); });
     $('#p-slow').addEventListener('click', e => { const b = e.target.closest('[data-slow]'); if (b) { PRICES.answer(b.dataset.at, b.dataset.slow); booked(); } });
@@ -2667,7 +2699,7 @@ window.craftMount = function (ROOT, API) {
     // nobody shops for attack and spell mods on one item: the good ones on it, or asked for, decide which it is
     const clashFor = (fl, kind, more) => { const sty = f => styleTxt(String((f.tiers[0] || {}).txt || '')), on = more.concat(STATE.mods.map(x => x.m && x.m.fam)), s = new Set(fl.filter(f => on.includes(f.fam) && demandRank(f, kind) < Infinity).map(sty).filter(Boolean)); return f => s.size === 1 && !!sty(f) && !s.has(sty(f)); };
     GOOD_FOR = () => {
-      const out = new Set(); if (!S.autoTargets) for (const t of TARGETS) for (const id of t.ids) out.add(id);   // filled-in targets keep low rolls, so they do not count
+      const out = new Set(); if (!S.autoTargets) for (const t of allT()) for (const id of t.ids) out.add(id);   // filled-in targets keep low rolls, so they do not count
       const kind = demandKind(STATE.slug), fl = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(x => !x.any);
       const clash = clashFor(fl, kind, []);
       for (const f of fl) {
@@ -2699,7 +2731,7 @@ window.craftMount = function (ROOT, API) {
       // every plan takes a normal or magic item to rare first (Alchemy or Regal), so the room is the rare's
       const cap = { prefix: b.mp, suffix: b.ms };
       const used = { prefix: 0, suffix: 0 };
-      STATE.mods.forEach(x => { if (x.m && !(swap && !x.fr && !TARGETS.some(t => t.ids.has(x.m.id)))) used[x.m.side] = (used[x.m.side] || 0) + 1; });
+      STATE.mods.forEach(x => { if (x.m && !(swap && !x.fr && !allT().some(t => t.ids.has(x.m.id)))) used[x.m.side] = (used[x.m.side] || 0) + 1; });
       S.targets.forEach(t => { const f = ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === t.fam); if (f && !STATE.mods.some(x => x.m && x.m.fam === t.fam)) used[f.side] = (used[f.side] || 0) + 1; });
       const room = f => (used[f.side] || 0) < (cap[f.side] != null ? cap[f.side] : 3);
       const open = fams.filter(room);
@@ -2718,7 +2750,8 @@ window.craftMount = function (ROOT, API) {
     $('#btn-clear').onclick = () => { S.targets = []; parseCurrent(); renderItem(); renderTargets(); renderExplore(); persist(); goalEdit(); };
     $('#targets').addEventListener('change', e => {
       const i = +e.target.dataset.i; S.autoTargets = false; S.goal = 'exact';
-      if (e.target.classList.contains('tsel-f')) { const f = ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === e.target.value); S.targets[i] = { fam: e.target.value, maxTier: Math.min(2, Math.max(...f.tiers.map(t => t.tier))) }; }
+      if (e.target.classList.contains('tsel-n')) { const id = e.target.id; setNice(S.targets[i].fam, !!e.target.value); const b = $('#' + id); if (b) b.focus({ preventScroll: true }); return; }
+      if (e.target.classList.contains('tsel-f')) { const f = ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === e.target.value); S.targets[i] = Object.assign({ fam: e.target.value, maxTier: Math.min(2, Math.max(...f.tiers.map(t => t.tier))) }, S.targets[i].nice ? { nice: true } : {}); }
       if (e.target.classList.contains('tsel-t')) S.targets[i].maxTier = +e.target.value;
       parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); goalEdit(e.target.classList.contains('tsel-t'));
     });
@@ -2744,6 +2777,7 @@ window.craftMount = function (ROOT, API) {
       ENG.setPrice(n, v); S.prices = S.prices || {}; S.prices[n] = v; e.target.closest('label').classList.add('ed'); persist(); queueReroll(); queueIdeas();
       $('#plan-note').textContent = 'Price changed. Press Plan crafts again.';
     });
+    ROOT.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-gomust]'); if (b) { TRK = null; renderTrack(); setNice(b.dataset.gomust, false); } });
     ROOT.addEventListener('click', e => { if (!(e.target.closest && e.target.closest('[data-nextmod]'))) return; S.goal = 'any'; S.copy = null; TRK = null; persist(); renderTrack(); refreshAll(false).then(() => runPlan()); });
     $('#btn-pricereset').onclick = () => { for (const n of Object.keys(S.prices || {})) ENG.setPrice(n, SNAP[n] ?? null); S.prices = {}; renderPrices(); persist(); queueReroll(); };
   }
@@ -2764,20 +2798,7 @@ window.craftMount = function (ROOT, API) {
     $('#item-text').value = S.itemText; $('#comps-text').value = S.compsText || ''; applyEcon(); markMore(); renderRecent(); if (S.compsText) $('#p-market').open = true;
     const age = (Date.now() - Date.parse(BUNDLE.prices.fetchedAt)) / 36e5, stale = isFinite(age) && age > 36;
     $('#meta').innerHTML = `<span${stale ? ' class="cr-stale"' : ''} title="${stale ? 'The nightly price refresh has not run for a while: prices may be off' : 'Read from poe.ninja'}">${esc(BUNDLE.prices.league)} prices, ${esc(new Date(BUNDLE.prices.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}${stale ? ` (${Math.round(age / 24)} day${Math.round(age / 24) === 1 ? '' : 's'} old)` : ''}</span>${WORN.cur < 50 ? ` · <span title="Good mods are judged from guides and top players' gear. Only ${WORN.cur} of ${WORN.builds} builds read are from this league so far: they count more as they come in">good mods: ${WORN.cur < 10 ? 'last' : 'mostly last'} league's top gear, ${dayTxt(Date.parse(WORN.at))}</span>` : ''}`;
-    $('#foot').innerHTML = `<details><summary>Sources and limits</summary><ul class="lim">
-      <li>Mod pools and crafting rules come from <a href="https://github.com/lifan-builds/poe2brain" target="_blank" rel="noopener">poe2brain</a> (GPL-3.0, PoE2 ${esc((ENG.DATA.meta && ENG.DATA.meta.patch) || '1.0.0')} data), re-implemented here for rings, amulets, belts, armour, shields, foci, weapons, quivers and jewels. One-step odds use its method exactly.</li>
-      <li>The game does not publish roll weights. All odds use <a href="https://www.craftofexile.com/" target="_blank" rel="noopener">Craft of Exile</a>'s. It has none yet for swords, axes, claws, daggers, flails, traps, Diamonds and Str/Dex/Int armour, so those use its figures for the same mods on similar items. It has nothing for Time-Lost jewels, so those odds are a guess. Its figures predate patch 1.0.1, so that patch's stated changes (cast speed, life regeneration and elemental damage on rings and amulets) are applied on top.</li>
-      <li>Mods, tiers, bases and essences are the game's own as of patch 1.0.1. A ring or amulet made before it keeps its old rolls until you use a Divine Orb on it.</li>
-      <li>Chances for whole routes, and for any pick-of-three Well of Souls reveal, are simulation estimates.</li>
-      <li>Currency prices are read from poe.ninja's currency exchange (the date at the top says when); edit them in the price table. This page cannot read live listings: GGG allows no tool to do that for PoE2 right now. What an item is worth is estimated from how wanted its mods are and how high they rolled. The overall price level is an assumption, so expect it to be up to twice too high or low, and further off on unusual items. Prices you type correct it.</li>
-      <li>Omen of Catalysing Exaltation: how strongly it favours matching mods is not published. Craft of Exile's estimate is used (20% quality gives them 5 times the weight). Some players' tests found less.</li>
-      <li>Waystones, tablets, relics, flasks and charms are not supported: they use different crafting rules.</li>
-      <li>Forgemarks (Conquerors of Wraeclast) replace the chosen mod with a fractured reveal from the normal pool, no bench fee is counted, and they are only planned when they have a price (poe.ninja's Forgemarks and Bloodmarks list supplies them). As in poe2brain, a reveal may land on either side if both have room; some guides say it keeps the side of the mod it replaced, which only matters when the item has open slots.</li>
-      <li>An item holds one essence or alloy mod at a time (since 0.5.0), Perfect and corrupted essences included. A plan only uses a second one after the first is taken off, or reforged with a Forgemark. Sanguar Resin, Thread and Oil do that and keep the mod, up to item level 35; that the mod stops using the slot comes from players, not from the game's own text.</li>
-      <li>Before you sell: a corruption's four results are taken as equally likely, which is what players measured, not a published figure. Quality is counted at 1% a use on a rare item; low item levels need fewer.</li>
-      <li>Homogenising omens are left out: they were removed from the game in patch 0.4.</li>
-      <li>Bloodmarks: each Bloodvial's suffixes come from the game files. Nobody knows how likely each one is, so they count as equal. They are in the reroll options, not in the plans.</li>
-      <li>Not modelled: Upgrading Forgemarks on anything but the essence mod, and Omen of Putrefaction (a desecration that wipes the item and leaves up to 6 unrevealed modifiers).</li></ul></details>`;
+    $('#foot').innerHTML = PoE2Craft.sources(ENG.DATA.meta && ENG.DATA.meta.patch);
     drops().forEach(d => { if (d.g === 0 || d.up) { delete d.g; delete d.why; delete d.up; } });   // judged against a character, before 25 Dec 2026: look again
     bind(); renderPrices(); renderBook(); renderDrops(); await refreshAll(false);
     if (S.targets.length && STATE) { await runPlan(); runIdeas(false); }

@@ -2,12 +2,12 @@
 
 Where the project stands, for whoever picks it up next. Keep it to one page: history belongs in `git log` and the change log.
 
-Last updated: 28 Dec 2026, after the ready-made goals (the full suite last ran 27 Dec 2026).
+Last updated: 28 Dec 2026, after must-have and nice to have (the full suite last ran 27 Dec 2026).
 
 ## Released
-- Latest release: **2026.12.28.4** (28 Dec 2026, tag on `37864b1`: up to and including Make one like this).
-- **Ready to release as 2026.12.28.5:** `local/version.json` has that version and its notes (Paste a target, missing prices, Cheap, Good and Great, and the ready-made goals: sections below).
-  It is out once the owner publishes a release with the tag `v2026.12.28.5` on `main`. Anything pushed after this needs the notes looked at again.
+- Latest release: **2026.12.28.5** (28 Dec 2026: up to and including the ready-made goals).
+- **Ready to release as 2026.12.28.6:** `local/version.json` has that version and its notes (must-have or nice to have: section below).
+  It is out once the owner publishes a release with the tag `v2026.12.28.6` on `main`. Anything pushed after this needs the notes looked at again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to
   `main` work). The owner does it: GitHub > Releases > Draft a new release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` (28 Dec 2026), and the stored analysis guide (published again 28 Dec with
@@ -56,7 +56,6 @@ Nothing is next until the owner picks: the optional items here, the faults under
 One per chat.
 
 Optional, when the owner asks for it:
-- **Must-have or nice-to-have for each mod of a goal** (28 Dec 2026), so a missing extra is not a miss. A large change: the planner knows exact targets only.
 - **Ready-made goals from real combinations** (28 Dec 2026): `worn_counts.json` counts one mod at a time. A read that keeps which mods sit on one item together (with the
   fresh read under In progress) could replace the rules in `readyGoals`; the buttons would stay the same.
 - **A better name for the app** (28 Dec 2026). "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor.
@@ -74,6 +73,22 @@ players, the mapping score's longer scales, currency per hour read again every n
 what a condition near the bar is worth, Damage or defence as the player's setting (sections below). From the list for new players: the next 3 steps, no trade and the campaign, the quick result, tap-to-explain, the sample character.
 Done from the advisor's four steps, all of them: the plan that adapts, start from a goal, the unlucky case, the craft log.
 Done from the list before it: loot filter, Breakpoints, uptime and rotation, currency per hour (Map setups, then the other tabs), mapping score, Waystone search. Dropped: character import (it needs a client ID from Grinding Gear Games).
+
+## Must-have or nice to have (28 Dec 2026)
+Page only: no analysis is needed.
+- **The rule:** `TARGETS` holds the must-haves alone, so success, cost, bases and Done need no special case. The extras travel on it as `TARGETS.nice` (`resolved` in `src/craft_app.js`); a list made
+  from it by filter or map has none, on purpose. In `S.targets` an extra has `nice: true`. One must-have is always kept: the first mod becomes one when none is left.
+- **The engine** (`wantSet`, `niceStep`, `niceOdds` in `dashboard/craft_engine.js`): an extra is taken on a reveal when no must-have is offered, and is marked for a Forgemark last. The cost of a plan never counts
+  the extras. How often finished ones have them is counted on up to 300 finished items of the simulation, after filling their free slots with the best Exalted Orb that costs at most 3 times the least a hit.
+- **The page:** a second menu beside the tier (`.tsel-n`, `setNice`), which plans again at once, also mid-craft; the odds under Do this (`niceLine`); once done, the safe orb and Go for (`niceLeft`), also in the text of the
+  box over the game (`niceSay`). A sale price and the search for a finished one go by the must-haves.
+- **Room:** the text under Sources and limits moved to `sources` in `craft_engine.js`. `craft_app.js` is 251 KB as stored and `craft_engine.js` 237, of 256 (the last sections counted in thousands of bytes, of 262).
+- Tested: `local/tools/known/test_nice.js` (new, 20 seconds); on the page on a PC (1536 by 730, Details) and a phone size (393, Simple): a goal from a white base with one and two extras, all versions, the only must-have
+  removed, a reload, a pasted target on a rare ring, Step by step with an extra landing, a change mid-craft, done, Go for, a full item, a new drop after it, the text of the box; the known goals and items; the verify
+  skill's files and crafting checks (the one known resistance fail).
+- Not tested: the Windows window, a real phone, a reveal's words on the page, a typed sale price with extras, the live dashboard itself after publishing.
+- Not done: the plan that adapts sees an extra as any other mod, so it can take one off while a must-have is missing. Ready-made goals and pasted targets start with every mod a must-have. The filling is not a step of
+  Step by step: it is named on the Done card.
 
 ## Ready-made goals: Defence, Attack, Caster (28 Dec 2026)
 Page only: no analysis is needed.

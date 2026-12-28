@@ -427,6 +427,7 @@
         if (keep && keep.has(x.m.id)) continue;
         out.push(i);
       }
+      if (keep && keep.nice) { const junk = out.filter(i => !keep.nice.has(state.mods[i].m.id)); if (junk.length) return junk; }   // a nice-to-have only when nothing else can be marked
       return out;
     }
     /** What a mod is worth on this item, from the page (null: only the odds count). Set for "any good mod"; exact targets are all worth the same. */
@@ -546,6 +547,7 @@
       let choices = draw3();
       let hit = choices.find(c => want && want.has(c.id));
       if (!hit && echoes) { choices = draw3(); hit = choices.find(c => want && want.has(c.id)); }
+      if (!hit && want && want.nice) hit = choices.find(c => want.nice.has(c.id));   // no must-have on offer: a nice-to-have before a blocker
       return hit || (fallback && choices.length ? fallback(choices) : choices[0]) || null;
     }
     /** Nothing wanted was offered: the most useful, then the best blocker; one from a wanted mod's group last. */
@@ -806,7 +808,32 @@
       return false;
     }
     function allSatisfied(state, targets) { for (let i = 0; i < targets.length; i++) if (!targetSatisfied(state, targets[i])) return false; return true; }
-    function wantSet(targets) { const s = new Set(); for (const t of targets) { for (const i of t.ids) s.add(i); if (t.anyGood) s.any = true; } return s; }
+    function wantSet(targets) { const s = new Set(); for (const t of targets) { for (const i of t.ids) s.add(i); if (t.anyGood) s.any = true; }
+      if (targets.nice && targets.nice.length) s.nice = new Set(targets.nice.flatMap(t => [...t.ids])); return s; }
+    // Nice-to-have mods (28 Dec 2026) travel on the list of targets as targets.nice. They never decide whether a try worked, nor what it costs: a plan keeps one
+    // where it has the choice (a reveal, what to mark), and once the must-haves are on, the free slots are filled for them, which can take nothing off.
+    /** The Exalted Orb to fill a free slot with for one of these mods: free slots are few, so the best odds that take at most NICE_EACH times the least
+        currency for each hit. null when none can still land. */
+    const NICE_EACH = 3;
+    function niceStep(state, nice) {
+      const miss = missingTargets(state, nice); if (!miss.length || state.rarity !== 'rare') return null;
+      const o = openOn(state), ids = wantSet(miss), L = []; if (o.prefix + o.suffix <= 0) return null;
+      for (const op of TIER_NAMES.exalt) for (const sd of [null, PREFIX, SUFFIX]) {
+        if (sd && !(o.prefix > 0 && o.suffix > 0)) continue; const omens = sd ? [sideOmen('exalt', sd)] : [], c = opCost(op, omens); if (c == null) continue;
+        const p = stepHitProb(state, op, omens, ids); if (p > 0) L.push({ op, omens, c, p, each: (c + CLICK) / p });
+      }
+      const low = Math.min(...L.map(x => x.each)); return L.filter(x => x.each <= NICE_EACH * low).sort((a, b) => b.p - a.p || a.c - b.c)[0] || null;
+    }
+    /** How often finished items carry each nice-to-have: had, as the plan leaves them, p, once their free slots are filled for it, and what that filling costs. */
+    function niceOdds(wins, nice) {
+      const N = wins.length, each = nice.map(t => ({ t, had: 0, p: 0 })), rng = mulberry32(61), steps = new Map(); let all = 0, cost = 0; if (!N || !nice.length) return null;
+      for (const w of wins) {
+        let s = w; each.forEach(x => { if (targetSatisfied(s, x.t)) x.had++; });
+        for (let k = 0; k < 6; k++) { const key = itemKey(s); let a = steps.get(key); if (a === undefined) steps.set(key, a = niceStep(s, nice)); if (!a) break; const r = applyOp(s, a.op, a.omens, rng, null); if (!r.ok) break; cost += a.c; s = r.state; }
+        each.forEach(x => { if (targetSatisfied(s, x.t)) x.p++; }); if (allSatisfied(s, nice)) all++;
+      }
+      each.forEach(x => { x.had /= N; x.p /= N; }); return { each, all: all / N, cost: cost / N, N };
+    }
 
     // ---------- item parsing ----------
     const NUM = /[+-]?\d+(?:\.\d+)?/g;
@@ -1730,7 +1757,7 @@
       ctx.chaosUsed = 0; const move1 = policy(p, ctx, start);   // every try starts from the same item, so with the same move
       for (let i = 0; i < N; i++) {
         const r = runOnce(p, ctx, start, rng, capEx, maxSteps || 120, used, move1); if ((ctx.chaosUsed || 0) > chaosMax) chaosMax = ctx.chaosUsed;
-        costs[i] = r.cost; sum += r.cost; stepSum += r.steps; if (r.success) { ok[i] = 1; if (succ++ < 30) wins.push(r.state); if (ctx.win) won += ctx.win(r.state); succStepSum += r.steps; if (!exampleTrail || r.steps < exampleTrail.length) exampleTrail = r.trail.slice(0, 40); } if (r.capped) capped++; if (r.unpriced) unp++;
+        costs[i] = r.cost; sum += r.cost; stepSum += r.steps; if (r.success) { ok[i] = 1; if (succ++ < (ctx.want.nice ? 300 : 30)) wins.push(r.state); if (ctx.win) won += ctx.win(r.state); succStepSum += r.steps; if (!exampleTrail || r.steps < exampleTrail.length) exampleTrail = r.trail.slice(0, 40); } if (r.capped) capped++; if (r.unpriced) unp++;
         if (!r.success) { const v = left[i] = ctx.leftOver ? ctx.leftOver(r.state) : 0; leftSum += v; if (fails.length < 200) fails.push(r.state); }
       }
       return { N, used, left, wins, win: succ ? won / succ : 0, leftMean: succ < N ? leftSum / (N - succ) : 0, fails, chaosMax, p: succ / N, meanCost: sum / N, costs, ok, capped: capped / N, unpriced: unp > 0, meanSteps: stepSum / N, succSteps: succ ? succStepSum / succ : null, exampleTrail };
@@ -2594,7 +2621,7 @@
     return {
       SMART, smartUse, setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
-      resolveTarget, targetSatisfied, allSatisfied, wantSet,
+      resolveTarget, targetSatisfied, allSatisfied, wantSet, niceStep, niceOdds,
       UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
       rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost: listedCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
     };
@@ -2687,6 +2714,21 @@
     if (a && c) { if (!c.own) { drop(c); if (!a.own) a.name = 'Damage'; } else if (!a.own) drop(a); }   // critical hits alone suit both: one button, not two
     return R;
   }
-  const api = { lootFilter, readyGoals, markReason, CATALYSTS, CAT_OMEN, DBL_OMEN, CAT_USE, createEngine, mulberry32, OM, BOSS_OMEN, PUTRE, TIER_NAMES, REVEAL_OP, DEFAULT_MAX_CHAOS };
+  /** Sources and limits, the fold at the foot of the crafting page. Kept here because craft_app.js is near the size a stored file may have. */
+  const sources = patch => { const esc = x => String(x).replace(/[<&]/g, ''); return `<details><summary>Sources and limits</summary><ul class="lim">
+      <li>Mod pools and crafting rules come from <a href="https://github.com/lifan-builds/poe2brain" target="_blank" rel="noopener">poe2brain</a> (GPL-3.0, PoE2 ${esc(patch || '1.0.0')} data), re-implemented here for rings, amulets, belts, armour, shields, foci, weapons, quivers and jewels. One-step odds use its method exactly.</li>
+      <li>The game does not publish roll weights. All odds use <a href="https://www.craftofexile.com/" target="_blank" rel="noopener">Craft of Exile</a>'s. It has none yet for swords, axes, claws, daggers, flails, traps, Diamonds and Str/Dex/Int armour, so those use its figures for the same mods on similar items. It has nothing for Time-Lost jewels, so those odds are a guess. Its figures predate patch 1.0.1, so that patch's stated changes (cast speed, life regeneration and elemental damage on rings and amulets) are applied on top.</li>
+      <li>Mods, tiers, bases and essences are the game's own as of patch 1.0.1. A ring or amulet made before it keeps its old rolls until you use a Divine Orb on it.</li>
+      <li>Chances for whole routes, and for any pick-of-three Well of Souls reveal, are simulation estimates.</li>
+      <li>Currency prices are read from poe.ninja's currency exchange (the date at the top says when); edit them in the price table. This page cannot read live listings: GGG allows no tool to do that for PoE2 right now. What an item is worth is estimated from how wanted its mods are and how high they rolled. The overall price level is an assumption, so expect it to be up to twice too high or low, and further off on unusual items. Prices you type correct it.</li>
+      <li>Omen of Catalysing Exaltation: how strongly it favours matching mods is not published. Craft of Exile's estimate is used (20% quality gives them 5 times the weight). Some players' tests found less.</li>
+      <li>Waystones, tablets, relics, flasks and charms are not supported: they use different crafting rules.</li>
+      <li>Forgemarks (Conquerors of Wraeclast) replace the chosen mod with a fractured reveal from the normal pool, no bench fee is counted, and they are only planned when they have a price (poe.ninja's Forgemarks and Bloodmarks list supplies them). As in poe2brain, a reveal may land on either side if both have room; some guides say it keeps the side of the mod it replaced, which only matters when the item has open slots.</li>
+      <li>An item holds one essence or alloy mod at a time (since 0.5.0), Perfect and corrupted essences included. A plan only uses a second one after the first is taken off, or reforged with a Forgemark. Sanguar Resin, Thread and Oil do that and keep the mod, up to item level 35; that the mod stops using the slot comes from players, not from the game's own text.</li>
+      <li>Before you sell: a corruption's four results are taken as equally likely, which is what players measured, not a published figure. Quality is counted at 1% a use on a rare item; low item levels need fewer.</li>
+      <li>Homogenising omens are left out: they were removed from the game in patch 0.4.</li>
+      <li>Bloodmarks: each Bloodvial's suffixes come from the game files. Nobody knows how likely each one is, so they count as equal. They are in the reroll options, not in the plans.</li>
+      <li>Not modelled: Upgrading Forgemarks on anything but the essence mod, and Omen of Putrefaction (a desecration that wipes the item and leaves up to 6 unrevealed modifiers).</li></ul></details>`; };
+  const api = { sources, lootFilter, readyGoals, markReason, CATALYSTS, CAT_OMEN, DBL_OMEN, CAT_USE, createEngine, mulberry32, OM, BOSS_OMEN, PUTRE, TIER_NAMES, REVEAL_OP, DEFAULT_MAX_CHAOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PoE2Craft = api;
 })(typeof self !== 'undefined' ? self : this);
