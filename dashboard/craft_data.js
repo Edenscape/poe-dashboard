@@ -153,6 +153,7 @@
     </details>
     <details class="cr-f" id="p-book"><summary><b>Your price checks</b><span id="book-n"></span></summary><div id="book-view"></div></details>
     <details class="cr-f" id="p-crafts"><summary><b>Your crafts</b><span id="crafts-n"></span></summary><div id="crafts-view"></div></details>
+    <details class="cr-f" id="p-learn"><summary><b>Unsure rules</b><span id="learn-n"></span></summary><div id="learn-view"></div></details>
     <details class="cr-f" id="p-explore"><summary><b>Next step odds</b><span>chances for one orb</span></summary>
       <div class="row" id="ex-controls"></div>
       <div id="ex-view"></div>

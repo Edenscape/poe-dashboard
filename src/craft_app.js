@@ -1024,6 +1024,11 @@ window.craftMount = function (ROOT, API) {
     try { const r = await logPrice(c.text || '', v, 'sold'); c.note = r && r.msg ? 'the estimates now follow it' : ''; } catch (x) { console.error(x); }
     persist(); renderCrafts();
   }
+  /** Two copies of one item, before and after a step: do they fit the rules the plans rest on? (src/learn.js) */
+  const LEARN = () => window.craftLearn;
+  function learnFrom(before, after, step) { try { if (LEARN() && !IS_EX && before && LEARN().see(ENG, S, before, after, step)) { LEARN().apply(ENG, S); persist(); renderLearn(); } } catch (e) { console.error(e); } }
+  function renderLearn() { const v = $('#learn-view'); if (!v || !LEARN()) return; $('#learn-n').textContent = LEARN().sub(S, ENG); v.innerHTML = LEARN().html(S, ENG); }
+  function learnClick(e) { if (!LEARN() || !LEARN().click(e, S)) return; persist(); renderLearn(); if (LEARN().apply(ENG, S) && STATE && TARGETS.length && !TRK) runPlan(); }
   const plainFam = fam => ENG.anyOf(fam) ? ENG.anyOf(fam).map(f => f.replace('Resistance', '').toLowerCase()).join(' / ') + ' resistance' : fam.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^Increased |^Base /, '').toLowerCase();
 
   // ---------- ways to profit: sellable versions of this item ----------
@@ -1664,8 +1669,8 @@ window.craftMount = function (ROOT, API) {
     if (ask > 0) { const r = await logPrice(text, ask, 'listing', true); return r.title ? r : { title: r.err ? first : 'Price noted: ' + r.name, text: r.err || r.msg, kind: '' }; }
     if (!ENG.detectSlug(text) && !/^Rarity:\s*Unique/mi.test(text)) return null;   // currency, maps, gems: nothing to say
     if (follows(text)) return trackItem(text);
-    try { const s = ENG.detectSlug(text); if (s && !ENG.G[s].loaded) await ensureGroup(s); if (s) moveDone(text); } catch (e) { console.error(e); }
     let d = drops().find(x => x.text === text) || drops().find(x => dropKey(x.text) === dropKey(text));
+    try { const s = ENG.detectSlug(text); if (s && !ENG.G[s].loaded) await ensureGroup(s); if (s && d && d.text !== text) learnFrom(d.text, text, null); if (s) moveDone(text); } catch (e) { console.error(e); }
     if (!d) { d = { text }; drops().push(d); S.drops = drops().slice(-60); } d.text = text; d.at = Date.now();
     const wait = { title: 'Working it out: ' + first.trim(), text: 'Checking whether a craft on it pays.', kind: 'wait' }, early = say && !(TRK && STATE) && ENG.detectSlug(text) && !/^(Rarity: Unique|Unidentified|Corrupted|Mirrored|Sanctified)\s*$/mi.test(text); if (early) say(wait);   // at once: the quick look takes a moment too
     QUICK++; let v = null; try { v = await judgeDrop(text); } catch (e) { console.error(e); } finally { QUICK--; }
@@ -2318,6 +2323,7 @@ window.craftMount = function (ROOT, API) {
     const nx = TRK.next || {};
     const extra = STATE ? ENG.missingTargets(STATE, niceT()) : [], before = STATE ? ENG.missingTargets(STATE, TARGETS) : [];   // the goals themselves: the list can change once the item does
     TRK.spent += nx.cost || 0;
+    if (/ied the item$|^pasted the item$/.test(what || '')) learnFrom($('#item-text').value, newText, nx.op && nx.k !== 'free' && !(nx.marks || []).length ? { op: nx.op, omens: nx.omens } : null);   // a real copy, not lines picked by hand
     const bone = (ENG.OPS.get(nx.op) || {}).kind === 'desecration_bone' && ENG.parseItem(newText).mods.some(x => !x.m);   // its mod is still hidden: neither a hit nor a miss yet
     const said = !bone && nx.hit > 0.005 && nx.hit < 0.995 && !IS_EX && before.length ? nx.hit : null;
     TRK.log.push({ op: nx.op || 'Step', omens: nx.omens || [], cost: nx.cost, what });
@@ -2375,7 +2381,7 @@ window.craftMount = function (ROOT, API) {
   /** How the odds and estimates have done so far, from the steps recorded and the prices given in this browser. The odds' words are in record.js. */
   function recordHtml() {
     const E = mine(30 * DAY).filter(b => b.est > 0).map(b => Math.max(b.d / b.est, b.est / b.d)).sort((a, b) => a - b), m = E[Math.floor(E.length / 2)];
-    return `${window.craftRecord ? window.craftRecord(S.hits || [], PoE2Craft.RULES) : ''}<li><b>Track record, prices:</b> ${E.length ? `off by ${m < 1.05 ? 'almost nothing' : m.toFixed(1) + '\u00d7'} in the middle case, over ${E.length} price${E.length === 1 ? '' : 's'} you gave.` : 'none yet. Log what an item sold for.'}</li>`;
+    return `${window.craftRecord ? window.craftRecord(S.hits || [], PoE2Craft.RULES) : ''}<li><b>Track record, prices:</b> ${E.length ? `off by ${m < 1.05 ? 'almost nothing' : m.toFixed(1) + '\u00d7'} in the middle case, over ${E.length} price${E.length === 1 ? '' : 's'} you gave.` : 'none yet. Log what an item sold for.'}</li>${LEARN() ? LEARN().line(S, ENG) : ''}`;
   }
   /** What to do with the item now, in one word. The page's headline and the box over the game both word this one, so they cannot disagree.
       worth: in divines, null when the item has no price. */
@@ -2698,7 +2704,7 @@ window.craftMount = function (ROOT, API) {
     $('#triage').addEventListener('click', askClick);
     $('#triage').addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (!b || (S.use || '') === b.dataset.use) return; S.use = b.dataset.use; AUTO_FILL = true; persist(); refreshAll(false); });
     $('#vers').addEventListener('click', e => { const h = e.target.closest('[data-theme-id]'); if (h) return h.getAttribute('aria-pressed') === 'true' ? null : themePick(h.dataset.themeId); const b = e.target.closest('[data-ver]'); if (b && b.getAttribute('aria-pressed') !== 'true') verPick(b.dataset.ver); });
-    $('#crafts-view').addEventListener('click', craftClick);
+    $('#crafts-view').addEventListener('click', craftClick); $('#learn-view').addEventListener('click', learnClick);
     $('.grid').addEventListener('change', e => { if (e.target.id === 'goal-type') { S.goalType = e.target.value; $('#goal-base').innerHTML = goalOpts(e.target.value); } });
     $('.grid').addEventListener('click', e => { const id = e.target.id;
       if (id === 'goal-go') goalStart($('#goal-type').value, $('#goal-base').value);
@@ -2953,7 +2959,8 @@ window.craftMount = function (ROOT, API) {
     if (window.allWire) allWire($('.ov-all'));
     $('#foot').innerHTML = PoE2Craft.sources(ENG.DATA.meta && ENG.DATA.meta.patch);
     drops().forEach(d => { if (d.g === 0 || d.up) { delete d.g; delete d.why; delete d.up; } });   // judged against a character, before 25 Dec 2026: look again
-    bind(); renderPrices(); renderBook(); renderDrops(); await refreshAll(false);
+    if (LEARN()) LEARN().apply(ENG, S);
+    bind(); renderLearn(); renderPrices(); renderBook(); renderDrops(); await refreshAll(false);
     if (S.targets.length && STATE) { await runPlan(); runIdeas(false); }
   }
 

@@ -84,6 +84,20 @@ An item holds one desecrated mod, so a bad reveal has to go before the next bone
 - Not tested: either in the game. Level 33 is one player's test, and one site says it can change with a patch. That the essence is refused beside a desecrated mod is the wiki's (an old bug report had it go through and ruin the item).
 - Not done: a side or lich omen on a bone that takes a Mark (sources disagree on whether they work). Astrid's Creativity, so an essence or alloy mod on the item rules both out.
 
+## Unsure rules: checked against the player's own items (30 Dec 2026)
+Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.
+- **Where a pair comes from** (`learnFrom` in `src/craft_app.js`): a step followed in Step by step (the orb is known), or any item copied twice (it is not: then only what no other orb can do counts, such as a
+  lock that stays while the resistance changes). Lines picked by hand and examples are not read, nor a plain copy that fits more than one set of mods.
+- **What a finding does:** `rule` goes to `setRules` in `craft_engine.js`, which moves `RULE` (`markFloor`, `mark`, `fluxLock`) or `FLUX_TIER`. One counterexample is enough to change a rule. A rule that would hold by luck half
+  the time needs five in a row (`SURE`, our own choice). Two only show in what the game refuses, and those have two buttons.
+- **Surprises** (`cannot`): after a followed step, 3,000 tries of the same orb on the same item. A result none of them gives, or a mod with no chance at all, is shown with the question whether just that orb was used. It
+  changes nothing by itself: it is there so that a wrong rule nobody listed comes up.
+- Luck never moves the odds: the track record only says when they look off.
+- `S.learn` is kept in the browser with the rest of the crafting page (120 findings, 20 surprises). `local/tools/known/test_learn.js`: 369 honest steps give no surprise and no false finding.
+- A new unsure rule: a line in `RULES` there, read from `S.learn.seen`, and a name in `RULE` if the plans rest on it.
+- Not tested: a real copy from the game after any of these steps.
+- Not done: how strongly Omen of Catalysing Exaltation favours matching mods, and the odds inside a Bloodvial, both of which need many uses. Lich omens on a Mark bone are not planned even when they are seen to work.
+
 ## Only the next step (28 Dec 2026)
 The owner's rule. Every roll changes what comes after, so nothing past the next move is shown, copied or said.
 - **The rule:** `theMove(r, nx)` in `src/craft_app.js` is the one move of a plan: the engine's next move on the item as it is (`nextStepDetail`), in the plan's

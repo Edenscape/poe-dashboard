@@ -30,7 +30,7 @@
   /* Catalysts: which mod groups each one's quality favours (poe2brain's mod tags). Quality per use is 5% on a normal item, 2% on a
      magic one and 1% on a rare one, up to 20%. */
   const CATALYSTS = {"jewellery":{"Flesh Catalyst":["DamageTakenGainedAsLife","IncreasedLife","LifeGainedFromEnemyDeath","LifeLeech","LifeRegeneration","MaximumLifeIncreasePercent","PercentDamageGoesToMana"],"Neural Catalyst":["IncreasedMana","LightRadiusAndManaRegeneration","ManaGainedFromEnemyDeath","ManaLeech","ManaRegeneration","MaximumManaIncreasePercent","PercentDamageGoesToMana"],"Carapace Catalyst":["EnergyShieldPercent","EvasionRatingPercent","IncreasedEnergyShield","IncreasedEvasionRating","IncreasedPhysicalDamageReductionRatingPercent"],"Adaptive Catalyst":["AllAttributes","Dexterity","Intelligence","Strength"],"Reaver Catalyst":["ColdDamage","FireDamage","IncreaseSocketedGemLevel","IncreasedAccuracy","LifeLeech","LightningDamage","ManaLeech","PhysicalDamage"],"Sibilant Catalyst":["IncreaseSocketedGemLevel","IncreasedCastSpeed","SpellDamage"],"Skittering Catalyst":["IncreasedCastSpeed"],"Necrotic Catalyst":["IncreaseSocketedGemLevel"],"Xoph's Catalyst":["AllResistances","FireDamage","FireDamagePercentage","FireResistance"],"Tul's Catalyst":["AllResistances","ColdDamage","ColdDamagePercentage","ColdResistance"],"Esh's Catalyst":["AllResistances","LightningDamage","LightningDamagePercentage","LightningResistance"],"Uul-Netol's Catalyst":["LifeLeech","ManaLeech","PhysicalDamage"],"Chayula's Catalyst":["ChaosResistance","IncreasedChaosDamage"]},"jewel":{"Refined Flesh Catalyst":["CompanionLife","DamageRemovedFromManaBeforeLife","DamageTakenGainedAsLife","FlaskLifeRecovery","IncreasedTotemLife","LifeCost","LifeLeech","LifeRegenerationRate","MaximumLifeOnKillPercent","MinionLife","OfferingLife","ShadeLife"],"Refined Neural Catalyst":["DamageRemovedFromManaBeforeLife","FlaskManaRecovery","ManaGainedOnKillPercentage","ManaLeechAmount","ManaRegeneration"],"Refined Carapace Catalyst":["EnergyShieldDelay","EnergyShieldPercent","EvasionRatingPercent","FocusEnergyShield","IncreasedPhysicalDamageReductionRatingPercent","ShieldArmourIncrease"],"Refined Reaver Catalyst":["AttackDamage","BleedDuration","BleedingDamage","CrossbowDamage","CrossbowReloadSpeed","ExertedAttackDamage","IncreasedAccuracyPercent","IncreasedAttackSpeed","MaceStun","MeleeDamage","MeleeDamageIfProjectileHitRecently","MinionAttackSpeedAndCastSpeed","ProjectileDamageIfMeleeHitRecently","RageOnHit","SpearDamage","SpecificWeaponAccuracy","SpecificWeaponDamage"],"Refined Sibilant Catalyst":["BaseCurseDuration","CurseAreaOfEffect","CurseDelay","CurseEffectiveness","DamageWithTriggeredSpells","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","WeaponCasterDamagePrefix"],"Refined Skittering Catalyst":["CrossbowReloadSpeed","CurseCastSpeed","IncreasedAttackSpeed","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","MovementVelocity","ProjectileSpeed","SummonTotemCastSpeed","WarcrySpeed"],"Refined Necrotic Catalyst":["CompanionDamage","CompanionLife","MinionAreaOfEffect","MinionAttackSpeedAndCastSpeed","MinionChaosResistance","MinionCriticalStrikeMultiplier","MinionDamage","MinionElementalResistances","MinionLife","MinionPhysicalDamageReduction","OfferingDuration","OfferingLife"],"Refined Xoph's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","FireDamagePercentage","FireResistancePenetration","IgniteChanceIncrease","IgniteEffect","MaximumFireResist","MinionElementalResistances","SurpassingChanceFissure"],"Refined Tul's Catalyst":["ColdDamagePercentage","ColdResistancePenetration","ElementalAilmentDuration","ElementalDamagePercent","FreezeDamageIncrease","FreezeThreshold","IncreasedChillDuration","MaximumColdResist","MinionElementalResistances","QuarterstaffFreezeBuildup"],"Refined Esh's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","LightningDamagePercentage","LightningResistancePenetration","MaximumLightningResistance","MinionElementalResistances","ShockChanceIncrease","ShockDuration","ShockEffect"],"Refined Uul-Netol's Catalyst":["AdditionalMaximumImpale","BleedDuration","BleedingDamage","ImpaleEffect","ImpaleSurpassingChanceExtraction","MinionPhysicalDamageReduction","PhysicalDamagePercent","SanddiskArea","SanddiskTravelDistance","SurpassingChanceFissure"],"Refined Chayula's Catalyst":["IncreasedChaosDamage","MinionChaosResistance","PoisonDuration","WitheredEffect"]}};
-  const RULES = 'd0246bca';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
+  const RULES = 'acd4093d';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
   const CAT_OMEN = 'Omen of Catalysing Exaltation', DBL_OMEN = 'Omen of Greater Exaltation';
   const BASE_TIERS = {"Body_Armours_dex":["Corsair Coat|Slipstrike Vest","Wyrmscale Coat|Adorned Coat|Belted Coat|Swiftstalker Coat"],"Body_Armours_dex_int":["Austere Garb|Assassin Garb|Primal Markings","Falconer's Jacket|Rambler Jacket|Umbral Garb|Sleek Jacket"],"Body_Armours_int":["Feathered Raiment|Vile Robe","Sacramental Robe|Enlightened Robe|Flowing Raiment"],"Body_Armours_str":["Warlord Cuirass|Abyssal Cuirass","Utzaal Cuirass|Ornate Plate|Conqueror Plate|Soldier Cuirass"],"Body_Armours_str_dex":["Thane Mail|Death Mail|Dastard Armour|Maji Platemail","Overclad Armour|Shrouded Mail|Tournament Mail"],"Body_Armours_str_dex_int":["Sacrificial Regalia|Grand Regalia|Grasping Mail|Runefather's Grasping Mail",""],"Body_Armours_str_int":["Seastorm Mantle|Zenith Vestments|Ornate Ringmail","Death Mantle|Ancient Mail|Conjurer Mantle|Corvus Mantle|Wolfskin Mantle"],"Boots_dex":["Drakeskin Boots","Dragonscale Boots"],"Boots_dex_int":["Daggerfoot Shoes","Quickslip Shoes"],"Boots_int":["Sekhema Sandals","Sandsworn Sandals"],"Boots_str":["Tasalian Greaves","Vaal Greaves"],"Boots_str_dex":["Blacksteel Sabatons","Fortress Sabatons"],"Boots_str_int":["Cryptic Leggings","Warlock Leggings|Apostle Leggings|Ancient Leggings|Faithful Leggings"],"Bows":["Fanatic Bow|Obliterator Bow|Gemini Bow|Warmonger Bow|Guardian Bow","Chieftain Bow|Warbow|Cavalry Bow"],"Bucklers":["Desert Buckler","Ancient Buckler"],"Claws":["Talon Claw","Piercing Claw"],"Crossbows":["Siege Crossbow|Extravagant Crossbow|Gemini Crossbow|Elegant Crossbow|Infernal Crossbow","Desolate Crossbow|Intricate Crossbow"],"Daggers":["Crescent Dagger|Ritual Dagger|Storm Dagger|Ornate Knife","Spectral Kris|Plate Piercer|Midnight Dirk|Honed Dagger"],"Flails":["Abyssal Flail","Great Flail|Tearing Flail"],"Foci":["Tasalian Focus","Sacred Focus"],"Gloves_dex":["Polished Bracers","Barbed Bracers"],"Gloves_dex_int":["Secured Wraps","Vaal Wraps|War Wraps"],"Gloves_int":["Sirenscale Gloves","Vaal Gloves"],"Gloves_str":["Massive Mitts","Vaal Mitts"],"Gloves_str_dex":["Blacksteel Gauntlets","Cultist Gauntlets"],"Gloves_str_int":["Adherent Cuffs","Gleaming Cuffs|Tethering Bands"],"Helmets_dex":["Freebooter Cap","Trapper Hood"],"Helmets_dex_int":["Grinning Mask","Soaring Mask"],"Helmets_int":["Ancestral Tiara","Kamasan Tiara"],"Helmets_str":["Imperial Greathelm","Paragon Greathelm"],"Helmets_str_dex":["Gladiatorial Helm","Champion Helm"],"Helmets_str_int":["Cryptic Crown","Divine Crown"],"One_Hand_Axes":["Dread Hatchet","Profane Cleaver|Battle Axe"],"One_Hand_Maces":["Fortified Hammer|Akoyan Club|Strife Pick|Molten Hammer|Marauding Mace","Crown Mace"],"One_Hand_Swords":["Molten Shortsword|Imperial Sword|Messer","Temporal Blade|Vampiric Sword|Machete|Kalguuran Shortsword"],"Quarterstaves":["Aegis Quarterstaff|Dreaming Quarterstaff|Bolting Quarterstaff|Razor Quarterstaff|Striking Quarterstaff","Pious Quarterstaff|Skullcrusher Quarterstaff|Lunar Quarterstaff"],"Shields_str":["Tawhoan Tower Shield","Vaal Tower Shield"],"Shields_str_dex":["Golden Targe","Soaring Targe"],"Shields_str_int":["Blacksteel Crest Shield","Vaal Crest Shield"],"Spears":["Grand Spear|Flying Spear|Akoyan Spear|Stalking Spear|Spiked Spear|Temple Spear|Striking Spear","Guardian Spear|Pronged Spear"],"Talismans":["Maji Talisman|Jade Talisman|Fungal Talisman|Thunder Talisman|Fang Talisman","Alpha Talisman|Ashbark Talisman"],"Traps":["Mechanised Trap|Voltaic Trap|Masterwork Trap|Heavy Trap|Arsonist's Trap","Hook Trap|Lethal Trap|Amphora Trap"],"Two_Hand_Axes":["Vile Greataxe|Ember Greataxe","Monument Greataxe|Ceremonial Halberd"],"Two_Hand_Maces":["Ruination Maul|Tawhoan Greatclub|Fanatic Greathammer|Massive Greathammer|Ironwood Greathammer","Sacred Maul"],"Two_Hand_Swords":["Balanced Longsword|Tyrant Blade|Khanda|Greatsword","Ancestral Sword|Holy Longsword|Ornate Longsword|Lithe Blade"]};   // local/tools/bases.py
   let IMPL_OF = null;
@@ -154,6 +154,13 @@
     // Void Flux: one random fire, cold or lightning resistance becomes chaos resistance (patch 1.0: one mod, and never a second of the same kind). The tiers it
     // turns into are the wiki's, by the tier it was; an elemental and chaos resistance (a bone gives it) always becomes the top one. docs/crafting.md.
     const FLUX = 'Void Flux', FLUX_TIER = [0, 1, 2, 2, 3, 3, 4, 5, 6];
+    /** What the plans take for true where the sources are thin. src/learn.js moves one when the player's own items show it is wrong. markFloor: the lowest level a bone
+        offers on a Mark; mark: plan with the Mark at all; fluxLock: is a fractured resistance changed ('take'), left alone ('skip'), or not known ('': no Void Flux then). */
+    const RULE = { markFloor: 33, mark: true, fluxLock: '' }, RULE0 = Object.assign({ flux: FLUX_TIER.slice() }, RULE);
+    function setRules(o) {
+      Object.assign(RULE, { markFloor: RULE0.markFloor, mark: RULE0.mark, fluxLock: RULE0.fluxLock }, o); delete RULE.flux; RULE0.flux.forEach((t, i) => { FLUX_TIER[i] = (o && o.flux && o.flux[i]) || t; });
+      for (const s in G) delete G[s].flux; REVEALS.clear();
+    }
     if (!OPS.has(FLUX)) OPS.set(FLUX, { id: 'void_flux', name: FLUX, kind: 'flux', from: ['magic', 'rare'], maxIlvl: null, floor: 1, forced: {} });
     /** What it makes of each mod of an item type: Map(mod id => chaos mod). */
     function fluxMap(slug) {
@@ -164,10 +171,10 @@
       }
       return g.loaded ? (g.flux = M) : M;
     }
-    /** The mods on an item it could change, by index. None while a fractured one could be: whether that counts is not known. */
+    /** The mods on an item it could change, by index. None while a fractured one could be, until it is known whether that counts (RULE.fluxLock). */
     function fluxable(state) {
-      const M = fluxMap(state.slug), L = state.mods; if (!M.size || L.some(x => x.fr && M.has(x.m.id))) return [];
-      const out = []; for (let i = 0; i < L.length; i++) { const to = M.get(L[i].m.id); if (to && !L.some((y, j) => j !== i && y.m.fam === to.fam)) out.push(i); } return out;
+      const M = fluxMap(state.slug), L = state.mods; if (!M.size || (!RULE.fluxLock && L.some(x => x.fr && M.has(x.m.id)))) return [];
+      const out = []; for (let i = 0; i < L.length; i++) { const to = (RULE.fluxLock === 'take' || !L[i].fr) && M.get(L[i].m.id); if (to && !L.some((y, j) => j !== i && y.m.fam === to.fam)) out.push(i); } return out;
     }
     /** The target a Void Flux can meet, and the mods that become it: { t, ids, targets } or null. */
     function fluxGoal(slug, targets) {
@@ -181,7 +188,7 @@
     const fluxOpen = (state, fx) => { const M = fluxMap(state.slug); return !targetSatisfied(state, fx.t) && !state.mods.some(x => x.m.fam === fx.fam || M.has(x.m.id)); };
     // Essence of the Abyss leaves the Mark of the Abyssal Lord, on a side picked at random of those with room (the wiki, equal odds). The next bone always takes the
     // Mark, and its hidden mod comes on the Mark's side at level 33 or more (players' tests: no figure is published). Never beside a desecrated mod: that item is stuck.
-    const ABYSS = 'Essence of the Abyss', MARK_FLOOR = 33, isMark = x => x.m.fams[0] === 'EssenceAbyss', markIdx = state => state.mods.findIndex(isMark);
+    const ABYSS = 'Essence of the Abyss', isMark = x => x.m.fams[0] === 'EssenceAbyss', markIdx = state => state.mods.findIndex(isMark);
     /** The cheapest alloy or Perfect Essence for each side its own mod can go on, to overwrite a mod with: what it adds is only filler, so never of a wanted kind. */
     function overwriters(state, targets) {
       const slug = state.slug, bad = new Set(); for (const t of targets) for (const id of t.ids) for (const m of G[slug].byId.get(id) || []) for (const f of m.fams) bad.add(f);
@@ -707,6 +714,7 @@
         case 'perfect_essence_or_alloy': {
           if (hasCrafted(state)) return { state, ok: false, why: 'already has an essence or alloy modifier' };
           if (op.name === ABYSS) {   // what goes is picked first, then the Mark's side
+            if (!RULE.mark) return { state, ok: false, why: 'the Mark does not work as planned' };
             if (n.mods.some(x => x.de)) return { state, ok: false, why: 'the Mark cannot go beside a desecrated modifier' };
             const rem = removableIdx(n, { side: fl.side }); if (!rem.length) return { state, ok: false, why: 'nothing removable' }; n.mods.splice(rem[Math.floor(rng() * rem.length)], 1);
             const L = forcedOptions(n.slug, op).filter(m => canApplyForced(n, m, 'rare')); if (!L.length) return { state, ok: false, why: 'not for this base' };
@@ -722,7 +730,7 @@
         }
         case 'flux': {
           const L = fluxable(n); if (!L.length) return { state, ok: false, why: 'no resistance it can change' };
-          const i = L[Math.floor(rng() * L.length)], x = n.mods[i]; n.mods[i] = mk(fluxMap(n.slug).get(x.m.id), { de: x.de, cr: x.cr }); return { state: n, ok: true };
+          const i = L[Math.floor(rng() * L.length)], x = n.mods[i]; n.mods[i] = mk(fluxMap(n.slug).get(x.m.id), { de: x.de, cr: x.cr, fr: x.fr }); return { state: n, ok: true };
         }
         case 'fracture': {
           const idx = []; for (let i = 0; i < n.mods.length; i++) if (!n.mods[i].de) idx.push(i);
@@ -762,7 +770,7 @@
           const mi = markIdx(n);
           if (mi >= 0) {
             if (n.mods[mi].fr || fl.side || fl.boss) return { state, ok: false, why: 'not planned with the Mark' };   // whether a side or lich omen works on it is not known
-            const side = n.mods.splice(mi, 1)[0].m.side, sel = desecChoose(poolOf(n, { source: 'desecrated_combined', side, floor: Math.max(floor, MARK_FLOOR) }), rng, want, fl.echoes, cs => bestBlocker(n, cs, want));
+            const side = n.mods.splice(mi, 1)[0].m.side, sel = desecChoose(poolOf(n, { source: 'desecrated_combined', side, floor: Math.max(floor, RULE.markFloor) }), rng, want, fl.echoes, cs => bestBlocker(n, cs, want));
             if (sel) n.mods.push(mk(sel, { de: true })); return { state: n, ok: true };
           }
           // no room for it: a random mod (of the omen's side) comes off first
@@ -864,7 +872,7 @@
           return 1 - (fl.echoes ? miss * miss : miss);
         });
         if (kind === 'reveal') { const i = n.mods.findIndex(isUnrevealed); if (i < 0) return null; const side = n.mods[i].m.side, cfg = n.reveal || {}; return offered(poolOf(without(i), { source: cfg.boss ? 'desecrated' : 'desecrated_combined', side, floor: cfg.floor || 1, boss: cfg.boss || null })); }
-        if (n.mods.some(x => x.de)) return null; const mi = markIdx(n); if (mi >= 0) return offered(poolOf(without(mi), { source: 'desecrated_combined', side: n.mods[mi].m.side, floor: Math.max(floor, MARK_FLOOR) })); const o = { source: fl.boss ? 'desecrated' : 'desecrated_combined', side: fl.side, floor, boss: fl.boss };
+        if (n.mods.some(x => x.de)) return null; const mi = markIdx(n); if (mi >= 0) return offered(poolOf(without(mi), { source: 'desecrated_combined', side: n.mods[mi].m.side, floor: Math.max(floor, RULE.markFloor) })); const o = { source: fl.boss ? 'desecrated' : 'desecrated_combined', side: fl.side, floor, boss: fl.boss };
         return boneFull(n, fl.side) ? mean(removableIdx(n, { side: fl.side }).map(i => offered(poolOf(without(i), o)))) : offered(poolOf(n, o));
       }
       if (kind === 'alchemy') {   // four mods, each closing doors for the next: counted, with a fixed seed
@@ -1286,7 +1294,7 @@
       st.lvl4 = !!(st.quality && st.quality.pct >= FOUR && mods.some(x => { const l = lvl3(x.m); return l && l.cat === st.quality.name; }));
       if (mods.some(isUnrevealed)) {
         const bn = (cfg.bone && OPS.has(cfg.bone) && OPS.get(cfg.bone).slugs && OPS.get(cfg.bone).slugs.includes(info.slug)) ? cfg.bone : defaultBone(info.slug);
-        const bone = OPS.get(bn); st.reveal = { floor: Math.max((bone && bone.floor) || 1, cfg.mark ? MARK_FLOOR : 1), boss: (cfg.boss && bossOmenOk(cfg.boss, info.slug)) ? cfg.boss : null, bone: bn };
+        const bone = OPS.get(bn); st.reveal = { floor: Math.max((bone && bone.floor) || 1, cfg.mark ? RULE.markFloor : 1), boss: (cfg.boss && bossOmenOk(cfg.boss, info.slug)) ? cfg.boss : null, bone: bn };
       }
       return st;
     }
@@ -1649,7 +1657,7 @@
       const fx = fluxGoal(slug, targets), fi = fx ? targets.indexOf(fx.t) : -1, FM = fluxMap(slug), ele = targets.map((t, i) => i !== fi && [...t.ids].some(x => FM.has(x))), eleOn = s => ele.some((e, i) => e && s.t[i]);
       const spoil = n => { if (fi < 0 || n.t[fi] !== 3) return; n.t[fi] = 0; n.s++; n.e = 1; for (const f of ['fr', 'de', 'cr']) if (n[f] === fi + 1) n[f] = JS; };
       const JP = K + 1, JS = K + 2, W3 = []; for (let i = 0; i < K; i++) W3.push(4 ** i); const C = K + 3;
-      const fillers = ex.essence || !bone2 ? [] : overwriters(s0, targets), abyss = bone2 && !ex.essence && !ex.desec && P(ABYSS) != null && forcedOptions(slug, OPS.get(ABYSS)).length === 2;
+      const fillers = ex.essence || !bone2 ? [] : overwriters(s0, targets), abyss = RULE.mark && bone2 && !ex.essence && !ex.desec && P(ABYSS) != null && forcedOptions(slug, OPS.get(ABYSS)).length === 2;
       const keyOf = s => { let k = s.mk; for (let i = 0; i < K; i++) k += 2 * s.t[i] * W3[i]; return (((((k * 2 + s.e) * 7 + s.p) * 7 + s.s) * C + s.fr) * C + s.de) * C + s.cr; };
       const copy = s => ({ t: s.t.slice(), p: s.p, s: s.s, e: s.e, fr: s.fr, de: s.de, cr: s.cr, mk: s.mk });
       const used = (s, pre) => { let n = pre ? s.p : s.s; for (let i = 0; i < K; i++) if (s.t[i] && isP[i] === pre) n++; return n; };
@@ -1748,7 +1756,7 @@
         }
         // the Mark: the next bone always takes it
         if (s.mk && !s.de && s.fr !== s.cr) for (const b of bones) for (const echo of omOk && P(OM.echoes) < 10 * P(b.name) ? [false, true] : [false]) {
-          const pre = s.cr === JP, n = copy(s); n[pre ? 'p' : 's']--; n.cr = n.mk = 0; n.e = Math.min(n.e, n.s); add(b.name, echo ? [OM.echoes] : [], draw(n, 'desecrated_combined', Math.max(b.floor || 1, MARK_FLOOR), null, pre ? PREFIX : SUFFIX, echo ? 6 : 3, 'de'), 'desec');
+          const pre = s.cr === JP, n = copy(s); n[pre ? 'p' : 's']--; n.cr = n.mk = 0; n.e = Math.min(n.e, n.s); add(b.name, echo ? [OM.echoes] : [], draw(n, 'desecrated_combined', Math.max(b.floor || 1, RULE.markFloor), null, pre ? PREFIX : SUFFIX, echo ? 6 : 3, 'de'), 'desec');
         }
         if (abyss && !s.cr && !s.de && bones.length && junk.length) for (const sd of sides) {
           const R = sd ? offs(s, sd) : all; if (!R.some(x => !x[3]) || (sd && (!omOk || R.length === all.length))) continue;
@@ -2718,7 +2726,7 @@
         const op = OPS.get(action.op); if (!op || op.kind === 'flux') return null; const floor = op.floor || 1;
         if (op.kind === 'desecration_bone') {
           if (n.mods.some(x => x.de)) return null; const mi = markIdx(n), ms = mi >= 0 && n.mods.splice(mi, 1)[0].m.side;
-          if (ms) p = eligiblePool(n, { source: 'desecrated_combined', side: ms, floor: Math.max(floor, MARK_FLOOR) }); else {
+          if (ms) p = eligiblePool(n, { source: 'desecrated_combined', side: ms, floor: Math.max(floor, RULE.markFloor) }); else {
           if (boneFull(n, fl.side)) for (const sd of [PREFIX, SUFFIX]) { const i = removableIdx(n, { side: sd })[0]; if (i != null && (!fl.side || fl.side === sd)) n.mods.splice(i, 1); }
           p = eligiblePool(n, { source: fl.boss ? 'desecrated' : 'desecrated_combined', side: fl.side, floor, boss: fl.boss }); }
         } else {
@@ -2883,7 +2891,7 @@
     }
 
     return {
-      SMART, ABYSS, markIdx, overwriters, overwrite, FLUX, fluxMap, fluxable, fluxGoal, fluxSure, fluxOpen, smartUse, setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
+      SMART, RULE, setRules, FLUX_TIER, ABYSS, markIdx, overwriters, overwrite, FLUX, fluxMap, fluxable, fluxGoal, fluxSure, fluxOpen, smartUse, setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet, niceStep, niceOdds,
       UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, partSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, modDiff, stepFits, landOdds, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
