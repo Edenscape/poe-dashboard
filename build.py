@@ -56,6 +56,8 @@ for _name, _order in BUNDLES:
   _n = len(_json.dumps({'text': open(dst, encoding='utf-8').read()}, ensure_ascii=False).encode())   # what the live dashboard stores: the file as JSON text
   print('dashboard/%s %d bytes stored, %d free%s' % (_name, _n, LIMIT - _n, '' if _n < WARN else ': RUNNING OUT OF ROOM, move a part that nothing in main.js calls into more.js'))
   if _n > LIMIT: raise SystemExit('dashboard/%s is over the 256 KB a stored file may have' % _name)
+  # a comment put before the end of a line of code broke guide.js on the live page (30 Dec 2026): nothing had read the file before it went out
+  if shutil.which('node') and subprocess.run(['node', '--check', dst]).returncode: raise SystemExit('dashboard/%s does not read as a script: see the lines above' % _name)
 
 # The crafting page is written in src/craft_app.js. dashboard/craft_app.js leaves out comments and spacing. No renaming, so an error in the
 # app still names the function it came from.

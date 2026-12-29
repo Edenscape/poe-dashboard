@@ -66,7 +66,7 @@ const BOOT_MIN = 2100;   // from the first line of the logo, in ms. The owner as
   if (el) {
     const go = el.querySelector('.lg').getAnimations().find((a) => a.animationName !== undefined), d = -parseFloat(el.style.getPropertyValue('--d')) || 0;
     const left = () => (mvStill() || !go ? 0 : Math.max(0, BOOT_MIN - d - (Number(go.currentTime) || 0)));   // the CSS clock: it began when the screen was first there, not when this ran
-    const leave = () => { if (gone) return; gone = 1; document.querySelectorAll('#boot').forEach((x) => { x.classList.add('gone'); setTimeout(() => { x.hidden = true; }, 400); });   // hidden and not removed: on the live dashboard a script may not take a part of the page out };
+    const leave = () => { if (gone) return; gone = 1; document.querySelectorAll('#boot').forEach((x) => { x.classList.add('gone'); setTimeout(() => { x.hidden = true; }, 400); }); };   // hidden and not removed: on the live dashboard a script may not take a part of the page out
     const check = () => {
       if (gone || !['uploads', 'maindoc', 'settings', 'budget'].every((id) => dash.data(id).status !== 'loading')) return;
       // two frames for the cards to draw, then up to 0.7 s for the pictures on screen, so nothing pops in afterwards
