@@ -153,7 +153,10 @@ def index():
             grp = next((g for g in re.findall(r'<Skill [^>]*>.*?</Skill>', x, re.S) if 'nameSpec="%s"' % esc(b['main_skill']) in g), ''); out.append(dict(asc=b['ascendancy_name'], cls=b['class_name'], skill=b['main_skill'], nodes={n for n in ids if n in T.n}, sup=[html.unescape(n) for n in re.findall(r'nameSpec="([^"]+)"', grp)], league=s['league']))
     return out
 def names(w, top):
-    """keystones and Ascendancy passives come by name, from this league"""
+    """keystones and Ascendancy passives come by name, from this league. Its keystones are read off hundreds of players, so they stand in for those of a few old trees, which other builds of the ascendancy are among"""
+    if top.get('keystones'):
+        for i, v in T.n.items():
+            if v.get('isKeystone'): w.pop(i, None)
     for k, own_ in (('keystones', None), ('ascendancy', A.asc)):
         for i, v in T.n.items():
             if (v.get('isKeystone') if own_ is None else v.get('ascendancyName') == own_ and v.get('isNotable')) and v['name'] in (top.get(k) or {}): w[i] = max(w.get(i, 0), top[k][v['name']] / 100)
@@ -189,6 +192,7 @@ def grow(have, points, l, skill, sup, buffs, spirit):
         near = [n for n in T.n if big(n) and main_tree(n) and n not in have and not T.n[n].get('isJewelSocket')]
         for n in near:
             a = WANT.get(n, 0)
+            if a < 0.2 and T.n[n].get('isKeystone') or a < 0.5 and re.search(r'\bdeals? no\b', stat(n), re.I): continue   # a keystone turns a build round, and one that stops a kind of damage can stop the skill's own: only with most top players behind it
             P = T.path(have, n)
             if P and len(P) <= min(points, 9 if a >= 0.2 else 5): C.append((n, P, a))
         C.sort(key=lambda c: -(0.3 + c[2] + sum(WANT.get(i, 0) for i in c[1]) / len(c[1])) / len(c[1])); C = [c for c in C if c[2] >= 0.2][:9] + [c for c in C if c[2] < 0.2][:5 if WANT else 20]   # theirs, and what is close by
@@ -196,15 +200,17 @@ def grow(have, points, l, skill, sup, buffs, spirit):
         R = measure([mk(have)] + [mk(have | set(P)) for _, P, _ in C]); d0, e0 = R[0]; best = None
         for (n, P, a), (d, e) in zip(C, R[1:]):
             g, h = pct(d, d0), pct(e, e0); idle = g + h < 0.5   # it shows nothing at this level: often a payoff for gear or a charge that comes later. It waits, and a keystone more so
+            if idle and a < 0.2: continue   # nobody takes it and nothing shows: there is no reason for it. The small ones next to the path are better (30 Dec 2026: Bulwark, Ancestral Bond and a notable that stops damage over time were in plans)
             v = (0.3 if idle and T.n[n].get('isKeystone') else 0.5 if idle else 1) * (max(0, g) + WE * max(0, h) + 0.5) / len(P) * (0.4 + a if WANT else 1) - (3 if min(g, h) < -3 else 0)
-            if best is None or v > best[0]: best = (v, n, P, a, g, h)
+            if v > 0 and (best is None or v > best[0]): best = (v, n, P, a, g, h)   # one that costs more than it gives is no way to spend the last points
+        if best is None: break
         _, n, P, a, g, h = best; have |= set(P); points -= len(P); steps.append(dict(name=T.n[n]['name'], idle=bool(g + h < 0.5), id=n, ids=P, pts=len(P), dps=round(g, 1), ehp=round(h, 1), top=round(100 * a), text=stat(n)))
     return have, steps, points
 def small(have, points, l, skill, sup, buffs, spirit):
     """the last points no cluster fits in: a step towards the next one, one at a time"""
     out = []
     while points > 0:
-        C = [n for h in have if main_tree(h) for n in T.adj[h] if n not in have and main_tree(n) and 'classesStart' not in T.n[n] and T.open(n, have) and not T.n[n].get('isJewelSocket')]; C = sorted(set(C), key=lambda n: -WANT.get(n, 0))[:8]
+        C = [n for h in have if main_tree(h) for n in T.adj[h] if n not in have and main_tree(n) and 'classesStart' not in T.n[n] and T.open(n, have) and not big(n) and not T.n[n].get('isJewelSocket')]; C = sorted(set(C), key=lambda n: -WANT.get(n, 0))[:8]
         if not C: break
         R = measure([build(l, have, skill, sup, buffs, spirit=spirit)] + [build(l, have | {n}, skill, sup, buffs, spirit=spirit) for n in C]); k = max(range(len(C)), key=lambda i: (pct(R[i + 1][0], R[0][0]) + WE * pct(R[i + 1][1], R[0][1])) + 3 * WANT.get(C[i], 0)); have |= {C[k]}; points -= 1; out.append(C[k])
     return have, out
@@ -240,8 +246,8 @@ def stand_in(l, have, spirit):
     R = measure([build(l, have, g['name'], spirit=spirit) for _, g in L]); top = max(r[0] for r in R) or 1; S = sorted(((0.6 * r[0] / top + 0.4 * k + (0.15 if g['tags'] & {'area', 'chaining'} else 0) + (0.4 if g['name'] in GUIDES else 0), g, r[0]) for (k, g), r in zip(L, R) if r[0] > 0), key=lambda x: -x[0])
     return (S[0][1]['name'], [x[1]['name'] for x in S[1:3]]) if S else (None, [])
 def reserved(l, have, skill, sup, spirit):
-    """Spirit skills that fit: what they give, and how many top players of the ascendancy run them"""
-    use = dict(TOP.get('skills') or {}, **(TOP.get('spirit') or {})); L = [g for g in G.values() if g['spirit'] and g['persistent'] and 0 < g['tier'] <= upto(GEM, l) and g['spirit'] <= spirit and (not g['weapons'] or WTYPE in g['weapons']) and g['type'] != 'Minion' and (g['req'][ATTR] >= 50 or use.get(g['name'], 0) >= 20)]
+    """Spirit skills that fit, but not one that only casts another skill put in it (Cast on Elemental Ailment): what they give, and how many top players of the ascendancy run them"""
+    use = dict(TOP.get('skills') or {}, **(TOP.get('spirit') or {})); L = [g for g in G.values() if g['spirit'] and g['persistent'] and 0 < g['tier'] <= upto(GEM, l) and g['spirit'] <= spirit and (not g['weapons'] or WTYPE in g['weapons']) and g['type'] != 'Minion' and 'meta' not in g['tags'] and (g['req'][ATTR] >= 50 or use.get(g['name'], 0) >= 20)]
     R = measure([build(l, have, skill, sup, spirit=spirit)] + [build(l, have, skill, sup, [g['name']], spirit=spirit) for g in L]); d0, e0 = R[0]; S = sorted(((max(-5, pct(d, d0)) + WE * max(-5, pct(e, e0)) + 0.3 * use.get(g['name'], 0), g, pct(d, d0), pct(e, e0)) for g, (d, e) in zip(L, R[1:])), key=lambda x: -x[0]); out, left = [], spirit
     for v, g, d, e in S:
         if v >= 3 and g['spirit'] <= left: out.append(dict(name=g['name'], text=g['text'], spirit=g['spirit'], dps=round(d, 1), ehp=round(e, 1), top=use.get(g['name'], 0))); left -= g['spirit']

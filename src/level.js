@@ -53,7 +53,7 @@
   }
   const effect = (id) => { const n = rows() && BY.get(Number(id)); return n ? String(n.effect || '') : ''; };
   const gains = (s) => { const w = make('span', 'lv-g'), L = []; if (s.dps >= 0.5) L.push('+' + num(s.dps) + '% damage'); if (s.ehp >= 0.5) L.push('+' + num(s.ehp) + '% EHP'); if (s.dps <= -0.5) L.push('\u2212' + num(-s.dps) + '% damage'); if (s.ehp <= -0.5) L.push('\u2212' + num(-s.ehp) + '% EHP'); w.textContent = L.join(', '); return w; };
-  const people = (s) => (s.top >= 5 ? s.top + '% of top players take it' : 'Not a usual pick of top players: it is close by and measures well');
+  const read = (p) => !!(p.goal && p.goal.who), people = (p, s) => (s.top >= 5 ? s.top + '% of top players take it' : !read(p) ? 'It is close by and measures well' : 'Not a usual pick of top players: it is close by and measures well');
   // ----- the plan
   function row(name, kind, sym, title, sub, right) { const r = make('div', 'lv-r'), m = make('div', 'lv-rm'); r.append(pic(name, null, sym, kind)); m.append(make('b', null, title || name)); if (sub) m.append(make('span', 'pg-note', sub)); r.append(m); if (right) r.append(right); return r; }
   function view(box, p) {
@@ -63,13 +63,13 @@
     acts.setAttribute('role', 'group'); acts.setAttribute('aria-label', 'Act'); p.acts.forEach((x) => { const b = make('button', 'lv-act' + (x.act === a.act ? ' on' : '') + (x.act < p.act ? ' past' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(x.act === a.act)); b.append(make('b', null, 'Act ' + x.act), make('span', null, x.act === p.act ? 'You are here' : 'Level ' + x.lvl)); b.addEventListener('click', () => { seen = x.act; draw(); }); acts.append(b); }); box.append(acts);
     const g = make('div', 'lv-g2'), l = make('div', 'lv-c'), r = make('div', 'lv-c'), way1 = make('section', 'lv-way'); g.append(l, r); box.append(g);
     // passives: the next cluster in full, the others as rows to tick
-    l.append(way1); way1.append(make('h2', 'pg-h2', 'Passives'), make('p', 'pg-sub', 'Take them in this order. ' + (prev ? a.points - prev.points : a.points) + ' points, for level ' + a.lvl + ' at ' + a.boss + ', the boss of the act. Lower than that? Stop where your points end.'));
+    l.append(way1); way1.append(make('h2', 'pg-h2', 'Passives'), make('p', 'pg-sub', 'Take them in this order. ' + (prev ? a.points - prev.points : a.points) + ' points, for level ' + a.lvl + ' at ' + a.boss + ', the boss of the act. Lower than that? Stop where your points end.')); if (!read(p)) way1.append(make('p', 'pg-note lv-guess', 'No top player\u2019s tree was read for this Ascendancy yet, so these rest on Path of Building alone. Check them against a guide.'));
     const ol = make('ol', 'lv-list'); a.tree.forEach((s, i) => {
       const li = make('li', 'lv-s' + (done[s.id] ? ' done' : '') + (s === next ? ' next' : '')), t = make('button', 'lv-tick'), m = make('div', 'lv-m'), top = make('div', 'lv-mt'), way = s.ids.length - 1, n = make('span', 'lv-p', s.ids.length + (s.ids.length === 1 ? ' point' : ' points'));
       t.type = 'button'; t.setAttribute('aria-pressed', String(!!done[s.id])); t.setAttribute('aria-label', (done[s.id] ? 'Not taken: ' : 'Taken: ') + s.name); t.append(make('span', null, done[s.id] ? '\u2713' : String(i + 1)));
       t.addEventListener('click', () => { p.done = p.done || {}; if (done[s.id]) delete p.done[s.id]; else p.done[s.id] = 1; draw(); save(); });
       top.append(pic(s.name, null, 'tree', 'node'), make('b', null, s.name), n); m.append(top);
-      if (!done[s.id]) { m.append(make('p', 'lv-e', effect(s.id).replace(/ \/ /g, '. '))); const w = make('p', 'pg-note'); if (s.idle) w.append('Shows nothing at this level yet, so it may pay later. ' + people(s) + '.'); else w.append(gains(s), '. ' + people(s) + '.'); m.append(w); if (s === next && way) m.append(make('p', 'pg-note', 'On the way: ' + names(s) + '.' + (p.attr && /Attribute/.test(names(s)) ? ' Pick ' + p.attr + ' on the attribute ones.' : ''))); }
+      if (!done[s.id]) { m.append(make('p', 'lv-e', effect(s.id).replace(/ \/ /g, '. '))); const w = make('p', 'pg-note'); if (s.idle) w.append('Shows nothing at this level yet, so it may pay later. ' + people(p, s) + '.'); else w.append(gains(s), '. ' + people(p, s) + '.'); m.append(w); if (s === next && way) m.append(make('p', 'pg-note', 'On the way: ' + names(s) + '.' + (p.attr && /Attribute/.test(names(s)) ? ' Pick ' + p.attr + ' on the attribute ones.' : ''))); }
       li.append(t, m); ol.append(li);
     });
     if ((a.small || []).length) { const li = make('li', 'lv-s small'); li.append(make('span', 'lv-tick'), make('p', 'pg-note', 'The last ' + (a.small.length === 1 ? 'point goes' : a.small.length + ' points go') + ' into small passives next to those: ' + count(a.small) + '.')); ol.append(li); }

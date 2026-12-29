@@ -15,6 +15,8 @@ After an act: the same with `--act <the next one> --code-file <their build code>
   poe2brain's build index. Its supports, Spirit skills, keystones and Ascendancy passives come from `top_builds.json`, which is this league's.
 - **Passives** (`grow`): from the class start, always the cluster with the most gain for each point, measured at that level, times how many top players take it. Five clusters close by that they do not take are measured too. Nothing
   is refunded between acts. One that shows nothing yet waits (half weight, a keystone a third): often it pays once gear or charges are there, so its row says so (`idle`) and never that it does nothing.
+  Two kinds are left out: one that fewer than 20% of top players take and that shows nothing, or is a keystone; and one that stops a kind of damage ("You deal no ..") unless half of them take it. Keystones go by this league's own figures in `top_builds.json` where it has them, in place of the few old trees, and a passive that costs more than it gives is never taken
+  (30 Dec 2026: a Lich plan had two keystones from other builds of the ascendancy, one at 19% less EHP, and a notable that stops Essence Drain's damage).
 - **The skill** (`stand_in`): the main one from the act its gem drops in. Before that, the closest in kind with the same weapon that deals most, with two others named. One that levelling guides for 1.0 play with that class
   (`GUIDES`, read 30 Dec 2026 from leprestore, raidrelay, conquestcapped and mgn.gg; none yet for Monk and Shadow) counts for more, as Path of Building cannot see how a skill clears.
 - **Supports** (`supports`): only those that drop by then, one at a time by gain, with up to 15 points on top for what top players use.
@@ -22,7 +24,7 @@ After an act: the same with `--act <the next one> --code-file <their build code>
 
 ## Tried
 Titan with Sunder, Master at Arms with Eviscerate and Stormweaver with Comet, whole, and the Titan once more from act 3 with a build file: the same plan came out. Read against what is known: the Titan takes Colossal Capacity and Hulking Form at
-the trials, the Duelist goes Perforate, Cyclone, Eviscerate, and the Sorceress Ember Fusillade, then Comet from act 3, as guides and top players do. At level 65 the Titan has 18 of the 34 notables most taken at level 96 and up.
+the trials, the Duelist goes Perforate, Cyclone, Eviscerate, and the Sorceress Ember Fusillade, then Comet from act 3, as guides and top players do. The six ready plans (these three, Deadeye with Ice Shot, Lich with Essence Drain, Amazon with Lightning Spear) pass `test_levelplan.py`.
 
 ## Our own figures
 Gear is plain rares of that level (`gear`): life and one resistance a piece, one good damage line on the weapon. It is the same for everything compared, so the order holds better than the DPS shown. 1% of EHP counts for half of 1% of damage in
@@ -31,7 +33,9 @@ acts 1 and 2, three quarters in 3 and 4, the same in 5 and 6 (`WES`): in the ear
 ## What it does not know
 - How a skill plays. Path of Building ranks the skill for the acts before the main one, and it knows nothing of clearing, set-up or mana. Check that one with a levelling guide.
 - Quest choices, uniques and gear worth buying, runes, jewels, weapon set passives (the quest points are spent on the main tree), charges and other conditions, minions beyond what Path of Building counts.
-- Duelist and Shadow did not exist last league: without a read of this league's trees (`analysis/references/top-trees.md`, one build each) their plan rests on keystones, Ascendancy passives and Path of Building alone.
+- Duelist and Shadow did not exist last league: without a read of this league's trees (`analysis/references/top-trees.md`, one build each) their plan rests on keystones, Ascendancy passives and Path of Building alone, and the page says so.
+  Tried 30 Dec 2026 on Infiltrator with Gas Arrow: it takes whatever is close (Life from Death, Mental Toughness), so it is not among the ready plans. Nor is Gemling Legionnaire with Incendiary Shot, for the next reason.
+- Skills whose damage Path of Building does not count whole (a gas cloud, the many fragments of Incendiary Shot): the DPS reads far too low, and supports and passives are ranked on the part it counts.
 - Nothing was played.
 
 ## The page (`src/level.js`, 30 Dec 2026)
@@ -53,6 +57,6 @@ The page opens a chat with the request written, and shows it as asked for until 
 4. Write `result` from `state.json` as the whole document `data/users/<the person's id>/level_new`. Never write `level_plans`: the page takes the new plan in by itself, keeps what was ticked and deletes `level_new`.
 
 ## Not tested, not done
-- The Windows window making a plan from start to end (the endpoint and the page were each tried, the planner through a stand-in), and the chat on the live dashboard.
+- The Windows window making a plan from start to end, and the chat on the live dashboard. The app's own server, built for Linux, made an act 6 plan for Pathfinder with Poisonburst Arrow in 10 minutes (30 Dec 2026).
 - Nothing says that a saved plan is from before a patch.
 - The page does not compare a pasted build with the plan: it only plans on from it.
