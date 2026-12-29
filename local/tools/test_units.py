@@ -10,6 +10,9 @@ HERE = os.path.dirname(os.path.abspath(__file__)); S = os.path.join(HERE, '..', 
 def must(ok, what):
     print(('ok    ' if ok else 'WRONG ') + what)
     if not ok: bad.append(what)
+def run_js(js):
+    """the script goes in through stdin: Windows allows 32 thousand characters on a command line, and these hold whole page files"""
+    return subprocess.run(['node', '-'], input=js, capture_output=True, text=True, encoding='utf-8')
 def fn(script, name, env=None):
     """one function of a script that cannot be imported (it reads its arguments as it loads)"""
     src = open(os.path.join(S, script), encoding='utf-8').read()
@@ -94,7 +97,7 @@ if shutil.which('node'):   # the page's words for it (src/record.js)
     pre_ = "const window = {}, dash = { draw() {} }, fmtDec = (v) => String(Math.round(v * 10) / 10); let A = {}; const guideA = () => A;\n"
     H_ = lambda n, h, p=.3, k='exalt', r='n': [{'p': p, 'h': int(i < h), 'k': k, 'r': r} for i in range(n)]
     ask_ = {'a': [[], None, [t1_], [t1_, dict(t1_, **{'from': 'z'})], [t2_]], 'l': [[H_(0, 0), 'exalt'], [H_(4, 1), 'exalt'], [H_(40, 12), 'exalt'], [H_(40, 1), 'exalt'], [H_(40, 12), 'chaos'], [H_(40, 12), 'fix']], 'r': [H_(0, 0), H_(40, 12) + H_(40, 1, k='chaos', r='o')]}
-    r = subprocess.run(['node', '-e', pre_ + js_ + "\nconst Q = %s; console.log(JSON.stringify({ a: Q.a.map((t) => { A = { track: t, done_at: 'x' }; return rcLine(rcSum()); }), l: Q.l.map(([h, k]) => window.craftRecLine(h, k)), r: Q.r.map((h) => window.craftRecord(h, 'n')) }))" % json.dumps(ask_)], capture_output=True, text=True, encoding='utf-8'); w_ = json.loads(r.stdout) if not r.returncode else {'a': [''] * 5, 'l': [''] * 6, 'r': [''] * 2}; print(r.stderr[-400:]) if r.returncode else None
+    r = run_js(pre_ + js_ + "\nconst Q = %s; console.log(JSON.stringify({ a: Q.a.map((t) => { A = { track: t, done_at: 'x' }; return rcLine(rcSum()); }), l: Q.l.map(([h, k]) => window.craftRecLine(h, k)), r: Q.r.map((h) => window.craftRecord(h, 'n')) }))" % json.dumps(ask_)); w_ = json.loads(r.stdout) if not r.returncode else {'a': [''] * 5, 'l': [''] * 6, 'r': [''] * 2}; print(r.stderr[-400:]) if r.returncode else None
     must(w_['a'][0] == w_['a'][1] and w_['a'][0].startswith('nothing to go by yet') and w_['a'][2].startswith('3 upgrades checked so far') and 'Too few' in w_['a'][2] and w_['a'][3].startswith('6 upgrades checked. Boss DPS landed within') and w_['a'][4].startswith('nothing could be judged'), 'the line beside the plan says when there is too little to judge by')
     must([x.split(' ')[0] for x in w_['l']] == ['', '4', '40', '40', '', ''] and 'Too few' in w_['l'][1] and 'In line' in w_['l'][2] and 'too kind' in w_['l'][3], 'the line under a crafting move is about that kind of orb, and not there with none recorded')
     must('none yet' in w_['r'][0] and 'By kind' not in w_['r'][0] and 'weak spot is Chaos Orbs: fewer' in w_['r'][1] and '40 are from an earlier version' in w_['r'][1], 'the crafting record names the kind of orb the odds are off for, and how much of it is from older odds')
@@ -615,7 +618,7 @@ const res = (f, c, l) => [['Fire', f], ['Cold', c], ['Lightning', l]].map(([k, v
 const plan = [{ rank: 1, upgrade: 'Far passive', nodes: { from_levels: 6 } }, { rank: 2, upgrade: 'Needs four', needs: [4] }, { rank: 3, upgrade: 'Helmet with +38% to Fire Resistance', detail: '+38% to Fire Resistance instead of +40% to Cold Resistance' }, { rank: 4, upgrade: 'Belt', detail: '+33% to Fire Resistance, +33% to Cold Resistance' }, { rank: 5, upgrade: 'Support' }];
 const r = (c, d, n, p) => nextSteps(c, p || plan, d || {}, n || 3).map((x) => x.rank === 'fix' ? x.upgrade : x.rank);
 console.log(JSON.stringify([r(bad.concat(res(0, 5, 75))), r(bad, { 'fix:Get 45 more Intelligence': 1 }, 1), r(res(75, 75, 75), {}, 5), r(res(75, 0, 75)), r(res(70, 75, 75)), r([], {}, 3, [plan[0]]), r(res(40, 75, 75), {}, 1)]));"""
-    r = subprocess.run(['node', '-e', _js], capture_output=True, text=True, encoding='utf-8')
+    r = run_js(_js)
     got = json.loads(r.stdout) if not r.returncode else r.stderr[-300:]
     must(got == [['Get 45 more Intelligence', 'Free up 30 Spirit', 4], ['Free up 30 Spirit'], [3, 4, 5, 1, 2], [4, 2, 3], [3, 4, 5], [1], [3]], 'the next 3 steps: broken things, then the most missing resistance, then the plan (%s)' % (got,))
 
@@ -633,7 +636,7 @@ const pob = 'PoB-measured, sustainable setup, stacked in plan order', T = { rank
 const L = howTo(T), G = howTo({ rank: 5, upgrade: 'Ring 2 with Life', slot: 'Ring 2', cost: 'Gear', link1_url: 'x', tradeoff: 'You lose: +44% to Cold Resistance. Keep the rest.' });
 const e_ = { rank: 15, upgrade: 'Add Enfeeble', confidence: 'PoB-measured, sustainable setup', tradeoff: 'Path of Building counts it as always up.' }, E = sureOf(Object.assign(e_, { unsure: doubtOf(e_) }));
 console.log(JSON.stringify([L.length, L[0], L[1], L[2], G[1], sureOf(T).n, sureOf({ rank: 9, confidence: pob }).n, E.n, sureOf({ rank: 9, confidence: '' }).n, sureOf({ rank: 9, confidence: pob, clash: 'top' }).n, whyLine(T), window.craftWhy({ kind: 'exalt', open: 1, good: 2, p: .9, alt: .5 }), window.craftWhy({ kind: 'nope' }), [rangeLine({ gain_map: 10, gain_ehp: 0, range: { dps: [.9273, 1.02], ehp: [.99, 1], from: 'cheap', to: 'good' } }), rangeLine({ gain_map: 1 })]]));"""
-    r = subprocess.run(['node', '-e', _js], capture_output=True, text=True, encoding='utf-8'); got = json.loads(r.stdout) if not r.returncode else [r.stderr[-400:]]
+    r = run_js(_js); got = json.loads(r.stdout) if not r.returncode else [r.stderr[-400:]]
     must(got[-1] == ['Depends on the item: +2% DPS, -1% EHP for a cheap one, +12.2% DPS for a strong one.', None], 'the range of a gear step follows the row\'s own gain: %s' % (got[-1],)); got = got[:-1]
     must(got == [4, 'In town, talk to the Hooded One and choose Refund Passives. Refund Tempered Defences, Armour \u00d72. Each point costs gold.', 'Open the passive tree and pick weapon set 1, so the points only count with those weapons out.', 'Take Battle Trance and the 3 passives on the way. Show me lights the path up.', 'Before you pay, hover it in the seller\u2019s shop, press Ctrl+C and paste it under Check an item. It says whether it beats yours. Fire, cold and lightning resistance have to stay at 75% with it on: yours gives +44% to Cold Resistance.', 3, 2, 1, 1, 1, '97% of top players of this build take it, and it gains on yours too.', 'It has one open slot, and this orb only adds, so the 2 good mods on it are safe. The next best way gets there 50% of the time, this one 90%.', ''], 'how sure, how to do it and why this orb (%s)' % (got,))
 
@@ -644,7 +647,7 @@ const P = { id: 'dps', steps: [{ rank: 1 }, { rank: 2 }], lost: [{ rank: 7, dps:
 const c = (k, o, m) => window.craftHow({ kind: k, use: 'Orb', omens: o || [], marks: m || 0 });
 console.log(JSON.stringify([w({ rank: 1 }), w({ tradeoff: 'A. On its own it leaves you 36 Strength and 36 Dexterity short, so find that first.' }), w({ tradeoff: 'On its own it leaves you short of fire resistance, so cover that first.' }), w({ pay: 'Paid for by 3 points from levelling (level 98 to 100).' }), w({ slot: 'Passives', nodes: { drop: [8] } }), w({ slot: 'Ring 2' }), w({ slot: 'Ring 2', upgrade: 'Cheaper: Ring 2' }), w({ upgrade: 'Your next ring, already corrupted with Y' }), w({ gain_ehp: 5 }), w({ unsure: 'x' }), w({}), w({ rank: 7 }),
   sureOf({ rank: 2, confidence: 'PoB-measured', tradeoff: 'On its own it leaves you 5 Strength short, so find that first.' }).n, c('exalt').length, c('exalt', ['Omen of the Sovereign'])[1].slice(0, 46), c('forgemark', [], 2)[1].includes('once for each'), c('reveal').length, c('').length]));"""
-    r = subprocess.run(['node', '-e', _js], capture_output=True, text=True, encoding='utf-8'); got = json.loads(r.stdout) if not r.returncode else [r.stderr[-400:]]
+    r = run_js(_js); got = json.loads(r.stdout) if not r.returncode else [r.stderr[-400:]]
     must(got == ['', 'on its own it leaves you 36 Strength and 36 Dexterity short.', 'on its own it leaves you short of fire resistance.', 'it waits for 3 points from levelling (level 98 to 100).', 'it is paid for with the same passives as Trance.', 'the plan already has another change for your ring 2.', 'it is the cheaper version of a step that is.', 'it only helps on the day you replace that piece.', 'it adds EHP, and you follow Damage.', '', '', 'on top of its other steps it costs more than it gives (-2.3% EHP).', 2, 3, 'Move Omen of the Sovereign to your inventory (', True, 4, 0], 'why an idea is not in the plan, and how to use an orb (%s)' % (got,))
 
 # ---- a new league, and what was written by hand (refresh.py, 29 Dec 2026)
@@ -684,7 +687,7 @@ if shutil.which('node'):
 let n = 0; globalThis.fetch = (u, o) => { if (!o) return Promise.resolve({ ok: true, json: async () => ({}) }); const b = JSON.parse(o.body), k = ++n; return new Promise((r, no) => setTimeout(() => { if (b.data && b.data.bad) { no(new Error('gone')); return; } got.push(b.path + (b.data ? b.data.v : '-')); r({ ok: true }); }, [40, 1, 5, 1, 1][k - 1] || 1)); };
 """ + _rt + """;(async () => { const db = await window.claude.use('db'), a = db.doc('x/a'), b = db.doc('x/b'); let err = '';
 await Promise.all([a.set({ v: 1 }), a.set({ v: 2 }), b.set({ v: 1 }), a.set({ bad: 1 }).catch((e) => { err = e.message; }), a.set({ v: 3 }), a.delete()]); console.log(JSON.stringify([got.filter((x) => x.startsWith('x/a')), got[0], err])); process.exit(0); })();"""
-    r = subprocess.run(['node', '-e', _js], capture_output=True, text=True, encoding='utf-8'); got = json.loads(r.stdout) if r.stdout.strip() else [r.stderr[-400:]]
+    r = run_js(_js); got = json.loads(r.stdout) if r.stdout.strip() else [r.stderr[-400:]]
     must(got == [['x/a1', 'x/a2', 'x/a3', 'x/a-'], 'x/b1', 'gone'], 'saves of one character reach the disk in order, one that fails does not hold up the next, and another character does not wait: %s' % got)
 sys.path.insert(0, HERE); import refresh
 RL_ = refresh.load(refresh.RULES)['rules']; SN_ = refresh.load(refresh.SEEN); must(len({r['id'] for r in RL_}) == len(RL_) and all(r['when'] and all(w in ('text', 'patch', 'league') or isinstance(w, int) for w in r['when']) and ('text' in r['when']) == bool(r.get('watch')) for r in RL_), 'every hand-written rule in rules.json says when it gets old')
@@ -705,7 +708,7 @@ const C = [{ check: 'Chaos resistance', status: 'warn' }, { check: 'Largest phys
 const L = { v: 1, ups: { 2: { r: [1, 2, 3], add: [5], drop: [6], slot: 'Body Armour' }, 8: { r: [0, 5, 4], add: [7], drop: [], slot: 'Boots' }, 9: { r: [1, 1, 1], add: [8], drop: [], slot: 'Boots' }, 40: { r: [1, 0, 0] } } }, ok = { v: 1, ups: { 2: { r: [1, 2, 3], add: [5], drop: [] } } };
 const R = [{ rank: 2, cost: 'Points', slot: 'Passives', nodes: { add: [5] } }, { rank: 8, cost: 'Gear', slot: 'Boots' }, { rank: 9, cost: 'Gear', slot: 'Boots', nodes: { add: [8] } }], o = lvOwn(L, R);
 console.log(JSON.stringify([o.ups, lvOwn(L, R) === o && lvOwn(o, R) === o, lvOwn(ok, R) === ok, ['Low Chaos Mitigation', 'Pinnacle Physical Slam One-Shot Risk', 'Net Life Degeneration', 'Pinnacle Fire Slam'].map((title) => riskSaid({ title }))]));"""
-    r = subprocess.run(['node', '-e', _js], capture_output=True, text=True, encoding='utf-8'); got = json.loads(r.stdout) if not r.returncode else [r.stderr[-400:]]
+    r = run_js(_js); got = json.loads(r.stdout) if not r.returncode else [r.stderr[-400:]]
     must(got == [{'2': {'r': [1, 2, 3], 'add': [5], 'drop': [6]}, '8': {'r': [0, 5, 4], 'slot': 'Boots'}, '9': {'r': [1, 1, 1], 'add': [8], 'drop': [], 'slot': 'Boots'}}, True, True, [True, True, False, False]], 'a row keeps no passives or slot of an older analysis, and a risk a check already flags is not said twice (%s)' % (got,))
 # a save for the live dashboard takes out what the last analysis had and this one has not
 with tempfile.TemporaryDirectory() as d_:
@@ -726,7 +729,7 @@ MV_ = lambda name, now, w=(): refresh.moved([{'name': name, 'state': 'old'}], [(
 must([MV_('Passive tree', '1.0.1.3'), MV_('How often mods roll', '1.0.1.3'), MV_('Passive tree', '1.0.1.2'), MV_('What top players wear', '1.0.1.3', ['x'])] == [True, False, False, True], 'what moves without the game is no update of the game')
 _gm = open(os.path.join(HERE, '..', '..', 'src', 'guide.js'), encoding='utf-8').read(); _gm = _gm[_gm.index('window.gameMoved ='):_gm.index("dash.draw('game_moved'")]
 _g = lambda due: {'now': '1.0.2.1.4', 'was': '1.0.1.2', 'league': 'B', 'was_league': 'A', 'at': '2026-12-29', 'due': due}
-r = subprocess.run(['node', '-e', 'const window = {};' + _gm + 'console.log(JSON.stringify(%s.map(window.gameMoved)))' % json.dumps([None, {}, _g([]), _g(['patch']), _g(['patch', 'league']), _g(['small'])])], capture_output=True, text=True, encoding='utf-8'); got = json.loads(r.stdout) if not r.returncode else [r.stderr[-300:]]
+r = run_js('const window = {};' + _gm + 'console.log(JSON.stringify(%s.map(window.gameMoved)))' % json.dumps([None, {}, _g([]), _g(['patch']), _g(['patch', 'league']), _g(['small'])])); got = json.loads(r.stdout) if not r.returncode else [r.stderr[-300:]]
 must(got[:3] == ['', '', ''] and got[3].startswith('Path of Exile 2 is now on 1.0.2. The advice here was last checked for 1.0.1.') and got[4].startswith('A new league is on: B, with patch 1.0.2. The advice here was last checked in A.') and got[5].startswith('A small update changed something'), 'the line on the page: ' + str(got[3:]))
 
 print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))

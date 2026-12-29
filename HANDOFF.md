@@ -16,11 +16,11 @@ and what was not done are in the file of its area. Read only the one you change:
 Last updated: 29 Dec 2026, after every page was made quieter.
 
 ## Released
-- Latest release: **2026.12.29.2** (tag on `cefc6fd`: up to and including whole items).
+- Latest release: **2026.12.30.1** (tag on `233d201`, 29 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** one version of every page (the Simple / Details switch is gone), the item card, the refined look on every page, the plan's end figure, the track record beside the advice, no step that loses, Upgrades led by its next step, quieter pages, and the
-  faults of a code review: tested tool versions, prices that survive a bad night, saves in order (on `main`; what of it is on the page or in the guide is live). `local/version.json` is set to **2026.12.30.1** with its notes: ready for the owner to release once his short test has passed. A headline change before then goes into those notes too.
+- **Not released yet:** nothing a user would notice. `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
 - The live dashboard has the same page files as `main` and the current stored analysis guide (29 Dec 2026). Its prices copy (which carries the good mods) follows `main` each morning.

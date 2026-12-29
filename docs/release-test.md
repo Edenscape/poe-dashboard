@@ -8,7 +8,13 @@ opened on the trade site, a real phone. Tell Claude what passed and what did not
 For a chat: give the owner the list under Now, in plain words. A line that passed is deleted here, one that failed becomes a fault in `HANDOFF.md`. A change adds a line under Now only for
 what a user would notice and no chat could try. After a release, what was not tried moves to Still to try. Keep Now under eight lines: take a few from Still to try when it is short.
 
-## Now: changed since 2026.12.29.2
+## Now: changed since 2026.12.30.1
+Nothing yet.
+
+## Still to try: in releases already, never tried for real
+Take two or three each time. The names in brackets are where the part is described.
+
+**From 2026.12.30.1**
 - [ ] **App window:** open a character. Every tab fills the window with nothing cut off or on top of something else. The same on Crafting with an item pasted: scroll, and its column stays frosted to the bottom.
 - [ ] **App window:** make the window about two thirds of the screen: a character's art and name become a band across the top, and nothing overlaps.
 - [ ] **App window:** on Gear & skills press a few items: the card, the square's badge and What to change name the same step, and the card's tiers and needs are the game's. Then press a change on Passive tree: it flies there on the map.
@@ -17,9 +23,6 @@ what a user would notice and no chat could try. After a release, what was not tr
 - [ ] **App window:** buy a rare the plan asked for, update your code and analyse: Upgrades names it under Track record, and what it says the piece gives looks right.
 - [ ] **Trade site:** open one search under Best buys: it finds items for the right slot, and one of them would really be better than yours.
 - [ ] **Phone:** open the live dashboard: the class art runs from edge to edge with the name on glass under it, the bottom bar is clear of the home line, and every tab of a character reads well with nothing off the side.
-
-## Still to try: in releases already, never tried for real
-Take two or three each time. The names in brackets are where the part is described.
 
 **In the game, with the app open and Watch items I copy on** (`docs/crafting.md`)
 - [ ] Copy a drop: the box over the game and the page say the same, and the box can be read without covering what you need.
