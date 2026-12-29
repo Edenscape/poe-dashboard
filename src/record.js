@@ -114,7 +114,7 @@ const rcHits = (t) => t.got + ' landed, ' + t.exp.toFixed(1) + ' expected';
 // under the move to do now: that kind of orb alone. Its own bar is higher (2.6), as with eight kinds one of them is always the unluckiest
 window.craftRecLine = (H, k) => {
   const w = RC_KIND[k]; if (!w) return ''; const t = rcTally(H.filter((x) => RC_KIND[x.k] === w));
-  return t.n ? t.n + ' ' + (t.n === 1 ? w.replace(/^Orbs/, 'Orb').replace(/s$/, '') : w) + ' recorded: ' + rcHits(t) + '. ' + rcOdds(t, 2.6) : 'no ' + w + ' recorded yet, so these odds have not been tested on your own crafts.';
+  return t.n ? t.n + ' ' + (t.n === 1 ? w.replace(/^Orbs/, 'Orb').replace(/s$/, '') : w) + ' recorded: ' + rcHits(t) + '. ' + rcOdds(t, 2.6) : '';   // none yet is said once, under How this was judged
 };
 window.craftRecord = (H, rules) => {
   const t = rcTally(H), by = {}, old = H.filter((x) => x.r !== rules).length; H.forEach((x) => { const w = RC_KIND[x.k] || (x.k ? 'other steps' : 'steps from before the kind was kept'); (by[w] = by[w] || []).push(x); });

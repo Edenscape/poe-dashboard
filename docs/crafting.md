@@ -3,6 +3,22 @@
 How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
+## One page for everyone, in the refined look (29 Dec 2026)
+Drawn in the design "PoE2 dashboard glass mockup". The fixed layout is `MARKUP` in `dashboard/craft_data.js`; styles are the Crafting part at the end of `dashboard/look.css`.
+- **Open:** the item and Mods you want on the frosted column (from 981 wide; the colours are the last character's, `--frost`), then the answer, Do this, and the next step. Before
+  there is an item, what to try stands at the right (`#start`).
+- **Closed, under More** (`.cr-f`): Other ways to make it (every route but the first, with Sort by), Reroll options, Ways to profit, Before you sell, Prices and settings, and the
+  tools. The few words beside each name say what is inside. Open everything is the same button as on a character's pages (`allWire` in `src/overview.js`), key `craft`.
+- **A closed section that is the answer opens by itself and moves up** (`autoOpen` in `src/craft_app.js`): a reroll when it pays or the item is full and no plan beats it, Before you
+  sell when something in it is worth doing. In between it stays as the player left it.
+- **Under Vendor it or Sell it the plan is closed** (If you try it anyway, `.try`), unless the mods were picked by hand.
+- **One filled button:** Step by step, then Use this item while following. Plan crafts is filled only when there is no plan on show.
+- **Changed:** while a plan is followed the whole plan part is hidden, not only its first card. The line on how an orb did is there only once something is recorded. The date of the
+  prices is beside Currency prices, and at the top only when they are old (`#old`).
+- `#triage` is `display: contents`, so it has no box of its own: a script that asks whether it is visible has to look at what is in it.
+- Not tested: a Sold yet? row or Paste a target on a phone in the new look, the page with Text size on.
+- Not done: Bases to buy, Sort drops and Loot filter have the font and links of the new look, not the column.
+
 ## One call, on the page and in the box over the game (28 Dec 2026)
 The box once called junk from a quick look (`judgeDrop`) before the full plan ran, and 17 of 104 items it had called Vendor became a craft or a gamble.
 - `callNow` in `src/craft_app.js` is the one decision; `renderTriage` (the page) and `gameAnswer` (the box) only word it. Change the call there.
@@ -16,7 +32,7 @@ The box once called junk from a quick look (`judgeDrop`) before the full plan ra
 ## The track record of the odds (29 Dec 2026)
 - Every step recorded (`hitAdd`) keeps the odds, hit or miss, the time, the kind of orb (`k`) and the version of the odds (`r`, `RULES` in `craft_engine.js`, written by `build.py`). Older ones have
   neither and are counted as "from before the kind was kept".
-- **Under Why this**, for the plan and Step by step: how that kind of orb did (`craftRecLine` in `src/record.js`). Under How sure: all of them, by kind, and the weak spot (`craftRecord`).
+- **Under Why this**, for the plan and Step by step: how that kind of orb did, once any is recorded (`craftRecLine` in `src/record.js`). Under How this was judged: all of them, by kind, and the weak spot (`craftRecord`).
 - Too few to judge: under 20 steps, or fewer than 3 hits or 3 misses expected. All together are off from 2 standard deviations, one kind from 2.6, as one of eight is always the unluckiest;
   from 1.5 it says lucky or unlucky so far. Our own choice.
 - Not done: a new version of the odds does not start the count again, it only says how many are older. Essences are not counted: they always land.
@@ -111,7 +127,7 @@ A copy after a step goes to Step by step, not in as a new item, with nothing to 
   currency a finished one takes, as Bases to buy has it, so on estimates the answer is mostly "Nothing" until a price is typed: on purpose (an estimate never
   settles a close call). The adaptive plan is solved again at the price found, up to three rounds (`smart.again`, kept by `planSteps`), since it gives up on a
   base sooner the cheaper the next one is; a set route is the same at any price.
-- In Simple the mods and the Plan button stay while a goal is open (`.is-goal` on `.cr`, rules in `craft.css`).
+- On a phone Mods you want comes before the plan while a goal is open (`.is-goal` on `.cr`), and after it otherwise.
 - `local/tools/known/test_smart.js` has a known answer for it (the price is one its plan breaks even at, never under the first round's).
 - Not tested: a weapon or a jewel, six mods.
 - Not done: only white bases are named: a magic or fractured one with a wanted mod already on it, which is what top crafters often buy, is not weighed. The item

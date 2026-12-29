@@ -4,7 +4,7 @@ How it works, the figures that are our own choice, what was not tested and what 
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
 ## Room (29 Dec 2026)
-A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 35 KB. **Nearly full:** `craft_app.js` (1 KB: put new code in `craft_engine.js` or
+A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 35 KB. **Nearly full:** `craft_app.js` (under 1 KB: put new code in `craft_engine.js` or
 `guide.js`). On the live dashboard `more.js` has 15 KB (it carries `craft_data.js`), `page.css` 21 KB, `strats.js` (which takes `guide.js`) 60 KB.
 
 ## One view in place of Simple and Details (29 Dec 2026)
@@ -45,7 +45,7 @@ not folded, and a pro gets one button a page that opens every closed section (`.
   moves while the tab is open. On a phone Recommended leaves out the weapon sets and the search.
 - **Marks on Recommended:** only when they take more points than there are, since the tree is then made from a wrong one.
 - **Try changes** and its bar are there for everyone. The plan's steps come first, in its order; every other idea is closed under them.
-- **The switch is not on a character's pages** (`look.css`); no rule or drawing there looks at it any more, and `svPeek` is gone.
+- **The switch is not on a character's pages or on Crafting** (`look.css`; Crafting: `docs/crafting.md`); no rule or drawing there looks at it any more, and `svPeek` is gone.
 - **Gone:** the Main skill block in Stats (it repeated boss DPS, with an older figure), the flag and second search on the item card, What to change and Passives to change as full cards.
 - Not tested: a build with a step that moves passives between weapon sets or opens a locked one, in the new rows.
 
@@ -225,7 +225,7 @@ Nothing of this is removed yet. Found by reading the code, opening every page an
 - **Never shown, safe to take out:** `compare` and `boss_check` in `src/more.js` (about 6 KB; no place on the page has them); the Skill gems and supports panel
   (`#sec-skills`, `gems_body`, `gems_err` in `core.js`: the analysis writes no swaps there, so it is always hidden; keep `c_gems`, the Ask box reads it);
   `ICONKEY` in `core.js`; `welcome` in `src/refresh.js` and the "shared with you to look at only" text in `setup.js` (the live dashboard is private, and the app
-  draws its own); the hidden `#e-salv` field, always 0; `foreign` and `NUM` in `craft_app.js`; `scrF`, `coll`, `NUM`, `sd0`, `needsRare` in `craft_engine.js`;
+  draws its own); `scrF`, `coll`, `NUM`, `sd0`, `needsRare` in `craft_engine.js`;
   the change log's code for Build entries, which `logRows` leaves out; about 11 KB of styles for classes nothing uses, mostly in `page.css`. In Python:
   `with_runes` in `gaps.py`, `shown` in `whatif.py`, and a few unused imports and variables.
 - **Bundled for nothing:** the app carries `top_builds` twice (376 KB each). No page reads the one in `data/`; only the kit's copy is used (`FILES` in

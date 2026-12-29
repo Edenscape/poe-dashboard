@@ -442,7 +442,7 @@ const rcOdds = (t, lim) => (t.few ? 'Too few to judge yet.' : Math.abs(t.z) < 1.
 const rcHits = (t) => t.got + ' landed, ' + t.exp.toFixed(1) + ' expected';
 window.craftRecLine = (H, k) => {
 const w = RC_KIND[k]; if (!w) return ''; const t = rcTally(H.filter((x) => RC_KIND[x.k] === w));
-return t.n ? t.n + ' ' + (t.n === 1 ? w.replace(/^Orbs/, 'Orb').replace(/s$/, '') : w) + ' recorded: ' + rcHits(t) + '. ' + rcOdds(t, 2.6) : 'no ' + w + ' recorded yet, so these odds have not been tested on your own crafts.';
+return t.n ? t.n + ' ' + (t.n === 1 ? w.replace(/^Orbs/, 'Orb').replace(/s$/, '') : w) + ' recorded: ' + rcHits(t) + '. ' + rcOdds(t, 2.6) : '';   // none yet is said once, under How this was judged
 };
 window.craftRecord = (H, rules) => {
 const t = rcTally(H), by = {}, old = H.filter((x) => x.r !== rules).length; H.forEach((x) => { const w = RC_KIND[x.k] || (x.k ? 'other steps' : 'steps from before the kind was kept'); (by[w] = by[w] || []).push(x); });
@@ -587,16 +587,18 @@ document.querySelectorAll('.ov-runes').forEach((e) => { e.hidden = !(x && (x.run
 document.querySelectorAll('#sec-weak').forEach((e) => { e.hidden = !weakLeft().length; });
 ['overview', 'skills', 'tree'].forEach(allMark);
 }
-const ALL_KEY = (k) => 'open-all:' + k, allTab = (k) => document.querySelector('.nj-tab[data-tab="' + k + '"]');
-const allSecs = (k) => { const t = allTab(k); return t ? Array.from(t.querySelectorAll('details.nj-log, details.nj-fold, details.nj-changes, details.chk-all')) : []; };
+const ALL_KEY = (k) => 'open-all:' + k, allTab = (k) => document.querySelector(k === 'craft' ? '#view-craft' : '.nj-tab[data-tab="' + k + '"]');
+const allSecs = (k) => { const t = allTab(k); return t ? Array.from(t.querySelectorAll('details.nj-log, details.nj-fold, details.nj-changes, details.chk-all, details.cr-f, #tri-why, details.nums')) : []; };
 window.allOpen = (k) => { try { return localStorage.getItem(ALL_KEY(k)) === '1'; } catch (e) { return false; } };
-function allMark(k) { document.querySelectorAll('.ov-all[data-all="' + k + '"]').forEach((b) => { const L = allSecs(k).filter((d) => d.matches('.nj-log') && !d.hidden), on = L.length > 0 && L.every((d) => d.open); b.textContent = on ? 'Close everything' : 'Open everything'; b.setAttribute('aria-pressed', String(on)); }); }
+function allMark(k) { document.querySelectorAll('.ov-all[data-all="' + k + '"]').forEach((b) => { const L = allSecs(k).filter((d) => d.matches('.nj-log, .cr-f') && !d.hidden), on = L.length > 0 && L.every((d) => d.open); b.textContent = on ? 'Close everything' : 'Open everything'; b.setAttribute('aria-pressed', String(on)); }); }
 function allSet(k, on) { allSecs(k).forEach((d) => { d.open = on; }); allMark(k); }
-document.querySelectorAll('.ov-all').forEach((b) => {
+function allWire(b) {
 const k = b.dataset.all; b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; allSet(k, on); try { if (on) localStorage.setItem(ALL_KEY(k), '1'); else localStorage.removeItem(ALL_KEY(k)); } catch (e) { /* no storage: it is only for now */ } });
 const t = allTab(k); if (t) t.addEventListener('toggle', () => allMark(k), true);
 if (window.allOpen(k)) allSet(k, true);
-});
+}
+window.allWire = allWire;   // the crafting page is drawn later, and calls it for its own button
+document.querySelectorAll('.ov-all').forEach(allWire);
 window.ovShow = ovShow; dash.onData(ovShow); ovShow();
 
 /* ===== src/motion.js ===== */

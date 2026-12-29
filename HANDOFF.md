@@ -13,27 +13,25 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 29 Dec 2026, after Gear & skills and Passive tree became one page each.
+Last updated: 29 Dec 2026, after Crafting became one page in the refined look.
 
 ## Released
 - Latest release: **2026.12.29.2** (tag on `cefc6fd`: up to and including whole items).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** One view, all of a character's pages, the plan's end figure, and the track record beside the advice (on `main` and live). `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** One view, all of a character's pages, Crafting, the plan's end figure, and the track record beside the advice (on `main` and live). `local/version.json` still has the last release's version and notes: set both before the next one.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` and the current stored analysis guide (29 Dec 2026). Its prices copy (which carries the good mods) follows `main` each morning.
 
 ## In progress
 One page or part per chat.
-- **One view in place of Simple and Details** (`docs/page.md`). A character's pages are done. Left; the switch goes with the last:
-  1. **Crafting:** the answer and the next step, with odds, prices and other routes closed.
-  2. Strats, Settings and Home, then the switch, `svSimple` and every `.sv-on` rule.
-- **The refined look** (`docs/page.md`). The font and colours on every page, the frosted column and the Overview are done. Left:
-  1. **Crafting**, drawn in the design "PoE2 dashboard glass mockup": the item on the frosted column at the left, the answer on the plain page, Step by step the one filled button.
-  2. Upgrades, Gear & skills, Try changes, Passive tree, Strats, Settings and Home: filled boxes and symbol tiles still to go. Not drawn.
-  3. Phones, and windows under 1440 wide or 700 tall: they have the font and colours, not the column. Not drawn.
-  4. **A light mode** that follows Windows: asked about, left for last. About 650 colours in the stylesheets and 90 in the scripts are written by hand, and the trees are drawn on a canvas.
+- **One view in place of Simple and Details** (`docs/page.md`). A character's pages and Crafting are done. Left; the switch goes with the last:
+  1. Strats, Settings and Home, then the switch, `svSimple` and every `.sv-on` rule.
+- **The refined look** (`docs/page.md`). The font and colours on every page, the frosted column, the Overview and Crafting are done. Left:
+  1. Upgrades, Gear & skills, Try changes, Passive tree, Strats, Settings and Home: filled boxes and symbol tiles still to go. Not drawn.
+  2. Phones, and a character's pages in windows under 1440 wide or 700 tall: they have the font and colours, not the column (Crafting has it from 981 wide). Not drawn.
+  3. **A light mode** that follows Windows: asked about, left for last. About 650 colours in the stylesheets and 90 in the scripts are written by hand, and the trees are drawn on a canvas.
 - **Faults and loose ends:**
   - **A plan can hold a step that loses:** one real plan has a 2 div body armour that measures 0% DPS and -2.3% EHP in its place (+1.5% by itself, before the steps ahead of it).
     `autoplan.py` should drop or replace a step like that. The page shows the loss as it is.
@@ -61,7 +59,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 
 ## Decisions to keep
 - **Look:** dark, with a changeable accent (Ivory unless changed), in the refined look: glass only over a picture, plain pages with hairlines, one filled button a page, Helvetica in two weights. Minimalist, little text, pictures where possible. One Simple / Details switch
-  changes every page but a character's own, until One view is done and it goes. It has to work on a phone and a PC.
+  changes Strats, Settings and Home, until One view is done and it goes. It has to work on a phone and a PC.
 - **Crafting:** for profit, not for the player's own characters. Mods, base and odds decide; an estimated price never settles a
   close call. In the game, show craft or vendor, then only the next step.
 - **Advice:** passives stay apart from gear and gems. Every upgrade gives a reason and a trade-off, and every passive change says

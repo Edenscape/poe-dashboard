@@ -18,7 +18,7 @@
   const MARKUP = `
 <header class="top">
   <h1>Crafting</h1>
-  <div class="meta"><button class="btn small quiet" id="btn-shop" type="button">Bases to buy</button><button class="btn small quiet" id="btn-sort" type="button">Sort drops</button><button class="btn small quiet" id="btn-filter" type="button">Loot filter</button><span id="meta"></span></div>
+  <div class="meta"><button class="btn small quiet" id="btn-shop" type="button">Bases to buy</button><button class="btn small quiet" id="btn-sort" type="button">Sort drops</button><button class="btn small quiet" id="btn-filter" type="button">Loot filter</button><span id="old"></span></div>
 </header>
 
 <section class="panel" id="p-slow" hidden></section>
@@ -49,7 +49,7 @@
 <main class="grid">
   <div class="col" id="left">
     <section class="panel" id="p-item">
-      <header><h2><span class="stepn" aria-hidden="true">1</span>Your item</h2><button class="btn when-item clear" id="btn-clear-item" type="button"><span aria-hidden="true">✕</span> Clear item</button></header>
+      <header><h2>Your item</h2><button class="btn when-item clear" id="btn-clear-item" type="button">Clear item</button></header>
       <div class="paste"><textarea id="item-text" spellcheck="false" aria-label="Item text" placeholder="Hover an item in game, press Ctrl+Alt+C, then paste here"></textarea><span class="paste-l when-item" aria-hidden="true">Paste the next item here</span></div>
       <div class="row item-row">
         <span id="recent"></span>
@@ -67,21 +67,64 @@
     </section>
 
     <section class="panel" id="p-targets">
-      <header><h2><span class="stepn" aria-hidden="true">2</span>Mods you want</h2></header>
+      <header><h2>Mods you want</h2></header>
       <div id="targets"></div>
       <div class="row">
         <button class="btn small" id="btn-addt" type="button">+ Add mod</button>
         <button class="btn small quiet" id="btn-keep" type="button">Use current mods</button>
         <button class="btn small quiet" id="btn-clear" type="button">Clear</button>
       </div>
+      <div class="row plan-row"><button class="btn" id="btn-plan" type="button">Plan crafts</button><span class="note" id="plan-note"></span></div>
+      <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+    </section>
+  </div>
+
+  <div id="start"></div>
+
+  <div class="col" id="right">
+    <section class="panel" id="p-triage">
+      <div id="triage"></div>
+      <div id="vers" hidden></div>
+      <div id="verdict" tabindex="-1"></div>
+      <div id="buy" hidden></div>
+      <details id="tri-why"><summary>How this was judged</summary><div id="tri-detail"></div></details>
+    </section>
+    <section class="panel" id="p-results">
+      <div class="res-load" id="res-load" role="progressbar" aria-label="Loading plans" aria-valuemin="0" aria-valuemax="100" hidden><p><span id="res-load-t">Loading plans</span> <b class="num" id="res-load-n"></b></p><div class="prog"><i id="res-load-b"></i></div></div>
+      <div id="results"></div>
+    </section>
+    <section class="panel" id="p-track" hidden>
+      <header><h2>Step by step</h2><span class="sub" id="trk-sub"></span><button class="btn small" id="trk-stop" type="button">Stop</button></header>
+      <div id="trk"></div>
     </section>
 
-    <section class="panel" id="p-econ">
-      <header><h2><span class="stepn" aria-hidden="true">3</span>Prices</h2></header>
+    <div class="more-h"><h2>More</h2><button type="button" class="ov-all" data-all="craft" aria-pressed="false">Open everything</button></div>
+    <details class="cr-f" id="p-other"><summary><b>Other ways to make it</b><span id="oth-n"></span></summary>
+      <div class="row"><label class="f inline" id="sortbar">Sort by
+          <select id="res-sort" aria-describedby="sort-note">
+            <option value="fit">Best fit</option>
+            <option value="p0">Success rate</option>
+            <option value="roi" data-v="1">Return on investment</option>
+            <option value="ev" data-v="1">Expected profit</option>
+            <option value="ppf" data-v="1">Profit per finished item</option>
+            <option value="cps">Cheapest per finished item</option>
+            <option value="attempt">Cheapest per attempt</option>
+            <option value="p95">Safest worst case (95% cost)</option>
+          </select></label><span class="sub"><span id="res-sub"></span> <span id="sort-note"></span></span></div>
+      <div id="others"></div>
+    </details>
+    <details class="cr-f" id="p-reroll" hidden><summary><b id="rr-h">Reroll options</b><span id="rr-sub"></span></summary><div id="reroll"></div></details>
+    <details class="cr-f" id="p-ideas" hidden><summary><b>Ways to profit</b><span id="id-sub"></span></summary><div id="ideas"></div></details>
+    <details class="cr-f" id="p-finish" hidden><summary><b id="fin-h">Before you sell</b><span id="fin-sub"></span></summary><div id="finish"></div></details>
+    <details class="cr-f" id="p-econ"><summary><b>Prices and settings</b><span id="econ-set"></span></summary>
+      <div class="fgrid">
+        <label class="f">Real price as it is<input type="text" id="e-cur" autocomplete="off" placeholder="estimated" inputmode="text"></label>
+        <label class="f">Real price finished<input type="text" id="e-value" autocomplete="off" placeholder="estimated"></label>
+      </div>
+      <p class="note">Values are estimated. If you have looked one up, type it here: it replaces the estimate and corrects later ones for the same kind of item.</p>
       <label class="chk"><input type="checkbox" id="e-v1"><span>Vendor anything under <span id="e-v1-n">1 div</span></span></label>
       <div class="row" id="trade-links"></div>
-      <details id="econ-more"><summary>More settings<span id="econ-set"></span></summary>
-        <div class="fgrid">
+      <div class="fgrid">
           <label class="f">Worth crafting from<input type="text" id="e-rate" autocomplete="off" placeholder="1 div profit"></label>
           <label class="f">Sell only from<input type="text" id="e-sellmin" autocomplete="off" placeholder="1c"></label>
           <label class="f">Most Chaos Orbs per item<input type="number" id="e-chaos" min="0" max="10" step="1" placeholder="auto"></label>
@@ -102,76 +145,23 @@
           <label class="chk"><input type="checkbox" id="x-fracture"><span>Fracturing</span></label>
         </fieldset>
         <p class="note"><b>Worth crafting from:</b> on an item with a weak start, the smallest average profit worth your time. A good item is judged by its mods, base and odds. <b>Sell only from:</b> below this, vendor it. <b>Most Chaos Orbs:</b> left empty, a set route uses 2 at most, and the plan that adapts after every roll uses what it needs.</p>
-        <div class="fgrid">
-          <label class="f">Real price as it is<input type="text" id="e-cur" autocomplete="off" placeholder="estimated" inputmode="text"></label>
-          <label class="f">Real price finished<input type="text" id="e-value" autocomplete="off" placeholder="estimated"></label>
-        </div><input type="hidden" id="e-salv">
-        <p class="note">Values are estimated. If you have looked one up, type it here: it replaces the estimate and corrects later ones for the same kind of item.</p>
-      </details>
-      <div class="row plan-row"><button class="btn primary" id="btn-plan" type="button">Plan crafts</button><span class="note" id="plan-note"></span></div>
-      <div class="prog" aria-hidden="true"><i id="prog"></i></div>
-    </section>
-  </div>
-
-  <div class="col" id="right">
-    <section class="panel" id="p-triage">
-      <div id="triage"></div>
-      <div id="verdict" tabindex="-1"></div>
-      <details id="tri-why"><summary>How this was judged</summary><div id="tri-detail"></div></details>
-    </section>
-    <section class="panel" id="p-results">
-      <header><h2><span class="stepn" aria-hidden="true">4</span>Crafting plans</h2>
-        <label class="f inline" id="sortbar">Sort by
-          <select id="res-sort" aria-describedby="sort-note">
-            <option value="fit">Best fit</option>
-            <option value="p0">Success rate</option>
-            <option value="roi" data-v="1">Return on investment</option>
-            <option value="ev" data-v="1">Expected profit</option>
-            <option value="ppf" data-v="1">Profit per finished item</option>
-            <option value="cps">Cheapest per finished item</option>
-            <option value="attempt">Cheapest per attempt</option>
-            <option value="p95">Safest worst case (95% cost)</option>
-          </select></label>
-      </header>
-      <p class="sub"><span id="res-sub"></span> <span id="sort-note"></span></p>
-      <div class="res-load" id="res-load" role="progressbar" aria-label="Loading plans" aria-valuemin="0" aria-valuemax="100" hidden><p><span id="res-load-t">Loading plans</span> <b class="num" id="res-load-n"></b></p><div class="prog"><i id="res-load-b"></i></div></div>
-      <div id="results"></div>
-    </section>
-    <section class="panel" id="p-track" hidden>
-      <header><h2>Step by step</h2><span class="sub" id="trk-sub"></span><button class="btn small" id="trk-stop" type="button">Stop</button></header>
-      <div id="trk"></div>
-    </section>
-
-    <h3 class="more-h">More tools</h3>
-    <section class="panel" id="p-ideas" hidden>
-      <header><h2>Ways to profit</h2><span class="sub" id="id-sub"></span></header>
-      <div id="ideas"></div>
-    </section>
-
-    <section class="panel" id="p-finish" hidden><header><h2 id="fin-h">Before you sell</h2><span class="sub" id="fin-sub"></span></header><div id="finish"></div></section>
-
-    <section class="panel" id="p-reroll" hidden>
-      <header><h2 id="rr-h">Reroll options</h2><span class="sub" id="rr-sub"></span></header>
-      <div id="reroll"></div>
-    </section>
-
-    <div class="tools">
-      <details class="tool" id="p-market"><summary><b>Price from listings</b><span>price it from listings you paste</span></summary>
-        <p class="note">Copy a few listings (hover each, Ctrl+Alt+C) and add a line like <span class="num">Price: 12 divine</span> under each. A plain <span class="num">12 div</span> counts too.</p>
-        <textarea id="comps-text" spellcheck="false" aria-label="Pasted comps"></textarea>
-        <div id="comps-view"></div>
-      </details>
-      <details class="tool" id="p-book"><summary><b>Your price checks</b><span id="book-n"></span></summary><div id="book-view"></div></details>
-      <details class="tool" id="p-explore"><summary><b>Next step odds</b><span>chances for one orb</span></summary>
-        <div class="row" id="ex-controls"></div>
-        <div id="ex-view"></div>
-      </details>
-      <details class="tool" id="p-prices"><summary><b>Currency prices</b><span>see or change them</span></summary>
-        <p class="note" id="price-sub"></p>
-        <div class="row" style="margin-bottom:8px"><input type="search" id="price-filter" placeholder="Filter prices" aria-label="Filter prices"><button class="btn small" id="btn-pricereset" type="button">Reset prices</button><span class="note">In exalted orbs</span></div>
-        <div class="pgrid" id="price-grid"></div>
-      </details>
-    </div>
+    </details>
+    <details class="cr-f" id="p-market"><summary><b>Price from listings</b><span>price it from listings you paste</span></summary>
+      <p class="note">Copy a few listings (hover each, Ctrl+Alt+C) and add a line like <span class="num">Price: 12 divine</span> under each. A plain <span class="num">12 div</span> counts too.</p>
+      <textarea id="comps-text" spellcheck="false" aria-label="Pasted comps"></textarea>
+      <div id="comps-view"></div>
+    </details>
+    <details class="cr-f" id="p-book"><summary><b>Your price checks</b><span id="book-n"></span></summary><div id="book-view"></div></details>
+    <details class="cr-f" id="p-crafts"><summary><b>Your crafts</b><span id="crafts-n"></span></summary><div id="crafts-view"></div></details>
+    <details class="cr-f" id="p-explore"><summary><b>Next step odds</b><span>chances for one orb</span></summary>
+      <div class="row" id="ex-controls"></div>
+      <div id="ex-view"></div>
+    </details>
+    <details class="cr-f" id="p-prices"><summary><b>Currency prices</b><span id="meta"></span></summary>
+      <p class="note" id="price-sub"></p>
+      <div class="row" style="margin-bottom:8px"><input type="search" id="price-filter" placeholder="Filter prices" aria-label="Filter prices"><button class="btn small" id="btn-pricereset" type="button">Reset prices</button><span class="note">In exalted orbs</span></div>
+      <div class="pgrid" id="price-grid"></div>
+    </details>
   </div>
 </main>
 <footer id="foot"></footer>

@@ -1,7 +1,7 @@
 import sys,json,time;from page import page
 exe,inp,out,k,n=sys.argv[1],sys.argv[2],sys.argv[3],int(sys.argv[4]),int(sys.argv[5]);L=json.load(open(inp))
 READY="t=>{const v=document.querySelector('#verdict'),b=document.querySelector('#btn-plan');return v&&v.innerText.trim().length>5&&!b.disabled}"
-GRAB="""()=>{const T=s=>{const e=document.querySelector(s);return e&&e.getClientRects().length?e.innerText.split('\\n').map(x=>x.trim()).filter(Boolean).join(' | '):''};const S=__T.S,b=S&&S.base;return{item:T('#item-view'),triage:T('#triage'),reroll:T('#reroll'),lead:/lead/.test(document.querySelector('#p-reroll').className),verdict:T('#verdict'),plan:T('#results'),V:__T.V,EV:__T.EV,raw:S?__T.rawWorth(S):null,div:__T.DIV(),mods:S?S.mods.map(x=>[x.m.fam,x.m.tier,x.m.side,!!x.fr,+__T.modValue(S,x.m).v.toFixed(2)]):[],mp:b?b.mp:0,ms:b?b.ms:0}}"""
+GRAB="""()=>{const T=s=>{const e=document.querySelector(s);return e&&(e.getClientRects().length||(e.firstElementChild&&e.firstElementChild.getClientRects().length))?e.innerText.split('\\n').map(x=>x.trim()).filter(Boolean).join(' | '):''};const S=__T.S,b=S&&S.base;return{item:T('#item-view'),triage:T('#triage'),reroll:T('#reroll'),lead:/lead/.test(document.querySelector('#p-reroll').className),verdict:T('#verdict'),plan:T('#results'),V:__T.V,EV:__T.EV,raw:S?__T.rawWorth(S):null,div:__T.DIV(),mods:S?S.mods.map(x=>[x.m.fam,x.m.tier,x.m.side,!!x.fr,+__T.modValue(S,x.m).v.toFixed(2)]):[],mp:b?b.mp:0,ms:b?b.ms:0}}"""
 with page(exe) as pg, open(out,'w') as f:
     for i,x in enumerate(L):
         if i%n!=k: continue

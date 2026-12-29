@@ -9,7 +9,7 @@ For a chat: give the owner the list under Now, in plain words. A line that passe
 what a user would notice and no chat could try. After a release, what was not tried moves to Still to try. Keep Now under eight lines: take a few from Still to try when it is short.
 
 ## Now: changed since 2026.12.29.2
-- [ ] **App window:** open a character. Every tab fills the window with nothing cut off or on top of something else.
+- [ ] **App window:** open a character. Every tab fills the window with nothing cut off or on top of something else. The same on Crafting with an item pasted: scroll, and its column stays frosted to the bottom.
 - [ ] **App window:** on Gear & skills press a few items: the card, the square's badge and What to change name the same step. Then press a change on Passive tree: it flies there on the map.
 - [ ] **App window:** press Open everything on the Overview and type a price under Best buys on Upgrades. Close the app and open it again: both are as you left them.
 - [ ] **App window:** mark a step Done: the figures under After your plan do not move. Undo brings the step back.

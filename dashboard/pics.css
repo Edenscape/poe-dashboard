@@ -364,7 +364,6 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 .pg.pg .pg-wrap { border: 0; border-radius: 0; background: none; } .pg.pg .pg-tbl th { padding: 10px 14px 10px 0; background: none; font-size: var(--fs-13, 13px); font-weight: 400; } @media (min-width: 721px) { .pg.pg .pg-tbl td { padding: 14px 14px 14px 0; } }
 
 .pg.pg .nj-pb .ba.ba-q, .pg.pg .ba.ba-q { padding: 18px 20px; border: 0; border-radius: var(--radius); background: var(--surface-2); }
-.pg.pg .stepn { background: var(--surface-3); color: var(--fg); }
 .pg.pg .nj-gain { padding: 4px 0; border: 0; background: none; font-size: var(--fs-13, 13px); } .pg.pg .nj-flag { background: none; border-radius: 0; border-left-width: 2px; }
 .pg.pg .nj-log-sum > .sy { display: none; }
 .pg.pg .pg-chip { max-width: 100%; white-space: normal; }
@@ -393,18 +392,11 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 
 /* crafting */
 .pg.pg .cr { --mono: var(--body); --good: #8fcfa6; } .pg.pg .cr .num { font-variant-numeric: tabular-nums; }
-.pg.pg .cr main.grid { gap: 0 56px; } .pg.pg .cr .col { gap: 36px; }
 .pg.pg .cr section.panel, .pg.pg .cr #p-triage { padding: 18px 0 0; border: 0; border-top: 1px solid var(--line-strong); border-radius: 0; background: none; } .pg.pg .cr section.panel h2 { font-size: var(--fs-h3, 20px); font-weight: 700; letter-spacing: -.015em; }
 .pg.pg .cr section.panel.clipbar, .pg.pg .cr .clipbar { padding: 0; margin: 0 0 28px; border: 0; }
 .pg.pg .cr .tri-head { padding: 0; border: 0; } .pg.pg .cr #p-triage .tri-head h3 { font-size: var(--fs-h1, 34px); line-height: 1.1; letter-spacing: -.03em; } .pg.pg .cr #p-triage .tri-head.good h3 { color: var(--good); } .pg.pg .cr #p-triage .tri-head.warn h3 { color: var(--warn); } .pg.pg .cr #p-triage .tri-head.bad h3 { color: var(--bad); } .pg.pg .cr .tri-head p { margin-top: 6px; font-size: var(--fs-15, 15px); }
-.pg.pg .cr .verdict { padding: 0; } .pg.pg .cr .price-row, .pg.pg .cr #triage .ask { margin-left: 0; }
-.pg.pg .cr .plan { padding: 22px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; } .pg.pg .cr .plan + .plan { margin-top: 0; } .pg.pg .cr .plan.top1 { padding: 22px 24px; margin-bottom: 8px; border-radius: var(--radius-lg); background: #1a171b; } .pg.pg .cr .plan.top1 + .plan { border-top: 0; }
-.pg.pg .cr .plan.top1 > .plan-t { font-size: var(--fs-h3, 22px); font-weight: 700; color: var(--fg); letter-spacing: -.02em; } .pg.pg .cr .facts b { font-size: var(--fs-18, 18px); font-weight: 700; }
-.pg.pg .cr .plan .route .st { border: 0; background: var(--surface-3); border-radius: 999px; padding: 5px 14px 5px 8px; }
-.pg.pg .cr .mv-i { border: 0; background: var(--surface-3); } .pg.pg .cr .mv-n { border-color: transparent; background: var(--surface-3); color: var(--fg); } .pg.pg .cr .mv-i .mv-n { background: #38313a; } .pg.pg .cr .mv.now .mv-i .mv-n, .pg.pg .cr .mv.now > .mv-n { background: var(--accent); color: var(--acc-ink); } .pg.pg .cr .mv-om b { color: var(--fg); }
+.pg.pg .cr .plan { padding: 22px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; } .pg.pg .cr .plan + .plan { margin-top: 0; }
 .pg.pg .cr .mv-c { font-size: var(--fs-14, 14px); color: var(--fg-2); }
-.pg.pg .cr .tools { border: 0; border-top: 1px solid var(--line-strong); border-radius: 0; background: none; } .pg.pg .cr .tool { padding: 0; } .pg.pg .cr .tool > summary { padding: 15px 0; } .pg.pg .cr .tool > summary b { font-size: var(--fs-16, 16px); }
-.pg.pg .cr .more-h { margin: 8px 0 -20px; font-size: var(--fs-14, 14px); font-weight: 400; opacity: 1; color: var(--fg-3); }
 .pg.pg .cr .btn { border-color: var(--line-strong); background: none; border-radius: 999px; } .pg.pg .cr .btn.small { padding: 6px 14px; font-size: var(--fs-13, 13px); } .pg.pg .cr .btn.quiet { border-color: transparent; padding-inline: 8px; } .pg.pg .cr .btn.primary { padding: 11px 22px; }
 .pg.pg .cr :is(.ex-chip, .idea) { border: 0; background: #1a171b; border-radius: var(--radius); } .pg.pg .cr .ex-chip:hover { background: var(--surface-3); }
 
@@ -432,11 +424,10 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
   #view-char .nj-head > .nj-id { position: relative; flex: 1 1 100%; padding: 18px 96px 12px 0; } #view-char .nj-head > .nj-hact { position: relative; }
 
   .pg.pg .sv-stats { border: 0; background: none; border-radius: 0; } .pg.pg .sv-stat { padding: 13px 0; } .pg.pg .sv-stat .sv-n { font-size: var(--fs-h3, 22px); }
-  .pg.pg .cr .plan.top1 { padding: 20px 16px; margin-inline: -16px; border-radius: 0; } .pg.pg .cr #p-triage .tri-head h3 { font-size: var(--fs-h2, 28px); }
+  .pg.pg .cr #p-triage .tri-head h3 { font-size: var(--fs-h2, 28px); }
   .pg.pg .nj-char { padding: 18px; } .pg.pg .nj-char .nj-ctop:has(.nj-cicon img) { min-height: 96px; padding-left: 118px; } .pg.pg .nj-char .nj-cicon:has(img) { width: 146px; height: 140px; } .pg.pg .nj-char .nj-cicon img { width: 146px; height: 146px; } .pg.pg .nj-cmeta { padding-left: 118px; margin-top: -8px; } .pg.pg .nj-cname { font-size: var(--fs-h3, 20px); } .pg.pg .nj-cs b { font-size: var(--fs-h3, 19px); }
   .pg.pg .st-tabs { gap: 22px; margin-inline: -16px; padding-inline: 16px; width: auto; max-width: none; }
 }
-@media (max-width: 980px) { .pg.pg .cr main.grid { gap: 34px; } .pg.pg .cr .more-h { margin: 0 0 -22px; } }
 @media (max-width: 640px) { .pg.pg .st-goals { display: flex; overflow-x: auto; scrollbar-width: none; } body:has(.nj-askdock.open) .nj-nav.nj-portal { display: none; } /* the bar used to cover the question box */ .pg.pg .upc-b { gap: 0 8px; } .pg.pg .upc-a { flex-wrap: nowrap; gap: 2px; } .pg.pg .upc-a .pg-btn { padding-inline: 12px; } .pg.pg .upc-a :is(.nj-donebtn, .nj-gotbtn) { padding-inline: 8px; } .pg.pg .upc { grid-template-columns: 48px minmax(0, 1fr); gap: 14px; padding: 20px 0; } .pg.pg .upc-p, .pg.pg .upc-p .px-l { width: 48px; height: 48px; } }
 
 /* the compact switch in Settings */
@@ -446,7 +437,6 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
    there, so the build starts at the top of the window; every page uses the width. Shorter or narrower windows keep the layout above. */
 @media (min-width: 1440px) {
   .nj-cards { grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); }
-  .pg.pg .cr main.grid { gap: 64px; }
   .pg.pg .st-row { grid-template-columns: minmax(0, 2.3fr) minmax(320px, 1fr); }
 }
 @media (min-width: 1440px) and (min-height: 700px) {
@@ -524,9 +514,7 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 /* corners of the gear picture's key */
 .pg .gm-key b { color: var(--fg-2); font-weight: 600; } .pg .gm-key .gm-key-c { width: 11px; height: 11px; border: 1.5px solid #d63a30; border-radius: 3px; background: none; }
 
-/* crafting: the item on the left, its answer beside it; before there is one, things to try */
 .pg.pg .cr h2 { font-size: var(--fs-h3, 20px); }
-@media (min-width: 981px) { .pg.pg .cr.is-empty main.grid { grid-template-columns: minmax(0, 1fr); } .pg.pg .cr.is-empty #p-item { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; gap: 0 72px; } .pg.pg .cr.is-empty #p-item > * { grid-column: 1; } .pg.pg .cr.is-empty #p-item > #item-view { grid-column: 2; grid-row: 1 / span 4; } .pg.pg .cr.is-empty #item-text { min-height: 236px; } }
 .pg.pg .cr .clipbar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; } .pg.pg .cr .clipbar p { margin: 0; }
 
 /* settings: two columns on a computer, a row for each thing */
@@ -540,7 +528,7 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 @media (min-width: 861px) { :root { --fs-h2: 24px; --fs-h1: 34px; --fs-hero: 48px; } }
 @media (min-width: 1440px) { :root { --fs-10: 13px; --fs-10h: 13px; --fs-11: 13px; --fs-11h: 13px; --fs-12: 13px; --fs-12h: 13px; --fs-13: 15px; --fs-13h: 15px; --fs-14: 15px; --fs-14h: 15px; --fs-15: 17px; --fs-15h: 17px; --fs-16: 17px; --fs-17: 17px; --fs-18: 17px; } }
 .pg.pg .nj-gain.gts { justify-content: center; gap: 12px; } .pg.pg .nj-cfoot .pg-chip { margin-left: 8px; }
-.pg.pg .cr.is-empty .stepn { display: none; } .pg.pg .dr-paste { font-family: inherit; }
+.pg.pg .dr-paste { font-family: inherit; }
 
 /* the short page of a character that has not been analysed: one main button, and delete kept quiet */
 .pg.pg #view-basic .nj-head > .nj-hcols { display: flex; align-items: center; gap: 8px; } .pg.pg #view-basic .nj-hcols .pg-btn { width: auto; min-height: 44px; padding: 0 22px; }

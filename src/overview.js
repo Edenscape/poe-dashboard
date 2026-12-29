@@ -102,14 +102,16 @@ function ovShow() {
   ['overview', 'skills', 'tree'].forEach(allMark);
 }
 // one press for someone who wants it all: every closed section of the page, and it stays that way in this browser
-const ALL_KEY = (k) => 'open-all:' + k, allTab = (k) => document.querySelector('.nj-tab[data-tab="' + k + '"]');
-const allSecs = (k) => { const t = allTab(k); return t ? Array.from(t.querySelectorAll('details.nj-log, details.nj-fold, details.nj-changes, details.chk-all')) : []; };
+const ALL_KEY = (k) => 'open-all:' + k, allTab = (k) => document.querySelector(k === 'craft' ? '#view-craft' : '.nj-tab[data-tab="' + k + '"]');
+const allSecs = (k) => { const t = allTab(k); return t ? Array.from(t.querySelectorAll('details.nj-log, details.nj-fold, details.nj-changes, details.chk-all, details.cr-f, #tri-why, details.nums')) : []; };
 window.allOpen = (k) => { try { return localStorage.getItem(ALL_KEY(k)) === '1'; } catch (e) { return false; } };
-function allMark(k) { document.querySelectorAll('.ov-all[data-all="' + k + '"]').forEach((b) => { const L = allSecs(k).filter((d) => d.matches('.nj-log') && !d.hidden), on = L.length > 0 && L.every((d) => d.open); b.textContent = on ? 'Close everything' : 'Open everything'; b.setAttribute('aria-pressed', String(on)); }); }
+function allMark(k) { document.querySelectorAll('.ov-all[data-all="' + k + '"]').forEach((b) => { const L = allSecs(k).filter((d) => d.matches('.nj-log, .cr-f') && !d.hidden), on = L.length > 0 && L.every((d) => d.open); b.textContent = on ? 'Close everything' : 'Open everything'; b.setAttribute('aria-pressed', String(on)); }); }
 function allSet(k, on) { allSecs(k).forEach((d) => { d.open = on; }); allMark(k); }
-document.querySelectorAll('.ov-all').forEach((b) => {
+function allWire(b) {
   const k = b.dataset.all; b.addEventListener('click', () => { const on = b.getAttribute('aria-pressed') !== 'true'; allSet(k, on); try { if (on) localStorage.setItem(ALL_KEY(k), '1'); else localStorage.removeItem(ALL_KEY(k)); } catch (e) { /* no storage: it is only for now */ } });
   const t = allTab(k); if (t) t.addEventListener('toggle', () => allMark(k), true);
   if (window.allOpen(k)) allSet(k, true);
-});
+}
+window.allWire = allWire;   // the crafting page is drawn later, and calls it for its own button
+document.querySelectorAll('.ov-all').forEach(allWire);
 window.ovShow = ovShow; dash.onData(ovShow); ovShow();
