@@ -144,14 +144,19 @@ Both came from the list for new players.
 - Not done: a keyboard cannot reach an underlined word (What the words mean, under Overview, lists them all). A browser without highlights shows no underline,
   though a tap still works.
 
-## Gear picture and item card (27 Dec 2026)
-`renderGear` in `src/core.js`; styles in `dashboard/page.css` (item card, weapon sets, empty slots) and `dashboard/pics.css` (sockets).
-- **Item card, as the game draws an item** (owner's request, with a screenshot of the game): `showDetail` builds `.nj-th` (name and base in a banner of the
-  rarity's colour, `--rc` on `.nj-detail[data-rar]`: bright ends, a double rule, a diamond each side, drawn in `page.css`; the game's own header art is not
-  used, on purpose: it is not in RePoE's export and the app is shared), `.nj-tbody` (`.nj-props`: type, quality, level needed; `hr.nj-rule`; the mods;
-  `.nj-tstate` for Corrupted, Sanctified, Mirrored), then `.nj-tfoot` for what the dashboard adds (slot, verdict, price, sockets, flag, gains, trade links).
-  Serif small capitals (`--gfont`), centred. Tier labels and the coloured bars stay. `window.gearClass` (`dashboard/live.js`) words the type from the base's
-  tags in the mod tier data ("Two Hand Sword"). The crafting page writes the item's name and mods in the same type (`craft.css`, `.it-head b`, `.it-mods`).
+## Gear picture and item card (29 Dec 2026)
+`renderGear` in `src/core.js`; styles in `dashboard/page.css` (weapon sets, empty slots), `dashboard/look.css` (item card) and `dashboard/pics.css` (sockets).
+- **Item card** (29 Dec 2026, from a picture the owner sent, in the refined look: his words, "adapt to my style", so no filled band and no boxes): `showDetail` in `core.js` builds `.nj-th` (name
+  and base in the rarity's colour, `--rc`), `.nj-tbody` (`.nj-props`: type, quality, figures, item level, then Requires; the mods; `.nj-tstate`; the key; the item's picture, `.nj-tart`), then
+  `.nj-tfoot` for what the dashboard adds. Styles: the end of `look.css`. `window.gearClass` (`dashboard/live.js`) words the type from the base's tags in the mod tier data.
+- **A mod's row** (`gearMods` in `live.js`): on the left R for a rune, C for crafted, or the tier, red for a prefix and blue for a suffix, with a bar for how far it rolled in its tier (`gmRoll`; gold at the
+  top, none when it cannot roll or the item is Sanctified; a unique has the bar alone, from the code's `{range}`). On the right the rune that gives the line (`gearMore` in `more.js` matches the line with
+  the game's text for each rune) or an abyssal bone on a desecrated mod: the bone for that kind of item, not the one that was used, which the code does not say. A newer build code says prefix or
+  suffix (`sd`), and `gmExplain` keeps to it. Bonded lines are grey.
+- **Requires:** the attributes come from `BASE_REQ`, in the same packed string as `BASE_STATS` (`base_stats.py`), less any reduced Attribute Requirements. Checked against the owner's picture: Utzaal
+  Cuirass, level 75 and 121 Str. Not checked: a unique that changes what its base needs, a base with a reduction.
+- **Underlined on the card only:** Quality, Armour, Evasion, Accuracy, Rage, Elemental Damage (the fifth field of a `GLOSS` line, `src/terms.js`).
+- Not done: where the item drops (the picture had Source): no data for it here.
 - **Damage and defences on the card:** `window.gearProps` (`dashboard/live.js`) gives Physical Damage, added elemental and Chaos damage, Critical Hit Chance,
   Attacks per Second and Reload Time for a weapon, Block chance, Armour, Evasion Rating and Energy Shield for armour, and Spirit for a sceptre: (base + added) x
   (1 + increased) x (1 + quality), from the item's own lines (`gmLines`), Bonded lines left out. A figure the item raised is blue (`.v.aug`). The bases' raw

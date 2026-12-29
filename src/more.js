@@ -768,13 +768,20 @@ document.querySelectorAll('.nj-sw-any input').forEach((el) => {
 window.gearMore = (it, card, meta, ul, up, foot) => {
   card.classList.toggle('nj-corr', !!it.corrupted);
   // states close the item's own lines, as in the game
-  const state = (cls, t) => { const d = make('div', 'nj-tstate ' + cls, t); ul.parentNode.append(d); };
+  const state = (cls, t) => { const d = make('div', 'nj-tstate ' + cls, t), k = ul.parentNode.querySelector('.gm-types'); if (k) k.before(d); else ul.parentNode.append(d); };
   if (it.corrupted) state('nj-corrt', it.corrupted === 2 ? 'Twice Corrupted' : 'Corrupted');
   if (it.sanctified) state('nj-sanct', 'Sanctified');
   if (it.mirrored) state('nj-mirr', 'Mirrored');
   if (up.length && window.gearStep) meta.after(window.gearStep(it, up));
   const socks = String(it.src || '').split('\n').map((l) => /^\s*Rune: *(.+?)\s*$/.exec(l)).filter(Boolean).map((m) => m[1]);
   if (!socks.length) return;
+  // the rune that gives a line, at the end of that line: told apart by the game's own words for each rune when more than one kind is in the item
+  const kinds = [...new Set(socks.filter((n) => n !== 'None'))], same = (t) => String(t).toLowerCase().replace(/[^a-z%]+/g, ' ').trim();
+  const mark = () => ul.querySelectorAll('li[data-rune]').forEach((li) => {
+    const end = li.querySelector('.gm-e'), who = kinds.length === 1 ? kinds[0] : kinds.find((n) => { const f = xFind(n); return f && String(f[2]).split('\n').some((l) => same(l.replace(/^[^:]*: /, '')) === same(li.dataset.rune)); });
+    if (!who || end.firstChild) return; const p = pic(who, 'px-xs', null, 'item'); if (p) { p.title = who; end.append(p); }
+  });
+  mark(); if (kinds.length > 1) xLoad().then(mark);
   const w = make('div', 'nj-runes'), full = socks.filter((n) => n !== 'None').length; w.append(make('span', 'nj-runes-h', 'Sockets ' + full + ' / ' + socks.length));
   socks.forEach((n) => { const e = n === 'None', r = make('div', 'nj-rune' + (e ? ' empty' : '')); r.append(e ? make('i') : pic(n, 'px-xs', 'gem'), make('span', null, e ? 'Empty socket' : n)); w.append(r); });
   (foot || ul.parentNode).append(w);
@@ -818,9 +825,9 @@ const X_OWN = {
 const X_MAP = new Map(); Object.keys(X_OWN).forEach((k) => k.split('|').forEach((n) => X_MAP.set(n, [n.length < 4 ? n.toUpperCase() : n.charAt(0).toUpperCase() + n.slice(1), '', X_OWN[k]])));
 // everyday words that are also game terms: explained where they stand alone as a label, not in the middle of a sentence
 const X_PLAIN = new Set('life mana maximum quality limit recently equipment equipped items item power pack level energy attacks spells damage hit hits duration area speed chance main support supports skills skill gear tree try both sheet passives upgrades maps map rare unique magic normal overview'.split(' '));
-let xData = null, xAsk = false;
-function xLoad() { if (xAsk || typeof crData !== 'function') return; // craft_app.js, which has it, loads last
-  xAsk = true; crData('explain').then((d) => { xData = (d && d.x) || null; }).catch(() => { /* the page's own words still work */ }); }
+let xData = null, xAsk = null;
+function xLoad() { if (xAsk) return xAsk; if (typeof crData !== 'function') return Promise.resolve(); // craft_app.js, which has it, loads last
+  return xAsk = crData('explain').then((d) => { xData = (d && d.x) || null; }).catch(() => { /* the page's own words still work */ }); }
 function xFind(name) {
   const k = String(name || '').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase().replace(/^[\u2713+(]\s*|[.,:;!?)]+$/g, '').replace(/ \([^)]*\)$/, ''); if (k.length < 3 || k.length > 60) return null;
   const m = /^([ps])(\d+)$/.exec(k) || null; if (m) return [k.toUpperCase(), '', (m[1] === 'p' ? 'A prefix' : 'A suffix') + ', tier ' + m[2] + '. Tier 1 rolls the highest numbers.'];

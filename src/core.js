@@ -642,7 +642,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
 
   const showDetail = (it) => {
     detail.replaceChildren();
-    // drawn the way the game draws an item: name band, type and requirements, a rule, then the mods; what the dashboard adds sits underneath (27 Dec 2026)
+    // laid out from the owner's picture (29 Dec 2026): name band, type and figures, needs, the mods with their tier and roll, the item's picture; what the dashboard adds sits underneath
     detail.dataset.rar = it.rarity;
     const head = make('div', 'nj-th nj-rar-' + it.rarity);
     head.append(make('div', 'nj-tn', it.name));
@@ -656,14 +656,17 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     if (ql) props.append(prop('Quality', '+' + ql + '%', true));
     const ct = window.gearCatalyst ? window.gearCatalyst(it) : null; if (ct) props.append(prop('Quality (' + ct[0] + ' Modifiers)', '+' + ct[1] + '%', true));
     (window.gearProps ? window.gearProps(it) : []).forEach(([k, v, aug]) => props.append(prop(k, v, aug)));
-    if (lv > 1) { if (props.children.length) props.append(make('hr', 'nj-rule')); props.append(prop('Requires', 'Level ' + lv)); }
+    const il = num(/^\s*Item Level: *(\d+)/m), needs = (lv > 1 ? ['Level ' + lv] : []).concat((window.gearNeeds ? window.gearNeeds(it) : []).map(([k, n]) => n + ' ' + k));
+    if (il) props.append(prop('Item Level', String(il)));
+    if (needs.length) { if (props.children.length) props.append(make('hr', 'nj-rule')); props.append(prop('Requires', needs.join(', '))); }
     if (props.children.length) body.append(props, make('hr', 'nj-rule'));
     const meta = make('div', 'nj-tmeta', it.slot);
     foot.append(meta);
     if (it.rarity === 'unique') { const pc = priceChip(it.name); if (pc) foot.append(pc); }
-    const ul = make('ul', 'nj-mods');
+    const ul = make('ul', 'nj-mods'); body.append(ul);
     if (it.src && window.gearMods) window.gearMods(ul, it); else it.mods.forEach((m) => ul.append(make('li', null, m)));
-    body.append(ul); if (window.gearMore) window.gearMore(it, detail, meta, ul, up, foot);
+    if (window.gearMore) window.gearMore(it, detail, meta, ul, up, foot);
+    const art = artFor(it); if (art) { const w = make('div', 'nj-tart'); w.append(artEl(art, () => w.remove())); body.append(make('hr', 'nj-rule'), w); }
     detail.append(body, foot);
   };
   const sel = () => vis.find((x) => x.key === st.selKey) || vis[0];

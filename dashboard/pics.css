@@ -512,7 +512,6 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 
 /* the plan is a list in the same shape */
 /* corners of the gear picture's key */
-.pg .gm-key b { color: var(--fg-2); font-weight: 600; } .pg .gm-key .gm-key-c { width: 11px; height: 11px; border: 1.5px solid #d63a30; border-radius: 3px; background: none; }
 
 .pg.pg .cr h2 { font-size: var(--fs-h3, 20px); }
 .pg.pg .cr .clipbar { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; } .pg.pg .cr .clipbar p { margin: 0; }

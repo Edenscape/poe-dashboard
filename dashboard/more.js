@@ -858,13 +858,19 @@ applyTheme();
 
 window.gearMore = (it, card, meta, ul, up, foot) => {
 card.classList.toggle('nj-corr', !!it.corrupted);
-const state = (cls, t) => { const d = make('div', 'nj-tstate ' + cls, t); ul.parentNode.append(d); };
+const state = (cls, t) => { const d = make('div', 'nj-tstate ' + cls, t), k = ul.parentNode.querySelector('.gm-types'); if (k) k.before(d); else ul.parentNode.append(d); };
 if (it.corrupted) state('nj-corrt', it.corrupted === 2 ? 'Twice Corrupted' : 'Corrupted');
 if (it.sanctified) state('nj-sanct', 'Sanctified');
 if (it.mirrored) state('nj-mirr', 'Mirrored');
 if (up.length && window.gearStep) meta.after(window.gearStep(it, up));
 const socks = String(it.src || '').split('\n').map((l) => /^\s*Rune: *(.+?)\s*$/.exec(l)).filter(Boolean).map((m) => m[1]);
 if (!socks.length) return;
+const kinds = [...new Set(socks.filter((n) => n !== 'None'))], same = (t) => String(t).toLowerCase().replace(/[^a-z%]+/g, ' ').trim();
+const mark = () => ul.querySelectorAll('li[data-rune]').forEach((li) => {
+const end = li.querySelector('.gm-e'), who = kinds.length === 1 ? kinds[0] : kinds.find((n) => { const f = xFind(n); return f && String(f[2]).split('\n').some((l) => same(l.replace(/^[^:]*: /, '')) === same(li.dataset.rune)); });
+if (!who || end.firstChild) return; const p = pic(who, 'px-xs', null, 'item'); if (p) { p.title = who; end.append(p); }
+});
+mark(); if (kinds.length > 1) xLoad().then(mark);
 const w = make('div', 'nj-runes'), full = socks.filter((n) => n !== 'None').length; w.append(make('span', 'nj-runes-h', 'Sockets ' + full + ' / ' + socks.length));
 socks.forEach((n) => { const e = n === 'None', r = make('div', 'nj-rune' + (e ? ' empty' : '')); r.append(e ? make('i') : pic(n, 'px-xs', 'gem'), make('span', null, e ? 'Empty socket' : n)); w.append(r); });
 (foot || ul.parentNode).append(w);
@@ -905,9 +911,9 @@ const X_OWN = {
 };
 const X_MAP = new Map(); Object.keys(X_OWN).forEach((k) => k.split('|').forEach((n) => X_MAP.set(n, [n.length < 4 ? n.toUpperCase() : n.charAt(0).toUpperCase() + n.slice(1), '', X_OWN[k]])));
 const X_PLAIN = new Set('life mana maximum quality limit recently equipment equipped items item power pack level energy attacks spells damage hit hits duration area speed chance main support supports skills skill gear tree try both sheet passives upgrades maps map rare unique magic normal overview'.split(' '));
-let xData = null, xAsk = false;
-function xLoad() { if (xAsk || typeof crData !== 'function') return; // craft_app.js, which has it, loads last
-xAsk = true; crData('explain').then((d) => { xData = (d && d.x) || null; }).catch(() => { /* the page's own words still work */ }); }
+let xData = null, xAsk = null;
+function xLoad() { if (xAsk) return xAsk; if (typeof crData !== 'function') return Promise.resolve(); // craft_app.js, which has it, loads last
+return xAsk = crData('explain').then((d) => { xData = (d && d.x) || null; }).catch(() => { /* the page's own words still work */ }); }
 function xFind(name) {
 const k = String(name || '').replace(/[\u2018\u2019]/g, "'").replace(/\s+/g, ' ').trim().toLowerCase().replace(/^[\u2713+(]\s*|[.,:;!?)]+$/g, '').replace(/ \([^)]*\)$/, ''); if (k.length < 3 || k.length > 60) return null;
 const m = /^([ps])(\d+)$/.exec(k) || null; if (m) return [k.toUpperCase(), '', (m[1] === 'p' ? 'A prefix' : 'A suffix') + ', tier ' + m[2] + '. Tier 1 rolls the highest numbers.'];
@@ -1080,10 +1086,16 @@ const GLOSS = [
 [/\bOmens? of (?:the )?[A-Z][a-z]+(?: [A-Z][a-z]+)*|\b[Oo]mens?\b/, 'Omen', xw('omens')],
 [/\bsoul cores?\b/i, 'Soul Core', 'Goes into an item\u2019s socket for a bonus, as a rune does.'], [/\brunes?\b/i, 'Rune', 'Goes into an item\u2019s socket for a bonus. The bonus depends on the kind of item.'],
 [/\bwaystones?\b/i, 'Waystone', xw('waystone')], [/\btablets?\b/i, 'Tablet', xw('tablet')],
+[/\bQuality\b/, 'Quality', 'Raises what the item is for: damage on a weapon, defences on armour, some mods on a ring or amulet. Normally up to 20%.', '', '.nj-tbody'],
+[/(?<!Body )\bArmour\b/, 'Armour', 'Lowers the physical damage you take from hits. It works best against many small hits.', '', '.nj-tbody'],
+[/\bEvasion(?: Rating)?\b/, 'Evasion', 'A chance for enemy hits to miss you altogether.', '', '.nj-tbody'],
+[/\bAccuracy(?: Rating)?\b/, 'Accuracy', 'How often your attacks land. It drops the further away the target is.', '', '.nj-tbody'],
+[/\bRage\b/, 'Rage', 'Built up by hitting. Each point gives 1% more attack damage, and it drains when you stop.', '', '.nj-tbody'],
+[/\bElemental Damage\b/, 'Elemental damage', 'Fire, cold and lightning damage.', '', '.nj-tbody'],
 [/\bPath of Building\b/, 'Path of Building', 'A free program that works out a build\u2019s numbers. The code you paste here comes from it.']
 ];
 const GL_ANY = new RegExp(GLOSS.map((g) => '(' + g[0].source + ')').join('|'), 'gi');
-const GL_NOT = 'button, a, summary, label, input, textarea, select, option, svg, h1, h2, h3, h4, th, dt, dl, pre, code, kbd, [role=button], [role=tab], [role=dialog], .term, .term-pop, .tour, .nj-nav, .nj-cards, .nj-name, .nj-rm-g';
+const GL_NOT = 'button, a, summary, label, input, textarea, select, option, svg, h1, h2, h3, h4, th, dt, dl, pre, code, kbd, [role=button], [role=tab], [role=dialog], .term, .term-pop, .tour, .nj-nav, .nj-cards, .nj-name, .nj-rm-g, .gm-tag, .nj-th';
 let glAt = [], glT = 0;   // glAt: [{ range, g }], what is underlined now
 const glOn = () => settingsNow().terms !== 'off';
 function glScan() {
@@ -1095,7 +1107,7 @@ while ((n = w.nextNode())) {
 const t = n.nodeValue, el = n.parentElement; if (t.length < 3 || !el) continue;
 GL_ANY.lastIndex = 0; let m, ok = null, panel;
 while ((m = GL_ANY.exec(t))) {
-const i = m.slice(1).findIndex((x) => x != null), g = GLOSS[i]; if (!g || !new RegExp('^(?:' + g[0].source + ')', g[0].flags).test(t.slice(m.index)) || (g[3] && el.closest(g[3]))) continue;
+const i = m.slice(1).findIndex((x) => x != null), g = GLOSS[i]; if (!g || !new RegExp('^(?:' + g[0].source + ')', g[0].flags).test(t.slice(m.index)) || (g[3] && el.closest(g[3])) || (g[4] && !el.closest(g[4]))) continue;
 if (ok === null) { ok = !el.closest(GL_NOT) && el.checkVisibility() && getComputedStyle(el).cursor !== 'pointer'; panel = el.closest('.nj-panel') || view; if (!seen.has(panel)) seen.set(panel, new Set()); }
 if (!ok) break; const S = seen.get(panel); if (S.has(g[1])) continue; S.add(g[1]);
 const r = document.createRange(); r.setStart(n, m.index); r.setEnd(n, m.index + m[0].length); glAt.push({ range: r, g });

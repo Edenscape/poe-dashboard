@@ -65,16 +65,8 @@
 .nj-dot { position: absolute; top: 4px; right: 4px; width: 9px; height: 9px; border-radius: 50%; background: var(--color-ok); box-shadow: 0 0 0 2px rgba(0,0,0,.45); }
 .nj-charms { grid-column: 3 / 7; grid-row: 8 / 9; display: flex; justify-content: center; gap: 6px; }
 .nj-detail { flex: 1 1 220px; min-width: 220px; background: #110f12; border: 1px solid #4b4946; border-radius: 4px; overflow: hidden; align-self: stretch; }
-.nj-th { padding: 9px 12px; text-align: center; border-bottom: 1px solid #4b4946; }
-.nj-th.nj-rar-unique { --rc: #f0954d; }
-.nj-th.nj-rar-rare { --rc: #f1ec7a; }
-.nj-th.nj-rar-magic { --rc: #a3a3ff; }
 .nj-tn { font-family: var(--font-anthropic-serif); font-size: var(--fs-17, 17px); line-height: 1.2; overflow-wrap: anywhere; }
-.nj-th.nj-rar-unique .nj-tn { color: #f0954d; }
-.nj-th.nj-rar-rare .nj-tn { color: #f1ec7a; }
-.nj-th.nj-rar-magic .nj-tn { color: #a3a3ff; }
 .nj-tb { margin-top: 2px; font-size: var(--fs-12, 12px); color: #b9b5aa; }
-.nj-tbody { padding: 10px 12px 12px; text-align: center; }
 .nj-tmeta { margin: 0 0 6px; color: var(--color-fg-muted); font-size: var(--fs-10, 10px); }
 .nj-mods { margin: 0; padding: 0; list-style: none; font-size: var(--fs-13, 13px); line-height: 1.5; color: var(--nj-mod); }
 .nj-mods li { margin: 0 0 3px; overflow-wrap: anywhere; }
@@ -351,22 +343,9 @@ body { background: radial-gradient(1000px 460px at 8% -6%, color-mix(in srgb, va
 .nj-tile.nj-empty svg { width: 62%; height: 62%; margin: 19%; color: rgba(255,250,240,.13); stroke-width: 2.6; }
 .nj-dot { box-shadow: 0 0 0 2px rgba(0,0,0,.5), 0 0 10px var(--accent); background: var(--accent); }
 .nj-detail { border-radius: var(--radius); border: 1px solid var(--line-strong); background: linear-gradient(180deg, #141115, #0f0d10); }
-/* The item card, laid out as the game draws an item (27 Dec 2026): a name band in the rarity's colour, type and requirements, thin
-   rules, then the mods, all centred in small capitals. What the dashboard adds (slot, verdict, sockets, links) sits under it in .nj-tfoot. */
-.nj-detail { --rc: #c8c4bb; --gfont: var(--font-anthropic-serif, Georgia, "Times New Roman", serif); flex: 1 1 250px; min-width: 250px; max-width: 440px; align-self: flex-start; }
+/* The item card: its own part is drawn at the end of look.css. What the dashboard adds (slot, verdict, sockets, links) sits under it in .nj-tfoot. */
+.nj-detail { --rc: #c8c4bb; flex: 1 1 250px; min-width: 250px; max-width: 440px; align-self: flex-start; }
 .nj-detail[data-rar="unique"] { --rc: #f0954d; } .nj-detail[data-rar="rare"] { --rc: #f1ec7a; } .nj-detail[data-rar="magic"] { --rc: #a3a3ff; }
-/* the name band: bright at the ends and dark behind the name, a double rule above and below, a small diamond at each end. Drawn here, not the game's art. */
-.nj-th { --rl: color-mix(in srgb, var(--rc) 32%, transparent); --rd: color-mix(in srgb, var(--rc) 7%, #0b0a0c); --re: color-mix(in srgb, var(--rc) 30%, #0b0a0c); position: relative; padding: 11px 34px 12px; border-top: 1px solid color-mix(in srgb, var(--rc) 75%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--rc) 75%, transparent);
-  background: linear-gradient(var(--rl), var(--rl)) 0 3px / 100% 1px no-repeat, linear-gradient(var(--rl), var(--rl)) 0 calc(100% - 3px) / 100% 1px no-repeat, linear-gradient(90deg, var(--re), var(--rd) 24%, var(--rd) 76%, var(--re)); }
-.nj-th::before, .nj-th::after { content: ""; position: absolute; top: 50%; width: 8px; height: 8px; box-sizing: border-box; border: 1px solid var(--rc); background: color-mix(in srgb, var(--rc) 22%, #0b0a0c); transform: translateY(-50%) rotate(45deg); }
-.nj-th::before { left: 13px; } .nj-th::after { right: 13px; }
-.nj-th .nj-tn, .nj-th .nj-tb { font-family: var(--gfont); font-variant-caps: small-caps; font-size: var(--fs-h3, 20px); line-height: 1.2; letter-spacing: .02em; color: var(--rc); overflow-wrap: anywhere; }
-.nj-th .nj-tb { margin-top: 1px; }
-.nj-tbody { padding: 10px 14px 12px; font-family: var(--gfont); font-variant-caps: small-caps; letter-spacing: .015em; }
-.nj-props { font-size: var(--fs-15, 15px); line-height: 1.45; color: #8f8b83; } .nj-props .v { color: #fff; } .nj-props .v.aug { color: var(--nj-mod); }
-.nj-rule { height: 1px; margin: 7px auto; border: 0; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rc) 55%, transparent) 22%, color-mix(in srgb, var(--rc) 55%, transparent) 78%, transparent); }
-.nj-tbody .nj-mods { font-size: var(--fs-15, 15px); line-height: 1.4; }
-.nj-tstate { margin-top: 4px; font-size: var(--fs-15, 15px); }
 .nj-tfoot { padding: 10px 14px 12px; border-top: 1px solid var(--line); text-align: center; } .nj-tfoot:empty { display: none; }
 .nj-tfoot .nj-runes { margin-top: 8px; padding-top: 0; border-top: 0; text-align: left; } .nj-tfoot .nj-uqp { margin: 0 0 6px; }
 .nj-tfoot .pg-links { justify-content: center; }
@@ -1282,16 +1261,6 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .wn-i h3 { margin: 0 0 3px; font-size: var(--fs-15, 15px); color: var(--color-fg); } .wn-i p { margin: 0; font-size: var(--fs-13h, 13.5px); line-height: 1.5; color: var(--fg-2); }
 @media (max-width: 860px) { .try-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .try-bar { padding: 8px 10px; } .tb-top { gap: 4px 14px; } .tb-fig b { font-size: var(--fs-14, 14px); } .tb-h { flex-basis: 100%; } .try-gem { grid-template-columns: minmax(0, 1fr) 84px; } .try-gn { display: none; } }
-/* item preview: mod kinds, coloured as in the game */
-.nj-mods.gm li { position: relative; display: grid; grid-template-columns: 30px minmax(0, 1fr) 30px; align-items: baseline; margin: 0 -14px 1px; padding: 1px 0; }
-.gm-t { grid-column: 2; } .gm-tag { padding-left: 11px; font-family: var(--font-anthropic-sans); font-variant-caps: normal; letter-spacing: 0; font-size: var(--fs-11, 11px); font-weight: 600; color: var(--fg-3); text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.gm .gm-white .gm-t { color: #fff; }
-.gm .gm-des, .gm .gm-cow { background: linear-gradient(90deg, color-mix(in srgb, var(--gmc) 20%, transparent), transparent 75%); }
-.gm .gm-des { --gmc: #3fae5a; } .gm .gm-cow { --gmc: #c8322f; }
-.gm .gm-des::before, .gm .gm-cow::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--gmc); }
-.nj-mods.gm li.gm-sep { margin-top: 7px; padding-top: 8px; } .gm .gm-sep::after { content: ""; position: absolute; left: 14px; right: 14px; top: 0; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--rc, #c8c4bb) 55%, transparent) 22%, color-mix(in srgb, var(--rc, #c8c4bb) 55%, transparent) 78%, transparent); }
-.gm-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; padding: 0; list-style: none; font-size: var(--fs-12, 12px); color: var(--fg-3); }
-.gm-key i { display: inline-block; width: 4px; height: 11px; margin-right: 6px; vertical-align: -1px; }
 
 .cfg-conds:empty { display: none; } .cfg-conds { margin: 14px 0 18px; } .cfg-cg { margin-top: 12px; } .cfg-ch { font-size: var(--fs-13h, 13.5px); } .cfg-cg > .pg-note { margin: 2px 0 4px; }
 
@@ -1447,12 +1416,6 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 @media (min-width: 861px) { .nj-top { right: 3px; bottom: 62px; width: 34px; height: 34px; } }
 /* 24 Dec 2026: the passive tree has its tab to itself: nothing else of the page can show with it, and the map takes the window */
 #view-char.tree-on > .nj-tab:not([data-tab="tree"]), #view-char.tree-on #sec-analyse, #view-char.tree-on > #top { display: none !important; }
-/* what kind of mod each line is */
-.gm .gm-frac { --gmc: #9b6bff; } .gm .gm-mut { --gmc: #ff5a4f; } .gm .gm-cor { --gmc: #ff5a4f; }
-.gm :is(.gm-frac, .gm-mut, .gm-cor) { background: linear-gradient(90deg, color-mix(in srgb, var(--gmc) 20%, transparent), transparent 75%); }
-.gm :is(.gm-frac, .gm-mut, .gm-cor)::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--gmc); }
-.gm .gm-cor .gm-t { color: #ff8a80; } .gm .gm-unr .gm-t { font-style: italic; }
-.nj-mods.gm li.gm-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin: 8px 0 2px; font-family: var(--font-anthropic-sans); font-variant-caps: normal; letter-spacing: 0; font-size: var(--fs-11h, 11.5px); color: var(--fg-3); } .nj-mods.gm li.gm-types span { white-space: nowrap; flex: none; } .gm-types i { display: inline-block; width: 4px; height: 10px; margin-right: 5px; vertical-align: -1px; }
 .nj-sanct { color: #ffd977; font-weight: 700; } .nj-mirr { color: #8fd3ff; font-weight: 700; }
 /* eight headline cards in two rows of four, and Simple's six in two rows of three */
 @media (min-width: 761px) { .sv-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
