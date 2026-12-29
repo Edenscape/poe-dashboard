@@ -12,7 +12,7 @@ function gotList() {
   return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
 }
 function isGot(d) { const k = gotKey(d); return !!k && (gotList().indexOf(k) >= 0 || (!gotLocal && !!doneMap()[doneKey(d)])); }
-function tickDraws() { ['ov_steps', 'ov_weak', 'coach', 'badge_upgrades', 'tm_plan_msg', 'upg_body', 'buys', 'sv_gear', 'sv_tree', 'sv_ups'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }
+function tickDraws() { ['ov_steps', 'ov_weak', 'coach', 'badge_upgrades', 'tm_plan_msg', 'tm_rec_n', 'upg_body', 'buys', 'gear_next', 'gear_cards', 'sv_ups'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }
 async function toggleGot(d) {
   const k = gotKey(d); if (!k) return;
   const was = isGot(d), cur = gotList().filter((x) => x !== k), dn = Object.assign({}, doneMap());
@@ -110,16 +110,16 @@ dash.onData(() => {
 });
 document.addEventListener('visibilitychange', () => { try { if (!document.hidden) document.title = document.title.replace(/^\u2713 /, ''); } catch (e) { /* optional */ } });
 
-// ----- Paper doll: the best open upgrade for a slot (not ticked off), as a gain badge on its tile
+// ----- Paper doll: the plan's step for a slot, else the best open idea (not ticked off), as a gain badge on its tile
 function slotBest(slot, up) {
-  const s = String(slot || '').toLowerCase();
+  const s = String(slot || '').toLowerCase(), plan = (up || []).length ? new Set(openAll().map((d) => Number(d.rank))) : null;   // the plan's step for the slot comes before a bigger idea it left out
   let best = null;
   (up || []).forEach((u) => {
     if (u.cost === 'Done' || u.cost === 'Skip' || u.cost === 'Keep' || isGot(u)) return;
     const us = String(u.slot || '').toLowerCase();
     if (!us || !(us === s || (us === 'ring' && /^ring/.test(s)) || (us === 'body armour' && s === 'body armour'))) return;
     const g = Math.max(typeof u.gain_map === 'number' ? u.gain_map : 0, typeof u.gain_ehp === 'number' ? u.gain_ehp : 0);
-    if (g > 0 && (!best || g > best.g)) best = { g, u };
+    const inn = plan.has(Number(u.rank)); if ((g > 0 || inn) && (!best || (inn !== best.inn ? inn : g > best.g))) best = { g, u, inn };
   });
   return best;
 }

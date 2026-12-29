@@ -4,8 +4,8 @@ How it works, the figures that are our own choice, what was not tested and what 
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
 ## Room (29 Dec 2026)
-A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 27 KB. **Nearly full:** `craft_app.js` (1 KB: put new code in `craft_engine.js` or
-`guide.js`) and, on the live dashboard, `more.js` (2 KB, it carries `craft_data.js`: use `guide.js`, which goes into `strats.js`) and `page.css` (4 KB: use `look.css` or `strats.css`).
+A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 35 KB. **Nearly full:** `craft_app.js` (1 KB: put new code in `craft_engine.js` or
+`guide.js`). On the live dashboard `more.js` has 15 KB (it carries `craft_data.js`), `page.css` 21 KB, `strats.js` (which takes `guide.js`) 60 KB.
 
 ## One view in place of Simple and Details (29 Dec 2026)
 Agreed with the owner on 29 Dec 2026: one version of each page, Simple's layout with the depth closed on the page. What only repeats something else is deleted,
@@ -36,6 +36,18 @@ not folded, and a pro gets one button a page that opens every closed section (`.
   them now, as `finish.py` did; until the next analysis `lvOwn` in `live.js` drops what does not belong to a row. A leftover it cannot see is a `with` or `r` on
   a row that has none of its own.
 - Not tested: a real save by `live_run.py` (only a made-up one).
+- **Gear & skills** (`src/gear.js`, a part of `guide.js`): the gear, the item card, What to change (`gear_next`: a few words a step, a press opens it on Upgrades), the skills,
+  How to play it, then Stats, The biggest hit and How often each buff is up, closed (`OV_META` in `overview.js` has their few words).
+- **One answer a slot** (`slotBest` in `extras.js`): the plan's step for it, else the best idea left. The badge on the square, the card (`gearStep`) and the list all say the same;
+  an idea outside the plan says so, and why (`whyNot`). It was the biggest gain of any idea before.
+- **Passive tree:** each recommended change is a row with its gain, Done, and How and why (`tm_plan_msg` in `tree.js`). The cards under the map are gone: Upgrades has them.
+- **Which tree it opens on** (`tmAuto` in `gear.js`): Recommended while something is left to change, else Current. A press stands until another character or a newer analysis, and nothing
+  moves while the tab is open. On a phone Recommended leaves out the weapon sets and the search.
+- **Marks on Recommended:** only when they take more points than there are, since the tree is then made from a wrong one.
+- **Try changes** and its bar are there for everyone. The plan's steps come first, in its order; every other idea is closed under them.
+- **The switch is not on a character's pages** (`look.css`); no rule or drawing there looks at it any more, and `svPeek` is gone.
+- **Gone:** the Main skill block in Stats (it repeated boss DPS, with an older figure), the flag and second search on the item card, What to change and Passives to change as full cards.
+- Not tested: a build with a step that moves passives between weapon sets or opens a locked one, in the new rows.
 
 ## The track record, where the advice is (29 Dec 2026)
 All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it reads is made by `track.py` and `moved.py` (`docs/analysis.md`).
@@ -181,7 +193,7 @@ Any passive's card on the tree (Current) has "I have this" or "I don't have this
 - Attribute passives ask which one was picked (`tmAttr`, first choice `attrShort`: least to spare); `treepath.mark` writes it into the code's
   `AttributeOverride`, without which Path of Building gives nothing. On a code with several trees the marks go on the one in use.
 - Points: `tmPoints` in `src/treemap.js`. The most a build may have is level - 1 + 24, 24 in a weapon set and 8 ascendancy, or what the code already uses when
-  that is more. The card warns before a mark, the line above the map after it (on Current, not on Recommended).
+  that is more. The card warns before a mark, the line above the map after it (on Recommended only when it is more than there is).
 - The basic check (`addMarks` in `dashboard/quick.js`) counts marks in passives, points and attributes (5 per attribute passive only, no other passive's
   attributes or resistances). Its points now leave out quest rewards and count only the fullest weapon set.
 - Known: the headline does not move when a passive Path of Building drops (Aspect of the Sisters and what it opens) is marked as not taken after an analysis
@@ -197,7 +209,7 @@ short of the Ask button (`page.css`, `html.nj-barup .nj-toast.act`).
 ## Change log: Highlights (27 Dec 2026)
 An entry with a `short` line is a highlight. The change log opens on Highlights (short lines by day, at most six a day, the rest counted), Everything is the old
 list, Simple shows the highlights only, and What's new shows short lines with no long text.
-- 90 of the 264 entries have a `short` (29 Dec 2026). Give one only to a headline change, or the list stops being short.
+- 93 of the 270 entries have a `short` (29 Dec 2026). Give one only to a headline change, or the list stops being short.
 
 ## Phone look (28 Dec 2026)
 Page only: no analysis is needed.

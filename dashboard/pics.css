@@ -268,10 +268,6 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 .nj-sock .px { display: block; width: 100%; height: 100%; border-radius: 50%; box-shadow: none; background-color: transparent; }
 .nj-sock.empty { background: rgba(10,10,10,.6); box-shadow: inset 0 0 0 1.5px var(--color-warn); }
 .nj-rune .px { width: 22px; height: 22px; border-radius: 50%; }
-.sv-verdict, .sv-only { display: none; } .sv-on .sv-only { display: block; }
-.sv-on .sv-verdict { display: block; margin: 0 0 8px; text-align: center; font-size: var(--fs-13h, 13.5px); font-weight: 600; color: var(--fg-2); } .sv-on .sv-verdict.up { color: #8fcfa6; }
-.sv-on #sec-gear :is(.nj-flag, .nj-gain, .pg-links), .sv-on #sec-defence { display: none; }
-.sv-on .nj-skills { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; } .sv-on .nj-skill { padding-block: 9px; } .sv-on .nj-skill-top { margin: 0; }
 @media (max-width: 860px) { .nj-wsets { min-width: 0; } .nj-wset { flex: 1 1 0; min-width: 0; padding-inline: 0; } }
 .nj-slvl.nj-corrt { color: #ff5a4f; font-weight: 600; }
 
@@ -373,7 +369,7 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 .pg.pg .nj-log-sum > .sy { display: none; }
 .pg.pg .pg-chip { max-width: 100%; white-space: normal; }
 /* no second hairline right under the tabs */
-.pg.pg :is(#sec-gear, #sec-res, #sec-treemap), .pg.pg .sv-side > .nj-panel:first-child, .pg.pg .sv-side > :first-child > .nj-panel:first-child { border-top: 0; } .pg.pg #sec-treemap > .nj-pb { padding-top: 0; } .pg.pg :is(#sec-gear, #sec-res) > .pg-h2, .pg.pg .sv-side .nj-panel:first-child > .pg-h2 { padding-top: 0; }
+.pg.pg :is(#sec-gear, #sec-res, #sec-treemap) { border-top: 0; } .pg.pg #sec-treemap > .nj-pb { padding-top: 0; } .pg.pg :is(#sec-gear, #sec-res) > .pg-h2, .pg.pg .sv-side .nj-panel:first-child > .pg-h2 { padding-top: 0; }
 .pg.pg .sv-stat:nth-child(1) { border-top: 0; padding-top: 0; } @media (min-width: 861px) { .pg.pg .sv-stat:nth-child(-n+3) { border-top: 0; padding-top: 0; } }
 
 .pg.pg #scen-note.calm { padding: 0; margin: 0 0 18px; }
@@ -468,7 +464,7 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
   .pg.pg #view-char > .nj-nav { flex-direction: column; align-items: stretch; gap: 0; border: 0; overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; }
   .pg.pg #view-char > .nj-nav .nj-tabbtn { justify-content: flex-start; text-align: left; }
 }
-@media (min-width: 1440px) and (max-width: 1700px) and (min-height: 700px) { .pg.pg #view-char .nj-main { grid-template-columns: minmax(0, 1fr) 310px; gap: 36px; } .pg.pg #view-char .nj-doll { --u: 45px; } .pg.pg #view-char .nj-eq { flex-wrap: nowrap; } }
+@media (min-width: 1440px) and (max-width: 1700px) and (min-height: 700px) { .pg.pg #view-char .nj-main { grid-template-columns: minmax(668px, 1fr) minmax(0, 310px); gap: 36px; } .pg.pg #view-char .nj-doll { --u: 45px; } .pg.pg #view-char .nj-eq { flex-wrap: nowrap; } }
 
 /* ===== One frame for every page, 25 Dec 2026 =====
    The main menu and the Simple / Details switch stand in the same place whatever is open: a bar down the left on a computer; on a phone a bar

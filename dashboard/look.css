@@ -33,7 +33,7 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
   .pg.pg #view-char > .nj-crumb .nj-charpick { width: auto; max-width: 250px; border-radius: 999px; border-color: rgba(241,236,226,.22); background-color: rgba(18,15,18,.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
   #view-char > #top, #view-char.tree-on > #top { top: 0; margin: -31px 0 0; padding: calc(var(--pt) + 20px) 0 0; gap: 16px; z-index: 1; }
   #view-char > #top > .nj-portrait { display: none; }
-  .pg.pg #view-char > .nj-nav, .pg.pg.sv-on #view-char > .nj-nav { top: calc(var(--fr-top, 520px) + 14px); margin: calc(var(--fr-top, 520px) - 14px) -24px 0; width: auto; background: none; z-index: 1; }
+  .pg.pg #view-char > .nj-nav { top: calc(var(--fr-top, 520px) + 14px); margin: calc(var(--fr-top, 520px) - 14px) -24px 0; width: auto; background: none; z-index: 1; }
   .pg.pg #view-char > .nj-nav .nj-tabbtn { margin: 0; padding: 11px 24px; border-radius: 0; font-weight: 400; color: var(--fg-2); }
   .pg.pg #view-char > .nj-nav .nj-tabbtn > .sy { display: none; }
   .pg.pg #view-char > .nj-nav .nj-tabbtn.on { background: none; color: var(--fg); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
@@ -94,10 +94,10 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
 .ov-fig p { margin: 0; color: var(--fg-2); font-size: var(--fs-13, 13px); line-height: 1.45; } .ov-up p { color: var(--color-ok); }
 .ov-more { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; } .ov-more > .ov-all { margin-left: auto; }
 .ov-all { min-height: 44px; padding: 0; border: 0; background: none; color: var(--fg-2); font: inherit; font-size: var(--fs-14, 14px); cursor: pointer; text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; } .ov-all:hover { color: var(--fg); }
-.pg.pg .nj-tab[data-tab="overview"] .nj-log[open] { margin-bottom: 32px; } .pg.pg .nj-tab[data-tab="overview"] .nj-log .pg-h3 { margin: 26px 0 8px; } .pg.pg .nj-tab[data-tab="overview"] .nj-log-meta { color: var(--fg-2); font-size: var(--fs-14, 14px); font-weight: 400; }
+.pg.pg .nj-tab:is([data-tab="overview"], [data-tab="skills"], [data-tab="tree"]) .nj-log[open] { margin-bottom: 32px; } .pg.pg .nj-tab:is([data-tab="overview"], [data-tab="skills"], [data-tab="tree"]) .nj-log .pg-h3 { margin: 26px 0 8px; } .pg.pg .nj-tab:is([data-tab="overview"], [data-tab="skills"], [data-tab="tree"]) .nj-log-meta { color: var(--fg-2); font-size: var(--fs-14, 14px); font-weight: 400; }
 #notes-added p { max-width: 76ch; margin: 0 0 12px; color: var(--fg-2); font-size: var(--fs-14, 14px); line-height: 1.55; }
 .nj-tab[data-tab="overview"] { padding-bottom: 40px; }
-@media (max-width: 640px) { .pg.pg .nj-tab[data-tab="overview"] .nj-log-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; } .nj-tab[data-tab="overview"] .nj-log-sum > * { grid-column: 1; } .nj-tab[data-tab="overview"] .nj-log-sum::after { grid-column: 2; grid-row: 1 / span 2; } .ov-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 14px; } .ov-fn { font-size: var(--fs-h3, 20px); } .ov-fig p { font-size: var(--fs-12, 12px); } .co-fx { min-height: 44px; } }
+@media (max-width: 640px) { .pg.pg .nj-tab:is([data-tab="overview"], [data-tab="skills"], [data-tab="tree"]) .nj-log-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; } .nj-tab:is([data-tab="overview"], [data-tab="skills"], [data-tab="tree"]) .nj-log-sum > * { grid-column: 1; } .nj-tab:is([data-tab="overview"], [data-tab="skills"], [data-tab="tree"]) .nj-log-sum::after { grid-column: 2; grid-row: 1 / span 2; } .ov-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 14px; } .ov-fn { font-size: var(--fs-h3, 20px); } .ov-fig p { font-size: var(--fs-12, 12px); } .co-fx { min-height: 44px; } }
 
 /* ----- The track record (29 Dec 2026): a line beside the plan, why the plan changed, how an upgrade felt, and the whole record under Progress ----- */
 .pg.pg .rc { margin: 0 0 12px; } .rc-p { max-width: 86ch; margin: 0; color: var(--fg-2); font-size: var(--fs-14, 14px); line-height: 1.55; } .rc-p b, .fl-q b { color: var(--fg); font-weight: 700; }
@@ -109,3 +109,25 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
 .fl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin: 0 0 32px; padding: 14px 0; border-top: 1px solid var(--line); } .fl.nj-off { display: none; } .fl-q { margin: 0; color: var(--fg-2); font-size: var(--fs-14, 14px); line-height: 1.5; }
 .fl-b { display: inline-flex; align-items: center; gap: 6px; } .fl-w { margin-right: 8px; color: var(--fg-2); font-size: var(--fs-13, 13px); } .fl-o { min-height: 36px; padding: 6px 14px; border: 1px solid var(--line-strong); border-radius: 999px; background: none; color: var(--fg-2); font: inherit; font-size: var(--fs-13, 13px); cursor: pointer; } .fl-o:hover { color: var(--fg); } .fl-o.on { border-color: var(--acc); color: var(--fg); font-weight: 700; }
 @media (max-width: 640px) { .mv-l li { grid-template-columns: minmax(0, 1fr); } .fl-o { min-height: 44px; } }
+
+/* ----- Gear & skills and Passive tree: one page each for everyone (29 Dec 2026). What to change first, the depth closed under it ----- */
+.pg:has(#view-char.on) .sv-top { display: none; }   /* a character's pages have one version, so there is nothing to switch */
+.pg.pg .nj-tab:is([data-tab="skills"], [data-tab="tree"]) { padding-bottom: 40px; }
+.pg.pg .nj-main > :is(#sec-gear, #sec-gearnext) { margin: 0; border-top: 0; padding-top: 0; }
+.pg.pg #sec-gearnext > .pg-h2 { padding-top: 0; }
+.gx { list-style: none; margin: 0; padding: 0; } .gx li { border-top: 1px solid var(--line); } .gx li:first-child { border-top: 0; }
+.gx-r { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 0 8px; width: 100%; min-height: 44px; padding: 11px 0; border: 0; background: none; color: var(--fg); font: inherit; text-align: left; cursor: pointer; } .gx-n { color: var(--fg-3); font-size: var(--fs-14, 14px); }
+.gx-m { display: grid; gap: 3px; min-width: 0; } .gx-m b { font-size: var(--fs-14, 14px); line-height: 1.4; } .gx-r:hover b, .gs-t:is(button):hover { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; } .pg.pg .gx-m .gts { flex-direction: row; justify-content: flex-start; align-items: center; gap: 2px 14px; margin: 0; } .gx-m small { color: var(--fg-2); font-size: var(--fs-13, 13px); }
+.gs { display: grid; justify-items: center; gap: 8px; margin: 6px 0 14px; text-align: center; } .gs p { margin: 0; } .gs-k { color: var(--fg-2); font-size: var(--fs-14, 14px); }
+.gs-t { max-width: 100%; padding: 0; border: 0; background: none; color: var(--fg); font: inherit; font-size: var(--fs-14, 14px); line-height: 1.45; } button.gs-t { min-height: 44px; cursor: pointer; } .gs-t b { display: block; color: var(--fg-2); font-weight: 400; } .gs-y { color: var(--fg-2); font-size: var(--fs-13, 13px); line-height: 1.45; } .pg.pg .gs .gts { flex-direction: row; justify-content: center; gap: 2px 14px; margin: 0; }
+.sk-pc { margin: 2px 0 0; color: var(--fg-2); } .pg.pg .sk-why { border-top: 0; } .pg.pg .sk-why > summary { padding: 8px 0; color: var(--fg-2); }
+.st-cols { columns: 3 260px; column-gap: 56px; } .st-cols > * { break-inside: avoid; margin: 0 0 22px; } .pg.pg .st-cols .nj-sh { margin-top: 0; }
+.tm-changes { display: block; } .tm-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2px 28px; border-top: 1px solid var(--line); } .tm-row:first-child { border-top: 0; }
+.pg.pg .tm-change { min-height: 44px; padding: 4px 0; gap: 10px; border-radius: 0; background: none; font-size: var(--fs-14, 14px); } .pg.pg .tm-change:hover b { text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 4px; } .pg.pg .tm-change > .tm-dot { margin: 0; } .pg.pg .tm-change b { font-weight: 700; } .pg.pg .tm-change span:not(.px) { color: var(--fg-2); }
+.pg.pg .tm-row .gts { flex-direction: row; justify-content: flex-end; align-items: center; gap: 2px 16px; margin: 0; } .tm-side { display: inline-flex; align-items: center; gap: 18px; } .tm-side .co-lb { min-height: 44px; } .pg.pg .tm-side .nj-donebtn { margin: 0; padding: 0; min-height: 44px; border: 0; background: none; color: var(--fg-2); } .pg.pg .tm-side .nj-donebtn:hover { color: var(--fg); } .tm-done .tm-change b { color: var(--fg-3); text-decoration: line-through; } .tm-done .gts { opacity: .5; }
+.tm-isplan { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 32px; } .tm-isplan > :is(.tm-marks, .tm-changes, .tm-sum[open], .tm-say:not(.tm-from)) { flex: 1 1 100%; } .pg.pg .tm-isplan > .tm-say { margin: 0; color: var(--fg-2); font-size: var(--fs-14, 14px); } .tm-from .co-lb { font-size: inherit; }
+@media (max-width: 860px) {
+  .tm-row { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 6px 0 2px; } .tm-side { gap: 12px; } .pg.pg .tm-row .gts { gap: 2px 10px; } .tm-row .tm-change { grid-column: 1 / -1; flex-wrap: wrap; gap: 0 10px; } .pg.pg .tm-row .gts { justify-content: flex-start; }
+  .tm-isrec :is(.tm-sets, .tm-find) { display: none; }   /* on a phone the changes come first: both are there on Current and Try changes */
+  .st-cols { columns: 1; }
+}

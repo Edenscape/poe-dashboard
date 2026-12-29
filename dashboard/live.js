@@ -343,7 +343,12 @@ dash.draw('try_ups', (el) => {
   el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
   const S = lvTrial(L), base = lvReal(L), rows = (rowsOf('c_upgrades') || []).filter((d) => L.ups[d.rank]).sort((a, b) => a.rank - b.rank);
   if (!rows.length) { el.append(make('p', 'pg-note', 'No measured upgrades in this analysis.')); return; }
-  rows.forEach((d) => { const k = String(d.rank); el.append(lvSwitch(S.ups.has(k), d.upgrade, [d.slot, d.cost === 'Skip' ? 'option' : '', base.ups.has(k) ? 'ticked off, so it already counts' : ''].filter(Boolean).join(' \u00b7 '), lvGain(L.ups[k].r), (on) => lvEdit((T) => lvUp(L, T, k, on)), rowPic(d))); });
+  const put = (box, d) => { const k = String(d.rank); box.append(lvSwitch(S.ups.has(k), d.upgrade, [d.slot, d.cost === 'Skip' ? 'option' : '', base.ups.has(k) ? 'ticked off, so it already counts' : ''].filter(Boolean).join(' \u00b7 '), lvGain(L.ups[k].r), (on) => lvEdit((T) => lvUp(L, T, k, on)), rowPic(d))); };
+  // the plan's steps in its order, then every other idea, closed: it stays open once opened, or while one of them is on
+  const no = (d) => Number(stepNo(d)) || 0, plan = rows.filter(no).sort((a, b) => no(a) - no(b)), rest = rows.filter((d) => !no(d)); plan.forEach((d) => put(el, d));
+  if (!rest.length) return;
+  const f = make('details', 'nj-fold'); f.append(make('summary', 'nj-fold-sum', rest.length + (plan.length ? ' more ideas, not in your plan' : ' ideas'))); f.open = LVT.more === true || !plan.length || rest.some((d) => S.ups.has(String(d.rank)) && !base.ups.has(String(d.rank))); f.addEventListener('toggle', () => { LVT.more = f.open; });
+  rest.forEach((d) => put(f, d)); el.append(f);
 });
 dash.draw('try_item', (el) => {
   el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
@@ -562,14 +567,15 @@ dash.draw('rotation', (el) => {
   R.order.forEach((w, i) => {
     const li = make('li', 'rot-row' + (w.step === 'main' ? ' rot-main' : '')), t = make('span', 'try-t', w.skill + (w.with && w.with.length ? ' (' + w.with.join(', ') + ')' : ''));
     t.append(make('small', null, [w.when, w.every_s ? 'ready every ' + s(w.every_s) : w.fills_s ? (w.lasts_s >= w.fills_s ? 'full again before it runs out' : 'about every ' + s(w.fills_s) + ' on a boss') : w.glory ? 'needs ' + w.glory + ' Glory' : '', w.lasts_s ? 'lasts ' + s(w.lasts_s) : '', w.per_s ? w.per_s + ' a second' : ''].filter(Boolean).join(' \u00b7 ')));
-    const g = make('span', 'try-g sv-hide', (w.gives || []).map(nm).join(', '));
+    const g = make('span', 'try-g', (w.gives || []).map(nm).join(', '));
     li.append(make('span', 'rot-n', String(i + 1)), pic(w.skill, null, 'swords'), t, g); ol.append(li);
   });
   el.append(ol);
   if ((R.always || []).length) { const p = make('p', 'pg-note rot-always'); p.append(sy('okc'), 'Always on: ' + R.always.join(', ')); el.append(p); }
   (R.notes || []).forEach((t) => { const p = make('p', 'pg-note rot-always'); p.append(sy('warn'), t); el.append(p); });
-  const U = R.uptime || []; if (!U.length) return;
-  const box = make('div', 'rot-up sv-hide'); box.append(make('h3', 'pg-h3', 'How often it is up'));
+});
+dash.draw('uptime', (box) => {   // a closed section of its own (29 Dec 2026)
+  box.replaceChildren(); const R = aqD().rotation || {}, U = R.uptime || [], nm = (t) => condName(String(t).replace(/^Do you have\s+/i, '')); if (!U.length) return;
   U.forEach((u) => {
     const d = make('div', 'rot-u'), t = make('span', 'try-t', nm(u.label)), has = typeof u.pct === 'number';
     t.append(make('small', null, u.how + (u.how && !/[.!?]$/.test(u.how) ? '.' : '')));
@@ -578,7 +584,6 @@ dash.draw('rotation', (el) => {
     d.append(t, b, make('span', 'try-g', has ? (u.basis === 'estimate' ? '\u2248 ' : '') + u.pct + '%' : 'varies')); box.append(d);
   });
   box.append(make('p', 'pg-note', '\u2248 is worked out from how long it lasts and how often it is ready, pressing it as soon as you can. \u201cVaries\u201d has no honest number: it depends on the boss and your timing.' + (R.base ? ' Durations here are the gems\u2019 own, without your build\u2019s modifiers.' : '')));
-  el.append(box);
 });
 // Mapping score (detail.mapping, from mapping.py): one number out of 100 for a tier 15 map and the four parts it is made of.
 // mapPanel says whether there was anything to draw.
@@ -1138,7 +1143,7 @@ function aqItem(text) {
   const x = R[0], d = x.q[0] - 1, h = x.q[1] - 1, eps = 0.002, v = x.warn.length ? '**Not as it is.** ' + x.warn.join('; ') + '.' : d > -eps && h > -eps && (d > eps || h > eps) ? '**Yes, equip it.**' : d < eps && h < eps && (d < -eps || h < -eps) ? '**No, yours is better.**' : Math.abs(d) <= eps && Math.abs(h) <= eps ? '**About the same.**' : h >= 0.02 && d < 0 && h > -4 * d ? '**Yes, for most fights.** More defence for very little damage:' : d >= 0.02 && h < 0 && d > -4 * h ? '**Yes, for most fights.** More damage for very little defence:' : '**It\u2019s a trade-off:** ' + (d > 0 ? 'more damage, less defence.' : 'more defence, less damage.');
   return { say: v + ' **' + I.name + '** in ' + x.s + ', instead of ' + (x.X.cur.name || 'nothing') + '.', figs: [['Boss DPS', B.dps * x.q[0], d * 100], ['EHP', B.ehp * x.q[1], h * 100], ['Physical max hit', B.phys * x.q[2], (x.q[2] - 1) * 100]], rows: R.slice(1).map((r) => ({ t: 'In ' + r.s, sub: r.warn.length ? r.warn[0] : 'instead of ' + r.X.cur.name, g: lvGain(r.q.map((y) => Math.round((y - 1) * 1e4))) })),
     notes: [aqMeasured(M, whole, old.length), aqStep(x.s, d * 100, h * 100), whole ? '' : x.X.un.length ? 'Not scored: ' + x.X.un.join('; ') + '.' : '', !whole && x.X.lost.length ? 'You\u2019d also lose, not scored: ' + x.X.lost.join('; ') + '.' : '', x.X.anoint.length ? 'This assumes you put the same anoint on it.' : '', !I.runes.length && (x.X.cur.runes || []).length ? 'Your current runes are counted on it too.' : '', !whole && I.wpn && I.type !== x.X.cur.type ? 'It\u2019s a different weapon type, so passives and skills that need yours would stop. That isn\u2019t counted.' : ''].filter(Boolean),
-    acts: [typeof svSimple === 'function' && svSimple() ? null : ['Try it on', () => { lvEdit((T) => { Array.from(T.ups).forEach((k) => { if ((L.ups[k] || {}).slot === x.s) T.ups.delete(k); }); T.items[x.s] = { it: I, runes: true }; }); if (aqSmall()) askOpen(false); toast('Trying it on. The bar at the top shows the effect.'); }], ['Sell or craft?', () => { askOpen(false); showView('craft'); setTimeout(() => { const ta = document.getElementById('item-text'); if (ta) { ta.value = text; ta.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); }]].filter(Boolean), next: ['Which line on my gear does least?'] };
+    acts: [['Try it on', () => { lvEdit((T) => { Array.from(T.ups).forEach((k) => { if ((L.ups[k] || {}).slot === x.s) T.ups.delete(k); }); T.items[x.s] = { it: I, runes: true }; }); if (aqSmall()) askOpen(false); toast('Trying it on. The bar at the top shows the effect.'); }], ['Sell or craft?', () => { askOpen(false); showView('craft'); setTimeout(() => { const ta = document.getElementById('item-text'); if (ta) { ta.value = text; ta.dispatchEvent(new Event('input', { bubbles: true })); } }, 60); }]].filter(Boolean), next: ['Which line on my gear does least?'] };
 }
 function aqWithout(E, q) {
   const L = lvData(), e = E[0];

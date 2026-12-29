@@ -249,17 +249,17 @@ if (!n) return; i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute
 let ORDER_OPEN = false;
 window.treeOrder = (el, all, rows) => {
 const R = rowsOf('c_upgrades') || [], L = all.filter((x) => { const d = R.find((u) => Number(u.rank) === Number(x.rank)); return !d || !isDone(d); });   // what is ticked off is behind you
-if (!L.length || L.some((x) => (x.temp && x.temp.length) || (x.move && x.move.length))) return;
+if (!L.length || L.some((x) => (x.temp && x.temp.length) || (x.move && x.move.length))) return false;
 const by = new Map(rows.map((r) => [Number(r.id), r])), nm = (ids) => { const m = new Map(); ids.forEach((i) => { const r = by.get(i) || {}, n = r.name || 'a passive'; const e = m.get(n) || { n: 0, big: r.kind && r.kind !== 'Normal' }; e.n++; m.set(n, e); }); return Array.from(m).sort((a, b) => (b[1].big ? 1 : 0) - (a[1].big ? 1 : 0)).map(([n, e]) => n + (e.n > 1 ? ' \u00d7' + e.n : '')).join(', '); };
 const gone = Array.from(new Set(L.flatMap((x) => x.gone || []))), S = [], add = (h, t) => S.push([h, t]);
 if (gone.length) add('Refund ' + gone.length + (gone.length === 1 ? ' passive' : ' passives') + ' at the Hooded One', nm(gone) + '. Orange on the map.');
 Array.from(new Set(L.map((x) => x.into || ''))).sort().forEach((k) => {
 const T = L.filter((x) => (x.into || '') === k && x.took && x.took.length); if (!T.length) return;
-add(k ? 'Pick weapon set ' + k.slice(3) + ' at the top of the tree, then take' : 'On the main tree take', T.map((x) => nm(x.took)).join('; then ') + '. Green on the map.');
+add(k ? 'Pick weapon set ' + k.slice(3) + ' at the top of the tree in game, then take' : 'On the main tree take', T.map((x) => nm(x.took)).join('; then ') + '. Green on the map.' + (k ? ' They only work while that set is out.' : ''));
 });
 add('Look at your character before you leave', 'Resistances still at 75%, and no gem or piece of gear in red.');
 const d = make('details', 'tm-sum'), ol = make('ol', 'tm-order'); d.open = ORDER_OPEN; d.addEventListener('toggle', () => { ORDER_OPEN = d.open; }); d.append(make('summary', null, 'Do it all in one visit, step by step'));
-S.forEach(([h, t]) => { const li = make('li'); li.append(make('b', null, h + ': '), t); ol.append(li); }); d.append(ol); el.append(d);
+S.forEach(([h, t]) => { const li = make('li'); li.append(make('b', null, h + ': '), t); ol.append(li); }); d.append(ol); el.append(d); return true;
 };
 
 window.craftWhy = (x) => {
@@ -452,6 +452,45 @@ return '<li><b>Track record, odds:</b> ' + (t.n ? t.n + (t.n === 1 ? ' step' : '
 };
 ['progress', 'adv_rec', 'up_moved', 'felt_ask'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });   // main.js drew the progress box before this was here
 
+/* ===== src/gear.js ===== */
+window.gearStep = (it, up) => {
+const sb = slotBest(it.slot, up), w = make('div', 'gs');
+if (!sb) { w.append(make('p', 'gs-k', it.priority === 'Keep' && it.flag ? 'Keep it: ' + it.flag : 'Keep it: no upgrade suggested')); return w; }
+const d = sb.u, no = stepNo(d), url = [1, 2, 3].map((i) => d['link' + i + '_url']).find(safeTradeUrl), t = make(no ? 'button' : 'p', 'gs-t'), a = make('div', 'gs-a');
+t.append(make('b', null, no ? 'Step ' + no : 'Not in your plan'), d.upgrade);
+if (no) { t.type = 'button'; t.title = 'Show it under Upgrades'; t.addEventListener('click', () => goStep(d)); }
+w.append(t, gainTags(d, d.scen === 'estimate' ? '\u2248' : ''));
+if (!no) { const u = planUnit(), y = whyNot(d, planPicked(u), rowsOf('c_upgrades') || []); if (y) w.append(make('p', 'gs-y', y.charAt(0).toUpperCase() + y.slice(1))); }
+if (url) { const x = make('a', 'pg-btn upc-link'); x.href = capUrl(url); x.target = '_blank'; x.rel = 'noopener'; x.append(sy('search'), 'Search trade'); a.append(x); w.append(a); }
+return w;
+};
+dash.draw('gear_next', (box) => {
+box.replaceChildren(); const all = openUpgrades(false); if (!all) return;
+const h = make('h2', 'pg-h2', 'What to change'), ol = make('ol', 'gx');
+box.append(h); if (!all.length) { box.append(make('p', 'pg-note', 'Nothing left to buy or swap.')); return; }
+const [rows, mb] = upMore('gx', all, 6, () => dash.draw('gear_next')), fn = focusNote(all); if (fn) box.append(make('p', 'pg-note', fn));
+rows.forEach((d) => {
+const li = make('li'), b = make('button', 'gx-r'), m = make('span', 'gx-m'), need = needOf(d); b.type = 'button'; b.title = 'Show it under Upgrades';
+m.append(make('b', null, d.upgrade), gainTags(d, d.scen === 'estimate' ? '\u2248' : '')); if (need.length) m.append(make('small', null, 'First: ' + need.map((x) => x.upgrade).join(' and ')));
+b.append(make('span', 'gx-n', String(stepNo(d))), m); b.addEventListener('click', () => goStep(d)); li.append(b); ol.append(li);
+});
+box.append(ol); if (mb) box.append(mb);
+});
+window.treeFrom = (el) => {
+const u = planUnit(), p = u && planPicked(u), n = p && (PLAN_ABOUT[p.id] || [p.name])[0], x = make('p', 'tm-say tm-from'), b = make('button', 'co-lb', 'See every passive idea'); b.type = 'button';
+if (n) x.append('From your ' + n + ' plan. '); b.addEventListener('click', () => selectTab('treeups')); x.append(b); el.append(x);
+};
+let tmSeen = '';
+const tmLeft = () => { const r = rowsOf('c_treemap'), u = rowsOf('c_upgrades') || []; return r ? tmPlan(r, u).items.filter((x) => !x.cut && !x.unpaid && !isDone(u.find((d) => Number(d.rank) === Number(x.rank)) || {})).length : 0; };
+function tmAuto() {
+if (!rowsOf('c_treemap') || !rowsOf('c_upgrades')) return;
+const k = charKey() + ':' + (guideA().done_at || ''); if (k !== tmSeen) TM.by = false; else if (TM.by || (VIEW === 'char' && svOn() === 'tree')) return;
+tmSeen = k; const p = tmLeft() ? 'rec' : 'cur'; if (TM.plan === p) return;
+TM.plan = p; tmSync(); ['tree_map', 'tm_plan_msg', 'tree_picks', 'tm_find_msg', 'try_treemsg'].forEach((n) => dash.draw(n));
+}
+dash.onData(tmAuto); tmAuto();
+document.querySelectorAll('[data-tmplan]').forEach((b) => b.addEventListener('click', () => { TM.by = true; }));
+
 /* ===== src/overview.js ===== */
 dash.draw('coach', (el) => { el.replaceChildren(); nowKeep(); el.classList.toggle('nj-off', !coachBox(el)); });
 const SV_WHY = [[/resist/i, 'Every percent short means more damage from each hit of that type.'], [/max hit|hit survived/i, 'One big hit can kill you from full life. More life, armour or resistances raise it.'], [/spirit/i, 'Your always-on buffs need more Spirit than you have, so one of them will not start.'], [/strength|dexterity|intelligence|attribute/i, 'Too low to use something you have equipped, so it may stop working.'], [/mana/i, 'You can run out of mana in a long fight and stop attacking.'], [/life regen|recover|leech/i, 'You get little life back during a fight, so damage adds up.']];
@@ -534,6 +573,10 @@ breaks: () => (window.breakTop ? window.breakTop() : null),
 progress: () => { const h = historyOf(charDoc()).filter((p) => typeof p.sus_dps === 'number'), a = h[0], b = h[h.length - 1]; if (!h.length) return null; return h.length < 2 || !a.sus_dps ? 'one analysis so far' : 'boss DPS ' + signPct(pctChange(b.sus_dps, a.sus_dps)) + ' since ' + new Date(a.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); },
 checks: () => { const C = rowsOf('c_checks'); if (!C || !C.length) return null; const n = C.filter((c) => c.status === 'warn' || c.status === 'bad').length + (rowsOf('c_risks') || []).filter((d) => !riskSaid(d)).length; return n ? n + ' to look at' : 'all pass'; },
 boss: () => { const x = extraRow(), B = (x && x.bosses) || []; if (!B.length && !(x && x.sustainable)) return null; const b = B.find((y) => y.slam_target); return b ? (B.every((y) => y.meets) ? 'you survive' : 'you do not survive') + ' the ' + fmtInt(b.slam_target) + ' ' + (b.slam_type || '') + ' slam' : ''; },
+stats: () => { const r = (rowsOf('c_run') || [])[0], C = rowsOf('c_checks'); if (!r || !C) return null; const n = (v) => typeof v === 'number' && v > 0, L = [n(r.armour) && 'armour ' + fmtInt(r.armour), n(r.evasion) && 'evasion ' + fmtInt(r.evasion), n(r.es) && 'energy shield ' + fmtInt(r.es)].filter(Boolean); return L.join(', ') || 'attributes, resistances, speed'; },
+hits: () => { const r = rowsOf('c_defence'); if (!r || !r.length) return null; const m = r.reduce((a, b) => (b.max_map < a.max_map ? b : a)); return m.max_map > 0 ? m.type.toLowerCase() + ' kills you first, over ' + fmtInt(m.max_map) : ''; },
+uptime: (D) => { const U = (D.rotation && D.rotation.uptime) || []; return U.length ? U.length + (U.length === 1 ? ' buff or condition' : ' buffs and conditions') : null; },
+points: () => { const P = pointParts(); return P ? P.core.points + ' in the core' + (P.sets.length ? ', up to ' + P.big + ' in a weapon set' : '') : null; },
 carries: () => { const x = extraRow(); if (!x || !(x.contributions || []).length) return null; const L = x.contributions.filter((c) => c.kind === 'item').map((c) => String(c.label).split(':')[0]); return L.length ? L.slice(0, 2).join(', then ').toLowerCase().replace(/^./, (c) => c.toUpperCase()) : ''; }
 };
 function ovShow() {
@@ -542,7 +585,7 @@ document.querySelectorAll('.nj-log-meta[data-k]').forEach((el) => { const t = OV
 document.querySelectorAll('.ov-find').forEach((e) => { e.hidden = !(rowsOf('c_findings') || []).some((r) => r.kind === 'finding'); });
 document.querySelectorAll('.ov-runes').forEach((e) => { e.hidden = !(x && (x.runes || []).length); });
 document.querySelectorAll('#sec-weak').forEach((e) => { e.hidden = !weakLeft().length; });
-allMark('overview');
+['overview', 'skills', 'tree'].forEach(allMark);
 }
 const ALL_KEY = (k) => 'open-all:' + k, allTab = (k) => document.querySelector('.nj-tab[data-tab="' + k + '"]');
 const allSecs = (k) => { const t = allTab(k); return t ? Array.from(t.querySelectorAll('details.nj-log, details.nj-fold, details.nj-changes, details.chk-all')) : []; };

@@ -578,12 +578,12 @@ dash.draw('stats_panel', (el) => {
   el.replaceChildren();
   if (!ck) { el.append(make('span', 'pg-err', 'The stats did not load.')); return; }
   const get = (name) => ck.find((x) => x.check === name);
-  const sec = (t) => el.append(make('div', 'nj-sh', t));
+  let grp = el; const sec = (t) => { grp = make('div', 'st-g'); grp.append(make('div', 'nj-sh', t)); el.append(grp); };
   const line = (label, node, tip) => {
     const r = make('div', 'nj-kv'), k = make('span', 'nj-k'), ic = label === 'Resistances' ? sy('shield') : label === 'Attributes' ? sy('str') : statSym(label); if (ic) k.append(ic); k.append(label); r.append(k);
     const v = make('span', 'nj-v'); v.append(node); r.append(v);
     if (tip) r.title = tip;
-    el.append(r);
+    grp.append(r);
   };
   const txt = (t, cls) => make('span', cls || null, t);
   sec('Character');
@@ -612,19 +612,10 @@ dash.draw('stats_panel', (el) => {
   if (rg) { const n = txt((rg.value < 0 ? '\u2212' : '') + fmtInt(Math.abs(rg.value)) + '/s', rg.value < 0 ? 'nj-warn' : null); line('Net life regen', n); }
   if (ld && ld.length) {
     sec('Damage');
-    const s0 = ld.find((x) => x.step === 0), top = ld[ld.length - 1];
     if (rk && rk.inflation_pct != null) line('Sheet overstates damage by', txt(signPct(rk.inflation_pct), rk.inflation_pct > 25 ? 'nj-warn' : null), 'How much the PoB sheet overstates damage against a Pinnacle boss, from conditions a boss fight does not hold.');
     if (rk && rk.attacks_per_s != null) line('Uses per second', txt(String(rk.attacks_per_s)));
     if (rk && rk.crit_chance != null) line('Critical hit', txt(rk.crit_chance + '% chance, ' + rk.crit_multi + 'x'));
     if (rk && rk.move_pct != null) line('Movement speed', txt('+' + rk.move_pct + '%'));
-    sec('Main skill');
-    const card = make('div', 'nj-mskill');
-    const ic = pic((rk && rk.main_skill) || '', 'px-m', 'swords', 'gem');
-    const mid = make('div', 'nj-mmid');
-    mid.append(make('div', 'nj-mname', (rk && rk.main_skill) || 'Main skill'), make('div', 'nj-msub', 'Boss DPS'));
-    const box = make('div', 'nj-mdps'); box.append(make('b', null, kfmt(bossNow(activeChar(), s0.dps_map))), make('i'));
-    card.append(ic, mid, box);
-    el.append(card);
   }
 });
 
@@ -673,18 +664,6 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     const ul = make('ul', 'nj-mods');
     if (it.src && window.gearMods) window.gearMods(ul, it); else it.mods.forEach((m) => ul.append(make('li', null, m)));
     body.append(ul); if (window.gearMore) window.gearMore(it, detail, meta, ul, up, foot);
-    if (it.flag) foot.append(make('div', 'nj-flag', it.flag));
-    const slotKey = it.slot;
-    const links = [];
-    up.filter((u) => u.slot === slotKey && u.cost !== 'Done' && u.cost !== 'Skip').forEach((u) => {
-      [1, 2, 3].forEach((i) => { const url = u['link' + i + '_url']; if (safeTradeUrl(url)) links.push([u['link' + i + '_label'] || 'Trade search', capUrl(url)]); });
-      if (u.gain_map != null) { const g = make('div', 'nj-gain gts'); g.append(make('span', 'gt', 'Upgrade')); if (Math.abs(u.gain_map) >= 0.05) g.append(gainTag(u.gain_map, 'DPS')); if (Math.abs(u.gain_ehp || 0) >= 0.05) g.append(gainTag(u.gain_ehp, 'EHP')); if (g.children.length > 1) foot.append(g); }
-    });
-    if (links.length) {
-      const lk = make('div', 'pg-links');
-      links.forEach(([t, u]) => { const a = make('a', null, t); a.href = u; a.target = '_blank'; a.rel = 'noopener'; lk.append(a); });
-      foot.append(lk);
-    }
     detail.append(body, foot);
   };
   const sel = () => vis.find((x) => x.key === st.selKey) || vis[0];
@@ -710,7 +689,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
       b.append(w); const full = socks.filter((n) => n !== 'None');
       b.setAttribute('aria-label', it.slot + ': ' + it.name + '. Sockets: ' + (full.join(', ') || 'none filled') + (full.length < socks.length ? ', ' + (socks.length - full.length) + ' empty' : ''));
     }
-    if (typeof slotBest === 'function') { const sb = slotBest(it.slot, up); if (sb) { const t = make('span', 'nj-tgain ' + (sb.g >= (cut3 ??= typeof topGain === 'function' ? topGain(vis, up) : 10) ? 'hi' : 'lo'), '+' + (sb.g < 10 ? sb.g.toFixed(1) : Math.round(sb.g)) + '%'); t.title = 'Best open upgrade: #' + sb.u.rank + ' ' + sb.u.upgrade; b.append(t); b.title = it.name + ' \u2014 best open upgrade +' + sb.g.toFixed(1) + '%'; } }
+    if (typeof slotBest === 'function') { const sb = slotBest(it.slot, up); if (sb && sb.g > 0) { const t = make('span', 'nj-tgain ' + (sb.g >= (cut3 ??= typeof topGain === 'function' ? topGain(vis, up) : 10) ? 'hi' : 'lo'), '+' + (sb.g < 10 ? sb.g.toFixed(1) : Math.round(sb.g)) + '%'); t.title = (sb.inn ? 'In your plan: ' : 'Not in your plan: ') + sb.u.upgrade; b.append(t); b.title = it.name + ' \u2014 ' + t.title; } }
     b.addEventListener('mouseenter', () => showDetail(it));
     b.addEventListener('focus', () => showDetail(it));
     b.addEventListener('mouseleave', () => showDetail(sel()));
@@ -823,18 +802,20 @@ dash.draw('skill_cards', (box) => {
     // “Heft 25.6%” in the note belongs beside that support, and scores nobody can use are left out
     const share = {}; sups.forEach((g) => { const at = String(note || '').indexOf(g + ' '), m = at >= 0 && /^ (\d+(?:\.\d+)?%)/.exec(String(note).slice(at + g.length)); if (m) share[g] = m[1]; });
     if (sups.length && Object.keys(share).length === sups.length && /share of damage/i.test(note)) note = ''; else Object.keys(share).forEach((k) => delete share[k]);
-    note = String(note || '').replace(/\s*Optimiser value [\d.]+\.?/i, '').trim();
+    note = String(note || '').replace(/\s*Optimiser value (?:[\d.]+|-)\.?/i, '').trim();
+    if (!sups.length && /share of damage/i.test(note)) note = '';
     const c = make('div', 'nj-skill nj-v-' + vcls);
     const top = make('div', 'nj-skill-top');
     const art = pic(name, 'px-m', 'gem', 'gem'), nm = make('span', 'nj-sname', name); art.style.setProperty('--c', SEGCOL[i % SEGCOL.length]); nm.append(make('small', null, kindLine));
     top.append(art, nm, make('span', 'nj-slvl', lvl));
     c.append(top);
     const list = make('div', 'nj-sups');
-    sups.forEach((g) => { const row = make('div', 'nj-sup'); row.append(pic(g, 'px-s', 'gem', 'gem'), make('span', null, g)); if (share[g]) { const s = make('small', 'nj-share', share[g]); s.title = 'Share of this skill’s damage'; row.append(s); } list.append(row); });
+    sups.forEach((g) => { const row = make('div', 'nj-sup'); row.append(pic(g, 'px-s', 'gem', 'gem'), make('span', null, g)); if (share[g]) { const s = make('small', 'nj-share', share[g]); row.append(s); } list.append(row); });
     if (!sups.length) list.append(make('span', 'nj-snote', 'No supports'));
-    c.append(list);
-    const foot = make('div', 'nj-sfoot');
-    if (verdict !== 'Equipped') { foot.append(chip(verdict, 'pg-c-' + vcls), make('span', 'nj-snote', note || '')); c.append(foot); }
+    c.append(list); if (Object.keys(share).length) c.append(make('p', 'nj-snote sk-pc', 'The figures are what each support adds to its damage.'));
+    // one to change says so and why; for one to keep, the reason is a press away
+    if (verdict === 'Keep') { if (note) { const d = make('details', 'nj-fold sk-why'); d.append(make('summary', 'nj-fold-sum', 'Why keep it'), make('p', 'nj-snote', note)); c.append(d); } }
+    else if (verdict !== 'Equipped') { const foot = make('div', 'nj-sfoot'); foot.append(chip(verdict, 'pg-c-' + vcls), make('span', 'nj-snote', note || '')); c.append(foot); }
     box.append(c);
     return c;
   };
@@ -903,7 +884,7 @@ dash.draw('spirit_sent', (el) => {
     return;
   }
   if (rec > max) { el.textContent = 'Your max Spirit is ' + max + ', but even the recommended set costs ' + rec + '. Something has to come off: press Analyse to re-plan the buffs for ' + max + ' Spirit.'; return; }
-  el.textContent = 'Your build code cannot say which Spirit buffs you have on, so if every one were on at once they would cost ' + saved + ' of ' + max + ' Spirit. A set that fits together is ' + use.join(', ') + ' (' + rec + ')' + (drop.length ? ', with ' + drop.join(', ') + ' left off' : '') + '.';
+  el.textContent = 'Your build code cannot say which Spirit buffs you have on, so if every one were on at once they would cost ' + saved + ' of ' + max + ' Spirit. ' + (use.length ? 'A set that fits together is ' + use.join(', ') + ' (' + rec + ')' + (drop.length ? ', with ' + drop.join(', ') + ' left off' : '') : 'The analysis would run none of them') + '.';
 });
 
 // one tile per check: its symbol, the figure against what it needs, and whether that is fine

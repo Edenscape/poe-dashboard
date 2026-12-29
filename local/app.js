@@ -237,8 +237,8 @@ function wtBox(id, A) {
     const names = (L) => L.map((o) => o.name).join('; ');
     const lean = (W.plan || []).filter((o) => o.out && o.out.length);
     if (lean.length) box.append(make('p', 'pg-note', (lean.length === 1 ? 'The step that leans on a weight: ' : 'The ' + lean.length + ' steps that lean on a weight: ') + names(lean) + '.'));
-    if (!W.same) box.append(make('p', 'pg-note sv-hide', 'Prices or top builds have moved since this analysis, so today\u2019s weights already choose a little differently. The comparison below is against that.'));
-    const ul = make('ul', 'wt-l sv-hide');
+    if (!W.same) box.append(make('p', 'pg-note', 'Prices or top builds have moved since this analysis, so today\u2019s weights already choose a little differently. The comparison below is against that.'));
+    const ul = make('ul', 'wt-l');
     W.runs.forEach((r) => {
       const li = make('li', 'wt-r'), same = !r.out.length && !r.in.length;
       li.append(make('span', 'wt-n', r.label), make('span', 'wt-v' + (same ? '' : ' moved'), same ? (r.order ? 'Same steps, another order' : 'Nothing moves') : r.stay + ' of ' + W.steps + ' stay'));
@@ -246,7 +246,7 @@ function wtBox(id, A) {
       if (r.in.length) li.append(make('span', 'wt-d', 'In: ' + names(r.in)));
       ul.append(li);
     });
-    box.append(ul, make('p', 'pg-note sv-hide', 'Each line is the whole plan chosen again with one weight moved, so other weights also looked for other things. The share of a boss fight a condition has to be held (90%) is not tried here: the findings say when one sits close to it.'));
+    box.append(ul, make('p', 'pg-note', 'Each line is the whole plan chosen again with one weight moved, so other weights also looked for other things. The share of a boss fight a condition has to be held (90%) is not tried here: the findings say when one sits close to it.'));
   } else {
     box.append(make('p', 'pg-sub', 'The plan ranks upgrades by boss DPS plus defence, movement speed and clear, at weights this app chose. This chooses the whole plan again with each weight at half and at double, and with defence judged two other ways, and shows which steps hold. It takes a few minutes, longer on a big build or an analysis that is some days old. Your plan stays as it is.'));
     if (st && st.state === 'failed') { const p = make('p', 'pg-bad', 'The check stopped before it was done. Try again; if it stops again, run the deep analysis again first.'); if (st.error) p.title = st.error; box.append(p); }

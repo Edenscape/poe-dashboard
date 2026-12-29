@@ -1394,22 +1394,11 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 .up-sortrow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; } .up-sortrow > * { margin: 0; } .pg.pg .nj-duo > .up-sortrow { margin-bottom: -34px; } @media (max-width: 960px) { .pg.pg .nj-duo > .up-sortrow { margin-bottom: 14px; } }
 @media (max-width: 480px) { [data-draw="up_sort"] .nj-fsw-l { display: none; } [data-draw="up_sort"] { gap: 0; } }
 
-.sv-on .try-bar, .sv-on .sv-hide { display: none !important; }
-.nj-nav.sv-nav [data-tab="try"], .nj-nav.sv-nav .nj-badge { display: none; }
-/* upgrades: gear and gems beside the passive tree, and nothing else */
-/* gear and skills: the picture of the gear, what to change beside it, then each skill with its supports */
-.sv-side { display: none; } .sv-on .sv-side { display: block; } .sv-side .nj-panel { margin: 0; }
-.sv-on #sec-res, .sv-on #sec-skills, .sv-on .gm-key, .sv-on .gm-tag, .sv-on .nj-share, .sv-on .nj-sfoot, .sv-on .nj-slvl { display: none; }
-/* the tree: the map with what to take in green, and little else */
-.sv-on [data-tmplan="try"], .sv-on .tm-sets, .sv-on .tm-find, .sv-on .tm-mini, .sv-on #sec-points { display: none !important; }
-.sv-on #sec-treemap { margin-bottom: 14px; }
-
 .sv-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
 .sv-stat { padding: 16px 18px; }
 .sv-l { display: flex; align-items: center; gap: 8px; color: var(--fg-2); font-size: var(--fs-14, 14px); } .sv-l .sy { color: var(--accent); }
 .sv-n { margin: 4px 0 2px; font-size: var(--fs-h1, 32px); font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .sv-stat p { margin: 0; font-size: var(--fs-13, 13px); line-height: 1.45; color: var(--fg-2); }
-.sv-side a.upc-link ~ a.upc-link { display: none; }
 .sv-fix { padding: 11px 0; border-top: 1px solid var(--line); } .sv-fix:first-of-type { border-top: 0; padding-top: 0; }
 .sv-fix > div { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; } .sv-fix span { color: var(--color-warn); font-variant-numeric: tabular-nums; }
 .sv-fix p { margin: 4px 0 0; font-size: var(--fs-13h, 13.5px); line-height: 1.5; color: var(--fg-2); }

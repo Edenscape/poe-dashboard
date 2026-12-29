@@ -85,9 +85,11 @@ catch (e) { say.textContent = 'Not saved: ' + savedErr(e); b.disabled = false; }
 if (say.textContent) box.append(say); box.append(b); tip.append(box);
 }
 /* under the map's buttons: how the marked tree differs from the code */
-window.tmMarks = (el, rows) => {
+/* onlyBad: beside the recommended tree it speaks up only when the marks take more points than there are, since that tree is then made from a wrong one */
+window.tmMarks = (el, rows, onlyBad) => {
 const a = rows.filter((r) => r.taken && r.taken !== r.was), d = rows.filter((r) => r.was && !r.taken); if (!a.length && !d.length) return;
 const P = tmPoints(rows, (charDoc() || {}).level), n = P.now.all - P.was.all, none = a.filter((r) => !r.was && isAttr(r) && /any Attribute$/.test(r.effect)).length;
+  if (onlyBad && !P.over.length) return;
 const w = make('div', 'tm-marks'), b = make('button', 'nj-btn', 'Clear marks'); b.type = 'button';
 w.append(make('p', 'tm-say' + (P.over.length ? ' tm-over' : ''), 'You marked ' + [a.length ? a.length + ' as taken' : '', d.length ? d.length + ' as not taken' : ''].filter(Boolean).join(' and ') + '. ' + (P.over.length ? 'That is more than you have: ' + P.over.join(', and ') + '. Mark what you refunded as well, or paste a new build code if you have levelled since.' : n > 0 ? 'That is ' + n + ' point' + (n === 1 ? '' : 's') + ' more than your build code' + (P.max ? ', and it fits: ' + P.now.all + ' of the ' + P.max + ' you have' : ': if you refunded others to pay for them, mark those too') + '.' : n < 0 ? 'That is ' + -n + ' point' + (n === -1 ? '' : 's') + ' fewer than your build code.' : 'The points match your build code.') + (none ? ' ' + none + ' attribute passive' + (none === 1 ? ' has' : 's have') + ' no attribute picked: press it on the map to pick one.' : '')), b);
 b.addEventListener('click', async () => { const old = marksOf(charDoc()); b.disabled = true; try { await markSave(NO_MARKS); toast('Marks cleared.', { label: 'Undo', run: () => markSave(old).catch((e) => toast('Not saved: ' + savedErr(e))) }); } catch (e) { b.disabled = false; toast('Not saved: ' + savedErr(e)); } });

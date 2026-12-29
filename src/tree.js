@@ -248,11 +248,12 @@ function tmPlan(rows, ups) {
 function tmShown(rows) { return TM.plan === 'try' && window.liveTree ? window.liveTree(rows) : TM.plan === 'rec' ? tmPlan(rows, rowsOf('c_upgrades') || []).rows : rows; }
 // the recommended tree's changes, each a button that shows it on the map
 dash.draw('tm_plan_msg', (el) => {
-  el.replaceChildren();
+  el.replaceChildren(); el.classList.remove('tm-isplan');
   const rows = rowsOf('c_treemap');
-  if (rows && TM.plan === 'cur' && window.tmMarks) window.tmMarks(el, rows);
+  if (rows && TM.plan !== 'try' && window.tmMarks) window.tmMarks(el, rows, TM.plan === 'rec');
   if (!rows || TM.plan !== 'rec') return;
   const P = tmPlan(rows, rowsOf('c_upgrades') || []);
+  el.classList.add('tm-isplan');
   const say = (s) => { if (s) el.append(make('p', 'tm-say', s)); };
   if (!P.items.length) { say('Nothing on the upgrade list is a passive change to do now, so the recommended tree is the same as your current one.'); return; }
   const pts = (n) => n + (n === 1 ? ' point' : ' points'), setWord = (s) => 'weapon set ' + String(s).slice(3);
@@ -261,28 +262,38 @@ dash.draw('tm_plan_msg', (el) => {
     return Object.keys(by).sort().map((s) => 'move ' + by[s] + ' from ' + setWord(s)).join(', ');
   };
   const ok = P.items.filter((x) => !x.cut && !x.unpaid), bad = P.items.filter((x) => x.cut), unpaid = P.items.filter((x) => x.unpaid);
+  let inOrder = false;   // the steps in order say which weapon set to pick already
   if (ok.length) {
-    const box = make('div', 'tm-changes');
+    const box = make('div', 'tm-changes'), U = rowsOf('c_upgrades') || [];
     ok.forEach((x) => {
+      const u = U.find((d) => Number(d.rank) === Number(x.rank)), done = !!u && isDone(u), row = make('div', 'tm-row' + (done ? ' tm-done' : '')), side = make('span', 'tm-side');
       const b = make('button', 'tm-change' + (x.add ? '' : ' tm-gone')); b.type = 'button';
       const p = pic(x.name, 'px-s', null, 'node');
       if (p) b.append(p); else { const d = make('i', 'tm-dot'); d.style.background = TM_COL[x.add ? 'add' : 'drop']; b.append(d); }
-      b.append(make('b', null, x.name), make('span', null, [x.add ? 'take ' + pts(x.add) + (x.into ? ' in ' + setWord(x.into) : '') : '', x.drop ? 'drop ' + x.drop : '', moveWord(x.move), x.temp.length ? 'plus ' + x.temp.length + ' on the way in' : ''].filter(Boolean).join(', ') || 'not on the map'));
+      b.append(make('b', null, x.name), make('span', null, [x.add ? 'take ' + pts(x.add) + (x.into && !/weapon set/i.test(x.name) ? ' in ' + setWord(x.into) : '') : '', x.drop ? 'drop ' + x.drop : x.add && u && u.nodes ? (u.nodes.from_levels ? 'paid for by levelling' : u.nodes.from_set || u.nodes.from_free ? 'with points you have open' : '') : '', moveWord(x.move), x.temp.length ? 'plus ' + x.temp.length + ' on the way in' : ''].filter(Boolean).join(', ') || 'not on the map'));
       if (x.go.length) {
         b.setAttribute('aria-label', b.textContent + '. Show it on the map');
         b.addEventListener('click', () => { TM.view = 'tree'; TM.show = 'all'; TM.cmd = 'near'; TM.near = x.go; tmSync(); tmDraw(); });
       } else b.disabled = true;
-      box.append(b);
+      row.append(b);
+      if (u) {   // what it is worth, then the two things to do with it: tick it off, or read why
+        row.append(gainTags(u, u.scen === 'estimate' ? '\u2248' : ''));
+        const k = make('button', 'nj-donebtn', done ? 'Undo' : 'Done'), w = make('button', 'co-lb', 'How and why'); k.type = w.type = 'button'; if (!done) k.prepend(sy('ring0'));
+        k.setAttribute('aria-label', (done ? 'Undo: ' : 'Done: ') + x.name); w.setAttribute('aria-label', 'How and why: ' + x.name);
+        k.addEventListener('click', () => { k.disabled = true; setDone(u, !done); }); w.addEventListener('click', () => goStep(u)); side.append(k); if (!done) side.append(w); row.append(side);
+      }
+      box.append(row);
     });
-    el.append(box); if (window.treeOrder) window.treeOrder(el, ok, rows);
+    el.append(box); if (window.treeOrder) inOrder = window.treeOrder(el, ok, rows);
   } else say('Nothing to change on the map.');
-  say([ok.some((x) => x.into) ? 'Passives for one weapon set only work while that set is out. In game, pick the set at the top of the passive tree before you take them.' : ''].concat([ok.some((x) => x.move && x.move.length) ? 'A moved node is one a weapon set has now that the main tree needs for the new path: it costs a main-tree point and gives that weapon set a point back.' : ''],
+  if (window.treeFrom) window.treeFrom(el);
+  say([!inOrder && ok.some((x) => x.into) ? 'Passives for one weapon set only work while that set is out. In game, pick the set at the top of the passive tree before you take them.' : ''].concat([ok.some((x) => x.move && x.move.length) ? 'A moved node is one a weapon set has now that the main tree needs for the new path: it costs a main-tree point and gives that weapon set a point back.' : ''],
     bad.map((x) => x.name + ' is left out: dropping its nodes would cut ' + x.cut + ' of your passives off from your class start' + (x.cutSet ? ' in ' + setWord(x.cutSet) : '') + ', so it cannot be right.'),
     unpaid.map((x) => x.name + ' is left out: it takes ' + x.unpaid + ' more point' + (x.unpaid === 1 ? '' : 's') + ' than it gives up' + (x.move && x.move.length ? ' (counting the nodes it moves out of a weapon set)' : '') + ' and the analysis did not say where they come from. Analyse again.'),
     ok.filter((x) => x.temp.length).map((x) => 'To open ' + x.name + ', take ' + lockNames(x.temp, new Map(rows.map((r) => [Number(r.id), r]))) + ' as well, then refund ' + (x.temp.length === 1 ? 'it' : 'them') + ': once it is open, it is the path.'),
     P.items.some((x) => x.how === 'path') ? 'Where the upgrade list names no nodes, the route is the shortest path on the map from your main tree, so check it in Path of Building before you respec.' : '').filter(Boolean).join(' '));
 });
-dash.draw('tm_rec_n', (el) => { const r = rowsOf('c_treemap'), n = r ? tmPlan(r, rowsOf('c_upgrades') || []).items.filter((x) => !x.cut && !x.unpaid).length : 0; el.textContent = n ? String(n) : ''; });
+dash.draw('tm_rec_n', (el) => { const r = rowsOf('c_treemap'), n = r ? tmPlan(r, rowsOf('c_upgrades') || []).items.filter((x) => !x.cut && !x.unpaid && !(rowsOf('c_upgrades') || []).some((d) => Number(d.rank) === Number(x.rank) && isDone(d))).length : 0; el.textContent = n ? String(n) : ''; });
 dash.draw('tm_set_n', (el) => {
   const r = rowsOf('c_tree'), k = el.dataset.k, x = r && r.find((d) => (k === 'core' ? /^core|every weapon set$/i : new RegExp('set ' + k.slice(3) + '$', 'i')).test(String(d.label)));
   const moved = (rowsOf('c_treemap') || []).reduce((n, d) => n + (Number(d.asc) === 1 ? 0 : (d.taken === k ? 1 : 0) - (d.an === k ? 1 : 0)), 0);   // marked by hand since the analysis
@@ -472,7 +483,6 @@ function selectTab(id) {
   TABS.forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
   document.querySelectorAll('.nj-tab').forEach((t) => { const on = t.dataset.tab === id; t.classList.toggle('on', on); t.hidden = !on; });
   const vc = document.getElementById('view-char'), was = vc && vc.classList.contains('tree-on'); if (vc) vc.classList.toggle('tree-on', id === 'tree');
-  if (typeof svTab === 'function') svTab(id, jump); // before the map draws, so nothing of the last tab is left if drawing fails
   if (!jump && vc && !vc.hidden && vc.getBoundingClientRect().top < -40) vc.scrollIntoView({ block: 'start' });
   if (id === 'tree') { if (!was) TM.cmd = TM.cmd || 'fit'; tmDraw(); dash.draw('tm_find_msg'); }
   navShowOn();

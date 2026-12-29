@@ -351,7 +351,7 @@
   <section class="nj-panel" id="sec-try-ups">
     <h2 class="pg-h2"><i class="sy sy-up" aria-hidden="true"></i>Upgrades from your plan</h2>
     <div class="nj-pb">
-      <p class="pg-sub">Switch any of them on together. Ones you mark Done count for good.</p>
+      <p class="pg-sub">Each figure is that change by itself. Switch on any of them together, and the bar at the top shows the total.</p>
       <div data-draw="try_ups" data-source="c_upgrades settings c_live"></div>
     </div>
   </section>
@@ -363,47 +363,31 @@
   </div>
   <div class="nj-tab" data-tab="skills" role="tabpanel" hidden>
   <div class="nj-main">
-    <div class="nj-col">
     <section class="nj-panel" id="sec-gear">
-      <h2 class="pg-h2"><i class="sy sy-helm" aria-hidden="true"></i>Equipment</h2>
+      <h2 class="pg-h2">Equipment</h2>
       <div class="nj-pb">
         <div data-draw="gear_cards" data-source="uploads maindoc c_upgrades budget settings modtiers"></div>
         <ul class="gm-key"><li><b>P1</b> tier 1 prefix</li><li><b>S1</b> tier 1 suffix</li><li><i class="gm-key-c"></i>Corrupted</li></ul>
       </div>
     </section>
-      <section class="nj-panel" id="sec-defence" data-embeddable>
-        <h2 class="pg-h2"><i class="sy sy-shield" aria-hidden="true"></i>The biggest hit you survive</h2>
-        <div class="nj-pb">
-          <p class="pg-sub">The shortest bar is what kills you first.</p>
-          <div class="pg-bars" id="def-bars" data-draw="def_bars" data-source="c_defence" role="img" aria-label="Bar chart of the largest single hit survivable for each damage type"></div>
-        </div>
-      </section>
-    </div>
-    <div class="nj-col">
-      <div class="sv-side" data-draw="sv_gear" data-source="settings c_upgrades uniq_prices lineage_prices budget"></div>
-      <section class="nj-panel" id="sec-res" data-embeddable>
-        <h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>Stats</h2>
-        <div class="nj-pb" data-draw="stats_panel" data-source="c_checks c_defence c_run c_skills c_ladder settings"></div>
-      </section>
-    </div>
+    <section class="nj-panel" id="sec-gearnext" data-draw="gear_next" data-source="settings c_upgrades uniq_prices lineage_prices budget" aria-label="What to change"></section>
   </div>
   <section class="nj-panel" id="sec-spirit">
-    <h2 class="pg-h2"><i class="sy sy-spirit" aria-hidden="true"></i>Skills</h2>
+    <h2 class="pg-h2">Skills</h2>
     <div class="nj-pb">
-            <p class="pg-sent" id="spirit-sent" data-draw="spirit_sent" data-source="c_skills settings">—</p>
+      <p class="pg-sent" id="spirit-sent" data-draw="spirit_sent" data-source="c_skills settings">—</p>
       <div data-draw="spirit_meter" data-source="c_skills settings"></div>
       <div class="nj-skills" data-draw="skill_cards" data-source="c_skills"></div>
     </div>
   </section>
   <section class="nj-panel" id="sec-rot">
-    <h2 class="pg-h2"><i class="sy sy-swords" aria-hidden="true"></i>How to play it</h2>
+    <h2 class="pg-h2">How to play it</h2>
     <div class="nj-pb">
       <div class="rot" data-draw="rotation" data-source="uploads maindoc c_meta"></div>
     </div>
   </section>
-
   <section class="nj-panel" id="sec-skills">
-    <h2 class="pg-h2"><i class="sy sy-gem" aria-hidden="true"></i>Skill gems and supports</h2>
+    <h2 class="pg-h2">Skill gems and supports</h2>
     <div class="nj-pb">
       <p class="pg-sub">Changes worth making to your gems and supports.</p>
       <div class="pg-wrap">
@@ -424,9 +408,22 @@
       <p class="pg-err" data-draw="gems_err" data-source="c_gems"></p>
     </div>
   </section>
-
-  
-
+  <div class="ov-more"><h2 class="pg-h2">More about your gear and skills</h2><button type="button" class="ov-all" data-all="skills">Open everything</button></div>
+  <details class="nj-panel nj-log" id="sec-res" hidden>
+    <summary class="nj-log-sum"><span class="nj-log-title">Stats</span> <span class="nj-log-meta" data-k="stats"></span></summary>
+    <div class="nj-pb st-cols" data-draw="stats_panel" data-source="c_checks c_defence c_run c_skills c_ladder settings"></div>
+  </details>
+  <details class="nj-panel nj-log" id="sec-defence" hidden>
+    <summary class="nj-log-sum"><span class="nj-log-title">The biggest hit you survive</span> <span class="nj-log-meta" data-k="hits"></span></summary>
+    <div class="nj-pb">
+      <p class="pg-sub">The shortest bar is what kills you first.</p>
+      <div class="pg-bars" id="def-bars" data-draw="def_bars" data-source="c_defence" role="img" aria-label="Bar chart of the largest single hit survivable for each damage type"></div>
+    </div>
+  </details>
+  <details class="nj-panel nj-log" id="sec-uptime" hidden>
+    <summary class="nj-log-sum"><span class="nj-log-title">How often each buff is up</span> <span class="nj-log-meta" data-k="uptime"></span></summary>
+    <div class="nj-pb rot"><div class="rot-up" data-draw="uptime" data-source="uploads maindoc c_meta"></div></div>
+  </details>
   </div>
   <div class="nj-tab" data-tab="charset" role="tabpanel" hidden>
     <details class="nj-panel nj-hfold" id="sec-config" open>
@@ -590,19 +587,18 @@
     </div>
   </section>
 
-  <div class="sv-side" data-draw="sv_tree" data-source="settings c_upgrades c_treemap"></div>
-  <section class="nj-panel" id="sec-points">
-    <h2 class="pg-h2"><i class="sy sy-point" aria-hidden="true"></i>Where your points go</h2>
+  <div class="ov-more"><h2 class="pg-h2">More about your tree</h2><button type="button" class="ov-all" data-all="tree">Open everything</button></div>
+  <details class="nj-panel nj-log" id="sec-points" hidden>
+    <summary class="nj-log-sum"><span class="nj-log-title">Where your points go</span> <span class="nj-log-meta" data-k="points"></span></summary>
     <div class="nj-pb">
       <p class="pg-sub" data-draw="points_sent" data-source="c_tree">—</p>
       <div class="nj-ptwrap" data-draw="tree_points" data-source="c_tree" role="group" aria-label="Passive points in the core and in each weapon set">—</div>
     </div>
-  </section>
-
+  </details>
   <details class="nj-panel nj-log" id="sec-picks">
-    <summary class="nj-log-sum"><i class="sy sy-spark" aria-hidden="true"></i><span class="nj-log-title">Keystones and notables</span> <span class="nj-log-meta">every one you take, tap to find it on the map</span></summary>
+    <summary class="nj-log-sum"><span class="nj-log-title">Keystones and notables</span> <span class="nj-log-meta">tap one to find it on the map</span></summary>
     <div class="nj-pb">
-      <p class="pg-sub">Tap a name to find it on the map. With Recommended on, green is new and struck out is dropped.</p>
+      <p class="pg-sub">With Recommended on, green is new and struck out is dropped.</p>
       <div class="tm-pgroups" id="picks-list" data-draw="tree_picks" data-source="c_treemap c_upgrades">—</div>
     </div>
   </details>

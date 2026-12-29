@@ -151,7 +151,7 @@ focusLocal = { key: charKey(), v };
 dash.draw('focus_switch');
 try { await saveChar({ focus: v }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
 focusLocal = null;
-['focus_switch', 'plan_pick', 'sv_gear', 'sv_tree', 'coach', 'ov_figs', 'ov_weak'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+['focus_switch', 'plan_pick', 'gear_next', 'gear_cards', 'tm_plan_msg', 'coach', 'ov_figs', 'ov_weak'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 toast(v === 'map' ? 'Planned for mapping.' : v === 'both' ? 'Planned for mapping and bosses alike.' : 'Planned for bosses.');
 });
 el.append(b);
@@ -268,7 +268,7 @@ if (!rowsOf('c_upgrades')) return false;
 const g = passGoal(), S = passSplit(g), bar = make('div', 'nj-fswitch ps-bar'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Show passives for');
 PASS_GOALS.forEach(([v, t, i]) => {
 const b = make('button', 'nj-fsw' + (v === g ? ' on' : '')); b.type = 'button'; b.setAttribute('aria-pressed', String(v === g)); b.append(sy(i), t);
-b.addEventListener('click', () => { if (v === passGoal()) return; passLocal = { key: charKey(), v }; ['sv_tree', 'sv_ups'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); });
+b.addEventListener('click', () => { if (v === passGoal()) return; passLocal = { key: charKey(), v }; dash.draw('sv_ups'); });
 bar.append(b);
 });
 box.append(bar);
@@ -725,29 +725,17 @@ box.append(go); el.append(box);
 });
 });
 
-let svPeek = false, svLocal = null;
-function svSimple() { if (svPeek) return false; const v = svLocal || settingsNow().view; return v === 'simple'; }
-const SV_TABS = ['overview', 'upgrades', 'skills', 'tree'];
+let svLocal = null;
+function svSimple() { const v = svLocal || settingsNow().view; return v === 'simple'; }
 const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;
 let svWas = null;
 function svApply() {
 const on = svSimple();
 document.querySelectorAll('.pg').forEach((e) => { e.classList.toggle('sv-on', on); });
-if (PORTAL.nav) PORTAL.nav.classList.toggle('sv-nav', on); // on a phone the tab bar sits outside the view
-if (on !== svWas) { // the simple tree shows the tree to aim for; the full one opens on the tree as it is
-if (on || svWas) { TM.plan = on ? 'rec' : 'cur'; TM.show = 'all'; TM.q = ''; tmSync(); ['tree_map', 'tm_plan_msg', 'tree_picks', 'tm_find_msg'].forEach((n) => dash.draw(n)); }
-svWas = on; SV_DRAWS.forEach((n) => dash.draw(n));
-}
+if (on !== svWas) { svWas = on; ['view_switch', 'log_list'].forEach((n) => dash.draw(n)); }
 }
 function gnMark(v) { const at = v === 'char' || v === 'basic' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
-const SV_DRAWS = ['ov_steps', 'sv_gear', 'sv_tree', 'sv_ups', 'view_switch', 'log_list'];
-function svTab(id, jump) {
-if (VIEW === 'char' && svSimple()) {
-const el = jump && document.getElementById(jump);
-if (SV_TABS.indexOf(id) < 0 || (el && !el.getClientRects().length)) svPeek = true;
-}
-svApply();
-}
+const SV_DRAWS = ['ov_steps', 'gear_next', 'gear_cards', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off
 function gnFit() {
 document.querySelectorAll('.pg').forEach((pg) => {
 let h = window.innerHeight; for (let p = pg.parentElement; p; p = p.parentElement) if (p.clientHeight > 300 && p.clientHeight < h && /auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowY)) h = p.clientHeight;
@@ -755,8 +743,8 @@ pg.style.setProperty('--gn-h', Math.round(h / (pg.classList.contains('nj-large')
 });
 }
 window.addEventListener('resize', gnFit); [0, 400, 2000].forEach((t) => setTimeout(gnFit, t)); document.addEventListener('change', () => setTimeout(gnFit, 50));
-function svView(v) { gnMark(v); if (v !== 'char' && svPeek) { svPeek = false; svApply(); dash.draw('view_switch'); } } // a peek at the full page ends when you leave the character
-function svReset() { svPeek = false; if (svSimple() && SV_TABS.indexOf(svOn()) < 0) selectTab('overview'); svApply(); SV_DRAWS.forEach((n) => dash.draw(n)); }
+function svView(v) { gnMark(v); }
+function svReset() { svApply(); dash.draw('view_switch'); }
 async function svSet(v) {
 svLocal = v; svReset();
 const pg = document.querySelector('.pg'); if (pg && pg.scrollIntoView) pg.scrollIntoView({ block: 'start' });
@@ -817,31 +805,28 @@ if (d.gain_map == null && d.gain_ehp == null) card.querySelectorAll('.gt-zero').
 return card;
 }
 function svCards(list, rows, more) { rows.forEach((d, i) => list.append(svCard(d, stepNo(d) || i + 1, more))); }
-const svSec = (tree, full) => { const s = make('section', 'nj-panel'); if (full) s.id = tree ? 'sec-treeups' : 'sec-gearups'; return s; };
-function svSide(box, tree, title, none, more, full) {
-if (!full) { box.replaceChildren(); if (!svSimple()) return; }
+const svSec = (tree) => { const s = make('section', 'nj-panel'); s.id = tree ? 'sec-treeups' : 'sec-gearups'; return s; };
+function svSide(box, tree, title, none, more) {
 const all = openUpgrades(tree); if (!all) return;
 if (tree) {   // DPS, Balanced or EHP
-const s = svSec(tree, full), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist'); h.append(sy(full ? 'tree' : 'up'), title); s.append(h, b); b.append(l);
-passBox(l, { key: full ? 'svu' : 'side', show: full ? 5 : 2, redraw: () => dash.draw(full ? 'sv_ups' : 'sv_tree'), card: (d, n) => svCard(d, n, more) }); laterList(b, true); if (full) doneList(b, true); box.append(s); return;
+const s = svSec(tree), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist'); h.append(sy('tree'), title); s.append(h, b); b.append(l);
+passBox(l, { key: 'svu', show: 5, redraw: () => dash.draw('sv_ups'), card: (d, n) => svCard(d, n, more) }); laterList(b, true); doneList(b, true); box.append(s); return;
 }
-if (full && upGoal()) {   // sorted by what each one gains, the same order as on the Overview
-const s = svSec(tree, full), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist'); h.append(sy(tree ? 'tree' : 'swords'), title); s.append(h, b); b.append(l);
+if (upGoal()) {   // sorted by what each one gains, the same order as on the Overview
+const s = svSec(tree), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist'); h.append(sy(tree ? 'tree' : 'swords'), title); s.append(h, b); b.append(l);
 upRanked(l, tree, { key: 'svs' + tree, show: 5, redraw: () => dash.draw('sv_ups'), more, brief: true }); doneList(b, tree); box.append(s); return;
 }
-const [rows, mb] = upMore((full ? 'svu' : 'side') + tree, all, full ? 5 : 3, () => dash.draw(full ? 'sv_ups' : tree ? 'sv_tree' : 'sv_gear')), s = svSec(tree, full), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
-h.append(sy(full ? (tree ? 'tree' : 'swords') : 'up'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); { const fn = focusNote(rows); if (fn) b.append(make('p', 'pg-note up-fnote', fn)); } b.append(l); if (mb) b.append(mb); if (full) unsureBox(b, tree, { key: 'sv', redraw: () => dash.draw('sv_ups'), more }); laterList(b, tree); if (full) doneList(b, tree); box.append(s);
+const [rows, mb] = upMore('svu' + tree, all, 5, () => dash.draw('sv_ups')), s = svSec(tree), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
+h.append(sy(tree ? 'tree' : 'swords'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); { const fn = focusNote(rows); if (fn) b.append(make('p', 'pg-note up-fnote', fn)); } b.append(l); if (mb) b.append(mb); unsureBox(b, tree, { key: 'sv', redraw: () => dash.draw('sv_ups'), more }); laterList(b, tree); doneList(b, tree); box.append(s);
 }
 function svShow(a, d) {   // to the passive on the map
 
 const ids = d.nodes && d.nodes.add || []; if (!ids.length) return;
 const b = make('button', 'pg-btn upc-link'); b.type = 'button'; b.append(sy('tree'), 'Show me'); b.addEventListener('click', () => { if (svOn() !== 'tree') selectTab('tree'); TM.traceNext = ids.map(Number); tmGoTo(Number(ids[ids.length - 1]), false); }); a.append(b);
 }
-dash.draw('sv_gear', (box) => svSide(box, false, 'What to change', 'Nothing here needs changing right now.'));
-dash.draw('sv_tree', (box) => svSide(box, true, 'Passives to change', 'No passives to change right now.', svShow));
 dash.draw('sv_ups', (box) => {
 box.replaceChildren();
-const gear = () => svSide(box, false, 'Gear and gems', 'Nothing left to buy or swap.', null, true), tree = () => svSide(box, true, 'Passive tree', 'No passives to change right now.', svShow, true);
+const gear = () => svSide(box, false, 'Gear and gems', 'Nothing left to buy or swap.', null), tree = () => svSide(box, true, 'Passive tree', 'No passives to change right now.', svShow);
 if (window.treeFirst && window.treeFirst()) { tree(); gear(); } else { gear(); tree(); }
 });
 const POOLS = [['es', 'es', 'Energy shield'], ['ward', 'ward', 'Runic Ward'], ['mana', 'drop', 'Mana']];
@@ -877,7 +862,7 @@ const state = (cls, t) => { const d = make('div', 'nj-tstate ' + cls, t); ul.par
 if (it.corrupted) state('nj-corrt', it.corrupted === 2 ? 'Twice Corrupted' : 'Corrupted');
 if (it.sanctified) state('nj-sanct', 'Sanctified');
 if (it.mirrored) state('nj-mirr', 'Mirrored');
-const sb = slotBest(it.slot, up), v = make('p', 'sv-verdict' + (sb ? ' up' : ''), sb ? 'Upgrade found: +' + (Math.round(sb.g * 10) / 10) + '% ' + ((sb.u.gain_map || 0) >= (sb.u.gain_ehp || 0) ? 'DPS' : 'EHP') : 'Keep it: no upgrade suggested'); if (up.length) meta.after(v);
+if (up.length && window.gearStep) meta.after(window.gearStep(it, up));
 const socks = String(it.src || '').split('\n').map((l) => /^\s*Rune: *(.+?)\s*$/.exec(l)).filter(Boolean).map((m) => m[1]);
 if (!socks.length) return;
 const w = make('div', 'nj-runes'), full = socks.filter((n) => n !== 'None').length; w.append(make('span', 'nj-runes-h', 'Sockets ' + full + ' / ' + socks.length));
@@ -1474,9 +1459,11 @@ catch (e) { say.textContent = 'Not saved: ' + savedErr(e); b.disabled = false; }
 if (say.textContent) box.append(say); box.append(b); tip.append(box);
 }
 /* under the map's buttons: how the marked tree differs from the code */
-window.tmMarks = (el, rows) => {
+/* onlyBad: beside the recommended tree it speaks up only when the marks take more points than there are, since that tree is then made from a wrong one */
+window.tmMarks = (el, rows, onlyBad) => {
 const a = rows.filter((r) => r.taken && r.taken !== r.was), d = rows.filter((r) => r.was && !r.taken); if (!a.length && !d.length) return;
 const P = tmPoints(rows, (charDoc() || {}).level), n = P.now.all - P.was.all, none = a.filter((r) => !r.was && isAttr(r) && /any Attribute$/.test(r.effect)).length;
+if (onlyBad && !P.over.length) return;
 const w = make('div', 'tm-marks'), b = make('button', 'nj-btn', 'Clear marks'); b.type = 'button';
 w.append(make('p', 'tm-say' + (P.over.length ? ' tm-over' : ''), 'You marked ' + [a.length ? a.length + ' as taken' : '', d.length ? d.length + ' as not taken' : ''].filter(Boolean).join(' and ') + '. ' + (P.over.length ? 'That is more than you have: ' + P.over.join(', and ') + '. Mark what you refunded as well, or paste a new build code if you have levelled since.' : n > 0 ? 'That is ' + n + ' point' + (n === 1 ? '' : 's') + ' more than your build code' + (P.max ? ', and it fits: ' + P.now.all + ' of the ' + P.max + ' you have' : ': if you refunded others to pay for them, mark those too') + '.' : n < 0 ? 'That is ' + -n + ' point' + (n === -1 ? '' : 's') + ' fewer than your build code.' : 'The points match your build code.') + (none ? ' ' + none + ' attribute passive' + (none === 1 ? ' has' : 's have') + ' no attribute picked: press it on the map to pick one.' : '')), b);
 b.addEventListener('click', async () => { const old = marksOf(charDoc()); b.disabled = true; try { await markSave(NO_MARKS); toast('Marks cleared.', { label: 'Undo', run: () => markSave(old).catch((e) => toast('Not saved: ' + savedErr(e))) }); } catch (e) { b.disabled = false; toast('Not saved: ' + savedErr(e)); } });

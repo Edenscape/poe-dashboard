@@ -86,6 +86,10 @@ const OV_META = {
   progress: () => { const h = historyOf(charDoc()).filter((p) => typeof p.sus_dps === 'number'), a = h[0], b = h[h.length - 1]; if (!h.length) return null; return h.length < 2 || !a.sus_dps ? 'one analysis so far' : 'boss DPS ' + signPct(pctChange(b.sus_dps, a.sus_dps)) + ' since ' + new Date(a.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); },
   checks: () => { const C = rowsOf('c_checks'); if (!C || !C.length) return null; const n = C.filter((c) => c.status === 'warn' || c.status === 'bad').length + (rowsOf('c_risks') || []).filter((d) => !riskSaid(d)).length; return n ? n + ' to look at' : 'all pass'; },
   boss: () => { const x = extraRow(), B = (x && x.bosses) || []; if (!B.length && !(x && x.sustainable)) return null; const b = B.find((y) => y.slam_target); return b ? (B.every((y) => y.meets) ? 'you survive' : 'you do not survive') + ' the ' + fmtInt(b.slam_target) + ' ' + (b.slam_type || '') + ' slam' : ''; },
+  stats: () => { const r = (rowsOf('c_run') || [])[0], C = rowsOf('c_checks'); if (!r || !C) return null; const n = (v) => typeof v === 'number' && v > 0, L = [n(r.armour) && 'armour ' + fmtInt(r.armour), n(r.evasion) && 'evasion ' + fmtInt(r.evasion), n(r.es) && 'energy shield ' + fmtInt(r.es)].filter(Boolean); return L.join(', ') || 'attributes, resistances, speed'; },
+  hits: () => { const r = rowsOf('c_defence'); if (!r || !r.length) return null; const m = r.reduce((a, b) => (b.max_map < a.max_map ? b : a)); return m.max_map > 0 ? m.type.toLowerCase() + ' kills you first, over ' + fmtInt(m.max_map) : ''; },
+  uptime: (D) => { const U = (D.rotation && D.rotation.uptime) || []; return U.length ? U.length + (U.length === 1 ? ' buff or condition' : ' buffs and conditions') : null; },
+  points: () => { const P = pointParts(); return P ? P.core.points + ' in the core' + (P.sets.length ? ', up to ' + P.big + ' in a weapon set' : '') : null; },
   carries: () => { const x = extraRow(); if (!x || !(x.contributions || []).length) return null; const L = x.contributions.filter((c) => c.kind === 'item').map((c) => String(c.label).split(':')[0]); return L.length ? L.slice(0, 2).join(', then ').toLowerCase().replace(/^./, (c) => c.toUpperCase()) : ''; }
 };
 // what is there at all is settled here and not in a drawing: a part that is hidden may not be drawn again when its data comes
@@ -95,7 +99,7 @@ function ovShow() {
   document.querySelectorAll('.ov-find').forEach((e) => { e.hidden = !(rowsOf('c_findings') || []).some((r) => r.kind === 'finding'); });
   document.querySelectorAll('.ov-runes').forEach((e) => { e.hidden = !(x && (x.runes || []).length); });
   document.querySelectorAll('#sec-weak').forEach((e) => { e.hidden = !weakLeft().length; });
-  allMark('overview');
+  ['overview', 'skills', 'tree'].forEach(allMark);
 }
 // one press for someone who wants it all: every closed section of the page, and it stays that way in this browser
 const ALL_KEY = (k) => 'open-all:' + k, allTab = (k) => document.querySelector('.nj-tab[data-tab="' + k + '"]');
