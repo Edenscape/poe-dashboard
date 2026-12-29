@@ -251,6 +251,7 @@
   <div class="rc" data-draw="adv_rec" data-source="uploads maindoc c_meta"></div>
   <div class="rc" data-draw="up_moved" data-source="uploads maindoc c_upgrades"></div>
   <div class="ba" data-draw="bud_ask" data-source="budget c_meta"></div>
+  <section class="up-next" data-draw="up_next" data-source="settings c_upgrades uniq_prices lineage_prices budget" aria-label="Do this next"></section>
   <div class="up-tools">
     <div class="up-sortrow"><div class="nj-fswitch" role="group" aria-label="Sort upgrades by" data-draw="up_sort" data-source="settings">—</div><p class="pg-note" data-draw="up_note" data-source="settings c_upgrades" aria-live="polite"></p></div>
     <section class="up-drop" id="sec-dropsv" aria-label="Check an item">
@@ -261,11 +262,11 @@
   </div>
   <div class="nj-duo" data-draw="sv_ups" data-source="settings c_upgrades uniq_prices lineage_prices budget"></div>
   <section class="nj-panel tr-x" id="sec-budget" data-embeddable>
-    <h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Best buys</h2>
+    <h2 class="pg-h2">Best buys</h2>
     <div class="nj-pb" data-draw="buys" data-source="c_upgrades uniq_prices lineage_prices settings budget prices">—</div>
   </section>
+  <div class="ov-more"><h2 class="pg-h2">More about these upgrades</h2><button type="button" class="ov-all" data-all="upgrades">Open everything</button></div>
   <div data-draw="chk" data-part="top" data-source="uploads maindoc c_upgrades settings"></div>
-  <div class="ov-more"><button type="button" class="ov-all" data-all="upgrades">Open everything</button></div>
   <details class="nj-panel nj-log" id="sec-next">
     <summary class="nj-log-sum"><span class="nj-log-title">Everything that was checked</span> <span class="nj-log-meta">All <span data-draw="upg_count" data-source="c_upgrades">—</span> ideas, and what was looked at</span></summary>
     <div class="nj-pb">
@@ -323,8 +324,7 @@
   <section class="nj-panel" id="sec-try-item">
     <h2 class="pg-h2"><i class="sy sy-paste" aria-hidden="true"></i>Is this item better?</h2>
     <div class="nj-pb">
-      <p class="pg-sub">In the game, hover the item and press Ctrl+C, then paste it here.</p>
-      <textarea class="pg-code" id="try-paste" rows="4" spellcheck="false" aria-label="Item copied from the game" placeholder="Paste an item here"></textarea>
+      <textarea class="pg-code" id="try-paste" rows="3" spellcheck="false" aria-label="Item copied from the game" placeholder="Hover it in game, press Ctrl+C, paste it here"></textarea>
       <div class="pg-btns"><button type="button" class="pg-btn" id="try-clear">Clear</button></div>
       <div data-draw="try_item" data-source="c_upgrades c_live c_checks" aria-live="polite"></div>
     </div>
@@ -339,7 +339,6 @@
   <section class="nj-panel" id="sec-try-tree">
     <h2 class="pg-h2"><i class="sy sy-tree" aria-hidden="true"></i>Passives</h2>
     <div class="nj-pb">
-      <p class="pg-sub">On the tree, tap a passive to take it or drop it.</p>
       <div data-draw="try_tree" data-source="c_upgrades c_live c_treemap"></div>
       <div class="pg-btns"><button type="button" class="pg-btn" id="try-go-tree">Open the tree</button></div>
     </div>

@@ -13,13 +13,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 29 Dec 2026, after the faults of a code review were fixed.
+Last updated: 29 Dec 2026, after every page was made quieter.
 
 ## Released
 - Latest release: **2026.12.29.2** (tag on `cefc6fd`: up to and including whole items).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** one version of every page (the Simple / Details switch is gone), the item card, the refined look on every page, the plan's end figure, the track record beside the advice, no step that loses, and the
+- **Not released yet:** one version of every page (the Simple / Details switch is gone), the item card, the refined look on every page, the plan's end figure, the track record beside the advice, no step that loses, Upgrades led by its next step, quieter pages, and the
   faults of a code review: tested tool versions, prices that survive a bad night, saves in order (on `main`; what of it is on the page or in the guide is live). `local/version.json` still has the last release's version and notes: set both before the next one.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish.
@@ -52,7 +52,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - A Path of Exile 1 version: the same dashboard or a separate one.
 
 ## Decisions to keep
-- **Look:** dark, with a changeable accent (Ivory unless changed), in the refined look: glass only over a picture, plain pages with hairlines, one filled button a page, Helvetica in two weights. Minimalist, little text, pictures where possible. One version of
+- **Look:** dark, with a changeable accent (Ivory unless changed), in the refined look: glass only over a picture, plain pages held together by space (a line only starts a new part), one filled button a page (the next step), Helvetica in two weights. Minimalist, little text, pictures where possible. One version of
   each page: what to do is open, the depth is closed under it, and Open everything opens it all. It has to work on a phone and a PC.
 - **Crafting:** for profit, not for the player's own characters. Mods, base and odds decide; an estimated price never settles a
   close call. In the game, show craft or vendor, then only the next step.

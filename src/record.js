@@ -76,7 +76,8 @@ window.trackBox = (box) => {
 // ----- Beside the plan on Upgrades: one line, and the way to the rest of it
 dash.draw('adv_rec', (el) => {
   const a = guideA(); el.replaceChildren(); el.classList.toggle('nj-off', !!a.basic || !a.done_at); if (a.basic || !a.done_at) return;
-  const S = rcSum(), p = make('p', 'rc-p'); p.append(make('b', null, 'Track record: '), rcLine(S));
+  const S = rcSum(), p = make('p', 'rc-p'); if (!S.n) { el.classList.add('nj-off'); return; }   // nothing judged yet is nothing to say here: Progress has it
+  p.append(make('b', null, 'Track record: '), rcLine(S));
   if (S.T.length) { const b = make('button', 'co-lb', 'See each one'); b.type = 'button'; b.addEventListener('click', rcGo); p.append(' ', b); } el.append(p);
 });
 function rcGo() {

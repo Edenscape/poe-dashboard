@@ -212,7 +212,7 @@
 .nj-sup .sy { flex: none; width: 13px; height: 13px; border: 0; border-radius: 0; background: currentColor; }
 
 /* A calmer look, 24 Dec 2026: fewer boxes inside boxes, gains always green */
-.nj-name, .st-top h1, .cr h1, .nj-cname { font-weight: 700; letter-spacing: -.02em; }
+.nj-name, .st-top h1, .cr h1, .nj-cname { font-weight: 700; }
 .nj-cname { font-size: var(--fs-16, 16px); }
 .nj-league { background: rgba(255,255,255,.05); border-color: var(--line-strong); color: var(--fg-2); }
 .cfg-eff, .tm-live, .nj-cnext-g { color: #8fcfa6; }
@@ -271,7 +271,7 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
    character at the top of its page, then the gear and the tree. */
 .pg.pg { --shadow: none; --gap-sec: 44px; max-width: 1264px; padding: 20px 40px 72px; }
 .pg.pg .nj-panel { margin: 0 0 var(--gap-sec); border: 0; border-top: 1px solid var(--line-strong); border-radius: 0; background: none; box-shadow: none; overflow: visible; }
-.pg.pg .nj-panel > .pg-h2, .pg.pg .nj-panel > .ob-head > .pg-h2 { padding: 18px 0 0; font-size: var(--fs-h3, 20px); font-weight: 700; line-height: 1.25; letter-spacing: -.015em; }
+.pg.pg .nj-panel > .pg-h2, .pg.pg .nj-panel > .ob-head > .pg-h2 { padding: 18px 0 0; font-size: var(--fs-h3, 20px); font-weight: 700; line-height: 1.25; }
 .pg.pg .nj-panel > .pg-h2 > .sy { display: none; }
 .pg.pg .nj-panel > .nj-pb, .pg.pg .nj-log > .nj-pb { padding: 10px 0 0; }
 .pg.pg .pg-sub { max-width: 68ch; }
@@ -288,7 +288,7 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 
 /* the top of a page */
 .pg.pg .nj-head { padding: 0; margin: 0 0 24px; border: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
-.pg.pg :is(.nj-name, .st-top h1, .cr h1) { font-size: var(--fs-h1, 34px); line-height: 1.1; letter-spacing: -.03em; }
+.pg.pg :is(.nj-name, .st-top h1, .cr h1) { font-size: var(--fs-h1, 34px); line-height: 1.1; }
 .pg.pg .nj-class { margin-top: 8px; font-size: var(--fs-16, 16px); font-weight: 400; } .pg.pg .nj-meta { margin-top: 6px; font-size: var(--fs-13, 13px); }
 .pg.pg #home-head { margin: 8px 0 28px; } .pg.pg #home-head .nj-portrait { display: none; }
 .pg.pg .nj-sethead { margin-top: 6px; }
@@ -323,7 +323,7 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 /* headline numbers: the two that matter, then the rest */
 
 .pg.pg .sv-stats { gap: 0 40px; } .pg.pg .sv-stat { padding: 18px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; }
-.pg.pg .sv-stat .sv-n { font-size: var(--fs-h1, 30px); letter-spacing: -.03em; }
+.pg.pg .sv-stat .sv-n { font-size: var(--fs-h1, 30px); }
 
 /* two columns: a wide gutter does what the boxes did */
 .pg.pg .nj-duo { gap: 56px; margin: 0; } .pg.pg .nj-duo > .nj-panel { margin: 0 0 var(--gap-sec); } .pg.pg .nj-main, .pg.pg .try-grid { gap: 0 56px; margin: 0 0 var(--gap-sec); } .pg.pg :is(.nj-col, .try-grid > .nj-col) { gap: 36px; } .pg.pg :is(.nj-col, .nj-main, .try-grid) > .nj-panel { margin: 0; }
@@ -333,7 +333,7 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 .pg.pg .upc-p, .pg.pg .upc-p .px-l { width: 60px; height: 60px; }
 .pg.pg .upc-b { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 18px; align-content: start; }
 .pg.pg .upc-b > * { grid-column: 1; }
-.pg.pg .upc-t b { font-size: var(--fs-16, 16px); font-weight: 700; letter-spacing: -.005em; } .pg.pg .nj-nslot { font-size: var(--fs-12h, 12.5px); font-weight: 400; color: var(--fg-3); }
+.pg.pg .upc-t b { font-size: var(--fs-16, 16px); font-weight: 700; } .pg.pg .nj-nslot { font-size: var(--fs-12h, 12.5px); font-weight: 400; color: var(--fg-3); }
 .pg.pg .upc-b > .gts { grid-column: 2; grid-row: 1 / span 2; flex-direction: column; align-items: flex-end; gap: 1px; margin: 0; }
 .pg.pg .upc-l { margin-top: 6px; font-size: var(--fs-14, 14px); }
 .pg.pg .upc-a { margin-top: 12px; } .pg.pg :is(.upc-a .pg-btn, .nj-donebtn, .nj-gotbtn) { padding: 7px 14px; border-radius: 999px; font-size: var(--fs-13, 13px); }
@@ -366,10 +366,10 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 /* the characters */
 .pg.pg .nj-cards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 20px; }
 .pg.pg .nj-char { gap: 14px; padding: 22px 24px; border: 0; background: var(--surface); box-shadow: none; overflow: hidden; } .pg.pg .nj-char:hover { transform: none; background: var(--surface-2); }
-.pg.pg .nj-char .nj-ctop:has(.nj-cicon img) { min-height: 118px; padding-left: 168px; } .pg.pg .nj-cname { font-size: var(--fs-h2, 24px); line-height: 1.15; letter-spacing: -.025em; } .pg.pg .nj-csub { margin-top: 5px; font-size: var(--fs-14, 14px); }
+.pg.pg .nj-char .nj-ctop:has(.nj-cicon img) { min-height: 118px; padding-left: 168px; } .pg.pg .nj-cname { font-size: var(--fs-h2, 24px); line-height: 1.15; } .pg.pg .nj-csub { margin-top: 5px; font-size: var(--fs-14, 14px); }
 .pg.pg .nj-char .nj-cicon:has(img) { width: 196px; height: 180px; border-radius: 0; -webkit-mask-image: linear-gradient(90deg, #000 58%, transparent), linear-gradient(180deg, #000 62%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(90deg, #000 58%, transparent), linear-gradient(180deg, #000 62%, transparent); mask-composite: intersect; } .pg.pg .nj-char .nj-cicon img { width: 196px; height: 196px; }
 .pg.pg .nj-cmeta { padding-left: 168px; margin-top: -40px; min-height: 28px; } .pg.pg .nj-cstats { padding-top: 10px; }
-.pg.pg .nj-cstats { gap: 0; margin-top: 8px; } .pg.pg .nj-cs { padding: 0 12px 0 0; border: 0; border-radius: 0; background: none; } .pg.pg .nj-cs b { font-size: var(--fs-h3, 22px); letter-spacing: -.025em; } .pg.pg .nj-cs i { font-size: var(--fs-13, 13px); }
+.pg.pg .nj-cstats { gap: 0; margin-top: 8px; } .pg.pg .nj-cs { padding: 0 12px 0 0; border: 0; border-radius: 0; background: none; } .pg.pg .nj-cs b { font-size: var(--fs-h3, 22px); } .pg.pg .nj-cs i { font-size: var(--fs-13, 13px); }
 .pg.pg .nj-cnext { margin: 0; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; font-size: var(--fs-14, 14px); } .pg.pg .nj-cnext-k { font-size: var(--fs-13, 13px); font-weight: 400; color: var(--fg-3); }
 .pg.pg .nj-cgear { right: 14px; bottom: 14px; width: 34px; height: 34px; border-color: transparent; background: none; } .pg.pg .nj-cwrap > .nj-cren.nj-cren2 { right: 50px; } .pg.pg .nj-cwrap > .nj-char .nj-cfoot { padding-right: 84px; }
 .pg.pg .nj-addcard { border: 1px dashed var(--line-strong); border-radius: var(--radius-lg); min-height: 180px; background: none; } .pg.pg .nj-addcard:hover { background: #121013; }
@@ -381,9 +381,9 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 
 /* crafting */
 .pg.pg .cr { --mono: var(--body); --good: #8fcfa6; } .pg.pg .cr .num { font-variant-numeric: tabular-nums; }
-.pg.pg .cr section.panel, .pg.pg .cr #p-triage { padding: 18px 0 0; border: 0; border-top: 1px solid var(--line-strong); border-radius: 0; background: none; } .pg.pg .cr section.panel h2 { font-size: var(--fs-h3, 20px); font-weight: 700; letter-spacing: -.015em; }
+.pg.pg .cr section.panel, .pg.pg .cr #p-triage { padding: 18px 0 0; border: 0; border-top: 1px solid var(--line-strong); border-radius: 0; background: none; } .pg.pg .cr section.panel h2 { font-size: var(--fs-h3, 20px); font-weight: 700; }
 .pg.pg .cr section.panel.clipbar, .pg.pg .cr .clipbar { padding: 0; margin: 0 0 28px; border: 0; }
-.pg.pg .cr .tri-head { padding: 0; border: 0; } .pg.pg .cr #p-triage .tri-head h3 { font-size: var(--fs-h1, 34px); line-height: 1.1; letter-spacing: -.03em; } .pg.pg .cr #p-triage .tri-head.good h3 { color: var(--good); } .pg.pg .cr #p-triage .tri-head.warn h3 { color: var(--warn); } .pg.pg .cr #p-triage .tri-head.bad h3 { color: var(--bad); } .pg.pg .cr .tri-head p { margin-top: 6px; font-size: var(--fs-15, 15px); }
+.pg.pg .cr .tri-head { padding: 0; border: 0; } .pg.pg .cr #p-triage .tri-head h3 { font-size: var(--fs-h1, 34px); line-height: 1.1; } .pg.pg .cr #p-triage .tri-head.good h3 { color: var(--good); } .pg.pg .cr #p-triage .tri-head.warn h3 { color: var(--warn); } .pg.pg .cr #p-triage .tri-head.bad h3 { color: var(--bad); } .pg.pg .cr .tri-head p { margin-top: 6px; font-size: var(--fs-15, 15px); }
 .pg.pg .cr .plan { padding: 22px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; } .pg.pg .cr .plan + .plan { margin-top: 0; }
 .pg.pg .cr .mv-c { font-size: var(--fs-14, 14px); color: var(--fg-2); }
 .pg.pg .cr .btn { border-color: var(--line-strong); background: none; border-radius: 999px; } .pg.pg .cr .btn.small { padding: 6px 14px; font-size: var(--fs-13, 13px); } .pg.pg .cr .btn.quiet { border-color: transparent; padding-inline: 8px; } .pg.pg .cr .btn.primary { padding: 11px 22px; }
@@ -393,7 +393,7 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 .pg.pg .st-goals { grid-template-columns: repeat(auto-fit, minmax(156px, 1fr)); gap: 6px; margin: 0 0 24px; } .pg.pg .st .st-goals button { border-color: transparent; background: none; padding-left: 8px; } .pg.pg .st .st-goals button:hover { background: var(--surface); } .pg.pg .st .st-goals [aria-pressed="true"] { background: var(--surface-3); color: var(--fg); }
 .pg.pg .st-row { gap: 0 44px; } .pg.pg .st-row > .nj-panel { border-top: 0; } .pg.pg .st-two { gap: 0 56px; } .pg.pg .st-two > .nj-panel { margin-bottom: var(--gap-sec); }
 .pg.pg :is(.st-box, .tm-box, .tp-wrap) { border: 0; }
-.pg.pg .st-h { font-size: var(--fs-h2, 24px); font-weight: 700; letter-spacing: -.02em; } .pg.pg .st-h3 { font-size: var(--fs-15, 15px); font-weight: 700; }
+.pg.pg .st-h { font-size: var(--fs-h2, 24px); font-weight: 700; } .pg.pg .st-h3 { font-size: var(--fs-15, 15px); font-weight: 700; }
 .pg.pg .st-cards { gap: 0 44px; } .pg.pg .st-card { padding: 18px 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; } .pg.pg .st-card.hit { border-top-color: var(--accent); }
 .pg.pg .st .st-ops button { border-color: transparent; background: #1a171b; } .pg.pg .st .st-ops .rec { background: var(--surface-3); border-color: transparent; }
 .pg.pg :is(.st-item, .st-kv, .rn-avoid div, .lg-build li, .es-v) { border-color: transparent; background: #1a171b; } .pg.pg .st-item.way { background: var(--surface-3); }
@@ -615,11 +615,11 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
 .pg.pg .how-s { margin-top: 14px; } .pg.pg .how ul { margin: 0; padding: 0; list-style: none; } .pg.pg .how ul .sy { position: absolute; left: 3px; top: 9px; width: 14px; height: 14px; color: var(--color-ok); } .pg.pg .how ul .no .sy { color: var(--color-warn); }
 /* where the build stands: one line across, the area to fix marked by the accent */
 .pg.pg .co { margin: 0 0 var(--gap-sec); }
-.pg.pg .co-h { margin: 0; font-size: var(--fs-h2, 26px); font-weight: 750; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; } .pg.pg .co-p { max-width: 68ch; margin: 8px 0 0; color: var(--fg-2); font-size: var(--fs-15, 15px); line-height: 1.55; }
+.pg.pg .co-h { margin: 0; font-size: var(--fs-h2, 26px); font-weight: 750; line-height: 1.2; text-wrap: balance; } .pg.pg .co-p { max-width: 68ch; margin: 8px 0 0; color: var(--fg-2); font-size: var(--fs-15, 15px); line-height: 1.55; }
 .pg.pg .co-l { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 28px; margin-top: 20px; }
 .pg.pg .co-i { display: grid; align-content: start; gap: 2px; padding: 14px 0 16px; border-top: 2px solid var(--line-strong); } .pg.pg .co-now { border-top-color: var(--acc); }
 .pg.pg .co-t { display: flex; align-items: center; gap: 7px; color: var(--fg-3); font-size: var(--fs-13, 13px); } .co-t .sy { width: 14px; height: 14px; }
-.pg.pg .co-w { font-size: var(--fs-h3, 20px); font-weight: 700; letter-spacing: -.01em; } .co-good .co-w { color: #8fcfa6; } .co-mid .co-w { color: var(--color-warn); } .co-low .co-w { color: #ec8c7c; }
+.pg.pg .co-w { font-size: var(--fs-h3, 20px); font-weight: 700; } .co-good .co-w { color: #8fcfa6; } .co-mid .co-w { color: var(--color-warn); } .co-low .co-w { color: #ec8c7c; }
 .pg.pg .co-v { color: var(--fg); font-size: var(--fs-14, 14px); font-variant-numeric: tabular-nums; } .co-v::first-letter { text-transform: uppercase; } .pg.pg .co-i small { color: var(--fg-3); font-size: var(--fs-13, 13px); line-height: 1.45; }
 .pg.pg .co-f { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 8px; padding: 16px 18px; border-radius: 12px; background: var(--surface-2); } .pg.pg .co-f p { flex: 1 1 340px; margin: 0; color: var(--fg); font-size: var(--fs-14, 14px); line-height: 1.55; } .pg.pg .co-b { background: var(--acc); border-color: var(--acc); color: var(--acc-ink) !important; } .pg.pg .co-b:hover { background: var(--acc-hi); }
 @media (max-width: 640px) { .pg.pg .co-l { grid-template-columns: 1fr 1fr; gap: 0 18px; } .pg.pg .co-i small { display: none; } .pg.pg .co-f .pg-note { flex-basis: 100%; } }

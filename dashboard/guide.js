@@ -202,9 +202,6 @@ const L = (rowsOf('c_live') || [])[0], id = charKey(); if (!L || !L.dps || guide
 try { localStorage.setItem('now:' + id, JSON.stringify({ m: nowMark(id), dps: L.dps, ehp: L.ehp })); } catch (e) { /* no storage: the card shows the analysis's figure */ }
 }
 window.treeFirst = () => { const low = (t) => Math.min(...(openUpgrades(t) || []).map((d) => stepNo(d) || 999), 999); return !upGoal() && !!planPicked(planUnit()) && low(true) < low(false); };
-window.guideOrder = () => {
-document.querySelectorAll('.up1 .up-sortrow').forEach((b) => { b.querySelectorAll('.pr-l').forEach((x) => x.remove()); window.guideProg(b); });   // how far along, beside the sort
-};
 const buyName = (l, i) => (/^best .*overall/i.test(l || '') ? 'Best overall' : /^looser/i.test(l || '') ? 'Looser' : /[%+\d]/.test(l || '') ? 'These lines' : i ? 'Search ' + (i + 1) : 'Search trade');
 function buyRow(p, bud, best) {
 const d = p.d, li = make('li', 'by-r' + (p.div > bud ? ' by-over' : '')), m = make('div', 'by-m'), g = make('div', 'gts'), a = make('div', 'by-a'), c = costOf(d) || {}, box = make('label', 'by-p'), inp = make('input', 'nj-input');
@@ -237,15 +234,16 @@ const head = make('div', 'by-h'), g = make('div', 'gts');
 head.append(make('h3', 'pg-h3', P.pick.length ? 'Together for ' + fmtDiv(P.bud) + ' div' : 'Nothing fits ' + fmtDiv(P.bud) + ' div'));
 if (P.pick.length) { if (sum('dps')) g.append(gainTag(sum('dps'), 'DPS', '\u2248')); { const e = sum('ehp') + sum('lose'); if (e) g.append(gainTag(e, 'EHP', '\u2248')); } g.title = 'Each gain was measured on its own, so the total is a rough guide'; head.append(g); }
 el.append(head);
-const note = [savedBudget() ? '' : fmtDiv(P.bud) + ' div is a guess until you say what you have.', all.some((p) => !p.real) ? 'Rare items have no price feed, so \u201cmax\u201d is only where the search stops. Type the cheapest listing you would buy, and this sorts itself again.' : '', P.held ? P.held + (P.held === 1 ? ' idea is' : ' ideas are') + ' for bosses only and left out while you play for mapping.' : '', P.wait ? P.wait + (P.wait === 1 ? ' needs' : ' need') + ' another step first that does not fit the budget as well.' : ''].filter(Boolean).join(' ');
+const note = [savedBudget() ? '' : fmtDiv(P.bud) + ' div is a guess.', all.some((p) => !p.real) ? 'Type the cheapest price you find and this sorts itself again.' : '', P.held ? P.held + (P.held === 1 ? ' idea is' : ' ideas are') + ' for bosses only and left out while you play for mapping.' : '', P.wait ? P.wait + (P.wait === 1 ? ' needs' : ' need') + ' another step first that does not fit the budget as well.' : ''].filter(Boolean).join(' ');
 if (note) el.append(make('p', 'pg-note', note));
 if (P.pick.length) { const ul = make('ul', 'by-l'), [some, mb] = upMore('buyp', P.pick, 5, () => dash.draw('buys')); some.forEach((p) => ul.append(row(p))); el.append(ul); if (mb) el.append(mb); }
-if (P.rest.length) { const ul = make('ul', 'by-l'), [some, mb] = upMore('buys', P.rest, 3, () => dash.draw('buys')); el.append(make('h3', 'pg-h3', P.pick.length ? 'Other buys' : 'What there is to save for')); some.forEach((p) => ul.append(row(p))); el.append(ul); if (mb) el.append(mb); }
+if (P.rest.length) { const ul = make('ul', 'by-l'), [some, mb] = upMore('buys', P.rest, 3, () => dash.draw('buys')); const f = P.pick.length ? upFold('buys', P.rest.length + (P.rest.length === 1 ? ' other buy' : ' other buys')) : el; if (f === el) el.append(make('h3', 'pg-h3', 'What there is to save for')); some.forEach((p) => ul.append(row(p))); f.append(ul); if (mb) f.append(mb); if (f !== el) el.append(f); }
 });
 window.guideProg = (box) => {
 const p = planPicked(planUnit()), R = rowsOf('c_upgrades') || []; if (!p || !p.steps.length) return;
 const n = p.steps.filter((s) => { const d = R.find((x) => Number(x.rank) === Number(s.rank)); return d && (d.cost === 'Done' || isDone(d) || isGot(d)); }).length, all = p.steps.length, w = make('div', 'pr-l'), t = make('span', 'pr-b'), i = make('i');
-if (!n) return; i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute('aria-hidden', 'true'); w.append(t, make('span', null, n + ' of ' + all + ' steps done')); box.append(w);
+if (!n) return; const prod = (k) => (p.steps.filter((s) => { const d = R.find((x) => Number(x.rank) === Number(s.rank)); return d && (d.cost === 'Done' || isDone(d) || isGot(d)); }).reduce((m, s) => m * (1 + (s[k] || 0) / 100), 1) - 1) * 100, k = p.id === 'ehp' ? 'ehp' : 'dps', end = p[k + '_pct'], w1 = (v) => Math.round(v) + '%';
+i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute('aria-hidden', 'true'); w.append(t, make('span', null, n + ' of ' + all + ' done' + (end >= 1 ? ', about ' + w1(prod(k)) + ' of ' + w1(end) + ' ' + k.toUpperCase() : ''))); box.append(w);
 };
 let ORDER_OPEN = false;
 window.treeOrder = (el, all, rows) => {
@@ -408,7 +406,8 @@ box.append(el);
 };
 dash.draw('adv_rec', (el) => {
 const a = guideA(); el.replaceChildren(); el.classList.toggle('nj-off', !!a.basic || !a.done_at); if (a.basic || !a.done_at) return;
-const S = rcSum(), p = make('p', 'rc-p'); p.append(make('b', null, 'Track record: '), rcLine(S));
+const S = rcSum(), p = make('p', 'rc-p'); if (!S.n) { el.classList.add('nj-off'); return; }   // nothing judged yet is nothing to say here: Progress has it
+p.append(make('b', null, 'Track record: '), rcLine(S));
 if (S.T.length) { const b = make('button', 'co-lb', 'See each one'); b.type = 'button'; b.addEventListener('click', rcGo); p.append(' ', b); } el.append(p);
 });
 function rcGo() {
@@ -492,6 +491,35 @@ TM.plan = p; tmSync(); ['tree_map', 'tm_plan_msg', 'tree_picks', 'tm_find_msg', 
 dash.onData(tmAuto); tmAuto();
 document.querySelectorAll('[data-tmplan]').forEach((b) => b.addEventListener('click', () => { TM.by = true; }));
 
+/* ===== src/upgrades.js ===== */
+window.upNextRank = () => { const d = !upGoal() && rowsOf('c_upgrades') ? openAll()[0] : null; return d ? Number(d.rank) : null; };
+function shortWhy(d) {
+const w = whyLine(d), pct = /^(\d+%) of top players/.exec(w), rep = /^The least useful line on your .+? is (.+)\. This does more in its place\.$/.exec(w), per = /^About ([\d.]+%) a point/.exec(w);
+return pct ? pct[1] + ' of top players take it' : rep ? 'Replaces ' + rep[1] : per ? 'About ' + per[1] + ' for each point' : '';
+}
+const upTo = (g) => { const c = g && g.querySelector('.gt-cost'); if (c) c.childNodes.forEach((n) => { if (n.nodeType === 3) n.textContent = n.textContent.replace(/^check price, max /, 'up to '); }); return c; };
+window.quietCard = (card, d) => {
+card.classList.add('upq'); const g = card.querySelector('.gts'), c = upTo(g), s = sureOf(d), more = card.querySelector('.upc-more');
+if (c && d.cost === 'Points' && /\d+ points?\)/.test(d.upgrade || '')) c.remove();
+if (s.n !== 1 || d.unsure || d.clash) card.querySelectorAll('.gts > .sure').forEach((x) => x.remove());
+const l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = shortWhy(d); if (l && w) l.textContent = w;
+const rg = card.querySelector('.rng-l'); if (rg && more) more.children[0].after(rg);
+return card;
+};
+dash.draw('up_next', (box) => {
+box.replaceChildren(); const R = rowsOf('c_upgrades'), r = R ? window.upNextRank() : null, p = planPicked(planUnit()); box.classList.toggle('nj-off', !R || !!upGoal()); if (!R || upGoal()) return;
+if (r == null) {   // the end of the plan: what it came to, and where to go from here
+const did = p && p.steps.length && p.steps.every((s) => { const d = R.find((x) => Number(x.rank) === Number(s.rank)); return d && (d.cost === 'Done' || isDone(d) || isGot(d)); }); box.classList.toggle('nj-off', !did); if (!did) return;
+const g = make('div', 'gts'), a = make('div', 'upc-a'), b = make('button', 'pg-btn up-go', 'Analyse again'); b.type = 'button'; if (p.dps_pct) g.append(gainTag(p.dps_pct, 'DPS', '\u2248')); if (p.ehp_pct) g.append(gainTag(p.ehp_pct, 'EHP', '\u2248'));
+b.addEventListener('click', () => { const x = document.getElementById('char-analyse'); if (x) x.click(); }); a.append(b);
+box.append(make('h2', 'un-t', 'Plan done: all ' + p.steps.length + ' steps'), make('p', 'un-w', 'This is what the steps came to when they were measured, from start to finish.'), g, make('p', 'un-w', 'Put in your new build code and analyse again. It checks what you really got and finds what comes next.'), a); return;
+}
+const d = R.find((x) => Number(x.rank) === r), tree = isTreeUp(d), card = window.quietCard(svCard(d, '', tree ? svShow : null), d), l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = whyLine(d), act = card.querySelector('.upc-a');
+card.classList.add('up-first'); if (l && w) l.textContent = w;
+const go = act.querySelector('.upc-link') || act.querySelector('.nj-donebtn'); if (go) go.classList.add('up-go');
+box.append(make('h2', 'un-h', 'Step 1, do this next')); box.append(card); window.guideProg(box);
+});
+
 /* ===== src/overview.js ===== */
 dash.draw('coach', (el) => { el.replaceChildren(); nowKeep(); el.classList.toggle('nj-off', !coachBox(el)); });
 const SV_WHY = [[/resist/i, 'Every percent short means more damage from each hit of that type.'], [/max hit|hit survived/i, 'One big hit can kill you from full life. More life, armour or resistances raise it.'], [/spirit/i, 'Your always-on buffs need more Spirit than you have, so one of them will not start.'], [/strength|dexterity|intelligence|attribute/i, 'Too low to use something you have equipped, so it may stop working.'], [/mana/i, 'You can run out of mana in a long fight and stop attacking.'], [/life regen|recover|leech/i, 'You get little life back during a fight, so damage adds up.']];
@@ -511,9 +539,9 @@ const card = make('article', 'upc'), p = make('div', 'upc-p'), b = make('div', '
 p.append(pic('', 'px-l', d.sym)); h.append(make('span', 'upc-n', i + '\u2002'), d.upgrade); t.append(h); b.append(t);
 if (d.have) { const g = make('div', 'gts'), s = make('span', 'gt'); s.append(sy('warn'), d.have); g.append(s); b.append(g); }
 b.append(make('p', 'upc-l', d.why));
-if (d.run) { const r = make('button', 'pg-btn', 'Analyse'); r.type = 'button'; r.addEventListener('click', () => { const x = document.getElementById('char-analyse'); if (x) x.click(); }); a.append(r); }
+if (d.run) { const r = make('button', 'pg-btn up-run', 'Analyse'); r.type = 'button'; r.addEventListener('click', () => { const x = document.getElementById('char-analyse'); if (x) x.click(); }); a.append(r); }
 else { const x = make('button', 'nj-donebtn'); x.type = 'button'; x.append(sy('ring0'), 'Done'); x.addEventListener('click', async () => { x.disabled = true; await setDone(d, true); SV_DRAWS.forEach((k) => dash.draw(k)); }); a.append(x); }
-b.append(a); card.append(p, b); return card;
+b.append(a); card.append(p, b); card.classList.add('upq'); return card;
 }
 dash.draw('ov_steps', (box) => {
 box.replaceChildren();
@@ -525,10 +553,11 @@ if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The quick result found
 nb.append(list);
 next.forEach((d, i) => {
 if (d.sym) { list.append(fixCard(d, i + 1)); return; }
-const c = svCard(d, i + 1, svShow);
+const c = window.quietCard(svCard(d, i + 1, svShow), d);
 if (d.helps && d.helps.length) { const l = c.querySelector('.upc-l:not(.sure-l)'), w = 'Your ' + (d.helps.length > 1 ? d.helps.slice(0, -1).join(', ') + ' and ' : '') + d.helps[d.helps.length - 1] + ' resistance ' + (d.helps.length > 1 ? 'are' : 'is') + ' under the cap, and this closes more of the gap than any other step.'; if (l) l.textContent = w; }
 list.append(c);
 });
+{ const go = list.querySelector('.upc:first-child :is(.upc-link, .up-run)'); if (go) go.classList.add('up-go'); }   // the first step's button is the page's filled one
 if (todo.some((d) => !next.some((x) => Number(x.rank) === Number(d.rank)))) { const b = make('button', 'pg-btn up-morebtn', 'See all ' + todo.length + ' upgrades'); b.type = 'button'; b.addEventListener('click', () => selectTab('upgrades')); nb.append(b); }
 });
 function weakLeft() {

@@ -221,9 +221,6 @@ function nowKeep() {
 }
 // ----- In plan order the list that holds the next step comes first, so the eye lands on step 1 and not on step 3
 window.treeFirst = () => { const low = (t) => Math.min(...(openUpgrades(t) || []).map((d) => stepNo(d) || 999), 999); return !upGoal() && !!planPicked(planUnit()) && low(true) < low(false); };
-window.guideOrder = () => {
-  document.querySelectorAll('.up1 .up-sortrow').forEach((b) => { b.querySelectorAll('.pr-l').forEach((x) => x.remove()); window.guideProg(b); });   // how far along, beside the sort
-};
 // ----- Best buys: everything that costs divines, once each. First what the budget covers together, then the rest, best first. A price typed here
 // takes the place of the search limit wherever that upgrade shows (costOf in qol.js)
 const buyName = (l, i) => (/^best .*overall/i.test(l || '') ? 'Best overall' : /^looser/i.test(l || '') ? 'Looser' : /[%+\d]/.test(l || '') ? 'These lines' : i ? 'Search ' + (i + 1) : 'Search trade');
@@ -258,16 +255,17 @@ dash.draw('buys', (el) => {
   head.append(make('h3', 'pg-h3', P.pick.length ? 'Together for ' + fmtDiv(P.bud) + ' div' : 'Nothing fits ' + fmtDiv(P.bud) + ' div'));
   if (P.pick.length) { if (sum('dps')) g.append(gainTag(sum('dps'), 'DPS', '\u2248')); { const e = sum('ehp') + sum('lose'); if (e) g.append(gainTag(e, 'EHP', '\u2248')); } g.title = 'Each gain was measured on its own, so the total is a rough guide'; head.append(g); }
   el.append(head);
-  const note = [savedBudget() ? '' : fmtDiv(P.bud) + ' div is a guess until you say what you have.', all.some((p) => !p.real) ? 'Rare items have no price feed, so \u201cmax\u201d is only where the search stops. Type the cheapest listing you would buy, and this sorts itself again.' : '', P.held ? P.held + (P.held === 1 ? ' idea is' : ' ideas are') + ' for bosses only and left out while you play for mapping.' : '', P.wait ? P.wait + (P.wait === 1 ? ' needs' : ' need') + ' another step first that does not fit the budget as well.' : ''].filter(Boolean).join(' ');
+  const note = [savedBudget() ? '' : fmtDiv(P.bud) + ' div is a guess.', all.some((p) => !p.real) ? 'Type the cheapest price you find and this sorts itself again.' : '', P.held ? P.held + (P.held === 1 ? ' idea is' : ' ideas are') + ' for bosses only and left out while you play for mapping.' : '', P.wait ? P.wait + (P.wait === 1 ? ' needs' : ' need') + ' another step first that does not fit the budget as well.' : ''].filter(Boolean).join(' ');
   if (note) el.append(make('p', 'pg-note', note));
   if (P.pick.length) { const ul = make('ul', 'by-l'), [some, mb] = upMore('buyp', P.pick, 5, () => dash.draw('buys')); some.forEach((p) => ul.append(row(p))); el.append(ul); if (mb) el.append(mb); }
-  if (P.rest.length) { const ul = make('ul', 'by-l'), [some, mb] = upMore('buys', P.rest, 3, () => dash.draw('buys')); el.append(make('h3', 'pg-h3', P.pick.length ? 'Other buys' : 'What there is to save for')); some.forEach((p) => ul.append(row(p))); el.append(ul); if (mb) el.append(mb); }
+  if (P.rest.length) { const ul = make('ul', 'by-l'), [some, mb] = upMore('buys', P.rest, 3, () => dash.draw('buys')); const f = P.pick.length ? upFold('buys', P.rest.length + (P.rest.length === 1 ? ' other buy' : ' other buys')) : el; if (f === el) el.append(make('h3', 'pg-h3', 'What there is to save for')); some.forEach((p) => ul.append(row(p))); f.append(ul); if (mb) f.append(mb); if (f !== el) el.append(f); }
 });
 // ----- How far along the plan is
 window.guideProg = (box) => {
   const p = planPicked(planUnit()), R = rowsOf('c_upgrades') || []; if (!p || !p.steps.length) return;
   const n = p.steps.filter((s) => { const d = R.find((x) => Number(x.rank) === Number(s.rank)); return d && (d.cost === 'Done' || isDone(d) || isGot(d)); }).length, all = p.steps.length, w = make('div', 'pr-l'), t = make('span', 'pr-b'), i = make('i');
-  if (!n) return; i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute('aria-hidden', 'true'); w.append(t, make('span', null, n + ' of ' + all + ' steps done')); box.append(w);
+  if (!n) return; const prod = (k) => (p.steps.filter((s) => { const d = R.find((x) => Number(x.rank) === Number(s.rank)); return d && (d.cost === 'Done' || isDone(d) || isGot(d)); }).reduce((m, s) => m * (1 + (s[k] || 0) / 100), 1) - 1) * 100, k = p.id === 'ehp' ? 'ehp' : 'dps', end = p[k + '_pct'], w1 = (v) => Math.round(v) + '%';
+  i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute('aria-hidden', 'true'); w.append(t, make('span', null, n + ' of ' + all + ' done' + (end >= 1 ? ', about ' + w1(prod(k)) + ' of ' + w1(end) + ' ' + k.toUpperCase() : ''))); box.append(w);
 };
 // ----- The recommended tree as one visit to the Hooded One: every refund first, by name, then what to take, one weapon set after the other. L: the changes on
 // the map (tmPlan in tree.js). Left out when a change opens a locked passive or moves one between sets: those have an order of their own, said under the buttons

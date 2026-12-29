@@ -101,7 +101,7 @@ function upRanked(box, tree, o) {
     });
     if (v.s == null) tags.push(make('span', 'gt gt-zero', word + ' not measured'));
     g.replaceChildren(...tags, cost, ...g.querySelectorAll('.sure'));
-    if (alt) { const f = make('span', 'nj-fits nj-fits-off', 'Not in your plan'); f.title = 'Measured, but the plan prefers something else: read the trade-off'; card.querySelector('.upc-t').append(f); }
+    upRow(card, d); if (alt) { const f = make('span', 'nj-fits nj-fits-off', 'Not in your plan'); f.title = 'Measured, but the plan prefers something else: read the trade-off'; card.querySelector('.upc-t').append(f); }
     box.append(card);
   });
   if (mb) box.append(mb);
@@ -134,13 +134,14 @@ function passSplit(g) {
 // the unsure ones, last in every list: a line that says what they are, then the cards with the reason on each
 function unsureCards(box, L, key, redraw, card) {
   if (!L.length) return;
-  box.append(make('p', 'pg-note ps-or', L.every((d) => d.clash) ? 'Path of Building and top players disagree on these, so they are not in your plan.' : 'Less sure about these, so they are not in your plan. Each says why.'));
-  const [some, mb] = upMore(key, L, 2, redraw); some.forEach((d) => box.append(card(d))); if (mb) box.append(mb);
+  const f = upFold(key, L.length + (L.length === 1 ? ' unsure idea' : ' unsure ideas'));
+  f.append(make('p', 'pg-note ps-or', L.every((d) => d.clash) ? 'Path of Building and top players disagree on these, so they are not in your plan.' : 'Not in your plan. Each says why.'));
+  L.forEach((d) => f.append(card(d))); box.append(f);
 }
 // the same for gear and gems. o: key, redraw, more(a, d) for extra buttons
 function unsureBox(box, tree, o) {
   const L = (rowsOf('c_upgrades') || []).filter((d) => apart(d) && isTreeUp(d) === !!tree && !DONE_COST[d.cost] && !isDone(d) && !isGot(d)).sort(byRank).map((d) => Object.assign({}, d, { off: false, do_now: false }));
-  unsureCards(box, L, 'uns' + o.key + !!tree, o.redraw, (d) => upCard(d, '', { actions: (a) => { if (o.more) o.more(a, d); a.append(gotBtn(d)); } }));
+  unsureCards(box, L, 'uns' + o.key + !!tree, o.redraw, (d) => upRow(upCard(d, '', { actions: (a) => { if (o.more) o.more(a, d); a.append(gotBtn(d)); } }), d));
 }
 // o: key and show, how many of the others before Show more; redraw; card(d, number), how this list draws a card
 function passBox(box, o) {
@@ -152,28 +153,30 @@ function passBox(box, o) {
     bar.append(b);
   });
   box.append(bar);
-  if (!S.steps.length && !S.more.length) box.append(make('p', 'pg-note', PASS_NONE[g]));
+  const was = S.more.length; if (!S.cur && o.skip != null) S.more = S.more.filter((d) => Number(d.rank) !== o.skip); const cut = was - S.more.length;   // no plan to number them: the step above is still not said twice
+  if (!S.steps.length && !S.more.length) box.append(make('p', 'pg-note', cut ? 'Only the step above.' : PASS_NONE[g]));
   else if (S.steps.concat(S.more).some((d) => d.alone)) box.append(make('p', 'pg-note', 'Only Path of Building backs these. This league\u2019s top players\u2019 trees have not been read for this build.'));   // true of every notable of such a build, so it is said once
-  if (S.steps.length > 1) {
+  if (S.steps.length > 1 && !S.mine) {   // for your own plan the total is on the plan itself
     const tot = (k) => (S.steps.reduce((m, d) => m * (1 + (d[k] || 0) / 100), 1) - 1) * 100, r = make('p', 'ps-sum'), G_ = make('span', 'gts'), r1 = (v) => Math.round(v * 10) / 10;
     [['gain_map', 'DPS'], ['gain_ehp', 'EHP']].forEach(([k, w]) => { const v = r1(tot(k)); if (v) G_.append(gainTag(v, w, S.est ? '\u2248' : '')); }); r.append(make('span', null, 'All ' + S.steps.length + ' together'), G_); box.append(r);
   }
-  S.steps.forEach((d, i) => box.append(o.card(d, S.mine && !upGoal() ? stepNo(d) || i + 1 : i + 1)));
+  const mine = S.steps.filter((d) => !S.mine || Number(d.rank) !== o.skip); if (S.steps.length && !mine.length) box.append(make('p', 'pg-note', 'Only the step above.'));
+  mine.forEach((d, i) => box.append(o.card(d, S.mine && !upGoal() ? stepNo(d) || i + 1 : i + 1)));
   if (S.more.length) {
     const num = !S.steps.length && !(S.mine && !upGoal());   // the plan's numbers are its own: ideas beside it carry none, also once its passives are done
-    if (!num) box.append(make('p', 'pg-note ps-or', (S.steps.length ? '' : 'No passives left in your plan. ') + (g === 'balanced' ? 'Other good ones' : 'Other good ones for ' + g.toUpperCase()) + '. These can compete for the same points.'));
-    const [some, mb] = upMore('pass' + (o.key || '') + g, S.more, o.show || 3, o.redraw); some.forEach((d, i) => box.append(o.card(d, num ? i + 1 : ''))); if (mb) box.append(mb);
+    const f = num ? box : upFold('pass' + g, S.more.length + (S.more.length === 1 ? ' other passive that helps' : ' other passives that help') + (g === 'balanced' ? '' : ' ' + g.toUpperCase()), !S.steps.length);
+    if (!num) { if (!S.steps.length) box.append(make('p', 'pg-note', 'No passives left in your plan.')); f.append(make('p', 'pg-note ps-or', 'These can compete for the same points.')); box.append(f); }
+    const [some, mb] = upMore('pass' + (o.key || '') + g, S.more, o.show || 3, o.redraw); some.forEach((d, i) => f.append(o.card(d, num ? i + 1 + cut : ''))); if (mb) f.append(mb);
   }
   unsureCards(box, S.unsure, 'passc' + (o.key || ''), o.redraw, (d) => o.card(d, ''));
   if (S.cur && !S.mine) box.append(make('p', 'pg-note', 'Your plan and tree map still follow ' + (PLAN_ABOUT[S.cur.id] || [S.cur.name])[0] + '.'));
   return true;
 }
 dash.draw('up_note', (el) => {
-  if (window.guideOrder) window.guideOrder();
   const g = upGoal(), play = focusKey();
   const pp = !g && planPicked(planUnit());
   el.textContent = g ? 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first. Each is measured on its own, so the gains overlap.' + (play === 'boss' ? '' : ' \u2248 means it was only measured against a boss.')
-    : pp ? 'Numbered in the order to do them, across both lists.' + (pp.est ? ' Only steps that help ' + UP_FOR[play] + ' count.' : '') : '';
+    : pp ? 'Do them in number order, across both lists.' + (pp.est ? ' Only what helps ' + UP_FOR[play] + ' counts.' : '') : '';
   el.classList.toggle('nj-off', !g && !pp);
 });
 // ----- Damage, Balanced or Survival: which of the three measured plans the page follows (25 Dec 2026)
@@ -373,7 +376,7 @@ dash.draw('bud_ask', (el) => {
     if (!solo && built && Math.abs(built - v) > 0.001 && el.dataset.when !== 'unset') el.append(make('p', 'ba-note', 'The last analysis planned for ' + fmtDiv(built) + ' div. Press Analyse to plan again for ' + fmtDiv(v) + '.'));
     return;
   }
-  el.append(make('h2', 'ba-h', 'How many divines do you have?'), make('p', 'ba-sub', 'Your upgrade plan, Lineage gems and every trade search are kept to what you can afford. You can change it any time.'));
+  el.append(make('h2', 'ba-h', 'How many divines do you have?'), make('p', 'ba-sub', 'Your plan and every trade search are kept within it.'));
   const f = make('form', 'ba-form'), i = make('input', 'nj-input ba-in'), s = make('button', 'nj-btn ba-save', 'Save');
   i.type = 'number'; i.min = '0'; i.step = '0.5'; i.inputMode = 'decimal'; i.placeholder = 'e.g. 50'; i.setAttribute('aria-label', 'Divines you have'); if (v) i.value = String(v);
   s.type = 'submit'; f.append(i, make('span', 'ba-unit', 'div'), s);
@@ -387,7 +390,7 @@ dash.draw('bud_ask', (el) => {
   });
   el.append(f);
   if (!solo) {
-    const p = make('p', 'ba-sub ba-solo', 'Solo self-found, or still in the campaign with nothing to spend? '), n = make('button', 'pg-btn', 'I don\u2019t trade'); n.type = 'button';
+    const p = make('p', 'ba-sub ba-solo', 'Nothing to spend, or solo self-found? '), n = make('button', 'pg-btn', 'I don\u2019t trade'); n.type = 'button';
     n.addEventListener('click', async () => { n.disabled = true; budAskOpen = false; budAskMsg = ''; await setTrade(true); }); p.append(n); el.append(p);
   }
   if (budAskMsg && !/^Saved/.test(budAskMsg)) el.append(make('p', 'ba-err', budAskMsg));
@@ -532,21 +535,24 @@ function svCard(d, n, more) {
     if (d.gain_map == null && d.gain_ehp == null) card.querySelectorAll('.gt-zero').forEach((g) => { g.textContent = 'Gain not measured'; });
     return card;
 }
-function svCards(list, rows, more) { rows.forEach((d, i) => list.append(svCard(d, stepNo(d) || i + 1, more))); }
+// a row of the Upgrades tab: the same card with less on it (upgrades.js). The step to do next stands above the lists and is in neither
+const upRow = (card, d) => (window.quietCard ? window.quietCard(card, d) : card), upSkip = () => (window.upNextRank ? window.upNextRank() : null);
+function upFold(key, label, open) { const f = make('details', 'nj-donelist up-fold'); f.open = MORE['f' + key] == null ? !!open : MORE['f' + key]; f.addEventListener('toggle', () => { MORE['f' + key] = f.open; }); f.append(make('summary', null, label)); return f; }
+function svCards(list, rows, more) { rows.forEach((d, i) => list.append(upRow(svCard(d, stepNo(d) || i + 1, more), d))); }
 // one of the two lists of the Upgrades tab, with what is done under it
 const svSec = (tree) => { const s = make('section', 'nj-panel'); s.id = tree ? 'sec-treeups' : 'sec-gearups'; return s; };
 function svSide(box, tree, title, none, more) {
   const all = openUpgrades(tree); if (!all) return;
   if (tree) {   // DPS, Balanced or EHP
     const s = svSec(tree), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist'); h.append(sy('tree'), title); s.append(h, b); b.append(l);
-    passBox(l, { key: 'svu', show: 5, redraw: () => dash.draw('sv_ups'), card: (d, n) => svCard(d, n, more) }); laterList(b, true); doneList(b, true); box.append(s); return;
+    passBox(l, { key: 'svu', show: 5, redraw: () => dash.draw('sv_ups'), skip: upSkip(), card: (d, n) => upRow(svCard(d, n, more), d) }); laterList(b, true); doneList(b, true); box.append(s); return;
   }
   if (upGoal()) {   // sorted by what each one gains, the same order as on the Overview
     const s = svSec(tree), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist'); h.append(sy(tree ? 'tree' : 'swords'), title); s.append(h, b); b.append(l);
     upRanked(l, tree, { key: 'svs' + tree, show: 5, redraw: () => dash.draw('sv_ups'), more, brief: true }); doneList(b, tree); box.append(s); return;
   }
-  const [rows, mb] = upMore('svu' + tree, all, 5, () => dash.draw('sv_ups')), s = svSec(tree), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
-  h.append(sy(tree ? 'tree' : 'swords'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', none)); svCards(l, rows, more); { const fn = focusNote(rows); if (fn) b.append(make('p', 'pg-note up-fnote', fn)); } b.append(l); if (mb) b.append(mb); unsureBox(b, tree, { key: 'sv', redraw: () => dash.draw('sv_ups'), more }); laterList(b, tree); doneList(b, tree); box.append(s);
+  const skip = upSkip(), left = all.filter((d) => Number(d.rank) !== skip), [rows, mb] = upMore('svu' + tree, left, 6, () => dash.draw('sv_ups')), s = svSec(tree), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'), l = make('div', 'nj-nextlist');
+  h.append(sy(tree ? 'tree' : 'swords'), title); s.append(h, b); if (!rows.length) b.append(make('p', 'pg-note', all.length ? 'Only the step above.' : none)); svCards(l, rows, more); { const fn = focusNote(rows); if (fn) b.append(make('p', 'pg-note up-fnote', fn)); } b.append(l); if (mb) b.append(mb); unsureBox(b, tree, { key: 'sv', redraw: () => dash.draw('sv_ups'), more }); laterList(b, tree); doneList(b, tree); box.append(s);
 }
 function svShow(a, d) {   // to the passive on the map
 
@@ -555,7 +561,7 @@ function svShow(a, d) {   // to the passive on the map
 }
 // the Upgrades tab: the list that holds the next step comes first, on the page and for a screen reader
 dash.draw('sv_ups', (box) => {
-  box.replaceChildren();
+  box.replaceChildren(); if (window.upNextRank) dash.draw('up_next');
   const gear = () => svSide(box, false, 'Gear and gems', 'Nothing left to buy or swap.', null), tree = () => svSide(box, true, 'Passive tree', 'No passives to change right now.', svShow);
   if (window.treeFirst && window.treeFirst()) { tree(); gear(); } else { gear(); tree(); }
 });
@@ -767,7 +773,8 @@ const CHK_G = [['skipped', 'Not checked'], ['found', 'Found something'], ['none'
 const MONTH = (iso) => { const d = new Date(iso + 'T12:00:00'); return isNaN(d) ? iso : d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }); };
 function chkRank(n) { const d = (rowsOf('c_upgrades') || []).find((x) => Number(x.rank) === Number(n)); return d || null; }
 function chkTop(T) {
-  const s = make('section', 'nj-panel'), h = make('h2', 'pg-h2'), b = make('div', 'nj-pb'); h.append(sy('swords'), 'What top players use'); s.append(h, b);
+  const s = make('details', 'nj-panel nj-log'), h = make('summary', 'nj-log-sum'), b = make('div', 'nj-pb'), nl = (T.list || []).length; s.id = 'sec-top'; s.open = !!MORE.ftop; s.addEventListener('toggle', () => { MORE.ftop = s.open; });
+  h.append(make('span', 'nj-log-title', 'What top players use'), ' ', make('span', 'nj-log-meta', nl ? nl + ' things you do not have' : 'you use what most of them do')); s.append(h, b);
   const p = make('p', 'pg-sub', 'Not on your build, and how many of ' + fmtInt(T.n) + (T.any ? ' ' + T.asc + ' characters, whatever their main skill, at level ' : ' characters with your ascendancy and skill at level ') + T.min_level + ' or higher use it (' + MONTH(T.at) + ').'); b.append(p);
   const L = T.list || []; if (!L.length) { b.append(make('p', 'pg-note', 'You use everything most of them do.')); }
   const ul = make('ul', 'chk-l'), [some, mb] = upMore('chktop', L, 5, () => dash.draw('chk'));

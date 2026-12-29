@@ -14,11 +14,13 @@ Simple / Details switch, `svSimple` and the `.sv-on` rules are gone. An old `set
 - **Settings:** Budget and trade first, then Look and feel, with the rarer options in one fold (`#set-more`: spacing, pictures, game terms, start page). Help, then closed sections: the setup checklist,
   the app, Saved data, the change log. No Open everything: they have nothing to do with each other. With no budget saved, the row says what searches use until there is one (`tiers_note`).
 - **Home** lost only Price alerts (`price_alerts`). It never showed: a part with `hidden` is not drawn, so its prices were never asked for. Made to work, it listed what Best buys lists.
-- **The page** is `.up1` in `index.html`, styles at the end of `look.css`: the plan, the budget, Sort by beside Check an item, the two lists (`sv_ups`: the one
-  that holds the next step is first, `treeFirst`), Best buys, What top players use, and Everything that was checked (closed: the areas, every idea, every slot,
-  passives by gain a point).
+- **The page** is `.up1` in `index.html`, styles near the end of `look.css`, rows in `src/upgrades.js` (bundled in `guide.js`): the plan, the budget, the next step by itself (`up_next`, with the page's one
+  filled button and the plan's progress), Sort by beside Check an item, the two lists without that step (`sv_ups`: the one that holds the step after it is first, `treeFirst`), Best buys, then closed: What top
+  players use, and Everything that was checked (the areas, every idea, every slot, passives by gain a point). When all steps are ticked, `up_next` says so and offers Analyse again.
+- **A row** (`quietCard`, on the Overview too) is the name, what it does, the most to pay and a short reason (`shortWhy`: the full one stays under How and why). How sure it is shows only where it is
+  unsure. Unsure ideas and passives outside the plan are closed under the lists, with their count: the owner was asked whether they should stay open and has not said.
 - **Best buys** (`buys`, `buyRow` in `guide.js`; `budgetPlan` in `extras.js`): one row per idea that costs divines, with all its searches. The picks that fit
-  the budget together, then the rest. An unsure idea and a free step are not in it.
+  the budget together, then the rest (closed). An unsure idea and a free step are not in it.
 - **A typed price** is saved by the upgrade's words (`buyKey`), not its number, and `costOf` uses it everywhere: cards, picks, the Ask box. Older ones
   (`main:3:0`) are left out, as they could land on another idea after an analysis.
 - **How and why** on a plan step ends with the boss DPS and EHP once it is done (`runLine`, from `c_ladder`).
@@ -53,7 +55,7 @@ Simple / Details switch, `svSimple` and the `.sv-on` rules are gone. An old `set
 
 ## The track record, where the advice is (29 Dec 2026)
 All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it reads is made by `track.py` and `moved.py` (`docs/analysis.md`).
-- **One line under the three plans** (`adv_rec`, `rcLine`), with See each one to the Overview's Progress (`trackBox`, on `window`: `main.js` calls it). Our own figures: under 5 upgrades is too
+- **One line under the three plans** (`adv_rec`, `rcLine`; nothing while no upgrade could be judged), with See each one to the Overview's Progress (`trackBox`, on `window`: `main.js` calls it). Our own figures: under 5 upgrades is too
   few to judge (`RC_FEW`), and a middle miss over 10% says the gains are rough (`RC_ROUGH`).
 - **Why the plan changed** (`up_moved`): closed, with the counts beside its name; the same sentence is in the card's fold (`movedLine`).
 - **How it felt** (`felt_ask`): asked on the Overview for one upgrade at a time, the last one ticked off, else one the analysis found in the build. Better, Same, Worse or Skip, saved in
@@ -75,7 +77,7 @@ All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it
   `--pt` is the height of the art (196px, 132 on a phone on its side), `--fr-top` the measured height of `#top`. On the Passive tree, where `#top` is hidden, only a strip 68px high is left.
   The bottom bar (640 or less) takes `--frost` too: it is moved out of `.pg`, so `frSet` puts the colours on the `html` element. On Crafting `#p-item` has the band once there is an item.
 - Not tested: a real phone (a browser at 340, 393, 768 and 852 wide only), Text size on a phone.
-- **Every page has it** (29 Dec 2026): "Every other page in the refined look" at the end of `look.css`. The rules for a new part: no box (cells and rows under `--line`), no tile behind a picture,
+- **Every page has it** (29 Dec 2026): "Every other page in the refined look" at the end of `look.css`. The rules for a new part: no box, no lines between rows (Lines, pills and buttons, below), no tile behind a picture,
   one of a few is marked by a 2px accent line and bold (`.nj-fsw`, `.tm-btn`, `.tm-set`, `.fm-seg`, `.st-seg`, `.nj-logf`, `.pl3-b`, `.st-goal`), a badge is a word in its colour. Filled on purpose: Playing for on the
   glass, the switch on the tree map, the gear squares and the Temple board.
 - **The band across the top on a PC:** from 861 to 1439 wide, or under 700 tall, a character has the art at the left of a band with the name and the buttons beside it; the character switch stands under the
@@ -84,6 +86,10 @@ All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it
   player can pick in Settings are as they were.
 - **An empty slot's rare** shows a plain base of its kind (`SLOT_PIC` in `pics.js`).
 - Not done: the box over the game (`app/clip_draw.go`) still draws in Archivo, from `app/font/`.
+
+**Lines, pills and buttons** (29 Dec 2026, last block of `look.css`): the owner asked for less of what makes pages look machine-made. Rows are held together by space. A line only starts a new part of a page, or
+belongs to the game's item card and to tables. One filled button a page, the next step's: while it shows, Analyse beside it is outlined. A small action is an underlined link, a pill is for a choice or a
+form's button. No squeezed letter spacing. A new list follows this: give its rows no `border-top`. Not tested: a real phone, the app's window.
 
 ## Guidance: where the build stands, how sure, how to do it (29 Dec 2026)
 Guidance comes first, for beginners and pros alike (the owner's word). It works on analyses that exist.
@@ -117,8 +123,7 @@ Guidance comes first, for beginners and pros alike (the owner's word). It works 
   moves passives between sets or opens a locked one.
 - **No trading** (`howTo`): gear steps say how to find or craft the piece. `guideCard` also takes the analysis's notes on its own searches and caps off the
   card.
-- **Order and progress** (`guideOrder`, `guideProg`): the column with the next step is first in plan order (from 961px), and a bar counts the plan's ticked
-  steps.
+- **Progress** (`guideProg`): once a step is ticked, the next step says how many are done and about how much of the plan's gain that is.
 - **A bone is counted** as a hit or a miss when its hidden mod is revealed (`moveDone`).
 - **Motion:** only after a press, never on load, off with the system's reduced motion. A list is often drawn twice for one press, so a moving step hands its
   movement to its new copy (`mvAct`).
@@ -230,7 +235,7 @@ short of the Ask button (`page.css`, `html.nj-barup .nj-toast.act`).
 ## Change log: Highlights (27 Dec 2026)
 An entry with a `short` line is a highlight. The change log opens on Highlights (short lines by day, at most six a day, the rest counted), Everything is the old
 list, and What's new shows short lines with no long text.
-- 100 of the 278 entries have a `short` (29 Dec 2026). Give one only to a headline change, or the list stops being short.
+- 101 of the 282 entries have a `short` (29 Dec 2026). Give one only to a headline change, or the list stops being short.
 
 ## Phone look (28 Dec 2026)
 Page only: no analysis is needed.

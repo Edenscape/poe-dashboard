@@ -20,9 +20,9 @@ function fixCard(d, i) {   // the same row as an upgrade, for a step that is not
   p.append(pic('', 'px-l', d.sym)); h.append(make('span', 'upc-n', i + '\u2002'), d.upgrade); t.append(h); b.append(t);
   if (d.have) { const g = make('div', 'gts'), s = make('span', 'gt'); s.append(sy('warn'), d.have); g.append(s); b.append(g); }
   b.append(make('p', 'upc-l', d.why));
-  if (d.run) { const r = make('button', 'pg-btn', 'Analyse'); r.type = 'button'; r.addEventListener('click', () => { const x = document.getElementById('char-analyse'); if (x) x.click(); }); a.append(r); }
+  if (d.run) { const r = make('button', 'pg-btn up-run', 'Analyse'); r.type = 'button'; r.addEventListener('click', () => { const x = document.getElementById('char-analyse'); if (x) x.click(); }); a.append(r); }
   else { const x = make('button', 'nj-donebtn'); x.type = 'button'; x.append(sy('ring0'), 'Done'); x.addEventListener('click', async () => { x.disabled = true; await setDone(d, true); SV_DRAWS.forEach((k) => dash.draw(k)); }); a.append(x); }
-  b.append(a); card.append(p, b); return card;
+  b.append(a); card.append(p, b); card.classList.add('upq'); return card;
 }
 dash.draw('ov_steps', (box) => {
   box.replaceChildren();
@@ -34,10 +34,11 @@ dash.draw('ov_steps', (box) => {
   nb.append(list);
   next.forEach((d, i) => {
     if (d.sym) { list.append(fixCard(d, i + 1)); return; }
-    const c = svCard(d, i + 1, svShow);
+    const c = window.quietCard(svCard(d, i + 1, svShow), d);
     if (d.helps && d.helps.length) { const l = c.querySelector('.upc-l:not(.sure-l)'), w = 'Your ' + (d.helps.length > 1 ? d.helps.slice(0, -1).join(', ') + ' and ' : '') + d.helps[d.helps.length - 1] + ' resistance ' + (d.helps.length > 1 ? 'are' : 'is') + ' under the cap, and this closes more of the gap than any other step.'; if (l) l.textContent = w; }
     list.append(c);
   });
+  { const go = list.querySelector('.upc:first-child :is(.upc-link, .up-run)'); if (go) go.classList.add('up-go'); }   // the first step's button is the page's filled one
   if (todo.some((d) => !next.some((x) => Number(x.rank) === Number(d.rank)))) { const b = make('button', 'pg-btn up-morebtn', 'See all ' + todo.length + ' upgrades'); b.type = 'button'; b.addEventListener('click', () => selectTab('upgrades')); nb.append(b); }
 });
 // a failing check that neither the four words nor a step above already says. With only the quick result there are no four words, so all of them
