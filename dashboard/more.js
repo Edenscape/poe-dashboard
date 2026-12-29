@@ -580,7 +580,7 @@ box.append(go); el.append(box);
 });
 
 const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;   // the open tab of a character
-function gnMark(v) { const at = v === 'char' || v === 'basic' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+function gnMark(v) { const at = v === 'char' || v === 'basic' || v === 'level' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
 const SV_DRAWS = ['ov_steps', 'gear_next', 'gear_cards', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off
 function gnFit() {
 document.querySelectorAll('.pg').forEach((pg) => {

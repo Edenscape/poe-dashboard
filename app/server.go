@@ -197,6 +197,21 @@ func (s *server) api(r *http.Request) (any, error) {
 			return nil, err
 		}
 		return M{"ok": true}, s.itemStart(b.ID, b.Key, b.Text, b.Slots)
+	case "GET /api/levelplan": // a levelling plan for a character that is not made yet (levelplan.go)
+		return s.levelState()
+	case "POST /api/levelplan":
+		var b struct {
+			Asc, Skill, Weapon, Code string
+			Act                      int
+			Stop                     bool
+		}
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		if b.Stop {
+			return M{"ok": true}, s.levelStop()
+		}
+		return M{"ok": true}, s.levelStart(b.Asc, b.Skill, b.Weapon, b.Code, b.Act)
 	case "GET /api/setup":
 		return M{"claude": hasClaude(), "git": hasTool("git"), "uv": hasTool("uv"), "tools": s.toolsState(), "ahead": true, "characters": s.store.dir, "work": s.work, "window": windowKind}, nil
 	case "POST /api/ready": // fetch the analysis tools now, so the first analysis does not have to

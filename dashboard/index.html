@@ -42,6 +42,7 @@
       </ol>
       <div class="nj-pb">
         <div class="ob-pane" data-obpane="1">
+          <p class="pg-note">Not made it yet? <button type="button" class="lv-link" id="add-level">Plan it act by act</button></p>
           <ol class="bc" aria-label="How to get your build code">
             <li><span class="bc-p" aria-hidden="true"><i class="bc-b on">Import/Export Build</i><i class="bc-l"></i><i class="bc-l s"></i></span><b>Open Path of Building</b><span>The PoE2 version. Press <b>Import/Export Build</b>, top left.</span></li>
             <li><span class="bc-p" aria-hidden="true"><i class="bc-b on">Authorize</i><i class="bc-b">Start</i><i class="bc-l s"></i></span><b>Load your character</b><span>Press <b>Authorize with Path of Exile</b> once, then <b>Start</b>. Pick your character and import its passive tree and its items.</span></li>
@@ -71,6 +72,7 @@
 
     <p class="pg-note nj-homemsg" id="home-msg" data-draw="home_msg" aria-live="polite"></p>
     <div class="nj-cards" data-draw="home_cards" data-source="roster">—</div>
+    <section class="lv-home"><h2 class="pg-h2">Levelling plans</h2><div data-draw="level_cards"></div></section>
   </div>
 
   <div class="nj-view" id="view-char" data-view="char" hidden>
@@ -762,6 +764,9 @@
   <div class="nj-view" id="view-basic" data-view="basic" hidden>
         <div data-draw="basic_view" data-source="uploads">—</div>
   </div>
+  <div class="nj-view" id="view-level" data-view="level" hidden>
+        <div data-draw="level_view" data-source="treemap">—</div>
+  </div>
   <div class="nj-view" id="view-craft" data-view="craft" hidden>
         <div class="cr-host" id="craft" data-draw="craft_app" data-source="cr_index cr_prices cr_trade cr_stats uploads maindoc">—</div>
   </div>
@@ -824,6 +829,7 @@
 <script src="quick.js"></script>
 <script src="guide.js"></script>
 <script src="high.js"></script>
+<script src="level.js"></script>
 <script src="craft_data.js"></script>
 <script src="craft_engine.js"></script>
 <script src="craft_app.js"></script>

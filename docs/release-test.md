@@ -16,6 +16,7 @@ what a user would notice and no chat could try. After a release, what was not tr
 - [ ] **In the game:** copy a magic base that has a mod of the goal while the goal is open: the goal stays, and the box over the game says the next step or Start from a white base.
 - [ ] **In the game:** when a plan puts an alloy over a bad reveal, it takes the mod the step named and a bone fits again. When it says Essence of the Abyss, the bone after it takes the Mark and nothing else (`docs/crafting.md`, Another bone after a dud).
 - [ ] **In the game:** when a plan says Void Flux, use it and copy the item: the chaos resistance is in the range the step named. Best on an item under level 81, or with a resistance of T3 to T8 (`docs/crafting.md`, Void Flux).
+- [ ] **App window:** Home > Plan a new character, pick a build that is not under Ready to start and press Make the plan: it says which act it is on, and in 10 to 20 minutes the plan opens by itself (`docs/levelling.md`).
 
 ## Still to try: in releases already, never tried for real
 Take two or three each time. The names in brackets are where the part is described.

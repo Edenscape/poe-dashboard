@@ -10,15 +10,35 @@ Ascendancy passives and what to look for on gear. Everything is measured in Path
   supports        only those whose uncut gem drops by then, added one at a time by what they give
 Going on from a real character (--act and --code-file): the act starts from the passives in that code and the plan is made again from there.
 docs/levelling.md says how it works, what is our own choice and what is not known."""
-import argparse, base64, collections, gzip, html, json, os, re, sys, time, urllib.request, zlib
+import argparse, base64, collections, gzip, html, json, os, re, subprocess, sys, threading, time, traceback, urllib.request, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bench
 from treepath import Tree
+from levelslim import slim
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
 ap = argparse.ArgumentParser(); A_ = ap.add_argument
-for k in ('--asc', '--skill', '--poe2', '--tree', '--out'): A_(k, required=True)
+for k in ('--asc', '--skill'): A_(k, required=True)
+for k in ('--poe2', '--tree', '--work', '--out', '--state', '--list'): A_(k)
 A_('--weapon'); A_('--act', type=int, default=1); A_('--code-file'); A_('--levels'); A_('--index', default=os.path.join(os.path.expanduser('~'), '.cache', 'poe2-levelplan')); A_('--pob'); A_('--top')
 A = ap.parse_args()
+now = lambda: time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()); ST = {'state': 'running', 'stage': 'Getting ready', 'done': 0, 'total': 0, 'started_at': now(), 'pid': os.getpid(), 'asc': A.asc, 'skill': A.skill}; LOCK = threading.Lock()
+def tick(**k):
+    """--state: {state: running|ready|failed, stage, done, total, at, error, result} for the app, never half written"""
+    with LOCK:
+        ST.update(k, at=now())
+        if A.state:
+            t = A.state + '.tmp'; json.dump(ST, open(t, 'w', encoding='utf-8'), ensure_ascii=False)
+            for _ in range(20):   # on Windows the app may be reading it just then
+                try: os.replace(t, A.state); break
+                except PermissionError: time.sleep(0.1)
+def beat():
+    while ST['state'] == 'running': time.sleep(5); ST['state'] == 'running' and tick()
+def failed(kind, e, tb): traceback.print_exception(kind, e, tb); tick(state='failed', error=str(e)[:300] or kind.__name__)
+sys.excepthook = failed; tick(); threading.Thread(target=beat, daemon=True).start()
+def stop(why): tick(state='failed', error=why); sys.exit(why)
+if not A.poe2 or not A.tree:
+    W = os.path.abspath(A.work or os.path.join(os.path.expanduser('~'), 'poe2-analysis')); tick(stage='Getting the tools ready'); subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, 'engine.py'), '--work', W], check=True, stdout=subprocess.DEVNULL)
+    J = json.load(open(os.path.join(W, 'engine.json'), encoding='utf-8')); A.poe2, A.tree = J['poe2'], J['tree']
 POB = A.pob or os.path.join(os.environ.get('POE2BRAIN_CACHE_DIR') or os.path.join(os.path.expanduser('~'), '.cache', 'poe2brain'), 'pob2', 'PathOfBuilding-PoE2')
 rd = lambda *p: open(os.path.join(POB, 'src', 'Data', *p), encoding='utf-8', errors='replace').read()
 say = lambda *x: print('%4ds' % (time.time() - T0), *x, flush=True)
@@ -59,14 +79,14 @@ B = bases()
 def pick(kind, lvl, key): L = [b for b in B[kind] if b['lvl'] <= lvl]; return max(L, key=lambda b: (key(b), b['lvl'])) if L else None
 # ----- who, with what
 T = Tree(A.tree); RAW = json.load(open(A.tree, encoding='utf-8')); cid = next(((c['name'], i, k + 1) for i, c in enumerate(RAW['classes']) for k, a in enumerate(c['ascendancies']) if a['name'] == A.asc), None)
-if not cid: sys.exit('no ascendancy called ' + A.asc)
+if not cid: stop('no ascendancy called ' + A.asc)
 CLASS, CID, AID = cid; START = next(k for k, v in T.n.items() if CLASS in (v.get('classesStart') or [])); MAIN = G.get(A.skill)
-if not MAIN or MAIN['type'] == 'Support': sys.exit('no skill gem called ' + A.skill)
+if not MAIN or MAIN['type'] == 'Support': stop('no skill gem called ' + A.skill)
 ATTR = max(('Str', 'Dex', 'Int'), key=lambda k: MAIN['req'][k]); SPELL = 'spell' in MAIN['tags'] and 'attack' not in MAIN['tags']
 TWO = {'Bow', 'Crossbow', 'Quarterstaff', 'Staff', 'Two Hand Mace', 'Two Hand Axe', 'Two Hand Sword', 'Talisman'}
 WTYPE = A.weapon or ('Wand' if SPELL else next((w for w in ('Bow', 'Crossbow', 'Spear', 'Quarterstaff', 'Two Hand Mace', 'One Hand Mace', 'Two Hand Sword', 'One Hand Sword', 'Two Hand Axe', 'One Hand Axe', 'Flail', 'Dagger', 'Claw', 'Talisman') if w in MAIN['weapons']), None))
-if not WTYPE: sys.exit('which weapon? --weapon, one of ' + ', '.join(sorted(MAIN['weapons'])))
-if WTYPE not in B: sys.exit('no weapon type %s in the data: %s' % (WTYPE, ', '.join(sorted(k for k in B if k))))
+if not WTYPE: stop('which weapon? --weapon, one of ' + ', '.join(sorted(MAIN['weapons'])))
+if WTYPE not in B: stop('no weapon type %s in the data: %s' % (WTYPE, ', '.join(sorted(k for k in B if k))))
 DEF = {'Str': 'ar', 'Dex': 'ev', 'Int': 'es'}[ATTR]
 def item(i, name, base, lines): return '<Item id="%d">\nRarity: RARE\n%s\n%s\nItem Level: 80\nImplicits: 0\n%s\n</Item>' % (i, name, base, '\n'.join(lines))
 def gear(l):
@@ -100,6 +120,16 @@ def measure(X):
         POOL = POOL or bench.Pool(A.poe2, bench.many())
         for i, r, _ in POOL.run([{'x': x, 'kind': 'load'} for x in todo], 1): SEEN[todo[i]] = (float((r or {}).get('dps') or 0), float((r or {}).get('ehp') or 0))
     return [SEEN[x] for x in X]
+
+if A.list:   # the skills the page offers, with the weapons each works with (local/tools/level_plans.py), and nothing else. One Path of Building shows no damage for has nothing to compare: left out
+    L = {}
+    for n, g in sorted(G.items()):
+        cast = 'spell' in g['tags'] and 'attack' not in g['tags']; w = ['Wand', 'Staff', 'Sceptre'] if cast else sorted(g['weapons'] & set(k for k in B if k) - {'Buckler', 'Targe'})
+        if g['tier'] and g['type'] in ('Attack', 'Spell') and w and not g['spirit'] and not g['tags'] & {'minion', 'curse', 'mark', 'warcry', 'buff', 'banner', 'aura'} and 'DNT' not in n: L[n] = w
+    Q = []
+    for n, w in L.items(): SPELL, WTYPE = w[0] == 'Wand', w[-1] if w[-1].startswith('Two') else w[0]; Q.append(build(65, {START}, n))
+    none = [n for n, r in zip(list(L), measure(Q)) if r[0] < 0.5]; say(len(L), 'skills, no damage shown for', ', '.join(none)); json.dump({n: w for n, w in L.items() if n not in none}, open(A.list, 'w', encoding='utf-8'), ensure_ascii=False); tick(state='ready'); os._exit(0)
+if measure([build(65, {START}, A.skill)])[0][0] < 0.5: stop('Path of Building shows no damage for %s, so there is nothing to compare' % A.skill)
 
 # ----- what top players of it end up with
 REL = 'https://github.com/lifan-builds/poe2brain/releases/download/build-index/'
@@ -140,7 +170,7 @@ def goal():
         for b in near:
             for n in b['nodes']: w[n] = min(1, w[n] + 0.5 / len(near))
     top = {}
-    try: J = json.load(open(A.top or os.path.join(HERE, '..', '..', 'local', 'data', 'top_builds.json'), encoding='utf-8')); top = J['builds'].get('%s|%s' % (A.asc, A.skill)) or J['builds'].get(A.asc + '|*') or {}; top['league'] = J.get('league')
+    try: J = json.load(open(A.top or next(p for p in (os.path.join(HERE, '..', 'top_builds.json'), os.path.join(HERE, '..', '..', 'local', 'data', 'top_builds.json')) if os.path.exists(p)), encoding='utf-8')); top = J['builds'].get('%s|%s' % (A.asc, A.skill)) or J['builds'].get(A.asc + '|*') or {}; top['league'] = J.get('league')
     except Exception: pass
     if top.get('notables') and (not L or L is not same):   # this league's own trees of this very build say more than last league's of the ascendancy
         w.clear(); L = []
@@ -238,6 +268,8 @@ def ascend(have, points, l, skill, sup, buffs, spirit):
 def own():
     """the passives and the level in the player's own code"""
     c = open(A.code_file, encoding='utf-8').read().strip().replace('-', '+').replace('_', '/'); x = c if c.startswith('<') else zlib.decompress(base64.b64decode(c + '=' * (-len(c) % 4))).decode('utf-8', 'replace')
+    k = re.search(r'<Build [^>]*className="([^"]*)"', x)
+    if k and k[1] != CLASS: stop('that build is a %s, and this plan is for a %s' % (k[1], CLASS))
     sp = re.search(r'<Tree [^>]*activeSpec="(\d+)"', x); S = re.findall(r'<Spec [^>]*>', x); return {int(n) for n in re.search(r'nodes="([^"]*)"', S[int(sp[1]) - 1 if sp else 0])[1].split(',') if n.isdigit() and int(n) in T.n}, int(re.search(r'<Build [^>]*level="(\d+)"', x)[1])
 def plan():
     have, lvl = {START}, 1; asc_done = 0; out = []; sup, buffs, skill = [], [], None
@@ -245,7 +277,7 @@ def plan():
     global WE
     for a in ACTS:
         if a['n'] < A.act: continue
-        WE = WES.get(a['n'], 1.0)
+        WE = WES.get(a['n'], 1.0); tick(stage='Act %d' % a['n'], done=a['n'] - A.act, total=7 - A.act)
         l = max(a['lvl'], lvl); spent = sum(1 for n in have if main_tree(n)) - 1; points = l - 1 + a['pts'] - spent; r = dict(act=a['n'], boss=a['boss'], lvl=l, points=l - 1 + a['pts'], gem=upto(GEM, l), cut=upto(SUP, l), sockets=a['sock'], spirit=a['spirit'])
         ready = usable(MAIN, l) or MAIN['tier'] <= upto(GEM, l); alts = []
         if ready: r['skill'] = A.skill
@@ -263,5 +295,7 @@ def plan():
 try: P = plan()
 finally:
     if POOL: POOL.close()
-json.dump(dict(v=1, asc=A.asc, cls=CLASS, skill=A.skill, weapon=WTYPE, made=time.strftime('%Y-%m-%d'), goal=WHO, league=TOP.get('league'), secs=round(time.time() - T0), measured=len(SEEN), acts=P), open(A.out, 'w', encoding='utf-8'), ensure_ascii=False)
-say('written:', A.out, len(SEEN), 'builds measured')
+RES = (dict(v=1, asc=A.asc, cls=CLASS, skill=A.skill, weapon=WTYPE, attr={'Str': 'Strength', 'Dex': 'Dexterity', 'Int': 'Intelligence'}[ATTR], made=time.strftime('%Y-%m-%d'), goal=WHO, league=TOP.get('league'), secs=round(time.time() - T0), measured=len(SEEN), first=A.act, acts=P, **(dict(zip(('have', 'start'), (lambda h, l: (sorted(h), l))(*own()))) if A.code_file else {})))
+if A.out: json.dump(RES, open(A.out, 'w', encoding='utf-8'), ensure_ascii=False)
+tick(state='ready', result=slim(RES))
+say('written:', A.out or A.state, len(SEEN), 'builds measured')

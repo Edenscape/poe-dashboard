@@ -477,7 +477,7 @@ dash.draw('done_cards', (el) => {
 
 const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;   // the open tab of a character
 // the main menu: which page is open. A character and its basic page belong to Characters
-function gnMark(v) { const at = v === 'char' || v === 'basic' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+function gnMark(v) { const at = v === 'char' || v === 'basic' || v === 'level' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
 const SV_DRAWS = ['ov_steps', 'gear_next', 'gear_cards', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off
 // on a computer the menu is as tall as what you can see of the page: the live dashboard has a bar of its own above it, which 100vh does not know about
 function gnFit() {

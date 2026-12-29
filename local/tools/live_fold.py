@@ -10,7 +10,7 @@ if len(sys.argv) != 4: sys.exit(__doc__)
 src, data, out = sys.argv[1:]
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(src):
-    if f not in ('pics.js', 'pics.css', 'font.css', 'look.css', 'craft_data.js', 'quick.js', 'guide.js', 'high.js'): shutil.copy(os.path.join(src, f), os.path.join(out, f))
+    if f not in ('pics.js', 'pics.css', 'font.css', 'look.css', 'craft_data.js', 'quick.js', 'guide.js', 'high.js', 'level.js'): shutil.copy(os.path.join(src, f), os.path.join(out, f))
 rd = lambda p: open(p, encoding='utf-8').read()
 def wr(name, text): open(os.path.join(out, name), 'w', encoding='utf-8').write(text)
 wr('asc_art.js', rd(os.path.join(src, 'asc_art.js')) + '\n;\n/* ===== pics_data.js (folded in by live_fold.py) ===== */\n' + rd(data))
@@ -27,7 +27,7 @@ def short(name):   # main.js, more.js and craft_app.js the same way (27 Dec 2026
 wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + short('main.js'))
 wr('more.js', '/* ===== craft_data.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'craft_data.js')) + '\n;\n/* ===== more ===== */\n' + short('more.js'))
 wr('craft_app.js', short('craft_app.js'))   # 29 Dec 2026: it had 1 KB left
-wr('craft_engine.js', short('craft_engine.js'))   # the same day, with Void Flux: it went over
+wr('craft_engine.js', short('craft_engine.js') + '\n;\n/* ===== level.js (folded in by live_fold.py) ===== */\n' + short('level.js'))   # the same day, with Void Flux: it went over
 wr('strats.js', rd(os.path.join(src, 'strats.js')) + '\n;\n/* ===== quick.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'quick.js')) + '\n;\n/* ===== guide.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'guide.js')))
 wr('strats_maps.js', rd(os.path.join(src, 'strats_maps.js')) + '\n;\n/* ===== high.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'high.js')))   # it has the most room. The crafting page asks for it once it is drawn
 # the loading screen (local/boot.html): its styles in the first sheet, its shapes before the page. Without its script: that carries on from the app's first screen, and here there is none
@@ -36,7 +36,7 @@ boot_css = re.sub(r'</?style>', '', boot_css).strip(); boot_div = re.sub(r'<scri
 wr('page.css', rd(os.path.join(src, 'page.css')) + '\n/* ===== pics.css (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'pics.css')) + '\n/* ===== boot.html (folded in by live_fold.py) ===== */\n' + boot_css + '\n')
 wr('strats.css', rd(os.path.join(src, 'strats.css')) + '\n' + rd(os.path.join(src, 'font.css')) + '\n/* ===== look.css (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'look.css')))
 h = rd(os.path.join(src, 'index.html'))
-h = re.sub(r'<script src="(?:pics(_data)?|craft_data|quick|guide|high)\.js"></script>\n?', '', h); h = re.sub(r'<link rel="stylesheet" href="(?:pics|font|look)\.css">\n?', '', h)
+h = re.sub(r'<script src="(?:pics(_data)?|craft_data|quick|guide|high|level)\.js"></script>\n?', '', h); h = re.sub(r'<link rel="stylesheet" href="(?:pics|font|look)\.css">\n?', '', h)
 if h.count('<div class="pg">') != 1: raise SystemExit('index.html changed: could not place the loading screen')
 h = h.replace('<div class="pg">', boot_div + '\n<div class="pg">')
 wr('index.html', h)

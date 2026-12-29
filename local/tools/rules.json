@@ -550,6 +550,21 @@
    ],
    "how": "node local/tools/high.js (4 minutes). Until the build index has 100 builds of the new league it reads the last one",
    "quiet": true
+  },
+  {
+   "id": "levelling",
+   "what": "Levelling plans: what each act gives (boss levels, passive points, Spirit, trials), when uncut gems drop, the skills guides level with, and the plans that are ready",
+   "where": [
+    "analysis/scripts/levelplan.py#ACTS = [",
+    "analysis/scripts/levelplan.py#GUIDES = {",
+    "src/level.js#CLS = {",
+    "local/data/level_plans.json"
+   ],
+   "when": [
+    "league"
+   ],
+   "how": "Two sites that read the campaign from the game files have to agree on the tables (docs/levelling.md). Then levelplan.py for each ready plan, test_levelplan.py on each, and local/tools/level_plans.py",
+   "quiet": true
   }
  ]
 }

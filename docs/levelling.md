@@ -1,10 +1,10 @@
 # Levelling plans for a new character
 
 Asked for on 30 Dec 2026: say the ascendancy and the skill of a character that is not made yet, and get a plan for every act (level, skill, supports, passives), made again after each act.
-`analysis/scripts/levelplan.py` makes the plan. **There is no page for it yet** (Next in `HANDOFF.md`).
+`analysis/scripts/levelplan.py` makes the plan. The page is `src/level.js`.
 
 ## How to run it
-`engine.py` first (half a minute), then `levelplan.py --asc "Titan" --skill "Sunder" --poe2 <poe2> --tree <tree.json> --out plan.json` (`--weapon "Two Hand Mace"` when the skill can use several).
+`levelplan.py --asc "Titan" --skill "Sunder" --work <dir> --out plan.json` (`--weapon "Two Hand Mace"` when the skill can use several).
 Ten to fifteen minutes on two cores. `local/tools/test_levelplan.py plan.json --tree <tree.json>` holds the result to what the game allows.
 After an act: the same with `--act <the next one> --code-file <their build code>`. It starts from the passives and the level in that code and plans the acts that are left.
 
@@ -34,8 +34,25 @@ acts 1 and 2, three quarters in 3 and 4, the same in 5 and 6 (`WES`): in the ear
 - Duelist and Shadow did not exist last league: without a read of this league's trees (`analysis/references/top-trees.md`, one build each) their plan rests on keystones, Ascendancy passives and Path of Building alone.
 - Nothing was played.
 
-## The page (not built)
-- **Start:** Add a character gets a second way in, "Not made yet": ascendancy, main skill, weapon. The app makes the plan itself; on the live dashboard Claude does, as with an analysis.
-- **What it shows:** the act you are on, open: the skill and its supports, the next cluster to take on the tree, what to do at the trial, what to look for on gear. The other acts are closed. One step first, as everywhere else.
-- **After an act:** paste the new build code. The plan says what differs from it, keeps what was taken, and makes the acts that are left again. At level 65 the ordinary analysis takes over.
-- **Stored** as `level_plan` on the character's document (about 25 KB), so the character becomes an ordinary one once it has a code.
+## The page (`src/level.js`, 30 Dec 2026)
+- **Where:** Home, Levelling plans, and a line in Add a character. `showView('level')`; Home stays marked in the menu. The code and the ready plans are `dashboard/level.js`, which the live dashboard carries in `craft_engine.js`.
+- **A plan:** the act you are on, with its passives in order (tick one, the next is shown with what is on the way), the part of the tree they are on (`map`, drawn from `treemap`), the skill and its supports, the trial, Spirit skills, gear.
+  "Act N done" moves on. "My tree is different" takes a build code and has the acts from this one on made again (`merge`: the acts before it stay as they were).
+- **Ready plans:** `local/data/level_plans.json`, made with `local/tools/level_plans.py` from finished plans; the same file has the skills the form offers, with their weapons (`levelplan.py --list`). A skill Path of Building shows no
+  damage for is not offered, and `levelplan.py` refuses it. Make them again with a new league or patch. `analysis/scripts/levelslim.py` is what the page keeps of a plan (about 9 KB of 18).
+- **Saved** in `data/users/<id>/level_plans`: `plans` (each with `act` and `done`), and `ask` while one is being made. Nothing of it is on a character's document.
+- **The Windows app** makes a plan itself: `app/levelplan.go`, `GET` and `POST /api/levelplan` (`{asc, skill, weapon, act, code}` or `{stop: true}`), one at a time and not beside an analysis. The state is `<work>/levelling/plan.json`
+  (`--state`); the page saves the result, then clears it.
+
+## For the live dashboard
+The page opens a chat with the request written, and shows it as asked for until the plan is there. In that chat:
+1. Read `data/users/<the person's id>/level_plans` on the dashboard: `ask` has `asc`, `skill`, `weapon`, `act`, and `code` when it goes on from a build (write it to a file for `--code-file`).
+2. `python3 analysis/scripts/levelplan.py --asc .. --skill .. [--weapon ..] [--act N --code-file F] --work <dir> --state state.json --out plan.json`. No `--poe2` or `--tree` needed: `--work` gets the tools ready. Run it in the background and look
+   at `state.json`: it takes 10 to 20 minutes.
+3. `local/tools/test_levelplan.py plan.json --tree <tree.json>` for a plan from act 1.
+4. Write `result` from `state.json` as the whole document `data/users/<the person's id>/level_new`. Never write `level_plans`: the page takes the new plan in by itself, keeps what was ticked and deletes `level_new`.
+
+## Not tested, not done
+- The Windows window making a plan from start to end (the endpoint and the page were each tried, the planner through a stand-in), and the chat on the live dashboard.
+- Nothing says that a saved plan is from before a patch.
+- The page does not compare a pasted build with the plan: it only plans on from it.

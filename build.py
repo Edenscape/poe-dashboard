@@ -41,6 +41,9 @@ for _css in ('page.css', 'craft.css', 'strats.css', 'pics.css', 'look.css'):
 # high.js: the high-end items (local/data/high.json, made by local/tools/high.js) and the code that shows them
 _h = open(os.path.join(here, 'src', 'high.js'), encoding='utf-8').read(); _d = open(os.path.join(here, 'local', 'data', 'high.json'), encoding='utf-8').read()
 open(os.path.join(here, 'dashboard', 'high.js'), 'w', encoding='utf-8').write('/* ===== local/data/high.json and src/high.js ===== */\nwindow.HIGH_DATA = ' + _d.strip() + ';\n' + '\n'.join(l.lstrip() for l in _h.split('\n') if not l.lstrip().startswith('//')))
+# level.js: the levelling plans that are ready, the skills the form offers (local/data/level_plans.json, made by local/tools/level_plans.py) and the page itself
+_h = open(os.path.join(here, 'src', 'level.js'), encoding='utf-8').read(); _d = open(os.path.join(here, 'local', 'data', 'level_plans.json'), encoding='utf-8').read()
+open(os.path.join(here, 'dashboard', 'level.js'), 'w', encoding='utf-8').write('/* ===== local/data/level_plans.json and src/level.js ===== */\nwindow.LEVEL_DATA = ' + _d.strip() + ';\n' + '\n'.join(l.lstrip() for l in _h.split('\n') if not l.lstrip().startswith('//')))
 for _name, _order in BUNDLES:
   out = '\n'.join('/* ===== src/%s.js ===== */\n' % n + open(os.path.join(here, 'src', n + '.js'), encoding='utf-8').read() for n in _order)
   # The dashboard stores the page's files as documents of at most 256 KB, so main.js is written compact: whole-line //

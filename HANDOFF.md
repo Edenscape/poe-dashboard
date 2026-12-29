@@ -14,7 +14,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 30 Dec 2026, after High-end items, the unsure rules and the levelling planner.
+Last updated: 30 Dec 2026, after the levelling plans page.
 
 ## Released
 - Latest release: **2026.12.30.1** (tag on `233d201`, 29 Dec 2026).
@@ -22,7 +22,7 @@ Last updated: 30 Dec 2026, after High-end items, the unsure rules and the levell
   does the short test in `docs/release-test.md`, on the build from Actions.
 - **Not released yet:** the Overview's new first screen, plain gains and the loading screen (`docs/page.md`), crafting goals price a base that already has a wanted mod, hard goals no longer look far too dear, Void Flux, a cheap retry after a bad reveal and the Mark of the Abyssal Lord are in the plans, unsure rules checked against copied items, High-end items (`docs/crafting.md`). `local/version.json` still has the last release's version and notes: set both before the next one.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 29 Dec 2026 (run 52482781116, the `analysis/` of `3d960aa`):
-  not needed again until `analysis/` changes.
+  **needed again**: `levelplan.py` and `levelslim.py` are new since.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
 - The live dashboard has the same page files as `main` and the current stored analysis guide (29 Dec 2026). Its prices copy (which carries the good mods) follows `main` each morning.
@@ -36,8 +36,7 @@ One page or part per chat.
   - The live change log is short of 40 older entries of `local/data/changelog.json` (23 to 27 Dec, counted 28 Dec 2026). Not looked into.
 
 ## Next
-1. **Levelling plans, the page:** `analysis/scripts/levelplan.py` makes a plan for a character that does not exist yet, act by act, and goes on from a build code after each act. It has no page: `docs/levelling.md`, The page. Before
-   it: a read of this league's trees for the Duelist and Shadow ascendancies, and one plan followed in the game.
+1. **Levelling plans, what they rest on** (`docs/levelling.md`): one plan followed in the game, and a read of this league's trees for the Duelist and Shadow ascendancies, which no older league has. Then the plan can go by them.
 
 Put off by the owner (30 Dec 2026), from a look at what crafters use in 1.0 that the advisor does not know:
 - **Blazing, Chilling and Crackling Flux:** Void Flux for fire, cold and lightning (about 30 ex): fixes a good item with the wrong resistance. The same code (`fluxMap`, `fluxGoal`), one map for each orb.

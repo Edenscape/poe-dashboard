@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -417,5 +418,51 @@ func TestMeasureAnItem(t *testing.T) {
 	}
 	if m := get(); m["state"] != "none" {
 		t.Errorf("a new analysis kept the old item: %v", m)
+	}
+}
+
+func TestLevelPlan(t *testing.T) {
+	s, do := testServer(t)
+	get := func() map[string]any {
+		c, b := do("GET", "/api/levelplan", "", nil)
+		var m map[string]any
+		if c != 200 || json.Unmarshal([]byte(b), &m) != nil {
+			t.Fatalf("%d %s", c, b)
+		}
+		return m
+	}
+	if m := get(); m["state"] != "none" {
+		t.Errorf("nothing there: %v", m)
+	}
+	for _, bad := range []string{`{"asc":"--out","skill":"Sunder","act":1}`, `{"asc":"Titan","skill":"x; y","act":1}`, `{"asc":"Titan","skill":"Sunder","act":9}`, `{"asc":"Titan","skill":"Sunder","act":2,"code":"<xml>"}`, `{}`} {
+		if c, b := do("POST", "/api/levelplan", bad, nil); c == 200 || !strings.Contains(b, "not something") {
+			t.Errorf("%s was accepted: %d %s", bad, c, b)
+		}
+	}
+	s.aheadRun = map[string]*exec.Cmd{"abc": exec.Command("true")}
+	if c, b := do("POST", "/api/levelplan", `{"asc":"Titan","skill":"Sunder","act":1}`, nil); c == 200 || !strings.Contains(b, "an analysis is running") {
+		t.Errorf("beside an analysis: %d %s", c, b)
+	}
+	s.aheadRun = nil
+	f := s.levelFile("plan.json")
+	os.MkdirAll(filepath.Dir(f), 0o755)
+	at := func(d time.Duration) string { return time.Now().Add(-d).UTC().Format(time.RFC3339) }
+	os.WriteFile(f, []byte(`{"state":"running","stage":"Act 2","done":1,"total":6,"asc":"Titan","at":"`+at(0)+`"}`), 0o644)
+	if m := get(); m["state"] != "running" || m["stage"] != "Act 2" || m["asc"] != "Titan" {
+		t.Errorf("running: %v", m)
+	}
+	os.WriteFile(f, []byte(`{"state":"running","at":"`+at(5*time.Minute)+`"}`), 0o644)
+	if m := get(); m["state"] != "failed" {
+		t.Errorf("a dead plan still runs: %v", m)
+	}
+	os.WriteFile(f, []byte(`{"state":"ready","at":"`+at(time.Hour)+`","result":{"acts":[1]}}`), 0o644)
+	if m := get(); m["state"] != "ready" || m["result"] == nil {
+		t.Errorf("ready: %v", m)
+	}
+	if c, b := do("POST", "/api/levelplan", `{"stop":true}`, nil); c != 200 {
+		t.Fatal(b)
+	}
+	if m := get(); m["state"] != "none" {
+		t.Errorf("cleared, and still there: %v", m)
 	}
 }
