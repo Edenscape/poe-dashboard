@@ -10,6 +10,8 @@ what a user would notice and no chat could try. After a release, what was not tr
 
 ## Now: changed since 2026.12.30.1
 - [ ] **App, crafting:** use any bone or orb the app told you to, copy the item again, and look at Unsure rules near the end of the page: no surprise is listed for a normal step.
+- [ ] **App window:** close the app and open it: the logo is drawn once, moves to the menu, and the page takes the place of the grey shapes with no jump or white flash.
+- [ ] **App window:** open a character: the big figure ends where its bar ends, nothing touches, and pressing the name switches character. Make the window narrower: the same. Then a phone, on the live dashboard.
 - [ ] **Trade site:** on Crafting start a goal (a ring), and under the Buy card press Find one beside a magic base with a mod on it: it finds that base with that mod, not corrupted, at or under the price. The same for a fractured one, when one is listed.
 - [ ] **In the game:** copy a magic base that has a mod of the goal while the goal is open: the goal stays, and the box over the game says the next step or Start from a white base.
 - [ ] **In the game:** when a plan puts an alloy over a bad reveal, it takes the mod the step named and a bone fits again. When it says Essence of the Abyss, the bone after it takes the Mark and nothing else (`docs/crafting.md`, Another bone after a dud).

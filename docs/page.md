@@ -27,11 +27,11 @@ Simple / Details switch, `svSimple` and the `.sv-on` rules are gone. An old `set
 - **Gone:** the calcs `roadmap`, `roadmap_sum`, `c_ladder_gear`, `c_tiers`, their drawings (`rm_*`, `tier_*`, `budget_*`, `gear_ups`, `tree_ups`), Best single
   buy, and Check an item on the Overview.
 - Not tested: whether a search finds what a row asks for.
-- **Overview** (`src/overview.js`, a part of `guide.js`; styles at the end of `look.css`): the coach, `ov_steps` (three steps, `topSteps`), `ov_weak` (only a
-  failing check that neither the coach nor a step says), `ov_figs` (one row), then closed sections. The few words beside a section's name are `OV_META`; one
+- **Overview** (`src/overview.js`, a part of `guide.js`; styles at the end of `look.css`): the headline, `ov_steps` (the step to do first and the rest of the plan; The Overview's first screen, below), `ov_weak` (only a
+  failing check that neither of them says), `ov_figs` (one row), then closed sections. The few words beside a section's name are `OV_META`; one
   that gives null hides its section.
 - **A hidden part may not be drawn again when its data comes,** so what is there at all is settled in `ovShow` (on every change of data), not in a drawing.
-- **A weak or fair area** links to the step that helps it most (`weakFix`), in place of the Weak spots list. A risk a check already flags is left out
+- **A weak or fair area** (Everything else, `areaBox`) links to the step that helps it most (`weakFix`), in place of the Weak spots list. A risk a check already flags is left out
   (`riskSaid`). Bosses with the same figures are one row.
 - **Gone from the Overview:** the headline cards (`kpi_*`), At a glance, the plan's cards (`do_next`), the budget question (Upgrades and Analyse ask it), Copy a
   build summary (it is under More), the short forms of the mapping score and Waystones, and the Passive points table on the tree. The old names of sections in a
@@ -52,6 +52,28 @@ Simple / Details switch, `svSimple` and the `.sv-on` rules are gone. An old `set
 - **Try changes** and its bar are there for everyone. The plan's steps come first, in its order; every other idea is closed under them.
 - **Gone:** the Main skill block in Stats (it repeated boss DPS, with an older figure), the flag and second search on the item card, What to change and Passives to change as full cards.
 - Not tested: a build with a step that moves passives between weapon sets or opens a locked one, in the new rows.
+
+## The Overview's first screen (30 Dec 2026)
+The owner picked it from a mockup, with plain gains.
+- **The headline** (`coach`, `bigOf`): one figure for the area `standing()` names. The biggest hit, the lowest resistance, the killing score, movement speed, or the attribute or Spirit that is short. With nothing weak it is the biggest hit, in plain ink.
+  The scale under it (`scaleBox`) ends at the boss slam when the analysis has one for that kind of hit, else at twice the aim. The size of the figure is worked out (`--hl`) so that it ends where its bar ends, between 8 and 13.5% of the width: outside that it is
+  only big. Words on the scale that would touch give way to the aim and the slam (`scaleFit`); hits past the end of the scale are not on it.
+- **The sentence** names how far the Survival plan gets, only while the hit on the page is the one the plans were measured from.
+- **What to do first** (`leadUp`): `nextSteps`, which has one rule more (`hitStep`): with nothing broken and no resistance short, a physical hit under 70% of its aim puts the step that raises it most first (1% or more, from `live.ups`; it needs a picked plan).
+  The Upgrades tab, the character's card and the Ask box name the same step. The plan keeps its own numbers, so it can be step 8.
+- **The plan's table** (`planTable`): 8 rows (`PT_MAX`), a press opens the step on Upgrades. Something broken comes first, in red. A better plan (`planFit`) and the next levels (`levelUps`) are the lines under it.
+- **Gains are plain, a loss is red**, in every list of upgrades and on the gear picture: the last rules of `look.css`. Try changes and the charts keep green and blue. A new list uses `gainTag` and needs nothing more.
+- **The column:** the name is the character switch (`.nj-namepick`, a clear select over it, from 1440 wide; elsewhere `#char-pick` as before), and Playing for stands under the tabs (292px under `#top`: the height of five tabs).
+- The plan's gains were measured in its own order, so a step done early can give a little more or less than its row says.
+- Not tested: a build whose worst hit is not physical (no step is measured on it, so the plan's order stands), Text size, a non-ivory accent, a sixth tab.
+
+## The loading screen (30 Dec 2026)
+`local/boot.html`, for the app and the live dashboard (`live_fold.py` puts its styles at the end of `page.css` and its shapes at the top of `index.html`). The owner asked for the logo first, then a skeleton that stays a little.
+- **One clock, all CSS:** the logo draws itself (0 to 0.7 s), moves to its place in the menu (0.8 to 1.34), the skeleton comes up (from 0.96) and stands until 2.1 s at least (`BOOT_MIN` in `src/motion.js`, which takes the screen away once the characters are
+  drawn). On a phone the menu has no logo, so it fades where it is. With reduced motion there is no wait and no movement. It goes by itself after 14 seconds if no script runs.
+- **The app** shows it at `/start` and again on the page: `--d` carries the clock over, so the logo is not drawn twice. A refresh in the app has no wait.
+- The grey shapes are Home's. Not done: another start page (Settings) still loads behind Home's shapes.
+- Not tested: the app's own window (the swap from `/start`), a slow phone.
 
 ## The track record, where the advice is (29 Dec 2026)
 All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it reads is made by `track.py` and `moved.py` (`docs/analysis.md`).
@@ -138,15 +160,15 @@ The Characters page is called Home (`data-go="home"`, `#view-home` as before) an
 - Upgrade my character opens the character used last (`lastChar`), else the first analysed one; with none it opens Add a character. The sample is left out.
 
 ## The next three steps (28 Dec 2026)
-What the Overview and a character's card name as next is not simply the first three of the plan.
+What the Overview and a character's card name as next is not simply the first of the plan.
 - `nextSteps` in `src/characters.js` (used by `topSteps` in `src/overview.js` and by `cardNext`, the Next line of a character's card): a failing attribute or
   Spirit check (`fixOf`, status `bad`), then the open step that gives back the most missing Fire, Cold and Lightning Resistance (`resGain`, read from the step's
   own words; 10% short or more), then the plan in its order. A passive that needs points from levelling, or a step whose `needs` are still open, waits. New code
   since the analysis: step 1 is Analyse.
 - A fix has no upgrade row. Done on one is saved under its text ("Get 45 more Intelligence"), so another figure brings it back.
-- The numbers 1 to 3 are the panel's own: the Upgrades tab keeps the plan's.
+- The Overview, the Upgrades tab and the table show the plan's numbers (30 Dec 2026).
 - Not tested: a picked plan (DPS, EHP) with something broken.
-- Not done: Chaos Resistance does not count as missing resistance here. The Ask box's "what next" keeps the plan's order.
+- Not done: Chaos Resistance does not count as missing resistance here.
 
 ## The quick result, and tap to explain (28 Dec 2026)
 Both came from the list for new players.

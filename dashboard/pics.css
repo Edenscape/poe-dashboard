@@ -616,13 +616,6 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
 /* where the build stands: one line across, the area to fix marked by the accent */
 .pg.pg .co { margin: 0 0 var(--gap-sec); }
 .pg.pg .co-h { margin: 0; font-size: var(--fs-h2, 26px); font-weight: 750; line-height: 1.2; text-wrap: balance; } .pg.pg .co-p { max-width: 68ch; margin: 8px 0 0; color: var(--fg-2); font-size: var(--fs-15, 15px); line-height: 1.55; }
-.pg.pg .co-l { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 28px; margin-top: 20px; }
-.pg.pg .co-i { display: grid; align-content: start; gap: 2px; padding: 14px 0 16px; border-top: 2px solid var(--line-strong); } .pg.pg .co-now { border-top-color: var(--acc); }
-.pg.pg .co-t { display: flex; align-items: center; gap: 7px; color: var(--fg-3); font-size: var(--fs-13, 13px); } .co-t .sy { width: 14px; height: 14px; }
-.pg.pg .co-w { font-size: var(--fs-h3, 20px); font-weight: 700; } .co-good .co-w { color: #8fcfa6; } .co-mid .co-w { color: var(--color-warn); } .co-low .co-w { color: #ec8c7c; }
-.pg.pg .co-v { color: var(--fg); font-size: var(--fs-14, 14px); font-variant-numeric: tabular-nums; } .co-v::first-letter { text-transform: uppercase; } .pg.pg .co-i small { color: var(--fg-3); font-size: var(--fs-13, 13px); line-height: 1.45; }
-.pg.pg .co-f { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 8px; padding: 16px 18px; border-radius: 12px; background: var(--surface-2); } .pg.pg .co-f p { flex: 1 1 340px; margin: 0; color: var(--fg); font-size: var(--fs-14, 14px); line-height: 1.55; } .pg.pg .co-b { background: var(--acc); border-color: var(--acc); color: var(--acc-ink) !important; } .pg.pg .co-b:hover { background: var(--acc-hi); }
-@media (max-width: 640px) { .pg.pg .co-l { grid-template-columns: 1fr 1fr; gap: 0 18px; } .pg.pg .co-i small { display: none; } .pg.pg .co-f .pg-note { flex-basis: 100%; } }
 .pg.pg .upc-b { grid-template-rows: auto 1fr; } /* a tall column of figures no longer pushes the reason away from its title */
 .pg.pg .how2 { display: flex; flex-wrap: wrap; gap: 0 48px; margin-bottom: 6px; } .pg.pg .how2 > .how { flex: 1 1 320px; margin: 6px 0 10px; } .pg.pg .how2 > .how-s { flex: 1 1 240px; } .pg.pg .how .inf .sy { color: var(--fg-3); }
 .pg.pg .upc-more p { max-width: 76ch; }
@@ -635,7 +628,7 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
   .pg.pg :is(.upc-more, .nj-donelist, .st-more)::details-content { block-size: 0; overflow: clip; opacity: 0; transition: block-size .28s cubic-bezier(.2,.8,.2,1), opacity .2s ease, content-visibility .28s allow-discrete; }
   .pg.pg :is(.upc-more, .nj-donelist, .st-more)[open]::details-content { block-size: auto; opacity: 1; }
   .pg.pg :is(.pg-btn, .nj-btn, .cr .btn, .pl3-b, .nj-fsw, .nj-donebtn) { transition: transform .12s ease, background-color .15s ease, border-color .15s ease, color .15s ease; } .pg.pg :is(.pg-btn, .nj-btn, .cr .btn, .pl3-b):active { transform: scale(.975); }
-  .pg.pg .co-i { transition: border-color .4s ease; } .pg.pg .sure-p i { transition: background-color .3s ease; }
+  .pg.pg .sure-p i { transition: background-color .3s ease; }
 }
 
 .pg.pg .nj-prev { border: 0; border-radius: var(--radius); background: var(--surface-2); }

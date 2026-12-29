@@ -101,7 +101,7 @@
   <header class="nj-head" id="top">
     <div class="nj-portrait" data-draw="portrait" data-source="c_run roster" aria-hidden="true"></div>
     <div class="nj-id">
-      <h1 class="nj-name"><span data-draw="char_name" data-source="c_run">—</span></h1>
+      <h1 class="nj-name"><span data-draw="char_name" data-source="c_run">—</span></h1><select class="nj-namepick" data-draw="char_pick" data-source="roster" aria-label="Switch character"></select>
       <p class="nj-class" data-draw="head_sub" data-source="c_run">—</p>
       <p class="nj-meta" data-draw="code_status" data-source="c_meta c_scenario c_live c_run">—</p>
     </div>
@@ -160,8 +160,8 @@
   <p class="pg-stale" id="scen-note" data-draw="scen_note" data-source="c_scenario" role="status">—</p>
 
   <div class="nj-tab on" data-tab="overview" role="tabpanel">
-  <section class="co" id="sec-coach" data-draw="coach" data-source="uploads maindoc c_checks c_live c_upgrades settings" aria-label="Where this build stands"></section>
-  <section class="nj-panel" id="sec-steps" data-draw="ov_steps" data-source="settings c_upgrades c_checks c_live c_run uniq_prices lineage_prices budget"></section>
+  <section class="co" id="sec-coach" data-draw="coach" data-source="uploads maindoc c_checks c_live c_upgrades c_defence c_extra settings" aria-label="Where this build stands"></section>
+  <section class="nj-panel" id="sec-steps" data-draw="ov_steps" data-source="uploads maindoc settings c_upgrades c_checks c_live c_run uniq_prices lineage_prices budget"></section>
   <div class="fl nj-off" data-draw="felt_ask" data-source="uploads maindoc c_upgrades settings"></div>
   <section class="nj-panel" id="sec-weak" data-draw="ov_weak" data-source="c_checks c_upgrades settings" hidden></section>
   <section class="ov-figs" id="sec-figs" data-draw="ov_figs" data-source="c_live c_run c_skills c_meta settings" aria-label="Figures"></section>

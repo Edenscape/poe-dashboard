@@ -984,7 +984,7 @@ function aqNext(goal, tree, skip) {
   let r = aqOpenUps(); if (tree != null) r = r.filter((d) => isTreeUp(d) === tree);
   if (goal === 'dps') r = r.filter((d) => d.gain_boss > 0).sort((a, b) => off(a) - off(b) || b.gain_boss - a.gain_boss); else if (goal === 'ehp') r = r.filter((d) => d.gain_ehp > 0).sort((a, b) => b.gain_ehp - a.gain_ehp);
   else r = r.slice().sort((a, b) => (b.do_now ? 1 : 0) - (a.do_now ? 1 : 0) || off(a) - off(b) || byRank(a, b));
-  const seen = new Set(skip || []); r = r.filter((d) => !seen.has(d.rank)); r = r.filter((d) => !apart(d)).concat(r.filter(apart));   // what is unsure, or top players or Path of Building speak against, comes last
+  const seen = new Set(skip || []); r = r.filter((d) => !seen.has(d.rank)); r = r.filter((d) => !apart(d)).concat(r.filter(apart)); if (!goal && tree == null && window.leadUp) { const u = window.leadUp(), i = u ? r.findIndex((d) => Number(d.rank) === Number(u.rank)) : -1; if (i > 0) r.unshift(r.splice(i, 1)[0]); }   // the first one is the Overview's. What is unsure, or top players or Path of Building speak against, comes last
   if (!r.length) return { say: skip ? 'That\u2019s everything in the plan.' : tree ? 'No passive changes are left in the plan.' : 'Nothing is left in the plan for that. Analyse again after your next change and it will look for more.', next: ['What can I drop from my tree?', 'Which line on my gear does least?'] };
   const a = aqUpgrade(r[0], skip ? 'After that, ' : goal === 'dps' ? 'Most damage: ' : goal === 'ehp' ? 'Best for survival: ' : 'Next: ');
   a.rowsH = r.length > 1 ? 'Then' : ''; a.rows = r.slice(1, 4).map((d) => ({ t: aqTitle(d), sub: aqCost(d), g: aqGain(d), go: () => aqAsk(aqTitle(d), aqUpgrade(d)) }));

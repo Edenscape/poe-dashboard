@@ -138,7 +138,7 @@ def main():
         if need not in body: raise SystemExit('index.html changed: could not place ' + need)
     # dashboard/index.html already loads asc_art.js in its body; the head copy below is the one the app needs first
     body = body.replace('<script src="asc_art.js"></script>\n', '').replace('<script src="asc_art.js"></script>', '')
-    # the loading screen (local/boot.html): first on its own at /start, then on top of the page until app.js takes it away
+    # the loading screen (local/boot.html): first on its own at /start, then on top of the page until motion.js takes it away
     boot = open(os.path.join(HERE, 'boot.html'), encoding='utf-8').read().split('-->', 1)[1]
     boot_css, boot_div = [x.strip() for x in boot.split('<!--split-->')]
     open(os.path.join(out, 'boot.html'), 'w', encoding='utf-8').write(

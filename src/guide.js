@@ -188,26 +188,6 @@ function levelUps() {
 }
 const upLvGain = (x) => { const a = x.d.gain_map || 0, b = x.d.gain_ehp || 0; return a >= b ? signPct(a) + ' DPS' : signPct(b) + ' EHP'; };
 const upLvName = (x) => String(x.d.upgrade).replace(/ \(\d+ points?\)$/, '').replace(/ in a new socket$/, '');
-function coachBox(box) {
-  const S = standing(); if (!S) return false;
-  const [head, line] = S.focus || S.all ? COACH[S.focus] : ['No weak spot in what could be judged', 'Not everything has a word here, so follow the plan in order and take what is cheap first.'], h = make('h2', 'co-h', head), row = make('div', 'co-l'); row.setAttribute('role', 'list');
-  box.append(h, make('p', 'co-p', S.focus === 'broke' ? 'You are short of ' + S.broke.join(' and ') + '. ' + line : S.focus === 'safe' && S.hit ? 'A ' + (/physical|fire|cold|lightning|chaos/i.exec(S.hit.check) || ['single'])[0].toLowerCase() + ' hit over ' + fmtInt(S.hit.value) + ' kills you from full life. ' + line : line));
-  S.L.forEach((x) => {
-    const c = make('div', 'co-i co-' + x.s + (x.k === S.focus ? ' co-now' : '')), t = make('div', 'co-t'), w = LANE[x.s][0]; c.setAttribute('role', 'listitem');
-    t.append(sy(x.sym), x.name); c.append(t, make('b', 'co-w', w || x.v)); if (w) c.append(make('span', 'co-v', x.v)); if (x.why) c.append(make('small', null, x.why));
-    const fx = x.c && (x.s === 'low' || x.s === 'mid') ? weakFix(x.c) : null; if (fx && fx.no) { const b = make('button', 'co-lb co-fx', 'Step ' + fx.no + (/hit/i.test(x.c.check) ? ' helps most' : ' helps')); b.type = 'button'; b.title = fx.d.upgrade; b.addEventListener('click', () => goStep(fx.d)); c.append(b); }
-    row.append(c);
-  });
-  box.append(row);
-  const F = planFit(S), U = levelUps();
-  if (F) { const f = make('div', 'co-f'), b = make('button', 'pg-btn co-b', 'Follow ' + (PLAN_ABOUT[F.to.id] || [F.to.name])[0]); b.type = 'button'; b.addEventListener('click', () => { b.disabled = true; planFollow(F.to); }); f.append(make('p', null, F.text), b, make('span', 'pg-note', F.stay)); box.append(f); }
-  if (U.length) {
-    const v = make('p', 'co-lv'); v.append(sy('tree'), make('b', null, 'At level ' + U[0].from + ': ')); const one = (x) => { const b = make('button', 'co-lb', upLvName(x)); b.type = 'button'; b.addEventListener('click', () => goStep(x.d)); v.append(x.jewel ? 'a jewel socket for ' : x.n > 1 ? x.n + ' points towards ' : '', b, ' (' + upLvGain(x) + ')'); };
-    one(U[0]); if (U[1]) { v.append(U[0].jewel ? '. Without that jewel: ' : '. With the right jewel: '); one(U[1]); } v.append('.'); box.append(v);
-  }
-  return true;
-}
-window.coachBox = coachBox;
 // ----- The figures on the Characters screen are the ones the Overview showed last: with what is ticked off and set there, not the analysis's own.
 // Kept with a mark of what they were worked out from, so after a change elsewhere the card goes back to the analysis's until the character is opened again
 const nowMark = (id) => {
@@ -265,7 +245,7 @@ window.guideProg = (box) => {
   const p = planPicked(planUnit()), R = rowsOf('c_upgrades') || []; if (!p || !p.steps.length) return;
   const n = p.steps.filter((s) => { const d = R.find((x) => Number(x.rank) === Number(s.rank)); return d && (d.cost === 'Done' || isDone(d) || isGot(d)); }).length, all = p.steps.length, w = make('div', 'pr-l'), t = make('span', 'pr-b'), i = make('i');
   if (!n) return; const prod = (k) => (p.steps.filter((s) => { const d = R.find((x) => Number(x.rank) === Number(s.rank)); return d && (d.cost === 'Done' || isDone(d) || isGot(d)); }).reduce((m, s) => m * (1 + (s[k] || 0) / 100), 1) - 1) * 100, k = p.id === 'ehp' ? 'ehp' : 'dps', end = p[k + '_pct'], w1 = (v) => Math.round(v) + '%';
-  i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute('aria-hidden', 'true'); w.append(t, make('span', null, n + ' of ' + all + ' done' + (end >= 1 ? ', about ' + w1(prod(k)) + ' of ' + w1(end) + ' ' + k.toUpperCase() : ''))); box.append(w);
+  i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute('aria-hidden', 'true'); w.append(t, make('span', null, n + ' of ' + all + ' done' + (end >= 1 && prod(k) >= 0.5 ? ', about ' + w1(prod(k)) + ' of ' + w1(end) + ' ' + k.toUpperCase() : ''))); box.append(w);
 };
 // ----- The recommended tree as one visit to the Hooded One: every refund first, by name, then what to take, one weapon set after the other. L: the changes on
 // the map (tmPlan in tree.js). Left out when a change opens a locked passive or moves one between sets: those have an order of their own, said under the buttons

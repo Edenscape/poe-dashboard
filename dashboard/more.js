@@ -295,7 +295,7 @@ dash.draw('up_note', (el) => {
 const g = upGoal(), play = focusKey();
 const pp = !g && planPicked(planUnit());
 el.textContent = g ? 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first. Each is measured on its own, so the gains overlap.' + (play === 'boss' ? '' : ' \u2248 means it was only measured against a boss.')
-: pp ? 'Do them in number order, across both lists.' + (pp.est ? ' Only what helps ' + UP_FOR[play] + ' counts.' : '') : '';
+: pp ? (window.leadUp && window.leadUp() && stepNo(window.leadUp()) !== 1 ? 'After the step above, go in number order, across both lists.' : 'Do them in number order, across both lists.') + (pp.est ? ' Only what helps ' + UP_FOR[play] + ' counts.' : '') : '';
 el.classList.toggle('nj-off', !g && !pp);
 });
 const PLAN_ABOUT = { dps: ['Damage', 'Hits hardest'], balanced: ['Balanced', 'More of both'], ehp: ['Survival', 'Hardest to kill'] };
@@ -928,7 +928,7 @@ const GLOSS = [
 [/\bPath of Building\b/, 'Path of Building', 'A free program that works out a build\u2019s numbers. The code you paste here comes from it.']
 ];
 const GL_ANY = new RegExp(GLOSS.map((g) => '(' + g[0].source + ')').join('|'), 'gi');
-const GL_NOT = 'button, a, summary, label, input, textarea, select, option, svg, h1, h2, h3, h4, th, dt, dl, pre, code, kbd, [role=button], [role=tab], [role=dialog], .term, .term-pop, .tour, .nj-nav, .nj-cards, .nj-name, .nj-rm-g, .gm-tag, .nj-th';
+const GL_NOT = 'button, a, summary, label, input, textarea, select, option, svg, h1, h2, h3, h4, th, dt, dl, pre, code, kbd, [role=button], [role=tab], [role=dialog], .term, .term-pop, .tour, .nj-nav, .nj-cards, .nj-name, .nj-rm-g, .gm-tag, .nj-th, .pt';
 let glAt = [], glT = 0;   // glAt: [{ range, g }], what is underlined now
 const glOn = () => settingsNow().terms !== 'off';
 function glScan() {

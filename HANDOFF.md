@@ -13,13 +13,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 30 Dec 2026, after the cheap retry of a bone and the Mark of the Abyssal Lord were added to the crafting plans.
+Last updated: 30 Dec 2026, after the Overview's new first screen and the loading screen.
 
 ## Released
 - Latest release: **2026.12.30.1** (tag on `233d201`, 29 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** crafting goals price a base that already has a wanted mod, hard goals no longer look far too dear, Void Flux, a cheap retry after a bad reveal and the Mark of the Abyssal Lord are in the plans (`docs/crafting.md`). `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** the Overview's new first screen, plain gains and the loading screen (`docs/page.md`), crafting goals price a base that already has a wanted mod, hard goals no longer look far too dear, Void Flux, a cheap retry after a bad reveal and the Mark of the Abyssal Lord are in the plans (`docs/crafting.md`). `local/version.json` still has the last release's version and notes: set both before the next one.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 29 Dec 2026 (run 52482781116, the `analysis/` of `3d960aa`):
   not needed again until `analysis/` changes.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
@@ -59,7 +59,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - A Path of Exile 1 version: the same dashboard or a separate one.
 
 ## Decisions to keep
-- **Look:** dark, with a changeable accent (Ivory unless changed), in the refined look: glass only over a picture, plain pages held together by space (a line only starts a new part), one filled button a page (the next step), Helvetica in two weights. Minimalist, little text, pictures where possible. One version of
+- **Look:** dark, with a changeable accent (Ivory unless changed), in the refined look: glass only over a picture, plain pages held together by space (a line only starts a new part), one filled button a page (the next step), Helvetica in two weights. A gain is plain and a loss is red. Minimalist, little text, pictures where possible. One version of
   each page: what to do is open, the depth is closed under it, and Open everything opens it all. It has to work on a phone and a PC.
 - **Crafting:** for profit, not for the player's own characters. Mods, base and odds decide; an estimated price never settles a
   close call. In the game, show craft or vendor, then only the next step.

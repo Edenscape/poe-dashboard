@@ -338,7 +338,7 @@ dash.draw('char_pick', (sel) => {
   const r = rowsOf('roster') || [];
   const cur = activeChar() || 'main';
   sel.replaceChildren(...r.filter((c) => c.id === 'main' || c.has_detail).map((c) => new Option(c.name, c.id)));
-  sel.value = cur;
+  sel.value = cur; if (sel.matches('.nj-namepick')) sel.hidden = sel.options.length < 2;   // over the name in the column (look.css): nothing to switch to, so no arrow
   sel.onchange = () => { const v = sel.value; rememberChar(v); setChar(v === 'main' ? null : v); };
 });
 

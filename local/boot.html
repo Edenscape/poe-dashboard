@@ -1,63 +1,65 @@
-<!-- boot.html: the loading screen the Windows app shows while it opens (local/build_download.py puts it in two places).
-     /start shows it on its own the moment the window opens, then the page shows the same screen on top of itself
-     until the characters are drawn, so the window never flashes white or half-built boxes. app.js takes it away.
-     It is a skeleton of the Characters screen: grey shapes where the rail, the heading and the cards will be, at the
-     sizes pics.css gives them (measured at 1440, 1100 and 393 wide). When those move, move these. -->
+<!-- boot.html: the loading screen (30 Dec 2026). The logo draws itself in the middle, moves to its place in the menu, and a skeleton of Home
+     stands there for a moment before the page. The app has it twice (local/build_download.py): on its own at /start the moment the window opens, then on
+     top of the page, which carries on where the first one was (--d). The live dashboard has it on top of the page (live_fold.py puts it there).
+     src/motion.js takes it away. All of it is CSS on one clock, so it runs before any script does, and takes itself away after 14 seconds if none does.
+     The grey shapes are Home's, measured at 1920, 1440, 1100 and 393 wide. When Home moves, move these. -->
 <style>
 html, body { background: #141115; }
-#boot { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: #141115; transition: opacity .32s ease; --bone: #2a262c; --tx: 192px; --pad: 24px; }
+#boot { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: #141115; transition: opacity .32s ease; animation: boot-end .3s ease calc(14s + var(--d, 0ms)) forwards; --tx: 212px; }
 #boot.gone { opacity: 0; pointer-events: none; }
-#boot i { position: absolute; display: block; border-radius: 6px; background: var(--bone); animation: boot-p 1.6s ease-in-out infinite var(--d, 0ms); }
-#boot .rl { position: absolute; inset: 0 auto 0 0; width: 88px; box-sizing: border-box; background: #141115; border-right: 1px solid rgba(255,250,240,.085); }
-#boot .rl svg { position: absolute; left: 27px; top: 22px; width: 34px; height: 34px; fill: none; stroke: #e9e4da; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
-#boot .rl i { left: 6px; width: 75px; height: 58px; border-radius: 12px; }
-#boot .rl i:nth-of-type(1) { top: 76px; background: #2a262c; animation: none; } #boot .rl i:nth-of-type(2) { top: 136px; } #boot .rl i:nth-of-type(3) { top: 196px; } #boot .rl i:nth-of-type(4) { top: 256px; }
-#boot .rl i:nth-of-type(n+2) { left: 22px; width: 43px; height: 12px; margin-top: 23px; border-radius: 6px; }
-#boot .rl i:nth-of-type(5) { top: 316px; }
-#boot .mn { position: absolute; inset: 0 0 0 88px; padding: 97px max(44px, calc(100% - 1832px)) 0 44px; }
-#boot .mn > i { left: 44px; top: 37px; width: 190px; height: 30px; border-radius: 8px; }
-#boot .cs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 20px; }
-#boot .cd { position: relative; height: 340px; border-radius: 12px; background: #1a171b; overflow: hidden; }
-#boot .cd i:nth-child(1) { left: 0; top: 0; width: 196px; height: 180px; border-radius: 0; -webkit-mask-image: radial-gradient(closest-side, #000 55%, transparent); mask-image: radial-gradient(closest-side, #000 55%, transparent); }
-#boot .cd i:nth-child(2) { left: var(--tx); top: 55px; width: 150px; height: 22px; }
-#boot .cd i:nth-child(3) { left: var(--tx); top: 90px; width: 136px; height: 12px; }
-#boot .cd i:nth-child(4) { left: var(--tx); top: 114px; width: 28px; height: 28px; border-radius: 8px; }
-#boot .cd i:nth-child(5), #boot .cd i:nth-child(6), #boot .cd i:nth-child(7) { top: 176px; width: 58px; height: 20px; }
-#boot .cd i:nth-child(5) { left: var(--pad); } #boot .cd i:nth-child(6) { left: calc(var(--pad) + (100% - 2 * var(--pad)) / 3); } #boot .cd i:nth-child(7) { left: calc(var(--pad) + (100% - 2 * var(--pad)) * 2 / 3); }
-#boot .cd i:nth-child(8) { left: var(--pad); right: var(--pad); top: 241px; height: 1px; border-radius: 0; background: rgba(255,250,240,.085); animation: none; }
-#boot .cd i:nth-child(9) { left: var(--pad); top: 259px; width: 46%; height: 12px; }
-#boot .cd i:nth-child(10) { left: var(--pad); top: 296px; width: 30%; height: 12px; }
+#boot i { position: absolute; display: block; border-radius: 5px; background: #2a262c; animation: boot-p 1.5s ease-in-out infinite calc(var(--n, 0) * 110ms + var(--d, 0ms)); }
+#boot .lg { position: absolute; left: 27px; top: 22px; width: 34px; height: 34px; fill: none; stroke: #f1ece2; stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; animation: boot-go .54s cubic-bezier(.5,0,.15,1) calc(.8s + var(--d, 0ms)) both; }
+#boot .lg path { stroke-dasharray: 1; animation: boot-l .5s cubic-bezier(.4,0,.2,1) var(--d, 0ms) both; } #boot .lg path + path { animation-delay: calc(.16s + var(--d, 0ms)); } #boot .lg path + path + path { animation-duration: .32s; animation-delay: calc(.38s + var(--d, 0ms)); }
+#boot .sk { animation: boot-in .4s ease calc(.96s + var(--d, 0ms)) both; }
+#boot .rl { position: absolute; inset: 0 auto 0 0; width: 88px; box-sizing: border-box; border-right: 1px solid rgba(241,236,226,.12); }
+#boot .rl i { left: 22px; width: 43px; height: 12px; top: calc(102px + var(--n) * 60px); }
+#boot .mn { position: absolute; inset: 0 0 0 88px; padding: 39px max(44px, calc(100% - 1832px)) 0 44px; }
+#boot .hs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 36px; } #boot .hs p { position: relative; height: 84px; margin: 0; }
+#boot .hs i:nth-child(1) { left: 0; top: 30px; width: 24px; height: 24px; } #boot .hs i:nth-child(2) { left: 40px; top: 23px; width: 150px; height: 14px; } #boot .hs i:nth-child(3) { left: 40px; top: 48px; width: 112px; height: 11px; }
+#boot .hd { position: relative; height: 114px; } #boot .hd i { left: 0; top: 55px; width: 178px; height: 28px; }
+#boot .cs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 0 56px; }
+#boot .cd { position: relative; height: 340px; border-top: 1px solid rgba(241,236,226,.26); }
+#boot .cd i:nth-child(1) { left: 0; top: 0; width: 196px; height: 180px; border-radius: 0; -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent); mask-image: linear-gradient(90deg, #000 60%, transparent); }
+#boot .cd i:nth-child(2) { left: var(--tx); top: 58px; width: 190px; height: 22px; } #boot .cd i:nth-child(3) { left: var(--tx); top: 94px; width: 140px; height: 12px; } #boot .cd i:nth-child(4) { left: var(--tx); top: 124px; width: 96px; height: 14px; }
+#boot .cd i:nth-child(n+5) { top: 182px; width: 62px; height: 20px; } #boot .cd i:nth-child(5) { left: 0; } #boot .cd i:nth-child(6) { left: 33.3%; } #boot .cd i:nth-child(7) { left: 66.6%; }
+#boot .cd i:nth-child(8) { left: 0; top: 263px; width: 58%; height: 13px; } #boot .cd i:nth-child(9) { left: 0; top: 299px; width: 34%; height: 12px; }
 #boot .bb { display: none; }
+@media (max-width: 1100px) { #boot .hs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) {
-  #boot { --tx: 136px; --pad: 18px; }
-  #boot .rl { display: none; }
-  #boot .mn { inset: 0; padding: 78px 16px 0; } #boot .mn > i { left: 16px; top: 21px; width: 160px; height: 26px; }
-  #boot .cd { height: 355px; }
-  #boot .cd i:nth-child(1) { width: 146px; height: 140px; } #boot .cd i:nth-child(2) { top: 43px; width: 120px; height: 18px; } #boot .cd i:nth-child(3) { top: 74px; width: 110px; }
-  #boot .cd i:nth-child(4) { top: 120px; } #boot .cd i:nth-child(5), #boot .cd i:nth-child(6), #boot .cd i:nth-child(7) { top: 182px; }
-  #boot .cd i:nth-child(8) { top: 246px; } #boot .cd i:nth-child(9) { top: 264px; } #boot .cd i:nth-child(10) { top: 318px; }
-  #boot .bb { display: block; position: absolute; left: 16px; right: 16px; bottom: 10px; height: 56px; border-radius: 28px; background: #1e1b20; border: 1px solid rgba(255,250,240,.085); }
+  #boot { --tx: 138px; } #boot .rl { display: none; } #boot .lg { animation-name: boot-go-s; }
+  #boot .mn { inset: 0; padding: 12px 16px 0; } #boot .hs { grid-template-columns: minmax(0, 1fr); } #boot .hs p { height: 77px; } #boot .hd { height: 114px; } #boot .hd i { top: 54px; width: 146px; height: 26px; }
+  #boot .cd { height: 335px; } #boot .cd i:nth-child(1) { width: 146px; height: 140px; } #boot .cd i:nth-child(2) { top: 46px; width: 160px; height: 18px; } #boot .cd i:nth-child(3) { top: 76px; }
+  #boot .cd i:nth-child(4) { top: 130px; } #boot .cd i:nth-child(n+5) { top: 188px; } #boot .cd i:nth-child(8) { top: 266px; } #boot .cd i:nth-child(9) { top: 300px; }
+  #boot .bb { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 58px; background: #1a171b; border-top: 1px solid rgba(241,236,226,.12); }
 }
-@keyframes boot-p { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { #boot i { animation: none; } }
+@media (min-width: 861px) and (max-width: 1100px) { #boot .cd { height: 335px; } }
+@keyframes boot-p { 0%, 100% { opacity: 1; } 50% { opacity: .42; } }
+@keyframes boot-l { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes boot-go { from { transform: translate(calc(50vw - 44px), calc(50vh - 39px)) scale(2.8); } to { transform: none; } }
+@keyframes boot-go-s { from { transform: translate(calc(50vw - 44px), calc(50vh - 39px)) scale(2.8); opacity: 1; } 60%, to { transform: translate(calc(50vw - 44px), calc(50vh - 39px)) scale(2.1); opacity: 0; } }
+@keyframes boot-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes boot-end { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { #boot :is(i, .lg, .lg path, .sk) { animation: none; } }
+@media (prefers-reduced-motion: reduce) and (max-width: 860px) { #boot .lg { display: none; } }
 </style>
 <!--split-->
-<div id="boot" role="status" aria-label="Loading your characters">
-  <div class="rl" aria-hidden="true">
-    <svg viewBox="0 0 64 64"><polygon points="32,4.5 56.25,18.75 56.25,45.75 32,60 7.75,45.75 7.75,18.75"/><polygon points="32,18 44.12,25 44.12,39 32,46 19.88,39 19.88,25"/><path d="M32 18V4.5M44.12 25l12.13-6.25M44.12 39l12.13 6.75M32 46v14M19.88 39L7.75 45.75M19.88 25L7.75 18.75"/></svg>
-    <i></i><i></i><i></i><i></i><i></i>
-  </div>
-  <div class="mn" aria-hidden="true">
-    <i></i>
-    <div class="cs">
-      <div class="cd"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      <div class="cd"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="boot" role="status" aria-label="Loading your characters" style="position:fixed;inset:0;z-index:2147483000;background:#141115">
+  <div class="sk" aria-hidden="true">
+    <div class="rl"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i></div>
+    <div class="mn">
+      <div class="hs"><p style="--n:0"><i></i><i></i><i></i></p><p style="--n:1"><i></i><i></i><i></i></p><p style="--n:2"><i></i><i></i><i></i></p><p style="--n:3"><i></i><i></i><i></i></p></div>
+      <div class="hd" style="--n:2"><i></i></div>
+      <div class="cs">
+        <div class="cd" style="--n:3"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="cd" style="--n:4"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </div>
     </div>
+    <div class="bb"></div>
   </div>
-  <div class="bb" aria-hidden="true"></div>
+  <svg class="lg" viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><path pathLength="1" d="M32 4.5 56.25 18.75V45.75L32 60 7.75 45.75V18.75Z"/><path pathLength="1" d="M32 18 44.12 25V39L32 46 19.88 39V25Z"/><path pathLength="1" d="M32 18V4.5M44.12 25 56.25 18.75M44.12 39 56.25 45.75M32 46V60M19.88 39 7.75 45.75M19.88 25 7.75 18.75"/></svg>
 </div>
 <script>
-// carry on the pulse from where the first screen was, so the swap to the page doesn't jump
+// carry on from where the first screen was, so the swap to the page doesn't jump
 (function () { var t = 0; try { t = +sessionStorage.getItem('pd.boot') || 0; if (!t) { t = Date.now(); sessionStorage.setItem('pd.boot', t); } } catch (e) { t = Date.now(); }
-  document.getElementById('boot').style.setProperty('--d', -((Date.now() - t) % 1600) + 'ms'); })();
+  document.getElementById('boot').style.setProperty('--d', -Math.min(Date.now() - t, 6000) + 'ms'); })();
 </script>

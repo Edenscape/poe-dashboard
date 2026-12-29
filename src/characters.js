@@ -17,12 +17,19 @@ function resGain(d, short) {
   RES3.forEach((k) => { const m = new RegExp('\\+(\\d+)% to ' + k + ' (?:and \\w+ )?resist|\\+(\\d+)% to \\w+ and ' + k + ' resist').exec(t); sum += Math.min(short[k] || 0, (m ? +(m[1] || m[2]) : 0) + (all ? +all[1] : 0)); });
   return sum;
 }
-function nextSteps(checks, plan, done, n) {   // plan: the open upgrades in their order
+// the step that raises the biggest physical hit most, for a build that dies to one: under 70% of what the hardest hits want (Weak in standing(), guide.js). ups: what each step
+// was measured to do ([damage, EHP, physical hit], in hundredths of a percent)
+function hitStep(checks, plan, ups) {
+  const c = checks.find((x) => /physical.*survived/i.test(String(x.check))); if (!ups || !c || !(c.value < 0.7 * c.target)) return null;
+  const r = (d) => ((ups[d.rank] || {}).r || [])[2] || 0; return plan.filter((d) => r(d) >= 100).sort((a, b) => r(b) - r(a))[0] || null;
+}
+function nextSteps(checks, plan, done, n, ups) {   // plan: the open upgrades in their order
   const out = checks.map(fixOf).filter((f) => f && !done[doneKey(f)]), has = (r) => out.some((x) => Number(x.rank) === Number(r)), short = {};
   const ready = (d) => (d.needs || []).every((r) => has(r) || !plan.some((x) => Number(x.rank) === Number(r))), later = (d) => !!(d.nodes && d.nodes.from_levels);
   RES3.forEach((k) => { const c = checks.find((x) => String(x.check).toLowerCase() === k + ' resistance'); if (c && typeof c.value === 'number' && c.target - c.value >= 10) short[k] = c.target - c.value; });
   const best = plan.filter((d) => ready(d) && !later(d)).map((d) => ({ d, r: resGain(d, short) })).filter((x) => x.r >= 10).sort((a, b) => b.r - a.r)[0]; // the plan's order settles a tie
   if (best) out.push(Object.assign({}, best.d, { helps: RES3.filter((k) => short[k] && resGain(best.d, { [k]: short[k] })) }));
+  if (!out.length && !Object.keys(short).length) { const h = hitStep(checks, plan.filter((d) => ready(d) && !later(d)), ups); if (h) out.push(Object.assign({}, h, { hit: true })); }   // it goes before the plan's order only when nothing above did
   [(d) => !later(d), () => true].forEach((ok) => plan.forEach((d) => { if (out.length < n && ok(d) && ready(d) && !has(d.rank)) out.push(d); }));
   return out.slice(0, n);
 }
@@ -37,7 +44,7 @@ function cardNext(id) {
   const fk = S.focus || settingsNow().focus || 'map', off = (x) => ((fk === 'map' && x.fits === 'boss') || (fk === 'boss' && x.fits === 'map') ? 1 : 0);
   const pl = planPicked(Object.assign({}, u, { id })), at = (x) => pl.steps.findIndex((s) => Number(s.rank) === Number(x.rank));   // the plan picked on its page
   const list = (pl ? ups.filter((x) => at(x) >= 0).sort((x, y) => at(x) - at(y)) : ups.slice().sort((x, y) => off(x) - off(y) || Number(x.rank) - Number(y.rank))).filter((x) => !DONE_COST[x.cost] && !done[doneKey(x)] && got.indexOf(gotKey(x)) < 0);
-  const d = nextSteps(Array.isArray(a.detail.checks) ? a.detail.checks : [], list, done, 1)[0];
+  const d = nextSteps(Array.isArray(a.detail.checks) ? a.detail.checks : [], list, done, 1, pl ? (a.detail.live || {}).ups : null)[0];
   if (!d) return null;
   const full = String(d.upgrade || ''), text = full;
   const ps = pl && pl.steps.find((s) => Number(s.rank) === Number(d.rank)), g = ps ? ps.dps : pctOf(d.gain_dps), e = ps ? ps.ehp : pctOf(d.gain_ehp);   // the plan's own figure, as on the character's page

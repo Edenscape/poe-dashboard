@@ -176,7 +176,7 @@ dash.draw('up_note', (el) => {
   const g = upGoal(), play = focusKey();
   const pp = !g && planPicked(planUnit());
   el.textContent = g ? 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first. Each is measured on its own, so the gains overlap.' + (play === 'boss' ? '' : ' \u2248 means it was only measured against a boss.')
-    : pp ? 'Do them in number order, across both lists.' + (pp.est ? ' Only what helps ' + UP_FOR[play] + ' counts.' : '') : '';
+    : pp ? (window.leadUp && window.leadUp() && stepNo(window.leadUp()) !== 1 ? 'After the step above, go in number order, across both lists.' : 'Do them in number order, across both lists.') + (pp.est ? ' Only what helps ' + UP_FOR[play] + ' counts.' : '') : '';
   el.classList.toggle('nj-off', !g && !pp);
 });
 // ----- Damage, Balanced or Survival: which of the three measured plans the page follows (25 Dec 2026)

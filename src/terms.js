@@ -37,7 +37,7 @@ const GLOSS = [
   [/\bPath of Building\b/, 'Path of Building', 'A free program that works out a build\u2019s numbers. The code you paste here comes from it.']
 ];
 const GL_ANY = new RegExp(GLOSS.map((g) => '(' + g[0].source + ')').join('|'), 'gi');
-const GL_NOT = 'button, a, summary, label, input, textarea, select, option, svg, h1, h2, h3, h4, th, dt, dl, pre, code, kbd, [role=button], [role=tab], [role=dialog], .term, .term-pop, .tour, .nj-nav, .nj-cards, .nj-name, .nj-rm-g, .gm-tag, .nj-th';
+const GL_NOT = 'button, a, summary, label, input, textarea, select, option, svg, h1, h2, h3, h4, th, dt, dl, pre, code, kbd, [role=button], [role=tab], [role=dialog], .term, .term-pop, .tour, .nj-nav, .nj-cards, .nj-name, .nj-rm-g, .gm-tag, .nj-th, .pt';
 let glAt = [], glT = 0;   // glAt: [{ range, g }], what is underlined now
 const glOn = () => settingsNow().terms !== 'off';
 function glScan() {

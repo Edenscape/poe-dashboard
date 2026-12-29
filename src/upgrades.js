@@ -1,6 +1,6 @@
 // ===== The Upgrades tab: one step to do now, the rest as quiet rows (29 Dec 2026) =====
-// ----- The next step: the first of the plan. null when the list is sorted by a gain, since the first of that list is not a step
-window.upNextRank = () => { const d = !upGoal() && rowsOf('c_upgrades') ? openAll()[0] : null; return d ? Number(d.rank) : null; };
+// ----- The next step, the same one as on the Overview (leadUp, overview.js). null when the list is sorted by a gain, since the first of that list is not a step
+window.upNextRank = () => { const d = !upGoal() ? window.leadUp() : null; return d ? Number(d.rank) : null; };
 // ----- The reason in a few words. The whole of it is in the fold
 function shortWhy(d) {
   const w = whyLine(d), pct = /^(\d+%) of top players/.exec(w), rep = /^The least useful line on your .+? is (.+)\. This does more in its place\.$/.exec(w), per = /^About ([\d.]+%) a point/.exec(w);
@@ -28,5 +28,5 @@ dash.draw('up_next', (box) => {
   const d = R.find((x) => Number(x.rank) === r), tree = isTreeUp(d), card = window.quietCard(svCard(d, '', tree ? svShow : null), d), l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = whyLine(d), act = card.querySelector('.upc-a');
   card.classList.add('up-first'); if (l && w) l.textContent = w;
   const go = act.querySelector('.upc-link') || act.querySelector('.nj-donebtn'); if (go) go.classList.add('up-go');
-  box.append(make('h2', 'un-h', 'Step 1, do this next')); box.append(card); window.guideProg(box);
+  { const n = stepNo(d), h = helpLine(window.leadUp() || {}); box.append(make('h2', 'un-h', n === 1 ? 'Step 1, do this next' : 'Step ' + n + ', do this first')); if (n !== 1 && l && h) l.textContent = h + ' ' + w; } box.append(card); window.guideProg(box);
 });

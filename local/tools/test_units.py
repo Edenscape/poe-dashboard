@@ -617,9 +617,12 @@ const bad = [{ check: 'Intelligence', value: 112, target: 157, status: 'bad', no
 const res = (f, c, l) => [['Fire', f], ['Cold', c], ['Lightning', l]].map(([k, v]) => ({ check: k + ' resistance', value: v, target: 75, status: v < 75 ? 'warn' : 'ok' }));
 const plan = [{ rank: 1, upgrade: 'Far passive', nodes: { from_levels: 6 } }, { rank: 2, upgrade: 'Needs four', needs: [4] }, { rank: 3, upgrade: 'Helmet with +38% to Fire Resistance', detail: '+38% to Fire Resistance instead of +40% to Cold Resistance' }, { rank: 4, upgrade: 'Belt', detail: '+33% to Fire Resistance, +33% to Cold Resistance' }, { rank: 5, upgrade: 'Support' }];
 const r = (c, d, n, p) => nextSteps(c, p || plan, d || {}, n || 3).map((x) => x.rank === 'fix' ? x.upgrade : x.rank);
-console.log(JSON.stringify([r(bad.concat(res(0, 5, 75))), r(bad, { 'fix:Get 45 more Intelligence': 1 }, 1), r(res(75, 75, 75), {}, 5), r(res(75, 0, 75)), r(res(70, 75, 75)), r([], {}, 3, [plan[0]]), r(res(40, 75, 75), {}, 1)]));"""
-    r = run_js(_js)
-    got = json.loads(r.stdout) if not r.returncode else r.stderr[-300:]
+console.log(JSON.stringify([r(bad.concat(res(0, 5, 75))), r(bad, { 'fix:Get 45 more Intelligence': 1 }, 1), r(res(75, 75, 75), {}, 5), r(res(75, 0, 75)), r(res(70, 75, 75)), r([], {}, 3, [plan[0]]), r(res(40, 75, 75), {}, 1)]));
+const hit = (v) => [{ check: 'Largest physical hit survived', value: v, target: 6000, status: 'warn' }], U = { 1: { r: [0, 900, 900] }, 3: { r: [900, 0, 90] }, 4: { r: [0, 300, 250] }, 5: { r: [0, 500, 394] } }, h = (c, u) => nextSteps(c, plan, {}, 2, u).map((x) => x.rank === 'fix' ? x.upgrade : x.rank);
+console.log(JSON.stringify([h(hit(3612), U), h(hit(4300), U), h(hit(3612)), h(hit(3612).concat(res(0, 5, 75)), U), h(hit(3612).concat(bad), U)[0], h(hit(3612), { 3: { r: [900, 0, 90] } })]));"""
+    r = run_js(_js); got2 = json.loads(r.stdout.strip().split('\n')[1]) if not r.returncode else r.stderr[-300:]
+    must(got2 == [[5, 3], [3, 4], [3, 4], [4, 2], 'Get 45 more Intelligence', [3, 4]], 'a build that dies to one hit starts with the step that raises it most, unless something is broken, a resistance is short or nothing raises it (%s)' % (got2,))
+    got = json.loads(r.stdout.split('\n')[0]) if not r.returncode else r.stderr[-300:]
     must(got == [['Get 45 more Intelligence', 'Free up 30 Spirit', 4], ['Free up 30 Spirit'], [3, 4, 5, 1, 2], [4, 2, 3], [3, 4, 5], [1], [3]], 'the next 3 steps: broken things, then the most missing resistance, then the plan (%s)' % (got,))
 
 # guidance (29 Dec 2026): the doubts the page looks for are sentences autoplan.py still writes, and the steps in game come out right

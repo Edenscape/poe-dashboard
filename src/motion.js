@@ -3,7 +3,7 @@
    - the mark of the chosen tab or option glides from the old one to the new one
    - when another plan or sort is picked, the steps move from where they were to where they are now, so you see what went up or down
    - on the crafting page the next move steps in when it is a new one
-   Nothing moves on load, or for someone who asked their system for less motion. */
+   Nothing on the page itself moves on load, or for someone who asked their system for less motion. What comes before it is the loading screen (local/boot.html), taken away here. */
 const mvStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MV_EASE = 'cubic-bezier(.2,.8,.2,1)';
 // ----- the mark glides. The lists are drawn again on a press, so the old place is kept as numbers, not as an element
@@ -35,7 +35,7 @@ const mvPlaces = () => {
   }); return m;
 };
 document.addEventListener('click', (e) => {
-  if (!e.target.closest || mvStill() || !e.target.closest('.pl3-b, .co-b, .nj-fsw')) return;
+  if (!e.target.closest || mvStill() || !e.target.closest('.pl3-b, .nj-fsw')) return;
   mvAt = mvPlaces(); mvAct.clear(); mvUntil = performance.now() + 1800;
 }, true);
 new MutationObserver(() => {
@@ -60,3 +60,21 @@ new MutationObserver(() => {
   const had = mvMove; mvMove = k; if (!had || mvStill()) return;
   li.animate([{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: MV_EASE });
 }).observe(document.querySelector('#craft') || document.body, { subtree: true, childList: true });
+// ----- the loading screen: taken away once the characters are drawn, and not before the logo is in its place and the skeleton has stood for a moment
+const BOOT_MIN = 2100;   // from the first line of the logo, in ms. The owner asked for the skeleton to stay a little, also when everything is there (30 Dec 2026)
+{ const el = document.getElementById('boot'); let gone = 0;
+  if (el) {
+    const go = el.querySelector('.lg').getAnimations().find((a) => a.animationName !== undefined), d = -parseFloat(el.style.getPropertyValue('--d')) || 0;
+    const left = () => (mvStill() || !go ? 0 : Math.max(0, BOOT_MIN - d - (Number(go.currentTime) || 0)));   // the CSS clock: it began when the screen was first there, not when this ran
+    const leave = () => { if (gone) return; gone = 1; document.querySelectorAll('#boot').forEach((x) => { x.classList.add('gone'); setTimeout(() => x.remove(), 400); }); };
+    const check = () => {
+      if (gone || !['uploads', 'maindoc', 'settings', 'budget'].every((id) => dash.data(id).status !== 'loading')) return;
+      // two frames for the cards to draw, then up to 0.7 s for the pictures on screen, so nothing pops in afterwards
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const imgs = Array.from(document.querySelectorAll('.nj-view.on img')).filter((i) => !i.complete && i.getBoundingClientRect().top < innerHeight);
+        Promise.race([Promise.all(imgs.map((i) => new Promise((r) => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); }))), new Promise((r) => setTimeout(r, 700))]).then(() => setTimeout(leave, left()));
+      }));
+    };
+    dash.onData(check); check(); setTimeout(leave, 12000);   // never left on screen if something is slow
+  }
+}

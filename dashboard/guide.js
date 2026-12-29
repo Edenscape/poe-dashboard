@@ -172,26 +172,6 @@ return [j, p].filter(Boolean).sort((a, b) => b.per - a.per);
 }
 const upLvGain = (x) => { const a = x.d.gain_map || 0, b = x.d.gain_ehp || 0; return a >= b ? signPct(a) + ' DPS' : signPct(b) + ' EHP'; };
 const upLvName = (x) => String(x.d.upgrade).replace(/ \(\d+ points?\)$/, '').replace(/ in a new socket$/, '');
-function coachBox(box) {
-const S = standing(); if (!S) return false;
-const [head, line] = S.focus || S.all ? COACH[S.focus] : ['No weak spot in what could be judged', 'Not everything has a word here, so follow the plan in order and take what is cheap first.'], h = make('h2', 'co-h', head), row = make('div', 'co-l'); row.setAttribute('role', 'list');
-box.append(h, make('p', 'co-p', S.focus === 'broke' ? 'You are short of ' + S.broke.join(' and ') + '. ' + line : S.focus === 'safe' && S.hit ? 'A ' + (/physical|fire|cold|lightning|chaos/i.exec(S.hit.check) || ['single'])[0].toLowerCase() + ' hit over ' + fmtInt(S.hit.value) + ' kills you from full life. ' + line : line));
-S.L.forEach((x) => {
-const c = make('div', 'co-i co-' + x.s + (x.k === S.focus ? ' co-now' : '')), t = make('div', 'co-t'), w = LANE[x.s][0]; c.setAttribute('role', 'listitem');
-t.append(sy(x.sym), x.name); c.append(t, make('b', 'co-w', w || x.v)); if (w) c.append(make('span', 'co-v', x.v)); if (x.why) c.append(make('small', null, x.why));
-const fx = x.c && (x.s === 'low' || x.s === 'mid') ? weakFix(x.c) : null; if (fx && fx.no) { const b = make('button', 'co-lb co-fx', 'Step ' + fx.no + (/hit/i.test(x.c.check) ? ' helps most' : ' helps')); b.type = 'button'; b.title = fx.d.upgrade; b.addEventListener('click', () => goStep(fx.d)); c.append(b); }
-row.append(c);
-});
-box.append(row);
-const F = planFit(S), U = levelUps();
-if (F) { const f = make('div', 'co-f'), b = make('button', 'pg-btn co-b', 'Follow ' + (PLAN_ABOUT[F.to.id] || [F.to.name])[0]); b.type = 'button'; b.addEventListener('click', () => { b.disabled = true; planFollow(F.to); }); f.append(make('p', null, F.text), b, make('span', 'pg-note', F.stay)); box.append(f); }
-if (U.length) {
-const v = make('p', 'co-lv'); v.append(sy('tree'), make('b', null, 'At level ' + U[0].from + ': ')); const one = (x) => { const b = make('button', 'co-lb', upLvName(x)); b.type = 'button'; b.addEventListener('click', () => goStep(x.d)); v.append(x.jewel ? 'a jewel socket for ' : x.n > 1 ? x.n + ' points towards ' : '', b, ' (' + upLvGain(x) + ')'); };
-one(U[0]); if (U[1]) { v.append(U[0].jewel ? '. Without that jewel: ' : '. With the right jewel: '); one(U[1]); } v.append('.'); box.append(v);
-}
-return true;
-}
-window.coachBox = coachBox;
 const nowMark = (id) => {
 const u = id === 'main' ? (rowsOf('maindoc') || [])[0] : (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id); if (!u) return '';
 const S = charSet(id), at = (asObj(u.analysis) || {}).done_at; return fnv(JSON.stringify([at, u.analysed_at, u.code_at, u.config_json, u.buffs_off, u.have, S.done, S.got, S.focus]));
@@ -243,7 +223,7 @@ window.guideProg = (box) => {
 const p = planPicked(planUnit()), R = rowsOf('c_upgrades') || []; if (!p || !p.steps.length) return;
 const n = p.steps.filter((s) => { const d = R.find((x) => Number(x.rank) === Number(s.rank)); return d && (d.cost === 'Done' || isDone(d) || isGot(d)); }).length, all = p.steps.length, w = make('div', 'pr-l'), t = make('span', 'pr-b'), i = make('i');
 if (!n) return; const prod = (k) => (p.steps.filter((s) => { const d = R.find((x) => Number(x.rank) === Number(s.rank)); return d && (d.cost === 'Done' || isDone(d) || isGot(d)); }).reduce((m, s) => m * (1 + (s[k] || 0) / 100), 1) - 1) * 100, k = p.id === 'ehp' ? 'ehp' : 'dps', end = p[k + '_pct'], w1 = (v) => Math.round(v) + '%';
-i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute('aria-hidden', 'true'); w.append(t, make('span', null, n + ' of ' + all + ' done' + (end >= 1 ? ', about ' + w1(prod(k)) + ' of ' + w1(end) + ' ' + k.toUpperCase() : ''))); box.append(w);
+i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute('aria-hidden', 'true'); w.append(t, make('span', null, n + ' of ' + all + ' done' + (end >= 1 && prod(k) >= 0.5 ? ', about ' + w1(prod(k)) + ' of ' + w1(end) + ' ' + k.toUpperCase() : ''))); box.append(w);
 };
 let ORDER_OPEN = false;
 window.treeOrder = (el, all, rows) => {
@@ -592,7 +572,7 @@ dash.onData(tmAuto); tmAuto();
 document.querySelectorAll('[data-tmplan]').forEach((b) => b.addEventListener('click', () => { TM.by = true; }));
 
 /* ===== src/upgrades.js ===== */
-window.upNextRank = () => { const d = !upGoal() && rowsOf('c_upgrades') ? openAll()[0] : null; return d ? Number(d.rank) : null; };
+window.upNextRank = () => { const d = !upGoal() ? window.leadUp() : null; return d ? Number(d.rank) : null; };
 function shortWhy(d) {
 const w = whyLine(d), pct = /^(\d+%) of top players/.exec(w), rep = /^The least useful line on your .+? is (.+)\. This does more in its place\.$/.exec(w), per = /^About ([\d.]+%) a point/.exec(w);
 return pct ? pct[1] + ' of top players take it' : rep ? 'Replaces ' + rep[1] : per ? 'About ' + per[1] + ' for each point' : '';
@@ -617,57 +597,143 @@ box.append(make('h2', 'un-t', 'Plan done: all ' + p.steps.length + ' steps'), ma
 const d = R.find((x) => Number(x.rank) === r), tree = isTreeUp(d), card = window.quietCard(svCard(d, '', tree ? svShow : null), d), l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = whyLine(d), act = card.querySelector('.upc-a');
 card.classList.add('up-first'); if (l && w) l.textContent = w;
 const go = act.querySelector('.upc-link') || act.querySelector('.nj-donebtn'); if (go) go.classList.add('up-go');
-box.append(make('h2', 'un-h', 'Step 1, do this next')); box.append(card); window.guideProg(box);
+{ const n = stepNo(d), h = helpLine(window.leadUp() || {}); box.append(make('h2', 'un-h', n === 1 ? 'Step 1, do this next' : 'Step ' + n + ', do this first')); if (n !== 1 && l && h) l.textContent = h + ' ' + w; } box.append(card); window.guideProg(box);
 });
 
 /* ===== src/overview.js ===== */
-dash.draw('coach', (el) => { el.replaceChildren(); nowKeep(); el.classList.toggle('nj-off', !coachBox(el)); });
+const HL_EM = { ',': 0.278, '.': 0.278, '%': 0.889 }, hlWide = (s) => Array.from(s).reduce((w, c) => w + (HL_EM[c] || 0.556), 0);   // how wide the bold figures are, in em
+function bigOf(S) {
+const kind = (c) => (/physical|fire|cold|lightning|chaos/i.exec(c.check) || ['single'])[0].toLowerCase(), part = (k) => ((S.D.mapping || {}).parts || []).find((p) => p.key === k), C = rowsOf('c_checks') || [];
+if (S.focus === 'broke') {
+const c = C.find((x) => /^(strength|dexterity|intelligence)$/i.test(x.check) && x.value < x.target), s = c || C.find((x) => /^spirit used/i.test(x.check) && x.value > x.target); if (!s) return null;
+return { k: '', n: fmtInt(s.value), at: s.value, max: Math.max(s.value, s.target), label: c ? 'Your ' + s.check : 'Spirit your buffs ask for', marks: [{ at: s.target, t: fmtInt(s.target), l: c ? 'Needed' : 'You have', key: true, up: !!c }] };
+}
+if (S.focus === 'res' && S.un.length) {
+const L = S.un.slice().sort((a, b) => a.value - b.value), c = L[0], cap = c.target || 75;
+return { k: 'res', n: c.value + '%', at: Math.max(0, c.value), max: cap, label: c.check, marks: [{ at: cap, t: cap + '%', l: 'Cap', key: true, up: true }].concat(L.slice(1).map((x) => ({ at: Math.max(0, x.value), t: x.value + '%', l: x.check.split(' ')[0] }))) };
+}
+if (S.focus === 'dmg' && part('kill')) { const v = Math.round(part('kill').score); return { k: 'dmg', n: String(v), at: v, max: 100, label: 'Killing score in a tier 15 map', marks: [{ at: 75, t: '75', l: 'Strong from here', key: true }, { at: 100, t: '100', l: 'Full marks', up: true }] }; }
+if (S.focus === 'speed' && part('speed')) { const v = parseFloat(String(part('speed').value).replace('\u2212', '-')); if (v >= 0) return { k: 'speed', n: fmtDec(v).replace(/\.0$/, '') + '%', at: v, max: Math.max(75, v), label: 'Your movement speed', marks: [{ at: 75, t: '75%', l: 'Full marks', key: true, up: true }] }; }
+const c = S.hit; if (!c) return null;
+const t = kind(c), B = ((extraRow() || {}).bosses || []).find((b) => b.slam_target && String(b.slam_type || '').toLowerCase() === t), slam = B ? B.slam_target : 0, max = Math.max(slam, 2 * c.target, c.value), by = new Map();
+(rowsOf('c_defence') || []).forEach((d) => { const v = d.max_boss || d.max_map; if (v > 0 && v <= max && d.type.toLowerCase() !== t) by.set(v, (by.get(v) || []).concat(d.type)); });
+const say = (L) => (L.length === 3 && !L.includes('Chaos') && !L.includes('Physical') ? 'Elements' : L.join(' and '));
+return { k: 'safe', hit: t, n: fmtInt(c.value), at: c.value, max, label: 'The biggest ' + t + ' hit you survive', marks: [{ at: c.target, t: fmtInt(c.target), l: c.value < c.target ? 'Aim for this' : 'Enough for the hardest hits', key: true }].concat(slam ? [{ at: slam, t: fmtInt(slam), l: 'Boss slam', key: true, up: true }] : [], Array.from(by, ([v, L]) => ({ at: v, t: fmtInt(v), l: say(L) }))) };
+}
+function headLine(S, big) {
+const [, line] = S.focus || S.all ? COACH[S.focus] : ['', 'Not everything has a word here, so follow the plan in order and take what is cheap first.'];
+if (S.focus === 'broke') return 'You are short of ' + S.broke.join(' and ') + '. ' + line;
+if (S.focus !== 'safe' || !S.hit) return line;
+const P = (S.D.plans || {}), p = big.hit === 'physical' && P.base && P.base.phys === S.hit.value && (P.list || []).find((x) => x.id === 'ehp'), v = p && p.phys;
+return 'A bigger ' + big.hit + ' hit kills you from full life. ' + (v > S.hit.value ? (v < S.hit.target ? 'Even the Survival plan only takes it to ' : 'The Survival plan takes it to ') + fmtInt(v) + '.' : line);
+}
+function scaleBox(big) {
+const s = make('div', 'hl-s'), pc = (v) => Math.min(100, 100 * v / big.max), bar = make('i', 'hl-bar'); bar.style.width = pc(big.at) + '%'; s.append(make('i', 'hl-line'), bar);
+s.setAttribute('role', 'img'); s.setAttribute('aria-label', big.label + ': ' + big.n + '. ' + big.marks.map((m) => m.l + ' ' + m.t).join(', ') + '.');
+big.marks.forEach((m) => { const x = pc(m.at), i = make('i', 'hl-m' + (m.key ? ' hl-key' : '')), p = make('span', 'hl-t' + (m.up ? ' hl-up' : '') + (x > 88 ? ' hl-r' : m.key || x < 4 ? '' : ' hl-c')); i.style.left = x + '%'; if (x > 88) p.style.right = 100 - x + '%'; else p.style.left = x + '%'; p.dataset.key = m.key ? 1 : 0; p.append(make('b', null, m.t), m.l); s.append(i, p); });
+return s;
+}
+function scaleFit(s) {
+const T = Array.from(s.querySelectorAll('.hl-t')).sort((a, b) => b.dataset.key - a.dataset.key), on = []; T.forEach((p) => p.classList.remove('hl-off'));
+T.forEach((p) => { const r = p.getBoundingClientRect(), hit = on.some((q) => r.left < q.right + 10 && r.right + 10 > q.left && r.top < q.bottom && r.bottom > q.top); if (hit) p.classList.add('hl-off'); else on.push(r); });
+}
+const hlSize = window.ResizeObserver ? new ResizeObserver((L) => L.forEach((e) => scaleFit(e.target))) : null;
+dash.draw('coach', (el) => {
+el.replaceChildren(); nowKeep(); const S = standing(); el.classList.toggle('nj-off', !S); if (!S) return;
+const big = bigOf(S), a = make('div', 'hl-a'), b = make('div', 'hl-b'), low = S.focus === 'broke' || (S.L.find((x) => x.k === S.focus) || {}).s === 'low';
+el.className = 'co' + (low ? ' hl-low' : S.focus ? ' hl-mid' : ''); b.append(make('h2', 'co-h', S.focus || S.all ? COACH[S.focus][0] : 'No weak spot in what could be judged'), make('p', 'co-p', headLine(S, big || {})));
+if (!big) { el.append(b); return; }
+const n = make('p', 'hl-n', big.n); n.style.setProperty('--hl', Math.max(8, Math.min(13.5, 101.4 * big.at / big.max / hlWide(big.n))).toFixed(2));
+a.append(make('p', 'hl-l', big.label), n); const s = scaleBox(big), top = make('div', 'hl-g'); top.append(a, b); el.append(top, s); if (hlSize) { hlSize.disconnect(); hlSize.observe(s); }
+});
+function areaBox(S) {
+const big = bigOf(S), low1 = (t) => String(t).replace(/^./, (c) => c.toLowerCase()), up1 = (t) => String(t).replace(/^./, (c) => c.toUpperCase()), kill = ((S.D.mapping || {}).parts || []).find((p) => p.key === 'kill'), L = S.L.filter((x) => x.k !== (big && big.k) && x.k !== S.focus && x.v); if (!L.length) return null;
+const box = make('section', 'ar'), dl = make('dl'); box.append(make('h2', 'pg-h2', 'Everything else'), dl);
+L.forEach((x) => {
+const d = make('dd'), weak = x.s === 'low' || x.s === 'mid', fx = weak && x.c ? weakFix(x.c) : null; if (weak) d.append(make('b', 'ar-' + x.s, LANE[x.s][0]), ', ');
+d.append(weak ? (x.k === 'res' ? x.v.toLowerCase() : low1(x.v)) : up1(x.v), x.k === 'dmg' && kill && x.s !== 'none' ? ', ' + low1(kill.value) : x.k === 'speed' ? ' movement speed' : '');
+if (fx && fx.no) { const b = make('button', 'co-lb', 'Step ' + fx.no + (x.k === 'safe' ? ' helps most' : ' helps')); b.type = 'button'; b.title = fx.d.upgrade; b.addEventListener('click', () => goStep(fx.d)); d.append('. ', b); }
+dl.append(make('dt', null, x.name), d);
+});
+return box;
+}
 const SV_WHY = [[/resist/i, 'Every percent short means more damage from each hit of that type.'], [/max hit|hit survived/i, 'One big hit can kill you from full life. More life, armour or resistances raise it.'], [/spirit/i, 'Your always-on buffs need more Spirit than you have, so one of them will not start.'], [/strength|dexterity|intelligence|attribute/i, 'Too low to use something you have equipped, so it may stop working.'], [/mana/i, 'You can run out of mana in a long fight and stop attacking.'], [/life regen|recover|leech/i, 'You get little life back during a fight, so damage adds up.']];
 function topSteps(n) {
-const M = metaRow() || {}, run = M.code_changed && !M.basic, out = nextSteps(rowsOf('c_checks') || [], openAll(), doneMap(), n);
+const M = metaRow() || {}, run = M.code_changed && !M.basic, ups = planPicked(planUnit()) ? (((guideA().detail || {}).live) || {}).ups : null, out = nextSteps(rowsOf('c_checks') || [], openAll(), doneMap(), n, ups);
 if (run) out.unshift({ run: true, sym: 'spark', upgrade: 'Analyse your new build', why: 'Your build code changed after the last analysis, so the steps below are for the old one.' });
 return out.slice(0, n);
 }
+window.leadUp = () => (rowsOf('c_upgrades') ? topSteps(9).find((d) => !d.sym) || null : null);
 function weakStep(p, c, next) {
 const k = (/^(\w+) resist/i.exec(c.check) || [])[1], at = next.findIndex((d) => k && (d.helps || []).indexOf(k.toLowerCase()) >= 0);
-if (at >= 0) { p.append(make('p', 'sv-at', 'Step ' + (at + 1) + ' above ' + 'helps with this.')); return; }
+if (at >= 0) { p.append(make('p', 'sv-at', at ? 'Step ' + stepNo(next[at]) + ' above helps with this.' : 'The first step above helps with this.')); return; }
 const f = weakFix(c); if (!f) return;
 const b = f.btn(), h = b.querySelector('b'); if (h) { h.textContent = 'See'; if (h.nextSibling) h.nextSibling.textContent = ' what ' + h.nextSibling.textContent.trim(); } p.append(b);
 }
 function fixCard(d, i) {   // the same row as an upgrade, for a step that is not one
 const card = make('article', 'upc'), p = make('div', 'upc-p'), b = make('div', 'upc-b'), t = make('div', 'upc-t'), h = make('b'), a = make('div', 'upc-a'); card.dataset.rank = d.rank || 'run';
-p.append(pic('', 'px-l', d.sym)); h.append(make('span', 'upc-n', i + '\u2002'), d.upgrade); t.append(h); b.append(t);
+p.append(pic('', 'px-l', d.sym)); if (i) h.append(make('span', 'upc-n', i + '\u2002')); h.append(d.upgrade); t.append(h); b.append(t);
 if (d.have) { const g = make('div', 'gts'), s = make('span', 'gt'); s.append(sy('warn'), d.have); g.append(s); b.append(g); }
 b.append(make('p', 'upc-l', d.why));
 if (d.run) { const r = make('button', 'pg-btn up-run', 'Analyse'); r.type = 'button'; r.addEventListener('click', () => { const x = document.getElementById('char-analyse'); if (x) x.click(); }); a.append(r); }
 else { const x = make('button', 'nj-donebtn'); x.type = 'button'; x.append(sy('ring0'), 'Done'); x.addEventListener('click', async () => { x.disabled = true; await setDone(d, true); SV_DRAWS.forEach((k) => dash.draw(k)); }); a.append(x); }
 b.append(a); card.append(p, b); card.classList.add('upq'); return card;
 }
+const PT_MAX = 8;
+function costCell(d) {
+if (d.cost === 'Points') { const m = /(\d+) points?/.exec(d.upgrade), n = m ? +m[1] : (d.nodes && d.nodes.add || []).length; return [n ? n + (n === 1 ? ' point' : ' points') : 'Points', '']; }
+if (noTrade() && !FREE_COST[d.cost]) return ['find or craft', 'You do not trade, so nothing here has a price'];
+const c = costOf(d); return c && c.div ? [(c.real ? '' : 'up to ') + divTxt(c.div), c.how] : [d.cost === 'Gear' || d.cost === 'Cheap' ? '' : d.cost, ''];
+}
+function planTable(fixes, L, p) {
+const t = make('table', 'pt'), h = make('thead'), b = make('tbody'), row = (a, cls) => { const r = make('tr', cls || null); a.forEach((c) => r.append(c)); return r; }, th = (s, cls) => { const e = make('th', cls || null, s); e.scope = 'col'; return e; };
+const gain = (v, est) => { const e = make('td', v <= -0.05 ? 'pt-neg' : null); if (typeof v === 'number' && Math.abs(v) >= 0.05) e.textContent = (est || '') + signPct(v); return e; }, name = (x) => { const e = make('th', 'pt-n'); e.scope = 'row'; e.append(x); return e; }, cost = ([s, tip]) => { const e = make('td', 'pt-c'), m = /^up to (.*)$/.exec(s || ''); if (m) e.append(make('span', 'pt-up', 'up to '), m[1]); else e.textContent = s || ''; if (tip) e.title = tip; return e; };
+const no = th('', 'pt-i'), nm = th(''); no.append(make('span', 'sr', 'Step')); nm.append(make('span', 'sr', 'What to do')); h.append(row([no, nm, th('DPS'), th('EHP'), th('Cost')]));
+fixes.forEach((d) => b.append(row([make('td', 'pt-i'), name(d.upgrade), gain(), gain(), cost([d.have || '', ''])], 'pt-neg')));
+L.forEach((d) => {
+const x = make('button', 'pt-b', String(d.upgrade).replace(/ \(\d+ points?\)$/, '')), w = needOf(d).map(stepNo).filter(Boolean), est = d.scen === 'estimate' ? '\u2248' : ''; x.type = 'button'; x.addEventListener('click', () => goStep(d));
+const n = name(x); if (w.length) n.append(make('small', null, 'after step ' + w.join(' and '))); else if (d.nodes && d.nodes.from_levels) n.append(make('small', null, 'when you level')); if (apart(d)) n.append(make('small', null, 'unsure'));
+b.append(row([make('td', 'pt-i', String(stepNo(d))), n, gain(d.gain_map, est), gain(d.gain_ehp, est), cost(costCell(d))]));
+});
+t.append(h, b); if (p) { const f = make('tfoot'), e = p.est ? '\u2248' : ''; f.append(row([make('td', 'pt-i'), name('Whole plan'), gain(p.dps_pct, e), gain(p.ehp_pct, e), cost([!noTrade() && p.cost ? 'up to ' + fmtDiv(p.cost) + ' div' : '', 'The search limits of its steps added up, not checked prices'])])); t.append(f); }
+return t;
+}
+function planNotes(box, S) {
+const F = S && planFit(S), U = levelUps(), link = (t, fn) => { const b = make('button', 'co-lb', t); b.type = 'button'; b.addEventListener('click', () => fn(b)); return b; };
+if (F) { const nm = (PLAN_ABOUT[F.to.id] || [F.to.name])[0]; box.append((() => { const p = make('p', 'co-lv'); p.append(F.text + ' ', link('Follow ' + nm, (b) => { b.disabled = true; planFollow(F.to); }), '. ' + F.stay); return p; })()); }
+if (U.length) {
+const v = make('p', 'co-lv'), one = (x) => v.append(x.jewel ? 'a jewel socket for ' : x.n > 1 ? x.n + ' points towards ' : '', link(upLvName(x), () => goStep(x.d)), ' (' + upLvGain(x) + ')'); v.append(make('b', null, 'At level ' + U[0].from + ': '));
+one(U[0]); if (U[1]) { v.append(U[0].jewel ? '. Without that jewel: ' : '. With the right jewel: '); one(U[1]); } v.append('.'); box.append(v);
+}
+}
+const helpLine = (d) => (d.hit ? 'Of the steps in your plan, this one raises the biggest hit you survive the most.' : d.helps && d.helps.length ? 'Your ' + (d.helps.length > 1 ? d.helps.slice(0, -1).join(', ') + ' and ' : '') + d.helps[d.helps.length - 1] + ' resistance ' + (d.helps.length > 1 ? 'are' : 'is') + ' under the cap, and this closes more of the gap than any other step.' : '');
 dash.draw('ov_steps', (box) => {
 box.replaceChildren();
 const R = (rowsOf('c_run') || [])[0], ups = rowsOf('c_upgrades');
 if (!ups || !R) { box.append(make('p', 'pg-note', dash.data('c_upgrades').status === 'error' ? 'The upgrade list did not load.' : 'Loading\u2026')); return; }
-const basic = !!guideA().basic, todo = openAll(), next = topSteps(3), h = make('h2', 'pg-h2', next.length === 1 ? 'Your next step' : next.length ? 'Your next ' + next.length + ' steps' : 'Your next steps'), nb = make('div', 'nj-pb'), top = make('div', 'ov-h'), list = make('div', 'nj-nextlist'), fn = focusNote(next.filter((d) => !d.sym));
-top.append(h); window.guideProg(top); box.append(top, nb); if (fn) nb.append(make('p', 'pg-note', fn));
-if (!next.length) nb.append(make('p', 'pg-note', basic ? 'The quick result found nothing urgent. The deep analysis finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
-nb.append(list);
-next.forEach((d, i) => {
-if (d.sym) { list.append(fixCard(d, i + 1)); return; }
-const c = window.quietCard(svCard(d, i + 1, svShow), d);
-if (d.helps && d.helps.length) { const l = c.querySelector('.upc-l:not(.sure-l)'), w = 'Your ' + (d.helps.length > 1 ? d.helps.slice(0, -1).join(', ') + ' and ' : '') + d.helps[d.helps.length - 1] + ' resistance ' + (d.helps.length > 1 ? 'are' : 'is') + ' under the cap, and this closes more of the gap than any other step.'; if (l) l.textContent = w; }
-list.append(c);
-});
-{ const go = list.querySelector('.upc:first-child :is(.upc-link, .up-run)'); if (go) go.classList.add('up-go'); }   // the first step's button is the page's filled one
-if (todo.some((d) => !next.some((x) => Number(x.rank) === Number(d.rank)))) { const b = make('button', 'pg-btn up-morebtn', 'See all ' + todo.length + ' upgrades'); b.type = 'button'; b.addEventListener('click', () => selectTab('upgrades')); nb.append(b); }
+const basic = !!guideA().basic, S = standing(), todo = openAll(), next = topSteps(9), d = next[0], left = make('div', 'os-l'), first = make('section', 'os-1'), right = make('section', 'os-r'), p = basic || upGoal() ? null : planPicked(planUnit()); first.setAttribute('aria-label', 'Do this first');
+if (!d) first.append(make('h2', 'pg-h2', 'Your next steps'), make('p', 'pg-note', basic ? 'The quick result found nothing urgent. The deep analysis finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
+else if (d.sym) first.append(fixCard(d, ''));
+else {
+const c = window.quietCard(svCard(d, '', svShow), d), l = c.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = helpLine(d), rep = shortWhy(d); if (l && w) l.textContent = w + (d.hit && /^Replaces /.test(rep) ? ' ' + rep + '.' : ''); first.append(c);
+const fn = focusNote([d]); if (fn) first.append(make('p', 'pg-note', fn));
+}
+{ const c = first.querySelector('.upc'), go = c && c.querySelector(':is(.upc-link, .up-run)'); if (c) c.classList.add('up-first'); if (go) go.classList.add('up-go'); }   // its button is the page's filled one
+if (p) window.guideProg(first);
+left.append(first); { const a = S && areaBox(S); if (a) left.append(a); } box.append(left);
+const rest = todo.filter((x) => !d || d.sym || Number(x.rank) !== Number(d.rank)), fixes = next.slice(1).filter((x) => x.sym && !x.run); box.classList.toggle('os-one', !rest.length && !fixes.length); if (!rest.length && !fixes.length) return;
+right.append(make('h2', 'pg-h2', p ? 'Then the rest of your ' + (PLAN_ABOUT[p.id] || [p.name])[0] + ' plan' : 'Then the rest'), planTable(fixes, rest.slice(0, PT_MAX), p && p.steps.length ? p : null));
+if (rest.length > PT_MAX) { const b = make('button', 'pg-btn up-morebtn', 'See all ' + todo.length + ' upgrades'); b.type = 'button'; b.addEventListener('click', () => selectTab('upgrades')); right.append(b); }
+if (!basic) planNotes(right, S); box.append(right);
 });
 function weakLeft() {
 const C = rowsOf('c_checks'); if (!C || !rowsOf('c_upgrades')) return [];
-const ord = { bad: 0, warn: 1 }, next = topSteps(3), said = standing() ? /resist|hit survived|^(strength|dexterity|intelligence)$|^spirit used/i : /$^/;
+const ord = { bad: 0, warn: 1 }, next = topSteps(9), said = standing() ? /resist|hit survived|^(strength|dexterity|intelligence)$|^spirit used/i : /$^/;
 return C.filter((c) => c.status in ord && !said.test(c.check) && !next.some((d) => d.fix && d.fix.check === c.check || /^empty gear/i.test(c.check) && /\bempty\b/i.test(d.upgrade))).sort((a, b) => ord[a.status] - ord[b.status]);
 }
 dash.draw('ov_weak', (box) => {
 box.replaceChildren(); const L = weakLeft(); box.hidden = !L.length; if (!L.length) return;
-const b = make('div', 'nj-pb'), next = topSteps(3), four = !!standing(); box.append(make('h2', 'pg-h2', four ? 'Also look at' : 'Weak spots'), b);
+const b = make('div', 'nj-pb'), next = topSteps(9), four = !!standing(); box.append(make('h2', 'pg-h2', four ? 'Also look at' : 'Weak spots'), b);
 L.slice(0, 4).forEach((c) => {
 const p = make('div', 'sv-fix'), h = make('div'), u = c.unit || '', val = (v) => (typeof v === 'number' ? fmtInt(v) : String(v)) + u, why = SV_WHY.find(([re]) => re.test(c.check));
 h.append(statSym(c.check) || sy('warn'), make('b', null, c.check));
@@ -737,7 +803,7 @@ live.js already rolls the headline numbers and folds a ticked step. This adds th
 - the mark of the chosen tab or option glides from the old one to the new one
 - when another plan or sort is picked, the steps move from where they were to where they are now, so you see what went up or down
 - on the crafting page the next move steps in when it is a new one
-Nothing moves on load, or for someone who asked their system for less motion. */
+Nothing on the page itself moves on load, or for someone who asked their system for less motion. What comes before it is the loading screen (local/boot.html), taken away here. */
 const mvStill = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MV_EASE = 'cubic-bezier(.2,.8,.2,1)';
 const MV_ON = '.nj-fsw, .nj-tabbtn, .gn-b';
@@ -766,7 +832,7 @@ const L = l.querySelectorAll(':scope > .upc[data-rank]'); if (L.length) { const 
 }); return m;
 };
 document.addEventListener('click', (e) => {
-if (!e.target.closest || mvStill() || !e.target.closest('.pl3-b, .co-b, .nj-fsw')) return;
+if (!e.target.closest || mvStill() || !e.target.closest('.pl3-b, .nj-fsw')) return;
 mvAt = mvPlaces(); mvAct.clear(); mvUntil = performance.now() + 1800;
 }, true);
 new MutationObserver(() => {
@@ -789,6 +855,22 @@ const li = t.querySelector('li') || t, k = (li.textContent || '').replace(/\s+/g
 const had = mvMove; mvMove = k; if (!had || mvStill()) return;
 li.animate([{ opacity: 0, transform: 'translateX(18px)' }, { opacity: 1, transform: 'none' }], { duration: 340, easing: MV_EASE });
 }).observe(document.querySelector('#craft') || document.body, { subtree: true, childList: true });
+const BOOT_MIN = 2100;   // from the first line of the logo, in ms. The owner asked for the skeleton to stay a little, also when everything is there (30 Dec 2026)
+{ const el = document.getElementById('boot'); let gone = 0;
+if (el) {
+const go = el.querySelector('.lg').getAnimations().find((a) => a.animationName !== undefined), d = -parseFloat(el.style.getPropertyValue('--d')) || 0;
+const left = () => (mvStill() || !go ? 0 : Math.max(0, BOOT_MIN - d - (Number(go.currentTime) || 0)));   // the CSS clock: it began when the screen was first there, not when this ran
+const leave = () => { if (gone) return; gone = 1; document.querySelectorAll('#boot').forEach((x) => { x.classList.add('gone'); setTimeout(() => x.remove(), 400); }); };
+const check = () => {
+if (gone || !['uploads', 'maindoc', 'settings', 'budget'].every((id) => dash.data(id).status !== 'loading')) return;
+requestAnimationFrame(() => requestAnimationFrame(() => {
+const imgs = Array.from(document.querySelectorAll('.nj-view.on img')).filter((i) => !i.complete && i.getBoundingClientRect().top < innerHeight);
+Promise.race([Promise.all(imgs.map((i) => new Promise((r) => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); }))), new Promise((r) => setTimeout(r, 700))]).then(() => setTimeout(leave, left()));
+}));
+};
+dash.onData(check); check(); setTimeout(leave, 12000);   // never left on screen if something is slow
+}
+}
 
 /* ===== src/frost.js ===== */
 /* ===================== frost.js: the left column (29 Dec 2026) =====================
