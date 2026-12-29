@@ -81,7 +81,7 @@ planned as before.
 - `planSteps` tries it when `opts.adaptive` is set (`smartOpts` in `src/craft_app.js`). A number typed under Most Chaos Orbs keeps Chaos out of it. While
   following it, `TRK.from` is the item the craft began with, so starting over means one like that; `startOver` on the result is "take another".
 - It leads when nothing pays by estimate and it is the cheapest with the bother counted. Otherwise it is always among the first routes.
-- `local/tools/known/test_smart.js` (half a minute, not part of a release): six known goals, `--random N` for more. Every move legal, expected against played
+- `local/tools/known/test_smart.js` (two minutes, not part of a release): six known goals, `--random N` for more. Every move legal, expected against played
   within 30%, no dearer than the set routes.
 - Not tested: a white base on the page (the engine was), six wanted mods.
 - Not done: Homogenising omens, recombining, Hinekora's Lock and marking several mods for one reforge are not among its moves; it waits while a hidden mod is
@@ -103,8 +103,8 @@ A copy after a step goes to Step by step, not in as a new item, with nothing to 
 - With a Stop call the step under it is headed If you carry on anyway.
 - `ROOT.__crWatch` (set by `clipDraw`) says that the app is watching copies: the page then does not ask for a paste.
 - Not tested: Forgemarks, Annulment and Fracturing Orbs through a copy, a reload in the middle (the record is not kept over one, as before).
-- Not done: a single reroll that leads (What a single reroll could do) has no Step by step: a copy after it is judged afresh. A base with another item level
-  than the goal's (82) is a new item and drops the goal.
+- Not done: a single reroll that leads (What a single reroll could do) has no Step by step: a copy after it is judged afresh. A white base with another item level
+  than the goal's (82), with no goal's price worked out yet, is a new item and drops the goal.
 
 ## The odds of each good mod (29 Dec 2026)
 "A hit is one of these" (the plan card, the other routes, Step by step, Copy) says how likely each mod is on this move.
@@ -130,10 +130,26 @@ A copy after a step goes to Step by step, not in as a new item, with nothing to 
 - On a phone Mods you want comes before the plan while a goal is open (`.is-goal` on `.cr`), and after it otherwise.
 - `local/tools/known/test_smart.js` has a known answer for it (the price is one its plan breaks even at, never under the first round's).
 - Not tested: a weapon or a jewel, six mods.
-- Not done: only white bases are named: a magic or fractured one with a wanted mod already on it, which is what top crafters often buy, is not weighed. The item
-  level is the one planned at (82), not the lowest that can roll the mods. What a base costs today is not known (no feed), so the count is for a nearly free
+- Not done: the item level is the one planned at (82), not the lowest that can roll the mods. What a base costs today is not known (no feed), so the count is for a nearly free
   base unless a price is typed under Real price as it is. The card takes 1 to 10 seconds after the plan on a three mod goal. The bother of another item still
   counts in the plan, though a stack is being bought. Leftovers of a miss count for nothing.
+
+## A base with a mod already on it (29 Dec 2026)
+Under the Buy card: what a magic base with one or two of the wanted mods, or a rare with one fractured, may cost and still come out no dearer than white ones.
+- **`partSteps`** in `craft_engine.js`: worth = chance to finish x what a finished one takes from white - currency, less one standard error. The plan is solved with
+  "giving up costs what white takes" (`giveUp` in `solveSmart`) and then played with the real rules, on 24 items with random other mods (a fractured one: three
+  others, no wanted ones). It needs no sale price; a typed one that is under what the craft takes brings the price down.
+- **The page** (`runPart`, `partHtml`, `partUrl`): the best of each kind, the rest folded. Only what saves 5% of a finished one or more is named (`PART_MIN`, our own
+  choice). The search leaves corrupted ones out and stops at the price; what they sell for today is not known here.
+- **Bought and pasted** (`boughtFor`): the same base with a wanted mod (fractured, on a rare) keeps the goal at any item level that can roll it. From then on a miss goes
+  back to white (`fallEx`, `fallDiv` in `planSteps`), not to another one like it. When going on takes more than white, the call is Start from a white base (`white` in `callNow`),
+  on the page and in the box over the game.
+- **The adaptive plan stays on hard goals:** it was dropped when none of 60 tries finished, which on a free base is normal. Four mods on boots read 128 div for 10. It now
+  gets 6000 more tries, and is played until about 100 have finished (`triesFor`, at most 20,000).
+- `test_smart.js`: planned afresh from an item bought at its price, a finished one takes what it takes from white. `--random N --parts` tries it on any kind of item.
+- Not tested: a search opened on the trade site, a real bought item, a base copied in the game with the goal open.
+- Not done: a rare with a wanted mod that is not fractured, or with two or more fractured or wanted beside the fractured one, is not named (paste it as Your item with a target).
+  Desecrated and essence-only mods are not looked for. A magic item one Orb of Transmutation could have made, at the goal's own item level, is taken for the first step when it fits it.
 
 ## Cheap, Good and Great, and one plan (28 Dec 2026)
 - **Three versions** (`VERSIONS`, `runVers`, `renderVers`, `verPick`, `#vers` in `src/craft_app.js`): the goal's mods at T4, T3 and T2 or better (a mod with
@@ -196,7 +212,7 @@ An item pasted on the crafting page (magic or rare, corrupted or not) has the bu
 - The Buy card adds "If one like it is for sale for less than ..., buy it instead", from the currency a finished one takes. The headline is "How to make it",
   never Vendor.
 - Not tested: a jewel, desecrated or essence mods on the page (the engine planned a desecrated one).
-- Not done: it always starts from a white base, never from a magic or fractured one that has a wanted mod already. Runes, quality and corruption outcomes are
+- Not done: runes, quality and corruption outcomes are
   not copied. A base that does not drop white is not flagged.
 
 ## The unlucky case, and the craft log (28 Dec 2026)

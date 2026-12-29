@@ -320,10 +320,9 @@ window.craftMount = function (ROOT, API) {
     }
     return out;
   }
-  function tradeUrl(list, better) {
-    // list: [{fam, maxTier}] -> stat filters using the lowest allowed tier's minimum roll
-    const slug = STATE.slug, all = new Map(), any = [];
-    const parts = t => tradeParts(slug, t, better);
+  /** [{fam, maxTier}] -> stat filters using the lowest allowed tier's minimum roll. locked: only as a fractured mod. */
+  function tradeStats(list, better, locked) {
+    const all = new Map(), any = [], parts = t => tradeParts(STATE.slug, t, better).map(p => (locked ? { ids: p.ids.map(id => id.replace(/^explicit\./, 'fractured.')), min: p.min } : p));
     for (const t of list) {
       const mix = ENG.anyOf(t.fam);
       if (mix) { const filters = mix.flatMap(fam => parts({ fam, maxTier: t.maxTier }).flatMap(p => p.ids.map(id => (p.min == null ? { id } : { id, value: { min: p.min } })))); if (filters.length) any.push({ type: 'count', value: { min: 1 }, filters }); continue; }
@@ -332,9 +331,11 @@ window.craftMount = function (ROOT, API) {
         else all.set(ids[0], (all.get(ids[0]) || 0) + (min || 0));   // the site adds up mods with the same stat, so their minimums add up too
       }
     }
-    const filters = [...all].map(([id, min]) => min > 0 ? { id, value: { min: Math.round(min * 100) / 100 } } : { id });
-    const cat = ENG.G[slug].cat; const tf = { rarity: { option: 'rare' } }; if (cat) tf.category = { option: cat };
-    const q = { query: { status: { option: 'securable' }, stats: [{ type: 'and', filters }, ...any], filters: { type_filters: { filters: tf } } }, sort: { price: 'asc' } };
+    return [{ type: 'and', filters: [...all].map(([id, min]) => min > 0 ? { id, value: { min: Math.round(min * 100) / 100 } } : { id }) }, ...any];
+  }
+  function tradeUrl(list, better) {
+    const cat = ENG.G[STATE.slug].cat; const tf = { rarity: { option: 'rare' } }; if (cat) tf.category = { option: cat };
+    const q = { query: { status: { option: 'securable' }, stats: tradeStats(list, better), filters: { type_filters: { filters: tf } } }, sort: { price: 'asc' } };
     return 'https://www.pathofexile.com/trade2/search/poe2/' + encodeURIComponent(BUNDLE.prices.league) + '?q=' + encodeURIComponent(JSON.stringify(q));
   }
   /** The item's own mods as a trade search list. */
@@ -516,7 +517,7 @@ window.craftMount = function (ROOT, API) {
   }
   /** When to stop: said once, after the last step. */
   function planEnd(p, U) {
-    if (p.smart) return { n: TARGETS.length, done: TARGETS.map(shortGoal).join(', '), stop: 'Step by step says another item is cheaper than saving this one' };
+    if (p.smart) return { n: TARGETS.length, done: TARGETS.map(shortGoal).join(', '), stop: fallEx() ? 'Step by step says a white base is cheaper than saving this one' : 'Step by step says another item is cheaper than saving this one' };
     const fix = p.fix !== 'none' && (!U || ENG.useOf(U, 'fix'));
     return { n: TARGETS.length, done: TARGETS.map(shortGoal).join(', '), stop: p.fix === 'chaos' && fix ? `the ${CHAOS_CAP === 1 ? 'Chaos Orb is' : CHAOS_CAP + ' Chaos Orbs are'} used and a mod is still missing` : 'the item is full and a mod is still missing' };
   }
@@ -555,7 +556,7 @@ window.craftMount = function (ROOT, API) {
     const mv = theMove(r, first), e = planEnd(r.p, r.used), sureOp = !!(r.p.forcedOp && first && first.op === r.p.forcedOp), any = !sureOp && !(mv && mv.good) && TARGETS.find(t => t.anyGood && t.mods.length > 1);
     return `${mv ? `<ol class="moves">${moveHtml(mv, 1, first, true)}</ol>${howMove(first)}` : ''}${any ? `<div class="mv-end mv-hits"><b>A hit is one of these</b>${goodList(any, first)}</div>` : ''}
       <p class="mv-end mv-again">Then ${copyTxt()}</p>
-      <p class="mv-end good"><b>Done</b> when ${esc(doneTxt(r.p, !sureOp && (mv && mv.good || any) ? [{ good: 1 }] : [], e))}.</p><p class="mv-end bad">${r.p.smart ? '<b>Start again</b> with another item' : '<b>Stop</b>'} when ${esc(e.stop)}.${r.p.smart ? '' : mineOn() ? ' Use it as it is.' : ' Sell or vendor it.'}</p>`;
+      <p class="mv-end good"><b>Done</b> when ${esc(doneTxt(r.p, !sureOp && (mv && mv.good || any) ? [{ good: 1 }] : [], e))}.</p><p class="mv-end bad">${r.p.smart ? (fallEx() ? '<b>Start again</b> with a white base' : '<b>Start again</b> with another item') : '<b>Stop</b>'} when ${esc(e.stop)}.${r.p.smart ? '' : mineOn() ? ' Use it as it is.' : ' Sell or vendor it.'}</p>`;
   }
   let HOW_OPEN = false;   // left open, it stays open from one step to the next
   document.addEventListener('toggle', e => { const d = e.target; if (d && d.matches && d.matches('.cr .mv-how') && d.isConnected) HOW_OPEN = d.open; }, true);
@@ -1174,10 +1175,12 @@ window.craftMount = function (ROOT, API) {
   const verOn = () => madeOn() && TARGETS.length > 0 && verList().length > 1;   // mods with too few tiers for two versions have nothing to pick
   const verKey = () => JSON.stringify([STATE.base.n, STATE.ilvl, S.targets.map(t => (t.nice ? '~' : '') + t.fam).sort(), readEx(), S.prices || {}].concat(['#e-value', '#e-cur', '#e-chaos', '#e-rank', '#e-rate'].map(q => $(q).value)));
   let VERS = null, VER_SEQ = 0, VER_T = null;   // VERS: { key, r: { id: { top, res, o } } }
+  /** On a base bought for the goal: what a finished one takes from a white base, in Exalted Orbs, which is where a miss goes back to. Null otherwise. */
+  const fallEx = () => (aiming() && STATE.rarity !== 'normal' && S.copy.from > 0 && S.copy.fromSig === tierSig(S.targets) ? S.copy.from : null);
   /** What a plan to a goal goes by: another white base is easily had, and costs are currency alone. An estimate of what the next item costs would only blur them. */
-  function aimOpts(o) { if (!o.rankBy) o.rankBy = 'fit'; if (divIn('#e-cur') == null) o.currentValueDiv = 0; if (STATE.rarity === 'normal') o.hassleDiv = Math.min(o.hassleDiv, 0.1); return o; }
+  function aimOpts(o) { if (!o.rankBy) o.rankBy = 'fit'; if (divIn('#e-cur') == null) o.currentValueDiv = 0; if (fallEx()) { o.fallDiv = fallEx() / DIV(); o.capDiv = Math.max(o.capDiv, 3 * o.fallDiv); } if (STATE.rarity === 'normal') o.hassleDiv = Math.min(o.hassleDiv, 0.1); return o; }
   /** The cheapest finished one, finding every new item counted. */
-  function aimTop(L, o) { const all = r => (r.comb.expected == null ? Infinity : r.comb.expected + (1 / r.A0.p - 1) * o.hassleDiv * DIV()); return L.filter(r => r.A0.p > 0).sort((a, b) => all(a) - all(b))[0] || null; }
+  function aimTop(L, o) { const all = r => (r.comb.expected == null ? Infinity : r.comb.expected + (o.fallDiv != null ? 1 - r.A0.p : 1 / r.A0.p - 1) * o.hassleDiv * DIV()); return L.filter(r => r.A0.p > 0).sort((a, b) => all(a) - all(b))[0] || null; }
   /** The plan on show goes on its version's button, then the others are planned while the page stays usable. */
   async function runVers(res, o) {
     const my = ++VER_SEQ; if (!madeOn() || !TARGETS.length) { VERS = null; return renderVers(); }
@@ -1287,7 +1290,7 @@ window.craftMount = function (ROOT, API) {
     if (!goalOn() || !TARGETS.length || !res.ctx) return renderBuy();
     // always the plan under Do this, so the two never give two counts (28 Dec 2026; it used to look for the route that lets a base cost most)
     const typed = res.V != null, keep = minProfitDiv() * DIV(), r = PLAN_TOP && PLAN_TOP.p && PLAN_TOP.A0.p > 0 ? PLAN_TOP : null, sell = r && (a => (typed ? res.V : Math.min((r.raw || 0) / 2, SHOP_CEIL * a.cost / a.p)));
-    if (aiming() && !typed && r) { const a = r.A0, q = a.p, n = { p: q, each: 1 / q, n90: q >= 1 ? 1 : Math.ceil(Math.log(0.1) / Math.log(1 - q)) }; BUY = Object.assign({ at: n, cost: a.meanCost, noPrice: r.noPrice, base: st.base.n, ilvl: st.ilvl }, n); return renderBuy(); }
+    if (aiming() && !typed && r) { const a = r.A0, q = a.p, n = { p: q, each: 1 / q, n90: q >= 1 ? 1 : Math.ceil(Math.log(0.1) / Math.log(1 - q)) }; BUY = Object.assign({ at: n, cost: a.meanCost, noPrice: r.noPrice, base: st.base.n, ilvl: st.ilvl }, n); renderBuy(); return runPart(res, o, r, my); }
     if (!r) { BUY = { none: true, base: st.base.n, ilvl: st.ilvl }; return renderBuy(); }   // every try ran past FAR_DIV
     BUY = { busy: true }; renderBuy();
     try {
@@ -1295,7 +1298,32 @@ window.craftMount = function (ROOT, API) {
       for (;;) { const t0 = Date.now(); do x = g.next(); while (!x.done && Date.now() - t0 < 40); if (x.done) break; await new Promise(f => setTimeout(f, 0)); if (my !== BUY_SEQ || run !== runId) return; }
       BUY = Object.assign(x.value, { typed, keep, base: st.base.n, ilvl: st.ilvl, raw: r.raw || 0, smart: !!r.p.smart });
     } catch (e) { console.error(e); BUY = null; }
-    renderBuy();
+    renderBuy(); if (BUY) return runPart(res, o, r, my);
+  }
+  // A base with a wanted mod on it already (29 Dec 2026): what each kind may cost and still come out no dearer than white ones (partSteps in craft_engine.js).
+  // It goes by currency prices alone; only a typed sale price that is under what the craft takes brings it down. PART_MIN: the least it has to save to be named.
+  const PART_MIN = 0.05;
+  async function runPart(res, o, r, my) {
+    const st = STATE, buy = BUY, run = runId, V = res.V != null ? res.V - minProfitDiv() * DIV() : Infinity, full = (r.comb.expected || 0) + (res.S || 0), white = Math.min(full, V); if (!(white > 0) || !res.adapt) return;
+    buy.white = white; buy.full = full; buy.parting = true; renderBuy();
+    try {
+      const g = ENG.partSteps(st, res, { white, capEx: Math.max((o.capDiv || 10) * DIV(), 3 * white), exclude: Object.assign({}, o.exclude, o.adaptive === 'nochaos' ? { chaos: true } : null) }); let x;
+      for (;;) { const t0 = Date.now(); do x = g.next(); while (!x.done && Date.now() - t0 < 30); if (x.done) break; await new Promise(f => setTimeout(f, 0)); if (my !== BUY_SEQ || run !== runId || BUY !== buy) return; }
+      buy.part = x.value;
+    } catch (e) { console.error(e); }
+    buy.parting = false; renderBuy();
+  }
+  /** The trade search for one: that base with the mod on it, not corrupted, up to its price. */
+  function partUrl(p) {
+    const q = { query: { status: { option: 'securable' }, type: BUY.base, stats: tradeStats(p.T, false, p.kind === 'frac'), filters: { type_filters: { filters: { rarity: { option: p.kind === 'frac' ? 'rare' : 'magic' }, ilvl: { min: BUY.ilvl } } }, misc_filters: { filters: { corrupted: { option: 'false' } } }, trade_filters: { filters: { price: { option: 'exalted', max: Math.max(1, Math.floor(p.pay)) } } } } }, sort: { price: 'asc' } };
+    return 'https://www.pathofexile.com/trade2/search/poe2/' + encodeURIComponent(BUNDLE.prices.league) + '?q=' + encodeURIComponent(JSON.stringify(q));
+  }
+  function partHtml() {
+    if (BUY.parting) return '<div class="buy-p"><p class="note" role="status">Checking bases that already have a mod you want…</p></div>'; if (!BUY.part) return '';
+    const L = BUY.part.filter(p => p.pay >= Math.max(1, PART_MIN * BUY.white)); if (!L.length) return '<div class="buy-p"><p class="note">A base that already has one of these mods saves too little here to look for one.</p></div>';
+    const seen = new Set(), top = L.filter(p => !seen.has(p.kind) && seen.add(p.kind)), rest = L.filter(p => !top.includes(p));
+    const row = p => `<div class="part-row"><div><b>${p.kind === 'frac' ? 'Fractured' : 'Magic'}: ${p.T.map(t => esc(shortGoal(t))).join(' and ')}</b><p class="note">${[...new Set(p.T.map(t => t.maxTier))].sort((a, b) => a - b).map(k => 'T' + k).join(' and ')}${p.T.every(t => t.maxTier === 1) ? '' : ' or better'} \u00b7 <span class="num">${pctf(p.p)}</span> of them finish${p.kind === 'frac' ? ', whatever else is on it' : ''}</p></div><span class="shop-pay"><small>Pay up to</small><b class="num">${money(p.pay)}</b></span><a class="btn small" target="_blank" rel="noopener" href="${esc(partUrl(p))}">Find one</a></div>`;
+    return `<div class="buy-p"><h3>Or one with a mod already on it</h3><p class="note">${BUY.white < BUY.full ? 'At that price a finished one still leaves the profit you want, misses written off.' : 'At that price it costs the same as starting white, misses included. Anything under it is saved.'} Bought one? Paste it here and the goal stays.</p>${top.map(row).join('')}${rest.length ? `<details data-k="part"${BUY.open ? ' open' : ''}><summary>${rest.length} more</summary>${rest.map(row).join('')}</details>` : ''}</div>`;
   }
   function renderBuy() {
     renderVers(); const v = $('#buy'); if (!v) return; ROOT.classList.toggle('is-goal', goalOn() || aiming());
@@ -1309,7 +1337,8 @@ window.craftMount = function (ROOT, API) {
     const what = b.typed ? `A finished one sells for <span class="num">${money(b.sell)}</span>, the price you typed.` : `A finished one is counted at <span class="num">${money(b.sell)}</span>: ${b.sell < b.raw / 2 - 0.5 ? `no more than ${SHOP_CEIL} times its currency, since its price is an estimate` : 'half its estimated price'}. Type a real one under Real price finished to settle it.`;
     const why = aim ? `Currency is about <span class="num">${costTxt(cur, b.noPrice)}</span> a finished item. <b>If one like it is for sale for less, buy it instead.</b>` : `${what} Currency is about <span class="num">${money(cur)}</span> a finished item${b.keep > 0 ? `, and <span class="num">${money(b.keep)}</span> of profit is kept on each` : ''}.${aiming() ? ` <b>If one like it is for sale for less than ${money(cur)}, buy it instead.</b>` : ''}`;
     const more = aim ? '' : `Worked out on the plan below, with every base that misses written off.${ok && b.smart && Math.abs(b.p - a.p) > 0.03 ? ` At that price the plan gives up on a base less often: about ${n(b.each)} for each finished item.` : ''} Know what one costs? Type it under Real price as it is, and the plan is made for that price.`;
-    v.innerHTML = `<div class="buy"><div class="buy-h">${ico(b.base)}${head}${ok || aim ? `<a class="btn small" target="_blank" rel="noopener" href="${esc(shopUrl({ b: b.base, pay: aim ? 0 : b.pay }, b.ilvl))}">Find one</a>` : ''}</div><div class="buy-f">${aim ? '' : `<div><small>Pay up to</small>${pay}</div>`}<div><small>Buy</small>${many}</div></div><p class="note">${why}</p>${more ? `<p class="note buy-d">${more}</p>` : ''}</div>`;
+    v.innerHTML = `<div class="buy"><div class="buy-h">${ico(b.base)}${head}${ok || aim ? `<a class="btn small" target="_blank" rel="noopener" href="${esc(shopUrl({ b: b.base, pay: aim ? 0 : b.pay }, b.ilvl))}">Find one</a>` : ''}</div><div class="buy-f">${aim ? '' : `<div><small>Pay up to</small>${pay}</div>`}<div><small>Buy</small>${many}</div></div><p class="note">${why}</p>${more ? `<p class="note buy-d">${more}</p>` : ''}${partHtml()}</div>`;
+    const d = v.querySelector('details[data-k="part"]'); if (d) d.ontoggle = () => { b.open = d.open; };
   }
 
   // ---------- loot filter: the bases this page rates, as rules for the game's item filter ----------
@@ -1554,7 +1583,7 @@ window.craftMount = function (ROOT, API) {
     }
     if (TRK) {   // following a plan: this copy was recorded as its step
       if (call === 'done') return out('Done', 'good', null, `It has what you were after. ${niceSay()}${worth} Sell it, or press Stop in the app to plan another mod.`);
-      if (lastResult && lastResult.startOver) return out('Start again with another item', 'bad', null, plain(overTxt()));
+      if (lastResult && lastResult.startOver) return out(againTxt(), 'bad', null, plain(overTxt()));
       const r = trkRoute(), c = r && trkCall(r), m = r && nextMove(r);
       if (!r || !m || c.cls === 'bad') return out(c ? c.h : 'Stop here', 'bad', null, c ? plain(c.p) : 'No next move from here.');
       return out('Craft, step ' + (TRK.log.length + 1), 'good', m, m.text);
@@ -1563,6 +1592,7 @@ window.craftMount = function (ROOT, API) {
     if (call === 'reroll') { const m = rrMove(RR_PAYS, []), f = RR_PAYS.firm; return out(f ? 'Craft' : RR_PAYS.word, f ? 'good' : 'warn', m, [m.text, `${pctf(RR_PAYS.p)} to hit, ${money(RR_PAYS.cost)}. One go only.`, f ? '' : RR_PAYS.why].filter(Boolean).join(' ') + (f ? '' : orElse), { g: 2, sort: RR_PAYS.gain }); }
     if (call === 'mine') { const m = PLAN_VERDICT === 'mine' && PLAN_TOP && nextMove(PLAN_TOP); return out('Improve it', 'good', m || null, m ? m.text : 'No plan improves it.', { g: 0 }); }
     if (call === 'done') return out('Done', 'good', null, `It has what you were after. ${niceSay()}${worth}`);
+    if (call === 'white') return out('Start from a white base', 'bad', null, `Finishing this one takes more than the ${money(fallEx())} a finished one takes from white. Sell or vendor it.`, { g: 4 });
     if (call === 'aim') { const m = PLAN_VERDICT === 'aim' && PLAN_TOP && nextMove(PLAN_TOP); return out('Next step', m ? 'good' : 'warn', m || null, m ? m.text : 'No way to your target from this item.', { g: 2 }); }
     if (call === 'craft' || call === 'maybe') {
       const m = PLAN_TOP && nextMove(PLAN_TOP), sure = call === 'craft';
@@ -1752,8 +1782,9 @@ window.craftMount = function (ROOT, API) {
     } else if (est && aiming()) {
       // a pasted target: how to get there. The cheapest finished one, finding every new item counted; what it sells for is not asked
       const top = aimTop(R0, o) || best, c = top.comb.expected;
-      PLAN_TOP = top; EST_EV = null; EST_CALL = 'aim';
-      vh = verOn() ? '' : `<div class="verdict"><h2>${c == null ? 'It rarely gets there' : top.A0.p >= 0.95 ? 'It nearly always lands' : top.A0.p >= FAIR_P ? 'A fair chance on this item' : 'Expect to need more than one item'}</h2><div><b class="num">${pctf(top.A0.p)}</b> on this one, for about <b class="num">${costTxt(top.A0.meanCost, top.noPrice)}</b> of currency.${c == null ? '' : top.A0.p >= 0.95 ? '' : ` A finished one takes about <b class="num">${Math.max(1, Math.round(1 / top.A0.p))}</b> item${Math.round(1 / top.A0.p) > 1 ? 's' : ''} and <b class="num">${costTxt(c, top.noPrice)}</b> of currency.`}</div></div>`;
+      PLAN_TOP = top; EST_EV = null; EST_CALL = fallEx() && !(top.comb.expected < fallEx()) ? 'white' : 'aim';
+      const fall = fallEx();
+      vh = verOn() ? '' : fall ? `<div class="verdict">${EST_CALL === 'aim' ? `<h2>Go on with this one</h2><div><b class="num">${pctf(top.A0.p)}</b> to finish it, for about <b class="num">${costTxt(top.A0.meanCost, top.noPrice)}</b> of currency. If it misses, start from a white base: about <b class="num">${costTxt(fall)}</b> a finished one.</div>` : `<div>From white a finished one takes about <b class="num">${costTxt(fall)}</b>, and from this one more. A low roll of a mod you want may be in the way, or too many others. Sell or vendor it.</div>`}</div>` : `<div class="verdict"><h2>${c == null ? 'It rarely gets there' : top.A0.p >= 0.95 ? 'It nearly always lands' : top.A0.p >= FAIR_P ? 'A fair chance on this item' : 'Expect to need more than one item'}</h2><div><b class="num">${pctf(top.A0.p)}</b> on this one, for about <b class="num">${costTxt(top.A0.meanCost, top.noPrice)}</b> of currency.${c == null ? '' : top.A0.p >= 0.95 ? '' : ` A finished one takes about <b class="num">${Math.max(1, Math.round(1 / top.A0.p))}</b> item${Math.round(1 / top.A0.p) > 1 ? 's' : ''} and <b class="num">${costTxt(c, top.noPrice)}</b> of currency.`}</div></div>`;
     } else if (est) {
       // on estimates: a clear yes only when it still pays with every price half as high, and the plans are listed whatever the answer
       const EV = stay(slotsFirst(byOdds(R0.filter(r => r.evNet != null).sort((a, b) => b.evNet - a.evNet), Sx))), smart = R0.find(r => r.p.smart), allIn = r => (r.comb.expected == null ? Infinity : r.comb.expected + (1 / r.A0.p - 1) * smart.p.smart.bother), cheapS = smart && smart.comb.expected != null && !R0.some(x => allIn(x) < allIn(smart)) ? smart : null;
@@ -1815,7 +1846,7 @@ window.craftMount = function (ROOT, API) {
       line('Forgemarks', r => r.p && r.p.forge != null, ex.forge, 'none fits this item (they need a rare with nothing fractured yet).');
       if (out.length) altLine = `<details class="alt"><summary>Omen and Forgemark routes</summary><p class="note alt-line">${out.join('<br>')}</p></details>`;
     })();
-    const junk = !res.partial && STATE.rarity !== 'rare' && /^(sell|vendor|nocraft)$/.test(PLAN_VERDICT) && (blank(STATE, baseNow()) !== '' || strict());   // a rare's title is set in renderReroll
+    const white = !res.partial && PLAN_VERDICT === 'white', junk = white || !res.partial && STATE.rarity !== 'rare' && /^(sell|vendor|nocraft)$/.test(PLAN_VERDICT) && (blank(STATE, baseNow()) !== '' || strict());   // a rare's title is set in renderReroll
     const why = r => { if (r.p.smart) return 'Or, adapt after every roll'; const t = R[0], cheap = r.comb.expected != null && (t.comb.expected == null || r.comb.expected < 0.9 * t.comb.expected), sure = r.A0.p > t.A0.p * 1.05; return cheap && !sure ? 'Or, cheaper' : sure && !cheap ? 'Or, better odds' : 'Or'; };
     if (STATE && TARGETS.length) h += nearEssence();
     h += slotNote();
@@ -1832,8 +1863,8 @@ window.craftMount = function (ROOT, API) {
       const fact = (v, k, cls) => (i ? `<span class="fact"><b class="num${cls ? ' ' + cls : ''}">${v}</b> ${k}</span>` : `<div class="fact"><small>${k || 'By estimate'}</small><b class="num${cls ? ' ' + cls : ''}">${v}</b></div>`);
       const line = (k, v) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`;
       h += `<article class="plan${i === 0 ? ' top1' : ''}">
-        ${i === 0 ? `<details class="try${junk && S.goal !== 'exact' ? ' shut"' : '" open'}><summary><h3 class="plan-t">${junk ? 'If you try it anyway' : 'Do this'}</h3></summary>` : `<h3 class="plan-t">${i >= FIRST ? 'Route ' + (i + 1) : why(r)}</h3>`}
-        <div class="facts">${fact(pctf(a.p), 'success')}${fact(r.noPrice || (aiming() && c.expected != null) ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${1 / a.p >= (r.p.smart ? 1.5 : 10) ? fact('about ' + Math.round(1 / a.p), 'items like it') : ''}${ev != null && !mineOn() && !(est && aiming()) ? (est ? (w => i === 0 && EST_CALL === 'craft' && w[1] !== 'likely pays' ? (ev > 0 ? '' : fact('costs about what it adds', '')) : fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}</div>
+        ${i === 0 ? `<details class="try${white || junk && S.goal !== 'exact' ? ' shut"' : '" open'}><summary><h3 class="plan-t">${junk ? 'If you try it anyway' : 'Do this'}</h3></summary>` : `<h3 class="plan-t">${i >= FIRST ? 'Route ' + (i + 1) : why(r)}</h3>`}
+        <div class="facts">${fact(pctf(a.p), 'success')}${fact(r.noPrice || (aiming() && c.expected != null) ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${!fallEx() && 1 / a.p >= (r.p.smart ? 1.5 : 10) ? fact('about ' + Math.round(1 / a.p), 'items like it') : ''}${ev != null && !mineOn() && !(est && aiming()) ? (est ? (w => i === 0 && EST_CALL === 'craft' && w[1] !== 'likely pays' ? (ev > 0 ? '' : fact('costs about what it adds', '')) : fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}</div>
         ${i === 0 ? goalLine + (res.partial ? '' : whyMove(r, first, R[1])) : ''}
         ${i === 0 ? '<div>' : `<ol class="route" aria-label="What option ${i + 1} can use">${chips}</ol><details><summary>Next step</summary>`}
           ${movesHtml(r, first)}${i === 0 && !res.partial ? niceLine(a.wins) : ''}
@@ -2068,7 +2099,8 @@ window.craftMount = function (ROOT, API) {
     return lastResult.ranked.find(r => (r.title || r.name) === TRK.name) || (lastShown && lastShown[0]) || lastResult.ranked[0];
   }
   /** The adaptive plan has given up on this item. */
-  const overTxt = () => `Saving this one would cost more than a new one like it was. Finishing takes about ${money(lastResult.startOver.again)} from there. Sell or vendor this one.`;
+  const againTxt = () => (fallEx() ? 'Start again with a white base' : 'Start again with another item');
+  const overTxt = () => fallEx() ? `Saving this one would cost more than starting from a white base. That takes about ${money(lastResult.startOver.again)} a finished one. Sell or vendor this one.` : `Saving this one would cost more than a new one like it was. Finishing takes about ${money(lastResult.startOver.again)} from there. Sell or vendor this one.`;
   function trkCall(r) {
     const R = r && r.comb ? r.comb.expected : null, div = DIV();
     if (r && r.p.smart) { const left = TRK && TRK.from && STATE.rarity === 'rare' ? r.p.smart.left(STATE) : R;
@@ -2089,7 +2121,7 @@ window.craftMount = function (ROOT, API) {
     return { cls: '', h: 'About ' + money(R) + ' more to finish', p: 'No value could be estimated for it, so this is the cost alone.' };
   }
   /** The unlucky case of the plan being followed: what finishing costs from here on a typical run, on one run in five and on one in twenty. The figures are
-      the plan's own (combine): tries drawn from the simulation until one finishes, a replacement counted as another item like this one. */
+      the plan's own (combine): tries drawn from the simulation until one finishes, a replacement counted as another item like this one (a base bought for a goal: a white one, all the way). */
   function unluckyHtml(r) {
     const c = r && r.comb; if (!c || c.p50 == null) return '';
     const ref = c.p95 || c.p80 || c.p50, f = v => (v == null ? FAR : moneyLike(v, ref)), V = lastResult && lastResult.V, gain = V != null ? V - nowDiv() * DIV() : null, far = gain != null && !mineOn() && (c.p80 == null || c.p80 > gain);
@@ -2111,7 +2143,7 @@ window.craftMount = function (ROOT, API) {
     const log = TRK.log.length ? '<ol class="trk-log">' + TRK.log.map(x => `<li>${esc(x.op)}${x.omens.length ? ' + ' + esc(x.omens.join(' + ')) : ''} · ${x.cost == null ? 'unpriced' : money(x.cost)} · ${esc(x.what)}</li>`).join('') + '</ol>' : '';
     if (TARGETS.length && ENG.allSatisfied(STATE, TARGETS)) { box.innerHTML = `<div class="trk-call good"><h3>Done: ${TARGETS.some(t => t.anyGood) ? 'the good mod landed' : niceT().length ? 'every must-have is on the item' : 'every target is on the item'}</h3><p>${TRK.log.length} step${TRK.log.length === 1 ? '' : 's'}, about <b class="num">${money(TRK.spent)}</b> spent.</p>${niceLeft() || (roomOn(STATE) ? afterHtml([STATE], true) + nextBtn : '')}</div>${log}`; return; }
     if (TRK.busy) { box.innerHTML = '<p class="note" role="status">Planning again from the new item…</p>' + log; return; }
-    if (lastResult && lastResult.startOver) { box.innerHTML = `<div class="trk-call bad"><h3>Start again with another item</h3><p>${overTxt()}</p></div><div class="trk-form trk-pastebox"><b>Have the next one? Paste it here to carry on</b><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="The next item" placeholder="Paste the item"></textarea><div class="row"><button class="btn small primary" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + log; return; }
+    if (lastResult && lastResult.startOver) { box.innerHTML = `<div class="trk-call bad"><h3>${againTxt()}</h3><p>${overTxt()}</p></div><div class="trk-form trk-pastebox"><b>Have the next one? Paste it here to carry on</b><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="The next item" placeholder="Paste the item"></textarea><div class="row"><button class="btn small primary" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + log; return; }
     const r = trkRoute(); if (!r || !r.first) { box.innerHTML = '<p class="note">Press Plan crafts to get a next move.</p>' + log; return; }
     let nx = null; try { nx = ENG.nextStepDetail(STATE, r.first, TARGETS); } catch (e) { nx = null; }
     if (!nx) { box.innerHTML = '<p class="note">No next move from here.</p>' + log; return; }
@@ -2190,8 +2222,16 @@ window.craftMount = function (ROOT, API) {
     const rare = a && a.rarity === 'rare' && b && b.rarity === 'rare';
     return !!(a && b && b.base && a.base && b.base.n === a.base.n && b.ilvl === a.ilvl && (!rare || b.name === a.name));
   }
+  /** A base bought for the goal on show (the Buy card): the same base, white, or magic or fractured with a wanted mod on it, at a level its mods can roll. */
+  function boughtFor(t) {
+    const on = goalOn() && BUY && !BUY.busy; if (!(on || (S.copy && S.copy.from > 0 && !TRK && S.goal === 'exact')) || !aiming()) return false; const b = ENG.parseItem(t); if (!b.base || b.base.n !== STATE.base.n || b.slug !== STATE.slug || b.corrupted) return false;
+    const fl = ENG.familyList(b.slug, b.ilvl || 0); if (S.targets.some(x => { const f = fl.find(y => y.fam === x.fam); return !f || !f.tiers.some(y => y.tier <= x.maxTier); })) return false;
+    if (b.rarity === 'normal') { delete S.copy.from; return true; }
+    const L = b.rarity === 'magic' ? b.mods : b.rarity === 'rare' ? b.mods.filter(x => x.fr) : []; if (!L.some(y => y.m && TARGETS.some(x => x.ids.has(y.m.id)))) return false;
+    if (on) S.copy.from = BUY.full || (BUY.p > 0 ? BUY.cost / BUY.p : 0); S.copy.fromSig = tierSig(S.targets); return true;
+  }
   /** Mods you picked yourself stay the goal when the same item comes back after a step; anything else starts from any good mod. */
-  const keepGoal = t => { if (!STATE || !trkSame(t)) S.use = ''; if (IS_EX || S.goal !== 'exact' || !STATE || !trkSame(t)) { S.goal = 'any'; S.copy = AIM = null; } };
+  const keepGoal = t => { if (boughtFor(t)) return; if (!STATE || !trkSame(t)) S.use = ''; if (IS_EX || S.goal !== 'exact' || !STATE || !trkSame(t)) { S.goal = 'any'; S.copy = AIM = null; } };
   /** Nothing has been used on it since: the same lines, whichever way it was copied. */
   function trkUnchanged(text) {
     const n = t => t.split(/\r?\n/).filter(l => !/^\s*(\{|-+\s*$|$)/.test(l)).map(l => l.replace(/\([\d.]+-[\d.]+\)|\s*\(crafted\)/g, '').trim()).join('\n');
@@ -2217,7 +2257,7 @@ window.craftMount = function (ROOT, API) {
   /** Begin to follow a plan. old: the record it carries on, when a good mod landed and there is a next one to go for. */
   function startTrack(r, old) {
     MOVES.delete(itemKey(INFO));   // the record counts its hits itself
-    TRK = { id: Date.now().toString(36), exp: r.comb ? r.comb.expected : null, start: nowDiv() * DIV(), name: r.title || r.name, from: r.p.smart ? { state: STATE, redo: nowDiv() * DIV(), bother: r.p.smart.bother, open: r.p.opener ? r.p.opener + '|' + (r.p.to || 0) : null } : null, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || Object.assign(TARGETS.slice(), { nice: niceT() }) };
+    TRK = { id: Date.now().toString(36), exp: r.comb ? r.comb.expected : null, start: nowDiv() * DIV(), name: r.title || r.name, from: r.p.smart ? { state: STATE, redo: fallEx() ? 0 : nowDiv() * DIV(), bother: r.p.smart.bother, open: r.p.opener ? r.p.opener + '|' + (r.p.to || 0) : null } : null, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || Object.assign(TARGETS.slice(), { nice: niceT() }) };
     if (old) Object.assign(TRK, { id: old.id, start: old.start, spent: old.spent, log: old.log, auto: old.auto, exp: old.exp == null || TRK.exp == null ? null : old.exp + TRK.exp });
     if (r.targets) TARGETS = r.targets;
     renderTrack(); renderTriage();
@@ -2321,7 +2361,7 @@ window.craftMount = function (ROOT, API) {
     if (TRK) return TARGETS.length && ENG.allSatisfied(STATE, TARGETS) ? 'done' : 'track';
     if (mineOn() && STATE.rarity === 'rare') return 'mine';
     if (RR_PAYS) return 'reroll';
-    if (aiming() && divIn('#e-value') == null) return ENG.allSatisfied(STATE, TARGETS) && STATE.rarity === 'rare' ? 'done' : 'aim';
+    if (aiming() && divIn('#e-value') == null) return ENG.allSatisfied(STATE, TARGETS) && STATE.rarity === 'rare' ? 'done' : PLAN_VERDICT === 'white' && fallEx() ? 'white' : 'aim';
     if (PLAN_VERDICT === 'craft' || PLAN_VERDICT === 'maybe') return PLAN_VERDICT;
     if (chk) return 'check';
     if (sell) return RR_FILL ? 'fill' : 'sell';
@@ -2353,6 +2393,8 @@ window.craftMount = function (ROOT, API) {
     } else if (call === 'track') {
       const r = trkRoute(), c = r && trkCall(r), stop = !r || !r.first || c.cls === 'bad';
       head = `<div class="tri-head ${stop ? 'bad' : 'good'}"><h3>${c && (stop || (c.cls === 'good' && TRK.log.length)) ? c.h : stop ? 'Stop here' : TRK.log.length ? 'Keep going' : 'Craft it, one step at a time'}</h3>${stop ? '' : `<p>Craft, step ${TRK.log.length + 1}.</p>`}</div>`;
+    } else if (call === 'white') {
+      head = '<div class="tri-head warn"><h3>Start from a white base</h3></div>';
     } else if (call === 'aim') {
       const n = TARGETS.length, k = n - ENG.missingTargets(STATE, TARGETS).length, ok = PLAN_VERDICT === 'aim' || (S.copy.made && !PLAN_VERDICT && !lastResult);
       head = `<div class="tri-head${ok ? ' good' : ' warn'}"><h3>${ok ? S.copy.on ? 'How to get there' : 'How to make it' : 'No way there from this item'}</h3>${ok ? !n ? '<p>Add the mods it should have.</p>' : k ? `<p>It has ${k} of the ${n} ${niceT().length ? 'must-haves' : 'mods'} already.</p>` : '' : '<p>Ask for fewer or lower mods, or start from another item.</p>'}</div>`;
@@ -2379,8 +2421,8 @@ window.craftMount = function (ROOT, API) {
       head = `<div class="tri-head bad"><h3>Vendor it</h3><p>It is worth under ${limTxt()}${how}.</p></div>`;
     }
     const steps = `<div class="tri-steps"><b>1 · Worth</b><span class="${worth != null ? 'ok' : 'no'}">${worth != null ? wTxt + how : 'no price'}</span><b>2 · Craft?</b><span class="${PLAN_VERDICT ? 'ok' : 'no'}">${PLAN_VERDICT === 'craft' ? 'The planner says craft it' : PLAN_VERDICT === 'sell' ? 'The planner says sell as it is' : PLAN_VERDICT === 'vendor' ? 'Not worth crafting or selling' : PLAN_VERDICT === 'nocraft' ? 'Crafting loses money' : PLAN_VERDICT === 'maybe' ? 'It could go either way' : PLAN_WAIT ? 'Planning…' : /^(cheap|mine|aim)$/.test(PLAN_VERDICT) ? 'Planned' : 'Not planned yet'}</span></div>`;
-    if (STATE.rarity === 'rare' && !INFO.corrupted && call !== 'aim') head += useHtml();
-    if (call !== 'aim' && !/price-row/.test(head)) head += priceRow;   // a price can be given, or changed, whatever the verdict
+    const goal = call === 'aim' || call === 'white'; if (STATE.rarity === 'rare' && !INFO.corrupted && !goal) head += useHtml();
+    if (!goal && !/price-row/.test(head)) head += priceRow;   // a price can be given, or changed, whatever the verdict
     v.innerHTML = head + (flag && !mineOn() ? `<div class="warnbox b-flag">${flag}</div>` : ''); renderFinish();
     $('#tri-detail').innerHTML = steps + sureHtml();
   }

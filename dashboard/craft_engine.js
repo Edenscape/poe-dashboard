@@ -30,7 +30,7 @@
   /* Catalysts: which mod groups each one's quality favours (poe2brain's mod tags). Quality per use is 5% on a normal item, 2% on a
      magic one and 1% on a rare one, up to 20%. */
   const CATALYSTS = {"jewellery":{"Flesh Catalyst":["DamageTakenGainedAsLife","IncreasedLife","LifeGainedFromEnemyDeath","LifeLeech","LifeRegeneration","MaximumLifeIncreasePercent","PercentDamageGoesToMana"],"Neural Catalyst":["IncreasedMana","LightRadiusAndManaRegeneration","ManaGainedFromEnemyDeath","ManaLeech","ManaRegeneration","MaximumManaIncreasePercent","PercentDamageGoesToMana"],"Carapace Catalyst":["EnergyShieldPercent","EvasionRatingPercent","IncreasedEnergyShield","IncreasedEvasionRating","IncreasedPhysicalDamageReductionRatingPercent"],"Adaptive Catalyst":["AllAttributes","Dexterity","Intelligence","Strength"],"Reaver Catalyst":["ColdDamage","FireDamage","IncreaseSocketedGemLevel","IncreasedAccuracy","LifeLeech","LightningDamage","ManaLeech","PhysicalDamage"],"Sibilant Catalyst":["IncreaseSocketedGemLevel","IncreasedCastSpeed","SpellDamage"],"Skittering Catalyst":["IncreasedCastSpeed"],"Necrotic Catalyst":["IncreaseSocketedGemLevel"],"Xoph's Catalyst":["AllResistances","FireDamage","FireDamagePercentage","FireResistance"],"Tul's Catalyst":["AllResistances","ColdDamage","ColdDamagePercentage","ColdResistance"],"Esh's Catalyst":["AllResistances","LightningDamage","LightningDamagePercentage","LightningResistance"],"Uul-Netol's Catalyst":["LifeLeech","ManaLeech","PhysicalDamage"],"Chayula's Catalyst":["ChaosResistance","IncreasedChaosDamage"]},"jewel":{"Refined Flesh Catalyst":["CompanionLife","DamageRemovedFromManaBeforeLife","DamageTakenGainedAsLife","FlaskLifeRecovery","IncreasedTotemLife","LifeCost","LifeLeech","LifeRegenerationRate","MaximumLifeOnKillPercent","MinionLife","OfferingLife","ShadeLife"],"Refined Neural Catalyst":["DamageRemovedFromManaBeforeLife","FlaskManaRecovery","ManaGainedOnKillPercentage","ManaLeechAmount","ManaRegeneration"],"Refined Carapace Catalyst":["EnergyShieldDelay","EnergyShieldPercent","EvasionRatingPercent","FocusEnergyShield","IncreasedPhysicalDamageReductionRatingPercent","ShieldArmourIncrease"],"Refined Reaver Catalyst":["AttackDamage","BleedDuration","BleedingDamage","CrossbowDamage","CrossbowReloadSpeed","ExertedAttackDamage","IncreasedAccuracyPercent","IncreasedAttackSpeed","MaceStun","MeleeDamage","MeleeDamageIfProjectileHitRecently","MinionAttackSpeedAndCastSpeed","ProjectileDamageIfMeleeHitRecently","RageOnHit","SpearDamage","SpecificWeaponAccuracy","SpecificWeaponDamage"],"Refined Sibilant Catalyst":["BaseCurseDuration","CurseAreaOfEffect","CurseDelay","CurseEffectiveness","DamageWithTriggeredSpells","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","WeaponCasterDamagePrefix"],"Refined Skittering Catalyst":["CrossbowReloadSpeed","CurseCastSpeed","IncreasedAttackSpeed","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","MovementVelocity","ProjectileSpeed","SummonTotemCastSpeed","WarcrySpeed"],"Refined Necrotic Catalyst":["CompanionDamage","CompanionLife","MinionAreaOfEffect","MinionAttackSpeedAndCastSpeed","MinionChaosResistance","MinionCriticalStrikeMultiplier","MinionDamage","MinionElementalResistances","MinionLife","MinionPhysicalDamageReduction","OfferingDuration","OfferingLife"],"Refined Xoph's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","FireDamagePercentage","FireResistancePenetration","IgniteChanceIncrease","IgniteEffect","MaximumFireResist","MinionElementalResistances","SurpassingChanceFissure"],"Refined Tul's Catalyst":["ColdDamagePercentage","ColdResistancePenetration","ElementalAilmentDuration","ElementalDamagePercent","FreezeDamageIncrease","FreezeThreshold","IncreasedChillDuration","MaximumColdResist","MinionElementalResistances","QuarterstaffFreezeBuildup"],"Refined Esh's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","LightningDamagePercentage","LightningResistancePenetration","MaximumLightningResistance","MinionElementalResistances","ShockChanceIncrease","ShockDuration","ShockEffect"],"Refined Uul-Netol's Catalyst":["AdditionalMaximumImpale","BleedDuration","BleedingDamage","ImpaleEffect","ImpaleSurpassingChanceExtraction","MinionPhysicalDamageReduction","PhysicalDamagePercent","SanddiskArea","SanddiskTravelDistance","SurpassingChanceFissure"],"Refined Chayula's Catalyst":["IncreasedChaosDamage","MinionChaosResistance","PoisonDuration","WitheredEffect"]}};
-  const RULES = '2ebfb590';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
+  const RULES = 'c83932ff';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
   const CAT_OMEN = 'Omen of Catalysing Exaltation', DBL_OMEN = 'Omen of Greater Exaltation';
   const BASE_TIERS = {"Body_Armours_dex":["Corsair Coat|Slipstrike Vest","Wyrmscale Coat|Adorned Coat|Belted Coat|Swiftstalker Coat"],"Body_Armours_dex_int":["Austere Garb|Assassin Garb|Primal Markings","Falconer's Jacket|Rambler Jacket|Umbral Garb|Sleek Jacket"],"Body_Armours_int":["Feathered Raiment|Vile Robe","Sacramental Robe|Enlightened Robe|Flowing Raiment"],"Body_Armours_str":["Warlord Cuirass|Abyssal Cuirass","Utzaal Cuirass|Ornate Plate|Conqueror Plate|Soldier Cuirass"],"Body_Armours_str_dex":["Thane Mail|Death Mail|Dastard Armour|Maji Platemail","Overclad Armour|Shrouded Mail|Tournament Mail"],"Body_Armours_str_dex_int":["Sacrificial Regalia|Grand Regalia|Grasping Mail|Runefather's Grasping Mail",""],"Body_Armours_str_int":["Seastorm Mantle|Zenith Vestments|Ornate Ringmail","Death Mantle|Ancient Mail|Conjurer Mantle|Corvus Mantle|Wolfskin Mantle"],"Boots_dex":["Drakeskin Boots","Dragonscale Boots"],"Boots_dex_int":["Daggerfoot Shoes","Quickslip Shoes"],"Boots_int":["Sekhema Sandals","Sandsworn Sandals"],"Boots_str":["Tasalian Greaves","Vaal Greaves"],"Boots_str_dex":["Blacksteel Sabatons","Fortress Sabatons"],"Boots_str_int":["Cryptic Leggings","Warlock Leggings|Apostle Leggings|Ancient Leggings|Faithful Leggings"],"Bows":["Fanatic Bow|Obliterator Bow|Gemini Bow|Warmonger Bow|Guardian Bow","Chieftain Bow|Warbow|Cavalry Bow"],"Bucklers":["Desert Buckler","Ancient Buckler"],"Claws":["Talon Claw","Piercing Claw"],"Crossbows":["Siege Crossbow|Extravagant Crossbow|Gemini Crossbow|Elegant Crossbow|Infernal Crossbow","Desolate Crossbow|Intricate Crossbow"],"Daggers":["Crescent Dagger|Ritual Dagger|Storm Dagger|Ornate Knife","Spectral Kris|Plate Piercer|Midnight Dirk|Honed Dagger"],"Flails":["Abyssal Flail","Great Flail|Tearing Flail"],"Foci":["Tasalian Focus","Sacred Focus"],"Gloves_dex":["Polished Bracers","Barbed Bracers"],"Gloves_dex_int":["Secured Wraps","Vaal Wraps|War Wraps"],"Gloves_int":["Sirenscale Gloves","Vaal Gloves"],"Gloves_str":["Massive Mitts","Vaal Mitts"],"Gloves_str_dex":["Blacksteel Gauntlets","Cultist Gauntlets"],"Gloves_str_int":["Adherent Cuffs","Gleaming Cuffs|Tethering Bands"],"Helmets_dex":["Freebooter Cap","Trapper Hood"],"Helmets_dex_int":["Grinning Mask","Soaring Mask"],"Helmets_int":["Ancestral Tiara","Kamasan Tiara"],"Helmets_str":["Imperial Greathelm","Paragon Greathelm"],"Helmets_str_dex":["Gladiatorial Helm","Champion Helm"],"Helmets_str_int":["Cryptic Crown","Divine Crown"],"One_Hand_Axes":["Dread Hatchet","Profane Cleaver|Battle Axe"],"One_Hand_Maces":["Fortified Hammer|Akoyan Club|Strife Pick|Molten Hammer|Marauding Mace","Crown Mace"],"One_Hand_Swords":["Molten Shortsword|Imperial Sword|Messer","Temporal Blade|Vampiric Sword|Machete|Kalguuran Shortsword"],"Quarterstaves":["Aegis Quarterstaff|Dreaming Quarterstaff|Bolting Quarterstaff|Razor Quarterstaff|Striking Quarterstaff","Pious Quarterstaff|Skullcrusher Quarterstaff|Lunar Quarterstaff"],"Shields_str":["Tawhoan Tower Shield","Vaal Tower Shield"],"Shields_str_dex":["Golden Targe","Soaring Targe"],"Shields_str_int":["Blacksteel Crest Shield","Vaal Crest Shield"],"Spears":["Grand Spear|Flying Spear|Akoyan Spear|Stalking Spear|Spiked Spear|Temple Spear|Striking Spear","Guardian Spear|Pronged Spear"],"Talismans":["Maji Talisman|Jade Talisman|Fungal Talisman|Thunder Talisman|Fang Talisman","Alpha Talisman|Ashbark Talisman"],"Traps":["Mechanised Trap|Voltaic Trap|Masterwork Trap|Heavy Trap|Arsonist's Trap","Hook Trap|Lethal Trap|Amphora Trap"],"Two_Hand_Axes":["Vile Greataxe|Ember Greataxe","Monument Greataxe|Ceremonial Halberd"],"Two_Hand_Maces":["Ruination Maul|Tawhoan Greatclub|Fanatic Greathammer|Massive Greathammer|Ironwood Greathammer","Sacred Maul"],"Two_Hand_Swords":["Balanced Longsword|Tyrant Blade|Khanda|Greatsword","Ancestral Sword|Holy Longsword|Ornate Longsword|Lithe Blade"]};   // local/tools/bases.py
   let IMPL_OF = null;
@@ -1555,7 +1555,8 @@
     const SMART = 'Adapt after every roll', SMART_MAX = 60000, SMART_STEPS = 20000, CLICK = 1;   // CLICK: an Exalted Orb's worth for every move, so a long way round has to earn it
     /** Generator. Returns {act(state) => move or null (start over), n, v, left(state)} or null when the goal does not suit it. roots: what the craft starts from,
         redo: what another one of those costs, also: an item halfway through it. v and left: what finishing should cost from there, new items included,
-        in real prices only: redo also counts the bother of another item, paid is that without it. */
+        in real prices only: redo also counts the bother of another item, paid is that without it.
+        opts.giveUp: giving up costs that, whatever these items cost (partSteps: the craft then goes on from another kind of item). */
     function* solveSmart(roots, targets, opts, redo, also, paid) {
       const s0 = roots[0], slug = s0.slug, K = targets.length, ex = (opts && opts.exclude) || {}, mp = s0.base.mp, ms = s0.base.ms;
       if (!K || K > 6 || targets.some(t => t.anyGood || t.both || !t.ids.size) || roots.some(s => s.mods.some(isUnrevealed))) return null;
@@ -1684,11 +1685,12 @@
       }
       // ---- the least it costs to finish from each: pick the best moves, see what they cost, pick again ----
       const n = S.length, V = new Float64Array(n), pick = new Int32Array(n).fill(-1), q = (a, v) => { let c = a.c; for (let j = 0; j < a.to.length; j++) c += a.p[j] * v[a.to[j]]; return c; };
-      let again = redo, was = -1, same = 0; const anew = () => { let v = 0; for (const f of from) v += V[f]; return redo + v / from.length; };
+      const G0 = opts && opts.giveUp, mean = () => { let v = 0; for (const f of from) v += V[f]; return v / from.length; };
+      let again = G0 == null ? redo : G0, was = -1, same = 0; const anew = () => (G0 == null ? redo + mean() : G0);
       for (let round = 0; round < 400 && same < 3; round++) {
         for (let i = n - 1; i >= 0; i--) { const L = M[i]; if (!L) continue; let b = again, w = -1; for (let j = 0; j < L.length; j++) { const v = q(L[j], V); if (v < b) { b = v; w = j; } } V[i] = b; pick[i] = w; }
         for (let k = 0; k < 60; k++) { again = anew(); if (k & 1) { for (let i = 0; i < n; i++) if (M[i]) V[i] = pick[i] < 0 ? again : q(M[i][pick[i]], V); } else for (let i = n - 1; i >= 0; i--) if (M[i]) V[i] = pick[i] < 0 ? again : q(M[i][pick[i]], V); }
-        again = anew(); same = Math.abs(again - was) < 0.0005 * again ? same + 1 : 0; was = again; yield 0;
+        again = anew(); const now = G0 == null ? again : mean(); same = Math.abs(now - was) < 0.0005 * now ? same + 1 : 0; was = now; yield 0;
       }
       // each group's moves that beat starting over, best first: the second is there for when an omen would take the wrong mod
       const best = new Array(n).fill(null), rank = i => best[i] || (best[i] = (M[i] || []).map(a => ({ a, v: q(a, V) })).filter(x => x.v < again).sort((x, y) => x.v - y.v).slice(0, 12));
@@ -1702,9 +1704,9 @@
       const R = Float64Array.from(V), pay = paid == null ? redo : paid; let over = again, old = -1;
       for (let k = 0; k < 6000; k++) {
         for (let j = 0; j < n; j++) { const i = k & 1 ? j : n - 1 - j, a = M[i] && pick[i] >= 0 && M[i][pick[i]]; if (!M[i]) continue; if (!a) { R[i] = over; continue; } let c = a.c0; for (let z = 0; z < a.to.length; z++) c += a.p[z] * R[a.to[z]]; R[i] = c; }
-        over = pay; for (const f of from) over += R[f] / from.length; if (k % 50 === 49) { if (Math.abs(over - old) < 1e-4 * over) break; old = over; yield 0; }
+        let to = pay; for (const f of from) to += R[f] / from.length; if (G0 == null) over = to; if (k % 50 === 49) { if (Math.abs(to - old) < 1e-4 * to) break; old = to; yield 0; }
       }
-      return { act, n, v: over - pay, best: again - redo, left: st => { const i = ix.get(keyOf(groupOf(st))); return i === undefined ? over : R[i]; } };
+      return { act, n, v: G0 == null ? over - pay : from.reduce((a, f) => a + R[f], 0) / from.length, best: G0 == null ? again - redo : mean(), left: st => { const i = ix.get(keyOf(groupOf(st))); return i === undefined ? over : R[i]; } };
     }
 
     /** Which part of a route a move belongs to; strategyParts and the page's "How to do it" use the same keys. */
@@ -1796,17 +1798,19 @@
     }
 
     /** One attempt from the current item (A0) repeated until success.
-     *  Every failure costs `restartEx` (price of a replacement starting item minus what the failed one sells for). */
-    function combine(A0, restartEx, budgetEx, seed, M, capEx, S) {
+     *  Every failure costs `restartEx` (price of a replacement starting item minus what the failed one sells for).
+     *  fall: the first failure ends it at that cost instead (made another way). */
+    function combine(A0, restartEx, budgetEx, seed, M, capEx, S, fall) {
       const p0 = A0.p, c0 = A0.meanCost, again = S == null || !A0.left ? null : j => Math.max(0, S - A0.left[j]);
       if (again) { let q = 0, n = 0; for (let j = 0; j < A0.N; j++) if (!A0.ok[j]) { q += again(j); n++; } restartEx = n ? q / n : 0; }
-      const out = { p0, c0, restartEx, expected: p0 > 0 ? (c0 + (1 - p0) * restartEx) / p0 : null };
+      const out = { p0, c0, restartEx, expected: p0 > 0 ? (fall != null ? c0 + (1 - p0) * fall : (c0 + (1 - p0) * restartEx) / p0) : null };
       const cap = capEx || Infinity;
       const rng = mulberry32(seed ^ 0x9e3779b9); const totals = new Float64Array(M); let within = 0, reach = 0;
       for (let m = 0; m < M; m++) {
         let tot = 0, done = false, guard = 0;
         while (!done && tot <= cap && guard++ < 800) {
           const j = Math.floor(rng() * A0.N); tot += A0.costs[j]; if (A0.ok[j]) { done = true; break; }
+          if (fall != null) { tot += fall; done = true; break; }
           tot += again ? again(j) : restartEx;
         }
         if (done && tot <= cap) { totals[m] = tot; reach++; if (tot <= budgetEx) within++; } else totals[m] = Infinity;
@@ -1951,6 +1955,8 @@
 
     /** Generator: yields progress fractions, returns {ranked, evaluated}. opts (all values in Exalted unless *Div):
      *  budgetDiv, capDiv, n1, n2, keep, currentValueDiv (S), salvageDiv (F), valueDiv (V or null), rankBy: 'cps'|'ev'|'budget'|'p0' */
+    /** How often to play the adaptive plan: until about a hundred have finished, so a plan that rarely does is not judged on a handful. */
+    const triesFor = (p, least) => Math.min(20000, Math.max(least, Math.ceil(100 / Math.max(p, 0.005))));
     function* planSteps(state, targets, opts) {
       opts = Object.assign({}, opts || {});
       const ctx = buildCtx(state, targets);
@@ -1965,6 +1971,8 @@
       // The player holds one item, and each try costs effort even when a replacement is cheap. Routes are compared as if every
       // failed try also cost the least profit they would bother for, so long shots that only pay with a stack of spare items sink.
       const H = (opts.hassleDiv || 0) * DIV, again = sim => S - sim.leftMean + H;
+      // fallDiv: a miss goes back to another way of making it that costs this much, a white base for one, and not to another item like this one
+      const B = opts.fallDiv != null ? opts.fallDiv * DIV : null, perItem = sim => (!(sim.p > 0) ? Infinity : B != null ? sim.meanCost + (1 - sim.p) * B : (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p);
       const all = enumerateStrategies(state, targets, opts);
       const results = []; const n1 = opts.n1 || 150;
       for (let i = 0; i < all.length; i++) {
@@ -1972,7 +1980,7 @@
         ctx.chaosUsed = 0; const a0 = policy(p, ctx, state);
         if (!a0 && !allSatisfied(state, targets)) { if (i % 8 === 0) yield 0.35 * i / all.length; continue; }
         const sim = simulate(p, ctx, state, n1, 1000 + i, capEx, 80);
-        results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used, win: sim.win });
+        results.push({ p, prelim: perItem(sim), p1: sim.p, used: sim.used, win: sim.win });
         if (i % 4 === 0) yield 0.35 * i / all.length;
       }
       results.sort((a, b) => a.prelim - b.prelim);
@@ -1992,7 +2000,7 @@
         for (const tail of tails) for (const v of variants) {
           const p = Object.assign({}, tail, { opener: opener.opener, to: opener.to, desec: v }); if (!allowedRoute(p, opts.exclude)) continue; p.name = strategyName(p); evaluated++;
           const sim = simulate(p, ctx, state, n1b, 5000 + k, capEx, 80);
-          results.push({ p, prelim: sim.p > 0 ? (sim.meanCost + (1 - sim.p) * again(sim)) / sim.p : Infinity, p1: sim.p, used: sim.used, win: sim.win });
+          results.push({ p, prelim: perItem(sim), p1: sim.p, used: sim.used, win: sim.win });
           if (++k % 4 === 0) yield 0.35 + 0.1 * k / total;
         }
         results.sort((a, b) => a.prelim - b.prelim);
@@ -2012,11 +2020,11 @@
           for (const tail of tailsF) for (const f of forgeNames) {
             const p = Object.assign({}, tail, { forge: f.i, forgeName: f.nm, fracture: false }); if (!allowedRoute(p, opts.exclude)) continue; p.name = strategyName(p); evaluated++;
             const simF = simulate(p, ctx, state, Math.max(70, Math.floor(n1 * 0.7)), 9000 + kf++, capEx, 80);
-            results.push({ p, prelim: simF.p > 0 ? (simF.meanCost + (1 - simF.p) * again(simF)) / simF.p : Infinity, p1: simF.p, used: simF.used });
+            results.push({ p, prelim: perItem(simF), p1: simF.p, used: simF.used });
             if (forgeVictims(state, ctx.want).length > 1 || state.mods.length < 6) {   // marking every unwanted mod: more slots rerolled for more forgemarks
               const pa = Object.assign({}, p, { forgeAll: true }); pa.name = strategyName(pa); evaluated++;
               const simA = simulate(pa, ctx, state, Math.max(70, Math.floor(n1 * 0.7)), 9500 + kf, capEx, 80);
-              results.push({ p: pa, prelim: simA.p > 0 ? (simA.meanCost + (1 - simA.p) * again(simA)) / simA.p : Infinity, p1: simA.p, used: simA.used });
+              results.push({ p: pa, prelim: perItem(simA), p1: simA.p, used: simA.used });
             }
             if (kf % 4 === 0) yield 0.45;
           }
@@ -2042,7 +2050,7 @@
       }
       const n2 = opts.n2 || 1500; const ranked = [];
       // the adaptive plan: worked out for this item, or for what the best way of opening a white or magic one leaves
-      let startOver = null;
+      let startOver = null, adapt = null;
       if (opts.adaptive && targets.length) {
         // F: the item a craft in progress began with. Starting over means going back to one like that, not to one like today's
         const F0 = state.rarity === 'rare' ? opts.smartFrom : null, src = F0 ? F0.state : state;
@@ -2058,19 +2066,20 @@
             for (let i = 0; i < 200; i++) { let s = src; for (let k = 0; k < 6 && s.rarity !== 'rare'; k++) { const a = policy(p, ctx, s); if (!a) break; const q = applyOp(s, a.op, a.omens, rng, ctx.want); if (!q.ok) break; c += opCost(a.op, a.omens) || 0; s = q.state; } if (s.rarity === 'rare') roots.push(s); }
             if (!roots.length) continue; c /= roots.length;
           }
-          const g = solveSmart(roots, targets, { exclude: Object.assign({}, opts.exclude, opts.adaptive === 'nochaos' ? { chaos: true } : null) }, (F0 ? F0.redo : S) + HS + c + CLICK, F0 ? state : null, (F0 ? F0.redo : S) + c); let x; while (!(x = g.next()).done) yield 0.45;
-          // again(ex): the same plan worked out for another price of the item it starts from (buySteps)
+          const g = solveSmart(roots, targets, { exclude: Object.assign({}, opts.exclude, opts.adaptive === 'nochaos' ? { chaos: true } : null), giveUp: B }, (F0 ? F0.redo : S) + HS + c + CLICK, F0 ? state : null, (F0 ? F0.redo : S) + c); let x; while (!(x = g.next()).done) yield 0.45;
+          // again(ex, also): the same plan worked out for another price of the item it starts from (buySteps)
           if (x.value && (!bestS || x.value.best + c < bestS.b)) bestS = { p: Object.assign(p, { smart: x.value }), v: x.value.v + c, b: x.value.best + c, again: F0 ? null : ex => solveSmart(roots, targets, { exclude: Object.assign({}, opts.exclude, opts.adaptive === 'nochaos' ? { chaos: true } : null) }, ex + HS + c + CLICK, null, ex + c) };
         }
         if (bestS) {
-          evaluated++; bestS.p.smart.bother = HS; bestS.p.smart.again = bestS.again;
-          if (F0 && !bestS.p.smart.act(state)) startOver = { again: bestS.v };   // another item is cheaper than saving this one
-          else { const sim = simulate(bestS.p, ctx, state, 60, 3000, capEx, SMART_STEPS); if (sim.p > 0) finalists.unshift({ p: bestS.p, prelim: 0, p1: sim.p, used: sim.used }); }
+          evaluated++; bestS.p.smart.bother = HS; bestS.p.smart.again = bestS.again; adapt = bestS.p;
+          if (F0 && !bestS.p.smart.act(state)) startOver = { again: B != null ? B : bestS.v };   // another item is cheaper than saving this one
+          else { let sim = simulate(bestS.p, ctx, state, 60, 3000, capEx, SMART_STEPS); if (!(sim.p > 0)) sim = simulate(bestS.p, ctx, state, 6000, 3001, capEx, SMART_STEPS);   // on a cheap base it gives up early, so one in a hundred may finish and it still costs least
+            if (sim.p > 0) finalists.unshift({ p: bestS.p, prelim: 0, p1: sim.p, used: sim.used }); }
         }
       }
       const wilson = (k, n) => { if (!n) return [0, 1]; const z = 1.645, ph = k / n, d = 1 + z * z / n, c = ph + z * z / (2 * n), h = z * Math.sqrt(ph * (1 - ph) / n + z * z / (4 * n * n)); return [Math.max(0, (c - h) / d), Math.min(1, (c + h) / d)]; };
       const key = {
-        fit: r => r.A0.p > 0 ? (r.A0.meanCost + (1 - r.A0.p) * (S - r.A0.left + H)) / r.A0.p : Infinity,
+        fit: r => r.A0.p > 0 ? (B != null ? r.A0.meanCost + (1 - r.A0.p) * B : (r.A0.meanCost + (1 - r.A0.p) * (S - r.A0.left + H)) / r.A0.p) : Infinity,
         cps: r => r.comb.expected == null ? Infinity : r.comb.expected,
         ev: r => r.evNet == null ? Infinity : -r.evNet,
         budget: r => -(r.comb.withinBudget * 1e6) + (r.comb.expected == null ? 1e9 : r.comb.expected) * 1e-3,
@@ -2085,7 +2094,7 @@
       };
       const settle = L => { if (ctx.win && L.length) { const top = CEIL * (S + Math.min(...L.map(r => r.comb.expected == null ? Infinity : r.comb.expected))); for (const r of L) money0(r, top); } L.sort((a, b) => key(a) - key(b)); };
       const finish = (p, A0, seed) => {
-        const comb = combine(A0, restartEx, budgetEx, seed, 3000, capEx, S);
+        const comb = combine(A0, restartEx, budgetEx, seed, 3000, capEx, S, B);
         ctx.chaosUsed = 0; const first = policy(p, ctx, state);
         const k = Math.round(A0.p * A0.N), ci = wilson(k, A0.N);
         const np = omenPlan(p, state, targets, A0.used);
@@ -2096,7 +2105,7 @@
       };
       for (let i = 0; i < finalists.length; i++) {
         const p = finalists[i].p;
-        ranked.push(finish(p, simulate(p, ctx, state, n2, 7000 + i, capEx, p.smart ? SMART_STEPS : 120), 4242 + i));
+        ranked.push(finish(p, simulate(p, ctx, state, p.smart ? triesFor(finalists[i].p1, n2) : n2, 7000 + i, capEx, p.smart ? SMART_STEPS : 120), 4242 + i));
         yield 0.45 + 0.35 * (i + 1) / finalists.length;
       }
       settle(ranked);
@@ -2116,7 +2125,7 @@
       for (const r of ranked) delete r.sim;
       // a route whose omen is never needed on this item reads the same as the plain one: keep the better of the two
       { const seenT = new Set(); for (let i = 0; i < ranked.length; i++) { if (seenT.has(ranked[i].title)) { ranked.splice(i, 1); i--; } else seenT.add(ranked[i].title); } }
-      return { ranked, startOver, evaluated, ctx, restartEx, S, F, V };
+      return { ranked, startOver, adapt, evaluated, ctx, restartEx, S, F, V };
     }
     /** Buying the item a craft starts from: the most one may cost, and how many it takes. Generator; r: the route to follow (one of planSteps' ranked,
         res: what planSteps returned), o.sell(a): what a finished one brings in Exalted Orbs, given a = { p, cost } of a try, o.keep: the profit wanted
@@ -2125,7 +2134,7 @@
         A set route does the same at any price. The adaptive plan gives up on an item sooner the cheaper the next one is, so it is worked out again at the
         price found until that stops moving: each round's price is one its own plan breaks even at, so it only climbs. */
     function* buySteps(state, res, r, o) {
-      const N = o.n || 1500, cap = o.capEx || Infinity, of = a => a.p * (o.sell(a) - (o.keep || 0)) - a.cost;
+      const N = r.p.smart ? triesFor(r.A0.p, o.n || 1500) : o.n || 1500, cap = o.capEx || Infinity, of = a => a.p * (o.sell(a) - (o.keep || 0)) - a.cost;
       const count = p => ({ p, each: p > 0 ? 1 / p : null, n90: p >= 1 ? 1 : p > 0 ? Math.ceil(Math.log(0.1) / Math.log(1 - p)) : null });
       let a = { p: r.A0.p, cost: r.A0.meanCost }, pay = of(a); const at = count(a.p);
       if (r.p.smart && r.p.smart.again) for (let k = 0; k < 3 && pay > 0; k++) {
@@ -2136,6 +2145,45 @@
         const near = v < pay * 1.05; a = b; pay = v; if (near) break;
       }
       return Object.assign({ pay, cost: a.cost, sell: o.sell(a), at }, count(a.p));
+    }
+    /** A base that already has a wanted mod on it, set against the white one: the most each may cost and still come out no dearer. Generator; res: what planSteps
+        returned for the white base, o.white: what a finished one costs from white bases, their price counted (or less, when it sells for less than that takes),
+        in Exalted Orbs. Three kinds: a magic one with one wanted mod, a magic one with two, a rare with one fractured.
+        What else is on it is random and never a wanted mod, so an item bought for its one mod is no worse than the one counted here. A miss goes back to a white base.
+        Returns [{ kind: 'one' | 'two' | 'frac', T: [targets on it], pay, p, cost }], the dearest first, those worth an Exalted Orb or more. Every pay comes from
+        playing the craft with the real rules, less the error of that count. */
+    function* partSteps(state, res, o) {
+      const r = res.adapt, ctx = res.ctx, out = []; if (!r || state.rarity !== 'normal') return out;
+      const { slug, base } = state, rng = mulberry32(90210), N = o.n || 2400, KEEP = 24, blank = L => Object.assign(freshState(slug, base.n, state.ilvl), { rarity: 'magic', mods: L }), isHit = m => ctx.targets.some(t => t.ids.has(m.id));
+      const pool = eligiblePool(blank([]), {}), rowOf = t => { let b = null, w = 0; pool.mods.forEach((m, j) => { if (t.ids.has(m.id) && (!b || m.tier > b.tier || (m.tier === b.tier && pool.ws[j] > w))) { b = m; w = pool.ws[j]; } }); return b; };
+      const T = ctx.targets.map(t => ({ t, m: rowOf(t) })).filter(x => x.m), clash = (a, b) => a.m.fams.some(f => b.m.fams.includes(f));
+      const junk = (st, n, side) => { for (let k = 0; k < n; k++) { const L = eligiblePool(st, side ? { side } : {}); let tot = 0; L.mods.forEach((m, j) => { if (!isHit(m)) tot += L.ws[j]; }); if (!tot) break; let x = rng() * tot, m = null; for (let j = 0; j < L.mods.length; j++) if (!isHit(L.mods[j])) { m = L.mods[j]; if ((x -= L.ws[j]) < 0) break; } st = Object.assign(cloneState(st), { mods: st.mods.concat({ m, fr: false, de: false }) }); } return st; };
+      const C = []; for (const x of T) C.push({ kind: 'one', on: [x] }, { kind: 'frac', on: [x] });
+      for (const x of T) for (const y of T) if (x.m.isP && !y.m.isP && !clash(x, y)) C.push({ kind: 'two', on: [x, y] });
+      const openers = new Map(); for (const p of enumerateStrategies(blank([]), ctx.targets, { exclude: o.exclude })) openers.set(p.opener + '|' + (p.to || 0), p);
+      // what each can look like once it is rare, by every way of getting it there
+      for (const c of C) {
+        const mods = c.on.map(x => ({ m: x.m, fr: c.kind === 'frac', de: false })); c.ways = []; c.from = [];
+        for (let i = 0; i < KEEP; i++) { const st = blank(mods); if (c.kind === 'frac') { st.rarity = 'rare'; c.from.push(junk(st, 3)); } else c.from.push(junk(st, 2 - mods.length, mods[0].m.isP ? SUFFIX : PREFIX)); }
+        if (c.kind === 'frac') { c.ways.push({ opener: null, to: 0, c: 0, L: c.from }); continue; }
+        for (const q of openers.values()) {
+          if (/^ess:/.test(q.opener) && c.on.some(x => x.t.ids.has(forcedMod(blank([]), OPS.get(q.opener.slice(4)), ctx.want).id))) continue;   // that mod is on it already
+          const w = { opener: q.opener, to: q.to || 0, c: 0, L: [] }; let n = 0;
+          for (let i = 0; i < 160; i++) { const s = c.from[i % KEEP], a = policy(w, ctx, s), g = a && applyOp(s, a.op, a.omens, rng, ctx.want); if (!g || !g.ok || g.state.rarity !== 'rare') continue; n++; w.c += opCost(a.op, a.omens) || 0; w.L.push(g.state); }
+          if (n >= 80) { w.c /= n; c.ways.push(w); }
+        }
+      }
+      const g = solveSmart(C.flatMap(c => c.ways.flatMap(w => w.L)), ctx.targets, { exclude: o.exclude, giveUp: o.white }, 0, null, 0); let x; while (!(x = g.next()).done) yield 0.3; const smart = x.value; if (!smart) return out;
+      for (const c of C) { for (const w of c.ways) w.v = w.c + w.L.reduce((a, s) => a + smart.left(s), 0) / w.L.length; c.ways.sort((a, b) => a.v - b.v); }
+      // then played: the worth is what a finished one costs from white, times the chance, less the currency
+      for (let i = 0; i < C.length; i++) {
+        const c = C[i], w = c.ways[0]; if (!w) continue; const p = Object.assign({}, r, { opener: w.opener, to: w.to, smart }), n = Math.ceil(N / KEEP), X = []; let ok = 0, sum = 0;
+        for (let k = 0; k < KEEP; k++) { const s = simulate(p, ctx, c.from[k], n, 61000 + i * 100 + k, o.capEx || Infinity, SMART_STEPS); for (let j = 0; j < n; j++) { X.push(s.ok[j] * o.white - s.costs[j]); ok += s.ok[j]; sum += s.costs[j]; } }
+        const mean = X.reduce((a, v) => a + v, 0) / X.length, se = Math.sqrt(X.reduce((a, v) => a + (v - mean) ** 2, 0) / X.length / X.length), pay = mean - se;
+        if (pay >= 1) out.push({ kind: c.kind, T: c.on.map(y => y.t), mods: c.on.map(y => y.m), pay, se, p: ok / X.length, cost: sum / X.length, way: w.opener });
+        yield 0.3 + 0.7 * (i + 1) / C.length;
+      }
+      return out.sort((a, b) => b.pay - a.pay);
     }
     function planAll(state, targets, opts) { const g = planSteps(state, targets, opts); let r; while (!(r = g.next()).done); return r.value; }
     // a timer waits 4 ms or more once a few follow each other; a message does not, and typing and drawing still get their turn between two
@@ -2668,7 +2716,7 @@
       SMART, smartUse, setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet, niceStep, niceOdds,
-      UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, modDiff, stepFits, landOdds, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
+      UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, partSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, modDiff, stepFits, landOdds, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
       rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost: listedCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
     };
   }
