@@ -23,7 +23,25 @@ var (
 
 func (s *server) levelFile(name string) string { return filepath.Join(s.work, "levelling", name) }
 
-func (s *server) levelStart(asc, skill, weapon, code string, act int) error {
+// topBuild: a top player's build the player copied from poe.ninja, as the page read it: who it is of stays out.
+type topBuild struct {
+	Asc   string   `json:"asc"`
+	Cls   string   `json:"cls"`
+	Level int      `json:"level"`
+	Nodes []int    `json:"nodes"`
+	Sup   []string `json:"sup"`
+}
+
+// levelHave: what a plan being checked has taken by now, in place of a build code.
+type levelHave struct {
+	Nodes []int `json:"nodes"`
+	Level int   `json:"level"`
+}
+
+func (s *server) levelStart(asc, skill, weapon, code string, act int, top []topBuild, have *levelHave) error {
+	if len(top) > 20 {
+		top = top[:20]
+	}
 	if !planName.MatchString(asc) || !planName.MatchString(skill) || (weapon != "" && !planName.MatchString(weapon)) || act < 1 || act > 6 || (code != "" && (len(code) > 300000 || !planCode.MatchString(code))) {
 		return errors.New("that is not something a plan can be made for")
 	}
@@ -55,13 +73,30 @@ func (s *server) levelStart(asc, skill, weapon, code string, act int) error {
 		}
 		args = append(args, "--code-file", s.levelFile("code.txt"))
 	}
+	for _, f := range []struct {
+		on         bool
+		flag, name string
+		v          any
+	}{{len(top) > 0, "--top-file", "top.json", top}, {code == "" && have != nil && len(have.Nodes) > 0, "--have-file", "have.json", have}} {
+		if !f.on {
+			continue
+		}
+		b, err := json.Marshal(f.v)
+		if err != nil {
+			return err
+		}
+		if err := os.WriteFile(s.levelFile(f.name), b, 0o644); err != nil {
+			return err
+		}
+		args = append(args, f.flag, s.levelFile(f.name))
+	}
 	return s.startScript(levelJob, filepath.Join("levelling", "plan"), "levelplan.py", args...)
 }
 
 // levelStop: stopped by the player, or the plan is saved.
 func (s *server) levelStop() error {
 	s.stopAhead(levelJob)
-	for _, f := range []string{"plan.json", "code.txt"} {
+	for _, f := range []string{"plan.json", "code.txt", "top.json", "have.json"} {
 		if err := os.Remove(s.levelFile(f)); err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}

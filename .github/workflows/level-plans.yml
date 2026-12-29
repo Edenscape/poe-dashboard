@@ -1,0 +1,68 @@
+# Makes the levelling plans the page has ready (local/tools/level_plans.py says which): about ten minutes each, twenty at a time, and saves them on main.
+# Runs when a change makes them old (the planner's PV, the trees or the builds of a new league) and by hand; "all" makes every one again.
+name: Levelling plans
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/level-plans.yml', 'analysis/scripts/levelplan.py', 'analysis/references/level_trees.json', 'local/data/top_builds.json']
+  workflow_dispatch:
+    inputs:
+      all: { type: boolean, default: false, description: 'Make every plan again' }
+concurrency: { group: level-plans, cancel-in-progress: true }
+permissions:
+  contents: write
+jobs:
+  which:
+    runs-on: ubuntu-latest
+    outputs: { todo: "${{ steps.t.outputs.todo }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - id: t
+        run: echo "todo=$(python local/tools/level_plans.py --todo ${{ inputs.all && 'all' || '' }})" >> "$GITHUB_OUTPUT"
+  plan:
+    needs: which
+    if: needs.which.outputs.todo != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix: { b: "${{ fromJSON(needs.which.outputs.todo) }}" }
+    name: ${{ matrix.b.asc }}, ${{ matrix.b.skill }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python -m pip install uv
+      - env: { ASC: "${{ matrix.b.asc }}", SKILL: "${{ matrix.b.skill }}", ID: "${{ matrix.b.id }}" }
+        run: |
+          mkdir out
+          python -X utf8 analysis/scripts/levelplan.py --asc "$ASC" --skill "$SKILL" --work "$HOME/w" --out "out/$ID.json"
+          python -X utf8 local/tools/test_levelplan.py "out/$ID.json" --tree "$(python -c "import json,os;print(json.load(open(os.path.expanduser('~/w/engine.json')))['tree'])")"
+      - uses: actions/upload-artifact@v4
+        with: { name: "plan-${{ matrix.b.id }}", path: out }
+  save:   # a plan that fails its check stays out, and the last one of that build stays
+    needs: [which, plan]
+    if: always() && needs.which.outputs.todo != '[]' && !cancelled()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - run: npm install -g terser@5.51.4
+      - uses: actions/download-artifact@v4
+        with: { path: plans, merge-multiple: true }
+      - run: |
+          python local/tools/level_plans.py plans/*.json
+          rm -r plans
+          python build.py
+          git config user.name "plans bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add local/data/level_plans.json dashboard/level.js
+          git diff --cached --quiet || git commit -m "Levelling plans made again"
+          git pull --rebase && git push

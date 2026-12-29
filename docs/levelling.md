@@ -33,8 +33,8 @@ acts 1 and 2, three quarters in 3 and 4, the same in 5 and 6 (`WES`): in the ear
 ## What it does not know
 - How a skill plays. Path of Building ranks the skill for the acts before the main one, and it knows nothing of clearing, set-up or mana. Check that one with a levelling guide.
 - Quest choices, uniques and gear worth buying, runes, jewels, weapon set passives (the quest points are spent on the main tree), charges and other conditions, minions beyond what Path of Building counts.
-- Duelist and Shadow did not exist last league: without a read of this league's trees (`analysis/references/top-trees.md`, one build each) their plan rests on keystones, Ascendancy passives and Path of Building alone, and the page says so.
-  Tried 30 Dec 2026 on Infiltrator with Gas Arrow: it takes whatever is close (Life from Death, Mental Toughness), so it is not among the ready plans. Nor is Gemling Legionnaire with Incendiary Shot, for the next reason.
+- Duelist and Shadow did not exist last league, so their trees have to be read from this one: `local/tools/level_trees.py` keeps them, small passives and all, in `analysis/references/level_trees.json`, one build at a time. Read so far:
+  Infiltrator with Gas Arrow. An Ascendancy goes by its other builds where its own was not read. Knight has none: those plans say "Path of Building only".
 - Skills whose damage Path of Building does not count whole (a gas cloud, the many fragments of Incendiary Shot): the DPS reads far too low, and supports and passives are ranked on the part it counts.
 - Nothing was played.
 
@@ -45,8 +45,15 @@ acts 1 and 2, three quarters in 3 and 4, the same in 5 and 6 (`WES`): in the ear
 - **The picker** (`skillField`, 30 Dec 2026, after the owner found it buggy on his phone): a box with the skills under it. Never a `datalist`: an iPhone shows none. The list is part of the page on a phone and closes only when a press is over, or
   the button moves from under the finger. The weapon is asked for only when there is a choice. A redraw the page asks for itself (`draw()`) lets go of the field first, because an iPhone keeps it in focus after a button is pressed and the
   page then kept still; one that comes by itself (`draw(false)`, the data) waits until the field is left. The chat opens through a link, not `window.open`.
-- **Ready plans:** `local/data/level_plans.json`, made with `local/tools/level_plans.py` from finished plans; the same file has the skills the form offers, with their weapons (`levelplan.py --list`). A skill Path of Building shows no
-  damage for is not offered, and `levelplan.py` refuses it. Make them again with a new league or patch. `analysis/scripts/levelslim.py` is what the page keeps of a plan (about 9 KB of 18).
+- **Top builds:** the most played builds of every Ascendancy this league that can be planned (`local/data/top_builds.json`, up to three each; `BESIDE` in `local/tools/level_plans.py` leaves out skills that are played beside another
+  one: our own reading). Those with a plan open at once; the others fill in the form.
+- **Ready plans:** `local/data/level_plans.json`, made on GitHub: `.github/workflows/level-plans.yml` runs when the planner's `PV`, the trees or `top_builds.json` change (or by hand, "all" for every one), makes what is missing or old,
+  about ten minutes each and twenty at a time, holds each to `test_levelplan.py` and saves on `main`. `local/tools/level_plans.py --todo` says what is missing. **Then the live dashboard needs publishing:** `live_fold.py` puts the plans in
+  documents of their own, `data/team/level_plans` (`_2` ..), as they are too big for a page file. `analysis/scripts/levelslim.py` is what the page keeps of a plan. A skill Path of Building shows no damage for is not offered.
+- **What a plan rests on** is on every plan and every build of the list (`basis`): so many top players of this league, of an older league, or "Path of Building only" in amber. `trees` in the data says it for a plan not made yet.
+- **Check against top players** (on a plan, and before one is made): the player opens poe.ninja's list, copies three or more build codes with its own button and pastes them. The page keeps the passives and the supports, no names.
+  `levelplan.py --top-file` goes by those in place of all others, and `--have-file` carries what is taken already. poe.ninja refuses its lists and codes to anything but a browser (30 Dec 2026), so the app does not read them itself: do not
+  work around that. On the live dashboard "Ask Claude to read them instead" does (`ask.check`).
 - **Saved** in `data/users/<id>/level_plans`: `plans` (each with `act` and `done`), and `ask` while one is being made. Nothing of it is on a character's document.
 - **The Windows app** makes a plan itself: `app/levelplan.go`, `GET` and `POST /api/levelplan` (`{asc, skill, weapon, act, code}` or `{stop: true}`), one at a time and not beside an analysis. The state is `<work>/levelling/plan.json`
   (`--state`); the page saves the result, then clears it.
@@ -56,6 +63,8 @@ The page opens a chat with the request written, and shows it as asked for until 
 1. Read `data/users/<the person's id>/level_plans` on the dashboard: `ask` has `asc`, `skill`, `weapon`, `act`, and `code` when it goes on from a build (write it to a file for `--code-file`).
 2. `python3 analysis/scripts/levelplan.py --asc .. --skill .. [--weapon ..] [--act N --code-file F] --work <dir> --state state.json --out plan.json`. No `--poe2` or `--tree` needed: `--work` gets the tools ready. Run it in the background and look
    at `state.json`: it takes 10 to 20 minutes.
+   `ask.top` (builds the person pasted) goes in a file for `--top-file`, `ask.have` in one for `--have-file`. With `ask.check`, first read 15 top players of the build in the built-in browser with the script in
+   `analysis/references/top-trees.md` (its 35 changed to 20): the answer, `{n, c}`, is a `--top-file` as it is. No browser, or refused: say so, and make the plan without.
 3. `local/tools/test_levelplan.py plan.json --tree <tree.json>` for a plan from act 1.
 4. Write `result` from `state.json` as the whole document `data/users/<the person's id>/level_new`. Never write `level_plans`: the page takes the new plan in by itself, keeps what was ticked and deletes `level_new`.
 

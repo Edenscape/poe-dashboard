@@ -204,6 +204,8 @@ func (s *server) api(r *http.Request) (any, error) {
 			Asc, Skill, Weapon, Code string
 			Act                      int
 			Stop                     bool
+			Top                      []topBuild
+			Have                     *levelHave
 		}
 		if err := read(&b); err != nil {
 			return nil, err
@@ -211,7 +213,7 @@ func (s *server) api(r *http.Request) (any, error) {
 		if b.Stop {
 			return M{"ok": true}, s.levelStop()
 		}
-		return M{"ok": true}, s.levelStart(b.Asc, b.Skill, b.Weapon, b.Code, b.Act)
+		return M{"ok": true}, s.levelStart(b.Asc, b.Skill, b.Weapon, b.Code, b.Act, b.Top, b.Have)
 	case "GET /api/setup":
 		return M{"claude": hasClaude(), "git": hasTool("git"), "uv": hasTool("uv"), "tools": s.toolsState(), "ahead": true, "characters": s.store.dir, "work": s.work, "window": windowKind}, nil
 	case "POST /api/ready": // fetch the analysis tools now, so the first analysis does not have to

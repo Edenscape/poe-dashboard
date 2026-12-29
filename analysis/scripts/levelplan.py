@@ -8,17 +8,19 @@ Ascendancy passives and what to look for on gear. Everything is measured in Path
   passives        grown from the class start: at every step the passive cluster with the most gain for each point, among those top players end up with, so little is refunded later
   the skill       the main one from the act its gem can be cut in; until then the closest skill with the same weapon that measures best
   supports        only those whose uncut gem drops by then, added one at a time by what they give
-Going on from a real character (--act and --code-file): the act starts from the passives in that code and the plan is made again from there.
+  checked       --top-file: builds of top players the player copied from poe.ninja just now, [{asc, cls, level, nodes, sup}] or, read by Claude in a browser, {n, c: {passive: percent}}. They stand in for every other tree
+Going on from a real character (--act and --code-file; --have-file: {nodes, level} in its place): the act starts from the passives in that code and the plan is made again from there.
 docs/levelling.md says how it works, what is our own choice and what is not known."""
 import argparse, base64, collections, gzip, html, json, os, re, subprocess, sys, threading, time, traceback, urllib.request, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bench
 from treepath import Tree
 from levelslim import slim
+PV = 2   # raise it when a change makes other plans of the same data: the ready ones are then made again (.github/workflows/level-plans.yml)
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
 ap = argparse.ArgumentParser(); A_ = ap.add_argument
 for k in ('--asc', '--skill'): A_(k, required=True)
-for k in ('--poe2', '--tree', '--work', '--out', '--state', '--list'): A_(k)
+for k in ('--poe2', '--tree', '--work', '--out', '--state', '--list', '--top-file', '--have-file'): A_(k)
 A_('--weapon'); A_('--act', type=int, default=1); A_('--code-file'); A_('--levels'); A_('--index', default=os.path.join(os.path.expanduser('~'), '.cache', 'poe2-levelplan')); A_('--pob'); A_('--top')
 A = ap.parse_args()
 now = lambda: time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()); ST = {'state': 'running', 'stage': 'Getting ready', 'done': 0, 'total': 0, 'started_at': now(), 'pid': os.getpid(), 'asc': A.asc, 'skill': A.skill}; LOCK = threading.Lock()
@@ -164,7 +166,7 @@ def supshare(L):
     n = collections.Counter(G[s]['family'] for b in L for s in set(b['sup']) if s in G and G[s]['type'] == 'Support'); return {k: v / len(L) for k, v in n.items()} if len(L) >= 3 else {}
 def goal():
     """how many of the top players take each passive (0 to 1), whose they are, and the skills and supports they use"""
-    I = index(); same = [b for b in I if b['asc'] == A.asc and b['skill'] == A.skill]; asc = [b for b in I if b['asc'] == A.asc]; kin = [b for b in I if b['skill'] == A.skill]; near = [b for b in kin if b['cls'] == CLASS]; L, who = (same, '%s with %s' % (A.asc, A.skill)) if len(same) >= 4 else (asc, A.asc) if len(asc) >= 4 else ([], '')
+    I = [] if A.top_file else index(); same = [b for b in I if b['asc'] == A.asc and b['skill'] == A.skill]; asc = [b for b in I if b['asc'] == A.asc]; kin = [b for b in I if b['skill'] == A.skill]; near = [b for b in kin if b['cls'] == CLASS]; L, who = (same, '%s with %s' % (A.asc, A.skill)) if len(same) >= 4 else (asc, A.asc) if len(asc) >= 4 else ([], '')
     w = collections.Counter()
     for b in L:
         for n in b['nodes']: w[n] += 1 / len(L)
@@ -172,9 +174,32 @@ def goal():
     if L is asc and len(near) >= 2:
         for b in near:
             for n in b['nodes']: w[n] = min(1, w[n] + 0.5 / len(near))
-    top = {}
+    top = {}; TR = {}
     try: J = json.load(open(A.top or next(p for p in (os.path.join(HERE, '..', 'top_builds.json'), os.path.join(HERE, '..', '..', 'local', 'data', 'top_builds.json')) if os.path.exists(p)), encoding='utf-8')); top = J['builds'].get('%s|%s' % (A.asc, A.skill)) or J['builds'].get(A.asc + '|*') or {}; top['league'] = J.get('league')
+        for k, v in J['builds'].items():   # the notables of another build of the ascendancy, where nobody read whole trees
+            if k.split('|')[0] == A.asc and v.get('notables') and (v.get('notables_league') or J.get('league')) == J.get('league'): TR.setdefault(k, dict(n=v.get('notables_n') or 0, league=J.get('league'), c=v['notables'], big=True))
     except Exception: pass
+    if A.top_file: TR = {}
+    else:
+        try: TR.update({k: v for k, v in json.load(open(os.path.join(HERE, '..', 'references', 'level_trees.json'), encoding='utf-8'))['builds'].items() if k.split('|')[0] == A.asc and v['league'] == top.get('league')})
+        except Exception: pass
+    mine = TR.get(A.asc + '|' + A.skill); mates = [v for v in TR.values() if not v.get('big')] or list(TR.values())
+    if mine and mine.get('big'): mine = None   # its own notables: below, as before
+    if mine or mates and not (top.get('notables') or same is L and L) and (not L or all(b['league'] != top.get('league') for b in L)):   # whole trees of this league, read in a browser: of this build, else of others of the ascendancy, which say more than last league's
+        w.clear(); L2 = [mine] if mine else mates
+        for v in L2:
+            for k, p in v['c'].items():
+                if int(k) in T.n: w[int(k)] += p / 100 / len(L2)
+        names(w, top); return w, dict(who='%s with %s' % (A.asc, A.skill) if mine else A.asc, n=sum(v['n'] for v in L2), league=top.get('league')), supshare(same or kin), top
+    if A.top_file:   # looked up for this plan
+        q = json.load(open(A.top_file, encoding='utf-8')); w.clear(); G_ = []; told = dict(who='%s with %s' % (A.asc, A.skill), league=top.get('league') or '', checked=time.strftime('%Y-%m-%d'))
+        if isinstance(q, dict): w.update({int(k): float(v) / 100 for k, v in (q.get('c') or {}).items() if int(k) in T.n}); n = int(q.get('n') or 0)
+        else:
+            G_ = [b for b in q if b.get('asc') == A.asc]; n = len(G_)
+            for b in G_:
+                for k in {int(k) for k in b['nodes']} & set(T.n): w[k] += 1 / n
+        if n < 3 or not w: stop('%d builds of %s were given: three are needed to say what top players take' % (n, A.asc))
+        names(w, top); return w, dict(told, n=n), supshare(G_), top
     if top.get('notables') and (not L or L is not same):   # this league's own trees of this very build say more than last league's of the ascendancy
         w.clear(); L = []
         w.update({int(n): v / 100 for n, v in top['notables'].items() if n.isdigit() and int(n) in T.n}); who = '%s with %s' % (A.asc, A.skill); names(w, top); return w, dict(who=who, n=top.get('notables_n') or 0, league=top.get('league')), supshare(same or kin), top
@@ -273,13 +298,14 @@ def ascend(have, points, l, skill, sup, buffs, spirit):
     return have, out
 def own():
     """the passives and the level in the player's own code"""
+    if A.have_file: h = json.load(open(A.have_file, encoding='utf-8')); return {int(n) for n in h['nodes'] if int(n) in T.n}, int(h['level'])
     c = open(A.code_file, encoding='utf-8').read().strip().replace('-', '+').replace('_', '/'); x = c if c.startswith('<') else zlib.decompress(base64.b64decode(c + '=' * (-len(c) % 4))).decode('utf-8', 'replace')
     k = re.search(r'<Build [^>]*className="([^"]*)"', x)
     if k and k[1] != CLASS: stop('that build is a %s, and this plan is for a %s' % (k[1], CLASS))
     sp = re.search(r'<Tree [^>]*activeSpec="(\d+)"', x); S = re.findall(r'<Spec [^>]*>', x); return {int(n) for n in re.search(r'nodes="([^"]*)"', S[int(sp[1]) - 1 if sp else 0])[1].split(',') if n.isdigit() and int(n) in T.n}, int(re.search(r'<Build [^>]*level="(\d+)"', x)[1])
 def plan():
     have, lvl = {START}, 1; asc_done = 0; out = []; sup, buffs, skill = [], [], None
-    if A.code_file: have, lvl = own(); have |= {START}; asc_done = sum(1 for n in have if T.n[n].get('ascendancyName') and not T.n[n].get('isAscendancyStart'))
+    if A.code_file or A.have_file: have, lvl = own(); have |= {START}; asc_done = sum(1 for n in have if T.n[n].get('ascendancyName') and not T.n[n].get('isAscendancyStart'))
     global WE
     for a in ACTS:
         if a['n'] < A.act: continue
@@ -301,7 +327,7 @@ def plan():
 try: P = plan()
 finally:
     if POOL: POOL.close()
-RES = (dict(v=1, asc=A.asc, cls=CLASS, skill=A.skill, weapon=WTYPE, attr={'Str': 'Strength', 'Dex': 'Dexterity', 'Int': 'Intelligence'}[ATTR], made=time.strftime('%Y-%m-%d'), goal=WHO, league=TOP.get('league'), secs=round(time.time() - T0), measured=len(SEEN), first=A.act, acts=P, **(dict(zip(('have', 'start'), (lambda h, l: (sorted(h), l))(*own()))) if A.code_file else {})))
+RES = (dict(v=1, pv=PV, asc=A.asc, cls=CLASS, skill=A.skill, weapon=WTYPE, attr={'Str': 'Strength', 'Dex': 'Dexterity', 'Int': 'Intelligence'}[ATTR], made=time.strftime('%Y-%m-%d'), goal=WHO, league=TOP.get('league'), secs=round(time.time() - T0), measured=len(SEEN), first=A.act, acts=P, **(dict(zip(('have', 'start'), (lambda h, l: (sorted(h), l))(*own()))) if A.code_file or A.have_file else {})))
 if A.out: json.dump(RES, open(A.out, 'w', encoding='utf-8'), ensure_ascii=False)
 tick(state='ready', result=slim(RES))
 say('written:', A.out or A.state, len(SEEN), 'builds measured')

@@ -558,12 +558,13 @@
     "analysis/scripts/levelplan.py#ACTS = [",
     "analysis/scripts/levelplan.py#GUIDES = {",
     "src/level.js#CLS = {",
-    "local/data/level_plans.json"
+    "local/data/level_plans.json",
+    "local/tools/level_plans.py#BESIDE = {"
    ],
    "when": [
     "league"
    ],
-   "how": "Two sites that read the campaign from the game files have to agree on the tables (docs/levelling.md). Then levelplan.py for each ready plan, test_levelplan.py on each, and local/tools/level_plans.py",
+   "how": "Two sites that read the campaign from the game files have to agree on the tables (docs/levelling.md). New top_builds.json and trees (local/tools/level_trees.py), then the Levelling plans job on GitHub makes the plans",
    "quiet": true
   }
  ]
