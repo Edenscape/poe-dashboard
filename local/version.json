@@ -1,7 +1,7 @@
 {
- "version": "2026.12.30.1",
+ "version": "2026.12.30.2",
  "date": "30 Dec 2026",
- "notes": "Every page has one version now, in a new, quieter look: what to do is open, the rest opens under it, and the Simple / Details switch is gone. Upgrades starts with your next step by itself, then one list of what to buy, and says whether earlier advice gave what it promised and why the plan changed. The item card shows each mod's tier and how well it rolled. No step in a plan leaves you worse off any more: analyse again to get that. Prices survive a night when poe.ninja is down, quick changes are saved in order, and the analysis runs on tested versions of its tools, also when GitHub cannot be reached.",
+ "notes": "Plan a new character: name a skill or Ascendancy and get skills, supports and passives for each act, with this league's top builds ready to start. High-end items shows what top players wear together, what it costs and how to make it. Crafting plans now use Void Flux for chaos resistance, clear a bad reveal with a cheap alloy in place of Omen of Light, and say what a base that already has a mod you want is worth paying. Hard goals no longer look far too dear, and rules nobody has proved are checked against the items you copy. The Overview opens on the one figure that holds your build back, with the step to do first. There is a back button on every page, a new loading screen, and Show me around now goes through the whole dashboard.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
