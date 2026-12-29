@@ -78,6 +78,8 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
   loaded before it, not of files loaded after it, so `main.js` cannot read a variable of `more.js`. A plain browser test does not
   catch this; `local/tools/scope_check.js` does (run by `test_units.py` on the folded files, which a release waits for).
   Every part of `main.js` is used by another part, so the next move out of it needs the live page looked at.
+- What the live dashboard's database hands out is read-only all the way down, and a change to it is dropped without an error; the Windows app and a test page hand out ordinary objects. Copy it before changing it
+  (`copy` in `src/level.js`; 30 Dec 2026: a second plan, a tick and Remove did nothing there). To test: freeze what is read.
 - New page files do not load on the live dashboard: publish the output of `local/tools/live_fold.py`.
 - The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py` (`docs/analysis.md`).
 - The Levelling plans job on GitHub saves new plans on `main`: publish them to the live dashboard after it (`data/team/level_plans`, from `live_fold.py`).
