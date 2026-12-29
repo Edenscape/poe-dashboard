@@ -551,6 +551,16 @@
 "patch": "1.0.1.2.2",
 "text": {}
 },
+"craft-mark": {
+"at": "2026-12-30",
+"league": "Conquerors of Wraeclast",
+"patch": "1.0.1.2.2",
+"text": {
+"item:Essence of the Abyss": "Removes a random modifier and augments a Rare item with a new guaranteed modifier Right click this item then left click a Rare item to apply it.",
+"keyword:Desecrated Modifiers": "Desecrating an item adds an Unrevealed Desecrated modifier. If modifiers are full then a random modifier is also removed. These modifiers can be revealed at the Well of Souls. Desecrated Modifiers cannot be Fractured. Items with Desecrated Modifiers cannot be Desecrated again.",
+"keyword:Mark of the Abyssal Lord": "Desecrating an item with the Mark of the Abyssal Lord modifier always removes that modifier, replacing it with an Unrevealed Desecrated modifier of a higher tier."
+}
+},
 "craft-moves": {
 "at": "2026-12-29",
 "league": "Conquerors of Wraeclast",

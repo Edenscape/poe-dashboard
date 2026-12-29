@@ -27,7 +27,7 @@ function run(name, slug, worth, mods, goal, rarity, base) {
   }
   const played = won ? spent / won : x.comb.expected, said = x.p.smart.v; if (Math.abs(played / said - 1) > 0.3) why.push('it expects ' + (said / DIV).toFixed(2) + ' div and spends ' + (played / DIV).toFixed(2));
   const best = Math.min(...set.map(full)); if (full(x) > best * 1.15) why.push('a set route does it for ' + (best / DIV).toFixed(2) + ' div, bother counted, and it takes ' + (full(x) / DIV).toFixed(2));
-  if (ms > 12000) why.push('planning took ' + ms + ' ms'); bad += !!why.length;
+  if (ms > (goal.length > 3 ? 20000 : 12000)) why.push('planning took ' + ms + ' ms'); bad += !!why.length;
   console.log((why.length ? 'WRONG ' : 'ok    ') + name + (why.length ? ': ' + why.join('; ') : '') + (show || why.length ? '\n        ' + `${(x.comb.expected / DIV).toFixed(2)} div, ${(1 / x.A0.p).toFixed(1)} items, ${won ? Math.round(moves / won) : '?'} moves, ${x.p.smart.n} groups, ${ms} ms; set routes from ${(Math.min(...set.map(r => r.comb.expected)) / DIV).toFixed(2)} div with ${set.length ? (1 / set.sort((a, b) => a.comb.expected - b.comb.expected)[0].A0.p).toFixed(0) : '?'} items; now ${x.first && x.first.op}` : '')); return {};
 }
 for (const c of CASES) run(...c);

@@ -30,7 +30,7 @@
   /* Catalysts: which mod groups each one's quality favours (poe2brain's mod tags). Quality per use is 5% on a normal item, 2% on a
      magic one and 1% on a rare one, up to 20%. */
   const CATALYSTS = {"jewellery":{"Flesh Catalyst":["DamageTakenGainedAsLife","IncreasedLife","LifeGainedFromEnemyDeath","LifeLeech","LifeRegeneration","MaximumLifeIncreasePercent","PercentDamageGoesToMana"],"Neural Catalyst":["IncreasedMana","LightRadiusAndManaRegeneration","ManaGainedFromEnemyDeath","ManaLeech","ManaRegeneration","MaximumManaIncreasePercent","PercentDamageGoesToMana"],"Carapace Catalyst":["EnergyShieldPercent","EvasionRatingPercent","IncreasedEnergyShield","IncreasedEvasionRating","IncreasedPhysicalDamageReductionRatingPercent"],"Adaptive Catalyst":["AllAttributes","Dexterity","Intelligence","Strength"],"Reaver Catalyst":["ColdDamage","FireDamage","IncreaseSocketedGemLevel","IncreasedAccuracy","LifeLeech","LightningDamage","ManaLeech","PhysicalDamage"],"Sibilant Catalyst":["IncreaseSocketedGemLevel","IncreasedCastSpeed","SpellDamage"],"Skittering Catalyst":["IncreasedCastSpeed"],"Necrotic Catalyst":["IncreaseSocketedGemLevel"],"Xoph's Catalyst":["AllResistances","FireDamage","FireDamagePercentage","FireResistance"],"Tul's Catalyst":["AllResistances","ColdDamage","ColdDamagePercentage","ColdResistance"],"Esh's Catalyst":["AllResistances","LightningDamage","LightningDamagePercentage","LightningResistance"],"Uul-Netol's Catalyst":["LifeLeech","ManaLeech","PhysicalDamage"],"Chayula's Catalyst":["ChaosResistance","IncreasedChaosDamage"]},"jewel":{"Refined Flesh Catalyst":["CompanionLife","DamageRemovedFromManaBeforeLife","DamageTakenGainedAsLife","FlaskLifeRecovery","IncreasedTotemLife","LifeCost","LifeLeech","LifeRegenerationRate","MaximumLifeOnKillPercent","MinionLife","OfferingLife","ShadeLife"],"Refined Neural Catalyst":["DamageRemovedFromManaBeforeLife","FlaskManaRecovery","ManaGainedOnKillPercentage","ManaLeechAmount","ManaRegeneration"],"Refined Carapace Catalyst":["EnergyShieldDelay","EnergyShieldPercent","EvasionRatingPercent","FocusEnergyShield","IncreasedPhysicalDamageReductionRatingPercent","ShieldArmourIncrease"],"Refined Reaver Catalyst":["AttackDamage","BleedDuration","BleedingDamage","CrossbowDamage","CrossbowReloadSpeed","ExertedAttackDamage","IncreasedAccuracyPercent","IncreasedAttackSpeed","MaceStun","MeleeDamage","MeleeDamageIfProjectileHitRecently","MinionAttackSpeedAndCastSpeed","ProjectileDamageIfMeleeHitRecently","RageOnHit","SpearDamage","SpecificWeaponAccuracy","SpecificWeaponDamage"],"Refined Sibilant Catalyst":["BaseCurseDuration","CurseAreaOfEffect","CurseDelay","CurseEffectiveness","DamageWithTriggeredSpells","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","WeaponCasterDamagePrefix"],"Refined Skittering Catalyst":["CrossbowReloadSpeed","CurseCastSpeed","IncreasedAttackSpeed","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","MovementVelocity","ProjectileSpeed","SummonTotemCastSpeed","WarcrySpeed"],"Refined Necrotic Catalyst":["CompanionDamage","CompanionLife","MinionAreaOfEffect","MinionAttackSpeedAndCastSpeed","MinionChaosResistance","MinionCriticalStrikeMultiplier","MinionDamage","MinionElementalResistances","MinionLife","MinionPhysicalDamageReduction","OfferingDuration","OfferingLife"],"Refined Xoph's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","FireDamagePercentage","FireResistancePenetration","IgniteChanceIncrease","IgniteEffect","MaximumFireResist","MinionElementalResistances","SurpassingChanceFissure"],"Refined Tul's Catalyst":["ColdDamagePercentage","ColdResistancePenetration","ElementalAilmentDuration","ElementalDamagePercent","FreezeDamageIncrease","FreezeThreshold","IncreasedChillDuration","MaximumColdResist","MinionElementalResistances","QuarterstaffFreezeBuildup"],"Refined Esh's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","LightningDamagePercentage","LightningResistancePenetration","MaximumLightningResistance","MinionElementalResistances","ShockChanceIncrease","ShockDuration","ShockEffect"],"Refined Uul-Netol's Catalyst":["AdditionalMaximumImpale","BleedDuration","BleedingDamage","ImpaleEffect","ImpaleSurpassingChanceExtraction","MinionPhysicalDamageReduction","PhysicalDamagePercent","SanddiskArea","SanddiskTravelDistance","SurpassingChanceFissure"],"Refined Chayula's Catalyst":["IncreasedChaosDamage","MinionChaosResistance","PoisonDuration","WitheredEffect"]}};
-  const RULES = '51ace3e6';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
+  const RULES = 'd0246bca';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
   const CAT_OMEN = 'Omen of Catalysing Exaltation', DBL_OMEN = 'Omen of Greater Exaltation';
   const BASE_TIERS = {"Body_Armours_dex":["Corsair Coat|Slipstrike Vest","Wyrmscale Coat|Adorned Coat|Belted Coat|Swiftstalker Coat"],"Body_Armours_dex_int":["Austere Garb|Assassin Garb|Primal Markings","Falconer's Jacket|Rambler Jacket|Umbral Garb|Sleek Jacket"],"Body_Armours_int":["Feathered Raiment|Vile Robe","Sacramental Robe|Enlightened Robe|Flowing Raiment"],"Body_Armours_str":["Warlord Cuirass|Abyssal Cuirass","Utzaal Cuirass|Ornate Plate|Conqueror Plate|Soldier Cuirass"],"Body_Armours_str_dex":["Thane Mail|Death Mail|Dastard Armour|Maji Platemail","Overclad Armour|Shrouded Mail|Tournament Mail"],"Body_Armours_str_dex_int":["Sacrificial Regalia|Grand Regalia|Grasping Mail|Runefather's Grasping Mail",""],"Body_Armours_str_int":["Seastorm Mantle|Zenith Vestments|Ornate Ringmail","Death Mantle|Ancient Mail|Conjurer Mantle|Corvus Mantle|Wolfskin Mantle"],"Boots_dex":["Drakeskin Boots","Dragonscale Boots"],"Boots_dex_int":["Daggerfoot Shoes","Quickslip Shoes"],"Boots_int":["Sekhema Sandals","Sandsworn Sandals"],"Boots_str":["Tasalian Greaves","Vaal Greaves"],"Boots_str_dex":["Blacksteel Sabatons","Fortress Sabatons"],"Boots_str_int":["Cryptic Leggings","Warlock Leggings|Apostle Leggings|Ancient Leggings|Faithful Leggings"],"Bows":["Fanatic Bow|Obliterator Bow|Gemini Bow|Warmonger Bow|Guardian Bow","Chieftain Bow|Warbow|Cavalry Bow"],"Bucklers":["Desert Buckler","Ancient Buckler"],"Claws":["Talon Claw","Piercing Claw"],"Crossbows":["Siege Crossbow|Extravagant Crossbow|Gemini Crossbow|Elegant Crossbow|Infernal Crossbow","Desolate Crossbow|Intricate Crossbow"],"Daggers":["Crescent Dagger|Ritual Dagger|Storm Dagger|Ornate Knife","Spectral Kris|Plate Piercer|Midnight Dirk|Honed Dagger"],"Flails":["Abyssal Flail","Great Flail|Tearing Flail"],"Foci":["Tasalian Focus","Sacred Focus"],"Gloves_dex":["Polished Bracers","Barbed Bracers"],"Gloves_dex_int":["Secured Wraps","Vaal Wraps|War Wraps"],"Gloves_int":["Sirenscale Gloves","Vaal Gloves"],"Gloves_str":["Massive Mitts","Vaal Mitts"],"Gloves_str_dex":["Blacksteel Gauntlets","Cultist Gauntlets"],"Gloves_str_int":["Adherent Cuffs","Gleaming Cuffs|Tethering Bands"],"Helmets_dex":["Freebooter Cap","Trapper Hood"],"Helmets_dex_int":["Grinning Mask","Soaring Mask"],"Helmets_int":["Ancestral Tiara","Kamasan Tiara"],"Helmets_str":["Imperial Greathelm","Paragon Greathelm"],"Helmets_str_dex":["Gladiatorial Helm","Champion Helm"],"Helmets_str_int":["Cryptic Crown","Divine Crown"],"One_Hand_Axes":["Dread Hatchet","Profane Cleaver|Battle Axe"],"One_Hand_Maces":["Fortified Hammer|Akoyan Club|Strife Pick|Molten Hammer|Marauding Mace","Crown Mace"],"One_Hand_Swords":["Molten Shortsword|Imperial Sword|Messer","Temporal Blade|Vampiric Sword|Machete|Kalguuran Shortsword"],"Quarterstaves":["Aegis Quarterstaff|Dreaming Quarterstaff|Bolting Quarterstaff|Razor Quarterstaff|Striking Quarterstaff","Pious Quarterstaff|Skullcrusher Quarterstaff|Lunar Quarterstaff"],"Shields_str":["Tawhoan Tower Shield","Vaal Tower Shield"],"Shields_str_dex":["Golden Targe","Soaring Targe"],"Shields_str_int":["Blacksteel Crest Shield","Vaal Crest Shield"],"Spears":["Grand Spear|Flying Spear|Akoyan Spear|Stalking Spear|Spiked Spear|Temple Spear|Striking Spear","Guardian Spear|Pronged Spear"],"Talismans":["Maji Talisman|Jade Talisman|Fungal Talisman|Thunder Talisman|Fang Talisman","Alpha Talisman|Ashbark Talisman"],"Traps":["Mechanised Trap|Voltaic Trap|Masterwork Trap|Heavy Trap|Arsonist's Trap","Hook Trap|Lethal Trap|Amphora Trap"],"Two_Hand_Axes":["Vile Greataxe|Ember Greataxe","Monument Greataxe|Ceremonial Halberd"],"Two_Hand_Maces":["Ruination Maul|Tawhoan Greatclub|Fanatic Greathammer|Massive Greathammer|Ironwood Greathammer","Sacred Maul"],"Two_Hand_Swords":["Balanced Longsword|Tyrant Blade|Khanda|Greatsword","Ancestral Sword|Holy Longsword|Ornate Longsword|Lithe Blade"]};   // local/tools/bases.py
   let IMPL_OF = null;
@@ -179,6 +179,18 @@
     const fluxSure = (state, fx) => { const L = fluxable(state); return L.length > 0 && L.every(i => fx.ids.has(state.mods[i].m.id)); };
     /** Would a mod that becomes the target be of use on this item now? Not beside another resistance: the orb could take that one. */
     const fluxOpen = (state, fx) => { const M = fluxMap(state.slug); return !targetSatisfied(state, fx.t) && !state.mods.some(x => x.m.fam === fx.fam || M.has(x.m.id)); };
+    // Essence of the Abyss leaves the Mark of the Abyssal Lord, on a side picked at random of those with room (the wiki, equal odds). The next bone always takes the
+    // Mark, and its hidden mod comes on the Mark's side at level 33 or more (players' tests: no figure is published). Never beside a desecrated mod: that item is stuck.
+    const ABYSS = 'Essence of the Abyss', MARK_FLOOR = 33, isMark = x => x.m.fams[0] === 'EssenceAbyss', markIdx = state => state.mods.findIndex(isMark);
+    /** The cheapest alloy or Perfect Essence for each side its own mod can go on, to overwrite a mod with: what it adds is only filler, so never of a wanted kind. */
+    function overwriters(state, targets) {
+      const slug = state.slug, bad = new Set(); for (const t of targets) for (const id of t.ids) for (const m of G[slug].byId.get(id) || []) for (const f of m.fams) bad.add(f);
+      const best = {}; for (const o of OPS.values()) {
+        if (o.kind !== 'perfect_essence_or_alloy' || o.name === ABYSS || o.name === 'Essence of the Breach' || price(o.name) == null) continue; const F = forcedOptions(slug, o); if (F.length !== 1 || (!targets.any && F[0].fams.some(f => bad.has(f)))) continue;
+        if (!best[F[0].side] || price(o.name) < price(best[F[0].side].op)) best[F[0].side] = { op: o.name, m: F[0], side: F[0].side };
+      }
+      return Object.values(best);
+    }
     function upgradeOpFor(slug) { return [...OPS.values()].find(o => o.kind === 'forge_up' && o.slugs.includes(slug)) || null; }
     // One crafted modifier per item (0.5.0): an essence, a Perfect or corrupted essence and an alloy all use the same slot, and the
     // game refuses a second one while the first is on the item. Taking that mod off (or reforging it) frees the slot.
@@ -526,6 +538,7 @@
       if (slug === 'Shields_str' && DATA.slugs.Shields_str_int) for (const o of ops) if (!o.forced[slug] && o.forced.Shields_str_int && g.byId.has(o.forced.Shields_str_int)) o.forced[slug] = o.forced.Shields_str_int;
       for (const o of ops) {
         const id = o.forced[slug]; if (!id) continue;
+        if (o.name === ABYSS) { (o.choices = o.choices || {})[slug] = ['EssenceAbyssPrefix', 'EssenceAbyssSuffix'].filter(x => g.byId.has(x)); continue; }
         if (/Essence of Enhancement$/.test(o.name) && o.kind === 'regular_essence') {
           const m = (g.byId.get(id) || [])[0], lo = m && lowsOf(m.txt), own = m && g.pools.normal.filter(x => /^DefencesPercent/.test(x.fam) && lowsOf(x.txt).join() === lo.join());
           if (own && new Set(own.map(x => x.fam)).size === 1) o.forced[slug] = own[0].id;
@@ -693,6 +706,12 @@
         }
         case 'perfect_essence_or_alloy': {
           if (hasCrafted(state)) return { state, ok: false, why: 'already has an essence or alloy modifier' };
+          if (op.name === ABYSS) {   // what goes is picked first, then the Mark's side
+            if (n.mods.some(x => x.de)) return { state, ok: false, why: 'the Mark cannot go beside a desecrated modifier' };
+            const rem = removableIdx(n, { side: fl.side }); if (!rem.length) return { state, ok: false, why: 'nothing removable' }; n.mods.splice(rem[Math.floor(rng() * rem.length)], 1);
+            const L = forcedOptions(n.slug, op).filter(m => canApplyForced(n, m, 'rare')); if (!L.length) return { state, ok: false, why: 'not for this base' };
+            n.mods.push(mk(L[Math.floor(rng() * L.length)], { cr: true })); return { state: n, ok: true };
+          }
           const all = forcedOptions(n.slug, op), forced = all.length > 1 ? all[Math.floor(rng() * all.length)] : all[0]; if (!forced) return { state, ok: false, why: 'not for this base' };
           const rem = removableIdx(n, { side: fl.side }).filter(i => {
             const sub = cloneState(n); sub.mods.splice(i, 1); return canApplyForced(sub, forced, 'rare');
@@ -740,6 +759,12 @@
             return { state: n, ok: true };
           }
           if (n.mods.some(x => x.de)) return { state, ok: false, why: 'already desecrated' };
+          const mi = markIdx(n);
+          if (mi >= 0) {
+            if (n.mods[mi].fr || fl.side || fl.boss) return { state, ok: false, why: 'not planned with the Mark' };   // whether a side or lich omen works on it is not known
+            const side = n.mods.splice(mi, 1)[0].m.side, sel = desecChoose(poolOf(n, { source: 'desecrated_combined', side, floor: Math.max(floor, MARK_FLOOR) }), rng, want, fl.echoes, cs => bestBlocker(n, cs, want));
+            if (sel) n.mods.push(mk(sel, { de: true })); return { state: n, ok: true };
+          }
           // no room for it: a random mod (of the omen's side) comes off first
           if (boneFull(n, fl.side)) {
             const rem = removableIdx(n, { side: fl.side }); if (!rem.length) return { state, ok: false, why: 'nothing to remove' };
@@ -839,7 +864,7 @@
           return 1 - (fl.echoes ? miss * miss : miss);
         });
         if (kind === 'reveal') { const i = n.mods.findIndex(isUnrevealed); if (i < 0) return null; const side = n.mods[i].m.side, cfg = n.reveal || {}; return offered(poolOf(without(i), { source: cfg.boss ? 'desecrated' : 'desecrated_combined', side, floor: cfg.floor || 1, boss: cfg.boss || null })); }
-        if (n.mods.some(x => x.de)) return null; const o = { source: fl.boss ? 'desecrated' : 'desecrated_combined', side: fl.side, floor, boss: fl.boss };
+        if (n.mods.some(x => x.de)) return null; const mi = markIdx(n); if (mi >= 0) return offered(poolOf(without(mi), { source: 'desecrated_combined', side: n.mods[mi].m.side, floor: Math.max(floor, MARK_FLOOR) })); const o = { source: fl.boss ? 'desecrated' : 'desecrated_combined', side: fl.side, floor, boss: fl.boss };
         return boneFull(n, fl.side) ? mean(removableIdx(n, { side: fl.side }).map(i => offered(poolOf(without(i), o)))) : offered(poolOf(n, o));
       }
       if (kind === 'alchemy') {   // four mods, each closing doors for the next: counted, with a fixed seed
@@ -1261,7 +1286,7 @@
       st.lvl4 = !!(st.quality && st.quality.pct >= FOUR && mods.some(x => { const l = lvl3(x.m); return l && l.cat === st.quality.name; }));
       if (mods.some(isUnrevealed)) {
         const bn = (cfg.bone && OPS.has(cfg.bone) && OPS.get(cfg.bone).slugs && OPS.get(cfg.bone).slugs.includes(info.slug)) ? cfg.bone : defaultBone(info.slug);
-        const bone = OPS.get(bn); st.reveal = { floor: (bone && bone.floor) || 1, boss: (cfg.boss && bossOmenOk(cfg.boss, info.slug)) ? cfg.boss : null, bone: bn };
+        const bone = OPS.get(bn); st.reveal = { floor: Math.max((bone && bone.floor) || 1, cfg.mark ? MARK_FLOOR : 1), boss: (cfg.boss && bossOmenOk(cfg.boss, info.slug)) ? cfg.boss : null, bone: bn };
       }
       return st;
     }
@@ -1377,6 +1402,7 @@
         if (p.desec.echoes) oms.push(OM.echoes);
         add('desec', 'Desecrate: ' + p.desec.bone, oms, p.desec.reset && (!U || np.light) ? 'redo a useless reveal with Orb of Annulment + ' + OM.light : '');
       }
+      if (p.desec && p.desec.redo) add('over', p.desec.redo, np && U && U.k.over ? Object.keys(U.k.over.omens).slice(0, 1) : ['Omen of Sinistral/Dextral Crystallisation'], 'overwrites a useless reveal, so another bone can go on');
       if (p.opener === 'alch') add('open', 'Orb of Alchemy');
       else if (p.opener === 'tar') { add('open', TIER_NAMES.transmute[p.to]); add('open', TIER_NAMES.augment[p.to]); add('open', TIER_NAMES.regal[p.to]); }
       else if (p.opener && p.opener.startsWith('ess:')) { add('open', TIER_NAMES.transmute[0]); add('open', p.opener.slice(4)); }
@@ -1464,6 +1490,11 @@
       return out;
     }
 
+    /** An alloy put over mod d, with the omen for its side when that is needed: only when nothing else can go. null when something could. */
+    function overwrite(state, op, d) {
+      for (const sd of [null, d.m.side]) { const L = givesUp(state, op, sd); if (L.length === 1 && state.mods[L[0]] === d) return { op, omens: sd ? [sideOmen('cryst', sd)] : [], k: 'over' }; }
+      return null;
+    }
     /** Policy: given the state, return the next action {op, omens} or null to stop. */
     function policy(p, ctx, state) {
       const { targets } = ctx;
@@ -1494,9 +1525,11 @@
       if (p.fracture && !state.mods.some(x => x.fr) && state.mods.filter(x => !x.de).length >= 4 &&
         state.mods.some(x => targets.some(t => inSet(t.ids, x.m)))) return { op: 'Fracturing Orb', omens: [] };
       // desecration prelude: any missing target can be offered in the Well of Souls pick-of-three
-      if (p.desec && !p.desec.reveal && !state.mods.some(x => x.de)) {
+      const mark = markIdx(state);
+      if (p.desec && !p.desec.reveal && mark >= 0 && !state.mods[mark].fr && miss.some(t => (t.both || t.side === state.mods[mark].m.side) && ctx.inDesecPool.get(t))) return { op: p.desec.bone, omens: p.desec.echoes ? [OM.echoes] : [] };
+      if (p.desec && !p.desec.reveal && mark < 0 && !state.mods.some(x => x.de)) {
         // no room: the bone takes a random mod off, so only with junk there
-        const over = (p.fix === 'annul' || ctx.full) && (p.desec.sided || boneFull(state)), junky = sd => state.mods.some(x => !x.fr && x.m.side === sd && !targets.some(t => inSet(t.ids, x.m)));
+        const over = (p.fix === 'annul' || ctx.full || p.desec.redo) && (p.desec.sided || boneFull(state)), junky = sd => state.mods.some(x => !x.fr && x.m.side === sd && !targets.some(t => inSet(t.ids, x.m)));
         const dm = miss.filter(t => (open[t.side] > 0 || (over && junky(t.side))) && ctx.inDesecPool.get(t));
         if (dm.length) {
           const t = dm[0]; const sd = t.side;
@@ -1511,6 +1544,10 @@
       if (p.desec && p.desec.reset && state.mods.some(x => x.de) && !state.mods.some(x => x.de && targets.some(t => inSet(t.ids, x.m)))) {
         // need an annul with Omen of Light
         return { op: 'Orb of Annulment', omens: [OM.light] };
+      }
+      // The cheap way: an alloy over the dud, when nothing wanted can go in its place. The next bone then goes in the free slot, or takes the alloy's mod
+      if (p.desec && p.desec.redo && !hasCrafted(state)) {
+        const d = state.mods.find(x => x.de); if (d && !isUnrevealed(d) && !targets.some(t => inSet(t.ids, d.m))) { const a = overwrite(state, p.desec.redo, d); if (a) return a; }
       }
       // Alloy / Perfect Essence: removes a mod and adds its own guaranteed mod. Use it once a junk mod is there to remove,
       // with a Crystallisation omen pointing the removal at the side that has junk (on the forced mod's side if that is full).
@@ -1595,6 +1632,10 @@
         in real prices only: redo also counts the bother of another item, paid is that without it.
         opts.giveUp: giving up costs that, whatever these items cost (partSteps: the craft then goes on from another kind of item). */
     function* solveSmart(roots, targets, opts, redo, also, paid) {
+      // big goals go without the overwrite and the Mark, which would make three times the groups: five mods, or four with a Void Flux among the moves
+      let r = targets.length + (fluxGoal(roots[0].slug, targets) ? 1 : 0) > 4 ? 0 : yield* solveGroups(roots, targets, opts, redo, also, paid, true); if (r === 0) r = yield* solveGroups(roots, targets, opts, redo, also, paid, false); return r || null;
+    }
+    function* solveGroups(roots, targets, opts, redo, also, paid, bone2) {
       const s0 = roots[0], slug = s0.slug, K = targets.length, ex = (opts && opts.exclude) || {}, mp = s0.base.mp, ms = s0.base.ms;
       if (!K || K > 6 || targets.some(t => t.anyGood || t.both || !t.ids.size) || roots.some(s => s.mods.some(isUnrevealed))) return null;
       { const seen = new Set(); for (const t of targets) for (const id of t.ids) { if (seen.has(id)) return null; seen.add(id); } }
@@ -1608,17 +1649,18 @@
       const fx = fluxGoal(slug, targets), fi = fx ? targets.indexOf(fx.t) : -1, FM = fluxMap(slug), ele = targets.map((t, i) => i !== fi && [...t.ids].some(x => FM.has(x))), eleOn = s => ele.some((e, i) => e && s.t[i]);
       const spoil = n => { if (fi < 0 || n.t[fi] !== 3) return; n.t[fi] = 0; n.s++; n.e = 1; for (const f of ['fr', 'de', 'cr']) if (n[f] === fi + 1) n[f] = JS; };
       const JP = K + 1, JS = K + 2, W3 = []; for (let i = 0; i < K; i++) W3.push(4 ** i); const C = K + 3;
-      const keyOf = s => { let k = 0; for (let i = 0; i < K; i++) k += s.t[i] * W3[i]; return (((((k * 2 + s.e) * 7 + s.p) * 7 + s.s) * C + s.fr) * C + s.de) * C + s.cr; };
-      const copy = s => ({ t: s.t.slice(), p: s.p, s: s.s, e: s.e, fr: s.fr, de: s.de, cr: s.cr });
+      const fillers = ex.essence || !bone2 ? [] : overwriters(s0, targets), abyss = bone2 && !ex.essence && !ex.desec && P(ABYSS) != null && forcedOptions(slug, OPS.get(ABYSS)).length === 2;
+      const keyOf = s => { let k = s.mk; for (let i = 0; i < K; i++) k += 2 * s.t[i] * W3[i]; return (((((k * 2 + s.e) * 7 + s.p) * 7 + s.s) * C + s.fr) * C + s.de) * C + s.cr; };
+      const copy = s => ({ t: s.t.slice(), p: s.p, s: s.s, e: s.e, fr: s.fr, de: s.de, cr: s.cr, mk: s.mk });
       const used = (s, pre) => { let n = pre ? s.p : s.s; for (let i = 0; i < K; i++) if (s.t[i] && isP[i] === pre) n++; return n; };
       /** The group a real item belongs to. */
       const groupOf = st => {
-        const s = { t: new Array(K).fill(0), p: 0, s: 0, e: 0, fr: 0, de: 0, cr: 0 };
+        const s = { t: new Array(K).fill(0), p: 0, s: 0, e: 0, fr: 0, de: 0, cr: 0, mk: 0 };
         const fl = fi >= 0 && fluxSure(st, fx), later = x => fl && fx.ids.has(x.m.id);
         for (const x of fl ? st.mods.filter(x => !later(x)).concat(st.mods.filter(later)) : st.mods) {
           const c = later(x) ? -1 : classOf(x.m), i = later(x) ? fi : c < 0 ? -1 : c % K; let code;
           if (i >= 0 && !s.t[i] && x.m.isP === isP[i]) { s.t[i] = later(x) ? 3 : c < K ? 1 : 2; code = i + 1; } else if (x.m.isP) { s.p++; code = JP; } else { s.s++; code = JS; if (fi >= 0 && !fl && s.e < 1 && FM.has(x.m.id)) s.e++; }
-          if (x.fr) s.fr = code; if (x.de) s.de = code; if (x.cr) s.cr = code;
+          if (x.fr) s.fr = code; if (x.de) s.de = code; if (x.cr) { s.cr = code; s.mk = isMark(x) ? 1 : 0; }
         }
         if (fi >= 0 && s.t[fi] % 3) s.e = 0; return s;
       };
@@ -1646,9 +1688,10 @@
           if (q.rest || r) { ways.push([-1, 0, pre, r]); total += r; }
         }
         if (!total) return null;
-        const junk = ways.reduce((a, w) => a + (w[0] < 0 ? w[3] : 0), 0), pw = three > 1 ? 1 - (1 - want / total) ** three : 0;
+        const junk = ways.reduce((a, w) => a + (w[0] < 0 ? w[3] : 0), 0), pw = three > 1 ? 1 - (1 - want / total) ** three : 0, low = total - want - junk;
+        const lows = three > 1 ? (junk ? (low / total) ** three : 1 - pw) : 0;   // nothing on offer but low rolls of what is wanted: one of them has to be taken
         for (const [i, v, pre, w] of ways) {
-          let p = w / total; if (three > 1) p = v & 1 ? pw * w / want : junk ? (i < 0 ? (1 - pw) * w / junk : 0) : (1 - pw) * w / (total - want); if (!p) continue;
+          let p = w / total; if (three > 1) p = v & 1 ? pw * w / want : i < 0 ? (1 - pw - lows) * w / junk : lows * w / low; if (!p) continue;
           const n = copy(s); let code; if (i === -2 || i === fi || ele[i]) spoil(n); if (i >= 0) { n.t[i] = v; code = i + 1; } else if (pre) { n.p++; code = JP; } else { n.s++; code = JS; if (i === -2 && n.e < 1) n.e++; } if (fi >= 0 && n.t[fi] % 3) n.e = 0; if (mark) n[mark] = code; out.push([n, p]);
         }
         return out;
@@ -1659,13 +1702,13 @@
         for (let i = 0; i < K; i++) if (s.t[i] && (!side || (side === PREFIX) === isP[i])) off(i + 1, 1, s.t[i] === 1);
         for (const [code, f, sd] of [[JP, 'p', PREFIX], [JS, 's', SUFFIX]]) {
           if (side && side !== sd) continue; let n = s[f] - (s.fr === code ? 1 : 0); if (n <= 0) continue;
-          for (const mark of ['de', 'cr']) if (s[mark] === code && s.fr !== code) { const c = copy(s); c[f]--; c[mark] = 0; c.e = Math.min(c.e, c.s); out.push([c, 1, code, false, mark]); n--; }
+          for (const mark of ['de', 'cr']) if (s[mark] === code && s.fr !== code) { const c = copy(s); c[f]--; c[mark] = 0; if (mark === 'cr') c.mk = 0; c.e = Math.min(c.e, c.s); out.push([c, 1, code, false, mark]); n--; }
           const e = code === JS ? Math.min(s.e, n) : 0; if (e > 0) { const c = copy(s); c.s--; c.e--; out.push([c, e, code, false]); n -= e; }
           if (n > 0) { const c = copy(s); c[f]--; out.push([c, n, code, false]); }
         }
         return out;
       };
-      const mix = L => { const m = new Map(); for (const [s, p] of L) { const k = keyOf(s), o = m.get(k); if (o) o[1] += p; else m.set(k, [s, p]); } return [...m.values()]; };
+      const mix = L => { const m = new Map(), out = []; for (const x of L) { const k = keyOf(x[0]), o = m.get(k); if (o) o[1] += x[1]; else { const y = [x[0], x[1]]; m.set(k, y); out.push(y); } } return out; };
       const then = (L, f) => { let sum = 0; for (const x of L) sum += x[1]; const out = []; for (const x of L) { const D = f(x[0]); if (!D) return null; for (const d of D) out.push([d[0], d[1] * x[1] / sum]); } return out; };
       // ---- the moves there are ----
       const sides = [null, PREFIX, SUFFIX], priced = (op, om) => opCost(op, om), omOk = !ex.omens;
@@ -1698,12 +1741,25 @@
             if (omOk && junk.length < all.length && junkLow > 0.3) { const a = then(junk, roll), b = then(all, roll); if (a && b) add(op, [OM.whittling], a.map(x => [x[0], x[1] * junkLow]).concat(b.map(x => [x[0], x[1] * (1 - junkLow)]))); }
           }
         }
-        if (!s.fr && !ex.fracture) {
+        if (!s.fr && !ex.fracture && !s.mk) {
           const F = []; for (let i = 0; i < K; i++) if (s.t[i] && s.de !== i + 1) F.push([i + 1, 1]);
           for (const [code, f] of [[JP, 'p'], [JS, 's']]) { const n = s[f] - (s.de === code ? 1 : 0); if (n > 0) F.push([code, n]); }
           const n = F.reduce((a, x) => a + x[1], 0); if (n >= 4 && s.t.some((v, i) => v === 1 && s.de !== i + 1)) add('Fracturing Orb', [], F.map(([code, w]) => { const c = copy(s); c.fr = code; if (code === fi + 1) spoil(c); return [c, w / n]; }));
         }
-        if (!s.de) for (const b of bones) for (const sd of sides) for (const boss of [null].concat(b === cheapBone ? lichs : [])) {
+        // the Mark: the next bone always takes it
+        if (s.mk && !s.de && s.fr !== s.cr) for (const b of bones) for (const echo of omOk && P(OM.echoes) < 10 * P(b.name) ? [false, true] : [false]) {
+          const pre = s.cr === JP, n = copy(s); n[pre ? 'p' : 's']--; n.cr = n.mk = 0; n.e = Math.min(n.e, n.s); add(b.name, echo ? [OM.echoes] : [], draw(n, 'desecrated_combined', Math.max(b.floor || 1, MARK_FLOOR), null, pre ? PREFIX : SUFFIX, echo ? 6 : 3, 'de'), 'desec');
+        }
+        if (abyss && !s.cr && !s.de && bones.length && junk.length) for (const sd of sides) {
+          const R = sd ? offs(s, sd) : all; if (!R.some(x => !x[3]) || (sd && (!omOk || R.length === all.length))) continue;
+          add(ABYSS, sd ? [sideOmen('cryst', sd)] : [], then(R, n => { const L = [true, false].filter(pre => used(n, pre) < (pre ? mp : ms)); return L.map(pre => { const c = copy(n); c[pre ? 'p' : 's']++; c.cr = pre ? JP : JS; c.mk = 1; return [c, 1 / L.length]; }); }), 'mark');
+        }
+        // an alloy over a reveal nobody wants: its own mod is only filler
+        if (s.de && !s.cr && s.de !== s.fr && !(s.de <= K && s.t[s.de - 1] % 2)) for (const o of fillers) for (const sd of sides) {
+          const pre = o.side === PREFIX, full = used(s, pre) >= (pre ? mp : ms), fit = R => (full ? R.filter(x => (x[2] <= K ? isP[x[2] - 1] === pre : (x[2] === JP) === pre)) : R), base = fit(all), R = sd ? fit(offs(s, sd)) : base;
+          if (!R.some(x => !x[3]) || (sd && (!omOk || R.length === base.length))) continue; add(o.op, sd ? [sideOmen('cryst', sd)] : [], then(R, n => { const c = copy(n); c[pre ? 'p' : 's']++; c.cr = pre ? JP : JS; return [[c, 1]]; }), 'over');
+        }
+        if (!s.de && !s.mk) for (const b of bones) for (const sd of sides) for (const boss of [null].concat(b === cheapBone ? lichs : [])) {
           if (sd && (!omOk || !miss[sd === PREFIX ? 0 : 1])) continue; const full = sd ? !open[sd] : !room, R = full ? offs(s, sd) : null; if (full && !R.length) continue;
           if (sd && !(open[otherSide(sd)] > 0 || (full && offs(s, otherSide(sd)).length))) continue;
           for (const echo of omOk ? [false, true] : [false]) {
@@ -1728,32 +1784,53 @@
       const ix = new Map(), S = [], M = [], id = s => { const k = keyOf(s); let i = ix.get(k); if (i === undefined) { i = S.length; ix.set(k, i); S.push(s); } return i; };
       const from = roots.map(r => id(groupOf(r))); if (also) id(groupOf(also));
       for (let i = 0; i < S.length; i++) {
-        if (S.length > SMART_MAX) return null;
+        if (S.length > SMART_MAX) return 0;
         const s = S[i]; if (s.t.every(v => v === 1)) { M.push(null); continue; }
-        M.push(movesOf(s).map(a => { const to = new Int32Array(a.out.length), p = new Float64Array(a.out.length); let stayP = 0; a.out.forEach((x, j) => { to[j] = id(x[0]); p[j] = x[1]; if (to[j] === i) { stayP += x[1]; p[j] = 0; } }); return stayP > 0.99999 ? null : { op: a.op, omens: a.omens, k: a.k, c: (a.c + CLICK) / (1 - stayP), c0: a.c / (1 - stayP), to, p: p.map(v => v / (1 - stayP)) }; }).filter(Boolean));
+        const L = []; for (const a of movesOf(s)) {
+          const O = a.out, z = O.length, to = new Int32Array(z), p = new Float64Array(z); let stayP = 0; for (let j = 0; j < z; j++) { to[j] = id(O[j][0]); p[j] = O[j][1]; if (to[j] === i) { stayP += p[j]; p[j] = 0; } }
+          if (stayP > 0.99999) continue; if (stayP) for (let j = 0; j < z; j++) p[j] /= 1 - stayP; L.push({ op: a.op, omens: a.omens, k: a.k, c: (a.c + CLICK) / (1 - stayP), c0: a.c / (1 - stayP), to, p });
+        }
+        M.push(L);
         if (i % 400 === 0) yield 0;
       }
       // ---- the least it costs to finish from each: pick the best moves, see what they cost, pick again ----
       const n = S.length, V = new Float64Array(n), pick = new Int32Array(n).fill(-1), q = (a, v) => { let c = a.c; for (let j = 0; j < a.to.length; j++) c += a.p[j] * v[a.to[j]]; return c; };
       const G0 = opts && opts.giveUp, mean = () => { let v = 0; for (const f of from) v += V[f]; return v / from.length; };
+      // every move of every group in a row, so that going over them millions of times stays quick (30 Dec 2026: four times the groups took four times as long)
+      let nm = 0, ne = 0; for (const L of M) if (L) { nm += L.length; for (const a of L) ne += a.to.length; }
+      const m0 = new Int32Array(n + 1), e0 = new Int32Array(nm + 1), MC = new Float64Array(nm), TO = new Int32Array(ne), PR = new Float64Array(ne), end = new Uint8Array(n);
+      { let m = 0, e = 0; for (let i = 0; i < n; i++) { m0[i] = m; if (!M[i]) { end[i] = 1; continue; } for (const a of M[i]) { MC[m] = a.c; e0[m++] = e; TO.set(a.to, e); PR.set(a.p, e); e += a.to.length; } } m0[n] = m; e0[m] = e; }
+      const one = m => { let c = MC[m]; for (let e = e0[m], z = e0[m + 1]; e < z; e++) c += PR[e] * V[TO[e]]; return c; };
+      yield 0;
+      const Q = new Float64Array(n), di = new Int32Array(n), ds = new Int32Array(n), dz = new Int32Array(n), dc = new Float64Array(n);
       let again = G0 == null ? redo : G0, was = -1, same = 0; const anew = () => (G0 == null ? redo + mean() : G0);
-      for (let round = 0; round < 400 && same < 3; round++) {
-        for (let i = n - 1; i >= 0; i--) { const L = M[i]; if (!L) continue; let b = again, w = -1; for (let j = 0; j < L.length; j++) { const v = q(L[j], V); if (v < b) { b = v; w = j; } } V[i] = b; pick[i] = w; }
-        for (let k = 0; k < 60; k++) { again = anew(); if (k & 1) { for (let i = 0; i < n; i++) if (M[i]) V[i] = pick[i] < 0 ? again : q(M[i][pick[i]], V); } else for (let i = n - 1; i >= 0; i--) if (M[i]) V[i] = pick[i] < 0 ? again : q(M[i][pick[i]], V); }
-        again = anew(); const now = G0 == null ? again : mean(); same = Math.abs(now - was) < 0.0005 * now ? same + 1 : 0; was = now; yield 0;
+      for (let round = 0; round < 400 && same < 2; round++) {
+        for (let i = n - 1; i >= 0; i--) { if (end[i]) continue; let b = again, w = -1; for (let m = m0[i], z = m0[i + 1]; m < z; m++) { const v = one(m); if (v < b) { b = v; w = m - m0[i]; } } V[i] = b; pick[i] = w; }
+        // what those moves cost, and how often each group ends in starting over (Q): with both, what starting over is worth is worked out in one go, not crept up on
+        let e = 0; for (let i = 0; i < n; i++) if (!end[i] && pick[i] >= 0) { const m = m0[i] + pick[i]; di[e] = i; dc[e] = MC[m]; ds[e] = e0[m]; dz[e++] = e0[m + 1]; } else if (!end[i]) { V[i] = again; Q[i] = 1; }
+        for (let k = 0; k < 40; k++) {
+          for (let j = 0; j < e; j++) { const x = k & 1 ? j : e - 1 - j; let c = dc[x], g = 0; for (let y = ds[x], z = dz[x]; y < z; y++) { const o = TO[y], w = PR[y]; c += w * V[o]; g += w * Q[o]; } V[di[x]] = c; Q[di[x]] = g; }
+          if (G0 == null && k % 10 === 9) { let mv = 0, mq = 0; for (const f of from) { mv += V[f] / from.length; mq += Q[f] / from.length; } const d = Math.max(redo, (redo + mv - mq * again) / Math.max(0.0005, 1 - mq)) - again; again += d; for (let i = 0; i < n; i++) if (!end[i]) V[i] += Q[i] * d; }
+        }
+        again = anew(); const now = G0 == null ? again : mean(); same = Math.abs(now - was) < 0.001 * now ? same + 1 : 0; was = now; yield 0;
       }
       // each group's moves that beat starting over, best first: the second is there for when an omen would take the wrong mod
       const best = new Array(n).fill(null), rank = i => best[i] || (best[i] = (M[i] || []).map(a => ({ a, v: q(a, V) })).filter(x => x.v < again).sort((x, y) => x.v - y.v).slice(0, 12));
       const fits = (st, a) => {
         if (a.omens.includes(OM.whittling)) return removableIdx(st, { whittling: true }).every(i => !targets.some(t => t.ids.has(st.mods[i].m.id)));
-        if (a.k === 'forced') return givesUp(st, a.op, a.omens.length ? omenFlags(a.omens).side : null).length > 0;
+        if (/^(forced|over|mark)$/.test(a.k)) return givesUp(st, a.op, a.omens.length ? omenFlags(a.omens).side : null).length > 0;
         return true;
       };
       const act = st => { const i = ix.get(keyOf(groupOf(st))); if (i === undefined) return null; const x = rank(i).find(y => fits(st, y.a)); return x ? { op: x.a.op, omens: x.a.omens, k: x.a.k } : null; };
       // what those moves cost in prices alone
       const R = Float64Array.from(V), pay = paid == null ? redo : paid; let over = again, old = -1;
+      // the picked moves alone, in a row; a group that starts over needs no working out
+      let pe = 0, pn = 0; for (let i = 0; i < n; i++) if (!end[i] && pick[i] >= 0) { pn++; pe += M[i][pick[i]].to.length; }
+      const pi = new Int32Array(pn), p0 = new Int32Array(pn + 1), PC = new Float64Array(pn), pt = new Int32Array(pe), pp = new Float64Array(pe), quit = []; pe = pn = 0;
+      for (let i = 0; i < n; i++) if (!end[i]) { const a = pick[i] >= 0 && M[i][pick[i]]; if (!a) { quit.push(i); continue; } pi[pn] = i; PC[pn] = a.c0; p0[pn++] = pe; pt.set(a.to, pe); pp.set(a.p, pe); pe += a.to.length; } p0[pn] = pe;
       for (let k = 0; k < 6000; k++) {
-        for (let j = 0; j < n; j++) { const i = k & 1 ? j : n - 1 - j, a = M[i] && pick[i] >= 0 && M[i][pick[i]]; if (!M[i]) continue; if (!a) { R[i] = over; continue; } let c = a.c0; for (let z = 0; z < a.to.length; z++) c += a.p[z] * R[a.to[z]]; R[i] = c; }
+        for (const i of quit) R[i] = over;
+        for (let j = 0; j < pn; j++) { const m = k & 1 ? j : pn - 1 - j; let c = PC[m]; for (let z = p0[m], y = p0[m + 1]; z < y; z++) c += pp[z] * R[pt[z]]; R[pi[m]] = c; }
         let to = pay; for (const f of from) to += R[f] / from.length; if (G0 == null) over = to; if (k % 50 === 49) { if (Math.abs(to - old) < 1e-4 * to) break; old = to; yield 0; }
       }
       return { act, flux: fi >= 0, n, v: G0 == null ? over - pay : from.reduce((a, f) => a + R[f], 0) / from.length, best: G0 == null ? again - redo : mean(), left: st => { const i = ix.get(keyOf(groupOf(st))); return i === undefined ? over : R[i]; } };
@@ -2063,6 +2140,10 @@
           results.push({ p, prelim: perItem(sim), p1: sim.p, used: sim.used, win: sim.win });
           if (++k % 4 === 0) yield 0.35 + 0.1 * k / total;
         }
+        results.sort((a, b) => a.prelim - b.prelim);
+        // the best routes with a bone again, with a cheap overwrite and another bone after a dud
+        const base = results.filter(r => r.prelim !== Infinity && r.p.desec && r.p.desec.bone && !r.p.desec.reset && !r.p.forcedOp).slice(0, opts.fast ? 1 : 3), O = opts.exclude && (opts.exclude.essence || opts.exclude.omens) ? [] : overwriters(state, targets);
+        for (const r of base) for (const o of O) { const p = Object.assign({}, r.p, { desec: Object.assign({}, r.p.desec, { redo: o.op }) }); p.name = strategyName(p); evaluated++; const sim = simulate(p, ctx, state, n1b, 5800 + k++, capEx, 80); if (sim.used.k.over) results.push({ p, prelim: perItem(sim), p1: sim.p, used: sim.used, win: sim.win }); }
         results.sort((a, b) => a.prelim - b.prelim);
       }
       // Void Flux: on its own, and behind a bone (the reveal then also takes a resistance it can turn), on top of the strongest tails
@@ -2523,16 +2604,24 @@
       if (ex.desec) out.blocked.desec = 'left out (ticked under Leave out).';
       else if (hidden) out.blocked.desec = 'it already carries a hidden desecrated modifier: reveal that one first.';
       else if (!bones.length) out.blocked.desec = 'no bone works on this item.';
+      else if (markIdx(state) >= 0) { for (const b of bones) for (const e of echo) run('desec', [{ op: b.name, omens: e }]); }
       else if (de) {
         if (isGood(de)) out.blocked.desec = 'it already has a desecrated modifier, and it is a good one.';
         else if (ex.omens) out.blocked.desec = 'it already has a desecrated modifier, and clearing it needs Omen of Light.';
-        else for (const b of bones) run('desec', [{ op: 'Orb of Annulment', omens: [OM.light] }, { op: b.name, omens: [] }]);
+        else {
+          for (const b of bones) run('desec', [{ op: 'Orb of Annulment', omens: [OM.light] }, { op: b.name, omens: [] }]);
+          if (!ex.essence && !hasCrafted(state)) for (const o of overwriters(state, Object.assign([], { any: true }))) {   // cheaper: an alloy over it, then another bone on the side that has only unwanted mods to give
+            const sure = overwrite(state, o.op, de), a = sure || { omens: ex.omens ? [] : [sideOmen('cryst', de.m.side)] }; if (!givesUp(state, o.op, a.omens.length ? de.m.side : null).some(i => state.mods[i] === de)) continue;
+            const n = cloneState(state); n.mods.splice(n.mods.indexOf(de), 1); n.mods.push(mk(o.m, { cr: true }));
+            for (const sd of [null, PREFIX, SUFFIX]) { if (sd && (ex.omens || !necroNeeded(n, sd))) continue; if (boneFull(n, sd) && removableIdx(n, { side: sd }).some(k => isGood(n.mods[k]))) continue; for (const b of bones) run('desec', [{ op: o.op, omens: a.omens }, { op: b.name, omens: sd ? [sideOmen('necro', sd)] : [] }], { redo: true }); }
+          }
+        }
       } else if (open > 0) { for (const b of bones) for (const e of echo) run('desec', [{ op: b.name, omens: e }]); }
       else if (!canAnnul) out.blocked.desec = 'the item is full, so it would replace a good mod.';
       else for (const b of bones) for (const a of annulOps) for (const e of echo) run('desec', [{ op: b.name, omens: a.map(o => (o === OM.sinAnnul ? OM.sinNecro : OM.dexNecro)).concat(e) }]);
 
       // the three lich omens (all three offers from one lich) and the side omens
-      if (!ex.desec && !ex.omens && !hidden && !de && bones.length && state.ilvl >= 65) {
+      if (!ex.desec && !ex.omens && !hidden && !de && markIdx(state) < 0 && bones.length && state.ilvl >= 65) {
         const b = bones.slice().sort((x, y) => P(x.name) - P(y.name))[0], L = [...new Set((G[state.slug].pools.desecrated || []).filter(m => good.has(m.id) && m.boss).map(m => m.boss))].filter(k => bossOmenOk(k, state.slug) && P(BOSS_OMEN[k]) != null);
         const sides = open > 0 ? [[]].concat(o0.prefix > 0 && o0.suffix > 0 ? [[OM.sinNecro], [OM.dexNecro]] : []) : canAnnul ? annulOps.map(a => a.map(o => (o === OM.sinAnnul ? OM.sinNecro : OM.dexNecro))) : [];
         for (const k of L) for (const sd of sides) if (sd.every(o => P(o) != null)) for (const e of echo) run('desec', [{ op: b.name, omens: sd.concat(BOSS_OMEN[k], e) }]);
@@ -2628,9 +2717,10 @@
       } else {
         const op = OPS.get(action.op); if (!op || op.kind === 'flux') return null; const floor = op.floor || 1;
         if (op.kind === 'desecration_bone') {
-          if (n.mods.some(x => x.de)) return null;
+          if (n.mods.some(x => x.de)) return null; const mi = markIdx(n), ms = mi >= 0 && n.mods.splice(mi, 1)[0].m.side;
+          if (ms) p = eligiblePool(n, { source: 'desecrated_combined', side: ms, floor: Math.max(floor, MARK_FLOOR) }); else {
           if (boneFull(n, fl.side)) for (const sd of [PREFIX, SUFFIX]) { const i = removableIdx(n, { side: sd })[0]; if (i != null && (!fl.side || fl.side === sd)) n.mods.splice(i, 1); }
-          p = eligiblePool(n, { source: fl.boss ? 'desecrated' : 'desecrated_combined', side: fl.side, floor, boss: fl.boss });
+          p = eligiblePool(n, { source: fl.boss ? 'desecrated' : 'desecrated_combined', side: fl.side, floor, boss: fl.boss }); }
         } else {
           if (op.kind === 'transmute') n.rarity = 'magic'; if (op.kind === 'regal') n.rarity = 'rare';
           if (op.kind === 'chaos') { const rem = removableIdx(n, { side: fl.side, whittling: fl.whittling }); if (rem.length === 1) n.mods.splice(rem[0], 1); }
@@ -2793,7 +2883,7 @@
     }
 
     return {
-      SMART, FLUX, fluxMap, fluxable, fluxGoal, fluxSure, fluxOpen, smartUse, setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
+      SMART, ABYSS, markIdx, overwriters, overwrite, FLUX, fluxMap, fluxable, fluxGoal, fluxSure, fluxOpen, smartUse, setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet, niceStep, niceOdds,
       UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, partSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, modDiff, stepFits, landOdds, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,

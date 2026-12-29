@@ -301,6 +301,9 @@ window.craftWhy = (x) => {
     alchemy: 'It makes the item rare in one go, for less than doing it mod by mod.',
     chaos: 'No slot is free, so a mod has to go before a better one can come. This does both in one orb, but it picks which one goes.',
     annul: 'It takes one mod off to open a slot. Only do it when the odds favour losing a bad one.',
+    over: 'An item can only hold one desecrated mod, so the bad reveal has to go before another bone fits. An alloy is the cheap way to push it off.',
+    onmark: 'The Mark is on, so the bone can only take that. At the Well of Souls you then pick one of three, with the low tiers cut out.',
+    mark: 'It decides what the bone replaces before you spend the bone, and it cuts the low tiers out of the reveal.',
     flux: 'Good chaos resistance is hard to roll, elemental resistance is not. This turns the one into the other and touches no other kind of mod.',
     forgemark: 'It rolls only what you mark, so ' + keep + '. An item can be reforged once, so it is worth doing well.'
   };

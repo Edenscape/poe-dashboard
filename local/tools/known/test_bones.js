@@ -1,0 +1,43 @@
+// Trying a bone again after a dud, and the Mark of the Abyssal Lord: node local/tools/known/test_bones.js [--show]. Under a minute, prices fixed, not part of a release.
+// Held to: the Mark never goes beside a desecrated mod, the next bone always takes it and stays on its side at level 33 or more, an alloy over a dud takes the
+// dud and nothing wanted, both adaptive and set routes play as they say, and neither is dearer than the same goal without the two.
+const fs = require('fs'), path = require('path'), R = process.env.REPO || path.join(__dirname, '../../..'), D = n => JSON.parse(fs.readFileSync(R + '/local/data/' + n + '.json', 'utf8'));
+const C = require(R + '/dashboard/craft_engine.js'), E = C.createEngine(D('cr_index'), JSON.parse(fs.readFileSync(path.join(__dirname, 'prices.json'), 'utf8')));
+for (const f of fs.readdirSync(R + '/local/data').filter(f => /^cr_g_/.test(f))) { const j = D(f.slice(0, -5)); for (const s in j) if (j[s]) E.loadGroup(s, j[s]); }
+const DIV = E.DIV, A = E.ABYSS, show = process.argv.includes('--show'); let bad = 0;
+const say = (ok, name, more) => { bad += !ok; console.log((ok ? 'ok    ' : 'WRONG ') + name + (more && (!ok || show) ? ': ' + more : '')); };
+const row = (slug, fam, tier, pool) => { const m = E.G[slug].pools[pool || 'normal'].find(m => m.fam === fam && (tier == null || m.tier === tier)); if (!m) throw new Error('no ' + fam + ' T' + tier + ' on ' + slug); return m; };
+const item = (slug, base, L) => { const s = E.freshState(slug, base, 82); s.rarity = 'rare'; s.mods = L.map(([f, t, o]) => Object.assign({ m: row(slug, f, t, o && o.p), fr: false, de: false }, o)); return s; };
+const DE = { de: true }, FR = { fr: true }, ring = L => item('Rings', 'Ruby Ring', L), go = (s, op, om, n, want) => { const rng = C.mulberry32(5), out = []; for (let i = 0; i < (n || 500); i++) out.push(E.applyOp(s, op, om || [], rng, want || new Set())); return out; }, share = (L, f) => L.filter(f).length / L.length;
+// a kind with no tier at 33 offers its best one, as with every minimum level
+const high = m => m.lvl >= 33 || !E.G.Rings.pools.normal.some(x => x.fam === m.fam && x.lvl > m.lvl && x.lvl <= 82);
+const marked = s => s.mods[E.markIdx(s)];
+{ const L = go(ring([['IncreasedLife', 1], ['FireResistance', 5, DE]]), A); say(L.every(r => !r.ok), 'the Mark never goes on beside a desecrated mod'); }
+{ const L = go(ring([['IncreasedLife', 1], ['FireResistance', 5]]), A); say(L.every(r => r.ok && r.state.mods.length === 2 && marked(r.state).cr) && Math.abs(share(L, r => marked(r.state).m.side === 'prefix') - 0.5) < 0.08, 'with room on both sides it is a prefix half the time'); }
+{ const L = go(ring([['IncreasedLife', 1], ['IncreasedMana', 5], ['IncreasedAccuracy', 5], ['FireResistance', 1]]), A, ['Omen of Dextral Crystallisation']); say(L.every(r => r.ok && marked(r.state).m.side === 'suffix' && r.state.mods.length === 4), 'with the prefixes full and a suffix taken it is a suffix'); }
+{ const s = go(ring([['IncreasedLife', 1], ['IncreasedMana', 5], ['IncreasedAccuracy', 5], ['FireResistance', 1]]), A, ['Omen of Dextral Crystallisation'], 1)[0].state, L = go(s, 'Preserved Collarbone'); say(L.every(r => r.ok && E.markIdx(r.state) < 0 && r.state.mods.length === 4 && r.state.mods.slice(-1)[0].de && r.state.mods.slice(-1)[0].m.side === 'suffix' && high(r.state.mods.slice(-1)[0].m) && ['IncreasedLife', 'IncreasedMana', 'IncreasedAccuracy'].every(f => r.state.mods.some(x => x.m.fam === f))), 'the bone takes the Mark and nothing else, on its side, at level 33 or more');
+  say(go(s, 'Preserved Collarbone', ['Omen of the Liege'], 5).every(r => !r.ok), 'no side or lich omen is planned with it'); }
+{ // one fractured suffix, two slots a side would do too: the dud is the only suffix that can go
+  const s = ring([['IncreasedLife', 1], ['ColdResistance', 1, FR], ['Strength', 8, DE]]), o = E.overwriters(s, []), a = o.map(x => E.overwrite(s, x.op, s.mods[2])).find(Boolean); say(a && a.omens[0] === 'Omen of Dextral Crystallisation', 'an alloy over a dud, with the omen for its side', a && a.op);
+  const L = a ? go(s, a.op, a.omens) : []; say(a && L.every(r => r.ok && !r.state.mods.some(x => x.de) && r.state.mods.some(x => x.m.fam === 'IncreasedLife')), 'it takes the dud, never the good mod');
+  say(!o.some(x => E.overwrite(ring([['ColdResistance', 1], ['Strength', 8, DE], ['IncreasedLife', 1]]), x.op, s.mods[2])), 'not called sure when a wanted suffix could go'); }
+const T = (slug, L) => L.map(([f, t]) => E.resolveTarget(slug, f, t)), opt = { budgetDiv: 5000, capDiv: 5000, currentValueDiv: 5, hassleDiv: 0.5, n1: 140, n2: 1500, adaptive: true, rankBy: 'fit' };
+const run = (s, t) => { const t0 = Date.now(), R = E.planAll(s, t, opt); R.ms = Date.now() - t0; R.cost = Math.min(...R.ranked.map(r => r.comb.expected == null ? Infinity : r.comb.expected + (1 / r.A0.p - 1) * 0.5 * DIV)); return R; };
+// without: both priced out of reach (the alloys only as an overwrite, so a goal one of them gives is not among these)
+const without = (s, t) => { const names = [A, ...E.overwriters(s, t).map(o => o.op)], all = [...E.OPS.values()].filter(o => o.kind === 'perfect_essence_or_alloy').map(o => o.name), old = all.map(n => E.price(n)); all.forEach(n => E.setPrice(n, 1e9)); try { return run(s, t); } finally { all.forEach((n, i) => E.setPrice(n, old[i])); } };
+const boots = L => item('Boots_int', [...E.G.Boots_int.bases.keys()].pop(), L);
+const GOALS = [
+  ['ring: locked cold, life, a dud on it, a lich mod wanted', ring([['IncreasedLife', 1], ['ColdResistance', 1, FR], ['Strength', 8, DE]]), [['IncreasedLife', 1], ['ColdResistance', 1], ['FireAndChaosDamageResistance', 1]]],
+  ['ring: the same with no reveal yet', ring([['IncreasedLife', 1], ['ColdResistance', 1, FR]]), [['IncreasedLife', 1], ['ColdResistance', 1], ['FireAndChaosDamageResistance', 1]]],
+  ['ring, full of junk, top fire resistance and life wanted', ring([['IncreasedLife', 1, FR], ['IncreasedMana', 9], ['IncreasedAccuracy', 7], ['Strength', 7], ['Dexterity', 7], ['Intelligence', 7]]), [['IncreasedLife', 1], ['FireResistance', 1]]],
+  ['boots: speed locked, life and two resistances to come', boots([['MovementVelocity', 1, FR], ['Intelligence', 6]]), [['MovementVelocity', 1], ['IncreasedLife', 2], ['FireResistance', 2]]],
+];
+for (const [name, s, g] of GOALS) {
+  const t = T(s.slug, g), W = E.wantSet(t), X = run(s, t), Y = without(s, t), why = [], x = X.ranked.find(r => r.p.smart), ops = new Set(X.ranked.flatMap(r => Object.values(r.used.k).flatMap(u => Object.keys(u.ops)))), new_ = [...ops].filter(o => o === A || E.OPS.get(o) && E.OPS.get(o).kind === 'perfect_essence_or_alloy');
+  if (X.cost > Y.cost * 1.07) why.push('dearer than without them'); if (X.ms > 15000) why.push('planning took ' + X.ms + ' ms');
+  if (x) { const rng = C.mulberry32(17); let spent = 0, won = 0; for (let i = 0; i < 1500 && !why.length; i++) { let q = s; for (let k = 0; k < 20000; k++) { if (E.allSatisfied(q, t)) { won++; break; } const m = x.p.smart.act(q); if (!m) { spent += 5 * DIV; break; } const r = E.applyOp(q, m.op, m.omens, rng, W, m.k); if (!r.ok) { why.push('a move the game refuses: ' + m.op + ' (' + r.why + ')'); break; } if (r.state.mods.some(y => y.de) && E.markIdx(r.state) >= 0) { why.push('the Mark beside a desecrated mod'); break; } spent += E.opCost(m.op, m.omens); q = r.state; } } if (!why.length && Math.abs(spent / won / x.p.smart.v - 1) > 0.3) why.push('it expects ' + (x.p.smart.v / DIV).toFixed(2) + ' div and spends ' + (spent / won / DIV).toFixed(2)); }
+  const set = X.ranked.filter(r => !r.p.smart);
+  say(!why.length, name, why.concat(`${(X.cost / DIV).toFixed(2)} div, ${(Y.cost / DIV).toFixed(2)} without; ${X.ms} ms (${Y.ms}); uses ${new_.join(', ') || 'neither'}; groups ${x && x.p.smart.n}; first ${X.ranked[0].first.op}; best set route ${set[0] && set[0].title}`).join('; '));
+}
+{ const s = ring([['IncreasedLife', 1], ['IncreasedMana', 1], ['ColdResistance', 1, FR], ['Strength', 8, DE]]), good = new Set([['IncreasedLife', 1], ['IncreasedMana', 1], ['ColdResistance', 1], ['FireResistance', 1], ['FireResistance', 2], ['LightningResistance', 1], ['LightningResistance', 2]].map(([f, t]) => row('Rings', f, t).id)), L = E.rerollOptions(s, good, {}).options.filter(o => o.kind === 'desec').sort((a, b) => a.cost - b.cost), a = L.find(o => o.redo), b = L.find(o => !o.redo); say(a && b && a.cost < b.cost / 10 && !a.pLoss, 'a single reroll: the cheap retry beside Omen of Light', a && `${a.steps.map(x => x.op + (x.omens.length ? ' + ' + x.omens : '')).join(', ')} ${a.cost.toFixed(0)} ex, ${b && b.cost.toFixed(0)} the other way`); }
+console.log(bad ? bad + ' are wrong' : 'every check holds'); process.exit(bad ? 1 : 0);

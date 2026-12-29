@@ -13,13 +13,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 29 Dec 2026, after Void Flux was added to the crafting plans.
+Last updated: 30 Dec 2026, after the cheap retry of a bone and the Mark of the Abyssal Lord were added to the crafting plans.
 
 ## Released
 - Latest release: **2026.12.30.1** (tag on `233d201`, 29 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** crafting goals price a base that already has a wanted mod, hard goals no longer look far too dear, and Void Flux is in the plans (`docs/crafting.md`). `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** crafting goals price a base that already has a wanted mod, hard goals no longer look far too dear, Void Flux, a cheap retry after a bad reveal and the Mark of the Abyssal Lord are in the plans (`docs/crafting.md`). `local/version.json` still has the last release's version and notes: set both before the next one.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 29 Dec 2026 (run 52482781116, the `analysis/` of `3d960aa`):
   not needed again until `analysis/` changes.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
@@ -35,7 +35,13 @@ One page or part per chat.
   - The live change log is short of 40 older entries of `local/data/changelog.json` (23 to 27 Dec, counted 28 Dec 2026). Not looked into.
 
 ## Next
-**Nothing is next until the owner picks:** In progress, Optional, or a "Not done" in `docs/`. One per chat.
+One per chat, in this order (from a look at what crafters use in 1.0 that the advisor does not know, 30 Dec 2026):
+1. **Blazing, Chilling and Crackling Flux:** Void Flux for fire, cold and lightning (about 30 ex): fixes a good item with the wrong resistance. The same code (`fluxMap`, `fluxGoal`), one map for each orb.
+2. **Astrid's Creativity:** a rune (about 1.7 div) that lets an item hold a second essence or alloy mod. It needs a free socket, and `hasCrafted` to count to two.
+3. **Liquid Emotions on jewels:** each puts a guaranteed mod on a rare jewel in place of a random one, as a Perfect Essence does. The advisor has no guaranteed mod for jewels: their mods have to come into the data first
+   (`local/tools/game_data.py`). The biggest of the three.
+
+After those nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 

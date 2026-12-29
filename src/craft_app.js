@@ -169,7 +169,7 @@ window.craftMount = function (ROOT, API) {
   let HELD = '';   // the text of the item on show, for when a paste has just replaced it in the box
   function parseCurrent() {
     INFO = ENG.parseItem(HELD = $('#item-text').value || ''); const rv = S.reveal || {};
-    STATE = INFO && INFO.slug ? ENG.stateFromInfo(INFO, { unrevealedSide: rv.side || 'suffix', bone: rv.bone || null, boss: rv.boss || null }) : null;
+    STATE = INFO && INFO.slug ? ENG.stateFromInfo(INFO, { unrevealedSide: rv.side || 'suffix', bone: rv.bone || null, boss: rv.boss || null, mark: !!rv.mark }) : null;
     TARGETS = []; if (!STATE && $('#plan-note')) $('#plan-note').textContent = '';
     if (STATE) {
       S.targets = (S.targets || []).filter(t => ENG.familyList(STATE.slug, STATE.ilvl).some(f => f.fam === t.fam));
@@ -386,6 +386,14 @@ window.craftMount = function (ROOT, API) {
     if (!cnt.prefix && !cnt.suffix) return null;
     return cnt.prefix >= cnt.suffix ? 'Sinistral' : 'Dextral';
   }
+  /** An alloy over a reveal nobody wants, or the Mark of the Abyssal Lord: what goes, and what it is for. */
+  function overGets(state, op, omens) {
+    const sd = omens.length ? (/Sinistral/.test(omens[0]) ? 'prefix' : 'suffix') : null, X = (op === ENG.ABYSS ? ENG.removableIdx(state, { side: sd }) : ENG.givesUp(state, op, sd)).map(i => state.mods[i]), L = X.map(x => rangeTxt(x.m.txt));
+    const bad = X.filter(x => TARGETS.some(t => t.ids.has(x.m.id))).map(x => rangeTxt(x.m.txt)), risk = bad.length ? ` Risk: it can take ${eitherOf(bad, 'or')}, which you want.` : '';
+    const off = L.length === 1 ? `Removes ${L[0]}` : L.length ? `Removes one of these at random: ${L.join(', ')}` : `Removes one random ${sd || 'mod'}`;
+    return op === ENG.ABYSS ? `${off}. The Mark of the Abyssal Lord takes a free prefix or suffix slot. A bone then always replaces the Mark and nothing else, and offers no low tiers.${risk}`
+      : `${off}. That clears the way for another bone, for far less than Omen of Light. What it adds (${forcedTxt(op)}) is only filler.${risk}`;
+  }
   /** Void Flux on this item: what it turns into what. With no such resistance on it yet: what the orb does. */
   function fluxGets(state) {
     const M = ENG.fluxMap(state.slug), L = ENG.fluxable(state).map(i => state.mods[i].m), to = [...new Set(L.map(m => rangeTxt(M.get(m.id).txt)))];
@@ -443,7 +451,8 @@ window.craftMount = function (ROOT, API) {
     if (p.desec && p.desec.reveal) push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne, good: offer || good, after: elseTake((state.mods.find(ENG.isUnrevealed) || { m: {} }).m.side, (state.reveal || {}).floor, (state.reveal || {}).boss) });
     else if (p.desec) {
       const l = [].concat(np.necro || []), bs = l.length !== 1 ? null : /Sinistral/.test(l[0]) ? 'prefix' : 'suffix', bf = state.rarity === 'rare' && (bs ? !ENG.openOn(state)[bs] : !roomOn(state)), oms = om(l).concat(p.desec.boss ? om([PoE2Craft.BOSS_OMEN[p.desec.boss]]) : []);
-      push({ use: p.desec.bone, omens: oms, gets: `${bf ? `The item is full, so it removes one random ${bs || 'mod'} first. The hidden mod is the same kind (prefix or suffix).` : 'Adds one hidden mod.'} One per item.`, then: bf ? riskTxt(bs) : '' });
+      if (p.desec.redo) { k = 'over'; push({ use: p.desec.redo, when: 'Only if the reveal had nothing you want', gets: overGets(state, p.desec.redo, []), slot: true }); k = 'desec'; }
+      push({ use: p.desec.bone, omens: oms, gets: ENG.markIdx(state) >= 0 ? 'Takes the Mark off and adds one hidden mod in its place.' : `${bf ? `The item is full, so it removes one random ${bs || 'mod'} first. The hidden mod is the same kind (prefix or suffix).` : 'Adds one hidden mod.'} One per item.`, then: bf && ENG.markIdx(state) < 0 ? riskTxt(bs) : '' });
       push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne, good: offer || goodAt(l), after: elseTake(bs, (ENG.OPS.get(p.desec.bone) || {}).floor, p.desec.boss) });
     }
     if (p.free) {
@@ -520,7 +529,8 @@ window.craftMount = function (ROOT, API) {
       else if (kind === 'annul') m.gets = o.includes('Omen of Light') ? 'Takes the desecrated mod off.' : 'Takes one random mod off, to make room or clear junk.';
       else if (kind === 'fracture') m.gets = 'Locks one random mod for good.';
       else if (kind === 'flux') m.gets = fluxGets(state);
-      else if (bone) m.gets = 'Adds one hidden mod. One per item.';
+      else if (bone) m.gets = first && ENG.markIdx(state) >= 0 ? 'Takes the Mark off and adds one hidden mod in its place.' : 'Adds one hidden mod. One per item.';
+      else if (x.k === 'over' || x.op === ENG.ABYSS) Object.assign(m, { slot: true, gets: overGets(state, x.op, x.omens) });
       else if (/^forge/.test(kind)) Object.assign(m, { on: 'on a mod you do not want', gets: 'Marks that mod. Then reforge it at the Reforging Bench: a random locked (fractured) mod takes its place. Once per item.' });
       else if (kind === 'perfect_essence_or_alloy') Object.assign(m, ess(x.op), { gets: `Removes one random mod, then adds ${forcedTxt(x.op)}, guaranteed.` });
       else continue;
@@ -563,6 +573,7 @@ window.craftMount = function (ROOT, API) {
    *  every roll changes what comes after. A mark does not show on a copied item, so the visit to the bench belongs to the same move. */
   function theMove(r, nx) {
     const M = planMoves(r.p, STATE, r.omens, r.used), at = nowAt(M, nx), m = at >= 0 ? M[at] : nx ? { use: nx.op, free: nx.op === PoE2Craft.REVEAL_OP } : M.find(x => x.now) || M[0]; if (!m) return null;
+    if (nx && nx.k === 'over') m.gets = overGets(STATE, nx.op, nx.omens);
     const mv = Object.assign({ gets: '', omens: [] }, m, nx ? Object.assign(nx.omens.includes(PoE2Craft.DBL_OMEN) ? { tip: null } : {}, { omens: nx.omens.map(n => omenLine(n)), cost: nx.cost, when: '' }) : {}, { share: 1 });
     const fx = fluxTake(nx); if (fx) mv.gets += ' ' + fx;
     const b = at >= 0 && M[at + 1]; if (b && b.use === 'Reforge' && b.k === m.k) { mv.then = 'Reforge it at the Reforging Bench before you copy the item again. ' + b.gets.replace(/ You want one of these:$/, ''); if (b.good) { mv.good = b.good; mv.gets += ' You want one of these:'; } }
@@ -579,7 +590,7 @@ window.craftMount = function (ROOT, API) {
   /** Why this move, in a sentence or two, for someone who does not know the orbs (the words are in guide.js, for room). alt: the next best route. */
   function whyMove(r, nx, alt) {
     if (!window.craftWhy || !nx) return ''; const [mp, ms] = ENG.maxSlots(STATE, 'rare');
-    const t = window.craftWhy({ kind: kindOf(nx.op), two: (nx.omens || []).includes(PoE2Craft.DBL_OMEN), rarity: STATE.rarity, open: STATE.rarity === 'rare' ? mp + ms - STATE.mods.length : null, good: goodOn(), p: r.A0.p, alt: alt && alt.A0 && alt.A0.p > 0 ? alt.A0.p : null });
+    const t = window.craftWhy({ kind: nx.k === 'over' ? 'over' : nx.op === ENG.ABYSS ? 'mark' : kindOf(nx.op) === 'desecration_bone' && ENG.markIdx(STATE) >= 0 ? 'onmark' : kindOf(nx.op), two: (nx.omens || []).includes(PoE2Craft.DBL_OMEN), rarity: STATE.rarity, open: STATE.rarity === 'rare' ? mp + ms - STATE.mods.length : null, good: goodOn(), p: r.A0.p, alt: alt && alt.A0 && alt.A0.p > 0 ? alt.A0.p : null });
     const k = !IS_EX && window.craftRecLine ? window.craftRecLine(S.hits || [], kindOf(nx.op)) : '';
     return (t ? `<p class="mv-why"><b>Why this:</b> ${esc(t)}</p>` : '') + (k ? `<p class="mv-why mv-rec"><b>Track record:</b> ${esc(k)}</p>` : '');
   }
@@ -1562,7 +1573,7 @@ window.craftMount = function (ROOT, API) {
     const T0 = TARGETS; if (r.targets) TARGETS = r.targets;
     try {
       let nx = null; try { nx = r.first ? ENG.nextStepDetail(STATE, r.first, TARGETS) : null; } catch (e) { nx = null; }
-      const M = planMoves(r.p, STATE, r.omens, r.used), at = nowAt(M, nx), m = M[Math.max(0, at)]; if (!m) return null; if (at < 0) nx = null;
+      const M = planMoves(r.p, STATE, r.omens, r.used), at = nowAt(M, nx), m = M[Math.max(0, at)]; if (!m) return null; if (at < 0) nx = null; if (nx && nx.k === 'over') m.gets = overGets(STATE, nx.op, nx.omens);
       const om = nx ? (nx.omens || []) : m.omens.filter(o => !o.alt || o.now).map(o => o.n), say = [];
       if (nx && nx.victimIdxs && nx.victimIdxs.length > 1) say.push('One on each: ' + nx.victimIdxs.map(k => plain(itemLine(k))).join(', ') + '.');
       else if (nx && nx.victim) say.push('Put it on ' + ((nx.victimIdx != null && plain(itemLine(nx.victimIdx))) || rangeTxt(nx.victim)) + '. ' + markWhy(nx, true));
@@ -1980,7 +1991,7 @@ window.craftMount = function (ROOT, API) {
     if (o.kind === 'reveal') n.push('Free: the hidden mod is already on the item, so look at it before spending anything.');
     if (o.kind === 'forge') n.push('You choose what goes, so the good mods are safe. The new mods are fractured for good and the item can never be reforged again' + (o.steps[0].marks.length > 1 ? ', which is why every unwanted mod is marked in the same go.' : '; mark any other unwanted mods before you reforge.'));
     if (o.kind === 'blood') n.push('You choose the suffix that goes, so the good mods are safe. The new mods are fractured for good, and the item can never be reforged again' + (o.steps[0].marks.length > 1 ? '.' : ': put Forgemarks on any other mod you do not want first.'));
-    if (o.kind === 'desec') n.push('You pick one of three at the Well of Souls. An item only gets one desecrated mod.' + (o.steps.length > 1 ? ' The Annulment clears the old one first.' : isFull() ? ` The item is full, so the bone removes a random mod first${o.pLoss > 0 ? ', which can be a good one' : ''}, and the new one is the same kind (prefix or suffix).` : ''));
+    if (o.kind === 'desec') n.push('You pick one of three at the Well of Souls. An item only gets one desecrated mod.' + (o.redo ? ` ${o.steps[0].op} goes over the old one first, far cheaper than Omen of Light. The mod it adds is only filler.${o.pLoss > 0 ? ' It can take a good mod instead.' : ''}` : o.steps.length > 1 ? ' The Annulment clears the old one first.' : isFull() ? ` The item is full, so the bone removes a random mod first${o.pLoss > 0 ? ', which can be a good one' : ''}, and the new one is the same kind (prefix or suffix).` : ''));
     if (o.kind === 'putre') n.push('A last resort, never the advice here. Every mod on it goes. Each slot gets a hidden mod with three offers to pick from at the Well of Souls. The item is corrupted, so nothing can be changed after.');
     if (o.kind === 'four') n.push(`At 34% of the right quality +3 to skills reads +4.${o.steps.length > 1 ? ' The cap is 20%, and the essence raises it to 40% with a locked prefix.' : ''}${o.pLoss > 0 ? ' The essence takes a random mod off, which can be a good one.' : ''}`);
     if (o.kind === 'annul') n.push(o.pLoss > 0 ? 'The Annulment picks at random, so check what it removed: if a good mod went, stop there and save the Exalted Orb.' : 'The Annulment can only hit unwanted mods here.');
@@ -2249,7 +2260,7 @@ window.craftMount = function (ROOT, API) {
     if (on) S.copy.from = BUY.full || (BUY.p > 0 ? BUY.cost / BUY.p : 0); S.copy.fromSig = tierSig(S.targets); return true;
   }
   /** Mods you picked yourself stay the goal when the same item comes back after a step; anything else starts from any good mod. */
-  const keepGoal = t => { if (boughtFor(t)) return; if (!STATE || !trkSame(t)) { S.use = ''; if (S.reveal) S.reveal.boss = null; } if (IS_EX || S.goal !== 'exact' || !STATE || !trkSame(t)) { S.goal = 'any'; S.copy = AIM = null; } };
+  const keepGoal = t => { if (boughtFor(t)) return; if (!STATE || !trkSame(t)) { S.use = ''; if (S.reveal) S.reveal.boss = S.reveal.mark = null; } if (IS_EX || S.goal !== 'exact' || !STATE || !trkSame(t)) { S.goal = 'any'; S.copy = AIM = null; } };
   /** Nothing has been used on it since: the same lines, whichever way it was copied. */
   function trkUnchanged(text) {
     const n = t => t.split(/\r?\n/).filter(l => !/^\s*(\{|-+\s*$|$)/.test(l)).map(l => l.replace(/\([\d.]+-[\d.]+\)|\s*\(crafted\)/g, '').trim()).join('\n');
@@ -2311,14 +2322,14 @@ window.craftMount = function (ROOT, API) {
     const said = !bone && nx.hit > 0.005 && nx.hit < 0.995 && !IS_EX && before.length ? nx.hit : null;
     TRK.log.push({ op: nx.op || 'Step', omens: nx.omens || [], cost: nx.cost, what });
     // the copied item does not say which bone or lich omen its hidden mod came from, and the odds of the reveal rest on both
-    if ((ENG.OPS.get(nx.op) || {}).kind === 'desecration_bone') S.reveal = Object.assign({}, S.reveal, { bone: nx.op, boss: Object.keys(PoE2Craft.BOSS_OMEN).find(k => nx.omens.includes(PoE2Craft.BOSS_OMEN[k])) || null });
+    if ((ENG.OPS.get(nx.op) || {}).kind === 'desecration_bone') S.reveal = Object.assign({}, S.reveal, { bone: nx.op, mark: !!STATE && ENG.markIdx(STATE) >= 0, boss: Object.keys(PoE2Craft.BOSS_OMEN).find(k => nx.omens.includes(PoE2Craft.BOSS_OMEN[k])) || null });
     TRK.busy = true; renderTrack();
     if ((nx.omens || []).includes(PoE2Craft.CAT_OMEN)) newText = newText.replace(/^Quality \([^)]*\):.*\n?/m, '');   // that omen uses the quality up
     $('#item-text').value = newText; persist();
     await refreshAll(false);
     if (!TRK) return;   // stopped or cleared while it was reading
     TRK.busy = false; if (TRK.targets && STATE) TARGETS = TRK.targets;   // the goal this craft started with, not one worked out again from the new item
-    if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { hitAdd(said, landed.length, nx.op); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += last.op === 'New item' ? '' : !landed.length && nx.fluxTo && STATE.mods.some(y => nx.fluxTo.ids.has(y.m.id)) ? ': a resistance Void Flux can turn' : last.op === 'Fracturing Orb' ? (x => (x ? `: locked ${rangeTxt(x.m.txt)}` : ''))(STATE.mods.find(y => y.fr)) : landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : (N => (N.length ? ' — nice to have: ' + N.map(goalName).join(', ') : ' — miss'))(extra.filter(t => ENG.targetSatisfied(STATE, t))); }
+    if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { hitAdd(said, landed.length, nx.op); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += last.op === 'New item' || (!landed.length && (nx.k === 'over' || nx.op === ENG.ABYSS)) ? '' : !landed.length && nx.fluxTo && STATE.mods.some(y => nx.fluxTo.ids.has(y.m.id)) ? ': a resistance Void Flux can turn' : last.op === 'Fracturing Orb' ? (x => (x ? `: locked ${rangeTxt(x.m.txt)}` : ''))(STATE.mods.find(y => y.fr)) : landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : (N => (N.length ? ' — nice to have: ' + N.map(goalName).join(', ') : ' — miss'))(extra.filter(t => ENG.targetSatisfied(STATE, t))); }
     if (STATE && TARGETS.length && !ENG.allSatisfied(STATE, TARGETS)) await runPlan();
     renderTrack(); renderTriage();   // also when planning stopped early, or the card would stay on "Planning again"
     craftNote(); if (TRK && !TRK.busy && STATE && TARGETS.some(t => t.anyGood) && ENG.allSatisfied(STATE, TARGETS)) await trkOn();

@@ -37,6 +37,26 @@
    "how": "Read the changed text against the move in simulate() and OMEN_FX, then local/tools/known (test_items.js, test_smart.js)"
   },
   {
+   "id": "craft-mark",
+   "what": "Essence of the Abyss: the Mark of the Abyssal Lord, and what a bone does with it",
+   "where": [
+    "dashboard/craft_engine.js#const ABYSS = "
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "item": [
+     "Essence of the Abyss"
+    ],
+    "keyword": [
+     "Mark of the Abyssal Lord",
+     "Desecrated Modifiers"
+    ]
+   },
+   "how": "The game says that a bone always takes the Mark. Its side, that it cannot go beside a desecrated mod and level 33 (MARK_FLOOR) are the wiki's and players' tests. Then local/tools/known/test_bones.js"
+  },
+  {
    "id": "craft-flux",
    "what": "Void Flux: one random resistance to chaos, and the tier it gives",
    "where": [

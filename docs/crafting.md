@@ -70,6 +70,20 @@ The best four routes with it are played out beside the others, never in their pl
 - Not done: nothing is planned with a fractured resistance on the item (whether it can be changed is not known), nor a gamble when it could take the wrong one. Blazing, Chilling and Crackling Flux. No tick to
   leave it out. A step with it can be pasted or copied, not recorded by hand. A goal of four mods with chaos among them plans about a third slower.
 
+## Another bone after a dud, and the Mark of the Abyssal Lord (30 Dec 2026)
+An item holds one desecrated mod, so a bad reveal has to go before the next bone. Omen of Light does it for about 20 div, an alloy with a Crystallisation omen for well under one.
+- **Overwrite** (`overwriters`, `overwrite` in `craft_engine.js`): the cheapest alloy or Perfect Essence for each side its own mod can go on. That mod is only filler, never of a wanted kind. Set routes
+  (`p.desec.redo`, on the three best routes with a bone) and the note on a reroll use it when the dud is the only mod that can go; the adaptive plan may take the chance when it pays, and the step then names the risk.
+  It needs the essence slot free: the next bone, taking the filler off, frees it again.
+- **The Mark** (`ABYSS`, `markIdx`, `MARK_FLOOR`): Essence of the Abyss takes a random mod and leaves the Mark on a side picked at random of those with room. The next bone always takes the Mark; the hidden mod comes on
+  its side, at level 33 or more. An Ancient bone (40) costs far more than the essence and a Preserved one. Never put beside a desecrated mod: the item would be stuck.
+- **In the adaptive plan** (`solveGroups`): `s.mk` is the Mark, moves `over` and `mark`. Not for five mods or more, nor four with chaos resistance among them, as it makes three times the groups. The moves are packed in rows (`MC`, `TO`, `PR`) and starting over is worked out in one go (`Q`), so one to three mods plan about as fast as before; four take up to half as long again.
+- **The odds of a reveal** in the adaptive plan now count the chance that all three offers are low rolls of what is wanted (up to 23% on a side with few kinds left): it assumed there was always something else to take.
+- **On the page:** `overGets` in `src/craft_app.js`. Step by step remembers that a hidden mod came from a Mark (`S.reveal.mark`). A plain copy does not say which side a Mark is on: Ctrl+Alt+C does.
+- `local/tools/known/test_bones.js`: the rules, that nothing wanted goes unsaid, played cost against the one it says, the same goals without the two.
+- Not tested: either in the game. Level 33 is one player's test, and one site says it can change with a patch. That the essence is refused beside a desecrated mod is the wiki's (an old bug report had it go through and ruin the item).
+- Not done: a side or lich omen on a bone that takes a Mark (sources disagree on whether they work). Astrid's Creativity, so an essence or alloy mod on the item rules both out.
+
 ## Only the next step (28 Dec 2026)
 The owner's rule. Every roll changes what comes after, so nothing past the next move is shown, copied or said.
 - **The rule:** `theMove(r, nx)` in `src/craft_app.js` is the one move of a plan: the engine's next move on the item as it is (`nextStepDetail`), in the plan's
@@ -102,7 +116,7 @@ planned as before.
 - `local/tools/known/test_smart.js` (two minutes, not part of a release): six known goals, `--random N` for more. Every move legal, expected against played
   within 30%, no dearer than the set routes.
 - Not tested: a white base on the page (the engine was), six wanted mods.
-- Not done: Homogenising omens, recombining, Hinekora's Lock and marking several mods for one reforge are not among its moves; it waits while a hidden mod is
+- Not done: Hinekora's Lock (over 500 div; Homogenising omens and recombining are not in this league) and marking several mods for one reforge are not among its moves; it waits while a hidden mod is
   unrevealed (the set routes say reveal); a Fracturing Orb's step can only be pasted, not recorded by hand.
 
 ## Step by step fills itself in (29 Dec 2026)
@@ -287,7 +301,7 @@ its own damage are no longer points to add up.
 - `drops.js` + `test_advice.py` (under a minute, real page): 26 drops with the call each should get. Run it after a change to `craft_app.js`, `craft_engine.js`
   or the crafting data. Prices are fixed in `prices.json`; `--today` uses the current ones. Not part of a release: roll weights are refreshed there, and a close
   call that moved should not stop one.
-- `test_weapons.py`: weapons priced by their DPS (their own section). `test_flux.js`: Void Flux (its own section).
+- `test_weapons.py`: weapons priced by their DPS (their own section). `test_flux.js`: Void Flux, `test_bones.js`: bones after a dud and the Mark (their own sections).
 - An answer the owner reports as wrong goes in here first, then gets fixed. Broken on purpose in three ways (names ignored, the old 80%, weak bases let
   through): each was caught.
 - All of them are written by hand in the game's format. None is a real copy from the game yet: add real ones as they turn up, without a character name or
