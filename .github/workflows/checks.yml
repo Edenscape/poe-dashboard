@@ -26,6 +26,7 @@ jobs:
       - run: npm install -g terser@5.51.4   # one version: another could space the built files differently
       - name: The built page files are the ones src/ makes
         run: python build.py && git diff --exit-code --stat || { echo "::error::Run build.py and commit what it writes"; exit 1; }
+      - run: python -m compileall -q analysis local build.py   # a script that does not even read (levelplan.py, 30 Dec 2026)
       - run: python local/build_download.py
       - run: python -X utf8 local/tools/test_units.py
       - run: go vet ./... && go test ./...

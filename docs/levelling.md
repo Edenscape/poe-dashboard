@@ -34,7 +34,7 @@ acts 1 and 2, three quarters in 3 and 4, the same in 5 and 6 (`WES`): in the ear
 - How a skill plays. Path of Building ranks the skill for the acts before the main one, and it knows nothing of clearing, set-up or mana. Check that one with a levelling guide.
 - Quest choices, uniques and gear worth buying, runes, jewels, weapon set passives (the quest points are spent on the main tree), charges and other conditions, minions beyond what Path of Building counts.
 - Duelist and Shadow did not exist last league, so their trees have to be read from this one: `local/tools/level_trees.py` keeps them, small passives and all, in `analysis/references/level_trees.json`, one build at a time. Read so far:
-  Infiltrator with Gas Arrow. An Ascendancy goes by its other builds where its own was not read. Knight has none: those plans say "Path of Building only".
+  Infiltrator with Gas Arrow and Assassin with Shadow Assault. An Ascendancy goes by its other builds where its own was not read. Knight has none: those plans say "Path of Building only".
 - Skills whose damage Path of Building does not count whole (a gas cloud, the many fragments of Incendiary Shot): the DPS reads far too low, and supports and passives are ranked on the part it counts.
 - Nothing was played.
 

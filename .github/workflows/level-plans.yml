@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       all: { type: boolean, default: false, description: 'Make every plan again' }
-concurrency: { group: level-plans, cancel-in-progress: true }
+concurrency: { group: level-plans, cancel-in-progress: false }
 permissions:
   contents: write
 jobs:

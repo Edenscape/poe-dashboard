@@ -175,7 +175,8 @@ def goal():
         for b in near:
             for n in b['nodes']: w[n] = min(1, w[n] + 0.5 / len(near))
     top = {}; TR = {}
-    try: J = json.load(open(A.top or next(p for p in (os.path.join(HERE, '..', 'top_builds.json'), os.path.join(HERE, '..', '..', 'local', 'data', 'top_builds.json')) if os.path.exists(p)), encoding='utf-8')); top = J['builds'].get('%s|%s' % (A.asc, A.skill)) or J['builds'].get(A.asc + '|*') or {}; top['league'] = J.get('league')
+    try:
+        J = json.load(open(A.top or next(p for p in (os.path.join(HERE, '..', 'top_builds.json'), os.path.join(HERE, '..', '..', 'local', 'data', 'top_builds.json')) if os.path.exists(p)), encoding='utf-8')); top = J['builds'].get('%s|%s' % (A.asc, A.skill)) or J['builds'].get(A.asc + '|*') or {}; top['league'] = J.get('league')
         for k, v in J['builds'].items():   # the notables of another build of the ascendancy, where nobody read whole trees
             if k.split('|')[0] == A.asc and v.get('notables') and (v.get('notables_league') or J.get('league')) == J.get('league'): TR.setdefault(k, dict(n=v.get('notables_n') or 0, league=J.get('league'), c=v['notables'], big=True))
     except Exception: pass
