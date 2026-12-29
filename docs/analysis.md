@@ -3,6 +3,18 @@
 How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
+## No step that loses (29 Dec 2026)
+- **What happened:** a chaos resistance line on a body armour stood in the main plan and in Damage, Balanced and Survival at 0% boss DPS and about 2% less EHP. Not a wrong measurement: the plan
+  weighs defence by `defence.py`, where the biggest chaos hit counts for a tenth, and that rose far more than EHP fell. The page shows EHP, so it read as paying to get worse.
+- **The rule** (`defence.costs`): a step also has to come out ahead on boss DPS and plain EHP, as shown, at the plan's weights, with movement speed and clear where the plan counts them. A loss that
+  is paid for (+14.8% DPS for -11% EHP) is fine, and so is nothing on both. Kept whatever it reads: a fix for a resistance under its cap, and a piece another step needs.
+- **In the main plan** (`settle`, `instead` in `autoplan.py`): the next best rare for that slot takes its place and is measured there; with none, the step goes. **In the three plans** (`plans.py`): the
+  plan is put together again without it. The idea stays on the page, with what it measured.
+- **On the page:** `lost` on each of the three plans holds what was left out for this and what it read; `whyNot` in `guide.js` says it on the card.
+- Also fixed: `settle` stopped after nine rounds and could return a plan it had not measured. It now goes on until every step holds; the three plans get 12 tries, not 6.
+- Not done: a small loss of EHP for a much bigger weakest hit is no step either, as the page has no figure for it on the card. A unique is never put in for a step that lost.
+- Not tested: another rare taking the place in a whole run (unit cases only; the real case had none that paid), the sentence on the card on the live page.
+
 ## The track record, and why a plan changed (29 Dec 2026)
 - **A rare the player chose is judged by itself** (`owned.py`, called by `autoplan.py` just before `finish.py`): all the gear that changed goes back to what was worn before, on the build of this
   run, then each new rare is worn on that, one at a time. What it gives stands beside what the row said of a fair one, with the row's range. The passives, gems and settings are today's: only this

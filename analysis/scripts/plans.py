@@ -6,12 +6,13 @@ Every open row of plan.json (not Done, Skip or Keep) that was measured is a cand
   balanced  damage and defence count the same, and neither may end lower than now
   ehp       the most defence, giving up at most 5% damage
 Defence is defence.py's figure (EHP, the weakest hit, the chaos hit, thresholds and recovery), which is EHP alone for a measurement
-that has nothing else. The plans still show EHP, the number a player knows.
+that has nothing else. The plans still show EHP, the number a player knows, so a step also has to come out ahead on DPS and EHP alone
+(defence.costs): one that only lifts what is not shown stays an idea.
 room is how many supports fit without a fifth socket, which costs real money. One piece per slot, one use of every passive and point, and never over plan.json's "budget"."""
 import math, re
 import defence
 GOALS = {'dps': ('Damage', 1.0, .1, None, math.log(.70)), 'balanced': ('Balanced', 1.0, 1.0, 0.0, 0.0), 'ehp': ('Survival', .1, 1.0, math.log(.95), None)}
-OFF = {'Done', 'Skip', 'Keep'}
+OFF = {'Done', 'Skip', 'Keep'}; TRIES = 12   # how often a plan is put together again without the step that did not hold
 free = lambda e: bool(e.get('set')) and not e.get('dealloc') and not e.get('points_from')   # fills a point its weapon set has open: any gain is worth it
 least = lambda e, n: .0001 if free(e) else n
 lg = lambda p: math.log(max(.05, 1 + (p or 0) / 100))
@@ -113,10 +114,10 @@ def build(plan, base, alone, measure, legal, levels, budget, room=9):
             r = alone.get(k)
             if not r or r.get('error') or r.get('breaks'): bad.add(k); continue
             V[k] = (lg(r['dps_pct']), lg(r['def_pct'] if r.get('def_pct') is not None else r['ehp_pct']))
-    out = []
+    out = []; pc = lambda n, x: round((n / x - 1) * 100, 1)
     for g, (name, wd, we, fd, fe) in GOALS.items():
-        ban, slack, done = set(bad), 0.0, None
-        for _ in range(6):
+        ban, slack, done, lost = set(bad), 0.0, None, {}
+        for _ in range(TRIES):
             ks = choose(C, V, g, budget, levels, ban, slack, room)
             if not ks: break
             if not legal(ks):   # the passives cut each other off: leave out the weakest of them
@@ -124,14 +125,18 @@ def build(plan, base, alone, measure, legal, levels, budget, room=9):
             R = measure([ks])[0]; prev = base; drop = None; d = math.log(R[-1]['sus'] / base['sus']); e = math.log(defence.ratio(R[-1], base))
             for k, r in zip(ks, R):
                 gain = wd * math.log(r['sus'] / prev['sus']) + we * math.log(defence.ratio(r, prev))
-                if r.get('breaks') or (gain < least(C[k]['e'], .002) and not any(k in C[x]['needs'] for x in ks)): drop = k; break
+                now = pc(r['sus'], prev['sus']), pc(r['ehp'], prev['ehp']); short = gain < least(C[k]['e'], .002)
+                if r.get('breaks') or ((short or defence.costs(*now, wd, we)) and not any(k in C[x]['needs'] for x in ks)):
+                    drop = k
+                    if not short and not r.get('breaks'): lost[k] = {'rank': C[k]['rank'], 'dps': now[0], 'ehp': now[1]}   # the page says so on its card
+                    break
                 prev = r
             if drop: ban.add(drop); continue
             done = (ks, R)
-            if (fd is not None and d < fd - .003) or (fe is not None and e < fe - .003): slack += max((fd or 0) - d if fd is not None else 0, (fe or 0) - e if fe is not None else 0) + .005; done = None if _ < 5 else done; continue
+            if (fd is not None and d < fd - .003) or (fe is not None and e < fe - .003): slack += max((fd or 0) - d if fd is not None else 0, (fe or 0) - e if fe is not None else 0) + .005; done = None if _ < TRIES - 1 else done; continue
             break
         if not done: continue
-        ks, R = done; steps, prev = [], base; pc = lambda n, x: round((n / x - 1) * 100, 1)
+        ks, R = done; steps, prev = [], base
         for k, r in zip(ks, R):
             steps.append({'rank': C[k]['rank'], 'key': k, 'dps': pc(r['sus'], prev['sus']), 'ehp': pc(r['ehp'], prev['ehp']), 'sus': r['sus'], 'ehp_n': r['ehp']}); prev = r
         at = next((n for n, x in enumerate(ks) if C[x]['cost'] > 0 or C[x]['e'].get('points_from') == 'levels'), len(ks))   # with what costs nothing, before the first thing that does
@@ -139,7 +144,7 @@ def build(plan, base, alone, measure, legal, levels, budget, room=9):
             if not C[k]['now'] or not legal(ks + [y['key'] for y in steps if y['key'] in side] + [k]): continue
             was = steps[at - 1] if at else {'sus': base['sus'], 'ehp_n': base['ehp']}
             steps.insert(at, {'rank': C[k]['rank'], 'key': k, 'dps': 0.0, 'ehp': 0.0, 'sus': was['sus'], 'ehp_n': was['ehp_n']}); at += 1
-        out.append({'id': g, 'name': name, 'steps': steps, 'sus': prev['sus'], 'ehp': prev['ehp'], 'phys': prev.get('phys'), 'dps_pct': pc(prev['sus'], base['sus']), 'ehp_pct': pc(prev['ehp'], base['ehp']), 'cost': round(sum(C[k]['cost'] for k in ks), 2)})
+        out.append({'id': g, 'name': name, 'steps': steps, 'sus': prev['sus'], 'ehp': prev['ehp'], 'phys': prev.get('phys'), 'dps_pct': pc(prev['sus'], base['sus']), 'ehp_pct': pc(prev['ehp'], base['ehp']), 'cost': round(sum(C[k]['cost'] for k in ks), 2), **({'lost': list(lost.values())} if lost else {})})
     if not out: return None
     mine = {c['key'] for c in plan.get('steps', [])}; like = lambda p: len(mine & {s['key'] for s in p['steps']}) / max(1, len(mine | {s['key'] for s in p['steps']}))
     return {'budget': budget, 'default': max(out, key=like)['id'], 'base': {'sus': base['sus'], 'ehp': base['ehp'], 'phys': base.get('phys')}, 'list': out}

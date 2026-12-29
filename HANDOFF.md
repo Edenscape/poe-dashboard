@@ -13,13 +13,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 29 Dec 2026, after the refined look on phones.
+Last updated: 29 Dec 2026, after steps that lose were taken out of the plans.
 
 ## Released
 - Latest release: **2026.12.29.2** (tag on `cefc6fd`: up to and including whole items).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** One view, all of a character's pages, Crafting, the item card, the look on phones, the plan's end figure, and the track record beside the advice (on `main` and live). `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** One view, all of a character's pages, Crafting, the item card, the look on phones, the plan's end figure, the track record beside the advice, and no step that loses (on `main` and live). `local/version.json` still has the last release's version and notes: set both before the next one.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` and the current stored analysis guide (29 Dec 2026). Its prices copy (which carries the good mods) follows `main` each morning.
@@ -33,8 +33,6 @@ One page or part per chat.
   2. A character's pages in windows from 861 to 1439 wide or under 700 tall, and the page of a character with no analysis: the font and colours, not the column. Not drawn.
   3. **A light mode** that follows Windows: asked about, left for last. About 650 colours in the stylesheets and 90 in the scripts are written by hand, and the trees are drawn on a canvas.
 - **Faults and loose ends:**
-  - **A plan can hold a step that loses:** one real plan has a 2 div body armour that measures 0% DPS and -2.3% EHP in its place (+1.5% by itself, before the steps ahead of it).
-    `autoplan.py` should drop or replace a step like that. The page shows the loss as it is.
   - Good mods rest on a thin read of this league: a new one is wanted (`docs/data.md`).
   - A bow build's sheet DPS read 6% under poe.ninja's, on a code rebuilt by hand: check it on a code pasted whole.
   - The live change log is short of 40 older entries of `local/data/changelog.json` (23 to 27 Dec, counted 28 Dec 2026). Not looked into.

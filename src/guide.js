@@ -52,6 +52,7 @@ function whyNot(d, P, R) {
   const up = String(d.upgrade || ''), sh = shortOf(d), lv = /(\d+) points? from levelling \(([^)]+)\)/.exec(d.pay || ''), row = (s) => R.find((x) => Number(x.rank) === Number(s.rank)), steps = P.steps.map(row).filter(Boolean), nm = (x) => String(x.upgrade).replace(/ \(\d+ points?\)$/, '');
   if (/already corrupted/.test(up)) return 'it only helps on the day you replace that piece.';
   if (sh) return 'on its own it leaves you ' + (/^\d/.test(sh) ? sh + ' short.' : 'short of ' + sh + '.');
+  const L = (P.lost || []).find((x) => Number(x.rank) === Number(d.rank)); if (L) return 'on top of its other steps it costs more than it gives (' + [L.dps ? signPct(L.dps) + ' DPS' : '', L.ehp ? signPct(L.ehp) + ' EHP' : ''].filter(Boolean).join(', ') + ').';
   if (lv) return 'it waits for ' + lv[1] + (lv[1] === '1' ? ' point' : ' points') + ' from levelling (' + lv[2] + ').';
   const dr = (d.nodes && d.nodes.drop) || [], rival = dr.length && steps.find((x) => x.nodes && (x.nodes.drop || []).some((n) => dr.includes(n))); if (rival) return 'it is paid for with the same passives as ' + nm(rival) + '.';
   const same = d.slot && !/^(passives|skill gems|jewel)$/i.test(d.slot) && steps.find((x) => x.slot === d.slot); if (same) return /^Cheaper: /.test(up) ? 'it is the cheaper version of a step that is.' : 'the plan already has another change for your ' + String(d.slot).toLowerCase() + '.';

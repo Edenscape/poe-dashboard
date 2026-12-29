@@ -94,7 +94,7 @@ Guidance comes first, for beginners and pros alike (the owner's word). It works 
 - **Step by step:** `.trk-on` on the crafting page hides the plan's own copy of the move, and in Simple the plans and rerolls. The recommended tree has a colour
   key (`.tm-key`).
 - **Why an idea is not in the plan** (`whyNot`, `shortOf` in `guide.js`): read from the sentences `autoplan.py` writes and from the plan's own steps; a unit
-  check fails when those sentences change. Nothing is said when neither explains it.
+  check fails when those sentences change. A step the plan dropped because it lost is read from the plan itself (`lost`). Nothing is said when none of these explains it.
 - **Next levels** (`levelUps`, in `coachBox`): ideas paid for by points from levelling, best per point for the plan followed. None that is unsure or leaves the
   character short.
 - **How to do a crafting move** (`craftHow`, drawn by `howMove`): by kind of orb, checked against 1.0 guides on 29 Dec. Only the move itself, as the owner

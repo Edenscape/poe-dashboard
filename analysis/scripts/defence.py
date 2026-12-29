@@ -53,6 +53,12 @@ def ratio(r, on, w=None, rec=None):
 
 def pct(r, on, w=None, rec=None): return round((ratio(r, on, w, rec) - 1) * 100, 1)
 
+def costs(dps, ehp, wd, we, more=0.0):
+    """True when a step loses by what the player sees of it: boss DPS and plain EHP, to the one decimal the page shows, at the plan's weights,
+    with what else the plan counts (movement speed, clear). The figure above can rise while EHP falls, a chaos hit say: that is a choice to
+    offer, not a step (29 Dec 2026: a body armour with chaos resistance stood in every plan at 0% DPS and -2.3% EHP)"""
+    return wd * round(dps or 0, 1) + we * round(ehp or 0, 1) + more < -1e-9
+
 num = lambda v: '{:,.0f}'.format(v)
 def moved(r, on, least=3.0):
     """sentences for what EHP does not show: the weakest hit, the chaos hit, the thresholds and recovery, when one of them moves
