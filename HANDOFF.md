@@ -29,6 +29,8 @@ Last updated: 29 Dec 2026, after crafting goals got part-made bases.
 One page or part per chat.
 - **A light mode** that follows Windows: asked about, left for last. About 650 colours in the stylesheets and 90 in the scripts are written by hand, and the trees are drawn on a canvas.
 - **Faults and loose ends:**
+  - **Deep analysis on Windows fails** (run 52465271584, 29 Dec 2026, on `ca1a4cf`, the page of 2026.12.30.1): the test build ends with a plan, but catalysts, anoint, gems, corruption and
+    body were not checked or found nothing (10 of 26 areas not checked). The last good run was 27 Dec. Not looked into: a fault in the analysis, or in the test. Before the next release.
   - Good mods rest on a thin read of this league: a new one is wanted (`docs/data.md`).
   - A bow build's sheet DPS read 6% under poe.ninja's, on a code rebuilt by hand: check it on a code pasted whole.
   - The live change log is short of 40 older entries of `local/data/changelog.json` (23 to 27 Dec, counted 28 Dec 2026). Not looked into.
