@@ -35,20 +35,29 @@
    "gear",
    "uniques",
    "quality",
-   "anoint",
-   "gems",
    "passives",
-   "flasks",
-   "corruption",
-   "body"
+   "flasks"
   ],
   "skipped": [
    "runes",
    "others",
    "ascendancy",
    "charms",
-   "top"
-  ]
+   "top",
+   "anoint",
+   "catalysts",
+   "corruption",
+   "gems",
+   "body"
+  ],
+  "notes": {
+   "anoint": "while levelling",
+   "catalysts": "while levelling",
+   "corruption": "while levelling",
+   "gems": "while levelling",
+   "body": "while levelling",
+   "top": "you are level 60"
+  }
  },
- "expect_note": "Known answers, read from a run on 27 Dec 2026 (poe2brain 0.10.1, Path of Building cce19dd). Widen a range only when the engine moved it, and say why here. Boss DPS is 13 on this bare build, so its range is wide."
+ "expect_note": "Known answers, read from a run on 27 Dec 2026 (poe2brain 0.10.1, Path of Building cce19dd). Widen a range only when the engine moved it, and say why here. Boss DPS is 13 on this bare build, so its range is wide. It is level 60, so since 28 Dec 2026 the analysis leaves out what is thrown away while levelling (TOOEARLY in autoplan.py): notes holds it to that reason. The other builds are past level 65 and look for those areas."
 }
