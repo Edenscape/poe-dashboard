@@ -756,14 +756,19 @@ function tourEnd(all) {
 }
 // where the part pointed at can be seen: not behind the bar at the bottom of a phone
 function tourLow() { const n = Array.from(document.querySelectorAll('.nj-portal')).find((e) => e.matches('nav') && e.getClientRects().length); return n ? n.getBoundingClientRect().top : innerHeight; }
+// puts a pinned box at a place on the screen. The live dashboard's frames move what is pinned (16px, seen there 30 Dec 2026) and Text size stretches it, so where it lands is measured
+function tourPin(e, x, y, w, h) {
+  const at = (v) => { e.style.left = e.style.top = v + 'px'; const q = e.getBoundingClientRect(); return [q.left, q.top]; }, a = at(0), b = at(100), k = (b[0] - a[0]) / 100 || 1;
+  if (w != null) { e.style.width = w / k + 'px'; e.style.height = h / k + 'px'; } e.style.left = (x - a[0]) / k + 'px'; e.style.top = (y - a[1]) / k + 'px';
+}
 function tourPlace() {
   const A = tourAt; if (!A || !A.el) return; const ring = document.querySelector('.tour-ring'), box = document.querySelector('.tour'); if (!ring || !box) return;
   if (!A.el.isConnected || !A.el.getClientRects().length) { const t = tourEl(TOUR[A.steps[A.i]][1]); if (!t) return; A.el = t; }   // drawn again
   const r = A.el.getBoundingClientRect(), w = innerWidth, h = tourLow(), x = Math.max(4, r.left - 8), y = Math.max(4, r.top - 8), x2 = Math.min(w - 4, r.right + 8), y2 = Math.min(h - 4, r.bottom + 8);
-  Object.assign(ring.style, { left: x + 'px', top: y + 'px', width: Math.max(0, x2 - x) + 'px', height: Math.max(0, y2 - y) + 'px' });
+  tourPin(ring, x, y, Math.max(0, x2 - x), Math.max(0, y2 - y));
   const b = box.getBoundingClientRect(), top = y2 + 12 + b.height < innerHeight - 8 ? y2 + 12 : y - b.height - 12 > 8 ? y - b.height - 12 : innerHeight - b.height - 12;
   const over = top < y2 && top + b.height > y, side = over && x2 + 12 + b.width < w - 8;   // no room above or below: beside it
-  box.style.top = Math.max(8, side ? Math.max(y, 12) : top) + 'px'; box.style.left = (side ? x2 + 12 : Math.max(12, Math.min(w - b.width - 12, r.left + r.width / 2 - b.width / 2))) + 'px';
+  tourPin(box, side ? x2 + 12 : Math.max(12, Math.min(w - b.width - 12, r.left + r.width / 2 - b.width / 2)), Math.max(8, side ? Math.max(y, 12) : top));
 }
 function tourSee() { const e = tourAt.el, r = e.getBoundingClientRect(), h = tourLow(); if (r.top < 70 || r.bottom > h - 12) { e.style.scrollMarginTop = '76px'; e.scrollIntoView({ block: r.height < h * .5 ? 'center' : 'start' }); e.style.scrollMarginTop = ''; } tourPlace(); }
 // the page is drawn after it is opened, so what a step points at is waited for; one that never comes is left out

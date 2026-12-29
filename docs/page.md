@@ -83,8 +83,9 @@ The owner asked for one, on phones first and then on a computer. `src/back.js` (
 - **It opens the real pages.** A step is its page or tab, what it points at, a heading and one or two short sentences. A new page, or a renamed button that a step names, needs its step looked at: the words are typed in, nothing checks them.
 - **Which steps:** `tourStart`. With an analysed character (the one used last, else the sample) its tabs are in it; with none at all it ends on Add a character. A step whose part does not come up within 1.2 to 3 seconds is left out.
 - **What it points at** is a list: the second is taken only when the first has not come after 0.9 s. Pick something under half a screen high, so that the words fit under or over it (beside it on a computer).
+- **Where it lands is measured** (`tourPin`): the live dashboard's frames put what is pinned 16px lower than the app does, and Text size stretches it.
 - **Back:** the whole walk is one move (`window.backHold` in `back.js`).
-- Not tested: a real phone, Text size, a non-ivory accent.
+- Not tested: a real phone, a non-ivory accent.
 
 ## The loading screen (30 Dec 2026)
 `local/boot.html`, for the app and the live dashboard (`live_fold.py` puts its styles at the end of `page.css` and its shapes at the top of `index.html`). The owner asked for the logo first, then a skeleton that stays a little.
