@@ -488,6 +488,7 @@ function gnFit() {
 }
 window.addEventListener('resize', gnFit); [0, 400, 2000].forEach((t) => setTimeout(gnFit, t)); document.addEventListener('change', () => setTimeout(gnFit, 50));
 function svView(v) { gnMark(v); }
+window.svView = svView;   // main.js loads first and calls it: on the live dashboard it does not see the function by itself
 
 // ----- What the words mean: tap a marked word (or a DPS or EHP tag) for a plain explanation
 const TERMS = {

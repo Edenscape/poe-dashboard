@@ -591,6 +591,7 @@ pg.style.setProperty('--gn-h', Math.round(h / (pg.classList.contains('nj-large')
 }
 window.addEventListener('resize', gnFit); [0, 400, 2000].forEach((t) => setTimeout(gnFit, t)); document.addEventListener('change', () => setTimeout(gnFit, 50));
 function svView(v) { gnMark(v); }
+window.svView = svView;   // main.js loads first and calls it: on the live dashboard it does not see the function by itself
 
 const TERMS = {
 dps: ['DPS', 'Damage per second: how fast you kill things. +10% DPS means a boss dies about 10% faster.'],
