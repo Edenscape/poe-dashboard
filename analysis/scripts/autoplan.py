@@ -1203,14 +1203,21 @@ for u in [k for k in steps if META[k].get('with')]:   # the covering pieces come
     steps = [k for k in steps if META[k].get('slot') not in at_]; i = steps.index(u); steps[i:i] = cv
     for c in cv: META[c]['cap'] = max(1, round(BUD * .05))
 # </pick>
+LOST, OUT = {}, set()   # steps that lost on top of the others, with what they measured there; and what is not to be tried again
+def costs(r): return defence.costs(r.get('dps_pct'), r.get('ehp_pct'), WD, WE, WM * (r.get('move_d') or 0) + WC * (r.get('clear_d') or 0))
+def instead(k, steps):
+    """the next best piece for the slot of a gear step that lost, or None"""
+    slot = META[k].get('slot'); tried = OUT | set(steps) | {k}
+    if META[k]['kind'] != 'gear' or not BUD or any(META[s]['kind'] in ('gear', 'unique') and META[s].get('slot') == slot for s in steps if s != k): return None
+    return next((n for n in kinds('gear') if META[n].get('slot') == slot and n not in tried and not SHAKY(n) and not META[n].get('with') and val(n) >= 1 and not costs(RES[n])), None)
 floor = lambda k: knobs.BACK if not FREE and undo(k) else .1 if free_set(k) else .5   # what a step has to gain on top of the others to stay one
 def settle(steps):
     """stack them; leave out whatever stops paying, or breaks a cap or requirement, once it is on top of the others"""
     while not holds(steps): steps = [k for k in steps if k != next(q for q in reversed(steps) if META[q]['kind'] in ('passive', 'respec'))]
-    for _ in range(9):
+    while True:   # each round takes a step out, or puts in a piece not tried before: it ends, and what is returned is always what was measured
         r = measure({'skill_group': G, 'steps': [E[k] for k in steps], 'alone': [E[k] for k in good if k not in steps]}, 'auto3')
         keepc = set(FIX) | {c for k in steps for c in META[k].get('with') or []}
-        bad = [s['key'] for s in r['steps'] if 'error' in s or s.get('breaks') or (score(s) < floor(s['key']) and s['key'] not in keepc)]
+        bad = [s['key'] for s in r['steps'] if 'error' in s or s.get('breaks') or ((score(s) < floor(s['key']) or costs(s)) and s['key'] not in keepc)]
         if not bad: return steps, r
         hit = next(q for q in r['steps'] if q['key'] == bad[0]); at = [b for b in hit.get('breaks') or [] if b in ('str', 'dex', 'int')]
         if at:   # an attribute ran out: the step that took it goes, when it is worth less than the one that needs it
@@ -1220,17 +1227,19 @@ def settle(steps):
                 if any(q['attrs'][b][0] < was['attrs'][b][0] for b in at) and val(q['key']) < val(hit['key']): took.append(q['key'])
                 was = q
             if took: bad = [min(took, key=val)]
+        if bad[0] == hit['key'] and 'error' not in hit and not hit.get('breaks') and score(hit) >= floor(hit['key']):   # it pays by the plan's own sum and still loses by what the player sees
+            LOST[hit['key']] = hit; new = instead(hit['key'], steps); OUT.add(hit['key'])
+            if new: steps = [new if k == hit['key'] else k for k in steps]; continue
         out = {bad[0]} | set(META[bad[0]].get('with') or []) | {k for k in steps if bad[0] in (META[k].get('with') or [])}
         steps = [k for k in steps if k not in out]
         while not holds(steps): steps = [k for k in steps if k != next(q for q in reversed(steps) if META[q]['kind'] in ('passive', 'respec'))]
-    return steps, r
 steps, FIN = settle(steps)
 for _ in range(4):   # damage is not worth dying for: the whole plan may not leave you clearly easier to kill
     end = min(FIN['steps'][-1]['ehp'] / BASE['ehp'], defence.ratio(FIN['steps'][-1], BASE)) if FIN['steps'] else 1   # by EHP and by the weakest hit, thresholds and recovery with it: neither may end clearly lower
     if end >= (.88 if FOCUS == 'boss' else .95): break
     worst = min((s for s in FIN['steps'] if DEFP(s) < 0), key=lambda s: (s['dps_pct'] or 0) / -DEFP(s) if (s['dps_pct'] or 0) > 0 else 99, default=None)
     if not worst: break
-    gone = {worst['key']} | set(META[worst['key']].get('with') or []); steps, FIN = settle([k for k in steps if k not in gone])
+    gone = {worst['key']} | set(META[worst['key']].get('with') or []); OUT |= gone; steps, FIN = settle([k for k in steps if k not in gone])
 ST = {s['key']: s for s in FIN['steps'] if 'error' not in s}
 PREV = {b['key']: a for a, b in zip([BASE] + FIN['steps'], FIN['steps'])}   # the build as it stood before each step of the plan
 # the caps of the plan's own steps add up to the budget, by gain
@@ -1884,6 +1893,7 @@ except Exception as e: print('sway: %s: %s' % (type(e).__name__, e), flush=True)
 find.append('The app chose these by measuring them. It does not know how you play%s, so read the trade-offs. Claude can review the result if you want a second opinion.' % ('' if TOP_ else ' or what top players take'))
 for o in rows:   # why a measured pick is no step of the plan
     m_ = META.get(o.get('key')) or {}
+    if o['key'] in LOST and o['key'] not in steps: o['tradeoff'] = ((o.get('tradeoff') or '') + ' With other upgrades in, it can cost more than it gives (%s there), so take it only for what else it does.' % both(LOST[o['key']])).strip()
     if 'kept unique' in (m_.get('flags') or []): o['tradeoff'] = 'You wear %s there: %s, so its worth to you is not in these numbers. Not part of the plan: swap it only if you know you do not need it. ' % (ITEMS[m_['slot']]['name'], KEPT[m_['slot']]) + (o.get('tradeoff') or '')
     if 'top support' in (m_.get('flags') or []): o['tradeoff'] = '%d%% of%s top players of this build use %s, and Path of Building cannot see what it does. Not part of the plan: this gain is what the sheet shows, not what you would feel. ' % (TOPB['supports'][m_['old']], ' last league\'s' if OLDTOP else '', m_['old']) + (o.get('tradeoff') or '')
     if 'distance' in (m_.get('flags') or []): o['tradeoff'] = 'This depends on how far you stand from the enemy, and Path of Building measures at one distance (%s). Not part of the plan: choose it by how you fight. ' % ('%g metres' % float(CFG['enemyDistance']) if str(CFG.get('enemyDistance') or '').replace('.', '', 1).isdigit() else 'its default') + (o.get('tradeoff') or '')
