@@ -302,7 +302,7 @@ window.craftMount = function (ROOT, API) {
     if (!S.targets.length) h = '<p class="note">Add the mods the finished item should have.</p>';
     { const L = S.targets.map(t => ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === t.fam)).filter(Boolean);
       for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) if (L[i] !== L[j] && [...L[i].groups].some(g => L[j].groups.has(g))) h += `<p class="note bad-t">${esc(nameOf(L[i].fam, STATE.slug))} and ${esc(nameOf(L[j].fam, STATE.slug))} cannot be on one item together: remove one.</p>`; }
-    v.innerHTML = h; renderIdeas();
+    v.innerHTML = h + withHtml(); renderIdeas();
     NOFIT = S.targets.length ? null : 'No wanted mod fits this item as it stands.'; queueReroll();
     renderLinks();
   }
@@ -1029,6 +1029,22 @@ window.craftMount = function (ROOT, API) {
   function learnFrom(before, after, step) { try { if (LEARN() && !IS_EX && before && LEARN().see(ENG, S, before, after, step)) { LEARN().apply(ENG, S); persist(); renderLearn(); } } catch (e) { console.error(e); } }
   function renderLearn() { const v = $('#learn-view'); if (!v || !LEARN()) return; $('#learn-n').textContent = LEARN().sub(S, ENG); v.innerHTML = LEARN().html(S, ENG); }
   function learnClick(e) { if (!LEARN() || !LEARN().click(e, S)) return; persist(); renderLearn(); if (LEARN().apply(ENG, S) && STATE && TARGETS.length && !TRK) runPlan(); }
+  /** High-end items, and what goes well with the mods picked (src/high.js). */
+  const HIGH = () => window.craftHigh, hiCtx = () => ({ esc, ico, day: at => dayTxt(Date.parse(at)) });
+  function renderHigh() { const v = $('#high-view'); if (!v || !HIGH()) return; v.innerHTML = HIGH().html(S, hiCtx()); }
+  /** Its own page over the crafting page, as Bases to buy is. */
+  function showHigh(on) { if (on) { showSort(false); showFilter(false); showShop(false); renderHigh(); } ROOT.classList.toggle('is-shopping', on); $('#p-high').hidden = !on; }
+  function highClick(e) {
+    const b = e.target.closest('[data-hiplan]'), x = b && HIGH().sets[+b.dataset.hiplan]; if (!x) return; showHigh(false);
+    goalStart(x.slug, x.base, { lvl: SHOP_ILVL, targets: x.fams.map(([fam, maxTier]) => ({ fam, maxTier })), memo: { made: true, v: '', s: x.slug, b: x.base, n: x.base, left: [] } }); const p = $('#p-triage'); if (p) p.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  /** Under the wanted mods: what top players wear beside them that this item can still take. */
+  function withHtml() {
+    if (!HIGH() || S.goal !== 'exact' || !S.targets.length || S.targets.length > 4 || TRK) return ''; const fl = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base), of = f => fl.find(x => x.fam === f), on = S.targets.map(t => of(t.fam)).filter(Boolean), room = { prefix: STATE.base.mp != null ? STATE.base.mp : 3, suffix: STATE.base.ms != null ? STATE.base.ms : 3 };
+    const L = HIGH().goes(STATE.slug, S.targets.map(t => t.fam)).filter(x => { const f = of(x.fam); return f && on.filter(y => y.side === f.side).length < room[f.side] && !on.some(y => y.fam === f.fam || [...y.groups].some(g => f.groups.has(g))) && !(f.essOnly && on.some(y => y.essOnly)) && !(f.desecOnly && on.some(y => y.desecOnly)); }).slice(0, 3);
+    return L.length ? `<div class="goes"><p class="note"><b>Goes well with these</b> (top players wear them together)</p><div class="row">${L.map(x => `<button class="btn small" type="button" data-goes="${esc(x.fam)}" title="${x.p}% of those with ${esc(nameOf(x.of, STATE.slug))} also have it">+ ${esc(nameOf(x.fam, STATE.slug))} <span class="note num">${x.p}%</span></button>`).join('')}</div></div>` : '';
+  }
+  function goesAdd(fam) { const f = ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === fam); if (!f) return; S.autoTargets = false; S.goal = 'exact'; S.targets.push({ fam, maxTier: Math.min(Math.max(...S.targets.map(t => t.maxTier)), Math.max(...f.tiers.map(t => t.tier))) }); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); goalEdit(); }
   const plainFam = fam => ENG.anyOf(fam) ? ENG.anyOf(fam).map(f => f.replace('Resistance', '').toLowerCase()).join(' / ') + ' resistance' : fam.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/^Increased |^Base /, '').toLowerCase();
 
   // ---------- ways to profit: sellable versions of this item ----------
@@ -1181,7 +1197,7 @@ window.craftMount = function (ROOT, API) {
   function goalPick() {
     if (!ENG) return '';
     const L = shopBases().map(x => x.s).sort((a, b) => typeWord(a).localeCompare(typeWord(b))), cur = L.includes(S.goalType) ? S.goalType : 'Rings';
-    return `<h2>Or start from a goal</h2><p class="note">No item yet? Pick what to make. You get a cheap, a good and a great version, and how to make each.</p><div class="row goal-row"><select id="goal-type" aria-label="Kind of item">${L.map(s => `<option value="${s}"${s === cur ? ' selected' : ''}>${esc(typeWord(s))}</option>`).join('')}</select><select id="goal-base" aria-label="Base">${goalOpts(cur)}</select><button class="btn small" id="goal-go" type="button">Start</button></div>${aimHtml()}`;
+    return `<h2>Or start from a goal</h2><p class="note">No item yet? Pick what to make. You get a cheap, a good and a great version, and how to make each. High-end items, at the top, has what top players wear.</p><div class="row goal-row"><select id="goal-type" aria-label="Kind of item">${L.map(s => `<option value="${s}"${s === cur ? ' selected' : ''}>${esc(typeWord(s))}</option>`).join('')}</select><select id="goal-base" aria-label="Base">${goalOpts(cur)}</select><button class="btn small" id="goal-go" type="button">Start</button></div>${aimHtml()}`;
   }
   /** A white base of that kind becomes the item on the page, with the most wanted mods as a first goal to change. Nothing is planned until asked. */
   async function goalStart(slug, base, copy) {
@@ -2704,7 +2720,7 @@ window.craftMount = function (ROOT, API) {
     $('#triage').addEventListener('click', askClick);
     $('#triage').addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (!b || (S.use || '') === b.dataset.use) return; S.use = b.dataset.use; AUTO_FILL = true; persist(); refreshAll(false); });
     $('#vers').addEventListener('click', e => { const h = e.target.closest('[data-theme-id]'); if (h) return h.getAttribute('aria-pressed') === 'true' ? null : themePick(h.dataset.themeId); const b = e.target.closest('[data-ver]'); if (b && b.getAttribute('aria-pressed') !== 'true') verPick(b.dataset.ver); });
-    $('#crafts-view').addEventListener('click', craftClick); $('#learn-view').addEventListener('click', learnClick);
+    $('#crafts-view').addEventListener('click', craftClick); $('#learn-view').addEventListener('click', learnClick); $('#btn-high').onclick = () => showHigh($('#p-high').hidden); $('#high-done').onclick = () => showHigh(false); $('#high-view').addEventListener('click', highClick); $('#high-view').addEventListener('change', e => { if (e.target.id === 'high-kind') { S.highKind = e.target.value; persist(); renderHigh(); $('#high-kind').focus(); } });
     $('.grid').addEventListener('change', e => { if (e.target.id === 'goal-type') { S.goalType = e.target.value; $('#goal-base').innerHTML = goalOpts(e.target.value); } });
     $('.grid').addEventListener('click', e => { const id = e.target.id;
       if (id === 'goal-go') goalStart($('#goal-type').value, $('#goal-base').value);
@@ -2712,9 +2728,9 @@ window.craftMount = function (ROOT, API) {
       if (id === 'aim-go') { AIM = AIM ? null : {}; renderItem(); if (AIM) $('#aim-in').focus(); } if (id === 'aim-white') copyItem(AIM && AIM.t || S.copy.t); if (id === 'aim-drop') { const was = $('#e-cur').value; TRK = null; renderTrack(); S.goal = 'any'; S.copy = null; S.autoSig = ''; AUTO_FILL = true; persist(); refreshAll(false).then(() => { if (was) $('#e-cur').value = was; }); }
       if (id === 'copy-back') { S.goal = 'any'; $('#item-text').value = S.copy.t; S.copy = null; $('#item-text').dispatchEvent(new Event('input')); } });
     $('.grid').addEventListener('input', e => { if (e.target.id === 'aim-in' && /^\s*(Item Class|Rarity):/m.test(e.target.value)) aimItem(e.target.value); });
-    $('#btn-shop').onclick = () => { showFilter(false); showShop(!SHOP_ON); }; $('#shop-done').onclick = () => showShop(false); $('#shop-again').onclick = () => runShop();
-    $('#btn-sort').onclick = () => { showShop(false); showFilter(false); showSort(true); }; $('#sort-done').onclick = () => showSort(false);
-    $('#btn-filter').onclick = () => showFilter(!FILTER_ON); $('#filter-done').onclick = () => showFilter(false);
+    $('#btn-shop').onclick = () => { showHigh(false); showFilter(false); showShop(!SHOP_ON); }; $('#shop-done').onclick = () => showShop(false); $('#shop-again').onclick = () => runShop();
+    $('#btn-sort').onclick = () => { showHigh(false); showShop(false); showFilter(false); showSort(true); }; $('#sort-done').onclick = () => showSort(false);
+    $('#btn-filter').onclick = () => { showHigh(false); showFilter(!FILTER_ON); }; $('#filter-done').onclick = () => showFilter(false);
     $('#filter-opts').addEventListener('change', e => { const k = e.target.dataset.flt; if (!k) return; S.filter = Object.assign({}, S.filter, { [k]: k === 'ilvl' ? +e.target.value : e.target.checked }); persist(); filterSay(''); filterShow(); });
     $('#filter-opts').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.fltall; if (!p) return; const B = [...document.querySelectorAll('#filter-opts input[data-flt^="' + p + '"]')], on = !B.every(b => b.checked), add = {}; B.forEach(b => { b.checked = on; add[b.dataset.flt] = on; }); S.filter = Object.assign({}, S.filter, add); persist(); filterSay(''); filterShow(); });
     $('#sort-clear').onclick = () => { S.drops = []; persist(); renderDrops(); $('#sort-in').focus(); };
@@ -2913,7 +2929,7 @@ window.craftMount = function (ROOT, API) {
       parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); goalEdit(e.target.classList.contains('tsel-t'));
     });
     $('#targets').addEventListener('click', e => { if (e.target.id === 'btn-anygoal') { S.goal = 'any'; S.copy = null; persist(); refreshAll(false); return; } });
-    $('#targets').addEventListener('click', e => { const b = e.target.closest('.tdel'); if (!b) return; S.autoTargets = false; S.goal = 'exact'; S.targets.splice(+b.dataset.i, 1); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); goalEdit(); });
+    $('#targets').addEventListener('click', e => { const g = e.target.closest('[data-goes]'); if (g) return goesAdd(g.dataset.goes); const b = e.target.closest('.tdel'); if (!b) return; S.autoTargets = false; S.goal = 'exact'; S.targets.splice(+b.dataset.i, 1); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); goalEdit(); });
     $('#comps-view').addEventListener('click', e => {
       const u = e.target.closest('[data-use]'); if (u) { const card = u.closest('.stat'); const txt = card.querySelector('.v').textContent.trim(); if (parseAmt(txt) != null) { $(u.dataset.use === 'value' ? '#e-value' : '#e-cur').value = txt.replace(/\s+(div|c|ex)$/, '$1'); persist(); $('#plan-note').textContent = 'Money updated from comps. Press Plan crafts again.'; } return; }
       const a = e.target.closest('[data-addfam]'); if (a && STATE) { if (!S.targets.some(t => t.fam === a.dataset.addfam)) S.targets.push({ fam: a.dataset.addfam, maxTier: +a.dataset.tier }); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); goalEdit(); }

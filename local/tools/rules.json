@@ -538,6 +538,18 @@
    },
    "how": "analysis/scripts/tier_table.py, then game_data.py again for what Path of Building lacks",
    "quiet": true
+  },
+  {
+   "id": "high-end",
+   "what": "High-end items: the mods top players wear together, and the method for each",
+   "where": [
+    "local/data/high.json"
+   ],
+   "when": [
+    "league"
+   ],
+   "how": "node local/tools/high.js (4 minutes). Until the build index has 100 builds of the new league it reads the last one",
+   "quiet": true
   }
  ]
 }

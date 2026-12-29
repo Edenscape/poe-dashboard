@@ -98,6 +98,24 @@ Some rules rest on one player's test or on sources that disagree. `src/learn.js`
 - Not tested: a real copy from the game after any of these steps.
 - Not done: how strongly Omen of Catalysing Exaltation favours matching mods, and the odds inside a Bloodvial, both of which need many uses. Lich omens on a Mark bone are not planned even when they are seen to work.
 
+## High-end items, and what goes well together (30 Dec 2026)
+High-end items (top of the crafting page): the mods top players wear together, what a finished one costs, and the method. The other half is three buttons under the wanted mods of a goal, Goes well with these.
+- **Made by `local/tools/high.js`** (4 minutes, `--saved <folder>` keeps the downloads): 2,042 worn rares from poe2brain's build index, read by the crafting engine, into `local/data/high.json`. `build.py` puts that and
+  `src/high.js` in `dashboard/high.js`; on the live dashboard `strats_maps.js` carries it. Run it again when a league has 100 builds in the index, and when prices have moved a lot.
+- **It is last league's gear** (346 of 348 builds) weighed by how many play each ascendancy now, a quarter to three times. A mod its base no longer rolls is left out. The page names both leagues.
+- **What goes together** (`kinds.with`): beside a mod, those on at least 15% of the items that have it and 1.2 times as often as on the kind as a whole, five at most, seen on five items or more.
+- **The sets** (`sets`): from every mod outward, always the one that comes along most, up to four (three on a weapon), worn by at least 3% (five items) and three ascendancies. Fire, cold and lightning resistance count as one.
+- **The method:** the plan for that set at T2 or better, played until 300 are finished: per stage what is used most, how often it lands a mod, what it costs, how many bases are dropped there. The lucky, usual and unlucky
+  run are the 20%, 50% and 80% marks. Only the next step is still shown on an item being crafted: this is the overview before one is started, and Plan it works the goal out with today's prices.
+- **Checked on the Crafting simulator** (its own page, its own copy of the rules): 23 of the 36, played there step by step, cost the same and took as many bases. It shares this engine's odds, so that shows the
+  steps are legal and the sums right, not that the odds are the game's.
+- **Two faults in planning from a white or magic base, found by this:** with no set route finishing in its short run the page said there was no way at all (four high mods on a ring: now 8 div); and the start was judged on 200
+  tries, so one lucky base passed for one in 200 and good bases were thrown away (an amulet took 4,200 bases a finished one, now about 100). Now 4,000 tries.
+- `local/tools/known/test_high.js`: every mod still rolls, the figures add up, both faults.
+- Not tested: a made item in the game, the page in the Windows window.
+- Not done: jewels (a third of the mods worn no longer exist), belts, bows and other weapons rest on 5 to 20 items, two resistances on one item, a start from a fractured base. The armour sets are for energy shield, which most
+  wear. The page's own plan can start with another orb than the list's method, so its cost can differ (2.9 against 4.4 div on a ring, with twice the bases). Ready-made goals still go by the rules in `readyGoals`.
+
 ## Only the next step (28 Dec 2026)
 The owner's rule. Every roll changes what comes after, so nothing past the next move is shown, copied or said.
 - **The rule:** `theMove(r, nx)` in `src/craft_app.js` is the one move of a plan: the engine's next move on the item as it is (`nextStepDetail`), in the plan's

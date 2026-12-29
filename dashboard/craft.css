@@ -213,7 +213,7 @@
 .cr .top .meta{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .cr.is-sorting main.grid,.cr.is-sorting #foot{display:none}
 .cr.is-shopping main.grid,.cr.is-shopping #foot{display:none}
-.cr #p-shop{max-width:900px}
+.cr #p-shop,.cr #p-high{max-width:900px}
 /* loot filter rules: replaces the page while it is open, like Bases to buy */
 .cr.is-filtering main.grid,.cr.is-filtering #foot{display:none}
 .cr #p-filter{max-width:900px}
@@ -439,3 +439,9 @@
 .cr .good-mods.odds li>span{display:block;padding-right:88px}.cr .good-mods.odds li{position:relative}
 .cr .good-mods.odds li>b{position:absolute;right:0;top:0;font-weight:600}.cr .good-mods.odds li>b.no{font-weight:400;opacity:.6;font-size:var(--fs-12, 12px)}
 .cr .good-say{margin:2px 0 4px}
+
+/* High-end items, and what goes well with the mods picked (src/high.js) */
+.cr #high-view>.f{margin:0 0 16px}.cr .hi{padding:16px 0;border-top:1px solid var(--line)}.cr .hi-h{display:flex;gap:16px;align-items:flex-start;justify-content:space-between}
+.cr .hi-m{list-style:none;margin:0;padding:0;font-weight:700}.cr .hi-m li{margin:0 0 2px}.cr .hi-h .btn{flex:none}.cr .hi p{margin:6px 0 0}
+.cr .hi-s{margin:12px 0 0}.cr .hi-s h4{margin:0 0 4px;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline;font-size:var(--fs-14, 14px)}.cr .hi-s h4 .note{font-weight:400}
+.cr .hi-u{list-style:none;margin:0;padding:0}.cr .hi-u li{display:flex;gap:8px;align-items:center;padding:3px 0}.cr .goes{margin:12px 0 0}.cr .goes p{margin:0 0 6px}

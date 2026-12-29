@@ -18,7 +18,7 @@
   const MARKUP = `
 <header class="top">
   <h1>Crafting</h1>
-  <div class="meta"><button class="btn small quiet" id="btn-shop" type="button">Bases to buy</button><button class="btn small quiet" id="btn-sort" type="button">Sort drops</button><button class="btn small quiet" id="btn-filter" type="button">Loot filter</button><span id="old"></span></div>
+  <div class="meta"><button class="btn small quiet" id="btn-high" type="button">High-end items</button><button class="btn small quiet" id="btn-shop" type="button">Bases to buy</button><button class="btn small quiet" id="btn-sort" type="button">Sort drops</button><button class="btn small quiet" id="btn-filter" type="button">Loot filter</button><span id="old"></span></div>
 </header>
 
 <section class="panel" id="p-slow" hidden></section>
@@ -38,6 +38,11 @@
   <textarea id="filter-out" readonly spellcheck="false" aria-label="Loot filter rules"></textarea>
   <div class="row flt-acts" id="filter-acts"></div>
   <p class="note" id="filter-msg" role="status" aria-live="polite"></p>
+</section>
+
+<section class="panel" id="p-high" hidden>
+  <header><h2>High-end items</h2><span class="row"><button class="btn small" id="high-done" type="button">Done</button></span></header>
+  <div id="high-view"></div>
 </section>
 
 <section class="panel" id="p-shop" hidden>
