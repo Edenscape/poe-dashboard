@@ -644,6 +644,13 @@ function Stage(host, rows, links) {
   return api;
 }
 
+// one view (29 Dec 2026): what to do is open, and the rest is a closed section under it. Open everything (the end of strats_maps.js) opens them all, on every Strats page
+const allOpen = () => { try { return localStorage.getItem('open-all:strats') === '1'; } catch (e) { return false; } };
+const fold = (title, few, body, s) => '<details class="nj-panel nj-log"' + (s ? ' data-s="' + s + '"' : '') + '><summary class="nj-log-sum"><span class="nj-log-title">' + title + '</span> <span class="nj-log-meta"' + (s ? ' data-s="' + s + '-few"' : '') + '>' + few + '</span></summary><div class="nj-pb">' + body + '</div></details>';
+// a page is drawn when it is first opened, so what is open is settled then and not in the text above it
+const fill = (host, html) => { host.innerHTML = html; if (allOpen()) host.querySelectorAll('details').forEach((d) => { d.open = true; }); };
+const moreHead = (title) => '<div class="ov-more"><h2 class="pg-h2">' + title + '</h2><button type="button" class="ov-all st-all" aria-pressed="false">Open everything</button></div>';
+
 const MARKUP = `
 <div class="st-goals" role="group" aria-label="What to go for"></div>
 <div class="st-earn st-ebar" data-s="earn"></div>
@@ -656,15 +663,17 @@ const MARKUP = `
   <section class="nj-panel st-info"><div class="nj-pb"></div></section>
 </div>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>Take them in this order</h2><div class="nj-pb"><p class="pg-note">Press one to find it on the tree. New passives unlock as you birth items, so burn about ten cheap Wombgifts first. Respeccing is free.</p><ol class="st-ord" data-s="order"></ol></div></section>
-<section class="nj-panel" data-s="fam"><h2 class="pg-h2"><i class="sy sy-scales" aria-hidden="true"></i>If you block catalysts</h2><div class="nj-pb"><p class="pg-note" data-s="famnote"></p><div class="st-bars"></div></div></section>
-<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-map" aria-hidden="true"></i>Breach Atlas tree that feeds it</h2><div class="nj-pb"><p class="st-p" data-s="atxt"></p><div class="st-box" data-s="atlas"></div><ol class="st-ord" data-s="aorder"></ol></div></section>
-<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-info" aria-hidden="true"></i>Running it</h2><div class="nj-pb"><ul class="st-ul"><li>Hiveblood stops at 100,000, so spend it before you hit the cap.</li><li>One Breach Tablet with a high Hiveblood roll is enough. Use the others for Wombgifts and extra rares. A Waystone needs six modifiers to take three tablets.</li><li>300 Breach Splinters make a Revelatory Wombgift, which births a Breachstone<span data-s="stone"></span>. That womb has no passives.</li></ul>
-<p class="pg-note">Tree layout and effects are from the patch 1.0 game files. The jewellery routes rest on guides (<a href="https://conquestcapped.com/guides/path-of-exile-2/genesis-tree/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://www.aoeah.com/news/4982--poe-2-10-best-genesis-tree-builds--breach-farming-guide" target="_blank" rel="noopener">AOEAH</a>, <a href="https://guides-factory.com/guides/poe2-breach-farming-guide" target="_blank" rel="noopener">Guides Factory</a>) and on modifier levels, and most of their drop rates were logged in 0.5.5. On passives outside a route, the suggested option is a judgement call.</p></div></section>`;
+${moreHead('More about the Genesis tree')}
+${fold('Why this route', '', '<ul class="st-ul" data-s="whylist"></ul>', 'why')}
+${fold('If you block catalysts', '', '<p class="pg-note" data-s="famnote"></p><div class="st-bars"></div>', 'fam')}
+${fold('Breach Atlas tree that feeds it', '', '<p class="st-p" data-s="atxt"></p><div class="st-box" data-s="atlas"></div><ol class="st-ord" data-s="aorder"></ol>', 'feeds')}
+${fold('Running it', 'Hiveblood stops at 100,000', `<ul class="st-ul"><li>Hiveblood stops at 100,000, so spend it before you hit the cap.</li><li>One Breach Tablet with a high Hiveblood roll is enough. Use the others for Wombgifts and extra rares. A Waystone needs six modifiers to take three tablets.</li><li>300 Breach Splinters make a Revelatory Wombgift, which births a Breachstone<span data-s="stone"></span>. That womb has no passives.</li></ul>`)}
+${fold('Where this comes from', 'game files, conquestcapped, AOEAH, Guides Factory', `<p class="pg-note">Tree layout and effects are from the patch 1.0 game files. The jewellery routes rest on guides (<a href="https://conquestcapped.com/guides/path-of-exile-2/genesis-tree/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://www.aoeah.com/news/4982--poe-2-10-best-genesis-tree-builds--breach-farming-guide" target="_blank" rel="noopener">AOEAH</a>, <a href="https://guides-factory.com/guides/poe2-breach-farming-guide" target="_blank" rel="noopener">Guides Factory</a>) and on modifier levels, and most of their drop rates were logged in 0.5.5. On passives outside a route, the suggested option is a judgement call.</p>`)}`;
 
 const KEEP = 'strats-genesis';
 dash.draw('strat_genesis', {
   mount(el) {
-    const host = mk('div', 'st'); host.innerHTML = MARKUP; el.replaceChildren(host);
+    const host = mk('div', 'st'); fill(host, MARKUP); el.replaceChildren(host);
     const q = (s) => host.querySelector(s), S = (n) => q('[data-s="' + n + '"]');
     const S1 = Stage(S('tree'), NODES, EDGES), S2 = Stage(S('atlas'), ANODES, AEDGES);
     const rng = q('.st-pts input'), out = q('.st-pts output');
@@ -686,13 +695,14 @@ dash.draw('strat_genesis', {
       q('.st-goals').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.g === id)));
       rng.max = max; rng.value = Math.min(max, pts[g.womb] || max);
       S1.set(g.route, +rng.value, g.womb, g.name + ' route on the ' + WOMB[g.womb] + ', ' + max + ' passives, listed in order below', null, Object.assign({}, blocks, g.choose)); list(S('order'), S1, g.route); lit();
-      const dl = mk('dl', 'st-dl'), ul = mk('ul', 'st-ul');
+      const dl = mk('dl', 'st-dl');
       [['Womb', WOMB[g.womb] + ', ' + max + ' points'], ['Feed it', g.gift + ' Wombgifts'], ['Gift level', g.lvl]].forEach(([a, b]) => { const dd = mk('dd', '', b), p = a === 'Feed it' ? art(g.gift + ' Wombgift', 'px-s') : null; if (p) dd.prepend(p); dl.append(mk('dt', '', a), dd); });
-      g.why.forEach((t) => ul.append(mk('li', '', t)));
-      q('.st-info .nj-pb').replaceChildren(mk('h2', 'st-h', g.name), mk('p', 'st-p', g.line), dl, mk('h3', 'st-h3', 'Why this route'), ul, mk('h3', 'st-h3', 'Trade-offs'), mk('p', 'st-p', g.trade));
+      S('whylist').replaceChildren(...g.why.map((t) => mk('li', '', t))); S('why-few').textContent = g.why.length + (g.why.length === 1 ? ' reason' : ' reasons');
+      q('.st-info .nj-pb').replaceChildren(mk('h2', 'st-h', g.name), mk('p', 'st-p', g.line), dl, mk('h3', 'st-h3', 'Trade-offs'), mk('p', 'st-p', g.trade));
       if (window.StratsKit && window.StratsKit.earnInto) window.StratsKit.earnInto(S('earn'), 'genesis', px);   // strats_maps.js holds the figures
       S('fam').hidden = id !== 'catalysts';
       const day = px && px.fetchedAt ? new Date(px.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+      S('fam-few').textContent = c.known ? 'cheapest today: ' + and(c.fams.map((f) => f.low[0])) : '';
       S('famnote').textContent = 'The route above takes none of these three. If you do take one, it stops a single catalyst that you choose, so block the cheapest' + (c.known ? ' (exalted, from this dashboard\u2019s poe.ninja prices' + (day ? ', ' + day : '') + ').' : '. Prices have not loaded yet.');
       q('.st-bars').replaceChildren(...c.fams.map((f) => {
         const d = mk('div', 'st-fam'); const cats = mk('div', 'st-cats'); f.l.forEach(([x, v]) => { const c = mk('span', f.low && f.low[0] === x ? 'on' : ''), p = art(x + ' Catalyst', 'px-s'); if (p) c.append(p); c.append(x + (v ? ' ' + (v < 10 ? v.toFixed(1) : Math.round(v)) : '')); cats.append(c); }); d.append(mk('span', '', f.by), mk('b', 'st-take', f.low ? 'Choose: ' + f.low[0] : '\u2014'), cats); return d;
@@ -700,7 +710,7 @@ dash.draw('strat_genesis', {
       S('stone').textContent = px && px.prices.Breachstone ? ' (about ' + Math.round(px.prices.Breachstone) + ' exalted)' : '';
       const five = g.womb === 'cur' ? 'Growing Wealth for 5 more Currency points' : g.womb === 'amu' ? 'Exquisite Design for 5 more Amulet points' : '';
       S('atxt').textContent = 'Start with Diverse Control for 2 more points in every womb' + (five ? ', then ' + five : '') + '. Set Breeding Program to ' + g.gift + ' Wombgifts and Shape the Chains to 30% increased Effectiveness of Rare Breach Monsters. The later points add Hiveblood, with Reality Wound for more time per Breach.';
-      const at = ATLAS[g.atlas];
+      const at = ATLAS[g.atlas]; S('feeds-few').textContent = at.length + ' passives, for ' + g.gift + ' Wombgifts';
       S2.set(at, 99, null, 'Breach Atlas route, ' + at.length + ' passives, listed in order below', null, { 4871: [['Lavish', 'Ornate', 'Banded', 'Signet'].indexOf(g.gift), g.gift + ' Wombgifts'] }); list(S('aorder'), S2, at);
     }
     GOALS.forEach((g) => { const b = goalBtn(g, GOAL_ART[g.id]); b.addEventListener('click', () => { id = g.id; show(); save(); }); q('.st-goals').append(b); });
@@ -722,5 +732,5 @@ let stripWide = 0;   // the view has no width while it is hidden: this runs when
 if (window.ResizeObserver) new ResizeObserver(() => { const w = stripView.clientWidth; if (w && w !== stripWide) stripShow(); stripWide = w; stripAll(); }).observe(stripView);
 
 // what strats_maps.js draws its tabs with
-window.StratsKit = { mk, art, goalBtn, Stage, readPrices, strip() { stripShow(); stripAll(); } };
+window.StratsKit = { mk, art, goalBtn, Stage, readPrices, fold, fill, moreHead, allOpen, strip() { stripShow(); stripAll(); } };
 })();

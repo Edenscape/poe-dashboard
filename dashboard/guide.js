@@ -599,7 +599,7 @@ const t = allTab(k); if (t) t.addEventListener('toggle', () => allMark(k), true)
 if (window.allOpen(k)) allSet(k, true);
 }
 window.allWire = allWire;   // the crafting page is drawn later, and calls it for its own button
-document.querySelectorAll('.ov-all').forEach(allWire);
+document.querySelectorAll('.ov-all[data-all]').forEach(allWire);   // Strats has its own (strats_maps.js)
 window.ovShow = ovShow; dash.onData(ovShow); ovShow();
 
 /* ===== src/motion.js ===== */

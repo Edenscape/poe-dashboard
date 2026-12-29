@@ -5,7 +5,7 @@ and what was not done are in the file of its area. Read only the one you change:
 
 | Area | File |
 |---|---|
-| The page: look, One view, guidance, track record, Home, quick result, item card, tree marks, room left in each file, dead code | `docs/page.md` |
+| The page: look, one version of each page, guidance, track record, Home, quick result, item card, tree marks, room left in each file, dead code | `docs/page.md` |
 | Crafting advisor, Step by step, the box over the game | `docs/crafting.md` |
 | The analysis: plan, track record, why a plan changed, passives, defence, conditions, mapping score, Waystones | `docs/analysis.md` |
 | Strats and currency per hour | `docs/strats.md` |
@@ -13,21 +13,19 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 29 Dec 2026, after the refined look on every page.
+Last updated: 29 Dec 2026, after one version of every page.
 
 ## Released
 - Latest release: **2026.12.29.2** (tag on `cefc6fd`: up to and including whole items).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** One view, all of a character's pages, Crafting, the item card, the refined look on every page, the plan's end figure, the track record beside the advice, and no step that loses (on `main` and live). `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** one version of every page (the Simple / Details switch is gone), the item card, the refined look on every page, the plan's end figure, the track record beside the advice, and no step that loses (on `main` and live). `local/version.json` still has the last release's version and notes: set both before the next one.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` and the current stored analysis guide (29 Dec 2026). Its prices copy (which carries the good mods) follows `main` each morning.
 
 ## In progress
 One page or part per chat.
-- **One view in place of Simple and Details** (`docs/page.md`). A character's pages and Crafting are done. Left; the switch goes with the last:
-  1. Strats, Settings and Home, then the switch, `svSimple` and every `.sv-on` rule.
 - **A light mode** that follows Windows: asked about, left for last. About 650 colours in the stylesheets and 90 in the scripts are written by hand, and the trees are drawn on a canvas.
 - **Faults and loose ends:**
   - Good mods rest on a thin read of this league: a new one is wanted (`docs/data.md`).
@@ -53,8 +51,8 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - A Path of Exile 1 version: the same dashboard or a separate one.
 
 ## Decisions to keep
-- **Look:** dark, with a changeable accent (Ivory unless changed), in the refined look: glass only over a picture, plain pages with hairlines, one filled button a page, Helvetica in two weights. Minimalist, little text, pictures where possible. One Simple / Details switch
-  changes Strats, Settings and Home, until One view is done and it goes. It has to work on a phone and a PC.
+- **Look:** dark, with a changeable accent (Ivory unless changed), in the refined look: glass only over a picture, plain pages with hairlines, one filled button a page, Helvetica in two weights. Minimalist, little text, pictures where possible. One version of
+  each page: what to do is open, the depth is closed under it, and Open everything opens it all. It has to work on a phone and a PC.
 - **Crafting:** for profit, not for the player's own characters. Mods, base and odds decide; an estimated price never settles a
   close call. In the game, show craft or vendor, then only the next step.
 - **Advice:** passives stay apart from gear and gems. Every upgrade gives a reason and a trade-off, and every passive change says

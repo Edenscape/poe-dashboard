@@ -444,7 +444,7 @@ function navPortal() {
   const g = PORTAL.gn; if (g) {
     if (!PORTAL.gnAt) PORTAL.gnAt = g.parentNode;
     const low = small && view.hidden; g.classList.toggle('nj-portal', low);
-    if (low) { if (g.parentNode !== document.body) document.body.appendChild(g); } else if (g.parentNode === document.body) PORTAL.gnAt.insertBefore(g, PORTAL.gnAt.querySelector('.sv-top'));
+    if (low) { if (g.parentNode !== document.body) document.body.appendChild(g); } else if (g.parentNode === document.body) PORTAL.gnAt.appendChild(g);
     portalVars();
   }
   document.documentElement.classList.toggle('nj-barup', small);

@@ -154,6 +154,7 @@ dash.draw('refresh_msg', (el) => {
 dash.draw('tiers_note', (el) => {
   const r = rowsOf('c_run'), built = (r && r[0] && divOf(r[0].budget_used)) || 0;
   const bud = budgetDiv();
+  if (!savedBudget()) { el.textContent = 'Not set yet: searches go up to ' + fmtDiv(bud) + ' div until you do.'; return; }
   if (!built) { el.textContent = ''; return; }
   el.textContent = built === bud ? '' : 'Built for ' + fmtDiv(built) + ' div; the links are capped at ' + fmtDiv(bud) + ' div.';
 });
@@ -178,7 +179,7 @@ function safetyKey() { const v = charSet().safety || settingsNow().safety; retur
 // no trade (solo self-found): nothing is bought, so no prices, budget or searches, and the plan is what can be found or crafted (autoplan.py: SOLO)
 function noTrade(id) { return charSet(id).trade === 'none'; }
 function budgetReady() { return noTrade() || !!savedBudget(); }
-const TRADE_DRAWS = ['bud_ask', 'stale', 'code_status', 'settings_sum', 'ov_steps', 'sv_ups', 'gear_next', 'upg_body', 'plan_pick', 'gear_cards', 'buys', 'an_est'];
+const TRADE_DRAWS = ['bud_ask', 'stale', 'code_status', 'ov_steps', 'sv_ups', 'gear_next', 'upg_body', 'plan_pick', 'gear_cards', 'buys', 'an_est'];
 async function setTrade(none) {
   await saveChar({ trade: none ? 'none' : null });
   TRADE_DRAWS.forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
@@ -202,7 +203,6 @@ async function saveSettings(patch) {
     setMsg = 'Not saved: ' + (e && e.message ? e.message : 'unknown error');
   }
   dash.draw('set_msg');
-  dash.draw('settings_sum');
 }
 
 async function saveChar(patch, id) {
@@ -241,12 +241,6 @@ document.querySelectorAll('#set-spirit-save').forEach((btn) => btn.addEventListe
   await saveChar({ max_spirit: raw === '' ? null : v });
   btn.disabled = false;
 }));
-dash.draw('settings_sum', (el) => {
-  const s = settingsNow(), saved = savedBudget();
-  const lst = LISTING.find((x) => x[0] === listingStatus());
-  el.textContent = 'In use now: searches show ' + lst[2] + ' up to ' + fmtDiv(budgetDiv()) + ' div' + (saved ? '' : ' (the default budget)')
-    + '.' + (s.large === true ? ' Larger text is on.' : '') + (s.compact === true ? ' Compact layout is on.' : '') + (s.plain_icons === true ? ' Game pictures are off.' : '');
-});
 dash.draw('set_msg', (el) => { el.textContent = setMsg || ''; });
 dash.draw('charset_name', (el) => { const r = rowsOf('roster') || []; const c = r.find((x) => x.id === charKey()); el.textContent = c ? c.name : 'this character'; });
 dash.draw('data_msg', (el) => { el.textContent = dataMsg || ''; });

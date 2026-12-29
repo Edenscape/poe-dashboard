@@ -17,7 +17,7 @@ with each weight of `sway.TRY` and shows which steps hold. No page file of `dash
 - `app/server.go`: `GET /api/weights?id=` (state, `can`), `POST /api/weights` (`{id}` starts, `{id, stop: true}` stops and clears). `startScript` is
   `startAhead` for any script of the kit; the check is kept as `"w:" + id`, and a new analysis stops and clears it.
 - The page saves a finished result as `analysis.detail.weights` (`of`: the analysis's `done_at`), then clears it in the app's folder. The next analysis replaces
-  `detail`, so the check goes with the plan it was made for. Simple shows the count and the steps that lean; Details adds a row per weight.
+  `detail`, so the check goes with the plan it was made for. It shows the count, the steps that lean and a row per weight.
 - `local/tools/sway_check.py` now prints what `reweigh.py` returns, beside what `sway.py` had said; it takes a run folder too.
 - Not tested: a big build (the time), an analysis older than `memo.db` keeps its answers (3 days: every choosing then measures again, slowly), the app closed
   while a check runs (the check goes on; the page picks the result up when the character is opened again), a boss focus build.
@@ -40,5 +40,4 @@ fix. `sampleOpen` in `local/app.js` saves it as the character `sample` when some
 character cards, at the sizes `pics.css` gives the Characters screen; below 861 wide, the phone layout. When the home screen's layout moves, move these.
 - `local/app.js` takes it away as soon as the data is loaded and the cards are drawn: the 3 second minimum went with the logo.
 - Not tested: a slow PC.
-- Not done: it always draws two cards, whatever the number of characters (with none, the Welcome text fades in over them); the phone layout has no Simple /
-  Details switch shape.
+- Not done: it always draws two cards, whatever the number of characters (with none, the Welcome text fades in over them), and the four buttons over the characters have no shape.

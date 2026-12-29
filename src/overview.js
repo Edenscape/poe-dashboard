@@ -2,7 +2,7 @@
 dash.draw('coach', (el) => { el.replaceChildren(); nowKeep(); el.classList.toggle('nj-off', !coachBox(el)); });
 // why a failing check matters, in plain words
 const SV_WHY = [[/resist/i, 'Every percent short means more damage from each hit of that type.'], [/max hit|hit survived/i, 'One big hit can kill you from full life. More life, armour or resistances raise it.'], [/spirit/i, 'Your always-on buffs need more Spirit than you have, so one of them will not start.'], [/strength|dexterity|intelligence|attribute/i, 'Too low to use something you have equipped, so it may stop working.'], [/mana/i, 'You can run out of mana in a long fight and stop attacking.'], [/life regen|recover|leech/i, 'You get little life back during a fight, so damage adds up.']];
-// ----- Your next 3 steps: the top of Simple. nextSteps (characters.js) picks them, the same way for the card on the Characters screen
+// ----- Your next 3 steps: the top of the Overview. nextSteps (characters.js) picks them, the same way for the card on the Characters screen
 function topSteps(n) {
   const M = metaRow() || {}, run = M.code_changed && !M.basic, out = nextSteps(rowsOf('c_checks') || [], openAll(), doneMap(), n);
   if (run) out.unshift({ run: true, sym: 'spark', upgrade: 'Analyse your new build', why: 'Your build code changed after the last analysis, so the steps below are for the old one.' });
@@ -113,5 +113,5 @@ function allWire(b) {
   if (window.allOpen(k)) allSet(k, true);
 }
 window.allWire = allWire;   // the crafting page is drawn later, and calls it for its own button
-document.querySelectorAll('.ov-all').forEach(allWire);
+document.querySelectorAll('.ov-all[data-all]').forEach(allWire);   // Strats has its own (strats_maps.js)
 window.ovShow = ovShow; dash.onData(ovShow); ovShow();

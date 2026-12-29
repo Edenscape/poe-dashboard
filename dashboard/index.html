@@ -14,7 +14,6 @@
     <span class="fr-m" data-draw="frost_menu" data-source="roster" aria-hidden="true"></span>
     <span class="gn-logo" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><polygon points="32,4.5 56.25,18.75 56.25,45.75 32,60 7.75,45.75 7.75,18.75" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 18 44.12 25 44.12 39 32 46 19.88 39 19.88 25ZM32 18 32 4.5M44.12 25 56.25 18.75M44.12 39 56.25 45.75M32 46 32 60M19.88 39 7.75 45.75M19.88 25 7.75 18.75" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     <nav class="gn-nav" id="gn-nav" aria-label="Pages"><button type="button" class="gn-b" data-go="home" aria-current="page"><i class="sy sy-home" aria-hidden="true"></i><span>Home</span></button><button type="button" class="gn-b" data-go="craft"><i class="sy sy-hammer" aria-hidden="true"></i><span>Crafting</span></button><button type="button" class="gn-b" data-go="strats"><i class="sy sy-map" aria-hidden="true"></i><span>Strats</span></button><button type="button" class="gn-b" data-go="settings" id="home-settings"><i class="sy sy-gear" aria-hidden="true"></i><span>Settings</span></button><button type="button" class="gn-b gn-ask" id="gn-ask" title="Ask about your character (q)"><i class="sy sy-ask" aria-hidden="true"></i><span>Ask</span></button></nav>
-    <div class="sv-top"><div class="sv-seg" role="group" aria-label="Dashboard view" data-draw="view_switch" data-source="settings">—</div></div>
   </div>
   <div class="nj-view on" id="view-home" data-view="home">
     <nav class="hs" id="home-start" aria-label="What to do">
@@ -72,7 +71,6 @@
 
     <section class="nj-panel nj-welcome nj-off" id="home-welcome" data-draw="welcome"></section>
     <p class="pg-note nj-homemsg" id="home-msg" data-draw="home_msg" aria-live="polite"></p>
-    <div class="nj-panel nj-palerts" data-draw="price_alerts" data-source="uniq_prices lineage_prices uploads maindoc settings budget" aria-live="polite" hidden></div>
     <div class="nj-cards" data-draw="home_cards" data-source="roster">—</div>
   </div>
 
@@ -612,6 +610,40 @@
       </div>
     </header>
   <div class="set-grid"><div class="set-col">
+  <section class="nj-panel" id="sec-trade">
+    <h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Budget and trade</h2>
+    <div class="nj-pb">
+      <div class="nj-setlist">
+        <div class="nj-setrow" id="set-row-budget">
+          <div class="nj-setinfo">
+            <label class="nj-setname" for="bud-in"><i class="sy sy-coin" aria-hidden="true"></i>Divines you have to spend</label>
+            <p class="nj-sethelp">Your upgrade plan, the analysis and every trade search are kept within it.</p>
+            <p class="nj-setnote" data-draw="tiers_note" data-source="c_run budget">—</p>
+          </div>
+          <div class="nj-setctl">
+            <span class="nj-setfield"><input type="number" id="bud-in" class="nj-input nj-pin" min="0" step="0.5" inputmode="decimal" placeholder="e.g. 50"><span class="nj-unit">div</span></span>
+            <button type="button" class="pg-btn" id="bud-save">Save</button>
+            <span class="nj-setnote nj-budmsg" id="bud-msg" data-draw="bud_msg" aria-live="polite">—</span>
+          </div>
+        </div>
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <label class="nj-setname" for="set-listing"><i class="sy sy-tag" aria-hidden="true"></i>Trade listing status</label>
+            <p class="nj-sethelp">Which sellers trade searches show.</p>
+          </div>
+          <div class="nj-setctl">
+            <select id="set-listing" class="nj-input nj-select">
+              <option value="available">Instant buyout and in person</option>
+              <option value="securable">Instant buyout only</option>
+              <option value="online">Online</option>
+              <option value="any">Any, offline sellers too</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <p class="nj-setnote nj-setmsg" data-draw="set_msg" aria-live="polite">—</p>
+    </div>
+  </section>
   <section class="nj-panel" id="sec-settings">
     <h2 class="pg-h2"><i class="sy sy-palette" aria-hidden="true"></i>Look and feel</h2>
     <div class="nj-pb">
@@ -643,6 +675,10 @@
             <label class="nj-switch"><input type="checkbox" id="set-large"><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Larger text</span></label>
           </div>
         </div>
+      </div>
+      <details class="nj-fold" id="set-more">
+        <summary class="nj-fold-sum">Spacing, pictures, game terms and start page</summary>
+      <div class="nj-setlist">
         <div class="nj-setrow">
           <div class="nj-setinfo">
             <span class="nj-setname"><i class="sy sy-rows" aria-hidden="true"></i>Compact layout</span>
@@ -670,44 +706,6 @@
             <label class="nj-switch"><input type="checkbox" id="set-terms" checked><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Show terms</span></label>
           </div>
         </div>
-        <div class="nj-setrow nj-help">
-          <div class="nj-setinfo"><span class="nj-setname"><i class="sy sy-info" aria-hidden="true"></i>Help</span></div>
-          <div class="nj-setctl"><button type="button" class="pg-btn" id="tour-open">Show me around</button><button type="button" class="pg-btn nj-keysbtn" id="keys-open">Shortcuts <kbd>?</kbd></button></div>
-        </div>
-      </div>
-    </div>
-  </section>
-  <section class="nj-panel" id="sec-trade">
-    <h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Trade searches and start page</h2>
-    <div class="nj-pb">
-      <p class="nj-setsum" id="set-sum" data-draw="settings_sum" data-source="budget settings">—</p>
-      <div class="nj-setlist">
-        <div class="nj-setrow" id="set-row-budget">
-          <div class="nj-setinfo">
-            <label class="nj-setname" for="bud-in"><i class="sy sy-coin" aria-hidden="true"></i>Divines you have to spend</label>
-            <p class="nj-sethelp">Your upgrade plan, the analysis and every trade search are kept within it.</p>
-            <p class="nj-setnote" data-draw="tiers_note" data-source="c_run budget">—</p>
-          </div>
-          <div class="nj-setctl">
-            <span class="nj-setfield"><input type="number" id="bud-in" class="nj-input nj-pin" min="0" step="0.5" inputmode="decimal" placeholder="e.g. 50"><span class="nj-unit">div</span></span>
-            <button type="button" class="pg-btn" id="bud-save">Save</button>
-            <span class="nj-setnote nj-budmsg" id="bud-msg" data-draw="bud_msg" aria-live="polite">—</span>
-          </div>
-        </div>
-        <div class="nj-setrow">
-          <div class="nj-setinfo">
-            <label class="nj-setname" for="set-listing"><i class="sy sy-tag" aria-hidden="true"></i>Trade listing status</label>
-            <p class="nj-sethelp">Which sellers trade searches show.</p>
-          </div>
-          <div class="nj-setctl">
-            <select id="set-listing" class="nj-input nj-select">
-              <option value="available">Instant buyout and in person</option>
-              <option value="securable">Instant buyout only</option>
-              <option value="online">Online</option>
-              <option value="any">Any, offline sellers too</option>
-            </select>
-          </div>
-        </div>
         <div class="nj-setrow">
           <div class="nj-setinfo">
             <label class="nj-setname" for="set-start"><i class="sy sy-door" aria-hidden="true"></i>Open the dashboard on</label>
@@ -727,12 +725,28 @@
           </div>
         </div>
       </div>
-      <p class="nj-setnote nj-setmsg" data-draw="set_msg" aria-live="polite">—</p>
+      </details>
     </div>
   </section>
   </div><div class="set-col">
-  <section class="nj-panel" id="sec-saved">
-    <h2 class="pg-h2"><i class="sy sy-save" aria-hidden="true"></i>Saved data</h2>
+  <section class="nj-panel" id="sec-help">
+    <h2 class="pg-h2"><i class="sy sy-info" aria-hidden="true"></i>Help</h2>
+    <div class="nj-pb"><div class="pg-btns"><button type="button" class="pg-btn" id="tour-open">Show me around</button><button type="button" class="pg-btn nj-keysbtn" id="keys-open">Shortcuts <kbd>?</kbd></button></div></div>
+  </section>
+  <details class="nj-panel nj-log" id="sec-setup">
+    <summary class="nj-log-sum"><i class="sy sy-checks" aria-hidden="true"></i><span class="nj-log-title">Setup checklist</span> <span class="nj-log-meta" data-draw="setup_meta"></span></summary>
+    <div class="nj-pb">
+      <p class="pg-sub">What you need before Analyse works for you.</p>
+      <div class="nj-setuplist" data-draw="setup_list">—</div>
+      <p class="pg-note" id="setup-msg" aria-live="polite"></p>
+    </div>
+  </details>
+  <details class="nj-panel nj-log" id="app-panel">
+    <summary class="nj-log-sum"><i class="sy sy-pc" aria-hidden="true"></i><span class="nj-log-title">Windows app</span></summary>
+    <div class="nj-pb" data-draw="app_panel">—</div>
+  </details>
+  <details class="nj-panel nj-log" id="sec-saved">
+    <summary class="nj-log-sum"><i class="sy sy-save" aria-hidden="true"></i><span class="nj-log-title">Saved data</span> <span class="nj-log-meta">typed prices, reset, refresh</span></summary>
     <div class="nj-pb">
       <div class="nj-setlist">
         <div class="nj-setrow">
@@ -750,21 +764,9 @@
       </div>
       <p class="nj-setnote" id="data-msg" data-draw="data_msg" aria-live="polite">—</p>
     </div>
-  </section>
-  <details class="nj-panel nj-log" id="sec-setup">
-    <summary class="nj-log-sum"><i class="sy sy-checks" aria-hidden="true"></i><span class="nj-log-title">Setup checklist</span> <span class="nj-log-meta" data-draw="setup_meta"></span></summary>
-    <div class="nj-pb">
-      <p class="pg-sub">What you need before Analyse works for you.</p>
-      <div class="nj-setuplist" data-draw="setup_list">—</div>
-      <p class="pg-note" id="setup-msg" aria-live="polite"></p>
-    </div>
-  </details>
-  <details class="nj-panel nj-log" id="app-panel">
-    <summary class="nj-log-sum"><i class="sy sy-pc" aria-hidden="true"></i><span class="nj-log-title">Windows app</span></summary>
-    <div class="nj-pb" data-draw="app_panel">—</div>
   </details>
   <details class="nj-panel nj-log" id="changelog">
-    <summary class="nj-log-sum"><i class="sy sy-log" aria-hidden="true"></i><span class="nj-log-title">Change log: updates to these tools</span> <span class="nj-log-meta" data-draw="log_meta" data-source="changelog">—</span></summary>
+    <summary class="nj-log-sum"><i class="sy sy-log" aria-hidden="true"></i><span class="nj-log-title">Change log</span> <span class="nj-log-meta" data-draw="log_meta" data-source="changelog">—</span></summary>
     <div class="nj-pb">
       <div class="nj-log-filters" role="group" aria-label="Show changes to">
         <button type="button" class="nj-logf on" data-logf="top" aria-pressed="true">Highlights</button><button type="button" class="nj-logf" data-logf="all" aria-pressed="false">Everything</button><button type="button" class="nj-logf" data-logf="Dashboard" aria-pressed="false">This dashboard</button><button type="button" class="nj-logf" data-logf="Crafting advisor" aria-pressed="false">Crafting advisor</button><button type="button" class="nj-logf" data-logf="Note" aria-pressed="false">My notes</button>

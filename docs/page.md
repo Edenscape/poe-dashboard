@@ -7,10 +7,13 @@ Unless a part says otherwise, nobody has looked at it in the Windows window, on 
 A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 35 KB. **Nearly full:** `craft_app.js` (under 1 KB: put new code in `craft_engine.js` or
 `guide.js`). On the live dashboard `more.js` has 15 KB (it carries `craft_data.js`), `page.css` 21 KB, `strats.js` (which takes `guide.js`) 60 KB.
 
-## One view in place of Simple and Details (29 Dec 2026)
+## One view: one version of each page (29 Dec 2026)
 Agreed with the owner on 29 Dec 2026: one version of each page, Simple's layout with the depth closed on the page. What only repeats something else is deleted,
-not folded, and a pro gets one button a page that opens every closed section (`.ov-all`, `data-all` is the tab; in `overview.js`). The order of the pages is in
-`HANDOFF.md`.
+not folded, and a pro gets one button a page that opens every closed section (`.ov-all`, `data-all` is the tab; in `overview.js`; Strats has its own, `docs/strats.md`). Every page is done, and the
+Simple / Details switch, `svSimple` and the `.sv-on` rules are gone. An old `settings.view` may still be stored: nothing reads it.
+- **Settings:** Budget and trade first, then Look and feel, with the rarer options in one fold (`#set-more`: spacing, pictures, game terms, start page). Help, then closed sections: the setup checklist,
+  the app, Saved data, the change log. No Open everything: they have nothing to do with each other. With no budget saved, the row says what searches use until there is one (`tiers_note`).
+- **Home** lost only Price alerts (`price_alerts`). It never showed: a part with `hidden` is not drawn, so its prices were never asked for. Made to work, it listed what Best buys lists.
 - **The page** is `.up1` in `index.html`, styles at the end of `look.css`: the plan, the budget, Sort by beside Check an item, the two lists (`sv_ups`: the one
   that holds the next step is first, `treeFirst`), Best buys, What top players use, and Everything that was checked (closed: the areas, every idea, every slot,
   passives by gain a point).
@@ -45,7 +48,6 @@ not folded, and a pro gets one button a page that opens every closed section (`.
   moves while the tab is open. On a phone Recommended leaves out the weapon sets and the search.
 - **Marks on Recommended:** only when they take more points than there are, since the tree is then made from a wrong one.
 - **Try changes** and its bar are there for everyone. The plan's steps come first, in its order; every other idea is closed under them.
-- **The switch is not on a character's pages or on Crafting** (`look.css`; Crafting: `docs/crafting.md`); no rule or drawing there looks at it any more, and `svPeek` is gone.
 - **Gone:** the Main skill block in Stats (it repeated boss DPS, with an older figure), the flag and second search on the item card, What to change and Passives to change as full cards.
 - Not tested: a build with a step that moves passives between weapon sets or opens a locked one, in the new rows.
 
@@ -98,7 +100,7 @@ Guidance comes first, for beginners and pros alike (the owner's word). It works 
 - **Why this** under Do this (`whyMove` in `craft_app.js`, the words in `craftWhy`): by kind of orb, only what always holds.
 - **The Ask box** (`guideAsk`, called first in `aqAnswer`): how to do the step it just named, how sure that is, and where the build stands.
 - **What does not work comes first:** short of an attribute or of Spirit is the headline before resistances (`broke` in `standing`).
-- **Step by step:** `.trk-on` on the crafting page hides the plan's own copy of the move, and in Simple the plans and rerolls. The recommended tree has a colour
+- **Step by step:** `.trk-on` on the crafting page hides the plan's own copy of the move. The recommended tree has a colour
   key (`.tm-key`).
 - **Why an idea is not in the plan** (`whyNot`, `shortOf` in `guide.js`): read from the sentences `autoplan.py` writes and from the plan's own steps; a unit
   check fails when those sentences change. A step the plan dropped because it lost is read from the plan itself (`lost`). Nothing is said when none of these explains it.
@@ -227,8 +229,8 @@ short of the Ask button (`page.css`, `html.nj-barup .nj-toast.act`).
 
 ## Change log: Highlights (27 Dec 2026)
 An entry with a `short` line is a highlight. The change log opens on Highlights (short lines by day, at most six a day, the rest counted), Everything is the old
-list, Simple shows the highlights only, and What's new shows short lines with no long text.
-- 93 of the 270 entries have a `short` (29 Dec 2026). Give one only to a headline change, or the list stops being short.
+list, and What's new shows short lines with no long text.
+- 100 of the 278 entries have a `short` (29 Dec 2026). Give one only to a headline change, or the list stops being short.
 
 ## Phone look (28 Dec 2026)
 Page only: no analysis is needed.

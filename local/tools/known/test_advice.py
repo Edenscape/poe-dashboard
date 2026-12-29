@@ -26,7 +26,7 @@ try:
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(viewport=dict(width=1400, height=950)); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         pg.route('**/raw.githubusercontent.com/**', lambda r: r.abort())   # the app would read tonight's prices over the ones it was built with
-        pg.goto(url); pg.wait_for_selector('.nj-fsw'); pg.wait_for_timeout(2000); pg.evaluate("document.querySelector('[data-go=craft]').click()"); pg.wait_for_selector('#item-text'); pg.wait_for_timeout(1500)
+        pg.goto(url); pg.wait_for_selector('[data-go=craft]', state='attached'); pg.wait_for_timeout(2000); pg.evaluate("document.querySelector('[data-go=craft]').click()"); pg.wait_for_selector('#item-text'); pg.wait_for_timeout(1500)
         for d in drops:
             if A.only.lower() not in d['name'].lower(): continue
             r = pg.evaluate("async t => { let s = null; const a = await document.querySelector('#craft .cr').__crClip(t, x => { s = x; }); return Object.assign({ first: (s && s.kind !== 'wait' && s.title) || '', head: (document.querySelector('#craft .cr #triage h3') || {}).textContent || '', lead: (document.querySelector('#craft .cr #results .top1 .plan-t') || {}).textContent || '' }, a || s || {}); }", d['text']); k = kind(r.get('title', '')); page = pg.evaluate("['#triage','#verdict','#reroll .tri-head'].map(q => (document.querySelector('#craft .cr ' + q) || {}).textContent || '').join(' ')"); all_ = ' '.join(str(r.get(x) or '') for x in ('title', 'step', 'add', 'text')); why = []

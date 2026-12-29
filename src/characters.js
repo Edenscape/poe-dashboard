@@ -1,4 +1,4 @@
-// ----- The next steps (28 Dec 2026): the top of Simple and the Next line of a character's card. What is broken first, then what closes most of the missing resistance, then the plan in its order.
+// ----- The next steps (28 Dec 2026): the top of the Overview and the Next line of a character's card. What is broken first, then what closes most of the missing resistance, then the plan in its order.
 // A step has to be something to do today: passives that wait for levels, and steps that wait for another step, come after the rest.
 const RES3 = ['fire', 'cold', 'lightning'];
 const checkBad = (c) => typeof c.value === 'number' && typeof c.target === 'number' && c.status === 'bad';

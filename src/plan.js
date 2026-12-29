@@ -172,8 +172,7 @@ dash.draw('log_list', (box) => {
   const all = logRows();
   box.replaceChildren();
   if (!all) { if (dash.data('changelog').status === 'error') box.append(make('p', 'pg-err', 'The change log did not load.')); return; }
-  // Simple always shows the highlights (its filter row is hidden)
-  const f = document.querySelector('.pg.sv-on') ? 'top' : LOG.f;
+  const f = LOG.f;
   document.querySelectorAll('.nj-logf').forEach((b) => { const on = b.dataset.logf === f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   const more = (n) => document.querySelectorAll('#log-more').forEach((b) => { b.hidden = !n; b.querySelectorAll('[data-logm]').forEach((s) => { s.hidden = (s.dataset.logm === 'less') !== !!LOG.all; }); });
   if (f === 'top') {

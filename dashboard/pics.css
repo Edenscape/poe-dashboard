@@ -238,7 +238,7 @@ html, body { background: #141115; }
 .pg.pg .nj-summary, .pg.pg .ba-q { background: var(--surface); border-color: var(--line-strong); }
 .pg.pg :is(.pg-h2, .nj-hfold-sum, .nj-log-sum, .nj-setname, .sv-l, .upc-l) > .sy:not(.sy-scales) { color: var(--fg-3); }
 .pg.pg .nj-cchip-on { background: none; color: var(--fg-2); border-color: var(--line-strong); }
-.pg.pg :is(.nj-nav, .st-tabs, .sv-seg) { background: #1b181d; }
+.pg.pg :is(.nj-nav, .st-tabs) { background: #1b181d; }
 .pg.pg :is(.nj-input, .pg-code, .dash-select, .nj-select, .nj-mdps, .nj-bar, .try-gem select) { background-color: #0f0d10; } .pg.pg .nj-seg { border-right-color: #0f0d10; } .pg.pg .nj-select option { background: #1b181d; }
 .pg.pg :is(.nj-tile, .nj-detail) { background: linear-gradient(180deg, #1a171b, #141115); } .pg.pg .nj-tile.nj-empty { background: none; } .pg.pg .px { background-color: #0f0d10; } .pg.pg .px-item { background: radial-gradient(circle at 50% 35%, #231e24, #0f0d10 75%); }
 .pg.pg .nj-slider { background: #353037; } .pg.pg input:checked + .nj-slider { background: var(--accent); } .pg.pg input:checked + .nj-slider::after, .pg.pg input:checked + .nj-slider::before { background: var(--acc-ink); }
@@ -314,7 +314,6 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 .pg.pg .nj-mi { border-radius: 8px; }
 .pg.pg .nj-fsw { border-color: transparent; } .pg.pg .nj-fsw:hover { color: var(--fg); }
 .pg.pg .nj-fsw.on { border-color: transparent; background: var(--surface-3); color: var(--fg); font-weight: 600; }
-.pg.pg .sv-seg { padding: 3px; border-color: var(--line); background: none; }
 .nj-askfab { background: #2a262c; color: #f1ece2; border: 1px solid rgba(255,250,240,.2); } .nj-askfab:hover { background: #353037; color: #f1ece2; }
 
 .pg.pg .ba .ba-save, .pg.pg .ba .ba-save:hover { border: 1px solid var(--line-strong); background: none; color: var(--fg) !important; } .pg.pg .ba .ba-save:hover { border-color: var(--fg-3); }
@@ -387,7 +386,6 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 
 /* settings: a column you can read across */
 .pg.pg .nj-setlist { border: 0; border-radius: 0; background: none; } .pg.pg .nj-setrow { padding: 18px 0; } .pg.pg .nj-setname .sy { display: none; } .pg.pg .nj-setrow .nj-sethelp { margin-left: 0; font-size: var(--fs-13, 13px); }
-.pg.pg .nj-setsum { padding: 0; border: 0; background: none; color: var(--fg-2); }
 .pg.pg .nj-sw[data-sw] { border-color: transparent; } .pg.pg .nj-sw:has(input:checked) { border-color: var(--fg-2); }
 
 /* crafting */
@@ -457,20 +455,20 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 @media (min-width: 1440px) and (max-width: 1700px) and (min-height: 700px) { .pg.pg #view-char .nj-main { grid-template-columns: minmax(668px, 1fr) minmax(0, 310px); gap: 36px; } .pg.pg #view-char .nj-doll { --u: 45px; } .pg.pg #view-char .nj-eq { flex-wrap: nowrap; } }
 
 /* ===== One frame for every page, 25 Dec 2026 =====
-   The main menu and the Simple / Details switch stand in the same place whatever is open: a bar down the left on a computer; on a phone a bar
+   The main menu stands in the same place whatever is open: a bar down the left on a computer; on a phone a bar
    along the bottom, or, on a character (which keeps that spot for its own tabs), a row of symbols at the top. */
-.gn { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; } .gn .sv-top { margin: 0 0 0 auto; }
+.gn { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; }
 .gn-logo { display: none; }
 .gn-nav { display: flex; gap: 2px; }
 .gn-b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 40px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: var(--fg-3); font: inherit; font-size: var(--fs-12, 12px); font-weight: 500; cursor: pointer; }
 .gn-b .sy { width: 20px; height: 20px; }
 .gn-b:hover { color: var(--fg); } .gn-b[aria-current="page"] { background: var(--surface-3); color: var(--fg); font-weight: 600; }
-.pg.pg .gn .sv-seg { background: none; }
 @media (max-width: 640px) {
   .gn-nav:not(.nj-portal) .gn-b { padding: 0; } .gn-nav:not(.nj-portal) .gn-b span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .gn-nav.nj-portal { position: fixed; z-index: 45; left: 50%; bottom: calc(.6rem + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateZ(0); width: min(calc(100% - 1.5rem), 26rem); box-sizing: border-box; padding: 4px; border: 1px solid var(--line-strong); border-radius: 999px; background: #1b181d; box-shadow: 0 10px 30px rgba(0,0,0,.55); }
   .gn-nav.nj-portal .gn-b { flex: 1; flex-direction: column; gap: 3px; min-width: 0; min-height: 3rem; padding: 5px 2px; border-radius: 999px; font-size: var(--fs-11, 11px); line-height: 1.1; }
-  .pg:not(:has(#view-char.on, #view-basic.on)) > .gn { position: relative; z-index: 2; height: 44px; margin-bottom: -44px; pointer-events: none; } .pg .gn > * { pointer-events: auto; } /* the switch shares the title's line */
+  .pg:not(:has(#view-char.on, #view-basic.on)) > .gn { margin: 0; }   /* the menu is the bar at the bottom there */
+  .pg .gn > * { pointer-events: auto; }
   .pg.pg .cr header.top .meta { flex: 1 0 100%; } .pg.pg #view-settings .nj-setrow:has(.nj-switch) { grid-template-columns: minmax(0, 1fr) auto; }
   .pg.pg .upc-a { flex-wrap: wrap; white-space: nowrap; } .pg.pg .nj-tgain { font-size: calc(11px); }
   #view-char > .nj-crumb { margin-bottom: 4px; } #view-char.tree-on > .nj-crumb { margin-bottom: 14px; } #view-char > .nj-crumb .nj-charpick { margin-right: auto; }
@@ -480,8 +478,6 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
   .pg .gn { position: sticky; z-index: 40; top: 0; height: var(--gn-h, 100vh); margin: -31px 0 calc(31px - var(--gn-h, 100vh)) -132px; width: 88px; box-sizing: border-box; flex-direction: column; justify-content: flex-start; gap: 6px; padding: 22px 6px 18px; /* sticky, not fixed: the live dashboard's frame makes fixed parts drift */}
   .gn-logo { display: block; width: 34px; height: 34px; margin-bottom: 14px; color: var(--accent); } .gn-logo svg { display: block; width: 100%; height: 100%; }
   .gn-nav { flex-direction: column; width: 100%; } .gn-b { flex-direction: column; gap: 5px; min-height: 58px; padding: 0 2px; line-height: 1.1; } .gn-b .sy { width: 22px; height: 22px; }
-  .gn .sv-top { margin: auto 0 0; width: 100%; } .pg.pg .gn .sv-seg { display: flex; flex-direction: column; gap: 2px; width: 100%; box-sizing: border-box; padding: 3px; border-radius: 12px; }
-  .pg.pg .gn .sv-seg .nj-fsw { width: 100%; min-height: 34px; padding: 0; border-radius: 8px; font-size: var(--fs-12, 12px); text-align: center; justify-content: center; }
 }
 @media (min-width: 861px) { .pg.pg { min-height: var(--gn-h, 100vh); box-sizing: border-box; } }
 /* every page starts the same way: its name, and at most one thing on the right */
@@ -507,7 +503,7 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 .upc-more .sy-scales { color: var(--color-warn); }
 .pg.pg .nj-fits-boss { padding: 0; border: 0; color: var(--color-warn); } .nj-fits-boss .sy { margin-right: 5px; }
 .pg.pg .up-fnote { margin: 0; } .pg.pg .up-fnote + .upc { border-top: 0; padding-top: 14px; }
-.pg:not(.sv-on) .upc:not(:is(.up1, #sec-steps) *) .gt-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* the sword and the shield say it; Simple, the Overview and the Upgrades tab keep the words */
+.pg.pg .upc:not(:is(.up1, #sec-steps) *) .gt-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* the sword and the shield say it; the Overview and the Upgrades tab keep the words */
 .pg.pg :is(.nj-donebtn, .nj-gotbtn) { display: inline-flex; align-items: center; gap: 7px; } .nj-gotbtn.on .sy { color: var(--color-good, #8fcfa6); }
 
 /* the plan is a list in the same shape */
@@ -519,7 +515,6 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 /* settings: two columns on a computer, a row for each thing */
 .set-grid { display: grid; gap: 0 72px; align-items: start; } @media (min-width: 1200px) { .set-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .set-col { min-width: 0; } #view-settings .nj-switchtxt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } /* the name of the row says it */ .pg.pg .nj-setctl { gap: 8px; align-items: center; } .pg.pg .nj-setlist .nj-setrow:first-child { border-top: 0; }
-.sv-on #sec-settings .nj-setrow.nj-help { display: grid !important; }
 
 /* ===== Sizes ===== three for text, three for headings, one for the headline number. build.py puts every size in the rules on this scale.
    Text on a computer is read from arm's length, so it is bigger there. */
@@ -537,10 +532,10 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 @media (min-width: 861px) { .pg.pg .nj-char .nj-cname { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .pg.pg .nj-char .nj-cid { min-width: 0; } .pg.pg .nj-help { grid-template-columns: auto minmax(0, 1fr); } }
 @media (max-width: 640px) { .pg.pg .cr header.top h1 { line-height: 44px; } }
 @media (max-width: 640px) { /* also with Larger text on, which leaves a tenth less room */
-  .gn { gap: 6px; } .gn-nav:not(.nj-portal) .gn-b { min-width: 38px; } .pg.pg .gn .sv-seg .nj-fsw { padding: 6px 12px; }
+  .gn { gap: 6px; } .gn-nav:not(.nj-portal) .gn-b { min-width: 38px; }
   #view-char > #top .nj-btns { position: relative; } #view-char > #top .nj-more { position: static; } #view-char > #top .nj-menu { left: 0; right: auto; max-width: 100%; }
 }
-@media (max-width: 350px) { .gn-nav:not(.nj-portal) .gn-b { min-width: 34px; } .gn-nav:not(.nj-portal) { gap: 0; } .pg.pg .gn .sv-seg .nj-fsw { padding: 6px 10px; } }
+@media (max-width: 350px) { .gn-nav:not(.nj-portal) .gn-b { min-width: 34px; } .gn-nav:not(.nj-portal) { gap: 0; } }
 /* a character with no numbers yet: its last line starts under its name, not on the picture; on a phone that line alone says it is not analysed */
 .pg.pg .nj-char:not(:has(.nj-cstats)):has(.nj-cicon img) .nj-cfoot { padding-left: 168px; }
 @media (max-width: 860px) { .pg.pg .nj-char:not(:has(.nj-cstats)):has(.nj-cicon img) .nj-cfoot { padding-left: 118px; } .pg.pg .nj-char .nj-cchip { display: none; } }
@@ -618,7 +613,7 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
 .hs-s { align-self: start; font-size: var(--fs-13, 13px); line-height: 1.35; color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; }
 #view-home:has(#add-panel:not([hidden])) .hs { display: none; }
 @media (max-width: 1100px) { .hs { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 30px; } }
-@media (max-width: 640px) { .hs { gap: 10px; margin-top: 52px; } /* clear of the Simple and Details switch */ .hs-b { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; min-height: 124px; padding: 14px; } .hs-b .sy { grid-row: auto; margin-bottom: 6px; } }
+@media (max-width: 640px) { .hs { gap: 10px; } .hs-b { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; min-height: 124px; padding: 14px; } .hs-b .sy { grid-row: auto; margin-bottom: 6px; } }
 
 /* ===== 29 Dec 2026: guidance (src/guide.js). How sure a suggestion is, how to do it, and where the build stands ===== */
 .sure-p { display: inline-flex; gap: 3px; } .sure-p i { width: 6px; height: 6px; border-radius: 50%; background: var(--line-strong); } .sure-p i.on { background: var(--fg-2); }

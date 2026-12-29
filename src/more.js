@@ -446,67 +446,6 @@ dash.draw('compare', (el) => {
   tbl.append(tb); el.append(tbl);
 });
 
-// ----- Price alerts: a unique named in one of your characters' upgrades that now fits the budget, or dropped since you last looked
-function allUpgrades() {
-  const out = [];
-  const take = (id, name, doc) => {
-    const a = asObj(doc && doc.analysis) || {}, up = (a.detail && a.detail.upgrades) || [];
-    const got = (() => { const c = settingsNow().chars; const v = c && c[id] && c[id].got; return Array.isArray(v) ? v : []; })();
-    up.forEach((d) => { if (d.cost !== 'Done' && d.cost !== 'Skip' && d.cost !== 'Keep' && got.indexOf(gotKey(d)) < 0) out.push({ id, name, d }); });
-  };
-  const m = (rowsOf('maindoc') || [])[0];
-  if (m && ownerView()) take('main', m.name || 'Duelist', m);
-  (charRows(rowsOf('uploads') || []) || []).forEach((u) => take(u.id, u.name, u));
-  return out;
-}
-let alertsSeenLocal = null;
-function priceAlerts() {
-  const U = uniqMap(); if (!U) return null;
-  const seen = alertsSeenLocal || (settingsNow().uq_seen && typeof settingsNow().uq_seen === 'object' ? settingsNow().uq_seen : {});
-  const bud = budgetDiv(), out = [], have = new Set();
-  allUpgrades().forEach(({ id, name, d }) => {
-    if (noTrade(id) || id === 'sample') return;
-    uniquesIn([d.upgrade, d.detail].join(' ')).forEach((u) => {
-      if (!(u in U.m) || have.has(u + '|' + id)) return;
-      const now = U.m[u], was = typeof seen[u] === 'number' ? seen[u] : null;
-      const dropped = was != null && now <= was * 0.85, fits = now <= bud;
-      if (!fits) return;
-      if (was != null && !dropped) return;  // seen at this price already
-      have.add(u + '|' + id);
-      out.push({ u, now, was, dropped, char: name, id, d });
-    });
-  });
-  return out.sort((a, b) => (b.dropped - a.dropped) || (a.now - b.now));
-}
-dash.draw('price_alerts', (el) => {
-  el.replaceChildren();
-  el.hidden = true;
-  const A = priceAlerts();
-  if (!A || !A.length) return;
-  el.hidden = false;
-  el.append(make('div', 'nj-pa-h', 'Price alerts: ' + A.length + (A.length === 1 ? ' unique or Lineage gem' : ' uniques and Lineage gems') + ' from your upgrade lists fit your ' + fmtDiv(budgetDiv()) + ' div budget'));
-  const ul = make('ul', 'nj-pa');
-  A.slice(0, 6).forEach((x) => {
-    const li = make('li');
-    { const p = pic(x.u, 'px-s'); if (p) li.append(p, ' '); } li.append(make('b', null, x.u), ' ' + (x.now < 10 ? x.now.toFixed(2).replace(/\.?0+$/, '') : Math.round(x.now)) + ' div');
-    if (x.dropped) li.append(make('span', 'nj-pa-drop', ' down from ' + (x.was < 10 ? x.was.toFixed(2).replace(/\.?0+$/, '') : Math.round(x.was))));
-    li.append(make('span', 'nj-setnote', ' \u00b7 ' + x.char + ', upgrade #' + x.d.rank));
-    ul.append(li);
-  });
-  el.append(ul);
-  const b = make('button', 'pg-btn', 'Seen these'); b.type = 'button';
-  b.title = 'Hide these until their price drops again';
-  b.addEventListener('click', async () => {
-    const U = uniqMap(); if (!U) return;
-    const cur = Object.assign({}, settingsNow().uq_seen || {});
-    A.forEach((x) => { cur[x.u] = U.m[x.u]; });
-    alertsSeenLocal = cur; dash.draw('price_alerts');
-    try { await saveSettings({ uq_seen: cur }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
-    alertsSeenLocal = null;
-  });
-  el.append(b);
-});
-
 // ----- Divines you have: asked as a question until it is answered, then one line with Change. The analysis plans around it
 // (its upgrade picks, Lineage gems and every trade search are kept within it), so Analyse waits for it.
 let budAskOpen = false, budAskMsg = '', budAskT = 0;
@@ -623,18 +562,7 @@ dash.draw('done_cards', (el) => {
   });
 });
 
-// ----- Simple view (24 Dec 2026): one switch at the top of every page (characters, crafting, strats, settings). Simple is the short version.
-// Saved for the person (settings.view). Not chosen yet: Details, for everyone.
-// A character's own pages have one version (29 Dec 2026), so the switch is not there on them (look.css). Crafting, Strats, Settings and Home still have two.
-let svLocal = null;
-function svSimple() { const v = svLocal || settingsNow().view; return v === 'simple'; }
-const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;
-let svWas = null;
-function svApply() {
-  const on = svSimple();
-  document.querySelectorAll('.pg').forEach((e) => { e.classList.toggle('sv-on', on); });
-  if (on !== svWas) { svWas = on; ['view_switch', 'log_list'].forEach((n) => dash.draw(n)); }
-}
+const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;   // the open tab of a character
 // the main menu: which page is open. A character and its basic page belong to Characters
 function gnMark(v) { const at = v === 'char' || v === 'basic' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
 const SV_DRAWS = ['ov_steps', 'gear_next', 'gear_cards', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off
@@ -647,20 +575,6 @@ function gnFit() {
 }
 window.addEventListener('resize', gnFit); [0, 400, 2000].forEach((t) => setTimeout(gnFit, t)); document.addEventListener('change', () => setTimeout(gnFit, 50));
 function svView(v) { gnMark(v); }
-function svReset() { svApply(); dash.draw('view_switch'); }
-async function svSet(v) {
-  svLocal = v; svReset();
-  const pg = document.querySelector('.pg'); if (pg && pg.scrollIntoView) pg.scrollIntoView({ block: 'start' });
-  await saveSettings({ view: v }); svLocal = null; svApply(); dash.draw('view_switch');
-}
-dash.draw('view_switch', (el) => {
-  el.replaceChildren(make('span', 'vh', 'Dashboard view')); svApply();
-  const cur = svSimple() ? 'simple' : 'full';
-  [['simple', 'Simple', 'The short version of every page: what to do, without the numbers behind it'], ['full', 'Details', 'Every tab, number and setting']].forEach(([v, t, tip]) => {
-    const b = make('button', 'nj-fsw' + (cur === v ? ' on' : ''), t); b.type = 'button'; b.title = tip; b.setAttribute('aria-pressed', cur === v ? 'true' : 'false');
-    b.addEventListener('click', () => { if (cur !== v) svSet(v); }); el.append(b);
-  });
-});
 
 // ----- What the words mean: tap a marked word (or a DPS or EHP tag) for a plain explanation
 const TERMS = {
@@ -729,7 +643,7 @@ function svShow(a, d) {   // to the passive on the map
   const ids = d.nodes && d.nodes.add || []; if (!ids.length) return;
   const b = make('button', 'pg-btn upc-link'); b.type = 'button'; b.append(sy('tree'), 'Show me'); b.addEventListener('click', () => { if (svOn() !== 'tree') selectTab('tree'); TM.traceNext = ids.map(Number); tmGoTo(Number(ids[ids.length - 1]), false); }); a.append(b);
 }
-// the Upgrades tab, the same in Simple and Details: the list that holds the next step comes first, on the page and for a screen reader
+// the Upgrades tab: the list that holds the next step comes first, on the page and for a screen reader
 dash.draw('sv_ups', (box) => {
   box.replaceChildren();
   const gear = () => svSide(box, false, 'Gear and gems', 'Nothing left to buy or swap.', null), tree = () => svSide(box, true, 'Passive tree', 'No passives to change right now.', svShow);
@@ -753,7 +667,6 @@ function poolSub(k, p) {
   if (!p[k]) return 'None on this build';
   const r = p[k + 'R']; return r ? '+' + Math.round(r * 10) / 10 + ' a second' : k === 'es' ? 'On top of your life' : 'No regeneration';
 }
-dash.onData(svApply);
 
 // ----- Any colour as the accent: shown while you drag, saved when you let go
 document.querySelectorAll('.nj-sw-any input').forEach((el) => {
@@ -888,7 +801,6 @@ document.addEventListener('scroll', xHide, { passive: true, capture: true }); do
 const TOUR = {
   home: [
     ['.nj-addcard, #add-toggle', 'Start with a character', 'Paste a Path of Building code here. Importing your character in Path of Building and pressing Generate gives you one.'],
-    ['.sv-seg', 'Simple or Details', 'Simple shows only what to do. Details has every number behind it. Switch whenever you like.'],
     ['[data-go="craft"]', 'Found something good?', 'Copy an item in game and paste it in Crafting. It says keep, sell, craft or vendor, and how. Bases to buy lists what is worth making.'],
     ['[data-go="strats"]', 'Maps and Breach', 'Strats holds map setups, Atlas choices and the Genesis tree, with every choice spelled out.'],
     ['#home-settings', 'Your budget', 'Tell Settings what you can spend. Upgrades and trade searches then stay inside it. You can replay this tour there too.']

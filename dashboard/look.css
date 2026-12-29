@@ -13,9 +13,8 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
   .pg .gn { --fr-w: 408px; background: linear-gradient(rgba(18,15,18,.66), rgba(18,15,18,.66)), linear-gradient(rgba(20,17,21,.4), rgba(20,17,21,.4)), var(--frost, none) 0 0 / var(--fr-w) 100% no-repeat, #1a171b; border-right: 1px solid var(--line); }
   .gn-logo { color: var(--fg); }
   .gn-ask { display: inline-flex; }
-  .gn-b, .pg.pg .gn .sv-seg .nj-fsw { width: calc(100% + 12px); margin: 0 -6px; border-radius: 0; color: var(--fg-2); font-weight: 400; }
-  .gn-b[aria-current="page"], .pg.pg .gn .sv-seg .nj-fsw.on { background: none; color: var(--fg); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
-  .pg.pg .gn .sv-seg { padding: 0; border: 0; border-radius: 0; } .pg.pg .gn .sv-seg .nj-fsw { min-height: 40px; }
+  .gn-b { width: calc(100% + 12px); margin: 0 -6px; border-radius: 0; color: var(--fg-2); font-weight: 400; }
+  .gn-b[aria-current="page"] { background: none; color: var(--fg); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
   .nj-askfab { display: none; } .nj-askdock { bottom: 16px; }
 }
 
@@ -110,7 +109,6 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
 @media (max-width: 640px) { .mv-l li { grid-template-columns: minmax(0, 1fr); } .fl-o { min-height: 44px; } }
 
 /* ----- Gear & skills and Passive tree: one page each for everyone (29 Dec 2026). What to change first, the depth closed under it ----- */
-.pg:has(#view-char.on, #view-craft.on) .sv-top { display: none; }   /* these pages have one version, so there is nothing to switch */
 .pg.pg .nj-tab:is([data-tab="skills"], [data-tab="tree"]) { padding-bottom: 40px; }
 .pg.pg .nj-main > :is(#sec-gear, #sec-gearnext) { margin: 0; border-top: 0; padding-top: 0; }
 .pg.pg #sec-gearnext > .pg-h2 { padding-top: 0; }
@@ -261,7 +259,7 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
   body :is(.nj-nav .nj-tabbtn.on, .gn-nav .gn-b[aria-current="page"]):is(.nj-portal *) { background: none; color: #f1ece2; font-weight: 700; box-shadow: inset 0 2px 0 var(--accent, #e9e4da); }
   .nj-askdock.nj-portal:not(.open) { right: 16px; bottom: calc(74px + env(safe-area-inset-bottom, 0px)); } .nj-askdock.nj-portal:not(.open) .nj-askfab { width: 48px; height: 48px; box-shadow: 0 4px 14px rgba(0,0,0,.4); }
   /* Home: what to do as rows, and a character without a box round it */
-  .pg.pg .hs { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 48px 0 40px; }
+  .pg.pg .hs { grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0 0 40px; }
   .pg.pg .hs-b { grid-template-columns: 24px minmax(0, 1fr); align-content: center; gap: 2px 16px; min-height: 68px; padding: 12px 0; border-radius: 0; border-top: 1px solid var(--line); background: none; } .pg.pg .hs-b:first-child { border-top: 0; }
   .pg.pg .hs-b .sy { grid-row: 1 / 3; width: 24px; height: 24px; margin: 0; color: var(--fg-2); } .pg.pg .hs-t { font-weight: 700; }
   .pg.pg .nj-cards { gap: 0; } .pg.pg .nj-cards .nj-char { padding: 20px 0; border-top: 1px solid var(--line); border-radius: 0; background: none; } .pg.pg .nj-cards .nj-char:hover { background: none; } .pg.pg .nj-cards .nj-char:not(.nj-bare) :is(.nj-ctop:has(.nj-cicon img), .nj-cmeta) { padding-left: 138px; } .pg.pg .nj-cards .nj-cfoot .pg-chip { margin-left: 0; }
@@ -373,10 +371,9 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
   .fr-band .fr-sheet { position: absolute; inset: 0; border: 0; background: linear-gradient(90deg, transparent 180px, rgba(18,15,18,.6) 340px); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 @media (max-width: 860px) {
-  .pg.pg .gn .sv-seg { gap: 18px; padding: 0; border: 0; background: none; } .pg.pg .gn .sv-seg .nj-fsw { min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--fg-2); font-weight: 400; } .pg.pg .gn .sv-seg .nj-fsw.on { color: var(--fg); font-weight: 700; box-shadow: inset 0 -2px 0 var(--accent); }
   .gn .gn-nav:not(.nj-portal) .gn-b[aria-current="page"] { background: none; font-weight: 700; }
   .pg:has(#view-basic.on) > .gn > .gn-nav:not(.nj-portal) { height: 44px; box-sizing: border-box; align-items: center; padding: 0 4px; border-radius: 999px; background: rgba(18,15,18,.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
-  .pg:has(#view-basic.on) > .gn { position: relative; z-index: 4; height: 44px; margin: 0 0 -44px; pointer-events: none; } .pg.pg:has(#view-basic.on) .gn .sv-seg { padding: 0 14px; border-radius: 999px; background: rgba(18,15,18,.6); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); } #view-basic.on { display: flow-root; }
+  .pg:has(#view-basic.on) > .gn { position: relative; z-index: 4; height: 44px; margin: 0 0 -44px; pointer-events: none; } #view-basic.on { display: flow-root; }
   .pg.pg .fr-band.nj-head { --pt: 196px; position: relative; margin: -12px -16px 24px; padding: 212px 16px 18px; border: 0; gap: 14px; } .pg.pg .fr-band.fr-none { --pt: 68px; padding-top: 84px; } .fr-band > .nj-portrait { display: none; } .pg.pg .fr-band > :is(.nj-id, .nj-hcols) { position: relative; z-index: 1; flex: 1 1 100%; margin: 0; } .pg.pg .fr-band > .nj-hcols { display: flex; align-items: center; padding: 0; border: 0; }
   .fr-band > .fr { display: block; position: absolute; inset: 0; overflow: hidden; border-bottom: 1px solid var(--line); background: linear-gradient(rgba(20,17,21,.4), rgba(20,17,21,.4)), var(--frost, none) 0 0 / 100% 100% no-repeat, #1a171b; }
 }
@@ -397,3 +394,12 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
 .nj-tile:is(.nj-one, .nj-sq):has(.nj-tgain.hi) { padding-bottom: 15px; } .pg.pg .nj-tile:is(.nj-one, .nj-sq) .nj-tgain.hi { left: 0; right: 0; bottom: 3px; text-align: center; font-size: var(--fs-11, 11px); }
 .nj-gkey { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; padding-top: 12px; color: var(--fg-3); font-size: var(--fs-13, 13px); } .nj-gkey span { display: inline-flex; align-items: center; gap: 7px; } .nj-gkey i { flex: none; } .nj-gkey i[class^="nj-rar"] { width: 11px; height: 11px; border-radius: 2px; background: color-mix(in srgb, var(--qr) 50%, #121112); }
 @media (max-width: 600px) { .nj-doll { --u: min(50px, calc((100vw - 32px - 42px) / 8)); } .nj-gkey { gap: 6px 12px; } }
+
+/* ----- Strats, Settings and Home: one page each for everyone (29 Dec 2026), and no switch any more ----- */
+.pg.pg #view-strats .nj-log[open] { margin-bottom: 32px; } .pg.pg :is(#view-strats, #view-settings) .nj-log-meta { color: var(--fg-2); font-size: var(--fs-14, 14px); font-weight: 400; }
+#view-strats .nj-log :is(.st-ul, .pg-note) { max-width: 86ch; } #view-strats .ov-more > .st-p { margin: 0; }
+.fm-g h2:has(small) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .fm-g h2 small { color: var(--fg-2); font-size: var(--fs-14, 14px); font-weight: 400; letter-spacing: 0; }
+.st-card .st-more { margin: 0; } .st-card .st-more > summary { min-height: 44px; display: flex; align-items: center; padding: 0 0 0 14px; } .pg.pg .st-card .st-why { margin: 0 0 12px; padding-left: 14px; }
+#view-strats .ov-all { flex: none; white-space: nowrap; } #set-more { margin-top: 0; } #sec-help .nj-keysbtn { margin-left: 0; }
+@media (hover: none) { .pg.pg .nj-keysbtn { display: none; } }   /* no keyboard, no shortcuts */
+@media (max-width: 640px) { .pg.pg :is(#view-strats, #view-settings) .nj-log-sum { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; } .pg :is(#view-strats, #view-settings) .nj-log-sum > * { grid-column: 1; } .pg :is(#view-strats, #view-settings) .nj-log-sum::after { grid-column: 2; grid-row: 1 / span 2; } }

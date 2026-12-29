@@ -7,8 +7,7 @@ def page(exe):
     with sync_playwright() as pw:
         b=pw.chromium.launch();pg=b.new_page(viewport=dict(width=1400,height=950));pg.errs=[];pg.on('pageerror',lambda e:pg.errs.append(str(e)[:300]))
         try:
-            pg.goto(url);pg.wait_for_selector('.nj-fsw');pg.wait_for_timeout(2500)
+            pg.goto(url);pg.wait_for_selector('[data-go=craft]',state='attached');pg.wait_for_timeout(2500)
             if pg.locator('#whats-new').count() and pg.locator('#whats-new').first.is_visible():pg.evaluate("document.querySelector('#wn-ok').click()")
-            pg.locator('.nj-fsw',has_text='Details').first.click();pg.wait_for_timeout(300)
             pg.evaluate("document.querySelector('[data-go=craft]').click()");pg.wait_for_selector('#item-text');pg.wait_for_function('window.__T&&__T.E&&__T.D');yield pg
         finally:b.close();p.kill()

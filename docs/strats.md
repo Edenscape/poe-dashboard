@@ -3,6 +3,17 @@
 How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
+## One version of each page (29 Dec 2026)
+What to do is open; the reasons, the reports and the sources are closed sections under it (the rules: `docs/page.md`, One view).
+- **A closed section** is `KIT.fold(title, few words, html, name)` and the line over them `KIT.moreHead` (both in `strats.js`). With a name, the few words are `S('<name>-few')`, so a drawing can set them.
+- **A page is drawn when it is first opened,** so what is open is settled in `KIT.fill`, not in the markup. A new page uses it in place of `host.innerHTML`.
+- **Open everything** (`.st-all`, the end of `strats_maps.js`) opens every closed section of every Strats page, the folds inside a page too, and is kept in the browser (`open-all:strats`). It is
+  not the button of the other pages (`.ov-all[data-all]`), which the live dashboard loads before these pages are drawn.
+- **Atlas choices:** a card shows the option to take and the one marked as yours; Why holds the reason and the other options. A card opened by hand stays open when the cards are drawn again.
+- **How old the figures are** is beside About these figures and Who made what (`earnWhen`): more than 7 days without a new read, or a site that could not be read, is said there.
+- Open on purpose: Trade-offs on Genesis and the Temple (what can go wrong, and there is room beside the picture). On League, What to do first now follows the faction.
+- Not tested: a site that could not be read, in the few words.
+
 ## One list of farms, one page for each (29 Dec 2026)
 - Three tabs: Farms, Atlas choices, League. What shows is decided at the end of `strats_maps.js` (`go`, `head`, `FARMS`, `GUIDES`, `OUTSIDE`); the old tabs are
   still panels of their own, shown inside a farm. `StratsKit.tab(name)` still takes the old names. The place is kept in the browser (`strats-nav`).
@@ -40,7 +51,7 @@ morning copy already fetch, so the figures move with no release (`prices.py` kee
   are now only the fallback: do not update them by hand). `earnAge` writes when each source was read and what is wrong. The Map setups chart is drawn again when
   other figures arrive.
 - Not tested: a real layout change on either site.
-- Not done: Simple does not say how old the figures are (the sentence is in Details). The typed-in reports still need a person. A farm of theirs the tool does
+- Not done: the typed-in reports still need a person. A farm of theirs the tool does
   not know is only named in the log. Nothing scales the figures to the player's own speed.
 
 ## Currency per hour: what the figures are (27 Dec 2026)

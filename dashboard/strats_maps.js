@@ -485,6 +485,12 @@ const earnAge = (px) => {
   if (days > 7) out.push('Not refreshed for ' + days + ' days.');
   return out.join(' ');
 };
+// the same in a few words, beside the name of a closed section: what is wrong comes before the day
+const earnWhen = (px) => {
+  const L = earnLive(px); if (!L) return 'checked ' + EARN_AT;
+  const S = Object.values(L.src), days = Math.floor((Date.now() - new Date(L.at + 'T12:00:00Z')) / 864e5);
+  return days > 7 ? 'not refreshed for ' + days + ' days' : S.some((x) => x.ok === false || x.changed) ? 'read ' + eDay(L.at) + ', some are older' : 'read ' + eDay(L.at);
+};
 const divPic = (c) => KIT.art('Divine Orb', c || 'px-xs');
 const earnFig = (e) => { const b = mk('b', 'st-ef', e.lo === e.hi ? 'about ' + e.lo : e.lo + ' to ' + e.hi), p = divPic(); if (p) b.append(' ', p); else b.append(' div'); return b; };
 // one or more reported figures, drawn into a .st-earn box: [label or '', figure]. foot adds where the figures come from
@@ -494,12 +500,12 @@ const earnBox = (eb, list, px, foot) => {
   list.forEach(([label, e]) => {
     const head = mk('p', 'st-eh'), ex = px && px.divine_ex ? Math.round(e.lo * px.divine_ex / 100) * 100 : 0;
     head.append(mk('small', '', label ? label + ', reported an hour' : 'Reported, an hour'), earnFig(e));
-    const det = mk('ul', 'st-ul sv-x'); e.r.forEach(([t, k]) => { const li = mk('li', '', t + ' '); li.append(mk('small', '', '(' + earnSrc(k, px) + ')')); det.append(li); });
+    const det = mk('ul', 'st-ul'); e.r.forEach(([t, k]) => { const li = mk('li', '', t + ' '); li.append(mk('small', '', '(' + earnSrc(k, px) + ')')); det.append(li); });
     const tail = [e.note, ex ? 'The low end is about ' + ex.toLocaleString() + ' exalted an hour at today\u2019s price.' : ''].filter(Boolean).join(' ');
-    heads.push(head); more.push(...(foot && label ? [mk('h3', 'st-h3', label)] : []), det, ...(tail ? [mk('p', 'pg-note sv-x', tail)] : []));
+    heads.push(head); more.push(...(foot && label ? [mk('h3', 'st-h3', label)] : []), det, ...(tail ? [mk('p', 'pg-note', tail)] : []));
   });
-  if (!foot) { eb.replaceChildren(heads[0], ...more); return; }   // Map setups: one figure, its reports open
-  const was = eb.querySelector('details'), d = mk('details', 'st-more sv-x'); d.open = !!(was && was.open);
+  if (!foot) { eb.replaceChildren(...more, mk('p', 'pg-note', earnAge(px))); return; }   // Map setups: the figure is at the top of the page, and the section is the fold
+  const was = eb.querySelector('details'), d = mk('details', 'st-more'); d.open = was ? was.open : KIT.allOpen();
   d.append(mk('summary', '', 'The reports behind ' + (list.length > 1 ? 'these' : 'this')), ...more, mk('p', 'pg-note', 'Players\u2019 reports of 1.0 runs, not measured. ' + earnAge(px) + ' The farm list compares them.'));
   eb.replaceChildren(...heads, d);
 };
@@ -516,7 +522,7 @@ const MAPS = `
 <div class="fm-two">
   <div class="fm-main">
     <section class="fm-s"><h2>In the map device</h2><div class="st-dev" data-s="device"></div>
-      <details class="st-more"><summary>Which Waystone modifiers pay here</summary><div class="st-ways" data-s="ways"></div><details class="st-more sv-x"><summary>All Waystone modifiers by what they pay</summary><div class="st-scroll"><table class="st-tab-ways"><thead><tr><th>Modifier</th><th>What it does</th><th>Pays</th><th>More Waystones</th></tr></thead><tbody></tbody></table></div></details></details></section>
+      <details class="st-more"><summary>Which Waystone modifiers pay here</summary><div class="st-ways" data-s="ways"></div><details class="st-more"><summary>All Waystone modifiers by what they pay</summary><div class="st-scroll"><table class="st-tab-ways"><thead><tr><th>Modifier</th><th>What it does</th><th>Pays</th><th>More Waystones</th></tr></thead><tbody></tbody></table></div></details></details></section>
     <section class="fm-s"><h2>On the Atlas tree</h2><p class="st-p" data-s="nodes"></p><div class="st-keys" data-s="key"></div>
       <details class="st-more"><summary>Every other choice for this farm</summary><div class="st-keys" data-s="rest"></div></details><button type="button" class="nj-btn nj-ghost" data-s="tochoices">Show them on the Atlas</button></section>
     <section class="fm-s"><h2>Atlas master</h2><div data-s="master"></div></section>
@@ -524,11 +530,12 @@ const MAPS = `
   <aside class="fm-side">
     <section class="fm-s"><h2>Watch out for</h2><p class="st-p" data-s="trade"></p></section>
     <section class="fm-s" data-s="lootbox"><h2>What pays</h2><p class="pg-note">Exalted each, today\u2019s poe.ninja prices. The dear ones are rare.</p><div class="st-bars" data-s="loot"></div></section>
-    <section class="fm-s sv-x"><h2>Why this setup</h2><div data-s="why"></div></section>
-    <section class="fm-s sv-x" data-s="earnsec"><h2>Who made what</h2><div class="st-earn" data-s="earn"></div></section>
   </aside>
 </div>
-<p class="pg-note sv-x">Setups come from guides checked against the game\u2019s modifier lists: <a href="https://conquestcapped.com/guides/path-of-exile-2/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://www.aoeah.com/news/4955--poe-2-10-atlas-tree--map-farming-strategies-conquerors-of-wraeclast" target="_blank" rel="noopener">AOEAH</a> and <a href="https://dving.net/guides/poe-2-precursor-towers-guide" target="_blank" rel="noopener">dving</a>. Essences are mostly a judgement call built from the same pieces.</p>`;
+${KIT.moreHead('More about this farm')}
+${KIT.fold('Why this setup', '', '<div data-s="why"></div>', 'whysec')}
+${KIT.fold('Who made what', '', '<div class="st-earn" data-s="earn"></div>', 'earnsec')}
+${KIT.fold('Where this comes from', 'conquestcapped, AOEAH, dving', `<p class="pg-note">Setups come from guides checked against the game\u2019s modifier lists: <a href="https://conquestcapped.com/guides/path-of-exile-2/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://www.aoeah.com/news/4955--poe-2-10-atlas-tree--map-farming-strategies-conquerors-of-wraeclast" target="_blank" rel="noopener">AOEAH</a> and <a href="https://dving.net/guides/poe-2-precursor-towers-guide" target="_blank" rel="noopener">dving</a>. Essences are mostly a judgement call built from the same pieces.</p>`)}`;
 function tabletCard(t, i) {
   const c = mk('div', 'st-item'); itemHead(c, t.uniq || t.type + ' Tablet', 'Tablet ' + (i + 1), t.uniq || t.type + ' Tablet', t.uniq); if (t.uniq && !c.querySelector('.px')) { const p = KIT.art((t.type || 'Overseer') + ' Tablet', 'px-m'); if (p) c.firstChild.prepend(p); }
   if (t.uniq) c.append(mk('p', '', t.text));
@@ -538,7 +545,7 @@ function tabletCard(t, i) {
 function wayChip(w) { const d = mk('div', 'st-way' + (w[6] ? ' risk' : '')); d.append(mk('b', '', '+' + (w[0]._v || w[4]) + '%'), mk('span', '', cur(w[0])), mk('small', '', cur(w[2]))); return d; }
 dash.draw('strat_maps', {
   mount(el) {
-    const host = mk('div', 'st'); host.innerHTML = MAPS; el.replaceChildren(host);
+    const host = mk('div', 'st'); KIT.fill(host, MAPS); el.replaceChildren(host);
     const S = (n) => host.querySelector('[data-s="' + n + '"]'); let px = null;
     S('tochoices').addEventListener('click', () => { const part = { breach: 'bre', abyss: 'aby', ritual: 'rit', delirium: 'del', exped: 'exp', grand: 'exp' }[ST.goal]; ST.group = part || 'core'; save(); LIVE.forEach((f) => f()); KIT.tab('choices'); });
     const order = ['rarity', 'pack', 'eff', 'rares'];
@@ -547,12 +554,12 @@ dash.draw('strat_maps', {
     }));
     function show() {
       const s = SETUPS.find((x) => x.id === ST.goal), e = earnOf(s.id, px);
-      if (e) earnBox(S('earn'), [['', e]], px); S('earnsec').hidden = !e; S('trade').textContent = s.trade;
+      if (e) { earnBox(S('earn'), [['', e]], px); S('earnsec-few').textContent = e.r.length + (e.r.length === 1 ? ' report, ' : ' reports, ') + earnWhen(px); } S('earnsec').hidden = !e; S('trade').textContent = s.trade;
       const way = mk('div', 'st-item way'); itemHead(way, 'Waystone (Tier 15)', 'Waystone', s.mods + ' modifiers'); way.append(...s.ways.map((t) => mk('p', '', t)));
       S('device').replaceChildren(way, ...s.tabs.map(tabletCard)); S('device').style.setProperty('--n', s.tabs.length + 1);
       const ms = mk('ul', 'st-mo'); s.mo.forEach((n) => { const li = mk('li'); li.append(mk('b', '', n), mk('span', '', MASTERS[n][1])); ms.append(li); });
       S('master').replaceChildren(mk('p', 'st-h', WHO[s.m]), ms, ...(s.alt ? [mk('p', 'pg-note', 'Or: ' + s.alt)] : []));
-      S('why').replaceChildren(ul(s.why));
+      S('why').replaceChildren(ul(s.why)); S('whysec-few').textContent = s.why.length + (s.why.length === 1 ? ' reason' : ' reasons');
       S('ways').replaceChildren(...s.want.map((k) => {
         const val = (w) => (k === 'drop' ? w[5] : w[4]);
         const l = WAY.filter((w) => k === 'drop' || w[3] === k).sort((a, b) => val(b) - val(a) || a[6] - b[6]);
@@ -583,18 +590,18 @@ const PICKS = `
 <div class="st-seg" role="group" aria-label="Which Atlas tree"></div>
 <div class="st-box" data-s="map"></div>
 <p class="st-key"><span><i class="k"></i>Choice node</span><span><i></i>Other passives</span><span>Hover over or tap a node to see what to select</span></p>
-<p class="st-p" data-s="sum" role="status"></p>
+<div class="ov-more"><p class="st-p" data-s="sum" role="status"></p><button type="button" class="ov-all st-all" aria-pressed="false">Open everything</button></div>
 <div class="st-cards" data-s="cards"></div>
-<p class="pg-note">Options are the current 1.0 wording. \u201cGuides\u201d means published 1.0 guides recommend it. \u201cJudgement call\u201d means no good advice was found, so it is chosen from the numbers. Changing an option is free in game.</p>`;
+${KIT.fold('How each option was picked', 'guides, today\u2019s prices, or a judgement call', `<p class="pg-note">Options are the current 1.0 wording. \u201cGuides\u201d means published 1.0 guides recommend it. \u201cJudgement call\u201d means no good advice was found, so it is chosen from the numbers. Changing an option is free in game.</p>`)}`;
 dash.draw('strat_choices', {
   mount(el) {
-    const host = mk('div', 'st'); host.innerHTML = PICKS; el.replaceChildren(host);
+    const host = mk('div', 'st'); KIT.fill(host, PICKS); el.replaceChildren(host);
     const S = (n) => host.querySelector('[data-s="' + n + '"]'); let px = null;
     const goal = S('goal'); goal.append(...SETUPS.map((g) => { const o = mk('option', '', g.name); o.value = g.id; return o; })); goal.addEventListener('change', () => setGoal(goal.value)); const mark = () => { goal.value = ST.goal; }, seg = host.querySelector('.st-seg');
     GROUPS.forEach(([k, n]) => { const b = mk('button', '', n + ' '); b.type = 'button'; b.dataset.k = k; b.append(mk('small', '', CHOICES.filter((c) => c.g === k).length)); b.addEventListener('click', () => { ST.group = k; save(); show(); }); seg.append(b); });
     const map = Stage(S('map'), NODES, EDGES);
     map.onpick = (id) => { const c = host.querySelector('[data-h="' + id + '"]'); if (c) { c.scrollIntoView({ block: 'center' }); host.querySelectorAll('.st-card.hit').forEach((x) => x.classList.remove('hit')); c.classList.add('hit'); } };
-    let shown = '';
+    let shown = ''; const opened = new Map();   // the cards opened or closed by hand, kept when they are drawn again
     function show() {
       if (!GROUPS.some((g) => g[0] === ST.group)) ST.group = 'core';
       mark(); seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === ST.group)));
@@ -603,20 +610,23 @@ dash.draw('strat_choices', {
       map.choose(Object.fromEntries(CHOICES.map((c) => [c.h, [pick(c, ST.goal, px).i, c.labels[pick(c, ST.goal, px).i], c.text.map(cur)]])));
       let sw = 0, set = 0;
       CHOICES.forEach((c) => { const r = pick(c, ST.goal, px); if (c.h in ST.mine) { set += 1; if (r.i != null && ST.mine[c.h] !== r.i) sw += 1; } });
-      S('sum').textContent = 'Picks for ' + goal.name + '. ' + (!set ? 'Press the option you have in game on any node, and this will tell you what to switch when you change farm.'
-        : sw ? sw + ' of the ' + set + ' you have marked should be switched for this.' : 'All ' + set + ' you have marked already match.');
+      S('sum').textContent = (!set ? 'Mark the option you have in game, and this says what to switch when you change farm.'
+        : set === 1 ? 'The one you have marked ' + (sw ? 'should be switched for ' : 'already matches ') + goal.name + '.'
+        : sw ? sw + ' of the ' + set + ' you have marked should be switched for ' + goal.name + '.' : 'All ' + set + ' you have marked already match ' + goal.name + '.');
       S('cards').replaceChildren(...list.map((c, i) => {
         const r = pick(c, ST.goal, px), mine = ST.mine[c.h], card = mk('section', 'st-card'); card.dataset.h = c.h;
         const head = mk('button', 'st-ch'); head.type = 'button'; head.title = 'Find it on the map'; head.append(mk('em', '', i + 1), mk('b', '', cur(c.name))); head.addEventListener('click', () => map.go(c.h));
         if (mine != null && r.i != null && mine !== r.i) head.append(mk('span', 'st-sw', 'Switch'));
-        const ops = mk('div', 'st-ops');
+        const ops = mk('div', 'st-ops'), rest = mk('div', 'st-ops');   // open: what to take and what you have. The rest is closed under it, with the reason
         c.labels.forEach((l, k) => {
           const b = mk('button', r.i === k ? 'rec' : ''); b.type = 'button'; b.setAttribute('aria-pressed', String(mine === k));
           b.append(mk('b', '', l)); const full = cur(c.text[k]); if (full.toLowerCase() !== l.toLowerCase()) b.append(mk('small', '', full));
           if (r.i === k) b.append(mk('span', 'st-tag', 'Take this')); if (mine === k) b.append(mk('span', 'st-tag mine', 'You have this'));
-          b.addEventListener('click', () => { if (ST.mine[c.h] === k) delete ST.mine[c.h]; else ST.mine[c.h] = k; save(); show(); }); ops.append(b);
+          b.addEventListener('click', () => { if (ST.mine[c.h] === k) delete ST.mine[c.h]; else ST.mine[c.h] = k; save(); show(); }); (r.i === k || mine === k ? ops : rest).append(b);
         });
-        const why = mk('p', 'st-why', r.why + ' '); why.append(mk('span', '', SRC[r.src])); card.append(head, ops, why); return card;
+        const why = mk('p', 'st-why', r.why + ' '), d = mk('details', 'st-more'), n = rest.childNodes.length; why.append(mk('span', '', SRC[r.src]));
+        d.open = opened.has(c.h) ? opened.get(c.h) : KIT.allOpen(); d.addEventListener('toggle', () => opened.set(c.h, d.open));
+        d.append(mk('summary', '', 'Why' + (n ? ', and ' + (n === 1 ? 'the other option' : 'the ' + n + ' other options') : '')), why, ...(n ? [rest] : [])); card.append(head, ops, d); return card;
       }));
     }
     LIVE.add(show); show();
@@ -670,12 +680,13 @@ const TEMPLE = `
 <div class="st-earn st-ebar" data-s="earn"></div>
 <div class="st-row tp-row">
   <div class="tp-wrap"><p class="tp-end">Atziri\u2019s Chamber</p><div class="tp-grid" data-s="grid" role="group" aria-label="Temple board, 9 by 9"></div><p class="tp-end">Foyer, where you come in</p><ul class="tp-key" data-s="key" aria-label="Rooms on this board"></ul><p class="tp-say" data-s="say" aria-live="polite"></p><p class="pg-note">Drawn from the rules in current guides, not tested in game. Your cards won\u2019t always allow it, so copy the pattern rather than every square.</p></div>
-  <section class="nj-panel"><div class="nj-pb"><h2 class="st-h" data-s="name"></h2><p class="st-p" data-s="line"></p><ol class="tp-steps" data-s="steps"></ol><div class="sv-x"><h3 class="st-h3">Trade-offs</h3><p class="st-p" data-s="trade"></p></div></div></section>
+  <section class="nj-panel"><div class="nj-pb"><h2 class="st-h" data-s="name"></h2><p class="st-p" data-s="line"></p><ol class="tp-steps" data-s="steps"></ol><h3 class="st-h3">Trade-offs</h3><p class="st-p" data-s="trade"></p></div></section>
 </div>
-<section class="nj-panel sv-x"><h2 class="pg-h2"><i class="sy sy-up" aria-hidden="true"></i>What raises what</h2><div class="nj-pb"><p class="pg-note">Put these side by side, not corner to corner. Hold Alt over a room in game to check before you place it. Rooms go to tier 3, or 4 with the Atlas passive Transcendent Progress.</p><div class="st-scroll tp-tab"><table class="st-tab-ways"><thead><tr><th>Room</th><th>Raised by</th><th>What it gives</th></tr></thead><tbody></tbody></table></div></div></section>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-shield" aria-hidden="true"></i>Keeping your rooms</h2><div class="nj-pb"><ul class="st-ul"><li>Closing the temple removes about 1 room in 8. Killing the Architect or Atziri removes about 1 in 3.</li><li>Rooms at the end of a chain go first. Always have a cheap room after a good one.</li><li>Rooms from the Architect\u2019s console always go when you leave, if you could reach them.</li><li>Terraforming Research Rooms don\u2019t give an extra Restricted Room for now: 1.0.1 added it, and a hotfix switched it off on 25 Dec 2026.</li></ul></div></section>
 <section class="nj-panel" data-s="lootbox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>What pays</h2><div class="nj-pb"><p class="pg-note">Exalted each, from this dashboard\u2019s poe.ninja prices.</p><div class="st-bars" data-s="loot"></div></div></section>
-<p class="pg-note sv-x">The rules come from current guides, and most carry over from 0.5, because the 1.0 patch notes list no temple rework: <a href="https://guides-factory.com/guides/poe2-temple-guide" target="_blank" rel="noopener">Guides Factory</a>, <a href="https://raiddex.com/en/path-of-exile-2/guides/atziris-temple" target="_blank" rel="noopener">Raiddex</a>, <a href="https://exiledb.com/tools/temple" target="_blank" rel="noopener">ExileDB</a> and <a href="https://poe2hub.net/mechanics/temple-of-atziri/" target="_blank" rel="noopener">PoE2 Hub</a>. The warning about corner tiles is from <a href="https://www.aoeah.com/news/4987--poe-2-10-vaal-temple-cheat-sheet-best-layout--farm-guide" target="_blank" rel="noopener">AOEAH</a>. Before 1.0, one guide put both styles at roughly 50 divines an hour for an experienced player. The snake board follows the version that outlived the 0.5 change, from <a href="https://www.aoeah.com/news/4609--poe-2-05-vaal-temple-cheat-sheet-best-layouts--farm-guide" target="_blank" rel="noopener">AOEAH\u2019s 0.5 guide</a>, <a href="https://github.com/HonorCodes/a-temple-solver" target="_blank" rel="noopener">Temple Solver</a> and <a href="https://boosting-ground.com/path-of-exile-2/guides/endgame-guides/vaal-temple-strategies" target="_blank" rel="noopener">Boosting Ground</a> (written for 0.4, used for the room order only). That snakes still stand in 1.0 is from <a href="https://exilesbase.com/poe2/temple" target="_blank" rel="noopener">Exiles Base</a>. What 0.5 changed is in <a href="https://mobalytics.gg/poe-2/guides/fate-of-the-vaal-core-mechanic" target="_blank" rel="noopener">its patch notes</a>.</p>`;
+${KIT.moreHead('More about the temple')}
+${KIT.fold('What raises what', 'which rooms to put side by side', `<p class="pg-note">Put these side by side, not corner to corner. Hold Alt over a room in game to check before you place it. Rooms go to tier 3, or 4 with the Atlas passive Transcendent Progress.</p><div class="st-scroll tp-tab"><table class="st-tab-ways"><thead><tr><th>Room</th><th>Raised by</th><th>What it gives</th></tr></thead><tbody></tbody></table></div>`)}
+${KIT.fold('Where this comes from', 'Guides Factory, Raiddex, ExileDB and more', `<p class="pg-note">The rules come from current guides, and most carry over from 0.5, because the 1.0 patch notes list no temple rework: <a href="https://guides-factory.com/guides/poe2-temple-guide" target="_blank" rel="noopener">Guides Factory</a>, <a href="https://raiddex.com/en/path-of-exile-2/guides/atziris-temple" target="_blank" rel="noopener">Raiddex</a>, <a href="https://exiledb.com/tools/temple" target="_blank" rel="noopener">ExileDB</a> and <a href="https://poe2hub.net/mechanics/temple-of-atziri/" target="_blank" rel="noopener">PoE2 Hub</a>. The warning about corner tiles is from <a href="https://www.aoeah.com/news/4987--poe-2-10-vaal-temple-cheat-sheet-best-layout--farm-guide" target="_blank" rel="noopener">AOEAH</a>. Before 1.0, one guide put both styles at roughly 50 divines an hour for an experienced player. The snake board follows the version that outlived the 0.5 change, from <a href="https://www.aoeah.com/news/4609--poe-2-05-vaal-temple-cheat-sheet-best-layouts--farm-guide" target="_blank" rel="noopener">AOEAH\u2019s 0.5 guide</a>, <a href="https://github.com/HonorCodes/a-temple-solver" target="_blank" rel="noopener">Temple Solver</a> and <a href="https://boosting-ground.com/path-of-exile-2/guides/endgame-guides/vaal-temple-strategies" target="_blank" rel="noopener">Boosting Ground</a> (written for 0.4, used for the room order only). That snakes still stand in 1.0 is from <a href="https://exilesbase.com/poe2/temple" target="_blank" rel="noopener">Exiles Base</a>. What 0.5 changed is in <a href="https://mobalytics.gg/poe-2/guides/fate-of-the-vaal-core-mechanic" target="_blank" rel="noopener">its patch notes</a>.</p>`)}`;
 const bars = (box, names, px) => {
   const P = (px && px.prices) || {}, by = new Map(Object.keys(P).map((k) => [cur(k), P[k]])), L = names.map((n) => [n, by.get(cur(n))]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]);
   box.replaceChildren(...L.map(([n, v], i) => { const d = mk('div', 'st-fam' + (i ? '' : ' keep')), bar = mk('i'), nm = mk('span', 'st-ln'), p = KIT.art(n, 'px-s'), pv = mk('b', '', fmt(v)), ex = KIT.art('Exalted Orb', 'px-xs'); bar.style.width = Math.max(1, 100 * v / L[0][1]) + '%'; if (p) nm.append(p); nm.append(n); if (ex) pv.append(' ', ex); d.append(nm, pv, bar); return d; }));
@@ -683,7 +694,7 @@ const bars = (box, names, px) => {
 };
 dash.draw('strat_temple', {
   mount(el) {
-    const host = mk('div', 'st'); host.innerHTML = TEMPLE; el.replaceChildren(host);
+    const host = mk('div', 'st'); KIT.fill(host, TEMPLE); el.replaceChildren(host);
     const S = (n) => host.querySelector('[data-s="' + n + '"]'); let px = null, id = 'farm'; try { id = localStorage.getItem('strats-temple') || id; } catch (e) { /* no storage */ }
     host.querySelector('.tp-tab tbody').replaceChildren(...LINKS.map((r) => { const tr = mk('tr'); r.forEach((x) => tr.append(mk('td', '', x))); return tr; }));
     const say = (k) => { const r = ROOMS[k]; S('say').replaceChildren(mk('b', '', r[0] + (r[1] ? ' (' + r[1] + ')' : '')), ' ' + r[2]); host.querySelectorAll('.tp-grid .tp-c').forEach((c) => c.classList.toggle('on', c.dataset.k === k)); };
@@ -733,12 +744,13 @@ const EXPED = `
   <section class="nj-panel rn-keep"><h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>How many runes to look for</h2><div class="nj-pb"><div data-s="slots"></div></div></section>
 </div>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-warn" aria-hidden="true"></i>Don\u2019t pass these on if\u2026</h2><div class="nj-pb"><p class="pg-note">They stay on for the rest of the chain, and the last Remnant has all of them. Also skip any that makes monsters immune to your damage type.</p><div class="rn-avoid" data-s="avoid"></div></div></section>
-<section class="nj-panel sv-x"><h2 class="pg-h2"><i class="sy sy-info" aria-hidden="true"></i>Tablets, Atlas and Liquid Verisium</h2><div class="nj-pb"><ul class="st-ul"><li>Two Expedition Tablets add a Verisium Remnant to the map, and four add a second.</li><li>On the Atlas, set Calculated Investment to the Power Rune chance, and leave Double or Nothing off \u201cNone\u201d: that option stops runes passing on at all.</li><li>Liquid Verisium rerolls a Remnant\u2019s runes and its reward, once. Use it on one with many runes and a poor reward, never on one that already has what you want.</li><li>Wisdom gives experience, so take it while levelling. Rebirth, Life and Ward are neutral.</li></ul></div></section>
 <section class="nj-panel" data-s="lootbox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>What pays</h2><div class="nj-pb"><p class="pg-note">Exalted each, from this dashboard\u2019s poe.ninja prices.</p><div class="st-bars" data-s="loot"></div></div></section>
-<p class="pg-note sv-x">Rune order, effects and slot counts are from <a href="https://conquestcapped.com/guides/path-of-exile-2/expedition-remnants-runes/" target="_blank" rel="noopener">conquestcapped</a>\u2019s 1.0 guide. <a href="https://odealo.com/articles/path-of-exile-2-expedition-guide" target="_blank" rel="noopener">Odealo</a> agrees on Opulent and Power first and the biggest Remnants last. Nobody has published drop rates by rune, so this is farmers\u2019 ranking, not a measured one.</p>`;
+${KIT.moreHead('More about Expedition')}
+${KIT.fold('Tablets, Atlas and Liquid Verisium', 'two Expedition Tablets add a Remnant', `<ul class="st-ul"><li>Two Expedition Tablets add a Verisium Remnant to the map, and four add a second.</li><li>On the Atlas, set Calculated Investment to the Power Rune chance, and leave Double or Nothing off \u201cNone\u201d: that option stops runes passing on at all.</li><li>Liquid Verisium rerolls a Remnant\u2019s runes and its reward, once. Use it on one with many runes and a poor reward, never on one that already has what you want.</li><li>Wisdom gives experience, so take it while levelling. Rebirth, Life and Ward are neutral.</li></ul>`)}
+${KIT.fold('Where this comes from', 'conquestcapped, Odealo', `<p class="pg-note">Rune order, effects and slot counts are from <a href="https://conquestcapped.com/guides/path-of-exile-2/expedition-remnants-runes/" target="_blank" rel="noopener">conquestcapped</a>\u2019s 1.0 guide. <a href="https://odealo.com/articles/path-of-exile-2-expedition-guide" target="_blank" rel="noopener">Odealo</a> agrees on Opulent and Power first and the biggest Remnants last. Nobody has published drop rates by rune, so this is farmers\u2019 ranking, not a measured one.</p>`)}`;
 dash.draw('strat_exped', {
   mount(el) {
-    const host = mk('div', 'st'); host.innerHTML = EXPED; el.replaceChildren(host);
+    const host = mk('div', 'st'); KIT.fill(host, EXPED); el.replaceChildren(host);
     const S = (n) => host.querySelector('[data-s="' + n + '"]'); let px = null;
     S('runes').replaceChildren(...RUNES.map(([n, w, t], i) => { const li = mk('li', i < 2 ? 'top' : ''); li.append(mk('em', '', i + 1), mk('b', '', n), mk('span', 'st-tag', w), mk('small', '', t)); return li; }));
     S('slots').replaceChildren(...SLOTS.map(([n, w, t], i) => { const d = mk('div', 'rn-slot' + (i < 2 ? ' top' : '')); d.append(mk('b', '', n), mk('span', '', w), mk('small', '', t)); return d; }));
@@ -770,10 +782,10 @@ const RITUAL = `
 </div>
 <div data-s="groups"></div>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i>Not omens, still worth it</h2><div class="nj-pb"><ul class="st-ul"><li><b>Mageblood and Headhunter</b>: always defer. They come from Tainted Rituals, along with other belts, flasks and charms.</li><li><b>An Audience with the King</b> fills up as you offer Tribute. Sell it, or use it if you can beat him.</li><li><b>Chaotic omens</b> (Rarity, Quantity, Monsters, Effectiveness) are gone: 1.0 took them out of Ritual. Ignore guides that count on them.</li></ul></div></section>
-<p class="pg-note sv-x">Prices are this dashboard\u2019s daily poe.ninja prices. Tribute costs are the middle of the ranges in <a href="https://conquestcapped.com/guides/path-of-exile-2/ritual-rewards/" target="_blank" rel="noopener">conquestcapped</a>\u2019s 1.0 guide (for example 10,000 to 18,000 for Erasure), so \u201cper 1,000 Tribute\u201d is a guide, not exact. Tablets and deferring make everything cheaper. The steps are from its <a href="https://conquestcapped.com/guides/path-of-exile-2/ritual-tribute-favours/" target="_blank" rel="noopener">Tribute guide</a>.</p>`;
+${KIT.fold('Where this comes from', 'poe.ninja, conquestcapped', `<p class="pg-note">Prices are this dashboard\u2019s daily poe.ninja prices. Tribute costs are the middle of the ranges in <a href="https://conquestcapped.com/guides/path-of-exile-2/ritual-rewards/" target="_blank" rel="noopener">conquestcapped</a>\u2019s 1.0 guide (for example 10,000 to 18,000 for Erasure), so \u201cper 1,000 Tribute\u201d is a guide, not exact. Tablets and deferring make everything cheaper. The steps are from its <a href="https://conquestcapped.com/guides/path-of-exile-2/ritual-tribute-favours/" target="_blank" rel="noopener">Tribute guide</a>.</p>`)}`;
 const live = (name, html, build) => dash.draw(name, {
   mount(el) {
-    const host = mk('div', 'st'); host.innerHTML = html; el.replaceChildren(host);
+    const host = mk('div', 'st'); KIT.fill(host, html); el.replaceChildren(host);
     const S = (n) => host.querySelector('[data-s="' + n + '"]'); let px = null; const show = build(S, host, () => px); show();
     return { prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } } };
   },
@@ -806,10 +818,11 @@ const ESSENCE = `
   <div class="es-out" data-s="out" aria-live="polite"></div></div></section>
 <div class="st-two">
   <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-rows" aria-hidden="true"></i>The short rule</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Something you\u2019d sell on it?</b> Free it and take it.</li><li><b>Only cheap Perfect ones?</b> Use a Vaal Orb first, if you have Intensifying Energies.</li><li><b>Have Multi-Dimensional Lattice?</b> Use an Exalted Orb on every one worth fighting. It adds an essence.</li><li><b>Three you can\u2019t sell?</b> Trade them for one random essence at the Forgemaster\u2019s bench.</li></ol></div></section>
-  <section class="nj-panel sv-x"><h2 class="pg-h2"><i class="sy sy-info" aria-hidden="true"></i>What a Vaal Orb does</h2><div class="nj-pb"><div data-s="odds"></div><p class="pg-note">Tiers go Lesser, Normal, Greater, Perfect, then Corrupted. The Vaal Orb goes on the monster, not on an essence in your bag.</p></div></section>
+  <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Worth picking up today</h2><div class="nj-pb"><p class="pg-note">Exalted each, from this dashboard\u2019s poe.ninja prices.</p><div class="st-bars" data-s="loot"></div></div></section>
 </div>
-<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Worth picking up today</h2><div class="nj-pb"><p class="pg-note">Exalted each, from this dashboard\u2019s poe.ninja prices.</p><div class="st-bars" data-s="loot"></div></div></section>
-<p class="pg-note sv-x">The odds are players\u2019 own counts, published by <a href="https://timesaver.gg/blog/poe2-essence-guide" target="_blank" rel="noopener">timesaver.gg</a>, not GGG\u2019s. The averages here assume every essence type is equally likely, which nobody has confirmed, so treat close calls as a coin flip. Some guides say a Greater essence turns straight into a Corrupted one; <a href="https://farmofexile.com/poe2/article/essence-farming-while-progressing-the-atlas" target="_blank" rel="noopener">Farm of Exile</a>, whose run is on 1.0, has it going to Perfect first, which is what this uses.</p>`;
+${KIT.moreHead('More about essences')}
+${KIT.fold('What a Vaal Orb does', 'about a third change type, a third break free as they are', `<div data-s="odds"></div><p class="pg-note">Tiers go Lesser, Normal, Greater, Perfect, then Corrupted. The Vaal Orb goes on the monster, not on an essence in your bag.</p>`)}
+${KIT.fold('Where this comes from', 'timesaver.gg, Farm of Exile', `<p class="pg-note">The odds are players\u2019 own counts, published by <a href="https://timesaver.gg/blog/poe2-essence-guide" target="_blank" rel="noopener">timesaver.gg</a>, not GGG\u2019s. The averages here assume every essence type is equally likely, which nobody has confirmed, so treat close calls as a coin flip. Some guides say a Greater essence turns straight into a Corrupted one; <a href="https://farmofexile.com/poe2/article/essence-farming-while-progressing-the-atlas" target="_blank" rel="noopener">Farm of Exile</a>, whose run is on 1.0, has it going to Perfect first, which is what this uses.</p>`)}`;
 const ODDS = [['The monster breaks free, essences unchanged', 35], ['All of them turn into one other type, same tier', 35], ['One more essence is added', 25], ['Nothing happens', 4], ['One goes up a tier', 1]];
 live('strat_essence', ESSENCE, (S, host, px) => {
   let tier = 3; const held = []; // [tier index, type]
@@ -855,7 +868,7 @@ const TRIAL = `
 </div>
 <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-warn" aria-hidden="true"></i>Which modifiers to take</h2><div class="nj-pb tc-mods" data-s="mods"></div></section>
 <section class="nj-panel" data-s="lootbox"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>What pays</h2><div class="nj-pb"><p class="pg-note">Exalted each, from this dashboard\u2019s poe.ninja prices. The dear Soul Cores are rare. Most of the income is plain currency.</p><div class="st-bars" data-s="loot"></div></div></section>
-<p class="pg-note sv-x">The farm is <a href="https://farmofexile.com/poe2/article/trial-of-chaos-30-round-farm" target="_blank" rel="noopener">farmofexile</a>\u2019s write-up of one player\u2019s ten runs. The modifier advice and the rules are from <a href="https://gamertagmythras.com/blog/path-of-exile-2/path-of-exile-2-trial-of-chaos-guide" target="_blank" rel="noopener">GamertagMythras</a>, which gathers other guides. Read 29 Dec 2026.</p>`;
+${KIT.fold('Where this comes from', 'farmofexile, GamertagMythras', `<p class="pg-note">The farm is <a href="https://farmofexile.com/poe2/article/trial-of-chaos-30-round-farm" target="_blank" rel="noopener">farmofexile</a>\u2019s write-up of one player\u2019s ten runs. The modifier advice and the rules are from <a href="https://gamertagmythras.com/blog/path-of-exile-2/path-of-exile-2-trial-of-chaos-guide" target="_blank" rel="noopener">GamertagMythras</a>, which gathers other guides. Read 29 Dec 2026.</p>`)}`;
 live('strat_trial', TRIAL, (S, host, px) => {
   S('mods').replaceChildren(...TRIAL_MODS.map(([h, l]) => { const d = mk('div'), b = mk('div', 'rn-avoid'); b.append(...l.map(([n, w]) => { const x = mk('div'); x.append(mk('b', '', n), mk('small', '', w)); return x; })); d.append(mk('h3', 'st-h3', h), b); return d; }));
   return () => { KIT.earnInto(S('earn'), 'trial', px()); S('lootbox').hidden = !bars(S('loot'), LOOT_TRIAL, px()); };
@@ -873,7 +886,8 @@ const FACTIONS = [
 const LEAGUE = `
 <h2 class="st-h">Which faction</h2><p class="st-p">None of them makes your character stronger, and all three get the same castle rewards. It decides your troops. You can switch after the storyline, but you start your stronghold again.</p>
 <div class="st-goals" role="group" aria-label="Faction"></div>
-<section class="nj-panel"><div class="nj-pb"><h2 class="st-h" data-s="name"></h2><p class="st-p" data-s="line"></p><h3 class="st-h3">Build in this order</h3><ol class="lg-build" data-s="build"></ol><p class="pg-note" data-s="tip"></p><p class="st-p sv-x" data-s="end"></p></div></section>
+<section class="nj-panel"><div class="nj-pb"><h2 class="st-h" data-s="name"></h2><p class="st-p" data-s="line"></p><h3 class="st-h3">Build in this order</h3><ol class="lg-build" data-s="build"></ol><p class="pg-note" data-s="tip"></p><p class="st-p" data-s="end"></p></div></section>
+<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i>What to do first</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Pick up every Supplies cache</b> you pass. Buildings cost Supplies, troops cost gold.</li><li><b>New buildings before upgrades.</b> An upgrade only speeds up troops you already make.</li><li><b>Three castles</b>, in any order: Rathmire, Lazarin and Morukoa. Each frees a commander and gives a Signet.</li><li><b>Sevira</b>, with the three Signets. She opens the faction war.</li><li><b>Castles after that</b> give everyone in your faction item rarity, and more to whoever holds them.</li><li><b>Recruitment Outposts</b> on the Atlas sell Veteran and Elite troops, 50% and 100% stronger.</li></ol></div></section>
 <div class="st-two">
   <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-map" aria-hidden="true"></i>Commanders: maps while you play</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Unlock</b> Althea, Vandros and Castrian by freeing them from the three castles in the storyline.</li><li><b>Troops first.</b> Send more than the map needs. Some die in every map, and a commander who runs out stops.</li><li><b>Spare Waystones</b>, the ones you\u2019d otherwise sell. Keep your best for yourself.</li><li><b>Spare Tablets</b> add their own league\u2019s loot to what comes back.</li><li><b>Pick maps close together</b>, to cut travel time.</li></ol><p class="pg-note">They bring back items but no gold, so keep running your own maps too.</p></div></section>
   <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-swords" aria-hidden="true"></i>Winning battles</h2><div class="nj-pb"><ul class="st-ul"><li><b>Place your troops before you start.</b> Reserves don\u2019t count towards Army Power.</li><li><b>Fire</b> deals double damage to most humans, and <b>lightning</b> to beasts.</li><li><b>Shield troops in front</b> against archers: Ezomyte Soldiers and Faridun Heavy Infantry take 75% less ranged damage.</li><li><b>Knights</b> against Undead.</li><li><b>Take the treasury key</b> from the enemy leader before you leave.</li></ul></div></section>
@@ -882,9 +896,9 @@ const LEAGUE = `
   <section class="nj-panel" id="lg-power"><h2 class="pg-h2"><i class="sy sy-scales" aria-hidden="true"></i>Bring the enemy\u2019s Army Power down</h2><div class="nj-pb"><ol class="tp-steps"><li><b>It follows your last five battles.</b> By players\u2019 tests, a normal battle has half the average Army Power you placed in them.</li><li><b>Fight small on a Tier 1 map.</b> Place only the least the battle lets you start with. It costs about 750 Supplies, against 3,500 at Tier 15.</li><li><b>Five times.</b> Each small battle pushes a big one out of the five.</li><li><b>It stops at 1,800.</b> You need two thirds of the enemy\u2019s power to start a battle, so never less than 1,200.</li><li><b>Don\u2019t stockpile troops</b> or upgrade your castle early. That is how starter maps reach 25,000 to 35,000.</li></ol><p class="pg-note">If your army dies, the button that appears puts you back at the start with every troop.</p></div></section>
   <section class="nj-panel" id="lg-farm"><h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Once it is low</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Stay small.</b> If your character kills most things alone, 3,000 to 4,000 Army Power is enough, as long as the battle lets you start.</li><li><b>Go for the leader.</b> Killing him wins the battle and opens the treasury, whatever your losses.</li><li><b>Three burning battles</b> (crossed swords on fire on the Atlas), each with a Tier 15 Waystone or higher. They are about half again as strong as a normal battle.</li><li><b>Beckon Warlord</b> in the last room of each. It reopens one of the three story castles.</li><li><b>Then clear the three castles.</b> Each warlord usually drops a Signet. Sell them, or spend them on Sevira.</li><li><b>Out of War battles?</b> Hop between castles your faction holds to reach new ones.</li></ol><p class="pg-note">Cheap resets on a Tier 1 Waystone are over: since 1.0.1 a warlord only answers at Tier 15 or higher. One player made about 26 div from 20 battles in 43 minutes.</p></div></section>
 </div>
-<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i>What to do first</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Pick up every Supplies cache</b> you pass. Buildings cost Supplies, troops cost gold.</li><li><b>New buildings before upgrades.</b> An upgrade only speeds up troops you already make.</li><li><b>Three castles</b>, in any order: Rathmire, Lazarin and Morukoa. Each frees a commander and gives a Signet.</li><li><b>Sevira</b>, with the three Signets. She opens the faction war.</li><li><b>Castles after that</b> give everyone in your faction item rarity, and more to whoever holds them.</li><li><b>Recruitment Outposts</b> on the Atlas sell Veteran and Elite troops, 50% and 100% stronger.</li></ol></div></section>
-<section class="nj-panel sv-x"><h2 class="pg-h2"><i class="sy sy-hammer" aria-hidden="true"></i>Forgemarks and Bloodvials</h2><div class="nj-pb"><ul class="st-ul"><li>Castle treasuries pay these. A Forgemark swaps a modifier for a random one that is locked on for good.</li><li>Mark everything you want to change first, then reforge once. You can\u2019t mark an item that already has a locked modifier.</li></ul><button type="button" class="nj-btn nj-ghost" data-s="craft">Check an item in Crafting</button></div></section>
-<p class="pg-note sv-x">Building costs and army figures are read from the game files by <a href="https://topmeta.gg/en/poe2/factions/" target="_blank" rel="noopener">TopMETA</a>. The rest is from <a href="https://conquestcapped.com/guides/path-of-exile-2/best-faction/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://metaroad.gg/poe2/walkthroughs/poe2-conquerors-of-wraeclast-league-guide" target="_blank" rel="noopener">Metaroad</a> and <a href="https://gamingcy.com/blog/poe-2-commanders-guide" target="_blank" rel="noopener">GamingCy</a>. The league is under three weeks old, and guides disagree on the best faction for a new player: some say Karui, others Ezomyte. Nobody has published what a commander run earns, or which Waystone tier an army can handle. The 1,800 minimum is from <a href="https://pathofexile2.com/en/community/post/15409" target="_blank" rel="noopener">Grinding Gear Games</a>. How enemy power follows your last five battles, and the two thirds, are players\u2019 tests from <a href="https://timesaver.gg/blog/poe2-army-power-lower-enemy-power" target="_blank" rel="noopener">Timesaver</a>: there is no official formula. The Signet loop is from <a href="https://www.mmoso.com/news/poe-2-castle-hopping-signet-farming-guide" target="_blank" rel="noopener">MMOSO</a> and <a href="https://xboosty.com/blog/path-of-exile-2/poe-2-conquerors-of-wraeclast-rewards-what-to-farm-and-how-135" target="_blank" rel="noopener">XBoosty</a>, and the 20 battles from <a href="https://vtomes.com/poe2/guides/1-0-farming-tier-list/" target="_blank" rel="noopener">vtomes</a>. Read 29 Dec 2026.</p>`;
+${KIT.moreHead('More about the league')}
+${KIT.fold('Forgemarks and Bloodvials', 'what castle treasuries pay', `<ul class="st-ul"><li>Castle treasuries pay these. A Forgemark swaps a modifier for a random one that is locked on for good.</li><li>Mark everything you want to change first, then reforge once. You can\u2019t mark an item that already has a locked modifier.</li></ul><button type="button" class="nj-btn nj-ghost" data-s="craft">Check an item in Crafting</button>`)}
+${KIT.fold('Where this comes from', 'TopMETA, conquestcapped, Metaroad and more', `<p class="pg-note">Building costs and army figures are read from the game files by <a href="https://topmeta.gg/en/poe2/factions/" target="_blank" rel="noopener">TopMETA</a>. The rest is from <a href="https://conquestcapped.com/guides/path-of-exile-2/best-faction/" target="_blank" rel="noopener">conquestcapped</a>, <a href="https://metaroad.gg/poe2/walkthroughs/poe2-conquerors-of-wraeclast-league-guide" target="_blank" rel="noopener">Metaroad</a> and <a href="https://gamingcy.com/blog/poe-2-commanders-guide" target="_blank" rel="noopener">GamingCy</a>. The league is under three weeks old, and guides disagree on the best faction for a new player: some say Karui, others Ezomyte. Nobody has published what a commander run earns, or which Waystone tier an army can handle. The 1,800 minimum is from <a href="https://pathofexile2.com/en/community/post/15409" target="_blank" rel="noopener">Grinding Gear Games</a>. How enemy power follows your last five battles, and the two thirds, are players\u2019 tests from <a href="https://timesaver.gg/blog/poe2-army-power-lower-enemy-power" target="_blank" rel="noopener">Timesaver</a>: there is no official formula. The Signet loop is from <a href="https://www.mmoso.com/news/poe-2-castle-hopping-signet-farming-guide" target="_blank" rel="noopener">MMOSO</a> and <a href="https://xboosty.com/blog/path-of-exile-2/poe-2-conquerors-of-wraeclast-rewards-what-to-farm-and-how-135" target="_blank" rel="noopener">XBoosty</a>, and the 20 battles from <a href="https://vtomes.com/poe2/guides/1-0-farming-tier-list/" target="_blank" rel="noopener">vtomes</a>. Read 29 Dec 2026.</p>`)}`;
 live('strat_league', LEAGUE, (S, host) => {
   let id = 'karui'; try { id = localStorage.getItem('strats-faction') || id; } catch (e) { /* no storage */ }
   S('craft').addEventListener('click', () => { if (typeof showView === 'function') showView('craft'); });
@@ -916,7 +930,7 @@ function go(tab, farm, part, still) {
   if (f && f.setup && ST.goal !== f.id) setGoal(f.id);
   const show = !f ? (tab === 'maps' ? 'list' : tab) : !f.setup ? f.panel : NAV.part === 'guide' ? guide[0] : 'maps';
   TABS.forEach((b) => { const on = b.dataset.strat === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
-  document.getElementById('view-strats').classList.toggle('fm-in', !!f); PANELS.forEach((p) => { p.hidden = p.dataset.strat !== show; }); head(f, guide); KIT.strip();
+  document.getElementById('view-strats').classList.toggle('fm-in', !!f); PANELS.forEach((p) => { p.hidden = p.dataset.strat !== show; }); head(f, guide); KIT.strip(); allMark();
   if (!still) window.scrollTo({ top: 0 });
 }
 function head(f, guide) {
@@ -932,11 +946,9 @@ function head(f, guide) {
 const readPx = () => { try { return KIT.readPrices(); } catch (e) { return null; } };
 
 const LIST = `<div data-s="rows"></div>
-<p class="pg-note">Easy and Hard are about the farm itself, read from guides. No label means in between.</p>
-<p class="pg-note sv-x">Divine Orbs an hour, from players\u2019 reports of 1.0 runs, not measured. The bar runs from the lowest report to the highest, and the dot is the middle timed run. Reports come from fast builds on good days. One given per map is counted at ${EARN_PACE} maps an hour. <span data-s="at"></span> Sources: <a href="https://vtomes.com/poe2/guides/1-0-farming-tier-list/" target="_blank" rel="noopener">vtomes</a>, <a href="https://kami-labs.fr/en/path-of-exile-2/meilleurs-farms-de-poe2-tier-list-1-0/" target="_blank" rel="noopener">kami-labs</a> and <a href="https://farmofexile.com/poe2/strategies" target="_blank" rel="noopener">farmofexile</a>.</p>`;
-dash.draw('strat_list', {
+${KIT.fold('About these figures', '', `<p class="pg-note">Easy and Hard are about the farm itself, read from guides. No label means in between.</p><p class="pg-note">Divine Orbs an hour, from players\u2019 reports of 1.0 runs, not measured. The bar runs from the lowest report to the highest, and the dot is the middle timed run. Reports come from fast builds on good days. One given per map is counted at ${EARN_PACE} maps an hour. <span data-s="at"></span> Sources: <a href="https://vtomes.com/poe2/guides/1-0-farming-tier-list/" target="_blank" rel="noopener">vtomes</a>, <a href="https://kami-labs.fr/en/path-of-exile-2/meilleurs-farms-de-poe2-tier-list-1-0/" target="_blank" rel="noopener">kami-labs</a> and <a href="https://farmofexile.com/poe2/strategies" target="_blank" rel="noopener">farmofexile</a>.</p>`, 'about')}`;dash.draw('strat_list', {
   mount(el) {
-    const host = mk('div', 'st'); host.innerHTML = LIST; el.replaceChildren(host);
+    const host = mk('div', 'st'); KIT.fill(host, LIST); el.replaceChildren(host);
     const S = (n) => host.querySelector('[data-s="' + n + '"]'); let was = '';
     function show() {
       const px = readPx(), key = JSON.stringify([px && px.fetchedAt, px && px.earn && px.earn.at]); if (key === was) return; was = key;
@@ -947,9 +959,9 @@ dash.draw('strat_list', {
         if (e) { const i = mk('i'), u = mk('u'); i.style.left = 100 * e.lo / top + '%'; i.style.width = 100 * (e.hi - e.lo) / top + '%'; u.style.left = 100 * e.mid / top + '%'; bar.append(i, u); v.append(earnFig(e)); } else { bar.classList.add('no'); v.append(mk('small', '', 'No figure')); }
         b.append(picture(f.art, 'px-m'), t, bar, v); b.addEventListener('click', () => go('maps', f.id)); return b;
       };
-      const group = (h, list) => { const g = mk('section', 'fm-g'); g.append(mk('h2', '', h), ...list.map(row)); return g; };
-      S('rows').replaceChildren(group('In maps, best paid first', FARMS.filter((f) => f.setup && f.id !== 'climb').sort(byPay)), group('Outside maps', FARMS.filter((f) => !f.setup).sort(byPay)), group('New to maps', FARMS.filter((f) => f.id === 'climb')));
-      S('at').textContent = earnAge(px);
+      const group = (h, list, unit) => { const g = mk('section', 'fm-g'), t = mk('h2', '', h); if (unit) t.append(mk('small', '', unit)); g.append(t, ...list.map(row)); return g; };
+      S('rows').replaceChildren(group('In maps, best paid first', FARMS.filter((f) => f.setup && f.id !== 'climb').sort(byPay), 'Divine Orbs an hour'), group('Outside maps', FARMS.filter((f) => !f.setup).sort(byPay), 'Divine Orbs an hour'), group('New to maps', FARMS.filter((f) => f.id === 'climb')));
+      S('at').textContent = earnAge(px); S('about-few').textContent = 'players\u2019 reports, ' + earnWhen(px);
       if (NAV.farm) go(NAV.tab, NAV.farm, NAV.part, true);   // the open farm's header follows the prices
     }
     show(); return { show };
@@ -963,6 +975,18 @@ TABS.forEach((b, i) => {
   b.addEventListener('click', () => go(b.dataset.strat));
   b.addEventListener('keydown', (e) => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d) return; const t = TABS[(i + d + TABS.length) % TABS.length]; go(t.dataset.strat); t.focus(); e.preventDefault(); });
 });
+// Open everything: one press opens every closed section of every Strats page, and it stays that way in this browser
+const VIEW_ST = document.getElementById('view-strats'), secsOf = (r) => Array.from(r.querySelectorAll('details.nj-log, details.st-more'));
+function allMark() {
+  const p = PANELS.find((x) => !x.hidden); if (!p) return; const L = secsOf(p).filter((d) => !d.hidden), on = L.length > 0 && L.every((d) => d.open);
+  p.querySelectorAll('.st-all').forEach((b) => { b.textContent = on ? 'Close everything' : 'Open everything'; b.setAttribute('aria-pressed', String(on)); });
+}
+VIEW_ST.addEventListener('click', (e) => {
+  const b = e.target.closest('.st-all'); if (!b) return; const on = b.getAttribute('aria-pressed') !== 'true';
+  try { if (on) localStorage.setItem('open-all:strats', '1'); else localStorage.removeItem('open-all:strats'); } catch (x) { /* no storage: it is only for now */ }
+  secsOf(VIEW_ST).forEach((d) => { d.open = on; }); allMark();
+});
+VIEW_ST.addEventListener('toggle', allMark, true);
 { let n = null; try { n = JSON.parse(localStorage.getItem('strats-nav')); } catch (e) { /* no storage */ }   // back where you were: the farm you run is what you reopen this for
   if (n && ['maps', 'choices', 'league'].includes(n.tab)) go(n.tab, n.farm, n.part, true); else go('maps', null, null, true); }
 })();

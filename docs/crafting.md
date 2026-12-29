@@ -214,7 +214,7 @@ An item pasted on the crafting page (magic or rare, corrupted or not) has the bu
   craft over several items, an example (left out of the log on purpose).
 - Not done: the three figures count a replacement as another item like the one in hand, at its worth now: for the adaptive plan mid-craft the real replacement
   is an item like the first one. A sale of an item that is not rare is kept in the log but teaches the estimates nothing. A craft followed by copying in game
-  (the box) is logged only if Step by step is on. No export. Simple does not show the log.
+  (the box) is logged only if Step by step is on. No export.
 
 ## Weapons are priced by their DPS (28 Dec 2026)
 `weaponDps` and `rawWorth` in `src/craft_app.js`. On a martial weapon (`DEM.kind` is `attack`, and the base has damage in `BASE_STATS`) the lines that change
