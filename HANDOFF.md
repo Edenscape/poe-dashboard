@@ -79,10 +79,11 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
   catch this; `local/tools/scope_check.js` does (run by `test_units.py` on the folded files, which a release waits for).
   Every part of `main.js` is used by another part, so the next move out of it needs the live page looked at.
 - What the live dashboard's database hands out is read-only all the way down, and a change to it is dropped without an error; the Windows app and a test page hand out ordinary objects. Copy it before changing it
-  (`copy` in `src/level.js`; 30 Dec 2026: a second plan, a tick and Remove did nothing there). To test: freeze what is read.
+  (`copy` in `src/level.js`; 30 Dec 2026: a second plan, a tick and Remove did nothing there). To test: freeze what is read. And `db.doc()` there refuses an address with an odd number of parts, at once:
+  code that redraws and asks again after a failure freezes the page. A change that reads something new is opened on the live page itself before it is called done.
 - New page files do not load on the live dashboard: publish the output of `local/tools/live_fold.py`.
 - The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py` (`docs/analysis.md`).
-- The Levelling plans job on GitHub saves new plans on `main`: publish them to the live dashboard after it (`data/team/level_plans`, from `live_fold.py`).
+- The Levelling plans job on GitHub saves new plans on `main`: publish them to the live dashboard after it (`level_plans.json` from `live_fold.py` to `data/team/level/plans`).
 - After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`).
 - `build.py` writes the mark of the rules into `analysis/scripts/rulesv.py` and `dashboard/craft_engine.js`: run it after a change to either, also when no page file changed.
 - `ahead.py` run straight from `analysis/` has no `configopts.json` beside it: no condition is worked out and nothing says so

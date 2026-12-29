@@ -27,12 +27,12 @@ def short(name):   # main.js, more.js and craft_app.js the same way (27 Dec 2026
 wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + short('main.js'))
 wr('more.js', '/* ===== craft_data.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'craft_data.js')) + '\n;\n/* ===== more ===== */\n' + short('more.js'))
 wr('craft_app.js', short('craft_app.js'))   # 29 Dec 2026: it had 1 KB left
-m = re.search(r'window\.LEVEL_DATA = (\{.*\});\n', rd(os.path.join(src, 'level.js'))); LD = json.loads(m[1])   # the ready plans are too big for a page file: documents of their own, data/team/level_plans, level_plans_2 .. (src/level.js, team)
+m = re.search(r'window\.LEVEL_DATA = (\{.*\});\n', rd(os.path.join(src, 'level.js'))); LD = json.loads(m[1])   # the ready plans are too big for a page file: documents of their own, data/team/level/plans, plans_2 .. (src/level.js, team). The live page takes only addresses with an even number of parts
 docs = [{'plans': [], 'texts': LD.pop('texts')}]
 for p in LD.pop('plans'):
     if len(json.dumps(docs[-1], ensure_ascii=False).encode()) + len(json.dumps(p, ensure_ascii=False).encode()) > 230000: docs.append({'plans': []})
     docs[-1]['plans'].append(p)
-for i, d in enumerate(docs): json.dump(d, open(os.path.join(out, 'level_plans%s.json' % ('_%d' % (i + 1) if i else '')), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print('publish to data/team/level_plans%s:' % ('_%d' % (i + 1) if i else ''), len(d['plans']), 'plans')
+for i, d in enumerate(docs): json.dump(d, open(os.path.join(out, 'level_plans%s.json' % ('_%d' % (i + 1) if i else '')), 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print('publish to data/team/level/plans%s:' % ('_%d' % (i + 1) if i else ''), len(d['plans']), 'plans')
 LD['live'] = len(docs); s = rd(os.path.join(src, 'level.js')).replace(m[0], 'window.LEVEL_DATA = ' + json.dumps(LD, ensure_ascii=False, separators=(',', ':')) + ';\n')
 tmp = os.path.join(out, 'level.tmp.js'); wr('level.tmp.js', s)
 if ters: s = subprocess.run([ters, tmp, '--no-compress', '--mangle', '-f', 'beautify=false,comments=false,max_line_len=500'], capture_output=True, text=True, encoding='utf-8', check=True).stdout
