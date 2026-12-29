@@ -1,5 +1,5 @@
-// ===== Back, on a phone (30 Dec 2026): a round button at the top left of every page but Home, that stays there while the page moves. It goes to where you came from: the page, the
-// character, the tab, or a page inside Crafting, at the height you left it, and in the end Home. A computer has its menu beside the page and its own keys, so it has none. docs/page.md =====
+// ===== Back (30 Dec 2026): a round button at the top left of every page but Home, that stays there while the page moves. On a computer it stands in the menu, where the logo is on Home. It goes to where you came from: the page, the
+// character, the tab, or a page inside Crafting, at the height you left it, and in the end Home. docs/page.md =====
 const BK = { b: document.getElementById('nav-back'), L: [], at: null, y: 0, t: 0, busy: false };   // L: the places before this one, at: this one, y: how far down it is
 const BK_IN = { high: 'p-high', shop: 'p-shop', filter: 'p-filter', sort: 'p-sort' };   // the pages inside Crafting: #btn-<name> opens one and #<name>-done closes it
 const BK_NAME = { home: 'Home', craft: 'Crafting', strats: 'Strats', settings: 'Settings', level: 'the plan' }, BK_TAB = { overview: 'Overview', upgrades: 'Upgrades', 'try': 'Try changes', skills: 'Gear and skills', tree: 'Passive tree' };
@@ -39,7 +39,9 @@ function bkGo() {
 }
 if (BK.b) {
   BK.b.addEventListener('click', bkGo);
-  document.body.appendChild(BK.b);   // out of the page's frames, like the bar at the bottom (navPortal), so it does not drift
+  // on a phone out of the page's frames, like the bar at the bottom (navPortal), so it does not drift; on a computer in the menu, which stays in place by itself
+  const wide = window.matchMedia('(min-width: 861px)'), put = () => { const m = document.getElementById('gn'), held = document.activeElement === BK.b; if (wide.matches && m) m.prepend(BK.b); else document.body.appendChild(BK.b); if (held) BK.b.focus(); };
+  put(); wide.addEventListener('change', put);
   document.addEventListener('scroll', (e) => { const r = bkRoll(); if (e.target === document || e.target === r) BK.y = r.scrollTop; }, { capture: true, passive: true });
   const seen = new MutationObserver(bkCheck);
   document.querySelectorAll('.nj-view, .nj-tab').forEach((e) => seen.observe(e, { attributes: true, attributeFilter: ['hidden'] }));
