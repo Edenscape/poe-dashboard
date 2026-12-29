@@ -30,7 +30,6 @@ One page or part per chat.
 - **Faults and loose ends:**
   - Good mods rest on a thin read of this league: a new one is wanted (`docs/data.md`).
   - A bow build's sheet DPS read 6% under poe.ninja's, on a code rebuilt by hand: check it on a code pasted whole.
-  - Old copies still stored on the live dashboard, waiting for the owner's yes: `docs/page.md`, Unused code.
   - The live change log is short of 40 older entries of `local/data/changelog.json` (23 to 27 Dec, counted 28 Dec 2026). Not looked into.
 
 ## Next

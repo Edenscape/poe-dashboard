@@ -246,8 +246,7 @@ What nothing used is out of the scripts, the stylesheets and the analysis; every
 - **How it was found:** all page scripts joined and read by eslint (`no-unused-vars`), pyflakes and vulture for the Python, every `dash.draw` name against the places in `index.html`, and every class and id in the
   stylesheets against the scripts. A class can be put together at run time (`'nj-v-' + ...`, `sy-`, `pg-c-`, `tp-`): those stay.
 - **The app's welcome** (`local/app.js`) makes its own place on Home: `index.html` has none, as the live dashboard is private and does not need one.
-- **`EARN_TEMPLE`** in `strats_maps.js` looks unused: a unit check holds it to the reader's own figure. `logRows` still leaves out Build entries: six are stored on the live dashboard.
-- **Not removed, the owner's word is needed:** on the live dashboard `files/pics.css`, `files/pics.js` and `files/pics_data.js` are from 22 Dec and not loaded, and six Build entries in the stored change log are never shown.
-  **Do not fold with that `pics_data.js`:** it has 91 item pictures, and the one inside the live `asc_art.js` has 410.
+- **`EARN_TEMPLE`** in `strats_maps.js` looks unused: a unit check holds it to the reader's own figure. `logRows` still leaves out Build entries, though none are stored any more.
+- **Folding for the live dashboard:** take `pics_data.js` from the end of the live `asc_art.js` (410 item pictures); it is stored nowhere else.
 - **Kept on purpose:** the typed-in hourly figures (shown until prices load), the messages for older analyses (app users may have some), Archivo in `app/font/`
   (the box over the game still draws in it).
