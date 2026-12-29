@@ -9,17 +9,18 @@ and what was not done are in the file of its area. Read only the one you change:
 | Crafting advisor, Step by step, the box over the game | `docs/crafting.md` |
 | The analysis: plan, track record, why a plan changed, passives, defence, conditions, mapping score, Waystones | `docs/analysis.md` |
 | Strats and currency per hour | `docs/strats.md` |
+| Levelling plans for a new character | `docs/levelling.md` |
 | Data, "still relevant?", good mods, reading poe.ninja, faults in the tests | `docs/data.md` |
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 30 Dec 2026, after the Overview's new first screen and the loading screen.
+Last updated: 30 Dec 2026, after High-end items, the unsure rules and the levelling planner.
 
 ## Released
 - Latest release: **2026.12.30.1** (tag on `233d201`, 29 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** the Overview's new first screen, plain gains and the loading screen (`docs/page.md`), crafting goals price a base that already has a wanted mod, hard goals no longer look far too dear, Void Flux, a cheap retry after a bad reveal and the Mark of the Abyssal Lord are in the plans (`docs/crafting.md`). `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** the Overview's new first screen, plain gains and the loading screen (`docs/page.md`), crafting goals price a base that already has a wanted mod, hard goals no longer look far too dear, Void Flux, a cheap retry after a bad reveal and the Mark of the Abyssal Lord are in the plans, unsure rules checked against copied items, High-end items (`docs/crafting.md`). `local/version.json` still has the last release's version and notes: set both before the next one.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 29 Dec 2026 (run 52482781116, the `analysis/` of `3d960aa`):
   not needed again until `analysis/` changes.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
@@ -35,10 +36,13 @@ One page or part per chat.
   - The live change log is short of 40 older entries of `local/data/changelog.json` (23 to 27 Dec, counted 28 Dec 2026). Not looked into.
 
 ## Next
-One per chat, in this order (from a look at what crafters use in 1.0 that the advisor does not know, 30 Dec 2026):
-1. **Blazing, Chilling and Crackling Flux:** Void Flux for fire, cold and lightning (about 30 ex): fixes a good item with the wrong resistance. The same code (`fluxMap`, `fluxGoal`), one map for each orb.
-2. **Astrid's Creativity:** a rune (about 1.7 div) that lets an item hold a second essence or alloy mod. It needs a free socket, and `hasCrafted` to count to two.
-3. **Liquid Emotions on jewels:** each puts a guaranteed mod on a rare jewel in place of a random one, as a Perfect Essence does. The advisor has no guaranteed mod for jewels: their mods have to come into the data first
+1. **Levelling plans, the page:** `analysis/scripts/levelplan.py` makes a plan for a character that does not exist yet, act by act, and goes on from a build code after each act. It has no page: `docs/levelling.md`, The page. Before
+   it: a read of this league's trees for the Duelist and Shadow ascendancies, and one plan followed in the game.
+
+Put off by the owner (30 Dec 2026), from a look at what crafters use in 1.0 that the advisor does not know:
+- **Blazing, Chilling and Crackling Flux:** Void Flux for fire, cold and lightning (about 30 ex): fixes a good item with the wrong resistance. The same code (`fluxMap`, `fluxGoal`), one map for each orb.
+- **Astrid's Creativity:** a rune (about 1.7 div) that lets an item hold a second essence or alloy mod. It needs a free socket, and `hasCrafted` to count to two.
+- **Liquid Emotions on jewels:** each puts a guaranteed mod on a rare jewel in place of a random one, as a Perfect Essence does. The advisor has no guaranteed mod for jewels: their mods have to come into the data first
    (`local/tools/game_data.py`). The biggest of the three.
 
 After those nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
@@ -46,8 +50,7 @@ The aim behind all of it: advice the owner does not have to doubt. A suggestion 
 from one run to the next.
 
 Optional, when the owner asks for it:
-- **Ready-made goals from real combinations:** `worn_counts.json` counts one mod at a time. A read that keeps which mods sit on one item together (with the fresh read above) could replace the rules in
-  `readyGoals`; the buttons would stay the same.
+- **Ready-made goals from real combinations:** `local/data/high.json` has the mods top players wear together (High-end items, `docs/crafting.md`). It could replace the rules in `readyGoals`; the buttons would stay the same.
 - **A better name for the app.** "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor. Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. The owner
   picks first. A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.
 - **For new players.** What would stop them (from a read of the code, no new player asked): a build only gets in as a Path of Building code, the unsigned app and Git and uv to install, a long analysis,
