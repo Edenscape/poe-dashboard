@@ -203,9 +203,7 @@ dash.draw('log_list', (box) => {
     const t = logTime(x.at);
     if (t) sm.append(make('span', 'nj-log-time', t));
     sm.append(chip(x.area || 'Note', 'nj-log-a-' + String(x.area || 'note').toLowerCase().split(' ')[0]));
-    if (x.character) sm.append(make('span', 'nj-log-char', x.character));
     sm.append(make('span', 'nj-log-t', x.title || ''));
-    if (x.dps_map != null && x.dps_map !== '') { const n = make('b', 'nj-log-dps', fmtInt(Number(x.dps_map)) + ' DPS'); n.dataset.source = 'changelog'; n.dataset.field = 'dps_map'; n.dataset.where = 'id=' + encodeURIComponent(x.id); sm.append(n); }
     head.append(sm);
     if (x.detail) head.append(make('p', null, x.detail)); else head.classList.add('nj-log-nodet');
     li.append(head); ul.append(li);
@@ -222,7 +220,7 @@ document.querySelectorAll('#log-add').forEach((f) => f.addEventListener('submit'
   if (!txt) { LOG.msg = 'Type a note first.'; dash.draw('log_msg'); return; }
   try {
     const db = await claude.use('db');
-    await db.collection('data/team/changelog').add({ at: new Date().toISOString(), area: 'Note', title: txt.slice(0, 300), detail: '', character: '' });
+    await db.collection('data/team/changelog').add({ at: new Date().toISOString(), area: 'Note', title: txt.slice(0, 300), detail: '' });
     if (inp) inp.value = '';
     LOG.msg = 'Added.';
   } catch (e) { LOG.msg = 'Not saved: only an editor of this dashboard can add notes.'; }

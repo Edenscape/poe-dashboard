@@ -4,7 +4,7 @@ Loads a byte-unique copy of the build into its own slot. poe2brain caches builds
 same XML shares state with the first, and anything a module changed carries over. One fresh load per measurement keeps
 every number independent. <poe2> may be the poe2 executable or a poe2brain folder. The load JSON is written to
 <temp>/fresh_<slot>.load.json (temp = the system temp folder, /tmp on Linux). Works on Windows, macOS and Linux."""
-import json, os, random, subprocess, sys, tempfile, time
+import os, random, subprocess, sys, tempfile, time
 TMP = tempfile.gettempdir()
 
 def exe(p):

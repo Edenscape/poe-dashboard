@@ -473,39 +473,6 @@ dash.draw('upg_body', (tb) => {
 });
 
 
-dash.draw('gems_err', (el) => {
-  const d = dash.data('c_gems');
-  el.textContent = d.status === 'error' ? 'The skill and support list did not load.' : '';
-});
-
-dash.draw('gems_body', (tb) => {
-  const r = rowsOf('c_gems');
-  tb.replaceChildren();
-  if (!r) return;
-  // three columns of dashes say nothing: they show once a swap was measured
-  tb.closest('table').classList.toggle('no-gain', !r.some((d) => d.gain_map != null || d.gain_boss != null || d.gain_ehp != null));
-  // the Skills card above already shows every support you keep: this table lists only the changes worth making
-  const rows = r.filter((d) => String(d.action || '').toLowerCase() !== 'keep');
-  tb.closest('.nj-panel').classList.toggle('no-rows', !rows.length); // nothing to change: no empty table
-  rows.forEach((d) => {
-    const tr = make('tr', d.action === 'Swap' ? 'pg-hot' : d.action === 'Skip' ? 'pg-skip' : '');
-    tr.append(make('td', null));
-    tr.firstChild.append(chip(d.action, 'pg-c-' + String(d.action).toLowerCase()));
-    { const u = make('td', 'pg-strong'), box = make('div', 'tdp'); box.append(pic(d.skill, 'px-m', 'gem', 'gem'), make('span', null, d.skill)); u.append(box); tr.append(u); }
-    tr.append(make('td', 'pg-detail', d.now));
-    const dt = make('td', 'pg-detail', d.advice);
-    if (safeTradeUrl(d.link_url)) {
-      const box = make('div', 'pg-links');
-      const a = make('a', null, d.link_label || 'Trade search'); a.href = d.link_url; a.target = '_blank'; a.rel = 'noopener'; box.append(a);
-      dt.append(box);
-    }
-    tr.append(dt);
-    ['gain_map', 'gain_boss', 'gain_ehp'].forEach((k) => tr.append(make('td', 'pg-num g-col', d[k] == null ? '—' : signPct(d[k]))));
-    tr.append(make('td', null, d.evidence));
-    tb.append(tr);
-  });
-});
-
 const SW = '<path d="M32 4 L38 14 V40 H26 V14 Z"/><path d="M32 10 V37" fill="none" opacity=".45"/><path d="M17 40 H47" fill="none" stroke-width="4"/><path d="M32 41 V53" fill="none" stroke-width="4"/><circle cx="32" cy="57" r="3"/>';
 const ICONS = {
   sword: '<g>' + SW + '</g>',
@@ -522,7 +489,6 @@ const ICONS = {
   flask: '<path d="M25 6 H39 V10 H36 V22 L50 46 C54 54 49 59 41 59 H23 C15 59 10 54 14 46 L28 22 V10 H25 Z"/><path d="M16 44 H48 L51 51 C52 56 48 59 41 59 H23 C16 59 12 56 13 51 Z" stroke="none" fill-opacity=".55"/>',
   talisman: '<circle cx="32" cy="8" r="4" fill="none"/><path d="M32 13 C42 20 45 31 39 43 C36 49 34 54 32 60 C30 54 28 49 25 43 C19 31 22 20 32 13 Z"/><path d="M32 22 V42" fill="none" opacity=".5"/>'
 };
-const ICONKEY = { 'Weapon 1': 'sword', 'Weapon 2': 'sword', 'Swap weapons': 'swords', 'Talisman (weapon set 3)': 'talisman', 'Helmet': 'helm', 'Body armour': 'body', 'Gloves': 'gloves', 'Boots': 'boots', 'Belt': 'belt', 'Amulet': 'amulet', 'Ring 1': 'ring', 'Ring 2': 'ring', 'Jewel (socket 2491)': 'jewel', 'Charms': 'charms', 'Flasks': 'flask' };
 // Picture for an item from ITEM_ART (asc_art.js), which has every gear base and unique: exact name, exact base, then the longest known
 // name inside the base or, for a magic or unique item, inside its own name ("Seething Ultimate Life Flask of the Drought").
 // Only an empty slot, or an item newer than the picture table, keeps the outline icon.
@@ -574,7 +540,7 @@ dash.draw('portrait', (el) => {
 });
 
 dash.draw('stats_panel', (el) => {
-  const ck = rowsOf('c_checks'), df = rowsOf('c_defence'), run = rowsOf('c_run'), sk = rowsOf('c_skills'), ld = rowsOf('c_ladder');
+  const ck = rowsOf('c_checks'), run = rowsOf('c_run'), sk = rowsOf('c_skills'), ld = rowsOf('c_ladder');
   el.replaceChildren();
   if (!ck) { el.append(make('span', 'pg-err', 'The stats did not load.')); return; }
   const get = (name) => ck.find((x) => x.check === name);

@@ -36,7 +36,7 @@ socket, "sub": [[old, new]] changes the build text itself, "lines": [...] counts
 """
 import argparse, html, json, os, re, subprocess, sys, time
 import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
-from fresh import exe, load_path, tmp
+from fresh import load_path, tmp
 import wsets
 from memo import Memo, build_id
 import bench

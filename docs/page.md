@@ -4,8 +4,8 @@ How it works, the figures that are our own choice, what was not tested and what 
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
 ## Room (29 Dec 2026)
-A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 35 KB. **Nearly full:** `craft_app.js` (under 1 KB: put new code in `craft_engine.js` or
-`guide.js`). On the live dashboard `more.js` has 15 KB (it carries `craft_data.js`), `page.css` 21 KB, `strats.js` (which takes `guide.js`) 60 KB.
+A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 36 KB. **Nearly full:** `craft_app.js` (about 1 KB: put new code in `craft_engine.js` or
+`guide.js`). On the live dashboard `more.js` has 23 KB (it carries `craft_data.js`), `page.css` 48 KB, `strats.js` (which takes `guide.js`) 59 KB.
 
 ## One view: one version of each page (29 Dec 2026)
 Agreed with the owner on 29 Dec 2026: one version of each page, Simple's layout with the depth closed on the page. What only repeats something else is deleted,
@@ -61,7 +61,7 @@ All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it
 - Not done: the Ask box knows nothing of the record. What was felt is not used to choose anything.
 
 ## Refined look (29 Dec 2026)
-- **Styles** are in `dashboard/look.css`, loaded last (folded into `strats.css` on the live dashboard: `page.css` there has 5 KB left). The colours are
+- **Styles** are in `dashboard/look.css`, loaded last (folded into `strats.css` on the live dashboard). The colours are
   variables in `pics.css` (`.pg.pg`), where the rules it replaced were taken out. Dark greys written by hand in the older stylesheets were moved to the page's
   hue by a script.
 - **Font:** `font.css` holds TeX Gyre Heros, a free Helvetica (Windows has none and would show Arial), in 400 and 700 only. `--font-anthropic-serif` points at
@@ -241,17 +241,13 @@ Page only: no analysis is needed.
 - **Overview's checks** start with Fix or Watch, the words of the Health tiles (`CHK_SYM`), as well as red or amber.
 - Not done: Watch is also the word for a resistance far under its cap, as on the Health tiles.
 
-## Redundant now: found on 29 Dec 2026, the owner picks what goes
-Nothing of this is removed yet. Found by reading the code, opening every page and reading what the live dashboard stores.
-- **Never shown, safe to take out:** `compare` and `boss_check` in `src/more.js` (about 6 KB; no place on the page has them); the Skill gems and supports panel
-  (`#sec-skills`, `gems_body`, `gems_err` in `core.js`: the analysis writes no swaps there, so it is always hidden; keep `c_gems`, the Ask box reads it);
-  `ICONKEY` in `core.js`; `welcome` in `src/refresh.js` and the "shared with you to look at only" text in `setup.js` (the live dashboard is private, and the app
-  draws its own); `scrF`, `coll`, `NUM`, `sd0`, `needsRare` in `craft_engine.js`;
-  the change log's code for Build entries, which `logRows` leaves out; about 11 KB of styles for classes nothing uses, mostly in `page.css`. In Python:
-  `with_runes` in `gaps.py`, `shown` in `whatif.py`, and a few unused imports and variables.
-- **Bundled for nothing:** the app carries `top_builds` twice (376 KB each). No page reads the one in `data/`; only the kit's copy is used (`FILES` in
-  `local/build_download.py`).
-- **Stored on the live dashboard:** `files/pics.css`, `files/pics.js` and `files/pics_data.js` are from 22 Dec and not loaded. **Do not fold with that
-  `pics_data.js`:** it has 91 item pictures, and the one inside the live `asc_art.js` has 410. Six Build entries in the stored change log are never shown.
+## Unused code, cleared 29 Dec 2026
+What nothing used is out of the scripts, the stylesheets and the analysis; every page was compared before and after at three sizes, element by element.
+- **How it was found:** all page scripts joined and read by eslint (`no-unused-vars`), pyflakes and vulture for the Python, every `dash.draw` name against the places in `index.html`, and every class and id in the
+  stylesheets against the scripts. A class can be put together at run time (`'nj-v-' + ...`, `sy-`, `pg-c-`, `tp-`): those stay.
+- **The app's welcome** (`local/app.js`) makes its own place on Home: `index.html` has none, as the live dashboard is private and does not need one.
+- **`EARN_TEMPLE`** in `strats_maps.js` looks unused: a unit check holds it to the reader's own figure. `logRows` still leaves out Build entries: six are stored on the live dashboard.
+- **Not removed, the owner's word is needed:** on the live dashboard `files/pics.css`, `files/pics.js` and `files/pics_data.js` are from 22 Dec and not loaded, and six Build entries in the stored change log are never shown.
+  **Do not fold with that `pics_data.js`:** it has 91 item pictures, and the one inside the live `asc_art.js` has 410.
 - **Kept on purpose:** the typed-in hourly figures (shown until prices load), the messages for older analyses (app users may have some), Archivo in `app/font/`
   (the box over the game still draws in it).

@@ -299,7 +299,7 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
 .pg.pg :is(.tm-grp:not(.tm-part), .tm-sets) { gap: 0 22px; padding: 0; border: 0; border-radius: 0; background: none; }
 .pg.pg .fm-seg { gap: 0 26px; margin-top: 16px; padding: 0; border-radius: 0; background: none; } .pg.pg .st .st-seg { gap: 0 24px; margin-bottom: 14px; }
 .pg.pg .st-tabbtn .sy { display: none; } @media (min-width: 641px) { .pg.pg .nj-tabbtn > .sy { display: none; } .pg.pg .tm-sets { margin-left: 28px; } }
-.pg.pg .nj-badge { background: none; color: var(--color-ok); font-size: var(--fs-13, 13px); min-width: 0; padding: 0; margin-left: 6px; } .pg.pg .nj-badge-warn { color: var(--color-warn); }
+.pg.pg .nj-badge { background: none; color: var(--color-ok); font-size: var(--fs-13, 13px); min-width: 0; padding: 0; margin-left: 6px; }
 
 /* a choice with a few words under it: the three plans, the League's factions, the Temple's layouts */
 .pg.pg .pl3 { gap: 0 32px; } .pg.pg .pl3-b, .pg.pg .st .st-goals .st-goal { padding: 14px 0 12px; border: 0; border-top: 2px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--fg-2); } .pg.pg .pl3-b { gap: 6px; }
@@ -310,7 +310,7 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
 .pg.pg .nj-bufft { min-height: 32px; border-color: var(--line-strong); background: none; color: var(--fg-3); font-weight: 400; } .pg.pg .nj-bufft-on { border-color: var(--acc); color: var(--fg); font-weight: 700; }
 
 /* Strats: cells under a hairline */
-.pg.pg .st-dev, .pg.pg .st :is(.st-kvs, .st-grid):has(> .st-kv), .pg.pg .st :has(> .st-kv) { gap: 0 28px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } .pg.pg .rn-avoid, .pg.pg .lg-build { gap: 0 32px; }
+.pg.pg .st-dev, .pg.pg .st :has(> .st-kv) { gap: 0 28px; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); } .pg.pg .rn-avoid, .pg.pg .lg-build { gap: 0 32px; }
 .pg.pg :is(.st-item, .st-item.way, .st-kv, .rn-avoid div, .lg-build li, .es-v, .es-v.keep) { padding: 14px 0 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
 .pg.pg .st-ch em, .pg.pg .lg-build em { background: none; color: var(--fg-3); } .pg.pg .st-ch em { flex: 0 0 auto; min-width: 14px; height: auto; border-radius: 0; color: var(--fg-3); font-size: inherit; font-weight: 400; }
 .pg.pg .st .st-ops { gap: 0; } .pg.pg .st .st-ops button { min-height: 44px; padding: 10px 0 10px 14px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; color: var(--fg-2); } .pg.pg .st .st-ops button b { font-weight: 400; } .pg.pg .st .st-ops button:hover { color: var(--fg); background: none; }
@@ -343,7 +343,7 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
 
 /* small print never under 13px on a PC */
 .pg.pg .st small { font-size: var(--fs-13, 13px); }
-@media (min-width: 1440px) { .pg.pg .cr .sh-pay small, .pg.pg .cr small { font-size: max(1em, 13px); } }
+@media (min-width: 1440px) { .pg.pg .cr small { font-size: max(1em, 13px); } }
 
 /* ----- A band across the top: a character's page in a window too narrow or too short for the column, and the page of a character with no analysis at every size.
    The class art at the left, the name and the buttons beside it on the same frosted glass ----- */

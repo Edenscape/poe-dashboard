@@ -93,12 +93,6 @@ def worn_runes(it, R):
                 ok = same(total(c, 'lines')); want = w2
                 if ok: return list(c)
     return None
-def with_runes(it, rs):
-    """the item's text with these runes in it"""
-    rs = [stronger(r, augment(it)) for r in rs]
-    old = rune_lines(it); new = ['{enchant}{rune}' + l for l in total(rs, 'lines')] + ['{enchant}{rune}Bonded: ' + l for l in total(rs, 'bonded')]; L = [html.unescape(l) for l in it['lines'] if l not in old]
-    at = next(i for i, l in enumerate(L) if l.startswith('Implicits:')); L[at] = 'Implicits: %d' % (int(L[at].split(':')[1]) - len(old) + len(new))
-    return '\n'.join(L[:at + 1] + new + L[at + 1:])
 
 # ---------- jewels ----------
 JTAG = {'Ruby': 'strjewel', 'Emerald': 'dexjewel', 'Sapphire': 'intjewel'}
@@ -263,7 +257,6 @@ def corruptions(folder):
         out.append({'id': m[1], 'lines': re.findall(r'"((?:[^"\\]|\\.)*)"', m[2]), 'on': list(zip(re.findall(r'"([^"]+)"', m[3]), map(int, re.findall(r'\d+', m[4]))))})
     return out
 def can_have(c, tags): return next((w for k, w in c['on'] if k in tags), 0) > 0   # the first tag that matches decides, as in the game
-WEAPON_LOCAL = re.compile(r'^(\(|Adds |Causes|\+\(5-10\)% to Critical Damage Bonus)')
 def is_local(c, tags):
     """the line changes the item's own numbers, so it has to be measured on the item"""
     l = c['lines'][0]; return bool(('armour' in tags or 'weapon' in tags) and re.search(r'^\([^)]*\)% increased (Armour|Evasion Rating|Energy Shield|Physical Damage|Attack Speed|Spirit)|^Adds |Critical Damage Bonus', l) and 'belt' not in tags)
@@ -290,7 +283,6 @@ def limbs(folder):
     return [{'name': m[1], 'kind': m[2], 'line': m[3]} for m in re.finditer(r'name = "([^"]+)",.*?subType = "Transcendent (Arm|Leg)",.*?implicit = "([^"]+)"', t, re.S)]
 
 # ---------- skills ----------
-HELPS = re.compile(r'\b(curse|mark|warcry|exposure|banner|orb|totem|cold|lightning|fire|chaos|physical|buff|herald)\b', re.I)
 def helpers(gems, sale, have, weapon, text):
     """skills that make enemies take more or you hit harder: curses, marks, warcries and the like, which a build can add beside its main skill"""
     out = []

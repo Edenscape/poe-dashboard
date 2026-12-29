@@ -59,14 +59,8 @@
 .cr .stat .d{font-size:var(--fs-11, 11px);color:var(--muted)}
 .cr .good-t{color:var(--good)}
 .cr .bad-t{color:var(--bad)}
-.cr .tri-pick select{font-size:var(--fs-12h, 12.5px);padding:3px 6px}
 .cr .tri-head h3{font-size:var(--fs-18, 18px);margin:0 0 3px}
 .cr .tri-head p{margin:0;font-size:var(--fs-13, 13px)}
-.cr .tri-list{list-style:none;margin:0;padding:0}
-.cr .tri-list li{border-top:1px solid var(--line);padding:8px 0;font-size:var(--fs-13, 13px)}
-.cr .tri-list li:first-child{border-top:0}
-.cr .tri-who{font-weight:600}
-.cr .tri-reqs{display:flex;flex-wrap:wrap;gap:4px 6px;margin:5px 0 2px}
 .cr .tri-steps{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:10px 0 0;font-size:var(--fs-12h, 12.5px)}
 .cr .tri-steps b{white-space:nowrap}
 .cr .tri-steps .ok{color:var(--good)}
@@ -76,7 +70,6 @@
 .cr .goal ul{margin:3px 0 4px;padding-left:18px}
 .cr .goal li{margin:2px 0}
 .cr #p-track header .btn{margin-left:auto}
-.cr .trk-next{font-size:var(--fs-15, 15px);margin:2px 0 6px}
 .cr .trk-call h3{font-size:var(--fs-17, 17px);margin:0 0 2px}
 .cr .trk-form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
 .cr .trk-form .row{gap:8px}
@@ -117,13 +110,6 @@
 .cr footer{color:var(--muted);font-size:var(--fs-12, 12px);padding-bottom:40px}
 .cr footer ul.lim{margin:6px 0 0 18px;padding:0}
 .cr footer ul.lim li{margin:3px 0}
-.cr .clog{list-style:none;margin:0;padding:0}
-.cr .clog>li{padding:8px 0;border-top:1px solid var(--line)}
-.cr .clog>li:first-child{border-top:0;padding-top:0}
-.cr .clog .ver{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
-.cr .clog .ver b{font-family:var(--mono);color:var(--accent)}
-.cr .clog ul{margin:4px 0 0 18px;padding:0;font-size:var(--fs-13, 13px)}
-.cr .clog ul li{margin:2px 0}
 /* ---- layout, simplified 22 Dec 2026: one answer, then plans; everything else folds away ---- */
 .cr header.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin:4px 0 14px}
 .cr .top h1{font-size:var(--fs-h2, 24px);line-height:1.2}
@@ -159,7 +145,6 @@
 .cr #p-triage{padding:16px 18px}
 .cr label.f.inline{flex-direction:row;align-items:center;gap:8px}
 .cr label.f.inline[hidden]{display:none}
-.cr .tri-pick{float:right;margin:0 0 6px 16px}
 .cr .tri-head h3{font-size:var(--fs-h3, 22px);line-height:1.25}
 .cr .tri-head p{font-size:var(--fs-14, 14px)}
 .cr .verdict{margin:0 0 6px;padding:0 0 0 16px;font-size:var(--fs-14, 14px)}
@@ -203,7 +188,7 @@
 .cr .rr[open]>summary::before{content:'\25BE'}
 .cr .rr>.steps,.cr .rr>.note{margin:0 0 8px 34px;padding:0}
 .cr .rr>.note{margin-left:18px}
-@media (max-width:560px){.cr .tri-pick{float:none;margin:0 0 10px}.cr .rr-cols,.cr .rr>summary{grid-template-columns:minmax(0,1fr) 40px 68px 66px;gap:6px}}
+@media (max-width:560px){.cr .rr-cols,.cr .rr>summary{grid-template-columns:minmax(0,1fr) 40px 68px 66px;gap:6px}}
 .cr .fgrid input{width:100%}
 .cr #p-reroll .tri-head h3{font-size:var(--fs-16, 16px)}
 .cr .price-row{margin-top:10px}
@@ -286,7 +271,6 @@
 .cr .drop .pill{justify-self:start}
 .cr .drop p{margin:1px 0 0}
 @media (max-width:560px){.cr .drop{grid-template-columns:minmax(0,1fr) auto auto auto}.cr .drop .d-main{grid-column:1/-1;grid-row:2}}
-.cr #sort-pick{margin-top:8px}
 /* the moves of a plan: one per row, number, action, what it does, price */
 .cr .plan-t{font-size:var(--fs-16, 16px)}
 .cr .plan.top1>.plan-t{font-size:var(--fs-18, 18px);color:var(--accent)}
@@ -306,7 +290,7 @@
 .cr .mv-om{display:flex;flex-wrap:wrap;gap:0 8px}
 .cr .mv-om b{color:var(--accent);font-weight:600}
 .cr .mv-om span,.cr .mv-gets,.cr .mv-then,.cr .mv-share{color:var(--muted)}
-.cr .mv-gets b,.cr .mv-odds b{color:var(--text)}
+.cr .mv-gets b{color:var(--text)}
 .cr .mv-share{font-size:var(--fs-12, 12px)}
 .cr .mv-c{font-size:var(--fs-13, 13px);color:var(--muted);padding-top:6px;white-space:nowrap}
 .cr .mv-end{margin:0;padding:6px 0 6px 42px;font-size:var(--fs-14, 14px)}

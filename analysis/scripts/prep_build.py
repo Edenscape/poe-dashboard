@@ -17,7 +17,7 @@ item still re-applies itself; stop and bisect items (replace one item at a time 
 """
 import argparse, base64, json, re, subprocess, sys, time, zlib, os
 import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
-from fresh import exe, load_path, tmp
+from fresh import exe, load_path
 ap = argparse.ArgumentParser()
 ap.add_argument('--poe2', required=True); ap.add_argument('--out', required=True)
 ap.add_argument('--code-file'); ap.add_argument('--xml'); ap.add_argument('--prev-code-file'); ap.add_argument('--skill-group')

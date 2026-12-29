@@ -18,7 +18,7 @@ Partial refresh (--mode smart or custom with fewer than every section):
  - analysis.sections_at records when each section was last refreshed; analysis.runs (last 5)
    record mode, sections, slots, seconds per stage and what the module stage ran or reused (the Settings tab shows them)
  - analysis.plan stores plan.json, so the next partial refresh starts from it."""
-import argparse, json, os, re, sys, time, html
+import argparse, json, os, re, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
 for k in ('--doc', '--mods', '--build', '--tree', '--measured', '--plan'): ap.add_argument(k, required=True)

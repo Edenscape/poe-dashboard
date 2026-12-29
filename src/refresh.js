@@ -158,7 +158,7 @@ document.querySelectorAll('#an-start').forEach((btn) => btn.addEventListener('cl
   await analyseNow(M, btn, R);
 }));
 
-// Added 21 Dec 2026: Analyse opens the panel in smart mode; saving a new code starts its analysis; the version note; the welcome for friends
+// Added 21 Dec 2026: Analyse opens the panel in smart mode; saving a new code starts its analysis; the version note
 // no divines saved yet: the Analyse panel asks first (before any Claude chat opens), then Start runs it
 function budFirst(msg) {
     budAskOpen = true; budAskMsg = msg; openAnalysePanel(); dash.draw('bud_ask');
@@ -221,23 +221,6 @@ function appLink(text) {
     a.rel = "noopener noreferrer";
     return a;
 }
-
-let welcomeTries = 0;
-
-dash.draw("welcome", el => {
-    el.replaceChildren();
-    el.classList.add("nj-off"); // a class, not the hidden attribute: the page never draws inside a hidden element
-    if (!setupLoaded) {
-        if (welcomeTries++ < 40) setTimeout(() => dash.draw("welcome"), 500);
-        return;
-    }
-    if (ownerView()) return;
-    el.classList.remove("nj-off");
-    el.append(make("h2", "pg-h2", "Get the Windows app"), make("p", "nj-setnote", "It keeps your own characters on your PC, reads your Path of Building saves, and updates itself. Download it, open it, and add a character."));
-    const row = make("div", "nj-setctl");
-    row.append(appLink("Download the app"));
-    el.append(row);
-});
 
 // Settings: the app, for the owner to pass on
 dash.draw("app_panel", el => {

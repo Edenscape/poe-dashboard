@@ -18,7 +18,7 @@ How a hand-written rule is known to be old (rules.json, "when"):
   league    a new league
   <number>  that many days have gone by. For what players find out as a league goes on
 seen.json is what was true at the last look: written by this script only."""
-import ast, collections, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
+import collections, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); TOOLS = os.path.join('local', 'tools')
 RULES, SEEN = os.path.join(HERE, 'rules.json'), os.path.join(HERE, 'seen.json')
 CACHE = os.path.join(os.path.expanduser('~'), '.cache', 'poe-dashboard-refresh'); GAME = os.path.join(CACHE, 'game')

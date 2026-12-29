@@ -283,14 +283,12 @@ function openAdd() {
   if (!panel) return;
   if (UP.step === 3) upReset(); else upGo(UP.step);
   panel.hidden = false;
-  document.querySelectorAll('#add-toggle').forEach((b) => b.setAttribute('aria-expanded', 'true'));
   document.dispatchEvent(new CustomEvent('nj:add-open')); // the Windows app reads Path of Building when this opens
   panel.scrollIntoView({ block: 'nearest' });
 }
 function closeAdd() {
   const panel = upEl('add-panel');
   if (panel) panel.hidden = true;
-  document.querySelectorAll('#add-toggle').forEach((b) => b.setAttribute('aria-expanded', 'false'));
   if (UP.step === 3) upReset();
 }
 // A build counts as already saved when its build XML matches a saved character's, however the code was compressed.
@@ -325,7 +323,6 @@ async function upRead(text) {
     upGo(1);
   }
 }
-document.querySelectorAll('#add-toggle').forEach((btn) => btn.addEventListener('click', () => { const p = upEl('add-panel'); if (p && !p.hidden) closeAdd(); else openAdd(); }));
 document.querySelectorAll('#up-cancel').forEach((btn) => btn.addEventListener('click', closeAdd));
 document.querySelectorAll('#up-back').forEach((btn) => btn.addEventListener('click', () => { UP = { step: 1 }; upGo(1); }));
 document.querySelectorAll('#up-read').forEach((btn) => btn.addEventListener('click', () => { const ta = upEl('up-code'); upRead(ta ? ta.value : ''); }));

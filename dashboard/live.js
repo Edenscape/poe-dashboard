@@ -1267,7 +1267,7 @@ function aqAnswer(q) {
 const aqOk = (l) => (lvData() ? l : l.filter((x) => !/gear does least|found a drop|drop from my tree|boss number assume/.test(x)));
 // questions offered before you type, by the tab you are on
 function aqStart() {
-  const t = (document.querySelector('.nj-tabbtn.on') || { dataset: {} }).dataset.tab, b = fmtD(budgetDiv()), L = lvData();
+  const t = (document.querySelector('.nj-tabbtn.on') || { dataset: {} }).dataset.tab, b = fmtD(budgetDiv());
   const m = { overview: ['Where does my build stand?', 'What should I do next?', 'What is most likely to kill me?', 'Where does my damage come from?', 'What can I get for ' + b + ' div?'], upgrades: ['What can I get for ' + b + ' div?', 'What is the best damage upgrade?', 'What helps me survive most?', 'Is there a Lineage gem worth buying?'],
     skills: ['Which auras should I run?', 'Which support is weakest?', 'Which line on my gear does least?', 'I found a drop, is it better?'], tree: ['Where do my next points go?', 'What can I drop from my tree?', 'What should I do next?'], health: ['What is most likely to kill me?', 'Am I ready for bosses?', 'How do I fix my resistances?', 'What does my boss number assume?'],
     try: ['I found a drop, is it better?', 'Which support is weakest?', 'What can I drop from my tree?'], charset: ['What does my boss number assume?', 'Where does my damage come from?', 'Am I ready for bosses?'] };
@@ -1288,8 +1288,8 @@ function askContext() { // what goes with a question that is handed to Claude
 const ASK_RULES = 'You are helping a Path of Exile 2 player with the character below, using the numbers from their dashboard (Path of Building through poe2brain). Answer the question directly and briefly, in plain words, using these numbers. Count a combat condition only if the build reliably keeps it up in boss fights. '
   + 'Do not call a passive, gem or line useless just because Path of Building shows no change: it may be conditional. When you name auras or Spirit skills, check them against the max Spirit and say which to run. Say what pays for any passive points. Keep gear picks inside the divine budget and say what to keep on the item. Never quote a price as fact. If the numbers cannot answer it, say what would need measuring.';
 function askClaudeOut(q) { // only from a press on the button
-  const text = 'Advice for ' + askCharName() + ' from my PoE2 characters dashboard.\n\n' + (q || 'My question: ') + '\n\n' + askContext(); let w = null;
-  try { w = window.open('https://claude.ai/new?q=' + encodeURIComponent(text.slice(0, 3500)), '_blank', 'noopener'); } catch (e) { w = null; }
+  const text = 'Advice for ' + askCharName() + ' from my PoE2 characters dashboard.\n\n' + (q || 'My question: ') + '\n\n' + askContext();
+  try { window.open('https://claude.ai/new?q=' + encodeURIComponent(text.slice(0, 3500)), '_blank', 'noopener'); } catch (e) { /* blocked: the question is copied below */ }
   copyText(text, 'Question copied too, in case the chat did not open.');
 }
 async function askClaudeHere(q, turn) { // where the page may call Claude itself

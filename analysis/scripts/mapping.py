@@ -29,7 +29,7 @@ A part with no figure is left out and the others are weighed again; with no dama
 detail.mapping: {v, score, word, level, dps, weakest, with?, kills[{name, how, extra}], parts[{key, label, score, weight, value, how, basis: measured | estimate}], on[], also[], watch[]}
   on: what needs kills and was counted; also: what clears for you but is not in the score, with what it lacks; watch: what will stop you that the score does not count.
 """
-import argparse, glob, html, json, math, os, re
+import argparse, html, json, math, os, re
 
 LEVEL = 79                      # a tier 15 waystone
 LIFE, HIT = 24852, 324.19       # Path of Building's monsterLifeTable and monsterDamageTable at that level (read 27 Dec 2026); table() reads them fresh when it can
@@ -141,7 +141,7 @@ def build(base, whatif=None, cond=None, kpis=None, defence=None, xml=None, main=
         if o and worth(dps * o['share'], o['pack']) >= own + 3:
             used = o; dps *= o['share']; base = dict(base, pack=o['pack']); kpis = dict(kpis, attacks_per_s=o.get('per_s')); main = o['skill']; same = same or bool(on)
     if dps and dps > 0:
-        aps = kpis.get('attacks_per_s') or 0; per = dps / aps if aps > 0 else 0; t = life / dps
+        aps = kpis.get('attacks_per_s') or 0; per = dps / aps if aps > 0 else 0
         rare = life * RARE; nr = math.ceil(rare / per) if per else 0
         if per >= rare: v = 'One use kills a rare'
         elif per >= life: v = 'One use a monster, %d a rare (%s)' % (nr, secs(nr / aps))

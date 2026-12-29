@@ -69,7 +69,6 @@
       </div>
     </section>
 
-    <section class="nj-panel nj-welcome nj-off" id="home-welcome" data-draw="welcome"></section>
     <p class="pg-note nj-homemsg" id="home-msg" data-draw="home_msg" aria-live="polite"></p>
     <div class="nj-cards" data-draw="home_cards" data-source="roster">—</div>
   </div>
@@ -382,28 +381,6 @@
     <h2 class="pg-h2">How to play it</h2>
     <div class="nj-pb">
       <div class="rot" data-draw="rotation" data-source="uploads maindoc c_meta"></div>
-    </div>
-  </section>
-  <section class="nj-panel" id="sec-skills">
-    <h2 class="pg-h2">Skill gems and supports</h2>
-    <div class="nj-pb">
-      <p class="pg-sub">Changes worth making to your gems and supports.</p>
-      <div class="pg-wrap">
-        <table class="pg-tbl" id="gems-table" data-source="c_gems" data-row-key="order">
-          <thead><tr>
-            <th data-field="action">Action</th>
-            <th data-field="skill">Skill</th>
-            <th data-field="now">Now</th>
-            <th data-field="advice">Recommendation</th>
-            <th class="pg-num g-col" data-field="gain_map">DPS</th>
-            <th class="pg-num g-col" data-field="gain_boss">Boss</th>
-            <th class="pg-num g-col" data-field="gain_ehp">EHP</th>
-            <th data-field="evidence">Evidence</th>
-          </tr></thead>
-          <tbody data-draw="gems_body"></tbody>
-        </table>
-      </div>
-      <p class="pg-err" data-draw="gems_err" data-source="c_gems"></p>
     </div>
   </section>
   <div class="ov-more"><h2 class="pg-h2">More about your gear and skills</h2><button type="button" class="ov-all" data-all="skills">Open everything</button></div>

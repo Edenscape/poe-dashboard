@@ -57,7 +57,7 @@ def choose(C, V, goal, budget, levels, banned=(), slack=0.0, room=9):
             if x in banned: break
             if x not in pool: pool.append(x)
     pool = [k for k in pool if k in V and not set(closure(C, k)) & set(banned)]
-    pos = {k: i for i, k in enumerate(pool)}; needed = {n for k in pool for n in C[k]['needs']}; pool = [k for k in pool if worth(k) > least(C[k]['e'], .004) or k in needed]
+    needed = {n for k in pool for n in C[k]['needs']}; pool = [k for k in pool if worth(k) > least(C[k]['e'], .004) or k in needed]
     up = [0] * (len(pool) + 1)
     for i in range(len(pool) - 1, -1, -1): up[i] = up[i + 1] + max(0, worth(pool[i]))
     best = [0.0, []]

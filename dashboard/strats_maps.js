@@ -448,7 +448,6 @@ const EARN = {
   exped: { lo: 5, hi: 10, mid: 8, r: [['20 or more div in 3 to 4 hours, alch and go with no tablets', 'k'], ['About 10 div an hour rushing currency chests on self-found Waystones', 'v']], note: 'Juiced Grand Expedition is a different farm: reports run from 25 to 45 div an hour on eight-modifier Waystones.' },
   essence: { lo: 5, hi: 9, mid: 7, r: [['About 9 div an hour at three minutes a map', 'f'], ['About 26 div over the 30 to 40 maps from tier 1 to 15', 'k']], note: '' },
 };
-const EARN_NONE = { climb: 'Not a profit farm. It is here to get you to tier 15.', maps: 'No reports for plain mapping in 1.0 yet.', delirium: 'No 1.0 reports yet. Figures from before 1.0 do not carry over.' };
 const EARN_SRC = { v: 'vtomes', k: 'kami-labs', f: 'farmofexile', a: 'AOEAH' };
 // The other Strats tabs, and the setups added 29 Dec 2026 (cleansed, grand).
 // A Temple report given per 60 crystals is counted at EARN_TEMPLE hours: ten runs and about 40 minutes of beacon maps.

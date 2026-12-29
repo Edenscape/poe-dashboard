@@ -9,7 +9,7 @@ rest is everything else taken, with what the rares gave taken out of what the bu
 all that changed, with the same config and main skill and no other item, gem or passive. Anything else is shown and not counted, and why says
 what else moved. Levels and the campaign's free passives are ignored. rules is the version of the app's rules that gave the advice (rulesv.py).
 A tick (was.upgrades[].done) settles a rare in that slot whose lines do not say which upgrade it was, as in followed.py."""
-import base64, html, json, re, zlib
+import base64, html, re, zlib
 def dec(c):
     c = c.strip().replace('-', '+').replace('_', '/'); return zlib.decompress(base64.b64decode(c + '=' * (-len(c) % 4))).decode('utf-8', 'replace')
 def pct(v):

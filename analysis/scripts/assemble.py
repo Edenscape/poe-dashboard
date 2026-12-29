@@ -24,7 +24,7 @@ plan.json adds to stack_plan.py's keys:
  "basis_extra": "anything prep_build.py changed that the reader should know"
 Writes {"analysis": {...}} ready for db_write_files merge (status done, hashes, progress removed).
 """
-import argparse, base64, datetime, json, os, re, subprocess, sys
+import argparse, datetime, json, os, re, subprocess, sys
 ap = argparse.ArgumentParser()
 for k in ('--mods', '--plan', '--measured', '--poe2', '--out'): ap.add_argument(k, required=True)
 ap.add_argument('--live'); ap.add_argument('--rotation'); ap.add_argument('--conditions'); ap.add_argument('--whatif'); ap.add_argument('--budget', type=float, default=100); ap.add_argument('--code-file'); ap.add_argument('--prev-code-file', help='the code the previous analysis measured (analysis.code_analysed before this run)'); ap.add_argument('--config-json', default='{}')

@@ -146,11 +146,8 @@
 .st-earn { margin: 2px 0 14px; } .st-ebar { padding: 0 2px 4px; } .st-ebar .st-more { margin-top: 2px; } .st-ebar:empty { display: none; } .st-ebar .st-eh ~ .st-eh { margin-top: 8px; } .st-earn .st-ul { margin: 6px 0; } .st-earn .st-ul small { color: var(--fg-3); }
 .st-eh { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin: 0; } .st-eh small { font-size: var(--fs-12h, 12.5px); color: var(--fg-3); }
 .st-ef { font-size: var(--fs-18, 18px); font-weight: 680; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.st-pay { display: grid; gap: 4px; margin: 10px 0; }
-.st .st-pr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: baseline; width: 100%; padding: 9px 12px; border: 1px solid transparent; border-radius: var(--radius-sm); background: none; text-align: left; font-size: var(--fs-13h, 13.5px); }
-.st .st-pr:hover { border-color: var(--line-strong); } .st .st-pr.on { border-color: var(--accent-line); background: var(--accent-soft); }
 .st-pt { grid-column: 1 / -1; position: relative; height: 9px; border-radius: 8px; background: var(--surface-3, #2a252c); }
-.st-pt i { position: absolute; top: 0; bottom: 0; min-width: 6px; border-radius: 8px; background: #6b6962; } .st-pr.on .st-pt i { background: var(--accent); }
+.st-pt i { position: absolute; top: 0; bottom: 0; min-width: 6px; border-radius: 8px; background: #6b6962; }
 .st-pt u { position: absolute; top: -3px; width: 15px; height: 15px; margin-left: -7px; border-radius: 50%; background: var(--fg, #f0efeb); border: 3px solid var(--surface, #151216); box-sizing: border-box; }
 /* here and not in pics.css: the live dashboard's page.css, which pics.css is folded into, is nearly full */
 /* how to get a build code, in four pictures: plain blocks, not a copy of the program */

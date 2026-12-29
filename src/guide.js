@@ -193,7 +193,7 @@ function coachBox(box) {
   const [head, line] = S.focus || S.all ? COACH[S.focus] : ['No weak spot in what could be judged', 'Not everything has a word here, so follow the plan in order and take what is cheap first.'], h = make('h2', 'co-h', head), row = make('div', 'co-l'); row.setAttribute('role', 'list');
   box.append(h, make('p', 'co-p', S.focus === 'broke' ? 'You are short of ' + S.broke.join(' and ') + '. ' + line : S.focus === 'safe' && S.hit ? 'A ' + (/physical|fire|cold|lightning|chaos/i.exec(S.hit.check) || ['single'])[0].toLowerCase() + ' hit over ' + fmtInt(S.hit.value) + ' kills you from full life. ' + line : line));
   S.L.forEach((x) => {
-    const c = make('div', 'co-i co-' + x.s + (x.k === S.focus ? ' co-now' : '')), t = make('div', 'co-t'), [w, i] = LANE[x.s]; c.setAttribute('role', 'listitem');
+    const c = make('div', 'co-i co-' + x.s + (x.k === S.focus ? ' co-now' : '')), t = make('div', 'co-t'), w = LANE[x.s][0]; c.setAttribute('role', 'listitem');
     t.append(sy(x.sym), x.name); c.append(t, make('b', 'co-w', w || x.v)); if (w) c.append(make('span', 'co-v', x.v)); if (x.why) c.append(make('small', null, x.why));
     const fx = x.c && (x.s === 'low' || x.s === 'mid') ? weakFix(x.c) : null; if (fx && fx.no) { const b = make('button', 'co-lb co-fx', 'Step ' + fx.no + (/hit/i.test(x.c.check) ? ' helps most' : ' helps')); b.type = 'button'; b.title = fx.d.upgrade; b.addEventListener('click', () => goStep(fx.d)); c.append(b); }
     row.append(c);

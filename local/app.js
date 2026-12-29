@@ -550,6 +550,8 @@ function sampleBar() {
 { const h = document.querySelector('#tour-open'); if (h) h.after(sampleBtn('Open the sample character')); }
 
 /* ---------- home ---------- */
+// the place for it is made here: the live dashboard has no use for it
+{ const m = document.querySelector('#home-msg'), w = make('section', 'nj-panel nj-welcome nj-off'); w.id = 'home-welcome'; w.dataset.draw = 'welcome'; if (m) m.before(w); }
 dash.draw('welcome', (el) => {
   el.replaceChildren();
   const r = dash.data('uploads');

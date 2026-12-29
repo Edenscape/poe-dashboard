@@ -75,14 +75,6 @@ def file_or_default(v):
     return filecfg[v] if v in filecfg else (default(byvar[v]) if v in byvar else None)
 def current(v):
     return used[v] if v in used else file_or_default(v)
-def shown(o):
-    if not o.get('shown_if'): return True
-    for c in o['shown_if'].split('; '):
-        k, vals = c.split(':', 1); vals = vals.split('|')
-        if k == 'ifOption' and any(current(x) for x in vals): continue
-        if k == 'ifSkill' and any(x.lower() in gems for x in vals): continue
-        return False
-    return True
 def cfgargs(cfg):
     out = []
     for k, v in cfg.items():

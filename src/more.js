@@ -1,5 +1,5 @@
 /* ===================== more.js: loaded after main.js (main.js is near the 256 KB document limit) =====================
-   Added 21 Dec 2026: focus switch, before a boss, then vs now, compare characters, price alerts.
+   Added 21 Dec 2026: focus switch, then vs now.
    Everything here only registers its own drawings and listeners and calls main.js's functions; main.js never calls into it. */
 
 // ----- Mapping or bosses: one switch in the character header (saved per character, like Settings' play focus)
@@ -214,33 +214,6 @@ dash.draw('up_sort', (el) => {
 // main.js drew these before this file was here to sort them
 ['upg_body'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 
-// ----- Before a boss: what to have ready, from the analysis (checks that are not OK, charms and flasks, what the boss numbers assume)
-dash.draw('boss_check', (el) => {
-  el.replaceChildren();
-  const doc = charDoc() || {}, a = asObj(doc.analysis) || {}, D = a.detail || {};
-  if (!D.kpis) { el.append(make('p', 'pg-note', 'Analyse this character to get its boss checklist.')); return; }
-  const ul = make('ul', 'nj-bcheck');
-  const add = (state, text, note) => { const li = make('li', 'nj-bc-' + state); li.append(make('span', 'nj-bc-mark', state === 'ok' ? '\u2713' : state === 'bad' ? '!' : '\u2022')); const t = make('span'); t.append(text); if (note) t.append(make('span', 'nj-bc-note', ' ' + note)); li.append(t); ul.append(li); };
-  const checks = rowsOf('c_checks') || [];
-  const res = checks.filter((c) => /resist/i.test(String(c.area || '') + ' ' + String(c.check || '')));
-  const resBad = res.filter((c) => c.status === 'bad' || c.status === 'warn');
-  if (res.length) add(resBad.length ? 'bad' : 'ok', resBad.length ? 'Resistances: ' + resBad.map((c) => c.check + ' ' + c.value + (c.unit || '') + ' of ' + c.target + (c.unit || '')).join(', ') : 'Resistances capped', resBad.length ? 'Fix these before a pinnacle fight.' : '');
-  checks.filter((c) => !/resist/i.test(String(c.area || '') + ' ' + String(c.check || '')) && (c.status === 'bad' || c.status === 'warn')).slice(0, 4)
-    .forEach((c) => add(c.status === 'bad' ? 'bad' : 'warn', c.check + (c.value != null && c.value !== '' ? ': ' + c.value + (c.unit || '') + (c.target != null && c.target !== '' ? ' of ' + c.target + (c.unit || '') : '') : ''), c.note || ''));
-  const cov = (rowsOf('c_coverage') || []).filter((c) => /charm|flask/i.test(String(c.area || '')));
-  if (cov.length) {
-    const filled = cov.filter((c) => String(c.verdict).toLowerCase() !== 'empty');
-    const empty = cov.length - filled.length;
-    add(empty ? 'warn' : 'ok', 'Flasks and charms: ' + (filled.map((c) => c.item || c.slot).join(', ') || 'none'), empty ? empty + ' slot' + (empty === 1 ? '' : 's') + ' empty.' : '');
-  }
-  const off = buffsOff(doc);
-  if (off.length) add('warn', 'Switched off on the Skills tab: ' + off.join(', '), 'Turn them back on if you run them for bosses.');
-  if (D.basis) add('info', 'The boss number assumes: ', D.basis);
-  const k = D.kpis;
-  if (k.sustainable_dps != null) add('info', 'Boss DPS ' + fmtInt(k.sustainable_dps) + (k.ehp != null ? ', EHP ' + fmtInt(k.ehp) : ''), '');
-  el.append(ul);
-});
-
 // ----- What changed: the build code you have now against the one last analysed, and the last two analyses against each
 // other (gear by slot, passives, gems, level), with how boss DPS and EHP moved between those analyses.
 const diffCache = {};
@@ -381,69 +354,6 @@ dash.draw('then_now', (el) => {
       el.append(make('p', 'pg-sub', 'Gear swapped since then:'), ul);
     } else el.append(make('p', 'nj-setnote', 'Same gear in every slot.'));
   } else el.append(make('p', 'nj-setnote', 'Gear is compared for analyses from 21 Dec 2026 on.'));
-});
-
-// ----- Compare characters: two of yours side by side
-let cmpA = null, cmpB = null;
-const cmpProfiles = {};
-function cmpProfile(code) {
-  if (!code) return null;
-  if (cmpProfiles[code] !== undefined) return cmpProfiles[code];
-  cmpProfiles[code] = undefined;
-  decodeOnce(code).then((P) => { cmpProfiles[code] = P || null; dash.draw('compare'); });
-  return undefined;
-}
-function cmpDoc(id) {
-  if (id === 'main') return (rowsOf('maindoc') || [])[0] || null;
-  return (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id) || null;
-}
-dash.draw('compare', (el) => {
-  el.replaceChildren();
-  const r = rowsOf('roster') || [];
-  if (r.length < 2) { el.append(make('p', 'pg-note', 'Add a second character to compare two side by side.')); return; }
-  if (!r.some((x) => x.id === cmpA)) cmpA = r[0].id;
-  if (!r.some((x) => x.id === cmpB) || cmpB === cmpA) cmpB = (r.find((x) => x.id !== cmpA) || r[1]).id;
-  const pick = (val, set) => {
-    const s = make('select', 'nj-input'); s.setAttribute('aria-label', 'Character');
-    r.forEach((x) => { const o = make('option', null, x.name || x.id); o.value = x.id; if (x.id === val) o.selected = true; s.append(o); });
-    s.addEventListener('change', () => { set(s.value); dash.draw('compare'); });
-    return s;
-  };
-  const top = make('div', 'nj-cmp-pick');
-  top.append(pick(cmpA, (v) => { cmpA = v; }), make('span', 'nj-cmp-vs', 'vs'), pick(cmpB, (v) => { cmpB = v; }));
-  el.append(top);
-  const A = r.find((x) => x.id === cmpA), B = r.find((x) => x.id === cmpB);
-  const num = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
-  const boss = (x) => num(x.sus_dps) != null ? x.sus_dps : num(x.dps_boss);
-  const rows = [['Class', (x) => [x.cls, x.asc].filter(Boolean).join(' \u00b7 '), false], ['Level', (x) => x.level, false], ['Main skill', (x) => x.main_skill, false],
-    ['Boss DPS', boss, true], ['EHP', (x) => num(x.ehp), true], ['Life', (x) => num(x.life), true]];
-  const tbl = make('table', 'pg-tbl nj-cmptbl'), tb = make('tbody');
-  const hd = make('tr'); hd.append(make('th', null, ''), make('th', null, A.name || A.id), make('th', null, B.name || B.id));
-  const th = make('thead'); th.append(hd); tbl.append(th);
-  rows.forEach(([t, f, isNum]) => {
-    const a = f(A), b = f(B);
-    const tr = make('tr'); tr.append(make('td', 'pg-strong', t));
-    [[a, b], [b, a]].forEach(([v, w]) => {
-      const better = isNum && typeof v === 'number' && typeof w === 'number' && v > w;
-      tr.append(make('td', (isNum ? 'pg-num' : '') + (better ? ' pg-good' : ''), v == null || v === '' ? '\u2014' : isNum ? fmtInt(v) : String(v)));
-    });
-    tb.append(tr);
-  });
-  const da = cmpDoc(cmpA), db = cmpDoc(cmpB);
-  const pa = cmpProfile(da && da.code), pb = cmpProfile(db && db.code);
-  if (pa && pb) {
-    const order = ['Weapon 1', 'Weapon 2', 'Helmet', 'Body Armour', 'Gloves', 'Boots', 'Amulet', 'Ring 1', 'Ring 2', 'Belt'];
-    order.forEach((s) => {
-      const ia = pa.items[s], ib = pb.items[s];
-      if (!ia && !ib) return;
-      const tr = make('tr', 'nj-cmpgear'); tr.append(make('td', null, s));
-      [ia, ib].forEach((it) => { const td = make('td', it ? 'nj-rar-' + it.rarity : null, it ? it.name : '\u2014'); if (it && it.base && it.base !== it.name) td.append(make('span', 'nj-cmpbase', ' ' + it.base)); tr.append(td); });
-      tb.append(tr);
-    });
-  } else if (pa === undefined || pb === undefined) {
-    const tr = make('tr'); const td = make('td', 'pg-note', 'Reading the gear\u2026'); td.colSpan = 3; tr.append(td); tb.append(tr);
-  }
-  tbl.append(tb); el.append(tbl);
 });
 
 // ----- Divines you have: asked as a question until it is answered, then one line with Change. The analysis plans around it
@@ -791,7 +701,7 @@ document.addEventListener('pointermove', (ev) => {
   if (ev.pointerType === 'touch') return; xLoad();
   if (xLast && Math.abs(ev.clientX - xLast[0]) + Math.abs(ev.clientY - xLast[1]) < 5) return;
   xLast = [ev.clientX, ev.clientY]; xHide(); const e = ev.target;
-  if (!e || !e.closest || ev.buttons || !e.closest('.pg, .nj-nav') || e.closest('#tree-map, .tm-map, svg.tm, input, textarea, select, .term-pop')) return;
+  if (!e || !e.closest || ev.buttons || !e.closest('.pg, .nj-nav') || e.closest('.tm-map, svg.tm, input, textarea, select, .term-pop')) return;
   xT = setTimeout(() => xShow(e, ev.clientX, ev.clientY), 380);
 }, { passive: true });
 ['pointerdown', 'wheel', 'keydown'].forEach((n) => document.addEventListener(n, xHide, { passive: true, capture: true }));
@@ -800,7 +710,7 @@ document.addEventListener('scroll', xHide, { passive: true, capture: true }); do
 // ----- A short walkthrough: by itself the first time on a dashboard with no characters, and from Settings any time. Skip ends it for good.
 const TOUR = {
   home: [
-    ['.nj-addcard, #add-toggle', 'Start with a character', 'Paste a Path of Building code here. Importing your character in Path of Building and pressing Generate gives you one.'],
+    ['.nj-addcard', 'Start with a character', 'Paste a Path of Building code here. Importing your character in Path of Building and pressing Generate gives you one.'],
     ['[data-go="craft"]', 'Found something good?', 'Copy an item in game and paste it in Crafting. It says keep, sell, craft or vendor, and how. Bases to buy lists what is worth making.'],
     ['[data-go="strats"]', 'Maps and Breach', 'Strats holds map setups, Atlas choices and the Genesis tree, with every choice spelled out.'],
     ['#home-settings', 'Your budget', 'Tell Settings what you can spend. Upgrades and trade searches then stay inside it. You can replay this tour there too.']

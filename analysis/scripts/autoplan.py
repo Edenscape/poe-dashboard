@@ -49,7 +49,6 @@ rd = lambda p: open(p, encoding='utf-8', errors='replace').read()
 load_, SG, GS = J('load'), J('sup_g%d' % G) or J('supports'), J('gearscore'); AU = J('audit'); HC = J('hcaudit')
 SHEET = load_.get('effective_dps') or AU['raw_stats']['effective_dps'] or 1; EHP = load_.get('total_ehp') or 1
 LEVEL = int(load_.get('level') or 0); LV = knobs.points_ahead(LEVEL); YOUNG = knobs.young(LEVEL)
-fnum = lambda v: format(int(round(v)), ',')
 # what the player took of earlier advice (followed.py). A step that would undo some of it has to gain knobs.BACK, unless the character has levelled or the plan is for something else now
 try:
     PV = R.get('previous') or {}; NOWC = rd(H['code_file']); WASC = rd(H['prev_code_file']) if H.get('prev_code_file') else ''
@@ -246,7 +245,7 @@ def gear():
         odds = lambda n: (ODDS.get(ITEMS[slot]['type']) or {}).get(n) or 0
         def variant(kind, per, tier, at, most):
             """replace the weakest line of each side with the stat that side gains most from"""
-            rep, used, pay = [], set(), 0
+            rep, used = [], set()
             for side in ('Prefix', 'Suffix'):
                 L = [l for l in lines if l['side'] == side]
                 if not L: continue
@@ -306,7 +305,6 @@ def ureq(t):   # the level a unique asks for: its own line, or its base's
     q = re.search(r'(?:Requires Level|LevelReq:?) (\d+)', t); L = t.split('\n') + ['', '']
     return max(int(q.group(1)) if q else 0, (BASES.get(L[1].strip()) or {}).get('req') or 0)
 if LEVEL: UTEXT = {n: t for n, t in UTEXT.items() if ureq(t) <= LEVEL}   # one you cannot wear yet is no upgrade
-base_viol = None
 def uniques():
     found = []
     for f in glob.glob(os.path.join(M, 'u_*.json')):
@@ -813,7 +811,7 @@ SHORTS = 15   # Spirit a player can still find on an amulet, a jewel or a passiv
 # (27 Dec 2026: 30 in use where the buffs came to 330 of 202), and a buff was then added to a build that had none to spare.
 SPM = J('spirit'); SP_SUM = sum(x.get('total_reserved') or 0 for x in SPM.get('spirit_breakdown') or []); SP_CAP = SPM.get('capacity') or 0; SP_OVER = bool(SP_CAP) and SP_SUM > SP_CAP
 def gap_buffs():
-    b = VAL['base']['spirit']; free = b[1] - b[0] if not SP_OVER else min(b[1] - b[0], SPM.get('unreserved_after') or 0); own = [n for _, n, _g in META['_own']]; T = sorted((k for k in VAL if k.startswith('buff_') and worth(k) >= 1), key=lambda k: -worth(k)); n = short = 0; near = []
+    b = VAL['base']['spirit']; free = b[1] - b[0] if not SP_OVER else min(b[1] - b[0], SPM.get('unreserved_after') or 0); own = [n for _, n, _g in META['_own']]; T = sorted((k for k in VAL if k.startswith('buff_') and worth(k) >= 1), key=lambda k: -worth(k)); n = 0; near = []
     if any(o.endswith(' Banner') for o in own):   # Path of Building plants every Banner at once, the game one: a second is worth nothing (27 Dec 2026)
         import banner, clears
         if sum(1 for o in own if o.endswith(' Banner')) >= banner.limit(clears.worn(X) + clears.taken(X, TREE)): T = [k for k in T if not k.endswith(' Banner')]
@@ -887,7 +885,7 @@ def gap_corruption():
     top_ = sorted(odds.items(), key=lambda t: -t[1][0])[:2]
     checked('corruption', 'none' if odds else 'skipped', ('%d enchantments a Vaal Orb can add to what you wear were weighed. Do not bet an item you need: about one time in four it adds one, and only %s would help you.' % (n, ' and '.join('%d of %d on your %s' % (g, t_, slot_word(s)) for s, (g, t_) in top_))) if odds else 'Everything you wear is corrupted already.')
 def gap_limbs():
-    R_ = []; have_ = [(s, ITEMS[s]['name']) for s in ITEMS if re.match(r'(Arm|Leg) \d$', s)]
+    have_ = [(s, ITEMS[s]['name']) for s in ITEMS if re.match(r'(Arm|Leg) \d$', s)]
     for kind in ('Arm', 'Leg'):
         n = sum(1 for s, _ in have_ if s.startswith(kind)); L = sorted((l for l in LIMBS if l['kind'] == kind and useful(l['line']) and lv_([l['line']]) >= .8), key=lambda l: -lv_([l['line']]))
         if n >= 2 or not L: continue
@@ -906,7 +904,7 @@ def gap_swap():
     if not SWAPS: checked('swap', 'none', 'You use one set of weapons.'); return
     out = []
     for n in sorted({set_of(s) for s in SWAPS} - {MS or 1}):
-        w = [s for s in SWAPS if set_of(s) == n]; names_ = ' and '.join(dict.fromkeys(ITEMS[s]['name'] for s in w)); q = VAL.get('ws_%d' % n); use = SKIN(n) if callable(SKIN) else []
+        w = [s for s in SWAPS if set_of(s) == n]; names_ = ' and '.join(dict.fromkeys(ITEMS[s]['name'] for s in w)); q = VAL.get('ws_%d' % n)
         if not w or not q: continue
         d_ = 100 * (q['sus'] / VAL['base']['sus'] - 1) if VAL['base']['sus'] else 0; t = '%s (set %d)' % (names_, n)
         t += ': %s does the same there, so it is not used in that set' % MNAME if abs(d_) < .05 else ': %s does %.0f%% %s with it than with your main weapons' % (MNAME, abs(d_), 'more damage' if d_ > 0 else 'less damage')
@@ -1425,7 +1423,7 @@ def stacked_range(m, r):
     return {g: (round(to(q['dps'], b['dps'], r.get('dps_pct') or 0), 1), round(to(q['ehp'], b['ehp'], r.get('ehp_pct') or 0), 1)) for g, q in W['grades'].items()}
 def whole_words(o, m, r, brk):
     """the words of a gear step that was measured as a whole item, and the range the page shows"""
-    W = m['whole']; R_ = stacked_range(m, r); name = re.sub(r' \d$', '', m['slot']).lower(); order_ = [g for g in ('cheap', 'fair', 'good') if g in R_]; others = [g for g in order_ if g != W['main']]
+    W = m['whole']; R_ = stacked_range(m, r); order_ = [g for g in ('cheap', 'fair', 'good') if g in R_]; others = [g for g in order_ if g != W['main']]
     IL = ITEMS[m['slot']]['lines']; on_ = ['runes'] * any('{rune}' in l for l in IL) + ['anoint'] * any('Allocates ' in l for l in IL)
     lines = lambda g: ', '.join(W['grades'][g]['lines']); bad = [g for g in order_ if g not in W['up'] and order_.index(g) < order_.index(W['main'])]
     if m['tier'] != 'cheap' and len(W['up']) > 1:
@@ -1686,7 +1684,7 @@ def fill_checks():
     checked('anoint', 'none' if RAW else 'skipped', 'Every notable was tried as an anoint.' if RAW and ITEMS.get('Amulet') else 'There is no amulet in your build code.')
     if not ITEMS.get('Amulet'): CHECK['anoint'][0] = 'skipped'
     ns = len(SG.get('candidates') or []); checked('supports', 'none' if ns else 'skipped', '%d supports that fit %s were compared.' % (ns, main_skill) if ns else 'No supports were compared.')
-    nl = len(J('lineage').get('picks') or []); checked('lineage', 'none' if BUD else 'skipped', 'Lineage supports were priced and compared, up to 60% of your budget.' if BUD else 'They need a budget: say how many divines you have.')
+    checked('lineage', 'none' if BUD else 'skipped', 'Lineage supports were priced and compared, up to 60% of your budget.' if BUD else 'They need a budget: say how many divines you have.')
     checked('passives', 'none' if PN else 'skipped', 'The best of the whole tree for damage and for EHP were measured, with what pays for them.')
     checked('locked', 'none', 'Passives that open once others are taken were worked out as well.'); checked('keystones', 'none', ('In reach and measured: %s.' % ', '.join(KEYS[:6])) if KEYS else 'No keystone you do not have is within 7 points.')
     checked('sets', 'none' if SETNUMS else 'none', 'The passives of each weapon set were weighed, and open points looked for.' if SETNUMS else 'You use no weapon set passives.')
@@ -1805,7 +1803,7 @@ def unpriced(v):
 # ---------- the words ----------
 risks = [x for x in HC.get('rip_risks') or [] if x['severity'] in ('critical', 'high') and not re.search(r'Item Rarity|Charm Slots|Bonded|Sekhemas|Unmodeled|Unmet Attribute|One-Shot', x['title']) and 'removes 2x Energy Shield' not in str(x.get('summary'))]
 prev = (R.get('previous') or {}).get('sus'); main_skill = load_.get('main_skill') or 'Your main skill'
-top = FIN['steps'][-1] if FIN['steps'] else BASE; gain = (top['sus'] / BASE['sus'] - 1) * 100 if BASE['sus'] else 0; egain = (top['ehp'] / BASE['ehp'] - 1) * 100 if BASE['ehp'] else 0
+top = FIN['steps'][-1] if FIN['steps'] else BASE; gain = (top['sus'] / BASE['sus'] - 1) * 100 if BASE['sus'] else 0
 capped = [k for k in ('fire', 'cold', 'lightning') if BASE['res'][k] < 75]
 rows_at = {o.get('key'): i for i, o in enumerate(rows, 1)}
 for o in rows:

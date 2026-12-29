@@ -145,7 +145,7 @@ window.craftMount = function (ROOT, API) {
   /** Goal mods as the engine's targets: the must-haves, with the extras beside them. */
   function resolved(slug, L) { const f = q => q.map(t => ENG.resolveTarget(slug, t.fam, t.maxTier)).filter(t => t.ids.size), T = f(mustOf(L)); T.nice = f(L.filter(t => t.nice)); return T; }
   /** After the must-haves on a reveal: the extra to take when it is on offer. */
-  function niceTake(state, side) { const o = ENG.openOn(state), L = ENG.missingTargets(state, niceT()).filter(t => !side || t.side === side); return L.length ? ` If not, take ${eitherOf(L.map(shortGoal), 'or')} (nice to have).` : ''; }
+  function niceTake(state, side) { const L = ENG.missingTargets(state, niceT()).filter(t => !side || t.side === side); return L.length ? ` If not, take ${eitherOf(L.map(shortGoal), 'or')} (nice to have).` : ''; }
   /** Under the plan: how many finished ones have the extras, free slots filled. */
   function niceLine(wins) {
     const o = niceT().length && ENG.niceOdds(wins || [], niceT()); if (!o) return '';
@@ -2332,7 +2332,7 @@ window.craftMount = function (ROOT, API) {
   function renderTriage() {
     renderVers(); const v = $('#triage'); if (!v) return;
     if (!INFO || !INFO.slug || !STATE) { v.innerHTML = ''; renderFinish(); return; }
-    const uniq = INFO.rarity === 'unique', u = uniq && UNIQ && UNIQ.find(x => String(x.name).toLowerCase() === String(INFO.name || '').toLowerCase());
+    const uniq = INFO.rarity === 'unique';
     if (uniq && !UNIQ) API.data('uniq_prices').then(r => { UNIQ = Array.isArray(r) ? r : []; renderTriage(); }, () => { UNIQ = []; });
     const typed = divIn('#e-cur'), worth = worthNow(), call = callNow();
     const wTxt = worth == null ? '' : typed != null || uniq ? 'about ' + divTxt(worth) : estTxt(worth * DIV()), how = typed != null ? '' : uniq ? ' on poe.ninja' : ' (estimate)';
@@ -2805,7 +2805,7 @@ window.craftMount = function (ROOT, API) {
       for (const x of STATE.mods) if (x.m) for (const g of x.m.fams) taken.add(g);
       for (const t of S.targets) { const f = every.find(y => y.fam === t.fam); if (f) for (const g of f.groups) taken.add(g); }
       const fams = every.filter(f => !f.desecOnly && !S.targets.some(t => t.fam === f.fam) && ![...f.groups].some(g => taken.has(g)));
-      const rar = STATE.rarity, b = STATE.base || {};
+      const b = STATE.base || {};
       // every plan takes a normal or magic item to rare first (Alchemy or Regal), so the room is the rare's
       const cap = { prefix: b.mp, suffix: b.ms };
       const used = { prefix: 0, suffix: 0 };

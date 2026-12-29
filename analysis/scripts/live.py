@@ -239,7 +239,6 @@ lap('ups')
 # ---- buffs
 out['buffs'] = {}
 if not A.no_buffs:
-    spc = re.compile(r'%s' % '|'.join(re.escape(b) for b in ('',)))
     sp = subprocess.run([P, 'pob', 'spirit', '--slot', SL, '--json', '--full'], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300)
     try: sb = {b['label']: b['total_reserved'] for b in json.loads(sp.stdout).get('spirit_breakdown', [])}
     except Exception: sb = {}

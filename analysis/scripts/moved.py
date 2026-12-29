@@ -9,7 +9,7 @@ step, unless something in the very place that step is about changed, so the word
    order: [{rank, n, by}]}
 Only steps of the plan count: ideas beside it come and go by a tenth of a percent."""
 import re
-import knobs, rulesv, track
+import rulesv, track
 STEP = re.compile('stacked in plan order')
 def step(u): return bool(u.get('step') or STEP.search(str(u.get('evidence') or '')))
 def who(u):
