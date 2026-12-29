@@ -36,13 +36,13 @@ function nextSteps(checks, plan, done, n, ups) {   // plan: the open upgrades in
 // The first step the player has not ticked off (Done or Got it), for a character card. Worked out when the card is
 // drawn, from that character's own ticks, so ticking a step on its page moves the card on.
 function cardNext(id) {
-  const u = id === 'main' ? (rowsOf('maindoc') || [])[0] : (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id);
-  const a = u ? asObj(u.analysis) : null, ups = a && a.detail && Array.isArray(a.detail.upgrades) ? a.detail.upgrades.filter((x) => !haveUp(u, x)) : [];
+  const u0 = id === 'main' ? (rowsOf('maindoc') || [])[0] : (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id);
+  const a = u0 ? asObj(u0.analysis) : null, u = u0 && Object.assign({}, u0, { id, analysis: a }), ups = a && a.detail && Array.isArray(a.detail.upgrades) ? a.detail.upgrades.filter((x) => !haveUp(u, x)) : [];
   if (!a || !a.detail) return null;   // not analysed yet
   const S = charSet(id), done = S.done && typeof S.done === 'object' ? S.done : {}, got = Array.isArray(S.got) ? S.got : [];
   // follows the character's Playing for switch: picks that only help in the other kind of play come last
   const fk = S.focus || settingsNow().focus || 'map', off = (x) => ((fk === 'map' && x.fits === 'boss') || (fk === 'boss' && x.fits === 'map') ? 1 : 0);
-  const pl = planPicked(Object.assign({}, u, { id })), at = (x) => pl.steps.findIndex((s) => Number(s.rank) === Number(x.rank));   // the plan picked on its page
+  const pl = planPicked(u), at = (x) => pl.steps.findIndex((s) => Number(s.rank) === Number(x.rank));   // the plan picked on its page
   const list = (pl ? ups.filter((x) => at(x) >= 0).sort((x, y) => at(x) - at(y)) : ups.slice().sort((x, y) => off(x) - off(y) || Number(x.rank) - Number(y.rank))).filter((x) => !DONE_COST[x.cost] && !done[doneKey(x)] && got.indexOf(gotKey(x)) < 0);
   const d = nextSteps(Array.isArray(a.detail.checks) ? a.detail.checks : [], list, done, 1, pl ? (a.detail.live || {}).ups : null)[0];
   if (!d) return null;

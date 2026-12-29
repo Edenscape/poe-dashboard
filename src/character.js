@@ -144,7 +144,7 @@ dash.draw('code_status', (el) => {
   const what = [M.code_changed ? 'new code' : '', M.buffs_changed && !(typeof lvData === 'function' && lvData()) ? 'Spirit buffs switched on or off' : '', M.have_changed ? 'passives you marked on the tree' : ''].filter(Boolean);
   if (M.status === 'running') { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Analysing now')); }
   else if (M.status === 'requested') { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Analysis requested: send the message in the Claude chat')); }
-  else if (typeof oodBtn === 'function' && staleText()) el.append(make('span', 'nj-sep', ' \u00b7 '), oodBtn(staleText(), staleOpen, () => { staleOpen = !staleOpen; dash.draw('stale'); dash.draw('code_status'); }));
+  else if (typeof oodBtn === 'function' && staleText()) el.append(make('span', 'nj-sep', ' \u00b7 '), oodBtn(staleText(), staleOpen, () => { staleOpen = !staleOpen; dash.draw('stale'); dash.draw('code_status'); if (staleOpen) document.getElementById('stale').scrollIntoView({ block: 'nearest' }); }));
   else if (what.length) { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Changed since the analysis: ' + what.join(', '))); }
 });
 let showChatLink = false;

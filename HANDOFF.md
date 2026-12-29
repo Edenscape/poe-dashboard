@@ -31,8 +31,6 @@ Last updated: 30 Dec 2026, after the back button on computers.
 One page or part per chat.
 - **A light mode** that follows Windows: asked about, left for last. About 650 colours in the stylesheets and 90 in the scripts are written by hand, and the trees are drawn on a canvas.
 - **Faults and loose ends:**
-  - On the live dashboard `main.js` does not see the functions of files that load after it (seen on the page 30 Dec 2026: the menu's mark never left Home until `window.svView` was set). Its other calls of that kind are skipped there without
-    an error: `analysisDone`, `canRefresh`, `defaultRefresh`, `pickMain`, `upPick`, `upTable` (more.js), `lvData`, `oodBtn`, `staleText`, `topGain` (live.js). Put each on `window`, then try Analyse, Upgrades and Gear & skills on the live page.
   - Good mods rest on a thin read of this league: a new one is wanted (`docs/data.md`).
   - A bow build's sheet DPS read 6% under poe.ninja's, on a code rebuilt by hand: check it on a code pasted whole.
   - The live change log is short of 40 older entries of `local/data/changelog.json` (23 to 27 Dec, counted 28 Dec 2026). Not looked into.
@@ -79,7 +77,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - The live dashboard runs each script in a scope of its own. As far as it shows: a file can use the let, const and class of files
   loaded before it, not of files loaded after it, so `main.js` cannot read a variable of `more.js`. A plain browser test does not
   catch this; `local/tools/scope_check.js` does (run by `test_units.py` on the folded files, which a release waits for).
-  A function of a later file is not seen either, unless it is on `window`; the checker does not look for that yet.
+  A function of a later file is not seen either, unless it is on `window`; the checker fails on one that is not.
   Every part of `main.js` is used by another part, so the next move out of it needs the live page looked at.
 - What the live dashboard's database hands out is read-only all the way down, and a change to it is dropped without an error; the Windows app and a test page hand out ordinary objects. Copy it before changing it
   (`copy` in `src/level.js`; 30 Dec 2026: a second plan, a tick and Remove did nothing there). To test: freeze what is read. And `db.doc()` there refuses an address with an odd number of parts, at once:

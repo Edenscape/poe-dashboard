@@ -3038,6 +3038,7 @@ function crObj(v) {
 }
 const CR_WAIT = new Map();
 /** Resolves with a dataset's data once it has loaded (reading it starts the load). */
+window.crData = crData;   // more.js asks it for the explanations, and loads before it
 function crData(id) {
   return new Promise((resolve, reject) => {
     const check = () => {

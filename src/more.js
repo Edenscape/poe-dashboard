@@ -488,7 +488,8 @@ function gnFit() {
 }
 window.addEventListener('resize', gnFit); [0, 400, 2000].forEach((t) => setTimeout(gnFit, t)); document.addEventListener('change', () => setTimeout(gnFit, 50));
 function svView(v) { gnMark(v); }
-window.svView = svView;   // main.js loads first and calls it: on the live dashboard it does not see the function by itself
+// main.js loads first and calls these: on the live dashboard it does not see a function of a later file unless it is on window (local/tools/scope_check.js says when one is missing)
+window.svView = svView; window.upTable = upTable; window.upPick = upPick; window.pickMain = pickMain; window.analysisDone = analysisDone; window.canRefresh = canRefresh; window.defaultRefresh = defaultRefresh; window.openAnalysePanel = openAnalysePanel;
 
 // ----- What the words mean: tap a marked word (or a DPS or EHP tag) for a plain explanation
 const TERMS = {
