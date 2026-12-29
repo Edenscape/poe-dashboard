@@ -681,6 +681,7 @@ function frSet(k) {
 const pg = document.documentElement;   // the whole page, not .pg: on a phone the bottom bar is moved out of .pg and takes the same colours
 if (k) pg.style.setProperty('--frost', frUrl(k)); else pg.style.removeProperty('--frost');
 }
+window.frostFor = (asc, cls) => { const k = frKey(asc, cls); if (k) frSet(k); };   // the page of a character with no analysis (characters.js) has the same band
 try { const k = localStorage.getItem('poe2-frost'); if (k && FROST[k]) frSet(k); } catch (e) { /* no storage here: the menu is plain until a character is opened */ }
 dash.draw('frost', (el) => {
 const r = (rowsOf('roster') || []).find((x) => x.id === charKey()), k = r ? frKey(r.asc, r.cls) : '', a = r && ascArtHTML(r.asc, r.cls);

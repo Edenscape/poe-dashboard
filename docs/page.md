@@ -73,6 +73,13 @@ All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it
   `--pt` is the height of the art (196px, 132 on a phone on its side), `--fr-top` the measured height of `#top`. On the Passive tree, where `#top` is hidden, only a strip 68px high is left.
   The bottom bar (640 or less) takes `--frost` too: it is moved out of `.pg`, so `frSet` puts the colours on the `html` element. On Crafting `#p-item` has the band once there is an item.
 - Not tested: a real phone (a browser at 340, 393, 768 and 852 wide only), Text size on a phone.
+- **Every page has it** (29 Dec 2026): "Every other page in the refined look" at the end of `look.css`. The rules for a new part: no box (cells and rows under `--line`), no tile behind a picture,
+  one of a few is marked by a 2px accent line and bold (`.nj-fsw`, `.tm-btn`, `.tm-set`, `.fm-seg`, `.st-seg`, `.nj-logf`, `.pl3-b`, `.st-goal`), a badge is a word in its colour. Filled on purpose: Playing for on the
+  glass, the switch on the tree map, the gear squares and the Temple board.
+- **The band across the top on a PC:** from 861 to 1439 wide, or under 700 tall, a character has the art at the left of a band with the name and the buttons beside it; the character switch stands under the
+  face. A character with no analysis has the same band at every size (`.fr-band` in `basic_view`, `characters.js`; its colours through `window.frostFor`).
+- **Calmer colours:** the weapon sets and Take or Refund first on the tree (`TM_COL` in `tree.js`, and by hand in `page.css`), the Spirit bar (`SEGCOL` in `core.js`), the Temple's rooms. The accents a
+  player can pick in Settings are as they were.
 - **An empty slot's rare** shows a plain base of its kind (`SLOT_PIC` in `pics.js`).
 - Not done: the box over the game (`app/clip_draw.go`) still draws in Archivo, from `app/font/`.
 

@@ -736,7 +736,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
   showDetail(sel());
 }
 
-const SEGCOL = ['#c8a45a', '#5aa7e8', '#2ecc8f', '#d36bd1', '#ff6a4d', '#eeece8', '#8b8bff', '#4fd1c5'];
+const SEGCOL = ['#c8a45a', '#7fa8d1', '#7dbd97', '#b98bc4', '#d98570', '#e4e0d8', '#9d9be0', '#78b8b4'];
 dash.draw('spirit_meter', (box) => {
   const r = rowsOf('c_skills');
   box.replaceChildren();

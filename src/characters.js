@@ -626,7 +626,9 @@ dash.draw('basic_view', (box) => {
       .then(() => dash.draw('basic_view'));
     return;
   }
-  const head = make('header', 'nj-head');
+  const head = make('header', 'nj-head fr-band');
+  const band = make('div', 'fr'), ba = make('div', 'fr-art'); band.setAttribute('aria-hidden', 'true'); ba.innerHTML = ascArtHTML(row.asc, row.cls) || ''; band.append(ba, make('div', 'fr-sheet')); head.classList.toggle('fr-none', !ba.firstChild);
+  if (window.frostFor) window.frostFor(row.asc, row.cls);
   const pt = make('div', 'nj-portrait'); pt.innerHTML = ascArtHTML(row.asc, row.cls) || '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.swords + '</svg>';
   const idb = make('div', 'nj-id');
   idb.append(make('p', 'nj-league', (row.analysis && Array.isArray(row.analysis.findings)) ? 'Analysed' : 'Quick result'), make('h1', 'nj-name', row.name),
@@ -667,7 +669,7 @@ dash.draw('basic_view', (box) => {
     an.disabled = false;
   });
   act.append(an, rm, anMsg);
-  head.append(pt, idb, act);
+  head.append(band, pt, idb, act);
   box.append(head);
 
   const A = (row.analysis && Array.isArray(row.analysis.findings)) ? row.analysis : null;

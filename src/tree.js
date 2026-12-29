@@ -1,7 +1,7 @@
 /* ===================== Passive tree map ===================== */
 const TM = { show: 'all', view: 'tree', q: '', cmd: null, goto: null, plan: 'cur' };
 function tmDraw() { dash.draw('tree_map'); }
-const TM_COL = { core: '#e3e0d9', set1: '#d03038', set2: '#66b01a', set3: '#338ced', add: '#34e0a1', drop: '#f97316' };
+const TM_COL = { core: '#e3e0d9', set1: '#cc5650', set2: '#86ab4c', set3: '#6a9dd4', add: '#6fd6ab', drop: '#e8955a' };
 const TM_SET = { core: 'Core, in every weapon set', set1: 'Weapon set 1', set2: 'Weapon set 2', set3: 'Weapon set 3', add: 'Recommended: take', drop: 'Recommended: drop' };
 const TM_SZ = { Normal: [26, 0.9, 9], Notable: [48, 1.7, 17], Keystone: [78, 3, 24], Socket: [48, 2, 15], 'Class start': [78, 3, 20], 'Ascendancy start': [78, 3, 20] };
 const TM_HIT = '#fde047';
