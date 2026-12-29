@@ -1,5 +1,5 @@
 {
- "built": "2026-12-28",
+ "built": "2026-12-29",
  "src": {
   "v": {
    "reports": [
@@ -196,7 +196,7 @@
      "t": "16 div an hour over 5 hours, 50 exalted spent"
     }
    ],
-   "read": "2026-12-28",
+   "read": "2026-12-29",
    "ok": true,
    "at": "2026-12-25"
   },
@@ -207,33 +207,33 @@
       "grand"
      ],
      "who": "6b83c091",
-     "lo": 49.1,
-     "hi": 49.1,
+     "lo": 52.2,
+     "hi": 52.2,
      "per": "hour",
      "claim": false,
-     "t": "49.1 div an hour at today’s prices: Juiced Grand Expedition Farm"
+     "t": "52.2 div an hour at today’s prices: Juiced Grand Expedition Farm"
     },
     {
      "farms": [
       "ritual"
      ],
      "who": "bd7337aa",
-     "lo": 45.2,
-     "hi": 45.2,
+     "lo": 47.3,
+     "hi": 47.3,
      "per": "hour",
      "claim": false,
-     "t": "45.2 div an hour at today’s prices: Ritual Omen Farming with Head of the King Chains"
+     "t": "47.3 div an hour at today’s prices: Ritual Omen Farming with Head of the King Chains"
     },
     {
      "farms": [
       "ritual"
      ],
      "who": "50dcbed8",
-     "lo": 38.1,
-     "hi": 38.1,
+     "lo": 38.2,
+     "hi": 38.2,
      "per": "hour",
      "claim": false,
-     "t": "38.1 div an hour at today’s prices: Ritual Farming in Cities"
+     "t": "38.2 div an hour at today’s prices: Ritual Farming in Cities"
     },
     {
      "farms": [
@@ -241,65 +241,65 @@
       "genesis"
      ],
      "who": "ddbdd813",
-     "lo": 26.7,
-     "hi": 26.7,
+     "lo": 29.7,
+     "hi": 29.7,
      "per": "hour",
      "claim": false,
-     "t": "26.7 div an hour at today’s prices: Breach Hive Farm"
+     "t": "29.7 div an hour at today’s prices: Breach Hive Farm"
     },
     {
      "farms": [
       "abyss"
      ],
      "who": "a1e92ddb",
-     "lo": 24.2,
-     "hi": 24.2,
+     "lo": 26.3,
+     "hi": 26.3,
      "per": "hour",
      "claim": false,
-     "t": "24.2 div an hour at today’s prices: Amanamu Abyss Farming for Omens and Invitations"
-    },
-    {
-     "farms": [
-      "abyss"
-     ],
-     "who": "d335a002",
-     "lo": 19.8,
-     "hi": 19.8,
-     "per": "hour",
-     "claim": false,
-     "t": "19.8 div an hour at today’s prices: Abyss City Farm with Ulaman"
+     "t": "26.3 div an hour at today’s prices: Amanamu Abyss Farming for Omens and Invitations"
     },
     {
      "farms": [
       "trial"
      ],
      "who": "8b3cd8ce",
-     "lo": 18.7,
-     "hi": 18.7,
+     "lo": 19.9,
+     "hi": 19.9,
      "per": "hour",
      "claim": false,
-     "t": "18.7 div an hour at today’s prices: Trial of Chaos 30-Round Farm"
+     "t": "19.9 div an hour at today’s prices: Trial of Chaos 30-Round Farm"
+    },
+    {
+     "farms": [
+      "abyss"
+     ],
+     "who": "d335a002",
+     "lo": 18.4,
+     "hi": 18.4,
+     "per": "hour",
+     "claim": false,
+     "t": "18.4 div an hour at today’s prices: Abyss City Farm with Ulaman"
     },
     {
      "farms": [
       "essence"
      ],
      "who": "ddbdd813",
-     "lo": 8.8,
-     "hi": 8.8,
+     "lo": 9.2,
+     "hi": 9.2,
      "per": "hour",
      "claim": false,
-     "t": "8.8 div an hour at today’s prices: Essence Farming While Progressing the Atlas"
+     "t": "9.2 div an hour at today’s prices: Essence Farming While Progressing the Atlas"
     }
    ],
-   "read": "2026-12-28",
+   "read": "2026-12-29",
    "ok": true,
-   "at": "2026-12-28"
+   "at": "2026-12-29"
   },
   "k": {
    "hand": "2026-12-27",
    "changed": false,
-   "read": "2026-12-28",
+   "read": "2026-12-29",
    "seen": "8acca380331e"
   }
  }
