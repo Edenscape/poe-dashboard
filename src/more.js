@@ -715,51 +715,89 @@ document.addEventListener('pointermove', (ev) => {
 ['pointerdown', 'wheel', 'keydown'].forEach((n) => document.addEventListener(n, xHide, { passive: true, capture: true }));
 document.addEventListener('scroll', xHide, { passive: true, capture: true }); document.documentElement.addEventListener('pointerleave', xHide);
 
-// ----- A short walkthrough: by itself the first time on a dashboard with no characters, and from Settings any time. Skip ends it for good.
+// ----- Show me around: goes through the real pages, one thing at a time. By itself the first time on a dashboard with no characters and on the first
+// character opened after that, and from Settings any time. Skip ends it for good. docs/page.md, Show me around.
+// A step: the page or tab it is on, what it points at (the first of the list that is on screen), its heading and its words.
 const TOUR = {
-  home: [
-    ['.nj-addcard', 'Start with a character', 'Paste a Path of Building code here. Importing your character in Path of Building and pressing Generate gives you one.'],
-    ['[data-go="craft"]', 'Found something good?', 'Copy an item in game and paste it in Crafting. It says keep, sell, craft or vendor, and how. Bases to buy lists what is worth making.'],
-    ['[data-go="strats"]', 'Maps and Breach', 'Strats holds map setups, Atlas choices and the Genesis tree, with every choice spelled out.'],
-    ['#home-settings', 'Your budget', 'Tell Settings what you can spend. Upgrades and trade searches then stay inside it. You can replay this tour there too.']
-  ],
-  char: [
-    ['#char-analyse', 'Press Analyse', 'It measures your build in Path of Building and works out what to change. Do it again after you change gear, gems or passives.'],
-    ['.nj-tabbtn[data-tab="upgrades"]', 'Upgrades', 'What to change, best first. Pick Damage, Balanced or Survival at the top, then work down the list and tick things off.'],
-    ['.nj-tabbtn[data-tab="skills"]', 'Gear and skills', 'What you wear and which buffs to run with the Spirit you have.'],
-    ['.nj-tabbtn[data-tab="tree"]', 'Passive tree', 'Your tree, with the suggested passives marked. Every suggestion says which points pay for it.']
-  ]
+  start: ['home', ['#home-start'], 'Start here', 'The four things you do most: judge a drop, upgrade a character, pick a farm, set a loot filter.'],
+  mine: ['home', ['.nj-char:not(.nj-addcard)'], 'Your characters', 'Press one to open it. Once it is analysed, Next on its card names the one thing to do first.'],
+  level: ['home', ['.lv-home'], 'Starting a new character?', 'Pick an Ascendancy and a skill. You get the skills, supports and passives for each act. This league’s top builds are in there too.'],
+  over: ['overview', ['#sec-coach'], 'Overview', 'The one figure to work on, and what to aim for. The step to do first is under it, then the rest of your plan.'],
+  ups: ['upgrades', ['.pl3', '.up-next'], 'Upgrades', 'Pick a plan: Damage, Balanced or Survival. Its next step stands by itself under it. Mark that Done and the one after it takes its place.'],
+  tryit: ['try', ['#sec-try-item'], 'Try changes', 'Paste an item to see if it beats yours, or switch on several changes to see what they do together. Nothing here is saved.'],
+  gear: ['skills', ['#sec-gear .nj-doll', '#sec-gear'], 'Gear and skills', 'Press an item to see what to change in that slot. Your skills, your Spirit and how to play it are further down.'],
+  tree: ['tree', ['.tm-plan', '.tm-bar'], 'Passive tree', 'Which passives to take, and which to refund for them. Recommended marks them on the map, and How and why gives the reason.'],
+  again: ['overview', ['#char-analyse'], 'After you change something', 'Changed gear, gems or passives? Press More, then Update code, and paste your new build. Analyse works out the plan again.'],
+  item: ['craft', ['#item-text'], 'Found something good?', 'Copy an item in game and paste it here. It says craft, sell or vendor. If you craft it, you get one step at a time.'],
+  goal: ['craft', [() => { const b = document.getElementById('btn-high'); return b && b.parentElement; }], 'More ways to craft', 'High-end items shows what top players wear and how to make it. Bases to buy lists what is worth making. Sort drops goes through a lot of items at once.'],
+  farm: ['strats', ['#view-strats .st-tabs'], 'What to farm', 'Farms are in order of Divine Orbs an hour. Press one for how to set it up. Atlas choices and League are beside it.'],
+  budget: ['settings', ['#set-row-budget'], 'Your budget', 'Say how many divines you can spend. Your plan and every trade search stay within it. Show me around is on this page too.'],
+  add: ['home', ['.nj-addcard'], 'Now add a character', 'Press here and paste a Path of Building code. It shows you where to get one.']
 };
+const TOUR_CHAR = ['over', 'ups', 'tryit', 'gear', 'tree', 'again'];
 let tourAt = null;
 const tourSeen = () => { const v = settingsNow().tour; return v && typeof v === 'object' ? v : {}; };
-const tourEl = (sel) => Array.from(document.querySelectorAll(sel)).find((x) => x.getClientRects().length) || null;
+const tourEl = (list, n) => { for (const s of list.slice(0, n)) { const e = (typeof s === 'function' ? [s()] : Array.from(document.querySelectorAll(s))).find((x) => x && x.getClientRects().length && x.getBoundingClientRect().height > 12); if (e) return e; } return null; };
+// the character it shows: the one used last, else the sample; only one with a full page
+const tourChar = () => { const L = (rowsOf('roster') || []).filter((c) => c.has_detail || c.id === 'main'), c = startChar(); return (c && L.find((x) => x.id === c.id)) || L.find((x) => !x.sample) || L[0] || null; };
+function tourGo(to) {
+  if (['home', 'craft', 'strats', 'settings'].includes(to)) {
+    if (VIEW !== to) showView(to);
+    if (to === 'craft') { const k = bkInner(), b = k && document.getElementById(k + '-done'); if (b) b.click(); }   // a page inside Crafting was left open
+    return;
+  }
+  if (VIEW !== 'char') { const c = tourChar(); if (!c) return; openChar(c.id === 'main' ? null : c.id); }
+  selectTab(to);
+}
 function tourEnd(all) {
-  const k = tourAt && tourAt.k, back = tourAt && tourAt.back; tourAt = null; document.querySelectorAll('.tour, .tour-ring').forEach((x) => x.remove()); removeEventListener('resize', tourPlace); removeEventListener('scroll', tourPlace, true);
-  saveSettings({ tour: Object.assign({}, tourSeen(), all ? { home: 1, char: 1 } : { [k]: 1 }) }).catch(() => { /* it may show once more */ }); if (back && back.focus) back.focus();
+  const A = tourAt; if (!A) return; tourAt = null; clearInterval(A.tick); document.querySelectorAll('.tour, .tour-ring').forEach((x) => x.remove()); removeEventListener('resize', tourPlace); removeEventListener('scroll', tourPlace, true);
+  if (window.backHold) window.backHold(false);
+  saveSettings({ tour: Object.assign({}, tourSeen(), all ? { home: 1, char: 1 } : A.done) }).catch(() => { /* it may show once more */ }); if (A.back && A.back.focus && A.back.getClientRects().length) A.back.focus({ preventScroll: true });
 }
+// where the part pointed at can be seen: not behind the bar at the bottom of a phone
+function tourLow() { const n = Array.from(document.querySelectorAll('.nj-portal')).find((e) => e.matches('nav') && e.getClientRects().length); return n ? n.getBoundingClientRect().top : innerHeight; }
 function tourPlace() {
-  if (!tourAt) return; const t = tourEl(tourAt.steps[tourAt.i][0]), ring = document.querySelector('.tour-ring'), box = document.querySelector('.tour'); if (!t || !ring || !box) return;
-  const r = t.getBoundingClientRect(), w = innerWidth, h = innerHeight; Object.assign(ring.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
-  const b = box.getBoundingClientRect(), below = r.bottom + 16 + b.height < h - 8;
-  box.style.top = Math.max(8, Math.min(h - b.height - 8, below ? r.bottom + 16 : r.top - b.height - 16)) + 'px'; box.style.left = Math.max(12, Math.min(w - b.width - 12, r.left + r.width / 2 - b.width / 2)) + 'px';
+  const A = tourAt; if (!A || !A.el) return; const ring = document.querySelector('.tour-ring'), box = document.querySelector('.tour'); if (!ring || !box) return;
+  if (!A.el.isConnected || !A.el.getClientRects().length) { const t = tourEl(TOUR[A.steps[A.i]][1]); if (!t) return; A.el = t; }   // drawn again
+  const r = A.el.getBoundingClientRect(), w = innerWidth, h = tourLow(), x = Math.max(4, r.left - 8), y = Math.max(4, r.top - 8), x2 = Math.min(w - 4, r.right + 8), y2 = Math.min(h - 4, r.bottom + 8);
+  Object.assign(ring.style, { left: x + 'px', top: y + 'px', width: Math.max(0, x2 - x) + 'px', height: Math.max(0, y2 - y) + 'px' });
+  const b = box.getBoundingClientRect(), top = y2 + 12 + b.height < innerHeight - 8 ? y2 + 12 : y - b.height - 12 > 8 ? y - b.height - 12 : innerHeight - b.height - 12;
+  const over = top < y2 && top + b.height > y, side = over && x2 + 12 + b.width < w - 8;   // no room above or below: beside it
+  box.style.top = Math.max(8, side ? Math.max(y, 12) : top) + 'px'; box.style.left = (side ? x2 + 12 : Math.max(12, Math.min(w - b.width - 12, r.left + r.width / 2 - b.width / 2))) + 'px';
 }
-function tourShow() {
-  const A = tourAt, [sel, head, text] = A.steps[A.i], last = A.i === A.steps.length - 1; document.querySelectorAll('.tour, .tour-ring').forEach((x) => x.remove());
+function tourSee() { const e = tourAt.el, r = e.getBoundingClientRect(), h = tourLow(); if (r.top < 70 || r.bottom > h - 12) { e.style.scrollMarginTop = '76px'; e.scrollIntoView({ block: r.height < h * .5 ? 'center' : 'start' }); e.style.scrollMarginTop = ''; } tourPlace(); }
+// the page is drawn after it is opened, so what a step points at is waited for; one that never comes is left out
+function tourShow(by) {
+  const A = tourAt, st = TOUR[A.steps[A.i]], t0 = Date.now(), run = ++A.run; A.el = null; clearInterval(A.tick);
+  const old = document.querySelector('.tour-ring'); if (old) { old.classList.add('off'); document.querySelectorAll('.tour button').forEach((b) => { b.disabled = !b.classList.contains('tour-skip'); }); }
+  tourGo(st[0]);
+  const look = () => {
+    if (tourAt !== A || run !== A.run) return; const el = tourEl(st[1], Date.now() - t0 < 900 ? 1 : 9);   // the second choice only when the first is not coming
+    if (!el && Date.now() - t0 < (A.i && TOUR[A.steps[A.i - 1]][0] === st[0] ? 1200 : 3000)) { setTimeout(look, 60); return; }
+    if (!el) { A.steps.splice(A.i, 1); if (by < 0 && A.i) A.i--; if (A.i >= A.steps.length) { tourEnd(false); return; } tourShow(by); return; }
+    A.el = el; tourDraw(st); tourSee(); let n = 0; A.tick = setInterval(() => { if (n++ < 5) tourSee(); else tourPlace(); }, 250);   // what draws late moves it
+  };
+  look();
+}
+function tourDraw(st) {
+  const A = tourAt, last = A.i === A.steps.length - 1; document.querySelectorAll('.tour, .tour-ring').forEach((x) => x.remove());
   const ring = make('div', 'tour-ring'), box = make('div', 'tour'), row = make('div', 'tour-b'), btn = (t, cls, f) => { const b = make('button', cls, t); b.type = 'button'; b.addEventListener('click', f); return b; };
-  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Walkthrough'); ring.setAttribute('aria-hidden', 'true');
-  row.append(btn('Skip', 'pg-btn tour-skip', () => tourEnd(true)), make('span', 'tour-n', (A.i + 1) + ' of ' + A.steps.length)); if (A.i) row.append(btn('Back', 'pg-btn', () => { A.i--; tourShow(); }));
-  const go = btn(last ? 'Done' : 'Next', 'pg-btn tour-go', () => { if (last) tourEnd(false); else { A.i++; tourShow(); } }); row.append(go);
-  box.append(make('h3', null, head), make('p', null, text), row); (document.querySelector('.pg') || document.body).append(ring, box);
-  const t = tourEl(sel); if (t) t.scrollIntoView({ block: 'nearest' }); tourPlace(); go.focus({ preventScroll: true });
+  box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Show me around'); ring.setAttribute('aria-hidden', 'true');
+  row.append(btn('Skip', 'pg-btn tour-skip', () => tourEnd(true)), make('span', 'tour-n', (A.i + 1) + ' of ' + A.steps.length)); if (A.i) row.append(btn('Back', 'pg-btn', () => { A.i--; tourShow(-1); }));
+  const go = btn(last ? 'Done' : 'Next', 'pg-btn tour-go', () => { if (last) tourEnd(false); else { A.i++; tourShow(1); } }); row.append(go);
+  box.append(make('h3', null, st[2]), make('p', null, st[3]), row); (document.querySelector('.pg') || document.body).append(ring, box); go.focus({ preventScroll: true });
 }
 function tourStart(k) {
-  if (tourAt) return; const steps = TOUR[k].filter(([s]) => tourEl(s)); if (!steps.length) return;
-  tourAt = { k, steps, i: 0, back: document.activeElement }; addEventListener('resize', tourPlace); addEventListener('scroll', tourPlace, true); tourShow();
+  if (tourAt) return; const R = rowsOf('roster') || [], c = k === 'char' ? R.find((x) => x.id === (activeChar() || 'main')) : tourChar(), some = R.length;
+  const ch = TOUR_CHAR.filter((x) => x !== 'again' || !(c && c.sample));   // the sample has no Analyse
+  const steps = k === 'char' ? ch : ['start'].concat(some ? 'mine' : [], 'level', c ? ch : [], 'item', 'goal', 'farm', 'budget', some ? [] : 'add');
+  if (window.backHold) window.backHold(true);   // for the back button the whole walk is one step
+  tourAt = { steps, i: 0, run: 0, el: null, done: k === 'char' ? { char: 1 } : c ? { home: 1, char: 1 } : { home: 1 }, back: document.activeElement }; addEventListener('resize', tourPlace); addEventListener('scroll', tourPlace, true); tourShow(1);
 }
 document.addEventListener('keydown', (e) => { if (tourAt && e.key === 'Escape') { e.stopPropagation(); tourEnd(true); } }, true);
-// going somewhere else ends that part of the tour
-document.addEventListener('click', (e) => { if (tourAt && !(e.target.closest && e.target.closest('.tour'))) setTimeout(() => { if (tourAt && !tourEl(tourAt.steps[tourAt.i][0])) { tourAt.back = null; tourEnd(false); } }, 200); });
-document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#tour-open')) { showView('home'); setTimeout(() => tourStart('home'), 150); } });
+// going somewhere else ends it
+document.addEventListener('click', (e) => { if (tourAt && e.isTrusted && !(e.target.closest && e.target.closest('.tour'))) setTimeout(() => { if (tourAt && tourAt.el && !tourEl(TOUR[tourAt.steps[tourAt.i]][1])) { tourAt.back = null; tourEnd(false); } }, 200); });
+document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#tour-open')) tourStart('home'); });
 // by itself: the home part only for someone with nothing here yet, the character part the first time they open one after that
 function tourAuto() {
   const S = dash.data('settings'), U = dash.data('uploads'), wn = document.getElementById('whats-new'), sees = tourSeen();
