@@ -31,6 +31,7 @@ async function setupLoad() {
   try { dash.draw('game_moved'); } catch (e) { /* guide.js is not there yet and draws it itself */ }   // its hint is for the owner, who is only known now
   if (ownerView()) { try { dash.refresh('maindoc'); } catch (e) { /* the Duelist shows on the next refresh */ } }
   else if (VIEW === 'char' && !activeChar()) showView('home');
+  if (window.bootCheck) window.bootCheck();   // the loading screen waited for this (motion.js)
 }
 setupLoad();
 async function setupSave() {

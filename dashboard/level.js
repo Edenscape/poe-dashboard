@@ -6,32 +6,35 @@ const READY = (window.LEVEL_DATA || {}).plans || [], SKILLS = (window.LEVEL_DATA
 let D = null, bad = '', open = null, seen = 0, job = null, F = { asc: '', skill: '', weapon: '' }, form = false, timer = 0, note = '', mine = false;
 const app = () => !!window.LOCAL_APP, api = (body) => fetch('/api/levelplan', body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || 'the app did not answer'); return j; });
 const ref = async (name) => { const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); if (!db || !user) throw new Error('saving is not available in this view'); return db.doc('data/users/' + (await user.id()) + '/' + (name || 'level_plans')); };
-const draw = () => { ['level_view', 'level_cards'].forEach((d) => { try { dash.draw(d); } catch (e) { /* not on this page */ } }); };
+const typing = () => { const e = document.activeElement; return e && e.matches('#view-level :is(input, select, textarea)') ? e : null; };
+const draw = (own) => { const e = own !== false && typing(); if (e) e.blur(); ['level_view', 'level_cards'].forEach((d) => { try { dash.draw(d); } catch (e) { /* not on this page */ } }); };
 async function load() { try { const d = await (await ref()).get(), v = d && (typeof d.data === 'function' ? d.data() : d.data); D = v && typeof v === 'object' ? v : {}; bad = ''; } catch (e) { bad = (e && e.message) || 'unknown error'; } if (D && !D.plans) D.plans = {}; draw(); if (app()) poll(); else fetched(); }
 /** the live dashboard: Claude leaves the finished plan in level_new, a document of its own, so that it never writes over what is ticked here meanwhile */
 async function fetched() { clearTimeout(timer); if (!D || !D.ask) return; try { const r = await ref('level_new'), d = await r.get(), v = d && (typeof d.data === 'function' ? d.data() : d.data); if (v && v.acts && v.acts.length) { if (await arrived(v)) await r.delete(); return; } } catch (e) { /* asked again below */ } timer = setTimeout(fetched, 60000); }
 async function arrived(P) { const q = D.ask || {}, old = q.id && D.plans[q.id]; let id = q.id; if (old) merge(old, P); else { id = newId(); D.plans[id] = Object.assign(P, { act: P.first || 1, done: {} }); } delete D.ask; if (!(await save())) return false; note = ''; toast('Levelling plan ready: ' + titleOf(D.plans[id])); if (VIEW === 'level' && (!open || open === id)) show(id); else draw(); return true; }
 async function save() { try { await (await ref()).set(D); return true; } catch (e) { toast('Not saved: ' + ((e && e.message) || 'unknown error')); return false; } }
+const moved = () => { if (window.backCheck) window.backCheck(); };   // a plan opened from the picker is a step for the back button (src/back.js)
 const newId = () => 'l' + Date.now().toString(36), titleOf = (p) => p.asc + ' with ' + p.skill, on = () => D && open && D.plans[open];
 const actOf = (p, n) => p.acts.find((a) => a.act === n) || p.acts[p.acts.length - 1], num = (v) => Math.round(v).toLocaleString('en-NZ');
-function show(id) { open = id; const p = on(); seen = p ? p.act : 0; form = !p; mine = false; note = ''; showView('level'); draw(); }
+function show(id) { open = id; const p = on(); seen = p ? p.act : 0; form = !p; mine = false; note = ''; showView('level'); draw(); moved(); }
 async function start(plan) { const id = newId(); D.plans[id] = Object.assign({}, JSON.parse(JSON.stringify(plan)), { act: plan.first || 1, done: {} }); show(id); await save(); }
 async function make1(q) {
 note = ''; D.ask = Object.assign({ at: new Date().toISOString() }, q);
 if (app()) { try { job = { state: 'running', stage: 'Getting ready', asc: q.asc, skill: q.skill }; draw(); await api({ asc: q.asc, skill: q.skill, weapon: q.weapon || '', act: q.act || 1, code: q.code || '' }); delete D.ask.code; await save(); poll(); } catch (e) { job = null; note = 'Not started: ' + e.message + '.'; draw(); } return; }
 chat(q); draw(); await save(); fetched();
 }
+const chatText = (q) => 'Make a levelling plan for my PoE2 characters dashboard (' + DASH_URL + '): ' + q.asc + ' with ' + q.skill + (q.weapon ? ', ' + q.weapon : '') + (q.act > 1 ? ', from act ' + q.act + ' on, from the build code saved with the request' : '') + '. Follow docs/levelling.md in the GitHub repository Edenscape/poe-dashboard (How to run it, then For the live dashboard). The request is in the document level_plans of my own space in it, under ask.';
+function chatLink1(q, label) { const a = make('a', 'pg-btn', label || ''); a.href = 'https://claude.ai/new?q=' + encodeURIComponent(chatText(q)); a.target = '_blank'; a.rel = 'noopener noreferrer'; return a; }
 function chat(q) {
-const text = 'Make a levelling plan for my PoE2 characters dashboard (' + DASH_URL + '): ' + q.asc + ' with ' + q.skill + (q.weapon ? ', ' + q.weapon : '') + (q.act > 1 ? ', from act ' + q.act + ' on, from the build code saved with the request' : '') + '. Follow docs/levelling.md in the GitHub repository Edenscape/poe-dashboard (How to run it, then For the live dashboard). The request is in the document level_plans of my own space in it, under ask.';
-try { navigator.clipboard.writeText(text).catch(() => {}); } catch (e) { /* the copy is a spare */ }
-try { window.open('https://claude.ai/new?q=' + encodeURIComponent(text), '_blank', 'noopener'); } catch (e) { /* the text is copied */ }
-toast('The request is copied, and written in the chat that opened.');
+try { navigator.clipboard.writeText(chatText(q)).catch(() => {}); } catch (e) { /* the copy is a spare */ }
+const a = chatLink1(q); document.body.append(a); a.click(); a.remove();
+toast('The request is copied, and written in the chat. If no chat opened, press Open the chat.');
 }
 async function poll() {
 clearTimeout(timer); let s; try { s = await api(); } catch (e) { timer = setTimeout(poll, 8000); return; }
 if (s.state === 'ready' && s.result && D) { job = null; if (await arrived(s.result)) await api({ stop: true }).catch(() => {}); return; }
 const was = JSON.stringify(job); job = s.state === 'running' ? s : null; if (s.state === 'failed') { note = 'The last plan did not finish: ' + (s.error || 'it stopped') + '.'; api({ stop: true }).catch(() => {}); }
-if (was !== JSON.stringify(job) || s.state === 'failed') draw(); if (job) timer = setTimeout(poll, 4000);
+if (was !== JSON.stringify(job) || s.state === 'failed') draw(false); if (job) timer = setTimeout(poll, 4000);
 }
 /** a plan made again from the player's tree: the acts behind him stay as they were, the rest is the new one */
 function merge(old, r) { old.acts = old.acts.filter((a) => a.act < r.first).concat(r.acts); old.act = Math.max(old.act, r.first); old.have = r.have; old.first = r.first; old.made = r.made; old.start = r.start; r.acts.forEach((a) => a.tree.concat(a.ascend).forEach((s) => { delete old.done[s.id]; })); }
@@ -86,7 +89,7 @@ status(box);
 const d = make('details', 'nj-panel lv-how'); d.append(make('summary', null, 'How this plan was made'), make('p', 'pg-sub', 'Every step was measured in Path of Building on a character of that level in plain gear: life and one resistance a piece, one good line on the weapon. Yours will be better or worse, but what comes first mostly stays the same.'),
 make('p', 'pg-sub', 'The passives lead to what ' + (p.goal && p.goal.who ? (p.goal.n ? p.goal.n + ' top ' : 'top ') + 'players of ' + p.goal.who + (p.goal.league ? ' took (' + p.goal.league + (p.league && p.league !== p.goal.league ? ', an older league: too few have played this one yet' : '') + ')' : '') : 'measures best, as no top players of it were read') + '. Nothing is refunded between acts. In the first two acts 1% of EHP counts for half of 1% of damage, later as much.'),
 make('p', 'pg-sub', 'Not in it: quest choices, unique items, runes, jewels and how a skill feels. Weapon set passives are spent on the main tree. Nobody has played this plan yet.'), make('p', 'pg-note', 'Made ' + p.made + '.')); box.append(d);
-const e = make('p', 'lv-end'), all = make('button', 'lv-link', 'All plans'), rm = make('button', 'lv-link', 'Remove this plan'); [all, rm].forEach((b) => { b.type = 'button'; }); all.addEventListener('click', () => { open = null; form = true; note = ''; draw(); });
+const e = make('p', 'lv-end'), all = make('button', 'lv-link', 'All plans'), rm = make('button', 'lv-link', 'Remove this plan'); [all, rm].forEach((b) => { b.type = 'button'; }); all.addEventListener('click', () => show(null));
 rm.addEventListener('click', async () => { const id = open, keep = D.plans[id]; delete D.plans[id]; open = null; form = true; draw(); if (await save()) toast('Removed ' + titleOf(keep) + '.', { label: 'Undo', run: () => { D.plans[id] = keep; show(id); save(); } }); }); e.append(all, rm); box.append(e);
 }
 const names = (s) => count(s.ids.filter((i) => i !== s.id)), count = (ids) => { const m = new Map(); ids.forEach((i) => { const n = (rows() && (BY.get(Number(i)) || {}).name) || 'a small passive'; m.set(n, (m.get(n) || 0) + 1); }); return [...m].map(([n, c]) => n + (c > 1 ? ' \u00d7' + c : '')).join(', '); };
@@ -99,22 +102,51 @@ b.append(go, no); w.append(make('h2', 'pg-h2', 'Plan the rest from your own tree
 }
 function status(box) {
 if (job) { const w = make('div', 'lv-job'), b = make('button', 'pg-btn', 'Stop'); b.type = 'button'; b.addEventListener('click', async () => { clearTimeout(timer); job = null; draw(); await api({ stop: true }).catch(() => {}); }); w.setAttribute('role', 'status'); w.append(make('b', null, 'Making the plan for ' + (job.asc || '') + ' with ' + (job.skill || '')), make('span', 'pg-note', (job.stage || '') + (job.total ? ' of ' + (6) + '. ' : '. ') + 'About 10 to 20 minutes in all. You can leave this page.'), b); box.append(w); }
-if (!app() && D.ask) { const w = make('div', 'lv-job'), b = make('button', 'pg-btn', 'Open the chat again'), c = make('button', 'lv-link', 'Forget it'); b.type = c.type = 'button'; b.addEventListener('click', () => chat(D.ask)); c.addEventListener('click', () => { delete D.ask; clearTimeout(timer); draw(); save(); }); w.setAttribute('role', 'status'); w.append(make('b', null, 'Claude makes the plan for ' + D.ask.asc + ' with ' + D.ask.skill), make('span', 'pg-note', 'Send the message in the chat that opened. It takes 10 to 20 minutes and shows here by itself.'), b, c); box.append(w); }
+if (!app() && D.ask) { const w = make('div', 'lv-job'), b = chatLink1(D.ask, 'Open the chat'), c = make('button', 'lv-link', 'Forget it'); c.type = 'button'; c.addEventListener('click', () => { delete D.ask; clearTimeout(timer); draw(); save(); }); w.setAttribute('role', 'status'); w.append(make('b', null, 'Claude makes the plan for ' + D.ask.asc + ' with ' + D.ask.skill), make('span', 'pg-note', 'Send the message that is written in the chat. It takes 10 to 20 minutes and shows here by itself.'), b, c); box.append(w); }
 if (note) { const n = make('p', 'pg-note lv-note', note); n.setAttribute('role', 'status'); box.append(n); }
 }
+const named = (s) => Object.keys(SKILLS).find((x) => x.toLowerCase() === String(s).trim().toLowerCase()) || '';
+function matches(s) { const q = String(s).trim().toLowerCase(), at = (n) => { const x = n.toLowerCase(); return x.startsWith(q) ? 0 : x.includes(' ' + q) ? 1 : x.includes(q) ? 2 : 3; }; return q ? Object.keys(SKILLS).filter((n) => at(n) < 3).sort((a, b) => at(a) - at(b) || a.localeCompare(b)) : Object.keys(SKILLS); }
+/** the skill: a box to type in with the skills under it to press. Not the browser's own list (datalist): an iPhone shows none, so there you had to know the whole name */
+function skillField(changed) {
+const w = make('div', 'nj-lab lv-sk'), l = make('label', null, 'Main skill'), i = make('input', 'nj-input'), u = make('div', 'lv-opts'); let at = -1, L = [];
+l.htmlFor = i.id = 'lv-skill'; u.id = 'lv-skills'; u.hidden = true; u.setAttribute('role', 'listbox'); u.setAttribute('aria-label', 'Skills'); i.type = 'text'; i.value = F.skill; i.placeholder = 'Type or pick a skill'; i.autocomplete = 'off'; i.spellcheck = false; i.setAttribute('autocorrect', 'off'); i.setAttribute('autocapitalize', 'words'); i.setAttribute('enterkeyhint', 'done');
+i.setAttribute('role', 'combobox'); i.setAttribute('aria-autocomplete', 'list'); i.setAttribute('aria-controls', u.id);
+const mark = () => { Array.from(u.children).forEach((b, k) => { const on = k === at; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); if (on) { if (b.offsetTop < u.scrollTop) u.scrollTop = b.offsetTop; else if (b.offsetTop + b.offsetHeight > u.scrollTop + u.clientHeight) u.scrollTop = b.offsetTop + b.offsetHeight - u.clientHeight; } }); if (at >= 0) i.setAttribute('aria-activedescendant', 'lv-o' + at); else i.removeAttribute('aria-activedescendant'); };
+const shut = () => { u.hidden = true; at = -1; i.setAttribute('aria-expanded', 'false'); i.removeAttribute('aria-activedescendant'); }, take = (n) => { F.skill = i.value = n; shut(); i.blur(); changed(); };
+const list = (all) => {
+L = matches(all ? '' : i.value); at = -1; u.scrollTop = 0;
+u.replaceChildren(...L.map((n, k) => { const b = make('button', 'lv-opt', n), W = SKILLS[n] || []; b.type = 'button'; b.id = 'lv-o' + k; b.tabIndex = -1; b.setAttribute('role', 'option'); b.append(make('small', null, W.length > 1 ? W.length + ' weapons' : W[0] || '')); b.addEventListener('mousedown', (e) => e.preventDefault()); b.addEventListener('click', () => take(n)); return b; }));
+if (!L.length) u.append(make('p', 'pg-note', 'No skill has that in its name.')); u.hidden = false; i.setAttribute('aria-expanded', 'true'); mark();
+};
+i.addEventListener('focus', () => { list(!!named(i.value)); if (window.matchMedia('(max-width: 640px)').matches) setTimeout(() => { if (!u.hidden) w.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 60); });
+i.addEventListener('click', () => { if (u.hidden) list(!!named(i.value)); }); i.addEventListener('input', () => { F.skill = i.value; list(); changed(); });
+i.addEventListener('keydown', (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (u.hidden) { list(); return; } at = L.length ? (at + (e.key === 'ArrowDown' ? 1 : -1) + L.length) % L.length : -1; mark(); } else if (e.key === 'Escape' && !u.hidden) { e.stopPropagation(); shut(); } else if (e.key === 'Enter' && !u.hidden && !named(i.value) && L.length && i.value.trim()) { e.preventDefault(); take(L[Math.max(0, at)]); } else if (e.key === 'Enter' && at >= 0) { e.preventDefault(); take(L[at]); } else if (e.key === 'Tab') shut(); });
+SHUT = (e) => { if (!w.isConnected) { SHUT = null; return; } if (!u.hidden && !w.contains(e.target)) shut(); };
+shut(); w.append(l, i, u); return w;
+}
+let SHUT = null; document.addEventListener('click', (e) => { if (SHUT) SHUT(e); });
 function pick(box) {
 const top = make('header', 'lv-top'); box.append(top); top.append(make('h1', 'nj-name', 'Plan a new character'), make('p', 'pg-sub', 'Say what you want to play. You get the skill, its supports and the passives for each act, in the order to take them.'));
 const saved = Object.keys(D.plans); if (saved.length) { const s = make('section', 'lv-sec'); s.append(make('h2', 'pg-h2', 'Your plans')); saved.forEach((id) => { const p = D.plans[id], b = make('button', 'lv-pick'); b.type = 'button'; b.append(face(p), (() => { const m = make('span', 'lv-rm'); m.append(make('b', null, titleOf(p)), make('span', 'pg-note', 'Act ' + p.act + ' of 6')); return m; })()); b.addEventListener('click', () => show(id)); s.append(b); }); box.append(s); }
-const f = make('form', 'lv-form'), asc = make('select', 'nj-input'), sk = make('input', 'nj-input'), dl = make('datalist'), we = make('select', 'nj-input'), go = make('button', 'nj-btn', 'Make the plan'), lab = (t, e) => { const l = make('label', 'nj-lab', t); l.append(e); return l; };
-asc.append(new Option('Pick one', '')); Object.keys(CLS).forEach((c) => { const o = make('optgroup'); o.label = c; CLS[c].forEach((a) => o.append(new Option(a, a))); asc.append(o); }); asc.value = F.asc; sk.type = 'text'; sk.value = F.skill; sk.placeholder = 'Such as Sunder'; sk.setAttribute('list', 'lv-skills'); sk.autocomplete = 'off'; dl.id = 'lv-skills'; Object.keys(SKILLS).forEach((n) => { const o = document.createElement('option'); o.value = n; dl.append(o); });
-const named = () => Object.keys(SKILLS).find((x) => x.toLowerCase() === F.skill.trim().toLowerCase()), fits = () => { const W = SKILLS[named()] || []; if (!W.includes(F.weapon)) F.weapon = ''; we.replaceChildren(new Option(W.length > 1 ? 'Whatever fits best' : W[0] || 'Pick the skill first', '')); if (W.length > 1) W.forEach((w) => we.append(new Option(w, w))); we.disabled = W.length < 2; we.value = F.weapon; }; [[asc, 'asc'], [sk, 'skill'], [we, 'weapon']].forEach(([e, k]) => e.addEventListener('input', () => { F[k] = e.value; if (k === 'skill') fits(); })); fits(); go.type = 'submit'; go.disabled = !!job;
-f.addEventListener('submit', (e) => { e.preventDefault(); const n = named(); if (!F.asc) { note = 'Pick an ascendancy first.'; draw(); return; } if (!n) { note = F.skill.trim() ? 'No skill gem is called \u201c' + F.skill.trim() + '\u201d. Pick one from the list.' : 'Name the main skill first.'; draw(); return; } F.skill = n; const r = READY.find((x) => x.asc === F.asc && x.skill === F.skill && (!F.weapon || F.weapon === x.weapon)); if (r) start(r); else make1({ asc: F.asc, skill: F.skill, weapon: F.weapon, act: 1 }); });
-f.append(lab('Ascendancy', asc), lab('Main skill', sk), dl, lab('Weapon', we), go); box.append(f); status(box);
+const f = make('form', 'lv-form'), asc = make('select', 'nj-input nj-select'), we = make('select', 'nj-input nj-select'), go = make('button', 'nj-btn', 'Make the plan'), lab = (s, e) => { const l = make('label', 'nj-lab', s); l.append(e); return l; }, wl = lab('Weapon', we);
+asc.id = 'lv-asc'; we.id = 'lv-weapon'; asc.append(new Option('Pick one', '')); Object.keys(CLS).forEach((c) => { const o = make('optgroup'); o.label = c; CLS[c].forEach((a) => o.append(new Option(a, a))); asc.append(o); }); asc.value = F.asc;
+const quiet = () => { note = ''; box.querySelectorAll('.lv-note').forEach((n) => n.remove()); };   // what was wrong is being put right
+const fits = () => { const W = SKILLS[named(F.skill)] || []; if (!W.includes(F.weapon)) F.weapon = ''; we.replaceChildren(new Option('Whatever fits best', ''), ...W.map((w) => new Option(w, w))); we.value = F.weapon; wl.hidden = W.length < 2; };   // asked for only when there is a choice
+asc.addEventListener('change', () => { F.asc = asc.value; quiet(); }); we.addEventListener('change', () => { F.weapon = we.value; quiet(); }); go.type = 'submit'; go.disabled = !!job;
+const sk = skillField(() => { fits(); quiet(); }); fits();
+f.addEventListener('submit', (e) => {
+e.preventDefault(); const L = matches(F.skill), n = named(F.skill) || (F.skill.trim() && L.length === 1 ? L[0] : ''); if (n) F.skill = n;
+if (!F.asc) { note = 'Pick an ascendancy first.'; draw(); return; } if (!n) { note = !F.skill.trim() ? 'Pick the main skill first.' : L.length ? 'Pick one of the skills with \u201c' + F.skill.trim() + '\u201d in the name.' : 'No skill gem is called \u201c' + F.skill.trim() + '\u201d.'; draw(); return; }
+const r = READY.find((x) => x.asc === F.asc && x.skill === F.skill && (!F.weapon || F.weapon === x.weapon)); if (r) start(r); else make1({ asc: F.asc, skill: F.skill, weapon: F.weapon, act: 1 });
+});
+f.append(lab('Ascendancy', asc), sk, wl, go); box.append(f); status(box);
 if (READY.length) { const s = make('section', 'lv-sec'), g = make('div', 'lv-ready'); s.append(make('h2', 'pg-h2', 'Ready to start'), make('p', 'pg-sub', 'Already worked out, so they open straight away.')); READY.forEach((p) => { const b = make('button', 'lv-pick'), m = make('span', 'lv-rm'); b.type = 'button'; m.append(make('b', null, p.skill), make('span', 'pg-note', p.asc + ' \u00b7 ' + p.weapon)); b.append(face(p), m); b.addEventListener('click', () => start(p)); g.append(b); }); s.append(g); box.append(s); }
 }
 const face = (p) => { const s = make('span', 'lv-face'); s.innerHTML = ascArtHTML(p.asc, p.cls) || ''; if (!s.firstChild) s.append(pic(p.skill, null, 'swords', 'gem')); return s; };
+let late = false; document.addEventListener('focusout', (e) => { if (late && e.target.closest && e.target.closest('#view-level')) setTimeout(() => { if (late && !typing()) draw(); }, 200); });
 dash.draw('level_view', (box) => {
-if (VIEW !== 'level') return; const y = document.activeElement && box.contains(document.activeElement) && document.activeElement.matches('input, select, textarea'); if (y && !note && !job && form) return;   // not while someone types in it
+if (VIEW !== 'level') return; if (typing()) { late = true; return; } late = false;   // not while someone types in it
 box.replaceChildren(); if (!D) { box.append(make('p', 'pg-note', bad ? 'Your plans did not load: ' + bad : 'Loading your plans\u2026')); return; }
 const p = on(); if (p) view(box, p); else pick(box);
 });
@@ -124,6 +156,6 @@ Object.keys(D.plans).forEach((id) => { const p = D.plans[id], a = actOf(p, p.act
 const b = make('button', 'lv-pick lv-new'), m = make('span', 'lv-rm'); b.type = 'button'; m.append(make('b', null, 'Plan a new character'), make('span', 'pg-note', job ? 'Making a plan now' : 'Skills, supports and passives for each act')); b.append(make('span', 'nj-plus', '+'), m); b.addEventListener('click', () => show(null)); box.append(b);
 });
 { const b = document.getElementById('add-level'); if (b) b.addEventListener('click', () => { closeAdd(); show(null); }); }
-window.levelPlans = { show, merge, ready: READY, get doc() { return D; } };
+window.levelPlans = { show, at: () => open || '', merge, ready: READY, get doc() { return D; } };
 load();
 })();

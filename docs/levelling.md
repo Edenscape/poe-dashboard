@@ -42,6 +42,9 @@ acts 1 and 2, three quarters in 3 and 4, the same in 5 and 6 (`WES`): in the ear
 - **Where:** Home, Levelling plans, and a line in Add a character. `showView('level')`; Home stays marked in the menu. The code and the ready plans are `dashboard/level.js`, which the live dashboard carries in `craft_engine.js`.
 - **A plan:** the act you are on, with its passives in order (tick one, the next is shown with what is on the way), the part of the tree they are on (`map`, drawn from `treemap`), the skill and its supports, the trial, Spirit skills, gear.
   "Act N done" moves on. "My tree is different" takes a build code and has the acts from this one on made again (`merge`: the acts before it stay as they were).
+- **The picker** (`skillField`, 30 Dec 2026, after the owner found it buggy on his phone): a box with the skills under it. Never a `datalist`: an iPhone shows none. The list is part of the page on a phone and closes only when a press is over, or
+  the button moves from under the finger. The weapon is asked for only when there is a choice. A redraw the page asks for itself (`draw()`) lets go of the field first, because an iPhone keeps it in focus after a button is pressed and the
+  page then kept still; one that comes by itself (`draw(false)`, the data) waits until the field is left. The chat opens through a link, not `window.open`.
 - **Ready plans:** `local/data/level_plans.json`, made with `local/tools/level_plans.py` from finished plans; the same file has the skills the form offers, with their weapons (`levelplan.py --list`). A skill Path of Building shows no
   damage for is not offered, and `levelplan.py` refuses it. Make them again with a new league or patch. `analysis/scripts/levelslim.py` is what the page keeps of a plan (about 9 KB of 18).
 - **Saved** in `data/users/<id>/level_plans`: `plans` (each with `act` and `done`), and `ask` while one is being made. Nothing of it is on a character's document.

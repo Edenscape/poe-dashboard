@@ -67,6 +67,16 @@ The owner picked it from a mockup, with plain gains.
 - The plan's gains were measured in its own order, so a step done early can give a little more or less than its row says.
 - Not tested: a build whose worst hit is not physical (no step is measured on it, so the plan's order stands), Text size, a non-ivory accent, a sixth tab.
 
+## Back, on a phone (30 Dec 2026)
+The owner asked for one. `src/back.js` (in `main.js`), `#nav-back`, up to 860px wide; a computer has none.
+- **What it goes to:** the place before this one: the page, the character and its tab, a page inside Crafting (High-end items, Bases to buy, Sort drops, Loot filter) or the picker behind a plan, at the height it was left. With nothing before it, Home. Home empties the list.
+- **How it knows:** it watches which pages, tabs and inner pages are hidden, so a new way to move needs nothing. A new page inside a page does: a line in `BK_IN`, or `window.backCheck()` as in `level.js`. Two moves within 0.2 s are one press.
+- **Where:** round, frosted, fixed at the top left and out of the page's frames, like the bar at the bottom. A page's title stands beside it (`look.css`): a new page's title needs the same line.
+- On a character the name is the switch, as on a computer. The pill with the name is only on the tree.
+- Tabs count as places. Things opened over a page (a card, a menu) do not.
+- **No hover cards on a touch screen** (`more.js`): one came up by itself after a tap, for whatever then lay under the finger.
+- Tried in WebKit as an iPhone 15 Pro. Playwright's WebKit can be installed here: `python3 -m playwright install webkit`. Use it for anything on a phone: Chromium showed none of the picker's faults. Not tried: the live dashboard in the Claude app.
+
 ## The loading screen (30 Dec 2026)
 `local/boot.html`, for the app and the live dashboard (`live_fold.py` puts its styles at the end of `page.css` and its shapes at the top of `index.html`). The owner asked for the logo first, then a skeleton that stays a little.
 - **One clock, all CSS:** the logo draws itself (0 to 0.7 s), moves to its place in the menu (0.8 to 1.34), the skeleton comes up (from 0.96) and stands until 2.1 s at least (`BOOT_MIN` in `src/motion.js`, which takes the screen away once the characters are

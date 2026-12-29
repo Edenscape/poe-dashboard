@@ -573,7 +573,7 @@ function buildHome(box) {
   });
   const add = make('button', 'nj-char nj-addcard');
   add.type = 'button';
-  const first = !r.some((c) => c.id !== 'main' && !c.sample);
+  const first = !r.some((c) => !c.sample);   // the main character counts: its owner was told to add a first one (30 Dec 2026)
   add.append(make('span', 'nj-plus', '+'), make('span', null, first ? 'Add your first character' : 'Add a character'));
   if (first) add.append(make('span', 'nj-addhint', 'Paste a Path of Building code. About a minute, then Claude can analyse it.'));
   add.addEventListener('click', openAdd);

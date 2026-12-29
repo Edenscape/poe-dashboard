@@ -704,7 +704,7 @@ function xShow(e, x, y) {
 }
 let xLast = null;
 document.addEventListener('pointermove', (ev) => {
-  if (ev.pointerType === 'touch') return; xLoad();
+  if (ev.pointerType === 'touch' || matchMedia('(hover: none)').matches) return; xLoad();
   if (xLast && Math.abs(ev.clientX - xLast[0]) + Math.abs(ev.clientY - xLast[1]) < 5) return;
   xLast = [ev.clientX, ev.clientY]; xHide(); const e = ev.target;
   if (!e || !e.closest || ev.buttons || !e.closest('.pg, .nj-nav') || e.closest('.tm-map, svg.tm, input, textarea, select, .term-pop')) return;

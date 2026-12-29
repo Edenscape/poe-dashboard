@@ -29,6 +29,7 @@ dash.draw('app_panel');
 try { dash.draw('game_moved'); } catch (e) { /* guide.js is not there yet and draws it itself */ }   // its hint is for the owner, who is only known now
 if (ownerView()) { try { dash.refresh('maindoc'); } catch (e) { /* the Duelist shows on the next refresh */ } }
 else if (VIEW === 'char' && !activeChar()) showView('home');
+if (window.bootCheck) window.bootCheck();   // the loading screen waited for this (motion.js)
 }
 setupLoad();
 async function setupSave() {
@@ -793,7 +794,7 @@ const bw = xBox.offsetWidth, bh = xBox.offsetHeight; xBox.style.left = Math.max(
 }
 let xLast = null;
 document.addEventListener('pointermove', (ev) => {
-if (ev.pointerType === 'touch') return; xLoad();
+if (ev.pointerType === 'touch' || matchMedia('(hover: none)').matches) return; xLoad();
 if (xLast && Math.abs(ev.clientX - xLast[0]) + Math.abs(ev.clientY - xLast[1]) < 5) return;
 xLast = [ev.clientX, ev.clientY]; xHide(); const e = ev.target;
 if (!e || !e.closest || ev.buttons || !e.closest('.pg, .nj-nav') || e.closest('.tm-map, svg.tm, input, textarea, select, .term-pop')) return;

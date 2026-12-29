@@ -3,7 +3,7 @@
 The page runs some drawings as soon as they are registered, so the code must run as one script: split across
 several <script> tags, a function in a later file is not yet defined when an earlier file needs it."""
 import os
-ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan', 'qol', 'extras']
+ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan', 'qol', 'extras', 'back']
 # more.js loads after main.js and only registers its own drawings, calling main.js's functions (main.js never calls into it)
 # setup.js moved there on 27 Dec 2026, when main.js had 11 KB left of the 256 KB a stored file may have.
 # The live dashboard runs each file in a scope of its own: main.js CANNOT read a variable that a more.js part declares (it did, in ownerView,

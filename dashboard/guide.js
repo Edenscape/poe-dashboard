@@ -862,13 +862,13 @@ const go = el.querySelector('.lg').getAnimations().find((a) => a.animationName !
 const left = () => (mvStill() || !go ? 0 : Math.max(0, BOOT_MIN - d - (Number(go.currentTime) || 0)));   // the CSS clock: it began when the screen was first there, not when this ran
 const leave = () => { if (gone) return; gone = 1; document.querySelectorAll('#boot').forEach((x) => { x.classList.add('gone'); setTimeout(() => { x.hidden = true; }, 400); }); };   // hidden and not removed: on the live dashboard a script may not take a part of the page out
 const check = () => {
-if (gone || !['uploads', 'maindoc', 'settings', 'budget'].every((id) => dash.data(id).status !== 'loading')) return;
+if (gone || !(window.__dashSetup || {}).loaded || !['uploads', 'maindoc', 'settings', 'budget'].every((id) => dash.data(id).status !== 'loading')) return;
 requestAnimationFrame(() => requestAnimationFrame(() => {
 const imgs = Array.from(document.querySelectorAll('.nj-view.on img')).filter((i) => !i.complete && i.getBoundingClientRect().top < innerHeight);
 Promise.race([Promise.all(imgs.map((i) => new Promise((r) => { i.addEventListener('load', r, { once: true }); i.addEventListener('error', r, { once: true }); }))), new Promise((r) => setTimeout(r, 700))]).then(() => setTimeout(leave, left()));
 }));
 };
-dash.onData(check); check(); setTimeout(leave, 12000);   // never left on screen if something is slow
+dash.onData(check); check(); window.bootCheck = check; setTimeout(leave, 12000);   // never left on screen if something is slow
 }
 }
 
