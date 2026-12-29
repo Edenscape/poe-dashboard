@@ -159,6 +159,8 @@ Two things that go together but do not need each other: a setting for each chara
   away while levelling (`TOOEARLY`), the top players, the mapping score and the Waystone search (`detail.young`), and says so. In no trade, a support whose gem
   drops more than 3 levels ahead is an option only.
 - For everyone: a unique the character is too low a level to wear is no longer tried (`ureq`).
+- **The test build for it** is `test_request.json` (level 60): `expect.notes` holds the areas left out (`TOOEARLY`, top players) to the reason they give. Move an area in or out of `TOOEARLY` and
+  that list moves with it. The five other test builds are past level 65 and must find something there.
 - Not tested: a real character of someone levelling or playing solo self-found, a boss or minion build, Check the weights on a no trade plan, the live
   dashboard's Analyse with `--trade none`.
 - Fault seen, older than this: every rare in a plan is given at least 1 div, so with a budget of 2 the caps added up to 7.

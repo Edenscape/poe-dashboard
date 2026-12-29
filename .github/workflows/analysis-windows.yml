@@ -20,13 +20,21 @@ jobs:
       - run: python -X utf8 local/tools/test_units.py   # seconds: faults found on other classes stay fixed, and nothing of the author's is in the app
       - run: go build -o ../dash.exe .
         working-directory: app
-      - run: python -X utf8 local/tools/test_ahead.py ./dash.exe
+      - id: tools
+        run: python -X utf8 local/tools/test_ahead.py ./dash.exe
+      # one build that fails does not keep the others from running; the run as a whole still fails
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_minion.json
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_spark.json
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_trigger.json
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_rage.json   # known answers: every miss a player found is a line in there
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
       - run: python -X utf8 local/tools/test_auto.py ./dash.exe local/tools/test_shock.json
+        if: ${{ !cancelled() && steps.tools.outcome == 'success' }}
       - name: Disk used
         if: always()
         shell: pwsh
