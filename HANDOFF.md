@@ -13,13 +13,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 29 Dec 2026, after the item card was laid out anew.
+Last updated: 29 Dec 2026, after the refined look on phones.
 
 ## Released
 - Latest release: **2026.12.29.2** (tag on `cefc6fd`: up to and including whole items).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** One view, all of a character's pages, Crafting, the item card, the plan's end figure, and the track record beside the advice (on `main` and live). `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** One view, all of a character's pages, Crafting, the item card, the look on phones, the plan's end figure, and the track record beside the advice (on `main` and live). `local/version.json` still has the last release's version and notes: set both before the next one.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` and the current stored analysis guide (29 Dec 2026). Its prices copy (which carries the good mods) follows `main` each morning.
@@ -28,9 +28,9 @@ Last updated: 29 Dec 2026, after the item card was laid out anew.
 One page or part per chat.
 - **One view in place of Simple and Details** (`docs/page.md`). A character's pages and Crafting are done. Left; the switch goes with the last:
   1. Strats, Settings and Home, then the switch, `svSimple` and every `.sv-on` rule.
-- **The refined look** (`docs/page.md`). The font and colours on every page, the frosted column, the Overview, Crafting and the item card are done. Left:
-  1. Upgrades, Gear & skills, Try changes, Passive tree, Strats, Settings and Home: filled boxes and symbol tiles still to go. Not drawn.
-  2. Phones, and a character's pages in windows under 1440 wide or 700 tall: they have the font and colours, not the column (Crafting has it from 981 wide). Not drawn.
+- **The refined look** (`docs/page.md`). The font and colours on every page, the frosted column (a band across the top on a phone), the Overview, Crafting, the item card, and Home on a phone are done. Left:
+  1. Upgrades, Gear & skills, Try changes, Passive tree, Strats, Settings and Home on a PC: filled boxes and symbol tiles still to go, on a phone too. Not drawn.
+  2. A character's pages in windows from 861 to 1439 wide or under 700 tall, and the page of a character with no analysis: the font and colours, not the column. Not drawn.
   3. **A light mode** that follows Windows: asked about, left for last. About 650 colours in the stylesheets and 90 in the scripts are written by hand, and the trees are drawn on a canvas.
 - **Faults and loose ends:**
   - **A plan can hold a step that loses:** one real plan has a 2 div body armour that measures 0% DPS and -2.3% EHP in its place (+1.5% by itself, before the steps ahead of it).

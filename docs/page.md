@@ -69,6 +69,10 @@ All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it
 - **The column** (1440 wide and 700 tall or more): `.fr` is the art and the sheet; the name and buttons (`#top`) and the tabs stand on it. `--pt` is the height
   of the art, less on a short window; `--fr-top` is measured, so the tabs follow whatever stands above them. The computed height is read, not `offsetHeight`,
   which counts Text size twice.
+- **Phones** (860 wide or less, the end of `look.css`): the same `.fr` is a band across the top, behind the menu, the character switch (`.nj-crumb`, now on the menu's row) and `#top`.
+  `--pt` is the height of the art (196px, 132 on a phone on its side), `--fr-top` the measured height of `#top`. On the Passive tree, where `#top` is hidden, only a strip 68px high is left.
+  The bottom bar (640 or less) takes `--frost` too: it is moved out of `.pg`, so `frSet` puts the colours on the `html` element. On Crafting `#p-item` has the band once there is an item.
+- Not tested: a real phone (a browser at 340, 393, 768 and 852 wide only), Text size on a phone.
 - **An empty slot's rare** shows a plain base of its kind (`SLOT_PIC` in `pics.js`).
 - Not done: the box over the game (`app/clip_draw.go`) still draws in Archivo, from `app/font/`.
 
