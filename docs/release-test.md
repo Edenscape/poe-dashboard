@@ -11,6 +11,7 @@ what a user would notice and no chat could try. After a release, what was not tr
 ## Now: changed since 2026.12.30.1
 - [ ] **Trade site:** on Crafting start a goal (a ring), and under the Buy card press Find one beside a magic base with a mod on it: it finds that base with that mod, not corrupted, at or under the price. The same for a fractured one, when one is listed.
 - [ ] **In the game:** copy a magic base that has a mod of the goal while the goal is open: the goal stays, and the box over the game says the next step or Start from a white base.
+- [ ] **In the game:** when a plan says Void Flux, use it and copy the item: the chaos resistance is in the range the step named. Best on an item under level 81, or with a resistance of T3 to T8 (`docs/crafting.md`, Void Flux).
 
 ## Still to try: in releases already, never tried for real
 Take two or three each time. The names in brackets are where the part is described.

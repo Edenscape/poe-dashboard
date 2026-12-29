@@ -30,7 +30,7 @@
   /* Catalysts: which mod groups each one's quality favours (poe2brain's mod tags). Quality per use is 5% on a normal item, 2% on a
      magic one and 1% on a rare one, up to 20%. */
   const CATALYSTS = {"jewellery":{"Flesh Catalyst":["DamageTakenGainedAsLife","IncreasedLife","LifeGainedFromEnemyDeath","LifeLeech","LifeRegeneration","MaximumLifeIncreasePercent","PercentDamageGoesToMana"],"Neural Catalyst":["IncreasedMana","LightRadiusAndManaRegeneration","ManaGainedFromEnemyDeath","ManaLeech","ManaRegeneration","MaximumManaIncreasePercent","PercentDamageGoesToMana"],"Carapace Catalyst":["EnergyShieldPercent","EvasionRatingPercent","IncreasedEnergyShield","IncreasedEvasionRating","IncreasedPhysicalDamageReductionRatingPercent"],"Adaptive Catalyst":["AllAttributes","Dexterity","Intelligence","Strength"],"Reaver Catalyst":["ColdDamage","FireDamage","IncreaseSocketedGemLevel","IncreasedAccuracy","LifeLeech","LightningDamage","ManaLeech","PhysicalDamage"],"Sibilant Catalyst":["IncreaseSocketedGemLevel","IncreasedCastSpeed","SpellDamage"],"Skittering Catalyst":["IncreasedCastSpeed"],"Necrotic Catalyst":["IncreaseSocketedGemLevel"],"Xoph's Catalyst":["AllResistances","FireDamage","FireDamagePercentage","FireResistance"],"Tul's Catalyst":["AllResistances","ColdDamage","ColdDamagePercentage","ColdResistance"],"Esh's Catalyst":["AllResistances","LightningDamage","LightningDamagePercentage","LightningResistance"],"Uul-Netol's Catalyst":["LifeLeech","ManaLeech","PhysicalDamage"],"Chayula's Catalyst":["ChaosResistance","IncreasedChaosDamage"]},"jewel":{"Refined Flesh Catalyst":["CompanionLife","DamageRemovedFromManaBeforeLife","DamageTakenGainedAsLife","FlaskLifeRecovery","IncreasedTotemLife","LifeCost","LifeLeech","LifeRegenerationRate","MaximumLifeOnKillPercent","MinionLife","OfferingLife","ShadeLife"],"Refined Neural Catalyst":["DamageRemovedFromManaBeforeLife","FlaskManaRecovery","ManaGainedOnKillPercentage","ManaLeechAmount","ManaRegeneration"],"Refined Carapace Catalyst":["EnergyShieldDelay","EnergyShieldPercent","EvasionRatingPercent","FocusEnergyShield","IncreasedPhysicalDamageReductionRatingPercent","ShieldArmourIncrease"],"Refined Reaver Catalyst":["AttackDamage","BleedDuration","BleedingDamage","CrossbowDamage","CrossbowReloadSpeed","ExertedAttackDamage","IncreasedAccuracyPercent","IncreasedAttackSpeed","MaceStun","MeleeDamage","MeleeDamageIfProjectileHitRecently","MinionAttackSpeedAndCastSpeed","ProjectileDamageIfMeleeHitRecently","RageOnHit","SpearDamage","SpecificWeaponAccuracy","SpecificWeaponDamage"],"Refined Sibilant Catalyst":["BaseCurseDuration","CurseAreaOfEffect","CurseDelay","CurseEffectiveness","DamageWithTriggeredSpells","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","WeaponCasterDamagePrefix"],"Refined Skittering Catalyst":["CrossbowReloadSpeed","CurseCastSpeed","IncreasedAttackSpeed","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","MovementVelocity","ProjectileSpeed","SummonTotemCastSpeed","WarcrySpeed"],"Refined Necrotic Catalyst":["CompanionDamage","CompanionLife","MinionAreaOfEffect","MinionAttackSpeedAndCastSpeed","MinionChaosResistance","MinionCriticalStrikeMultiplier","MinionDamage","MinionElementalResistances","MinionLife","MinionPhysicalDamageReduction","OfferingDuration","OfferingLife"],"Refined Xoph's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","FireDamagePercentage","FireResistancePenetration","IgniteChanceIncrease","IgniteEffect","MaximumFireResist","MinionElementalResistances","SurpassingChanceFissure"],"Refined Tul's Catalyst":["ColdDamagePercentage","ColdResistancePenetration","ElementalAilmentDuration","ElementalDamagePercent","FreezeDamageIncrease","FreezeThreshold","IncreasedChillDuration","MaximumColdResist","MinionElementalResistances","QuarterstaffFreezeBuildup"],"Refined Esh's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","LightningDamagePercentage","LightningResistancePenetration","MaximumLightningResistance","MinionElementalResistances","ShockChanceIncrease","ShockDuration","ShockEffect"],"Refined Uul-Netol's Catalyst":["AdditionalMaximumImpale","BleedDuration","BleedingDamage","ImpaleEffect","ImpaleSurpassingChanceExtraction","MinionPhysicalDamageReduction","PhysicalDamagePercent","SanddiskArea","SanddiskTravelDistance","SurpassingChanceFissure"],"Refined Chayula's Catalyst":["IncreasedChaosDamage","MinionChaosResistance","PoisonDuration","WitheredEffect"]}};
-  const RULES = 'c83932ff';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
+  const RULES = '51ace3e6';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
   const CAT_OMEN = 'Omen of Catalysing Exaltation', DBL_OMEN = 'Omen of Greater Exaltation';
   const BASE_TIERS = {"Body_Armours_dex":["Corsair Coat|Slipstrike Vest","Wyrmscale Coat|Adorned Coat|Belted Coat|Swiftstalker Coat"],"Body_Armours_dex_int":["Austere Garb|Assassin Garb|Primal Markings","Falconer's Jacket|Rambler Jacket|Umbral Garb|Sleek Jacket"],"Body_Armours_int":["Feathered Raiment|Vile Robe","Sacramental Robe|Enlightened Robe|Flowing Raiment"],"Body_Armours_str":["Warlord Cuirass|Abyssal Cuirass","Utzaal Cuirass|Ornate Plate|Conqueror Plate|Soldier Cuirass"],"Body_Armours_str_dex":["Thane Mail|Death Mail|Dastard Armour|Maji Platemail","Overclad Armour|Shrouded Mail|Tournament Mail"],"Body_Armours_str_dex_int":["Sacrificial Regalia|Grand Regalia|Grasping Mail|Runefather's Grasping Mail",""],"Body_Armours_str_int":["Seastorm Mantle|Zenith Vestments|Ornate Ringmail","Death Mantle|Ancient Mail|Conjurer Mantle|Corvus Mantle|Wolfskin Mantle"],"Boots_dex":["Drakeskin Boots","Dragonscale Boots"],"Boots_dex_int":["Daggerfoot Shoes","Quickslip Shoes"],"Boots_int":["Sekhema Sandals","Sandsworn Sandals"],"Boots_str":["Tasalian Greaves","Vaal Greaves"],"Boots_str_dex":["Blacksteel Sabatons","Fortress Sabatons"],"Boots_str_int":["Cryptic Leggings","Warlock Leggings|Apostle Leggings|Ancient Leggings|Faithful Leggings"],"Bows":["Fanatic Bow|Obliterator Bow|Gemini Bow|Warmonger Bow|Guardian Bow","Chieftain Bow|Warbow|Cavalry Bow"],"Bucklers":["Desert Buckler","Ancient Buckler"],"Claws":["Talon Claw","Piercing Claw"],"Crossbows":["Siege Crossbow|Extravagant Crossbow|Gemini Crossbow|Elegant Crossbow|Infernal Crossbow","Desolate Crossbow|Intricate Crossbow"],"Daggers":["Crescent Dagger|Ritual Dagger|Storm Dagger|Ornate Knife","Spectral Kris|Plate Piercer|Midnight Dirk|Honed Dagger"],"Flails":["Abyssal Flail","Great Flail|Tearing Flail"],"Foci":["Tasalian Focus","Sacred Focus"],"Gloves_dex":["Polished Bracers","Barbed Bracers"],"Gloves_dex_int":["Secured Wraps","Vaal Wraps|War Wraps"],"Gloves_int":["Sirenscale Gloves","Vaal Gloves"],"Gloves_str":["Massive Mitts","Vaal Mitts"],"Gloves_str_dex":["Blacksteel Gauntlets","Cultist Gauntlets"],"Gloves_str_int":["Adherent Cuffs","Gleaming Cuffs|Tethering Bands"],"Helmets_dex":["Freebooter Cap","Trapper Hood"],"Helmets_dex_int":["Grinning Mask","Soaring Mask"],"Helmets_int":["Ancestral Tiara","Kamasan Tiara"],"Helmets_str":["Imperial Greathelm","Paragon Greathelm"],"Helmets_str_dex":["Gladiatorial Helm","Champion Helm"],"Helmets_str_int":["Cryptic Crown","Divine Crown"],"One_Hand_Axes":["Dread Hatchet","Profane Cleaver|Battle Axe"],"One_Hand_Maces":["Fortified Hammer|Akoyan Club|Strife Pick|Molten Hammer|Marauding Mace","Crown Mace"],"One_Hand_Swords":["Molten Shortsword|Imperial Sword|Messer","Temporal Blade|Vampiric Sword|Machete|Kalguuran Shortsword"],"Quarterstaves":["Aegis Quarterstaff|Dreaming Quarterstaff|Bolting Quarterstaff|Razor Quarterstaff|Striking Quarterstaff","Pious Quarterstaff|Skullcrusher Quarterstaff|Lunar Quarterstaff"],"Shields_str":["Tawhoan Tower Shield","Vaal Tower Shield"],"Shields_str_dex":["Golden Targe","Soaring Targe"],"Shields_str_int":["Blacksteel Crest Shield","Vaal Crest Shield"],"Spears":["Grand Spear|Flying Spear|Akoyan Spear|Stalking Spear|Spiked Spear|Temple Spear|Striking Spear","Guardian Spear|Pronged Spear"],"Talismans":["Maji Talisman|Jade Talisman|Fungal Talisman|Thunder Talisman|Fang Talisman","Alpha Talisman|Ashbark Talisman"],"Traps":["Mechanised Trap|Voltaic Trap|Masterwork Trap|Heavy Trap|Arsonist's Trap","Hook Trap|Lethal Trap|Amphora Trap"],"Two_Hand_Axes":["Vile Greataxe|Ember Greataxe","Monument Greataxe|Ceremonial Halberd"],"Two_Hand_Maces":["Ruination Maul|Tawhoan Greatclub|Fanatic Greathammer|Massive Greathammer|Ironwood Greathammer","Sacred Maul"],"Two_Hand_Swords":["Balanced Longsword|Tyrant Blade|Khanda|Greatsword","Ancestral Sword|Holy Longsword|Ornate Longsword|Lithe Blade"]};   // local/tools/bases.py
   let IMPL_OF = null;
@@ -151,6 +151,34 @@
     // operator list has no row for them, so they are described here, on the same item types as the basic Forgemarks.
     for (const [nm, like] of [['Sanguar Resin', 'Crimson Iron'], ['Sanguar Thread', 'Scarlet Hide'], ['Sanguar Oil', 'Vermilion Gold']])
       if (!OPS.has(nm) && OPS.has(like)) OPS.set(nm, { id: nm.toLowerCase().replace(' ', '_'), name: nm, kind: 'forge_up', from: ['rare'], maxIlvl: 35, floor: 1, forced: {}, slugs: OPS.get(like).slugs });
+    // Void Flux: one random fire, cold or lightning resistance becomes chaos resistance (patch 1.0: one mod, and never a second of the same kind). The tiers it
+    // turns into are the wiki's, by the tier it was; an elemental and chaos resistance (a bone gives it) always becomes the top one. docs/crafting.md.
+    const FLUX = 'Void Flux', FLUX_TIER = [0, 1, 2, 2, 3, 3, 4, 5, 6];
+    if (!OPS.has(FLUX)) OPS.set(FLUX, { id: 'void_flux', name: FLUX, kind: 'flux', from: ['magic', 'rare'], maxIlvl: null, floor: 1, forced: {} });
+    /** What it makes of each mod of an item type: Map(mod id => chaos mod). */
+    function fluxMap(slug) {
+      const g = G[slug]; if (g.flux) return g.flux; const M = new Map(), to = (fam, tier) => g.pools.normal.find(m => m.fam === fam && m.tier === tier);
+      for (const pool of POOLS) for (const m of g.pools[pool]) {
+        const c = /^(Fire|Cold|Lightning)Resistance$/.test(m.fam) ? to('ChaosResistance', FLUX_TIER[m.tier]) : /^(Fire|Cold|Lightning)AndChaosDamageResistance$/.test(m.fam) ? to('ChaosResistance', 1) : /^Maximum(Fire|Cold|Lightning)Resist(ance)?$/.test(m.fam) ? to('MaximumChaosResistance', m.tier) : null;
+        if (c) M.set(m.id, c);
+      }
+      return g.loaded ? (g.flux = M) : M;
+    }
+    /** The mods on an item it could change, by index. None while a fractured one could be: whether that counts is not known. */
+    function fluxable(state) {
+      const M = fluxMap(state.slug), L = state.mods; if (!M.size || L.some(x => x.fr && M.has(x.m.id))) return [];
+      const out = []; for (let i = 0; i < L.length; i++) { const to = M.get(L[i].m.id); if (to && !L.some((y, j) => j !== i && y.m.fam === to.fam)) out.push(i); } return out;
+    }
+    /** The target a Void Flux can meet, and the mods that become it: { t, ids, targets } or null. */
+    function fluxGoal(slug, targets) {
+      const M = fluxMap(slug); if (!M.size) return null;
+      for (const t of targets) { const ids = new Set(); for (const [id, c] of M) if (t.ids.has(c.id) && !targets.some(x => x.ids.has(id))) ids.add(id); if (ids.size) return { t, ids, targets, fam: M.get([...ids][0]).fam }; }
+      return null;
+    }
+    /** Is a hit certain? It picks at random, so every mod it could take has to become one, and none may be wanted as it is. */
+    const fluxSure = (state, fx) => { const L = fluxable(state); return L.length > 0 && L.every(i => fx.ids.has(state.mods[i].m.id)); };
+    /** Would a mod that becomes the target be of use on this item now? Not beside another resistance: the orb could take that one. */
+    const fluxOpen = (state, fx) => { const M = fluxMap(state.slug); return !targetSatisfied(state, fx.t) && !state.mods.some(x => x.m.fam === fx.fam || M.has(x.m.id)); };
     function upgradeOpFor(slug) { return [...OPS.values()].find(o => o.kind === 'forge_up' && o.slugs.includes(slug)) || null; }
     // One crafted modifier per item (0.5.0): an essence, a Perfect or corrupted essence and an alloy all use the same slot, and the
     // game refuses a second one while the first is on the item. Taking that mod off (or reforging it) frees the slot.
@@ -540,8 +568,8 @@
         return out;
       };
       let choices = draw3();
-      let hit = choices.find(c => want && want.has(c.id));
-      if (!hit && echoes) { choices = draw3(); hit = choices.find(c => want && want.has(c.id)); }
+      const see = () => choices.find(c => want && want.has(c.id)) || (want && want.flux && choices.find(c => want.flux.has(c.id)));
+      let hit = see(); if (!hit && echoes) { choices = draw3(); hit = see(); }
       if (!hit && want && want.nice) hit = choices.find(c => want.nice.has(c.id));   // no must-have on offer: a nice-to-have before a blocker
       return hit || (fallback && choices.length ? fallback(choices) : choices[0]) || null;
     }
@@ -673,6 +701,10 @@
           n.mods.splice(rem[Math.floor(rng() * rem.length)], 1);
           n.mods.push(mk(forced, { cr: true, fr: op.name === 'Essence of the Breach' })); return { state: n, ok: true };
         }
+        case 'flux': {
+          const L = fluxable(n); if (!L.length) return { state, ok: false, why: 'no resistance it can change' };
+          const i = L[Math.floor(rng() * L.length)], x = n.mods[i]; n.mods[i] = mk(fluxMap(n.slug).get(x.m.id), { de: x.de, cr: x.cr }); return { state: n, ok: true };
+        }
         case 'fracture': {
           const idx = []; for (let i = 0; i < n.mods.length; i++) if (!n.mods[i].de) idx.push(i);
           if (idx.length < (op.minMods || 4) || n.mods.some(x => x.fr)) return { state, ok: false, why: 'needs 4+ mods and none fractured' };
@@ -748,6 +780,7 @@
         return keep(hit / N);
       }
       const op = op0; if (!op) return null;
+      if (op.kind === 'flux') { const L = fluxable(state), M = fluxMap(state.slug); return L.length ? L.filter(i => idSet.has(M.get(state.mods[i].m.id).id)).length / L.length : 0; }
       const fl = omenFlags(omenNames); const floor = op.floor || 1; const n = cloneState(state);
       if (op.kind === 'chaos') {
         // exact: average over removable choices
@@ -792,6 +825,7 @@
         for (let k = 0; k < p.mods.length; k++) { const s = cloneState(n); s.mods.push(mk(p.mods[k])); const b = one(eligiblePool(s, { side: fl.side, floor })); for (let g = 0; g < add.length; g++) if (!isIn(g, p.mods[k])) add[g] += p.ws[k] / p.total * b[g]; }
         return add;
       }
+      if (kind === 'flux') return mean(fluxable(n).map(i => groups.map((_, g) => (isIn(g, fluxMap(n.slug).get(n.mods[i].m.id)) ? 1 : 0))));
       if (kind === 'chaos') return mean(removableIdx(n, { side: fl.side, whittling: fl.whittling }).map(i => one(poolOf(without(i), { floor }))));
       if (kind === 'forgemark') {
         const V = action.victimIdxs && action.victimIdxs.length ? action.victimIdxs : action.victimIdx != null ? [action.victimIdx] : []; if (!V.length) return null;
@@ -1353,6 +1387,7 @@
       if (p.blk) add('blk', 'Exalted Orb', [np && np.fill ? np.fill : 'Omen of Sinistral/Dextral Exaltation'], 'blocking: fills the side you want nothing on');
       if (p.cat) add('cat', TIER_NAMES.exalt[p.t], p.catN ? [CAT_OMEN, p.catN + ' × ' + p.cat] : [CAT_OMEN], p.catN ? 'the catalysts go on first; one orb' : 'uses the ' + p.cat + ' quality already on it; one orb');
       add('fill', TIER_NAMES.exalt[p.t], (p.sided && !(np && !np.exalt.length) ? [np && np.exalt.length ? (np.exalt.length > 1 && np.exaltFirst && np.exalt.includes(np.exaltFirst) ? np.exaltFirst + ' first, then ' + np.exalt.find(n => n !== np.exaltFirst) : oneOf(np.exalt)) : 'Omen of Sinistral/Dextral Exaltation'] : []).concat(p.dbl && !(np && !np.dbl) ? [DBL_OMEN] : []), p.dbl && !(np && !np.dbl) ? 'two mods an orb while two slots are open' : '');
+      if (p.flux) add('flux', FLUX, [], 'turns the elemental resistance into chaos resistance');
       if (p.forge != null) add('forge', p.forgeName + (p.forgeAll ? ' on every mod you do not want' : ' on a junk mod'), [], p.forgeAll ? 'one on each, then one reforge rerolls them all' : 'swaps it for a fractured reveal at the Reforging Bench');
       if (p.fix === 'chaos') {
         const oms = []; if (p.whittle) oms.push(OM.whittling);
@@ -1432,7 +1467,7 @@
     /** Policy: given the state, return the next action {op, omens} or null to stop. */
     function policy(p, ctx, state) {
       const { targets } = ctx;
-      const miss = missingTargets(state, targets);
+      let miss = missingTargets(state, targets);
       if (!miss.length) return null;
       if (state.mods.some(isUnrevealed)) return { op: REVEAL_OP, omens: p.desec && p.desec.echoes ? [OM.echoes] : [] };
       // ---- bring item to rare ----
@@ -1452,6 +1487,8 @@
       }
       if (p.smart) return p.smart.act(state);
       // ---- rare ----
+      // Void Flux: once it is sure to hit. 'last' keeps it until everything else is on, so a try that fails does not pay for it
+      if (p.flux && !targetSatisfied(state, ctx.fx.t) && fluxSure(state, ctx.fx)) { if (p.flux !== 'last' || miss.length === 1) return { op: FLUX, omens: [], k: 'flux' }; miss = miss.filter(t => t !== ctx.fx.t); }
       const open = openOn(state);
       // fracture lock
       if (p.fracture && !state.mods.some(x => x.fr) && state.mods.filter(x => !x.de).length >= 4 &&
@@ -1566,27 +1603,32 @@
       const rowsOf = t => POOLS.flatMap(p => G[slug].pools[p]).filter(m => t.ids.has(m.id)), famsOf = targets.map(t => { const L = rowsOf(t); return new Set(L.length ? L[0].fams.filter(f => L.every(m => m.fams.includes(f))) : []); });
       const lvlOf = targets.map(t => Math.min(...rowsOf(t).map(m => m.lvl)));
       const classOf = m => { for (let i = 0; i < K; i++) if (targets[i].ids.has(m.id)) return i; for (let i = 0; i < K; i++) if (m.fams.some(f => famsOf[i].has(f))) return K + i; return -1; };
-      const JP = K + 1, JS = K + 2, W3 = []; for (let i = 0; i < K; i++) W3.push(3 ** i); const C = K + 3;
-      const keyOf = s => { let k = 0; for (let i = 0; i < K; i++) k += s.t[i] * W3[i]; return ((((k * 7 + s.p) * 7 + s.s) * C + s.fr) * C + s.de) * C + s.cr; };
-      const copy = s => ({ t: s.t.slice(), p: s.p, s: s.s, fr: s.fr, de: s.de, cr: s.cr });
+      // Void Flux: 3 = a mod it is sure to turn into target fi. ele: targets that are such a resistance themselves, which it could take instead. s.e: 1 when one of
+      // the unwanted suffixes is one, which is as much in its way
+      const fx = fluxGoal(slug, targets), fi = fx ? targets.indexOf(fx.t) : -1, FM = fluxMap(slug), ele = targets.map((t, i) => i !== fi && [...t.ids].some(x => FM.has(x))), eleOn = s => ele.some((e, i) => e && s.t[i]);
+      const spoil = n => { if (fi < 0 || n.t[fi] !== 3) return; n.t[fi] = 0; n.s++; n.e = 1; for (const f of ['fr', 'de', 'cr']) if (n[f] === fi + 1) n[f] = JS; };
+      const JP = K + 1, JS = K + 2, W3 = []; for (let i = 0; i < K; i++) W3.push(4 ** i); const C = K + 3;
+      const keyOf = s => { let k = 0; for (let i = 0; i < K; i++) k += s.t[i] * W3[i]; return (((((k * 2 + s.e) * 7 + s.p) * 7 + s.s) * C + s.fr) * C + s.de) * C + s.cr; };
+      const copy = s => ({ t: s.t.slice(), p: s.p, s: s.s, e: s.e, fr: s.fr, de: s.de, cr: s.cr });
       const used = (s, pre) => { let n = pre ? s.p : s.s; for (let i = 0; i < K; i++) if (s.t[i] && isP[i] === pre) n++; return n; };
       /** The group a real item belongs to. */
       const groupOf = st => {
-        const s = { t: new Array(K).fill(0), p: 0, s: 0, fr: 0, de: 0, cr: 0 };
-        for (const x of st.mods) {
-          const c = classOf(x.m), i = c < 0 ? -1 : c % K; let code;
-          if (i >= 0 && !s.t[i] && x.m.isP === isP[i]) { s.t[i] = c < K ? 1 : 2; code = i + 1; } else if (x.m.isP) { s.p++; code = JP; } else { s.s++; code = JS; }
+        const s = { t: new Array(K).fill(0), p: 0, s: 0, e: 0, fr: 0, de: 0, cr: 0 };
+        const fl = fi >= 0 && fluxSure(st, fx), later = x => fl && fx.ids.has(x.m.id);
+        for (const x of fl ? st.mods.filter(x => !later(x)).concat(st.mods.filter(later)) : st.mods) {
+          const c = later(x) ? -1 : classOf(x.m), i = later(x) ? fi : c < 0 ? -1 : c % K; let code;
+          if (i >= 0 && !s.t[i] && x.m.isP === isP[i]) { s.t[i] = later(x) ? 3 : c < K ? 1 : 2; code = i + 1; } else if (x.m.isP) { s.p++; code = JP; } else { s.s++; code = JS; if (fi >= 0 && !fl && s.e < 1 && FM.has(x.m.id)) s.e++; }
           if (x.fr) s.fr = code; if (x.de) s.de = code; if (x.cr) s.cr = code;
         }
-        return s;
+        if (fi >= 0 && s.t[fi] % 3) s.e = 0; return s;
       };
       // ---- what a draw can land, per pool, floor and side ----
       const blank = { slug, base: s0.base, ilvl: s0.ilvl, rarity: 'rare', mods: [] }, stats = new Map();
       const statOf = (source, floor, boss, pre) => {
         const key = [source, floor, boss || '', pre].join('|'); let r = stats.get(key); if (r) return r;
-        const L = eligiblePool(blank, { source, floor, boss, side: pre ? PREFIX : SUFFIX }), hit = new Float64Array(K), low = new Float64Array(K), fam = new Map(); let rest = 0;
-        L.mods.forEach((m, j) => { const c = classOf(m), w = L.ws[j]; if (c < 0) { rest += w; fam.set(m.fam, (fam.get(m.fam) || 0) + w); } else if (c < K) hit[c] += w; else low[c - K] += w; });
-        let sq = 0; for (const w of fam.values()) sq += w * w; stats.set(key, r = { hit, low, rest, step: rest ? sq / rest : 0 }); return r;   // step: the weight one landed junk group takes out of the pool
+        const L = eligiblePool(blank, { source, floor, boss, side: pre ? PREFIX : SUFFIX }), hit = new Float64Array(K), low = new Float64Array(K), fam = new Map(); let rest = 0, flx = 0, bad = 0;
+        L.mods.forEach((m, j) => { const c = classOf(m), w = L.ws[j]; if (c < 0 && fi >= 0 && fx.ids.has(m.id)) flx += w; else if (c < 0) { if (fi >= 0 && FM.has(m.id)) bad += w; rest += w; fam.set(m.fam, (fam.get(m.fam) || 0) + w); } else if (c < K) hit[c] += w; else low[c - K] += w; });
+        let sq = 0; for (const w of fam.values()) sq += w * w; stats.set(key, r = { hit, low, rest, flx, bad, step: rest ? sq / rest : 0 }); return r;   // step: the weight one landed junk group takes out of the pool
       };
       /** Where one draw goes: [[group, chance]]. three: how many are offered to pick from (a reveal), 1 for an orb. */
       const draw = (s, source, floor, boss, side, three, mark) => {
@@ -1594,14 +1636,20 @@
         for (const pre of [true, false]) {
           if (side && (side === PREFIX) !== pre) continue; if (used(s, pre) >= (pre ? mp : ms)) continue;
           const q = statOf(source, floor, boss, pre), n = pre ? s.p : s.s;
-          for (let i = 0; i < K; i++) if (!s.t[i]) { if (q.hit[i]) { ways.push([i, 1, pre, q.hit[i]]); want += q.hit[i]; total += q.hit[i]; } if (q.low[i]) { ways.push([i, 2, pre, q.low[i]]); total += q.low[i]; } }
-          const r = Math.max(q.rest * 0.05, q.rest - n * q.step); if (q.rest) { ways.push([-1, 0, pre, r]); total += r; }
+          for (let i = 0; i < K; i++) if (!s.t[i] || s.t[i] === 3) { if (q.hit[i]) { ways.push([i, 1, pre, q.hit[i]]); want += q.hit[i]; total += q.hit[i]; } if (q.low[i]) { ways.push([i, 2, pre, q.low[i]]); total += q.low[i]; } }
+          let r = Math.max(q.rest * 0.05, q.rest - n * q.step);
+          if (fi >= 0 && s.t[fi] % 3) r += q.flx;
+          else if (fi >= 0) {
+            const on = !s.t[fi] && mark !== 'fr' && !s.e && !eleOn(s), in2 = q.bad + (on || s.t[fi] ? 0 : q.flx); if (on && q.flx) { ways.push([fi, 3, pre, q.flx]); want += q.flx; total += q.flx; }
+            if (in2) { ways.push([-2, 0, pre, in2]); total += in2; } r = Math.max(0, r - q.bad) + (s.t[fi] ? q.flx : 0);
+          }
+          if (q.rest || r) { ways.push([-1, 0, pre, r]); total += r; }
         }
         if (!total) return null;
         const junk = ways.reduce((a, w) => a + (w[0] < 0 ? w[3] : 0), 0), pw = three > 1 ? 1 - (1 - want / total) ** three : 0;
         for (const [i, v, pre, w] of ways) {
-          let p = w / total; if (three > 1) p = v === 1 ? pw * w / want : junk ? (i < 0 ? (1 - pw) * w / junk : 0) : (1 - pw) * w / (total - want); if (!p) continue;
-          const n = copy(s); let code; if (i >= 0) { n.t[i] = v; code = i + 1; } else if (pre) { n.p++; code = JP; } else { n.s++; code = JS; } if (mark) n[mark] = code; out.push([n, p]);
+          let p = w / total; if (three > 1) p = v & 1 ? pw * w / want : junk ? (i < 0 ? (1 - pw) * w / junk : 0) : (1 - pw) * w / (total - want); if (!p) continue;
+          const n = copy(s); let code; if (i === -2 || i === fi || ele[i]) spoil(n); if (i >= 0) { n.t[i] = v; code = i + 1; } else if (pre) { n.p++; code = JP; } else { n.s++; code = JS; if (i === -2 && n.e < 1) n.e++; } if (fi >= 0 && n.t[fi] % 3) n.e = 0; if (mark) n[mark] = code; out.push([n, p]);
         }
         return out;
       };
@@ -1611,7 +1659,8 @@
         for (let i = 0; i < K; i++) if (s.t[i] && (!side || (side === PREFIX) === isP[i])) off(i + 1, 1, s.t[i] === 1);
         for (const [code, f, sd] of [[JP, 'p', PREFIX], [JS, 's', SUFFIX]]) {
           if (side && side !== sd) continue; let n = s[f] - (s.fr === code ? 1 : 0); if (n <= 0) continue;
-          for (const mark of ['de', 'cr']) if (s[mark] === code && s.fr !== code) { const c = copy(s); c[f]--; c[mark] = 0; out.push([c, 1, code, false, mark]); n--; }
+          for (const mark of ['de', 'cr']) if (s[mark] === code && s.fr !== code) { const c = copy(s); c[f]--; c[mark] = 0; c.e = Math.min(c.e, c.s); out.push([c, 1, code, false, mark]); n--; }
+          const e = code === JS ? Math.min(s.e, n) : 0; if (e > 0) { const c = copy(s); c.s--; c.e--; out.push([c, e, code, false]); n -= e; }
           if (n > 0) { const c = copy(s); c[f]--; out.push([c, n, code, false]); }
         }
         return out;
@@ -1622,12 +1671,13 @@
       const sides = [null, PREFIX, SUFFIX], priced = (op, om) => opCost(op, om), omOk = !ex.omens;
       const wantLvl = Math.min(...lvlOf), junkLow = (() => { const L = eligiblePool(blank, { floor: 35 }); let a = 0; L.mods.forEach((m, j) => { if (m.lvl < wantLvl) a += L.ws[j]; }); return L.total ? a / L.total : 0; })();
       const alloys = ex.essence ? [] : DATA.operators.filter(o => o.kind === 'perfect_essence_or_alloy' && o.name !== 'Essence of the Breach' && o.forced && o.forced[slug] && P(o.name) != null).map(o => { const F = forcedOptions(slug, o); return F.length === 1 ? { op: o.name, i: targets.findIndex(t => t.ids.has(F[0].id)) } : { i: -1 }; }).filter(x => x.i >= 0);
-      const bones = ex.desec ? [] : bonesFor(slug).filter(b => !(b.maxIlvl != null && s0.ilvl > b.maxIlvl) && P(b.name) != null), lichs = omOk && bones.length && s0.ilvl >= 65 ? bossesFor(slug, targets).filter(b => bossOmenOk(b, slug) && P(BOSS_OMEN[b]) != null) : [], cheapBone = bones.slice().sort((a, b) => P(a.name) - P(b.name))[0];
+      const bones = ex.desec ? [] : bonesFor(slug).filter(b => !(b.maxIlvl != null && s0.ilvl > b.maxIlvl) && P(b.name) != null), lichs = omOk && bones.length && s0.ilvl >= 65 ? bossesFor(slug, targets, fx).filter(b => bossOmenOk(b, slug) && P(BOSS_OMEN[b]) != null) : [], cheapBone = bones.slice().sort((a, b) => P(a.name) - P(b.name))[0];
       const forges = ex.forge ? [] : forgeOpsFor(slug).filter(o => P(o.name) != null && !(o.maxIlvl != null && s0.ilvl > o.maxIlvl));
       const movesOf = s => {
         const L = [], open = { prefix: mp - used(s, true), suffix: ms - used(s, false) }, room = open.prefix + open.suffix, all = offs(s), junk = all.filter(x => !x[3]);
         const add = (op, omens, out, k) => { if (!out) return; const c = priced(op, omens); if (c != null) L.push({ op, omens, c, out: mix(out), k }); };
         const miss = [PREFIX, SUFFIX].map(sd => targets.some((t, i) => !s.t[i] && t.side === sd));
+        if (fi >= 0 && s.t[fi] === 3) { const c = copy(s); c.t[fi] = 1; add(FLUX, [], [[c, 1]], 'flux'); }
         if (room) for (const op of TIER_NAMES.exalt) {
           const fl = (OPS.get(op) || {}).floor || 1;
           for (const sd of sides) {
@@ -1651,7 +1701,7 @@
         if (!s.fr && !ex.fracture) {
           const F = []; for (let i = 0; i < K; i++) if (s.t[i] && s.de !== i + 1) F.push([i + 1, 1]);
           for (const [code, f] of [[JP, 'p'], [JS, 's']]) { const n = s[f] - (s.de === code ? 1 : 0); if (n > 0) F.push([code, n]); }
-          const n = F.reduce((a, x) => a + x[1], 0); if (n >= 4 && s.t.some((v, i) => v === 1 && s.de !== i + 1)) add('Fracturing Orb', [], F.map(([code, w]) => { const c = copy(s); c.fr = code; return [c, w / n]; }));
+          const n = F.reduce((a, x) => a + x[1], 0); if (n >= 4 && s.t.some((v, i) => v === 1 && s.de !== i + 1)) add('Fracturing Orb', [], F.map(([code, w]) => { const c = copy(s); c.fr = code; if (code === fi + 1) spoil(c); return [c, w / n]; }));
         }
         if (!s.de) for (const b of bones) for (const sd of sides) for (const boss of [null].concat(b === cheapBone ? lichs : [])) {
           if (sd && (!omOk || !miss[sd === PREFIX ? 0 : 1])) continue; const full = sd ? !open[sd] : !room, R = full ? offs(s, sd) : null; if (full && !R.length) continue;
@@ -1706,7 +1756,7 @@
         for (let j = 0; j < n; j++) { const i = k & 1 ? j : n - 1 - j, a = M[i] && pick[i] >= 0 && M[i][pick[i]]; if (!M[i]) continue; if (!a) { R[i] = over; continue; } let c = a.c0; for (let z = 0; z < a.to.length; z++) c += a.p[z] * R[a.to[z]]; R[i] = c; }
         let to = pay; for (const f of from) to += R[f] / from.length; if (G0 == null) over = to; if (k % 50 === 49) { if (Math.abs(to - old) < 1e-4 * to) break; old = to; yield 0; }
       }
-      return { act, n, v: G0 == null ? over - pay : from.reduce((a, f) => a + R[f], 0) / from.length, best: G0 == null ? again - redo : mean(), left: st => { const i = ix.get(keyOf(groupOf(st))); return i === undefined ? over : R[i]; } };
+      return { act, flux: fi >= 0, n, v: G0 == null ? over - pay : from.reduce((a, f) => a + R[f], 0) / from.length, best: G0 == null ? again - redo : mean(), left: st => { const i = ix.get(keyOf(groupOf(st))); return i === undefined ? over : R[i]; } };
     }
 
     /** Which part of a route a move belongs to; strategyParts and the page's "How to do it" use the same keys. */
@@ -1769,7 +1819,7 @@
         const c = c0 * (a.marks ? a.marks.length : 1);
         let r;
         if (a.marks) { const f = forgeMany(s, (OPS.get(a.op) || {}).floor || 1, a.marks, rng); r = f ? { state: f, ok: true } : { state: s, ok: false }; }
-        else r = applyOp(s, a.op, a.omens, rng, ctx.want, a.k);
+        else r = applyOp(s, a.op, a.omens, rng, ctx.fx && (p.flux || (p.smart && p.smart.flux)) && fluxOpen(s, ctx.fx) ? ctx.wantF : ctx.want, a.k);
         if (!r.ok) break;
         if (U) { noteUse(U, seen, stepKind(p, s, a), a, steps); if (p.smart) noteSmart(U, ctx, s, a, stepKind(p, s, a), steps); }
         cost += c; steps++; if (trail.length < 40) trail.push(a); s = r.state;
@@ -1835,6 +1885,7 @@
           if (P(op.name) == null) continue;
           openers.push({ opener: 'ess:' + op.name, to: 0 });
         }
+        openers.push(...fluxOpeners(slug, targets));
       } else if (state.rarity === 'magic') {
         openers.push({ opener: 'tar', to: 0 }, { opener: 'tar', to: 1 });
         for (const op of DATA.operators) {
@@ -1843,6 +1894,7 @@
           if (!targets.find(t => t.ids.has(fm.id)) || P(op.name) == null) continue;
           openers.push({ opener: 'ess:' + op.name, to: 0 });
         }
+        openers.push(...fluxOpeners(slug, targets, state));
       } else openers.push({ opener: null, to: 0 });
       const desecOptions = state.mods.some(isUnrevealed) ? [{ reveal: true, echoes: false }, { reveal: true, echoes: true }] : [null];
       for (const o of openers) for (const t of [0, 1, 2]) for (const sided of [false, true]) {
@@ -1850,7 +1902,8 @@
           const tcs = fix === 'chaos' ? [0, 1, 2] : [0];
           for (const tc of tcs) for (const whittle of (fix === 'chaos' ? [false, true] : [false])) for (const erase of (fix === 'chaos' && sided ? [false, true] : [false])) {
             for (const fracture of (fix === 'chaos' ? [false, true] : [false])) for (const desec of desecOptions) {
-              const p = { opener: o.opener, to: o.to || 0, t, tc, sided, fix, whittle, erase, fracture, desec };
+              if (o.flux && (fracture || whittle || erase)) continue;
+              const p = { opener: o.opener, to: o.to || 0, t, tc, sided, fix, whittle, erase, fracture, desec, flux: o.flux };
               if (!allowedRoute(p, opts && opts.exclude)) continue;
               p.name = strategyName(p); out.push(p);
             }
@@ -1861,7 +1914,7 @@
       const off = state.rarity === 'rare' ? blockSide(missingTargets(state, targets)) : targets.length ? blockSide(targets) : null;
       if (off && (state.rarity !== 'rare' || openOn(state)[off] > 0) && P(sideOmen('exalt', off)) != null) {
         for (const o of openers) for (const t of [1, 2]) for (const [fix, tc] of [['none', 0], ['chaos', 0], ['chaos', 1]]) for (const desec of desecOptions) {
-          const p = { opener: o.opener, to: o.to || 0, t, tc, sided: false, fix, whittle: false, erase: false, fracture: false, desec, blk: true };
+          const p = { opener: o.opener, to: o.to || 0, t, tc, sided: false, fix, whittle: false, erase: false, fracture: false, desec, blk: true, flux: o.flux };
           if (!allowedRoute(p, opts && opts.exclude)) continue;
           p.name = strategyName(p); out.push(p);
         }
@@ -1881,7 +1934,7 @@
       for (const x of extras) for (const o of openers) for (const t of [0, 1, 2]) for (const sided of [false, true]) for (const [fix, tc] of [['none', 0], ['chaos', 1]]) for (const desec of desecOptions) {
         if (x.cat && t === 2 && fix === 'chaos') continue;
         if (opts && opts.fast && (t !== 1 || fix !== 'none' || sided && x.dbl)) continue;   // the quick first pass over ideas
-        const p = Object.assign({ opener: o.opener, to: o.to || 0, t, tc, sided, fix, whittle: false, erase: false, fracture: false, desec }, x);
+        const p = Object.assign({ opener: o.opener, to: o.to || 0, t, tc, sided, fix, whittle: false, erase: false, fracture: false, desec, flux: o.flux }, x);
         if (!allowedRoute(p, opts && opts.exclude)) continue;
         p.name = strategyName(p); out.push(p);
       }
@@ -1892,12 +1945,18 @@
         const fm = forcedMod({ slug, base: state.base, mods: [] }, op, wantSet(targets));
         if (!fm || !targets.some(t => t.ids.has(fm.id))) continue;
         for (const o of openers) for (const free of freeWays(state, targets, o.opener)) for (const t of [0, 1]) for (const cryst of (crystOk ? [false, true] : [false])) {
-          const p = { opener: o.opener, to: o.to || 0, t, tc: 0, sided: false, fix: 'none', whittle: false, erase: false, fracture: false, desec: desecOptions[0], forcedOp: op.name, cryst, free };
+          const p = { opener: o.opener, to: o.to || 0, t, tc: 0, sided: false, fix: 'none', whittle: false, erase: false, fracture: false, desec: desecOptions[0], forcedOp: op.name, cryst, free, flux: o.flux };
           if (!allowedRoute(p, opts && opts.exclude)) continue;
           p.name = strategyName(p); out.push(p);
         }
       }
       return out;
+    }
+    /** The cheapest essence whose resistance a Void Flux turns into the target: a Greater one gives T2, where the chaos essence stops at T3. */
+    function fluxOpeners(slug, targets, state) {
+      const fx = fluxGoal(slug, targets), L = []; if (!fx) return L;
+      for (const op of DATA.operators) { if (op.kind !== 'regular_essence' || !op.forced[slug]) continue; const F = forcedOptions(slug, op); if (F.length === 1 && fx.ids.has(F[0].id) && P(op.name) != null && !(state && state.mods.some(x => x.m.fams.some(f => F[0].fams.includes(f))))) L.push({ opener: 'ess:' + op.name, to: 0, flux: 'last', c: P(op.name) }); }
+      return L.sort((a, b) => a.c - b.c).slice(0, 1);
     }
     /** How a route can come to use an alloy or Perfect Essence: [null] when the essence slot is free, otherwise each way to free it. */
     function freeWays(state, targets, opener) {
@@ -1915,21 +1974,21 @@
       for (const m of G[slug].pools.desecrated) if (t.ids.has(m.id)) return true;
       return false;
     }
-    function bossesFor(slug, ts) {
-      const b = new Set();
+    function bossesFor(slug, ts, fx) {
+      const b = new Set(); if (fx) for (const m of G[slug].pools.desecrated) if (m.boss && fx.ids.has(m.id)) b.add(m.boss);
       for (const t of ts) for (const m of G[slug].pools.desecrated) if (t.ids.has(m.id) && m.boss) b.add(m.boss);
       return [...b];
     }
 
     /** Desecration heads to try on top of the best repair/fill tails. */
-    function desecVariants(state, targets) {
+    function desecVariants(state, targets, fx) {
       if (state.mods.some(x => x.de)) return [];            // an item can carry only one bone-desecrated modifier
       const slug = state.slug; const ctx = buildCtx(state, targets);
       const cand = targets.filter(t => ctx.inDesecPool.get(t)); if (!cand.length) return [];
       const bones = bonesFor(slug).filter(b => !(b.maxIlvl != null && state.ilvl > b.maxIlvl)).map(b => b.name).filter(b => P(b) != null);
       const onlyDesec = cand.filter(t => t.desecOnly);
       // each lich omen makes all three offers come from that lich, so every lich with a mod worth having is tried (its mods need level 65 whatever the bone, so the cheapest bone will do)
-      const bosses = bossesFor(slug, cand).filter(b => bossOmenOk(b, slug)), cheap = bones.slice().sort((a, b) => P(a) - P(b))[0], lvl65 = state.ilvl >= 65;
+      const bosses = bossesFor(slug, cand, fx).filter(b => bossOmenOk(b, slug)), cheap = bones.slice().sort((a, b) => P(a) - P(b))[0], lvl65 = state.ilvl >= 65;
       const out = [];
       for (const bone of bones) for (const sided of [false, true]) for (const echoes of [false, true]) for (const boss of [null].concat(bone === cheap && lvl65 ? bosses : [])) for (const reset of (onlyDesec.length ? [false, true] : [false])) {
         if (sided && P(OM.sinNecro) == null && P(OM.dexNecro) == null) continue;
@@ -1950,7 +2009,8 @@
         t.desecOnly = inD && !inN;
       }
       const missed = new Map(), missIds = s => { let k = 0; for (let i = 0; i < targets.length; i++) if (!targetSatisfied(s, targets[i])) k += 2 ** i; let v = missed.get(k); if (!v) missed.set(k, v = wantSet(missingTargets(s, targets))); return v; };   // one set each, never changed
-      return { targets, full: state.rarity === 'rare' && boneFull(state), want: wantSet(targets), desecIds, inDesecPool, missIds };
+      const fx = fluxGoal(slug, targets), wantF = fx && Object.assign(wantSet(targets), { flux: fx.ids });
+      return { fx, wantF, targets, full: state.rarity === 'rare' && boneFull(state), want: wantSet(targets), desecIds, inDesecPool, missIds };
     }
 
     /** Generator: yields progress fractions, returns {ranked, evaluated}. opts (all values in Exalted unless *Div):
@@ -2005,6 +2065,19 @@
         }
         results.sort((a, b) => a.prelim - b.prelim);
       }
+      // Void Flux: on its own, and behind a bone (the reveal then also takes a resistance it can turn), on top of the strongest tails
+      if (ctx.fx && !targetSatisfied(state, ctx.fx.t) && !(state.rarity === 'rare' && !fluxOpen(state, ctx.fx) && !fluxSure(state, ctx.fx) && !results.some(r => r.p.fix !== 'none' && r.p1 > 0))) {
+        const heads = [null].concat(opts.fast || (opts.exclude && opts.exclude.desec) ? [] : desecVariants(state, targets, ctx.fx)), tails = [], tk = new Set(), many = missingTargets(state, targets).length > 1;
+        const tail = q => { const k = [q.opener, q.to, q.blk, q.dbl, q.cat, q.t, q.tc, q.sided, q.fix].join('|'); if (!tk.has(k)) { tk.add(k); tails.push(q); } };
+        for (const r of results) { if (tails.length >= (opts.fast ? 1 : 3)) break; if (r.prelim !== Infinity && !r.p.fracture && !r.p.forcedOp && !r.p.free && !(r.p.desec && !r.p.desec.reveal)) tail(r.p); }
+        const b = tails[0] || { opener: state.rarity === 'rare' ? null : state.rarity === 'normal' ? 'alch' : 'tar', to: 0 }; for (const s of [false, true]) tail({ opener: b.opener, to: b.to, t: 1, tc: 0, sided: s, fix: 'none', whittle: false, erase: false, fracture: false, desec: state.mods.some(isUnrevealed) ? { reveal: true, echoes: false } : null });
+        let k = 0; for (const q of tails) for (const d of heads) for (const flux of many ? ['last', 'now'] : ['now']) {
+          const p = Object.assign({}, q, d ? { desec: d } : {}, { flux }); if (!allowedRoute(p, opts.exclude)) continue; p.name = strategyName(p) + (flux === 'last' ? ' last' : ''); evaluated++;
+          const sim = simulate(p, ctx, state, Math.max(opts.fast ? 12 : 70, Math.floor(n1 * 0.7)), 8000 + k, capEx, 80); if (sim.used.k.flux && sim.used.k.flux.runs >= 0.1 * sim.N) results.push({ p, prelim: perItem(sim), p1: sim.p, used: sim.used, win: sim.win });
+          if (++k % 4 === 0) yield 0.45;
+        }
+        results.sort((a, b) => a.prelim - b.prelim);
+      }
       // phase C: Conquerors of Wraeclast Forgemark (swap a junk mod for a fractured reveal) on top of the strongest tails
       const forgeNames = forgeOpsFor(state.slug).map(o => ({ nm: o.name, i: o.forgeTier })).filter(f => P(f.nm) != null && !(FORGE_TIERS[f.i].maxIlvl != null && state.ilvl > FORGE_TIERS[f.i].maxIlvl));
       if (forgeNames.length && !(opts.exclude && opts.exclude.forge)) {
@@ -2018,7 +2091,7 @@
           }
           let kf = 0;
           for (const tail of tailsF) for (const f of forgeNames) {
-            const p = Object.assign({}, tail, { forge: f.i, forgeName: f.nm, fracture: false }); if (!allowedRoute(p, opts.exclude)) continue; p.name = strategyName(p); evaluated++;
+            const p = Object.assign({}, tail, { forge: f.i, forgeName: f.nm, fracture: false, flux: null }); if (!allowedRoute(p, opts.exclude)) continue; p.name = strategyName(p); evaluated++;
             const simF = simulate(p, ctx, state, Math.max(70, Math.floor(n1 * 0.7)), 9000 + kf++, capEx, 80);
             results.push({ p, prelim: perItem(simF), p1: simF.p, used: simF.used });
             if (forgeVictims(state, ctx.want).length > 1 || state.mods.length < 6) {   // marking every unwanted mod: more slots rerolled for more forgemarks
@@ -2036,10 +2109,12 @@
         for (const r of results) { if (r.prelim === Infinity) continue; const k = useKey(r.used) + (r.p.forgeAll ? ' | all marked' : ''), o = by.get(k); r.size = size(r); if (!o || r.size < o.size) by.set(k, r); }
         const only = new Set(by.values()); for (let i = results.length - 1; i >= 0; i--) if (results[i].prelim !== Infinity && !only.has(results[i])) results.splice(i, 1); }
       const finalists = []; const seen = new Set(); const keep = opts.keep || 12;
-      for (const r of results) { if (r.prelim === Infinity || seen.has(r.p.name)) continue; seen.add(r.p.name); finalists.push(r); if (finalists.length >= keep) break; }
+      // Void Flux routes come in many near copies: the best few go on beside the others, never in their place
+      const fluxN = Math.min(4, Math.ceil(keep / 3)); let nf = 0, no = 0;
+      for (const r of results) { if (r.prelim === Infinity || seen.has(r.p.name) || (r.p.flux ? nf >= fluxN : no >= keep)) continue; if (r.p.flux) nf++; else no++; seen.add(r.p.name); finalists.push(r); }
       // keep a few of the highest single-attempt success rates too (they matter when the budget is tight)
-      const byP = results.filter(r => r.p1 > 0 && !seen.has(r.p.name)).sort((a, b) => b.p1 - a.p1);
-      for (const r of byP) { if (seen.has(r.p.name)) continue; seen.add(r.p.name); finalists.push(r); if (finalists.length >= keep + 4) break; }
+      const byP = results.filter(r => r.p1 > 0 && !r.p.flux && !seen.has(r.p.name)).sort((a, b) => b.p1 - a.p1);
+      for (const r of byP) { if (no >= keep + 4) break; if (seen.has(r.p.name)) continue; seen.add(r.p.name); finalists.push(r); no++; }
       // Always keep the best omen route and the best Forgemark route as options, even when they cost more than the
       // leaders: the page then shows what they would cost instead of silently leaving them out (asked 21 Dec 2026).
       const usesOmens = (p, U) => { const np = omenPlan(p, state, targets, U); return !!(np.exalt.length || np.erase.length || np.annul.length || np.necro.length || np.cryst.length || np.boss || np.echoes || np.light || np.whittle || np.fill || np.dbl || np.cat); };
@@ -2095,10 +2170,10 @@
       const settle = L => { if (ctx.win && L.length) { const top = CEIL * (S + Math.min(...L.map(r => r.comb.expected == null ? Infinity : r.comb.expected))); for (const r of L) money0(r, top); } L.sort((a, b) => key(a) - key(b)); };
       const finish = (p, A0, seed) => {
         const comb = combine(A0, restartEx, budgetEx, seed, 3000, capEx, S, B);
-        ctx.chaosUsed = 0; const first = policy(p, ctx, state);
+        ctx.chaosUsed = 0; const first = policy(p, ctx, state); if (first && useOf(A0.used, 'flux') && fluxOpen(state, ctx.fx)) first.fx = true;   // a mod it can turn is progress on this step too
         const k = Math.round(A0.p * A0.N), ci = wilson(k, A0.N);
         const np = omenPlan(p, state, targets, A0.used);
-        const r = { p, name: p.name, title: strategyName(p, np, A0.used), parts: strategyParts(p, np, A0.used), omens: np, used: A0.used, sim: A0, A0: { p: A0.p === 1 && !p.forcedOp && !/^ess:/.test(p.opener || '') ? 0.999 : A0.p, left: A0.leftMean, fails: opts.keepFails ? A0.fails : undefined, wins: A0.wins, lo: ci[0], hi: ci[1], N: A0.N, chaosMax: A0.chaosMax || 0, meanCost: A0.meanCost, capped: A0.capped, meanSteps: A0.meanSteps, succSteps: A0.succSteps }, comb, first, exampleTrail: A0.exampleTrail };
+        const r = { p, name: p.name, title: strategyName(p, np, A0.used), parts: strategyParts(p, np, A0.used), omens: np, used: A0.used, sim: A0, A0: { p: A0.p === 1 && !p.forcedOp && !/^ess:/.test(p.opener || '') && !(first && first.op === FLUX) ? 0.999 : A0.p, left: A0.leftMean, fails: opts.keepFails ? A0.fails : undefined, wins: A0.wins, lo: ci[0], hi: ci[1], N: A0.N, chaosMax: A0.chaosMax || 0, meanCost: A0.meanCost, capped: A0.capped, meanSteps: A0.meanSteps, succSteps: A0.succSteps }, comb, first, exampleTrail: A0.exampleTrail };
         const np0 = unlisted(Object.values(A0.used.k).flatMap(u => Object.keys(u.ops).concat(Object.keys(u.omens)))); if (np0.length) r.noPrice = np0;
         r.raw = A0.win; money0(r);   // win: what a finished one sells for, typed or estimated from the items this route really makes; evLo: the profit if estimates are twice too high
         return r;
@@ -2438,6 +2513,9 @@
         if (!out.options.some(o => o.kind === 'blood')) out.blocked.blood = 'no Bloodvial has a mod that fits on it.';
       }
 
+      // Void Flux: an elemental resistance not worth keeping can become a chaos resistance that is
+      if (fluxable(state).length) run('flux', [{ op: FLUX, omens: [] }]);
+
       // Desecration: on a full item the bone itself takes a random mod off
       const bones = bonesFor(state.slug).filter(usable);
       const de = state.mods.find(x => x.de);
@@ -2513,6 +2591,8 @@
       const cost = listedCost(action.op, action.omens);
       const hit = action.k === 'free' || isEssence(action.op) ? null : stepHitProb(state, action.op, action.omens, missIds, want);
       const out = { k: action.k, cost, hit, op: action.op, omens: (action.omens || []).filter(o => !/^0 × /.test(o)) };
+      // the chance of a mod a Void Flux turns into the target, when none that counts by itself comes up
+      if (action.fx && hit != null) { const fx = fluxGoal(state.slug, targets), k = (OPS.get(action.op) || {}).kind; if (fx && !/^forge|flux/.test(k || '')) { const both = new Set([...missIds, ...fx.ids]), p = stepHitProb(state, action.op, action.omens, both, want); if (p - hit > 0.0005) { out.flux = p - hit; out.fluxTo = fx; } } }
       const fop = OPS.get(action.op);
       if (fop && fop.kind === 'forgemark' && action.marks && action.marks.length > 1) {
         out.cost = cost == null ? null : cost * action.marks.length;
@@ -2546,7 +2626,7 @@
         const ri = n.mods.findIndex(isUnrevealed); if (ri < 0) return null; const slot = n.mods.splice(ri, 1)[0].m.side; const cfg = n.reveal || {};
         p = eligiblePool(n, { source: cfg.boss ? 'desecrated' : 'desecrated_combined', side: slot, floor: cfg.floor || 1, boss: cfg.boss || null });
       } else {
-        const op = OPS.get(action.op); if (!op) return null; const floor = op.floor || 1;
+        const op = OPS.get(action.op); if (!op || op.kind === 'flux') return null; const floor = op.floor || 1;
         if (op.kind === 'desecration_bone') {
           if (n.mods.some(x => x.de)) return null;
           if (boneFull(n, fl.side)) for (const sd of [PREFIX, SUFFIX]) { const i = removableIdx(n, { side: sd })[0]; if (i != null && (!fl.side || fl.side === sd)) n.mods.splice(i, 1); }
@@ -2713,7 +2793,7 @@
     }
 
     return {
-      SMART, smartUse, setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
+      SMART, FLUX, fluxMap, fluxable, fluxGoal, fluxSure, fluxOpen, smartUse, setUse, itemKey, weightBasis, baseFam, forcedOptions, valueOf, qualityOf, blockReport, bestBlocker, ideaCandidates, profitIdeas, quickIdea, baseInfo, filterBases, DATA, G, OPS, OMENS, DIV, price, setPrice, priceTable, forgeOpsFor, bonesFor, defaultBone, bossOmenOk, bloodPool, loadGroup, BONE_KIND, FORGE_TIERS, forgeBest,
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet, niceStep, niceOdds,
       UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, partSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, modDiff, stepFits, landOdds, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,

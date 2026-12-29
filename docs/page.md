@@ -4,8 +4,8 @@ How it works, the figures that are our own choice, what was not tested and what 
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
 ## Room (29 Dec 2026)
-A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 36 KB and `craft_app.js` 28 KB: since 29 Dec
-2026 `live_fold.py` stores it with short names inside its functions, as `main.js` and `more.js`, and `build.py` measures it that way. The app keeps the long names. On the live dashboard `more.js` has 23 KB (it carries `craft_data.js`), `page.css` 48 KB, `strats.js` (which takes `guide.js`) 59 KB.
+A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 36 KB and `craft_app.js` 26 KB: since 29 Dec
+2026 `live_fold.py` stores it with short names inside its functions, as `main.js`, `more.js` and `craft_engine.js`, and `build.py` measures it that way. The app keeps the long names. On the live dashboard `more.js` has 23 KB (it carries `craft_data.js`), `page.css` 48 KB, `strats.js` (which takes `guide.js`) 59 KB.
 
 ## One view: one version of each page (29 Dec 2026)
 Agreed with the owner on 29 Dec 2026: one version of each page, Simple's layout with the depth closed on the page. What only repeats something else is deleted,

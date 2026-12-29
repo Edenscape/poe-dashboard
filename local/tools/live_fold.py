@@ -27,12 +27,13 @@ def short(name):   # main.js, more.js and craft_app.js the same way (27 Dec 2026
 wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + short('main.js'))
 wr('more.js', '/* ===== craft_data.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'craft_data.js')) + '\n;\n/* ===== more ===== */\n' + short('more.js'))
 wr('craft_app.js', short('craft_app.js'))   # 29 Dec 2026: it had 1 KB left
+wr('craft_engine.js', short('craft_engine.js'))   # the same day, with Void Flux: it went over
 wr('strats.js', rd(os.path.join(src, 'strats.js')) + '\n;\n/* ===== quick.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'quick.js')) + '\n;\n/* ===== guide.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'guide.js')))
 wr('page.css', rd(os.path.join(src, 'page.css')) + '\n/* ===== pics.css (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'pics.css')))
 wr('strats.css', rd(os.path.join(src, 'strats.css')) + '\n' + rd(os.path.join(src, 'font.css')) + '\n/* ===== look.css (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'look.css')))
 h = rd(os.path.join(src, 'index.html'))
 h = re.sub(r'<script src="(?:pics(_data)?|craft_data|quick|guide)\.js"></script>\n?', '', h); h = re.sub(r'<link rel="stylesheet" href="(?:pics|font|look)\.css">\n?', '', h)
 wr('index.html', h)
-for f in ('asc_art.js', 'main.js', 'more.js', 'craft_app.js', 'strats.js', 'page.css', 'strats.css', 'index.html'):
+for f in ('asc_art.js', 'main.js', 'more.js', 'craft_app.js', 'craft_engine.js', 'strats.js', 'page.css', 'strats.css', 'index.html'):
     n = len(json.dumps({'text': rd(os.path.join(out, f))}).encode())
     print(f, n, 'OVER the 256 KB cap' if n > 262144 else 'ok')

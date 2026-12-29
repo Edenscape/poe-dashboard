@@ -517,6 +517,14 @@
 "keyword:Catalysts": "Catalysts are Currency items that are exclusive drops from the Breach mechanic. Catalysts add Quality that affect certain modifiers on items. There are two categories of Catalyst, one that affects Jewellery and one that affects Jewels."
 }
 },
+"craft-flux": {
+"at": "2026-12-29",
+"league": "Conquerors of Wraeclast",
+"patch": "1.0.1.2.2",
+"text": {
+"item:Void Flux": "Transforms a random Fire, Cold or Lightning Resistance modifier on an item to an equivalent Chaos resistance modifier Right click this item then left click on a magic or rare item to apply it."
+}
+},
 "craft-league-bench": {
 "at": "2026-12-29",
 "league": "Conquerors of Wraeclast",

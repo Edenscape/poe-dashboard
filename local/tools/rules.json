@@ -37,6 +37,22 @@
    "how": "Read the changed text against the move in simulate() and OMEN_FX, then local/tools/known (test_items.js, test_smart.js)"
   },
   {
+   "id": "craft-flux",
+   "what": "Void Flux: one random resistance to chaos, and the tier it gives",
+   "where": [
+    "dashboard/craft_engine.js#const FLUX = "
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "item": [
+     "Void Flux"
+    ]
+   },
+   "how": "The text says how many mods it changes. The tiers (FLUX_TIER) are the wiki's page on Void Flux, not in the game files. Then local/tools/known/test_flux.js"
+  },
+  {
    "id": "craft-new",
    "what": "New currency the crafting advisor may not know",
    "where": [

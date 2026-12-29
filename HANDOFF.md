@@ -13,13 +13,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 29 Dec 2026, after the Windows check of the analysis was put right.
+Last updated: 29 Dec 2026, after Void Flux was added to the crafting plans.
 
 ## Released
 - Latest release: **2026.12.30.1** (tag on `233d201`, 29 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** crafting goals price a base that already has a wanted mod, and hard goals no longer look far too dear (`docs/crafting.md`). `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** crafting goals price a base that already has a wanted mod, hard goals no longer look far too dear, and Void Flux is in the plans (`docs/crafting.md`). `local/version.json` still has the last release's version and notes: set both before the next one.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 29 Dec 2026 (run 52482781116, the `analysis/` of `3d960aa`):
   not needed again until `analysis/` changes.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new

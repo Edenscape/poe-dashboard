@@ -301,6 +301,7 @@ window.craftWhy = (x) => {
     alchemy: 'It makes the item rare in one go, for less than doing it mod by mod.',
     chaos: 'No slot is free, so a mod has to go before a better one can come. This does both in one orb, but it picks which one goes.',
     annul: 'It takes one mod off to open a slot. Only do it when the odds favour losing a bad one.',
+    flux: 'Good chaos resistance is hard to roll, elemental resistance is not. This turns the one into the other and touches no other kind of mod.',
     forgemark: 'It rolls only what you mark, so ' + keep + '. An item can be reforged once, so it is worth doing well.'
   };
   const t = W[x.kind]; if (!t) return '';
