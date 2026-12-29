@@ -8,7 +8,13 @@ opened on the trade site, a real phone. Tell Claude what passed and what did not
 For a chat: give the owner the list under Now, in plain words. A line that passed is deleted here, one that failed becomes a fault in `HANDOFF.md`. A change adds a line under Now only for
 what a user would notice and no chat could try. After a release, what was not tried moves to Still to try. Keep Now under eight lines: take a few from Still to try when it is short.
 
-## Now: changed since 2026.12.30.1
+## Now: changed since 2026.12.30.2
+Nothing yet.
+
+## Still to try: in releases already, never tried for real
+Take two or three each time. The names in brackets are where the part is described.
+
+**From 2026.12.30.2**
 - [ ] **App, crafting:** use any bone or orb the app told you to, copy the item again, and look at Unsure rules near the end of the page: no surprise is listed for a normal step.
 - [ ] **Phone, the live dashboard:** open a character, press a step in the table, then Back twice: the Overview at the same height, then Home. Plan a new character: type part of a skill, press it, Make the plan. Settings > Show me around: each step points at something you can see.
 - [ ] **App window:** close the app and open it: the logo is drawn once, moves to the menu, and the page takes the place of the grey shapes with no jump or white flash.
@@ -18,9 +24,6 @@ what a user would notice and no chat could try. After a release, what was not tr
 - [ ] **In the game:** when a plan puts an alloy over a bad reveal, it takes the mod the step named and a bone fits again. When it says Essence of the Abyss, the bone after it takes the Mark and nothing else (`docs/crafting.md`, Another bone after a dud).
 - [ ] **In the game:** when a plan says Void Flux, use it and copy the item: the chaos resistance is in the range the step named. Best on an item under level 81, or with a resistance of T3 to T8 (`docs/crafting.md`, Void Flux).
 - [ ] **App window:** Home > Plan a new character, pick a skill that is not in the Top builds list, press Check top players first, paste three codes from poe.ninja and make the plan: it says which act it is on, and in 10 to 20 minutes the plan opens by itself (`docs/levelling.md`).
-
-## Still to try: in releases already, never tried for real
-Take two or three each time. The names in brackets are where the part is described.
 
 **From 2026.12.30.1**
 - [ ] **App window:** open a character. Every tab fills the window with nothing cut off or on top of something else. The same on Crafting with an item pasted: scroll, and its column stays frosted to the bottom.
