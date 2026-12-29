@@ -3,6 +3,10 @@
 How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
+## Saves go out in order (29 Dec 2026)
+`inTurn` in `local/runtime.js`: a save of a document waits for the one before it. Two sent at once travel side by side, and the older one could reach the disk last (46 times in 100 with a big document),
+which showed only once the app was opened again. A save that fails does not hold up the next, and other documents do not wait. Only the app: the live dashboard has its own store.
+
 ## Known gaps
 - The box over the game (`app/clip_draw.go`) still draws in Archivo, from `app/font/`; the page is in Helvetica.
 - How the app is built, what it adds to the page and how to release: `README.md`. The owner's short test before a release: `docs/release-test.md`.

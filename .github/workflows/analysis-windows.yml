@@ -8,6 +8,7 @@ jobs:
   measure:
     runs-on: windows-latest
     timeout-minutes: 90
+    env: { POE2_PINS: kit }   # the versions in this branch's analysis/references/engine.json, not the ones on main: this is how a move is tested
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

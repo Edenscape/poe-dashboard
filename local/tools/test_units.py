@@ -653,6 +653,39 @@ got_ = [agree.now(TN_, *a) for a in (('Old', 'Old', 'New'), ('Old', 'New', 'New'
 must([[bool(t['notables']), bool(t['keystones']), o] for t, o in got_] == [[False, False, 'Old'], [True, False, 'Old'], [False, True, 'Old'], [True, True, ''], [True, True, ''], [True, True, '']], 'last league\'s top players neither back a passive nor speak against it, trees read this league still count, and with no league to go by nothing is called old')
 must([agree.judge(got_[0][0], [('notables', i, 'x')], [])['state'] for i in (1, 9)] == ['', ''] and agree.alone(got_[0][0], [('notables', 1, 'x')], ''), 'a notable then rests on Path of Building alone, and says so')
 newest_ = fn('engine.py', 'newest'); must([newest_(l) for l in (['0_5', '1_0', 'legion'], ['1_0', '1_1', '0_9'], ['1_9', '1_10'], [])] == ['1_0', '1_1', '1_10', '1_0'], 'the newest passive tree is found whatever its folder is called')
+PIN_ = fn('engine.py', 'pins'); PF_ = open(os.path.join(S, '..', 'references', 'engine.json'), encoding='utf-8').read()
+must(PIN_(PF_) and not PIN_('<html>') and not PIN_('{"poe2brain": "main", "pob": "dev"}') and not PIN_('[]'), 'the versions the analysis runs on are two whole commits, and a page that is no pin file counts as none')
+held_ = fn('finish.py', 'held'); must(held_('') == held_(None) == '' and 'the copy of poe2brain already' in held_('poe2brain') and 'poe2brain, the passive tree and Path of Building' in held_('poe2brain, tree, Path of Building'), 'an analysis on tools that could not be updated says so')
+
+# ---- a bad night at poe.ninja leaves the last prices (prices.py, 29 Dec 2026: 607 prices came down to 4, every unique was gone and the league read Standard)
+sys.path.insert(0, HERE); import prices as px_, contextlib, io
+def night_(league='Now', down=(), n=10):
+    def get(path, **q):
+        if 'index-state' in path: return {'economyLeagues': [{'name': league, 'indexed': True}] if league else []}
+        if q['type'] in down: raise OSError('503')
+        ids = ['%s %d' % (q['type'], i) for i in range(n)]
+        return {'core': {'rates': {'exalted': 200, 'chaos': 20}}, 'items': [{'id': i, 'name': i} for i in ids], 'lines': [{'id': i, 'name': i, 'primaryValue': 1, 'listingCount': 1} for i in ids]}
+    with tempfile.TemporaryDirectory() as d_:
+        o_ = lambda n_: os.path.join(d_, n_ + '.json')
+        for n_, v_ in (('cr_prices', {'league': 'Now', 'divine_ex': 1, 'prices': {'Old %d' % i: 1 for i in range(100)}, 'earn': 1}), ('uniq_prices', [{'name': 'Hat %d' % i, 'div': 1} for i in range(50)]), ('lineage_prices', [{'name': 'Gem', 'div': 1}])): json.dump(v_, open(o_(n_), 'w'))
+        was_, av_, px_.get, sys.argv = px_.get, sys.argv, get, ['prices.py', '--out', d_]; end_ = 'ok'
+        try:
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()): px_.main()
+        except SystemExit as e_: end_ = 'stopped'
+        finally: px_.get, sys.argv = was_, av_
+        c_ = json.load(open(o_('cr_prices'))); return [end_, c_['league'], 'Old 1' in c_['prices'], 'Essences 1' in c_['prices'], len(json.load(open(o_('uniq_prices')))), c_.get('earn')]
+must(night_(None) == ['stopped', 'Now', True, False, 50, 1] and night_(down=('Currency',) + tuple(px_.UNIQUES))[:5] == ['stopped', 'Now', True, True, 50] and night_(down=px_.EXCHANGE) == ['stopped', 'Now', True, False, 50, 1], 'a list of prices that cannot be read keeps its last ones, and with no league or no rate nothing is written')
+must(night_('Next') == ['ok', 'Next', False, True, 60, 1] and night_('Next', down=('Essences',))[:2] == ['stopped', 'Now'] and night_(n=20) == ['ok', 'Now', False, True, 120, 1], 'a new league starts its own prices once every list can be read, and on a good night what is no longer sold goes')
+
+# ---- saves of one document reach the app in order (runtime.js, 29 Dec 2026: the older of two could end up on disk)
+if shutil.which('node'):
+    _rt = open(os.path.join(HERE, '..', 'runtime.js'), encoding='utf-8').read()
+    _js = """const got = [], wait = {}; globalThis.window = { LOCAL_APP: true, addEventListener() {} }; globalThis.document = { addEventListener() {}, querySelectorAll: () => [] }; globalThis.sessionStorage = { getItem: () => null, setItem() {} };
+let n = 0; globalThis.fetch = (u, o) => { if (!o) return Promise.resolve({ ok: true, json: async () => ({}) }); const b = JSON.parse(o.body), k = ++n; return new Promise((r, no) => setTimeout(() => { if (b.data && b.data.bad) { no(new Error('gone')); return; } got.push(b.path + (b.data ? b.data.v : '-')); r({ ok: true }); }, [40, 1, 5, 1, 1][k - 1] || 1)); };
+""" + _rt + """;(async () => { const db = await window.claude.use('db'), a = db.doc('x/a'), b = db.doc('x/b'); let err = '';
+await Promise.all([a.set({ v: 1 }), a.set({ v: 2 }), b.set({ v: 1 }), a.set({ bad: 1 }).catch((e) => { err = e.message; }), a.set({ v: 3 }), a.delete()]); console.log(JSON.stringify([got.filter((x) => x.startsWith('x/a')), got[0], err])); process.exit(0); })();"""
+    r = subprocess.run(['node', '-e', _js], capture_output=True, text=True, encoding='utf-8'); got = json.loads(r.stdout) if r.stdout.strip() else [r.stderr[-400:]]
+    must(got == [['x/a1', 'x/a2', 'x/a3', 'x/a-'], 'x/b1', 'gone'], 'saves of one character reach the disk in order, one that fails does not hold up the next, and another character does not wait: %s' % got)
 sys.path.insert(0, HERE); import refresh
 RL_ = refresh.load(refresh.RULES)['rules']; SN_ = refresh.load(refresh.SEEN); must(len({r['id'] for r in RL_}) == len(RL_) and all(r['when'] and all(w in ('text', 'patch', 'league') or isinstance(w, int) for w in r['when']) and ('text' in r['when']) == bool(r.get('watch')) for r in RL_), 'every hand-written rule in rules.json says when it gets old')
 must(not [w for r in RL_ for w in refresh.judge(dict(r, when=[]), {}, SN_, {}) if 'not there any more' in w], 'and is where rules.json says it is: ' + str([w for r in RL_ for w in refresh.judge(dict(r, when=[]), {}, SN_, {}) if 'not there' in w]))

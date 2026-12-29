@@ -16,7 +16,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: python local/tools/prices.py
+      - id: prices   # when a list cannot be read the last prices stay (prices.py): the rest still runs and is saved, and the run ends red
+        continue-on-error: true
+        run: python local/tools/prices.py
       - run: python local/tools/worn.py --prices || echo "Gear of top players not refreshed, the last copy stays"
       - run: python local/tools/earn.py || echo "Currency per hour not refreshed, the last figures stay"
       - run: python local/tools/refresh.py --night || echo "Could not tell whether the game moved on, the last answer stays"
@@ -26,3 +28,5 @@ jobs:
           git add local/data/cr_prices.json local/data/uniq_prices.json local/data/lineage_prices.json local/data/earn.json
           git diff --cached --quiet || git commit -m "Nightly poe.ninja prices"
           git push
+      - if: steps.prices.outcome == 'failure'
+        run: echo "::error::Not every price could be read, so older ones stay. See the prices step." && exit 1

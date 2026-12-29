@@ -57,13 +57,15 @@ for _name, _order in BUNDLES:
   print('dashboard/%s %d bytes stored, %d free%s' % (_name, _n, LIMIT - _n, '' if _n < WARN else ': RUNNING OUT OF ROOM, move a part that nothing in main.js calls into more.js'))
   if _n > LIMIT: raise SystemExit('dashboard/%s is over the 256 KB a stored file may have' % _name)
 
-# The crafting page is written in src/craft_app.js. The stored copy leaves out comments and spacing: at 261 KB it was 800 bytes from the
-# limit (27 Dec 2026). No renaming, so an error in the page still names the function it came from.
+# The crafting page is written in src/craft_app.js. dashboard/craft_app.js leaves out comments and spacing. No renaming, so an error in the
+# app still names the function it came from.
 import shutil, subprocess, json as _json
 _t = os.environ.get('TERSER') or shutil.which('terser')
 if not _t: raise SystemExit('dashboard/craft_app.js is made from src/craft_app.js: install terser (npm install -g terser@5) and build again')
 _d = os.path.join(here, 'dashboard', 'craft_app.js')
 subprocess.run([_t, os.path.join(here, 'src', 'craft_app.js'), '--no-compress', '--no-mangle', '-f', 'beautify=false,comments=false,max_line_len=500', '-o', _d], check=True)
 _b = open(_d, encoding='utf-8').read(); open(_d, 'w', encoding='utf-8', newline='\n').write('/* Made by build.py from src/craft_app.js: edit that file, not this one. */\n' + _b)
-_n = len(_json.dumps({'text': open(_d, encoding='utf-8').read()}, ensure_ascii=False).encode()); print('dashboard/craft_app.js', _n)
-if _n > 262144: raise SystemExit('dashboard/craft_app.js is over the 256 KB a stored file may have')
+# The live dashboard stores it with short names inside its functions (live_fold.py), so that is what has to fit. The app has no limit and keeps the long ones.
+_s = subprocess.run([_t, _d, '--no-compress', '--mangle', '-f', 'beautify=false,comments=false,max_line_len=500'], capture_output=True, text=True, encoding='utf-8', check=True).stdout
+_n = len(_json.dumps({'text': _s}, ensure_ascii=False).encode()); print('dashboard/craft_app.js %d bytes stored, %d free%s' % (_n, LIMIT - _n, '' if _n < WARN else ': RUNNING OUT OF ROOM'))
+if _n > LIMIT: raise SystemExit('dashboard/craft_app.js is over the 256 KB a stored file may have')

@@ -38,6 +38,19 @@ START and PER to what it prints for the next visit, six or seven visits 45 minut
   Strats list showed the typed-in ones until 29 Dec 2026. Not tested: a real patch, the morning copy with its new parts, the owner's hint on the live page.
 - Not tested: a real new league or patch, the two browser scripts on poe.ninja itself, `top_builds.py`, a new tree folder on a PC.
 
+## A bad night at poe.ninja (29 Dec 2026)
+`prices.py` used to write whatever it got: with most lists down, 607 prices became 4, every unique was gone (the analysis leaves out a unique with no price, without a word) and the league read Standard.
+- **Now:** no league listed, or no Divine Orb rate, writes nothing. In the same league, when a list could not be read or a file would come out under 70% of its size (`KEEP`, the figure of
+  `refresh.py`), the names it lacks keep their last price. A new league writes nothing until every list can be read, then starts from its own prices alone.
+- **It shows:** the step ends with an error, the rest of the nightly job still runs and is saved, and the run ends red (GitHub mails the owner). A list poe.ninja drops for good keeps it red until it is taken
+  out of `EXCHANGE` or `UNIQUES`.
+- Not done: the page does not say which prices are older than the rest.
+- Not tested: the changed nightly job on GitHub, a real bad night (made-up answers only, and one real good one).
+
+## Checks on every push (29 Dec 2026)
+`.github/workflows/checks.yml`: the built files are the ones `src/` makes, `test_units.py`, `go vet` and `go test`. It names one version of terser, as another could space the built files differently: change it
+there and in `README.md` together. The nightly price commit does not start it (GitHub does not run checks on a push by its own bot).
+
 ## Good mods count by players (28 Dec 2026)
 `local/tools/worn_weight.py`, used by `worn.py`. A build's weight is its ascendancy's share of players over its share of the builds read (mean 1). Master at
 Arms has 23% of the ladder, Abyssal Lich 0.2%; read four each, they counted the same.

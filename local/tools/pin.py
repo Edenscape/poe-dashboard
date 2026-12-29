@@ -1,0 +1,23 @@
+#!/usr/bin/env python3
+"""pin.py [--newest | --pob <commit> | --poe2brain <commit>]
+Which versions of poe2brain and Path of Building the analysis runs on (analysis/references/engine.json, read by engine.py).
+With nothing: what is pinned and how far each is behind. The options write the file; what was not named stays.
+
+A move, as after a patch:  pin.py --newest, then the test builds with that file (Actions > Deep analysis on Windows > Run workflow on a branch,
+or test_auto.py by hand with POE2_PINS=kit), and only then push it to main. From there every player gets it with their next analysis,
+without a new app. To go back, put the old file back."""
+import datetime, json, os, re, subprocess, sys
+F = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'analysis', 'references', 'engine.json')
+REPO = {'poe2brain': ('https://github.com/lifan-builds/poe2brain.git', 'HEAD'), 'pob': ('https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git', 'refs/heads/dev')}
+def newest(k): return subprocess.run(['git', 'ls-remote', *REPO[k]], capture_output=True, text=True, check=True).stdout.split()[0]
+def main():
+    A = sys.argv[1:]; d = json.load(open(F, encoding='utf-8')); was = {k: d[k] for k in REPO}
+    if '--newest' in A: d.update({k: newest(k) for k in REPO})
+    for k in REPO:
+        if '--' + k in A: d[k] = A[A.index('--' + k) + 1]
+        if not re.fullmatch('[0-9a-f]{40}', d[k]): sys.exit('%s: a whole commit is wanted (40 letters and digits), not %s' % (k, d[k]))
+    if was != {k: d[k] for k in REPO}:
+        d['at'] = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d'); open(F, 'w', encoding='utf-8', newline='\n').write(json.dumps(d, indent=1, ensure_ascii=False) + '\n')
+    for k in REPO:
+        print('%-10s %s%s' % (k, d[k][:10], ', was %s: run the test builds before this goes to main' % was[k][:10] if d[k] != was[k] else ' (since %s), %s' % (d['at'], 'the newest' if d[k] == newest(k) else 'newer: %s' % newest(k)[:10])))
+if __name__ == '__main__': main()

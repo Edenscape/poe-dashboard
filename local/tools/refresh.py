@@ -173,6 +173,8 @@ def ages(N):
     at = min(b['at'] for b in t['builds'].values())
     if L and t['league'] != L or days(at) > 30: out.append(['What top players use', '%s, read %s' % (t['league'], at), 'analysis/references/top-trees.md, the last section: read_top_builds.js in a browser that can run a script, then top_builds.py'])
     if L and w['league'] != L or days(w['at']) > 30: out.append(['What top players wear', '%s, read %s' % (w['league'], w['at']), 'read_worn.js, six or seven visits 45 minutes apart (the top of that file)'])
+    k = load(os.path.join(ROOT, 'analysis', 'references', 'engine.json'))
+    if N.get('pob') and k['pob'] != N['pob'] and (days(k['at']) > 14 or short(N['patch']) != short(load(SEEN)['patch'])): out.append(['The tools the analysis runs on', 'Path of Building %s, pinned %s, and there is a newer one' % (k['pob'][:10], k['at']), 'pin.py --newest, then the test builds, then push (the top of local/tools/pin.py)'])
     e = p.get('earn') or {}
     if days(e.get('at') or '2000-01-01') > 7: out.append(['Currency per hour', 'read %s' % e.get('at'), 'earn.py --check says which guide page it can no longer read'])
     return out

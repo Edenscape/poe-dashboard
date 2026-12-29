@@ -13,13 +13,14 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 29 Dec 2026, after the unused code was cleared.
+Last updated: 29 Dec 2026, after the faults of a code review were fixed.
 
 ## Released
 - Latest release: **2026.12.29.2** (tag on `cefc6fd`: up to and including whole items).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** one version of every page (the Simple / Details switch is gone), the item card, the refined look on every page, the plan's end figure, the track record beside the advice, and no step that loses (on `main` and live). `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** one version of every page (the Simple / Details switch is gone), the item card, the refined look on every page, the plan's end figure, the track record beside the advice, no step that loses, and the
+  faults of a code review: tested tool versions, prices that survive a bad night, saves in order (on `main`; what of it is on the page or in the guide is live). `local/version.json` still has the last release's version and notes: set both before the next one.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish.
 - The live dashboard has the same page files as `main` and the current stored analysis guide (29 Dec 2026). Its prices copy (which carries the good mods) follows `main` each morning.
@@ -68,6 +69,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
   catch this; `local/tools/scope_check.js` does (run by `test_units.py` on the folded files, which a release waits for).
   Every part of `main.js` is used by another part, so the next move out of it needs the live page looked at.
 - New page files do not load on the live dashboard: publish the output of `local/tools/live_fold.py`.
+- The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py` (`docs/analysis.md`).
 - After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`).
 - `build.py` writes the mark of the rules into `analysis/scripts/rulesv.py` and `dashboard/craft_engine.js`: run it after a change to either, also when no page file changed.
 - `ahead.py` run straight from `analysis/` has no `configopts.json` beside it: no condition is worked out and nothing says so

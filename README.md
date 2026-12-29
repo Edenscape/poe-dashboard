@@ -5,10 +5,10 @@ Where the project stands and what is next: `HANDOFF.md`. How each part works and
 
 - `analysis/` - the analysis guide (`SKILL.md`) and its Python scripts. They run on Windows, macOS or Linux, on a
   player's PC or in Claude's cloud, using [poe2brain](https://github.com/lifan-builds/poe2brain) and headless
-  Path of Building. `scripts/engine.py` installs or updates the engine; the rest is listed in `SKILL.md`.
+  Path of Building. `scripts/engine.py` installs the engine, on the versions named in `references/engine.json` (`local/tools/pin.py` moves them); the rest is listed in `SKILL.md`.
 - `src/` - most of the page's script, split by area. `python3 build.py` joins it into `dashboard/main.js` and
   `dashboard/more.js` (it has to run as one script: the dashboard runs drawings between script tags). It needs
-  [terser](https://terser.org) to fit the 256 KB a stored file may have: `npm install -g terser@5`.
+  [terser](https://terser.org) to fit the 256 KB a stored file may have: `npm install -g terser@5.51.4`.
   `src/craft_app.js` is the crafting page: the same build writes `dashboard/craft_app.js` from it without comments and spacing.
 - `dashboard/` - the page's files, as published. `live.js` (live figures, Try changes, the Ask box, What's new, mod tier
   labels), `craft_engine.js`, `craft_data.js`, `strats*.js`, `index.html` and the stylesheets are edited here directly. `asc_art.js` holds the
@@ -83,6 +83,7 @@ browser version any more (the zip ended with 2026.12.22.4).
 - `data/sample.json` is the sample character of the first screen, an invented build with a finished analysis (`tools/make_sample.py`).
 - `data/` holds the bundled data: crafting data, passive tree, mod tiers (`analysis/scripts/tier_table.py`), gem table
   (`tools/gems.py`, from poe2brain), trade stat ids (`tools/trade_ids.py`), prices (`tools/prices.py`, poe.ninja), change log.
+- `.github/workflows/checks.yml` runs the quick checks on every push.
 - `tools/refresh.py` checks everything against the game as it is now, after a patch, in a new league or on request: it runs the data scripts in order on a
   copy and compares, and says which hand-written rules (`tools/rules.json`) have lost their ground since they were last looked at (`tools/seen.json`).
 - `build_download.py` puts all of it in `app/web`; `app/build.sh` runs it.

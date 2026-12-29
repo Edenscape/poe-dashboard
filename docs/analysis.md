@@ -3,6 +3,18 @@
 How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
+## The versions it runs on (29 Dec 2026)
+- **Pinned:** `references/engine.json` names the commits of poe2brain and Path of Building the analysis was last tested on, and `engine.py` installs those. It took the newest of both before, so someone
+  else's change could break an analysis or move its numbers from one day to the next.
+- **The copy on `main` counts first,** then the one that came with the app, so a move reaches every player without a release. `POE2_PINS=kit` reads only the one beside the scripts (testing a move),
+  `POE2_PINS=newest` takes the newest of both. Apps from before this change go on taking the newest.
+- **Moving it** (after a patch, or when Path of Building fixes something we need): `local/tools/pin.py --newest`, then Actions > Deep analysis on Windows on that branch, or `test_auto.py` with
+  `POE2_PINS=kit`, then push to `main`. `refresh.py` lists it when there is a newer Path of Building and the game is on a new patch or the pin is over 14 days old (our own figure).
+- **No GitHub:** on the pinned versions already, nothing is downloaded. When a move fails, the copy that is here goes on, put back as it was, and the analysis ends its findings with a sentence that says so
+  (`held` in `finish.py`, from `engine.json` in the work folder). Only a part that is not there at all stops it.
+- Tested on Linux: a first install, moves there and back, no connection, a version that does not exist, and `test_spark` whole, once as pinned and once with GitHub away and other versions wanted.
+- Not tested: Windows, above all a Path of Building download that breaks off there.
+
 ## No step that loses (29 Dec 2026)
 - **What happened:** a chaos resistance line on a body armour stood in the main plan and in Damage, Balanced and Survival at 0% boss DPS and about 2% less EHP. Not a wrong measurement: the plan
   weighs defence by `defence.py`, where the biggest chaos hit counts for a tenth, and that rose far more than EHP fell. The page shows EHP, so it read as paying to get worse.

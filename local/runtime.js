@@ -39,10 +39,21 @@
       } catch (e) { resolve(); }
     };
   });
+  // One document's saves go out one after the other. Sent at once they travel side by side, and the older one could reach the disk last
+  // (29 Dec 2026: 46 times in 100 with a big document), which showed only after the app was opened again.
+  const SAVING = new Map();   // path -> the save under way or last in line
+  function inTurn(path, send) {
+    const before = SAVING.get(path), p = before ? before.then(send, send) : send();   // one that failed does not hold up the next
+    SAVING.set(path, p);
+    const done = () => { if (SAVING.get(path) === p) SAVING.delete(path); };
+    p.then(done, done);
+    return p;
+  }
   function persist(path) {
     if (APP) {
-      return fetch('/api/store', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path, data: DOCS.has(path) ? DOCS.get(path) : null }) })
-        .then((r) => { if (!r.ok) return r.json().then((j) => { throw new Error('Could not save: ' + (j.error || r.status)); }); });
+      const body = JSON.stringify({ path, data: DOCS.has(path) ? DOCS.get(path) : null });   // as it is now, not when its turn comes
+      return inTurn(path, () => fetch('/api/store', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body })
+        .then((r) => { if (!r.ok) return r.json().then((j) => { throw new Error('Could not save: ' + (j.error || r.status)); }); }));
     }
     if (!idb) return Promise.resolve();
     return new Promise((resolve, reject) => {

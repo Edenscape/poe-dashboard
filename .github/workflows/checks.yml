@@ -1,0 +1,32 @@
+# The quick checks, on every push: a fault stops here and not in a release, or in the live dashboard's Analyse, which runs what is on main.
+# No Path of Building: the whole analysis is tested by analysis-windows.yml, by hand. The nightly price commit does not start this.
+name: Checks
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache-dependency-path: app/go.sum }
+      - run: npm install -g terser@5.51.4   # one version: another could space the built files differently
+      - name: The built page files are the ones src/ makes
+        run: python build.py && git diff --exit-code --stat || { echo "::error::Run build.py and commit what it writes"; exit 1; }
+      - run: python local/build_download.py
+      - run: python -X utf8 local/tools/test_units.py
+      - run: go vet ./... && go test ./...
+        working-directory: app

@@ -54,6 +54,14 @@ X = open(a.build, encoding='utf-8', errors='replace').read()
 T = (jl(a.tree) or {}).get('nodes', {})
 done = []
 
+# ---- 0. the tools could not be brought up to date (engine.py: engine.json in the work folder, which holds runs/<id>/build/build.xml)
+def held(k):
+    """the sentence for what engine.py left as it was: '' when everything is on the tested version"""
+    k = [{'tree': 'the passive tree'}.get(x, x) for x in dict.fromkeys(str(k or '').split(', ')) if x]
+    return 'This analysis ran on the copy of %s already on this computer: the version it was last tested on could not be downloaded. The numbers hold for that copy.' % ' and '.join([', '.join(k[:-1]), k[-1]] if len(k) > 1 else k) if k else ''
+w_ = held((jl(os.path.join(os.path.dirname(os.path.abspath(a.build)), '..', '..', '..', 'engine.json')) or {}).get('kept'))
+if w_ and isinstance(AN.get('findings'), list) and w_ not in AN['findings']: AN['findings'].append(w_); done.append('tools not updated')
+
 # ---- 1. boss numbers when the audit kept flags (Frenzy Charges and the like) for the boss setup
 keep = [f for f in a.audit_keep.split(',') if f.strip()]
 ex = det.get('extra') or {}
