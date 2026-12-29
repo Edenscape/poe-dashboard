@@ -1,7 +1,7 @@
 {
- "version": "2026.12.29.2",
- "date": "29 Dec 2026",
- "notes": "A gear upgrade is now measured as a whole item, from a cheap one to a strong one, so its gain is one you can really get. A slot where even a strong item does not beat yours is left alone and says so. Check an item measures the whole item in Path of Building in about 10 seconds, after one new deep analysis of the character. An item that raises a resistance is no longer said to drop it under the cap.",
+ "version": "2026.12.30.1",
+ "date": "30 Dec 2026",
+ "notes": "Every page has one version now, in a new, quieter look: what to do is open, the rest opens under it, and the Simple / Details switch is gone. Upgrades starts with your next step by itself, then one list of what to buy, and says whether earlier advice gave what it promised and why the plan changed. The item card shows each mod's tier and how well it rolled. No step in a plan leaves you worse off any more: analyse again to get that. Prices survive a night when poe.ninja is down, quick changes are saved in order, and the analysis runs on tested versions of its tools, also when GitHub cannot be reached.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
