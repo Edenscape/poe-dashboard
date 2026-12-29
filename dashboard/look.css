@@ -385,3 +385,15 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
   .pg.pg .hs { gap: 0; } .pg.pg .hs-b { border-top: 1px solid var(--line); } .pg.pg .nj-cards { gap: 0; } .pg.pg .nj-cards .nj-cfoot .pg-chip { margin-left: 0; }
   .pg.pg .st-goals { gap: 0 24px; } .pg.pg .tm-plans { gap: 0 14px; justify-content: space-between; } .pg.pg .tm-plans .tm-btn { flex: 0 1 auto; min-height: 44px; } .pg.pg .st .st-seg button, .pg.pg .fm-seg button { min-height: 44px; }
 }
+
+/* ----- the gear picture: quiet squares (the owner's pick, 29 Dec 2026). The fill is the rarity, a diamond is corrupted, a figure or a dot is an upgrade ----- */
+.nj-tile, .nj-gkey { --qr: #a9a49b; } .nj-rar-rare { --qr: #d9cf6a; } .nj-rar-unique { --qr: #cf8148; } .nj-rar-magic { --qr: #8a8ae0; }
+.pg.pg .nj-tile { border: 0; border-radius: 4px; padding: 5px; background: color-mix(in srgb, var(--qr) 14%, #121112); transition: background .15s; } .pg.pg .nj-tile.nj-rar-rare { background: color-mix(in srgb, var(--qr) 9%, #121112); }
+.pg.pg button.nj-tile:hover { background: color-mix(in srgb, var(--qr) 22%, #121112); transform: none; } .pg.pg .nj-tile:is(.sel, :focus-visible) { box-shadow: 0 0 0 1.5px var(--accent); }
+.pg.pg .nj-tile.nj-empty { background: rgba(255,250,240,.025); }
+.nj-tile.nj-corr { outline: 0; } .nj-tile.nj-corr::after, .nj-gkey .gk-c { content: ""; width: 6px; height: 6px; background: #e0685c; transform: rotate(45deg); } .nj-tile.nj-corr::after { position: absolute; top: 6px; right: 6px; pointer-events: none; }
+.nj-socks { left: 5px; top: 5px; } .pg.pg .nj-dot, .pg.pg .nj-tgain.lo, .nj-gkey .gk-u { width: 6px; height: 6px; border-radius: 50%; background: #8fd0a8; } .pg.pg :is(.nj-dot, .nj-tgain.lo) { top: auto; right: 6px; bottom: 6px; padding: 0; } .nj-tile:has(.nj-tgain) .nj-dot { display: none; }
+.pg.pg .nj-tgain.hi { right: 7px; bottom: 6px; padding: 0; border-radius: 0; background: none; color: #9bdcb4; font-size: var(--fs-13, 13px); line-height: 1; font-variant-numeric: tabular-nums; }
+.nj-tile:is(.nj-one, .nj-sq):has(.nj-tgain.hi) { padding-bottom: 15px; } .pg.pg .nj-tile:is(.nj-one, .nj-sq) .nj-tgain.hi { left: 0; right: 0; bottom: 3px; text-align: center; font-size: var(--fs-11, 11px); }
+.nj-gkey { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; padding-top: 12px; color: var(--fg-3); font-size: var(--fs-13, 13px); } .nj-gkey span { display: inline-flex; align-items: center; gap: 7px; } .nj-gkey i { flex: none; } .nj-gkey i[class^="nj-rar"] { width: 11px; height: 11px; border-radius: 2px; background: color-mix(in srgb, var(--qr) 50%, #121112); }
+@media (max-width: 600px) { .nj-doll { --u: min(50px, calc((100vw - 32px - 42px) / 8)); } .nj-gkey { gap: 6px 12px; } }

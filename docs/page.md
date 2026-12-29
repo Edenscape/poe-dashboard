@@ -188,10 +188,13 @@ Both came from the list for new players.
 - The card stays beside the gear from about 1340 wide (measured beside at 1400, under at 1280): the gear squares are 45px from 961 to 1700 wide (Stats 310px
   from 1440). Narrower than that it sits under the gear, as before, up to 440px wide.
 - Weapon sets: serif numerals, the set's colour as a line under the one in use. An empty slot is drawn with the slot's outline (`GHOST`).
+- **Quiet squares** (29 Dec 2026, the owner's pick of four, with squarer corners: 4px): no outline; the fill is the rarity's tint, a red diamond is corrupted, a ring is the item on the card. The two
+  biggest open gains among the worn pieces show their figure (`topGain` in `live.js`; a jewel shows its own when it is as big), the rest a green dot; the figure is in the square's tooltip and name for
+  screen readers, and on the card. `.nj-gkey` under the picture names only what this gear has. On a phone the picture fills the width. Styles: the end of `look.css`.
 - Sockets: read from the item's `Rune:` lines, drawn in the tile's top left corner; an empty one is an amber ring. Pictures come from `SKILL_ART.item`
   (`local/tools/skill_art.py`, 14 sheets). The 12 old sheets are still stored on the live dashboard, unused.
 - **Visual pass, same day:** fields are 16px on a phone (under that an iPhone zooms in), at the end of `pics.css`, with `!important` on purpose. Tick boxes 18px
-  in the accent colour (`:where(.pg, .cr) input[type=checkbox]` in `page.css`, early, so the switches' own rule wins). `.nj-tgain.hi` has dark text (was 2.1:1).
+  in the accent colour (`:where(.pg, .cr) input[type=checkbox]` in `page.css`, early, so the switches' own rule wins). 
   Temple Workshop tile darker (4.1:1 before). On a phone: Craft this, tree chips and crafting folds are taller. Found by a script that reads every screen for
   text under 13px, contrast under 4.5 and targets under 36px.
 - Not tested: a magic or normal item, a jewel, an item whose base is not in the tier data (no type line then), the Text size setting.

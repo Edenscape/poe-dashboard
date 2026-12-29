@@ -671,7 +671,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
   };
   const sel = () => vis.find((x) => x.key === st.selKey) || vis[0];
 
-  // the gear picture fills the badge of the three biggest open gains only, so the eye lands on them (27 Dec 2026: every badge was green)
+  // a square has its rarity's tint; only the two biggest open gains show their figure, the rest a dot (the owner's pick, 29 Dec 2026)
   let cut3 = null;   // topGain() is in dashboard/live.js
   const mkTile = (it, place, cls) => {
     const b = make('button', 'nj-tile nj-rar-' + it.rarity + (it.priority === 'High' ? ' nj-up' : '') + (it.corrupted ? ' nj-corr' : '') + (it.key === st.selKey ? ' sel' : '') + (cls ? ' ' + cls : ''));
@@ -692,7 +692,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
       b.append(w); const full = socks.filter((n) => n !== 'None');
       b.setAttribute('aria-label', it.slot + ': ' + it.name + '. Sockets: ' + (full.join(', ') || 'none filled') + (full.length < socks.length ? ', ' + (socks.length - full.length) + ' empty' : ''));
     }
-    if (typeof slotBest === 'function') { const sb = slotBest(it.slot, up); if (sb && sb.g > 0) { const t = make('span', 'nj-tgain ' + (sb.g >= (cut3 ??= typeof topGain === 'function' ? topGain(vis, up) : 10) ? 'hi' : 'lo'), '+' + (sb.g < 10 ? sb.g.toFixed(1) : Math.round(sb.g)) + '%'); t.title = (sb.inn ? 'In your plan: ' : 'Not in your plan: ') + sb.u.upgrade; b.append(t); b.title = it.name + ' \u2014 ' + t.title; } }
+    if (typeof slotBest === 'function') { const sb = slotBest(it.slot, up); if (sb && sb.g > 0) { const t = make('span', 'nj-tgain ' + (sb.g >= (cut3 ??= typeof topGain === 'function' ? topGain(vis, up) : 10) ? 'hi' : 'lo')), n = '+' + (sb.g < 10 ? sb.g.toFixed(1) : Math.round(sb.g)) + '%'; if (t.classList.contains('hi')) t.textContent = n; b.setAttribute('aria-label', b.getAttribute('aria-label') + '. Upgrade: ' + n); t.title = (sb.inn ? 'In your plan: ' : 'Not in your plan: ') + n + ', ' + sb.u.upgrade; b.append(t); b.title = it.name + ' \u2014 ' + t.title; } }
     b.addEventListener('mouseenter', () => showDetail(it));
     b.addEventListener('focus', () => showDetail(it));
     b.addEventListener('mouseleave', () => showDetail(sel()));
@@ -716,10 +716,15 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
   const GHOST = { main: ['sword', 'Weapon 1'], off: ['sword', 'Weapon 2'], 'Helmet': ['helm'], 'Body armour': ['body'], 'Amulet': ['amulet'], 'Ring 1': ['ring'], 'Ring 2': ['ring'], 'Gloves': ['gloves'], 'Belt': ['belt'], 'Boots': ['boots'], flask0: ['flask', 'Life flask'], flask1: ['flask', 'Mana flask'] };
   const ghost = (k) => { const e = make('div', 'nj-tile nj-empty'); e.style.gridColumn = PL[k][0]; e.style.gridRow = PL[k][1]; e.title = (GHOST[k][1] || k) + ': empty'; e.innerHTML = '<svg viewBox="0 0 64 64" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">' + ICONS[GHOST[k][0]] + '</svg>'; return e; };
   doll.append(main ? mkTile(main, PL.main) : ghost('main'), off ? mkTile(off, PL.off) : ghost('off'));
-  ['Helmet', 'Body armour', 'Amulet', 'Ring 1', 'Ring 2', 'Gloves', 'Belt', 'Boots', 'flask0', 'flask1'].forEach((k) => doll.append(items[k] ? mkTile(items[k], PL[k]) : ghost(k)));
+  ['Helmet', 'Body armour', 'Amulet', 'Ring 1', 'Ring 2', 'Gloves', 'Belt', 'Boots', 'flask0', 'flask1'].forEach((k) => doll.append(items[k] ? mkTile(items[k], PL[k], /^(Amulet|Ring)/.test(k) ? 'nj-one' : '') : ghost(k)));
   const ch = make('div', 'nj-charms');
   ['charm0', 'charm1', 'charm2'].forEach((k) => { if (items[k]) ch.append(mkTile(items[k], null, 'nj-sq')); });
   doll.append(ch);
+  // what the tints and marks stand for: only those this gear has
+  const key = make('div', 'nj-gkey'), kin = (c, t) => { const x = make('span'); x.append(make('i', c), t); key.append(x); };
+  ['rare', 'unique', 'magic'].forEach((q) => { if (vis.some((x) => x.rarity === q)) kin('nj-rar-' + q, q.charAt(0).toUpperCase() + q.slice(1)); });
+  if (vis.some((x) => x.corrupted)) kin('gk-c', 'Corrupted'); if (doll.querySelector('.nj-tgain.lo')) kin('gk-u', 'Smaller upgrade');
+  if (key.firstChild) doll.append(key);
   wrap.append(doll, detail);
   box.append(wrap);
   const jk = jewelKeys.filter((k) => items[k]);

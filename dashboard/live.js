@@ -1447,8 +1447,8 @@ function oodBtn(why, open, toggle) {
   const b = make('button', 'nj-ood', 'Out of date'); b.type = 'button'; b.title = why; b.setAttribute('aria-expanded', String(open)); b.setAttribute('aria-controls', 'stale');
   b.addEventListener('click', toggle); return b;
 }
-// The gear picture fills the badge of the three biggest open gains only: this is the third biggest.
-function topGain(vis, up) { const g = vis.map((x) => slotBest(x.slot, up)).filter(Boolean).map((x) => x.g).sort((a, b) => b - a); return g.length ? g[Math.min(2, g.length - 1)] : 0; }
+// The gear picture shows the figure of the two biggest open gains in it only: this is the second biggest. Jewels sit under the picture and do not count.
+function topGain(vis, up) { const g = vis.filter((x) => !/jewel/i.test(x.slot)).map((x) => slotBest(x.slot, up)).filter(Boolean).map((x) => x.g).sort((a, b) => b - a); return g.length ? g[Math.min(1, g.length - 1)] : 0; }
 // Why the analysis on screen is out of date, or '' when it is not.
 function staleText() {
   const r = rowsOf('c_run');
