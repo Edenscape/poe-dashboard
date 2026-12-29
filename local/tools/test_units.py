@@ -722,6 +722,17 @@ with tempfile.TemporaryDirectory() as d_:
     got = json.load(open(os.path.join(d_, 'out', 'merge.json'), encoding='utf-8'))['analysis']['detail'] if not r.returncode else r.stderr[-300:]; X_ = {'__delete__': True}
     must(got == {'upgrades': [], 'gone': X_, 'live': {'ups': {'2': X_, '8': {'r': [0, 1, 1], 'slot': 'Boots', 'add': X_}}}}, 'a live save deletes what the last analysis left behind (%s)' % (got,))
 
+# a newer poe2brain is listed when what we use of it changed, not for its README or tests (refresh.py)
+with tempfile.TemporaryDirectory() as d_:
+    G_ = lambda *a: subprocess.run(['git', '-C', d_, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', *a], capture_output=True, text=True, check=True).stdout.strip()
+    def C_(f, t, m):
+        os.makedirs(os.path.dirname(os.path.join(d_, f)), exist_ok=True); open(os.path.join(d_, f), 'w').write(t); G_('add', '-A'); G_('commit', '-q', '-m', m); return G_('rev-parse', 'HEAD')
+    G_('init', '-q'); p_ = C_('src/a.py', '1', 'start'); C_('README.md', 'x', 'docs'); C_('tests/t.py', 'x', 'tests'); n_ = [refresh.brain_news(d_, p_)]
+    C_('src/a.py', '2', 'a fix'); n_.append([x[11:] for x in refresh.brain_news(d_, p_)]); C_('src/a.py', '1', 'taken back'); n_ += [refresh.brain_news(d_, p_), refresh.brain_news(d_, 'f' * 40)]
+must(n_ == [[], ['a fix'], [], None], 'only a change to what we use of poe2brain counts, one taken back does not, and what cannot be compared is not "nothing" (%s)' % (n_,))
+ag_ = lambda b: [w for n, w, h in refresh.ages({'patch': SN_['patch'], 'league': None, 'pob': None, 'brain_news': b}) if n == 'The tools the analysis runs on']
+must(ag_([]) == [] and 'changed 1 time since: a fix' in ag_(['a fix'])[0] and 'could not be compared' in ag_(None)[0], 'and the list says so (%s)' % (ag_(['a fix']),))
+
 # the line that says the game has moved on (refresh.py --night, game_moved in guide.js)
 RB_ = [{'id': 'a', 'when': ['patch']}, {'id': 'b', 'when': ['text', 'league']}, {'id': 'q', 'when': ['patch', 'league'], 'quiet': True}]
 SB_ = lambda a='1.0.1.2', b='A', data='1.0.1.2': {'patch': data, 'league': 'A', 'at': '2026-12-29', 'rules': {'a': {'patch': a, 'league': 'A', 'at': '2026-12-29'}, 'b': {'patch': a, 'league': b, 'at': '2026-12-29'}, 'q': {'patch': '0.9', 'league': 'Z', 'at': '2026-01-01'}}}

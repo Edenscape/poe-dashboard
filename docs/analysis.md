@@ -10,6 +10,7 @@ Unless a part says otherwise, nobody has looked at it in the Windows window, on 
   `POE2_PINS=newest` takes the newest of both. Apps from before this change go on taking the newest.
 - **Moving it** (after a patch, or when Path of Building fixes something we need): `local/tools/pin.py --newest`, then Actions > Deep analysis on Windows on that branch, or `test_auto.py` with
   `POE2_PINS=kit`, then push to `main`. `refresh.py` lists it when there is a newer Path of Building and the game is on a new patch or the pin is over 14 days old (our own figure).
+  A newer poe2brain is listed at once, with the titles of its changes, but only when what we use of it changed (`BRAIN` in `refresh.py`: its code, data and requirements, not its README, docs, tests or packaging).
 - **No GitHub:** on the pinned versions already, nothing is downloaded. When a move fails, the copy that is here goes on, put back as it was, and the analysis ends its findings with a sentence that says so
   (`held` in `finish.py`, from `engine.json` in the work folder). Only a part that is not there at all stops it.
 - Tested on Linux: a first install, moves there and back, no connection, a version that does not exist, and `test_spark` whole, once as pinned and once with GitHub away and other versions wanted.

@@ -65,6 +65,17 @@ def sources(seen, keep):
         if f.endswith('.json'): load(os.path.join(GAME, f))   # a page that is no data (a site that is down says so in HTML) stops it here
     dump(now, N); return N
 
+BRAIN = ['src', 'data', 'pyproject.toml', 'scripts/gamedata', 'scripts/sync_gamedata.py']   # what the analysis installs or runs of poe2brain: its README, docs, tests and packaging are left out
+def brain_news(b, pin):
+    """what changed in poe2brain (the clone b) after the pinned commit, in what we use of it: [day and title, newest first]. [] when nothing did, or it was
+    taken back since. None when it could not be compared"""
+    g = lambda *a: subprocess.run(['git', '-C', b, *a], capture_output=True, text=True, encoding='utf-8', errors='replace', check=True).stdout.strip()
+    try:
+        if g('rev-parse', '--is-shallow-repository') == 'true': g('fetch', '-q', '--unshallow', '--filter=blob:none', 'origin')   # the titles need the history, not the old files
+        if not g('diff', '--name-only', '--no-renames', pin, 'HEAD', '--', *BRAIN): return []
+        return g('log', '--no-merges', '--date=short', '--format=%ad %s', pin + '..HEAD', '--', *BRAIN).splitlines() or ['an older or rewritten version']
+    except (subprocess.CalledProcessError, OSError): return None
+
 # ---------- the data: every script on a copy, in this order (each reads what the ones before it wrote) ----------
 def steps(N):
     py = lambda f, *a: [sys.executable, '-X', 'utf8', os.path.join(TOOLS, f), *a]; db = os.path.join(CACHE, 'poe2brain', 'data', 'poe2.sqlite'); T, O = (os.path.join(GAME, 'tree_%s.json' % k) for k in ('new', 'old'))
@@ -174,7 +185,11 @@ def ages(N):
     if L and t['league'] != L or days(at) > 30: out.append(['What top players use', '%s, read %s' % (t['league'], at), 'analysis/references/top-trees.md, the last section: read_top_builds.js in a browser that can run a script, then top_builds.py'])
     if L and w['league'] != L or days(w['at']) > 30: out.append(['What top players wear', '%s, read %s' % (w['league'], w['at']), 'read_worn.js, six or seven visits 45 minutes apart (the top of that file)'])
     k = load(os.path.join(ROOT, 'analysis', 'references', 'engine.json'))
-    if N.get('pob') and k['pob'] != N['pob'] and (days(k['at']) > 14 or short(N['patch']) != short(load(SEEN)['patch'])): out.append(['The tools the analysis runs on', 'Path of Building %s, pinned %s, and there is a newer one' % (k['pob'][:10], k['at']), 'pin.py --newest, then the test builds, then push (the top of local/tools/pin.py)'])
+    why = []; B = N.get('brain_news', [])
+    if N.get('pob') and k['pob'] != N['pob'] and (days(k['at']) > 14 or short(N['patch']) != short(load(SEEN)['patch'])): why.append('Path of Building %s, pinned %s, and there is a newer one' % (k['pob'][:10], k['at']))
+    if B is None: why.append('poe2brain %s could not be compared with the newest: look by hand' % k['poe2brain'][:10])
+    elif B: why.append('poe2brain %s, pinned %s, and what we use of it changed %d time%s since: %s' % (k['poe2brain'][:10], k['at'], len(B), 's' * (len(B) > 1), '; '.join(B[:8]) + ('; and %d more' % (len(B) - 8) if len(B) > 8 else '')))
+    if why: out.append(['The tools the analysis runs on', '. '.join(why), 'pin.py --newest, or --pob / --poe2brain <commit> for one of them, then the test builds, then push (the top of local/tools/pin.py)'])
     e = p.get('earn') or {}
     if days(e.get('at') or '2000-01-01') > 7: out.append(['Currency per hour', 'read %s' % e.get('at'), 'earn.py --check says which guide page it can no longer read'])
     return out
@@ -242,7 +257,7 @@ def main():
         for what, cmd in (('build.py', ['build.py']), ('the unit checks', [os.path.join(TOOLS, 'test_units.py')])):
             r = subprocess.run([sys.executable, '-X', 'utf8'] + cmd, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
             if r.returncode: broke.append(what); print('\n%s FAILED after the update:\n%s' % (what, '\n'.join((r.stdout + r.stderr).strip().splitlines()[-12:])))
-    old = ages(N)
+    N['brain_news'] = brain_news(os.path.join(CACHE, 'poe2brain'), load(os.path.join(ROOT, 'analysis', 'references', 'engine.json'))['poe2brain']); old = ages(N)
     try: W = words(lambda n: load(os.path.join(GAME, n + '.json')))
     except Exception as e: print('\nSTOPPED: the game files are not laid out as they were, so no rule was looked at: %s: %s. words() in this script reads them' % (type(e).__name__, e)); return 2
     J = [(r, judge(r, W, seen, N)) for r in R]; todo = [(r, w) for r, w in J if w]
