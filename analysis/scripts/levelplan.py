@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bench
 from treepath import Tree
 from levelslim import slim
-PV = 2   # raise it when a change makes other plans of the same data: the ready ones are then made again (.github/workflows/level-plans.yml)
+PV = 3   # raise it when a change makes other plans of the same data: the ready ones are then made again (.github/workflows/level-plans.yml)
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
 ap = argparse.ArgumentParser(); A_ = ap.add_argument
 for k in ('--asc', '--skill'): A_(k, required=True)
@@ -91,10 +91,11 @@ if not WTYPE: stop('which weapon? --weapon, one of ' + ', '.join(sorted(MAIN['we
 if WTYPE not in B: stop('no weapon type %s in the data: %s' % (WTYPE, ', '.join(sorted(k for k in B if k))))
 DEF = {'Str': 'ar', 'Dex': 'ev', 'Int': 'es'}[ATTR]
 def item(i, name, base, lines): return '<Item id="%d">\nRarity: RARE\n%s\n%s\nItem Level: 80\nImplicits: 0\n%s\n</Item>' % (i, name, base, '\n'.join(lines))
+ARM = {}   # level: the weapon base that does most with the skill of that act (arm)
 def gear(l):
     """Plain rares of that level: life and one resistance a piece, a weapon with one good damage line. Our own choice: it only has to be the same for everything compared."""
     life, res, out = round(10 + 0.8 * l), round(6 + 0.35 * l), []; el = ('Fire', 'Cold', 'Lightning'); add = lambda slot, base, L: base and out.append((slot, base['name'], L))
-    w = pick(WTYPE, l, lambda b: b['lvl'] if SPELL else b['dps'])
+    w = ARM.get(l) or pick(WTYPE, l, lambda b: b['lvl'] if SPELL else b['dps'])
     add('Weapon 1', w, ['%d%% increased Spell Damage' % round(20 + l * 0.8), '%d%% increased Cast Speed' % round(5 + l * 0.12)] if SPELL else ['%d%% increased Physical Damage' % round(30 + l * 1.1), 'Adds %d to %d Physical Damage' % (1 + l // 6, 2 + l // 3)])
     if WTYPE == 'Bow': add('Weapon 2', pick('Quiver', l, lambda b: b['lvl']), ['+%d to maximum Life' % life])
     elif WTYPE not in TWO: add('Weapon 2', pick('Focus' if SPELL else 'Shield', l, lambda b: b[DEF] if not SPELL else b['es']), ['+%d to maximum Life' % life, '+%d%% to %s Resistance' % (res, el[0])])
@@ -133,6 +134,12 @@ if A.list:   # the skills the page offers, with the weapons each works with (loc
     none = [n for n, r in zip(list(L), measure(Q)) if r[0] < 0.5]; say(len(L), 'skills, no damage shown for', ', '.join(none)); json.dump({n: w for n, w in L.items() if n not in none}, open(A.list, 'w', encoding='utf-8'), ensure_ascii=False); tick(state='ready'); os._exit(0)
 if measure([build(65, {START}, A.skill)])[0][0] < 0.5: stop('Path of Building shows no damage for %s, so there is nothing to compare' % A.skill)
 
+def arm(l, have, skill, sup, buffs, spirit):
+    """the weapon base: the four with the most damage a second of their own, each measured with the skill. A slow one can be better for a slam, and a crossbow with few bolts worse for a fast shot"""
+    if SPELL: return
+    C = sorted((b for b in B[WTYPE] if b['lvl'] <= l), key=lambda b: (-b['dps'], -b['lvl']))[:4]; Q = []
+    for b in C: ARM[l] = b; Q.append(build(l, have, skill, sup, buffs, spirit=spirit))
+    R = measure(Q); ARM[l] = C[max(range(len(C)), key=lambda i: R[i][0])] if C else None
 # ----- what top players of it end up with
 REL = 'https://github.com/lifan-builds/poe2brain/releases/download/build-index/'
 def index():
@@ -225,7 +232,8 @@ def grow(have, points, l, skill, sup, buffs, spirit):
         if not C: break
         R = measure([mk(have)] + [mk(have | set(P)) for _, P, _ in C]); d0, e0 = R[0]; best = None
         for (n, P, a), (d, e) in zip(C, R[1:]):
-            g, h = pct(d, d0), pct(e, e0); idle = g + h < 0.5   # it shows nothing at this level: often a payoff for gear or a charge that comes later. It waits, and a keystone more so
+            g, h = pct(d, d0), pct(e, e0); idle = -1 <= g + h < 0.5   # it shows nothing at this level: often a payoff for gear or a charge that comes later. It waits, and a keystone more so
+            if g + h < -1: continue   # it costs more than it gives: not yet
             if idle and a < 0.2: continue   # nobody takes it and nothing shows: there is no reason for it. The small ones next to the path are better (30 Dec 2026: Bulwark, Ancestral Bond and a notable that stops damage over time were in plans)
             v = (0.3 if idle and T.n[n].get('isKeystone') else 0.5 if idle else 1) * (max(0, g) + WE * max(0, h) + 0.5) / len(P) * (0.4 + a if WANT else 1) - (3 if min(g, h) < -3 else 0)
             if v > 0 and (best is None or v > best[0]): best = (v, n, P, a, g, h)   # one that costs more than it gives is no way to spend the last points
@@ -316,11 +324,18 @@ def plan():
         if ready: r['skill'] = A.skill
         else:
             s, alts = stand_in(l, have, a['spirit']); r['skill'] = s or A.skill; r['until'] = next((q['n'] for q in ACTS if MAIN['tier'] <= upto(GEM, q['lvl'])), 6)
-        r['guide'] = r['skill'] in GUIDES; r['alts'] = alts; changed = skill is not None and skill != r['skill']; skill = r['skill']
+        r['guide'] = r['skill'] in GUIDES; r['alts'] = alts; changed = skill is not None and skill != r['skill']; was = (skill, sup) if changed else None; last = out[-1] if out and not changed else None; skill = r['skill']
+        arm(l, have, skill, [] if changed else sup, buffs, a['spirit'])
         if changed or not sup: sup = [s['name'] for s in supports(l, have, skill, buffs, a['spirit'], a['sock'])]
         have, r['ascend'] = ascend(have, a['asc'] - asc_done, l, skill, sup, buffs, a['spirit']); asc_done += sum(x['pts'] for x in r['ascend'])
         have, r['tree'], left = grow(have, points, l, skill, sup, buffs, a['spirit']); have, r['small'] = small(have, left, l, skill, sup, buffs, a['spirit'])
-        r['supports'] = supports(l, have, skill, buffs, a['spirit'], a['sock']); sup = [s['name'] for s in r['supports']]; r['buffs'] = reserved(l, have, skill, sup, a['spirit']); buffs = [b['name'] for b in r['buffs']]
+        r['supports'] = supports(l, have, skill, buffs, a['spirit'], a['sock']); sup = [s['name'] for s in r['supports']]; at = lambda s, b, k=None: measure([build(l, have, k or skill, s, b, spirit=a['spirit'])])[0]
+        if last and last['supports']:   # picked one at a time, they can come out worse than those of the act before: then nothing changes
+            o = [s['name'] for s in last['supports']]
+            if o != sup and len(o) == len(sup) and at(o, buffs)[0] > 1.03 * at(sup, buffs)[0]: r['supports'], sup = last['supports'], o
+        r['buffs'] = reserved(l, have, skill, sup, a['spirit']); o, buffs = buffs, [b['name'] for b in r['buffs']]
+        if last and last['buffs'] and o != buffs and at(sup, o)[0] > 1.1 * at(sup, buffs)[0]: r['buffs'], buffs = last['buffs'], o
+        if was and at(was[1], buffs, was[0])[0] > 1.25 * at(sup, buffs)[0]: r['stay'] = was[0]   # the main skill can be cut, and what came before it still shows more: the page says so
         w = next((g for g in gear(l) if g[0] == 'Weapon 1'), None); r['weapon'] = w and w[1]; r['dps'], r['ehp'] = (round(x) for x in measure([build(l, have, skill, sup, buffs, spirit=a['spirit'])])[0])
         r['also'] = [dict(name=n, top=v) for n, v in sorted((TOP.get('skills') or {}).items(), key=lambda x: -x[1]) if n in G and n != skill and not G[n]['spirit'] and 0 < G[n]['tier'] <= r['gem'] and (not G[n]['weapons'] or WTYPE in G[n]['weapons'])][:3]
         r['nodes'] = sorted(have); out.append(r); say('act %d, level %d: %s [%s] %d DPS, %d EHP; %s' % (r['act'], l, skill, ', '.join(sup), r['dps'], r['ehp'], ' > '.join('%s (%d)' % (s['name'], s['pts']) for s in r['tree'])))

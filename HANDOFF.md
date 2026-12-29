@@ -14,13 +14,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 30 Dec 2026, after the back button and the new plan picker on phones.
+Last updated: 30 Dec 2026, after the top builds in the level planner.
 
 ## Released
 - Latest release: **2026.12.30.1** (tag on `233d201`, 29 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** the Overview's new first screen, plain gains, the loading screen, the back button on phones (`docs/page.md`), the picker for a new plan (`docs/levelling.md`), crafting goals price a base that already has a wanted mod, hard goals no longer look far too dear, Void Flux, a cheap retry after a bad reveal and the Mark of the Abyssal Lord are in the plans, unsure rules checked against copied items, High-end items (`docs/crafting.md`). `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** the Overview's new first screen, plain gains, the loading screen, the back button on phones (`docs/page.md`), the picker for a new plan, its top builds and the check against top players (`docs/levelling.md`), crafting goals price a base that already has a wanted mod, hard goals no longer look far too dear, Void Flux, a cheap retry after a bad reveal and the Mark of the Abyssal Lord are in the plans, unsure rules checked against copied items, High-end items (`docs/crafting.md`). `local/version.json` still has the last release's version and notes: set both before the next one.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 29 Dec 2026 (run 52482781116, the `analysis/` of `3d960aa`):
   **needed again**: `levelplan.py` and `levelslim.py` are new since.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
@@ -36,7 +36,8 @@ One page or part per chat.
   - The live change log is short of 40 older entries of `local/data/changelog.json` (23 to 27 Dec, counted 28 Dec 2026). Not looked into.
 
 ## Next
-1. **Levelling plans, what they rest on** (`docs/levelling.md`): one plan followed in the game, and a read of this league's trees for the Duelist and Shadow ascendancies, which no older league has. Then the plan can go by them.
+1. **Levelling plans, followed in the game** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
+   (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
 
 Put off by the owner (30 Dec 2026), from a look at what crafters use in 1.0 that the advisor does not know:
 - **Blazing, Chilling and Crackling Flux:** Void Flux for fire, cold and lightning (about 30 ex): fixes a good item with the wrong resistance. The same code (`fluxMap`, `fluxGoal`), one map for each orb.
@@ -79,6 +80,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
   Every part of `main.js` is used by another part, so the next move out of it needs the live page looked at.
 - New page files do not load on the live dashboard: publish the output of `local/tools/live_fold.py`.
 - The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py` (`docs/analysis.md`).
+- The Levelling plans job on GitHub saves new plans on `main`: publish them to the live dashboard after it (`data/team/level_plans`, from `live_fold.py`).
 - After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`).
 - `build.py` writes the mark of the rules into `analysis/scripts/rulesv.py` and `dashboard/craft_engine.js`: run it after a change to either, also when no page file changed.
 - `ahead.py` run straight from `analysis/` has no `configopts.json` beside it: no condition is worked out and nothing says so

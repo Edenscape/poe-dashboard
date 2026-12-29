@@ -21,5 +21,5 @@ for x in P['acts']:
     say(set(x['nodes']) - root == have and before <= have, w + ': nothing is refunded', len(set(x['nodes']) ^ have))
     say(GEM[x['skill']][0] <= x['gem'], w + ': %s can be cut' % x['skill'], GEM.get(x['skill'])); late = [s['name'] for s in x['supports'] if GEM[s['name']][0] > x['cut'] or GEM[s['name']][1] != 'Support']; say(not late and len(x['supports']) <= x['sockets'], w + ': %d supports, all to be had' % len(x['supports']), late)
     odd = [s['name'] for s in x['tree'] if s['top'] < 20 and (s['idle'] or T.n[s['id']].get('isKeystone')) or s['dps'] + s['ehp'] < -2 or s['top'] < 50 and re.search(r'\bdeals? no\b', s['text'], re.I)]; say(not odd, w + ': every passive has a reason, a measured one or top players', odd)
-    say(sum(b['spirit'] for b in x['buffs']) <= x['spirit'], w + ': Spirit'); say(x['dps'] > was, w + ': more damage than the act before', (was, x['dps'])); was = x['dps']
+    say(sum(b['spirit'] for b in x['buffs']) <= x['spirit'], w + ': Spirit'); say(x['dps'] > was or x.get('stay'), w + ': more damage than the act before, or it says to stay with the last skill', (was, x['dps'])); was = x['dps']
 say(P['acts'][-1]['skill'] == P['skill'], 'it ends on the skill asked for'); print('%d checks are wrong' % bad if bad else 'every check holds'); sys.exit(1 if bad else 0)

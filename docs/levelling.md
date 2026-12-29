@@ -19,7 +19,9 @@ After an act: the same with `--act <the next one> --code-file <their build code>
   (30 Dec 2026: a Lich plan had two keystones from other builds of the ascendancy, one at 19% less EHP, and a notable that stops Essence Drain's damage).
 - **The skill** (`stand_in`): the main one from the act its gem drops in. Before that, the closest in kind with the same weapon that deals most, with two others named. One that levelling guides for 1.0 play with that class
   (`GUIDES`, read 30 Dec 2026 from leprestore, raidrelay, conquestcapped and mgn.gg; none yet for Monk and Shadow) counts for more, as Path of Building cannot see how a skill clears.
-- **Supports** (`supports`): only those that drop by then, one at a time by gain, with up to 15 points on top for what top players use.
+- **The weapon base** (`arm`): of the four with the most damage of their own by that level, the one that does most with the skill. A crossbow with few bolts made Rapid Shot 20% weaker than an act before.
+- **When the main skill can be cut** the plan goes over to it. Where the one before it still shows over a quarter more, the page says to stay with that one if the new one feels weak (`stay`).
+- **Supports** (`supports`): only those that drop by then, one at a time by gain, with up to 15 points on top for what top players use. Those of the act before stay where the new ones come out worse.
 - **Spirit skills** (`reserved`) that fit in what the act gives, and three other skills top players use that can already be cut (`also`).
 
 ## Tried
