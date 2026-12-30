@@ -20,7 +20,7 @@ Last updated: 31 Dec 2026, after the release of 2026.12.31.1.
 - Latest release: **2026.12.31.1** (tag on `fe436fc`, 30 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** Perfect Orbs to open an item (31 Dec 2026). `local/version.json` still has 2026.12.31.1: the next release sets its own version and notes.
+- **Not released yet:** Perfect Orbs to open an item, Vaal Infusers in Before you sell (31 Dec 2026). `local/version.json` still has 2026.12.31.1: the next release sets its own version and notes.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 30 Dec 2026 (run 52711471538, on `fe436fc`):
   needed again once `analysis/` changes. It does not run the levelling planner (`levelplan.py`). Nothing under `analysis/` changed since.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
@@ -39,7 +39,7 @@ The aim behind all of it: advice the owner does not have to doubt. A suggestion 
 from one run to the next.
 
 Optional, when the owner asks for it:
-- **Crafting items the advisor does not know yet** (`docs/crafting.md`, Perfect Orbs to open with, and which items are left out): Vaal Infusers in Before you sell first, then the Orbs of Sacrifice and Architect's Orb on corrupted items.
+- **Crafting items the advisor does not know yet** (`docs/crafting.md`, Perfect Orbs to open with, and which items are left out): the Orbs of Sacrifice and Architect's Orb on corrupted items.
 - **Ready-made goals from real combinations:** `local/data/high.json` has the mods top players wear together (High-end items, `docs/crafting.md`). It could replace the rules in `readyGoals`; the buttons would stay the same.
 - **A better name for the app.** "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor. Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. The owner
   picks first. A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.

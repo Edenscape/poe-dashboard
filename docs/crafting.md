@@ -142,11 +142,22 @@ A white or magic item could only be opened with ordinary or Greater orbs. A Perf
 
 **Every currency in the game files (1.0.1.2.2) and on poe.ninja was held against the engine on 30 Dec 2026.** Each essence, alloy and Liquid Emotion is planned for its own mod, and every bone, Forgemark, Bloodvial and priced crafting omen
 comes up, but for these. Not done:
-- Vaal Infusers: quality up to 10% past the maximum, with a chance to corrupt (the chance is not published). Before you sell stops at the maximum.
 - Orbs of Sacrifice, Architect's Orb, Vaal Siphoner: they work on corrupted items, which are only priced here.
 - Altered Collarbone: a bone for jewellery with a chance of one of 36 otherworldly mods (`GenesisTree...` with the tag `breach_desecration` in the game files). The chance is not published. Such a mod on a copied item is read as unknown.
 - Omen of the Blessed (a Divine Orb on implicits only), Potent Liquid Contempt and its Ancient one, Serle's Triumph.
 - Left out on purpose: Mirror of Kalandra, Hinekora's Lock. The omens of Coronation, Alchemy, Greater Annulment, Corruption and Homogenising have no price and are in no plan.
+
+## Vaal Infusers in Before you sell (31 Dec 2026)
+Quality past the maximum, as a step after Sanctify and before Corrupt. `infuseOdds(past)` and `INFUSE` in `craft_engine.js`, `F.infuse` in `renderFinish`.
+- **From the game's text:** four Infusers (armour, martial weapons, caster weapons, rings and amulets), up to 10 points past the item's own maximum, only at or above it, with a chance to corrupt. It changes no mod: the item only locks.
+- **From a player's test** (1,734 uses on 314 items, patch 0.4): 5% to lock for each point past the maximum, so never on the first; 2 points in place of 1 one time in five at item level 82. From 20% that gives 11% to reach 30% unlocked, which is
+  what the test reported. That a use which locks still adds its quality is the wiki's.
+- **What it says:** used until it locks or is full, from 20% about 6 take it to 27%. Skip when they cost more than the points are worth by the measure Quality uses (15% of the item's price for 20 points: our own figure). Else Maybe, with what the item has to sell for on top.
+- **No step** on a magic item, a belt or jewel, a caster weapon (quality only lifts the skill it grants) or a weapon with no physical damage. Skip on +3 to skills with a 40% maximum: +5 needs 67%.
+- `local/tools/known/test_infuse.js`: the odds against the reported ones and against playing them, and which item gets which.
+- Not tested: one used in the game. The same risk on an item with a higher maximum (Breach Rings, Essence of the Breach) is an assumption, and the page says so.
+- Not done: stopping early (only the first, which is safe). Plans do not count on an Infuser.
+- Open: the crafting check's Staff example gave "no answer in 60 s" twice on 31 Dec, then passed five runs in a row on the same code. No Infuser step runs for a Staff. The examples are random. Possible cause, not proven: the page blanks `#verdict` when a reroll leads (`over`), and the check looks only there.
 
 ## Unsure rules: checked against the player's own items (30 Dec 2026)
 Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.

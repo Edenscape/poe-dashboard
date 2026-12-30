@@ -10,6 +10,7 @@ what a user would notice and no chat could try. After a release, what was not tr
 
 ## Now: changed since 2026.12.31.1
 - [ ] **In the game:** when a plan says a Perfect Orb of Transmutation, Perfect Orb of Augmentation or Perfect Regal Orb, use it and copy the item: Step by step takes the step and goes on (`docs/crafting.md`, Perfect Orbs to open with).
+- [ ] **In the game:** use one Vaal Infuser on an item at its maximum quality: it goes up by 1 or 2% and does not corrupt. On a Breach Ring at 40%, say whether the first one did (`docs/crafting.md`, Vaal Infusers).
 
 ## Still to try: in releases already, never tried for real
 Take two or three each time. The names in brackets are where the part is described.

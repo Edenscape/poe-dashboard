@@ -1988,6 +1988,13 @@ window.craftMount = function (ROOT, API) {
       else add('Divine Orb', 'Reroll the numbers', 'maybe', `Better ${pct(R.better)} of the time. Do it if well-rolled ones sell for over ${money(c)} more. <a target="_blank" rel="noopener" href="${tradeUrl(TARGETS.length ? TARGETS.map(t => ({ fam: t.fam, maxTier: t.maxTier })) : likeThis(), true)}">Check</a>`, c, bars);
       if (F.sanctify) add('Omen of Sanctification', 'Sanctify', R.avg >= 0.7 && R.list.length >= 4 ? 'risk' : 'no', 'Moves every number by up to 22%, up or down, and locks the item. No gain on average.', F.sanctify.cost);
     }
+    const nf = F.infuse;
+    if (nf) {   // judged as quality is (15% of the item's price for 20 points), by the points it adds on average
+      const up = Math.round(((100 + nf.max) / (100 + nf.from) - 1) * 100), dear = nf.cost != null && nf.cost > (nf.end - nf.from) / 20 * (W != null ? 0.15 * W : 0.5 * DIV()), what = nf.lifts > 1 ? 'on the mods it boosts' : esc(noRange(nf.gain).replace(/^\+?[\d.]+%? (to )?/, ''));
+      if (nf.done) add(nf.orb, 'Quality past the maximum', 'ok', `Already ${nf.from}%.`);
+      else if (nf.none) add(nf.orb, 'Quality past the maximum', 'no', 'It lifts +3 no further than +4.');
+      else add(nf.orb, 'Quality past the maximum', dear ? 'no' : 'maybe', `Up to ${up}% more ${what}, at ${nf.max}%. Each use adds 1 or 2% and may lock the item: ${nf.from > nf.max - 10 ? 'the risk grows with every point' : 'never on the first, more often with every point'}. About ${Math.max(1, Math.round(nf.uses))} get it to ${Math.round(nf.end)}%${nf.raised ? ', if the risk is the same on this higher maximum' : ''}. ${dear ? 'Dear for what it adds.' : `${nf.cost == null ? '' : `Pays if that sells for over ${money(nf.cost)} more. `}Do it last: a Vaal Orb still fits only ${pct(nf.open)} of the time.`}`, nf.cost);
+    }
     if (!early) {
       const z = F.vaal, good = z.kind === 'gear' ? '2 in 4 help: an enchant or an extra socket' : z.kind === 'jewel' ? 'About 3 in 8 help, as many hurt' : '1 in 4 adds an enchant';
       add('Vaal Orb', 'Corrupt', 'risk', `${z.kind === 'jewel' ? good : `1 in 4 rerolls up to 3 mods. ${good}`}. Pays only if a lucky one sells for ${+z.need.toFixed(1)}× as much. Locks the item.`, z.cost);
@@ -2627,7 +2634,7 @@ window.craftMount = function (ROOT, API) {
     const names = new Set(PRICE_GROUPS);
     for (const o of ENG.OPS.values()) names.add(o.name);
     for (const o of ENG.OMENS.keys()) names.add(o);
-    for (const n of Object.keys(ENG.priceTable)) if (/ Catalyst$|^Bloodvial of |^(Vaal Orb|Artificer's Orb|Armourer's Scrap|Blacksmith's Whetstone|Arcanist's Etcher)$/.test(n)) names.add(n);   // Catalysing Exaltation, Bloodmarks and the finishing touches
+    for (const n of Object.keys(ENG.priceTable)) if (/ Catalyst$|^Bloodvial of |^Vaal .* Infuser$|^(Vaal Orb|Artificer's Orb|Armourer's Scrap|Blacksmith's Whetstone|Arcanist's Etcher)$/.test(n)) names.add(n);   // Catalysing Exaltation, Bloodmarks and the finishing touches
     return [...names].filter(n => n in ENG.priceTable || ENG.OPS.has(n) || ENG.OMENS.has(n)).sort((a, b) => a.localeCompare(b));
   }
   function renderPrices() {

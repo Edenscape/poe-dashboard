@@ -115,6 +115,26 @@
    "how": "Which mod is in no game file we read. Compare the lists on vaal.tools (Jewel Mods) and poe2db (the page of each emotion) with EMOTIONS and the lines under it, then game_data.py and local/tools/known/test_emotions.js"
   },
   {
+   "id": "craft-infuse",
+   "what": "Vaal Infusers: how far past the maximum, how often one locks the item, which item each is for",
+   "where": [
+    "dashboard/craft_engine.js#const INFUSE = ",
+    "src/craft_app.js#const nf = F.infuse"
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "item": [
+     "Vaal Armourer's Infuser",
+     "Vaal Blacksmith's Infuser",
+     "Vaal Arcanist's Infuser",
+     "Vaal Catalysing Infuser"
+    ]
+   },
+   "how": "The text says 10% past the maximum and which items. How often it locks (INF_RISK, INF_TWO) is a player's test of patch 0.4: look for a newer one, above all on items with a higher maximum. Then local/tools/known/test_infuse.js"
+  },
+  {
    "id": "craft-new",
    "what": "New currency the crafting advisor may not know",
    "where": [
