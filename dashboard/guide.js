@@ -1,3 +1,4 @@
+window.UNREAD = {"37":[1],"143":[2],"162":0,"483":0,"535":0,"635":[0,1],"665":0,"750":0,"901":0,"1022":0,"1104":0,"1155":0,"1169":[0],"1466":[0],"1502":[1],"1506":0,"1594":[1],"1718":[0],"1861":[2],"1915":0,"2021":[1],"2024":0,"2349":0,"2511":[0],"2714":0,"2802":0,"2814":0,"2967":0,"3051":0,"3234":0,"3418":0,"3608":[1],"3640":[1],"3663":0,"3698":0,"3700":0,"4091":0,"4331":[0],"4346":0,"4423":0,"4447":0,"4519":0,"4534":0,"4544":0,"4664":0,"4681":0,"4810":0,"4914":[2],"4985":0,"5009":[1,2],"5077":0,"5207":[1,2],"5252":0,"5284":0,"5580":0,"5655":[0],"5660":[1],"5695":0,"5777":[1],"6238":0,"6266":0,"6505":0,"6655":0,"6681":[1],"6695":0,"6842":0,"6949":0,"7062":0,"7104":0,"7207":0,"7302":0,"7527":0,"7668":[0],"7720":0,"7847":[2],"7888":0,"8107":0,"8246":0,"8260":0,"8273":0,"8478":0,"8607":0,"8916":0,"8987":0,"9009":[1],"9029":[0,2],"9151":0,"9187":[1],"9227":[1],"9272":0,"9290":0,"9441":0,"9442":0,"9512":0,"9652":[1],"9706":[0],"9782":0,"9863":[2],"10451":[0],"10499":[2],"10612":0,"10641":0,"10727":0,"10927":0,"11178":0,"11184":0,"11230":0,"11284":0,"11376":0,"11428":0,"11526":0,"11556":0,"11578":0,"11645":0,"11667":0,"11722":0,"11774":[0],"12116":0,"12237":[0],"12324":0,"12398":0,"12601":0,"12821":0,"12822":[1],"12906":[1],"13123":0,"13228":0,"13379":0,"13437":[0,2],"13482":0,"13489":[1],"13524":0,"13693":[1],"13724":[0],"13799":[1],"13844":0,"13864":0,"13890":0,"13909":0,"13918":0,"14205":0,"14258":0,"14343":[0],"14391":0,"14540":[1,2],"14559":0,"14686":0,"14715":0,"14777":0,"14790":0,"14793":[3,4],"14799":0,"14865":[0],"15030":[1],"15114":0,"15180":0,"15234":0,"15287":0,"15479":0,"15606":0,"15740":0,"15801":0,"15825":[2,3],"15839":0,"15991":0,"16024":0,"16109":0,"16385":0,"16506":0,"16820":[1],"16981":0,"17029":[0],"17061":0,"17236":0,"17246":0,"17330":0,"17447":0,"17553":0,"17600":0,"17725":[0],"17867":[0],"18081":0,"18101":0,"18255":0,"18262":[2],"18286":0,"18357":0,"18378":[0,1],"18394":0,"18472":0,"18737":0,"18744":0,"18793":0,"19094":0,"19183":[1],"19195":[2],"19206":0,"19236":[1],"19245":0,"19249":[1],"19318":0,"19573":0,"19802":0,"20251":[0],"20416":0,"20445":0,"20495":0,"20511":0,"20677":[0],"20827":[0],"20850":0,"20989":0,"21111":0,"21184":0,"21206":0,"21251":0,"21426":0,"21877":0,"22200":0,"22247":0,"22532":0,"22626":0,"23362":[1],"23419":0,"23436":[1],"23537":0,"23557":[0,2,3,4],"23630":[0],"23685":0,"23715":0,"23935":0,"24087":0,"24240":[0],"24344":0,"24387":[1,2],"24420":0,"24438":[1],"24764":0,"24843":0,"24883":[1],"25058":0,"25520":0,"25594":0,"25619":[1],"25620":0,"25823":[0],"25890":0,"26211":[1],"26214":0,"26228":0,"26300":[1],"26339":[1],"26479":0,"26563":0,"26572":0,"26772":0,"26863":0,"26926":0,"26959":0,"27009":0,"27256":0,"27434":0,"27512":0,"27638":[1],"27761":0,"27779":0,"27955":0,"28021":0,"28092":0,"28272":[1],"28329":0,"28408":0,"28722":0,"28823":0,"28963":[1],"29066":0,"29197":[1],"29288":0,"29320":0,"29372":0,"29453":0,"29530":0,"29646":0,"29726":0,"29800":0,"29875":0,"29881":0,"30118":0,"30395":0,"30408":0,"30539":0,"30726":0,"30985":0,"31129":0,"31169":0,"31288":0,"31356":0,"31517":0,"31697":0,"31730":0,"31755":0,"31773":0,"31820":0,"31840":0,"31918":0,"32094":0,"32128":[1],"32151":0,"32309":0,"32319":0,"32443":0,"32654":0,"32655":[1],"32721":[1],"32768":0,"32805":[0,1],"32979":0,"33093":0,"33137":0,"33229":0,"33255":0,"33400":[1],"33420":[1],"33438":0,"33496":0,"33542":0,"33639":0,"33711":0,"33755":[1],"33829":0,"33979":0,"34030":0,"34305":[1],"34316":[0],"34497":0,"34566":0,"34626":0,"34814":0,"34908":[1,2],"35046":0,"35220":0,"35289":0,"35304":0,"35417":0,"35602":0,"35739":[0],"35745":0,"35792":0,"35965":0,"36085":[1],"36093":0,"36352":0,"36383":0,"36630":[0],"36723":0,"36776":0,"36894":0,"36997":0,"37092":[0],"37260":0,"37484":[1],"37548":0,"37593":0,"37688":0,"37739":0,"37742":0,"37778":0,"37780":0,"37787":0,"37846":0,"37967":0,"38010":[1],"38111":[1],"38214":0,"38365":0,"38368":[1],"38479":0,"38532":0,"38545":0,"38570":0,"38835":0,"38965":0,"39102":0,"39128":0,"39568":0,"39881":[1],"39972":0,"39990":[1],"40121":0,"40313":0,"40321":0,"40578":0,"40687":[1],"40736":[1],"40904":[0,1],"40926":0,"40929":0,"40985":0,"41033":0,"41105":[1],"41394":0,"41580":[1],"41601":[1],"41654":0,"41770":[1],"41861":[0],"41905":[1],"42045":0,"42302":0,"42339":0,"42354":[0],"42660":[0],"42760":[2],"42781":0,"42984":0,"43090":[1],"43235":0,"43238":0,"43250":0,"43370":0,"43396":[0],"43486":0,"43592":0,"43633":0,"43677":[0],"43778":0,"43791":0,"43842":0,"43938":0,"43939":0,"44005":[1],"44188":[1],"44322":0,"44424":0,"44563":0,"44573":[2],"44896":0,"44914":0,"44952":[1],"44974":0,"45202":[1],"45333":0,"45422":[1],"45774":0,"45880":0,"45993":0,"46124":0,"46442":0,"46444":0,"46499":[1],"46533":0,"46565":0,"46696":[1],"46742":0,"47418":[1],"47441":0,"47490":0,"47514":0,"47569":0,"47994":0,"48026":0,"48240":[1],"48549":[2],"48617":0,"48828":0,"48836":0,"48925":0,"49363":0,"49467":0,"49473":0,"49547":[0,2],"49769":0,"49819":0,"49830":0,"50042":[1],"50062":[1],"50253":0,"50336":0,"50359":0,"50362":[1],"50535":0,"50587":0,"50687":0,"50715":0,"50820":0,"50908":0,"51194":0,"51234":0,"51303":0,"51477":0,"51509":[0],"51602":[0],"51728":0,"51820":[0],"51892":[1],"52028":0,"52191":[1],"52348":[0],"52410":0,"52449":0,"52501":0,"52533":0,"52618":0,"52684":0,"52800":0,"52880":[1],"52977":[1],"53065":0,"53187":[1],"53287":0,"53320":0,"53324":0,"53367":0,"53566":[1],"53628":0,"53739":0,"53795":0,"53823":[0],"53835":0,"54289":0,"54378":0,"54425":0,"54545":0,"54603":0,"54640":[0],"54733":0,"54805":[1],"54923":[1],"54975":0,"54987":0,"55060":0,"55114":0,"55377":[1],"55450":0,"55483":0,"55901":0,"55930":0,"55938":0,"55958":0,"55982":0,"56112":0,"56149":0,"56156":[2],"56237":0,"56388":[1],"56666":0,"56844":0,"56860":[1],"56893":0,"57376":0,"57471":[2],"57538":0,"57615":0,"57917":0,"58198":[1],"58363":0,"58389":0,"59053":0,"59070":0,"59387":0,"59433":0,"59442":0,"59781":0,"59909":0,"60034":0,"60184":0,"60267":0,"60273":[0],"60324":0,"60598":0,"60700":0,"60955":0,"60974":0,"60992":0,"61104":[1],"61142":0,"61197":0,"61354":0,"61444":[1],"61601":[0],"61615":0,"61632":[0],"61796":0,"62001":0,"62210":[1],"62258":0,"62321":0,"62431":0,"62455":0,"62609":[1],"62679":0,"62723":0,"63009":0,"63031":0,"63084":0,"63086":[1],"63255":0,"63360":0,"63365":0,"63431":[1],"63451":[1],"63541":[1],"63739":0,"64046":0,"64326":[0],"64327":[1],"64340":0,"64399":0,"64427":[1],"64601":[0,1,2,3],"64667":[0],"64700":[0],"64705":0,"64756":0,"64770":[2],"64804":0,"65023":0,"65256":0,"65349":0,"65472":0,"9609":0,"52548":0,"64037":0};
 /* ===== src/guide.js ===== */
 /* ===================== guide.js: the guidance around the advice (29 Dec 2026) =====================
 Three things, all worked out on the page from what an analysis already wrote, so no build has to be analysed again:
@@ -138,11 +139,11 @@ const focus = broke.length ? 'broke' : g('res') === 'low' ? 'res' : g('safe') ==
 return { L, focus, un, hit, D, broke, all: L.every((x) => x.s !== 'none') };
 }
 const COACH = {
-broke: ['Fix what does not work first', 'Until then a gem, a buff or a piece of gear may do nothing, so every other figure here can be wrong in game.'],
+broke: ['Why this comes first', 'Every other figure here can be wrong in game until it is fixed.'],
 res: ['Cap your resistances first', 'Every percent under 75% makes each hit of that type hurt more. It is the cheapest safety there is, so it comes before damage.'],
-safe: ['Survival is what to fix next', 'You will gain more from not dying than from killing faster.'],
-dmg: ['Damage is what to fix next', 'You survive well enough. Killing faster now also means fewer hits taken.'],
-speed: ['Speed is what to fix next', 'You hit hard and live. Moving faster is where the time goes now.'],
+safe: ['Survival is your weakest side', 'You will gain more from not dying than from killing faster.'],
+dmg: ['Damage is your weakest side', 'You survive well enough. Killing faster now also means fewer hits taken.'],
+speed: ['Speed is your weakest side', 'You hit hard and live. Moving faster is where the time goes now.'],
 '': ['Nothing is holding you back', 'No weak area stands out, so follow the plan in order and take what is cheap first.']
 };
 function planFit(S) {
@@ -179,7 +180,8 @@ const S = charSet(id), at = (asObj(u.analysis) || {}).done_at; return fnv(JSON.s
 window.nowOf = (id) => { try { const x = JSON.parse(localStorage.getItem('now:' + id) || 'null'); return x && x.m && x.m === nowMark(id) ? x : null; } catch (e) { return null; } };
 function nowKeep() {
 const L = (rowsOf('c_live') || [])[0], id = charKey(); if (!L || !L.dps || guideA().basic) return;
-try { localStorage.setItem('now:' + id, JSON.stringify({ m: nowMark(id), dps: L.dps, ehp: L.ehp })); } catch (e) { /* no storage: the card shows the analysis's figure */ }
+const d = window.leadUp && window.leadUp(), a = d && !d.sym ? d.gain_map || 0 : 0, b = d && !d.sym ? d.gain_ehp || 0 : 0, next = d && (a > 0 || b > 0) ? { t: d.upgrade, g: (d.scen === 'estimate' ? '\u2248' : '') + (a >= b ? signPct(a) + ' DPS' : signPct(b) + ' EHP') } : undefined;
+try { localStorage.setItem('now:' + id, JSON.stringify({ m: nowMark(id), dps: L.dps, ehp: L.ehp, next })); } catch (e) { /* no storage: the card shows the analysis's figure */ }
 }
 window.treeFirst = () => { const low = (t) => Math.min(...(openUpgrades(t) || []).map((d) => stepNo(d) || 999), 999); return !upGoal() && !!planPicked(planUnit()) && low(true) < low(false); };
 const buyName = (l, i) => (/^best .*overall/i.test(l || '') ? 'Best overall' : /^looser/i.test(l || '') ? 'Looser' : /[%+\d]/.test(l || '') ? 'These lines' : i ? 'Search ' + (i + 1) : 'Search trade');
@@ -452,6 +454,10 @@ const RULES = [
 read: (S) => { const L = of(S, 'markFloor').map((x) => x.v), low = Math.min(...L); return !L.length ? null : low < 33 ? { st: 'wrong', say: 'You got a level ' + low + ' roll. The plans now count from level ' + low + '.', rule: { markFloor: low } } : { st: 'open', say: 'Held ' + times(L.length) + '. The lowest was level ' + low + '.' }; } },
 { id: 'markSide', q: 'Does the hidden mod stay on the Mark\u2019s side?', now: 'Yes, prefix for prefix.', how: 'Copy the item with the Mark on it, use a bone, then copy it again with Ctrl+Alt+C.',
 read: (S) => { const L = of(S, 'markSide').map((x) => x.v), no = L.filter((v) => !v).length; return !L.length ? null : no ? { st: 'wrong', say: 'It changed sides ' + times(no) + ' in ' + L.length + '. The plans no longer use the Mark.', rule: { mark: false } } : { st: L.length >= SURE ? 'held' : 'open', say: 'Held ' + times(L.length) + (L.length >= SURE ? '.' : '. Luck could still explain that.') }; } },
+{ id: 'lich', q: 'Does a lich omen cover one offer or all three?', now: 'One. The omen\u2019s own text promises one of that lich\u2019s mods, and two other tools read it so. Nobody has shown a count.', how: 'Use a lich omen and a bone on a junk ring or amulet of item level 65 or more, and read the three offers before you pick.', ask: ['One is', 'All three are'],
+read: (S) => { const v = said(S, 'lich'); return v == null ? null : v ? { st: 'yes', say: 'You saw one. The plans count on that.' } : { st: 'wrong', say: 'You saw all three. The plans now count on that, so a lich omen is worth far more.', rule: { lich: 'all' } }; } },
+{ id: 'forgeSide', q: 'Does a Forgemark\u2019s new mod stay on the same side?', now: 'Yes: a prefix gives a prefix. Two guides say so, one tool says otherwise.', how: 'Copy an item with room on both sides before you mark it, and again after the reforge.',
+read: (S) => { const L = of(S, 'forgeSide').map((x) => x.v), no = L.filter((v) => !v).length; return !L.length ? null : no ? { st: 'wrong', say: 'It changed sides ' + times(no) + ' in ' + L.length + '. The plans now count on either side.', rule: { forgeSide: false } } : { st: L.length >= SURE ? 'held' : 'open', say: 'Held ' + times(L.length) + (L.length >= SURE ? '.' : '. Luck could still explain that.') }; } },
 { id: 'markOmen', q: 'Do lich omens work on a bone that takes the Mark?', now: 'Players disagree, so no plan does it.', how: 'If you ever try it: did the reveal offer that lich\u2019s mods?', ask: ['They work', 'They do not'],
 read: (S) => { const v = said(S, 'markOmen'); return v == null ? null : { st: v ? 'yes' : 'no', say: v ? 'You saw them work. The plans do not use it yet.' : 'You saw them do nothing. The plans were right to leave it out.' }; } },
 { id: 'markBeside', q: 'Is Essence of the Abyss refused beside a desecrated mod?', now: 'Yes, says the wiki. An old bug let it through and ruined the item.', how: 'Try one on a junk item with a desecrated mod: does the game refuse it?', ask: ['Refused', 'It goes on'],
@@ -492,6 +498,9 @@ const top = E.G[a.slug].pools.normal.find((m) => m.fam === 'ChaosResistance' && 
 if (!capped) put(S, 'fluxTier', [g.m.tier, x.m.tier], on); else if (x.m.lvl > a.ilvl || x.m.tier > E.FLUX_TIER[g.m.tier]) put(S, 'fluxLevel', x.m.lvl > a.ilvl, on);
 if (g.fr) put(S, 'fluxLock', 'take', on); else if (a.mods.some((y) => y.fr && el(y))) put(S, 'fluxLock', 'skip', on);
 }
+}
+if (gone.length === 1 && add.length === 1 && add[0].fr && !gone[0].fr && !a.mods.some((y) => y.fr) && !hid(gone[0]) && add[0].m.p !== 'blood' && (!op || (E.OPS.get(op) || {}).kind === 'forgemark')) {
+const x = add[0], g = gone[0], o = E.openOn(a); if (x.m.side !== g.m.side || o[g.m.side === 'prefix' ? 'suffix' : 'prefix'] > 0) put(S, 'forgeSide', x.m.side === g.m.side, on);
 }
 if (E.FLUXES[op] && op !== E.FLUX && gone.length === 1 && add.length === 1 && el(gone[0]) && add[0].m.fam === E.FLUXES[op] + 'Resistance') { if (gone[0].fr) put(S, 'fluxLock', 'take', on); else if (a.mods.some((y) => y.fr && el(y) && y.m.fam !== add[0].m.fam)) put(S, 'fluxLock', 'skip', on); }
 if (step) { const t = cannot(E, a, b, gone, add, step); if (t) { L.odd.unshift({ op, omens: step.omens || [], t, at: Date.now(), on, ok: null }); L.odd.length = Math.min(L.odd.length, 20); } }
@@ -575,33 +584,19 @@ dash.onData(tmAuto); tmAuto();
 document.querySelectorAll('[data-tmplan]').forEach((b) => b.addEventListener('click', () => { TM.by = true; }));
 
 /* ===== src/upgrades.js ===== */
-window.upNextRank = () => { const d = !upGoal() ? window.leadUp() : null; return d ? Number(d.rank) : null; };
 function shortWhy(d) {
 const w = whyLine(d), pct = /^(\d+%) of top players/.exec(w), rep = /^The least useful line on your .+? is (.+)\. This does more in its place\.$/.exec(w), per = /^About ([\d.]+%) a point/.exec(w);
 return pct ? pct[1] + ' of top players take it' : rep ? 'Replaces ' + rep[1] : per ? 'About ' + per[1] + ' for each point' : '';
 }
 const upTo = (g) => { const c = g && g.querySelector('.gt-cost'); if (c) c.childNodes.forEach((n) => { if (n.nodeType === 3) n.textContent = n.textContent.replace(/^check price, max /, 'up to '); }); return c; };
-window.quietCard = (card, d) => {
-card.classList.add('upq'); const g = card.querySelector('.gts'), c = upTo(g), s = sureOf(d), more = card.querySelector('.upc-more');
+window.quietCard = (card, d, all) => {
+card.classList.add('upq'); const g = card.querySelector('.gts'), c = upTo(g), more = card.querySelector('.upc-more');
 if (c && d.cost === 'Points' && /\d+ points?\)/.test(d.upgrade || '')) c.remove();
-if (s.n !== 1 || d.unsure || d.clash) card.querySelectorAll('.gts > .sure').forEach((x) => x.remove());
-const l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = shortWhy(d); if (l && w) l.textContent = w;
+card.querySelectorAll('.gts > .sure').forEach((x) => x.remove()); const ro = window.restLine(d, all); if (ro) { (g || card.querySelector('.upc-t')).after(ro); if (d.clash) card.querySelectorAll('.upc-t .nj-fits').forEach((x) => { if (/ disagrees?$/.test(x.textContent)) x.remove(); }); }   // what speaks for it and what does not (lead.js)
+const l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = shortWhy(d); if (l && w) { if (ro && /^\d+% of top players/.test(w)) l.remove(); else l.textContent = w; }
 const rg = card.querySelector('.rng-l'); if (rg && more) more.children[0].after(rg);
 return card;
 };
-dash.draw('up_next', (box) => {
-box.replaceChildren(); const R = rowsOf('c_upgrades'), r = R ? window.upNextRank() : null, p = planPicked(planUnit()); box.classList.toggle('nj-off', !R || !!upGoal()); if (!R || upGoal()) return;
-if (r == null) {   // the end of the plan: what it came to, and where to go from here
-const did = p && p.steps.length && p.steps.every((s) => { const d = R.find((x) => Number(x.rank) === Number(s.rank)); return d && (d.cost === 'Done' || isDone(d) || isGot(d)); }); box.classList.toggle('nj-off', !did); if (!did) return;
-const g = make('div', 'gts'), a = make('div', 'upc-a'), b = make('button', 'pg-btn up-go', 'Analyse again'); b.type = 'button'; if (p.dps_pct) g.append(gainTag(p.dps_pct, 'DPS', '\u2248')); if (p.ehp_pct) g.append(gainTag(p.ehp_pct, 'EHP', '\u2248'));
-b.addEventListener('click', () => { const x = document.getElementById('char-analyse'); if (x) x.click(); }); a.append(b);
-box.append(make('h2', 'un-t', 'Plan done: all ' + p.steps.length + ' steps'), make('p', 'un-w', 'This is what the steps came to when they were measured, from start to finish.'), g, make('p', 'un-w', 'Put in your new build code and analyse again. It checks what you really got and finds what comes next.'), a); return;
-}
-const d = R.find((x) => Number(x.rank) === r), tree = isTreeUp(d), card = window.quietCard(svCard(d, '', tree ? svShow : null), d), l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = whyLine(d), act = card.querySelector('.upc-a');
-card.classList.add('up-first'); if (l && w) l.textContent = w;
-const go = act.querySelector('.upc-link') || act.querySelector('.nj-donebtn'); if (go) go.classList.add('up-go');
-{ const n = stepNo(d), h = helpLine(window.leadUp() || {}); box.append(make('h2', 'un-h', n === 1 ? 'Step 1, do this next' : 'Step ' + n + ', do this first')); if (n !== 1 && l && h) l.textContent = h + ' ' + w; } box.append(card); window.guideProg(box);
-});
 
 /* ===== src/overview.js ===== */
 const HL_EM = { ',': 0.278, '.': 0.278, '%': 0.889 }, hlWide = (s) => Array.from(s).reduce((w, c) => w + (HL_EM[c] || 0.556), 0);   // how wide the bold figures are, in em
@@ -666,7 +661,6 @@ const M = metaRow() || {}, run = M.code_changed && !M.basic, ups = planPicked(pl
 if (run) out.unshift({ run: true, sym: 'spark', upgrade: 'Analyse your new build', why: 'Your build code changed after the last analysis, so the steps below are for the old one.' });
 return out.slice(0, n);
 }
-window.leadUp = () => (rowsOf('c_upgrades') ? topSteps(9).find((d) => !d.sym) || null : null);
 function weakStep(p, c, next) {
 const k = (/^(\w+) resist/i.exec(c.check) || [])[1], at = next.findIndex((d) => k && (d.helps || []).indexOf(k.toLowerCase()) >= 0);
 if (at >= 0) { p.append(make('p', 'sv-at', at ? 'Step ' + stepNo(next[at]) + ' above helps with this.' : 'The first step above helps with this.')); return; }
@@ -714,17 +708,9 @@ dash.draw('ov_steps', (box) => {
 box.replaceChildren();
 const R = (rowsOf('c_run') || [])[0], ups = rowsOf('c_upgrades');
 if (!ups || !R) { box.append(make('p', 'pg-note', dash.data('c_upgrades').status === 'error' ? 'The upgrade list did not load.' : 'Loading\u2026')); return; }
-const basic = !!guideA().basic, S = standing(), todo = openAll(), next = topSteps(9), d = next[0], left = make('div', 'os-l'), first = make('section', 'os-1'), right = make('section', 'os-r'), p = basic || upGoal() ? null : planPicked(planUnit()); first.setAttribute('aria-label', 'Do this first');
-if (!d) first.append(make('h2', 'pg-h2', 'Your next steps'), make('p', 'pg-note', basic ? 'The quick result found nothing urgent. The deep analysis finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
-else if (d.sym) first.append(fixCard(d, ''));
-else {
-const c = window.quietCard(svCard(d, '', svShow), d), l = c.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = helpLine(d), rep = shortWhy(d); if (l && w) l.textContent = w + (d.hit && /^Replaces /.test(rep) ? ' ' + rep + '.' : ''); first.append(c);
-const fn = focusNote([d]); if (fn) first.append(make('p', 'pg-note', fn));
-}
-{ const c = first.querySelector('.upc'), go = c && c.querySelector(':is(.upc-link, .up-run)'); if (c) c.classList.add('up-first'); if (go) go.classList.add('up-go'); }   // its button is the page's filled one
-if (p) window.guideProg(first);
-left.append(first); { const a = S && areaBox(S); if (a) left.append(a); } box.append(left);
-const rest = todo.filter((x) => !d || d.sym || Number(x.rank) !== Number(d.rank)), fixes = next.slice(1).filter((x) => x.sym && !x.run); box.classList.toggle('os-one', !rest.length && !fixes.length); if (!rest.length && !fixes.length) return;
+const basic = !!guideA().basic, S = standing(), todo = openAll(), next = topSteps(9), d = next[0], left = make('div', 'os-l'), right = make('section', 'os-r'), p = basic || upGoal() ? null : planPicked(planUnit());
+{ const a = S && areaBox(S); if (a) { left.append(a); box.append(left); } }
+const rest = todo.filter((x) => !d || d.sym || Number(x.rank) !== Number(d.rank)), fixes = next.slice(1).filter((x) => x.sym && !x.run); box.classList.toggle('os-one', !left.firstChild || (!rest.length && !fixes.length)); if (!rest.length && !fixes.length) return;
 right.append(make('h2', 'pg-h2', p ? 'Then the rest of your ' + (PLAN_ABOUT[p.id] || [p.name])[0] + ' plan' : 'Then the rest'), planTable(fixes, rest.slice(0, PT_MAX), p && p.steps.length ? p : null));
 if (rest.length > PT_MAX) { const b = make('button', 'pg-btn up-morebtn', 'See all ' + todo.length + ' upgrades'); b.type = 'button'; b.addEventListener('click', () => selectTab('upgrades')); right.append(b); }
 if (!basic) planNotes(right, S); box.append(right);
@@ -799,6 +785,78 @@ if (window.allOpen(k)) allSet(k, true);
 window.allWire = allWire;   // the crafting page is drawn later, and calls it for its own button
 document.querySelectorAll('.ov-all[data-all]').forEach(allWire);   // Strats has its own (strats_maps.js)
 window.ovShow = ovShow; dash.onData(ovShow); ovShow();
+
+/* ===== src/lead.js ===== */
+let RD_BY = null, RD_OF = null;
+const passiveOf = (i) => { const r = rowsOf('c_treemap') || rowsOf('treemap'); if (!r) return null; if (RD_OF !== r) { RD_OF = r; RD_BY = new Map(r.map((x) => [Number(x.id), x])); } return RD_BY.get(Number(i)) || null; };
+/** [{name, lines, all}] of these passives that have a line it cannot read */
+function unreadOf(ids) {
+const U = window.UNREAD || {}, out = []; (ids || []).forEach((i) => { const u = U[i], n = u == null ? null : passiveOf(i); if (!n || n.swap) return; const L = String(n.effect || '').split(' / '); out.push({ id: Number(i), name: n.name, lines: u ? u.map((k) => L[k]) : L, all: !u, big: n.kind !== 'Normal' }); }); return out;
+}
+/** the passive a step is about, not the way to it */
+const goalOf = (d) => { const L = ((d.nodes || {}).add || []).filter((i) => { const n = passiveOf(i); return n && String(d.upgrade || '').toLowerCase().startsWith(String(n.name).toLowerCase()); }); return L.slice(-1); };
+/** What a suggestion rests on: {word, L: [[1 speaks for it, 0 against, null cannot be said, the words]]}. Few words, one fact each; the whole of it is in the fold (sureOf) */
+function restsOn(d) {
+if (guideA().basic || /^(Done|Keep|Skip)$/.test(d.cost)) return null;
+const pct = topShare(d), un = unreadOf(goalOf(d))[0], gone = unreadOf(((d.nodes || {}).drop || []).filter((i) => (passiveOf(i) || {}).kind !== 'Normal')), seen = /PoB-measured|measured in path of building/i.test(d.confidence || ''), L = [], pass = isTreeUp(d), verb = pass ? ' take it' : ' use it';
+if (un && un.all) L.push([0, 'Path of Building can\u2019t read it']); else if (d.clash === 'pob') L.push([0, 'No gain in Path of Building']); else if (un) L.push([1, 'Measured, but Path of Building reads only part of it']); else L.push(seen ? [1, 'Measured on your build'] : [0, 'Not measured']);
+if (d.clash === 'top') L.push([0, pct ? 'Only ' + pct + '% of top players' + verb : 'Few top players' + verb]); else if (pct >= 35) L.push([1, pct + '% of top players' + verb]); else if (d.thin) L.push([null, 'Too few top players read to say']);
+if (gone.length) L.push([0, 'You give up ' + gone[0].name + ', which Path of Building can\u2019t read']);
+return { word: d.clash ? 'They disagree' : d.unsure ? 'Unsure' : un && un.all && pct >= 50 ? 'Worth trying' : seen && pct >= 50 && !shortOf(d) && !gone.length ? 'Sure' : '', L };
+}
+/** the line of it. In a list a plain "Measured on your build" is left out: it holds for nearly every row there, and what every row says nobody reads */
+function restLine(d, all) {
+const R = restsOn(d); if (!R || (!all && !R.word && R.L.length === 1 && R.L[0][0] === 1)) return null;
+const u = make('ul', 'ro'); if (R.word) u.append(make('li', 'ro-w', R.word)); R.L.forEach(([k, t]) => { const l = make('li', k === 1 ? 'ro-y' : k === 0 ? 'ro-n' : 'ro-q'); l.append(make('i'), t); u.append(l); }); return u;
+}
+window.restLine = restLine;
+window.leadUp = () => (rowsOf('c_upgrades') ? topSteps(1)[0] || null : null);
+window.upNextRank = () => { const d = !upGoal() ? window.leadUp() : null; return d && !d.sym ? Number(d.rank) : null; };
+/** where a fix can be made: the passives that give the attribute, or the Spirit bar */
+function fixShow(d) { if (d.sym === 'spirit') { selectTab('skills'); const e = document.getElementById('sec-spirit'); if (e) setTimeout(() => e.scrollIntoView({ block: 'start' }), 60); return; } selectTab('tree'); const f = document.getElementById('tm-find'), c = document.querySelector('[data-tmplan="cur"]'); if (c) c.click(); if (f) { f.value = d.fix.check; f.dispatchEvent(new Event('input')); } }
+function leadCard(d) {
+if (!d.sym) { const tree = isTreeUp(d), c = window.quietCard(svCard(d, '', tree ? svShow : null), d, true), l = c.querySelector('.upc-l:not(.upc-get, .sure-l)'), h = helpLine(d), w = whyLine(d), rep = shortWhy(d); if (l && (h || w)) l.textContent = h ? h + (d.hit && /^Replaces /.test(rep) ? ' ' + rep + '.' : '') : /^\d+% of top players/.test(w) ? '' : w; if (l && !l.textContent) l.remove(); return c; }
+const c = fixCard(d, ''), a = c.querySelector('.upc-a'); if (d.fix) { const b = make('button', 'pg-btn upc-link', 'Show me'); b.type = 'button'; b.title = d.sym === 'spirit' ? 'Your buffs and what each takes' : 'Passives that give ' + d.fix.check; b.addEventListener('click', () => fixShow(d)); a.prepend(b); } return c;
+}
+/** the block at the top of the Overview and the Upgrades tab */
+dash.draw('lead', (box) => {
+box.replaceChildren(); const ups = !!box.closest('[data-tab="upgrades"]'), R = rowsOf('c_upgrades'), run = (rowsOf('c_run') || [])[0], off = (v) => box.classList.toggle('nj-off', v); if (!R || !run || (ups && upGoal())) { off(true); return; }
+const d = window.leadUp(), basic = !!guideA().basic, p = basic || upGoal() ? null : planPicked(planUnit()); off(false);
+if (!d) {   // the end of the plan: what it came to, and where to go from here
+const did = p && p.steps.length && p.steps.every((s) => { const x = R.find((y) => Number(y.rank) === Number(s.rank)); return x && (x.cost === 'Done' || isDone(x) || isGot(x)); });
+if (!did) { if (ups) { off(true); return; } box.append(make('p', 'un-h', 'Your next step'), make('p', 'un-w', basic ? 'The quick result found nothing urgent. The deep analysis finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.')); return; }
+const g = make('div', 'gts'), a = make('div', 'upc-a'), b = make('button', 'pg-btn up-go', 'Analyse again'); b.type = 'button'; if (p.dps_pct) g.append(gainTag(p.dps_pct, 'DPS', p.est ? '\u2248' : '')); if (p.ehp_pct) g.append(gainTag(p.ehp_pct, 'EHP', p.est ? '\u2248' : ''));
+b.addEventListener('click', () => { const x = document.getElementById('char-analyse'); if (x) x.click(); }); a.append(b);
+box.append(make('h2', 'un-t', 'Plan done: all ' + p.steps.length + ' steps'), make('p', 'un-w', 'This is what the steps came to when they were measured, from start to finish.'), g, make('p', 'un-w', 'Put in your new build code and analyse again. It checks what you really got and finds what comes next.'), a); return;
+}
+const n = d.sym ? '' : stepNo(d), c = leadCard(d), go = c.querySelector(':is(.upc-link, .up-run)') || c.querySelector('.nj-donebtn'); c.classList.add('up-first'); if (go) go.classList.add('up-go');
+box.classList.toggle('ld-bad', !!d.sym && !d.run); box.append(make('p', 'un-h', d.run ? 'Do this first' : d.sym ? 'Fix this first' : 'Do this next' + (n > 1 ? ', step ' + n + ' of your plan' : '')), c);
+const fn = d.sym ? null : focusNote([d]); if (fn) box.append(make('p', 'pg-note', fn)); if (p) window.guideProg(box);
+});
+/** the same step in one line, over the gear and the tree. Not where the page's own list has it on top */
+dash.draw('lead_bar', (box) => {
+box.replaceChildren(); const d = rowsOf('c_run') && window.leadUp(), tree = !!box.closest('[data-tab="tree"]'); if (!d || (tree && !d.sym && isTreeUp(d) && (rowsOf('c_treemap') || []).length)) { box.classList.add('nj-off'); return; }
+const b = make('button', 'co-lb', d.run ? 'Analyse' : 'Show me'), g = d.sym ? make('span', 'gts', d.have || '') : gainTags(d, d.scen === 'estimate' ? '\u2248' : ''); b.type = 'button'; b.setAttribute('aria-label', b.textContent + ': ' + d.upgrade);
+b.addEventListener('click', () => { if (d.run) { const x = document.getElementById('char-analyse'); if (x) x.click(); } else if (d.sym) { selectTab('overview'); } else goStep(d); });
+box.classList.remove('nj-off'); box.append(make('span', 'lb-h', d.sym ? 'First' : 'Do this next'), make('b', null, String(d.upgrade).replace(/ \(\d+ points?\)$/, '')), g, b);
+});
+function heroChar() { const r = rowsOf('roster') || []; return startChar() || r.find((c) => c.sample) || null; }
+window.homeHero = () => (heroChar() || {}).id || null;
+dash.draw('home_hero', (box) => {
+box.replaceChildren(); const c = heroChar(), H = document.getElementById('view-home'); if (H) H.classList.toggle('has-hero', !!c); if (!c) return;
+const art = make('div', 'hh-art'), b = make('div', 'hh-b'), a = make('div', 'hh-a'), open = (tab) => { if (c.id !== 'main' && !c.has_detail) { openSaved(c.id); return; } openChar(c.id === 'main' ? null : c.id); if (tab) selectTab(tab); }, now = (window.nowOf && window.nowOf(c.id)) || {}, dps = now.dps || bossNow(c.id, c.id === 'main' ? c.dps_boss : c.sus_dps), ehp = now.ehp || c.ehp;
+art.innerHTML = ascArtHTML(c.asc, c.cls) || ''; if (!art.firstChild) box.classList.add('hh-none'); else box.classList.remove('hh-none');
+const h = make('h1', 'hh-n'), nb = make('button', null, c.name); nb.type = 'button'; nb.addEventListener('click', () => open()); h.append(nb); b.append(h, make('p', 'hh-s', ['Level ' + (c.level || '?') + ' ' + (c.asc || c.cls || ''), c.main_skill, c.sample ? 'a sample' : ''].filter(Boolean).join(', ')));
+const big = (v) => (v >= 1e6 ? d3.format('.3~s')(v).replace('G', 'B') : fmtInt(v)), figs = [[dps, 'DPS'], [ehp, 'EHP']].filter(([v]) => v > 0); if (figs.length) { const f = make('p', 'hh-f'); figs.forEach(([v, k]) => { const s = make('span'); s.append(make('b', null, big(v)), ' ' + k); f.append(s); }); b.append(f); }
+const nx = cardNext(c.id), go = make('button', 'nj-btn hh-go'); go.type = 'button'; const s = make('div', 'hh-x');
+if (c.running || c.requested) { const slot = make('div', 'nj-progslot'); slot.dataset.cid = c.id; slot.append(progBar(c.running ? 'running' : 'requested', c.progress, c.id)); s.append(make('p', 'un-h', 'Now'), make('p', 'hh-t', c.running ? 'Being analysed' : 'Analysis requested'), slot); go.textContent = 'Open it'; go.addEventListener('click', () => open()); }
+else if (nx) { s.classList.toggle('ld-bad', nx.fix); s.append(make('p', 'un-h', nx.fix ? 'Fix this first' : 'Do this next'), make('p', 'hh-t', nx.text)); if (nx.gain) s.append(make('p', 'hh-g', nx.gain)); go.textContent = 'Show me'; go.addEventListener('click', () => open('upgrades')); }
+else if (!c.has_detail && c.id !== 'main') { s.append(make('p', 'un-h', 'Do this next'), make('p', 'hh-t', 'Analyse this character')); go.textContent = 'Open it'; go.addEventListener('click', () => open()); }
+else { s.append(make('p', 'un-h', 'Do this next'), make('p', 'hh-t', 'Nothing left on the list'), make('p', 'pg-note', 'Changed your build in game? Update its code and analyse again.')); go.textContent = 'Open it'; go.addEventListener('click', () => open()); }
+if (c.failed || c.changed || (c.has_detail && !c.basic && !c.sample && adviceOld(c.analysed_at))) s.append(make('p', 'pg-note', c.failed ? 'The last analysis did not finish.' : c.changed ? 'You changed its code or config after the last analysis.' : 'Analyse it again: the advice has got better since.'));
+a.append(go); if (nx) { const l = make('button', 'co-lb', 'Open the character'); l.type = 'button'; l.addEventListener('click', () => open()); a.append(l); }
+if (!c.sample && (c.id !== 'main' || ownerView())) { const l = make('button', 'co-lb', 'Rename'); l.type = 'button'; l.addEventListener('click', () => { renaming = c.id; renameMsg = ''; dash.draw('home_cards'); }); a.append(l); } s.append(a); b.append(s); box.append(art, b);
+});
 
 /* ===== src/motion.js ===== */
 /* ===================== motion.js: movement that says what changed (29 Dec 2026) =====================
@@ -924,3 +982,132 @@ openChar(c.id === 'main' ? null : c.id);
 }
 const p = document.getElementById('ask-panel'), o = document.getElementById(p && !p.hidden ? 'ask-close' : 'ask-open'); if (o) o.click();
 }); }
+
+/* ===== src/planner.js ===== */
+/* ===================== planner.js: a plan followed inside the game (31 Dec 2026) =====================
+Path of Exile 2 reads .build files from Documents\My Games\Path of Exile 2\BuildPlanner and shows them on its own passive tree and in the gem window, with a note on each passive
+(pathofexile.com/developer/docs/game, Build Planner, marked experimental). A levelling plan and the recommended tree become one here. The Windows app saves it into that folder
+(app/buildplan.go), a browser downloads it. The game's names for passives and gems are in local/data/build_ids.json (local/tools/build_ids.py). docs/levelling.md, In the game. */
+(() => {
+let IDS = null, wait = null; const app = () => !!window.LOCAL_APP;
+const ids = () => IDS ? Promise.resolve(IDS) : wait || (wait = (async () => {
+const v = app() ? await fetch('/build_ids.json').then((r) => { if (!r.ok) throw new Error('the list of game names is not there'); return r.json(); })
+: await (async () => { const db = await claude.use('db'); if (!db) throw new Error('not available in this view'); const d = await db.doc('data/team/level/ids').get(), x = d && (typeof d.data === 'function' ? d.data() : d.data); return x && JSON.parse(JSON.stringify(x)); })();
+if (!v || !v.p) throw new Error('the list of game names did not load'); return (IDS = v);
+})().catch((e) => { wait = null; throw e; }));
+const esc = (s) => String(s == null ? '' : s).replace(/[{}<>]/g, '').replace(/\s*\n\s*/g, ' / ').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\u2212/g, '-').replace(/\u2248\s?/g, 'about '), bold = (s) => '<b>{' + esc(s) + '}', pc = (v) => (v > 0 ? '+' : '') + Math.round(v * 10) / 10 + '%', gem = (n) => { const g = IDS.g[n]; return g ? (g.startsWith('Metadata/') ? g : 'Metadata/Items/' + g) : null; };
+const shell = (name, about, asc) => Object.assign({ name: esc(name), author: 'Poe Dashboard', description: esc(about) }, IDS.a[asc] ? { ascendancy: IDS.a[asc] } : {}, { passives: [], skills: [], inventory_slots: [] });
+/** a levelling plan: each passive from the level it is due, with why it is there, the gems act by act, and the weapon base to look for */
+function level(p, who, name) {
+const out = shell(p.asc + ' ' + p.skill, 'Levelling plan from Poe Dashboard, made ' + p.made + '.', p.asc), seen = new Set(), miss = new Set(); let prev = 1;
+const put = (i, lv, t) => { if (seen.has(Number(i))) return; seen.add(Number(i)); const s = IDS.p[i]; if (s) out.passives.push({ id: s, level_interval: [lv, 100], additional_text: t }); else miss.add(i); };
+(p.have || []).forEach((i) => put(i, 1, 'You have this one.'));
+p.acts.forEach((a, n) => {
+const last = n === p.acts.length - 1, L = a.tree.map((s) => s.ids.filter((i) => !seen.has(Number(i)))), all = new Set([].concat(...L, a.small || [])).size || 1, to = last ? 100 : a.lvl; let k = 0;
+const at = () => Math.min(a.lvl, Math.max(prev, Math.round(prev + (a.lvl - prev) * k++ / all)));
+a.tree.forEach((s, o) => {
+const why = [who(s), s.dps ? pc(s.dps) + ' damage at this level' : '', s.ehp ? pc(s.ehp) + ' toughness' : '', s.idle ? 'pays off later, once gear or charges are there' : ''].filter(Boolean).join('. '), head = bold('Act ' + a.act + ', step ' + (o + 1) + ': ' + name(s));
+s.ids.forEach((i) => { if (!seen.has(Number(i))) put(i, at(), head + (Number(i) === Number(s.id) ? (why ? ' ' + esc(why) + '.' : '') : ' On the way.')); });
+});
+(a.small || []).forEach((i) => put(i, at(), bold('Act ' + a.act + ', last points') + ' A small one beside the steps before it.'));
+a.ascend.forEach((s) => s.ids.forEach((i) => put(i, prev, bold('Act ' + a.act + ', trial: ' + s.name) + (Number(i) === Number(s.id) && s.top ? ' ' + s.top + '% of top players take it.' : ''))));
+const g = gem(a.skill); if (!g) miss.add(a.skill);
+else out.skills.push({ id: g, level_interval: [prev, to], additional_text: bold('Act ' + a.act + ': your main skill'), support_skills: a.supports.map((s) => ({ s, g: gem(s.name) })).filter((x) => x.g || (miss.add(x.s.name), false)).map(({ s, g }) => ({ id: g, level_interval: [prev, to], additional_text: s.gain >= 0.5 ? pc(s.gain) + ' damage on one target' : s.top + '% of top players use it' })) });
+a.buffs.forEach((b) => { const x = gem(b.name); if (!x) miss.add(b.name); else if (!out.skills.some((y) => y.id === x)) out.skills.push({ id: x, level_interval: [prev, 100], additional_text: bold('Always on: ' + b.spirit + ' Spirit') }); });
+if (a.weapon) out.inventory_slots.push({ inventory_id: 'Weapon1', level_interval: [prev, to], additional_text: bold('Act ' + a.act + ': look for a ' + a.weapon) + ' It is the best base by level ' + a.lvl + '.' }); prev = a.lvl;
+});
+return { name: p.asc + ' ' + p.skill, build: out, miss: [...miss], first: p.acts[0].tree.slice(0, 5).map((s) => s.id), names: new Map(p.acts[0].tree.map((s) => [s.id, name(s)])) };
+}
+/** the recommended tree of an analysed character: what is taken now less what goes, and the new passives with their step, gain and what pays for them */
+const SLOT = { 'body armour': 'BodyArmour1', helmet: 'Helm1', gloves: 'Gloves1', boots: 'Boots1', belt: 'Belt1', 'ring 1': 'Ring1', 'ring 2': 'Ring2', amulet: 'Amulet1', 'weapon 1': 'Weapon1' };
+function tree() {
+const rows = rowsOf('c_treemap'), U = rowsOf('c_upgrades') || [], c = (rowsOf('roster') || []).find((x) => x.id === charKey()) || {}, P = tmPlan(rows, U), out = shell(c.name || 'My character', 'Recommended tree from Poe Dashboard, ' + new Date().toISOString().slice(0, 10) + '.', c.asc), miss = [], by = new Map(), first = [];
+P.items.filter((x) => !x.cut && !x.unpaid).forEach((x) => { const u = U.find((d) => Number(d.rank) === Number(x.rank)); if (!u || isDone(u)) return; const pay = (x.gone || []).length ? ' Refund first: ' + [...new Set((x.gone || []).map((i) => (rows.find((r) => Number(r.id) === i) || {}).name))].join(', ') + '.' : ''; const T = x.took || [], goal = Number(T.find((i) => x.name.startsWith((rows.find((r) => Number(r.id) === Number(i)) || {}).name || '\u0000')) || T[T.length - 1]); T.forEach((i) => { by.set(i, bold('Step ' + stepNo(u) + ': ' + x.name) + (Number(i) === goal ? ' ' + esc([u.gain_map ? pc(u.gain_map) + ' DPS' : '', u.gain_ehp ? pc(u.gain_ehp) + ' EHP' : ''].filter(Boolean).join(', ') + '.' + pay) : ' On the way.')); if (Number(i) === goal) first.push(i); }); });
+(P.rows || rows).forEach((r) => {
+const i = Number(r.id), t = String(r.taken || ''); if (!t || t === 'drop' || /start$/i.test(r.kind)) return; const s = IDS.p[i]; if (!s) { miss.push(r.name); return; }
+const w = /^set(\d)$/.exec(r.only || t), n = [by.get(i) || '', w ? 'Weapon set ' + w[1] + ' only.' : ''].filter(Boolean).join(' '); out.passives.push(Object.assign({ id: s }, n ? { additional_text: n } : {}));
+});
+openAll().forEach((d) => { const s = SLOT[String(d.slot || '').toLowerCase()]; if (s && !out.inventory_slots.some((x) => x.inventory_id === s) && !apart(d)) out.inventory_slots.push({ inventory_id: s, additional_text: bold('Step ' + stepNo(d)) + ' ' + esc(d.upgrade) + '.' }); });
+return { name: (c.name || 'My character') + ' recommended', build: out, miss, first };
+}
+const fileName = (n) => (String(n).normalize('NFKD').replace(/[^A-Za-z0-9 _.-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Poe Dashboard plan').replace(/[. ]+$/, '') + '.build';
+async function send(plan) {
+const name = fileName(plan.name), text = JSON.stringify(plan.build, null, 1);
+if (app()) { const r = await fetch('/api/buildplan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, text }) }), j = await r.json(); if (!r.ok) throw new Error(j.error || 'the app did not answer'); return 'Sent as \u201c' + plan.build.name + '\u201d. Open the build planner in the game to follow it.'; }
+const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' })); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+return 'Saved as ' + name + '. Move it to Documents, My Games, Path of Exile 2, BuildPlanner: the game sees it by itself.';
+}
+const plain = (t) => { const f = document.createDocumentFragment(), m = /^<b>\{([^}]*)\}\s*(.*)$/s.exec(t || ''); if (m) { f.append(make('b', null, m[1])); if (m[2]) f.append(make('span', null, m[2])); } else f.append(make('span', null, t || 'No note on this one.')); return f; };
+let open = false;
+/** the block on a page: one button, and under it the notes as the game shows them. kind: 'level' (a levelling plan, with who(s) saying who takes a passive) or 'tree' */
+function box(kind, get) {
+const w = make('section', 'gp'), t = make('div', 'gp-t'), b = make('button', 'pg-btn', app() ? 'Send to the game' : 'Save for the game'), msg = make('p', 'pg-note gp-m'), d = make('details', 'gp-d'), s = make('div', 'gp-n'); b.type = 'button'; msg.setAttribute('role', 'status');
+t.append(make('b', null, 'Follow it in the game'), make('span', null, kind === 'level' ? 'Passives, gems and weapon bases by level, each with its reason.' : 'This tree on the game\u2019s own, with the reason on every new passive.'));
+const run = async (f) => { try { await ids(); const p = get({ level, tree }); if (!p.build.passives.length) throw new Error('there are no passives in it'); return await f(p); } catch (e) { msg.textContent = 'That did not work: ' + ((e && e.message) || 'unknown error') + '.'; return null; } };
+b.addEventListener('click', async () => { b.disabled = true; msg.textContent = ''; const r = await run(async (p) => (await send(p)) + (p.miss.length ? ' Left out, as the game\u2019s name for them is not known: ' + p.miss.slice(0, 4).join(', ') + '.' : '')); if (r) msg.textContent = r; b.disabled = false; });
+const fill = () => run((p) => {
+const L = p.first.map((i) => ({ i, x: p.build.passives.find((q) => q.id === IDS.p[i]) })).filter((q) => q.x), list = make('div', 'gp-l'), note = make('div', 'gp-c'); if (!L.length) { s.replaceChildren(make('p', 'pg-note', 'There is no new passive in it right now.')); return true; }
+const nm = (i) => (p.names && p.names.get(i)) || (((rowsOf('c_treemap') || rowsOf('treemap') || []).find((r) => Number(r.id) === Number(i))) || {}).name || 'Passive', pick = (k) => { list.querySelectorAll('button').forEach((e, j) => { e.classList.toggle('on', j === k); e.setAttribute('aria-pressed', String(j === k)); }); note.replaceChildren(make('b', 'gp-h', nm(L[k].i)), plain(L[k].x.additional_text)); };
+L.forEach((q, k) => { const e = make('button', 'gp-r'), lv = (q.x.level_interval || [])[0]; e.type = 'button'; if (!lv) e.classList.add('gp-1'); if (lv) e.append(make('span', null, 'Level ' + lv)); e.append(make('b', null, nm(q.i))); e.addEventListener('click', () => pick(k)); list.append(e); });
+s.replaceChildren(list, note); pick(0); return true;
+});
+d.open = open; d.append(make('summary', null, 'See the notes'), s); d.addEventListener('toggle', () => { open = d.open; if (d.open && !s.firstChild) fill(); }); if (open) fill();
+w.append(t, b, msg, d); return w;
+}
+dash.draw('tree_game', (el) => { el.replaceChildren(); const r = rowsOf('c_treemap') || [], g = guideA(); if (!r.length || !(rowsOf('c_run') || []).length || g.basic || !(rowsOf('c_upgrades') || []).length) return; el.append(box('tree', (P) => P.tree())); });   // under the map
+window.planner = { box, ids, level, tree, fileName };
+})();
+
+/* ===== src/jump.js ===== */
+/* ===================== jump.js: go anywhere by typing (31 Dec 2026) =====================
+Ctrl+K, or the "Ctrl K" under Ask in the menu on a computer. It finds a character, a page, a passive of the character on screen (or the last one) and a farm; what it does not know goes to Ask.
+Exact starts come first, then the start of a word, then anywhere in the name. docs/page.md, Jump. */
+(() => {
+const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f\u2018\u2019']/g, '').trim(), cur = () => { const R = rowsOf('roster') || [], a = VIEW === 'char' ? charKey() : null; return R.find((c) => c.id === a) || startChar() || R.find((c) => c.has_detail) || null; };
+const openIt = (c, tab) => { if (c.id !== 'main' && !c.has_detail) { openSaved(c.id); return; } openChar(c.id === 'main' ? null : c.id); if (tab) selectTab(tab); }, craft = (id) => () => { showView('craft'); setTimeout(() => { const b = document.getElementById(id); if (b) b.click(); }, 120); };
+function all() {
+const L = [], c = cur(), add = (name, sub, go, k, more) => L.push({ name, sub, go, k, n: norm(name), m: norm(more) });
+(rowsOf('roster') || []).forEach((r) => add(r.name, 'Character, level ' + (r.level || '?') + ' ' + (r.asc || r.cls || ''), () => openIt(r), 0, (r.asc || '') + ' ' + (r.main_skill || '')));
+if (c && (c.has_detail || c.id === 'main')) TABS.forEach((b) => { const t = b.querySelector('.tl'); add(t ? t.textContent : b.textContent, 'Page of ' + c.name, () => openIt(c, b.dataset.tab), 1); });
+add('Home', 'Page', () => showView('home'), 1, 'characters start'); add('Crafting', 'Page', () => showView('craft'), 1, 'check a drop item'); add('Strats', 'Page', () => showView('strats'), 1, 'farms maps atlas'); add('Settings', 'Page', () => showView('settings'), 1, 'colour text size light dark trade');
+add('High-end items', 'In Crafting', craft('btn-high'), 1, 'mirror'); add('Bases to buy', 'In Crafting', craft('btn-shop'), 1, 'white base shopping'); add('Loot filter', 'In Crafting', craft('btn-filter'), 1, 'highlight');
+if (window.levelPlans) add('Levelling plans', 'Page', () => window.levelPlans.show(null), 1, 'new character league start');
+['choices', 'league', 'prices'].forEach((k) => { const b = document.getElementById('strat-t-' + k); if (b) add(b.textContent.trim(), 'In Strats', () => { showView('strats'); b.click(); }, 1); });
+((window.StratsKit || {}).farms || []).forEach((f) => add(f.name, 'Farm', () => { showView('strats'); window.StratsKit.open(f.id); }, 2, f.tag));
+const P = c && c.has_detail && (rowsOf('c_treemap') || rowsOf('treemap')); if (P) { const seen = new Set(); P.forEach((r) => { if (r.kind === 'Normal' || /start$/i.test(r.kind) || seen.has(r.name)) return; seen.add(r.name); add(r.name, r.kind === 'Keystone' ? 'Keystone' : 'Passive', () => { openIt(c, 'tree'); setTimeout(() => { const f = document.getElementById('tm-find'); if (f) { f.value = r.name; f.dispatchEvent(new Event('input')); } }, 60); }, 3, r.effect); }); }
+return L;
+}
+function find(L, q) {
+q = norm(q); if (!q) { const v = VIEW === 'char' ? charKey() : null; return L.filter((x) => x.k < 2).filter((x) => !(v && x.k === 0 && x.sub && (rowsOf('roster') || []).some((r) => r.id === v && r.name === x.name))).slice(0, 8); }
+const W = q.split(/\s+/), sc = (x) => (x.n === q ? 0 : x.n.startsWith(q) ? 1 : (' ' + x.n).includes(' ' + q) ? 2 : W.every((w) => x.n.includes(w)) ? 3 : q.length > 2 && W.every((w) => (x.n + ' ' + x.m).includes(w)) ? 4 : 9);
+return L.map((x) => [sc(x), x]).filter((y) => y[0] < 9).sort((a, b) => a[0] - b[0] || a[1].k - b[1].k || a[1].n.length - b[1].n.length).slice(0, 8).map((y) => y[1]);
+}
+let W = null, back = null, L = [], hit = [], at = 0;
+function close() { if (!W || W.hidden) return; W.hidden = true; if (back && back.isConnected && back.focus) back.focus({ preventScroll: true }); back = null; }
+function run(x) { close(); x.go(); }
+function draw() {
+const inp = W.querySelector('input'), ul = W.querySelector('ul'), q = inp.value.trim(), c = cur(); hit = find(L, q);
+if (q && c && c.has_detail && !hit.some((x) => x.n === norm(q))) hit = hit.slice(0, 7).concat({ name: q, sub: 'Ask about ' + c.name, go: () => { if (VIEW !== 'char') openIt(c); const o = document.getElementById('ask-open'), t = document.getElementById('ask-q'), g = document.getElementById('ask-go'); if (o) o.click(); if (t && g) { t.value = q; g.click(); } } });
+at = Math.min(at, Math.max(0, hit.length - 1));
+ul.replaceChildren(...hit.map((x, i) => { const li = make('li', i === at ? 'on' : ''); li.id = 'jump-' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', String(i === at)); li.append(make('b', null, x.name), make('span', null, x.sub)); li.addEventListener('mousemove', () => { if (at !== i) { at = i; mark(); } }); li.addEventListener('click', () => run(x)); return li; }));
+W.querySelector('.jp-none').hidden = hit.length > 0; mark();
+}
+function mark() { const inp = W.querySelector('input'); W.querySelectorAll('li').forEach((e, i) => { e.classList.toggle('on', i === at); e.setAttribute('aria-selected', String(i === at)); }); if (hit.length) inp.setAttribute('aria-activedescendant', 'jump-' + at); else inp.removeAttribute('aria-activedescendant'); }
+function open() {
+if (!W) {
+W = make('div', 'jp'); W.id = 'jump'; W.hidden = true; const box = make('div', 'jp-box'), inp = make('input'), ul = make('ul'), no = make('p', 'pg-note jp-none', 'Nothing by that name. Try a character, a page, a passive or a farm.');
+box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Jump to'); inp.type = 'text'; inp.placeholder = 'Jump to a character, page, passive or farm'; inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-label', inp.placeholder); inp.setAttribute('aria-expanded', 'true'); inp.setAttribute('aria-controls', 'jump-list'); inp.autocomplete = 'off'; inp.spellcheck = false; ul.id = 'jump-list'; ul.setAttribute('role', 'listbox'); ul.setAttribute('aria-label', 'Places');
+box.append(inp, ul, no); W.append(box); (document.querySelector('.pg') || document.body).append(W);
+W.addEventListener('pointerdown', (e) => { if (e.target === W) { e.preventDefault(); close(); } }); inp.addEventListener('input', () => { at = 0; draw(); });
+W.addEventListener('keydown', (e) => {
+e.stopPropagation(); const k = e.key; if (k === 'Escape' || ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'k')) { e.preventDefault(); close(); } else if (k === 'Tab') e.preventDefault();
+else if ((k === 'ArrowDown' || k === 'ArrowUp') && hit.length) { e.preventDefault(); at = (at + (k === 'ArrowDown' ? 1 : -1) + hit.length) % hit.length; mark(); } else if (k === 'Enter' && !e.isComposing) { e.preventDefault(); if (hit[at]) run(hit[at]); }
+});
+}
+back = document.activeElement; L = all(); at = 0; const inp = W.querySelector('input'); inp.value = ''; W.hidden = false; draw(); inp.focus({ preventScroll: true });
+if (!L.some((x) => x.k === 3)) { ['treemap', 'c_treemap'].forEach((d) => { try { dash.data(d); } catch (e) { /* no tree to read */ } }); setTimeout(() => { if (!W.hidden) { L = all(); draw(); } }, 900); }   // the tree is read when it is first needed
+}
+window.jump = { open, close, find: (q) => find(all(), q) };
+document.addEventListener('keydown', (e) => { if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return; e.preventDefault(); if (W && !W.hidden) close(); else open(); });
+{ const b = document.getElementById('gn-jump'); if (b) b.addEventListener('click', open); }
+})();

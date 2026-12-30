@@ -36,7 +36,7 @@ for k, r in raw.items():
              spirit=top(q('Spirit Skills'), 10), ascendancy=top({n: p for n, p in q('Passives').items() if n not in KEY}, 10), keystones=top({n: p for n, p in q('Passives').items() if n in KEY}, 10), anoints=top(q('Anointed Passives'), 5), weapons=top(q('Weapon Configuration'), 10))
     odd |= {n for n in e['ascendancy'] if n not in ASC}; odd |= {n for n in e['supports'] if n not in GEMS}
     was = old.get(key) or {}
-    for t in ('notables', 'notables_n', 'notables_at'):
+    for t in ('notables', 'notables_n', 'notables_at', 'notables_all'):
         if t in was: e[t] = was[t]
     if 'notables' in was: e['notables_league'] = was.get('notables_league') or was_league   # trees read in an earlier league stay marked as that league's (agree.now)
     out[key] = {t: v for t, v in e.items() if v}

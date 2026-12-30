@@ -495,7 +495,7 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
 .upc-more .sy-scales { color: var(--color-warn); }
 .pg.pg .nj-fits-boss { padding: 0; border: 0; color: var(--color-warn); } .nj-fits-boss .sy { margin-right: 5px; }
 .pg.pg .up-fnote { margin: 0; } .pg.pg .up-fnote + .upc { border-top: 0; padding-top: 14px; }
-.pg.pg .upc:not(:is(.up1, #sec-steps) *) .gt-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* the sword and the shield say it; the Overview and the Upgrades tab keep the words */
+.pg.pg .upc:not(:is(.up1, .ld) *) .gt-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } /* the sword and the shield say it; the Overview and the Upgrades tab keep the words */
 .pg.pg :is(.nj-donebtn, .nj-gotbtn) { display: inline-flex; align-items: center; gap: 7px; } .nj-gotbtn.on .sy { color: var(--color-good, light-dark(#2b6e49, #8fcfa6)); }
 
 /* the plan is a list in the same shape */

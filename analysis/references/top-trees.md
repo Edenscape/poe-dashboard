@@ -29,7 +29,7 @@ const links=[...document.querySelectorAll('a[href*="/character/"]')].map(a=>a.ge
 3. Ask until it is done (about a minute; do not reload the page, which throws the counts away):
    `const P=window.__P; JSON.stringify(P.done?{n:P.n,blocked:P.blocked,c:Object.fromEntries(Object.entries(P.c).map(([k,v])=>[k,Math.round(v*100/P.n)]).filter(e=>e[1]>=35))}:{done:false,tried:P.tried})`
 4. Keep it: `python -X utf8 scripts/top_counts.py --dir <the run's dir> --tree <tree> --ascendancy "<Ascendancy>" --skill "<Main skill>" --json '<the answer>'`
-   (add `--repo <clone>` when working in a clone of the repository, so the next release carries it). It keeps the notables 35% or more
+   (add `--repo <clone>` when working in a clone of the repository, so the next release carries it). It keeps every notable's share, and names those 35% or more
    of them take in `<dir>/top_counts.json`. `autoplan.py` reads that file on the next run and tries what most of them take; for
    `node_value.py`, pass `--counts` a file of `{id: count}` and `--top-n <n>` as before.
 

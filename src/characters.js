@@ -8,8 +8,8 @@ function fixOf(c) {   // a check that means something in the build is not workin
   const n = fmtInt(Math.abs(c.target - c.value)), used = sp && /^[^.]+ \d+(, [^.]+ \d+)*\.?$/.test(c.note || '') ? ' In use: ' + String(c.note).replace(/\.$/, '') + '.' : '';
   return { fix: c, rank: 'fix', sym: at ? nm.toLowerCase().slice(0, 3) : 'spirit', upgrade: at ? 'Get ' + n + ' more ' + nm : 'Free up ' + n + ' Spirit',
     have: fmtInt(c.value) + ' of ' + fmtInt(c.target) + (sp ? ' used' : ''),
-    why: at ? 'Something you have equipped needs it and may not be working. Look for it on a ring, an amulet or other gear, or set attribute points on your tree to ' + nm + ' (5 each).'
-      : 'Your always-on buffs need more than you have, so at least one is off. Turn off the one you can spare, or find more Spirit.' + used };
+    why: at ? 'Until then a gem or a piece of gear may do nothing. A ring, an amulet or an attribute passive (5 each) gives it.'
+      : 'At least one of your always-on buffs is off. Turn off the one you can spare, or find more Spirit.' + used };
 }
 // how much of the missing Fire, Cold and Lightning Resistance a step gives back, counting only what its new lines add
 function resGain(d, short) {
@@ -49,7 +49,8 @@ function cardNext(id) {
   const full = String(d.upgrade || ''), text = full;
   const ps = pl && pl.steps.find((s) => Number(s.rank) === Number(d.rank)), g = ps ? ps.dps : pctOf(d.gain_dps), e = ps ? ps.ehp : pctOf(d.gain_ehp);   // the plan's own figure, as on the character's page
   const gain = g != null && g > 0 && (e == null || g >= e) ? signPct(g) + ' DPS' : e != null && e > 0 ? signPct(e) + ' EHP' : '';
-  return { text, full, gain };
+  const k = (window.nowOf && window.nowOf(id) || {}).next;   // with the settings on its page, once it has been opened
+  return { text, full, gain: k && k.t === full ? k.g : gain, fix: !!d.fix };
 }
 // ---------- Characters: roster, upload box, views
 /* Characters are personal: each person's list lives in their own space (data/users/<id>/dashboard/characters: a collection path needs an odd number of parts), so nobody
@@ -109,20 +110,14 @@ function showView(v) {
 }
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
 
-// ----- the start page: the four things people come to do, over the characters (index.html, #home-start)
+// ----- the start page: your character first (home_hero in lead.js), then the four things people come to do (index.html, #home-start), then the other characters
 function startChar() {   // the character used last, else the first one with a page of its own, else the first one
   const r = (rowsOf('roster') || []).filter((c) => !c.sample), l = lastChar();
   return r.find((c) => c.id === l) || r.find((c) => c.has_detail || c.id === 'main') || r[0] || null;
 }
-dash.draw('start_char', (el) => { const c = startChar(); el.textContent = c ? c.name : 'Add a character first'; });
 const START_DO = {
   drop: () => { showView('craft'); setTimeout(() => { const d = document.getElementById('filter-done'), t = document.getElementById('item-text'); if (d && d.offsetParent) d.click(); if (t && t.offsetParent) t.focus({ preventScroll: true }); }, 60); },
-  up: () => {
-    const c = startChar();
-    if (!c) { openAdd(); return; }
-    if (c.id !== 'main' && !c.has_detail) { openSaved(c.id); return; }
-    openChar(c.id === 'main' ? null : c.id); selectTab('upgrades');
-  },
+  up: () => openAdd(),
   farm: () => { showView('strats'); const t = document.getElementById('strat-t-maps'); if (t) t.click(); },
   filter: () => { showView('craft'); setTimeout(() => { const d = document.getElementById('filter-done'), b = document.getElementById('btn-filter'); if (b && !(d && d.offsetParent)) b.click(); }, 60); }
 };
@@ -498,7 +493,9 @@ function buildHome(box) {
     else box.append(make('span', 'pg-note', 'Loading characters\u2026'));
     return;
   }
-  r.forEach((c) => {
+  // the one at the top of the page is not said again here, but for its name while it is being changed
+  const top = window.homeHero ? window.homeHero() : null, H = document.getElementById('home-h'), V = document.getElementById('view-home'), rest = r.filter((c) => c.id !== top || renaming === c.id); if (H) H.textContent = top ? 'Your other characters' : 'Characters'; if (V) V.classList.toggle('home-one', !!top && !rest.length);
+  rest.forEach((c) => {
     const full = c.status === 'Full dashboard';
     if (renaming === c.id) { const w = make('div', 'nj-cwrap'); w.append(renameForm(c)); box.append(w); return; }
     const card = make('button', 'nj-char' + (full ? ' nj-full' : ''));
@@ -574,10 +571,9 @@ function buildHome(box) {
   const add = make('button', 'nj-char nj-addcard');
   add.type = 'button';
   const first = !r.some((c) => !c.sample);   // the main character counts: its owner was told to add a first one (30 Dec 2026)
-  add.append(make('span', 'nj-plus', '+'), make('span', null, first ? 'Add your first character' : 'Add a character'));
-  if (first) add.append(make('span', 'nj-addhint', 'Paste a Path of Building code. About a minute, then Claude can analyse it.'));
+  add.append(make('span', 'nj-plus', '+'), (() => { const t = make('span', 'nj-addt'); t.append(make('b', null, first ? 'Add your first character' : 'Add a character')); if (first) t.append(make('span', 'nj-addhint', 'Paste a Path of Building code. About a minute, then Claude can analyse it.')); return t; })());
   add.addEventListener('click', openAdd);
-  box.append(add);
+  if (!top) box.append(add);   // with a character there it is one of the four above
 }
 function tickHome(box) {
   if (VIEW !== 'home') return;
@@ -587,7 +583,7 @@ function tickHome(box) {
   slots.forEach((slot) => { const c = rows.find((x) => x.id === slot.dataset.cid); if (c && (c.running || c.requested)) slot.replaceChildren(progBar(c.running ? 'running' : 'requested', c.progress, c.id)); });
 }
 dash.draw('home_cards', {
-  mount: () => ({ t: setInterval(() => document.querySelectorAll('[data-draw="home_cards"]').forEach(tickHome), 1000) }),
+  mount: () => ({ t: setInterval(() => document.querySelectorAll('[data-draw="home_cards"], #home-hero').forEach(tickHome), 1000) }),
   update: (box) => buildHome(box),
   unmount: (box, m) => { if (m) clearInterval(m.t); },
 });

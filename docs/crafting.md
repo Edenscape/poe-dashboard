@@ -159,12 +159,23 @@ Quality past the maximum, as a step after Sanctify and before Corrupt. `infuseOd
 - Not done: stopping early (only the first, which is safe). Plans do not count on an Infuser.
 - Open: the crafting check's Staff example gave "no answer in 60 s" twice on 31 Dec, then passed five runs in a row on the same code. No Infuser step runs for a Staff. The examples are random. Possible cause, not proven: the page blanks `#verdict` when a reroll leads (`over`), and the check looks only there.
 
+## What a bone offers, and what is not known (31 Dec 2026)
+From a second look at how Desecration works. `RULE` in `craft_engine.js` has every choice; the two marked with a star are under Unsure rules, so the player's own items settle them.
+- **How many lich mods are among the three:** `EXCL`, 80% one, 15% two, 5% three. Two sources agree that one is usual, nobody has counted the rest: our own reading. The odds beside a lich's mod say "rough" for that.
+- **A side is drawn once for all three offers** (`boneSides`), by how much weight each open side has. Before, the odds mixed the sides.
+- **A lich omen\*** promises one offer of that lich (`RULE.lich`), not three. It was counted as three, which made it look better than it is.
+- **A Forgemark\*** gives back a mod of the same side (`RULE.forgeSide`, `markSide`).
+- The chance to be offered a good mod is worked out exactly (`offerHit`), not tried out. `local/tools/known/test_reveal.js` holds it against 12,000 tries, also with Abyssal Echoes.
+- **Bones on a jewel** use the jewel's own list. **A catalyst past 20%** counts for more than it did (`catAt`: 5 times at 20%, 7.4 times at 40%): from the published formula up to 20%, our own straight line after it.
+- **Odds as ten dots** (`ten` in `craft_app.js`): the chance to finish and the chance of the next move, beside the number, always out of ten.
+- Not tested: a real reveal with a lich omen, a real Forgemark, a jewel with a bone. All three are in `docs/release-test.md`.
+
 ## Unsure rules: checked against the player's own items (30 Dec 2026)
 Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.
 - **Where a pair comes from** (`learnFrom` in `src/craft_app.js`): a step followed in Step by step (the orb is known), or any item copied twice (it is not: then only what no other orb can do counts, such as a
   lock that stays while the resistance changes). Lines picked by hand and examples are not read, nor a plain copy that fits more than one set of mods.
 - **What a finding does:** `rule` goes to `setRules` in `craft_engine.js`, which moves `RULE` (`markFloor`, `mark`, `fluxLock`) or `FLUX_TIER`. One counterexample is enough to change a rule. A rule that would hold by luck half
-  the time needs five in a row (`SURE`, our own choice). Two only show in what the game refuses, and those have two buttons.
+  the time needs five in a row (`SURE`, our own choice). Three have two buttons: two only show in what the game refuses, and a lich omen's three offers cannot be copied.
 - **Surprises** (`cannot`): after a followed step, 3,000 tries of the same orb on the same item. A result none of them gives, or a mod with no chance at all, is shown with the question whether just that orb was used. It
   changes nothing by itself: it is there so that a wrong rule nobody listed comes up.
 - Luck never moves the odds: the track record only says when they look off.

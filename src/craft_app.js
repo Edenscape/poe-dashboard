@@ -90,6 +90,8 @@ window.craftMount = function (ROOT, API) {
     box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) commit(); });
     el.before(box); box.append(num, sel); el.hidden = true; el.focus = o => num.focus(o); el.scrollIntoView = o => box.scrollIntoView(o); show(sent);
   }
+  /** odds as ten dots, always out of ten, beside the number (31 Dec 2026) */
+  const ten = p => { const n = p > 0 && p < 1 ? Math.min(9, Math.max(p >= 0.05 ? 1 : 0, Math.round(p * 10))) : p >= 1 ? 10 : 0; return `<span class="ten" role="img" aria-label="${n ? `about ${n} in 10` : 'less than 1 in 10'}">${Array.from({ length: 10 }, (_, i) => `<i${i < n ? ' class="on"' : ''}></i>`).join('')}</span>`; };
   const pctf = (p, d) => p == null ? '—' : p >= 0.995 && p < 1 ? 'over 99%' : (p * 100).toFixed(d == null ? (p < 0.1 ? 1 : 0) : d) + '%';
   const divIn = id => { const el = $(id); return el ? parseAmt(el.value) : null; };
   // names never change for a loaded item type; menus sort by them, so each is worked out once
@@ -571,7 +573,7 @@ window.craftMount = function (ROOT, API) {
       ${first && first.victimIdxs && first.victimIdxs.length > 1 ? `<p class="mv-gets">Put one on each: ${first.victimIdxs.map(i => `<b>${itemLine(i)}</b>`).join(', ')}.</p>` : ''}${m.gets ? `<p class="mv-gets">${esc(m.gets)}</p>` : ''}${m.good ? goodList(m.good, first) : ''}${m.after ? `<p class="mv-gets">${esc(m.after)}</p>` : ''}
       ${first && first.victim ? `<p class="mv-gets">Put it on <b>${first.victimIdx != null && itemLine(first.victimIdx) ? itemLine(first.victimIdx) : esc(rangeTxt(first.victim))}</b>. ${markWhy(first)}</p>` : ''}
       ${m.then ? `<p class="mv-then">${esc(m.then)}</p>` : ''}
-      ${first && (first.hit >= 0.0005 || first.flux) || m.share < 0.95 ? `<p class="mv-share">${[first && first.hit >= 0.0005 ? `<b class="num">${pctf(first.hit)}</b> to hit` : '', first && first.flux ? `<b class="num">${pctf(first.flux)}</b> for one ${first.fluxTo.op} can turn` : '', m.share < 0.95 ? `needed in ${pctf(m.share, 0)} of tries` : ''].filter(Boolean).join(' · ')}</p>` : ''}
+      ${first && (first.hit >= 0.0005 || first.flux) || m.share < 0.95 ? `<p class="mv-share">${[first && first.hit >= 0.0005 ? `${ten(first.hit)}<b class="num">${pctf(first.hit)}</b> to hit` : '', first && first.flux ? `<b class="num">${pctf(first.flux)}</b> for one ${first.fluxTo.op} can turn` : '', m.share < 0.95 ? `needed in ${pctf(m.share, 0)} of tries` : ''].filter(Boolean).join(' · ')}</p>` : ''}
     </div><span class="mv-c num">${cost}</span></li>`;
   }
   /** Put the engine's next move on the matching step (normally the first one). */
@@ -617,8 +619,8 @@ window.craftMount = function (ROOT, API) {
   }
   function goodList(t, nx) {
     const L = goodOdds(t, nx), on = L.some(x => x.p), k = on && ((ENG.OPS.get(nx.op) || {}).kind || 'reveal'), can = on ? L.filter(x => x.p).length : L.length, n = can > 7 ? 5 : can, rest = L.length - n;
-    const li = L => `<ul class="good-mods${on ? ' odds' : ''}">${L.map(x => `<li><span>${esc(modLine(x.m))}</span>${on ? `<b class="num${x.p ? '' : ' no'}">${x.p ? oddsTxt(x.p) : 'not this step'}</b>` : ''}</li>`).join('')}</ul>`;
-    const say = !on ? nx ? 'This step does not roll for them, so there are no odds yet.' : '' : k === 'reveal' || k === 'desecration_bone' ? 'Odds that each is among the mods offered.' : 'Odds of each on this step.';
+    const li = L => `<ul class="good-mods${on ? ' odds' : ''}">${L.map(x => `<li><span>${esc(modLine(x.m))}</span>${on ? `<b class="num${x.p ? '' : ' no'}">${x.p ? (x.m.boss ? '<small>rough</small> ' : '') + oddsTxt(x.p) : 'not this step'}</b>` : ''}</li>`).join('')}</ul>`;
+    const say = !on ? nx ? 'This step does not roll for them, so there are no odds yet.' : '' : k === 'reveal' || k === 'desecration_bone' ? 'Odds that each is among the three offers.' + (L.some(x => x.p && x.m.boss) ? ' Rough for a lich\u2019s mod: how likely each one is has never been published.' : '') : 'Odds of each on this step.';
     return (say ? `<p class="note good-say">${say}</p>` : '') + li(L.slice(0, n)) + (rest ? `<details class="good-more"><summary>${rest} more ${n === can && on ? 'count, but not on this step' : 'that count'}</summary>${li(L.slice(n))}</details>` : '');
   }
   /** Done when: the list is in the steps, so only point at it when a step has one; an essence or alloy on its own adds a known mod. */
@@ -1923,11 +1925,11 @@ window.craftMount = function (ROOT, API) {
       const ev = r.evNet;
       const chips = (r.parts && r.parts.length ? r.parts : [{ op: r.title || r.name, omens: [], note: '' }]).map(x => `<li><span class="st">${ico(x.op, 'sm')}<span><b>${esc(x.op.replace(/^Desecrate: | on a junk mod$/g, ''))}</b>${x.omens.map(o => `<span class="om">${ico((PoE2Craft.CAT_USE.exec(o) || [])[2] || o, 'xs')}${esc(o)}</span>`).join('')}</span></span></li>`).join('');
       const sortPill = sortKey !== 'fit' && !['p0', 'cps', 'ev'].includes(sortKey) && SORTS[sortKey].fmt(r) ? `<span class="pill key">${esc(SORTS[sortKey].fmt(r))}</span>` : '';
-      const fact = (v, k, cls) => (i ? `<span class="fact"><b class="num${cls ? ' ' + cls : ''}">${v}</b> ${k}</span>` : `<div class="fact"><small>${k || 'By estimate'}</small><b class="num${cls ? ' ' + cls : ''}">${v}</b></div>`);
+      const fact = (v, k, cls, dots) => (i ? `<span class="fact"><b class="num${cls ? ' ' + cls : ''}">${v}</b> ${k}</span>` : `<div class="fact"><small>${k || 'By estimate'}</small><b class="num${cls ? ' ' + cls : ''}">${v}</b>${dots || ''}</div>`);
       const line = (k, v) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`;
       h += `<article class="plan${i === 0 ? ' top1' : ''}">
         ${i === 0 ? `<details class="try${white || junk && S.goal !== 'exact' ? ' shut"' : '" open'}><summary><h3 class="plan-t">${junk ? 'If you try it anyway' : 'Do this'}</h3></summary>` : `<h3 class="plan-t">${i >= FIRST ? 'Route ' + (i + 1) : why(r)}</h3>`}
-        <div class="facts">${fact(pctf(a.p), 'success')}${fact(r.noPrice || (aiming() && c.expected != null) ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${!fallEx() && 1 / a.p >= (r.p.smart ? 1.5 : 10) ? fact('about ' + Math.round(1 / a.p), 'items like it') : ''}${ev != null && !mineOn() && !(est && aiming()) ? (est ? (w => i === 0 && EST_CALL === 'craft' && w[1] !== 'likely pays' ? (ev > 0 ? '' : fact('costs about what it adds', '')) : fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}</div>
+        <div class="facts">${fact(pctf(a.p), 'success', '', ten(a.p))}${fact(r.noPrice || (aiming() && c.expected != null) ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${!fallEx() && 1 / a.p >= (r.p.smart ? 1.5 : 10) ? fact('about ' + Math.round(1 / a.p), 'items like it') : ''}${ev != null && !mineOn() && !(est && aiming()) ? (est ? (w => i === 0 && EST_CALL === 'craft' && w[1] !== 'likely pays' ? (ev > 0 ? '' : fact('costs about what it adds', '')) : fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}</div>
         ${i === 0 ? goalLine + (res.partial ? '' : whyMove(r, first, R[1])) : ''}
         ${i === 0 ? '<div>' : `<ol class="route" aria-label="What option ${i + 1} can use">${chips}</ol><details><summary>Next step</summary>`}
           ${movesHtml(r, first)}${i === 0 && !res.partial ? niceLine(a.wins) : ''}
@@ -2616,7 +2618,7 @@ window.craftMount = function (ROOT, API) {
     const cost = ENG.opCost(exploreSel.op, exploreSel.omens);
     if (!tbl || !tbl.total) { v.innerHTML = '<p class="note">That orb cannot add a modifier to this item right now (no open slot, no eligible mods, or it already has a fractured mod).</p>'; return; }
     const tfam = new Set(TARGETS.map(t => t.fam));
-    let h = `<p style="margin:8px 0">Cost <b class="num">${cost == null ? 'unpriced' : money(cost)}</b>${missing.length ? ` · chance of landing a missing target in one use: <b class="num">${hit == null ? '—' : (isDes ? 'about ' : '') + pctf(hit, 2)}</b>` : ' · every target is already present'}</p>${isForge ? '<p class="note" style="margin:0 0 6px">The chosen mod is replaced and the Reforging Bench reveals one fractured mod from this pool (no side restriction when the other side has an open slot). Fractured mods are permanent. No bench fee is included.</p>' : ''}${isDes ? '<p class="note" style="margin:0 0 6px">At the Well of Souls you are offered three of these and pick one, so the chance above is higher than any single share below.</p>' : ''}`;
+    let h = `<p style="margin:8px 0">Cost <b class="num">${cost == null ? 'unpriced' : money(cost)}</b>${missing.length ? ` · chance of landing a missing target in one use: <b class="num">${hit == null ? '—' : (isDes ? 'about ' : '') + pctf(hit, 2)}</b>` : ' · every target is already present'}</p>${isForge ? '<p class="note" style="margin:0 0 6px">The chosen mod is replaced and the Reforging Bench reveals one fractured mod from this pool (on the same side, unless your own items showed otherwise). Fractured mods are permanent. No bench fee is included.</p>' : ''}${isDes ? '<p class="note" style="margin:0 0 6px">At the Well of Souls you are offered three of these and pick one, so the chance above is higher than any single share below.</p>' : ''}`;
     h += '<div class="scroll"><table class="odds"><thead><tr><th>Mod family</th><th class="shc">Share of the pool</th></tr></thead><tbody>';
     for (const f of tbl.fams.slice(0, 14)) {
       const isT = tfam.has(f.fam) || TARGETS.some(t => f.tiers.some(x => t.ids.has(x.id)));

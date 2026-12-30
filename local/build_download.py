@@ -75,6 +75,9 @@ def main():
     # the sample character of the first screen (local/tools/make_sample.py): fetched only when someone opens it
     shutil.copy(os.path.join(HERE, 'data', 'sample.json'), os.path.join(out, 'sample.json'))
 
+    # the game's names of passives and gems (local/tools/build_ids.py): fetched only when a plan is sent to the game
+    shutil.copy(os.path.join(HERE, 'data', 'build_ids.json'), os.path.join(out, 'build_ids.json'))
+
     # datasets
     sources = {}
     for ds, fn in FILES.items():

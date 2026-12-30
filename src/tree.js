@@ -281,6 +281,7 @@ dash.draw('tm_plan_msg', (el) => {
         const k = make('button', 'nj-donebtn', done ? 'Undo' : 'Done'), w = make('button', 'co-lb', 'How and why'); k.type = w.type = 'button'; if (!done) k.prepend(sy('ring0'));
         k.setAttribute('aria-label', (done ? 'Undo: ' : 'Done: ') + x.name); w.setAttribute('aria-label', 'How and why: ' + x.name);
         k.addEventListener('click', () => { k.disabled = true; setDone(u, !done); }); w.addEventListener('click', () => goStep(u)); side.append(k); if (!done) side.append(w); row.append(side);
+        const ro = !done && window.restLine ? window.restLine(u) : null; if (ro) row.append(ro); if (!done && window.upNextRank && window.upNextRank() === Number(u.rank)) { row.classList.add('tm-lead'); b.prepend(make('em', null, 'Do this next')); }
       }
       box.append(row);
     });

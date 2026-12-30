@@ -14,15 +14,16 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 31 Dec 2026, after the release of 2026.12.31.1.
+Last updated: 31 Dec 2026, after the crafting and tree research was built in.
 
 ## Released
 - Latest release: **2026.12.31.1** (tag on `fe436fc`, 30 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** Perfect Orbs to open an item, Vaal Infusers in Before you sell (31 Dec 2026). `local/version.json` still has 2026.12.31.1: the next release sets its own version and notes.
+- **Not released yet:** Perfect Orbs to open an item, Vaal Infusers in Before you sell, and what came out of the research of 31 Dec 2026: one next step on every page and what it rests on, bone odds, what Path of Building
+  cannot read, passives by class, plans sent to the game, Jump. `local/version.json` still has 2026.12.31.1: the next release sets its own version and notes.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 30 Dec 2026 (run 52711471538, on `fe436fc`):
-  needed again once `analysis/` changes. It does not run the levelling planner (`levelplan.py`). Nothing under `analysis/` changed since.
+  **needed again: `analysis/` changed on 31 Dec 2026.** It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
 - The live dashboard has the same page files as `main` and the current stored analysis guide (31 Dec 2026). Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
@@ -31,7 +32,8 @@ Last updated: 31 Dec 2026, after the release of 2026.12.31.1.
 Nothing.
 
 ## Next
-1. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
+1. **Two crafting rules to see in the game** (`docs/crafting.md`, What a bone offers): how many of the three offers a lich omen gives, and which side a Forgemark gives back. The page asks for both under Unsure rules.
+2. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
 
 After that nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
@@ -39,6 +41,7 @@ The aim behind all of it: advice the owner does not have to doubt. A suggestion 
 from one run to the next.
 
 Optional, when the owner asks for it:
+- **One set of text sizes and 8 px steps on every page** (offered 31 Dec 2026): the new parts have them, the older pages do not. With pictures before and after.
 - **Crafting items the advisor does not know yet** (`docs/crafting.md`, Perfect Orbs to open with, and which items are left out): the Orbs of Sacrifice and Architect's Orb on corrupted items.
 - **Ready-made goals from real combinations:** `local/data/high.json` has the mods top players wear together (High-end items, `docs/crafting.md`). It could replace the rules in `readyGoals`; the buttons would stay the same.
 - **A better name for the app.** "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor. Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. The owner

@@ -65,6 +65,13 @@ acts 1 and 2, three quarters in 3 and 4, the same in 5 and 6 (`WES`): in the ear
 - **The Windows app** makes a plan itself: `app/levelplan.go`, `GET` and `POST /api/levelplan` (`{asc, skill, weapon, act, code}` or `{stop: true}`), one at a time and not beside an analysis. The state is `<work>/levelling/plan.json`
   (`--state`); the page saves the result, then clears it.
 
+## In the game (31 Dec 2026)
+The game reads `.build` files from Documents, My Games, Path of Exile 2, BuildPlanner and shows them on its own tree and gem window (pathofexile.com/developer/docs/game, marked experimental). `src/planner.js` makes one from a levelling plan, and from the
+Recommended tree of an analysed character: each passive from the level it is due, with the step, the gain and what to refund. The Windows app saves it (`app/buildplan.go`: only over files it made itself), a browser downloads it.
+- The game's names are in `local/data/build_ids.json` (`local/tools/build_ids.py`, again after a patch; `--check` holds it against the ready plans). The live dashboard has it as `data/team/level/ids`.
+- Which weapon set a passive is for is only in its note: how the file marks it is not clear from the page.
+- Not tested: the game opening one.
+
 ## For the live dashboard
 The page opens a chat with the request written, and shows it as asked for until the plan is there. In that chat:
 1. Read `data/users/<the person's id>/level_plans` on the dashboard: `ask` has `asc`, `skill`, `weapon`, `act`, and `code` when it goes on from a build (write it to a file for `--code-file`).

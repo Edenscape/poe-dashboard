@@ -239,13 +239,14 @@ const ADAPT = {
     return out;
   },
   treemap: (u, base) => {
+    const cls = u.cls || '', asc = u.asc || '';
     // base = { tree: the passive tree map, asc: every ascendancy's nodes }. The main tree is shared by every class;
     // the ascendancy part is swapped for the one named in this character's build.
     const P = treePlaces(u), at = marksOf(u).attr;
     const want = String(u.asc || '').toLowerCase();
     const mine = (base.asc || []).filter((r) => String(r.ascendancy || '').toLowerCase() === want);
     const tree = base.tree.filter((r) => !(mine.length && Number(r.asc) === 1));
-    return tree.concat(mine).map((r) => { const n = Number(r.id), c = at[n] && ATTR_NAME[at[n]]; return Object.assign({}, r, c ? { name: c, effect: '+5 to ' + c } : null, { taken: P.now.get(n) || '', was: P.was.get(n) || '', an: P.an.get(n) || '' }); });
+    return tree.concat(mine).map((r) => { const n = Number(r.id), c = at[n] && ATTR_NAME[at[n]]; return Object.assign({}, r, c ? { name: c, effect: '+5 to ' + c } : forClass(n, cls, asc), { taken: P.now.get(n) || '', was: P.was.get(n) || '', an: P.an.get(n) || '' }); });
   },
   upgrades: (u) => { const p = planPicked(u); return (u.analysis.detail.upgrades || []).filter((d) => !haveUp(u, d)).map((d) => {
     const o = {
@@ -271,6 +272,13 @@ const ADAPT = {
     return (D.passives_defence || []).map((p) => Object.assign({ kind: 'Survival' }, p)).concat((D.passives_damage || []).map((p) => Object.assign({ kind: 'Damage' }, p)));
   }
 };
+// Some passives near a class's start are other ones for that class: the tree data has the Duelist's, CLASS_NODES (build.py, from local/data/class_nodes.txt) the rest
+let CLS_BY = null;
+function forClass(id, cls, asc) {
+  if (!CLS_BY) { CLS_BY = new Map(); String(window.CLASS_NODES || '').split('~').forEach((l) => { const [i, c, name, effect] = l.split('|'); if (name) CLS_BY.set(i + '|' + c, { name, effect: effect || '', swap: 1 }); }); }
+  const x = (asc && CLS_BY.get(id + '|' + asc)) || (cls && CLS_BY.get(id + '|' + cls)); return x || (cls && cls !== 'Duelist' && CLS_BY.get(id + '|')) || null;
+}
+window.forClass = forClass;
 function charTable(kind, base, uploads, maindoc) {
   const id = activeChar();
   const u = id ? (charRows(uploads) || []).find((x) => x.id === id) : mainU(maindoc);

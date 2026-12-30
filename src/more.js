@@ -30,7 +30,7 @@ dash.draw('focus_switch', (el) => {
 //   bosses: the analysis's boss setup (detail.live.ups, else the row's own figure)
 //   mapping: the what-if run with no boss on (whatif.gains_base, a preset or a toggle); a row it left out falls back to the boss figure, marked as about
 const UP_SORTS = [['plan', 'Plan order'], ['dps', 'DPS gained'], ['ehp', 'EHP gained'], ['both', 'Both']];
-const UP_DRAWS = ['ov_steps', 'sv_ups', 'up_sort', 'up_note', 'upg_body', 'buys', 'chk'];
+const UP_DRAWS = ['lead', 'lead_bar', 'ov_steps', 'sv_ups', 'up_sort', 'up_note', 'upg_body', 'buys', 'chk'];
 const UP_FOR = { map: 'mapping', boss: 'bosses', both: 'mapping and bosses' };
 let upLocal = null;
 function upGoal() { const v = upLocal && upLocal.key === charKey() ? upLocal.v : charSet().up_sort; return v === 'dps' || v === 'ehp' || v === 'both' ? v : ''; }
@@ -176,7 +176,7 @@ dash.draw('up_note', (el) => {
   const g = upGoal(), play = focusKey();
   const pp = !g && planPicked(planUnit());
   el.textContent = g ? 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first. Each is measured on its own, so the gains overlap.' + (play === 'boss' ? '' : ' \u2248 means it was only measured against a boss.')
-    : pp ? (window.leadUp && window.leadUp() && stepNo(window.leadUp()) !== 1 ? 'After the step above, go in number order, across both lists.' : 'Do them in number order, across both lists.') + (pp.est ? ' Only what helps ' + UP_FOR[play] + ' counts.' : '') : '';
+    : pp ? (window.leadUp && window.leadUp() ? 'After the step above, go in number order, across both lists.' : 'Do them in number order, across both lists.') + (pp.est ? ' Only what helps ' + UP_FOR[play] + ' counts.' : '') : '';
   el.classList.toggle('nj-off', !g && !pp);
 });
 // ----- Damage, Balanced or Survival: which of the three measured plans the page follows (25 Dec 2026)
@@ -478,7 +478,7 @@ dash.draw('done_cards', (el) => {
 const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;   // the open tab of a character
 // the main menu: which page is open. A character and its basic page belong to Characters
 function gnMark(v) { const at = v === 'char' || v === 'basic' || v === 'level' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
-const SV_DRAWS = ['ov_steps', 'gear_next', 'gear_cards', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off
+const SV_DRAWS = ['lead', 'lead_bar', 'ov_steps', 'gear_next', 'gear_cards', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off
 // on a computer the menu is as tall as what you can see of the page: the live dashboard has a bar of its own above it, which 100vh does not know about
 function gnFit() {
   document.querySelectorAll('.pg').forEach((pg) => {
@@ -563,7 +563,7 @@ function svShow(a, d) {   // to the passive on the map
 }
 // the Upgrades tab: the list that holds the next step comes first, on the page and for a screen reader
 dash.draw('sv_ups', (box) => {
-  box.replaceChildren(); if (window.upNextRank) dash.draw('up_next');
+  box.replaceChildren(); if (window.upNextRank) dash.draw('lead');
   const gear = () => svSide(box, false, 'Gear and gems', 'Nothing left to buy or swap.', null), tree = () => svSide(box, true, 'Passive tree', 'No passives to change right now.', svShow);
   if (window.treeFirst && window.treeFirst()) { tree(); gear(); } else { gear(); tree(); }
 });
@@ -719,11 +719,11 @@ document.addEventListener('scroll', xHide, { passive: true, capture: true }); do
 // character opened after that, and from Settings any time. Skip ends it for good. docs/page.md, Show me around.
 // A step: the page or tab it is on, what it points at (the first of the list that is on screen), its heading and its words.
 const TOUR = {
-  start: ['home', ['#home-start'], 'Start here', 'The four things you do most: judge a drop, upgrade a character, pick a farm, set a loot filter.'],
-  mine: ['home', ['.nj-char:not(.nj-addcard)'], 'Your characters', 'Press one to open it. Once it is analysed, Next on its card names the one thing to do first.'],
+  start: ['home', ['#home-start'], 'Start here', 'The things you do most: judge a drop, pick a farm, set a loot filter, add a character.'],
+  mine: ['home', ['#home-hero .hh-x', '.nj-char:not(.nj-addcard)'], 'Your character', 'The one you opened last is on top, with the one thing to do first. Show me takes you to it.'],
   level: ['home', ['.lv-home'], 'Starting a new character?', 'Pick an Ascendancy and a skill. You get the skills, supports and passives for each act. This league’s top builds are in there too.'],
-  over: ['overview', ['#sec-coach'], 'Overview', 'The one figure to work on, and what to aim for. The step to do first is under it, then the rest of your plan.'],
-  ups: ['upgrades', ['.pl3', '.up-next'], 'Upgrades', 'Pick a plan: Damage, Balanced or Survival. Its next step stands by itself under it. Mark that Done and the one after it takes its place.'],
+  over: ['overview', ['#sec-lead', '#sec-coach'], 'Overview', 'The step to do next is on top, the same one on every page. Under it the figure to work on, then the rest of your plan.'],
+  ups: ['upgrades', ['.pl3', '.up-next'], 'Upgrades', 'Pick a plan: Damage, Balanced or Survival. The dots on an idea say what it rests on: a filled one speaks for it, a hollow one does not.'],
   tryit: ['try', ['#sec-try-item'], 'Try changes', 'Paste an item to see if it beats yours, or switch on several changes to see what they do together. Nothing here is saved.'],
   gear: ['skills', ['#sec-gear .nj-doll', '#sec-gear'], 'Gear and skills', 'Press an item to see what to change in that slot. Your skills, your Spirit and how to play it are further down.'],
   tree: ['tree', ['.tm-plan', '.tm-bar'], 'Passive tree', 'Which passives to take, and which to refund for them. Recommended marks them on the map, and How and why gives the reason.'],

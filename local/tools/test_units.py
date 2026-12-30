@@ -315,13 +315,25 @@ must(bool(m) and eval(m[1], dict(re=re))('Do you use Frenzy Charges') == 'Frenzy
 
 # ---- a passive is recommended outright only where top players and Path of Building agree (agree.py, 28 Dec 2026)
 import agree
-TA = {'notables': {'1': 80, '2': 40, '3': 60}, 'keystones': {'Big Rule': 29, 'Old Rule': 70}, 'ascendancy': {'First Pick': 97}, 'n': 15, 'of': 'Titan Sunder', 'any': False}
+TA = {'notables': {'1': 80, '2': 40, '3': 60}, 'keystones': {'Big Rule': 29, 'Old Rule': 70}, 'ascendancy': {'First Pick': 97}, 'n': 38, 'of': 'Titan Sunder', 'any': False}
 ju = lambda t, g=(), T=TA: agree.judge(T, t, g); no_ = lambda i: ('notables', i, 'N%d' % i)
 must([ju([no_(1)])['state'], ju([no_(2)])['state'], ju([no_(9)])['state'], ju([no_(1)], [no_(3)])['state'], ju([no_(1)], [no_(2)])['state'], ju([])['state']] == ['agree', 'agree', 'clash', 'clash', 'agree', ''], 'few top players take it, or it gives up what most of them take: a clash. A small passive gets no opinion')
+TT_ = {'notables': {'1': 25, '2': 33}, 'n': 12, 'all': True}; TL_ = {'notables': {'1': 25, '2': 33}, 'n': 60, 'all': True}
+must([ju([no_(i)], (), T)['state'] for T in (TT_, TL_) for i in (1, 2, 9)] == ['clash', '', 'clash', 'clash', 'clash', 'clash'] and ju([no_(2)], (), TT_)['thin'][0][1] == 33 and ju([no_(9)], (), {'notables': {'1': 80}, 'n': 12})['state'] == '' and ju([no_(9)], (), {'notables': {'1': 80}, 'n': 38})['state'] == 'clash', 'with twelve trees read a share of a third is too few to say, with sixty it is a no, and one that is not on a short list is only a no when enough were read')
+must(abs(agree.upto(50, 100) - 56.3) < .5 and agree.upto(0, 12) < 15 and agree.upto(33, 12) > 50, 'the highest share that could lie behind what was read')
 must(ju([no_(9)], [no_(3)], dict(TA, notables=None))['state'] == '' and ju([('keystones', 'Big Rule', 'Big Rule')], (), dict(TA, notables=None))['state'] == 'clash', 'a build whose trees nobody has read gets no opinion on its notables, while keystones are counted for it')
-must(agree.line(TA, ju([no_(9)], [no_(3)]), '+5.2% boss DPS') == 'Path of Building measures +5.2% boss DPS, but fewer than 35% of the 15 top players compared take N9, and 60% of them take N3, which this gives up.', 'both sides are in one sentence')
+must(agree.line(TA, ju([no_(9)], [no_(3)]), '+5.2% boss DPS') == 'Path of Building measures +5.2% boss DPS, but fewer than 35% of the 38 top players compared take N9, and 60% of them take N3, which this gives up.', 'both sides are in one sentence')
 must(agree.says(TA, ju([('keystones', 'Big Rule', 'Big Rule')])) == 'only 29% of top Titan Sunder players take Big Rule' and agree.says(dict(TA, any=True, of='Titan'), ju([('ascendancy', 'Other', 'Other')], [('ascendancy', 'First Pick', 'First Pick')])) == 'fewer than 10% of top Titan players, whatever their main skill, take Other, and 97% of them take First Pick, which this gives up', 'a keystone and an ascendancy pick are told by who was counted')
-must(agree.backed(TA, ju([no_(3)])) == '60% of the 15 top players compared take N3', 'the other way round: what top players take')
+must(agree.backed(TA, ju([no_(3)])) == '60% of the 38 top players compared take N3', 'the other way round: what top players take')
+
+# ---- lines Path of Building cannot read (unread.py): a line put in by hand is left out once a newer Path of Building reads it, and the list shipped is of the pinned one
+import unread
+_r = unread.reads; FZ = 'Skills that have consumed a Frenzy Charge Gain 10% of Damage as Extra Cold Damage'; got_ = []
+for v in (False, None, True): unread.reads = lambda l, v=v: v; got_.append(treepath.readable(FZ, 'Consumes a Frenzy Charge'))
+unread.reads = _r; must(got_ == ['Gain 10% of Damage as Extra Cold Damage'] * 2 + [None], 'a line put in by hand does not count twice once Path of Building reads it')
+_a = unread.ask; unread.ask = lambda L: {l: 'bad' not in l for l in map(lambda t: unread.clean(t).replace('\n', ' ').strip(), L)}
+must(unread.table({'1': {'stats': ['fine', 'bad [Shock|thing]']}, '2': {'stats': ['fine\nalso fine']}, '3': {'stats': ['good\nbad two']}, '4': {}}) == {1: ['bad thing'], 3: ['bad two']}, 'the lines it cannot read, by passive, a stat over two lines read line by line'); unread.ask = _a
+UR_ = json.load(open(os.path.join(S, '..', 'references', 'unread.json'), encoding='utf-8')); must(UR_['pob'] == json.load(open(os.path.join(S, '..', 'references', 'engine.json'), encoding='utf-8'))['pob'] and len(UR_['nodes']) > 300, 'the list of unread passives was made with the pinned Path of Building (local/tools/unread.py)')
 
 # ---- unsure suggestions say why, and what is only hard to find is not one of them (agree.doubt, 29 Dec 2026)
 must([bool(agree.doubt({'flags': f, 'old': 'Ice Bite II'})) for f in (['distance'], ['conditional'], ['top support'], ['kept unique'], ['blind'], ['by text'], [], None, ['random mods'], ['must drop'], ['short of Spirit'], ['later'])] == [True] * 6 + [False] * 6, 'distance, a condition, or something Path of Building cannot judge makes a suggestion unsure; a rare drop does not')
@@ -337,7 +349,7 @@ with tempfile.TemporaryDirectory() as d:
     r = run({'n': 4, 'blocked': True, 'c': {'1': 100}})
     must(r.returncode != 0 and not os.path.exists(os.path.join(d, 'run', 'top_counts.json')), 'four codes are too few to say what top players take: nothing is kept')
     r = run({'n': 30, 'c': {'1': 80, '2': 99, '3': 90, '4': 95, '5': 20}}); got = json.load(open(os.path.join(d, 'run', 'top_counts.json'))) if r.returncode == 0 else {}
-    must(got.get('notables') == {'1': 80} and got.get('n') == 30 and got.get('skill') == 'Sunder', 'only notables that 35% or more take are kept, not small passives, keystones or ascendancy picks' + ('' if r.returncode == 0 else ': ' + r.stderr[-200:]))
+    must(got.get('notables') == {'1': 80, '5': 20} and got.get('all') and got.get('n') == 30 and got.get('skill') == 'Sunder', 'the shares of notables are kept, not small passives, keystones or ascendancy picks' + ('' if r.returncode == 0 else ': ' + r.stderr[-200:]))
 
 # ---- the live dashboard runs each script file in a scope of its own: no file may read a let, const or class of a file that loads after it
 import shutil
@@ -790,5 +802,12 @@ _gm = open(os.path.join(HERE, '..', '..', 'src', 'guide.js'), encoding='utf-8').
 _g = lambda due: {'now': '1.0.2.1.4', 'was': '1.0.1.2', 'league': 'B', 'was_league': 'A', 'at': '2026-12-29', 'due': due}
 r = run_js('const window = {};' + _gm + 'console.log(JSON.stringify(%s.map(window.gameMoved)))' % json.dumps([None, {}, _g([]), _g(['patch']), _g(['patch', 'league']), _g(['small'])])); got = json.loads(r.stdout) if not r.returncode else [r.stderr[-300:]]
 must(got[:3] == ['', '', ''] and got[3].startswith('Path of Exile 2 is now on 1.0.2. The advice here was last checked for 1.0.1.') and got[4].startswith('A new league is on: B, with patch 1.0.2. The advice here was last checked in A.') and got[5].startswith('A small update changed something'), 'the line on the page: ' + str(got[3:]))
+
+# ---- a passive the game swaps for one class (31 Dec 2026): the analysis (treepath.as_class) and the page (forClass in core.js) name the one that class has
+_c = lambda: {'1': {'name': 'Remorseless', 'stats': ['a'], 'options': {'Duelist': {'name': 'Guts and Glory', 'stats': ['b']}}}, '2': {'name': 'Same', 'stats': ['c'], 'options': [{'name': 'no'}]}, 'x': 3}
+must([[treepath.as_class(_c(), k)[i]['name'] for i in '12'] for k in ('Duelist', 'Monk', '')] == [['Guts and Glory', 'Same'], ['Remorseless', 'Same'], ['Remorseless', 'Same']] and treepath.as_class(_c(), 'Duelist')['1']['stats'] == ['b'], 'a swapped passive has the name and the lines of its class')
+_co = open(os.path.join(HERE, '..', '..', 'src', 'core.js'), encoding='utf-8').read(); _co = _co[_co.index('let CLS_BY ='):_co.index('window.forClass =')]
+r = run_js("const window = {CLASS_NODES: '1||Remorseless|a~2|Witch|Entropy|e'};" + _co + "console.log(JSON.stringify([[1,'Mercenary','Tactician'],[1,'Duelist','Knight'],[2,'Witch','Lich'],[2,'Monk','Invoker'],[1,'','']].map(a => (forClass(...a) || {}).name || '')))")
+must(not r.returncode and json.loads(r.stdout) == ['Remorseless', '', 'Entropy', '', ''], 'the tree of a character shows its own class\'s passives: %s' % (r.stdout or r.stderr)[-200:].strip())
 
 print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))

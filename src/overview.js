@@ -68,7 +68,6 @@ function topSteps(n) {
   if (run) out.unshift({ run: true, sym: 'spark', upgrade: 'Analyse your new build', why: 'Your build code changed after the last analysis, so the steps below are for the old one.' });
   return out.slice(0, n);
 }
-window.leadUp = () => (rowsOf('c_upgrades') ? topSteps(9).find((d) => !d.sym) || null : null);
 // under a weak spot: which of the steps above deals with it, else the upgrade that helps most
 function weakStep(p, c, next) {
   const k = (/^(\w+) resist/i.exec(c.check) || [])[1], at = next.findIndex((d) => k && (d.helps || []).indexOf(k.toLowerCase()) >= 0);
@@ -119,17 +118,10 @@ dash.draw('ov_steps', (box) => {
   box.replaceChildren();
   const R = (rowsOf('c_run') || [])[0], ups = rowsOf('c_upgrades');
   if (!ups || !R) { box.append(make('p', 'pg-note', dash.data('c_upgrades').status === 'error' ? 'The upgrade list did not load.' : 'Loading\u2026')); return; }
-  const basic = !!guideA().basic, S = standing(), todo = openAll(), next = topSteps(9), d = next[0], left = make('div', 'os-l'), first = make('section', 'os-1'), right = make('section', 'os-r'), p = basic || upGoal() ? null : planPicked(planUnit()); first.setAttribute('aria-label', 'Do this first');
-  if (!d) first.append(make('h2', 'pg-h2', 'Your next steps'), make('p', 'pg-note', basic ? 'The quick result found nothing urgent. The deep analysis finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.'));
-  else if (d.sym) first.append(fixCard(d, ''));
-  else {
-    const c = window.quietCard(svCard(d, '', svShow), d), l = c.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = helpLine(d), rep = shortWhy(d); if (l && w) l.textContent = w + (d.hit && /^Replaces /.test(rep) ? ' ' + rep + '.' : ''); first.append(c);
-    const fn = focusNote([d]); if (fn) first.append(make('p', 'pg-note', fn));
-  }
-  { const c = first.querySelector('.upc'), go = c && c.querySelector(':is(.upc-link, .up-run)'); if (c) c.classList.add('up-first'); if (go) go.classList.add('up-go'); }   // its button is the page's filled one
-  if (p) window.guideProg(first);
-  left.append(first); { const a = S && areaBox(S); if (a) left.append(a); } box.append(left);
-  const rest = todo.filter((x) => !d || d.sym || Number(x.rank) !== Number(d.rank)), fixes = next.slice(1).filter((x) => x.sym && !x.run); box.classList.toggle('os-one', !rest.length && !fixes.length); if (!rest.length && !fixes.length) return;
+  // the step itself stands over the page (lead.js): here the rest of the plan, beside the areas that are not the headline
+  const basic = !!guideA().basic, S = standing(), todo = openAll(), next = topSteps(9), d = next[0], left = make('div', 'os-l'), right = make('section', 'os-r'), p = basic || upGoal() ? null : planPicked(planUnit());
+  { const a = S && areaBox(S); if (a) { left.append(a); box.append(left); } }
+  const rest = todo.filter((x) => !d || d.sym || Number(x.rank) !== Number(d.rank)), fixes = next.slice(1).filter((x) => x.sym && !x.run); box.classList.toggle('os-one', !left.firstChild || (!rest.length && !fixes.length)); if (!rest.length && !fixes.length) return;
   right.append(make('h2', 'pg-h2', p ? 'Then the rest of your ' + (PLAN_ABOUT[p.id] || [p.name])[0] + ' plan' : 'Then the rest'), planTable(fixes, rest.slice(0, PT_MAX), p && p.steps.length ? p : null));
   if (rest.length > PT_MAX) { const b = make('button', 'pg-btn up-morebtn', 'See all ' + todo.length + ' upgrades'); b.type = 'button'; b.addEventListener('click', () => selectTab('upgrades')); right.append(b); }
   if (!basic) planNotes(right, S); box.append(right);

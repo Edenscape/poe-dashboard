@@ -14,7 +14,7 @@ docs/levelling.md says how it works, what is our own choice and what is not know
 import argparse, base64, collections, gzip, html, json, os, re, subprocess, sys, threading, time, traceback, urllib.request, zlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bench
-from treepath import Tree
+from treepath import Tree, as_class
 from levelslim import slim
 PV = 3   # raise it when a change makes other plans of the same data: the ready ones are then made again (.github/workflows/level-plans.yml)
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
@@ -92,7 +92,7 @@ def pick(kind, lvl, key): L = [b for b in B[kind] if b['lvl'] <= lvl]; return ma
 # ----- who, with what
 T = Tree(A.tree); RAW = json.load(open(A.tree, encoding='utf-8')); cid = next(((c['name'], i, k + 1) for i, c in enumerate(RAW['classes']) for k, a in enumerate(c['ascendancies']) if a['name'] == A.asc), None)
 if not cid: stop('no ascendancy called ' + A.asc)
-CLASS, CID, AID = cid; START = next(k for k, v in T.n.items() if CLASS in (v.get('classesStart') or [])); MAIN = G.get(A.skill)
+CLASS, CID, AID = cid; as_class(T.n, CLASS); START = next(k for k, v in T.n.items() if CLASS in (v.get('classesStart') or [])); MAIN = G.get(A.skill)
 if not MAIN or MAIN['type'] == 'Support': stop('no skill gem called ' + A.skill)
 ATTR = max(('Str', 'Dex', 'Int'), key=lambda k: MAIN['req'][k]); SPELL = 'spell' in MAIN['tags'] and 'attack' not in MAIN['tags']
 TWO = {'Bow', 'Crossbow', 'Quarterstaff', 'Staff', 'Two Hand Mace', 'Two Hand Axe', 'Two Hand Sword', 'Talisman'}
@@ -195,7 +195,7 @@ def goal():
     try:
         J = json.load(open(A.top or next(p for p in (os.path.join(HERE, '..', 'top_builds.json'), os.path.join(HERE, '..', '..', 'local', 'data', 'top_builds.json')) if os.path.exists(p)), encoding='utf-8')); top = J['builds'].get('%s|%s' % (A.asc, A.skill)) or J['builds'].get(A.asc + '|*') or {}; top['league'] = J.get('league')
         for k, v in J['builds'].items():   # the notables of another build of the ascendancy, where nobody read whole trees
-            if k.split('|')[0] == A.asc and v.get('notables') and (v.get('notables_league') or J.get('league')) == J.get('league'): TR.setdefault(k, dict(n=v.get('notables_n') or 0, league=J.get('league'), c=v['notables'], big=True))
+            if k.split('|')[0] == A.asc and v.get('notables') and (v.get('notables_league') or J.get('league')) == J.get('league'): TR.setdefault(k, dict(n=v.get('notables_n') or 0, league=J.get('league'), c={i: p for i, p in v['notables'].items() if p >= 35}, big=True))
     except Exception: pass
     if A.top_file: TR = {}
     else:
@@ -220,7 +220,7 @@ def goal():
         names(w, top); return w, dict(told, n=n), supshare(G_), top
     if top.get('notables') and (not L or L is not same):   # this league's own trees of this very build say more than last league's of the ascendancy
         w.clear(); L = []
-        w.update({int(n): v / 100 for n, v in top['notables'].items() if n.isdigit() and int(n) in T.n}); who = '%s with %s' % (A.asc, A.skill); names(w, top); return w, dict(who=who, n=top.get('notables_n') or 0, league=top.get('league')), supshare(same or kin), top
+        w.update({int(n): v / 100 for n, v in top['notables'].items() if v >= 35 and n.isdigit() and int(n) in T.n}); who = '%s with %s' % (A.asc, A.skill); names(w, top); return w, dict(who=who, n=top.get('notables_n') or 0, league=top.get('league')), supshare(same or kin), top
     names(w, top); return w, dict(who=who, n=len(L), league=', '.join(sorted({b['league'] for b in L}))), supshare(same or kin), top
 WANT, WHO, SUPS, TOP = goal(); SUPS.update({G[n]['family']: v / 100 for n, v in (TOP.get('supports') or {}).items() if n in G}); say('goal:', WHO, len(WANT), 'passives,', len(SUPS), 'supports,', len(TOP.get('skills') or {}), 'skills')
 big = lambda n: T.n[n].get('isNotable') or T.n[n].get('isKeystone'); main_tree = lambda n: not T.n[n].get('ascendancyName')

@@ -150,11 +150,11 @@ function standing() {
   return { L, focus, un, hit, D, broke, all: L.every((x) => x.s !== 'none') };
 }
 const COACH = {
-  broke: ['Fix what does not work first', 'Until then a gem, a buff or a piece of gear may do nothing, so every other figure here can be wrong in game.'],
+  broke: ['Why this comes first', 'Every other figure here can be wrong in game until it is fixed.'],
   res: ['Cap your resistances first', 'Every percent under 75% makes each hit of that type hurt more. It is the cheapest safety there is, so it comes before damage.'],
-  safe: ['Survival is what to fix next', 'You will gain more from not dying than from killing faster.'],
-  dmg: ['Damage is what to fix next', 'You survive well enough. Killing faster now also means fewer hits taken.'],
-  speed: ['Speed is what to fix next', 'You hit hard and live. Moving faster is where the time goes now.'],
+  safe: ['Survival is your weakest side', 'You will gain more from not dying than from killing faster.'],
+  dmg: ['Damage is your weakest side', 'You survive well enough. Killing faster now also means fewer hits taken.'],
+  speed: ['Speed is your weakest side', 'You hit hard and live. Moving faster is where the time goes now.'],
   '': ['Nothing is holding you back', 'No weak area stands out, so follow the plan in order and take what is cheap first.']
 };
 // the plan followed against what the build lacks: another one is offered only when it fixes the weak area and still gains in the other
@@ -197,7 +197,8 @@ const nowMark = (id) => {
 window.nowOf = (id) => { try { const x = JSON.parse(localStorage.getItem('now:' + id) || 'null'); return x && x.m && x.m === nowMark(id) ? x : null; } catch (e) { return null; } };
 function nowKeep() {
   const L = (rowsOf('c_live') || [])[0], id = charKey(); if (!L || !L.dps || guideA().basic) return;
-  try { localStorage.setItem('now:' + id, JSON.stringify({ m: nowMark(id), dps: L.dps, ehp: L.ehp })); } catch (e) { /* no storage: the card shows the analysis's figure */ }
+  const d = window.leadUp && window.leadUp(), a = d && !d.sym ? d.gain_map || 0 : 0, b = d && !d.sym ? d.gain_ehp || 0 : 0, next = d && (a > 0 || b > 0) ? { t: d.upgrade, g: (d.scen === 'estimate' ? '\u2248' : '') + (a >= b ? signPct(a) + ' DPS' : signPct(b) + ' EHP') } : undefined;
+  try { localStorage.setItem('now:' + id, JSON.stringify({ m: nowMark(id), dps: L.dps, ehp: L.ehp, next })); } catch (e) { /* no storage: the card shows the analysis's figure */ }
 }
 // ----- In plan order the list that holds the next step comes first, so the eye lands on step 1 and not on step 3
 window.treeFirst = () => { const low = (t) => Math.min(...(openUpgrades(t) || []).map((d) => stepNo(d) || 999), 999); return !upGoal() && !!planPicked(planUnit()) && low(true) < low(false); };

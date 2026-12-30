@@ -487,3 +487,33 @@ func TestLevelPlan(t *testing.T) {
 		t.Errorf("cleared, and still there: %v", m)
 	}
 }
+
+func TestBuildPlan(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("POE2_DASHBOARD_FILTERS", dir)
+	_, do := testServer(t)
+	good := `{"name":"Titan Sunder","author":"Poe Dashboard","passives":[{"id":"strength37","additional_text":"<b>{Act 1}"}]}`
+	post := func(name, text string) (int, string) {
+		b, _ := json.Marshal(map[string]string{"name": name, "text": text})
+		return do("POST", "/api/buildplan", string(b), nil)
+	}
+	if code, body := post("Titan Sunder.build", good); code != 200 {
+		t.Fatalf("write: %d %s", code, body)
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "BuildPlanner", "Titan Sunder.build")); string(got) != good {
+		t.Fatalf("the file is %q", got)
+	}
+	if code, body := post("Titan Sunder.build", good); code != 200 {
+		t.Fatalf("sent again: %d %s", code, body)
+	}
+	for _, x := range [][2]string{{"../x.build", good}, {"x.txt", good}, {"x/y.build", good}, {"a.build", "{}"}, {"a.build", `{"name":"a","author":"me","passives":[{"id":"x"}]}`}, {"a.build", "not json"}} {
+		if code, _ := post(x[0], x[1]); code == 200 {
+			t.Fatalf("%q with %q was taken", x[0], x[1])
+		}
+	}
+	own := filepath.Join(dir, "BuildPlanner", "Mine.build")
+	_ = os.WriteFile(own, []byte(`{"name":"Mine","author":"someone"}`), 0o644)
+	if code, _ := post("Mine.build", good); code == 200 {
+		t.Fatal("a build that is not ours was written over")
+	}
+}

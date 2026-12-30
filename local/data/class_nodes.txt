@@ -1,0 +1,96 @@
+1143	Druid	Life Regeneration	Regenerate 0.2% of maximum Life per second
+1755	Witch	Spell and Minion Damage	8% increased Spell Damage / Minions deal 8% increased Damage
+2455		Projectile Damage	8% increased Projectile Damage
+2516	Abyssal Lich	Steward of Kulemak	Damaging Spells consume a Power Charge if able to trigger Abyssal Apparition
+2877	Abyssal Lich	Unwilling Offering	Your Offerings can target Enemies in Culling range / Your Offerings affect you instead of your Minions / Offerings created by Culling Enemies have 1% increased Effect per Power of Culled Enemy
+3823	Witch	Power of the Dead	Minions deal 20% increased Damage / Minions have 4% increased Attack and Cast Speed
+4313	Huntress	Attack Damage	8% increased Attack Damage
+4739	Witch	Spell and Minion Damage	10% increased Spell Damage / Minions deal 10% increased Damage
+4748	Witch	Minion Life	Minions have 10% increased maximum Life
+5777	Druid	Natural Essence	16% increased Armour / 16% increased maximum Energy Shield / 20% increased Elemental Ailment Threshold
+6686	Witch	Minion Life	Minions have 10% increased maximum Life
+6789	Huntress	Attack Damage	8% increased Attack Damage
+6898	Druid	Guardian of the Wilds	Gain 5% of Damage as Extra Damage of a random Element / 10% increased Damage / +5 to Strength and Intelligence
+7344	Shadow	Reaping	Recover 1% of maximum Life on Kill / Gain 10 Life on dealing an Opening Blow
+8092		Projectile Damage	10% increased Projectile Damage
+10192	Witch	Minion Damage	Minions deal 10% increased Damage
+11037		Volatile Catalyst	8% increased Area of Effect / 10% increased Cooldown Recovery Rate
+12430	Druid	Spell and Attack Damage	8% increased Spell Damage / 8% increased Attack Damage
+12462	Druid	Damage	8% increased Damage
+12925	Shadow	Attack Damage	10% increased Attack Damage
+13081		Projectile Damage	10% increased Projectile Damage
+13783	Huntress	Accuracy	8% increased Accuracy Rating
+14572		Cooldown Recovery Rate	5% increased Cooldown Recovery Rate
+17584	Druid	Spell and Attack Damage	8% increased Spell Damage / 8% increased Attack Damage
+17655	Druid	Damage	8% increased Damage
+17973	Witch	Living Death	Minions have 15% increased maximum Life / Minions Revive 15% faster
+18465	Druid	Primal Spirit	15% increased Physical Damage while Shapeshifted / 8% increased Skill Speed while Shapeshifted
+18845	Witch	Spell and Minion Damage	10% increased Spell Damage / Minions deal 10% increased Damage
+19104	Huntress	Reflex Action	30% increased Parry Damage / 30% increased Evasion Rating while Parrying
+19808	Huntress	Accuracy	8% increased Accuracy Rating
+20772	Abyssal Lich	Minion Duration	15% increased Minion Duration
+22049	Huntress	Melee and Projectile Damage	10% increased Melee Damage / 10% increased Projectile Damage
+22314	Witch	Spell and Minion Damage	8% increased Spell Damage / Minions deal 8% increased Damage
+22691	Witch	Minion Life	Minions have 10% increased maximum Life
+22795	Huntress	Melee and Projectile Damage	10% increased Melee Damage / 10% increased Projectile Damage
+22821	Witch	Minion Damage	Minions deal 10% increased Damage
+23352	Abyssal Lich	Rupture the Flesh	Cursed Enemies Killed by you, or by Allies in your Presence, have a 33% chance to Explode, dealing a quarter of their maximum Life as Physical Damage
+26085	Abyssal Lich	Umbral Well	Skeletal Minions you would create instead grant you Umbral Souls for each Minion you would have created
+28446	Druid	Spell and Attack Damage	10% increased Spell Damage / 10% increased Attack Damage
+28950	Druid	Bastion of the Forest	15% increased Armour / +15% of Armour also applies to Elemental Damage / 10% faster start of Energy Shield Recharge / +5 to Strength and Intelligence
+28992	Huntress	Primal Instinct	8% increased Attack Speed / 6% increased Area of Effect / +10 to Dexterity
+29582	Huntress	Stun Threshold during Parry	20% increased Stun Threshold while Parrying
+29695	Witch	Mana Regeneration	10% increased Mana Regeneration Rate
+30634	Shadow	Evasion	15% increased Evasion Rating
+30695	Huntress	Eagle Eye	+30 to Accuracy Rating / 10% increased Accuracy Rating
+32683	Shadow	Paralysed in Fear	20% increased Blind Duration / Enemies are Intimidated for 4 seconds when you Immobilise them / 20% increased Immobilisation Buildup
+34168	Shadow	Assassinate	10% increased Critical Hit Chance against targets that are on Low Life / 20% increased Critical Damage Bonus / Recover 10 Mana when you Kill an Enemy with a Critical Hit
+34233	Shadow	Careful Planning	5% increased Skill Speed / 15% increased Cooldown Recovery Rate
+35234	Huntress	Attack Damage	10% increased Attack Damage
+36479	Shadow	Weak Points	16% increased Damage if your Hits have Extracted Impale in the past 8 seconds / 16% increased Damage if you've inflicted a Damaging Ailment in the past 8 seconds / 10% increased Duration of Damaging Ailments on Enemies
+36602	Druid	Skill Speed while Shapeshifted	3% increased Skill Speed while Shapeshifted
+36778	Shadow	Attack Damage	10% increased Attack Damage
+38779		Armour and Evasion	12% increased Armour and Evasion Rating
+39540	Druid	Skill Speed while Shapeshifted	3% increased Skill Speed while Shapeshifted
+40068	Shadow	Immobilisation Buildup	15% increased Immobilisation Buildup
+40630	Huntress	Ailment Threshold	15% increased Elemental Ailment Threshold
+41210		Ricochet	15% increased Projectile Damage / Projectiles have 10% chance to Chain an additional time from terrain
+41965	Witch	Spell and Minion Damage	8% increased Spell Damage / Minions deal 8% increased Damage
+42781		Clean Shot	+15% Surpassing chance to Pierce a target / 15% increased Projectile Damage
+42781	Huntress	Stalk and Leap	30% increased Melee Damage if you've dealt a Projectile Attack Hit in the past eight seconds / 30% increased Projectile Damage if you've dealt a Melee Hit in the past eight seconds
+43578		Projectile Damage	10% increased Projectile Damage
+43736	Witch	Mana Regeneration	10% increased Mana Regeneration Rate
+43923	Huntress	Stun Threshold during Parry	20% increased Stun Threshold while Parrying
+44527	Huntress	Attuned with Nature	25% increased Stun Threshold while on Full Life / 25% increased Elemental Ailment Threshold
+44605		Remorseless	15% increased Projectile Damage / 30% increased Stun Buildup against enemies within 2 metres / +5 to Strength and Dexterity
+44836		Feel no Pain	20% increased Stun Threshold / 20% increased Armour and Evasion Rating
+44951	Druid	Armour and Energy Shield	12% increased Armour / 12% increased maximum Energy Shield
+45522	Witch	Chaos Damage	10% increased Chaos Damage
+47150		Armour and Evasion	12% increased Armour and Evasion Rating
+48198	Shadow	Shadewalk	4% increased Movement Speed / 15% increased Mana Regeneration Rate / +5 to Dexterity and Intelligence
+48588		Projectile Damage	8% increased Projectile Damage
+49220	Shadow	Nimble Hands	8% increased Skill Speed / +5 to Dexterity and Intelligence
+50558	Druid	Damage	8% increased Damage
+51142	Abyssal Lich	Minion Reservation Efficiency	6% increased Reservation Efficiency of Minion Skills
+51184	Witch	Raw Destruction	16% increased Spell Damage / Minions deal 16% increased Damage / +10 to Intelligence
+51335	Witch	Jagged Shards	Gain 5% of Damage as Extra Physical Damage / 20% increased Physical Damage
+51968	Witch	Physical Damage	12% increased Physical Damage
+53149	Shadow	Immobilisation Buildup	15% increased Immobilisation Buildup
+55397	Huntress	Ailment Threshold	15% increased Elemental Ailment Threshold
+55429	Huntress	Melee and Projectile Damage	10% increased Melee Damage / 10% increased Projectile Damage
+55807	Witch	Minion Life	Minions have 10% increased maximum Life
+55909	Witch	Chaos Damage	10% increased Chaos Damage
+56651	Huntress	Attack Damage	10% increased Attack Damage
+56910		Battle-hardened	Hits against you have 20% reduced Critical Damage Bonus / 20% increased Armour and Evasion Rating / +5 to Strength and Dexterity
+57039		Cooldown Recovery Rate	5% increased Cooldown Recovery Rate
+58170	Druid	Life Regeneration	Regenerate 0.2% of maximum Life per second
+58362	Witch	Physical Damage	10% increased Physical Damage
+58651	Druid	Armour and Energy Shield	12% increased Armour / 12% increased maximum Energy Shield
+59028		Projectile Damage	10% increased Projectile Damage
+59915		Projectile Damage	10% increased Projectile Damage
+60230	Witch	Spell and Minion Damage	8% increased Spell Damage / Minions deal 8% increased Damage
+61067	Druid	Life Regeneration	Regenerate 0.2% of maximum Life per second
+63064	Shadow	From the Shadows	30% increased Damage with Ambushing Skills / 30% increased Evasion Rating if Stealth has broken Recently / 6% increased Movement Speed while in Stealth
+64046	Witch	Entropy	20% increased Chaos Damage / 18% increased Skill Effect Duration
+64299	Druid	Harbinger of Disaster	10% increased Damage / 10% increased Area Damage
+65437	Shadow	Evasion	15% increased Evasion Rating

@@ -106,6 +106,16 @@ A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best o
   but are not called unsure. The full table under Details names the reason but keeps the rows in their places. Passives over a build with no trees read are not
   held to a higher gain.
 
+## What Path of Building cannot read (31 Dec 2026)
+- **The list** is `analysis/references/unread.json`: 713 passives, each with the lines the pinned version does not read, asked of Path of Building itself (`local/tools/unread.py`; `--check` says whether it still holds). Run it, and `local/tools/build_ids.py`,
+  after moving the versions (`pin.py` says so).
+- **A step names the line** ("Path of Building can't read ..."), in place of a general warning. `rows[].unread` has what it takes and gives up.
+- **Nothing is given up unnoticed:** a passive that is taken and cannot be read counts as 3% for a notable and 0.5% for a small one (`hidden_worth`) when points are looked for, so what is known to be weaker goes first; what top players keep goes last, as before.
+- **Not counted twice:** a line `readable()` puts back by hand is left alone once Path of Building reads it.
+- **Too few to tell** (`agree.thin`, `upto`): with few trees read, a share is a range. When both "most take it" and "few take it" fit, there is no clash, and the row says so. Under 30 trees that is common: read 30 or more for a build that matters.
+- Shares under 35% are kept in `top_counts.json` and `top_builds.json` (`notables_all`) from the next read on.
+- Our own figures: 3% and 0.5%, and an 80% range (`z` in `upto`).
+
 ## Top players against Path of Building (29 Dec 2026)
 - **The rule** (`analysis/scripts/agree.py`; `topsay`, `disagree`, `liked` in `autoplan.py`): a passive, keystone or ascendancy swap is a step only when it
   gains, 35% or more of top players take it (`FEW`) and it gives up nothing half of them take (`MOST`). Both figures are ours; 35% is also where the list of

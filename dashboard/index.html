@@ -14,19 +14,20 @@
   <div class="gn" id="gn">
     <span class="fr-m" data-draw="frost_menu" data-source="roster" aria-hidden="true"></span>
     <span class="gn-logo" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><polygon points="32,4.5 56.25,18.75 56.25,45.75 32,60 7.75,45.75 7.75,18.75" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 18 44.12 25 44.12 39 32 46 19.88 39 19.88 25ZM32 18 32 4.5M44.12 25 56.25 18.75M44.12 39 56.25 45.75M32 46 32 60M19.88 39 7.75 45.75M19.88 25 7.75 18.75" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <nav class="gn-nav" id="gn-nav" aria-label="Pages"><button type="button" class="gn-b" data-go="home" aria-current="page"><i class="sy sy-home" aria-hidden="true"></i><span>Home</span></button><button type="button" class="gn-b" data-go="craft"><i class="sy sy-hammer" aria-hidden="true"></i><span>Crafting</span></button><button type="button" class="gn-b" data-go="strats"><i class="sy sy-map" aria-hidden="true"></i><span>Strats</span></button><button type="button" class="gn-b" data-go="settings" id="home-settings"><i class="sy sy-gear" aria-hidden="true"></i><span>Settings</span></button><button type="button" class="gn-b gn-ask" id="gn-ask" title="Ask about your character (q)"><i class="sy sy-ask" aria-hidden="true"></i><span>Ask</span></button></nav>
+    <nav class="gn-nav" id="gn-nav" aria-label="Pages"><button type="button" class="gn-b" data-go="home" aria-current="page"><i class="sy sy-home" aria-hidden="true"></i><span>Home</span></button><button type="button" class="gn-b" data-go="craft"><i class="sy sy-hammer" aria-hidden="true"></i><span>Crafting</span></button><button type="button" class="gn-b" data-go="strats"><i class="sy sy-map" aria-hidden="true"></i><span>Strats</span></button><button type="button" class="gn-b" data-go="settings" id="home-settings"><i class="sy sy-gear" aria-hidden="true"></i><span>Settings</span></button><button type="button" class="gn-b gn-ask" id="gn-ask" title="Ask about your character (q)"><i class="sy sy-ask" aria-hidden="true"></i><span>Ask</span></button><button type="button" class="gn-j" id="gn-jump" title="Jump to a character, page, passive or farm" aria-label="Jump to a character, page, passive or farm, Ctrl K">Ctrl K</button></nav>
   </div>
   <div class="nj-view on" id="view-home" data-view="home">
+    <section class="hh" id="home-hero" data-draw="home_hero" data-source="roster settings uploads maindoc" aria-label="Your character"></section>
     <nav class="hs" id="home-start" aria-label="What to do">
       <button type="button" class="hs-b" data-hs="drop"><i class="sy sy-hammer" aria-hidden="true"></i><span class="hs-t">Check a drop</span><span class="hs-s">Craft, sell or vendor</span></button>
-      <button type="button" class="hs-b" data-hs="up"><i class="sy sy-up" aria-hidden="true"></i><span class="hs-t">Upgrade my character</span><span class="hs-s" data-draw="start_char" data-source="roster">&nbsp;</span></button>
+      <button type="button" class="hs-b" data-hs="up"><i class="sy sy-plus" aria-hidden="true"></i><span class="hs-t">Add a character</span><span class="hs-s">Or plan one from level 1</span></button>
       <button type="button" class="hs-b" data-hs="farm"><i class="sy sy-map" aria-hidden="true"></i><span class="hs-t">Choose what to farm</span><span class="hs-s">Map setups, currency per hour</span></button>
       <button type="button" class="hs-b" data-hs="filter"><i class="sy sy-eye" aria-hidden="true"></i><span class="hs-t">Loot filter</span><span class="hs-s">Highlight bases worth crafting</span></button>
     </nav>
     <header class="nj-head" id="home-head">
       <div class="nj-portrait" data-draw="portrait" data-source="roster" aria-hidden="true"></div>
       <div class="nj-id">
-        <h1 class="nj-name">Characters <small class="nj-count" data-draw="num" data-fmt="int" data-source="roster_count" data-field="n" data-row="0">—</small></h1>
+        <h1 class="nj-name"><span id="home-h">Characters</span> <small class="nj-count" data-draw="num" data-fmt="int" data-source="roster_count" data-field="n" data-row="0">—</small></h1>
       </div>
       <span class="nj-newwrap" data-draw="new_badge" data-source="changelog settings"></span>
     </header>
@@ -163,6 +164,7 @@
   <p class="pg-stale" id="scen-note" data-draw="scen_note" data-source="c_scenario" role="status">—</p>
 
   <div class="nj-tab on" data-tab="overview" role="tabpanel">
+  <section class="up-next ld" id="sec-lead" data-draw="lead" data-source="uploads maindoc settings c_upgrades c_checks c_live c_run uniq_prices lineage_prices budget" aria-label="Do this next"></section>
   <section class="co" id="sec-coach" data-draw="coach" data-source="uploads maindoc c_checks c_live c_upgrades c_defence c_extra settings" aria-label="Where this build stands"></section>
   <section class="nj-panel" id="sec-steps" data-draw="ov_steps" data-source="uploads maindoc settings c_upgrades c_checks c_live c_run uniq_prices lineage_prices budget"></section>
   <div class="fl nj-off" data-draw="felt_ask" data-source="uploads maindoc c_upgrades settings"></div>
@@ -250,11 +252,11 @@
 </div>
   <div class="nj-tab" data-tab="upgrades" role="tabpanel" hidden>
   <div class="up1">
+  <section class="up-next ld" data-draw="lead" data-source="uploads maindoc settings c_upgrades c_checks c_run uniq_prices lineage_prices budget" aria-label="Do this next"></section>
   <div class="pl3" role="group" aria-label="Which plan to follow" data-draw="plan_pick" data-source="settings uploads maindoc"></div>
   <div class="rc" data-draw="adv_rec" data-source="uploads maindoc c_meta"></div>
   <div class="rc" data-draw="up_moved" data-source="uploads maindoc c_upgrades"></div>
   <div class="ba" data-draw="bud_ask" data-source="budget c_meta"></div>
-  <section class="up-next" data-draw="up_next" data-source="settings c_upgrades uniq_prices lineage_prices budget" aria-label="Do this next"></section>
   <div class="up-tools">
     <div class="up-sortrow"><div class="nj-fswitch" role="group" aria-label="Sort upgrades by" data-draw="up_sort" data-source="settings">—</div><p class="pg-note" data-draw="up_note" data-source="settings c_upgrades" aria-live="polite"></p></div>
     <section class="up-drop" id="sec-dropsv" aria-label="Check an item">
@@ -361,6 +363,7 @@
   </div></div>
   </div>
   <div class="nj-tab" data-tab="skills" role="tabpanel" hidden>
+  <div class="lb" data-draw="lead_bar" data-source="uploads maindoc settings c_upgrades c_checks c_run"></div>
   <div class="nj-main">
     <section class="nj-panel" id="sec-gear">
       <h2 class="pg-h2">Equipment</h2>
@@ -535,6 +538,7 @@
   </details>
   </div>
   <div class="nj-tab" data-tab="tree" role="tabpanel" hidden>
+  <div class="lb" data-draw="lead_bar" data-source="uploads maindoc settings c_upgrades c_checks c_run c_treemap"></div>
   <section class="nj-panel" id="sec-treemap">
     <h2 class="vh">Your passive tree</h2>
     <div class="nj-pb">
@@ -564,6 +568,7 @@
     </div>
   </section>
 
+  <div data-draw="tree_game" data-source="c_treemap c_upgrades c_run"></div>
   <div class="ov-more"><h2 class="pg-h2">More about your tree</h2><button type="button" class="ov-all" data-all="tree">Open everything</button></div>
   <details class="nj-panel nj-log" id="sec-points" hidden>
     <summary class="nj-log-sum"><span class="nj-log-title">Where your points go</span> <span class="nj-log-meta" data-k="points"></span></summary>
@@ -819,6 +824,7 @@
     <div class="nj-keys-box">
       <div class="nj-keys-head"><h2 class="pg-h2" id="keys-h">Keyboard shortcuts</h2><button type="button" class="nj-askx" id="keys-close" aria-label="Close">&#x2715;</button></div>
       <dl class="nj-keys-dl">
+        <dt><kbd>Ctrl</kbd>+<kbd>K</kbd></dt><dd>Jump to a character, page, passive or farm</dd>
         <dt><kbd>1</kbd>&ndash;<kbd>7</kbd></dt><dd>Switch tabs on a character</dd>
         <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous or next character, staying on the same tab</dd>
         <dt><kbd>a</kbd></dt><dd>Analyse this character</dd>

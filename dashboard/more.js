@@ -159,7 +159,7 @@ el.append(b);
 });
 
 const UP_SORTS = [['plan', 'Plan order'], ['dps', 'DPS gained'], ['ehp', 'EHP gained'], ['both', 'Both']];
-const UP_DRAWS = ['ov_steps', 'sv_ups', 'up_sort', 'up_note', 'upg_body', 'buys', 'chk'];
+const UP_DRAWS = ['lead', 'lead_bar', 'ov_steps', 'sv_ups', 'up_sort', 'up_note', 'upg_body', 'buys', 'chk'];
 const UP_FOR = { map: 'mapping', boss: 'bosses', both: 'mapping and bosses' };
 let upLocal = null;
 function upGoal() { const v = upLocal && upLocal.key === charKey() ? upLocal.v : charSet().up_sort; return v === 'dps' || v === 'ehp' || v === 'both' ? v : ''; }
@@ -296,7 +296,7 @@ dash.draw('up_note', (el) => {
 const g = upGoal(), play = focusKey();
 const pp = !g && planPicked(planUnit());
 el.textContent = g ? 'Biggest ' + upWord() + ' gain for ' + UP_FOR[play] + ' first. Each is measured on its own, so the gains overlap.' + (play === 'boss' ? '' : ' \u2248 means it was only measured against a boss.')
-: pp ? (window.leadUp && window.leadUp() && stepNo(window.leadUp()) !== 1 ? 'After the step above, go in number order, across both lists.' : 'Do them in number order, across both lists.') + (pp.est ? ' Only what helps ' + UP_FOR[play] + ' counts.' : '') : '';
+: pp ? (window.leadUp && window.leadUp() ? 'After the step above, go in number order, across both lists.' : 'Do them in number order, across both lists.') + (pp.est ? ' Only what helps ' + UP_FOR[play] + ' counts.' : '') : '';
 el.classList.toggle('nj-off', !g && !pp);
 });
 const PLAN_ABOUT = { dps: ['Damage', 'Hits hardest'], balanced: ['Balanced', 'More of both'], ehp: ['Survival', 'Hardest to kill'] };
@@ -582,7 +582,7 @@ box.append(go); el.append(box);
 
 const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;   // the open tab of a character
 function gnMark(v) { const at = v === 'char' || v === 'basic' || v === 'level' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
-const SV_DRAWS = ['ov_steps', 'gear_next', 'gear_cards', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off
+const SV_DRAWS = ['lead', 'lead_bar', 'ov_steps', 'gear_next', 'gear_cards', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off
 function gnFit() {
 document.querySelectorAll('.pg').forEach((pg) => {
 let h = window.innerHeight; for (let p = pg.parentElement; p; p = p.parentElement) if (p.clientHeight > 300 && p.clientHeight < h && /auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowY)) h = p.clientHeight;
@@ -661,7 +661,7 @@ const ids = d.nodes && d.nodes.add || []; if (!ids.length) return;
 const b = make('button', 'pg-btn upc-link'); b.type = 'button'; b.append(sy('tree'), 'Show me'); b.addEventListener('click', () => { if (svOn() !== 'tree') selectTab('tree'); TM.traceNext = ids.map(Number); tmGoTo(Number(ids[ids.length - 1]), false); }); a.append(b);
 }
 dash.draw('sv_ups', (box) => {
-box.replaceChildren(); if (window.upNextRank) dash.draw('up_next');
+box.replaceChildren(); if (window.upNextRank) dash.draw('lead');
 const gear = () => svSide(box, false, 'Gear and gems', 'Nothing left to buy or swap.', null), tree = () => svSide(box, true, 'Passive tree', 'No passives to change right now.', svShow);
 if (window.treeFirst && window.treeFirst()) { tree(); gear(); } else { gear(); tree(); }
 });
@@ -805,11 +805,11 @@ xT = setTimeout(() => xShow(e, ev.clientX, ev.clientY), 380);
 document.addEventListener('scroll', xHide, { passive: true, capture: true }); document.documentElement.addEventListener('pointerleave', xHide);
 
 const TOUR = {
-start: ['home', ['#home-start'], 'Start here', 'The four things you do most: judge a drop, upgrade a character, pick a farm, set a loot filter.'],
-mine: ['home', ['.nj-char:not(.nj-addcard)'], 'Your characters', 'Press one to open it. Once it is analysed, Next on its card names the one thing to do first.'],
+start: ['home', ['#home-start'], 'Start here', 'The things you do most: judge a drop, pick a farm, set a loot filter, add a character.'],
+mine: ['home', ['#home-hero .hh-x', '.nj-char:not(.nj-addcard)'], 'Your character', 'The one you opened last is on top, with the one thing to do first. Show me takes you to it.'],
 level: ['home', ['.lv-home'], 'Starting a new character?', 'Pick an Ascendancy and a skill. You get the skills, supports and passives for each act. This league’s top builds are in there too.'],
-over: ['overview', ['#sec-coach'], 'Overview', 'The one figure to work on, and what to aim for. The step to do first is under it, then the rest of your plan.'],
-ups: ['upgrades', ['.pl3', '.up-next'], 'Upgrades', 'Pick a plan: Damage, Balanced or Survival. Its next step stands by itself under it. Mark that Done and the one after it takes its place.'],
+over: ['overview', ['#sec-lead', '#sec-coach'], 'Overview', 'The step to do next is on top, the same one on every page. Under it the figure to work on, then the rest of your plan.'],
+ups: ['upgrades', ['.pl3', '.up-next'], 'Upgrades', 'Pick a plan: Damage, Balanced or Survival. The dots on an idea say what it rests on: a filled one speaks for it, a hollow one does not.'],
 tryit: ['try', ['#sec-try-item'], 'Try changes', 'Paste an item to see if it beats yours, or switch on several changes to see what they do together. Nothing here is saved.'],
 gear: ['skills', ['#sec-gear .nj-doll', '#sec-gear'], 'Gear and skills', 'Press an item to see what to change in that slot. Your skills, your Spirit and how to play it are further down.'],
 tree: ['tree', ['.tm-plan', '.tm-bar'], 'Passive tree', 'Which passives to take, and which to refund for them. Recommended marks them on the map, and How and why gives the reason.'],

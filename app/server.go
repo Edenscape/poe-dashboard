@@ -237,6 +237,12 @@ func (s *server) api(r *http.Request) (any, error) {
 			return nil, err
 		}
 		return s.filterWrite(b.Name, b.Rules)
+	case "POST /api/buildplan": // a plan for the game's own build planner (buildplan.go)
+		var b struct{ Name, Text string }
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		return s.buildPlanWrite(b.Name, b.Text)
 	case "GET /api/pob": // the player's Path of Building saves (pob.go)
 		return s.pobList(), nil
 	case "GET /api/pob/build":

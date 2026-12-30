@@ -28,4 +28,5 @@ def main():
     print('for patch   %s' % d.get('patch'))
     for k in REPO:
         print('%-10s %s%s' % (k, d[k][:10], ', was %s: run the test builds before this goes to main' % was[k][:10] if d[k] != was[k] else ' (since %s), %s' % (d['at'], 'the newest' if d[k] == newest(k) else 'newer: %s' % newest(k)[:10])))
+    if was != {k: d[k] for k in REPO}: print('then, with the new version installed: local/tools/unread.py (what Path of Building cannot read) and local/tools/build_ids.py (names for the game, passives by class)')
 if __name__ == '__main__': main()

@@ -1000,6 +1000,7 @@ live('strat_prices', PRICES, (S, host, px) => () => {
   S('rest').textContent = m.still + ' more are traded enough but did not really move' + (m.with ? ', ' + m.with + ' moved only as much as everything did' : '') + ', and ' + m.thin + ' are traded too little to say.';
 });
 
+KIT.farms = FARMS.map((f) => ({ id: f.id, name: f.name, tag: f.tag })); KIT.open = (id) => go('maps', id);   // for the jump box (src/jump.js)
 // Old names for the tabs still work: other pages and links ask for a panel by name
 KIT.tab = (k) => { const g = Object.keys(GUIDES).find((id) => GUIDES[id][0] === k && (k !== 'exped' || id === (ST.goal === 'grand' ? 'grand' : 'exped'))); if (k === 'temple' || k === 'trial') go('maps', k); else if (g) go('maps', g, 'guide'); else go(k); };
 TABS.forEach((b, i) => {

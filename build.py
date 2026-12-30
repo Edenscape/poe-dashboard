@@ -10,7 +10,7 @@ ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan'
 # and the owner's main character vanished from the live dashboard). What main.js needs from a more.js part goes on window (setupShare in setup.js).
 # The page test does not catch this: a browser loading the files as plain scripts shares their variables.
 BUNDLES = [('main.js', ORDER), ('more.js', ['setup', 'more', 'terms', 'refresh', 'treemap']),
-           ('guide.js', ['guide', 'record', 'learn', 'gear', 'upgrades', 'overview', 'motion', 'frost'])]   # after more.js: folded into strats.js on the live dashboard, where more.js has no room for it
+           ('guide.js', ['guide', 'record', 'learn', 'gear', 'upgrades', 'overview', 'lead', 'motion', 'frost', 'planner', 'jump'])]   # after more.js: folded into strats.js on the live dashboard, where more.js has no room for it
 # The marks of the rules that made a piece of advice (29 Dec 2026): a chat changes them without thinking of it, so the build writes them. rulesv.py for the
 # analysis, RULES in craft_engine.js for the crafting odds. The date is the day the mark last changed
 def rule_marks():
@@ -36,7 +36,7 @@ def type_scale(css):
   css = re.sub(r'(font-size:\s*)(\d+(?:\.\d+)?)px', step, css)
   return re.sub(r'(font:\s*(?:(?:normal|italic|bold|\d{3})\s+)*)(\d+(?:\.\d+)?)px', step, css)
 # a colour written by hand gets its light partner first (local/tools/light.py)
-import sys
+import sys, json as _json0
 sys.path.insert(0, os.path.join(here, 'local', 'tools')); sys.dont_write_bytecode = True; import light
 light.run()
 for _css in ('page.css', 'craft.css', 'strats.css', 'pics.css', 'look.css'):
@@ -48,10 +48,17 @@ open(os.path.join(here, 'dashboard', 'high.js'), 'w', encoding='utf-8').write('/
 # level.js: the levelling plans that are ready, the skills the form offers (local/data/level_plans.json, made by local/tools/level_plans.py) and the page itself
 _h = open(os.path.join(here, 'src', 'level.js'), encoding='utf-8').read(); _d = open(os.path.join(here, 'local', 'data', 'level_plans.json'), encoding='utf-8').read()
 open(os.path.join(here, 'dashboard', 'level.js'), 'w', encoding='utf-8').write('/* ===== local/data/level_plans.json and src/level.js ===== */\nwindow.LEVEL_DATA = ' + _d.strip() + ';\n' + '\n'.join(l.lstrip() for l in _h.split('\n') if not l.lstrip().startswith('//')))
+# the passives Path of Building cannot read (analysis/references/unread.json, local/tools/unread.py): for each its lines by their place in the tree data, 0 when it is all of them
+_u = _json0.load(open(os.path.join(here, 'analysis', 'references', 'unread.json'), encoding='utf-8'))['nodes']; UNREAD = {}
+for _r in _json0.load(open(os.path.join(here, 'local', 'data', 'treemap.json'), encoding='utf-8'))['rows']:
+  _l = _u.get(str(_r['id'])); _e = [x.strip() for x in str(_r.get('effect') or '').split(' / ')]
+  if _l: _i = [k for k, x in enumerate(_e) if x in _l]; UNREAD[str(_r['id'])] = 0 if len(_i) == len(_e) or not _i else _i
 for _name, _order in BUNDLES:
   out = '\n'.join('/* ===== src/%s.js ===== */\n' % n + open(os.path.join(here, 'src', n + '.js'), encoding='utf-8').read() for n in _order)
   # The dashboard stores the page's files as documents of at most 256 KB, so main.js is written compact: whole-line //
   # comments and leading indentation are dropped (src/ keeps them). Safe while no template literal spans lines.
+  if _name == 'main.js': out = 'window.CLASS_NODES = ' + _json0.dumps(open(os.path.join(here, 'local', 'data', 'class_nodes.txt'), encoding='utf-8').read().strip(), ensure_ascii=False).replace('\\t', '|').replace('\\n', '~') + ';\n' + out   # local/tools/build_ids.py
+  if _name == 'guide.js': out = 'window.UNREAD = ' + _json0.dumps(UNREAD, separators=(',', ':')) + ';\n' + out
   if any(l.count('`') % 2 for l in out.split('\n')): raise SystemExit('a template literal spans lines: compacting would change it')
   out = '\n'.join(l.lstrip() for l in out.split('\n') if not l.lstrip().startswith('//'))
   dst = os.path.join(here, 'dashboard', _name)

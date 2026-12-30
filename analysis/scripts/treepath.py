@@ -15,8 +15,15 @@ readable(line, skill text): a tree line Path of Building cannot read, as the lin
 mark(xml, tree, marks): the build with the passives the player marked on the dashboard as taken or not taken.
 fill(xml, tree, group): the build with the stats of both kinds put back as custom modifiers, so they are measured."""
 import collections, glob, html, itertools, json, os, re
+import unread
 
 TITLE = 'Passives Path of Building cannot count'
+def as_class(nodes, cls):
+    """The tree as that class sees it. The game swaps some passives near a class's start (Remorseless is Guts and Glory for a Duelist), and Path of Building measures the swapped one."""
+    for v in nodes.values():
+        o = v.get('options') if isinstance(v, dict) else None; o = o.get(cls) if isinstance(o, dict) else None
+        if o and o.get('name'): v['name'] = o['name']; v['stats'] = o.get('stats') or []
+    return nodes
 class Tree:
     def __init__(self, nodes):
         if isinstance(nodes, str): nodes = json.load(open(nodes, encoding='utf-8'))
@@ -106,6 +113,7 @@ def support_text(name):
 def readable(line, text):
     for rx, needs in LINES:
         m = rx.match(line.strip())
+        if m and unread.reads(line): return None   # a newer Path of Building reads it by now: put in by hand as well it would count twice (11% too much boss damage on a test build)
         if m: return m.group(1) if needs.search(text or '') else ''
     return None
 def lines_for(stats, text):

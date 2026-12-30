@@ -4,8 +4,8 @@ How it works, the figures that are our own choice, what was not tested and what 
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
 ## Room (29 Dec 2026)
-A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 36 KB and `craft_app.js` 26 KB: since 29 Dec
-2026 `live_fold.py` stores it with short names inside its functions, as `main.js`, `more.js` and `craft_engine.js`, and `build.py` measures it that way. The app keeps the long names. On the live dashboard `more.js` has 23 KB (it carries `craft_data.js`), `page.css` 48 KB, `strats.js` (which takes `guide.js`) 59 KB.
+A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 20 KB and `craft_app.js` 17 KB: since 29 Dec
+2026 `live_fold.py` stores it with short names inside its functions, as `main.js`, `more.js` and `craft_engine.js`, and `build.py` measures it that way. The app keeps the long names. On the live dashboard `more.js` has 23 KB (it carries `craft_data.js`), `page.css` 34 KB, `strats.js` (which takes `quick.js` and `guide.js`, both short since 31 Dec 2026) 32 KB.
 
 ## Light and dark (30 Dec 2026)
 Settings > Look and feel > Light or dark: Match my device (the default), Light or Dark (`settings.look`). The dark look is as it was, compared picture by picture on every page.
@@ -73,6 +73,24 @@ Simple / Details switch, `svSimple` and the `.sv-on` rules are gone. An old `set
 - **Gone:** the Main skill block in Stats (it repeated boss DPS, with an older figure), the flag and second search on the item card, What to change and Passives to change as full cards.
 - Not tested: a build with a step that moves passives between weapon sets or opens a locked one, in the new rows.
 
+## One next step, and what it rests on (31 Dec 2026)
+The owner picked five ideas from mockups and asked for all of them. This one is `src/lead.js`.
+- **One step, the same on every page** (`window.leadUp`): `lead` on top of the Overview and the Upgrades tab, `lead_bar` (one line) on Gear & skills and the tree, and Home. The numbered list under it leaves that step out. A step on the tree tab's own list
+  is marked there instead of in the line. Home shows the gain the character's page showed last (`nowKeep`, `next`), so the two never differ.
+- **What it rests on** (`restsOn`, `restLine`): a word (Sure, Worth trying, Unsure, They disagree) and up to three short facts, a green dot for what speaks for it, amber against, grey for what cannot be said. In a list a plain "Measured on your build" is left
+  out: a line every row has is not read. Sure needs a measurement and half of top players.
+- **What Path of Building cannot read** comes from `UNREAD` (`build.py`, from `analysis/references/unread.json`), so analyses from before have it too.
+- **Home** (`home_hero`): the character played last, its step and the way in; under it the four jobs, then the other characters. The welcome shows only while nothing is there.
+- `Survival is your weakest side` says where the build is thin and no longer what to do next: that is the step's job alone.
+
+## Jump (31 Dec 2026)
+`src/jump.js`: Ctrl+K, or Ctrl K under Ask in the menu, finds a character, a page, a keystone or notable of the character on screen, or a farm (`StratsKit.farms`). Exact starts first, then the start of a word, then anywhere in it; from three letters also what a
+passive says. What it does not know is offered to Ask. Not on a phone: there is no key for it there.
+
+## Passives that differ by class (31 Dec 2026)
+The game swaps some passives near a class's start: one spot is Remorseless for a Mercenary and Guts and Glory for a Duelist. `treemap.json` has the Duelist's. `forClass` in `src/core.js` puts the right ones on the tree of every other class, from
+`local/data/class_nodes.txt` (`local/tools/build_ids.py`). `treepath.as_class` does the same for the analysis and the levelling plans. Before this a character of another class, and 51 steps of the ready plans, could name a passive the player does not have.
+
 ## The Overview's first screen (30 Dec 2026)
 The owner picked it from a mockup, with plain gains.
 - **The headline** (`coach`, `bigOf`): one figure for the area `standing()` names. The biggest hit, the lowest resistance, the killing score, movement speed, or the attribute or Spirit that is short. With nothing weak it is the biggest hit, in plain ink.
@@ -80,7 +98,7 @@ The owner picked it from a mockup, with plain gains.
   only big. Words on the scale that would touch give way to the aim and the slam (`scaleFit`); hits past the end of the scale are not on it.
 - **The sentence** names how far the Survival plan gets, only while the hit on the page is the one the plans were measured from.
 - **What to do first** (`leadUp`): `nextSteps`, which has one rule more (`hitStep`): with nothing broken and no resistance short, a physical hit under 70% of its aim puts the step that raises it most first (1% or more, from `live.ups`; it needs a picked plan).
-  The Upgrades tab, the character's card and the Ask box name the same step. The plan keeps its own numbers, so it can be step 8.
+  The plan keeps its own numbers, so it can be step 8.
 - **The plan's table** (`planTable`): 8 rows (`PT_MAX`), a press opens the step on Upgrades. Something broken comes first, in red. A better plan (`planFit`) and the next levels (`levelUps`) are the lines under it.
 - **Gains are plain, a loss is red**, in every list of upgrades and on the gear picture: the last rules of `look.css`. Try changes and the charts keep green and blue. A new list uses `gainTag` and needs nothing more.
 - **The column:** the name is the character switch (`.nj-namepick`, a clear select over it, from 1440 wide; elsewhere `#char-pick` as before), and Playing for stands under the tabs (292px under `#top`: the height of five tabs).
@@ -195,9 +213,9 @@ Guidance comes first, for beginners and pros alike (the owner's word). It works 
   only).
 
 ## The start page (28 Dec 2026)
-The Characters page is called Home (`data-go="home"`, `#view-home` as before) and has four buttons over the characters: `#home-start` in `index.html`,
+The Characters page is called Home (`data-go="home"`, `#view-home` as before) and has four buttons under the character played last: `#home-start` in `index.html`,
 `START_DO` and `startChar` in `src/characters.js`, `.hs` at the end of `pics.css`. They are away while a character is being added.
-- Upgrade my character opens the character used last (`lastChar`), else the first analysed one; with none it opens Add a character. The sample is left out.
+- The character on top is the one used last (`startChar`), else the first analysed one, else the sample. Its first button used to be Upgrade my character: that is now the step on top.
 
 ## The next three steps (28 Dec 2026)
 What the Overview and a character's card name as next is not simply the first of the plan.

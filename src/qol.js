@@ -280,7 +280,7 @@ function applyOvLayout() {
     el.style.order = L.custom ? String(L.order.indexOf(id) + 1) : '';
   });
   const tail = document.querySelectorAll('.nj-tab[data-tab="overview"] > *');
-  tail.forEach((el) => { if (L.custom && !OV_SECS.some(([id]) => id === el.id)) el.style.order = '100'; else if (!L.custom && !OV_SECS.some(([id]) => id === el.id)) el.style.order = ''; });
+  tail.forEach((el) => { if (el.id === 'sec-lead') el.style.order = ''; /* the next step stays on top */ else if (L.custom && !OV_SECS.some(([id]) => id === el.id)) el.style.order = '100'; else if (!L.custom && !OV_SECS.some(([id]) => id === el.id)) el.style.order = ''; });
 }
 dash.onData(applyOvLayout);
 let ovMsg = '';

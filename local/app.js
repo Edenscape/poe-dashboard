@@ -183,6 +183,7 @@ function deepBox(id) {
 }
 dash.draw('lc_deep', (el) => {
   el.replaceChildren();
+  const top = document.getElementById('an-progress'); if (top && el.nextElementSibling !== top) top.before(el);
   const id = activeChar();
   if (!id) return;
   const r = (dash.data('uploads').data || []).find((x) => x.id === id), V = document.querySelector('#view-char'); if (V) V.classList.toggle('is-sample', !!(r && r.sample));
@@ -193,6 +194,7 @@ dash.draw('lc_deep', (el) => {
   const failed = APP_STATE.failed[id] || (A && typeof A.last_error === 'string' && A.last_error);
   if (!mine && !busy && !(A && A.basic) && !own && !APP_STATE.bad[id] && !failed) return;
   if (mine || busy || APP_STATE.bad[id] || failed) { el.append(deepBox(id)); return; }
+  if (own && !A.basic && V) V.append(el);   // what stands behind the plan comes after it on every width; anything that needs you goes back on top (below)
   const d = make('details', 'nj-panel lc-deepmini');
   d.append(make('summary', null, own && !A.basic ? 'Chosen by this app\u2019s own rules. Want a second opinion?' : 'Quick result. Want measured upgrades? Run the deep analysis'), deepBox(id));
   el.append(d);
@@ -603,8 +605,8 @@ function sampleBtn(label) {
 }
 function sampleBar() {
   const w = make('div', 'nj-panel sm-bar'), t = make('div'), a = make('div', 'pg-btns');
-  t.append(make('b', null, 'This is a sample'), make('p', 'pg-note', 'An invented character, so you can look around. Prices and upgrades were worked out for a budget of 40 div.'));
-  [['Add my character', true, 'nj-btn'], ['Remove the sample', false, 'pg-btn']].forEach(([l, add, c]) => { const b = make('button', c, l); b.type = 'button'; b.addEventListener('click', () => { if (add) { rememberChar(null); setChar(null); showView('home'); openAdd(); } else { b.disabled = true; sampleGone().catch((e) => { b.disabled = false; alertLine('Not removed: ' + ((e && e.message) || 'unknown error')); }); } }); a.append(b); });
+  t.append(make('b', null, 'A sample'), ' An invented character, worked out for 40 div.');
+  [['Add my character', true, 'co-lb'], ['Remove it', false, 'co-lb']].forEach(([l, add, c]) => { const b = make('button', c, l); b.type = 'button'; b.addEventListener('click', () => { if (add) { rememberChar(null); setChar(null); showView('home'); openAdd(); } else { b.disabled = true; sampleGone().catch((e) => { b.disabled = false; alertLine('Not removed: ' + ((e && e.message) || 'unknown error')); }); } }); a.append(b); });
   w.append(t, a); return w;
 }
 { const h = document.querySelector('#tour-open'); if (h) h.after(sampleBtn('Open the sample character')); }
@@ -615,11 +617,11 @@ function sampleBar() {
 dash.draw('welcome', (el) => {
   el.replaceChildren();
   const r = dash.data('uploads');
-  const show = r.status === 'ok' && !(Array.isArray(r.data) && r.data.some((x) => !x.sample));
+  const show = r.status === 'ok' && !(Array.isArray(r.data) && r.data.length);   // the sample counts: with it the page has a character to open on
   el.classList.toggle('nj-off', !show);
   if (!show) return;
   el.append(make('h2', 'pg-h2', 'Welcome'), make('p', 'nj-setnote', 'This dashboard starts empty. Your characters are saved on this PC only.'));
-  if (!r.data.some((x) => x.sample)) { const p = make('div', 'sm-first'); p.append(sampleBtn('Look around a sample character'), make('p', 'pg-note', 'Nothing to install. An invented Sorceress with a finished analysis.')); el.append(p); }
+  { const p = make('div', 'sm-first'); p.append(sampleBtn('Look around a sample character'), make('p', 'pg-note', 'Nothing to install. An invented Sorceress with a finished analysis.')); el.append(p); }
   const ol = make('ol', 'nj-welcome-steps');
   [['Add a character', 'Press Add a character and pick one of your Path of Building saves, or paste a code (Import/Export Build, then Generate, then Copy).'],
     ['Read the quick result', 'It comes straight away: Path of Building\u2019s own numbers, and what to fix first.'],

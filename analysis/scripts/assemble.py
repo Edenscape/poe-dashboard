@@ -93,6 +93,8 @@ for i, r in enumerate(P['rows'], 1):
     if r.get('clash'): row['clash'] = r['clash']   # 'top': top players do not back it; 'pob': they take it and Path of Building sees no gain (agree.py)
     if r.get('unsure'): row['unsure'] = fill(r['unsure'], ex)   # one sentence: what makes it unsure (agree.doubt)
     if r.get('alone'): row['alone'] = True   # a notable on Path of Building's word alone: nobody has read top players' trees for this build
+    if r.get('unread'): row['unread'] = r['unread']   # {'take', 'drop': [[passive, [lines]]]}: what Path of Building cannot read of the passives it moves (unread.py)
+    if r.get('thin'): row['thin'] = r['thin']   # too few top players' trees were read to say whether they back it: how many
     if r.get('back'): row['back'] = r['back']   # what earlier advice it undoes (followed.py)
     if r.get('range'): row['range'] = r['range']   # a gear step measured with several whole items: the least and the best of them as multiples of the row's own result (autoplan.whole_words)
     if r.get('links'): row['links'] = links(r)

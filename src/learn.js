@@ -14,6 +14,10 @@
       read: (S) => { const L = of(S, 'markFloor').map((x) => x.v), low = Math.min(...L); return !L.length ? null : low < 33 ? { st: 'wrong', say: 'You got a level ' + low + ' roll. The plans now count from level ' + low + '.', rule: { markFloor: low } } : { st: 'open', say: 'Held ' + times(L.length) + '. The lowest was level ' + low + '.' }; } },
     { id: 'markSide', q: 'Does the hidden mod stay on the Mark\u2019s side?', now: 'Yes, prefix for prefix.', how: 'Copy the item with the Mark on it, use a bone, then copy it again with Ctrl+Alt+C.',
       read: (S) => { const L = of(S, 'markSide').map((x) => x.v), no = L.filter((v) => !v).length; return !L.length ? null : no ? { st: 'wrong', say: 'It changed sides ' + times(no) + ' in ' + L.length + '. The plans no longer use the Mark.', rule: { mark: false } } : { st: L.length >= SURE ? 'held' : 'open', say: 'Held ' + times(L.length) + (L.length >= SURE ? '.' : '. Luck could still explain that.') }; } },
+    { id: 'lich', q: 'Does a lich omen cover one offer or all three?', now: 'One. The omen\u2019s own text promises one of that lich\u2019s mods, and two other tools read it so. Nobody has shown a count.', how: 'Use a lich omen and a bone on a junk ring or amulet of item level 65 or more, and read the three offers before you pick.', ask: ['One is', 'All three are'],
+      read: (S) => { const v = said(S, 'lich'); return v == null ? null : v ? { st: 'yes', say: 'You saw one. The plans count on that.' } : { st: 'wrong', say: 'You saw all three. The plans now count on that, so a lich omen is worth far more.', rule: { lich: 'all' } }; } },
+    { id: 'forgeSide', q: 'Does a Forgemark\u2019s new mod stay on the same side?', now: 'Yes: a prefix gives a prefix. Two guides say so, one tool says otherwise.', how: 'Copy an item with room on both sides before you mark it, and again after the reforge.',
+      read: (S) => { const L = of(S, 'forgeSide').map((x) => x.v), no = L.filter((v) => !v).length; return !L.length ? null : no ? { st: 'wrong', say: 'It changed sides ' + times(no) + ' in ' + L.length + '. The plans now count on either side.', rule: { forgeSide: false } } : { st: L.length >= SURE ? 'held' : 'open', say: 'Held ' + times(L.length) + (L.length >= SURE ? '.' : '. Luck could still explain that.') }; } },
     { id: 'markOmen', q: 'Do lich omens work on a bone that takes the Mark?', now: 'Players disagree, so no plan does it.', how: 'If you ever try it: did the reveal offer that lich\u2019s mods?', ask: ['They work', 'They do not'],
       read: (S) => { const v = said(S, 'markOmen'); return v == null ? null : { st: v ? 'yes' : 'no', say: v ? 'You saw them work. The plans do not use it yet.' : 'You saw them do nothing. The plans were right to leave it out.' }; } },
     { id: 'markBeside', q: 'Is Essence of the Abyss refused beside a desecrated mod?', now: 'Yes, says the wiki. An old bug let it through and ruined the item.', how: 'Try one on a junk item with a desecrated mod: does the game refuse it?', ask: ['Refused', 'It goes on'],
@@ -56,6 +60,10 @@
         if (!capped) put(S, 'fluxTier', [g.m.tier, x.m.tier], on); else if (x.m.lvl > a.ilvl || x.m.tier > E.FLUX_TIER[g.m.tier]) put(S, 'fluxLevel', x.m.lvl > a.ilvl, on);
         if (g.fr) put(S, 'fluxLock', 'take', on); else if (a.mods.some((y) => y.fr && el(y))) put(S, 'fluxLock', 'skip', on);
       }
+    }
+    // a Forgemark: one mod went and a fractured one came. Only an item with room on the other side can say whether it keeps its side
+    if (gone.length === 1 && add.length === 1 && add[0].fr && !gone[0].fr && !a.mods.some((y) => y.fr) && !hid(gone[0]) && add[0].m.p !== 'blood' && (!op || (E.OPS.get(op) || {}).kind === 'forgemark')) {
+      const x = add[0], g = gone[0], o = E.openOn(a); if (x.m.side !== g.m.side || o[g.m.side === 'prefix' ? 'suffix' : 'prefix'] > 0) put(S, 'forgeSide', x.m.side === g.m.side, on);
     }
     // the other three change one element into another: only whether a fractured one is taken is learnt from them
     if (E.FLUXES[op] && op !== E.FLUX && gone.length === 1 && add.length === 1 && el(gone[0]) && add[0].m.fam === E.FLUXES[op] + 'Resistance') { if (gone[0].fr) put(S, 'fluxLock', 'take', on); else if (a.mods.some((y) => y.fr && el(y) && y.m.fam !== add[0].m.fam)) put(S, 'fluxLock', 'skip', on); }

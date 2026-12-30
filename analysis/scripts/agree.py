@@ -11,11 +11,18 @@ Both are our own choice (like the weights in knobs.py).
 
   LEAST  keystones and ascendancy picks are listed down to this share
 
-  judge(T, takes, gives) -> {'state': 'agree' | 'clash' | '', 'few', 'gives', 'has': [(name, share or None, kind)]}
+  judge(T, takes, gives) -> {'state': 'agree' | 'clash' | '', 'few', 'gives', 'has', 'thin': [(name, share or None, kind)]}. thin: under FEW, but too few
+        trees were read to call that a no
         T: {'notables', 'keystones', 'ascendancy', 'n', 'of', 'any'}; takes, gives: [(kind, id or name, name)], kind one of T's three lists
   doubt, alone: what else makes a suggestion unsure, and a notable nobody can give a second opinion on
   says, line, backed: the same in words. line() is both sides in one sentence, for a clash"""
 FEW, MOST, LEAST = 35, 50, 10
+def upto(p, n, z=1.28):
+    """the highest share, in %, that could still lie behind p% of n players (an 80% range, Wilson's formula): with few trees read a passive half of them take can show as 25%"""
+    p, q = p / 100, z * z / n; return 100 * (p + q / 2 + z * (p * (1 - p) / n + q / (4 * n)) ** .5) / (1 + q)
+def thin(T, kind, p):
+    """too few trees were read to say that top players do not back it. p None: under what the list holds, which is none at all when every share was kept (T['all'])"""
+    return kind == 'notables' and bool(T.get('n')) and upto(p if p is not None else 0 if T.get('all') else FEW - 1, T['n']) >= MOST
 def share(T, kind, key):
     """the share in %, None when it is under what the list holds, or False when nobody has counted this kind for the build"""
     L = T.get(kind)
@@ -30,16 +37,16 @@ def now(T, was, trees, league):
     old = [k for k, l in (('notables', trees), ('keystones', was), ('ascendancy', was)) if T.get(k) and l and l != league]
     return dict(T, **{k: None for k in old}), (was if was and was != league else trees if old else '')
 def judge(T, takes, gives):
-    few, has, lost = [], [], []
+    few, has, lost, few_read = [], [], [], []
     for kind, key, name in takes:
         p = share(T, kind, key)
         if p is False: continue
-        (few if (p or 0) < FEW else has).append((name, p, kind))
+        (has if (p or 0) >= FEW else few_read if thin(T, kind, p) else few).append((name, p, kind))
     for kind, key, name in gives:
         p = share(T, kind, key)
         if p and p >= MOST: lost.append((name, p, kind))
     big = lambda L: sorted(L, key=lambda t: -(t[1] or 0))
-    return {'state': 'clash' if few or lost else 'agree' if has else '', 'few': big(few), 'gives': big(lost), 'has': big(has)}
+    return {'state': 'clash' if few or lost else 'agree' if has else '', 'few': big(few), 'gives': big(lost), 'has': big(has), 'thin': big(few_read)}
 def who(T, kind):
     if kind == 'notables': return 'the %d top players compared' % T['n'] if T.get('n') else 'the top players compared'
     return 'top %s players%s' % (T.get('of') or 'ascendancy', ', whatever their main skill,' if T.get('any') else '')
