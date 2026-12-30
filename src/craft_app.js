@@ -224,7 +224,7 @@ window.craftMount = function (ROOT, API) {
     const q = INFO.quality ? 1 + INFO.quality.pct / 100 : 0, rollTxt = x => { const a = x.m._cl ? ENG.rollOf(x.m, x.parts || [x.text], q, INFO.quality && INFO.quality.kind) : null; return a == null ? '' : ` <span class="note${a >= 0.8 ? ' good-t' : ''}" title="How high it rolled in its tier: 0% is the lowest, 100% the highest">${Math.round(100 * a)}%</span>`; };
     const line = x => !x.m ? `<tr><td>${esc(x.text)}</td><td>?</td><td><span class="pill warn">unrevealed</span></td></tr>`
       : x.unk ? `<tr><td>${modLabel(x)}</td><td>?</td><td><span class="pill">not known</span></td></tr>`
-      : `<tr><td>${modLabel(x)}</td><td class="num">T${x.m.tier}${rollTxt(x)}</td><td>${x.fr ? '<span class="pill acc">fractured</span> ' : ''}${x.de ? '<span class="pill">desecrated</span> ' : ''}${x.cr ? '<span class="pill acc" title="From an essence or alloy. An item holds one, or two with Astrid\u2019s Creativity">essence slot</span> ' : ''}${sat(x) ? '<span class="tick" role="img" aria-label="A mod you want" title="A mod you want">✓</span>' : ''}</td></tr>`;
+      : `<tr><td>${modLabel(x)}</td><td class="num">T${x.m.tier}${rollTxt(x)}</td><td>${x.fr ? '<span class="pill acc">fractured</span> ' : ''}${x.de ? '<span class="pill">desecrated</span> ' : ''}${x.cr ? `<span class="pill acc" title="${isJewel(INFO.slug) ? 'From a Liquid Emotion. A jewel holds one' : 'From an essence or alloy. An item holds one, or two with Astrid\u2019s Creativity'}">${isJewel(INFO.slug) ? 'emotion slot' : 'essence slot'}</span> ` : ''}${sat(x) ? '<span class="tick" role="img" aria-label="A mod you want" title="A mod you want">✓</span>' : ''}</td></tr>`;
     const head = (cls, t, note) => `<tr class="grp"><th colspan="3"><span class="${cls}">${t}</span>${note ? ` <span class="note">${note}</span>` : ''}</th></tr>`;
     const plainRow = x => `<tr><td colspan="3">${esc(noRange(x.text))}</td></tr>`;
     const imp = INFO.implicits.length ? head('side-i', 'Implicit', '') + INFO.implicits.map(plainRow).join('') : '';
@@ -238,7 +238,7 @@ window.craftMount = function (ROOT, API) {
       }
       h += ext + '</tbody></table></div>';
       // the copied text may not say which mod came from an essence, so it can be set by hand
-      if (STATE && STATE.rarity === 'rare' && !INFO.corrupted) { const ci = INFO.mods.findIndex(x => x.cr); h += `<details class="ess-pick"${ci >= 0 ? ' open' : ''}><summary>Essence or alloy mod on it?</summary><select id="it-ess" aria-label="Essence or alloy mod on the item"><option value="-1">None</option>${sideOpts(x => x.m, ci)}</select></details>`; }
+      if (STATE && STATE.rarity === 'rare' && !INFO.corrupted) { const ci = INFO.mods.findIndex(x => x.cr); h += `<details class="ess-pick"${ci >= 0 ? ' open' : ''}><summary>${isJewel() ? 'Liquid Emotion' : 'Essence or alloy'} mod on it?</summary><select id="it-ess" aria-label="${isJewel() ? 'Liquid Emotion' : 'Essence or alloy'} mod on the item"><option value="-1">None</option>${sideOpts(x => x.m, ci)}</select></details>`; }
     } else h += (imp || ext ? `<div class="scroll"><table class="it-mods"><tbody>${imp}${ext}</tbody></table></div>` : '') + '<p class="note">No prefixes or suffixes yet.</p>';
     if (INFO.mods.some(x => !x.m)) {
       const rv = S.reveal || {}; const noSide = INFO.mods.some(x => !x.m && !x.side);
@@ -267,7 +267,7 @@ window.craftMount = function (ROOT, API) {
     let h = '', cur = null;
     for (const f of fl) {
       if (f.side !== cur) { if (cur) h += '</optgroup>'; cur = f.side; h += `<optgroup label="${f.side === 'prefix' ? 'Prefixes' : 'Suffixes'}">`; }
-      h += `<option value="${esc(f.fam)}"${f.fam === sel ? ' selected' : ''}>${esc(nameOf(f.fam, slug))}${f.essOnly ? ' (essence or alloy)' : f.desecOnly ? ' (desecrated)' : ''}</option>`;
+      h += `<option value="${esc(f.fam)}"${f.fam === sel ? ' selected' : ''}>${esc(nameOf(f.fam, slug))}${f.essOnly ? ` (${sureBy(slug)})` : f.desecOnly ? ' (desecrated)' : ''}</option>`;
     }
     return h + '</optgroup>';
   }
@@ -297,7 +297,7 @@ window.craftMount = function (ROOT, API) {
       const del = `<button class="btn small quiet tdel" data-i="${i}" type="button" aria-label="Remove target ${i + 1}">✕</button>`;
       // a mod the item has already is one line, open it to change the tier asked for
       h += have ? `<div class="trow on"><details><summary><span class="tick" aria-hidden="true">✓</span> ${esc(nameOf(t.fam, STATE.slug).replace(/^\+?#%? (to )?/, '').replace(/^./, x => x.toUpperCase()))} <span class="num">T${t.maxTier}${t.maxTier > 1 ? '+' : ''}${t.nice ? ' · nice to have' : ''}</span></summary>${sel}</details>${del}</div>`
-        : `<div class="trow">${sel}${del}${lk ? `<div class="sd bad-t">${esc(textOf(lk))} has to come off first: only one mod of this kind fits</div>` : ''}${f && f.essOnly ? '<div class="sd">Only an essence or alloy adds it</div>' : f && f.desecOnly ? `<div class="sd">Desecrated only, ${esc(f.boss || '?')}</div>` : ''}</div>`;
+        : `<div class="trow">${sel}${del}${lk ? `<div class="sd bad-t">${esc(textOf(lk))} has to come off first: only one mod of this kind fits</div>` : ''}${f && f.essOnly ? `<div class="sd">Only ${isJewel() ? 'a' : 'an'} ${sureBy()} adds it</div>` : f && f.desecOnly ? `<div class="sd">Desecrated only, ${esc(f.boss || '?')}</div>` : ''}</div>`;
     });
     if (!S.targets.length) h = '<p class="note">Add the mods the finished item should have.</p>';
     { const L = S.targets.map(t => ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === t.fam)).filter(Boolean);
@@ -368,6 +368,8 @@ window.craftMount = function (ROOT, API) {
   }
   const rangeTxt = t => String(t || '').replace(/\n/g, ' / ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2');
   const shortGoal = t => goalName(t).replace(/ \u2014 need .*$/, '').replace(/ \((T1|T\d+ or better)\)$/, '').replace(/; /g, ' with ');
+  /** What guarantees a mod on this kind of item: Liquid Emotions on a jewel, essences and alloys on the rest. */
+  const isJewel = slug => ENG.JEWEL.test(slug || (STATE || {}).slug || ''), sureBy = slug => (isJewel(slug) ? 'Liquid Emotion' : 'essence or alloy');
   /** What an essence or alloy adds to this item, in words. */
   function forcedAll(name) { const op = ENG.OPS.get(name); try { return op ? ENG.forcedOptions(STATE.slug, op) : []; } catch (e) { return []; } }
   function forcedTxt(name) { const L = forcedAll(name); return L.length ? L.map(m => rangeTxt(m.txt)).join(' or ') : 'its own mod'; }
@@ -461,7 +463,7 @@ window.craftMount = function (ROOT, API) {
     if (p.free && p.free.rune) { k = 'rune'; push(runeMove()); }
     else if (p.free) {
       k = 'free'; const x = state.mods[ENG.craftedIdx(state)], nm = x ? rangeTxt(x.m.txt) : 'the essence mod';
-      if (p.free.annul) push({ use: p.free.op, omens: om(np.annul), gets: `You are after ${nm} coming off, which frees the essence slot.` });
+      if (p.free.annul) push({ use: p.free.op, omens: om(np.annul), gets: `You are after ${nm} coming off, which frees the ${isJewel() ? 'emotion' : 'essence'} slot.` });
       else {
         push({ use: p.free.op, on: 'on the essence mod', gets: p.free.up ? 'Marks the essence mod to go up a tier.' : `Marks ${nm} to be replaced.` });
         push({ use: 'Reforge', on: 'at the Reforging Bench', free: true, gets: (p.free.up ? 'The mod goes up a tier and is locked in for good.' : 'A random locked (fractured) mod takes its place.') + ' That frees the essence slot. Once per item.' });
@@ -563,7 +565,7 @@ window.craftMount = function (ROOT, API) {
     const pic = ico(m.unit || m.use, 'orb');
     return `<li class="mv${now ? ' now' : ''}${pic ? ' pic' : ''}">${pic ? `<span class="mv-i">${pic}${n ? `<span class="mv-n" aria-hidden="true">${n}</span>` : ''}</span>` : `<span class="mv-n" aria-hidden="true">${n || '•'}</span>`}<div class="mv-b">
       ${m.when ? `<p class="mv-when">${esc(m.when)}</p>` : ''}
-      <p class="mv-use"><b>${esc(m.use)}</b>${m.on ? ' ' + esc(m.on) : ''}${m.slot ? ' <span class="pill acc" title="An item holds one essence or alloy mod, or two with Astrid\u2019s Creativity">takes the essence slot</span>' : ''}</p>
+      <p class="mv-use"><b>${esc(m.use)}</b>${m.on ? ' ' + esc(m.on) : ''}${m.slot ? ' <span class="pill acc" title="' + (isJewel() ? 'A jewel holds one Liquid Emotion mod' : 'An item holds one essence or alloy mod, or two with Astrid\u2019s Creativity') + '">takes the ' + (isJewel() ? 'emotion' : 'essence') + ' slot</span>' : ''}</p>
       ${m.omens.map(o => `<p class="mv-om">${ico((PoE2Craft.CAT_USE.exec(o.n) || [])[2] || o.n, 'sm')}<span><b>${o.alt ? 'With' : PoE2Craft.CAT_USE.test(o.n) ? 'First use' : 'First turn on'} ${esc(o.n)}</b> ${esc(o.fx)}</span></p>`).join('')}
       ${m.tip ? `<p class="mv-om mv-tip">${ico(m.tip.n, 'sm')}<span><b>Worth adding: ${esc(m.tip.n)}</b> ${esc(m.tip.t)}</span></p>` : ''}
       <p class="mv-gets">${esc(m.gets)}</p>${m.good ? goodList(m.good, first) : ''}${m.after ? `<p class="mv-gets">${esc(m.after)}</p>` : ''}
@@ -630,7 +632,7 @@ window.craftMount = function (ROOT, API) {
     const i = STATE ? ENG.craftedIdx(STATE) : -1; if (i < 0) return '';
     if (STATE.xc) return `<p class="note slot-note"><b>${ENG.hasCrafted(STATE) ? 'Both essence slots taken' : 'One of two essence slots taken'}</b>: Astrid\u2019s Creativity is on it.</p>`;
     const x = STATE.mods[i], fr = STATE.mods.some(y => y.fr), low = STATE.ilvl <= 35, up = ENG.upgradeOpFor(STATE.slug), fo = ENG.forgeOpsFor(STATE.slug).filter(o => !(o.maxIlvl != null && STATE.ilvl > o.maxIlvl));
-    return `<p class="note slot-note"><b>Essence slot taken</b> by ${esc(rangeTxt(x.m.txt))}. No other can go on until that mod is gone${fr || !fo.length ? '' : `, or is reforged with ${esc(fo.map(o => o.name).join(' or '))}${low && up ? ` (or ${esc(up.name)} to keep it)` : ''}`}${ENG.canSocket(STATE.slug) ? ', or Astrid\u2019s Creativity makes room for a second' : ''}.</p>`;
+    return `<p class="note slot-note"><b>${isJewel() ? 'Emotion' : 'Essence'} slot taken</b> by ${esc(rangeTxt(x.m.txt))}. No other can go on until that mod is gone${fr || !fo.length ? '' : `, or is reforged with ${esc(fo.map(o => o.name).join(' or '))}${low && up ? ` (or ${esc(up.name)} to keep it)` : ''}`}${ENG.canSocket(STATE.slug) ? ', or Astrid\u2019s Creativity makes room for a second' : ''}.</p>`;
   }
   let CHAOS_CAP = 2;
   /** Crafting has no budget (owner, 28 Dec 2026): mods, base and odds decide, and what it costs is only told. A simulated craft still has to end somewhere:

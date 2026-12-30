@@ -94,6 +94,27 @@
    "how": "The game's files: one more Crafted Modifier, one such rune a character. That it keeps its socket for good since 1.0 is poe2db's and two guides': the text of the rune still says it can be replaced. Then local/tools/known/test_astrid.js"
   },
   {
+   "id": "craft-emotions",
+   "what": "Liquid Emotions: which mod each one guarantees on which jewel",
+   "where": [
+    "local/tools/game_data.py#EMOTIONS = ",
+    "dashboard/craft_engine.js#isEmotion = "
+   ],
+   "when": [
+    "text",
+    "patch"
+   ],
+   "watch": {
+    "item": [
+     "Diluted Liquid Ire",
+     "Potent Liquid Contempt",
+     "Ancient Diluted Liquid Ire",
+     "Omen of Dextral Crystallisation"
+    ]
+   },
+   "how": "Which mod is in no game file we read. Compare the lists on vaal.tools (Jewel Mods) and poe2db (the page of each emotion) with EMOTIONS and the lines under it, then game_data.py and local/tools/known/test_emotions.js"
+  },
+  {
    "id": "craft-new",
    "what": "New currency the crafting advisor may not know",
    "where": [

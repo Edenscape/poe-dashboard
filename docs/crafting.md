@@ -101,6 +101,18 @@ An item holds one crafted mod. This rune (about 2 div) makes it two, so +3 to al
 - Not done: Serle's Triumph (one more suffix). The rune is never suggested for a good drop with no goal, nor for the Mark or an overwrite beside a wanted essence mod. Whether the item on the page has an empty socket is not looked at.
   Before you sell does not say that the rune is on it. The box to mark an essence mod by hand marks one.
 
+## Liquid Emotions on jewels (30 Dec 2026)
+On a rare jewel a Liquid Emotion does what a Perfect Essence does on gear: a random mod goes, a known one comes, and it takes the one crafted slot. A jewel has four slots and about eighty mods, so this is most of what is left to luck.
+- **Which gives what** is `EMOTIONS` in `local/tools/game_data.py`, typed in from vaal.tools, poe2db and dadsofexile, which agree: no game file we read has it. All but a few are ordinary jewel mods, by the game's own id. `game_data.py` makes an
+  operator of each (`cat: 'emotion'`, kind `perfect_essence_or_alloy`) and adds the mods that only an emotion gives. The Ancient ones do the same for Time-Lost jewels.
+- **What differs from an essence** (`isEmotion` in `craft_engine.js`): no Omen of Crystallisation, whose text names alloys and essences only. Potent Liquid Ferocity gives one of two mods (`choices`): the adaptive plan takes both outcomes into account.
+- **A jewel with one more prefix or suffix** (Potent Liquid Contempt) is read whole: `parseItem` gives its base the extra slot.
+- **On the page** it is a Liquid Emotion and the emotion slot (`isJewel`, `sureBy`), not an essence. Leave out > Essences, alloys and Liquid Emotions covers them.
+- `local/tools/known/test_emotions.js`: what each does, one to a jewel, played cost against the one it says, and the same goals without them (attack speed as the third mod on an emerald: 18 div without, under 1 with).
+- Not tested: one used in the game.
+- Not done: on a Diamond only what the lists name (maximum chaos resistance, Ferocity). One guide says that any of the three mods can come there. Potent Liquid Contempt is not planned with. That Ferocity makes the other mods' numbers bigger is not
+  taken into account when such a jewel is read. The trade search leaves out a mod that only an emotion gives, as it does for essences. Jewels were hardly looked at before this: what they are worth is a rough estimate.
+
 ## Unsure rules: checked against the player's own items (30 Dec 2026)
 Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.
 - **Where a pair comes from** (`learnFrom` in `src/craft_app.js`): a step followed in Step by step (the orb is known), or any item copied twice (it is not: then only what no other orb can do counts, such as a
@@ -350,7 +362,7 @@ its own damage are no longer points to add up.
 - `drops.js` + `test_advice.py` (under a minute, real page): 26 drops with the call each should get. Run it after a change to `craft_app.js`, `craft_engine.js`
   or the crafting data. Prices are fixed in `prices.json`; `--today` uses the current ones. Not part of a release: roll weights are refreshed there, and a close
   call that moved should not stop one.
-- `test_weapons.py`: weapons priced by their DPS (their own section). `test_flux.js`: Void Flux, `test_astrid.js`: Astrid's Creativity, `test_bones.js`: bones after a dud and the Mark (their own sections).
+- `test_weapons.py`: weapons priced by their DPS (their own section). `test_flux.js`: Void Flux, `test_astrid.js`: Astrid's Creativity, `test_emotions.js`: Liquid Emotions, `test_bones.js`: bones after a dud and the Mark (their own sections).
 - An answer the owner reports as wrong goes in here first, then gets fixed. Broken on purpose in three ways (names ignored, the old 80%, weak bases let
   through): each was caught.
 - All of them are written by hand in the game's format. None is a real copy from the game yet: add real ones as they turn up, without a character name or
