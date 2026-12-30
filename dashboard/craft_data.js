@@ -146,7 +146,7 @@
           <label class="chk"><input type="checkbox" id="x-omens"><span>Omens</span></label>
           <label class="chk"><input type="checkbox" id="x-desec"><span>Desecration</span></label>
           <label class="chk"><input type="checkbox" id="x-forge"><span>Forgemarks</span></label>
-          <label class="chk"><input type="checkbox" id="x-essence"><span>Essences and alloys</span></label>
+          <label class="chk"><input type="checkbox" id="x-essence"><span>Essences, alloys and Liquid Emotions</span></label>
           <label class="chk"><input type="checkbox" id="x-fracture"><span>Fracturing</span></label>
         </fieldset>
         <p class="note"><b>Worth crafting from:</b> on an item with a weak start, the smallest average profit worth your time. A good item is judged by its mods, base and odds. <b>Sell only from:</b> below this, vendor it. <b>Most Chaos Orbs:</b> left empty, a set route uses 2 at most, and the plan that adapts after every roll uses what it needs.</p>

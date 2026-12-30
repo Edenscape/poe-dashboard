@@ -483,6 +483,15 @@
 "keyword:Warcries": "Warcries are skills which count enemy Power within their area and Empower your subsequent Melee Attacks, sometimes depending on the total Power of enemies counted."
 }
 },
+"craft-astrid": {
+"at": "2026-12-30",
+"league": "Conquerors of Wraeclast",
+"patch": "1.0.1.2.2",
+"text": {
+"item:Astrid's Creativity": "Place into an empty Augment Socket in any Equipment to apply its effect to that item. Once socketed it cannot be retrieved but can be replaced by other Augment items.",
+"item:Serle's Triumph": "Place into an empty Augment Socket in any Equipment to apply its effect to that item. Once socketed it cannot be retrieved or replaced."
+}
+},
 "craft-catalysts": {
 "at": "2026-12-29",
 "league": "Conquerors of Wraeclast",
@@ -517,11 +526,25 @@
 "keyword:Catalysts": "Catalysts are Currency items that are exclusive drops from the Breach mechanic. Catalysts add Quality that affect certain modifiers on items. There are two categories of Catalyst, one that affects Jewellery and one that affects Jewels."
 }
 },
-"craft-flux": {
-"at": "2026-12-29",
+"craft-emotions": {
+"at": "2026-12-30",
 "league": "Conquerors of Wraeclast",
 "patch": "1.0.1.2.2",
 "text": {
+"item:Ancient Diluted Liquid Ire": "Removes a random modifer and Augments a Rare Time-Lost Jewel with a new guaranteed Crafted modifier Right click this item then left click a Rare Time-Lost Jewel to apply it.",
+"item:Diluted Liquid Ire": "Removes a random modifer and Augments a Rare Basic Jewel with a new guaranteed Crafted modifier Can be used at The Withered Willow to Instil Amulets with a Notable Passive Skill. Right click this item then left click a Rare Jewel to apply it.",
+"item:Omen of Dextral Crystallisation": "While this item is active in your inventory your next Alloy, Perfect or Corrupted Essence will remove only Suffix modifiers Right click this item in your inventory to set it to be active. This item is consumed when triggered.",
+"item:Potent Liquid Contempt": "Removes a random modifer and Augments a Rare Basic Jewel with a new guaranteed Crafted Fractured modifier Can be used at The Withered Willow to Instil Amulets with a Notable Passive Skill. Right click this item then left click a Rare Jewel to apply it."
+}
+},
+"craft-flux": {
+"at": "2026-12-30",
+"league": "Conquerors of Wraeclast",
+"patch": "1.0.1.2.2",
+"text": {
+"item:Blazing Flux": "Transforms a random Cold or Lightning Resistance modifier on an item to an equivalent Fire Resistance modifier Right click this item then left click on a magic or rare item to apply it.",
+"item:Chilling Flux": "Transforms a random Fire or Lightning Resistance modifier on an item to an equivalent Cold Resistance modifier Right click this item then left click on a magic or rare item to apply it.",
+"item:Crackling Flux": "Transforms a random Fire or Cold Resistance modifier on an item to an equivalent Lightning Resistance modifier Right click this item then left click on a magic or rare item to apply it.",
 "item:Void Flux": "Transforms a random Fire, Cold or Lightning Resistance modifier on an item to an equivalent Chaos resistance modifier Right click this item then left click on a magic or rare item to apply it."
 }
 },

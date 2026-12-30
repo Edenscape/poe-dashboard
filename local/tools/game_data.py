@@ -5,6 +5,7 @@ current patch, from RePoE's export of the game files. Run it after every patch, 
   - every ordinary and desecrated mod: its rolls, level, name and which bases it can roll on; mods the data was missing are added
   - the Bloodforged suffixes (Bloodmarks) with the Bloodvial that gives each, into cr_index.json as "blood"
   - released bases the data was missing, and essences whose mod is known here (ESSENCES)
+  - the Liquid Emotions, which do for a rare jewel what a Perfect Essence does for gear (EMOTIONS)
 --check changes nothing and exits 1 when something is out of date."""
 import collections, glob, json, os, re, sys, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))); D = os.path.join(ROOT, 'local', 'data'); SITE = 'https://repoe-fork.github.io/poe2/'
@@ -26,6 +27,21 @@ VIALS = {'conquerors_karui_mod': 'Bloodvial of Komaki', 'conquerors_ezomyte_mod'
 # the Sanguar works on a rare Caster Weapon, the Bloodbound on a rare Martial Weapon.
 ESSENCES = {'Essence of the Sanguar': ['EssenceVampireCorruptedBloodWithEmpoweredSpells1', lambda s: s in ('Wands', 'Staves')],
             'Bloodbound Essence': ['EssenceVampireCorruptedBloodWithCriticalHits1', lambda s: 'weapon' in tags[s]]}
+# Which mod each Liquid Emotion guarantees is in no game file we read: from vaal.tools, poe2db and dadsofexile, which agree (30 Dec 2026). Most are ordinary jewel mods. A plain name stands for
+# Jewel<name>, and JewelRadius<name> for its Ancient one on a Time-Lost jewel; a tuple is one at random. A Diamond has only what those sites list: one guide says that it takes any of the three.
+GEM = ('Ruby', 'Sapphire', 'Emerald', 'Diamond'); BOTH = ('CraftedJewelSuffixEffect', 'CraftedJewelPrefixEffect')
+EMOTIONS = {'Diluted Liquid Ire': ['Armour', 'EnergyShield', 'Evasion'], 'Diluted Liquid Guilt': ['FireDamage', 'ColdDamage', 'LightningDamage'], 'Diluted Liquid Greed': ['PhysicalDamage', 'ChaosDamage', 'ElementalDamage'],
+            'Liquid Paranoia': ['AttackDamage', 'CastSpeed', 'AttackSpeed'], 'Liquid Envy': ['LifeCost', 'SpellDamage', 'CooldownSpeed'], 'Liquid Disgust': ['LifeRegeneration', 'ManaonKill', 'LifeonKill'],
+            'Liquid Despair': ['RageonHit', 'IncreasedDuration', 'AilmentEffect'], 'Concentrated Liquid Fear': ['CriticalDamage'] * 3, 'Concentrated Liquid Suffering': ['MaximumRage', 'AreaofEffect', 'MovementSpeed']}
+EMO = {e: {j: 'Jewel' + x for j, x in zip(GEM, L)} for e, L in EMOTIONS.items()}; EMO.update({'Ancient ' + e: {'Time-Lost_' + j: 'JewelRadius' + x for j, x in zip(GEM, L)} for e, L in EMOTIONS.items()})
+EMO['Concentrated Liquid Isolation'] = dict(zip(GEM, ['JewelMaximumFireResistance', 'JewelMaximumColdResistance', 'JewelMaximumLightningResistance', 'CraftedJewelMaximumChaosResistance']))
+EMO['Potent Liquid Melancholy'] = dict(zip(GEM, ['CraftedJewelDebilitateOnHitWhileEmeraldSapphireSocketed', 'CraftedJewelExposureOnHitWhileRubyEmeraldSocketed', 'CraftedJewelBlindOnHitWhileRubySapphireSocketed']))
+EMO['Potent Liquid Ferocity'] = {j: BOTH for j in GEM}
+EMO['Ancient Concentrated Liquid Isolation'] = {'Time-Lost_' + j: x for j, x in zip(GEM, ['JewelRadiusIncLightningColdToFire', 'JewelRadiusIncLightningFireToCold', 'JewelRadiusIncColdFreToLightning'])}
+EMO['Ancient Potent Liquid Melancholy'] = {'Time-Lost_' + j: 'JewelRadiusLargeSize' for j in GEM}
+EMO['Ancient Potent Liquid Ferocity'] = {'Time-Lost_' + j: 'CraftedJewelRadius%sResistance' % x for j, x in zip(GEM, ['Fire', 'Cold', 'Lightning', 'Chaos'])}
+# Potent Liquid Contempt gives one more prefix or suffix, fractured: read on a pasted jewel, not planned with
+MORE = ('CraftedJewelAdditionalSuffixAllowed', 'CraftedJewelAdditionalPrefixAllowed')
 log = collections.Counter(); say = []
 
 # a missing base goes where the bases of its item class (and, for armour, its attributes) already are; "Cruel" ones are left over from an old campaign
@@ -68,6 +84,9 @@ for f, F in FILES.items():
             # the mod's own name ("Reaver's", "of the Titan"): a detailed copy (Ctrl+Alt+C) prints it over the mod's lines, so the page can
             # read the mod by name and need not tell a hybrid from two single mods by their numbers (27 Dec 2026)
             if q.get('name') and m.get('n') != q['name']: m['n'] = q['name']; log['names set'] += 1; touched[f].add(s)
+        if jewel:   # the emotions' own mods, and an ordinary one that this kind of jewel does not roll
+            for mid in sorted({x for e in EMO.values() if s in e for x in (e[s] if isinstance(e[s], tuple) else (e[s],))} | set(MORE)):
+                if not any(m['id'] == mid for m in g['mods']) and mid in M: g['mods'].append(row(mid, M[mid], 'perfect_essence', 1000)); touched[f].add(s); log['emotion mods added'] += 1
         if not bt[s]: continue
         dw = collections.Counter(m['w'] for m in g['mods'] if m['p'] == 'desecrated').most_common(1); dw = dw[0][0] if dw else 2500
         grown = set()
@@ -85,6 +104,14 @@ like = next(o for o in I['operators'] if o['kind'] == 'perfect_essence_or_alloy'
 for e, (mid, ok) in ESSENCES.items():
     if any(o['name'] == e for o in I['operators']): continue
     o = dict(like, id=re.sub(r'\W+', '_', e.lower()), name=e, forced={s: mid for F in FILES.values() for s in F if ok(s) and bt[s]}, desc='Removes a random modifier and adds a guaranteed one'); I['operators'].append(o); log['essences added'] += 1
+for e, F in EMO.items():
+    q = by_name.get(e); bad = [x for v in F.values() for x in (v if isinstance(v, tuple) else (v,)) if x not in M]
+    if not q or bad: say.append('NOT ADDED ' + e + (': no mod ' + ', '.join(bad) if bad else ': not in the game')); continue
+    o = dict(like, id=re.sub(r'\W+', '_', e.lower()), name=e, cat='emotion', forced={s: v[0] if isinstance(v, tuple) else v for s, v in F.items()}, desc=clean(q['properties']['description']).replace('\r', '').replace('\n', ' '))
+    if any(isinstance(v, tuple) for v in F.values()): o['choices'] = {s: list(v) for s, v in F.items() if isinstance(v, tuple)}
+    x = next((k for k, y in enumerate(I['operators']) if y['name'] == e), None)
+    if x is None: I['operators'].append(o); log['emotions added'] += 1
+    elif I['operators'][x] != o: I['operators'][x] = o; log['emotions changed'] += 1
 blood = []
 for i, q in M.items():
     if q['domain'] != 'conquerors' or q['generation_type'] != 'suffix' or not q.get('text') or not any(w['weight'] for w in q['spawn_weights']): continue

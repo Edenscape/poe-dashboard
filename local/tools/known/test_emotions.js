@@ -1,0 +1,37 @@
+// Liquid Emotions on jewels in the crafting plans: node local/tools/known/test_emotions.js [--show]. Two to three minutes, prices fixed (prices.json), not part of a release.
+// Held to: what each one adds to which jewel, one such mod to a jewel, no omen with it, that a plan with one is played as cheaply as it says and is never dearer than without.
+const fs = require('fs'), path = require('path'), R = process.env.REPO || path.join(__dirname, '../../..'), D = n => JSON.parse(fs.readFileSync(R + '/local/data/' + n + '.json', 'utf8'));
+const C = require(R + '/dashboard/craft_engine.js'), E = C.createEngine(D('cr_index'), JSON.parse(fs.readFileSync(path.join(__dirname, 'prices.json'), 'utf8'))); for (const f of fs.readdirSync(R + '/local/data').filter(f => /^cr_g_/.test(f))) { const j = D(f.slice(0, -5)); for (const s in j) if (j[s]) E.loadGroup(s, j[s]); }
+const DIV = E.DIV, show = process.argv.includes('--show'); let bad = 0;
+const say = (ok, name, more) => { bad += !ok; console.log((ok ? 'ok    ' : 'WRONG ') + name + (more && (!ok || show) ? ': ' + more : '')); };
+const byTxt = (slug, re) => { for (const p of ['normal', 'perfect_essence', 'desecrated']) { const m = E.G[slug].pools[p].find(m => re.test(m.txt)); if (m) return m; } throw new Error('no ' + re + ' on ' + slug); };
+const jewel = (slug, L, o) => { const s = E.freshState(slug, slug.replace('_', ' '), 82); s.rarity = 'rare'; s.mods = L.map(x => (Array.isArray(x) ? Object.assign({ m: byTxt(slug, x[0]), fr: false, de: false }, x[1]) : { m: byTxt(slug, x), fr: false, de: false })); return Object.assign(s, o); };
+const T = (slug, L) => L.map(x => { const m = byTxt(slug, x); return E.resolveTarget(slug, m.fam, m.tier); }), one = (s, op, i) => E.applyOp(s, op, [], C.mulberry32(i || 5), new Set());
+
+// ---- what they do ----
+const KNOWN = [['Diluted Liquid Ire', 'Ruby', /^\(12-18\)% increased Armour$/], ['Liquid Paranoia', 'Emerald', /^\(2-4\)% increased Attack Speed$/], ['Liquid Paranoia', 'Sapphire', /^\(2-4\)% increased Cast Speed$/], ['Liquid Disgust', 'Emerald', /maximum Life on Kill$/],
+  ['Concentrated Liquid Suffering', 'Emerald', /increased Movement Speed$/], ['Concentrated Liquid Isolation', 'Diamond', /^\+1% to Maximum Chaos Resistance$/], ['Ancient Concentrated Liquid Fear', 'Time-Lost_Ruby', /^\(6-9\)% increased Critical Damage Bonus$/], ['Ancient Potent Liquid Ferocity', 'Time-Lost_Sapphire', /^\+\(5-7\)% to Cold Resistance$/]];
+for (const [op, slug, re] of KNOWN) { const s = jewel(slug, []); s.mods = [E.G[slug].pools.normal[0]].map(m => ({ m, fr: false, de: false })); const r = one(s, op); say(r.ok && r.state.mods.length === 1 && r.state.mods[0].cr && re.test(r.state.mods[0].m.txt), `${op} on a ${slug.replace('_', ' ')}`, r.ok ? r.state.mods[0].m.txt : r.why); }
+say(!one(jewel('Ruby', [/increased Fire Damage$/]), 'Ancient Liquid Paranoia').ok && !one(jewel('Time-Lost_Ruby', [/increased Fire Damage$/]), 'Liquid Paranoia').ok, 'the Ancient ones are for Time-Lost jewels, the others are not');
+{ const a = one(jewel('Emerald', [/increased Evasion Rating$/, /increased Elemental Damage$/]), 'Liquid Paranoia'); say(a.ok && !one(a.state, 'Diluted Liquid Guilt').ok, 'one such mod to a jewel'); }
+{ const s = jewel('Ruby', [/increased Fire Damage$/, /increased Attack Damage$/]), n = { p: 0, s: 0 }; for (let i = 0; i < 400; i++) { const r = one(s, 'Potent Liquid Ferocity', i); if (r.ok) n[r.state.mods.find(x => x.cr).m.side[0]]++; } say(n.p > 150 && n.s > 150, 'Potent Liquid Ferocity: prefixes or suffixes, each half the time', JSON.stringify(n)); }
+{ const t = ['Item Class: Jewels', 'Rarity: Rare', 'Known Star', 'Ruby', '--------', 'Item Level: 82', '--------', '+1 Suffix Modifier allowed (fractured)', '9% increased Fire Damage', '14% increased Critical Damage Bonus', '7% increased Life Regeneration rate', '8% increased Skill Effect Duration'].join('\n'), i = E.parseItem(t), s = E.stateFromInfo(i); say(s && s.mods.length === 5 && s.base.ms === 3 && s.mods.every(x => x.m && x.m.fam !== '__unknown') && s.mods[0].fr, 'a jewel with a third suffix is read whole', s && JSON.stringify([s.base.mp, s.base.ms, s.mods.map(x => x.m.txt)]) + (i.warnings || []).join()); }
+
+// ---- the plans ----
+const opt = { budgetDiv: 5000, capDiv: 5000, currentValueDiv: 0.3, hassleDiv: 0.5, n1: 140, n2: 1500, adaptive: true, rankBy: 'fit' }, plan = (s, t, o) => E.planAll(s, t, Object.assign({}, opt, o)), emo = r => Object.values(r.used.k).some(u => Object.keys(u.ops).some(E.isEmotion));
+const cost = P => Math.min(...P.ranked.map(r => r.comb.expected == null ? Infinity : r.comb.expected + (1 / r.A0.p - 1) * 0.5 * DIV)), without = (s, t, o) => plan(s, t, Object.assign({ exclude: { essence: true } }, o));
+const GOALS = [
+  ['ruby: one good mod on it, crit damage wanted', jewel('Ruby', [/increased Fire Damage$/, /increased Life Regeneration rate$/]), [/^\(8-12\)% increased Fire Damage$/, /increased Critical Damage Bonus$/]],
+  ['emerald: attack speed beside two that are on', jewel('Emerald', [/increased Elemental Damage$/, /increased Critical Damage Bonus$/, /increased Evasion Rating$/]), [/^\(8-12\)% increased Elemental Damage$/, /^\(12-18\)% increased Critical Damage Bonus$/, /^\(2-4\)% increased Attack Speed$/]],
+  ['sapphire: full, one bad', jewel('Sapphire', [/increased Spell Damage$/, /increased maximum Energy Shield$/, /increased Critical Damage Bonus$/, /increased Skill Effect Duration$/]), [/^\(8-12\)% increased Spell Damage$/, /^\(12-18\)% increased maximum Energy Shield$/, /^\(12-18\)% increased Critical Damage Bonus$/, /^\(2-4\)% increased Cast Speed$/]],
+  ['ruby: more effect of prefixes', jewel('Ruby', [/increased Fire Damage$/, /increased Attack Damage$/, /increased Life Regeneration rate$/]), [/^\(8-12\)% increased Fire Damage$/, /^\(8-12\)% increased Attack Damage$/, /Effect of Prefixes$/]],
+];
+for (const [name, s, g] of GOALS) {
+  const t = T(s.slug, g), t0 = Date.now(), P = plan(s, t), ms = Date.now() - t0, W0 = without(s, t), why = [], x = P.ranked.find(r => r.p.smart), best = P.ranked[0]; if (!best) { say(false, name, 'no plan'); continue; }
+  if (!P.ranked.some(emo)) why.push('no route uses an emotion'); if (cost(P) > cost(W0) * 1.07) why.push('dearer than without'); if (P.ranked.some(r => Object.values(r.used.k).some(u => Object.keys(u.ops).some(E.isEmotion) && Object.keys(u.omens).some(o => /Crystallisation/.test(o))))) why.push('an omen beside an emotion');
+  if (x) { const W = E.wantSet(t), rng = C.mulberry32(17); let spent = 0, won = 0; for (let i = 0; i < 1200 && !why.length; i++) { let q = s; for (let k = 0; k < 20000; k++) { if (E.allSatisfied(q, t)) { won++; break; } const m = x.p.smart.act(q); if (!m) { spent += 0.3 * DIV; break; } const r = E.applyOp(q, m.op, m.omens, rng, W, m.k); if (!r.ok) { why.push('a move the game refuses: ' + m.op + ' (' + r.why + ')'); break; } spent += E.opCost(m.op, m.omens); q = r.state; } }
+    const played = spent / won, said = x.p.smart.v; if (!why.length && Math.abs(played / said - 1) > 0.3) why.push('it expects ' + (said / DIV).toFixed(2) + ' div and spends ' + (played / DIV).toFixed(2)); } else why.push('no adaptive plan');
+  if (ms > 15000) why.push('planning took ' + ms + ' ms');
+  say(!why.length, name, why.concat(`${(cost(P) / DIV).toFixed(2)} div, ${(cost(W0) / DIV).toFixed(2)} without, ${ms} ms; first ${best.first.op}; best set route: ${(P.ranked.find(r => !r.p.smart) || {}).title}`).join('; '));
+}
+console.log(bad ? bad + ' are wrong' : 'every check holds'); process.exit(bad ? 1 : 0);

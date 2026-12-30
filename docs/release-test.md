@@ -12,6 +12,7 @@ what a user would notice and no chat could try. After a release, what was not tr
 - [ ] **App window:** in Windows' settings turn apps to light (Personalisation, Colours): the dashboard and its title bar turn light while it is open. Close and open it: no dark flash. Then Settings > Light or dark > Dark: both turn dark and stay so after a restart.
 - [ ] **In the game:** when a plan says Blazing, Chilling or Crackling Flux, use it and copy the item: the resistance has changed element and its number is in the same range as before (`docs/crafting.md`, Void Flux).
 - [ ] **In the game:** put Astrid's Creativity on an item a plan names, copy it (Ctrl+Alt+C): Step by step takes the step and goes on. Look whether the rune can be replaced (`docs/crafting.md`, Astrid's Creativity).
+- [ ] **In the game:** when a plan says a Liquid Emotion on a jewel, use it and copy the jewel: the mod is the one the step named, and Step by step goes on (`docs/crafting.md`, Liquid Emotions).
 - [ ] **App window, light:** open a character and look at Gear & skills, Passive tree and Crafting with an item: every word and picture can be made out.
 
 ## Still to try: in releases already, never tried for real
