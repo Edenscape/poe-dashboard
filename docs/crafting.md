@@ -184,6 +184,19 @@ Some rules rest on one player's test or on sources that disagree. `src/learn.js`
 - Not tested: a real copy from the game after any of these steps.
 - Not done: how strongly Omen of Catalysing Exaltation favours matching mods, and the odds inside a Bloodvial, both of which need many uses. Lich omens on a Mark bone are not planned even when they are seen to work.
 
+## Bloodmark or Forgemark (31 Dec 2026)
+A Bloodvial puts a Bloodmark on one suffix, from item level 65; both marks share the item's one reforge. Above item level 64 the cheap Forgemarks do not work, so a Greater one is what a Bloodmark is held against.
+- **Which Bloodforged suffixes are good** (`bloodStart`, `bloodWant` in `src/craft_app.js`): those this league's top players wear, from `WORN` (5% of a kind, three ascendancies), on the scale of `wornMove` and from `GOOD` up, so
+  from about 8%. On 31 Dec that is chill and freeze immunity on boots, evasion against elemental damage on body armour, and Elemental Discharge on wands and staves. It moves with each new read of worn gear.
+- **What one is worth** (`bloodValue`): by how many wear it. One ticked by hand that hardly anyone wears counts as the least a good mod does (our own choice; before, every ticked one was worth the same). A tick taken off stays off (`S.bloodOff`).
+- An item that already has one is valued for it, and it counts as a good mod.
+- **`versus`** in `renderReroll`: each mark's row names the other's odds and cost and which is the better pick, by the same score the list is sorted by.
+- The Bloodmark goes on the suffix worth least. Strikes deal Splash Damage has no "nothing else" in the game's list, which had put Komaki on boots and amulets: closed in `loadGroup`.
+- `local/tools/known/test_marks.py`: all of it through the real page (a minute).
+- Not tested: a Bloodvial in the game, the rows on a real phone.
+- Not done: Bloodmarks in the full plans. Belts and shields have too few rare items at the top to count, so nothing is ticked there; a mod one ascendancy wears a lot (vampiric Sand Disks on two-handed swords) is not either. The
+  odds inside a vial are taken as equal.
+
 ## High-end items, and what goes well together (30 Dec 2026)
 High-end items (top of the crafting page): the mods top players wear together, what a finished one costs, and the method. The other half is three buttons under the wanted mods of a goal, Goes well with these.
 - **Made by `local/tools/high.js`** (4 minutes, `--saved <folder>` keeps the downloads): 2,042 worn rares from poe2brain's build index, read by the crafting engine, into `local/data/high.json`. `build.py` puts that and

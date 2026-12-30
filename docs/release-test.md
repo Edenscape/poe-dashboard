@@ -13,6 +13,7 @@ what a user would notice and no chat could try. After a release, what was not tr
 - [ ] **In the game:** on a levelling plan, and under a character's Passive tree, press Send to the game. Open the build planner in the game: the plan is there, with a note on each passive (`docs/levelling.md`, In the game).
 - [ ] **In the game:** use a lich omen with a bone, and count how many of the three mods to pick from are that lich's. Under Unsure rules on Crafting press One is, or All three are (`docs/crafting.md`, What a bone offers).
 - [ ] **In the game:** put a Forgemark on a prefix and copy the item before and after: what came back is a prefix (`docs/crafting.md`, What a bone offers).
+- [ ] **In the game:** when the reroll advice says a Bloodvial, use it with the Forgemarks it names and reforge: the new suffix is one of those listed (`docs/crafting.md`, Bloodmark or Forgemark).
 - [ ] **App window:** open the app: your character is on top with its next step, the same one its Overview, Upgrades and tree name. Press Ctrl+K and type part of a passive: it goes there.
 - [ ] **In the game:** use one Vaal Infuser on an item at its maximum quality: it goes up by 1 or 2% and does not corrupt. On a Breach Ring at 40%, say whether the first one did (`docs/crafting.md`, Vaal Infusers).
 

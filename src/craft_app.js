@@ -839,12 +839,27 @@ window.craftMount = function (ROOT, API) {
   const styleTxt = x => /cast speed|spell|mana regeneration/i.test(x) ? 'spell' : /attack|accuracy|physical damage|(melee|projectile|trap) skills/i.test(x) ? 'attack' : '';
   const VAL_K = { attack: 6.25, caster: 5.5, body: 4.5, helmet: 4.6, gloves: 5.75, boots: 4.9, shield: 4.8, quiver: 4.7, amulet: 6, ring: 4.65, belt: 5.6 }, VAL_TIER = [0, 1, 0.82, 0.66, 0.4];   // points for a fully wanted mod, and how much of it a T1 to T4 roll keeps
   let VAL_M = {};   // for one base at a time
+  // Bloodforged suffixes are on no ordinary list. How many of this league's top players wear one says what it is worth (WORN: 5% of a kind, three
+  // ascendancies), on the scale wornMove uses. A mod with the same words from another source is left out: the count cannot tell them apart.
+  const bareTxt = s => String(s || '').toLowerCase().split(/;|\n/).map(x => x.replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean), BL_M = new Map();
+  function bloodShare(slug, m) {
+    const key = slug + '|' + m.id, had = BL_M.get(key); if (had !== undefined) return had; const g = ENG.G[slug], W = ((WORN.share || {})[DEM.kind(slug)]) || {}, L = bareTxt(m.txt);
+    const s = L.some(x => W[x]) && !['normal', 'essence', 'perfect_essence', 'desecrated'].some(p => g.pools[p].some(o => bareTxt(o.txt).some(x => L.includes(x)))) ? Math.max(...L.map(x => W[x] || 0)) : 0; BL_M.set(key, s); return s;
+  }
+  const bloodWant = (slug, m) => { const s = bloodShare(slug, m); return s ? Math.min(1, 1.1 * Math.pow(s / 100, 0.4)) : 0; };
+  /** The ones that count as good on this kind of item: what top players wear, with what the player ticked or unticked himself. */
+  const ownList = k => (Array.isArray(S && S[k]) ? S[k] : []), bloodStart = slug => (DEM && ENG.G[slug] && ENG.G[slug].loaded ? ENG.G[slug].pools.blood : []).filter(m => bloodWant(slug, m) >= GOOD).map(m => m.id);
+  const bloodPicks = slug => { const off = ownList('bloodOff'); return bloodStart(slug).filter(id => !off.includes(id)).concat(ownList('blood')); };
+  function bloodTick(slug, id, on) { const st = bloodStart(slug).includes(id); S.blood = ownList('blood').filter(x => x !== id).concat(on && !st ? [id] : []); S.bloodOff = ownList('bloodOff').filter(x => x !== id).concat(!on && st ? [id] : []); VAL_M = {}; persist(); }
+  /** One ticked by hand that hardly anyone wears counts as the least a good mod does. */
+  function bloodValue(st, m) { const k = bloodPicks(st.slug).includes(m.id) ? (VAL_K[DEM.kind(st.slug)] || 5.3) * Math.max(GOOD, bloodWant(st.slug, m)) : 0; return { k, t: 1, v: k, up: 0.18 * k, down: 0.18 * k, style: styleTxt(String(m.txt)), ms: false, dmg: null }; }
   function modValue(st, m) {
     if (VAL_M.b !== st.base || VAL_M.i !== st.ilvl || VAL_M.s !== st.slug) VAL_M = { b: st.base, i: st.ilvl, s: st.slug, m: new Map() }; const had = VAL_M.m.get(m.id); if (had) return had;
+    if (m.p === 'blood') { const b = bloodValue(st, m); VAL_M.m.set(m.id, b); return b; }
     const f = ENG.familyList(st.slug, st.ilvl).find(x => x.fam === m.fam), r = f ? DEM.rank(f, DEM.kind(st.slug)) : Infinity;
     const tier = m.also && Object.keys(m.also).length ? Math.min(...Object.values(m.also)) : m.tier;   // an essence's or desecrated mod counts as the ordinary tier it is as good as
     const want = f && r < Infinity ? DEM.want(f, DEM.kind(st.slug)) : 0, roll = VAL_TIER[tier] || 0;
-    const k = (VAL_K[DEM.kind(st.slug)] || 5.3) * want, out = { k, t: tier, v: k * roll, up: roll ? k * ((tier > 1 ? VAL_TIER[tier - 1] : 1.18) - roll) : 0, down: roll ? k * (roll - (VAL_TIER[tier + 1] || 0)) : 0, rare: 3.5, style: styleTxt(String(m.txt)), ms: /movement speed/i.test(String(m.txt)), dmg: dmgOf(m.txt) }; VAL_M.m.set(m.id, out); return out;
+    const k = (VAL_K[DEM.kind(st.slug)] || 5.3) * want, out = { k, t: tier, v: k * roll, up: roll ? k * ((tier > 1 ? VAL_TIER[tier - 1] : 1.18) - roll) : 0, down: roll ? k * (roll - (VAL_TIER[tier + 1] || 0)) : 0, style: styleTxt(String(m.txt)), ms: /movement speed/i.test(String(m.txt)), dmg: dmgOf(m.txt) }; VAL_M.m.set(m.id, out); return out;
   }
   /** A roll moves a mod up to halfway to the next tier: a perfect T2 is nearly a low T1, a low T2 nearly a high T3. Not known (a mod still to come): the middle. */
   const rolled = (v, at) => (at == null || !v.v ? v.v : at >= 0.5 ? v.v + v.up * (at - 0.5) : v.v - v.down * (0.5 - at));
@@ -912,7 +927,7 @@ window.craftMount = function (ROOT, API) {
     if (W && W.pts > 0) { by.attack += W.pts; cnt.attack += W.mods.size; }
     for (const x of st.mods) {
       if (!x.m || ENG.isUnrevealed(x) || x.m.fam === '__unknown' || (W && W.mods.has(x))) continue; const v = modValue(st, x.m); ms = ms || v.ms;
-      const y = x.m.p === 'blood' && bloodPicks().includes(x.m.id) ? v.rare * 0.8 : rolled(v, x.at); if (y > 0) { by[v.style] += y; cnt[v.style]++; }
+      const y = rolled(v, x.at); if (y > 0) { by[v.style] += y; cnt[v.style]++; }
     }
     const s = by.spell > by.attack ? 'spell' : 'attack', n = cnt[''] + cnt[s]; if (!n) return 0;   // nobody shops for attack and spell mods together
     const b = ENG.baseInfo(st.slug, st.base.n), [mp, mx] = ENG.maxSlots(st, 'rare'), open = Math.max(0, mp + mx - st.mods.length);
@@ -1627,7 +1642,11 @@ window.craftMount = function (ROOT, API) {
     } finally { TARGETS = T0; }
   }
   /** The first move of a single reroll. */
-  const rrMove = (x, say) => { const st = x.first, n = (st.marks || []).length; return oneMove((n > 1 ? n + ' \u00d7 ' : '') + (st.blood ? st.blood.vial : st.op), st.omens || [], { unit: st.blood ? st.blood.vial : st.cat || st.op, say: (n ? ['Put it on ' + st.marks.map(k => plain(itemLine(k))).join(', ') + '. ' + markWhy(st, true)] : []).concat(say) }); };
+  const rrMove = (x, say) => {
+    const st = x.first, on = L => L.map(k => plain(itemLine(k))).join(', '), rest = st.blood ? st.marks.filter(k => k !== st.blood.i) : [];
+    if (st.blood) return oneMove(st.blood.vial, st.omens || [], { unit: st.blood.vial, say: [`Put it on ${on([st.blood.i])}${rest.length ? `, and ${rest.length > 1 ? rest.length + ' \u00d7 ' : ''}${st.op} on ${on(rest)}` : ''}. Reforge it once at the bench before you copy it again.`].concat(say) });
+    const n = (st.marks || []).length; return oneMove((n > 1 ? n + ' \u00d7 ' : '') + st.op, st.omens || [], { unit: st.cat || st.op, say: (n ? ['Put it on ' + on(st.marks) + '. ' + markWhy(st, true)] : []).concat(say) });
+  };
   /** What the page says about its item right now, as the box over the game shows it. d: the same answer for the drops list. */
   /** The box over the game, once done: the safe try for an extra. */
   function niceSay() { const L = ENG.missingTargets(STATE, niceT()), a = L.length && ENG.niceStep(STATE, L); return a ? `Nice to have: ${a.op} has ${pctf(a.p)} to land ${eitherOf(L.map(shortGoal), 'or')} in a free slot, for ${money(a.c)}. ` : ''; }
@@ -2046,11 +2065,12 @@ window.craftMount = function (ROOT, API) {
   }
   /** Rare, and no slot free on either side: nothing can be added until something comes off. */
   const isFull = () => { if (!STATE || STATE.rarity !== 'rare') return false; const [p, s] = ENG.maxSlots(STATE, 'rare'), [a, b] = ENG.counts(STATE); return a >= p && b >= s; };
+  /** A Bloodvial, and the Forgemarks that go in the same reforge. */
+  const vialName = st => { const n = st.marks.length - 1; return esc(st.blood.vial) + (n ? ' + ' + (n > 1 ? n + ' × ' : '') + esc(st.op) : ''); };
   /** The suffixes a Bloodvial can leave, to tick the ones worth having on this item. */
-  const bloodPicks = () => (Array.isArray(S && S.blood) ? S.blood : []);
   function bloodHtml(o) {
-    const on = new Set(bloodPicks()), k = o.pool.filter(m => on.has(m.id)).length, n = o.pool.length;
-    return `<fieldset class="bl"><legend>${n === 1 ? 'It always becomes this.' : `It becomes one of these ${n} at random.`} ${k ? `<b class="num">${pctf(k / n, 0)}</b> for one you ticked.` : n === 1 ? 'Tick it if you want it.' : 'Tick the ones you would want to get the odds.'}</legend>${o.pool.map(m => `<label><input type="checkbox" data-blood="${esc(m.id)}"${on.has(m.id) ? ' checked' : ''}> ${esc(m.txt.replace(/\n/g, ' ').replace(/(\d)-(\d)/g, '$1\u2013$2'))}</label>`).join('')}</fieldset>`;
+    const on = new Set(bloodPicks(STATE.slug)), k = o.pool.filter(m => on.has(m.id)).length, n = o.pool.length;
+    return `<fieldset class="bl"><legend>${n === 1 ? 'It always becomes this.' : `It becomes one of these ${n} at random.`} ${k ? `<b class="num">${pctf(k / n, 0)}</b> for one that is ticked.` : n === 1 ? 'Tick it if you want it.' : 'Tick the ones you would want to get the odds.'}</legend>${o.pool.map(m => `<label><input type="checkbox" data-blood="${esc(m.id)}"${on.has(m.id) ? ' checked' : ''}> ${esc(m.txt.replace(/\n/g, ' ').replace(/(\d)-(\d)/g, '$1\u2013$2'))}${bloodShare(STATE.slug, m) ? ` <span class="note">${bloodShare(STATE.slug, m)}% of top players</span>` : ''}</label>`).join('')}</fieldset>`;
   }
   function renderReroll() {
     const box = $('#p-reroll'), v = $('#reroll'), sub = $('#rr-sub'); if (!box || !v) return;
@@ -2058,8 +2078,8 @@ window.craftMount = function (ROOT, API) {
     RR_PAYS = RR_FILL = null;
     if (PLAN_WAIT || !STATE || !INFO || INFO.corrupted || INFO.rarity === 'unique' || STATE.rarity !== 'rare' || !GOOD_FOR || !ENG.G[STATE.slug].loaded) { box.hidden = true; v.innerHTML = ''; return; }
     const good = GOOD_FOR(); const eo = econOpts();
-    let R; try { R = ENG.rerollOptions(STATE, good, { exclude: eo.exclude, maxChaos: eo.maxChaos, blood: new Set(bloodPicks()), value: eo.value }); } catch (e) { console.error(e); box.hidden = true; return; }
-    v.onchange = e => { const id = e.target && e.target.dataset && e.target.dataset.blood; if (!id) return; S.blood = bloodPicks().filter(x => x !== id).concat(e.target.checked ? [id] : []); persist(); renderReroll(); const b = v.querySelector(`[data-blood="${id}"]`); if (b) b.focus({ preventScroll: true }); };
+    let R; try { R = ENG.rerollOptions(STATE, good, { exclude: eo.exclude, maxChaos: eo.maxChaos, blood: new Set(bloodPicks(STATE.slug)), value: eo.value }); } catch (e) { console.error(e); box.hidden = true; return; }
+    v.onchange = e => { const id = e.target && e.target.dataset && e.target.dataset.blood; if (!id) return; bloodTick(STATE.slug, id, e.target.checked); renderReroll(); const b = v.querySelector(`[data-blood="${id}"]`); if (b) b.focus({ preventScroll: true }); };
     box.hidden = false; const full = isFull(); $('#rr-h').textContent = full ? 'The item is full: reroll it?' : 'Reroll options';
     const total = STATE.mods.length;
     sub.textContent = `${R.have} of ${total} mods worth keeping${R.open ? `, ${R.open} open slot${R.open === 1 ? '' : 's'}` : ', full'}`;
@@ -2081,12 +2101,19 @@ window.craftMount = function (ROOT, API) {
       const other = top.kind !== 'forge' ? null : L.find(o => o !== top && o !== within && o.steps[0] && top.steps[0] && o.steps[0].op === top.steps[0].op && many(o) !== many(top)) || null;
       return { o: top, alt: within, other };
     }).sort((a, b) => (b.o.kind === 'reveal') - (a.o.kind === 'reveal') || score(a.o) - score(b.o));
-    const scored = rows.length; 
+    const scored = rows.length;
+    // the two marks share the one reforge, so each says what the other would do here
+    const markF = rows.find(r => r.o.kind === 'forge'), markB = rows.find(r => r.o.kind === 'blood'), landed = o => o.pool.filter(m => bloodPicks(STATE.slug).includes(m.id)).map(m => esc(m.txt.replace(/\n/g, ' ').replace(/(\d)-(\d)/g, '$1\u2013$2')));
+    const versus = o => {
+      const x = o.kind === 'forge' ? markB : o.kind === 'blood' ? markF : null;
+      if (!x) return o.kind === 'forge' && vials.length ? '<p class="note"><b>Or a Bloodmark:</b> few top players wear what it can give here, so only for one you want yourself.</p>' : '';
+      return `<p class="note"><b>Or a ${RR_NAME[x.o.kind]}:</b> ${pctf(x.o.pGain)} for ${costTxt(x.o.cost, x.o.noPrice)}${x.o.kind === 'blood' ? `, for ${eitherOf(landed(x.o), 'or')}` : ''}. ${score(x.o) < score(o) ? 'That is the better pick here.' : 'This one is the better pick here.'}</p>`;
+    };
     rows.push(...vials, ...last);
     for (const k of ['forge', 'desec', 'annul', 'chaos', 'blood']) if (![...by.keys()].some(x => x.indexOf(k) === 0) && !(k === 'blood' && vials.length) && !R.blocked[k]) R.blocked[k] = R.options.some(o => o.kind === k) ? 'likely to cost you more good mods than it adds.' : 'nothing for it to do here.';
     const afford = rows.slice(0, scored);
     const best = afford[0] && (mineOn() ? score(afford[0].o) < 1e9 : score(afford[0].o) < 0) ? afford[0] : null, safe = afford.find(r => r.o.pLoss === 0);
-    const shortName = o => o.steps.map(st => (st.marks && st.marks.length > 1 ? st.marks.length + ' × ' : '') + esc(st.op) + (st.omens.length ? ' + ' + st.omens.map(esc).join(' + ') : '')).join(', then ');
+    const shortName = o => o.steps.map(st => st.blood ? vialName(st) : (st.marks && st.marks.length > 1 ? st.marks.length + ' × ' : '') + esc(st.op) + (st.omens.length ? ' + ' + st.omens.map(esc).join(' + ') : '')).join(', then ');
     if (!R.junk.length && !R.open && !R.hidden) { box.hidden = true; v.innerHTML = ''; return; }   // every mod on it is worth having
     let head;
     // the plan box and this one give one answer: whichever earns more on average is what to do, and the other says so
@@ -2128,7 +2155,7 @@ window.craftMount = function (ROOT, API) {
         <ol class="steps">${rrSteps(o)}</ol>
         ${o.vial ? bloodHtml(o) : ''}<p class="note">${rrWhy(o)}${o.lands.length && !o.vial ? ` Likeliest good results: ${o.lands.map(l => `${esc(nameOf(l.fam, STATE.slug))} (${pctf(l.p)})`).join(', ')}.` : ''}</p>
         ${!plain && o.hit && !mineOn() ? `<p class="note">If it hits: worth <b class="num">${estTxt(o.hit)}</b>.${o.pLoss > 0 ? ` ${pctf(o.pLoss)} odds of losing a good mod.` : ''}</p>` : ''}${alt ? `<p class="note"><b>Better odds:</b> ${shortName(alt)}, ${pctf(alt.pGain)} for ${money(alt.cost)}${alt.pLoss > 0 ? `, ${pctf(alt.pLoss)} to lose one` : ''}.</p>` : ''}
-        ${other ? `<p class="note"><b>${other.steps[0].marks.length > 1 ? `Marking all ${other.steps[0].marks.length} instead` : 'Marking only ' + itemLine(other.steps[0].marks[0]) + ' instead'}:</b> ${pctf(other.pGain)} better, ${pctf(other.pLoss)} worse, for ${money(other.cost)}. ${other.steps[0].marks.length > 1 ? 'More slots rerolled for more forgemarks.' : 'Cheaper, but it uses up the one reforge on a single slot.'}</p>` : ''}</details>`).join('') + '</div>';
+        ${plain ? '' : versus(o)}${other ? `<p class="note"><b>${other.steps[0].marks.length > 1 ? `Marking all ${other.steps[0].marks.length} instead` : 'Marking only ' + itemLine(other.steps[0].marks[0]) + ' instead'}:</b> ${pctf(other.pGain)} better, ${pctf(other.pLoss)} worse, for ${money(other.cost)}. ${other.steps[0].marks.length > 1 ? 'More slots rerolled for more forgemarks.' : 'Cheaper, but it uses up the one reforge on a single slot.'}</p>` : ''}</details>`).join('') + '</div>';
     }
     const off = ['forge', 'blood', 'desec', 'annul', 'chaos'].filter(k => R.blocked[k]).map(k => `<b>${RR_NAME[k]}:</b> ${esc(R.blocked[k])}`);
     body += `<details class="alt"><summary>What counts as better${off.length ? ', and what was ruled out' : ''}</summary>${off.length ? `<p class="note alt-line">${off.join('<br>')}</p>` : ''}<p class="note">"Better" is ending with more good mods, "worse" is ending with fewer. "Good" means your targets, or a mod buyers want on this kind of item, in the best three tiers this item level can roll. ${mineOn() ? 'Risk is the chance of ending with fewer. ' : ''}Pays? says likely when it still pays with prices half as high, misses included, and maybe when it could go either way. Prices are estimates from how wanted the mods are and how high they rolled, not listings: they can easily be twice too high or low, and are weakest on unusual items. Type a real one under Prices and settings to correct them. Chances are simulated for one go. After each step, paste the item again for fresh advice.</p></details>`;
@@ -2899,7 +2926,7 @@ window.craftMount = function (ROOT, API) {
     GOOD_FOR = () => {
       const out = new Set(); if (!S.autoTargets) for (const t of allT()) for (const id of t.ids) out.add(id);   // filled-in targets keep low rolls, so they do not count
       const kind = demandKind(STATE.slug), fl = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(x => !x.any);
-      const clash = clashFor(fl, kind, []);
+      const clash = clashFor(fl, kind, []); for (const id of bloodPicks(STATE.slug)) out.add(id);
       for (const f of fl) {
         if (clash(f)) continue;
         const ts = f.tiers.filter(t => t.lvl <= STATE.ilvl); if (!ts.length) continue;

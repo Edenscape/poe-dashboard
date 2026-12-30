@@ -14,14 +14,14 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 31 Dec 2026, after the crafting and tree research was built in.
+Last updated: 31 Dec 2026, after Bloodmarks were weighed against Forgemarks.
 
 ## Released
 - Latest release: **2026.12.31.1** (tag on `fe436fc`, 30 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
 - **Not released yet:** Perfect Orbs to open an item, Vaal Infusers in Before you sell, and what came out of the research of 31 Dec 2026: one next step on every page and what it rests on, bone odds, what Path of Building
-  cannot read, passives by class, plans sent to the game, Jump. Then one set of text sizes and gaps on every page. `local/version.json` is set to **2026.12.31.2** for it: it waits for the owner's short test and his Publish.
+  cannot read, passives by class, plans sent to the game, Jump. Then one set of text sizes and gaps on every page, and Bloodmark or Forgemark in the reroll options. `local/version.json` is set to **2026.12.31.2** for it: it waits for the owner's short test and his Publish.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 30 Dec 2026 (run 52711471538, on `fe436fc`):
   **needed again: `analysis/` changed on 31 Dec 2026.** It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new

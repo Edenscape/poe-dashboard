@@ -1,7 +1,7 @@
 {
  "version": "2026.12.31.2",
  "date": "31 Dec 2026",
- "notes": "One next step, the same on Home, Overview, Upgrades, Gear & skills and the tree, with what it rests on. Levelling plans and your recommended tree can be sent to the game's own build planner. Crafting: closer odds for bones and lich omens, Perfect Orbs to open an item worth keeping, and Vaal Infusers in Before you sell. The analysis names the passives Path of Building cannot read and no longer gives them up without a word. The tree and levelling plans show the passives of your own class. Ctrl+K jumps to a character, page, passive or farm. Every page uses the same text sizes and gaps.",
+ "notes": "One next step, the same on Home, Overview, Upgrades, Gear & skills and the tree, with what it rests on. Levelling plans and your recommended tree can be sent to the game's own build planner. Crafting: closer odds for bones and lich omens, Perfect Orbs to open an item worth keeping, Vaal Infusers in Before you sell, and when a Bloodmark beats a Forgemark. The analysis names the passives Path of Building cannot read and no longer gives them up without a word. The tree and levelling plans show the passives of your own class. Ctrl+K jumps to a character, page, passive or farm. Every page uses the same text sizes and gaps.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
