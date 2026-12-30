@@ -41,7 +41,8 @@ type server struct {
 	etaMu         sync.Mutex // the time left (eta.go)
 	claudeAt      map[string]time.Time
 	guess, expect map[string]guess
-	quit          func() // closes the window (set by runWindow)
+	quit          func()           // closes the window (set by runWindow)
+	look          func(light bool) // the title bar light or dark, as the page is (set by runWindow)
 	clip          *clipWatch
 }
 
@@ -261,6 +262,15 @@ func (s *server) api(r *http.Request) (any, error) {
 		b.art = art.all(b.Pics, 1500*time.Millisecond)
 		showToast(b)
 		return M{"ok": true}, nil
+	case "POST /api/look": // the page is light or dark now: the window's title bar follows
+		var b struct{ Light bool }
+		if err := read(&b); err != nil {
+			return nil, err
+		}
+		if s.look != nil {
+			s.look(b.Light)
+		}
+		return M{"ok": true}, nil
 	case "GET /api/update":
 		return s.checkUpdate()
 	case "POST /api/update":
@@ -316,6 +326,15 @@ func (st *store) all() map[string]json.RawMessage {
 		out[k] = v
 	}
 	return out
+}
+
+// savedLook is what the player picked under Light or dark in Settings: "light", "dark", or "" for as Windows is.
+func (st *store) savedLook() string {
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	var v struct{ Look string }
+	_ = json.Unmarshal(st.docs["data/users/me/settings"], &v)
+	return v.Look
 }
 
 func (st *store) put(path string, data json.RawMessage) error {

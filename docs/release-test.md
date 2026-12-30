@@ -9,7 +9,8 @@ For a chat: give the owner the list under Now, in plain words. A line that passe
 what a user would notice and no chat could try. After a release, what was not tried moves to Still to try. Keep Now under eight lines: take a few from Still to try when it is short.
 
 ## Now: changed since 2026.12.30.2
-Nothing yet.
+- [ ] **App window:** in Windows' settings turn apps to light (Personalisation, Colours): the dashboard and its title bar turn light while it is open. Close and open it: no dark flash. Then Settings > Light or dark > Dark: both turn dark and stay so after a restart.
+- [ ] **App window, light:** open a character and look at Gear & skills, Passive tree and Crafting with an item: every word and picture can be made out.
 
 ## Still to try: in releases already, never tried for real
 Take two or three each time. The names in brackets are where the part is described.

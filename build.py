@@ -35,6 +35,10 @@ def type_scale(css):
   css = re.sub(r'(border-radius:\s*)(\d+(?:\.\d+)?)px(?=\s*[;}!])', lambda m: m.group(0) if float(m.group(2)) <= 4 or float(m.group(2)) > 40 else m.group(1) + ('8px' if float(m.group(2)) < 9 else '12px'), css)
   css = re.sub(r'(font-size:\s*)(\d+(?:\.\d+)?)px', step, css)
   return re.sub(r'(font:\s*(?:(?:normal|italic|bold|\d{3})\s+)*)(\d+(?:\.\d+)?)px', step, css)
+# a colour written by hand gets its light partner first (local/tools/light.py)
+import sys
+sys.path.insert(0, os.path.join(here, 'local', 'tools')); sys.dont_write_bytecode = True; import light
+light.run()
 for _css in ('page.css', 'craft.css', 'strats.css', 'pics.css', 'look.css'):
   _p = os.path.join(here, 'dashboard', _css); _old = open(_p, encoding='utf-8').read(); _new = type_scale(_old)
   if _new != _old: open(_p, 'w', encoding='utf-8').write(_new); print('dashboard/' + _css, 'text sizes put on the scale')

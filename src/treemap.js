@@ -171,8 +171,8 @@ tip.classList.toggle('tm-dock', dock);
 tip.replaceChildren();
 const p = n.kind === 'Notable' || n.kind === 'Keystone' ? pic(n.name, 'px-m', null, 'node') : null;
 const h = make('div', 'tm-th'), w = make('div', 'tm-tw'), sub = make('div', 'tm-ts'), dot = make('i', 'tm-dot');
-if (p) { p.style.setProperty('--c', TM_COL[n.taken] || '#5c5a54'); h.append(p); }
-dot.style.background = n.taken ? TM_COL[n.taken] : '#5c5a54';
+if (p) { p.style.setProperty('--c', TM_COL[n.taken] || 'light-dark(#b9b3aa, #5c5a54)'); h.append(p); }
+dot.style.background = n.taken ? TM_COL[n.taken] : 'light-dark(#b9b3aa, #5c5a54)';
 sub.append(dot, make('span', null, (n.kind === 'Normal' ? 'Small passive' : n.kind) + ', ' + tmSetName(n.taken).toLowerCase().replace(/^core, /, '')));
 w.append(make('div', 'tm-tn', n.name || n.kind), sub); h.append(w);
 if (dock) { const x = make('button', 'tm-x', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.addEventListener('click', () => { m.sel = null; tip.hidden = true; m.tipNode = null; m.schedule(); }); h.append(x); }
@@ -379,7 +379,7 @@ const src = window.SKILL_ART.urls[f.a[0]]; let im = TM_SHEET[src];
 if (!im) { im = TM_SHEET[src] = new Image(); im.addEventListener('load', () => dash.draw('tree_map')); im.src = src; }
 if (!im.complete || !im.naturalWidth) return false;
 const key = n.kind === 'Keystone', q = Math.max(key ? 13 : 9, Math.min(key ? 40 : 30, r * (key ? 1.5 : 1.7)));
-const al = ctx.globalAlpha; if (al < 1) { ctx.globalAlpha = 1; ctx.fillStyle = '#0e0e0d'; ctx.beginPath(); ctx.arc(n.sx, n.sy, q + 1, 0, 6.2832); ctx.fill(); ctx.globalAlpha = al; } // so links do not show through a faint picture
+const al = ctx.globalAlpha; if (al < 1) { ctx.globalAlpha = 1; ctx.fillStyle = tone('light-dark(#fdfbf8, #0e0e0d)'); ctx.beginPath(); ctx.arc(n.sx, n.sy, q + 1, 0, 6.2832); ctx.fill(); ctx.globalAlpha = al; } // so links do not show through a faint picture
 ctx.save(); ctx.beginPath(); ctx.arc(n.sx, n.sy, q, 0, 6.2832); ctx.clip(); ctx.drawImage(im, f.a[1], f.a[2], f.a[3], f.a[4], n.sx - q, n.sy - q, q * 2, q * 2); ctx.restore();
 ctx.lineWidth = Math.max(2, Math.min(3.5, q * 0.16)); ctx.beginPath(); ctx.arc(n.sx, n.sy, q, 0, 6.2832); ctx.stroke();
 if (key) { ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(n.sx, n.sy, q + 4.5, 0, 6.2832); ctx.stroke(); }
@@ -417,7 +417,7 @@ n.vis = n.sx > -margin && n.sx < w + margin && n.sy > -margin && n.sy < h + marg
 if (n.vis) vis.push(n);
 });
 m.vis = vis;
-ctx.lineWidth = 1; ctx.strokeStyle = '#2f2e2c'; ctx.beginPath();
+ctx.lineWidth = 1; ctx.strokeStyle = tone('light-dark(#dcd7cf, #2f2e2c)'); ctx.beginPath();
 const colored = { core: [], set1: [], set2: [], set3: [], add: [], drop: [] };
 const T = tmTrace(P), tq = !T ? 0 : window.matchMedia('(prefers-reduced-motion: reduce)').matches ? T.n : Math.max(0, (performance.now() - T.t0) / T.ms) * T.n, tracing = T && tq < T.n;
 P.edges.forEach((e) => {
@@ -435,11 +435,11 @@ const near = k > 0.17;
 vis.forEach((n) => {
 if (n.taken && !tmFaded(n)) return;
 if (near && (n.kind === 'Notable' || n.kind === 'Keystone')) {
-ctx.globalAlpha = 0.42; ctx.strokeStyle = '#8b867b'; const drawn = tmIcon(ctx, n, tmRad(n, k)); ctx.globalAlpha = 1;
+ctx.globalAlpha = 0.42; ctx.strokeStyle = tone('light-dark(#857b71, #8b867b)'); const drawn = tmIcon(ctx, n, tmRad(n, k)); ctx.globalAlpha = 1;
 if (drawn) return;
 }
 const r = tmRad(n, k);
-ctx.fillStyle = n.kind === 'Normal' ? '#353431' : '#4c4b48';
+ctx.fillStyle = tone(n.kind === 'Normal' ? 'light-dark(#d0cac1, #353431)' : 'light-dark(#b5aea4, #4c4b48)');
 if (r < 1.6) ctx.fillRect(n.sx - r, n.sy - r, r * 2, r * 2);
 else { ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, 6.2832); ctx.fill(); }
 });
@@ -448,14 +448,14 @@ const isRec = TM.plan === 'rec' && P.list.some((n) => n.taken === 'add' || n.tak
 ['core', 'set1', 'set2', 'set3', 'drop', 'add'].forEach((g) => {
 if (!colored[g].length) return;
 ctx.globalAlpha = dim(g); ctx.lineWidth = isRec && dim(g) === 1 ? wide + 1.6 : wide; ctx.setLineDash(g === 'drop' ? [5, 5] : []);
-ctx.strokeStyle = TM_COL[g]; ctx.beginPath();
+ctx.strokeStyle = tone(TM_COL[g]); ctx.beginPath();
 colored[g].forEach((e) => { ctx.moveTo(e[0].sx, e[0].sy); ctx.lineTo(e[1].sx, e[1].sy); });
 ctx.stroke();
 });
 ctx.globalAlpha = 1; ctx.setLineDash([]);
 const mine = vis.filter((n) => n.taken && !tmFaded(n));
 ['core', 'set1', 'set2', 'set3', 'drop', 'add'].forEach((g) => {
-ctx.fillStyle = TM_COL[g]; ctx.strokeStyle = TM_COL[g]; ctx.globalAlpha = dim(g);
+ctx.fillStyle = tone(TM_COL[g]); ctx.strokeStyle = tone(TM_COL[g]); ctx.globalAlpha = dim(g);
 mine.forEach((n) => {
 if (n.taken !== g || (tracing && g === 'add' && T.dep.get(n.id) > tq)) return;
 const r = tmRad(n, k) + (isRec && dim(g) === 1 ? 2.6 : 1.6);
@@ -477,7 +477,7 @@ if (n.kind === 'Notable') { ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(n.sx, 
 });
 ctx.globalAlpha = 1;
 if (T && T.segs.length) {
-ctx.strokeStyle = ctx.fillStyle = TM_COL.add; ctx.lineWidth = wide + 1.6; ctx.lineCap = 'round'; ctx.beginPath();
+ctx.strokeStyle = ctx.fillStyle = tone(TM_COL.add); ctx.lineWidth = wide + 1.6; ctx.lineCap = 'round'; ctx.beginPath();
 T.segs.forEach(([a, b, d]) => { const f = Math.max(0, Math.min(1, tq - d)); if (f > 0) { ctx.moveTo(a.sx, a.sy); ctx.lineTo(a.sx + (b.sx - a.sx) * f, a.sy + (b.sy - a.sy) * f); } });
 ctx.stroke();
 T.segs.forEach(([a, b, d]) => { [a, b].forEach((n) => { if (T.dep.has(n.id) && n.taken !== 'add' && T.dep.get(n.id) <= tq) { ctx.beginPath(); ctx.arc(n.sx, n.sy, tmRad(n, k) + 2.2, 0, 6.2832); ctx.fill(); } }); });
@@ -485,7 +485,7 @@ if (tracing) m.schedule();
 }
 const hits = words.length ? vis.filter((n) => words.every((t) => n.hay.includes(t))) : [];
 if (hits.length) {
-ctx.strokeStyle = TM_HIT; ctx.lineWidth = 2;
+ctx.strokeStyle = tone(TM_HIT); ctx.lineWidth = 2;
 hits.forEach((n) => { ctx.beginPath(); ctx.arc(n.sx, n.sy, Math.max(5, tmRad(n, k) + 4), 0, 6.2832); ctx.stroke(); });
 }
 const px = Math.round(Math.max(11, Math.min(14, 10 + k * 14)));
@@ -508,18 +508,18 @@ let hit = null;
 for (const hard of must ? [false, true] : [false]) for (const s of spots) if (!hit && free(s[0], s[1], hard)) hit = s;
 if (!hit) return;
 placed.push([hit[0] - 3, hit[1] - hh, hit[0] + tw + 3, hit[1] + hh]);
-ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(10,10,10,.92)'; ctx.strokeText(n.name, hit[0], hit[1]);
-ctx.fillStyle = color; ctx.fillText(n.name, hit[0], hit[1]);
+ctx.lineWidth = 4; ctx.strokeStyle = tone('light-dark(rgba(253,251,248,.94), rgba(10,10,10,.92))'); ctx.strokeText(n.name, hit[0], hit[1]);
+ctx.fillStyle = tone(color); ctx.fillText(n.name, hit[0], hit[1]);
 };
-if (cur && cur.vis && cur.kind !== 'Normal') label(cur, '#ffffff', true, 700);
+if (cur && cur.vis && cur.kind !== 'Normal') label(cur, 'light-dark(#14100e, #ffffff)', true, 700);
 if (hits.length && hits.length <= 40) hits.forEach((n) => { if (n !== cur) label(n, TM_HIT, true); });
 const rank = { Keystone: 0, Notable: 1, Socket: 2, 'Class start': 3, 'Ascendancy start': 3 }, big = (n) => n.kind in rank && n !== cur && !hits.includes(n), order = (a, b) => rank[a.kind] - rank[b.kind];
 const news = isRec ? mine.filter((n) => (n.taken === 'add' || n.taken === 'drop') && big(n)) : [];
 news.sort(order).forEach((n) => label(n, TM_COL[n.taken], true, 700));
-mine.filter((n) => big(n) && !news.includes(n)).sort(order).forEach((n) => label(n, isRec ? '#8b867b' : '#f0efeb'));
-if (near) vis.filter((n) => (!n.taken || tmFaded(n)) && big(n) && (n.kind === 'Notable' || n.kind === 'Keystone')).sort(order).forEach((n) => label(n, '#948f86', false, 400));
+mine.filter((n) => big(n) && !news.includes(n)).sort(order).forEach((n) => label(n, isRec ? 'light-dark(#857b71, #8b867b)' : 'light-dark(#29231f, #f0efeb)'));
+if (near) vis.filter((n) => (!n.taken || tmFaded(n)) && big(n) && (n.kind === 'Notable' || n.kind === 'Keystone')).sort(order).forEach((n) => label(n, 'light-dark(#776d64, #948f86)', false, 400));
 if (cur && cur.vis) {
-ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2;
+ctx.strokeStyle = tone('light-dark(#14100e, #ffffff)'); ctx.lineWidth = 2;
 ctx.beginPath(); ctx.arc(cur.sx, cur.sy, (cur.pr || tmRad(cur, k)) + 5, 0, 6.2832); ctx.stroke();
 m.showTip();
 }
@@ -535,17 +535,17 @@ if (m.mini.style.height !== mh + 'px') { m.mini.style.height = mh + 'px'; m.mcac
 const s = Math.min((mw - 10) / bw, (mh - 10) / bh);
 const L = { s, x0: b.x0, y0: b.y0, ox: (mw - bw * s) / 2, oy: (mh - bh * s) / 2 };
 m.mm = L;
-const key = [TM.view, TM.show, TM.plan, mw, mh, dpr].join('|');
+const key = [TM.view, TM.show, TM.plan, mw, mh, dpr, isLight()].join('|');
 if (!m.mcache || m.mcache.key !== key || m.mcache.rows !== m.prep.rows) {
 const oc = document.createElement('canvas');
 oc.width = Math.round(mw * dpr); oc.height = Math.round(mh * dpr);
 const o = oc.getContext && oc.getContext('2d');
 if (!o) return;
 o.setTransform(dpr, 0, 0, dpr, 0, 0);
-o.fillStyle = '#464542';
+o.fillStyle = tone('light-dark(#c4bdb3, #464542)');
 P.list.forEach((n) => { if (!n.taken || tmFaded(n)) o.fillRect((n.x - b.x0) * s + L.ox - 0.4, (n.y - b.y0) * s + L.oy - 0.4, 0.9, 0.9); });
 ['core', 'set1', 'set2', 'set3', 'drop', 'add'].forEach((g) => {
-o.fillStyle = TM_COL[g];
+o.fillStyle = tone(TM_COL[g]);
 P.list.forEach((n) => { if (n.taken === g && !tmFaded(n)) o.fillRect((n.x - b.x0) * s + L.ox - 1, (n.y - b.y0) * s + L.oy - 1, 2, 2); });
 });
 m.mcache = { key, rows: m.prep.rows, oc };
@@ -557,7 +557,7 @@ c.drawImage(m.mcache.oc, 0, 0);
 c.setTransform(dpr, 0, 0, dpr, 0, 0);
 const vw = m.w / v.k, vh = m.h / v.k;
 const rx = (v.cx - vw / 2 - b.x0) * s + L.ox, ry = (v.cy - vh / 2 - b.y0) * s + L.oy, rw = vw * s, rh = vh * s;
-c.fillStyle = 'rgba(232,237,243,.10)'; c.strokeStyle = 'rgba(232,237,243,.85)'; c.lineWidth = 1;
+c.fillStyle = tone('light-dark(rgba(38,30,28,.07), rgba(232,237,243,.10))'); c.strokeStyle = tone('light-dark(rgba(38,30,28,.7), rgba(232,237,243,.85))'); c.lineWidth = 1;
 c.beginPath(); c.rect(rx, ry, rw, rh); c.fill(); c.stroke();
 }
 

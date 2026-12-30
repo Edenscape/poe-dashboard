@@ -141,12 +141,14 @@ def main():
     # the loading screen (local/boot.html): first on its own at /start, then on top of the page until motion.js takes it away
     boot = open(os.path.join(HERE, 'boot.html'), encoding='utf-8').read().split('-->', 1)[1]
     boot_css, boot_div = [x.strip() for x in boot.split('<!--split-->')]
+    # light or dark, as last picked in Settings, before anything is drawn (applyLook in core.js keeps it there)
+    look = "<script>try { document.documentElement.style.colorScheme = localStorage.getItem('poe2-look') || 'light dark'; } catch (e) {}</script>"
     open(os.path.join(out, 'boot.html'), 'w', encoding='utf-8').write(
-        '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>PoE2 Dashboard</title>\n' + boot_css +
+        '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>PoE2 Dashboard</title>\n' + look + boot_css +
         '\n</head>\n<body>\n<script>try { sessionStorage.setItem(\'pd.boot\', Date.now()); } catch (e) {}</script>\n' + boot_div +
         '\n<script>location.replace(\'/\');</script>\n</body>\n</html>\n')
     html = ('<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n'
-            '<title>PoE2 characters dashboard</title>\n' + boot_css + '\n<link rel="icon" href="art/icon.webp">\n'
+            '<title>PoE2 characters dashboard</title>\n' + look + boot_css + '\n<link rel="icon" href="art/icon.webp">\n'
             '<link rel="stylesheet" href="base.css">\n' + ''.join('<link rel="stylesheet" href="%s">\n' % c for c in CSS) + 
             '<script src="d3.min.js"></script>\n<script src="sources.js"></script>\n<script src="runtime.js"></script>\n<script src="asc_art.js"></script>\n'
             '</head>\n<body>\n' + boot_div + '\n<div id="dash-root">\n' + body + '\n</div>\n</body>\n</html>\n')

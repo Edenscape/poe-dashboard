@@ -14,13 +14,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 30 Dec 2026, after 2026.12.30.2 went out.
+Last updated: 30 Dec 2026, after the light mode.
 
 ## Released
 - Latest release: **2026.12.30.2** (tag on `ff58844`, 30 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** nothing. `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** the light mode (30 Dec 2026; it changes `app/` too: the title bar). `local/version.json` still has the last release's version and notes: set both before the next one.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 30 Dec 2026 (run 52624233636, on `ff58844`):
   needed again once `analysis/` changes. It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
@@ -29,7 +29,6 @@ Last updated: 30 Dec 2026, after 2026.12.30.2 went out.
 
 ## In progress
 One page or part per chat.
-- **A light mode** that follows Windows: asked about, left for last. About 650 colours in the stylesheets and 90 in the scripts are written by hand, and the trees are drawn on a canvas.
 - **Faults and loose ends:**
   - Good mods rest on a thin read of this league: a new one is under way, about six visits (`docs/data.md`; how far it is: `redo` in `local/data/worn_counts.json`).
 
@@ -60,7 +59,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - A Path of Exile 1 version: the same dashboard or a separate one.
 
 ## Decisions to keep
-- **Look:** dark, with a changeable accent (Ivory unless changed), in the refined look: glass only over a picture, plain pages held together by space (a line only starts a new part), one filled button a page (the next step), Helvetica in two weights. A gain is plain and a loss is red. Minimalist, little text, pictures where possible. One version of
+- **Look:** dark or light, as the device is unless Settings says otherwise, with a changeable accent (Ivory unless changed), in the refined look: glass only over a picture, plain pages held together by space (a line only starts a new part), one filled button a page (the next step), Helvetica in two weights. A gain is plain and a loss is red. Minimalist, little text, pictures where possible. One version of
   each page: what to do is open, the depth is closed under it, and Open everything opens it all. It has to work on a phone and a PC.
 - **Crafting:** for profit, not for the player's own characters. Mods, base and odds decide; an estimated price never settles a
   close call. In the game, show craft or vendor, then only the next step.
@@ -71,6 +70,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - **Sharing:** other players use the Windows app, which starts empty. The live dashboard is private.
 
 ## Traps
+- A colour written by hand is the dark one: `build.py` turns it into `light-dark(light, dark)`. In a script write the pair yourself, and on a canvas put it through `tone()` (`docs/page.md`, Light and dark).
 - A stored page file may be at most 256 KB. `build.py` says how much room is left.
 - The live dashboard runs each script in a scope of its own. As far as it shows: a file can use the let, const and class of files
   loaded before it, not of files loaded after it, so `main.js` cannot read a variable of `more.js`. A plain browser test does not

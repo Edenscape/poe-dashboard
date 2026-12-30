@@ -7,6 +7,22 @@ Unless a part says otherwise, nobody has looked at it in the Windows window, on 
 A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 36 KB and `craft_app.js` 26 KB: since 29 Dec
 2026 `live_fold.py` stores it with short names inside its functions, as `main.js`, `more.js` and `craft_engine.js`, and `build.py` measures it that way. The app keeps the long names. On the live dashboard `more.js` has 23 KB (it carries `craft_data.js`), `page.css` 48 KB, `strats.js` (which takes `guide.js`) 59 KB.
 
+## Light and dark (30 Dec 2026)
+Settings > Look and feel > Light or dark: Match my device (the default), Light or Dark (`settings.look`). The dark look is as it was, compared picture by picture on every page.
+- **Every colour is a pair,** `light-dark(light, dark)`, in one set of stylesheets. The browser takes the side the page's `color-scheme` asks for, inside variables too, so a part that has to stay dark needs only `color-scheme: dark`.
+- **A new colour** is written as before, for the dark look: `build.py` gives it its light partner by what it is for (`local/tools/light.py`: a page turns pale, text dark until it reads at 4.5:1, a line or a bar until 3:1).
+  A pair is never changed after that, so one that looks wrong is put right by hand. The same in both: write the pair twice. A unit check fails on a colour without one.
+- **The light palette** was chosen by hand: paper `#faf7f2`, panels `#f2ede5`, ink `#1f1a17`, two greys `#4f4740` and `#645a52`, and white for what floats (menus, cards, tips) and for fields.
+- **`applyLook`** (`core.js`) sets it, keeps the choice in the browser (`poe2-look`, for the loading screen), puts `data-look` on `html` and sends the event `poe2-look` when the page turns. What is drawn, not styled, listens for it:
+  the trees, the frost, the bars moved out of the page on a phone, the app's title bar.
+- **In a script,** a colour given to an element is a pair as text. A canvas cannot read one: `tone()` picks the side.
+- **Accents** (`accentLight`): the same colour, darker until white reads on it. Ivory becomes ink.
+- **The frost** in light is the same points made pale (`frPale` in `frost.js`) under thin veils; the sheet is thicker at its top, where it lies over the art. `frost.py` checks both looks.
+- A picture in a `url()` cannot be a pair: the arrows on selects have a `[data-look="light"]` rule at the end of `look.css`.
+- **The app:** `savedLook` and `windowsLight` choose the window's first colour, then the page tells it (`/api/look`).
+- Not tested: the app's own window, a real phone, the game's pictures of gems, passives and map items on a light page (they are not in this repository).
+- Not done: the box over the game stays dark, as it lies over the game.
+
 ## One view: one version of each page (29 Dec 2026)
 Agreed with the owner on 29 Dec 2026: one version of each page, Simple's layout with the depth closed on the page. What only repeats something else is deleted,
 not folded, and a pro gets one button a page that opens every closed section (`.ov-all`, `data-all` is the tab; in `overview.js`; Strats has its own, `docs/strats.md`). Every page is done, and the

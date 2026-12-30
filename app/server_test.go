@@ -91,6 +91,27 @@ func TestStoreSurvivesRestartAndDamage(t *testing.T) {
 	}
 }
 
+func TestLookFollowsThePage(t *testing.T) {
+	s, do := testServer(t)
+	if c, _ := do("POST", "/api/look", `{"light":true}`, nil); c != 200 { // no window (yet): nothing to do, no error
+		t.Fatal(c)
+	}
+	got := []bool{}
+	s.look = func(l bool) { got = append(got, l) }
+	do("POST", "/api/look", `{"light":true}`, nil)
+	do("POST", "/api/look", `{"light":false}`, nil)
+	if len(got) != 2 || !got[0] || got[1] {
+		t.Fatal(got)
+	}
+	if s.store.savedLook() != "" {
+		t.Fatal("nothing saved yet")
+	}
+	do("POST", "/api/store", `{"path":"data/users/me/settings","data":{"look":"light"}}`, nil)
+	if s.store.savedLook() != "light" {
+		t.Fatal(s.store.savedLook())
+	}
+}
+
 func TestDeepHandOff(t *testing.T) {
 	s, do := testServer(t)
 	if c, _ := do("POST", "/api/deep", `{"id":"../x","name":"n","request":{}}`, nil); c != 400 {

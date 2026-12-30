@@ -13,6 +13,10 @@ async function appApi(path, body) {
   return j;
 }
 
+/* ---------- the window's title bar is light or dark with the page (applyLook in core.js) ---------- */
+const appLook = () => appApi('look', { light: isLight() }).catch(() => { /* only the title bar keeps its colour */ });
+window.addEventListener('poe2-look', appLook); appLook();
+
 /* ---------- links ---------- */
 function appOpen(url) { appApi('open', { url: String(url) }).catch(() => alertLine('That link could not be opened.')); }
 window.open = function (url) { appOpen(url); return {}; };

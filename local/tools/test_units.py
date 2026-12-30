@@ -484,6 +484,13 @@ la_ = {'a': dm_(ehp=9770, ch=2600), 'b': dm_(ehp=10500, p=3100, f=2060)}; la_ = 
 must(la_['a']['def_pct'] > la_['b']['def_pct'] > 1, 'the test\'s chaos piece is the better one by the figure the plan weighs (%s, %s)' % (la_['a']['def_pct'], la_['b']['def_pct']))
 lp_ = plans.build(pp_, DB, la_, lambda seqs: [[la_[k] for k in ks] for ks in seqs], lambda ks: True, 0, 5)
 must(lp_ and all([s['key'] for s in p['steps']] == ['b'] for p in lp_['list']) and next(p for p in lp_['list'] if p['id'] == 'ehp')['lost'] == [{'rank': 1, 'dps': 0.0, 'ehp': -2.3}], 'the plans leave it out, say so, and take the next piece for the slot')
+# light or dark (30 Dec 2026): a colour with no light partner is a dark patch on a light page, and nothing else would say so
+sys.path.insert(0, HERE); import light; bare_ = []
+for f in light.FILES:
+    t_ = open(os.path.join(light.HERE, f), encoding='utf-8').read(); [light.pairs(x, bare_) for x in (re.findall(r'<style>(.*?)</style>', t_, re.S) if f.endswith('.html') else [t_])]
+must(not bare_, 'every colour in the stylesheets has a light partner: run build.py (%s)' % bare_[:3])
+must(light.pairs('a { color: #fff; background: rgba(0,0,0,.2) url("x#fff"); mask: linear-gradient(#000, #0000); } b { color: light-dark(#123, #456) }') == 'a { color: light-dark(#161616, #fff); background: light-dark(rgba(62,46,34,.06), rgba(0,0,0,.2)) url("x#fff"); mask: linear-gradient(#000, #0000); } b { color: light-dark(#123, #456) }', 'a colour gets its partner by what it is for, and a pair is left as it is')
+
 def settled(kinds_, gives):
     """autoplan.py's settle on made-up steps: kinds_ {key: slot}, gives(keys before, key) -> what the step measures there"""
     M_ = {k: {'kind': 'gear', 'slot': s} for k, s in kinds_.items()}; sc = lambda r: r['dps_pct'] + .5 * r['def_pct']; one = {k: gives([], k) for k in kinds_}; v = lambda k: sc(one[k])

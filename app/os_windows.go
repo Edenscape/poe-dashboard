@@ -50,21 +50,40 @@ type createStruct struct {
 // asPtr turns an address Windows passed in a hook into a pointer (it stays valid for the hook call).
 func asPtr(p uintptr) unsafe.Pointer { return *(*unsafe.Pointer)(unsafe.Pointer(&p)) }
 
-// pageBG is the page's background, #0a0a0a, as a Windows colour (0x00BBGGRR).
-const pageBG = 0x0A0A0A
+// pageBG is the page's background, #0a0a0a or on a light page #faf7f2, as a Windows colour (0x00BBGGRR).
+func pageBG(light bool) uint32 {
+	if light {
+		return 0xF2F7FA
+	}
+	return 0x0A0A0A
+}
 
-// darkTitle gives the window a dark title bar (Windows 10 and 11) in the page's colour (Windows 11).
-func darkTitle(hwnd uintptr) {
-	on, c := int32(1), uint32(pageBG)
+// windowsLight: Windows shows apps light (Settings > Personalisation > Colours).
+func windowsLight() bool {
+	k, err := registry.OpenKey(registry.CURRENT_USER, `Software\Microsoft\Windows\CurrentVersion\Themes\Personalize`, registry.QUERY_VALUE)
+	if err != nil {
+		return false
+	}
+	defer k.Close()
+	v, _, err := k.GetIntegerValue("AppsUseLightTheme")
+	return err == nil && v == 1
+}
+
+// titleBar gives the window a dark or light title bar (Windows 10 and 11) in the page's colour (Windows 11).
+func titleBar(hwnd uintptr, light bool) {
+	on, c := int32(1), pageBG(light)
+	if light {
+		on = 0
+	}
 	_, _, _ = dwmSetAttr.Call(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, uintptr(unsafe.Pointer(&on)), 4)
 	_, _, _ = dwmSetAttr.Call(hwnd, 35 /* DWMWA_CAPTION_COLOR */, uintptr(unsafe.Pointer(&c)), 4)
 }
 
-// darkFromTheStart watches this thread's windows being made and, for the dashboard's window, before it is first
-// shown: paints its background in the page's colour (not white), gives it the dark title bar and opens it maximised,
+// colourFromTheStart watches this thread's windows being made and, for the dashboard's window, before it is first
+// shown: paints its background in the page's colour, gives it the title bar that goes with it and opens it maximised,
 // so opening the app shows no white window and no jump in size. Returns a function that stops watching.
-func darkFromTheStart() func() {
-	brush, _, _ := createBrush.Call(pageBG)
+func colourFromTheStart(light bool) func() {
+	brush, _, _ := createBrush.Call(uintptr(pageBG(light)))
 	var h uintptr
 	cb := windows.NewCallback(func(code, wp, lp uintptr) uintptr {
 		if int32(code) == 3 /* HCBT_CREATEWND */ {
@@ -74,7 +93,7 @@ func darkFromTheStart() func() {
 				if brush != 0 {
 					_, _, _ = setClassLong.Call(wp, ^uintptr(9) /* GCLP_HBRBACKGROUND, -10 */, brush)
 				}
-				darkTitle(wp)
+				titleBar(wp, light)
 				if cbt := (*struct{ cs *createStruct })(asPtr(lp)); cbt.cs != nil {
 					cbt.cs.Style |= 0x01000000 // WS_MAXIMIZE
 				}
@@ -136,11 +155,17 @@ func startDetached(exe string, args ...string) error {
 
 func runWindow(s *server, start, webviewData string) {
 	if v, err := webviewloader.GetInstalledVersion(); err == nil && v != "" {
-		// the page's colour under everything, so there is no white before the loading screen paints
-		_ = os.Setenv("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "0xFF090C11")
+		look := s.store.savedLook()
+		light := look == "light" || (look != "dark" && windowsLight())
+		// the page's colour under everything, so there is no flash before the loading screen paints
+		under := "0xFF090C11"
+		if light {
+			under = "0xFFFAF7F2"
+		}
+		_ = os.Setenv("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", under)
 		// with the game in front this window is covered: Edge would slow its page to a crawl, and answers about copied items would come late
 		_ = os.Setenv("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows")
-		stop := darkFromTheStart()
+		stop := colourFromTheStart(light)
 		w := webview2.NewWithOptions(webview2.WebViewOptions{
 			Debug:         true, // keeps the right-click menu (paste a build code) and F12
 			AutoFocus:     true,
@@ -149,7 +174,8 @@ func runWindow(s *server, start, webviewData string) {
 		})
 		stop()
 		if w != nil {
-			darkTitle(uintptr(w.Window()))
+			titleBar(uintptr(w.Window()), light)
+			s.look = func(l bool) { w.Dispatch(func() { titleBar(uintptr(w.Window()), l) }) }
 			w.SetSize(900, 600, webview2.HintMin)
 			_, _, _ = showWindow.Call(uintptr(w.Window()), windows.SW_MAXIMIZE)
 			s.quit = func() { w.Dispatch(func() { w.Terminate() }) }

@@ -93,6 +93,8 @@ dash.onData(() => {
   document.querySelectorAll('input[name="set-theme"]').forEach((el) => { el.checked = el.value === ga; });
   document.querySelectorAll('input[name="cs-theme"]').forEach((el) => { el.checked = el.value === (cs.accent ? accentOf(cs.accent) : ''); });
   document.querySelectorAll('.nj-sw-any').forEach((l) => { const v = (l.dataset.any === 'set' ? s : cs).accent, on = /^#/.test(v || ''); l.classList.toggle('on', on); if (on) l.firstElementChild.value = v; });
+  if ((s.look || '') !== LOOK_SET && dash.data('settings').status === 'ok') applyLook(s.look || '');
+  document.querySelectorAll('input[name="set-look"]').forEach((el) => { el.checked = el.value === LOOK_SET; });
   document.querySelectorAll('#set-large').forEach((el) => { el.checked = s.large === true; });
   document.querySelectorAll('#cs-tab').forEach((el) => { if (free(el)) el.value = TAB_KEYS.indexOf(cs.tab) >= 0 ? cs.tab : 'overview'; });
   applyTheme();
@@ -222,6 +224,7 @@ document.querySelectorAll('#set-safety').forEach((el) => el.addEventListener('ch
 document.querySelectorAll('#set-solo').forEach((el) => el.addEventListener('change', () => setTrade(el.value === 'none')));
 document.querySelectorAll('#set-hide').forEach((el) => el.addEventListener('change', () => saveChar({ hide_done: el.checked })));
 document.querySelectorAll('#set-large').forEach((el) => el.addEventListener('change', async () => { await saveSettings({ large: el.checked ? true : null }); applyTheme(); }));
+document.querySelectorAll('input[name="set-look"]').forEach((el) => el.addEventListener('change', () => { if (!el.checked) return; applyLook(el.value); saveSettings({ look: el.value || null }); }));
 document.querySelectorAll('input[name="set-theme"]').forEach((el) => el.addEventListener('change', async () => { if (!el.checked) return; await saveSettings({ accent: el.value === 'ivory' ? null : accentOf(el.value) }); applyTheme(); dash.draw('home_cards'); }));
 document.querySelectorAll('input[name="cs-theme"]').forEach((el) => el.addEventListener('change', () => { if (el.checked) saveChar({ accent: el.value ? accentOf(el.value) : null }); }));
 document.querySelectorAll('#cs-tab').forEach((el) => el.addEventListener('change', () => saveChar({ tab: TAB_KEYS.indexOf(el.value) > 0 ? el.value : null })));

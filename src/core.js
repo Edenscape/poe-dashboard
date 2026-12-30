@@ -53,6 +53,20 @@ function charRows(rows) {
   return out;
 }
 // ----- accent colour (the look itself is always Ivory): the dashboard's, or a character's own (Settings, and the gear on each card)
+// ----- light or dark (30 Dec 2026): what Windows (or the phone) is set to, unless the player picks one in Settings. The stylesheets hold both, as light-dark(light, dark), and the browser
+// takes the one the page's color-scheme asks for (local/tools/light.py). A canvas cannot: tone() picks for it. The last choice is kept in the browser too, for the loading screen
+const LOOK_MQ = window.matchMedia('(prefers-color-scheme: light)');
+let LOOK_SET = ''; try { LOOK_SET = localStorage.getItem('poe2-look') || ''; } catch (e) { /* no storage here: it follows the system until the settings are read */ }
+const isLight = () => LOOK_SET === 'light' || (LOOK_SET !== 'dark' && LOOK_MQ.matches);
+window.tone = (c) => { const m = /^light-dark\(\s*((?:[^,()]|\([^)]*\))+),\s*((?:[^,()]|\([^)]*\))+)\)$/.exec(c); return m ? m[isLight() ? 1 : 2].trim() : c; };
+let LOOK_WAS = null;
+function applyLook(v) {
+  if (v !== undefined) { LOOK_SET = v === 'light' || v === 'dark' ? v : ''; try { if (LOOK_SET) localStorage.setItem('poe2-look', LOOK_SET); else localStorage.removeItem('poe2-look'); } catch (e) { /* as above */ } }
+  const h = document.documentElement, now = isLight() ? 'light' : 'dark'; h.style.colorScheme = LOOK_SET || 'light dark';
+  if (now === LOOK_WAS) return;
+  LOOK_WAS = h.dataset.look = now; window.dispatchEvent(new Event('poe2-look'));   // the trees, the frost and the app's window
+}
+LOOK_MQ.addEventListener('change', () => applyLook()); applyLook();
 const ACCENTS = {
   ivory: ['#e9e4da', '#cdc6b8', '#f7f3ea', '#14120e'],
   emerald: ['#34d399', '#10b981', '#8ff0cb', '#04140d'], gold: ['#e3b85c', '#c99a3a', '#f3d79a', '#1a1405'],
@@ -69,7 +83,14 @@ function accentVals(k) {
   const m = (w) => 'rgb(' + c.map((v) => Math.round(v + (255 - v) * w)).join() + ')';
   return [m(0), m(0), m(0.55), '#14120e'];
 }
-function setAccentVars(el, key) { const a = accentVals(accentOf(key)); ['--acc', '--acc-2', '--acc-hi', '--acc-ink'].forEach((v, i) => el.style.setProperty(v, a[i])); }
+// the same accent on a light page: darker until words in it read there. Ivory, which is no colour, becomes ink
+function accentLight(k, a) {
+  if (k === 'ivory') return ['#2b2420', '#5a5048', '#1f1a17', '#faf7f2'];
+  const rgb = (s) => (/^#/.test(s) ? [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) : s.match(/\d+/g).map(Number)), lum = (c) => [.2126, .7152, .0722].reduce((s, w, i) => { const v = c[i] / 255; return s + w * (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); }, 0);
+  let c = rgb(a[0]); while (lum(c) > .14) c = c.map((v) => v * .97); const m = (f) => 'rgb(' + c.map((v) => Math.round(v * f)).join() + ')';
+  return [m(1), m(.9), m(.8), '#ffffff'];
+}
+function setAccentVars(el, key) { const k = accentOf(key), d = accentVals(k), l = accentLight(k, d), a = d.map((v, i) => 'light-dark(' + l[i] + ', ' + v + ')'); ['--acc', '--acc-2', '--acc-hi', '--acc-ink'].forEach((v, i) => el.style.setProperty(v, a[i])); }
 function charKey() { return activeChar() || 'main'; }
 /** One character's own settings (colour, opening tab, ranking, hidden rows, Spirit), kept under chars in the settings document. */
 function charSet(id) { const c = settingsNow().chars; const v = c && typeof c === 'object' ? c[id || charKey()] : null; return v && typeof v === 'object' ? v : {}; }
@@ -518,7 +539,7 @@ function artEl(a, gone) {
   // lazy: a page with many pictures (the crafting prices) fetches only the ones scrolled into view
   const im = make('img'); im.alt = ''; im.draggable = false; im.loading = 'lazy'; im.decoding = 'async'; im.addEventListener('error', gone); im.src = a; return im;
 }
-const EC = { phys: '#c8c2b4', fire: '#e0564f', cold: '#5aa7e8', light: '#f2c94c', chaos: '#e060c0' };
+const EC = { phys: 'light-dark(#38352d, #c8c2b4)', fire: 'light-dark(#c0342f, #e0564f)', cold: 'light-dark(#036fb3, #5aa7e8)', light: 'light-dark(#836804, #f2c94c)', chaos: 'light-dark(#ab3f9d, #e060c0)' };
 const kfmt = (v) => (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 10000 ? Math.round(v / 1000) + 'k' : (v / 1000).toFixed(1) + 'k');
 function colored(text, color) { const s = make('span', null, text); s.style.color = color; return s; }
 function triple(parts) {
@@ -555,7 +576,7 @@ dash.draw('stats_panel', (el) => {
   sec('Character');
   const st = get('Strength (weapon set 1)') || get('Strength'), dx = get('Dexterity'), it = get('Intelligence (weapon set 3)') || get('Intelligence');
   const setWord = (c) => (c.weapon_set && Array.isArray(c.per_set) && c.per_set.length > 1 ? ' (weapon set ' + c.weapon_set + ')' : '');
-  if (st && dx && it) line('Attributes', triple([[fmtInt(st.value), '#e0564f'], [fmtInt(dx.value), '#5bbf6a'], [fmtInt(it.value), '#5aa7e8']]), 'Strength needs ' + st.target + setWord(st) + ', Dexterity ' + dx.target + setWord(dx) + ', Intelligence ' + it.target + setWord(it) + '. Each weapon set only has to meet its own.');
+  if (st && dx && it) line('Attributes', triple([[fmtInt(st.value), 'light-dark(#c0342f, #e0564f)'], [fmtInt(dx.value), 'light-dark(#037d2b, #5bbf6a)'], [fmtInt(it.value), 'light-dark(#036fb3, #5aa7e8)']]), 'Strength needs ' + st.target + setWord(st) + ', Dexterity ' + dx.target + setWord(dx) + ', Intelligence ' + it.target + setWord(it) + '. Each weapon set only has to meet its own.');
   const pp = get('Passive points used');
   if (pp && pp.target > 0) line('Passive points', txt(fmtInt(pp.value) + ' / ' + fmtInt(pp.target)));
   sec('Defensive');
@@ -707,7 +728,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
   showDetail(sel());
 }
 
-const SEGCOL = ['#c8a45a', '#7fa8d1', '#7dbd97', '#b98bc4', '#d98570', '#e4e0d8', '#9d9be0', '#78b8b4'];
+const SEGCOL = ['light-dark(#a68027, #c8a45a)', 'light-dark(#5d89b5, #7fa8d1)', 'light-dark(#4d946d, #7dbd97)', 'light-dark(#a574b1, #b98bc4)', 'light-dark(#c66c56, #d98570)', 'light-dark(#57504a, #e4e0d8)', 'light-dark(#827ec8, #9d9be0)', 'light-dark(#49918d, #78b8b4)'];
 dash.draw('spirit_meter', (box) => {
   const r = rowsOf('c_skills');
   box.replaceChildren();
@@ -925,7 +946,7 @@ dash.draw('def_bars', (box) => {
   const min = d3.min(r, (d) => d.max_map);
   const items = r.map((d) => ({
     label: d.type, pic: statSym(d.type), value: d.max_map, where: 'type=' + d.type,
-    color: d.max_map === min ? '#e0584f' : '#5aa7e8',
+    color: d.max_map === min ? 'light-dark(#c9544a, #e0584f)' : 'light-dark(#3f83bb, #5aa7e8)',
     tip: (d.type + ': ' + fmtInt(d.max_map) + ' in the sustainable Pinnacle setup.') + (d.max_map === min ? ' This is your shortest bar.' : '')
   }));
   barRows(box, items, { max, source: 'c_defence', field: 'max_map' });
