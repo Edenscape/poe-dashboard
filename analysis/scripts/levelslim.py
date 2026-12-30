@@ -10,5 +10,5 @@ def slim(P):
         r['buffs'] = [dict(name=b['name'], spirit=b['spirit'], dps=b['dps'], ehp=b['ehp'], top=b['top'], text=one(b.get('text'))) for b in a['buffs']]
         r['also'] = a['also']; r['tree'] = [dict({k: s[k] for k in ('name', 'id', 'ids', 'dps', 'ehp', 'top')}, **({'idle': True} if s.get('idle') else {})) for s in a['tree']]
         r['ascend'] = [dict({k: s[k] for k in ('name', 'id', 'ids', 'dps', 'ehp', 'top')}, text=(s.get('text') or '').replace('\n', '. ')[:260]) for s in a['ascend']]; acts.append(r)
-    return dict({k: P[k] for k in ('v', 'pv', 'asc', 'cls', 'skill', 'weapon', 'attr', 'made', 'goal', 'league', 'first', 'start', 'have') if k in P}, acts=acts)
+    return dict({k: P[k] for k in ('v', 'pv', 'patch', 'asc', 'cls', 'skill', 'weapon', 'attr', 'made', 'goal', 'league', 'first', 'start', 'have') if k in P}, acts=acts)
 if __name__ == '__main__': json.dump(slim(json.load(open(sys.argv[1], encoding='utf-8'))), open(sys.argv[2], 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

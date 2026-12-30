@@ -1,10 +1,10 @@
 # Makes the levelling plans the page has ready (local/tools/level_plans.py says which): about ten minutes each, twenty at a time, and saves them on main.
-# Runs when a change makes them old (the planner's PV, the trees or the builds of a new league) and by hand; "all" makes every one again.
+# Runs when a change makes them old (the planner's PV, its tools moved to a new patch, the trees or the builds of a new league) and by hand; "all" makes every one again.
 name: Levelling plans
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/level-plans.yml', 'analysis/scripts/levelplan.py', 'analysis/references/level_trees.json', 'local/data/top_builds.json']
+    paths: ['.github/workflows/level-plans.yml', 'analysis/scripts/levelplan.py', 'analysis/references/level_trees.json', 'analysis/references/engine.json', 'local/data/top_builds.json']
   workflow_dispatch:
     inputs:
       all: { type: boolean, default: false, description: 'Make every plan again' }

@@ -38,9 +38,19 @@ def beat():
 def failed(kind, e, tb): traceback.print_exception(kind, e, tb); tick(state='failed', error=str(e)[:300] or kind.__name__)
 sys.excepthook = failed; tick(); threading.Thread(target=beat, daemon=True).start()
 def stop(why): tick(state='failed', error=why); sys.exit(why)
+PATCH = ''   # the game patch the tools are from. The page tells by it when a plan is from before a newer one
+def patch_of(pob, src=None):
+    """what the pin file says of the Path of Building that is installed, here or on main (engine.py reads both). '' when neither names it: a copy that could not be moved"""
+    kit = lambda: open(os.path.join(HERE, '..', 'references', 'engine.json'), encoding='utf-8').read()
+    main = lambda: urllib.request.urlopen('https://raw.githubusercontent.com/Edenscape/poe-dashboard/main/analysis/references/engine.json', timeout=8).read().decode()
+    for f in src or (kit, main):
+        try: d = json.loads(f())
+        except Exception: continue
+        if pob and d.get('patch') and d['pob'].startswith(pob): return d['patch']
+    return ''
 if not A.poe2 or not A.tree:
     W = os.path.abspath(A.work or os.path.join(os.path.expanduser('~'), 'poe2-analysis')); tick(stage='Getting the tools ready'); subprocess.run([sys.executable, '-X', 'utf8', os.path.join(HERE, 'engine.py'), '--work', W], check=True, stdout=subprocess.DEVNULL)
-    J = json.load(open(os.path.join(W, 'engine.json'), encoding='utf-8')); A.poe2, A.tree = J['poe2'], J['tree']
+    J = json.load(open(os.path.join(W, 'engine.json'), encoding='utf-8')); A.poe2, A.tree = J['poe2'], J['tree']; PATCH = patch_of(J.get('pob'))
 POB = A.pob or os.path.join(os.environ.get('POE2BRAIN_CACHE_DIR') or os.path.join(os.path.expanduser('~'), '.cache', 'poe2brain'), 'pob2', 'PathOfBuilding-PoE2')
 rd = lambda *p: open(os.path.join(POB, 'src', 'Data', *p), encoding='utf-8', errors='replace').read()
 say = lambda *x: print('%4ds' % (time.time() - T0), *x, flush=True)
@@ -343,7 +353,7 @@ def plan():
 try: P = plan()
 finally:
     if POOL: POOL.close()
-RES = (dict(v=1, pv=PV, asc=A.asc, cls=CLASS, skill=A.skill, weapon=WTYPE, attr={'Str': 'Strength', 'Dex': 'Dexterity', 'Int': 'Intelligence'}[ATTR], made=time.strftime('%Y-%m-%d'), goal=WHO, league=TOP.get('league'), secs=round(time.time() - T0), measured=len(SEEN), first=A.act, acts=P, **(dict(zip(('have', 'start'), (lambda h, l: (sorted(h), l))(*own()))) if A.code_file or A.have_file else {})))
+RES = (dict(v=1, pv=PV, patch=PATCH, asc=A.asc, cls=CLASS, skill=A.skill, weapon=WTYPE, attr={'Str': 'Strength', 'Dex': 'Dexterity', 'Int': 'Intelligence'}[ATTR], made=time.strftime('%Y-%m-%d'), goal=WHO, league=TOP.get('league'), secs=round(time.time() - T0), measured=len(SEEN), first=A.act, acts=P, **(dict(zip(('have', 'start'), (lambda h, l: (sorted(h), l))(*own()))) if A.code_file or A.have_file else {})))
 if A.out: json.dump(RES, open(A.out, 'w', encoding='utf-8'), ensure_ascii=False)
 tick(state='ready', result=slim(RES))
 say('written:', A.out or A.state, len(SEEN), 'builds measured')

@@ -14,26 +14,24 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 30 Dec 2026, after the Prices tab.
+Last updated: 30 Dec 2026, after old levelling plans say so.
 
 ## Released
 - Latest release: **2026.12.30.2** (tag on `ff58844`, 30 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** the light mode (30 Dec 2026; it changes `app/` too: the title bar), Blazing, Chilling and Crackling Flux, Astrid's Creativity, Liquid Emotions on jewels, Better than yours? in the box over the game (`app/` too), the new read of good mods, Strats > Prices. `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** the light mode (30 Dec 2026; it changes `app/` too: the title bar), Blazing, Chilling and Crackling Flux, Astrid's Creativity, Liquid Emotions on jewels, Better than yours? in the box over the game (`app/` too), the new read of good mods, Strats > Prices, old levelling plans. `local/version.json` still has the last release's version and notes: set both before the next one.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 30 Dec 2026 (run 52624233636, on `ff58844`):
-  needed again once `analysis/` changes. It does not run the levelling planner (`levelplan.py`).
+  needed again once `analysis/` changes. It does not run the levelling planner (`levelplan.py`). Since then only the planner changed, and `engine.json` got the game's `patch`.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
-- The live dashboard has the same page files as `main` and the current stored analysis guide (29 Dec 2026). Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
+- The live dashboard has the same page files as `main` and the current stored analysis guide (30 Dec 2026). Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
 Nothing.
 
 ## Next
-1. **A saved levelling plan says when it is old** (`docs/levelling.md`): a line on a plan made before the game's last patch or in another league, with a way to make the acts that are left again. A plan already has `made`, `league` and
-   `pv`. What was ticked stays.
-2. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
+1. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
 
 After that nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
@@ -76,7 +74,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
   (`copy` in `src/level.js`; 30 Dec 2026: a second plan, a tick and Remove did nothing there). To test: freeze what is read. And `db.doc()` there refuses an address with an odd number of parts, at once:
   code that redraws and asks again after a failure freezes the page. A change that reads something new is opened on the live page itself before it is called done.
 - New page files do not load on the live dashboard: publish the output of `local/tools/live_fold.py`.
-- The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py` (`docs/analysis.md`).
+- The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py --newest` (`docs/analysis.md`). Run it also when nothing newer is out: it notes the patch, and until then saved levelling plans say that the planner has not caught up.
 - The Levelling plans job on GitHub saves new plans on `main`: publish them to the live dashboard after it (`level_plans.json` from `live_fold.py` to `data/team/level/plans`).
 - After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`).
 - `build.py` writes the mark of the rules into `analysis/scripts/rulesv.py` and `dashboard/craft_engine.js`: run it after a change to either, also when no page file changed.

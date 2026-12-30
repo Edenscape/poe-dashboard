@@ -2,5 +2,6 @@
  "about": "The versions the analysis was last tested on. engine.py installs these and nothing newer. Move them with local/tools/pin.py after the test builds have passed (docs/analysis.md).",
  "poe2brain": "2aa82d160839643521a53375e90ae59f2e63acc2",
  "pob": "cce19dded62c037ef570ebbcb7080dc18adb83cb",
- "at": "2026-12-29"
+ "at": "2026-12-29",
+ "patch": "1.0.1.2.2"
 }

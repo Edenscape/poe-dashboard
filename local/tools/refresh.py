@@ -187,6 +187,7 @@ def ages(N):
     k = load(os.path.join(ROOT, 'analysis', 'references', 'engine.json'))
     why = []; B = N.get('brain_news', [])
     if N.get('pob') and k['pob'] != N['pob'] and (days(k['at']) > 14 or short(N['patch']) != short(load(SEEN)['patch'])): why.append('Path of Building %s, pinned %s, and there is a newer one' % (k['pob'][:10], k['at']))
+    if short(k.get('patch')) != short(N['patch']): why.append('they are for patch %s and the game is on %s: also with nothing newer out, pin.py --newest notes that they were looked at, and saved levelling plans go by it' % (short(k.get('patch')), short(N['patch'])))
     if B is None: why.append('poe2brain %s could not be compared with the newest: look by hand' % k['poe2brain'][:10])
     elif B: why.append('poe2brain %s, pinned %s, and what we use of it changed %d time%s since: %s' % (k['poe2brain'][:10], k['at'], len(B), 's' * (len(B) > 1), '; '.join(B[:8]) + ('; and %d more' % (len(B) - 8) if len(B) > 8 else '')))
     if why: out.append(['The tools the analysis runs on', '. '.join(why), 'pin.py --newest, or --pob / --poe2brain <commit> for one of them, then the test builds, then push (the top of local/tools/pin.py)'])
@@ -196,9 +197,9 @@ def ages(N):
 
 # ---------- the line on the page: the game has moved on since this was looked at ----------
 OURS = ('How often mods roll', 'Trade filters', 'Mod odds for the analysis', 'What top players wear')   # these move without the game: not a reason to say it did
-PRICES = os.path.join(ROOT, 'local', 'data', 'cr_prices.json')
+PINNED = os.path.join(ROOT, 'analysis', 'references', 'engine.json'); PRICES = os.path.join(ROOT, 'local', 'data', 'cr_prices.json')
 def behind(seen, R, patch, league, small=False):
-    """what the page is told: {now, was, league, was_league, at, due}. due: "patch" (the first three numbers moved), "league", or "small" for a small update
+    """what the page is told: {now, was, league, was_league, at, due, tools}. tools: the patch the analysis and the levelling planner run on (engine.json). due: "patch" (the first three numbers moved), "league", or "small" for a small update
     that did change something we rest on. It stays until every rule that a patch or a league makes old has been looked at (--ok) and the data is brought up to
     date (--update). Rules marked "quiet" in rules.json are not advice (pictures, the sample character) and keep nothing up."""
     S = seen.get('rules') or {}; L = [(r, S.get(r['id']) or {'patch': '0', 'league': '', 'at': seen['at']}) for r in R if not r.get('quiet')]
@@ -207,7 +208,7 @@ def behind(seen, R, patch, league, small=False):
     if num(patch)[:3] > num(was)[:3]: due.append('patch')
     if old: due.append('league')
     if not due and small: due.append('small')
-    return {'now': patch, 'was': was, 'league': league or seen['league'], 'was_league': old or league or seen['league'], 'at': min([s['at'] for r, s in L if 'patch' in r['when']] or [seen['at']]), 'due': due}
+    return {'now': patch, 'was': was, 'league': league or seen['league'], 'was_league': old or league or seen['league'], 'at': min([s['at'] for r, s in L if 'patch' in r['when']] or [seen['at']]), 'due': due, 'tools': load(PINNED).get('patch', '')}
 def moved(D, J, seen, N):
     """did a small update change something we rest on: the game's data, or the words under a rule nobody has looked at since"""
     S = seen.get('rules') or {}

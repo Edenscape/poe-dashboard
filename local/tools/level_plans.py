@@ -5,12 +5,13 @@
   skills  the skills the form offers, with their weapons (levelplan.py --list)
   builds  this league's most played builds of every Ascendancy (top_builds.json), those a plan can be made for: {Ascendancy: [[skill, players]]}
   trees   whose passives a plan would go by: {"Ascendancy|skill" or "Ascendancy": [players read, league]}. Without an entry it rests on Path of Building alone, and the page says so
---todo prints, for .github/workflows/level-plans.yml, the builds without an up-to-date plan: none yet, an older planner (PV), another league or a new Path of Building tree. "all": every one."""
+--todo prints, for .github/workflows/level-plans.yml, the builds without an up-to-date plan: none yet, an older planner (PV), another league, tools from before a newer patch (engine.json) or a new Path of Building tree. "all": every one."""
 import collections, gzip, json, os, re, sys, urllib.request
 H = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(H, '..', '..'); S = os.path.join(R, 'analysis', 'scripts'); sys.path.insert(0, S); from levelslim import slim
 OUT = os.path.join(H, '..', 'data', 'level_plans.json'); a = sys.argv[1:]; rd = lambda p: json.load(open(p, encoding='utf-8')); TOP = rd(os.path.join(H, '..', 'data', 'top_builds.json')); PV = int(re.search(r'^PV = (\d+)', open(os.path.join(S, 'levelplan.py'), encoding='utf-8').read(), re.M)[1])
 # On poe.ninja's list of main skills, and played beside another one: a way to travel, exposure, a totem, armour break. Our own reading, 30 Dec 2026 (rules.json, levelling)
 BESIDE = {'Frost Bomb', 'Leap Slam', 'Whirling Blades', 'Orb of Storms', 'Armour Breaker', 'Forge Hammer', 'Tornado', 'Rending Dash', 'Shockwave Totem', 'Snipe', 'Lightning Warp', 'Disengage', 'Escape Shot', 'Oil Grenade', 'Toxic Growth', 'Glacial Lance'}
+PATCH = rd(os.path.join(R, 'analysis', 'references', 'engine.json'))['patch']; short = lambda v: v.split('.')[:3]   # the first plans did not keep theirs: 1.0.1 (as in src/level.js)
 MOST = 3   # builds of an Ascendancy
 D = rd(OUT) if os.path.exists(OUT) else {}
 def builds(skills):
@@ -41,7 +42,7 @@ def trees():
 if '--list' in a: i = a.index('--list'); D['skills'] = rd(a[i + 1]); del a[i:i + 2]
 D['builds'] = builds(D.get('skills') or {}); stale = lambda P: (lambda t: bool(t) and TOP['league'] in t[1] and TOP['league'] not in ((P.get('goal') or {}).get('league') or ''))((D.get('trees') or {}).get(P['asc'] + '|' + P['skill']) or (D.get('trees') or {}).get(P['asc'])); want = [(c, s) for c, L in D['builds'].items() for s, _ in L]; old = {(p['asc'], p['skill']): p for p in D.get('plans') or []}
 if '--todo' in a:
-    alls = 'all' in a; print(json.dumps([dict(asc=c, skill=s, id=re.sub(r'\W+', '_', c + '-' + s)) for c, s in want if alls or (c, s) not in old or old[c, s].get('pv') != PV or old[c, s].get('league') != TOP['league'] or stale(old[c, s])])); sys.exit(0)
+    alls = 'all' in a; print(json.dumps([dict(asc=c, skill=s, id=re.sub(r'\W+', '_', c + '-' + s)) for c, s in want if alls or (c, s) not in old or old[c, s].get('pv') != PV or old[c, s].get('league') != TOP['league'] or short(old[c, s].get('patch', '1.0.1')) != short(PATCH) or stale(old[c, s])])); sys.exit(0)
 X = D.setdefault('texts', {})
 for p in a:
     P = slim(rd(p))

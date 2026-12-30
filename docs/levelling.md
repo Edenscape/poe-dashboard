@@ -49,7 +49,7 @@ acts 1 and 2, three quarters in 3 and 4, the same in 5 and 6 (`WES`): in the ear
   page then kept still; one that comes by itself (`draw(false)`, the data) waits until the field is left. The chat opens through a link, not `window.open`.
 - **Top builds:** the most played builds of every Ascendancy this league that can be planned (`local/data/top_builds.json`, up to three each; `BESIDE` in `local/tools/level_plans.py` leaves out skills that are played beside another
   one: our own reading). Those with a plan open at once; the others fill in the form.
-- **Ready plans:** `local/data/level_plans.json`, made on GitHub: `.github/workflows/level-plans.yml` runs when the planner's `PV`, the trees or `top_builds.json` change (or by hand, "all" for every one), makes what is missing or old,
+- **Ready plans:** `local/data/level_plans.json`, made on GitHub: `.github/workflows/level-plans.yml` runs when the planner's `PV`, the patch of its tools (`engine.json`), the trees or `top_builds.json` change (or by hand, "all" for every one), makes what is missing or old,
   about ten minutes each and twenty at a time, holds each to `test_levelplan.py` and saves on `main`. `local/tools/level_plans.py --todo` says what is missing. **Then the live dashboard needs publishing:** `live_fold.py` puts the plans in
   documents of their own, `data/team/level/plans` (`plans_2` ..), as they are too big for a page file. `analysis/scripts/levelslim.py` is what the page keeps of a plan. A skill Path of Building shows no damage for is not offered.
 - **What a plan rests on** is on every plan and every build of the list (`basis`): so many top players of this league, of an older league, or "Path of Building only" in amber. `trees` in the data says it for a plan not made yet.
@@ -57,6 +57,11 @@ acts 1 and 2, three quarters in 3 and 4, the same in 5 and 6 (`WES`): in the ear
   `levelplan.py --top-file` goes by those in place of all others, and `--have-file` carries what is taken already. poe.ninja refuses its lists and codes to anything but a browser (30 Dec 2026), so the app does not read them itself: do not
   work around that. On the live dashboard "Ask Claude to read them instead" does (`ask.check`).
 - **Saved** in `data/users/<id>/level_plans`: `plans` (each with `act` and `done`), and `ask` while one is being made. Nothing of it is on a character's document.
+- **An old plan** (`aged`, 30 Dec 2026): a line on the plan, and a few words under Your plans, when the game is on a newer patch (the first three numbers) or in another league. A plan keeps the `patch` its tools were on (`patch_of` in
+  `levelplan.py`, from `engine.json`; without one it is 1.0.1, before that was kept). Where the game is and which patch the planner is on (`tools`) comes with the prices each night (`game` in `cr_prices.json`, `behind` in `refresh.py`).
+  The button is there only when the planner is on the new patch and `top_builds.json` is from the new league: before that a new plan would be the old one, and the line says so. So after every patch `pin.py --newest` has to be run, also when
+  nothing newer is out. Pushing `engine.json` for a new patch has the job make the ready plans again.
+- **Made again** (`afresh`): from the acts behind and what is ticked (`sofar`, trial passives too), for this act and after. `merge` puts what was ticked back on top of its act. With nothing taken yet and a ready plan that is not old, that one takes its place at once.
 - **The Windows app** makes a plan itself: `app/levelplan.go`, `GET` and `POST /api/levelplan` (`{asc, skill, weapon, act, code}` or `{stop: true}`), one at a time and not beside an analysis. The state is `<work>/levelling/plan.json`
   (`--state`); the page saves the result, then clears it.
 
@@ -72,5 +77,6 @@ The page opens a chat with the request written, and shows it as asked for until 
 
 ## Not tested, not done
 - The Windows window making a plan from start to end, and the chat on the live dashboard. The app's own server, built for Linux, made an act 6 plan for Pathfinder with Poisonburst Arrow in 10 minutes (30 Dec 2026).
-- Nothing says that a saved plan is from before a patch.
+- An old plan made again after a real patch: tried with a made-up patch in the app's own server and in unit checks. The planner itself, from act 3 with two passives and a trial one ticked, gave the same rest of the plan as before (30 Dec 2026). A passive the patch took out of the tree is left out of what is taken, but a gap that leaves in the path is not mended: "My tree is different" is the way then.
+- A plan made while the tools could not be moved keeps no patch (`patch` is empty), and says nothing when a patch comes.
 - The page does not compare a pasted build with the plan: it only plans on from it.
