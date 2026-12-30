@@ -85,7 +85,8 @@ The best four routes with it are played out beside the others, never in their pl
   box over the game named the next orb while a mod was still hidden: the adaptive plan now says Reveal first.
 - `local/tools/known/test_flux.js`: the rules, the tiers, never used when it could miss, played cost against the one it says, and the same goals with the orbs out of reach (34 div against 0.7 for top chaos on a ring, 12.7 against 4.3 for top fire).
 - Not tested: the orb in the game. One thing rests on no source: whether item level matters (T1 chaos needs 81 to roll; taken not to matter here).
-- Not done: nothing is planned with a fractured resistance on the item (whether it can be changed is not known), nor a gamble when it could take the wrong one. With chaos and one element both missing, an element that could be fixed now waits until the chaos is on. No tick to
+- **A fractured resistance is left alone** since patch 0.5.1 (the wiki, `RULE.fluxLock` 'skip'), so a Flux beside one takes the other for sure and is planned (31 Dec 2026).
+- Not done: a gamble when it could take the wrong one. With chaos and one element both missing, an element that could be fixed now waits until the chaos is on. No tick to
   leave it out. A step with it can be pasted or copied, not recorded by hand. A goal of four mods with chaos among them plans about a third slower.
 
 ## Another bone after a dud, and the Mark of the Abyssal Lord (30 Dec 2026)
@@ -99,8 +100,9 @@ An item holds one desecrated mod, so a bad reveal has to go before the next bone
 - **The odds of a reveal** in the adaptive plan now count the chance that all three offers are low rolls of what is wanted (up to 23% on a side with few kinds left): it assumed there was always something else to take.
 - **On the page:** `overGets` in `src/craft_app.js`. Step by step remembers that a hidden mod came from a Mark (`S.reveal.mark`). A plain copy does not say which side a Mark is on: Ctrl+Alt+C does.
 - `local/tools/known/test_bones.js`: the rules, that nothing wanted goes unsaid, played cost against the one it says, the same goals without the two.
-- Not tested: either in the game. Level 33 is one player's test, and one site says it can change with a patch. That the essence is refused beside a desecrated mod is the wiki's (an old bug report had it go through and ruin the item).
-- Not done: a side or lich omen on a bone that takes a Mark (sources disagree on whether they work). A second essence mod (Astrid's Creativity) does not make room for either.
+- The lowest level a bone offers on a Mark is 40% of the item level (`markMin`; the wiki): 33 at item level 82, 30 at 75. It was 33 for every item until 31 Dec 2026.
+- Not tested: either in the game. The 40% is players' testing, and one site says it can change with a patch. That the essence is refused beside a desecrated mod is the wiki's (an old bug report had it go through and ruin the item).
+- Not done: a side or lich omen on a bone that takes a Mark (the wiki says that a lich omen works there). A second essence mod (Astrid's Creativity) does not make room for either.
 
 ## Astrid's Creativity: a second essence or alloy mod (30 Dec 2026)
 An item holds one crafted mod. This rune (about 2 div) makes it two, so +3 to all Attack Skills and 25 to 33% extra fire damage fit on one sword.
@@ -163,6 +165,7 @@ Quality past the maximum, as a step after Sanctify and before Corrupt. `infuseOd
 - **No step** on a magic item, a belt or jewel, a caster weapon (quality only lifts the skill it grants) or a weapon with no physical damage. Skip on +3 to skills with a 40% maximum: +5 needs 67%.
 - `local/tools/known/test_infuse.js`: the odds against the reported ones and against playing them, and which item gets which.
 - Not tested: one used in the game. The same risk on an item with a higher maximum (Breach Rings, Essence of the Breach) is an assumption, and the page says so.
+- No item goes past 50% quality, so a Refined Breach Ring (45%) has room for 5 points, not 10.
 - Not done: stopping early (only the first, which is safe). Plans do not count on an Infuser.
 - Open: the crafting check's Staff example gave "no answer in 60 s" twice on 31 Dec, then passed five runs in a row on the same code. No Infuser step runs for a Staff. The examples are random. Possible cause, not proven: the page blanks `#verdict` when a reroll leads (`over`), and the check looks only there.
 
@@ -173,8 +176,10 @@ From a second look at how Desecration works. `RULE` in `craft_engine.js` has eve
 - **A lich omen\*** fills the three offers with that lich's mods as far as he has them for that side, and shuts the other two liches out (`RULE.lich`, 'all'). Fewer than three (a ring has two Kurgal prefixes): all of his, and
   ordinary mods for the rest, which is our own reading. None that fit, or item level under 65: the omen is used up for nothing. From the wiki's page of each omen; a ring reveal posted on the official forum (thread 3854927: Skill Speed, Life on Kill,
   Strength and Dexterity, all Ulaman's) would come up less than once in 500 if only one were promised. For one: two crafting tools, from the omen's wording. One report (thread 3958519, a ring prefix with no Kurgal mod at all) fits neither. For half a day on 31 Dec it was counted as one.
+- **Omen of Putrefaction** never gives a lich's mod, and an Ancient bone's level does not hold for all six (the wiki), so only the cheaper bones are tried with it. It counted both before.
+- **Known to be too careful:** the adaptive plan does not see that Strength or Dexterity on a ring shuts Ulaman's hybrid out, which makes his other mods surer (it said 0.69 div where 0.43 was spent). The other way round, a goal it blocks, is seen.
 - **Whose a lich mod is** (`boss`): the name it carries ("of Amanamu"), which is what the omen goes by. The spawn tag in the game's files names another lich on some mace, dagger, talisman and wand mods; three dagger mods stood under the wrong lich for that (`LICH` in `game_data.py`).
-- A lich omen works on what a Jawbone or Collarbone does, but for quivers here: nobody says whether one works there. Not on armour, shields or foci (the game refuses), and there is nothing to get on a sceptre.
+- A lich omen goes by the bone, so it works on whatever a Jawbone or Collarbone does, quivers and belts too. Not on armour, shields or foci (the game refuses), and there is nothing to get on a sceptre.
 - **A Forgemark\*** gives back a mod of the same side (`RULE.forgeSide`, `markSide`).
 - The chance to be offered a good mod is worked out exactly (`offerHit`), not tried out. `local/tools/known/test_reveal.js` holds it against 12,000 tries, also with Abyssal Echoes.
 - **Bones on a jewel** use the jewel's own list. **A catalyst past 20%** counts for more than it did (`catAt`: 5 times at 20%, 7.4 times at 40%): from the published formula up to 20%, our own straight line after it.
@@ -193,6 +198,8 @@ Some rules rest on one player's test or on sources that disagree. `src/learn.js`
 - `S.learn` is kept in the browser with the rest of the crafting page (120 findings, 20 surprises). `local/tools/known/test_learn.js`: 369 honest steps give no surprise and no false finding.
 - A new unsure rule: a line in `RULES` there, read from `S.learn.seen`, and a name in `RULE` if the plans rest on it.
 - Not tested: a real copy from the game after any of these steps.
+- **Read against the wiki on 31 Dec 2026** (omens, essences, Fluxes, Forgemarks, Infusers, corruption, quality, catalysts): what is not said elsewhere here agreed. Two things of the wiki's are not used. *A second bone after a reforge:* it says that a reforged Forgemark
+  takes the place of "desecrated", so an item can then take another bone and hold two desecrated mods. Its page is marked unfinished and the game's text does not say so: try it on junk first. *An ordinary Forgemark only takes a suffix:* the game's own text says a modifier of your choice, for every tier.
 - Not done: how strongly Omen of Catalysing Exaltation favours matching mods, and the odds inside a Bloodvial, both of which need many uses. Lich omens on a Mark bone are not planned even when they are seen to work.
 
 ## Bloodmark or Forgemark (31 Dec 2026)

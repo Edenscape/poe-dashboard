@@ -14,7 +14,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 31 Dec 2026, after lich omens were put right.
+Last updated: 31 Dec 2026, after the crafting rules were read against the wiki.
 
 ## Released
 - Latest release with an app file: **2026.12.31.1** (tag on `fe436fc`, 30 Dec 2026).
@@ -22,7 +22,7 @@ Last updated: 31 Dec 2026, after lich omens were put right.
   itself when it runs. If it failed or never starts: open that run > Cancel, then Re-run all jobs; the release and tag stay. Until the file is there apps are offered nothing, and the download link opens a page without the app.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not in 2026.12.31.2, waits for the release after it:** the right essence to start a white or magic item with, and lich omens counted as all three offers.
+- **Not in 2026.12.31.2, waits for the release after it:** the right essence to start a white or magic item with, lich omens counted as all three offers, and what a read of the wiki corrected (Flux beside a fracture, the Mark's lowest level, quivers, Putrefaction). Under `analysis/` only the wording on Rage changed since.
 - **In 2026.12.31.2:** Perfect Orbs to open an item, Vaal Infusers in Before you sell, and what came out of the research of 31 Dec 2026: one next step on every page and what it rests on, bone odds, what Path of Building
   cannot read, passives by class, plans sent to the game, Jump. Then one set of text sizes and gaps on every page, and Bloodmark or Forgemark in the reroll options.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 30 Dec 2026 (run 52711471538, on `fe436fc`):
@@ -44,6 +44,7 @@ The aim behind all of it: advice the owner does not have to doubt. A suggestion 
 from one run to the next.
 
 Optional, when the owner asks for it:
+- **Two desecrated mods on one item** (`docs/crafting.md`, Unsure rules): the wiki says that an item can take another bone after its reforge. Try it on junk in the game first; if it holds, the plans can use it.
 - **Crafting items the advisor does not know yet** (`docs/crafting.md`, Perfect Orbs to open with, and which items are left out): the Orbs of Sacrifice and Architect's Orb on corrupted items.
 - **Ready-made goals from real combinations:** `local/data/high.json` has the mods top players wear together (High-end items, `docs/crafting.md`). It could replace the rules in `readyGoals`; the buttons would stay the same.
 - **A better name for the app.** "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor. Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. The owner

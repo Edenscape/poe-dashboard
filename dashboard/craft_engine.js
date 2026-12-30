@@ -34,7 +34,7 @@
   /* Catalysts: which mod groups each one's quality favours (poe2brain's mod tags). Quality per use is 5% on a normal item, 2% on a
      magic one and 1% on a rare one, up to 20%. */
   const CATALYSTS = {"jewellery":{"Flesh Catalyst":["DamageTakenGainedAsLife","IncreasedLife","LifeGainedFromEnemyDeath","LifeLeech","LifeRegeneration","MaximumLifeIncreasePercent","PercentDamageGoesToMana"],"Neural Catalyst":["IncreasedMana","LightRadiusAndManaRegeneration","ManaGainedFromEnemyDeath","ManaLeech","ManaRegeneration","MaximumManaIncreasePercent","PercentDamageGoesToMana"],"Carapace Catalyst":["EnergyShieldPercent","EvasionRatingPercent","IncreasedEnergyShield","IncreasedEvasionRating","IncreasedPhysicalDamageReductionRatingPercent"],"Adaptive Catalyst":["AllAttributes","Dexterity","Intelligence","Strength"],"Reaver Catalyst":["ColdDamage","FireDamage","IncreaseSocketedGemLevel","IncreasedAccuracy","LifeLeech","LightningDamage","ManaLeech","PhysicalDamage"],"Sibilant Catalyst":["IncreaseSocketedGemLevel","IncreasedCastSpeed","SpellDamage"],"Skittering Catalyst":["IncreasedCastSpeed"],"Necrotic Catalyst":["IncreaseSocketedGemLevel"],"Xoph's Catalyst":["AllResistances","FireDamage","FireDamagePercentage","FireResistance"],"Tul's Catalyst":["AllResistances","ColdDamage","ColdDamagePercentage","ColdResistance"],"Esh's Catalyst":["AllResistances","LightningDamage","LightningDamagePercentage","LightningResistance"],"Uul-Netol's Catalyst":["LifeLeech","ManaLeech","PhysicalDamage"],"Chayula's Catalyst":["ChaosResistance","IncreasedChaosDamage"]},"jewel":{"Refined Flesh Catalyst":["CompanionLife","DamageRemovedFromManaBeforeLife","DamageTakenGainedAsLife","FlaskLifeRecovery","IncreasedTotemLife","LifeCost","LifeLeech","LifeRegenerationRate","MaximumLifeOnKillPercent","MinionLife","OfferingLife","ShadeLife"],"Refined Neural Catalyst":["DamageRemovedFromManaBeforeLife","FlaskManaRecovery","ManaGainedOnKillPercentage","ManaLeechAmount","ManaRegeneration"],"Refined Carapace Catalyst":["EnergyShieldDelay","EnergyShieldPercent","EvasionRatingPercent","FocusEnergyShield","IncreasedPhysicalDamageReductionRatingPercent","ShieldArmourIncrease"],"Refined Reaver Catalyst":["AttackDamage","BleedDuration","BleedingDamage","CrossbowDamage","CrossbowReloadSpeed","ExertedAttackDamage","IncreasedAccuracyPercent","IncreasedAttackSpeed","MaceStun","MeleeDamage","MeleeDamageIfProjectileHitRecently","MinionAttackSpeedAndCastSpeed","ProjectileDamageIfMeleeHitRecently","RageOnHit","SpearDamage","SpecificWeaponAccuracy","SpecificWeaponDamage"],"Refined Sibilant Catalyst":["BaseCurseDuration","CurseAreaOfEffect","CurseDelay","CurseEffectiveness","DamageWithTriggeredSpells","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","WeaponCasterDamagePrefix"],"Refined Skittering Catalyst":["CrossbowReloadSpeed","CurseCastSpeed","IncreasedAttackSpeed","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","MovementVelocity","ProjectileSpeed","SummonTotemCastSpeed","WarcrySpeed"],"Refined Necrotic Catalyst":["CompanionDamage","CompanionLife","MinionAreaOfEffect","MinionAttackSpeedAndCastSpeed","MinionChaosResistance","MinionCriticalStrikeMultiplier","MinionDamage","MinionElementalResistances","MinionLife","MinionPhysicalDamageReduction","OfferingDuration","OfferingLife"],"Refined Xoph's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","FireDamagePercentage","FireResistancePenetration","IgniteChanceIncrease","IgniteEffect","MaximumFireResist","MinionElementalResistances","SurpassingChanceFissure"],"Refined Tul's Catalyst":["ColdDamagePercentage","ColdResistancePenetration","ElementalAilmentDuration","ElementalDamagePercent","FreezeDamageIncrease","FreezeThreshold","IncreasedChillDuration","MaximumColdResist","MinionElementalResistances","QuarterstaffFreezeBuildup"],"Refined Esh's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","LightningDamagePercentage","LightningResistancePenetration","MaximumLightningResistance","MinionElementalResistances","ShockChanceIncrease","ShockDuration","ShockEffect"],"Refined Uul-Netol's Catalyst":["AdditionalMaximumImpale","BleedDuration","BleedingDamage","ImpaleEffect","ImpaleSurpassingChanceExtraction","MinionPhysicalDamageReduction","PhysicalDamagePercent","SanddiskArea","SanddiskTravelDistance","SurpassingChanceFissure"],"Refined Chayula's Catalyst":["IncreasedChaosDamage","MinionChaosResistance","PoisonDuration","WitheredEffect"]}};
-  const RULES = '1a335f6a';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
+  const RULES = '4b59cc44';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
   const CAT_OMEN = 'Omen of Catalysing Exaltation', DBL_OMEN = 'Omen of Greater Exaltation';
   const BASE_TIERS = {"Body_Armours_dex":["Corsair Coat|Slipstrike Vest","Wyrmscale Coat|Adorned Coat|Belted Coat|Swiftstalker Coat"],"Body_Armours_dex_int":["Austere Garb|Assassin Garb|Primal Markings","Falconer's Jacket|Rambler Jacket|Umbral Garb|Sleek Jacket"],"Body_Armours_int":["Feathered Raiment|Vile Robe","Sacramental Robe|Enlightened Robe|Flowing Raiment"],"Body_Armours_str":["Warlord Cuirass|Abyssal Cuirass","Utzaal Cuirass|Ornate Plate|Conqueror Plate|Soldier Cuirass"],"Body_Armours_str_dex":["Thane Mail|Death Mail|Dastard Armour|Maji Platemail","Overclad Armour|Shrouded Mail|Tournament Mail"],"Body_Armours_str_dex_int":["Sacrificial Regalia|Grand Regalia|Grasping Mail|Runefather's Grasping Mail",""],"Body_Armours_str_int":["Seastorm Mantle|Zenith Vestments|Ornate Ringmail","Death Mantle|Ancient Mail|Conjurer Mantle|Corvus Mantle|Wolfskin Mantle"],"Boots_dex":["Drakeskin Boots","Dragonscale Boots"],"Boots_dex_int":["Daggerfoot Shoes","Quickslip Shoes"],"Boots_int":["Sekhema Sandals","Sandsworn Sandals"],"Boots_str":["Tasalian Greaves","Vaal Greaves"],"Boots_str_dex":["Blacksteel Sabatons","Fortress Sabatons"],"Boots_str_int":["Cryptic Leggings","Warlock Leggings|Apostle Leggings|Ancient Leggings|Faithful Leggings"],"Bows":["Fanatic Bow|Obliterator Bow|Gemini Bow|Warmonger Bow|Guardian Bow","Chieftain Bow|Warbow|Cavalry Bow"],"Bucklers":["Desert Buckler","Ancient Buckler"],"Claws":["Talon Claw","Piercing Claw"],"Crossbows":["Siege Crossbow|Extravagant Crossbow|Gemini Crossbow|Elegant Crossbow|Infernal Crossbow","Desolate Crossbow|Intricate Crossbow"],"Daggers":["Crescent Dagger|Ritual Dagger|Storm Dagger|Ornate Knife","Spectral Kris|Plate Piercer|Midnight Dirk|Honed Dagger"],"Flails":["Abyssal Flail","Great Flail|Tearing Flail"],"Foci":["Tasalian Focus","Sacred Focus"],"Gloves_dex":["Polished Bracers","Barbed Bracers"],"Gloves_dex_int":["Secured Wraps","Vaal Wraps|War Wraps"],"Gloves_int":["Sirenscale Gloves","Vaal Gloves"],"Gloves_str":["Massive Mitts","Vaal Mitts"],"Gloves_str_dex":["Blacksteel Gauntlets","Cultist Gauntlets"],"Gloves_str_int":["Adherent Cuffs","Gleaming Cuffs|Tethering Bands"],"Helmets_dex":["Freebooter Cap","Trapper Hood"],"Helmets_dex_int":["Grinning Mask","Soaring Mask"],"Helmets_int":["Ancestral Tiara","Kamasan Tiara"],"Helmets_str":["Imperial Greathelm","Paragon Greathelm"],"Helmets_str_dex":["Gladiatorial Helm","Champion Helm"],"Helmets_str_int":["Cryptic Crown","Divine Crown"],"One_Hand_Axes":["Dread Hatchet","Profane Cleaver|Battle Axe"],"One_Hand_Maces":["Fortified Hammer|Akoyan Club|Strife Pick|Molten Hammer|Marauding Mace","Crown Mace"],"One_Hand_Swords":["Molten Shortsword|Imperial Sword|Messer","Temporal Blade|Vampiric Sword|Machete|Kalguuran Shortsword"],"Quarterstaves":["Aegis Quarterstaff|Dreaming Quarterstaff|Bolting Quarterstaff|Razor Quarterstaff|Striking Quarterstaff","Pious Quarterstaff|Skullcrusher Quarterstaff|Lunar Quarterstaff"],"Shields_str":["Tawhoan Tower Shield","Vaal Tower Shield"],"Shields_str_dex":["Golden Targe","Soaring Targe"],"Shields_str_int":["Blacksteel Crest Shield","Vaal Crest Shield"],"Spears":["Grand Spear|Flying Spear|Akoyan Spear|Stalking Spear|Spiked Spear|Temple Spear|Striking Spear","Guardian Spear|Pronged Spear"],"Talismans":["Maji Talisman|Jade Talisman|Fungal Talisman|Thunder Talisman|Fang Talisman","Alpha Talisman|Ashbark Talisman"],"Traps":["Mechanised Trap|Voltaic Trap|Masterwork Trap|Heavy Trap|Arsonist's Trap","Hook Trap|Lethal Trap|Amphora Trap"],"Two_Hand_Axes":["Vile Greataxe|Ember Greataxe","Monument Greataxe|Ceremonial Halberd"],"Two_Hand_Maces":["Ruination Maul|Tawhoan Greatclub|Fanatic Greathammer|Massive Greathammer|Ironwood Greathammer","Sacred Maul"],"Two_Hand_Swords":["Balanced Longsword|Tyrant Blade|Khanda|Greatsword","Ancestral Sword|Holy Longsword|Ornate Longsword|Lithe Blade"]};   // local/tools/bases.py
   let IMPL_OF = null;
@@ -164,10 +164,10 @@
     const FLUX = 'Void Flux', FLUX_TIER = [0, 1, 2, 2, 3, 3, 4, 5, 6];
     // Blazing, Chilling and Crackling Flux do the same between the three elements, and keep the tier: the rolls are the same.
     const FLUXES = { [FLUX]: 'Chaos', 'Blazing Flux': 'Fire', 'Chilling Flux': 'Cold', 'Crackling Flux': 'Lightning' };
-    /** What the plans take for true where the sources are thin. src/learn.js moves one when the player's own items show it is wrong. markFloor: the lowest level a bone
+    /** What the plans take for true where the sources are thin. src/learn.js moves one when the player's own items show it is wrong. markFloor: the lowest level a bone (0: 40% of the item level, markMin)
         offers on a Mark; mark: plan with the Mark at all; fluxLock: is a fractured resistance changed ('take'), left alone ('skip'), or not known ('': no Void Flux then). */
     // lich: how many of the three offers a lich omen covers ('all', or 'one' if the player saw otherwise). forgeSide: a Forgemark's new mod stays on the side of the one it replaced.
-    const RULE = { markFloor: 33, mark: true, fluxLock: '', lich: 'all', forgeSide: true }, RULE0 = Object.assign({ flux: FLUX_TIER.slice() }, RULE);
+    const RULE = { markFloor: 0, mark: true, fluxLock: 'skip', lich: 'all', forgeSide: true }, RULE0 = Object.assign({ flux: FLUX_TIER.slice() }, RULE);
     function setRules(o) {
       Object.assign(RULE, { markFloor: RULE0.markFloor, mark: RULE0.mark, fluxLock: RULE0.fluxLock, lich: RULE0.lich, forgeSide: RULE0.forgeSide }, o); delete RULE.flux; RULE0.flux.forEach((t, i) => { FLUX_TIER[i] = (o && o.flux && o.flux[i]) || t; });
       for (const s in G) delete G[s].flux; REVEALS.clear();
@@ -184,7 +184,9 @@
       }
       if (g.loaded) (g.flux = g.flux || {})[op] = M; return M;
     }
-    /** The mods on an item it could change, by index. None while a fractured one could be, until it is known whether that counts (RULE.fluxLock). */
+    /** The lowest level a bone offers on a Mark: 40% of the item level (the wiki; 33 at 82), or what the player's own items showed. */
+    const markMin = ilvl => RULE.markFloor || Math.ceil(0.4 * (ilvl || 82) - 1e-9);
+    /** The mods on an item it could change, by index. A fractured one is left alone since patch 0.5.1 (RULE.fluxLock 'skip'). */
     function fluxable(state, op) {
       const M = fluxMap(state.slug, op), L = state.mods; if (!M.size || (!RULE.fluxLock && L.some(x => x.fr && M.has(x.m.id)))) return [];
       const out = []; for (let i = 0; i < L.length; i++) { const to = (RULE.fluxLock === 'take' || !L[i].fr) && M.get(L[i].m.id); if (to && !L.some((y, j) => j !== i && y.m.fam === to.fam)) out.push(i); } return out;
@@ -240,6 +242,7 @@
     /** Does a boss-targeting omen (Sovereign / Liege / Blackblooded) work on this pool group? */
     function bossOmenOk(bossKey, slug) { const o = OMENS.get(BOSS_OMEN[bossKey]); return !!o && (!o.slugs || o.slugs.includes(slug)); }
     const OMENS = new Map(DATA.omens.map(o => [o.name, o]));
+    for (const o of OMENS.values()) if (o.boss && o.slugs && !o.slugs.includes('Quivers')) o.slugs = o.slugs.concat('Quivers');   // it goes by the bone, and a Jawbone does quivers too (the wiki)
     const priceTable = PRICES.prices;
     const DIV = PRICES.divine_ex;
 
@@ -613,10 +616,12 @@
     /** The side a bone's hidden mod can come on: an omen's, the one with room, or either (as likely, says Craft of Exile's simulator). */
     const boneSides = (state, side) => { if (side) return [side]; const o = openOn(state), L = [PREFIX, SUFFIX].filter(x => o[x] > 0); return L.length ? L : [PREFIX]; };
     const listOf = (p, f) => { const m = [], w = [], cum = []; let t = 0; for (let i = 0; i < p.mods.length; i++) if (f(p.mods[i])) { m.push(p.mods[i]); w.push(p.ws[i]); cum.push(t += p.ws[i]); } return { m, w, cum, t }; };
+    const NO_LICH = { m: [], w: [], cum: [], t: 0 };
     /** The parts of that pool: ex the exclusive ones, no the ordinary ones, lord those of one lich. */
     function offerParts(p, boss) {
       const r = p.offer || (p.offer = { ex: listOf(p, m => m.p === 'desecrated'), no: listOf(p, m => m.p !== 'desecrated') });
-      return { ex: r.ex, no: r.no, lord: boss ? r[boss] || (r[boss] = listOf(p, m => m.p === 'desecrated' && m.boss === boss)) : null };
+      const lord = boss ? r[boss] || (r[boss] = listOf(p, m => m.p === 'desecrated' && m.boss === boss)) : null;
+      return { ex: lord && !lord.m.length && RULE.lich === 'all' ? NO_LICH : r.ex, no: r.no, lord };   // none of his fits: ordinary mods only
     }
     /** How many of the three are exclusive: the chance of none, one, two and three. */
     function offerCount(q) {
@@ -833,7 +838,7 @@
           if (fl.putre) {   // every mod goes, each slot gets a hidden one to reveal (three offers each), and the item is corrupted
             n.mods = []; n.sealed = true; const slots = [PREFIX, SUFFIX, PREFIX, SUFFIX, PREFIX, SUFFIX];
             for (const side of slots) {
-              const pool = offerPool(n, side, floor); if (!pool.total) continue;
+              const pool = poolOf(n, { source: 'normal', side }); if (!pool.total) continue;   // never a lich's mod, and an Ancient bone's level does not hold for all of them (the wiki)
               const got = want, sel = desecChoose(pool, rng, got, false, cs => bestBlocker(n, cs, null)); if (sel) n.mods.push(mk(sel, { de: true }));
             }
             return { state: n, ok: true };
@@ -841,8 +846,8 @@
           if (n.mods.some(x => x.de)) return { state, ok: false, why: 'already desecrated' };
           const mi = markIdx(n);
           if (mi >= 0) {
-            if (n.mods[mi].fr || fl.side || fl.boss) return { state, ok: false, why: 'not planned with the Mark' };   // whether a side or lich omen works on it is not known
-            const side = n.mods.splice(mi, 1)[0].m.side, sel = desecChoose(offerPool(n, side, Math.max(floor, RULE.markFloor)), rng, want, fl.echoes, cs => bestBlocker(n, cs, want));
+            if (n.mods[mi].fr || fl.side || fl.boss) return { state, ok: false, why: 'not planned with the Mark' };   // the wiki says that a lich omen works on it; not planned yet
+            const side = n.mods.splice(mi, 1)[0].m.side, sel = desecChoose(offerPool(n, side, Math.max(floor, markMin(n.ilvl))), rng, want, fl.echoes, cs => bestBlocker(n, cs, want));
             if (sel) n.mods.push(mk(sel, { de: true })); return { state: n, ok: true };
           }
           // no room for it: a random mod (of the omen's side) comes off first
@@ -938,7 +943,7 @@
       if (kind === 'reveal' || (kind === 'desecration_bone' && !fl.putre)) {
         const offered = (st, side, fl0, boss) => { const L = boneSides(st, side).map(sd => { const p = offerPool(st, sd, fl0); return groups.map((_, g) => (groups[g].side === sd ? offerHit(p, m => isIn(g, m), boss, fl.echoes) : 0)); }); return mean(L); };
         if (kind === 'reveal') { const i = n.mods.findIndex(isUnrevealed); if (i < 0) return null; const cfg = n.reveal || {}; return offered(without(i), n.mods[i].m.side, cfg.floor || 1, cfg.boss || null); }
-        if (n.mods.some(x => x.de)) return null; const mi = markIdx(n); if (mi >= 0) return offered(without(mi), n.mods[mi].m.side, Math.max(floor, RULE.markFloor), null);
+        if (n.mods.some(x => x.de)) return null; const mi = markIdx(n); if (mi >= 0) return offered(without(mi), n.mods[mi].m.side, Math.max(floor, markMin(n.ilvl)), null);
         return boneFull(n, fl.side) ? mean(removableIdx(n, { side: fl.side }).map(i => offered(without(i), fl.side, floor, fl.boss))) : offered(n, fl.side, floor, fl.boss);
       }
       if (kind === 'alchemy') {   // four mods, each closing doors for the next: counted, with a fixed seed
@@ -1363,7 +1368,7 @@
       st.lvl4 = !!(st.quality && st.quality.pct >= FOUR && mods.some(x => { const l = lvl3(x.m); return l && l.cat === st.quality.name; }));
       if (mods.some(isUnrevealed)) {
         const bn = (cfg.bone && OPS.has(cfg.bone) && OPS.get(cfg.bone).slugs && OPS.get(cfg.bone).slugs.includes(info.slug)) ? cfg.bone : defaultBone(info.slug);
-        const bone = OPS.get(bn); st.reveal = { floor: Math.max((bone && bone.floor) || 1, cfg.mark ? RULE.markFloor : 1), boss: (cfg.boss && bossOmenOk(cfg.boss, info.slug)) ? cfg.boss : null, bone: bn };
+        const bone = OPS.get(bn); st.reveal = { floor: Math.max((bone && bone.floor) || 1, cfg.mark ? markMin(info.ilvl) : 1), boss: (cfg.boss && bossOmenOk(cfg.boss, info.slug)) ? cfg.boss : null, bone: bn };
       }
       return st;
     }
@@ -1386,15 +1391,15 @@
     };
     /** Vaal Infusers: quality up to 10 points past the item's own maximum, by kind of item (the game's text, 1.0.1). Each use adds quality, then may corrupt,
         which only locks the item. The game does not publish how often: a player's test of 1,734 uses (patch 0.4) found 5% for each point past the maximum, so
-        the first never does, and 2 points in place of 1 about one time in five. Used until it locks or is full: how many it takes, the quality it ends on,
+        the first never does, and 2 points in place of 1 about one time in five (one in six, says the wiki). No item goes past 50%. Used until it locks or is full: how many it takes, the quality it ends on,
         how often it gets there and how often it comes out unlocked. */
     const INFUSE = { armour: "Vaal Armourer's Infuser", martial: "Vaal Blacksmith's Infuser", caster: "Vaal Arcanist's Infuser", jewellery: 'Vaal Catalysing Infuser' }, INF_MAX = 10, INF_RISK = 0.05, INF_TWO = 0.2;
-    function infuseOdds(past) {
-      const F = [], end = k => ({ uses: 0, end: k, full: k >= INF_MAX ? 1 : 0, open: k >= INF_MAX ? 1 : 0 });
-      for (let k = INF_MAX; k >= past; k--) {
-        if (k === INF_MAX) { F[k] = end(k); continue; }
+    function infuseOdds(past, top = INF_MAX) {
+      const F = [], end = k => ({ uses: 0, end: k, full: k >= top ? 1 : 0, open: k >= top ? 1 : 0 });
+      for (let k = top; k >= past; k--) {
+        if (k === top) { F[k] = end(k); continue; }
         const o = { uses: 1, end: 0, full: 0, open: 0 }, c = INF_RISK * k;
-        for (const [j, w] of [[k + 1, 1 - INF_TWO], [Math.min(INF_MAX, k + 2), INF_TWO]]) { const go = F[j], lock = end(j); o.uses += w * (1 - c) * go.uses; o.end += w * (c * lock.end + (1 - c) * go.end); o.full += w * (c * lock.full + (1 - c) * go.full); o.open += w * (1 - c) * go.open; }
+        for (const [j, w] of [[k + 1, 1 - INF_TWO], [Math.min(top, k + 2), INF_TWO]]) { const go = F[j], lock = end(j); o.uses += w * (1 - c) * go.uses; o.end += w * (c * lock.end + (1 - c) * go.end); o.full += w * (c * lock.full + (1 - c) * go.full); o.open += w * (1 - c) * go.open; }
         F[k] = o;
       }
       return F[past];
@@ -1430,8 +1435,8 @@
       // past the maximum: only once the item is rare and that quality does something (skill levels: 3 x 1.5 still reads +4)
       const inf = INFUSE[armour ? 'armour' : martial ? 'martial' : caster ? 'caster' : /^(Rings|Amulets)$/.test(slug) ? 'jewellery' : ''];
       if (inf && orb && info.rarity === 'rare' && !caster && !(martial && !out.physWeapon)) {
-        const at = Math.max(max, from), past = Math.min(INF_MAX, at - max), o = infuseOdds(past), c = n(inf), lv = /^\+3 to Level/.test(gain || '');
-        out.infuse = { orb: inf, from: at, max: max + INF_MAX, gain, lifts: out.lifts, done: past >= INF_MAX, none: lv, raised: max > 20, uses: o.uses, end: max + o.end, full: o.full, open: o.open, cost: c == null ? null : o.uses * c };
+        const at = Math.max(max, from), top = Math.max(0, Math.min(INF_MAX, 50 - max)), past = Math.min(top, at - max), o = infuseOdds(past, top), c = n(inf), lv = /^\+3 to Level/.test(gain || '');
+        out.infuse = { orb: inf, from: at, max: max + top, gain, lifts: out.lifts, done: past >= top, none: lv, raised: max > 20, uses: o.uses, end: max + o.end, full: o.full, open: o.open, cost: c == null ? null : o.uses * c };
       }
       // sockets
       if (canSocket(slug)) {
@@ -1801,7 +1806,7 @@
       const reveal = (s, floor, boss, side, echo) => {
         const sides = [true, false].filter(pre => (!side || (side === PREFIX) === pre) && used(s, pre) < (pre ? mp : ms)), out = [];
         for (const pre of sides) {
-          const N = waysOf(s, 'normal', floor, null, pre, 'de'), E = waysOf(s, 'desecrated', floor, null, pre, 'de'), A = boss ? waysOf(s, 'desecrated', floor, boss, pre, 'de') : null, lord = A && A.total ? A : null, all = lord && RULE.lich === 'all';
+          const N = waysOf(s, 'normal', floor, null, pre, 'de'), A = boss ? waysOf(s, 'desecrated', floor, boss, pre, 'de') : null, lord = A && A.total ? A : null, E = A && !lord && RULE.lich === 'all' ? A : waysOf(s, 'desecrated', floor, null, pre, 'de'), all = lord && RULE.lich === 'all';
           const nL = all ? Math.min(3, lord.n) : 0, none = share => { let p = 1; for (let j = 0; j < nL; j++) p *= Math.max(0, share - j / lord.n) / (1 - j / lord.n); return p; };   // nL of his, none put back
           const C = all ? [0, 1, 2, 3].map(k => +(k === nL)) : offerCount({ ex: { m: { length: E.total ? E.n : 0 } }, no: { m: { length: N.total ? N.n : 0 } } }), first = lord || E, part = (r, k) => (r.total ? r[k] / r.total : 0), low = r => (r.total ? Math.max(0, r.total - r.want - r.junk) / r.total : 0); let miss = 0, lows = 0;
           C.forEach((p, k) => { if (!p) return; const e = k ? all ? none(1 - part(lord, 'want')) : (1 - part(first, 'want')) * (1 - part(E, 'want')) ** (k - 1) : 1, l = k ? all ? none(low(lord)) : low(first) * low(E) ** (k - 1) : 1; miss += p * e * (1 - part(N, 'want')) ** (3 - k); lows += p * l * (k < 3 ? low(N) ** (3 - k) : 1); });
@@ -1867,7 +1872,7 @@
         }
         // the Mark: the next bone always takes it
         if (s.mk && !s.de && s.fr !== s.cr) for (const b of bones) for (const echo of omOk && P(OM.echoes) < 10 * P(b.name) ? [false, true] : [false]) {
-          const pre = s.cr === JP, n = copy(s); n[pre ? 'p' : 's']--; n.cr = n.mk = 0; n.e = Math.min(n.e, n.s); tidy(n); add(b.name, echo ? [OM.echoes] : [], reveal(n, Math.max(b.floor || 1, RULE.markFloor), null, pre ? PREFIX : SUFFIX, echo), 'desec');
+          const pre = s.cr === JP, n = copy(s); n[pre ? 'p' : 's']--; n.cr = n.mk = 0; n.e = Math.min(n.e, n.s); tidy(n); add(b.name, echo ? [OM.echoes] : [], reveal(n, Math.max(b.floor || 1, markMin(s0.ilvl)), null, pre ? PREFIX : SUFFIX, echo), 'desec');
         }
         if (abyss && !s.cr && !s.de && bones.length && junk.length) for (const sd of sides) {
           const R = sd ? offs(s, sd) : all; if (!R.some(x => !x[3]) || (sd && (!omOk || R.length === all.length))) continue;
@@ -2786,7 +2791,7 @@
         for (const k of L) for (const sd of sides) if (sd.every(o => P(o) != null)) for (const e of echo) run('desec', [{ op: b.name, omens: sd.concat(BOSS_OMEN[k], e) }]);
       }
       // Omen of Putrefaction: every mod swapped for a hidden one, three offers each, and the item is corrupted. For an item with little to lose
-      if (!ex.desec && !ex.omens && bones.length && !state.mods.some(x => x.fr) && P(PUTRE) != null) for (const b of bones) run('putre', [{ op: b.name, omens: [PUTRE] }]);
+      if (!ex.desec && !ex.omens && bones.length && !state.mods.some(x => x.fr) && P(PUTRE) != null) for (const b of bones) if (!/^Ancient/.test(b.name)) run('putre', [{ op: b.name, omens: [PUTRE] }]);
 
       // +3 skills to +4: quality to 34%, which needs the cap raised first unless the base or the item has done it
       const l3 = state.slug === 'Amulets' && state.mods.map(x => ({ x, l: lvl3(x.m) })).find(y => y.l);
@@ -2886,7 +2891,7 @@
         const op = OPS.get(action.op); if (!op || op.kind === 'flux') return null; const floor = op.floor || 1;
         if (op.kind === 'desecration_bone') {
           if (n.mods.some(x => x.de)) return null; const mi = markIdx(n), ms = mi >= 0 && n.mods.splice(mi, 1)[0].m.side;
-          if (ms) p = offers(n, [ms], Math.max(floor, RULE.markFloor), null); else {
+          if (ms) p = offers(n, [ms], Math.max(floor, markMin(n.ilvl)), null); else {
           if (boneFull(n, fl.side)) for (const sd of [PREFIX, SUFFIX]) { const i = removableIdx(n, { side: sd })[0]; if (i != null && (!fl.side || fl.side === sd)) n.mods.splice(i, 1); }
           p = offers(n, boneSides(n, fl.side), floor, fl.boss); }
         } else {

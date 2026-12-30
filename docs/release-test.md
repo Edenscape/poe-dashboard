@@ -17,6 +17,8 @@ what a user would notice and no chat could try. After a release, what was not tr
 - [ ] **App window:** open the app: your character is on top with its next step, the same one its Overview, Upgrades and tree name. Press Ctrl+K and type part of a passive: it goes there.
 - [ ] **In the game:** use one Vaal Infuser on an item at its maximum quality: it goes up by 1 or 2% and does not corrupt. On a Breach Ring at 40%, say whether the first one did (`docs/crafting.md`, Vaal Infusers).
 
+- [ ] **In the game:** on a junk rare with a desecrated mod and nothing fractured, put a Forgemark on another mod, reforge, then use a bone: does it take it (`docs/crafting.md`, Unsure rules)?
+
 ## Still to try: in releases already, never tried for real
 Take two or three each time. The names in brackets are where the part is described.
 
