@@ -52,7 +52,8 @@ answer is too long to show; it is then saved to a file. Check its SHA-256.
 - **The nights before 21 Dec** are poe.ninja's own daily figures (`/economy/exchange/current/details?league=&type=&id=<detailsId>`, one read an item, its rate in the currency it trades most in); from then on our nightly ones. The two differ by up to 15%, as
   one is a day's average. That address can fill a hole, by hand.
 - **Pictures:** `art.py --currency <work> --new` made one more sheet for the 32 names that had none.
-- Not tested: the changed nightly job on GitHub, a real new league, the page in the app's window.
+- **The live dashboard** gets `moves` with the morning copy (the scheduled task names it since 30 Dec 2026, and leaves it out when a row looks wrong: the tab then says the last weeks are missing).
+- Not tested: the changed nightly job on GitHub, the first morning copy with `moves`, a real new league, the page in the app's window.
 - Not done: fragments, runes, soul cores and idols are not followed; uniques neither. The crafting page and Ritual > What to buy do not say when a price is moving.
 
 ## A bad night at poe.ninja (29 Dec 2026)

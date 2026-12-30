@@ -25,11 +25,10 @@ Last updated: 30 Dec 2026, after the Prices tab.
   needed again once `analysis/` changes. It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
-- The live dashboard has the same page files as `main` and the current stored analysis guide (29 Dec 2026). Its prices copy (which carries the good mods) follows `main` each morning.
+- The live dashboard has the same page files as `main` and the current stored analysis guide (29 Dec 2026). Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
-- **Strats > Prices on the live dashboard** has the moves up to 29 Dec 2026, and only until the next morning copy: the scheduled task "PoE2 prices from GitHub" names the parts of `cr_prices.json` it copies, and `moves` is not one of them yet.
-  Changing the task needs the owner's yes. Until then the tab says the last weeks are missing. The app is not affected.
+Nothing.
 
 ## Next
 1. **A saved levelling plan says when it is old** (`docs/levelling.md`): a line on a plan made before the game's last patch or in another league, with a way to make the acts that are left again. A plan already has `made`, `league` and
