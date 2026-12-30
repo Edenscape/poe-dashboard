@@ -489,7 +489,9 @@ sys.path.insert(0, HERE); import light; bare_ = []
 for f in light.FILES:
     t_ = open(os.path.join(light.HERE, f), encoding='utf-8').read(); [light.pairs(x, bare_) for x in (re.findall(r'<style>(.*?)</style>', t_, re.S) if f.endswith('.html') else [t_])]
 must(not bare_, 'every colour in the stylesheets has a light partner: run build.py (%s)' % bare_[:3])
-must(light.pairs('a { color: #fff; background: rgba(0,0,0,.2) url("x#fff"); mask: linear-gradient(#000, #0000); } b { color: light-dark(#123, #456) }') == 'a { color: light-dark(#161616, #fff); background: light-dark(rgba(62,46,34,.06), rgba(0,0,0,.2)) url("x#fff"); mask: linear-gradient(#000, #0000); } b { color: light-dark(#123, #456) }', 'a colour gets its partner by what it is for, and a pair is left as it is')
+must(light.pairs('a { color: #fff; background: rgba(0,0,0,.2) url("x#fff"); mask: linear-gradient(#000, #0000); } b { color: light-dark(#123, #456) }') == 'a { color: light-dark(#18141a, #fff); background: light-dark(rgba(40,32,48,.06), rgba(0,0,0,.2)) url("x#fff"); mask: linear-gradient(#000, #0000); } b { color: light-dark(#123, #456) }', 'a colour gets its partner by what it is for, and a pair is left as it is')
+nest_ = 'a { background: light-dark(#ffffff, var(--x, var(--y, light-dark(#eee, #16161c)))); }'
+must(light.pairs(nest_) == nest_, 'a pair with variables in it is left as it is (30 Dec 2026: the shortcuts card came out dark on a light page)')
 
 def settled(kinds_, gives):
     """autoplan.py's settle on made-up steps: kinds_ {key: slot}, gives(keys before, key) -> what the step measures there"""

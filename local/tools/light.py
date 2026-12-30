@@ -9,8 +9,8 @@ Left alone: masks, swatches (they show a colour, .nj-swdot), dark words (they st
 import math, os, re, sys
 HERE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 FILES = ['dashboard/page.css', 'dashboard/craft.css', 'dashboard/strats.css', 'dashboard/pics.css', 'dashboard/look.css', 'local/base.css', 'local/boot.html']
-PANEL, INK = (244, 240, 234), (38, 30, 28)   # the darkest light panel words stand on, and the ink see-through whites turn into
-COL = re.compile(r'light-dark\((?:[^()]|\([^()]*\))*\)|url\((?:"[^"]*"|\'[^\']*\'|[^)]*)\)|#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|rgba?\([^()]*\)')
+PANEL, INK = (240, 239, 242), (30, 25, 34)   # the darkest light panel words stand on, and the ink see-through whites turn into
+COL = re.compile(r'light-dark\((?:[^()]|\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\))*\)|url\((?:"[^"]*"|\'[^\']*\'|[^)]*)\)|#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})\b|rgba?\([^()]*\)')
 
 def lab(rgb):
     r, g, b = [(c / 255 / 12.92 if c / 255 <= .04045 else ((c / 255 + .055) / 1.055) ** 2.4) for c in rgb]
@@ -31,18 +31,19 @@ def reads(c, need):   # the same colour, darker, until it stands out on a light 
     while ratio(rgb(L, C, h), PANEL) < need: L -= .005
     return rgb(L, C, h)
 
+HUE = lab((20, 17, 21))[2]   # greys lean the way the dark page does, not to cream
 def light(c, a, role):
     """the light partner of one colour: (r, g, b), its alpha, what it is for (text, line, fill, shadow). None: leave it alone"""
     L, C, h = lab(c); grey = C < .03
-    if role == 'shadow' and L < .3: return (62, 46, 34), round(a * .34, 3)
+    if role == 'shadow' and L < .3: return (40, 32, 48), round(a * .34, 3)
     if grey and a < .99 and L > .7: return INK, a
     if role == 'text':
         if L < .4: return None
-        return (rgb(max(.2, 1.145 - L), min(C, .014), h) if grey else reads(c, 4.6)), a
+        return (rgb(max(.2, 1.145 - L), .012, HUE) if grey else reads(c, 4.6)), a
     if grey:
-        if role == 'fill' and max(c) < 4 and a < .99: return (62, 46, 34), round(a * .3, 3)   # a shade laid over something
-        if L < .5: return rgb(min(1, .982 - (L - .185) * (.95 if role == 'line' else .72)), .006, 1.35), a
-        return rgb(1.145 - L, min(C, .012), h), a
+        if role == 'fill' and max(c) < 4 and a < .99: return (40, 32, 48), round(a * .3, 3)   # a shade laid over something
+        if L < .5: return rgb(min(1, .982 - (L - .185) * (.95 if role == 'line' else .72)), .005, HUE), a
+        return rgb(1.145 - L, .012, HUE), a
     if a < .99: return reads(c, 3.2), a
     if L < .35: return rgb(.94, min(C * .5, .03), h), a
     return reads(c, 3.2), a

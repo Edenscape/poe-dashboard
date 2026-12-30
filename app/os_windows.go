@@ -50,10 +50,10 @@ type createStruct struct {
 // asPtr turns an address Windows passed in a hook into a pointer (it stays valid for the hook call).
 func asPtr(p uintptr) unsafe.Pointer { return *(*unsafe.Pointer)(unsafe.Pointer(&p)) }
 
-// pageBG is the page's background, #0a0a0a or on a light page #faf7f2, as a Windows colour (0x00BBGGRR).
+// pageBG is the page's background, #0a0a0a or on a light page #f8f7f9, as a Windows colour (0x00BBGGRR).
 func pageBG(light bool) uint32 {
 	if light {
-		return 0xF2F7FA
+		return 0xF9F7F8
 	}
 	return 0x0A0A0A
 }
@@ -160,7 +160,7 @@ func runWindow(s *server, start, webviewData string) {
 		// the page's colour under everything, so there is no flash before the loading screen paints
 		under := "0xFF090C11"
 		if light {
-			under = "0xFFFAF7F2"
+			under = "0xFFF8F7F9"
 		}
 		_ = os.Setenv("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", under)
 		// with the game in front this window is covered: Edge would slow its page to a crawl, and answers about copied items would come late

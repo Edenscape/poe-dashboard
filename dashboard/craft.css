@@ -1,5 +1,5 @@
 /* Crafting advisor, scoped under .cr (folded in from the stand-alone advisor). */
-.cr{--bg:light-dark(#fefcf8, #110f12); --surface:light-dark(#f5f2ee, #1b171c); --surface-2:light-dark(#edeae6, #231f25); --line:light-dark(#d0cdc9, #38313b); --text:light-dark(#1f1c15, #e7e3d9); --muted:light-dark(#524f4a, #a6a39d); --accent:var(--acc,light-dark(#8e6500, #d6a74f)); --accent-ink:var(--acc-ink,#1a1405); --good:light-dark(#047b4b, #62c48e); --warn:light-dark(#906403, #e3ab4d); --bad:light-dark(#c03f39, #ec7469); --focus:light-dark(#376eab, #7fb2ee); --display:var(--font-anthropic-sans,system-ui,sans-serif); --body:var(--font-anthropic-sans,system-ui,sans-serif); --mono:ui-monospace,Menlo,Consolas,monospace; background:var(--bg);color:var(--text);font:var(--fs-14, 14px)/1.5 var(--body);border-radius:8px}
+.cr{--bg:light-dark(#fefcf8, #110f12); --surface:light-dark(#f4f1f5, #1b171c); --surface-2:light-dark(#ece9ed, #231f25); --line:light-dark(#cfcdd0, #38313b); --text:light-dark(#1f1b20, #e7e3d9); --muted:light-dark(#524d54, #a6a39d); --accent:var(--acc,light-dark(#8e6500, #d6a74f)); --accent-ink:var(--acc-ink,#1a1405); --good:light-dark(#047b4b, #62c48e); --warn:light-dark(#906403, #e3ab4d); --bad:light-dark(#c03f39, #ec7469); --focus:light-dark(#376eab, #7fb2ee); --display:var(--font-anthropic-sans,system-ui,sans-serif); --body:var(--font-anthropic-sans,system-ui,sans-serif); --mono:ui-monospace,Menlo,Consolas,monospace; background:var(--bg);color:var(--text);font:var(--fs-14, 14px)/1.5 var(--body);border-radius:8px}
 .cr *{box-sizing:border-box}
 .cr{margin:0;background:none;color:var(--text);font:var(--fs-14, 14px)/1.5 var(--body);}
 .cr h1,.cr h2,.cr h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance}
@@ -331,7 +331,7 @@
 /* the item reads as it does in the game: its name and mods in the game's serif small capitals (27 Dec 2026) */
 .cr .it-head b{font-family:var(--font-anthropic-serif, Georgia, "Times New Roman", serif);font-variant-caps:small-caps;font-weight:400;font-size:var(--fs-h3, 20px);line-height:1.2;letter-spacing:.02em}
 .cr .it-mods tr:not(.grp) td:first-child{font-family:var(--font-anthropic-serif, Georgia, "Times New Roman", serif);font-variant-caps:small-caps;font-size:var(--fs-15, 15px);letter-spacing:.015em;color:var(--nj-mod, light-dark(#635dc7, #9a9aff))}
-.cr .r-rare{color:light-dark(#7b6c02, #f0de72)}.cr .r-magic{color:light-dark(#5b64bc, #8f9bf0)}.cr .r-unique{color:light-dark(#a95501, #d07f45)}
+.cr .r-rare{color:light-dark(#856300, #f0de72)}.cr .r-magic{color:light-dark(#5b64bc, #8f9bf0)}.cr .r-unique{color:light-dark(#a95501, #d07f45)}
 .cr .it-mods .grp th{display:table-cell}
 .cr .pips{display:inline-flex;gap:4px;margin:0 6px 0 4px;vertical-align:1px}
 .cr .pips i{width:8px;height:8px;border-radius:50%;border:1px solid var(--muted)}
@@ -397,7 +397,7 @@
 .trk-hand > summary { cursor: pointer; font-size: var(--fs-13, 13px); opacity: .8; margin: 4px 0 6px; }
 
 /* the same surfaces and corners as the rest of the dashboard */
-.cr{--surface:light-dark(#f9f6f2, #171418);--surface-2:light-dark(#f2efeb, #1e1a1f);--line:light-dark(rgba(38,30,28,.09), rgba(255,255,255,.09));--text:light-dark(#171613, #f1f0ec);--muted:light-dark(#53504b, #a5a29c)}
+.cr{--surface:light-dark(#f8f5f9, #171418);--surface-2:light-dark(#f1eef2, #1e1a1f);--line:light-dark(rgba(30,25,34,.09), rgba(255,255,255,.09));--text:light-dark(#18141a, #f1f0ec);--muted:light-dark(#534e55, #a5a29c)}
 .cr section.panel{border-radius:12px;padding:18px 20px}.cr .btn,.cr textarea,.cr input,.cr select{border-radius:8px}
 @media (max-width:860px){.cr .btn.small{min-height:36px}}
 

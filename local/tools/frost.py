@@ -28,11 +28,11 @@ for n, i in sorted(AT.items()):
 print(len(out), 'arts, worst contrast', sorted(worst)[:3])
 if min(worst)[0] < 4.5: sys.exit('text over the frost would be hard to read: lower OPACITY here and in look.css')
 # the same on a light page: the points made pale (frPale, src/frost.js) under two thin veils (look.css). Quiet text and amber on the character's column
-def pale(p): f = 226 / max(*p, 40); m = sum(p) / 3 * f; return [(m + (v * f - m) * .8) * .4 + q * .6 for v, q in zip(p, (250, 246, 240))]
+def pale(p): f = 226 / max(*p, 40); m = sum(p) / 3 * f; return [(m + (v * f - m) * .65) * .4 + q * .6 for v, q in zip(p, (249, 248, 250))]
 day = []
 for n, b in out.items():
-    px = base64.b64decode(b); on = [mix((252, 249, 245), mix((250, 247, 242), pale(px[k:k + 3]), .12), .64) for k in range(0, len(px), 3)]
-    day.append((round(min(contrast(t, o) for t in ((79, 71, 64), (100, 90, 82), (127, 85, 0)) for o in on), 1), n))
+    px = base64.b64decode(b); on = [mix((250, 249, 251), mix((249, 248, 250), pale(px[k:k + 3]), .12), .64) for k in range(0, len(px), 3)]
+    day.append((round(min(contrast(t, o) for t in ((74, 69, 80), (98, 92, 104), (127, 85, 0)) for o in on), 1), n))
 print('light: worst contrast', sorted(day)[:3])
 if min(day)[0] < 4.5: sys.exit('text over the light frost would be hard to read: more paper in frPale, here and in src/frost.js')
 p = os.path.join(ROOT, 'src', 'frost.js'); s = open(p, encoding='utf-8').read()

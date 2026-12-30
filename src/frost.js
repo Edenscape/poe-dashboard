@@ -6,7 +6,7 @@ const FROST = {"abyssal lich":"GBoWQEEncn8pmqwtkZwydmcvYUcmMyoZIyUeQkUtYmoyf4s1a
 const frKey = (asc, cls) => { const a = String(asc || '').toLowerCase(), c = String(cls || '').toLowerCase(); return FROST[a] ? a : FROST[c] ? c : ''; };
 const frMade = new Map();
 // on a light page the same colours as a pale tint: each point as bright as it goes, then mixed with paper, so words read the same over every art
-const frPale = (r, g, b) => { const f = 226 / Math.max(r, g, b, 40), m = (r + g + b) / 3 * f; return [r, g, b].map((v, i) => Math.round((m + (v * f - m) * .8) * .4 + [250, 246, 240][i] * .6)); };
+const frPale = (r, g, b) => { const f = 226 / Math.max(r, g, b, 40), m = (r + g + b) / 3 * f; return [r, g, b].map((v, i) => Math.round((m + (v * f - m) * .65) * .4 + [249, 248, 250][i] * .6)); };
 // 8 by 6 points, doubled up step by step with smoothing: soft everywhere, and it needs no blur while the page scrolls
 function frUrl(k) {
   const pale = isLight(), id = k + (pale ? '|l' : ''); if (frMade.has(id)) return frMade.get(id);

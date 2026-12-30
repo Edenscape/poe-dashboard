@@ -570,15 +570,15 @@ function Stage(host, rows, links) {
     for (const n of N) { n.sx = (n.x - s.cx) * s.z + w / 2; n.sy = (n.y - s.cy) * s.z + h / 2; }
     const line = (f, c, lw) => { ctx.strokeStyle = tone(c); ctx.lineWidth = lw; ctx.beginPath(); for (const [a, b] of E) if (f(a, b)) { ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); } ctx.stroke(); };
     ctx.lineCap = 'round'; const took = (a, b) => !s.part && on(a) && on(b);
-    line((a, b) => !took(a, b), s.part ? 'light-dark(#d6d0c7, #41403d)' : 'light-dark(#dcd7cf, #373633)', 1.4); line(took, 'light-dark(#6b6159, #a39e92)', 3.2);
+    line((a, b) => !took(a, b), s.part ? 'light-dark(#d2d0d3, #41403d)' : 'light-dark(#d9d7da, #373633)', 1.4); line(took, 'light-dark(#666168, #a39e92)', 3.2);
     const dia = (x, y, r) => { ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath(); };
     for (const n of N) {
       const r = R(n), o = on(n), p = s.ord.has(n.id);
       if (n.k >= 2) dia(n.sx, n.sy, r * 1.3); else { ctx.beginPath(); ctx.arc(n.sx, n.sy, o || p ? r : r * 0.62, 0, 7); }
-      ctx.fillStyle = tone(o ? (n.k === 1 || (n.k === 2 && p) ? KEY : 'light-dark(#6b6159, #a39e92)') : p ? 'light-dark(#fdfbf8, #151413)' : n.k ? 'light-dark(#b5aea4, #4c4b48)' : 'light-dark(#d0cac1, #353431)'); ctx.fill();
-      if (p && !o) { ctx.strokeStyle = tone('light-dark(#8d8379, #7d7a72)'); ctx.lineWidth = 1.5; ctx.stroke(); }
+      ctx.fillStyle = tone(o ? (n.k === 1 || (n.k === 2 && p) ? KEY : 'light-dark(#666168, #a39e92)') : p ? 'light-dark(#fdfbf8, #151413)' : n.k ? 'light-dark(#b2adb4, #4c4b48)' : 'light-dark(#cccacd, #353431)'); ctx.fill();
+      if (p && !o) { ctx.strokeStyle = tone('light-dark(#88838a, #7d7a72)'); ctx.lineWidth = 1.5; ctx.stroke(); }
       if (n.k === 1 && o) { ctx.strokeStyle = tone(KEY); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(n.sx, n.sy, r + 3, 0, 7); ctx.stroke(); }
-      if (p) { ctx.fillStyle = tone(o ? 'light-dark(#fdfbf8, #111110)' : 'light-dark(#4f4740, #b6b4ae)'); ctx.font = '700 ' + Math.round(Math.max(9, r * 1.05)) + 'px "TeX Gyre Heros", "Helvetica Neue", Helvetica, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.ord.get(n.id), n.sx, n.sy + 0.5); }
+      if (p) { ctx.fillStyle = tone(o ? 'light-dark(#fdfbf8, #111110)' : 'light-dark(#48444b, #b6b4ae)'); ctx.font = '700 ' + Math.round(Math.max(9, r * 1.05)) + 'px "TeX Gyre Heros", "Helvetica Neue", Helvetica, Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s.ord.get(n.id), n.sx, n.sy + 0.5); }
     }
     ctx.textAlign = 'left'; ctx.lineJoin = 'round';
     const used = N.filter(plan).map((n) => { const r = R(n); return [n.sx - r, n.sy - r, n.sx + r, n.sy + r]; }).concat([[w - 210, 0, w, 54]]);
@@ -592,9 +592,9 @@ function Stage(host, rows, links) {
       }
     };
     const T = N.filter(plan).sort((a, b) => b.k - a.k);
-    T.filter((n) => n.k).forEach((n) => lab(n, on(n) ? 'light-dark(#29231f, #f0efeb)' : 'light-dark(#6b6159, #9c9991)')); T.filter((n) => !n.k).forEach((n) => lab(n, 'light-dark(#4f4740, #b6b4ae)'));
-    if (s.z > (s.part ? 0.3 : 0.1)) N.filter((n) => n.k === 1 && !plan(n)).forEach((n) => lab(n, 'light-dark(#776d64, #868279)'));
-    if (s.cur) { ctx.strokeStyle = tone('light-dark(#14100e, #fff)'); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.cur.sx, s.cur.sy, R(s.cur) + 6, 0, 7); ctx.stroke(); }
+    T.filter((n) => n.k).forEach((n) => lab(n, on(n) ? 'light-dark(#272328, #f0efeb)' : 'light-dark(#666168, #9c9991)')); T.filter((n) => !n.k).forEach((n) => lab(n, 'light-dark(#48444b, #b6b4ae)'));
+    if (s.z > (s.part ? 0.3 : 0.1)) N.filter((n) => n.k === 1 && !plan(n)).forEach((n) => lab(n, 'light-dark(#726d74, #868279)'));
+    if (s.cur) { ctx.strokeStyle = tone('light-dark(#130f14, #fff)'); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.cur.sx, s.cur.sy, R(s.cur) + 6, 0, 7); ctx.stroke(); }
     const n = s.cur; if (!n) { tip.hidden = true; return; }
     // the answer first: is it on the route, and which option to select; then what it does
     const pk = choice(n), i = s.ord.get(n.id), kids = [mk('b', '', n.name)];

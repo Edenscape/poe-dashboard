@@ -10,13 +10,15 @@ A stored page file may be at most 256 KB; `build.py` says what is left. `main.js
 ## Light and dark (30 Dec 2026)
 Settings > Look and feel > Light or dark: Match my device (the default), Light or Dark (`settings.look`). The dark look is as it was, compared picture by picture on every page.
 - **Every colour is a pair,** `light-dark(light, dark)`, in one set of stylesheets. The browser takes the side the page's `color-scheme` asks for, inside variables too, so a part that has to stay dark needs only `color-scheme: dark`.
+- **A pair with variables in it** (`light-dark(#fff, var(--x, ...))`) is left alone by the build, up to three brackets deep.
 - **A new colour** is written as before, for the dark look: `build.py` gives it its light partner by what it is for (`local/tools/light.py`: a page turns pale, text dark until it reads at 4.5:1, a line or a bar until 3:1).
   A pair is never changed after that, so one that looks wrong is put right by hand. The same in both: write the pair twice. A unit check fails on a colour without one.
-- **The light palette** was chosen by hand: paper `#faf7f2`, panels `#f2ede5`, ink `#1f1a17`, two greys `#4f4740` and `#645a52`, and white for what floats (menus, cards, tips) and for fields.
+- **The light palette** was chosen by hand: page `#f8f7f9`, panels `#f0eff1`, ink `#1a171c`, two greys `#48444b` and `#5e5a61`, and white for what floats (menus, cards, tips, the Trying out bar) and for fields.
+  The greys lean the way the dark page does (a touch of violet), not to cream: cream with a brick red is what every generated page looks like. Rare is gold, not olive.
 - **`applyLook`** (`core.js`) sets it, keeps the choice in the browser (`poe2-look`, for the loading screen), puts `data-look` on `html` and sends the event `poe2-look` when the page turns. What is drawn, not styled, listens for it:
   the trees, the frost, the bars moved out of the page on a phone, the app's title bar.
 - **In a script,** a colour given to an element is a pair as text. A canvas cannot read one: `tone()` picks the side.
-- **Accents** (`accentLight`): the same colour, darker until white reads on it. Ivory becomes ink.
+- **Accents** (`accentLight`): the same colour, chosen by hand for ours (`ACC_LIGHT`), darker until white reads on it for one the player picked. Ivory becomes ink, and Settings calls it Ink then.
 - **The frost** in light is the same points made pale (`frPale` in `frost.js`) under thin veils; the sheet is thicker at its top, where it lies over the art. `frost.py` checks both looks.
 - A picture in a `url()` cannot be a pair: the arrows on selects have a `[data-look="light"]` rule at the end of `look.css`.
 - **The app:** `savedLook` and `windowsLight` choose the window's first colour, then the page tells it (`/api/look`).

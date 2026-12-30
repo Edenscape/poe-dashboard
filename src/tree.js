@@ -1,7 +1,7 @@
 /* ===================== Passive tree map ===================== */
 const TM = { show: 'all', view: 'tree', q: '', cmd: null, goto: null, plan: 'cur' };
 function tmDraw() { dash.draw('tree_map'); }
-const TM_COL = { core: 'light-dark(#3a332e, #e3e0d9)', set1: 'light-dark(#bf4a44, #cc5650)', set2: 'light-dark(#5f8420, #86ab4c)', set3: 'light-dark(#3f78b4, #6a9dd4)', add: 'light-dark(#0a7a57, #6fd6ab)', drop: 'light-dark(#b5570f, #e8955a)' };   // light, dark: a drawing on the canvas takes one with tone()
+const TM_COL = { core: 'light-dark(#373339, #e3e0d9)', set1: 'light-dark(#bf4a44, #cc5650)', set2: 'light-dark(#5f8420, #86ab4c)', set3: 'light-dark(#3f78b4, #6a9dd4)', add: 'light-dark(#0a7a57, #6fd6ab)', drop: 'light-dark(#b5570f, #e8955a)' };   // light, dark: a drawing on the canvas takes one with tone()
 const TM_SET = { core: 'Core, in every weapon set', set1: 'Weapon set 1', set2: 'Weapon set 2', set3: 'Weapon set 3', add: 'Recommended: take', drop: 'Recommended: drop' };
 const TM_SZ = { Normal: [26, 0.9, 9], Notable: [48, 1.7, 17], Keystone: [78, 3, 24], Socket: [48, 2, 15], 'Class start': [78, 3, 20], 'Ascendancy start': [78, 3, 20] };
 const TM_HIT = 'light-dark(#8a7500, #fde047)';
@@ -322,7 +322,7 @@ dash.draw('tree_picks', (box) => {
     const b = make('button', 'tm-pchip' + (d.taken === 'add' ? ' tm-new' : d.taken === 'drop' ? ' tm-gone' : ''));
     b.type = 'button';
     const p = d.kind === 'Socket' ? null : pic(d.name, 'px-s', null, 'node');
-    if (p) { p.style.setProperty('--c', TM_COL[d.taken] || 'light-dark(#b9b3aa, #5c5a54)'); b.append(p); } else { const dot = make('i', 'tm-dot'); dot.style.background = TM_COL[d.taken] || 'light-dark(#b9b3aa, #5c5a54)'; b.append(dot); }
+    if (p) { p.style.setProperty('--c', TM_COL[d.taken] || 'light-dark(#b7b2b9, #5c5a54)'); b.append(p); } else { const dot = make('i', 'tm-dot'); dot.style.background = TM_COL[d.taken] || 'light-dark(#b7b2b9, #5c5a54)'; b.append(dot); }
     b.append(make('span', null, d.name));
     b.title = String(d.effect || '').split(' / ').filter(Boolean).join('\n') || d.name;
     b.setAttribute('aria-label', d.name + ', ' + TM_SET[d.taken] + '. Show on the map');

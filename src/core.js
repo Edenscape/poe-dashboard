@@ -84,8 +84,10 @@ function accentVals(k) {
   return [m(0), m(0), m(0.55), '#14120e'];
 }
 // the same accent on a light page: darker until words in it read there. Ivory, which is no colour, becomes ink
+const ACC_LIGHT = { emerald: '#007753', gold: '#836102', frost: '#037094', ember: '#a54e00', arcane: '#7357b4', crimson: '#c32750' };
 function accentLight(k, a) {
-  if (k === 'ivory') return ['#2b2420', '#5a5048', '#1f1a17', '#faf7f2'];
+  if (k === 'ivory') return ['#221e26', '#544e5a', '#19161b', '#f8f7f9'];
+  if (ACC_LIGHT[k]) return [ACC_LIGHT[k], ACC_LIGHT[k], ACC_LIGHT[k], '#ffffff'];
   const rgb = (s) => (/^#/.test(s) ? [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) : s.match(/\d+/g).map(Number)), lum = (c) => [.2126, .7152, .0722].reduce((s, w, i) => { const v = c[i] / 255; return s + w * (v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); }, 0);
   let c = rgb(a[0]); while (lum(c) > .14) c = c.map((v) => v * .97); const m = (f) => 'rgb(' + c.map((v) => Math.round(v * f)).join() + ')';
   return [m(1), m(.9), m(.8), '#ffffff'];
@@ -539,7 +541,7 @@ function artEl(a, gone) {
   // lazy: a page with many pictures (the crafting prices) fetches only the ones scrolled into view
   const im = make('img'); im.alt = ''; im.draggable = false; im.loading = 'lazy'; im.decoding = 'async'; im.addEventListener('error', gone); im.src = a; return im;
 }
-const EC = { phys: 'light-dark(#38352d, #c8c2b4)', fire: 'light-dark(#c0342f, #e0564f)', cold: 'light-dark(#036fb3, #5aa7e8)', light: 'light-dark(#836804, #f2c94c)', chaos: 'light-dark(#ab3f9d, #e060c0)' };
+const EC = { phys: 'light-dark(#383339, #c8c2b4)', fire: 'light-dark(#c0342f, #e0564f)', cold: 'light-dark(#036fb3, #5aa7e8)', light: 'light-dark(#836804, #f2c94c)', chaos: 'light-dark(#ab3f9d, #e060c0)' };
 const kfmt = (v) => (v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 10000 ? Math.round(v / 1000) + 'k' : (v / 1000).toFixed(1) + 'k');
 function colored(text, color) { const s = make('span', null, text); s.style.color = color; return s; }
 function triple(parts) {
@@ -728,7 +730,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
   showDetail(sel());
 }
 
-const SEGCOL = ['light-dark(#a68027, #c8a45a)', 'light-dark(#5d89b5, #7fa8d1)', 'light-dark(#4d946d, #7dbd97)', 'light-dark(#a574b1, #b98bc4)', 'light-dark(#c66c56, #d98570)', 'light-dark(#57504a, #e4e0d8)', 'light-dark(#827ec8, #9d9be0)', 'light-dark(#49918d, #78b8b4)'];
+const SEGCOL = ['light-dark(#a68027, #c8a45a)', 'light-dark(#5d89b5, #7fa8d1)', 'light-dark(#4d946d, #7dbd97)', 'light-dark(#a574b1, #b98bc4)', 'light-dark(#c66c56, #d98570)', 'light-dark(#544f56, #e4e0d8)', 'light-dark(#827ec8, #9d9be0)', 'light-dark(#49918d, #78b8b4)'];
 dash.draw('spirit_meter', (box) => {
   const r = rowsOf('c_skills');
   box.replaceChildren();
