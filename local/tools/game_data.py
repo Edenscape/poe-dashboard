@@ -21,6 +21,8 @@ nums = lambda t: re.findall(r'\d+(?:\.\d+)?', t)
 FILES = {f: json.load(open(f, encoding='utf-8')) for f in sorted(glob.glob(os.path.join(D, 'cr_g_*.json')))}
 I = json.load(open(os.path.join(D, 'cr_index.json'), encoding='utf-8')); T = json.load(open(os.path.join(D, 'modtiers.json'), encoding='utf-8'))
 BOSS = {'kurgal_mod': 'kurgal', 'ulaman_mod': 'ulaman', 'amanamu_mod': 'amanamu'}
+# a lich mod is his whose name it carries ("Amanamu's", "of Amanamu"), which is what the omen goes by. Its spawn tag names another one on some mace, dagger, talisman and wand mods (31 Dec 2026)
+LICH = lambda q: next((v for v in BOSS.values() if v in (q.get('name') or '').lower()), None)
 # the vials' pools carry their castle's tag; what each vial can be used on
 VIALS = {'conquerors_karui_mod': 'Bloodvial of Komaki', 'conquerors_ezomyte_mod': 'Bloodvial of Eldra', 'conquerors_maraketh_mod': 'Bloodvial of Rithva', 'conquerors_vampire_mod': 'Bloodvial of Sevira'}
 # essences added since the bundled database was made: name -> [mod, the item types it works on]. Patch 1.0.1, from their own item text:
@@ -69,7 +71,7 @@ def rolls(sw, tg):
 def row(i, q, p, w):
     sw = [[x['tag'], x['weight']] for x in q['spawn_weights']]
     return {'id': i, 'n': q.get('name') or '', 'p': p, 'fam': q['groups'][0] if q['groups'] else i, 'fams': q['groups'] or [i], 'side': q['generation_type'], 'tier': 1, 'lvl': q['required_level'], 'w': w, 'sw': sw, 'adds': q.get('adds_tags') or [],
-            'txt': clean(q['text']).replace('\n', '; ') if p != 'perfect_essence' else clean(q['text']), 'boss': next((v for k, v in BOSS.items() if any(k == x[0] and x[1] for x in sw)), None), 'stats': [{'id': x['id'], 'min': x['min'], 'max': x['max']} for x in q.get('stats') or []]}
+            'txt': clean(q['text']).replace('\n', '; ') if p != 'perfect_essence' else clean(q['text']), 'boss': LICH(q), 'stats': [{'id': x['id'], 'min': x['min'], 'max': x['max']} for x in q.get('stats') or []]}
 touched = collections.defaultdict(set); moved = {}
 for f, F in FILES.items():
     for s, g in F.items():
@@ -83,6 +85,7 @@ for f, F in FILES.items():
             if m['p'] in ('normal', 'desecrated') and m['lvl'] != q['required_level']: m['lvl'] = q['required_level']; log['levels changed'] += 1; touched[f].add(s)
             # the mod's own name ("Reaver's", "of the Titan"): a detailed copy (Ctrl+Alt+C) prints it over the mod's lines, so the page can
             # read the mod by name and need not tell a hybrid from two single mods by their numbers (27 Dec 2026)
+            if m['p'] == 'desecrated' and m.get('boss') != LICH(q): m['boss'] = LICH(q); log['liches set right'] += 1; touched[f].add(s)
             if q.get('name') and m.get('n') != q['name']: m['n'] = q['name']; log['names set'] += 1; touched[f].add(s)
         if jewel:   # the emotions' own mods, and an ordinary one that this kind of jewel does not roll
             for mid in sorted({x for e in EMO.values() if s in e for x in (e[s] if isinstance(e[s], tuple) else (e[s],))} | set(MORE)):

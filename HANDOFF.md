@@ -14,7 +14,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 31 Dec 2026, after the essence a white or magic item starts with was put right.
+Last updated: 31 Dec 2026, after lich omens were put right.
 
 ## Released
 - Latest release with an app file: **2026.12.31.1** (tag on `fe436fc`, 30 Dec 2026).
@@ -22,7 +22,7 @@ Last updated: 31 Dec 2026, after the essence a white or magic item starts with w
   itself when it runs. If it failed or never starts: open that run > Cancel, then Re-run all jobs; the release and tag stay. Until the file is there apps are offered nothing, and the download link opens a page without the app.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not in 2026.12.31.2, waits for the release after it:** the right essence to start a white or magic item with.
+- **Not in 2026.12.31.2, waits for the release after it:** the right essence to start a white or magic item with, and lich omens counted as all three offers.
 - **In 2026.12.31.2:** Perfect Orbs to open an item, Vaal Infusers in Before you sell, and what came out of the research of 31 Dec 2026: one next step on every page and what it rests on, bone odds, what Path of Building
   cannot read, passives by class, plans sent to the game, Jump. Then one set of text sizes and gaps on every page, and Bloodmark or Forgemark in the reroll options.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 30 Dec 2026 (run 52711471538, on `fe436fc`):
@@ -35,7 +35,7 @@ Last updated: 31 Dec 2026, after the essence a white or magic item starts with w
 Nothing.
 
 ## Next
-1. **Two crafting rules to see in the game** (`docs/crafting.md`, What a bone offers): how many of the three offers a lich omen gives, and which side a Forgemark gives back. The page asks for both under Unsure rules.
+1. **Two crafting rules to see in the game** (`docs/crafting.md`, What a bone offers): whether a lich omen really makes all three offers that lich's, as the plans now count, and which side a Forgemark gives back. The page asks for both under Unsure rules.
 2. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
 

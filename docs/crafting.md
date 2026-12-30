@@ -170,7 +170,11 @@ Quality past the maximum, as a step after Sanctify and before Corrupt. `infuseOd
 From a second look at how Desecration works. `RULE` in `craft_engine.js` has every choice; the two marked with a star are under Unsure rules, so the player's own items settle them.
 - **How many lich mods are among the three:** `EXCL`, 80% one, 15% two, 5% three. Two sources agree that one is usual, nobody has counted the rest: our own reading. The odds beside a lich's mod say "rough" for that.
 - **A side is drawn once for all three offers** (`boneSides`), by how much weight each open side has. Before, the odds mixed the sides.
-- **A lich omen\*** promises one offer of that lich (`RULE.lich`), not three. It was counted as three, which made it look better than it is.
+- **A lich omen\*** fills the three offers with that lich's mods as far as he has them for that side, and shuts the other two liches out (`RULE.lich`, 'all'). Fewer than three (a ring has two Kurgal prefixes): all of his, and
+  ordinary mods for the rest, which is our own reading. None that fit, or item level under 65: the omen is used up for nothing. From the wiki's page of each omen; a ring reveal posted on the official forum (thread 3854927: Skill Speed, Life on Kill,
+  Strength and Dexterity, all Ulaman's) would come up less than once in 500 if only one were promised. For one: two crafting tools, from the omen's wording. One report (thread 3958519, a ring prefix with no Kurgal mod at all) fits neither. For half a day on 31 Dec it was counted as one.
+- **Whose a lich mod is** (`boss`): the name it carries ("of Amanamu"), which is what the omen goes by. The spawn tag in the game's files names another lich on some mace, dagger, talisman and wand mods; three dagger mods stood under the wrong lich for that (`LICH` in `game_data.py`).
+- A lich omen works on what a Jawbone or Collarbone does, but for quivers here: nobody says whether one works there. Not on armour, shields or foci (the game refuses), and there is nothing to get on a sceptre.
 - **A Forgemark\*** gives back a mod of the same side (`RULE.forgeSide`, `markSide`).
 - The chance to be offered a good mod is worked out exactly (`offerHit`), not tried out. `local/tools/known/test_reveal.js` holds it against 12,000 tries, also with Abyssal Echoes.
 - **Bones on a jewel** use the jewel's own list. **A catalyst past 20%** counts for more than it did (`catAt`: 5 times at 20%, 7.4 times at 40%): from the published formula up to 20%, our own straight line after it.
