@@ -7,11 +7,11 @@ Unless a part says otherwise, nobody has looked at it in the Windows window, on 
 Two things do: the good mods of this league (`read_worn.js`) and top players' passives (`analysis/references/top-trees.md`). Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back
 roughly one read every two minutes. Repeated refusals turn into an hour-long one. Never run them in the same hour.
 
-**A new read of good mods is wanted.** `local/data/worn_counts.json` holds 108 builds of this league (6 visits, four of each of the 27 ascendancies), with last league filling in to a weight of 100
-(`worn.py`). How: `local/tools/read_worn.js` with `START = [0, 0]`, `PER0 = null` in a browser that can run a script in the page (Claude's cloud browser cannot), save `__W.text`, `worn.py --add`, then set
-START and PER to what it prints for the next visit, six or seven visits 45 minutes apart. When it is whole: `worn.py`, `worn.py --prices`, the same `worn` into `local/tools/known/prices.json`, publish.
-**Under way since 30 Dec 2026** in the built-in browser of the Claude app on the owner's PC: `redo` in `worn_counts.json` has `next` and `per` for the next visit. The script can be fetched in the page from this
-repository and run with `eval`. To carry a long text out unchanged: return it as base64 with padding behind it until the answer is too long to show; it is then saved to a file. Check its SHA-256.
+**A new read of good mods** (a new league, or when this one has moved on). `local/data/worn_counts.json` holds 110 builds of this league, read 30 Dec 2026 in 6 visits, shared out by how many play each ascendancy.
+How: `local/tools/read_worn.js` with `START = [0, 0]`, `PER0 = null` in a browser that can run a script in the page (the built-in browser of the Claude app on the owner's PC does, Claude's cloud browser cannot), carry `__W.text` out,
+`worn.py --add`, then set START and PER to what it prints for the next visit, six visits 48 minutes apart (18 a visit, 20 on the last: nothing was refused). When it is whole: `worn.py`, `worn.py --prices`, the same `worn`
+into `local/tools/known/prices.json`, publish. The script can be fetched in the page from this repository, by commit, and run with `eval`. To carry a long text out unchanged: return it as base64 with padding behind it until the
+answer is too long to show; it is then saved to a file. Check its SHA-256.
 
 ## Still true? One command, on request (29 Dec 2026)
 `CLAUDE.md` has the steps for "check it is still relevant".
@@ -56,19 +56,15 @@ there and in `README.md` together. The nightly price commit does not start it (G
 ## Good mods count by players (28 Dec 2026)
 `local/tools/worn_weight.py`, used by `worn.py`. A build's weight is its ascendancy's share of players over its share of the builds read (mean 1). Master at
 Arms has 23% of the ladder, Abyssal Lich 0.2%; read four each, they counted the same.
-- The shares are `play` in `worn_counts.json`: the percentages on the class tiles of poe.ninja's builds page, read by hand 27 Dec 2026 (rounded: "1%" can be
-  0.95 to 1.5). A new read saves them itself, and `found`, the exact number of characters per ascendancy, which `worn.py` uses once it has all 27. Nothing else
-  refreshes them. Last league's index builds get the same weights.
-- **An estimate for now** (`by: play-est` in `WORN`): the saved read kept, per mod, a count and which ascendancies wore it, not how many of each. So a count is
-  spread evenly over those ascendancies, and a kind's items over the ascendancies that wear it (a weapon per base). Right in direction, rough in size.
-- **The evidence is thinner**: four builds stand for 23% of players, so `eff` fell to about 38% (rings 140 to 54) and the page's `sure` with it (0.74 to 0.52):
-  the written scores (`DEMAND`) count for more until the new read.
-- **The new read** (`read_worn.js`): characters by share of players (`TOTAL` 108: 24 of the biggest, at least 1 of each), counts per ascendancy (`by` in
-  `worn_counts.json`), `PER` fixed for the whole read. It refuses to start on a page with a class picked (the tiles then read 100% and 0%). `worn.py --add`
-  keeps a read that starts at `[0, 0]` apart (`redo`) until it has every ascendancy, then it replaces the saved counts; the old ones stay in use meanwhile.
+- The shares are `found` in `worn_counts.json`, the exact number of characters of each ascendancy, saved by the read of 30 Dec 2026 (`play` is the rounded percentages of the same day). Only a new read refreshes them.
+  Last league's index builds get the same weights.
+- The counts are kept per ascendancy (`by`), so the weights are exact (`by: play` in `WORN`; the read of 27 Dec was spread evenly, `play-est`). The evidence (`eff`) went from 54 to 139 for rings, 33 to 91 for gloves, 17 to 61 for
+  attack weapons; the thinnest are caster weapons (36) and body armours (38). What it changed: no verdict on the 25 or so items of the verify skill, chances by 1 or 2%. Three mods crossed the line to good (0.4): accuracy on attack weapons, rarity on gloves, flat Armour on boots.
+- **The read** (`read_worn.js`): characters by share of players (`TOTAL` 108, 110 after rounding: 25 of the biggest, at least 1 of each), `PER` fixed for the whole read. It refuses to start on a page with a class picked (the tiles
+  then read 100% and 0%). `worn.py --add` keeps a read that starts at `[0, 0]` apart (`redo`) until it has every ascendancy, then it replaces the saved counts; the old ones stay in use meanwhile.
 - `local/tools/test_worn.js` (10 seconds, a made-up builds page, needs GitHub for the league's name; not part of a release): the reader and `--add` end to end,
   with a known answer. `test_units.py` has the sums. `WORN_COUNTS` points `worn.py` at another file, `--check --dump` prints every share before the cuts.
-- `read_worn.js` ran on the real page on 30 Dec 2026: 18 builds, nothing refused. Not tested: random items before and after.
+- Not tested: random items before and after the new read.
 - Not done: the page does not say how the builds are weighed. The cut "seen in 3 ascendancies" is unweighted. "Top players" is the whole ladder's mix of
   ascendancies, not the top of it.
 

@@ -14,13 +14,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 30 Dec 2026, after the line on your own gear in the box over the game.
+Last updated: 30 Dec 2026, after the new read of good mods.
 
 ## Released
 - Latest release: **2026.12.30.2** (tag on `ff58844`, 30 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** the light mode (30 Dec 2026; it changes `app/` too: the title bar), Blazing, Chilling and Crackling Flux, Astrid's Creativity, Liquid Emotions on jewels, Better than yours? in the box over the game (`app/` too). `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** the light mode (30 Dec 2026; it changes `app/` too: the title bar), Blazing, Chilling and Crackling Flux, Astrid's Creativity, Liquid Emotions on jewels, Better than yours? in the box over the game (`app/` too), the new read of good mods. `local/version.json` still has the last release's version and notes: set both before the next one.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 30 Dec 2026 (run 52624233636, on `ff58844`):
   needed again once `analysis/` changes. It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
@@ -28,9 +28,7 @@ Last updated: 30 Dec 2026, after the line on your own gear in the box over the g
 - The live dashboard has the same page files as `main` and the current stored analysis guide (29 Dec 2026). Its prices copy (which carries the good mods) follows `main` each morning.
 
 ## In progress
-One page or part per chat.
-- **Faults and loose ends:**
-  - Good mods rest on a thin read of this league: a new one is under way, about six visits (`docs/data.md`; how far it is: `redo` in `local/data/worn_counts.json`).
+Nothing.
 
 ## Next
 1. **Rising or falling prices** (`docs/data.md`): keep a few weeks of the nightly prices in a small file of its own (`prices.py`, `prices.yml`) and show which currencies and omens move. Older nights are in the git history of
