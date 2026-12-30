@@ -1,7 +1,7 @@
 {
- "version": "2026.12.30.2",
- "date": "30 Dec 2026",
- "notes": "Plan a new character: name a skill or Ascendancy and get skills, supports and passives for each act, with this league's top builds ready to start. High-end items shows what top players wear together, what it costs and how to make it. Crafting plans now use Void Flux for chaos resistance, clear a bad reveal with a cheap alloy in place of Omen of Light, and say what a base that already has a mod you want is worth paying. Hard goals no longer look far too dear, and rules nobody has proved are checked against the items you copy. The Overview opens on the one figure that holds your build back, with the step to do first. There is a back button on every page, a new loading screen, and Show me around now goes through the whole dashboard.",
+ "version": "2026.12.31.1",
+ "date": "31 Dec 2026",
+ "notes": "A light mode for every page: it follows Windows, or pick one in Settings. The box over the game now also says when a drop beats what your character wears, and when a step uses several marks it names the mods they go on. Crafting plans know Liquid Emotions on jewels, Astrid's Creativity for a second essence or alloy mod, and Blazing, Chilling and Crackling Flux to turn one resistance into another. Good mods come from a fuller read of this league's top players. Strats has a Prices tab with the currencies and omens that rose or fell this week. A saved levelling plan says when it is from before a patch or another league, and the acts you have left can be planned again with your ticks kept.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }

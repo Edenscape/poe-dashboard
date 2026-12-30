@@ -568,22 +568,23 @@ window.craftMount = function (ROOT, API) {
       <p class="mv-use"><b>${esc(m.use)}</b>${m.on ? ' ' + esc(m.on) : ''}${m.slot ? ' <span class="pill acc" title="' + (isJewel() ? 'A jewel holds one Liquid Emotion mod' : 'An item holds one essence or alloy mod, or two with Astrid\u2019s Creativity') + '">takes the ' + (isJewel() ? 'emotion' : 'essence') + ' slot</span>' : ''}</p>
       ${m.omens.map(o => `<p class="mv-om">${ico((PoE2Craft.CAT_USE.exec(o.n) || [])[2] || o.n, 'sm')}<span><b>${o.alt ? 'With' : PoE2Craft.CAT_USE.test(o.n) ? 'First use' : 'First turn on'} ${esc(o.n)}</b> ${esc(o.fx)}</span></p>`).join('')}
       ${m.tip ? `<p class="mv-om mv-tip">${ico(m.tip.n, 'sm')}<span><b>Worth adding: ${esc(m.tip.n)}</b> ${esc(m.tip.t)}</span></p>` : ''}
-      <p class="mv-gets">${esc(m.gets)}</p>${m.good ? goodList(m.good, first) : ''}${m.after ? `<p class="mv-gets">${esc(m.after)}</p>` : ''}
-      ${first && first.victimIdxs && first.victimIdxs.length > 1 ? `<p class="mv-gets">Put one on each: ${first.victimIdxs.map(i => `<b>${itemLine(i)}</b>`).join(', ')}. Marking them all costs more but rerolls every slot you do not need in the one reforge.</p>` : first && first.victim ? `<p class="mv-gets">Put it on <b>${first.victimIdx != null && itemLine(first.victimIdx) ? itemLine(first.victimIdx) : esc(rangeTxt(first.victim))}</b>. ${markWhy(first)}</p>` : ''}
+      ${first && first.victimIdxs && first.victimIdxs.length > 1 ? `<p class="mv-gets">Put one on each: ${first.victimIdxs.map(i => `<b>${itemLine(i)}</b>`).join(', ')}.</p>` : ''}${m.gets ? `<p class="mv-gets">${esc(m.gets)}</p>` : ''}${m.good ? goodList(m.good, first) : ''}${m.after ? `<p class="mv-gets">${esc(m.after)}</p>` : ''}
+      ${first && first.victim ? `<p class="mv-gets">Put it on <b>${first.victimIdx != null && itemLine(first.victimIdx) ? itemLine(first.victimIdx) : esc(rangeTxt(first.victim))}</b>. ${markWhy(first)}</p>` : ''}
       ${m.then ? `<p class="mv-then">${esc(m.then)}</p>` : ''}
       ${first && (first.hit >= 0.0005 || first.flux) || m.share < 0.95 ? `<p class="mv-share">${[first && first.hit >= 0.0005 ? `<b class="num">${pctf(first.hit)}</b> to hit` : '', first && first.flux ? `<b class="num">${pctf(first.flux)}</b> for one ${first.fluxTo.op} can turn` : '', m.share < 0.95 ? `needed in ${pctf(m.share, 0)} of tries` : ''].filter(Boolean).join(' · ')}</p>` : ''}
     </div><span class="mv-c num">${cost}</span></li>`;
   }
   /** Put the engine's next move on the matching step (normally the first one). */
-  function nowAt(M, first) { if (!first) return -1; const i = M.findIndex(m => m.use === first.op || (first.op === PoE2Craft.REVEAL_OP && /^Reveal/.test(m.use))); return i; }
+  function nowAt(M, first) { if (!first) return -1; const i = M.findIndex(m => (m.unit || m.use) === first.op || (first.op === PoE2Craft.REVEAL_OP && /^Reveal/.test(m.use))); return i; }
   /** The one move to show: the engine's next move on this item, in the plan's words. Nothing past it is shown or copied (owner's rule, 28 Dec 2026):
    *  every roll changes what comes after. A mark does not show on a copied item, so the visit to the bench belongs to the same move. */
   function theMove(r, nx) {
     const M = planMoves(r.p, STATE, r.omens, r.used), at = nowAt(M, nx), m = at >= 0 ? M[at] : nx ? { use: nx.op, free: nx.op === PoE2Craft.REVEAL_OP } : M.find(x => x.now) || M[0]; if (!m) return null;
     if (nx && nx.k === 'over') m.gets = overGets(STATE, nx.op, nx.omens);
+    if (nx && nx.victimIdxs && nx.victimIdxs.length > 1) m.gets = '';   // moveHtml names the mods
     const mv = Object.assign({ gets: '', omens: [] }, m, nx ? Object.assign(nx.omens.includes(PoE2Craft.DBL_OMEN) ? { tip: null } : {}, { omens: nx.omens.map(n => omenLine(n)), cost: nx.cost, when: '' }) : {}, { share: 1 });
     const fx = fluxTake(nx); if (fx) mv.gets += ' ' + fx;
-    const b = at >= 0 && M[at + 1]; if (b && b.use === 'Reforge' && b.k === m.k) { mv.then = 'Reforge it at the Reforging Bench before you copy the item again. ' + b.gets.replace(/ You want one of these:$/, ''); if (b.good) { mv.good = b.good; mv.gets += ' You want one of these:'; } }
+    const b = at >= 0 && M[at + 1]; if (b && b.use === 'Reforge' && b.k === m.k) { mv.then = 'Reforge it at the Reforging Bench before you copy the item again. ' + b.gets.replace(/ You want one of these:$/, ''); if (b.good) { mv.good = b.good; mv.gets = (mv.gets + ' You want one of these:').trim(); } }
     return mv;
   }
   function movesHtml(r, first) {
@@ -1607,13 +1608,15 @@ window.craftMount = function (ROOT, API) {
       let nx = null; try { nx = r.first ? ENG.nextStepDetail(STATE, r.first, TARGETS) : null; } catch (e) { nx = null; }
       const M = planMoves(r.p, STATE, r.omens, r.used), at = nowAt(M, nx), m = M[Math.max(0, at)]; if (!m) return null; if (at < 0) nx = null; if (nx && nx.k === 'over') m.gets = overGets(STATE, nx.op, nx.omens);
       const om = nx ? (nx.omens || []) : m.omens.filter(o => !o.alt || o.now).map(o => o.n), say = [];
-      if (nx && nx.victimIdxs && nx.victimIdxs.length > 1) say.push('One on each: ' + nx.victimIdxs.map(k => plain(itemLine(k))).join(', ') + '.');
+      const each = nx && nx.victimIdxs && nx.victimIdxs.length > 1;   // several marks: only which mods they go on (owner's rule, 30 Dec 2026)
+      if (each) say.push('Put one on each: ' + nx.victimIdxs.map(k => plain(itemLine(k))).join(', ') + '.');
       else if (nx && nx.victim) say.push('Put it on ' + ((nx.victimIdx != null && plain(itemLine(nx.victimIdx))) || rangeTxt(nx.victim)) + '. ' + markWhy(nx, true));
       else if (m.good && m.free) say.push('Take one of: ' + m.good.mods.slice(0, 3).map(modLine).join('; ') + (m.good.mods.length > 3 ? '; or another good one' : '') + '.');
       else if (!m.good) say.push(m.gets.replace(', then adds ', ' and adds '));
       if (nx && nx.flux) say.push(fluxTake(nx, true));
       if (/^Risk:/.test(m.then || '')) say.push(m.then);
       if (nx) LAST_MOVE = { op: nx.op, omens: nx.omens || [], hit: nx.hit, goals: ENG.missingTargets(STATE, TARGETS) };
+      if (each) return oneMove(m.use, om, { unit: m.unit, on: m.on, say });
       const cost = nx && nx.cost != null ? nx.cost : m.cost, odds = nx && nx.flux ? pctf(nx.hit + nx.flux) + ' for one of them' : nx && nx.hit >= 0.0005 && nx.hit < 0.995 ? pctf(nx.hit) + ' to hit' : '';
       const e = planEnd(r.p, r.used), any = TARGETS.some(t => t.anyGood);
       // what does not change from one roll to the next stays in the box: the goal, the odds of getting there, when to stop
@@ -1741,7 +1744,7 @@ window.craftMount = function (ROOT, API) {
     const a = r.A0, c = r.comb;
     lines.push(`Success on this item ${pctf(a.p)} · spend per attempt ${money(a.meanCost)} · per finished item ${c.expected == null ? 'n/a' : money(c.expected)}${r.evNet != null ? ' · profit vs selling now ' + (r.evNet >= 0 ? '+' : '-') + money(Math.abs(r.evNet)) : ''}`);
     let nx = null; try { nx = r.first ? ENG.nextStepDetail(STATE, r.first, TARGETS) : null; } catch (e) { nx = null; }
-    const m = theMove(r, nx); if (m) lines.push(`Next step: ${m.when ? m.when + ': ' : ''}${m.free ? '' : 'Use '}${m.use}${m.on ? ' ' + m.on : ''}${m.omens.length ? ' (' + m.omens.map(o => (o.alt ? 'with ' : 'first turn on ') + o.n).join('; ') + ')' : ''}. ${m.gets}${m.good ? ' ' + goodOdds(m.good, nx).map(x => modLine(x.m) + (x.p ? ', ' + oddsTxt(x.p) : '')).join('; ') + '.' : ''}${m.after ? ' ' + m.after : ''}${m.tip ? ' Worth adding: ' + m.tip.n + '. ' + m.tip.t : ''}${m.then ? ' ' + m.then : ''}`, 'Then copy the item again: the step after depends on what this one lands.');
+    const m = theMove(r, nx); if (m) lines.push(`Next step: ${m.when ? m.when + ': ' : ''}${m.free ? '' : 'Use '}${m.use}${m.on ? ' ' + m.on : ''}${m.omens.length ? ' (' + m.omens.map(o => (o.alt ? 'with ' : 'first turn on ') + o.n).join('; ') + ')' : ''}. ${nx && (nx.victimIdxs || []).length > 1 ? `Put one on each: ${nx.victimIdxs.map(k => plain(itemLine(k))).join(', ')}. ` : ''}${m.gets}${m.good ? ' ' + goodOdds(m.good, nx).map(x => modLine(x.m) + (x.p ? ', ' + oddsTxt(x.p) : '')).join('; ') + '.' : ''}${m.after ? ' ' + m.after : ''}${m.tip ? ' Worth adding: ' + m.tip.n + '. ' + m.tip.t : ''}${m.then ? ' ' + m.then : ''}`, 'Then copy the item again: the step after depends on what this one lands.');
     const e = planEnd(r.p, r.used); lines.push(`Done when ${doneTxt(r.p, m && m.good ? [m] : [], e)}. ${r.p.smart ? 'Start again' : 'Stop'} when ${e.stop}.`); if (niceT().length) lines.push(`Nice to have: ${niceT().map(shortGoal).join(', ')}. Done without them too.`);
     lines.push(`(PoE2 crafting advisor, prices ${BUNDLE.prices.fetchedAt.slice(0, 10)}; chances are simulation estimates)`);
     return lines.join('\n');

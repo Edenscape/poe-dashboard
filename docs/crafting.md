@@ -168,6 +168,8 @@ The owner's rule. Every roll changes what comes after, so nothing past the next 
   it. A new place that words a plan should call it too.
 - **One move can be two visits:** a mark does not show on a copied item, so a Forgemark (or the mark on an essence mod) carries its Reforge in the same move
   (`then`). A catalyst goes with its Exalted Orb as before.
+- **Several marks at once** ("2 × Incurable Hide"): the box over the game says only which mods they go on, and to reforge before the next copy (the owner's rule, 30 Dec 2026): no odds,
+  cost, goal or when to stop. The page and Copy name the mods first. `nowAt` matches a move by its `unit`, as its `use` starts with the number.
 - **Stays in view:** the goal (the line over the plans; with any good mod, "A hit is one of these" when the move lists none), the odds (the facts row; Step by
   step's heading now has "to finish on this item"), Done when and Stop when. The box over the game says the three after its move (`keep` on `nextMove`, fitted
   into the box's 260 characters by `fit` in `gameAnswer`: the goal's names go first when it is too long). "N% by the end" in the box went: "to get there" says
