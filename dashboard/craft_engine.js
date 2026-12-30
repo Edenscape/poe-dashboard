@@ -30,7 +30,7 @@
   /* Catalysts: which mod groups each one's quality favours (poe2brain's mod tags). Quality per use is 5% on a normal item, 2% on a
      magic one and 1% on a rare one, up to 20%. */
   const CATALYSTS = {"jewellery":{"Flesh Catalyst":["DamageTakenGainedAsLife","IncreasedLife","LifeGainedFromEnemyDeath","LifeLeech","LifeRegeneration","MaximumLifeIncreasePercent","PercentDamageGoesToMana"],"Neural Catalyst":["IncreasedMana","LightRadiusAndManaRegeneration","ManaGainedFromEnemyDeath","ManaLeech","ManaRegeneration","MaximumManaIncreasePercent","PercentDamageGoesToMana"],"Carapace Catalyst":["EnergyShieldPercent","EvasionRatingPercent","IncreasedEnergyShield","IncreasedEvasionRating","IncreasedPhysicalDamageReductionRatingPercent"],"Adaptive Catalyst":["AllAttributes","Dexterity","Intelligence","Strength"],"Reaver Catalyst":["ColdDamage","FireDamage","IncreaseSocketedGemLevel","IncreasedAccuracy","LifeLeech","LightningDamage","ManaLeech","PhysicalDamage"],"Sibilant Catalyst":["IncreaseSocketedGemLevel","IncreasedCastSpeed","SpellDamage"],"Skittering Catalyst":["IncreasedCastSpeed"],"Necrotic Catalyst":["IncreaseSocketedGemLevel"],"Xoph's Catalyst":["AllResistances","FireDamage","FireDamagePercentage","FireResistance"],"Tul's Catalyst":["AllResistances","ColdDamage","ColdDamagePercentage","ColdResistance"],"Esh's Catalyst":["AllResistances","LightningDamage","LightningDamagePercentage","LightningResistance"],"Uul-Netol's Catalyst":["LifeLeech","ManaLeech","PhysicalDamage"],"Chayula's Catalyst":["ChaosResistance","IncreasedChaosDamage"]},"jewel":{"Refined Flesh Catalyst":["CompanionLife","DamageRemovedFromManaBeforeLife","DamageTakenGainedAsLife","FlaskLifeRecovery","IncreasedTotemLife","LifeCost","LifeLeech","LifeRegenerationRate","MaximumLifeOnKillPercent","MinionLife","OfferingLife","ShadeLife"],"Refined Neural Catalyst":["DamageRemovedFromManaBeforeLife","FlaskManaRecovery","ManaGainedOnKillPercentage","ManaLeechAmount","ManaRegeneration"],"Refined Carapace Catalyst":["EnergyShieldDelay","EnergyShieldPercent","EvasionRatingPercent","FocusEnergyShield","IncreasedPhysicalDamageReductionRatingPercent","ShieldArmourIncrease"],"Refined Reaver Catalyst":["AttackDamage","BleedDuration","BleedingDamage","CrossbowDamage","CrossbowReloadSpeed","ExertedAttackDamage","IncreasedAccuracyPercent","IncreasedAttackSpeed","MaceStun","MeleeDamage","MeleeDamageIfProjectileHitRecently","MinionAttackSpeedAndCastSpeed","ProjectileDamageIfMeleeHitRecently","RageOnHit","SpearDamage","SpecificWeaponAccuracy","SpecificWeaponDamage"],"Refined Sibilant Catalyst":["BaseCurseDuration","CurseAreaOfEffect","CurseDelay","CurseEffectiveness","DamageWithTriggeredSpells","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","WeaponCasterDamagePrefix"],"Refined Skittering Catalyst":["CrossbowReloadSpeed","CurseCastSpeed","IncreasedAttackSpeed","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","MovementVelocity","ProjectileSpeed","SummonTotemCastSpeed","WarcrySpeed"],"Refined Necrotic Catalyst":["CompanionDamage","CompanionLife","MinionAreaOfEffect","MinionAttackSpeedAndCastSpeed","MinionChaosResistance","MinionCriticalStrikeMultiplier","MinionDamage","MinionElementalResistances","MinionLife","MinionPhysicalDamageReduction","OfferingDuration","OfferingLife"],"Refined Xoph's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","FireDamagePercentage","FireResistancePenetration","IgniteChanceIncrease","IgniteEffect","MaximumFireResist","MinionElementalResistances","SurpassingChanceFissure"],"Refined Tul's Catalyst":["ColdDamagePercentage","ColdResistancePenetration","ElementalAilmentDuration","ElementalDamagePercent","FreezeDamageIncrease","FreezeThreshold","IncreasedChillDuration","MaximumColdResist","MinionElementalResistances","QuarterstaffFreezeBuildup"],"Refined Esh's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","LightningDamagePercentage","LightningResistancePenetration","MaximumLightningResistance","MinionElementalResistances","ShockChanceIncrease","ShockDuration","ShockEffect"],"Refined Uul-Netol's Catalyst":["AdditionalMaximumImpale","BleedDuration","BleedingDamage","ImpaleEffect","ImpaleSurpassingChanceExtraction","MinionPhysicalDamageReduction","PhysicalDamagePercent","SanddiskArea","SanddiskTravelDistance","SurpassingChanceFissure"],"Refined Chayula's Catalyst":["IncreasedChaosDamage","MinionChaosResistance","PoisonDuration","WitheredEffect"]}};
-  const RULES = 'be9b61fe';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
+  const RULES = 'ae7a30a4';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
   const CAT_OMEN = 'Omen of Catalysing Exaltation', DBL_OMEN = 'Omen of Greater Exaltation';
   const BASE_TIERS = {"Body_Armours_dex":["Corsair Coat|Slipstrike Vest","Wyrmscale Coat|Adorned Coat|Belted Coat|Swiftstalker Coat"],"Body_Armours_dex_int":["Austere Garb|Assassin Garb|Primal Markings","Falconer's Jacket|Rambler Jacket|Umbral Garb|Sleek Jacket"],"Body_Armours_int":["Feathered Raiment|Vile Robe","Sacramental Robe|Enlightened Robe|Flowing Raiment"],"Body_Armours_str":["Warlord Cuirass|Abyssal Cuirass","Utzaal Cuirass|Ornate Plate|Conqueror Plate|Soldier Cuirass"],"Body_Armours_str_dex":["Thane Mail|Death Mail|Dastard Armour|Maji Platemail","Overclad Armour|Shrouded Mail|Tournament Mail"],"Body_Armours_str_dex_int":["Sacrificial Regalia|Grand Regalia|Grasping Mail|Runefather's Grasping Mail",""],"Body_Armours_str_int":["Seastorm Mantle|Zenith Vestments|Ornate Ringmail","Death Mantle|Ancient Mail|Conjurer Mantle|Corvus Mantle|Wolfskin Mantle"],"Boots_dex":["Drakeskin Boots","Dragonscale Boots"],"Boots_dex_int":["Daggerfoot Shoes","Quickslip Shoes"],"Boots_int":["Sekhema Sandals","Sandsworn Sandals"],"Boots_str":["Tasalian Greaves","Vaal Greaves"],"Boots_str_dex":["Blacksteel Sabatons","Fortress Sabatons"],"Boots_str_int":["Cryptic Leggings","Warlock Leggings|Apostle Leggings|Ancient Leggings|Faithful Leggings"],"Bows":["Fanatic Bow|Obliterator Bow|Gemini Bow|Warmonger Bow|Guardian Bow","Chieftain Bow|Warbow|Cavalry Bow"],"Bucklers":["Desert Buckler","Ancient Buckler"],"Claws":["Talon Claw","Piercing Claw"],"Crossbows":["Siege Crossbow|Extravagant Crossbow|Gemini Crossbow|Elegant Crossbow|Infernal Crossbow","Desolate Crossbow|Intricate Crossbow"],"Daggers":["Crescent Dagger|Ritual Dagger|Storm Dagger|Ornate Knife","Spectral Kris|Plate Piercer|Midnight Dirk|Honed Dagger"],"Flails":["Abyssal Flail","Great Flail|Tearing Flail"],"Foci":["Tasalian Focus","Sacred Focus"],"Gloves_dex":["Polished Bracers","Barbed Bracers"],"Gloves_dex_int":["Secured Wraps","Vaal Wraps|War Wraps"],"Gloves_int":["Sirenscale Gloves","Vaal Gloves"],"Gloves_str":["Massive Mitts","Vaal Mitts"],"Gloves_str_dex":["Blacksteel Gauntlets","Cultist Gauntlets"],"Gloves_str_int":["Adherent Cuffs","Gleaming Cuffs|Tethering Bands"],"Helmets_dex":["Freebooter Cap","Trapper Hood"],"Helmets_dex_int":["Grinning Mask","Soaring Mask"],"Helmets_int":["Ancestral Tiara","Kamasan Tiara"],"Helmets_str":["Imperial Greathelm","Paragon Greathelm"],"Helmets_str_dex":["Gladiatorial Helm","Champion Helm"],"Helmets_str_int":["Cryptic Crown","Divine Crown"],"One_Hand_Axes":["Dread Hatchet","Profane Cleaver|Battle Axe"],"One_Hand_Maces":["Fortified Hammer|Akoyan Club|Strife Pick|Molten Hammer|Marauding Mace","Crown Mace"],"One_Hand_Swords":["Molten Shortsword|Imperial Sword|Messer","Temporal Blade|Vampiric Sword|Machete|Kalguuran Shortsword"],"Quarterstaves":["Aegis Quarterstaff|Dreaming Quarterstaff|Bolting Quarterstaff|Razor Quarterstaff|Striking Quarterstaff","Pious Quarterstaff|Skullcrusher Quarterstaff|Lunar Quarterstaff"],"Shields_str":["Tawhoan Tower Shield","Vaal Tower Shield"],"Shields_str_dex":["Golden Targe","Soaring Targe"],"Shields_str_int":["Blacksteel Crest Shield","Vaal Crest Shield"],"Spears":["Grand Spear|Flying Spear|Akoyan Spear|Stalking Spear|Spiked Spear|Temple Spear|Striking Spear","Guardian Spear|Pronged Spear"],"Talismans":["Maji Talisman|Jade Talisman|Fungal Talisman|Thunder Talisman|Fang Talisman","Alpha Talisman|Ashbark Talisman"],"Traps":["Mechanised Trap|Voltaic Trap|Masterwork Trap|Heavy Trap|Arsonist's Trap","Hook Trap|Lethal Trap|Amphora Trap"],"Two_Hand_Axes":["Vile Greataxe|Ember Greataxe","Monument Greataxe|Ceremonial Halberd"],"Two_Hand_Maces":["Ruination Maul|Tawhoan Greatclub|Fanatic Greathammer|Massive Greathammer|Ironwood Greathammer","Sacred Maul"],"Two_Hand_Swords":["Balanced Longsword|Tyrant Blade|Khanda|Greatsword","Ancestral Sword|Holy Longsword|Ornate Longsword|Lithe Blade"]};   // local/tools/bases.py
   let IMPL_OF = null;
@@ -98,6 +98,8 @@
         fams.push({ fam, grp, w0, tiers: L.slice().sort((a, b) => a.tier - b.tier).map(m => ({ tier: m.tier, lows: lowsOf(m.txt) })) });
       }
       const plain = new Map(g.pools.normal.map(m => [m.id, m]));
+      // a group only essences have can hold several mods too (damage gained as extra fire, cold, lightning or physical): each its own family, or none could be picked
+      const only = new Map(); for (const pool of ['essence', 'perfect_essence']) for (const m of g.pools[pool]) if (!groups.has(m.fam) && !plain.has(m.id)) only.set(m.fam, (only.get(m.fam) || new Set()).add(wordOf(m.txt)));
       for (const pool of POOLS) for (const m of g.pools[pool]) {
         const own = pool !== 'normal' && plain.get(m.id);
         if (own) { m.fam = own.fam; m.tier = own.tier; m.also = own.also; continue; }   // an ordinary mod that an essence also gives
@@ -118,7 +120,7 @@
         m.also = also;
         if (pool === 'normal') continue;
         if (same) { m.fam = same.fam; m.tier = also[same.fam]; }
-        else if (groups.has(m.fam)) m.fam = m.fam + '~' + wordOf(m.txt).replace(/[^a-z]+/g, '_').replace(/^_+|_+$/g, '');   // a different mod that only shares the group
+        else if (groups.has(m.fam) || /essence/.test(pool) && only.has(m.fam) && only.get(m.fam).size > 1) m.fam = m.fam + '~' + wordOf(m.txt).replace(/[^a-z]+/g, '_').replace(/^_+|_+$/g, '');   // a different mod that only shares the group
       }
       // those new families start their own list at T1
       const extra = new Map(); for (const pool of POOLS) if (pool !== 'normal') for (const m of g.pools[pool]) if (/~/.test(m.fam) && !fams.some(f => f.fam === m.fam)) { if (!extra.has(m.fam)) extra.set(m.fam, []); extra.get(m.fam).push(m); }
@@ -210,8 +212,11 @@
     // One crafted modifier per item (0.5.0): an essence, a Perfect or corrupted essence and an alloy all use the same slot, and the
     // game refuses a second one while the first is on the item. Taking that mod off (or reforging it) frees the slot.
     const isEssence = name => { const o = OPS.get(name); return !!o && (o.kind === 'regular_essence' || o.kind === 'perfect_essence_or_alloy'); };
-    const craftedIdx = state => state.mods.findIndex(x => x.cr);
-    const hasCrafted = state => craftedIdx(state) >= 0;
+    // Astrid's Creativity, a rune, makes that two (state.xc). It stays in its socket for good since 1.0, and an item without a free one first needs an Artificer's Orb.
+    const craftedIdx = state => state.mods.findIndex(x => x.cr), crafts = state => state.mods.reduce((n, x) => n + (x.cr ? 1 : 0), 0);
+    const hasCrafted = state => crafts(state) > (state.xc ? 1 : 0);
+    const ASTRID = "Astrid's Creativity", SOCKET_ORB = "Artificer's Orb", canSocket = slug => FIN.armour.test(slug) || FIN.martial.test(slug) || /^(Wands|Staves)/.test(slug);
+    OPS.set(ASTRID, { id: 'astrids_creativity', name: ASTRID, kind: 'rune', from: ['magic', 'rare'], maxIlvl: null, floor: 1, forced: {} });
     /** Forgemark operators (tiers 0..2, cheapest first) that exist for a pool group. */
     function forgeOpsFor(slug) {
       return [...OPS.values()].filter(o => o.kind === 'forgemark' && o.slugs.includes(slug)).sort((a, b) => a.forgeTier - b.forgeTier);
@@ -395,7 +400,7 @@
     const wordN = new Map(), codeOf = t => { let v = wordN.get(t); if (!v) { v = wordN.size + 1; wordN.set(t, v); } return v; }, rollN = new WeakMap();
     function itemKey(st) {
       let n = 0; for (const x of st.mods) { let v = 0; if (x.m && x.at == null) v = x.m.vk || (x.m.vk = codeOf(x.m.id)); else if (x.m) { v = rollN.get(x); if (!v) rollN.set(x, v = codeOf(x.m.id + '@' + x.at.toFixed(2))); } keyN[n++] = v; }
-      return st.rarity + (st.lvl4 ? '4' : '') + (st.sealed ? 'c' : '') + keyOfN(n);
+      return st.rarity + (st.lvl4 ? '4' : '') + (st.sealed ? 'c' : '') + (st.xc ? 'x' : '') + keyOfN(n);
     }
     /** weighted draw straight from the eligible pool, no allocation */
     // Simulations draw millions of times from states that differ only in the families taken. The unblocked list
@@ -577,7 +582,7 @@
       const all = forcedOptions(state.slug, OPS.get(opName));
       return removableIdx(state, { side }).filter(i => { const sub = cloneState(state); sub.mods.splice(i, 1); return all.some(m => canApplyForced(sub, m, 'rare')); });
     }
-    function cloneState(s) { return { slug: s.slug, base: s.base, ilvl: s.ilvl, rarity: s.rarity, mods: s.mods.slice(), reveal: s.reveal, catUsed: s.catUsed, lvl4: s.lvl4, sealed: s.sealed }; }
+    function cloneState(s) { return { slug: s.slug, base: s.base, ilvl: s.ilvl, rarity: s.rarity, mods: s.mods.slice(), reveal: s.reveal, catUsed: s.catUsed, lvl4: s.lvl4, sealed: s.sealed, xc: s.xc }; }
     const mk = (m, extra) => (extra ? Object.assign({ m, fr: false, de: false }, extra) : { m, fr: false, de: false });
 
     /** Well of Souls reveal: three options drawn without replacement; take a wanted one if offered. Echoes grants one new set. */
@@ -735,6 +740,9 @@
           if (!rem.length) return { state, ok: false, why: 'forced mod cannot fit' };
           n.mods.splice(rem[Math.floor(rng() * rem.length)], 1);
           n.mods.push(mk(forced, { cr: true, fr: op.name === 'Essence of the Breach' })); return { state: n, ok: true };
+        }
+        case 'rune': {
+          if (!canSocket(n.slug)) return { state, ok: false, why: 'it has no socket' }; if (n.xc) return { state, ok: false, why: 'it is on already' }; n.xc = true; return { state: n, ok: true };
         }
         case 'flux': {
           const L = fluxable(n, op.name); if (!L.length) return { state, ok: false, why: 'no resistance it can change' };
@@ -1133,7 +1141,7 @@
       const gone = new Map(); for (const x of info.mods) for (const l of new Set(x.raw || [])) gone.set(l, info.mods.filter(y => (y.raw || []).includes(l) && !y.merged).length || 1);
       const L = String(text || '').replace(/\r/g, '').split('\n');
       for (let i = L.length - 1; i >= 0; i--) { const t = L[i].trim(), n = gone.get(t); if (n) { gone.set(t, n - 1); L.splice(i, 1); } else if (/^\{.*\}$/.test(t) && !/Implicit|Enchant|Rune/i.test(t)) L.splice(i, 1); }
-      const blocks = info.mods.map((x, i) => i === drop ? '' : `{ ${(crafted == null ? x.cr : i === crafted) ? 'Crafted ' : ''}${x.fr ? 'Fractured ' : ''}${x.de ? 'Desecrated ' : ''}${x.m ? (x.m.side === PREFIX ? 'Prefix ' : 'Suffix ') : x.side ? (x.side === PREFIX ? 'Prefix ' : 'Suffix ') : ''}Modifier${x.m ? ` (Tier: ${x.m.tier})` : ''} }\n${(x.parts || [x.text]).join('\n')}`).filter(Boolean);
+      const blocks = info.mods.map((x, i) => i === drop ? '' : `{ ${(crafted == null ? x.cr : Array.isArray(crafted) ? crafted.includes(i) : i === crafted) ? 'Crafted ' : ''}${x.fr ? 'Fractured ' : ''}${x.de ? 'Desecrated ' : ''}${x.m ? (x.m.side === PREFIX ? 'Prefix ' : 'Suffix ') : x.side ? (x.side === PREFIX ? 'Prefix ' : 'Suffix ') : ''}Modifier${x.m ? ` (Tier: ${x.m.tier})` : ''} }\n${(x.parts || [x.text]).join('\n')}`).filter(Boolean);
       return L.join('\n').replace(/\n(?:\s*-{4,}\s*\n?)*\s*$/, '') + (blocks.length ? '\n--------\n' + blocks.join('\n') : '');
     }
     function parseItem(text) {
@@ -1299,6 +1307,7 @@
         else if (x.placeholder) mods.push({ m: unrevealedMod(x.side || cfg.unrevealedSide || SUFFIX), fr: false, de: true });
       }
       const st = { slug: info.slug, base: info.base, ilvl: info.ilvl, rarity: info.rarity === 'magic' ? 'magic' : info.rarity === 'normal' ? 'normal' : 'rare', mods, quality: info.quality || null };
+      if ((info.extras || []).some(x => /additional Crafted Modifier/i.test(x.text)) || mods.filter(x => x.cr).length > 1) st.xc = true;
       st.lvl4 = !!(st.quality && st.quality.pct >= FOUR && mods.some(x => { const l = lvl3(x.m); return l && l.cat === st.quality.name; }));
       if (mods.some(isUnrevealed)) {
         const bn = (cfg.bone && OPS.has(cfg.bone) && OPS.get(cfg.bone).slugs && OPS.get(cfg.bone).slugs.includes(info.slug)) ? cfg.bone : defaultBone(info.slug);
@@ -1352,7 +1361,7 @@
       }
       if (orb) { const uses = Math.ceil(Math.max(0, (out.four && from < FOUR ? FOUR : max) - from) / per); out.quality = { orb, from, has, max, uses, gain, cost: n(orb) == null ? null : uses * n(orb) }; }
       // sockets
-      if (armour || martial || /^(Wands|Staves)/.test(slug)) {
+      if (canSocket(slug)) {
         const sm = /^(?:Rune )?Sockets:\s*(.*)$/im.exec(T), have = sm ? (sm[1].match(/S/gi) || []).length : 0, cap = /^Body_Armours/.test(slug) || FIN.twoHand.test(slug) ? 2 : 1;
         out.socket = { have, max: cap, need: Math.max(0, cap - have), orb: "Artificer's Orb", cost: n("Artificer's Orb") == null ? null : Math.max(0, cap - have) * n("Artificer's Orb") };
       }
@@ -1376,7 +1385,7 @@
     function unknownMod(side, txt, ilvl) { return Object.assign(unrevealedMod(side), { id: '__unknown_' + side, p: 'normal', fam: '__unknown', fi: fid('__unknown'), lvl: Math.min(ilvl || 60, 60), txt, name: 'Unknown', _cl: [] }); }
     const isUnrevealed = x => x.m && x.m.fam === '__unrevealed';
     function opCost(name, omens) {
-      let c = name === REVEAL_OP ? 0 : P(name); if (c == null) return null;
+      let c = name === REVEAL_OP ? 0 : P(name); if (c == null) return null; if (name === ASTRID) c += P(SOCKET_ORB) || 0;
       for (const o of omens || []) { const cu = CAT_USE.exec(o), p1 = cu ? P(cu[2]) : null, p = cu ? (p1 == null ? null : p1 * Number(cu[1])) : P(o); if (p == null) return null; c += p; }
       return c;
     }
@@ -1424,7 +1433,8 @@
       else if (p.opener && p.opener.startsWith('ess:')) { add('open', TIER_NAMES.transmute[0]); add('open', p.opener.slice(4)); }
       if (p.fracture) add('frac', 'Fracturing Orb');
       if (p.forcedOp && p.cryst) add('prep', TIER_NAMES.exalt[p.t], np && !np.exalt.length ? [] : ['Omen of Sinistral/Dextral Exaltation'], 'only if there is no junk mod yet: adds one on the side away from the target');
-      if (p.free) add('free', p.free.op, p.free.annul ? om(np && np.annul, 'Omen of Sinistral/Dextral Annulment') : [], p.free.up ? 'on the essence mod: up a tier, fractured, and the slot is free again' : p.free.annul ? 'takes the essence mod off, so its slot is free again' : 'on the essence mod: swaps it for a fractured one, so its slot is free again');
+      if (p.free && p.free.rune) add('rune', ASTRID, [], 'lets a second essence or alloy mod on');
+      else if (p.free) add('free', p.free.op, p.free.annul ? om(np && np.annul, 'Omen of Sinistral/Dextral Annulment') : [], p.free.up ? 'on the essence mod: up a tier, fractured, and the slot is free again' : p.free.annul ? 'takes the essence mod off, so its slot is free again' : 'on the essence mod: swaps it for a fractured one, so its slot is free again');
       if (p.forcedOp) add('forced', p.forcedOp, p.cryst ? om(np && np.cryst, 'Omen of Sinistral/Dextral Crystallisation') : [], 'removes a random ' + (p.cryst && np && np.cryst.length === 1 ? (np.cryst[0] === OM.sinCryst ? 'prefix' : 'suffix') : p.cryst && !(np && U && !np.cryst.length) ? 'mod on the omen\'s side' : 'mod') + ' and adds the target mod');
       if (p.blk) add('blk', 'Exalted Orb', [np && np.fill ? np.fill : 'Omen of Sinistral/Dextral Exaltation'], 'blocking: fills the side you want nothing on');
       if (p.cat) add('cat', TIER_NAMES.exalt[p.t], p.catN ? [CAT_OMEN, p.catN + ' × ' + p.cat] : [CAT_OMEN], p.catN ? 'the catalysts go on first; one orb' : 'uses the ' + p.cat + ' quality already on it; one orb');
@@ -1453,7 +1463,7 @@
       const d = p.desec && !p.desec.reveal ? p.desec : null;
       if (ex.omens && (p.sided || p.blk || p.dbl || p.cat || p.cryst || p.whittle || p.erase || p.fix === 'annul' || (p.desec && (p.desec.echoes || (d && (d.sided || d.boss || d.reset)))))) return false;
       if (ex.desec && d) return false;
-      if (ex.forge && (p.forge != null || (p.free && !p.free.annul))) return false;
+      if (ex.forge && (p.forge != null || (p.free && !p.free.annul && !p.free.rune))) return false;
       if (ex.omens && p.free && p.free.sided) return false;
       if (ex.essence && ((p.opener && p.opener.startsWith('ess:')) || p.forcedOp)) return false;
       if (ex.fracture && p.fracture) return false;
@@ -1572,7 +1582,8 @@
         if (fm && miss.some(t => t.ids.has(fm.id)) && hasCrafted(state)) {
           // the one essence slot is taken: free it if this route does that, otherwise this mod can only come from the other orbs
           const x = state.mods[craftedIdx(state)], locked = state.mods.some(y => y.fr);
-          if (p.free && p.free.annul) { if (!x.fr) return { op: p.free.op, omens: p.free.sided && removeOmenNeeded(state, x.m.side) ? [sideOmen('annul', x.m.side)] : [], k: 'free' }; }
+          if (p.free && p.free.rune) { if (!state.xc && !miss.some(t => !t.ids.has(fm.id) && open[t.side] > 0)) return { op: ASTRID, omens: [], k: 'rune' }; }   // the dear part goes on last
+          else if (p.free && p.free.annul) { if (!x.fr) return { op: p.free.op, omens: p.free.sided && removeOmenNeeded(state, x.m.side) ? [sideOmen('annul', x.m.side)] : [], k: 'free' }; }
           else if (p.free && !locked) return { op: p.free.op, omens: [], k: 'free' };
         } else if (fm && miss.some(t => t.ids.has(fm.id))) {
           const junk = sd => state.mods.filter(x => !x.fr && x.m.side === sd && !targets.some(t => inSet(t.ids, x.m))).length;
@@ -1664,22 +1675,24 @@
       // Void Flux: 3 = a mod it is sure to turn into target fi. ele: targets that are such a resistance themselves, which it could take instead. s.e: 1 when one of
       // the unwanted suffixes is one, which is as much in its way
       const fx = opts.fx, fi = fx ? targets.indexOf(fx.t) : -1, FM = fluxMap(slug, fx && fx.op), ele = targets.map((t, i) => i !== fi && [...t.ids].some(x => FM.has(x))), eleOn = s => ele.some((e, i) => e && s.t[i]);
-      const spoil = n => { if (fi < 0 || n.t[fi] !== 3) return; n.t[fi] = 0; n.s++; n.e = 1; for (const f of ['fr', 'de', 'cr']) if (n[f] === fi + 1) n[f] = JS; };
+      const spoil = n => { if (fi < 0 || n.t[fi] !== 3) return; n.t[fi] = 0; n.s++; n.e = 1; for (const f of ['fr', 'de', 'cr', 'c2']) if (n[f] === fi + 1) n[f] = JS; };
       const JP = K + 1, JS = K + 2, W3 = []; for (let i = 0; i < K; i++) W3.push(4 ** i); const C = K + 3;
       const fillers = ex.essence || !bone2 ? [] : overwriters(s0, targets), abyss = RULE.mark && bone2 && !ex.essence && !ex.desec && P(ABYSS) != null && forcedOptions(slug, OPS.get(ABYSS)).length === 2;
-      const keyOf = s => { let k = s.mk; for (let i = 0; i < K; i++) k += 2 * s.t[i] * W3[i]; return (((((k * 2 + s.e) * 7 + s.p) * 7 + s.s) * C + s.fr) * C + s.de) * C + s.cr; };
-      const copy = s => ({ t: s.t.slice(), p: s.p, s: s.s, e: s.e, fr: s.fr, de: s.de, cr: s.cr, mk: s.mk });
+      const keyOf = s => { let k = s.mk; for (let i = 0; i < K; i++) k += 2 * s.t[i] * W3[i]; return (((((((k * 2 + s.e) * 7 + s.p) * 7 + s.s) * C + s.fr) * C + s.de) * C + s.cr) * C + s.c2) * 2 + s.xc; };
+      const copy = s => ({ t: s.t.slice(), p: s.p, s: s.s, e: s.e, fr: s.fr, de: s.de, cr: s.cr, mk: s.mk, c2: s.c2, xc: s.xc });
+      // two mods can come from an essence or alloy once Astrid's Creativity is on: cr and c2, the Mark always in cr
+      const tidy = s => { if (!s.cr) { s.cr = s.c2; s.c2 = 0; } else if (s.c2 && !s.mk && s.c2 < s.cr) { const x = s.cr; s.cr = s.c2; s.c2 = x; } return s; };
       const used = (s, pre) => { let n = pre ? s.p : s.s; for (let i = 0; i < K; i++) if (s.t[i] && isP[i] === pre) n++; return n; };
       /** The group a real item belongs to. */
       const groupOf = st => {
-        const s = { t: new Array(K).fill(0), p: 0, s: 0, e: 0, fr: 0, de: 0, cr: 0, mk: 0 };
+        const s = { t: new Array(K).fill(0), p: 0, s: 0, e: 0, fr: 0, de: 0, cr: 0, mk: 0, c2: 0, xc: st.xc ? 1 : 0 };
         const fl = fi >= 0 && fluxSure(st, fx), later = x => fl && fx.ids.has(x.m.id);
         for (const x of fl ? st.mods.filter(x => !later(x)).concat(st.mods.filter(later)) : st.mods) {
           const c = later(x) ? -1 : classOf(x.m), i = later(x) ? fi : c < 0 ? -1 : c % K; let code;
           if (i >= 0 && !s.t[i] && x.m.isP === isP[i]) { s.t[i] = later(x) ? 3 : c < K ? 1 : 2; code = i + 1; } else if (x.m.isP) { s.p++; code = JP; } else { s.s++; code = JS; if (fi >= 0 && !fl && s.e < 1 && FM.has(x.m.id)) s.e++; }
-          if (x.fr) s.fr = code; if (x.de) s.de = code; if (x.cr) { s.cr = code; s.mk = isMark(x) ? 1 : 0; }
+          if (x.fr) s.fr = code; if (x.de) s.de = code; if (x.cr) { if (isMark(x)) { s.c2 = s.cr; s.cr = code; s.mk = 1; } else if (s.cr) s.c2 = code; else s.cr = code; }
         }
-        if (fi >= 0 && s.t[fi] % 3) s.e = 0; return s;
+        if (fi >= 0 && s.t[fi] % 3) s.e = 0; return tidy(s);
       };
       // ---- what a draw can land, per pool, floor and side ----
       const blank = { slug, base: s0.base, ilvl: s0.ilvl, rarity: 'rare', mods: [] }, stats = new Map();
@@ -1715,11 +1728,11 @@
       };
       /** Every mod that can come off: [[group after, 1 each, code, wanted, low roll of]]. */
       const offs = (s, side) => {
-        const out = [], off = (code, n, good) => { if (s.fr === code && code <= K) return; const c = copy(s); for (const f of ['de', 'cr']) if (code <= K && c[f] === code) c[f] = 0; if (code <= K) c.t[code - 1] = 0; out.push([c, n, code, good]); };
+        const out = [], off = (code, n, good) => { if (s.fr === code && code <= K) return; const c = copy(s); for (const f of ['de', 'cr', 'c2']) if (code <= K && c[f] === code) c[f] = 0; if (code <= K) c.t[code - 1] = 0; out.push([tidy(c), n, code, good]); };
         for (let i = 0; i < K; i++) if (s.t[i] && (!side || (side === PREFIX) === isP[i])) off(i + 1, 1, s.t[i] === 1);
         for (const [code, f, sd] of [[JP, 'p', PREFIX], [JS, 's', SUFFIX]]) {
           if (side && side !== sd) continue; let n = s[f] - (s.fr === code ? 1 : 0); if (n <= 0) continue;
-          for (const mark of ['de', 'cr']) if (s[mark] === code && s.fr !== code) { const c = copy(s); c[f]--; c[mark] = 0; if (mark === 'cr') c.mk = 0; c.e = Math.min(c.e, c.s); out.push([c, 1, code, false, mark]); n--; }
+          for (const mark of ['de', 'cr', 'c2']) if (s[mark] === code && s.fr !== code) { const c = copy(s); c[f]--; c[mark] = 0; if (mark === 'cr') c.mk = 0; c.e = Math.min(c.e, c.s); out.push([tidy(c), 1, code, false, mark]); n--; }
           const e = code === JS ? Math.min(s.e, n) : 0; if (e > 0) { const c = copy(s); c.s--; c.e--; out.push([c, e, code, false]); n -= e; }
           if (n > 0) { const c = copy(s); c[f]--; out.push([c, n, code, false]); }
         }
@@ -1731,6 +1744,8 @@
       const sides = [null, PREFIX, SUFFIX], priced = (op, om) => opCost(op, om), omOk = !ex.omens;
       const wantLvl = Math.min(...lvlOf), junkLow = (() => { const L = eligiblePool(blank, { floor: 35 }); let a = 0; L.mods.forEach((m, j) => { if (m.lvl < wantLvl) a += L.ws[j]; }); return L.total ? a / L.total : 0; })();
       const alloys = ex.essence ? [] : DATA.operators.filter(o => o.kind === 'perfect_essence_or_alloy' && o.name !== 'Essence of the Breach' && o.forced && o.forced[slug] && P(o.name) != null).map(o => { const F = forcedOptions(slug, o); return F.length === 1 ? { op: o.name, i: targets.findIndex(t => t.ids.has(F[0].id)) } : { i: -1 }; }).filter(x => x.i >= 0);
+      // the rune is only looked at when two of the wanted mods can come from an essence or alloy: it doubles the groups
+      const rune = !ex.essence && canSocket(slug) && P(ASTRID) != null && new Set(alloys.map(a => a.i).concat(roots.flatMap(r => r.mods.filter(x => x.cr).map(x => targets.findIndex(t => t.ids.has(x.m.id))).filter(i => i >= 0)))).size > 1;
       const bones = ex.desec ? [] : bonesFor(slug).filter(b => !(b.maxIlvl != null && s0.ilvl > b.maxIlvl) && P(b.name) != null), lichs = omOk && bones.length && s0.ilvl >= 65 ? bossesFor(slug, targets, fx).filter(b => bossOmenOk(b, slug) && P(BOSS_OMEN[b]) != null) : [], cheapBone = bones.slice().sort((a, b) => P(a.name) - P(b.name))[0];
       const forges = ex.forge ? [] : forgeOpsFor(slug).filter(o => P(o.name) != null && !(o.maxIlvl != null && s0.ilvl > o.maxIlvl));
       const movesOf = s => {
@@ -1765,7 +1780,7 @@
         }
         // the Mark: the next bone always takes it
         if (s.mk && !s.de && s.fr !== s.cr) for (const b of bones) for (const echo of omOk && P(OM.echoes) < 10 * P(b.name) ? [false, true] : [false]) {
-          const pre = s.cr === JP, n = copy(s); n[pre ? 'p' : 's']--; n.cr = n.mk = 0; n.e = Math.min(n.e, n.s); add(b.name, echo ? [OM.echoes] : [], draw(n, 'desecrated_combined', Math.max(b.floor || 1, RULE.markFloor), null, pre ? PREFIX : SUFFIX, echo ? 6 : 3, 'de'), 'desec');
+          const pre = s.cr === JP, n = copy(s); n[pre ? 'p' : 's']--; n.cr = n.mk = 0; n.e = Math.min(n.e, n.s); tidy(n); add(b.name, echo ? [OM.echoes] : [], draw(n, 'desecrated_combined', Math.max(b.floor || 1, RULE.markFloor), null, pre ? PREFIX : SUFFIX, echo ? 6 : 3, 'de'), 'desec');
         }
         if (abyss && !s.cr && !s.de && bones.length && junk.length) for (const sd of sides) {
           const R = sd ? offs(s, sd) : all; if (!R.some(x => !x[3]) || (sd && (!omOk || R.length === all.length))) continue;
@@ -1784,11 +1799,12 @@
             add(b.name, om, R ? then(R, rev) : rev(s), 'desec');
           }
         }
-        if (!s.cr) for (const a of alloys) if (s.t[a.i] !== 1) {
+        if (rune && !s.xc && s.cr && s.cr <= K && s.t[s.cr - 1] === 1 && alloys.some(a => s.t[a.i] !== 1)) { const c = copy(s); c.xc = 1; add(ASTRID, [], [[c, 1]], 'rune'); }
+        if (!s.cr || s.xc && !s.c2) for (const a of alloys) if (s.t[a.i] !== 1) {
           const pre = isP[a.i], full = used(s, pre) >= (pre ? mp : ms), fit = R => (s.t[a.i] === 2 ? R.filter(x => x[2] === a.i + 1) : full ? R.filter(x => (x[2] <= K ? isP[x[2] - 1] === pre : (x[2] === JP) === pre)) : R), base = fit(all);
           for (const sd of sides) {
             const R = sd ? fit(offs(s, sd)) : base; if (!R.length || (sd && (!omOk || R.length === base.length || !R.some(x => !x[3])))) continue;
-            add(a.op, sd ? [sideOmen('cryst', sd)] : [], then(R, n => { const c = copy(n); c.t[a.i] = 1; c.cr = a.i + 1; return [[c, 1]]; }), 'forced');
+            add(a.op, sd ? [sideOmen('cryst', sd)] : [], then(R, n => { const c = copy(n); c.t[a.i] = 1; if (c.cr) c.c2 = a.i + 1; else c.cr = a.i + 1; return [[tidy(c), 1]]; }), 'forced');
           }
         }
         if (!s.fr) for (const f of forges) {
@@ -2055,10 +2071,11 @@
     /** How a route can come to use an alloy or Perfect Essence: [null] when the essence slot is free, otherwise each way to free it. */
     function freeWays(state, targets, opener) {
       const first = !!opener && opener.startsWith('ess:'), ci = craftedIdx(state);
-      if (!first && ci < 0) return [null];
+      if (!first && ci < 0 || state.xc && crafts(state) + (first ? 1 : 0) < 2) return [null];
       const out = [], x = ci >= 0 ? state.mods[ci] : null, wanted = first || (x && targets.some(t => t.ids.has(x.m.id))), locked = state.mods.some(y => y.fr);
       const ok = o => o && P(o.name) != null && !(o.maxIlvl != null && state.ilvl > o.maxIlvl);
       const up = upgradeOpFor(state.slug);
+      if (wanted || x.fr) { if (!state.xc && canSocket(state.slug) && P(ASTRID) != null) out.push({ op: ASTRID, rune: true }); }
       if (wanted) { if (!locked && ok(up)) out.push({ op: up.name, up: true }); return out; }
       if (!locked) for (const o of forgeOpsFor(state.slug)) if (ok(o)) out.push({ op: o.name });
       if (!x.fr) { out.push({ op: 'Orb of Annulment', annul: true }); if (P(sideOmen('annul', x.m.side)) != null && removeOmenNeeded(state, x.m.side)) out.push({ op: 'Orb of Annulment', annul: true, sided: true }); }
@@ -2683,6 +2700,7 @@
     /** Could one use of this step (nextStepDetail) have turned item a into item b? By how many mods came and went, not by which. */
     function stepFits(a, b, nx) {
       const { add, gone } = modDiff(a, b), kind = (OPS.get(nx.op) || {}).kind || '', fr = s => s.mods.some(x => x.fr);
+      if (kind === 'rune') return !add && !gone && !!b.xc && !a.xc;
       if (kind === 'alchemy') return !gone && add > 0;
       if (/^(exalt|augment|regal|transmute)$/.test(kind)) return !gone && add > 0 && add <= ((nx.omens || []).includes(DBL_OMEN) ? 2 : 1);
       if (kind === 'annul') return !add && gone > 0 && gone < 3;
@@ -2698,7 +2716,7 @@
       const want = wantSet(targets); const miss = missingTargets(state, targets);
       const missIds = wantSet(miss);
       const cost = listedCost(action.op, action.omens);
-      const hit = action.k === 'free' || isEssence(action.op) ? null : stepHitProb(state, action.op, action.omens, missIds, want);
+      const hit = action.k === 'free' || action.op === ASTRID || isEssence(action.op) ? null : stepHitProb(state, action.op, action.omens, missIds, want);
       const out = { k: action.k, cost, hit, op: action.op, omens: (action.omens || []).filter(o => !/^0 × /.test(o)) };
       // the chance of a mod a Void Flux turns into the target, when none that counts by itself comes up
       if (action.fx && hit != null) { const fx = action.fx.ids ? action.fx : fluxGoal(state.slug, targets, state), k = (OPS.get(action.op) || {}).kind; if (fx && !/^forge|flux/.test(k || '')) { const both = new Set([...missIds, ...fx.ids]), p = stepHitProb(state, action.op, action.omens, both, want); if (p - hit > 0.0005) { out.flux = p - hit; out.fluxTo = fx; } } }
@@ -2907,7 +2925,7 @@
       mulberry32, randomExample, eligiblePool, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet, niceStep, niceOdds,
       UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, partSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, buildCtx, policy, nextStepDetail, modDiff, stepFits, landOdds, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
-      rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost: listedCost, forcedMod, isEssence, craftedIdx, hasCrafted, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
+      rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost: listedCost, forcedMod, isEssence, craftedIdx, hasCrafted, ASTRID, canSocket, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
     };
   }
 
@@ -3008,7 +3026,7 @@
       <li>Omen of Catalysing Exaltation: how strongly it favours matching mods is not published. Craft of Exile's estimate is used (20% quality gives them 5 times the weight). Some players' tests found less.</li>
       <li>Waystones, tablets, relics, flasks and charms are not supported: they use different crafting rules.</li>
       <li>Forgemarks (Conquerors of Wraeclast) replace the chosen mod with a fractured reveal from the normal pool, no bench fee is counted, and they are only planned when they have a price (poe.ninja's Forgemarks and Bloodmarks list supplies them). As in poe2brain, a reveal may land on either side if both have room; some guides say it keeps the side of the mod it replaced, which only matters when the item has open slots.</li>
-      <li>An item holds one essence or alloy mod at a time (since 0.5.0), Perfect and corrupted essences included. A plan only uses a second one after the first is taken off, or reforged with a Forgemark. Sanguar Resin, Thread and Oil do that and keep the mod, up to item level 35; that the mod stops using the slot comes from players, not from the game's own text.</li>
+      <li>An item holds one essence or alloy mod at a time (since 0.5.0), Perfect and corrupted essences included. The rune Astrid's Creativity makes it two: a plan buys it when you want two such mods on an item with a socket, and counts an Artificer's Orb for the socket. Otherwise a second one waits until the first is taken off, or reforged with a Forgemark. Sanguar Resin, Thread and Oil do that and keep the mod, up to item level 35; that the mod stops using the slot comes from players, not from the game's own text.</li>
       <li>Before you sell: a corruption's four results are taken as equally likely, which is what players measured, not a published figure. Quality is counted at 1% a use on a rare item; low item levels need fewer.</li>
       <li>Homogenising omens are left out: they were removed from the game in patch 0.4.</li>
       <li>Bloodmarks: each Bloodvial's suffixes come from the game files. Nobody knows how likely each one is, so they count as equal. They are in the reroll options, not in the plans.</li>

@@ -76,6 +76,24 @@
    "how": "The text says how many mods it changes. The tiers (FLUX_TIER) are the wiki's page on Void Flux and the table Mod Equivalencies on poe2db's page of any Flux. Then local/tools/known/test_flux.js"
   },
   {
+   "id": "craft-astrid",
+   "what": "Astrid's Creativity: a second essence or alloy mod, what it costs the item",
+   "where": [
+    "dashboard/craft_engine.js#const ASTRID = ",
+    "src/craft_app.js#const runeMove = "
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "item": [
+     "Astrid's Creativity",
+     "Serle's Triumph"
+    ]
+   },
+   "how": "The game's files: one more Crafted Modifier, one such rune a character. That it keeps its socket for good since 1.0 is poe2db's and two guides': the text of the rune still says it can be replaced. Then local/tools/known/test_astrid.js"
+  },
+  {
    "id": "craft-new",
    "what": "New currency the crafting advisor may not know",
    "where": [

@@ -639,7 +639,7 @@ const X_OWN = {
   'fractured': 'Locked onto the item for good. Crafting cannot remove or change it.',
   'conquerors of wraeclast|conquerors': 'A mod from this league\u2019s Reforging Bench: a Forgemark, which comes out fractured, or a Bloodmark.',
   'sanctified': 'Each of its mods was multiplied by a random amount, from 78% to 122%. Most crafting no longer works on it.', 'mirrored': 'A copy of another item. Most crafting does not work on it.',
-  'crafted': 'Guaranteed by an essence or alloy instead of rolled at random. An item can only have one.', 'bonded': 'An extra effect some runes and idols have. Only a character with the Shaman\u2019s Wisdom of the Maji passive gets it.',
+  'crafted': 'Guaranteed by an essence or alloy instead of rolled at random. An item can only have one, or two with the rune Astrid\u2019s Creativity.', 'bonded': 'An extra effect some runes and idols have. Only a character with the Shaman\u2019s Wisdom of the Maji passive gets it.',
   'prefix|prefixes': 'One of the two kinds of mod. A rare item holds up to three prefixes: mostly life, defences and flat damage.',
   'suffix|suffixes': 'One of the two kinds of mod. A rare item holds up to three suffixes: mostly resistances, attributes and speed.',
   'implicit': 'A mod that comes with the item\u2019s base type. It does not use up a prefix or suffix.', 'enchantment': 'An extra line, usually from corruption, that does not use up a prefix or suffix.',

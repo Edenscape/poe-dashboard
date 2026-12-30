@@ -224,7 +224,7 @@ window.craftMount = function (ROOT, API) {
     const q = INFO.quality ? 1 + INFO.quality.pct / 100 : 0, rollTxt = x => { const a = x.m._cl ? ENG.rollOf(x.m, x.parts || [x.text], q, INFO.quality && INFO.quality.kind) : null; return a == null ? '' : ` <span class="note${a >= 0.8 ? ' good-t' : ''}" title="How high it rolled in its tier: 0% is the lowest, 100% the highest">${Math.round(100 * a)}%</span>`; };
     const line = x => !x.m ? `<tr><td>${esc(x.text)}</td><td>?</td><td><span class="pill warn">unrevealed</span></td></tr>`
       : x.unk ? `<tr><td>${modLabel(x)}</td><td>?</td><td><span class="pill">not known</span></td></tr>`
-      : `<tr><td>${modLabel(x)}</td><td class="num">T${x.m.tier}${rollTxt(x)}</td><td>${x.fr ? '<span class="pill acc">fractured</span> ' : ''}${x.de ? '<span class="pill">desecrated</span> ' : ''}${x.cr ? '<span class="pill acc" title="From an essence or alloy. An item can hold one at a time">essence slot</span> ' : ''}${sat(x) ? '<span class="tick" role="img" aria-label="A mod you want" title="A mod you want">✓</span>' : ''}</td></tr>`;
+      : `<tr><td>${modLabel(x)}</td><td class="num">T${x.m.tier}${rollTxt(x)}</td><td>${x.fr ? '<span class="pill acc">fractured</span> ' : ''}${x.de ? '<span class="pill">desecrated</span> ' : ''}${x.cr ? '<span class="pill acc" title="From an essence or alloy. An item holds one, or two with Astrid\u2019s Creativity">essence slot</span> ' : ''}${sat(x) ? '<span class="tick" role="img" aria-label="A mod you want" title="A mod you want">✓</span>' : ''}</td></tr>`;
     const head = (cls, t, note) => `<tr class="grp"><th colspan="3"><span class="${cls}">${t}</span>${note ? ` <span class="note">${note}</span>` : ''}</th></tr>`;
     const plainRow = x => `<tr><td colspan="3">${esc(noRange(x.text))}</td></tr>`;
     const imp = INFO.implicits.length ? head('side-i', 'Implicit', '') + INFO.implicits.map(plainRow).join('') : '';
@@ -407,6 +407,8 @@ window.craftMount = function (ROOT, API) {
     const L = [hyb ? (el === 'chaos' ? 'an elemental and chaos resistance' : `a ${fluxFrom(op)} and chaos resistance`) : '', ele].filter(Boolean).join(', or ');
     return !L ? '' : brief ? `${hyb && !bone ? 'If not, take' : 'Also good:'} ${L}. ${op} makes it ${el}.` : bone ? `At the reveal ${L} counts too: a ${op} turns it into the ${el} resistance you want.` : `${hyb ? 'If that is not offered, take' : 'Also good:'} ${L}. A ${op} then turns it into the ${el} resistance you want.`;
   }
+  /** Astrid's Creativity: what it does and what it costs beyond its price. */
+  const runeMove = () => ({ use: ENG.ASTRID, on: 'in an empty socket', gets: 'Lets the item hold a second essence or alloy mod. No socket yet? An Artificer\u2019s Orb adds one, and its price is counted here.', after: 'The rune keeps that socket for good, and a character can wear only one item with it.' });
   /** The route as separate moves, one orb or one visit each: {k, use, on, omens:[{n,fx}], when, gets, then, slot, cost, share}.
    *  U = what the simulation did on this item (r.used): moves it never needed are left out and the rest follow its order. */
   function planMoves(p, state, np, U) {
@@ -456,7 +458,8 @@ window.craftMount = function (ROOT, API) {
       push({ use: p.desec.bone, omens: oms, gets: ENG.markIdx(state) >= 0 ? 'Takes the Mark off and adds one hidden mod in its place.' : `${bf ? `The item is full, so it removes one random ${bs || 'mod'} first. The hidden mod is the same kind (prefix or suffix).` : 'Adds one hidden mod.'} One per item.`, then: bf && ENG.markIdx(state) < 0 ? riskTxt(bs) : '' });
       push({ use: 'Reveal the hidden mod', on: 'at the Well of Souls', free: true, omens: p.desec.echoes ? om(['Omen of Abyssal Echoes']) : [], gets: pickOne, good: offer || goodAt(l), after: elseTake(bs, (ENG.OPS.get(p.desec.bone) || {}).floor, p.desec.boss) });
     }
-    if (p.free) {
+    if (p.free && p.free.rune) { k = 'rune'; push(runeMove()); }
+    else if (p.free) {
       k = 'free'; const x = state.mods[ENG.craftedIdx(state)], nm = x ? rangeTxt(x.m.txt) : 'the essence mod';
       if (p.free.annul) push({ use: p.free.op, omens: om(np.annul), gets: `You are after ${nm} coming off, which frees the essence slot.` });
       else {
@@ -530,6 +533,7 @@ window.craftMount = function (ROOT, API) {
       else if (kind === 'annul') m.gets = o.includes('Omen of Light') ? 'Takes the desecrated mod off.' : 'Takes one random mod off, to make room or clear junk.';
       else if (kind === 'fracture') m.gets = 'Locks one random mod for good.';
       else if (kind === 'flux') m.gets = fluxGets(state, x.op);
+      else if (kind === 'rune') Object.assign(m, runeMove());
       else if (bone) m.gets = first && ENG.markIdx(state) >= 0 ? 'Takes the Mark off and adds one hidden mod in its place.' : 'Adds one hidden mod. One per item.';
       else if (x.k === 'over' || x.op === ENG.ABYSS) Object.assign(m, { slot: true, gets: overGets(state, x.op, x.omens) });
       else if (/^forge/.test(kind)) Object.assign(m, { on: 'on a mod you do not want', gets: 'Marks that mod. Then reforge it at the Reforging Bench: a random locked (fractured) mod takes its place. Once per item.' });
@@ -559,7 +563,7 @@ window.craftMount = function (ROOT, API) {
     const pic = ico(m.unit || m.use, 'orb');
     return `<li class="mv${now ? ' now' : ''}${pic ? ' pic' : ''}">${pic ? `<span class="mv-i">${pic}${n ? `<span class="mv-n" aria-hidden="true">${n}</span>` : ''}</span>` : `<span class="mv-n" aria-hidden="true">${n || '•'}</span>`}<div class="mv-b">
       ${m.when ? `<p class="mv-when">${esc(m.when)}</p>` : ''}
-      <p class="mv-use"><b>${esc(m.use)}</b>${m.on ? ' ' + esc(m.on) : ''}${m.slot ? ' <span class="pill acc" title="An item can hold one essence or alloy mod at a time">takes the essence slot</span>' : ''}</p>
+      <p class="mv-use"><b>${esc(m.use)}</b>${m.on ? ' ' + esc(m.on) : ''}${m.slot ? ' <span class="pill acc" title="An item holds one essence or alloy mod, or two with Astrid\u2019s Creativity">takes the essence slot</span>' : ''}</p>
       ${m.omens.map(o => `<p class="mv-om">${ico((PoE2Craft.CAT_USE.exec(o.n) || [])[2] || o.n, 'sm')}<span><b>${o.alt ? 'With' : PoE2Craft.CAT_USE.test(o.n) ? 'First use' : 'First turn on'} ${esc(o.n)}</b> ${esc(o.fx)}</span></p>`).join('')}
       ${m.tip ? `<p class="mv-om mv-tip">${ico(m.tip.n, 'sm')}<span><b>Worth adding: ${esc(m.tip.n)}</b> ${esc(m.tip.t)}</span></p>` : ''}
       <p class="mv-gets">${esc(m.gets)}</p>${m.good ? goodList(m.good, first) : ''}${m.after ? `<p class="mv-gets">${esc(m.after)}</p>` : ''}
@@ -624,8 +628,9 @@ window.craftMount = function (ROOT, API) {
   /** The essence slot of the item on the page, said once above the plans. */
   function slotNote() {
     const i = STATE ? ENG.craftedIdx(STATE) : -1; if (i < 0) return '';
+    if (STATE.xc) return `<p class="note slot-note"><b>${ENG.hasCrafted(STATE) ? 'Both essence slots taken' : 'One of two essence slots taken'}</b>: Astrid\u2019s Creativity is on it.</p>`;
     const x = STATE.mods[i], fr = STATE.mods.some(y => y.fr), low = STATE.ilvl <= 35, up = ENG.upgradeOpFor(STATE.slug), fo = ENG.forgeOpsFor(STATE.slug).filter(o => !(o.maxIlvl != null && STATE.ilvl > o.maxIlvl));
-    return `<p class="note slot-note"><b>Essence slot taken</b> by ${esc(rangeTxt(x.m.txt))}. No other can go on until that mod is gone${fr || !fo.length ? '' : `, or is reforged with ${esc(fo.map(o => o.name).join(' or '))}${low && up ? ` (or ${esc(up.name)} to keep it)` : ''}`}.</p>`;
+    return `<p class="note slot-note"><b>Essence slot taken</b> by ${esc(rangeTxt(x.m.txt))}. No other can go on until that mod is gone${fr || !fo.length ? '' : `, or is reforged with ${esc(fo.map(o => o.name).join(' or '))}${low && up ? ` (or ${esc(up.name)} to keep it)` : ''}`}${ENG.canSocket(STATE.slug) ? ', or Astrid\u2019s Creativity makes room for a second' : ''}.</p>`;
   }
   let CHAOS_CAP = 2;
   /** Crafting has no budget (owner, 28 Dec 2026): mods, base and odds decide, and what it costs is only told. A simulated craft still has to end somewhere:
@@ -1296,11 +1301,14 @@ window.craftMount = function (ROOT, API) {
   }
   const aimBox = () => (AIM ? `<div class="aim-box"><textarea id="aim-in" aria-label="The item you want" placeholder="Paste the item you want here" spellcheck="false">${esc(AIM.t || '')}</textarea>${AIM.err ? `<p class="note bad-t" role="status">${AIM.err}</p>` : ''}${AIM.white ? '<button class="btn small" id="aim-white" type="button">Start from a white one</button>' : ''}</div>` : '');
   function aimSay(t, err, white) { AIM = { t, err, white }; renderItem(); }
-  /** The mods of a pasted item as a goal, each at its tier or better, for an item of that level. all: also the ones buyers do not look for. */
+  /** The mods of a pasted item as a goal, each at its tier or better, for an item of that level. all: also the ones buyers do not look for. A mod only an essence or alloy
+      gives has no demand figure, but somebody put it there on purpose, so it counts. */
   function goalOf(info, lvl, all) {
-    const fl = ENG.familyList(info.slug, lvl), kind = DEM.kind(info.slug), of = x => x.m && !x.unk && fl.find(f => f.fam === x.m.fam);
-    const have = info.mods.filter(of), want = have.filter(x => DEM.rank(of(x), kind) < Infinity), pick = all || !want.length ? have : want, targets = [];
-    for (const x of pick) if (!targets.some(t => t.fam === x.m.fam)) targets.push({ fam: x.m.fam, maxTier: x.m.tier });
+    const fl = ENG.familyList(info.slug, lvl), kind = DEM.kind(info.slug);
+    // an essence or alloy mod that only counts as one of the ordinary kind (+3 to all Attack Skills as a +3 to Melee Skills) stands for that one
+    const as = x => { const a = (x.m && x.m.also) || {}; return fl.some(f => f.fam === (x.m || {}).fam) ? [x.m.fam, x.m.tier] : Object.entries(a).filter(([k, t]) => t < 99 && fl.some(f => f.fam === k)).sort((p, q) => p[1] - q[1])[0] || []; }, of = x => x.m && !x.unk && fl.find(f => f.fam === as(x)[0]);
+    const have = info.mods.filter(of), want = have.filter(x => DEM.rank(of(x), kind) < Infinity || of(x).essOnly), pick = all || !want.length ? have : want, targets = [];
+    for (const x of pick) { const [fam, maxTier] = as(x); if (!targets.some(t => t.fam === fam)) targets.push({ fam, maxTier }); }
     return { pick, targets, memo: { s: info.slug, b: info.base.n, n: info.rarity === 'rare' && info.name || info.base.n, left: info.mods.filter(x => !pick.includes(x)).map(x => noRange(x.text) || 'a hidden mod'), more: have.length > pick.length } };
   }
   async function aimItem(text, all) {
@@ -1620,7 +1628,7 @@ window.craftMount = function (ROOT, API) {
     LAST_MOVE = null;
     const call = callNow(); if (!call || call === 'wait') return null;
     // the box cuts its text at 260: the move comes first, and of what stays in view the goal's names go before its odds do
-    const fit = (text, k) => { if (!k || !text) return text; const f = L => [text].concat(L).filter(Boolean).join(' '); return [k, [k[0].length > 60 ? `Goal: ${TARGETS.length} mods.` : k[0], k[1], k[2]], [k[1], k[2]], [k[1]]].map(f).find(t => t.length <= 258) || text; };
+    const fit = (text, k) => { if (!k || !text) return text; const f = L => [text].concat(L).filter(Boolean).join(' '); return [k, [k[0].length > 60 ? `Goal: ${TARGETS.length} mod${TARGETS.length === 1 ? '' : 's'}.` : k[0], k[1], k[2]], [k[1], k[2]], [k[1]]].map(f).find(t => t.length <= 258) || text; };
     const w = worthNow() || 0, name = shortItem(), worth = w >= sellMinDiv() ? `Worth ${estTxt(w * DIV())} as it is.` : '', out = (title, kind, m, text, d) => (text = fit(text, m && m.keep), { title: title + ': ' + name, kind, step: m ? m.step : '', add: m ? m.add : '', pics: m ? m.pics : [], text, d: Object.assign({ sell: false, craft: false, sort: 0, why: [m ? 'Next: ' + m.step + (m.add ? ', ' + m.add.charAt(0).toLowerCase() + m.add.slice(1) : '') + '.' : '', text].filter(Boolean).join(' ') }, d) });
     const bn = baseNow(), sell = w >= sellMinDiv(), src = isEst() ? estTxt(w * DIV()) : 'about ' + divTxt(w);
     if (call === 'reveal') return out('Reveal its hidden mods', 'warn', null, 'Take it to the Well of Souls, pick the best of each three, then copy it again.', { g: 2 });
@@ -2215,6 +2223,7 @@ window.craftMount = function (ROOT, API) {
     const adds = ['exalt', 'augment', 'regal', 'transmute'].includes(kind), chaos = kind === 'chaos', annul = kind === 'annul';
     const twoAdds = adds && fl.greaterExalt;
     let form = '';
+    if (kind === 'rune') form = '<div class="trk-form"><b>Socketed it?</b><div class="row"><button class="btn small" type="button" id="trk-apply">Record this step</button></div></div>';
     // an essence or alloy always adds the same mod, so recording it takes one press
     if (ENG.isEssence(nx.op)) form = `<div class="trk-form"><b>Used it?</b>${kind === 'perfect_essence_or_alloy' ? `<label class="f">It removed<select id="trk-rem">${remOpt()}</select></label>` : ''}<label class="f">It added (fix the number to match the game)<input type="text" id="trk-line" value="${esc(midTxt((ENG.forcedMod(STATE, ENG.OPS.get(nx.op)) || {}).txt || '').replace(/\n/g, ' / '))}"></label><div class="row"><button class="btn small" type="button" id="trk-apply">Record this step</button></div></div>`;
     if (STATE.rarity === 'rare' && (adds || chaos || annul) && (!adds || (tbl && tbl.fams && tbl.fams.length))) {
@@ -2231,7 +2240,7 @@ window.craftMount = function (ROOT, API) {
     if (kind === 'forgemark' || kind === 'forge_up') form = `<div class="trk-form"><b>What did the bench do?</b><label class="f">It replaced<select id="trk-rem">${remOpt()}</select></label><label class="f">It added, exactly as it reads in game<input type="text" id="trk-line"></label><div class="row"><button class="btn small" type="button" id="trk-apply">Record this step</button></div></div>`;
     // the easy way first: paste the item after the step and it is recorded at once; picking what happened is the fallback
     // (an essence or alloy stays one press, so its form stays open)
-    if (form && !ENG.isEssence(nx.op)) form = `<details class="trk-hand"><summary>Or record it by hand</summary>${form}</details>`;
+    if (form && !ENG.isEssence(nx.op) && kind !== 'rune') form = `<details class="trk-hand"><summary>Or record it by hand</summary>${form}</details>`;
     form = `<div class="trk-form trk-pastebox"><b>Done the step?</b><p class="note">Now ${copyTxt()}</p><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="Item after this step" placeholder="Paste the item"></textarea><div class="row"><button class="btn small primary" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + form;
     const mv = theMove(r, nx);
     COST_REF = costRef(r); box.innerHTML = `<h3 class="plan-t">${call.cls === 'bad' ? 'If you carry on anyway' : 'Do this now'}</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${howMove(nx)}${whyMove(r, nx)}
@@ -2244,22 +2253,22 @@ window.craftMount = function (ROOT, API) {
     if (sel2 && line2) sel2.onchange = () => { line2.value = sel2.value; };
   }
   const cleanLine = l => l.replace(/\s*\((fractured|desecrated|crafted)\)\s*/gi, ' ').replace(/\s+\u2014.*$/, '').trim();
-  /** Mark one line of the item text as the essence or alloy mod, and only that one (null = none). */
-  function tagCrafted(text, modText) {
-    const L = String(text || '').split('\n').map(l => (/^\{/.test(l.trim()) ? l.replace(/Crafted /i, '') : l.replace(/\s*\(crafted\)/gi, '')));
+  /** Mark one line of the item text as the essence or alloy mod, and only that one (null = none). keep: beside the one marked already (Astrid's Creativity). */
+  function tagCrafted(text, modText, keep) {
+    const L = String(text || '').split('\n').map(l => (keep ? l : /^\{/.test(l.trim()) ? l.replace(/Crafted /i, '') : l.replace(/\s*\(crafted\)/gi, '')));
     if (modText) { const k = L.findIndex(l => cleanLine(l) === modText); if (k >= 0) L[k] = L[k].replace(/\s+$/, '') + ' (crafted)'; }
     return L.join('\n');
   }
   /** The same by mod: a hybrid or a merged line cannot be marked by one line, so the text is split into its mods first. */
-  function markEss(text, info, m) {
+  function markEss(text, info, m, keep) {
     const i = m ? info.mods.findIndex(x => x.m === m) : -1, x = info.mods[i];
-    return x && ((x.parts || []).length > 1 || x.merged || info.mods.some(y => y !== x && y.merged && (y.raw || []).some(l => (x.raw || []).includes(l)))) ? ENG.blockText(tagCrafted(text, null), info, null, i) : tagCrafted(text, x ? x.text : null);
+    return x && ((x.parts || []).length > 1 || x.merged || info.mods.some(y => y !== x && y.merged && (y.raw || []).some(l => (x.raw || []).includes(l)))) ? ENG.blockText(tagCrafted(text, null), info, null, keep ? info.mods.map((y, k) => (y.cr || k === i ? k : -1)) : i) : tagCrafted(text, x ? x.text : null, keep);
   }
   /** A pasted item right after an essence step: mark that mod when the copied text does not. */
   function tagUsed(text) {
-    const op = (TRK.next || {}).op; if (!ENG.isEssence(op) || /crafted/i.test(text)) return text;
-    const f = forcedAll(op).map(m => m.id), x = f.length && ENG.parseItem(text).mods.find(y => y.m && f.includes(y.m.id));
-    return x ? markEss(text, ENG.parseItem(text), x.m) : text;
+    const op = (TRK.next || {}).op, two = !!(STATE && STATE.xc); if (!ENG.isEssence(op) || (!two && /crafted/i.test(text))) return text;
+    const f = forcedAll(op).map(m => m.id), I = ENG.parseItem(text), x = f.length && I.mods.find(y => y.m && f.includes(y.m.id));
+    return x && !x.cr ? markEss(text, I, x.m, two) : text;
   }
   function trkPick(kind) {
     const sel = $('#trk-add'); if (!sel) return;
@@ -2352,7 +2361,7 @@ window.craftMount = function (ROOT, API) {
     await refreshAll(false);
     if (!TRK) return;   // stopped or cleared while it was reading
     TRK.busy = false; if (TRK.targets && STATE) TARGETS = TRK.targets;   // the goal this craft started with, not one worked out again from the new item
-    if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { hitAdd(said, landed.length, nx.op); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += last.op === 'New item' || (!landed.length && (nx.k === 'over' || nx.op === ENG.ABYSS)) ? '' : !landed.length && nx.fluxTo && STATE.mods.some(y => nx.fluxTo.ids.has(y.m.id)) ? `: a resistance ${nx.fluxTo.op} can turn` : last.op === 'Fracturing Orb' ? (x => (x ? `: locked ${rangeTxt(x.m.txt)}` : ''))(STATE.mods.find(y => y.fr)) : landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : (N => (N.length ? ' — nice to have: ' + N.map(goalName).join(', ') : ' — miss'))(extra.filter(t => ENG.targetSatisfied(STATE, t))); }
+    if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { hitAdd(said, landed.length, nx.op); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += last.op === 'New item' || last.op === ENG.ASTRID || (!landed.length && (nx.k === 'over' || nx.op === ENG.ABYSS)) ? '' : !landed.length && nx.fluxTo && STATE.mods.some(y => nx.fluxTo.ids.has(y.m.id)) ? `: a resistance ${nx.fluxTo.op} can turn` : last.op === 'Fracturing Orb' ? (x => (x ? `: locked ${rangeTxt(x.m.txt)}` : ''))(STATE.mods.find(y => y.fr)) : landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : (N => (N.length ? ' — nice to have: ' + N.map(goalName).join(', ') : ' — miss'))(extra.filter(t => ENG.targetSatisfied(STATE, t))); }
     if (STATE && TARGETS.length && !ENG.allSatisfied(STATE, TARGETS)) await runPlan();
     renderTrack(); renderTriage();   // also when planning stopped early, or the card would stay on "Planning again"
     craftNote(); if (TRK && !TRK.busy && STATE && TARGETS.some(t => t.anyGood) && ENG.allSatisfied(STATE, TARGETS)) await trkOn();
@@ -2371,6 +2380,7 @@ window.craftMount = function (ROOT, API) {
       const el = $(id); const v = el ? el.value.trim() : '';
       if (v) { if (!split) { text = ENG.blockText(text, INFO, null); split = true; } text += '\n{ Modifier }\n' + v.split(' / ').join('\n') + (essence ? ' (crafted)' : /^forge/.test((ENG.OPS.get((TRK.next || {}).op) || {}).kind || '') ? ' (fractured)' : ''); parts.push('added ' + v); }
     }
+    if ((TRK.next || {}).op === ENG.ASTRID) { text = text.replace(/\n-{4,}\n(?![\s\S]*\n-{4,}\n)/, '\n--------\nCan have 1 additional Crafted Modifier (rune)\n--------\n'); parts.push('socketed it'); }
     if (!parts.length) return;
     if (essence) text = text.replace(/^Rarity:\s*Magic/mi, 'Rarity: Rare');
     trkCommit(text + '\n', parts.join(', '));

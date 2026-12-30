@@ -255,6 +255,7 @@ regal: 'It turns the item rare and keeps what is on it, which opens the other sl
 alchemy: 'It makes the item rare in one go, for less than doing it mod by mod.',
 chaos: 'No slot is free, so a mod has to go before a better one can come. This does both in one orb, but it picks which one goes.',
 annul: 'It takes one mod off to open a slot. Only do it when the odds favour losing a bad one.',
+rune: 'The item has an essence or alloy mod you want, and the next one comes the same way. An item holds only one of those: this rune makes room for the second.',
 over: 'An item can only hold one desecrated mod, so the bad reveal has to go before another bone fits. An alloy is the cheap way to push it off.',
 onmark: 'The Mark is on, so the bone can only take that. At the Well of Souls you then pick one of three, with the low tiers cut out.',
 mark: 'It decides what the bone replaces before you spend the bone, and it cuts the low tiers out of the reveal.',
@@ -273,6 +274,7 @@ if (om.length) out.push('Move ' + om.join(' and ') + ' to your inventory (it doe
 if (cat.length) out.push('Before the orb, use ' + cat.join(' and ') + ' on the item: right-click it, then click the item.');
 if (rev) out.push('Put the item in the window and press Reveal. You are shown three mods.', 'Compare all three with the list here, then pick one. This cannot be undone, so do not rush it.');
 else if (forge) out.push('Right-click ' + x.use + ', click the item, then pick the mod named here. ' + (many ? 'Do that once for each mod to mark. ' : '') + 'You mark what should go, not what you want to keep.', 'Open the Reforging Bench in town or your hideout, put the item in and press Reforge. An item can only be reforged once, so check ' + (many ? 'every mark' : 'the mark') + ' first.');
+else if (x.kind === 'rune') out.push('No empty socket on it? Right-click an Artificer\u2019s Orb, then click the item.', 'Pick up the rune and click the empty socket with it.');
 else out.push('Right-click ' + x.use + ', then click the item. Do it once, even if you hold a stack.');
 if (x.kind === 'desecration_bone') out.push('The new mod stays hidden for now. That is right.');
 out.push('Hover the item, press Ctrl+Alt+C and bring it back here for the next move.');

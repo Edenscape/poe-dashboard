@@ -85,7 +85,21 @@ An item holds one desecrated mod, so a bad reveal has to go before the next bone
 - **On the page:** `overGets` in `src/craft_app.js`. Step by step remembers that a hidden mod came from a Mark (`S.reveal.mark`). A plain copy does not say which side a Mark is on: Ctrl+Alt+C does.
 - `local/tools/known/test_bones.js`: the rules, that nothing wanted goes unsaid, played cost against the one it says, the same goals without the two.
 - Not tested: either in the game. Level 33 is one player's test, and one site says it can change with a patch. That the essence is refused beside a desecrated mod is the wiki's (an old bug report had it go through and ruin the item).
-- Not done: a side or lich omen on a bone that takes a Mark (sources disagree on whether they work). Astrid's Creativity, so an essence or alloy mod on the item rules both out.
+- Not done: a side or lich omen on a bone that takes a Mark (sources disagree on whether they work). A second essence mod (Astrid's Creativity) does not make room for either.
+
+## Astrid's Creativity: a second essence or alloy mod (30 Dec 2026)
+An item holds one crafted mod. This rune (about 2 div) makes it two, so +3 to all Attack Skills and 25 to 33% extra fire damage fit on one sword.
+- **The rules** (`ASTRID`, `canSocket`, `hasCrafted`, `state.xc` in `craft_engine.js`): on armour, off-hands and weapons, not on jewellery, quivers or jewels. An Artificer's Orb for the socket is counted in its price, always (1 ex).
+  A character can wear one such item (the game files). It keeps its socket for good since 1.0: poe2db and two guides say so, the rune's own text still says it can be replaced. The page goes by the first.
+- **In the plans:** a way to free the essence slot (`freeWays`, `rune`) when what is in it is wanted, or fractured. A set route puts it on once nothing else is left to roll. The adaptive plan has it as a move (`s.xc`, `s.c2` the
+  second crafted mod, `tidy`), only when two wanted mods can come from an essence or alloy: it doubles the groups. An unwanted essence mod is still taken off instead.
+- **On the page:** `runeMove`, `slotNote`. A copied item with the rune is read (`stateFromInfo`), and a copy with only the rune added counts as the step. A plain copy marks no essence mod: `tagUsed` marks the second beside the first.
+- **Picked and copied as goals:** the extra damage of a Perfect Essence (fire, cold, lightning, physical) is now four mods to pick from, where it was left out as one with four texts. A pasted target keeps its essence-only mods
+  (`goalOf`), and one that only counts as an ordinary mod (+3 to all Attack Skills) stands for that one, named after it.
+- `local/tools/known/test_astrid.js`: the rules, no rune where none is needed, played cost against the one it says.
+- Not tested: the rune in the game, how a copied item words it.
+- Not done: Serle's Triumph (one more suffix). The rune is never suggested for a good drop with no goal, nor for the Mark or an overwrite beside a wanted essence mod. Whether the item on the page has an empty socket is not looked at.
+  Before you sell does not say that the rune is on it. The box to mark an essence mod by hand marks one.
 
 ## Unsure rules: checked against the player's own items (30 Dec 2026)
 Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.
@@ -336,7 +350,7 @@ its own damage are no longer points to add up.
 - `drops.js` + `test_advice.py` (under a minute, real page): 26 drops with the call each should get. Run it after a change to `craft_app.js`, `craft_engine.js`
   or the crafting data. Prices are fixed in `prices.json`; `--today` uses the current ones. Not part of a release: roll weights are refreshed there, and a close
   call that moved should not stop one.
-- `test_weapons.py`: weapons priced by their DPS (their own section). `test_flux.js`: Void Flux, `test_bones.js`: bones after a dud and the Mark (their own sections).
+- `test_weapons.py`: weapons priced by their DPS (their own section). `test_flux.js`: Void Flux, `test_astrid.js`: Astrid's Creativity, `test_bones.js`: bones after a dud and the Mark (their own sections).
 - An answer the owner reports as wrong goes in here first, then gets fixed. Broken on purpose in three ways (names ignored, the old 80%, weak bases let
   through): each was caught.
 - All of them are written by hand in the game's format. None is a real copy from the game yet: add real ones as they turn up, without a character name or
