@@ -129,6 +129,12 @@ On a rare jewel a Liquid Emotion does what a Perfect Essence does on gear: a ran
 - Not done: on a Diamond only what the lists name (maximum chaos resistance, Ferocity). One guide says that any of the three mods can come there. Potent Liquid Contempt is not planned with. That Ferocity makes the other mods' numbers bigger is not
   taken into account when such a jewel is read. The trade search leaves out a mod that only an emotion gives, as it does for essences. Jewels were hardly looked at before this: what they are worth is a rough estimate.
 
+## Which essence a white or magic item starts with (31 Dec 2026)
+`thenAny` in `src/craft_app.js` tries every essence that gives a good mod in a short run of its own, and gives the best earner the full one.
+- **A lesser essence is out before the runs** when another gives a better tier of the same mod for the same money or less. Lesser ones are often the dearer: on 31 Dec 2026 all 19 kinds cost more as the plain essence than as the Greater one.
+- **Why it could win:** each run holds the sale price to `CEIL` (3) times the cheapest way to make the item *in that run*, so a dearer essence raised its own ceiling. `drops.js` has a ring and an amulet that got this wrong.
+- Not done: the same ceiling still leans to the dearer of two essences with different mods, such as Opulence against Ruin. One ceiling for all of them would lean the other way, to the cheapest mod, so it needs its own look.
+
 ## Perfect Orbs to open with, and which items are left out (31 Dec 2026)
 A white or magic item could only be opened with ordinary or Greater orbs. A Perfect Transmutation, Augmentation and Regal cost 15, 81 and 22 ex against 0.4, 0.4 and 3, so each has a tier of its own.
 - **`OPEN`** in `craft_engine.js` lists the openings, `p.to` is a place in it, `openOrb(kind, to)` the orb. The first two are tried on every route. `perfectOpenings(state)` gives those with a Perfect orb that differ on this item (white 7,
@@ -431,7 +437,7 @@ its own damage are no longer points to add up.
 ## Known items and known drops (27 Dec 2026)
 `local/tools/known/`: fixed cases, beside the random ones in `local/tools/stress/`.
 - `items.js` + `test_items.js` (two seconds, no browser): 25 items with the mods they really have. `test_units.py` runs it, so a release waits for it.
-- `drops.js` + `test_advice.py` (under a minute, real page): 26 drops with the call each should get. Run it after a change to `craft_app.js`, `craft_engine.js`
+- `drops.js` + `test_advice.py` (under a minute, real page): 28 drops with the call each should get. Run it after a change to `craft_app.js`, `craft_engine.js`
   or the crafting data. Prices are fixed in `prices.json`; `--today` uses the current ones. Not part of a release: roll weights are refreshed there, and a close
   call that moved should not stop one.
 - `test_weapons.py`: weapons priced by their DPS (their own section). `test_flux.js`: Void Flux, `test_astrid.js`: Astrid's Creativity, `test_openings.js`: Perfect Orbs to open with, `test_emotions.js`: Liquid Emotions, `test_bones.js`: bones after a dud and the Mark (their own sections).

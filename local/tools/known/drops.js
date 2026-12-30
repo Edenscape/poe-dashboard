@@ -38,6 +38,9 @@ module.exports = [
   { name: 'magic sword: only Stun Buildup, an essence can still make it', ...it('One Hand Swords', '@One_Hand_Swords', ['Causes 64% increased Stun Buildup'], { rarity: 'Magic' }), call: ['Gamble', 'Vendor', 'Craft'] },
   { name: 'magic ring, corrupted', ...it('Rings', 'Iron Ring of the Lion', [LIFE], { rarity: 'Magic', imp: 'Adds 2 to 4 Physical Damage to Attacks', corrupted: true }), call: ['Vendor'] },
   { name: 'white sword, weak base', ...it('Two Hand Swords', 'Corroded Longsword', [], { rarity: 'Normal' }), call: ['Vendor', 'Gamble'] },
+  // ---- the lesser essence led, dearer than the Greater one and a tier worse (31 Dec 2026)
+  { name: 'magic amulet: a high resistance, an essence comes next', ...it('Amulets', 'Gold Amulet', [FIRE], { rarity: 'Magic' }), call: ['Craft', 'Gamble'], never: /(^|[^r] )Essence of Opulence/ },
+  { name: 'magic ring: high life, an essence comes next', ...it('Rings', 'Gold Ring', [LIFE], { rarity: 'Magic' }), call: ['Craft', 'Gamble'], never: /(^|[^r] )Essence of Opulence/ },
   // ---- a plain copy that fits two sets of mods says so with its call
   { name: 'dagger: a hybrid or two single mods', ...it('Daggers', '@Daggers', ['70% increased Physical Damage', '+163 to Accuracy Rating', 'Adds 1 to 5 Lightning Damage']), call: ['Craft', 'Gamble', 'Sell', 'Vendor'], says: /Ctrl\+Alt\+C/ },
 ];

@@ -733,6 +733,8 @@ window.craftMount = function (ROOT, API) {
   async function thenAny(st, o, f) {
     const evOf = r => (r.evNet == null ? -Infinity : r.evNet), by = (a, b) => evOf(b) - evOf(a), good = GOOD_FOR(), ex = o.exclude || {}, L = [null];
     if (!ex.essence) for (const op of ENG.OPS.values()) { if (op.kind !== 'regular_essence') continue; const F = forcedAll(op.name); if (F.length === 1 && good.has(F[0].id) && !st.mods.some(x => x.m.fams.some(g => F[0].fams.includes(g)))) L.push({ op: op.name, m: F[0] }); }
+    // a better tier of the same mod for the same money or less: the lesser essence is out. Each run has a ceiling of its own on what a finished one sells for, so a dearer essence looked like the better earner
+    const cost = e => ENG.price(e.op); for (const e of L.slice(1)) if (L.some(b => b && b.m.fam === e.m.fam && b.m.tier < e.m.tier && cost(b) != null && cost(b) <= cost(e))) L.splice(L.indexOf(e), 1);
     const goals = e => { const { keep, sides } = onItem(INFO, Object.assign({}, st, { rarity: 'rare', mods: st.mods.concat(e ? [{ m: e.m, cr: true }] : []) }), anyGoodTargets); return e && !keep.some(t => t.ids.has(e.m.id)) ? [] : Object.values(sides).map(x => keep.concat(x)); };
     const run = (e, T, more, g) => ENG.planAsync(st, T, Object.assign({}, o, { exclude: Object.assign({}, ex, e ? { only: 'ess:' + e.op } : { essence: true }) }, more), g), best = [];
     for (let i = 0; i < L.length; i++) { let v = null; for (const T of goals(L[i])) { const r = (await run(L[i], T, { n1: 12, n2: 200, keep: 3, refine: 0, fast: true })).ranked.sort(by)[0]; if (st !== STATE) return null; if (r && (!v || by(v, r) > 0)) v = r; } if (v) best.push({ e: L[i], v }); f(0.4 * (i + 1) / L.length); }
