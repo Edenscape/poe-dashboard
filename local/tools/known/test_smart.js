@@ -21,7 +21,7 @@ function run(name, slug, worth, mods, goal, rarity, base) {
   const targets = goal.map(([f, t]) => E.resolveTarget(slug, f, t)), S = worth * DIV, t0 = Date.now(), o = { budgetDiv: 5000, capDiv: 5000, currentValueDiv: worth, hassleDiv: 0.5, n1: 140, n2: 1500, adaptive: true };
   const res = E.planAll(st, targets, o), ms = Date.now() - t0, x = res.ranked.find(r => r.p.smart), set = res.ranked.filter(r => !r.p.smart && r.comb.expected != null);
   if (!x) return { skip: true, name };
-  const want = E.wantSet(targets), fx = E.fluxGoal(slug, targets), wantF = fx && Object.assign(E.wantSet(targets), { flux: fx.ids }), rng = C.mulberry32(11), full = r => r.comb.expected + (1 / r.A0.p - 1) * 0.5 * DIV; let spent = 0, won = 0, moves = 0;
+  const want = E.wantSet(targets), fx = E.fluxGoal(slug, targets, st), wantF = fx && Object.assign(E.wantSet(targets), { flux: fx.ids }), rng = C.mulberry32(11), full = r => r.comb.expected + (1 / r.A0.p - 1) * 0.5 * DIV; let spent = 0, won = 0, moves = 0;
   if (st.rarity === 'rare') {
     for (let i = 0; i < 1500; i++) { let s = st; for (let k = 0; k < 20000; k++) { if (E.allSatisfied(s, targets)) { won++; break; } const a = x.p.smart.act(s); if (!a) { spent += S; break; } const q = E.applyOp(s, a.op, a.omens, rng, fx && E.fluxOpen(s, fx) ? wantF : want, a.k); if (!q.ok) { why.push('a move the game refuses: ' + a.op + (a.omens.length ? ' + ' + a.omens.join(' + ') : '') + ' (' + q.why + ')'); break; } spent += E.opCost(a.op, a.omens); moves++; s = q.state; } if (why.length) break; }
   }

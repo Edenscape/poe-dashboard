@@ -58,7 +58,7 @@
   },
   {
    "id": "craft-flux",
-   "what": "Void Flux: one random resistance to chaos, and the tier it gives",
+   "what": "Void, Blazing, Chilling and Crackling Flux: one random resistance into another, and the tier it gives",
    "where": [
     "dashboard/craft_engine.js#const FLUX = "
    ],
@@ -67,10 +67,13 @@
    ],
    "watch": {
     "item": [
-     "Void Flux"
+     "Void Flux",
+     "Blazing Flux",
+     "Chilling Flux",
+     "Crackling Flux"
     ]
    },
-   "how": "The text says how many mods it changes. The tiers (FLUX_TIER) are the wiki's page on Void Flux, not in the game files. Then local/tools/known/test_flux.js"
+   "how": "The text says how many mods it changes. The tiers (FLUX_TIER) are the wiki's page on Void Flux and the table Mod Equivalencies on poe2db's page of any Flux. Then local/tools/known/test_flux.js"
   },
   {
    "id": "craft-new",

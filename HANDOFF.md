@@ -20,7 +20,7 @@ Last updated: 30 Dec 2026, after the light mode.
 - Latest release: **2026.12.30.2** (tag on `ff58844`, 30 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** the light mode (30 Dec 2026; it changes `app/` too: the title bar). `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** the light mode (30 Dec 2026; it changes `app/` too: the title bar), Blazing, Chilling and Crackling Flux. `local/version.json` still has the last release's version and notes: set both before the next one.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 30 Dec 2026 (run 52624233636, on `ff58844`):
   needed again once `analysis/` changes. It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
@@ -37,10 +37,9 @@ One page or part per chat.
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
 
 Put off by the owner (30 Dec 2026), from a look at what crafters use in 1.0 that the advisor does not know:
-- **Blazing, Chilling and Crackling Flux:** Void Flux for fire, cold and lightning (about 30 ex): fixes a good item with the wrong resistance. The same code (`fluxMap`, `fluxGoal`), one map for each orb.
 - **Astrid's Creativity:** a rune (about 1.7 div) that lets an item hold a second essence or alloy mod. It needs a free socket, and `hasCrafted` to count to two.
 - **Liquid Emotions on jewels:** each puts a guaranteed mod on a rare jewel in place of a random one, as a Perfect Essence does. The advisor has no guaranteed mod for jewels: their mods have to come into the data first
-   (`local/tools/game_data.py`). The biggest of the three.
+   (`local/tools/game_data.py`). The bigger of the two.
 
 After those nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same

@@ -56,18 +56,21 @@ The owner's rule.
 Chaos resistance is rare to roll, elemental resistance is not, and a bone offers Fire, Cold or Lightning **and Chaos** often (each from its own lich).
 The best four routes with it are played out beside the others, never in their place: a dozen near copies once pushed a better plan for another mod off the list.
 - **The orb** (`FLUX`, `fluxMap`, `fluxable` in `craft_engine.js`): since 1.0 one random fire, cold or lightning resistance, never a second of the same kind (patch notes and the game files). The
-  tier it gives (`FLUX_TIER`) is the wiki's: T1 and T2 stay, T3 and T4 go up one, T5 to T8 up two; an elemental and chaos one always becomes T1. Maximum resistance on shields
+  tier it gives (`FLUX_TIER`) is the wiki's, and poe2db's table Mod Equivalencies for 1.0 has the same: T1 and T2 stay, T3 and T4 go up one, T5 to T8 up two; an elemental and chaos one always becomes T1. Maximum resistance on shields
   keeps its tier. All Elemental Resistances and implicits are left alone. The mod stays desecrated or crafted.
 - **Only when it is sure** (`fluxSure`): every mod it could take has to become the target, and none may be wanted as it is. `fluxOpen`: a mod it can turn is only sought while no other such resistance is on.
+- **Blazing, Chilling and Crackling Flux** (`FLUXES`, 30 Dec 2026) do the same between fire, cold and lightning: `fluxMap(slug, op)`, one map for each orb. The tier stays (the same table), an elemental and chaos one keeps its
+  chaos half, and it never makes a second of the element. They matter only where one element is wanted: on a drop, where all three are worth the same, no plan uses them.
+- **One Flux to a plan** (`fluxGoal(slug, targets, state)`): Void while chaos resistance is missing, then one that fixes a mod on the item, then any, on goals of three mods or fewer. Four would plan much slower for little.
 - **In the plans:** `fluxGoal` finds the target it can meet and the mods that become it. A reveal takes a wanted mod first, then one of those (`want.flux`). Set routes: `p.flux` is `now` or `last` (kept until the
   rest is on, so a miss does not pay for it), on its own, behind each bone and lich, and after an elemental essence (`fluxOpeners`: a Greater one gives T2, the chaos essence stops at T3).
   The adaptive plan has it as a move (state 3 of the target, `s.e` for a resistance in the way).
 - **On the page:** `fluxGets` and `fluxTake` in `src/craft_app.js`. The odds of a mod it can turn stand beside the odds of a hit (`nx.flux`), not in them, so the track record still counts hits alone.
 - **The reveal** now knows which bone and lich omen the hidden mod came from when Step by step is on (`S.reveal`, set in `trkCommit`): it read 23% where the lich makes it 75%. And the
   box over the game named the next orb while a mod was still hidden: the adaptive plan now says Reveal first.
-- `local/tools/known/test_flux.js`: the rules, the tiers, never used when it could miss, played cost against the one it says, and the same goals with the orb out of reach (34 div against 0.7 for top chaos on a ring).
-- Not tested: the orb in the game. Two things rest on one source or none: the tiers (the wiki, written before 1.0), and whether item level matters (T1 chaos needs 81 to roll; taken not to matter here).
-- Not done: nothing is planned with a fractured resistance on the item (whether it can be changed is not known), nor a gamble when it could take the wrong one. Blazing, Chilling and Crackling Flux. No tick to
+- `local/tools/known/test_flux.js`: the rules, the tiers, never used when it could miss, played cost against the one it says, and the same goals with the orbs out of reach (34 div against 0.7 for top chaos on a ring, 12.7 against 4.3 for top fire).
+- Not tested: the orb in the game. One thing rests on no source: whether item level matters (T1 chaos needs 81 to roll; taken not to matter here).
+- Not done: nothing is planned with a fractured resistance on the item (whether it can be changed is not known), nor a gamble when it could take the wrong one. With chaos and one element both missing, an element that could be fixed now waits until the chaos is on. No tick to
   leave it out. A step with it can be pasted or copied, not recorded by hand. A goal of four mods with chaos among them plans about a third slower.
 
 ## Another bone after a dud, and the Mark of the Abyssal Lord (30 Dec 2026)

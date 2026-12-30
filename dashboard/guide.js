@@ -258,7 +258,7 @@ annul: 'It takes one mod off to open a slot. Only do it when the odds favour los
 over: 'An item can only hold one desecrated mod, so the bad reveal has to go before another bone fits. An alloy is the cheap way to push it off.',
 onmark: 'The Mark is on, so the bone can only take that. At the Well of Souls you then pick one of three, with the low tiers cut out.',
 mark: 'It decides what the bone replaces before you spend the bone, and it cuts the low tiers out of the reveal.',
-flux: 'Good chaos resistance is hard to roll, elemental resistance is not. This turns the one into the other and touches no other kind of mod.',
+flux: x.el && x.el !== 'Chaos' ? 'The item is good but for the element of one resistance. This changes only that, keeps the size of the roll, and costs far less than rolling the right one.' : 'Good chaos resistance is hard to roll, elemental resistance is not. This turns the one into the other and touches no other kind of mod.',
 forgemark: 'It rolls only what you mark, so ' + keep + '. An item can be reforged once, so it is worth doing well.'
 };
 const t = W[x.kind]; if (!t) return '';
@@ -454,7 +454,7 @@ read: (S) => { const L = of(S, 'markSide').map((x) => x.v), no = L.filter((v) =>
 read: (S) => { const v = said(S, 'markOmen'); return v == null ? null : { st: v ? 'yes' : 'no', say: v ? 'You saw them work. The plans do not use it yet.' : 'You saw them do nothing. The plans were right to leave it out.' }; } },
 { id: 'markBeside', q: 'Is Essence of the Abyss refused beside a desecrated mod?', now: 'Yes, says the wiki. An old bug let it through and ruined the item.', how: 'Try one on a junk item with a desecrated mod: does the game refuse it?', ask: ['Refused', 'It goes on'],
 read: (S) => { const v = of(S, 'markBeside').some((x) => !x.said) ? false : said(S, 'markBeside'); return v == null ? null : { st: v ? 'yes' : 'wrong', say: v ? 'You saw it refused.' : 'You saw it go on. The plans still keep away from it, as no bone fits after.' }; } },
-{ id: 'fluxTier', q: 'Which tier does Void Flux give?', now: 'T1 and T2 stay, T3 and T4 go up one, T5 to T8 up two. The wiki, from before 1.0.', how: 'Copy the item before and after a Void Flux.',
+{ id: 'fluxTier', q: 'Which tier does Void Flux give?', now: 'T1 and T2 stay, T3 and T4 go up one, T5 to T8 up two. The wiki and poe2db agree.', how: 'Copy the item before and after a Void Flux.',
 read: (S, E) => {
 const M = {}; of(S, 'fluxTier').forEach((x) => { const [a, b] = x.v; ((M[a] = M[a] || {})[b] = (M[a][b] || 0) + 1); }); const K = Object.keys(M); if (!K.length) return null;
 const BASE = [0, 1, 2, 2, 3, 3, 4, 5, 6], got = K.map((a) => [+a, +Object.keys(M[a]).sort((x, y) => M[a][y] - M[a][x])[0]]), off = got.filter(([a, b]) => BASE[a] !== b), flux = {}; off.forEach(([a, b]) => { flux[a] = b; });
@@ -462,10 +462,10 @@ return off.length ? { st: 'wrong', say: 'You got ' + off.map(([a, b]) => 'T' + b
 } },
 { id: 'fluxLevel', q: 'Can Void Flux give T1 chaos under item level 81?', now: 'Yes: item level is taken not to matter.', how: 'Copy an item under level 81 with a T1 or T2 resistance, before and after.',
 read: (S) => { const L = of(S, 'fluxLevel').map((x) => x.v); return !L.length ? null : L.some(Boolean) ? { st: 'yes', say: 'You got one, so item level does not matter.' } : { st: 'wrong', say: 'Yours came out lower than its item level allows. Trust the tier less on items under level 81.' }; } },
-{ id: 'fluxLock', q: 'Can Void Flux change a fractured resistance?', now: 'Not known, so no plan uses it with one on the item.', how: 'Try one on a junk item whose only resistance is fractured: does the game refuse it?', ask: ['Refused', 'It changed'],
+{ id: 'fluxLock', q: 'Can a Flux change a fractured resistance?', now: 'Not known, so no plan uses one with that on the item.', how: 'Try one on a junk item whose only resistance is fractured: does the game refuse it?', ask: ['Refused', 'It changed'],
 read: (S) => {
 const L = of(S, 'fluxLock').filter((x) => !x.said).map((x) => x.v), v = L.some((x) => x === 'take') ? false : said(S, 'fluxLock'), n = L.length;
-return v === false ? { st: 'yes', say: 'You saw it change one. The plans now count on that.', rule: { fluxLock: 'take' } } : v || n >= SURE ? { st: 'no', say: 'A fractured one is safe. The plans now use Void Flux beside it.', rule: { fluxLock: 'skip' } } : n ? { st: 'open', say: 'It took the other one ' + times(n) + '. Luck could still explain that.' } : null;
+return v === false ? { st: 'yes', say: 'You saw it change one. The plans now count on that.', rule: { fluxLock: 'take' } } : v || n >= SURE ? { st: 'no', say: 'A fractured one is safe. The plans now use a Flux beside it.', rule: { fluxLock: 'skip' } } : n ? { st: 'open', say: 'It took the other one ' + times(n) + '. Luck could still explain that.' } : null;
 } },
 ];
 const put = (S, q, v, on, more) => { const L = box(S).seen; L.push(Object.assign({ q, v, at: Date.now(), on: on || '' }, more)); while (L.length > 120) L.shift(); };
@@ -491,6 +491,7 @@ if (!capped) put(S, 'fluxTier', [g.m.tier, x.m.tier], on); else if (x.m.lvl > a.
 if (g.fr) put(S, 'fluxLock', 'take', on); else if (a.mods.some((y) => y.fr && el(y))) put(S, 'fluxLock', 'skip', on);
 }
 }
+if (E.FLUXES[op] && op !== E.FLUX && gone.length === 1 && add.length === 1 && el(gone[0]) && add[0].m.fam === E.FLUXES[op] + 'Resistance') { if (gone[0].fr) put(S, 'fluxLock', 'take', on); else if (a.mods.some((y) => y.fr && el(y) && y.m.fam !== add[0].m.fam)) put(S, 'fluxLock', 'skip', on); }
 if (step) { const t = cannot(E, a, b, gone, add, step); if (t) { L.odd.unshift({ op, omens: step.omens || [], t, at: Date.now(), on, ok: null }); L.odd.length = Math.min(L.odd.length, 20); } }
 return L.seen.length + L.odd.length - was;
 }

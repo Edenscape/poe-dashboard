@@ -284,7 +284,7 @@ window.craftWhy = (x) => {
     over: 'An item can only hold one desecrated mod, so the bad reveal has to go before another bone fits. An alloy is the cheap way to push it off.',
     onmark: 'The Mark is on, so the bone can only take that. At the Well of Souls you then pick one of three, with the low tiers cut out.',
     mark: 'It decides what the bone replaces before you spend the bone, and it cuts the low tiers out of the reveal.',
-    flux: 'Good chaos resistance is hard to roll, elemental resistance is not. This turns the one into the other and touches no other kind of mod.',
+    flux: x.el && x.el !== 'Chaos' ? 'The item is good but for the element of one resistance. This changes only that, keeps the size of the roll, and costs far less than rolling the right one.' : 'Good chaos resistance is hard to roll, elemental resistance is not. This turns the one into the other and touches no other kind of mod.',
     forgemark: 'It rolls only what you mark, so ' + keep + '. An item can be reforged once, so it is worth doing well.'
   };
   const t = W[x.kind]; if (!t) return '';

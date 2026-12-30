@@ -394,17 +394,18 @@ window.craftMount = function (ROOT, API) {
     return op === ENG.ABYSS ? `${off}. The Mark of the Abyssal Lord takes a free prefix or suffix slot. A bone then always replaces the Mark and nothing else, and offers no low tiers.${risk}`
       : `${off}. That clears the way for another bone, for far less than Omen of Light. What it adds (${forcedTxt(op)}) is only filler.${risk}`;
   }
-  /** Void Flux on this item: what it turns into what. With no such resistance on it yet: what the orb does. */
-  function fluxGets(state) {
-    const M = ENG.fluxMap(state.slug), L = ENG.fluxable(state).map(i => state.mods[i].m), to = [...new Set(L.map(m => rangeTxt(M.get(m.id).txt)))];
-    return !L.length ? 'Turns an elemental resistance into chaos resistance.' : L.length < 2 ? `Turns ${rangeTxt(L[0].txt)} into ${to[0]}. The new number is rolled in that range.` : `Turns one of these at random into chaos resistance (${to.join(' or ')}): ${L.map(m => rangeTxt(m.txt)).join(', ')}.`;
+  /** A Flux on this item (op, Void Flux unless given): what it turns into what. With no such resistance on it yet: what the orb does. */
+  const fluxEl = op => (ENG.FLUXES[op || ENG.FLUX] || 'Chaos').toLowerCase(), fluxFrom = op => ['fire', 'cold', 'lightning'].filter(e => e !== fluxEl(op)).join(', ').replace(/, (\w+)$/, ' or $1');
+  function fluxGets(state, op) {
+    const M = ENG.fluxMap(state.slug, op), L = ENG.fluxable(state, op).map(i => state.mods[i].m), to = [...new Set(L.map(m => rangeTxt(M.get(m.id).txt)))];
+    return !L.length ? `Turns ${fluxEl(op) === 'chaos' ? 'an elemental' : 'a ' + fluxFrom(op)} resistance into ${fluxEl(op)} resistance.` : L.length < 2 ? `Turns ${rangeTxt(L[0].txt)} into ${to[0]}. The new number is rolled in that range.` : `Turns one of these at random into ${fluxEl(op)} resistance (${to.join(' or ')}): ${L.map(m => rangeTxt(m.txt)).join(', ')}.`;
   }
-  /** The mods a Void Flux turns into the goal, worth taking on this step when the goal itself does not come up. brief: for the box over the game. */
+  /** The mods a Flux turns into the goal, worth taking on this step when the goal itself does not come up. brief: for the box over the game. */
   function fluxTake(nx, brief) {
-    if (!nx || !nx.fluxTo) return ''; const ids = nx.fluxTo.ids, P = ENG.G[STATE.slug].pools, bone = (ENG.OPS.get(nx.op) || {}).kind === 'desecration_bone', hyb = (bone || nx.op === PoE2Craft.REVEAL_OP) && P.desecrated.some(m => ids.has(m.id)), max = /^Max/.test(nx.fluxTo.fam);
-    const low = P.normal.filter(m => ids.has(m.id)).sort((a, b) => b.tier - a.tier)[0], n = low && !(bone ? nx.omens.some(o => Object.values(PoE2Craft.BOSS_OMEN).includes(o)) : hyb && (STATE.reveal || {}).boss) && (/\d+/.exec(low.txt) || [])[0], ele = n ? `${max ? 'maximum ' : ''}fire, cold or lightning resistance of ${n}% or more` : '';
-    const L = [hyb ? 'an elemental and chaos resistance' : '', ele].filter(Boolean).join(', or ');
-    return !L ? '' : brief ? `${hyb && !bone ? 'If not, take' : 'Also good:'} ${L}. Void Flux makes it chaos.` : bone ? `At the reveal ${L} counts too: a Void Flux turns it into the chaos resistance you want.` : `${hyb ? 'If that is not offered, take' : 'Also good:'} ${L}. A Void Flux then turns it into the chaos resistance you want.`;
+    if (!nx || !nx.fluxTo) return ''; const ids = nx.fluxTo.ids, op = nx.fluxTo.op, el = fluxEl(op), P = ENG.G[STATE.slug].pools, bone = (ENG.OPS.get(nx.op) || {}).kind === 'desecration_bone', hyb = (bone || nx.op === PoE2Craft.REVEAL_OP) && P.desecrated.some(m => ids.has(m.id)), max = /^Max/.test(nx.fluxTo.fam);
+    const low = P.normal.filter(m => ids.has(m.id)).sort((a, b) => b.tier - a.tier)[0], n = low && !(bone ? nx.omens.some(o => Object.values(PoE2Craft.BOSS_OMEN).includes(o)) : hyb && (STATE.reveal || {}).boss) && (/\d+/.exec(low.txt) || [])[0], ele = n ? `${max ? 'maximum ' : ''}${fluxFrom(op)} resistance of ${n}% or more` : '';
+    const L = [hyb ? (el === 'chaos' ? 'an elemental and chaos resistance' : `a ${fluxFrom(op)} and chaos resistance`) : '', ele].filter(Boolean).join(', or ');
+    return !L ? '' : brief ? `${hyb && !bone ? 'If not, take' : 'Also good:'} ${L}. ${op} makes it ${el}.` : bone ? `At the reveal ${L} counts too: a ${op} turns it into the ${el} resistance you want.` : `${hyb ? 'If that is not offered, take' : 'Also good:'} ${L}. A ${op} then turns it into the ${el} resistance you want.`;
   }
   /** The route as separate moves, one orb or one visit each: {k, use, on, omens:[{n,fx}], when, gets, then, slot, cost, share}.
    *  U = what the simulation did on this item (r.used): moves it never needed are left out and the rest follow its order. */
@@ -491,7 +492,7 @@ window.craftMount = function (ROOT, API) {
         push({ use: 'Reforge', on: 'at the Reforging Bench', free: true, gets: `A random fractured mod${fl > 1 ? ' (level ' + fl + '+)' : ''} replaces it. Once per item.${good ? ' You want one of these:' : list ? ` You want ${list}.` : ''}`, good });
       }
     }
-    k = 'flux'; if (p.flux) push({ use: ENG.FLUX, when: 'Once it has a resistance it is sure to turn', gets: fluxGets(state) });
+    k = 'flux'; if (p.flux) push({ use: p.fluxOp || ENG.FLUX, when: 'Once it has a resistance it is sure to turn', gets: fluxGets(state, p.fluxOp) });
     k = 'fix';
     if (p.fix === 'chaos') push({ use: T.chaos[p.tc], omens: om(p.whittle && np.whittle !== false ? ['Omen of Whittling'] : []).concat(om(np.erase)), when: 'Only if the item is full and still missing a mod', gets: `Swaps one random mod. ${CHAOS_CAP} at most.${good ? ' You want one of these:' : list ? ` You want ${list}.` : ''}`, good: goodOff });
     else if (p.fix === 'annul') push({ use: 'Orb of Annulment', omens: om(np.annul), when: 'Only if the item is full and still missing a mod', gets: 'Removes one mod to open a slot.' });
@@ -528,7 +529,7 @@ window.craftMount = function (ROOT, API) {
       else if (kind === 'chaos') m.gets = 'Swaps one random mod.' + aim;
       else if (kind === 'annul') m.gets = o.includes('Omen of Light') ? 'Takes the desecrated mod off.' : 'Takes one random mod off, to make room or clear junk.';
       else if (kind === 'fracture') m.gets = 'Locks one random mod for good.';
-      else if (kind === 'flux') m.gets = fluxGets(state);
+      else if (kind === 'flux') m.gets = fluxGets(state, x.op);
       else if (bone) m.gets = first && ENG.markIdx(state) >= 0 ? 'Takes the Mark off and adds one hidden mod in its place.' : 'Adds one hidden mod. One per item.';
       else if (x.k === 'over' || x.op === ENG.ABYSS) Object.assign(m, { slot: true, gets: overGets(state, x.op, x.omens) });
       else if (/^forge/.test(kind)) Object.assign(m, { on: 'on a mod you do not want', gets: 'Marks that mod. Then reforge it at the Reforging Bench: a random locked (fractured) mod takes its place. Once per item.' });
@@ -564,7 +565,7 @@ window.craftMount = function (ROOT, API) {
       <p class="mv-gets">${esc(m.gets)}</p>${m.good ? goodList(m.good, first) : ''}${m.after ? `<p class="mv-gets">${esc(m.after)}</p>` : ''}
       ${first && first.victimIdxs && first.victimIdxs.length > 1 ? `<p class="mv-gets">Put one on each: ${first.victimIdxs.map(i => `<b>${itemLine(i)}</b>`).join(', ')}. Marking them all costs more but rerolls every slot you do not need in the one reforge.</p>` : first && first.victim ? `<p class="mv-gets">Put it on <b>${first.victimIdx != null && itemLine(first.victimIdx) ? itemLine(first.victimIdx) : esc(rangeTxt(first.victim))}</b>. ${markWhy(first)}</p>` : ''}
       ${m.then ? `<p class="mv-then">${esc(m.then)}</p>` : ''}
-      ${first && (first.hit >= 0.0005 || first.flux) || m.share < 0.95 ? `<p class="mv-share">${[first && first.hit >= 0.0005 ? `<b class="num">${pctf(first.hit)}</b> to hit` : '', first && first.flux ? `<b class="num">${pctf(first.flux)}</b> for one Void Flux can turn` : '', m.share < 0.95 ? `needed in ${pctf(m.share, 0)} of tries` : ''].filter(Boolean).join(' · ')}</p>` : ''}
+      ${first && (first.hit >= 0.0005 || first.flux) || m.share < 0.95 ? `<p class="mv-share">${[first && first.hit >= 0.0005 ? `<b class="num">${pctf(first.hit)}</b> to hit` : '', first && first.flux ? `<b class="num">${pctf(first.flux)}</b> for one ${first.fluxTo.op} can turn` : '', m.share < 0.95 ? `needed in ${pctf(m.share, 0)} of tries` : ''].filter(Boolean).join(' · ')}</p>` : ''}
     </div><span class="mv-c num">${cost}</span></li>`;
   }
   /** Put the engine's next move on the matching step (normally the first one). */
@@ -590,7 +591,7 @@ window.craftMount = function (ROOT, API) {
   /** Why this move, in a sentence or two, for someone who does not know the orbs (the words are in guide.js, for room). alt: the next best route. */
   function whyMove(r, nx, alt) {
     if (!window.craftWhy || !nx) return ''; const [mp, ms] = ENG.maxSlots(STATE, 'rare');
-    const t = window.craftWhy({ kind: nx.k === 'over' ? 'over' : nx.op === ENG.ABYSS ? 'mark' : kindOf(nx.op) === 'desecration_bone' && ENG.markIdx(STATE) >= 0 ? 'onmark' : kindOf(nx.op), two: (nx.omens || []).includes(PoE2Craft.DBL_OMEN), rarity: STATE.rarity, open: STATE.rarity === 'rare' ? mp + ms - STATE.mods.length : null, good: goodOn(), p: r.A0.p, alt: alt && alt.A0 && alt.A0.p > 0 ? alt.A0.p : null });
+    const t = window.craftWhy({ el: ENG.FLUXES[nx.op], kind: nx.k === 'over' ? 'over' : nx.op === ENG.ABYSS ? 'mark' : kindOf(nx.op) === 'desecration_bone' && ENG.markIdx(STATE) >= 0 ? 'onmark' : kindOf(nx.op), two: (nx.omens || []).includes(PoE2Craft.DBL_OMEN), rarity: STATE.rarity, open: STATE.rarity === 'rare' ? mp + ms - STATE.mods.length : null, good: goodOn(), p: r.A0.p, alt: alt && alt.A0 && alt.A0.p > 0 ? alt.A0.p : null });
     const k = !IS_EX && window.craftRecLine ? window.craftRecLine(S.hits || [], kindOf(nx.op)) : '';
     return (t ? `<p class="mv-why"><b>Why this:</b> ${esc(t)}</p>` : '') + (k ? `<p class="mv-why mv-rec"><b>Track record:</b> ${esc(k)}</p>` : '');
   }
@@ -1994,7 +1995,7 @@ window.craftMount = function (ROOT, API) {
   const useHtml = () => `<div class="row use-row" role="group" aria-label="What is this item for?"><button type="button" class="btn small${mineOn() ? ' quiet' : ' on'}" data-use="" aria-pressed="${!mineOn()}">To sell</button><button type="button" class="btn small${mineOn() ? ' on' : ' quiet'}" data-use="me" aria-pressed="${mineOn()}">I'll use it</button></div>`;
   const planBusy = () => !!(AUTO_RUN || AUTO_RUN_T || ID_THEN || $('#btn-plan').disabled);
   const planStart = () => { if (!PLAN_VERDICT && !noCraft()) PLAN_WAIT = true; };
-  const RR_NAME = { reveal: 'Reveal', forge: 'Forgemark', blood: 'Bloodmark', desec: 'Desecrate', annul: 'Annul and refill', exalt: 'Exalt', chaos: 'Chaos', putre: 'Putrefaction', four: '+3 to +4', flux: 'Void Flux' };
+  const RR_NAME = { reveal: 'Reveal', forge: 'Forgemark', blood: 'Bloodmark', desec: 'Desecrate', annul: 'Annul and refill', exalt: 'Exalt', chaos: 'Chaos', putre: 'Putrefaction', four: '+3 to +4' };
   function rrSteps(o) {
     return o.steps.map(st => {
       const om = st.omens.length ? ' + ' + st.omens.map(esc).join(' + ') : '';
@@ -2016,7 +2017,7 @@ window.craftMount = function (ROOT, API) {
     if (o.kind === 'putre') n.push('A last resort, never the advice here. Every mod on it goes. Each slot gets a hidden mod with three offers to pick from at the Well of Souls. The item is corrupted, so nothing can be changed after.');
     if (o.kind === 'four') n.push(`At 34% of the right quality +3 to skills reads +4.${o.steps.length > 1 ? ' The cap is 20%, and the essence raises it to 40% with a locked prefix.' : ''}${o.pLoss > 0 ? ' The essence takes a random mod off, which can be a good one.' : ''}`);
     if (o.kind === 'annul') n.push(o.pLoss > 0 ? 'The Annulment picks at random, so check what it removed: if a good mod went, stop there and save the Exalted Orb.' : 'The Annulment can only hit unwanted mods here.');
-    if (o.kind === 'flux') n.push(fluxGets(STATE) + ' It never adds a second chaos resistance.');
+    if (o.kind === 'flux') n.push(fluxGets(STATE, o.steps[0].op) + ` It never adds a second ${fluxEl(o.steps[0].op)} resistance.`);
     if (o.kind === 'exalt') n.push('Fills an open slot and removes nothing, but the slot is gone if it misses.');
     if (o.kind === 'chaos') n.push(o.pLoss > 0 ? 'The mod it removes is random, good ones included. Treat it as one try, not a loop.' : 'It can only hit unwanted mods here.');
     return n.join(' ');
@@ -2101,7 +2102,7 @@ window.craftMount = function (ROOT, API) {
     { const h = $('#verdict h2'); if (h && decided) { if (h.dataset.own == null) h.dataset.own = h.innerHTML; h.innerHTML = RR_PAYS ? 'No crafting plan pays, but one reroll does' : RR_FILL ? `Fill the free ${RR_FILL.slot}, then sell it` : h.dataset.own; } renderTriage(); }
     let body = '';
     if (rows.length && (R.junk.length || R.open || R.hidden)) {
-      body += `<div class="rr-list"><div class="rr-cols" aria-hidden="true"><span>Option</span><span>Better</span><span>${mineOn() ? 'Risk' : 'Pays?'}</span><span>Cost</span></div>` + rows.map(({ o, alt, other, plain }) => `<details class="rr"${over && o === best.o ? ' open' : ''}${o.vial ? ` data-vial="${esc(o.vial)}"${v.querySelector(`details[data-vial="${o.vial}"][open]`) ? ' open' : ''}` : ''}><summary><span class="rr-n"><b>${RR_NAME[o.kind]}</b>${o.vial ? ` <span class="note">${esc(o.vial.replace('Bloodvial of ', ''))}</span>` : ''}${best && !tiny && (sureRr || !decided) && o === best.o ? ' <span class="pill acc">top pick</span>' : ''}</span><span class="num" aria-label="${plain ? 'open it and tick what you want' : pctf(o.pGain) + ' better'}">${plain ? '<span class="note">pick</span>' : pctf(o.pGain)}</span>${plain ? '<span class="num">–</span>' : `<span class="${says(o)[0]}">${{ 'likely pays': 'likely', 'could go either way': 'maybe', 'nothing good at risk': 'none', 'can lose a good mod': pctf(o.pLoss), 'a last resort': 'last resort' }[says(o)[1]] || 'no'}</span>`}<span class="num">${costTxt(o.cost, o.noPrice)}</span></summary>
+      body += `<div class="rr-list"><div class="rr-cols" aria-hidden="true"><span>Option</span><span>Better</span><span>${mineOn() ? 'Risk' : 'Pays?'}</span><span>Cost</span></div>` + rows.map(({ o, alt, other, plain }) => `<details class="rr"${over && o === best.o ? ' open' : ''}${o.vial ? ` data-vial="${esc(o.vial)}"${v.querySelector(`details[data-vial="${o.vial}"][open]`) ? ' open' : ''}` : ''}><summary><span class="rr-n"><b>${o.kind === 'flux' ? esc(o.steps[0].op) : RR_NAME[o.kind]}</b>${o.vial ? ` <span class="note">${esc(o.vial.replace('Bloodvial of ', ''))}</span>` : ''}${best && !tiny && (sureRr || !decided) && o === best.o ? ' <span class="pill acc">top pick</span>' : ''}</span><span class="num" aria-label="${plain ? 'open it and tick what you want' : pctf(o.pGain) + ' better'}">${plain ? '<span class="note">pick</span>' : pctf(o.pGain)}</span>${plain ? '<span class="num">–</span>' : `<span class="${says(o)[0]}">${{ 'likely pays': 'likely', 'could go either way': 'maybe', 'nothing good at risk': 'none', 'can lose a good mod': pctf(o.pLoss), 'a last resort': 'last resort' }[says(o)[1]] || 'no'}</span>`}<span class="num">${costTxt(o.cost, o.noPrice)}</span></summary>
         <ol class="steps">${rrSteps(o)}</ol>
         ${o.vial ? bloodHtml(o) : ''}<p class="note">${rrWhy(o)}${o.lands.length && !o.vial ? ` Likeliest good results: ${o.lands.map(l => `${esc(nameOf(l.fam, STATE.slug))} (${pctf(l.p)})`).join(', ')}.` : ''}</p>
         ${!plain && o.hit && !mineOn() ? `<p class="note">If it hits: worth <b class="num">${estTxt(o.hit)}</b>.${o.pLoss > 0 ? ` ${pctf(o.pLoss)} odds of losing a good mod.` : ''}</p>` : ''}${alt ? `<p class="note"><b>Better odds:</b> ${shortName(alt)}, ${pctf(alt.pGain)} for ${money(alt.cost)}${alt.pLoss > 0 ? `, ${pctf(alt.pLoss)} to lose one` : ''}.</p>` : ''}
@@ -2351,7 +2352,7 @@ window.craftMount = function (ROOT, API) {
     await refreshAll(false);
     if (!TRK) return;   // stopped or cleared while it was reading
     TRK.busy = false; if (TRK.targets && STATE) TARGETS = TRK.targets;   // the goal this craft started with, not one worked out again from the new item
-    if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { hitAdd(said, landed.length, nx.op); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += last.op === 'New item' || (!landed.length && (nx.k === 'over' || nx.op === ENG.ABYSS)) ? '' : !landed.length && nx.fluxTo && STATE.mods.some(y => nx.fluxTo.ids.has(y.m.id)) ? ': a resistance Void Flux can turn' : last.op === 'Fracturing Orb' ? (x => (x ? `: locked ${rangeTxt(x.m.txt)}` : ''))(STATE.mods.find(y => y.fr)) : landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : (N => (N.length ? ' — nice to have: ' + N.map(goalName).join(', ') : ' — miss'))(extra.filter(t => ENG.targetSatisfied(STATE, t))); }
+    if (STATE) { const landed = before.filter(t => ENG.targetSatisfied(STATE, t)); if (said != null) { hitAdd(said, landed.length, nx.op); renderTriage(); } const last = TRK.log[TRK.log.length - 1]; if (last && !(bone && !landed.length)) last.what += last.op === 'New item' || (!landed.length && (nx.k === 'over' || nx.op === ENG.ABYSS)) ? '' : !landed.length && nx.fluxTo && STATE.mods.some(y => nx.fluxTo.ids.has(y.m.id)) ? `: a resistance ${nx.fluxTo.op} can turn` : last.op === 'Fracturing Orb' ? (x => (x ? `: locked ${rangeTxt(x.m.txt)}` : ''))(STATE.mods.find(y => y.fr)) : landed.length ? (landed.every(t => t.anyGood) ? ' — hit a good mod' : ' — hit: ' + landed.map(goalName).join(', ')) : (N => (N.length ? ' — nice to have: ' + N.map(goalName).join(', ') : ' — miss'))(extra.filter(t => ENG.targetSatisfied(STATE, t))); }
     if (STATE && TARGETS.length && !ENG.allSatisfied(STATE, TARGETS)) await runPlan();
     renderTrack(); renderTriage();   // also when planning stopped early, or the card would stay on "Planning again"
     craftNote(); if (TRK && !TRK.busy && STATE && TARGETS.some(t => t.anyGood) && ENG.allSatisfied(STATE, TARGETS)) await trkOn();
@@ -2606,7 +2607,7 @@ window.craftMount = function (ROOT, API) {
   }
 
   // ---------- prices ----------
-  const PRICE_GROUPS = ['Exalted Orb', 'Greater Exalted Orb', 'Perfect Exalted Orb', 'Chaos Orb', 'Greater Chaos Orb', 'Perfect Chaos Orb', 'Orb of Annulment', 'Fracturing Orb', 'Void Flux', 'Orb of Alchemy', 'Regal Orb', 'Greater Regal Orb', 'Perfect Regal Orb', 'Orb of Transmutation', 'Greater Orb of Transmutation', 'Orb of Augmentation', 'Greater Orb of Augmentation'];
+  const PRICE_GROUPS = ['Exalted Orb', 'Greater Exalted Orb', 'Perfect Exalted Orb', 'Chaos Orb', 'Greater Chaos Orb', 'Perfect Chaos Orb', 'Orb of Annulment', 'Fracturing Orb', 'Void Flux', 'Blazing Flux', 'Chilling Flux', 'Crackling Flux', 'Orb of Alchemy', 'Regal Orb', 'Greater Regal Orb', 'Perfect Regal Orb', 'Orb of Transmutation', 'Greater Orb of Transmutation', 'Orb of Augmentation', 'Greater Orb of Augmentation'];
   function priceNames() {
     const names = new Set(PRICE_GROUPS);
     for (const o of ENG.OPS.values()) names.add(o.name);
