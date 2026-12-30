@@ -70,6 +70,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - **Sharing:** other players use the Windows app, which starts empty. The live dashboard is private.
 
 ## Traps
+- claude.ai wraps the live page in elements with a look of their own (`color-scheme`, `data-mode`). What a browser test shows can differ there: look at the live page (his Chrome is signed in) before calling a change of colours done.
 - A colour written by hand is the dark one: `build.py` turns it into `light-dark(light, dark)`. In a script write the pair yourself, and on a canvas put it through `tone()` (`docs/page.md`, Light and dark).
 - A stored page file may be at most 256 KB. `build.py` says how much room is left.
 - The live dashboard runs each script in a scope of its own. As far as it shows: a file can use the let, const and class of files

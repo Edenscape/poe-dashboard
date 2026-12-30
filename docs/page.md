@@ -17,6 +17,8 @@ Settings > Look and feel > Light or dark: Match my device (the default), Light o
   The greys lean the way the dark page does (a touch of violet), not to cream: cream with a brick red is what every generated page looks like. Rare is gold, not olive.
 - **`applyLook`** (`core.js`) sets it, keeps the choice in the browser (`poe2-look`, for the loading screen), puts `data-look` on `html` and sends the event `poe2-look` when the page turns. What is drawn, not styled, listens for it:
   the trees, the frost, the bars moved out of the page on a phone, the app's title bar.
+- **On claude.ai** the page stands in boxes with a `color-scheme` of their own, and the frame sets `html`'s again: words followed the box, the page did not (30 Dec 2026, pale words on a light page). The last rules of `look.css` set it on `.pg`,
+  `body` and the bars moved out of the page, with `!important`. A plain browser test does not show this: put `color-scheme: dark` on `#dash-root` and on `html`, pick Light, and look at the words; then the other way round. The loading screen there still follows the frame.
 - **In a script,** a colour given to an element is a pair as text. A canvas cannot read one: `tone()` picks the side.
 - **Accents** (`accentLight`): the same colour, chosen by hand for ours (`ACC_LIGHT`), darker until white reads on it for one the player picked. Ivory becomes ink, and Settings calls it Ink then.
 - **The frost** in light is the same points made pale (`frPale` in `frost.js`) under thin veils; the sheet is thicker at its top, where it lies over the art. `frost.py` checks both looks.

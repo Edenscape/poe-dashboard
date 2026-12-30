@@ -534,3 +534,7 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
 .nj-sw[data-sw="ivory"] { --sw: light-dark(#221e26, #e9e4da); } .nj-sw[data-sw="gold"] { --sw: light-dark(#836102, #e3b85c); } .nj-sw[data-sw="ember"] { --sw: light-dark(#a54e00, #fb8a3c); } .nj-sw[data-sw="crimson"] { --sw: light-dark(#c32750, #f76680); }
 .nj-sw[data-sw="arcane"] { --sw: light-dark(#7357b4, #b8a1fb); } .nj-sw[data-sw="frost"] { --sw: light-dark(#037094, #56c6f7); } .nj-sw[data-sw="emerald"] { --sw: light-dark(#007753, #34d399); }
 .sw-lt, [data-look="light"] .sw-dk { display: none; } [data-look="light"] .sw-lt { display: inline; }
+/* The look is ours, not the frame's: claude.ai puts the page in boxes that carry its own color-scheme, and sets html's again itself, which left pale words on a light page (30 Dec 2026).
+   So it is set on the page itself, and on body, where the menu's bar goes on a phone. Nothing of the frame's is touched. */
+html[data-look="light"], [data-look="light"] :is(body, .pg, .nj-portal) { color-scheme: light !important; }
+html[data-look="dark"], [data-look="dark"] :is(body, .pg, .nj-portal) { color-scheme: dark !important; }
