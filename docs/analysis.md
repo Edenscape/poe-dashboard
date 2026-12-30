@@ -348,7 +348,9 @@ Two builds read from poe.ninja went through the whole analysis. They are other p
 - Runes are told from their lines, also when the text runs over two lines, and read in items with "increased effect of Socketed Augment Items". There, a rune that works on the whole character is weighed at its plain
   value before it is tried (a little low); once written into the item it is measured at its real one.
 - A code rebuilt by hand must keep `{tags:...}` on item lines (affinities count them), `source` on skill groups, and no empty `slot`.
-- Open: the bow build's sheet DPS read 6% under poe.ninja's, on a code rebuilt by hand. Check it on a code pasted whole.
+- A bow build's code taken whole from poe.ninja (30 Dec 2026, a Deadeye with Ice Shot) reads the same DPS and EHP here as the code says of itself, to the last digit, also with its exported figures taken out first. So the
+  6% that a code rebuilt by hand once read too low is not a fault of the engine or of `prep_build.py`; that first build was not kept, so its own cause was not found.
+- Compare with the figures **in the code** (`PlayerStat`), not with poe.ninja's page: the page works its own out and they differ (the same Deadeye: 1.5 million and 24 thousand EHP on the page, 1.21 million and 37 thousand in the code).
 
 ## Top players' passives
 Read on demand, one build per analysis, 15 codes (`analysis/references/top-trees.md`, kept with `analysis/scripts/top_counts.py`). In `local/data/top_builds.json`: Master at Arms Eviscerate, Deadeye

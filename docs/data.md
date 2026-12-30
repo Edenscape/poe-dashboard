@@ -10,6 +10,8 @@ roughly one read every two minutes. Repeated refusals turn into an hour-long one
 **A new read of good mods is wanted.** `local/data/worn_counts.json` holds 108 builds of this league (6 visits, four of each of the 27 ascendancies), with last league filling in to a weight of 100
 (`worn.py`). How: `local/tools/read_worn.js` with `START = [0, 0]`, `PER0 = null` in a browser that can run a script in the page (Claude's cloud browser cannot), save `__W.text`, `worn.py --add`, then set
 START and PER to what it prints for the next visit, six or seven visits 45 minutes apart. When it is whole: `worn.py`, `worn.py --prices`, the same `worn` into `local/tools/known/prices.json`, publish.
+**Under way since 30 Dec 2026** in the built-in browser of the Claude app on the owner's PC: `redo` in `worn_counts.json` has `next` and `per` for the next visit. The script can be fetched in the page from this
+repository and run with `eval`. To carry a long text out unchanged: return it as base64 with padding behind it until the answer is too long to show; it is then saved to a file. Check its SHA-256.
 
 ## Still true? One command, on request (29 Dec 2026)
 `CLAUDE.md` has the steps for "check it is still relevant".
@@ -36,7 +38,7 @@ START and PER to what it prints for the next visit, six or seven visits 45 minut
   marked `quiet`. Only the owner sees "Tell Claude: check it's still relevant". The live dashboard gets it with the morning price copy, a scheduled task that
   names the parts it copies: a new part of `cr_prices.json` has to be added there. The hourly farm figures (`earn`) were never copied for that reason: the live
   Strats list showed the typed-in ones until 29 Dec 2026. Not tested: a real patch, the morning copy with its new parts, the owner's hint on the live page.
-- Not tested: a real new league or patch, the two browser scripts on poe.ninja itself, `top_builds.py`, a new tree folder on a PC.
+- Not tested: a real new league or patch, `read_top_builds.js` on poe.ninja itself, `top_builds.py`, a new tree folder on a PC.
 
 ## A bad night at poe.ninja (29 Dec 2026)
 `prices.py` used to write whatever it got: with most lists down, 607 prices became 4, every unique was gone (the analysis leaves out a unique with no price, without a word) and the league read Standard.
@@ -66,8 +68,7 @@ Arms has 23% of the ladder, Abyssal Lich 0.2%; read four each, they counted the 
   keeps a read that starts at `[0, 0]` apart (`redo`) until it has every ascendancy, then it replaces the saved counts; the old ones stay in use meanwhile.
 - `local/tools/test_worn.js` (10 seconds, a made-up builds page, needs GitHub for the league's name; not part of a release): the reader and `--add` end to end,
   with a known answer. `test_units.py` has the sums. `WORN_COUNTS` points `worn.py` at another file, `--check --dump` prints every share before the cuts.
-- Not tested: **`read_worn.js` in a real browser on the real page** (the tile text, "Found N characters" and 100 links a list were seen there by hand, the
-  script was only run against the made-up page), random items before and after.
+- `read_worn.js` ran on the real page on 30 Dec 2026: 18 builds, nothing refused. Not tested: random items before and after.
 - Not done: the page does not say how the builds are weighed. The cut "seen in 3 ascendancies" is unweighted. "Top players" is the whole ladder's mix of
   ascendancies, not the top of it.
 

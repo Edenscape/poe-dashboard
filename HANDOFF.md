@@ -31,9 +31,7 @@ Last updated: 30 Dec 2026, after 2026.12.30.2 went out.
 One page or part per chat.
 - **A light mode** that follows Windows: asked about, left for last. About 650 colours in the stylesheets and 90 in the scripts are written by hand, and the trees are drawn on a canvas.
 - **Faults and loose ends:**
-  - Good mods rest on a thin read of this league: a new one is wanted (`docs/data.md`).
-  - A bow build's sheet DPS read 6% under poe.ninja's, on a code rebuilt by hand: check it on a code pasted whole.
-  - The live change log is short of 40 older entries of `local/data/changelog.json` (23 to 27 Dec, counted 28 Dec 2026). Not looked into.
+  - Good mods rest on a thin read of this league: a new one is under way, about six visits (`docs/data.md`; how far it is: `redo` in `local/data/worn_counts.json`).
 
 ## Next
 1. **Levelling plans, followed in the game** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
