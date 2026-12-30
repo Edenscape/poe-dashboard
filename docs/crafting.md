@@ -133,6 +133,7 @@ On a rare jewel a Liquid Emotion does what a Perfect Essence does on gear: a ran
 `thenAny` in `src/craft_app.js` tries every essence that gives a good mod in a short run of its own, and gives the best earner the full one.
 - **A lesser essence is out before the runs** when another gives a better tier of the same mod for the same money or less. Lesser ones are often the dearer: on 31 Dec 2026 all 19 kinds cost more as the plain essence than as the Greater one.
 - **Why it could win:** each run holds the sale price to `CEIL` (3) times the cheapest way to make the item *in that run*, so a dearer essence raised its own ceiling. `drops.js` has a ring and an amulet that got this wrong.
+- The note that an essence falls a tier or two short (`nearEssence`) only shows when no priced essence reaches the target.
 - Not done: the same ceiling still leans to the dearer of two essences with different mods, such as Opulence against Ruin. One ceiling for all of them would lean the other way, to the cheapest mod, so it needs its own look.
 
 ## Perfect Orbs to open with, and which items are left out (31 Dec 2026)

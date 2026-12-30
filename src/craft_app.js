@@ -775,14 +775,15 @@ window.craftMount = function (ROOT, API) {
   function nearEssence() {
     const kind = STATE.rarity === 'rare' ? 'perfect_essence_or_alloy' : 'regular_essence', out = [], fl = ENG.familyList(STATE.slug, STATE.ilvl);
     for (const t of ENG.missingTargets(STATE, TARGETS)) {
-      let best = null;
+      let best = null, sure = false;
       for (const o of ENG.OPS.values()) {
         if (o.kind !== kind || !o.forced || !o.forced[STATE.slug]) continue;
         const L = ENG.forcedOptions(STATE.slug, o); if (L.length !== 1) continue;
         const m = L[0], tier = m.fam === t.fam ? m.tier : m.also && m.also[t.fam];
+        if (tier && tier <= t.maxTier && ENG.price(o.name) != null) sure = true;   // one that does reach it: nothing to settle for
         if (tier && tier > t.maxTier && tier <= t.maxTier + 2 && (!best || tier < best.tier)) best = { o, m, tier };
       }
-      if (best && fl.some(f => f.fam === t.fam)) out.push(`<p class="note"><b>${esc(best.o.name)}</b> cannot reach ${esc(shortGoal(t))}. It adds ${esc(rangeTxt(best.m.txt))}, which counts as T${best.tier}. If that is enough, set this target to T${best.tier} for a surer plan.</p>`);
+      if (best && !sure && fl.some(f => f.fam === t.fam)) out.push(`<p class="note"><b>${esc(best.o.name)}</b> cannot reach ${esc(shortGoal(t))}. It adds ${esc(rangeTxt(best.m.txt))}, which counts as T${best.tier}. If that is enough, set this target to T${best.tier} for a surer plan.</p>`);
     }
     return out.join('');
   }
