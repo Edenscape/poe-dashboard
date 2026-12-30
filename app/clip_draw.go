@@ -181,10 +181,11 @@ func drawBox(t toast, s float64) *image.RGBA {
 		artW += 6 * s
 	}
 	// as wide as what it has to say, within limits
-	in := max(pillW+8*s+textW(small, item), artW+max(textW(name, t.Step), textW(small, t.Add)), min(textW(small, t.Text), (boxMax-2*boxPad)*s))
+	in := max(pillW+8*s+textW(small, item), artW+max(textW(name, t.Step), textW(small, t.Add)), min(textW(small, t.Text), (boxMax-2*boxPad)*s), textW(semi, t.Yours), min(textW(small, t.Gain), (boxMax-2*boxPad)*s))
 	in = math.Ceil(min((boxMax-2*boxPad)*s, max((boxMin-2*boxPad)*s, in)))
 
 	step, add, text := wrapText(name, t.Step, in-artW), wrapText(small, t.Add, in-artW), wrapText(small, t.Text, in)
+	yours, gain := wrapText(semi, t.Yours, in), wrapText(small, t.Gain, in)
 	nameH := 21 * s
 	words := float64(len(step))*nameH + float64(len(add))*lh
 	mid := words
@@ -200,6 +201,9 @@ func drawBox(t toast, s float64) *image.RGBA {
 		if mid > 0 {
 			h += 10 * s // around the rule
 		}
+	}
+	if len(yours) > 0 {
+		h += 22*s + float64(len(yours)+len(gain))*lh // a rule above it, with room on both sides
 	}
 	h = math.Ceil(h + pad - 3*s)
 	w, m := in+2*pad, math.Round(boxShadow*s)
@@ -261,6 +265,23 @@ func drawBox(t toast, s float64) *image.RGBA {
 		}
 		for _, l := range text {
 			put(dst, small, l, x, y+13.5*s, c)
+			y += lh
+		}
+	}
+	if len(yours) > 0 {
+		y += 12 * s
+		round(dst, x, math.Round(y), in, max(1, math.Floor(s)), 0, 0, color.NRGBA{255, 255, 255, 24})
+		y += 10 * s
+		c, ok := boxTones[t.Tone]
+		if !ok {
+			c = inkMain
+		}
+		for _, l := range yours {
+			put(dst, semi, l, x, y+13.5*s, c)
+			y += lh
+		}
+		for _, l := range gain {
+			put(dst, small, l, x, y+13.5*s, inkSoft)
 			y += lh
 		}
 	}

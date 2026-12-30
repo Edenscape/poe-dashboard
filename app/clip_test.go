@@ -122,6 +122,9 @@ func TestBoxLooks(t *testing.T) {
 		"wait":    {Title: "Working it out: Dread Loop", Text: "Checking whether a craft on it pays.", Kind: "wait"},
 		"price":   {Title: "Still there: Dread Loop, Iron Ring", Text: "5 days at 3 div. Try about 1.5 div.", Kind: "warn"},
 		"noart":   {Title: "Craft: Dread Loop", Step: "Omen of Sinistral Exaltation, then an Exalted Orb", Text: "12%, 3 c.", Kind: "good"},
+		"yours":   {Title: "Vendor: Dread Loop", Text: "No craft on it pays, and it is worth too little to sell.", Kind: "bad", Yours: "Better than your Ring 2", Gain: "+6.2% boss DPS, +2.1% EHP. Measured.", Tone: "good"},
+		"both":    {Title: "Craft: Dread Loop", Step: "Greater Exalted Orb", Add: "With Omen of Greater Exaltation", Text: "49% with this one, 2.4 c. It already has 3 good mods.", Kind: "good", Yours: "Stronger than your Ring 2, with a catch", Gain: "+16% boss DPS, \u22121.4% EHP. Fire resistance falls below 75%: 61%. Estimate, measuring it now.", Tone: "warn", art: orb},
+		"waiting": {Title: "Working it out: Dread Loop", Text: "Checking whether a craft on it pays.", Kind: "wait", Yours: "May be better than your Body Armour", Gain: "+12% EHP. Estimate.", Tone: "good"},
 		"plain":   {Title: "Dread Loop"},
 		"nothing": {},
 	} {

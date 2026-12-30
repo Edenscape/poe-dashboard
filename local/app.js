@@ -441,21 +441,76 @@ let pobChars = ''; dash.onData(() => { const k = activeChar() + JSON.stringify((
 readPob(); window.addEventListener('focus', readPob); setInterval(() => { if (!document.hidden) readPob(); }, 15000);
 
 /* ---------- items copied in game (app/clip.go): judged at once, with the answer over the game ---------- */
-const CLIP = { on: false, last: -1, over: true, run: 0, say: '' };
-try { Object.assign(CLIP, JSON.parse(localStorage.getItem('poe2app.clip') || '{}'), { last: -1, run: 0, say: '' }); } catch (e) { /* the defaults */ }
+const CLIP = { on: false, last: -1, over: true, mine: true, run: 0, say: '', sent: Promise.resolve() };
+try { Object.assign(CLIP, JSON.parse(localStorage.getItem('poe2app.clip') || '{}'), { last: -1, run: 0, say: '', sent: Promise.resolve() }); } catch (e) { /* the defaults */ }
+const clipKeep = () => localStorage.setItem('poe2app.clip', JSON.stringify({ on: CLIP.on, over: CLIP.over, mine: CLIP.mine }));
 const craftHost = () => document.querySelector('#craft .cr');
 async function clipSet(on) {
-  CLIP.on = on; localStorage.setItem('poe2app.clip', JSON.stringify({ on, over: CLIP.over }));
+  CLIP.on = on; clipKeep();
   const run = ++CLIP.run; if (on) window.dash.wake('craft_app');
   try { CLIP.last = (await appApi('clip', { on })).last; } catch (e) { CLIP.on = false; CLIP.say = 'That could not be switched on: ' + e.message; }
   clipDraw(); if (CLIP.on) clipLoop(run);
+}
+/* Is the drop better than what your own character wears? One line under craft or vendor, and only when it is worth a look. The page's own sum says so at once
+   and is called an estimate; the whole item is measured in Path of Building when that is close to a gain or over it, about 10 seconds later. */
+const YOURS = { worth: 2, catch: 10, near: -3, ehp: 0.6, move: 0.3 };   // our own choice: percent of boss DPS, with 1% EHP and 1% movement speed counted as in the plan (knobs.py, FOCUS both)
+/** The character drops are held against: the one that is open, else the one opened last, else the first. Only an analysed one, never the sample. While a
+    character without that is on the screen there is none: its place is not taken by another behind the player's back. */
+function yoursChar() {
+  const r = yoursList(), a = activeChar(), o = r.find((c) => c.id === a); return o || (a && VIEW === 'char' ? null : r.find((c) => c.id === lastChar()) || r[0] || null);
+}
+const yoursList = () => (rowsOf('roster') || []).filter((c) => !c.sample && c.has_detail && !c.basic);
+function yoursSay(text, est) {
+  const H = aqHold(text, est); if (H.no || /^Unidentified\s*$/mi.test(text)) return null;
+  const x = H.R[0], I = H.I, X = x.X; if (I.wpn && X.cur.type && I.type !== X.cur.type) return null;   // another kind of weapon: your skills and passives may not work with it
+  const d = (x.q[0] - 1) * 100, h = (x.q[1] - 1) * 100, mv = X.info['movement speed'] || 0, k = { glass: 0.5, tank: 2 }[safetyKey()] || 1, s = d + YOURS.ehp * k * h + YOURS.move * mv, but = x.warn.slice();
+  // what it asks for: the level always, attributes only when Path of Building has not looked
+  const lv = Number((/^Requires:?.*?\bLevel:?\s*(\d+)/mi.exec(text) || /^Level:\s*(\d+)/mi.exec(text) || [])[1]) || 0, me = Number((yoursChar() || {}).level) || 0; if (me && lv > me) but.push('You can wear it from level ' + lv);
+  if (!H.whole) {
+    const req = (/^Requires:.*$/mi.exec(text) || [''])[0], ck = rowsOf('c_checks') || [];
+    [['Str', 'Strength'], ['Dex', 'Dexterity'], ['Int', 'Intelligence']].forEach(([a, n]) => { const w = Number((new RegExp('(\\d+)(?: \\([^)]*\\))? ' + a + '\\b').exec(req) || new RegExp('^' + a + ': (\\d+)', 'm').exec(text) || [])[1]) || 0, c = ck.find((y) => y.check === n); if (w && c && c.value + (X.D[a.toLowerCase()] || 0) < w) but.push('It needs ' + w + ' ' + n); });
+    if (X.lost.length) but.push('You\u2019d lose, not counted: ' + X.lost[0]);
+  }
+  const up = s >= (but.length ? YOURS.catch : YOURS.worth), loss = mv < 0 || (d < -0.5 && h < -4 * d) || (h < -0.5 && d < -4 * h),   // a little of one for a lot of the other is no trade-off: as in aqItem
+    many = yoursList().length > 1, c = yoursChar();
+  const than = (many && c ? c.name.slice(0, 20) + '\u2019s ' : 'your ') + x.s, pc = (v, w) => (Math.abs(v) >= 0.05 ? signPct(v) + ' ' + w : ''), fig = [pc(d, 'boss DPS'), pc(h, 'EHP'), mv ? signPct(mv).replace('.0', '') + ' movement speed' : ''].filter(Boolean).join(', ') || 'No measured change';
+  return { up, s, H, than, fig, yours: but.length ? 'Stronger than ' + than + ', with a catch' : loss ? 'A trade-off with ' + than : (H.whole ? 'Better than ' : 'May be better than ') + than, tone: but.length || loss ? 'warn' : 'good', but };
+}
+async function yoursOf(text, still, say) {
+  const wait = async (ok, ms) => { for (const t0 = Date.now(); !ok(); await new Promise((r) => setTimeout(r, 60))) if (!still() || Date.now() - t0 > ms) return false; return still(); };
+  if (!(await wait(() => rowsOf('roster'), 8000))) return;
+  const c = yoursChar(); if (!c) return;
+  if (activeChar() !== c.id) setChar(c.id);   // its figures are only worked out for the character that is open
+  if (!(await wait(() => activeChar() === c.id && (metaRow() || {}).id === c.id && rowsOf('c_upgrades') && rowsOf('c_checks'), 8000))) return;
+  const line = (a, how) => ({ yours: a.yours, gain: [a.fig].concat(a.but).join('. ') + '. ' + how, tone: a.tone }), e = yoursSay(text, true); if (!e) return;
+  const can = window.itemMeasured && e.s > YOURS.near && !e.H.old.length, st = can ? window.itemMeasured(text, e.H.slots) : null, on = !!st && st.state === 'running';
+  if (e.up && (!st || st.state !== 'ready')) say(line(e, on ? 'Estimate, measuring it now.' : 'Estimate.'));
+  if (!st) return;
+  if (on) await wait(() => st.state !== 'running' || activeChar() !== c.id, 90000);
+  if (!still() || activeChar() !== c.id) return;
+  const m = st.state === 'ready' ? yoursSay(text) : null;
+  if (m && m.H.whole && m.up) say(line(m, 'Measured.'));
+  else if (e.up && m && m.H.whole) say({ yours: m.s < 0 ? 'Not better than ' + m.than : 'About the same as ' + m.than, gain: [m.fig].concat(m.but).join('. ') + '. Measured.', tone: '' });   // the estimate was too kind
+  else if (e.up && on) say(line(e, 'Estimate.'));   // it could not be measured
+}
+/** The tick that names whose gear it is, or what is missing for it. */
+function mineDraw(el) {
+  const c = yoursChar(), k = (c ? c.id + c.name : '') + CLIP.mine; if (el.dataset.k === k) return; el.dataset.k = k;
+  if (!c) { el.replaceChildren(make('span', 'note', 'Run the deep analysis of a character, and it also says when a drop beats what that one wears.')); return; }
+  const l = make('label', 'chk'), i = make('input'); i.type = 'checkbox'; i.checked = CLIP.mine; i.addEventListener('change', () => { CLIP.mine = i.checked; clipKeep(); }); l.append(i, make('span', null, 'Compare it with what ' + c.name + ' wears')); el.replaceChildren(l);
 }
 async function clipLoop(run) {
   let seq = 0;
   // one item: what to do with it, on the page and over the game. A newer copy takes over, so an answer never comes up for the item before
   const one = async (it) => {
     const n = ++seq, h = craftHost(); if (!h || !h.__crClip) return;
-    const show = (v) => { if (n !== seq || !v) return; CLIP.say = v.title + (v.step ? '. Next: ' + v.step + (v.add ? '. ' + v.add : '') : ''); clipDraw(); if (CLIP.over && !document.hasFocus()) appApi('toast', v).catch(() => {}); };
+    let v = null, y = null;   // craft or vendor, and the line on your own gear: whichever is there first is shown, and neither waits for the other
+    const put = (late) => {
+      const m = v.mid ? null : y; CLIP.say = v.title + (v.step ? '. Next: ' + v.step + (v.add ? '. ' + v.add : '') : '') + (m ? '. ' + m.yours + ': ' + m.gain : ''); clipDraw();
+      if (CLIP.over && !document.hasFocus()) { const t = Object.assign({}, v, m, { late }); CLIP.sent = CLIP.sent.then(() => (n === seq ? appApi('toast', t) : null)).catch(() => {}); }   // in order: pictures can hold one up
+    };
+    const show = (x) => { if (n !== seq || !x) return; v = x; put(false); };
+    if (CLIP.mine) yoursOf(it.text, () => n === seq, (x) => { y = x; if (v && !v.mid) put(true); }).catch((e) => console.error('copied item, your gear', e));
     try { if (h.__crChars) h.__crChars(); show(await h.__crClip(it.text, show)); } catch (e) { console.error('copied item', e); }
   };
   while (CLIP.on && run === CLIP.run) {
@@ -472,13 +527,14 @@ function clipDraw() {
   if (!el) { el = make('section', 'panel clipbar'); top.after(el); }
   const chk = (label, val, fn) => { const l = make('label', 'chk'), i = make('input'); i.type = 'checkbox'; i.checked = val; i.addEventListener('change', () => fn(i.checked)); l.append(i, make('span', null, label)); return l; };
   const row = make('div', 'row'); row.append(chk('Watch items I copy', CLIP.on, clipSet));
-  if (CLIP.on) row.append(chk('Show the answer beside my cursor', CLIP.over, (v) => { CLIP.over = v; localStorage.setItem('poe2app.clip', JSON.stringify({ on: CLIP.on, over: v })); }));
+  if (CLIP.on) row.append(chk('Show the answer beside my cursor', CLIP.over, (v) => { CLIP.over = v; clipKeep(); }));
+  if (CLIP.on) { const w = make('span', 'clip-mine'); row.append(w); mineDraw(w); }
   const say = make('p', 'note', CLIP.say || (CLIP.on ? 'Ready. Copy an item in game and it goes in Your item.' : 'Copy an item in game and its answer comes up here. Only item text is looked at.')); say.setAttribute('role', 'status');
   if (CLIP.on && CLIP.say) { const b = make('button', 'btn small quiet', 'See the list'); b.type = 'button'; b.addEventListener('click', () => h.querySelector('#btn-sort').click()); row.append(b); }
   el.replaceChildren(row, say); return true;
 }
 if (CLIP.on) setTimeout(() => clipSet(true), 1500);
-setInterval(() => { if (!document.querySelector('.cr .clipbar')) clipDraw(); }, 500);   // the crafting page is made when it is first opened
+setInterval(() => { if (!document.querySelector('.cr .clipbar')) clipDraw(); else { const m = document.querySelector('.cr .clip-mine'); if (m) mineDraw(m); } }, 500);   // the crafting page is made when it is first opened
 
 /* ---------- updates ---------- */
 function checkUpdate() {

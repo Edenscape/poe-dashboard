@@ -29,6 +29,21 @@ The box once called junk from a quick look (`judgeDrop`) before the full plan ra
 - Left: Sort drops still uses the quick look for items pasted there, and says so; opening one can change its call. An item copied while the one before is still
   being worked out takes its place, so the first gets no box.
 
+## Better than yours? A line in the box over the game (30 Dec 2026)
+Windows app only. Under craft or vendor, which stays for profit only, one line when a copied drop is worth a look for the player's own character. `yoursOf`, `yoursSay`, `yoursChar` in `local/app.js`.
+- **Whose gear:** the character that is open, else the one opened last, else the first; analysed ones only, never the sample. The tick beside Watch items I copy names it and switches the line off. With none analysed the page says
+  what is missing and the box says nothing. If another one or none is open, that character is opened behind the page, as figures are only worked out for the open one. With a character on the screen that has no analysis, there is no line.
+- **Nothing waits.** The box comes as before; the line joins it with a second post (`late`), which never brings back a box that has gone (`box.up` in `app/clip_windows.go`). Posts go out in order.
+- **Estimate, then measured.** The page's sum (`aqHold` in `live.js`, shared with Check an item) comes at once and says Estimate. Path of Building then measures the whole item (`itemMeasured`) and its figure takes the place, also
+  when it says yours is better after all. It is only started when the estimate is a gain or close to one, so junk costs nothing.
+- **Worth a look** (`YOURS`, our own choice): 2 points or more, 1% boss DPS being 1, 1% EHP 0.6 (half or double by Damage or defence) and 1% movement speed 0.3, as in the plan. With a catch it takes 10: a resistance, attribute or Spirit that
+  falls short, a level or attribute you do not have, or (estimate only) a line you would lose that nothing counts. Losing over a quarter of what you gain, or any movement speed, is called a trade-off.
+- **No line** for a step of a craft that is being followed (`mid`), an unidentified item, jewels, flasks and charms, or another kind of weapon than yours.
+- As in Check an item, your runes and anoint are counted on the drop, and it is held against what you wore at the last analysis plus what you ticked off since.
+- `local/tools/known/test_yours.py` copies items and reads the box back. Measured for real on the sample build too: the estimate can be far off (+4% for a ring that measured +14%, in the other ring slot).
+- Not tested: the box redrawn while it is up in the real window, a measurement while the game runs.
+- Not done: the Sort drops list does not keep the line. A drop the estimate puts well below yours is not measured, so one it misreads is missed.
+
 ## The track record of the odds (29 Dec 2026)
 - Every step recorded (`hitAdd`) keeps the odds, hit or miss, the time, the kind of orb (`k`) and the version of the odds (`r`, `RULES` in `craft_engine.js`, written by `build.py`). Older ones have
   neither and are counted as "from before the kind was kept".

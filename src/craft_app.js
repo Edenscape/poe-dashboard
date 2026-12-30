@@ -1646,7 +1646,7 @@ window.craftMount = function (ROOT, API) {
       if (lastResult && lastResult.startOver) return out(againTxt(), 'bad', null, plain(overTxt()));
       const r = trkRoute(), c = r && trkCall(r), m = r && nextMove(r);
       if (!r || !m || c.cls === 'bad') return out(c ? c.h : 'Stop here', 'bad', null, c ? plain(c.p) : 'No next move from here.');
-      return out('Craft, step ' + (TRK.log.length + 1), 'good', m, m.text);
+      return Object.assign(out('Craft, step ' + (TRK.log.length + 1), 'good', m, m.text), { mid: true });   // half made: not held against what you wear yet (yoursOf in local/app.js)
     }
     const chk = overLim(w, isEst()), orElse = sell ? ` Or ${chk ? 'check its price' : 'sell it'}: worth ${estTxt(w * DIV())}.` : ' Or vendor it.';
     if (call === 'reroll') { const m = rrMove(RR_PAYS, []), f = RR_PAYS.firm; return out(f ? 'Craft' : RR_PAYS.word, f ? 'good' : 'warn', m, [m.text, `${pctf(RR_PAYS.p)} to hit, ${money(RR_PAYS.cost)}. One go only.`, f ? '' : RR_PAYS.why].filter(Boolean).join(' ') + (f ? '' : orElse), { g: 2, sort: RR_PAYS.gain }); }

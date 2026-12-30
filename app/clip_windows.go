@@ -217,6 +217,7 @@ var box struct {
 	card         rect // on the screen, without its shadow
 	alpha, goal  int  // 0 to 255
 	leaving      bool
+	up           bool  // on the screen
 	spot         point // where the item is, and how far from there still counts as on it
 	reach, pad   int
 	held         bool // the pointer is on the item or the box: once it moves off, the box goes
@@ -244,7 +245,11 @@ func showToast(t toast) {
 	w := box.wnd
 	box.mu.Unlock()
 	if w != 0 {
-		_, _, _ = postMessage.Call(w, wmShow, 0, 0)
+		late := uintptr(0)
+		if t.Late {
+			late = 1
+		}
+		_, _, _ = postMessage.Call(w, wmShow, late, 0)
 	}
 }
 
@@ -279,6 +284,9 @@ func boxLoop() {
 func boxProc(w, msg, wp, lp uintptr) uintptr {
 	switch {
 	case msg == wmShow:
+		if wp == 1 && (!box.up || box.leaving) { // the player has moved on: a late line does not bring the box back
+			return 0
+		}
 		box.mu.Lock()
 		t := box.now
 		box.mu.Unlock()
@@ -291,7 +299,7 @@ func boxProc(w, msg, wp, lp uintptr) uintptr {
 		} else if t.Step != "" {
 			stays = boxReads
 		}
-		box.leaving = false
+		box.leaving, box.up = false, true
 		box.held = boxHeld() // an answer that took so long that the pointer has left already stays up for its time
 		boxPeek()
 		boxPut(w)
@@ -329,6 +337,7 @@ func boxProc(w, msg, wp, lp uintptr) uintptr {
 		if box.alpha == box.goal {
 			_, _, _ = killTimer.Call(w, timerStep)
 			if box.leaving {
+				box.up = false
 				_, _, _ = showWindow.Call(w, 0)
 			}
 		}

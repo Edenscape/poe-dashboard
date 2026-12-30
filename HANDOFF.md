@@ -14,13 +14,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 30 Dec 2026, after the Flux orbs, Astrid's Creativity and Liquid Emotions.
+Last updated: 30 Dec 2026, after the line on your own gear in the box over the game.
 
 ## Released
 - Latest release: **2026.12.30.2** (tag on `ff58844`, 30 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** the light mode (30 Dec 2026; it changes `app/` too: the title bar), Blazing, Chilling and Crackling Flux, Astrid's Creativity, Liquid Emotions on jewels. `local/version.json` still has the last release's version and notes: set both before the next one.
+- **Not released yet:** the light mode (30 Dec 2026; it changes `app/` too: the title bar), Blazing, Chilling and Crackling Flux, Astrid's Creativity, Liquid Emotions on jewels, Better than yours? in the box over the game (`app/` too). `local/version.json` still has the last release's version and notes: set both before the next one.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 30 Dec 2026 (run 52624233636, on `ff58844`):
   needed again once `analysis/` changes. It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
@@ -33,14 +33,11 @@ One page or part per chat.
   - Good mods rest on a thin read of this league: a new one is under way, about six visits (`docs/data.md`; how far it is: `redo` in `local/data/worn_counts.json`).
 
 ## Next
-1. **"Better than yours?" in the box over the game** (Windows app, `docs/crafting.md`, `docs/app.md`): the box says craft or vendor only. A copied drop is also held against the piece the main character wears in that slot,
-   with one line when it is worth a look. The measuring is there (`/api/item`, Check an item: `docs/analysis.md`, Whole items). Craft or vendor must not wait for it, and stays for profit only. To settle: a character with no analysis
-   to measure on, and an estimate said to be one.
-2. **Rising or falling prices** (`docs/data.md`): keep a few weeks of the nightly prices in a small file of its own (`prices.py`, `prices.yml`) and show which currencies and omens move. Older nights are in the git history of
+1. **Rising or falling prices** (`docs/data.md`): keep a few weeks of the nightly prices in a small file of its own (`prices.py`, `prices.yml`) and show which currencies and omens move. Older nights are in the git history of
    `cr_prices.json`. To settle: how much is a move and not noise, thinly traded things, and what it says until there are enough days. It says what moved, not what will.
-3. **A saved levelling plan says when it is old** (`docs/levelling.md`): a line on a plan made before the game's last patch or in another league, with a way to make the acts that are left again. A plan already has `made`, `league` and
+2. **A saved levelling plan says when it is old** (`docs/levelling.md`): a line on a plan made before the game's last patch or in another league, with a way to make the acts that are left again. A plan already has `made`, `league` and
    `pv`. What was ticked stays.
-4. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
+3. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
 
 After that nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
