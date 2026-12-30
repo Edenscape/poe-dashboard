@@ -24,7 +24,7 @@ Settings > Look and feel > Light or dark: Match my device (the default), Light o
 - **The frost** in light is the same points made pale (`frPale` in `frost.js`) under thin veils; the sheet is thicker at its top, where it lies over the art. `frost.py` checks both looks.
 - A picture in a `url()` cannot be a pair: the arrows on selects have a `[data-look="light"]` rule at the end of `look.css`.
 - **The app:** `savedLook` and `windowsLight` choose the window's first colour, then the page tells it (`/api/look`).
-- Not tested: the app's own window, a real phone, the game's pictures of gems, passives and map items on a light page (they are not in this repository).
+- Looked at on the live dashboard itself in Chrome, with the game's pictures (30 Dec 2026). Not tested: the app's own window, a real phone.
 - Not done: the box over the game stays dark, as it lies over the game.
 
 ## One view: one version of each page (29 Dec 2026)
