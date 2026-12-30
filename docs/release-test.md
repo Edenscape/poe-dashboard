@@ -8,7 +8,13 @@ opened on the trade site, a real phone. Tell Claude what passed and what did not
 For a chat: give the owner the list under Now, in plain words. A line that passed is deleted here, one that failed becomes a fault in `HANDOFF.md`. A change adds a line under Now only for
 what a user would notice and no chat could try. After a release, what was not tried moves to Still to try. Keep Now under eight lines: take a few from Still to try when it is short.
 
-## Now: changed since 2026.12.30.2
+## Now: changed since 2026.12.31.1
+- [ ] **In the game:** when a plan says a Perfect Orb of Transmutation, Perfect Orb of Augmentation or Perfect Regal Orb, use it and copy the item: Step by step takes the step and goes on (`docs/crafting.md`, Perfect Orbs to open with).
+
+## Still to try: in releases already, never tried for real
+Take two or three each time. The names in brackets are where the part is described.
+
+**From 2026.12.31.1**
 - [ ] **App window:** in Windows' settings turn apps to light (Personalisation, Colours): the dashboard and its title bar turn light while it is open. Close and open it: no dark flash. Then Settings > Light or dark > Dark: both turn dark and stay so after a restart.
 - [ ] **In the game:** when a plan says Blazing, Chilling or Crackling Flux, use it and copy the item: the resistance has changed element and its number is in the same range as before (`docs/crafting.md`, Void Flux).
 - [ ] **In the game:** put Astrid's Creativity on an item a plan names, copy it (Ctrl+Alt+C): Step by step takes the step and goes on. Look whether the rune can be replaced (`docs/crafting.md`, Astrid's Creativity).
@@ -16,9 +22,6 @@ what a user would notice and no chat could try. After a release, what was not tr
 - [ ] **App window, light:** open a character and look at Gear & skills, Passive tree and Crafting with an item: every word and picture can be made out.
 - [ ] **In the game, box over the game:** with an analysed character, tick Watch items I copy on Crafting, then copy a drop better than what you wear: under craft or vendor it says so, first as an estimate, and about 10 seconds later as measured if you keep the pointer on the item. Junk gets no such line, and the game does not stutter.
 - [ ] **In the game, box over the game:** when a step says 2 × a Forgemark (such as Incurable Hide), the box names the mods they go on and nothing about odds or cost.
-
-## Still to try: in releases already, never tried for real
-Take two or three each time. The names in brackets are where the part is described.
 
 **From 2026.12.30.2**
 - [ ] **App, crafting:** use any bone or orb the app told you to, copy the item again, and look at Unsure rules near the end of the page: no surprise is listed for a normal step.
