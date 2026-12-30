@@ -34,7 +34,8 @@ if '--currency' in sys.argv:   # art.py --currency <work> [urls.json]
     STRATS = re.findall(r"['\"]((?:Omen of|Kulemak|Tecrod|Ulaman|Amanamu|Architect|Vaal Cultivation|Core Destab|Crystallised Corr|Kamasa|Uhtred|Olroth|Medved|Void Flux|Liquid Verisium|Potent Liquid|Concentrated Liquid)[^'\",]*)['\"]", open(os.path.join(ROOT, 'dashboard', 'strats_maps.js'), encoding='utf-8').read().replace('\\u2019', '\u2019'))
     STRATS = {s.replace('\u2019', "'") for s in STRATS}
     want = {o['name'] for o in ix['operators'] + ix['omens']} | {n for n in pr if re.search(r'Catalyst$|Infuser$', n)} | {'Divine Orb', 'Vaal Orb', 'Chaos Orb', 'Exalted Orb', "Artificer's Orb", "Armourer's Scrap",
-            "Blacksmith's Whetstone", *STRATS, "Arcanist's Etcher", 'Omen of Sanctification', 'Scroll of Wisdom', "Artificer's Shard"}
+            "Blacksmith's Whetstone", *STRATS, "Arcanist's Etcher", 'Omen of Sanctification', 'Scroll of Wisdom', "Artificer's Shard",
+            'Void Flux', 'Blazing Flux', 'Chilling Flux', 'Crackling Flux', "Astrid's Creativity"}   # what the crafting engine adds by itself (OPS in craft_engine.js)
     by = {}
     for b in json.loads(get('base_items.json')).values():
         f = (b.get('visual_identity') or {}).get('dds_file', '')

@@ -108,6 +108,7 @@ On a rare jewel a Liquid Emotion does what a Perfect Essence does on gear: a ran
 - **What differs from an essence** (`isEmotion` in `craft_engine.js`): no Omen of Crystallisation, whose text names alloys and essences only. Potent Liquid Ferocity gives one of two mods (`choices`): the adaptive plan takes both outcomes into account.
 - **A jewel with one more prefix or suffix** (Potent Liquid Contempt) is read whole: `parseItem` gives its base the extra slot.
 - **On the page** it is a Liquid Emotion and the emotion slot (`isJewel`, `sureBy`), not an essence. Leave out > Essences, alloys and Liquid Emotions covers them.
+- **Pictures** of these, the Flux orbs and the rune: `art.py --currency` (its list of names takes what the engine adds by itself by hand).
 - `local/tools/known/test_emotions.js`: what each does, one to a jewel, played cost against the one it says, and the same goals without them (attack speed as the third mod on an emerald: 18 div without, under 1 with).
 - Not tested: one used in the game.
 - Not done: on a Diamond only what the lists name (maximum chaos resistance, Ferocity). One guide says that any of the three mods can come there. Potent Liquid Contempt is not planned with. That Ferocity makes the other mods' numbers bigger is not
