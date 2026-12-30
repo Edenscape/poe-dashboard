@@ -596,3 +596,4 @@ html[data-look="dark"], [data-look="dark"] :is(body, .pg, .nj-portal) { color-sc
 @media (max-width: 860px) { body:has(.nav-back:not([hidden])) .pg.pg .fm-back { padding-left: 56px; /* fit */ } }   /* the round Back button lay over it */
 @media (min-width: 641px) { .pg.pg .nj-setrow:has([data-sw="look"]) { grid-template-columns: minmax(0, 1fr) auto; } }
 .pg.pg .ld .up-first .upc-t { text-wrap: balance; }
+/* a heading outside a panel had no size of its own: the browser gave it one, and the live dashboard takes that away */ :where(.pg) .pg-h2 { font-size: var(--fs-h3, 20px); font-weight: 700; line-height: 1.25; }
