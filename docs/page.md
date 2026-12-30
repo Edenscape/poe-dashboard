@@ -7,6 +7,14 @@ Unless a part says otherwise, nobody has looked at it in the Windows window, on 
 A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 20 KB and `craft_app.js` 17 KB: since 29 Dec
 2026 `live_fold.py` stores it with short names inside its functions, as `main.js`, `more.js` and `craft_engine.js`, and `build.py` measures it that way. The app keeps the long names. On the live dashboard `more.js` has 23 KB (it carries `craft_data.js`), `page.css` 34 KB, `strats.js` (which takes `quick.js` and `guide.js`, both short since 31 Dec 2026) 32 KB.
 
+## One set of steps (31 Dec 2026)
+The owner asked for it on every page.
+- **Text:** title 34, heading 22, lead 17, body 15, caption 13 on a wide window (16, 14 and 12 for the last three under 1440px); 28, 20, 16, 14, 12 on a phone. The one figure on the Overview is bigger by design. The values are the `--fs-` lines in `pics.css`: write
+  plain px and `build.py` picks the step. A page has one title; what stands under it is a heading.
+- **Gaps:** 4 8 12 16 24 32 48 64. `python3 local/tools/steps.py` lists a margin, padding or gap that is not one, `--fix` writes the nearest. `/* fit */` in a rule leaves it alone: it is measured against something else (the page's frame, an arrow, the Back button).
+- `test_units.py` fails on a gap or a size that is not on the list.
+- A width worked out from gaps has to follow them: the gear picture on a phone counts seven (`--u`), and Playing for stands under five tabs (302px under `#top`).
+
 ## Light and dark (30 Dec 2026)
 Settings > Look and feel > Light or dark: Match my device (the default), Light or Dark (`settings.look`). The dark look is as it was, compared picture by picture on every page.
 - **Every colour is a pair,** `light-dark(light, dark)`, in one set of stylesheets. The browser takes the side the page's `color-scheme` asks for, inside variables too, so a part that has to stay dark needs only `color-scheme: dark`.
@@ -101,7 +109,7 @@ The owner picked it from a mockup, with plain gains.
   The plan keeps its own numbers, so it can be step 8.
 - **The plan's table** (`planTable`): 8 rows (`PT_MAX`), a press opens the step on Upgrades. Something broken comes first, in red. A better plan (`planFit`) and the next levels (`levelUps`) are the lines under it.
 - **Gains are plain, a loss is red**, in every list of upgrades and on the gear picture: the last rules of `look.css`. Try changes and the charts keep green and blue. A new list uses `gainTag` and needs nothing more.
-- **The column:** the name is the character switch (`.nj-namepick`, a clear select over it, from 1440 wide; elsewhere `#char-pick` as before), and Playing for stands under the tabs (292px under `#top`: the height of five tabs).
+- **The column:** the name is the character switch (`.nj-namepick`, a clear select over it, from 1440 wide; elsewhere `#char-pick` as before), and Playing for stands under the tabs (302px under `#top`: the height of five tabs).
 - The plan's gains were measured in its own order, so a step done early can give a little more or less than its row says.
 - Not tested: a build whose worst hit is not physical (no step is measured on it, so the plan's order stands), Text size, a non-ivory accent, a sixth tab.
 

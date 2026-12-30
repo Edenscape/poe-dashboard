@@ -21,7 +21,7 @@ Last updated: 31 Dec 2026, after the crafting and tree research was built in.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
 - **Not released yet:** Perfect Orbs to open an item, Vaal Infusers in Before you sell, and what came out of the research of 31 Dec 2026: one next step on every page and what it rests on, bone odds, what Path of Building
-  cannot read, passives by class, plans sent to the game, Jump. `local/version.json` still has 2026.12.31.1: the next release sets its own version and notes.
+  cannot read, passives by class, plans sent to the game, Jump. Then one set of text sizes and gaps on every page. `local/version.json` still has 2026.12.31.1: the next release sets its own version and notes.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 30 Dec 2026 (run 52711471538, on `fe436fc`):
   **needed again: `analysis/` changed on 31 Dec 2026.** It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
@@ -41,7 +41,6 @@ The aim behind all of it: advice the owner does not have to doubt. A suggestion 
 from one run to the next.
 
 Optional, when the owner asks for it:
-- **One set of text sizes and 8 px steps on every page** (offered 31 Dec 2026): the new parts have them, the older pages do not. With pictures before and after.
 - **Crafting items the advisor does not know yet** (`docs/crafting.md`, Perfect Orbs to open with, and which items are left out): the Orbs of Sacrifice and Architect's Orb on corrupted items.
 - **Ready-made goals from real combinations:** `local/data/high.json` has the mods top players wear together (High-end items, `docs/crafting.md`). It could replace the rules in `readyGoals`; the buttons would stay the same.
 - **A better name for the app.** "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor. Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. The owner
@@ -68,6 +67,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 ## Traps
 - claude.ai wraps the live page in elements with a look of their own (`color-scheme`, `data-mode`). What a browser test shows can differ there: look at the live page (his Chrome is signed in) before calling a change of colours done.
 - A colour written by hand is the dark one: `build.py` turns it into `light-dark(light, dark)`. In a script write the pair yourself, and on a canvas put it through `tone()` (`docs/page.md`, Light and dark).
+- A gap is 4, 8, 12, 16, 24, 32, 48 or 64px: `local/tools/steps.py` (`docs/page.md`, One set of steps).
 - A stored page file may be at most 256 KB. `build.py` says how much room is left.
 - The live dashboard runs each script in a scope of its own. As far as it shows: a file can use the let, const and class of files
   loaded before it, not of files loaded after it, so `main.js` cannot read a variable of `more.js`. A plain browser test does not

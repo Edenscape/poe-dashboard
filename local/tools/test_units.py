@@ -810,4 +810,10 @@ _co = open(os.path.join(HERE, '..', '..', 'src', 'core.js'), encoding='utf-8').r
 r = run_js("const window = {CLASS_NODES: '1||Remorseless|a~2|Witch|Entropy|e'};" + _co + "console.log(JSON.stringify([[1,'Mercenary','Tactician'],[1,'Duelist','Knight'],[2,'Witch','Lich'],[2,'Monk','Invoker'],[1,'','']].map(a => (forClass(...a) || {}).name || '')))")
 must(not r.returncode and json.loads(r.stdout) == ['Remorseless', '', 'Entropy', '', ''], 'the tree of a character shows its own class\'s passives: %s' % (r.stdout or r.stderr)[-200:].strip())
 
+# ---- one set of steps (31 Dec 2026): every gap in the stylesheets is 4 8 12 16 24 32 48 or 64, and every text size one of the scale's
+import steps
+_st = []; [steps.run(open(os.path.join(steps.D, f), encoding='utf-8').read(), False, lambda *x, f=f: _st.append((f,) + x[:3])) for f in steps.FILES]
+must(not _st, 'gaps that are not a step (local/tools/steps.py --fix): %s' % _st[:4]); must([steps.step(v) for v in (1, 2, 3, 6, 10, 14, 20, 26, -31, 44, 90)] == [1, 2, 4, 8, 8, 16, 24, 24, -32, 48, 90], 'the nearest step')
+_px = set(re.findall(r'--fs-[\w]+: (\d+)px', open(os.path.join(steps.D, 'pics.css'), encoding='utf-8').read())); must(_px == {'12', '13', '14', '15', '16', '17', '20', '22', '28', '34'}, 'five text sizes on a phone and five on a computer: %s' % sorted(_px))
+
 print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))
