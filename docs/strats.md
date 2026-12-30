@@ -15,7 +15,7 @@ What to do is open; the reasons, the reports and the sources are closed sections
 - Not tested: a site that could not be read, in the few words.
 
 ## One list of farms, one page for each (29 Dec 2026)
-- Three tabs: Farms, Atlas choices, League. What shows is decided at the end of `strats_maps.js` (`go`, `head`, `FARMS`, `GUIDES`, `OUTSIDE`); the old tabs are
+- Four tabs: Farms, Atlas choices, League, and Prices (30 Dec 2026: what rose and fell, `docs/data.md`). What shows is decided at the end of `strats_maps.js` (`go`, `head`, `FARMS`, `GUIDES`, `OUTSIDE`); the old tabs are
   still panels of their own, shown inside a farm. `StratsKit.tab(name)` still takes the old names. The place is kept in the browser (`strats-nav`).
 - **Owner's rule:** Strats never judges what a build can do. `HARD` marks a farm easy or hard for everyone, from what guides say; a farm in between has no
   label. The code that did judge is gone.

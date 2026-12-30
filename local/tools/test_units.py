@@ -692,6 +692,24 @@ def night_(league='Now', down=(), n=10):
 must(night_(None) == ['stopped', 'Now', True, False, 50, 1] and night_(down=('Currency',) + tuple(px_.UNIQUES))[:5] == ['stopped', 'Now', True, True, 50] and night_(down=px_.EXCHANGE) == ['stopped', 'Now', True, False, 50, 1], 'a list of prices that cannot be read keeps its last ones, and with no league or no rate nothing is written')
 must(night_('Next') == ['ok', 'Next', False, True, 60, 1] and night_('Next', down=('Essences',))[:2] == ['stopped', 'Now'] and night_(n=20) == ['ok', 'Now', False, True, 120, 1], 'a new league starts its own prices once every list can be read, and on a good night what is no longer sold goes')
 
+# ---- what rose and fell (price_moves.py, 30 Dec 2026)
+import price_moves as pm_
+def nights_(rows, vol=500, days=None, ex=None):
+    """a made-up league: {name: [price a night]}, with ten steady things beside them so that there is a market"""
+    n_ = len(next(iter(rows.values()))); D_ = None; days = days or ['2026-12-%02d' % (i + 1) for i in range(n_)]
+    for i_, d_ in enumerate(days): D_ = pm_.add(D_, 'Now', d_, (ex or [300] * n_)[i_], 20, {**{'Steady %d' % k: (1 + .01 * ((i_ + k) % 2), 500) for k in range(12)}, **{k: (v[i_], vol) for k, v in rows.items() if v[i_]}})
+    return D_
+ups_ = lambda D_: [[r[0] for r in pm_.moves(D_).get(k, ['none'])] for k in ('up', 'down')]
+up_, spike_, noisy_ = [1, 1, 1, 1.1, 1.2, 1.3, 1.4, 1.5], [1, 1, 1, 1, 1, 1, 1, 1.6], [1, 1.7, .8, 1.6, .7, 1.8, 1.3, 1.5]
+must(ups_(nights_({'Up': up_, 'Down': up_[::-1], 'Spike': spike_, 'Noisy': noisy_, 'Small': [1, 1, 1, 1.02, 1.05, 1.08, 1.1, 1.15]})) == [['Up'], ['Down']], 'a price that rose or fell and stayed there is a move; one night, its ordinary swing or 15%% is not: %s' % ups_(nights_({'Up': up_, 'Down': up_[::-1], 'Spike': spike_, 'Noisy': noisy_})))
+must(ups_(nights_({'Up': up_}, vol=60)) == [[], []] and pm_.moves(nights_({'Up': up_}, vol=60))['thin'] == 1 and ups_(nights_({'Up': [40 * x for x in up_]}, vol=500)) == [[], []], 'nor is one that hardly trades, by worth or by pieces')
+must('up' not in pm_.moves(nights_({'Up': up_[:5]})) and pm_.moves(nights_({'Up': up_[:5]}))['n'] == 5 and 'up' not in pm_.moves(nights_({'Up': up_}, days=['2026-12-%02d' % d for d in (1, 2, 3, 4, 5, 6, 7, 20)])), 'too few nights, or a hole in them, say nothing')
+D1_ = nights_({'Up': up_}); D2_ = pm_.add(D1_, 'Now', '2026-12-08', 300, 20, {'Up': (3, 700)}); D3_ = pm_.add(D1_, 'Next', '2026-12-09', 300, 20, {'Up': (3, 700)})
+must(len(D2_['days']) == 8 and D2_['p']['Up'][-1] == 3 and D2_['vol']['Up'] == [500, 500, 700] and D2_['p']['Steady 1'][-1] is None and D3_['days'] == ['2026-12-09'] and list(D3_['p']) == ['Up'], 'a second read on one day replaces the first, a list that was not read leaves a gap, and a new league starts empty')
+L_ = nights_({'Up': up_ * 5}, days=[str(__import__('datetime').date(2026, 11, 1) + __import__('datetime').timedelta(i)) for i in range(40)]); must(len(L_['days']) == pm_.DAYS == len(L_['p']['Up']) == len(L_['ex']) and all(len(r[4]) == pm_.LINE for k in ('up', 'down') for r in pm_.moves(L_)[k]), 'four weeks are kept, and a line has two')
+all_ = pm_.moves(nights_({'Up': up_, **{'Same %d' % i: [x ** .8 for x in up_] for i in range(30)}})); must([r[0] for r in all_['up']] == ['Up'] and all_['typ'] > .3 and all_['with'] == 30, 'what only moved as everything did is counted apart: the divine moved, not the thing')
+PD_ = pm_.load(os.path.join(HERE, '..', 'data')); CR_ = json.load(open(os.path.join(HERE, '..', 'data', 'cr_prices.json'), encoding='utf-8')); must(PD_ and PD_['league'] == CR_['league'] and pm_.moves(PD_) == CR_.get('moves'), 'the moves on the page are the ones the saved nights give')
+
 # ---- saves of one document reach the app in order (runtime.js, 29 Dec 2026: the older of two could end up on disk)
 if shutil.which('node'):
     _rt = open(os.path.join(HERE, '..', 'runtime.js'), encoding='utf-8').read()

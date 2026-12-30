@@ -40,6 +40,21 @@ answer is too long to show; it is then saved to a file. Check its SHA-256.
   Strats list showed the typed-in ones until 29 Dec 2026. Not tested: a real patch, the morning copy with its new parts, the owner's hint on the live page.
 - Not tested: a real new league or patch, `read_top_builds.js` on poe.ninja itself, `top_builds.py`, a new tree folder on a PC.
 
+## Rising and falling prices (30 Dec 2026)
+`local/tools/price_moves.py`, run by `prices.py` every night. The nights are kept in `local/data/price_days.json` (28 nights, in divines, six of poe.ninja's lists: orbs, omens, bones, essences, Liquid Emotions, catalysts;
+46 KB, only that script reads it). The answer goes into `cr_prices.json` as `moves`, which the app fetches already. The page: Strats > Prices (`strat_prices` in `dashboard/strats_maps.js`).
+- **A move** (our own figures, at the top of the script): last night against the middle of the nights 5 to 7 days before; 20% or more; 2.5 times what the price does on ordinary nights; at least 40% of it there on both of
+  the last two nights; 100 divines and 20 pieces traded in a day (the middle of three nights). At least 6 of the 8 nights are needed.
+- **Why these:** poe.ninja still had 19 days of this league, so the rule was run on every week in them. An ordinary night moves a price by 10% (well traded) to 33% (under 20 divines a day). Of 459 moves, 93% had kept at least half three
+  nights later and 2% were back where they began. With a plain 10% and no look at the swing it was 87% and 7%, and three things in four "moved". That is one stretch of one league, and the weeks overlap: it is no forecast, and the page says so.
+- **The divine moves too.** `typ` is what the middle traded thing did in divines. From 10% on the page says so, and what moved less than that in the same direction is counted (`with`), not listed.
+- **A new league** starts empty and shows after 8 nights. A list that could not be read leaves a gap, never a repeated price. A second read on one day (UTC) replaces the first.
+- **The nights before 21 Dec** are poe.ninja's own daily figures (`/economy/exchange/current/details?league=&type=&id=<detailsId>`, one read an item, its rate in the currency it trades most in); from then on our nightly ones. The two differ by up to 15%, as
+  one is a day's average. That address can fill a hole, by hand.
+- **Pictures:** `art.py --currency <work> --new` made one more sheet for the 32 names that had none.
+- Not tested: the changed nightly job on GitHub, a real new league, the page in the app's window.
+- Not done: fragments, runes, soul cores and idols are not followed; uniques neither. The crafting page and Ritual > What to buy do not say when a price is moving.
+
 ## A bad night at poe.ninja (29 Dec 2026)
 `prices.py` used to write whatever it got: with most lists down, 607 prices became 4, every unique was gone (the analysis leaves out a unique with no price, without a word) and the league read Standard.
 - **Now:** no league listed, or no Divine Orb rate, writes nothing. In the same league, when a list could not be read or a file would come out under 70% of its size (`KEEP`, the figure of

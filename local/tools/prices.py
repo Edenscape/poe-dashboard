@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """prices.py [--league "<league>"] [--out local/data]
-Fetches today's poe.ninja prices for the standalone dashboard and writes three JSON files:
+Fetches today's poe.ninja prices for the standalone dashboard and writes four JSON files:
   cr_prices.json       crafting currency, omens, essences and the like, in Exalted Orbs ({league, fetchedAt, divine_ex, chaos_per_divine, prices})
   uniq_prices.json     unique items, in divine ([{name, base, category, div, listed}], the most-listed version of each name)
   lineage_prices.json  Lineage support gems, in divine ([{name, div}])
+  price_days.json      the last four weeks of currency and omen prices, a night at a time (price_moves.py); what rose or fell goes into cr_prices.json as "moves"
 The GitHub workflow .github/workflows/prices.yml runs this every night and commits the files, and the downloaded
 dashboard reads them from GitHub when it opens, so prices stay current without a new download.
 With no --league, the first indexed softcore economy league on poe.ninja is used.
@@ -13,6 +14,7 @@ could not be read or a file would come out under 70% of its size (KEEP, as refre
 new league nothing is written until every list can be read. In each case it ends with an error, so the nightly job shows it."""
 import argparse, json, os, sys, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import price_moves
 
 BASE = 'https://poe.ninja/poe2/api'
 EXCHANGE = ['Currency', 'Fragments', 'Abyss', 'Essences', 'Ritual', 'Runes', 'SoulCores', 'Expedition', 'Delirium',
@@ -57,7 +59,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     now = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 
-    prices, lineage, divine_ex, chaos_per_div = {}, {}, None, None
+    prices, lineage, divine_ex, chaos_per_div, fresh = {}, {}, None, None, {}
     missed = {'cr': [], 'uniq': [], 'lineage': []}   # the lists that could not be read, for each file
     for t in EXCHANGE:
         try: d = get('/economy/exchange/current/overview', league=league, type=t)
@@ -72,6 +74,7 @@ def main():
             if not nm or v is None: continue
             if t == 'LineageSupportGems': lineage[nm] = {'name': nm, 'div': round(float(v), 4)}
             else: prices[nm] = float(v)  # divine for now, exalted below
+            if t in price_moves.LISTS and nm != 'Divine Orb': fresh[nm] = (float(v), float(ln.get('volumePrimaryValue') or 0))
     if not divine_ex: raise SystemExit('poe.ninja gave no Divine Orb rate for ' + league)
     prices = {k: round(v * divine_ex, 4) for k, v in prices.items()}
     prices['Divine Orb'] = divine_ex; prices['Exalted Orb'] = 1.0
@@ -100,6 +103,8 @@ def main():
           'chaos_per_divine': chaos_per_div or (was.get('chaos_per_divine') if same else None), 'prices': dict(sorted(prices.items()))}
     for k in ('worn', 'earn', 'game'):   # top players' gear (worn.py --prices), currency per hour (earn.py) and whether the game moved on (refresh.py --night): kept until those read newer ones
         if k in was: cr[k] = was[k]
+    nights = price_moves.add(price_moves.load(a.out), league, now[:10], divine_ex, chaos_per_div, fresh)   # only what was read tonight: a kept price is not a night's price
+    cr['moves'] = price_moves.moves(nights); price_moves.save(a.out, nights)
 
     for name, obj in (('cr_prices', cr), ('uniq_prices', sorted(best.values(), key=lambda r: r['name'])), ('lineage_prices', sorted(lineage.values(), key=lambda r: r['name']))):
         with open(os.path.join(a.out, name + '.json'), 'w', encoding='utf-8') as f:

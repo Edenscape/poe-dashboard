@@ -7,6 +7,7 @@ picture sheets plus sheets.json there for the live dashboard, which cannot load 
 writes the uploaded sheets' addresses and the picture table into the dashboard's asc_art.js.
 `art.py --currency <work folder>` does the same for the orbs, omens, essences and catalysts the crafting page names (add `urls.json`, the
 uploaded currency sheets, to write them into asc_art.js after the item sheets). Run it after art.py, which starts both files afresh.
+With `--new` at the end it takes only the names asc_art.js has no picture for yet, on a sheet of their own: the sheets already uploaded stay.
 Run it after a patch that adds items. The pictures themselves are game art and are not committed to this repository."""
 import json, os, sys, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -28,7 +29,7 @@ def get(p):
 if '--currency' in sys.argv:   # art.py --currency <work> [urls.json]
     import re
     from PIL import Image
-    at = sys.argv.index('--currency'); WORK = sys.argv[at + 1]; urls = json.load(open(sys.argv[at + 2])) if len(sys.argv) > at + 2 else None
+    at = sys.argv.index('--currency'); WORK = sys.argv[at + 1]; urls = json.load(open(sys.argv[at + 2])) if len(sys.argv) > at + 2 and sys.argv[at + 2] != '--new' else None
     ix = json.load(open(os.path.join(ROOT, 'local', 'data', 'cr_index.json'), encoding='utf-8')); pr = json.load(open(os.path.join(ROOT, 'local', 'data', 'cr_prices.json'), encoding='utf-8'))['prices']
     # what the Strats page names: omens, orbs and quest pieces
     STRATS = re.findall(r"['\"]((?:Omen of|Kulemak|Tecrod|Ulaman|Amanamu|Architect|Vaal Cultivation|Core Destab|Crystallised Corr|Kamasa|Uhtred|Olroth|Medved|Void Flux|Liquid Verisium|Potent Liquid|Concentrated Liquid)[^'\",]*)['\"]", open(os.path.join(ROOT, 'dashboard', 'strats_maps.js'), encoding='utf-8').read().replace('\\u2019', '\u2019'))
@@ -36,6 +37,8 @@ if '--currency' in sys.argv:   # art.py --currency <work> [urls.json]
     want = {o['name'] for o in ix['operators'] + ix['omens']} | {n for n in pr if re.search(r'Catalyst$|Infuser$', n)} | {'Divine Orb', 'Vaal Orb', 'Chaos Orb', 'Exalted Orb', "Artificer's Orb", "Armourer's Scrap",
             "Blacksmith's Whetstone", *STRATS, "Arcanist's Etcher", 'Omen of Sanctification', 'Scroll of Wisdom', "Artificer's Shard",
             'Void Flux', 'Blazing Flux', 'Chilling Flux', 'Crackling Flux', "Astrid's Creativity"}   # what the crafting engine adds by itself (OPS in craft_engine.js)
+    want |= set(json.load(open(os.path.join(ROOT, 'local', 'data', 'price_days.json'), encoding='utf-8'))['p'])   # what Strats > Prices can list (price_moves.py)
+    if '--new' in sys.argv: have = json.loads(re.search(r'window\.ITEM_ART = (\{.*\});\n', open(os.path.join(ROOT, 'dashboard', 'asc_art.js'), encoding='utf-8').read()).group(1)); want = {n for n in want if n.lower().replace('\u2019', "'") not in have}
     by = {}
     for b in json.loads(get('base_items.json')).values():
         f = (b.get('visual_identity') or {}).get('dds_file', '')

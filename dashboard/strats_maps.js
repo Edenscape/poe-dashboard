@@ -968,6 +968,38 @@ ${KIT.fold('About these figures', '', `<p class="pg-note">Easy and Hard are abou
   update(el, made) { if (made) made.show(); },
 });
 
+// ---------- Prices: what rose or fell in the last week (30 Dec 2026). Worked out every night by local/tools/price_moves.py, which holds the rules; it comes with the prices (px.moves)
+const PM_TOP = 8, pmPct = (x) => (x >= 9 ? Math.round(x + 1) + '\u00d7' : (x < 0 ? '\u2212' : '+') + Math.round(Math.abs(x) * 100) + '%');
+const pmDay = (d) => { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
+const pmLine = (L) => {
+  const at = L.map((v, i) => [i, v]).filter((p) => p[1] > 0), lo = Math.min(...at.map((p) => p[1])), hi = Math.max(...at.map((p) => p[1])), X = (i) => (3 + 90 * i / Math.max(1, L.length - 1)).toFixed(1), Y = (v) => (25 - 22 * (hi > lo ? (v - lo) / (hi - lo) : 0.5)).toFixed(1);
+  const s = mk('span', 'pm-line'), e = at[at.length - 1]; s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = '<svg viewBox="0 0 96 28" width="96" height="28"><polyline points="' + at.map((p) => X(p[0]) + ',' + Y(p[1])).join(' ') + '"/><circle cx="' + X(e[0]) + '" cy="' + Y(e[1]) + '" r="2.5"/></svg>'; return s;
+};
+const PRICES = `<div data-s="top"></div><div class="pm-two" data-s="lists"></div>
+${KIT.fold('How this is worked out', '', `<p class="pg-note">Prices are read from poe.ninja once a night and compared in Divine Orbs: last night against a week before. A price is listed when it moved by 20% or more, by clearly more than it swings anyway, stayed there two nights running, and at least 100 divines of it change hands in a day. The most traded are first, and the small line is the last two weeks.</p><p class="pg-note">It says what moved, not what will. Tried on 12 to 30 Dec 2026, about 9 in 10 of these moves were still there three nights later. That is one stretch of one league.</p><p class="pg-note" data-s="rest"></p>`, 'pm')}`;
+live('strat_prices', PRICES, (S, host, px) => () => {
+  const p = px(), m = p && p.moves, top = S('top'), lists = S('lists'), say = (t) => { top.replaceChildren(mk('p', 'st-p', t)); lists.replaceChildren(); S('rest').textContent = ''; S('pm-few').textContent = ''; };
+  if (!p) { say('Loading today\u2019s prices\u2026'); return; }
+  if (!m) { say('This copy of the prices does not have the last weeks in it yet. It comes with the next nightly read.'); return; }
+  if (!m.up || !m.down) { say(m.n < m.need ? 'This league\u2019s prices have been kept for ' + m.n + (m.n === 1 ? ' night' : ' nights') + '. What rises and falls shows after ' + m.need + '.' : 'Too many nights are missing to tell what moved. It fills in again by itself.'); return; }
+  const div = p.divine_ex || 300, week = 'in the week to ' + pmDay(m.at), dv = mk('div', 'pm-div');
+  [['ex', 'exalted', 'Exalted Orb'], ['chaos', 'chaos', 'Chaos Orb']].forEach(([k, n, a]) => { const x = m.div && m.div[k]; if (!x) return; const d = mk('div'), b = mk('b', '', (x.now < 100 ? +x.now.toFixed(1) : fmt(x.now)) + ' ' + n), i = KIT.art(a, 'px-m'); d.append(i || '', b, mk('small', '', x.moved ? pmPct(x.by) + ' ' + week : 'About the same as a week ago')); dv.append(d); });
+  const t = Math.round(Math.abs(m.typ) * 100), kids = dv.children.length ? [mk('h2', 'st-h', 'One divine buys'), dv] : [];
+  if (t >= 10) kids.push(mk('p', 'st-p', 'Half of what is traded costs at least ' + t + (m.typ > 0 ? '% more divines than a week ago. A rise of about that size is the divine, not the item.' : '% fewer divines than a week ago. A fall of about that size is the divine, not the item.')));
+  top.replaceChildren(...kids);
+  const row = ([n, by, now, , line]) => { const r = mk('div', 'pm-r'), t2 = mk('div', 'pm-n'); t2.append(mk('b', '', n), mk('small', '', now >= 1 ? (now >= 100 ? Math.round(now).toLocaleString() : +now.toFixed(now < 10 ? 1 : 0)) + ' divine' : fmt(now * div) + ' exalted')); r.append(picture(n, 'px-m'), t2, pmLine(line), mk('b', 'pm-v', pmPct(by))); return r; };
+  lists.replaceChildren(...[['Rising', m.up], ['Falling', m.down]].map(([h, all]) => {
+    const g = mk('section', 'pm-g'), L = all.filter((x) => x[0] !== 'Exalted Orb' && x[0] !== 'Chaos Orb').sort((a, b) => b[3] - a[3]), rest = L.slice(PM_TOP); g.append(mk('h2', 'st-h', h));
+    if (!L.length) { g.append(mk('p', 'st-p', 'Nothing ' + week + '.')); return g; }
+    g.append(...L.slice(0, PM_TOP).map(row));
+    if (rest.length) { const d = mk('details', 'st-more pm-more'), s = mk('summary', '', rest.length + ' more'); d.append(s, ...rest.map(row)); d.open = KIT.allOpen(); g.append(d); }
+    return g;
+  }));
+  S('pm-few').textContent = 'poe.ninja, to ' + pmDay(m.at);
+  S('rest').textContent = m.still + ' more are traded enough but did not really move' + (m.with ? ', ' + m.with + ' moved only as much as everything did' : '') + ', and ' + m.thin + ' are traded too little to say.';
+});
+
 // Old names for the tabs still work: other pages and links ask for a panel by name
 KIT.tab = (k) => { const g = Object.keys(GUIDES).find((id) => GUIDES[id][0] === k && (k !== 'exped' || id === (ST.goal === 'grand' ? 'grand' : 'exped'))); if (k === 'temple' || k === 'trial') go('maps', k); else if (g) go('maps', g, 'guide'); else go(k); };
 TABS.forEach((b, i) => {
@@ -987,5 +1019,5 @@ VIEW_ST.addEventListener('click', (e) => {
 });
 VIEW_ST.addEventListener('toggle', allMark, true);
 { let n = null; try { n = JSON.parse(localStorage.getItem('strats-nav')); } catch (e) { /* no storage */ }   // back where you were: the farm you run is what you reopen this for
-  if (n && ['maps', 'choices', 'league'].includes(n.tab)) go(n.tab, n.farm, n.part, true); else go('maps', null, null, true); }
+  if (n && ['maps', 'choices', 'league', 'prices'].includes(n.tab)) go(n.tab, n.farm, n.part, true); else go('maps', null, null, true); }
 })();

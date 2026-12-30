@@ -25,7 +25,7 @@ jobs:
       - run: |
           git config user.name "prices bot"
           git config user.email "actions@users.noreply.github.com"
-          git add local/data/cr_prices.json local/data/uniq_prices.json local/data/lineage_prices.json local/data/earn.json
+          git add local/data/cr_prices.json local/data/price_days.json local/data/uniq_prices.json local/data/lineage_prices.json local/data/earn.json
           git diff --cached --quiet || git commit -m "Nightly poe.ninja prices"
           git push
       - if: steps.prices.outcome == 'failure'

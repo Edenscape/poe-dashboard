@@ -608,6 +608,18 @@
    ],
    "how": "Two sites that read the campaign from the game files have to agree on the tables (docs/levelling.md). New top_builds.json and trees (local/tools/level_trees.py), then the Levelling plans job on GitHub makes the plans",
    "quiet": true
+  },
+  {
+   "id": "price-moves",
+   "what": "How much counts as a price that rose or fell (Strats > Prices)",
+   "where": [
+    "local/tools/price_moves.py#SIZE = .20"
+   ],
+   "when": [
+    "league"
+   ],
+   "how": "Two or three weeks into a league, run the rule on every week saved in price_days.json: about 9 in 10 moves should have kept half of it three nights later (docs/data.md, Rising and falling prices)",
+   "quiet": true
   }
  ]
 }
