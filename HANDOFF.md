@@ -14,19 +14,19 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 30 Dec 2026, with 2026.12.31.1 ready to release.
+Last updated: 31 Dec 2026, with 2026.12.31.1 ready to release.
 
 ## Released
 - Latest release: **2026.12.30.2** (tag on `ff58844`, 30 Dec 2026).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** the light mode (30 Dec 2026; it changes `app/` too: the title bar), Blazing, Chilling and Crackling Flux, Astrid's Creativity, Liquid Emotions on jewels, Better than yours? in the box over the game (`app/` too), the new read of good mods, Strats > Prices, old levelling plans, several marks naming their mods.
+- **Not released yet:** the light mode (30 Dec 2026; it changes `app/` too: the title bar), Blazing, Chilling and Crackling Flux, Astrid's Creativity, Liquid Emotions on jewels, Better than yours? in the box over the game (`app/` too), the new read of good mods, Strats > Prices, old levelling plans, several marks naming their mods, Perfect Orbs to open an item.
   All of it is in **2026.12.31.1**: `local/version.json` has its version and notes (30 Dec 2026), and it waits for the owner's short test and his Publish on 31 Dec. A change after this goes into its notes too, while it is not out.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 30 Dec 2026 (run 52624233636, on `ff58844`):
   needed again once `analysis/` changes. It does not run the levelling planner (`levelplan.py`). Since then only the planner changed, and `engine.json` got the game's `patch`.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
-- The live dashboard has the same page files as `main` and the current stored analysis guide (30 Dec 2026). Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
+- The live dashboard has the same page files as `main` and the current stored analysis guide (31 Dec 2026). Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
 Nothing.
@@ -40,6 +40,7 @@ The aim behind all of it: advice the owner does not have to doubt. A suggestion 
 from one run to the next.
 
 Optional, when the owner asks for it:
+- **Crafting items the advisor does not know yet** (`docs/crafting.md`, Perfect Orbs to open with, and which items are left out): Vaal Infusers in Before you sell first, then the Orbs of Sacrifice and Architect's Orb on corrupted items.
 - **Ready-made goals from real combinations:** `local/data/high.json` has the mods top players wear together (High-end items, `docs/crafting.md`). It could replace the rules in `readyGoals`; the buttons would stay the same.
 - **A better name for the app.** "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor. Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. The owner
   picks first. A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.

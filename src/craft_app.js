@@ -429,12 +429,12 @@ window.craftMount = function (ROOT, API) {
       const es = p.opener && p.opener.startsWith('ess:') ? p.opener.slice(4) : null;
       if (p.opener === 'alch') push({ use: 'Orb of Alchemy', gets: 'Turns it rare with 4 random mods.' });
       else {
-        const tr = es ? T.transmute[0] : T.transmute[p.to];
+        const orb = k => PoE2Craft.openOrb(k, es ? 0 : p.to), tr = orb('transmute');
         if (state.rarity === 'normal') push({ use: tr, gets: es ? 'Turns it magic, which essences need.' : 'Turns it magic with 1 random mod.' });
         if (es) push(Object.assign({ use: es }, ess(es), { gets: `Adds ${forcedTxt(es)}, guaranteed. The item turns rare.` }));
         else {
-          if (did(T.augment[p.to])) push({ use: T.augment[p.to], when: 'Only if it has 1 mod', gets: 'Adds a second random mod.' });
-          push({ use: T.regal[p.to], gets: 'Turns it rare and adds a random mod.' });
+          if (did(orb('augment'))) push({ use: orb('augment'), when: 'Only if it has 1 mod', gets: 'Adds a second random mod.' });
+          push({ use: orb('regal'), gets: 'Turns it rare and adds a random mod.' });
         }
       }
     }
@@ -2622,7 +2622,7 @@ window.craftMount = function (ROOT, API) {
   }
 
   // ---------- prices ----------
-  const PRICE_GROUPS = ['Exalted Orb', 'Greater Exalted Orb', 'Perfect Exalted Orb', 'Chaos Orb', 'Greater Chaos Orb', 'Perfect Chaos Orb', 'Orb of Annulment', 'Fracturing Orb', 'Void Flux', 'Blazing Flux', 'Chilling Flux', 'Crackling Flux', 'Orb of Alchemy', 'Regal Orb', 'Greater Regal Orb', 'Perfect Regal Orb', 'Orb of Transmutation', 'Greater Orb of Transmutation', 'Orb of Augmentation', 'Greater Orb of Augmentation'];
+  const PRICE_GROUPS = ['Exalted Orb', 'Greater Exalted Orb', 'Perfect Exalted Orb', 'Chaos Orb', 'Greater Chaos Orb', 'Perfect Chaos Orb', 'Orb of Annulment', 'Fracturing Orb', 'Void Flux', 'Blazing Flux', 'Chilling Flux', 'Crackling Flux', 'Orb of Alchemy', 'Regal Orb', 'Greater Regal Orb', 'Perfect Regal Orb', 'Orb of Transmutation', 'Greater Orb of Transmutation', 'Perfect Orb of Transmutation', 'Orb of Augmentation', 'Greater Orb of Augmentation', 'Perfect Orb of Augmentation'];
   function priceNames() {
     const names = new Set(PRICE_GROUPS);
     for (const o of ENG.OPS.values()) names.add(o.name);

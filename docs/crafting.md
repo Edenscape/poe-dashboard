@@ -129,6 +129,25 @@ On a rare jewel a Liquid Emotion does what a Perfect Essence does on gear: a ran
 - Not done: on a Diamond only what the lists name (maximum chaos resistance, Ferocity). One guide says that any of the three mods can come there. Potent Liquid Contempt is not planned with. That Ferocity makes the other mods' numbers bigger is not
   taken into account when such a jewel is read. The trade search leaves out a mod that only an emotion gives, as it does for essences. Jewels were hardly looked at before this: what they are worth is a rough estimate.
 
+## Perfect Orbs to open with, and which items are left out (31 Dec 2026)
+A white or magic item could only be opened with ordinary or Greater orbs. A Perfect Transmutation, Augmentation and Regal cost 15, 81 and 22 ex against 0.4, 0.4 and 3, so each has a tier of its own.
+- **`OPEN`** in `craft_engine.js` lists the openings, `p.to` is a place in it, `openOrb(kind, to)` the orb. The first two are tried on every route. `perfectOpenings(state)` gives those with a Perfect orb that differ on this item (white 7,
+  magic with one mod 3, with two 1): tried on the three best routes that open with orbs. At most three go on, beside the others and never in their place.
+- **The adaptive plan** judges them by what it still has to spend on what each leaves (`worth`), and is worked out again only when one comes out over 1% cheaper. What a base with a mod on it may cost (`partSteps`) uses them too.
+- **What it changes in practice:** little on a drop with any good mod as the goal: an essence and Exalted Orbs land one 90 to 95% of the time for a few chaos, so that still leads. It shows with exact mods picked on an item worth keeping
+  (boots with top speed worth 3 div: 37% for 18.0 div where it was 35% for 18.6). On a cheap white base the plan that leads still opens with Greater orbs. A goal on a magic item takes up to a quarter longer to plan.
+- `local/tools/known/test_openings.js`: which openings an item has, played cost against the one it says, no goal dearer than with the three out of reach, none on a cheap white base.
+- Not tested: one used in the game.
+- Not done: Bases to buy and High-end items still open with ordinary or Greater orbs (their lists are for cheap bases). A quick look (which essence to open with) tries a Perfect Regal only.
+
+**Every currency in the game files (1.0.1.2.2) and on poe.ninja was held against the engine on 30 Dec 2026.** Each essence, alloy and Liquid Emotion is planned for its own mod, and every bone, Forgemark, Bloodvial and priced crafting omen
+comes up, but for these. Not done:
+- Vaal Infusers: quality up to 10% past the maximum, with a chance to corrupt (the chance is not published). Before you sell stops at the maximum.
+- Orbs of Sacrifice, Architect's Orb, Vaal Siphoner: they work on corrupted items, which are only priced here.
+- Altered Collarbone: a bone for jewellery with a chance of one of 36 otherworldly mods (`GenesisTree...` with the tag `breach_desecration` in the game files). The chance is not published. Such a mod on a copied item is read as unknown.
+- Omen of the Blessed (a Divine Orb on implicits only), Potent Liquid Contempt and its Ancient one, Serle's Triumph.
+- Left out on purpose: Mirror of Kalandra, Hinekora's Lock. The omens of Coronation, Alchemy, Greater Annulment, Corruption and Homogenising have no price and are in no plan.
+
 ## Unsure rules: checked against the player's own items (30 Dec 2026)
 Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.
 - **Where a pair comes from** (`learnFrom` in `src/craft_app.js`): a step followed in Step by step (the orb is known), or any item copied twice (it is not: then only what no other orb can do counts, such as a
@@ -380,7 +399,7 @@ its own damage are no longer points to add up.
 - `drops.js` + `test_advice.py` (under a minute, real page): 26 drops with the call each should get. Run it after a change to `craft_app.js`, `craft_engine.js`
   or the crafting data. Prices are fixed in `prices.json`; `--today` uses the current ones. Not part of a release: roll weights are refreshed there, and a close
   call that moved should not stop one.
-- `test_weapons.py`: weapons priced by their DPS (their own section). `test_flux.js`: Void Flux, `test_astrid.js`: Astrid's Creativity, `test_emotions.js`: Liquid Emotions, `test_bones.js`: bones after a dud and the Mark (their own sections).
+- `test_weapons.py`: weapons priced by their DPS (their own section). `test_flux.js`: Void Flux, `test_astrid.js`: Astrid's Creativity, `test_openings.js`: Perfect Orbs to open with, `test_emotions.js`: Liquid Emotions, `test_bones.js`: bones after a dud and the Mark (their own sections).
 - An answer the owner reports as wrong goes in here first, then gets fixed. Broken on purpose in three ways (names ignored, the old 80%, weak bases let
   through): each was caught.
 - All of them are written by hand in the game's format. None is a real copy from the game yet: add real ones as they turn up, without a character name or
