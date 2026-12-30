@@ -29,7 +29,7 @@ Last updated: 31 Dec 2026, after the essence a white or magic item starts with w
   **needed again: `analysis/` changed on 31 Dec 2026.** Run 52830802893 was started for it (on `9d02d5e`, the same `analysis/`), and was still in GitHub's queue when this was written: look there before starting another. It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
-- The live dashboard has the same page files as `main` and the current stored analysis guide (31 Dec 2026). Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
+- The live dashboard has the same page files and crafting data as `main` and the current stored analysis guide (compared file by file, 31 Dec 2026). Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
 Nothing.
@@ -84,6 +84,8 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py --newest` (`docs/analysis.md`). Run it also when nothing newer is out: it notes the patch, and until then saved levelling plans say that the planner has not caught up.
 - The Levelling plans job on GitHub saves new plans on `main`: publish them to the live dashboard after it (`level_plans.json` from `live_fold.py` to `data/team/level/plans`).
 - After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`).
+- The live dashboard reads the crafting and tree data (`cr_g_*`, `cr_index`, `cr_trade`, `modtiers`, `explain`, `treemap` ...) from uploaded copies: after a change to one in `local/data/`, upload it as an asset and point `datasets/<name>` at it.
+  Compare the checksums in the asset list with `local/data/` (the three price files are reshaped by the morning copy, so they differ). Eight `cr_g_*` files were four days behind until 31 Dec 2026.
 - `build.py` writes the mark of the rules into `analysis/scripts/rulesv.py` and `dashboard/craft_engine.js`: run it after a change to either, also when no page file changed.
 - `ahead.py` run straight from `analysis/` has no `configopts.json` beside it: no condition is worked out and nothing says so
   (`test_shock` read 632 thousand boss DPS for 17 million). Run it from a kit: `analysis/` plus the six data files that
