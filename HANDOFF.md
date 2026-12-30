@@ -17,11 +17,14 @@ and what was not done are in the file of its area. Read only the one you change:
 Last updated: 31 Dec 2026, after the essence a white or magic item starts with was put right.
 
 ## Released
-- Latest release: **2026.12.31.1** (tag on `fe436fc`, 30 Dec 2026).
+- Latest release with an app file: **2026.12.31.1** (tag on `fe436fc`, 30 Dec 2026).
+- **2026.12.31.2 is published (tag on `7fa6ad4`, 31 Dec 2026) but had no app file when this was written:** GitHub was slow to start jobs that day, and its build (run 52841034935) stood in the queue. It attaches the file
+  itself when it runs. If it failed or never starts: open that run > Cancel, then Re-run all jobs; the release and tag stay. Until the file is there apps are offered nothing, and the download link opens a page without the app.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** Perfect Orbs to open an item, Vaal Infusers in Before you sell, and what came out of the research of 31 Dec 2026: one next step on every page and what it rests on, bone odds, what Path of Building
-  cannot read, passives by class, plans sent to the game, Jump. Then one set of text sizes and gaps on every page, Bloodmark or Forgemark in the reroll options, and the right essence to start a white or magic item with. `local/version.json` is set to **2026.12.31.2** for it: it waits for the owner's short test and his Publish.
+- **Not in 2026.12.31.2, waits for the release after it:** the right essence to start a white or magic item with.
+- **In 2026.12.31.2:** Perfect Orbs to open an item, Vaal Infusers in Before you sell, and what came out of the research of 31 Dec 2026: one next step on every page and what it rests on, bone odds, what Path of Building
+  cannot read, passives by class, plans sent to the game, Jump. Then one set of text sizes and gaps on every page, and Bloodmark or Forgemark in the reroll options.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 30 Dec 2026 (run 52711471538, on `fe436fc`):
   **needed again: `analysis/` changed on 31 Dec 2026.** Run 52830802893 was started for it (on `9d02d5e`, the same `analysis/`), and was still in GitHub's queue when this was written: look there before starting another. It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
