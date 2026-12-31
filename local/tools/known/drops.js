@@ -45,6 +45,10 @@ module.exports = [
   { name: 'sword: top physical lines, one prefix left', ...it('Two Hand Swords', 'Greatsword', ['174% increased Physical Damage', 'Adds 45 to 72 Physical Damage', '27% increased Attack Speed', '+4 to Level of all Melee Skills', '+18% to Critical Damage Bonus']), call: ['Craft'], says: /Jawbone/ },
   { name: 'sword: a Ready Stance mod and a top physical line', ...it('Two Hand Swords', 'Greatsword', ['174% increased Physical Damage', '95% increased Damage if you have used a skill from Ready Stance Recently']), call: ['Craft', 'Sell'] },
   { name: 'sword: only a Buried Blades mod', ...it('Two Hand Swords', 'Greatsword', ['95% increased Damage while at least 5 Buried Blades are in your Presence', '+7 to Strength']), call: ['Vendor'] },
+  // ---- the same on other weapons, and what adds little on a physical one: accuracy (spears keep it) and elemental damage (maces, quarterstaves and talismans keep it)
+  { name: 'mace: damage against Fully Broken Armour and a top physical line', ...it('Two Hand Maces', 'Ironwood Greathammer', ['174% increased Physical Damage', '95% increased Damage against Enemies with Fully Broken Armour']), call: ['Craft', 'Sell'] },
+  { name: 'sword: one physical line, plain accuracy and elemental damage are not two more good mods', ...it('Two Hand Swords', 'Greatsword', ['174% increased Physical Damage', '+500 to Accuracy Rating', '130% increased Elemental Damage with Attacks']), call: ['Gamble', 'Vendor', 'Sell'] },
+  { name: 'spear: a physical line and accuracy', ...it('Spears', '@Spears', ['174% increased Physical Damage', '+500 to Accuracy Rating']), call: ['Craft', 'Sell'] },
   { name: 'sword: only a channelling mod', ...it('Two Hand Swords', 'Greatsword', ['Channelling Skills deal 95% increased Damage', '+7 to Strength']), call: ['Vendor'] },
   // ---- a plain copy that fits two sets of mods says so with its call
   { name: 'dagger: a hybrid or two single mods', ...it('Daggers', '@Daggers', ['70% increased Physical Damage', '+163 to Accuracy Rating', 'Adds 1 to 5 Lightning Damage']), call: ['Craft', 'Gamble', 'Sell', 'Vendor'], says: /Ctrl\+Alt\+C/ },

@@ -215,18 +215,22 @@ From a second look at how Desecration works. `RULE` in `craft_engine.js` has eve
 - **Odds as ten dots** (`ten` in `craft_app.js`): the chance to finish and the chance of the next move, beside the number, always out of ten.
 - Not tested: a real reveal with a lich omen (in `docs/release-test.md`), a jewel with a bone.
 
-## Desecrated sword mods that need something (31 Dec 2026)
-Swords have five desecrated prefixes with the same big roll (60 to 79% on one hand, 86 to 99% on two), and each only works while something is true. The page counted Surrounded as a good mod like any other and Ready Stance as junk.
-- **What counts** (`DEMAND.attack` in `craft_data.js`, our own choice): Ready Stance 0.45, Surrounded 0.4, just over the line. Channelling and Buried Blades suit too few builds and are not good mods, nor is ailment magnitude.
-- **What each needs** is `COND`, there too. It is said under the plan for a mod on the item or picked as a goal (`condNote` in `src/craft_app.js`) and under the hits a move can land (`condHits`).
+## Weapon mods that need something, and mods that add little (31 Dec 2026)
+Many of the lich-only weapon mods only work while something is true. The page counted Surrounded as a good mod like any other, and Ready Stance and Fully Broken Armour as junk.
+- **What counts** (`DEMAND.attack` in `craft_data.js`): damage against Fully Broken Armour 0.5, Ready Stance 0.45, Surrounded, Empowered Attacks and the additional Fissure 0.4. Good are those that top players wear, and the two on swords by measurement. The other conditional ones (far or near
+  enemies, Totem, Companion, Marked, moving, Ambush, channelling, Buried Blades, melee after a projectile) are not good mods, or stay as they were.
+- **What each needs** is `COND`, there too, for attack and caster weapons. It is said under the plan for a mod on the item or picked as a goal (`condNote` in `src/craft_app.js`) and under the hits a move can land (`condHits`).
 - **A lich omen that makes sure of one and nothing else** still leads: it costs next to nothing and cannot miss. Leaving such mods out of the goal was tried: a sword one prefix short was then told to spend 13 div, mostly for accuracy and elemental damage. The page now says
   Safe, not the best, how often the best mod that always works is offered without that omen, and what the other lich gives.
-- **The order on a reveal** is the order of the list, and it says so. On a weapon with physical lines and no elemental ones, `increased Elemental Damage with Attacks` and plain accuracy go last (`late` in `anyGoodTargets`).
-- **What it rests on:** one build measured in Path of Building as the third prefix of a physical two-hander: Surrounded 86 to 99% gave 11 to 13% boss DPS, Ready Stance the same while it is up, top physical and accuracy 11%, top flat elemental 7 to 10%, elemental damage with attacks and accuracy
-  under 1%. Of 30 rare swords of this league's top players none had either mod and nearly all had physical and accuracy; 38% of the top players of the main sword ascendancy wear Constricting Command.
-- Known drops: four swords in `drops.js`.
+- **Mods that add little** (`IDLE`, `idle`, the owner's choice): on a weapon with a fair physical line (T4 or better) and no fair elemental one, `increased Elemental Damage with Attacks` and plain accuracy are no hit, no good mod and worth nothing in the estimate. A goal picked by hand still counts. Kept where top
+  players wear them on physical weapons: accuracy on spears, elemental damage on maces. Kept on quarterstaves and talismans too, as nobody read had one and their skills often turn physical into elemental. The page says Not counted as good here.
+- **The order on a reveal** is the order of the list, and it says so.
+- **What it rests on:** one build measured in Path of Building, the third prefix of a physical two-hand sword: Surrounded 86 to 99% gave 11 to 13% boss DPS, Ready Stance the same while it is up, top physical and accuracy 11%, top flat elemental 7 to 10%, elemental damage with attacks and accuracy under 1%.
+  Rare weapons of top players, last league and this one: Fully Broken Armour on 6 of 24 maces, the additional Fissure on 3, Empowered Attacks on 1; plain accuracy (over 200) on physical weapons: 9 of 14 spears, 2 of 17 bows, 1 of 9 one-hand maces; elemental damage on 3 of 9 physical one-hand maces, 0 of 17 bows,
+  0 of 6 crossbows, 1 of 14 spears, 0 of 30 swords. None of the 30 swords had Surrounded or Ready Stance; 38% of the top players of the main sword ascendancy wear Constricting Command.
+- Known drops: seven weapons in `drops.js`.
 - Not tested: a real reveal in the game, on the live page with a hidden mod.
-- Not done: on such a weapon elemental damage with attacks and accuracy still count as a hit in the odds, only their place in the list changed. The box over the game does not say what a mod needs. Conditional mods of other weapons (marked enemies, Empowered Attacks) are not explained.
+- Not done: no rare axe, dagger, claw or flail of a top player was read, so there the rule goes by the swords. The box over the game does not say what a mod needs. The worth of conditional mods on wands and staves was not looked at, only what they need.
 
 ## Unsure rules: checked against the player's own items (30 Dec 2026)
 Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.

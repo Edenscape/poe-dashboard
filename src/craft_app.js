@@ -16,7 +16,7 @@ window.craftMount = function (ROOT, API) {
   }
   ROOT.addEventListener('error', e => { const x = e.target && e.target.closest && e.target.closest('.ico'); if (x) (x.parentNode.closest && x.parentNode.closest('svg.ico') || x).remove(); }, true);   // offline: the words carry it alone
 
-  const { EXAMPLE_SPECS, EXAMPLES, priceKit, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
+  const { EXAMPLE_SPECS, EXAMPLES, priceKit, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, IDLE } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
   let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null;
   let PLAN_EV = null, RR_PAYS = null, RR_FILL = null;   // what the best plan, and the best single reroll, earn on average: the two boxes have to agree on what to do
   const GROUP_LOADS = new Map();
@@ -615,7 +615,7 @@ window.craftMount = function (ROOT, API) {
   /** What a mod needs before it does anything (COND): [words, short name, what it needs], undefined for one that always works. */
   const condOf = t => COND.find(([re]) => re.test(String(t || ''))), condSay = L => [...new Set(L)].map(c => `<p class="note slot-note"><b>${esc(c[1][0].toUpperCase() + c[1].slice(1))}</b> ${esc(c[2])}.</p>`).join('');
   /** The same for the mods on the item and the exact ones asked for. */
-  const condNote = () => condSay((STATE ? STATE.mods.map(x => x.m && condOf(x.m.txt)) : []).concat(TARGETS.filter(t => !t.anyGood).map(t => condOf((((ENG.familyList(STATE.slug, STATE.ilvl).find(f => f.fam === t.fam) || {}).tiers || [])[0] || {}).txt))).filter(Boolean));
+  const condNote = () => condSay((STATE ? STATE.mods.map(x => x.m && condOf(x.m.txt)) : []).concat(TARGETS.filter(t => !t.anyGood).map(t => condOf((((ENG.familyList(STATE.slug, STATE.ilvl).find(f => f.fam === t.fam) || {}).tiers || [])[0] || {}).txt))).filter(Boolean)) + (STATE ? STATE.mods.filter(x => x.m && idle(STATE, x.m)).map(x => `<p class="note slot-note"><b>Not counted as good here:</b> ${esc(rangeTxt(x.m.txt))}. It adds little on a physical weapon.</p>`).join('') : '');
   /** Under the hits of a move: what the ones it can land need. When a lich omen makes sure of one of those and nothing else, also how likely the best mod that always works is without that omen, and what another lich would give. */
   function condHits(L, nx) {
     const on = nx ? L.filter(x => x.p) : L, C = on.map(x => condOf(x.m.txt)).filter(Boolean); if (!C.length) return '';
@@ -689,14 +689,12 @@ window.craftMount = function (ROOT, API) {
     const fl = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(f => !f.any && !have.has(f.fam));   // have: good ones only. A junk roll's own better tiers do land once it is replaced (27 Dec 2026)
     // a mod only an essence or alloy gives fills no free slot, so not while there is room
     const free = roomOn(STATE), alloy = new Set(); for (const op of ENG.OPS.values()) if (op.kind === 'perfect_essence_or_alloy') for (const m of forcedAll(op.name)) alloy.add(m.id);
-    // on a weapon with physical lines and no elemental ones, elemental damage and plain accuracy do the least: last in the order to take them (measured 31 Dec 2026: under 1% DPS, a condition mod about 12%)
-    const D = DEM.kind(STATE.slug) === 'attack' ? STATE.mods.flatMap(x => (x.m && dmgOf(x.m.txt)) || []) : [], phys = D.some(d => /[pi]/.test(d[0])) && !D.some(d => d[0] === 'e'), late = t => (phys && /^\S+ (increased Elemental Damage with Attacks|to Accuracy Rating)$/i.test(String(t)) ? 0.5 : 1);
     const sides = {};
     for (const sd of ['prefix', 'suffix']) {
       const ids = new Set(), mods = [], extra = [], again = [];
       for (const f of fl) if (f.side === sd) {
         const only = f.tiers.every(t => alloy.has(t.id) && !t.w), L = f.tiers.filter(t => good.has(t.id) && !(free && alloy.has(t.id) && !t.w)); for (const t of L) ids.add(t.id);
-        if (L.length) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); ([...f.groups].some(g => taken.has(g)) ? again : only ? extra : mods).push({ side: sd, ids: L.map(t => t.id), txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, boss: f.boss, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)) * late(low.txt), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
+        if (L.length) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); ([...f.groups].some(g => taken.has(g)) ? again : only ? extra : mods).push({ side: sd, ids: L.map(t => t.id), txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, boss: f.boss, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
       }
       if (!mods.length) mods.push(...(extra.length ? extra : again));
       mods.sort((a, b) => b.want - a.want || b.w - a.w);   // the best first, then the likeliest
@@ -873,7 +871,13 @@ window.craftMount = function (ROOT, API) {
   function bloodTick(slug, id, on) { const st = bloodStart(slug).includes(id); S.blood = ownList('blood').filter(x => x !== id).concat(on && !st ? [id] : []); S.bloodOff = ownList('bloodOff').filter(x => x !== id).concat(!on && st ? [id] : []); VAL_M = {}; persist(); }
   /** One ticked by hand that hardly anyone wears counts as the least a good mod does. */
   function bloodValue(st, m) { const k = bloodPicks(st.slug).includes(m.id) ? (VAL_K[DEM.kind(st.slug)] || 5.3) * Math.max(GOOD, bloodWant(st.slug, m)) : 0; return { k, t: 1, v: k, up: 0.18 * k, down: 0.18 * k, style: styleTxt(String(m.txt)), ms: false, dmg: null }; }
-  function modValue(st, m) {
+  function modValue(st, m) { const v = modValue0(st, m); return v.v > 0 && idle(st, m) ? Object.assign({}, v, { k: 0, v: 0, up: 0, down: 0 }) : v; }
+  /** Elemental damage or plain accuracy on a physical weapon (IDLE): the weapon has a fair physical line and no fair elemental one. */
+  function idle(st, m) {
+    const t = String((m && m.txt) || ''), h = IDLE.find(([re]) => re.test(t)); if (!h || h[1].test(st.slug) || DEM.kind(st.slug) !== 'attack') return false;
+    const D = st.mods.flatMap(x => { if (!x.m || /^__/.test(x.m.fam)) return []; const v = modValue0(st, x.m); return (v.v > 0 && v.dmg) || []; }); return D.some(d => d[0] === 'p' || d[0] === 'i') && !D.some(d => d[0] === 'e');
+  }
+  function modValue0(st, m) {
     if (VAL_M.b !== st.base || VAL_M.i !== st.ilvl || VAL_M.s !== st.slug) VAL_M = { b: st.base, i: st.ilvl, s: st.slug, m: new Map() }; const had = VAL_M.m.get(m.id); if (had) return had;
     if (m.p === 'blood') { const b = bloodValue(st, m); VAL_M.m.set(m.id, b); return b; }
     const f = ENG.familyList(st.slug, st.ilvl).find(x => x.fam === m.fam), r = f ? DEM.rank(f, DEM.kind(st.slug)) : Infinity;
@@ -1144,7 +1148,7 @@ window.craftMount = function (ROOT, API) {
     if (then) planStart(); const my = ++ID_SEQ, st = STATE; ID_THEN = !!then; const old = IDEAS && IDEAS.ideas || [], kind = DEM.kind(st.slug);
     IDEAS = { busy: true, f: 0, ideas: [] }; renderIdeas(); if (then) planLoad(0.02, 'Comparing versions of this item', true);
     let R = null;
-    try { R = await ENG.profitIdeas(st, f => DEM.rank(f, kind), Object.assign(econOpts(), { learn: learned(), priceOf: l => { const b = bookOf(l); return b ? b.d * DIV() : null; }, knownSets: mine(FRESH).filter(b => b.s === st.slug && b.t.length > 1).sort((a, b) => b.d - a.d).map(b => b.t) }), f => { if (my === ID_SEQ && IDEAS) { IDEAS.f = f; if (then) planLoad(Math.max(0.02, f), 'Comparing versions of this item', true); const e = $('#id-prog'); if (e) e.textContent = Math.round(f * 100) + '%'; } }, () => my !== ID_SEQ); }
+    try { R = await ENG.profitIdeas(st, f => (idle(st, f.tiers[0]) ? Infinity : DEM.rank(f, kind)), Object.assign(econOpts(), { learn: learned(), priceOf: l => { const b = bookOf(l); return b ? b.d * DIV() : null; }, knownSets: mine(FRESH).filter(b => b.s === st.slug && b.t.length > 1).sort((a, b) => b.d - a.d).map(b => b.t) }), f => { if (my === ID_SEQ && IDEAS) { IDEAS.f = f; if (then) planLoad(Math.max(0.02, f), 'Comparing versions of this item', true); const e = $('#id-prog'); if (e) e.textContent = Math.round(f * 100) + '%'; } }, () => my !== ID_SEQ); }
     catch (e) { console.error(e); }
     if (my !== ID_SEQ) return; ID_THEN = false; if (!STATE) { IDEAS = null; planLoad(null); renderIdeas(); return; }   // the item was taken out while this ran
     if (PLAN_WAIT) queueReroll();
@@ -1583,14 +1587,14 @@ window.craftMount = function (ROOT, API) {
     const name = (info.name && info.rarity !== 'normal' ? info.name + ', ' : '') + info.base.n, kind = DEM.kind(slug); out.b = ENG.baseInfo(slug, info.base.n);
     const c = onItem(info, state, () => {
       const b = bookOf(likeThis());
-      return { none: STATE.rarity === 'rare' && STATE.mods.length > 0 && !goodOn(), asIs: b ? b.d : null, w: worthFn(), est: rawWorth(state) > 0 ? worthFn()(state) / DIV() : 0, learn: learned(), good: state.mods.filter(x => x.m.tier <= 3 && ENG.familyList(slug, state.ilvl).some(f => f.fam === x.m.fam && DEM.rank(f, kind) < Infinity)).map(x => x.m.fam) };
+      return { none: STATE.rarity === 'rare' && STATE.mods.length > 0 && !goodOn(), asIs: b ? b.d : null, w: worthFn(), est: rawWorth(state) > 0 ? worthFn()(state) / DIV() : 0, learn: learned(), good: state.mods.filter(x => x.m.tier <= 3 && !idle(state, x.m) && ENG.familyList(slug, state.ilvl).some(f => f.fam === x.m.fam && DEM.rank(f, kind) < Infinity)).map(x => x.m.fam) };
     });
     if (info.corrupted && state.mods.some(ENG.isUnrevealed)) return { name, g: 2, sort: 0, why: 'Reveal its hidden mods at the Well of Souls, then copy it again.' };
     if (c.none && !info.corrupted && c.asIs == null && c.est < sellMinDiv() && !state.mods.some(ENG.isUnrevealed)) return { name, g: 4, sort: 0, sure: true, why: 'All low rolls: no good mod on it.' };
     const own = c.asIs != null ? `You priced one like it at ${divTxt(c.asIs)}. ` : '';
     let best = null;
     if (!info.corrupted) {
-      best = await ENG.quickIdea(state, f => DEM.rank(f, kind), Object.assign(econOpts(), { currentValueDiv: c.asIs != null ? c.asIs : c.est, value: c.w, known: seenPrices(slug), learn: c.learn, priceOf: l => { const b = mine(FRESH).find(x => setKey(x.s, x.t) === setKey(slug, l)); return b ? b.d * DIV() : null; }, estOf: l => c.w(asItem(slug, l, state.base, state.ilvl)), knownSets: mine(FRESH).filter(b => b.s === slug && b.t.length > 1).map(b => b.t) }), () => !SORTING && !QUICK);
+      best = await ENG.quickIdea(state, f => (idle(state, f.tiers[0]) ? Infinity : DEM.rank(f, kind)), Object.assign(econOpts(), { currentValueDiv: c.asIs != null ? c.asIs : c.est, value: c.w, known: seenPrices(slug), learn: c.learn, priceOf: l => { const b = mine(FRESH).find(x => setKey(x.s, x.t) === setKey(slug, l)); return b ? b.d * DIV() : null; }, estOf: l => c.w(asItem(slug, l, state.base, state.ilvl)), knownSets: mine(FRESH).filter(b => b.s === slug && b.t.length > 1).map(b => b.t) }), () => !SORTING && !QUICK);
       if (best === undefined) return null;   // sorting was closed: look again next time
     }
     const say = o => onItem(info, state, () => o.targets.filter(t => !state.mods.some(x => x.m.fam === t.fam && x.m.tier <= t.maxTier)).map(t => goalName(t).replace(/ \(T.*$/, '')).join(' and '));
@@ -2953,7 +2957,7 @@ window.craftMount = function (ROOT, API) {
       S.targets = [];
       for (const x of STATE.mods) {
         if (!x.m || x.de || S.targets.some(t => t.fam === x.m.fam)) continue;
-        const f = fams.find(y => y.fam === x.m.fam); if (f && demandRank(f, kind) < Infinity) S.targets.push({ fam: x.m.fam, maxTier: x.m.tier });
+        const f = fams.find(y => y.fam === x.m.fam); if (f && demandRank(f, kind) < Infinity && !idle(STATE, f.tiers[0])) S.targets.push({ fam: x.m.fam, maxTier: x.m.tier });
       }
       const kept = S.targets.length, added = [];
       for (let i = 0; i < 2; i++) {
@@ -2985,7 +2989,7 @@ window.craftMount = function (ROOT, API) {
       for (const f of fl) {
         if (clash(f)) continue;
         const ts = f.tiers.filter(t => t.lvl <= STATE.ilvl); if (!ts.length) continue;
-        if (demandRank(f, kind) === Infinity || offBase(f)) continue;
+        if (demandRank(f, kind) === Infinity || offBase(f) || idle(STATE, f.tiers[0])) continue;
         const cut = [...new Set(ts.map(t => t.tier))].sort((a, b) => a - b).slice(0, 3);
         for (const t of ts) if (cut.includes(t.tier) && asGoodAs(t.id) <= 3) out.add(t.id);
       }
@@ -3020,7 +3024,7 @@ window.craftMount = function (ROOT, API) {
       const kind = demandKind(STATE.slug), clash = clashFor(every, kind, S.targets.map(t => t.fam));
       // of two mods wanted about as much, the one likelier to roll is the better aim (e.g. any elemental resistance over Chaos)
       const odds = f => (f.any ? every.filter(y => f.any.includes(y.fam)) : [f]).reduce((s, y) => s + y.tiers.filter(t => t.tier <= 2 && t.lvl <= STATE.ilvl).reduce((q, t) => q + (t.w || 0), 0), 0);
-      const wanted = open.filter(f => demandRank(f, kind) < Infinity && !offBase(f) && !clash(f)).map(f => ({ f, s: demandWant(f, kind) + 0.05 * Math.log(Math.max(1, odds(f))) })).sort((a, b2) => b2.s - a.s || (b2.f.any || []).length - (a.f.any || []).length);
+      const wanted = open.filter(f => demandRank(f, kind) < Infinity && !offBase(f) && !clash(f) && !idle(STATE, f.tiers[0])).map(f => ({ f, s: demandWant(f, kind) + 0.05 * Math.log(Math.max(1, odds(f))) })).sort((a, b2) => b2.s - a.s || (b2.f.any || []).length - (a.f.any || []).length);
       if (wanted.length) return { f: wanted[0].f, tier: tierFor(wanted[0].f), why: 'one of the most wanted mods on ' + DEMAND_WORD[kind] };
       if (strict) return null;
       const use = open.map(f => ({ f, w: demandWant(f, kind) })).filter(x => x.w > 0.05).sort((a, b2) => b2.w - a.w)[0];
