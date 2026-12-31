@@ -4,6 +4,7 @@ import (
 	"context"
 	"image"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -128,6 +129,32 @@ func (c *clipWatch) after(ctx context.Context, n int, wait time.Duration) any {
 	}
 }
 
+// boxKey reads a key as Settings writes it (F6, Ctrl+Shift+B) into Windows' number for it and which of Ctrl, Alt and Shift go with it (1, 2, 4).
+// A letter or a digit needs one of them: alone it is typed in chat.
+func boxKey(s string) (key, mods uint32) {
+	p := strings.Split(s, "+")
+	for _, m := range p[:len(p)-1] {
+		switch m {
+		case "Ctrl":
+			mods |= 1
+		case "Alt":
+			mods |= 2
+		case "Shift":
+			mods |= 4
+		default:
+			return 0, 0
+		}
+	}
+	k := p[len(p)-1]
+	if len(k) == 1 && mods != 0 && (k[0] >= 'A' && k[0] <= 'Z' || k[0] >= '0' && k[0] <= '9') {
+		return uint32(k[0]), mods
+	}
+	if n, err := strconv.Atoi(strings.TrimPrefix(k, "F")); err == nil && strings.HasPrefix(k, "F") && n >= 1 && n <= 24 {
+		return uint32(0x70 + n - 1), mods
+	}
+	return 0, 0
+}
+
 // The answer box: a small window beside the pointer for a few seconds, that never takes the keyboard or the mouse (drawn by clip_draw.go, shown by clip_windows.go).
 // Step is the one thing to use next on an item worth crafting, Add what goes with it (an omen), Pics the addresses of their pictures.
 // Yours is there when the item is worth a look for the player's own character: against which piece, and in Gain by how much (Tone colours it).
@@ -136,6 +163,8 @@ type toast struct {
 	Title, Step, Add, Text, Kind string
 	Yours, Gain, Tone            string
 	Late                         bool
+	Big                          bool // the player wants it larger
+	Stay                         int  // ms it stays whatever the pointer does; 0: until the pointer moves off
 	Pics                         []string
 	art                          []image.Image
 }
@@ -150,5 +179,8 @@ func (t toast) clean() toast {
 	}
 	t.Title, t.Step, t.Add, t.Text = cut(t.Title, 60), cut(t.Step, 90), cut(t.Add, 120), cut(t.Text, 260)
 	t.Yours, t.Gain = cut(t.Yours, 70), cut(t.Gain, 190)
+	if t.Stay != 0 {
+		t.Stay = min(max(t.Stay, 1000), 60000)
+	}
 	return t
 }

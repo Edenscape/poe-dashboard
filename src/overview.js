@@ -185,7 +185,7 @@ function ovShow() {
   document.querySelectorAll('.ov-find').forEach((e) => { e.hidden = !(rowsOf('c_findings') || []).some((r) => r.kind === 'finding'); });
   document.querySelectorAll('.ov-runes').forEach((e) => { e.hidden = !(x && (x.runes || []).length); });
   document.querySelectorAll('#sec-weak').forEach((e) => { e.hidden = !weakLeft().length; });
-  ['overview', 'skills', 'tree'].forEach(allMark);
+  ['overview', 'gear', 'tree'].forEach(allMark);
 }
 // one press for someone who wants it all: every closed section of the page, and it stays that way in this browser
 const ALL_KEY = (k) => 'open-all:' + k, allTab = (k) => document.querySelector(k === 'craft' ? '#view-craft' : '.nj-tab[data-tab="' + k + '"]');

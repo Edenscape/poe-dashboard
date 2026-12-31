@@ -2,7 +2,7 @@
 // character, the tab, or a page inside Crafting, at the height you left it, and in the end Home. docs/page.md =====
 const BK = { b: document.getElementById('nav-back'), L: [], at: null, y: 0, t: 0, busy: false, hold: false };   // L: the places before this one, at: this one, y: how far down it is
 const BK_IN = { high: 'p-high', shop: 'p-shop', filter: 'p-filter', sort: 'p-sort' };   // the pages inside Crafting: #btn-<name> opens one and #<name>-done closes it
-const BK_NAME = { home: 'Home', craft: 'Crafting', strats: 'Strats', settings: 'Settings', level: 'the plan' }, BK_TAB = { overview: 'Overview', upgrades: 'Upgrades', 'try': 'Try changes', skills: 'Gear and skills', tree: 'Passive tree' };
+const BK_NAME = { home: 'Home', craft: 'Craft', strats: 'Strats', settings: 'Settings', level: 'the plan' }, BK_TAB = { overview: 'Overview', upgrades: 'Upgrades', 'try': 'Try', gear: 'Gear', skills: 'Skills', tree: 'Tree' };
 function bkInner() { return Object.keys(BK_IN).find((k) => { const e = document.getElementById(BK_IN[k]); return e && !e.hidden; }) || ''; }
 function bkPlace() {
   const t = document.querySelector('.nj-tabbtn.on');

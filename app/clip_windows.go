@@ -100,8 +100,9 @@ type keyEvent struct {
 }
 
 var keys struct {
-	c, other atomic.Int64 // when, in Unix nanoseconds
-	tools    atomic.Bool  // tests only: count keys pressed by a program too
+	c, other atomic.Int64  // when, in Unix nanoseconds
+	box      atomic.Uint64 // the box's own key: Windows' number for it, and above that Ctrl, Alt and Shift as 1, 2 and 4. 0: none
+	tools    atomic.Bool   // tests only: count keys pressed by a program too
 	proc     uintptr
 	once     sync.Once
 	mu       sync.Mutex
@@ -142,12 +143,35 @@ func watchKeys(on bool) {
 	keys.thread = <-up
 }
 
-// keySeen notes only the time, and whether it was C. Windows marks what a program pressed; that is passed over, and so are Ctrl, Shift, Alt and Win.
+// setBoxKey: the key that hides the box or brings the last answer back. It is only looked at, never taken from the game.
+func setBoxKey(s string) {
+	k, m := boxKey(s)
+	keys.box.Store(uint64(k) | uint64(m)<<32)
+}
+
+func modsDown() uint32 {
+	var m uint32
+	for i, k := range [3]uintptr{0x11, 0x12, 0x10} {
+		if r, _, _ := keyState.Call(k); r&0x8000 != 0 {
+			m |= 1 << i
+		}
+	}
+	return m
+}
+
+// keySeen notes only the time, and whether it was C or the box's own key. Windows marks what a program pressed; that is passed over, and so are Ctrl, Shift, Alt and Win.
 func keySeen(code, msg, at uintptr) uintptr {
 	if int32(code) >= 0 && (msg == 0x0100 || msg == 0x0104) {
 		k := (*keyEvent)(asPtr(at))
 		mod := (k.Key >= 0x10 && k.Key <= 0x12) || (k.Key >= 0xA0 && k.Key <= 0xA5) || k.Key == 0x5B || k.Key == 0x5C
-		if !mod && (k.Flags&0x10 == 0 || keys.tools.Load()) {
+		if want := keys.box.Load(); want != 0 && uint32(want) == k.Key && (k.Flags&0x10 == 0 || keys.tools.Load()) && uint32(want>>32) == modsDown() {
+			box.mu.Lock()
+			w := box.wnd
+			box.mu.Unlock()
+			if w != 0 { // no answer yet: nothing to show
+				_, _, _ = postMessage.Call(w, wmKey, 0, 0)
+			}
+		} else if !mod && (k.Flags&0x10 == 0 || keys.tools.Load()) {
 			if k.Key == 'C' {
 				keys.c.Store(time.Now().UnixNano())
 			} else {
@@ -193,6 +217,7 @@ type monitorInfo struct {
 const (
 	wmTimer  = 0x0113
 	wmShow   = 0x8001 // WM_APP+1
+	wmKey    = 0x8002 // the box's own key
 	boxStays = 7000   // ms, for an answer that comes when the pointer has already left
 	boxReads = 12000  // ms, with a next step to read
 	boxWaits = 30000  // ms, while it is being worked out: the answer takes its place
@@ -221,6 +246,7 @@ var box struct {
 	spot         point // where the item is, and how far from there still counts as on it
 	reach, pad   int
 	held         bool // the pointer is on the item or the box: once it moves off, the box goes
+	fixed        bool // it stays for its time instead, wherever the pointer is
 }
 
 func cursorAt() point {
@@ -294,19 +320,35 @@ func boxProc(w, msg, wp, lp uintptr) uintptr {
 			return 0
 		}
 		stays := uintptr(boxStays)
+		box.fixed = t.Stay > 0
 		if t.Kind == "wait" {
 			stays = boxWaits
+		} else if box.fixed {
+			stays = uintptr(t.Stay)
 		} else if t.Step != "" {
 			stays = boxReads
 		}
 		box.leaving, box.up = false, true
-		box.held = boxHeld() // an answer that took so long that the pointer has left already stays up for its time
+		box.held = !box.fixed && boxHeld() // an answer that took so long that the pointer has left already stays up for its time
 		boxPeek()
 		boxPut(w)
 		_, _, _ = setWindowPos.Call(w, ^uintptr(0) /* HWND_TOPMOST */, 0, 0, 0, 0, 0x0001|0x0002|0x0010|0x0040 /* as it is, no focus, show */)
 		_, _, _ = setTimer.Call(w, timerGone, stays, 0)
 		_, _, _ = setTimer.Call(w, timerStep, 15, 0)
 		_, _, _ = setTimer.Call(w, timerPeek, 40, 0)
+		return 0
+	case msg == wmKey:
+		if box.up && !box.leaving {
+			boxLeave(w)
+			return 0
+		}
+		box.mu.Lock()
+		some := box.now.Title != ""
+		box.mu.Unlock()
+		if some {
+			markCopy()
+			_, _, _ = postMessage.Call(w, wmShow, 0, 0)
+		}
 		return 0
 	case msg == wmTimer && wp == timerGone:
 		if box.held { // moving off it is what closes it
@@ -317,7 +359,7 @@ func boxProc(w, msg, wp, lp uintptr) uintptr {
 	case msg == wmTimer && wp == timerPeek:
 		if was := box.goal; !box.leaving {
 			if on := boxHeld(); on {
-				box.held = true
+				box.held = !box.fixed
 			} else if box.held && !ctrlDown() {
 				boxLeave(w)
 				return 0
@@ -394,6 +436,9 @@ func boxDraw(t toast) bool {
 		}
 	}
 	s := float64(dpi) / 96
+	if t.Big {
+		s *= 1.3
+	}
 	m := drawBox(t, s)
 	w, h, edge := m.Rect.Dx(), m.Rect.Dy(), int(boxShadow*s+0.5)
 	info := struct { // BITMAPINFOHEADER: 32 bits, rows from the top

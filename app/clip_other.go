@@ -25,6 +25,8 @@ func markCopy() {}
 
 func watchKeys(bool) {}
 
+func setBoxKey(string) {}
+
 func copiedByHand() bool { return true }
 
 func showToast(t toast) {

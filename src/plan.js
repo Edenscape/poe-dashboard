@@ -139,8 +139,6 @@ dash.draw('tree_points', (box) => {
 });
 
 // ---------- Settings: where the page opens (called from the one dash.onData in the settings block)
-document.querySelectorAll('#set-start').forEach((el) => el.addEventListener('change', () => saveSettings({ start: el.value === 'home' || START_KEYS.indexOf(el.value) < 0 ? null : el.value })));
-applyStart();
 
 /* ===================== Change log ===================== */
 // passive tree changes are shown apart from gear and gems

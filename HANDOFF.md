@@ -14,13 +14,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 1 Jan 2027, after the same ring got the same odds whatever its element.
+Last updated: 1 Jan 2027, after the first stage of the redesign.
 
 ## Released
 - Latest release: **2026.12.31.3** (tag on `d104e95`, 31 Dec 2026): the new name, Exile Desk, and everything on `main` up to that commit.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** `local/version.json` is set to **2027.1.1.1** for all of this: it waits for the owner's short test and his Publish. The rule that a Forgemark keeps its side is no longer listed as unsure; passives checked against every top player (`docs/analysis.md`, Top players against Path of Building). Its data is already
+- **Not released yet:** `local/version.json` is set to **2027.1.1.1** for all of this: it waits for the owner's short test and his Publish. Without the redesign it is commit `491ceb1`: tag that one to release it first. The rule that a Forgemark keeps its side is no longer listed as unsure; passives checked against every top player (`docs/analysis.md`, Top players against Path of Building). Its data is already
   in use by installed apps, whose old rules leave the new part aside (tried).
   Crafting: a craft that is followed is judged as its first step was, so a Greater Essence no longer ends in Stop and vendor it (`docs/crafting.md`, No budget).
   Crafting: a goal of five or six good mods gets a plan and a cost, and "cannot" is only said when a rule of the game forbids it (`docs/crafting.md`, The plan that adapts after every roll).
@@ -35,10 +35,13 @@ Last updated: 1 Jan 2027, after the same ring got the same odds whatever its ele
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
-- The live dashboard has the same page files and crafting data as `main` and the current stored analysis guide (1 Jan 2027, whole plans compared). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
+- The live dashboard has the page files of `491ceb1` (so not the redesign) and the current stored analysis guide (1 Jan 2027, whole plans compared). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
-Nothing.
+**The redesign** (`docs/page.md`, The desk), from the owner's canvas "Exile Desk redesign" in his artifacts: read it before a stage. Titles stay short. One stage a chat, on `main` first.
+- Done, on `main` only, not on the live dashboard (1 Jan 2027): the menu, Home, Settings, the point to spend, Gear and Skills apart, short names, the box's key, size and time, Craft with no item.
+- Left, in this order: Build with the gear first; Skills; Craft's High-end, Sort and Loot filter; Strats with the farm beside the list, and the Atlas map first; League and Prices; New character and Levelling; Search, Analysing and the first start, with the loading screen's shapes.
+- The owner's check of the character page (his skill `poe2-dashboard-verify`) opens Home's cards by their old class: on `.dk-c` the first press picks, `[data-desk=build]` opens.
 
 ## Next
 1. **A crafting rule to see in the game (waits for the owner to try it)** (`docs/crafting.md`, What a bone offers): whether a lich omen really makes all three offers that lich's, as the plans now count. The page asks for it under Unsure rules.
@@ -48,7 +51,7 @@ Nothing.
 4. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
 5. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
 
-1 and 2 wait for the owner, so "do the next item" means 3. After 5 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
+1 and 2 wait for the owner, so "do the next item" means the next stage of the redesign, then 3. After 5 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 

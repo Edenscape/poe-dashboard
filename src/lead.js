@@ -56,21 +56,3 @@ dash.draw('lead_bar', (box) => {
   b.addEventListener('click', () => { if (d.run) { const x = document.getElementById('char-analyse'); if (x) x.click(); } else if (d.sym) { selectTab('overview'); } else goStep(d); });
   box.classList.remove('nj-off'); box.append(make('span', 'lb-h', d.sym ? 'First' : 'Do this next'), make('b', null, String(d.upgrade).replace(/ \(\d+ points?\)$/, '')), g, b);
 });
-// ----- Home: your place first. The character you play, its next step, and the way in (index.html, #home-hero)
-function heroChar() { const r = rowsOf('roster') || []; return startChar() || r.find((c) => c.sample) || null; }
-window.homeHero = () => (heroChar() || {}).id || null;
-dash.draw('home_hero', (box) => {
-  box.replaceChildren(); const c = heroChar(), H = document.getElementById('view-home'); if (H) H.classList.toggle('has-hero', !!c); if (!c) return;
-  const art = make('div', 'hh-art'), b = make('div', 'hh-b'), a = make('div', 'hh-a'), open = (tab) => { if (c.id !== 'main' && !c.has_detail) { openSaved(c.id); return; } openChar(c.id === 'main' ? null : c.id); if (tab) selectTab(tab); }, now = (window.nowOf && window.nowOf(c.id)) || {}, dps = now.dps || bossNow(c.id, c.id === 'main' ? c.dps_boss : c.sus_dps), ehp = now.ehp || c.ehp;
-  art.innerHTML = ascArtHTML(c.asc, c.cls) || ''; if (!art.firstChild) box.classList.add('hh-none'); else box.classList.remove('hh-none');
-  const h = make('h1', 'hh-n'), nb = make('button', null, c.name); nb.type = 'button'; nb.addEventListener('click', () => open()); h.append(nb); b.append(h, make('p', 'hh-s', ['Level ' + (c.level || '?') + ' ' + (c.asc || c.cls || ''), c.main_skill, c.sample ? 'a sample' : ''].filter(Boolean).join(', ')));
-  const big = (v) => (v >= 1e6 ? d3.format('.3~s')(v).replace('G', 'B') : fmtInt(v)), figs = [[dps, 'DPS'], [ehp, 'EHP']].filter(([v]) => v > 0); if (figs.length) { const f = make('p', 'hh-f'); figs.forEach(([v, k]) => { const s = make('span'); s.append(make('b', null, big(v)), ' ' + k); f.append(s); }); b.append(f); }
-  const nx = cardNext(c.id), go = make('button', 'nj-btn hh-go'); go.type = 'button'; const s = make('div', 'hh-x');
-  if (c.running || c.requested) { const slot = make('div', 'nj-progslot'); slot.dataset.cid = c.id; slot.append(progBar(c.running ? 'running' : 'requested', c.progress, c.id)); s.append(make('p', 'un-h', 'Now'), make('p', 'hh-t', c.running ? 'Being analysed' : 'Analysis requested'), slot); go.textContent = 'Open it'; go.addEventListener('click', () => open()); }
-  else if (nx) { s.classList.toggle('ld-bad', nx.fix); s.append(make('p', 'un-h', nx.fix ? 'Fix this first' : 'Do this next'), make('p', 'hh-t', nx.text)); if (nx.gain) s.append(make('p', 'hh-g', nx.gain)); go.textContent = 'Show me'; go.addEventListener('click', () => open('upgrades')); }
-  else if (!c.has_detail && c.id !== 'main') { s.append(make('p', 'un-h', 'Do this next'), make('p', 'hh-t', 'Analyse this character')); go.textContent = 'Open it'; go.addEventListener('click', () => open()); }
-  else { s.append(make('p', 'un-h', 'Do this next'), make('p', 'hh-t', 'Nothing left on the list'), make('p', 'pg-note', 'Changed your build in game? Update its code and analyse again.')); go.textContent = 'Open it'; go.addEventListener('click', () => open()); }
-  if (c.failed || c.changed || (c.has_detail && !c.basic && !c.sample && adviceOld(c.analysed_at))) s.append(make('p', 'pg-note', c.failed ? 'The last analysis did not finish.' : c.changed ? 'You changed its code or config after the last analysis.' : 'Analyse it again: the advice has got better since.'));
-  a.append(go); if (nx) { const l = make('button', 'co-lb', 'Open the character'); l.type = 'button'; l.addEventListener('click', () => open()); a.append(l); }
-  if (!c.sample && (c.id !== 'main' || ownerView())) { const l = make('button', 'co-lb', 'Rename'); l.type = 'button'; l.addEventListener('click', () => { renaming = c.id; renameMsg = ''; dash.draw('home_cards'); }); a.append(l); } s.append(a); b.append(s); box.append(art, b);
-});

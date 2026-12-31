@@ -2,7 +2,7 @@
    Pictures: SKILL_ART (pics_data.js: gems, passives, map items) and ITEM_ART (asc_art.js: gear, uniques, orbs, omens, essences).
    Symbols: <i class="sy sy-name">, drawn by pics.css. Settings > Game pictures switches the pictures off; the symbols stay. */
 const PIC_KEY = (s) => String(s || '').toLowerCase().replace(/[\u2019\x60]/g, "'").replace(/\s+/g, ' ').trim();
-const picsOn = () => settingsNow().plain_icons !== true;
+const picsOn = () => true;   // the setting went on 1 Jan 2027: the pages are made around the pictures
 function sy(name, cls) { const i = document.createElement('i'); i.className = 'sy sy-' + name + (cls ? ' ' + cls : ''); i.setAttribute('aria-hidden', 'true'); return i; }
 // where a name's picture is: {k: 'gem' | 'node' | 'map' | 'item', a: the spot on its sheet, or an address}
 function picFind(name, only) {

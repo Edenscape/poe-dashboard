@@ -444,15 +444,15 @@ let pobChars = ''; dash.onData(() => { const k = activeChar() + JSON.stringify((
 readPob(); window.addEventListener('focus', readPob); setInterval(() => { if (!document.hidden) readPob(); }, 15000);
 
 /* ---------- items copied in game (app/clip.go): judged at once, with the answer over the game ---------- */
-const CLIP = { on: false, last: -1, over: true, mine: true, run: 0, say: '', sent: Promise.resolve() };
+const CLIP = { on: false, last: -1, over: true, mine: true, big: false, stay: 0, key: '', run: 0, say: '', sent: Promise.resolve() };
 try { Object.assign(CLIP, JSON.parse(localStorage.getItem('poe2app.clip') || '{}'), { last: -1, run: 0, say: '', sent: Promise.resolve() }); } catch (e) { /* the defaults */ }
-const clipKeep = () => localStorage.setItem('poe2app.clip', JSON.stringify({ on: CLIP.on, over: CLIP.over, mine: CLIP.mine }));
+const clipKeep = () => localStorage.setItem('poe2app.clip', JSON.stringify({ on: CLIP.on, over: CLIP.over, mine: CLIP.mine, big: CLIP.big, stay: CLIP.stay, key: CLIP.key }));
 const craftHost = () => document.querySelector('#craft .cr');
 async function clipSet(on) {
   CLIP.on = on; clipKeep();
   const run = ++CLIP.run; if (on) window.dash.wake('craft_app');
-  try { CLIP.last = (await appApi('clip', { on })).last; } catch (e) { CLIP.on = false; CLIP.say = 'That could not be switched on: ' + e.message; }
-  clipDraw(); if (CLIP.on) clipLoop(run);
+  try { CLIP.last = (await appApi('clip', { on, key: CLIP.over ? CLIP.key : '' })).last; } catch (e) { CLIP.on = false; CLIP.say = 'That could not be switched on: ' + e.message; }
+  clipDraw(); gameDraw(); if (CLIP.on) clipLoop(run);
 }
 /* Is the drop better than what your own character wears? One line under craft or vendor, and only when it is worth a look. The page's own sum says so at once
    and is called an estimate; the whole item is measured in Path of Building when that is close to a gain or over it, about 10 seconds later. */
@@ -510,7 +510,7 @@ async function clipLoop(run) {
     let v = null, y = null;   // craft or vendor, and the line on your own gear: whichever is there first is shown, and neither waits for the other
     const put = (late) => {
       const m = v.mid ? null : y; CLIP.say = v.title + (v.step ? '. Next: ' + v.step + (v.add ? '. ' + v.add : '') : '') + (m ? '. ' + m.yours + ': ' + m.gain : ''); clipDraw();
-      if (CLIP.over && !document.hasFocus()) { const t = Object.assign({}, v, m, { late }); CLIP.sent = CLIP.sent.then(() => (n === seq ? appApi('toast', t) : null)).catch(() => {}); }   // in order: pictures can hold one up
+      if (CLIP.over && !document.hasFocus()) { const t = Object.assign({}, v, m, { late, big: CLIP.big, stay: CLIP.stay }); CLIP.sent = CLIP.sent.then(() => (n === seq ? appApi('toast', t) : null)).catch(() => {}); }   // in order: pictures can hold one up
     };
     const show = (x) => { if (n !== seq || !x) return; v = x; put(false); };
     if (CLIP.mine) yoursOf(it.text, () => n === seq, (x) => { y = x; if (v && !v.mid) put(true); }).catch((e) => console.error('copied item, your gear', e));
@@ -519,7 +519,7 @@ async function clipLoop(run) {
   while (CLIP.on && run === CLIP.run) {
     let r; try { r = await appApi('clip?after=' + CLIP.last); } catch (e) { await new Promise((k) => setTimeout(k, 3000)); continue; }
     if (run !== CLIP.run) return;
-    if (!r.on) { try { await appApi('clip', { on: true }); } catch (e) { /* next time round */ } }
+    if (!r.on) { try { await appApi('clip', { on: true, key: CLIP.over ? CLIP.key : '' }); } catch (e) { /* next time round */ } }
     CLIP.last = r.last;
     r.items.forEach(one);
   }
@@ -530,12 +530,35 @@ function clipDraw() {
   if (!el) { el = make('section', 'panel clipbar'); top.after(el); }
   const chk = (label, val, fn) => { const l = make('label', 'chk'), i = make('input'); i.type = 'checkbox'; i.checked = val; i.addEventListener('change', () => fn(i.checked)); l.append(i, make('span', null, label)); return l; };
   const row = make('div', 'row'); row.append(chk('Watch items I copy', CLIP.on, clipSet));
-  if (CLIP.on) row.append(chk('Show the answer beside my cursor', CLIP.over, (v) => { CLIP.over = v; clipKeep(); }));
+  if (CLIP.on) row.append(chk('Show the answer beside my cursor', CLIP.over, (v) => { CLIP.over = v; clipKeep(); clipSend(); gameDraw(); }));
   if (CLIP.on) { const w = make('span', 'clip-mine'); row.append(w); mineDraw(w); }
   const say = make('p', 'note', CLIP.say || (CLIP.on ? 'Ready. Copy an item in game and it goes in Your item.' : 'Copy an item in game and its answer comes up here. Only item text is looked at.')); say.setAttribute('role', 'status');
   if (CLIP.on && CLIP.say) { const b = make('button', 'btn small quiet', 'See the list'); b.type = 'button'; b.addEventListener('click', () => h.querySelector('#btn-sort').click()); row.append(b); }
   el.replaceChildren(row, say); return true;
 }
+/* the same switches in Settings, with the rest of the box: its size, how long it stays, and a key that hides it or brings the last answer back (app/clip_windows.go) */
+const clipSend = () => { if (CLIP.on) appApi('clip', { on: true, key: CLIP.over ? CLIP.key : '' }).catch(() => {}); };
+const gameDraw = () => { try { dash.draw('game_set'); } catch (e) { /* not yet */ } };
+let keyAsk = false;
+{ const s = document.getElementById('sec-game'); if (s) s.hidden = false; }
+dash.draw('game_set', (el) => {
+  const row = (t, ctl, note) => { const r = make('div', 'nj-setrow'), a = make('div', 'nj-setinfo'), b = make('div', 'nj-setctl'); a.append(make('span', 'nj-setname', t)); if (note) a.append(note); b.append(ctl); r.append(a, b); el.append(r); };
+  const sw = (t, on, fn) => { const l = make('label', 'nj-switch'), i = make('input'); i.type = 'checkbox'; i.checked = on; i.addEventListener('change', () => fn(i.checked)); l.append(i, make('span', 'nj-slider'), make('span', 'nj-switchtxt', t)); return l; };
+  const seg = (t, L, at, fn) => { const g = make('div', 'nj-fswitch'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', t); L.forEach(([v, n]) => { const b = make('button', 'nj-fsw' + (v === at ? ' on' : ''), n); b.type = 'button'; b.setAttribute('aria-pressed', String(v === at)); b.addEventListener('click', () => { fn(v); clipKeep(); gameDraw(); }); g.append(b); }); return g; };
+  el.replaceChildren(); row('Watch what I copy', sw('Watch what I copy', CLIP.on, (v) => clipSet(v)), make('p', 'nj-sethelp', 'Ctrl+C on an item in game.')); if (!CLIP.on) return;
+  row('Show the box', sw('Show the box', CLIP.over, (v) => { CLIP.over = v; clipKeep(); clipSend(); clipDraw(); gameDraw(); })); if (!CLIP.over) return;
+  const k = make('button', 'kc' + (keyAsk ? ' on' : ''), keyAsk ? 'Press a key' : CLIP.key || 'None'); k.type = 'button'; k.setAttribute('aria-label', 'Box key: ' + (CLIP.key || 'none'));
+  const set = (v) => { keyAsk = false; CLIP.key = v; clipKeep(); clipSend(); gameDraw(); };
+  k.addEventListener('click', () => { keyAsk = !keyAsk; gameDraw(); const n = el.querySelector('.kc'); if (n) n.focus(); }); k.addEventListener('blur', () => { if (keyAsk) { keyAsk = false; setTimeout(gameDraw, 0); } });
+  k.addEventListener('keydown', (e) => {
+    if (!keyAsk || ['Control', 'Alt', 'Shift', 'Meta', 'Tab'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); if (e.key === 'Escape') { set(CLIP.key); return; } if (e.key === 'Backspace' || e.key === 'Delete') { set(''); return; }
+    const m = /^(?:Key([A-Z])|Digit(\d)|(F\d{1,2}))$/.exec(e.code); if (!m) return; const b = m[1] || m[2] || m[3], mod = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift'].filter(Boolean); if (!mod.length && !m[3]) return;   // a plain letter is typed in chat
+    set(mod.concat(b).join('+'));
+  });
+  const w = CLIP.key === 'Ctrl+D' ? 'Exiled Exchange 2 uses this.' : CLIP.key === 'Ctrl+C' || CLIP.key === 'Ctrl+Alt+C' ? 'The game copies with this.' : '';
+  row('Box key', k, make('p', w ? 'nj-sethelp kc-w' : 'nj-sethelp', w || 'Hides the box, or brings the last answer back.'));
+  row('Box size', seg('Box size', [[false, 'Small'], [true, 'Large']], CLIP.big, (v) => { CLIP.big = v; })); row('Stays for', seg('Stays for', [[4000, '4 s'], [8000, '8 s'], [0, 'Until I move']], CLIP.stay, (v) => { CLIP.stay = v; }));
+});
 if (CLIP.on) setTimeout(() => clipSet(true), 1500);
 setInterval(() => { if (!document.querySelector('.cr .clipbar')) clipDraw(); else { const m = document.querySelector('.cr .clip-mine'); if (m) mineDraw(m); } }, 500);   // the crafting page is made when it is first opened
 
@@ -624,7 +647,7 @@ dash.draw('welcome', (el) => {
   el.append(make('h2', 'pg-h2', 'Welcome to Exile Desk'), make('p', 'nj-setnote', 'It starts empty. Your characters are saved on this PC only.'));
   { const p = make('div', 'sm-first'); p.append(sampleBtn('Look around a sample character'), make('p', 'pg-note', 'Nothing to install. An invented Sorceress with a finished analysis.')); el.append(p); }
   const ol = make('ol', 'nj-welcome-steps');
-  [['Add a character', 'Press Add a character and pick one of your Path of Building saves, or paste a code (Import/Export Build, then Generate, then Copy).'],
+  [['Add a character', 'Press New and pick one of your Path of Building saves, or paste a code (Import/Export Build, then Generate, then Copy).'],
     ['Read the quick result', 'It comes straight away: Path of Building\u2019s own numbers, and what to fix first.'],
     ['Go deeper (optional)', 'The deep analysis tries upgrades on your build and keeps what gains. The app does it by itself in 5 to 10 minutes; your own Claude can go over it if you want.'],
     ['Set your budget', 'In Settings, so trade searches are capped at what you want to spend. If you do not trade, say so on the character instead.']].forEach(([h, d]) => { const li = document.createElement('li'); li.append(make('b', null, h + ': '), d); ol.append(li); });

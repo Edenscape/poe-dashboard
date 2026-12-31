@@ -17,14 +17,14 @@
   // The crafting page's fixed layout, edited by hand (moved here from craft_app.js for room)
   const MARKUP = `
 <header class="top">
-  <h1>Crafting</h1>
-  <div class="meta"><button class="btn small quiet" id="btn-high" type="button">High-end items</button><button class="btn small quiet" id="btn-shop" type="button">Bases to buy</button><button class="btn small quiet" id="btn-sort" type="button">Sort drops</button><button class="btn small quiet" id="btn-filter" type="button">Loot filter</button><span id="old"></span></div>
+  <h1>Craft</h1>
+  <div class="meta"><button class="btn small quiet" id="btn-high" type="button">High-end</button><button class="btn small quiet" id="btn-shop" type="button">Bases</button><button class="btn small quiet" id="btn-sort" type="button">Sort</button><button class="btn small quiet" id="btn-filter" type="button">Loot filter</button><span id="old"></span></div>
 </header>
 
 <section class="panel" id="p-slow" hidden></section>
 
 <section class="panel" id="p-sort" hidden>
-  <header><h2>Sort drops</h2><span class="row"><button class="btn small quiet" id="sort-again" type="button">Check again</button><button class="btn small quiet" id="sort-clear" type="button">Clear list</button><button class="btn small" id="sort-done" type="button">Done</button></span></header>
+  <header><h2>Sort</h2><span class="row"><button class="btn small quiet" id="sort-again" type="button">Check again</button><button class="btn small quiet" id="sort-clear" type="button">Clear list</button><button class="btn small" id="sort-done" type="button">Done</button></span></header>
   <textarea id="sort-in" spellcheck="false" aria-label="Paste drops to sort" placeholder="Paste a drop here, then the next one"></textarea>
   <p class="sub" id="sort-sub" role="status"></p>
   <div id="sort-list"></div>
@@ -41,12 +41,12 @@
 </section>
 
 <section class="panel" id="p-high" hidden>
-  <header><h2>High-end items</h2><span class="row"><button class="btn small" id="high-done" type="button">Done</button></span></header>
+  <header><h2>High-end</h2><span class="row"><button class="btn small" id="high-done" type="button">Done</button></span></header>
   <div id="high-view"></div>
 </section>
 
 <section class="panel" id="p-shop" hidden>
-  <header><h2>Bases to buy</h2><span class="row"><button class="btn small quiet" id="shop-again" type="button">Work it out again</button><button class="btn small" id="shop-done" type="button">Done</button></span></header>
+  <header><h2>Bases</h2><span class="row"><button class="btn small quiet" id="shop-again" type="button">Work it out again</button><button class="btn small" id="shop-done" type="button">Done</button></span></header>
   <p class="sub" id="shop-sub" role="status"></p>
   <div id="shop-list"></div>
 </section>
@@ -59,7 +59,7 @@
       <div class="row item-row">
         <span id="recent"></span>
         <select class="btn small quiet" id="ex-more" aria-label="Example items">
-          <option value="">More examples…</option>
+          <option value="">Examples…</option>
           <optgroup label="Jewellery"><option value="ring">Ring</option><option value="amulet">Amulet</option><option value="belt">White belt</option><option value="unrevealed">Ring with an unrevealed mod</option></optgroup>
           <optgroup label="Armour"><option value="body">Body armour</option><option value="helmet">Helmet</option><option value="gloves">Gloves</option><option value="boots">Boots</option></optgroup>
           <optgroup label="Off-hand"><option value="shield">Shield</option><option value="focus">Focus</option><option value="quiver">Quiver</option></optgroup>

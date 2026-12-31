@@ -9,21 +9,6 @@ const LISTING_KEYS = LISTING.map((x) => x[0]);
 const DEFAULT_LISTING = 'available';
 const DEFAULT_SPIRIT = 100;
 let LOCAL = {}, setMsg = '', dataMsg = '', dataArm = null;
-const START_KEYS = ['home', 'craft', 'strats', 'overview', 'upgrades', 'skills', 'health', 'tree'];
-let START_DONE = false;
-// where the page opens (the Settings onData below calls these straight away, so they live here)
-function startSetting() { const v = settingsNow().start; return START_KEYS.indexOf(v) >= 0 ? v : 'home'; }
-function applyStart() {
-  const d = dash.data('settings');
-  if (START_DONE || d.status === 'loading') return;
-  if (d.status !== 'ok' || VIEW !== 'home') { START_DONE = true; return; }
-  const s = startSetting();
-  if (s === 'home') { START_DONE = true; return; }
-  if (s === 'craft' || s === 'strats') { showView(s); START_DONE = true; return; }
-  // the first call can come before the tab code below has run; then nothing has changed and the end of this script calls again
-  try { const lc = lastChar(); setChar(lc && lc !== 'main' && (rowsOf('roster') || []).some((c) => c.id === lc && c.has_detail) ? lc : null); selectTab(s); showView('char'); START_DONE = true; } catch (e) { /* retried */ }
-}
-
 // ---------- Budget: price cap on trade links, and the best-buys table
 const DEFAULT_BUDGET = 6;
 let budMsg = '';
@@ -80,25 +65,16 @@ dash.onData(() => {
   const s = settingsNow();
   document.querySelectorAll('#bud-in').forEach((inp) => { if (free(inp)) { const v = savedBudget(); inp.value = v ? String(v) : ''; } });
   document.querySelectorAll('#set-listing').forEach((el) => { if (free(el)) el.value = listingStatus(); });
-  document.querySelectorAll('#set-focus').forEach((el) => { if (free(el)) el.value = focusKey(); });
   document.querySelectorAll('#set-solo').forEach((el) => { if (free(el)) el.value = noTrade() ? 'none' : 'yes'; });
   document.querySelectorAll('#set-safety').forEach((el) => { if (free(el)) el.value = safetyKey(); });
   document.querySelectorAll('#set-spirit').forEach((el) => { if (free(el)) { const cv = Number(charSet().max_spirit); el.value = cv > 0 ? String(cv) : ''; } });
-  document.querySelectorAll('#set-hide').forEach((el) => { el.checked = s.hide_done === true; });
-  document.querySelectorAll('#set-compact').forEach((el) => { el.checked = s.compact === true; });
-  document.querySelectorAll('#set-art').forEach((el) => { el.checked = s.plain_icons !== true; });
-  document.querySelectorAll('.pg').forEach((p) => p.classList.toggle('nj-compact', s.compact === true));
-  document.querySelectorAll('#set-start').forEach((el) => { if (free(el)) el.value = startSetting(); });
   const ga = accentOf(s.accent), cs = charSet();
   document.querySelectorAll('input[name="set-theme"]').forEach((el) => { el.checked = el.value === ga; });
-  document.querySelectorAll('input[name="cs-theme"]').forEach((el) => { el.checked = el.value === (cs.accent ? accentOf(cs.accent) : ''); });
-  document.querySelectorAll('.nj-sw-any').forEach((l) => { const v = (l.dataset.any === 'set' ? s : cs).accent, on = /^#/.test(v || ''); l.classList.toggle('on', on); if (on) l.firstElementChild.value = v; });
+  document.querySelectorAll('.nj-sw-any').forEach((l) => { const v = s.accent, on = /^#/.test(v || ''); l.classList.toggle('on', on); if (on) l.firstElementChild.value = v; });
   if ((s.look || '') !== LOOK_SET && dash.data('settings').status === 'ok') applyLook(s.look || '');
   document.querySelectorAll('input[name="set-look"]').forEach((el) => { el.checked = el.value === LOOK_SET; });
   document.querySelectorAll('#set-large').forEach((el) => { el.checked = s.large === true; });
-  document.querySelectorAll('#cs-tab').forEach((el) => { if (free(el)) el.value = TAB_KEYS.indexOf(cs.tab) >= 0 ? cs.tab : 'overview'; });
   applyTheme();
-  applyStart();
 });
 // Both budget boxes (Settings and the upgrade plan) save through this, so they check and store the budget the same way.
 async function saveBudget(inp, btn) {
@@ -186,7 +162,7 @@ async function setTrade(none) {
   await saveChar({ trade: none ? 'none' : null });
   TRADE_DRAWS.forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 }
-function hideDone() { const c = charSet().hide_done; return c != null ? c === true : settingsNow().hide_done === true; }
+function hideDone() { return true; }   // what is done or skipped stays out of the lists; each list has its own fold for them (the setting went on 1 Jan 2027)
 function maxSpirit() {
   const cv = Number(charSet().max_spirit);
   if (cv >= 1 && cv <= 1000) return Math.round(cv);
@@ -219,17 +195,11 @@ async function saveChar(patch, id) {
 }
 
 document.querySelectorAll('#set-listing').forEach((el) => el.addEventListener('change', () => saveSettings({ listing: LISTING_KEYS.indexOf(el.value) >= 0 ? el.value : DEFAULT_LISTING })));
-document.querySelectorAll('#set-focus').forEach((el) => el.addEventListener('change', () => saveChar({ focus: ['boss', 'both'].indexOf(el.value) >= 0 ? el.value : 'map' })));
 document.querySelectorAll('#set-safety').forEach((el) => el.addEventListener('change', async () => { await saveChar({ safety: ['glass', 'tank'].indexOf(el.value) >= 0 ? el.value : null }); ['stale', 'code_status'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }));
 document.querySelectorAll('#set-solo').forEach((el) => el.addEventListener('change', () => setTrade(el.value === 'none')));
-document.querySelectorAll('#set-hide').forEach((el) => el.addEventListener('change', () => saveChar({ hide_done: el.checked })));
 document.querySelectorAll('#set-large').forEach((el) => el.addEventListener('change', async () => { await saveSettings({ large: el.checked ? true : null }); applyTheme(); }));
 document.querySelectorAll('input[name="set-look"]').forEach((el) => el.addEventListener('change', () => { if (!el.checked) return; applyLook(el.value); saveSettings({ look: el.value || null }); }));
 document.querySelectorAll('input[name="set-theme"]').forEach((el) => el.addEventListener('change', async () => { if (!el.checked) return; await saveSettings({ accent: el.value === 'ivory' ? null : accentOf(el.value) }); applyTheme(); dash.draw('home_cards'); }));
-document.querySelectorAll('input[name="cs-theme"]').forEach((el) => el.addEventListener('change', () => { if (el.checked) saveChar({ accent: el.value ? accentOf(el.value) : null }); }));
-document.querySelectorAll('#cs-tab').forEach((el) => el.addEventListener('change', () => saveChar({ tab: TAB_KEYS.indexOf(el.value) > 0 ? el.value : null })));
-document.querySelectorAll('#set-compact').forEach((el) => el.addEventListener('change', () => saveSettings({ compact: el.checked ? true : null })));
-document.querySelectorAll('#set-art').forEach((el) => el.addEventListener('change', () => saveSettings({ plain_icons: el.checked ? null : true })));
 document.querySelectorAll('#set-spirit-save').forEach((btn) => btn.addEventListener('click', async () => {
   const inp = document.querySelector('#set-spirit');
   const raw = inp ? inp.value.trim() : '';

@@ -34,7 +34,6 @@ STORE = {
     'prices': 'data/users/me/prices', 'maindoc': 'data/team/meta',
 }
 WORDS = [  # plain substrings, each found exactly once in main.js or more.js
-    ("About a minute, then Claude can analyse it.", "You get a quick result straight away."),
     ("Opens a Claude chat with the analysis request written: send it and this page fills in by itself", "Shows the quick result on this page now; the deep analysis is offered after it"),
     ("The codes could not be compared here; Claude works out what changed when it starts.", "The quick result reads the whole build each time."),
 ]

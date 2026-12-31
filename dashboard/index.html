@@ -14,23 +14,11 @@
   <div class="gn" id="gn">
     <span class="fr-m" data-draw="frost_menu" data-source="roster" aria-hidden="true"></span>
     <span class="gn-logo" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><polygon points="32,4.5 56.25,18.75 56.25,45.75 32,60 7.75,45.75 7.75,18.75" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/><path d="M32 18 44.12 25 44.12 39 32 46 19.88 39 19.88 25ZM32 18 32 4.5M44.12 25 56.25 18.75M44.12 39 56.25 45.75M32 46 32 60M19.88 39 7.75 45.75M19.88 25 7.75 18.75" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-    <nav class="gn-nav" id="gn-nav" aria-label="Pages"><button type="button" class="gn-b" data-go="home" aria-current="page"><i class="sy sy-home" aria-hidden="true"></i><span>Home</span></button><button type="button" class="gn-b" data-go="craft"><i class="sy sy-hammer" aria-hidden="true"></i><span>Crafting</span></button><button type="button" class="gn-b" data-go="strats"><i class="sy sy-map" aria-hidden="true"></i><span>Strats</span></button><button type="button" class="gn-b" data-go="settings" id="home-settings"><i class="sy sy-gear" aria-hidden="true"></i><span>Settings</span></button><button type="button" class="gn-b gn-ask" id="gn-ask" title="Ask about your character (q)"><i class="sy sy-ask" aria-hidden="true"></i><span>Ask</span></button><button type="button" class="gn-j" id="gn-jump" title="Jump to a character, page, passive or farm" aria-label="Jump to a character, page, passive or farm, Ctrl K">Ctrl K</button></nav>
+    <nav class="gn-nav" id="gn-nav" aria-label="Pages"><button type="button" class="gn-b" data-go="home" aria-current="page"><i class="sy sy-home" aria-hidden="true"></i><span>Home</span></button><button type="button" class="gn-b gn-ch" data-desk="build"><i class="sy sy-shield" aria-hidden="true"></i><span>Build</span></button><button type="button" class="gn-b gn-ch" data-desk="skills"><i class="sy sy-skill" aria-hidden="true"></i><span>Skills</span></button><button type="button" class="gn-b gn-ch" data-desk="tree"><i class="sy sy-tree" aria-hidden="true"></i><span class="gn-pt" data-draw="desk_pt" data-source="roster uploads maindoc"></span><span>Tree</span></button><button type="button" class="gn-b" data-go="craft"><i class="sy sy-hammer" aria-hidden="true"></i><span>Craft</span></button><button type="button" class="gn-b" data-go="strats"><i class="sy sy-map" aria-hidden="true"></i><span>Strats</span></button><button type="button" class="gn-b" data-go="settings" id="home-settings"><i class="sy sy-cfg2" aria-hidden="true"></i><span>Settings</span></button><button type="button" class="gn-b gn-j" id="gn-jump" title="Find a character, page, passive or farm" aria-label="Search, Ctrl K"><i class="sy sy-search" aria-hidden="true"></i><span>Ctrl K</span></button><button type="button" id="gn-ask" hidden></button></nav>
   </div>
   <div class="nj-view on" id="view-home" data-view="home">
-    <section class="hh" id="home-hero" data-draw="home_hero" data-source="roster settings uploads maindoc" aria-label="Your character"></section>
-    <nav class="hs" id="home-start" aria-label="What to do">
-      <button type="button" class="hs-b" data-hs="drop"><i class="sy sy-hammer" aria-hidden="true"></i><span class="hs-t">Check a drop</span><span class="hs-s">Craft, sell or vendor</span></button>
-      <button type="button" class="hs-b" data-hs="up"><i class="sy sy-plus" aria-hidden="true"></i><span class="hs-t">Add a character</span><span class="hs-s">Or plan one from level 1</span></button>
-      <button type="button" class="hs-b" data-hs="farm"><i class="sy sy-map" aria-hidden="true"></i><span class="hs-t">Choose what to farm</span><span class="hs-s">Map setups, currency per hour</span></button>
-      <button type="button" class="hs-b" data-hs="filter"><i class="sy sy-eye" aria-hidden="true"></i><span class="hs-t">Loot filter</span><span class="hs-s">Highlight bases worth crafting</span></button>
-    </nav>
-    <header class="nj-head" id="home-head">
-      <div class="nj-portrait" data-draw="portrait" data-source="roster" aria-hidden="true"></div>
-      <div class="nj-id">
-        <h1 class="nj-name"><span id="home-h">Characters</span> <small class="nj-count" data-draw="num" data-fmt="int" data-source="roster_count" data-field="n" data-row="0">—</small></h1>
-      </div>
-      <span class="nj-newwrap" data-draw="new_badge" data-source="changelog settings"></span>
-    </header>
+    <section class="dk" id="home-hero" data-draw="home_hero" data-source="roster settings uploads maindoc" aria-label="Your character"></section>
+    <span class="nj-newwrap" data-draw="new_badge" data-source="changelog settings"></span>
 
     <section class="nj-panel nj-add" id="add-panel" hidden aria-labelledby="add-h">
       <div class="ob-head">
@@ -73,8 +61,12 @@
     </section>
 
     <p class="pg-note nj-homemsg" id="home-msg" data-draw="home_msg" aria-live="polite"></p>
-    <div class="nj-cards" data-draw="home_cards" data-source="roster">—</div>
-    <section class="lv-home"><h2 class="pg-h2">Levelling plans</h2><div data-draw="level_cards"></div></section>
+    <div class="dk-cards" data-draw="home_cards" data-source="roster settings uploads maindoc" role="group" aria-label="Characters">—</div>
+    <div class="dk-row" id="home-start">
+      <form class="dk-drop" id="desk-drop"><label class="vh" for="desk-in">Paste a drop</label><textarea class="nj-input" id="desk-in" rows="1" spellcheck="false" placeholder="Paste a drop"></textarea><button type="submit" class="pg-btn">Check</button></form>
+      <div class="dk-farm" data-draw="desk_farm" data-source="cr_prices"></div>
+    </div>
+    <section class="lv-home"><h2 class="pg-h2">Levelling</h2><div data-draw="level_cards"></div></section>
   </div>
 
   <div class="nj-view" id="view-char" data-view="char" hidden>
@@ -157,7 +149,7 @@
   </section>
 
   <nav class="nj-nav" role="tablist" aria-label="Sections">
-    <button type="button" role="tab" class="nj-tabbtn on" data-tab="overview" aria-selected="true"><i class="sy sy-grid" aria-hidden="true"></i><span class="tl">Overview</span><span class="ts">Overview</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="upgrades" aria-selected="false" tabindex="-1"><i class="sy sy-up" aria-hidden="true"></i><span class="tl">Upgrades</span><span class="ts">Upgrades</span><span class="nj-badge" data-draw="badge_upgrades" data-source="c_upgrades" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="try" aria-selected="false" tabindex="-1"><i class="sy sy-try" aria-hidden="true"></i><span class="tl">Try changes</span><span class="ts">Try</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="skills" aria-selected="false" tabindex="-1"><i class="sy sy-helm" aria-hidden="true"></i><span class="tl">Gear &amp; skills</span><span class="ts">Gear</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="tree" aria-selected="false" tabindex="-1"><i class="sy sy-tree" aria-hidden="true"></i><span class="tl">Passive tree</span><span class="ts">Tree</span></button>
+    <button type="button" role="tab" class="nj-tabbtn on" data-tab="overview" aria-selected="true"><i class="sy sy-grid" aria-hidden="true"></i><span class="tl">Overview</span><span class="ts">Overview</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="upgrades" aria-selected="false" tabindex="-1"><i class="sy sy-up" aria-hidden="true"></i><span class="tl">Upgrades</span><span class="ts">Upgrades</span><span class="nj-badge" data-draw="badge_upgrades" data-source="c_upgrades" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="try" aria-selected="false" tabindex="-1"><i class="sy sy-scales" aria-hidden="true"></i><span class="tl">Try</span><span class="ts">Try</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="gear" aria-selected="false" tabindex="-1"><i class="sy sy-helm" aria-hidden="true"></i><span class="tl">Gear</span><span class="ts">Gear</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="skills" aria-selected="false" tabindex="-1"><i class="sy sy-skill" aria-hidden="true"></i><span class="tl">Skills</span><span class="ts">Skills</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="tree" aria-selected="false" tabindex="-1"><i class="sy sy-tree" aria-hidden="true"></i><span class="tl">Tree</span><span class="ts">Tree</span></button>
   </nav>
 
   <div class="try-bar" id="try-bar" data-draw="try_bar" data-source="c_upgrades c_live c_treemap settings" role="status"></div>
@@ -363,7 +355,7 @@
   </section>
   </div></div>
   </div>
-  <div class="nj-tab" data-tab="skills" role="tabpanel" hidden>
+  <div class="nj-tab" data-tab="gear" role="tabpanel" hidden>
   <div class="lb" data-draw="lead_bar" data-source="uploads maindoc settings c_upgrades c_checks c_run"></div>
   <div class="nj-main">
     <section class="nj-panel" id="sec-gear">
@@ -375,21 +367,7 @@
     </section>
     <section class="nj-panel" id="sec-gearnext" data-draw="gear_next" data-source="settings c_upgrades uniq_prices lineage_prices budget" aria-label="What to change"></section>
   </div>
-  <section class="nj-panel" id="sec-spirit">
-    <h2 class="pg-h2">Skills</h2>
-    <div class="nj-pb">
-      <p class="pg-sent" id="spirit-sent" data-draw="spirit_sent" data-source="c_skills settings">—</p>
-      <div data-draw="spirit_meter" data-source="c_skills settings"></div>
-      <div class="nj-skills" data-draw="skill_cards" data-source="c_skills"></div>
-    </div>
-  </section>
-  <section class="nj-panel" id="sec-rot">
-    <h2 class="pg-h2">How to play it</h2>
-    <div class="nj-pb">
-      <div class="rot" data-draw="rotation" data-source="uploads maindoc c_meta"></div>
-    </div>
-  </section>
-  <div class="ov-more"><h2 class="pg-h2">More about your gear and skills</h2><button type="button" class="ov-all" data-all="skills">Open everything</button></div>
+  <div class="ov-more"><h2 class="pg-h2">More</h2><button type="button" class="ov-all" data-all="gear">Open all</button></div>
   <details class="nj-panel nj-log" id="sec-res" hidden>
     <summary class="nj-log-sum"><span class="nj-log-title">Stats</span> <span class="nj-log-meta" data-k="stats"></span></summary>
     <div class="nj-pb st-cols" data-draw="stats_panel" data-source="c_checks c_defence c_run c_skills c_ladder settings"></div>
@@ -401,6 +379,22 @@
       <div class="pg-bars" id="def-bars" data-draw="def_bars" data-source="c_defence" role="img" aria-label="Bar chart of the largest single hit survivable for each damage type"></div>
     </div>
   </details>
+  </div>
+  <div class="nj-tab" data-tab="skills" role="tabpanel" hidden>
+  <section class="nj-panel" id="sec-spirit">
+    <h2 class="pg-h2">Skills</h2>
+    <div class="nj-pb">
+      <p class="pg-sent" id="spirit-sent" data-draw="spirit_sent" data-source="c_skills settings">—</p>
+      <div data-draw="spirit_meter" data-source="c_skills settings"></div>
+      <div class="nj-skills" data-draw="skill_cards" data-source="c_skills"></div>
+    </div>
+  </section>
+  <section class="nj-panel" id="sec-rot">
+    <h2 class="pg-h2">In a fight</h2>
+    <div class="nj-pb">
+      <div class="rot" data-draw="rotation" data-source="uploads maindoc c_meta"></div>
+    </div>
+  </section>
   <details class="nj-panel nj-log" id="sec-uptime" hidden>
     <summary class="nj-log-sum"><span class="nj-log-title">How often each buff is up</span> <span class="nj-log-meta" data-k="uptime"></span></summary>
     <div class="nj-pb rot"><div class="rot-up" data-draw="uptime" data-source="uploads maindoc c_meta"></div></div>
@@ -436,54 +430,8 @@
   <details class="nj-panel nj-hfold" id="sec-charset" open>
     <summary class="pg-h2 nj-hfold-sum"><i class="sy sy-gear" aria-hidden="true"></i>Settings for <span data-draw="charset_name" data-source="roster">—</span></summary>
     <div class="nj-pb">
-      <p class="pg-sub">Only this character. The budget, trade listings, text size and the rest are in the dashboard's own settings. <button type="button" class="pg-btn nj-setjump" data-go="settings">Dashboard settings</button></p>
+      
       <div class="nj-setlist">
-        <div class="nj-setrow">
-          <div class="nj-setinfo">
-            <span class="nj-setname" id="cs-theme-l"><i class="sy sy-palette" aria-hidden="true"></i>Accent colour</span>
-            <p class="nj-sethelp">On its card and pages.</p>
-          </div>
-          <div class="nj-setctl">
-            <div class="nj-swatches" role="radiogroup" aria-labelledby="cs-theme-l">
-              <label class="nj-sw nj-sw-def"><input type="radio" name="cs-theme" value=""><span class="nj-swdot" aria-hidden="true"></span><span>Same as dashboard</span></label>
-              <label class="nj-sw" data-sw="ivory"><input type="radio" name="cs-theme" value="ivory"><span class="nj-swdot" aria-hidden="true"></span><span class="sw-dk">Ivory</span><span class="sw-lt">Ink</span></label>
-              <label class="nj-sw" data-sw="gold"><input type="radio" name="cs-theme" value="gold"><span class="nj-swdot" aria-hidden="true"></span><span>Gold</span></label>
-              <label class="nj-sw" data-sw="ember"><input type="radio" name="cs-theme" value="ember"><span class="nj-swdot" aria-hidden="true"></span><span>Orange</span></label>
-              <label class="nj-sw" data-sw="crimson"><input type="radio" name="cs-theme" value="crimson"><span class="nj-swdot" aria-hidden="true"></span><span>Red</span></label>
-              <label class="nj-sw" data-sw="arcane"><input type="radio" name="cs-theme" value="arcane"><span class="nj-swdot" aria-hidden="true"></span><span>Purple</span></label>
-              <label class="nj-sw" data-sw="frost"><input type="radio" name="cs-theme" value="frost"><span class="nj-swdot" aria-hidden="true"></span><span>Blue</span></label>
-              <label class="nj-sw" data-sw="emerald"><input type="radio" name="cs-theme" value="emerald"><span class="nj-swdot" aria-hidden="true"></span><span>Green</span></label>
-              <label class="nj-sw nj-sw-any" data-any="cs"><input type="color" value="#e9e4da"><span class="nj-swdot" aria-hidden="true"></span><span>Any colour</span></label>
-            </div>
-          </div>
-        </div>
-        <div class="nj-setrow">
-          <div class="nj-setinfo">
-            <label class="nj-setname" for="cs-tab"><i class="sy sy-door" aria-hidden="true"></i>Open this character on</label>
-            <p class="nj-sethelp">The tab you land on when you open it from its card.</p>
-          </div>
-          <div class="nj-setctl">
-            <select id="cs-tab" class="nj-input nj-select">
-              <option value="overview">Overview</option>
-              <option value="upgrades">Upgrades</option>
-              <option value="skills">Skills</option>
-              <option value="tree">Passives</option>
-            </select>
-          </div>
-        </div>
-        <div class="nj-setrow">
-          <div class="nj-setinfo">
-            <label class="nj-setname" for="set-focus"><i class="sy sy-swords" aria-hidden="true"></i>Playing for</label>
-            <p class="nj-sethelp">Sorts upgrades and best buys. Same as the switch at the top of a character.</p>
-          </div>
-          <div class="nj-setctl">
-            <select id="set-focus" class="nj-input nj-select">
-              <option value="map">Mapping</option>
-              <option value="boss">Bosses</option>
-              <option value="both">Both</option>
-            </select>
-          </div>
-        </div>
         <div class="nj-setrow">
           <div class="nj-setinfo">
             <label class="nj-setname" for="set-solo"><i class="sy sy-coin" aria-hidden="true"></i>Getting gear</label>
@@ -507,15 +455,6 @@
               <option value="even">Balanced</option>
               <option value="tank">Tank</option>
             </select>
-          </div>
-        </div>
-        <div class="nj-setrow">
-          <div class="nj-setinfo">
-            <span class="nj-setname"><i class="sy sy-eye" aria-hidden="true"></i>Hide finished upgrades</span>
-            <p class="nj-sethelp">Leaves Done and Skip rows out of the full list.</p>
-          </div>
-          <div class="nj-setctl">
-            <label class="nj-switch"><input type="checkbox" id="set-hide"><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Hide Done and Skip rows</span></label>
           </div>
         </div>
         <div class="nj-setrow">
@@ -553,6 +492,7 @@
         <input type="search" id="tm-find" class="tm-find" placeholder="Find a passive, e.g. sword damage" aria-label="Find a passive by its name or what it does" autocomplete="off" spellcheck="false">
       </div>
       <p class="pg-note tm-try" data-draw="try_treemsg" data-source="c_treemap c_upgrades" aria-live="polite"></p>
+      <div class="tp" data-draw="tree_pt" data-source="c_treemap c_upgrades roster"></div>
       <div class="tm-plan" id="tm-plan-msg" data-draw="tm_plan_msg" data-source="c_treemap c_upgrades" aria-live="polite"></div>
       <p class="tm-key" aria-label="What the colours mean"><span><i class="k-add"></i>Take</span><span><i class="k-drop"></i>Refund first</span></p>
       <p class="pg-note tm-msg" data-draw="tm_find_msg" data-source="c_treemap" aria-live="polite">—</p>
@@ -594,64 +534,32 @@
         <h1 class="nj-name">Settings</h1>
       </div>
     </header>
-  <div class="set-grid"><div class="set-col">
+  <div class="set-one">
   <section class="nj-panel" id="sec-trade">
-    <h2 class="pg-h2"><i class="sy sy-coin" aria-hidden="true"></i>Budget and trade</h2>
+    <h2 class="pg-h2">Trade</h2>
     <div class="nj-pb">
       <div class="nj-setlist">
-        <div class="nj-setrow" id="set-row-budget">
-          <div class="nj-setinfo">
-            <label class="nj-setname" for="bud-in"><i class="sy sy-coin" aria-hidden="true"></i>Divines you have to spend</label>
-            <p class="nj-sethelp">Your upgrade plan, the analysis and every trade search are kept within it.</p>
-            <p class="nj-setnote" data-draw="tiers_note" data-source="c_run budget">—</p>
-          </div>
-          <div class="nj-setctl">
-            <span class="nj-setfield"><input type="number" id="bud-in" class="nj-input nj-pin" min="0" step="0.5" inputmode="decimal" placeholder="e.g. 50"><span class="nj-unit">div</span></span>
-            <button type="button" class="pg-btn" id="bud-save">Save</button>
-            <span class="nj-setnote nj-budmsg" id="bud-msg" data-draw="bud_msg" aria-live="polite">—</span>
-          </div>
-        </div>
-        <div class="nj-setrow">
-          <div class="nj-setinfo">
-            <label class="nj-setname" for="set-listing"><i class="sy sy-tag" aria-hidden="true"></i>Trade listing status</label>
-            <p class="nj-sethelp">Which sellers trade searches show.</p>
-          </div>
-          <div class="nj-setctl">
-            <select id="set-listing" class="nj-input nj-select">
-              <option value="available">Instant buyout and in person</option>
-              <option value="securable">Instant buyout only</option>
+        <div class="nj-setrow" id="set-row-budget"><div class="nj-setinfo"><label class="nj-setname" for="bud-in">Budget</label><p class="nj-setnote" data-draw="tiers_note" data-source="c_run budget">—</p></div><div class="nj-setctl"><span class="nj-setfield"><input type="number" id="bud-in" class="nj-input nj-pin" min="0" step="0.5" inputmode="decimal" placeholder="50"><span class="nj-unit">div</span></span><button type="button" class="pg-btn" id="bud-save">Save</button><span class="nj-setnote nj-budmsg" id="bud-msg" data-draw="bud_msg" aria-live="polite">—</span></div></div>
+        <div class="nj-setrow"><div class="nj-setinfo"><label class="nj-setname" for="set-listing">Sellers</label></div><div class="nj-setctl"><select id="set-listing" class="nj-input nj-select">
+              <option value="available">Instant and in person</option>
+              <option value="securable">Instant only</option>
               <option value="online">Online</option>
-              <option value="any">Any, offline sellers too</option>
-            </select>
-          </div>
-        </div>
+              <option value="any">Any</option>
+            </select></div></div>
+        <div class="nj-setrow"><div class="nj-setinfo"><label class="nj-setname" for="set-sell">Worth selling from</label><p class="nj-sethelp">Anything under it is called vendor.</p></div><div class="nj-setctl"><span class="nj-setfield"><input type="number" id="set-sell" class="nj-input nj-pin" min="0" step="0.5" inputmode="decimal" placeholder="1"><span class="nj-unit">c</span></span></div></div>
       </div>
-      <p class="nj-setnote nj-setmsg" data-draw="set_msg" aria-live="polite">—</p>
     </div>
   </section>
   <section class="nj-panel" id="sec-settings">
-    <h2 class="pg-h2"><i class="sy sy-palette" aria-hidden="true"></i>Look and feel</h2>
+    <h2 class="pg-h2">Look</h2>
     <div class="nj-pb">
-            <div class="nj-setlist">
-        <div class="nj-setrow">
-          <div class="nj-setinfo">
-            <span class="nj-setname" id="set-look-l"><i class="sy sy-look" aria-hidden="true"></i>Light or dark</span>
-          </div>
-          <div class="nj-setctl">
-            <div class="nj-swatches" role="radiogroup" aria-labelledby="set-look-l">
-              <label class="nj-sw" data-sw="look"><input type="radio" name="set-look" value="" checked><span>Match my device</span></label>
+      <div class="nj-setlist">
+        <div class="nj-setrow"><div class="nj-setinfo"><span class="nj-setname" id="set-look-l">Theme</span></div><div class="nj-setctl"><div class="nj-swatches" role="radiogroup" aria-labelledby="set-look-l">
+              <label class="nj-sw" data-sw="look"><input type="radio" name="set-look" value="" checked><span>Match device</span></label>
               <label class="nj-sw" data-sw="look"><input type="radio" name="set-look" value="light"><span>Light</span></label>
               <label class="nj-sw" data-sw="look"><input type="radio" name="set-look" value="dark"><span>Dark</span></label>
-            </div>
-          </div>
-        </div>
-        <div class="nj-setrow">
-          <div class="nj-setinfo">
-            <span class="nj-setname" id="set-theme-l"><i class="sy sy-palette" aria-hidden="true"></i>Accent colour</span>
-            <p class="nj-sethelp">A character can have its own, from the gear on its card.</p>
-          </div>
-          <div class="nj-setctl">
-            <div class="nj-swatches" role="radiogroup" aria-labelledby="set-theme-l">
+            </div></div></div>
+        <div class="nj-setrow"><div class="nj-setinfo"><span class="nj-setname" id="set-theme-l">Colour</span></div><div class="nj-setctl"><div class="nj-swatches" role="radiogroup" aria-labelledby="set-theme-l">
               <label class="nj-sw" data-sw="ivory"><input type="radio" name="set-theme" value="ivory"><span class="nj-swdot" aria-hidden="true"></span><span class="sw-dk">Ivory</span><span class="sw-lt">Ink</span></label>
               <label class="nj-sw" data-sw="gold"><input type="radio" name="set-theme" value="gold"><span class="nj-swdot" aria-hidden="true"></span><span>Gold</span></label>
               <label class="nj-sw" data-sw="ember"><input type="radio" name="set-theme" value="ember"><span class="nj-swdot" aria-hidden="true"></span><span>Orange</span></label>
@@ -660,78 +568,21 @@
               <label class="nj-sw" data-sw="frost"><input type="radio" name="set-theme" value="frost"><span class="nj-swdot" aria-hidden="true"></span><span>Blue</span></label>
               <label class="nj-sw" data-sw="emerald"><input type="radio" name="set-theme" value="emerald"><span class="nj-swdot" aria-hidden="true"></span><span>Green</span></label>
               <label class="nj-sw nj-sw-any" data-any="set"><input type="color" value="#e9e4da"><span class="nj-swdot" aria-hidden="true"></span><span>Any colour</span></label>
-            </div>
-          </div>
-        </div>
-        <div class="nj-setrow">
-          <div class="nj-setinfo">
-            <span class="nj-setname"><i class="sy sy-text" aria-hidden="true"></i>Text size</span>
-            <p class="nj-sethelp">Every word and number a little bigger.</p>
-          </div>
-          <div class="nj-setctl">
-            <label class="nj-switch"><input type="checkbox" id="set-large"><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Larger text</span></label>
-          </div>
-        </div>
+            </div></div></div>
+        <div class="nj-setrow"><div class="nj-setinfo"><span class="nj-setname">Larger text</span></div><div class="nj-setctl"><label class="nj-switch"><input type="checkbox" id="set-large"><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Larger text</span></label></div></div>
       </div>
-      <details class="nj-fold" id="set-more">
-        <summary class="nj-fold-sum">Spacing, pictures, game terms and start page</summary>
-      <div class="nj-setlist">
-        <div class="nj-setrow">
-          <div class="nj-setinfo">
-            <span class="nj-setname"><i class="sy sy-rows" aria-hidden="true"></i>Compact layout</span>
-            <p class="nj-sethelp">More fits on screen.</p>
-          </div>
-          <div class="nj-setctl">
-            <label class="nj-switch"><input type="checkbox" id="set-compact"><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Use compact spacing</span></label>
-          </div>
-        </div>
-        <div class="nj-setrow">
-          <div class="nj-setinfo">
-            <span class="nj-setname"><i class="sy sy-image" aria-hidden="true"></i>Game pictures</span>
-            <p class="nj-sethelp">Gear, gems, passives and currency. Off shows plain symbols.</p>
-          </div>
-          <div class="nj-setctl">
-            <label class="nj-switch"><input type="checkbox" id="set-art" checked><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Show pictures</span></label>
-          </div>
-        </div>
-        <div class="nj-setrow">
-          <div class="nj-setinfo">
-            <span class="nj-setname"><i class="sy sy-text" aria-hidden="true"></i>Explain game terms</span>
-            <p class="nj-sethelp">Underlines words like overcapped and Spirit. Tap one to read what it means.</p>
-          </div>
-          <div class="nj-setctl">
-            <label class="nj-switch"><input type="checkbox" id="set-terms" checked><span class="nj-slider" aria-hidden="true"></span><span class="nj-switchtxt">Show terms</span></label>
-          </div>
-        </div>
-        <div class="nj-setrow">
-          <div class="nj-setinfo">
-            <label class="nj-setname" for="set-start"><i class="sy sy-door" aria-hidden="true"></i>Open the dashboard on</label>
-            <p class="nj-sethelp">A tab opens the character you used last.</p>
-          </div>
-          <div class="nj-setctl">
-            <select id="set-start" class="nj-input nj-select">
-              <option value="home">Home</option>
-              <option value="craft">Crafting</option>
-              <option value="strats">Strats</option>
-              <option value="overview">Overview</option>
-              <option value="upgrades">Upgrades</option>
-              <option value="skills">Skills</option>
-              <option value="tree">Passives</option>
-            </select>
-            <span class="nj-setnote">Takes effect the next time you open the page.</span>
-          </div>
-        </div>
-      </div>
-      </details>
     </div>
   </section>
-  </div><div class="set-col">
+  <section class="nj-panel" id="sec-game" hidden>
+    <h2 class="pg-h2">In game</h2>
+    <div class="nj-pb"><div class="nj-setlist" data-draw="game_set"></div></div>
+  </section>
   <section class="nj-panel" id="sec-help">
-    <h2 class="pg-h2"><i class="sy sy-info" aria-hidden="true"></i>Help</h2>
-    <div class="nj-pb"><div class="pg-btns"><button type="button" class="pg-btn" id="tour-open">Show me around</button><button type="button" class="pg-btn nj-keysbtn" id="keys-open">Shortcuts <kbd>?</kbd></button></div></div>
+    <h2 class="pg-h2">Help</h2>
+    <div class="nj-pb"><div class="pg-btns"><button type="button" class="pg-btn" id="tour-open">Show me around</button><button type="button" class="pg-btn nj-keysbtn" id="keys-open">Shortcuts</button></div><p class="nj-setnote nj-setmsg" data-draw="set_msg" aria-live="polite">—</p></div>
   </section>
   <details class="nj-panel nj-log" id="sec-setup">
-    <summary class="nj-log-sum"><i class="sy sy-checks" aria-hidden="true"></i><span class="nj-log-title">Setup checklist</span> <span class="nj-log-meta" data-draw="setup_meta"></span></summary>
+    <summary class="nj-log-sum"><i class="sy sy-checks" aria-hidden="true"></i><span class="nj-log-title">Setup</span> <span class="nj-log-meta" data-draw="setup_meta"></span></summary>
     <div class="nj-pb">
       <p class="pg-sub">What you need before Analyse works for you.</p>
       <div class="nj-setuplist" data-draw="setup_list">—</div>
@@ -763,7 +614,7 @@
     </div>
   </details>
   <details class="nj-panel nj-log" id="changelog">
-    <summary class="nj-log-sum"><i class="sy sy-log" aria-hidden="true"></i><span class="nj-log-title">Change log</span> <span class="nj-log-meta" data-draw="log_meta" data-source="changelog">—</span></summary>
+    <summary class="nj-log-sum"><i class="sy sy-log" aria-hidden="true"></i><span class="nj-log-title">What’s new</span> <span class="nj-log-meta" data-draw="log_meta" data-source="changelog">—</span></summary>
     <div class="nj-pb">
       <div class="nj-log-filters" role="group" aria-label="Show changes to">
         <button type="button" class="nj-logf on" data-logf="top" aria-pressed="true">Highlights</button><button type="button" class="nj-logf" data-logf="all" aria-pressed="false">Everything</button><button type="button" class="nj-logf" data-logf="Dashboard" aria-pressed="false">This dashboard</button><button type="button" class="nj-logf" data-logf="Crafting advisor" aria-pressed="false">Crafting advisor</button><button type="button" class="nj-logf" data-logf="Note" aria-pressed="false">My notes</button>
@@ -778,7 +629,7 @@
       </form>
     </div>
   </details>
-  </div></div>
+  </div>
   </div>
   <div class="nj-view" id="view-basic" data-view="basic" hidden>
         <div data-draw="basic_view" data-source="uploads">—</div>
@@ -793,7 +644,7 @@
         <header class="st-top"><h1>Strats</h1></header>
     <nav class="st-tabs" role="tablist" aria-label="Strats">
       <button type="button" role="tab" class="st-tabbtn on" id="strat-t-maps" data-strat="maps" aria-selected="true"><i class="sy sy-map" aria-hidden="true"></i>Farms</button>
-      <button type="button" role="tab" class="st-tabbtn" id="strat-t-choices" data-strat="choices" aria-selected="false" tabindex="-1"><i class="sy sy-pin" aria-hidden="true"></i>Atlas choices</button>
+      <button type="button" role="tab" class="st-tabbtn" id="strat-t-choices" data-strat="choices" aria-selected="false" tabindex="-1"><i class="sy sy-pin" aria-hidden="true"></i>Atlas</button>
       <button type="button" role="tab" class="st-tabbtn" id="strat-t-league" data-strat="league" aria-selected="false" tabindex="-1"><i class="sy sy-swords" aria-hidden="true"></i>League</button>
       <button type="button" role="tab" class="st-tabbtn" id="strat-t-prices" data-strat="prices" aria-selected="false" tabindex="-1"><i class="sy sy-coin" aria-hidden="true"></i>Prices</button>
     </nav>

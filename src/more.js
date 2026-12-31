@@ -477,7 +477,7 @@ dash.draw('done_cards', (el) => {
 
 const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;   // the open tab of a character
 // the main menu: which page is open. A character and its basic page belong to Characters
-function gnMark(v) { const at = v === 'char' || v === 'basic' || v === 'level' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+function gnMark() { if (window.deskMark) window.deskMark(); }   // desk.js
 const SV_DRAWS = ['lead', 'lead_bar', 'ov_steps', 'gear_next', 'gear_cards', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off
 // on a computer the menu is as tall as what you can see of the page: the live dashboard has a bar of its own above it, which 100vh does not know about
 function gnFit() {
@@ -719,18 +719,18 @@ document.addEventListener('scroll', xHide, { passive: true, capture: true }); do
 // character opened after that, and from Settings any time. Skip ends it for good. docs/page.md, Show me around.
 // A step: the page or tab it is on, what it points at (the first of the list that is on screen), its heading and its words.
 const TOUR = {
-  start: ['home', ['#home-start'], 'Start here', 'The things you do most: judge a drop, pick a farm, set a loot filter, add a character.'],
-  mine: ['home', ['#home-hero .hh-x', '.nj-char:not(.nj-addcard)'], 'Your character', 'The one you opened last is on top, with the one thing to do first. Show me takes you to it.'],
+  start: ['home', ['#home-start'], 'Start here', 'Paste a drop to see whether to craft, sell or vendor it. Beside it: what pays best to farm.'],
+  mine: ['home', ['#home-hero .dk-l', '.dk-c:not(.dk-new)'], 'Your character', 'What to do next, best first. A card under it puts another character here.'],
   level: ['home', ['.lv-home'], 'Starting a new character?', 'Pick an Ascendancy and a skill. You get the skills, supports and passives for each act. This league’s top builds are in there too.'],
   over: ['overview', ['#sec-lead', '#sec-coach'], 'Overview', 'The step to do next is on top, the same one on every page. Under it the figure to work on, then the rest of your plan.'],
   ups: ['upgrades', ['.pl3', '.up-next'], 'Upgrades', 'Pick a plan: Damage, Balanced or Survival. The dots on an idea say what it rests on: a filled one speaks for it, a hollow one does not.'],
-  tryit: ['try', ['#sec-try-item'], 'Try changes', 'Paste an item to see if it beats yours, or switch on several changes to see what they do together. Nothing here is saved.'],
-  gear: ['skills', ['#sec-gear .nj-doll', '#sec-gear'], 'Gear and skills', 'Press an item to see what to change in that slot. Your skills, your Spirit and how to play it are further down.'],
+  tryit: ['try', ['#sec-try-item'], 'Try', 'Paste an item to see if it beats yours, or switch on several changes to see what they do together. Nothing here is saved.'],
+  gear: ['gear', ['#sec-gear .nj-doll', '#sec-gear'], 'Gear', 'Press an item to see what to change in that slot.'],
   tree: ['tree', ['.tm-plan', '.tm-bar'], 'Passive tree', 'Which passives to take, and which to refund for them. Recommended marks them on the map, and How and why gives the reason.'],
   again: ['overview', ['#char-analyse'], 'After you change something', 'Changed gear, gems or passives? Press More, then Update code, and paste your new build. Analyse works out the plan again.'],
   item: ['craft', ['#item-text'], 'Found something good?', 'Copy an item in game and paste it here. It says craft, sell or vendor. If you craft it, you get one step at a time.'],
-  goal: ['craft', [() => { const b = document.getElementById('btn-high'); return b && b.parentElement; }], 'More ways to craft', 'High-end items shows what top players wear and how to make it. Bases to buy lists what is worth making. Sort drops goes through a lot of items at once.'],
-  farm: ['strats', ['#view-strats .st-tabs'], 'What to farm', 'Farms are in order of Divine Orbs an hour. Press one for how to set it up. Atlas choices and League are beside it.'],
+  goal: ['craft', [() => { const b = document.getElementById('btn-high'); return b && b.parentElement; }], 'More ways to craft', 'High-end shows what top players wear and how to make it. Bases lists what is worth making. Sort goes through a lot of drops at once.'],
+  farm: ['strats', ['#view-strats .st-tabs'], 'What to farm', 'Farms are in order of Divine Orbs an hour. Press one for how to set it up. Atlas and League are beside it.'],
   budget: ['settings', ['#set-row-budget'], 'Your budget', 'Say how many divines you can spend. Your plan and every trade search stay within it. Show me around is on this page too.'],
   add: ['home', ['.nj-addcard'], 'Now add a character', 'Press here and paste a Path of Building code. It shows you where to get one.']
 };

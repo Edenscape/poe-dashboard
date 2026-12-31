@@ -39,8 +39,8 @@ Settings > Look and feel > Light or dark: Match my device (the default), Light o
 Agreed with the owner on 29 Dec 2026: one version of each page, Simple's layout with the depth closed on the page. What only repeats something else is deleted,
 not folded, and a pro gets one button a page that opens every closed section (`.ov-all`, `data-all` is the tab; in `overview.js`; Strats has its own, `docs/strats.md`). Every page is done, and the
 Simple / Details switch, `svSimple` and the `.sv-on` rules are gone. An old `settings.view` may still be stored: nothing reads it.
-- **Settings:** Budget and trade first, then Look and feel, with the rarer options in one fold (`#set-more`: spacing, pictures, game terms, start page). Help, then closed sections: the setup checklist,
-  the app, Saved data, the change log. No Open everything: they have nothing to do with each other. With no budget saved, the row says what searches use until there is one (`tiers_note`).
+- **Settings** (1 Jan 2027) is one column: Trade (budget, sellers, Worth selling from), Look, In game (the app only), Help, then closed sections: Setup, Updates and backup, Saved data, What's new. No Open everything: they have nothing to do with each other.
+  With no budget saved, the row says what searches use until there is one (`tiers_note`). Worth selling from is Crafting's own line (`econ.sellmin`), not a second one. Taken out as nobody needed them: start page, spacing, pictures, game terms, and on a character its accent, the tab it opens on and hide done (done is always folded).
 - **Home** lost only Price alerts (`price_alerts`). It never showed: a part with `hidden` is not drawn, so its prices were never asked for. Made to work, it listed what Best buys lists.
 - **The page** is `.up1` in `index.html`, styles near the end of `look.css`, rows in `src/upgrades.js` (bundled in `guide.js`): the plan, the budget, the next step by itself (`up_next`, with the page's one
   filled button and the plan's progress), Sort by beside Check an item, the two lists without that step (`sv_ups`: the one that holds the step after it is first, `treeFirst`), Best buys, then closed: What top
@@ -138,7 +138,7 @@ The owner asked for one, on phones first and then on a computer. `src/back.js` (
 - **One clock, all CSS:** the logo draws itself (0 to 0.7 s), moves to its place in the menu (0.8 to 1.34), the skeleton comes up (from 0.96) and stands until 2.1 s at least (`BOOT_MIN` in `src/motion.js`, which takes the screen away once the characters are
   drawn). On a phone the menu has no logo, so it fades where it is. With reduced motion there is no wait and no movement. It goes by itself after 14 seconds if no script runs.
 - **The app** shows it at `/start` and again on the page: `--d` carries the clock over, so the logo is not drawn twice. A refresh in the app has no wait.
-- The grey shapes are Home's. Not done: another start page (Settings) still loads behind Home's shapes.
+- The grey shapes are those of Home before 1 Jan 2027.
 - Not tested: the app's own window (the swap from `/start`), a slow phone.
 
 ## The track record, where the advice is (29 Dec 2026)
@@ -221,10 +221,17 @@ Guidance comes first, for beginners and pros alike (the owner's word). It works 
 - Not tested: a whole new analysis after the change to `whole`, a real analysis of a build with a strong or an uncapped side in the panel (made-up figures
   only).
 
-## The start page (28 Dec 2026)
-The Characters page is called Home (`data-go="home"`, `#view-home` as before) and has four buttons under the character played last: `#home-start` in `index.html`,
-`START_DO` and `startChar` in `src/characters.js`, `.hs` at the end of `pics.css`. They are away while a character is being added.
-- The character on top is the one used last (`startChar`), else the first analysed one, else the sample. Its first button used to be Upgrade my character: that is now the step on top.
+## The desk: menu, Home and the point to spend (1 Jan 2027)
+The owner's redesign, picked on a canvas ("Exile Desk redesign" in his artifacts), built in stages: what is left is in `HANDOFF.md`. `src/desk.js` (in `guide.js`), styles under "The desk" in `look.css`.
+- **The menu** holds Home, Build, Skills, Tree, Craft, Strats and Settings. Build, Skills and Tree (`data-desk`, `deskGo`) open the character on top of Home, or the open one. On a PC they are therefore not among its tabs (`deskMark` says which is lit); on a phone the tabs at the bottom keep them.
+- **Names are one word** where one will do: Tree, Craft, High-end, Bases, Sort, Atlas. These notes still use the long ones (Crafting, High-end items, Bases to buy, Sort drops, Passive tree).
+- **Gear and Skills** are two tabs (`gear`, `skills`).
+- **Home:** the character on top (`home_hero`: `heroChar` is the card pressed, else the one used last, else the sample) with its next three steps, a card for each (`homeCards`; the first press puts it on top, the second opens it), then Paste a drop (`#desk-drop`, goes to Craft) and the farm that pays most
+  (`KIT.top` in `strats_maps.js`). New figures can redraw the top at any moment: a name being typed and an open More stay.
+- **A point to spend** is the plus in a gold ring the game uses (`ptMark`, `--gold`): on Tree in the menu, on the card, over the map and on the way to the next passive (`ptNodes`, drawn by `treemap.js`). `sparePts` counts level - 1 + 24 less the points of the last analysis: nothing under level 65 or once the code has changed.
+- **Craft with no item** shows each kind of item as a picture (`.gk`): a press sets the two lists under it.
+- Not tested: a point to spend on a real character (none had one: tried with a made-up count), a phone in the hand, a non-ivory accent.
+- Not done: the grey shapes of the loading screen are the old Home's.
 
 ## The next three steps (28 Dec 2026)
 What the Overview and a character's card name as next is not simply the first of the plan.

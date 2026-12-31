@@ -174,3 +174,11 @@ func TestOwnCopy(t *testing.T) {
 		}
 	}
 }
+
+func TestBoxKey(t *testing.T) {
+	for s, want := range map[string][2]uint32{"F6": {0x75, 0}, "Ctrl+Shift+B": {'B', 5}, "Alt+1": {'1', 2}, "F24": {0x87, 0}, "B": {0, 0}, "": {0, 0}, "F25": {0, 0}, "Win+B": {0, 0}, "Fx": {0, 0}} {
+		if k, m := boxKey(s); k != want[0] || m != want[1] {
+			t.Errorf("%q: %x %d", s, k, m)
+		}
+	}
+}

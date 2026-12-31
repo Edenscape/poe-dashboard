@@ -489,6 +489,15 @@ ctx.strokeStyle = tone(TM_HIT); ctx.lineWidth = 2;
 hits.forEach((n) => { ctx.beginPath(); ctx.arc(n.sx, n.sy, Math.max(5, tmRad(n, k) + 4), 0, 6.2832); ctx.stroke(); });
 }
 const px = Math.round(Math.max(11, Math.min(14, 10 + k * 14)));
+/* the next points from levelling: a plus in a gold ring on the one to take first, then their order (desk.js) */
+const PT = (window.ptNodes ? window.ptNodes() : []).map((i) => P.list.find((n) => n.id === i)).filter(Boolean);
+if (PT.length) {
+ctx.save(); ctx.strokeStyle = tone('light-dark(#8f6400, #e3b95a)'); ctx.lineCap = 'round'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 5]); ctx.beginPath(); PT.forEach((n, i) => { if (i) ctx.lineTo(n.sx, n.sy); else ctx.moveTo(n.sx, n.sy); }); ctx.stroke(); ctx.setLineDash([]);
+PT.slice().reverse().forEach((n) => { const i = PT.indexOf(n), r = i ? (k > 0.12 ? 9 : 4) : 11; ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, 6.2832); ctx.fillStyle = tone('light-dark(#ffffff, #17141a)'); ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+if (!i) { ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(n.sx, n.sy - 5); ctx.lineTo(n.sx, n.sy + 5); ctx.moveTo(n.sx - 5, n.sy); ctx.lineTo(n.sx + 5, n.sy); ctx.stroke(); }
+else if (r > 5) { ctx.fillStyle = tone('light-dark(#8f6400, #e3b95a)'); ctx.font = '700 11px "TeX Gyre Heros", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), n.sx, n.sy + .5); } });
+ctx.restore();
+}
 ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
 const discs = mine.concat(near ? vis.filter((n) => !mine.includes(n)) : []).filter((n) => n.pr || (mine.includes(n) && n.kind !== 'Normal')).map((n) => ({ n, r: (n.pr || tmRad(n, k) + 2) - 1 }));
 const cur = m.hover || m.sel, placed = (m.block || []).slice();

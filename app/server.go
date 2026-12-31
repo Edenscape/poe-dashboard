@@ -257,11 +257,15 @@ func (s *server) api(r *http.Request) (any, error) {
 	case "GET /api/pob/build":
 		return s.pobRead(r.URL.Query().Get("file"))
 	case "POST /api/clip": // watch for copied items (clip.go), only while the player has it on
-		var b struct{ On bool }
+		var b struct {
+			On  bool
+			Key string // hides the box, or brings the last answer back
+		}
 		if err := read(&b); err != nil {
 			return nil, err
 		}
 		s.clip.set(b.On)
+		setBoxKey(b.Key)
 		return s.clip.after(r.Context(), -1, 0), nil
 	case "GET /api/clip":
 		n, err := strconv.Atoi(r.URL.Query().Get("after"))

@@ -487,7 +487,7 @@ function selectTab(id) {
   const vc = document.getElementById('view-char'), was = vc && vc.classList.contains('tree-on'); if (vc) vc.classList.toggle('tree-on', id === 'tree');
   if (!jump && vc && !vc.hidden && vc.getBoundingClientRect().top < -40) vc.scrollIntoView({ block: 'start' });
   if (id === 'tree') { if (!was) TM.cmd = TM.cmd || 'fit'; tmDraw(); dash.draw('tm_find_msg'); }
-  navShowOn();
+  navShowOn(); if (window.deskMark) window.deskMark();
   if (jump) { const el = document.getElementById(jump); if (el && el.tagName === 'DETAILS') el.open = true; if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
 }
 TABS.forEach((b, i) => {

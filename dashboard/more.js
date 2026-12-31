@@ -575,7 +575,7 @@ box.append(go); el.append(box);
 });
 
 const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;   // the open tab of a character
-function gnMark(v) { const at = v === 'char' || v === 'basic' || v === 'level' ? 'home' : v; document.querySelectorAll('.gn-b').forEach((b) => { if (b.dataset.go === at) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); }
+function gnMark() { if (window.deskMark) window.deskMark(); }   // desk.js
 const SV_DRAWS = ['lead', 'lead_bar', 'ov_steps', 'gear_next', 'gear_cards', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off
 function gnFit() {
 document.querySelectorAll('.pg').forEach((pg) => {
@@ -799,18 +799,18 @@ xT = setTimeout(() => xShow(e, ev.clientX, ev.clientY), 380);
 document.addEventListener('scroll', xHide, { passive: true, capture: true }); document.documentElement.addEventListener('pointerleave', xHide);
 
 const TOUR = {
-start: ['home', ['#home-start'], 'Start here', 'The things you do most: judge a drop, pick a farm, set a loot filter, add a character.'],
-mine: ['home', ['#home-hero .hh-x', '.nj-char:not(.nj-addcard)'], 'Your character', 'The one you opened last is on top, with the one thing to do first. Show me takes you to it.'],
+start: ['home', ['#home-start'], 'Start here', 'Paste a drop to see whether to craft, sell or vendor it. Beside it: what pays best to farm.'],
+mine: ['home', ['#home-hero .dk-l', '.dk-c:not(.dk-new)'], 'Your character', 'What to do next, best first. A card under it puts another character here.'],
 level: ['home', ['.lv-home'], 'Starting a new character?', 'Pick an Ascendancy and a skill. You get the skills, supports and passives for each act. This league’s top builds are in there too.'],
 over: ['overview', ['#sec-lead', '#sec-coach'], 'Overview', 'The step to do next is on top, the same one on every page. Under it the figure to work on, then the rest of your plan.'],
 ups: ['upgrades', ['.pl3', '.up-next'], 'Upgrades', 'Pick a plan: Damage, Balanced or Survival. The dots on an idea say what it rests on: a filled one speaks for it, a hollow one does not.'],
-tryit: ['try', ['#sec-try-item'], 'Try changes', 'Paste an item to see if it beats yours, or switch on several changes to see what they do together. Nothing here is saved.'],
-gear: ['skills', ['#sec-gear .nj-doll', '#sec-gear'], 'Gear and skills', 'Press an item to see what to change in that slot. Your skills, your Spirit and how to play it are further down.'],
+tryit: ['try', ['#sec-try-item'], 'Try', 'Paste an item to see if it beats yours, or switch on several changes to see what they do together. Nothing here is saved.'],
+gear: ['gear', ['#sec-gear .nj-doll', '#sec-gear'], 'Gear', 'Press an item to see what to change in that slot.'],
 tree: ['tree', ['.tm-plan', '.tm-bar'], 'Passive tree', 'Which passives to take, and which to refund for them. Recommended marks them on the map, and How and why gives the reason.'],
 again: ['overview', ['#char-analyse'], 'After you change something', 'Changed gear, gems or passives? Press More, then Update code, and paste your new build. Analyse works out the plan again.'],
 item: ['craft', ['#item-text'], 'Found something good?', 'Copy an item in game and paste it here. It says craft, sell or vendor. If you craft it, you get one step at a time.'],
-goal: ['craft', [() => { const b = document.getElementById('btn-high'); return b && b.parentElement; }], 'More ways to craft', 'High-end items shows what top players wear and how to make it. Bases to buy lists what is worth making. Sort drops goes through a lot of items at once.'],
-farm: ['strats', ['#view-strats .st-tabs'], 'What to farm', 'Farms are in order of Divine Orbs an hour. Press one for how to set it up. Atlas choices and League are beside it.'],
+goal: ['craft', [() => { const b = document.getElementById('btn-high'); return b && b.parentElement; }], 'More ways to craft', 'High-end shows what top players wear and how to make it. Bases lists what is worth making. Sort goes through a lot of drops at once.'],
+farm: ['strats', ['#view-strats .st-tabs'], 'What to farm', 'Farms are in order of Divine Orbs an hour. Press one for how to set it up. Atlas and League are beside it.'],
 budget: ['settings', ['#set-row-budget'], 'Your budget', 'Say how many divines you can spend. Your plan and every trade search stay within it. Show me around is on this page too.'],
 add: ['home', ['.nj-addcard'], 'Now add a character', 'Press here and paste a Path of Building code. It shows you where to get one.']
 };
@@ -963,7 +963,7 @@ const GLOSS = [
 const GL_ANY = new RegExp(GLOSS.map((g) => '(' + g[0].source + ')').join('|'), 'gi');
 const GL_NOT = 'button, a, summary, label, input, textarea, select, option, svg, h1, h2, h3, h4, th, dt, dl, pre, code, kbd, [role=button], [role=tab], [role=dialog], .term, .term-pop, .tour, .nj-nav, .nj-cards, .nj-name, .nj-rm-g, .gm-tag, .nj-th, .pt';
 let glAt = [], glT = 0;   // glAt: [{ range, g }], what is underlined now
-const glOn = () => settingsNow().terms !== 'off';
+const glOn = () => true;
 function glScan() {
 glT = 0; glAt = [];
 const view = document.querySelector('.nj-view.on');
@@ -997,8 +997,7 @@ const f = h.g[1] === 'Omen' && / of /.test(h.t) && xFind(h.t), def = f ? [0, f[0
 const same = termAt && termAt.def && termAt.def[1] === def[1] && termAt.x === h.r.left; termAt = same ? null : { def, x: h.r.left, y: h.r.bottom + 6, at: Date.now() }; dash.draw('term_pop');
 }, true);
 new MutationObserver(glSoon).observe(document.querySelector('.pg') || document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'open'] });
-document.querySelectorAll('#set-terms').forEach((el) => el.addEventListener('change', () => saveSettings({ terms: el.checked ? null : 'off' }).then(glSoon)));
-dash.onData(() => { document.querySelectorAll('#set-terms').forEach((el) => { el.checked = glOn(); }); glSoon(); });
+dash.onData(() => glSoon());
 glSoon();
 
 /* ===== src/refresh.js ===== */
@@ -1720,6 +1719,15 @@ ctx.strokeStyle = tone(TM_HIT); ctx.lineWidth = 2;
 hits.forEach((n) => { ctx.beginPath(); ctx.arc(n.sx, n.sy, Math.max(5, tmRad(n, k) + 4), 0, 6.2832); ctx.stroke(); });
 }
 const px = Math.round(Math.max(11, Math.min(14, 10 + k * 14)));
+/* the next points from levelling: a plus in a gold ring on the one to take first, then their order (desk.js) */
+const PT = (window.ptNodes ? window.ptNodes() : []).map((i) => P.list.find((n) => n.id === i)).filter(Boolean);
+if (PT.length) {
+ctx.save(); ctx.strokeStyle = tone('light-dark(#8f6400, #e3b95a)'); ctx.lineCap = 'round'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 5]); ctx.beginPath(); PT.forEach((n, i) => { if (i) ctx.lineTo(n.sx, n.sy); else ctx.moveTo(n.sx, n.sy); }); ctx.stroke(); ctx.setLineDash([]);
+PT.slice().reverse().forEach((n) => { const i = PT.indexOf(n), r = i ? (k > 0.12 ? 9 : 4) : 11; ctx.beginPath(); ctx.arc(n.sx, n.sy, r, 0, 6.2832); ctx.fillStyle = tone('light-dark(#ffffff, #17141a)'); ctx.fill(); ctx.lineWidth = 2; ctx.stroke();
+if (!i) { ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(n.sx, n.sy - 5); ctx.lineTo(n.sx, n.sy + 5); ctx.moveTo(n.sx - 5, n.sy); ctx.lineTo(n.sx + 5, n.sy); ctx.stroke(); }
+else if (r > 5) { ctx.fillStyle = tone('light-dark(#8f6400, #e3b95a)'); ctx.font = '700 11px "TeX Gyre Heros", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(String(i + 1), n.sx, n.sy + .5); } });
+ctx.restore();
+}
 ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
 const discs = mine.concat(near ? vis.filter((n) => !mine.includes(n)) : []).filter((n) => n.pr || (mine.includes(n) && n.kind !== 'Normal')).map((n) => ({ n, r: (n.pr || tmRad(n, k) + 2) - 1 }));
 const cur = m.hover || m.sel, placed = (m.block || []).slice();

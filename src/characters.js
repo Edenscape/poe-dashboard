@@ -35,23 +35,24 @@ function nextSteps(checks, plan, done, n, ups) {   // plan: the open upgrades in
 }
 // The first step the player has not ticked off (Done or Got it), for a character card. Worked out when the card is
 // drawn, from that character's own ticks, so ticking a step on its page moves the card on.
-function cardNext(id) {
+function cardSteps(id, n) {
   const u0 = id === 'main' ? (rowsOf('maindoc') || [])[0] : (charRows(rowsOf('uploads') || []) || []).find((x) => x.id === id);
   const a = u0 ? asObj(u0.analysis) : null, u = u0 && Object.assign({}, u0, { id, analysis: a }), ups = a && a.detail && Array.isArray(a.detail.upgrades) ? a.detail.upgrades.filter((x) => !haveUp(u, x)) : [];
-  if (!a || !a.detail) return null;   // not analysed yet
+  if (!a || !a.detail) return [];   // not analysed yet
   const S = charSet(id), done = S.done && typeof S.done === 'object' ? S.done : {}, got = Array.isArray(S.got) ? S.got : [];
   // follows the character's Playing for switch: picks that only help in the other kind of play come last
   const fk = S.focus || settingsNow().focus || 'map', off = (x) => ((fk === 'map' && x.fits === 'boss') || (fk === 'boss' && x.fits === 'map') ? 1 : 0);
   const pl = planPicked(u), at = (x) => pl.steps.findIndex((s) => Number(s.rank) === Number(x.rank));   // the plan picked on its page
   const list = (pl ? ups.filter((x) => at(x) >= 0).sort((x, y) => at(x) - at(y)) : ups.slice().sort((x, y) => off(x) - off(y) || Number(x.rank) - Number(y.rank))).filter((x) => !DONE_COST[x.cost] && !done[doneKey(x)] && got.indexOf(gotKey(x)) < 0);
-  const d = nextSteps(Array.isArray(a.detail.checks) ? a.detail.checks : [], list, done, 1, pl ? (a.detail.live || {}).ups : null)[0];
-  if (!d) return null;
-  const full = String(d.upgrade || ''), text = full;
+  return nextSteps(Array.isArray(a.detail.checks) ? a.detail.checks : [], list, done, n, pl ? (a.detail.live || {}).ups : null).map((d) => {
+  const full = String(d.upgrade || ''), text = full.replace(/ \(\d+ points?\)$/, '');
   const ps = pl && pl.steps.find((s) => Number(s.rank) === Number(d.rank)), g = ps ? ps.dps : pctOf(d.gain_dps), e = ps ? ps.ehp : pctOf(d.gain_ehp);   // the plan's own figure, as on the character's page
   const gain = g != null && g > 0 && (e == null || g >= e) ? signPct(g) + ' DPS' : e != null && e > 0 ? signPct(e) + ' EHP' : '';
   const k = (window.nowOf && window.nowOf(id) || {}).next;   // with the settings on its page, once it has been opened
-  return { text, full, gain: k && k.t === full ? k.g : gain, fix: !!d.fix };
+  return { text, full, gain: k && k.t === full ? k.g : gain, fix: !!d.fix, d };
+  });
 }
+const cardNext = (id) => cardSteps(id, 1)[0] || null;
 // ---------- Characters: roster, upload box, views
 /* Characters are personal: each person's list lives in their own space (data/users/<id>/dashboard/characters: a collection path needs an odd number of parts), so nobody
    sees anyone else's. STORE_PATH is filled in once the signed-in id is known; writes wait for it. */
@@ -108,7 +109,7 @@ function showView(v) {
   if (v === 'char' && !activeChar() && !ownerView(true)) v = 'home';  // the Duelist page is the owner's
   VIEW = v;
   if (typeof svView === 'function') svView(v);
-  removeArm = null; if (renaming) { renaming = null; renameMsg = ''; dash.draw('home_cards'); } // a half-done rename does not wait for you
+  removeArm = null; if (renaming) { renaming = null; renameMsg = ''; homeDraw(); } // a half-done rename does not wait for you
   document.querySelectorAll('.nj-view').forEach((e) => { const on = e.dataset.view === v; e.classList.toggle('on', on); e.hidden = !on; });
   const pg = document.querySelector('.pg');
   if (pg && pg.scrollIntoView) pg.scrollIntoView({ block: 'start' });
@@ -116,19 +117,11 @@ function showView(v) {
 }
 document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
 
-// ----- the start page: your character first (home_hero in lead.js), then the four things people come to do (index.html, #home-start), then the other characters
+// ----- the start page: the character on top and the cards (desk.js), then a row for a drop and the best farm (index.html, #home-start)
 function startChar() {   // the character used last, else the first one with a page of its own, else the first one
   const r = (rowsOf('roster') || []).filter((c) => !c.sample), l = lastChar();
   return r.find((c) => c.id === l) || r.find((c) => c.has_detail || c.id === 'main') || r[0] || null;
 }
-const START_DO = {
-  drop: () => { showView('craft'); setTimeout(() => { const d = document.getElementById('filter-done'), t = document.getElementById('item-text'); if (d && d.offsetParent) d.click(); if (t && t.offsetParent) t.focus({ preventScroll: true }); }, 60); },
-  up: () => openAdd(),
-  farm: () => { showView('strats'); const t = document.getElementById('strat-t-maps'); if (t) t.click(); },
-  filter: () => { showView('craft'); setTimeout(() => { const d = document.getElementById('filter-done'), b = document.getElementById('btn-filter'); if (b && !(d && d.offsetParent)) b.click(); }, 60); }
-};
-document.querySelectorAll('[data-hs]').forEach((b) => b.addEventListener('click', () => START_DO[b.dataset.hs]()));
-
 dash.calc('roster', {
   inputs: ['uploads', 'maindoc'],
   title: 'Characters on the home page',
@@ -452,6 +445,9 @@ dash.draw('up_done', (box) => {
 // ----- rename a character from its card (21 Dec 2026). The name is saved on the character itself: an added
 // character's own document, or the Duelist's data/team/meta/main, so the analysis chat and every view use it too.
 let renaming = null, renameMsg = '';
+function homeDraw() { ['home_hero', 'home_cards'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not yet */ } }); }
+window.homeRename = (id) => { if (id === undefined) return renaming; renaming = id; renameMsg = ''; homeDraw(); };
+window.renameForm = renameForm;
 const PENCIL = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
 async function renameChar(c, name) {
   const db = await claude.use('db');
@@ -467,12 +463,12 @@ function renameForm(c) {
   const inp = document.createElement('input');
   inp.type = 'text'; inp.className = 'nj-renamein'; inp.value = c.name || ''; inp.maxLength = 60; inp.autocomplete = 'off'; inp.spellcheck = false;
   lab.append(inp);
-  const msg = make('p', 'nj-sethelp', renameMsg || 'Shown on its card and its pages. Your Path of Building code keeps its own name.');
+  const msg = make('p', 'nj-sethelp', renameMsg);
   msg.setAttribute('aria-live', 'polite');
   const row = make('div', 'nj-setctl');
   const save = make('button', 'pg-btn nj-btn', 'Save'); save.type = 'submit';
   const cancel = make('button', 'pg-btn', 'Cancel'); cancel.type = 'button';
-  const close = () => { renaming = null; renameMsg = ''; dash.draw('home_cards'); };
+  const close = () => { renaming = null; renameMsg = ''; homeDraw(); };
   cancel.addEventListener('click', close);
   f.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } });
   f.addEventListener('submit', async (e) => {
@@ -480,7 +476,7 @@ function renameForm(c) {
     const name = inp.value.replace(/\s+/g, ' ').trim();
     if (!name || name === c.name) { close(); return; }
     save.disabled = cancel.disabled = inp.disabled = true; msg.textContent = 'Saving\u2026';
-    try { await renameChar(c, name); renaming = null; renameMsg = ''; toast('Renamed to ' + name + '.'); dash.draw('home_cards'); }
+    try { await renameChar(c, name); renaming = null; renameMsg = ''; toast('Renamed to ' + name + '.'); homeDraw(); }
     catch (err) { save.disabled = cancel.disabled = inp.disabled = false; renameMsg = 'Not saved: ' + ((err && err.message) || 'unknown error'); msg.textContent = renameMsg; }
   });
   row.append(save, cancel);
@@ -490,6 +486,7 @@ function renameForm(c) {
 }
 
 // ----- the home page
+// the cards are drawn by homeCards (desk.js): a picture of each character, and a press puts it at the top of the page
 function buildHome(box) {
   const r = rowsOf('roster');
   box.replaceChildren();
@@ -499,87 +496,7 @@ function buildHome(box) {
     else box.append(make('span', 'pg-note', 'Loading characters\u2026'));
     return;
   }
-  // the one at the top of the page is not said again here, but for its name while it is being changed
-  const top = window.homeHero ? window.homeHero() : null, H = document.getElementById('home-h'), V = document.getElementById('view-home'), rest = r.filter((c) => c.id !== top || renaming === c.id); if (H) H.textContent = top ? 'Your other characters' : 'Characters'; if (V) V.classList.toggle('home-one', !!top && !rest.length);
-  rest.forEach((c) => {
-    const full = c.status === 'Full dashboard';
-    if (renaming === c.id) { const w = make('div', 'nj-cwrap'); w.append(renameForm(c)); box.append(w); return; }
-    const card = make('button', 'nj-char' + (full ? ' nj-full' : ''));
-    card.type = 'button';
-    card.setAttribute('aria-label', 'Open ' + c.name);
-    const top = make('div', 'nj-ctop');
-    const ic = make('div', 'nj-cicon'); ic.innerHTML = ascArtHTML(c.asc, c.cls) || '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.swords + '</svg>';
-    const id = make('div', 'nj-cid');
-    id.append(make('div', 'nj-cname', c.name), make('div', 'nj-csub', ['Level ' + (c.level || '?'), c.asc || c.cls].filter(Boolean).join(' ')));
-    top.append(ic, id, make('span', 'nj-cchip ' + (full || c.status === 'Analysed' ? 'nj-cchip-on' : ''), full ? 'Analysed' : c.status));
-    card.append(top);
-    if (c.main_skill) { const m = make('div', 'nj-cmeta'); m.append(pic(c.main_skill, null, 'swords', 'gem'), make('span', null, c.main_skill)); card.append(m); }
-    const hasNums = (c.status === 'Analysed' || c.basic || c.sample) && (c.sus_dps != null || c.ehp != null || c.life != null);
-    if (!full && !hasNums && !c.running && !c.requested) card.classList.add('nj-bare');   // nothing measured yet: a short row (pics.css)
-    if (full || hasNums) {
-      const st = make('div', 'nj-cstats');
-      const now = (window.nowOf && window.nowOf(c.id)) || {}, bossFirst = !full || c.dps_boss != null; // the same sustainable boss number the character's Overview leads with
-      [[bossFirst ? 'DPS' : 'Map DPS', bossFirst ? now.dps || bossNow(c.id, full ? c.dps_boss : c.sus_dps) : c.dps_map], ['EHP', now.ehp || c.ehp], ['Life', c.life]].forEach(([k, v]) => {
-        const cell = make('div', 'nj-cs'); if (k === 'DPS') cell.title = 'Sustainable damage per second in a Pinnacle boss fight, with your config changes';
-        // a million or more does not fit the card's small box: show 1.83M, with the exact figure on hover
-        const big = v != null && Math.abs(v) >= 1e6;
-        const num = make('b', null, v != null ? (big ? d3.format('.3~s')(v).replace('G', 'B') : fmtInt(v)) : '\u2014');
-        if (big) num.title = fmtInt(v);
-        const cap = make('i'); cap.append(sy(k === 'EHP' ? 'shield' : k === 'Life' ? 'heart' : 'swords'), k); cell.append(num, cap); st.append(cell);
-      });
-      card.append(st);
-    }
-    const nx = cardNext(c.id);
-    if (nx) {
-      const n = make('div', 'nj-cnext'); n.title = nx.full;
-      n.append(make('span', 'nj-cnext-k', 'Next'), make('span', 'nj-cnext-t', nx.text));
-      if (nx.gain) n.append(make('b', 'nj-cnext-g', nx.gain));
-      card.append(n);
-    }
-    const foot = make('div', 'nj-cfoot', c.analysed_at ? 'Analysed ' + ageText(c.analysed_at) : 'Not analysed yet'); foot.title = 'Build code updated ' + (c.code_at ? ageText(c.code_at) : 'never');
-    if (c.running) foot.append(' ', chip('Analysing', 'pg-c-check'));
-    else if (c.requested) foot.append(' ', chip('Analysis requested', 'pg-c-check'));
-    else if (c.failed) foot.append(' ', chip('Last analysis did not finish', 'pg-c-check'));
-    else if (c.changed) foot.append(' ', chip('Changed since analysis', 'pg-c-check'));
-    else if (c.has_detail && !c.basic && !c.sample && adviceOld(c.analysed_at)) foot.append(' ', chip('Analyse again: better advice now', 'pg-c-check'));
-    card.append(foot);
-    if (c.running || c.requested) { const slot = make('div', 'nj-progslot'); slot.dataset.cid = c.id; slot.append(progBar(c.running ? 'running' : 'requested', c.progress, c.id)); card.append(slot); }
-    card.addEventListener('click', () => {
-      if (full) { openChar(null); }
-      else if (c.has_detail) { openChar(c.id); }
-      else { setChar(null); basicId = c.id; dash.draw('basic_view'); showView('basic'); }
-    });
-    const wrap = make('div', 'nj-cwrap');
-    const own = charSet(c.id).accent;
-    if (own) setAccentVars(wrap, own);
-    wrap.append(card);
-    if (full || c.has_detail) {
-      const gear = make('button', 'nj-cgear');
-      gear.type = 'button';
-      gear.title = 'Settings for ' + c.name;
-      gear.setAttribute('aria-label', 'Settings for ' + c.name);
-      gear.innerHTML = '<svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7c-.1-.6-.1-1.2 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 7.1a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" transform="translate(0 1.5)"/></svg>';
-      gear.addEventListener('click', () => { const id = full ? null : c.id; rememberChar(id); setChar(id); selectTab('settings'); showView('char'); });
-      wrap.append(gear);
-    }
-    if (c.id !== 'main' || ownerView()) {
-      const pen = make('button', 'nj-cgear nj-cren' + (full || c.has_detail ? ' nj-cren2' : ''));
-      pen.type = 'button';
-      pen.title = 'Rename ' + c.name;
-      pen.setAttribute('aria-label', 'Rename ' + c.name);
-      pen.innerHTML = PENCIL;
-      pen.addEventListener('click', () => { renaming = c.id; renameMsg = ''; dash.draw('home_cards'); });
-      wrap.append(pen);
-      wrap.classList.add(full || c.has_detail ? 'nj-has2' : 'nj-has1');
-    }
-    box.append(wrap);
-  });
-  const add = make('button', 'nj-char nj-addcard');
-  add.type = 'button';
-  const first = !r.some((c) => !c.sample);   // the main character counts: its owner was told to add a first one (30 Dec 2026)
-  add.append(make('span', 'nj-plus', '+'), (() => { const t = make('span', 'nj-addt'); t.append(make('b', null, first ? 'Add your first character' : 'Add a character')); if (first) t.append(make('span', 'nj-addhint', 'Paste a Path of Building code. About a minute, then Claude can analyse it.')); return t; })());
-  add.addEventListener('click', openAdd);
-  if (!top) box.append(add);   // with a character there it is one of the four above
+  if (window.homeCards) window.homeCards(box, r);
 }
 function tickHome(box) {
   if (VIEW !== 'home') return;

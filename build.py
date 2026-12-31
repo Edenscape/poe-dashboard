@@ -10,7 +10,7 @@ ORDER = ['core', 'characters', 'settings', 'tree', 'character', 'whatif', 'plan'
 # and the owner's main character vanished from the live dashboard). What main.js needs from a more.js part goes on window (setupShare in setup.js).
 # The page test does not catch this: a browser loading the files as plain scripts shares their variables.
 BUNDLES = [('main.js', ORDER), ('more.js', ['setup', 'more', 'terms', 'refresh', 'treemap']),
-           ('guide.js', ['guide', 'record', 'learn', 'gear', 'upgrades', 'overview', 'lead', 'motion', 'frost', 'planner', 'jump', 'early'])]   # after more.js: folded into strats.js on the live dashboard, where more.js has no room for it
+           ('guide.js', ['guide', 'record', 'learn', 'gear', 'upgrades', 'overview', 'lead', 'desk', 'motion', 'frost', 'planner', 'jump', 'early'])]   # after more.js: folded into strats.js on the live dashboard, where more.js has no room for it
 # The marks of the rules that made a piece of advice (29 Dec 2026): a chat changes them without thinking of it, so the build writes them. rulesv.py for the
 # analysis, RULES in craft_engine.js for the crafting odds. The date is the day the mark last changed
 def rule_marks():

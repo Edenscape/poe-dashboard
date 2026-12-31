@@ -73,7 +73,7 @@ const ACCENTS = {
   frost: ['#56c6f7', '#1ea7e8', '#b3e6fd', '#10100f'], ember: ['#fb8a3c', '#ea6a12', '#fdc39b', '#1c0a02'],
   arcane: ['#b8a1fb', '#8b6cf4', '#ddd2fe', '#130b27'], crimson: ['#f76680', '#e11d48', '#fdb2c0', '#1f0309'],
 };
-const TAB_KEYS = ['overview', 'upgrades', 'try', 'skills', 'tree', 'health', 'charset'];
+const TAB_KEYS = ['overview', 'upgrades', 'try', 'gear', 'skills', 'tree', 'health', 'charset'];
 function accentOf(key) { return Object.prototype.hasOwnProperty.call(ACCENTS, key) || /^#[0-9a-f]{6}$/i.test(key) ? key : 'ivory'; }
 // any colour the player picked: lifted until it reads on black, with a lighter one for text
 function accentVals(k) {
@@ -96,7 +96,7 @@ function setAccentVars(el, key) { const k = accentOf(key), d = accentVals(k), l 
 function charKey() { return activeChar() || 'main'; }
 /** One character's own settings (colour, opening tab, ranking, hidden rows, Spirit), kept under chars in the settings document. */
 function charSet(id) { const c = settingsNow().chars; const v = c && typeof c === 'object' ? c[id || charKey()] : null; return v && typeof v === 'object' ? v : {}; }
-function themeKey() { return accentOf((VIEW === 'char' && charSet().accent) || settingsNow().accent); }
+function themeKey() { return accentOf(settingsNow().accent); }
 function applyTheme() {
   try {
     const k = themeKey(), big = settingsNow().large === true;
@@ -526,7 +526,6 @@ const ICONS = {
 const ART_ALIAS = { 'life flask': 'ultimate life flask', 'mana flask': 'ultimate mana flask' };
 let ART_KEYS = null;
 function artFor(it) {
-  if (settingsNow().plain_icons === true) return null;
   const IA = window.ITEM_ART || {}, tidy = (s) => String(s || '').toLowerCase().replace(/[\u2019\x60]/g, "'").replace(/^(superior|exceptional) /, '').trim();
   const n = tidy(it.name), b = tidy(it.base), hit = (k) => IA[k] || IA[ART_ALIAS[k]];
   if (!n) return null;

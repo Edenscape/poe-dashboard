@@ -218,7 +218,7 @@ window.craftMount = function (ROOT, API) {
     ROOT.classList.toggle('is-empty', !(INFO && INFO.slug));
     if (!INFO || !INFO.slug) {
       const blank = !(($('#item-text').value || '').trim());
-      v.innerHTML = blank ? '' : `<div class="errbox">${esc(INFO && INFO.warnings.length ? INFO.warnings[0] : 'Could not read that as an item.')}</div>`; st.innerHTML = `<h2>Or try one</h2><div class="ex-chips" role="group" aria-label="Try an example">${[['ring', 'Ring'], ['amulet', 'Amulet'], ['body', 'Body armour'], ['boots', 'Boots'], ['shield', 'Shield'], ['bow', 'Bow']].map(([k, t]) => `<button class="ex-chip" type="button" data-ex="${k}">${ico((EXAMPLE_SPECS[k] || {}).base)}<span>${t}</span></button>`).join('')}</div>${goalPick()}`; return;
+      v.innerHTML = blank ? '' : `<div class="errbox">${esc(INFO && INFO.warnings.length ? INFO.warnings[0] : 'Could not read that as an item.')}</div>`; st.innerHTML = goalPick(); return;
     }
     const gd = anyGoal() && ENG.G[STATE.slug].loaded ? GOOD_FOR() : null, sat = x => (gd ? !!x.m && gd.has(x.m.id) : TARGETS.some(t => x.m && t.ids.has(x.m.id)));
     const cap = n => (INFO.rarity === 'magic' ? Math.min(1, n) : n);
@@ -1276,7 +1276,8 @@ window.craftMount = function (ROOT, API) {
   function goalPick() {
     if (!ENG) return '';
     const L = shopBases().map(x => x.s).sort((a, b) => typeWord(a).localeCompare(typeWord(b))), cur = L.includes(S.goalType) ? S.goalType : 'Rings';
-    return `<h2>Or start from a goal</h2><p class="note">No item yet? Pick what to make. You get a cheap, a good and a great version, and how to make each. High-end items, at the top, has what top players wear.</p><div class="row goal-row"><select id="goal-type" aria-label="Kind of item">${L.map(s => `<option value="${s}"${s === cur ? ' selected' : ''}>${esc(typeWord(s))}</option>`).join('')}</select><select id="goal-base" aria-label="Base">${goalOpts(cur)}</select><button class="btn small" id="goal-go" type="button">Start</button></div>${aimHtml()}`;
+    const kind = s => s.replace(/_(?:str|dex|int)(?:_(?:dex|int))?$/, ''), P = new Map(); L.forEach(s => { if (!P.has(kind(s))) P.set(kind(s), s); });
+    return `<h2>Or start from a goal</h2><div class="gk" role="group" aria-label="What to make">${[...P].map(([k, s]) => `<button type="button" class="gk-b${k === kind(cur) ? ' on' : ''}" data-gk="${s}">${ico((goalBases(s)[0] || {}).n)}<span>${esc(k.replace(/_/g, ' '))}</span></button>`).join('')}</div><div class="row goal-row"><select id="goal-type" aria-label="Kind of item">${L.map(s => `<option value="${s}"${s === cur ? ' selected' : ''}>${esc(typeWord(s))}</option>`).join('')}</select><select id="goal-base" aria-label="Base">${goalOpts(cur)}</select><button class="btn small" id="goal-go" type="button">Start</button></div>${aimHtml()}`;
   }
   /** A white base of that kind becomes the item on the page, with the most wanted mods as a first goal to change. Nothing is planned until asked. */
   async function goalStart(slug, base, copy) {
@@ -1810,7 +1811,7 @@ window.craftMount = function (ROOT, API) {
   }
   function renderDrops() {
     const L = drops(), left = L.filter(d => d.g == null).length, b = $('#btn-sort'); if (!b) return;
-    b.textContent = L.length ? `Sort drops (${L.length})` : 'Sort drops'; b.hidden = SORTING; if (!SORTING) return;
+    b.textContent = L.length ? `Sort (${L.length})` : 'Sort'; b.hidden = SORTING; if (!SORTING) return;
     $('#sort-sub').textContent = !L.length ? 'Nothing pasted yet.' : left ? `Checking ${L.length - left + 1} of ${L.length}…` : `${L.length} sorted, best first. A quick look: open one for its real plan.`;
     $('#sort-again').hidden = $('#sort-clear').hidden = !L.length;
     const M = L.map((d, i) => ({ d, i })).sort((x, y) => (x.d.g == null ? 9 : x.d.g) - (y.d.g == null ? 9 : y.d.g) || (x.d.low ? 1 : 0) - (y.d.low ? 1 : 0) || (y.d.sort || 0) - (x.d.sort || 0));
@@ -2954,7 +2955,7 @@ window.craftMount = function (ROOT, API) {
     $('#res-sort').addEventListener('change', () => { S.sort = $('#res-sort').value; persist(); if (lastResult && !$('#btn-plan').disabled) { renderResults(lastResult, lastOpts || econOpts()); queueReroll(); } });
     $('#x-filters').addEventListener('change', () => { persist(); queueReroll(); queueIdeas(); if (STATE && TARGETS.length) runPlan(false); });
     $('#ex-more').addEventListener('change', e => { const k = e.target.value; e.target.value = ''; if (k) loadExample(k); });
-    $('.grid').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (b) loadExample(b.dataset.ex); });
+    $('.grid').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (b) loadExample(b.dataset.ex); const g = e.target.closest('[data-gk]'); if (g) { const t = $('#goal-type'); t.value = g.dataset.gk; t.dispatchEvent(new Event('change', { bubbles: true })); ROOT.querySelectorAll('.gk-b').forEach(x => x.classList.toggle('on', x === g)); } });
     $('#item-text').addEventListener('focus', () => { if (STATE) $('#item-text').select(); });   // so the next paste replaces this item
     $('#item-view').addEventListener('change', e => {
       if (e.target.id === 'it-ess') { const x = INFO.mods[+e.target.value]; $('#item-text').value = markEss($('#item-text').value, INFO, x ? x.m : null); persist(); renderTrack(); refreshAll(false).then(() => { if (STATE && TARGETS.length) runPlan(false); }); return; }
@@ -3294,7 +3295,7 @@ dash.draw('craft_app', {
     const host = document.createElement('div');
     host.className = 'cr';
     el.append(host);
-    window.craftMount(host, { data: crData, group: crGroup, chars: crChars, icons: () => typeof settingsNow !== 'function' || settingsNow().plain_icons !== true });
+    window.craftMount(host, { data: crData, group: crGroup, chars: crChars, icons: () => true });
     return { host };
   },
   update(el, made) {

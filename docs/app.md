@@ -26,6 +26,8 @@ which showed only once the app was opened again. A save that fails does not hold
 ## Known gaps
 - **The box over the game** (`app/clip_draw.go`) is in the refined look: TeX Gyre Heros from `app/font/` (taken out of `dashboard/font.css`: change both together), the page's dark colours typed in by hand (change them with
   `pics.css`), the call as a word in its colour, no tile behind a picture, and one line, above what it means for the player's own character. Always dark, as it lies over the game. `POE2_BOX_SHOTS=<folder> go test .` in `app/` draws every kind. Not tested: in the game.
+- **Settings, In game** (1 Jan 2027, `game_set` in `local/app.js`): Watch what I copy, Show the box, Box key, Box size (1.3 times), Stays for (4 s, 8 s, until the pointer moves). **The box key** shows the last box again or takes it away (`setBoxKey`, `keys.box` in
+  `app/clip_windows.go`). It is only watched: it is not taken from the game and nothing is sent to it. Copying stays Ctrl+C in the game: the app presses no keys there (the game's makers do not say that a tool may). Ctrl+C and Ctrl+D (the game's skip) are warned about. Not tested: any of it on Windows.
 - **The update notice** on Home (`.lc-update`, `local/base.css`) is a plain row with an outlined button. To see it: `LOCAL_STATE.update = {newer: true, version: 'x'}; dash.draw('lc_update')`.
 - How the app is built, what it adds to the page and how to release: `README.md`. The owner's short test before a release: `docs/release-test.md`.
 

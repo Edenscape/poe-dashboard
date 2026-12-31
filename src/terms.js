@@ -39,7 +39,7 @@ const GLOSS = [
 const GL_ANY = new RegExp(GLOSS.map((g) => '(' + g[0].source + ')').join('|'), 'gi');
 const GL_NOT = 'button, a, summary, label, input, textarea, select, option, svg, h1, h2, h3, h4, th, dt, dl, pre, code, kbd, [role=button], [role=tab], [role=dialog], .term, .term-pop, .tour, .nj-nav, .nj-cards, .nj-name, .nj-rm-g, .gm-tag, .nj-th, .pt';
 let glAt = [], glT = 0;   // glAt: [{ range, g }], what is underlined now
-const glOn = () => settingsNow().terms !== 'off';
+const glOn = () => true;
 function glScan() {
   glT = 0; glAt = [];
   const view = document.querySelector('.nj-view.on');
@@ -74,6 +74,5 @@ document.addEventListener('click', (e) => {
   const same = termAt && termAt.def && termAt.def[1] === def[1] && termAt.x === h.r.left; termAt = same ? null : { def, x: h.r.left, y: h.r.bottom + 6, at: Date.now() }; dash.draw('term_pop');
 }, true);
 new MutationObserver(glSoon).observe(document.querySelector('.pg') || document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'open'] });
-document.querySelectorAll('#set-terms').forEach((el) => el.addEventListener('change', () => saveSettings({ terms: el.checked ? null : 'off' }).then(glSoon)));
-dash.onData(() => { document.querySelectorAll('#set-terms').forEach((el) => { el.checked = glOn(); }); glSoon(); });
+dash.onData(() => glSoon());
 glSoon();
