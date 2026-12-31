@@ -1,12 +1,12 @@
 // ===== Back (30 Dec 2026): a round button at the top left of every page but Home, that stays there while the page moves. On a computer it stands in the menu, where the logo is on Home. It goes to where you came from: the page, the
-// character, the tab, or a page inside Crafting, at the height you left it, and in the end Home. docs/page.md =====
+// character, the tab, a farm, or a page inside Crafting, at the height you left it, and in the end Home. docs/page.md =====
 const BK = { b: document.getElementById('nav-back'), L: [], at: null, y: 0, t: 0, busy: false, hold: false };   // L: the places before this one, at: this one, y: how far down it is
 const BK_IN = { high: 'p-high', shop: 'p-shop', filter: 'p-filter', sort: 'p-sort' };   // the pages inside Crafting: #btn-<name> opens one and #<name>-done closes it
 const BK_NAME = { home: 'Home', craft: 'Craft', strats: 'Strats', settings: 'Settings', level: 'the plan' }, BK_TAB = { overview: 'Overview', upgrades: 'Upgrades', 'try': 'Try', gear: 'Gear', skills: 'Skills', tree: 'Tree' };
 function bkInner() { return Object.keys(BK_IN).find((k) => { const e = document.getElementById(BK_IN[k]); return e && !e.hidden; }) || ''; }
 function bkPlace() {
   const t = document.querySelector('.nj-tabbtn.on');
-  return { v: VIEW, char: VIEW === 'char' ? activeChar() || 'main' : VIEW === 'basic' ? basicId : '', tab: VIEW === 'char' && t ? t.dataset.tab : '', sub: VIEW === 'craft' ? bkInner() : VIEW === 'level' && window.levelPlans ? window.levelPlans.at() : '' };
+  return { v: VIEW, char: VIEW === 'char' ? activeChar() || 'main' : VIEW === 'basic' ? basicId : '', tab: VIEW === 'char' && t ? t.dataset.tab : '', sub: VIEW === 'craft' ? bkInner() : VIEW === 'level' && window.levelPlans ? window.levelPlans.at() : VIEW === 'strats' && window.StratsKit && window.StratsKit.at ? window.StratsKit.at() : '' };
 }
 const bkSame = (a, b) => a.v === b.v && a.char === b.char && a.tab === b.tab && a.sub === b.sub;
 // what scrolls: the window in the app, a frame of the dashboard on the live one
@@ -20,7 +20,7 @@ function bkCheck() {
   if (!quick) { BK.t = Date.now(); BK.y = 0; } BK.at = p; bkShow();
 }
 function bkShow() {
-  if (!BK.b) return; const p = BK.L[BK.L.length - 1] || { v: 'home' }, n = p.v === 'char' ? BK_TAB[p.tab] || 'the character' : p.v === 'level' && !p.sub ? 'Plan a new character' : BK_NAME[p.v] || 'the character';
+  if (!BK.b) return; const p = BK.L[BK.L.length - 1] || { v: 'home' }, n = p.v === 'char' ? BK_TAB[p.tab] || 'the character' : p.v === 'level' && !p.sub ? 'New character' : BK_NAME[p.v] || 'the character';
   BK.b.hidden = VIEW === 'home'; BK.b.setAttribute('aria-label', 'Back to ' + n); BK.b.title = 'Back to ' + n;
 }
 function bkGo() {
@@ -30,6 +30,7 @@ function bkGo() {
     if (p.v === 'char') { const id = p.char === 'main' ? null : p.char; rememberChar(id); setChar(id); selectTab(p.tab); }
     if (p.v === 'basic') { setChar(null); basicId = p.char; dash.draw('basic_view'); }
     if (p.v === 'level' && window.levelPlans) { const d = window.levelPlans.doc; window.levelPlans.show(p.sub && d && d.plans[p.sub] ? p.sub : null); } else showView(p.v);
+    if (p.v === 'strats' && window.StratsKit && window.StratsKit.at && window.StratsKit.at() !== p.sub) window.StratsKit.open(p.sub || null);
     if (p.v === 'craft') { const now = bkInner(), b = document.getElementById(p.sub ? 'btn-' + p.sub : now + '-done'); if (now !== p.sub && b) b.click(); }
   } finally { BK.busy = false; }
   if (p.v === 'home') BK.L = [];

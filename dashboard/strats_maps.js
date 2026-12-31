@@ -933,7 +933,7 @@ function go(tab, farm, part, still) {
   const show = !f ? (tab === 'maps' ? 'list' : tab) : !f.setup ? f.panel : NAV.part === 'guide' ? guide[0] : 'maps';
   TABS.forEach((b) => { const on = b.dataset.strat === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
   { const v = document.getElementById('view-strats'); v.classList.toggle('fm-in', !!f); v.dataset.at = f ? 'farm' : tab; } PANELS.forEach((p) => { p.hidden = p.dataset.strat !== show; }); head(f, guide); KIT.strip(); allMark();
-  if (!still) window.scrollTo({ top: 0 });
+  if (!still) window.scrollTo({ top: 0 }); if (window.backCheck) window.backCheck();
 }
 function head(f, guide) {
   const bar = document.querySelector('#view-strats .st-top'), old = bar.querySelector('.fm-back'); if (old) old.remove(); HEAD.hidden = !f; if (!f) { HEAD.replaceChildren(); return; }
@@ -1012,7 +1012,7 @@ live('strat_prices', PRICES, (S, host, px) => () => {
   S('rest').textContent = m.still + ' more are traded enough but did not really move' + (m.with ? ', ' + m.with + ' moved only as much as everything did' : '') + ', and ' + m.thin + ' are traded too little to say.';
 });
 
-KIT.farms = FARMS.map((f) => ({ id: f.id, name: f.name, tag: f.tag })); KIT.open = (id) => go('maps', id);   // for the jump box (src/jump.js)
+KIT.farms = FARMS.map((f) => ({ id: f.id, name: f.name, tag: f.tag })); KIT.open = (id) => go('maps', id); KIT.at = () => (NAV.tab === 'maps' && NAV.farm) || '';   // for the jump box (src/jump.js)
 KIT.top = () => { const px = readPx(), L = FARMS.filter((f) => f.setup).map((f) => ({ f, e: earnOf(f.earn, px) })).filter((x) => x.e).sort((a, b) => b.e.mid - a.e.mid)[0]; return L ? { id: L.f.id, name: L.f.name, art: L.f.art, pay: (L.e.lo === L.e.hi ? 'About ' + L.e.lo : L.e.lo + ' to ' + L.e.hi) + ' div an hour' } : null; };   // Home's row (src/desk.js)
 // Old names for the tabs still work: other pages and links ask for a panel by name
 KIT.tab = (k) => { const g = Object.keys(GUIDES).find((id) => GUIDES[id][0] === k && (k !== 'exped' || id === (ST.goal === 'grand' ? 'grand' : 'exped'))); if (k === 'temple' || k === 'trial') go('maps', k); else if (g) go('maps', g, 'guide'); else go(k); };

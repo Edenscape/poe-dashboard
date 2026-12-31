@@ -38,13 +38,13 @@ tmp = os.path.join(out, 'level.tmp.js'); wr('level.tmp.js', s)
 if ters: s = subprocess.run([ters, tmp, '--no-compress', '--mangle', '-f', 'beautify=false,comments=false,max_line_len=500'], capture_output=True, text=True, encoding='utf-8', check=True).stdout
 os.remove(tmp)
 wr('craft_engine.js', short('craft_engine.js') + '\n;\n/* ===== level.js (folded in by live_fold.py) ===== */\n' + s)   # the same day, with Void Flux: it went over
-wr('strats.js', rd(os.path.join(src, 'strats.js')) + '\n;\n/* ===== quick.js (folded in by live_fold.py) ===== */\n' + short('quick.js') + '\n;\n/* ===== guide.js (folded in by live_fold.py) ===== */\n' + short('guide.js'))   # short since 31 Dec 2026: the lead, the build planner and the jump box are in guide.js
-wr('strats_maps.js', rd(os.path.join(src, 'strats_maps.js')) + '\n;\n/* ===== high.js (folded in by live_fold.py) ===== */\n' + short('high.js'))   # short since 31 Dec 2026: 600 bytes were left. The crafting page asks for it once it is drawn
+wr('strats.js', short('strats.js') + '\n;\n/* ===== quick.js (folded in by live_fold.py) ===== */\n' + short('quick.js') + '\n;\n/* ===== guide.js (folded in by live_fold.py) ===== */\n' + short('guide.js'))   # short since 31 Dec 2026: the lead, the build planner and the jump box are in guide.js; strats.js itself since 1 Jan 2027
+wr('strats_maps.js', short('strats_maps.js') + '\n;\n/* ===== high.js (folded in by live_fold.py) ===== */\n' + short('high.js'))   # short since 31 Dec 2026: 600 bytes were left. The crafting page asks for it once it is drawn
 # the loading screen (local/boot.html): its styles in the first sheet, its shapes before the page. Without its script: that carries on from the app's first screen, and here there is none
 boot = rd(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'boot.html')).split('-->', 1)[1]; boot_css, boot_div = boot.split('<!--split-->')
 boot_css = re.sub(r'</?style>', '', boot_css).strip(); boot_div = re.sub(r'<script>.*?</script>', '', boot_div, flags=re.S).strip()
 wr('page.css', rd(os.path.join(src, 'page.css')) + '\n/* ===== pics.css (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'pics.css')) + '\n/* ===== boot.html (folded in by live_fold.py) ===== */\n' + boot_css + '\n')
-wr('strats.css', rd(os.path.join(src, 'strats.css')) + '\n' + rd(os.path.join(src, 'font.css')) + '\n/* ===== look.css (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'look.css')))
+wr('strats.css', rd(os.path.join(src, 'strats.css')) + '\n' + rd(os.path.join(src, 'font.css')) + '\n/* ===== look.css (folded in by live_fold.py) ===== */\n' + re.sub(r'[ \t]*/\*.*?\*/', '', rd(os.path.join(src, 'look.css')), flags=re.S))   # look.css without its notes since 1 Jan 2027: 3 KB were left
 h = rd(os.path.join(src, 'index.html'))
 h = re.sub(r'<script src="(?:pics(_data)?|craft_data|quick|guide|high|level)\.js"></script>\n?', '', h); h = re.sub(r'<link rel="stylesheet" href="(?:pics|font|look)\.css">\n?', '', h)
 if h.count('<div class="pg">') != 1: raise SystemExit('index.html changed: could not place the loading screen')
