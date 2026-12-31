@@ -62,7 +62,10 @@ def replace_lines(x, slot, pairs):
     iid = slot_item(x, slot); m = re.search(r'(<Item id="%s"[^>]*>)(.*?)(</Item>)' % iid, x, re.S); body = m.group(2)
     for old, new in pairs:
         oe, ne = html.escape(old, quote=False), html.escape(new, quote=False)
-        if oe not in body: raise SystemExit('%s: line not found: %s' % (slot, old))
+        if oe not in body:   # an anoint goes on whatever amulet is worn by then: a new one need not have the line it was written under
+            an = new.split('\n')[-1]
+            if not an.startswith('Allocates ') or not (old.startswith('Allocates ') or new == old + '\n' + an): raise SystemExit('%s: line not found: %s' % (slot, old))
+            at = body.find('<ModRange'); at = len(body.rstrip()) if at < 0 else len(body[:at].rstrip()); body = body[:at] + '\n' + html.escape(an, quote=False) + body[at:]; continue
         body = body.replace(oe, ne, 1)
     return x[:m.start(2)] + body + x[m.end(2):]
 def whole_item(x, slot, text):
@@ -98,10 +101,10 @@ def gem_add(x, new, gem_xml):
 def gem_swap(x, old, new, gem_xml=None):
     groups = re.findall(r'<Skill [^>]*>.*?</Skill>', x, re.S)
     g = groups[int(G) - 1] if G else next(s for s in groups if 'mainActiveSkill' in s)
-    og = re.search(r'<Gem [^>]*nameSpec="%s"[^>]*/>' % re.escape(html.escape(old, quote=True).replace('&#x27;', '&apos;')), g)
+    og = re.search(r'<Gem [^>]*nameSpec="%s"[^>]*(?:(?<=/)>|>.*?</Gem>)' % re.escape(html.escape(old, quote=True).replace('&#x27;', '&apos;')), g, re.S)
     if not og: raise SystemExit('gem not in main group: %s' % old)
     if not gem_xml:
-        ng = re.search(r'<Gem [^>]*nameSpec="%s"[^>]*/>' % re.escape(html.escape(new, quote=True).replace('&#x27;', '&apos;')), x)
+        ng = re.search(r'<Gem [^>]*nameSpec="%s"[^>]*(?:(?<=/)>|>.*?</Gem>)' % re.escape(html.escape(new, quote=True).replace('&#x27;', '&apos;')), x, re.S)
         if not ng: raise SystemExit('no XML for gem %s: give gem_xml' % new)
         gem_xml = ng.group(0)
     return x.replace(g, g.replace(og.group(0), gem_xml, 1), 1)
@@ -114,7 +117,7 @@ def other_gem(x, c):
     s, e = skill_set(x); g = re.findall(r'<Skill [^>]*>.*?</Skill>', x[s:e], re.S)[int(c['group']) - 1]
     if c.get('add'): new = g.replace('</Skill>', c['add'] + '</Skill>', 1)
     else:
-        og = re.search(r'<Gem [^>]*nameSpec="%s"[^>]*/>' % re.escape(html.escape(c['swap'][0], quote=True).replace('&#x27;', '&apos;')), g)
+        og = re.search(r'<Gem [^>]*nameSpec="%s"[^>]*(?:(?<=/)>|>.*?</Gem>)' % re.escape(html.escape(c['swap'][0], quote=True).replace('&#x27;', '&apos;')), g, re.S)
         if not og: raise SystemExit('gem not in group %s: %s' % (c['group'], c['swap'][0]))
         new = g.replace(og.group(0), c['swap'][1], 1)
     return x[:s] + x[s:e].replace(g, new, 1) + x[e:]
@@ -373,7 +376,7 @@ if plan.get('rows') and float(plan.get('budget') or 0) > 0:
             if not near: return False
             have |= near; todo -= near
         return True
-    try: out['plans'] = plans.build(plan, out['base'], dict({r['key']: r for r in out['alone']}, **ALONE_OF_STEPS()), stacked, legal, LEVEL_PTS, float(plan['budget']), max(0, 4 - SUPS))
+    try: out['plans'] = plans.build(plan, out['base'], dict({r['key']: r for r in out['alone']}, **ALONE_OF_STEPS()), stacked, legal, LEVEL_PTS, float(plan['budget']), max(0, 4 - SUPS), out['steps'])
     except Exception as x: print('plans: %s: %s' % (type(x).__name__, x), flush=True)   # the analysis is whole without them
     for p_ in (out.get('plans') or {}).get('list', []): print('plan', p_['id'], p_['dps_pct'], p_['ehp_pct'], p_['cost'], [s['key'] for s in p_['steps']], flush=True)
 json.dump(out, open(a.out, 'w'), indent=1); JOB.end(ROWS)

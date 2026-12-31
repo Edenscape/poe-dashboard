@@ -108,6 +108,7 @@ def support_text(name):
         for f in glob.glob(os.path.join(DATA(), 'Skills', 'sup_*.lua')):
             for m in re.finditer(r'\n\tname = "([^"]*)",(?:\n\t(?!name)[^\n]*){0,3}?\n\tdescription = "((?:[^"\\]|\\.)*)"', open(f, encoding='utf-8', errors='replace').read()):
                 t = re.sub(r'\s+', ' ', m.group(2).replace('\\n', ' ').replace('\\"', '"')).strip()
+                t = re.sub(r'\s*Cannot Support [^.]*\.', '', t, flags=re.I) or t   # what it cannot support is not what you lose with it
                 _sup.setdefault(m.group(1).lower(), re.sub(r'^Supports [^.]*\.\s*', '', t) or t)
     return _sup.get(str(name or '').lower(), '')
 def readable(line, text):

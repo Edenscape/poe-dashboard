@@ -9,6 +9,8 @@ None of these is the game's. Each is a judgement, and sway.py says for every ana
   BAR      the share of a boss fight a condition has to be held for to count in the boss numbers (ahead.py: Shock, a planted
            Banner, Exposure that Shock keeps from running out)
   BACK     what a change has to gain, in the plan's own sum, to undo advice the player followed (followed.py)
+  THIRST   on a build whose main skill already uses Mana faster than it comes back: how much more a step may add to what is spent than it adds
+           to boss DPS. Over that it is an option with the reason, not a step (autoplan.py)
   FIND     no trade: what still counts as common enough to find by playing, as its price in divines on the trade league (a price
            is the only figure there is for how rare a thing is)
   WHOLE    the whole rares a gear step is measured with (whole.py): on which tier each grade's lines are (0 is the best one the character
@@ -26,10 +28,15 @@ REC = 2.0    # recovery: each 1% of your life and energy shield back a second co
 LEECH = .5   # leech only runs while you hit
 BAR = .9     # held for this share of a boss fight, a condition counts
 BACK = 10.0  # % of boss DPS, defence and the rest counted at the plan's weights. Most passive steps gain 2 to 5
+THIRST = 10.0  # % of what was spent, over the % of boss DPS gained
 FIND = 1.0   # divines
 WHOLE = {'cheap': {'tier': 3, 'lines': 3, 'more': 1}, 'fair': {'tier': 2, 'lines': 4, 'more': 2}, 'good': {'tier': 1, 'lines': 5, 'more': 3}}
 YOUNG, NEAR = 65, 10
 def young(level): return 0 < int(level or 0) < YOUNG
+ACTS = ((15, 0), (31, -10), (45, -20), (53, -30), (60, -40), (YOUNG - 1, -50))   # up to this level, the act a character is taken to be in takes this off its elemental resistances (levels: levelplan.py's ACTS; penalties: Path of Building's own list)
+def penalty(level):
+    """what the campaign takes off the elemental resistances by now. None from YOUNG on: Path of Building's own -60 is right there"""
+    return next((p for l, p in ACTS if int(level) <= l), None) if young(level) else None
 def points_ahead(level):
     """the points from levelling a plan may spend"""
     left = max(0, 100 - int(level or 0)); return min(left, NEAR) if young(level) else left

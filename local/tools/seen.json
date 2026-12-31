@@ -773,9 +773,9 @@
 }
 },
 "craft-new": {
-"at": "2026-12-29",
+"at": "2027-01-01",
 "league": "Conquerors of Wraeclast",
-"patch": "1.0.1.2.2",
+"patch": "1.0.1.2.3",
 "text": {
 "currency:Adaptive Alloy": "traded",
 "currency:Adaptive Catalyst": "traded",
@@ -1087,7 +1087,6 @@
 "currency:Omen of Chance": "traded",
 "currency:Omen of Chaotic Effectiveness": "traded",
 "currency:Omen of Chaotic Monsters": "traded",
-"currency:Omen of Chaotic Quantity": "traded",
 "currency:Omen of Chaotic Rarity": "traded",
 "currency:Omen of Dextral Annulment": "traded",
 "currency:Omen of Dextral Crystallisation": "traded",
@@ -2592,40 +2591,11 @@
 "text": {}
 },
 "pictures": {
-"at": "2026-12-29",
+"at": "2027-01-01",
 "league": "Conquerors of Wraeclast",
-"patch": "1.0.1.2.2",
+"patch": "1.0.1.2.3",
 "text": {
-"picture:Caged Mammoth": "has no picture",
-"picture:Gatecrasher": "has no picture",
-"picture:Goldshaper": "has no picture",
-"picture:Ring": "has no picture",
-"picture:Runeforged Bloodletting Dagger": "has no picture",
-"picture:Runeforged Crone Knife": "has no picture",
-"picture:Runeforged Glass Shank": "has no picture",
-"picture:Runeforged Piercing Crossbow": "has no picture",
-"picture:Runeforged Sanctuary Sword": "has no picture",
-"picture:Runeforged Shortsword": "has no picture",
-"picture:Runemastered Ascetic Garb": "has no picture",
-"picture:Runemastered Bold Sabatons": "has no picture",
-"picture:Runemastered Chieftain Cuirass": "has no picture",
-"picture:Runemastered Closed Helm": "has no picture",
-"picture:Runemastered Deified Crest Shield": "has no picture",
-"picture:Runemastered Destroyer Mitts": "has no picture",
-"picture:Runemastered Featherweight Boots": "has no picture",
-"picture:Runemastered Frayed Shoes": "has no picture",
-"picture:Runemastered Gladiator Armour": "has no picture",
-"picture:Runemastered Goliath Greathelm": "has no picture",
-"picture:Runemastered Lamellar Mail": "has no picture",
-"picture:Runemastered Laminate Buckler": "has no picture",
-"picture:Runemastered Lavish Crown": "has no picture",
-"picture:Runemastered Maji Platemail": "has no picture",
-"picture:Runemastered Monument Greaves": "has no picture",
-"picture:Runemastered Reckoner Jacket": "has no picture",
-"picture:Runemastered Reefsteel Greaves": "has no picture",
-"picture:Runemastered Shaded Mask": "has no picture",
-"picture:The Master's Reach": "has no picture",
-"picture:Zalatl's Ire": "has no picture"
+"picture:Ring": "has no picture"
 }
 },
 "price-moves": {

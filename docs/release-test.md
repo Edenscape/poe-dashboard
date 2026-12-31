@@ -9,6 +9,7 @@ For a chat: give the owner the list under Now, in plain words. A line that passe
 what a user would notice and no chat could try. After a release, what was not tried moves to Still to try. Keep Now under eight lines: take a few from Still to try when it is short.
 
 ## Now: changed since 2026.12.31.3
+- [ ] **App window:** analyse a character again: the headline, the numbers over the plan and the first step on Upgrades, the Overview and the tree are the same plan (`docs/analysis.md`, What very different builds broke).
 - [ ] **App window:** analyse a character again and open Passive tree: a passive says how many top players take it, or that weapon sets aren't counted, and nothing in the wording is odd (`docs/analysis.md`, Top players against Path of Building).
 
 ## Still to try: in releases already, never tried for real

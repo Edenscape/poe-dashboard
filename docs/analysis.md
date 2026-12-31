@@ -16,6 +16,35 @@ Unless a part says otherwise, nobody has looked at it in the Windows window, on 
 - Tested on Linux: a first install, moves there and back, no connection, a version that does not exist, and `test_spark` whole, once as pinned and once with GitHub away and other versions wanted.
 - Not tested: Windows, above all a Path of Building download that breaks off there.
 
+## What very different builds broke (31 Dec 2026)
+Six builds went through whole analyses, each twice with nothing remembered: a minion Infernalist, a Titan that does not trade, a Stormweaver on Chaos Inoculation, a Lich with Essence Drain, a Spirit Walker with
+companions, and a made-up level 34 Amazon. Five are other players' characters from poe.ninja and are not in the repository. **The second run gave the same plan, order and figures every time.** What was wrong
+was wrong both times:
+- **One analysis had two plans.** The headline, the summary and the findings spoke of `autoplan.py`'s steps, and the page opened on whichever of the three plans was most like them, with other steps, another first step
+  and other totals (the bundled sample still does: it is from before). Now `plan.json` says `goal` (boss: Damage, else Balanced) and that plan is the steps themselves (`own` in `plans.build`), and the page opens on it.
+  Damage and Survival are made as before; one that gives less of its own goal than the main plan shows the main plan.
+- **The picking never looked back** (`better` in `autoplan.py`): it went slot by slot, so a small gain on a new weapon kept out a rune worth twice as much on the old one. An idea worth at least 1 more than all it takes the
+  place of now takes its place, and the passives from levels are chosen together. It is inside `<pick>`, so `sway.py` runs it too: the choosing takes about half a minute longer.
+- **Order:** what costs nothing by gain, then gear, and passives that wait for a level last (below level 65 first, as levels come quickly there). A new amulet comes before its anoint, which `replace_lines` writes on whatever amulet is worn by then.
+- **An apostrophe stopped every change to an item.** A real export writes `&apos;`, and the changes look for `'`. A line with one could not be swapped, without a word, and one minion build stopped the analysis. `prep_build.py` writes them plain.
+- **A gem with a part chosen inside it** (`<Gem ...><StatSetIndex/></Gem>`, such as Essence Drain) was passed over, and the support behind it taken for the main skill: wrong names, and "as your main skill" figures of +0%.
+- **Companions:** Path of Building calls every companion by the name of the last one, so a build with several was refused. Groups named Companion or Spectre are now matched by their place (`BEAST` in `ahead.py`).
+- **"Fix first", and no step that did.** A resistance fix needed a line to give up, so gear with few lines got none. A suffix still open now takes it (`room` in `COVER`), and the row says whether it closes the gap or a part. A step that takes more off a
+  resistance that is short, or takes back what a step before it closed, is an option with the reason (`sinks`, `low` in `settle`).
+- **The campaign's penalty:** Path of Building takes the endgame's 60% off the resistances unless told otherwise. Below level 65 the analysis takes the act's, by level (`knobs.ACTS`, only in the build file), unless the code or the settings say one. The page's own quick result still reads the code's figures.
+- **Out of Mana already:** a step may add at most 10% more to the Mana spent than to boss DPS (`knobs.THIRST`, our own figure), else it is an option with the reason. One plan took +60% boss DPS for +79% Mana.
+- **Life flasks** are no advice for Chaos Inoculation. **Decay** counts as something Path of Building's numbers do not show when a passive pays (`UNSEEN`).
+- **Minions:** an import from the game counts one of each minion. The analysis says so first (`ONEEACH`), treats no Spirit as free, and makes a passive that raises what minions reserve an option. Passives with the Life and resistances of minions and
+  companions, and with Spirit, pay last (`MINLIFE`, `keepable`), as nothing measures them. `% increased Spirit` on a sceptre stays, as `to Spirit` did (`KEEPLINE`).
+- **One notable, once:** an anoint for a notable the plan already takes with points is given to the next best one (`notable` on the entries, read by `plans.clash`).
+- **Charm slots** a rune or a passive gives are not given up for a number, while a charm is worn.
+- **After the advice was taken** (two builds analysed again with the first steps of their plan in): new gloves were asked for right after the gloves of the last plan, for +2.8%. Another whole item where one was found on advice, or where a
+  rune was put in on advice, now needs the big gain too (`knobs.BACK`; a Cheaper piece does not count). And what a plan may cost in EHP (12% for bosses, else 5%) counts on from the advice that was followed (`followed.spent`): it began afresh with every
+  analysis, so plan after plan could wear a build down.
+- **An idea that reads higher than the step in its place** says so: a step shows what it adds after the others, an idea what it gives by itself.
+- **Looked at and left:** the plan names what most top players press beside the main skill (Snap) as the main one when it does the most damage and the code has it selected.
+- Not done: only one resistance fix for each element, so a build far under its caps ends the plan still short (the summary says by how much). `better` tries one idea at a time and does not touch steps that need another. The Mana rule looks at each step by itself.
+
 ## No step that loses (29 Dec 2026)
 - **What happened:** a chaos resistance line on a body armour stood in the main plan and in Damage, Balanced and Survival at 0% boss DPS and about 2% less EHP. Not a wrong measurement: the plan
   weighs defence by `defence.py`, where the biggest chaos hit counts for a tenth, and that rose far more than EHP fell. The page shows EHP, so it read as paying to get worse.

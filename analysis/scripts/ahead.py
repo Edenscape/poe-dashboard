@@ -127,6 +127,7 @@ def lasting(rows, shock, up):
         r['by'] = list(dict.fromkeys((r.get('by') or []) + [r['lasting']])); r['rests'] = shock.get('var') or 'conditionEnemyShocked'   # it goes when Shock does (sway.other)
     return out
 
+BEAST = re.compile(r'^(companion|spectre):.*')
 def main():
     global RUN, AUTO
     if A.request:
@@ -175,17 +176,21 @@ def main():
     save(main_skill=ms['skill'], last_skill=last_skill, main_skill_pick=ms, dir=D, build=os.path.join(B, 'build.xml'), mods=M, code_file=code, prev_code_file=pc, skill_group=int(group))
     full = {}
     def prep(g, src, label=None):
-        c_ = cf
-        if full.get('rage'):   # Rage at its maximum goes into the build file as more than that: Path of Building stops at the maximum, and an upgrade that raises it counts
-            w = json.load(open(cf, encoding='utf-8')); c_ = put('config_full.json', json.dumps(dict(w, multiplierRage=99)))
+        c_ = cf; w = {}
+        if full.get('rage'): w['multiplierRage'] = 99   # Rage at its maximum goes into the build file as more than that: Path of Building stops at the maximum, and an upgrade that raises it counts
+        if full.get('penalty') is not None: w['resistancePenalty'] = full['penalty']   # only in the build file: written into the character's settings it would still be there after the campaign
+        if w: c_ = put('config_full.json', json.dumps(dict(json.load(open(cf, encoding='utf-8')), **w)))
         run('Checking the build', ['prep_build.py', '--poe2', P, '--out', B] + src + (['--prev-code-file', pc] if pc else []) + ['--skill-group', str(g), '--config-json', '@' + c_] + (['--buffs-off', off] if off else []) + (['--main-active', str(ms['main_active'])] if ms.get('main_active') and str(g) == str(ms['group']) else []), ok=(0, 1, 2, 3), label=label)
         return load(os.path.join(B, 'prep.json')) or {}
+    # in the campaign the game takes less off the resistances than at its end, which Path of Building assumes unless the code says otherwise (31 Dec 2026: a level 34 character read as 99 under its cap)
+    x_ = dec(open(code, encoding='utf-8').read()); full['penalty'] = None if 'name="resistancePenalty"' in x_ or 'resistancePenalty' in cfg else knobs.penalty(R.get('level') or (re.search(r'<Build [^>]*\blevel="(\d+)"', x_) or [0, 0])[1])
+    if full['penalty'] is not None: save(penalty=full['penalty'])
     src = ['--code-file', code]; q = prep(group, src)
     if not q: raise Stop('prep_build.py wrote no prep.json')
     # Path of Building numbers the skill groups itself once the build is loaded. If the group that was chosen now holds another skill
     # (a granted group it could not match is rebuilt at the end of the list), find the chosen skill again by its name before anything is measured.
     names_ = {str(k): v for k, v in (q.get('skill_groups') or {}).items()}; want_ = [n for n in [ms.get('skill')] + list(ms.get('names') or []) if n]
-    same_ = lambda a_, b_: bool(a_ and b_) and (lambda x_, y_: x_ == y_ or x_ in y_ or y_ in x_)(*(re.sub(r' minion$', '', str(t_).strip().lower()) for t_ in (a_, b_)))   # Path of Building says "Skeletal Arsonist Minion" for the gem "Skeletal Arsonist"
+    same_ = lambda a_, b_: bool(a_ and b_) and (lambda x_, y_: x_ == y_ or x_ in y_ or y_ in x_)(*(BEAST.sub(r'\1', re.sub(r' minion$', '', str(t_).strip().lower())) for t_ in (a_, b_)))   # Path of Building says "Skeletal Arsonist Minion" for the gem "Skeletal Arsonist", and calls every companion by the name of the last one
     if want_ and names_ and not any(same_(names_.get(group), w_) for w_ in want_):
         again = [k for k, v in names_.items() if same_(v, ms.get('skill'))]
         if len(again) != 1: raise Stop('Path of Building numbers this build\'s skills differently from its code: group %s holds %s there, not %s. Open the code in Path of Building, select %s as the main skill, export it again and analyse that.' % (group, names_.get(group) or 'nothing', ms.get('skill'), ms.get('skill')))
@@ -297,6 +302,8 @@ def main():
     for n in ('build.xml', 'build_all_on.xml'):
         f = os.path.join(B, n)
         if os.path.exists(f): open(os.path.join(M, 'build_used.xml' if n == 'build.xml' else n), 'w', encoding='utf-8').write(open(f, encoding='utf-8').read())
+    lj = os.path.join(M, 'load.json'); L_ = load(lj)
+    if L_ and BEAST.match(str(ms.get('skill') or '').lower()) and L_.get('main_skill') != ms['skill']: L_['main_skill'] = ms['skill']; json.dump(L_, open(lj, 'w', encoding='utf-8'), ensure_ascii=False)   # the companion that was measured, not the last one in the list
     s = load(os.path.join(M, 'run_summary.json')) or {}
     k = {'digest': os.path.join(M, 'digest.txt'), 'modules': {x: s.get(x) for x in ('sections', 'workers', 'seconds', 'failed')}, 'ran_modules': len(s.get('ran') or []), 'reused': len(s.get('reused') or []), 'budget_div': R.get('budget_div')}
     watch['mods'] = None

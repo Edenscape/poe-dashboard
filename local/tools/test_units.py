@@ -514,7 +514,7 @@ try:
     must(WR_.build(['Rarity: RARE', 'x'], {}, [('y', '')]) is None and WR_.build(IT_[:7] + ['A&quot;B', 'c', 'd', '{x}e&quot;'], {}, [('y', '')]) is None, 'an item that cannot be changed exactly is left to the old way')
     WS_ = {'life': ('e.1', .1, 139), 'cast': ('e.2', 1, 20), 'odd': (None, 5, 5)}; got = GR_.search(WS_, [('life', 100)], [('cast', 15), ('life', 50)], {'cast', 'life'})
     must(got == {'now': 10, 'aim': 20, 'min': 19, 'stats': [('e.2', 1), ('e.1', .1)]} and GR_.search(WS_, [('cast', 20)], [('cast', 20)], {'cast'})['min'] == 20.4, 'the search starts just under the least piece that beat the worn one, and always over the worn one: %r' % (got,))
-    must(plans.lines_apart({'replace': [['Allocates A', 'Allocates B']]}, {'replace': [['{tags:x}+1 Life', '']]}) and not plans.lines_apart({'replace': [['+1 Life', '+1 Life\nAllocates B']]}, {'replace': [['{tags:x}+1 Life', '']]}), 'an anoint and a new amulet go together only when they change different lines')
+    must_ = plans.lines_apart; must(must_({'replace': [['Allocates A', 'Allocates B']]}, {'replace': [['{tags:x}+1 Life', '']]}) and must_({'replace': [['+1 Life', '+1 Life\nAllocates B']]}, {'replace': [['+1 Life', '']]}) and not must_({'replace': [['a', 'b']]}, {'replace': [['c', 'd']]}), 'an anoint and a new amulet always go together, two new amulets never')
     ED_ = fn('live.py', 'edit'); must(ED_('{tags:life}+80 to maximum Life', '') == ['--remove-mod', '+80 to maximum Life'] and ED_('a', 'b\n{tags:x}c') == ['--remove-mod', 'a', '--add-mod', 'b', '--add-mod', 'c'] and ED_('Implicits: 3', 'Implicits: 2') == [], 'the live figures read a line that goes and a line that becomes two')
     CP_ = 'Item Class: Rings\r\nRarity: Rare\nDoom Loop\nRuby Ring\n--------\nItem Level: 80\n--------\n{ Prefix Modifier "Hale" (Tier: 3) \u2014 Life }\n+75(70-84) to maximum Life\n(a note)\n-5(-7--3)% to Fire Resistance\nQuality (Life Modifiers): +20% (augmented)\n20% increased Explicit Fire Modifier magnitudes\nNote: ~price 1 divine'
     CL_ = MI_.clean(CP_); must(CL_.split('\n')[-2:] == ['+75 to maximum Life', '-5% to Fire Resistance'] and '\r' not in CL_, 'an item copied with the advanced view reads as plain lines: %r' % CL_.split('\n')[-3:])
@@ -550,6 +550,38 @@ la_ = {'a': dm_(ehp=9770, ch=2600), 'b': dm_(ehp=10500, p=3100, f=2060)}; la_ = 
 must(la_['a']['def_pct'] > la_['b']['def_pct'] > 1, 'the test\'s chaos piece is the better one by the figure the plan weighs (%s, %s)' % (la_['a']['def_pct'], la_['b']['def_pct']))
 lp_ = plans.build(pp_, DB, la_, lambda seqs: [[la_[k] for k in ks] for ks in seqs], lambda ks: True, 0, 5)
 must(lp_ and all([s['key'] for s in p['steps']] == ['b'] for p in lp_['list']) and next(p for p in lp_['list'] if p['id'] == 'ehp')['lost'] == [{'rank': 1, 'dps': 0.0, 'ehp': -2.3}], 'the plans leave it out, say so, and take the next piece for the slot')
+# ---- what very different builds broke (31 Dec 2026)
+must([round(followed.spent(L_), 3) for L_ in ([], [{'ehp': -10}, {'ehp': -5}, {}], [{'ehp': -10}, {'ehp': 30}])] == [1.0, .855, 1.0], 'what followed advice cost in EHP counts against what the next plan may cost')
+WL_ = [{'n': 'Gloves', 'slot': 'Gloves', 'words': ['x']}, {'n': 'Rune', 'slot': 'Weapon 1', 'rune': 'R', 'gone': 'Q'}, {'n': 'Boots', 'slot': 'Boots', 'words': ['x'], 'cheap': True}]
+must([followed.undoes(WL_, {}, m) for m in ({'kind': 'gear', 'slot': 'Gloves', 'whole': {'up': []}}, {'kind': 'gear', 'slot': 'Weapon 1', 'whole': {'up': []}}, {'kind': 'unique', 'slot': 'Weapon 1', 'name': 'U'}, {'kind': 'gear', 'slot': 'Boots', 'whole': {'up': []}}, {'kind': 'gear', 'slot': 'Ring 1', 'whole': {'up': []}})] == [['Gloves'], ['Rune'], ['Rune'], [], []],
+     'another whole item where the last plan put one, or a rune, goes back on advice; the next step up from a cheap one does not')
+GR2_ = __import__('gaps'); GB_ = '<Gem nameSpec="Essence Drain" skillId="EssenceDrainPlayer" level="20">\n<StatSetIndex index="2"/>\n</Gem>\n<Gem nameSpec="Swift Affliction II" skillId="SupportSwift"/>'
+must(GR2_.attr(GR2_.main_gem('', GB_), 'nameSpec') == 'Essence Drain' and GR2_.attr(GR2_.gem(GB_), 'level') == '20', 'a gem with a part chosen inside it is the main skill, not the support behind it')
+GS_ = '<Skill mainActiveSkill="1">' + GB_ + '</Skill>'; got = fn('stack_plan.py', 'gem_swap', {'G': '1'})(GS_, 'Swift Affliction II', 'X', '<Gem nameSpec="X"/>'), fn('stack_plan.py', 'gem_swap', {'G': '1'})(GS_, 'Essence Drain', 'X', '<Gem nameSpec="X"/>')
+must('</Gem>\n<Gem nameSpec="X"/></Skill>' in got[0] and got[1].startswith('<Skill mainActiveSkill="1"><Gem nameSpec="X"/>\n<Gem nameSpec="Swift'), 'and a swap takes the whole gem out, with what is inside it')
+with tempfile.TemporaryDirectory() as d:   # a real export writes &apos; and &quot; in its items, where every change looks for ' and "
+    f = os.path.join(d, 'in.xml'); open(f, 'w', encoding='utf-8').write(XML.replace('<Items ', '<Items ', 1).replace('</Items>', '<Item id="77">\nRarity: RARE\nX\nRuby Ring\nImplicits: 0\nMinions deal 9% increased Damage if you&apos;ve Hit Recently\nA &quot;B&quot; &amp; C\n</Item></Items>', 1))
+    subprocess.run([sys.executable, '-X', 'utf8', os.path.join(S, 'prep_build.py'), '--poe2', 'none', '--out', d, '--xml', f, '--no-check'], capture_output=True, text=True)
+    got = open(os.path.join(d, 'build.xml'), encoding='utf-8').read(); must("if you've Hit Recently\nA \"B\" &amp; C" in got, 'an apostrophe in an item line is written the way the changes look for it')
+AM_ = '<Slot name="Amulet" itemId="5"/><Item id="5">\nRarity: RARE\nX\nJade Amulet\nImplicits: 0\n+9 to Strength\n<ModRange id="1" range="0.5"/>\n</Item>'
+RL_ = fn('stack_plan.py', 'replace_lines', {'slot_item': lambda x, s: '5'}); got = RL_(AM_, 'Amulet', [['+5 to maximum Life', '+5 to maximum Life\nAllocates Fervour']]), RL_(AM_, 'Amulet', [['Allocates Old', 'Allocates Fervour']])
+must(got[0] == got[1] and '+9 to Strength\nAllocates Fervour\n<ModRange' in got[0], 'an anoint goes on the amulet worn by then, also when its old line is gone')
+try: RL_(AM_, 'Amulet', [['+5 to maximum Life', '+6 to maximum Life']]); must(False, 'any other line that is not there still stops')
+except SystemExit: must(True, 'any other line that is not there still stops')
+ow_ = [dict(dm_(ehp=10500), key='a', dps_pct=0, ehp_pct=5.0)]; op_ = dict(pp_, goal='balanced'); ol_ = plans.build(op_, DB, pa_, lambda seqs: [[pa_[k] for k in ks] for ks in seqs], lambda ks: True, 0, 5, 9, ow_); bal_ = next(p for p in ol_['list'] if p['id'] == 'balanced')
+must(ol_['default'] == 'balanced' and [s['key'] for s in bal_['steps']] == ['a'] and bal_['ehp_pct'] == 5.0 and [s['key'] for s in next(p for p in ol_['list'] if p['id'] == 'ehp')['steps']] == ['b'], 'the page opens on the plan the headline speaks of, with the numbers it was measured with; the other goals keep their own')
+must(plans.build(op_, DB, pa_, lambda seqs: [[pa_[k] for k in ks] for ks in seqs], lambda ks: True, 0, 5, 9, [dict(dm_(ehp=13000), key='a')])['list'][-1]['steps'][0]['key'] == 'a', 'a Survival plan with less EHP than the main plan is not offered: the main one stands there')
+TH_ = lambda now, then, d: fn('autoplan.py', 'thirsty', {'BASE': {'mana': [100, 400, now]}, 'RES': {'k': {'mana': [100, then, False], 'dps_pct': d}}})('k')
+must([TH_(False, 480, 4), TH_(False, 420, 4), TH_(False, 480, 15), TH_(True, 480, 4)] == [True, False, False, False], 'on a build out of Mana, a step that adds much more to the cost than to the damage is no step; one in proportion is, and a build that holds is judged by its breaks')
+def BT_(steps, items, lv=8, bud=50, **k):
+    """better() on made-up ideas: name -> (worth, kind, slot or passives, points from levels?, price)"""
+    ME_ = {n: {'kind': v[1], 'name': n, 'slot': v[2] if isinstance(v[2], str) else None, 'ids': v[2] if isinstance(v[2], list) else [], 'price': v[4] if len(v) > 4 else 0, 'old': 'x' if v[1] in ('gem', 'anoint') else ''} for n, v in items.items()}
+    EN_ = {n: dict({'key': n}, **({'slot': v[2], 'replace': [['a', 'Allocates ' + n if v[1] == 'anoint' else 'b']]} if isinstance(v[2], str) else dict(alloc=v[2], points_from='levels'))) for n, v in items.items()}; val_ = lambda n: items[n][0]
+    return fn('autoplan.py', 'better', dict({'FIX': [], 'META': ME_, 'E': EN_, 'plans': plans, 'val': val_, 'kinds': lambda *t: sorted((n for n in items if items[n][1] in t), key=lambda n: -val_(n)), 'SHAKY': lambda n: False, 'free_set': lambda n: False, 'SOLO': False, 'BUD': bud, 'LV': lv, 'holds': lambda ks: True}, **k))(steps)
+IT2_ = {'gun': (3.6, 'gear', 'Weapon 1'), 'rune': (8, 'rune', 'Weapon 1', 0, 1), 'boots': (6, 'gear', 'Boots'), 'bootrune': (6.5, 'rune', 'Boots', 0, 1), 'ano': (4, 'anoint', 'Amulet', 0, 1), 'ano2': (9, 'anoint', 'Amulet', 0, 2), 'amu': (5, 'gear', 'Amulet')}
+got = BT_(['ano', 'gun', 'boots', 'amu'], IT2_); must(sorted(got) == ['amu', 'ano2', 'boots', 'rune'], 'an idea worth clearly more than what it takes the place of is the step, one worth about the same is not: %s' % got)
+got = BT_(['big'], {'big': (10.7, 'passive', [1, 2, 3, 4, 5]), 'x': (7.5, 'passive', [6, 7, 8]), 'y': (5.9, 'passive', [9, 10, 11])}, lv=6); must(sorted(got) == ['x', 'y'], 'two passives that do more with the same points than the best one alone: %s' % got)
+
 # light or dark (30 Dec 2026): a colour with no light partner is a dark patch on a light page, and nothing else would say so
 sys.path.insert(0, HERE); import light; bare_ = []
 for f in light.FILES:
@@ -562,12 +594,17 @@ must(light.pairs(nest_) == nest_, 'a pair with variables in it is left as it is 
 def settled(kinds_, gives):
     """autoplan.py's settle on made-up steps: kinds_ {key: slot}, gives(keys before, key) -> what the step measures there"""
     M_ = {k: {'kind': 'gear', 'slot': s} for k, s in kinds_.items()}; sc = lambda r: r['dps_pct'] + .5 * r['def_pct']; one = {k: gives([], k) for k in kinds_}; v = lambda k: sc(one[k])
-    g = dict(META=M_, BUD=50, RES=one, E={k: k for k in kinds_}, G=1, FIX=[], good=list(kinds_), BASE={}, OUT=set(), LOST={}, val=v, score=sc, floor=lambda k: .5, holds=lambda ks: True, SHAKY=lambda k: False, kinds=lambda *t: sorted(kinds_, key=lambda k: -v(k)),
+    g = dict(META=M_, BUD=50, RES=one, E={k: k for k in kinds_}, G=1, FIX=[], good=list(kinds_), BASE={}, SHORT=['fire'], OUT=set(), LOST={}, val=v, score=sc, floor=lambda k: .5, holds=lambda ks: True, SHAKY=lambda k: False, kinds=lambda *t: sorted(kinds_, key=lambda k: -v(k)),
              costs=lambda r: defence.costs(r['dps_pct'], r['ehp_pct'], 1, .5), measure=lambda p, o: {'steps': [dict(gives(p['steps'][:i], k), key=k) for i, k in enumerate(p['steps'])]})
     g['instead'] = fn('autoplan.py', 'instead', g); st = fn('autoplan.py', 'settle', g); return lambda ks: (lambda out: (out[0], [s['key'] for s in out[1]['steps']], sorted(g['LOST'])))(st(ks))
 gv_ = lambda before, k: {'dps_pct': 10 if k == 'ring' else 0, 'ehp_pct': {'chaos': -2.3 if before else 1.5, 'life': 3, 'ring': 0}[k], 'def_pct': {'chaos': 8, 'life': 3, 'ring': 0}[k]}
 must(settled({'ring': 'Ring 1', 'chaos': 'Body Armour', 'life': 'Body Armour'}, gv_)(['ring', 'chaos']) == (['ring', 'life'], ['ring', 'life'], ['chaos']), 'a step that only loses on top of the others gives its place to the next best piece for that slot')
 must(settled({'ring': 'Ring 1', 'chaos': 'Body Armour'}, gv_)(['ring', 'chaos']) == (['ring'], ['ring'], ['chaos']), 'and with no other piece it is dropped')
+rs_ = lambda b, k: {'dps_pct': 9, 'ehp_pct': 0, 'def_pct': 0, 'res': {'fire': 60 if k == 'uniq' else 75 if 'fix' in b or k == 'fix' else 65}}
+must(settled({'fix': 'Boots', 'ring': 'Ring 1', 'uniq': 'Belt'}, rs_)(['fix', 'ring', 'uniq'])[0] == ['fix', 'ring'], 'a step that takes back the resistance a step before it closed is no step (31 Dec 2026)')
+SK_ = fn('autoplan.py', 'sinks', {'RES': {'u': {'res': {'fire': 20, 'cold': 40}}, 'v': {'res': {'fire': 34, 'cold': 20}}}, 'BASE': {'res': {'fire': 34, 'cold': 40}}, 'SHORT': ['fire', 'cold'], 'META': {'u': {'kind': 'unique'}, 'v': {'kind': 'gear'}, 'f': {'el': 'cold'}}, 'FIX': ['f'], 'shut': lambda f: True})
+must((SK_('u'), SK_('v')) == (['fire'], []), 'what lowers a resistance that is short and stays short is no step; one the plan closes is judged on top of that')
+must([knobs.penalty(l) for l in (5, 15, 16, 34, 60, 64, 65, 97)] == [0, 0, -10, -20, -40, -50, None, None], 'in the campaign the resistances are read with what the act takes off, from level 65 with the endgame penalty')
 wk_ = {'p%d' % i: 'S%d' % i for i in range(14)}; must(settled(wk_, lambda b, k: {'dps_pct': 0 if b else 5, 'ehp_pct': 0, 'def_pct': 0})(list(wk_)) == (['p0'], ['p0'], []), 'however many steps stop paying, the steps returned are the ones measured')
 
 # ---- how far the plan moves when our own weights do (knobs.py, sway.py): today's weights give today's plan, and a close call is named with its weight

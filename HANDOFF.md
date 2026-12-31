@@ -14,7 +14,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 31 Dec 2026, after the last plan is measured again.
+Last updated: 1 Jan 2027, after six very different builds were analysed twice each and what broke was fixed.
 
 ## Released
 - Latest release: **2026.12.31.3** (tag on `d104e95`, 31 Dec 2026): the new name, Exile Desk, and everything on `main` up to that commit.
@@ -23,12 +23,13 @@ Last updated: 31 Dec 2026, after the last plan is measured again.
 - **Not released yet:** the rule that a Forgemark keeps its side is no longer listed as unsure; passives checked against every top player (`docs/analysis.md`, Top players against Path of Building). Its data is already
   in use by installed apps, whose old rules leave the new part aside (tried).
   Crafting: weapon mods that need something say what, and mods that add little on a physical weapon are no hit (`docs/crafting.md`).
-  Analysis: every step of the last plan is measured again and reads done, still good or dropped, and why (`docs/analysis.md`, The last plan, measured again). The Deep analysis on Windows has not run on any of it.
+  Analysis: one plan in the headline and on the page, a better choice of steps, and what minions, companions, Chaos Inoculation, a low level and Essence Drain broke (`docs/analysis.md`, What very different builds broke).
+  Analysis: every step of the last plan is measured again and reads done, still good or dropped, and why (`docs/analysis.md`, The last plan, measured again). The Deep analysis on Windows has not run on any of it; the six test builds passed on Linux on 1 Jan 2027.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 31 Dec 2026 (run 52889871477, on `4ef26d9`, the same code as 2026.12.31.3).
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
-- The live dashboard has the same page files and crafting data as `main` and the current stored analysis guide (31 Dec 2026, the last plan measured again). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
+- The live dashboard has the same page files and crafting data as `main` and the current stored analysis guide (1 Jan 2027, what very different builds broke). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
 Nothing.
@@ -37,12 +38,11 @@ Nothing.
 1. **A crafting rule to see in the game (waits for the owner to try it)** (`docs/crafting.md`, What a bone offers): whether a lich omen really makes all three offers that lich's, as the plans now count. The page asks for it under Unsure rules.
 2. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
-3. **Try to break it:** full analyses of very different builds (minions, solo self-found, a low level, energy shield), twice each. What contradicts itself or changes between two runs is a fault to fix.
-4. **Rough prices on gear steps** (`docs/analysis.md`, Whole items): cheap, fair and strong have no divines. A range, clearly called an estimate, that never settles a close call.
-5. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
-6. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
+3. **Rough prices on gear steps** (`docs/analysis.md`, Whole items): cheap, fair and strong have no divines. A range, clearly called an estimate, that never settles a close call.
+4. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
+5. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
 
-1 and 2 wait for the owner, so "do the next item" means 3. After 6 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
+1 and 2 wait for the owner, so "do the next item" means 3. After 5 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 
@@ -83,7 +83,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - New page files do not load on the live dashboard: publish the output of `local/tools/live_fold.py`.
 - The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py --newest` (`docs/analysis.md`). Run it also when nothing newer is out: it notes the patch, and until then saved levelling plans say that the planner has not caught up.
 - The Levelling plans job on GitHub saves new plans on `main`: publish them to the live dashboard after it (`level_plans.json` and `level_plans_2.json` from `live_fold.py` to `data/team/level/plans` and `plans_2`, and `craft_engine.js`, which holds the list of builds).
-- After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`).
+- After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`). `autoplan.py` alone fills one of its documents (252 of 262 KB): move a part of it to a file of its own before it grows by more than 10 KB.
 - The live dashboard reads the crafting and tree data (`cr_g_*`, `cr_index`, `cr_trade`, `modtiers`, `explain`, `treemap` ...) from uploaded copies: after a change to one in `local/data/`, upload it as an asset and point `datasets/<name>` at it.
   Compare the checksums in the asset list with `local/data/` (the three price files are reshaped by the morning copy, so they differ). Eight `cr_g_*` files were four days behind until 31 Dec 2026.
 - `build.py` writes the mark of the rules into `analysis/scripts/rulesv.py` and `dashboard/craft_engine.js`: run it after a change to either, also when no page file changed.

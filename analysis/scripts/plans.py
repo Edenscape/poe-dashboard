@@ -36,17 +36,17 @@ def clash(a, b):
     """two changes that cannot both be made"""
     A, B = a['e'], b['e']
     if a['slot'] and a['slot'] == b['slot'] and not lines_apart(A, B): return True
+    if A.get('notable') and A['notable'] == B.get('notable'): return True   # the same notable twice, with points and as an anoint, counts once
     if A.get('only') and A.get('only') == B.get('only'): return True   # two answers to one question, such as what the free Spirit goes to
     ga, gb = A.get('gem_swap') or [], B.get('gem_swap') or []
     if ga and gb and (ga[0] == gb[0] or ga[1] == gb[1]): return True
     if A.get('gem_add') and A.get('gem_add') in (B.get('gem_add'), (gb or [0, 0])[1]): return True
     aa, ad, ba, bd = (set(x.get(w) or []) for x in (A, B) for w in ('alloc', 'dealloc'))
     return bool((aa | ad) & (ba | bd))
-anoint = lambda e: len(e.get('replace') or []) == 1 and e['replace'][0][0].startswith('Allocates ')
+anoint = lambda e: len(e.get('replace') or []) == 1 and e['replace'][0][1].split('\n')[-1].startswith('Allocates ')
 def lines_apart(A, B):
-    """an anoint and a new line on the same amulet go together; two versions of one ring do not"""
-    a, b = ({re.sub(r'\{[^}]*\}', '', o).strip() for o, _ in x.get('replace') or []} for x in (A, B))
-    return bool(a and b and not a & b and (anoint(A) or anoint(B)))
+    """an anoint and a new amulet go together (stack_plan.replace_lines writes it on whatever is worn by then); two versions of one ring do not"""
+    return anoint(A) != anoint(B)
 
 def choose(C, V, goal, budget, levels, banned=(), slack=0.0, room=9):
     """the best set by the measured gains: a full search over the changes worth having for this goal"""
@@ -98,8 +98,10 @@ def order(C, V, keys, worth, budget=0):
         k = min(ready, key=key); left.remove(k); out.append(k)
     return out
 
-def build(plan, base, alone, measure, legal, levels, budget, room=9):
-    """measure(list of key lists) -> for each, the stacked results in order; legal(keys) -> False when the passives do not hold together"""
+def build(plan, base, alone, measure, legal, levels, budget, room=9, own=()):
+    """measure(list of key lists) -> for each, the stacked results in order; legal(keys) -> False when the passives do not hold together
+    own: the plan the headline, the summary and the findings speak of, as measured (stack_plan.py's `steps`). It is the one for the goal the plan
+    names ("goal": boss fights Damage, else Balanced) and the one the page opens on, so the analysis has one plan and not two (31 Dec 2026)"""
     C = candidates(plan)
     if not C: return None
     need = [k for k in C if C[k]['needs']]; got = dict(zip(need, measure([closure(C, k) for k in need]))) if need else {}
@@ -114,8 +116,20 @@ def build(plan, base, alone, measure, legal, levels, budget, room=9):
             r = alone.get(k)
             if not r or r.get('error') or r.get('breaks'): bad.add(k); continue
             V[k] = (lg(r['dps_pct']), lg(r['def_pct'] if r.get('def_pct') is not None else r['ehp_pct']))
-    out = []; pc = lambda n, x: round((n / x - 1) * 100, 1)
+    out = []; pc = lambda n, x: round((n / x - 1) * 100, 1); goal = plan.get('goal') if plan.get('goal') in GOALS and own and all(s.get('key') in C and 'error' not in s for s in own) else None
+    def written(g, ks, R, lost):
+        """the plan as the page reads it"""
+        steps, prev = [], base
+        for k, r in zip(ks, R):
+            steps.append({'rank': C[k]['rank'], 'key': k, 'dps': pc(r['sus'], prev['sus']), 'ehp': pc(r['ehp'], prev['ehp']), 'sus': r['sus'], 'ehp_n': r['ehp']}); prev = r
+        at = next((n for n, x in enumerate(ks) if C[x]['cost'] > 0 or C[x]['e'].get('points_from') == 'levels'), len(ks))   # with what costs nothing, before the first thing that does
+        for k in side:
+            if not C[k]['now'] or not legal(ks + [y['key'] for y in steps if y['key'] in side] + [k]): continue
+            was = steps[at - 1] if at else {'sus': base['sus'], 'ehp_n': base['ehp']}
+            steps.insert(at, {'rank': C[k]['rank'], 'key': k, 'dps': 0.0, 'ehp': 0.0, 'sus': was['sus'], 'ehp_n': was['ehp_n']}); at += 1
+        return {'id': g, 'name': GOALS[g][0], 'steps': steps, 'sus': prev['sus'], 'ehp': prev['ehp'], 'phys': prev.get('phys'), 'dps_pct': pc(prev['sus'], base['sus']), 'ehp_pct': pc(prev['ehp'], base['ehp']), 'cost': round(sum(C[k]['cost'] for k in ks), 2), **({'lost': list(lost.values())} if lost else {})}
     for g, (name, wd, we, fd, fe) in GOALS.items():
+        if g == goal: out.append(written(g, [s['key'] for s in own], list(own), {})); continue
         ban, slack, done, lost = set(bad), 0.0, None, {}
         for _ in range(TRIES):
             ks = choose(C, V, g, budget, levels, ban, slack, room)
@@ -136,15 +150,10 @@ def build(plan, base, alone, measure, legal, levels, budget, room=9):
             if (fd is not None and d < fd - .003) or (fe is not None and e < fe - .003): slack += max((fd or 0) - d if fd is not None else 0, (fe or 0) - e if fe is not None else 0) + .005; done = None if _ < TRIES - 1 else done; continue
             break
         if not done: continue
-        ks, R = done; steps, prev = [], base
-        for k, r in zip(ks, R):
-            steps.append({'rank': C[k]['rank'], 'key': k, 'dps': pc(r['sus'], prev['sus']), 'ehp': pc(r['ehp'], prev['ehp']), 'sus': r['sus'], 'ehp_n': r['ehp']}); prev = r
-        at = next((n for n, x in enumerate(ks) if C[x]['cost'] > 0 or C[x]['e'].get('points_from') == 'levels'), len(ks))   # with what costs nothing, before the first thing that does
-        for k in side:
-            if not C[k]['now'] or not legal(ks + [y['key'] for y in steps if y['key'] in side] + [k]): continue
-            was = steps[at - 1] if at else {'sus': base['sus'], 'ehp_n': base['ehp']}
-            steps.insert(at, {'rank': C[k]['rank'], 'key': k, 'dps': 0.0, 'ehp': 0.0, 'sus': was['sus'], 'ehp_n': was['ehp_n']}); at += 1
-        out.append({'id': g, 'name': name, 'steps': steps, 'sus': prev['sus'], 'ehp': prev['ehp'], 'phys': prev.get('phys'), 'dps_pct': pc(prev['sus'], base['sus']), 'ehp_pct': pc(prev['ehp'], base['ehp']), 'cost': round(sum(C[k]['cost'] for k in ks), 2), **({'lost': list(lost.values())} if lost else {})})
+        out.append(written(g, *done, lost))
     if not out: return None
+    me = next((p for p in out if p['id'] == goal), None)
+    for i, p in enumerate(out):   # a plan for damage that gives less of it than the main one, or one for survival, is no choice: the main one stands there as well
+        if me and p is not me and (p['id'] == 'dps' and me['dps_pct'] > p['dps_pct'] or p['id'] == 'ehp' and me['ehp_pct'] > p['ehp_pct']): out[i] = dict(me, id=p['id'], name=p['name'])
     mine = {c['key'] for c in plan.get('steps', [])}; like = lambda p: len(mine & {s['key'] for s in p['steps']}) / max(1, len(mine | {s['key'] for s in p['steps']}))
-    return {'budget': budget, 'default': max(out, key=like)['id'], 'base': {'sus': base['sus'], 'ehp': base['ehp'], 'phys': base.get('phys')}, 'list': out}
+    return {'budget': budget, 'default': goal or max(out, key=like)['id'], 'base': {'sus': base['sus'], 'ehp': base['ehp'], 'phys': base.get('phys')}, 'list': out}

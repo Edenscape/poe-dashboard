@@ -76,7 +76,7 @@ def minions(gem, x, group, src):
         else: return None
         M = open(os.path.join(src, 'Data', 'Minions.lua'), encoding='utf-8', errors='replace').read(); b = M[M.index('minions["%s"]' % m[1]):]; b = b[:b.index('\n}\n')]
         L = re.findall(r'"(\w+)"', re.search(r'skillList = \{(.*?)\}', b, re.S)[1])
-        g = re.search(r'<Gem [^>]*nameSpec="%s"[^>]*>' % re.escape(html.escape(gem, quote=False)), group); at = dict(re.findall(r'(\w+)="([^"]*)"', g[0])) if g else {}
+        g = re.search(r'<Gem [^>]*nameSpec="%s"[^>]*>' % re.escape(html.escape(gem, quote=True).replace('&#x27;', '&apos;')), group); at = dict(re.findall(r'(\w+)="([^"]*)"', g[0])) if g else {}
         s = L[min(len(L), max(1, int(at.get('skillMinionSkill') or 1))) - 1]; D = open(os.path.join(src, 'Data', 'Skills', 'minion.lua'), encoding='utf-8', errors='replace').read()
         i = D.find('skills["%s"]' % s); d = D[i:D.find('\nskills["', i + 9)] if i >= 0 else ''; c = lambda k: next((float(v) for v in re.findall(r'\{ "%s", (-?[\d.]+) \}' % k, d)), 0)
         chain = 0

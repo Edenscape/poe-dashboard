@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.path.dirname(HERE); 
 if os.path.join(HERE, 'quick') not in os.environ.get('PYTHONPATH', ''): os.environ['PYTHONPATH'] = os.pathsep.join(p for p in (os.path.join(HERE, 'quick'), os.environ.get('PYTHONPATH')) if p)   # every poe2brain process this starts opens Path of Building the quick way (quick/sitecustomize.py)
 import treepath, unread
 import timelog, wsets
-import agree, gaps, defence, followed, knobs, sway
+import agree, gaps, defence, followed, knobs, plans, sway
 import whole as pieces   # 'whole' is a function of this file
 ap = argparse.ArgumentParser()
 for k in ('--ahead', '--request', '--out'): ap.add_argument(k, required=True)
@@ -140,7 +140,7 @@ CAT = {'One Hand Sword': 'weapon.onesword', 'Two Hand Sword': 'weapon.twosword',
 SCAT = {'Helmet': 'helmet', 'Gloves': 'gloves', 'Boots': 'boots', 'Amulet': 'amulet', 'Belt': 'belt', 'Ring 1': 'ring', 'Ring 2': 'ring', 'Ring 3': 'ring', 'Body Armour': 'armour.chest'}
 cat = lambda s: SCAT.get(s) or CAT.get((ITEMS.get(s) or {}).get('type', ''))
 WORN = [s for s in ITEMS if re.match(r'(Weapon [12]|Helmet|Body Armour|Gloves|Boots|Amulet|Ring \d|Belt)$', s)]
-KEEPLINE = re.compile(r'to spirit|attributes|strength|dexterity|intelligence|movement speed|allocates|level of all', re.I)
+KEEPLINE = re.compile(r'\bspirit\b|charm slot|attributes|strength|dexterity|intelligence|movement speed|allocates|level of all', re.I)
 try: ODDS = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'references', 'mod_odds.json'), encoding='utf-8'))   # local/tools/mod_odds.js
 except Exception: ODDS = {}
 MINION = load_.get('effective_dps_source') == 'minion'   # the damage comes from minions: their lines are the ones that count
@@ -265,7 +265,7 @@ def gear():
             if rep: add('%s_%s' % (stem.lower(), kind), {'slot': slot, 'replace': [[l['raw'], b[1]] for _, l, b in rep]}, kind='gear', slot=slot, tier=kind, parts=[{'old': l['text'], 'group': l['group'], 'new': b[1], 'label': b[2]['label'], 'over': b[5]} for _, l, b in rep])
         both = lambda w: WD * w['d'] + WE * w['e']
         reach = 2 if SOLO else 1   # found or crafted, a good tier is more likely than a very good one
-        COVER.setdefault(slot, {'free': [l for l in lines if l['side'] == 'Suffix' and l['loss'] < 2], 'tags': tags, 'here': here})
+        COVER.setdefault(slot, {'room': lines[-1] if lines and ITEMS[slot]['rarity'] == 'RARE' and not ITEMS[slot]['corrupted'] and sum(next((m['side'] for m in MODS.get(norm(l['text']), [])), '') == 'Suffix' for l in SEARCH[slot]['lines']) < 3 else None, 'free': [l for l in lines if l['side'] == 'Suffix' and l['loss'] < 2], 'tags': tags, 'here': here})
         WH = whole_pieces(slot, it, SW, odds, both)
         if WH:   # whole items take the place of the line swaps (28 Dec 2026: a swap keeps your four best lines, which no item for sale does)
             WHOLE[slot] = WH; continue
@@ -396,8 +396,9 @@ nname = lambda i: ' '.join((node(i).get('name') or str(i)).split())
 UNREAD = {i: [l for l in L if not treepath.readable(l, TEXT)] for i, L in unread.table(TR).items()}; UNREAD = {i: L for i, L in UNREAD.items() if L}
 # what such a passive is taken to be worth on top of its measured loss when something has to be given up, in the plan's sum. Our own choice: a notable about what a fair one gives
 hidden_worth = lambda ids: sum(3 if node(i).get('isNotable') or node(i).get('isKeystone') else .5 for i in ids if i in UNREAD)
-UNSEEN = re.compile(r'movement speed|area of effect|recover|stun|duration', re.I)   # read, but in neither boss DPS nor EHP
-keepable = lambda ids: (1.5 if any(UNSEEN.search(str(t)) for i in ids for t in node(i).get('stats') or []) else 0) + hidden_worth(ids)
+UNSEEN = re.compile(r'movement speed|area of effect|recover|stun|duration|decay', re.I)   # read, but in neither boss DPS nor EHP. Decay is what other skills feed on, such as Soul Extraction beside Essence Drain
+MINLIFE = re.compile(r'^(?:minions?|companions?)\b.*(maximum life|resistance|regenerate|recover)', re.I)   # how long your minions live: Path of Building has no number for it, and a plan for a minion build paid with it (31 Dec 2026)
+keepable = lambda ids: (sum(3 if node(i).get('isNotable') else 1 for i in ids if any(MINLIFE.search(str(t)) or ONEEACH and re.search(r'reservation efficiency|\bspirit\b', str(t), re.I) for t in node(i).get('stats') or [])) if MINION else 0) + (4 if any(re.search(r'charm slot', str(t), re.I) for i in ids for t in node(i).get('stats') or []) and any(s.startswith('Charm') for s in ITEMS) else 0) + (1.5 if any(UNSEEN.search(str(t)) for i in ids for t in node(i).get('stats') or []) else 0) + hidden_worth(ids)
 def unread_of(ids): return [[nname(i), UNREAD[i]] for i in dict.fromkeys(ids or []) if i in UNREAD]
 def unread_say(ids, lead):
     """which lines are missing from a figure, by name: 'Path of Building cannot read "..." on Infusion Duration, so ...'"""
@@ -648,6 +649,7 @@ def charms():
         add('util_' + s.replace(' ', '').lower(), {'slot': s, 'item': 'Rarity: MAGIC\n%s\nImplicits: 1\nUsed when %s%s' % (pick[0], f['when'], '\n' + g if g else '')}, kind='util', slot=s, name=pick[0], what=pick[1], text=pick[3], guard=g, f=f, had=ITEMS[s]['name'] if s in worn else '', dead=FSEEN.get(s, {}).get('dead'))
     # flasks: the best base the level allows, or one where there is none
     for kind, sl in (('life', 'Flask 1'), ('mana', 'Flask 2')):
+        if kind == 'life' and (load_.get('life') or 2) <= 1: continue   # Chaos Inoculation: there is no Life to recover, and a better life flask was advice (31 Dec 2026)
         mine = [s for s in FSEEN if FSEEN[s]['f'][kind]]; best = max((b for b, f in FL.items() if f['type'] == 'Flask' and f[kind] and f['req'] <= (LEVEL or 100) and b.endswith('Flask') and kind.title() in b), key=lambda b: FL[b][kind], default=None)
         if not best: continue
         s = mine[0] if mine else sl
@@ -676,7 +678,7 @@ CHECK = {}   # area -> [state, note]: found (there is a row), none (checked, not
 def checked(area, state, note): CHECK[area] = [state, note]
 GEMDB = gaps.gem_list(POB); SALE = load(os.path.join(KIT, 'gems_db.json'), {}) or {}; GROUPS = gaps.skill_groups(X); PRICE = lambda n: round(EMO[n] / DIVEX, 3) if EMO.get(n) is not None and DIVEX else None
 MG = next((g for g in GROUPS if g[0] == G), None); MGEM = gaps.main_gem(MG[1], MG[2]) if MG else ''; WTYPE = next((ITEMS[s]['type'] for s in ('Weapon 1', 'Weapon 2') if s in ITEMS and ITEMS[s]['type']), '')
-WORDS = ' '.join([TEXT, WTYPE, load_.get('main_skill') or ''] + [ITEMS[s]['type'] for s in ('Weapon 1', 'Weapon 2') if s in ITEMS] + [n + ' ' + (GEMDB.get(n) or {}).get('tags', '') for g in GROUPS for n in [gaps.attr(t, 'nameSpec') for t in re.findall(r'<Gem [^>]*/>', g[2])]]).lower()
+WORDS = ' '.join([TEXT, WTYPE, load_.get('main_skill') or ''] + [ITEMS[s]['type'] for s in ('Weapon 1', 'Weapon 2') if s in ITEMS] + [n + ' ' + (GEMDB.get(n) or {}).get('tags', '') for g in GROUPS for n in [gaps.attr(t, 'nameSpec') for t in re.findall(r'<Gem [^>]*>', g[2])]]).lower()
 JMODS = [m for m in gaps.jewel_mods(POB) if all(gaps.about(l, WORDS) and not gaps.DULL.search(l) for l in m['lines'])]; RUNES = gaps.runes(POB); VAL = {}
 def rune_pool(slot):
     it = ITEMS[slot]; return [r for t in gaps.rune_types(it['type']) for r in RUNES.get(t, []) if r['level'] <= (LEVEL or 100) and (r['unique'] or it['rarity'] != 'UNIQUE') and (r['corrupted'] or not it['corrupted'])]
@@ -766,12 +768,12 @@ def gap_round():
     # a support that helps you wherever it sits: tried on one Spirit buff, the one with a socket free
     host = min(own, key=lambda o: len(re.findall(r'<Gem ', o[2][2])), default=None)
     if host:
-        on = re.findall(r'<Gem ', host[2][2]); names = {gaps.attr(t, 'nameSpec') for g in GROUPS for t in re.findall(r'<Gem [^>]*/>', g[2])}; C = {}
+        on = re.findall(r'<Gem ', host[2][2]); names = {gaps.attr(t, 'nameSpec') for g in GROUPS for t in re.findall(r'<Gem [^>]*>', g[2])}; C = {}
         for c in (J('sup_g%d' % host[0]).get('candidates') or []):
             n = c['name']; fam = c.get('gem_family') or n
             if n in names or n not in GEMDB or c.get('is_lineage') and ((LINP.get(n) is None) or LINP[n] > max(.5, BUD * .2)): continue
             if fam not in C or (c.get('support_tier') or 0) > (C[fam].get('support_tier') or 0): C[fam] = c
-        last = [gaps.attr(t, 'nameSpec') for t in re.findall(r'<Gem [^>]*/>', host[2][2])]
+        last = [gaps.attr(t, 'nameSpec') for t in re.findall(r'<Gem [^>]*>', host[2][2])]
         for c in C.values():
             g = gaps.gem_xml(c['name'], GEMDB[c['name']], 1); ask.append({'key': 'bs_' + c['name'], 'other_gem': dict({'group': host[0]}, **({'add': g} if len(on) < 6 else {'swap': [last[-1], g]}))})
     META['_host'] = host; META['_own'] = own
@@ -800,7 +802,7 @@ def gap_runes():
             if v >= .8 and not (i is not None and w[i]['name'] == r['name']): C.append((v, r, i))
         for v, r, i in sorted(C, key=lambda t: -t[0])[:2]:
             c = runed(s, w + [r] if i is None else w[:i] + w[i + 1:] + [r])
-            if c: add('rune_%s_%s' % (s.replace(' ', '_').lower(), re.sub(r'\W+', '_', r['name'].lower())), {'slot': s, 'sub': c}, kind='rune', slot=s, name=r['name'], old='' if i is None else w[i]['name'], lines=r['lines'], lost=[] if i is None else w[i]['lines'], price=PRICE(r['name'])); n += 1
+            if c: add('rune_%s_%s' % (s.replace(' ', '_').lower(), re.sub(r'\W+', '_', r['name'].lower())), {'slot': s, 'sub': c}, kind='rune', slot=s, name=r['name'], old='' if i is None else w[i]['name'], lines=r['lines'], lost=[] if i is None else w[i]['lines'], price=PRICE(r['name']), flags=['charm slot'] if i is not None and any('Charm Slot' in l for l in w[i]['lines']) and any(q.startswith('Charm') for q in ITEMS) else []); n += 1
     t = '%d runes and soul cores were tried on your %d item%s with sockets. Ones that only help while mapping, or that Path of Building cannot score, were left out.' % (tried, len(RSLOTS) - len(bad), '' if len(RSLOTS) - len(bad) == 1 else 's')
     checked('runes', 'none' if RSLOTS else 'skipped', (t if RSLOTS else 'Nothing you wear has a rune socket in your build code.') + (' The runes in your %s could not be read, so those were not checked.' % ' and '.join(bad) if bad else ''))
     if bad and len(bad) == len(RSLOTS): CHECK['runes'][0] = 'skipped'
@@ -818,13 +820,15 @@ def gap_jewels():
         k = 'jewel_%d' % p[-1]; e = {'jewel': {'node': p[-1], 'text': text}, 'alloc': p, 'only': k}; META[k] = dict(base, key=k, ids=p, had='', extra=e)
         if len(p) <= LV: steps_all.append(dict(e, key=k, points_from='levels'))
         else: NEEDPAY.append(META[k])
-    checked('jewels', 'none', '%d jewel mods were tried, and the best four put together on a %s, in your sockets and in the nearest %d you do not have.' % (len(JMODS), best[1], len(near)))
+    checked('jewels', 'none', '%d jewel mods were tried, and the best four put together on a%s %s, in your sockets and in the nearest %d you do not have.' % (len(JMODS), 'n' * (best[1][:1] in 'AEIO'), best[1], len(near)))
 SHORTS = 15   # Spirit a player can still find on an amulet, a jewel or a passive
 # The code's buffs added up, from the Spirit module: Path of Building's own figure can read far too low on a build with two weapon sets
 # (27 Dec 2026: 30 in use where the buffs came to 330 of 202), and a buff was then added to a build that had none to spare.
 SPM = J('spirit'); SP_SUM = sum(x.get('total_reserved') or 0 for x in SPM.get('spirit_breakdown') or []); SP_CAP = SPM.get('capacity') or 0; SP_OVER = bool(SP_CAP) and SP_SUM > SP_CAP
+# an import from the game knows which minions you have and not how many: one of each is counted, and the Spirit of the rest reads as free (31 Dec 2026: 300 of 479 on a build that surely uses it)
+ONEEACH = MINION and max(0, SP_CAP - SP_SUM) >= 30 and (lambda L: bool(L) and all(gaps.attr(t, 'count') in ('', '1') for t in L))([t for g in GROUPS for t in re.findall(r'<Gem [^>]*>', g[2]) if 'skillMinion=' in t])
 def gap_buffs():
-    b = VAL['base']['spirit']; free = b[1] - b[0] if not SP_OVER else min(b[1] - b[0], SPM.get('unreserved_after') or 0); own = [n for _, n, _g in META['_own']]; T = sorted((k for k in VAL if k.startswith('buff_') and worth(k) >= 1), key=lambda k: -worth(k)); n = 0; near = []
+    b = VAL['base']['spirit']; free = b[1] - b[0] if not SP_OVER else min(b[1] - b[0], SPM.get('unreserved_after') or 0); free = min(free, 0) if ONEEACH else free; own = [n for _, n, _g in META['_own']]; T = sorted((k for k in VAL if k.startswith('buff_') and worth(k) >= 1), key=lambda k: -worth(k)); n = 0; near = []
     if any(o.endswith(' Banner') for o in own):   # Path of Building plants every Banner at once, the game one: a second is worth nothing (27 Dec 2026)
         import banner, clears
         if sum(1 for o in own if o.endswith(' Banner')) >= banner.limit(clears.worn(X) + clears.taken(X, TREE)): T = [k for k in T if not k.endswith(' Banner')]
@@ -837,9 +841,9 @@ def gap_buffs():
         for o in sorted((o for o in own if o not in ROOTS and 'off_' + o in VAL and free + b[0] - VAL['off_' + o]['spirit'][0] >= cost), key=lambda o: -worth('off_' + o))[:1]:
             if worth(k) + worth('off_' + o) >= 1: add('buff_%s_for_%s' % tuple(re.sub(r'\W+', '_', q.lower()) for q in (name, o)), dict(e, skill_off=o), kind='buff', name=name, old=o, cost=cost, flags=['blind'] if abs(worth('off_' + o)) < .3 else []); n += 1   # Path of Building sees no change without it, which mostly means it cannot score it
     tried = sum(1 for k in VAL if k.startswith('buff_')); near.sort()
-    checked('buffs', 'none', '%d buffs were tried. You have %d of %d Spirit free.' % (tried, max(0, free), b[1]) + (' %s would add about %.0f%% but needs %d more Spirit than you have free.' % (near[0][1], near[0][2], near[0][0]) if near else ''))
+    checked('buffs', 'none', ('%d buffs were tried. Your code counts one of each minion, so how much Spirit is free is not known and none was counted on.' % tried if ONEEACH else '%d buffs were tried. You have %d of %d Spirit free.' % (tried, max(0, free), b[1])) + (' %s would add about %.0f%% but needs %d more Spirit than you have free.' % (near[0][1], near[0][2], near[0][0]) if near and not ONEEACH else ''))
 def gap_others():
-    host = META['_host']; b = VAL['base']['spirit']; free = max(0, b[1] - b[0]); T = sorted((k for k in VAL if k.startswith('bs_') and worth(k) >= .8), key=lambda k: -worth(k)); short = []
+    host = META['_host']; b = VAL['base']['spirit']; free = 0 if ONEEACH else max(0, b[1] - b[0]); T = sorted((k for k in VAL if k.startswith('bs_') and worth(k) >= .8), key=lambda k: -worth(k)); short = []
     for k in T:
         cost = VAL[k]['spirit'][0] - b[0]
         if cost > free: short.append((k[3:], worth(k), cost - free)); continue
@@ -1004,7 +1008,7 @@ def wholes():
     for k in [k for k in RES if META[k]['kind'] == 'whole']: RES.pop(k)
 wholes()
 # passives that levels cannot pay for: the cheapest leaves pay, and the two are measured together
-alldrops = sorted((k for k in RES if k.startswith('drop_')), key=lambda k: (bool(MINE & set(META[k]['ids'])), liked(META[k]['ids']), -(score(RES[k]) - hidden_worth(META[k]['ids'])) / max(1, len(META[k]['ids']))))
+alldrops = sorted((k for k in RES if k.startswith('drop_')), key=lambda k: (bool(MINE & set(META[k]['ids'])), liked(META[k]['ids']), -(score(RES[k]) - keepable(META[k]['ids'])) / max(1, len(META[k]['ids']))))
 drops = [k for k in alldrops if not META[k].get('set')]   # what a weapon set gives up does not pay for the main tree
 def pay_set(m, busy=()):
     """what pays for passives in a weapon set: its open points first, then the cheapest ends of that set or of
@@ -1075,11 +1079,11 @@ CHAOS = None; LOWC = BASE['res'].get('chaos', 75) < 75
 for el in sorted({e for u in strong for e in miss_of(u)} | set(SHORT) | ({'chaos'} if LOWC else set())):
     n = '#% to ' + el + ' resistance'
     for sl, c in COVER.items():
-        ts = tiers(n, c['tags']) if c['free'] and n not in c['here'] and sl not in own_slot else []
+        ts = tiers(n, c['tags']) if (c['free'] or c['room']) and n not in c['here'] and sl not in own_slot else []
         if not ts: continue
-        l, new = c['free'][0], mid(ts[min(1, len(ts) - 1)]['text']); k = 'cover_%s_%s' % (sl.replace(' ', '_').lower(), el)
-        E[k] = {'key': k, 'slot': sl, 'replace': [[l['raw'], new]]}; CV.append((k, el))
-        META[k] = dict(key=k, kind='gear', tier='cover', slot=sl, parts=[{'old': l['text'], 'group': l['group'], 'new': new, 'label': n}])
+        l, new = c['room'] or c['free'][0], mid(ts[min(1, len(ts) - 1)]['text']); k = 'cover_%s_%s' % (sl.replace(' ', '_').lower(), el)
+        E[k] = {'key': k, 'slot': sl, 'replace': [[l['raw'], l['raw'] + '\n' + new if c['room'] else new]]}; CV.append((k, el))   # a suffix still open takes it, and nothing has to go (31 Dec 2026: gear with few lines had none to give up, so a build 99 under every cap got no step for it)
+        META[k] = dict(key=k, kind='gear', tier='cover', slot=sl, parts=[{'old': '' if c['room'] else l['text'], 'group': l['group'], 'new': new, 'label': n}])
 CR = {r['key']: r for r in (measure({'skill_group': G, 'steps': [], 'alone': [E[k] for k, _ in CV]}, 'auto_cover')['alone'] if CV else []) if 'error' not in r}; used_cover = set()
 FIX = []
 for el in SHORT:
@@ -1121,6 +1125,8 @@ def kept_uniques():
             out[s_] = ' and '.join(([('Path of Building cannot score "%s"' % blind[0])] if blind else []) + (['%d%% of top players of this build wear it' % top] if top >= 25 else []))
     return out
 KEPT = kept_uniques()
+for k_ in list(META):   # how many minions there are is not in the code, so what more Spirit for each of them would cost cannot be read
+    if ONEEACH and META[k_]['kind'] in ('passive', 'anoint', 'respec') and any(re.search(r'reduced (?:spirit )?reservation efficiency', str(t), re.I) for t in META[k_].get('stats') or []): META[k_]['flags'] = list(META[k_].get('flags') or []) + ['minion spirit']
 for k_ in list(META):
     if META[k_]['kind'] in ('unique', 'gear') and META[k_].get('slot') in KEPT: META[k_]['flags'] = list(META[k_].get('flags') or []) + ['kept unique']
 # A support Path of Building sees nothing from, which most top players of this skill use: it does something the sheet cannot show. Swapping it out stays
@@ -1129,6 +1135,8 @@ BLINDSUP = {x.get('name') for x in SG.get('current_support_impacts') or [] if ab
 for k_ in list(META):
     o_ = META[k_].get('old') if META[k_]['kind'] == 'gem' else None
     if o_ and o_ in BLINDSUP and (TOPB.get('supports') or {}).get(o_, 0) >= 50: META[k_]['flags'] = list(META[k_].get('flags') or []) + ['top support']
+for k_ in E:   # a notable taken with points and the same one on the amulet count once: plans.clash reads this
+    if (META.get(k_) or {}).get('kind') in ('passive', 'anoint'): E[k_]['notable'] = ' '.join(str(META[k_]['name']).split())
 # <pick> from here to </pick> is the picking: what is good enough, one piece a slot, the points and the budget there are. sway.py runs these same
 # lines again with other weights on what was measured (picked, below), so nothing in between may measure anything it cannot do without
 good = FIX + [k for k in RES if META[k]['kind'] not in ('up', 'util') and META[k].get('tier') not in ('cover', 'fix') and not k.startswith('drop_') and score(RES[k]) >= (.2 if free_set(k) else 1) and (RES[k].get('dps_pct') or 0) > -5 and min(RES[k].get('ehp_pct') or 0, DEFP(RES[k])) > -30 and (free_set(k) or max(RES[k].get('dps_pct') or 0, RES[k].get('ehp_pct') or 0, DEFP(RES[k])) >= 1 or WC and (RES[k].get('clear_d') or 0) >= 5)]
@@ -1142,7 +1150,15 @@ for k in list(good):
     if META[k]['kind'] == 'gear' and META[k]['tier'] == 'tank' and s + '_best' in good and (E[k]['replace'] == E[s + '_best']['replace'] or (RES[k]['ehp_pct'] or 0) < (RES[s + '_best']['ehp_pct'] or 0) + 2): good.remove(k)
 
 # ---------- caps: shares of the budget by gain ----------
-SHAKY = lambda k: bool(META[k].get('flags')) or bool((RES.get(k) or {}).get('breaks')) or disagree(k)   # disagree: top players do not back it, so it is shown with both sides and never a step
+shut = lambda f: f in CR and bool(META[f].get('el')) and CR[f]['res'][META[f]['el']] >= 75   # a fix that brings the resistance to its cap by itself
+def sinks(k):
+    """the resistances this lowers while they are under the cap today and no step of the plan closes them: "fix this first" and a step that makes it worse cannot stand in one plan (31 Dec 2026)"""
+    r = (RES.get(k) or {}).get('res') or {}; return [e for e in SHORT if e in r and r[e] < BASE['res'][e] - .5 and not any(META[f].get('el') == e and shut(f) for f in FIX)] if META[k]['kind'] in ('gear', 'unique', 'whole') and k not in FIX else []
+def thirsty(k):
+    """the main skill already runs out of Mana, and this adds much more to what it spends than to what it does: the damage shown would be there for even less of a fight (31 Dec 2026: a plan
+    took +60% boss DPS for +79% Mana, one step of it giving up Mana regeneration for +4%)"""
+    b, r = BASE.get('mana'), RES.get(k) or {}; m = r.get('mana'); return bool(b and m and not b[2] and b[1] > 0 and (m[1] / b[1] - 1) * 100 > max(0, r.get('dps_pct') or 0) + knobs.THIRST)
+SHAKY = lambda k: bool(META[k].get('flags')) or bool((RES.get(k) or {}).get('breaks')) or disagree(k) or thirsty(k) or bool(sinks(k))   # disagree: top players do not back it, so it is shown with both sides and never a step
 kinds = lambda *t: sorted((k for k in good if META[k]['kind'] in t), key=lambda k: -val(k))
 best_slot = {}
 for k in kinds('gear', 'unique'):
@@ -1212,6 +1228,48 @@ for u in [k for k in steps if META[k].get('with')]:   # the covering pieces come
     cv = META[u]['with']; at_ = {META[c]['slot'] for c in cv}
     steps = [k for k in steps if META[k].get('slot') not in at_]; i = steps.index(u); steps[i:i] = cv
     for c in cv: META[c]['cap'] = max(1, round(BUD * .05))
+for k in [k for k in plan_an if k in steps and any(META[s]['kind'] == 'passive' and E[s].get('notable') == E[k].get('notable') for s in steps)]:   # the points already give that notable: the anoint is for another one (31 Dec 2026)
+    n_ = next((a for a in kinds('anoint') if a != k and not SHAKY(a) and META[a]['price'] <= max(1, BUD) * .2 and val(a) >= 1 and not any(E[a].get('notable') == E[s].get('notable') for s in steps)), None); i_ = steps.index(k); steps[i_:i_ + 1] = [n_] if n_ else []
+def better(steps):
+    """the picking above goes slot by slot and never looks back: a small gain on a new weapon kept out a rune worth twice as much on the old one, and a cheap anoint one that
+    does more (31 Dec 2026). So while one idea that is no step is worth at least 1 more than all it would take the place of, it takes their place"""
+    held = set(FIX) | {c for k in steps for c in META[k].get('with') or []}; C = lambda k: {'e': E[k], 'slot': E[k].get('slot') or ''}; pay_ = lambda k: META[k].get('cap') or (META[k].get('price') or 0) * 1.3
+    lv = lambda k: len(META[k]['ids']) if META[k]['kind'] == 'passive' and E[k].get('points_from') == 'levels' and not META[k].get('set') else 0
+    same = lambda a, b: plans.clash(C(a), C(b)) or META[a]['kind'] in ('passive', 'respec') and META[a].get('name') == META[b].get('name') or META[b].get('with') and META[a].get('slot') in {META[c]['slot'] for c in META[b]['with']}
+    most = {'gem': .5, 'anoint': .3, 'unique': 1}   # of the budget, on one of them
+    new = [k for k in kinds('passive', 'gem', 'buff', 'osup', 'asc', 'quality', 'gemq', 'rune', 'catalyst', 'anoint', 'gear', 'unique') if k not in held and not SHAKY(k) and META[k].get('tier') not in ('cheap', 'cover', 'fix', 'fixc') and not META[k].get('with') and not META[k].get('swap')
+           and not (META[k]['kind'] == 'gem' and not META[k]['old']) and not META[k].get('drop') and not (META[k].get('set') and not free_set(k)) and (SOLO or (META[k].get('price') or 0) <= BUD * most.get(META[k]['kind'], .1))]
+    for _ in range(12):
+        top = None
+        for k in new:
+            if k in steps or val(k) < 1: continue
+            out = [s for s in steps if same(k, s)]
+            for s in sorted((s for s in steps if s not in out and lv(s)), key=lambda s: val(s) / lv(s)) if lv(k) else ():   # the levels there are: the passives worth least a point make room
+                if lv(k) + sum(lv(q) for q in steps if q not in out) <= LV: break
+                out.append(s)
+            if held & set(out) or any(META[s].get('swap') for s in out): continue
+            now = [s for s in steps if s not in out] + [k]; gain = val(k) - sum(val(s) for s in out)
+            if gain < 1 or top and gain <= top[0] or lv(k) and sum(map(lv, now)) > LV or not SOLO and META[k]['kind'] != 'gear' and sum(map(pay_, now)) > max(BUD, sum(map(pay_, steps))): continue
+            first = lambda q: META[q]['kind'] in ('gear', 'unique'); i = min([steps.index(s) for s in out] or [len(steps) if first(k) else next((n for n, s in enumerate(steps) if first(s) or s in held), len(steps))]); put = [s for s in steps[:i] if s not in out] + [k] + [s for s in steps[i:] if s not in out]
+            if META[k]['kind'] in ('passive', 'respec') and not holds(put): continue
+            top = (gain, put)
+        if not top: break
+        steps = top[1]
+    # the points from levels: which passives do most with all of them together, where the best one alone can take the points of two that do more
+    has = [k for k in steps if lv(k)]; L = sorted(set(has) | {k for k in new if lv(k) and val(k) >= 1 and not any(same(k, s) for s in steps if s not in has)}, key=lambda k: (-val(k), k))[:12]; sets = [(sum(map(val, has)) + 1, None)]
+    def go(i, on, pts, v):
+        if on: sets.append((v, on))
+        for j in range(i, len(L)):
+            if pts + lv(L[j]) <= LV and len(on) < 5 and not any(same(L[j], q) for q in on): go(j + 1, on + [L[j]], pts + lv(L[j]), v + val(L[j]))
+    if not held & set(has) and not any(META[k].get('swap') for k in has): go(0, [], 0, 0)
+    for v, on in sorted((q for q in sets if q[0] > sets[0][0]), key=lambda q: -q[0])[:4]:
+        put = [k for k in steps if k not in has] + on
+        if holds(put): return put
+    return steps
+steps = better(steps)
+now_ = [k for k in steps if META[k]['kind'] in ('passive', 'respec') or META[k]['kind'] == 'gem' and not META[k]['price']]; put_ = sorted(now_, key=lambda k: -val(k)) + [k for k in steps if k not in now_]   # what costs nothing: the biggest gain first
+if holds(put_): steps = put_
+if not YOUNG: steps = [k for k in steps if E[k].get('points_from') != 'levels'] + [k for k in steps if E[k].get('points_from') == 'levels']   # what waits for a level comes last: the first step is one the player can take today. While levelling, points come before anything else does
 # </pick>
 LOST, OUT = {}, set()   # steps that lost on top of the others, with what they measured there; and what is not to be tried again
 def costs(r): return defence.costs(r.get('dps_pct'), r.get('ehp_pct'), WD, WE, WM * (r.get('move_d') or 0) + WC * (r.get('clear_d') or 0))
@@ -1227,7 +1285,8 @@ def settle(steps):
     while True:   # each round takes a step out, or puts in a piece not tried before: it ends, and what is returned is always what was measured
         r = measure({'skill_group': G, 'steps': [E[k] for k in steps], 'alone': [E[k] for k in good if k not in steps]}, 'auto3')
         keepc = set(FIX) | {c for k in steps for c in META[k].get('with') or []}
-        bad = [s['key'] for s in r['steps'] if 'error' in s or s.get('breaks') or ((score(s) < floor(s['key']) or costs(s)) and s['key'] not in keepc)]
+        was_ = [r.get('base') or {}] + r['steps'][:-1]; low = {s['key'] for w_, s in zip(was_, r['steps']) if s['key'] not in keepc and 'res' in s and 'res' in w_ and any(s['res'][e] < min(75, w_['res'][e] - .5) for e in SHORT)}   # it undoes what a step before it closed
+        bad = [s['key'] for s in r['steps'] if 'error' in s or s.get('breaks') or s['key'] in low or ((score(s) < floor(s['key']) or costs(s)) and s['key'] not in keepc)]
         if not bad: return steps, r
         hit = next(q for q in r['steps'] if q['key'] == bad[0]); at = [b for b in hit.get('breaks') or [] if b in ('str', 'dex', 'int')]
         if at:   # an attribute ran out: the step that took it goes, when it is worth less than the one that needs it
@@ -1237,19 +1296,34 @@ def settle(steps):
                 if any(q['attrs'][b][0] < was['attrs'][b][0] for b in at) and val(q['key']) < val(hit['key']): took.append(q['key'])
                 was = q
             if took: bad = [min(took, key=val)]
-        if bad[0] == hit['key'] and 'error' not in hit and not hit.get('breaks') and score(hit) >= floor(hit['key']):   # it pays by the plan's own sum and still loses by what the player sees
+        if bad[0] == hit['key'] and hit['key'] not in low and 'error' not in hit and not hit.get('breaks') and score(hit) >= floor(hit['key']):   # it pays by the plan's own sum and still loses by what the player sees
             LOST[hit['key']] = hit; new = instead(hit['key'], steps); OUT.add(hit['key'])
             if new: steps = [new if k == hit['key'] else k for k in steps]; continue
+        q_ = next((q for q in r['steps'] if q['key'] == bad[0]), {}); print('left out %s: %s' % (bad[0], q_.get('error') or q_.get('breaks') or ('lowers a resistance' if bad[0] in low else 'worth %.1f there' % score(q_))), flush=True)
         out = {bad[0]} | set(META[bad[0]].get('with') or []) | {k for k in steps if bad[0] in (META[k].get('with') or [])}
         steps = [k for k in steps if k not in out]
         while not holds(steps): steps = [k for k in steps if k != next(q for q in reversed(steps) if META[q]['kind'] in ('passive', 'respec'))]
 steps, FIN = settle(steps)
 for _ in range(4):   # damage is not worth dying for: the whole plan may not leave you clearly easier to kill
-    end = min(FIN['steps'][-1]['ehp'] / BASE['ehp'], defence.ratio(FIN['steps'][-1], BASE)) if FIN['steps'] else 1   # by EHP and by the weakest hit, thresholds and recovery with it: neither may end clearly lower
+    end = min(FIN['steps'][-1]['ehp'] / BASE['ehp'], defence.ratio(FIN['steps'][-1], BASE)) * followed.spent(FOL) if FIN['steps'] else 1   # by EHP and by the weakest hit, thresholds and recovery with it: neither may end clearly lower
     if end >= (.88 if FOCUS == 'boss' else .95): break
     worst = min((s for s in FIN['steps'] if DEFP(s) < 0), key=lambda s: (s['dps_pct'] or 0) / -DEFP(s) if (s['dps_pct'] or 0) > 0 else 99, default=None)
     if not worst: break
-    gone = {worst['key']} | set(META[worst['key']].get('with') or []); OUT |= gone; steps, FIN = settle([k for k in steps if k not in gone])
+    print('left out %s: the whole plan costs too much defence with it (%.2f)' % (worst['key'], end), flush=True); gone = {worst['key']} | set(META[worst['key']].get('with') or []); OUT |= gone; steps, FIN = settle([k for k in steps if k not in gone])
+def paid_once(steps, fin):
+    """an anoint stays on the amulet it was put on: a plan with a new amulet as well has the amulet first, so it is paid for once (31 Dec 2026)"""
+    an, am = (next((k for k in steps if META[k]['kind'] in t and META[k].get('slot', 'Amulet') == 'Amulet'), None) for t in (('anoint',), ('gear', 'unique')))
+    if not an or not am or steps.index(an) > steps.index(am) or 'replace' not in E[am]: return steps, fin
+    e = E[an]
+    if not META[an]['old']:   # the anoint is written under a line of the amulet: one that is on the old and the new one
+        L = [html.unescape(l) for l in ITEMS['Amulet']['lines']]; N = pieces.apply(L, E[am]['replace']) or []; to = next((l for l in reversed(L) if l in N and re.search(r'\d', l) and not re.match(r'[A-Z][A-Za-z ]+: ', l)), None)
+        if not to: return steps, fin
+        e = dict(e, replace=[[to, to + '\nAllocates ' + META[an]['name']]])
+    new = [k for k in steps if k != an]; new.insert(new.index(am) + 1, an); was, E[an] = E[an], e
+    r = measure({'skill_group': G, 'steps': [E[k] for k in new], 'alone': [E[k] for k in good if k not in new]}, 'auto3')
+    if any('error' in q or q.get('breaks') or q['key'] == an and score(q) < floor(an) for q in r['steps']): E[an] = was; return steps, measure({'skill_group': G, 'steps': [E[k] for k in steps], 'alone': [E[k] for k in good if k not in steps]}, 'auto3')
+    return new, r
+steps, FIN = paid_once(steps, FIN)
 ST = {s['key']: s for s in FIN['steps'] if 'error' not in s}
 PREV = {b['key']: a for a, b in zip([BASE] + FIN['steps'], FIN['steps'])}   # the build as it stood before each step of the plan
 # the caps of the plan's own steps add up to the budget, by gain
@@ -1329,7 +1403,7 @@ def LOSE_SUP(old):
     return ('You lose %s: %s %sKeep it if your build leans on that.' % (old, t.rstrip('.') + '.', seen)) if t else ('You lose what %s does. %sCheck the gem\'s text for conditions Path of Building assumes are met.' % (old, seen))
 CONDITIONAL = 'Path of Building counts its full bonus, which only works under a condition. Check that your build really meets it in a fight before you buy.'
 upsay = lambda k: (lambda r: ' and '.join(x for x in ('%+.0f%% boss DPS' % r['dps_pct'] if (r.get('dps_pct') or 0) >= 1 else '', '%+.0f%% EHP' % r['ehp_pct'] if (r.get('ehp_pct') or 0) >= 1 else '') if x))(RES.get(k) or {})
-UTIL = [k for k in RES if META[k]['kind'] == 'util' and (not META[k].get('up') or val(META[k]['up']) >= 3)]
+UTIL = [k for k in RES if META[k]['kind'] == 'util' and (not META[k].get('up') or META[k]['up'] in RES and val(META[k]['up']) >= 3)]
 UTIL = sorted((k for k in UTIL if not META[k].get('up')), key=lambda k: k) + sorted((k for k in UTIL if META[k].get('up')), key=lambda k: -val(META[k]['up']))[:1]   # one unique charm at most
 _s = set(); UTIL = [k for k in UTIL if not (META[k]['slot'] in _s or _s.add(META[k]['slot']))][:4]
 def locked_words(o, m, r):
@@ -1383,7 +1457,7 @@ def gap_row(o, m, r, st, brk):
         o.update(upgrade='Bring %s to 20%% quality' % m['name'], slot=m['slot'], cost='Cheap', cap=1, do_now=st, ladder='+ %s: 20%% quality' % m['slot'], detail='It is at %d%% now. %s.' % (m['had'], G_[0].upper() + G_[1:] if not G_.startswith('{') else G_), why='Quality is the cheapest gain an item can have.', tradeoff="It takes some %s. Nothing else on the item changes." % ("Blacksmith's Whetstones" if m['weapon'] else "Armourer's Scraps"))
     elif kd == 'jewel':
         ids = m.get('ids') or []; dn = ', '.join(dict.fromkeys(map(nname, m.get('drop') or [])))
-        o.update(upgrade=('A %s with %s' % (m['name'], ' and '.join(m['lines'][:2]))) + (' in a new socket (%d point%s)' % (len(ids), '' if len(ids) == 1 else 's') if ids else ' in your empty socket' if not m['had'] else ''), slot='Jewel', cost='Gear', cap=max(1, round(BUD * .06)), ladder='+ Jewel: ' + m['lines'][0],
+        o.update(upgrade=('A%s %s with %s' % ('n' * (m['name'][:1] in 'AEIO'), m['name'], ' and '.join(m['lines'][:2]))) + (' in a new socket (%d point%s)' % (len(ids), '' if len(ids) == 1 else 's') if ids else ' in your empty socket' if not m['had'] else ''), slot='Jewel', cost='Gear', cap=max(1, round(BUD * .06)), ladder='+ Jewel: ' + m['lines'][0],
                  detail='Measured with %s: %s. Budget share %g div, a cap and not a price.' % (', '.join(m['lines']), G_, max(1, round(BUD * .06))), why='These are the four mods this build gains most from on one jewel.',
                  tradeoff=('You give up %s for the way to the socket.%s ' % (dn, unread_say(m.get('drop'), GONE)) if dn else 'The way to the socket uses points from levelling. ' if ids else 'It takes the place of %s. ' % m['had'] if m['had'] else '') + 'All four together are rare: two or three of them is a good buy.' + brk,
                  links=[{'label': naming([stat(*label(l), .8) for l in m['lines'][:3]]), 'cat': 'jewel', 'stats': [stat(*label(l), .8) for l in m['lines'][:3]]}])
@@ -1459,7 +1533,7 @@ def row(k):
         o.update(upgrade='%s (%d point%s)' % (m['name'], n, '' if n == 1 else 's') if m['kind'] == 'passive' else 'Respec into ' + m['name'], slot='Passives', cost='Points', do_now=st, ladder='+ ' + m['name'],
                  detail='%s. %s.' % ((statline(m['stats']) if m.get('stats') else 'Moves %d points' % n).rstrip('.'), say(r)[0].upper() + say(r)[1:] if not say(r).startswith('{') else say(r)),
                  why='It widens your main skill, so each use reaches more of a pack. A boss does not notice it.' if m.get('wide') and max(r.get('dps_pct') or 0, r.get('ehp_pct') or 0) < 2 else ('One of the best %s gains per point your tree can still reach.%s' % ('defence' if (r.get('ehp_pct') or 0) > (r.get('dps_pct') or 0) else 'damage' if (r.get('dps_pct') or 0) > 0 or m.get('side') == 'dps' else 'defence', ' It is a keystone: it changes how the build works, not only its numbers.' if m.get('keystone') else '')) if m['kind'] == 'passive' else 'The optimiser found these points do more here than where they are now.',
-                 tradeoff=('You give up %s.%s%s' % (dn, lost, unread_say(dr, GONE) or (' Area, movement and ailments are in none of these numbers, so look for those before you do.' if any(UNSEEN.search(str(t)) for i in dr for t in node(i).get('stats') or []) else ''))) if dr else 'It uses points from levelling, so other passives wait.')
+                 tradeoff=('You give up %s.%s%s' % (dn, lost, unread_say(dr, GONE) or (' %s are in none of these numbers, so look for those before you do.' % ('What your minions have in Life and resistances, and Area and movement,' if MINION and any(MINLIFE.search(str(t)) for i in dr for t in node(i).get('stats') or []) else 'Decay, and what your other skills do with it,' if any('decay' in str(t).lower() for i in dr for t in node(i).get('stats') or []) else 'Area, movement and ailments') if any(UNSEEN.search(str(t)) or MINION and MINLIFE.search(str(t)) for i in dr for t in node(i).get('stats') or []) else ''))) if dr else 'It uses points from levelling, so other passives wait.')
         if m.get('set'):
             w = m['set']; room = ST0.room(w); also = [n for n in (SETS.get(G) or {}).get('sets', []) if n != w and n in SETNUMS]
             o.update(upgrade='%s in weapon set %d (%d point%s)' % (m['name'].strip(), w, n, '' if n == 1 else 's'), ladder='+ %s (weapon set %d)' % (m['name'].strip(), w),
@@ -1490,7 +1564,7 @@ def row(k):
         o.update(upgrade='Anoint your amulet with %s' % m['name'], slot='Amulet', cost='Cheap' if m['price'] < 1 else 'Gear', cap=max(1, round(m['price'] * 1.2 + .4)), ladder='+ Anoint: ' + m['name'],
                  detail='%s. %s. It takes %s, %s div on poe.ninja.' % (statline(m['stats']).rstrip('.'), say(r), ', '.join(m['emo']), pr),
                  why='An anoint gives you a notable without points or pathing%s.' % (', and this one does more for you than %s' % m['old'] if m['old'] else ', and your amulet has none'),
-                 tradeoff=(('You lose %s. ' % m['old']) if m['old'] else '') + ('It only helps when you reach the extra %s Charge before you spend them. ' % ch[1] if ch else '') + 'You pay again if you change amulet later.' + brk)
+                 tradeoff=(('You lose %s. ' % m['old']) if m['old'] else '') + ('It only helps when you reach the extra %s Charge before you spend them. ' % ch[1] if ch else '') + ('It goes on the new amulet of this plan, so get that one first and pay for the anoint once.' if k in steps and any(META[q]['kind'] in ('gear', 'unique') and META[q].get('slot') == 'Amulet' for q in steps) else 'You pay again if you change amulet later.') + brk)
     elif m['kind'] == 'unique':
         lost = ', '.join('%s %+d%%' % (a.lower(), v) for a, v in (m.get('res') or {}).items())
         odd = [re.sub(r'[{}]', '', re.sub(r'\{[^}]*\}', '', l)).strip() for l in (UTEXT.get(m['name']) or '').split('\n') if ODD.search(l) and not re.match(r'(Rarity|Implicits|Item Level|Quality|Sockets|LevelReq|Requires)', l.strip())]; odd = list({re.sub(r'[\d.]+', '#', l): l for l in odd}.values())[:3]   # lines no number can judge: they change what the build can do (one per line, whatever its roll or variant)
@@ -1500,7 +1574,7 @@ def row(k):
                  why='Of the uniques that fit this slot and your budget, it measured among the best on your build.',
                  tradeoff=('It needs %s first, or you drop below a resistance cap. ' % ' and '.join('%s on your %s' % (short(META[c]['parts'][0]['new']), META[c]['slot'].lower()) for c in m['with']) if m.get('with') else '') + ('It changes your resistances (%s).' % lost if lost else 'You lose every mod on the item you wear now.') + (' It changes how the build works: %s.' % '; '.join(odd) if odd else '') + (' That takes from %s, so close %s first.' % (' and '.join(deeper), 'those gaps' if len(deeper) > 1 else 'that gap') if deeper else '') + brk + ' Read its text: some uniques only work with a certain way of playing.')
     else:
-        P = m['parts']; ch = ' and '.join('%s instead of %s' % (short(p['new']), short(p['old'])) for p in P); ks = keepers(m['slot'], {p['old'] for p in P}, 2 if m['tier'] != 'cheap' else 1)
+        P = m['parts']; ch = ' and '.join('%s instead of %s' % (short(p['new']), short(p['old'])) if p['old'] else '%s in the suffix it has open' % short(p['new']) for p in P); ks = keepers(m['slot'], {p['old'] for p in P}, 2 if m['tier'] != 'cheap' else 1)
         f = .85 if m['tier'] != 'cheap' else .7
         stats = [stat(*label(p['new']), f) for p in P] + [stat(n, v, f) for n, v, _ in ks]
         WH = m.get('whole')
@@ -1508,8 +1582,8 @@ def row(k):
         fixed = [p for p in P if p['group'] == 'fractured'] or ITEMS[m['slot']]['corrupted']
         o.update(upgrade='%s%s with %s' % ('Cheaper: ' if m['tier'] == 'cheap' else '', m['slot'], ' and '.join(short(p['new']) for p in P)), slot=m['slot'], cost='Cheap' if m['tier'] == 'cheap' else 'Gear', cap=m['cap'],
                  ladder='+ %s: %s' % (m['slot'], short(P[0]['new'])), detail='%s: %s. Budget share %g div, a cap and not a price.%s' % (ch, say(r), m['cap'], ' Your current one cannot be changed there, so this means a new item.' if fixed else ''),
-                 why={'best': 'It swaps the line%s that help%s you least on this piece for what helps you most.' % (('s', '') if len(P) > 1 else ('', 's')), 'cheap': 'Most of the idea at an easier roll, for less.', 'tank': 'The most survival this slot can add.', 'fixc': 'Your chaos resistance is %d%%, and 75%% is worth aiming for. Path of Building\'s EHP barely counts it, so it is listed on what it does and not on its gain.' % BASE['res'].get('chaos', 0), 'fix': 'Your %s resistance is %d%% under the cap, which makes every hit of it hurt more. This closes the gap.' % (m.get('el'), 75 - BASE['res'].get(m.get('el'), 75)), 'cover': 'It covers the resistance you lose with %s, which comes next.' % (META[m['cover']]['name'] if m.get('cover') else '')}[m['tier']] + rarer(P),
-                 tradeoff='You lose: %s.' % '; '.join(short(p['old']) for p in P) + ' Keep your other good lines, above all the resistances.' + brk,
+                 why={'best': 'It swaps the line%s that help%s you least on this piece for what helps you most.' % (('s', '') if len(P) > 1 else ('', 's')), 'cheap': 'Most of the idea at an easier roll, for less.', 'tank': 'The most survival this slot can add.', 'fixc': 'Your chaos resistance is %d%%, and 75%% is worth aiming for. Path of Building\'s EHP barely counts it, so it is listed on what it does and not on its gain.' % BASE['res'].get('chaos', 0), 'fix': 'Your %s resistance is %d%% under the cap, which makes every hit of it hurt more. %s' % (m.get('el'), 75 - BASE['res'].get(m.get('el'), 75), 'This closes the gap.' if shut(k) else 'This closes part of the gap.'), 'cover': 'It covers the resistance you lose with %s, which comes next.' % (META[m['cover']]['name'] if m.get('cover') else '')}[m['tier']] + rarer(P),
+                 tradeoff=('You lose: %s. Keep your other good lines, above all the resistances.' % '; '.join(short(p['old']) for p in P) if P[0]['old'] else 'Nothing is lost if you add it to yours. On a new piece, keep the lines you have, above all the resistances.') + brk,
                  links=[{'label': naming(stats), 'cat': cat(m['slot']), 'stats': stats, 'tier': 'These lines'}] if cat(m['slot']) else [])
         if WH: whole_words(o, m, r, brk)
         wl = whole_link(m, f) if not SOLO and o['links'] and m['tier'] in ('best', 'cheap', 'tank') else None
@@ -1725,7 +1799,7 @@ def top_check():
     asc_, d = ASCN, TOPB
     if YOUNG: checked('top', 'skipped', 'Top players are at the end of the game and you are level %d, so they were not compared.' % LEVEL); return None
     if not d: checked('top', 'skipped', 'There are no figures for %s.' % (asc_ or 'a build without an ascendancy')); return None
-    names = {gaps.attr(t, 'nameSpec') for g in GROUPS for t in re.findall(r'<Gem [^>]*/>', g[2])}; worn = {it['name'] for it in ITEMS.values()} | {html.unescape([l.strip() for l in b.split('\n') if l.strip()][1]) for b in bodies.values() if len([l for l in b.split('\n') if l.strip()]) > 1}
+    names = {gaps.attr(t, 'nameSpec') for g in GROUPS for t in re.findall(r'<Gem [^>]*>', g[2])}; worn = {it['name'] for it in ITEMS.values()} | {html.unescape([l.strip() for l in b.split('\n') if l.strip()][1]) for b in bodies.values() if len([l for l in b.split('\n') if l.strip()]) > 1}
     have = names | worn | {nname(i) for i in spec} | {html.unescape(m) for m in re.findall(r'Allocates ([^\n<{]+)', X)}
     for i in spec:   # a pick with options goes by the option's name
         o_ = re.search(r'<VariantOverride [^>]*effectId="(\d+)"[^>]*nodeId="%d"' % i, X); have |= {p.get('name') for p in node(i).get('options') or [] if o_ and str(p.get('effectId')) == o_[1]}
@@ -1831,12 +1905,12 @@ for o in rows:
 first = rows[0]['upgrade'] if rows else ''
 head = ('%s does {sus} boss DPS with {ehp} EHP. ' % main_skill) + (('The plan adds {top_pct} DPS and {top_ehp_pct} EHP, starting with %s.' % first) if steps else 'Nothing measured clearly better inside your budget.')
 summ = ['%s: {sus} boss DPS and {ehp} EHP. The Path of Building sheet reads {sheet}, which counts bonuses a boss fight does not hold.' % main_skill]
-if steps: summ.append('The plan has %d steps, passives and free gems first, then gear by gain per divine. Together: {top_sus} boss DPS ({top_pct}) and {top_ehp_pct} EHP, with gear caps adding up to {cap_total} div.' % len(steps))
+if steps: summ.append('The plan has %d steps, what costs nothing first, then gear by gain per divine%s. Together: {top_sus} boss DPS ({top_pct}) and {top_ehp_pct} EHP, with gear caps adding up to {cap_total} div.' % (len(steps), ', and passives that wait for levels last' if not YOUNG and any(E[k].get('points_from') == 'levels' for k in steps) else ''))
 DP = defence.parts(BASE); weak_ = DP.get('hit_type')
 summ.append(('You die first to %s: the biggest hit of it you survive is %s. ' % (weak_, format(round(DP['hit']), ',')) if weak_ and weak_ != 'physical' else '') + 'Your biggest physical hit survived is {phys}%s.' % (', below the 6,000 worth aiming for' if not YOUNG and (HC.get('max_hits') or {}).get('physical', 9e9) < 6000 else ''))
 if capped:
     end = top.get('res') or {}; still = ['%s (%d short)' % (k, 75 - end[k]) for k in capped if k in end and end[k] < 75]; fx = {META[k].get('el'): rows_at.get(k) for k in FIX if rows_at.get(k)}
-    summ.append('Fix first: %s resistance is under 75%%.%s%s' % (' and '.join(capped), ''.join(' Step %d closes %s.' % (n, el) for el, n in fx.items() if el) if fx else '',
+    summ.append('Fix first: %s resistance is under 75%%.%s%s' % (' and '.join(capped), ''.join(' Step %d %s %s.' % (n, 'closes' if any(META[k].get('el') == el and shut(k) for k in FIX) else 'closes part of', el) for el, n in fx.items() if el) if fx else '',
                 (' After the whole plan %s %s still under the cap.' % (' and '.join(still), 'is' if len(still) == 1 else 'are')) if still else (' The whole plan ends with all three at the cap.' if end else '')))
 find = []; dr_added = (H.get('dropped') or {}).get('added')
 KSAY = [k for k in KEEP if k != 'customMods' and not (k == 'multiplierRage' and MINION)]   # your own Rage does nothing for a minion
@@ -1860,6 +1934,7 @@ if off: find.append('Not counted, as a boss may not allow it: ' + ', '.join(off)
 if big:   # one switch that makes most of the damage has to be said out loud: either the player keeps it up, or the sheet is dreaming
     lab_ = lambda v: next((bare_(c['label']) for c in COND if c['var'] == v), (lambda t: t[:1].upper() + t[1:])(re.sub(r'(?<!^)(?=[A-Z])', ' ', re.sub(r'^(condition|multiplier|buff|use)', '', v))))
     find.insert(0, 'Your sheet counts %s, and these boss numbers do not. It makes %s the damage by itself, so if you do keep it up in a boss fight, switch it on in the Config tab and analyse again: the advice may change.' % (' and '.join(lab_(v) for _, v in big), 'about %.1f times' % (1 + big[0][0] / 100)))
+if ONEEACH: find.insert(0, 'Your code counts one of each minion, as an import from the game does not know how many you have. So boss DPS here is that of one %s, and %d of your %d Spirit reads as free. Set Count on your minions in Path of Building and export again for the real numbers; what is compared here stands, as every change was measured on the same one.' % (re.sub(r' Minion$', '', load_.get('main_skill') or 'minion'), SP_CAP - SP_SUM, SP_CAP))
 if BASE['spirit'][0] > BASE['spirit'][1] or SP_OVER:
     sp_ = SPM; dup_ = [n for n in sp_.get('duplicate_granted_skills') or [] if isinstance(n, str)]
     # the game's export does not say which buffs are running, so a code often holds more than fit. Blaming campaign rewards sent players the wrong way.
@@ -1888,7 +1963,7 @@ if CL:
     cn_ = [META[o['key']]['name'].split(',')[0].strip() for o in CL]
     find.append('Path of Building and top players disagree on %s (%s). Each is shown with both sides, and none is in the plan.' % ('1 passive change' if len(CL) == 1 else '%d passive changes' % len(CL), ', '.join(cn_[:3]) + (' and %d more' % (len(cn_) - 3) if len(cn_) > 3 else '')))
 if not YOUNG and not TOPS_['notables'] and not TOPS_['main'] and any(META[k]['kind'] in ('passive', 'respec') and any(node(i).get('isNotable') for i in META[k]['ids']) for k in steps): find.append('Nobody has read the passive trees of this league\'s top %s players yet, so the notables in this plan rest on Path of Building alone.' % ('%s %s' % (ASCN, TOPS)).strip())
-if YOUNG: find.insert(0, 'You are level %d, so this plans the next %d levels and not the end of the game. The boss here is a Pinnacle boss of your level, which is tougher than what the campaign sends at you. Paste a new code every 10 levels or so.' % (LEVEL, LV))
+if YOUNG: find.insert(0, 'You are level %d, so this plans the next %d levels and not the end of the game. The boss here is a Pinnacle boss of your level, which is tougher than what the campaign sends at you. Paste a new code every 10 levels or so.%s' % (LEVEL, LV, ' Your elemental resistances are read with the %d%% the campaign takes off by about your level, not the 60%% of the endgame.' % -H['penalty'] if H.get('penalty') is not None else ''))
 if SOLO: find.insert(0, 'You do not trade, so nothing here has to be bought. The plan is passives, gems, and rare items to find or craft; each says how to get it. Uniques are listed only as good drops to keep.')
 # how far the plan moves when our own weights do (sway.py): from what was measured, nothing is measured again. It never stops the analysis
 try:
@@ -1911,11 +1986,20 @@ find.append('The app chose these by measuring them. It does not know how you pla
 for o in rows:   # why a measured pick is no step of the plan
     m_ = META.get(o.get('key')) or {}
     if o['key'] in LOST and o['key'] not in steps: o['tradeoff'] = ((o.get('tradeoff') or '') + ' With other upgrades in, it can cost more than it gives (%s there), so take it only for what else it does.' % both(LOST[o['key']])).strip()
+    if o['key'] not in steps and o['key'] in RES and sinks(o['key']): o['tradeoff'] = 'Not part of the plan: it takes more off your %s resistance, which is already under the cap and comes first. ' % ' and '.join(sinks(o['key'])) + (o.get('tradeoff') or '')
+    if o['key'] not in steps and o['key'] in RES and thirsty(o['key']) and not o.get('clash'): o['tradeoff'] = 'Not part of the plan: your main skill already runs out of Mana, and this adds more to what it spends than to its damage. ' + (o.get('tradeoff') or '')
+    if 'minion spirit' in (m_.get('flags') or []): o['tradeoff'] = 'Not part of the plan: it makes every minion take more Spirit, and your code does not say how many you have, so some may no longer fit. ' + (o.get('tradeoff') or '')
+    if 'charm slot' in (m_.get('flags') or []): o['tradeoff'] = 'Not part of the plan: with the old rune goes a charm slot, and Path of Building does not count what a charm does. ' + (o.get('tradeoff') or '')
     if 'kept unique' in (m_.get('flags') or []): o['tradeoff'] = 'You wear %s there: %s, so its worth to you is not in these numbers. Not part of the plan: swap it only if you know you do not need it. ' % (ITEMS[m_['slot']]['name'], KEPT[m_['slot']]) + (o.get('tradeoff') or '')
     if 'top support' in (m_.get('flags') or []): o['tradeoff'] = '%d%% of%s top players of this build use %s, and Path of Building cannot see what it does. Not part of the plan: this gain is what the sheet shows, not what you would feel. ' % (TOPB['supports'][m_['old']], ' last league\'s' if OLDTOP else '', m_['old']) + (o.get('tradeoff') or '')
     if 'distance' in (m_.get('flags') or []): o['tradeoff'] = 'This depends on how far you stand from the enemy, and Path of Building measures at one distance (%s). Not part of the plan: choose it by how you fight. ' % ('%g metres' % float(CFG['enemyDistance']) if str(CFG.get('enemyDistance') or '').replace('.', '', 1).isdigit() else 'its default') + (o.get('tradeoff') or '')
+for o in rows:   # a step shows what it adds on top of the steps before it and an idea what it gives by itself, so an idea can read higher than the better step in its place (31 Dec 2026)
+    k = o.get('key'); m_ = META.get(k) or {}
+    if k in steps or k not in RES or m_.get('kind') not in ('gem', 'anoint', 'gear', 'unique', 'rune', 'catalyst', 'buff') or 'Not part of the plan' in (o.get('tradeoff') or ''): continue
+    s_ = next((s for s in steps if s in RES and s in ST and s in E and (plans.clash({'e': E[k], 'slot': E[k].get('slot') or ''}, {'e': E[s], 'slot': E[s].get('slot') or ''}) or m_['kind'] == 'gem' and E[k].get('gem_add') and E[s].get('gem_add')) and val(k) > score(ST[s]) and val(s) >= val(k)), None)
+    if s_: o['tradeoff'] = ((o.get('tradeoff') or '') + ' The plan has %s there, which by itself gives more: %s. Its own row shows less because it counts on top of the steps before it.' % (next(r_['upgrade'] for r_ in rows if r_.get('key') == s_), both(RES[s_]))).strip()
 for o in rows:
-    if o.get('clash'): o['tradeoff'] = ('Not part of the plan, because top players do not back it. ' if o['clash'] == 'top' else 'Not part of the plan, because Path of Building sees no gain in it. Look at how top players build around it before you decide. ') + (o.get('tradeoff') or '')
+    if o.get('clash'): o['tradeoff'] = ('Not part of the plan, because top players do not back it. ' if o['clash'] == 'top' else 'Not part of the plan, because %s. Look at how top players build around it before you decide. ' % ('your build as it stands would lose by it' if min(RES[o['key']].get('dps_pct') or 0, RES[o['key']].get('ehp_pct') or 0) < -5 else 'Path of Building sees no gain in it')) + (o.get('tradeoff') or '')
 for o in rows:   # what makes a suggestion unsure (agree.py): shown under the others with the reason. A clash has both sides in Why already
     m_ = META[o['key']]
     if o['key'] in steps or o.get('clash'): t_ = ''
@@ -1941,15 +2025,15 @@ KEPT_, AGAIN = '', []   # the steps of this plan for the next analysis, and thos
 if not A.plan_only:
     try:
         import again, track, types
-        mg_ = [gaps.attr(t_, 'nameSpec') for g in GROUPS if g[0] == G for t_ in re.findall(r'<Gem [^>]*/>', g[2])]; sk_ = (H.get('last_skill') or '', H.get('main_skill') or '')
+        mg_ = [gaps.attr(t_, 'nameSpec') for g in GROUPS if g[0] == G for t_ in re.findall(r'<Gem [^>]*>', g[2])]; sk_ = (H.get('last_skill') or '', H.get('main_skill') or '')
         W_ = types.SimpleNamespace(META=META, RES=RES, E=E, BASE=BASE, steps=steps, rows=rows, score=score, measure=measure, G=G, LV=LV, ST0=ST0, pay=pay, pay_set=pay_set, spec=set(spec), nname=nname, xml=X, undone=set(HELD), body=body_of, lines={s_: it['lines'] for s_, it in ITEMS.items()},
-            worn={s_: it['name'] for s_, it in ITEMS.items()}, gems=set(mg_), sockets=SG.get('max_support_sockets') or 5, every={gaps.attr(t_, 'nameSpec') for g in GROUPS for t_ in re.findall(r'<Gem [^>]*/>', g[2])}, groups={g[0]: gaps.attr(gaps.gem(g[2]), 'nameSpec') for g in GROUPS},
+            worn={s_: it['name'] for s_, it in ITEMS.items()}, gems=set(mg_), sockets=SG.get('max_support_sockets') or 5, every={gaps.attr(t_, 'nameSpec') for g in GROUPS for t_ in re.findall(r'<Gem [^>]*>', g[2])}, groups={g[0]: gaps.attr(gaps.gem(g[2]), 'nameSpec') for g in GROUPS},
             notable=followed.notable('\n'.join((ITEMS.get('Amulet') or {}).get('lines') or [])), skill=sk_ if all(sk_) and sk_[0].lower() != sk_[1].lower() else None, took={t_['n'] for t_ in (track.match(dict(PV, code_analysed=WASC), NOWC, TR) or {}).get('took') or []} if WASC else set())
         KEPT_ = again.keep(W_); t_ = time.time(); AGAIN = again.check(PV, W_)
         if AGAIN: LOG(D, 'the last plan measured again', time.time() - t_, ', '.join('%d %s' % (sum(r_['state'] == s_ for r_ in AGAIN), s_) for s_ in ('done', 'good', 'gone', 'unknown')))
     except (Exception, SystemExit) as e: print('the last plan: %s: %s' % (type(e).__name__, e), flush=True)
 DATA = {'prices': str(CUR.get('fetchedAt') or '')[:10], 'top': str((TOP_ or {}).get('at') or '')[:10], 'odds': mark(os.path.join(os.path.dirname(HERE), 'references', 'mod_odds.json'))}   # what the choosing rests on beside the build
-PLAN = {'skill_group': G, 'by': 'app', 'data': DATA, 'trade': 'none' if SOLO else 'yes', 'young': YOUNG, 'budget': 99 if SOLO else BUD, 'safety': SAFE, 'focus': FOCUS, 'followed': FOL, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'top_shares': {'main': bool(TOPS_['main'] and not TOPS_['notables']), 'both': bool(TOPS_['main'] and TOPS_['notables']), 'n': TOPS_['main_n'] or TOPS_['n'], 'by': {nname(int(i)): p for i, p in agree.shares(TOPS_).items()}} if TOPS_['notables'] or TOPS_['main'] else None, 'notes': {},
+PLAN = {'skill_group': G, 'by': 'app', 'data': DATA, 'trade': 'none' if SOLO else 'yes', 'young': YOUNG, 'budget': 99 if SOLO else BUD, 'safety': SAFE, 'focus': FOCUS, 'goal': 'dps' if FOCUS == 'boss' else 'balanced', 'followed': FOL, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'top_shares': {'main': bool(TOPS_['main'] and not TOPS_['notables']), 'both': bool(TOPS_['main'] and TOPS_['notables']), 'n': TOPS_['main_n'] or TOPS_['n'], 'by': {nname(int(i)): p for i, p in agree.shares(TOPS_).items()}} if TOPS_['notables'] or TOPS_['main'] else None, 'notes': {},
         'kept': KEPT_, 'again': AGAIN, 'text': {'headline': head, 'summary': summ, 'findings': find}, 'basis_extra': 'Chosen by the app\'s own rules, without Claude: %d changes were measured and the ones that gained are listed.' % len(RES)}
 if isinstance(dr.get('in_code'), int): PLAN['points'] = {'in_code': dr['in_code'], 'dropped': [n.get('name') for n in dr.get('dropped') or []]}
 pf = A.plan_to or os.path.join(D, 'plan.json'); json.dump(PLAN, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

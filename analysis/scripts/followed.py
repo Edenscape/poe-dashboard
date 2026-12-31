@@ -70,8 +70,11 @@ def ledger(prev, old_code, new_code):
         for e in new:   # advice that took the place of older advice, such as another anoint, replaces it
             if 'add' in e: L = [s for s in (dict(o, drop=[i for i in o['drop'] if i not in e['add']]) if 'add' in o else o for o in L)]
             else: L = [o for o in L if not any(k in e and o.get(k) == e[k] and o.get('slot') == e.get('slot') for k in ('gem', 'item', 'notable', 'rune'))]
-        have = set()
-        for e in new:   # the best and the cheap version of one piece both match the same rare: it counts once
+        one = {}   # the best and the cheap version of one piece both match the same rare: the one with more of its lines on it is what was taken, the cheap one when they tie
+        for e in new:
+            if e.get('words') and (e['slot'] not in one or (len(e['words']), bool(e.get('cheap'))) > (len(one[e['slot']]['words']), bool(one[e['slot']].get('cheap')))): one[e['slot']] = e
+        new = [e for e in new if not e.get('words') or one[e['slot']] is e]; have = set()
+        for e in new:
             k = (e.get('slot'), tuple(e.get('words') or ()) or e.get('item') or e.get('gem') or e.get('notable') or e.get('rune') or tuple(sorted(e.get('add') or ())))
             if k not in have: have.add(k); L.append(e)
     return L[-60:]
@@ -86,14 +89,21 @@ def undoes(L, e, m):
             b = al & set(x['drop']); hit = bool(de & set(x['add']) or de and b and 2 * len(b) > min(len(al), len(x['drop'])))
         elif x.get('gem'): hit = kind != 'anoint' and x['gem'] in off
         elif x.get('notable'): hit = kind == 'anoint' and (old == x['notable'] or bool(x.get('gone')) and m.get('name') == x['gone'])
-        elif x.get('rune'): hit = kind == 'rune' and slot == x['slot'] and old == x['rune']
+        elif x.get('rune'): hit = slot == x['slot'] and (kind == 'rune' and old == x['rune'] or kind == 'unique' or kind == 'gear' and bool(m.get('whole')))   # another item: the rune goes with the old one
         elif x.get('slot') != slot or kind not in ('unique', 'gear', 'jewel'): hit = False
         elif x.get('item'): hit = kind == 'unique' and m.get('name') != x['item'] or kind == 'jewel'
         elif kind == 'unique': hit = not x.get('cheap')   # a cheap piece was a stopgap: a better one is the next step, not a way back
         elif kind == 'jewel': hit = not set(x['words']) <= {words(l) for l in m.get('lines') or []}
+        elif m.get('whole') and not x.get('cheap'): hit = True   # another whole item where one was just found on advice, also when it has the same good lines and one more (1 Jan 2027: gloves for +2.8% right after the gloves of the last plan)
         else: ps = m.get('swap_all') or m.get('parts') or []; hit = bool(({words(p['old']) for p in ps} - {words(p['new']) for p in ps}) & set(x['words']))   # a better roll of the same line is no way back
         if hit and x['n'] not in out: out.append(x['n'])
     return out
+def spent(L):
+    """what is left of the EHP after the advice that was followed: at most 1, as what it gained is no reason to give more up. The limit on what a plan may cost counts on from there
+    (1 Jan 2027: each plan could take its 5 or 12% off again, so following one after the other wore a build down)"""
+    out = 1.0
+    for x in L or []: out *= 1 + min(100, max(-90, float(x.get('ehp') or 0))) / 100
+    return min(1.0, out)
 def why_free(prev, lv0, lv1, skill, focus, safety):
     """prev: the request's previous; lv0, lv1: the level then and now; skill: (then, now)"""
     if lv0 and lv1 > lv0: return 'You were level %d then and are %d now, so the advice may change with your level.' % (lv0, lv1)

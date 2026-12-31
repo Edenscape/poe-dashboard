@@ -49,7 +49,10 @@ if ok:
     must(all(u.get('evidence') for u in d['upgrades']), 'every row says how it was measured')
     must(R.get('trade') == 'none' or not [u['upgrade'] for u in d['upgrades'] if u['cost'] == 'Gear' and u['upgrade'].startswith('Rare ') and 'price unchecked' not in u['evidence']], "a rare's price is a guess, and its row says so")
     plan_ = [u for u in sorted(d['upgrades'], key=lambda u: u['rank']) if 'stacked in plan order' in u['evidence']]; paid_ = [i for i, u in enumerate(plan_) if u['cost'] == 'Gear']
-    must(not [u['upgrade'] for i, u in enumerate(plan_) if paid_ and i > paid_[0] and u['cost'] in ('Free', 'Points')], 'what costs nothing comes before gear in the plan: ' + ', '.join('%s %s' % (u['rank'], u['cost']) for u in plan_))
+    must(not [u['upgrade'] for i, u in enumerate(plan_) if paid_ and i > paid_[0] and u['cost'] in ('Free', 'Points') and 'points from levelling' not in (u.get('tradeoff') or '')], 'what costs nothing comes before gear in the plan: ' + ', '.join('%s %s' % (u['rank'], u['cost']) for u in plan_))
+    # one analysis, one plan (31 Dec 2026): the headline spoke of one and the page opened on another
+    P3_ = d.get('plans') or {}; me_ = next((p for p in P3_.get('list') or [] if p['id'] == P3_.get('default')), None)
+    must(not plan_ or me_ and [s_['rank'] for s_ in me_['steps'] if s_['rank'] in {u['rank'] for u in plan_}] == [u['rank'] for u in plan_], 'the plan the page opens on is the one the headline speaks of: %s, %s' % ([s_['rank'] for s_ in (me_ or {}).get('steps', [])], [u['rank'] for u in plan_]))
     run_ = sum(s_.get('spirit_rec') or 0 for s_ in d.get('skills') or [] if s_.get('verdict') in ('Keep', 'Use'))
     must(run_ <= (d['kpis'].get('spirit_total') or 0), 'the buffs it says to run fit your Spirit (%s of %s)' % (run_, d['kpis'].get('spirit_total')))
     must(all(c.get('state') in ('on', 'sometimes', 'mapping', 'auto') and c.get('why') for c in d.get('conditions') or []), 'every condition says whether it counts on a boss, and why')

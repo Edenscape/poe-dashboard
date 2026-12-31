@@ -195,15 +195,15 @@ def skill_groups(x):
     m = re.search(r'<Skills [^>]*activeSkillSet="(\d+)"', x); s = (m and re.search(r'<SkillSet [^>]*id="%s"[^>]*>' % m[1], x)) or re.search(r'<SkillSet[^>]*>', x)
     if not s: return []
     e = x.index('</SkillSet>', s.end()); return [(i, g[1], g[2], s.end() + g.start(), s.end() + g.end()) for i, g in enumerate(re.finditer(r'<Skill ([^>]*)>(.*?)</Skill>', x[s.end():e], re.S), 1)]
-def gem(body, i=0):
-    g = re.findall(r'<Gem [^>]*/>', body); return g[i] if len(g) > i else ''
+def gem(body, i=0):   # its opening tag: a gem with several parts, such as Essence Drain, has the chosen one inside it and is no <Gem .../> (31 Dec 2026: the support behind it was taken for the main skill)
+    g = re.findall(r'<Gem [^>]*>', body); return g[i] if len(g) > i else ''
 attr = lambda tag, k: html.unescape((re.search(r'\b%s="([^"]*)"' % k, tag) or ['', ''])[1])
 def main_gem(attrs, body):
     """The gem a group's damage comes from: the first one, unless Path of Building has another active skill of the group selected
     (mainActiveSkill). A skill cast by Spellslinger or Cast on Critical sits behind that gem, which has to stay first (27 Dec 2026)."""
     act = [g for g in re.findall(r'<Gem [^>]*/?>', body) if 'Support' not in attr(g, 'skillId') and 'SupportGem' not in attr(g, 'gemId')]
     n = attr('<a %s>' % attrs, 'mainActiveSkill')
-    return act[int(n) - 1] if n.isdigit() and 1 < int(n) <= len(act) else gem(body)
+    return act[int(n) - 1] if n.isdigit() and 1 < int(n) <= len(act) else act[0] if act else gem(body)
 def gem_list(folder):
     """{name: {id, tags, weapons, tier, var, eff}} of Path of Building's gems"""
     t = open(os.path.join(folder, 'Gems.lua'), encoding='utf-8', errors='replace').read(); out = {}

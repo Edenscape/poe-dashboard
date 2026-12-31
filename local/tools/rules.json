@@ -637,9 +637,10 @@
   },
   {
    "id": "levelling",
-   "what": "Levelling plans: what each act gives (boss levels, passive points, Spirit, trials), when uncut gems drop, the skills guides level with, and the plans that are ready",
+   "what": "Levelling plans: what each act gives (boss levels, passive points, Spirit, trials), when uncut gems drop, what an act takes off your resistances, the skills guides level with, and the plans that are ready",
    "where": [
     "analysis/scripts/levelplan.py#ACTS = [",
+    "analysis/scripts/knobs.py#ACTS = ((",
     "analysis/scripts/levelplan.py#GUIDES = {",
     "src/level.js#CLS = {",
     "local/data/level_plans.json",

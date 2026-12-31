@@ -104,7 +104,7 @@ def finding(S, safety=None):
     else: t = 'The plan\'s weights are our own choice: %s. At half' % lst(what) + tail
     n, c, s = S['steps'], S['close'], S['swaps']; names = lambda L: lst([x['name'] for x in L[:4]] + (['%d more' % (len(L) - 4)] if len(L) > 4 else []))
     if not c: t += 'none of the %d steps would be dropped.' % n if n > 1 else 'the one step would not be dropped.'
-    else: t += '%d of the %d steps would not be steps (%s from which weight): %s.' % (len(c), n, 'its row says' if len(c) == 1 else 'their rows say', names(c))
+    else: t += '%d of the %d steps would not be %s (%s from which weight): %s.' % (len(c), n, 'one' if len(c) == 1 else 'steps', 'its row says' if len(c) == 1 else 'their rows say', names(c))
     if s: t += ' Tried %s: %s.' % ('in their place' if c else 'beside them', names(s))
     return t + ' Only what was measured is counted, and other weights would look for other things too, so more may move.'
 

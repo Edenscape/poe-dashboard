@@ -68,7 +68,8 @@ def clean_item(m):
         if has_rune_lines and s.startswith('Rune: '): dropped += 1; continue
         out.append(l)
     clean_item.n += dropped
-    return m.group(1) + '\n'.join(out) + m.group(3)
+    # Path of Building writes an apostrophe as &apos;, and every change to an item looks for its line with a plain one: on a real export no line with one could be swapped (31 Dec 2026)
+    return m.group(1) + re.sub(r'&(?:apos|#39|#x27);', "'", '\n'.join(out)).replace('&quot;', '"') + m.group(3)
 clean_item.n = 0
 x = re.sub(r'(<Item id="\d+"[^>]*>)(.*?)(</Item>)', clean_item, x, flags=re.S)
 if clean_item.n: fixes.append('affix-id and socketed-rune lines removed (%d)' % clean_item.n)
