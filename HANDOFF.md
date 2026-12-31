@@ -26,7 +26,7 @@ Last updated: 31 Dec 2026, after passives were checked against every top player.
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
-- The live dashboard has the same page files and crafting data as `main` and the current stored analysis guide (31 Dec 2026, `4ef26d9`). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
+- The live dashboard has the same page files and crafting data as `main` and the current stored analysis guide (31 Dec 2026, `ddb127f`). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
 Nothing.
@@ -81,7 +81,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
   code that redraws and asks again after a failure freezes the page. A change that reads something new is opened on the live page itself before it is called done.
 - New page files do not load on the live dashboard: publish the output of `local/tools/live_fold.py`.
 - The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py --newest` (`docs/analysis.md`). Run it also when nothing newer is out: it notes the patch, and until then saved levelling plans say that the planner has not caught up.
-- The Levelling plans job on GitHub saves new plans on `main`: publish them to the live dashboard after it (`level_plans.json` from `live_fold.py` to `data/team/level/plans`).
+- The Levelling plans job on GitHub saves new plans on `main`: publish them to the live dashboard after it (`level_plans.json` and `level_plans_2.json` from `live_fold.py` to `data/team/level/plans` and `plans_2`, and `craft_engine.js`, which holds the list of builds).
 - After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`).
 - The live dashboard reads the crafting and tree data (`cr_g_*`, `cr_index`, `cr_trade`, `modtiers`, `explain`, `treemap` ...) from uploaded copies: after a change to one in `local/data/`, upload it as an asset and point `datasets/<name>` at it.
   Compare the checksums in the asset list with `local/data/` (the three price files are reshaped by the morning copy, so they differ). Eight `cr_g_*` files were four days behind until 31 Dec 2026.
