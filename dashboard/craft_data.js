@@ -18,7 +18,7 @@
   const MARKUP = `
 <header class="top">
   <h1>Craft</h1>
-  <div class="meta"><button class="btn small quiet" id="btn-high" type="button">High-end</button><button class="btn small quiet" id="btn-shop" type="button">Bases</button><button class="btn small quiet" id="btn-sort" type="button">Sort</button><button class="btn small quiet" id="btn-filter" type="button">Loot filter</button><span id="old"></span></div>
+  <div class="meta"><button class="btn small quiet" id="btn-shop" type="button">Bases</button><button class="btn small quiet" id="btn-high" type="button">High-end</button><button class="btn small quiet" id="btn-sort" type="button">Sort</button><button class="btn small quiet" id="btn-filter" type="button">Loot filter</button><span id="old"></span></div>
 </header>
 
 <section class="panel" id="p-slow" hidden></section>
@@ -32,12 +32,13 @@
 
 <section class="panel" id="p-filter" hidden>
   <header><h2>Loot filter</h2><span class="row"><button class="btn small" id="filter-done" type="button">Done</button></span></header>
-  <p class="sub">Rules that light up the bases this page rates, to sit on top of your own filter. The game uses the first rule that matches an item, so everything else still looks the way your filter shows it.</p>
-  <div class="flt-opts" id="filter-opts"></div>
-  <p class="sub" id="filter-sub" role="status"></p>
-  <textarea id="filter-out" readonly spellcheck="false" aria-label="Loot filter rules"></textarea>
-  <div class="row flt-acts" id="filter-acts"></div>
-  <p class="note" id="filter-msg" role="status" aria-live="polite"></p>
+  <div class="ls"><div class="ls-l">
+    <div class="flt-opts" id="filter-opts"></div>
+    <div class="row flt-acts" id="filter-acts"></div>
+    <p class="note" id="filter-msg" role="status" aria-live="polite"></p>
+    <p class="note">Goes on top of your own filter: everything else looks as it did.</p>
+    <details class="flt-r"><summary>The rules</summary><textarea id="filter-out" readonly spellcheck="false" aria-label="Loot filter rules"></textarea></details>
+  </div><aside class="ls-s ls-g"><div class="ls-i"><div id="filter-ground"></div><p class="note" id="filter-sub" role="status"></p></div></aside></div>
 </section>
 
 <section class="panel" id="p-high" hidden>

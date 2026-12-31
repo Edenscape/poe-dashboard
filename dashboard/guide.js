@@ -912,7 +912,7 @@ const add = make('button', 'dk-c dk-new'), none = !r.some((c) => !c.sample); add
 { const f = document.getElementById('desk-drop'), inp = f && f.querySelector('textarea');
 const go = () => {
 const v = inp.value.trim(); if (!v) { inp.focus(); return; } inp.value = ''; showView('craft'); let n = 0;
-const put = () => { const d = document.getElementById('filter-done'), t = document.getElementById('item-text'); if (d && d.offsetParent) d.click(); if (!t || !t.offsetParent) { if (n++ < 40) setTimeout(put, 100); return; } t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); }; setTimeout(put, 60);
+const put = () => { const d = document.getElementById('filter-done'), t = document.getElementById('item-text'); if (d && !document.getElementById('p-filter').hidden) d.click(); { const o = document.querySelector('.cr header.top .btn.on'); if (o) o.click(); } if (!t || !t.offsetParent) { if (n++ < 40) setTimeout(put, 100); return; } t.value = v; t.dispatchEvent(new Event('input', { bubbles: true })); }; setTimeout(put, 60);
 };
 if (f) { f.addEventListener('submit', (e) => { e.preventDefault(); go(); }); inp.addEventListener('paste', () => setTimeout(go, 0)); inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } }); }
 }

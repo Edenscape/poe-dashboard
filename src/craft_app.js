@@ -1101,8 +1101,9 @@ window.craftMount = function (ROOT, API) {
   const HIGH = () => window.craftHigh, hiCtx = () => ({ esc, ico, day: at => dayTxt(Date.parse(at)) });
   function renderHigh() { const v = $('#high-view'); if (!v || !HIGH()) return; v.innerHTML = HIGH().html(S, hiCtx()); }
   /** Its own page over the crafting page, as Bases to buy is. */
-  function showHigh(on) { if (on) { showSort(false); showFilter(false); showShop(false); renderHigh(); } ROOT.classList.toggle('is-shopping', on); $('#p-high').hidden = !on; }
+  function showHigh(on) { if (on) { showSort(false); showFilter(false); showShop(false); renderHigh(); } ROOT.classList.toggle('is-shopping', on); $('#p-high').hidden = !on; pageMark(); }
   function highClick(e) {
+    const k = e.target.closest('[data-hikind]'), a = e.target.closest('[data-hiat]'); if (k || a) { if (k) { S.highKind = k.dataset.hikind; S.highAt = null; } else S.highAt = +a.dataset.hiat; persist(); renderHigh(); return; }
     const b = e.target.closest('[data-hiplan]'), x = b && HIGH().sets[+b.dataset.hiplan]; if (!x) return; showHigh(false);
     goalStart(x.slug, x.base, { lvl: SHOP_ILVL, targets: x.fams.map(([fam, maxTier]) => ({ fam, maxTier })), memo: { made: true, v: '', s: x.slug, b: x.base, n: x.base, left: [] } }); const p = $('#p-triage'); if (p) p.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
@@ -1247,14 +1248,15 @@ window.craftMount = function (ROOT, API) {
     return 'https://www.pathofexile.com/trade2/search/poe2/' + encodeURIComponent(BUNDLE.prices.league) + '?q=' + encodeURIComponent(JSON.stringify(q));
   }
   function renderShop() {
-    const v = $('#shop-list'); if (!v || !SHOP) return; const L = SHOP.rows.slice().sort((a, b) => b.score - a.score), all = SHOP.all || L.length <= 12, open = new Set([...v.querySelectorAll('details[open]')].map(d => d.dataset.k));
-    $('#shop-sub').textContent = SHOP.busy ? `Trying recipes on ${SHOP.of} kinds of item… ${SHOP.n} done.` : L.length ? `White, item level ${SHOP_ILVL} or higher, best first. The order comes from estimated values, so make two or three and check what they sell for before buying a stack. Logging your sales makes the order better.` : 'No blank base is worth buying at today\u2019s prices.';
-    $('#shop-again').hidden = !!SHOP.busy;
-    v.innerHTML = (all ? L : L.slice(0, 12)).map(r => `<div class="shop-row">${ico(r.b)}<div class="d-main"><b>${esc(r.b)}</b><p class="note">about ${money(r.r.c)} of currency a try${r.also.length ? ` · also good: ${esc(r.also.join(', '))}` : ''}</p></div><span class="shop-pay"><small>Pay up to</small><b class="num">${money(r.pay)}</b></span><a class="btn small" target="_blank" rel="noopener" href="${esc(shopUrl(r))}">Find one</a><details data-k="${esc(r.b)}"${open.has(r.b) ? ' open' : ''}><summary>How to craft it</summary>${shopSteps(r.r)}<p class="note"><b>Good mods here:</b> ${esc(r.want.join(', '))}</p></details></div>`).join('') + (all ? '' : `<button class="btn small quiet" type="button" id="shop-more">Show ${L.length - 12} more</button>`);
-    const m = $('#shop-more'); if (m) m.onclick = () => { SHOP.all = true; renderShop(); };
+    const v = $('#shop-list'); if (!v || !SHOP) return; const L = SHOP.rows.slice().sort((a, b) => b.score - a.score);
+    $('#shop-sub').textContent = SHOP.busy ? `Trying recipes on ${SHOP.of} kinds of item… ${SHOP.n} done.` : L.length ? 'Best first, by estimated values. Make two or three and sell them before you buy a stack.' : 'No blank base is worth buying at today\u2019s prices.';
+    $('#shop-again').hidden = !!SHOP.busy; v.innerHTML = window.craftLists ? window.craftLists.shop(L, SHOP, { esc, ico, money, url: shopUrl, steps: shopSteps, ilvl: SHOP_ILVL }) : '';
   }
+  function shopClick(e) { const k = e.target.closest('[data-shopk]'), b = e.target.closest('[data-shop]'), m = e.target.closest('#shop-more'); if (!SHOP || !(k || b || m)) return; if (k) { SHOP.kind = k.dataset.shopk; SHOP.sel = null; } else if (b) SHOP.sel = b.dataset.shop; else SHOP.all = true; renderShop(); if (b && innerWidth <= 1100) { const a = $('#shop-list .ls-s'); if (a) a.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }
+  /** The pages inside Craft are tabs under its name: which one is open. */
+  function pageMark() { [['btn-high', 'p-high'], ['btn-shop', 'p-shop'], ['btn-sort', 'p-sort'], ['btn-filter', 'p-filter']].forEach(([b, p]) => { const on = !$('#' + p).hidden; $('#' + b).classList.toggle('on', on); $('#' + b).setAttribute('aria-pressed', String(on)); }); }
   function showShop(on) {
-    SHOP_ON = on; ROOT.classList.toggle('is-shopping', on); $('#p-shop').hidden = !on; if (!on) { if (SHOP) SHOP.busy = null; return; }   // half done: goes on from there
+    SHOP_ON = on; ROOT.classList.toggle('is-shopping', on); $('#p-shop').hidden = !on; pageMark(); if (!on) { if (SHOP) SHOP.busy = null; return; }   // half done: goes on from there
     showSort(false); const key = shopKey(); if (!SHOP || SHOP.key !== key) SHOP = shopKept(key); if (!SHOP) runShop(); else if (SHOP.n < SHOP.of) runShop(true); else renderShop();
   }
 
@@ -1491,14 +1493,14 @@ window.craftMount = function (ROOT, API) {
   };
   function renderFilter() {
     const o = filterOpts(), box = (k, t) => `<label><input type="checkbox" data-flt="${esc(k)}"${o[k] ? ' checked' : ''}>${esc(t)}</label>`, grp = (t, h) => `<fieldset class="flt-g"><legend>${t}</legend>${h}</fieldset>`;
-    $('#filter-opts').innerHTML = grp('Armour pieces', FILTER_SLOT.map(x => box(x[0], x[1])).join(''))
-      + grp('Defence on the base', FILTER_DEF.map(x => box(x[0], x[1])).join(''))
+    $('#filter-opts').innerHTML = grp('Armour', FILTER_SLOT.map(x => box(x[0], x[1])).join(''))
+      + grp('Defence', FILTER_DEF.map(x => box(x[0], x[1])).join(''))
       + grp('Off-hands', FILTER_OFF.map(x => box(x[0], x[1])).join(''))
       + grp('Weapons', filterWeapons().map(w => box('w_' + w, w.replace(/_/g, ' '))).join('') + `<button class="btn small quiet" type="button" data-fltall="w_">All or none</button>`)
       + grp('Rarity', box('normal', 'Normal') + box('magic', 'Magic') + box('rare', 'Rare'))
       + grp('Base tier', box('t1', 'Tier 1') + box('t2', 'Tier 2'))
-      + grp('Also', box('jewel', 'Rings, amulets and belts'))
-      + grp('How a match looks', box('beam', 'Light beam') + box('icon', 'Map icon') + box('sound', 'Sound'))
+      + grp('Jewellery', box('jewel', 'Rings, amulets and belts'))
+      + grp('Show', box('beam', 'Beam') + box('icon', 'Map icon') + box('sound', 'Sound'))
       + grp('Item level', `<label>At least <input type="number" data-flt="ilvl" min="1" max="100" step="1" inputmode="numeric" value="${o.ilvl}"></label>`);
     filterShow();
     const A = $('#filter-acts'), app = !!window.LOCAL_APP;
@@ -1530,9 +1532,9 @@ window.craftMount = function (ROOT, API) {
   function filterSay(t, bad) { const m = $('#filter-msg'); m.textContent = t || ''; m.classList.toggle('bad-t', !!bad); }
   function filterShow() {
     const o = filterOpts(), r = filterRules(o);
-    $('#filter-out').value = r.any ? r.text : '';
+    $('#filter-out').value = r.any ? r.text : ''; if (window.craftLists) $('#filter-ground').innerHTML = window.craftLists.ground(r, o, { esc });
     const parts = [r.n1 ? r.n1 + ' tier 1 base' + (r.n1 === 1 ? '' : 's') : '', r.n2 ? r.n2 + ' tier 2' : '', r.n3 ? 'every ring, amulet and belt' : ''].filter(Boolean);
-    $('#filter-sub').textContent = r.any ? parts.join(', ') + ', item level ' + o.ilvl + ' and up, ' + r.rar.join(', ').toLowerCase() + '.' + (r.n3 ? '' : ' Rings, amulets and belts have no base tiers: tick them under Also to light them all up.') : !r.rar.length ? 'Tick at least one rarity.' : 'Tick at least one kind of gear and one tier.';
+    $('#filter-sub').textContent = r.any ? parts.join(', ') + ', item level ' + o.ilvl + ' and up, ' + r.rar.join(', ').toLowerCase() + '.' + (r.n3 ? '' : '') : !r.rar.length ? 'Tick at least one rarity.' : 'Tick at least one kind of gear and one tier.';
     document.querySelectorAll('#filter-copy, #filter-dl, #filter-join, #filter-add').forEach(b => { if (b.id !== 'filter-add' || ($('#filter-file') && $('#filter-file').value)) b.disabled = !r.any; });
   }
   // the Windows app: the filters in the game's folder, and a copy of the chosen one with the rules on top
@@ -1564,7 +1566,7 @@ window.craftMount = function (ROOT, API) {
     add.disabled = false;
   }
   function showFilter(on) {
-    FILTER_ON = on; ROOT.classList.toggle('is-filtering', on); $('#p-filter').hidden = !on; if (!on) return;
+    FILTER_ON = on; ROOT.classList.toggle('is-filtering', on); $('#p-filter').hidden = !on; pageMark(); if (!on) return;
     showSort(false); showShop(false); filterSay(''); renderFilter();
   }
 
@@ -1574,7 +1576,7 @@ window.craftMount = function (ROOT, API) {
   // group: 0 upgrade, 1 earns, 2 worth a try, 3 price it, 4 vendor, 5 not readable
   const DROP_TAG = [['good', 'Keep'], ['good', 'Worth it'], ['acc', 'Worth a look'], ['', 'Check price'], ['bad', 'Vendor'], ['warn', 'Not read']];
   function showSort(on) {
-    SORTING = on; ROOT.classList.toggle('is-sorting', on); $('#p-sort').hidden = !on; renderDrops();
+    SORTING = on; ROOT.classList.toggle('is-sorting', on); $('#p-sort').hidden = !on; pageMark(); renderDrops();
     if (on) { $('#sort-in').focus(); warmDrops(); sortNext(); }
   }
   function addDrops(text) {
@@ -1811,12 +1813,11 @@ window.craftMount = function (ROOT, API) {
   }
   function renderDrops() {
     const L = drops(), left = L.filter(d => d.g == null).length, b = $('#btn-sort'); if (!b) return;
-    b.textContent = L.length ? `Sort (${L.length})` : 'Sort'; b.hidden = SORTING; if (!SORTING) return;
+    b.textContent = L.length ? `Sort (${L.length})` : 'Sort'; if (!SORTING) return;
     $('#sort-sub').textContent = !L.length ? 'Nothing pasted yet.' : left ? `Checking ${L.length - left + 1} of ${L.length}…` : `${L.length} sorted, best first. A quick look: open one for its real plan.`;
     $('#sort-again').hidden = $('#sort-clear').hidden = !L.length;
     const M = L.map((d, i) => ({ d, i })).sort((x, y) => (x.d.g == null ? 9 : x.d.g) - (y.d.g == null ? 9 : y.d.g) || (x.d.low ? 1 : 0) - (y.d.low ? 1 : 0) || (y.d.sort || 0) - (x.d.sort || 0));
-    $('#sort-list').innerHTML = M.map(({ d, i }) => { const tag = dropTag(d);
-      return `<div class="drop"><span class="pill ${tag[0]}">${tag[1]}</span><div class="d-main"><b>${esc(d.name || (/^Rarity:.*\r?\n(.+)/m.exec(d.text) || [])[1] || 'Item')}</b><p class="note">${d.flag ? `<span class="pill warn">${esc(d.flag)}</span> ` : ''}${esc(d.why || '')}</p></div><button class="btn small" type="button" data-dropopen="${i}">Open</button>${/^Rarity:\s*Rare/mi.test(d.text) ? `<button class="btn small quiet" type="button" data-ask="${i}">Price</button>` : '<span></span>'}<button class="btn small quiet" type="button" data-dropdel="${i}" aria-label="Remove from the list">✕</button>${askHtml(i)}</div>`; }).join('');
+    $('#sort-list').innerHTML = window.craftLists ? window.craftLists.drops(M.map(({ d, i }) => { const [cls, tag] = dropTag(d), m = /^Rarity:.*\r?\n(.+)\r?\n(.+)/m.exec(d.text) || []; return { i, cls, tag, name: d.name || m[1] || 'Item', base: [m[2], m[1]].find(n => n && !/^-/.test(n)), why: d.why || '', flag: d.flag, rare: /^Rarity:\s*Rare/mi.test(d.text), ask: askHtml(i) }; }), { esc, ico }) : '';
   }
 
   let lastShown = [], lastOpts = null;
@@ -2872,7 +2873,7 @@ window.craftMount = function (ROOT, API) {
     $('#triage').addEventListener('click', askClick);
     $('#triage').addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (!b || (S.use || '') === b.dataset.use) return; S.use = b.dataset.use; AUTO_FILL = true; persist(); refreshAll(false); });
     $('#vers').addEventListener('click', e => { const h = e.target.closest('[data-theme-id]'); if (h) return h.getAttribute('aria-pressed') === 'true' ? null : themePick(h.dataset.themeId); const b = e.target.closest('[data-ver]'); if (b && b.getAttribute('aria-pressed') !== 'true') verPick(b.dataset.ver); });
-    $('#crafts-view').addEventListener('click', craftClick); $('#learn-view').addEventListener('click', learnClick); $('#btn-high').onclick = () => showHigh($('#p-high').hidden); $('#high-done').onclick = () => showHigh(false); $('#high-view').addEventListener('click', highClick); $('#high-view').addEventListener('change', e => { if (e.target.id === 'high-kind') { S.highKind = e.target.value; persist(); renderHigh(); $('#high-kind').focus(); } });
+    $('#crafts-view').addEventListener('click', craftClick); $('#learn-view').addEventListener('click', learnClick); $('#btn-high').onclick = () => showHigh($('#p-high').hidden); $('#high-done').onclick = () => showHigh(false); $('#high-view').addEventListener('click', highClick);
     $('.grid').addEventListener('change', e => { if (e.target.id === 'goal-type') { S.goalType = e.target.value; $('#goal-base').innerHTML = goalOpts(e.target.value); } });
     $('.grid').addEventListener('click', e => { const id = e.target.id;
       if (id === 'goal-go') goalStart($('#goal-type').value, $('#goal-base').value);
@@ -2880,8 +2881,8 @@ window.craftMount = function (ROOT, API) {
       if (id === 'aim-go') { AIM = AIM ? null : {}; renderItem(); if (AIM) $('#aim-in').focus(); } if (id === 'aim-white') copyItem(AIM && AIM.t || S.copy.t); if (id === 'aim-drop') { const was = $('#e-cur').value; TRK = null; renderTrack(); S.goal = 'any'; S.copy = null; S.autoSig = ''; AUTO_FILL = true; persist(); refreshAll(false).then(() => { if (was) $('#e-cur').value = was; }); }
       if (id === 'copy-back') { S.goal = 'any'; $('#item-text').value = S.copy.t; S.copy = null; $('#item-text').dispatchEvent(new Event('input')); } });
     $('.grid').addEventListener('input', e => { if (e.target.id === 'aim-in' && /^\s*(Item Class|Rarity):/m.test(e.target.value)) aimItem(e.target.value); });
-    $('#btn-shop').onclick = () => { showHigh(false); showFilter(false); showShop(!SHOP_ON); }; $('#shop-done').onclick = () => showShop(false); $('#shop-again').onclick = () => runShop();
-    $('#btn-sort').onclick = () => { showHigh(false); showShop(false); showFilter(false); showSort(true); }; $('#sort-done').onclick = () => showSort(false);
+    $('#btn-shop').onclick = () => { showHigh(false); showFilter(false); showShop(!SHOP_ON); }; $('#shop-done').onclick = () => showShop(false); $('#shop-again').onclick = () => runShop(); $('#shop-list').addEventListener('click', shopClick);
+    $('#btn-sort').onclick = () => { const on = !SORTING; showHigh(false); showShop(false); showFilter(false); showSort(on); }; $('#sort-done').onclick = () => showSort(false);
     $('#btn-filter').onclick = () => { showHigh(false); showFilter(!FILTER_ON); }; $('#filter-done').onclick = () => showFilter(false);
     $('#filter-opts').addEventListener('change', e => { const k = e.target.dataset.flt; if (!k) return; S.filter = Object.assign({}, S.filter, { [k]: k === 'ilvl' ? +e.target.value : e.target.checked }); persist(); filterSay(''); filterShow(); });
     $('#filter-opts').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.fltall; if (!p) return; const B = [...document.querySelectorAll('#filter-opts input[data-flt^="' + p + '"]')], on = !B.every(b => b.checked), add = {}; B.forEach(b => { b.checked = on; add[b.dataset.flt] = on; }); S.filter = Object.assign({}, S.filter, add); persist(); filterSay(''); filterShow(); });
