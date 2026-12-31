@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* high.js [--saved <folder>] [--only <kind>] [--check]
+/* high.js [--saved <folder>] [--only <kind>] [--check] [--goals]
    What goes well together, and how to make a high-end item of each kind: writes local/data/high.json, which build.py puts in dashboard/high.js.
    1. The rares worn by the top ten of every ascendancy, from poe2brain's published build index (as worn.py; no page is scraped). While this league has under 100 builds there it is last
       league's: a mod the item can no longer roll is left out.
@@ -7,7 +7,9 @@
       ascendancy, as in worn_weight.py, but never under a quarter or over three.
    3. Each set at tier 2 or better, planned by the crafting engine at today's prices and then played until RUNS are finished: what is used at each stage, how many bases, the lucky and the
       unlucky cost. It takes about ten minutes. --check prints and writes nothing; --saved keeps the downloads in a folder and reads them from there the next time.
-   docs/crafting.md, High-end items. */
+   4. goals: for the ready-made goals (readyGoals in craft_engine.js), the plain mods worn together on each type of item, three at a time (two on a weapon). --goals writes that part alone, in
+      seconds, and leaves the sets and their prices as they are.
+   docs/crafting.md, High-end items and Ready-made goals. */
 const fs = require('fs'), path = require('path'), zlib = require('zlib'), os = require('os'), { execFileSync } = require('child_process');
 const R = path.join(__dirname, '../..'), D = n => JSON.parse(fs.readFileSync(R + '/local/data/' + n + '.json', 'utf8')), arg = n => { const i = process.argv.indexOf(n); return i < 0 ? null : process.argv[i + 1]; };
 const C = require(R + '/dashboard/craft_engine.js'), PR = D('cr_prices'), E = C.createEngine(D('cr_index'), PR), RUNS = 300, ILVL = 82, TIER = 2, MIN = 100;
@@ -35,10 +37,31 @@ for (const b of builds) {
   }
 }
 console.log(builds.length, 'builds,', read, 'rares:', Object.entries(items).map(([k, L]) => k + ' ' + L.length).join(', '));
+// ----- 4. for the ready-made goals: { F: the mods, K: { type or kind: { n: items read, L: [mods by their place in F, then items with all, ascendancies, share in percent, times as often as chance] } } }, the most worn first
+const WEAPON = /^(Wands|Staves|Sceptres|Foci|Bows|Spears|Quarterstaves|Crossbows|.*(Maces|Swords|Axes)|Daggers|Claws|Flails|Talismans|Quivers)$/;
+const ARMOUR = /^(Body_Armours|Helmets|Gloves|Boots|Shields)$/;   // where too few of a type were read, types with energy shield stand in for each other, and so do those without
+function goalSets(items) {
+  const by = {}, G = {}; for (const [g, T] of Object.entries(items)) { if (/^(Time-Lost_)?(Sapphire|Emerald|Ruby|Diamond)$/.test(g)) continue; for (const t of T) for (const k of new Set([ARMOUR.test(g) ? g + (/int/.test(t.slug) ? ':es' : ':not') : g, t.slug])) (by[k] = by[k] || []).push(t); }
+  for (const [k, T] of Object.entries(by)) {
+    if (T.length < 12) continue; const W = T.reduce((s, t) => s + t.w, 0), can = new Set(), n = {}, w = {}, size = WEAPON.test(k) ? 2 : 3, L = [];
+    for (const s of new Set(T.map(t => t.slug))) for (const f of E.familyList(s, ILVL)) if (!f.essOnly && !f.desecOnly) can.add(f.fam);   // only what an orb can put on
+    for (const t of T) for (const f of t.s) if (can.has(f)) { n[f] = (n[f] || 0) + 1; w[f] = (w[f] || 0) + t.w; }
+    const F = Object.keys(n).filter(f => n[f] >= 5), add = (S, at, H) => {
+      if (S.length === size) { const q = H.reduce((s, t) => s + t.w, 0) / W; L.push([S, H.length, new Set(H.map(t => t.a)).size, Math.round(100 * q), +(q / S.reduce((p, f) => p * w[f] / W, 1)).toFixed(1)]); return; }
+      for (let i = at; i < F.length; i++) { const h = H.filter(t => t.s.has(F[i])); if (h.length >= 5 && new Set(h.map(t => t.a)).size >= 3) add(S.concat(F[i]), i + 1, h); }
+    };
+    add([], 0, T); if (L.length) G[k] = { n: T.length, L: L.filter(x => x[3] >= 3).sort((a, b) => b[3] - a[3] || b[1] - a[1]).slice(0, 60) };
+  }
+  const names = [...new Set(Object.values(G).flatMap(g => g.L.flatMap(x => x[0])))]; for (const g of Object.values(G)) g.L = g.L.map(x => x[0].map(f => names.indexOf(f)).concat(x.slice(1)));
+  return { F: names, K: G };
+}
+if (process.argv.includes('--goals')) {
+  const H = D('high'); H.goals = goalSets(items); H.goalsAt = new Date().toISOString().slice(0, 10); const t = JSON.stringify(H); if (!process.argv.includes('--check')) fs.writeFileSync(R + '/local/data/high.json', t);
+  console.log('goals for', Object.entries(H.goals.K).map(([k, g]) => k + ' ' + g.L.length).join(', ') + ';', JSON.stringify(H.goals).length, 'bytes'); process.exit(0);
+}
 // ----- 2. what sits together
 const BASE = { Rings: 'Prismatic Ring', Amulets: 'Stellar Amulet', Belts: 'Heavy Belt', Wands: 'Twisted Wand', Staves: 'Permafrost Staff', Quivers: 'Visceral Quiver' };   // as SHOP_BASE in craft_app.js
 const baseOf = slug => { const A = [...E.G[slug].bases.values()].filter(b => !b.tags.includes('not_for_sale') && !/^Rune(forged|mastered) /.test(b.n) && (b.dl || 0) <= ILVL); return A.find(b => b.n === BASE[slug]) || A.find(b => E.baseInfo(slug, b.n).tier === 1) || A.sort((a, b) => (b.dl || 0) - (a.dl || 0))[0]; };
-const WEAPON = /^(Wands|Staves|Sceptres|Foci|Bows|Spears|Quarterstaves|Crossbows|.*(Maces|Swords|Axes)|Daggers|Claws|Flails|Talismans)$/;
 const out = { at: new Date().toISOString().slice(0, 10), league: PR.league, from: from.join(' and '), kinds: {}, sets: [] }, todo = [];
 for (const [g, T] of Object.entries(items)) {   // no jewels: this league no longer has a third of the mods on them
   if (T.length < 16 || /^(Time-Lost_)?(Sapphire|Emerald|Ruby|Diamond)$/.test(g)) continue; const W = T.reduce((s, t) => s + t.w, 0), slugs = {}; for (const t of T) slugs[t.slug] = (slugs[t.slug] || 0) + t.w; const slug = Object.keys(slugs).sort((a, b) => slugs[b] - slugs[a])[0], base = baseOf(slug); if (!base) continue;
@@ -82,4 +105,5 @@ for (const o of todo) {
   out.sets.push({ g: o.g, slug: o.slug, base: o.base, fams: o.S.map((f, i) => [f, Math.min(TIER, Math.max(1, ...[...T[i].ids].flatMap(id => E.G[o.slug].byId.get(id) || []).map(m => m.tier)))]), text: name, share: o.share, n: o.n, asc: o.asc, bases: Math.round(bases / N), mean: +(costs.reduce((a, b) => a + b, 0) / N / E.DIV).toFixed(2), cost: [at(0.2), at(0.5), at(0.8)], how: r.p.smart ? 'adapt' : 'set', runs: N, steps });
   const z = out.sets[out.sets.length - 1]; console.log(`${o.slug} ${o.base}, ${o.share}% (${o.n}, ${o.asc} asc): ${name.join(' | ')}\n   ${z.mean} div (${z.cost.join(' / ')}), ${z.bases} bases, plan said ${(r.comb.expected / E.DIV).toFixed(1)}; ${((Date.now() - t0) / 1000).toFixed(0)} s; ${z.how}`);
 }
+out.goals = goalSets(items); out.goalsAt = out.at;
 if (!process.argv.includes('--check')) { fs.writeFileSync(R + '/local/data/high.json', JSON.stringify(out)); console.log('high.json', JSON.stringify(out).length, 'bytes,', out.sets.length, 'sets,', Object.keys(out.kinds).length, 'kinds'); }

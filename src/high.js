@@ -27,5 +27,7 @@
     for (const f of have) for (const [x, p, k] of K.with[f] || []) { if (have.includes(x)) continue; const v = p * Math.sqrt(k), o = best.get(x); if (o) { o.v += v; if (p > o.p) { o.p = p; o.of = f; } } else best.set(x, { fam: x, p, of: f, v }); }
     return [...best.values()].sort((a, b) => b.v - a.v);
   }
-  window.craftHigh = { html, goes, sets: H.sets, group, count: H.sets.length };
+  /** The mods top players wear together on this type of item, or on the kind where too few of the type were read: for the ready-made goals (readyGoals in craft_engine.js). */
+  function worn(slug) { const G = H.goals; if (!G) return null; const g = G.K[slug] || G.K[group(slug)] || G.K[group(slug) + (/int/.test(slug) ? ':es' : ':not')]; return g ? { n: g.n, near: !G.K[slug], kind: word(group(slug)).toLowerCase(), L: g.L.map((x) => ({ fams: x.slice(0, -4).map((i) => G.F[i]), n: x[x.length - 4], asc: x[x.length - 3], share: x[x.length - 2], lift: x[x.length - 1] })) } : null; }
+  window.craftHigh = { html, goes, worn, sets: H.sets, group, count: H.sets.length };
 })();

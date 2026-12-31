@@ -1275,14 +1275,19 @@ window.craftMount = function (ROOT, API) {
       renderVers();
     }
   }
-  // Ready-made goals: Defence, Attack, Caster (readyGoals in craft_engine.js). S.theme: the kind picked last, used for the next item too.
-  const themes = () => PoE2Craft.readyGoals(ENG.familyList(STATE.slug, STATE.ilvl, STATE.base), { kind: DEM.kind(STATE.slug), want: f => DEM.want(f, DEM.kind(STATE.slug)), good: GOOD, ilvl: STATE.ilvl, off: DEM.off, room: { prefix: STATE.base.mp != null ? STATE.base.mp : 3, suffix: STATE.base.ms != null ? STATE.base.ms : 3 } });
+  // Ready-made goals: Defence, Attack, Caster (readyGoals in craft_engine.js), from what top players wear together (worn in src/high.js). S.theme: the kind picked last, used for the next item too.
+  const themes = () => PoE2Craft.readyGoals(ENG.familyList(STATE.slug, STATE.ilvl, STATE.base), { kind: DEM.kind(STATE.slug), want: f => DEM.want(f, DEM.kind(STATE.slug)), good: GOOD, ilvl: STATE.ilvl, off: DEM.off, worn: HIGH() && HIGH().worn(STATE.slug), room: { prefix: STATE.base.mp != null ? STATE.base.mp : 3, suffix: STATE.base.ms != null ? STATE.base.ms : 3 } });
   const themeSet = (g, v) => { S.targets = g.fams.map(fam => ({ fam, maxTier: 1 })); S.targets = verTargets(v); };
   const famSig = L => L.slice().sort().join();
   function themePick(id) { const g = madeOn() && themes().find(x => x.id === id); if (!g) return; S.theme = id; S.copy.v = S.copy.v || 'good'; themeSet(g, S.copy.v); S.autoTargets = false; goalEdit(); }
   function themeBar() { const G = themes(), now = famSig(S.targets.map(t => t.fam)); return G.length > 1 || (G.length && famSig(G[0].fams) !== now) ? `<div class="ths" role="group" aria-label="Kind of goal">${G.map(g => `<button type="button" class="btn small" data-theme-id="${g.id}" aria-pressed="${famSig(g.fams) === now}">${g.name}</button>`).join('')}</div>` : ''; }
+  /** What a ready-made goal rests on, in a line: only while it is the goal as it was offered. */
+  function themeWhy() {
+    const now = famSig(S.targets.map(t => t.fam)), g = themes().find(x => famSig(x.fams) === now), w = g && HIGH() && HIGH().worn(STATE.slug); if (!g) return '';
+    return `<p class="note" id="th-why">${g.real ? `Top players wear these together: ${g.real.n} of the ${g.real.of} ${w.near ? 'most similar ' : ''}${esc(w.kind.replace(/armour$/, 'armours'))} read have ${g.fams.length === 2 ? 'both' : 'all three'}.` : 'Our own pick: too few top players were seen with one set of mods here.'}</p>`;
+  }
   function renderVers() {
-    const v = $('#vers'); if (!v) return; const bar = madeOn() ? themeBar() : '', on = verOn(), at = document.activeElement && document.activeElement.dataset; v.hidden = !on && !bar; const th = at && at.themeId;
+    const v = $('#vers'); if (!v) return; const bar = madeOn() ? themeBar() + themeWhy() : '', on = verOn(), at = document.activeElement && document.activeElement.dataset; v.hidden = !on && !bar; const th = at && at.themeId;
     if (!on) { v.innerHTML = bar; if (th) refocus(v, 'theme-id', th); return; }
     const C = VERS && VERS.key === verKey() ? VERS.r : {}, sig = tierSig(S.targets), had = at && at.ver;
     v.innerHTML = bar + `<div class="vers" role="group" aria-label="How good it should be">${verList().map(([id, name, k]) => {

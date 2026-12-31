@@ -243,7 +243,7 @@ High-end items (top of the crafting page): the mods top players wear together, w
 - `local/tools/known/test_high.js`: every mod still rolls, the figures add up, both faults.
 - Not tested: a made item in the game, the page in the Windows window.
 - Not done: jewels (a third of the mods worn no longer exist), belts, bows and other weapons rest on 5 to 20 items, two resistances on one item, a start from a fractured base. The armour sets are for energy shield, which most
-  wear. The page's own plan can start with another orb than the list's method, so its cost can differ (2.9 against 4.4 div on a ring, with twice the bases). Ready-made goals still go by the rules in `readyGoals`.
+  wear. The page's own plan can start with another orb than the list's method, so its cost can differ (2.9 against 4.4 div on a ring, with twice the bases).
 
 ## Only the next step (28 Dec 2026)
 The owner's rule. Every roll changes what comes after, so nothing past the next move is shown, copied or said.
@@ -361,14 +361,22 @@ Under the Buy card: what a magic base with one or two of the wanted mods, or a r
   figure. Three mods take about 10 seconds for all three.
 
 ## Ready-made goals: Defence, Attack, Caster (28 Dec 2026)
-- **The rules** are `readyGoals` in `dashboard/craft_engine.js`: which mods suit each kind, at most one of a class (one flat damage mod, one elemental
+- **First what is worn together** (`wornSet` in `readyGoals`, 31 Dec 2026): of the 2,042 worn rares behind High-end items, the three mods (two on a weapon) most often on one item, for each kind of goal. `local/tools/high.js --goals` writes
+  them into `local/data/high.json` (`goals`) in seconds and leaves the sets and their prices alone; `worn` in `src/high.js` hands them out. Only mods an orb can put on.
+- **The bar** (our own figures): on 8 items and 5% of those read at least, in 3 ascendancies. Then by share, a little for more often than chance and for rolling often, more for a second damage mod. Every mod has to be a wanted
+  one, unless the set is worn twice as often as chance (Mana with Cast Speed on rings). Armour with under 12 items of its type goes by the types near it: those with energy shield, or those without. The line under the buttons
+  says how many, and "Our own pick" where the rules below decided.
+- **What it changed:** life was on every armour goal; on energy shield bases nobody wears it. Spirit no longer leads on body armours (22% have it, 82% have the other three). Rings for attacks ask for two flat damage mods (30 of 417),
+  which costs about four times as much at T3 (7.5 against 1.9 div), and a caster's amulet for Spirit too (11 against 1.2).
+- **The rules**, where too little is known (most weapons, belts, quivers, gloves and amulets for attacks), are `readyGoals` in `dashboard/craft_engine.js`: which mods suit each kind, at most one of a class (one flat damage mod, one elemental
   resistance), three mods, two on weapons and quivers. The wanted scores (moved toward what is worn) and the odds pick inside them. Movement Speed leads on
   boots, Spirit on body armours and amulets. Left out: two-line, essence-only and desecrated mods, all resistances where any one can be asked for, skill levels
   on gloves (they made it ten times dearer).
 - **The buttons** (`themes`, `themeBar`, `themePick` in `src/craft_app.js`, over the versions in `#vers`) show with two kinds or more, or when the mods were
   changed. The version stays when the kind changes; the kind picked last is used for the next item (`S.theme`). When only critical hits fit, Attack and Caster
   are one button, Damage (helmets).
-- Not done: Attack on an amulet means Melee Skills (a bow or spear player changes it by hand). No kind for minions. Life leads on energy shield bases too.
+- `local/tools/known/test_goals.js` holds the rules alone and what is worn, and that every set fits its base.
+- Not done: Attack on an amulet means Melee Skills (a bow or spear player changes it by hand). No kind for minions, none for rarity, though two rarity mods and all resistances are the most worn ring there is. It is last league's gear, as High-end items.
 
 ## Must-have or nice to have (28 Dec 2026)
 - **The rule:** `TARGETS` holds the must-haves alone, so success, cost, bases and Done need no special case. The extras travel on it as `TARGETS.nice`

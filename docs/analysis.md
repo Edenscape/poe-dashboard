@@ -68,8 +68,8 @@ A gear step was a two-line swap on the worn rare: it kept your four best lines, 
 - Not tested: a real copy from the game (above all a ring or amulet with a catalyst: the numbers are taken as the item reads them), a followed ring or weapon
   met by a whole item, a smart refresh, whether the trade search finds such items.
 - Not done: steps that close a resistance (`fix`, `cover`, `fixc`) are still one line changed on your piece. A corrupted item's extra socket is kept on the new
-  one. No price is known, so cheap, fair and strong say nothing of divines. What top players' whole items look like is not used (the optional item Ready-made
-  goals would give that). A magnitude line on a pasted item is taken as counted already.
+  one. No price is known, so cheap, fair and strong say nothing of divines. What top players wear together is not used here (the ready-made crafting goals use
+  it). A magnitude line on a pasted item is taken as counted already.
 
 ## Gear searches weigh the whole item (28 Dec 2026)
 A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best overall** first, then the old one as **These lines**.
