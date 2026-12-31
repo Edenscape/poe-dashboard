@@ -58,6 +58,10 @@ Unless a part says otherwise, nobody has looked at it in the Windows window, on 
 - **On the page:** the fold under the plan (`up_moved` in `src/record.js`), called What became of the last plan. An analysis with no `old` shows the fold as it was.
 - **The first analysis after an older one** knows only passives (their ids are in the row) and what it measured itself under the same name. The rest says it could not be measured again.
 - 2 to 15 seconds. The same build twice gives the very same figures.
+- It adds 4 to 6 KB to an analysis. A stored character may be 256 KB on the live dashboard; `live_run.py` says whether the result fits.
+- Whole runs on Linux: `test_spark` and `test_rage` twice on the same build (every step still good, same figures), `test_spark` after taking four steps, `test_shock` on a build made not to fit (another amulet and weapon, a payer refunded, level 100).
+  A test request has to carry the `config_json` of the last result, as the app does: without it the conditions read as switched off by the player, and every figure falls.
+- Not tested: Windows, a real character, the live dashboard's Analyse, a smart refresh, no trade, a jewel, a buff or a unique with a covering piece in a whole run (unit cases or none).
 - Not done: a step that is still good is not put into the new plan for it, it only says so. Nothing is said of ideas that were no step. The Ask box knows nothing of it.
 
 ## Whole items (29 Dec 2026)
