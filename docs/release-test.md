@@ -8,7 +8,13 @@ opened on the trade site, a real phone. Tell Claude what passed and what did not
 For a chat: give the owner the list under Now, in plain words. A line that passed is deleted here, one that failed becomes a fault in `HANDOFF.md`. A change adds a line under Now only for
 what a user would notice and no chat could try. After a release, what was not tried moves to Still to try. Keep Now under eight lines: take a few from Still to try when it is short.
 
-## Now: changed since 2026.12.31.2
+## Now: changed since 2026.12.31.3
+Nothing yet.
+
+## Still to try: in releases already, never tried for real
+Take two or three each time. The names in brackets are where the part is described.
+
+**From 2026.12.31.3** (released before the owner said which of these passed)
 - [ ] **In the game:** use a lich omen with a bone, and count how many of the three mods to pick from are that lich's. Under Unsure rules on Crafting press One is, or All three are (`docs/crafting.md`, What a bone offers).
 - [ ] **In the game:** on a junk rare with a desecrated mod and nothing fractured, put a Forgemark on another mod, reforge, then use a bone: does it take it (`docs/crafting.md`, Unsure rules)?
 - [ ] **In the game:** on a rare armour or weapon with full suffixes and an empty socket, put in Serle's Triumph and copy it: under Suffixes it says 1 open (`docs/crafting.md`, A fourth suffix).
@@ -16,11 +22,6 @@ what a user would notice and no chat could try. After a release, what was not tr
 - [ ] **App window, the new name:** download `Exile-Desk.exe` and open it: the window is called Exile Desk and your characters are all there (`docs/app.md`, The name).
 - [ ] **App window:** run a deep analysis. Under the bar your DPS and EHP come first, then the plan. When the result loads, its steps are the same (`docs/page.md`, What a running analysis already knows).
 - [ ] **In the game:** copy a corrupted rare with an enchantment: the box or Before you sell names the right Orb of Sacrifice and what the enchantment becomes. If you use one: a fractured mod stays (`docs/crafting.md`, Corrupted items).
-
-## Still to try: in releases already, never tried for real
-Take two or three each time. The names in brackets are where the part is described.
-
-**From 2026.12.31.3**
 - [ ] **In the game:** put Raw Bloodstone on a rare jewel of item level 65 or more: it takes it (`docs/crafting.md`, A fourth suffix).
 
 **From 2026.12.31.2**

@@ -14,15 +14,14 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 31 Dec 2026, after the new name, Exile Desk.
+Last updated: 31 Dec 2026, after the release of 2026.12.31.3.
 
 ## Released
-- Latest release: **2026.12.31.2** (tag on `7fa6ad4`, 31 Dec 2026). Its app file came two and a half hours after it was published, as GitHub was slow to start jobs that day.
+- Latest release: **2026.12.31.3** (tag on `d104e95`, 31 Dec 2026): the new name, Exile Desk, and everything on `main` up to that commit.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** the right essence to start a white or magic item with, lich omens counted as all three offers, and what a read of the wiki corrected (Flux beside a fracture, the Mark's lowest level, quivers, Putrefaction, Serle's Triumph, jewels), the pictures at the game's full size, ready-made goals from what top players wear, Orbs of Sacrifice and Architect's Orb, the early numbers and plan of a running analysis, and the new name. `local/version.json` is set to **2026.12.31.3** for it: it waits for the owner's short test and his Publish.
-- **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 31 Dec 2026 (run 52830802893, on `9d02d5e`). `ahead.py` and `autoplan.py` have changed since (the early numbers and plan):
-  run 52889871477 was started for that on `4ef26d9`, and **has to be green before 2026.12.31.3 goes out**.
+- **Not released yet:** nothing.
+- **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 31 Dec 2026 (run 52889871477, on `4ef26d9`, the same code as 2026.12.31.3).
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
@@ -32,7 +31,7 @@ Last updated: 31 Dec 2026, after the new name, Exile Desk.
 Nothing.
 
 ## Next
-1. **Two crafting rules to see in the game** (`docs/crafting.md`, What a bone offers): whether a lich omen really makes all three offers that lich's, as the plans now count, and which side a Forgemark gives back. The page asks for both under Unsure rules.
+1. **Two crafting rules to see in the game (waits for the owner to try them)** (`docs/crafting.md`, What a bone offers): whether a lich omen really makes all three offers that lich's, as the plans now count, and which side a Forgemark gives back. The page asks for both under Unsure rules.
 2. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
 
