@@ -14,7 +14,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 1 Jan 2027, after the whole redesign.
+Last updated: 1 Jan 2027, after the redesign went live.
 
 ## Released
 - Latest release: **2026.12.31.3** (tag on `d104e95`, 31 Dec 2026): the new name, Exile Desk, and everything on `main` up to that commit.
@@ -35,11 +35,11 @@ Last updated: 1 Jan 2027, after the whole redesign.
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
-- The live dashboard has the page files of `491ceb1` (so none of the redesign) and the current stored analysis guide (1 Jan 2027, whole plans compared). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
+- The live dashboard has the whole redesign (1 Jan 2027: the files on it read back the same as `live_fold.py` makes of `main`) and the current stored analysis guide (whole plans compared). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
-**The redesign** (`docs/page.md`, The frame of a page and The desk), from the owner's canvas "Exile Desk redesign" in his artifacts. Every page is built and on `main`. Titles stay short.
-- **Left:** put it on the live dashboard, when he says so (he wanted it all at once): the output of `live_fold.py`, then look at it there, on a PC and at phone width. After that the short test and his release.
+**The redesign** (`docs/page.md`, The frame of a page and The desk), from the owner's canvas "Exile Desk redesign" in his artifacts. Every page is built, on `main` and on the live dashboard. Titles stay short.
+- **Left:** a look at the live page itself, on a PC and at phone width (his Chrome was not connected when it was published; the same files ran clean in a test browser). Then the short test and his release.
 - His own check (his skill `poe2-dashboard-verify`) still names the old pages: Home's cards are `.dk-c` (the first press picks, `[data-desk=build]` opens), Gear and Overview are one page, Build, and `strats.js` and `strats_maps.js` are stored short now, so its drift check cannot find them word for word.
 
 ## Next
