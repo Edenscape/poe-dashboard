@@ -14,13 +14,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 31 Dec 2026, after the release of 2026.12.31.3.
+Last updated: 31 Dec 2026, after the Forgemark rule was settled.
 
 ## Released
 - Latest release: **2026.12.31.3** (tag on `d104e95`, 31 Dec 2026): the new name, Exile Desk, and everything on `main` up to that commit.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** nothing.
+- **Not released yet:** the rule that a Forgemark keeps its side is no longer listed as unsure.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 31 Dec 2026 (run 52889871477, on `4ef26d9`, the same code as 2026.12.31.3).
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
@@ -31,7 +31,7 @@ Last updated: 31 Dec 2026, after the release of 2026.12.31.3.
 Nothing.
 
 ## Next
-1. **Two crafting rules to see in the game (waits for the owner to try them)** (`docs/crafting.md`, What a bone offers): whether a lich omen really makes all three offers that lich's, as the plans now count, and which side a Forgemark gives back. The page asks for both under Unsure rules.
+1. **A crafting rule to see in the game (waits for the owner to try it)** (`docs/crafting.md`, What a bone offers): whether a lich omen really makes all three offers that lich's, as the plans now count. The page asks for it under Unsure rules.
 2. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
 

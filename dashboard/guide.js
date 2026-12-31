@@ -448,6 +448,7 @@ const of = (S, q) => box(S).seen.filter((x) => x.q === q), said = (S, q) => { co
 const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times');
 const SURE = 5;   // our own choice: a rule that would hold by luck half the time counts as settled after five in a row (3%)
 /* Each rule: q the question, now what the plans assume and why that is thin, how to settle it, ask the two answers a player can tap (none: only his items can say),
+sure: seen in the game, so it is only listed when a copied item says otherwise.
 read(S) => { st: 'open' | 'held' | 'wrong' | 'yes' | 'no', say, rule }: rule is handed to setRules */
 const RULES = [
 { id: 'markFloor', q: 'Does a bone on the Mark skip low rolls?', now: 'Yes: those under 40% of the item level (33 at item level 82). Players\u2019 tests, no official figure.', how: 'Use a bone on an item with the Mark, reveal it, then copy the item.',
@@ -456,7 +457,7 @@ read: (S) => { const M = of(S, 'markFloor'), L = M.map((x) => x.v), low = Math.m
 read: (S) => { const L = of(S, 'markSide').map((x) => x.v), no = L.filter((v) => !v).length; return !L.length ? null : no ? { st: 'wrong', say: 'It changed sides ' + times(no) + ' in ' + L.length + '. The plans no longer use the Mark.', rule: { mark: false } } : { st: L.length >= SURE ? 'held' : 'open', say: 'Held ' + times(L.length) + (L.length >= SURE ? '.' : '. Luck could still explain that.') }; } },
 { id: 'lich', q: 'Does a lich omen cover one offer or all three?', now: 'All three, as far as that lich has mods for that side; ordinary mods fill the rest. The wiki says so and the reveals players posted fit, but two tools count only one.', how: 'Use a lich omen and a bone on a junk amulet of item level 65 or more, and read the three offers before you pick. Hold Alt: each names its lich.', ask: ['One is', 'All three are'],
 read: (S) => { const v = said(S, 'lich'); return v == null ? null : v ? { st: 'wrong', say: 'You saw only one. The plans now count on that, so a lich omen is worth far less.', rule: { lich: 'one' } } : { st: 'yes', say: 'You saw all three. The plans count on that.' }; } },
-{ id: 'forgeSide', q: 'Does a Forgemark\u2019s new mod stay on the same side?', now: 'Yes: a prefix gives a prefix. Two guides say so, one tool says otherwise.', how: 'Copy an item with room on both sides before you mark it, and again after the reforge.',
+{ id: 'forgeSide', sure: 1, q: 'Does a Forgemark\u2019s new mod stay on the same side?', now: 'Yes: a prefix gives a prefix, a suffix a suffix.', how: 'Copy an item with room on both sides before you mark it, and again after the reforge.',
 read: (S) => { const L = of(S, 'forgeSide').map((x) => x.v), no = L.filter((v) => !v).length; return !L.length ? null : no ? { st: 'wrong', say: 'It changed sides ' + times(no) + ' in ' + L.length + '. The plans now count on either side.', rule: { forgeSide: false } } : { st: L.length >= SURE ? 'held' : 'open', say: 'Held ' + times(L.length) + (L.length >= SURE ? '.' : '. Luck could still explain that.') }; } },
 { id: 'markOmen', q: 'Do lich omens work on a bone that takes the Mark?', now: 'Yes, says the wiki, and all three offers are that lich\u2019s. No plan does it yet.', how: 'If you ever try it: did the reveal offer that lich\u2019s mods?', ask: ['They work', 'They do not'],
 read: (S) => { const v = said(S, 'markOmen'); return v == null ? null : { st: v ? 'yes' : 'no', say: v ? 'You saw them work. The plans do not use it yet.' : 'You saw them do nothing, so it is right that no plan does it.' }; } },
@@ -522,7 +523,7 @@ if (!ok) return (gone.length ? 'Took off ' + list(gone) + (add.length ? ', put o
 if (add.length === 1 && /^(exalt|augment|regal|transmute|chaos)$/.test(kind)) { const p = E.stepHitProb(a, step.op, om, new Set([add[0].m.id]), new Set()); if (p === 0) return 'Put on ' + list(add) + ' (T' + add[0].m.tier + ', level ' + add[0].m.lvl + '). The app says that roll cannot come up.'; }
 return '';
 }
-const state = (S, E) => RULES.map((r) => ({ r, x: r.read(S, E) }));
+const state = (S, E) => RULES.map((r) => ({ r, x: r.read(S, E) })).filter(({ r, x }) => !r.sure || (x && x.st === 'wrong'));
 /** Hand the engine what the player's items showed. True when that changed something. */
 function apply(E, S) { const o = {}; state(S, E).forEach(({ x }) => { if (x && x.rule) Object.assign(o, x.rule); }); const k = JSON.stringify(o), was = E.learnt || '{}'; if (k === was) return false; E.learnt = k; E.setRules(o); return true; }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

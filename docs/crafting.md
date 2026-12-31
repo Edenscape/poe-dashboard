@@ -199,7 +199,7 @@ A corrupted item was only priced. Atziri's orbs still work on it, so Before you 
 - Not done: uniques (Architect's Orb works on them), Sort drops does not name the orb (it does count the enchantment), Crystallised Corruption on gems.
 
 ## What a bone offers, and what is not known (31 Dec 2026)
-From a second look at how Desecration works. `RULE` in `craft_engine.js` has every choice; the two marked with a star are under Unsure rules, so the player's own items settle them.
+From a second look at how Desecration works. `RULE` in `craft_engine.js` has every choice; the one marked with a star is under Unsure rules, so the player's own items settle it.
 - **How many lich mods are among the three:** `EXCL`, 80% one, 15% two, 5% three. Two sources agree that one is usual, nobody has counted the rest: our own reading. The odds beside a lich's mod say "rough" for that.
 - **A side is drawn once for all three offers** (`boneSides`), by how much weight each open side has. Before, the odds mixed the sides.
 - **A lich omen\*** fills the three offers with that lich's mods as far as he has them for that side, and shuts the other two liches out (`RULE.lich`, 'all'). Fewer than three (a ring has two Kurgal prefixes): all of his, and
@@ -209,11 +209,11 @@ From a second look at how Desecration works. `RULE` in `craft_engine.js` has eve
 - **Known to be too careful:** the adaptive plan does not see that Strength or Dexterity on a ring shuts Ulaman's hybrid out, which makes his other mods surer (it said 0.69 div where 0.43 was spent). The other way round, a goal it blocks, is seen.
 - **Whose a lich mod is** (`boss`): the name it carries ("of Amanamu"), which is what the omen goes by. The spawn tag in the game's files names another lich on some mace, dagger, talisman and wand mods; three dagger mods stood under the wrong lich for that (`LICH` in `game_data.py`).
 - A lich omen goes by the bone, so it works on whatever a Jawbone or Collarbone does, quivers and belts too. Not on armour, shields or foci (the game refuses), and there is nothing to get on a sceptre.
-- **A Forgemark\*** gives back a mod of the same side (`RULE.forgeSide`, `markSide`).
+- **A Forgemark** gives back a mod of the same side, a suffix for a suffix (`RULE.forgeSide`, `markSide`): the owner knows it from the game (31 Dec 2026), and two guides say so. It is not listed as unsure any more (`sure` in `RULES`), but a copied item that shows otherwise still brings it back and changes the plans.
 - The chance to be offered a good mod is worked out exactly (`offerHit`), not tried out. `local/tools/known/test_reveal.js` holds it against 12,000 tries, also with Abyssal Echoes.
 - **Bones on a jewel** use the jewel's own list. **A catalyst past 20%** counts for more than it did (`catAt`: 5 times at 20%, 7.4 times at 40%): from the published formula up to 20%, our own straight line after it.
 - **Odds as ten dots** (`ten` in `craft_app.js`): the chance to finish and the chance of the next move, beside the number, always out of ten.
-- Not tested: a real reveal with a lich omen, a real Forgemark, a jewel with a bone. All three are in `docs/release-test.md`.
+- Not tested: a real reveal with a lich omen (in `docs/release-test.md`), a jewel with a bone.
 
 ## Unsure rules: checked against the player's own items (30 Dec 2026)
 Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.
@@ -225,7 +225,7 @@ Some rules rest on one player's test or on sources that disagree. `src/learn.js`
   changes nothing by itself: it is there so that a wrong rule nobody listed comes up.
 - Luck never moves the odds: the track record only says when they look off.
 - `S.learn` is kept in the browser with the rest of the crafting page (120 findings, 20 surprises). `local/tools/known/test_learn.js`: 369 honest steps give no surprise and no false finding.
-- A new unsure rule: a line in `RULES` there, read from `S.learn.seen`, and a name in `RULE` if the plans rest on it.
+- A new unsure rule: a line in `RULES` there, read from `S.learn.seen`, and a name in `RULE` if the plans rest on it. One that was seen in the game gets `sure: 1`: it is only listed when an item shows otherwise.
 - Not tested: a real copy from the game after any of these steps.
 - **Read against the wiki on 31 Dec 2026** (omens, orbs, bones, essences, alloys, Fluxes, Forgemarks, Liquid Emotions, Infusers, corruption, sanctifying, quality, catalysts, runes; the Recombinator is gone from the game): what is not said elsewhere here agreed. Two things of the wiki's are not used. *A second bone after a reforge:* it says that a reforged Forgemark
   takes the place of "desecrated", so an item can then take another bone and hold two desecrated mods. Its page is marked unfinished and the game's text does not say so, though one guide agrees: a question under Unsure rules (`twice`). *An ordinary Forgemark only takes a suffix:* the game's own text says a modifier of your choice, for every tier.
