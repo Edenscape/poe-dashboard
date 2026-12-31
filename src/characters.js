@@ -549,14 +549,9 @@ dash.draw('basic_view', (box) => {
       .then(() => dash.draw('basic_view'));
     return;
   }
-  const head = make('header', 'nj-head fr-band');
-  const band = make('div', 'fr'), ba = make('div', 'fr-art'); band.setAttribute('aria-hidden', 'true'); ba.innerHTML = ascArtHTML(row.asc, row.cls) || ''; band.append(ba, make('div', 'fr-sheet')); head.classList.toggle('fr-none', !ba.firstChild);
   if (window.frostFor) window.frostFor(row.asc, row.cls);
-  const pt = make('div', 'nj-portrait'); pt.innerHTML = ascArtHTML(row.asc, row.cls) || '<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">' + ICONS.swords + '</svg>';
-  const idb = make('div', 'nj-id');
-  idb.append(make('p', 'nj-league', (row.analysis && Array.isArray(row.analysis.findings)) ? 'Analysed' : 'Quick result'), make('h1', 'nj-name', row.name),
-    make('p', 'nj-class', ['Level ' + (row.level || '?'), row.asc || row.cls].filter(Boolean).join(' ')),
-    make('p', 'nj-meta', 'Added ' + fmtDate(row.added_at)));
+  const sideB = make('aside', 'bs'), outer = box, idb = make('header', 'bv-h'); sideB.dataset.side = 'basic'; box = make('div', 'bv-m'); outer.append(sideB, box);
+  idb.append(make('h1', 'nj-name', row.name), make('p', 'nj-class', ['Level ' + (row.level || '?'), row.asc || row.cls].filter(Boolean).join(' ')), make('p', 'nj-meta', 'Added ' + fmtDate(row.added_at))); sideB.append(idb);
   const act = make('div', 'nj-hcols');
   const rm = make('button', 'pg-btn nj-remove' + (removeArm === row.id ? ' nj-armed' : ''), removeArm === row.id ? 'Click again to delete' : 'Delete character');
   rm.type = 'button';
@@ -591,9 +586,8 @@ dash.draw('basic_view', (box) => {
     }
     an.disabled = false;
   });
-  act.append(an, rm, anMsg);
-  head.append(band, pt, idb, act);
-  box.append(head);
+  if (!row.analysis || row.analysis.status !== 'running') act.append(an); act.append(rm, anMsg);
+  box.append(act); if (row.analysis && row.analysis.status === 'running') box.append(window.runBox(row.analysis.progress, row.id));
 
   const A = (row.analysis && Array.isArray(row.analysis.findings)) ? row.analysis : null;
   if (A) {
@@ -632,12 +626,7 @@ dash.draw('basic_view', (box) => {
   const P = c.P;
   const items = itemsFromProfile(P);
   const main = make('div', 'nj-main');
-  const eq = make('section', 'nj-panel');
-  eq.append(make('h2', 'pg-h2', 'Equipment'));
-  const eqb = make('div', 'nj-pb');
-  eqb.append(make('p', 'pg-sub', 'Hover or click an item to read it. I, II and III switch weapon set.'));
-  const gbox = make('div');
-  eqb.append(gbox); eq.append(eqb);
+  const gbox = make('div', 'bv-g'); sideB.append(gbox);
   const col = make('div', 'nj-col');
   const fp = make('section', 'nj-panel');
   fp.append(make('h2', 'pg-h2', 'Build'));
@@ -646,7 +635,7 @@ dash.draw('basic_view', (box) => {
   line('Class', P.cls || '\u2014'); line('Ascendancy', P.asc || '\u2014'); line('Level', P.level || '\u2014');
   line('Main skill', P.mainTies && P.mainTies.length > 1 ? P.mainTies.join(' or ') : P.mainSkill || '\u2014'); line('Gem groups', P.groups.length); line('Gear pieces', Object.keys(items).length);
   fp.append(fb); col.append(fp);
-  main.append(eq, col);
+  main.append(col);
   box.append(main);
   renderGear(gbox, items, [], GS.basic, HANDS_UP, Object.keys(items).filter((k) => /^jewel/.test(k)), () => dash.draw('basic_view'));
 

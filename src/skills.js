@@ -17,9 +17,10 @@ function skList() {
 }
 const skMain = (L) => L.find((x) => /main/i.test(x.kind)) || L[0], skNow = (L) => L.find((x) => x.name === skHere().pick) || skMain(L);
 const skDraw = () => ['sk_side', 'sk_spirit', 'sk_fight', 'sk_rest'].forEach((n) => dash.draw(n));
-window.skDraw = skDraw;
+window.skDraw = skDraw; window.skList = skList;
 function skPick(n) { skHere().pick = n; skDraw(); if (innerWidth <= 860) { const e = document.querySelector('.bs[data-side="skills"]'); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }
 function skBtn(cls, name, sub, on) { const b = make('button', cls + (on ? ' on' : '')), t = make('span'); b.type = 'button'; b.setAttribute('aria-pressed', String(!!on)); t.append(make('b', null, name)); if (sub) t.append(make('small', null, sub)); b.append(pic(name, 'sk-p', 'gem', 'gem'), t); b.addEventListener('click', () => skPick(name)); return b; }
+window.skPick = skPick;
 dash.draw('sk_side', (box) => {
   box.replaceChildren(); const L = skList(); if (!L || !L.length) { box.append(make('p', 'pg-note', L ? 'No skills in this build.' : 'Loading\u2026')); return; }
   const x = skNow(L), top = Math.max(1, ...x.sups.map((s) => x.pct[s] || 0)), h = make('h2', 'sk-n', x.name), k = make('p', 'sk-k'), ul = make('ul', 'sk-s');

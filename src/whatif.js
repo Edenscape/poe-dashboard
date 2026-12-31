@@ -304,11 +304,24 @@ function progBar(status, p, id) {
   }
   return box;
 }
+// the character's own page has room for it: what it is doing, how long is left, and the four parts with what each has found
+const RUN_PARTS = ['Your build', 'Everything that could go in', 'The best of it as one plan', 'Writing it up'];
+function runBox(p, id) {
+  const box = make('section', 'rn'), now = Date.now(), t0 = p && p.started_at ? Date.parse(p.started_at) : now, tu = p && p.updated_at ? Date.parse(p.updated_at) : now, left = secsLeft(id, (now - t0) / 1000, p && p.eta_s), quiet = Math.round((now - tu) / 60000), step = Number(p && p.step) || 1, A = (window.APP_AHEAD || {})[id], E = (p && asObj(p.early)) || {};
+  const l = left != null && now - tu < 3e5 ? leftText(left) : '';
+  box.append(make('h2', null, (p && p.stage) || 'Analysing'), make('p', 'rn-t', (l ? l.charAt(0).toUpperCase() + l.slice(1) + '. ' : '') + 'You can leave this page.'));
+  if (p && p.by === 'app') {
+    const ol = make('ol', 'rn-l'); RUN_PARTS.forEach((t, i) => { const li = make('li', i + 1 < step ? 'done' : i + 1 === step ? 'on' : ''), f = i === 0 && E.dps > 0 ? (E.dps >= 1e6 ? d3.format('.3~s')(E.dps) : fmtInt(E.dps)) + ' DPS, ' + fmtInt(E.ehp) + ' EHP' : i === 1 && step === 2 && A && A.total ? Math.min(A.done, A.total) + ' of ' + A.total : ''; if (i + 1 === step) li.setAttribute('aria-current', 'step'); li.append(make('i'), make('span', null, t)); if (f) li.append(make('b', 'num', f)); ol.append(li); }); box.append(ol);
+  } else box.append(progBar('running', p, null).querySelector('.an-bar'));
+  if (quiet > 5) { box.append(make('p', 'an-stale', 'Nothing new for ' + quiet + ' minutes. ' + (p && p.by === 'app' ? 'If it stays like this, press Stop and run it again.' : 'Look at the chat with Claude: it may be waiting for you to allow a step or answer a question. If it has stopped, type \u201ccontinue\u201d there.'))); if (quiet > 15 && !(p && p.by === 'app')) box.append(cancelBtn(id, 'Clear the stopped run')); }
+  return box;
+}
+window.runBox = runBox;
 function paintProgress(el) {
   const M = metaRow();
   if (M && cancelling.has(M.id)) return; // keep the pressed button while the cancel saves
   el.replaceChildren();
-  if (M && (M.status === 'running' || M.status === 'requested')) el.append(progBar(M.status, M.progress, M.id));
+  if (M && M.status === 'running') el.append(runBox(M.progress, M.id)); else if (M && M.status === 'requested') el.append(progBar(M.status, M.progress, M.id));
 }
 dash.draw('an_progress', {
   mount: (el) => ({ t: setInterval(() => { if (VIEW === 'char' && el.firstChild) paintProgress(el); }, 1000) }),

@@ -8,6 +8,7 @@ const PART = /^(weapon \d|ring \d|weapon|ring|body armour|helmet|gloves|boots|be
 function bdTitle(d) { const t = String(d.upgrade || '').replace(/ \(\d+ points?\)$/, ''), m = PART.exec(t); return m ? m[2].charAt(0).toUpperCase() + m[2].slice(1) : t; }
 function bdSub(d) { const t = String(d.upgrade || ''), m = /^(.+?) in weapon set (\d)/.exec(t); return PART.test(t) ? PART.exec(t)[1] : m ? 'Weapon set ' + m[2] : isTreeUp(d) ? 'Passive' : d.slot && t.toLowerCase().indexOf(String(d.slot).toLowerCase()) < 0 ? d.slot : ''; }
 const bdName = (d) => bdTitle(d).replace(/ in weapon set \d$/, '');
+window.bdName = bdName; window.bdSub = bdSub;
 const bdItems = () => GS.main.items || {};
 /** the square on the picture this step is for */
 function bdKey(d) { const I = bdItems(), s = String((d && d.slot) || '').toLowerCase(); if (!s) return null; const v = (GS.main.vis || []).find((x) => { const l = x.slot.toLowerCase(); return l === s || (s === 'ring' && /^ring/.test(l)) || (s === 'weapon' && /^weapon 1/.test(l)); }); return v ? v.key : Object.keys(I).find((k) => I[k].slot.toLowerCase() === s) || null; }

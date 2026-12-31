@@ -80,7 +80,7 @@ async function pollDeep() {
       if (d.result === 'none' && A0.run_by === 'app' && busyNow && d.ahead && d.ahead.state === 'failed') {
         APP_STATE.failed[d.id] = d.ahead.error || 'unknown error'; await appDeepStop(d.id, doc, APP_STATE.failed[d.id]); continue;
       }
-      { const k = JSON.stringify(d.ahead || null); if (d.result === 'none' && APP_STATE.ahead[d.id + ':k'] !== k) { APP_STATE.ahead[d.id + ':k'] = k; APP_STATE.ahead[d.id] = d.ahead || null; localDeepDraw(); } }
+      { const k = JSON.stringify(d.ahead || null); if (d.result === 'none' && APP_STATE.ahead[d.id + ':k'] !== k) { APP_STATE.ahead[d.id + ':k'] = k; APP_STATE.ahead[d.id] = d.ahead || null; window.APP_AHEAD = APP_STATE.ahead; localDeepDraw(); } }
       if (d.result === 'none' && d.progress) {
         const key = JSON.stringify(d.progress);
         const st = (doc.analysis || {}).status;
@@ -130,7 +130,6 @@ function deepBox(id) {
   if (APP_STATE.bad[id]) box.append(make('p', 'pg-bad', APP_STATE.bad[id] + ' Ask Claude, in the same chat, to check result.json and write it again. It loads here when it is fixed.'));
   const ah = APP_STATE.ahead[id], app = (row.analysis || {}).run_by === 'app';
   if (st === 'running' && app) {
-    box.append(make('p', 'pg-note', 'This app is running the deep analysis by itself: it tries gear, uniques, support gems and passives on your build in Path of Building and keeps what gains. Nothing is waiting for you. Leave this PC on; the result loads here.'));
     btns.append(btn('Stop', () => appDeepStop(id, row))); box.append(btns, msg);
     return box;
   }
@@ -184,10 +183,10 @@ function deepBox(id) {
 }
 dash.draw('lc_deep', (el) => {
   el.replaceChildren();
-  const top = document.getElementById('an-progress'); if (top && el.nextElementSibling !== top) top.before(el);
-  const id = activeChar();
+  const top = document.getElementById('an-progress'); const id = activeChar(), r = (dash.data('uploads').data || []).find((x) => x.id === id), run = !!(r && r.analysis && r.analysis.status === 'running');   // Stop stands under what is running; anything that asks something of you stands above it
+  if (top && (run ? top.nextElementSibling : el.nextElementSibling) !== (run ? el : top)) { if (run) top.after(el); else top.before(el); }
   if (!id) return;
-  const r = (dash.data('uploads').data || []).find((x) => x.id === id), V = document.querySelector('#view-char'); if (V) V.classList.toggle('is-sample', !!(r && r.sample));
+  const V = document.querySelector('#view-char'); if (V) V.classList.toggle('is-sample', !!(r && r.sample));
   if (r && r.sample) { el.append(sampleBar()); return; }
   const A = r && r.analysis, mine = LOCAL_STATE.deep && LOCAL_STATE.deep.id === id;
   const busy = A && (A.status === 'requested' || A.status === 'running');
@@ -644,12 +643,10 @@ dash.draw('welcome', (el) => {
   const show = r.status === 'ok' && !(Array.isArray(r.data) && r.data.length);   // the sample counts: with it the page has a character to open on
   el.classList.toggle('nj-off', !show);
   if (!show) return;
-  el.append(make('h2', 'pg-h2', 'Welcome to Exile Desk'), make('p', 'nj-setnote', 'It starts empty. Your characters are saved on this PC only.'));
-  { const p = make('div', 'sm-first'); p.append(sampleBtn('Look around a sample character'), make('p', 'pg-note', 'Nothing to install. An invented Sorceress with a finished analysis.')); el.append(p); }
-  const ol = make('ol', 'nj-welcome-steps');
-  [['Add a character', 'Press New and pick one of your Path of Building saves, or paste a code (Import/Export Build, then Generate, then Copy).'],
-    ['Read the quick result', 'It comes straight away: Path of Building\u2019s own numbers, and what to fix first.'],
-    ['Go deeper (optional)', 'The deep analysis tries upgrades on your build and keeps what gains. The app does it by itself in 5 to 10 minutes; your own Claude can go over it if you want.'],
-    ['Set your budget', 'In Settings, so trade searches are capped at what you want to spend. If you do not trade, say so on the character instead.']].forEach(([h, d]) => { const li = document.createElement('li'); li.append(make('b', null, h + ': '), d); ol.append(li); });
-  el.append(ol);
+  // the first start fills the page: the code to paste, and the three other ways in
+  const art = make('div', 'fs-a'), b = make('div', 'fs-b'), f = make('form'), t = make('textarea', 'nj-input'), l = make('label', null, 'Path of Building code'), add = make('button', 'nj-btn', 'Add'), row = make('div', 'fs-r'), more = make('div', 'fs-r fs-m'), link = (s, run, c) => { const x = make('button', c || 'lv-link', s); x.type = 'button'; x.addEventListener('click', run); return x; }, smp = sampleBtn('Try the sample'), logo = document.querySelector('.gn-logo svg');
+  art.innerHTML = ascArtHTML('Master at Arms', 'Duelist') || ''; if (logo) { const m = logo.cloneNode(true); m.setAttribute('class', 'fs-i'); b.append(m); } smp.className = 'lv-link';
+  t.id = 'fs-code'; l.htmlFor = 'fs-code'; t.rows = 3; t.spellcheck = false; t.placeholder = 'Paste the code or a pobb.in link'; add.type = 'submit'; f.addEventListener('submit', (e) => { e.preventDefault(); const v = t.value.trim(), c = document.getElementById('up-code'); if (!v) { t.focus(); return; } openAdd(); if (c) c.value = v; const g = document.getElementById('up-read'); if (g) g.click(); });
+  t.addEventListener('paste', () => setTimeout(() => { if (t.value.trim().length > 60) f.requestSubmit(); }, 0)); row.append(add, link('Pick a saved build', openAdd), smp); f.append(l, t, row);
+  more.append(link('New character', () => window.levelPlans && window.levelPlans.show(null), 'pg-btn'), link('Just crafting', () => showView('craft'))); b.append(make('h1', null, 'Exile Desk'), f, more, make('p', 'pg-note', 'Your characters are saved on this PC only.')); el.append(art, b);
 });

@@ -2,38 +2,30 @@
      stands there for a moment before the page. The app has it twice (local/build_download.py): on its own at /start the moment the window opens, then on
      top of the page, which carries on where the first one was (--d). The live dashboard has it on top of the page (live_fold.py puts it there).
      src/motion.js takes it away. All of it is CSS on one clock, so it runs before any script does, and takes itself away after 14 seconds if none does.
-     The grey shapes are Home's, measured at 1920, 1440, 1100 and 393 wide. When Home moves, move these. -->
+     The grey shapes are Home's, measured at 1920, 1440, 1100 and 393 wide (1 Jan 2027). When Home moves, move these. -->
 <style>
 :root { color-scheme: light dark; }
 html, body { background: light-dark(#f8f7f9, #141115); }
-#boot { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: light-dark(#f8f7f9, #141115); transition: opacity .32s ease; animation: boot-end .3s ease calc(14s + var(--d, 0ms)) forwards; --tx: 212px; }
+#boot { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: light-dark(#f8f7f9, #141115); transition: opacity .32s ease; animation: boot-end .3s ease calc(14s + var(--d, 0ms)) forwards; }
 #boot.gone { opacity: 0; pointer-events: none; }
 #boot i { position: absolute; display: block; border-radius: 5px; background: light-dark(#dedce0, #2a262c); animation: boot-p 1.5s ease-in-out infinite calc(var(--n, 0) * 110ms + var(--d, 0ms)); }
 #boot .lg { position: absolute; left: 27px; top: 22px; width: 34px; height: 34px; fill: none; stroke: light-dark(#1a171c, #f1ece2); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; animation: boot-go .54s cubic-bezier(.5,0,.15,1) calc(.8s + var(--d, 0ms)) both; }
 #boot .lg path { stroke-dasharray: 1; animation: boot-l .5s cubic-bezier(.4,0,.2,1) var(--d, 0ms) both; } #boot .lg path + path { animation-delay: calc(.16s + var(--d, 0ms)); } #boot .lg path + path + path { animation-duration: .32s; animation-delay: calc(.38s + var(--d, 0ms)); }
 #boot .sk { animation: boot-in .4s ease calc(.96s + var(--d, 0ms)) both; }
 #boot .rl { position: absolute; inset: 0 auto 0 0; width: 88px; box-sizing: border-box; border-right: 1px solid light-dark(rgba(30,25,34,.12), rgba(241,236,226,.12)); }
-#boot .rl i { left: 22px; width: 43px; height: 12px; top: calc(102px + var(--n) * 60px); }
-#boot .mn { position: absolute; inset: 0 0 0 88px; padding: 39px max(44px, calc(100% - 1832px)) 0 44px; }
-#boot .hs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 36px; } #boot .hs p { position: relative; height: 84px; margin: 0; }
-#boot .hs i:nth-child(1) { left: 0; top: 30px; width: 24px; height: 24px; } #boot .hs i:nth-child(2) { left: 40px; top: 23px; width: 150px; height: 14px; } #boot .hs i:nth-child(3) { left: 40px; top: 48px; width: 112px; height: 11px; }
-#boot .hd { position: relative; height: 114px; } #boot .hd i { left: 0; top: 55px; width: 178px; height: 28px; }
-#boot .cs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: 0 56px; }
-#boot .cd { position: relative; height: 340px; border-top: 1px solid light-dark(rgba(30,25,34,.26), rgba(241,236,226,.26)); }
-#boot .cd i:nth-child(1) { left: 0; top: 0; width: 196px; height: 180px; border-radius: 0; -webkit-mask-image: linear-gradient(90deg, #000 60%, transparent); mask-image: linear-gradient(90deg, #000 60%, transparent); }
-#boot .cd i:nth-child(2) { left: var(--tx); top: 58px; width: 190px; height: 22px; } #boot .cd i:nth-child(3) { left: var(--tx); top: 94px; width: 140px; height: 12px; } #boot .cd i:nth-child(4) { left: var(--tx); top: 124px; width: 96px; height: 14px; }
-#boot .cd i:nth-child(n+5) { top: 182px; width: 62px; height: 20px; } #boot .cd i:nth-child(5) { left: 0; } #boot .cd i:nth-child(6) { left: 33.3%; } #boot .cd i:nth-child(7) { left: 66.6%; }
-#boot .cd i:nth-child(8) { left: 0; top: 263px; width: 58%; height: 13px; } #boot .cd i:nth-child(9) { left: 0; top: 299px; width: 34%; height: 12px; }
+#boot .rl i { left: 31px; width: 24px; height: 40px; border-radius: 8px; top: calc(89px + var(--n) * 60px); }
+#boot .mn { position: absolute; inset: 0 0 0 88px; } #boot .ho { position: relative; height: 568px; border-bottom: 1px solid light-dark(rgba(30,25,34,.12), rgba(241,236,226,.12)); }
+#boot .ho i:nth-child(1) { left: 0; top: 0; width: min(760px, 52%); height: 100%; border-radius: 0; -webkit-mask-image: linear-gradient(90deg, #000 62%, transparent); mask-image: linear-gradient(90deg, #000 62%, transparent); }
+#boot .ho i:nth-child(n+2) { left: calc(min(760px, 52%) - 36px); } #boot .ho i:nth-child(2) { top: 36px; width: 340px; max-width: 40%; height: 38px; } #boot .ho i:nth-child(3) { top: 90px; width: 190px; height: 14px; } #boot .ho i:nth-child(4) { top: 128px; width: 260px; height: 22px; }
+#boot .ho i:nth-child(n+5):nth-child(-n+7) { height: 56px; width: calc(100% - min(760px, 52%) - 12px); border-radius: 12px; } #boot .ho i:nth-child(5) { top: 191px; } #boot .ho i:nth-child(6) { top: 275px; } #boot .ho i:nth-child(7) { top: 359px; } #boot .ho i:nth-child(8) { top: 488px; width: 120px; height: 48px; border-radius: 24px; }
+#boot .cs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; padding: 32px 48px 0; } #boot .cd { position: relative; height: 252px; } #boot .cd i { inset: 0; border-radius: 16px; }
 #boot .bb { display: none; }
-@media (max-width: 1100px) { #boot .hs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) {
-  #boot { --tx: 138px; } #boot .rl { display: none; } #boot .lg { animation-name: boot-go-s; }
-  #boot .mn { inset: 0; padding: 12px 16px 0; } #boot .hs { grid-template-columns: minmax(0, 1fr); } #boot .hs p { height: 77px; } #boot .hd { height: 114px; } #boot .hd i { top: 54px; width: 146px; height: 26px; }
-  #boot .cd { height: 335px; } #boot .cd i:nth-child(1) { width: 146px; height: 140px; } #boot .cd i:nth-child(2) { top: 46px; width: 160px; height: 18px; } #boot .cd i:nth-child(3) { top: 76px; }
-  #boot .cd i:nth-child(4) { top: 130px; } #boot .cd i:nth-child(n+5) { top: 188px; } #boot .cd i:nth-child(8) { top: 266px; } #boot .cd i:nth-child(9) { top: 300px; }
-  #boot .bb { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 58px; background: light-dark(#f0eff1, #1a171b); border-top: 1px solid light-dark(rgba(30,25,34,.12), rgba(241,236,226,.12)); }
+  #boot .rl { display: none; } #boot .lg { animation-name: boot-go-s; } #boot .mn { inset: 0; } #boot .ho { height: 780px; }
+  #boot .ho i:nth-child(1) { width: 100%; height: 316px; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); } #boot .ho i:nth-child(n+2) { left: 16px; } #boot .ho i:nth-child(2) { top: 270px; width: 230px; max-width: 70%; height: 26px; } #boot .ho i:nth-child(3) { top: 316px; } #boot .ho i:nth-child(4) { top: 352px; width: 220px; }
+  #boot .ho i:nth-child(n+5):nth-child(-n+7) { width: calc(100% - 32px); } #boot .ho i:nth-child(5) { top: 412px; } #boot .ho i:nth-child(6) { top: 494px; } #boot .ho i:nth-child(7) { top: 576px; } #boot .ho i:nth-child(8) { top: 706px; }
+  #boot .cs { display: none; } #boot .bb { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 58px; background: light-dark(#f0eff1, #1a171b); border-top: 1px solid light-dark(rgba(30,25,34,.12), rgba(241,236,226,.12)); }
 }
-@media (min-width: 861px) and (max-width: 1100px) { #boot .cd { height: 335px; } }
 @keyframes boot-p { 0%, 100% { opacity: 1; } 50% { opacity: .42; } }
 @keyframes boot-l { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes boot-go { from { transform: translate(calc(50vw - 44px), calc(50vh - 39px)) scale(2.8); } to { transform: none; } }
@@ -46,14 +38,10 @@ html, body { background: light-dark(#f8f7f9, #141115); }
 <!--split-->
 <div id="boot" role="status" aria-label="Loading your characters" style="position:fixed;inset:0;z-index:2147483000;background:light-dark(#f8f7f9, #141115)">
   <div class="sk" aria-hidden="true">
-    <div class="rl"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i></div>
+    <div class="rl"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i></div>
     <div class="mn">
-      <div class="hs"><p style="--n:0"><i></i><i></i><i></i></p><p style="--n:1"><i></i><i></i><i></i></p><p style="--n:2"><i></i><i></i><i></i></p><p style="--n:3"><i></i><i></i><i></i></p></div>
-      <div class="hd" style="--n:2"><i></i></div>
-      <div class="cs">
-        <div class="cd" style="--n:3"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <div class="cd" style="--n:4"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-      </div>
+      <div class="ho"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i></div>
+      <div class="cs"><div class="cd" style="--n:4"><i></i></div><div class="cd" style="--n:5"><i></i></div><div class="cd" style="--n:6"><i></i></div><div class="cd" style="--n:7"><i></i></div></div>
     </div>
     <div class="bb"></div>
   </div>

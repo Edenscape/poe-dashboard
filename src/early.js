@@ -6,9 +6,9 @@ dash.draw('an_early', (box) => {
   box.replaceChildren(); const M = metaRow(), p = M && M.status === 'running' && asObj(M.progress), E = p && asObj(p.early); if (!E || !(E.dps > 0)) return;
   const P = asObj(E.plan), big = (v) => (v >= 1e6 ? d3.format('.3~s')(v) : fmtInt(v)), S = P && Array.isArray(P.steps) ? P.steps : null, h = make('p', 'er-f'), tags = (d, e) => { const g = make('span', 'gts'); if (Math.abs(d || 0) >= 0.05) g.append(gainTag(d, 'DPS')); if (Math.abs(e || 0) >= 0.05) g.append(gainTag(e, 'EHP')); return g; };
   h.append(make('b', 'num', big(E.dps)), ' boss DPS with ' + (E.skill || 'your main skill') + ', ', make('b', 'num', fmtInt(E.ehp)), ' EHP');
-  box.append(make('h2', 'pg-h2', S && S.length ? 'Your plan' : 'Measured so far'), h);
+  if (S || p.by !== 'app') box.append(make('h2', 'pg-h2', S && S.length ? 'Your plan' : 'Measured so far'), h);   // the list above it has these two figures already
   if (Array.isArray(E.counts) && E.counts.length) box.append(make('p', 'pg-note', 'Counted as up on a boss: ' + E.counts.map(earlyWords).join(', ') + '.'));
-  if (!S) { box.append(make('p', 'pg-note', 'From Path of Building, for a boss fight. Your upgrades come next, once they are measured together.')); return; }
+  if (!S) return;
   if (!S.length) { box.append(make('p', null, 'Nothing measured clearly better inside your budget.')); return; }
   const ol = make('ol', 'er-l');
   S.forEach((s) => { const li = make('li'), t = make('span', 'er-n'); t.append(make('b', null, s.n)); const c = s.cost === 'Free' ? 'free' : s.max > 0 ? 'up to ' + s.max + ' div' : ''; if (c) t.append(make('span', 'pg-note', c)); li.append(t, tags(s.dps, s.ehp)); ol.append(li); });
