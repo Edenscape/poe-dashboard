@@ -1937,9 +1937,20 @@ if SOLO: rows, cov, CHECKED, TOP_, head, summ, find = (unpriced(v) for v in (row
 def mark(f):   # which copy of a data file this is, for moved.py
     try: import zlib; return '%08x' % zlib.crc32(open(f, 'rb').read())
     except OSError: return ''
+KEPT_, AGAIN = '', []   # the steps of this plan for the next analysis, and those of the last one measured on the build of now (again.py): it chooses nothing and never stops the analysis
+if not A.plan_only:
+    try:
+        import again, track, types
+        mg_ = [gaps.attr(t_, 'nameSpec') for g in GROUPS if g[0] == G for t_ in re.findall(r'<Gem [^>]*/>', g[2])]; sk_ = (H.get('last_skill') or '', H.get('main_skill') or '')
+        W_ = types.SimpleNamespace(META=META, RES=RES, E=E, BASE=BASE, steps=steps, rows=rows, score=score, measure=measure, G=G, LV=LV, ST0=ST0, pay=pay, pay_set=pay_set, spec=set(spec), nname=nname, xml=X, undone=set(HELD), body=body_of, lines={s_: it['lines'] for s_, it in ITEMS.items()},
+            worn={s_: it['name'] for s_, it in ITEMS.items()}, gems=set(mg_), sockets=SG.get('max_support_sockets') or 5, every={gaps.attr(t_, 'nameSpec') for g in GROUPS for t_ in re.findall(r'<Gem [^>]*/>', g[2])}, groups={g[0]: gaps.attr(gaps.gem(g[2]), 'nameSpec') for g in GROUPS},
+            notable=followed.notable('\n'.join((ITEMS.get('Amulet') or {}).get('lines') or [])), skill=sk_ if all(sk_) and sk_[0].lower() != sk_[1].lower() else None, took={t_['n'] for t_ in (track.match(dict(PV, code_analysed=WASC), NOWC, TR) or {}).get('took') or []} if WASC else set())
+        KEPT_ = again.keep(W_); t_ = time.time(); AGAIN = again.check(PV, W_)
+        if AGAIN: LOG(D, 'the last plan measured again', time.time() - t_, ', '.join('%d %s' % (sum(r_['state'] == s_ for r_ in AGAIN), s_) for s_ in ('done', 'good', 'gone', 'unknown')))
+    except (Exception, SystemExit) as e: print('the last plan: %s: %s' % (type(e).__name__, e), flush=True)
 DATA = {'prices': str(CUR.get('fetchedAt') or '')[:10], 'top': str((TOP_ or {}).get('at') or '')[:10], 'odds': mark(os.path.join(os.path.dirname(HERE), 'references', 'mod_odds.json'))}   # what the choosing rests on beside the build
 PLAN = {'skill_group': G, 'by': 'app', 'data': DATA, 'trade': 'none' if SOLO else 'yes', 'young': YOUNG, 'budget': 99 if SOLO else BUD, 'safety': SAFE, 'focus': FOCUS, 'followed': FOL, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'top_shares': {'main': bool(TOPS_['main'] and not TOPS_['notables']), 'both': bool(TOPS_['main'] and TOPS_['notables']), 'n': TOPS_['main_n'] or TOPS_['n'], 'by': {nname(int(i)): p for i, p in agree.shares(TOPS_).items()}} if TOPS_['notables'] or TOPS_['main'] else None, 'notes': {},
-        'text': {'headline': head, 'summary': summ, 'findings': find}, 'basis_extra': 'Chosen by the app\'s own rules, without Claude: %d changes were measured and the ones that gained are listed.' % len(RES)}
+        'kept': KEPT_, 'again': AGAIN, 'text': {'headline': head, 'summary': summ, 'findings': find}, 'basis_extra': 'Chosen by the app\'s own rules, without Claude: %d changes were measured and the ones that gained are listed.' % len(RES)}
 if isinstance(dr.get('in_code'), int): PLAN['points'] = {'in_code': dr['in_code'], 'dropped': [n.get('name') for n in dr.get('dropped') or []]}
 pf = A.plan_to or os.path.join(D, 'plan.json'); json.dump(PLAN, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 print('chose %d steps and %d options from %d measured, %ds' % (len(steps), len(rows) - len(steps), len(RES), time.time() - T0), flush=True)

@@ -40,10 +40,25 @@ Unless a part says otherwise, nobody has looked at it in the Windows window, on 
 - **Why it changed** (`moved.py`, `detail.moved`): only steps of the plan (new, only an idea before, gone, moved by two places or more). A cause that was the same both times is ruled out. With
   one left, that is it. With more it says "may be", or "Most likely your build" when the very slot, the passives or the gems it is about changed. With none it is a close call, or prices for
   something that has one.
-- A plan over 80 KB is not kept with the analysis (most are not), so what these need of it is in `made` and `budget_used`.
+- A plan over 80 KB is not kept with the analysis (most are not), so what these need of it is in `made` and `budget_used`; its steps are in `made.steps` (next section).
 - Not tested: a jewel or a rune taken in a whole run (unit cases only), a weapon set's own rare, the live dashboard's Analyse, a Claude-made plan, a smart refresh.
-- Not done: nothing measures the old steps again on the new build, so with two causes it cannot say which. The first analysis after this one says it does not know the old rules and data. The
+- Not done: with two causes, a new step still says "may be" (an old one mostly does not, next section). The first analysis after this one says it does not know the old rules and data. The
   record is per character; other characters' are not added to it.
+
+## The last plan, measured again (31 Dec 2026)
+- **Every step of the last plan reads done, still good or dropped, and why** (`again.py`, called by `autoplan.py` once its own plan is settled; `detail.moved.old`). It chooses nothing: the plan is the same with or
+  without it, and a fault in it never stops the analysis.
+- **What it needs is kept** in `detail.made.steps`: what each step changes and what it gave by itself, squeezed to 2 or 3 KB. `made` was in the request already (`local/local.js`, `live_run.py`). A gear step keeps the
+  whole item, so it can be worn over whatever that slot holds now.
+- **Done:** the player took it (`track.match`), or the build has it some other way. **Still good:** by itself it gains what a step has to (1 in the plan's sum), as the new plan's step or not. **Dropped:** it gains
+  less, leaves something short, or no longer fits, and the words say what is in the way. A passive is fitted to the tree of now first (`refit`): what is taken already is left out, and other points pay when the old ones are gone.
+- **Good, but no step now:** the step that has its slot, support or anoint, with what that one gives; else it is measured once more after the whole new plan, which says what it would still add.
+- **By itself, both times.** The row said what it gave after the steps before it, so the two figures here can differ from the plan's.
+- **Which cause** (`weighed` in `moved.py`): only the build and Path of Building move a figure. One that moved with the same Path of Building is the build's doing; one that reads the same is not. Same means within 0.3 points or a tenth.
+- **On the page:** the fold under the plan (`up_moved` in `src/record.js`), called What became of the last plan. An analysis with no `old` shows the fold as it was.
+- **The first analysis after an older one** knows only passives (their ids are in the row) and what it measured itself under the same name. The rest says it could not be measured again.
+- 2 to 15 seconds. The same build twice gives the very same figures.
+- Not done: a step that is still good is not put into the new plan for it, it only says so. Nothing is said of ideas that were no step. The Ask box knows nothing of it.
 
 ## Whole items (29 Dec 2026)
 A gear step was a two-line swap on the worn rare: it kept your four best lines, which no item for sale does.

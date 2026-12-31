@@ -58,6 +58,7 @@ Take two or three each time. The names in brackets are where the part is describ
 - [ ] **App window:** press Open everything on the Overview and on a farm under Strats, and type a price under Best buys on Upgrades. Close the app and open it again: all three are as you left them.
 - [ ] **App window:** on Upgrades mark the step at the top Done: the next one takes its place, and Undo brings the first back. The figures under After your plan on the Overview do not move.
 - [ ] **App window:** buy a rare the plan asked for, update your code and analyse: Upgrades names it under Track record, and what it says the piece gives looks right.
+- [ ] **App window:** analyse a character, take one step of the plan, paste the new code and analyse again: What became of the last plan on Upgrades has every step of the old plan, the one you took under Done, and a reason you agree with on each dropped one (`docs/analysis.md`).
 - [ ] **Trade site:** open one search under Best buys: it finds items for the right slot, and one of them would really be better than yours.
 - [ ] **Phone:** open the live dashboard: the class art runs from edge to edge with the name on glass under it, the bottom bar is clear of the home line, and every tab of a character reads well with nothing off the side.
 

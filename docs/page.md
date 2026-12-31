@@ -145,7 +145,8 @@ The owner asked for one, on phones first and then on a computer. `src/back.js` (
 All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it reads is made by `track.py` and `moved.py` (`docs/analysis.md`).
 - **One line under the three plans** (`adv_rec`, `rcLine`; nothing while no upgrade could be judged), with See each one to the Overview's Progress (`trackBox`, on `window`: `main.js` calls it). Our own figures: under 5 upgrades is too
   few to judge (`RC_FEW`), and a middle miss over 10% says the gains are rough (`RC_ROUGH`).
-- **Why the plan changed** (`up_moved`): closed, with the counts beside its name; the same sentence is in the card's fold (`movedLine`).
+- **What became of the last plan** (`up_moved`): closed, with the counts beside its name (done, still good, dropped, new, moved); the same sentence is in the card's fold (`movedLine`). Dropped comes first, then still good
+  but not in this plan. An analysis from before 31 Dec 2026 shows Why the plan changed there, as before.
 - **How it felt** (`felt_ask`): asked on the Overview for one upgrade at a time, the last one ticked off, else one the analysis found in the build. Better, Same, Worse or Skip, saved in
   `chars[<id>].felt` under the upgrade's words, the last 60. Each can be changed in the record. It is in no figure.
 - Not done: the Ask box knows nothing of the record. What was felt is not used to choose anything.

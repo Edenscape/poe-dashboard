@@ -2,7 +2,7 @@
 empty lines do not count), so an analysis can say whether the rules or the build moved a suggestion (moved.py, track.py)."""
 import hashlib, os
 PARTS = ('agree', 'ahead', 'autoplan', 'banner', 'bench_worker', 'clears', 'conditions', 'defence', 'followed', 'gaps', 'knobs', 'lineage', 'main_skill', 'plans', 'prep_build', 'shocked', 'stack_plan', 'treepath', 'whole', 'wsets')
-RULES = {'id': '332a3440', 'v': '2026-12-31'}
+RULES = {'id': '482896f7', 'v': '2026-12-31'}
 def of(texts):
     """the mark of some scripts, the same on every machine and Python"""
     return hashlib.sha1('\n'.join(l.strip() for t in texts for l in t.replace('\r', '').split('\n') if l.strip() and not l.strip().startswith(('#', '//'))).encode()).hexdigest()[:8]

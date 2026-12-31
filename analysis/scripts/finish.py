@@ -163,6 +163,7 @@ try:   # what this analysis rests on beside the build, and why the plan is not t
     if mv_: det['moved'] = mv_
 except Exception as e: done.append('why the plan changed skipped (%s)' % e)
 AN['refresh'] = {'__delete__': True}  # the request is done; the merge removes it
+if isinstance(plan, dict): plan = {k: v for k, v in plan.items() if k not in ('kept', 'again')}   # both are in the detail
 ps = json.dumps(plan)
 if len(ps) < 80000: AN['plan'] = plan
 if not det.get('rotation') and oldd.get('rotation') and old.get('code_hash') == AN.get('code_hash'): det['rotation'] = oldd['rotation']; kept.append('rotation')

@@ -404,19 +404,30 @@ setTimeout(() => { const t = document.getElementById('track-rec') || s; if (t) t
 }
 const mvOf = () => { const a = guideA(), m = (a.detail || {}).moved; return a.basic || !m || typeof m !== 'object' ? null : m; };
 const mvUp = (r) => (rowsOf('c_upgrades') || []).find((d) => Number(d.rank) === Number(r));
+const OLD_G = [['Dropped', (x) => x.state === 'gone'], ['Still good, but not in this plan', (x) => x.state === 'good' && !x.step], ['Still good, and still a step', (x) => x.state === 'good' && x.step], ['Done', (x) => x.state === 'done'], ['Not measured again', (x) => x.state === 'unknown']];
+const oldFig = (v) => Array.isArray(v) && v.some((x) => x != null && Math.abs(x) >= 0.05);
+/** 'Gave +5% DPS, gives +0.4% DPS now.', then why. What a step gives in neither figure (movement speed) is left to the words. */
+function oldSay(x) {
+const was = oldFig(x.was), now = oldFig(x.now), a = was ? rcTwo(x.was) : '', b = rcTwo(x.now || [0, 0]);
+const f = x.state === 'done' ? (was ? 'Gave ' + a + '.' : '') : !x.now || !was && !now ? '' : a === b ? 'Gives ' + b + ', as it did then.' : was ? (x.rough ? 'Gave ' + a + ' on top of the steps before it, and gives ' + b + ' by itself now.' : 'Gave ' + a + ', gives ' + b + ' now.') : 'Gives ' + b + ' now.';
+return [f, x.why || ''].filter(Boolean).join(' ');
+}
+function oldCount(old) { const n = (f) => old.filter(f).length, d = n((x) => x.state === 'done'), g = n((x) => x.state === 'good'), o = n((x) => x.state === 'gone'); return [d ? d + ' done' : '', g ? g + ' still good' : '', o ? o + ' dropped' : ''].filter(Boolean).join(', '); }
 dash.draw('up_moved', (el) => {
 const M = mvOf(), was = el.querySelector('details'), open = !!was && was.open, L = (k) => (M && Array.isArray(M[k]) ? M[k] : []); el.replaceChildren(); el.classList.toggle('nj-off', !M); if (!M) return;
-const day = rcDay(M.at), n = L('new').length + L('back').length, o = L('out').length, r = L('order').length;
-if (!n && !o && !r) { el.append(make('p', 'rc-p', 'The plan holds the same steps as last time' + (day ? ' (' + day + ')' : '') + (M.took ? ', less what you took.' : '.'))); return; }
-const f = make('details', 'mv-d'), sm = make('summary', null, 'Why the plan changed' + (day ? ' since ' + day : '')); f.open = open;
-sm.append(make('span', 'mv-n', [n ? n + ' new' : '', o ? o + ' gone' : '', r ? r + ' moved' : ''].filter(Boolean).join(', '))); f.append(sm);
+const day = rcDay(M.at), n = L('new').length + L('back').length, o = L('out').length, r = L('order').length, old = L('old');
+if (!old.length && !n && !o && !r) { el.append(make('p', 'rc-p', 'The plan holds the same steps as last time' + (day ? ' (' + day + ')' : '') + (M.took ? ', less what you took.' : '.'))); return; }
+const f = make('details', 'mv-d'), sm = make('summary', null, (old.length ? 'What became of the last plan' : 'Why the plan changed') + (day ? old.length ? ' (' + day + ')' : ' since ' + day : '')); f.open = open;
+sm.append(make('span', 'mv-n', [old.length ? oldCount(old) : '', n ? n + ' new' : '', o && !old.length ? o + ' gone' : '', r ? r + ' moved' : ''].filter(Boolean).join(', '))); f.append(sm);
 const c = make('div', 'mv-c'); L('causes').forEach((x) => c.append(make('p', null, x.t)));
 if (!L('causes').length && !M.unknown) c.append(make('p', null, 'Your build, the data and the app\u2019s rules are the same as then.'));
 if (M.unknown) c.append(make('p', null, 'The last analysis kept no note of its data and rules. From this one on they are compared too.'));
-if (M.took) c.append(make('p', null, 'You took ' + rcUps(M.took) + ' from the last plan.' )); f.append(c);
+if (old.some((x) => x.now)) c.append(make('p', null, 'Each step of that plan was measured again on this build, by itself.'));
+if (M.took && !old.length) c.append(make('p', null, 'You took ' + rcUps(M.took) + ' from the last plan.' )); f.append(c);
 const list = (t, rows, word) => { if (!rows.length) return; const ul = make('ul', 'mv-l'); f.append(make('h4', 'rc-h', t), ul); rows.forEach((x) => { const li = make('li'), d = x.rank ? mvUp(x.rank) : null; if (d) { const b = make('button', 'co-lb', x.n); b.type = 'button'; b.addEventListener('click', () => goStep(d)); li.append(b); } else li.append(make('b', null, x.n)); li.append(make('span', null, word(x))); ul.append(li); }); };
+OLD_G.forEach(([t, is]) => list(t, old.filter(is), oldSay));
 list('New steps', L('new').concat(L('back')), (x) => (L('back').includes(x) ? 'It was only an idea before. ' : '') + x.why);
-list('No longer steps', L('out'), (x) => (x.rank ? 'Still an idea. ' : '') + x.why);
+if (!old.length) list('No longer steps', L('out'), (x) => (x.rank ? 'Still an idea. ' : '') + x.why);
 list('Moved', L('order'), (x) => Math.abs(x.by) + ' places ' + (x.by > 0 ? 'earlier' : 'later') + '.'); el.append(f);
 });
 /** The same in the fold of one card: '' when it did not move. */
