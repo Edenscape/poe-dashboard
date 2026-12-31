@@ -3,6 +3,14 @@
 How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
+## The name: Exile Desk (31 Dec 2026)
+It was PoE2 Dashboard (and Poe Dashboard in a few places). The repository keeps its address, as installed apps update from it.
+- **Old copies still update:** they look for `PoE2-Dashboard.exe` in the latest release and nothing else, so every release carries the same file under both names (`release.yml`, `exeAsset` and `oldAsset` in `app/update.go`). Never leave the old one out. An update keeps the file name it has on the
+  player's disk.
+- **Nothing is moved:** `named` in `app/main.go` keeps the folders `PoE2 Dashboard` (characters, and Claude's) where they are already there; a new player gets `Exile Desk`. `workName` in `local/app.js` says which one Claude will ask about.
+- **Kept as they were:** the lock that stops two copies (`PoE2DashboardApp`), the `kind` of requests, results and backups, ` + Dashboard.filter` at the end of a filter copy, `POE2_DASHBOARD_*` in the tests. Filter rules and plans written under the old name are still known as ours.
+- Not tested: an update from an old copy to this one on a real PC. Not done: the live dashboard's title in the owner's list, which other chats find it by.
+
 ## Saves go out in order (29 Dec 2026)
 `inTurn` in `local/runtime.js`: a save of a document waits for the one before it. Two sent at once travel side by side, and the older one could reach the disk last (46 times in 100 with a big document),
 which showed only once the app was opened again. A save that fails does not hold up the next, and other documents do not wait. Only the app: the live dashboard has its own store.

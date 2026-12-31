@@ -58,9 +58,10 @@ MINE = {i for x in FOL for i in x.get('add') or []}   # passives taken on earlie
 undo = lambda k, e=None: followed.undoes(FOL, e or E[k], META[k]) if FOL else []
 weak = lambda k, v, e=None: not FREE and v < knobs.BACK and bool(undo(k, e))   # it goes back on advice that was followed, for too little
 
+EARLY = dict((load(os.path.join(A.out, 'progress.json')) or {}).get('early') or {})   # from ahead.py; the plan joins it once it is chosen
 def stage(name, step):
     p = os.path.join(A.out, 'progress.json')
-    json.dump({'stage': name, 'step': step, 'steps': 4, 'by': 'app', 'started_at': R.get('requested_at') or '', 'updated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}, open(p + '.part', 'w', encoding='utf-8'))
+    json.dump({'stage': name, 'step': step, 'steps': 4, 'by': 'app', 'started_at': R.get('requested_at') or '', 'updated_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), **({'early': EARLY} if EARLY else {})}, open(p + '.part', 'w', encoding='utf-8'), ensure_ascii=False)
     for i in range(20):
         try: os.replace(p + '.part', p); return
         except PermissionError: time.sleep(0.05)
@@ -1946,6 +1947,9 @@ LOG(D, 'choosing upgrades', time.time() - T0, '%d measured%s' % (len(RES), ', %d
 if A.plan_only: sys.exit(0)
 
 # ---------- the same measuring and assembling as a Claude run ----------
+# the plan is settled and measured from here on: the page can show it while the what-ifs and live figures are still to come (a third of the time)
+EARLY.update(skill=main_skill, dps=round(BASE['sus']), ehp=round(BASE['ehp']), plan={'steps': [{'n': o['upgrade'], 'slot': o.get('slot') or '', 'cost': o.get('cost') or '', 'max': META[o['key']].get('cap') if BUD and not SOLO and META[o['key']]['kind'] in ('gear', 'unique') else None, 'dps': round(ST[o['key']].get('dps_pct') or 0, 1), 'ehp': round(ST[o['key']].get('ehp_pct') or 0, 1)} for o in rows if o['key'] in steps and o['key'] in ST],
+             'dps': round(gain, 1), 'ehp': round((top['ehp'] / BASE['ehp'] - 1) * 100, 1) if BASE['ehp'] else 0})
 stage('Measuring the plan', 3); t = time.time(); FT = time.time() - T0
 SPOT = next((s for s in ('Ring 1', 'Ring 2', 'Amulet', 'Belt', 'Boots', 'Gloves') if s in ITEMS), None)
 json.dump([dict({k: E[o['key']][k] for k in ('slot', 'replace', 'item', 'alloc', 'dealloc') if k in E[o['key']]}, rank=i, **({'mods': treepath.beyond(TP, X, TEXT, E[o['key']]['alloc'], E[o['key']].get('dealloc')), 'spot': SPOT} if E[o['key']].get('alloc') else {}))

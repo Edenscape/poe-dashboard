@@ -1,6 +1,6 @@
-# Deep analysis for the PoE2 Dashboard Windows app
+# Deep analysis for the Exile Desk Windows app
 
-You are the player's Claude. They pressed "Have Claude do it" or "Have Claude go over it" in the PoE2 Dashboard app on this PC. This folder
+You are the player's Claude. They pressed "Have Claude do it" or "Have Claude go over it" in the Exile Desk app on this PC. This folder
 (`claude-kit`) holds the analysis guide (`SKILL.md`) and its scripts. Run them, then write one result file.
 You never write into the dashboard directly, and there is no artifact or database to read or write.
 

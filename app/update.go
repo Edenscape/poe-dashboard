@@ -17,7 +17,12 @@ import (
 // Updates come from this repository's latest GitHub release: the page shows a notice, the player presses Update,
 // the new .exe is downloaded, checked against the SHA-256 GitHub lists for it, swapped in, and the app restarts.
 
-const exeAsset = "PoE2-Dashboard.exe"
+// The app was PoE2-Dashboard.exe until 31 Dec 2026, and copies from before look for that name alone: every release carries the same file
+// under both (release.yml). Leaving the old one out would cut them off from updates for good.
+const (
+	exeAsset = "Exile-Desk.exe"
+	oldAsset = "PoE2-Dashboard.exe"
+)
 
 var githubAPI = "https://api.github.com" // changed by the tests
 
@@ -50,6 +55,16 @@ func get(url string, timeout time.Duration, max int64) ([]byte, error) {
 	return readAll(res.Body, max)
 }
 
+// exe: which file of the release is the app, by its new name if it is there. "" when neither is.
+func (r *release) exe() (name string) {
+	for _, a := range r.Assets {
+		if a.Name == exeAsset || a.Name == oldAsset && name == "" {
+			name = a.Name
+		}
+	}
+	return name
+}
+
 func (s *server) latest() (*release, error) {
 	b, err := get(githubAPI+"/repos/"+s.repo+"/releases/latest", 15*time.Second, 1<<20)
 	if err != nil {
@@ -68,11 +83,7 @@ func (s *server) checkUpdate() (any, error) {
 		return nil, err
 	}
 	v := strings.TrimPrefix(rel.Tag, "v")
-	has := false
-	for _, a := range rel.Assets {
-		has = has || a.Name == exeAsset
-	}
-	return M{"version": v, "newer": has && newer(v, s.version), "download": rel.Page}, nil
+	return M{"version": v, "newer": rel.exe() != "" && newer(v, s.version), "download": rel.Page}, nil
 }
 
 func (s *server) applyUpdate() error {
@@ -85,8 +96,9 @@ func (s *server) applyUpdate() error {
 	if !newer(strings.TrimPrefix(rel.Tag, "v"), s.version) {
 		return errors.New("you already have the latest version")
 	}
+	name := rel.exe()
 	for _, a := range rel.Assets {
-		if a.Name != exeAsset {
+		if a.Name != name {
 			continue
 		}
 		if !strings.HasPrefix(a.URL, "https://github.com/"+s.repo+"/releases/download/") && githubAPI == "https://api.github.com" {

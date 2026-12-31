@@ -109,6 +109,7 @@ function aheadLine(a) {
       : 'This app could not measure the build by itself, so Claude will do that part, which takes longer.';
   const p = make('p', a.state === 'ready' ? 'pg-good' : 'pg-note', t); if (a.error) p.title = a.error; return p;
 }
+const workName = () => String((APP_STATE.setup || {}).work || '').split(/[\\/]/).pop() || 'Exile Desk';   // someone who had the app under its old name still has that folder
 function deepBox(id) {
   const D = LOCAL_STATE.deep && LOCAL_STATE.deep.id === id ? LOCAL_STATE.deep : null;
   const row = (dash.data('uploads').data || []).find((x) => x.id === id) || {};
@@ -141,7 +142,7 @@ function deepBox(id) {
   if (st === 'requested') {
     box.append(make('h3', 'pg-h3', 'Now press Send in Claude'));
     const ol = make('ol', 'lc-steps');
-    ['Claude has opened with the message written. If it asks about the \u201cPoE2 Dashboard\u201d folder, allow it.', 'Press Send, and allow the steps Claude asks about.', 'Keep an eye on that chat for the first few minutes: it pauses until you allow a step. Progress and the result show here by themselves.'].forEach((t) => ol.append(make('li', null, t)));
+    ['Claude has opened with the message written. If it asks about the \u201c' + workName() + '\u201d folder, allow it.', 'Press Send, and allow the steps Claude asks about.', 'Keep an eye on that chat for the first few minutes: it pauses until you allow a step. Progress and the result show here by themselves.'].forEach((t) => ol.append(make('li', null, t)));
     box.append(ol);
     if (ah) box.append(aheadLine(ah));
     btns.append(btn('Open Claude again', () => appApi('deep/open', { id, name: row.name || '' })));
@@ -574,7 +575,7 @@ dash.draw('app_panel', (el) => {
   const row = make('div', 'nj-setctl'), m = p(LOCAL_STATE.backupMsg || ''); m.setAttribute('aria-live', 'polite');
   const b1 = make('button', 'pg-btn', 'Save a backup'), b2 = make('button', 'pg-btn', 'Restore a backup'); b1.type = b2.type = 'button';
   b1.addEventListener('click', async () => {
-    localSave('poe2-dashboard-backup-' + new Date().toISOString().slice(0, 10) + '.json', { kind: 'poe2-dashboard-backup', format: 1, version: LV.version, saved_at: new Date().toISOString(), docs: await window.LOCAL_RT.exportAll() });
+    localSave('exile-desk-backup-' + new Date().toISOString().slice(0, 10) + '.json', { kind: 'poe2-dashboard-backup', format: 1, version: LV.version, saved_at: new Date().toISOString(), docs: await window.LOCAL_RT.exportAll() });
     m.textContent = LOCAL_STATE.backupMsg = 'Saved to your Downloads.';
   });
   b2.addEventListener('click', async () => { m.textContent = LOCAL_STATE.backupMsg = await importFile(); });
@@ -620,7 +621,7 @@ dash.draw('welcome', (el) => {
   const show = r.status === 'ok' && !(Array.isArray(r.data) && r.data.length);   // the sample counts: with it the page has a character to open on
   el.classList.toggle('nj-off', !show);
   if (!show) return;
-  el.append(make('h2', 'pg-h2', 'Welcome'), make('p', 'nj-setnote', 'This dashboard starts empty. Your characters are saved on this PC only.'));
+  el.append(make('h2', 'pg-h2', 'Welcome to Exile Desk'), make('p', 'nj-setnote', 'It starts empty. Your characters are saved on this PC only.'));
   { const p = make('div', 'sm-first'); p.append(sampleBtn('Look around a sample character'), make('p', 'pg-note', 'Nothing to install. An invented Sorceress with a finished analysis.')); el.append(p); }
   const ol = make('ol', 'nj-welcome-steps');
   [['Add a character', 'Press Add a character and pick one of your Path of Building saves, or paste a code (Import/Export Build, then Generate, then Copy).'],

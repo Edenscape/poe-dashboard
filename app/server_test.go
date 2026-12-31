@@ -298,7 +298,7 @@ func TestFilterCopy(t *testing.T) {
 	if code != 200 || !strings.Contains(body, `"NeverSink 1.filter"`) || strings.Contains(body, "notes.txt") || !strings.Contains(body, `"made":false`) {
 		t.Fatalf("list: %d %s", code, body)
 	}
-	rules := "#==== PoE2 Dashboard: crafting bases ====\nShow\n\tBaseType == \"Warlord Cuirass\"\n#==== PoE2 Dashboard: end ===="
+	rules := "#==== Exile Desk: crafting bases ====\nShow\n\tBaseType == \"Warlord Cuirass\"\n#==== Exile Desk: end ===="
 	post := func(name, r string) (int, string) {
 		b, _ := json.Marshal(map[string]string{"name": name, "rules": r})
 		return do("POST", "/api/filter", string(b), nil)
@@ -492,7 +492,7 @@ func TestBuildPlan(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("POE2_DASHBOARD_FILTERS", dir)
 	_, do := testServer(t)
-	good := `{"name":"Titan Sunder","author":"Poe Dashboard","passives":[{"id":"strength37","additional_text":"<b>{Act 1}"}]}`
+	good := `{"name":"Titan Sunder","author":"Exile Desk","passives":[{"id":"strength37","additional_text":"<b>{Act 1}"}]}`
 	post := func(name, text string) (int, string) {
 		b, _ := json.Marshal(map[string]string{"name": name, "text": text})
 		return do("POST", "/api/buildplan", string(b), nil)
@@ -515,5 +515,43 @@ func TestBuildPlan(t *testing.T) {
 	_ = os.WriteFile(own, []byte(`{"name":"Mine","author":"someone"}`), 0o644)
 	if code, _ := post("Mine.build", good); code == 200 {
 		t.Fatal("a build that is not ours was written over")
+	}
+}
+
+// The new name (31 Dec 2026): who had the app before keeps the folder with the characters in it, and a release is found under either name.
+func TestTheNewName(t *testing.T) {
+	d := t.TempDir()
+	if g := named(d, "characters"); g != filepath.Join(d, "Exile Desk") {
+		t.Fatalf("nothing there yet: %s", g)
+	}
+	_ = os.MkdirAll(filepath.Join(d, "PoE2 Dashboard", "characters"), 0o755)
+	if g := named(d, "characters"); g != filepath.Join(d, "PoE2 Dashboard") {
+		t.Fatalf("the characters of the old name are lost: %s", g)
+	}
+	_ = os.MkdirAll(filepath.Join(d, "Exile Desk"), 0o755) // an empty folder of the new name is not in use yet
+	if g := named(d, "characters"); g != filepath.Join(d, "PoE2 Dashboard") {
+		t.Fatalf("an empty folder won: %s", g)
+	}
+	_ = os.MkdirAll(filepath.Join(d, "Exile Desk", "characters"), 0o755) // started new, and an old copy was opened later
+	if g := named(d, "characters"); g != filepath.Join(d, "Exile Desk") {
+		t.Fatalf("the characters of the new name are lost: %s", g)
+	}
+	for in, want := range map[string]string{`["PoE2-Dashboard.exe","Exile-Desk.exe"]`: exeAsset, `["Exile-Desk.exe","PoE2-Dashboard.exe"]`: exeAsset, `["PoE2-Dashboard.exe"]`: oldAsset, `["notes.txt"]`: ""} {
+		var names []string
+		_ = json.Unmarshal([]byte(in), &names)
+		b, _ := json.Marshal(M{"assets": func() (a []M) {
+			for _, n := range names {
+				a = append(a, M{"name": n})
+			}
+			return
+		}()})
+		var r release
+		_ = json.Unmarshal(b, &r)
+		if g := r.exe(); g != want {
+			t.Fatalf("%s gives %q, want %q", in, g, want)
+		}
+	}
+	if oldAsset != "PoE2-Dashboard.exe" {
+		t.Fatal("copies from before the new name look for PoE2-Dashboard.exe alone")
 	}
 }

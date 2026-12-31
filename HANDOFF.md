@@ -1,4 +1,4 @@
-# Handoff
+# Handoff: Exile Desk (PoE2 Dashboard until 31 Dec 2026)
 
 Where the project stands. **One page, read by every chat:** what is finished goes out of here. History is in `git log` and the change log; how a part works, our own figures, what was not tested
 and what was not done are in the file of its area. Read only the one you change:
@@ -20,7 +20,7 @@ Last updated: 31 Dec 2026, after the pictures were made again at full size.
 - Latest release: **2026.12.31.2** (tag on `7fa6ad4`, 31 Dec 2026). Its app file came two and a half hours after it was published, as GitHub was slow to start jobs that day.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** the right essence to start a white or magic item with, lich omens counted as all three offers, and what a read of the wiki corrected (Flux beside a fracture, the Mark's lowest level, quivers, Putrefaction, Serle's Triumph, jewels), and the pictures at the game's full size. `local/version.json` is set to **2026.12.31.3** for it: it waits for the owner's short test and his Publish.
+- **Not released yet:** the right essence to start a white or magic item with, lich omens counted as all three offers, and what a read of the wiki corrected (Flux beside a fracture, the Mark's lowest level, quivers, Putrefaction, Serle's Triumph, jewels), the pictures at the game's full size, ready-made goals from what top players wear, Orbs of Sacrifice and Architect's Orb, the early numbers and plan of a running analysis, and the new name. `local/version.json` is set to **2026.12.31.3** for it: it waits for the owner's short test and his Publish.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 31 Dec 2026 (run 52830802893, on `9d02d5e`): since then only the wording on Rage changed under `analysis/`.
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
@@ -41,10 +41,8 @@ from one run to the next.
 
 Optional, when the owner asks for it:
 - **Two desecrated mods on one item** (`docs/crafting.md`, Unsure rules): the wiki says that an item can take another bone after its reforge. Try it on junk in the game first; if it holds, the plans can use it.
-- **A better name for the app.** "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor. Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. The owner
-  picks first. A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.
 - **For new players.** What would stop them (from a read of the code, no new player asked): a build only gets in as a Path of Building code, the unsigned app and Git and uv to install, a long analysis,
-  crafting for profit only. Left to do: what the first analysis can show before it is whole.
+  crafting for profit only. A running analysis shows its numbers and plan early since 31 Dec 2026.
 
 Dropped: character import (it needs a client ID from Grinding Gear Games).
 
@@ -87,4 +85,5 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
   `local/build_download.py` puts beside it (`claude-kit`).
 - Nothing between `# <pick>` and `# </pick>` in `autoplan.py` may need a measurement to go on: `sway.py` runs those lines with
   measuring switched off.
+- Every release has the app under two names, `Exile-Desk.exe` and `PoE2-Dashboard.exe`: copies from before the new name only look for the second (`docs/app.md`).
 - A pushed version tag releases to everyone. Set `local/version.json` to the same version first.

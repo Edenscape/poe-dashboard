@@ -1,4 +1,4 @@
-// PoE2 Dashboard: the desktop app.
+// Exile Desk: the desktop app (PoE2 Dashboard until 31 Dec 2026).
 //
 // One .exe that shows the dashboard page in its own window (Windows' built-in WebView2) and gives it what a plain
 // page cannot have: characters saved in a normal folder, a direct hand-off to the player's own Claude for the deep
@@ -23,7 +23,10 @@ import (
 //go:embed all:web
 var webFS embed.FS
 
-const appName = "PoE2 Dashboard"
+const appName = "Exile Desk"
+
+// oldName: what the app was called before. Its folders keep that name where they are already there, and an old window is still found.
+const oldName = "PoE2 Dashboard"
 
 func main() {
 	args := map[string]bool{}
@@ -87,5 +90,18 @@ func folders() (data, work string) {
 	if base == "" {
 		base = filepath.Join(home, ".local", "share")
 	}
-	return filepath.Join(base, appName), filepath.Join(home, appName)
+	return named(base, "characters"), named(home, "")
+}
+
+// named: the app's folder under dir. Someone who had the app before keeps the one that is there (nothing is moved, so nothing can be
+// lost). has: what makes the new one count as in use.
+func named(dir, has string) string {
+	now, old := filepath.Join(dir, appName), filepath.Join(dir, oldName)
+	if _, err := os.Stat(filepath.Join(now, has)); err == nil {
+		return now
+	}
+	if st, err := os.Stat(old); err == nil && st.IsDir() {
+		return old
+	}
+	return now
 }

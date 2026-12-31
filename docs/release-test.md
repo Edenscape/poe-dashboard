@@ -12,11 +12,16 @@ what a user would notice and no chat could try. After a release, what was not tr
 - [ ] **In the game:** use a lich omen with a bone, and count how many of the three mods to pick from are that lich's. Under Unsure rules on Crafting press One is, or All three are (`docs/crafting.md`, What a bone offers).
 - [ ] **In the game:** on a junk rare with a desecrated mod and nothing fractured, put a Forgemark on another mod, reforge, then use a bone: does it take it (`docs/crafting.md`, Unsure rules)?
 - [ ] **In the game:** on a rare armour or weapon with full suffixes and an empty socket, put in Serle's Triumph and copy it: under Suffixes it says 1 open (`docs/crafting.md`, A fourth suffix).
-- [ ] **In the game:** put Raw Bloodstone on a rare jewel of item level 65 or more: it takes it (`docs/crafting.md`, A fourth suffix).
 - [ ] **App window:** open a character, then Gear & skills and the Passive tree: class art, gems, passives and runes are sharp, and none is missing (`docs/page.md`, Pictures).
+- [ ] **App window, the new name:** download `Exile-Desk.exe` and open it: the window is called Exile Desk and your characters are all there (`docs/app.md`, The name).
+- [ ] **App window:** run a deep analysis. Under the bar your DPS and EHP come first, then the plan. When the result loads, its steps are the same (`docs/page.md`, What a running analysis already knows).
+- [ ] **In the game:** copy a corrupted rare with an enchantment: the box or Before you sell names the right Orb of Sacrifice and what the enchantment becomes. If you use one: a fractured mod stays (`docs/crafting.md`, Corrupted items).
 
 ## Still to try: in releases already, never tried for real
 Take two or three each time. The names in brackets are where the part is described.
+
+**From 2026.12.31.3**
+- [ ] **In the game:** put Raw Bloodstone on a rare jewel of item level 65 or more: it takes it (`docs/crafting.md`, A fourth suffix).
 
 **From 2026.12.31.2**
 - [ ] **In the game:** when a plan says a Perfect Orb of Transmutation, Perfect Orb of Augmentation or Perfect Regal Orb, use it and copy the item: Step by step takes the step and goes on (`docs/crafting.md`, Perfect Orbs to open with).

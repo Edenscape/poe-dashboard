@@ -1,6 +1,7 @@
-# PoE2 characters dashboard
+# Exile Desk
 
-Source for the PoE2 characters dashboard (a Claude artifact and a Windows app) and the character analysis it runs.
+A dashboard for Path of Exile 2: your characters and what to upgrade next, a crafting advisor, and farming strats. This is the source of the Windows app, of its live version (a Claude artifact) and of the character
+analysis both run. It was called PoE2 Dashboard until 31 Dec 2026; the repository keeps its address, as installed apps update from it.
 Where the project stands and what is next: `HANDOFF.md`. How each part works and what is left to do in it: `docs/`.
 
 - `analysis/` - the analysis guide (`SKILL.md`) and its Python scripts. They run on Windows, macOS or Linux, on a
@@ -38,11 +39,11 @@ the app's own analysis (`analysis/scripts/live_run.py`), so the stored copy is t
 
 ## Get it (Windows)
 
-Download **PoE2-Dashboard.exe** from the [latest release](https://github.com/Edenscape/poe-dashboard/releases/latest)
-and open it. There is nothing to install. The app is not code-signed, so the first time Windows may say it protected
+Download **Exile-Desk.exe** from the [latest release](https://github.com/Edenscape/poe-dashboard/releases/latest)
+and open it. There is nothing to install. (**PoE2-Dashboard.exe** beside it is the same file: copies from before the new name update from that.) The app is not code-signed, so the first time Windows may say it protected
 your PC: press **More info**, then **Run anyway**.
 
-Characters are saved in `%LOCALAPPDATA%\PoE2 Dashboard\characters`. The app runs the deep analysis by
+Characters are saved in `%LOCALAPPDATA%\Exile Desk\characters` (in `PoE2 Dashboard` for whoever had the app before the new name: nothing is moved). The app runs the deep analysis by
 itself (it needs Git and uv, which Settings installs) and needs no Claude; your own Claude (desktop app) can go over the result, or do
 it instead. How long each step of an analysis took is in
 `%USERPROFILE%\poe2-analysis\runs\<id>\timing.log` (steps done twice are marked AGAIN). The time left
@@ -54,7 +55,7 @@ A small Go program that shows the page in its own window (WebView2) and adds wha
 browser version any more (the zip ended with 2026.12.22.4).
 
 - `server.go`: serves the embedded page on 127.0.0.1 with a one-time key; saves characters as files; the hand-off to
-  Claude in `%USERPROFILE%\PoE2 Dashboard` (`claude-kit/`, `analyses/<id>/request.json`, `progress.json`, `result.json`).
+  Claude in `%USERPROFILE%\Exile Desk` (or `PoE2 Dashboard`, as above; `claude-kit/`, `analyses/<id>/request.json`, `progress.json`, `result.json`).
   Check the weights (`/api/weights`, `analysis/scripts/reweigh.py`, `wtBox` in `local/app.js`): the whole choosing again with each of
   our own weights moved, for a character the app analysed; the result is kept with the character.
   An item pasted under Check an item (`/api/item`, `analysis/scripts/measure_item.py`, `itemMeasured` in `local/app.js`): measured whole on the build of the last
@@ -64,7 +65,7 @@ browser version any more (the zip ended with 2026.12.22.4).
   file is never written to). The rules themselves are made in `src/craft_app.js` from the engine's base tiers.
 - `update.go`: updates from this repository's latest release, checked against GitHub's SHA-256.
 - `os_windows.go`: the window, links, installed-tool checks. `local/app.js`: what the page does differently in the app.
-- Build: `app/build.sh` makes `app/PoE2-Dashboard.exe`. Try it without Windows: `go run . --serve` in `app/`.
+- Build: `app/build.sh` makes `app/Exile-Desk.exe`, and the same file as `PoE2-Dashboard.exe`. Try it without Windows: `go run . --serve` in `app/`.
 - Try a build before releasing it: Actions > Release > Run workflow on `main` (it releases nothing), then that run > Artifacts > `download`, and go through
   `docs/release-test.md`. Or tick *Set as a pre-release* on the
   release: apps are only offered the latest full release.

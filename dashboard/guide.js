@@ -998,10 +998,10 @@ const v = app() ? await fetch('/build_ids.json').then((r) => { if (!r.ok) throw 
 if (!v || !v.p) throw new Error('the list of game names did not load'); return (IDS = v);
 })().catch((e) => { wait = null; throw e; }));
 const esc = (s) => String(s == null ? '' : s).replace(/[{}<>]/g, '').replace(/\s*\n\s*/g, ' / ').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/\u2212/g, '-').replace(/\u2248\s?/g, 'about '), bold = (s) => '<b>{' + esc(s) + '}', pc = (v) => (v > 0 ? '+' : '') + Math.round(v * 10) / 10 + '%', gem = (n) => { const g = IDS.g[n]; return g ? (g.startsWith('Metadata/') ? g : 'Metadata/Items/' + g) : null; };
-const shell = (name, about, asc) => Object.assign({ name: esc(name), author: 'Poe Dashboard', description: esc(about) }, IDS.a[asc] ? { ascendancy: IDS.a[asc] } : {}, { passives: [], skills: [], inventory_slots: [] });
+const shell = (name, about, asc) => Object.assign({ name: esc(name), author: 'Exile Desk', description: esc(about) }, IDS.a[asc] ? { ascendancy: IDS.a[asc] } : {}, { passives: [], skills: [], inventory_slots: [] });
 /** a levelling plan: each passive from the level it is due, with why it is there, the gems act by act, and the weapon base to look for */
 function level(p, who, name) {
-const out = shell(p.asc + ' ' + p.skill, 'Levelling plan from Poe Dashboard, made ' + p.made + '.', p.asc), seen = new Set(), miss = new Set(); let prev = 1;
+const out = shell(p.asc + ' ' + p.skill, 'Levelling plan from Exile Desk, made ' + p.made + '.', p.asc), seen = new Set(), miss = new Set(); let prev = 1;
 const put = (i, lv, t) => { if (seen.has(Number(i))) return; seen.add(Number(i)); const s = IDS.p[i]; if (s) out.passives.push({ id: s, level_interval: [lv, 100], additional_text: t }); else miss.add(i); };
 (p.have || []).forEach((i) => put(i, 1, 'You have this one.'));
 p.acts.forEach((a, n) => {
@@ -1023,7 +1023,7 @@ return { name: p.asc + ' ' + p.skill, build: out, miss: [...miss], first: p.acts
 /** the recommended tree of an analysed character: what is taken now less what goes, and the new passives with their step, gain and what pays for them */
 const SLOT = { 'body armour': 'BodyArmour1', helmet: 'Helm1', gloves: 'Gloves1', boots: 'Boots1', belt: 'Belt1', 'ring 1': 'Ring1', 'ring 2': 'Ring2', amulet: 'Amulet1', 'weapon 1': 'Weapon1' };
 function tree() {
-const rows = rowsOf('c_treemap'), U = rowsOf('c_upgrades') || [], c = (rowsOf('roster') || []).find((x) => x.id === charKey()) || {}, P = tmPlan(rows, U), out = shell(c.name || 'My character', 'Recommended tree from Poe Dashboard, ' + new Date().toISOString().slice(0, 10) + '.', c.asc), miss = [], by = new Map(), first = [];
+const rows = rowsOf('c_treemap'), U = rowsOf('c_upgrades') || [], c = (rowsOf('roster') || []).find((x) => x.id === charKey()) || {}, P = tmPlan(rows, U), out = shell(c.name || 'My character', 'Recommended tree from Exile Desk, ' + new Date().toISOString().slice(0, 10) + '.', c.asc), miss = [], by = new Map(), first = [];
 P.items.filter((x) => !x.cut && !x.unpaid).forEach((x) => { const u = U.find((d) => Number(d.rank) === Number(x.rank)); if (!u || isDone(u)) return; const pay = (x.gone || []).length ? ' Refund first: ' + [...new Set((x.gone || []).map((i) => (rows.find((r) => Number(r.id) === i) || {}).name))].join(', ') + '.' : ''; const T = x.took || [], goal = Number(T.find((i) => x.name.startsWith((rows.find((r) => Number(r.id) === Number(i)) || {}).name || '\u0000')) || T[T.length - 1]); T.forEach((i) => { by.set(i, bold('Step ' + stepNo(u) + ': ' + x.name) + (Number(i) === goal ? ' ' + esc([u.gain_map ? pc(u.gain_map) + ' DPS' : '', u.gain_ehp ? pc(u.gain_ehp) + ' EHP' : ''].filter(Boolean).join(', ') + '.' + pay) : ' On the way.')); if (Number(i) === goal) first.push(i); }); });
 (P.rows || rows).forEach((r) => {
 const i = Number(r.id), t = String(r.taken || ''); if (!t || t === 'drop' || /start$/i.test(r.kind)) return; const s = IDS.p[i]; if (!s) { miss.push(r.name); return; }
@@ -1032,7 +1032,7 @@ const w = /^set(\d)$/.exec(r.only || t), n = [by.get(i) || '', w ? 'Weapon set '
 openAll().forEach((d) => { const s = SLOT[String(d.slot || '').toLowerCase()]; if (s && !out.inventory_slots.some((x) => x.inventory_id === s) && !apart(d)) out.inventory_slots.push({ inventory_id: s, additional_text: bold('Step ' + stepNo(d)) + ' ' + esc(d.upgrade) + '.' }); });
 return { name: (c.name || 'My character') + ' recommended', build: out, miss, first };
 }
-const fileName = (n) => (String(n).normalize('NFKD').replace(/[^A-Za-z0-9 _.-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Poe Dashboard plan').replace(/[. ]+$/, '') + '.build';
+const fileName = (n) => (String(n).normalize('NFKD').replace(/[^A-Za-z0-9 _.-]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Exile Desk plan').replace(/[. ]+$/, '') + '.build';
 async function send(plan) {
 const name = fileName(plan.name), text = JSON.stringify(plan.build, null, 1);
 if (app()) { const r = await fetch('/api/buildplan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, text }) }), j = await r.json(); if (!r.ok) throw new Error(j.error || 'the app did not answer'); return 'Sent as \u201c' + plan.build.name + '\u201d. Open the build planner in the game to follow it.'; }
@@ -1113,3 +1113,19 @@ window.jump = { open, close, find: (q) => find(all(), q) };
 document.addEventListener('keydown', (e) => { if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return; e.preventDefault(); if (W && !W.hidden) close(); else open(); });
 { const b = document.getElementById('gn-jump'); if (b) b.addEventListener('click', open); }
 })();
+
+/* ===== src/early.js ===== */
+const earlyWords = (l) => String(l).replace(/^(Is|Are|Have|Has|Do you have|Do you use|Did) (the |you |your )?/, '').replace(/\?$/, '');
+dash.draw('an_early', (box) => {
+box.replaceChildren(); const M = metaRow(), p = M && M.status === 'running' && asObj(M.progress), E = p && asObj(p.early); if (!E || !(E.dps > 0)) return;
+const P = asObj(E.plan), big = (v) => (v >= 1e6 ? d3.format('.3~s')(v) : fmtInt(v)), S = P && Array.isArray(P.steps) ? P.steps : null, h = make('p', 'er-f'), tags = (d, e) => { const g = make('span', 'gts'); if (Math.abs(d || 0) >= 0.05) g.append(gainTag(d, 'DPS')); if (Math.abs(e || 0) >= 0.05) g.append(gainTag(e, 'EHP')); return g; };
+h.append(make('b', 'num', big(E.dps)), ' boss DPS with ' + (E.skill || 'your main skill') + ', ', make('b', 'num', fmtInt(E.ehp)), ' EHP');
+box.append(make('h2', 'pg-h2', S && S.length ? 'Your plan' : 'Measured so far'), h);
+if (Array.isArray(E.counts) && E.counts.length) box.append(make('p', 'pg-note', 'Counted as up on a boss: ' + E.counts.map(earlyWords).join(', ') + '.'));
+if (!S) { box.append(make('p', 'pg-note', 'From Path of Building, for a boss fight. Your upgrades come next, once they are measured together.')); return; }
+if (!S.length) { box.append(make('p', null, 'Nothing measured clearly better inside your budget.')); return; }
+const ol = make('ol', 'er-l');
+S.forEach((s) => { const li = make('li'), t = make('span', 'er-n'); t.append(make('b', null, s.n)); const c = s.cost === 'Free' ? 'free' : s.max > 0 ? 'up to ' + s.max + ' div' : ''; if (c) t.append(make('span', 'pg-note', c)); li.append(t, tags(s.dps, s.ehp)); ol.append(li); });
+const all = make('p', 'er-a'); all.append(make('span', null, S.length > 1 ? 'All ' + S.length + ' together' : 'What it comes to'), tags(P.dps, P.ehp));
+box.append(ol, all, make('p', 'pg-note', (p.by === 'app' ? 'These steps stay as they are.' : 'Claude still goes over these steps, so one may change.') + ' The reasons, trade-offs, searches and what-ifs load with the full result.'));
+});

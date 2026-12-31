@@ -598,3 +598,7 @@ html[data-look="dark"], [data-look="dark"] :is(body, .pg, .nj-portal) { color-sc
 .pg.pg .ld .up-first .upc-t { text-wrap: balance; }
 /* a heading outside a panel had no size of its own: the browser gave it one, and the live dashboard takes that away */ :where(.pg) .pg-h2 { font-size: var(--fs-h3, 20px); font-weight: 700; line-height: 1.25; }
 .pg.pg .cr .facts > .pill { align-self: end; justify-self: start; }   /* as wide as its words, not the column */
+/* what a running analysis already knows (src/early.js) */
+.er:empty { display: none; } .er { margin: 24px 0 32px; } .er > .pg-h2 { margin: 0 0 8px; } .er-f { margin: 0 0 4px; font-size: var(--fs-16, 16px); } .er-l { list-style: none; counter-reset: er; margin: 16px 0 0; padding: 0; }
+.er-l > li, .er-a { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; margin: 0; padding: 12px 0; border-top: 1px solid var(--line); } .er-l > li { counter-increment: er; } .er-l > li::before { content: counter(er); min-width: 16px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
+.er-n { flex: 1 1 240px; display: flex; flex-wrap: wrap; gap: 0 12px; align-items: baseline; } .er-n .pg-note { margin: 0; } .er-a { border-top-color: var(--line-strong); font-weight: 700; margin-bottom: 8px; }

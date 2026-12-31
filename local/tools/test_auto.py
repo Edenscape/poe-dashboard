@@ -11,10 +11,13 @@ def api(path, body=None):
     r = urllib.request.Request(base + '/api/' + path, data=json.dumps(body).encode() if body is not None else None, headers={'Content-Type': 'application/json', 'Origin': base})
     return json.loads(web.open(r, timeout=60).read())
 R = json.load(open(sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, 'test_request.json'), encoding='utf-8')); EXPECT = R.pop('expect', None); R.update(by='app'); R['budget_div'] = R.get('budget_div') or 50
-t = time.time(); seen = None; row = {}
+t = time.time(); seen = None; row = {}; early = {}; when = {}
 print('started', api('deep', {'id': R['id'], 'name': R.get('name') or 'x', 'request': R}))
 while time.time() - t < 2400:
     time.sleep(4); row = next((x for x in api('deep')['analyses'] if x['id'] == R['id']), {}); p, a = row.get('progress') or {}, row.get('ahead') or {}
+    if p.get('early'):
+        early = p['early']; when.setdefault('numbers', round(time.time() - t))
+        if early.get('plan'): when.setdefault('plan', round(time.time() - t))
     now = (p.get('stage'), a.get('stage'), a.get('state'))
     if now != seen: print('%4ds %s eta %s' % (time.time() - t, now, row.get('eta')), flush=True); seen = now
     if row.get('result') == 'ready' or a.get('state') == 'failed': break
@@ -27,6 +30,7 @@ if ok:
     print('%ds: %s' % (time.time() - t, r['analysis']['headline']))
     for f in r['analysis']['findings']: print('  *', f)
     for u in d['upgrades']: print('  %2d %-7s %-60s %7s %7s  %s' % (u['rank'], u['cost'], u['upgrade'][:60], u['gain_dps'], u['gain_ehp'], 'trade' if u.get('links') else ''))
+    print('shown early after', when, 's:', json.dumps(early, ensure_ascii=False)[:1500]); json.dump({'early': early, 'result': r, 'when': when}, open('early-auto.json', 'w', encoding='utf-8'), ensure_ascii=False)
     api('deep/done', {'id': R['id']})
     # the checklist: every area is there and says something, whatever the build
     sys.path.insert(0, os.path.join(HERE, '..', '..', 'analysis', 'scripts')); import gaps, re
@@ -37,6 +41,10 @@ if ok:
     KNOWN = set()   # areas the app never checks: none since 26 Dec 2026
     must(not [a for a, c in C.items() if c['state'] == 'skipped' and 'no check for this yet' in c['note']], 'no check stopped early: ' + ', '.join(a for a, c in C.items() if 'no check for this yet' in c['note']))
     names = [u['upgrade'] for u in d['upgrades']]; must(len(set(names)) == len(names), 'no upgrade is listed twice');
+    # what the page showed before the end is what the result says (31 Dec 2026)
+    E_ = early.get('plan') or {}; pl_ = [u for u in sorted(d['upgrades'], key=lambda u: u['rank']) if 'stacked in plan order' in u['evidence']]
+    must([s_['n'] for s_ in E_.get('steps') or []] == [u['upgrade'] for u in pl_], 'the plan shown early is the plan of the result: %s, %s' % ([s_['n'] for s_ in E_.get('steps') or []], [u['upgrade'] for u in pl_]))
+    must(abs((early.get('dps') or 0) / d['kpis']['sustainable_dps'] - 1) < .005 and abs((early.get('ehp') or 0) / d['kpis']['ehp'] - 1) < .005, 'the numbers shown early are the ones of the result (%s, %s)' % (early.get('dps'), early.get('ehp')))
     # rules that used to be checked by eye (27 Dec 2026): they hold for any build, so every run looks
     must(all(u.get('evidence') for u in d['upgrades']), 'every row says how it was measured')
     must(R.get('trade') == 'none' or not [u['upgrade'] for u in d['upgrades'] if u['cost'] == 'Gear' and u['upgrade'].startswith('Rare ') and 'price unchecked' not in u['evidence']], "a rare's price is a guess, and its row says so")

@@ -85,7 +85,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	c, err := r.Cookie("k")
 	if err != nil || !same(c.Value, s.key) {
-		http.Error(w, "Open the dashboard from the PoE2 Dashboard app.", http.StatusForbidden)
+		http.Error(w, "Open the dashboard from the Exile Desk app.", http.StatusForbidden)
 		return
 	}
 	s.lastSeen.Store(time.Now().Unix())

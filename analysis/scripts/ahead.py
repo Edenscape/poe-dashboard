@@ -89,10 +89,11 @@ def fnv(s):
     for i in range(0, len(b), 2): h = ((h ^ (b[i] | b[i + 1] << 8)) * 16777619) & 0xffffffff
     return '%08x' % h
 
+EARLY = {}   # what is known before the analysis is whole, for the page (`early` in progress.json, src/early.js): only what does not change any more. autoplan.py adds the plan
 def progress(stage, step):   # the page's bar, when there is no Claude to write it
     if not AUTO: return
     f = os.path.join(os.path.dirname(OUT), 'progress.json')
-    with open(f + '.part', 'w', encoding='utf-8') as o: json.dump({'stage': stage, 'step': step, 'steps': 4, 'by': 'app', 'started_at': S['started_at'], 'updated_at': now()}, o)
+    with open(f + '.part', 'w', encoding='utf-8') as o: json.dump({'stage': stage, 'step': step, 'steps': 4, 'by': 'app', 'started_at': S['started_at'], 'updated_at': now(), **({'early': EARLY} if EARLY else {})}, o)
     for i in range(20):
         try: os.replace(f + '.part', f); return
         except PermissionError: time.sleep(0.05)
@@ -284,6 +285,8 @@ def main():
     if last_skill and prev.get('plan') and ms['skill'].lower() != last_skill.lower():   # the saved plan was for another skill
         ch, sect, slots = {'sections': ['all'], 'full': True, 'reasons': {'all': 'the main skill is now %s (last time %s)' % (ms['skill'], last_skill)}}, 'all', []
     if AUTO and sect != 'all' and len(glob.glob(os.path.join(M, 'w_*.json'))) < 8: sect, slots = 'all', []   # nothing from an earlier run to choose from
+    au_ = q.get('audit_after_swaps') or q.get('audit_first') or []   # the sheet, boss DPS, EHP: the build as it is measured from here on
+    if len(au_) > 2 and au_[1] and au_[2]: EARLY.update(skill=ms.get('skill') or '', dps=au_[1], ehp=au_[2], sheet=au_[0], counts=[r['label'] for r in (load(cond['file']) or [] if cond else []) if r.get('state') == 'on' and (r.get('value') is True or r['var'] == 'multiplierRage' and r.get('value'))][:6])
     progress('Measuring your build', 2)
     save(stage='Measuring', prep={k: q.get(k) for k in ('fixes', 'quest_keys_unread', 'drift_pct', 'skill_groups')}, dropped=drop, changes=ch)
     watch.update(since=time.time() - 1, mods=M)

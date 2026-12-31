@@ -1458,14 +1458,14 @@ window.craftMount = function (ROOT, API) {
     A.innerHTML = (app ? `<select id="filter-file" aria-label="Your filter"><option value="">Looking for your filters…</option></select><button class="btn primary" id="filter-add" type="button" disabled>Add to my filter</button>` : '')
       + `<button class="btn${app ? '' : ' primary'}" id="filter-dl" type="button">Download file</button><button class="btn" id="filter-join" type="button">Join with a filter file…</button><button class="btn" id="filter-copy" type="button">Copy rules</button><input type="file" id="filter-pick" accept=".filter,.txt,text/plain" hidden>`;
     $('#filter-copy').onclick = async () => { const ok = await copyText($('#filter-out').value); filterSay(ok ? 'Copied. Paste the rules at the very top of your filter file (Documents, My Games, Path of Exile 2), save it, then in game open Options, Game, Item Filter and press reload.' : 'Copy did not work here. Select the rules in the box and copy them.', !ok); };
-    $('#filter-dl').onclick = () => filterSave('PoE2 Dashboard crafting bases.filter', $('#filter-out').value, 'It works as a filter by itself: everything else keeps the game\u2019s plain look. To keep your own filter\u2019s look for the rest, use Join with a filter file.');
+    $('#filter-dl').onclick = () => filterSave('Exile Desk crafting bases.filter', $('#filter-out').value, 'It works as a filter by itself: everything else keeps the game\u2019s plain look. To keep your own filter\u2019s look for the rest, use Join with a filter file.');
     $('#filter-join').onclick = () => $('#filter-pick').click();
     $('#filter-pick').onchange = async e => {
       const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
       if (f.size > 8e6) { filterSay('That file is too big to be a loot filter.', true); return; }
       let t = ''; try { t = await f.text(); } catch (x) { filterSay('That file could not be opened.', true); return; }
       if (!/^\s*(Show|Hide|Minimal)\b/m.test(t)) { filterSay('That does not look like a loot filter: it has no Show or Hide rules.', true); return; }
-      const mine = /#==== PoE2 Dashboard: crafting bases ====[\s\S]*?#==== PoE2 Dashboard: end ====\s*/; t = t.replace(mine, '');   // a copy made here before: its old block goes
+      const mine = /#==== (PoE2 Dashboard|Exile Desk): crafting bases ====[\s\S]*?#==== \1: end ====\s*/; t = t.replace(mine, '');   // a copy made here before: its old block goes
       const nl = /\r\n/.test(t) ? '\r\n' : '\n';
       filterSave(f.name.replace(/( \+ Dashboard)?\.[^.]+$/, '') + ' + Dashboard.filter', $('#filter-out').value.replace(/\n+$/, '').replace(/\n/g, nl) + nl + nl + t, 'It is your filter with these rules on top.');
     };

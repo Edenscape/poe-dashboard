@@ -14,6 +14,8 @@ import (
 
 const maxPlan = 1 << 20
 
+const planAuthor = "Exile Desk" // "Poe Dashboard" until 31 Dec 2026: a plan of that name is ours too
+
 var buildName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}\.build$`)
 
 func (s *server) buildPlanWrite(name, text string) (any, error) {
@@ -25,7 +27,7 @@ func (s *server) buildPlanWrite(name, text string) (any, error) {
 		Name, Author string
 		Passives     []struct{ ID string }
 	}
-	if !buildName.MatchString(name) || len(text) > maxPlan || json.Unmarshal([]byte(text), &b) != nil || b.Name == "" || b.Author != "Poe Dashboard" || len(b.Passives) == 0 {
+	if !buildName.MatchString(name) || len(text) > maxPlan || json.Unmarshal([]byte(text), &b) != nil || b.Name == "" || b.Author != planAuthor || len(b.Passives) == 0 {
 		return nil, errors.New("that is not one of the dashboard's plans")
 	}
 	dir = filepath.Join(dir, "BuildPlanner")
@@ -35,7 +37,7 @@ func (s *server) buildPlanWrite(name, text string) (any, error) {
 	dst := filepath.Join(dir, name)
 	if old, err := os.ReadFile(dst); err == nil { // a build of the player's own that has the same name stays
 		var o struct{ Author string }
-		if json.Unmarshal(trimBOM(old), &o) != nil || o.Author != "Poe Dashboard" {
+		if json.Unmarshal(trimBOM(old), &o) != nil || o.Author != planAuthor && o.Author != "Poe Dashboard" {
 			return nil, errors.New("a build called " + name + " that is not from the dashboard is in that folder already")
 		}
 	}

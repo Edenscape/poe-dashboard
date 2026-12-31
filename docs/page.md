@@ -236,6 +236,16 @@ What the Overview and a character's card name as next is not simply the first of
 - Not tested: a picked plan (DPS, EHP) with something broken.
 - Not done: Chaos Resistance does not count as missing resistance here.
 
+## What a running analysis already knows (31 Dec 2026)
+The page waited for the whole result. Under the progress bar it now shows what is known: the build's own numbers, then the plan.
+- **From the scripts:** `early` in `progress.json`. `ahead.py` (`EARLY`) writes the main skill, boss DPS, EHP and what counts as up on a boss once the build is checked; `autoplan.py` adds the plan (`plan.steps`: name, what it costs, DPS and EHP) once it is chosen
+  and stacked. Two real runs on two cores: the numbers after 20 and 60 seconds, the plan at 61 and 60% of the time (212 of 345 s, 148 of 248 s).
+- **Only what the result will say too.** What gains while the build is still being measured can drop out of the plan again, so nothing is shown of it. `local/tools/test_auto.py` fails when a step or a number shown early is not the one of the result: both runs had every step the same (15 and 9).
+- **On the page:** `src/early.js` (`an_early`, under `an-progress`). Reasons, trade-offs, searches and what-ifs come with the result, and it says so.
+- **The live dashboard** shows it when the Claude that runs the analysis copies `early` over (`analysis/SKILL.md`, Progress). It says there that a step may still change, as Claude goes over the plan.
+- Not tested: a run on a real PC, a refresh, the live dashboard with a real run.
+- Not done: Home only has the bar. The first run on a PC still waits for the tools to download (about 600 MB) before any number; the quick result is there meanwhile.
+
 ## The quick result, and tap to explain (28 Dec 2026)
 Both came from the list for new players.
 - **Quick result** (`dashboard/quick.js`, the app's basic check). `window.quickPanel(id, code)` is drawn by step 3 of Add a character and by the page of a

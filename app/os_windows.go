@@ -124,7 +124,11 @@ func singleInstance() bool {
 		if h != 0 {
 			_ = windows.CloseHandle(h)
 		}
-		if w, _, _ := findWindow.Call(0, uintptr(unsafe.Pointer(ptr(appName)))); w != 0 {
+		w, _, _ := findWindow.Call(0, uintptr(unsafe.Pointer(ptr(appName))))
+		if w == 0 { // a window of the version before the name changed
+			w, _, _ = findWindow.Call(0, uintptr(unsafe.Pointer(ptr(oldName))))
+		}
+		if w != 0 {
 			if min, _, _ := isIconic.Call(w); min != 0 {
 				_, _, _ = showWindow.Call(w, windows.SW_RESTORE)
 			}

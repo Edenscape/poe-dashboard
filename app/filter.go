@@ -14,8 +14,8 @@ import (
 )
 
 const (
-	filterMark = " + Dashboard.filter"  // the end of every file this app writes: those are never offered as a filter to copy
-	filterTop  = "#==== PoE2 Dashboard" // every block of rules starts and ends with a line that begins like this
+	filterMark = " + Dashboard.filter" // the end of every file this app writes: those are never offered as a filter to copy
+	filterTop  = "#==== Exile Desk"    // every block of rules starts and ends with a line that begins like this
 	maxFilter  = 8 << 20
 )
 
