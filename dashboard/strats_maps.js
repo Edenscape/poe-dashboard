@@ -585,11 +585,9 @@ dash.draw('strat_maps', {
 
 // ---------- Atlas choices
 const PICKS = `
-<label class="fm-pick">Picks for <select data-s="goal"></select></label>
-<div class="st-seg" role="group" aria-label="Which Atlas tree"></div>
-<div class="st-box" data-s="map"></div>
-<p class="st-key"><span><i class="k"></i>Choice node</span><span><i></i>Other passives</span><span>Hover over or tap a node to see what to select</span></p>
-<div class="ov-more"><p class="st-p" data-s="sum" role="status"></p><button type="button" class="ov-all st-all" aria-pressed="false">Open everything</button></div>
+<div class="at-m"><div class="st-box" data-s="map"></div><div class="st-seg" role="group" aria-label="Which Atlas tree"></div></div>
+<label class="fm-pick"><span class="vh">Picks for</span><select data-s="goal"></select></label>
+<p class="st-p" data-s="sum" role="status"></p>
 <div class="st-cards" data-s="cards"></div>
 ${KIT.fold('How each option was picked', 'guides, today\u2019s prices, or a judgement call', `<p class="pg-note">Options are the current 1.0 wording. \u201cGuides\u201d means published 1.0 guides recommend it. \u201cJudgement call\u201d means no good advice was found, so it is chosen from the numbers. Changing an option is free in game.</p>`)}`;
 dash.draw('strat_choices', {
@@ -883,10 +881,11 @@ const FACTIONS = [
     steps: [['Iron Hall I', '5,500'], ['Archery Range I', '2,000'], ['Tavern I', '3,000'], ['Draiocht Grove I', '4,500'], ['Mage Academy I', '2,800']], tip: 'Put soldiers in front of your ranged troops.' },
 ];
 const LEAGUE = `
-<h2 class="st-h">Which faction</h2><p class="st-p">None of them makes your character stronger, and all three get the same castle rewards. It decides your troops. You can switch after the storyline, but you start your stronghold again.</p>
-<div class="st-goals" role="group" aria-label="Faction"></div>
-<section class="nj-panel"><div class="nj-pb"><h2 class="st-h" data-s="name"></h2><p class="st-p" data-s="line"></p><h3 class="st-h3">Build in this order</h3><ol class="lg-build" data-s="build"></ol><p class="pg-note" data-s="tip"></p><p class="st-p" data-s="end"></p></div></section>
-<section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-flag" aria-hidden="true"></i>What to do first</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Pick up every Supplies cache</b> you pass. Buildings cost Supplies, troops cost gold.</li><li><b>New buildings before upgrades.</b> An upgrade only speeds up troops you already make.</li><li><b>Three castles</b>, in any order: Rathmire, Lazarin and Morukoa. Each frees a commander and gives a Signet.</li><li><b>Sevira</b>, with the three Signets. She opens the faction war.</li><li><b>Castles after that</b> give everyone in your faction item rarity, and more to whoever holds them.</li><li><b>Recruitment Outposts</b> on the Atlas sell Veteran and Elite troops, 50% and 100% stronger.</li></ol></div></section>
+<div class="st-goals lg-f" role="group" aria-label="Faction"></div>
+<p class="st-p" data-s="line"></p>
+<div class="lg-h"><h2 class="st-h">Build in this order</h2><small>Supplies</small></div><ol class="lg-o" data-s="build"></ol><p class="pg-note" data-s="tip"></p>
+<p class="pg-note">None of them makes your character stronger, and all three get the same castle rewards. You can switch after the storyline, but you start your stronghold again.</p>
+<section class="lg-1"><h2 class="st-h">First</h2><div class="lg-t" data-s="first"></div></section>
 <div class="st-two">
   <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-map" aria-hidden="true"></i>Commanders: maps while you play</h2><div class="nj-pb"><ol class="tp-steps"><li><b>Unlock</b> Althea, Vandros and Castrian by freeing them from the three castles in the storyline.</li><li><b>Troops first.</b> Send more than the map needs. Some die in every map, and a commander who runs out stops.</li><li><b>Spare Waystones</b>, the ones you\u2019d otherwise sell. Keep your best for yourself.</li><li><b>Spare Tablets</b> add their own league\u2019s loot to what comes back.</li><li><b>Pick maps close together</b>, to cut travel time.</li></ol><p class="pg-note">They bring back items but no gold, so keep running your own maps too.</p></div></section>
   <section class="nj-panel"><h2 class="pg-h2"><i class="sy sy-swords" aria-hidden="true"></i>Winning battles</h2><div class="nj-pb"><ul class="st-ul"><li><b>Place your troops before you start.</b> Reserves don\u2019t count towards Army Power.</li><li><b>Fire</b> deals double damage to most humans, and <b>lightning</b> to beasts.</li><li><b>Shield troops in front</b> against archers: Ezomyte Soldiers and Faridun Heavy Infantry take 75% less ranged damage.</li><li><b>Knights</b> against Undead.</li><li><b>Take the treasury key</b> from the enemy leader before you leave.</li></ul></div></section>
@@ -904,9 +903,13 @@ live('strat_league', LEAGUE, (S, host) => {
   function show() {
     const f = FACTIONS.find((x) => x.id === id) || FACTIONS[0];
     host.querySelectorAll('.st-goals button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.g === f.id)));
-    S('name').textContent = f.name; S('line').textContent = f.line; S('tip').textContent = f.tip; S('end').textContent = f.end + ' Every building costs ' + f.sup + ' Supplies in all.';
-    S('build').replaceChildren(...f.steps.map(([n, c], i) => { const li = mk('li'); li.append(mk('em', '', i + 1), mk('b', '', n), mk('small', '', c + ' Supplies')); return li; }));
+    S('line').textContent = f.line; S('tip').textContent = f.tip; S('tip').append(' ' + f.end + ' Every building costs ' + f.sup + ' Supplies in all.');
+    S('build').replaceChildren(...f.steps.map(([n, c]) => { const li = mk('li'); li.append(mk('b', '', n), mk('small', '', c)); return li; }));
   }
+  let did = []; try { did = JSON.parse(localStorage.getItem('strats-first')) || []; } catch (e) { /* no storage */ }
+  S('first').replaceChildren(...[['Every Supplies cache', 'Buildings cost Supplies, troops cost gold'], ['Buildings before upgrades', 'An upgrade only speeds up troops you already make'], ['Three castles, in any order', 'Rathmire, Lazarin and Morukoa each free a commander and give a Signet'], ['Sevira, with the three Signets', 'She opens the faction war'], ['Castles after that', 'Item rarity for everyone in your faction, more for whoever holds them'], ['Recruitment Outposts', 'On the Atlas: Veteran and Elite troops, 50% and 100% stronger']].map(([h, t], i) => {
+    const l = mk('label', 'lg-c'), c = mk('input'), w = mk('span'); c.type = 'checkbox'; c.checked = did.includes(i); c.addEventListener('change', () => { did = did.filter((x) => x !== i).concat(c.checked ? i : []); try { localStorage.setItem('strats-first', JSON.stringify(did)); } catch (e) { /* no storage: ticked for now */ } }); w.append(mk('b', '', h), mk('small', '', t)); l.append(c, w); return l;
+  }));
   FACTIONS.forEach((g) => { const b = KIT.goalBtn(g, ''); b.addEventListener('click', () => { id = g.id; try { localStorage.setItem('strats-faction', id); } catch (e) { /* no storage */ } show(); }); host.querySelector('.st-goals').append(b); });
   return show;
 });
@@ -929,7 +932,7 @@ function go(tab, farm, part, still) {
   if (f && f.setup && ST.goal !== f.id) setGoal(f.id);
   const show = !f ? (tab === 'maps' ? 'list' : tab) : !f.setup ? f.panel : NAV.part === 'guide' ? guide[0] : 'maps';
   TABS.forEach((b) => { const on = b.dataset.strat === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
-  document.getElementById('view-strats').classList.toggle('fm-in', !!f); PANELS.forEach((p) => { p.hidden = p.dataset.strat !== show; }); head(f, guide); KIT.strip(); allMark();
+  { const v = document.getElementById('view-strats'); v.classList.toggle('fm-in', !!f); v.dataset.at = f ? 'farm' : tab; } PANELS.forEach((p) => { p.hidden = p.dataset.strat !== show; }); head(f, guide); KIT.strip(); allMark();
   if (!still) window.scrollTo({ top: 0 });
 }
 function head(f, guide) {
@@ -944,11 +947,20 @@ function head(f, guide) {
 }
 const readPx = () => { try { return KIT.readPrices(); } catch (e) { return null; } };
 
-const LIST = `<div data-s="rows"></div>
+let FPICK = null;
+const LIST = `<aside class="ls-s fm-side" data-s="side" aria-label="The farm picked"></aside><div data-s="rows"></div>
 ${KIT.fold('About these figures', '', `<p class="pg-note">Easy and Hard are about the farm itself, read from guides. No label means in between.</p><p class="pg-note">Divine Orbs an hour, from players\u2019 reports of 1.0 runs, not measured. The bar runs from the lowest report to the highest, and the dot is the middle timed run. Reports come from fast builds on good days. One given per map is counted at ${EARN_PACE} maps an hour. <span data-s="at"></span> Sources: <a href="https://vtomes.com/poe2/guides/1-0-farming-tier-list/" target="_blank" rel="noopener">vtomes</a>, <a href="https://kami-labs.fr/en/path-of-exile-2/meilleurs-farms-de-poe2-tier-list-1-0/" target="_blank" rel="noopener">kami-labs</a> and <a href="https://farmofexile.com/poe2/strategies" target="_blank" rel="noopener">farmofexile</a>.</p>`, 'about')}`;dash.draw('strat_list', {
   mount(el) {
     const host = mk('div', 'st'); KIT.fill(host, LIST); el.replaceChildren(host);
     const S = (n) => host.querySelector('[data-s="' + n + '"]'); let was = '';
+    const byPayFirst = (E) => { const L = FARMS.filter((f) => f.setup && E.get(f.id)).sort((a, b) => E.get(b.id).mid - E.get(a.id).mid); return (L[0] || FARMS[0]).id; };
+    function pickFarm(id) {   // what goes in the map device, what sells, and the way to the whole setup
+      const f = FARMS.find((x) => x.id === id), s = SETUPS.find((x) => x.id === id), side = S('side'), i = mk('div', 'ls-i'), px = readPx(), by = priceOf(px); if (!f) return; FPICK = id; host.querySelectorAll('.fm-r').forEach((b) => { const on = b.dataset.farm === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+      const line = (n, title, sub, uq) => { const d = mk('div', 'fs-r'), t = mk('span'); t.append(mk('b', uq ? 'uq' : '', title)); if (sub) t.append(mk('small', '', sub)); d.append(picture(n, 'px-m'), t); return d; }; i.append(mk('h2', '', f.name), mk('p', 'ls-q', f.line));
+      if (s) { i.append(mk('h3', '', 'Map device'), line('Waystone (Tier 15)', 'Waystone, ' + s.mods + ' modifiers', s.ways[0]), ...s.tabs.map((t) => line(t.uniq || t.type + ' Tablet', t.uniq || t.mods.map((m) => m[0]).join(', '), t.uniq ? t.text : t.type + ' Tablet', t.uniq))); }
+      const L = (s ? s.loot : id === 'temple' ? LOOT_TEMPLE : LOOT_TRIAL).map((n) => [n, by(cur(n)) || by(n)]).filter((x) => x[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3); if (L.length) { i.append(mk('h3', '', 'What pays')); L.forEach(([n, v]) => { const r = line(n, n); r.append(exTag(v)); r.classList.add('fs-p'); i.append(r); }); }
+      const a = mk('div', 'fs-a'), o = mk('button', 'nj-btn dk-go', s ? 'Full setup' : 'Open'); o.type = 'button'; o.addEventListener('click', () => go('maps', id)); a.append(o); if (s) { const t = mk('button', 'co-lb', 'Atlas'); t.type = 'button'; t.addEventListener('click', () => { setGoal(id); go('choices'); }); a.append(t); } i.append(a); side.replaceChildren(i);
+    }
     function show() {
       const px = readPx(), key = JSON.stringify([px && px.fetchedAt, px && px.earn && px.earn.at]); if (key === was) return; was = key;
       const E = new Map(FARMS.map((f) => [f.id, earnOf(f.earn, px)])), mid = (f) => (E.get(f.id) ? E.get(f.id).mid : -1), byPay = (a, b) => mid(b) - mid(a), top = Math.max(1, ...FARMS.map((f) => (E.get(f.id) ? E.get(f.id).hi : 0)));
@@ -956,11 +968,11 @@ ${KIT.fold('About these figures', '', `<p class="pg-note">Easy and Hard are abou
         const b = mk('button', 'fm-r'), t = mk('span', 'fm-n'), n = mk('b', '', f.name), e = E.get(f.id), bar = mk('span', 'st-pt'), v = mk('span', 'fm-v'), lv = pill(f.id); b.type = 'button'; b.dataset.farm = f.id;
         if (lv) n.append(' ', lv); t.append(n, mk('small', '', f.tag));
         if (e) { const i = mk('i'), u = mk('u'); i.style.left = 100 * e.lo / top + '%'; i.style.width = 100 * (e.hi - e.lo) / top + '%'; u.style.left = 100 * e.mid / top + '%'; bar.append(i, u); v.append(earnFig(e)); } else { bar.classList.add('no'); v.append(mk('small', '', 'No figure')); }
-        b.append(picture(f.art, 'px-m'), t, bar, v); b.addEventListener('click', () => go('maps', f.id)); return b;
+        b.append(picture(f.art, 'px-m'), t, bar, v); b.addEventListener('click', () => { if (innerWidth <= 1100) go('maps', f.id); else pickFarm(f.id); }); return b;
       };
       const group = (h, list, unit) => { const g = mk('section', 'fm-g'), t = mk('h2', '', h); if (unit) t.append(mk('small', '', unit)); g.append(t, ...list.map(row)); return g; };
-      S('rows').replaceChildren(group('In maps, best paid first', FARMS.filter((f) => f.setup && f.id !== 'climb').sort(byPay), 'Divine Orbs an hour'), group('Outside maps', FARMS.filter((f) => !f.setup).sort(byPay), 'Divine Orbs an hour'), group('New to maps', FARMS.filter((f) => f.id === 'climb')));
-      S('at').textContent = earnAge(px); S('about-few').textContent = 'players\u2019 reports, ' + earnWhen(px);
+      S('rows').replaceChildren(group('In maps', FARMS.filter((f) => f.setup && f.id !== 'climb').sort(byPay), 'Divines an hour'), group('Outside maps', FARMS.filter((f) => !f.setup).sort(byPay)), group('New to maps', FARMS.filter((f) => f.id === 'climb')));
+      pickFarm(FPICK || byPayFirst(E)); S('at').textContent = earnAge(px); S('about-few').textContent = 'players\u2019 reports, ' + earnWhen(px);
       if (NAV.farm) go(NAV.tab, NAV.farm, NAV.part, true);   // the open farm's header follows the prices
     }
     show(); return { show };
@@ -983,14 +995,14 @@ live('strat_prices', PRICES, (S, host, px) => () => {
   if (!p) { say('Loading today\u2019s prices\u2026'); return; }
   if (!m) { say('This copy of the prices does not have the last weeks in it yet. It comes with the next nightly read.'); return; }
   if (!m.up || !m.down) { say(m.n < m.need ? 'This league\u2019s prices have been kept for ' + m.n + (m.n === 1 ? ' night' : ' nights') + '. What rises and falls shows after ' + m.need + '.' : 'Too many nights are missing to tell what moved. It fills in again by itself.'); return; }
-  const div = p.divine_ex || 300, week = 'in the week to ' + pmDay(m.at), dv = mk('div', 'pm-div');
-  [['ex', 'exalted', 'Exalted Orb'], ['chaos', 'chaos', 'Chaos Orb']].forEach(([k, n, a]) => { const x = m.div && m.div[k]; if (!x) return; const d = mk('div'), b = mk('b', '', (x.now < 100 ? +x.now.toFixed(1) : fmt(x.now)) + ' ' + n), i = KIT.art(a, 'px-m'); d.append(i || '', b, mk('small', '', x.moved ? pmPct(x.by) + ' ' + week : 'About the same as a week ago')); dv.append(d); });
-  const t = Math.round(Math.abs(m.typ) * 100), kids = dv.children.length ? [mk('h2', 'st-h', 'One divine buys'), dv] : [];
+  const div = p.divine_ex || 300, week = 'in the week to ' + pmDay(m.at), dv = mk('div', 'pm-div'); { const d = mk('div', 'pm-1'), i = KIT.art('Divine Orb', 'px-m'); d.append(i || '', mk('span', '', '1 divine')); dv.append(d); }
+  [['ex', 'ex', 'Exalted Orb'], ['chaos', 'c', 'Chaos Orb']].forEach(([k, n, a]) => { const x = m.div && m.div[k]; if (!x) return; const d = mk('div'), b = mk('b', '', (x.now < 100 ? +x.now.toFixed(1) : fmt(x.now)) + ' ' + n), i = KIT.art(a, 'px-m'); d.append(i || '', b, mk('small', '', x.moved ? pmPct(x.by) + ' ' + week : 'About the same as a week ago')); dv.append(d); });
+  const t = Math.round(Math.abs(m.typ) * 100), kids = dv.children.length > 1 ? [dv] : [];
   if (t >= 10) kids.push(mk('p', 'st-p', 'Half of what is traded costs at least ' + t + (m.typ > 0 ? '% more divines than a week ago. A rise of about that size is the divine, not the item.' : '% fewer divines than a week ago. A fall of about that size is the divine, not the item.')));
   top.replaceChildren(...kids);
-  const row = ([n, by, now, , line]) => { const r = mk('div', 'pm-r'), t2 = mk('div', 'pm-n'); t2.append(mk('b', '', n), mk('small', '', now >= 1 ? (now >= 100 ? Math.round(now).toLocaleString() : +now.toFixed(now < 10 ? 1 : 0)) + ' divine' : fmt(now * div) + ' exalted')); r.append(picture(n, 'px-m'), t2, pmLine(line), mk('b', 'pm-v', pmPct(by))); return r; };
-  lists.replaceChildren(...[['Rising', m.up], ['Falling', m.down]].map(([h, all]) => {
-    const g = mk('section', 'pm-g'), L = all.filter((x) => x[0] !== 'Exalted Orb' && x[0] !== 'Chaos Orb').sort((a, b) => b[3] - a[3]), rest = L.slice(PM_TOP); g.append(mk('h2', 'st-h', h));
+  const row = ([n, by, now, , line]) => { const r = mk('div', 'pm-r'), t2 = mk('div', 'pm-n'); t2.append(mk('b', '', n), mk('small', '', now >= 1 ? (now >= 100 ? Math.round(now).toLocaleString() : +now.toFixed(now < 10 ? 1 : 0)) + ' div' : fmt(now * div) + ' ex')); r.append(picture(n, 'px-m'), t2, pmLine(line), mk('b', 'pm-v', pmPct(by))); return r; };
+  lists.replaceChildren(...[['Up', m.up], ['Down', m.down]].map(([h, all]) => {
+    const g = mk('section', 'pm-g'), L = all.filter((x) => x[0] !== 'Exalted Orb' && x[0] !== 'Chaos Orb').sort((a, b) => b[3] - a[3]), rest = L.slice(PM_TOP); { const q = mk('div', 'lg-h'); q.append(mk('h2', 'st-h', h), mk('small', '', '7 days')); g.append(q); }
     if (!L.length) { g.append(mk('p', 'st-p', 'Nothing ' + week + '.')); return g; }
     g.append(...L.slice(0, PM_TOP).map(row));
     if (rest.length) { const d = mk('details', 'st-more pm-more'), s = mk('summary', '', rest.length + ' more'); d.append(s, ...rest.map(row)); d.open = KIT.allOpen(); g.append(d); }
