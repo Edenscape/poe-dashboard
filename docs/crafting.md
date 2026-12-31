@@ -115,7 +115,7 @@ An item holds one crafted mod. This rune (about 2 div) makes it two, so +3 to al
   (`goalOf`), and one that only counts as an ordinary mod (+3 to all Attack Skills) stands for that one, named after it.
 - `local/tools/known/test_astrid.js`: the rules, no rune where none is needed, played cost against the one it says.
 - Not tested: the rune in the game, how a copied item words it.
-- Not done: Serle's Triumph (one more suffix). The rune is never suggested for a good drop with no goal, nor for the Mark or an overwrite beside a wanted essence mod. Whether the item on the page has an empty socket is not looked at.
+- Not done: the rune is never suggested for a good drop with no goal, nor for the Mark or an overwrite beside a wanted essence mod. Whether the item on the page has an empty socket is not looked at.
   Before you sell does not say that the rune is on it. The box to mark an essence mod by hand marks one.
 
 ## Liquid Emotions on jewels (30 Dec 2026)
@@ -128,7 +128,8 @@ On a rare jewel a Liquid Emotion does what a Perfect Essence does on gear: a ran
 - **Pictures** of these, the Flux orbs and the rune: `art.py --currency` (its list of names takes what the engine adds by itself by hand).
 - `local/tools/known/test_emotions.js`: what each does, one to a jewel, played cost against the one it says, and the same goals without them (attack speed as the third mod on an emerald: 18 div without, under 1 with).
 - Not tested: one used in the game.
-- Not done: on a Diamond only what the lists name (maximum chaos resistance, Ferocity). One guide says that any of the three mods can come there. Potent Liquid Contempt is not planned with. That Ferocity makes the other mods' numbers bigger is not
+- **On a Diamond** an emotion gives one of the three mods it has for the other jewels (the wiki and one guide), taken as equally likely; Isolation has its own there. The same for the Ancient ones on a Time-Lost Diamond (31 Dec 2026).
+- Not done: Potent Liquid Contempt is not planned with. That Ferocity makes the other mods' numbers bigger is not
   taken into account when such a jewel is read. The trade search leaves out a mod that only an emotion gives, as it does for essences. Jewels were hardly looked at before this: what they are worth is a rough estimate.
 
 ## Which essence a white or magic item starts with (31 Dec 2026)
@@ -153,8 +154,19 @@ A white or magic item could only be opened with ordinary or Greater orbs. A Perf
 comes up, but for these. Not done:
 - Orbs of Sacrifice, Architect's Orb, Vaal Siphoner: they work on corrupted items, which are only priced here.
 - Altered Collarbone: a bone for jewellery with a chance of one of 36 otherworldly mods (`GenesisTree...` with the tag `breach_desecration` in the game files). The chance is not published. Such a mod on a copied item is read as unknown.
-- Omen of the Blessed (a Divine Orb on implicits only), Potent Liquid Contempt and its Ancient one, Serle's Triumph.
+- Omen of the Blessed (a Divine Orb on implicits only), Potent Liquid Contempt and its Ancient one.
+- Serle's Triumph in the plans: it is a reroll option only (below).
 - Left out on purpose: Mirror of Kalandra, Hinekora's Lock. The omens of Coronation, Alchemy, Greater Annulment, Corruption and Homogenising have no price and are in no plan.
+
+## A fourth suffix, and what works on a jewel (31 Dec 2026)
+From a read of the wiki's crafting pages.
+- **Serle's Triumph** (`SERLE`, `moreSuffix` in `craft_engine.js`), a rune of about 1 div: one more suffix, on anything with a socket, and it never comes out. The item's base gets the slot (`base.serle`), so all that counts slots knows. A copied item
+  that has the rune is read with the free suffix; before, the page called it full.
+- **Where:** Reroll options, A fourth suffix (`serle`), once the suffixes are full: the rune, then an Exalted Orb or a bone, with an Artificer's Orb counted in its price. Not on a one-socket item that has Astrid's Creativity.
+- **Raw Bloodstone** works on every rare jewel at any item level (the wiki and two guides), and the Cranium on Diamonds and Time-Lost jewels too (the game's text). poe2brain's list had item level 64 and the three basic jewels, so on a jewel from maps the Bloodstone never came up.
+- `local/tools/known/test_wiki.js`.
+- Not tested: either in the game. Whether the item on the page has an empty socket is not looked at.
+- Not done: Serle's Triumph for picked goals of four suffixes, on a magic item, or before the crafting starts. It has no picture yet.
 
 ## Vaal Infusers in Before you sell (31 Dec 2026)
 Quality past the maximum, as a step after Sanctify and before Corrupt. `infuseOdds(past)` and `INFUSE` in `craft_engine.js`, `F.infuse` in `renderFinish`.
@@ -198,8 +210,8 @@ Some rules rest on one player's test or on sources that disagree. `src/learn.js`
 - `S.learn` is kept in the browser with the rest of the crafting page (120 findings, 20 surprises). `local/tools/known/test_learn.js`: 369 honest steps give no surprise and no false finding.
 - A new unsure rule: a line in `RULES` there, read from `S.learn.seen`, and a name in `RULE` if the plans rest on it.
 - Not tested: a real copy from the game after any of these steps.
-- **Read against the wiki on 31 Dec 2026** (omens, essences, Fluxes, Forgemarks, Infusers, corruption, quality, catalysts): what is not said elsewhere here agreed. Two things of the wiki's are not used. *A second bone after a reforge:* it says that a reforged Forgemark
-  takes the place of "desecrated", so an item can then take another bone and hold two desecrated mods. Its page is marked unfinished and the game's text does not say so: try it on junk first. *An ordinary Forgemark only takes a suffix:* the game's own text says a modifier of your choice, for every tier.
+- **Read against the wiki on 31 Dec 2026** (omens, orbs, bones, essences, alloys, Fluxes, Forgemarks, Liquid Emotions, Infusers, corruption, sanctifying, quality, catalysts, runes; the Recombinator is gone from the game): what is not said elsewhere here agreed. Two things of the wiki's are not used. *A second bone after a reforge:* it says that a reforged Forgemark
+  takes the place of "desecrated", so an item can then take another bone and hold two desecrated mods. Its page is marked unfinished and the game's text does not say so, though one guide agrees: a question under Unsure rules (`twice`). *An ordinary Forgemark only takes a suffix:* the game's own text says a modifier of your choice, for every tier.
 - Not done: how strongly Omen of Catalysing Exaltation favours matching mods, and the odds inside a Bloodvial, both of which need many uses. Lich omens on a Mark bone are not planned even when they are seen to work.
 
 ## Bloodmark or Forgemark (31 Dec 2026)

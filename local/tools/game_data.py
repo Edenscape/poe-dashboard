@@ -36,10 +36,14 @@ EMOTIONS = {'Diluted Liquid Ire': ['Armour', 'EnergyShield', 'Evasion'], 'Dilute
             'Liquid Paranoia': ['AttackDamage', 'CastSpeed', 'AttackSpeed'], 'Liquid Envy': ['LifeCost', 'SpellDamage', 'CooldownSpeed'], 'Liquid Disgust': ['LifeRegeneration', 'ManaonKill', 'LifeonKill'],
             'Liquid Despair': ['RageonHit', 'IncreasedDuration', 'AilmentEffect'], 'Concentrated Liquid Fear': ['CriticalDamage'] * 3, 'Concentrated Liquid Suffering': ['MaximumRage', 'AreaofEffect', 'MovementSpeed']}
 EMO = {e: {j: 'Jewel' + x for j, x in zip(GEM, L)} for e, L in EMOTIONS.items()}; EMO.update({'Ancient ' + e: {'Time-Lost_' + j: 'JewelRadius' + x for j, x in zip(GEM, L)} for e, L in EMOTIONS.items()})
+# a Diamond takes any one of the three (the wiki, and one of those sites; 31 Dec 2026)
+ANY3 = lambda L, pre: (pre + L[0]) if len(set(L)) == 1 else tuple(pre + x for x in L)
+for e, L in EMOTIONS.items(): EMO[e]['Diamond'] = ANY3(L, 'Jewel'); EMO['Ancient ' + e]['Time-Lost_Diamond'] = ANY3(L, 'JewelRadius')
 EMO['Concentrated Liquid Isolation'] = dict(zip(GEM, ['JewelMaximumFireResistance', 'JewelMaximumColdResistance', 'JewelMaximumLightningResistance', 'CraftedJewelMaximumChaosResistance']))
 EMO['Potent Liquid Melancholy'] = dict(zip(GEM, ['CraftedJewelDebilitateOnHitWhileEmeraldSapphireSocketed', 'CraftedJewelExposureOnHitWhileRubyEmeraldSocketed', 'CraftedJewelBlindOnHitWhileRubySapphireSocketed']))
+EMO['Potent Liquid Melancholy']['Diamond'] = tuple(EMO['Potent Liquid Melancholy'].values())
 EMO['Potent Liquid Ferocity'] = {j: BOTH for j in GEM}
-EMO['Ancient Concentrated Liquid Isolation'] = {'Time-Lost_' + j: x for j, x in zip(GEM, ['JewelRadiusIncLightningColdToFire', 'JewelRadiusIncLightningFireToCold', 'JewelRadiusIncColdFreToLightning'])}
+EMO['Ancient Concentrated Liquid Isolation'] = {'Time-Lost_' + j: x for j, x in zip(GEM, ['JewelRadiusIncLightningColdToFire', 'JewelRadiusIncLightningFireToCold', 'JewelRadiusIncColdFreToLightning'])}; EMO['Ancient Concentrated Liquid Isolation']['Time-Lost_Diamond'] = tuple(EMO['Ancient Concentrated Liquid Isolation'].values())
 EMO['Ancient Potent Liquid Melancholy'] = {'Time-Lost_' + j: 'JewelRadiusLargeSize' for j in GEM}
 EMO['Ancient Potent Liquid Ferocity'] = {'Time-Lost_' + j: 'CraftedJewelRadius%sResistance' % x for j, x in zip(GEM, ['Fire', 'Cold', 'Lightning', 'Chaos'])}
 # Potent Liquid Contempt gives one more prefix or suffix, fractured: read on a pasted jewel, not planned with

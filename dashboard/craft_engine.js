@@ -34,7 +34,7 @@
   /* Catalysts: which mod groups each one's quality favours (poe2brain's mod tags). Quality per use is 5% on a normal item, 2% on a
      magic one and 1% on a rare one, up to 20%. */
   const CATALYSTS = {"jewellery":{"Flesh Catalyst":["DamageTakenGainedAsLife","IncreasedLife","LifeGainedFromEnemyDeath","LifeLeech","LifeRegeneration","MaximumLifeIncreasePercent","PercentDamageGoesToMana"],"Neural Catalyst":["IncreasedMana","LightRadiusAndManaRegeneration","ManaGainedFromEnemyDeath","ManaLeech","ManaRegeneration","MaximumManaIncreasePercent","PercentDamageGoesToMana"],"Carapace Catalyst":["EnergyShieldPercent","EvasionRatingPercent","IncreasedEnergyShield","IncreasedEvasionRating","IncreasedPhysicalDamageReductionRatingPercent"],"Adaptive Catalyst":["AllAttributes","Dexterity","Intelligence","Strength"],"Reaver Catalyst":["ColdDamage","FireDamage","IncreaseSocketedGemLevel","IncreasedAccuracy","LifeLeech","LightningDamage","ManaLeech","PhysicalDamage"],"Sibilant Catalyst":["IncreaseSocketedGemLevel","IncreasedCastSpeed","SpellDamage"],"Skittering Catalyst":["IncreasedCastSpeed"],"Necrotic Catalyst":["IncreaseSocketedGemLevel"],"Xoph's Catalyst":["AllResistances","FireDamage","FireDamagePercentage","FireResistance"],"Tul's Catalyst":["AllResistances","ColdDamage","ColdDamagePercentage","ColdResistance"],"Esh's Catalyst":["AllResistances","LightningDamage","LightningDamagePercentage","LightningResistance"],"Uul-Netol's Catalyst":["LifeLeech","ManaLeech","PhysicalDamage"],"Chayula's Catalyst":["ChaosResistance","IncreasedChaosDamage"]},"jewel":{"Refined Flesh Catalyst":["CompanionLife","DamageRemovedFromManaBeforeLife","DamageTakenGainedAsLife","FlaskLifeRecovery","IncreasedTotemLife","LifeCost","LifeLeech","LifeRegenerationRate","MaximumLifeOnKillPercent","MinionLife","OfferingLife","ShadeLife"],"Refined Neural Catalyst":["DamageRemovedFromManaBeforeLife","FlaskManaRecovery","ManaGainedOnKillPercentage","ManaLeechAmount","ManaRegeneration"],"Refined Carapace Catalyst":["EnergyShieldDelay","EnergyShieldPercent","EvasionRatingPercent","FocusEnergyShield","IncreasedPhysicalDamageReductionRatingPercent","ShieldArmourIncrease"],"Refined Reaver Catalyst":["AttackDamage","BleedDuration","BleedingDamage","CrossbowDamage","CrossbowReloadSpeed","ExertedAttackDamage","IncreasedAccuracyPercent","IncreasedAttackSpeed","MaceStun","MeleeDamage","MeleeDamageIfProjectileHitRecently","MinionAttackSpeedAndCastSpeed","ProjectileDamageIfMeleeHitRecently","RageOnHit","SpearDamage","SpecificWeaponAccuracy","SpecificWeaponDamage"],"Refined Sibilant Catalyst":["BaseCurseDuration","CurseAreaOfEffect","CurseDelay","CurseEffectiveness","DamageWithTriggeredSpells","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","WeaponCasterDamagePrefix"],"Refined Skittering Catalyst":["CrossbowReloadSpeed","CurseCastSpeed","IncreasedAttackSpeed","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","MovementVelocity","ProjectileSpeed","SummonTotemCastSpeed","WarcrySpeed"],"Refined Necrotic Catalyst":["CompanionDamage","CompanionLife","MinionAreaOfEffect","MinionAttackSpeedAndCastSpeed","MinionChaosResistance","MinionCriticalStrikeMultiplier","MinionDamage","MinionElementalResistances","MinionLife","MinionPhysicalDamageReduction","OfferingDuration","OfferingLife"],"Refined Xoph's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","FireDamagePercentage","FireResistancePenetration","IgniteChanceIncrease","IgniteEffect","MaximumFireResist","MinionElementalResistances","SurpassingChanceFissure"],"Refined Tul's Catalyst":["ColdDamagePercentage","ColdResistancePenetration","ElementalAilmentDuration","ElementalDamagePercent","FreezeDamageIncrease","FreezeThreshold","IncreasedChillDuration","MaximumColdResist","MinionElementalResistances","QuarterstaffFreezeBuildup"],"Refined Esh's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","LightningDamagePercentage","LightningResistancePenetration","MaximumLightningResistance","MinionElementalResistances","ShockChanceIncrease","ShockDuration","ShockEffect"],"Refined Uul-Netol's Catalyst":["AdditionalMaximumImpale","BleedDuration","BleedingDamage","ImpaleEffect","ImpaleSurpassingChanceExtraction","MinionPhysicalDamageReduction","PhysicalDamagePercent","SanddiskArea","SanddiskTravelDistance","SurpassingChanceFissure"],"Refined Chayula's Catalyst":["IncreasedChaosDamage","MinionChaosResistance","PoisonDuration","WitheredEffect"]}};
-  const RULES = '4b59cc44';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
+  const RULES = '81646fd6';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
   const CAT_OMEN = 'Omen of Catalysing Exaltation', DBL_OMEN = 'Omen of Greater Exaltation';
   const BASE_TIERS = {"Body_Armours_dex":["Corsair Coat|Slipstrike Vest","Wyrmscale Coat|Adorned Coat|Belted Coat|Swiftstalker Coat"],"Body_Armours_dex_int":["Austere Garb|Assassin Garb|Primal Markings","Falconer's Jacket|Rambler Jacket|Umbral Garb|Sleek Jacket"],"Body_Armours_int":["Feathered Raiment|Vile Robe","Sacramental Robe|Enlightened Robe|Flowing Raiment"],"Body_Armours_str":["Warlord Cuirass|Abyssal Cuirass","Utzaal Cuirass|Ornate Plate|Conqueror Plate|Soldier Cuirass"],"Body_Armours_str_dex":["Thane Mail|Death Mail|Dastard Armour|Maji Platemail","Overclad Armour|Shrouded Mail|Tournament Mail"],"Body_Armours_str_dex_int":["Sacrificial Regalia|Grand Regalia|Grasping Mail|Runefather's Grasping Mail",""],"Body_Armours_str_int":["Seastorm Mantle|Zenith Vestments|Ornate Ringmail","Death Mantle|Ancient Mail|Conjurer Mantle|Corvus Mantle|Wolfskin Mantle"],"Boots_dex":["Drakeskin Boots","Dragonscale Boots"],"Boots_dex_int":["Daggerfoot Shoes","Quickslip Shoes"],"Boots_int":["Sekhema Sandals","Sandsworn Sandals"],"Boots_str":["Tasalian Greaves","Vaal Greaves"],"Boots_str_dex":["Blacksteel Sabatons","Fortress Sabatons"],"Boots_str_int":["Cryptic Leggings","Warlock Leggings|Apostle Leggings|Ancient Leggings|Faithful Leggings"],"Bows":["Fanatic Bow|Obliterator Bow|Gemini Bow|Warmonger Bow|Guardian Bow","Chieftain Bow|Warbow|Cavalry Bow"],"Bucklers":["Desert Buckler","Ancient Buckler"],"Claws":["Talon Claw","Piercing Claw"],"Crossbows":["Siege Crossbow|Extravagant Crossbow|Gemini Crossbow|Elegant Crossbow|Infernal Crossbow","Desolate Crossbow|Intricate Crossbow"],"Daggers":["Crescent Dagger|Ritual Dagger|Storm Dagger|Ornate Knife","Spectral Kris|Plate Piercer|Midnight Dirk|Honed Dagger"],"Flails":["Abyssal Flail","Great Flail|Tearing Flail"],"Foci":["Tasalian Focus","Sacred Focus"],"Gloves_dex":["Polished Bracers","Barbed Bracers"],"Gloves_dex_int":["Secured Wraps","Vaal Wraps|War Wraps"],"Gloves_int":["Sirenscale Gloves","Vaal Gloves"],"Gloves_str":["Massive Mitts","Vaal Mitts"],"Gloves_str_dex":["Blacksteel Gauntlets","Cultist Gauntlets"],"Gloves_str_int":["Adherent Cuffs","Gleaming Cuffs|Tethering Bands"],"Helmets_dex":["Freebooter Cap","Trapper Hood"],"Helmets_dex_int":["Grinning Mask","Soaring Mask"],"Helmets_int":["Ancestral Tiara","Kamasan Tiara"],"Helmets_str":["Imperial Greathelm","Paragon Greathelm"],"Helmets_str_dex":["Gladiatorial Helm","Champion Helm"],"Helmets_str_int":["Cryptic Crown","Divine Crown"],"One_Hand_Axes":["Dread Hatchet","Profane Cleaver|Battle Axe"],"One_Hand_Maces":["Fortified Hammer|Akoyan Club|Strife Pick|Molten Hammer|Marauding Mace","Crown Mace"],"One_Hand_Swords":["Molten Shortsword|Imperial Sword|Messer","Temporal Blade|Vampiric Sword|Machete|Kalguuran Shortsword"],"Quarterstaves":["Aegis Quarterstaff|Dreaming Quarterstaff|Bolting Quarterstaff|Razor Quarterstaff|Striking Quarterstaff","Pious Quarterstaff|Skullcrusher Quarterstaff|Lunar Quarterstaff"],"Shields_str":["Tawhoan Tower Shield","Vaal Tower Shield"],"Shields_str_dex":["Golden Targe","Soaring Targe"],"Shields_str_int":["Blacksteel Crest Shield","Vaal Crest Shield"],"Spears":["Grand Spear|Flying Spear|Akoyan Spear|Stalking Spear|Spiked Spear|Temple Spear|Striking Spear","Guardian Spear|Pronged Spear"],"Talismans":["Maji Talisman|Jade Talisman|Fungal Talisman|Thunder Talisman|Fang Talisman","Alpha Talisman|Ashbark Talisman"],"Traps":["Mechanised Trap|Voltaic Trap|Masterwork Trap|Heavy Trap|Arsonist's Trap","Hook Trap|Lethal Trap|Amphora Trap"],"Two_Hand_Axes":["Vile Greataxe|Ember Greataxe","Monument Greataxe|Ceremonial Halberd"],"Two_Hand_Maces":["Ruination Maul|Tawhoan Greatclub|Fanatic Greathammer|Massive Greathammer|Ironwood Greathammer","Sacred Maul"],"Two_Hand_Swords":["Balanced Longsword|Tyrant Blade|Khanda|Greatsword","Ancestral Sword|Holy Longsword|Ornate Longsword|Lithe Blade"]};   // local/tools/bases.py
   let IMPL_OF = null;
@@ -155,6 +155,9 @@
     // its own pool (DATA.blood, RePoE's export): level 65 and up, one per item, and nothing fractured on it yet.
     const FORGE_TIERS = [{ label: 'Forgemark', floor: 1, maxIlvl: 64 }, { label: 'Greater Forgemark', floor: 35, maxIlvl: null }, { label: 'Perfect Forgemark', floor: 50, maxIlvl: null }];
     for (const op of OPS.values()) if (op.kind === 'forgemark') op.label = FORGE_TIERS[op.forgeTier].label;
+    // Raw Bloodstone and the Preserved Cranium work on any rare jewel, Diamonds and Time-Lost ones too, and the Bloodstone at any item level (the game's text and the wiki, 31 Dec 2026).
+    // poe2brain's list has the three basic jewels only, and item level 64 for the Bloodstone, so it never came up on a jewel from maps.
+    for (const nm of ['Raw Bloodstone', 'Preserved Cranium']) if (OPS.has(nm)) Object.assign(OPS.get(nm), { slugs: Object.keys(DATA.slugs).filter(s => /Ruby|Emerald|Sapphire|Diamond/.test(s)), maxIlvl: null });
     // Upgrading Forgemarks (item level 35 and under): the marked mod goes up one tier and comes back fractured. poe2brain's
     // operator list has no row for them, so they are described here, on the same item types as the basic Forgemarks.
     for (const [nm, like] of [['Sanguar Resin', 'Crimson Iron'], ['Sanguar Thread', 'Scarlet Hide'], ['Sanguar Oil', 'Vermilion Gold']])
@@ -227,6 +230,9 @@
     const craftedIdx = state => state.mods.findIndex(x => x.cr), crafts = state => state.mods.reduce((n, x) => n + (x.cr ? 1 : 0), 0);
     const hasCrafted = state => crafts(state) > (state.xc ? 1 : 0);
     const ASTRID = "Astrid's Creativity", SOCKET_ORB = "Artificer's Orb", canSocket = slug => FIN.armour.test(slug) || FIN.martial.test(slug) || /^(Wands|Staves)/.test(slug);
+    // Serle's Triumph, a rune, makes room for one more suffix. It never leaves its socket. The item's base then has the extra slot (moreSuffix), so everything that counts slots knows.
+    const SERLE = "Serle's Triumph", SUFFIXED = new WeakMap(), moreSuffix = b => { let x = SUFFIXED.get(b); if (!x) SUFFIXED.set(b, x = Object.assign({}, b, { ms: b.ms + 1, serle: true })); return x; };
+    OPS.set(SERLE, { id: 'serles_triumph', name: SERLE, kind: 'rune', from: ['magic', 'rare'], maxIlvl: null, floor: 1, forced: {} });
     OPS.set(ASTRID, { id: 'astrids_creativity', name: ASTRID, kind: 'rune', from: ['magic', 'rare'], maxIlvl: null, floor: 1, forced: {} });
     /** Forgemark operators (tiers 0..2, cheapest first) that exist for a pool group. */
     function forgeOpsFor(slug) {
@@ -412,7 +418,7 @@
     const wordN = new Map(), codeOf = t => { let v = wordN.get(t); if (!v) { v = wordN.size + 1; wordN.set(t, v); } return v; }, rollN = new WeakMap();
     function itemKey(st) {
       let n = 0; for (const x of st.mods) { let v = 0; if (x.m && x.at == null) v = x.m.vk || (x.m.vk = codeOf(x.m.id)); else if (x.m) { v = rollN.get(x); if (!v) rollN.set(x, v = codeOf(x.m.id + '@' + x.at.toFixed(2))); } keyN[n++] = v; }
-      return st.rarity + (st.lvl4 ? '4' : '') + (st.sealed ? 'c' : '') + (st.xc ? 'x' : '') + keyOfN(n);
+      return st.rarity + (st.base.serle ? 's' : '') + (st.lvl4 ? '4' : '') + (st.sealed ? 'c' : '') + (st.xc ? 'x' : '') + keyOfN(n);
     }
     /** weighted draw straight from the eligible pool, no allocation */
     // Simulations draw millions of times from states that differ only in the families taken. The unblocked list
@@ -803,7 +809,9 @@
           n.mods.push(mk(forced, { cr: true, fr: op.name === 'Essence of the Breach' })); return { state: n, ok: true };
         }
         case 'rune': {
-          if (!canSocket(n.slug)) return { state, ok: false, why: 'it has no socket' }; if (n.xc) return { state, ok: false, why: 'it is on already' }; n.xc = true; return { state: n, ok: true };
+          if (!canSocket(n.slug)) return { state, ok: false, why: 'it has no socket' };
+          if (op.name === SERLE) { if (n.base.serle) return { state, ok: false, why: 'it is on already' }; n.base = moreSuffix(n.base); return { state: n, ok: true }; }
+          if (n.xc) return { state, ok: false, why: 'it is on already' }; n.xc = true; return { state: n, ok: true };
         }
         case 'flux': {
           const L = fluxable(n, op.name); if (!L.length) return { state, ok: false, why: 'no resistance it can change' };
@@ -879,7 +887,7 @@
       if (opName === REVEAL_OP || (op0 && op0.kind === 'desecration_bone')) {
         // three-draw pick-of-three has no closed form here: estimate with a fixed-seed simulation
         // (the same question comes up for route after route, so the answer is kept)
-        const key = [state.slug, state.base.n, state.ilvl, state.rarity, JSON.stringify(state.reveal || 0), opName, (omenNames || []).join('+'), state.mods.map(x => (x.m.ix || x.m.id + x.m.side) + (x.fr ? 'f' : '') + (x.de ? 'd' : '')).join(), [...idSet].join()].join('|');
+        const key = [state.slug, state.base.n + (state.base.mp * 9 + state.base.ms), state.ilvl, state.rarity, JSON.stringify(state.reveal || 0), opName, (omenNames || []).join('+'), state.mods.map(x => (x.m.ix || x.m.id + x.m.side) + (x.fr ? 'f' : '') + (x.de ? 'd' : '')).join(), [...idSet].join()].join('|');
         const old = REVEALS.get(key); if (old !== undefined) return old; if (REVEALS.size > 400) REVEALS.clear(); const keep = v => { REVEALS.set(key, v); return v; };
         const rng = mulberry32(99); const N = 20000; let hit = 0;
         for (let i = 0; i < N; i++) {
@@ -1217,6 +1225,7 @@
       info.slug = best.slug; info.base = best.b; info.name = header.length > 2 ? header[2] : null;
       // Potent Liquid Contempt gives a jewel one more prefix or suffix, for good (it comes fractured)
       if (JEWEL.test(info.slug)) for (const l of lines) { const m = /^\+1 (Prefix|Suffix) Modifier allowed\b/i.exec(l), k = m && (/^p/i.test(m[1]) ? 'mp' : 'ms'); if (k) info.base = Object.assign({}, info.base, { [k]: info.base[k] + 1 }); }
+      else if (lines.some(l => /^\+1 Suffix Modifier allowed\s*\((rune|enchant)\)/i.test(l))) info.base = moreSuffix(info.base);   // Serle's Triumph is on it
       if (!G[info.slug].loaded) { warnings.push('Mod data for this item type is still loading.'); return info; }
       if (info.ilvl == null) { info.ilvl = 82; warnings.push('No "Item Level" line found; assuming 82.'); }
       if (info.rarity === 'unique') warnings.push('Unique items cannot be crafted with these currencies.');
@@ -1463,7 +1472,7 @@
     function unknownMod(side, txt, ilvl) { return Object.assign(unrevealedMod(side), { id: '__unknown_' + side, p: 'normal', fam: '__unknown', fi: fid('__unknown'), lvl: Math.min(ilvl || 60, 60), txt, name: 'Unknown', _cl: [] }); }
     const isUnrevealed = x => x.m && x.m.fam === '__unrevealed';
     function opCost(name, omens) {
-      let c = name === REVEAL_OP ? 0 : P(name); if (c == null) return null; if (name === ASTRID) c += P(SOCKET_ORB) || 0;
+      let c = name === REVEAL_OP ? 0 : P(name); if (c == null) return null; if (name === ASTRID || name === SERLE) c += P(SOCKET_ORB) || 0;
       for (const o of omens || []) { const cu = CAT_USE.exec(o), p1 = cu ? P(cu[2]) : null, p = cu ? (p1 == null ? null : p1 * Number(cu[1])) : P(o); if (p == null) return null; c += p; }
       return c;
     }
@@ -2813,6 +2822,14 @@
       if (!open) out.blocked.exalt = 'no open slot.';
       else for (const t of [0, 1, 2]) run('exalt', [{ op: TIER_NAMES.exalt[t], omens: [] }]);
 
+      // Serle's Triumph: room for one more suffix on an item whose suffixes are full, then something in it. A one-socket item with Astrid's Creativity has no socket left
+      if (state.rarity === 'rare' && canSocket(state.slug) && !state.base.serle && P(SERLE) != null && !hidden && openOn(state).suffix <= 0 && !(state.xc && !/^Body_Armours/.test(state.slug) && !FIN.twoHand.test(state.slug))) {
+        const pre = openOn(state).prefix > 0 && !ex.omens; if (openOn(state).prefix <= 0 || pre) {
+          for (const t of [0, 1, 2]) run('serle', [{ op: SERLE, omens: [] }, { op: TIER_NAMES.exalt[t], omens: pre ? [OM.dexExalt] : [] }]);
+          if (!ex.desec && !de && markIdx(state) < 0) for (const b of bones) run('serle', [{ op: SERLE, omens: [] }, { op: b.name, omens: pre ? [OM.dexNecro] : [] }]);
+        }
+      }
+
       // Chaos: a random (or, with Whittling, the lowest-level) mod is swapped
       if (opts.maxChaos === 0) out.blocked.chaos = 'left out (Most Chaos Orbs per item is 0).';
       else if (!canAnnul) out.blocked.chaos = 'there is nothing unwanted for it to replace.';
@@ -3060,7 +3077,7 @@
       mulberry32, randomExample, eligiblePool, infuseOdds, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet, niceStep, niceOdds,
       UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, partSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, perfectOpenings, buildCtx, policy, nextStepDetail, modDiff, stepFits, landOdds, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
-      rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost: listedCost, forcedMod, isEssence, craftedIdx, hasCrafted, isEmotion, JEWEL, ASTRID, canSocket, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
+      rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost: listedCost, forcedMod, isEssence, craftedIdx, hasCrafted, isEmotion, JEWEL, ASTRID, SERLE, canSocket, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
     };
   }
 
@@ -3168,6 +3185,8 @@
       <li>Vaal Infusers: that each use adds quality and may lock the item is the game's own text. How often is not published. The odds here (5% for each point past the maximum, none on the first use) come from a player's test of 1,734 uses in patch 0.4, on items with a 20% maximum.</li>
       <li>Homogenising omens are left out: they were removed from the game in patch 0.4.</li>
       <li>Bloodmarks: each Bloodvial's suffixes come from the game files. Nobody knows how likely each one is, so they count as equal. Those that top players of this league wear are ticked to start with, and count by how many wear them. They are in the reroll options, not in the plans.</li>
+      <li>Serle's Triumph makes room for one more suffix on an item with a socket, and never leaves it. It is in the reroll options once the suffixes are full, with an Artificer's Orb counted for the socket; the plans do not use it.</li>
+      <li>A Liquid Emotion on a Diamond gives one of the three mods it has for the other jewels, all taken as equally likely.</li>
       <li>Not modelled: Upgrading Forgemarks on anything but the essence mod, and Omen of Putrefaction (a desecration that wipes the item and leaves up to 6 unrevealed modifiers).</li></ul></details>`; };
   const api = { RULES, sources, lootFilter, readyGoals, markReason, CATALYSTS, CAT_OMEN, DBL_OMEN, CAT_USE, createEngine, mulberry32, OM, BOSS_OMEN, PUTRE, TIER_NAMES, openOrb, REVEAL_OP, DEFAULT_MAX_CHAOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.PoE2Craft = api;

@@ -36,7 +36,7 @@ if '--currency' in sys.argv:   # art.py --currency <work> [urls.json]
     STRATS = {s.replace('\u2019', "'") for s in STRATS}
     want = {o['name'] for o in ix['operators'] + ix['omens']} | {n for n in pr if re.search(r'Catalyst$|Infuser$', n)} | {'Divine Orb', 'Vaal Orb', 'Chaos Orb', 'Exalted Orb', "Artificer's Orb", "Armourer's Scrap",
             "Blacksmith's Whetstone", *STRATS, "Arcanist's Etcher", 'Omen of Sanctification', 'Scroll of Wisdom', "Artificer's Shard",
-            'Void Flux', 'Blazing Flux', 'Chilling Flux', 'Crackling Flux', "Astrid's Creativity"}   # what the crafting engine adds by itself (OPS in craft_engine.js)
+            'Void Flux', 'Blazing Flux', 'Chilling Flux', 'Crackling Flux', "Astrid's Creativity", "Serle's Triumph"}   # what the crafting engine adds by itself (OPS in craft_engine.js)
     want |= set(json.load(open(os.path.join(ROOT, 'local', 'data', 'price_days.json'), encoding='utf-8'))['p'])   # what Strats > Prices can list (price_moves.py)
     if '--new' in sys.argv: have = json.loads(re.search(r'window\.ITEM_ART = (\{.*\});\n', open(os.path.join(ROOT, 'dashboard', 'asc_art.js'), encoding='utf-8').read()).group(1)); want = {n for n in want if n.lower().replace('\u2019', "'") not in have}
     by = {}

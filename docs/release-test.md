@@ -8,19 +8,22 @@ opened on the trade site, a real phone. Tell Claude what passed and what did not
 For a chat: give the owner the list under Now, in plain words. A line that passed is deleted here, one that failed becomes a fault in `HANDOFF.md`. A change adds a line under Now only for
 what a user would notice and no chat could try. After a release, what was not tried moves to Still to try. Keep Now under eight lines: take a few from Still to try when it is short.
 
-## Now: changed since 2026.12.31.1
+## Now: changed since 2026.12.31.2
+- [ ] **In the game:** use a lich omen with a bone, and count how many of the three mods to pick from are that lich's. Under Unsure rules on Crafting press One is, or All three are (`docs/crafting.md`, What a bone offers).
+- [ ] **In the game:** on a junk rare with a desecrated mod and nothing fractured, put a Forgemark on another mod, reforge, then use a bone: does it take it (`docs/crafting.md`, Unsure rules)?
+- [ ] **In the game:** on a rare armour or weapon with full suffixes and an empty socket, put in Serle's Triumph and copy it: under Suffixes it says 1 open (`docs/crafting.md`, A fourth suffix).
+- [ ] **In the game:** put Raw Bloodstone on a rare jewel of item level 65 or more: it takes it (`docs/crafting.md`, A fourth suffix).
+
+## Still to try: in releases already, never tried for real
+Take two or three each time. The names in brackets are where the part is described.
+
+**From 2026.12.31.2**
 - [ ] **In the game:** when a plan says a Perfect Orb of Transmutation, Perfect Orb of Augmentation or Perfect Regal Orb, use it and copy the item: Step by step takes the step and goes on (`docs/crafting.md`, Perfect Orbs to open with).
 - [ ] **In the game:** on a levelling plan, and under a character's Passive tree, press Send to the game. Open the build planner in the game: the plan is there, with a note on each passive (`docs/levelling.md`, In the game).
-- [ ] **In the game:** use a lich omen with a bone, and count how many of the three mods to pick from are that lich's. Under Unsure rules on Crafting press One is, or All three are (`docs/crafting.md`, What a bone offers).
 - [ ] **In the game:** put a Forgemark on a prefix and copy the item before and after: what came back is a prefix (`docs/crafting.md`, What a bone offers).
 - [ ] **In the game:** when the reroll advice says a Bloodvial, use it with the Forgemarks it names and reforge: the new suffix is one of those listed (`docs/crafting.md`, Bloodmark or Forgemark).
 - [ ] **App window:** open the app: your character is on top with its next step, the same one its Overview, Upgrades and tree name. Press Ctrl+K and type part of a passive: it goes there.
 - [ ] **In the game:** use one Vaal Infuser on an item at its maximum quality: it goes up by 1 or 2% and does not corrupt. On a Breach Ring at 40%, say whether the first one did (`docs/crafting.md`, Vaal Infusers).
-
-- [ ] **In the game:** on a junk rare with a desecrated mod and nothing fractured, put a Forgemark on another mod, reforge, then use a bone: does it take it (`docs/crafting.md`, Unsure rules)?
-
-## Still to try: in releases already, never tried for real
-Take two or three each time. The names in brackets are where the part is described.
 
 **From 2026.12.31.1**
 - [ ] **App window:** in Windows' settings turn apps to light (Personalisation, Colours): the dashboard and its title bar turn light while it is open. Close and open it: no dark flash. Then Settings > Light or dark > Dark: both turn dark and stay so after a restart.

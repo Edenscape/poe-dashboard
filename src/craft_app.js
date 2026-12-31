@@ -2039,7 +2039,7 @@ window.craftMount = function (ROOT, API) {
   const useHtml = () => `<div class="row use-row" role="group" aria-label="What is this item for?"><button type="button" class="btn small${mineOn() ? ' quiet' : ' on'}" data-use="" aria-pressed="${!mineOn()}">To sell</button><button type="button" class="btn small${mineOn() ? ' on' : ' quiet'}" data-use="me" aria-pressed="${mineOn()}">I'll use it</button></div>`;
   const planBusy = () => !!(AUTO_RUN || AUTO_RUN_T || ID_THEN || $('#btn-plan').disabled);
   const planStart = () => { if (!PLAN_VERDICT && !noCraft()) PLAN_WAIT = true; };
-  const RR_NAME = { reveal: 'Reveal', forge: 'Forgemark', blood: 'Bloodmark', desec: 'Desecrate', annul: 'Annul and refill', exalt: 'Exalt', chaos: 'Chaos', putre: 'Putrefaction', four: '+3 to +4' };
+  const RR_NAME = { reveal: 'Reveal', forge: 'Forgemark', blood: 'Bloodmark', desec: 'Desecrate', annul: 'Annul and refill', exalt: 'Exalt', chaos: 'Chaos', putre: 'Putrefaction', four: '+3 to +4', serle: 'A fourth suffix' };
   function rrSteps(o) {
     return o.steps.map(st => {
       const om = st.omens.length ? ' + ' + st.omens.map(esc).join(' + ') : '';
@@ -2062,6 +2062,7 @@ window.craftMount = function (ROOT, API) {
     if (o.kind === 'four') n.push(`At 34% of the right quality +3 to skills reads +4.${o.steps.length > 1 ? ' The cap is 20%, and the essence raises it to 40% with a locked prefix.' : ''}${o.pLoss > 0 ? ' The essence takes a random mod off, which can be a good one.' : ''}`);
     if (o.kind === 'annul') n.push(o.pLoss > 0 ? 'The Annulment picks at random, so check what it removed: if a good mod went, stop there and save the Exalted Orb.' : 'The Annulment can only hit unwanted mods here.');
     if (o.kind === 'flux') n.push(fluxGets(STATE, o.steps[0].op) + ` It never adds a second ${fluxEl(o.steps[0].op)} resistance.`);
+    if (o.kind === 'serle') n.push(`Your suffixes are full. ${ENG.SERLE} makes room for one more, and nothing on the item is touched. It needs an empty socket: an Artificer\u2019s Orb adds one, and its price is counted here. The rune never comes out.`);
     if (o.kind === 'exalt') n.push('Fills an open slot and removes nothing, but the slot is gone if it misses.');
     if (o.kind === 'chaos') n.push(o.pLoss > 0 ? 'The mod it removes is random, good ones included. Treat it as one try, not a loop.' : 'It can only hit unwanted mods here.');
     return n.join(' ');
