@@ -32,7 +32,8 @@ def more(sl):
     try: o = svc.bridge.call('get_build_summary', {'slot': sl, 'includeItemRaw': False}).get('stats') or {}
     except Exception: return {}
     f = lambda k: round(float(o[k]), 1) if isinstance(o.get(k), (int, float)) and not isinstance(o.get(k), bool) else None
-    return {'stun': f('StunThreshold'), 'ail': f('AilmentThreshold'), 'leech': f('LifeLeechGainRate') or 0, 'esregen': f('EnergyShieldRegenRecovery') or 0}
+    return {'stun': f('StunThreshold'), 'ail': f('AilmentThreshold'), 'leech': f('LifeLeechGainRate') or 0, 'esregen': f('EnergyShieldRegenRecovery') or 0,
+            'over': {k: round(f(k.capitalize() + 'ResistOverCap') or 0) for k in ('fire', 'cold', 'lightning')}}   # what a resistance has to spare
 def answer(au, sl=None):
     w, s = au.raw_stats, au.sustainable_pinnacle_stats; g = lambda k: getattr(w, k)
     return {'hits': {t: getattr(s, k + '_max_hit', None) for t, k in (('physical', 'phys'), ('fire', 'fire'), ('cold', 'cold'), ('lightning', 'lightning'), ('chaos', 'chaos'))}, **(more(sl) if sl else {}),
@@ -67,6 +68,12 @@ def with_lines(x, grp, lines, keep):
         svc.bridge.call('load_build_xml', p); OPEN.update(k=k, mods=own_mods(x))
     try: svc.bridge.call('set_config', {'slot': sl, 'customMods': '\n'.join(t for t in (OPEN['mods'], lines) if t)}); return answer(svc.audit_build(slot=sl, keep=keep or None), sl)
     except Exception: OPEN.clear(); raise
+OLD = []   # builds that are done with. Taking away the one that is open makes the engine load its first build again, 0.4 of the 1.0 seconds a measurement took (1 Jan 2027), so each goes once the next one is open
+def clear_old(but=None):
+    for s_ in [s_ for s_ in OLD if s_ != but]:
+        OLD.remove(s_)
+        try: svc.delete_slot(s_)
+        except Exception: pass
 for n, line in enumerate(sys.stdin):
     q = json.loads(line); sl = 'bw%d_%d' % (os.getpid(), n); grp = int(q.get('group') or a.group or 0) or None   # the main skill's group: each question may name its own
     try:
@@ -78,7 +85,7 @@ for n, line in enumerate(sys.stdin):
         else:
             x = on_group(x, grp); p = {'slot': sl, 'xml': x, 'name': sl}
             if grp: p['skillGroup'] = grp
-            svc.bridge.call('load_build_xml', p)
+            svc.bridge.call('load_build_xml', p); clear_old()
             r = answer(svc.audit_build(slot=sl, keep=q.get('keep') or None), sl)
             r['pack'] = packs(sl, grp)
             if not r['mana'][2]:   # Mana that comes back by leech counts as well: regeneration alone called a leeching build dry
@@ -94,10 +101,8 @@ for n, line in enumerate(sys.stdin):
                         for y in svc.bridge.call('calc_breakdown', dict({'slot': sl + 'b', 'query': k, 'limit': 1}, **({'skillGroup': grp} if grp else {}))).get('matchedOutputs') or []: o[y['key']] = y['value']
                     r['shock'] = [round(float(o.get(k) or d), 3) for k, d in (('ShockChance', 0), ('Speed', 1), ('ShockEffectMod', 1), ('ShockDuration', 8))]
                 except Exception: pass
-                try: svc.delete_slot(sl + 'b')
-                except Exception: pass
+                OLD.append(sl + 'b')
         ans = {'i': q['i'], 'r': r}
     except Exception as e: ans = {'i': q['i'], 'err': repr(e)[:400]}
-    try: svc.delete_slot(sl)
-    except Exception: pass
+    clear_old(OLD[-1] if OLD else None); OLD.append(sl)   # never more than a few are kept
     OUT.write(json.dumps(ans) + '\n'); OUT.flush()

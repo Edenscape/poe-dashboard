@@ -7,7 +7,7 @@ Path of Building is one busy thread and about half a gigabyte each, so more than
 free it stays at 4. The game is often open at the same time: half the threads leaves it room."""
 import os
 
-EACH = 0.5   # GB a process may need (0.45 measured since quick/quickpob.py, 26 Dec 2026)
+ROOM = ((12, 560, .95), (5, 280, .65), (0, 140, .5))   # with so many GB free: how many MB a process may pile up before it cleans up (a clean-up is a sixth of the work), and how many GB it then needs
 def free_gb():
     try:
         if os.name == 'nt':
@@ -16,10 +16,12 @@ def free_gb():
             m = M(); m.n = ctypes.sizeof(M); ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)); return m.avail / 2 ** 30
         return next(int(l.split()[1]) for l in open('/proc/meminfo') if l.startswith('MemAvailable')) / 2 ** 20
     except Exception: return None
+def room(free): return next(r for r in ROOM if (0 if free is None else free) >= r[0])
+def grow(): return room(free_gb())[1]
 def pick(threads, free):
     n = max(2, min(4, threads - 1))
     if threads >= 10: n = min(8, threads // 2)
-    return n if n <= 4 or free is None else max(4, min(n, int(free / EACH)))
+    return n if n <= 4 or free is None else max(4, min(n, int(free / room(free)[2])))
 def workers(): return pick(os.cpu_count() or 2, free_gb())
 def side():
     c = os.cpu_count() or 2; n = max(2, min(3, c - 1)); f = free_gb()

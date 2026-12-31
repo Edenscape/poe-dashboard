@@ -16,6 +16,36 @@ Unless a part says otherwise, nobody has looked at it in the Windows window, on 
 - Tested on Linux: a first install, moves there and back, no connection, a version that does not exist, and `test_spark` whole, once as pinned and once with GitHub away and other versions wanted.
 - Not tested: Windows, above all a Path of Building download that breaks off there.
 
+## Whole plans are compared, not sums (1 Jan 2027)
+Ten more kinds of builds (made up from the ready levelling plans, with fair rares: bow, staff, crossbow, blood, knives, poison, two-hander, Detonate Dead, shaman, oracle) went through whole analyses. They showed one fault in all of the choosing: it adds up what each idea does by itself.
+- **What it did:** a unique that takes all elemental resistance off the enemy stood beside an anoint and two passives that penetrate that resistance: +38% and +50% on paper, +4% and +6% together. A ring stood as a step at -0.5% boss DPS and five passives at +0.5%.
+- **`polish`** in `autoplan.py`, after the plan is settled: when a step does under half of what it did alone (and at least 3 points less), or a resistance fix was left out, the finished plan is measured against the same plan with one thing changed, the six most promising changes a
+  round, up to seven rounds. A change stays when the whole plan does at least 1 point more (`TOTAL`: the plan's own weights on the logarithm, as gains multiply), with no resistance, attribute or defence worse than the rules allow. On the first two builds: 90k boss DPS and +18% EHP where it was
+  82k and +4%, and 8.8k where it was 5.3k. A plan whose steps all do what they did alone costs no measurement.
+- **`"all"`** in `stack_plan.py`: several changes measured together, once. That is what makes a whole plan as cheap to ask for as one step.
+- **A resistance fix goes where it costs least** (`takes`): on the slot whose best other piece is worth least, no longer on the best fix's slot whatever it kept out. A step that closes the gap by itself and does more takes the fix's place (`NEED`); the fix comes back if that step falls out. The summary names the step that closes it.
+- **Ideas say what is left of them after the plan** (`AFTER` in `autoplan_words.py`): the strong ones that could stand beside it are measured on top of the finished plan, and one that loses more than half says so. They still show, and are still ordered by, what they do by themselves.
+- **A filler keeps nothing better out.** A strong unique that breaks a cap gets a piece to cover it (`with`). That piece goes on the slot where the least is lost (`takes`), and `polish` may take it and its unique out for something better in that slot: +38% Cold Resistance on an off-hand had kept out one worth +70%.
+- **When a cap breaks, the step worth least goes** (`settle`): of all the steps that took from that resistance, not the one that came last. `over` in a measurement is what a resistance has above its cap.
+- **Two hands** (`hands.py`): Path of Building takes the off-hand off when a two-hander is put in by hand, but keeps both in a build that is loaded, so a staff was measured, and advised, beside a focus. A change to Weapon 1 that takes both hands now empties the other one, in every measurement (`whole_item` in
+  `stack_plan.py`, so Check an item too), with Path of Building's own exceptions (quiver, Giant's Blood, Instruments of Power, Lord of the Wilds, Arcane Archery). Its entry says `off`: no plan has it with a step for the off-hand, it has to do more than the best one-hander and off-hand together, and the row says what goes.
+- **Only near you** (`NEAR`, `near_line`): Path of Building puts the enemy at no distance unless the config says one, so "against Enemies within 2m" and "Enemies in your Presence" always count. For a build whose skill hits from afar (no Distance to enemy, which `conditions.py` sets for melee skills) such a unique,
+  notable, anoint or support is Unsure, with the line it rests on, and no step, unless most top players of the build use it (50%; a unique 25%). It was half of the damage of two bow plans.
+- Not done there: what the build has already is still counted as near, and the accuracy it loses over distance is not. Jewels, runes and single mods are not looked at. Whether 4 metres of Presence is enough for a skill is not worked out.
+- `autoplan_words.py` holds the last part of `autoplan.py` (headline, summary, findings, what is said about each row). It is no module: `autoplan.py` runs it in its own place. The live dashboard's documents hold 256 KB and `autoplan.py` alone had filled one.
+- Not done: `sway.py` runs the picking without `polish`, so it speaks of the first plan where the two differ; a step only `polish` found is judged by its bar alone. Changes are tried one at a time, so two that only pay together are missed. The three plans of `plans.py` still start from sums and are then stacked.
+
+## A measurement in a third of the time (1 Jan 2027)
+Every answer is the same to the last digit: over a thousand measurements on eight very different builds, old against new, and a whole analysis. One measurement on 2 cores: 1.02 seconds before, 0.32 to 0.38 now on a plain build, 1.2 to 0.95 on one whose code names its quest choices.
+- **The build that was just measured goes once the next one is open** (`OLD` in `bench_worker.py`). Taking away the open one made Path of Building load its first build again for nothing: 0.4 seconds.
+- **The tree is worked out once a load** (`TREE` in `quick/quickpob.py`), not for the empty tree, the class, the Ascendancy, the passives and the end.
+- **Fixed quest rewards go on the tree before the build is worked out**, where the code says nothing about quests (`QUESTS`): poe2brain puts them on after, and everything was worked out twice. When the code names a choice it is left alone: doing that early as well gave another sheet DPS and Spirit on one build.
+- **Memory is cleaned up less often where there is plenty** (`cores.ROOM`): a process may pile up 140 MB, 280 with 5 GB free, 560 with 12. `cores.workers()` counts with it.
+- To compare: `POB_TREE_SLOW=1`, `POB_TWICE=1` or `POB_SLOW=1`. Test any change here the same way: the same plan file through `stack_plan.py` with the old and the new scripts, without `POE2_MEMO`, and the two outputs have to be equal.
+- A whole analysis on 2 cores, same build: 9:41 before, 5:36 now with the comparing of whole plans in it (choosing 5:01 to 2:17, measuring the plan 3:21 to 2:03).
+- What is left, by size: the what-ifs (one question takes 20 milliseconds, but a plan asks thousands), the modules of poe2brain, the small questions.
+- Not tested: Windows.
+
 ## What very different builds broke (31 Dec 2026)
 Six builds went through whole analyses, each twice with nothing remembered: a minion Infernalist, a Titan that does not trade, a Stormweaver on Chaos Inoculation, a Lich with Essence Drain, a Spirit Walker with
 companions, and a made-up level 34 Amazon. Five are other players' characters from poe.ninja and are not in the repository. **The second run gave the same plan, order and figures every time.** What was wrong
@@ -43,7 +73,7 @@ was wrong both times:
   analysis, so plan after plan could wear a build down.
 - **An idea that reads higher than the step in its place** says so: a step shows what it adds after the others, an idea what it gives by itself.
 - **Looked at and left:** the plan names what most top players press beside the main skill (Snap) as the main one when it does the most damage and the code has it selected.
-- Not done: only one resistance fix for each element, so a build far under its caps ends the plan still short (the summary says by how much). `better` tries one idea at a time and does not touch steps that need another. The Mana rule looks at each step by itself.
+- Not done: only one resistance fix for each element, so a build far under its caps ends the plan still short (the summary says by how much). `better` does not touch steps that need another. The Mana rule looks at each step by itself.
 
 ## No step that loses (29 Dec 2026)
 - **What happened:** a chaos resistance line on a body armour stood in the main plan and in Damage, Balanced and Survival at 0% boss DPS and about 2% less EHP. Not a wrong measurement: the plan

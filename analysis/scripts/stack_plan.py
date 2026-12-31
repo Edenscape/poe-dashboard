@@ -32,7 +32,8 @@ Gem swaps take the new gem's XML from another group in the build that already us
 "gem_xml": "<Gem .../>" in the step.
 Also (gaps.py): "skill": "<Skill>...</Skill>" adds a skill, "skill_off": "<name>" switches one off, "other_gem": {"group": n, "add": xml} or
 {"group": n, "swap": [old name, xml]} changes a support on another skill, "jewel": {"node": id, "text": item text} puts a jewel in a tree
-socket, "sub": [[old, new]] changes the build text itself, "lines": [...] counts lines as if the build had them.
+socket, "sub": [[old, new]] changes the build text itself, "lines": [...] counts lines as if the build had them, "all": [change, change ...] (in "alone") is
+all of those together, measured once: a whole plan for the price of one step. Whoever asks for it has checked its points.
 """
 import argparse, html, json, os, re, subprocess, sys, time
 import sys as _s, os as _o; _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
@@ -43,6 +44,7 @@ import bench
 from progress import Job
 from treepath import Tree, TITLE, fill, lines_for, main_skill, skill_text
 from shocked import share
+import hands
 import defence
 ap = argparse.ArgumentParser()
 for k in ('--poe2', '--xml', '--plan', '--out'): ap.add_argument(k, required=True)
@@ -70,6 +72,8 @@ def replace_lines(x, slot, pairs):
     return x[:m.start(2)] + body + x[m.end(2):]
 def whole_item(x, slot, text):
     '''another item in that slot (a unique, as Path of Building's own text): added to the build, worn in place of the old one'''
+    off = hands.frees(x, slot, text)
+    if off: x = hands.empty(x, off)   # it takes both hands
     new = str(max([int(i) for i in re.findall(r'<Item id="(\d+)"', x)] or [0]) + 1)
     try: old = slot_item(x, slot)
     except SystemExit: old = None
@@ -313,9 +317,11 @@ for c in plan.get('steps', []):
     x = apply(x, c); zap = zap or zaps(c); ask |= {len(jobs)} if zap else set(); todo_steps.append((c, len(jobs))); jobs.append(x)
 for c in plan.get('alone', []):
     if cut(c): todo_alone.append((c, None)); continue
-    try: made = apply(X0, c)
+    try:
+        made = X0
+        for d in c.get('all') or [c]: made = apply(made, d)   # "all": several changes together, measured once, at the end of them
     except SystemExit as e: print(c['key'], 'LEFT OUT:', e, flush=True); todo_alone.append((c, None)); BAD_[c['key']] = str(e)[:200]; continue   # one idea that does not fit the build must not cost the whole round
-    ask |= {len(jobs)} if zaps(c) else set(); todo_alone.append((c, len(jobs)))
+    ask |= {len(jobs)} if any(map(zaps, c.get('all') or [c])) else set(); todo_alone.append((c, len(jobs)))
     if set(c) <= {'key', 'lines'}: LINES0[len(jobs)] = (XF, '\n'.join(c['lines']))
     jobs.append(made)
 if ask: ask.add(0)

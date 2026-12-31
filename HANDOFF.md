@@ -26,12 +26,13 @@ Last updated: 1 Jan 2027, after a followed craft was given the same judge as its
   Crafting: weapon mods that need something say what, and mods that add little on a physical weapon are no hit (`docs/crafting.md`).
   Analysis: one plan in the headline and on the page, a better choice of steps, and what minions, companions, Chaos Inoculation, a low level and Essence Drain broke (`docs/analysis.md`, What very different builds broke).
   Look: the box over the game and the update notice are in the refined look (`docs/app.md`).
+  Analysis: finished plans are compared as a whole, ideas say what is left of them after the plan, and two-handers and what only works up close are read right, and a whole analysis takes about 40% less time (`docs/analysis.md`, Whole plans are compared, and A measurement in a third of the time).
   Analysis: every step of the last plan is measured again and reads done, still good or dropped, and why (`docs/analysis.md`, The last plan, measured again). The Deep analysis on Windows has not run on any of it; the six test builds passed on Linux on 1 Jan 2027.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 31 Dec 2026 (run 52889871477, on `4ef26d9`, the same code as 2026.12.31.3).
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
-- The live dashboard has the same page files and crafting data as `main` and the current stored analysis guide (1 Jan 2027, what very different builds broke). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
+- The live dashboard has the same page files and crafting data as `main` and the current stored analysis guide (1 Jan 2027, whole plans compared). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
 Nothing.
@@ -85,7 +86,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - New page files do not load on the live dashboard: publish the output of `local/tools/live_fold.py`.
 - The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py --newest` (`docs/analysis.md`). Run it also when nothing newer is out: it notes the patch, and until then saved levelling plans say that the planner has not caught up.
 - The Levelling plans job on GitHub saves new plans on `main`: publish them to the live dashboard after it (`level_plans.json` and `level_plans_2.json` from `live_fold.py` to `data/team/level/plans` and `plans_2`, and `craft_engine.js`, which holds the list of builds).
-- After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`). `autoplan.py` alone fills one of its documents (252 of 262 KB): move a part of it to a file of its own before it grows by more than 10 KB.
+- After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`). `autoplan.py` is the biggest file in it: `autoplan_words.py` took its last part (1 Jan 2027), so the documents have room again.
 - The live dashboard reads the crafting and tree data (`cr_g_*`, `cr_index`, `cr_trade`, `modtiers`, `explain`, `treemap` ...) from uploaded copies: after a change to one in `local/data/`, upload it as an asset and point `datasets/<name>` at it.
   Compare the checksums in the asset list with `local/data/` (the three price files are reshaped by the morning copy, so they differ). Eight `cr_g_*` files were four days behind until 31 Dec 2026.
 - `build.py` writes the mark of the rules into `analysis/scripts/rulesv.py` and `dashboard/craft_engine.js`: run it after a change to either, also when no page file changed.

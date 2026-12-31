@@ -348,7 +348,7 @@ with tempfile.TemporaryDirectory() as d:
     r = subprocess.run([sys.executable, '-X', 'utf8', os.path.join(S, 'prep_build.py'), '--poe2', 'none', '--out', d, '--xml', f, '--no-check', '--skill-group', '1', '--main-active', '2'], capture_output=True, text=True)
     got = open(os.path.join(d, 'build.xml'), encoding='utf-8').read() if r.returncode == 0 else ''
     must('mainActiveSkill="2"' in got and 'mainActiveSkillCalcs="2"' in got, 'prep_build.py selects the cast skill in its group' + ('' if r.returncode == 0 else ': ' + (r.stderr or r.stdout)[-300:]))
-AP = open(os.path.join(S, 'autoplan.py'), encoding='utf-8').read(); m = re.search(r"^FAR = re\.compile\((.*)\)\s*$", AP, re.M)
+AP = ''.join(open(os.path.join(S, f), encoding='utf-8').read() for f in ('autoplan.py', 'autoplan_words.py')); m = re.search(r"^FAR = re\.compile\((.*)\)\s*$", AP, re.M)
 must(m is not None, 'autoplan.py still knows which picks depend on distance')
 if m:
     FAR = eval('re.compile(%s)' % m[1], dict(re=re))
@@ -577,10 +577,39 @@ def BT_(steps, items, lv=8, bud=50, **k):
     """better() on made-up ideas: name -> (worth, kind, slot or passives, points from levels?, price)"""
     ME_ = {n: {'kind': v[1], 'name': n, 'slot': v[2] if isinstance(v[2], str) else None, 'ids': v[2] if isinstance(v[2], list) else [], 'price': v[4] if len(v) > 4 else 0, 'old': 'x' if v[1] in ('gem', 'anoint') else ''} for n, v in items.items()}
     EN_ = {n: dict({'key': n}, **({'slot': v[2], 'replace': [['a', 'Allocates ' + n if v[1] == 'anoint' else 'b']]} if isinstance(v[2], str) else dict(alloc=v[2], points_from='levels'))) for n, v in items.items()}; val_ = lambda n: items[n][0]
-    return fn('autoplan.py', 'better', dict({'FIX': [], 'META': ME_, 'E': EN_, 'plans': plans, 'val': val_, 'kinds': lambda *t: sorted((n for n in items if items[n][1] in t), key=lambda n: -val_(n)), 'SHAKY': lambda n: False, 'free_set': lambda n: False, 'SOLO': False, 'BUD': bud, 'LV': lv, 'holds': lambda ks: True}, **k))(steps)
+    env = dict({'FIX': [], 'NEED': [], 'META': ME_, 'E': EN_, 'plans': plans, 'val': val_, 'kinds': lambda *t: sorted((n for n in items if items[n][1] in t), key=lambda n: -val_(n)), 'SHAKY': lambda n: False, 'free_set': lambda n: False, 'SOLO': False, 'BUD': bud, 'LV': lv, 'holds': lambda ks: True}, **k)
+    for n in ('lv', 'pay_', 'same', 'fresh_', 'moves', 'better', 'hands_'): env[n] = fn('autoplan.py', n, env)
+    return env if steps is None else env['better'](steps)
 IT2_ = {'gun': (3.6, 'gear', 'Weapon 1'), 'rune': (8, 'rune', 'Weapon 1', 0, 1), 'boots': (6, 'gear', 'Boots'), 'bootrune': (6.5, 'rune', 'Boots', 0, 1), 'ano': (4, 'anoint', 'Amulet', 0, 1), 'ano2': (9, 'anoint', 'Amulet', 0, 2), 'amu': (5, 'gear', 'Amulet')}
 got = BT_(['ano', 'gun', 'boots', 'amu'], IT2_); must(sorted(got) == ['amu', 'ano2', 'boots', 'rune'], 'an idea worth clearly more than what it takes the place of is the step, one worth about the same is not: %s' % got)
 got = BT_(['big'], {'big': (10.7, 'passive', [1, 2, 3, 4, 5]), 'x': (7.5, 'passive', [6, 7, 8]), 'y': (5.9, 'passive', [9, 10, 11])}, lv=6); must(sorted(got) == ['x', 'y'], 'two passives that do more with the same points than the best one alone: %s' % got)
+
+# whole plans are compared, never sums: 'bare' takes the enemy's resistance away, which leaves 'pen' and 'pen2' with nothing to do (1 Jan 2027)
+IT3_ = {'bare': (50, 'unique', 'Body Armour', 0, 1), 'pen': (30, 'passive', [1, 2, 3]), 'crit': (20, 'passive', [4, 5, 6]), 'pen2': (25, 'passive', [7, 8, 9])}; env_ = BT_(None, IT3_, lv=3, bud=50)
+def all_(ks): x = 1.0; [x := x * (1 + (1 if n in ('pen', 'pen2') and 'bare' in ks else IT3_[n][0]) / 100) for n in ks]; return {'dps_pct': round((x - 1) * 100, 1), 'ehp_pct': 0, 'def_pct': 0, 'res': {}, 'key': 'w'}
+def seq_(ks): return list(ks), {'steps': [dict(all_(ks[:i + 1]), key=k, dps_pct=((1 + all_(ks[:i + 1])['dps_pct'] / 100) / (1 + all_(ks[:i])['dps_pct'] / 100) - 1) * 100) for i, k in enumerate(ks)]}
+import types, math
+env_.update(WD=1, WE=.6, WM=.1, WC=0, SHORT=[], FOL={}, FOCUS='both', G=1, math=math, followed=types.SimpleNamespace(spent=lambda f: 1), DEFP=lambda r: 0, score=lambda r: r['dps_pct'], settle=seq_, arrange=lambda ks: ks,
+            measure=lambda p, o: {'alone': [dict(all_([e['key'] for e in a['all']]), key=a['key']) for a in p['alone']]}, print=lambda *a, **k: None); env_['TOTAL'] = fn('autoplan.py', 'TOTAL', env_)
+got = fn('autoplan.py', 'polish', env_)(*seq_(['bare', 'pen'])); must(got[0] == ['bare', 'crit'], 'the finished plan gives up a step that another one left with nothing to do, for one that still does something: %s' % got[0])
+got = fn('autoplan.py', 'polish', dict(env_, measure=lambda *a: 1 / 0))(*seq_(['bare', 'crit'])); must(got[0] == ['bare', 'crit'], 'and a plan whose steps all do what they did alone costs no measurement')
+
+# what only works on an enemy near you is no step for a build that hits from afar (1 Jan 2027)
+nr_ = lambda kind, **m: fn('autoplan.py', 'near_line', {'META': {'k': dict({'kind': kind, 'name': 'N'}, **m)}, 'node': lambda i: {'isNotable': i == 1, 'stats': ['25% increased Damage with Hits against Enemies within 2m'] if i < 3 else ['10% increased Damage']}, 'UTEXT': {'N': 'N\nBow\n{tags:cold}Enemies in your Presence have no Elemental Resistances', 'A': 'A\nBow\nAllies in your Presence deal more Damage\nCurses you inflict spread to enemies within 3 metres when Cursed enemy dies'},
+       'treepath': __import__('types').SimpleNamespace(support_text=lambda n: 'dealing more damage based on how close they are to you' if n == 'N' else 'dealing more damage'), 'NEAR': eval(re.search(r'^NEAR = (re\.compile\(.*?re\.I\));', AP, re.M)[1])})('k')
+must([bool(nr_('passive', ids=[1])), bool(nr_('passive', ids=[2])), bool(nr_('passive', ids=[3])), bool(nr_('unique')), bool(nr_('unique', name='A')), bool(nr_('gem')), bool(nr_('gem', name='A')), bool(nr_('rune'))] == [True, False, False, True, False, True, False, False],
+     'a notable, a unique and a support that need the enemy close are found, small passives on the way and what helps allies are not')
+
+# a weapon that takes both hands leaves nothing for the other one (1 Jan 2027: a staff was advised beside a focus)
+import hands
+hands._B.update({'Oak Staff': ('Staff', True), 'Old Bow': ('Bow', True), 'Big Axe': ('Two Hand Axe', True), 'Small Wand': ('Wand', False), 'Blue Focus': ('Focus', False), 'Full Quiver': ('Quiver', False), 'Iron Targe': ('Targe', False)})
+hx_ = lambda main, off, nodes='1,2': '<Spec nodes="%s"/><Items><Item id="1">\nRarity: RARE\nA\n%s\n</Item><Item id="2">\nRarity: RARE\nB\n%s\n</Item><ItemSet id="1"><Slot name="Weapon 1" itemId="1"/><Slot name="Weapon 2" itemId="2"/></ItemSet></Items>' % (nodes, main, off)
+un_ = lambda base: 'Rarity: UNIQUE\nThing\n' + base
+must([hands.frees(hx_('Small Wand', 'Blue Focus'), 'Weapon 1', un_('Oak Staff')), hands.frees(hx_('Small Wand', 'Blue Focus', '1,20701'), 'Weapon 1', un_('Oak Staff')), hands.frees(hx_('Old Bow', 'Full Quiver'), 'Weapon 1', un_('Old Bow')), hands.frees(hx_('Old Bow', 'Full Quiver'), 'Weapon 1', un_('Small Wand')),
+      hands.frees(hx_('Big Axe', 'Iron Targe'), 'Weapon 1', un_('Big Axe')), hands.frees(hx_('Big Axe', 'Iron Targe', '32349'), 'Weapon 1', un_('Big Axe')), hands.frees(hx_('Small Wand', 'Blue Focus'), 'Weapon 1', un_('Small Wand')), hands.frees(hx_('Small Wand', 'Blue Focus'), 'Weapon 2', un_('Blue Focus'))]
+     == ['Weapon 2', None, None, 'Weapon 2', 'Weapon 2', None, None, None], 'a two-hander empties the other hand, but for a quiver with a bow and what three keystones allow')
+must('itemId="0"' in hands.empty(hx_('Small Wand', 'Blue Focus'), 'Weapon 2') and hands.held(hands.empty(hx_('Small Wand', 'Blue Focus'), 'Weapon 2'), 'Weapon 2') == (None, ''), 'and that slot then holds nothing')
+must(plans.clash({'e': {'off': 'Weapon 2'}, 'slot': 'Weapon 1'}, {'e': {}, 'slot': 'Weapon 2'}) and not plans.clash({'e': {}, 'slot': 'Weapon 1'}, {'e': {}, 'slot': 'Weapon 2'}), 'no plan has a two-hander and an off-hand')
 
 # light or dark (30 Dec 2026): a colour with no light partner is a dark patch on a light page, and nothing else would say so
 sys.path.insert(0, HERE); import light; bare_ = []
@@ -591,10 +620,10 @@ must(light.pairs('a { color: #fff; background: rgba(0,0,0,.2) url("x#fff"); mask
 nest_ = 'a { background: light-dark(#ffffff, var(--x, var(--y, light-dark(#eee, #16161c)))); }'
 must(light.pairs(nest_) == nest_, 'a pair with variables in it is left as it is (30 Dec 2026: the shortcuts card came out dark on a light page)')
 
-def settled(kinds_, gives):
+def settled(kinds_, gives, base=None):
     """autoplan.py's settle on made-up steps: kinds_ {key: slot}, gives(keys before, key) -> what the step measures there"""
     M_ = {k: {'kind': 'gear', 'slot': s} for k, s in kinds_.items()}; sc = lambda r: r['dps_pct'] + .5 * r['def_pct']; one = {k: gives([], k) for k in kinds_}; v = lambda k: sc(one[k])
-    g = dict(META=M_, BUD=50, RES=one, E={k: k for k in kinds_}, G=1, FIX=[], good=list(kinds_), BASE={}, SHORT=['fire'], OUT=set(), LOST={}, val=v, score=sc, floor=lambda k: .5, holds=lambda ks: True, SHAKY=lambda k: False, kinds=lambda *t: sorted(kinds_, key=lambda k: -v(k)),
+    g = dict(META=M_, BUD=50, RES=one, E={k: k for k in kinds_}, G=1, FIX=[], good=list(kinds_), BASE=base or {}, SHORT=['fire'], OUT=set(), LOST={}, val=v, score=sc, floor=lambda k: .5, holds=lambda ks: True, SHAKY=lambda k: False, kinds=lambda *t: sorted(kinds_, key=lambda k: -v(k)),
              costs=lambda r: defence.costs(r['dps_pct'], r['ehp_pct'], 1, .5), measure=lambda p, o: {'steps': [dict(gives(p['steps'][:i], k), key=k) for i, k in enumerate(p['steps'])]})
     g['instead'] = fn('autoplan.py', 'instead', g); st = fn('autoplan.py', 'settle', g); return lambda ks: (lambda out: (out[0], [s['key'] for s in out[1]['steps']], sorted(g['LOST'])))(st(ks))
 gv_ = lambda before, k: {'dps_pct': 10 if k == 'ring' else 0, 'ehp_pct': {'chaos': -2.3 if before else 1.5, 'life': 3, 'ring': 0}[k], 'def_pct': {'chaos': 8, 'life': 3, 'ring': 0}[k]}
@@ -602,6 +631,9 @@ must(settled({'ring': 'Ring 1', 'chaos': 'Body Armour', 'life': 'Body Armour'}, 
 must(settled({'ring': 'Ring 1', 'chaos': 'Body Armour'}, gv_)(['ring', 'chaos']) == (['ring'], ['ring'], ['chaos']), 'and with no other piece it is dropped')
 rs_ = lambda b, k: {'dps_pct': 9, 'ehp_pct': 0, 'def_pct': 0, 'res': {'fire': 60 if k == 'uniq' else 75 if 'fix' in b or k == 'fix' else 65}}
 must(settled({'fix': 'Boots', 'ring': 'Ring 1', 'uniq': 'Belt'}, rs_)(['fix', 'ring', 'uniq'])[0] == ['fix', 'ring'], 'a step that takes back the resistance a step before it closed is no step (31 Dec 2026)')
+over_ = {'big': 20, 'small': 15, 'other': 0}; wo_ = {'big': 90, 'small': 6, 'other': 8}
+def rv_(b, k): left = 30 - sum(over_[q] for q in b + [k]); return {'dps_pct': wo_[k], 'ehp_pct': 0, 'def_pct': 0, 'res': {'fire': min(75, 75 + left)}, 'over': {'fire': max(0, left)}, 'breaks': ['fire res'] if left < 0 else []}
+must(settled({'small': 'Ring 1', 'other': 'Belt', 'big': 'Weapon 1'}, rv_, base={'res': {'fire': 75}, 'over': {'fire': 30}})(['small', 'other', 'big'])[0] == ['other', 'big'], 'when a resistance falls under its cap, the step worth least of those that took from it goes, not the last one')
 SK_ = fn('autoplan.py', 'sinks', {'RES': {'u': {'res': {'fire': 20, 'cold': 40}}, 'v': {'res': {'fire': 34, 'cold': 20}}}, 'BASE': {'res': {'fire': 34, 'cold': 40}}, 'SHORT': ['fire', 'cold'], 'META': {'u': {'kind': 'unique'}, 'v': {'kind': 'gear'}, 'f': {'el': 'cold'}}, 'FIX': ['f'], 'shut': lambda f: True})
 must((SK_('u'), SK_('v')) == (['fire'], []), 'what lowers a resistance that is short and stays short is no step; one the plan closes is judged on top of that')
 must([knobs.penalty(l) for l in (5, 15, 16, 34, 60, 64, 65, 97)] == [0, 0, -10, -20, -40, -50, None, None], 'in the campaign the resistances are read with what the act takes off, from level 65 with the endgame penalty')
@@ -738,7 +770,7 @@ console.log(JSON.stringify([h(hit(3612), U), h(hit(4300), U), h(hit(3612)), h(hi
     must(got == [['Get 45 more Intelligence', 'Free up 30 Spirit', 4], ['Free up 30 Spirit'], [3, 4, 5, 1, 2], [4, 2, 3], [3, 4, 5], [1], [3]], 'the next 3 steps: broken things, then the most missing resistance, then the plan (%s)' % (got,))
 
 # guidance (29 Dec 2026): the doubts the page looks for are sentences autoplan.py still writes, and the steps in game come out right
-GD = open(os.path.join(HERE, '..', '..', 'src', 'guide.js'), encoding='utf-8').read(); AP_ = open(os.path.join(HERE, '..', '..', 'analysis', 'scripts', 'autoplan.py'), encoding='utf-8').read()
+GD = open(os.path.join(HERE, '..', '..', 'src', 'guide.js'), encoding='utf-8').read(); AP_ = open(os.path.join(HERE, '..', '..', 'analysis', 'scripts', 'autoplan.py'), encoding='utf-8').read() + open(os.path.join(S, 'autoplan_words.py'), encoding='utf-8').read()
 CO_ = open(os.path.join(HERE, '..', '..', 'src', 'core.js'), encoding='utf-8').read(); CO_ = CO_[CO_.index('const DOUBTS = ['):CO_.index('function apart(d)')]
 gone = [x for x in re.findall(r"^  \[/(.+?)/i, '", CO_, re.M) if not re.search(x.replace('\\b', ''), AP_, re.I)]
 must(len(re.findall(r"^  \[/(.+?)/i, '", CO_, re.M)) >= 5 and not gone, 'every doubt the page looks for is still written by the analysis (%s)' % (gone or 'all found'))

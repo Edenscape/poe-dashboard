@@ -36,6 +36,7 @@ def clash(a, b):
     """two changes that cannot both be made"""
     A, B = a['e'], b['e']
     if a['slot'] and a['slot'] == b['slot'] and not lines_apart(A, B): return True
+    if A.get('off') and A['off'] == b['slot'] or B.get('off') and B['off'] == a['slot']: return True   # a weapon that takes both hands, and a change to what the other hand held
     if A.get('notable') and A['notable'] == B.get('notable'): return True   # the same notable twice, with points and as an anoint, counts once
     if A.get('only') and A.get('only') == B.get('only'): return True   # two answers to one question, such as what the free Spirit goes to
     ga, gb = A.get('gem_swap') or [], B.get('gem_swap') or []

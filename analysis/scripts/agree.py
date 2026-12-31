@@ -86,7 +86,8 @@ def why_thin(T, j):
 # ---- what else makes a suggestion unsure (29 Dec 2026): the number may not be what the player gets, whatever top players do. Such a row is shown
 # under the others with the reason and is never a step. Not here: what is hard to come by (a drop, a corruption, random mods) or leaves you short of
 # something. Those numbers hold once you have it, and the row says what it takes
-DOUBT = {'distance': lambda m: 'the gain depends on how far you stand from the enemy',
+DOUBT = {'near': lambda m: 'it only works on enemies near you, and your skill hits from afar',
+         'distance': lambda m: 'the gain depends on how far you stand from the enemy',
          'conditional': lambda m: 'the gain counts a condition as met that may not hold in your fights',
          'top support': lambda m: 'most top players keep %s, and Path of Building cannot see what it does' % (m.get('old') or 'the support it replaces'),
          'kept unique': lambda m: 'it replaces a unique whose worth these numbers do not show',

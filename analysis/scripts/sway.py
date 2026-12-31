@@ -102,7 +102,7 @@ def finding(S, safety=None):
     tail = ' or double of each, or with defence judged on EHP alone or mostly on your weakest hit, '
     if safety in SAFE_WORD: t = '%s (Settings > Damage or defence: %s); the plan\'s other weights are our own choice. Here %s. At half' % ('You set what defence is worth' if safety != 'even' else 'What defence is worth is yours to set', SAFE_WORD[safety], lst(what)) + tail
     else: t = 'The plan\'s weights are our own choice: %s. At half' % lst(what) + tail
-    n, c, s = S['steps'], S['close'], S['swaps']; names = lambda L: lst([x['name'] for x in L[:4]] + (['%d more' % (len(L) - 4)] if len(L) > 4 else []))
+    n, c, s = S['steps'], S['close'], S['swaps']; names = lambda L: (lambda N: lst(N[:4] + (['%d more' % (len(N) - 4)] if len(N) > 4 else [])))(list(dict.fromkeys(x['name'] for x in L)))   # the same unique for two ring slots is named once
     if not c: t += 'none of the %d steps would be dropped.' % n if n > 1 else 'the one step would not be dropped.'
     else: t += '%d of the %d steps would not be %s (%s from which weight): %s.' % (len(c), n, 'one' if len(c) == 1 else 'steps', 'its row says' if len(c) == 1 else 'their rows say', names(c))
     if s: t += ' Tried %s: %s.' % ('in their place' if c else 'beside them', names(s))

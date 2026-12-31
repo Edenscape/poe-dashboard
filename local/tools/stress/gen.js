@@ -6,7 +6,7 @@ for(const f of fs.readdirSync(R+'/local/data').filter(f=>/^cr_g_/.test(f))){cons
 const slugs=Object.keys(ENG.G).filter(s=>ENG.G[s].loaded);
 function make(seed,slug,o={}){const rnd=Craft.mulberry32(seed),pick=a=>a[Math.floor(rnd()*a.length)],ri=(a,b)=>a+Math.floor(rnd()*(b-a+1));
  const bases=[...ENG.G[slug].bases.values()].filter(b=>!b.tags.includes('not_for_sale'));if(!bases.length)return null;const base=o.base?bases.find(b=>b.n===o.base):pick(bases);
- const ilvl=o.ilvl||Math.max(base.dl||1,ri(65,86));let st=ENG.freshState(slug,base,ilvl);if(!st)return null;const rng=Craft.mulberry32(seed*7+1);
+ const ilvl=o.ilvl||Math.max(base.dl||1,ri(65,86));let st=ENG.freshState(slug,base.n,ilvl);if(!st)return null;const rng=Craft.mulberry32(seed*7+1);
  const rar=o.rarity||pick(['rare','rare','rare','rare','magic','normal']);let want=0;
  if(rar==='rare'){const r=ENG.applyOp(st,'Orb of Alchemy',[],rng,new Set());if(!r.ok)return null;st=r.state;const[p,s]=ENG.maxSlots(st);want=o.n||ri(Math.min(3,p+s),p+s);for(let k=0;st.mods.length<want&&k<20;k++){const x=ENG.applyOp(st,pick(['Exalted Orb','Exalted Orb','Perfect Exalted Orb']),[],rng,new Set());if(x.ok)st=x.state;}}
  if(rar==='magic'){let r=ENG.applyOp(st,'Orb of Transmutation',[],rng,new Set());if(!r.ok)return null;st=r.state;if(rnd()<.6){r=ENG.applyOp(st,'Orb of Augmentation',[],rng,new Set());if(r.ok)st=r.state;}}
