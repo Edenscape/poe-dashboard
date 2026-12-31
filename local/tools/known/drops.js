@@ -41,6 +41,11 @@ module.exports = [
   // ---- the lesser essence led, dearer than the Greater one and a tier worse (31 Dec 2026)
   { name: 'magic amulet: a high resistance, an essence comes next', ...it('Amulets', 'Gold Amulet', [FIRE], { rarity: 'Magic' }), call: ['Craft', 'Gamble'], never: /(^|[^r] )Essence of Opulence/ },
   { name: 'magic ring: high life, an essence comes next', ...it('Rings', 'Gold Ring', [LIFE], { rarity: 'Magic' }), call: ['Craft', 'Gamble'], never: /(^|[^r] )Essence of Opulence/ },
+  // ---- desecrated sword mods that need something (31 Dec 2026): Ready Stance and Surrounded are good mods, channelling and Buried Blades suit too few builds to be
+  { name: 'sword: top physical lines, one prefix left', ...it('Two Hand Swords', 'Greatsword', ['174% increased Physical Damage', 'Adds 45 to 72 Physical Damage', '27% increased Attack Speed', '+4 to Level of all Melee Skills', '+18% to Critical Damage Bonus']), call: ['Craft'], says: /Jawbone/ },
+  { name: 'sword: a Ready Stance mod and a top physical line', ...it('Two Hand Swords', 'Greatsword', ['174% increased Physical Damage', '95% increased Damage if you have used a skill from Ready Stance Recently']), call: ['Craft', 'Sell'] },
+  { name: 'sword: only a Buried Blades mod', ...it('Two Hand Swords', 'Greatsword', ['95% increased Damage while at least 5 Buried Blades are in your Presence', '+7 to Strength']), call: ['Vendor'] },
+  { name: 'sword: only a channelling mod', ...it('Two Hand Swords', 'Greatsword', ['Channelling Skills deal 95% increased Damage', '+7 to Strength']), call: ['Vendor'] },
   // ---- a plain copy that fits two sets of mods says so with its call
   { name: 'dagger: a hybrid or two single mods', ...it('Daggers', '@Daggers', ['70% increased Physical Damage', '+163 to Accuracy Rating', 'Adds 1 to 5 Lightning Damage']), call: ['Craft', 'Gamble', 'Sell', 'Vendor'], says: /Ctrl\+Alt\+C/ },
 ];

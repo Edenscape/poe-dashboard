@@ -215,6 +215,19 @@ From a second look at how Desecration works. `RULE` in `craft_engine.js` has eve
 - **Odds as ten dots** (`ten` in `craft_app.js`): the chance to finish and the chance of the next move, beside the number, always out of ten.
 - Not tested: a real reveal with a lich omen (in `docs/release-test.md`), a jewel with a bone.
 
+## Desecrated sword mods that need something (31 Dec 2026)
+Swords have five desecrated prefixes with the same big roll (60 to 79% on one hand, 86 to 99% on two), and each only works while something is true. The page counted Surrounded as a good mod like any other and Ready Stance as junk.
+- **What counts** (`DEMAND.attack` in `craft_data.js`, our own choice): Ready Stance 0.45, Surrounded 0.4, just over the line. Channelling and Buried Blades suit too few builds and are not good mods, nor is ailment magnitude.
+- **What each needs** is `COND`, there too. It is said under the plan for a mod on the item or picked as a goal (`condNote` in `src/craft_app.js`) and under the hits a move can land (`condHits`).
+- **A lich omen that makes sure of one and nothing else** still leads: it costs next to nothing and cannot miss. Leaving such mods out of the goal was tried: a sword one prefix short was then told to spend 13 div, mostly for accuracy and elemental damage. The page now says
+  Safe, not the best, how often the best mod that always works is offered without that omen, and what the other lich gives.
+- **The order on a reveal** is the order of the list, and it says so. On a weapon with physical lines and no elemental ones, `increased Elemental Damage with Attacks` and plain accuracy go last (`late` in `anyGoodTargets`).
+- **What it rests on:** one build measured in Path of Building as the third prefix of a physical two-hander: Surrounded 86 to 99% gave 11 to 13% boss DPS, Ready Stance the same while it is up, top physical and accuracy 11%, top flat elemental 7 to 10%, elemental damage with attacks and accuracy
+  under 1%. Of 30 rare swords of this league's top players none had either mod and nearly all had physical and accuracy; 38% of the top players of the main sword ascendancy wear Constricting Command.
+- Known drops: four swords in `drops.js`.
+- Not tested: a real reveal in the game, on the live page with a hidden mod.
+- Not done: on such a weapon elemental damage with attacks and accuracy still count as a hit in the odds, only their place in the list changed. The box over the game does not say what a mod needs. Conditional mods of other weapons (marked enemies, Empowered Attacks) are not explained.
+
 ## Unsure rules: checked against the player's own items (30 Dec 2026)
 Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.
 - **Where a pair comes from** (`learnFrom` in `src/craft_app.js`): a step followed in Step by step (the orb is known), or any item copied twice (it is not: then only what no other orb can do counts, such as a

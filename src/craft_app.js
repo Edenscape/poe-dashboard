@@ -16,7 +16,7 @@ window.craftMount = function (ROOT, API) {
   }
   ROOT.addEventListener('error', e => { const x = e.target && e.target.closest && e.target.closest('.ico'); if (x) (x.parentNode.closest && x.parentNode.closest('svg.ico') || x).remove(); }, true);   // offline: the words carry it alone
 
-  const { EXAMPLE_SPECS, EXAMPLES, priceKit, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
+  const { EXAMPLE_SPECS, EXAMPLES, priceKit, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
   let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null;
   let PLAN_EV = null, RR_PAYS = null, RR_FILL = null;   // what the best plan, and the best single reroll, earn on average: the two boxes have to agree on what to do
   const GROUP_LOADS = new Map();
@@ -447,7 +447,7 @@ window.craftMount = function (ROOT, API) {
     const lich = good && p.desec && p.desec.boss && good.mods.filter(m => m.boss === p.desec.boss), offer = lich && lich.length ? Object.assign({}, good, { mods: lich }) : null;
     // only what this orb can land: one side when an omen or the free slots say so
     const goodAt = l => { if (!good || !good.both) return good; const o = ENG.openOn(state), n = (l || []).length === 1 ? (/Sinistral/.test(l[0]) ? 'prefix' : 'suffix') : state.rarity !== 'rare' || p.fix === 'annul' ? null : o.suffix <= 0 && o.prefix > 0 ? 'prefix' : o.prefix <= 0 && o.suffix > 0 ? 'suffix' : null, L = n && good.mods.filter(m => m.side === n); return L && L.length ? Object.assign({}, good, { mods: L }) : good; };
-    const pickOne = good ? 'Three mods are offered. Take one of these:' : `Take ${list || 'a wanted mod'} if it is one of the three offered.`;
+    const pickOne = good ? `Three mods are offered. Take one of these${good.mods.length > 1 ? ', the higher on the list the better' : ''}:` : `Take ${list || 'a wanted mod'} if it is one of the three offered.`;
     // nothing wanted offered: name the kinds worth taking on this very item, the ones that shut out the most junk
     const elseTake = (side, floor, boss) => {
       const later = used('fill') || used('blk') || used('cat'), L = later ? ENG.blockerList(state, ENG.wantSet(TARGETS), { side, floor, boss }).slice(0, 4) : [];
@@ -612,6 +612,21 @@ window.craftMount = function (ROOT, API) {
   /** The mods a plan for one more good mod counts as a hit, by name and lowest roll, best first. */
   const modLine = m => `${m.txt} (T${m.tier}${m.tier > m.best ? ' or better' : ''})`;
   const oddsTxt = p => p < 0.001 ? 'under 0.1%' : pctf(p);
+  /** What a mod needs before it does anything (COND): [words, short name, what it needs], undefined for one that always works. */
+  const condOf = t => COND.find(([re]) => re.test(String(t || ''))), condSay = L => [...new Set(L)].map(c => `<p class="note slot-note"><b>${esc(c[1][0].toUpperCase() + c[1].slice(1))}</b> ${esc(c[2])}.</p>`).join('');
+  /** The same for the mods on the item and the exact ones asked for. */
+  const condNote = () => condSay((STATE ? STATE.mods.map(x => x.m && condOf(x.m.txt)) : []).concat(TARGETS.filter(t => !t.anyGood).map(t => condOf((((ENG.familyList(STATE.slug, STATE.ilvl).find(f => f.fam === t.fam) || {}).tiers || [])[0] || {}).txt))).filter(Boolean));
+  /** Under the hits of a move: what the ones it can land need. When a lich omen makes sure of one of those and nothing else, also how likely the best mod that always works is without that omen, and what another lich would give. */
+  function condHits(L, nx) {
+    const on = nx ? L.filter(x => x.p) : L, C = on.map(x => condOf(x.m.txt)).filter(Boolean); if (!C.length) return '';
+    const lich = Object.values(PoE2Craft.BOSS_OMEN), om = (nx && nx.omens) || []; let h = '';
+    if (nx && C.length === on.length && om.some(o => lich.includes(o))) {
+      const R = goodOdds({ mods: L.map(x => x.m).filter(m => !condOf(m.txt)).sort((a, b) => b.want - a.want) }, Object.assign({}, nx, { omens: om.filter(o => !lich.includes(o)) })).find(x => x.p);
+      if (R) h = `<p class="note slot-note"><b>Safe, not the best.</b> ${esc(modLine(R.m))} works on every build, but without ${esc(om.find(o => lich.includes(o)))} it is only offered ${oddsTxt(R.p)} of the time.</p>`;
+      h += L.filter(x => !x.p && x.m.boss && condOf(x.m.txt)).map(x => (c => `<p class="note slot-note"><b>Or ${esc(c[1])}:</b> ${esc(PoE2Craft.BOSS_OMEN[x.m.boss])} in its place makes sure of that one. It ${esc(c[2])}.</p>`)(condOf(x.m.txt))).join('');
+    }
+    return condSay(C) + h;
+  }
   /** Each mod of the list with its odds on this move (p: null when the move rolls no mod). What this move cannot land goes last. */
   function goodOdds(t, nx) {
     const L = t.mods || []; let O = null; try { O = nx ? ENG.landOdds(STATE, nx, L) : null; } catch (e) { O = null; }
@@ -621,7 +636,7 @@ window.craftMount = function (ROOT, API) {
     const L = goodOdds(t, nx), on = L.some(x => x.p), k = on && ((ENG.OPS.get(nx.op) || {}).kind || 'reveal'), can = on ? L.filter(x => x.p).length : L.length, n = can > 7 ? 5 : can, rest = L.length - n;
     const li = L => `<ul class="good-mods${on ? ' odds' : ''}">${L.map(x => `<li><span>${esc(modLine(x.m))}</span>${on ? `<b class="num${x.p ? '' : ' no'}">${x.p ? (x.m.boss ? '<small>rough</small> ' : '') + oddsTxt(x.p) : 'not this step'}</b>` : ''}</li>`).join('')}</ul>`;
     const say = !on ? nx ? 'This step does not roll for them, so there are no odds yet.' : '' : k === 'reveal' || k === 'desecration_bone' ? 'Odds that each is among the three offers.' + (L.some(x => x.p && x.m.boss) ? ' Rough for a lich\u2019s mod: how likely each one is has never been published.' : '') : 'Odds of each on this step.';
-    return (say ? `<p class="note good-say">${say}</p>` : '') + li(L.slice(0, n)) + (rest ? `<details class="good-more"><summary>${rest} more ${n === can && on ? 'count, but not on this step' : 'that count'}</summary>${li(L.slice(n))}</details>` : '');
+    return (say ? `<p class="note good-say">${say}</p>` : '') + li(L.slice(0, n)) + (rest ? `<details class="good-more"><summary>${rest} more ${n === can && on ? 'count, but not on this step' : 'that count'}</summary>${li(L.slice(n))}</details>` : '') + condHits(L, on ? nx : null);
   }
   /** Done when: the list is in the steps, so only point at it when a step has one; an essence or alloy on its own adds a known mod. */
   function doneTxt(p, M, e) {
@@ -674,12 +689,14 @@ window.craftMount = function (ROOT, API) {
     const fl = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(f => !f.any && !have.has(f.fam));   // have: good ones only. A junk roll's own better tiers do land once it is replaced (27 Dec 2026)
     // a mod only an essence or alloy gives fills no free slot, so not while there is room
     const free = roomOn(STATE), alloy = new Set(); for (const op of ENG.OPS.values()) if (op.kind === 'perfect_essence_or_alloy') for (const m of forcedAll(op.name)) alloy.add(m.id);
+    // on a weapon with physical lines and no elemental ones, elemental damage and plain accuracy do the least: last in the order to take them (measured 31 Dec 2026: under 1% DPS, a condition mod about 12%)
+    const D = DEM.kind(STATE.slug) === 'attack' ? STATE.mods.flatMap(x => (x.m && dmgOf(x.m.txt)) || []) : [], phys = D.some(d => /[pi]/.test(d[0])) && !D.some(d => d[0] === 'e'), late = t => (phys && /^\S+ (increased Elemental Damage with Attacks|to Accuracy Rating)$/i.test(String(t)) ? 0.5 : 1);
     const sides = {};
     for (const sd of ['prefix', 'suffix']) {
       const ids = new Set(), mods = [], extra = [], again = [];
       for (const f of fl) if (f.side === sd) {
         const only = f.tiers.every(t => alloy.has(t.id) && !t.w), L = f.tiers.filter(t => good.has(t.id) && !(free && alloy.has(t.id) && !t.w)); for (const t of L) ids.add(t.id);
-        if (L.length) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); ([...f.groups].some(g => taken.has(g)) ? again : only ? extra : mods).push({ side: sd, ids: L.map(t => t.id), txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, boss: f.boss, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
+        if (L.length) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); ([...f.groups].some(g => taken.has(g)) ? again : only ? extra : mods).push({ side: sd, ids: L.map(t => t.id), txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, boss: f.boss, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)) * late(low.txt), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
       }
       if (!mods.length) mods.push(...(extra.length ? extra : again));
       mods.sort((a, b) => b.want - a.want || b.w - a.w);   // the best first, then the likeliest
@@ -1946,7 +1963,7 @@ window.craftMount = function (ROOT, API) {
     const white = !res.partial && PLAN_VERDICT === 'white', junk = white || !res.partial && STATE.rarity !== 'rare' && /^(sell|vendor|nocraft)$/.test(PLAN_VERDICT) && (blank(STATE, baseNow()) !== '' || strict());   // a rare's title is set in renderReroll
     const why = r => { if (r.p.smart) return 'Or, adapt after every roll'; const t = R[0], cheap = r.comb.expected != null && (t.comb.expected == null || r.comb.expected < 0.9 * t.comb.expected), sure = r.A0.p > t.A0.p * 1.05; return cheap && !sure ? 'Or, cheaper' : sure && !cheap ? 'Or, better odds' : 'Or'; };
     if (STATE && TARGETS.length) h += nearEssence();
-    h += slotNote();
+    h += slotNote() + condNote();
     if (STATE) h += basisNote(STATE.slug, TARGETS);
     R.forEach((r, i) => { const T0 = TARGETS; if (r.targets) TARGETS = r.targets; try {
       if (i === 1) { top = h; h = ''; } if (i === FIRST && i > 1) h += `<details class="more-routes"><summary>${R.length - FIRST} more route${R.length - FIRST === 1 ? '' : 's'}</summary>`;

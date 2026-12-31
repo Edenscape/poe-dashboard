@@ -662,6 +662,17 @@
    ],
    "how": "Two or three weeks into a league, run the rule on every week saved in price_days.json: about 9 in 10 moves should have kept half of it three nights later (docs/data.md, Rising and falling prices)",
    "quiet": true
+  },
+  {
+   "id": "sword-conditions",
+   "what": "What the desecrated sword mods need: five enemies within 3 metres for Surrounded (one with Constricting Command), Ready Stance, five Buried Blades",
+   "where": [
+    "dashboard/craft_data.js#const COND = ["
+   ],
+   "when": [
+    "patch"
+   ],
+   "how": "Read the mods in cr_g_weapons1 and cr_g_weapons2, Surrounded in explain.json and the text of Constricting Command (docs/crafting.md, Desecrated sword mods that need something)"
   }
  ]
 }
