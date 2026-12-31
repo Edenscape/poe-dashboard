@@ -17,7 +17,7 @@ Drawn in the design "PoE2 dashboard glass mockup". The fixed layout is `MARKUP` 
   prices is beside Currency prices, and at the top only when they are old (`#old`).
 - `#triage` is `display: contents`, so it has no box of its own: a script that asks whether it is visible has to look at what is in it.
 - Not tested: a Sold yet? row or Paste a target on a phone in the new look, the page with Text size on.
-- Not done: Bases to buy, Sort drops and Loot filter have the font and links of the new look, not the column.
+- **High-end, Bases, Sort and Loot filter** (1 Jan 2027) are tabs under Craft (`pageMark`), each a list with what is picked beside it from 1101 wide (`.ls`, `.ls-s`; `craftLists`). `src/high.js` draws the first, `craft_app.js` the others (`shopClick`).
 
 ## One call, on the page and in the box over the game (28 Dec 2026)
 The box once called junk from a quick look (`judgeDrop`) before the full plan ran, and 17 of 104 items it had called Vendor became a craft or a gamble.

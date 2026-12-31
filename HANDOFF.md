@@ -14,7 +14,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 1 Jan 2027, after the first stage of the redesign.
+Last updated: 1 Jan 2027, after the whole redesign.
 
 ## Released
 - Latest release: **2026.12.31.3** (tag on `d104e95`, 31 Dec 2026): the new name, Exile Desk, and everything on `main` up to that commit.
@@ -35,13 +35,12 @@ Last updated: 1 Jan 2027, after the first stage of the redesign.
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
-- The live dashboard has the page files of `491ceb1` (so not the redesign) and the current stored analysis guide (1 Jan 2027, whole plans compared). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
+- The live dashboard has the page files of `491ceb1` (so none of the redesign) and the current stored analysis guide (1 Jan 2027, whole plans compared). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
-**The redesign** (`docs/page.md`, The desk), from the owner's canvas "Exile Desk redesign" in his artifacts: read it before a stage. Titles stay short. One stage a chat, on `main` first.
-- Done, on `main` only, not on the live dashboard (1 Jan 2027): the menu, Home, Settings, the point to spend, Gear and Skills apart, short names, the box's key, size and time, Craft with no item.
-- Left, in this order: Build with the gear first; Skills; Craft's High-end, Sort and Loot filter; Strats with the farm beside the list, and the Atlas map first; League and Prices; New character and Levelling; Search, Analysing and the first start, with the loading screen's shapes.
-- The owner's check of the character page (his skill `poe2-dashboard-verify`) opens Home's cards by their old class: on `.dk-c` the first press picks, `[data-desk=build]` opens.
+**The redesign** (`docs/page.md`, The frame of a page and The desk), from the owner's canvas "Exile Desk redesign" in his artifacts. Every page is built and on `main`. Titles stay short.
+- **Left:** put it on the live dashboard, when he says so (he wanted it all at once): the output of `live_fold.py`, then look at it there, on a PC and at phone width. After that the short test and his release.
+- His own check (his skill `poe2-dashboard-verify`) still names the old pages: Home's cards are `.dk-c` (the first press picks, `[data-desk=build]` opens), Gear and Overview are one page, Build, and `strats.js` and `strats_maps.js` are stored short now, so its drift check cannot find them word for word.
 
 ## Next
 1. **A crafting rule to see in the game (waits for the owner to try it)** (`docs/crafting.md`, What a bone offers): whether a lich omen really makes all three offers that lich's, as the plans now count. The page asks for it under Unsure rules.
@@ -51,7 +50,7 @@ Last updated: 1 Jan 2027, after the first stage of the redesign.
 4. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
 5. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
 
-1 and 2 wait for the owner, so "do the next item" means the next stage of the redesign, then 3. After 5 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
+1 and 2 wait for the owner, so "do the next item" means what is left of the redesign, then 3. After 5 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 

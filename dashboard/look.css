@@ -749,3 +749,4 @@ html[data-look="dark"], [data-look="dark"] :is(body, .pg, .nj-portal) { color-sc
 #view-basic .bs { display: block; } @media (max-width: 860px) { #view-basic .bv-h { padding-top: 64px; /* fit */ } }
 .pg.pg .dk-b .nj-progslot { margin: 0 0 8px; } .pg.pg .dk-b .an-prog { max-width: 560px; padding: 0; border: 0; background: none; } .pg.pg .dk-b .an-line { font-size: var(--fs-15, 15px); } .pg.pg .dk-b .an-bar { height: 6px; }
 #view-home:has(#add-panel:not([hidden])) > :is(.dk-cards, .dk-row, .lv-home, .nj-newwrap) { display: none; } .pg.pg #add-panel .pg-h2#add-h { font-size: var(--fs-h1, 34px); }
+@media (min-width: 861px) and (max-width: 1100px) { .tg-r { grid-template-columns: 40px minmax(0, 1fr) auto 64px; gap: 12px; } .tg-m { display: none; } .lvp-m > .lv-acts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 8px; } }

@@ -14,8 +14,14 @@ What to do is open; the reasons, the reports and the sources are closed sections
 - Open on purpose: Trade-offs on Genesis and the Temple (what can go wrong, and there is room beside the picture). On League, What to do first now follows the faction.
 - Not tested: a site that could not be read, in the few words.
 
+## Since the redesign (1 Jan 2027)
+- **Farms:** from 1101 wide a press on a farm shows it beside the list (`pickFarm`: map device, what pays); Full setup opens its page and Atlas goes to its tree. Narrower, a press opens the page at once. A farm's page is a step for the back button (`KIT.at`).
+- **Atlas:** the picks in the column, the map beside them over the whole height (`.at-m`).
+- **League:** the three factions, the order to build in, and a list to tick off (`strats-first`, kept in the browser). **Prices:** Up and Down side by side.
+- Not tested: a phone in the hand, the app's window.
+
 ## One list of farms, one page for each (29 Dec 2026)
-- Four tabs: Farms, Atlas choices, League, and Prices (30 Dec 2026: what rose and fell, `docs/data.md`). What shows is decided at the end of `strats_maps.js` (`go`, `head`, `FARMS`, `GUIDES`, `OUTSIDE`); the old tabs are
+- Four tabs: Farms, Atlas, League, and Prices (30 Dec 2026: what rose and fell, `docs/data.md`). What shows is decided at the end of `strats_maps.js` (`go`, `head`, `FARMS`, `GUIDES`, `OUTSIDE`); the old tabs are
   still panels of their own, shown inside a farm. `StratsKit.tab(name)` still takes the old names. The place is kept in the browser (`strats-nav`).
 - **Owner's rule:** Strats never judges what a build can do. `HARD` marks a farm easy or hard for everyone, from what guides say; a farm in between has no
   label. The code that did judge is gone.

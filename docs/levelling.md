@@ -42,8 +42,7 @@ acts 1 and 2, three quarters in 3 and 4, the same in 5 and 6 (`WES`): in the ear
 
 ## The page (`src/level.js`, 30 Dec 2026)
 - **Where:** Home, Levelling plans, and a line in Add a character. `showView('level')`; Home stays marked in the menu. The code and the ready plans are `dashboard/level.js`, which the live dashboard carries in `craft_engine.js`.
-- **A plan:** the act you are on, with its passives in order (tick one, the next is shown with what is on the way), the part of the tree they are on (`map`, drawn from `treemap`), the skill and its supports, the trial, Spirit skills, gear.
-  "Act N done" moves on. "My tree is different" takes a build code and has the acts from this one on made again (`merge`: the acts before it stay as they were).
+- **A plan** (redrawn 1 Jan 2027): on a PC the act's skill, its supports and Spirit skills in the column, with Send to the game and Check top players under them. Beside it the acts, the passives in order (the next one open, a press on the number ticks it, and the number is the one on the map), the part of the tree they are on (`map`, drawn from `treemap`), the gear and the trial. How sure the plan is shows only when it does not follow this league's top players.
 - **The picker** (`skillField`, 30 Dec 2026, after the owner found it buggy on his phone): a box with the skills under it. Never a `datalist`: an iPhone shows none. The list is part of the page on a phone and closes only when a press is over, or
   the button moves from under the finger. The weapon is asked for only when there is a choice. A redraw the page asks for itself (`draw()`) lets go of the field first, because an iPhone keeps it in focus after a button is pressed and the
   page then kept still; one that comes by itself (`draw(false)`, the data) waits until the field is left. The chat opens through a link, not `window.open`.

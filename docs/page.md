@@ -4,8 +4,8 @@ How it works, the figures that are our own choice, what was not tested and what 
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
 
 ## Room (29 Dec 2026)
-A stored page file may be at most 256 KB; `build.py` says what is left. `main.js` has about 20 KB and `craft_app.js` 17 KB: since 29 Dec
-2026 `live_fold.py` stores it with short names inside its functions, as `main.js`, `more.js` and `craft_engine.js`, and `build.py` measures it that way. The app keeps the long names. On the live dashboard `more.js` has 23 KB (it carries `craft_data.js`), `page.css` 34 KB, `strats.js` (which takes `quick.js` and `guide.js`, both short since 31 Dec 2026) 32 KB.
+A stored page file may be at most 256 KB; `build.py` says what is left, and `live_fold.py` what each file is as the live dashboard stores it. Measured 1 Jan 2027, room left: `craft_app.js` 6 KB, `strats.js` 6 KB (it carries `quick.js` and `guide.js`), `more.js` 12 KB, `strats.css` 13 KB (it carries `font.css` and
+`look.css`, the last without its notes), `strats_maps.js` 18 KB (with `high.js`), `main.js` 32 KB, `page.css` 37 KB. Every script is stored with short names inside its functions; the app keeps the long names. A new page's code goes in `src/` under `guide.js` (`build.py`) until `strats.js` is full, then under `more.js` or beside `high.js`.
 
 ## One set of steps (31 Dec 2026)
 The owner asked for it on every page.
@@ -83,39 +83,39 @@ Simple / Details switch, `svSimple` and the `.sv-on` rules are gone. An old `set
 
 ## One next step, and what it rests on (31 Dec 2026)
 The owner picked five ideas from mockups and asked for all of them. This one is `src/lead.js`.
-- **One step, the same on every page** (`window.leadUp`): `lead` on top of the Overview and the Upgrades tab, `lead_bar` (one line) on Gear & skills and the tree, and Home. The numbered list under it leaves that step out. A step on the tree tab's own list
-  is marked there instead of in the line. Home shows the gain the character's page showed last (`nowKeep`, `next`), so the two never differ.
+- **One step, the same on every page** (`window.leadUp`): Build (`bd_step`), the picked row on Upgrades, and Home. Home shows the gain the character's page showed last (`nowKeep`, `next`), so the two never differ.
 - **What it rests on** (`restsOn`, `restLine`): a word (Sure, Worth trying, Unsure, They disagree) and up to three short facts, a green dot for what speaks for it, amber against, grey for what cannot be said. In a list a plain "Measured on your build" is left
   out: a line every row has is not read. Sure needs a measurement and half of top players.
 - **What Path of Building cannot read** comes from `UNREAD` (`build.py`, from `analysis/references/unread.json`), so analyses from before have it too.
-- **Home** (`home_hero`): the character played last, its step and the way in; under it the four jobs, then the other characters. The welcome shows only while nothing is there.
 - `Survival is your weakest side` says where the build is thin and no longer what to do next: that is the step's job alone.
 
-## Jump (31 Dec 2026)
-`src/jump.js`: Ctrl+K, or Ctrl K under Ask in the menu, finds a character, a page, a keystone or notable of the character on screen, or a farm (`StratsKit.farms`). Exact starts first, then the start of a word, then anywhere in it; from three letters also what a
-passive says. What it does not know is offered to Ask. Not on a phone: there is no key for it there.
+## Search (31 Dec 2026, redrawn 1 Jan 2027)
+`src/jump.js`: Ctrl+K, or the glass at the foot of the menu, finds a character, a page, a farm (`StratsKit.farms`), and of the character on screen (else the last one) its skills, supports, open steps and every keystone or notable. Each has its picture. Exact starts first, then the start of a word, then anywhere in it; from three letters also
+what a passive says. Ctrl+Enter, or the line at the foot, asks instead. A character whose page was not opened yet is read from what is saved of it. Not on a phone: there is no key for it there.
 
 ## Passives that differ by class (31 Dec 2026)
 The game swaps some passives near a class's start: one spot is Remorseless for a Mercenary and Guts and Glory for a Duelist. `treemap.json` has the Duelist's. `forClass` in `src/core.js` puts the right ones on the tree of every other class, from
 `local/data/class_nodes.txt` (`local/tools/build_ids.py`). `treepath.as_class` does the same for the analysis and the levelling plans. Before this a character of another class, and 51 steps of the ready plans, could name a passive the player does not have.
 
-## The Overview's first screen (30 Dec 2026)
-The owner picked it from a mockup, with plain gains.
-- **The headline** (`coach`, `bigOf`): one figure for the area `standing()` names. The biggest hit, the lowest resistance, the killing score, movement speed, or the attribute or Spirit that is short. With nothing weak it is the biggest hit, in plain ink.
-  The scale under it (`scaleBox`) ends at the boss slam when the analysis has one for that kind of hit, else at twice the aim. The size of the figure is worked out (`--hl`) so that it ends where its bar ends, between 8 and 13.5% of the width: outside that it is
-  only big. Words on the scale that would touch give way to the aim and the slam (`scaleFit`); hits past the end of the scale are not on it.
-- **The sentence** names how far the Survival plan gets, only while the hit on the page is the one the plans were measured from.
-- **What to do first** (`leadUp`): `nextSteps`, which has one rule more (`hitStep`): with nothing broken and no resistance short, a physical hit under 70% of its aim puts the step that raises it most first (1% or more, from `live.ups`; it needs a picked plan).
-  The plan keeps its own numbers, so it can be step 8.
-- **The plan's table** (`planTable`): 8 rows (`PT_MAX`), a press opens the step on Upgrades. Something broken comes first, in red. A better plan (`planFit`) and the next levels (`levelUps`) are the lines under it.
-- **Gains are plain, a loss is red**, in every list of upgrades and on the gear picture: the last rules of `look.css`. Try changes and the charts keep green and blue. A new list uses `gainTag` and needs nothing more.
-- **The column:** the name is the character switch (`.nj-namepick`, a clear select over it, from 1440 wide; elsewhere `#char-pick` as before), and Playing for stands under the tabs (302px under `#top`: the height of five tabs).
-- The plan's gains were measured in its own order, so a step done early can give a little more or less than its row says.
-- Not tested: a build whose worst hit is not physical (no step is measured on it, so the plan's order stands), Text size, a non-ivory accent, a sixth tab.
+## The frame of a page, and a character's pages (1 Jan 2027)
+Built from the owner's canvas (see The desk). On a PC (from 861 wide) a page is a frosted column beside the menu and the page itself.
+- **The column:** `--side` is its width, 0 on a page without one (`look.css`, search "--side"). `#view-char[data-at]` says which tab is open (`selectTab`); each tab's column is an aside `.bs[data-side]`, with the name (`#top`) and the tabs standing over it by `--fr-top`. A levelling plan, the Atlas and a character with no analysis draw the same column with `::before`.
+  The column is only colour (`--frost`): the picture of the class is on Home alone. A tab's opening movement would hold an absolute panel in place, so such a tab has `animation: none`.
+- **Build** (`src/build.js`): the gear in the column with the plan's numbers on it. Beside it the step to do next (`bd_step`), or the item pressed: what it should have (`bd_item`, Look for) and its card. Then a line of divines (`bd_money`): the slider picks the steps that give most for that much (`bdSets`, a knapsack over the plan's measured gains, so a sum of parts and marked as one). The old Gear tab leads here.
+- **Upgrades** (`up_list`, `up_side`): one list in the plan's order, or by DPS or EHP when that heading is pressed; the row picked stands beside it with the search, Done, and How and why.
+- **Try** (`src/skills.js`: `trySet`, `try_slots`, `try_gems`): changes switched on in the column, what they come to together beside it, and Paste an item.
+- **Skills** (`skList`, `sk_side`): the skill picked in the column with its supports and what each is worth, the others, Spirit and the order to press them beside it.
+- **Tree:** the changes in the column, the map over the whole height. In one visit, step by step is open on a PC.
+- **Playing for** is in the character's own Settings now, no longer beside the tabs.
+- **The headline** of where the build stands (`coach`, `bigOf`, `scaleBox`) is on Build under the plan: one figure for the area `standing()` names, its scale ends at the boss slam when the analysis has one for that kind of hit, else at twice the aim. The size of the figure is worked out (`--hl`).
+- **What to do first** (`nextSteps`) has one rule more (`hitStep`): with nothing broken and no resistance short, a physical hit under 70% of its aim puts the step that raises it most first (1% or more, from `live.ups`; it needs a picked plan). The plan keeps its own numbers, so it can be step 8.
+- **Gains are plain, a loss is red** in every list. A new list uses `gainTag` and needs nothing more. The plan's gains were measured in its own order, so a step done early can give a little more or less than its row says.
+- **A character with no analysis** (`basic_view`, only the live dashboard has them): its gear in the column too.
+- Not tested: the app's own window, a phone in the hand, a non-ivory accent, Text size, a build whose worst hit is not physical.
 
 ## Back (30 Dec 2026)
 The owner asked for one, on phones first and then on a computer. `src/back.js` (in `main.js`), `#nav-back`.
-- **What it goes to:** the place before this one: the page, the character and its tab, a page inside Crafting (High-end items, Bases to buy, Sort drops, Loot filter) or the picker behind a plan, at the height it was left. With nothing before it, Home. Home empties the list.
+- **What it goes to:** the place before this one: the page, the character and its tab, a page inside Crafting (High-end items, Bases to buy, Sort drops, Loot filter), the list behind a farm or the picker behind a plan, at the height it was left. With nothing before it, Home. Home empties the list.
 - **How it knows:** it watches which pages, tabs and inner pages are hidden, so a new way to move needs nothing. A new page inside a page does: a line in `BK_IN`, or `window.backCheck()` as in `level.js`. Two moves within 0.2 s are one press.
 - **Where, on a computer** (from 861px): in the menu, in the place the logo has on Home, so the menu under it does not move. `put` moves the button when the window changes between the two.
 - **Where, on a phone:** round, frosted, fixed at the top left and out of the page's frames, like the bar at the bottom. A page's title stands beside it (`look.css`): a new page's title needs the same line.
@@ -138,7 +138,7 @@ The owner asked for one, on phones first and then on a computer. `src/back.js` (
 - **One clock, all CSS:** the logo draws itself (0 to 0.7 s), moves to its place in the menu (0.8 to 1.34), the skeleton comes up (from 0.96) and stands until 2.1 s at least (`BOOT_MIN` in `src/motion.js`, which takes the screen away once the characters are
   drawn). On a phone the menu has no logo, so it fades where it is. With reduced motion there is no wait and no movement. It goes by itself after 14 seconds if no script runs.
 - **The app** shows it at `/start` and again on the page: `--d` carries the clock over, so the logo is not drawn twice. A refresh in the app has no wait.
-- The grey shapes are those of Home before 1 Jan 2027.
+- The grey shapes are Home's since 1 Jan 2027, laid over it at 1536 and 390 wide.
 - Not tested: the app's own window (the swap from `/start`), a slow phone.
 
 ## The track record, where the advice is (29 Dec 2026)
@@ -159,8 +159,7 @@ All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it
   it too, so item names are Helvetica.
 - **Frost:** `src/frost.js` (in `guide.js`). `FROST` is 8 by 6 points for each class, made by `local/tools/frost.py`, which stops if text over any of them falls
   under 4.5:1. Run it when `class_art.py` makes a new sheet. The menu keeps the last character's colours on the pages without one (`localStorage` poe2-frost).
-- **The column** (1440 wide and 700 tall or more): `.fr` is the art and the sheet; the name and buttons (`#top`) and the tabs stand on it. `--pt` is the height
-  of the art, less on a short window; `--fr-top` is measured, so the tabs follow whatever stands above them. The computed height is read, not `offsetHeight`,
+- **The column:** The frame of a page, above. `--fr-top` is measured, so the tabs follow whatever stands above them. The computed height is read, not `offsetHeight`,
   which counts Text size twice.
 - **Phones** (860 wide or less, the end of `look.css`): the same `.fr` is a band across the top, behind the menu, the character switch (`.nj-crumb`, now on the menu's row) and `#top`.
   `--pt` is the height of the art (196px, 132 on a phone on its side), `--fr-top` the measured height of `#top`. On the Passive tree, where `#top` is hidden, only a strip 68px high is left.
@@ -169,8 +168,6 @@ All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it
 - **Every page has it** (29 Dec 2026): "Every other page in the refined look" at the end of `look.css`. The rules for a new part: no box, no lines between rows (Lines, pills and buttons, below), no tile behind a picture,
   one of a few is marked by a 2px accent line and bold (`.nj-fsw`, `.tm-btn`, `.tm-set`, `.fm-seg`, `.st-seg`, `.nj-logf`, `.pl3-b`, `.st-goal`), a badge is a word in its colour. Filled on purpose: Playing for on the
   glass, the switch on the tree map, the gear squares and the Temple board.
-- **The band across the top on a PC:** from 861 to 1439 wide, or under 700 tall, a character has the art at the left of a band with the name and the buttons beside it; the character switch stands under the
-  face. A character with no analysis has the same band at every size (`.fr-band` in `basic_view`, `characters.js`; its colours through `window.frostFor`).
 - **Calmer colours:** the weapon sets and Take or Refund first on the tree (`TM_COL` in `tree.js`, and by hand in `page.css`), the Spirit bar (`SEGCOL` in `core.js`), the Temple's rooms. The accents a
   player can pick in Settings are as they were.
 - **An empty slot's rare** shows a plain base of its kind (`SLOT_PIC` in `pics.js`).
@@ -205,7 +202,7 @@ Guidance comes first, for beginners and pros alike (the owner's word). It works 
   wants. The fold stays open once opened (`HOW_OPEN`).
 - **Home and Overview agree** (`nowKeep`, `nowOf`): the Overview keeps its figures in the browser with a mark of what they came from; the card shows them while
   the mark holds, else the analysis's.
-- **Check an item** (`aqItem`, `aqStep` in `live.js`; was Found a drop?): on the Upgrades tab. `aqStep` holds it against the plan's step for that slot. The
+- **Paste an item** (`aqItem`, `aqStep` in `live.js`): on Try. `aqStep` holds it against the plan's step for that slot. The
   biggest physical hit comes from `c_defence` (`physNow`), as everywhere else. The PoE2 trade site has no copy button of its own (add-ons only), so the page
   says to copy the item in the seller's shop; that was not tried in the game.
 - **One visit to the Hooded One** (`treeOrder`, called from `tm_plan_msg` in `tree.js`): refunds by name, then picks per weapon set. Not shown when a change
@@ -222,16 +219,15 @@ Guidance comes first, for beginners and pros alike (the owner's word). It works 
   only).
 
 ## The desk: menu, Home and the point to spend (1 Jan 2027)
-The owner's redesign, picked on a canvas ("Exile Desk redesign" in his artifacts), built in stages: what is left is in `HANDOFF.md`. `src/desk.js` (in `guide.js`), styles under "The desk" in `look.css`.
+The owner's redesign, picked on a canvas ("Exile Desk redesign" in his artifacts), built whole on 1 Jan 2027. `src/desk.js` (in `guide.js`), styles under "The desk" in `look.css`.
 - **The menu** holds Home, Build, Skills, Tree, Craft, Strats and Settings. Build, Skills and Tree (`data-desk`, `deskGo`) open the character on top of Home, or the open one. On a PC they are therefore not among its tabs (`deskMark` says which is lit); on a phone the tabs at the bottom keep them.
 - **Names are one word** where one will do: Tree, Craft, High-end, Bases, Sort, Atlas. These notes still use the long ones (Crafting, High-end items, Bases to buy, Sort drops, Passive tree).
-- **Gear and Skills** are two tabs (`gear`, `skills`).
+- **The first start** (`welcome` in `local/app.js`, only the app): one page with the code to paste, a saved build, the sample, a new character, or just crafting. A pasted code goes through Add a character as before.
 - **Home:** the character on top (`home_hero`: `heroChar` is the card pressed, else the one used last, else the sample) with its next three steps, a card for each (`homeCards`; the first press puts it on top, the second opens it), then Paste a drop (`#desk-drop`, goes to Craft) and the farm that pays most
   (`KIT.top` in `strats_maps.js`). New figures can redraw the top at any moment: a name being typed and an open More stay.
 - **A point to spend** is the plus in a gold ring the game uses (`ptMark`, `--gold`): on Tree in the menu, on the card, over the map and on the way to the next passive (`ptNodes`, drawn by `treemap.js`). `sparePts` counts level - 1 + 24 less the points of the last analysis: nothing under level 65 or once the code has changed.
 - **Craft with no item** shows each kind of item as a picture (`.gk`): a press sets the two lists under it.
 - Not tested: a point to spend on a real character (none had one: tried with a made-up count), a phone in the hand, a non-ivory accent.
-- Not done: the grey shapes of the loading screen are the old Home's.
 
 ## The next three steps (28 Dec 2026)
 What the Overview and a character's card name as next is not simply the first of the plan.
@@ -245,11 +241,11 @@ What the Overview and a character's card name as next is not simply the first of
 - Not done: Chaos Resistance does not count as missing resistance here.
 
 ## What a running analysis already knows (31 Dec 2026)
-The page waited for the whole result. Under the progress bar it now shows what is known: the build's own numbers, then the plan.
+The page waited for the whole result. It now shows what is known: the build's own numbers, then the plan.
 - **From the scripts:** `early` in `progress.json`. `ahead.py` (`EARLY`) writes the main skill, boss DPS, EHP and what counts as up on a boss once the build is checked; `autoplan.py` adds the plan (`plan.steps`: name, what it costs, DPS and EHP) once it is chosen
   and stacked. Two real runs on two cores: the numbers after 20 and 60 seconds, the plan at 61 and 60% of the time (212 of 345 s, 148 of 248 s).
 - **Only what the result will say too.** What gains while the build is still being measured can drop out of the plan again, so nothing is shown of it. `local/tools/test_auto.py` fails when a step or a number shown early is not the one of the result: both runs had every step the same (15 and 9).
-- **On the page:** `src/early.js` (`an_early`, under `an-progress`). Reasons, trade-offs, searches and what-ifs come with the result, and it says so.
+- **On the page:** `runBox` in `src/whatif.js` says what it is doing, how long is left and the four parts, the first with the build's DPS and EHP, the second with how many are measured (`APP_AHEAD`); Stop stands under it. Then `src/early.js` (`an_early`) with the plan once it is chosen. Reasons, trade-offs, searches and what-ifs come with the result, and it says so.
 - **The live dashboard** shows it when the Claude that runs the analysis copies `early` over (`analysis/SKILL.md`, Progress). It says there that a step may still change, as Claude goes over the plan.
 - Not tested: a run on a real PC, a refresh, the live dashboard with a real run.
 - Not done: Home only has the bar. The first run on a PC still waits for the tools to download (about 600 MB) before any number; the quick result is there meanwhile.
