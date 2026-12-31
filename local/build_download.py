@@ -98,7 +98,8 @@ def main():
 
     # pictures: ascendancy art bundled; items link to the game's icons (loaded from the web when online)
     asc = open(os.path.join(DASH, 'asc_art.js'), encoding='utf-8').read()
-    sheet = json.loads(re.search(r'window\.ASC_SHEET\s*=\s*(\{.*?\}\});', asc, re.S).group(1)); sheet['url'] = 'art/classes.webp'
+    sheet = json.loads(re.search(r'window\.ASC_SHEET\s*=\s*(\{.*?\}\});', asc, re.S).group(1)); sheet['url'] = 'art/classes.webp'; big = sheet['big'] = ['art/class/%d.webp' % i for i in range(max(sheet['at'].values()) + 1)]; os.makedirs(os.path.join(out, 'art', 'class'), exist_ok=True)
+    for f in big: shutil.copy(os.path.join(HERE, f), os.path.join(out, f))
     for f in ('classes.webp', 'icon.webp'): shutil.copy(os.path.join(HERE, 'art', f), os.path.join(out, 'art', f))
     IA = json.load(open(os.path.join(HERE, 'data', 'item_art.json'), encoding='utf-8'))
     fn_m = re.search(r'(// Returns an <img>.*?\};)', asc, re.S)

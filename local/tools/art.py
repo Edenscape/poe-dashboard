@@ -8,8 +8,10 @@ writes the uploaded sheets' addresses and the picture table into the dashboard's
 `art.py --currency <work folder>` does the same for the orbs, omens, essences and catalysts the crafting page names (add `urls.json`, the
 uploaded currency sheets, to write them into asc_art.js after the item sheets). Run it after art.py, which starts both files afresh.
 With `--new` at the end it takes only the names asc_art.js has no picture for yet, on a sheet of their own: the sheets already uploaded stay.
-Run it after a patch that adds items. The pictures themselves are game art and are not committed to this repository."""
+Run it after a patch that adds items. The sheets keep every picture at the size the game has it (31 Dec 2026): never shrink them here, a phone draws three points to a pixel. The pictures themselves are game art and are not committed to this repository."""
 import json, os, sys, urllib.parse, urllib.request
+SIDE = 1120   # every sheet of items and currency is this square: ITEM_SHEETS has one size for them all
+SAVE = dict(quality=85, alpha_quality=90, method=6)
 from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SITE = 'https://repoe-fork.github.io/poe2/'
@@ -42,7 +44,7 @@ if '--currency' in sys.argv:   # art.py --currency <work> [urls.json]
     by = {}
     for b in json.loads(get('base_items.json')).values():
         f = (b.get('visual_identity') or {}).get('dds_file', '')
-        if b['name'] in want and f.endswith('.dds') and (b['name'] not in by or b['release_state'] == 'released'): by[b['name']] = f[:-4]
+        if (b['name'] in want or b['name'].startswith('Bloodvial of ')) and f.endswith('.dds') and (b['name'] not in by or b['release_state'] == 'released'): by[b['name']] = f[:-4]
     os.makedirs(os.path.join(WORK, 'png'), exist_ok=True); pics, lost = {}, sorted(want - set(by))
     def one(p):
         f = os.path.join(WORK, 'png', p.replace('/', '~') + '.png')
@@ -57,16 +59,16 @@ if '--currency' in sys.argv:   # art.py --currency <work> [urls.json]
     print(len(names), 'currency names,', len(set(names.values())), 'pictures; missing:', lost)
     F = os.path.join(ROOT, 'local', 'data', 'item_art.json'); d = json.load(open(F, encoding='utf-8')); d.update(names)
     json.dump(d, open(F, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'), sort_keys=True)
-    W, H, C = 640, 660, 64; spot, sheets = {}, []
+    W, H, C = SIDE, SIDE, 112; spot, sheets = {}, []
     for i, p in enumerate(sorted(set(names.values()))):
         per = (W // C) * (H // C); k = i % per
         if k == 0: sheets.append(Image.new('RGBA', (W, H)))
-        im = Image.open(got[p]).convert('RGBA'); box = im.getbbox(); im = im.crop(box) if box else im; im.thumbnail((C - 4, C - 4), Image.LANCZOS)
-        x, y = (k % (W // C)) * C, (k // (W // C)) * C; sheets[-1].paste(im, (x + (C - im.width) // 2, y + (C - im.height) // 2)); spot[p] = [len(sheets) - 1, x, y, C, C]
-    for i, sh in enumerate(sheets): f = os.path.join(WORK, f'currency{i}.webp'); sh.save(f, quality=78, alpha_quality=80, method=6); print(f, os.path.getsize(f) // 1024, 'KB')
+        im = Image.open(got[p]).convert('RGBA'); box = im.getbbox(); im = im.crop(box) if box else im; s = round(max(im.size) * 16 / 15); assert s <= C, (p, im.size)   # its own square with a thin edge, so a small picture fills its place like the rest
+        x, y = (k % (W // C)) * C, (k // (W // C)) * C; sheets[-1].paste(im, (x + (s - im.width) // 2, y + (s - im.height) // 2)); spot[p] = [len(sheets) - 1, x, y, s, s]
+    for i, sh in enumerate(sheets): f = os.path.join(WORK, f'currency{i}.webp'); sh.save(f, **SAVE); print(f, os.path.getsize(f) // 1024, 'KB')
     if urls:
         f = os.path.join(ROOT, 'dashboard', 'asc_art.js'); t = open(f, encoding='utf-8').read()
-        S = re.search(r'window\.ITEM_SHEETS = (\{.*?\});\n', t); A = re.search(r'window\.ITEM_ART = (\{.*\});\n', t); sh, ar = json.loads(S.group(1)), json.loads(A.group(1))
+        S = re.search(r'window\.ITEM_SHEETS = (\{.*?\});\n', t); A = re.search(r'window\.ITEM_ART = (\{.*\});\n', t); sh, ar = json.loads(S.group(1)), json.loads(A.group(1)); assert sh['size'] == [W, H], 'the item sheets have another size: run art.py for them first'
         base = [u for u in sh['urls'] if u not in urls]; sh['urls'] = base + urls
         ar.update({n: [spot[p][0] + len(base)] + spot[p][1:] for n, p in names.items()})
         t = t.replace(A.group(0), 'window.ITEM_ART = ' + json.dumps(ar, ensure_ascii=False, separators=(',', ':'), sort_keys=True) + ';\n').replace(S.group(0), 'window.ITEM_SHEETS = ' + json.dumps(sh, separators=(',', ':')) + ';\n')
@@ -82,14 +84,21 @@ if '--live' in sys.argv:   # art.py <work> --live <urls.json: sheet addresses in
     open(f, 'w', encoding='utf-8').write(t); print(len(t), 'characters'); sys.exit(0)
 
 path = lambda x: x['visual_identity']['dds_file'][:-4] if (x.get('visual_identity') or {}).get('dds_file', '').endswith('.dds') else None
-bases = [b for b in json.loads(get('base_items.json')).values() if b['item_class'] in GEAR and b['name'] and path(b)]
+bases = [b for b in json.loads(get('base_items.json')).values() if b['item_class'] in GEAR and b['name'] and not b['name'].startswith('[DNT') and path(b)]
 bases.sort(key=lambda b: b['release_state'] != 'released')
 uniq = [u for u in json.loads(get('uniques.json')).values() if u['name'] and path(u)]
 uniq.sort(key=lambda u: bool(u['is_alternate_art'] or u.get('base_version')))
 names = {}
 for x in uniq + bases: names.setdefault(x['name'].lower().replace('\u2019', "'").strip(), path(x))
+import base64, re
+for u in json.load(open(os.path.join(ROOT, 'local', 'data', 'uniq_prices.json'), encoding='utf-8')):   # sold on poe.ninja but not named in the export yet: its icon address holds the game's file name
+    m = re.search(r'/image/([\w-]+)/', u.get('icon') or '')
+    if m: names.setdefault(u['name'].lower().replace('\u2019', "'"), 'Art/' + json.loads(base64.urlsafe_b64decode(m[1] + '=' * (-len(m[1]) % 4)))[2]['f'])
 names.pop('ring', None)   # a leftover test base: it would match every empty "Ring 1" slot
-files = sorted(set(names.values()))
+files = set(names.values())
+for n, p in json.load(open(os.path.join(ROOT, 'local', 'data', 'item_art.json'), encoding='utf-8')).items():   # a name the game's files dropped: a saved item can still have it
+    if p in files and not n.startswith('[dnt'): names.setdefault(n, p)
+files = sorted(files)
 WORK = sys.argv[1] if len(sys.argv) > 1 else None
 def fetch(p):
     f = WORK and os.path.join(WORK, 'png', p.replace('/', '~') + '.png')
@@ -106,12 +115,12 @@ json.dump(names, open(os.path.join(ROOT, 'local', 'data', 'item_art.json'), 'w',
 
 if WORK:
     from PIL import Image
-    MW, MH, W, H, PAD = 108, 168, 640, 660, 2
+    W, H, PAD = SIDE, SIDE, 4
     pics = []
     for p in sorted(set(names.values())):
         im = Image.open(os.path.join(WORK, 'png', p.replace('/', '~') + '.png')).convert('RGBA'); box = im.getbbox()
         if box: im = im.crop(box)
-        im.thumbnail((MW, MH), Image.LANCZOS); pics.append((p, im))
+        pics.append((p, im))
     pics.sort(key=lambda x: (x[0].split('/')[2], -x[1].height, x[0]))
     sheets, spot, cur, x, y, row = [], {}, None, 0, 0, 0
     for p, im in pics:
@@ -120,6 +129,6 @@ if WORK:
         cur.paste(im, (x, y)); spot[p] = [len(sheets) - 1, x, y, im.width, im.height]; x += im.width + PAD; row = max(row, im.height)
     total = 0
     for i, s in enumerate(sheets):
-        f = os.path.join(WORK, f'sheet{i:02d}.webp'); s.save(f, quality=66, alpha_quality=70, method=6); total += os.path.getsize(f)
+        f = os.path.join(WORK, f'sheet{i:02d}.webp'); s.save(f, **SAVE); total += os.path.getsize(f)
     json.dump({'size': [W, H], 'names': {n: spot[p] for n, p in names.items()}}, open(os.path.join(WORK, 'sheets.json'), 'w'), separators=(',', ':'))
     print(len(sheets), 'sheets,', total // 1024, 'KB')

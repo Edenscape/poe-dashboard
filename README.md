@@ -12,7 +12,7 @@ Where the project stands and what is next: `HANDOFF.md`. How each part works and
   `src/craft_app.js` is the crafting page: the same build writes `dashboard/craft_app.js` from it without comments and spacing.
 - `dashboard/` - the page's files, as published. `live.js` (live figures, Try changes, the Ask box, What's new, mod tier
   labels), `craft_engine.js`, `craft_data.js`, `strats*.js`, `index.html` and the stylesheets are edited here directly. `asc_art.js` holds the
-  picture links: classes, ascendancies and the game's icon for every gear base and unique, made by `local/tools/art.py`.
+  picture links: classes, ascendancies and the game's icon for every gear base and unique, made by `local/tools/art.py` (sizes: `docs/page.md`, Pictures).
   The item pictures are game art and are not in this repository: the live dashboard has them uploaded, the app links to
   RePoE's export of the game files.
   `pics.js` and `pics.css` draw the pictures and symbols on every other screen. Gem, passive and map-item pictures come

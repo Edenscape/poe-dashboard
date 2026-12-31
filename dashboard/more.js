@@ -1620,7 +1620,7 @@ if (!im) { im = TM_SHEET[src] = new Image(); im.addEventListener('load', () => d
 if (!im.complete || !im.naturalWidth) return false;
 const key = n.kind === 'Keystone', q = Math.max(key ? 13 : 9, Math.min(key ? 40 : 30, r * (key ? 1.5 : 1.7)));
 const al = ctx.globalAlpha; if (al < 1) { ctx.globalAlpha = 1; ctx.fillStyle = tone('light-dark(#fdfbf8, #0e0e0d)'); ctx.beginPath(); ctx.arc(n.sx, n.sy, q + 1, 0, 6.2832); ctx.fill(); ctx.globalAlpha = al; } // so links do not show through a faint picture
-ctx.save(); ctx.beginPath(); ctx.arc(n.sx, n.sy, q, 0, 6.2832); ctx.clip(); ctx.drawImage(im, f.a[1], f.a[2], f.a[3], f.a[4], n.sx - q, n.sy - q, q * 2, q * 2); ctx.restore();
+ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.beginPath(); ctx.arc(n.sx, n.sy, q, 0, 6.2832); ctx.clip(); ctx.drawImage(im, f.a[1], f.a[2], f.a[3], f.a[4], n.sx - q, n.sy - q, q * 2, q * 2); ctx.restore();
 ctx.lineWidth = Math.max(2, Math.min(3.5, q * 0.16)); ctx.beginPath(); ctx.arc(n.sx, n.sy, q, 0, 6.2832); ctx.stroke();
 if (key) { ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(n.sx, n.sy, q + 4.5, 0, 6.2832); ctx.stroke(); }
 n.pr = q + (key ? 5 : 1); return true;

@@ -217,7 +217,7 @@
     });
     f.append(lab('Ascendancy', asc), sk, wl, go); box.append(f); if (chk && !chk.id) check(box, { asc: F.asc, skill: F.skill, weapon: F.weapon }); else box.append(say); status(box); hint(); list(); box.append(top1); team();
   }
-  const face = (p) => { const s = make('span', 'lv-face'); s.innerHTML = ascArtHTML(p.asc, p.cls) || ''; if (!s.firstChild) s.append(pic(p.skill, null, 'swords', 'gem')); return s; };
+  const face = (p) => { const s = make('span', 'lv-face'); s.innerHTML = ascArtHTML(p.asc, p.cls, true) || ''; if (!s.firstChild) s.append(pic(p.skill, null, 'swords', 'gem')); return s; };
   let late = false; document.addEventListener('focusout', (e) => { if (late && e.target.closest && e.target.closest('#view-level')) setTimeout(() => { if (late && !typing()) draw(); }, 200); });
   dash.draw('level_view', (box) => {
     if (VIEW !== 'level') return; if (typing()) { late = true; return; } late = false;   // not while someone types in it

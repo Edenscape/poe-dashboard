@@ -14,13 +14,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 31 Dec 2026, after the crafting rules were read against the wiki.
+Last updated: 31 Dec 2026, after the pictures were made again at full size.
 
 ## Released
 - Latest release: **2026.12.31.2** (tag on `7fa6ad4`, 31 Dec 2026). Its app file came two and a half hours after it was published, as GitHub was slow to start jobs that day.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** the right essence to start a white or magic item with, lich omens counted as all three offers, and what a read of the wiki corrected (Flux beside a fracture, the Mark's lowest level, quivers, Putrefaction, Serle's Triumph, jewels). `local/version.json` is set to **2026.12.31.3** for it: it waits for the owner's short test and his Publish.
+- **Not released yet:** the right essence to start a white or magic item with, lich omens counted as all three offers, and what a read of the wiki corrected (Flux beside a fracture, the Mark's lowest level, quivers, Putrefaction, Serle's Triumph, jewels), and the pictures at the game's full size. `local/version.json` is set to **2026.12.31.3** for it: it waits for the owner's short test and his Publish.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 31 Dec 2026 (run 52830802893, on `9d02d5e`): since then only the wording on Rage changed under `analysis/`.
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new

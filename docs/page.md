@@ -250,6 +250,15 @@ Both came from the list for new players.
 - Not done: a keyboard cannot reach an underlined word (What the words mean, under Overview, lists them all). A browser without highlights shows no underline,
   though a tap still works.
 
+## Pictures (31 Dec 2026)
+Every picture is kept at the size the game has it, as a phone draws three points to a pixel. Before, gear was cut to 108 by 168, gems and passives to 52, currency to 60 and class art to 320, and all of it looked soft there.
+- **Sheets** are 1120 square, quality 85: `art.py` (gear and uniques, 57 sheets; currency, 3) and `skill_art.py` (gems 88, passives 128 or 64, runes and map items up to 108; 23 sheets, one size of picture to a sheet). A sheet is about 250 KB, three times what it was;
+  a page loads only the sheets it shows.
+- **Class art:** one file each at the full 1050 (`local/art/class/<place>.webp`, `ASC_SHEET.big`), so a page loads one picture and not all 37. The old sheet of 320 stays for the small round faces (`ascArtHTML(asc, cls, true)`) and for `frost.py`.
+- **As sharp as they get:** rings, amulets and currency are about 100 pixels in the game's files and 120 passives are 64, so the largest places on a phone still stretch these, by up to 2 times.
+- **Names without a picture:** only Silver Wolves Heirloom (its picture is not in RePoE's export). A unique the export does not name yet gets its picture from the file name in its poe.ninja icon address, and a name the game dropped keeps its old one.
+- The sheets from before 31 Dec 2026 are still stored on the live dashboard, unused.
+
 ## Gear picture and item card (29 Dec 2026)
 `renderGear` in `src/core.js`; styles in `dashboard/page.css` (weapon sets, empty slots), `dashboard/look.css` (item card) and `dashboard/pics.css` (sockets).
 - **Item card** (29 Dec 2026, from a picture the owner sent, in the refined look: his words, "adapt to my style", so no filled band and no boxes): `showDetail` in `core.js` builds `.nj-th` (name
@@ -287,7 +296,7 @@ Both came from the list for new players.
   biggest open gains among the worn pieces show their figure (`topGain` in `live.js`; a jewel shows its own when it is as big), the rest a green dot; the figure is in the square's tooltip and name for
   screen readers, and on the card. `.nj-gkey` under the picture names only what this gear has. On a phone the picture fills the width. Styles: the end of `look.css`.
 - Sockets: read from the item's `Rune:` lines, drawn in the tile's top left corner; an empty one is an amber ring. Pictures come from `SKILL_ART.item`
-  (`local/tools/skill_art.py`, 14 sheets). The 12 old sheets are still stored on the live dashboard, unused.
+  (`local/tools/skill_art.py`).
 - **Visual pass, same day:** fields are 16px on a phone (under that an iPhone zooms in), at the end of `pics.css`, with `!important` on purpose. Tick boxes 18px
   in the accent colour (`:where(.pg, .cr) input[type=checkbox]` in `page.css`, early, so the switches' own rule wins). 
   Temple Workshop tile darker (4.1:1 before). On a phone: Craft this, tree chips and crafting folds are taller. Found by a script that reads every screen for
@@ -340,6 +349,6 @@ What nothing used is out of the scripts, the stylesheets and the analysis; every
   stylesheets against the scripts. A class can be put together at run time (`'nj-v-' + ...`, `sy-`, `pg-c-`, `tp-`): those stay.
 - **The app's welcome** (`local/app.js`) makes its own place on Home: `index.html` has none, as the live dashboard is private and does not need one.
 - **`EARN_TEMPLE`** in `strats_maps.js` looks unused: a unit check holds it to the reader's own figure. `logRows` still leaves out Build entries, though none are stored any more.
-- **Folding for the live dashboard:** take `pics_data.js` from the end of the live `asc_art.js` (410 item pictures); it is stored nowhere else.
+- **Folding for the live dashboard:** take `pics_data.js` from the end of the live `asc_art.js` (410 item pictures), or make it again with `skill_art.py --live`; it is not in this repository.
 - **Kept on purpose:** the typed-in hourly figures (shown until prices load), the messages for older analyses (app users may have some), Archivo in `app/font/`
   (the box over the game still draws in it).

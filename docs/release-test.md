@@ -13,6 +13,7 @@ what a user would notice and no chat could try. After a release, what was not tr
 - [ ] **In the game:** on a junk rare with a desecrated mod and nothing fractured, put a Forgemark on another mod, reforge, then use a bone: does it take it (`docs/crafting.md`, Unsure rules)?
 - [ ] **In the game:** on a rare armour or weapon with full suffixes and an empty socket, put in Serle's Triumph and copy it: under Suffixes it says 1 open (`docs/crafting.md`, A fourth suffix).
 - [ ] **In the game:** put Raw Bloodstone on a rare jewel of item level 65 or more: it takes it (`docs/crafting.md`, A fourth suffix).
+- [ ] **App window:** open a character, then Gear & skills and the Passive tree: class art, gems, passives and runes are sharp, and none is missing (`docs/page.md`, Pictures).
 
 ## Still to try: in releases already, never tried for real
 Take two or three each time. The names in brackets are where the part is described.

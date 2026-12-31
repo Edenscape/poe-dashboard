@@ -166,7 +166,7 @@ From a read of the wiki's crafting pages.
 - **Raw Bloodstone** works on every rare jewel at any item level (the wiki and two guides), and the Cranium on Diamonds and Time-Lost jewels too (the game's text). poe2brain's list had item level 64 and the three basic jewels, so on a jewel from maps the Bloodstone never came up.
 - `local/tools/known/test_wiki.js`.
 - Not tested: either in the game. Whether the item on the page has an empty socket is not looked at.
-- Not done: Serle's Triumph for picked goals of four suffixes, on a magic item, or before the crafting starts. It has no picture yet.
+- Not done: Serle's Triumph for picked goals of four suffixes, on a magic item, or before the crafting starts.
 
 ## Vaal Infusers in Before you sell (31 Dec 2026)
 Quality past the maximum, as a step after Sanctify and before Corrupt. `infuseOdds(past)` and `INFUSE` in `craft_engine.js`, `F.infuse` in `renderFinish`.

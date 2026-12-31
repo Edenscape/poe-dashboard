@@ -568,7 +568,7 @@ html[data-look="dark"], [data-look="dark"] :is(body, .pg, .nj-portal) { color-sc
 #view-home.home-one > .nj-cards, #view-home.has-hero #home-head .nj-count { display: none; } #view-home.has-hero .lv-home { margin-top: 32px; }
 .pg.pg .nj-cards .nj-addcard { align-items: center; gap: 16px; } .nj-addt { display: grid; gap: 4px; text-align: left; } .pg.pg .nj-addt .nj-addhint { margin: 0; text-align: left; font-size: var(--fs-14, 14px); }
 @media (max-width: 860px) { .pg.pg #view-home:not(.has-hero) .hs { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 640px) { .hh { grid-template-columns: minmax(0, 1fr); gap: 0; margin: -16px 0 16px; padding: 0 0 24px; } .hh-art { aspect-ratio: auto; height: 208px; margin: 0 calc(var(--pad-x, 16px) * -1); border-radius: 0; } .hh-art > * { object-position: 50% 20%; } .pg.pg .hh-n { margin-top: 16px; font-size: var(--fs-h1, 30px); } .hh-x { margin-top: 16px; } .hh-a > .hh-go { flex: 1 1 100%; }
+@media (max-width: 640px) { .hh { grid-template-columns: minmax(0, 1fr); gap: 0; margin: -16px 0 16px; padding: 0 0 24px; } .hh-art { aspect-ratio: auto; height: 208px; margin: 0 calc(var(--pad-x, 16px) * -1); border-radius: 0; } .hh-art > * { object-position: 50% 12%; } .pg.pg .hh-n { margin-top: 16px; font-size: var(--fs-h1, 30px); } .hh-x { margin-top: 16px; } .hh-a > .hh-go { flex: 1 1 100%; }
   .pg.pg .ld .up-first .upc-t b { font-size: var(--fs-h2, 25px); } .pg.pg .ld .up-first .upc-a { flex: 1 1 100%; } .pg.pg.pg .ld .up-first .upc-a .up-go { flex: 1 1 100%; width: 100%; max-width: none; justify-content: center; } }
 
 /* ----- Odds you can picture: ten dots, always out of ten ----- */

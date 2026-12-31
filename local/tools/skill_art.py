@@ -64,17 +64,23 @@ for name, at in T['ddsCoords'].items():
     for icon, i in at.items():
         if icon in need and icon not in art: art[icon] = Image.frombytes('RGBA', (w, h), dec(d[148 + (i - 1) * step:148 + i * step], w, h), 'raw', 'BGRA')
 
-W, H, C = 624, 624, 52; per = (W // C) * (H // C); sheets = []; spot = {}
+# every picture at the size the game has it (31 Dec 2026: at 52 pixels they were soft on a phone, which draws three points to a pixel). Each size has sheets of its own
+W, H = 1120, 1120; sheets = []; spot = {}; todo = []; free = {}
 for kind, names in (('gem', gems), ('node', nodes), ('item', items)):
     for p in sorted({p for p in names.values() if art.get(p)}):
         if p in spot: continue
-        k = len(spot) % per
-        if k == 0: sheets.append(Image.new('RGBA', (W, H)))
-        im = art[p]; box = im.getbbox() if kind == 'item' else None; im = im.crop(box) if box else im; im = im.copy(); im.thumbnail((C, C), Image.LANCZOS)
-        x, y = (k % (W // C)) * C, (k // (W // C)) * C; sheets[-1].paste(im, (x + (C - im.width) // 2, y + (C - im.height) // 2)); spot[p] = [len(sheets) - 1, x, y, C, C]
-    pic[kind] = {n: spot[p] for n, p in sorted(names.items()) if p in spot}
+        im = art[p]; box = im.getbbox() if kind == 'item' else None; im = im.crop(box) if box else im.copy(); im.thumbnail((128, 128), Image.LANCZOS); spot[p] = None; todo.append((kind, p, im))
+for kind, p, im in todo:
+    s = max(im.size); C = next(c for c in (66, 90, 112, 130) if s + 2 <= c); per = (W // C) * (H // C); at = free.get((kind, C))
+    if at is None or at[1] == per: sheets.append(Image.new('RGBA', (W, H))); at = free[kind, C] = [len(sheets) - 1, 0]
+    x, y = at[1] % (W // C) * C + 1, at[1] // (W // C) * C + 1; at[1] += 1; u, v = x + (s - im.width) // 2, y + (s - im.height) // 2
+    if kind != 'item':   # a full square: its edge goes on one pixel, so no neighbour or gap shows at a rounded size
+        for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)): sheets[at[0]].paste(im, (u + dx, v + dy))
+    sheets[at[0]].paste(im, (u, v)); spot[p] = [at[0], x, y, s, s]
+for kind, names in (('gem', gems), ('node', nodes), ('item', items)):
+    pic[kind] = {n: spot[p] for n, p in sorted(names.items()) if spot.get(p)}
     print(kind, len(pic[kind]), 'names; no picture:', len(names) - len(pic[kind]), [n for n, p in names.items() if p not in spot][:8])
 size = 0
-for i, s in enumerate(sheets): f = os.path.join(OUT, 'skills%d.webp' % i); s.save(f, quality=74, alpha_quality=80, method=6); size += os.path.getsize(f)
+for i, s in enumerate(sheets): f = os.path.join(OUT, 'skills%d.webp' % i); s.save(f, quality=85, alpha_quality=90, method=6); size += os.path.getsize(f)
 json.dump(dict(pic, size=[W, H], sheets=len(sheets)), open(F, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 print(len(sheets), 'sheets,', size // 1024, 'KB;', os.path.getsize(F) // 1024, 'KB of names; passives from', ver)
