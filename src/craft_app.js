@@ -1017,6 +1017,13 @@ window.craftMount = function (ROOT, API) {
   const sane = (r, Sx) => r.win == null || r.A0.p * (fillsSlot(r) ? 2 : 1) * r.win + (1 - r.A0.p) * r.A0.left > (r.A0.meanCost || 0) + (Sx || 0);
   const fillsSlot = r => !(STATE.rarity === 'rare' && !roomOn(STATE)) && !/^(forge|chaos|annul|perfect_essence)/.test((ENG.OPS.get((r.first || {}).op) || {}).kind || '');
   const fineOdds = (r, Sx) => !weakStart() && r.A0.p >= LONG_SHOT && sane(r, Sx);
+  /** One plan judged on an estimate: sure (Craft it), pays (a gamble worth naming). The headline and a craft under way both ask this, so a step never ends in
+      Stop on an item the page would call Craft (1 Jan 2027: a Greater Essence did just what was said, and the next word was vendor). */
+  function estJudge(r, Sx) {
+    const long = r.A0.p < LONG_SHOT, word = gambleWord(r.A0.meanCost + Math.max(0, (Sx || 0) - r.A0.left), r.A0.p), bar = Math.max(sellMinDiv(), divIn('#e-rate') || 0) * DIV();
+    return { long, word, pays: !lowRolls() && (fineOdds(r, Sx) || (r.evNet >= bar && lowClears(r.win) && (word !== 'Gamble' || r.evLo > 0))),
+      sure: !weakStart() && !lowRolls() && sane(r, Sx) && !long && r.A0.p >= (fillsSlot(r) ? FAIR_P : 0.6) };
+  }
   function byOdds(L, Sx) {
     if (weakStart()) return L;   // a weak start is a gamble whatever its odds: there the least is put at risk
     const ok = L.filter(r => sane(r, Sx)), out = []; let left = ok.slice();
@@ -1907,9 +1914,9 @@ window.craftMount = function (ROOT, API) {
       // on estimates: a clear yes only when it still pays with every price half as high, and the plans are listed whatever the answer
       const EV = stay(slotsFirst(byOdds(R0.filter(r => r.evNet != null).sort((a, b) => b.evNet - a.evNet), Sx))), smart = R0.find(r => r.p.smart), allIn = r => (r.comb.expected == null ? Infinity : r.comb.expected + (1 / r.A0.p - 1) * smart.p.smart.bother), cheapS = smart && smart.comb.expected != null && !R0.some(x => allIn(x) < allIn(smart)) ? smart : null;
       // nothing pays: then the cheapest way to the mods you picked leads, finding every new item counted, not the one that loses least by hardly ever landing
-      const strong = !weakStart(), top = (strong && EV.find(r => r.A0.p >= LONG_SHOT && sane(r, Sx))) || EV.find(r => r.A0.p >= LONG_SHOT && r.evNet > 0) || cheapS || EV[0], long = top.A0.p < LONG_SHOT, bar = Math.max(sellMinDiv(), divIn('#e-rate') || 0) * div, weak = weakStart(), W0 = nowDiv();
+      const strong = !weakStart(), top = (strong && EV.find(r => r.A0.p >= LONG_SHOT && sane(r, Sx))) || EV.find(r => r.A0.p >= LONG_SHOT && r.evNet > 0) || cheapS || EV[0], weak = weakStart(), W0 = nowDiv();
       // the item's mods and base come first, then the odds; the estimate only has to agree. A dear try that fails at half the price is no gamble worth naming
-      const word = gambleWord(top.A0.meanCost + Math.max(0, (Sx || 0) - top.A0.left), top.A0.p), pays = !lowRolls() && (fineOdds(top, Sx) || (top.evNet >= bar && lowClears(top.win) && (word !== 'Gamble' || top.evLo > 0))), fine = strong && !lowRolls() && sane(top, Sx), sure = fine && !long && top.A0.p >= (fillsSlot(top) ? FAIR_P : 0.6);
+      const { long, word, pays, sure } = estJudge(top, Sx);
       PLAN_WORD = word; PLAN_WHY = weak || (top.A0.p < FAIR_P ? 'The odds are thin.' : strong && !fillsSlot(top) ? 'It starts on the mods already there, and a miss can take a good one.' : 'The profit is too small to be sure of.');
       const nums = `${pctf(top.A0.p)} chance, about ${top.noPrice ? costTxt(top.A0.meanCost, top.noPrice) : moneyLike(top.A0.meanCost, costRef(top))} a try. A finished one is worth <b class="num">${estTxt(top.win)}</b>, against ${isEst() ? estTxt(Sx) : 'about ' + money(Sx)} as it is.`;
       PLAN_TOP = top; EST_EV = top.evNet; EST_CALL = sure ? 'craft' : pays ? 'maybe' : W0 >= sellMinDiv() ? 'sell' : 'vendor';
@@ -2252,7 +2259,8 @@ window.craftMount = function (ROOT, API) {
   const midTxt = t => String(t || '').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, (m, a, b) => { const v = (+a + +b) / 2; return String(Number.isInteger(+a) && Number.isInteger(+b) ? Math.round(v) : +v.toFixed(1)); });
   function trkRoute() {
     if (!lastResult || !lastResult.ranked || !lastResult.ranked.length) return null;
-    return lastResult.ranked.find(r => (r.title || r.name) === TRK.name) || (lastShown && lastShown[0]) || lastResult.ranked[0];
+    const L = lastResult.ranked, r = L.find(x => (x.title || x.name) === TRK.name) || (lastShown && lastShown[0]) || L[0];
+    return r !== PLAN_TOP && L.includes(PLAN_TOP) && lastResult.V == null && /^(craft|maybe)$/.test(PLAN_VERDICT) && trkCall(r).cls === 'bad' ? PLAN_TOP : r;   // the way it began no longer pays, and another one does
   }
   /** The adaptive plan has given up on this item. */
   const againTxt = () => (fallEx() ? 'Start again with a white base' : 'Start again with another item');
@@ -2269,6 +2277,8 @@ window.craftMount = function (ROOT, API) {
     const W = nowDiv(), has = TRK.log.length && W > 0 ? knownPrices().filter(k => k.ex >= W * div - 1e-6 && ENG.allSatisfied(STATE, k.targets))[0] : null;
     const nowTxt = has ? ` As it is now it should sell for about <b class="num">${money(W * div)}</b>, going by your price for ${has.t.map(t => esc(goalName(t).replace(/ \(T.*$/, ''))).join(' + ')}.` : '';
     if (aiming() && lastResult && lastResult.V == null) return { cls: '', h: 'About ' + money(R) + ' more to finish', p: 'New items included, if this one goes wrong.' };
+    const j = r.evNet != null && !(r.evNet > 0) && lastResult.V == null ? estJudge(r, lastResult.S) : null;
+    if (j && (j.sure || j.pays)) return { cls: 'good', h: 'Keep going', p: `It is a good item with fair odds: those decide it, not the price. About ${money(R)} more to spend. By the estimate that is about what it adds, so look at a listing first if you mean to sell it.${nowTxt}` };
     if (r.evNet != null) return r.evNet > 0
       ? { cls: 'good', h: 'Keep going', p: `Finishing still looks better than selling it now, with about ${money(R)} more to spend.${nowTxt}` }
       : (() => { const W0 = W; return W0 < sellMinDiv()

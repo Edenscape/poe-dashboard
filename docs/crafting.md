@@ -65,6 +65,9 @@ The owner's rule.
 - A weak start is judged as before, by estimate, and is never more than a gamble. Single rerolls are still ordered by worth; the plan wins over one when its
   odds are as good.
 - More plans now start with a bone (Desecrate), as its odds are better.
+- **The same judge while a craft is followed** (`estJudge`, asked by the headline and by `trkCall`, 1 Jan 2027). The first step went by mods, base and odds, the later ones by the estimated profit alone, so a Greater Essence that did
+  just what was said could end in Stop and vendor it. When the way it began no longer passes and another plan leads, that one is followed (`trkRoute`). `drops.js` has two items with the mod the step puts on (`then`).
+- Not done: an item pasted as a new one after such a step (a reload in between) is judged with no memory of it: a cheap gamble just over the line can then read Vendor, as the essence has already added its part (1 of 24 tried).
 - Not tested: very dear goals (past 150 div), the time a plan takes on a slow PC.
 
 ## Void Flux: elemental resistance into chaos resistance (29 Dec 2026)

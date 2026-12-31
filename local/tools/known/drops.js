@@ -1,7 +1,7 @@
 /* Drops with the call a player should get, for test_advice.py. The calls come from the owner's rules (two good mods on a fair base before a plain
    Craft, thorns and low rolls are not good, a corrupted item is only priced, a low base is flagged, all low rolls is a vendor item, Omen of Putrefaction is never the advice), not from what the advisor said that day.
    call: the calls that are right, any of them: Craft, Gamble (Cheap gamble, Gamble, Long shot), Sell (also Check price, and Fill the slot, then sell),
-   Vendor, Blank. never: words the answer may not have. "@slug" is that type's best base, "@@slug" its second best.
+   Vendor, Blank. step, then: the first step, and the mod it puts on a magic item: copied again with it, the answer still has to be Craft. never: words the answer may not have. "@slug" is that type's best base, "@@slug" its second best.
    A call here is wrong? Change it here first, then the advisor. */
 const it = (cls, base, mods, o = {}) => ({ text: ['Item Class: ' + cls, 'Rarity: ' + (o.rarity || 'Rare'), ...(o.rarity ? [] : ['%NAME%']), base, '--------', 'Item Level: ' + (o.ilvl || 82), ...(o.imp ? ['--------', o.imp + ' (implicit)'] : []), ...(mods.length ? ['--------', ...mods] : []), ...(o.corrupted ? ['--------', 'Corrupted'] : [])] });
 const ring = (mods, o) => it('Rings', 'Iron Ring', mods, Object.assign({ imp: 'Adds 2 to 4 Physical Damage to Attacks' }, o)), body = (mods, base = '@Body_Armours_str') => it('Body Armours', base, mods);
@@ -50,6 +50,9 @@ module.exports = [
   { name: 'sword: one physical line, plain accuracy and elemental damage are not two more good mods', ...it('Two Hand Swords', 'Greatsword', ['174% increased Physical Damage', '+500 to Accuracy Rating', '130% increased Elemental Damage with Attacks']), call: ['Gamble', 'Vendor', 'Sell'] },
   { name: 'spear: a physical line and accuracy', ...it('Spears', '@Spears', ['174% increased Physical Damage', '+500 to Accuracy Rating']), call: ['Craft', 'Sell'] },
   { name: 'sword: only a channelling mod', ...it('Two Hand Swords', 'Greatsword', ['Channelling Skills deal 95% increased Damage', '+7 to Strength']), call: ['Vendor'] },
+  // ---- a Greater Essence does just what the step says, and the next word was Stop and vendor it, or sell it (1 Jan 2027). then: the mod the step puts on
+  { name: 'magic boots: a high resistance, then the life a Greater Essence gives', ...it('Boots', 'Drakeskin Boots', ['+22 to maximum Mana', '+36% to Cold Resistance'], { rarity: 'Magic', ilvl: 74 }), call: ['Craft'], step: /Essence of the Body/, then: '+102 to maximum Life' },
+  { name: 'magic crossbow: two good mods, then the damage a Greater Essence gives', ...it('Crossbows', 'Siege Crossbow', ['Adds 97 to 122 Cold Damage', '12% increased Attack Speed'], { rarity: 'Magic', ilvl: 78 }), call: ['Craft'], step: /Essence of Electricity/, then: 'Adds 4 to 126 Lightning Damage' },
   // ---- a plain copy that fits two sets of mods says so with its call
   { name: 'dagger: a hybrid or two single mods', ...it('Daggers', '@Daggers', ['70% increased Physical Damage', '+163 to Accuracy Rating', 'Adds 1 to 5 Lightning Damage']), call: ['Craft', 'Gamble', 'Sell', 'Vendor'], says: /Ctrl\+Alt\+C/ },
 ];

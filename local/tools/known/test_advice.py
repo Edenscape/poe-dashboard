@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); A = argparse.ArgumentParser(); A.add_argument('--today', action='store_true'); A.add_argument('--show', action='store_true'); A.add_argument('--only', default=''); A.add_argument('--repo', default=os.path.join(HERE, '..', '..', '..')); A = A.parse_args()
 JS = """const D = require(process.argv[1]), C = require(process.argv[2]), f = require('fs'), J = n => JSON.parse(f.readFileSync(process.argv[3] + '/local/data/' + n + '.json', 'utf8')), T = {};
 for (const b of C.createEngine(J('cr_index'), J('cr_prices')).filterBases()) T[b.slug] = b; const rx = r => r ? r.source : null;
-console.log(JSON.stringify(D.map((d, i) => ({ name: d.name, call: d.call, never: rx(d.never), says: rx(d.says), text: d.text.map(l => l === '%NAME%' ? 'Known Drop ' + String.fromCharCode(65 + i) : l.replace(/^(@@?)(\\w+)$/, (_, a, s) => T[s][a === '@' ? 't1' : 't2'][0])).join('\\n') }))))"""
+console.log(JSON.stringify(D.map((d, i) => ({ name: d.name, call: d.call, never: rx(d.never), says: rx(d.says), step: rx(d.step), then: d.then, text: d.text.map(l => l === '%NAME%' ? 'Known Drop ' + String.fromCharCode(65 + i) : l.replace(/^(@@?)(\\w+)$/, (_, a, s) => T[s][a === '@' ? 't1' : 't2'][0])).join('\\n') }))))"""
 def kind(title):   # the first words of the answer, as one of the calls in drops.js
     t = title.split(':')[0].lower()
     return next((k for w, k in (('gamble', 'Gamble'), ('long shot', 'Gamble'), ('maybe', 'Gamble'), ('worth a look', 'Gamble'), ('then sell', 'Sell'), ('check price', 'Sell'), ('sell', 'Sell'), ('vendor', 'Vendor'), ('blank', 'Blank'), ('worth it', 'Craft'), ('craft', 'Craft')) if w in t), title or 'no answer')
@@ -38,6 +38,11 @@ try:
             if k in ('Vendor', 'Sell') and r.get('lead') == 'Do this' and 'Fill' not in r.get('title', ''): why.append('it says %s over a plan headed "Do this"' % k)
             if 'Putrefaction' in all_ + page: why.append('it recommends Omen of Putrefaction')
             if d['says'] and not re.search(d['says'], all_): why.append('it does not mention ' + d['says'].replace('\\', ''))
+            if d.get('then'):   # the step is taken, and what it did was certain: the plan goes on
+                if not re.search(d['step'], r.get('step') or ''): why.append('its first step is %s, not %s' % (r.get('step'), d['step']))
+                L = d['text'].replace('Rarity: Magic\n', 'Rarity: Rare\nKnown Step\n') + '\n' + d['then']
+                n = pg.evaluate("async t => { const a = await document.querySelector('#craft .cr').__crClip(t, () => {}); return Object.assign({ head: (document.querySelector('#craft .cr #triage h3') || {}).textContent || '' }, a || {}); }", L)
+                if kind(n.get('title', '')) != 'Craft' or n.get('head') != 'Keep going': why.append('after that step it says "%s" (the page: "%s")' % (n.get('title'), n.get('head')))
             if errs: why.append('script error: ' + errs[0]); errs.clear()
             bad += bool(why); print(('WRONG ' if why else 'ok    ') + d['name'] + (': ' + '; '.join(why) if why else ''), flush=True)
             if A.show or why: print('        ' + all_[:330], flush=True)
