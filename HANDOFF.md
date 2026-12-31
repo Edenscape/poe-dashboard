@@ -24,6 +24,7 @@ Last updated: 1 Jan 2027, after six very different builds were analysed twice ea
   in use by installed apps, whose old rules leave the new part aside (tried).
   Crafting: weapon mods that need something say what, and mods that add little on a physical weapon are no hit (`docs/crafting.md`).
   Analysis: one plan in the headline and on the page, a better choice of steps, and what minions, companions, Chaos Inoculation, a low level and Essence Drain broke (`docs/analysis.md`, What very different builds broke).
+  Look: the box over the game and the update notice are in the refined look (`docs/app.md`).
   Analysis: every step of the last plan is measured again and reads done, still good or dropped, and why (`docs/analysis.md`, The last plan, measured again). The Deep analysis on Windows has not run on any of it; the six test builds passed on Linux on 1 Jan 2027.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 31 Dec 2026 (run 52889871477, on `4ef26d9`, the same code as 2026.12.31.3).
   It does not run the levelling planner (`levelplan.py`).

@@ -17,12 +17,12 @@ import (
 // How the answer box looks and where it goes. Drawn here and not by Windows, so it is the dashboard's own type and colours, the same on
 // every PC, and can be looked at on any machine (TestBoxLooks writes pictures to POE2_BOX_SHOTS).
 
-// Archivo (SIL Open Font License, ../local/vendor/Archivo-OFL.txt), cut from dashboard/font.css at weights 430 and 620.
+// TeX Gyre Heros, the page's typeface (GUST Font License, ../local/vendor/TeXGyreHeros-GUST-FONT-LICENSE.txt), taken out of dashboard/font.css.
 var (
-	//go:embed font/Archivo-Regular.ttf
+	//go:embed font/TeXGyreHeros-Regular.otf
 	fontRegular []byte
-	//go:embed font/Archivo-SemiBold.ttf
-	fontSemi []byte
+	//go:embed font/TeXGyreHeros-Bold.otf
+	fontBold []byte
 )
 
 const (
@@ -32,14 +32,16 @@ const (
 	boxShadow = 26 // room around the card for its shadow
 	boxGap    = 26 // from the pointer to the card
 	boxReach  = 40 // how far the pointer can move from where the item was copied before the box goes, as in Exiled Exchange 2
-	boxTile   = 46
+	boxArt    = 44 // the picture of what to use, with nothing behind it
 )
 
 var (
-	inkMain  = color.NRGBA{245, 244, 242, 255}
-	inkSoft  = color.NRGBA{199, 196, 190, 255}
-	inkFaint = color.NRGBA{170, 167, 160, 255}
-	boxTones = map[string]color.NRGBA{"good": {112, 201, 134, 255}, "bad": {235, 112, 108, 255}, "warn": {234, 178, 90, 255}}
+	// the page's dark colours (pics.css: the page, --fg, --fg-2, --line, --good, --bad, --warn). Always dark, as it lies over the game.
+	boxPage  = color.NRGBA{20, 17, 21, 250}
+	boxLine  = color.NRGBA{241, 236, 226, 33}
+	inkMain  = color.NRGBA{241, 236, 226, 255}
+	inkSoft  = color.NRGBA{192, 184, 172, 255}
+	boxTones = map[string]color.NRGBA{"good": {143, 207, 166, 255}, "bad": {236, 140, 124, 255}, "warn": {223, 176, 103, 255}}
 )
 
 var faces struct {
@@ -48,18 +50,18 @@ var faces struct {
 }
 
 type faceKey struct {
-	semi bool
+	bold bool
 	px   float64
 }
 
-func face(semi bool, px float64) font.Face {
-	k := faceKey{semi, px}
+func face(bold bool, px float64) font.Face {
+	k := faceKey{bold, px}
 	if f := faces.got[k]; f != nil {
 		return f
 	}
 	src := fontRegular
-	if semi {
-		src = fontSemi
+	if bold {
+		src = fontBold
 	}
 	p, err := opentype.Parse(src)
 	if err != nil {
@@ -153,13 +155,11 @@ func blend(dst *image.RGBA, x, y int, c color.NRGBA, a float64) {
 	}
 }
 
-func tint(c color.NRGBA, a uint8) color.NRGBA { c.A = a; return c }
-
 // drawBox draws an answer at a scale (1 is 96 dpi), see-through around the card. The card starts boxShadow in from each side.
 func drawBox(t toast, s float64) *image.RGBA {
 	faces.mu.Lock() // a font face is not for two threads at once
 	defer faces.mu.Unlock()
-	small, semi, name := face(false, 13*s), face(true, 12.5*s), face(true, 16*s)
+	small, bold, name := face(false, 13*s), face(true, 13*s), face(true, 17*s)
 	pad, lh := boxPad*s, 18*s
 	call, item, two := strings.Cut(t.Title, ": ")
 	if !two {
@@ -169,38 +169,35 @@ func drawBox(t toast, s float64) *image.RGBA {
 	if !ok {
 		tone = inkSoft
 	}
-	pillW := 0.0
+	callW := 0.0
 	if call != "" {
-		pillW = textW(semi, call) + 18*s
+		callW = textW(bold, call) + 8*s
 	}
 	artW := 0.0
 	for range t.art {
-		artW += (boxTile + 6) * s
+		artW += (boxArt + 6) * s
 	}
 	if artW > 0 {
 		artW += 6 * s
 	}
 	// as wide as what it has to say, within limits
-	in := max(pillW+8*s+textW(small, item), artW+max(textW(name, t.Step), textW(small, t.Add)), min(textW(small, t.Text), (boxMax-2*boxPad)*s), textW(semi, t.Yours), min(textW(small, t.Gain), (boxMax-2*boxPad)*s))
+	in := max(callW+textW(small, item), artW+max(textW(name, t.Step), textW(small, t.Add)), min(textW(small, t.Text), (boxMax-2*boxPad)*s), textW(bold, t.Yours), min(textW(small, t.Gain), (boxMax-2*boxPad)*s))
 	in = math.Ceil(min((boxMax-2*boxPad)*s, max((boxMin-2*boxPad)*s, in)))
 
 	step, add, text := wrapText(name, t.Step, in-artW), wrapText(small, t.Add, in-artW), wrapText(small, t.Text, in)
-	yours, gain := wrapText(semi, t.Yours, in), wrapText(small, t.Gain, in)
+	yours, gain := wrapText(bold, t.Yours, in), wrapText(small, t.Gain, in)
 	nameH := 21 * s
 	words := float64(len(step))*nameH + float64(len(add))*lh
 	mid := words
 	if artW > 0 {
-		mid = max(mid, boxTile*s)
+		mid = max(mid, boxArt*s)
 	}
-	h := pad + 22*s
+	h := pad + 18*s
 	if mid > 0 {
 		h += 13*s + mid
 	}
 	if len(text) > 0 {
 		h += 11*s + float64(len(text))*lh
-		if mid > 0 {
-			h += 10 * s // around the rule
-		}
 	}
 	if len(yours) > 0 {
 		h += 22*s + float64(len(yours)+len(gain))*lh // a rule above it, with room on both sides
@@ -212,33 +209,31 @@ func drawBox(t toast, s float64) *image.RGBA {
 	// a soft shadow, the card, its edge
 	for y := range dst.Rect.Dy() {
 		for x := range dst.Rect.Dx() {
-			d := away(float64(x)+0.5, float64(y)+0.5-5*s, m, m, w, h, 14*s) / (20 * s)
+			d := away(float64(x)+0.5, float64(y)+0.5-5*s, m, m, w, h, 12*s) / (20 * s)
 			if v := 1 - max(0, d); v > 0 {
 				dst.Pix[dst.PixOffset(x, y)+3] = uint8(120 * v * v)
 			}
 		}
 	}
-	round(dst, m, m, w, h, 14*s, 0, color.NRGBA{18, 18, 17, 250})
-	round(dst, m, m, w, h, 14*s, max(1, s), color.NRGBA{255, 255, 255, 34})
+	round(dst, m, m, w, h, 12*s, 0, boxPage)
+	round(dst, m, m, w, h, 12*s, max(1, s), boxLine)
 
 	x, y := m+pad, m+pad
 	if call != "" {
-		round(dst, x, y, pillW, 22*s, 11*s, 0, tint(tone, 36))
-		put(dst, semi, call, x+9*s, y+15.5*s, tone)
-		put(dst, small, fitText(small, item, in-pillW-8*s), x+pillW+8*s, y+15.5*s, inkSoft)
+		put(dst, bold, call, x, y+13.5*s, tone)
+		put(dst, small, fitText(small, item, in-callW), x+callW, y+13.5*s, inkSoft)
 	} else {
-		put(dst, semi, fitText(semi, item, in), x, y+15.5*s, inkMain)
+		put(dst, bold, fitText(bold, item, in), x, y+13.5*s, inkMain)
 	}
-	y += 22 * s
+	y += 18 * s
 	if mid > 0 {
 		y += 13 * s
 		ax := x
 		for _, a := range t.art {
-			round(dst, ax, y, boxTile*s, boxTile*s, 10*s, 0, color.NRGBA{255, 255, 255, 14})
-			n := int(38 * s)
-			o := image.Pt(int(ax+(boxTile*s-float64(n))/2+0.5), int(y+(boxTile*s-float64(n))/2+0.5))
+			n := int(boxArt * s)
+			o := image.Pt(int(ax+0.5), int(y+0.5))
 			draw.Draw(dst, image.Rectangle{Min: o, Max: o.Add(image.Pt(n, n))}, artFit(a, n), image.Point{}, draw.Over)
-			ax += (boxTile + 6) * s
+			ax += (boxArt + 6) * s
 		}
 		ty := y + (mid-words)/2
 		for _, l := range step {
@@ -252,32 +247,22 @@ func drawBox(t toast, s float64) *image.RGBA {
 		y += mid
 	}
 	if len(text) > 0 {
-		if mid > 0 {
-			y += 11 * s
-			round(dst, x, math.Round(y), in, max(1, math.Floor(s)), 0, 0, color.NRGBA{255, 255, 255, 24})
-			y += 10 * s
-		} else {
-			y += 11 * s
-		}
-		c := inkSoft
-		if mid > 0 {
-			c = inkFaint
-		}
+		y += 11 * s
 		for _, l := range text {
-			put(dst, small, l, x, y+13.5*s, c)
+			put(dst, small, l, x, y+13.5*s, inkSoft)
 			y += lh
 		}
 	}
 	if len(yours) > 0 {
 		y += 12 * s
-		round(dst, x, math.Round(y), in, max(1, math.Floor(s)), 0, 0, color.NRGBA{255, 255, 255, 24})
+		round(dst, x, math.Round(y), in, max(1, math.Floor(s)), 0, 0, boxLine)
 		y += 10 * s
 		c, ok := boxTones[t.Tone]
 		if !ok {
 			c = inkMain
 		}
 		for _, l := range yours {
-			put(dst, semi, l, x, y+13.5*s, c)
+			put(dst, bold, l, x, y+13.5*s, c)
 			y += lh
 		}
 		for _, l := range gain {

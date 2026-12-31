@@ -16,7 +16,9 @@ It was PoE2 Dashboard (and Poe Dashboard in a few places). The repository keeps 
 which showed only once the app was opened again. A save that fails does not hold up the next, and other documents do not wait. Only the app: the live dashboard has its own store.
 
 ## Known gaps
-- The box over the game (`app/clip_draw.go`) still draws in Archivo, from `app/font/`; the page is in Helvetica.
+- **The box over the game** (`app/clip_draw.go`) is in the refined look: TeX Gyre Heros from `app/font/` (taken out of `dashboard/font.css`: change both together), the page's dark colours typed in by hand (change them with
+  `pics.css`), the call as a word in its colour, no tile behind a picture, and one line, above what it means for the player's own character. Always dark, as it lies over the game. `POE2_BOX_SHOTS=<folder> go test .` in `app/` draws every kind. Not tested: in the game.
+- **The update notice** on Home (`.lc-update`, `local/base.css`) is a plain row with an outlined button. To see it: `LOCAL_STATE.update = {newer: true, version: 'x'}; dash.draw('lc_update')`.
 - How the app is built, what it adds to the page and how to release: `README.md`. The owner's short test before a release: `docs/release-test.md`.
 
 ## Check the weights, from the app (28 Dec 2026)

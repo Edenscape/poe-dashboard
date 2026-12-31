@@ -174,7 +174,7 @@ All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it
 - **Calmer colours:** the weapon sets and Take or Refund first on the tree (`TM_COL` in `tree.js`, and by hand in `page.css`), the Spirit bar (`SEGCOL` in `core.js`), the Temple's rooms. The accents a
   player can pick in Settings are as they were.
 - **An empty slot's rare** shows a plain base of its kind (`SLOT_PIC` in `pics.js`).
-- Not done: the box over the game (`app/clip_draw.go`) still draws in Archivo, from `app/font/`.
+- **The box over the game** (`app/clip_draw.go`) has it too: `docs/app.md`.
 
 **Lines, pills and buttons** (29 Dec 2026, last block of `look.css`): the owner asked for less of what makes pages look machine-made. Rows are held together by space. A line only starts a new part of a page, or
 belongs to the game's item card and to tables. One filled button a page, the next step's: while it shows, Analyse beside it is outlined. A small action is an underlined link, a pill is for a choice or a
@@ -361,5 +361,4 @@ What nothing used is out of the scripts, the stylesheets and the analysis; every
 - **The app's welcome** (`local/app.js`) makes its own place on Home: `index.html` has none, as the live dashboard is private and does not need one.
 - **`EARN_TEMPLE`** in `strats_maps.js` looks unused: a unit check holds it to the reader's own figure. `logRows` still leaves out Build entries, though none are stored any more.
 - **Folding for the live dashboard:** take `pics_data.js` from the end of the live `asc_art.js` (410 item pictures), or make it again with `skill_art.py --live`; it is not in this repository.
-- **Kept on purpose:** the typed-in hourly figures (shown until prices load), the messages for older analyses (app users may have some), Archivo in `app/font/`
-  (the box over the game still draws in it).
+- **Kept on purpose:** the typed-in hourly figures (shown until prices load), the messages for older analyses (app users may have some).

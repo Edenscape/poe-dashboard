@@ -11,6 +11,7 @@ what a user would notice and no chat could try. After a release, what was not tr
 ## Now: changed since 2026.12.31.3
 - [ ] **App window:** analyse a character again: the headline, the numbers over the plan and the first step on Upgrades, the Overview and the tree are the same plan (`docs/analysis.md`, What very different builds broke).
 - [ ] **App window:** analyse a character again and open Passive tree: a passive says how many top players take it, or that weapon sets aren't counted, and nothing in the wording is odd (`docs/analysis.md`, Top players against Path of Building).
+- [ ] **In the game, box over the game:** copy a drop: the box is in the page's font and colours, sharp, and easy to read over the game (`docs/app.md`).
 
 ## Still to try: in releases already, never tried for real
 Take two or three each time. The names in brackets are where the part is described.

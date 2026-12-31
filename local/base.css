@@ -15,7 +15,9 @@ button, input, select, textarea { font: inherit; }
 .dash-select { background: light-dark(#ebe8ec, #1b222b); color: light-dark(#1a161c, #e6eaf0); border: 1px solid light-dark(#cfcccf, #2b3542); border-radius: 4px; padding: 4px 8px; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-.lc-update { margin: 0 0 8px; padding: 8px 16px; border: 1px solid light-dark(#079968, #2ecc8f); border-radius: 6px; background: light-dark(#edeaed, #10261d); }
+/* a plain line above Home's pages: no box, and the button outlined, as the page's filled one is the next step */
+.lc-update { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 24px; }
+.lc-update .pg-note { flex-basis: 100%; margin: 0; }
 .lc-update.nj-off { display: none; }
 .lc-deepwrap:empty { display: none; }
 .lc-deep { margin: 0 0 8px; padding: 16px 16px; }
