@@ -84,25 +84,11 @@ function fixCard(d, i) {   // the same row as an upgrade, for a step that is not
   else { const x = make('button', 'nj-donebtn'); x.type = 'button'; x.append(sy('ring0'), 'Done'); x.addEventListener('click', async () => { x.disabled = true; await setDone(d, true); SV_DRAWS.forEach((k) => dash.draw(k)); }); a.append(x); }
   b.append(a); card.append(p, b); card.classList.add('upq'); return card;
 }
-// ----- The rest of the plan as a table: what each step gives and costs, under one another. A press on a step opens it on the Upgrades tab
-const PT_MAX = 8;
+// ----- what a step costs, in a word: [words, how it was worked out]
 function costCell(d) {
   if (d.cost === 'Points') { const m = /(\d+) points?/.exec(d.upgrade), n = m ? +m[1] : (d.nodes && d.nodes.add || []).length; return [n ? n + (n === 1 ? ' point' : ' points') : 'Points', '']; }
   if (noTrade() && !FREE_COST[d.cost]) return ['find or craft', 'You do not trade, so nothing here has a price'];
   const c = costOf(d); return c && c.div ? [(c.real ? '' : 'up to ') + divTxt(c.div), c.how] : [d.cost === 'Gear' || d.cost === 'Cheap' ? '' : d.cost, ''];
-}
-function planTable(fixes, L, p) {
-  const t = make('table', 'pt'), h = make('thead'), b = make('tbody'), row = (a, cls) => { const r = make('tr', cls || null); a.forEach((c) => r.append(c)); return r; }, th = (s, cls) => { const e = make('th', cls || null, s); e.scope = 'col'; return e; };
-  const gain = (v, est) => { const e = make('td', v <= -0.05 ? 'pt-neg' : null); if (typeof v === 'number' && Math.abs(v) >= 0.05) e.textContent = (est || '') + signPct(v); return e; }, name = (x) => { const e = make('th', 'pt-n'); e.scope = 'row'; e.append(x); return e; }, cost = ([s, tip]) => { const e = make('td', 'pt-c'), m = /^up to (.*)$/.exec(s || ''); if (m) e.append(make('span', 'pt-up', 'up to '), m[1]); else e.textContent = s || ''; if (tip) e.title = tip; return e; };
-  const no = th('', 'pt-i'), nm = th(''); no.append(make('span', 'sr', 'Step')); nm.append(make('span', 'sr', 'What to do')); h.append(row([no, nm, th('DPS'), th('EHP'), th('Cost')]));
-  fixes.forEach((d) => b.append(row([make('td', 'pt-i'), name(d.upgrade), gain(), gain(), cost([d.have || '', ''])], 'pt-neg')));
-  L.forEach((d) => {
-    const x = make('button', 'pt-b', String(d.upgrade).replace(/ \(\d+ points?\)$/, '')), w = needOf(d).map(stepNo).filter(Boolean), est = d.scen === 'estimate' ? '\u2248' : ''; x.type = 'button'; x.addEventListener('click', () => goStep(d));
-    const n = name(x); if (w.length) n.append(make('small', null, 'after step ' + w.join(' and '))); else if (d.nodes && d.nodes.from_levels) n.append(make('small', null, 'when you level')); if (apart(d)) n.append(make('small', null, 'unsure'));
-    b.append(row([make('td', 'pt-i', String(stepNo(d))), n, gain(d.gain_map, est), gain(d.gain_ehp, est), cost(costCell(d))]));
-  });
-  t.append(h, b); if (p) { const f = make('tfoot'), e = p.est ? '\u2248' : ''; f.append(row([make('td', 'pt-i'), name('Whole plan'), gain(p.dps_pct, e), gain(p.ehp_pct, e), cost([!noTrade() && p.cost ? 'up to ' + fmtDiv(p.cost) + ' div' : '', 'The search limits of its steps added up, not checked prices'])])); t.append(f); }
-  return t;
 }
 // under the table: a plan that suits the build better than the one followed, and what the next levels are for
 function planNotes(box, S) {
@@ -114,18 +100,6 @@ function planNotes(box, S) {
   }
 }
 const helpLine = (d) => (d.hit ? 'Of the steps in your plan, this one raises the biggest hit you survive the most.' : d.helps && d.helps.length ? 'Your ' + (d.helps.length > 1 ? d.helps.slice(0, -1).join(', ') + ' and ' : '') + d.helps[d.helps.length - 1] + ' resistance ' + (d.helps.length > 1 ? 'are' : 'is') + ' under the cap, and this closes more of the gap than any other step.' : '');
-dash.draw('ov_steps', (box) => {
-  box.replaceChildren();
-  const R = (rowsOf('c_run') || [])[0], ups = rowsOf('c_upgrades');
-  if (!ups || !R) { box.append(make('p', 'pg-note', dash.data('c_upgrades').status === 'error' ? 'The upgrade list did not load.' : 'Loading\u2026')); return; }
-  // the step itself stands over the page (lead.js): here the rest of the plan, beside the areas that are not the headline
-  const basic = !!guideA().basic, S = standing(), todo = openAll(), next = topSteps(9), d = next[0], left = make('div', 'os-l'), right = make('section', 'os-r'), p = basic || upGoal() ? null : planPicked(planUnit());
-  { const a = S && areaBox(S); if (a) { left.append(a); box.append(left); } }
-  const rest = todo.filter((x) => !d || d.sym || Number(x.rank) !== Number(d.rank)), fixes = next.slice(1).filter((x) => x.sym && !x.run); box.classList.toggle('os-one', !left.firstChild || (!rest.length && !fixes.length)); if (!rest.length && !fixes.length) return;
-  right.append(make('h2', 'pg-h2', p ? 'Then the rest of your ' + (PLAN_ABOUT[p.id] || [p.name])[0] + ' plan' : 'Then the rest'), planTable(fixes, rest.slice(0, PT_MAX), p && p.steps.length ? p : null));
-  if (rest.length > PT_MAX) { const b = make('button', 'pg-btn up-morebtn', 'See all ' + todo.length + ' upgrades'); b.type = 'button'; b.addEventListener('click', () => selectTab('upgrades')); right.append(b); }
-  if (!basic) planNotes(right, S); box.append(right);
-});
 // a failing check that neither the four words nor a step above already says. With only the quick result there are no four words, so all of them
 function weakLeft() {
   const C = rowsOf('c_checks'); if (!C || !rowsOf('c_upgrades')) return [];
@@ -185,7 +159,7 @@ function ovShow() {
   document.querySelectorAll('.ov-find').forEach((e) => { e.hidden = !(rowsOf('c_findings') || []).some((r) => r.kind === 'finding'); });
   document.querySelectorAll('.ov-runes').forEach((e) => { e.hidden = !(x && (x.runes || []).length); });
   document.querySelectorAll('#sec-weak').forEach((e) => { e.hidden = !weakLeft().length; });
-  ['overview', 'gear', 'tree'].forEach(allMark);
+  ['overview', 'upgrades', 'tree'].forEach(allMark);
 }
 // one press for someone who wants it all: every closed section of the page, and it stays that way in this browser
 const ALL_KEY = (k) => 'open-all:' + k, allTab = (k) => document.querySelector(k === 'craft' ? '#view-craft' : '.nj-tab[data-tab="' + k + '"]');

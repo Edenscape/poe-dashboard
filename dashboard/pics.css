@@ -429,22 +429,6 @@ body, .pg, .cr, .nj-portal { font-family: "TeX Gyre Heros", "Helvetica Neue", He
   .nj-cards { grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); }
   .pg.pg .st-row { grid-template-columns: minmax(0, 2.3fr) minmax(320px, 1fr); }
 }
-@media (min-width: 1440px) and (min-height: 700px) {
-  #view-char.on { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); grid-template-rows: repeat(28, auto) 1fr; /* the column itself: look.css */ align-items: start; min-height: calc(100vh - 110px); }
-  #view-char > * { grid-column: 2; }
-  #view-char > .nj-crumb, #view-char > #top, #view-char > .nj-nav { grid-column: 1; grid-row: 1 / 30; position: sticky; margin: 0; }
-  #view-char > #top, #view-char.tree-on > #top { display: flex !important; flex-direction: column; flex-wrap: nowrap; align-items: stretch; min-height: 0; }
-  #view-char > #top > .nj-id { flex: none; } #view-char > #top :is(.nj-name, .nj-class) { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } #view-char > #top .nj-name { font-size: var(--fs-h2, 26px); line-height: 1.2; } #view-char > #top .nj-class { margin-top: 8px; font-size: var(--fs-14, 14px); } #view-char > #top .nj-meta { font-size: var(--fs-12h, 12.5px); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  #view-char > #top > .nj-hact { align-items: stretch; margin: 0; gap: 12px; }
-  #view-char > #top > .nj-hact .nj-btns { flex-wrap: nowrap; justify-content: flex-start; } #view-char > #top #char-analyse { flex: 1; justify-content: center; }
-  #view-char > #top .nj-menu { left: 0; right: auto; }
-  #view-char > #top > .nj-hact > :not(.nj-btns) { flex-wrap: wrap; justify-content: flex-start; gap: 2px; } #view-char > #top > .nj-hact > :not(.nj-btns) > :first-child:not(button) { flex: 1 0 100%; margin: 0 0 4px; }
-  #view-char > #stale { margin-bottom: 24px; }
-  #view-char > #top .nj-rmsg { position: fixed; left: 136px; bottom: 24px; width: 212px; max-width: none; } /* a passing message, kept clear of the tabs */
-  .pg.pg #view-char > .nj-nav { flex-direction: column; align-items: stretch; gap: 0; border: 0; overflow: visible; -webkit-mask-image: none !important; mask-image: none !important; }
-  .pg.pg #view-char > .nj-nav .nj-tabbtn { justify-content: flex-start; text-align: left; }
-}
-@media (min-width: 1440px) and (max-width: 1700px) and (min-height: 700px) { .pg.pg #view-char .nj-main { grid-template-columns: minmax(668px, 1fr) minmax(0, 310px); gap: 32px; } .pg.pg #view-char .nj-doll { --u: 45px; } .pg.pg #view-char .nj-eq { flex-wrap: nowrap; } }
 
 /* ===== One frame for every page, 25 Dec 2026 =====
    The main menu stands in the same place whatever is open: a bar down the left on a computer; on a phone a bar
@@ -547,7 +531,6 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
 .nj-ood::before { content: ""; flex: none; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 @media (max-width: 860px) { .nj-ood { margin: -8px 0; padding: 8px 0; } }
 /* in the rail the line is narrow: Out of date takes a line of its own */
-@media (min-width: 1440px) and (min-height: 700px) { #view-char > #top .nj-meta:has(.nj-ood) { display: block; overflow: visible; -webkit-line-clamp: none; } #view-char > #top .nj-meta .nj-sep:has(+ .nj-ood) { display: none; } #view-char > #top .nj-meta .nj-ood { display: flex; margin-top: 4px; } }
 #view-char.is-stale #char-analyse { position: relative; }
 #view-char.is-stale #char-analyse::after { content: ""; position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; border-radius: 50%; background: var(--color-warn); box-shadow: 0 0 0 3px light-dark(#f8f7f9, #141115); }
 .pg.pg #view-char > #stale.pg-on { padding: 0; border: 0; background: none; color: var(--fg-2); }
@@ -576,8 +559,6 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
 /* A phone zooms the whole page in when a field's text is under 16px, and does not zoom back out. Every field is 16px there (27 Dec 2026). */
 @media (max-width: 600px) { :is(.pg, .cr) :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]), select, textarea) { font-size: var(--fs-16, 16px) !important; } }
 /* between a phone and the wide layout the gear squares are a little smaller, so the item card stays beside the gear */
-@media (min-width: 961px) and (max-width: 1439px) { .pg.pg #view-char .nj-doll { --u: 45px; } }
-
 /* a character that does not trade: no budget, prices or searches; and how to get a thing, on its card */
 .no-trade .tr-x { display: none !important; }
 .ba-solo { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px 8px; align-items: center; }

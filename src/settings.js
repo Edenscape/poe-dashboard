@@ -157,7 +157,7 @@ function safetyKey() { const v = charSet().safety || settingsNow().safety; retur
 // no trade (solo self-found): nothing is bought, so no prices, budget or searches, and the plan is what can be found or crafted (autoplan.py: SOLO)
 function noTrade(id) { return charSet(id).trade === 'none'; }
 function budgetReady() { return noTrade() || !!savedBudget(); }
-const TRADE_DRAWS = ['bud_ask', 'stale', 'code_status', 'lead', 'lead_bar', 'ov_steps', 'sv_ups', 'gear_next', 'upg_body', 'plan_pick', 'gear_cards', 'buys', 'an_est'];
+const TRADE_DRAWS = ['bud_ask', 'stale', 'code_status', 'bd_step', 'bd_item', 'bd_rest', 'bd_money', 'up_list', 'up_side', 'sv_ups', 'upg_body', 'plan_pick', 'gear_cards', 'buys', 'an_est'];
 async function setTrade(none) {
   await saveChar({ trade: none ? 'none' : null });
   TRADE_DRAWS.forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });

@@ -11,19 +11,6 @@ window.gearStep = (it, up) => {
   if (url) { const x = make('a', 'pg-btn upc-link'); x.href = capUrl(url); x.target = '_blank'; x.rel = 'noopener'; x.append(sy('search'), 'Search trade'); a.append(x); w.append(a); }
   return w;
 };
-// ----- beside the gear: the plan's gear and gem steps in a few words each. A press opens the step
-dash.draw('gear_next', (box) => {
-  box.replaceChildren(); const all = openUpgrades(false); if (!all) return;
-  const h = make('h2', 'pg-h2', 'What to change'), ol = make('ol', 'gx');
-  box.append(h); if (!all.length) { box.append(make('p', 'pg-note', 'Nothing left to buy or swap.')); return; }
-  const [rows, mb] = upMore('gx', all, 6, () => dash.draw('gear_next')), fn = focusNote(all); if (fn) box.append(make('p', 'pg-note', fn));
-  rows.forEach((d) => {
-    const li = make('li'), b = make('button', 'gx-r'), m = make('span', 'gx-m'), need = needOf(d); b.type = 'button'; b.title = 'Show it under Upgrades';
-    m.append(make('b', null, d.upgrade), gainTags(d, d.scen === 'estimate' ? '\u2248' : '')); if (need.length) m.append(make('small', null, 'First: ' + need.map((x) => x.upgrade).join(' and ')));
-    b.append(make('span', 'gx-n', String(stepNo(d))), m); b.addEventListener('click', () => goStep(d)); li.append(b); ol.append(li);
-  });
-  box.append(ol); if (mb) box.append(mb);
-});
 // ----- the line under the recommended tree's changes: which plan they come from, and where the other ideas are
 window.treeFrom = (el) => {
   const u = planUnit(), p = u && planPicked(u), n = p && (PLAN_ABOUT[p.id] || [p.name])[0], x = make('p', 'tm-say tm-from'), b = make('button', 'co-lb', 'See every passive idea'); b.type = 'button';

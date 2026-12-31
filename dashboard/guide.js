@@ -227,7 +227,7 @@ const n = p.steps.filter((s) => { const d = R.find((x) => Number(x.rank) === Num
 if (!n) return; const prod = (k) => (p.steps.filter((s) => { const d = R.find((x) => Number(x.rank) === Number(s.rank)); return d && (d.cost === 'Done' || isDone(d) || isGot(d)); }).reduce((m, s) => m * (1 + (s[k] || 0) / 100), 1) - 1) * 100, k = p.id === 'ehp' ? 'ehp' : 'dps', end = p[k + '_pct'], w1 = (v) => Math.round(v) + '%';
 i.style.width = 100 * n / all + '%'; t.append(i); t.setAttribute('aria-hidden', 'true'); w.append(t, make('span', null, n + ' of ' + all + ' done' + (end >= 1 && prod(k) >= 0.5 ? ', about ' + w1(prod(k)) + ' of ' + w1(end) + ' ' + k.toUpperCase() : ''))); box.append(w);
 };
-let ORDER_OPEN = false;
+let ORDER_OPEN = window.innerWidth > 860;
 window.treeOrder = (el, all, rows) => {
 const R = rowsOf('c_upgrades') || [], L = all.filter((x) => { const d = R.find((u) => Number(u.rank) === Number(x.rank)); return !d || !isDone(d); });   // what is ticked off is behind you
 if (!L.length || L.some((x) => (x.temp && x.temp.length) || (x.move && x.move.length))) return false;
@@ -239,7 +239,7 @@ const T = L.filter((x) => (x.into || '') === k && x.took && x.took.length); if (
 add(k ? 'Pick weapon set ' + k.slice(3) + ' at the top of the tree in game, then take' : 'On the main tree take', T.map((x) => nm(x.took)).join('; then ') + '. Green on the map.' + (k ? ' They only work while that set is out.' : ''));
 });
 add('Look at your character before you leave', 'Resistances still at 75%, and no gem or piece of gear in red.');
-const d = make('details', 'tm-sum'), ol = make('ol', 'tm-order'); d.open = ORDER_OPEN; d.addEventListener('toggle', () => { ORDER_OPEN = d.open; }); d.append(make('summary', null, 'Do it all in one visit, step by step'));
+const d = make('details', 'tm-sum'), ol = make('ol', 'tm-order'); d.open = ORDER_OPEN; d.addEventListener('toggle', () => { ORDER_OPEN = d.open; }); d.append(make('summary', null, 'In one visit, step by step'));
 S.forEach(([h, t]) => { const li = make('li'); li.append(make('b', null, h + ': '), t); ol.append(li); }); d.append(ol); el.append(d); return true;
 };
 
@@ -570,18 +570,6 @@ if (!no) { const u = planUnit(), y = whyNot(d, planPicked(u), rowsOf('c_upgrades
 if (url) { const x = make('a', 'pg-btn upc-link'); x.href = capUrl(url); x.target = '_blank'; x.rel = 'noopener'; x.append(sy('search'), 'Search trade'); a.append(x); w.append(a); }
 return w;
 };
-dash.draw('gear_next', (box) => {
-box.replaceChildren(); const all = openUpgrades(false); if (!all) return;
-const h = make('h2', 'pg-h2', 'What to change'), ol = make('ol', 'gx');
-box.append(h); if (!all.length) { box.append(make('p', 'pg-note', 'Nothing left to buy or swap.')); return; }
-const [rows, mb] = upMore('gx', all, 6, () => dash.draw('gear_next')), fn = focusNote(all); if (fn) box.append(make('p', 'pg-note', fn));
-rows.forEach((d) => {
-const li = make('li'), b = make('button', 'gx-r'), m = make('span', 'gx-m'), need = needOf(d); b.type = 'button'; b.title = 'Show it under Upgrades';
-m.append(make('b', null, d.upgrade), gainTags(d, d.scen === 'estimate' ? '\u2248' : '')); if (need.length) m.append(make('small', null, 'First: ' + need.map((x) => x.upgrade).join(' and ')));
-b.append(make('span', 'gx-n', String(stepNo(d))), m); b.addEventListener('click', () => goStep(d)); li.append(b); ol.append(li);
-});
-box.append(ol); if (mb) box.append(mb);
-});
 window.treeFrom = (el) => {
 const u = planUnit(), p = u && planPicked(u), n = p && (PLAN_ABOUT[p.id] || [p.name])[0], x = make('p', 'tm-say tm-from'), b = make('button', 'co-lb', 'See every passive idea'); b.type = 'button';
 if (n) x.append('From your ' + n + ' plan. '); b.addEventListener('click', () => selectTab('treeups')); x.append(b); el.append(x);
@@ -690,24 +678,10 @@ if (d.run) { const r = make('button', 'pg-btn up-run', 'Analyse'); r.type = 'but
 else { const x = make('button', 'nj-donebtn'); x.type = 'button'; x.append(sy('ring0'), 'Done'); x.addEventListener('click', async () => { x.disabled = true; await setDone(d, true); SV_DRAWS.forEach((k) => dash.draw(k)); }); a.append(x); }
 b.append(a); card.append(p, b); card.classList.add('upq'); return card;
 }
-const PT_MAX = 8;
 function costCell(d) {
 if (d.cost === 'Points') { const m = /(\d+) points?/.exec(d.upgrade), n = m ? +m[1] : (d.nodes && d.nodes.add || []).length; return [n ? n + (n === 1 ? ' point' : ' points') : 'Points', '']; }
 if (noTrade() && !FREE_COST[d.cost]) return ['find or craft', 'You do not trade, so nothing here has a price'];
 const c = costOf(d); return c && c.div ? [(c.real ? '' : 'up to ') + divTxt(c.div), c.how] : [d.cost === 'Gear' || d.cost === 'Cheap' ? '' : d.cost, ''];
-}
-function planTable(fixes, L, p) {
-const t = make('table', 'pt'), h = make('thead'), b = make('tbody'), row = (a, cls) => { const r = make('tr', cls || null); a.forEach((c) => r.append(c)); return r; }, th = (s, cls) => { const e = make('th', cls || null, s); e.scope = 'col'; return e; };
-const gain = (v, est) => { const e = make('td', v <= -0.05 ? 'pt-neg' : null); if (typeof v === 'number' && Math.abs(v) >= 0.05) e.textContent = (est || '') + signPct(v); return e; }, name = (x) => { const e = make('th', 'pt-n'); e.scope = 'row'; e.append(x); return e; }, cost = ([s, tip]) => { const e = make('td', 'pt-c'), m = /^up to (.*)$/.exec(s || ''); if (m) e.append(make('span', 'pt-up', 'up to '), m[1]); else e.textContent = s || ''; if (tip) e.title = tip; return e; };
-const no = th('', 'pt-i'), nm = th(''); no.append(make('span', 'sr', 'Step')); nm.append(make('span', 'sr', 'What to do')); h.append(row([no, nm, th('DPS'), th('EHP'), th('Cost')]));
-fixes.forEach((d) => b.append(row([make('td', 'pt-i'), name(d.upgrade), gain(), gain(), cost([d.have || '', ''])], 'pt-neg')));
-L.forEach((d) => {
-const x = make('button', 'pt-b', String(d.upgrade).replace(/ \(\d+ points?\)$/, '')), w = needOf(d).map(stepNo).filter(Boolean), est = d.scen === 'estimate' ? '\u2248' : ''; x.type = 'button'; x.addEventListener('click', () => goStep(d));
-const n = name(x); if (w.length) n.append(make('small', null, 'after step ' + w.join(' and '))); else if (d.nodes && d.nodes.from_levels) n.append(make('small', null, 'when you level')); if (apart(d)) n.append(make('small', null, 'unsure'));
-b.append(row([make('td', 'pt-i', String(stepNo(d))), n, gain(d.gain_map, est), gain(d.gain_ehp, est), cost(costCell(d))]));
-});
-t.append(h, b); if (p) { const f = make('tfoot'), e = p.est ? '\u2248' : ''; f.append(row([make('td', 'pt-i'), name('Whole plan'), gain(p.dps_pct, e), gain(p.ehp_pct, e), cost([!noTrade() && p.cost ? 'up to ' + fmtDiv(p.cost) + ' div' : '', 'The search limits of its steps added up, not checked prices'])])); t.append(f); }
-return t;
 }
 function planNotes(box, S) {
 const F = S && planFit(S), U = levelUps(), link = (t, fn) => { const b = make('button', 'co-lb', t); b.type = 'button'; b.addEventListener('click', () => fn(b)); return b; };
@@ -718,17 +692,6 @@ one(U[0]); if (U[1]) { v.append(U[0].jewel ? '. Without that jewel: ' : '. With 
 }
 }
 const helpLine = (d) => (d.hit ? 'Of the steps in your plan, this one raises the biggest hit you survive the most.' : d.helps && d.helps.length ? 'Your ' + (d.helps.length > 1 ? d.helps.slice(0, -1).join(', ') + ' and ' : '') + d.helps[d.helps.length - 1] + ' resistance ' + (d.helps.length > 1 ? 'are' : 'is') + ' under the cap, and this closes more of the gap than any other step.' : '');
-dash.draw('ov_steps', (box) => {
-box.replaceChildren();
-const R = (rowsOf('c_run') || [])[0], ups = rowsOf('c_upgrades');
-if (!ups || !R) { box.append(make('p', 'pg-note', dash.data('c_upgrades').status === 'error' ? 'The upgrade list did not load.' : 'Loading\u2026')); return; }
-const basic = !!guideA().basic, S = standing(), todo = openAll(), next = topSteps(9), d = next[0], left = make('div', 'os-l'), right = make('section', 'os-r'), p = basic || upGoal() ? null : planPicked(planUnit());
-{ const a = S && areaBox(S); if (a) { left.append(a); box.append(left); } }
-const rest = todo.filter((x) => !d || d.sym || Number(x.rank) !== Number(d.rank)), fixes = next.slice(1).filter((x) => x.sym && !x.run); box.classList.toggle('os-one', !left.firstChild || (!rest.length && !fixes.length)); if (!rest.length && !fixes.length) return;
-right.append(make('h2', 'pg-h2', p ? 'Then the rest of your ' + (PLAN_ABOUT[p.id] || [p.name])[0] + ' plan' : 'Then the rest'), planTable(fixes, rest.slice(0, PT_MAX), p && p.steps.length ? p : null));
-if (rest.length > PT_MAX) { const b = make('button', 'pg-btn up-morebtn', 'See all ' + todo.length + ' upgrades'); b.type = 'button'; b.addEventListener('click', () => selectTab('upgrades')); right.append(b); }
-if (!basic) planNotes(right, S); box.append(right);
-});
 function weakLeft() {
 const C = rowsOf('c_checks'); if (!C || !rowsOf('c_upgrades')) return [];
 const ord = { bad: 0, warn: 1 }, next = topSteps(9), said = standing() ? /resist|hit survived|^(strength|dexterity|intelligence)$|^spirit used/i : /$^/;
@@ -784,7 +747,7 @@ document.querySelectorAll('.nj-log-meta[data-k]').forEach((el) => { const t = OV
 document.querySelectorAll('.ov-find').forEach((e) => { e.hidden = !(rowsOf('c_findings') || []).some((r) => r.kind === 'finding'); });
 document.querySelectorAll('.ov-runes').forEach((e) => { e.hidden = !(x && (x.runes || []).length); });
 document.querySelectorAll('#sec-weak').forEach((e) => { e.hidden = !weakLeft().length; });
-['overview', 'gear', 'tree'].forEach(allMark);
+['overview', 'upgrades', 'tree'].forEach(allMark);
 }
 const ALL_KEY = (k) => 'open-all:' + k, allTab = (k) => document.querySelector(k === 'craft' ? '#view-craft' : '.nj-tab[data-tab="' + k + '"]');
 const allSecs = (k) => { const t = allTab(k); return t ? Array.from(t.querySelectorAll('details.nj-log, details.nj-fold, details.nj-changes, details.chk-all, details.cr-f, #tri-why, details.nums')) : []; };
@@ -832,28 +795,21 @@ function leadCard(d) {
 if (!d.sym) { const tree = isTreeUp(d), c = window.quietCard(svCard(d, '', tree ? svShow : null), d, true), l = c.querySelector('.upc-l:not(.upc-get, .sure-l)'), h = helpLine(d), w = whyLine(d), rep = shortWhy(d); if (l && (h || w)) l.textContent = h ? h + (d.hit && /^Replaces /.test(rep) ? ' ' + rep + '.' : '') : /^\d+% of top players/.test(w) ? '' : w; if (l && !l.textContent) l.remove(); return c; }
 const c = fixCard(d, ''), a = c.querySelector('.upc-a'); if (d.fix) { const b = make('button', 'pg-btn upc-link', 'Show me'); b.type = 'button'; b.title = d.sym === 'spirit' ? 'Your buffs and what each takes' : 'Passives that give ' + d.fix.check; b.addEventListener('click', () => fixShow(d)); a.prepend(b); } return c;
 }
-/** the block at the top of the Overview and the Upgrades tab */
-dash.draw('lead', (box) => {
-box.replaceChildren(); const ups = !!box.closest('[data-tab="upgrades"]'), R = rowsOf('c_upgrades'), run = (rowsOf('c_run') || [])[0], off = (v) => box.classList.toggle('nj-off', v); if (!R || !run || (ups && upGoal())) { off(true); return; }
+/** what stands over Build when there is no step to name: new code, something that does not work, the end of the plan */
+function leadDraw(box) {
+box.replaceChildren(); const R = rowsOf('c_upgrades'), run = (rowsOf('c_run') || [])[0], off = (v) => box.classList.toggle('nj-off', v); if (!R || !run) { off(true); return; }
 const d = window.leadUp(), basic = !!guideA().basic, p = basic || upGoal() ? null : planPicked(planUnit()); off(false);
 if (!d) {   // the end of the plan: what it came to, and where to go from here
 const did = p && p.steps.length && p.steps.every((s) => { const x = R.find((y) => Number(y.rank) === Number(s.rank)); return x && (x.cost === 'Done' || isDone(x) || isGot(x)); });
-if (!did) { if (ups) { off(true); return; } box.append(make('p', 'un-h', 'Your next step'), make('p', 'un-w', basic ? 'The quick result found nothing urgent. The deep analysis finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.')); return; }
+if (!did) { box.append(make('p', 'un-h', 'Your next step'), make('p', 'un-w', basic ? 'The quick result found nothing urgent. The deep analysis finds and measures your upgrades.' : 'Nothing left on your list. Change your build in game, press Update code under More, and analyse again.')); return; }
 const g = make('div', 'gts'), a = make('div', 'upc-a'), b = make('button', 'pg-btn up-go', 'Analyse again'); b.type = 'button'; if (p.dps_pct) g.append(gainTag(p.dps_pct, 'DPS', p.est ? '\u2248' : '')); if (p.ehp_pct) g.append(gainTag(p.ehp_pct, 'EHP', p.est ? '\u2248' : ''));
 b.addEventListener('click', () => { const x = document.getElementById('char-analyse'); if (x) x.click(); }); a.append(b);
 box.append(make('h2', 'un-t', 'Plan done: all ' + p.steps.length + ' steps'), make('p', 'un-w', 'This is what the steps came to when they were measured, from start to finish.'), g, make('p', 'un-w', 'Put in your new build code and analyse again. It checks what you really got and finds what comes next.'), a); return;
 }
 const n = d.sym ? '' : stepNo(d), c = leadCard(d), go = c.querySelector(':is(.upc-link, .up-run)') || c.querySelector('.nj-donebtn'); c.classList.add('up-first'); if (go) go.classList.add('up-go');
 box.classList.toggle('ld-bad', !!d.sym && !d.run); box.append(make('p', 'un-h', d.run ? 'Do this first' : d.sym ? 'Fix this first' : 'Do this next' + (n > 1 ? ', step ' + n + ' of your plan' : '')), c);
-const fn = d.sym ? null : focusNote([d]); if (fn) box.append(make('p', 'pg-note', fn)); if (p) window.guideProg(box);
-});
-/** the same step in one line, over the gear and the tree. Not where the page's own list has it on top */
-dash.draw('lead_bar', (box) => {
-box.replaceChildren(); const d = rowsOf('c_run') && window.leadUp(), tree = !!box.closest('[data-tab="tree"]'); if (!d || (tree && !d.sym && isTreeUp(d) && (rowsOf('c_treemap') || []).length)) { box.classList.add('nj-off'); return; }
-const b = make('button', 'co-lb', d.run ? 'Analyse' : 'Show me'), g = d.sym ? make('span', 'gts', d.have || '') : gainTags(d, d.scen === 'estimate' ? '\u2248' : ''); b.type = 'button'; b.setAttribute('aria-label', b.textContent + ': ' + d.upgrade);
-b.addEventListener('click', () => { if (d.run) { const x = document.getElementById('char-analyse'); if (x) x.click(); } else if (d.sym) { selectTab('overview'); } else goStep(d); });
-box.classList.remove('nj-off'); box.append(make('span', 'lb-h', d.sym ? 'First' : 'Do this next'), make('b', null, String(d.upgrade).replace(/ \(\d+ points?\)$/, '')), g, b);
-});
+const fn = d.sym ? null : focusNote([d]); if (fn) box.append(make('p', 'pg-note', fn));
+}
 
 /* ===== src/desk.js ===== */
 const PT_SVG = '<svg viewBox="-14 -14 28 28" focusable="false" aria-hidden="true"><circle r="10" stroke-width="2.2" style="fill:var(--gold-bg);stroke:var(--gold)"/><path d="M0-5.200V5.200M-5.200 0H5.200" stroke-width="2.800" stroke-linecap="round" style="stroke:var(--gold)"/><path d="M0-13.500l2 2.300L0-9l-2-2.200zM0 13.500l2-2.300L0 9l-2 2.200zM-13.500 0l2.300 2L-9 0l-2.200-2zM13.500 0l-2.300 2L9 0l2.200-2z" style="fill:var(--gold)"/></svg>';
@@ -979,6 +935,198 @@ setMsg = 'Saved.'; dash.draw('set_msg');
 show(); const V = document.getElementById('view-settings'); if (V && window.MutationObserver) new MutationObserver(show).observe(V, { attributes: true, attributeFilter: ['hidden'] });
 }
 }
+
+/* ===== src/build.js ===== */
+const BD = { of: null, key: null, rank: null, n: null, up: null, by: '' };
+function bdHere() { const k = charKey(); if (BD.of !== k) Object.assign(BD, { of: k, key: null, rank: null, n: null, up: null, by: '' }); return BD; }
+const bdRow = (rank) => (rowsOf('c_upgrades') || []).find((d) => Number(d.rank) === Number(rank)) || null;
+const PART = /^(weapon \d|ring \d|weapon|ring|body armour|helmet|gloves|boots|belt|amulet|life flask|mana flask|charm \d|charm|shield|quiver|focus)\s+with\s+(.+)$/i;
+/** a step's name without what the picture beside it says already: "Weapon 1 with +10 to Maximum Rage" is "+10 to Maximum Rage" */
+function bdTitle(d) { const t = String(d.upgrade || '').replace(/ \(\d+ points?\)$/, ''), m = PART.exec(t); return m ? m[2].charAt(0).toUpperCase() + m[2].slice(1) : t; }
+function bdSub(d) { const t = String(d.upgrade || ''), m = /^(.+?) in weapon set (\d)/.exec(t); return PART.test(t) ? PART.exec(t)[1] : m ? 'Weapon set ' + m[2] : isTreeUp(d) ? 'Passive' : d.slot && t.toLowerCase().indexOf(String(d.slot).toLowerCase()) < 0 ? d.slot : ''; }
+const bdName = (d) => bdTitle(d).replace(/ in weapon set \d$/, '');
+const bdItems = () => GS.main.items || {};
+/** the square on the picture this step is for */
+function bdKey(d) { const I = bdItems(), s = String((d && d.slot) || '').toLowerCase(); if (!s) return null; const v = (GS.main.vis || []).find((x) => { const l = x.slot.toLowerCase(); return l === s || (s === 'ring' && /^ring/.test(l)) || (s === 'weapon' && /^weapon 1/.test(l)); }); return v ? v.key : Object.keys(I).find((k) => I[k].slot.toLowerCase() === s) || null; }
+/** the step under the pointer of the page: {d, it}. d can be missing (a slot with nothing to change), it too (a passive) */
+function bdNow() {
+const B = bdHere(), up = rowsOf('c_upgrades') || [];
+if (B.rank) { const d = bdRow(B.rank); if (d && !isDone(d)) return { d, it: (GS.main.vis || []).find((x) => x.key === bdKey(d)) }; B.rank = null; }
+if (B.key) { const it = (GS.main.vis || []).find((x) => x.key === B.key); if (it) { const b = slotBest(it.slot, up); return { d: b && b.inn ? b.u : null, idea: b && !b.inn, it, picked: true }; } B.key = null; }
+const d = window.leadUp(); return { d, it: d && !d.sym ? (GS.main.vis || []).find((x) => x.key === bdKey(d)) : null };
+}
+const bdDraw = () => ['bd_step', 'bd_item', 'bd_rest'].forEach((n) => dash.draw(n));
+function bdMark() {   // the picture says what is picked, and which pieces the divines on the line buy
+const w = bdNow(), k = (w.it && w.it.key) || null, buys = bdBuy.has;
+document.querySelectorAll('.bs .nj-tile[data-key]').forEach((b) => { b.classList.toggle('sel', b.dataset.key === k); b.classList.toggle('out', !!b.dataset.no && !!buys && !buys.has(Number(b.dataset.no))); });
+}
+window.bdAfter = () => { bdDraw(); bdMark(); };   // the picture is read from the build code, which can come after the plan
+window.bdPick = (key) => { const B = bdHere(); B.key = key; B.rank = null; bdDraw(); bdMark(); bdShow(); };
+const bdPickRank = (r) => { const B = bdHere(); B.rank = Number(r); B.key = null; bdDraw(); bdMark(); bdShow(); };
+const bdShow = () => { if (innerWidth <= 1100) { const e = document.getElementById('sec-lead'); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); } };
+/** the number a square carries: the step of the plan for its slot */
+window.bdNo = (it, up) => { const b = slotBest(it.slot, up), n = b && b.inn ? stepNo(b.u) : ''; return n ? { n, rank: Number(b.u.rank), t: b.u.upgrade } : null; };
+
+dash.draw('bd_step', (box) => {
+const w = bdNow(), next = !w.picked && !bdHere().rank; if (next && (!w.d || w.d.sym)) { leadDraw(box); return; } if (!rowsOf('c_upgrades')) return;
+box.replaceChildren(); box.classList.remove('nj-off', 'ld-bad');
+if (w.d) {
+const n = stepNo(w.d), c = leadCard(w.d), go = c.querySelector(':is(.upc-link, .up-run)') || c.querySelector('.nj-donebtn'); c.classList.add('up-first'); if (go) go.classList.add('up-go');
+{ const k = c.querySelector('.nj-donebtn'); if (k) k.addEventListener('click', () => { BD.key = BD.rank = null; }); }   // ticked off: on to the next one
+box.append(make('p', 'un-h', (next ? 'Do this next' + (n > 1 ? ', step ' + n : '') : 'Step ' + n) + (w.it ? '. ' + w.it.slot + ', ' + w.it.name : '')), bdCard(c, w.d)); return;
+}
+box.append(make('p', 'un-h', w.it.slot), make('h2', 'un-t', w.it.name), gearStep(w.it, rowsOf('c_upgrades') || []));
+});
+/** the card with the short name on it */
+function bdCard(c, d) { const h = c.querySelector('.upc-t > b'); if (h && !d.sym) h.textContent = bdTitle(d); c.querySelectorAll('.upc-t > .nj-nslot').forEach((x) => x.remove()); return c; }
+window.bdCard = bdCard;
+
+const bdLoss = (d) => { const m = /You lose: (.+?)\.(?: |$)/.exec(String(d.tradeoff || '')); return m ? m[1].split('; ') : []; };
+const bdPlain = (s) => String(s).replace(/\{[^}]*\}/g, '').trim();
+dash.draw('bd_item', (box) => {
+box.replaceChildren(); const w = bdNow(), it = w.it; box.classList.toggle('nj-off', !it); if (!it) return;
+if (w.d && PART.test(w.d.upgrade || '')) {
+const cut = bdLoss(w.d), low = (s) => bdPlain(s).toLowerCase(), hit = (m) => cut.some((c) => low(m).indexOf(low(c)) >= 0 || low(c).indexOf(low(m)) >= 0), add = PART.exec(w.d.upgrade)[2].split(/ and (?=[+\d]|Adds |Gain )/), ul = make('ul', 'bd-l');
+add.forEach((t) => ul.append(make('li', 'bd-new', t.charAt(0).toUpperCase() + t.slice(1)))); const mods = window.gearLines(it).map(bdPlain).filter(Boolean), keep = mods.filter((m) => !hit(m)), out = mods.filter(hit);
+keep.slice(0, 7).forEach((m) => ul.append(make('li', null, m))); (out.length ? out : cut).forEach((m) => { const l = make('li', 'bd-cut'); l.append(make('span', 'vh', 'Instead of '), m); ul.append(l); });
+box.append(make('h3', 'pg-h3', 'Look for'), ul);
+}
+const f = make('details', 'bd-i'), s = make('summary', 'co-lb', w.d ? 'The one you wear' : 'Its mods'); f.open = !w.d || !!BD.card; f.addEventListener('toggle', () => { if (w.d) BD.card = f.open; }); f.append(s, GS.main.card ? GS.main.card(it) : ''); box.append(f);
+});
+dash.draw('bd_rest', (box) => {
+box.replaceChildren(); const L = openAll().filter((d) => !bdKey(d)), sel = Number((bdNow().d || {}).rank); if (!rowsOf('c_upgrades')) return;
+const [rows, mb] = upMore('bdr', L, 4, () => dash.draw('bd_rest'));
+rows.forEach((d) => { const b = make('button', 'bd-r' + (sel === Number(d.rank) ? ' on' : '')), c = costCell(d)[0]; b.type = 'button'; b.append(make('span', 'bd-n', String(stepNo(d))), make('span', 'bd-t', bdName(d) + (/^Weapon set/.test(bdSub(d)) ? ', ' + bdSub(d).toLowerCase() : '')), make('span', 'bd-c', c)); b.addEventListener('click', () => bdPickRank(d.rank)); box.append(b); });
+if (mb) box.append(mb);
+});
+
+const bdPrice = (d) => { if (FREE_COST[d.cost] || d.cost === 'Points') return 0; const c = costOf(d); return c && c.div > 0 ? c.div : 0; };
+/** L: [{rank, div, dps, ehp}] as shares (0.1 is 10%). For every half divine up to the whole: the ranks bought. Pure */
+function bdSets(L, id) {
+const wt = id === 'ehp' ? [0.25, 1] : id === 'balanced' ? [1, 1] : [1, 0.25], U = L.filter((x) => x.div > 0).map((x) => ({ x, c: Math.max(1, Math.round(x.div * 2)), v: Math.max(1e-4, wt[0] * Math.log(1 + x.dps) + wt[1] * Math.log(1 + x.ehp)) }));
+const T = U.reduce((s, u) => s + u.c, 0), best = Array.from({ length: T + 1 }, () => ({ v: 0, s: [] }));
+U.forEach((u) => { for (let n = T; n >= u.c; n--) { const y = best[n - u.c]; if (y.v + u.v > best[n].v + 1e-9) best[n] = { v: y.v + u.v, s: y.s.concat(u.x) }; } });
+return best;
+}
+window.bdSets = bdSets;
+const bdBuy = { has: null };
+dash.draw('bd_money', (box) => {
+box.replaceChildren(); bdBuy.has = null; const R = rowsOf('c_upgrades'), run = (rowsOf('c_run') || [])[0], off = () => { box.classList.add('nj-off'); bdMark(); };
+if (!R || !run || noTrade()) { off(); return; }
+const est = (v) => (typeof v === 'number' ? v / 100 : 0), all = openAll().map((d) => ({ rank: Number(d.rank), div: bdPrice(d), dps: est(d.gain_map), ehp: est(d.gain_ehp) })), pay = all.filter((x) => x.div > 0), free = all.filter((x) => !x.div), c = (rowsOf('roster') || []).find((r) => r.id === charKey()), F = c ? deskFigs(c) : [], base = { dps: (F.find((f) => f[1] === 'DPS') || [0])[0], ehp: (F.find((f) => f[1] === 'EHP') || [0])[0] };
+if (pay.length < 2 || !base.dps || !base.ehp) { off(); return; }
+box.classList.remove('nj-off'); const p = planPicked(planUnit()), S = bdSets(pay, p ? p.id : 'balanced'), top = Math.ceil((S.length - 1) / 2), at = (n) => { const s = S[Math.min(S.length - 1, Math.floor(n * 2))].s, m = (k) => free.concat(s).reduce((q, x) => q * (1 + x[k]), 1); return { s, dps: m('dps') - 1, ehp: m('ehp') - 1, div: s.reduce((q, x) => q + x.div, 0) }; }, P = Array.from({ length: top + 1 }, (_, n) => at(n));
+const B = bdHere(), bud = savedBudget(); if (B.n == null) B.n = Math.min(top, bud || top);
+const W = 1000, H = 330, half = [[46, 146], [196, 284]], keys = ['dps', 'ehp'], Y = keys.map((k, i) => { const v = P.map((q) => q[k]).concat(0), lo = Math.min(...v), hi = Math.max(...v), g = Math.max(hi - lo, 0.02); return (x) => half[i][1] - (x - lo) / g * (half[i][1] - half[i][0]); });
+const path = (k, i) => P.map((q, n) => (n ? 'H' + (n / top * W).toFixed(1) + 'V' : 'M0 ') + Y[i](q[k]).toFixed(1)).join('');
+const h = make('div', 'bm-h'), t = make('h2', 'pg-h2'), lab = make('label'), say = make('p', 'bm-s'), plot = make('div', 'bm-p'), mk = make('i', 'bm-m'), pts = keys.map((k) => make('i', 'bm-d bm-' + k)), tx = keys.map((k) => make('p', 'bm-t bm-t-' + k)), r = make('input', 'bm-r'), ends = make('div', 'bm-e');
+lab.htmlFor = 'bd-div'; t.append(lab); h.append(t, say); plot.innerHTML = '<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true" focusable="false">' + keys.map((k, i) => '<path class="bm-0" d="M0 ' + Y[i](0).toFixed(1) + 'H' + W + '"/><path class="bm-l bm-l-' + k + '" d="' + path(k, i) + '"/>').join('') + '</svg>'; plot.append(mk, ...pts, ...tx);
+r.type = 'range'; r.id = 'bd-div'; r.min = 0; r.max = top; r.step = 1; r.value = B.n; ends.append(make('span', null, '0 div'), make('span', null, 'Now ' + deskBig(base.dps) + ' DPS, ' + deskBig(base.ehp) + ' EHP'), make('span', null, top + ' div'));
+const paint = () => {
+const n = B.n = Number(r.value), q = P[n], x = n / top * 100, end = x > 62; lab.textContent = n + (n === 1 ? ' divine' : ' divines'); say.textContent = q.s.length ? q.s.length + (q.s.length === 1 ? ' piece' : ' pieces') + ', up to ' + fmtDiv(q.div) + ' div' : 'No gear yet'; mk.style.left = x + '%';
+keys.forEach((k, i) => { const v = q[k], y = Y[i](v) / H * 100; pts[i].style.left = x + '%'; pts[i].style.top = y + '%'; tx[i].replaceChildren(make('b', null, '\u2248' + deskBig(base[k] * (1 + v)) + ' ' + k.toUpperCase()), ' ', make('small', v <= -0.0005 ? 'pt-neg' : null, signPct(v * 100))); tx[i].style.left = end ? '' : x + '%'; tx[i].style.right = end ? 100 - x + '%' : ''; tx[i].style.top = (i ? half[1][1] / H * 100 : y) + '%'; tx[i].classList.toggle('bm-lo', !!i || !end); });
+r.setAttribute('aria-valuetext', lab.textContent + ': ' + tx.map((e) => e.textContent).join(', ')); r.style.setProperty('--at', x + '%'); bdBuy.has = new Set(free.concat(q.s).map((y) => y.rank)); bdMark();
+};
+r.addEventListener('input', paint); box.append(h, plot, r, ends); paint();
+});
+dash.draw('bd_area', (box) => { box.replaceChildren(); const S = standing(), a = S && rowsOf('c_upgrades') ? areaBox(S) : null; box.classList.toggle('nj-off', !a); if (a) box.append(a); });
+
+const UL_BY = { dps: 'gain_map', ehp: 'gain_ehp' };
+const ulNow = () => { const B = bdHere(), d = B.up ? bdRow(B.up) : null; return d && !isDone(d) ? d : window.leadUp() || openAll()[0] || null; };
+dash.draw('up_list', (box) => {
+box.replaceChildren(); const R = rowsOf('c_upgrades'); if (!R || !rowsOf('c_run')) return;
+const B = bdHere(), fixes = topSteps(9).filter((x) => x.sym), L = openAll(), now = ulNow(), by = UL_BY[B.by], id = (d) => (d.sym ? 'x' + (d.rank || d.upgrade) : Number(d.rank)); if (by) L.sort((a, b) => (b[by] || 0) - (a[by] || 0));
+if (!L.length && !fixes.length) { box.append(make('p', 'pg-note', 'Nothing left on your list.')); } else {
+const h = make('div', 'ul-h'), th = (k, t) => { const b = make('button', 'ul-k' + (B.by === k ? ' on' : ''), t); b.type = 'button'; b.setAttribute('aria-pressed', String(B.by === k)); b.title = B.by === k ? 'Back to the order of the plan' : 'Most ' + t + ' first'; b.addEventListener('click', () => { B.by = B.by === k ? '' : k; dash.draw('up_list'); }); return b; }; h.append(th('dps', 'DPS'), th('ehp', 'EHP'), make('span', null, noTrade() ? '' : 'Up to')); box.append(h);
+const gain = (v, e, n) => make('span', 'ul-g' + (v <= -0.05 ? ' pt-neg' : ''), typeof v === 'number' && Math.abs(v) >= 0.05 ? (e || '') + signPct(v) + (n || '') : '');
+const ol = make('ol', 'ul'); fixes.concat(L).forEach((d) => {
+const li = make('li'), b = make('button', 'ul-r' + (now && id(now) === id(d) ? ' on' : '')), w = make('span', 'ul-w'), e = d.scen === 'estimate' ? '\u2248' : '', need = d.sym ? [] : needOf(d).map(stepNo).filter(Boolean); b.type = 'button'; if (d.rank) b.dataset.rank = d.rank; b.setAttribute('aria-current', String(!!(now && id(now) === id(d))));
+const sub = [d.sym ? d.have || '' : bdSub(d), need.length ? 'after step ' + need.join(' and ') : d.nodes && d.nodes.from_levels ? 'when you level' : '', !d.sym && apart(d) ? 'unsure' : ''].filter(Boolean).join(', '); w.append(make('b', null, d.sym ? d.upgrade : bdName(d))); if (sub) w.append(make('small', null, sub));
+b.append(make('span', 'bd-n' + (d.sym ? ' bad' : ''), d.sym ? '!' : String(stepNo(d))), d.sym ? sy(d.sym, 'ul-s') : rowPic(d, 'ul-p'), w, gain(d.gain_map, e), gain(d.gain_ehp, e), make('span', 'ul-c', d.sym ? '' : costCell(d)[0].replace(/^up to /, '')));
+b.addEventListener('click', () => { if (d.run) { const x = document.getElementById('char-analyse'); if (x) x.click(); return; } B.up = d.rank ? Number(d.rank) : null; if (d.sym) B.fix = d; else B.fix = null; dash.draw('up_list'); dash.draw('up_side'); if (innerWidth <= 1100) { const s = document.getElementById('sec-upside'); if (s) s.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }); li.append(b); ol.append(li);
+}); box.append(ol);
+}
+const S = standing(); if (!guideA().basic && S) planNotes(box, S);
+[false, true].forEach((t) => unsureBox(box, t, { key: 'ul' + t, redraw: () => dash.draw('up_list'), more: t ? svShow : null })); [false, true].forEach((t) => { laterList(box, t); doneList(box, t); });
+});
+dash.draw('up_side', (box) => {
+box.replaceChildren(); const R = rowsOf('c_upgrades'), run = (rowsOf('c_run') || [])[0]; if (!R || !run) return;
+const d = bdHere().fix || ulNow(), p = guideA().basic ? null : planPicked(planUnit()), a = make('div', 'us-a'), hold = make('div', 'us-i'); box.append(hold);
+if (d) { const c = leadCard(d), go = c.querySelector(':is(.upc-link, .up-run)') || c.querySelector('.nj-donebtn'); c.classList.add('up-first'); if (go) go.classList.add('up-go'); a.append(bdCard(c, d)); const s = d.sym ? '' : bdSub(d); if (s) c.querySelector('.upc-t').append(make('span', 'us-s', s)); }
+hold.append(a);
+if (p && p.steps.length) { const w = make('div', 'us-w'), c = (rowsOf('roster') || []).find((r) => r.id === charKey()), F = c ? deskFigs(c) : [], b = (F.find((f) => f[1] === 'DPS') || [0])[0], e = p.est ? '\u2248' : '', l1 = make('p', 'us-n'), l2 = make('p', 'us-n' + (p.ehp_pct <= -0.05 ? ' pt-neg' : ''));
+if (b) l1.append(make('b', null, e + deskBig(b * (1 + p.dps_pct / 100))), ' DPS ', make('small', null, 'from ' + deskBig(b))); else l1.append(make('b', null, e + signPct(p.dps_pct)), ' DPS'); l2.append(make('b', null, e + signPct(p.ehp_pct)), ' EHP'); w.append(make('h3', 'pg-h3', 'Whole plan'), l1, l2); if (!noTrade() && p.cost) w.append(make('p', 'us-c', 'Up to ' + fmtDiv(p.cost) + ' div')); hold.append(w); }
+});
+window.goUpgrade = (d) => { const B = bdHere(); B.up = Number(d.rank); B.fix = null; dash.draw('up_list'); dash.draw('up_side'); };
+
+/* ===== src/skills.js ===== */
+const SK = { of: null, pick: null, try: 'gems', slot: 0, all: false };
+function skHere() { const k = charKey(); if (SK.of !== k) Object.assign(SK, { of: k, pick: null, try: 'gems', slot: 0, all: false }); return SK; }
+function skList() {
+const r = rowsOf('c_skills'); if (!r) return null;
+const G = codeGroups(), used = new Set(), low = (s) => String(s || '').toLowerCase(), find = (n) => { const j = G.findIndex((g, i) => !used.has(i) && (g.active.some((a) => low(a.name) === low(n)) || low(g.label) === low(n))); if (j < 0) return null; used.add(j); return G[j]; };
+const L = r.map((d) => {
+const g = find(d.skill), a = g && g.active.find((x) => low(x.name) === low(d.skill)), m = /L(\d+)\s*Q(\d+)/.exec(d.level || ''), sups = g ? g.supports.map((s) => s.name) : String(d.supports || '').split(', ').map((s) => s.trim()).filter((s) => s && s !== 'No supports'), note = String(d.note || ''), pct = {};
+sups.forEach((n) => { const at = note.indexOf(n + ' '), v = at >= 0 && /^ (\d+(?:\.\d+)?)%/.exec(note.slice(at + n.length)); if (v) pct[n] = Number(v[1]); });
+const full = sups.length && Object.keys(pct).length === sups.length && /share of damage/i.test(note), say = full || (!sups.length && /share of damage/i.test(note)) ? '' : note.replace(/\s*Optimiser value (?:[\d.]+|-)\.?/i, '').trim();
+return { name: d.skill, lvl: a ? a.level : m ? Number(m[1]) : '', q: a ? a.quality : m ? Number(m[2]) : 0, cor: !!(a && a.cor), kind: d.kind || '', spirit: d.spirit_cost != null ? d.spirit_cost : d.spirit_saved || 0, now: d.spirit_saved || 0, sups, pct: full ? pct : {}, note: say, verdict: d.verdict, buff: !!d.is_buff, off: !!d.buff_off };
+});
+const sig = (g) => g.active.map((x) => x.name).join('|') + '#' + g.supports.map((s) => s.name).join('|'), seen = new Map();
+G.forEach((g, j) => { if (used.has(j)) return; const k = sig(g); if (seen.has(k)) { seen.get(k).n++; return; } const a = g.active[0], o = { name: a ? a.name : g.label, lvl: a ? a.level : '', q: a ? a.quality : 0, cor: !!(a && a.cor), kind: g.active.length > 1 ? 'With ' + g.active.slice(1).map((x) => x.name).join(', ') : '', spirit: 0, now: 0, sups: g.supports.map((s) => s.name), pct: {}, note: '', verdict: '', n: 1 }; seen.set(k, o); L.push(o); });
+return L;
+}
+const skMain = (L) => L.find((x) => /main/i.test(x.kind)) || L[0], skNow = (L) => L.find((x) => x.name === skHere().pick) || skMain(L);
+const skDraw = () => ['sk_side', 'sk_spirit', 'sk_fight', 'sk_rest'].forEach((n) => dash.draw(n));
+window.skDraw = skDraw;
+function skPick(n) { skHere().pick = n; skDraw(); if (innerWidth <= 860) { const e = document.querySelector('.bs[data-side="skills"]'); if (e) e.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }
+function skBtn(cls, name, sub, on) { const b = make('button', cls + (on ? ' on' : '')), t = make('span'); b.type = 'button'; b.setAttribute('aria-pressed', String(!!on)); t.append(make('b', null, name)); if (sub) t.append(make('small', null, sub)); b.append(pic(name, 'sk-p', 'gem', 'gem'), t); b.addEventListener('click', () => skPick(name)); return b; }
+dash.draw('sk_side', (box) => {
+box.replaceChildren(); const L = skList(); if (!L || !L.length) { box.append(make('p', 'pg-note', L ? 'No skills in this build.' : 'Loading\u2026')); return; }
+const x = skNow(L), top = Math.max(1, ...x.sups.map((s) => x.pct[s] || 0)), h = make('h2', 'sk-n', x.name), k = make('p', 'sk-k'), ul = make('ul', 'sk-s');
+k.append(...[x.lvl ? 'Level ' + x.lvl + (x.q ? ', ' + x.q + '% quality' : '') : '', x.kind].filter(Boolean).join('. ')); if (x.cor) k.append('. ', make('span', 'sk-cor', 'Corrupted')); if (x.n > 1) k.append(', in ' + x.n + ' weapon sets');
+x.sups.forEach((s) => { const li = make('li'), t = make('span', 'sk-t', s), v = x.pct[s]; if (v) { const b = make('i', 'sk-b'), f = make('i'); f.style.width = v / top * 100 + '%'; b.append(f); t.append(b); } li.append(pic(s, 'px-round', 'gem', 'gem'), t); if (v) li.append(make('b', null, signPct(v))); ul.append(li); });
+box.append(pic(x.name, 'sk-pic', 'gem', 'gem'), h, k); if (x.sups.length) box.append(ul); else box.append(make('p', 'pg-note', 'No supports'));
+if (x.buff) { const p = make('p', 'sk-on'); p.append('In game: ', buffToggle(x.name, !x.off)); box.append(p); }
+if (x.note || (x.verdict && !/^(Keep|Use)$/.test(x.verdict))) { const p = make('p', 'sk-note'); if (x.verdict && !/^(Keep|Use)$/.test(x.verdict)) p.append(make('b', null, x.verdict), '. '); p.append(x.note || ''); box.append(p); }
+if (x === skMain(L) && x.sups.length) { const b = make('button', 'co-lb', 'Swap a support'); b.type = 'button'; b.addEventListener('click', () => { trySet('gems'); selectTab('try'); }); box.append(b); }
+});
+dash.draw('sk_spirit', (box) => {
+box.replaceChildren(); const L = skList(); if (!L) return; const B = L.filter((x) => x.spirit > 0), max = maxSpirit(), on = B.filter((x) => x.now > 0), used = on.reduce((s, x) => s + x.now, 0), now = skNow(L).name; box.closest('section').hidden = !B.length; if (!B.length) return;
+const h = make('div', 'sk-h'), v = make('p', used > max ? 'sk-over' : null), bar = make('div', 'sk-bar'), g = make('div', 'sk-g'); v.append(make('b', null, String(used)), ' of ' + max); h.append(make('h2', 'pg-h2', 'Spirit'), v);
+bar.setAttribute('role', 'img'); bar.setAttribute('aria-label', used + ' of ' + max + ' Spirit used'); on.forEach((x) => { const i = make('i'); i.style.flexGrow = x.now; i.title = x.name + ': ' + x.now; bar.append(i); }); if (used < max) { const i = make('i', 'sk-free'); i.style.flexGrow = max - used; i.title = (max - used) + ' spare'; bar.append(i); }
+B.forEach((x) => g.append(skBtn('sk-c', x.name, x.spirit + (x.off ? ', off' : x.verdict === 'Drop' ? ', leave it off' : !x.now ? ', not on' : ''), x.name === now))); box.append(h, bar, g);
+});
+dash.draw('sk_fight', (box) => {
+box.replaceChildren(); const R = window.aqD().rotation, L = skList(); if (!L) return; if (!R || !Array.isArray(R.order) || !R.order.length) { box.append(make('p', 'pg-note', 'The order to press your skills shows after the next analysis.')); return; }
+const now = skNow(L).name, s = (n) => n + (n === 1 ? ' second' : ' seconds'), ol = make('ol', 'sk-seq');
+R.order.forEach((w) => { const li = make('li'), b = skBtn('sk-f', w.skill, w.when, w.skill === now); b.title = [w.with && w.with.length ? 'With ' + w.with.join(', ') : '', w.every_s ? 'Ready every ' + s(w.every_s) : w.glory ? 'Needs ' + w.glory + ' Glory' : '', w.lasts_s ? 'Lasts ' + s(w.lasts_s) : '', w.per_s ? w.per_s + ' a second' : ''].filter(Boolean).join('. '); li.append(b); ol.append(li); }); box.append(ol);
+(R.notes || []).forEach((t) => box.append(make('p', 'pg-note', t)));
+});
+dash.draw('sk_rest', (box) => {
+box.replaceChildren(); const L = skList(); if (!L) return; const R = window.aqD().rotation || {}, said = new Set((R.order || []).map((w) => w.skill)), now = skNow(L).name, X = L.filter((x) => !(x.spirit > 0) && !said.has(x.name)); box.closest('section').hidden = !X.length; X.forEach((x) => box.append(skBtn('sk-c', x.name, x.sups.length ? x.sups.length + (x.sups.length === 1 ? ' support' : ' supports') : '', x.name === now)));
+});
+
+const TRY_SEC = { gems: 'sec-try-gems', item: 'sec-try-item', ups: 'sec-try-ups', tree: 'sec-try-tree', buffs: 'sec-try-buffs' };
+function trySet(k) { skHere().try = k; Object.keys(TRY_SEC).forEach((x) => { const e = document.getElementById(TRY_SEC[x]); if (e) e.hidden = x !== k; }); document.querySelectorAll('[data-try]').forEach((b) => { const on = b.dataset.try === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }); ['try_slots', 'try_gems'].forEach((n) => dash.draw(n)); }
+window.trySet = trySet;
+document.querySelectorAll('[data-try]').forEach((b) => b.addEventListener('click', () => trySet(b.dataset.try)));
+/** the support in each socket with what is being tried */
+function tryGems(L, S) { return L.gems.now.map((n, i) => S.gems[i] || (Array.from(S.ups).map((k) => L.ups[k]).find((u) => u && u.gem && u.gem[0] === i) || { gem: [i, n] }).gem[1]); }
+dash.draw('try_slots', (box) => {
+box.replaceChildren(); const K = skList(), L = lvData(); if (!K || !K.length) return; const x = skMain(K); box.append(pic(x.name, 'sk-pic', 'gem', 'gem'), make('h2', 'sk-n', x.name)); if (!L || !L.gems || !L.gems.now.length) return;
+const E = tryGems(L, lvTrial(L)), ul = make('ul', 'sk-s sk-sw'), T = skHere(); box.append(make('p', 'sk-k', 'Swap one support'));
+L.gems.now.forEach((n, i) => { const li = make('li'), b = make('button', 'sk-c' + (T.try === 'gems' && T.slot === i ? ' on' : '')), t = make('span'); b.type = 'button'; t.append(make('b', null, E[i])); if (E[i] !== n) t.append(make('small', null, 'for ' + n)); b.append(pic(E[i], 'px-round', 'gem', 'gem'), t); b.addEventListener('click', () => { T.slot = i; T.all = false; trySet('gems'); }); li.append(b); ul.append(li); }); box.append(ul);
+});
+dash.draw('try_gems', (box) => {
+box.replaceChildren(); const L = lvData(); if (!L || !L.gems || !Object.keys(L.gems.r).length) { box.append(make('p', 'pg-note', 'Press Analyse once and this will work.')); return; }
+const T = skHere(), g = L.gems, i = Math.min(T.slot, g.now.length - 1), S = lvTrial(L), E = tryGems(L, S), mine = g.now[i], fam = (n) => g.fam[n] || n, others = E.filter((x, j) => j !== i).map(fam), none = g.none[i], div = {}; (rowsOf('lineage_prices') || []).forEach((r) => { div[r.name] = r.div; });
+const all = Object.keys(g.r).filter((x) => g.r[x][i] != null && x !== mine && others.indexOf(fam(x)) < 0).sort((a, b) => g.r[b][i] - g.r[a][i]), M = all.filter((x) => g.r[x][i] !== none), un = all.filter((x) => g.r[x][i] === none), show = T.all ? M : M.slice(0, 8), top = Math.max(1, ...M.slice(0, 8).map((x) => Math.abs(g.r[x][i])));
+const set = (n) => lvEdit((X) => { Array.from(X.ups).forEach((k) => { const u = L.ups[k]; if (u && u.gem && u.gem[0] === i) X.ups.delete(k); }); if (n && n !== mine) X.gems[i] = n; else delete X.gems[i]; });
+const h = make('div', 'sk-h'); h.append(make('h2', 'pg-h2', 'Instead of ' + mine), make('p', null, 'Boss DPS')); const ul = make('ul', 'tg');
+const row = (n, v) => { const li = make('li'), b = make('button', 'tg-r' + (E[i] === n ? ' on' : '')), m = make('span', 'tg-m'), f = make('i'), dear = div[n] != null && !noTrade() && g.lin.indexOf(n) >= 0; b.type = 'button'; b.setAttribute('aria-pressed', String(E[i] === n)); b.title = E[i] === n ? 'Take it off again' : 'Try it on'; if (v != null) { const w = Math.min(50, Math.abs(v) / top * 50); f.className = v < 0 ? 'neg' : ''; f.style.width = w + '%'; f.style[v < 0 ? 'right' : 'left'] = '50%'; m.append(f); } else m.hidden = true; b.append(pic(n, 'px-round', 'gem', 'gem'), make('span', 'tg-n', n), m, make('b', v > 0 ? 'cl-up' : v < 0 ? 'cl-down' : 'tg-q', v == null ? 'not scored' : signPct(v / 100)), make('span', 'tg-d', dear ? (div[n] < 1 ? '<1' : Math.round(div[n])) + ' div' : '')); b.addEventListener('click', () => set(E[i] === n ? '' : n)); li.append(b); return li; };
+show.forEach((n) => ul.append(row(n, g.r[n][i]))); if (T.all) un.forEach((n) => ul.append(row(n, null))); box.append(h, ul);
+const more = M.length - 8 + un.length; if (more > 0) { const b = make('button', 'co-lb', T.all ? 'Show fewer' : more + ' more'); b.type = 'button'; b.addEventListener('click', () => { T.all = !T.all; dash.draw('try_gems'); }); box.append(b); if (T.all && un.length) box.append(make('p', 'pg-note', 'Not scored: Path of Building cannot see when these work, so they may well do something.')); }
+});
 
 /* ===== src/motion.js ===== */
 /* ===================== motion.js: movement that says what changed (29 Dec 2026) =====================

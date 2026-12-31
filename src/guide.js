@@ -250,7 +250,7 @@ window.guideProg = (box) => {
 };
 // ----- The recommended tree as one visit to the Hooded One: every refund first, by name, then what to take, one weapon set after the other. L: the changes on
 // the map (tmPlan in tree.js). Left out when a change opens a locked passive or moves one between sets: those have an order of their own, said under the buttons
-let ORDER_OPEN = false;
+let ORDER_OPEN = window.innerWidth > 860;
 window.treeOrder = (el, all, rows) => {
   const R = rowsOf('c_upgrades') || [], L = all.filter((x) => { const d = R.find((u) => Number(u.rank) === Number(x.rank)); return !d || !isDone(d); });   // what is ticked off is behind you
   if (!L.length || L.some((x) => (x.temp && x.temp.length) || (x.move && x.move.length))) return false;
@@ -262,7 +262,7 @@ window.treeOrder = (el, all, rows) => {
     add(k ? 'Pick weapon set ' + k.slice(3) + ' at the top of the tree in game, then take' : 'On the main tree take', T.map((x) => nm(x.took)).join('; then ') + '. Green on the map.' + (k ? ' They only work while that set is out.' : ''));
   });
   add('Look at your character before you leave', 'Resistances still at 75%, and no gem or piece of gear in red.');
-  const d = make('details', 'tm-sum'), ol = make('ol', 'tm-order'); d.open = ORDER_OPEN; d.addEventListener('toggle', () => { ORDER_OPEN = d.open; }); d.append(make('summary', null, 'Do it all in one visit, step by step'));
+  const d = make('details', 'tm-sum'), ol = make('ol', 'tm-order'); d.open = ORDER_OPEN; d.addEventListener('toggle', () => { ORDER_OPEN = d.open; }); d.append(make('summary', null, 'In one visit, step by step'));
   S.forEach(([h, t]) => { const li = make('li'); li.append(make('b', null, h + ': '), t); ol.append(li); }); d.append(ol); el.append(d); return true;
 };
 

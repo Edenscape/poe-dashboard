@@ -12,7 +12,7 @@ function gotList() {
   return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : [];
 }
 function isGot(d) { const k = gotKey(d); return !!k && (gotList().indexOf(k) >= 0 || (!gotLocal && !!doneMap()[doneKey(d)])); }
-function tickDraws() { ['lead', 'lead_bar', 'home_hero', 'ov_steps', 'ov_weak', 'coach', 'badge_upgrades', 'tm_plan_msg', 'tm_rec_n', 'upg_body', 'buys', 'gear_next', 'gear_cards', 'sv_ups'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }
+function tickDraws() { ['home_hero', 'ov_weak', 'coach', 'badge_upgrades', 'tm_plan_msg', 'tm_rec_n', 'upg_body', 'buys', 'gear_cards', 'bd_step', 'bd_item', 'bd_rest', 'bd_money', 'bd_area', 'up_list', 'up_side', 'sv_ups'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }
 async function toggleGot(d) {
   const k = gotKey(d); if (!k) return;
   const was = isGot(d), cur = gotList().filter((x) => x !== k), dn = Object.assign({}, doneMap());

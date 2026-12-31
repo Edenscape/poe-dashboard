@@ -409,7 +409,7 @@ const TABS = Array.from(document.querySelectorAll('.nj-tabbtn'));
 /* Five tabs. Build ('health') holds the health checks, PoB config, and this character's own settings; older links
    to the config or settings tabs open Build at that part. */
 // Checks now sit at the end of Overview, and Config (this character's settings) opens from the More menu: links to either still land.
-const TAB_ALIAS = { config: ['charset', 'sec-config'], settings: ['charset', 'sec-charset'], health: ['overview', 'sec-checks'], update: ['overview', 'sec-checks'], treeups: ['upgrades', 'sec-treeups'] };
+const TAB_ALIAS = { gear: ['overview'], config: ['charset', 'sec-config'], settings: ['charset', 'sec-charset'], health: ['overview', 'sec-checks'], update: ['overview', 'sec-checks'], treeups: ['upgrades', 'sec-treeups'] };
 // On a phone the tab row scrolls sideways: a fade marks the side with more tabs, and the chosen tab is scrolled into view.
 function navFade() {
   document.querySelectorAll('.nj-nav').forEach((n) => {
@@ -484,7 +484,7 @@ function selectTab(id) {
   if (al) { id = al[0]; jump = al[1]; }
   TABS.forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
   document.querySelectorAll('.nj-tab').forEach((t) => { const on = t.dataset.tab === id; t.classList.toggle('on', on); t.hidden = !on; });
-  const vc = document.getElementById('view-char'), was = vc && vc.classList.contains('tree-on'); if (vc) vc.classList.toggle('tree-on', id === 'tree');
+  const vc = document.getElementById('view-char'), was = vc && vc.classList.contains('tree-on'); if (vc) { vc.classList.toggle('tree-on', id === 'tree'); vc.dataset.at = id; }
   if (!jump && vc && !vc.hidden && vc.getBoundingClientRect().top < -40) vc.scrollIntoView({ block: 'start' });
   if (id === 'tree') { if (!was) TM.cmd = TM.cmd || 'fit'; tmDraw(); dash.draw('tm_find_msg'); }
   navShowOn(); if (window.deskMark) window.deskMark();

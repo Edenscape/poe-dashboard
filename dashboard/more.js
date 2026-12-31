@@ -145,7 +145,7 @@ focusLocal = { key: charKey(), v };
 dash.draw('focus_switch');
 try { await saveChar({ focus: v }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
 focusLocal = null;
-['focus_switch', 'plan_pick', 'gear_next', 'gear_cards', 'tm_plan_msg', 'coach', 'ov_figs', 'ov_weak'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+['focus_switch', 'plan_pick', 'gear_cards', 'tm_plan_msg', 'coach', 'ov_figs', 'ov_weak'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 toast(v === 'map' ? 'Planned for mapping.' : v === 'both' ? 'Planned for mapping and bosses alike.' : 'Planned for bosses.');
 });
 el.append(b);
@@ -153,10 +153,10 @@ el.append(b);
 });
 
 const UP_SORTS = [['plan', 'Plan order'], ['dps', 'DPS gained'], ['ehp', 'EHP gained'], ['both', 'Both']];
-const UP_DRAWS = ['lead', 'lead_bar', 'ov_steps', 'sv_ups', 'up_sort', 'up_note', 'upg_body', 'buys', 'chk'];
+const UP_DRAWS = ['bd_step', 'bd_item', 'bd_rest', 'bd_money', 'bd_area', 'up_list', 'up_side', 'sv_ups', 'upg_body', 'buys', 'chk'];
 const UP_FOR = { map: 'mapping', boss: 'bosses', both: 'mapping and bosses' };
 let upLocal = null;
-function upGoal() { const v = upLocal && upLocal.key === charKey() ? upLocal.v : charSet().up_sort; return v === 'dps' || v === 'ehp' || v === 'both' ? v : ''; }
+function upGoal() { return ''; }   // the plan's own order: a press on DPS or EHP over the list sorts it for a look (build.js)
 function upWord() { return { dps: 'DPS', ehp: 'EHP', both: 'DPS and EHP' }[upGoal()] || ''; }
 function upData() {
 const C = whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []), W = C.W, D = (C.a && C.a.detail) || {}, boss = {};
@@ -308,21 +308,6 @@ b.addEventListener('click', async () => {
 if (on) return; passLocal = null; const mine = planLocal = { key: u.id, v: p.id }; dash.draw('plan_pick');
 try { await saveChar({ plan: p.id === P.default ? null : p.id, up_sort: null }, u.id); toast(A[0] + ' plan: the steps, the tree and the totals follow it.'); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
 if (planLocal === mine) { planLocal = null; ['plan_pick'].concat(UP_DRAWS).forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }
-});
-el.append(b);
-});
-});
-dash.draw('up_sort', (el) => {
-el.replaceChildren(make('span', 'nj-fsw-l', 'Sort by'));
-const cur = upGoal() || 'plan';
-UP_SORTS.forEach(([v, t]) => {
-const b = make('button', 'nj-fsw' + (cur === v ? ' on' : ''), t); b.type = 'button'; b.setAttribute('aria-pressed', cur === v ? 'true' : 'false');
-b.addEventListener('click', async () => {
-if (cur === v) return; passLocal = null;
-const redraw = () => UP_DRAWS.forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
-const mine = upLocal = { key: charKey(), v }; redraw();
-try { await saveChar({ up_sort: v === 'plan' ? null : v }); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
-if (upLocal === mine) { upLocal = null; redraw(); }
 });
 el.append(b);
 });
@@ -576,7 +561,7 @@ box.append(go); el.append(box);
 
 const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;   // the open tab of a character
 function gnMark() { if (window.deskMark) window.deskMark(); }   // desk.js
-const SV_DRAWS = ['lead', 'lead_bar', 'ov_steps', 'gear_next', 'gear_cards', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off
+const SV_DRAWS = ['gear_cards', 'bd_step', 'bd_item', 'bd_rest', 'bd_money', 'bd_area', 'up_list', 'up_side', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off
 function gnFit() {
 document.querySelectorAll('.pg').forEach((pg) => {
 let h = window.innerHeight; for (let p = pg.parentElement; p; p = p.parentElement) if (p.clientHeight > 300 && p.clientHeight < h && /auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowY)) h = p.clientHeight;
@@ -635,7 +620,7 @@ return card;
 const upRow = (card, d) => (window.quietCard ? window.quietCard(card, d) : card), upSkip = () => (window.upNextRank ? window.upNextRank() : null);
 function upFold(key, label, open) { const f = make('details', 'nj-donelist up-fold'); f.open = MORE['f' + key] == null ? !!open : MORE['f' + key]; f.addEventListener('toggle', () => { MORE['f' + key] = f.open; }); f.append(make('summary', null, label)); return f; }
 function svCards(list, rows, more) { rows.forEach((d, i) => list.append(upRow(svCard(d, stepNo(d) || i + 1, more), d))); }
-const svSec = (tree) => { const s = make('section', 'nj-panel'); s.id = tree ? 'sec-treeups' : 'sec-gearups'; return s; };
+const svSec = (tree) => { const s = make('section', 'nj-panel'); s.id = tree ? 'sec-trees' : 'sec-gearups'; return s; };
 function svSide(box, tree, title, none, more) {
 const all = openUpgrades(tree); if (!all) return;
 if (tree) {   // DPS, Balanced or EHP
@@ -654,11 +639,7 @@ function svShow(a, d) {   // to the passive on the map
 const ids = d.nodes && d.nodes.add || []; if (!ids.length) return;
 const b = make('button', 'pg-btn upc-link'); b.type = 'button'; b.append(sy('tree'), 'Show me'); b.addEventListener('click', () => { if (svOn() !== 'tree') selectTab('tree'); TM.traceNext = ids.map(Number); tmGoTo(Number(ids[ids.length - 1]), false); }); a.append(b);
 }
-dash.draw('sv_ups', (box) => {
-box.replaceChildren(); if (window.upNextRank) dash.draw('lead');
-const gear = () => svSide(box, false, 'Gear and gems', 'Nothing left to buy or swap.', null), tree = () => svSide(box, true, 'Passive tree', 'No passives to change right now.', svShow);
-if (window.treeFirst && window.treeFirst()) { tree(); gear(); } else { gear(); tree(); }
-});
+dash.draw('sv_ups', (box) => { box.replaceChildren(); svSide(box, true, 'Passives', 'No passives to change right now.', svShow); });
 const POOLS = [['es', 'es', 'Energy shield'], ['ward', 'ward', 'Runic Ward'], ['mana', 'drop', 'Mana']];
 const poolWait = {};
 function pools() {
@@ -714,7 +695,7 @@ const X_OWN = {
 'upgrades': 'Everything worth changing on this character, best order first.',
 'try changes|try': 'Swap items, gems and passives and see what each change does, without touching your character.',
 'passive tree|tree|passives': 'The points you get from levelling. Green shows what to take and red what to drop.',
-'overview': 'The short answer: how strong you are now, and what to do next.',
+'overview': 'Your gear, the step to do next, and what your divines buy.',
 'analyse': 'Runs the build through Path of Building again and works out new upgrades. Use it after you change gear, gems or passives.',
 'mapping': 'Puts clear speed and everyday survival first.', 'bosses': 'Puts single-target damage in long fights first.', 'both': 'Weighs mapping and bosses the same.',
 'plan order': 'The order to do them in. Each step is measured on top of the ones before it.',
@@ -802,10 +783,10 @@ const TOUR = {
 start: ['home', ['#home-start'], 'Start here', 'Paste a drop to see whether to craft, sell or vendor it. Beside it: what pays best to farm.'],
 mine: ['home', ['#home-hero .dk-l', '.dk-c:not(.dk-new)'], 'Your character', 'What to do next, best first. A card under it puts another character here.'],
 level: ['home', ['.lv-home'], 'Starting a new character?', 'Pick an Ascendancy and a skill. You get the skills, supports and passives for each act. This league’s top builds are in there too.'],
-over: ['overview', ['#sec-lead', '#sec-coach'], 'Overview', 'The step to do next is on top, the same one on every page. Under it the figure to work on, then the rest of your plan.'],
+over: ['overview', ['#sec-lead', '#sec-coach'], 'Build', 'The step to do next, the same one on every page. Under it, what your divines buy.'],
 ups: ['upgrades', ['.pl3', '.up-next'], 'Upgrades', 'Pick a plan: Damage, Balanced or Survival. The dots on an idea say what it rests on: a filled one speaks for it, a hollow one does not.'],
-tryit: ['try', ['#sec-try-item'], 'Try', 'Paste an item to see if it beats yours, or switch on several changes to see what they do together. Nothing here is saved.'],
-gear: ['gear', ['#sec-gear .nj-doll', '#sec-gear'], 'Gear', 'Press an item to see what to change in that slot.'],
+tryit: ['try', ['.tr-t'], 'Try', 'Paste an item to see if it beats yours, or switch on several changes to see what they do together. Nothing here is saved.'],
+gear: ['overview', ['.bs .nj-doll'], 'Your gear', 'The numbers are the steps of your plan. Press an item to see what to change in that slot.'],
 tree: ['tree', ['.tm-plan', '.tm-bar'], 'Passive tree', 'Which passives to take, and which to refund for them. Recommended marks them on the map, and How and why gives the reason.'],
 again: ['overview', ['#char-analyse'], 'After you change something', 'Changed gear, gems or passives? Press More, then Update code, and paste your new build. Analyse works out the plan again.'],
 item: ['craft', ['#item-text'], 'Found something good?', 'Copy an item in game and paste it here. It says craft, sell or vendor. If you craft it, you get one step at a time.'],
@@ -1550,7 +1531,7 @@ if (w < 40) return;
 m.prep = tmPrepare(tmShown(d.data));
 const same = (n) => (n && n.asc === (TM.view === 'asc') ? m.prep[TM.view].list.find((x) => x.id === n.id) || null : null);
 m.hover = same(m.hover); m.sel = same(m.sel); m.tipNode = null;
-const h = Math.round(w > 600 ? Math.max(480, Math.min(w * 0.9, window.innerHeight - (window.innerWidth >= 1440 && window.innerHeight >= 700 ? 176 : 236))) : Math.max(340, Math.min(520, window.innerHeight * 0.56))); // on a computer the map fills the window under its controls; on a phone it leaves room to scroll past
+const full = window.innerWidth > 860 && el.closest('.tree-on') ? parseFloat(getComputedStyle(document.getElementById('gn')).height) || 0 : 0, h = Math.round(full ? Math.max(520, full) : w > 600 ? Math.max(480, Math.min(w * 0.9, window.innerHeight - (window.innerWidth >= 1440 && window.innerHeight >= 700 ? 176 : 236))) : Math.max(340, Math.min(520, window.innerHeight * 0.56))); // on a computer the map fills the window under its controls; on a phone it leaves room to scroll past
 const dpr = Math.min(2, window.devicePixelRatio || 1);
 if (w !== m.w || h !== m.h || dpr !== m.dpr) {
 m.w = w; m.h = h; m.dpr = dpr;

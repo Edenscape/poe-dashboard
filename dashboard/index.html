@@ -69,7 +69,7 @@
     <section class="lv-home"><h2 class="pg-h2">Levelling</h2><div data-draw="level_cards"></div></section>
   </div>
 
-  <div class="nj-view" id="view-char" data-view="char" hidden>
+  <div class="nj-view" data-at="overview" id="view-char" data-view="char" hidden>
   <div class="fr" data-draw="frost" data-source="c_run roster" aria-hidden="true"></div>
   <div class="nj-askdock">
     <section class="nj-askpanel" id="ask-panel" role="dialog" aria-label="Ask about this character" hidden>
@@ -103,7 +103,6 @@
     </div>
     <div class="nj-hact">
       <div class="nj-btns"><button type="button" class="nj-btn" id="char-analyse"><i class="sy sy-spark" aria-hidden="true"></i>Analyse</button><details class="nj-more" id="char-more"><summary class="nj-btn nj-ghost nj-moresum" aria-label="More actions"><span>More</span><i class="nj-chev" aria-hidden="true"></i></summary><div class="nj-menu" role="menu"><button type="button" class="nj-btn nj-ghost nj-mi" role="menuitem" id="code-open"><i class="sy sy-paste" aria-hidden="true"></i>Update code</button><button type="button" class="nj-btn nj-ghost nj-mi" role="menuitem" id="char-share" title="Copy a short summary of this character: stats and the next three upgrades"><i class="sy sy-copy" aria-hidden="true"></i>Copy summary</button><button type="button" class="nj-btn nj-ghost nj-mi nj-refresh" role="menuitem" id="dash-refresh" title="Reloads the saved data behind this page (characters, analysis results, prices), for when an analysis finished in another chat and the page hasn&rsquo;t caught up. It does not re-analyse anything."><i class="sy sy-refresh" aria-hidden="true"></i>Refresh</button><button type="button" class="nj-btn nj-ghost nj-cogbtn nj-mi" role="menuitem" id="char-settings" title="Settings for this character" aria-label="Settings for this character"><svg viewBox="0 0 24 24" focusable="false" aria-hidden="true"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M10.3 2h3.4l.5 2.6c.6.2 1.2.5 1.7.9l2.5-.9 1.7 2.9-2 1.7c.1.6.1 1.2 0 1.8l2 1.7-1.7 2.9-2.5-.9c-.5.4-1.1.7-1.7.9l-.5 2.6h-3.4l-.5-2.6c-.6-.2-1.2-.5-1.7-.9l-2.5.9-1.7-2.9 2-1.7c-.1-.6-.1-1.2 0-1.8l-2-1.7 1.7-2.9 2.5.9c.5-.4 1.1-.7 1.7-.9zM12 7.1a3.4 3.4 0 1 0 0 6.8 3.4 3.4 0 0 0 0-6.8z" transform="translate(0 1.5)"/></svg>Character settings and config</button></div></details></div>
-      <div class="nj-fswitch" role="group" aria-label="Playing for" data-draw="focus_switch" data-source="settings">—</div>
       <small class="nj-rmsg" id="dash-refresh-msg" data-draw="refresh_msg" data-source="c_run" aria-live="polite">—</small>
     </div>
   </header>
@@ -149,22 +148,52 @@
   </section>
 
   <nav class="nj-nav" role="tablist" aria-label="Sections">
-    <button type="button" role="tab" class="nj-tabbtn on" data-tab="overview" aria-selected="true"><i class="sy sy-grid" aria-hidden="true"></i><span class="tl">Overview</span><span class="ts">Overview</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="upgrades" aria-selected="false" tabindex="-1"><i class="sy sy-up" aria-hidden="true"></i><span class="tl">Upgrades</span><span class="ts">Upgrades</span><span class="nj-badge" data-draw="badge_upgrades" data-source="c_upgrades" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="try" aria-selected="false" tabindex="-1"><i class="sy sy-scales" aria-hidden="true"></i><span class="tl">Try</span><span class="ts">Try</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="gear" aria-selected="false" tabindex="-1"><i class="sy sy-helm" aria-hidden="true"></i><span class="tl">Gear</span><span class="ts">Gear</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="skills" aria-selected="false" tabindex="-1"><i class="sy sy-skill" aria-hidden="true"></i><span class="tl">Skills</span><span class="ts">Skills</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="tree" aria-selected="false" tabindex="-1"><i class="sy sy-tree" aria-hidden="true"></i><span class="tl">Tree</span><span class="ts">Tree</span></button>
+    <button type="button" role="tab" class="nj-tabbtn on" data-tab="overview" aria-selected="true"><i class="sy sy-shield" aria-hidden="true"></i><span class="tl">Build</span><span class="ts">Build</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="upgrades" aria-selected="false" tabindex="-1"><i class="sy sy-up" aria-hidden="true"></i><span class="tl">Upgrades</span><span class="ts">Upgrades</span><span class="nj-badge" data-draw="badge_upgrades" data-source="c_upgrades" hidden>—</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="try" aria-selected="false" tabindex="-1"><i class="sy sy-scales" aria-hidden="true"></i><span class="tl">Try</span><span class="ts">Try</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="skills" aria-selected="false" tabindex="-1"><i class="sy sy-skill" aria-hidden="true"></i><span class="tl">Skills</span><span class="ts">Skills</span></button><button type="button" role="tab" class="nj-tabbtn" data-tab="tree" aria-selected="false" tabindex="-1"><i class="sy sy-tree" aria-hidden="true"></i><span class="tl">Tree</span><span class="ts">Tree</span></button>
   </nav>
 
+  <aside class="bs" data-side="overview" aria-label="Gear">
+    <div data-draw="gear_cards" data-source="uploads maindoc c_upgrades budget settings modtiers"></div>
+    <div class="bd-rest" data-draw="bd_rest" data-source="uploads maindoc c_upgrades settings budget"></div>
+  </aside>
+  <aside class="bs" data-side="skills" aria-label="The skill picked" data-draw="sk_side" data-source="c_skills uploads maindoc settings"></aside>
+  <aside class="bs" data-side="try" aria-label="Supports" data-draw="try_slots" data-source="c_skills c_live c_upgrades uploads maindoc"></aside>
+  <aside class="bs" data-side="tree" aria-label="Changes to the tree">
+        <div class="tm-grp tm-plans" role="group" aria-label="Current or recommended tree">
+          <button type="button" class="tm-btn on" data-tmplan="cur" aria-pressed="true">Current</button><button type="button" class="tm-btn" data-tmplan="rec" aria-pressed="false">Recommended <span class="tm-cnt" data-draw="tm_rec_n" data-source="c_treemap c_upgrades"></span></button><button type="button" class="tm-btn" data-tmplan="try" aria-pressed="false">Try changes</button>
+        </div>
+        <input type="search" id="tm-find" class="tm-find" placeholder="Find a passive, e.g. sword damage" aria-label="Find a passive by its name or what it does" autocomplete="off" spellcheck="false">
+      <p class="pg-note tm-try" data-draw="try_treemsg" data-source="c_treemap c_upgrades" aria-live="polite"></p>
+      <div class="tp" data-draw="tree_pt" data-source="c_treemap c_upgrades roster"></div>
+      <div class="tm-plan" id="tm-plan-msg" data-draw="tm_plan_msg" data-source="c_treemap c_upgrades" aria-live="polite"></div>
+      <p class="tm-key" aria-label="What the colours mean"><span><i class="k-add"></i>Take</span><span><i class="k-drop"></i>Refund first</span></p>
+      <p class="pg-note tm-msg" data-draw="tm_find_msg" data-source="c_treemap" aria-live="polite">—</p>
+  </aside>
   <div class="try-bar" id="try-bar" data-draw="try_bar" data-source="c_upgrades c_live c_treemap settings" role="status"></div>
   <p class="pg-stale" id="stale" data-draw="stale" data-source="c_run c_meta">—</p>
   <p class="pg-stale" id="scen-note" data-draw="scen_note" data-source="c_scenario" role="status">—</p>
 
   <div class="nj-tab on" data-tab="overview" role="tabpanel">
-  <section class="up-next ld" id="sec-lead" data-draw="lead" data-source="uploads maindoc settings c_upgrades c_checks c_live c_run uniq_prices lineage_prices budget" aria-label="Do this next"></section>
+  <section class="up-next ld" id="sec-lead" data-draw="bd_step" data-source="uploads maindoc settings c_upgrades c_checks c_live c_run uniq_prices lineage_prices budget" aria-label="The step"></section>
+  <section class="bd-item nj-off" data-draw="bd_item" data-source="uploads maindoc settings c_upgrades" aria-label="The item"></section>
+  <section class="bm nj-off" id="sec-money" data-draw="bd_money" data-source="roster uploads maindoc settings c_upgrades c_run uniq_prices lineage_prices budget" aria-label="What your divines buy"></section>
   <section class="co" id="sec-coach" data-draw="coach" data-source="uploads maindoc c_checks c_live c_upgrades c_defence c_extra settings" aria-label="Where this build stands"></section>
-  <section class="nj-panel" id="sec-steps" data-draw="ov_steps" data-source="uploads maindoc settings c_upgrades c_checks c_live c_run uniq_prices lineage_prices budget"></section>
+  <section class="nj-panel" id="sec-steps" data-draw="bd_area" data-source="uploads maindoc settings c_upgrades c_checks c_live c_run"></section>
   <div class="fl nj-off" data-draw="felt_ask" data-source="uploads maindoc c_upgrades settings"></div>
   <section class="nj-panel" id="sec-weak" data-draw="ov_weak" data-source="c_checks c_upgrades settings" hidden></section>
   <section class="ov-figs" id="sec-figs" data-draw="ov_figs" data-source="c_live c_run c_skills c_meta settings" aria-label="Figures"></section>
 
   <div class="ov-more"><h2 class="pg-h2">More about this build</h2><button type="button" class="ov-all" data-all="overview">Open everything</button></div>
+  <details class="nj-panel nj-log" id="sec-res" hidden>
+    <summary class="nj-log-sum"><span class="nj-log-title">Stats</span> <span class="nj-log-meta" data-k="stats"></span></summary>
+    <div class="nj-pb st-cols" data-draw="stats_panel" data-source="c_checks c_defence c_run c_skills c_ladder settings"></div>
+  </details>
+  <details class="nj-panel nj-log" id="sec-defence" hidden>
+    <summary class="nj-log-sum"><span class="nj-log-title">The biggest hit you survive</span> <span class="nj-log-meta" data-k="hits"></span></summary>
+    <div class="nj-pb">
+      <p class="pg-sub">The shortest bar is what kills you first.</p>
+      <div class="pg-bars" id="def-bars" data-draw="def_bars" data-source="c_defence" role="img" aria-label="Bar chart of the largest single hit survivable for each damage type"></div>
+    </div>
+  </details>
   <details class="nj-panel nj-log" id="sec-mapping">
     <summary class="nj-log-sum"><span class="nj-log-title">Mapping score</span> <span class="nj-log-meta" data-k="mapping"></span></summary>
     <div class="nj-pb">
@@ -245,25 +274,21 @@
 </div>
   <div class="nj-tab" data-tab="upgrades" role="tabpanel" hidden>
   <div class="up1">
-  <section class="up-next ld" data-draw="lead" data-source="uploads maindoc settings c_upgrades c_checks c_run uniq_prices lineage_prices budget" aria-label="Do this next"></section>
-  <div class="pl3" role="group" aria-label="Which plan to follow" data-draw="plan_pick" data-source="settings uploads maindoc"></div>
+  <section class="us" id="sec-upside" data-draw="up_side" data-source="uploads maindoc settings c_upgrades c_checks c_run roster uniq_prices lineage_prices budget" aria-label="The step picked"></section>
+  <div class="up-top"><h1 class="up-h1">Upgrades</h1><div class="pl3" role="group" aria-label="Which plan to follow" data-draw="plan_pick" data-source="settings uploads maindoc"></div></div>
   <div class="rc" data-draw="adv_rec" data-source="uploads maindoc c_meta"></div>
   <div class="rc" data-draw="up_moved" data-source="uploads maindoc c_upgrades"></div>
   <div class="ba" data-draw="bud_ask" data-source="budget c_meta"></div>
-  <div class="up-tools">
-    <div class="up-sortrow"><div class="nj-fswitch" role="group" aria-label="Sort upgrades by" data-draw="up_sort" data-source="settings">—</div><p class="pg-note" data-draw="up_note" data-source="settings c_upgrades" aria-live="polite"></p></div>
-    <section class="up-drop" id="sec-dropsv" aria-label="Check an item">
-      <label for="drop-paste">Check an item</label>
-      <textarea class="nj-input dr-paste" id="drop-paste" rows="1" spellcheck="false" placeholder="Hover it in game, press Ctrl+C, paste it here"></textarea>
-      <div class="dr-out" data-draw="drop_check" data-source="uploads maindoc settings"></div>
-    </section>
-  </div>
-  <div class="nj-duo" data-draw="sv_ups" data-source="settings c_upgrades uniq_prices lineage_prices budget"></div>
-  <section class="nj-panel tr-x" id="sec-budget" data-embeddable>
-    <h2 class="pg-h2">Best buys</h2>
-    <div class="nj-pb" data-draw="buys" data-source="c_upgrades uniq_prices lineage_prices settings budget prices">—</div>
-  </section>
+  <section class="up-l" data-draw="up_list" data-source="uploads maindoc settings c_upgrades c_checks c_run uniq_prices lineage_prices budget" aria-label="Every step"></section>
   <div class="ov-more"><h2 class="pg-h2">More about these upgrades</h2><button type="button" class="ov-all" data-all="upgrades">Open everything</button></div>
+  <details class="nj-panel nj-log tr-x" id="sec-budget">
+    <summary class="nj-log-sum"><span class="nj-log-title">Best buys</span> <span class="nj-log-meta">type the prices you find</span></summary>
+    <div class="nj-pb" data-draw="buys" data-source="c_upgrades uniq_prices lineage_prices settings budget prices">—</div>
+  </details>
+  <details class="nj-panel nj-log" id="sec-treeups">
+    <summary class="nj-log-sum"><span class="nj-log-title">Every passive idea</span> <span class="nj-log-meta">by what they give</span></summary>
+    <div class="nj-pb" data-draw="sv_ups" data-source="settings c_upgrades uniq_prices lineage_prices budget"></div>
+  </details>
   <div data-draw="chk" data-part="top" data-source="uploads maindoc c_upgrades settings"></div>
   <details class="nj-panel nj-log" id="sec-next">
     <summary class="nj-log-sum"><span class="nj-log-title">Everything that was checked</span> <span class="nj-log-meta">All <span data-draw="upg_count" data-source="c_upgrades">—</span> ideas, and what was looked at</span></summary>
@@ -317,83 +342,42 @@
   </div>
   </div>
   <div class="nj-tab" data-tab="try" role="tabpanel" hidden>
-  <p class="pg-sub">See what a change does before you make it. Nothing here is saved. Figures are for a Pinnacle boss.</p>
-  <div class="try-grid"><div class="nj-col">
-  <section class="nj-panel" id="sec-try-item">
-    <h2 class="pg-h2"><i class="sy sy-paste" aria-hidden="true"></i>Is this item better?</h2>
-    <div class="nj-pb">
-      <textarea class="pg-code" id="try-paste" rows="3" spellcheck="false" aria-label="Item copied from the game" placeholder="Hover it in game, press Ctrl+C, paste it here"></textarea>
-      <div class="pg-btns"><button type="button" class="pg-btn" id="try-clear">Clear</button></div>
-      <div data-draw="try_item" data-source="c_upgrades c_live c_checks" aria-live="polite"></div>
-    </div>
+  <div class="tr-t" role="group" aria-label="What to try"><button type="button" class="tr-b on" data-try="gems" aria-pressed="true">Support</button><button type="button" class="tr-b" data-try="item" aria-pressed="false">Item</button><button type="button" class="tr-b" data-try="ups" aria-pressed="false">Upgrade</button><button type="button" class="tr-b" data-try="tree" aria-pressed="false">Passive</button><button type="button" class="tr-b" data-try="buffs" aria-pressed="false">Buff</button></div>
+  <section id="sec-try-gems" data-draw="try_gems" data-source="c_upgrades c_live lineage_prices c_skills"></section>
+  <section id="sec-try-item" hidden>
+    <h2 class="pg-h2">Is this item better?</h2>
+    <textarea class="pg-code" id="try-paste" rows="3" spellcheck="false" aria-label="Item copied from the game" placeholder="Hover it in game, press Ctrl+C, paste it here"></textarea>
+    <div class="pg-btns"><button type="button" class="pg-btn" id="try-clear">Clear</button></div>
+    <div data-draw="try_item" data-source="c_upgrades c_live c_checks" aria-live="polite"></div>
   </section>
-  <section class="nj-panel" id="sec-try-gems">
-    <h2 class="pg-h2"><i class="sy sy-gem" aria-hidden="true"></i>Supports on your main skill</h2>
-    <div class="nj-pb">
-      <p class="pg-sub">Best first in each socket. PoB gives some supports nothing because it cannot see their condition.</p>
-      <div data-draw="try_gems" data-source="c_upgrades c_live lineage_prices"></div>
-    </div>
+  <section id="sec-try-ups" hidden>
+    <h2 class="pg-h2">Upgrades together</h2>
+    <p class="pg-sub">Each figure is that change by itself. The bar at the top adds up what you switch on.</p>
+    <div data-draw="try_ups" data-source="c_upgrades settings c_live"></div>
   </section>
-  <section class="nj-panel" id="sec-try-tree">
-    <h2 class="pg-h2"><i class="sy sy-tree" aria-hidden="true"></i>Passives</h2>
-    <div class="nj-pb">
-      <div data-draw="try_tree" data-source="c_upgrades c_live c_treemap"></div>
-      <div class="pg-btns"><button type="button" class="pg-btn" id="try-go-tree">Open the tree</button></div>
-    </div>
+  <section id="sec-try-tree" hidden>
+    <h2 class="pg-h2">Passives</h2>
+    <div data-draw="try_tree" data-source="c_upgrades c_live c_treemap"></div>
+    <div class="pg-btns"><button type="button" class="pg-btn" id="try-go-tree">Open the tree</button></div>
   </section>
-  </div><div class="nj-col">
-  <section class="nj-panel" id="sec-try-ups">
-    <h2 class="pg-h2"><i class="sy sy-up" aria-hidden="true"></i>Upgrades from your plan</h2>
-    <div class="nj-pb">
-      <p class="pg-sub">Each figure is that change by itself. Switch on any of them together, and the bar at the top shows the total.</p>
-      <div data-draw="try_ups" data-source="c_upgrades settings c_live"></div>
-    </div>
+  <section id="sec-try-buffs" hidden>
+    <h2 class="pg-h2">Buffs, flasks and charms</h2>
+    <div data-draw="try_buffs" data-source="c_upgrades c_live maindoc uploads"></div>
   </section>
-  <section class="nj-panel" id="sec-try-buffs">
-    <h2 class="pg-h2"><i class="sy sy-flask" aria-hidden="true"></i>Buffs, flasks and charms</h2>
-    <div class="nj-pb"><div data-draw="try_buffs" data-source="c_upgrades c_live maindoc uploads"></div></div>
-  </section>
-  </div></div>
-  </div>
-  <div class="nj-tab" data-tab="gear" role="tabpanel" hidden>
-  <div class="lb" data-draw="lead_bar" data-source="uploads maindoc settings c_upgrades c_checks c_run"></div>
-  <div class="nj-main">
-    <section class="nj-panel" id="sec-gear">
-      <h2 class="pg-h2">Equipment</h2>
-      <div class="nj-pb">
-        <div data-draw="gear_cards" data-source="uploads maindoc c_upgrades budget settings modtiers"></div>
-        <ul class="gm-key"><li><b>T1</b> the highest tier</li><li><i class="gm-bar" style="--at: 55%"></i>how well it rolled</li><li><i class="gm-bar full" style="--at: 100%"></i>the best roll</li><li><i class="gm-key-c"></i>Corrupted</li></ul>
-      </div>
-    </section>
-    <section class="nj-panel" id="sec-gearnext" data-draw="gear_next" data-source="settings c_upgrades uniq_prices lineage_prices budget" aria-label="What to change"></section>
-  </div>
-  <div class="ov-more"><h2 class="pg-h2">More</h2><button type="button" class="ov-all" data-all="gear">Open all</button></div>
-  <details class="nj-panel nj-log" id="sec-res" hidden>
-    <summary class="nj-log-sum"><span class="nj-log-title">Stats</span> <span class="nj-log-meta" data-k="stats"></span></summary>
-    <div class="nj-pb st-cols" data-draw="stats_panel" data-source="c_checks c_defence c_run c_skills c_ladder settings"></div>
-  </details>
-  <details class="nj-panel nj-log" id="sec-defence" hidden>
-    <summary class="nj-log-sum"><span class="nj-log-title">The biggest hit you survive</span> <span class="nj-log-meta" data-k="hits"></span></summary>
-    <div class="nj-pb">
-      <p class="pg-sub">The shortest bar is what kills you first.</p>
-      <div class="pg-bars" id="def-bars" data-draw="def_bars" data-source="c_defence" role="img" aria-label="Bar chart of the largest single hit survivable for each damage type"></div>
-    </div>
-  </details>
+  <p class="pg-note tr-n">For a Pinnacle boss. Nothing here is saved.</p>
   </div>
   <div class="nj-tab" data-tab="skills" role="tabpanel" hidden>
-  <section class="nj-panel" id="sec-spirit">
-    <h2 class="pg-h2">Skills</h2>
-    <div class="nj-pb">
-      <p class="pg-sent" id="spirit-sent" data-draw="spirit_sent" data-source="c_skills settings">—</p>
-      <div data-draw="spirit_meter" data-source="c_skills settings"></div>
-      <div class="nj-skills" data-draw="skill_cards" data-source="c_skills"></div>
-    </div>
+  <section id="sec-spirit" class="sk-x">
+    <div data-draw="sk_spirit" data-source="c_skills settings uploads maindoc"></div>
+    <p class="pg-sent" id="spirit-sent" data-draw="spirit_sent" data-source="c_skills settings">—</p>
   </section>
-  <section class="nj-panel" id="sec-rot">
+  <section id="sec-rot" class="sk-x">
     <h2 class="pg-h2">In a fight</h2>
-    <div class="nj-pb">
-      <div class="rot" data-draw="rotation" data-source="uploads maindoc c_meta"></div>
-    </div>
+    <div data-draw="sk_fight" data-source="uploads maindoc c_meta c_skills"></div>
+  </section>
+  <section class="sk-x">
+    <h2 class="pg-h2">The rest</h2>
+    <div class="sk-g" data-draw="sk_rest" data-source="uploads maindoc c_skills"></div>
   </section>
   <details class="nj-panel nj-log" id="sec-uptime" hidden>
     <summary class="nj-log-sum"><span class="nj-log-title">How often each buff is up</span> <span class="nj-log-meta" data-k="uptime"></span></summary>
@@ -432,6 +416,13 @@
     <div class="nj-pb">
       
       <div class="nj-setlist">
+        <div class="nj-setrow">
+          <div class="nj-setinfo">
+            <span class="nj-setname"><i class="sy sy-map" aria-hidden="true"></i>Playing for</span>
+            <p class="nj-sethelp">Steps that only help the other one wait at the end.</p>
+          </div>
+          <div class="nj-setctl"><div class="nj-fswitch" role="group" aria-label="Playing for" data-draw="focus_switch" data-source="settings">—</div></div>
+        </div>
         <div class="nj-setrow">
           <div class="nj-setinfo">
             <label class="nj-setname" for="set-solo"><i class="sy sy-coin" aria-hidden="true"></i>Getting gear</label>
@@ -478,28 +469,16 @@
   </details>
   </div>
   <div class="nj-tab" data-tab="tree" role="tabpanel" hidden>
-  <div class="lb" data-draw="lead_bar" data-source="uploads maindoc settings c_upgrades c_checks c_run c_treemap"></div>
   <section class="nj-panel" id="sec-treemap">
     <h2 class="vh">Your passive tree</h2>
     <div class="nj-pb">
-      <div class="tm-bar">
-        <div class="tm-grp tm-plans" role="group" aria-label="Current or recommended tree">
-          <button type="button" class="tm-btn on" data-tmplan="cur" aria-pressed="true">Current</button><button type="button" class="tm-btn" data-tmplan="rec" aria-pressed="false">Recommended <span class="tm-cnt" data-draw="tm_rec_n" data-source="c_treemap c_upgrades"></span></button><button type="button" class="tm-btn" data-tmplan="try" aria-pressed="false">Try changes</button>
-        </div>
-        <div class="tm-sets" role="group" aria-label="Which points to show">
-          <button type="button" class="tm-set on" data-tmshow="all" aria-pressed="true">All</button><button type="button" class="tm-set" data-tmshow="core" aria-pressed="false" title="Core passives, used with every weapon set"><i class="tm-dot tm-d-core"></i>Core <span data-draw="tm_set_n" data-k="core" data-source="c_tree"></span></button><button type="button" class="tm-set" data-tmshow="set1" aria-pressed="false"><i class="tm-dot tm-d-set1"></i>Set 1 <span data-draw="tm_set_n" data-k="set1" data-source="c_tree"></span></button><button type="button" class="tm-set" data-tmshow="set2" aria-pressed="false"><i class="tm-dot tm-d-set2"></i>Set 2 <span data-draw="tm_set_n" data-k="set2" data-source="c_tree"></span></button><button type="button" class="tm-set" data-tmshow="set3" aria-pressed="false"><i class="tm-dot tm-d-set3"></i>Set 3 <span data-draw="tm_set_n" data-k="set3" data-source="c_tree"></span></button>
-        </div>
-        <input type="search" id="tm-find" class="tm-find" placeholder="Find a passive, e.g. sword damage" aria-label="Find a passive by its name or what it does" autocomplete="off" spellcheck="false">
-      </div>
-      <p class="pg-note tm-try" data-draw="try_treemsg" data-source="c_treemap c_upgrades" aria-live="polite"></p>
-      <div class="tp" data-draw="tree_pt" data-source="c_treemap c_upgrades roster"></div>
-      <div class="tm-plan" id="tm-plan-msg" data-draw="tm_plan_msg" data-source="c_treemap c_upgrades" aria-live="polite"></div>
-      <p class="tm-key" aria-label="What the colours mean"><span><i class="k-add"></i>Take</span><span><i class="k-drop"></i>Refund first</span></p>
-      <p class="pg-note tm-msg" data-draw="tm_find_msg" data-source="c_treemap" aria-live="polite">—</p>
       <div class="tm-stage">
         <div class="tm-box" data-draw="tree_map" data-source="c_treemap" role="group" aria-label="Map of the passive tree with the nodes you took coloured by weapon set. The table below lists the same notable nodes." data-canvas-label="Passive tree map. Arrow keys move the view, plus and minus zoom, zero fits your build.">—</div>
         <div class="tm-grp tm-part tm-on" role="group" aria-label="Which part of the tree">
           <button type="button" class="tm-btn on" data-tmview="tree" aria-pressed="true">Passive tree</button><button type="button" class="tm-btn" data-tmview="asc" aria-pressed="false">Ascendancy</button>
+        </div>
+        <div class="tm-sets tm-on" role="group" aria-label="Which points to show">
+          <button type="button" class="tm-set on" data-tmshow="all" aria-pressed="true">All</button><button type="button" class="tm-set" data-tmshow="core" aria-pressed="false" title="Core passives, used with every weapon set"><i class="tm-dot tm-d-core"></i>Core <span data-draw="tm_set_n" data-k="core" data-source="c_tree"></span></button><button type="button" class="tm-set" data-tmshow="set1" aria-pressed="false"><i class="tm-dot tm-d-set1"></i>Set 1 <span data-draw="tm_set_n" data-k="set1" data-source="c_tree"></span></button><button type="button" class="tm-set" data-tmshow="set2" aria-pressed="false"><i class="tm-dot tm-d-set2"></i>Set 2 <span data-draw="tm_set_n" data-k="set2" data-source="c_tree"></span></button><button type="button" class="tm-set" data-tmshow="set3" aria-pressed="false"><i class="tm-dot tm-d-set3"></i>Set 3 <span data-draw="tm_set_n" data-k="set3" data-source="c_tree"></span></button>
         </div>
         <div class="tm-zoom tm-on" role="group" aria-label="Zoom">
           <button type="button" class="tm-zb" id="tm-in" aria-label="Zoom in" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button type="button" class="tm-zb" id="tm-out" aria-label="Zoom out" title="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button><button type="button" class="tm-zb" id="tm-fit" aria-label="Show my build" title="Show my build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><circle cx="12" cy="12" r="2.5"/></svg></button><button type="button" class="tm-zb" id="tm-all" aria-label="Show the whole tree" title="Show the whole tree"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.500c3 3 3 14 0 17M12 3.500c-3 3-3 14 0 17"/></svg></button>

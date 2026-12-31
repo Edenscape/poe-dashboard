@@ -77,7 +77,7 @@ function addedGear(box) {
     if (todo) { it.flag = todo.upgrade + (todo.gain_map != null ? ': ' + signPct(todo.gain_map) + ' DPS' + (todo.gain_ehp != null ? ', ' + signPct(todo.gain_ehp) + ' EHP' : '') : '') + '.'; it.priority = todo.do_now ? 'High' : 'Low'; }
     else if (keep) { it.flag = keep.upgrade + '.'; it.priority = 'Keep'; }
   });
-  renderGear(box, items, up, GS.main, HANDS_UP, Object.keys(items).filter((k) => /^jewel/.test(k)), () => dash.draw('gear_cards'));
+  GS.main.items = items; renderGear(box, items, up, GS.main, HANDS_UP, Object.keys(items).filter((k) => /^jewel/.test(k)), () => dash.draw('gear_cards')); if (window.bdAfter) window.bdAfter();
 }
 
 /* ===================== Build code, analysis status and PoB config, per character ===================== */

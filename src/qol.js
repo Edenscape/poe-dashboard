@@ -259,7 +259,7 @@ function uniqChips(d, texts) {
 }
 
 // ----- Arrange the Overview tab: hide sections or move them, per character (saved in your settings)
-const OV_SECS = [['sec-coach', 'Where the build stands'], ['sec-steps', 'Next steps'], ['sec-figs', 'Figures'], ['sec-mapping', 'Mapping score'], ['sec-waystones', 'Waystones to skip'], ['sec-breaks', 'Breakpoints'], ['sec-progress', 'Progress'], ['sec-checks', 'Checks'], ['sec-boss', 'Boss fights'], ['sec-carries', 'What carries the build']];
+const OV_SECS = [['sec-coach', 'Where the build stands'], ['sec-steps', 'Everything else'], ['sec-figs', 'Figures'], ['sec-mapping', 'Mapping score'], ['sec-waystones', 'Waystones to skip'], ['sec-breaks', 'Breakpoints'], ['sec-progress', 'Progress'], ['sec-checks', 'Checks'], ['sec-boss', 'Boss fights'], ['sec-carries', 'What carries the build']];
 const OV_WAS = { kpis: 'sec-figs', 'sec-glance': 'sec-coach', 'sec-nextup': 'sec-steps' }, ovId = (x) => OV_WAS[x] || x;   // what these were called before 29 Dec 2026
 function ovLayout() {
   const c = charSet() || {};

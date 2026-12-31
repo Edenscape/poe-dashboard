@@ -230,7 +230,7 @@ function lvEdit(fn) {
   const S = lvClone(lvTrial(L)); fn(S, L); LVT.S = S; LVT.ver = (LVT.ver || 0) + 1;
   lvDrawTry();
 }
-function lvDrawTry() { ['try_bar', 'try_ups', 'try_item', 'try_gems', 'try_buffs', 'try_tree', 'try_treemsg', 'tree_map'].forEach((n) => dash.draw(n)); }
+function lvDrawTry() { ['try_bar', 'try_ups', 'try_item', 'try_slots', 'try_gems', 'try_buffs', 'try_tree', 'try_treemsg', 'tree_map'].forEach((n) => dash.draw(n)); }
 function lvReset() { LVT.S = null; LVT.ver = (LVT.ver || 0) + 1; lvDrawTry(); }
 const lvRows = () => rowsOf('c_treemap') || null;
 // the biggest physical hit the rest of the page shows (against a boss), not the sheet's
@@ -379,24 +379,6 @@ dash.draw('try_item', (el) => {
 });
 document.querySelectorAll('#try-paste').forEach((t) => t.addEventListener('input', () => { lvTrial(lvData()); LVT.item = t.value.trim() ? lvParse(t.value) : null; dash.draw('try_item'); }));
 document.querySelectorAll('#try-clear').forEach((b) => b.addEventListener('click', () => { document.querySelectorAll('#try-paste').forEach((t) => { t.value = ''; }); LVT.item = null; dash.draw('try_item'); }));
-dash.draw('try_gems', (el) => {
-  el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
-  const g = L.gems, S = lvTrial(L); if (!Object.keys(g.r).length) return lvNone(el);
-  const div = {}; (rowsOf('lineage_prices') || []).forEach((r) => { div[r.name] = r.div; });
-  const eff = g.now.map((n, i) => S.gems[i] || (Array.from(S.ups).map((k) => L.ups[k]).find((u) => u && u.gem && u.gem[0] === i) || { gem: [i, n] }).gem[1]), fam = (n) => g.fam[n] || n;
-  g.now.forEach((n, i) => {
-    const row = make('div', 'try-gem'), s = make('select', 'dash-select'); s.setAttribute('aria-label', 'Support in place of ' + n);
-    s.append(new Option(n + ' (yours)', ''));
-    const others = eff.filter((x, j) => j !== i).map(fam), none = g.none[i];
-    const list = Object.keys(g.r).filter((x) => g.r[x][i] != null && x !== n).sort((a, b) => g.r[b][i] - g.r[a][i]);
-    const grp = [['Measured', (x) => g.r[x][i] !== none], ['PoB cannot score these', (x) => g.r[x][i] === none]];
-    grp.forEach(([t, f]) => { const og = document.createElement('optgroup'); og.label = t; list.filter(f).forEach((x) => { const o = new Option(x + '  ' + (t === 'Measured' ? signPct(g.r[x][i] / 100) : '') + (div[x] != null && !noTrade() && g.lin.indexOf(x) >= 0 ? '  \u00b7 ' + (div[x] < 1 ? '<1' : Math.round(div[x])) + ' div' : ''), x); if (others.indexOf(fam(x)) >= 0) o.disabled = true; og.append(o); }); if (og.children.length) s.append(og); });
-    s.value = eff[i] === n ? '' : eff[i];
-    s.addEventListener('change', () => lvEdit((T) => { Array.from(T.ups).forEach((k) => { const u = L.ups[k]; if (u && u.gem && u.gem[0] === i) T.ups.delete(k); }); if (s.value) T.gems[i] = s.value; else delete T.gems[i]; }));
-    const v = eff[i] === n ? null : (g.r[eff[i]] || [])[i];
-    row.append(pic(eff[i], 'px-round', 'gem', 'gem'), s, make('span', 'try-g' + (v > 0 ? ' cl-up' : v < 0 ? ' cl-down' : ''), v == null ? '' : v === none ? 'not scored' : signPct(v / 100) + ' DPS')); el.append(row);
-  });
-});
 dash.draw('try_buffs', (el) => {
   el.replaceChildren(); const L = lvData(); if (!L) return lvNone(el);
   const S = lvTrial(L), sp = make('p', 'pg-note'); let used = L.spirit[0];
@@ -560,20 +542,6 @@ dash.draw('cfg_conds', (el) => {
 const bannerUp = () => (aqD().conditions || []).some((c) => c.var === 'bannerPlanted' && c.state === 'on');   // the boss numbers count it already
 // how to play it (detail.rotation, from rotation.py): the order to press the skills, and how often each buff and condition is really up
 // A percentage is only there when the analysis could work one out; the rest say what they depend on.
-dash.draw('rotation', (el) => {
-  el.replaceChildren(); const R = aqD().rotation;
-  if (!R || !Array.isArray(R.order) || !R.order.length) { el.append(make('p', 'pg-note', 'The order to press your skills shows after the next analysis.')); return; }
-  const s = (n) => n + (n === 1 ? ' second' : ' seconds'), ol = make('ol', 'rot-list'), nm = (t) => condName(String(t).replace(/^Do you have\s+/i, ''));
-  R.order.forEach((w, i) => {
-    const li = make('li', 'rot-row' + (w.step === 'main' ? ' rot-main' : '')), t = make('span', 'try-t', w.skill + (w.with && w.with.length ? ' (' + w.with.join(', ') + ')' : ''));
-    t.append(make('small', null, [w.when, w.every_s ? 'ready every ' + s(w.every_s) : w.fills_s ? (w.lasts_s >= w.fills_s ? 'full again before it runs out' : 'about every ' + s(w.fills_s) + ' on a boss') : w.glory ? 'needs ' + w.glory + ' Glory' : '', w.lasts_s ? 'lasts ' + s(w.lasts_s) : '', w.per_s ? w.per_s + ' a second' : ''].filter(Boolean).join(' \u00b7 ')));
-    const g = make('span', 'try-g', (w.gives || []).map(nm).join(', '));
-    li.append(make('span', 'rot-n', String(i + 1)), pic(w.skill, null, 'swords'), t, g); ol.append(li);
-  });
-  el.append(ol);
-  if ((R.always || []).length) { const p = make('p', 'pg-note rot-always'); p.append(sy('okc'), 'Always on: ' + R.always.join(', ')); el.append(p); }
-  (R.notes || []).forEach((t) => { const p = make('p', 'pg-note rot-always'); p.append(sy('warn'), t); el.append(p); });
-});
 dash.draw('uptime', (box) => {   // a closed section of its own (29 Dec 2026)
   box.replaceChildren(); const R = aqD().rotation || {}, U = R.uptime || [], nm = (t) => condName(String(t).replace(/^Do you have\s+/i, '')); if (!U.length) return;
   U.forEach((u) => {
@@ -845,6 +813,8 @@ window.gearClass = (it) => {
   const w = ['mace', 'axe', 'sword'].find((t) => tags.has(t)); if (!w) return '';
   return (tags.has('twohand') ? 'Two Hand ' : 'One Hand ') + w.charAt(0).toUpperCase() + w.slice(1);
 };
+/** the mods an item rolled, as it has them: no runes, enchants or what the base brings */
+window.gearLines = (it) => { const L = it && it.src ? gmExplain(it) : []; return L.length ? L.filter((l) => !l.rune && !l.ench && !l.imp).map((l) => String(l.show || l.t)) : ((it && it.mods) || []).slice(); };
 window.gearMods = (ul, it) => {
   const L = gmExplain(it); if (!L.length) { (it.mods || []).forEach((m) => ul.append(make('li', null, m))); return; }
   ul.classList.add('gm'); const types = new Map();   // the kinds on this item, named under its lines
@@ -1474,4 +1444,4 @@ function staleText() {
   return !on ? '' : 'Out of date: ' + (why.length < 2 ? why[0] : why.slice(0, -1).join('; ') + '; and ' + why[why.length - 1]) + '. Treat the upgrades as a guide until you ' + (M && !M.code_changed && h > STALE_HOURS ? 'paste your current code with Update code and ' : '') + 'press Analyse.';
 }
 // main.js loads first and calls these: on the live dashboard it does not see them otherwise
-window.lvData = lvData; window.oodBtn = oodBtn; window.topGain = topGain; window.staleText = staleText;
+window.lvData = lvData; window.oodBtn = oodBtn; window.topGain = topGain; window.staleText = staleText; window.aqD = aqD; window.lvTrial = lvTrial; window.lvEdit = lvEdit;

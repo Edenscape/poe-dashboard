@@ -72,8 +72,8 @@ function weakFix(c) {
 }
 // opens Upgrades at one step and marks it for a moment
 function goStep(d) {
-  const tree = isTreeUp(d); MORE['svu' + tree] = true; MORE['svs' + tree] = true; MORE.buys = MORE.buyp = true;
-  selectTab('upgrades'); ['sv_ups', 'buys'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
+  if (window.goUpgrade) window.goUpgrade(d);
+  selectTab('upgrades'); ['up_list'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
   setTimeout(() => {
     const el = Array.from(document.querySelectorAll('.up1 [data-rank="' + d.rank + '"], .up1 [data-buy="' + d.rank + '"]')).find((x) => x.getClientRects().length); if (!el) return;
     el.scrollIntoView({ block: 'center' }); el.classList.add('up-flash'); setTimeout(() => el.classList.remove('up-flash'), 2200);

@@ -73,7 +73,7 @@ const ACCENTS = {
   frost: ['#56c6f7', '#1ea7e8', '#b3e6fd', '#10100f'], ember: ['#fb8a3c', '#ea6a12', '#fdc39b', '#1c0a02'],
   arcane: ['#b8a1fb', '#8b6cf4', '#ddd2fe', '#130b27'], crimson: ['#f76680', '#e11d48', '#fdb2c0', '#1f0309'],
 };
-const TAB_KEYS = ['overview', 'upgrades', 'try', 'gear', 'skills', 'tree', 'health', 'charset'];
+const TAB_KEYS = ['overview', 'upgrades', 'try', 'skills', 'tree', 'health', 'charset'];
 function accentOf(key) { return Object.prototype.hasOwnProperty.call(ACCENTS, key) || /^#[0-9a-f]{6}$/i.test(key) ? key : 'ivory'; }
 // any colour the player picked: lifted until it reads on black, with a lighter one for text
 function accentVals(k) {
@@ -617,7 +617,7 @@ dash.draw('stats_panel', (el) => {
 
 function runePic(n) { return pic(n, null, null, 'item'); }   // mkTile has a pic of its own
 const PL = { main: ['1 / 3', '2 / 6'], off: ['7 / 9', '2 / 6'], 'Helmet': ['4 / 6', '2 / 4'], 'Body armour': ['4 / 6', '4 / 7'], 'Amulet': ['6 / 7', '4 / 5'], 'Ring 1': ['3 / 4', '5 / 6'], 'Ring 2': ['6 / 7', '5 / 6'], 'Gloves': ['2 / 4', '6 / 8'], 'Belt': ['4 / 6', '7 / 8'], 'Boots': ['6 / 8', '6 / 8'], flask0: ['2 / 3', '8 / 10'], flask1: ['7 / 8', '8 / 10'] };
-const GS = { main: { wset: 1, selKey: null }, basic: { wset: 1, selKey: null } };
+const GS = { main: { wset: 1, selKey: null, desk: true }, basic: { wset: 1, selKey: null } };
 
 dash.draw('gear_cards', (box) => addedGear(box));
 
@@ -636,6 +636,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
   const detail = make('div', 'nj-detail');
   const tiles = [];
 
+  st.vis = vis; st.card = (it) => { showDetail(it); return detail; };   // Build puts the card beside the picture (build.js)
   const showDetail = (it) => {
     detail.replaceChildren();
     // laid out from the owner's picture (29 Dec 2026): name band, type and figures, needs, the mods with their tier and roll, the item's picture; what the dashboard adds sits underneath
@@ -688,6 +689,7 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
       b.append(w); const full = socks.filter((n) => n !== 'None');
       b.setAttribute('aria-label', it.slot + ': ' + it.name + '. Sockets: ' + (full.join(', ') || 'none filled') + (full.length < socks.length ? ', ' + (socks.length - full.length) + ' empty' : ''));
     }
+    if (st.desk) { const q = window.bdNo && window.bdNo(it, up); b.dataset.key = it.key; if (q) { b.dataset.no = q.rank; b.append(make('span', 'bd-n', String(q.n))); b.setAttribute('aria-label', b.getAttribute('aria-label') + '. Step ' + q.n + ': ' + q.t); } b.addEventListener('click', () => window.bdPick(it.key)); return b; }
     if (typeof slotBest === 'function') { const sb = slotBest(it.slot, up); if (sb && sb.g > 0) { const t = make('span', 'nj-tgain ' + (sb.g >= (cut3 ??= typeof topGain === 'function' ? topGain(vis, up) : 10) ? 'hi' : 'lo')), n = '+' + (sb.g < 10 ? sb.g.toFixed(1) : Math.round(sb.g)) + '%'; if (t.classList.contains('hi')) t.textContent = n; b.setAttribute('aria-label', b.getAttribute('aria-label') + '. Upgrade: ' + n); t.title = (sb.inn ? 'In your plan: ' : 'Not in your plan: ') + n + ', ' + sb.u.upgrade; b.append(t); b.title = it.name + ' \u2014 ' + t.title; } }
     b.addEventListener('mouseenter', () => showDetail(it));
     b.addEventListener('focus', () => showDetail(it));
@@ -720,8 +722,8 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
   const key = make('div', 'nj-gkey'), kin = (c, t) => { const x = make('span'); x.append(make('i', c), t); key.append(x); };
   ['rare', 'unique', 'magic'].forEach((q) => { if (vis.some((x) => x.rarity === q)) kin('nj-rar-' + q, q.charAt(0).toUpperCase() + q.slice(1)); });
   if (vis.some((x) => x.corrupted)) kin('gk-c', 'Corrupted'); if (doll.querySelector('.nj-tgain.lo')) kin('gk-u', 'Smaller upgrade');
-  if (key.firstChild) doll.append(key);
-  wrap.append(doll, detail);
+  if (key.firstChild && !st.desk) doll.append(key);
+  wrap.append(doll); if (!st.desk) wrap.append(detail);
   box.append(wrap);
   const jk = jewelKeys.filter((k) => items[k]);
   if (jk.length) {
@@ -734,44 +736,10 @@ function renderGear(box, items, up, st, hands, jewelKeys, redraw) {
     });
     box.append(jw);
   }
-  showDetail(sel());
+  if (!st.desk) showDetail(sel());
 }
 
 const SEGCOL = ['light-dark(#a68027, #c8a45a)', 'light-dark(#5d89b5, #7fa8d1)', 'light-dark(#4d946d, #7dbd97)', 'light-dark(#a574b1, #b98bc4)', 'light-dark(#c66c56, #d98570)', 'light-dark(#544f56, #e4e0d8)', 'light-dark(#827ec8, #9d9be0)', 'light-dark(#49918d, #78b8b4)'];
-dash.draw('spirit_meter', (box) => {
-  const r = rowsOf('c_skills');
-  box.replaceChildren();
-  if (!r) { box.append(make('span', 'pg-err', 'The Spirit budget did not load.')); return; }
-  const max = maxSpirit();
-  const draw = (label, field, soft) => {
-    const parts = r.filter((x) => (x[field] || 0) > 0);
-    const total = parts.reduce((s, x) => s + x[field], 0);
-    const scale = Math.max(total, max);
-    const wrap = make('div', 'nj-meter');
-    const head = make('div', 'nj-meter-h');
-    head.append(make('span', null, label), make('b', total <= max ? 'nj-good' : (soft ? 'nj-warn' : 'nj-bad'), total + ' / ' + max + ' Spirit'));
-    wrap.append(head);
-    const bar = make('div', 'nj-bar');
-    parts.forEach((x) => {
-      const seg = make('div', 'nj-seg');
-      seg.style.width = (x[field] / scale * 100) + '%';
-      seg.style.background = SEGCOL[r.indexOf(x) % SEGCOL.length];
-      seg.title = x.skill + ': ' + x[field];
-      bar.append(seg);
-    });
-    if (total > max) { const o = make('div', 'nj-over'); o.style.left = (max / scale * 100) + '%'; o.style.width = ((total - max) / scale * 100) + '%'; bar.append(o); }
-    const cap = make('div', 'nj-cap'); cap.style.left = (max / scale * 100) + '%'; bar.append(cap);
-    wrap.append(bar);
-    const lg = make('div', 'nj-legend');
-    parts.forEach((x) => { const s = make('span', null, x.skill + ' ' + x[field]); const dot = make('i'); dot.style.background = SEGCOL[r.indexOf(x) % SEGCOL.length]; const p = pic(x.skill, 'px-s', null, 'gem'); if (p) s.prepend(p); s.prepend(dot); lg.append(s); });
-    wrap.append(lg);
-    box.append(wrap);
-  };
-  const recT = r.reduce((s, x) => s + (x.spirit_rec || 0), 0), allT = r.reduce((s, x) => s + (x.spirit_saved || 0), 0);
-  if (recT === allT) draw('What you run now', 'spirit_saved');
-  else { draw('What you run now', 'spirit_saved'); draw('Recommended set', 'spirit_rec'); }
-});
-
 // Every gem group equipped in the character's build code, read in the browser, so the Skills cards list all
 // skills and all their supports even where the analysis only scored some of them.
 const groupCache = {};
@@ -787,66 +755,10 @@ function codeGroups() {
   const k = fnv(String(code));
   if (groupCache[k] === undefined) {
     groupCache[k] = null;
-    decodeBuild(String(code)).then((xml) => { groupCache[k] = parseProfile(xml).groups; }).catch(() => { groupCache[k] = []; }).then(() => dash.draw('skill_cards'));
+    decodeBuild(String(code)).then((xml) => { groupCache[k] = parseProfile(xml).groups; }).catch(() => { groupCache[k] = []; }).then(() => { if (window.skDraw) window.skDraw(); });
   }
   return groupCache[k] || [];
 }
-dash.draw('skill_cards', (box) => {
-  const r = rowsOf('c_skills');
-  box.replaceChildren();
-  if (!r) { box.append(make('span', 'pg-err', 'The skill list did not load.')); return; }
-  const groups = codeGroups(), used = new Set();
-  const findG = (name) => {
-    const n = String(name || '').toLowerCase();
-    const j = groups.findIndex((g, i) => !used.has(i) && (g.active.some((a) => a.name.toLowerCase() === n) || String(g.label).toLowerCase() === n));
-    if (j < 0) return null;
-    used.add(j); return groups[j];
-  };
-  const card = (i, name, lvl, kindLine, sups, verdict, vcls, note) => {
-    // “Heft 25.6%” in the note belongs beside that support, and scores nobody can use are left out
-    const share = {}; sups.forEach((g) => { const at = String(note || '').indexOf(g + ' '), m = at >= 0 && /^ (\d+(?:\.\d+)?%)/.exec(String(note).slice(at + g.length)); if (m) share[g] = m[1]; });
-    if (sups.length && Object.keys(share).length === sups.length && /share of damage/i.test(note)) note = ''; else Object.keys(share).forEach((k) => delete share[k]);
-    note = String(note || '').replace(/\s*Optimiser value (?:[\d.]+|-)\.?/i, '').trim();
-    if (!sups.length && /share of damage/i.test(note)) note = '';
-    const c = make('div', 'nj-skill nj-v-' + vcls);
-    const top = make('div', 'nj-skill-top');
-    const art = pic(name, 'px-m', 'gem', 'gem'), nm = make('span', 'nj-sname', name); art.style.setProperty('--c', SEGCOL[i % SEGCOL.length]); nm.append(make('small', null, kindLine));
-    top.append(art, nm, make('span', 'nj-slvl', lvl));
-    c.append(top);
-    const list = make('div', 'nj-sups');
-    sups.forEach((g) => { const row = make('div', 'nj-sup'); row.append(pic(g, 'px-s', 'gem', 'gem'), make('span', null, g)); if (share[g]) { const s = make('small', 'nj-share', share[g]); row.append(s); } list.append(row); });
-    if (!sups.length) list.append(make('span', 'nj-snote', 'No supports'));
-    c.append(list); if (Object.keys(share).length) c.append(make('p', 'nj-snote sk-pc', 'The figures are what each support adds to its damage.'));
-    // one to change says so and why; for one to keep, the reason is a press away
-    if (verdict === 'Keep') { if (note) { const d = make('details', 'nj-fold sk-why'); d.append(make('summary', 'nj-fold-sum', 'Why keep it'), make('p', 'nj-snote', note)); c.append(d); } }
-    else if (verdict !== 'Equipped') { const foot = make('div', 'nj-sfoot'); foot.append(chip(verdict, 'pg-c-' + vcls), make('span', 'nj-snote', note || '')); c.append(foot); }
-    box.append(c);
-    return c;
-  };
-  const red = (c, a) => { if (a && a.cor) c.querySelector('.nj-slvl').classList.add('nj-corrt'); };
-  let i = 0;
-  const lq = (a) => (a.quality ? a.level + ' / ' + a.quality : String(a.level || ''));
-  r.forEach((d) => {
-    const g = findG(d.skill);
-    const a = g && g.active.find((x) => x.name.toLowerCase() === String(d.skill).toLowerCase());
-    const m = /L(\d+)\s*Q(\d+)/.exec(d.level || '');
-    const lvl = a ? lq(a) : (m ? m[1] + ' / ' + m[2] : '');
-    const sp = d.spirit_cost != null ? d.spirit_cost : d.spirit_saved;
-    const sups = g ? g.supports.map((s) => s.name) : String(d.supports || '').split(', ').map((s) => s.trim()).filter((s) => s && s !== 'No supports');
-    const c = card(i++, d.skill, lvl, [d.kind, sp ? sp + ' Spirit' : 'no Spirit'].filter(Boolean).join(' \u00b7 '), sups, d.verdict, String(d.verdict).toLowerCase(), d.note);
-    red(c, a); if (d.is_buff) c.querySelector('.nj-skill-top').append(buffToggle(d.skill, !d.buff_off));
-  });
-  // the same group can be socketed once per weapon set: show it once, with how many copies
-  const sig = (g) => g.active.map((x) => x.name).join('|') + '#' + g.supports.map((s) => s.name).join('|');
-  const left = [], count = new Map();
-  groups.forEach((g, j) => { if (used.has(j)) return; const k = sig(g); if (!count.has(k)) left.push(g); count.set(k, (count.get(k) || 0) + 1); });
-  left.forEach((g) => {
-    const a = g.active[0], n = count.get(sig(g));
-    const others = g.active.slice(1).map((x) => x.name);
-    red(card(i++, a ? a.name : g.label, a ? lq(a) : '', ['Equipped' + (n > 1 ? ' \u00d7' + n : '')].concat(others.length ? ['with ' + others.join(', ')] : []).join(' \u00b7 '), g.supports.map((s) => s.name), 'Equipped', 'keep', ''), a);
-  });
-});
-
 // On/off switch on each Spirit buff's card. The game's export cannot say which buffs are running, so the player says;
 // saved on the character's document (buffs_off), shown at once, and the next Analyse measures the build that way.
 let buffMsg = '';
