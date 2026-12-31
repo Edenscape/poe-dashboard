@@ -20,7 +20,7 @@ Last updated: 1 Jan 2027, after the same ring got the same odds whatever its ele
 - Latest release: **2026.12.31.3** (tag on `d104e95`, 31 Dec 2026): the new name, Exile Desk, and everything on `main` up to that commit.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** the rule that a Forgemark keeps its side is no longer listed as unsure; passives checked against every top player (`docs/analysis.md`, Top players against Path of Building). Its data is already
+- **Not released yet:** `local/version.json` is set to **2027.1.1.1** for all of this: it waits for the owner's short test and his Publish. The rule that a Forgemark keeps its side is no longer listed as unsure; passives checked against every top player (`docs/analysis.md`, Top players against Path of Building). Its data is already
   in use by installed apps, whose old rules leave the new part aside (tried).
   Crafting: a craft that is followed is judged as its first step was, so a Greater Essence no longer ends in Stop and vendor it (`docs/crafting.md`, No budget).
   Crafting: a goal of five or six good mods gets a plan and a cost, and "cannot" is only said when a rule of the game forbids it (`docs/crafting.md`, The plan that adapts after every roll).
@@ -29,9 +29,9 @@ Last updated: 1 Jan 2027, after the same ring got the same odds whatever its ele
   Analysis: one plan in the headline and on the page, a better choice of steps, and what minions, companions, Chaos Inoculation, a low level and Essence Drain broke (`docs/analysis.md`, What very different builds broke).
   Look: the box over the game and the update notice are in the refined look (`docs/app.md`).
   Analysis: finished plans are compared as a whole, ideas say what is left of them after the plan, and two-handers and what only works up close are read right, and a whole analysis takes about 40% less time (`docs/analysis.md`, Whole plans are compared, and A measurement in a third of the time).
-  Analysis: every step of the last plan is measured again and reads done, still good or dropped, and why (`docs/analysis.md`, The last plan, measured again). The Deep analysis on Windows has not run on any of it; the six test builds passed on Linux on 1 Jan 2027.
+  Analysis: every step of the last plan is measured again and reads done, still good or dropped, and why (`docs/analysis.md`, The last plan, measured again). The six test builds passed on Linux on 1 Jan 2027.
   Speed: what does not depend on each other is fetched together, Bases to buy and the app's page files are kept, long lists come a page at a time (`docs/page.md`, Nothing waits that need not; `docs/crafting.md`, Mod data and Bases to buy; `docs/app.md`, Files are read when they changed).
-- **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 31 Dec 2026 (run 52889871477, on `4ef26d9`, the same code as 2026.12.31.3).
+- **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 1 Jan 2027 (run 53009685438, on `452080c`): nothing under `analysis/` has changed since.
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).

@@ -1,7 +1,7 @@
 {
- "version": "2026.12.31.3",
- "date": "31 Dec 2026",
- "notes": "New name: Exile Desk. Your characters stay where they are, and the app keeps updating by itself. Crafting: the ready-made goals are the mods top players really wear together, and a corrupted item says whether an Orb of Sacrifice or an Architect's Orb pays. A deep analysis shows your numbers and then your plan before it is done. Crafting rules were checked against the wiki. A lich omen makes all three offers that lich's, so it is worth far more than the plans said, and it is planned on quivers too. Three dagger mods stood under the wrong lich. Reroll options know Serle's Triumph, a rune that makes room for a fourth suffix. Raw Bloodstone is offered on jewels of any item level, and Diamonds and Time-Lost jewels can be desecrated and reforged. A Flux can be used beside a fractured resistance. A plan no longer starts with a lesser essence when a better one costs the same or less. Class art, gems, passives and runes are sharper: they are drawn at the game's full size.",
+ "version": "2027.1.1.1",
+ "date": "1 Jan 2027",
+ "notes": "The plan of an analysis is one plan everywhere, weighed as a whole, so two steps no longer do the same job. Minion, companion and low level builds work, two-handed weapons are read right, and an analysis takes less time: about 40% less where it was measured. Each new analysis goes through your last plan and says what is done, still good or dropped, and why. Passives are compared with every top player of your build, not a handful. Crafting: a target with five or six good mods gets a plan and its cost in place of no way, a step that did what it said no longer ends in vendor it, and the same ring gets the same odds whatever its element. Weapon mods that need something say what, and mods that add little are no hit. The box over the game is in the new look, and the dashboard opens and saves faster. Analyse a character again to get the new plan.",
  "repo": "Edenscape/poe-dashboard",
  "download": "https://github.com/Edenscape/poe-dashboard/releases/latest"
 }
