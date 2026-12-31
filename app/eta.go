@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -295,14 +296,14 @@ func (s *server) eta(id, dir string) M {
 	in := etaIn{now: secs(time.Now()), claude: -1, expect: s.expectModules(id, dir, start)}
 	logs, _ := filepath.Glob(filepath.Join(s.runsDir(), "*", "timing.log"))
 	for _, f := range logs {
-		b, err := os.ReadFile(f)
+		runs, err := s.logs.of(f, parseTiming)
 		if err != nil {
 			continue
 		}
-		runs := parseTiming(b)
 		if filepath.Base(filepath.Dir(f)) == id && len(runs) > 0 && runs[len(runs)-1].start.After(start.Add(-3*time.Second)) {
 			c := runs[len(runs)-1]
-			d := secs(c.start) // the log counts from a moment later than the button
+			c.steps = slices.Clone(c.steps) // the ones in s.logs stay as the log has them
+			d := secs(c.start)              // the log counts from a moment later than the button
 			for i := range c.steps {
 				c.steps[i].end += d
 			}

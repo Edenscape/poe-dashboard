@@ -44,6 +44,10 @@ type server struct {
 	quit          func()           // closes the window (set by runWindow)
 	look          func(light bool) // the title bar light or dark, as the page is (set by runWindow)
 	clip          *clipWatch
+	marks         sync.Map         // page file -> its fingerprint (kept.go)
+	logs          kept[[]timedRun] // the timing logs of every run
+	whole         kept[bool]       // is a result complete?
+	trees         walks
 }
 
 func newServer(web fs.FS, dataDir, workDir, version, repo string) (*server, error) {
@@ -56,6 +60,7 @@ func newServer(web fs.FS, dataDir, workDir, version, repo string) (*server, erro
 		return nil, err
 	}
 	s := &server{web: web, files: http.FileServer(http.FS(web)), store: st, work: workDir, version: version, repo: repo, key: hex.EncodeToString(k), clip: newClipWatch()}
+	s.trees.keep = 10 * time.Second
 	s.lastSeen.Store(time.Now().Unix())
 	return s, nil
 }
@@ -93,6 +98,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("X-Frame-Options", "DENY")
 	if !strings.HasPrefix(r.URL.Path, "/api/") {
+		if m := s.pageMark(r.URL.Path); m != "" {
+			w.Header().Set("Cache-Control", "no-cache") // kept, but asked about each time
+			w.Header().Set("ETag", m)
+		}
 		s.files.ServeHTTP(w, r)
 		return
 	}
@@ -487,8 +496,8 @@ func (s *server) deepList() any {
 		dir := filepath.Join(s.work, "analyses", e.Name())
 		row := M{"id": e.Name(), "result": "none"}
 		if st, err := os.Stat(filepath.Join(dir, "result.json")); err == nil {
-			b, err := os.ReadFile(filepath.Join(dir, "result.json"))
-			if err == nil && json.Valid(trimBOM(b)) {
+			ok, err := s.whole.of(filepath.Join(dir, "result.json"), func(b []byte) bool { return json.Valid(trimBOM(b)) })
+			if err == nil && ok {
 				row["result"] = "ready"
 			} else if time.Since(st.ModTime()) > time.Minute {
 				row["result"] = "unreadable" // not just half-written
@@ -534,43 +543,25 @@ func (s *server) realProgress(dir string, b []byte) any {
 	if st, err := os.Stat(filepath.Join(dir, "progress.json")); err == nil {
 		seen(st.ModTime())
 	}
-	walk := func(root string, depth int, each func(string, fs.FileInfo)) {
-		n := 0
-		_ = filepath.WalkDir(root, func(f string, d fs.DirEntry, err error) error {
-			if n++; n > 6000 {
-				return fs.SkipAll
-			}
-			if err != nil {
-				return nil
-			}
-			rel, _ := filepath.Rel(root, f)
-			if d.IsDir() {
-				if name := d.Name(); f != root && (strings.Count(rel, string(filepath.Separator))+1 >= depth || name == "poe2brain" || name == "pob" || name == ".git") {
-					return fs.SkipDir
-				}
-				return nil
-			}
-			if st, err := d.Info(); err == nil && st.ModTime().After(start) {
-				seen(st.ModTime())
-				if each != nil {
-					each(rel, st)
-				}
-			}
-			return nil
-		})
+	look := func(files []fileAt) {
+		for _, f := range files {
+			seen(f.mod)
+		}
 	}
-	walk(dir, 3, nil)
+	look(filesUnder(dir, 3))
 	home := s.home
 	if home == "" {
 		home, _ = os.UserHomeDir()
 	}
 	// engine.py's folder (logs, and one folder per run with a JSON per finished check) and Path of Building's setup
-	walk(filepath.Join(home, "poe2-analysis"), 5, func(rel string, _ fs.FileInfo) {
-		if strings.HasSuffix(rel, ".json") && filepath.Base(filepath.Dir(rel)) == "mods" && !strings.HasPrefix(filepath.Base(rel), "_") {
+	runs := s.trees.under(filepath.Join(home, "poe2-analysis"), 5)
+	look(runs)
+	for _, f := range runs {
+		if f.mod.After(start) && strings.HasSuffix(f.rel, ".json") && filepath.Base(filepath.Dir(f.rel)) == "mods" && !strings.HasPrefix(filepath.Base(f.rel), "_") {
 			checks++
 		}
-	})
-	walk(filepath.Join(home, ".cache", "poe2brain"), 3, nil)
+	}
+	look(s.trees.under(filepath.Join(home, ".cache", "poe2brain"), 3))
 	p["started_at"] = start.UTC().Format(time.RFC3339)
 	p["updated_at"] = last.UTC().Truncate(20 * time.Second).Format(time.RFC3339)
 	p["checks"] = checks

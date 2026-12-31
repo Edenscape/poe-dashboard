@@ -121,10 +121,13 @@
   async function exportAll() { await storeReady; const o = {}; DOCS.forEach((v, k) => { o[k] = v; }); return o; }
   async function importAll(docs, replace) {
     await storeReady;
-    if (replace) { const keys = Array.from(DOCS.keys()); for (const k of keys) { DOCS.delete(k); await persist(k); } }
-    for (const k of Object.keys(docs || {})) { DOCS.set(norm(k), docs[k]); await persist(norm(k)); }
+    const next = new Map(Object.keys(docs || {}).map((k) => [norm(k), docs[k]])), gone = replace ? Array.from(DOCS.keys()).filter((k) => !next.has(k)) : [];
+    gone.forEach((k) => DOCS.delete(k)); next.forEach((v, k) => DOCS.set(k, v));
+    // all at once, each document in its own line (inTurn). Every one is waited for, so that one that fails does not hide what became of the rest
+    const bad = (await Promise.allSettled(gone.concat(Array.from(next.keys())).map(persist))).find((r) => r.status === 'rejected');
     Object.keys(SOURCES).forEach((id) => { if (SOURCES[id].kind === 'store') invalidate(id); });
     schedule();
+    if (bad) throw bad.reason;
   }
 
   /* ---------------- datasets ---------------- */

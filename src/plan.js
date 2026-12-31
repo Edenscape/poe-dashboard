@@ -148,7 +148,7 @@ function isTreeUp(d) { return /^passives?$/i.test(String((d && d.slot) || '').tr
 dash.draw('upg_count', (el) => { const r = rowsOf('c_upgrades'); el.textContent = r ? String(r.filter((d) => !isTreeUp(d)).length) : '\u2014'; });
 
 // ----- change log
-let LOG = { f: 'top', all: false, msg: '' }; // 'top' = highlights: only entries with a short line, a few words each
+let LOG = { f: 'top', n: 0, msg: '' }; // 'top' = highlights: only entries with a short line, a few words each
 function logRows() {
   const r = rowsOf('changelog');
   if (!r) return null;
@@ -169,17 +169,19 @@ dash.draw('log_meta', (el) => {
   el.textContent = r.length ? r.length + (r.length === 1 ? ' entry, latest ' : ' entries, latest ') + logDay(r[0].at) : 'no entries yet';
 });
 dash.draw('log_list', (box) => {
-  const all = logRows();
+  const all = logRows(), box0 = box.querySelectorAll('details[open]');
   box.replaceChildren();
   if (!all) { if (dash.data('changelog').status === 'error') box.append(make('p', 'pg-err', 'The change log did not load.')); return; }
   const f = LOG.f;
   document.querySelectorAll('.nj-logf').forEach((b) => { const on = b.dataset.logf === f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-  const more = (n) => document.querySelectorAll('#log-more').forEach((b) => { b.hidden = !n; b.querySelectorAll('[data-logm]').forEach((s) => { s.hidden = (s.dataset.logm === 'less') !== !!LOG.all; }); });
+  // a page at a time (LOG.n presses): all of it at once was 340 entries and a stop of a fifth of a second. The last page offers the way back
+  const more = (total, step) => { const end = LOG.n > 0 && step[0] + LOG.n * step[1] >= total; document.querySelectorAll('#log-more').forEach((b) => { b.hidden = total <= step[0]; b.dataset.end = end ? '1' : ''; b.querySelectorAll('[data-logm]').forEach((s) => { s.hidden = (s.dataset.logm === 'less') !== end; }); }); };
+  const page = (L, step) => L.slice(0, step[0] + LOG.n * step[1]), DAYS = [3, 7], ROWS = [6, 25], open = new Set(Array.from(box0).map((d) => d.dataset.k));
   if (f === 'top') {
     const days = []; let cur = null;
     all.filter((x) => x.area !== 'Note').forEach((x) => { const dk = logDay(x.at); if (!cur || cur.k !== dk) { cur = { k: dk, hi: [], rest: 0 }; days.push(cur); } if (x.short) cur.hi.push(x.short); else cur.rest++; });
     if (!days.length) box.append(make('p', 'pg-note', 'Nothing logged here yet.'));
-    (LOG.all ? days : days.slice(0, 3)).forEach((d) => {
+    page(days, DAYS).forEach((d) => {
       box.append(make('div', 'nj-log-day', d.k));
       const ul = make('ul', 'nj-log-hi');
       d.rest += Math.max(0, d.hi.length - 6); // a busy day still reads at a glance
@@ -187,18 +189,18 @@ dash.draw('log_list', (box) => {
       if (d.rest) ul.append(make('li', 'nj-log-rest', (d.hi.length ? 'and ' : '') + d.rest + (d.hi.length ? ' smaller change' : ' small change') + (d.rest === 1 ? '' : 's')));
       box.append(ul);
     });
-    more(days.length > 3);
+    more(days.length, DAYS);
     return;
   }
   const r = all.filter((x) => f === 'all' || x.area === f);
   if (!r.length) { box.append(make('p', 'pg-note', 'Nothing logged here yet.')); }
-  const shown = LOG.all ? r : r.slice(0, 6);
+  const shown = page(r, ROWS);
   let day = null, ul = null;
   shown.forEach((x) => {
     const dk = logDay(x.at);
     if (dk !== day) { day = dk; box.append(make('div', 'nj-log-day', dk)); ul = make('ul', 'nj-log-ul'); box.append(ul); }
     const li = make('li', 'nj-log-item');
-    const head = make('details', 'nj-log-det');
+    const head = make('details', 'nj-log-det'); head.dataset.k = x.id || x.at; head.open = open.has(head.dataset.k);
     const sm = make('summary');
     const t = logTime(x.at);
     if (t) sm.append(make('span', 'nj-log-time', t));
@@ -208,11 +210,11 @@ dash.draw('log_list', (box) => {
     if (x.detail) head.append(make('p', null, x.detail)); else head.classList.add('nj-log-nodet');
     li.append(head); ul.append(li);
   });
-  more(r.length > 6);
+  more(r.length, ROWS);
 });
 dash.draw('log_msg', (el) => { el.textContent = LOG.msg; });
-document.querySelectorAll('.nj-logf').forEach((b) => b.addEventListener('click', () => { LOG.f = b.dataset.logf; LOG.all = false; dash.draw('log_list'); }));
-document.querySelectorAll('#log-more').forEach((b) => b.addEventListener('click', () => { LOG.all = !LOG.all; dash.draw('log_list'); }));
+document.querySelectorAll('.nj-logf').forEach((b) => b.addEventListener('click', () => { LOG.f = b.dataset.logf; LOG.n = 0; dash.draw('log_list'); }));
+document.querySelectorAll('#log-more').forEach((b) => b.addEventListener('click', () => { LOG.n = b.dataset.end ? 0 : LOG.n + 1; dash.draw('log_list'); }));
 document.querySelectorAll('#log-add').forEach((f) => f.addEventListener('submit', async (ev) => {
   ev.preventDefault();
   const inp = f.querySelector('#log-text');

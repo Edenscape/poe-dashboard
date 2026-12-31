@@ -64,9 +64,9 @@ function capUrl(url) {
   } catch (e) { return url; }
 }
 async function userDoc(name) {
-  const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
-  if (!db || !user) throw new Error('Saving is not available in this view.');
-  return db.doc('data/users/' + (await user.id()) + '/' + name);
+  const [db, dir] = await Promise.all([claude.use('db'), userDir()]);
+  if (!db) throw new Error('Saving is not available in this view.');
+  return db.doc(dir + '/' + name);
 }
 const fmtDiv = (v) => (Math.round(v * 100) / 100).toString();
 
@@ -283,8 +283,7 @@ dash.draw('data_buttons', (box) => {
     dataMsg = 'Typed prices cleared.';
   });
   mk('reset', 'Reset', 'Click again to reset both', false, async () => {
-    await (await userDoc('settings')).delete();
-    await (await userDoc('budget')).delete();
+    await Promise.all(['settings', 'budget'].map(async (n) => (await userDoc(n)).delete()));
     LOCAL = {};
     setMsg = '';
     dataMsg = 'Budget and settings are back to their defaults (6 div, 100 Spirit).';

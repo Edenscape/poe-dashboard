@@ -14,7 +14,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 1 Jan 2027, after goals of five and six good mods got a plan where the page said there was no way.
+Last updated: 1 Jan 2027, after the waits at the start, on saves and in crafting were cut.
 
 ## Released
 - Latest release: **2026.12.31.3** (tag on `d104e95`, 31 Dec 2026): the new name, Exile Desk, and everything on `main` up to that commit.
@@ -29,6 +29,7 @@ Last updated: 1 Jan 2027, after goals of five and six good mods got a plan where
   Look: the box over the game and the update notice are in the refined look (`docs/app.md`).
   Analysis: finished plans are compared as a whole, ideas say what is left of them after the plan, and two-handers and what only works up close are read right, and a whole analysis takes about 40% less time (`docs/analysis.md`, Whole plans are compared, and A measurement in a third of the time).
   Analysis: every step of the last plan is measured again and reads done, still good or dropped, and why (`docs/analysis.md`, The last plan, measured again). The Deep analysis on Windows has not run on any of it; the six test builds passed on Linux on 1 Jan 2027.
+  Speed: what does not depend on each other is fetched together, Bases to buy and the app's page files are kept, long lists come a page at a time (`docs/page.md`, Nothing waits that need not; `docs/crafting.md`, Mod data and Bases to buy; `docs/app.md`, Files are read when they changed).
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 31 Dec 2026 (run 52889871477, on `4ef26d9`, the same code as 2026.12.31.3).
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
@@ -54,6 +55,8 @@ Optional, when the owner asks for it:
 - **Two desecrated mods on one item** (`docs/crafting.md`, Unsure rules): the wiki says that an item can take another bone after its reforge. Try it on junk in the game first; if it holds, the plans can use it.
 - **For new players.** What would stop them (from a read of the code, no new player asked): a build only gets in as a Path of Building code, the unsigned app and Git and uv to install, a long analysis,
   crafting for profit only. A running analysis shows its numbers and plan early since 31 Dec 2026.
+
+Found, not looked into: a ring with top life and one resistance reads 90% with Fire and 84 to 85% with Cold or Lightning (the known-drops rule allows 3 points between them). It was so before 1 Jan 2027's speed work.
 
 Dropped: character import (it needs a client ID from Grinding Gear Games).
 

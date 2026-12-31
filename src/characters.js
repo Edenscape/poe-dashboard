@@ -60,7 +60,13 @@ function cardNext(id) {
 // setup.js is in more.js, which the live dashboard runs in another scope: its answer is read from window (setupShare), never from its variables
 function ownerView(whenUnknown) { let s = null; try { s = window.__dashSetup || null; } catch (e) { s = null; } return s && s.loaded ? (s.owner !== null ? s.owner : s.edit === true) : !!whenUnknown; }
 let STORE_PATH = 'data/users/me/dashboard/characters';
-const storeReady = (async () => { try { const u = await claude.use('user'); if (u && u.id) STORE_PATH = 'data/users/' + (await u.id()) + '/dashboard/characters'; } catch (e) { /* stays on the store's own "me" path */ } })();
+/* The signed-in person's own folder, asked for once: every save asked for the user and the id again, two answers to wait for one after the other. A failure is not kept. */
+let USER_DIR = null;
+function userDir() {
+  if (!USER_DIR) USER_DIR = (async () => { const u = await claude.use('user'); if (!u || !u.id) throw new Error('Saving is not available in this view.'); return 'data/users/' + (await u.id()); })().catch((e) => { USER_DIR = null; throw e; });
+  return USER_DIR;
+}
+const storeReady = userDir().then((d) => { STORE_PATH = d + '/dashboard/characters'; }, () => { /* stays on the store's own "me" path */ });
 async function storePath() { await storeReady; return STORE_PATH; }
 let VIEW = 'home', basicId = null, removeArm = null;
 const profileCache = {};

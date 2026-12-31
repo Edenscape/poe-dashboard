@@ -191,6 +191,7 @@ func TestUpdateChecks(t *testing.T) {
 // Claude's own times are not trusted, and a long step counts as alive while its files keep changing.
 func TestProgressShowsRealActivity(t *testing.T) {
 	s, do := testServer(t)
+	s.trees.keep = 0 // looks again at once, not after ten seconds
 	s.home = t.TempDir()
 	do("POST", "/api/deep", `{"id":"abc","name":"n","request":{"id":"abc"}}`, nil)
 	dir := filepath.Join(s.work, "analyses", "abc")

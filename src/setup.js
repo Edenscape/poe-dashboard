@@ -3,44 +3,39 @@ const SETUP_KEYS = ['pob', 'pc'];
 let setupTicks = {}, setupEdit = null, setupLoaded = false, setupOwn = null, setupOwner = null;
 /* The live dashboard runs each script file in a scope of its own, so main.js cannot read this file's variables: what it needs
    (ownerView in characters.js: is this the owner?) goes on window. Without it the owner's main character was hidden (27 Dec 2026). */
-function setupShare() { try { window.__dashSetup = { loaded: setupLoaded, owner: setupOwner, edit: setupEdit }; } catch (e) { /* no window: nothing reads it */ } }
+function setupShare() { try { window.__dashSetup = { loaded: true, owner: setupOwner, edit: setupEdit }; } catch (e) { /* no window: nothing reads it */ } }
+/* The loading screen waits for one thing here: is this the owner? The six questions went one after the other, a save among them, and each is a trip to the server on the live dashboard. Now those that do not
+   need each other's answer go together, and the checklist (its ticks, and whether a save works) follows when the page is already there. */
 async function setupLoad() {
-  try {
-    const user = await claude.use('user');
-    // no user here: the dashboard is open from its public link (signed out, or not shared with this person by name)
-    if (user) {
-      let w = null;
-      try { w = await user.can('data.write'); } catch (e) { w = null; }
-      setupEdit = w === null ? (user.canEdit ? !!(await user.canEdit()) : null) : !!w;
-      try { setupOwner = user.isOwner ? !!(await user.isOwner()) : null; } catch (e) { setupOwner = null; }
-      const db = await claude.use('db');
-      if (db && user.id) {
-        const id = await user.id();
-        const d = await db.doc('data/users/' + id + '/setup').get();
-        const v = d && (d.data ? (typeof d.data === 'function' ? d.data() : d.data) : d);
-        if (v && typeof v === 'object') SETUP_KEYS.forEach((k) => { setupTicks[k] = !!v[k]; });
-        // can this person save in their own space? (people the dashboard is shared with view-only cannot)
-        try { await db.doc('data/users/' + id + '/setup').set(Object.assign({}, setupTicks, { seen_at: new Date().toISOString() })); setupOwn = true; } catch (e2) { setupOwn = false; }
-      }
-    }
-  } catch (e) { /* the checklist still shows, unticked */ }
-  setupLoaded = true;
+  const ask = async (f) => { try { return await f(); } catch (e) { return null; } };   // one that fails is not known, and does not hold up the rest
+  // no user here: the dashboard is open from its public link (signed out, or not shared with this person by name)
+  const [user, mine] = await Promise.all([ask(() => claude.use('user')), ask(() => userDoc('setup'))]);
+  const ticks = mine && ask(() => mine.get());
+  if (user) {
+    const yes = (v) => (v === null || v === undefined ? null : !!v);
+    [setupEdit, setupOwner] = await Promise.all([
+      ask(() => user.can('data.write')).then(async (w) => (yes(w) !== null ? yes(w) : yes(await ask(() => (user.canEdit ? user.canEdit() : null))))),
+      ask(() => (user.isOwner ? user.isOwner() : null)).then(yes)]);
+  }
   setupShare();
-  dash.draw('setup_list');
   dash.draw('app_panel');
   try { dash.draw('game_moved'); } catch (e) { /* guide.js is not there yet and draws it itself */ }   // its hint is for the owner, who is only known now
-  if (ownerView()) { try { dash.refresh('maindoc'); } catch (e) { /* the Duelist shows on the next refresh */ } }
+  // the list of characters was made without knowing whose it is: made again, unless the main character is still on its way and it has yet to be made
+  if (ownerView()) { try { if (dash.data('maindoc').status !== 'loading') dash.refresh('maindoc'); } catch (e) { /* the Duelist shows on the next refresh */ } }
   else if (VIEW === 'char' && !activeChar()) showView('home');
   if (window.bootCheck) window.bootCheck();   // the loading screen waited for this (motion.js)
+  if (user && mine) {
+    const d = await ticks, v = d && (d.data ? (typeof d.data === 'function' ? d.data() : d.data) : d);
+    if (v && typeof v === 'object') SETUP_KEYS.forEach((k) => { setupTicks[k] = !!v[k]; });
+    // can this person save in their own space? (people the dashboard is shared with view-only cannot). Not when the ticks could not be read: it would save them all as unticked
+    if (d) { try { await mine.set(Object.assign({}, setupTicks, { seen_at: new Date().toISOString() })); setupOwn = true; } catch (e) { setupOwn = false; } }
+  }
+  setupLoaded = true;
+  dash.draw('setup_list');
 }
 setupLoad();
 async function setupSave() {
-  try {
-    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
-    if (!db || !user) return false;
-    await db.doc('data/users/' + (await user.id()) + '/setup').set(Object.assign({}, setupTicks));
-    return true;
-  } catch (e) { return false; }
+  try { await (await userDoc('setup')).set(Object.assign({}, setupTicks)); return true; } catch (e) { return false; }
 }
 let setupDone = false;
 dash.draw('setup_meta', (el) => { el.textContent = !setupLoaded ? '' : setupDone ? 'all set' : 'something still to do'; });

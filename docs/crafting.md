@@ -282,6 +282,13 @@ High-end items (top of the crafting page): the mods top players wear together, w
 - Not done: jewels (a third of the mods worn no longer exist), belts, bows and other weapons rest on 5 to 20 items, two resistances on one item, a start from a fractured base. The armour sets are for energy shield, which most
   wear. The page's own plan can start with another orb than the list's method, so its cost can differ (2.9 against 4.4 div on a ring, with twice the bases).
 
+## Mod data and Bases to buy: fetched together, worked out once (1 Jan 2027)
+- **`warm`** (`src/craft_app.js`) fetches the mod data a list is about to need side by side: Sort drops (all kinds of item on it) and Bases to buy. The kind of item still in the box is fetched with the first data (`boot`, from `autoSig`).
+- **Bases to buy is kept** in the browser (`poe2craft.shop`) once it is whole. `shopKey` marks all it rests on: the nightly and typed prices, the player's sales and Bloodmark ticks, For me or to sell, what was learnt, and the code itself. Another mark works it out again; the button that works it out again always does.
+  A new thing the list depends on goes into `shopKey`. A change in `cr_g_*` alone shows only with the next night's prices. Leaving halfway stops it, and opening it goes on from there.
+- Tried: worked out from the start, gone on from halfway and kept, the list is the same, also after a price is changed and put back. The calls of Sort drops are the same as before.
+- Not done: looking at a drop takes about a second, all of it working out odds. Only a worker beside the page would make a long list faster.
+
 ## Only the next step (28 Dec 2026)
 The owner's rule. Every roll changes what comes after, so nothing past the next move is shown, copied or said.
 - **The rule:** `theMove(r, nx)` in `src/craft_app.js` is the one move of a plan: the engine's next move on the item as it is (`nextStepDetail`), in the plan's

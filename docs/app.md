@@ -15,6 +15,14 @@ It was PoE2 Dashboard (and Poe Dashboard in a few places). The repository keeps 
 `inTurn` in `local/runtime.js`: a save of a document waits for the one before it. Two sent at once travel side by side, and the older one could reach the disk last (46 times in 100 with a big document),
 which showed only once the app was opened again. A save that fails does not hold up the next, and other documents do not wait. Only the app: the live dashboard has its own store.
 
+## Files are read when they changed (1 Jan 2027)
+`app/kept.go`.
+- **Page files** carry a mark of what is in them (`pageMark`, ETag) with `no-cache`: the window keeps them, asks each time, and gets a new file as soon as one differs, so an update shows at once. Opening again sends 1 MB in place of 5.5. `/api/` is still never kept.
+- **How are the analyses doing** (`deepList`, asked every 4 seconds) read and parsed every timing log and every waiting result each time. `kept` does it once per change of a file (time and size); one written in the last two seconds is always read. What it hands out is shared: copy before changing it (`eta` does).
+  The walk through `poe2-analysis` and Path of Building's folder is kept for 10 seconds (`trees`): its time is only shown to 20. With 30 characters and 3,600 files: 1 ms in place of 63.
+- **A backup** goes back in side by side, each document in its own line; one that cannot be saved is said after the rest are in.
+- Not tested: on Windows, and an update from one version to the next in the app's own window.
+
 ## Known gaps
 - **The box over the game** (`app/clip_draw.go`) is in the refined look: TeX Gyre Heros from `app/font/` (taken out of `dashboard/font.css`: change both together), the page's dark colours typed in by hand (change them with
   `pics.css`), the call as a word in its colour, no tile behind a picture, and one line, above what it means for the player's own character. Always dark, as it lies over the game. `POE2_BOX_SHOTS=<folder> go test .` in `app/` draws every kind. Not tested: in the game.

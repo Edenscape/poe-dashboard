@@ -6,7 +6,7 @@ const DATA = window.LEVEL_DATA || {}, SKILLS = DATA.skills || {}, BUILDS = DATA.
 let READY = DATA.plans || [], TEXT = DATA.texts || {}, chk = null, all = false;   // chk: the builds of top players being gathered for one plan
 let D = null, bad = '', open = null, seen = 0, job = null, F = { asc: '', skill: '', weapon: '' }, form = false, timer = 0, note = '', mine = false;
 const app = () => !!window.LOCAL_APP, api = (body) => fetch('/api/levelplan', body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}).then(async (r) => { const j = await r.json(); if (!r.ok) throw new Error(j.error || 'the app did not answer'); return j; });
-const ref = async (name) => { const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); if (!db || !user) throw new Error('saving is not available in this view'); return db.doc('data/users/' + (await user.id()) + '/' + (name || 'level_plans')); };
+const ref = async (name) => { return userDoc(name || 'level_plans'); };
 const typing = () => { const e = document.activeElement; return e && e.matches('#view-level :is(input, select, textarea)') ? e : null; };
 const draw = (own) => { const e = own !== false && typing(); if (e) e.blur(); ['level_view', 'level_cards'].forEach((d) => { try { dash.draw(d); } catch (e) { /* not on this page */ } }); };
 const copy = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);

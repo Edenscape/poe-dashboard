@@ -340,6 +340,14 @@ Any passive's card on the tree (Current) has "I have this" or "I don't have this
 short of the Ask button (`page.css`, `html.nj-barup .nj-toast.act`).
 - Not tested: a failed save.
 
+## Nothing waits that need not (1 Jan 2027)
+On the live dashboard every question to the store or about the user is a trip to the server.
+- **At the start** (`setupLoad` in `src/setup.js`): the loading screen waits only to hear whether this is the owner (`window.__dashSetup`). The ticks of the setup list, and the save that shows whether saving works, come after it. With 150 ms an answer: 334 ms in place of 838.
+- **The user's folder** is asked for once (`userDir` in `src/characters.js`), and every save goes through `userDoc`: one trip in place of two (179 ms for 322). A failure is not kept. New code that saves for the user calls `userDoc(name)`, never `claude.use('user')`.
+- **`maindoc` is read again** once the owner is known, only when the list of characters was already made without it.
+- **Long lists come a page at a time:** the change log (`LOG.n`: 3 days, then 7 more; 6 entries, then 25 more), and in Crafting the price checks and the craft log (`PAGE`, 20). An entry that is open stays open.
+- Not done: the live change log is still read whole when Home opens (one document an entry, 342 of them), for the count on What's new.
+
 ## Change log: Highlights (27 Dec 2026)
 An entry with a `short` line is a highlight. The change log opens on Highlights (short lines by day, at most six a day, the rest counted), Everything is the old
 list, and What's new shows short lines with no long text.

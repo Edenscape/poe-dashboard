@@ -26,6 +26,8 @@ window.craftMount = function (ROOT, API) {
     if (!GROUP_LOADS.has(slug)) GROUP_LOADS.set(slug, API.group(slug).then(j => { ENG.loadGroup(slug, j); }).catch(e => { GROUP_LOADS.delete(slug); throw e; }));
     return GROUP_LOADS.get(slug);
   }
+  /** Fetch what a list of items is about to need, side by side: asked for one at a time, each new kind of item was a wait of its own. A failure is met again, and said, where it is needed. */
+  const warm = L => new Set(L).forEach(s => { if (s && ENG.G[s]) ensureGroup(s).catch(() => {}); }), warmDrops = () => warm(drops().filter(d => d.g == null && !/^Rarity:\s*Unique/mi.test(d.text)).map(d => ENG.detectSlug(d.text)));
   let S = null;               // persisted state
   let INFO = null, STATE = null, TARGETS = [];
   let runId = 0, lastResult = null, exploreSel = null;
@@ -1052,10 +1054,12 @@ window.craftMount = function (ROOT, API) {
     return fam => { const x = L.filter(b => b.t.some(t => t.fam === fam)); if (!x.length) return 1; const m = x.reduce((s, b) => s + Math.log(b.d) - med, 0) / x.length; return Math.min(1.7, Math.max(0.6, Math.exp(0.5 * m * x.length / (x.length + 2)))); };
   }
   const dayTxt = at => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const PAGE = 20; let BOOK_N = PAGE, CRAFT_N = PAGE;   // how many rows of the two logs are on the page
+  const moreBtn = (k, left) => (left > 0 ? `<button class="btn small quiet" type="button" data-${k}more="1">Show ${Math.min(left, PAGE)} more</button>` : '');
   function renderBook() {
     const v = $('#book-view'); if (!v) return; const L = book().filter(b => b.lg === BUNDLE.prices.league);
     $('#book-n').textContent = L.length ? L.length + ' remembered' : 'fills up as you type prices in';
-    v.innerHTML = PRICES.bookHtml(L);
+    v.innerHTML = PRICES.bookHtml(L, BOOK_N);
     const w = $('#p-slow'), x = PRICES.slowHtml(); w.innerHTML = x; w.hidden = !x; renderCrafts();
   }
   // ---------- the craft log: what each followed craft cost against its plan, and what it sold for (28 Dec 2026) ----------
@@ -1074,10 +1078,11 @@ window.craftMount = function (ROOT, API) {
     if (!L.length) { v.innerHTML = '<p class="note">Follow a plan with Step by step and it is logged here: what it cost against what the plan expected, and what it sold for once you say.</p>'; return; }
     const E = L.filter(c => c.done && c.exp > 0), a = E.reduce((s, c) => s + c.spent, 0), b = E.reduce((s, c) => s + c.exp, 0), k = b ? a / b : 1, sold = L.filter(c => c.sold > 0), got = sold.reduce((s, c) => s + c.sold * div, 0), cost = sold.reduce((s, c) => s + c.spent + (c.start || 0), 0);
     const sum = `${L.length} craft${L.length === 1 ? '' : 's'}, ${money(L.reduce((s, c) => s + c.spent, 0))} of currency.${E.length ? ` The ${E.length} finished cost ${money(a)}; the plans expected ${money(b)}. ${E.length < 5 ? 'Too few to judge yet.' : k > 1.5 ? 'Dearer than planned by more than luck usually explains, so treat the costs as too kind.' : k < 0.67 ? 'Cheaper than planned so far.' : 'In line with the plans.'}` : ''}${sold.length ? ` ${sold.length} sold for ${money(got)}: <b class="num ${got >= cost ? 'good-t' : 'bad-t'}">${sgn(got - cost)}</b> after currency and what the items were worth at the start.` : ''}`;
-    v.innerHTML = `<p class="note">${sum}</p>` + L.map(c => `<div class="cl-row"><div class="d-main"><b>${esc(c.name)}</b><p class="note">${esc(c.goal)}</p><p class="note">${c.done ? 'Finished' : TRK && TRK.id === c.id ? 'In progress' : 'Stopped'} after ${c.steps} step${c.steps === 1 ? '' : 's'}${c.items > 1 ? ', ' + c.items + ' items' : ''} · spent <span class="num">${money(c.spent)}</span>${c.exp > 0 ? ` (plan: about ${money(c.exp)})` : ''}${c.note ? ' · ' + esc(c.note) : ''}</p></div>${c.sold > 0 ? `<span class="shop-pay"><small>Sold</small><b class="num">${divTxt(c.sold)}</b></span>` : `<input type="text" class="cl-in" data-clin="${esc(c.id)}" autocomplete="off" placeholder="Sold for" aria-label="What ${esc(c.name)} sold for"><button class="btn small" type="button" data-clsold="${esc(c.id)}">Sold</button>`}<button class="btn small quiet" type="button" data-cldel="${esc(c.id)}" aria-label="Remove ${esc(c.name)} from the log">\u2715</button></div>`).join('');
+    v.innerHTML = `<p class="note">${sum}</p>` + L.slice(0, CRAFT_N).map(c => `<div class="cl-row"><div class="d-main"><b>${esc(c.name)}</b><p class="note">${esc(c.goal)}</p><p class="note">${c.done ? 'Finished' : TRK && TRK.id === c.id ? 'In progress' : 'Stopped'} after ${c.steps} step${c.steps === 1 ? '' : 's'}${c.items > 1 ? ', ' + c.items + ' items' : ''} · spent <span class="num">${money(c.spent)}</span>${c.exp > 0 ? ` (plan: about ${money(c.exp)})` : ''}${c.note ? ' · ' + esc(c.note) : ''}</p></div>${c.sold > 0 ? `<span class="shop-pay"><small>Sold</small><b class="num">${divTxt(c.sold)}</b></span>` : `<input type="text" class="cl-in" data-clin="${esc(c.id)}" autocomplete="off" placeholder="Sold for" aria-label="What ${esc(c.name)} sold for"><button class="btn small" type="button" data-clsold="${esc(c.id)}">Sold</button>`}<button class="btn small quiet" type="button" data-cldel="${esc(c.id)}" aria-label="Remove ${esc(c.name)} from the log">\u2715</button></div>`).join('') + moreBtn('cl', L.length - CRAFT_N);
   }
   async function craftClick(e) {
     const d = e.target.closest('[data-cldel]'), b = e.target.closest('[data-clsold]');
+    if (e.target.closest('[data-clmore]')) { CRAFT_N += PAGE; renderCrafts(); return; }
     if (d) { S.crafts = crafts().filter(c => c.id !== d.dataset.cldel); persist(); renderCrafts(); return; }
     if (!b) return; const c = crafts().find(x => x.id === b.dataset.clsold), box = $(`[data-clin="${b.dataset.clsold}"]`), v = parseAmt(box ? box.value : ''); if (!c) return;
     if (!(v > 0)) { if (box) { box.placeholder = 'e.g. 3 div or 40c'; box.focus(); } return; }
@@ -1207,15 +1212,26 @@ window.craftMount = function (ROOT, API) {
     const kind = DEM.kind(x.s), want = ENG.familyList(x.s, SHOP_ILVL, st.base).filter(f => !f.any && !f.desecOnly && DEM.rank(f, kind) < Infinity).sort((a, b) => DEM.rank(a, kind) - DEM.rank(b, kind)).map(f => nameOf(f.fam, x.s).replace(/^[#%+\s]+(to |increased )?/, '').replace(/all (chaos|cold|fire|lightning|physical) spell/i, 'one element\u2019s Spell')).filter((n, i, A) => A.indexOf(n) === i).slice(0, 7);
     return { s: x.s, b: x.b, also: x.also, r: b, want, score: b.v / 2 - b.c, pay: Math.min(b.v / 2, SHOP_CEIL * b.c) - b.c };
   }
-  async function runShop() {
-    const L = shopBases(), my = {}; SHOP = { rows: [], n: 0, of: L.length, busy: my, at: BUNDLE.prices.fetchedAt }; renderShop();
-    for (const x of L) {
+  /** Everything the list is worked out from: prices (the nightly ones and typed ones), the player's own sales and marks, and the rules and code themselves. The same mark gives the same list (every try is seeded), so
+      a finished one is kept in the browser for the next visit. A change in the mod data alone shows with the next night's prices. */
+  const SHOP_KEEP = 'poe2craft.shop'; let CODE = '';
+  const mark = t => { let a = 5381, b = 52711; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); a = Math.imul(a, 33) ^ c; b = Math.imul(b, 31) + c | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+  const plainly = x => JSON.stringify(x, (k, v) => (typeof v === 'function' || v instanceof RegExp ? String(v) : v));
+  function shopKey() {
+    if (!CODE) CODE = mark(String(window.craftMount) + plainly(window.PoE2CraftData)) + PoE2Craft.RULES;
+    return CODE + mark(plainly([BUNDLE.prices.fetchedAt, BUNDLE.prices.league, ENG.DATA.meta, ENG.priceTable, ENG.learnt, WORN, S.book, S.blood, S.bloodOff, S.use, $('#e-cur').value, TRK && TRK.orig]));
+  }
+  function shopKept(key) { try { const o = JSON.parse(localStorage.getItem(SHOP_KEEP)); return o && o.key === key && Array.isArray(o.rows) ? { rows: o.rows, n: o.of, of: o.of, key } : null; } catch (e) { return null; } }
+  async function runShop(on) {
+    const L = shopBases(), my = {}; if (on) SHOP.busy = my; else SHOP = { rows: [], n: 0, of: L.length, busy: my, key: shopKey() }; renderShop(); warm(L.slice(SHOP.n).map(x => x.s));
+    for (const x of L.slice(SHOP.n)) {
       if (!SHOP_ON || !SHOP || SHOP.busy !== my) return;
-      let r = null; try { r = await shopOne(x); } catch (e) { console.error(e); }
+      let r = null; try { r = await shopOne(x); } catch (e) { console.error(e); if (SHOP) SHOP.bad = true; }
       if (!SHOP || SHOP.busy !== my) return;
       SHOP.n++; if (r && r.pay >= 1) SHOP.rows.push(r); renderShop(); await new Promise(r => setTimeout(r, 0));
     }
     SHOP.busy = null; renderShop();
+    if (!SHOP.bad) try { localStorage.setItem(SHOP_KEEP, JSON.stringify({ key: SHOP.key, rows: SHOP.rows, of: SHOP.of })); } catch (e) { /* worked out again next time */ }
   }
   const shopSteps = r => {
     const g = n => `${n} good mod${n === 1 ? '' : 's'}`, L = r.open === 'alch' ? [[['Orb of Alchemy'], 'makes it rare']] : r.open === 'ess' ? [[['Orb of Transmutation'], 'makes it magic'], [[r.e], 'makes it rare with a mod you choose']] : [[[r.t + 'Orb of Transmutation', r.t + 'Orb of Augmentation'], 'two mods'], [[r.t + 'Regal Orb'], `only with at least ${g(1)}; if not, stop here`]];
@@ -1236,8 +1252,8 @@ window.craftMount = function (ROOT, API) {
     const m = $('#shop-more'); if (m) m.onclick = () => { SHOP.all = true; renderShop(); };
   }
   function showShop(on) {
-    SHOP_ON = on; ROOT.classList.toggle('is-shopping', on); $('#p-shop').hidden = !on; if (!on) { if (SHOP && SHOP.busy) SHOP = null; return; }
-    showSort(false); if (!SHOP || SHOP.at !== BUNDLE.prices.fetchedAt) runShop(); else renderShop();
+    SHOP_ON = on; ROOT.classList.toggle('is-shopping', on); $('#p-shop').hidden = !on; if (!on) { if (SHOP) SHOP.busy = null; return; }   // half done: goes on from there
+    showSort(false); const key = shopKey(); if (!SHOP || SHOP.key !== key) SHOP = shopKept(key); if (!SHOP) runShop(); else if (SHOP.n < SHOP.of) runShop(true); else renderShop();
   }
 
   // ---------- start from a goal: the base to buy, the most to pay for one, and how many (28 Dec 2026) ----------
@@ -1556,12 +1572,12 @@ window.craftMount = function (ROOT, API) {
   const DROP_TAG = [['good', 'Keep'], ['good', 'Worth it'], ['acc', 'Worth a look'], ['', 'Check price'], ['bad', 'Vendor'], ['warn', 'Not read']];
   function showSort(on) {
     SORTING = on; ROOT.classList.toggle('is-sorting', on); $('#p-sort').hidden = !on; renderDrops();
-    if (on) { $('#sort-in').focus(); sortNext(); }
+    if (on) { $('#sort-in').focus(); warmDrops(); sortNext(); }
   }
   function addDrops(text) {
     const parts = String(text || '').split(/(?=^Item Class:)/m).map(x => x.trim()).filter(x => /^(Item Class:|Rarity:)/m.test(x));
     let n = 0; for (const x of parts) if (x.length < 4000 && !drops().some(d => d.text === x)) { drops().push({ text: x, at: Date.now() }); n++; }
-    S.drops = drops().slice(-60); persist(); renderDrops(); sortNext(); return n;
+    S.drops = drops().slice(-60); persist(); renderDrops(); warmDrops(); sortNext(); return n;
   }
   /** Look at an item as if it were the one in the box, then put everything back. */
   function onItem(info, state, fn) { const a = [INFO, STATE, TARGETS]; INFO = info; STATE = state; TARGETS = []; try { return fn(); } finally { [INFO, STATE, TARGETS] = a; } }
@@ -2917,7 +2933,7 @@ window.craftMount = function (ROOT, API) {
     for (const id of ['#e-chaos', '#e-rate']) $(id).addEventListener('change', queueIdeas);
     $('#e-value').addEventListener('change', () => { const o = IDEAS && IDEAS.ideas.find(ideaOn); remember(mustOf(S.targets), $('#e-value').value); if (o) { o.price = $('#e-value').value.trim(); o.at = null; } renderIdeas(); });
     $('#e-cur').addEventListener('change', () => { if (!(TRK && TRK.log.length)) remember(likeThis(), $('#e-cur').value); });
-    $('#book-view').addEventListener('click', e => { const b = e.target.closest('[data-bookdel]'); if (!b) return; S.book = b.dataset.bookdel === 'all' ? [] : book().filter(x => String(x.at) !== b.dataset.bookdel); booked(); });
+    $('#book-view').addEventListener('click', e => { if (e.target.closest('[data-bookmore]')) { BOOK_N += PAGE; renderBook(); return; } const b = e.target.closest('[data-bookdel]'); if (!b) return; S.book = b.dataset.bookdel === 'all' ? [] : book().filter(x => String(x.at) !== b.dataset.bookdel); booked(); });
     $('#p-slow').addEventListener('click', e => { const b = e.target.closest('[data-slow]'); if (b) { PRICES.answer(b.dataset.at, b.dataset.slow); booked(); } });
     window.addEventListener('focus', () => { if (DEM && BUNDLE) { renderBook(); replanStale(); } });   // only when a price came in: planning again for nothing hid the answer the box had just given
     for (const id of ['#e-cur', '#e-value', '#e-chaos', '#e-rate', '#e-rank']) $(id).addEventListener('change', replan);
@@ -3111,6 +3127,9 @@ window.craftMount = function (ROOT, API) {
   }
 
   async function boot() {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem('poe2craft.v1') || 'null'); } catch (e) { saved = null; }
+    if (saved && saved.itemText && saved.autoSig) API.group(String(saved.autoSig).split('|')[0]).catch(() => {});   // the item that is still in the box: its mods come with the rest, not after it
     try {
       const [idx, prices, trade, stats] = await Promise.all([API.data('cr_index'), API.data('cr_prices'), API.data('cr_trade'), API.data('cr_stats')]);
       if (prices.worn && prices.worn.builds >= 100 && prices.worn.at >= WORN.at) WORN = prices.worn;
@@ -3118,8 +3137,6 @@ window.craftMount = function (ROOT, API) {
       CHARS = API.chars(STATS);
     } catch (e) { ROOT.insertAdjacentHTML('afterbegin', '<div class="errbox">Could not load the mod data. Press Refresh on the home page.</div>'); return; }
     ENG = PoE2Craft.createEngine(BUNDLE.data, BUNDLE.prices); ENG.setModWorth(markValue);
-    let saved = null;
-    try { saved = JSON.parse(localStorage.getItem('poe2craft.v1') || 'null'); } catch (e) { saved = null; }
     start(saved);
   }
   /** Called by the dashboard when a character's analysis changes: used by "Craft this" on its upgrade list, and by nothing else here. */
