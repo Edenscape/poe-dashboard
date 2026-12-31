@@ -152,7 +152,7 @@ A white or magic item could only be opened with ordinary or Greater orbs. A Perf
 
 **Every currency in the game files (1.0.1.2.2) and on poe.ninja was held against the engine on 30 Dec 2026.** Each essence, alloy and Liquid Emotion is planned for its own mod, and every bone, Forgemark, Bloodvial and priced crafting omen
 comes up, but for these. Not done:
-- Orbs of Sacrifice, Architect's Orb, Vaal Siphoner: they work on corrupted items, which are only priced here.
+- Vaal Siphoner: it works on corrupted jewellery, takes a random mod after a number of kills and lifts the others by an amount nobody has published.
 - Altered Collarbone: a bone for jewellery with a chance of one of 36 otherworldly mods (`GenesisTree...` with the tag `breach_desecration` in the game files). The chance is not published. Such a mod on a copied item is read as unknown.
 - Omen of the Blessed (a Divine Orb on implicits only), Potent Liquid Contempt and its Ancient one.
 - Serle's Triumph in the plans: it is a reroll option only (below).
@@ -180,6 +180,23 @@ Quality past the maximum, as a step after Sanctify and before Corrupt. `infuseOd
 - No item goes past 50% quality, so a Refined Breach Ring (45%) has room for 5 points, not 10.
 - Not done: stopping early (only the first, which is safe). Plans do not count on an Infuser.
 - Open: the crafting check's Staff example gave "no answer in 60 s" twice on 31 Dec, then passed five runs in a row on the same code. No Infuser step runs for a Staff. The examples are random. Possible cause, not proven: the page blanks `#verdict` when a reroll leads (`over`), and the check looks only there.
+
+## Corrupted items: Orbs of Sacrifice and Architect's Orb (31 Dec 2026)
+A corrupted item was only priced. Atziri's orbs still work on it, so Before you sell shows them.
+- **Where:** `corruptOf` in `craft_engine.js` reads which corruption enchantments an item has and what they can become, `corNow` in `src/craft_app.js` weighs it. The enchantments and their better versions are the game's own (`corrupt` in
+  `cr_index.json`, written by `game_data.py`: 111, of which 107 have a better one, such as +1 to +2 to Level of all Skills or 20-25% to 50-75% Fire Resistance).
+- **Orbs of Sacrifice** (Kamasa's for jewellery, Kopec's armour, Yugul's jewels, Yaomac's weapons and quivers): one enchantment of a rare gets better, a random mod goes. Each enchantment once (the wiki); with two on it, either. A fractured mod is taken to be safe:
+  one guide builds on it, the game's text does not say.
+- **Architect's Orb:** half the time the item is gone, else one more enchantment, of another group, and it is Twice Corrupted for good. It adds no socket and rerolls nothing (three guides; one counted 91 of 199 that lived). How likely each one is, is not known: they count as equal,
+  and it is never more than a Gamble.
+- **Do it** needs a clear gain, as the prices are estimates: the item is worth half as much again on average after it, orb counted, and at most one mod in three to lose is a good one. Then it is also the headline and the answer over the game. Anything less is a Maybe or a Gamble, with what the
+  better enchantment has to add.
+- **An enchantment counts in the estimate** (`enWant`, `enPts`): by the wanted list, or `ENCHANT` in `craft_data.js` for those that are no ordinary mod (judged from guides), as given about a T4, the better one about a T1, a whole level, charge or arrow more. Our own figures. Top players' gear
+  settles nothing here: 40% of their rares are corrupted, but what is on them is what the Vaal Orb happened to give.
+- **Corrected with it:** Twice Corrupted was not read as corrupted, so such an item got a crafting plan. A pasted corrupted item now counts as one that sells for less (`VAL.sealed`), and gets nothing for its free slots.
+- `local/tools/known/test_corrupt.js`: which orb, which enchantment, and Twice Corrupted.
+- Not tested: either orb in the game.
+- Not done: uniques (Architect's Orb works on them), Sort drops does not name the orb (it does count the enchantment), Crystallised Corruption on gems.
 
 ## What a bone offers, and what is not known (31 Dec 2026)
 From a second look at how Desecration works. `RULE` in `craft_engine.js` has every choice; the two marked with a star are under Unsure rules, so the player's own items settle them.

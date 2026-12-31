@@ -322,6 +322,11 @@ Unrevealed Prefix Modifier (desecrated)
       [/^increased (armour|evasion rating)$/, 0.2], [/^increased (life|mana) regeneration rate$/, 0.12]],
     other: [[/^to level of all (attack|trap)? ?skills$/, 0.95], [EXTRA, 0.7], [CRIT, 0.65], [CDMG, 0.65], [/^to trap limit$/, 0.6], [/^increased cooldown recovery rate for throwing traps$/, 0.45], [/^adds to (physical|fire|cold|lightning) damage$/, 0.45], [/^increased (elemental|physical) damage( with attacks)?$/, 0.45], [ASPD, 0.4], [LIFE, 0.6], [ELE, 0.5], [CHA, 0.5]]
   };
-  const data = { WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, GOOD, LIFE, DEMAND, FILLER };
+  // Corruption enchantments that are no ordinary mod of the item, or count for more as one: judged like DEMAND, from guides on what is worth corrupting for (31 Dec 2026). Top players' own say little: 40% of their
+  // rares are corrupted, and most of what is on them is what the Vaal Orb happened to give. WHOLE: a full step (a level, a charge, an arrow), which even the weaker one gives whole.
+  const ENCHANT = [[/^bow attacks fire( an)? additional arrows?$/, 1], [/^loads( an)? additional bolts?$/, 0.9], [/^to maximum (frenzy|power) charges$/, 0.85], [/^to maximum endurance charges$/, 0.6], [/^to all maximum elemental resistances$/, 0.85], [/^to maximum (fire|cold|lightning) resistance$/, 0.6],
+    [/^damage penetrates (fire|cold|lightning) resistance$/, 0.6], [SPIRIT, 0.8], [/^increased skill speed$/, 0.6], [/^additional physical damage reduction$/, 0.5], [/^increased elemental damage with attacks$/, 0.6], [/^increased maximum energy shield$/, 0.5], [/^increased critical damage bonus$/, 0.6], [/^increased damage$/, 0.4]],
+    WHOLE = /to level of all|maximum (frenzy|power|endurance) charges|additional (arrow|bolt)|all maximum elemental/;
+  const data = { ENCHANT, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, GOOD, LIFE, DEMAND, FILLER };
   if (typeof module !== 'undefined' && module.exports) module.exports = data; else root.PoE2CraftData = data;
 })(typeof self !== 'undefined' ? self : this);

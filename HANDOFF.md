@@ -41,7 +41,6 @@ from one run to the next.
 
 Optional, when the owner asks for it:
 - **Two desecrated mods on one item** (`docs/crafting.md`, Unsure rules): the wiki says that an item can take another bone after its reforge. Try it on junk in the game first; if it holds, the plans can use it.
-- **Crafting items the advisor does not know yet** (`docs/crafting.md`, Perfect Orbs to open with, and which items are left out): the Orbs of Sacrifice and Architect's Orb on corrupted items.
 - **A better name for the app.** "Poe Dashboard" does not say Path of Exile 2 and undersells the crafting advisor. Ideas: Exile Desk (suggested), Atlas Bench, Waystone, or just PoE2 Dashboard. The owner
   picks first. A rename touches the page title, the Windows app's name and installer, the README and maybe the repository.
 - **For new players.** What would stop them (from a read of the code, no new player asked): a build only gets in as a Path of Building code, the unsigned app and Git and uv to install, a long analysis,

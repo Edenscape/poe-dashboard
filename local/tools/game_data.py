@@ -4,6 +4,7 @@ Brings the crafting data (local/data/cr_g_*.json, cr_index.json) and the item ca
 current patch, from RePoE's export of the game files. Run it after every patch, then implicits.py, weights.py and trade_ids.py.
   - every ordinary and desecrated mod: its rolls, level, name and which bases it can roll on; mods the data was missing are added
   - the Bloodforged suffixes (Bloodmarks) with the Bloodvial that gives each, into cr_index.json as "blood"
+  - the corruption enchantments and what an Orb of Sacrifice makes of each, into cr_index.json as "corrupt"
   - released bases the data was missing, and essences whose mod is known here (ESSENCES)
   - the Liquid Emotions, which do for a rare jewel what a Perfect Essence does for gear (EMOTIONS)
 --check changes nothing and exits 1 when something is out of date."""
@@ -126,6 +127,10 @@ for i, q in M.items():
     if v: blood.append({'id': i, 'fams': q['groups'] or [i], 'lvl': q['required_level'], 'sw': [[w['tag'], w['weight']] for w in q['spawn_weights']], 'txt': clean(q['text']), 'vials': v})
 blood.sort(key=lambda x: x['id'])
 if I.get('blood') != blood: log['Bloodforged suffixes'] = len(blood); I['blood'] = blood
+# corruption enchantments: [[where it rolls, the first that fits decides, ! for never], its words, the words after an Orb of Sacrifice (None: it has no better one), its group]. The better one has the same name with Upgrade in it
+corrupt = [[[('' if w['weight'] else '!') + w['tag'] for w in q['spawn_weights'] if w['weight'] or w['tag'] != 'default'], clean(q['text']).replace('\n', '; '), clean(up['text']).replace('\n', '; ') if up else None, (q['groups'] or [i])[0]]
+           for i, q in sorted(M.items()) if q['generation_type'] == 'corrupted' and q['domain'] in ('item', 'misc') and q.get('text') and any(w['weight'] for w in q['spawn_weights']) for up in [M.get(i.replace('Corruption', 'CorruptionUpgrade', 1))]]
+if I.get('corrupt') != corrupt: log['corruption enchantments'] = len(corrupt); I['corrupt'] = corrupt
 ver = VER or I['meta'].get('patch')
 # tier labels: new rolls, and mods they never had. mods: [side, pool, [lines], [[level, where it rolls, lo, hi, ...], ...]]
 tmpl = lambda t: [re.sub(r'\s+', ' ', re.sub(r'[+-]?\(([\d.]+)-([\d.]+)\)|[+-]?\d+(?:\.\d+)?', '#', x)).strip() for x in t.split('\n')]

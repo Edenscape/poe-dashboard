@@ -16,7 +16,7 @@ window.craftMount = function (ROOT, API) {
   }
   ROOT.addEventListener('error', e => { const x = e.target && e.target.closest && e.target.closest('.ico'); if (x) (x.parentNode.closest && x.parentNode.closest('svg.ico') || x).remove(); }, true);   // offline: the words carry it alone
 
-  const { EXAMPLE_SPECS, EXAMPLES, priceKit, GOOD, LIFE, DEMAND, FILLER } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
+  const { EXAMPLE_SPECS, EXAMPLES, priceKit, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
   let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null;
   let PLAN_EV = null, RR_PAYS = null, RR_FILL = null;   // what the best plan, and the best single reroll, earn on average: the two boxes have to agree on what to do
   const GROUP_LOADS = new Map();
@@ -923,6 +923,9 @@ window.craftMount = function (ROOT, API) {
     const d = dpsOf(B, lines), r = Math.min(1.05, Math.max(d.p / top.p, top.e ? WDPS.ele * d.e / top.e : 0, WDPS.mix * (d.p + WDPS.ele * d.e) / Math.max(top.p, top.e)));   // shopped for as physical, as elemental, or as both together
     return { p: d.p, e: d.e, top, r, share: Math.max(d.p / top.p, top.e ? d.e / top.e : 0, (d.p + d.e) / Math.max(top.p, top.e)), mods, pts: mods.size ? WDPS.top * Math.max(0, r - WDPS.floor) / (1 - WDPS.floor) : 0 };
   }
+  /** A corruption enchantment counts as a mod more: how wanted it is, and how much of a good roll it is (our own figures: as given about a T4, the better one about a T1; a whole level, charge or arrow counts for more). */
+  const enWant = (slug, txt) => { const k = DEM.kind(slug), b = bareTxt(txt)[0] || '', h = ENCHANT.find(([re]) => re.test(b)); return Math.max(h ? h[1] : 0, DEM.want({ tiers: [{ txt }] }, k)); };
+  const enPts = (slug, e) => { const w = enWant(slug, e.text), b = bareTxt(e.text)[0] || ''; return w < GOOD ? 0 : (VAL_K[DEM.kind(slug)] || 5.3) * w * (WHOLE.test(b) ? (e.up ? 1.2 : 0.7) : e.up ? 1 : 0.4); };
   /** Divines, before the player's own prices correct it. */
   function rawWorth(st) {
     if (!st || st.rarity !== 'rare' || !DEM || !ENG.G[st.slug] || !ENG.G[st.slug].loaded) return 0;
@@ -932,6 +935,7 @@ window.craftMount = function (ROOT, API) {
       if (!x.m || ENG.isUnrevealed(x) || x.m.fam === '__unknown' || (W && W.mods.has(x))) continue; const v = modValue(st, x.m); ms = ms || v.ms;
       const y = rolled(v, x.at); if (y > 0) { by[v.style] += y; cnt[v.style]++; }
     }
+    for (const e of st.en || []) { const y = enPts(st.slug, e); if (y > 0) { const k = styleTxt(e.text); by[k] += y; cnt[k]++; } }
     const s = by.spell > by.attack ? 'spell' : 'attack', n = cnt[''] + cnt[s]; if (!n) return 0;   // nobody shops for attack and spell mods together
     const b = ENG.baseInfo(st.slug, st.base.n), [mp, mx] = ENG.maxSlots(st, 'rare'), open = Math.max(0, mp + mx - st.mods.length);
     return Math.min(VAL.cap, Math.exp(VAL.a + VAL.b * (by[''] + by[s])) * (n < 2 ? 0.2 : 1) * (/^Boots/.test(st.slug) && !ms ? 0.35 : 1) * (st.lvl4 ? VAL.four : 1) * (st.sealed ? VAL.sealed : 1 + 0.06 * open) * (W ? 1 : b && b.k ? b.k * (b.low ? 0.6 : 1) : 1));   // W: the base is already in the weapon's DPS
@@ -1668,6 +1672,7 @@ window.craftMount = function (ROOT, API) {
     if (call === 'reveal') return out('Reveal its hidden mods', 'warn', null, 'Take it to the Well of Souls, pick the best of each three, then copy it again.', { g: 2 });
     if (noCraft()) {
       const u = INFO.rarity === 'unique', at = u && isEst() ? `about ${divTxt(w)} on poe.ninja` : src;
+      if (call === 'sacrifice') { const y = corNow().yes; return out('Improve, then sell', 'good', oneMove(y.op, [], { unit: y.op, say: [] }), `Makes the enchantment ${y.to}${y.cost == null ? '' : ', for ' + money(y.cost)}. ${y.k ? pctf(y.lose) + ' to lose a good mod.' : 'None of its mods is a good one to lose.'}`, { g: 1, sort: w * DIV() }); }
       return call === 'look' ? out('Check price', 'warn', null, 'It cannot be crafted, and there is no price for it on poe.ninja.', { g: 3 })
         : call === 'check' ? out('Check price', 'warn', null, `It cannot be crafted. Worth ${at}, and it could be over ${limTxt()}.`, { g: 3, sort: w * DIV() })
         : call === 'sell' ? out('Sell', 'good', null, `It cannot be crafted. Worth ${at}.`, { g: sellGroup(w), sell: true, sort: w * DIV() })
@@ -1731,7 +1736,7 @@ window.craftMount = function (ROOT, API) {
     let d = drops().find(x => x.text === text) || drops().find(x => dropKey(x.text) === dropKey(text));
     try { const s = ENG.detectSlug(text); if (s && !ENG.G[s].loaded) await ensureGroup(s); if (s && d && d.text !== text) learnFrom(d.text, text, null); if (s) moveDone(text); } catch (e) { console.error(e); }
     if (!d) { d = { text }; drops().push(d); S.drops = drops().slice(-60); } d.text = text; d.at = Date.now();
-    const wait = { title: 'Working it out: ' + first.trim(), text: 'Checking whether a craft on it pays.', kind: 'wait' }, early = say && !(TRK && STATE) && ENG.detectSlug(text) && !/^(Rarity: Unique|Unidentified|Corrupted|Mirrored|Sanctified)\s*$/mi.test(text); if (early) say(wait);   // at once: the quick look takes a moment too
+    const wait = { title: 'Working it out: ' + first.trim(), text: 'Checking whether a craft on it pays.', kind: 'wait' }, early = say && !(TRK && STATE) && ENG.detectSlug(text) && !/^(Rarity: Unique|Unidentified|(?:Twice )?Corrupted|Mirrored|Sanctified)\s*$/mi.test(text); if (early) say(wait);   // at once: the quick look takes a moment too
     QUICK++; let v = null; try { v = await judgeDrop(text); } catch (e) { console.error(e); } finally { QUICK--; }
     if (!v) v = { g: 5, name: first, why: 'Could not check this one.' };
     const sure = !!v.sure && S.goal !== 'exact' && !mineOn(); delete v.sure; const keep = x => { delete d.sell; delete d.craft; Object.assign(d, x); persist(); renderDrops(); }; keep(v);
@@ -1986,15 +1991,36 @@ window.craftMount = function (ROOT, API) {
   function famValue(fam) { const f = STATE && DEM ? ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === fam) : null; const k = f ? DEM.rank(f, DEM.kind(STATE.slug)) : Infinity; return k === Infinity ? 0.05 : 1 / (1 + k); }
   /** A closed section that holds the answer opens by itself, and shuts when it no longer does. In between it stays as the player left it. */
   const autoOpen = (d, on) => { if (d && d.auto !== on) { d.auto = on; d.classList.toggle('shut', !on); d.open = on || !!(window.allOpen && allOpen('craft')); } };
+  const FIN_TAG = { yes: ['good', 'Do it'], no: ['', 'Skip'], maybe: ['warn', 'Maybe'], risk: ['bad', 'Gamble'], ok: ['good', 'Done'] };
+  const finRow = (pic, t, tag, txt, cost, more) => `<li class="fin">${ico(pic, 'orb') || '<span></span>'}<div><p class="fin-t"><b>${esc(t)}</b><span class="pill ${FIN_TAG[tag][0]}">${FIN_TAG[tag][1]}</span></p><p class="note">${txt}</p></div><span class="num fin-c">${cost == null ? '' : money(cost)}</span>${more || ''}</li>`;
+  /** What Atziri's orbs can still do for a corrupted item: { rows (for finRow), yes: { op, cost, lose, to } when a Sacrifice clearly pays }; null when it is not corrupted. Prices of items are estimates, so only a
+      clear gain is Do it: half as much again as what goes in, and at most one good mod in three at risk. The rules: corruptOf in craft_engine.js. docs/crafting.md, Corrupted items. */
+  function corNow() {
+    if (!STATE || !INFO || !DEM || INFO.rarity === 'unique' || STATE.mods.some(ENG.isUnrevealed)) return null; const c = ENG.corruptOf(INFO); if (!c) return null;
+    const w = worthFn(), now = w(STATE), out = { rows: [], yes: null }, good = x => modValue(STATE, x.m).v > 0, name = t => esc(noRange(t)), cost = o => ENG.price(o), want = t => enWant(STATE.slug, t) >= GOOD;
+    const L = c.list.filter(x => x.u), go = STATE.mods.filter(x => x.m && !x.fr);
+    if (c.orb && L.length && go.length) {
+      const mean = up => L.reduce((s, e) => s + go.reduce((q, x) => q + w(Object.assign({}, STATE, { mods: STATE.mods.filter(y => y !== x), en: up ? c.list.map(y => (y === e ? Object.assign({}, y, { text: y.u, up: true, u: null }) : y)) : c.list })), 0) / go.length, 0) / L.length;
+      const p = cost(c.orb), pay = p || 0, after = mean(true), need = Math.max(0, now - mean(false)) + pay, k = go.filter(good).length, lose = k / go.length, any = L.some(e => want(e.u)), clear = any && after >= 1.5 * (now + pay) && lose <= 0.34, fr = STATE.mods.length - go.length;
+      const to = L.map(e => `${name(e.text)} becomes <b>${name(e.u)}</b>`).join(', or ');
+      out.rows.push([c.orb, c.orb, !any ? 'no' : clear ? 'yes' : after > now + pay ? 'maybe' : 'risk', `${to}. In return one of its ${go.length} mod${go.length > 1 ? 's' : ''} goes, at random: ${!k ? 'none of them is a good one' : k === go.length ? 'every one of them is a good one' : `<span class="num">${pctf(lose)}</span> it is a good one`}.${fr ? ' A fractured one should be safe.' : ''} ${any ? `Pays if the better enchantment sells for over ${money(need)} more.` : 'Few buyers look for that.'}${L.length > 1 ? ' Which of the two gets better is luck.' : ''}`, p]);
+      if (clear) out.yes = { op: c.orb, cost: p, lose, k, to: noRange(L[0].u), n: L.length };
+    }
+    if (c.arch && c.pool.length) {
+      const p = cost(c.arch), pay = p || 0, G = c.pool.filter(x => want(x.n)).sort((a, b) => enWant(STATE.slug, b.n) - enWant(STATE.slug, a.n)), g = G.length / c.pool.length, need = g && now > 0 ? ((now + pay) / c.lives - (1 - g) * now) / g / now : null;
+      out.rows.push([c.arch, c.arch, !G.length || pay > now ? 'no' : 'risk', `Half the time the item is gone. Else it gets ${c.list.length ? 'a second' : 'an'} enchantment, one of ${c.pool.length}: ${G.length ? `${G.length} worth having, such as ${G.slice(0, 2).map(x => name(x.n)).join(' or ')}` : 'none worth having'}. ${!G.length ? '' : pay > now ? 'The orb costs more than the item.' : `Pays only if a lucky one sells for ${need >= 10 ? Math.round(need) : +need.toFixed(1)}\u00d7 as much. How likely each one is, nobody has published.`}`, p]);
+    }
+    return out;
+  }
   function renderFinish() {
     const box = $('#p-finish'), v = $('#finish'); if (!box) return;
     let F = null; try { F = STATE && INFO ? ENG.finish($('#item-text').value, INFO, allT(), famValue) : null; } catch (e) { console.error(e); }
-    const cur = STATE ? nowDiv() : null, low = cur != null && STATE && STATE.rarity === 'rare' && cur < sellMinDiv();
+    const cur = STATE ? nowDiv() : null, low = cur != null && STATE && STATE.rarity === 'rare' && cur < sellMinDiv(), C = corNow();
+    if (C) { box.hidden = !C.rows.length || (low && !C.yes); v.innerHTML = box.hidden ? '' : `<ol class="fins">${C.rows.map(x => finRow(...x)).join('')}</ol>`; $('#fin-h').textContent = 'Before you sell'; $('#fin-sub').textContent = 'corrupted, but these still work on it'; box.classList.toggle('ready', !!C.yes); return autoOpen(box, !!C.yes); }
     box.hidden = !F || !!F.locked || low || PLAN_WAIT; if (box.hidden) { v.innerHTML = ''; return; }
     const early = F.rarity !== 'rare', done = !early && (!TARGETS.length || ENG.allSatisfied(STATE, TARGETS) || /^(sell|vendor|nocraft)$/.test(PLAN_VERDICT || ''));
     const worthDiv = done ? cur : divIn('#e-value') ?? (lastResult && lastResult.ranked && lastResult.ranked[0] && lastResult.ranked[0].win != null ? lastResult.ranked[0].win / DIV() : null), W = worthDiv == null ? null : worthDiv * DIV();
-    const TAG = { yes: ['good', 'Do it'], no: ['', 'Skip'], maybe: ['warn', 'Maybe'], risk: ['bad', 'Gamble'], ok: ['good', 'Done'] };
-    let act = false; const rows = [], add = (pic, t, tag, txt, cost, more) => (act = act || /yes|maybe/.test(tag), rows).push(`<li class="fin">${ico(pic, 'orb') || '<span></span>'}<div><p class="fin-t"><b>${esc(t)}</b><span class="pill ${TAG[tag][0]}">${TAG[tag][1]}</span></p><p class="note">${txt}</p></div><span class="num fin-c">${cost == null ? '' : money(cost)}</span>${more || ''}</li>`);
+    let act = false; const rows = [], add = (pic, t, tag, txt, cost, more) => (act = act || /yes|maybe/.test(tag), rows).push(finRow(pic, t, tag, txt, cost, more));
     if (RR_FILL && !early) {
       const nm = f => esc(nameOf(f.fam, STATE.slug).replace(/\+?#%? ?(to )?/g, '')), has = new Set(STATE.mods.flatMap(x => x.m ? [...x.m.fams] : [])), wt = f => f.tiers.reduce((a, x) => a + (x.lvl <= STATE.ilvl ? x.w || 0 : 0), 0);
       const L = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base).filter(f => !f.any && !f.desecOnly && RR_FILL.sides.includes(f.side) && wt(f) && ![...f.groups].some(g => has.has(g))).sort((a, b) => wt(b) - wt(a)), good = GOOD_FOR(), G = L.filter(f => f.tiers.some(x => good.has(x.id)));
@@ -2470,6 +2496,7 @@ window.craftMount = function (ROOT, API) {
     if (!INFO || !INFO.slug || !STATE) return '';
     const uniq = INFO.rarity === 'unique', w = worthNow(), sell = w != null && w >= sellMinDiv(), chk = sell && !uniq && overLim(w, isEst());
     if (INFO.corrupted && STATE.mods.some(ENG.isUnrevealed)) return 'reveal';
+    if (INFO.corrupted) { const c = corNow(); if (c && c.yes) return 'sacrifice'; }
     if (noCraft()) return w == null ? (uniq ? 'look' : 'vendor') : chk ? 'check' : sell ? 'sell' : 'vendor';
     if (PLAN_WAIT || (TRK && TRK.busy)) return 'wait';
     if (TRK) return TARGETS.length && ENG.allSatisfied(STATE, TARGETS) ? 'done' : 'track';
@@ -2496,7 +2523,9 @@ window.craftMount = function (ROOT, API) {
     let head;
     if (call === 'reveal') head = '<div class="tri-head"><h3>Reveal its hidden mods</h3><p>Take it to the Well of Souls, pick the best of each three, then copy it again.</p></div>';
     else if (noCraft()) {
-      head = call === 'look' ? `<div class="tri-head"><h3>Look up its price</h3><p>It cannot be crafted, and there is no price for it on poe.ninja.</p>${priceRow}</div>`
+      const y = call === 'sacrifice' && corNow().yes;
+      head = y ? `<div class="tri-head good"><h3>Use ${esc(y.op)}, then sell it</h3><p>It makes the enchantment ${esc(y.to)}${y.n > 1 ? ', or the other one better' : ''}, for ${y.cost == null ? 'a price not listed' : `<span class="num">${money(y.cost)}</span>`}. ${y.k ? `<span class="num">${pctf(y.lose)}</span> to lose a good mod.` : 'It takes a random mod, and none of them is a good one.'}</p></div>`
+        : call === 'look' ? `<div class="tri-head"><h3>Look up its price</h3><p>It cannot be crafted, and there is no price for it on poe.ninja.</p>${priceRow}</div>`
         : call === 'check' ? `<div class="tri-head warn"><h3>Check its price</h3><p>It cannot be crafted. It is worth <span class="num">${wTxt}</span>${how}, and it could be over ${limTxt()}.</p></div>`
         : call === 'sell' ? `<div class="tri-head good"><h3>Sell it</h3><p>It cannot be crafted, but it is worth <span class="num">${wTxt}</span>${how}.</p></div>`
         : `<div class="tri-head bad"><h3>Vendor it</h3><p>${worth == null ? 'It cannot be crafted, and it has too few mods to sell.' : `It cannot be crafted, and it is worth under ${limTxt()}.`}</p></div>`;

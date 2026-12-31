@@ -526,6 +526,18 @@
 "keyword:Catalysts": "Catalysts are Currency items that are exclusive drops from the Breach mechanic. Catalysts add Quality that affect certain modifiers on items. There are two categories of Catalyst, one that affects Jewellery and one that affects Jewels."
 }
 },
+"craft-corrupt": {
+"at": "2026-12-31",
+"league": "Conquerors of Wraeclast",
+"patch": "1.0.1.2.3",
+"text": {
+"item:Architect's Orb": "Modifies a Corrupted Equipment or Jewel item unpredictably or destroys it Right click this item then left click on a corrupted item to apply it.",
+"item:Kamasa's Orb of Sacrifice": "Upgrades a Corruption Enchantment on a Rare Amulet, Ring or Belt and removes a random Modifier Right click this item then left click on a corrupted item to apply it.",
+"item:Kopec's Orb of Sacrifice": "Upgrades a Corruption Enchantment on a Rare Armour and removes a random Modifier Right click this item then left click on a corrupted item to apply it.",
+"item:Yaomac's Orb of Sacrifice": "Upgrades a Corruption Enchantment on a Rare Weapon or Quiver and removes a random Modifier Right click this item then left click on a corrupted item to apply it.",
+"item:Yugul's Orb of Sacrifice": "Upgrades a Corruption Enchantment on a Rare Jewel and removes a random Modifier Right click this item then left click on a corrupted item to apply it."
+}
+},
 "craft-emotions": {
 "at": "2026-12-30",
 "league": "Conquerors of Wraeclast",

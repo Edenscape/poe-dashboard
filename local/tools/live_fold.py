@@ -39,7 +39,7 @@ if ters: s = subprocess.run([ters, tmp, '--no-compress', '--mangle', '-f', 'beau
 os.remove(tmp)
 wr('craft_engine.js', short('craft_engine.js') + '\n;\n/* ===== level.js (folded in by live_fold.py) ===== */\n' + s)   # the same day, with Void Flux: it went over
 wr('strats.js', rd(os.path.join(src, 'strats.js')) + '\n;\n/* ===== quick.js (folded in by live_fold.py) ===== */\n' + short('quick.js') + '\n;\n/* ===== guide.js (folded in by live_fold.py) ===== */\n' + short('guide.js'))   # short since 31 Dec 2026: the lead, the build planner and the jump box are in guide.js
-wr('strats_maps.js', rd(os.path.join(src, 'strats_maps.js')) + '\n;\n/* ===== high.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'high.js')))   # it has the most room. The crafting page asks for it once it is drawn
+wr('strats_maps.js', rd(os.path.join(src, 'strats_maps.js')) + '\n;\n/* ===== high.js (folded in by live_fold.py) ===== */\n' + short('high.js'))   # short since 31 Dec 2026: 600 bytes were left. The crafting page asks for it once it is drawn
 # the loading screen (local/boot.html): its styles in the first sheet, its shapes before the page. Without its script: that carries on from the app's first screen, and here there is none
 boot = rd(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'boot.html')).split('-->', 1)[1]; boot_css, boot_div = boot.split('<!--split-->')
 boot_css = re.sub(r'</?style>', '', boot_css).strip(); boot_div = re.sub(r'<script>.*?</script>', '', boot_div, flags=re.S).strip()
