@@ -237,14 +237,15 @@ def main():
         N = load(os.path.join(CACHE, 'now.json')); W = words(lambda n: load(os.path.join(GAME, n + '.json')))
         for r in R:
             if r['id'] in want: seen.setdefault('rules', {})[r['id']] = {'patch': N['patch'], 'league': N['league'], 'at': TODAY, 'text': watched(r, W) if 'text' in r['when'] else {}}
-        dump(SEEN, seen, indent=0, sort_keys=True); print('noted for %s, %s: %s' % (N['patch'], N['league'], ', '.join(want))); return tell(behind(seen, R, N['patch'], N['league'], moved([{'state': 'old', 'name': ''}], [(r, judge(r, W, seen, N)) for r in R], seen, N)))
+        dump(SEEN, seen, indent=0, sort_keys=True); print('noted for %s, %s: %s' % (N['patch'], N['league'], ', '.join(want))); return tell(behind(seen, R, N['patch'], N['league'], moved([{'state': 'old', 'name': ''}] if N.get('data_old', True) else [], [(r, judge(r, W, seen, N)) for r in R], seen, N)))
     try: N = sources(seen, '--keep' in A)
     except Exception as e: print('STOPPED: a source could not be read, so nothing was looked at: %s: %s' % (type(e).__name__, e)); return 2
     print('Game files %s (our data: %s). League: %s. Path of Building tree %s.' % (N['patch'], seen['patch'], N['league'] or 'not known: poe.ninja lists none', N['tree']))
     print('The game files come from RePoE, which can be days behind a patch: check that the game itself is not newer than %s.\n' % N['patch'])
     top = tempfile.mkdtemp(prefix='refresh-'); tmp = os.path.join(top, 'copy'); os.makedirs(tmp)
     try:
-        D = data(N, tmp); mark = {'ok': 'up to date', 'old': 'OUT OF DATE', 'failed': 'FAILED', 'skipped': 'left alone'}; up = '--update' in A
+        D = data(N, tmp); N['data_old'] = any(d['state'] != 'ok' and d['state'] != 'skipped' and d['name'] not in OURS for d in D); dump(os.path.join(CACHE, 'now.json'), N)   # for --ok: a small update that left the data alone puts no line on the page (31 Dec 2026: it did)
+        mark = {'ok': 'up to date', 'old': 'OUT OF DATE', 'failed': 'FAILED', 'skipped': 'left alone'}; up = '--update' in A
         print('DATA')
         for d in D:
             print('  %-12s %s' % ('UPDATED' if up and d['state'] == 'old' else mark[d['state']], d['name']) + (': ' + ', '.join(d['files']) if d.get('files') else ''))
