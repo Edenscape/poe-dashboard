@@ -15,7 +15,7 @@ function restsOn(d) {
   if (guideA().basic || /^(Done|Keep|Skip)$/.test(d.cost)) return null;
   const pct = topShare(d), un = unreadOf(goalOf(d))[0], gone = unreadOf(((d.nodes || {}).drop || []).filter((i) => (passiveOf(i) || {}).kind !== 'Normal')), seen = /PoB-measured|measured in path of building/i.test(d.confidence || ''), L = [], pass = isTreeUp(d), verb = pass ? ' take it' : ' use it';
   if (un && un.all) L.push([0, 'Path of Building can\u2019t read it']); else if (d.clash === 'pob') L.push([0, 'No gain in Path of Building']); else if (un) L.push([1, 'Measured, but Path of Building reads only part of it']); else L.push(seen ? [1, 'Measured on your build'] : [0, 'Not measured']);
-  if (d.clash === 'top') L.push([0, pct ? 'Only ' + pct + '% of top players' + verb : 'Few top players' + verb]); else if (pct >= 35) L.push([1, pct + '% of top players' + verb]); else if (d.thin) L.push([null, 'Too few top players read to say']);
+  if (d.clash === 'top') L.push([0, pct ? 'Only ' + pct + '% of top players' + verb : 'Few top players' + verb]); else if (pct >= 35) L.push([1, pct + '% of top players' + verb]); else if (d.thin) L.push([null, d.thin === 'main' ? 'Few top players have it in their main tree. Weapon sets aren\u2019t counted' : 'Too few top players read to say']);
   if (gone.length) L.push([0, 'You give up ' + gone[0].name + ', which Path of Building can\u2019t read']);
   return { word: d.clash ? 'They disagree' : d.unsure ? 'Unsure' : un && un.all && pct >= 50 ? 'Worth trying' : seen && pct >= 50 && !shortOf(d) && !gone.length ? 'Sure' : '', L };
 }

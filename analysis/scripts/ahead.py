@@ -100,6 +100,7 @@ def progress(stage, step):   # the page's bar, when there is no Claude to write 
 def prices(name, D):
     '''last night's prices when this PC is online, else the ones that came with the app'''
     kit, out = os.path.join(os.path.dirname(HERE), name + '.json'), os.path.join(D, name + '.json')
+    if os.environ.get('POE2_PINS') == 'kit': return kit   # a test: the data of this branch, not of main (31 Dec 2026: a change to top_builds.json was tested on the old file)
     try:
         import urllib.request
         b = urllib.request.urlopen('https://raw.githubusercontent.com/Edenscape/poe-dashboard/main/local/data/%s.json' % name, timeout=8).read(); json.loads(b)

@@ -86,4 +86,5 @@ The page opens a chat with the request written, and shows it as asked for until 
 - The Windows window making a plan from start to end, and the chat on the live dashboard. The app's own server, built for Linux, made an act 6 plan for Pathfinder with Poisonburst Arrow in 10 minutes (30 Dec 2026).
 - An old plan made again after a real patch: tried with a made-up patch in the app's own server and in unit checks. The planner itself, from act 3 with two passives and a trial one ticked, gave the same rest of the plan as before (30 Dec 2026). A passive the patch took out of the tree is left out of what is taken, but a gap that leaves in the path is not mended: "My tree is different" is the way then.
 - A plan made while the tools could not be moved keeps no patch (`patch` is empty), and says nothing when a patch comes.
+- The planner does not use every top player's main tree yet (`main` in `top_builds.json`, all passives in what `read_top_builds.js` gives): it still goes by last league's builds where nobody read whole trees. Next in `HANDOFF.md`.
 - The page does not compare a pasted build with the plan: it only plans on from it.

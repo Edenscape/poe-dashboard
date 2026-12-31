@@ -9,8 +9,8 @@
 const guideA = () => (whatifOf(rowsOf('uploads') || [], rowsOf('maindoc') || []).a || {});
 // how many top players of this build have it: from the comparison, else from the sentence the analysis wrote
 function topShare(d) {
-  const T = ((guideA().detail || {}).top_players || {}).list || [], t = T.find((x) => x.rank != null && Number(x.rank) === Number(d.rank)), m = /(\d+)% of (?:the level|top players)/.exec(d.why || '');
-  return t ? t.pct : m ? +m[1] : null;
+  const T = ((guideA().detail || {}).top_players || {}).list || [], t = T.find((x) => x.rank != null && Number(x.rank) === Number(d.rank)), m = /(\d+)% of (?:the level|top players)|Top players agree: (\d+)%/.exec(d.why || '');
+  return t ? t.pct : m ? +(m[1] || m[2]) : null;
 }
 function sureOf(d) {
   const no = [], no2 = [], yes = [], pct = topShare(d), basic = !!guideA().basic;

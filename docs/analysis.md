@@ -120,9 +120,13 @@ A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best o
 - **The rule** (`analysis/scripts/agree.py`; `topsay`, `disagree`, `liked` in `autoplan.py`): a passive, keystone or ascendancy swap is a step only when it
   gains, 35% or more of top players take it (`FEW`) and it gives up nothing half of them take (`MOST`). Both figures are ours; 35% is also where the list of
   notables stops. Only the notable or keystone the change is about is judged, not the way to it. Small passives get no opinion.
-- **Where the shares come from:** notables from `top_builds.json` or the run's `top_counts.json`, so only for builds whose trees were read (three in the file).
-  With none there is no opinion, the plan is as before, and a finding says the notables rest on Path of Building alone. Keystones and ascendancy picks are there
+- **Where the shares come from:** notables from `top_builds.json` or the run's `top_counts.json`, for builds whose trees were read, and from `main` for every build listed (below).
+  With neither these nor `main` there is no opinion, the plan is as before, and a finding says the notables rest on Path of Building alone. Keystones and ascendancy picks are there
   for every build listed.
+- **Two counts of notables** (31 Dec 2026): `main` is every character of level 96 and up (40 to 12,000 a build), but only their main tree, as poe.ninja's heatmap leaves weapon sets out; `notables` is
+  12 to 38 whole trees, for the few builds somebody read. The higher share of the two counts (`share`). `main` can back a passive, make one worth trying, and speak for one that is given up. It can never say that
+  few take something: 10 of 12 whole trees of one build had a notable in a weapon set that `main` gives 1%. Such a row says so (`why_thin`, `thin: 'main'`) and stays a step. With whole trees read, those decide.
+- `Ascendancy|*` has no `main`: which passives pay depends on the skill.
 - **A clash is a row, never a step or part of the three plans** (`clash` on the row, `plans: false`): `top` when top players do not back it, `pob` when half or
   more take it and it gains under 1 in the plan's sum here (`AGAINST`, the three most taken). Both sides are the first sentence of Why. A row they agree on says
   who takes it.
@@ -133,8 +137,11 @@ A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best o
   in the Ask box's answers (`aqNext`).
 - Not tested: an ascendancy swap or keystone that clashes in a whole run (unit cases only), whether a build with no trees read gives the very same plan as
   before, a Claude-made plan with `clash`, a smart refresh.
-- Not done: anoints are not compared, as top players spread theirs too thin. Try changes knows nothing of it. The trees read are 12 to 38 a build, so a share
-  moves by 3 to 8 points with one player.
+- Not done: anoints are not compared, as top players spread theirs too thin. Try changes knows nothing of it. The whole trees read are 12 to 38 a build, so a share
+  of those moves by 3 to 8 points with one player. How many hold a passive in a weapon set is known for the five builds with whole trees only.
+- `prices` in `ahead.py` takes this file from `main`, so a push of `top_builds.json` reaches every installed app at once, with the rules that app has: a new field must mean nothing to old rules.
+  With `POE2_PINS=kit` (tests) it takes the one beside the scripts.
+- Tried on 31 Dec 2026, whole runs on Linux: `test_rage` gives the same plan as before; `test_spark`, which had no trees, now has three passives backed, three popular ones shown as a clash, and the rest marked `main`. Not tested: Windows, a real character on the page.
 
 ## No going back on advice already followed (28 Dec 2026)
 - **What was followed** (`analysis/scripts/followed.py`, `ledger`): an upgrade of the last analysis that the new build code has and the last one had not. Saved

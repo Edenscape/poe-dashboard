@@ -1,5 +1,10 @@
 # Top trees from poe.ninja
 
+**Two reads, for two things** (31 Dec 2026). *Every player's main tree* (`main` in `top_builds.json`) comes from the Passive heatmap of the builds page: exact counts over all characters
+of level 96 and up, one page a build, no build code (`local/tools/read_top_builds.js`, last section). It leaves out what sits in a weapon set, so it backs a passive but never
+rules one out. *Whole trees* (`notables`) come from build codes, as below: few players, but weapon sets are in them. Only they can say that few take something. So the read below is
+still worth doing for the build being analysed, when `top_builds.json` has no `notables` for it.
+
 The workspace shell cannot reach poe.ninja, so read it through a browser that can run a script in the page (the built-in browser of
 the Claude desktop app). **Read one build per analysis, on demand, 15 codes** (another chat measured about 20 reads before a refusal): the build being analysed, and only when `top_builds.json` has no
 `notables` for its `Ascendancy|Main skill` and the run's dir has no `top_counts.json` for it. poe.ninja allows about 100 code reads an
@@ -47,9 +52,9 @@ One entry per `Ascendancy|Main skill`; a build with no entry is told there are n
 `Ascendancy|*` holds what the whole ascendancy uses, for a main skill without figures of its own: the page then says so.
 To refresh all of it (after a league patch or every few weeks), run `local/tools/read_top_builds.js` in the page of the built-in browser, then
 `python3 local/tools/top_builds.py <the result> <PathOfBuilding-PoE2> <day> <tree.json>`. It takes about 12 minutes. It names what it does not
-recognise: look at that list. `notables` cannot be read there (the heatmap is a picture): they come from the script above, one build at a time as builds are
-analysed (`top_counts.py --repo`), and are kept from the last file. Reading them for every build at once is not possible: it is about
-2,600 code reads against a limit of about 100 an hour.
+recognise: look at that list, and at the builds without main trees. The script opens each build with the heatmap on and takes the counts the page drew it with
+(`heat`: from the page's own React data; if poe.ninja changes that, `tree` is missing and `gaps` says so). Whole trees (`notables`) are not in it: they come from the
+script above, one build at a time (`top_counts.py --repo`), and are kept from the last file. In a tab in the background the script nearly stops: ask it something every half minute.
 
 ## Known answers
 `local/tools/test_auto.py` runs the whole analysis on a request and, when the file has `expect`, fails if an answer is

@@ -341,7 +341,7 @@ TC = load(os.path.join(D, 'top_counts.json'), {}) or {}
 if TOPB and TC.get('notables') and TC.get('ascendancy') == ASCN and TC.get('skill') == TOPS and (TOPANY or not TOPB.get('notables')):
     TOPB = dict(TOPB, notables=TC['notables'], notables_n=TC.get('n'), notables_at=TC.get('at'), notables_all=TC.get('all'), notables_league=TC.get('league') or LEAGUE)
 if YOUNG: TOPB, TOPANY = {}, False   # the players counted there finished the campaign long ago
-TOPS_ = {'notables': TOPB.get('notables'), 'keystones': TOPB.get('keystones'), 'ascendancy': TOPB.get('ascendancy'), 'n': TOPB.get('notables_n'), 'all': TOPB.get('notables_all'), 'of': ASCN if TOPANY else ('%s %s' % (ASCN, TOPS)).strip(), 'any': TOPANY}
+TOPS_ = {'notables': TOPB.get('notables'), 'keystones': TOPB.get('keystones'), 'ascendancy': TOPB.get('ascendancy'), 'n': TOPB.get('notables_n'), 'all': TOPB.get('notables_all'), 'main': TOPB.get('main'), 'main_n': TOPB.get('main_n'), 'of': ASCN if TOPANY else ('%s %s' % (ASCN, TOPS)).strip(), 'any': TOPANY}
 TOPS_, OLDTOP = agree.now(TOPS_, TOPF.get('league'), TOPB.get('notables_league') or TOPF.get('league'), LEAGUE)   # last league's players are only good for ideas to measure
 if not TOPB: OLDTOP = ''
 def popular_uniques():
@@ -463,7 +463,7 @@ def keystones():
 keystones()
 def popular():
     """the notables most top players take and you do not, where the way to them is short enough"""
-    for n, p in (TOPB.get('notables') or {}).items():
+    for n, p in agree.shares(TOPB).items():
         i = int(n)
         if p < agree.FEW or i in set(spec) or 'node_%d' % i in META or not node(i).get('isNotable'): continue
         ids = TP.path(main, i)
@@ -1542,7 +1542,7 @@ def row(k):
     j = topsay(k); PAID = ' after what pays for it' if m.get('drop') and m['kind'] in ('passive', 'respec') else ''
     if j['state'] == 'clash': o['clash'] = 'top'; o['why'] = agree.line(TOPS_, j, both(RES[k]) + PAID) + ' ' + (o.get('why') or '')
     elif j['state'] == 'agree' and k not in AGAINST: o['why'] = ((o.get('why') or '') + ' Top players agree: %s.' % agree.backed(TOPS_, j)).strip()
-    if j['thin'] and not j['state']: o['thin'] = TOPS_['n']; o['why'] = ((o.get('why') or '') + ' Only %d top players\u2019 trees were read, too few to say whether they back it.' % TOPS_['n']).strip()
+    if j['thin'] and not j['state']: o['thin'] = TOPS_['n'] if TOPS_['notables'] else 'main'; o['why'] = ((o.get('why') or '') + ' ' + agree.why_thin(TOPS_, j)).strip()
     if k in AGAINST:
         o['clash'] = 'pob'; o['why'] = '%s, but Path of Building measures %s.' % (agree.backed(TOPS_, j), both(RES[k]) + PAID) + (unread_say(goal_, GOT) or ' It may do something Path of Building cannot count, or lean on gear or passives you do not have.')
     rows.append(o)
@@ -1745,7 +1745,7 @@ def top_check():
             if p >= 25 and n not in worn: k = next((k for k in RES if META[k]['kind'] in ('unique', 'ujewel') and META[k]['name'] == n), None); tell('Unique ' + sl.lower(), n, p, ('Measured here: %s. ' % got(RES[k]) if k else 'Not measured. ' if sl in ('Jewel', 'Charm', 'Flask', 'Weapon') else 'Over what one item may cost of your budget, so it was not tried. ' if pr is not None and pr > BUD * .6 else 'Tried, and not among the best here. ') + (('Less than 0.1 div.' if pr < .1 else 'About %s div.' % money(pr)) if pr is not None else ''))
     if (d.get('rare') or {}).get('Jewel', 0) >= 50 and not any('RARE' in (bodies.get(i) or '') for i in JSOCK.values()): out.append({'kind': 'Jewel', 'name': 'A rare jewel', 'pct': d['rare']['Jewel'], 'rank': next((i for i, o in enumerate(rows, 1) if META[o['key']]['kind'] == 'jewel'), None), 'note': CHECK.get('jewels', ['', ''])[1]})
     for sec, kind, lim in (('ascendancy', 'Ascendancy pick', 50), ('keystones', 'Keystone', 40), ('notables', 'Passive', 65)):
-        for n, p in (d.get(sec) or {}).items():
+        for n, p in (agree.shares(d) if sec == 'notables' else d.get(sec) or {}).items():
             i_ = int(n) if sec == 'notables' else None; nm = nname(i_) if i_ else n
             if p < lim or (i_ in set(spec) if i_ else n in have) or nm in have: continue
             k = next((k for k in RES if META[k].get('name') == nm and META[k]['kind'] in ('passive', 'asc')), None); tell(kind, nm, p, 'Measured here: %s.' % got(RES[k]) if k else 'It is more than 7 points away from your tree, or nothing cheap enough could pay for it.' if sec == 'notables' else 'It was not measured.')
@@ -1758,8 +1758,8 @@ def top_check():
     checked('top', 'found' if out else 'none', 'Compared with %s %s characters of level %s and up on poe.ninja, %s%s.' % (format(d['n'], ','), asc_ if TOPANY else asc_ + ' ' + TOPS, d['min_level'], d['at'], ', whatever their main skill, as there are no figures for %s' % (TOPS or 'yours') if TOPANY else '') + (' %d thing%s most of them use %s not on your build.' % (len(out), '' if len(out) == 1 else 's', 'is' if len(out) == 1 else 'are') if out else ' You use everything most of them do.'))
     if OLDTOP: CHECK['top'][1] += ' They are from %s, the league before, so read this as a hint.' % OLDTOP
     # passives are only compared when somebody has read them for this build: say which it is
-    CHECK['top'][1] += (' Passives: compared with the trees of %s of them, read %s.' % (d.get('notables_n') or 'some', d.get('notables_at') or 'earlier')) if d.get('notables') else ' Passives were not compared: nobody has read the top trees for this build yet. A second opinion from Claude reads them.'
-    return {'n': d['n'], 'at': d['at'], 'min_level': d['min_level'], 'url': d['url'], 'any': TOPANY, 'asc': asc_, 'skill': TOPS, 'list': out, 'unsaid': len(miss), 'passives': bool(d.get('notables')), **({'old_league': OLDTOP} if OLDTOP else {})}
+    CHECK['top'][1] += (' Passives: compared with the main trees of %s of them%s.' % (format(d.get('main_n') or 0, ','), ', and the whole trees of %s, read %s' % (d.get('notables_n') or 'some', d.get('notables_at') or 'earlier') if d.get('notables') else '. What they put in a weapon set is not in that count')) if d.get('main') else (' Passives: compared with the trees of %s of them, read %s.' % (d.get('notables_n') or 'some', d.get('notables_at') or 'earlier')) if d.get('notables') else ' Passives were not compared: nobody has read the top trees for this build yet. A second opinion from Claude reads them.'
+    return {'n': d['n'], 'at': d['at'], 'min_level': d['min_level'], 'url': d['url'], 'any': TOPANY, 'asc': asc_, 'skill': TOPS, 'list': out, 'unsaid': len(miss), 'passives': bool(d.get('notables') or d.get('main')), **({'old_league': OLDTOP} if OLDTOP else {})}
 TOP_ = None
 try: TOP_ = top_check()
 except Exception as e: print('top players: %s: %s' % (type(e).__name__, e), flush=True)
@@ -1887,7 +1887,7 @@ CL = [o for o in rows if o.get('clash')]
 if CL:
     cn_ = [META[o['key']]['name'].split(',')[0].strip() for o in CL]
     find.append('Path of Building and top players disagree on %s (%s). Each is shown with both sides, and none is in the plan.' % ('1 passive change' if len(CL) == 1 else '%d passive changes' % len(CL), ', '.join(cn_[:3]) + (' and %d more' % (len(cn_) - 3) if len(cn_) > 3 else '')))
-if not YOUNG and not TOPS_['notables'] and any(META[k]['kind'] in ('passive', 'respec') and any(node(i).get('isNotable') for i in META[k]['ids']) for k in steps): find.append('Nobody has read the passive trees of this league\'s top %s players yet, so the notables in this plan rest on Path of Building alone.' % ('%s %s' % (ASCN, TOPS)).strip())
+if not YOUNG and not TOPS_['notables'] and not TOPS_['main'] and any(META[k]['kind'] in ('passive', 'respec') and any(node(i).get('isNotable') for i in META[k]['ids']) for k in steps): find.append('Nobody has read the passive trees of this league\'s top %s players yet, so the notables in this plan rest on Path of Building alone.' % ('%s %s' % (ASCN, TOPS)).strip())
 if YOUNG: find.insert(0, 'You are level %d, so this plans the next %d levels and not the end of the game. The boss here is a Pinnacle boss of your level, which is tougher than what the campaign sends at you. Paste a new code every 10 levels or so.' % (LEVEL, LV))
 if SOLO: find.insert(0, 'You do not trade, so nothing here has to be bought. The plan is passives, gems, and rare items to find or craft; each says how to get it. Uniques are listed only as good drops to keep.')
 # how far the plan moves when our own weights do (sway.py): from what was measured, nothing is measured again. It never stops the analysis
@@ -1938,7 +1938,7 @@ def mark(f):   # which copy of a data file this is, for moved.py
     try: import zlib; return '%08x' % zlib.crc32(open(f, 'rb').read())
     except OSError: return ''
 DATA = {'prices': str(CUR.get('fetchedAt') or '')[:10], 'top': str((TOP_ or {}).get('at') or '')[:10], 'odds': mark(os.path.join(os.path.dirname(HERE), 'references', 'mod_odds.json'))}   # what the choosing rests on beside the build
-PLAN = {'skill_group': G, 'by': 'app', 'data': DATA, 'trade': 'none' if SOLO else 'yes', 'young': YOUNG, 'budget': 99 if SOLO else BUD, 'safety': SAFE, 'focus': FOCUS, 'followed': FOL, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'top_shares': {'n': TOPS_['n'], 'by': {nname(int(i)): p for i, p in (TOPS_['notables'] or {}).items()}} if TOPS_['notables'] else None, 'notes': {},
+PLAN = {'skill_group': G, 'by': 'app', 'data': DATA, 'trade': 'none' if SOLO else 'yes', 'young': YOUNG, 'budget': 99 if SOLO else BUD, 'safety': SAFE, 'focus': FOCUS, 'followed': FOL, 'steps': [E[k] for k in steps], 'alone': [E[o['key']] for o in rows if o['key'] not in steps], 'rows': rows, 'coverage': cov, 'checked': CHECKED, 'top_players': TOP_, 'top_shares': {'main': bool(TOPS_['main'] and not TOPS_['notables']), 'both': bool(TOPS_['main'] and TOPS_['notables']), 'n': TOPS_['main_n'] or TOPS_['n'], 'by': {nname(int(i)): p for i, p in agree.shares(TOPS_).items()}} if TOPS_['notables'] or TOPS_['main'] else None, 'notes': {},
         'text': {'headline': head, 'summary': summ, 'findings': find}, 'basis_extra': 'Chosen by the app\'s own rules, without Claude: %d changes were measured and the ones that gained are listed.' % len(RES)}
 if isinstance(dr.get('in_code'), int): PLAN['points'] = {'in_code': dr['in_code'], 'dropped': [n.get('name') for n in dr.get('dropped') or []]}
 pf = A.plan_to or os.path.join(D, 'plan.json'); json.dump(PLAN, open(pf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

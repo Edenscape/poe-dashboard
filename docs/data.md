@@ -38,7 +38,7 @@ answer is too long to show; it is then saved to a file. Check its SHA-256.
   marked `quiet`. Only the owner sees "Tell Claude: check it's still relevant". The live dashboard gets it with the morning price copy, a scheduled task that
   names the parts it copies: a new part of `cr_prices.json` has to be added there. The hourly farm figures (`earn`) were never copied for that reason: the live
   Strats list showed the typed-in ones until 29 Dec 2026. Not tested: a real patch, the morning copy with its new parts, the owner's hint on the live page.
-- Not tested: a real new league or patch, `read_top_builds.js` on poe.ninja itself, `top_builds.py`, a new tree folder on a PC.
+- Not tested: a real new league or patch, a new tree folder on a PC.
 
 ## Rising and falling prices (30 Dec 2026)
 `local/tools/price_moves.py`, run by `prices.py` every night. The nights are kept in `local/data/price_days.json` (28 nights, in divines, six of poe.ninja's lists: orbs, omens, bones, essences, Liquid Emotions, catalysts;

@@ -94,7 +94,7 @@ for i, r in enumerate(P['rows'], 1):
     if r.get('unsure'): row['unsure'] = fill(r['unsure'], ex)   # one sentence: what makes it unsure (agree.doubt)
     if r.get('alone'): row['alone'] = True   # a notable on Path of Building's word alone: nobody has read top players' trees for this build
     if r.get('unread'): row['unread'] = r['unread']   # {'take', 'drop': [[passive, [lines]]]}: what Path of Building cannot read of the passives it moves (unread.py)
-    if r.get('thin'): row['thin'] = r['thin']   # too few top players' trees were read to say whether they back it: how many
+    if r.get('thin'): row['thin'] = r['thin']   # too few top players' trees were read to say whether they back it: how many. 'main': only main trees were counted, and few have it there
     if r.get('back'): row['back'] = r['back']   # what earlier advice it undoes (followed.py)
     if r.get('range'): row['range'] = r['range']   # a gear step measured with several whole items: the least and the best of them as multiples of the row's own result (autoplan.whole_words)
     if r.get('links'): row['links'] = links(r)
@@ -217,7 +217,10 @@ supports = [{'name': x['name'], 'contribution_pct': round(x['dps_contribution_pc
 _top = P.get('top_shares') or {}   # the share of top players that takes each notable, when their trees were read for this build
 def tops(n):
     if not _top.get('by'): return ''
-    p = _top['by'].get(' '.join(n.split())); return '. Taken by %s of top players' % ('%d%%' % p if p else 'fewer than 35%')
+    p = _top['by'].get(' '.join(n.split()))
+    if _top.get('main') and (p or 0) < 35: return '. %s of top players have it in their main tree (weapon sets not counted)' % ('%d%%' % p if p else 'Fewer than 5%')
+    if _top.get('both') and (p or 0) < 35: p = None   # the main trees' share is not the whole of it
+    return '. Taken by %s of top players' % ('%d%%' % p if p else 'fewer than 35%')
 def plist(D, key):
     out = []
     for n, u in list(D.items())[:8]:

@@ -326,6 +326,17 @@ must(agree.line(TA, ju([no_(9)], [no_(3)]), '+5.2% boss DPS') == 'Path of Buildi
 must(agree.says(TA, ju([('keystones', 'Big Rule', 'Big Rule')])) == 'only 29% of top Titan Sunder players take Big Rule' and agree.says(dict(TA, any=True, of='Titan'), ju([('ascendancy', 'Other', 'Other')], [('ascendancy', 'First Pick', 'First Pick')])) == 'fewer than 10% of top Titan players, whatever their main skill, take Other, and 97% of them take First Pick, which this gives up', 'a keystone and an ascendancy pick are told by who was counted')
 must(agree.backed(TA, ju([no_(3)])) == '60% of the 38 top players compared take N3', 'the other way round: what top players take')
 
+# ---- every top player's main tree (poe.ninja's heatmap): it can back a passive, and never rule one out by itself, as weapon sets are not in it (31 Dec 2026)
+TM_ = {'main': {'1': 80, '2': 40, '3': 60, '4': 11}, 'main_n': 3171, 'of': 'Titan Sunder', 'any': False}; TB_ = dict(TM_, notables={'4': 92, '5': 20, '2': 25}, n=60, all=True)
+must([ju([no_(i)], (), TM_)['state'] for i in (1, 2, 4, 9)] == ['agree', 'agree', '', ''] and ju([no_(4)], (), TM_)['thin'][0][:2] == ('N4', 11) and ju([no_(1)], [no_(3)], TM_)['state'] == 'clash', 'main trees back a passive and speak for one that is given up; few having it there is no verdict')
+must([ju([no_(i)], (), TB_)['state'] for i in (4, 5, 2, 9)] == ['agree', 'clash', 'agree', 'clash'] and agree.shares(TB_) == {'4': 92, '1': 80, '3': 60, '2': 40, '5': 20}, 'with whole trees read as well the higher share counts, and those can say that few take it')
+must(agree.backed(TM_, ju([no_(1)], (), TM_)) == '80% of the 3,171 top players compared take N1' and agree.backed(TB_, ju([no_(4)], (), TB_)) == '92% of the 60 top players compared take N4' and agree.why_thin(TM_, ju([no_(4)], (), TM_)).startswith('Only 11% of the 3,171 top players compared have N4 in their main tree. Weapon sets are not'), 'each share is told with the players it was counted over')
+must(agree.why_thin(TM_, ju([no_(9)], (), TM_)).startswith('Fewer than 5% of the 3,171 top players compared have N9'), 'one the main trees list leaves out is under its cut')
+TBF_ = json.load(open(os.path.join(HERE, '..', 'data', 'top_builds.json'), encoding='utf-8'))['builds']; must(all(v.get('main') and v['main_n'] >= 40 and min(v['main'].values()) >= agree.MAIN and max(v['main'].values()) <= 100 for k, v in TBF_.items() if not k.endswith('|*')), 'every build with a main skill has its main trees counted')
+must(agree.says(TB_, ju([no_(5)], [no_(3)], TB_)) == 'only 20% of the 60 top players compared take N5, and 60% of the 3,171 top players compared take N3, which this gives up', 'two shares counted over different players are not called the same ones')
+must(agree.says(dict(TM_, notables={'1': 80}, n=38), ju([no_(4)], (), dict(TM_, notables={'1': 80}, n=38))) == 'fewer than 35% of the 38 top players compared take N4', 'a no is told by the whole trees that say it, not by the main trees')
+must(not agree.alone(TM_, [no_(4)], '') and agree.now(TM_, 'Old', 'Old', 'New')[0]['main'] is None and agree.now(TM_, 'New', 'Old', 'New')[0]['main'], 'a build with main trees counted is not resting on Path of Building alone, and last league\'s do not count')
+
 # ---- lines Path of Building cannot read (unread.py): a line put in by hand is left out once a newer Path of Building reads it, and the list shipped is of the pinned one
 import unread
 _r = unread.reads; FZ = 'Skills that have consumed a Frenzy Charge Gain 10% of Damage as Extra Cold Damage'; got_ = []
