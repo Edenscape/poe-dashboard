@@ -61,6 +61,13 @@ The owner's rule.
   what is there.
 - **Money speaks only when it is no close call** (`sane`): a plan that loses even at twice the estimated sale price does not lead; nor does one that rolls over
   mods already there and does not earn its cost back. This is our reading of "do not steer": without it a full ring worth 12 chaos was told to spend 3.4 div.
+  Nor does one that loses by the estimate while another earns for less than half of its cost (1 Jan 2027, our reading too: a belt was sent from 76% for 6 c to 95% for 3 div).
+- **Every plan found is judged** (1 Jan 2027). The list was cut to its 16 best earners before `byOdds` saw it. The likeliest plan, which all others are held against, is often a dear one near place 16, so chance decided whether it was there:
+  a ring with top life and one resistance read 85% or 91% by the random tries. Fire, Cold and Lightning are the same in the data (the plans with orbs alone within 0.3 points at 80,000 tries). All plans judged, 36 runs with other random tries all read
+  90 to 92% for the three. More tries alone did not help. The odds went up a little with it on good rings and boots, for a chaos or two more. More routes are listed under Other ways to make it.
+- **The plan of the last item stays only with that item** (`onWay`, 1 Jan 2027): one being followed, or the same mods copied again. A white or magic item has no name to tell it by, so its plan led on the next drop of that base, which could turn
+  a Cheap gamble into Vendor.
+- Not done: two plans that are nearly as good can still trade places when the nightly prices move, and a magic ring with life can read 91% with one resistance and 100% (for 4 c more) with another: the first step is the same.
   The page says when a craft costs about what it adds.
 - A weak start is judged as before, by estimate, and is never more than a gamble. Single rerolls are still ordered by worth; the plan wins over one when its
   odds are as good.
@@ -524,7 +531,7 @@ its own damage are no longer points to add up.
 ## Known items and known drops (27 Dec 2026)
 `local/tools/known/`: fixed cases, beside the random ones in `local/tools/stress/`.
 - `items.js` + `test_items.js` (two seconds, no browser): 25 items with the mods they really have. `test_units.py` runs it, so a release waits for it.
-- `drops.js` + `test_advice.py` (under a minute, real page): 28 drops with the call each should get. Run it after a change to `craft_app.js`, `craft_engine.js`
+- `drops.js` + `test_advice.py` (two minutes, real page): 44 drops with the call each should get, two sets of three that have to read the same whatever the element (`same`), and one that may not depend on the item before it (`first`). Run it after a change to `craft_app.js`, `craft_engine.js`
   or the crafting data. Prices are fixed in `prices.json`; `--today` uses the current ones. Not part of a release: roll weights are refreshed there, and a close
   call that moved should not stop one.
 - `test_weapons.py`: weapons priced by their DPS (their own section). `test_flux.js`: Void Flux, `test_astrid.js`: Astrid's Creativity, `test_openings.js`: Perfect Orbs to open with, `test_emotions.js`: Liquid Emotions, `test_bones.js`: bones after a dud and the Mark (their own sections).

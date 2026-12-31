@@ -757,9 +757,9 @@ window.craftMount = function (ROOT, API) {
     for (let i = 0; i < L.length; i++) { let v = null; for (const T of goals(L[i])) { const r = (await run(L[i], T, { n1: 12, n2: 200, keep: 3, refine: 0, fast: true })).ranked.sort(by)[0]; if (st !== STATE) return null; if (r && (!v || by(v, r) > 0)) v = r; } if (v) best.push({ e: L[i], v }); f(0.4 * (i + 1) / L.length); }
     best.sort((a, b) => by(a.v, b.v)); const top = best[0]; if (!top) return null;
     // the essence named last time stays while it is about as good
-    const was = WAY && sameItem(WAY.i, INFO) && best.find(b => 'ess:' + (b.e && b.e.op) === WAY.p.opener && near(b.v.evNet, evOf(top.v))), e = (was || top).e, G = goals(e), all = []; let base = null;
+    const was = onWay() && best.find(b => 'ess:' + (b.e && b.e.op) === WAY.p.opener && near(b.v.evNet, evOf(top.v))), e = (was || top).e, G = goals(e), all = []; let base = null;
     for (let k = 0; k < G.length; k++) { const x = await run(e, G[k], {}, g => f(0.4 + 0.6 * (k + g) / G.length)); if (st !== STATE) return null; if (base) base.evaluated += x.evaluated; else base = x; for (const r of x.ranked) all.push(Object.assign(r, { targets: G[k] })); }
-    return all.length ? Object.assign(base, { ranked: oncePer(all.sort(by)).slice(0, 16) }) : null;
+    return all.length ? Object.assign(base, { ranked: oncePer(all.sort(by)) }) : null;
   }
 
   /** Plan for one more good mod: a run for a good prefix and one for a good suffix, merged by cost per finished item. */
@@ -779,7 +779,7 @@ window.craftMount = function (ROOT, API) {
       }
       const ex = r => r.comb && r.comb.expected != null ? r.comb.expected : Infinity;
       const ev = r => (r.evNet == null ? 0 : -r.evNet); ranked.sort((a, b) => ev(a) - ev(b) || ex(a) - ex(b) || b.A0.p - a.A0.p);
-      ranked = oncePer(ranked).slice(0, 16);
+      ranked = oncePer(ranked);   // all of them: byOdds holds every plan against the likeliest one, often a dear one. Cut to the 16 best earners, chance decided whether that one was there
       const lead = ranked[0]; TARGETS = lead && lead.targets ? lead.targets : keep;
       const res = Object.assign({}, base, { ranked, evaluated });
       lastResult = res; renderResults(res, o); setProgress(1);
@@ -1015,7 +1015,8 @@ window.craftMount = function (ROOT, API) {
   /** On a good item the odds pick the plan, not the money (owner, 28 Dec 2026): the best chance leads, and of plans within 5 points of it the cheapest
       (within 10 when it costs less than half: 99% for 4 c is no better advice than 91% for 1 c).
       Money only speaks when it is no close call: a plan that loses even if a finished one sells for twice the
-      estimate is not one to lead with, nor is one that rolls over mods already there and does not earn its cost back. */
+      estimate is not one to lead with, nor is one that rolls over mods already there and does not earn its cost back, nor one that loses by the estimate
+      while another earns for less than half of what it costs (95% for 3 div, 76% for 6 c). It still counts for how likely a hit can be. */
   const sane = (r, Sx) => r.win == null || r.A0.p * (fillsSlot(r) ? 2 : 1) * r.win + (1 - r.A0.p) * r.A0.left > (r.A0.meanCost || 0) + (Sx || 0);
   const fillsSlot = r => !(STATE.rarity === 'rare' && !roomOn(STATE)) && !/^(forge|chaos|annul|perfect_essence)/.test((ENG.OPS.get((r.first || {}).op) || {}).kind || '');
   const fineOdds = (r, Sx) => !weakStart() && r.A0.p >= LONG_SHOT && sane(r, Sx);
@@ -1030,7 +1031,8 @@ window.craftMount = function (ROOT, API) {
     if (weakStart()) return L;   // a weak start is a gamble whatever its odds: there the least is put at risk
     const ok = L.filter(r => sane(r, Sx)), out = []; let left = ok.slice();
     while (left.length) { const best = Math.max(...left.map(r => r.A0.p)), near = left.filter(r => r.A0.p >= best - 0.05), least = Math.min(...near.map(r => r.A0.meanCost)), top = left.filter(r => r.A0.p >= best - 0.05 || (r.A0.p >= best - 0.1 && r.A0.meanCost < least / 2)).sort((a, b) => a.A0.meanCost - b.A0.meanCost); out.push(...top); left = left.filter(r => !top.includes(r)); }
-    return out.concat(L.filter(r => !ok.includes(r)));
+    const dear = r => !(r.evNet > 0) && ok.some(x => x.evNet > 0 && x.A0.p >= FAIR_P && x.A0.meanCost < r.A0.meanCost / 2);
+    return out.filter(r => !dear(r)).concat(out.filter(dear), L.filter(r => !ok.includes(r)));
   }
   /** Is the item itself a fair start? The mods on it and its base decide this, never a price. '' when it is. */
   const goodOn = () => (GOOD_FOR ? (g => STATE.mods.filter(x => x.m && g.has(x.m.id)).length)(GOOD_FOR()) : 0);
@@ -1877,8 +1879,11 @@ window.craftMount = function (ROOT, API) {
   /** The item came back after a step: the same way of going on leads while it is about as good, so near ties do not send you back and forth. */
   let WAY = null; const near = (v, top) => v != null && v >= top - Math.max(0.3 * Math.abs(top), 2 * DIV() / CPD());   // two chaos either way is nothing to change a plan for
   const wayOf = p => [!!p.desec, p.fix, p.forge != null].join();
+  /** Is this the item that plan was for: one being followed, or the same mods again. A white or magic item has no name of its own, so the plan of the last one
+      led on the next drop of that base, and an answer hung on what was pasted before it (1 Jan 2027). */
+  const onWay = () => { const m = i => i.rarity + i.mods.map(x => (x.m ? x.m.id : '?')); return !!WAY && sameItem(WAY.i, INFO) && (!!TRK || GOING || m(WAY.i) === m(INFO)); };
   function stay(L) {
-    const w = WAY, a = L[0]; if (!w || !a || !sameItem(w.i, INFO) || !(a.evNet > 0)) return L;
+    const w = WAY, a = L[0]; if (!onWay() || !a || !(a.evNet > 0)) return L;
     const hid = STATE.mods.some(x => x.de), b = L.find(r => (hid || !!r.p.desec === !!w.p.desec) && near(r.evNet, a.evNet) && r.A0.p >= LONG_SHOT && wayOf(r.p) === wayOf(w.p)) || (hid ? a : L.find(r => !!r.p.desec === !!w.p.desec && near(r.evNet, a.evNet) && r.A0.p >= LONG_SHOT)) || a;
     return b === a ? L : [b].concat(L.filter(r => r !== b));
   }

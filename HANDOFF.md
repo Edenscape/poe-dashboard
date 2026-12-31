@@ -14,7 +14,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 1 Jan 2027, after the waits at the start, on saves and in crafting were cut.
+Last updated: 1 Jan 2027, after the same ring got the same odds whatever its element.
 
 ## Released
 - Latest release: **2026.12.31.3** (tag on `d104e95`, 31 Dec 2026): the new name, Exile Desk, and everything on `main` up to that commit.
@@ -24,6 +24,7 @@ Last updated: 1 Jan 2027, after the waits at the start, on saves and in crafting
   in use by installed apps, whose old rules leave the new part aside (tried).
   Crafting: a craft that is followed is judged as its first step was, so a Greater Essence no longer ends in Stop and vendor it (`docs/crafting.md`, No budget).
   Crafting: a goal of five or six good mods gets a plan and a cost, and "cannot" is only said when a rule of the game forbids it (`docs/crafting.md`, The plan that adapts after every roll).
+  Crafting: every plan found is judged by its odds, and an answer no longer hangs on the item pasted before it (`docs/crafting.md`, No budget).
   Crafting: weapon mods that need something say what, and mods that add little on a physical weapon are no hit (`docs/crafting.md`).
   Analysis: one plan in the headline and on the page, a better choice of steps, and what minions, companions, Chaos Inoculation, a low level and Essence Drain broke (`docs/analysis.md`, What very different builds broke).
   Look: the box over the game and the update notice are in the refined look (`docs/app.md`).
@@ -55,8 +56,6 @@ Optional, when the owner asks for it:
 - **Two desecrated mods on one item** (`docs/crafting.md`, Unsure rules): the wiki says that an item can take another bone after its reforge. Try it on junk in the game first; if it holds, the plans can use it.
 - **For new players.** What would stop them (from a read of the code, no new player asked): a build only gets in as a Path of Building code, the unsigned app and Git and uv to install, a long analysis,
   crafting for profit only. A running analysis shows its numbers and plan early since 31 Dec 2026.
-
-Found, not looked into: a ring with top life and one resistance reads 90% with Fire and 84 to 85% with Cold or Lightning (the known-drops rule allows 3 points between them). It was so before 1 Jan 2027's speed work.
 
 Dropped: character import (it needs a client ID from Grinding Gear Games).
 

@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); A = argparse.ArgumentParser(); A.add_argument('--today', action='store_true'); A.add_argument('--show', action='store_true'); A.add_argument('--only', default=''); A.add_argument('--repo', default=os.path.join(HERE, '..', '..', '..')); A = A.parse_args()
 JS = """const D = require(process.argv[1]), C = require(process.argv[2]), f = require('fs'), J = n => JSON.parse(f.readFileSync(process.argv[3] + '/local/data/' + n + '.json', 'utf8')), T = {};
 for (const b of C.createEngine(J('cr_index'), J('cr_prices')).filterBases()) T[b.slug] = b; const rx = r => r ? r.source : null;
-console.log(JSON.stringify(D.map((d, i) => ({ name: d.name, call: d.call, never: rx(d.never), says: rx(d.says), step: rx(d.step), then: d.then, text: d.text.map(l => l === '%NAME%' ? 'Known Drop ' + String.fromCharCode(65 + i) : l.replace(/^(@@?)(\\w+)$/, (_, a, s) => T[s][a === '@' ? 't1' : 't2'][0])).join('\\n') }))))"""
+console.log(JSON.stringify(D.map((d, i) => ({ name: d.name, call: d.call, never: rx(d.never), says: rx(d.says), step: rx(d.step), then: d.then, same: d.same, first: d.first && d.first.join('\\n'), text: d.text.map(l => l === '%NAME%' ? 'Known Drop ' + String.fromCharCode(65 + i) : l.replace(/^(@@?)(\\w+)$/, (_, a, s) => T[s][a === '@' ? 't1' : 't2'][0])).join('\\n') }))))"""
 def kind(title):   # the first words of the answer, as one of the calls in drops.js
     t = title.split(':')[0].lower()
     return next((k for w, k in (('gamble', 'Gamble'), ('long shot', 'Gamble'), ('maybe', 'Gamble'), ('worth a look', 'Gamble'), ('then sell', 'Sell'), ('check price', 'Sell'), ('sell', 'Sell'), ('vendor', 'Vendor'), ('blank', 'Blank'), ('worth it', 'Craft'), ('craft', 'Craft')) if w in t), title or 'no answer')
@@ -26,7 +26,9 @@ try:
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(viewport=dict(width=1400, height=950)); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200]))
         pg.route('**/raw.githubusercontent.com/**', lambda r: r.abort())   # the app would read tonight's prices over the ones it was built with
-        pg.goto(url); pg.wait_for_selector('[data-go=craft]', state='attached'); pg.wait_for_timeout(2000); pg.evaluate("document.querySelector('[data-go=craft]').click()"); pg.wait_for_selector('#item-text'); pg.wait_for_timeout(1500)
+        def opened(): pg.goto(url); pg.wait_for_selector('[data-go=craft]', state='attached'); pg.wait_for_timeout(2000); pg.evaluate("document.querySelector('[data-go=craft]').click()"); pg.wait_for_selector('#item-text'); pg.wait_for_timeout(1500)
+        def says(t): return pg.evaluate("async t => { await document.querySelector('#craft .cr').__crClip(t, () => {}); return ['#triage h3', '#verdict'].map(q => (document.querySelector('#craft .cr ' + q) || {}).textContent || '').join(': '); }", t)
+        opened(); same = {}
         for d in drops:
             if A.only.lower() not in d['name'].lower(): continue
             r = pg.evaluate("async t => { let s = null; const a = await document.querySelector('#craft .cr').__crClip(t, x => { s = x; }); return Object.assign({ first: (s && s.kind !== 'wait' && s.title) || '', head: (document.querySelector('#craft .cr #triage h3') || {}).textContent || '', lead: (document.querySelector('#craft .cr #results .top1 .plan-t') || {}).textContent || '' }, a || s || {}); }", d['text']); k = kind(r.get('title', '')); page = pg.evaluate("['#triage','#verdict','#reroll .tri-head'].map(q => (document.querySelector('#craft .cr ' + q) || {}).textContent || '').join(' ')"); all_ = ' '.join(str(r.get(x) or '') for x in ('title', 'step', 'add', 'text')); why = []
@@ -43,6 +45,12 @@ try:
                 L = d['text'].replace('Rarity: Magic\n', 'Rarity: Rare\nKnown Step\n') + '\n' + d['then']
                 n = pg.evaluate("async t => { const a = await document.querySelector('#craft .cr').__crClip(t, () => {}); return Object.assign({ head: (document.querySelector('#craft .cr #triage h3') || {}).textContent || '' }, a || {}); }", L)
                 if kind(n.get('title', '')) != 'Craft' or n.get('head') != 'Keep going': why.append('after that step it says "%s" (the page: "%s")' % (n.get('title'), n.get('head')))
+            if d.get('same'):
+                m = re.search(r'([\d.]+)% chance', page); same.setdefault(d['same'], []).append((k, float(m.group(1)) if m else 0)); L = same[d['same']]
+                if len({x[0] for x in L}) > 1 or max(x[1] for x in L) - min(x[1] for x in L) > 3: why.append('these are worth the same, and they read ' + ', '.join('%s %g%%' % x for x in L))
+            if d.get('first'):   # on a fresh page each: alone, and with the other item copied before it
+                opened(); alone = says(d['text']); opened(); says(d['first']); after = says(d['text'])
+                if alone != after: why.append('alone it says "%s", after another item "%s"' % (alone[:150], after[:150]))
             if errs: why.append('script error: ' + errs[0]); errs.clear()
             bad += bool(why); print(('WRONG ' if why else 'ok    ') + d['name'] + (': ' + '; '.join(why) if why else ''), flush=True)
             if A.show or why: print('        ' + all_[:330], flush=True)

@@ -1,7 +1,8 @@
 /* Drops with the call a player should get, for test_advice.py. The calls come from the owner's rules (two good mods on a fair base before a plain
    Craft, thorns and low rolls are not good, a corrupted item is only priced, a low base is flagged, all low rolls is a vendor item, Omen of Putrefaction is never the advice), not from what the advisor said that day.
    call: the calls that are right, any of them: Craft, Gamble (Cheap gamble, Gamble, Long shot), Sell (also Check price, and Fill the slot, then sell),
-   Vendor, Blank. step, then: the first step, and the mod it puts on a magic item: copied again with it, the answer still has to be Craft. never: words the answer may not have. "@slug" is that type's best base, "@@slug" its second best.
+   Vendor, Blank. same: drops with the same word are worth the same, so they get the same call and odds within 3 points. first: another item copied just before; the answer has to be the one it
+   gets on its own. step, then: the first step, and the mod it puts on a magic item: copied again with it, the answer still has to be Craft. never: words the answer may not have. "@slug" is that type's best base, "@@slug" its second best.
    A call here is wrong? Change it here first, then the advisor. */
 const it = (cls, base, mods, o = {}) => ({ text: ['Item Class: ' + cls, 'Rarity: ' + (o.rarity || 'Rare'), ...(o.rarity ? [] : ['%NAME%']), base, '--------', 'Item Level: ' + (o.ilvl || 82), ...(o.imp ? ['--------', o.imp + ' (implicit)'] : []), ...(mods.length ? ['--------', ...mods] : []), ...(o.corrupted ? ['--------', 'Corrupted'] : [])] });
 const ring = (mods, o) => it('Rings', 'Iron Ring', mods, Object.assign({ imp: 'Adds 2 to 4 Physical Damage to Attacks' }, o)), body = (mods, base = '@Body_Armours_str') => it('Body Armours', base, mods);
@@ -10,6 +11,15 @@ module.exports = [
   // ---- good starts with room: craft
   { name: 'ring: high life, two high resistances, three slots free', ...ring([LIFE, FIRE, COLD]), call: ['Craft'] },
   { name: 'the same ring with Lightning in place of Fire', ...ring([LIFE, LIGHT, COLD]), call: ['Craft'] },
+  // ---- the same ring by element read 90%, 85% and 84%, and with a low mod beside it 89%, 99% and 90% (1 Jan 2027): the likeliest plan, which the others are held against, was cut from the list or not by chance
+  { name: 'ring: high life and Fire, four slots free', ...ring([LIFE, FIRE]), call: ['Craft'], same: 'one resistance' },
+  { name: 'ring: high life and Cold, four slots free', ...ring([LIFE, COLD]), call: ['Craft'], same: 'one resistance' },
+  { name: 'ring: high life and Lightning, four slots free', ...ring([LIFE, LIGHT]), call: ['Craft'], same: 'one resistance' },
+  { name: 'ring: good life, low strength and Fire, three slots free', ...ring(['+92 to maximum Life', '+6 to Strength', FIRE]), call: ['Craft'], same: 'one resistance, low strength' },
+  { name: 'ring: good life, low strength and Cold, three slots free', ...ring(['+92 to maximum Life', '+6 to Strength', COLD]), call: ['Craft'], same: 'one resistance, low strength' },
+  { name: 'ring: good life, low strength and Lightning, three slots free', ...ring(['+92 to maximum Life', '+6 to Strength', LIGHT]), call: ['Craft'], same: 'one resistance, low strength' },
+  // ---- the plan of the item before it led here (86% for 89%), as a magic one has no name to tell it by (1 Jan 2027)
+  { name: 'ring: high life, low mana and Lightning, after a magic ring', ...ring([LIFE, '+15 to maximum Mana', LIGHT]), call: ['Craft'], first: ring([LIFE], { rarity: 'Magic' }).text },
   { name: 'ring: life, mana and two resistances, two slots free', ...ring([LIFE, '+155 to maximum Mana', FIRE, COLD]), call: ['Craft'] },
   { name: 'body armour, best base: top life, top armour, high resistance', ...body(['+230 to maximum Life', '+300 to Armour', FIRE]), call: ['Craft'] },
   { name: 'boots, best base: 30% movement speed, high life, high resistance', ...it('Boots', '@Boots_str', ['30% increased Movement Speed', '+145 to maximum Life', COLD]), call: ['Craft'] },
