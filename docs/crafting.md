@@ -99,6 +99,7 @@ An item holds one desecrated mod, so a bad reveal has to go before the next bone
   It needs the essence slot free: the next bone, taking the filler off, frees it again.
 - **The Mark** (`ABYSS`, `markIdx`, `MARK_FLOOR`): Essence of the Abyss takes a random mod and leaves the Mark on a side picked at random of those with room. The next bone always takes the Mark; the hidden mod comes on
   its side, at level 33 or more. An Ancient bone (40) costs far more than the essence and a Preserved one. Never put beside a desecrated mod: the item would be stuck.
+- **How fast** (1 Jan 2027): through the page, 195 random items took 1.2 seconds in the middle and 4 at most. Remembering repeated draws was tried and gave nothing.
 - **In the adaptive plan** (`solveGroups`): `s.mk` is the Mark, moves `over` and `mark`. Not for five mods or more, nor four with chaos resistance among them, as it makes three times the groups. The moves are packed in rows (`MC`, `TO`, `PR`) and starting over is worked out in one go (`Q`), so one to three mods plan about as fast as before; four take up to half as long again.
 - **The odds of a reveal** in the adaptive plan now count the chance that all three offers are low rolls of what is wanted (up to 23% on a side with few kinds left): it assumed there was always something else to take.
 - **On the page:** `overGets` in `src/craft_app.js`. Step by step remembers that a hidden mod came from a Mark (`S.reveal.mark`). A plain copy does not say which side a Mark is on: Ctrl+Alt+C does.

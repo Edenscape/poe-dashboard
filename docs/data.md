@@ -90,3 +90,4 @@ Arms has 23% of the ladder, Abyssal Lich 0.2%; read four each, they counted the 
 - A change log entry stamped ahead of its push fails the files check until that time passes.
 - The verify skill's comparison with the live files said `main.js` and `more.js` differ, as it did not know they are stored with short names. It says the same of `craft_app.js` since 29 Dec 2026, for the same reason.
 - `stress/setup.sh` builds the page as written and stops when its test hook is missing: if every item times out, look there first.
+- **The crafting stress test made every item on one base of its kind until 1 Jan 2027** (`gen.js` gave the base itself where its name was asked for), so bases with fewer prefixes or suffixes were never tried. They hold now.

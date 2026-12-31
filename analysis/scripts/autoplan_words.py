@@ -21,6 +21,9 @@ if capped:
     for el in SHORT:   # another step that closes it by itself
         k = next((k for k in steps if k in ST and el not in fx and 'res' in ST[k] and ST[k]['res'][el] >= 75 > PREV[k]['res'][el]), None)
         if k and rows_at.get(k): fx[el] = by_[el] = rows_at[k]
+    for el, n_ in by_.items():   # the row itself says it as well: someone who buys the piece for its first lines would leave the gap open (1 Jan 2027)
+        o_ = next((o for o in rows if rows_at.get(o['key']) == n_), None)
+        if o_ and META[o_['key']]['kind'] in ('gear', 'unique'): o_['why'] = ((o_.get('why') or '') + ' It also closes the gap in your %s resistance%s.' % (el, '' if META[o_['key']]['kind'] == 'unique' else ', so the new one needs that line too: %s is what was measured' % next((short(t) for t in (META[o_['key']].get('whole') or {}).get('new', []) + (META[o_['key']].get('whole') or {}).get('keep', []) if re.search(r'\b(%s|all elemental) (and \w+ )?resist' % el, t, re.I)), 'enough to reach 75%'))).strip()
     summ.append('Fix first: %s resistance is under 75%%.%s%s' % (' and '.join(capped), ''.join(' Step %d %s %s.' % (n, 'closes' if el in by_ or any(META[k].get('el') == el and shut(k) for k in FIX) else 'closes part of', el) for el, n in fx.items() if el) if fx else '',
                 (' After the whole plan %s %s still under the cap.' % (' and '.join(still), 'is' if len(still) == 1 else 'are')) if still else (' The whole plan ends with all three at the cap.' if end else '')))
 find = []; dr_added = (H.get('dropped') or {}).get('added')
