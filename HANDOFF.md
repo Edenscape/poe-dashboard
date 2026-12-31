@@ -14,7 +14,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 1 Jan 2027, after a followed craft was given the same judge as its first step.
+Last updated: 1 Jan 2027, after goals of five and six good mods got a plan where the page said there was no way.
 
 ## Released
 - Latest release: **2026.12.31.3** (tag on `d104e95`, 31 Dec 2026): the new name, Exile Desk, and everything on `main` up to that commit.
@@ -23,6 +23,7 @@ Last updated: 1 Jan 2027, after a followed craft was given the same judge as its
 - **Not released yet:** the rule that a Forgemark keeps its side is no longer listed as unsure; passives checked against every top player (`docs/analysis.md`, Top players against Path of Building). Its data is already
   in use by installed apps, whose old rules leave the new part aside (tried).
   Crafting: a craft that is followed is judged as its first step was, so a Greater Essence no longer ends in Stop and vendor it (`docs/crafting.md`, No budget).
+  Crafting: a goal of five or six good mods gets a plan and a cost, and "cannot" is only said when a rule of the game forbids it (`docs/crafting.md`, The plan that adapts after every roll).
   Crafting: weapon mods that need something say what, and mods that add little on a physical weapon are no hit (`docs/crafting.md`).
   Analysis: one plan in the headline and on the page, a better choice of steps, and what minions, companions, Chaos Inoculation, a low level and Essence Drain broke (`docs/analysis.md`, What very different builds broke).
   Look: the box over the game and the update notice are in the refined look (`docs/app.md`).

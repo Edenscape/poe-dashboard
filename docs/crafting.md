@@ -303,6 +303,13 @@ The owner's rule. Every roll changes what comes after, so nothing past the next 
   step by it).
 
 ## The plan that adapts after every roll (28 Dec 2026)
+- **Goals that rarely land** (1 Jan 2027). Three faults together made five and six good mods look impossible, or twice as dear:
+  - `START_MIN`: working out what starting over is worth stopped at 1 finished item in 2,000. Under that the plan never settled, threw every item away and finished none in 300,000. It is 1 in 100,000 now, and settles three times faster.
+  - Six mods had more groups than `SMART_MAX` (87 thousand of 60), so there was no adaptive plan at all. A fractured mod in the way for good (`dead`) is now one group, which halves them and changes no answer. Moves go in two long rows from the
+    start: six mods run in 250 MB, where they took over 2 GB. Six mods look at one opening, not two.
+  - `capS`: with a goal (`rankBy` fit, no typed sale price) a try may cost five times what the plan says a finished one takes. Held to 150 div, most tries that finish such an item counted as failed.
+  - `local/tools/known/test_rare.js`: both kinds get a plan, what it says against what it plays, and what `cannotBe` names.
+  - Not tested: six mods on a real phone (20 to 40 s here). Not done: two crafted mods among six (Astrid's Creativity) can still be too many groups; then the set routes alone are left.
 The set routes fix their orbs up front; this one picks the cheapest next move from wherever the item is. Exact mods only: "any good mod" (every pasted drop) is
 planned as before.
 - `solveSmart` in `dashboard/craft_engine.js`: items are grouped by what matters (each wanted mod free, on, or shut out by a low roll of its own kind; other
@@ -315,7 +322,7 @@ planned as before.
 - It leads when nothing pays by estimate and it is the cheapest with the bother counted. Otherwise it is always among the first routes.
 - `local/tools/known/test_smart.js` (two minutes, not part of a release): six known goals, `--random N` for more. Every move legal, expected against played
   within 30%, no dearer than the set routes.
-- Not tested: a white base on the page (the engine was), six wanted mods.
+- Looked at on the page from a white base with five and six mods (1 Jan 2027).
 - Not done: Hinekora's Lock (over 500 div; Homogenising omens and recombining are not in this league) and marking several mods for one reforge are not among its moves; it waits while a hidden mod is
   unrevealed (the set routes say reveal); a Fracturing Orb's step can only be pasted, not recorded by hand.
 
@@ -437,6 +444,9 @@ Under the Buy card: what a magic base with one or two of the wanted mods, or a r
   are currency alone (the item's estimated worth counts 0 unless typed). Another white base counts as a bother of 0.1 div, not Worth crafting from. A typed Real
   price finished brings the profit judgement back. The Buy card gives the count of bases for the plan on show and no price to pay.
 - No route finishing: planned again with ten times the limit a try (`capDiv` in `src/craft_app.js`), so it still says what one takes. Slow on a five mod goal.
+- **Never "no way" because no try finished** (1 Jan 2027: real gloves with five or six good mods were called impossible). `cannotBe` in `craft_engine.js` names what the rules of the game forbid: more wanted mods than a side holds, two that
+  shut each other out, a fractured mod in the way. Only then does the page say This item cannot become that, with the reason (`neverWhy`). Else it is Possible, but too unlikely to aim for. A target of another kind of item or too
+  high for the item level says that it can be made, but not from yours.
 - The target stays while the same item comes back (`keepGoal`), and is dropped by another item, Drop the target, or Aim for any good mod.
 - **Missing prices are ignored in planning** (owner's rule, replaces flagged and never the top pick): `P` in `craft_engine.js` reads them as 0, routes and
   rerolls compete as usual, and `noPrice` only makes the cost end in "+ ?" (named under Numbers). On 28 Dec no orb or omen the planner uses was without a price.

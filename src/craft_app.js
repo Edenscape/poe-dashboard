@@ -1378,10 +1378,10 @@ window.craftMount = function (ROOT, API) {
     if (info.rarity === 'unique') return aimSay(text, 'That is a unique: it cannot be crafted.');
     if (!info.slug || !info.mods.some(x => x.m && !x.unk)) return aimSay(text, 'No mods could be read from that. In game, hover the item and press Ctrl+Alt+C, then paste it here.');
     if (!STATE || noCraft()) return copyItem(text, all);
-    if (info.slug !== STATE.slug) return aimSay(text, `That is ${esc(info.base.n)}, another kind of item than the one you have, so yours cannot become it.`, true);
+    if (info.slug !== STATE.slug) return aimSay(text, `It can be made, but not from yours. Yours is ${esc(STATE.base.n)} and that is ${esc(info.base.n)}: another kind of item, and a craft never changes the base.`, true);
     const g = goalOf(info, STATE.ilvl, all); if (!g.pick.length) return aimSay(text, 'None of its mods can be crafted.');
     const high = g.pick.filter(x => (x.m.lvl || 0) > STATE.ilvl), no = g.pick.filter(x => !high.includes(x) && !ENG.canRoll(STATE.slug, STATE.base, x.m.fam)), names = L => L.map(x => esc(noRange(x.text))).join('; ');
-    if (high.length || no.length) return aimSay(text, `Yours cannot get there. ${high.length ? `It is item level ${STATE.ilvl}, and this needs ${Math.max(...high.map(x => x.m.lvl))}: ${names(high)}. ` : ''}${no.length ? `${esc(STATE.base.n)} cannot roll: ${names(no)}.` : ''}`, true);
+    if (high.length || no.length) return aimSay(text, `${no.length ? 'Yours cannot get there.' : 'It can be made, but not from yours.'} ${high.length ? `It is item level ${STATE.ilvl}, and this needs ${Math.max(...high.map(x => x.m.lvl))}: ${names(high)}. ` : ''}${no.length ? `${esc(STATE.base.n)} cannot roll: ${names(no)}.` : ''}`, true);
     clearTimeout(AUTO_RUN_T); AUTO_RUN_T = null; AUTO_RUN = false; dropIdeas(); $('#e-value').value = '';
     S.copy = Object.assign(g.memo, { t: text, on: true }); S.targets = g.targets; S.targetsSlug = STATE.slug; S.autoTargets = false; S.goal = 'exact'; S.use = ''; PLAN_VERDICT = null; TRK = null; renderTrack();
     parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); renderTriage(); persist();
@@ -1447,7 +1447,7 @@ window.craftMount = function (ROOT, API) {
     if (!BUY || !goalOn()) { v.innerHTML = ''; v.hidden = true; return; }
     v.hidden = false; if (BUY.busy) { v.innerHTML = '<p class="note">Working out what a base may cost…</p>'; return; }
     const head = `<div><b>Buy: ${esc(BUY.base)}</b><span class="note">white, item level ${BUY.ilvl} or higher</span></div>`;
-    if (BUY.none) { v.innerHTML = `<div class="buy"><div class="buy-h">${ico(BUY.base)}${head}</div><p class="note"><b>No try finishes, even with ${FAR_DIV} div</b>, so no count of bases can be given. Ask for fewer or lower mods.</p></div>`; return; }
+    if (BUY.none) { v.innerHTML = `<div class="buy"><div class="buy-h">${ico(BUY.base)}${head}</div><p class="note"><b>No try finished, even with ${FAR_DIV * (aiming() ? 10 : 1)} div each</b>, so no count of bases can be given. If one is for sale, buy it.</p></div>`; return; }
     const b = BUY, a = b.at, n = x => Math.max(1, Math.round(x)), ok = b.pay > 0, aim = aiming() && !b.typed, one = a.p >= 0.95, cur = b.cost / b.p;
     const many = one ? '<b class="num">1</b><small>for each finished item</small>' : `<b class="num">${n(a.each)}</b><small>for each finished item, on average${a.n90 > n(a.each) ? ` · ${a.n90} to be nearly sure of one` : ''}</small>`;
     const pay = !ok ? '<b class="num bad-t">Nothing</b><small>no price for the base makes this pay</small>' : b.pay < 1 ? '<b class="num">under 1 ex</b><small>each: only when it is nearly free</small>' : `<b class="num">${money(b.pay)}</b><small>each</small>`;
@@ -1718,7 +1718,7 @@ window.craftMount = function (ROOT, API) {
     if (call === 'mine') { const m = PLAN_VERDICT === 'mine' && PLAN_TOP && nextMove(PLAN_TOP); return out('Improve it', 'good', m || null, m ? m.text : 'No plan improves it.', { g: 0 }); }
     if (call === 'done') return out('Done', 'good', null, `It has what you were after. ${niceSay()}${worth}`);
     if (call === 'white') return out('Start from a white base', 'bad', null, `Finishing this one takes more than the ${money(fallEx())} a finished one takes from white. Sell or vendor it.`, { g: 4 });
-    if (call === 'aim') { const m = PLAN_VERDICT === 'aim' && PLAN_TOP && nextMove(PLAN_TOP); return out('Next step', m ? 'good' : 'warn', m || null, m ? m.text : 'No way to your target from this item.', { g: 2 }); }
+    if (call === 'aim') { const m = PLAN_VERDICT === 'aim' && PLAN_TOP && nextMove(PLAN_TOP); return out('Next step', m ? 'good' : 'warn', m || null, m ? m.text : neverWhy() ? 'This item cannot become your target.' : 'Your target is too unlikely from this item.', { g: 2 }); }
     if (call === 'craft' || call === 'maybe') {
       const m = PLAN_TOP && nextMove(PLAN_TOP), sure = call === 'craft';
       return out(sure ? 'Craft' : PLAN_WORD || 'Maybe craft', sure ? 'good' : 'warn', m || null, !m ? 'Open the app for the steps.' : sure ? `${m.text} It already has ${goodOn()} good mod${goodOn() === 1 ? '' : 's'}.` : `${m.text} ${PLAN_WHY}${orElse}`, { g: sure ? 1 : 2, craft: sure, sort: PLAN_EV || 0 });
@@ -1872,11 +1872,20 @@ window.craftMount = function (ROOT, API) {
     const b = L.find(r => fills(r) && (r.evNet > 0 || !(a.evNet > 0) || fineOdds(r, STATE ? nowDiv() * DIV() : 0)) && r.evNet != null && r.A0.p >= LONG_SHOT); if (!b || (a.evLo > 0 && a.evNet >= 1.5 * b.evNet)) return L;
     return [b].concat(L.filter(r => r !== b));
   }
+  /** Why the goal can never be met from this item, or '': then no try finished, which is unlikely and not impossible. */
+  function neverWhy() {
+    const c = STATE && TARGETS.length && !anyGoal() ? ENG.cannotBe(STATE, TARGETS) : null; if (!c) return '';
+    return c.lock ? `${esc(plainMod(c.lock))} is fractured, so it never comes off, and it is in the way.` : c.pair ? `${esc(shortGoal(c.pair[0]))} and ${esc(shortGoal(c.pair[1]))} cannot be on one item together.` : `It holds ${c.room} ${c.side}${c.room === 1 ? '' : 'es'}, and the goal has more.`;
+  }
+  const RARE_TIP = 'Make a mod or two nice to have, or ask for lower tiers.';
   function renderResults(res, o) {
     const R0 = slotsFirst(res.ranked); const div = DIV();
     const R = R0.length ? sortedRoutes(R0, effectiveSort(res.V == null && R0.some(r => r.evNet != null) ? 1 : res.V)).slice() : R0.slice();
     const est = res.V == null && R0.some(r => r.evNet != null); syncSortControl(est ? 1 : res.V);
-    if (!R.length) { const anyEx = Object.values(readEx()).some(Boolean); $('#results').innerHTML = `<div class="warnbox">No route reaches these targets${anyEx ? ' without the things you left out. Untick some under Prices and settings, or' : '. Try'} ${anyEx ? 'ask' : 'asking'} for fewer or lower mods.</div>${slotNote()}`; $('#verdict').innerHTML = ''; if (!res.partial) noFit('No route reaches the targets on this item.'); return; }
+    if (!R.length) {
+      const anyEx = Object.values(readEx()).some(Boolean), why = neverWhy(); PLAN_TOP = null;   // the last item's plan stayed, and the Buy card counted bases by it
+      $('#results').innerHTML = `<div class="warnbox">${why || `None of the crafts tried here finished${anyEx ? ' without the things you left out. Untick some under Prices and settings, or make a mod nice to have.' : `. ${RARE_TIP}`}`}</div>${slotNote()}`; $('#verdict').innerHTML = ''; if (!res.partial) noFit('None of the crafts tried reached the goal on this item.'); return;
+    }
     const V = res.V, Sx = res.S, weakNow = est && STATE ? weakStart() : '';   // a weak start never reads as likely to pay, whatever the estimate says
     // verdict
     const best = R0[0]; let vh = ''; PLAN_TOP = best || null; PLAN_WORD = PLAN_WHY = '';
@@ -2571,7 +2580,7 @@ window.craftMount = function (ROOT, API) {
       head = '<div class="tri-head warn"><h3>Start from a white base</h3></div>';
     } else if (call === 'aim') {
       const n = TARGETS.length, k = n - ENG.missingTargets(STATE, TARGETS).length, ok = PLAN_VERDICT === 'aim' || (S.copy.made && !PLAN_VERDICT && !lastResult);
-      head = `<div class="tri-head${ok ? ' good' : ' warn'}"><h3>${ok ? S.copy.on ? 'How to get there' : 'How to make it' : 'No way there from this item'}</h3>${ok ? !n ? '<p>Add the mods it should have.</p>' : k ? `<p>It has ${k} of the ${n} ${niceT().length ? 'must-haves' : 'mods'} already.</p>` : '' : '<p>Ask for fewer or lower mods, or start from another item.</p>'}</div>`;
+      head = `<div class="tri-head${ok ? ' good' : ' warn'}"><h3>${ok ? S.copy.on ? 'How to get there' : 'How to make it' : neverWhy() ? 'This item cannot become that' : 'Possible, but too unlikely to aim for'}</h3>${ok ? !n ? '<p>Add the mods it should have.</p>' : k ? `<p>It has ${k} of the ${n} ${niceT().length ? 'must-haves' : 'mods'} already.</p>` : '' : `<p>${neverWhy() || 'Nothing forbids it, so one can drop or be for sale. But no craft tried here finished, so there is no cost to give.'}</p>`}</div>`;
     } else if (call === 'mine') {
       head = `<div class="tri-head"><h3>Improve it for yourself</h3></div>`;
     } else if (call === 'reroll' && RR_PAYS.over) {

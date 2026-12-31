@@ -34,7 +34,7 @@
   /* Catalysts: which mod groups each one's quality favours (poe2brain's mod tags). Quality per use is 5% on a normal item, 2% on a
      magic one and 1% on a rare one, up to 20%. */
   const CATALYSTS = {"jewellery":{"Flesh Catalyst":["DamageTakenGainedAsLife","IncreasedLife","LifeGainedFromEnemyDeath","LifeLeech","LifeRegeneration","MaximumLifeIncreasePercent","PercentDamageGoesToMana"],"Neural Catalyst":["IncreasedMana","LightRadiusAndManaRegeneration","ManaGainedFromEnemyDeath","ManaLeech","ManaRegeneration","MaximumManaIncreasePercent","PercentDamageGoesToMana"],"Carapace Catalyst":["EnergyShieldPercent","EvasionRatingPercent","IncreasedEnergyShield","IncreasedEvasionRating","IncreasedPhysicalDamageReductionRatingPercent"],"Adaptive Catalyst":["AllAttributes","Dexterity","Intelligence","Strength"],"Reaver Catalyst":["ColdDamage","FireDamage","IncreaseSocketedGemLevel","IncreasedAccuracy","LifeLeech","LightningDamage","ManaLeech","PhysicalDamage"],"Sibilant Catalyst":["IncreaseSocketedGemLevel","IncreasedCastSpeed","SpellDamage"],"Skittering Catalyst":["IncreasedCastSpeed"],"Necrotic Catalyst":["IncreaseSocketedGemLevel"],"Xoph's Catalyst":["AllResistances","FireDamage","FireDamagePercentage","FireResistance"],"Tul's Catalyst":["AllResistances","ColdDamage","ColdDamagePercentage","ColdResistance"],"Esh's Catalyst":["AllResistances","LightningDamage","LightningDamagePercentage","LightningResistance"],"Uul-Netol's Catalyst":["LifeLeech","ManaLeech","PhysicalDamage"],"Chayula's Catalyst":["ChaosResistance","IncreasedChaosDamage"]},"jewel":{"Refined Flesh Catalyst":["CompanionLife","DamageRemovedFromManaBeforeLife","DamageTakenGainedAsLife","FlaskLifeRecovery","IncreasedTotemLife","LifeCost","LifeLeech","LifeRegenerationRate","MaximumLifeOnKillPercent","MinionLife","OfferingLife","ShadeLife"],"Refined Neural Catalyst":["DamageRemovedFromManaBeforeLife","FlaskManaRecovery","ManaGainedOnKillPercentage","ManaLeechAmount","ManaRegeneration"],"Refined Carapace Catalyst":["EnergyShieldDelay","EnergyShieldPercent","EvasionRatingPercent","FocusEnergyShield","IncreasedPhysicalDamageReductionRatingPercent","ShieldArmourIncrease"],"Refined Reaver Catalyst":["AttackDamage","BleedDuration","BleedingDamage","CrossbowDamage","CrossbowReloadSpeed","ExertedAttackDamage","IncreasedAccuracyPercent","IncreasedAttackSpeed","MaceStun","MeleeDamage","MeleeDamageIfProjectileHitRecently","MinionAttackSpeedAndCastSpeed","ProjectileDamageIfMeleeHitRecently","RageOnHit","SpearDamage","SpecificWeaponAccuracy","SpecificWeaponDamage"],"Refined Sibilant Catalyst":["BaseCurseDuration","CurseAreaOfEffect","CurseDelay","CurseEffectiveness","DamageWithTriggeredSpells","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","WeaponCasterDamagePrefix"],"Refined Skittering Catalyst":["CrossbowReloadSpeed","CurseCastSpeed","IncreasedAttackSpeed","IncreasedCastSpeed","MinionAttackSpeedAndCastSpeed","MovementVelocity","ProjectileSpeed","SummonTotemCastSpeed","WarcrySpeed"],"Refined Necrotic Catalyst":["CompanionDamage","CompanionLife","MinionAreaOfEffect","MinionAttackSpeedAndCastSpeed","MinionChaosResistance","MinionCriticalStrikeMultiplier","MinionDamage","MinionElementalResistances","MinionLife","MinionPhysicalDamageReduction","OfferingDuration","OfferingLife"],"Refined Xoph's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","FireDamagePercentage","FireResistancePenetration","IgniteChanceIncrease","IgniteEffect","MaximumFireResist","MinionElementalResistances","SurpassingChanceFissure"],"Refined Tul's Catalyst":["ColdDamagePercentage","ColdResistancePenetration","ElementalAilmentDuration","ElementalDamagePercent","FreezeDamageIncrease","FreezeThreshold","IncreasedChillDuration","MaximumColdResist","MinionElementalResistances","QuarterstaffFreezeBuildup"],"Refined Esh's Catalyst":["ElementalAilmentDuration","ElementalDamagePercent","LightningDamagePercentage","LightningResistancePenetration","MaximumLightningResistance","MinionElementalResistances","ShockChanceIncrease","ShockDuration","ShockEffect"],"Refined Uul-Netol's Catalyst":["AdditionalMaximumImpale","BleedDuration","BleedingDamage","ImpaleEffect","ImpaleSurpassingChanceExtraction","MinionPhysicalDamageReduction","PhysicalDamagePercent","SanddiskArea","SanddiskTravelDistance","SurpassingChanceFissure"],"Refined Chayula's Catalyst":["IncreasedChaosDamage","MinionChaosResistance","PoisonDuration","WitheredEffect"]}};
-  const RULES = 'd2f2e90c';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
+  const RULES = 'bc455da5';   // which version of this file worked the odds out: written by build.py, kept with every step recorded
   const CAT_OMEN = 'Omen of Catalysing Exaltation', DBL_OMEN = 'Omen of Greater Exaltation';
   const BASE_TIERS = {"Body_Armours_dex":["Corsair Coat|Slipstrike Vest","Wyrmscale Coat|Adorned Coat|Belted Coat|Swiftstalker Coat"],"Body_Armours_dex_int":["Austere Garb|Assassin Garb|Primal Markings","Falconer's Jacket|Rambler Jacket|Umbral Garb|Sleek Jacket"],"Body_Armours_int":["Feathered Raiment|Vile Robe","Sacramental Robe|Enlightened Robe|Flowing Raiment"],"Body_Armours_str":["Warlord Cuirass|Abyssal Cuirass","Utzaal Cuirass|Ornate Plate|Conqueror Plate|Soldier Cuirass"],"Body_Armours_str_dex":["Thane Mail|Death Mail|Dastard Armour|Maji Platemail","Overclad Armour|Shrouded Mail|Tournament Mail"],"Body_Armours_str_dex_int":["Sacrificial Regalia|Grand Regalia|Grasping Mail|Runefather's Grasping Mail",""],"Body_Armours_str_int":["Seastorm Mantle|Zenith Vestments|Ornate Ringmail","Death Mantle|Ancient Mail|Conjurer Mantle|Corvus Mantle|Wolfskin Mantle"],"Boots_dex":["Drakeskin Boots","Dragonscale Boots"],"Boots_dex_int":["Daggerfoot Shoes","Quickslip Shoes"],"Boots_int":["Sekhema Sandals","Sandsworn Sandals"],"Boots_str":["Tasalian Greaves","Vaal Greaves"],"Boots_str_dex":["Blacksteel Sabatons","Fortress Sabatons"],"Boots_str_int":["Cryptic Leggings","Warlock Leggings|Apostle Leggings|Ancient Leggings|Faithful Leggings"],"Bows":["Fanatic Bow|Obliterator Bow|Gemini Bow|Warmonger Bow|Guardian Bow","Chieftain Bow|Warbow|Cavalry Bow"],"Bucklers":["Desert Buckler","Ancient Buckler"],"Claws":["Talon Claw","Piercing Claw"],"Crossbows":["Siege Crossbow|Extravagant Crossbow|Gemini Crossbow|Elegant Crossbow|Infernal Crossbow","Desolate Crossbow|Intricate Crossbow"],"Daggers":["Crescent Dagger|Ritual Dagger|Storm Dagger|Ornate Knife","Spectral Kris|Plate Piercer|Midnight Dirk|Honed Dagger"],"Flails":["Abyssal Flail","Great Flail|Tearing Flail"],"Foci":["Tasalian Focus","Sacred Focus"],"Gloves_dex":["Polished Bracers","Barbed Bracers"],"Gloves_dex_int":["Secured Wraps","Vaal Wraps|War Wraps"],"Gloves_int":["Sirenscale Gloves","Vaal Gloves"],"Gloves_str":["Massive Mitts","Vaal Mitts"],"Gloves_str_dex":["Blacksteel Gauntlets","Cultist Gauntlets"],"Gloves_str_int":["Adherent Cuffs","Gleaming Cuffs|Tethering Bands"],"Helmets_dex":["Freebooter Cap","Trapper Hood"],"Helmets_dex_int":["Grinning Mask","Soaring Mask"],"Helmets_int":["Ancestral Tiara","Kamasan Tiara"],"Helmets_str":["Imperial Greathelm","Paragon Greathelm"],"Helmets_str_dex":["Gladiatorial Helm","Champion Helm"],"Helmets_str_int":["Cryptic Crown","Divine Crown"],"One_Hand_Axes":["Dread Hatchet","Profane Cleaver|Battle Axe"],"One_Hand_Maces":["Fortified Hammer|Akoyan Club|Strife Pick|Molten Hammer|Marauding Mace","Crown Mace"],"One_Hand_Swords":["Molten Shortsword|Imperial Sword|Messer","Temporal Blade|Vampiric Sword|Machete|Kalguuran Shortsword"],"Quarterstaves":["Aegis Quarterstaff|Dreaming Quarterstaff|Bolting Quarterstaff|Razor Quarterstaff|Striking Quarterstaff","Pious Quarterstaff|Skullcrusher Quarterstaff|Lunar Quarterstaff"],"Shields_str":["Tawhoan Tower Shield","Vaal Tower Shield"],"Shields_str_dex":["Golden Targe","Soaring Targe"],"Shields_str_int":["Blacksteel Crest Shield","Vaal Crest Shield"],"Spears":["Grand Spear|Flying Spear|Akoyan Spear|Stalking Spear|Spiked Spear|Temple Spear|Striking Spear","Guardian Spear|Pronged Spear"],"Talismans":["Maji Talisman|Jade Talisman|Fungal Talisman|Thunder Talisman|Fang Talisman","Alpha Talisman|Ashbark Talisman"],"Traps":["Mechanised Trap|Voltaic Trap|Masterwork Trap|Heavy Trap|Arsonist's Trap","Hook Trap|Lethal Trap|Amphora Trap"],"Two_Hand_Axes":["Vile Greataxe|Ember Greataxe","Monument Greataxe|Ceremonial Halberd"],"Two_Hand_Maces":["Ruination Maul|Tawhoan Greatclub|Fanatic Greathammer|Massive Greathammer|Ironwood Greathammer","Sacred Maul"],"Two_Hand_Swords":["Balanced Longsword|Tyrant Blade|Khanda|Greatsword","Ancestral Sword|Holy Longsword|Ornate Longsword|Lithe Blade"]};   // local/tools/bases.py
   let IMPL_OF = null;
@@ -1509,6 +1509,17 @@
     /** The side with no missing target on it, when all of them are on the other one. both: a goal that a good mod on either side meets. */
     function blockSide(miss) { const p = miss.some(t => t.both || t.side === PREFIX), s = miss.some(t => t.both || t.side === SUFFIX); return p && !s ? SUFFIX : s && !p ? PREFIX : null; }
     function missingTargets(state, targets) { return targets.filter(t => !targetSatisfied(state, t)); }
+    /** Why a goal can never be met from this item, by the rules of the game: { side } more wanted mods than that side holds, { pair } two that shut each other out, { lock } a fractured
+     *  mod in the way. null: nothing forbids it. A plan that never finished says how unlikely it is, not that it cannot be (1 Jan 2027). */
+    function cannotBe(state, targets) {
+      const one = t => { const L = POOLS.flatMap(p => G[state.slug].pools[p]).filter(m => t.ids.has(m.id)); return new Set(L.length ? L[0].fams.filter(f => L.every(m => m.fams.includes(f))) : []); }, F = targets.map(one), [mp, ms] = maxSlots(state, 'rare');
+      for (const sd of [PREFIX, SUFFIX]) {
+        const T = targets.filter(t => t.side === sd), room = sd === PREFIX ? mp : ms; if (T.length > room) return { side: sd, room };
+        const lock = state.mods.find(x => x.fr && x.m.isP === (sd === PREFIX) && !T.some(t => t.ids.has(x.m.id)) && (T.length >= room || targets.some((t, i) => t.side === sd && x.m.fams.some(f => F[i].has(f))))); if (lock) return { lock };
+      }
+      for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) if ([...F[i]].some(f => F[j].has(f))) return { pair: [targets[i], targets[j]] };
+      return null;
+    }
     const boneFull = (s, sd) => { const o = openOn(s); return sd ? o[sd] <= 0 : o.prefix <= 0 && o.suffix <= 0; };
     const necroNeeded = (s, sd) => addOmenNeeded(s, sd) || (boneFull(s, sd) && removeOmenNeeded(s, sd));
     function openOn(state) { let p = 0; const L = state.mods; for (let i = 0; i < L.length; i++) if (L[i].m.isP) p++; return { prefix: state.base.mp - p, suffix: state.base.ms - L.length + p }; }
@@ -1758,7 +1769,8 @@
     // for the least, starting over with another item included. Items are grouped by what matters: per target free, hit, or shut out by a low
     // roll of its own kind; how many other mods sit on each side; which one is fractured, desecrated or crafted. The odds between groups
     // are close, not exact (which junk it is hardly matters), so what the page shows always comes from playing the plan with the real rules.
-    const SMART = 'Adapt after every roll', SMART_MAX = 60000, SMART_STEPS = 20000, CLICK = 1;   // CLICK: an Exalted Orb's worth for every move, so a long way round has to earn it
+    const SMART = 'Adapt after every roll', SMART_MAX = 60000, SMART_STEPS = 20000, START_MIN = 1e-5, CLICK = 1;   // CLICK: an Exalted Orb's worth for every move, so a long way round has to earn it
+    // START_MIN: the smallest share of items taken to finish. At 0.0005 a goal that fewer than 1 in 2,000 finish never settled: its plan threw every item away and finished none in 300,000 (1 Jan 2027)
     /** Generator. Returns {act(state) => move or null (start over), n, v, left(state)} or null when the goal does not suit it. roots: what the craft starts from,
         redo: what another one of those costs, also: an item halfway through it. v and left: what finishing should cost from there, new items included,
         in real prices only: redo also counts the bother of another item, paid is that without it.
@@ -1783,7 +1795,9 @@
       const spoil = n => { if (fi < 0 || n.t[fi] !== 3) return; n.t[fi] = 0; n.s++; n.e = 1; for (const f of ['fr', 'de', 'cr', 'c2']) if (n[f] === fi + 1) n[f] = JS; };
       const JP = K + 1, JS = K + 2, W3 = []; for (let i = 0; i < K; i++) W3.push(4 ** i); const C = K + 3;
       const fillers = ex.essence || !bone2 ? [] : overwriters(s0, targets), abyss = RULE.mark && bone2 && !ex.essence && !ex.desec && P(ABYSS) != null && forcedOptions(slug, OPS.get(ABYSS)).length === 2;
-      const keyOf = s => { let k = s.mk; for (let i = 0; i < K; i++) k += 2 * s.t[i] * W3[i]; return (((((((k * 2 + s.e) * 7 + s.p) * 7 + s.s) * C + s.fr) * C + s.de) * C + s.cr) * C + s.c2) * 2 + s.xc; };
+      // a fractured mod never comes off: junk on a side the goal fills, or a low roll of a wanted mod, can only be started over from. All such are one group (half of them on six mods)
+      const nPre = isP.filter(Boolean).length, dead = s => s.fr > 0 && (s.fr <= K ? s.t[s.fr - 1] === 2 : s.fr === JP ? nPre >= mp : K - nPre >= ms);
+      const keyOf = s => { if (dead(s)) return -1; let k = s.mk; for (let i = 0; i < K; i++) k += 2 * s.t[i] * W3[i]; return (((((((k * 2 + s.e) * 7 + s.p) * 7 + s.s) * C + s.fr) * C + s.de) * C + s.cr) * C + s.c2) * 2 + s.xc; };
       const copy = s => ({ t: s.t.slice(), p: s.p, s: s.s, e: s.e, fr: s.fr, de: s.de, cr: s.cr, mk: s.mk, c2: s.c2, xc: s.xc });
       // two mods can come from an essence or alloy once Astrid's Creativity is on: cr and c2, the Mark always in cr
       const tidy = s => { if (!s.cr) { s.cr = s.c2; s.c2 = 0; } else if (s.c2 && !s.mk && s.c2 < s.cr) { const x = s.cr; s.cr = s.c2; s.c2 = x; } return s; };
@@ -1942,23 +1956,24 @@
       // ---- every group the craft can reach ----
       const ix = new Map(), S = [], M = [], id = s => { const k = keyOf(s); let i = ix.get(k); if (i === undefined) { i = S.length; ix.set(k, i); S.push(s); } return i; };
       const from = roots.map(r => id(groupOf(r))); if (also) id(groupOf(also));
+      // where each move goes, all in two long rows: with a pair of arrays a move, six mods took gigabytes (1 Jan 2027)
+      let TO = new Int32Array(1 << 16), PR = new Float64Array(1 << 16), ne = 0, nm = 0; const grow = z => { if (ne + z <= TO.length) return; const n = Math.ceil((ne + z) * 1.5), a = new Int32Array(n), b = new Float64Array(n); a.set(TO); b.set(PR); TO = a; PR = b; };
       for (let i = 0; i < S.length; i++) {
         if (S.length > SMART_MAX) return 0;
-        const s = S[i]; if (s.t.every(v => v === 1)) { M.push(null); continue; }
+        const s = S[i]; if (s.t.every(v => v === 1)) { M.push(null); continue; } if (dead(s)) { M.push([]); continue; }
         const L = []; for (const a of movesOf(s)) {
-          const O = a.out, z = O.length, to = new Int32Array(z), p = new Float64Array(z); let stayP = 0; for (let j = 0; j < z; j++) { to[j] = id(O[j][0]); p[j] = O[j][1]; if (to[j] === i) { stayP += p[j]; p[j] = 0; } }
-          if (stayP > 0.99999) continue; if (stayP) for (let j = 0; j < z; j++) p[j] /= 1 - stayP; L.push({ op: a.op, omens: a.omens, k: a.k, c: (a.c + CLICK) / (1 - stayP), c0: a.c / (1 - stayP), to, p });
+          const O = a.out, z = O.length; let stayP = 0; grow(z); for (let j = 0; j < z; j++) { const g = TO[ne + j] = id(O[j][0]); PR[ne + j] = O[j][1]; if (g === i) { stayP += O[j][1]; PR[ne + j] = 0; } }
+          if (stayP > 0.99999) continue; if (stayP) for (let j = 0; j < z; j++) PR[ne + j] /= 1 - stayP; L.push({ op: a.op, omens: a.omens, k: a.k, c: (a.c + CLICK) / (1 - stayP), c0: a.c / (1 - stayP), at: ne, z }); ne += z; nm++;
         }
         M.push(L);
         if (i % 400 === 0) yield 0;
       }
       // ---- the least it costs to finish from each: pick the best moves, see what they cost, pick again ----
-      const n = S.length, V = new Float64Array(n), pick = new Int32Array(n).fill(-1), q = (a, v) => { let c = a.c; for (let j = 0; j < a.to.length; j++) c += a.p[j] * v[a.to[j]]; return c; };
+      const n = S.length, V = new Float64Array(n), pick = new Int32Array(n).fill(-1), q = (a, v) => { let c = a.c; for (let j = a.at; j < a.at + a.z; j++) c += PR[j] * v[TO[j]]; return c; };
       const G0 = opts && opts.giveUp, mean = () => { let v = 0; for (const f of from) v += V[f]; return v / from.length; };
       // every move of every group in a row, so that going over them millions of times stays quick (30 Dec 2026: four times the groups took four times as long)
-      let nm = 0, ne = 0; for (const L of M) if (L) { nm += L.length; for (const a of L) ne += a.to.length; }
-      const m0 = new Int32Array(n + 1), e0 = new Int32Array(nm + 1), MC = new Float64Array(nm), TO = new Int32Array(ne), PR = new Float64Array(ne), end = new Uint8Array(n);
-      { let m = 0, e = 0; for (let i = 0; i < n; i++) { m0[i] = m; if (!M[i]) { end[i] = 1; continue; } for (const a of M[i]) { MC[m] = a.c; e0[m++] = e; TO.set(a.to, e); PR.set(a.p, e); e += a.to.length; } } m0[n] = m; e0[m] = e; }
+      const m0 = new Int32Array(n + 1), e0 = new Int32Array(nm + 1), MC = new Float64Array(nm), end = new Uint8Array(n);
+      { let m = 0; for (let i = 0; i < n; i++) { m0[i] = m; if (!M[i]) { end[i] = 1; continue; } for (const a of M[i]) { MC[m] = a.c; e0[m++] = a.at; } } m0[n] = m; e0[m] = ne; }
       const one = m => { let c = MC[m]; for (let e = e0[m], z = e0[m + 1]; e < z; e++) c += PR[e] * V[TO[e]]; return c; };
       yield 0;
       const Q = new Float64Array(n), di = new Int32Array(n), ds = new Int32Array(n), dz = new Int32Array(n), dc = new Float64Array(n);
@@ -1969,7 +1984,7 @@
         let e = 0; for (let i = 0; i < n; i++) if (!end[i] && pick[i] >= 0) { const m = m0[i] + pick[i]; di[e] = i; dc[e] = MC[m]; ds[e] = e0[m]; dz[e++] = e0[m + 1]; } else if (!end[i]) { V[i] = again; Q[i] = 1; }
         for (let k = 0; k < 40; k++) {
           for (let j = 0; j < e; j++) { const x = k & 1 ? j : e - 1 - j; let c = dc[x], g = 0; for (let y = ds[x], z = dz[x]; y < z; y++) { const o = TO[y], w = PR[y]; c += w * V[o]; g += w * Q[o]; } V[di[x]] = c; Q[di[x]] = g; }
-          if (G0 == null && k % 10 === 9) { let mv = 0, mq = 0; for (const f of from) { mv += V[f] / from.length; mq += Q[f] / from.length; } const d = Math.max(redo, (redo + mv - mq * again) / Math.max(0.0005, 1 - mq)) - again; again += d; for (let i = 0; i < n; i++) if (!end[i]) V[i] += Q[i] * d; }
+          if (G0 == null && k % 10 === 9) { let mv = 0, mq = 0; for (const f of from) { mv += V[f] / from.length; mq += Q[f] / from.length; } const d = Math.max(redo, (redo + mv - mq * again) / Math.max(START_MIN, 1 - mq)) - again; again += d; for (let i = 0; i < n; i++) if (!end[i]) V[i] += Q[i] * d; }
         }
         again = anew(); const now = G0 == null ? again : mean(); same = Math.abs(now - was) < 0.001 * now ? same + 1 : 0; was = now; yield 0;
       }
@@ -1984,9 +1999,9 @@
       // what those moves cost in prices alone
       const R = Float64Array.from(V), pay = paid == null ? redo : paid; let over = again, old = -1;
       // the picked moves alone, in a row; a group that starts over needs no working out
-      let pe = 0, pn = 0; for (let i = 0; i < n; i++) if (!end[i] && pick[i] >= 0) { pn++; pe += M[i][pick[i]].to.length; }
+      let pe = 0, pn = 0; for (let i = 0; i < n; i++) if (!end[i] && pick[i] >= 0) { pn++; pe += M[i][pick[i]].z; }
       const pi = new Int32Array(pn), p0 = new Int32Array(pn + 1), PC = new Float64Array(pn), pt = new Int32Array(pe), pp = new Float64Array(pe), quit = []; pe = pn = 0;
-      for (let i = 0; i < n; i++) if (!end[i]) { const a = pick[i] >= 0 && M[i][pick[i]]; if (!a) { quit.push(i); continue; } pi[pn] = i; PC[pn] = a.c0; p0[pn++] = pe; pt.set(a.to, pe); pp.set(a.p, pe); pe += a.to.length; } p0[pn] = pe;
+      for (let i = 0; i < n; i++) if (!end[i]) { const a = pick[i] >= 0 && M[i][pick[i]]; if (!a) { quit.push(i); continue; } pi[pn] = i; PC[pn] = a.c0; p0[pn++] = pe; pt.set(TO.subarray(a.at, a.at + a.z), pe); pp.set(PR.subarray(a.at, a.at + a.z), pe); pe += a.z; } p0[pn] = pe;
       for (let k = 0; k < 6000; k++) {
         for (const i of quit) R[i] = over;
         for (let j = 0; j < pn; j++) { const m = k & 1 ? j : pn - 1 - j; let c = PC[m]; for (let z = p0[m], y = p0[m + 1]; z < y; z++) c += pp[z] * R[pt[z]]; R[pi[m]] = c; }
@@ -2384,12 +2399,13 @@
       }
       const n2 = opts.n2 || 1500; const ranked = [];
       // the adaptive plan: worked out for this item, or for what the best way of opening a white or magic one leaves
-      let startOver = null, adapt = null;
+      let startOver = null, adapt = null, capS = capEx;
       if (opts.adaptive && targets.length) {
         // F: the item a craft in progress began with. Starting over means going back to one like that, not to one like today's
         const F0 = state.rarity === 'rare' ? opts.smartFrom : null, src = F0 ? F0.state : state;
         const open = src.rarity === 'rare' ? [null] : F0 ? [F0.open] : [...new Set(results.filter(r => r.prelim !== Infinity && r.p.opener && !(r.p.to > 1)).map(r => r.p.opener + '|' + (r.p.to || 0)))].slice(0, 2);
         if (!open.length) open.push('tar|1', 'tar|3');   // four high mods: no set route got there in its short run, and the page used to say there was no way at all (30 Dec 2026)
+        if (targets.length > 5) open.splice(1);   // six mods take about 20 s for each opening, and the second hardly differs
         let bestS = null;
         // what an opening leaves, and its cost. 200 goes were too few (30 Dec 2026): one lucky base among them passed for one in 200, so the plan threw good bases away
         const opened = function* (p, N) {
@@ -2416,7 +2432,8 @@
         if (bestS) {
           evaluated++; bestS.p.smart.bother = HS; bestS.p.smart.again = bestS.again; adapt = bestS.p;
           if (F0 && !bestS.p.smart.act(state)) startOver = { again: B != null ? B : bestS.v };   // another item is cheaper than saving this one
-          else { let sim = simulate(bestS.p, ctx, state, 60, 3000, capEx, SMART_STEPS); if (!(sim.p > 0)) sim = simulate(bestS.p, ctx, state, 6000, 3001, capEx, SMART_STEPS);   // on a cheap base it gives up early, so one in a hundred may finish and it still costs least
+          else { if (opts.rankBy === 'fit' && V == null) capS = Math.max(capEx, 5 * bestS.v);   // a goal is no question of profit: the tries that finish a dear one cost the most, and counted as failed at 150 div they made it look twice as dear
+            let sim = simulate(bestS.p, ctx, state, 60, 3000, capS, SMART_STEPS); for (const N of [6000, 60000]) if (!(sim.p > 0) && N * sim.meanSteps < 1e8) sim = simulate(bestS.p, ctx, state, N, 3001, capS, SMART_STEPS);   // on a cheap base it gives up early, so one in a hundred may finish and it still costs least. Tries that all run into SMART_STEPS never finish: thousands more took minutes for nothing
             if (sim.p > 0) finalists.unshift({ p: bestS.p, prelim: 0, p1: sim.p, used: sim.used }); }
         }
       }
@@ -2437,7 +2454,7 @@
       };
       const settle = L => { if (ctx.win && L.length) { const top = CEIL * (S + Math.min(...L.map(r => r.comb.expected == null ? Infinity : r.comb.expected))); for (const r of L) money0(r, top); } L.sort((a, b) => key(a) - key(b)); };
       const finish = (p, A0, seed) => {
-        const comb = combine(A0, restartEx, budgetEx, seed, 3000, capEx, S, B);
+        const comb = combine(A0, restartEx, budgetEx, seed, 3000, p.smart ? capS : capEx, S, B);
         ctx.chaosUsed = 0; const first = policy(p, ctx, state); if (first && useOf(A0.used, 'flux') && fluxOpen(state, ctx.fx)) first.fx = ctx.fx;   // a mod it can turn is progress on this step too
         const k = Math.round(A0.p * A0.N), ci = wilson(k, A0.N);
         const np = omenPlan(p, state, targets, A0.used);
@@ -2448,7 +2465,7 @@
       };
       for (let i = 0; i < finalists.length; i++) {
         const p = finalists[i].p;
-        ranked.push(finish(p, simulate(p, ctx, state, p.smart ? triesFor(finalists[i].p1, n2) : n2, 7000 + i, capEx, p.smart ? SMART_STEPS : 120), 4242 + i));
+        ranked.push(finish(p, simulate(p, ctx, state, p.smart ? triesFor(finalists[i].p1, n2) : n2, 7000 + i, p.smart ? capS : capEx, p.smart ? SMART_STEPS : 120), 4242 + i));
         yield 0.45 + 0.35 * (i + 1) / finalists.length;
       }
       settle(ranked);
@@ -2456,7 +2473,7 @@
       // refine the leaders: more samples tighten the success-rate estimate
       const topN = Math.min(opts.refine == null ? 4 : opts.refine, ranked.length);
       for (let i = 0; i < topN; i++) {
-        const old = ranked[i], p = old.p; const extra = simulate(p, ctx, state, p.smart ? n2 : opts.n3 || 3000, 31000 + i, capEx, p.smart ? SMART_STEPS : 120);
+        const old = ranked[i], p = old.p; const extra = simulate(p, ctx, state, p.smart ? n2 : opts.n3 || 3000, 31000 + i, p.smart ? capS : capEx, p.smart ? SMART_STEPS : 120);
         const A = old.sim, N = A.N + extra.N, costs = new Float64Array(N), ok = new Uint8Array(N), left = new Float64Array(N); left.set(A.left, 0); left.set(extra.left, A.N); costs.set(A.costs, 0); costs.set(extra.costs, A.N); ok.set(A.ok, 0); ok.set(extra.ok, A.N);
         let succ = 0, sum = 0; for (let j = 0; j < N; j++) { succ += ok[j]; sum += costs[j]; }
         let lf = 0; for (let j = 0; j < N; j++) lf += left[j];
@@ -3095,7 +3112,7 @@
       mulberry32, randomExample, eligiblePool, infuseOdds, corruptOf, applyOp, stepHitProb, canRoll, blockerList, anyOf, lineRanges, parseItem, blockText, finish, rollOf, stateFromInfo, freshState,
       resolveTarget, targetSatisfied, allSatisfied, wantSet, niceStep, niceOdds,
       UNID, detectSlug, openOn, planAll, planAsync, planSteps, buySteps, partSteps, simulate, combine, desecVariants, isUnrevealed, unrevealedMod, enumerateStrategies, perfectOpenings, buildCtx, policy, nextStepDetail, modDiff, stepFits, landOdds, useOf, useKey, setModWorth: f => { modWorth = f; }, forgeMarks: (state, targets) => forgeVictims(state, wantSet(targets || [])), modPoolTable, familyList,
-      rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost: listedCost, forcedMod, isEssence, craftedIdx, hasCrafted, isEmotion, JEWEL, ASTRID, SERLE, canSocket, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets,
+      rerollOptions, forgeMany, strategyName, strategyParts, allowedRoute, omenPlan, opCost: listedCost, forcedMod, isEssence, craftedIdx, hasCrafted, isEmotion, JEWEL, ASTRID, SERLE, canSocket, upgradeOpFor, freeWays, removableIdx, givesUp, omenFlags, maxSlots, counts, missingTargets, cannotBe,
     };
   }
 
