@@ -230,7 +230,7 @@ Many of the lich-only weapon mods only work while something is true. The page co
   0 of 6 crossbows, 1 of 14 spears, 0 of 30 swords. None of the 30 swords had Surrounded or Ready Stance; 38% of the top players of the main sword ascendancy wear Constricting Command.
 - Known drops: seven weapons in `drops.js`.
 - Not tested: a real reveal in the game, on the live page with a hidden mod.
-- Not done: no rare axe, dagger, claw or flail of a top player was read, so there the rule goes by the swords. The box over the game does not say what a mod needs. The worth of conditional mods on wands and staves was not looked at, only what they need.
+- Not done: axes, claws and flails are in the game files but not in the game yet (1.0), so nobody wears one: look at them when they come out. Daggers came with 1.0 and only five rare ones were read (one physical, none with elemental damage with attacks), so there the rule goes by the swords. The box over the game does not say what a mod needs. The worth of conditional mods on wands and staves was not looked at, only what they need.
 
 ## Unsure rules: checked against the player's own items (30 Dec 2026)
 Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.
