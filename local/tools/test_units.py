@@ -427,6 +427,8 @@ must(wh_(p1) == [('Corrupted Blood', ''), ('Poison', ''), ('Stun', 'charm')], 'b
 must(PR_.words(p1) == 'You lost protection since the analysis of 28 Dec: Corrupted Blood (from your old boots); Poison (from Tolerant). Nothing on the build stops Corrupted Blood or Poison now, and EHP does not show it. You also no longer wear a charm against Stun (your old charm).', 'and the words: %s' % PR_.words(p1))
 must(ps_(pc_(CB_, '2,9'), pc_('+80 to maximum Life', '2,9', jewel=CB_)) is None and ps_(pc_('', '2,9'), pc_(CB_, '1,2,9')) is None and ps_(pc_('', '2,9'), pc_('', '2,9')) is None, 'nothing is said when another piece has it, when one is gained, or the first time the same code is seen')
 must(wh_(ps_(pc_('', '1,2,9', helm='Armour: 300'), pc_('', '1,2,9'))) == [('Bleeding', '')], 'another helmet can take it away too')
+v_ = 'Variant: Old\nVariant: Current\nSelected Variant: %d\n{variant:1}Immune to Freeze\n{variant:1,2}Cannot be Poisoned'
+must([sorted(PR_.read(pc_(v_ % n_, '2,9'), PN_)['stop']) for n_ in (1, 2)] == [['Freeze', 'Poison'], ['Poison']], 'of a unique with variants only the chosen one protects')
 must(wh_(ps_(pc_('', '1,2,9'), pc_('', '2,9', 'Used when you become Poisoned'))) == [('Poison', 'your charm')], 'a charm that still answers it is told apart from nothing at all')
 b1 = pc_('+80 to maximum Life', '2,9'); must(ps_(b1, b1, made={'lost': p1}) == p1, 'the same code analysed again still says it')
 must(PR_.words(None) == '' and PR_.lost({}, {'code_analysed': b1}, PN_) is None, 'and a first analysis has nothing to compare')

@@ -1643,9 +1643,9 @@ window.craftMount = function (ROOT, API) {
   const plain = h => { const d = document.createElement('div'); d.innerHTML = h; return d.textContent.replace(/\s+/g, ' ').trim(); };
   const shortItem = () => (INFO.name && INFO.rarity !== 'normal' ? INFO.name : (INFO.base && INFO.base.n) || 'Item');
   /** Until the page has its whole answer for this text. False when another item took its place. */
-  async function answered(text) {
+  async function answered(text, late) {
     for (let i = 0; i < 4500; i++) {
-      if ($('#item-text').value !== text) return false;
+      if ($('#item-text').value !== text || (late && late())) return false;
       if (!planBusy() && !PLAN_WAIT && !(TRK && TRK.busy)) return true;
       await new Promise(r => setTimeout(r, 10));
     }
@@ -1753,20 +1753,21 @@ window.craftMount = function (ROOT, API) {
     const bw = blank(STATE, bn);
     return out('Vendor', 'bad', null, bw ? `Nothing on it yet, and ${bw}.` : bw === '' ? 'Nothing on it yet, and no craft on it clearly gets over ' + limTxt() + '.' : strict() ? `Worth under ${limTxt()}, and no craft on it clearly gets there.` : lowRolls() ? 'All low rolls: no good mod on it.' : 'No craft on it pays, and it is worth too little to sell.', { g: 4 });
   }
-  /** Put a copied item in Your item, as if it was pasted there, and wait for its answer. */
-  async function takeItem(text) {
+  /** Put a copied item in Your item, as if it was pasted there, and wait for its answer. late(): a newer copy came in, which gets the page instead. */
+  async function takeItem(text, late) {
+    if (late && late()) return null;
     const box = $('#item-text');
     if (text.trim() !== box.value.trim() || !STATE || (!PLAN_VERDICT && !noCraft()) || STALE) {
       if (TRK && STATE && S.goal === 'exact' && !IS_EX) BACK = TRK.id;
       keepGoal(text); box.value = text; IS_EX = false; S.targets = S.targets || []; TRK = null; AUTO_FILL = true; PLAN_FIRST = true; renderTrack();
       try { await refreshAll(false); } finally { PLAN_FIRST = false; } persist();
     }
-    return await answered(box.value) && STATE && box.value.trim() === text.trim() ? gameAnswer() : null;
+    return await answered(box.value, late) && STATE && box.value.trim() === text.trim() ? gameAnswer() : null;
   }
   /** A copy of the item being crafted is the plan's next step, whichever way it came in; any other item leaves the craft alone. */
-  async function trackItem(text, what) {
+  async function trackItem(text, what, late) {
     if (!(await answered($('#item-text').value)) || !STATE) return null;
-    if (!follows(text)) return takeItem(text);   // the craft ended while this waited
+    if (!follows(text)) return takeItem(text, late);   // the craft ended while this waited
     if (!TRK) { startTrack(PLAN_TOP); TRK.auto = true; }
     if (!trkUnchanged(text)) await trkCommit(tagUsed(text.trim()) + '\n', what || 'copied the item'); else if ($('#trk-pmsg')) $('#trk-pmsg').textContent = NO_CHANGE;
     const a = (await answered($('#item-text').value)) && STATE ? gameAnswer() : null, d = a && drops().find(x => dropKey(x.text) === dropKey(text));
@@ -1777,17 +1778,21 @@ window.craftMount = function (ROOT, API) {
   /** For the Windows app: an item copied in game. It gets the page's own full plan, and say() shows that it is being worked out. The quick look used to
       call junk at once, but one Vendor in six became a craft once planned, after the player had read the box (28 Dec 2026). Only all low rolls is
       still said at once: no plan changes that. One with a seller's price on it is a listing, and corrects the estimates instead. */
-  ROOT.__crClip = async (text, say) => {
-    const a = await clipOne(text, say), e = BACK && $('#item-text').value.trim() === text.trim() && shelf().find(x => x.trk.id === BACK); if (e) takeUp(e);   // a craft for mods picked by hand comes back by itself: bases bought for it have to find it on the page
+  // One copy at a time, in the order they came: side by side, the older of two quick copies could keep the page and the newer one got no answer, or the older one's (1 Jan 2027).
+  // A drop gives way as soon as a newer copy waits, and keeps its quick look in the drops list. A craft's own step is always finished: it has to be recorded.
+  let CLIP_N = 0, CLIP_Q = Promise.resolve();
+  ROOT.__crClip = (text, say) => { const n = !ENG || ENG.detectSlug(text) || /^Rarity:\s*Unique/mi.test(text) ? ++CLIP_N : CLIP_N, p = CLIP_Q.then(() => clipRun(text, say, () => n !== CLIP_N)); CLIP_Q = p.catch(() => {}); return p; };
+  async function clipRun(text, say, late) {
+    const a = await clipOne(text, say, late), e = BACK && !late() && $('#item-text').value.trim() === text.trim() && shelf().find(x => x.trk.id === BACK); if (e) takeUp(e);   // a craft for mods picked by hand comes back by itself: bases bought for it have to find it on the page
     return a;
-  };
-  async function clipOne(text, say) {
+  }
+  async function clipOne(text, say, late) {
     for (let i = 0; i < 100 && !(ENG && CHARS && DEM); i++) await new Promise(r => setTimeout(r, 100)); if (!ENG || !DEM) return null;
     const ask = notePrice(text), first = (/^Rarity:.*\r?\n(.+)/m.exec(text) || [])[1] || 'Item';
     if (ask > 0) { const r = await logPrice(text, ask, 'listing', true); return r.title ? r : { title: r.err ? first : 'Price noted: ' + r.name, text: r.err || r.msg, kind: '' }; }
     if (!ENG.detectSlug(text) && !/^Rarity:\s*Unique/mi.test(text)) return null;   // currency, maps, gems: nothing to say
-    if (follows(text)) return trackItem(text);
-    { const g = ENG.detectSlug(text); if (g) await ensureGroup(g).catch(() => {}); const e = shelfFor(text); if (e) { if (say) say({ title: 'Working it out: ' + first.trim(), text: 'Going on with its craft.', kind: 'wait' }); return await takeUp(e) ? trackItem(text) : null; } }
+    if (follows(text)) return trackItem(text, '', late);
+    { const g = ENG.detectSlug(text); if (g) await ensureGroup(g).catch(() => {}); const e = shelfFor(text); if (e) { if (say) say({ title: 'Working it out: ' + first.trim(), text: 'Going on with its craft.', kind: 'wait' }); return await takeUp(e) ? trackItem(text, '', late) : null; } }
     let d = drops().find(x => x.text === text) || drops().find(x => dropKey(x.text) === dropKey(text));
     try { const s = ENG.detectSlug(text); if (s && !ENG.G[s].loaded) await ensureGroup(s); if (s && d && d.text !== text) learnFrom(d.text, text, null); if (s) moveDone(text); } catch (e) { console.error(e); }
     if (!d) { d = { text }; drops().push(d); S.drops = drops().slice(-60); } d.text = text; d.at = Date.now();
@@ -1797,10 +1802,10 @@ window.craftMount = function (ROOT, API) {
     const sure = !!v.sure && S.goal !== 'exact' && !mineOn(); delete v.sure; const keep = x => { delete d.sell; delete d.craft; Object.assign(d, x); persist(); renderDrops(); }; keep(v);
     const tag = dropTag(d), quick = { title: tag[1] + ': ' + (/^Rarity:\s*Rare/mi.test(text) ? first.trim() : d.name), text: (d.flag ? d.flag + '. ' : '') + d.why, kind: d.g <= 1 || d.sell ? 'good' : d.g === 4 ? 'bad' : 'warn' };
     const info = ENG.parseItem(text), plan = d.g !== 5 && info && info.slug && !info.corrupted && info.rarity !== 'unique';
-    if (!plan) { const a = await takeItem(text); if (!a) return $('#item-text').value.trim() === text.trim() ? quick : null; if (info && info.unsure && info.rarity !== 'unique') a.text = 'Copy it with Ctrl+Alt+C to be sure of its mods. ' + a.text; keep(a.d); delete a.d; return a; }
+    if (!plan) { const a = await takeItem(text, late); if (!a) return !late() && $('#item-text').value.trim() === text.trim() ? quick : null; if (info && info.unsure && info.rarity !== 'unique') a.text = 'Copy it with Ctrl+Alt+C to be sure of its mods. ' + a.text; keep(a.d); delete a.d; return a; }
     if (say && (sure || !early)) say(sure ? quick : wait);
-    const a = await takeItem(text); if (a && info.unsure) a.text = 'Copy it with Ctrl+Alt+C to be sure of its mods. ' + a.text;   // a plain copy that fits more than one set of mods
-    if (!a) return $('#item-text').value.trim() === text.trim() ? quick : null;
+    const a = await takeItem(text, late); if (a && info.unsure) a.text = 'Copy it with Ctrl+Alt+C to be sure of its mods. ' + a.text;   // a plain copy that fits more than one set of mods
+    if (!a) return !late() && $('#item-text').value.trim() === text.trim() ? quick : null;
     if (LAST_MOVE && !(TRK && STATE)) { const key = itemKey(info); MOVES.delete(key); MOVES.set(key, Object.assign({ key, text }, LAST_MOVE)); if (MOVES.size > 20) MOVES.delete(MOVES.keys().next().value); }
     keep(a.d); delete a.d; return sure && d.g === 4 && say ? null : a;   // already said
   }

@@ -25,6 +25,7 @@ For the owner. It holds the ten things that matter most and that a chat cannot t
 10. **A lich omen.** When you use one with a bone, count how many of the three mods to pick from are that lich's. Then press One is, or All three are, under Unsure rules on Craft (`docs/crafting.md`, What a bone offers).
 
 ## For a chat
+- He gets this list after the fresh check (`docs/release-check.md`), never before.
 - Give the owner the list in plain words. Ask for 1 to 8 before a release, and only for those the changes since the last one can have touched; one that passed on an earlier build and was not touched since need not be tried again.
 - **Passed:** write the version behind it, such as "(passed on 2027.1.1.1)". Take that off when a change touches the part. **Failed:** it becomes a fault in `HANDOFF.md`.
 - **Never more than ten.** A change adds a line only when it matters more than one that is here, which then goes to `docs/not-tried.md`; any other goes straight there. What matters: it could cost the player currency, lose characters, or break the app for everyone.
