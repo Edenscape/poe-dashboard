@@ -2,7 +2,7 @@
 
 For the agent or chat that checks. Whoever built a change tests what they thought of; this is for what they did not. The steps around it are in `CLAUDE.md`, Releases.
 
-**Checked so far:** everything up to `7792f74` (2 Jan 2027: the sword rule, saving, Rage and charges, the jobs on GitHub, the box, what is seen while playing, currency per hour, the app's window, levelling plans), and the one fault that came out of it: a lich omen still led on some weak swords (`test_swords.py` holds it, tried again with 130 random swords).
+**Checked so far:** everything up to `7124cdf` (2 Jan 2027: the sword rule, saving, Rage and charges, the jobs on GitHub, the box, what is seen while playing, currency per hour, the app's window, levelling plans), and the one fault that came out of it: a lich omen still led on some weak swords (`test_swords.py` holds it, tried again with 130 random swords, and by another chat with 150 more at that day's prices: none wrong).
 Start from the commit named here or from the last release's tag, whichever is newer, and write the new one here when done. A way to try the sword rule that found what made-up cases missed: random mods from the game's own list on random bases and item levels, at the day's prices.
 
 ## What the app saw by itself
