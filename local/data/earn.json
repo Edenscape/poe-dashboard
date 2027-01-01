@@ -1,5 +1,5 @@
 {
- "built": "2026-12-31",
+ "built": "2027-01-01",
  "src": {
   "v": {
    "reports": [
@@ -205,46 +205,35 @@
      "per": "hour",
      "claim": false,
      "t": "16 div an hour over 5 hours, 50 exalted spent"
+    },
+    {
+     "farms": [
+      "trial"
+     ],
+     "who": "093c5b36",
+     "lo": 23.0,
+     "hi": 23.0,
+     "per": "hour",
+     "claim": false,
+     "t": "About 23 div an hour over 1 hours, 35 exalted spent"
     }
    ],
-   "read": "2026-12-31",
+   "read": "2027-01-01",
    "ok": true,
-   "at": "2026-12-30"
+   "at": "2027-01-01"
   },
   "f": {
    "reports": [
     {
      "farms": [
-      "ritual"
-     ],
-     "who": "bd7337aa",
-     "lo": 57.3,
-     "hi": 57.3,
-     "per": "hour",
-     "claim": false,
-     "t": "57.3 div an hour at today’s prices: Ritual Omen Farming with Head of the King Chains"
-    },
-    {
-     "farms": [
       "grand"
      ],
      "who": "6b83c091",
-     "lo": 54.1,
-     "hi": 54.1,
+     "lo": 52.6,
+     "hi": 52.6,
      "per": "hour",
      "claim": false,
-     "t": "54.1 div an hour at today’s prices: Juiced Grand Expedition Farm"
-    },
-    {
-     "farms": [
-      "ritual"
-     ],
-     "who": "50dcbed8",
-     "lo": 49.1,
-     "hi": 49.1,
-     "per": "hour",
-     "claim": false,
-     "t": "49.1 div an hour at today’s prices: Ritual Farming in Cities"
+     "t": "52.6 div an hour at today’s prices: Juiced Grand Expedition Farm"
     },
     {
      "farms": [
@@ -252,11 +241,33 @@
       "genesis"
      ],
      "who": "0c6c1e01",
-     "lo": 46.6,
-     "hi": 46.6,
+     "lo": 52.1,
+     "hi": 52.1,
      "per": "hour",
      "claim": false,
-     "t": "46.6 div an hour at today’s prices: Breach Catalyst City Farm"
+     "t": "52.1 div an hour at today’s prices: Breach Catalyst City Farm"
+    },
+    {
+     "farms": [
+      "ritual"
+     ],
+     "who": "bd7337aa",
+     "lo": 48.3,
+     "hi": 48.3,
+     "per": "hour",
+     "claim": false,
+     "t": "48.3 div an hour at today’s prices: Ritual Omen Farming with Head of the King Chains"
+    },
+    {
+     "farms": [
+      "ritual"
+     ],
+     "who": "50dcbed8",
+     "lo": 39.9,
+     "hi": 39.9,
+     "per": "hour",
+     "claim": false,
+     "t": "39.9 div an hour at today’s prices: Ritual Farming in Cities"
     },
     {
      "farms": [
@@ -264,65 +275,65 @@
       "genesis"
      ],
      "who": "ddbdd813",
-     "lo": 29.1,
-     "hi": 29.1,
+     "lo": 27.9,
+     "hi": 27.9,
      "per": "hour",
      "claim": false,
-     "t": "29.1 div an hour at today’s prices: Breach Hive Farm"
+     "t": "27.9 div an hour at today’s prices: Breach Hive Farm"
     },
     {
      "farms": [
       "abyss"
      ],
      "who": "a1e92ddb",
-     "lo": 28.0,
-     "hi": 28.0,
+     "lo": 26.9,
+     "hi": 26.9,
      "per": "hour",
      "claim": false,
-     "t": "28 div an hour at today’s prices: Amanamu Abyss Farming for Omens and Invitations"
-    },
-    {
-     "farms": [
-      "abyss"
-     ],
-     "who": "d335a002",
-     "lo": 21.6,
-     "hi": 21.6,
-     "per": "hour",
-     "claim": false,
-     "t": "21.6 div an hour at today’s prices: Abyss City Farm with Ulaman"
+     "t": "26.9 div an hour at today’s prices: Amanamu Abyss Farming for Omens and Invitations"
     },
     {
      "farms": [
       "trial"
      ],
      "who": "8b3cd8ce",
-     "lo": 21.1,
-     "hi": 21.1,
+     "lo": 21.0,
+     "hi": 21.0,
      "per": "hour",
      "claim": false,
-     "t": "21.1 div an hour at today’s prices: Trial of Chaos 30-Round Farm"
+     "t": "21 div an hour at today’s prices: Trial of Chaos 30-Round Farm"
+    },
+    {
+     "farms": [
+      "abyss"
+     ],
+     "who": "d335a002",
+     "lo": 18.7,
+     "hi": 18.7,
+     "per": "hour",
+     "claim": false,
+     "t": "18.7 div an hour at today’s prices: Abyss City Farm with Ulaman"
     },
     {
      "farms": [
       "essence"
      ],
      "who": "ddbdd813",
-     "lo": 8.6,
-     "hi": 8.6,
+     "lo": 8.8,
+     "hi": 8.8,
      "per": "hour",
      "claim": false,
-     "t": "8.6 div an hour at today’s prices: Essence Farming While Progressing the Atlas"
+     "t": "8.8 div an hour at today’s prices: Essence Farming While Progressing the Atlas"
     }
    ],
-   "read": "2026-12-31",
+   "read": "2027-01-01",
    "ok": true,
-   "at": "2026-12-31"
+   "at": "2027-01-01"
   },
   "k": {
    "hand": "2026-12-27",
    "changed": false,
-   "read": "2026-12-31",
+   "read": "2027-01-01",
    "seen": "8acca380331e"
   }
  }
