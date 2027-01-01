@@ -54,6 +54,21 @@ try:
             if errs: why.append('script error: ' + errs[0]); errs.clear()
             bad += bool(why); print(('WRONG ' if why else 'ok    ') + d['name'] + (': ' + '; '.join(why) if why else ''), flush=True)
             if A.show or why: print('        ' + all_[:330], flush=True)
+        # while a craft is followed step by step the box only takes a quick look at another drop (1 Jan 2027): it may not call one Vendor that the full plan would
+        # craft, nor take a white one of the same base for the next step. And a step costs the same in the box as on the page, in the same currency
+        by = lambda w: next(d['text'] for d in drops if d['name'].startswith(w)); clip = "async t => await document.querySelector('#craft .cr').__crClip(t, () => {}) || {}"
+        if not A.only or A.only.lower() in 'while following':
+            opened(); r = pg.evaluate(clip, by('boots, best base')); why = []; page = pg.evaluate("document.querySelector('#craft .cr #results .top1 .moves').textContent"); m = re.search(r'to hit, ([\d.]+ \w+)', r.get('text', ''))
+            if not m or m.group(1) not in page: why.append('the box says the step costs %s, the page "%s"' % (m and m.group(1), page[-40:].strip()))
+            pg.evaluate(clip, by('ring: high life and Fire')); pg.wait_for_timeout(500); pg.evaluate("document.querySelector('#craft .cr .trk-start').click()"); pg.wait_for_timeout(500); mine = pg.input_value('#item-text')
+            for w in ('magic boots: a high', 'magic ring: high life', 'ring: one good mod'):
+                r = pg.evaluate(clip, by(w))
+                if kind(r.get('title', '')) == 'Vendor': why.append('while a craft is followed it says "%s" of %s' % (r['title'], w))
+            r = pg.evaluate(clip, by('ring: low mana'))
+            if kind(r.get('title', '')) != 'Vendor': why.append('while a craft is followed all low rolls is "%s"' % r.get('title'))
+            r = pg.evaluate(clip, by('white ring, high level'))
+            if pg.input_value('#item-text') != mine: why.append('a white ring took the place of the rare being crafted: "%s"' % r.get('title'))
+            bad += bool(why); print(('WRONG ' if why else 'ok    ') + 'another drop while following' + (': ' + '; '.join(why) if why else ''), flush=True)
         b.close()
 finally:
     if srv: srv.kill()

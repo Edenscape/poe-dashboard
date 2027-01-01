@@ -1698,7 +1698,7 @@ window.craftMount = function (ROOT, API) {
       const cost = nx && nx.cost != null ? nx.cost : m.cost, odds = nx && nx.flux ? pctf(nx.hit + nx.flux) + ' for one of them' : nx && nx.hit >= 0.0005 && nx.hit < 0.995 ? pctf(nx.hit) + ' to hit' : '';
       const e = planEnd(r.p, r.used), any = TARGETS.some(t => t.anyGood);
       // what does not change from one roll to the next stays in the box: the goal, the odds of getting there, when to stop
-      return Object.assign(oneMove(m.use, om, { unit: m.unit, on: m.on, tip: m.tip && m.tip.n, say, odds, cost: m.free && !om.length ? (odds ? 'free' : 'It is free') : cost == null ? '' : money(cost) }),
+      return Object.assign(oneMove(m.use, om, { unit: m.unit, on: m.on, tip: m.tip && m.tip.n, say, odds, cost: m.free && !om.length ? (odds ? 'free' : 'It is free') : cost == null ? '' : moneyLike(cost, costRef(r)) }),
         { keep: [`Goal: ${any ? 'one more good mod' : e.done}.`, r.A0 && r.A0.p > 0 ? `${pctf(r.A0.p)} to get there.` : '', r.p.smart ? 'Take another item when the app says it is cheaper.' : `Stop when ${e.stop}.`] });
     } finally { TARGETS = T0; }
   }
@@ -1788,10 +1788,14 @@ window.craftMount = function (ROOT, API) {
     const wait = { title: 'Working it out: ' + first.trim(), text: 'Checking whether a craft on it pays.', kind: 'wait' }, early = say && !(TRK && STATE) && ENG.detectSlug(text) && !/^(Rarity: Unique|Unidentified|(?:Twice )?Corrupted|Mirrored|Sanctified)\s*$/mi.test(text); if (early) say(wait);   // at once: the quick look takes a moment too
     QUICK++; let v = null; try { v = await judgeDrop(text); } catch (e) { console.error(e); } finally { QUICK--; }
     if (!v) v = { g: 5, name: first, why: 'Could not check this one.' };
-    const sure = !!v.sure && S.goal !== 'exact' && !mineOn(); delete v.sure; const keep = x => { delete d.sell; delete d.craft; Object.assign(d, x); persist(); renderDrops(); }; keep(v);
+    const low = !!v.sure, sure = low && S.goal !== 'exact' && !mineOn(); delete v.sure; const keep = x => { delete d.sell; delete d.craft; Object.assign(d, x); persist(); renderDrops(); }; keep(v);
     const tag = dropTag(d), quick = { title: tag[1] + ': ' + (/^Rarity:\s*Rare/mi.test(text) ? first.trim() : d.name), text: (d.flag ? d.flag + '. ' : '') + d.why, kind: d.g <= 1 || d.sell ? 'good' : d.g === 4 ? 'bad' : 'warn' };
     const info = ENG.parseItem(text), plan = d.g !== 5 && info && info.slug && !info.corrupted && info.rarity !== 'unique';
-    if (TRK && STATE && !(TRK.auto && S.goal !== 'exact')) return plan && d.g !== 4 ? { title: 'Keep it for now: ' + first.trim(), text: 'It is on your drops list. Finish or stop the craft you are on, then copy it again to see if it is worth crafting.', kind: 'warn' } : quick;   // its full plan would end that craft. One that began by itself gives way, unless it is on its way to a goal
+    if (TRK && STATE && !(TRK.auto && S.goal !== 'exact')) {   // its full plan would end that craft. One that began by itself gives way, unless it is on its way to a goal
+      if (!plan || (d.g === 4 && (low || !info.mods.length))) return quick;   // nothing a plan could change: all low rolls, or a blank on a weak base
+      const junk = d.g === 4; if (junk) keep(Object.assign({}, v, { g: 2, why: 'A quick look found no craft on it, and the full plan often does. Copy it again when your craft is done.' }));   // called Vendor here, 9 of 16 were a craft or a gamble once planned (1 Jan 2027)
+      return { title: 'Keep it for now: ' + first.trim(), text: `${junk ? 'A quick look is not enough to call it vendor. ' : ''}It is on your drops list. Finish or stop the craft you are on, then copy it again to see if it is worth crafting.`, kind: 'warn' };
+    }
     if (!plan) { const a = await takeItem(text); if (!a) return $('#item-text').value.trim() === text.trim() ? quick : null; if (info && info.unsure && info.rarity !== 'unique') a.text = 'Copy it with Ctrl+Alt+C to be sure of its mods. ' + a.text; keep(a.d); delete a.d; return a; }
     if (say && (sure || !early)) say(sure ? quick : wait);
     const a = await takeItem(text); if (a && info.unsure) a.text = 'Copy it with Ctrl+Alt+C to be sure of its mods. ' + a.text;   // a plain copy that fits more than one set of mods
@@ -2419,7 +2423,8 @@ window.craftMount = function (ROOT, API) {
   const trkSame = text => sameItem(INFO, ENG.parseItem(text));
   function sameItem(a, b) {
     const rare = a && a.rarity === 'rare' && b && b.rarity === 'rare';
-    return !!(a && b && b.base && a.base && b.base.n === a.base.n && b.ilvl === a.ilvl && (!rare || b.name === a.name));
+    const rank = i => ['normal', 'magic', 'rare'].indexOf(i.rarity);   // nothing turns a rare white or magic again: that is another drop of the same base
+    return !!(a && b && b.base && a.base && b.base.n === a.base.n && b.ilvl === a.ilvl && rank(b) >= rank(a) && (!rare || b.name === a.name));
   }
   /** A base bought for the goal on show (the Buy card): the same base, white, or magic or fractured with a wanted mod on it, at a level its mods can roll. */
   function boughtFor(t) {

@@ -26,6 +26,12 @@ The box once called junk from a quick look (`judgeDrop`) before the full plan ra
 - Following a plan: the page's headline says the same as the box (Keep going, Stop, Done).
 - Coming back to the window planned the item again every time (a `replan` that hid the intended one): now only after a price came in.
 - `test_advice.py` fails when the page and the box differ, when the box takes a call back, or when Vendor stands over "Do this".
+- **Another drop while a craft is followed** (1 Jan 2027): its full plan would end that craft, so the box only has the quick look, and that one said Vendor over items the page crafts (9 of 16 such calls). Now only
+  all low rolls and a blank on a weak base are still called Vendor there; the rest is Keep it for now, on the drops list as Worth a look. So some junk is kept until it is copied again.
+- A rare never turns white or magic (`sameItem`): with Step by step started by the button, a white one of the same base and level was taken for the next step and replaced the craft.
+- A step's cost is in the same currency in the box as on the page (`moneyLike` in `nextMove`; it read 2.9 ex for 0.2 c).
+- Not done: a followed craft is not kept when the app closes. Opened again, or on another device, the item is planned afresh, and the next step can be another one than the box said.
+- Not done: after a Greater Essence of Opulence on a ring, a plain copy (Ctrl+C) reads its rarity as the prefix instead of the suffix, and the followed plan then tries for it again (1 to 3% to hit). Ctrl+Alt+C names the mod.
 - Left: Sort drops still uses the quick look for items pasted there, and says so; opening one can change its call. An item copied while the one before is still
   being worked out takes its place, so the first gets no box.
 
