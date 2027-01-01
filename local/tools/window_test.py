@@ -11,7 +11,7 @@ import argparse, base64, contextlib, ctypes, json, os, re, shutil, subprocess, s
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..', '..'); WIN = os.name == 'nt'
 A = argparse.ArgumentParser(); A.add_argument('exe'); A.add_argument('--out', default='shots'); A.add_argument('--analyse', action='store_true'); A.add_argument('--sizes', default='full,two-thirds,smallest'); A.add_argument('--port', type=int, default=9333); A = A.parse_args()
-os.makedirs(A.out, exist_ok=True); EXE = os.path.abspath(A.exe); TMP = tempfile.mkdtemp(prefix='window-'); bad = []; held = 0; skipped = []
+os.makedirs(A.out, exist_ok=True); EXE = os.path.abspath(A.exe); TMP = tempfile.mkdtemp(prefix='window-', dir=os.environ.get('RUNNER_TEMP')); bad = []; held = 0; skipped = []
 SIZES = {'full': None, 'two-thirds': (2 / 3, 1), 'smallest': (0, 0)}   # of the screen: two thirds is how the owner has it beside the game, the smallest is what the app allows (900 x 600)
 
 def say(ok, what, more=''):
@@ -43,7 +43,7 @@ if WIN:
         got = []
         def one(h, _):
             p = wintypes.DWORD(); U.GetWindowThreadProcessId(h, ctypes.byref(p))
-            if p.value == pid and U.IsWindowVisible(h) and U.GetWindowTextLengthW(h): lambda d: got.append(d)(h)
+            if p.value == pid and U.IsWindowVisible(h) and U.GetWindowTextLengthW(h): got.append(h)
             return True
         U.EnumWindows(EACH(one), 0); return got[0] if got else None
     def box_of(h): r = wintypes.RECT(); U.GetWindowRect(h, ctypes.byref(r)); return r.left, r.top, r.right, r.bottom
@@ -65,7 +65,7 @@ class App:
                     self.h = self.h or window_of(self.p.pid)
                     if self.h: watch.append(on_screen(self.h))
                     time.sleep(.03)
-            self.h = until(lambda: window_of(self.p.pid), 60); assert self.h, 'the window did not open'
+            self.h = until(lambda: window_of(self.p.pid), 60); self.h or ImageGrab.grab().save(os.path.join(A.out, 'no-window.png')); assert self.h, 'the window did not open (the app ended: %s)' % self.p.poll()
             def there():
                 try: return any(x['type'] == 'page' and x['url'].startswith('http://127.0.0.1') for x in json.loads(urllib.request.urlopen('http://127.0.0.1:%d/json' % A.port, timeout=3).read()))
                 except OSError: return False
