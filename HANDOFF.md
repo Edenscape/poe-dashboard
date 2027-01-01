@@ -15,7 +15,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | The owner's checks before a release (never more than ten) | `docs/release-test.md` |
 | What was never tried for real, for a chat to look up when something looks wrong; not offered to the owner | `docs/not-tried.md` |
 
-Last updated: 2 Jan 2027, after one command for the live dashboard.
+Last updated: 2 Jan 2027, after currency per hour at your own pace.
 
 ## Released
 - Latest release: **2027.1.1.1** (tag on `6f5d797`, 1 Jan 2027): the redesign and everything on `main` up to that commit.
@@ -30,6 +30,7 @@ Last updated: 2 Jan 2027, after one command for the live dashboard.
   Analysis: the newest Path of Building, the runes of Aldur and poison (`docs/analysis.md`, The versions it runs on, and What nobody had asked about). Copies already out stay on the Path of Building they can read until this is released.
   App: it notes by itself what it saw work while playing, for a chat to read in place of asking him (`docs/app.md`, Seen while you play).
   Crafting: catalysts by the game's own tags, and a weapon turned into one element (`docs/crafting.md`, A weapon turned into one element).
+  Strats: currency per hour at the player's own minutes a map (`docs/strats.md`, At the player's own pace).
   Page: small faults on Tree, Try, Upgrades and Skills, and previous league builds folded on New character (the change log has them).
   Page: rough prices on gear steps (`docs/analysis.md`, Rough prices on gear steps).
   From the fresh check: two items copied quickly (`docs/crafting.md`, One copy at a time), and a unique's other variants no longer count as protection.
@@ -49,11 +50,10 @@ Last updated: 2 Jan 2027, after one command for the live dashboard.
 1. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. The app holds the character's own tree against the plan by itself (`docs/levelling.md`, Was a plan followed?) once a build code is saved while it levels: read its list first. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
 2. **The app's own window, tried by GitHub** (`docs/release-test.md` 1 to 3, the `[window]` lines of `docs/not-tried.md`): the owner will not test by hand, so a job on a Windows runner opens the real app and goes through what those lists ask of its window, with pictures kept. What passes there comes off his list.
-3. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
-4. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
-5. **A spear build's conditions are read from another of its skills** (`docs/analysis.md`, Skills numbered another way): Path of Building numbers the skill groups differently when the weapon gives a skill (Spear Throw), on 4 of 41 public builds. The damage is of the right skill, but which Rage and charges count, and How to play it, can come from the one that has its number.
+3. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
+4. **A spear build's conditions are read from another of its skills** (`docs/analysis.md`, Skills numbered another way): Path of Building numbers the skill groups differently when the weapon gives a skill (Spear Throw), on 4 of 41 public builds. The damage is of the right skill, but which Rage and charges count, and How to play it, can come from the one that has its number.
 
-1 waits for the owner, so "do the next item" means the first one after it that is still here. 2 to 4 are scheduled, one chat each, for the night of 1 to 2 Jan 2027: look at `git log` before starting one by hand. 5 was found that night and is not scheduled. What is left of the redesign is done when his Chrome is connected. After 5 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
+1 waits for the owner, so "do the next item" means the first one after it that is still here. 2 and 3 are scheduled, one chat each, for the night of 1 to 2 Jan 2027: look at `git log` before starting one by hand. 4 was found that night and is not scheduled. What is left of the redesign is done when his Chrome is connected. After 4 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 

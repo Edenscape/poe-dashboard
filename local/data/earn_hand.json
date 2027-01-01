@@ -1,8 +1,10 @@
 {
- "about": "Currency per hour: what local/tools/earn.py cannot read by itself. Reports typed in by hand from pages written as prose, and the note under each farm. A report is in Divine Orbs unless unit says chaos; per says what it was given by: hour, map (counted at pace maps an hour) or temple (60 crystals, counted at temple hours). dup: the same run is on a page earn.py reads, so it only counts while that page cannot be read. {id} in a note becomes that farm's range.",
+ "about": "Currency per hour: what local/tools/earn.py cannot read by itself. Reports typed in by hand from pages written as prose, and the note under each farm. A report is in Divine Orbs unless unit says chaos; per says what it was given by: hour, map (counted at pace maps an hour) or temple (60 crystals, counted at temple hours). dup: the same run is on a page earn.py reads, so it only counts while that page cannot be read. {id} in a note becomes that farm's range. by_map: the farms whose income follows the maps run, the only ones shown at a player's own pace (not boss: it follows the bosses and Citadels found; not trial, farm, rush: runs, not maps). paces: maps an hour of the farmofexile runs, its hourly figure over its profit per map on the run's own page, which does not move with prices (read 2 Jan 2027; the essence one is the site's own guess of 3 minutes a map). m on a typed-in report is the same.",
  "read": "2026-12-27",
  "pace": 8,
  "temple": 1.5,
+ "by_map": ["ritual", "breach", "abyss", "exped", "essence", "cleansed", "genesis", "grand"],
+ "paces": { "f": [["Breach Catalyst City", 13.5], ["Head of the King Chains", 10.1], ["Ritual Farming in Cities", 8.2], ["Breach Hive Farm", 10], ["Amanamu Abyss", 10], ["Abyss City Farm with Ulaman", 5.6], ["Juiced Grand Expedition", 9.4], ["Essence Farming While Progressing", 20]] },
  "src": {
   "v": { "name": "vtomes", "url": "https://vtomes.com/poe2/guides/1-0-farming-tier-list/", "auto": true },
   "f": { "name": "farmofexile", "url": "https://farmofexile.com/poe2/strategies", "auto": true },
@@ -15,7 +17,7 @@
    { "t": "About 1 div every 2 to 3 maps on three Breach Tablets", "k": "k", "per": "map", "lo": 0.3333, "hi": 0.5 }
   ] },
   "abyss": { "note": "1.0 lowered Abyss omen drops, so older figures are too high.", "hand": [
-   { "t": "22 to 23 div an hour at 10 maps an hour, from a single test", "k": "k", "per": "hour", "lo": 22, "hi": 23, "dup": "v" },
+   { "t": "22 to 23 div an hour at 10 maps an hour, from a single test", "k": "k", "per": "hour", "lo": 22, "hi": 23, "m": 10, "dup": "v" },
    { "t": "About 1 div every 3 maps on cheap tablets", "k": "k", "per": "map", "lo": 0.3333, "hi": 0.3333 }
   ] },
   "boss": { "note": "Few hourly reports so far, from builds that kill bosses in seconds.", "hand": [
