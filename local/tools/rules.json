@@ -671,7 +671,7 @@
    "when": [
     "league"
    ],
-   "how": "Two sites that read the campaign from the game files have to agree on the tables (docs/levelling.md). New top_builds.json and trees (local/tools/level_trees.py), then the Levelling plans job on GitHub makes the plans",
+   "how": "Two sites that read the campaign from the game files have to agree on the tables (docs/levelling.md). New top_builds.json (it holds what every top player takes; whole trees with local/tools/level_trees.py are an extra), then the Levelling plans job on GitHub makes the plans",
    "quiet": true
   },
   {

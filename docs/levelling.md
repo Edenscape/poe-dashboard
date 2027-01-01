@@ -11,8 +11,8 @@ After an act: the same with `--act <the next one> --code-file <their build code>
 ## What it does
 - **The way there** (`ACTS`, `GEM`, `SUP`): for every act its boss's area level, taken as the character's own level, the passive points (level less one, and four an act), Spirit (30, 60 from act 3, 100 from act 5), the
   trials (two Ascendancy points in act 2, two more in act 3) and which uncut gems drop. From two sites that read the 1.0 game files and agree; the support gem levels are the ones `autoplan.py` already had. `--levels` changes the levels.
-- **Where it is going** (`goal`): what the top players of that ascendancy and skill take. This league's own trees where `top_builds.json` has them (three builds so far), else last league's trees of the ascendancy from
-  poe2brain's build index. Its supports, Spirit skills, keystones and Ascendancy passives come from `top_builds.json`, which is this league's.
+- **Where it is going** (`goal`): what the top players of that ascendancy and skill take. Every one of them this league, where `top_builds.json` has the build (`main`, 163 builds and all the ready plans; see Every top player below), else a few whole trees of the ascendancy: this league's
+  (`level_trees.json`) or last league's from poe2brain's build index. Its supports, Spirit skills, keystones and Ascendancy passives come from `top_builds.json`, which is this league's.
 - **Passives** (`grow`): from the class start, always the cluster with the most gain for each point, measured at that level, times how many top players take it. Five clusters close by that they do not take are measured too. Nothing
   is refunded between acts. One that shows nothing yet waits (half weight, a keystone a third): often it pays once gear or charges are there, so its row says so (`idle`) and never that it does nothing.
   Two kinds are left out: one that fewer than 20% of top players take and that shows nothing, or is a keystone; and one that stops a kind of damage ("You deal no ..") unless half of them take it. Keystones go by this league's own figures in `top_builds.json` where it has them, in place of the few old trees, and a passive that costs more than it gives is never taken
@@ -23,6 +23,16 @@ After an act: the same with `--act <the next one> --code-file <their build code>
 - **When the main skill can be cut** the plan goes over to it. Where the one before it still shows over a quarter more, the page says to stay with that one if the new one feels weak (`stay`).
 - **Supports** (`supports`): only those that drop by then, one at a time by gain, with up to 15 points on top for what top players use. Those of the act before stay where the new ones come out worse.
 - **Spirit skills** (`reserved`) that fit in what the act gives, and three other skills top players use that can already be cut (`also`).
+
+## Every top player (2 Jan 2027)
+- **Where it comes from:** `main` in `top_builds.json`, the share of ALL characters of level 96 and up with each notable in their main tree (`every` in `levelplan.py`; `goal.main` marks such a plan and `goal.n` is how many players). Nothing new was read: poe.ninja refused the session that built this.
+- **The small passives are not in it** (`top_builds.py` keeps notables from 5% up). Each gets the share of the notable it first leads to (`lanes`, from 20% up): our own reading, used only to choose between ways and for the last points, never shown.
+  Held against the two builds whose whole trees were read: of those it gives half or more, 52 of 68 and 64 of 67 are taken by that many. Where whole trees of the very build were read, the small ones are theirs.
+- **Weapon sets are not counted**, so a notable that sits in one reads far too low (Gas Arrow: two that all 15 whole trees have show 5 and 6%). Whole trees of the same build of this league make up for it, the higher figure counts; most builds have none. So the page says "have it in their main tree".
+- **Sixteen clusters are measured at each step, not nine:** with this many notables, popular ones that show nothing yet filled the nine, and Battle Fever (13% more damage) was never tried on the Titan.
+- **Tried on three, old against new:** the mean share of players behind a notable went from 38 to 44% (Titan with Sunder), 54 to 62% (Amazon with Lightning Spear) and 35 to 59% (Stormweaver with Spark). DPS in act 6 was 13% lower, 88% higher and 6% lower, EHP 22, 7 and 8% higher.
+- A skill without figures of its own goes by the old way, and says "an older league" or "Path of Building only" as before.
+- **A full count with the small passives** needs a browser that poe.ninja lets in: `read_top_builds.js` gives it (`tree`), and `top_builds.py` would have to keep more than the notables.
 
 ## Tried
 Titan with Sunder, Master at Arms with Eviscerate and Stormweaver with Comet, whole, and the Titan once more from act 3 with a build file: the same plan came out. Read against what is known: the Titan takes Colossal Capacity and Hulking Form at
@@ -36,7 +46,7 @@ acts 1 and 2, three quarters in 3 and 4, the same in 5 and 6 (`WES`): in the ear
 - How a skill plays. Path of Building ranks the skill for the acts before the main one, and it knows nothing of clearing, set-up or mana. Check that one with a levelling guide.
 - Quest choices, uniques and gear worth buying, runes, jewels, weapon set passives (the quest points are spent on the main tree), charges and other conditions, minions beyond what Path of Building counts.
 - Duelist and Shadow did not exist last league, so their trees have to be read from this one: `local/tools/level_trees.py` keeps them, small passives and all, in `analysis/references/level_trees.json`, one build at a time. Read so far:
-  Infiltrator with Gas Arrow and Assassin with Shadow Assault. An Ascendancy goes by its other builds where its own was not read. Knight has none: those plans say "Path of Building only".
+  Infiltrator with Gas Arrow and Assassin with Shadow Assault. An Ascendancy goes by its other builds where its own was not read. Knight has whole trees of none: a Knight skill that `top_builds.json` does not have says "Path of Building only".
 - Skills whose damage Path of Building does not count whole (a gas cloud, the many fragments of Incendiary Shot): the DPS reads far too low, and supports and passives are ranked on the part it counts.
 - Nothing was played.
 
@@ -49,7 +59,7 @@ acts 1 and 2, three quarters in 3 and 4, the same in 5 and 6 (`WES`): in the ear
 - **Top builds:** the most played builds of every Ascendancy this league that can be planned (`local/data/top_builds.json`, up to three each; `BESIDE` in `local/tools/level_plans.py` leaves out skills that are played beside another
   one: our own reading). Those with a plan open at once; the others fill in the form.
 - **Previous league** (`past`, 1 Jan 2027, asked for by the owner): builds whose passives go by an older league's trees (`basis` says `old`, also when only some of the trees are old) are folded under Most played, closed until pressed, and Your plans folds
-  the plans made in another league the same way. A build moves up by itself once its plan follows this league. On 1 Jan 2027: 7 builds of this league, 44 folded. Home still shows every plan under way.
+  the plans made in another league the same way. A build moves up by itself once its plan follows this league. Since 2 Jan 2027 every ready plan follows this league, so nothing is folded there until the next one. Home still shows every plan under way.
 - **Ready plans:** `local/data/level_plans.json`, made on GitHub: `.github/workflows/level-plans.yml` runs when the planner's `PV`, the patch of its tools (`engine.json`), the trees or `top_builds.json` change (or by hand, "all" for every one), makes what is missing or old,
   about ten minutes each and twenty at a time, holds each to `test_levelplan.py` and saves on `main`. `local/tools/level_plans.py --todo` says what is missing. **Then the live dashboard needs publishing:** `live_fold.py` puts the plans in
   documents of their own, `data/team/level/plans` (`plans_2` ..), as they are too big for a page file. `analysis/scripts/levelslim.py` is what the page keeps of a plan. A skill Path of Building shows no damage for is not offered.
@@ -87,7 +97,6 @@ The page opens a chat with the request written, and shows it as asked for until 
 - The Windows window making a plan from start to end, and the chat on the live dashboard. The app's own server, built for Linux, made an act 6 plan for Pathfinder with Poisonburst Arrow in 10 minutes (30 Dec 2026).
 - An old plan made again after a real patch: tried with a made-up patch in the app's own server and in unit checks. The planner itself, from act 3 with two passives and a trial one ticked, gave the same rest of the plan as before (30 Dec 2026). A passive the patch took out of the tree is left out of what is taken, but a gap that leaves in the path is not mended: "My tree is different" is the way then.
 - A plan made while the tools could not be moved keeps no patch (`patch` is empty), and says nothing when a patch comes.
-- The planner does not use every top player's main tree yet (`main` in `top_builds.json`, all passives in what `read_top_builds.js` gives): it still goes by last league's builds where nobody read whole trees. Next in `HANDOFF.md`.
 - The page does not compare a pasted build with the plan: it only plans on from it.
 
 ## Was a plan followed? (2 Jan 2027)

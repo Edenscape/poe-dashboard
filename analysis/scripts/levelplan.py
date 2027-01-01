@@ -4,7 +4,8 @@ A levelling plan for a new character: for each of the six acts the level it assu
 Ascendancy passives and what to look for on gear. Everything is measured in Path of Building on a character of that level in plain gear, against monsters of that level.
 
   the way there   ACTS: what every act gives (area levels, passive points, Spirit, trials, uncut gem levels), from two sources that agree. The level is the act boss's own area level
-  the goal        what top players of the ascendancy take: their trees in poe2brain's build index (last league's while this one has few), and top_builds.json for skills and supports
+  the goal        what top players of the ascendancy take: every one of them this league (top_builds.json: notables, skills, supports); a build that is not in it goes by
+                  the few whole trees there are (level_trees.json, poe2brain's build index)
   passives        grown from the class start: at every step the passive cluster with the most gain for each point, among those top players end up with, so little is refunded later
   the skill       the main one from the act its gem can be cut in; until then the closest skill with the same weapon that measures best
   supports        only those whose uncut gem drops by then, added one at a time by what they give
@@ -16,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import bench
 from treepath import Tree, as_class
 from levelslim import slim
-PV = 3   # raise it when a change makes other plans of the same data: the ready ones are then made again (.github/workflows/level-plans.yml)
+PV = 4   # raise it when a change makes other plans of the same data: the ready ones are then made again (.github/workflows/level-plans.yml)
 HERE = os.path.dirname(os.path.abspath(__file__)); T0 = time.time()
 ap = argparse.ArgumentParser(); A_ = ap.add_argument
 for k in ('--asc', '--skill'): A_(k, required=True)
@@ -171,6 +172,7 @@ def index():
             ids = {int(n) for n in re.search(r'nodes="([^"]*)"', S[int(sp[1]) - 1 if sp else 0])[1].split(',') if n.isdigit()}
             grp = next((g for g in re.findall(r'<Skill [^>]*>.*?</Skill>', x, re.S) if 'nameSpec="%s"' % esc(b['main_skill']) in g), ''); out.append(dict(asc=b['ascendancy_name'], cls=b['class_name'], skill=b['main_skill'], nodes={n for n in ids if n in T.n}, sup=[html.unescape(n) for n in re.findall(r'nameSpec="([^"]+)"', grp)], league=s['league']))
     return out
+big = lambda n: T.n[n].get('isNotable') or T.n[n].get('isKeystone')
 def names(w, top):
     """keystones and Ascendancy passives come by name, from this league. Its keystones are read off hundreds of players, so they stand in for those of a few old trees, which other builds of the ascendancy are among"""
     if top.get('keystones'):
@@ -181,6 +183,20 @@ def names(w, top):
             if (v.get('isKeystone') if own_ is None else v.get('ascendancyName') == own_ and v.get('isNotable')) and v['name'] in (top.get(k) or {}): w[i] = max(w.get(i, 0), top[k][v['name']] / 100)
 def supshare(L):
     n = collections.Counter(G[s]['family'] for b in L for s in set(b['sup']) if s in G and G[s]['type'] == 'Support'); return {k: v / len(L) for k, v in n.items()} if len(L) >= 3 else {}
+def lanes(big, path, start):
+    """the small passives on the way: nobody counted them, so each gets the share of the notable it first leads to, going from the most taken notable down. {passive: share}"""
+    have, w = {start}, dict(big)
+    for n, a in sorted(big.items(), key=lambda t: (-t[1], t[0])):
+        if a < 0.2: break
+        for i in path(have, n) or []: w.setdefault(i, a); have.add(i)
+    return w
+def every(main, trees, is_big, path, start):
+    """the share of ALL top players of this very build with each notable in their main tree (`main` in top_builds.json, this league), 0 to 1. It does not see a weapon set, so where whole trees of this league were read the
+    higher of the two counts, and the small passives are theirs"""
+    if not trees: return lanes({int(k): p / 100 for k, p in main.items()}, path, start)
+    w = {int(k): p / 100 for k, p in trees.items()}
+    for k, p in main.items(): w[int(k)] = max(p / 100, w.get(int(k), 0))
+    return w if any(not is_big(k) for k in w) else lanes(w, path, start)
 def goal():
     """how many of the top players take each passive (0 to 1), whose they are, and the skills and supports they use"""
     I = [] if A.top_file else index(); same = [b for b in I if b['asc'] == A.asc and b['skill'] == A.skill]; asc = [b for b in I if b['asc'] == A.asc]; kin = [b for b in I if b['skill'] == A.skill]; near = [b for b in kin if b['cls'] == CLASS]; L, who = (same, '%s with %s' % (A.asc, A.skill)) if len(same) >= 4 else (asc, A.asc) if len(asc) >= 4 else ([], '')
@@ -201,6 +217,9 @@ def goal():
     else:
         try: TR.update({k: v for k, v in json.load(open(os.path.join(HERE, '..', 'references', 'level_trees.json'), encoding='utf-8'))['builds'].items() if k.split('|')[0] == A.asc and v['league'] == top.get('league')})
         except Exception: pass
+    if top.get('main') and not A.top_file:   # every top player of this league says more than any few whole trees
+        v = TR.get(A.asc + '|' + A.skill) or {}; w.clear(); w.update(every({k: p for k, p in top['main'].items() if int(k) in T.n}, {k: p for k, p in (v.get('c') or {}).items() if int(k) in T.n}, big, T.path, START))
+        names(w, top); return w, dict(who='%s with %s' % (A.asc, A.skill), n=top.get('main_n') or 0, league=top.get('league'), main=True), supshare(same or kin), top
     mine = TR.get(A.asc + '|' + A.skill); mates = [v for v in TR.values() if not v.get('big')] or list(TR.values())
     if mine and mine.get('big'): mine = None   # its own notables: below, as before
     if mine or mates and not (top.get('notables') or same is L and L) and (not L or all(b['league'] != top.get('league') for b in L)):   # whole trees of this league, read in a browser: of this build, else of others of the ascendancy, which say more than last league's
@@ -223,7 +242,7 @@ def goal():
         w.update({int(n): v / 100 for n, v in top['notables'].items() if v >= 35 and n.isdigit() and int(n) in T.n}); who = '%s with %s' % (A.asc, A.skill); names(w, top); return w, dict(who=who, n=top.get('notables_n') or 0, league=top.get('league')), supshare(same or kin), top
     names(w, top); return w, dict(who=who, n=len(L), league=', '.join(sorted({b['league'] for b in L}))), supshare(same or kin), top
 WANT, WHO, SUPS, TOP = goal(); SUPS.update({G[n]['family']: v / 100 for n, v in (TOP.get('supports') or {}).items() if n in G}); say('goal:', WHO, len(WANT), 'passives,', len(SUPS), 'supports,', len(TOP.get('skills') or {}), 'skills')
-big = lambda n: T.n[n].get('isNotable') or T.n[n].get('isKeystone'); main_tree = lambda n: not T.n[n].get('ascendancyName')
+main_tree = lambda n: not T.n[n].get('ascendancyName')
 stat = lambda n: ' / '.join(re.sub(r'\[(?:[^\]|]*\|)?([^\]]*)\]', r'\1', s) for s in T.n[n].get('stats') or [])
 pct = lambda a, b: 100 * (a / b - 1) if b else 0
 WE, WES = 1.0, {1: 0.5, 2: 0.5, 3: 0.75, 4: 0.75}   # what 1% of EHP counts for against 1% of damage: even, as knobs.py has it for a balanced player, but less in the early acts, where killing fast is most of staying alive. Our own choice
@@ -238,7 +257,7 @@ def grow(have, points, l, skill, sup, buffs, spirit):
             if a < 0.2 and T.n[n].get('isKeystone') or a < 0.5 and re.search(r'\bdeals? no\b', stat(n), re.I): continue   # a keystone turns a build round, and one that stops a kind of damage can stop the skill's own: only with most top players behind it
             P = T.path(have, n)
             if P and len(P) <= min(points, 9 if a >= 0.2 else 5): C.append((n, P, a))
-        C.sort(key=lambda c: -(0.3 + c[2] + sum(WANT.get(i, 0) for i in c[1]) / len(c[1])) / len(c[1])); C = [c for c in C if c[2] >= 0.2][:9] + [c for c in C if c[2] < 0.2][:5 if WANT else 20]   # theirs, and what is close by
+        C.sort(key=lambda c: -(0.3 + c[2] + sum(WANT.get(i, 0) for i in c[1]) / len(c[1])) / len(c[1])); C = [c for c in C if c[2] >= 0.2][:16] + [c for c in C if c[2] < 0.2][:5 if WANT else 20]   # theirs, and what is close by
         if not C: break
         R = measure([mk(have)] + [mk(have | set(P)) for _, P, _ in C]); d0, e0 = R[0]; best = None
         for (n, P, a), (d, e) in zip(C, R[1:]):

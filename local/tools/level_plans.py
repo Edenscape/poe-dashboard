@@ -21,7 +21,7 @@ def builds(skills):
         if s in skills and s not in BESIDE: B[c].append([s, v['n']])
     return {c: sorted(L, key=lambda x: -x[1])[:MOST] for c, L in sorted(B.items())}
 def trees():
-    """as levelplan.py's goal() chooses them: four builds of the very skill, else of the Ascendancy, and this league's own read before last league's of the Ascendancy"""
+    """as levelplan.py's goal() chooses them: every top player of the very build this league (`main`), else four builds of the very skill, else of the Ascendancy, and this league's own read before last league's of the Ascendancy"""
     REL = 'https://github.com/lifan-builds/poe2brain/releases/download/build-index/'; get = lambda n: urllib.request.urlopen(urllib.request.Request(REL + n, headers={'User-Agent': 'poe2-dashboard'}), timeout=90).read(); N, G = collections.Counter(), collections.defaultdict(set)
     for s in json.loads(get('manifest.json'))['slices']:
         if s['mode'] != 'sc_trade': continue
@@ -38,6 +38,8 @@ def trees():
     for k, v in LT.items():
         T[k] = [v['n'], v['league']]; c = k.split('|')[0]
         if TOP['league'] not in T.get(c, [0, ''])[1]: T[c] = [sum(x['n'] for y, x in LT.items() if y.split('|')[0] == c), v['league']]
+    for k, v in TOP['builds'].items():
+        if v.get('main') and '|*' not in k: T[k] = [v['main_n'], TOP['league']]
     return T
 if '--list' in a: i = a.index('--list'); D['skills'] = rd(a[i + 1]); del a[i:i + 2]
 D['builds'] = builds(D.get('skills') or {}); stale = lambda P: (lambda t: bool(t) and TOP['league'] in t[1] and TOP['league'] not in ((P.get('goal') or {}).get('league') or ''))((D.get('trees') or {}).get(P['asc'] + '|' + P['skill']) or (D.get('trees') or {}).get(P['asc'])); want = [(c, s) for c, L in D['builds'].items() for s, _ in L]; old = {(p['asc'], p['skill']): p for p in D.get('plans') or []}

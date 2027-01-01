@@ -1028,6 +1028,22 @@ must([bh_(SB_(), '1.0.1.2', 'A'), bh_(SB_(), '1.0.1.3', 'A'), bh_(SB_(), '1.0.1.
 must([bh_(SB_('1.0.2.1'), '1.0.2.1', 'A'), bh_(SB_('1.0.2.1', data='1.0.2.1'), '1.0.2.1', 'A'), bh_(SB_('1.0.2.1', data='1.0.2.1'), '1.0.2.1', 'B')] == [['patch'], [], ['league']], 'it stays until the data and every rule have been looked at, and pictures or the sample do not keep it up')
 must(refresh.behind(SB_(), RB_, '1.0.2.1', 'A')['tools'] == json.loads(PF_)['reads']['2']['patch'] and re.fullmatch(r'\d+(\.\d+){2,5}', json.loads(PF_)['reads']['2']['patch']), 'and which patch the tools are on, for the saved levelling plans')
 # a saved levelling plan from before a patch or from another league (src/level.js, 30 Dec 2026)
+# whose passives a levelling plan goes by: every top player's notables, and the way to them (levelplan.py lanes and every, 2 Jan 2027)
+LA_ = fn('levelplan.py', 'lanes'); EV_ = fn('levelplan.py', 'every', {'lanes': LA_}); AD_ = {0: [1, 7], 1: [0, 2], 2: [1, 3, 10], 3: [2, 20], 7: [0, 30], 10: [2], 20: [3], 30: [7]}   # 0 is the start; 10, 20 and 30 are notables
+def WAY_(have, to):
+    q = [[h] for h in sorted(have)]; seen = set(have)
+    if to in seen: return []
+    for p in q:
+        for v in AD_[p[-1]]:
+            if v == to: return p[1:] + [v]
+            if v not in seen: seen.add(v); q.append(p + [v])
+NB_ = lambda n: n in (10, 20, 30)
+must(EV_({'10': 90, '20': 60, '30': 10}, {}, NB_, WAY_, 0) == {10: .9, 20: .6, 30: .1, 1: .9, 2: .9, 3: .6}, 'a small passive gets the share of the notable it first leads to, and none on the way to one that few take')
+must(EV_({'10': 90, '20': 6}, {'1': 100, '10': 80, '20': 100, '3': 90}, NB_, WAY_, 0) == {1: 1, 10: .9, 20: 1, 3: .9}, 'whole trees of the same build keep their small passives and the notables that sit in a weapon set')
+must(EV_({'10': 90}, {'20': 100}, NB_, WAY_, 0) == {10: .9, 20: 1, 1: 1, 2: 1, 3: 1}, 'notables read from whole trees, without small ones, get their way worked out too')
+_lp = json.load(open(os.path.join(HERE, '..', 'data', 'level_plans.json'), encoding='utf-8')); _tb = json.load(open(os.path.join(HERE, '..', 'data', 'top_builds.json'), encoding='utf-8'))
+_off = [p['asc'] + ' ' + p['skill'] for p in _lp['plans'] if (p.get('goal') or {}).get('main') and p['league'] == _tb['league'] and _lp['trees'].get(p['asc'] + '|' + p['skill']) != [p['goal']['n'], p['goal']['league']]]
+must(not _off, 'the list of builds says the same of whose passives a ready plan follows as the plan does: %s' % _off[:5])
 PO_ = fn('levelplan.py', 'patch_of', {'HERE': S, 'urllib': __import__('urllib')}); src_ = lambda **k: (lambda: json.dumps(k))
 must([PO_('abc', (src_(pob='abcdef', patch='1.0.1.2'), src_(pob='fffff', patch='1.0.2'))), PO_('fff', (src_(pob='abcdef', patch='1.0.1.2'), src_(pob='fffff', patch='1.0.2'))), PO_('123', (src_(pob='abcdef', patch='1.0.1.2'), src_(pob='abc'))), PO_('', (src_(pob='abcdef', patch='1'),))] == ['1.0.1.2', '1.0.2', '', ''], 'a plan keeps the patch of the Path of Building it was measured on, and none when that is not known')
 if shutil.which('node'):
