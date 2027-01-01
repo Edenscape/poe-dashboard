@@ -289,22 +289,53 @@ must(not spends('Supports skills that consume Endurance Charges.', 'Endurance'),
 must(not spends('', 'Power') and not spends(None, 'Power'), 'a skill with no text spends nothing')
 
 # ---- what the build does not keep up is not in the boss numbers: Rage from melee hits for a bow or a spell, charges that hang on luck or on a Heavy Stun (the review of 1 Jan 2027)
-def conds(gem, *lines, config='{}'):
+def conds(gem, *lines, config='{}', sup='', prev=None, more=(), pick=False, rows=None):
     with tempfile.TemporaryDirectory() as d:
         f = lambda n: os.path.join(d, n); os.makedirs(f('Data/Skills')); T = lambda *t: '{ ' + ' '.join('[SkillType.%s] = true,' % x for x in t) + ' }'
         open(f('Data/Skills/a.lua'), 'w').write(''.join('\nskills["%s"] = {\n\tname = "%s",\n\tdescription = "%s",\n\tskillTypes = %s,\n}' % x for x in (('a', 'Lightning Arrow', 'Fire a charged arrow with your bow.', T('Attack', 'RangedAttack')), ('b', 'Spark', 'Launch sparks.', T('Spell')),
-            ('c', 'Boneshatter', 'Attack enemies with a melee Strike.', T('Attack', 'Melee')), ('d', 'Falling Thunder', 'Slam the ground. Consumes your Power Charges to fire Projectiles.', T('Attack', 'Melee')))))
-        json.dump({'rows': [{'var': v, 'label': v} for v in ('multiplierRage', 'usePowerCharges')]}, open(f('o.json'), 'w')); json.dump({'nodes': {}}, open(f('t.json'), 'w'))
-        open(f('b.xml'), 'w').write('<PathOfBuilding2><Skills><Skill enabled="true"><Gem nameSpec="%s"/></Skill></Skills><Items><Item id="1">\nRarity: RARE\nDoom Grip\nGloves\n%s\n</Item><ItemSet id="1"><Slot name="Gloves" itemId="1"/></ItemSet></Items><Tree><Spec nodes=""/></Tree></PathOfBuilding2>' % (gem, '\n'.join(lines)))
-        subprocess.run([sys.executable, '-X', 'utf8', os.path.join(S, 'conditions.py'), '--build', f('b.xml'), '--tree', f('t.json'), '--group', '1', '--configopts', f('o.json'), '--config-json', config, '--pob', d, '--config-out', f('c.json'), '--out', f('r.json')], check=True, capture_output=True)
+            ('c', 'Boneshatter', 'Attack enemies with a melee Strike.', T('Attack', 'Melee')), ('d', 'Falling Thunder', 'Slam the ground. Consumes your Power Charges to fire Projectiles.', T('Attack', 'Melee')), ('f', 'Combat Frenzy', 'While active, grants you a Frenzy Charge when you Freeze, Electrocute or Pin an enemy. This can only occur once every few seconds.', T('Buff')), ('g', 'Ferocity', 'Supported Skills will consume a Frenzy Charge on use if possible, but cannot generate Frenzy Charges.', '{}'),
+            ('h', 'Rageforged II', 'Supports any damaging Skill, causing it to spend Rage to deal more damage.', '{}'), ('i', 'Devour', 'Devour a Corpse. For each enemy or corpse devoured, you gain a Power Charge.', T('Attack')), ('j', 'Blood Rage', 'Overcome the fury of battle to consume all your current Rage to gain Frenzy Charges.', T('Buff')))))
+        json.dump({'rows': [{'var': v, 'label': v} for v in ('multiplierRage', 'usePowerCharges', 'useFrenzyCharges')]}, open(f('o.json'), 'w')); json.dump({'nodes': {}}, open(f('t.json'), 'w'))
+        open(f('b.xml'), 'w').write('<PathOfBuilding2><Skills><Skill enabled="true"><Gem nameSpec="%s"/>%s</Skill>%s</Skills><Items><Item id="1">\nRarity: RARE\nDoom Grip\nGloves\n%s\n</Item><ItemSet id="1"><Slot name="Gloves" itemId="1"/></ItemSet></Items><Tree><Spec nodes=""/></Tree></PathOfBuilding2>' % (gem, sup and '<Gem nameSpec="%s"/>' % sup, ''.join('<Skill enabled="true"><Gem nameSpec="%s"/></Skill>' % m for m in more), '\n'.join(lines)))
+        if prev: json.dump({'analysis': {'detail': {'conditions': [{'var': v, 'assumed': True} for v in prev]}}}, open(f('p.json'), 'w'))
+        subprocess.run([sys.executable, '-X', 'utf8', os.path.join(S, 'conditions.py'), '--build', f('b.xml'), '--tree', f('t.json'), '--group', '1', '--configopts', f('o.json'), '--config-json', config, '--pob', d, '--config-out', f('c.json'), '--out', f('r.json')] + (['--prev', f('p.json')] if prev else []) + (['--pick'] if pick else []), check=True, capture_output=True)
+        if rows is not None: rows.update({r['var']: r for r in json.load(open(f('r.json'), encoding='utf-8'))})
         return {r['var']: r['state'] for r in json.load(open(f('r.json'), encoding='utf-8')) if r['var'] != 'enemyDistance'}, json.load(open(f('c.json')))
-MR, LOW, STUN, SURE = 'Gain 3 Rage on Melee Hit', '3% chance to gain a Power Charge on Critical Hit', 'Gain a Power Charge when you Heavy Stun a Rare or Unique Enemy', '25% chance to gain a Power Charge on Hit'
+MR, LOW, STUN, SURE = 'Gain 3 Rage on Melee Hit', '3% chance to gain a Power Charge on Critical Hit', 'Gain a Power Charge when you Heavy Stun a Rare or Unique Enemy', 'Gain a Power Charge when you consume an Elemental Infusion'
 must(conds('Boneshatter', MR)[1].get('multiplierRage') == 30, 'a melee skill keeps Rage from melee hits up')
 must(all(conds(g, MR)[0] == {'multiplierRage': 'sometimes'} and 'multiplierRage' not in conds(g, MR)[1] for g in ('Lightning Arrow', 'Spark')), 'a bow or a spell does not')
 must(conds('Lightning Arrow', 'Grants 2 Rage on Hit')[1].get('multiplierRage') == 30 and 'multiplierRage' not in conds('Spark', 'Grants 2 Rage on Hit')[1], 'Rage on any hit counts for an attack, not for a spell')
 must(conds('Falling Thunder', SURE)[1].get('usePowerCharges') is True and conds('Falling Thunder', LOW, SURE)[1].get('usePowerCharges') is True, 'charges a skill spends count when the build makes them often')
 must(all(conds('Falling Thunder', x)[0] == {'usePowerCharges': 'sometimes'} and 'usePowerCharges' not in conds('Falling Thunder', x)[1] for x in (LOW, STUN)), 'and are shown both ways when they hang on a small chance or a Heavy Stun')
 must(conds('Falling Thunder', LOW, config='{"usePowerCharges": true}')[1].get('usePowerCharges') is True, 'what the player set stays')
+# (2 Jan 2027, from 42 public builds) what only looks like a source of charges, and what a boss may not allow
+ON_ = lambda *l, **k: conds('Falling Thunder', *l, **k); off_ = lambda r: 'usePowerCharges' not in r[1]
+must(all(ON_(l)[0] == {} for l in ('50% chance when you gain a Power Charge to gain an additional Power Charge', '10% chance to grant a Power Charge to Allies in your Presence on Hit', '10% chance that if you would gain Power Charges, you instead gain up to maximum Power Charges', 'Gain 3 Scales for each Power Charge you consume', 'Gain 5% of Damage as Extra Cold Damage per Power Charge', 'Gain Power Charges instead of Frenzy Charges')), 'a line that only adds to, counts, converts or gives away charges makes none')
+must(off_(ON_('25% chance to gain a Power Charge on Hit')) and ON_('25% chance to gain a Power Charge on Hit')[0] == {'usePowerCharges': 'sometimes'}, 'a chance of 25% is one charge in four uses, not a full set for each')
+must(all(off_(ON_(l)) for l in ('30% chance to gain a Power Charge when you Stun', '50% chance to gain a Power Charge when you Block', 'Gain a Power Charge on reaching Low Life')) and off_(ON_(more=['Devour'])), 'nor does a Stun, a Block, Low Life or a corpse give one for every use on a boss')
+must(ON_('25% chance to gain a Power Charge on Hit', pick=True)[1].get('usePowerCharges') is True, 'but the main skill is still chosen for what it does with them')
+must(ON_(SURE, 'Cannot gain Power Charges')[0] == {} and ON_(SURE, 'If you would gain a Power Charge, Allies in your Presence gain that Charge instead')[0] == {}, 'charges you cannot have, or that go to allies, are left off')
+RES_ = ['Gain Power Charges instead of Frenzy Charges', 'Gain Frenzy Charges instead of Endurance Charges', 'Gain Endurance Charges instead of Power Charges']
+must(ON_('Gain a Frenzy Charge on Critical Hit', *RES_)[1].get('usePowerCharges') is True and off_(ON_(SURE, *RES_)), 'with Resonance the Power Charges come from what makes Frenzy Charges')
+must(conds('Lightning Arrow', more=['Combat Frenzy'], sup='Ferocity')[0] == {'useFrenzyCharges': 'sometimes'}, 'Combat Frenzy hangs on a Freeze, which a boss allows less each time')
+must(conds('Lightning Arrow', sup='Ferocity')[0] == {}, 'a support that cannot generate charges makes none')
+# what an earlier analysis counted and this one does not is taken out of the settings again; what the player set stays (it came back as if it were theirs)
+rw_ = {}; r_ = ON_(LOW, config='{"usePowerCharges": true}', prev=['usePowerCharges'], rows=rw_); must(off_(r_) and 'assumed' not in rw_['usePowerCharges'] and 'off_by_player' not in rw_['usePowerCharges'], 'a correction reaches a character that was analysed before')
+must(ON_(SURE, config='{"usePowerCharges": true}', prev=['usePowerCharges'])[1].get('usePowerCharges') is True, 'and what still holds stays on')
+must(off_(ON_('50% chance when you gain a Power Charge to gain an additional Power Charge', config='{"usePowerCharges": true}', prev=['usePowerCharges'])) and ON_(config='{"usePowerCharges": true}')[1].get('usePowerCharges') is True, 'nor does one that nothing makes any more, unless the player set it')
+# Rage that is used up
+must(all(conds('Boneshatter', *l, **k)[0]['multiplierRage'] == 'sometimes' for l, k in (((MR, 'Lose all Rage on reaching Maximum Rage'), {}), ((MR,), {'more': ['Blood Rage']}))), 'Rage that is emptied again and again is not full')
+must(conds('Boneshatter', '12% chance that if you would gain Rage on Hit, you instead gain up to your maximum Rage')[0].get('multiplierRage') != 'on', 'a chance to gain more Rage is no source of it')
+rw_ = {}; conds('Boneshatter', MR, sup='Rageforged II', rows=rw_); must(rw_['multiplierRage']['spent_by'] == ['Rageforged II'], 'a support that spends Rage is named, for ragekept.py')
+QG.update({'Forged': q_('', True, const={'support_rageforged_consumes_X_rage_to_enrage_skill_use': 10, 'rage_skip_consume_chance_%': 30}), 'Flicker': q_('Attack Melee Hit ConsumesCharges', const={'eviscerate_number_of_flickers_per_frenzy_charges_consumed': 3, 'eviscerate_attack_speed_+%_final_while_flickering': 400})})
+import ragekept
+rk_ = lambda gems_, o, L=(): ragekept.work(qx_(gems_), 1, QG, lambda g, keys: o, list(L))
+must(rk_(['Hit', 'Fury', 'Forged'], {'Speed': 1.5}) == {'made': 3.0, 'spent': 10.5, 'by': ['Forged']}, 'Rage made and spent a second: two a hit against seven a use')
+must(rk_(['Hit', 'Fury'], {'Speed': 5})['made'] == 4, 'only one hit every half a second gives Rage')
+ev_ = rk_(['Flicker', 'Fury', 'Forged'], {'Speed': 10, 'AverageBurstHits': 30}, [('Node', 'Gain 5 Rage on Melee Hit if you\u2019ve spent a Frenzy Charge Recently')]); must(ev_['made'] == 12 and ev_['spent'] == 2.3, 'a skill of many Strikes pays once for all of them: %s' % ev_)
+SP_ = fn('ahead.py', 'spends'); sr_ = lambda **k: dict({'var': 'multiplierRage', 'state': 'on', 'spent_by': ['Forged'], 'why': ''}, **k); a1_, a2_, a3_ = sr_(assumed=True), sr_(assumed=True), sr_()
+must(SP_([a1_], {'made': 3, 'spent': 10.5}) is False and a1_['state'] == 'sometimes' and 'assumed' not in a1_, 'Rage spent faster than it is made is not counted')
+must(SP_([a2_], {'made': 12, 'spent': 2}) is None and a2_['state'] == 'on' and SP_([a3_], {'made': 3, 'spent': 10}) is None and a3_['state'] == 'on', 'Rage that keeps up is, and what the player set stays')
 
 # ---- a code with several gear sets is analysed on the one in use (a Titan with five item sets)
 ITEM = '<Item id="%d">\nRarity: RARE\n%s\nIron Ring\nItem Level: 60\nImplicits: 0\n+40 to maximum Life\n</Item>'

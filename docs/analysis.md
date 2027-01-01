@@ -408,11 +408,39 @@ The finding about the 90% bar now says the boss DPS that stands on the condition
 - Notes: more curses than Path of Building's `EnemyCurseLimit`.
 - A character shows the panel after its next analysis. Nothing was written into saved characters.
 
-## Rage and charges that are not kept up (1 Jan 2027)
-`conditions.py`, tried in `test_units.py` on made-up builds (`conds`). The boss numbers counted both as always up on builds that do not hold them.
-- **Rage from melee hits** counts for a melee main skill only, and Rage from any hit for an attack, by Path of Building's own kinds of skill (`types`). A bow or a spell shows it both ways. A skill it has no kind for stays as it was.
-- **Charges the main skill spends** count when the build makes them often (`steady`): not by a Heavy Stun alone, nor by chances that add up to less than 20% (`LUCK`, our own figure: how often the skill hits is not known yet when this is decided). Then they are shown both ways. What the player set stays.
-- Not done: charges made a second against charges spent, as Rage has. A low chance on a very fast skill can be enough, and then the boss number is too low rather than too high.
+## Rage and charges that are not kept up (2 Jan 2027)
+`conditions.py` decides, `ragekept.py` and `ahead.py` (`spends`) settle Rage that is spent; tried in `test_units.py` (`conds`). What is not held is shown both ways, and what the player set stays.
+- **Rage from melee hits** counts for a melee main skill only, and Rage from any hit for an attack, by Path of Building's own kinds of skill (`types`). A skill it has no kind for stays as it was.
+- **Rage that is spent** (`rage` in `rotation.py`): what the hits make a second against what the main skill spends (Rageforged, Furious Slam, Molten Crash, Furious Wellspring). The game lets one hit every half second give Rage (`RAGE_HITS`), so a skill used
+  twice a second with Rageforged II (7 a use) and Rage III (5 a hit) runs dry. Eviscerate does not: it pays once for about 30 Strikes (12 made, 3 spent on `test_rage`). Hateforge, Blood Rage, Lunar Blessing, Prototype Seventeen and a skill channelled on Rage empty it, so it is never counted with them.
+- **Charges the main skill spends** count when something makes one for every use. Not: a chance, unless the chances add up to 100% (`SURE`, our own figure: Path of Building counts every use with all its charges, and 25% on hit is one in four uses); nor what a boss allows only
+  now and then (`SHAKY`: a Stun, a Freeze, Electrocute or Pin as for Combat Frenzy, a Block, a corpse, a hit on you, Low Life, a flask or charm).
+- **No source at all** (`makes`, `charges`): a chance for an additional charge, "if you would gain", charges for allies, lines that count or use up charges, "cannot generate" (Ferocity). All of these had counted. Resonance: the kind it is turned from has to be made. A rune that gives your charges away, or "Cannot gain", leaves none.
+- **A character analysed before:** what an earlier analysis had switched on came back with the settings as if the player had set it, so no correction ever reached it. It is taken out again now (`removed`), and Shock, Exposure and a Banner are measured afresh.
+- **Choosing the main skill** (`--pick`) still counts charges that hang on luck: the skill is chosen for what it does when used, and the boss number then says what it does without.
+- **How far off it was.** Boss DPS of `c443a3a` against now, in Path of Building, on 42 public builds (poe2brain's test data) and our own test builds, 153 skills with three supports or more. 32 of those skills had Rage or charges counted; on 10 of them, on 6 public builds, that was wrong. Two of the 10 are Barrage, which has no damage of its own to read, one is a second copy of Spear Throw, and a Comet was not measured:
+
+| Build | Counted wrongly | Was | Is | Too high by |
+|---|---|---|---|---|
+| Totem Tactician with Hateforge | Rage | 215 | 165 | 30% |
+| Spear Throw with Combat Frenzy, two builds | Frenzy | 150,947 and 13,553 | 47,947 and 12,467 | 215% and 9% |
+| Rend and Whirling Assault with Devour | Power | 1,207 and 6,111 | 998 and 5,365 | 21% and 14% |
+| Spark with a Rage passive | Rage | 106,686 | 106,686 | 0% |
+| Made up: a bow, and a spear, with Rage gloves | Rage | 73,380 and 418,643 | 46,942 and 321,760 | 56% and 30% |
+| Made up: Falling Thunder, 8% on a Critical Hit or 25% on hit | Power | 79,471 | 46,299 | 72% |
+| Made up: Quarterstaff Strike with Rage I and Rageforged II | Rage | 97,143 | 54,399 | 79% |
+| Made up: Rend with Hateforge's line and Devour | both | 1,207 | 605 | 100% |
+| Eviscerate (`test_rage`), Lightning Spear, Flicker Strike, Falling Thunder with Ailith's Chimes | nothing | | the same | 0% |
+
+- **The other way round:** a skill that now gets none still has some of it, so its number is a little low: Rageforged on a build that makes a third of what it spends works on a third of the uses.
+- Not tested: the game itself (nobody has published how long Rage or charges last on a boss).
+- Not done: how many charges a use gets (a low Engage gives one, not three: Path of Building counts them all); charges from other skills' chances; Rage from Eternal Rage alone, which is not counted at all, so a spear or crossbow build on it reads low;
+  Rage that is partly up. A parry, Shock for Siphoning Strike and Combo are taken as something the player can set up.
+
+## Skills numbered another way (2 Jan 2027, not put right)
+- Path of Building drops or moves a skill group that the weapon gives as well (Spear Throw), and numbers the rest anew. `ahead.py` then finds the chosen skill by its name and measures the right one, but the build file keeps the old order, and everything that reads the file by that number
+  looks at another skill: `conditions.py`, `rotation.py`, `ragekept.py`, `banner.py`, and `main_skill.py` when it ranks them. Seen on 4 of 41 public builds, all with a spear (a Spear Throw got its charges judged by Rend).
+- To put it right: give those scripts the place in the file beside Path of Building's number, or write the file in Path of Building's order in `prep_build.py`. Not every one of the 4 was looked at whole.
 
 ## Exposure that does not run out (27 Dec 2026)
 Aspect of the Sisters: `conditions.py` marks the Exposure rows `lasting`; `ahead.py` (`lasting`) turns them on once `shocked.py` says the hits hold Shock on a

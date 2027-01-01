@@ -15,7 +15,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | The owner's checks before a release (never more than ten) | `docs/release-test.md` |
 | What was never tried for real, for a chat to look up when something looks wrong; not offered to the owner | `docs/not-tried.md` |
 
-Last updated: 1 Jan 2027, after the sword rule was tried on 30 more swords.
+Last updated: 2 Jan 2027, after Rage and charges were measured on public builds.
 
 ## Released
 - Latest release: **2027.1.1.1** (tag on `6f5d797`, 1 Jan 2027): the redesign and everything on `main` up to that commit.
@@ -32,7 +32,7 @@ Last updated: 1 Jan 2027, after the sword rule was tried on 30 more swords.
   Page: small faults on Tree, Try, Upgrades and Skills, and previous league builds folded on New character (the change log has them).
   Page: rough prices on gear steps (`docs/analysis.md`, Rough prices on gear steps).
   From the fresh check: two items copied quickly (`docs/crafting.md`, One copy at a time), and a unique's other variants no longer count as protection.
-  From the review of all code (1 Jan 2027): the sword rule on every sword (`docs/crafting.md`, Weapon mods that need something), saves that keep what another device saved and say when they fail (`docs/app.md`, Nothing saved is lost), and Rage and charges only when kept up (`docs/analysis.md`, Rage and charges that are not kept up).
+  From the review of all code (1 Jan 2027): the sword rule on every sword (`docs/crafting.md`, Weapon mods that need something), saves that keep what another device saved and say when they fail (`docs/app.md`, Nothing saved is lost), and Rage and charges only when kept up, measured on 42 public builds on 2 Jan (`docs/analysis.md`, Rage and charges that are not kept up). The owner's own characters were not analysed again: their boss DPS may change when he does.
 - **The fresh check** is done up to `822b504` (`docs/release-check.md` says what came after): the three above, and the base tier pill, are still to be checked before this release.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 1 Jan 2027 (run 53103852157, on `1a4e18e`, the newest Path of Building). Since then `protect.py` and `conditions.py` changed, so it has to pass again.
   It does not run the levelling planner (`levelplan.py`).
@@ -47,17 +47,17 @@ Last updated: 1 Jan 2027, after the sword rule was tried on 30 more swords.
 ## Next
 1. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
-2. **Boss DPS counts what the build cannot keep up** (`docs/analysis.md`, Rage and charges that are not kept up): corrected on 1 Jan 2027 and checked on made-up builds only. Left: measure the numbers before (`c443a3a`) and after on several builds and say how far off they were, then Deep analysis on Windows.
-3. **One way to publish everything to the live dashboard, and a check that it matches `main`** (`README.md`, Publishing to the live dashboard). Today it is several steps by hand, and a forgotten one stays unseen (eight `cr_g_*` files were four days behind).
+2. **One way to publish everything to the live dashboard, and a check that it matches `main`** (`README.md`, Publishing to the live dashboard). Today it is several steps by hand, and a forgotten one stays unseen (eight `cr_g_*` files were four days behind).
    One command makes all of it (the page files, the stored guide, the levelling plans, the change log, the crafting and tree data) with a list of where each goes; a chat publishes from that list, as only it can reach the live dashboard. Then one check reads each part back and names what is behind.
    The verify skill already compares the page files: build on it (`docs/data.md`). Nothing is taken off the phone.
-4. **The app's own window, tried by GitHub** (`docs/release-test.md` 1 to 3, `docs/not-tried.md`): the owner will not test by hand, so a job on a Windows runner opens the real app and goes through what those lists ask of its window, with pictures kept. What passes there comes off his list.
-5. **What was never tried, noticed while playing** (`docs/not-tried.md`, `docs/release-test.md` 5 to 7): the app notes by itself when a part is seen to work, or to go wrong, such as a step followed and its item copied. The owner does nothing but play. A list of what was seen and what is still open, that he can hand to a chat.
-   Build on what crafting keeps already: the track record of the odds and Unsure rules (`src/learn.js`, `docs/crafting.md`). What neither 4 nor this can see stays on the list, said plainly. Nothing is sent anywhere by itself.
-6. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
-7. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
+3. **The app's own window, tried by GitHub** (`docs/release-test.md` 1 to 3, `docs/not-tried.md`): the owner will not test by hand, so a job on a Windows runner opens the real app and goes through what those lists ask of its window, with pictures kept. What passes there comes off his list.
+4. **What was never tried, noticed while playing** (`docs/not-tried.md`, `docs/release-test.md` 5 to 7): the app notes by itself when a part is seen to work, or to go wrong, such as a step followed and its item copied. The owner does nothing but play. A list of what was seen and what is still open, that he can hand to a chat.
+   Build on what crafting keeps already: the track record of the odds and Unsure rules (`src/learn.js`, `docs/crafting.md`). What neither 3 nor this can see stays on the list, said plainly. Nothing is sent anywhere by itself.
+5. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
+6. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
+7. **A spear build's conditions are read from another of its skills** (`docs/analysis.md`, Skills numbered another way): Path of Building numbers the skill groups differently when the weapon gives a skill (Spear Throw), on 4 of 41 public builds. The damage is of the right skill, but which Rage and charges count, and How to play it, can come from the one that has its number.
 
-1 waits for the owner, so "do the next item" means the first one after it that is still here. 2 to 7 are scheduled, one chat each, for the night of 1 to 2 Jan 2027: look at `git log` before starting one by hand. What is left of the redesign is done when his Chrome is connected. After 7 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
+1 waits for the owner, so "do the next item" means the first one after it that is still here. 2 to 6 are scheduled, one chat each, for the night of 1 to 2 Jan 2027: look at `git log` before starting one by hand. 7 was found that night and is not scheduled. What is left of the redesign is done when his Chrome is connected. After 7 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 

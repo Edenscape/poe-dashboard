@@ -83,6 +83,24 @@ def glory(g, G, mg, speed, lines):
     per *= 1 + inc / 100
     return need, (need / per if per > 0 and (hit or per * 60 >= need) else None)
 
+RAGE_HITS = 2   # the game: only one hit every half a second can give Rage
+def rage(mg, GR, G, o, lines, most=30):
+    """{hit: Rage a hit gives, made, spent: Rage a second while the main skill hits a boss, by: [what spends it]}. o: Path of Building's Speed, AverageBurstHits and RageRegenRecovery of the main skill.
+    What other skills give with their own hits is left out, so `made` is the least it can be"""
+    act, sup = mg['act'], mg['sup']; mt = set(G[act[0]]['types']); mel, att = 'Melee' in mt, 'Attack' in mt; c = lambda k, L: sum(G[n]['const'].get(k, 0) for n in L)
+    gain = (c('gain_x_rage_on_melee_hit', sup) + c('support_medveds_felling_gain_x%_of_maximum_rage_on_melee_hit', sup) / 100 * most if mel else 0) + (c('gain_x_rage_on_attack_hit', act[:1] + sup) if att else 0)
+    gain += (amount(lines, r'Gain ([\d.]+) Rage on Melee Hit$') + (amount(lines, r'Gain ([\d.]+) Rage on Melee Hit if you.ve spent a Frenzy Charge Recently$') if 'ConsumesCharges' in mt else 0) if mel else 0) + (amount(lines, r'(?:Grants|Gain) ([\d.]+) Rage on Hit$') if att else 0) + (amount(lines, r'Gain ([\d.]+) Rage on Melee Axe Hit$') if mel and any('Axe' in l for _, l in lines if l.startswith('Item Class') or re.search(r'\bAxe$', l)) else 0)
+    sp = float(o.get('Speed') or 0); use = sp; on = 1
+    if c('eviscerate_number_of_flickers_per_frenzy_charges_consumed', act[:1]) and float(o.get('AverageBurstHits') or 1) > 1:   # its Speed counts Strikes: one use is many of them, after an opening that hits nothing
+        n = float(o['AverageBurstHits']); use = sp / n; fast = n / (1 + c('eviscerate_attack_speed_+%_final_while_flickering', act[:1]) / 100); on = fast / (1 + fast)
+    made = gain * min(sp / on, RAGE_HITS) * on + float(o.get('RageRegenRecovery') or 0)
+    for g in GR:   # a warcry with Raging Cry, used whenever it is ready
+        cds = [G[n]['cd'].get(g['lv'].get(n, 1)) or max(G[n]['cd'].values()) for n in g['act'] if G[n]['cd'] and 'Warcry' in G[n]['types']]
+        if cds and g is not mg: made += c('warcry_grant_X_rage_per_5_power', g['sup']) * POWER / 5 / max(cds)
+    cost = [(n, sum(v for k, v in G[n]['const'].items() if re.match(r'support_rageforged_consumes_X_rage|molten_crash_optionally_consume_X_rage|bear_slam_spend_X_rage', k)) * (1 - G[n]['const'].get('rage_skip_consume_chance_%', 0) / 100)) for n in act[:1] + sup]
+    more = [(n, float(m[1])) for n, l in lines for m in [re.match(r'Skills have \+(\d+) to Rage cost$', l.strip(), re.I)] if m]
+    return {'hit': gain, 'made': made, 'spent': sum(v for _, v in cost + more) * use, 'by': [n for n, v in cost + more if v]}
+
 def role(act, G, main_types):
     t = set().union(*(G[n]['types'] for n in act)); first = G[act[0]]['types']
     cd = any(G[n]['cd'] for n in act)
@@ -108,7 +126,7 @@ def build(x, main, cond, G, ask=None, lines=()):
     if not mg: return out
     mname = mg['act'][0]; mt = set(G[mname]['types']); out['main'] = mname
     pob = lambda g, keys: (ask(g['i'], keys) or {}) if ask else {}
-    mo = pob(mg, ['Speed', 'ExertedAttackUptimeRatio', 'InherentRageLoss'])
+    mo = pob(mg, ['Speed', 'ExertedAttackUptimeRatio', 'AverageBurstHits', 'RageRegenRecovery'])
     live = [c for c in cond if c.get('state') in ('on', 'sometimes', 'auto') and not c.get('off_by_player')]
     lab = lambda c: str(c.get('label') or c['var']).rstrip('?:')   # the page turns Path of Building's question into a name (condName)
     live = [c for c in live if c['var'] != 'enemyDistance']   # where you stand, not a matter of time
@@ -176,10 +194,9 @@ def build(x, main, cond, G, ask=None, lines=()):
             u.update(pct=min(100, round(d / cd * 100)), basis='estimate', how='%s puts it up for %s seconds and is ready every %s' % (g['act'][0], secs(d), secs(cd)))
         elif r in ('debuff', 'totem') and d: u.update(pct=100, basis='estimate', how='%s lasts %s seconds and has no cooldown: press it again when it runs out' % (g['act'][0], secs(d)))
         elif v == 'multiplierRage':
-            mel, att = 'Melee' in mt, 'Attack' in mt
-            gain = sum((G[n]['const'].get('gain_x_rage_on_melee_hit', 0) if mel else 0) + (G[n]['const'].get('gain_x_rage_on_attack_hit', 0) if att else 0) for n in mg['sup'])
-            gain += (amount(lines, r'Gain ([\d.]+) Rage on Melee Hit$') + (amount(lines, r'Gain ([\d.]+) Rage on Melee Hit if you.ve spent a Frenzy Charge Recently$') if 'ConsumesCharges' in mt else 0) if mel else 0) + (amount(lines, r'Grants ([\d.]+) Rage on Hit$') if att else 0) + (amount(lines, r'Gain ([\d.]+) Rage on Melee Axe Hit$') if mel and any('Axe' in l for _, l in lines if l.startswith('Item Class') or re.search(r'\bAxe$', l)) else 0); sp = float(mo.get('Speed') or 0); mx = float(c.get('max') or c.get('value') or 0)
-            if gain and sp and mx: u.update(basis='timing', fill_s=secs(mx / (gain * sp)), per_s=secs(gain * sp), how='About %s Rage a second while you hit with %s, so it is full after %s. It starts to drain 4 seconds after you stop' % (secs(gain * sp), mname, 'about a second' if mx / (gain * sp) < 1.5 else '%s seconds' % secs(mx / (gain * sp))))
+            mx = float(c.get('max') or c.get('value') or 0); f_ = rage(mg, GR, G, mo, lines, mx or 30); net = f_['made'] - f_['spent']; pays = ' and %s spends about %s' % (f_['by'][0], secs(f_['spent'])) if f_['spent'] else ''
+            if f_['hit'] and mo.get('Speed') and mx and net > 0: u.update(basis='timing', fill_s=secs(mx / net), per_s=secs(f_['made']), how='About %s Rage a second while you hit with %s%s, so it is full after %s. It starts to drain 4 seconds after you stop' % (secs(f_['made']), mname, pays, 'about a second' if mx / net < 1.5 else '%s seconds' % secs(mx / net)))
+            elif f_['hit'] and mo.get('Speed') and f_['spent']: u.update(basis='timing', per_s=secs(f_['made']), how='About %s Rage a second while you hit with %s%s, so it does not stay full' % (secs(f_['made']), mname, pays))
             else: u.update(basis='timing', how=c.get('why') or '')
         elif r == 'parry': u.update(basis='timing', how='Only for a moment after you parry a hit, so it depends on how often the boss swings')
         elif r == 'build': u.update(basis='timing', how='%s makes them and %s uses them up, so you have them for each use you set up' % (g['act'][0], mname))

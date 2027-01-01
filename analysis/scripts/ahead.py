@@ -119,6 +119,15 @@ def planted(rows, b):
     if (b or {}).get('many'): r['why'] = 'You can place one Banner at a time and your build has %d, while Path of Building counts them all as planted' % b['many']
     if r.pop('assumed', None): r['value'] = True; return False   # an earlier analysis switched it on and the build no longer holds it
     return None
+def spends(rows, b):
+    """the Rage row, once ragekept.py says how much the build makes and spends: False when it was counted and is not kept up, so that the config lets go of it. What the player set stays"""
+    r = next((r for r in rows if r['var'] == 'multiplierRage' and r['state'] == 'on' and r.get('spent_by')), None)
+    if not r or not b: return None
+    r['made'], r['spent'] = b['made'], b['spent']
+    if b['made'] >= b['spent']: r['why'] = 'Your hits make about %g Rage a second on a boss and %s spends about %g, so it stays up' % (b['made'], r['spent_by'][0], b['spent']); return None
+    r['why'] = 'Your hits make about %g Rage a second on a boss and %s spends about %g, so it does not stay up' % (b['made'], r['spent_by'][0], b['spent'])
+    if not r.pop('assumed', None): return None
+    r['state'] = 'sometimes'; return False
 def lasting(rows, shock, up):
     '''the Exposure rows a passive keeps from running out while the boss is Shocked, now counted as up; shock: the Shock row, up: how much of a fight it holds'''
     out = [r for r in rows if r.get('lasting') and r['state'] == 'sometimes' and not r.get('off_by_player')] if shock.get('state') == 'on' and up >= knobs.BAR else []
@@ -220,9 +229,16 @@ def main():
             if n and rage.get('assumed'): rage['value'] = n
             if n: count(rows, 'multiplierRage', rage['value']); full['rage'] = float(rage['value'] or 0) >= n
         cfg = open(cf, encoding='utf-8').read()
-        if c['added'] or full.get('rage'):
+        if c['added'] or c.get('removed') or full.get('rage'):
             q = prep(group, src, 'check with conditions')
             if not q.get('stable'): raise Stop('the build is UNSTABLE in Path of Building once its own conditions are on: check %s (SKILL.md step 3)' % ', '.join(c['added']))
+        if rage and rage.get('spent_by'):   # more Rage spent than made does not stay up: only known with the charges in, which decide how often the skill is used
+            try: rk = json.loads(subprocess.run([py, '-X', 'utf8', os.path.join(HERE, 'ragekept.py'), '--build', os.path.join(B, 'build.xml'), '--group', group, '--tree', T], capture_output=True, text=True, timeout=180, **({'creationflags': 0x08000000} if os.name == 'nt' else {})).stdout.strip().splitlines()[-1])
+            except Exception: rk = {}
+            off_ = spends(rows, rk) is False; json.dump(rows, open(cj, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+            if off_:
+                w = json.load(open(cf, encoding='utf-8')); w.pop('multiplierRage', None); json.dump(w, open(cf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); cfg = open(cf, encoding='utf-8').read(); full['rage'] = False; cond['added'] = [v for v in cond['added'] if v != 'multiplierRage']; cond['states']['on'].remove('multiplierRage'); cond['states']['sometimes'].append('multiplierRage')
+                rows.sort(key=lambda r: {'on': 0, 'auto': 1, 'sometimes': 2}.get(r['state'], 3)); json.dump(rows, open(cj, 'w', encoding='utf-8'), ensure_ascii=False, indent=1); q = prep(group, src, 'check without Rage')
     save(config=cf, conditions=cond)
     # passives Path of Building drops on load: their stats go back in as custom modifiers, as SKILL.md step 3 says
     t = time.time(); d = subprocess.run([py, os.path.join(HERE, 'dropped_nodes.py'), '--build', os.path.join(B, 'build.xml'), '--tree', T, '--group', group], capture_output=True, text=True, encoding='utf-8', errors='replace')

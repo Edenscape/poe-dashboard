@@ -272,6 +272,7 @@
    "what": "What a buff, charge or debuff does and how long it lasts",
    "where": [
     "analysis/scripts/conditions.py#RULES",
+    "analysis/scripts/conditions.py#SHAKY",
     "analysis/scripts/rotation.py",
     "analysis/scripts/shocked.py"
    ],

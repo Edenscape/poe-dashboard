@@ -88,7 +88,7 @@ def main():
     for r in pool:
         g = str(r['group']); dps = 0; prep(cfg, r)
         c = subprocess.run(py + [os.path.join(HERE, 'conditions.py'), '--build', f('build.xml'), '--tree', A.tree, '--group', g, '--configopts', A.configopts, '--config-json', '@' + f('pick_config.json'),
-                                 '--config-out', f('pick_with.json'), '--out', f('pick_conditions.json')], capture_output=True, text=True, encoding='utf-8', errors='replace')
+                                 '--config-out', f('pick_with.json'), '--out', f('pick_conditions.json'), '--pick'], capture_output=True, text=True, encoding='utf-8', errors='replace')
         if c.returncode == 0: prep(open(f('pick_with.json'), encoding='utf-8').read(), r)
         sl = 'pick%s_%s' % (g, str(time.time_ns())[-7:])
         try:
