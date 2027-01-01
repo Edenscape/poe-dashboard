@@ -68,6 +68,11 @@ answer is too long to show; it is then saved to a file. Check its SHA-256.
 ## Checks on every push (29 Dec 2026)
 `.github/workflows/checks.yml`: the built files are the ones `src/` makes, `test_units.py`, `go vet` and `go test`. It names one version of terser, as another could space the built files differently: change it
 there and in `README.md` together. The nightly price commit does not start it (GitHub does not run checks on a push by its own bot).
+- **The crafting checks run there too** (1 Jan 2027): `local/tools/known/run.py` runs every `test_*.js` and `test_*.py` in that folder, a new one without being named anywhere, one at a time as some hold a plan to how long it may take. A job
+  of its own in three parts beside each other: `engine` (16 checks, 3 minutes), `smart` (`test_smart.js`, 4 minutes and 1 GB) and `page` (the four through the real page, 7 minutes). GitHub names each wrong one on the run's page. A push
+  soon after another stops the first one's run, so only the newest is checked to the end.
+- A wrong one does not stop the live dashboard or a release by itself: look at the run before calling a crafting change done, and before a release.
+- Not done: only `test_items.js` is part of a release (through `test_units.py`), as roll weights are refreshed there and a close call that moved should not stop one. `local/tools/stress/` still runs by hand only.
 
 ## Good mods count by players (28 Dec 2026)
 `local/tools/worn_weight.py`, used by `worn.py`. A build's weight is its ascendancy's share of players over its share of the builds read (mean 1). Master at

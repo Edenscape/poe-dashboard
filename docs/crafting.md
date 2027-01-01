@@ -289,7 +289,7 @@ High-end items (top of the crafting page): the mods top players wear together, w
   steps are legal and the sums right, not that the odds are the game's.
 - **Two faults in planning from a white or magic base, found by this:** with no set route finishing in its short run the page said there was no way at all (four high mods on a ring: now 8 div); and the start was judged on 200
   tries, so one lucky base passed for one in 200 and good bases were thrown away (an amulet took 4,200 bases a finished one, now about 100). Now 4,000 tries.
-- `local/tools/known/test_high.js`: every mod still rolls, the figures add up, both faults.
+- `local/tools/known/test_high.js`: every mod still rolls, the figures add up, every kind has its page (by its rows, its stages and Plan it, not by its words), both faults.
 - Not tested: a made item in the game, the page in the Windows window.
 - Not done: jewels (a third of the mods worn no longer exist), belts, bows and other weapons rest on 5 to 20 items, two resistances on one item, a start from a fractured base. The armour sets are for energy shield, which most
   wear. The page's own plan can start with another orb than the list's method, so its cost can differ (2.9 against 4.4 div on a ring, with twice the bases).
@@ -539,8 +539,8 @@ its own damage are no longer points to add up.
 ## Known items and known drops (27 Dec 2026)
 `local/tools/known/`: fixed cases, beside the random ones in `local/tools/stress/`.
 - `items.js` + `test_items.js` (two seconds, no browser): 25 items with the mods they really have. `test_units.py` runs it, so a release waits for it.
-- `drops.js` + `test_advice.py` (two minutes, real page): 44 drops with the call each should get, two sets of three that have to read the same whatever the element (`same`), and one that may not depend on the item before it (`first`). Run it after a change to `craft_app.js`, `craft_engine.js`
-  or the crafting data. Prices are fixed in `prices.json`; `--today` uses the current ones. Not part of a release: roll weights are refreshed there, and a close
+- `drops.js` + `test_advice.py` (two minutes, real page): 44 drops with the call each should get, two sets of three that have to read the same whatever the element (`same`), and one that may not depend on the item before it (`first`). Like every check in this folder it runs on GitHub
+  on every push (`docs/data.md`, Checks on every push); by hand: `run.py`, or the one you need. Prices are fixed in `prices.json`; `--today` uses the current ones. Not part of a release: roll weights are refreshed there, and a close
   call that moved should not stop one.
 - `test_weapons.py`: weapons priced by their DPS (their own section). `test_flux.js`: Void Flux, `test_astrid.js`: Astrid's Creativity, `test_openings.js`: Perfect Orbs to open with, `test_emotions.js`: Liquid Emotions, `test_bones.js`: bones after a dud and the Mark (their own sections).
 - An answer the owner reports as wrong goes in here first, then gets fixed. Broken on purpose in three ways (names ignored, the old 80%, weak bases let

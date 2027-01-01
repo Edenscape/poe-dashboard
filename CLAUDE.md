@@ -28,7 +28,7 @@ Before saying it is done:
 3. Update the notes in the same commit. `HANDOFF.md` stays one page (under 130 lines): take the finished item out, no story of how it was done.
    How the part works, figures that are our own choice, "Not tested" and "Not done" go in the area's file under `docs/`, in place of what they make out of date.
    What only the owner can try (the app's window, the game, the trade site, a phone) gets a line in `docs/release-test.md`.
-4. Pull again, then push to `main`.
+4. Pull again, then push to `main`. After a change to crafting, wait for Checks on GitHub (7 minutes): the crafting checks run there.
 5. Publish to the existing live dashboard, never a new copy. Say plainly what is live, what is only on `main` and what is released.
 
 **Releases:** at most one a day, sooner only for something broken. A finished change goes to `main` and the live dashboard and waits there.
