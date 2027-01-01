@@ -31,6 +31,8 @@ After an act: the same with `--act <the next one> --code-file <their build code>
 - **Weapon sets are not counted**, so a notable that sits in one reads far too low (Gas Arrow: two that all 15 whole trees have show 5 and 6%). Whole trees of the same build of this league make up for it, the higher figure counts; most builds have none. So the page says "have it in their main tree".
 - **Sixteen clusters are measured at each step, not nine:** with this many notables, popular ones that show nothing yet filled the nine, and Battle Fever (13% more damage) was never tried on the Titan.
 - **Tried on three, old against new:** the mean share of players behind a notable went from 38 to 44% (Titan with Sunder), 54 to 62% (Amazon with Lightning Spear) and 35 to 59% (Stormweaver with Spark). DPS in act 6 was 13% lower, 88% higher and 6% lower, EHP 22, 7 and 8% higher.
+- **All 51 made again, against the ones before** (the middle one): 54% of players behind a notable (was 33), 57% more DPS and 5% more EHP in act 6. Six lost damage (most: Warbringer with Sunder, 30%, for 18% more EHP). The three Witchhunters gave up 29 to 42% EHP for three to eight times the DPS.
+- **Not done:** a far notable that nearly everyone takes can still be left out when it measures low for its points (Battle Trance on Master at Arms with Eviscerate: 91% take it, nine points, 4% EHP). Players have it at level 96; whether it should come by act 6 is not known.
 - A skill without figures of its own goes by the old way, and says "an older league" or "Path of Building only" as before.
 - **A full count with the small passives** needs a browser that poe.ninja lets in: `read_top_builds.js` gives it (`tree`), and `top_builds.py` would have to keep more than the notables.
 
