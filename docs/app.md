@@ -35,11 +35,24 @@ which showed only once the app was opened again. A save that fails does not hold
 - **A backup** goes back in side by side, each document in its own line; one that cannot be saved is said after the rest are in.
 - Not tested: on Windows, and an update from one version to the next in the app's own window.
 
+## Seen while you play (2 Jan 2027)
+The owner does not test by hand, and asked that it be seen without him. `local/seen.js` (Windows app only) notes which parts worked and which went wrong, from what the app handles anyway. Settings > Seen while you play: closed, there only once something was seen, with one button that copies the list for a chat.
+How a chat reads the list: `docs/release-check.md`. Which line of the two test lists each name stands for: the `[seen: ..]` at its end; `test_units.py` fails when a name is in one place and not in the other.
+- **Who tells it:** `appSaw(what, ..)`, called from `SAW` in `src/craft_app.js` (every copy, two copies of one item, a step followed, a listing, a base for the goal), `local/app.js` (a box sent, an analysis loaded, weights, an update) and `src/level.js` (a plan made). On the live dashboard nobody listens.
+- **The box:** `GET /api/box` gives `boxCount` (`app/clip.go`): came up, whole on its screen, near an edge, large, a late line, its key took it away or brought it back, or any of it failed. It is what Windows says of that one window. `TestRealToast` and `TestRealBoxKey` hold it on a Windows machine.
+- **What counts:** `DEF` has each part with how often it has to be seen, each time on another item. Once where only the right working gives that result, twice or more where luck could. Our own figures. A step counts only when what changed on the item is what that step does (`stepFits`), and a craft only on a rare, as it has a name of its own.
+- **A possible fault** is a copy that contradicts the app: a step that did what cannot be (not when leaving its omen out explains it), another tier, mod, figure or enchantment than the app has, the box and the page with two calls, a script error. Kept with the item's text, 25 at most and 5 of one part, for 90 days, or 21 once the version is another.
+- **Kept** in the window's own storage (`poe2app.seen`), in no backup, sent nowhere. `APP_RUN` is when this run of the app began, so that a page that loads again is not taken for a restart.
+- **No program can see:** whether the box lies over the game's own picture and reads well there (Windows only says that it is up), whether the game still gets a key, anything the game shows and nobody copies (the build planner, the stash search, a refused orb), pictures and colours, a phone.
+- Checks: `local/tools/known/test_seen.js` (365 honest steps of the engine make no fault) and `test_seen.py` (the real page: crafts copied, the app closed and opened, the list).
+- Not tested: a real copy from the game. The tier the game names is held against the app's number for it; if the two count differently, that shows as up to five faults called `tier`. An update is only seen from the second one on, as the version before this one does not note that the button was pressed.
+- Not done: a reroll taken from the page's own list is only followed as an item copied twice, so its orb is not known there.
+
 ## Known gaps
 - **The box over the game** (`app/clip_draw.go`) is in the refined look: TeX Gyre Heros from `app/font/` (taken out of `dashboard/font.css`: change both together), the page's dark colours typed in by hand (change them with
   `pics.css`), the call as a word in its colour, no tile behind a picture, and one line, above what it means for the player's own character. Always dark, as it lies over the game. `POE2_BOX_SHOTS=<folder> go test .` in `app/` draws every kind. Not tested: in the game.
 - **Settings, In game** (1 Jan 2027, `game_set` in `local/app.js`): Watch what I copy, Show the box, Box key, Box size (1.3 times), Stays for (4 s, 8 s, until the pointer moves). **The box key** shows the last box again or takes it away (`setBoxKey`, `keys.box` in
-  `app/clip_windows.go`). It is only watched: it is not taken from the game and nothing is sent to it. Copying stays Ctrl+C in the game: the app presses no keys there (the game's makers do not say that a tool may). Ctrl+C and Ctrl+D (the game's skip) are warned about. Not tested: any of it on Windows.
+  `app/clip_windows.go`). It is only watched: it is not taken from the game and nothing is sent to it. Copying stays Ctrl+C in the game: the app presses no keys there (the game's makers do not say that a tool may). Ctrl+C and Ctrl+D (the game's skip) are warned about. The key and Large are tried on a Windows machine (`TestRealBoxKey`, 2 Jan 2027). Not tested: over the game.
 - **The update notice** on Home (`.lc-update`, `local/base.css`) is a plain row with an outlined button. To see it: `LOCAL_STATE.update = {newer: true, version: 'x'}; dash.draw('lc_update')`.
 - How the app is built, what it adds to the page and how to release: `README.md`. The owner's short test before a release: `docs/release-test.md`.
 

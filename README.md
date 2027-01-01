@@ -64,7 +64,7 @@ browser version any more (the zip ended with 2026.12.22.4).
 - `filter.go`: the loot filters in the game's folder, and a copy of one with the crafting page's rules on top (the player's own
   file is never written to). The rules themselves are made in `src/craft_app.js` from the engine's base tiers.
 - `update.go`: updates from this repository's latest release, checked against GitHub's SHA-256.
-- `os_windows.go`: the window, links, installed-tool checks. `local/app.js`: what the page does differently in the app.
+- `os_windows.go`: the window, links, installed-tool checks. `local/app.js`: what the page does differently in the app. `local/seen.js`: what it saw work while playing.
 - Build: `app/build.sh` makes `app/Exile-Desk.exe`, and the same file as `PoE2-Dashboard.exe`. Try it without Windows: `go run . --serve` in `app/`.
 - Try a build before releasing it: Actions > Release > Run workflow on `main` (it releases nothing), then that run > Artifacts > `download`, and go through
   `docs/release-test.md`. Or tick *Set as a pre-release* on the

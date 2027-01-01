@@ -6,7 +6,7 @@ Run `python3 build.py` first (it joins src/ into dashboard/main.js and more.js);
 app/web:
   index.html               the page (dashboard/index.html inside a plain HTML document)
   runtime.js               the small runtime that replaces the Claude artifact
-  local.js, app.js         what the app does differently from the artifact
+  local.js, seen.js, app.js what the app does differently from the artifact
   main.js, more.js, live.js, craft_*.js, strats*.js, pics.js, the stylesheets, d3.min.js, asc_art.js, pics_data.js
   data/<id>.js             the bundled datasets (crafting data, passive tree, prices, gem table, mod tiers, change log)
   art/                     ascendancy, gem and passive pictures
@@ -68,7 +68,7 @@ def main():
         live = live.replace(old, new)
     texts['live.js'] = live
     for f, t in texts.items(): open(os.path.join(out, f), 'w', encoding='utf-8').write(t)
-    for f in ['runtime.js', 'local.js', 'app.js', 'base.css']: shutil.copy(os.path.join(HERE, f), os.path.join(out, f))
+    for f in ['runtime.js', 'local.js', 'seen.js', 'app.js', 'base.css']: shutil.copy(os.path.join(HERE, f), os.path.join(out, f))
     shutil.copy(os.path.join(HERE, 'vendor', 'd3.min.js'), os.path.join(out, 'd3.min.js'))
 
     # the sample character of the first screen (local/tools/make_sample.py): fetched only when someone opens it
@@ -122,7 +122,7 @@ def main():
     body = open(os.path.join(DASH, 'index.html'), encoding='utf-8').read()
     body = re.sub(r'<meta name="dash-[^"]*"[^>]*>\s*', '', body)
     body = re.sub(r'<link rel="stylesheet" href="[^"]+">\s*', '', body)
-    body = body.replace('<script src="live.js"></script>', '<script src="live.js"></script>\n<script src="local.js"></script>\n<script src="app.js"></script>')
+    body = body.replace('<script src="live.js"></script>', '<script src="live.js"></script>\n<script src="local.js"></script>\n<script src="seen.js"></script>\n<script src="app.js"></script>')
     # an update notice above the character list, and the deep-analysis box under a character's header
     body = body.replace('<div class="nj-view on" id="view-home" data-view="home">', '<div class="nj-view on" id="view-home" data-view="home">\n    <div class="lc-update nj-off" data-draw="lc_update" role="status"></div>', 1)
     body = body.replace('<div class="an-wrap" id="an-progress"', '<div class="lc-deepwrap" data-draw="lc_deep" data-source="uploads"></div>\n  <div class="an-wrap" id="an-progress"', 1)

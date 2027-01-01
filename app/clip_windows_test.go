@@ -65,6 +65,7 @@ func TestRealKeys(t *testing.T) {
 
 func TestRealToast(t *testing.T) {
 	const currency = "https://repoe-fork.github.io/poe2/Art/2DItems/Currency/"
+	was := boxCounts()
 	pics := art.all([]string{currency + "CurrencyAddModToRare.png", currency + "Omens/VoodooOmens1Yellow.png"}, 20*time.Second)
 	t.Log("pictures: ", len(pics))
 	move := func(x, y uintptr) { _, _, _ = user32.NewProc("SetCursorPos").Call(x, y); markCopy() }
@@ -89,6 +90,9 @@ func TestRealToast(t *testing.T) {
 		t.Fatal("the answer box did not show")
 	}
 	near(w)
+	if now := boxCounts(); now.Shown != was.Shown+1 || now.Edge != was.Edge || now.Wrong != was.Wrong {
+		t.Fatal("the box came up and was not counted so: ", was, now)
+	}
 	fg, _, _ := getForeground.Call()
 	if fg == w {
 		t.Fatal("the answer box took the focus")
@@ -101,6 +105,9 @@ func TestRealToast(t *testing.T) {
 	showToast(toast{Title: "Craft: Doom Shell", Step: "Preserved Rib", Text: "Adds one hidden mod. One per item. 22% to hit, 7.9 ex. About +11 c on average.", Kind: "good", art: art.all([]string{currency + "Abyss/PreservedRibs.png"}, 20*time.Second)})
 	time.Sleep(1500 * time.Millisecond)
 	near(w)
+	if now := boxCounts(); now.Edge != was.Edge+1 || now.Wrong != was.Wrong {
+		t.Fatal("the box in the corner was not counted so: ", was, now)
+	}
 	move(600, 300)
 	showToast(toast{Title: "Vendor: Dread Loop", Text: "No craft on it pays, and it is worth too little to sell.", Kind: "bad"})
 	time.Sleep(1500 * time.Millisecond)
@@ -156,4 +163,48 @@ func wndHeight(w uintptr) int32 {
 	var r rect
 	_, _, _ = user32.NewProc("GetWindowRect").Call(w, uintptr(unsafe.Pointer(&r)))
 	return r.B - r.T
+}
+
+// The box's own key takes the box away and brings it back, and both are counted (boxCount in clip.go): the app tells its player what it saw work by these.
+func TestRealBoxKey(t *testing.T) {
+	watchKeys(true)
+	defer watchKeys(false)
+	defer keys.tools.Store(false)
+	defer setBoxKey("")
+	if keys.thread == 0 {
+		t.Fatal("the keys are not watched")
+	}
+	setBoxKey("F14")
+	tap := func() {
+		keys.tools.Store(true)
+		for _, up := range []uintptr{0, 2} {
+			_, _, _ = user32.NewProc("keybd_event").Call(0x7D, 0, up, 0)
+		}
+		time.Sleep(900 * time.Millisecond)
+		keys.tools.Store(false)
+	}
+	_, _, _ = user32.NewProc("SetCursorPos").Call(600, 300)
+	markCopy()
+	was := boxCounts()
+	showToast(toast{Title: "Vendor: Dread Loop", Text: "No craft on it pays.", Kind: "bad", Stay: 20000, Big: true})
+	time.Sleep(700 * time.Millisecond)
+	box.mu.Lock()
+	w := box.wnd
+	box.mu.Unlock()
+	shown := func() bool { on, _, _ := isVisible.Call(w); return on != 0 }
+	if now := boxCounts(); !shown() || now.Shown != was.Shown+1 || now.Big != was.Big+1 {
+		t.Fatal("the larger box: ", shown(), was, now)
+	}
+	tap()
+	if now := boxCounts(); shown() || now.KeyOff != was.KeyOff+1 || now.KeyBad != was.KeyBad {
+		t.Fatal("its key did not take the box away: ", shown(), was, now)
+	}
+	tap()
+	if now := boxCounts(); !shown() || now.KeyOn != was.KeyOn+1 || now.Shown != was.Shown+1 || now.KeyBad != was.KeyBad {
+		t.Fatal("its key did not bring the box back: ", shown(), was, now)
+	}
+	tap()
+	if shown() {
+		t.Fatal("its key did not take the box away again")
+	}
 }

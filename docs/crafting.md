@@ -282,6 +282,7 @@ Some rules rest on one player's test or on sources that disagree. `src/learn.js`
 - **Surprises** (`cannot`): after a followed step, 3,000 tries of the same orb on the same item. A result none of them gives, or a mod with no chance at all, is shown with the question whether just that orb was used. It
   changes nothing by itself: it is there so that a wrong rule nobody listed comes up.
 - Luck never moves the odds: the track record only says when they look off.
+- **Two desecrated mods named on one copy** settle `twice` by themselves (2 Jan 2027). The parts that were never tried in the game are noted from the same pairs: `docs/app.md`, Seen while you play.
 - `S.learn` is kept in the browser with the rest of the crafting page (120 findings, 20 surprises). `local/tools/known/test_learn.js`: 369 honest steps give no surprise and no false finding.
 - A new unsure rule: a line in `RULES` there, read from `S.learn.seen`, and a name in `RULE` if the plans rest on it. One that was seen in the game, or that the owner trusts, gets `sure: 1`: it is only listed when an item shows otherwise.
 - Not tested: a real copy from the game after any of these steps.

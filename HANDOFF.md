@@ -19,8 +19,8 @@ Last updated: 2 Jan 2027, after one command for the live dashboard.
 
 ## Released
 - Latest release: **2027.1.1.1** (tag on `6f5d797`, 1 Jan 2027): the redesign and everything on `main` up to that commit.
-- **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
-  does the short test in `docs/release-test.md` (what the changes can have touched), on the build from Actions.
+- **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one a chat reads
+  what the app saw by itself (`docs/release-check.md`) and the owner does what is left of `docs/release-test.md` (what the changes can have touched), on the build from Actions.
 - **Not released yet** (set `local/version.json` when the owner wants it; not before 2 Jan 2027, one release a day):
   Crafting: crafts follow themselves and are kept by item, and the box over the game always gives the full answer (`docs/crafting.md`, Step by step fills itself in).
   Crafting: the box over the game says the base tier, item level, DPS, open slots and good mods, in fewer words (`docs/crafting.md`, What the box says).
@@ -28,6 +28,7 @@ Last updated: 2 Jan 2027, after one command for the live dashboard.
   Analysis: faults found by checking one result by hand: gem levels you can use, kills, jewel searches, the early numbers (`docs/analysis.md`, What one result checked by hand showed), and a protection that went with a change is named (A protection that went).
   Analysis: a Knight made around his Squire is seen, and what feeds the Squire stays (`docs/analysis.md`, A Knight's Squire).
   Analysis: the newest Path of Building, the runes of Aldur and poison (`docs/analysis.md`, The versions it runs on, and What nobody had asked about). Copies already out stay on the Path of Building they can read until this is released.
+  App: it notes by itself what it saw work while playing, for a chat to read in place of asking him (`docs/app.md`, Seen while you play).
   Crafting: catalysts by the game's own tags, and a weapon turned into one element (`docs/crafting.md`, A weapon turned into one element).
   Page: small faults on Tree, Try, Upgrades and Skills, and previous league builds folded on New character (the change log has them).
   Page: rough prices on gear steps (`docs/analysis.md`, Rough prices on gear steps).
@@ -45,16 +46,14 @@ Last updated: 2 Jan 2027, after one command for the live dashboard.
 - **Left:** a look at the live page itself, on a PC and at phone width (his Chrome was not connected when it was published; the same files ran clean in a test browser). It is released.
 
 ## Next
-1. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
+1. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. The app holds the character's own tree against the plan by itself (`docs/levelling.md`, Was a plan followed?) once a build code is saved while it levels: read its list first. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
-2. **The app's own window, tried by GitHub** (`docs/release-test.md` 1 to 3, `docs/not-tried.md`): the owner will not test by hand, so a job on a Windows runner opens the real app and goes through what those lists ask of its window, with pictures kept. What passes there comes off his list.
-3. **What was never tried, noticed while playing** (`docs/not-tried.md`, `docs/release-test.md` 5 to 7): the app notes by itself when a part is seen to work, or to go wrong, such as a step followed and its item copied. The owner does nothing but play. A list of what was seen and what is still open, that he can hand to a chat.
-   Build on what crafting keeps already: the track record of the odds and Unsure rules (`src/learn.js`, `docs/crafting.md`). What neither 2 nor this can see stays on the list, said plainly. Nothing is sent anywhere by itself.
-4. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
-5. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
-6. **A spear build's conditions are read from another of its skills** (`docs/analysis.md`, Skills numbered another way): Path of Building numbers the skill groups differently when the weapon gives a skill (Spear Throw), on 4 of 41 public builds. The damage is of the right skill, but which Rage and charges count, and How to play it, can come from the one that has its number.
+2. **The app's own window, tried by GitHub** (`docs/release-test.md` 1 to 3, the `[window]` lines of `docs/not-tried.md`): the owner will not test by hand, so a job on a Windows runner opens the real app and goes through what those lists ask of its window, with pictures kept. What passes there comes off his list.
+3. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
+4. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
+5. **A spear build's conditions are read from another of its skills** (`docs/analysis.md`, Skills numbered another way): Path of Building numbers the skill groups differently when the weapon gives a skill (Spear Throw), on 4 of 41 public builds. The damage is of the right skill, but which Rage and charges count, and How to play it, can come from the one that has its number.
 
-1 waits for the owner, so "do the next item" means the first one after it that is still here. 2 to 5 are scheduled, one chat each, for the night of 1 to 2 Jan 2027: look at `git log` before starting one by hand. 6 was found that night and is not scheduled. What is left of the redesign is done when his Chrome is connected. After 6 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
+1 waits for the owner, so "do the next item" means the first one after it that is still here. 2 to 4 are scheduled, one chat each, for the night of 1 to 2 Jan 2027: look at `git log` before starting one by hand. 5 was found that night and is not scheduled. What is left of the redesign is done when his Chrome is connected. After 5 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 

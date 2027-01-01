@@ -65,7 +65,7 @@ async function pollDeep() {
       if (d.result === 'ready') {
         const res = await appApi('deep/result?id=' + encodeURIComponent(d.id));
         if (res.kind !== 'poe2-dashboard-analysis' || !res.analysis || !res.analysis.detail) { appBad(d.id, 'The result is not complete.'); continue; }
-        await importObject(Object.assign({}, res, { id: d.id }));
+        await importObject(Object.assign({}, res, { id: d.id })); window.appSaw('analysed', { doc, res });
         await appApi('deep/done', { id: d.id });
         delete APP_STATE.sent[d.id]; delete APP_STATE.bad[d.id]; delete APP_STATE.deep[d.id]; delete APP_STATE.wt[d.id];
         if (LOCAL_STATE.deep && LOCAL_STATE.deep.id === d.id) LOCAL_STATE.deep = null;
@@ -213,7 +213,7 @@ async function wtPoll(force) {
     const w = await appApi('weights?id=' + encodeURIComponent(id));
     if (w.state === 'ready' && w.result) {   // kept with the character, then cleared in the app's folder
       const doc = await lcCharDoc(id);
-      if (doc && doc.analysis && doc.analysis.detail) { await setAnalysis(id, { detail: { weights: Object.assign({}, w.result, { of: doc.analysis.done_at || '' }) } }); toast('Weights checked: ' + wtHead(w.result)); }
+      if (doc && doc.analysis && doc.analysis.detail) { await setAnalysis(id, { detail: { weights: Object.assign({}, w.result, { of: doc.analysis.done_at || '' }) } }); toast('Weights checked: ' + wtHead(w.result)); window.appSaw('weights', { id }); }
       await appApi('weights', { id, stop: true }); w.state = 'none'; delete w.result;
     }
     if (JSON.stringify(was) !== JSON.stringify(w)) { APP_STATE.wt[id] = w; dash.draw('lc_deep'); }
@@ -509,11 +509,11 @@ async function clipLoop(run) {
     let v = null, y = null;   // craft or vendor, and the line on your own gear: whichever is there first is shown, and neither waits for the other
     const put = (late) => {
       const m = v.mid ? null : y; CLIP.say = v.title + (v.step ? '. Next: ' + v.step + (v.add ? '. ' + v.add : '') + (v.odds ? '. ' + v.odds : '') : '') + (m ? '. ' + m.yours + ': ' + m.gain : ''); clipDraw();
-      if (CLIP.over && !document.hasFocus()) { const t = Object.assign({}, v, m, { late, big: CLIP.big, stay: CLIP.stay }); CLIP.sent = CLIP.sent.then(() => (n === seq ? appApi('toast', t) : null)).catch(() => {}); }   // in order: pictures can hold one up
+      if (CLIP.over && !document.hasFocus()) { const t = Object.assign({}, v, m, { late, big: CLIP.big, stay: CLIP.stay }); CLIP.sent = CLIP.sent.then(async () => { if (n === seq) { await appApi('toast', t); window.appSaw('toast', { text: it.text, t }); } }).catch(() => {}); }   // in order: pictures can hold one up
     };
     const show = (x) => { if (n !== seq || !x) return; v = x; put(false); };
     if (CLIP.mine) yoursOf(it.text, () => n === seq, (x) => { y = x; if (v && !v.mid) put(true); }).catch((e) => console.error('copied item, your gear', e));
-    try { if (h.__crChars) h.__crChars(); show(await h.__crClip(it.text, show)); } catch (e) { console.error('copied item', e); }
+    try { if (h.__crChars) h.__crChars(); const x = await h.__crClip(it.text, show); show(x); if (x && n === seq) window.appSaw('same', { text: it.text, v: x }); } catch (e) { console.error('copied item', e); }
   };
   while (CLIP.on && run === CLIP.run) {
     let r; try { r = await appApi('clip?after=' + CLIP.last); } catch (e) { await new Promise((k) => setTimeout(k, 3000)); continue; }
@@ -570,7 +570,8 @@ function checkUpdate() {
 async function appUpdate() {
   APP_STATE.updating = true; APP_STATE.updateMsg = 'Downloading the update. The app restarts when it is done\u2026';
   ['app_panel', 'lc_update'].forEach((n) => dash.draw(n));
-  try { await appApi('update', {}); APP_STATE.updateMsg = 'Updated. Restarting\u2026'; } catch (e) { APP_STATE.updating = false; APP_STATE.updateMsg = 'Not updated: ' + e.message + '.'; }
+  window.appSaw('updating', { to: (LOCAL_STATE.update || {}).version });
+  try { await appApi('update', {}); APP_STATE.updateMsg = 'Updated. Restarting\u2026'; } catch (e) { window.appSaw('updateFailed', { why: e.message }); APP_STATE.updating = false; APP_STATE.updateMsg = 'Not updated: ' + e.message + '.'; }
   ['app_panel', 'lc_update'].forEach((n) => dash.draw(n));
 }
 function updateBtn() { const b = make('button', 'pg-btn nj-btn', APP_STATE.updating ? 'Updating\u2026' : 'Update now'); b.type = 'button'; b.disabled = APP_STATE.updating; b.addEventListener('click', appUpdate); return b; }

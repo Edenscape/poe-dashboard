@@ -1080,9 +1080,7 @@ window.craftMount = function (ROOT, API) {
     const v = $('#crafts-view'); if (!v) return; const L = crafts().filter(c => c.lg === BUNDLE.prices.league), div = DIV();
     $('#crafts-n').textContent = L.length ? L.length + ' logged' : 'fills up as you follow plans';
     if (!L.length) { v.innerHTML = '<p class="note">Use a plan\u2019s step and copy the item again: the craft is logged here by itself, what it cost against what the plan expected, and what it sold for once you say.</p>'; return; }
-    const E = L.filter(c => c.done && c.exp > 0), a = E.reduce((s, c) => s + c.spent, 0), b = E.reduce((s, c) => s + c.exp, 0), k = b ? a / b : 1, sold = L.filter(c => c.sold > 0), got = sold.reduce((s, c) => s + c.sold * div, 0), cost = sold.reduce((s, c) => s + c.spent + (c.start || 0), 0);
-    const sum = `${L.length} craft${L.length === 1 ? '' : 's'}, ${money(L.reduce((s, c) => s + c.spent, 0))} of currency.${E.length ? ` The ${E.length} finished cost ${money(a)}; the plans expected ${money(b)}. ${E.length < 5 ? 'Too few to judge yet.' : k > 1.5 ? 'Dearer than planned by more than luck usually explains, so treat the costs as too kind.' : k < 0.67 ? 'Cheaper than planned so far.' : 'In line with the plans.'}` : ''}${sold.length ? ` ${sold.length} sold for ${money(got)}: <b class="num ${got >= cost ? 'good-t' : 'bad-t'}">${sgn(got - cost)}</b> after currency and what the items were worth at the start.` : ''}`;
-    v.innerHTML = `<p class="note">${sum}</p>` + L.slice(0, CRAFT_N).map(c => `<div class="cl-row"><div class="d-main"><b>${esc(c.name)}</b><p class="note">${esc(c.goal)}</p><p class="note">${c.done ? 'Finished' : TRK && TRK.id === c.id ? 'In progress' : shelf().some(x => x.trk.id === c.id) ? 'Waiting for its next copy' : 'Stopped'} after ${c.steps} step${c.steps === 1 ? '' : 's'}${c.items > 1 ? ', ' + c.items + ' items' : ''} · spent <span class="num">${money(c.spent)}</span>${c.exp > 0 ? ` (plan: about ${money(c.exp)})` : ''}${c.note ? ' · ' + esc(c.note) : ''}</p></div>${c.sold > 0 ? `<span class="shop-pay"><small>Sold</small><b class="num">${divTxt(c.sold)}</b></span>` : `<input type="text" class="cl-in" data-clin="${esc(c.id)}" autocomplete="off" placeholder="Sold for" aria-label="What ${esc(c.name)} sold for"><button class="btn small" type="button" data-clsold="${esc(c.id)}">Sold</button>`}<button class="btn small quiet" type="button" data-cldel="${esc(c.id)}" aria-label="Remove ${esc(c.name)} from the log">\u2715</button></div>`).join('') + moreBtn('cl', L.length - CRAFT_N);
+    v.innerHTML = window.craftLists ? window.craftLists.crafts(L, { esc, money, divTxt, sgn, div, n: CRAFT_N, more: k => moreBtn('cl', k), state: id => (TRK && TRK.id === id ? 'In progress' : shelf().some(x => x.trk.id === id) ? 'Waiting for its next copy' : 'Stopped') }) : '';
   }
   async function craftClick(e) {
     const d = e.target.closest('[data-cldel]'), b = e.target.closest('[data-clsold]');
@@ -1096,7 +1094,9 @@ window.craftMount = function (ROOT, API) {
   }
   /** Two copies of one item, before and after a step: do they fit the rules the plans rest on? (src/learn.js) */
   const LEARN = () => window.craftLearn;
-  function learnFrom(before, after, step) { try { if (LEARN() && !IS_EX && before && LEARN().see(ENG, S, before, after, step)) { LEARN().apply(ENG, S); persist(); renderLearn(); } } catch (e) { console.error(e); } }
+  /** What a copy or an answer showed, handed on to the Windows app's own list of what it saw work (local/seen.js). Nowhere else is anybody listening. */
+  const SAW = (what, o) => { try { if (window.appSaw) window.appSaw(what, Object.assign({ E: ENG, S }, o)); } catch (e) { console.error('seen', e); } };
+  function learnFrom(before, after, step, nx) { try { if (LEARN() && !IS_EX && before && LEARN().see(ENG, S, before, after, step)) { LEARN().apply(ENG, S); persist(); renderLearn(); } } catch (e) { console.error(e); } if (!IS_EX && before) SAW('pair', { before, after, step: nx || null }); }
   function renderLearn() { const v = $('#learn-view'); if (!v || !LEARN()) return; $('#learn-n').textContent = LEARN().sub(S, ENG); v.innerHTML = LEARN().html(S, ENG); }
   function learnClick(e) { if (!LEARN() || !LEARN().click(e, S)) return; persist(); renderLearn(); if (LEARN().apply(ENG, S) && STATE && TARGETS.length && !TRK) runPlan(); }
   /** High-end items, and what goes well with the mods picked (src/high.js). */
@@ -1763,21 +1763,24 @@ window.craftMount = function (ROOT, API) {
   /** Put a copied item in Your item, as if it was pasted there, and wait for its answer. late(): a newer copy came in, which gets the page instead. */
   async function takeItem(text, late) {
     if (late && late()) return null;
-    const box = $('#item-text');
+    const box = $('#item-text'); let kept = false;
     if (text.trim() !== box.value.trim() || !STATE || (!PLAN_VERDICT && !noCraft()) || STALE) {
       if (TRK && STATE && S.goal === 'exact' && !IS_EX) BACK = TRK.id;
-      keepGoal(text); box.value = text; IS_EX = false; S.targets = S.targets || []; TRK = null; AUTO_FILL = true; PLAN_FIRST = true; renderTrack();
+      kept = keepGoal(text); box.value = text; IS_EX = false; S.targets = S.targets || []; TRK = null; AUTO_FILL = true; PLAN_FIRST = true; renderTrack();
       try { await refreshAll(false); } finally { PLAN_FIRST = false; } persist();
     }
-    return await answered(box.value, late) && STATE && box.value.trim() === text.trim() ? gameAnswer() : null;
+    const a = await answered(box.value, late) && STATE && box.value.trim() === text.trim() ? gameAnswer() : null;
+    if (kept && a) SAW('goalbase', { text, a, goal: S.goal === 'exact' }); return a;
   }
   /** A copy of the item being crafted is the plan's next step, whichever way it came in; any other item leaves the craft alone. */
   async function trackItem(text, what, late) {
     if (!(await answered($('#item-text').value)) || !STATE) return null;
     if (!follows(text)) return takeItem(text, late);   // the craft ended while this waited
     if (!TRK) { startTrack(PLAN_TOP); TRK.auto = true; }
-    if (!trkUnchanged(text)) await trkCommit(tagUsed(text.trim()) + '\n', what || 'copied the item'); else if ($('#trk-pmsg')) $('#trk-pmsg').textContent = NO_CHANGE;
-    const a = (await answered($('#item-text').value)) && STATE ? gameAnswer() : null, d = a && drops().find(x => dropKey(x.text) === dropKey(text));
+    const was = HELD, nx = TRK.next, back = TRK.back, went = !trkUnchanged(text); if (went) delete TRK.back;
+    if (went) await trkCommit(tagUsed(text.trim()) + '\n', what || 'copied the item'); else if ($('#trk-pmsg')) $('#trk-pmsg').textContent = NO_CHANGE;
+    const a = (await answered($('#item-text').value)) && STATE ? gameAnswer() : null; if (went && a) SAW('followed', { before: was, text, nx, a, back });
+    const d = a && drops().find(x => dropKey(x.text) === dropKey(text));
     if (d) { delete d.sell; delete d.craft; Object.assign(d, a.d, { text }); persist(); renderDrops(); } return a;
   }
   // a rare you crafted on and copied again is the same drop, not another one
@@ -1791,6 +1794,7 @@ window.craftMount = function (ROOT, API) {
   ROOT.__crClip = (text, say) => { const n = !ENG || ENG.detectSlug(text) || /^Rarity:\s*Unique/mi.test(text) ? ++CLIP_N : CLIP_N, p = CLIP_Q.then(() => clipRun(text, say, () => n !== CLIP_N)); CLIP_Q = p.catch(() => {}); return p; };
   async function clipRun(text, say, late) {
     const a = await clipOne(text, say, late), e = BACK && !late() && $('#item-text').value.trim() === text.trim() && shelf().find(x => x.trk.id === BACK); if (e) takeUp(e);   // a craft for mods picked by hand comes back by itself: bases bought for it have to find it on the page
+    const g = ENG && ENG.detectSlug(text); if (g && ENG.G[g].loaded) { const i = ENG.parseItem(text); SAW(notePrice(text) > 0 ? 'listing' : 'copy', { text, i, ask: notePrice(text) * DIV(), W: weaponDps(ENG.stateFromInfo(i)) }); }
     return a;
   }
   /** The facts of a copied item before it is in Your item. Its good mods come with the answer. */
@@ -1803,7 +1807,7 @@ window.craftMount = function (ROOT, API) {
     if (follows(text)) return trackItem(text, '', late);
     { const g = ENG.detectSlug(text); if (g) await ensureGroup(g).catch(() => {}); const e = shelfFor(text); if (e) { if (say) say({ title: 'Working it out: ' + first.trim(), text: '', kind: 'wait', ...glance(text) }); return await takeUp(e) ? trackItem(text, '', late) : null; } }
     let d = drops().find(x => x.text === text) || drops().find(x => dropKey(x.text) === dropKey(text));
-    try { const s = ENG.detectSlug(text); if (s && !ENG.G[s].loaded) await ensureGroup(s); if (s && d && d.text !== text) learnFrom(d.text, text, null); if (s) moveDone(text); } catch (e) { console.error(e); }
+    try { const s = ENG.detectSlug(text); if (s && !ENG.G[s].loaded) await ensureGroup(s); if (s && d && d.text !== text) { const g = MOVES.get(itemKey(ENG.parseItem(d.text))); learnFrom(d.text, text, null, g && g.text === d.text ? { op: g.op, omens: g.omens, told: 1 } : null); } if (s) moveDone(text); } catch (e) { console.error(e); }
     if (!d) { d = { text }; drops().push(d); S.drops = drops().slice(-60); } d.text = text; d.at = Date.now();
     const wait = { title: 'Working it out: ' + first.trim(), text: '', kind: 'wait', ...glance(text) }, early = say && ENG.detectSlug(text) && !/^(Rarity: Unique|Unidentified|(?:Twice )?Corrupted|Mirrored|Sanctified)\s*$/mi.test(text); if (early) say(wait);   // at once: the quick look takes a moment too
     QUICK++; let v = null; try { v = await judgeDrop(text); } catch (e) { console.error(e); } finally { QUICK--; }
@@ -2472,7 +2476,7 @@ window.craftMount = function (ROOT, API) {
     if (on) S.copy.from = BUY.full || (BUY.p > 0 ? BUY.cost / BUY.p : 0); S.copy.fromSig = tierSig(S.targets); return true;
   }
   /** Mods you picked yourself stay the goal when the same item comes back after a step; anything else starts from any good mod. */
-  const keepGoal = t => { if (boughtFor(t)) return; if (!STATE || !trkSame(t)) { S.use = ''; if (S.reveal) S.reveal.boss = S.reveal.mark = null; } if (IS_EX || S.goal !== 'exact' || !STATE || !trkSame(t)) { S.goal = 'any'; S.copy = AIM = null; } };
+  const keepGoal = t => { if (boughtFor(t)) return true; if (!STATE || !trkSame(t)) { S.use = ''; if (S.reveal) S.reveal.boss = S.reveal.mark = null; } if (IS_EX || S.goal !== 'exact' || !STATE || !trkSame(t)) { S.goal = 'any'; S.copy = AIM = null; } };
   /** Nothing has been used on it since: the same lines, whichever way it was copied. */
   function trkUnchanged(text) {
     const n = t => t.split(/\r?\n/).filter(l => !/^\s*(\{|-+\s*$|$)/.test(l)).map(l => l.replace(/\([\d.]+-[\d.]+\)|\s*\(crafted\)/g, '').trim()).join('\n');
@@ -2527,6 +2531,7 @@ window.craftMount = function (ROOT, API) {
     BACK = null; e = JSON.parse(JSON.stringify(e)); const k = Object.assign(e.trk, { targets: openT(e.trk.targets), busy: true });
     $('#item-text').value = e.text; IS_EX = AUTO_FILL = false; S.goal = e.goal; S.targets = e.targets || []; S.copy = e.copy || null; S.use = e.use || ''; S.reveal = e.reveal || S.reveal; S.autoTargets = false; S.autoSig = ''; $('#e-value').value = e.val || ''; $('#e-cur').value = e.cur || '';
     dropIdeas(); if (k.from) { const st = ENG.stateFromInfo(ENG.parseItem(k.from.text)); if (st) k.from.state = st; else k.from = null; }
+    k.back = e.at < (window.APP_RUN || 0) || k.back === 'app' ? 'app' : 'drop';   // went on after the app was closed, or after another item (local/seen.js)
     TRK = k; renderTrack(); await refreshAll(false); if (TRK !== k) return false; k.busy = false; if (!STATE) { TRK = null; renderTrack(); return false; }
     TARGETS = k.targets; if (!ENG.allSatisfied(STATE, TARGETS)) await runPlan(); if (TRK !== k) return false;
     renderTrack(); renderTriage(); if (TARGETS.some(t => t.anyGood) && ENG.allSatisfied(STATE, TARGETS)) await trkOn(); return true;
@@ -2557,7 +2562,7 @@ window.craftMount = function (ROOT, API) {
     const nx = TRK.next || {};
     const extra = STATE ? ENG.missingTargets(STATE, niceT()) : [], before = STATE ? ENG.missingTargets(STATE, TARGETS) : [];   // the goals themselves: the list can change once the item does
     TRK.spent += nx.cost || 0;
-    if (/ied the item$|^pasted the item$/.test(what || '')) learnFrom($('#item-text').value, newText, nx.op && nx.k !== 'free' && !(nx.marks || []).length ? { op: nx.op, omens: nx.omens } : null);   // a real copy, not lines picked by hand
+    if (/ied the item$|^pasted the item$/.test(what || '')) learnFrom($('#item-text').value, newText, nx.op && nx.k !== 'free' && !(nx.marks || []).length ? { op: nx.op, omens: nx.omens } : null, nx);   // a real copy, not lines picked by hand
     const bone = (ENG.OPS.get(nx.op) || {}).kind === 'desecration_bone' && ENG.parseItem(newText).mods.some(x => !x.m);   // its mod is still hidden: neither a hit nor a miss yet
     const said = !bone && nx.hit > 0.005 && nx.hit < 0.995 && !IS_EX && before.length ? nx.hit : null;
     TRK.log.push({ op: nx.op || 'Step', omens: nx.omens || [], cost: nx.cost, what });

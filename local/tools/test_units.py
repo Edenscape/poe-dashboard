@@ -20,6 +20,12 @@ def fn(script, name, env=None):
     sys.path.insert(0, S) if S not in sys.path else None; import knobs
     g = dict(re=re, html=html, json=json, os=os, knobs=knobs); g.update(env or {}); exec(compile(ast.Module([node], []), script, 'exec'), g); return g[name]
 
+# ---- what the app sees by itself (local/seen.js) and the lines of the two test lists it stands for (2 Jan 2027)
+rd_ = lambda *p: open(os.path.join(HERE, '..', '..', *p), encoding='utf-8').read(); ids_ = set(re.findall(r"\['(\w+)', \d+, '", rd_('local', 'seen.js').split('const DEF = [')[1].split('\n  ];')[0]))
+said_ = {x for d in ('not-tried.md', 'release-test.md') for m in re.findall(r'\[seen: ([a-z, ]+)\]$', rd_('docs', d), re.M) for x in m.split(', ')}
+must(len(ids_) > 30 and said_ == ids_ - {'level'}, 'every part the app can see stands behind a line of the test lists, and the other way round: %s' % sorted(said_ ^ ids_))
+must(all(re.search(r'\[(seen|window|eye)[^\]]*\]$', l) for l in rd_('docs', 'not-tried.md').splitlines() if re.match(r'- (\*\*|Tap|Paste|The Temple)', l) and not re.match(r'- \*\*(A new line|Names|At the end)', l)), 'every line of not-tried.md says who can see it')
+
 # ---- passives the player marked on the tree (treepath.mark): in or out of the code, in the weapon set they were marked for
 sys.path.insert(0, S); import treepath
 HT = {str(i): {'name': 'N%d' % i, 'connections': []} for i in range(1, 12)}
