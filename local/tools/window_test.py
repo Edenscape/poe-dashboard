@@ -47,8 +47,9 @@ if WIN:
             return True
         U.EnumWindows(EACH(one), 0); return got[0] if got else None
     def box_of(h): r = wintypes.RECT(); U.GetWindowRect(h, ctypes.byref(r)); return r.left, r.top, r.right, r.bottom
+    def frame_of(h): r = wintypes.RECT(); D = ctypes.WinDLL('dwmapi').DwmGetWindowAttribute(wintypes.HWND(h), 9, ctypes.byref(r), ctypes.sizeof(r)); return box_of(h) if D else (r.left, r.top, r.right, r.bottom)   # without the few clear pixels Windows keeps around a window: what is behind would be in the picture
     def on_screen(h):   # the part of the screen the window has: the picture is what a player sees, its frame and whatever lies over it too
-        l, t, r, b = box_of(h); W, H = U.GetSystemMetrics(0), U.GetSystemMetrics(1); return ImageGrab.grab((max(l, 0), max(t, 0), min(r, W), min(b, H)))
+        l, t, r, b = frame_of(h); W, H = U.GetSystemMetrics(0), U.GetSystemMetrics(1); return ImageGrab.grab((max(l, 0), max(t, 0), min(r, W), min(b, H)))
     def clipboard(): return subprocess.run(['powershell', '-NoProfile', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Clipboard -Raw'], capture_output=True).stdout.decode('utf-8', 'replace')
 light_of = lambda c: (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255
 
