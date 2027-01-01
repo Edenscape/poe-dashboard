@@ -27,7 +27,7 @@ Last updated: 1 Jan 2027, after the owner's check (his skill `poe2-dashboard-ver
   Analysis: a Knight made around his Squire is seen, and what feeds the Squire stays (`docs/analysis.md`, A Knight's Squire).
   Analysis: the newest Path of Building, the runes of Aldur and poison (`docs/analysis.md`, The versions it runs on, and What nobody had asked about). Copies already out stay on the Path of Building they can read until this is released.
   Crafting: catalysts by the game's own tags, and a weapon turned into one element (`docs/crafting.md`, A weapon turned into one element).
-- **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 1 Jan 2027 (run 53009685438, on `452080c`). `analysis/` has changed since (the faults above), so it has to run again before the release.
+- **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 1 Jan 2027 (run 53103852157, on `1a4e18e`, the newest Path of Building).
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
