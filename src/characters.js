@@ -52,7 +52,6 @@ function cardSteps(id, n) {
   return { text, full, gain: k && k.t === full ? k.g : gain, fix: !!d.fix, d };
   });
 }
-const cardSteps0 = cardSteps; cardSteps = (id, n) => cardSteps0(id, n + 1).slice(1);
 const cardNext = (id) => cardSteps(id, 1)[0] || null;
 // ---------- Characters: roster, upload box, views
 /* Characters are personal: each person's list lives in their own space (data/users/<id>/dashboard/characters: a collection path needs an odd number of parts), so nobody

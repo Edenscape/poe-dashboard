@@ -253,7 +253,7 @@ function buyRow(p, bud, best) {
   inp.setAttribute('aria-label', 'Price you found for ' + d.upgrade + ', in divines');
   inp.addEventListener('change', async () => {
     const cur = priceMap(), v = Number(inp.value), k = buyKey(d); if (v > 0) cur[k] = v; else delete cur[k];
-    try { void 0; } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
+    try { await (await userDoc('prices')).set(cur); } catch (e) { toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write')); }
   });
   inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') inp.blur(); });
   box.append(inp, make('span', null, 'div')); li.append(rowPic(d, 'px-m'), m, box, a); return li;

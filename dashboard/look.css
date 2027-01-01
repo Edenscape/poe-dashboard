@@ -163,7 +163,7 @@ html:root, body, .pg, .cr { --font-anthropic-serif: "TeX Gyre Heros", "Helvetica
   .cr #right > * { order: 5; } .cr #right > #p-triage { order: 1; } .cr #right > :is(#p-track, #p-reroll.lead:not(.shut)) { order: 2; } .cr #right > #p-finish.ready { order: 3; } .cr #right > #p-results { order: 4; }
 }
 @media (min-width: 1440px) { .pg:has(#view-craft.on) { --cr-w: 372px; } .cr:not(.is-sorting, .is-shopping, .is-filtering) { column-gap: 48px; } }
-@media (min-width: 1700px) { .pg:has(#view-craft.on) { --cr-w: 412px; } .cr:not(.is-sorting, .is-shopping, .is-filtering) { column-gap: 64px; } .cr #right, .cr #start { max-width: 1240px; } #craft .cr:not(.is-sorting, .is-shopping, .is-filtering) > header.top { width: 100%; max-width: 1240px; } #craft .cr:not(.is-sorting, .is-shopping, .is-filtering) > .clipbar { grid-row: 1; justify-self: start; align-self: center; margin: 24px 0 8px; } }   /* over the title row, which is as wide as the page and lay over its tick box */
+@media (min-width: 1700px) { .pg:has(#view-craft.on) { --cr-w: 412px; } .cr:not(.is-sorting, .is-shopping, .is-filtering) { column-gap: 64px; } .cr #right, .cr #start { max-width: 1240px; } #craft .cr:not(.is-sorting, .is-shopping, .is-filtering) > header.top { width: 100%; max-width: 1240px; } #craft .cr:not(.is-sorting, .is-shopping, .is-filtering) > .clipbar { position: relative; z-index: 1; grid-row: 1; justify-self: start; align-self: center; margin: 24px 0 8px; } }   /* over the title row, which is as wide as the page and lay over its tick box */
 @media (max-width: 980px) {
   .cr main.grid { gap: 0; } .pg.pg .cr:not(.is-empty) .col { gap: 0; } .cr #left > * + *, .cr #start { margin-top: 32px; } .cr #p-triage { margin-top: 24px; }
   .cr #right > * { order: 7; } .cr #p-item { order: 1; } .cr #right > #p-triage { order: 2; } .cr #right > :is(#p-track, #p-reroll.lead:not(.shut), #p-finish.ready) { order: 3; } .cr #right > #p-results { order: 4; } .cr #p-targets { order: 5; } .cr.is-goal #p-targets { order: 1; }
@@ -755,6 +755,3 @@ html[data-look="dark"], [data-look="dark"] :is(body, .pg, .nj-portal) { color-sc
 /* builds and plans of a league before this one, folded under the rest (src/level.js, past) */
 .pg.pg .lv-past { margin-top: 24px; } .lv-past > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; min-height: 44px; padding: 16px 0; font-size: var(--fs-16, 16px); cursor: pointer; list-style: none; } .lv-past > summary::-webkit-details-marker { display: none; } .pg.pg .lv-past > summary .pg-note { margin: 0; }
 .lv-past > summary::after { content: ''; width: 8px; height: 8px; margin: 0 4px 0 auto; align-self: center; border: solid var(--fg-2); border-width: 0 2px 2px 0; transform: rotate(45deg); } .lv-past[open] > summary::after { transform: rotate(225deg); } .pg.pg .lv-past > .lv-ready { margin: 0 0 16px; }
-
-#sec-trade .nj-setname { display: block; width: 30px; overflow: hidden; white-space: nowrap; }
-.pg .nj-tab[data-tab="skills"] { visibility: hidden; }

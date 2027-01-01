@@ -24,7 +24,6 @@ function bkShow() {
   BK.b.hidden = VIEW === 'home'; BK.b.setAttribute('aria-label', 'Back to ' + n); BK.b.title = 'Back to ' + n;
 }
 function bkGo() {
-  BK.L.pop();
   const has = (id) => id === 'main' || (rowsOf('roster') || []).some((c) => c.id === id); let p = BK.L.pop(); while (p && p.char && !has(p.char)) p = BK.L.pop();   // a character removed since
   p = p || { v: 'home', y: 0 }; BK.busy = true;
   try {
