@@ -70,7 +70,11 @@ class App:
                 try: return any(x['type'] == 'page' and x['url'].startswith('http://127.0.0.1') for x in json.loads(urllib.request.urlopen('http://127.0.0.1:%d/json' % A.port, timeout=3).read()))
                 except OSError: return False
             assert until(there, 60), 'the page in the window cannot be reached'
-            self.b = self.P.chromium.connect_over_cdp('http://127.0.0.1:%d' % A.port); self.pg = next(p for c in self.b.contexts for p in c.pages if p.url.startswith('http://127.0.0.1')); U.SetForegroundWindow(self.h); self.pg.emulate_media(color_scheme='null', reduced_motion='null', forced_colors='null', contrast='null')   # as Windows has it: playwright holds every page it finds on light
+            def here():   # it may still be on its way from the empty page to the app's
+                for p in [p for c in self.b.contexts for p in c.pages]:
+                    with contextlib.suppress(Exception):
+                        if 'http://127.0.0.1' in p.evaluate('location.href'): return p
+            self.b = self.P.chromium.connect_over_cdp('http://127.0.0.1:%d' % A.port); self.pg = until(here, 20); assert self.pg, 'the page in the window was not found'; U.SetForegroundWindow(self.h); self.pg.emulate_media(color_scheme='null', reduced_motion='null', forced_colors='null', contrast='null')   # as Windows has it: playwright holds every page it finds on light
         else:
             self.p = subprocess.Popen([EXE, '--serve'], env=env, stdout=subprocess.PIPE, text=True); url = self.p.stdout.readline().strip()
             self.b = self.P.chromium.launch_persistent_context(os.path.join(self.home, 'browser'), viewport=dict(width=1904, height=993), color_scheme=self.scheme, accept_downloads=True); self.b.grant_permissions(['clipboard-read', 'clipboard-write']); self.pg = self.b.pages[0]; self.pg.goto(url)
@@ -238,8 +242,11 @@ def window_part(P):
         a.press('.nj-toast button'); say(like(a.text('.ul-r.on .ul-w > b')) == like(was), 'Undo brings the first back', a.text('.ul-r.on .ul-w > b')); a.press('[data-draw=up_side] .nj-donebtn'); say(a.js("(() => { const u = planPicked(planUnit()); return [u.dps_pct, u.ehp_pct]; })()") == plan, 'what the whole plan comes to has not moved', plan)
         one_step(a, 'tester', True)   # the first step is a passive now
     with part(a, 'Presses on a character'):
-        a.menu('build'); T = a.js("[...document.querySelectorAll('.bs[data-side=overview] .nj-tile')].filter(x => x.getClientRects().length).length"); ok = 0
-        for i in range(T): a.pg.locator('.bs[data-side=overview] .nj-tile').locator('visible=true').nth(i).click(); a.wait(250); ok += len(a.text('[data-draw=bd_item]')) > 10
+        a.menu('build'); T = a.js("[...document.querySelectorAll('.bs[data-side=overview] .nj-tile')].filter(x => x.getClientRects().length).length"); ok = 0; odd = []; nums = 0
+        for i in range(T):
+            t = a.pg.locator('.bs[data-side=overview] .nj-tile').locator('visible=true').nth(i); t.click(); a.wait(250); ok += len(a.text('[data-draw=bd_item]')) > 10; n = re.match(r'\d+', t.inner_text().strip()); w = a.text('[data-draw=bd_step] .un-h')
+            if n: nums += 1; name = a.js("n => { const s = planPicked(planUnit()).steps[n - 1], u = rowsOf('c_upgrades').find(x => Number(x.rank) === Number(s.rank)); return window.bdName(u); }", int(n[0])); (re.search(r'step %s\b' % n[0], w, re.I) and like(name) in like(a.text('[data-draw=bd_step] .upc-t > b'))) or odd.append((n[0], w, name, a.text('[data-draw=bd_step] .upc-t > b')))
+        say(nums > 2 and not odd, 'the number on a square is the step that stands beside it (%d)' % nums, odd)
         say(T > 8 and ok == T, 'every piece of gear on Build shows its card', '%d of %d' % (ok, T)); a.shot('full-build-item'); a.menu('tree'); before = a.js("JSON.stringify([TM.view, document.querySelector('.tm-box canvas') && document.querySelector('.tm-box canvas').toDataURL().length])"); a.press('.tm-change', 1800)
         say(a.js("JSON.stringify([TM.view, document.querySelector('.tm-box canvas') && document.querySelector('.tm-box canvas').toDataURL().length])") != before, 'a change pressed on Tree moves the map'); a.shot('full-tree-change')
         a.menu('home'); a.pg.keyboard.press('Control+k'); a.wait(1500); a.pg.keyboard.type('All Natur', delay=20); a.wait(700); a.shot('full-search'); a.pg.keyboard.press('Enter'); a.wait(1500); say(a.at() == 'char tree tester', 'Ctrl+K and part of a passive goes to it on Tree', a.at())
