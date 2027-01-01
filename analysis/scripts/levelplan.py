@@ -219,7 +219,7 @@ def goal():
         except Exception: pass
     if top.get('main') and not A.top_file:   # every top player of this league says more than any few whole trees
         v = TR.get(A.asc + '|' + A.skill) or {}; w.clear(); w.update(every({k: p for k, p in top['main'].items() if int(k) in T.n}, {k: p for k, p in (v.get('c') or {}).items() if int(k) in T.n}, big, T.path, START))
-        names(w, top); return w, dict(who='%s with %s' % (A.asc, A.skill), n=top.get('main_n') or 0, league=top.get('league'), main=True), supshare(same or kin), top
+        names(w, top); return w, dict(who='%s with %s' % (A.asc, A.skill), n=top.get('main_n') or 0, league=top.get('league'), **({} if v.get('c') else {'main': True})), supshare(same or kin), top   # main: the shares are of main trees alone, and the page says so
     mine = TR.get(A.asc + '|' + A.skill); mates = [v for v in TR.values() if not v.get('big')] or list(TR.values())
     if mine and mine.get('big'): mine = None   # its own notables: below, as before
     if mine or mates and not (top.get('notables') or same is L and L) and (not L or all(b['league'] != top.get('league') for b in L)):   # whole trees of this league, read in a browser: of this build, else of others of the ascendancy, which say more than last league's
