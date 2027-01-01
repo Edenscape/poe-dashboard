@@ -16,7 +16,7 @@ window.craftMount = function (ROOT, API) {
   }
   ROOT.addEventListener('error', e => { const x = e.target && e.target.closest && e.target.closest('.ico'); if (x) (x.parentNode.closest && x.parentNode.closest('svg.ico') || x).remove(); }, true);   // offline: the words carry it alone
 
-  const { EXAMPLE_SPECS, EXAMPLES, priceKit, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, IDLE } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
+  const { EXAMPLE_SPECS, EXAMPLES, priceKit, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, NICHE, IDLE } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
   let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null;
   let PLAN_EV = null, RR_PAYS = null, RR_FILL = null;   // what the best plan, and the best single reroll, earn on average: the two boxes have to agree on what to do
   const GROUP_LOADS = new Map();
@@ -619,9 +619,11 @@ window.craftMount = function (ROOT, API) {
   /** The same for the mods on the item and the exact ones asked for. */
   const condNote = () => condSay((STATE ? STATE.mods.map(x => x.m && condOf(x.m.txt)) : []).concat(TARGETS.filter(t => !t.anyGood).map(t => condOf((((ENG.familyList(STATE.slug, STATE.ilvl).find(f => f.fam === t.fam) || {}).tiers || [])[0] || {}).txt))).filter(Boolean)) + (STATE ? STATE.mods.filter(x => x.m && idle(STATE, x.m)).map(x => `<p class="note slot-note"><b>Not counted as good here:</b> ${esc(rangeTxt(x.m.txt))}. It adds little on a physical weapon.</p>`).join('') : '');
   /** Under the hits of a move: what the ones it can land need. When a lich omen makes sure of one of those and nothing else, also how likely the best mod that always works is without that omen, and what another lich would give. */
+  const LICHES = Object.values(PoE2Craft.BOSS_OMEN);
   function condHits(L, nx) {
     const on = nx ? L.filter(x => x.p) : L, C = on.map(x => condOf(x.m.txt)).filter(Boolean); if (!C.length) return '';
-    const lich = Object.values(PoE2Craft.BOSS_OMEN), om = (nx && nx.omens) || []; let h = '';
+    const lich = LICHES, om = (nx && nx.omens) || []; let h = '';
+    if (plainBone(nx)) h = on.filter(x => x.m.boss && NICHE.test(x.m.txt)).map(x => `<p class="note slot-note"><b>Keeping it for a build with ${esc(condOf(x.m.txt)[1])}?</b> ${esc(PoE2Craft.BOSS_OMEN[x.m.boss])} makes sure of that one, but shuts out the better mods.</p>`).join('');
     if (nx && C.length === on.length && om.some(o => lich.includes(o))) {
       const R = goodOdds({ mods: L.map(x => x.m).filter(m => !condOf(m.txt)).sort((a, b) => b.want - a.want) }, Object.assign({}, nx, { omens: om.filter(o => !lich.includes(o)) })).find(x => x.p);
       if (R) h = `<p class="note slot-note"><b>Safe, not the best.</b> ${esc(modLine(R.m))} works on every build, but without ${esc(om.find(o => lich.includes(o)))} it is only offered ${oddsTxt(R.p)} of the time.</p>`;
@@ -1894,6 +1896,14 @@ window.craftMount = function (ROOT, API) {
     const hid = STATE.mods.some(x => x.de), b = L.find(r => (hid || !!r.p.desec === !!w.p.desec) && near(r.evNet, a.evNet) && r.A0.p >= LONG_SHOT && wayOf(r.p) === wayOf(w.p)) || (hid ? a : L.find(r => !!r.p.desec === !!w.p.desec && near(r.evNet, a.evNet) && r.A0.p >= LONG_SHOT)) || a;
     return b === a ? L : [b].concat(L.filter(r => r !== b));
   }
+  /** For sale, a lich omen that only makes sure of a mod few buyers can use (NICHE) gives up every better one: the cheapest plain bone goes before it (owner, 1 Jan 2027). */
+  const byLich = a => !!a && (a.omens || []).some(o => LICHES.includes(o)), plainBone = a => !!a && kindOf(a.op) === 'desecration_bone' && !byLich(a);
+  const onlyNiche = (a, T) => { const t = byLich(a) && T.find(t => t.anyGood), H = t ? goodOdds(t, a).filter(x => x.p) : []; return H.length > 0 && H.every(x => NICHE.test(x.m.txt)); };
+  function nicheLast(L) {
+    if (!L[0] || !onlyNiche(L[0].first, L[0].targets || TARGETS)) return L;
+    const b = L.filter(r => plainBone(r.first) && r.A0.p >= FAIR_P).sort((x, y) => x.A0.meanCost - y.A0.meanCost)[0];
+    return b ? [b].concat(L.filter(r => r !== b)) : L;
+  }
   function slotsFirst(L) {
     if (!STATE || STATE.rarity !== 'rare' || !roomOn(STATE)) return L;
     const fills = fillsSlot, a = L[0]; if (!a || fills(a)) return L;
@@ -1949,7 +1959,7 @@ window.craftMount = function (ROOT, API) {
       vh = verOn() ? '' : fall ? `<div class="verdict">${EST_CALL === 'aim' ? `<h2>Go on with this one</h2><div><b class="num">${pctf(top.A0.p)}</b> to finish it, for about <b class="num">${costTxt(top.A0.meanCost, top.noPrice)}</b> of currency. If it misses, start from a white base: about <b class="num">${costTxt(fall)}</b> a finished one.</div>` : `<div>From white a finished one takes about <b class="num">${costTxt(fall)}</b>, and from this one more. A low roll of a mod you want may be in the way, or too many others. Sell or vendor it.</div>`}</div>` : `<div class="verdict"><h2>${c == null ? 'It rarely gets there' : top.A0.p >= 0.95 ? 'It nearly always lands' : top.A0.p >= FAIR_P ? 'A fair chance on this item' : 'Expect to need more than one item'}</h2><div><b class="num">${pctf(top.A0.p)}</b> on this one, for about <b class="num">${costTxt(top.A0.meanCost, top.noPrice)}</b> of currency.${c == null ? '' : top.A0.p >= 0.95 ? '' : ` A finished one takes about <b class="num">${Math.max(1, Math.round(1 / top.A0.p))}</b> item${Math.round(1 / top.A0.p) > 1 ? 's' : ''} and <b class="num">${costTxt(c, top.noPrice)}</b> of currency.`}</div></div>`;
     } else if (est) {
       // on estimates: a clear yes only when it still pays with every price half as high, and the plans are listed whatever the answer
-      const EV = stay(slotsFirst(byOdds(R0.filter(r => r.evNet != null).sort((a, b) => b.evNet - a.evNet), Sx))), smart = R0.find(r => r.p.smart), allIn = r => (r.comb.expected == null ? Infinity : r.comb.expected + (1 / r.A0.p - 1) * smart.p.smart.bother), cheapS = smart && smart.comb.expected != null && !R0.some(x => allIn(x) < allIn(smart)) ? smart : null;
+      const EV = stay(nicheLast(slotsFirst(byOdds(R0.filter(r => r.evNet != null).sort((a, b) => b.evNet - a.evNet), Sx)))), smart = R0.find(r => r.p.smart), allIn = r => (r.comb.expected == null ? Infinity : r.comb.expected + (1 / r.A0.p - 1) * smart.p.smart.bother), cheapS = smart && smart.comb.expected != null && !R0.some(x => allIn(x) < allIn(smart)) ? smart : null;
       // nothing pays: then the cheapest way to the mods you picked leads, finding every new item counted, not the one that loses least by hardly ever landing
       const strong = !weakStart(), top = (strong && EV.find(r => r.A0.p >= LONG_SHOT && sane(r, Sx))) || EV.find(r => r.A0.p >= LONG_SHOT && r.evNet > 0) || cheapS || EV[0], weak = weakStart(), W0 = nowDiv();
       // the item's mods and base come first, then the odds; the estimate only has to agree. A dear try that fails at half the price is no gamble worth naming
@@ -2190,6 +2200,9 @@ window.craftMount = function (ROOT, API) {
     // the best value of each kind, then the strongest version of it when that is clearly better odds
     // Omen of Putrefaction wipes and corrupts the item: listed at the bottom, never the pick or the closest one (owner, 27 Dec 2026)
     const last = R.options.filter(o => o.kind === 'putre' && o.net > 0.002).sort((a, b) => a.cost - b.cost).slice(0, 1).map(o => ({ o }));
+    // as in the plans (nicheLast): the cheapest plain bone goes before a lich omen that only makes sure of a mod few buyers can use, and a dearer bone is named beside it
+    const bone1 = !mineOn() && R.options.some(o => onlyNiche(o.steps[0], TARGETS)) && R.options.filter(o => o.kind === 'desec' && plainBone(o.steps[0]) && o.pGain >= FAIR_P).sort((a, b) => a.cost - b.cost)[0];
+    if (bone1) R.options = R.options.filter(o => !onlyNiche(o.steps[0], TARGETS));
     const by = new Map(); for (const o of R.options) { if (o.kind === 'putre' || (o.net <= 0.002 && o.kind !== 'four') || (o.vial && !o.picked)) continue; const k = o.kind + (o.vial || ''); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
     // a Bloodvial only gives its own suffixes: until some are ticked it is listed without odds
     const vials = [...new Set(R.options.filter(o => o.vial && !o.picked).map(o => o.vial))].map(v => ({ o: R.options.find(o => o.vial === v), plain: true }));
@@ -2197,7 +2210,7 @@ window.craftMount = function (ROOT, API) {
     // gain is worth minus what it costs
     const gainOf = o => o.dv - o.cost, sureOf = o => o.dv / 2 - o.cost, score = mineOn() ? o => o.cost / Math.max(0.01, o.pGain - 1.5 * o.pLoss) + (o.pGain <= 1.5 * o.pLoss ? 1e9 : 0) : o => -gainOf(o), weakRr = weakStart(), firmRr = o => sureOf(o) > 0 && !weakRr && o.pGain >= FAIR_P, says = o => (o.kind === 'putre' ? ['', 'a last resort'] : pays2(o)), pays2 = mineOn() ? o => (o.pLoss > 0.005 ? ['', 'can lose a good mod'] : ['good-t', 'nothing good at risk']) : o => payWord(gainOf(o), sureOf(o) > 0 && !weakRr);
     const rows = [...by.values()].map(L => {
-      L.sort((a, b) => score(a) - score(b)); const top = L[0];
+      L.sort((a, b) => (b === bone1) - (a === bone1) || score(a) - score(b)); const top = L[0];
       const alt = L.filter(o => o !== top && o.pGain >= top.pGain + 0.08 && o.pLoss <= top.pLoss + 0.02);
       const within = alt.sort((a, b) => score(a) - score(b))[0];
       // a forgemark is simulated two ways, every unwanted mod marked or only the best one: show the other way too, to compare

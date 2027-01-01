@@ -338,9 +338,11 @@ Unrevealed Prefix Modifier (desecrated)
     [/melee damage if you've dealt a projectile attack hit/i, 'melee damage after a projectile hit', 'needs a projectile attack to hit first, every eight seconds'], [/enemies further than \d+m$/i, 'the bonus against far enemies', 'does nothing up close'], [/enemies within \d+m$/i, 'the bonus against near enemies', 'does nothing at range'],
     [/while your companion is in your presence$/i, 'the companion bonus', 'needs a Companion near you'], [/while moving$/i, 'the bonus while moving', 'does nothing while you stand still'], [/against marked enemies$/i, 'the bonus against Marked enemies', 'needs a Mark on the enemy, so one at a time'],
     [/with ambushing skills$/i, 'the Ambush bonus', 'only helps Ambushing skills'], [/spell damage with spells that cost life$/i, 'this spell damage', 'only helps spells that cost Life'], [/cast speed when on low life$/i, 'cast speed on Low Life', 'needs a build that stays on Low Life'], [/cast speed while on full mana$/i, 'cast speed on Full Mana', 'stops as soon as you spend Mana']];
+  // Of those, the ones nobody among the top players wears (0 of 30 rare swords): still a good mod when offered, but a lich omen that gives nothing else does not lead when the item is for sale (1 Jan 2027).
+  const NICHE = /from ready stance recently$|damage while surrounded$/i;
   // On a weapon with a fair physical line and no elemental one these two do next to nothing, so they are no hit there. [words, the kinds that keep them]: from what top players wear on physical weapons (spears: accuracy on 9 of 14;
   // maces: elemental damage on 3 of 9), and quarterstaves and talismans, which nobody read had and whose skills often turn physical into elemental.
   const IDLE = [[/^\S+ increased elemental damage with attacks$/i, /mace|quartersta|talisman/i], [/^\S+ to accuracy rating$/i, /spear/i]];
-  const data = { ENCHANT, COND, IDLE, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, GOOD, LIFE, DEMAND, FILLER };
+  const data = { ENCHANT, COND, NICHE, IDLE, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, GOOD, LIFE, DEMAND, FILLER };
   if (typeof module !== 'undefined' && module.exports) module.exports = data; else root.PoE2CraftData = data;
 })(typeof self !== 'undefined' ? self : this);

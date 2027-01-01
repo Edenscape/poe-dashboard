@@ -225,10 +225,10 @@ function parseProfile(xml) {
     const mainIdx = (parseInt(build.getAttribute('mainSocketGroup'), 10) || 1) - 1;
     let mainGroup = null;
     Array.from(active.querySelectorAll(':scope > Skill')).forEach((s, idx) => {
-      const gems = Array.from(s.querySelectorAll(':scope > Gem')).map((g) => ({
+      const gems = Array.from(s.querySelectorAll(':scope > Gem')).map((g, i) => ({
         name: g.getAttribute('nameSpec') || '', level: (parseInt(g.getAttribute('level'), 10) || 0) + (parseInt(g.getAttribute('corruptLevel'), 10) || 0), cor: g.getAttribute('corrupted') === 'true', // a 21 is saved as 20 with corruptLevel 1
          quality: parseInt(g.getAttribute('quality'), 10) || 0,
-        support: /support/i.test(g.getAttribute('skillId') || '') || /SupportGem/.test(g.getAttribute('gemId') || '')
+        support: /support/i.test(g.getAttribute('skillId') || '') || /SupportGem/.test(g.getAttribute('gemId') || '') || (i > 0 && !g.getAttribute('skillId') && !g.getAttribute('gemId')) // a code made by hand has no ids: the first gem is the skill, the rest support it
       })).filter((g) => g.name);
       if (!gems.length) return;
       const act = gems.filter((g) => !g.support);
