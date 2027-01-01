@@ -15,6 +15,10 @@ The rule, the same for every farm (known answers in local/tools/test_units.py):
   mid   the middle (median) of the reports that have a time (by the hour, or a temple run); of all of them when none has
   A claim with no run behind it (no maps, hours or profit given) is listed and not counted. A vtomes run and a
   farmofexile run by the same creator within SAME of each other are one run: today's pricing of it is kept.
+Per map, for a player who types in their own minutes a map (`map`, a farm's [low, high, middle, reports with a pace, reports counted]):
+  a report's hourly figure divided by the maps an hour behind it: its maps over its hours, or its maps and its profit, or the pace
+  read by hand off its own page (`paces` in earn_hand.json). A report with no pace is left out, never given one. A farm is in it only when
+  its income follows the maps run (`by_map`) and more than half of its reports have a pace: the rest would be another farm's figure.
 A source that cannot be read, or reads fewer rows than MIN, keeps its last good reports (local/data/earn.json) and is marked.
 
 --check prints the figures and what moved, and writes nothing. --from reads v.html, f.html and k.html from a folder (tests)."""
@@ -24,6 +28,7 @@ from datetime import datetime, timezone
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 SAME = 0.15                     # two sources, one creator, figures this close: the same run
 MIN = {'v': 3, 'f': 5}          # fewer reports than this from a page means its layout changed: not trusted
+PACES = (1, 60)                 # maps an hour outside this is a misread too
 SANE = (-50, 300)               # Divine Orbs an hour outside this is a misread, not a farm
 # which farm of ours a section or strategy of theirs is. First match wins; () is known and not used; no match is printed as new
 V_MAP = [(r'^Abyss', ('abyss',)), (r'^Breach \+ Genesis', ('breach', 'genesis')), (r'^Ritual$', ('ritual',)), (r'Citadel|Boss Rush', ('boss',)),
@@ -43,6 +48,17 @@ def farm_of(table, name, new):
     for rx, ids in table:
         if re.search(rx, name): return ids
     new.append(name); return ()
+
+
+def pace_v(maps, hours, spent, profit, an_hour):
+    """the maps an hour of a vtomes run, or None. With no hours it is what the run made over what it made an hour; loot is before what was spent"""
+    one = lambda s: re.match(r'^~?\s*([\d.,]+) div( loot)?', s or '')
+    if not maps or maps < 2: return None
+    if not hours:
+        p, s = one(profit), one(spent)
+        if not p or an_hour <= 0 or (p[2] and spent and not s): return None
+        hours = (num(p[1]) - (num(s[1]) if p[2] and s else 0)) / an_hour
+    return round(maps / hours, 2) if hours > 0 and PACES[0] <= maps / hours <= PACES[1] else None
 
 
 def read_v(page):
@@ -67,7 +83,8 @@ def read_v(page):
             elif hr: t += ' over %s hours' % hr[1]
             if cell('Spent'): t += ', ' + cell('Spent').lstrip('~') + ' spent'
             claim = not (run or cell('Profit'))
-            out.append({'farms': list(ids), 'who': who(re.sub(r'\s*checked.*$', '', r[H['Creator']])), 'lo': lo, 'hi': hi, 'per': 'hour', 'claim': claim, 't': t})
+            m = pace_v(mp and num(mp[1]), hr and float(hr[1]), cell('Spent'), cell('Profit'), (lo + hi) / 2)
+            out.append({'farms': list(ids), 'who': who(re.sub(r'\s*checked.*$', '', r[H['Creator']])), 'lo': lo, 'hi': hi, 'per': 'hour', 'claim': claim, 't': t, **({'m': m} if m else {})})
     d = re.search(r'"dateModified":"(\d{4}-\d\d-\d\d)', page)
     return out, new, d[1] if d else ''
 
@@ -94,8 +111,18 @@ def hourly(r, hand, cpd):
     return r['lo'] * k, r['hi'] * k
 
 
-def farms(hand, src, cpd):
-    """every farm's range from the reports that count, and the lines the page shows"""
+def a_map(r, hand, cpd):
+    """a report as [low, high] Divine Orbs a map, or None when nothing says how many maps an hour it was"""
+    if r['per'] == 'map': k = 1 / hand['pace']
+    else:
+        m = r.get('m') or next((p for rx, p in (hand.get('paces') or {}).get(r['k'], []) if re.search(rx, r['t'])), None)
+        if r['per'] != 'hour' or not m: return None
+        k = 1 / m
+    return tuple(x * k for x in hourly(r, hand, cpd))
+
+
+def farms(hand, src, cpd, per_map=None):
+    """every farm's range from the reports that count, and the lines the page shows; what a farm makes a map goes into per_map"""
     out = {}
     for fid, F in hand['farms'].items():
         auto = [dict(r, k=k) for k in ('v', 'f') for r in (src.get(k) or {}).get('reports', []) if fid in r['farms']]
@@ -105,6 +132,10 @@ def farms(hand, src, cpd):
         rows = [r for r in auto + typed if not r.get('dup')]
         use = [(r, hourly(r, hand, cpd)) for r in rows if not r.get('claim') and SANE[0] <= hourly(r, hand, cpd)[0] and hourly(r, hand, cpd)[1] <= SANE[1]]
         if not use: continue
+        pm = [(r, x) for r, x in ((r, a_map(r, hand, cpd)) for r, _ in use) if x]
+        if per_map is not None and fid in hand.get('by_map', []) and 2 * len(pm) > len(use):
+            per_map[fid] = [round(x, 3) for x in (max(0, min(a for _, (a, _b) in pm)), max(0, max(b for _, (_a, b) in pm)),
+                            max(0, statistics.median([(a + b) / 2 for a, b in ([x for r, x in pm if r['per'] != 'map'] or [x for _, x in pm])])))] + [len(pm), len(use)]
         by_hour = [h for r, h in use if r['per'] != 'map']
         mids = [(a + b) / 2 for a, b in (by_hour or [h for _, h in use])]
         lo = max(0, math.ceil(min(a for _, (a, b) in use) - 0.5)); hi = math.floor(max(b for _, (a, b) in use) + 0.5)
@@ -138,8 +169,10 @@ def build(hand, state, pages, today, cpd):
             f = figures(page); s['read'] = today
             if not s.get('seen'): s['seen'] = f
             elif s['seen'] != f and not s.get('changed'): s['changed'] = today; said.append('%s changed its figures: read it and update local/data/earn_hand.json' % S['name'])
-    F = farms(hand, src, cpd)
-    earn = {'at': today, 'hand': hand['read'], 'pace': hand['pace'], 'temple': hand['temple'], 'farms': F,
+    per_map = {}; F = farms(hand, src, cpd, per_map)
+    for r in (src.get('f') or {}).get('reports', []):
+        if set(r['farms']) & set(hand.get('by_map', [])) and not any(re.search(rx, r['t']) for rx, _ in (hand.get('paces') or {}).get('f', [])): said.append('%s has a run with no pace in earn_hand.json (its hourly figure over its profit per map): %s' % (hand['src']['f']['name'], r['t']))
+    earn = {'at': today, 'hand': hand['read'], 'pace': hand['pace'], 'temple': hand['temple'], 'farms': F, 'map': per_map,
             'src': {k: {a: b for a, b in (('name', S['name']), ('url', S.get('url')), ('auto', S.get('auto')), ('read', (src.get(k) or {}).get('read')),
                                            ('ok', (src.get(k) or {}).get('ok')), ('changed', (src.get(k) or {}).get('changed'))) if b not in (None, False, '') or (a == 'ok' and b is False)} for k, S in hand['src'].items()}}
     return {'built': today, 'src': src}, earn, said

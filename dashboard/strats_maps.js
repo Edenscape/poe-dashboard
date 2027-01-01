@@ -460,6 +460,15 @@ const EARN_MORE = {
   farm: { lo: 30, hi: 40, mid: 35, r: [['30 to 40 div an hour, 3 to 5 div a run, on smithy rooms without killing Atziri', 'k']], note: 'One report, and it starts once the temple is built, which takes many runs.' },
   rush: { lo: 5, hi: 13, mid: 10, r: [['About 20 div from 60 crystals', 'k'], ['10 to 20 div from 60 crystals on a modest build', 'a'], ['About 11 div in two hours that were only partly temple', 'v']], note: 'Nobody has timed an hour in 1.0: 60 crystals are counted at an hour and a half, beacon maps included. Atziri\u2019s Communion is a bonus, not counted.' },
 };
+// ---------- At the player's own pace (2 Jan 2027). What a farm made a map, in divines: [lowest, highest, middle, reports that give a pace, reports counted].
+// earn.py works it out with the figures (px.earn.map); these stand in until it has reached the page. A farm that is not in it is never scaled, and OWN_NOT says why.
+const EARN_MAP = { ritual: [2.35, 4.87, 4.78, 3, 3], breach: [0.33, 3.86, 2.79, 6, 8], abyss: [0.33, 3.34, 2.44, 5, 6], essence: [0.44, 0.87, 0.44, 2, 2], cleansed: [1.7, 1.7, 1.7, 1, 1], genesis: [1.32, 3.86, 2.79, 5, 7], grand: [2.7, 5.6, 4.15, 2, 2] };
+const OWN_NOT = { boss: 'It follows the bosses and Citadels you find, not the maps you run', farm: 'It is paid by temple runs, not maps', rush: 'It is paid by temple runs, not maps', trial: 'It is paid by Trial runs, not maps' }, OWN_FEW = 'Too few of its reports say how fast their maps were';
+const PACE_KEY = 'strats-pace', PACE_MIN = 1, PACE_MAX = 60;
+// what was typed, as minutes: 0 when empty, null when it is not a time a map can take
+const paceOf = (v) => { const t = String(v == null ? '' : v).trim().replace(',', '.'); if (!t) return 0; const n = /^\d*\.?\d+$|^\d+\.$/.test(t) ? Math.round(parseFloat(t) * 10) / 10 : NaN; return n >= PACE_MIN && n <= PACE_MAX ? n : null; };
+let PACE = 0; try { PACE = paceOf(localStorage.getItem(PACE_KEY)) || 0; } catch (e) { /* no storage */ }
+const few1 = (x) => String(+x.toFixed(1)), BOXES = new Map();   // the drawn boxes with a figure, drawn again when the pace changes
 const EMON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const eDay = (iso) => { const d = new Date(iso + 'T12:00:00Z'); return isNaN(d) ? '' : d.getUTCDate() + ' ' + EMON[d.getUTCMonth()]; };
 let eSeen = null, eLive = null;
@@ -472,6 +481,12 @@ const earnLive = (px) => {
 };
 const EARN_NEW = '2026-12-29';   // prices read up to this day can lack the farms added on it: the typed-in figure stands in
 const earnOf = (id, px) => { const L = earnLive(px); return (L && L.farms[id]) || (L && L.at > EARN_NEW ? undefined : EARN[id] || EARN_MORE[id]); };
+// the same at the player's own pace: what a map made, times their maps an hour. own is how it was worked out; not is why it stays as reported
+const ownOf = (id, px) => {
+  const e = earnOf(id, px); if (!e || !PACE) return e;
+  const L = earnLive(px), M = (L && L.map) || EARN_MAP, m = OWN_NOT[id] ? null : M[id]; if (!Array.isArray(m) || !m.slice(0, 5).every(Number.isFinite) || m[0] > m[2] || m[2] > m[1]) return { ...e, not: OWN_NOT[id] || OWN_FEW };
+  const k = 60 / PACE, [lo, hi, mid] = m.map((x) => Math.round(x * k)); return { ...e, lo, hi, mid, own: m };
+};
 const earnSrc = (k, px) => { const L = earnLive(px); return (L && L.src[k] && L.src[k].name) || EARN_SRC[k] || k; };
 // when the figures were read, and what is wrong with them, in a sentence or two
 const earnAge = (px) => {
@@ -491,15 +506,17 @@ const earnWhen = (px) => {
   return days > 7 ? 'not refreshed for ' + days + ' days' : S.some((x) => x.ok === false || x.changed) ? 'read ' + eDay(L.at) + ', some are older' : 'read ' + eDay(L.at);
 };
 const divPic = (c) => KIT.art('Divine Orb', c || 'px-xs');
-const earnFig = (e) => { const b = mk('b', 'st-ef', e.lo === e.hi ? 'about ' + e.lo : e.lo + ' to ' + e.hi), p = divPic(); if (p) b.append(' ', p); else b.append(' div'); return b; };
+const earnFig = (e) => { const b = mk('b', 'st-ef', !e.hi ? 'under 1' : e.lo === e.hi ? 'about ' + e.lo : e.lo + ' to ' + e.hi), p = divPic(); if (p) b.append(' ', p); else b.append(' div'); return b; };
 // one or more reported figures, drawn into a .st-earn box: [label or '', figure]. foot adds where the figures come from
 const earnBox = (eb, list, px, foot) => {
   if (!list.length) { eb.replaceChildren(); return; }
   const heads = [], more = [];
   list.forEach(([label, e]) => {
     const head = mk('p', 'st-eh'), ex = px && px.divine_ex ? Math.round(e.lo * px.divine_ex / 100) * 100 : 0;
-    head.append(mk('small', '', label ? label + ', reported an hour' : 'Reported, an hour'), earnFig(e));
+    const how = e.own ? 'at your pace, an hour' : 'reported an hour'; head.append(mk('small', '', label ? label + ', ' + how : e.own ? 'At your pace, an hour' : 'Reported, an hour'), earnFig(e));
     const det = mk('ul', 'st-ul'); e.r.forEach(([t, k]) => { const li = mk('li', '', t + ' '); li.append(mk('small', '', '(' + earnSrc(k, px) + ')')); det.append(li); });
+    if (e.own) { const [lo, hi, , n, of] = e.own; more.push(mk('p', 'pg-note', 'At your pace is an estimate: ' + (lo === hi ? 'about ' + few1(lo) : few1(lo) + ' to ' + few1(hi)) + ' div a map in the ' + (n < of ? n + ' of ' + of + ' reports that give their pace' : n === 1 ? 'one report' : n + ' reports') + ', times your ' + few1(60 / PACE) + ' maps an hour. It takes your maps to pay the same as theirs.' + (foot ? '' : ' The reports, as given:'))); }
+    else if (e.not) more.push(mk('p', 'pg-note', e.not + ', so this is as reported and not at your pace.'));
     const tail = [e.note, ex ? 'The low end is about ' + ex.toLocaleString() + ' exalted an hour at today\u2019s price.' : ''].filter(Boolean).join(' ');
     heads.push(head); more.push(...(foot && label ? [mk('h3', 'st-h3', label)] : []), det, ...(tail ? [mk('p', 'pg-note', tail)] : []));
   });
@@ -508,7 +525,7 @@ const earnBox = (eb, list, px, foot) => {
   d.append(mk('summary', '', 'The reports behind ' + (list.length > 1 ? 'these' : 'this')), ...more, mk('p', 'pg-note', 'Players\u2019 reports of 1.0 runs, not measured. ' + earnAge(px) + ' The farm list compares them.'));
   eb.replaceChildren(...heads, d);
 };
-KIT.earnInto = (eb, id, px) => { if (!eb) return; const e = earnOf(id, px); if (e) earnBox(eb, [['', e]], px, true); else eb.replaceChildren(); };   // no report: the box empties, so the last board's figure does not stay
+KIT.earnInto = (eb, id, px) => { if (!eb) return; BOXES.set(eb, () => KIT.earnInto(eb, id, px)); const e = ownOf(id, px); if (e) earnBox(eb, [['', e]], px, true); else eb.replaceChildren(); };   // no report: the box empties, so the last board's figure does not stay
 
 { const g = document.querySelector('#strat-genesis [data-s="earn"]'); if (g) KIT.earnInto(g, 'genesis', readPrices()); }
 
@@ -552,7 +569,7 @@ dash.draw('strat_maps', {
       const tr = mk('tr', w[6] ? 'risk' : ''); tr.append(mk('td', '', cur(w[0])), mk('td', '', cur(w[2])), mk('td', '', KIND[w[3]] + ' +' + w[4] + '%'), mk('td', '', '+' + w[5] + '%')); return tr;
     }));
     function show() {
-      const s = SETUPS.find((x) => x.id === ST.goal), e = earnOf(s.id, px);
+      const s = SETUPS.find((x) => x.id === ST.goal), e = ownOf(s.id, px);
       if (e) { earnBox(S('earn'), [['', e]], px); S('earnsec-few').textContent = e.r.length + (e.r.length === 1 ? ' report, ' : ' reports, ') + earnWhen(px); } S('earnsec').hidden = !e; S('trade').textContent = s.trade;
       const way = mk('div', 'st-item way'); itemHead(way, 'Waystone (Tier 15)', 'Waystone', s.mods + ' modifiers'); way.append(...s.ways.map((t) => mk('p', '', t)));
       S('device').replaceChildren(way, ...s.tabs.map(tabletCard)); S('device').style.setProperty('--n', s.tabs.length + 1);
@@ -752,7 +769,8 @@ dash.draw('strat_exped', {
     S('runes').replaceChildren(...RUNES.map(([n, w, t], i) => { const li = mk('li', i < 2 ? 'top' : ''); li.append(mk('em', '', i + 1), mk('b', '', n), mk('span', 'st-tag', w), mk('small', '', t)); return li; }));
     S('slots').replaceChildren(...SLOTS.map(([n, w, t], i) => { const d = mk('div', 'rn-slot' + (i < 2 ? ' top' : '')); d.append(mk('b', '', n), mk('span', '', w), mk('small', '', t)); return d; }));
     S('avoid').replaceChildren(...AVOID.map(([w, r]) => { const d = mk('div'); d.append(mk('small', '', w), mk('b', '', r)); return d; }));
-    const show = () => { earnBox(S('earn'), [['In maps', earnOf('exped', px) && { ...earnOf('exped', px), note: '' }], ['Juiced Grand Expedition', earnOf('grand', px)]].filter((x) => x[1]), px, true); S('lootbox').hidden = !bars(S('loot'), LOOT_EXPED, px); };
+    const earn = () => earnBox(S('earn'), [['In maps', ownOf('exped', px) && { ...ownOf('exped', px), note: '' }], ['Juiced Grand Expedition', ownOf('grand', px)]].filter((x) => x[1]), px, true);
+    const show = () => { earn(); BOXES.set(S('earn'), earn); S('lootbox').hidden = !bars(S('loot'), LOOT_EXPED, px); };
     show();
     return { prices(v) { const k = v ? v.fetchedAt || 'x' : null; if (k !== (px ? px.fetchedAt || 'x' : null)) { px = v; show(); } } };
   },
@@ -937,10 +955,10 @@ function go(tab, farm, part, still) {
 }
 function head(f, guide) {
   const bar = document.querySelector('#view-strats .st-top'), old = bar.querySelector('.fm-back'); if (old) old.remove(); HEAD.hidden = !f; if (!f) { HEAD.replaceChildren(); return; }
-  const px = readPx(), e = earnOf(f.earn, px), back = mk('button', 'fm-back', 'All farms'), t = mk('div', 'fm-t'), h = mk('h2', '', f.name), lv = pill(f.id); if (lv) h.append(' ', lv);
+  const px = readPx(), e = ownOf(f.earn, px), back = mk('button', 'fm-back', 'All farms'), t = mk('div', 'fm-t'), h = mk('h2', '', f.name), lv = pill(f.id); if (lv) h.append(' ', lv);
   back.type = 'button'; back.addEventListener('click', () => go('maps')); t.append(h, mk('p', '', f.line));
   const row = mk('div', 'fm-hr'); row.append(picture(f.art, 'px-l'), t);
-  if (e && f.setup) { const x = mk('div', 'fm-he'); x.append(earnFig(e), mk('small', '', e.r.length > 1 ? 'reported an hour' : 'an hour, one report')); row.append(x); }
+  if (e && f.setup) { const x = mk('div', 'fm-he'); x.append(earnFig(e), mk('small', '', e.own ? 'an hour at your pace, estimated' : e.r.length > 1 ? 'reported an hour' : 'an hour, one report')); row.append(x); }
   bar.prepend(back); const kids = [row];
   if (guide) { const s = mk('div', 'fm-seg'); s.setAttribute('role', 'group'); s.setAttribute('aria-label', 'Parts of this farm'); [['setup', 'Setup'], ['guide', guide[1]]].forEach(([k, n]) => { const b = mk('button', '', n); b.type = 'button'; b.setAttribute('aria-pressed', String(NAV.part === k)); b.addEventListener('click', () => go('maps', f.id, k, true)); s.append(b); }); kids.push(s); }
   HEAD.replaceChildren(...kids);
@@ -948,8 +966,9 @@ function head(f, guide) {
 const readPx = () => { try { return KIT.readPrices(); } catch (e) { return null; } };
 
 let FPICK = null;
-const LIST = `<aside class="ls-s fm-side" data-s="side" aria-label="The farm picked"></aside><div data-s="rows"></div>
-${KIT.fold('About these figures', '', `<p class="pg-note">Easy and Hard are about the farm itself, read from guides. No label means in between.</p><p class="pg-note">Divine Orbs an hour, from players\u2019 reports of 1.0 runs, not measured. The bar runs from the lowest report to the highest, and the dot is the middle timed run. Reports come from fast builds on good days. One given per map is counted at ${EARN_PACE} maps an hour. <span data-s="at"></span> Sources: <a href="https://vtomes.com/poe2/guides/1-0-farming-tier-list/" target="_blank" rel="noopener">vtomes</a>, <a href="https://kami-labs.fr/en/path-of-exile-2/meilleurs-farms-de-poe2-tier-list-1-0/" target="_blank" rel="noopener">kami-labs</a> and <a href="https://farmofexile.com/poe2/strategies" target="_blank" rel="noopener">farmofexile</a>.</p>`, 'about')}`;dash.draw('strat_list', {
+const LIST = `<div class="fm-pace"><label for="fm-pace">Your minutes a map</label><input id="fm-pace" data-s="pace" type="text" inputmode="decimal" autocomplete="off" maxlength="6" aria-describedby="fm-pace-say"><small id="fm-pace-say" data-s="pace-say" role="status"></small></div><aside class="ls-s fm-side" data-s="side" aria-label="The farm picked"></aside><div data-s="rows"></div>
+${KIT.fold('About these figures', '', `<p class="pg-note">Easy and Hard are about the farm itself, read from guides. No label means in between.</p><p class="pg-note">Divine Orbs an hour, from players\u2019 reports of 1.0 runs, not measured. The bar runs from the lowest report to the highest, and the dot is the middle timed run. Reports come from fast builds on good days. One given per map is counted at ${EARN_PACE} maps an hour. <span data-s="at"></span> Sources: <a href="https://vtomes.com/poe2/guides/1-0-farming-tier-list/" target="_blank" rel="noopener">vtomes</a>, <a href="https://kami-labs.fr/en/path-of-exile-2/meilleurs-farms-de-poe2-tier-list-1-0/" target="_blank" rel="noopener">kami-labs</a> and <a href="https://farmofexile.com/poe2/strategies" target="_blank" rel="noopener">farmofexile</a>.</p><p class="pg-note" data-s="own" hidden></p>`, 'about')}`;
+dash.draw('strat_list', {
   mount(el) {
     const host = mk('div', 'st'); KIT.fill(host, LIST); el.replaceChildren(host);
     const S = (n) => host.querySelector('[data-s="' + n + '"]'); let was = '';
@@ -962,19 +981,26 @@ ${KIT.fold('About these figures', '', `<p class="pg-note">Easy and Hard are abou
       const a = mk('div', 'fs-a'), o = mk('button', 'nj-btn dk-go', s ? 'Full setup' : 'Open'); o.type = 'button'; o.addEventListener('click', () => go('maps', id)); a.append(o); if (s) { const t = mk('button', 'co-lb', 'Atlas'); t.type = 'button'; t.addEventListener('click', () => { setGoal(id); go('choices'); }); a.append(t); } i.append(a); side.replaceChildren(i);
     }
     function show() {
-      const px = readPx(), key = JSON.stringify([px && px.fetchedAt, px && px.earn && px.earn.at]); if (key === was) return; was = key;
-      const E = new Map(FARMS.map((f) => [f.id, earnOf(f.earn, px)])), mid = (f) => (E.get(f.id) ? E.get(f.id).mid : -1), byPay = (a, b) => mid(b) - mid(a), top = Math.max(1, ...FARMS.map((f) => (E.get(f.id) ? E.get(f.id).hi : 0)));
+      const px = readPx(), key = JSON.stringify([px && px.fetchedAt, px && px.earn && px.earn.at, PACE]); if (key === was) return; was = key;
+      const E = new Map(FARMS.map((f) => [f.id, ownOf(f.earn, px)])), mid = (f) => (E.get(f.id) ? E.get(f.id).mid : -1), byPay = (a, b) => mid(b) - mid(a), top = Math.max(1, ...FARMS.map((f) => (E.get(f.id) ? E.get(f.id).hi : 0)));
       const row = (f) => {
         const b = mk('button', 'fm-r'), t = mk('span', 'fm-n'), n = mk('b', '', f.name), e = E.get(f.id), bar = mk('span', 'st-pt'), v = mk('span', 'fm-v'), lv = pill(f.id); b.type = 'button'; b.dataset.farm = f.id;
         if (lv) n.append(' ', lv); t.append(n, mk('small', '', f.tag));
-        if (e) { const i = mk('i'), u = mk('u'); i.style.left = 100 * e.lo / top + '%'; i.style.width = 100 * (e.hi - e.lo) / top + '%'; u.style.left = 100 * e.mid / top + '%'; bar.append(i, u); v.append(earnFig(e)); } else { bar.classList.add('no'); v.append(mk('small', '', 'No figure')); }
+        if (e) { const i = mk('i'), u = mk('u'); i.style.left = 100 * e.lo / top + '%'; i.style.width = 100 * (e.hi - e.lo) / top + '%'; u.style.left = 100 * e.mid / top + '%'; bar.append(i, u); v.append(earnFig(e)); if (e.not && f.setup) v.append(mk('small', '', 'as reported')); } else { bar.classList.add('no'); v.append(mk('small', '', 'No figure')); }
         b.append(picture(f.art, 'px-m'), t, bar, v); b.addEventListener('click', () => { if (innerWidth <= 1100) go('maps', f.id); else pickFarm(f.id); }); return b;
       };
       const group = (h, list, unit) => { const g = mk('section', 'fm-g'), t = mk('h2', '', h); if (unit) t.append(mk('small', '', unit)); g.append(t, ...list.map(row)); return g; };
-      S('rows').replaceChildren(group('In maps', FARMS.filter((f) => f.setup && f.id !== 'climb').sort(byPay), 'Divines an hour'), group('Outside maps', FARMS.filter((f) => !f.setup).sort(byPay)), group('New to maps', FARMS.filter((f) => f.id === 'climb')));
+      S('rows').replaceChildren(group('In maps', FARMS.filter((f) => f.setup && f.id !== 'climb').sort(byPay), PACE ? 'Divines an hour at your pace, estimated' : 'Divines an hour'), group('Outside maps', FARMS.filter((f) => !f.setup).sort(byPay), PACE ? 'As reported' : ''), group('New to maps', FARMS.filter((f) => f.id === 'climb')));
       pickFarm(FPICK || byPayFirst(E)); S('at').textContent = earnAge(px); S('about-few').textContent = 'players\u2019 reports, ' + earnWhen(px);
+      { const o = S('own'), not = FARMS.filter((f) => E.get(f.id) && E.get(f.id).not).map((f) => f.name + ': ' + E.get(f.id).not.replace(/^It /, 'it ').replace(/^Too/, 'too')); o.hidden = !PACE; o.textContent = PACE ? 'At your pace is an estimate: what the reports made a map, times your ' + few1(60 / PACE) + ' maps an hour. Only reports that give their pace count in it. It takes your maps to pay the same as theirs.' + (not.length ? ' As reported, whatever you type: ' + not.join('; ') + '.' : '') : ''; }
       if (NAV.farm) go(NAV.tab, NAV.farm, NAV.part, true);   // the open farm's header follows the prices
     }
+    const inp = S('pace'), say = (bad) => { S('pace-say').textContent = bad ? 'Type minutes, from ' + PACE_MIN + ' to ' + PACE_MAX + '.' : PACE ? few1(60 / PACE) + ' maps an hour. Empty it for the figures as reported.' : 'From one map to the next, with selling. Kept on this device.'; inp.setAttribute('aria-invalid', String(!!bad)); };
+    let wait = 0; const read = (done) => {   // while typing a figure that is not whole yet says nothing; a wrong one leaves the last good pace
+      clearTimeout(wait); const n = paceOf(inp.value); if (n === null) { if (done) say(true); return; }
+      if (done) inp.value = n ? String(n) : ''; if (n !== PACE) { PACE = n; try { if (n) localStorage.setItem(PACE_KEY, String(n)); else localStorage.removeItem(PACE_KEY); } catch (e) { /* no storage: it is only for now */ } BOXES.forEach((f, el2) => { if (el2.isConnected) f(); else BOXES.delete(el2); }); LIVE.forEach((f) => f()); show(); try { dash.draw('desk_farm'); } catch (e) { /* Home is not there */ } } say();
+    };
+    inp.value = PACE ? String(PACE) : ''; say(); inp.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(read, 600); }); inp.addEventListener('change', () => read(true));
     show(); return { show };
   },
   update(el, made) { if (made) made.show(); },
@@ -1013,7 +1039,7 @@ live('strat_prices', PRICES, (S, host, px) => () => {
 });
 
 KIT.farms = FARMS.map((f) => ({ id: f.id, name: f.name, tag: f.tag })); KIT.open = (id) => go('maps', id); KIT.at = () => (NAV.tab === 'maps' && NAV.farm) || '';   // for the jump box (src/jump.js)
-KIT.top = () => { const px = readPx(), L = FARMS.filter((f) => f.setup).map((f) => ({ f, e: earnOf(f.earn, px) })).filter((x) => x.e).sort((a, b) => b.e.mid - a.e.mid)[0]; return L ? { id: L.f.id, name: L.f.name, art: L.f.art, pay: (L.e.lo === L.e.hi ? 'About ' + L.e.lo : L.e.lo + ' to ' + L.e.hi) + ' div an hour' } : null; };   // Home's row (src/desk.js)
+KIT.top = () => { const px = readPx(), L = FARMS.filter((f) => f.setup).map((f) => ({ f, e: ownOf(f.earn, px) })).filter((x) => x.e).sort((a, b) => b.e.mid - a.e.mid)[0]; return L ? { id: L.f.id, name: L.f.name, art: L.f.art, pay: (L.e.lo === L.e.hi ? 'About ' + L.e.lo : L.e.lo + ' to ' + L.e.hi) + ' div an hour' + (L.e.own ? ' at your pace' : '') } : null; };   // Home's row (src/desk.js)
 // Old names for the tabs still work: other pages and links ask for a panel by name
 KIT.tab = (k) => { const g = Object.keys(GUIDES).find((id) => GUIDES[id][0] === k && (k !== 'exped' || id === (ST.goal === 'grand' ? 'grand' : 'exped'))); if (k === 'temple' || k === 'trial') go('maps', k); else if (g) go('maps', g, 'guide'); else go(k); };
 TABS.forEach((b, i) => {

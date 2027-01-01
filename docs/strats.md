@@ -14,6 +14,17 @@ What to do is open; the reasons, the reports and the sources are closed sections
 - Open on purpose: Trade-offs on Genesis and the Temple (what can go wrong, and there is room beside the picture). On League, What to do first now follows the faction.
 - Not tested: a site that could not be read, in the few words.
 
+## At the player's own pace (2 Jan 2027)
+"Your minutes a map" over the list of farms, 1 to 60, kept in the browser (`strats-pace`). Empty: everything as reported. It is not a judgement of a build: it takes the player's maps to pay what the reports' maps paid.
+- **The sum:** divines a map times 60 / minutes. Divines a map come with the prices (`earn.map`: low, high, middle, reports with a pace, reports counted), made by `earn.py`: a report's hourly figure over the maps an hour behind it. That
+  pace is its maps over its hours, or its maps and its profit (vtomes), or `paces` in `earn_hand.json` (farmofexile: hourly over profit per map, both on the run's own page, read by hand on 2 Jan 2027; it does not move with prices).
+  A report with no pace is left out, never given one. A new farmofexile run with no pace is named in the workflow log: type its pace in.
+- **Scaled:** Ritual, Breach (and Genesis, the same farm), Abyss, Essences, Cleansed, Grand Expedition (`by_map`), each only while more than half of its counted reports have a pace (our own choice).
+- **Not scaled,** marked "as reported", with the reason under Who made what and About these figures (`OWN_NOT`): Bosses and Citadels (follow what is found), the Temple and the Trial (runs, not maps). Expedition is not yet: one of its three reports gives a pace, and it is a far dearer farm than the rest.
+- At 8 maps an hour the sums come within a few divines of the reported figures for Ritual, Breach and Abyss. Cleansed (reported at 20 maps an hour) and Essences (a guess of 20) fall the most, as they should.
+- `ownOf` in `strats_maps.js` is what every page shows; `earnOf` stays the reported one. `EARN_MAP` stands in until prices with `map` arrive. Checks: `local/tools/known/test_pace.py`, `test_units.py`.
+- Not tested: the real claude.ai page, a phone in the hand, the app's window. Not done: one pace for each farm; the same on every device; Atziri's rush, whose beacon maps are only part of its hour.
+
 ## Since the redesign (1 Jan 2027)
 - **Farms:** from 1101 wide a press on a farm shows it beside the list (`pickFarm`: map device, what pays); Full setup opens its page and Atlas goes to its tree. Narrower, a press opens the page at once. A farm's page is a step for the back button (`KIT.at`).
 - **Atlas:** the picks in the column, the map beside them over the whole height (`.at-m`).
@@ -58,14 +69,14 @@ morning copy already fetch, so the figures move with no release (`prices.py` kee
   other figures arrive.
 - Not tested: a real layout change on either site.
 - Not done: the typed-in reports still need a person. A farm of theirs the tool does
-  not know is only named in the log. Nothing scales the figures to the player's own speed.
+  not know is only named in the log.
 
 ## Currency per hour: what the figures are (27 Dec 2026)
 `EARN` in `dashboard/strats_maps.js`: Divine Orbs an hour for the map setups, as a low, a high and where most hourly reports sit.
 - The figures are players' reports of 1.0 runs collected by three guide sites (linked on the page). Since 28 Dec they are read again every night (section
   above); `EARN`, dated `EARN_AT`, is what shows until the prices arrive. A report given per map is counted at 8 maps an hour (`EARN_PACE`, the same in
   `earn_hand.json`: a unit check compares them).
-- No figure, and the page says so: climbing tiers, everyday maps, Delirium (no 1.0 reports found). Not done: the scaling by the player's own speed.
+- No figure, and the page says so: climbing tiers, everyday maps, Delirium (no 1.0 reports found).
 - **The other tabs** (27 Dec 2026): Genesis, Temple, Ritual, Essences and Expedition open with the figure (`earnBox`, `KIT.earnInto`), and the reports fold away
   under it. Ritual, Essences and Expedition in maps reuse `EARN`. `EARN_MORE` holds the rest, kept out of `EARN` so the list of setups keeps its own rows:
   `genesis` (the whole Breach farm with births sold; nobody reports the tree alone by the hour), `grand` (juiced Grand Expedition), and one for each Temple
