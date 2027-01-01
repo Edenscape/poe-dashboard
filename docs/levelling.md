@@ -48,6 +48,8 @@ acts 1 and 2, three quarters in 3 and 4, the same in 5 and 6 (`WES`): in the ear
   page then kept still; one that comes by itself (`draw(false)`, the data) waits until the field is left. The chat opens through a link, not `window.open`.
 - **Top builds:** the most played builds of every Ascendancy this league that can be planned (`local/data/top_builds.json`, up to three each; `BESIDE` in `local/tools/level_plans.py` leaves out skills that are played beside another
   one: our own reading). Those with a plan open at once; the others fill in the form.
+- **Previous league** (`past`, 1 Jan 2027, asked for by the owner): builds whose passives go by an older league's trees (`basis` says `old`, also when only some of the trees are old) are folded under Most played, closed until pressed, and Your plans folds
+  the plans made in another league the same way. A build moves up by itself once its plan follows this league. On 1 Jan 2027: 7 builds of this league, 44 folded. Home still shows every plan under way.
 - **Ready plans:** `local/data/level_plans.json`, made on GitHub: `.github/workflows/level-plans.yml` runs when the planner's `PV`, the patch of its tools (`engine.json`), the trees or `top_builds.json` change (or by hand, "all" for every one), makes what is missing or old,
   about ten minutes each and twenty at a time, holds each to `test_levelplan.py` and saves on `main`. `local/tools/level_plans.py --todo` says what is missing. **Then the live dashboard needs publishing:** `live_fold.py` puts the plans in
   documents of their own, `data/team/level/plans` (`plans_2` ..), as they are too big for a page file. `analysis/scripts/levelslim.py` is what the page keeps of a plan. A skill Path of Building shows no damage for is not offered.

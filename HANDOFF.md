@@ -26,7 +26,7 @@ Last updated: 1 Jan 2027, after the small faults the owner's check found on the 
   Crafting: on swords to sell a plain bone goes before a lich omen (`docs/crafting.md`, Weapon mods that need something).
   Analysis: faults found by checking one result by hand: gem levels you can use, kills, jewel searches, the early numbers (`docs/analysis.md`, What one result checked by hand showed), and a protection that went with a change is named (A protection that went).
   Analysis: a Knight made around his Squire is seen, and what feeds the Squire stays (`docs/analysis.md`, A Knight's Squire).
-  Page: small faults on Tree, Try, Upgrades and Skills (the change log has them).
+  Page: small faults on Tree, Try, Upgrades and Skills, and previous league builds folded on New character (the change log has them).
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 1 Jan 2027 (run 53009685438, on `452080c`). `analysis/` has changed since (the faults above), so it has to run again before the release.
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
