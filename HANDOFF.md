@@ -15,7 +15,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | The owner's ten checks before a release (never more than ten) | `docs/release-test.md` |
 | What was never tried for real, for a chat to look up when something looks wrong; not offered to the owner | `docs/not-tried.md` |
 
-Last updated: 1 Jan 2027, after the test list was cut to ten.
+Last updated: 1 Jan 2027, after the owner's check (his skill `poe2-dashboard-verify`) was brought up to the new pages.
 
 ## Released
 - Latest release: **2027.1.1.1** (tag on `6f5d797`, 1 Jan 2027): the redesign and everything on `main` up to that commit.
@@ -39,8 +39,10 @@ Last updated: 1 Jan 2027, after the test list was cut to ten.
 
 ## Next
 1 and 2 come before new features (the owner's choice, 1 Jan 2027): building goes faster than checking.
-1. **The owner's own check knows the new pages** (his skill `poe2-dashboard-verify`; a chat proposes the change and he saves it). He was given a corrected script on 1 Jan 2027 that opens a character again, and Skills and Tree on a PC.
-   Left: `craft_app.js`, `craft_engine.js`, `strats.js` and `strats_maps.js` are stored short, so its drift check cannot find them word for word (running `live_fold.py` on `main` and comparing does).
+1. **Three small faults the owner's check found** (1 Jan 2027, its first run on the new pages; each was seen on the live files too). When they are put right, run its `pages` part again.
+   - Try: the Trying out bar lies over the top of Support, Item, Upgrade, Passive, Buff on a PC. `.try-bar` sticks at 58px (`page.css`) and its own place is at about 31.
+   - Upgrades with two things to fix first: a press on the second shows it beside the list, but the first stays lit. `up_list` (`build.js`) asks `ulNow()` and not `BD.fix`.
+   - The sample's Skills page says No supports, while Try has four. Its made-up code has gems without ids, and `skList` believes the code over the analysis. Real codes have ids.
 2. **A fresh checker before each release:** one agent that did not build the change tries to break what is new since the last release, and its faults are dealt with before the owner gets his test list. Write it into the release steps in `CLAUDE.md`. No standing team of agents.
 3. **A crafting rule to see in the game (waits for the owner to try it)** (`docs/crafting.md`, What a bone offers): whether a lich omen really makes all three offers that lich's, as the plans now count. The page asks for it under Unsure rules.
 4. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
