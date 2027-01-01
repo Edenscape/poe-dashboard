@@ -32,6 +32,12 @@ Before saying it is done:
 5. Publish to the existing live dashboard, never a new copy. Say plainly what is live, what is only on `main` and what is released.
 
 **Releases:** at most one a day, sooner only for something broken. A finished change goes to `main` and the live dashboard and waits there.
-When the owner wants one, set `local/version.json`, then give him 1 to 8 of `docs/release-test.md`, those the changes can have touched; he releases once they have passed.
+When the owner wants one, in this order:
+
+1. **A fresh checker.** One agent that built none of it tries to break what is new since the last release (a chat that built none of it does it itself). No team of agents. It gets the last release's commit and
+   `docs/release-check.md`, and not what the builders think of their work.
+2. Its faults are put right, each with a check that would have caught it, or written down under Next with a reason. What was put right is tried once more.
+3. Set `local/version.json`. If `analysis/` changed, Deep analysis on Windows has to have passed on that commit (`HANDOFF.md`, Before a release).
+4. Give him 1 to 8 of `docs/release-test.md`, those the changes can have touched; he releases once they have passed.
 
 This repository is public: no names, builds, budgets, private links or keys in any file, `HANDOFF.md` and `docs/` included.

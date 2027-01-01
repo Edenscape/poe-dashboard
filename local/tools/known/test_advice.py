@@ -76,6 +76,15 @@ try:
             if 'step 3' not in r.get('title', ''): why.append('the next step after the app was closed reads "%s"' % r.get('title'))
             pg.evaluate("document.querySelector('#craft .cr #trk-stop').click()"); say(by('ring: one good mod')); r = say(two)
             if 'step' in r.get('title', ''): why.append('a stopped craft came back: "%s"' % r.get('title'))
+            # copies one right after the other: the newest has the page and its own answer, and a craft's step is taken whatever comes after it
+            fast = "async ([L, g]) => { const f = document.querySelector('#craft .cr').__crClip, P = []; for (const t of L) { P.push(f(t, () => {})); await new Promise(r => setTimeout(r, g)); } return (await Promise.all(P)).map(a => (a || {}).title || ''); }"; gamble = by('ring: one good mod'); boots = by('boots, best base')
+            for gap in (150, 1000):
+                for L in ([gamble, boots], [gamble, two], [two, gamble]):
+                    say(ring); say(one); r = pg.evaluate(fast, [L, gap]); nm = [t.split('\n')[2] for t in L]
+                    if pg.input_value('#item-text').strip() != L[-1].strip() or nm[-1] not in r[-1]: why.append('%s copied %d ms after %s: the box says "%s"' % (nm[1], gap, nm[0], r[-1]))
+                    if two in L and 'step' not in r[L.index(two)]: why.append('a craft\'s step was lost beside a quick copy: "%s"' % r[L.index(two)])
+                    if pg.evaluate("!document.querySelector('#craft .cr #trk-stop').offsetParent"): say(two)
+                    pg.evaluate("document.querySelector('#craft .cr #trk-stop').click()")
             # a goal picked by hand stays on the page, also when two drops come one right after the other
             pg.evaluate("document.querySelector('#craft .cr #btn-high').click()"); pg.wait_for_timeout(500); pg.evaluate("document.querySelector('#craft .cr [data-hiplan]').click()"); pg.wait_for_timeout(1500); wait(); pg.evaluate("document.querySelector('#craft .cr .trk-start').click()"); mine = pg.input_value('#item-text')
             pg.evaluate("async ([a, b]) => { const f = document.querySelector('#craft .cr').__crClip, p = f(a, () => {}); await new Promise(r => setTimeout(r, 300)); await f(b, () => {}); await p; }", [by('boots, best base'), by('ring: one good mod')]); pg.wait_for_timeout(500); wait()

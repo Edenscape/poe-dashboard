@@ -36,6 +36,10 @@ def marked(marks):
     try: q = json.loads(marks) if isinstance(marks, str) and marks.strip() else marks or {}
     except ValueError: q = {}
     f = lambda v: {int(i) for i in (v or []) if str(i).isdigit()}; return f(q.get('add')), f(q.get('drop'))
+def chosen(t):
+    """an item's text without the lines of the variants it is not (a unique picked from Path of Building's own list carries them all)"""
+    on = set(re.findall(r'^Selected (?:Alt )?Variant(?: \w+)?: (\d+)', t, re.M))
+    return '\n'.join(l for l in t.split('\n') for m in [re.search(r'\{variant:([\d,]+)\}', l)] if not (on and m) or on & set(m[1].split(',')))
 def read(code, nodes, marks=None):
     import followed
     B = track.build(code); items = dict(followed.raw(code)); out = {'stop': {}, 'charm': {}}; x = track.dec(code); add, cut = marked(marks); nd = lambda i: (nodes or {}).get(str(i)) or {}
@@ -56,7 +60,7 @@ def read(code, nodes, marks=None):
                 if c is None: continue
                 c = ', '.join(filter(None, [c, where])); out['stop'].setdefault(t, {}).setdefault(c, src)
     for slot, t in items.items():
-        L = [l.strip() for l in t.split('\n') if l.strip()]; it = B['slots'].get(slot) or {}
+        t = chosen(t); L = [l.strip() for l in t.split('\n') if l.strip()]; it = B['slots'].get(slot) or {}
         src = it.get('name') if it.get('rarity') == 'UNIQUE' else 'your ' + ('jewel' if slot.startswith('Jewel') else re.sub(r' (\d|Swap|Set \d).*$', '', slot).lower())
         if slot.startswith(('Charm', 'Flask')):   # only for the seconds it is up: what a charm answers is in the line that says when it is used
             for l in L:

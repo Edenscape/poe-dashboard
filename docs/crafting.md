@@ -370,6 +370,8 @@ A copy after a step goes to Step by step, not in as a new item, with nothing to 
 - **Crafts are kept by item** (`S.shelf`, 1 Jan 2027; the owner asked for no button). Every draw of Step by step saves the craft (`shelfPut`): item, goal, log, what was spent. Any other item gets its full answer and the page; a copy
   or paste of a crafted one (`shelfFor`) puts its craft back (`takeUp`) and takes the step. Also after the app was closed: the one on the page comes back by itself. Before, a craft started with the button held off every other drop
   (Keep it for now, or Vendor from a quick look, wrong in 9 of 16), and one that began by itself was lost to the next copy.
+- **One copy at a time** (`CLIP_Q`, 1 Jan 2027): copies are answered in the order they came. A drop gives way as soon as a newer item waits, gets no box, and keeps only its quick look in the drops list (which calls some Vendor that a full plan would craft).
+  A craft's own step is always finished first, as it has to be recorded, so a drop copied right after it waits a moment. Before, the older of two quick copies could keep the page, and the newer one got no box or the older one's answer. Copied currency, gems and maps push nothing aside.
 - **Mods picked by hand:** the page goes back to that craft by itself once another drop has its answer (`BACK`), as bases bought for the goal have to find it there.
 - The last 8 crafts, for 3 days, this league: our own choice. Stop forgets one, and so does a landed mod after which no plan leads. The craft log says Waiting for its next copy.
 - A white or magic item has no name, so there the change has to fit at every step, or a look-alike drop would be recorded. A bone revealed before the copy
