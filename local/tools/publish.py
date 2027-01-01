@@ -8,6 +8,7 @@ dashboard, so the chat reads before and writes after; this changes nothing there
    db_list  files  datasets  data/team  data/team/level  data/team/changelog   and   list_assets
 2. Run this on a clean, pushed main. It prints where every part goes and what is behind, and writes <out>/publish.json.
 3. Publish from publish.json: "uploads" with upload_asset, then each list in "writes" with db_write_files, in that order, one call at a time.
+   Refused, as a document changed in between? Another chat was publishing: start again at 1.
    Uploaded something? Read list_assets again and repeat 2: the address of the new file then goes into its dataset.
 4. Do 1 and 2 again. Done when it says LEVEL (exit code 0; 1 something is behind; 2 something was not read, so it cannot say).
 

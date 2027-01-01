@@ -68,7 +68,8 @@ answer is too long to show; it is then saved to a file. Check its SHA-256.
 ## One way to publish, and is it level? (2 Jan 2027)
 `local/tools/publish.py`; the steps are at its top. It holds what the live dashboard has against what this repository makes, document by document: page files and plans whole, the guide without its time of making, the data files by the
 checksum of their upload, the change log entry by entry.
-- **First use:** the page files, the plans and the 17 data files were level. Behind: four of the five documents of the guide (everything on Rage and charges, among others), 4 change log entries missing, 12 with older words or dates.
+- **First use:** the page files, the plans, the guide and the 17 data files were level. Behind: the change log, with 3 entries missing (both on the box over the game, 1 Jan) and 12 with older words or dates.
+- **Read right before writing.** That day another chat published the guide between the read and the write: the write was refused, as it should be, and a new read showed the guide level. Refused means start again at step 1.
 - **What it will not do:** list anything while this copy is not the newest `main` or has changes that are not committed; call something behind that was not handed over (NOT READ); overwrite a part written on the live dashboard after its last
   change here (held back, then `--over`). Every write names the version it replaces, so one that changed in between is refused.
 - **The picture sheets and the address** are in no file here, so they are taken out of the live `asc_art.js` and put back unchanged: they are not checked against anything, only that every picture the page names is uploaded.
