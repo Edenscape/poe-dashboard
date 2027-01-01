@@ -36,6 +36,13 @@ func showToast(t toast) {
 		if f, err := os.OpenFile(p+".toast", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
 			_, _ = fmt.Fprintf(f, "%s | %s | %s | %s | %s | %d of %d pictures | %s | %s | %s | %v | %s | %s | %s | %s | %s\n", t.Kind, t.Title, t.Step, t.Add, t.Text, len(t.art), len(t.Pics), t.Yours, t.Gain, t.Tone, t.Late, strings.TrimSpace(fmt.Sprint(t.Pills)+" "+t.Best), strings.Join(t.Facts, ", "), strings.Join(t.Good, ", "), t.Odds, strings.Join(t.Goal, ", "))
 			_ = f.Close()
+			sawBox(func(c *boxCount) {
+				if t.Late {
+					c.Late++
+				} else if t.Kind != "wait" {
+					c.Shown++
+				}
+			})
 		}
 	}
 }

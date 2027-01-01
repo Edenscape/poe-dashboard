@@ -69,3 +69,5 @@ button, input, select, textarea { font: inherit; }
 .sm-bar b { color: var(--fg); } .sm-bar .pg-btns { gap: 0 24px; margin: 0; align-items: center; } .sm-bar .co-lb { min-height: 44px; }
 .sm-first { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 16px 0 8px; } .sm-first .pg-note { margin: 0; }
 #view-char.is-sample :is(#char-analyse, #char-more, [data-draw="bud_ask"]) { display: none !important; }
+/* Seen while you play (local/seen.js) */
+.pg.pg .sn-l { list-style: none; margin: 8px 0 16px; padding: 0; } .pg.pg .sn-l li { padding: 4px 0; overflow-wrap: anywhere; } .sn-l .pg-note { display: block; margin: 0; }
