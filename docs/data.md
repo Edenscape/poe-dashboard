@@ -65,6 +65,18 @@ answer is too long to show; it is then saved to a file. Check its SHA-256.
 - Not done: the page does not say which prices are older than the rest.
 - Not tested: the changed nightly job on GitHub, a real bad night (made-up answers only, and one real good one).
 
+## One way to publish, and is it level? (2 Jan 2027)
+`local/tools/publish.py`; the steps are at its top. It holds what the live dashboard has against what this repository makes, document by document: page files and plans whole, the guide without its time of making, the data files by the
+checksum of their upload, the change log entry by entry.
+- **First use:** the page files, the plans and the 17 data files were level. Behind: four of the five documents of the guide (everything on Rage and charges, among others), 4 change log entries missing, 12 with older words or dates.
+- **What it will not do:** list anything while this copy is not the newest `main` or has changes that are not committed; call something behind that was not handed over (NOT READ); overwrite a part written on the live dashboard after its last
+  change here (held back, then `--over`). Every write names the version it replaces, so one that changed in between is refused.
+- **The picture sheets and the address** are in no file here, so they are taken out of the live `asc_art.js` and put back unchanged: they are not checked against anything, only that every picture the page names is uploaded.
+- **Left alone:** the three price files (`REMOTE` in `build_download.py`), `data/team/analysis_own`, and the change log entries that are only there (76, the early days). Seven entries of 22 and 23 Dec stand there under another id: the same title counts as the same entry.
+- A new data file in `FILES` of `build_download.py` is asked for on the live dashboard too: its document there is written by hand once, or it goes in `NOT_LIVE` with a reason.
+- Not tested for real: uploading a data file and pointing its dataset at it (made-up answers in `test_units.py` only), new picture sheets with `--pics`.
+- Not done: the other documents of the live dashboard (its views and figures, `calcs`) have no copy here. The verify skill still compares the page files only.
+
 ## Checks on every push (29 Dec 2026)
 `.github/workflows/checks.yml`: the built files are the ones `src/` makes, `test_units.py`, `go vet` and `go test`. It names one version of terser, as another could space the built files differently: change it
 there and in `README.md` together. The nightly price commit does not start it (GitHub does not run checks on a push by its own bot).
@@ -75,7 +87,7 @@ there and in `README.md` together. The nightly price commit does not start it (G
 - Not done: only `test_items.js` is part of a release (through `test_units.py`), as roll weights are refreshed there and a close call that moved should not stop one. `local/tools/stress/` still runs by hand only.
 
 ## What may be in this repository, and what its jobs may do (1 Jan 2027)
-- **Public:** the live dashboard's address is given to `live_fold.py` when publishing and is in no file. The notes on the owner's own character are on the live dashboard (`data/team/analysis_own`). `test_units.py` looks through every tracked file for such links, mail addresses and paths.
+- **Public:** the live dashboard's address is taken from the live copy when publishing and is in no file. The notes on the owner's own character are on the live dashboard (`data/team/analysis_own`). `test_units.py` looks through every tracked file for such links, mail addresses and paths.
 - **Jobs** read only, except where one saves: installed apps read `main`, so what can write to it reaches players. The jobs that run other people's tools have no key to it, and what they install has a fixed version: move those by hand (`pip index versions <name>`), and the release action by its commit.
 - Still there: what older commits hold. Taking it out means rewriting the history, which is the owner's choice.
 

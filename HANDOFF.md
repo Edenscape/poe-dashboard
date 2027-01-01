@@ -15,7 +15,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | The owner's checks before a release (never more than ten) | `docs/release-test.md` |
 | What was never tried for real, for a chat to look up when something looks wrong; not offered to the owner | `docs/not-tried.md` |
 
-Last updated: 2 Jan 2027, after Rage and charges were measured on public builds.
+Last updated: 2 Jan 2027, after one command for the live dashboard.
 
 ## Released
 - Latest release: **2027.1.1.1** (tag on `6f5d797`, 1 Jan 2027): the redesign and everything on `main` up to that commit.
@@ -38,7 +38,7 @@ Last updated: 2 Jan 2027, after Rage and charges were measured on public builds.
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
-- The live dashboard has the whole redesign (1 Jan 2027: the files on it read back the same as `live_fold.py` makes of `main`) and the current stored analysis guide (up to the Squire, 1 Jan 2027). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
+- The live dashboard is level with `main` (2 Jan 2027, every part read back by `local/tools/publish.py`). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
 **The redesign** (`docs/page.md`, The frame of a page and The desk), from the owner's canvas "Exile Desk redesign" in his artifacts. Every page is built, on `main` and on the live dashboard. Titles stay short.
@@ -47,17 +47,14 @@ Last updated: 2 Jan 2027, after Rage and charges were measured on public builds.
 ## Next
 1. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
-2. **One way to publish everything to the live dashboard, and a check that it matches `main`** (`README.md`, Publishing to the live dashboard). Today it is several steps by hand, and a forgotten one stays unseen (eight `cr_g_*` files were four days behind).
-   One command makes all of it (the page files, the stored guide, the levelling plans, the change log, the crafting and tree data) with a list of where each goes; a chat publishes from that list, as only it can reach the live dashboard. Then one check reads each part back and names what is behind.
-   The verify skill already compares the page files: build on it (`docs/data.md`). Nothing is taken off the phone.
-3. **The app's own window, tried by GitHub** (`docs/release-test.md` 1 to 3, `docs/not-tried.md`): the owner will not test by hand, so a job on a Windows runner opens the real app and goes through what those lists ask of its window, with pictures kept. What passes there comes off his list.
-4. **What was never tried, noticed while playing** (`docs/not-tried.md`, `docs/release-test.md` 5 to 7): the app notes by itself when a part is seen to work, or to go wrong, such as a step followed and its item copied. The owner does nothing but play. A list of what was seen and what is still open, that he can hand to a chat.
-   Build on what crafting keeps already: the track record of the odds and Unsure rules (`src/learn.js`, `docs/crafting.md`). What neither 3 nor this can see stays on the list, said plainly. Nothing is sent anywhere by itself.
-5. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
-6. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
-7. **A spear build's conditions are read from another of its skills** (`docs/analysis.md`, Skills numbered another way): Path of Building numbers the skill groups differently when the weapon gives a skill (Spear Throw), on 4 of 41 public builds. The damage is of the right skill, but which Rage and charges count, and How to play it, can come from the one that has its number.
+2. **The app's own window, tried by GitHub** (`docs/release-test.md` 1 to 3, `docs/not-tried.md`): the owner will not test by hand, so a job on a Windows runner opens the real app and goes through what those lists ask of its window, with pictures kept. What passes there comes off his list.
+3. **What was never tried, noticed while playing** (`docs/not-tried.md`, `docs/release-test.md` 5 to 7): the app notes by itself when a part is seen to work, or to go wrong, such as a step followed and its item copied. The owner does nothing but play. A list of what was seen and what is still open, that he can hand to a chat.
+   Build on what crafting keeps already: the track record of the odds and Unsure rules (`src/learn.js`, `docs/crafting.md`). What neither 2 nor this can see stays on the list, said plainly. Nothing is sent anywhere by itself.
+4. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
+5. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
+6. **A spear build's conditions are read from another of its skills** (`docs/analysis.md`, Skills numbered another way): Path of Building numbers the skill groups differently when the weapon gives a skill (Spear Throw), on 4 of 41 public builds. The damage is of the right skill, but which Rage and charges count, and How to play it, can come from the one that has its number.
 
-1 waits for the owner, so "do the next item" means the first one after it that is still here. 2 to 6 are scheduled, one chat each, for the night of 1 to 2 Jan 2027: look at `git log` before starting one by hand. 7 was found that night and is not scheduled. What is left of the redesign is done when his Chrome is connected. After 7 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
+1 waits for the owner, so "do the next item" means the first one after it that is still here. 2 to 5 are scheduled, one chat each, for the night of 1 to 2 Jan 2027: look at `git log` before starting one by hand. 6 was found that night and is not scheduled. What is left of the redesign is done when his Chrome is connected. After 6 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 
@@ -95,12 +92,11 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - What the live dashboard's database hands out is read-only all the way down, and a change to it is dropped without an error; the Windows app and a test page hand out ordinary objects. Copy it before changing it
   (`copy` in `src/level.js`; 30 Dec 2026: a second plan, a tick and Remove did nothing there). To test: freeze what is read. And `db.doc()` there refuses an address with an odd number of parts, at once:
   code that redraws and asks again after a failure freezes the page. A change that reads something new is opened on the live page itself before it is called done.
-- New page files do not load on the live dashboard: publish the output of `local/tools/live_fold.py`, and give it the dashboard's address (it is in no file here).
+- New page files do not load on the live dashboard, and a part published by hand is a part forgotten: always `local/tools/publish.py` (`docs/data.md`, One way to publish), for all parts at once.
 - The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py --newest` (`docs/analysis.md`). Run it also when nothing newer is out: it notes the patch, and until then saved levelling plans say that the planner has not caught up.
-- The Levelling plans job on GitHub saves new plans on `main`: publish them to the live dashboard after it (`level_plans.json` and `level_plans_2.json` from `live_fold.py` to `data/team/level/plans` and `plans_2`, and `craft_engine.js`, which holds the list of builds).
-- After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`). `autoplan.py` is the biggest file in it: `autoplan_words.py` took its last part (1 Jan 2027), so the documents have room again.
-- The live dashboard reads the crafting and tree data (`cr_g_*`, `cr_index`, `cr_trade`, `modtiers`, `explain`, `treemap` ...) from uploaded copies: after a change to one in `local/data/`, upload it as an asset and point `datasets/<name>` at it.
-  Compare the checksums in the asset list with `local/data/` (the three price files are reshaped by the morning copy, so they differ). Eight `cr_g_*` files were four days behind until 31 Dec 2026.
+- The Levelling plans job on GitHub saves new plans on `main`: publish after it (`publish.py` names them).
+- After a change under `analysis/` the stored guide is behind too. `autoplan.py` is the biggest file in it: `autoplan_words.py` took its last part (1 Jan 2027), so the documents have room again.
+- The live dashboard reads the crafting and tree data from uploaded copies: `publish.py` says which one to upload, then which dataset to point at it.
 - `build.py` writes the mark of the rules into `analysis/scripts/rulesv.py` and `dashboard/craft_engine.js`: run it after a change to either, also when no page file changed.
 - `ahead.py` run straight from `analysis/` has no `configopts.json` beside it: no condition is worked out and nothing says so
   (`test_shock` read 632 thousand boss DPS for 17 million). Run it from a kit: `analysis/` plus the six data files that

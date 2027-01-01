@@ -18,23 +18,23 @@ Where the project stands and what is next: `HANDOFF.md`. How each part works and
   RePoE's export of the game files.
   `pics.js` and `pics.css` draw the pictures and symbols on every other screen. Gem, passive and map-item pictures come
   from `local/tools/skill_art.py`, which packs them into sheets: the release build runs it for the app, and for the live
-  dashboard upload the sheets, then run it with `--live urls.json` to write `pics_data.js` (neither is in this repository).
+  dashboard upload the sheets, then run it with `--live urls.json` to write `pics_data.js`, for `publish.py --pics` (neither is in this repository).
 - `dashboard/look.css` (loaded last) and `src/frost.js` make the refined look: the frosted menu and character column over the class art, and the
   Overview. The frost colours come from `local/tools/frost.py`; run it again when the class art changes. `dashboard/font.css` holds the font, TeX Gyre Heros (a free Helvetica).
 - `app/` and `local/` - the Windows app that shows the same page (below).
 
-**Publishing to the live dashboard:** it does not load page files added after it was first set up, so run
-`python3 local/tools/live_fold.py dashboard <pics_data.js> <out> <the live dashboard's address>` and publish `<out>` instead of `dashboard/`. It folds the
-picture files into `asc_art.js`, `main.js` and `page.css`, which the live dashboard loads (22 Dec 2026: a separate `pics.js`
-stopped the page with "pic is not defined").
-The live change log is a collection of its own, `data/team/changelog`: one document per entry of `local/data/changelog.json`, under the same id. New entries have to be added there too (39 from 23 to 27 Dec 2026 were only added on 30 Dec).
+**Publishing to the live dashboard:** one command makes every part, says where each goes and names what is behind `main`: `python3 local/tools/publish.py <out> <saved reads>`. Only a Claude chat can reach the live
+dashboard, so the chat saves what is there first and writes what the command lists in `<out>/publish.json`; the steps are at the top of the script. Do it after the push, as it only lists what is on `main`, and run it again afterwards: done when it says
+LEVEL. The parts: the page files, the analysis guide, the levelling plans, the crafting and tree data, and the change log (one document an entry, under the same id). The three price files are left to the morning copy.
+
+It makes them with `local/tools/live_fold.py` and `live_kit.py`. The live dashboard does not load page files added after it was first set up, so the first folds the picture files into `asc_art.js`, `main.js` and `page.css`, which it does load
+(22 Dec 2026: a separate `pics.js` stopped the page with "pic is not defined").
 
 The live dashboard is the author's own and private. Everyone else uses the Windows app. Both are built from the same files,
 so a change to the page goes to both: publish `dashboard/` to the live dashboard, and release a version of the app.
 
 The live dashboard keeps its own copy of the analysis guide (`data/team/analysis_kit`), which is what the Analyse
-button uses. This repository is the versioned source and backup. After a change under `analysis/`, run
-`python3 local/tools/live_kit.py <out>` and publish each file it writes to `data/team/`. The guide tells Claude to clone this repository first and run
+button uses. This repository is the versioned source and backup. The guide tells Claude to clone this repository first and run
 the app's own analysis (`analysis/scripts/live_run.py`), so the stored copy is the fallback.
 
 ## Get it (Windows)

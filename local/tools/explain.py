@@ -2,7 +2,7 @@
 """explain.py --db <poe2brain>/data/poe2.sqlite [--out local/data/explain.json]
 What things are, for the page's hover explanations: the game's own words for gems, keywords, runes, orbs and omens, big passives,
 atlas passives and uniques, from poe2brain's database (GPL-3.0). {x: {name in lower case: [name, kind, text]}}.
-After a new patch: run it, upload the file to the live dashboard and put its address in the datasets/explain document."""
+After a new patch: run it, then publish (publish.py)."""
 import argparse, json, os, re, sqlite3
 ap = argparse.ArgumentParser(); ap.add_argument('--db', required=True)
 ap.add_argument('--out', default=os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data', 'explain.json')); a = ap.parse_args()

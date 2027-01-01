@@ -32,7 +32,7 @@ Before saying it is done:
    How the part works, figures that are our own choice, "Not tested" and "Not done" go in the area's file under `docs/`, in place of what they make out of date.
    What only the owner can try (the app's window, the game, the trade site, a phone) gets a line in `docs/not-tried.md`, or in the ten of `docs/release-test.md` when it matters more than one of those (never more than ten).
 4. Pull again, then push to `main`. After a change to crafting, wait for Checks on GitHub (7 minutes): the crafting checks run there.
-5. Publish to the existing live dashboard, never a new copy. Say plainly what is live, what is only on `main` and what is released.
+5. Publish to the existing live dashboard, never a new copy: `local/tools/publish.py` (the steps are at its top) makes every part and names what is behind; done when it says LEVEL. Say plainly what is live, what is only on `main` and what is released.
 
 **Releases:** at most one a day, sooner only for something broken. A finished change goes to `main` and the live dashboard and waits there.
 When the owner wants one, in this order:

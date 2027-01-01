@@ -1096,4 +1096,30 @@ with tempfile.TemporaryDirectory() as d_:
 ap_ = lambda f: [w for n, w, h in refresh.ages({'patch': SN_['patch'], 'league': None, 'pob': 'e' * 40, 'pob_news': f}) if n == 'The tools the analysis runs on']
 must([x[11:] for x in n_[0]] == ['a fix'] and n_[1:] == [None, None] and ap_(['x'] * 4) == [] and '5 of its changes since can move a number' in ap_(['x'] * 5)[0] and 'there is a newer one' in ap_(None)[0], 'Path of Building is asked about by what changed in it, not by its age: %s' % n_)
 
+# ---- publishing (publish.py): a made-up live dashboard that is the same as this copy reads level, and each thing that is behind is named, with a write that puts it right
+sys.path.insert(0, HERE); import publish as live_
+if shutil.which('terser') or os.environ.get('TERSER'):
+    with tempfile.TemporaryDirectory() as d_:
+        P_ = live_.make(d_, 'window.SKILL_ART = {};\n', 'https://claude.ai/test/x'); A_ = []; R_ = {}
+        for (k, i), v in P_.items():
+            if k == 'datasets': A_.append({'url': '/_blob/' + i, 'sha256': live_.sha(v)}); v = {'title': i, 'source': {'kind': 'file', 'url': '/_blob/' + i}}
+            R_[k, i] = {'id': i, 'version': 3, 'updatedAt': '2027-01-01T00:00:00.5Z', 'data': v}
+        def look_(rows, assets):   # through saved files, as a chat hands them over
+            f = [os.path.join(d_, 'rows.txt'), os.path.join(d_, 'assets.txt')]; open(f[0], 'w', encoding='utf-8').write('\n'.join(json.dumps(r) for r in rows.values())); json.dump({'assets': assets}, open(f[1], 'w'))
+            return live_.compare(P_, *live_.read(f), 'NOW')
+        must(look_(R_, A_) == [], 'a live dashboard that is the same as main reads level')
+        art_ = P_['files', 'asc_art.js']['text']; must(live_.LINK.search(art_)[1].endswith('/test/x') and live_.LINK.sub('', art_.split(live_.MARK, 1)[1]) == 'window.SKILL_ART = {};\n', 'the picture sheets and the address are taken back out of the live copy unchanged')
+        B_ = json.loads(json.dumps({'|'.join(k): v for k, v in R_.items()})); B_ = {tuple(k.split('|')): v for k, v in B_.items()}; log_ = [i for k, i in P_ if k == 'data/team/changelog']
+        B_['files', 'main.js']['data']['text'] += ' '; B_['data/team', 'analysis_kit']['data']['files']['SKILL.md'] = 'old'; B_['data/team', 'analysis_kit_2']['data'].update(built_at='x', version='x')
+        B_['data/team/level', 'plans_2']['data']['plans'] = []; del B_['data/team/changelog', log_[0]]; B_['data/team/changelog', log_[1]]['id'] = 'by_hand'; B_['data/team/changelog', log_[2]]['data']['detail'] = 'old'; del B_['files', 'live.js']['data']
+        two_ = [dict(x, sha256='old') if x['url'] in ('/_blob/modtiers', '/_blob/explain') else x for x in A_] + [dict(x, url='/_blob/new') for x in A_ if x['url'] == '/_blob/explain']
+        got = {b['path']: b for b in look_(B_, two_)}; name_ = 'data/team/changelog/'
+        must(sorted(got) == sorted(['files/main.js', 'files/live.js', 'data/team/analysis_kit', 'data/team/level/plans_2', name_ + log_[0], name_ + log_[2], 'datasets/modtiers', 'datasets/explain']), 'everything that is behind is named, and nothing else: %s' % sorted(got))
+        must(got['files/live.js'].get('unread') and 'doc' not in got['files/live.js'] and 'SKILL.md' in got['data/team/analysis_kit']['why'], 'a document that was not handed over whole is not called behind, and the guide says which file')
+        must('upload' in got['datasets/modtiers'] and 'doc' not in got['datasets/modtiers'] and got['datasets/explain']['doc']['source']['url'] == '/_blob/new', 'a data file is uploaded first, then its dataset points at the new copy')
+        ups_, calls_ = live_.publish(d_, list(got.values())); flat_ = [w for c in calls_ for w in c]
+        must(len(ups_) == 1 and len(flat_) == 6 and [w['path'] for w in flat_ if 'ifVersion' not in w] == [name_ + log_[0]] and flat_[-1]['path'].startswith(name_) and all(json.load(open(w['file_path'], encoding='utf-8')) for w in flat_), 'the writes name the version they replace, and the change log goes last')
+        must(all(sum(os.path.getsize(w['file_path']) for w in c) < 983040 for c in live_.publish(d_, [{'path': '/'.join(k), 'list': k[0], 'row': None, 'doc': v} for k, v in P_.items() if k[0] != 'datasets'])[1]), 'no call is bigger than the tool takes')
+else: print('skip  terser is not installed, so publishing was not tried')
+
 print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))
