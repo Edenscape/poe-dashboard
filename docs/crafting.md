@@ -12,7 +12,8 @@ Drawn in the design "PoE2 dashboard glass mockup". The fixed layout is `MARKUP` 
 - **A closed section that is the answer opens by itself and moves up** (`autoOpen` in `src/craft_app.js`): a reroll when it pays or the item is full and no plan beats it, Before you
   sell when something in it is worth doing. In between it stays as the player left it.
 - **Under Vendor it or Sell it the plan is closed** (If you try it anyway, `.try`), unless the mods were picked by hand.
-- **One filled button:** Step by step, then Use this item while following. Plan crafts is filled only when there is no plan on show.
+- **One filled button:** Use this item while following. A plan has none (1 Jan 2027): its next step is in the game, and it follows itself. Record by hand is for a step without a copy, Follow this one picks another route.
+  Plan crafts is filled only when there is no plan on show.
 - **Changed:** while a plan is followed the whole plan part is hidden, not only its first card. The line on how an orb did is there only once something is recorded. The date of the
   prices is beside Currency prices, and at the top only when they are old (`#old`).
 - `#triage` is `display: contents`, so it has no box of its own: a script that asks whether it is visible has to look at what is in it.
@@ -26,11 +27,8 @@ The box once called junk from a quick look (`judgeDrop`) before the full plan ra
 - Following a plan: the page's headline says the same as the box (Keep going, Stop, Done).
 - Coming back to the window planned the item again every time (a `replan` that hid the intended one): now only after a price came in.
 - `test_advice.py` fails when the page and the box differ, when the box takes a call back, or when Vendor stands over "Do this".
-- **Another drop while a craft is followed** (1 Jan 2027): its full plan would end that craft, so the box only has the quick look, and that one said Vendor over items the page crafts (9 of 16 such calls). Now only
-  all low rolls and a blank on a weak base are still called Vendor there; the rest is Keep it for now, on the drops list as Worth a look. So some junk is kept until it is copied again.
-- A rare never turns white or magic (`sameItem`): with Step by step started by the button, a white one of the same base and level was taken for the next step and replaced the craft.
+- A rare never turns white or magic (`sameItem`): a white one of the same base and level was taken for the next step and replaced the craft (1 Jan 2027).
 - A step's cost is in the same currency in the box as on the page (`moneyLike` in `nextMove`; it read 2.9 ex for 0.2 c).
-- Not done: a followed craft is not kept when the app closes. Opened again, or on another device, the item is planned afresh, and the next step can be another one than the box said.
 - Not done: after a Greater Essence of Opulence on a ring, a plain copy (Ctrl+C) reads its rarity as the prefix instead of the suffix, and the followed plan then tries for it again (1 to 3% to hit). Ctrl+Alt+C names the mod.
 - Left: Sort drops still uses the quick look for items pasted there, and says so; opening one can change its call. An item copied while the one before is still
   being worked out takes its place, so the first gets no box.
@@ -356,13 +354,17 @@ A copy after a step goes to Step by step, not in as a new item, with nothing to 
   not fit is planned as a new item, as before.
 - **A good mod landed** (`trkOn`): judged afresh, and while a plan leads the same record goes on to its next step; else the panel closes and the headline says
   what to do. An exact goal stops at Done.
-- **Another item** takes over from a craft that began by itself. One started with the button, or on its way to an exact goal, still says Keep it for now in the
-  app.
+- **Crafts are kept by item** (`S.shelf`, 1 Jan 2027; the owner asked for no button). Every draw of Step by step saves the craft (`shelfPut`): item, goal, log, what was spent. Any other item gets its full answer and the page; a copy
+  or paste of a crafted one (`shelfFor`) puts its craft back (`takeUp`) and takes the step. Also after the app was closed: the one on the page comes back by itself. Before, a craft started with the button held off every other drop
+  (Keep it for now, or Vendor from a quick look, wrong in 9 of 16), and one that began by itself was lost to the next copy.
+- **Mods picked by hand:** the page goes back to that craft by itself once another drop has its answer (`BACK`), as bases bought for the goal have to find it there.
+- The last 8 crafts, for 3 days, this league: our own choice. Stop forgets one, and so does a landed mod after which no plan leads. The craft log says Waiting for its next copy.
 - A white or magic item has no name, so there the change has to fit at every step, or a look-alike drop would be recorded. A bone revealed before the copy
   counts as a hit or a miss.
 - With a Stop call the step under it is headed If you carry on anyway.
 - `ROOT.__crWatch` (set by `clipDraw`) says that the app is watching copies: the page then does not ask for a paste.
-- Not tested: Forgemarks, Annulment and Fracturing Orbs through a copy, a reload in the middle (the record is not kept over one, as before).
+- Not tested: Forgemarks, Annulment and Fracturing Orbs through a copy, two rares with the same name, base and level.
+- Not done: a goal picked by hand with no step taken and Follow not pressed is still dropped for the next drop copied. Crafts do not go from one device to another.
 - Not done: a single reroll that leads (What a single reroll could do) has no Step by step: a copy after it is judged afresh. A white base with another item level
   than the goal's (82), with no goal's price worked out yet, is a new item and drops the goal.
 

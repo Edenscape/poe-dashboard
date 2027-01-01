@@ -72,7 +72,7 @@ Take two or three each time. The names in brackets are where the part is describ
 - [ ] **Phone:** open the live dashboard: the class art runs from edge to edge with the name on glass under it, the bottom bar is clear of the home line, and every tab of a character reads well with nothing off the side.
 
 **In the game, with the app open and Watch items I copy on** (`docs/crafting.md`)
-- [ ] **In the game, box over the game:** press Step by step on one item, then copy another drop: Keep it for now, or Vendor only for clear junk, and the first craft is still open in the app.
+- [ ] **In the game, box over the game:** use the step it names and copy the item: Craft, step 2. Copy another drop: its own answer. Copy the first item again: step 2 is back, also after closing and opening the app.
 - [ ] Copy a drop: the box over the game and the page say the same, and the box can be read without covering what you need.
 - [ ] Follow a craft: do the step, copy the item again, and the next step shows with nothing pressed. Best with a hidden mod to reveal, a Fracturing Orb or an Annulment.
 - [ ] Copy an item with two hybrid mods with Ctrl+Alt+C: every mod is read right.

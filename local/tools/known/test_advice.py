@@ -54,21 +54,34 @@ try:
             if errs: why.append('script error: ' + errs[0]); errs.clear()
             bad += bool(why); print(('WRONG ' if why else 'ok    ') + d['name'] + (': ' + '; '.join(why) if why else ''), flush=True)
             if A.show or why: print('        ' + all_[:330], flush=True)
-        # while a craft is followed step by step the box only takes a quick look at another drop (1 Jan 2027): it may not call one Vendor that the full plan would
-        # craft, nor take a white one of the same base for the next step. And a step costs the same in the box as on the page, in the same currency
+        # crafts follow themselves (1 Jan 2027): any other drop gets its full answer, and a copy of a crafted item goes on with its own craft, also after the app was closed.
+        # And a step costs the same in the box as on the page, in the same currency
         by = lambda w: next(d['text'] for d in drops if d['name'].startswith(w)); clip = "async t => await document.querySelector('#craft .cr').__crClip(t, () => {}) || {}"
         if not A.only or A.only.lower() in 'while following':
-            opened(); r = pg.evaluate(clip, by('boots, best base')); why = []; page = pg.evaluate("document.querySelector('#craft .cr #results .top1 .moves').textContent"); m = re.search(r'to hit, ([\d.]+ \w+)', r.get('text', ''))
+            why = []; say = lambda t: pg.evaluate(clip, t); head = lambda: pg.evaluate("document.querySelector('#craft .cr #triage h3').textContent"); wait = lambda: pg.wait_for_function("!/^(|Working.*)$/.test((document.querySelector('#craft .cr #triage h3') || {}).textContent || '') && !document.querySelector('#craft .cr #btn-plan').disabled", timeout=60000)
+            opened(); r = say(by('boots, best base')); page = pg.evaluate("document.querySelector('#craft .cr #results .top1 .moves').textContent"); m = re.search(r'to hit, ([\d.]+ \w+)', r.get('text', ''))
             if not m or m.group(1) not in page: why.append('the box says the step costs %s, the page "%s"' % (m and m.group(1), page[-40:].strip()))
-            pg.evaluate(clip, by('ring: high life and Fire')); pg.wait_for_timeout(500); pg.evaluate("document.querySelector('#craft .cr .trk-start').click()"); pg.wait_for_timeout(500); mine = pg.input_value('#item-text')
-            for w in ('magic boots: a high', 'magic ring: high life', 'ring: one good mod'):
-                r = pg.evaluate(clip, by(w))
-                if kind(r.get('title', '')) == 'Vendor': why.append('while a craft is followed it says "%s" of %s' % (r['title'], w))
-            r = pg.evaluate(clip, by('ring: low mana'))
-            if kind(r.get('title', '')) != 'Vendor': why.append('while a craft is followed all low rolls is "%s"' % r.get('title'))
-            r = pg.evaluate(clip, by('white ring, high level'))
-            if pg.input_value('#item-text') != mine: why.append('a white ring took the place of the rare being crafted: "%s"' % r.get('title'))
-            bad += bool(why); print(('WRONG ' if why else 'ok    ') + 'another drop while following' + (': ' + '; '.join(why) if why else ''), flush=True)
+            ring = by('ring: high life and Fire'); one = ring + '\n+130 to maximum Mana'; two = one + '\n+9 to Dexterity'
+            say(ring); first = say(one)
+            if 'step 2' not in first.get('title', '') or head() != 'Keep going': why.append('the first step is not followed: "%s"' % first.get('title'))
+            for w in ('magic boots: a high', 'ring: low mana', 'ring: one good mod', 'white ring, high level'):   # the calls of drops.js, as on a page with no craft
+                r = pg.evaluate("async t => { let s = null; const a = await document.querySelector('#craft .cr').__crClip(t, x => { s = x; }); return a || s || {}; }", by(w))
+                k = next(d['call'] for d in drops if d['name'].startswith(w))
+                if kind(r.get('title', '')) not in k or 'step' in r.get('title', ''): why.append('beside a craft it says "%s" of %s, not %s' % (r.get('title'), w, ' or '.join(k)))
+            r = say(one)
+            if (r.get('title'), r.get('step')) != (first.get('title'), first.get('step')): why.append('back on the craft it says "%s", not "%s"' % (r.get('title'), first.get('title')))
+            pg.wait_for_timeout(600); opened(); wait()
+            if head() != 'Keep going': why.append('opened again the craft reads "%s"' % head())
+            say(by('ring: one good mod')); pg.wait_for_timeout(600); opened(); wait(); r = say(two)
+            if 'step 3' not in r.get('title', ''): why.append('the next step after the app was closed reads "%s"' % r.get('title'))
+            pg.evaluate("document.querySelector('#craft .cr #trk-stop').click()"); say(by('ring: one good mod')); r = say(two)
+            if 'step' in r.get('title', ''): why.append('a stopped craft came back: "%s"' % r.get('title'))
+            # a goal picked by hand stays on the page, also when two drops come one right after the other
+            pg.evaluate("document.querySelector('#craft .cr #btn-high').click()"); pg.wait_for_timeout(500); pg.evaluate("document.querySelector('#craft .cr [data-hiplan]').click()"); pg.wait_for_timeout(1500); wait(); pg.evaluate("document.querySelector('#craft .cr .trk-start').click()"); mine = pg.input_value('#item-text')
+            pg.evaluate("async ([a, b]) => { const f = document.querySelector('#craft .cr').__crClip, p = f(a, () => {}); await new Promise(r => setTimeout(r, 300)); await f(b, () => {}); await p; }", [by('boots, best base'), by('ring: one good mod')]); pg.wait_for_timeout(500); wait()
+            if pg.input_value('#item-text').strip() != mine.strip(): why.append('a drop took the place of the goal')
+            if errs: why.append('script error: ' + errs[0]); errs.clear()
+            bad += bool(why); print(('WRONG ' if why else 'ok    ') + 'crafts that follow themselves' + (': ' + '; '.join(why) if why else ''), flush=True)
         b.close()
 finally:
     if srv: srv.kill()
