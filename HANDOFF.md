@@ -12,14 +12,15 @@ and what was not done are in the file of its area. Read only the one you change:
 | Levelling plans for a new character | `docs/levelling.md` |
 | Data, "still relevant?", good mods, reading poe.ninja, faults in the tests | `docs/data.md` |
 | What only the Windows app has | `docs/app.md` |
-| The owner's short test before a release | `docs/release-test.md` |
+| The owner's ten checks before a release (never more than ten) | `docs/release-test.md` |
+| What was never tried for real, for a chat to look up when something looks wrong; not offered to the owner | `docs/not-tried.md` |
 
-Last updated: 1 Jan 2027, after a look at how the project is run.
+Last updated: 1 Jan 2027, after the test list was cut to ten.
 
 ## Released
 - Latest release: **2027.1.1.1** (tag on `6f5d797`, 1 Jan 2027): the redesign and everything on `main` up to that commit.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
-  does the short test in `docs/release-test.md`, on the build from Actions.
+  does the short test in `docs/release-test.md` (what the changes can have touched), on the build from Actions.
 - **Not released yet** (set `local/version.json` when the owner wants it; not before 2 Jan 2027, one release a day):
   Crafting: crafts follow themselves and are kept by item, and the box over the game always gives the full answer (`docs/crafting.md`, Step by step fills itself in).
   Analysis: faults found by checking one result by hand: gem levels you can use, kills, jewel searches, the early numbers (`docs/analysis.md`, What one result checked by hand showed), and a protection that went with a change is named (A protection that went).
@@ -37,21 +38,18 @@ Last updated: 1 Jan 2027, after a look at how the project is run.
 - **Left:** a look at the live page itself, on a PC and at phone width (his Chrome was not connected when it was published; the same files ran clean in a test browser). It is released.
 
 ## Next
-1 to 4 come before new features (the owner's choice, 1 Jan 2027): building goes faster than checking.
-1. **The crafting checks run by themselves:** of the 21 in `local/tools/known/`, GitHub runs only `test_items.js` (through `test_units.py`). Run them in `checks.yml` on every push, as a job of their own: 16 of the 17 `.js` ones took about 5 minutes one after
-   another (`test_smart.js` not timed: it is slow and wants memory, so alone); the four `.py` ones need a browser. First put `test_high.js` right: it fails since `42a05db` only because it looks for the words "The method", which the redesign took off the High-end page.
-2. **A shorter test list for the owner** (`docs/release-test.md`): 67 lines are open, 57 of them for what is released already. Keep the 10 that matter most, and park the rest in a list nobody is asked to go through.
-3. **The owner's own check knows the new pages** (his skill `poe2-dashboard-verify`; a chat proposes the change and he saves it). He was given a corrected script on 1 Jan 2027 that opens a character again, and Skills and Tree on a PC. Left: `craft_app.js`, `craft_engine.js`, `strats.js` and `strats_maps.js` are stored short,
-   so its drift check cannot find them word for word (`live_fold.py` on `main` and a comparison does).
-4. **A fresh checker before each release:** one agent that did not build the change tries to break what is new since the last release, and its faults are dealt with before the owner gets his test list. Write it into the release steps in `CLAUDE.md`. No standing team of agents.
-5. **A crafting rule to see in the game (waits for the owner to try it)** (`docs/crafting.md`, What a bone offers): whether a lich omen really makes all three offers that lich's, as the plans now count. The page asks for it under Unsure rules.
-6. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
+1 and 2 come before new features (the owner's choice, 1 Jan 2027): building goes faster than checking.
+1. **The owner's own check knows the new pages** (his skill `poe2-dashboard-verify`; a chat proposes the change and he saves it). He was given a corrected script on 1 Jan 2027 that opens a character again, and Skills and Tree on a PC.
+   Left: `craft_app.js`, `craft_engine.js`, `strats.js` and `strats_maps.js` are stored short, so its drift check cannot find them word for word (running `live_fold.py` on `main` and comparing does).
+2. **A fresh checker before each release:** one agent that did not build the change tries to break what is new since the last release, and its faults are dealt with before the owner gets his test list. Write it into the release steps in `CLAUDE.md`. No standing team of agents.
+3. **A crafting rule to see in the game (waits for the owner to try it)** (`docs/crafting.md`, What a bone offers): whether a lich omen really makes all three offers that lich's, as the plans now count. The page asks for it under Unsure rules.
+4. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
-7. **Rough prices on gear steps** (`docs/analysis.md`, Whole items): cheap, fair and strong have no divines. A range, clearly called an estimate, that never settles a close call.
-8. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
-9. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
+5. **Rough prices on gear steps** (`docs/analysis.md`, Whole items): cheap, fair and strong have no divines. A range, clearly called an estimate, that never settles a close call.
+6. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
+7. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
 
-5 and 6 wait for the owner, so "do the next item" means 1 to 4 in turn, then 7. What is left of the redesign is done when his Chrome is connected. After 9 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
+3 and 4 wait for the owner, so "do the next item" means 1 and 2 in turn, then 5. What is left of the redesign is done when his Chrome is connected. After 7 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 

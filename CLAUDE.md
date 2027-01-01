@@ -27,11 +27,11 @@ Before saying it is done:
    for people who skip the details (Highlights and What's new show only those). Most entries have none.
 3. Update the notes in the same commit. `HANDOFF.md` stays one page (under 130 lines): take the finished item out, no story of how it was done.
    How the part works, figures that are our own choice, "Not tested" and "Not done" go in the area's file under `docs/`, in place of what they make out of date.
-   What only the owner can try (the app's window, the game, the trade site, a phone) gets a line in `docs/release-test.md`.
-4. Pull again, then push to `main`.
+   What only the owner can try (the app's window, the game, the trade site, a phone) gets a line in `docs/not-tried.md`, or in the ten of `docs/release-test.md` when it matters more than one of those (never more than ten).
+4. Pull again, then push to `main`. After a change to crafting, wait for Checks on GitHub (7 minutes): the crafting checks run there.
 5. Publish to the existing live dashboard, never a new copy. Say plainly what is live, what is only on `main` and what is released.
 
 **Releases:** at most one a day, sooner only for something broken. A finished change goes to `main` and the live dashboard and waits there.
-When the owner wants one, set `local/version.json`, then give him the short list under Now in `docs/release-test.md`; he releases once it has passed.
+When the owner wants one, set `local/version.json`, then give him 1 to 8 of `docs/release-test.md`, those the changes can have touched; he releases once they have passed.
 
 This repository is public: no names, builds, budgets, private links or keys in any file, `HANDOFF.md` and `docs/` included.
