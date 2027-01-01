@@ -157,15 +157,15 @@ func boxKey(s string) (key, mods uint32) {
 
 // The answer box: a small window beside the pointer for a few seconds, that never takes the keyboard or the mouse (drawn by clip_draw.go, shown by clip_windows.go).
 // Step is the one thing to use next on an item worth crafting, Add what goes with it (an omen), Pics the addresses of their pictures.
-// Base (amber when Low), Facts and Good are the item at a glance: its base tier, its level, DPS and free slots, and its good mods with their tier.
+// Pills (the base's tier, in its colour) with Best beside them (a better base than a low one), Facts and Good are the item at a glance: its level, DPS and free slots, and its good mods with their tier.
 // Odds is the chance and cost of this step, Goal what it is for and when to stop. A list is broken between its parts only.
 // Yours is there when the item is worth a look for the player's own character: against which piece, and in Gain by how much (Tone colours it).
 // Late: only this line is new. It joins a box that is still up and never brings one back.
 type toast struct {
 	Title, Step, Add, Text, Kind string
 	Yours, Gain, Tone            string
-	Base, Odds                   string
-	Low                          bool
+	Best, Odds                   string
+	Pills                        []pill
 	Facts, Good, Goal            []string
 	Late                         bool
 	Big                          bool // the player wants it larger
@@ -173,6 +173,8 @@ type toast struct {
 	Pics                         []string
 	art                          []image.Image
 }
+
+type pill struct{ Text, Tone string }
 
 func (t toast) clean() toast {
 	cut := func(s string, n int) string {
@@ -184,7 +186,12 @@ func (t toast) clean() toast {
 	}
 	t.Title, t.Step, t.Add, t.Text = cut(t.Title, 60), cut(t.Step, 90), cut(t.Add, 120), cut(t.Text, 260)
 	t.Yours, t.Gain = cut(t.Yours, 70), cut(t.Gain, 190)
-	t.Base, t.Odds = cut(t.Base, 60), cut(t.Odds, 60)
+	t.Best, t.Odds = cut(t.Best, 40), cut(t.Odds, 60)
+	pills := []pill{}
+	for _, p := range t.Pills[:min(len(t.Pills), 2)] {
+		pills = append(pills, pill{cut(p.Text, 24), p.Tone})
+	}
+	t.Pills = pills
 	few := func(L []string) []string {
 		var out []string
 		for _, s := range L[:min(len(L), 6)] {

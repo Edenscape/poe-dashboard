@@ -39,6 +39,7 @@ try:
             if r.get('first') and kind(r['first']) != k: why.append('the box first said "%s", then "%s"' % (r['first'], r.get('title')))
             if k in ('Vendor', 'Sell') and r.get('lead') == 'Do this' and 'Fill' not in r.get('title', ''): why.append('it says %s over a plan headed "Do this"' % k)
             if 'Putrefaction' in all_ + page: why.append('it recommends Omen of Putrefaction')
+            if 'good mod' in all_: why.append('the box says good mod and does not name it')
             if d['says'] and not re.search(d['says'], all_): why.append('it does not mention ' + d['says'].replace('\\', ''))
             if d.get('then'):   # the step is taken, and what it did was certain: the plan goes on
                 if not re.search(d['step'], r.get('step') or ''): why.append('its first step is %s, not %s' % (r.get('step'), d['step']))

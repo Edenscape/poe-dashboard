@@ -35,9 +35,9 @@ The box once called junk from a quick look (`judgeDrop`) before the full plan ra
 
 ## What the box says (1 Jan 2027)
 Few words, more facts (the owner's wish). From top to bottom, each a field of its own on the answer (`gameAnswer`) and on `toast` in `app/clip.go`, so the drawing decides the lines:
-- **The item at a glance** (`boxFacts`, worded by `craftGlance` in `src/record.js`): `base` (Tier 1, Tier 2, or Low base in amber with the best one named; kinds without tiers, such as jewellery, have none), `facts` (item level, a weapon's DPS and how close to the
-  best of its type, free prefixes and suffixes of a rare) and `good` (the mods buyers want, with their tier, best first, four at most). `base` and `facts` are there at once, while it is being worked out (`glance`).
-- **The step**, then `odds` ("65% to hit, 0.4 c" with a dot between; Guaranteed for an essence), then `text` (only what the step's name does not say: `craftShort` takes the rest out), then `goal` (the goal with the odds of
+- **The item at a glance** (`boxFacts`, worded by `craftGlance` in `src/record.js`): `pills` (Tier 1 base, Tier 2 base or Low base, and Less in demand, drawn as the page's own pills in `basePills`; kinds without tiers, such as jewellery, have none), `best` (a better base, beside a low one), `facts` (item level, a weapon's DPS and how close to the
+  best of its type, free prefixes and suffixes of a rare) and `good` (the mods buyers want, with their tier, best first, four at most). `pills`, `best` and `facts` are there at once, while it is being worked out (`glance`).
+- **The step**, then `odds` ("65% to hit, 0.4 c" with a dot between; Guaranteed for an essence), then `text` (only what the step's name does not say: `craftShort` takes the rest out), then `goal` (never "one more good mod", the owner's wish: `craftBest` names the best mod the step can land, at the best tier the item level allows, with "or similar" when others count, as the odds are for all of them; then the odds of
   getting there, left out when the step's own are the same, and when to stop). A craft that the app steers has no stop line: the box says Stop itself on the next copy.
 - The page keeps its own, fuller words. Sort keeps the step, odds and text as its reason.
 - Not tested: the taller box in the real window over the game.

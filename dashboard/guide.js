@@ -486,6 +486,11 @@ return '<li><b>Track record, odds:</b> ' + (t.n ? t.n + (t.n === 1 ? ' step' : '
 window.craftShort = (t) => [[/^Adds one hidden mod\. One per item\.$/, ''], [/^Adds Adds /, 'Adds '], [/, guaranteed\.( The item turns rare\.)?$/, '.'], [/^You want one of these:$/, ''], [/ Once per item\./, '']].reduce((x, [a, b]) => x.replace(a, b), t);
 /** A mod's name as players say it: Fire Res, Flat Physical Damage. */
 const glMod = (name) => { const n = name.replace(/^\d+% /, '').replace(/#%? ?(to )?/g, '').replace(/\+ \+/g, '+ ').replace(/^Adds /, 'Flat ').replace(/^(maximum|increased) /, '').replace(/\bResistances?\b/g, 'Res').replace(/\s+/g, ' ').trim().replace(/^./, (c) => c.toUpperCase()); return n.length > 34 ? n.slice(0, 32).trim() + '\u2026' : n; };
+/** What a plan for any mod buyers want is after: the best one it can land, at the best tier its item level allows. The odds are for all of them, so "or similar" when there are more. L: as from goodOdds, best first. */
+window.craftBest = (L, name) => {
+const can = L.some((x) => x.p) ? L.filter((x) => x.p) : L, m = (can[0] || {}).m; if (!m) return 'a mod buyers want';
+return glMod(name(m.fam)) + ' T' + (can.length > 1 ? m.top + ' or similar' : m.tier + (m.tier > m.top ? ' or better' : ''));
+};
 /** The item at a glance: how good its base is, its level, a weapon's DPS, the room left (open: prefixes and suffixes), and its good mods with their tier. */
 window.craftGlance = ({ ilvl, b, W, open, good }) => {
 const L = [], n = (k, w) => (k > 0 ? k + ' ' + w + (k > 1 ? 'es' : '') : ''), o = open ? [n(open[0], 'prefix'), n(open[1], 'suffix')].filter(Boolean) : [];
@@ -493,7 +498,8 @@ if (ilvl) L.push('Item level ' + ilvl);
 if (W) L.push(Math.round(W.p + W.e) + ' DPS, ' + Math.min(100, Math.round(100 * W.share)) + '% of the best');
 if (open) L.push(o.length ? o.join(', ') + ' open' : 'Full');
 const G = good.slice().sort((x, y) => x[1] - y[1]).map(([name, t]) => glMod(name) + ' T' + t);
-return { base: b && b.tier ? (b.low ? 'Low base' + (b.better.length ? ', best is ' + b.better[0] : '') : 'Tier ' + b.tier + ' base') : '', low: !!(b && b.low), facts: L, good: G.length > 4 ? G.slice(0, 3).concat(G.length - 3 + ' more') : G };
+const P = b ? [b.tier && { text: b.low ? 'Low base' : 'Tier ' + b.tier + ' base', tone: b.tier === 1 ? 'good' : b.low ? 'warn' : '' }, b.slow && { text: 'Less in demand', tone: '' }].filter(Boolean) : [];   // as on the page (basePills)
+return { pills: P, best: b && b.low && b.better.length ? 'Best: ' + b.better[0] : '', facts: L, good: G.length > 4 ? G.slice(0, 3).concat(G.length - 3 + ' more') : G };
 };
 
 /* ===== src/learn.js ===== */

@@ -698,7 +698,7 @@ window.craftMount = function (ROOT, API) {
       const ids = new Set(), mods = [], extra = [], again = [];
       for (const f of fl) if (f.side === sd) {
         const only = f.tiers.every(t => alloy.has(t.id) && !t.w), L = f.tiers.filter(t => good.has(t.id) && !(free && alloy.has(t.id) && !t.w)); for (const t of L) ids.add(t.id);
-        if (L.length) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); ([...f.groups].some(g => taken.has(g)) ? again : only ? extra : mods).push({ side: sd, ids: L.map(t => t.id), txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, boss: f.boss, best: f.tiers[0].tier, want: DEM.want(f, DEM.kind(STATE.slug)), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
+        if (L.length) { const low = L.reduce((a, b) => (b.tier > a.tier ? b : a)); ([...f.groups].some(g => taken.has(g)) ? again : only ? extra : mods).push({ side: sd, fam: f.fam, ids: L.map(t => t.id), txt: String(low.txt).split('\n').join(', ').replace(/\(([+-]?\d+(?:\.\d+)?)-([+-]?\d+(?:\.\d+)?)\)/g, '$1\u2013$2'), tier: low.tier, boss: f.boss, best: f.tiers[0].tier, top: Math.min(...L.map(t => t.tier)), want: DEM.want(f, DEM.kind(STATE.slug)), w: L.reduce((a, t) => a + (t.w || 0), 0) }); }
       }
       if (!mods.length) mods.push(...(extra.length ? extra : again));
       mods.sort((a, b) => b.want - a.want || b.w - a.w);   // the best first, then the likeliest
@@ -1697,14 +1697,14 @@ window.craftMount = function (ROOT, API) {
       const each = nx && nx.victimIdxs && nx.victimIdxs.length > 1;   // several marks: only which mods they go on (owner's rule, 30 Dec 2026)
       if (each) say.push('Put one on each: ' + nx.victimIdxs.map(k => plain(itemLine(k))).join(', ') + '.');
       else if (nx && nx.victim) say.push('Put it on ' + ((nx.victimIdx != null && plain(itemLine(nx.victimIdx))) || rangeTxt(nx.victim)) + '. ' + markWhy(nx, true));
-      else if (m.good && m.free) say.push('Take: ' + m.good.mods.slice(0, 3).map(modLine).join('; ') + (m.good.mods.length > 3 ? '; or another good one' : '') + '.');
+      else if (m.good && m.free) say.push('Take: ' + m.good.mods.slice(0, 3).map(modLine).join('; ') + (m.good.mods.length > 3 ? '; or similar' : '') + '.');
       else if (!m.good) say.push(window.craftShort(m.gets.replace(', then adds ', ' and adds ')));
       if (nx && nx.flux) say.push(fluxTake(nx, true));
       if (/^Risk:/.test(m.then || '')) say.push(m.then);
       if (nx) LAST_MOVE = { op: nx.op, omens: nx.omens || [], hit: nx.hit, goals: ENG.missingTargets(STATE, TARGETS) };
       if (each) return oneMove(m.use, om, { unit: m.unit, on: m.on, say });
       const cost = nx && nx.cost != null ? nx.cost : m.cost, odds = nx && nx.flux ? pctf(nx.hit + nx.flux) + ' for either' : nx && nx.hit >= 0.0005 && nx.hit < 0.995 ? pctf(nx.hit) + ' to hit' : /, guaranteed\./.test(m.gets || '') ? 'Guaranteed' : '';
-      const e = planEnd(r.p, r.used), any = TARGETS.some(t => t.anyGood), end = r.A0 && r.A0.p > 0 ? pctf(r.A0.p) : '', names = any ? 'one more good mod' : e.done.length > 60 ? `${e.n} mod${e.n === 1 ? '' : 's'}` : e.done;
+      const e = planEnd(r.p, r.used), any = TARGETS.find(t => t.anyGood), end = r.A0 && r.A0.p > 0 ? pctf(r.A0.p) : '', names = any ? window.craftBest(goodOdds(m.good && m.good.mods[0] && m.good.mods[0].fam ? m.good : any, nx), f => nameOf(f, STATE.slug)) : e.done.length > 60 ? `${e.n} mod${e.n === 1 ? '' : 's'}` : e.done;
       // what does not change from one roll to the next stays in the box: the goal, the odds of getting there, when to stop
       return Object.assign(oneMove(m.use, om, { unit: m.unit, on: m.on, tip: m.tip && m.tip.n, say, odds, cost: m.free && !om.length ? (odds ? 'free' : 'Free') : cost == null ? '' : moneyLike(cost, costRef(r)) }),
         // the odds of the goal only when the step's own do not say them; a craft the app steers says itself when to stop
@@ -1748,7 +1748,7 @@ window.craftMount = function (ROOT, API) {
     if (call === 'white') return out('Start from a white base', 'bad', null, `From white a finished one costs ${money(fallEx())}, less than saving this. Sell or vendor it.`, { g: 4 });
     if (call === 'aim') { const m = PLAN_VERDICT === 'aim' && PLAN_TOP && nextMove(PLAN_TOP); return out('Next step', m ? 'good' : 'warn', m || null, m ? m.text : neverWhy() ? 'This item cannot become your target.' : 'Your target is too unlikely from this item.', { g: 2 }); }
     if (call === 'craft' || call === 'maybe') {
-      const m = PLAN_TOP && nextMove(PLAN_TOP), sure = call === 'craft', why = /^(The base is weak|Nothing on it yet)/.test(PLAN_WHY) ? '' : PLAN_WHY.replace(' on it so far', '').replace(' on it yet', ' yet').replace('The profit is too small to be sure of', 'Small profit');   // the base is said above
+      const m = PLAN_TOP && nextMove(PLAN_TOP), sure = call === 'craft', why = /^(The base is weak|Nothing on it yet|Only one good)/.test(PLAN_WHY) ? '' : PLAN_WHY.replace('No good mod on it yet', 'Only low rolls so far').replace('The profit is too small to be sure of', 'Small profit');   // the base is said above
       return out(sure ? 'Craft' : PLAN_WORD || 'Maybe craft', sure ? 'good' : 'warn', m || null, !m ? 'Open the app for the steps.' : sure ? `${m.text} ${worth}`.trim() : [m.text, why, orElse.trim()].filter(Boolean).join(' '), { g: sure ? 1 : 2, craft: sure, sort: PLAN_EV || 0 });
     }
     const no = PLAN_VERDICT ? ' No craft pays.' : ' No craft planned.';
@@ -1758,7 +1758,7 @@ window.craftMount = function (ROOT, API) {
     if (call === 'blank') return out('A blank', 'warn', PLAN_TOP && nextMove(PLAN_TOP) || null, 'No craft pays. Only start one if you want the item.', { g: 2 });
     if (call === 'item') return out('An item to craft on', 'warn', PLAN_VERDICT && PLAN_TOP && nextMove(PLAN_TOP) || null, 'No sale price to judge it by.', { g: 2 });
     const bw = blank(STATE, bn);
-    return out('Vendor', 'bad', null, bw ? (bn && bn.low ? 'Nothing on it.' : 'Item level too low for the best rolls.') : lowRolls() ? 'No good mods.' : `No craft pays${bw === '' ? '' : `, and worth under ${limTxt()}`}.`, { g: 4 });
+    return out('Vendor', 'bad', null, bw ? (bn && bn.low ? 'Nothing on it.' : 'Item level too low for the best rolls.') : lowRolls() ? 'All low rolls.' : `No craft pays${bw === '' ? '' : `, and worth under ${limTxt()}`}.`, { g: 4 });
   }
   /** Put a copied item in Your item, as if it was pasted there, and wait for its answer. late(): a newer copy came in, which gets the page instead. */
   async function takeItem(text, late) {
@@ -1809,7 +1809,7 @@ window.craftMount = function (ROOT, API) {
     QUICK++; let v = null; try { v = await judgeDrop(text); } catch (e) { console.error(e); } finally { QUICK--; }
     if (!v) v = { g: 5, name: first, why: 'Could not check this one.' };
     const sure = !!v.sure && S.goal !== 'exact' && !mineOn(); delete v.sure; const keep = x => { delete d.sell; delete d.craft; Object.assign(d, x); persist(); renderDrops(); }; keep(v);
-    const tag = dropTag(d), quick = { title: tag[1] + ': ' + (/^Rarity:\s*Rare/mi.test(text) ? first.trim() : d.name), text: sure ? 'No good mods.' : d.why, ...glance(text), kind: d.g <= 1 || d.sell ? 'good' : d.g === 4 ? 'bad' : 'warn' };
+    const tag = dropTag(d), quick = { title: tag[1] + ': ' + (/^Rarity:\s*Rare/mi.test(text) ? first.trim() : d.name), text: sure ? 'All low rolls.' : d.why, ...glance(text), kind: d.g <= 1 || d.sell ? 'good' : d.g === 4 ? 'bad' : 'warn' };
     const info = ENG.parseItem(text), plan = d.g !== 5 && info && info.slug && !info.corrupted && info.rarity !== 'unique';
     if (!plan) { const a = await takeItem(text, late); if (!a) return !late() && $('#item-text').value.trim() === text.trim() ? quick : null; if (info && info.unsure && info.rarity !== 'unique') a.text = 'Ctrl+Alt+C gives an exact read. ' + a.text; keep(a.d); delete a.d; return a; }
     if (say && (sure || !early)) say(sure ? quick : wait);

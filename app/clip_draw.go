@@ -183,7 +183,7 @@ func blend(dst *image.RGBA, x, y int, c color.NRGBA, a float64) {
 func drawBox(t toast, s float64) *image.RGBA {
 	faces.mu.Lock() // a font face is not for two threads at once
 	defer faces.mu.Unlock()
-	small, bold, name := face(false, 13*s), face(true, 13*s), face(true, 17*s)
+	small, bold, name, tiny := face(false, 13*s), face(true, 13*s), face(true, 17*s), face(false, 11.5*s)
 	pad, lh := boxPad*s, 18*s
 	call, item, two := strings.Cut(t.Title, ": ")
 	if !two {
@@ -205,20 +205,24 @@ func drawBox(t toast, s float64) *image.RGBA {
 		artW += 6 * s
 	}
 	// as wide as what it has to say, within limits
+	tags := 0.0 // the row of pills, with what is beside them
+	for _, p := range t.Pills {
+		tags += textW(tiny, p.Text) + 22*s
+	}
+	if t.Best != "" {
+		tags += textW(small, t.Best) + 2*s
+	}
 	full := (boxMax - 2*boxPad) * s
 	wide := 0.0
 	for _, l := range append(append(wrapList(small, t.Facts, full), wrapList(bold, t.Good, full)...), wrapList(small, t.Goal, full)...) {
 		wide = max(wide, textW(bold, l))
 	}
-	in := max(callW+textW(small, item), wide, textW(bold, t.Base), textW(bold, t.Odds), artW+max(textW(name, t.Step), textW(small, t.Add)), min(textW(small, t.Text), (boxMax-2*boxPad)*s), textW(bold, t.Yours), min(textW(small, t.Gain), (boxMax-2*boxPad)*s))
+	in := max(callW+textW(small, item), wide, tags, textW(bold, t.Odds), artW+max(textW(name, t.Step), textW(small, t.Add)), min(textW(small, t.Text), (boxMax-2*boxPad)*s), textW(bold, t.Yours), min(textW(small, t.Gain), (boxMax-2*boxPad)*s))
 	in = math.Ceil(min((boxMax-2*boxPad)*s, max((boxMin-2*boxPad)*s, in)))
 
 	step, add, text := wrapText(name, t.Step, in-artW), wrapText(small, t.Add, in-artW), wrapText(small, t.Text, in)
 	facts, good, goal := wrapList(small, t.Facts, in), wrapList(bold, t.Good, in), wrapList(small, t.Goal, in)
-	var base, odds []string
-	if t.Base != "" {
-		base = wrapText(bold, t.Base, in)
-	}
+	var odds []string
 	if t.Odds != "" {
 		odds = wrapText(bold, t.Odds, in)
 	}
@@ -231,7 +235,10 @@ func drawBox(t toast, s float64) *image.RGBA {
 		mid = max(mid, boxArt*s)
 	}
 	h := pad + 18*s
-	if n := len(base) + len(facts) + len(good); n > 0 {
+	if tags > 0 {
+		h += 30 * s
+	}
+	if n := len(facts) + len(good); n > 0 {
 		h += 6*s + float64(n)*lh
 	}
 	if mid > 0 {
@@ -273,13 +280,27 @@ func drawBox(t toast, s float64) *image.RGBA {
 			y += lh
 		}
 	}
-	if len(base)+len(facts)+len(good) > 0 {
-		y += 6 * s
-		c := inkMain
-		if t.Low {
-			c = boxTones["warn"]
+	if tags > 0 { // as the pills on the page (craft.css, .pill): an outline and the word in one colour
+		y += 10 * s
+		px := x
+		for _, p := range t.Pills {
+			c, ok := boxTones[p.Tone]
+			line := c
+			if !ok {
+				c, line = inkSoft, color.NRGBA{241, 236, 226, 70}
+			}
+			w := textW(tiny, p.Text) + 16*s
+			round(dst, px, y, w, 20*s, 10*s, max(1, s), line)
+			put(dst, tiny, p.Text, px+8*s, y+14*s, c)
+			px += w + 6*s
 		}
-		lines(bold, base, c)
+		if t.Best != "" {
+			put(dst, small, fitText(small, t.Best, x+in-px-2*s), px+2*s, y+14.5*s, inkSoft)
+		}
+		y += 20 * s
+	}
+	if len(facts)+len(good) > 0 {
+		y += 6 * s
 		lines(small, facts, inkSoft)
 		lines(bold, good, inkMain)
 	}
