@@ -1915,7 +1915,7 @@ window.craftMount = function (ROOT, API) {
   /** Bones on a sword to sell (owner, 1 Jan 2027): the cheapest plain one leads. A lich omen that only makes sure of a mod few buyers can use (NICHE) gives up every better one, and most of what
       an Ancient bone or Omen of Abyssal Echoes adds, for divines, is those same mods: both stay in the list behind it. docs/crafting.md, Weapon mods that need something. */
   const isBone = a => !!a && kindOf(a.op) === 'desecration_bone', byLich = a => !!a && (a.omens || []).some(o => LICHES.includes(o)), dearBone = a => isBone(a) && (/^Ancient /.test(a.op) || (a.omens || []).some(o => /Echoes/.test(o))), plainBone = a => isBone(a) && !byLich(a) && !dearBone(a);
-  const onlyNiche = (a, T) => { const t = byLich(a) && T.find(t => t.anyGood), H = t ? goodOdds(t, a).filter(x => x.p) : []; return H.length > 0 && H.every(x => NICHE.test(x.m.txt)); };
+  const onlyNiche = (a, T) => { const t = byLich(a) && T.find(t => t.anyGood), H = t ? goodOdds(t, a).filter(x => x.p && x.m.boss) : []; return H.length > 0 && H.every(x => NICHE.test(x.m.txt)); };   // the lich's own: the other offers can be ordinary mods, at a few percent each
   const swordSale = () => !!STATE && /_Hand_Swords$/.test(STATE.slug) && !mineOn() && TARGETS.some(t => t.anyGood);
   function nicheLast(L) {
     if (!L[0] || !swordSale()) return L;
@@ -1980,7 +1980,7 @@ window.craftMount = function (ROOT, API) {
       // on estimates: a clear yes only when it still pays with every price half as high, and the plans are listed whatever the answer
       const EV = nicheLast(stay(slotsFirst(byOdds(R0.filter(r => r.evNet != null).sort((a, b) => b.evNet - a.evNet), Sx)))), smart = R0.find(r => r.p.smart), allIn = r => (r.comb.expected == null ? Infinity : r.comb.expected + (1 / r.A0.p - 1) * smart.p.smart.bother), cheapS = smart && smart.comb.expected != null && !R0.some(x => allIn(x) < allIn(smart)) ? smart : null;
       // nothing pays: then the cheapest way to the mods you picked leads, finding every new item counted, not the one that loses least by hardly ever landing
-      const strong = !weakStart(), top = (strong && EV.find(r => r.A0.p >= LONG_SHOT && sane(r, Sx))) || EV.find(r => r.A0.p >= LONG_SHOT && r.evNet > 0) || cheapS || EV[0], weak = weakStart(), W0 = nowDiv();
+      const strong = !weakStart(), t0 = (strong && EV.find(r => r.A0.p >= LONG_SHOT && sane(r, Sx))) || EV.find(r => r.A0.p >= LONG_SHOT && r.evNet > 0) || cheapS || EV[0], top = nicheLast([t0].concat(EV.filter(r => r !== t0)))[0] /* again: the plain bone was passed over where only its estimate loses */, weak = weakStart(), W0 = nowDiv();
       // the item's mods and base come first, then the odds; the estimate only has to agree. A dear try that fails at half the price is no gamble worth naming
       const { long, word, pays, sure } = estJudge(top, Sx);
       PLAN_WORD = word; PLAN_WHY = weak || (top.A0.p < FAIR_P ? 'The odds are thin.' : strong && !fillsSlot(top) ? 'It starts on the mods already there, and a miss can take a good one.' : 'The profit is too small to be sure of.');

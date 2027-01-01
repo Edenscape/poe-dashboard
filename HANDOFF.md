@@ -15,13 +15,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | The owner's checks before a release (never more than ten) | `docs/release-test.md` |
 | What was never tried for real, for a chat to look up when something looks wrong; not offered to the owner | `docs/not-tried.md` |
 
-Last updated: 2 Jan 2027, after the levelling plans by every top player.
+Last updated: 2 Jan 2027, with 2027.1.2.1 made ready for the owner to publish.
 
 ## Released
 - Latest release: **2027.1.1.1** (tag on `6f5d797`, 1 Jan 2027): the redesign and everything on `main` up to that commit.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one a chat reads
   what the app saw by itself (`docs/release-check.md`) and the owner does what is left of `docs/release-test.md` (what the changes can have touched), on the build from Actions.
-- **Not released yet** (set `local/version.json` when the owner wants it; not before 2 Jan 2027, one release a day):
+- **Ready, not released yet: 2027.1.2.1** (`local/version.json` is set; the owner publishes it from a pre-filled link). When it is out, this list goes:
   Crafting: crafts follow themselves and are kept by item, and the box over the game always gives the full answer (`docs/crafting.md`, Step by step fills itself in).
   Crafting: the box over the game says the base tier, item level, DPS, open slots and good mods, in fewer words (`docs/crafting.md`, What the box says).
   Crafting: on swords to sell a plain bone goes before a lich omen (`docs/crafting.md`, Weapon mods that need something).
@@ -37,7 +37,7 @@ Last updated: 2 Jan 2027, after the levelling plans by every top player.
   Page: rough prices on gear steps (`docs/analysis.md`, Rough prices on gear steps).
   From the fresh check: two items copied quickly (`docs/crafting.md`, One copy at a time), and a unique's other variants no longer count as protection.
   From the review of all code (1 Jan 2027): the sword rule on every sword (`docs/crafting.md`, Weapon mods that need something), saves that keep what another device saved and say when they fail (`docs/app.md`, Nothing saved is lost), and Rage and charges only when kept up, measured on 42 public builds on 2 Jan (`docs/analysis.md`, Rage and charges that are not kept up). The owner's own characters were not analysed again: their boss DPS may change when he does.
-- **The fresh check** is done up to `822b504` (`docs/release-check.md` says what came after): the three above, and the base tier pill, are still to be checked before this release.
+- **The fresh check** is done up to `7792f74` (2 Jan 2027, `docs/release-check.md`). It found one fault, in the sword rule (`docs/crafting.md`, Weapon mods that need something), put right since with a check.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 2 Jan 2027 (run 53148501662, on `59dafa3`, with Rage and charges as they are now). A later change under `analysis/` needs it again.
   It does not run the levelling planner (`levelplan.py`).
 - **Before every release:** Actions > Release > Run workflow on the commit, which also goes through the app in its own window (15 minutes; `docs/app.md`, The window, tried by GitHub). Last passed on 2 Jan 2027 (run 53177868948, on `8b3aa7e`); a later commit needs it again.

@@ -5,7 +5,7 @@
 
 A sword to sell: the first step is never an Ancient bone, Omen of Abyssal Echoes or a lich omen, nor an orb of divines that the bone matches for a few Exalted; neither is the best single reroll; the
 dearer ones stay in the list. A sword to use: the lich omen leads as before. In the box a goal is never less likely than the step that reaches it. And two lines of armour have two names.
-Of these 30, 27 were wrong before the review of 1 Jan 2027 and 5 after it. Prices are the copy in prices.json. Needs what test_advice.py needs. Works on a copy."""
+Of the first 30, 27 were wrong before the review of 1 Jan 2027 and 5 after it; the last two came out of the fresh check of 2 Jan 2027. Prices are the copy in prices.json. Needs what test_advice.py needs. Works on a copy."""
 import argparse, os, re, shutil, subprocess, sys, tempfile
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); A = argparse.ArgumentParser(); A.add_argument('--show', action='store_true'); A.add_argument('--only', default=''); A.add_argument('--repo', default=os.path.join(HERE, '..', '..', '..')); A = A.parse_args()
@@ -39,8 +39,11 @@ SWORDS = [   # base, item level, lines
     ('Imperial Sword', 84, ['174% increased Physical Damage', 'Adds 90 to 140 Fire Damage', '+20 to Strength']),
     ('Molten Shortsword', 82, ['174% increased Physical Damage', '78% increased Physical Damage', '+190 to Accuracy Rating', 'Adds 90 to 140 Fire Damage', '+4 to Level of all Melee Skills', '+20 to Strength']),
     ('Imperial Sword', 82, ['78% increased Physical Damage', '+190 to Accuracy Rating', '174% increased Physical Damage', '27% increased Attack Speed']),
-    ('Tyrant Blade', 79, ['Adds 90 to 140 Fire Damage', '+20 to Strength', '+4 to Level of all Melee Skills'])]
-TWO = {'Greatsword', 'Khanda', 'Tyrant Blade', 'Ornate Longsword'}
+    ('Tyrant Blade', 79, ['Adds 90 to 140 Fire Damage', '+20 to Strength', '+4 to Level of all Melee Skills']),
+    # one good mod or none on a low base: by the estimate the plain bone loses a little and the omen gains a little, and the omen led the list again (2 Jan 2027)
+    ('Dread Longsword', 78, ['Adds 27 to 54 Physical Damage', '13% increased Critical Hit Chance', '+10 to Maximum Rage']),
+    ('Saw Blade', 75, ['Adds 40 to 75 Physical Damage', '91% increased Elemental Damage with Attacks', 'Causes 62% increased Stun Buildup', '23% increased Magnitude of Damaging Ailments you inflict', '+16 to Maximum Rage'])]
+TWO = {'Greatsword', 'Khanda', 'Tyrant Blade', 'Ornate Longsword', 'Dread Longsword', 'Saw Blade'}
 DEAR = re.compile(r'Ancient Jawbone|Omen of (Abyssal Echoes|the (Sovereign|Liege|Blackblooded))|Perfect (Exalted|Chaos) Orb'); LICH = re.compile(r'Omen of the (Sovereign|Liege)')
 ASK = """async t => { const C = document.querySelector('#craft .cr'), a = await C.__crClip(t, () => {}) || {}, q = s => ((C.querySelector(s) || {}).textContent || '').replace(/\\s+/g, ' ').trim();
   return { title: a.title || '', lead: [a.step, a.add].filter(Boolean).join(' '), odds: a.odds || '', goal: (a.goal || []).join(' '), good: a.good || (a.glance || {}).good || [], first: [...C.querySelectorAll('#results .top1 .mv')].slice(0, 1).map(e => [...e.querySelectorAll('.mv-use, .mv-om b')].map(x => x.textContent).join(' ')).join(''), head: q('#reroll .tri-head'), all: q('#results') + q('#reroll') }; }"""

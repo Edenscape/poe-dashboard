@@ -2,7 +2,8 @@
 
 For the agent or chat that checks. Whoever built a change tests what they thought of; this is for what they did not. The steps around it are in `CLAUDE.md`, Releases.
 
-**Checked so far:** everything up to `822b504` (1 Jan 2027, the sword rule, the folded builds and the rough prices with it), and the faults that came out of it. What put those right (sword rule, twice: `test_swords.py`, saving, Rage and charges, the jobs on GitHub) and the base tier pill came after, and no fresh eye has been over them. Start from the commit named here or from the last release's tag, whichever is newer, and write the new one here when done.
+**Checked so far:** everything up to `7792f74` (2 Jan 2027: the sword rule, saving, Rage and charges, the jobs on GitHub, the box, what is seen while playing, currency per hour, the app's window, levelling plans), and the one fault that came out of it: a lich omen still led on some weak swords (`test_swords.py` holds it, tried again with 130 random swords).
+Start from the commit named here or from the last release's tag, whichever is newer, and write the new one here when done. A way to try the sword rule that found what made-up cases missed: random mods from the game's own list on random bases and item levels, at the day's prices.
 
 ## What the app saw by itself
 He does not test by hand, so nobody asks him to. The app notes while he plays which parts it saw work and which went wrong (`docs/app.md`, Seen while you play). Ask for one thing only: Settings > Seen while you play > Copy the list, pasted in the chat. No list yet, or a part that
