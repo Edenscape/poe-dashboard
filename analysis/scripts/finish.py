@@ -162,6 +162,13 @@ try:   # what this analysis rests on beside the build, and why the plan is not t
     det['made'] = moved.made(AN, plan); mv_ = moved.build(old, AN, plan, T)
     if mv_: det['moved'] = mv_
 except Exception as e: done.append('why the plan changed skipped (%s)' % e)
+try:   # what the last build could not suffer and this one can: no number of the analysis shows it
+    import protect
+    lp_ = protect.lost(old, AN, T)
+    if lp_:
+        det.setdefault('made', {})['lost'] = lp_; w_ = protect.words(lp_)
+        if w_ and isinstance(AN.get('findings'), list) and w_ not in AN['findings']: AN['findings'].insert(0, w_)
+except Exception as e: done.append('lost protection skipped (%s)' % e)
 AN['refresh'] = {'__delete__': True}  # the request is done; the merge removes it
 if isinstance(plan, dict): plan = {k: v for k, v in plan.items() if k not in ('kept', 'again')}   # both are in the detail
 ps = json.dumps(plan)

@@ -410,6 +410,27 @@ must("'corrupted': 'any'}]" in AP_ and "'any' if l['corrupted'] == 'any' else 'y
 KR_ = re.search(r'KILLS, KILLED, MAPS, ONMAP = 10, (re\.compile\(.*?re\.I\))', AP_); KR_ = eval(KR_[1])
 must([bool(KR_.search(s)) for s in ('2% increased Attack Speed with Swords per Enemy killed Recently, up to a maximum of 20%', "8% increased Attack Speed if you've killed Recently", '40% increased Spell Damage if a Minion has been killed Recently')] == [True, True, False], 'passives that grow with your kills are known by their text')
 
+# ---- a protection that went with a piece of gear or a passive is named (protect.py, 1 Jan 2027)
+import protect as PR_
+must([PR_.says(l) for l in ('{tags:x}Corrupted Blood cannot be inflicted on you', 'You are Immune to Bleeding', 'You cannot be Chilled or Frozen', 'Your speed is unaffected by Slows', 'Body Armour grants Unaffected by Damaging Ailments', 'Immune to Freeze and Chill while Ignited')] ==
+    [[('Corrupted Blood', '')], [('Bleeding', '')], [('Chill', ''), ('Freeze', '')], [('Slows', '')], [('Bleeding', ''), ('Poison', ''), ('Ignite', '')], [('Freeze', 'while Ignited'), ('Chill', 'while Ignited')]], 'what a line protects you from, and when')
+must(not any(PR_.says(l) for l in ('Totems cannot be Stunned', 'Minions cannot be Blinded', 'Fire Resistance is unaffected by Area Penalties', 'Bells you create are Immune to Elemental Ailments', 'Skills cannot be used', '+20% to Fire Resistance', "Enemies Pinned by you cannot deal Critical Hits")), 'and not what protects something else')
+def pc_(boots, nodes, charm=None, helm='Evasion: 200', jewel='', ws=''):
+    it = ['Rarity: RARE\nGrip\nBoots\n' + boots, 'Rarity: RARE\nHead\nCap\n' + helm + '\n+5 to Strength', 'Rarity: MAGIC\nCharm\n' + (charm or ''), 'Rarity: RARE\nEye\nRuby\n' + jewel]
+    x = '<PathOfBuilding2><Build level="90"/><Tree activeSpec="1"><Spec nodes="%s">%s<Sockets><Socket itemId="4" nodeId="9"/></Sockets></Spec></Tree><Items activeItemSet="1">%s<ItemSet id="1"><Slot itemId="1" name="Boots"/><Slot itemId="2" name="Helmet"/>%s</ItemSet></Items></PathOfBuilding2>' % (nodes, ws,
+        ''.join('<Item id="%d">\n%s\n</Item>' % (i + 1, t_) for i, t_ in enumerate(it)), '<Slot itemId="3" name="Charm 1"/>' if charm else '')
+    return base64.urlsafe_b64encode(zlib.compress(x.encode())).decode()
+PN_ = {'1': {'name': 'Tolerant', 'isNotable': True, 'stats': ['Immune to Bleeding if Equipped Helmet has higher Armour than Evasion Rating', 'Immune to Poison if Equipped Helmet has higher Evasion Rating than Armour']}, '2': {'name': 'Plain', 'stats': ['+5 to Strength']}, '9': {'name': 'Socket', 'stats': []}}
+CB_ = 'Corrupted Blood cannot be inflicted on you'; ps_ = lambda a, b, **k: PR_.lost(dict({'code_analysed': a, 'done_at': '2026-12-28T03:00:00Z'}, **k), {'code_analysed': b}, PN_); wh_ = lambda p: [(q['t'], q.get('k') or q.get('charm') or '') for q in (p or {}).get('L') or []]
+p1 = ps_(pc_(CB_, '1,2,9', 'Used when you become Stunned'), pc_('+80 to maximum Life', '2,9'))
+must(wh_(p1) == [('Corrupted Blood', ''), ('Poison', ''), ('Stun', 'charm')], 'boots, a passive whose condition the helmet meets, and a charm: %s' % wh_(p1))
+must(PR_.words(p1) == 'You lost protection since the analysis of 28 Dec: Corrupted Blood (from your old boots); Poison (from Tolerant). Nothing on the build stops Corrupted Blood or Poison now, and EHP does not show it. You also no longer wear a charm against Stun (your old charm).', 'and the words: %s' % PR_.words(p1))
+must(ps_(pc_(CB_, '2,9'), pc_('+80 to maximum Life', '2,9', jewel=CB_)) is None and ps_(pc_('', '2,9'), pc_(CB_, '1,2,9')) is None and ps_(pc_('', '2,9'), pc_('', '2,9')) is None, 'nothing is said when another piece has it, when one is gained, or the first time the same code is seen')
+must(wh_(ps_(pc_('', '1,2,9', helm='Armour: 300'), pc_('', '1,2,9'))) == [('Bleeding', '')], 'another helmet can take it away too')
+must(wh_(ps_(pc_('', '1,2,9'), pc_('', '2,9', 'Used when you become Poisoned'))) == [('Poison', 'your charm')], 'a charm that still answers it is told apart from nothing at all')
+b1 = pc_('+80 to maximum Life', '2,9'); must(ps_(b1, b1, made={'lost': p1}) == p1, 'the same code analysed again still says it')
+must(PR_.words(None) == '' and PR_.lost({}, {'code_analysed': b1}, PN_) is None, 'and a first analysis has nothing to compare')
+
 # ---- unsure suggestions say why, and what is only hard to find is not one of them (agree.doubt, 29 Dec 2026)
 must([bool(agree.doubt({'flags': f, 'old': 'Ice Bite II'})) for f in (['distance'], ['conditional'], ['top support'], ['kept unique'], ['blind'], ['by text'], [], None, ['random mods'], ['must drop'], ['short of Spirit'], ['later'])] == [True] * 6 + [False] * 6, 'distance, a condition, or something Path of Building cannot judge makes a suggestion unsure; a rare drop does not')
 must(agree.doubt({'flags': ['must drop', 'top support', 'top support'], 'old': 'Ice Bite II'}) == 'Most top players keep Ice Bite II, and Path of Building cannot see what it does.', 'the reason is one sentence, said once')

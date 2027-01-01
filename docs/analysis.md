@@ -195,7 +195,14 @@ A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best o
 - **The early numbers** come from the audit that strips Frenzy Charges, a Banner and the like. On a build that counts any of those they now wait for `autoplan.py`'s first measurement, which is the one the result uses.
 - **Damage taken from Mana before Life** on any passive or jewel: the row says that this part of the EHP only holds while there is Mana left. Not measured over a fight.
 - **A run that failed** in a folder with an earlier result: `live_run.py` read the old one and called it done. It clears the folder's results first now.
-- Not done: a protection lost with a piece of gear or a passive (Corrupted Blood, Poison) is not named when two analyses are compared.
+
+## A protection that went (1 Jan 2027)
+- **What it says** (`protect.py`, called by `finish.py`): what the last build could not suffer and this one can (Bleeding, Corrupted Blood, Poison, the elemental ailments, Stun, Curses, Slows and the like), what gave it, and whether a charm still answers it. It comes first in the findings, as neither EHP nor the biggest hit shows it.
+- **Where it looks:** every worn item, jewels, the anoint and what a Megalomaniac gives, and the passives with the player's marks. Nothing is said when something else on the build has it. A condition on the helmet's Armour and Evasion is worked out; any other ("while Ignited") is kept with its words, and so is what only one weapon set has.
+- **Kept until the build changes:** the loss is in `detail.made.lost`, so the same code analysed again still says it. With the next new code only what that change lost is named.
+- Charms are told apart, as they only work once it has happened and for a few seconds. Whether there is a slot for each is not looked at.
+- Not read: Crystallised Immunities' colours, skills and buffs that protect, a resistance that fell under its cap (the plan and the checks have that).
+- Not tested: a code from the game with a Megalomaniac, the Windows app's own window.
 
 ## What Path of Building cannot read (31 Dec 2026)
 - **The list** is `analysis/references/unread.json`: 713 passives, each with the lines the pinned version does not read, asked of Path of Building itself (`local/tools/unread.py`; `--check` says whether it still holds). Run it, and `local/tools/build_ids.py`,
