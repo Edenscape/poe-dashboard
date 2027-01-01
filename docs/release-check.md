@@ -2,7 +2,7 @@
 
 For the agent or chat that checks. Whoever built a change tests what they thought of; this is for what they did not. The steps around it are in `CLAUDE.md`, Releases.
 
-**Checked so far:** everything up to `822b504` (1 Jan 2027, the sword rule, the folded builds and the rough prices with it), and the faults that came out of it. What put those right (sword rule, saving, Rage and charges, the jobs on GitHub) and the base tier pill came after, and no fresh eye has been over them. Start from the commit named here or from the last release's tag, whichever is newer, and write the new one here when done.
+**Checked so far:** everything up to `822b504` (1 Jan 2027, the sword rule, the folded builds and the rough prices with it), and the faults that came out of it. What put those right (sword rule, twice: `test_swords.py`, saving, Rage and charges, the jobs on GitHub) and the base tier pill came after, and no fresh eye has been over them. Start from the commit named here or from the last release's tag, whichever is newer, and write the new one here when done.
 
 ## What to do
 1. `git log` and `git diff <that commit>..HEAD` on `src/`, `dashboard/*.js` edited by hand, `local/*.js`, `app/` and `analysis/`. Read the code itself. Commit messages, the change log and `docs/` say what should be true: each of those sentences is something to try to prove wrong.

@@ -4,7 +4,7 @@ How it works, the figures that are our own choice, what was not tested and what 
 Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`, `docs/not-tried.md`. What was tested is in `git log`.
 
 ## Room (29 Dec 2026)
-A stored page file may be at most 256 KB; `build.py` says what is left, and `live_fold.py` what each file is as the live dashboard stores it. Measured 1 Jan 2027, room left: `craft_app.js` 2 KB (shared parts go in `craft_data.js`, as `priceKit` and `wantKit` did), `strats.js` 1 KB (it carries `quick.js` and `guide.js`), `more.js` 12 KB, `strats.css` 13 KB (it carries `font.css` and
+A stored page file may be at most 256 KB; `build.py` says what is left, and `live_fold.py` what each file is as the live dashboard stores it. Measured 1 Jan 2027, room left: `craft_app.js` under 1 KB (shared parts go in `craft_data.js`, as `priceKit` and `wantKit` did), `strats.js` 1 KB (it carries `quick.js` and `guide.js`), `more.js` 12 KB, `strats.css` 13 KB (it carries `font.css` and
 `look.css`, the last without its notes), `strats_maps.js` 18 KB (with `high.js`), `main.js` 32 KB, `page.css` 37 KB. Every script is stored with short names inside its functions; the app keeps the long names. A new page's code goes in `src/` under `guide.js` (`build.py`) until `strats.js` is full, then under `more.js` or beside `high.js`.
 
 ## One set of steps (31 Dec 2026)
