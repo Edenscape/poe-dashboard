@@ -47,10 +47,17 @@ Last updated: 1 Jan 2027, after the review of all code.
 ## Next
 1. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
-2. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
-3. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
+2. **Boss DPS counts what the build cannot keep up** (`docs/analysis.md`, Rage and charges that are not kept up): corrected on 1 Jan 2027 and checked on made-up builds only. Left: measure the numbers before (`c443a3a`) and after on several builds and say how far off they were, then Deep analysis on Windows.
+3. **One way to publish everything to the live dashboard, and a check that it matches `main`** (`README.md`, Publishing to the live dashboard). Today it is several steps by hand, and a forgotten one stays unseen (eight `cr_g_*` files were four days behind).
+   One command makes all of it (the page files, the stored guide, the levelling plans, the change log, the crafting and tree data) with a list of where each goes; a chat publishes from that list, as only it can reach the live dashboard. Then one check reads each part back and names what is behind.
+   The verify skill already compares the page files: build on it (`docs/data.md`). Nothing is taken off the phone.
+4. **The app's own window, tried by GitHub** (`docs/release-test.md` 1 to 3, `docs/not-tried.md`): the owner will not test by hand, so a job on a Windows runner opens the real app and goes through what those lists ask of its window, with pictures kept. What passes there comes off his list.
+5. **What was never tried, noticed while playing** (`docs/not-tried.md`, `docs/release-test.md` 5 to 7): the app notes by itself when a part is seen to work, or to go wrong, such as a step followed and its item copied. The owner does nothing but play. A list of what was seen and what is still open, that he can hand to a chat.
+   Build on what crafting keeps already: the track record of the odds and Unsure rules (`src/learn.js`, `docs/crafting.md`). What neither 4 nor this can see stays on the list, said plainly. Nothing is sent anywhere by itself.
+6. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
+7. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
 
-1 waits for the owner, so "do the next item" means 2. What is left of the redesign is done when his Chrome is connected. After 3 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
+1 waits for the owner, so "do the next item" means the first one after it that is still here. 2 to 7 are scheduled, one chat each, for the night of 1 to 2 Jan 2027: look at `git log` before starting one by hand. What is left of the redesign is done when his Chrome is connected. After 7 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 

@@ -9,6 +9,9 @@ Changing the dashboard, crafting advisor, analysis or Windows app:
 3. Do one item per chat. "Do the next item" means the first one under Next.
 4. Read `README.md` for how to build and publish. Edit `src/`, not the files `build.py` makes from it
    (`dashboard/main.js`, `more.js`, `craft_app.js`).
+5. Graphify, if the chat has it, is for finding where something lives; without it, search the files. Check that the `commitSha` it gives is the
+   newest commit, or read the file itself. It misses callers and tests, so before changing shared code find what uses it with a text search (`git grep`).
+   It also lists the built files in 4: make the change in `src/`. It does not read `HANDOFF.md` or `docs/`.
 
 **"Check it is still relevant"** (or: a patch came out, a new league started, update the logic):
 
