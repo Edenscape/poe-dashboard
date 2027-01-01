@@ -1045,6 +1045,7 @@ a.pg-btn { display: inline-flex; align-items: center; text-decoration: none; }
 }
 /* try changes */
 .try-bar { position: sticky; top: 58px; z-index: 19; margin: 0 0 12px; padding: 8px 16px; border: 1px solid light-dark(var(--line-strong), var(--acc-2)); border-radius: var(--radius); background: light-dark(#ffffff, var(--surface-2)); box-shadow: 0 6px 18px light-dark(rgba(40,32,48,.119), rgba(0,0,0,.35)); }
+@media (min-width: 861px) { .try-bar { top: 16px; } }   /* the menu is at the side there: further down it would lie over what follows before anything is scrolled */
 .try-bar:empty { display: none; }
 .pg:has(.nj-tab[data-tab="charset"].on) .try-bar { position: static; }
 .tb-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }

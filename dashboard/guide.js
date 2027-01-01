@@ -938,7 +938,7 @@ show(); const V = document.getElementById('view-settings'); if (V && window.Muta
 
 /* ===== src/build.js ===== */
 const BD = { of: null, key: null, rank: null, n: null, up: null, by: '' };
-function bdHere() { const k = charKey(); if (BD.of !== k) Object.assign(BD, { of: k, key: null, rank: null, n: null, up: null, by: '' }); return BD; }
+function bdHere() { const k = charKey(); if (BD.of !== k) Object.assign(BD, { of: k, key: null, rank: null, n: null, up: null, fix: null, by: '' }); return BD; }
 const bdRow = (rank) => (rowsOf('c_upgrades') || []).find((d) => Number(d.rank) === Number(rank)) || null;
 const PART = /^(weapon \d|ring \d|weapon|ring|body armour|helmet|gloves|boots|belt|amulet|life flask|mana flask|charm \d|charm|shield|quiver|focus)\s+with\s+(.+)$/i;
 /** a step's name without what the picture beside it says already: "Weapon 1 with +10 to Maximum Rage" is "+10 to Maximum Rage" */
@@ -1033,10 +1033,11 @@ r.addEventListener('input', paint); box.append(h, plot, r, ends); paint();
 dash.draw('bd_area', (box) => { box.replaceChildren(); const S = standing(), a = S && rowsOf('c_upgrades') ? areaBox(S) : null; box.classList.toggle('nj-off', !a); if (a) box.append(a); });
 
 const UL_BY = { dps: 'gain_map', ehp: 'gain_ehp' };
-const ulNow = () => { const B = bdHere(), d = B.up ? bdRow(B.up) : null; return d && !isDone(d) ? d : window.leadUp() || openAll()[0] || null; };
+const ulId = (d) => (d.sym ? 'x' + d.upgrade : Number(d.rank)), ulFixes = () => topSteps(9).filter((x) => x.sym);
+const ulNow = () => { const B = bdHere(), f = B.fix && ulFixes().find((x) => ulId(x) === ulId(B.fix)), d = B.up ? bdRow(B.up) : null; return f ? f : d && !isDone(d) ? d : window.leadUp() || openAll()[0] || null; };
 dash.draw('up_list', (box) => {
 box.replaceChildren(); const R = rowsOf('c_upgrades'); if (!R || !rowsOf('c_run')) return;
-const B = bdHere(), fixes = topSteps(9).filter((x) => x.sym), L = openAll(), now = ulNow(), by = UL_BY[B.by], id = (d) => (d.sym ? 'x' + (d.rank || d.upgrade) : Number(d.rank)); if (by) L.sort((a, b) => (b[by] || 0) - (a[by] || 0));
+const B = bdHere(), fixes = ulFixes(), L = openAll(), now = ulNow(), by = UL_BY[B.by], id = ulId; if (by) L.sort((a, b) => (b[by] || 0) - (a[by] || 0));
 if (!L.length && !fixes.length) { box.append(make('p', 'pg-note', 'Nothing left on your list.')); } else {
 const h = make('div', 'ul-h'), th = (k, t) => { const b = make('button', 'ul-k' + (B.by === k ? ' on' : ''), t); b.type = 'button'; b.setAttribute('aria-pressed', String(B.by === k)); b.title = B.by === k ? 'Back to the order of the plan' : 'Most ' + t + ' first'; b.addEventListener('click', () => { B.by = B.by === k ? '' : k; dash.draw('up_list'); }); return b; }; h.append(th('dps', 'DPS'), th('ehp', 'EHP'), make('span', null, noTrade() ? '' : 'Up to')); box.append(h);
 const gain = (v, e, n) => make('span', 'ul-g' + (v <= -0.05 ? ' pt-neg' : ''), typeof v === 'number' && Math.abs(v) >= 0.05 ? (e || '') + signPct(v) + (n || '') : '');
@@ -1052,7 +1053,7 @@ const S = standing(); if (!guideA().basic && S) planNotes(box, S);
 });
 dash.draw('up_side', (box) => {
 box.replaceChildren(); const R = rowsOf('c_upgrades'), run = (rowsOf('c_run') || [])[0]; if (!R || !run) return;
-const d = bdHere().fix || ulNow(), p = guideA().basic ? null : planPicked(planUnit()), a = make('div', 'us-a'), hold = make('div', 'us-i'); box.append(hold);
+const d = ulNow(), p = guideA().basic ? null : planPicked(planUnit()), a = make('div', 'us-a'), hold = make('div', 'us-i'); box.append(hold);
 if (d) { const c = leadCard(d), go = c.querySelector(':is(.upc-link, .up-run)') || c.querySelector('.nj-donebtn'); c.classList.add('up-first'); if (go) go.classList.add('up-go'); a.append(bdCard(c, d)); const s = d.sym ? '' : bdSub(d); if (s) c.querySelector('.upc-t').append(make('span', 'us-s', s)); }
 hold.append(a);
 if (p && p.steps.length) { const w = make('div', 'us-w'), c = (rowsOf('roster') || []).find((r) => r.id === charKey()), F = c ? deskFigs(c) : [], b = (F.find((f) => f[1] === 'DPS') || [0])[0], e = p.est ? '\u2248' : '', l1 = make('p', 'us-n'), l2 = make('p', 'us-n' + (p.ehp_pct <= -0.05 ? ' pt-neg' : ''));
