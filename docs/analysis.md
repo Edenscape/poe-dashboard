@@ -187,7 +187,7 @@ A gear step measured as whole items says what such an item may cost: in the list
 - **It settles nothing:** `costOf` does not know it, so the plan, Best buys and every total stay as they were. A price typed under Best buys takes its place. The fold says so when the low end is over what the search stops at.
 - No estimate for: a line the crafting data cannot read, a piece with no line buyers look for, one line changed on your piece (`fix`, `cover`), a slot that was empty or plain, jewels, no trade.
 - `local/tools/known/test_rough.py` (a minute, real page) holds all of this, and that the crafting page says the same of the same item.
-- Not tested: against real listings. The level of the model is an assumption, so a whole kind of item can be off by more than the range until the player notes a few prices.
+- Not tested: against real listings. The level of the model is an assumption, so a whole kind of item can be off by more than the range until the player notes a few prices. Look first at a weapon with physical and elemental lines together: it reads low. Nor was the live page itself looked at (his browser was not signed in; the files on it are those of `main`).
 
 ## Gear searches weigh the whole item (28 Dec 2026)
 A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best overall** first, then the old one as **These lines**.
