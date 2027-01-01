@@ -1,5 +1,5 @@
 /* The crafting advisor's big tables, kept apart so craft_engine.js and craft_app.js each fit the 256 KB the live dashboard can store.
-   Written by local/tools (weights.py, implicits.py, worn.py); only EXAMPLE_SPECS, MARKUP, priceKit and DEMAND are edited by hand. Loads before both. */
+   Written by local/tools (weights.py, implicits.py, worn.py); only EXAMPLE_SPECS, MARKUP, priceKit, wantKit and DEMAND are edited by hand. Loads before both. */
 (function (root) {
   'use strict';
   /* Roll weights, from craftofexile.com: the game ships only whether a mod can roll. Written by local/tools/weights.py, which
@@ -343,6 +343,38 @@ Unrevealed Prefix Modifier (desecrated)
   // On a weapon with a fair physical line and no elemental one these two do next to nothing, so they are no hit there. [words, the kinds that keep them]: from what top players wear on physical weapons (spears: accuracy on 9 of 14;
   // maces: elemental damage on 3 of 9), and quarterstaves and talismans, which nobody read had and whose skills often turn physical into elemental.
   const IDLE = [[/^\S+ increased elemental damage with attacks$/i, /mace|quartersta|talisman/i], [/^\S+ to accuracy rating$/i, /spear/i]];
-  const data = { ENCHANT, COND, NICHE, IDLE, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, GOOD, LIFE, DEMAND, FILLER };
+  /* How wanted a mod is on a kind of item, from DEMAND, FILLER and what top players wear. worn: gives WORN, or the fresher one that came with the nightly prices. */
+  const wantKit = worn => {
+    let WORN;
+    // what top players really wear, % of rare items of a kind with each mod (written by local/tools/worn.py)
+    /* The written score, moved toward what is worn. Seen a lot pulls it up most of the way (scaled by how many items there are to go on);
+       seen little pulls it down gently, never below "good", since a mod one build needs badly still sells. Never seen changes nothing: it may be new, or read differently. */
+    const wornMove = (w, t, kind) => { const s = (((WORN = worn()).share || {})[kind] || {})[t]; if (!s) return w; const n = WORN.n[kind], sure = ((WORN.eff || {})[kind] || n) / (((WORN.eff || {})[kind] || n) + 50), d = Math.min(1, 1.1 * Math.pow(s / 100, 0.4)); return d > w ? w + 0.7 * sure * (d - w) : Math.min(w, Math.max(GOOD, w + 0.35 * sure * (d - w))); };
+    const DEMAND_WORD = { ring: 'rings', amulet: 'amulets', belt: 'belts', gloves: 'gloves', boots: 'boots', helmet: 'helmets', body: 'body armours', attack: 'attack weapons', caster: 'caster weapons and foci', shield: 'shields', quiver: 'quivers', jewel: 'jewels', other: 'this kind of item' };
+    function demandKind(slug) {
+      const x = String(slug || '').toLowerCase();
+      if (/ring/.test(x)) return 'ring'; if (/amulet/.test(x)) return 'amulet'; if (/belt/.test(x)) return 'belt';
+      if (/glove/.test(x)) return 'gloves'; if (/boot/.test(x)) return 'boots'; if (/helmet/.test(x)) return 'helmet'; if (/body/.test(x)) return 'body';
+      if (/shield|buckler/.test(x)) return 'shield'; if (/quiver/.test(x)) return 'quiver';
+      if (/quartersta/.test(x)) return 'attack';   // before staves: a quarterstaff is a martial weapon
+      if (/wand|stave|staff|sceptre|foci|focus/.test(x)) return 'caster';
+      if (/jewel|diamond|emerald|ruby|sapphire/.test(x)) return 'jewel';
+      if (/sword|axe|mace|bow|crossbow|spear|flail|dagger|claw|quarterstaff|talisman/.test(x)) return 'attack';
+      return 'other';
+    }
+    /** How wanted a mod is on this kind of item, from its wording: 0 (junk) to 1. A two-line mod gets most of its better line and a little of the other. */
+    const WANT_M = new Map();
+    function wantTxt(raw, kind) {
+      const key = kind + '|' + raw; let v = WANT_M.get(key); if (v !== undefined) return v;
+      const L = (DEMAND[kind] || DEMAND.other).concat(FILLER), S1 = String(raw || '').toLowerCase().split(/;|\n/).map(t => t.replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
+        .map(t => { const h = L.find(([re]) => re.test(t)), w = h ? h[1] : 0, m = wornMove(w, t, kind); return LIFE.test(t) ? Math.max(w, m) : kind !== 'caster' && /^(to|increased) maximum mana$/.test(t) ? Math.min(w, 0.3) : m; }).sort((x, y) => y - x);   // the better line first. Life far outweighs mana, which is worn a lot because it rolls a lot
+      v = !S1.length ? 0 : S1.length === 1 ? S1[0] : 0.7 * S1[0] + 0.15 * S1[1]; WANT_M.set(key, v); return v;
+    }
+    const demandWant = (f, kind) => wantTxt((f.tiers[0] && f.tiers[0].txt) || '', kind);
+    /** The same as a rank (lower is better; Infinity = not worth crafting for): 1 / (1 + 0.22 x rank) gives the want back. */
+    function demandRank(f, kind) { const w = demandWant(f, kind); return w < GOOD ? Infinity : (1 - w) / w / 0.22; }
+    return { kind: demandKind, want: demandWant, rank: demandRank, txt: wantTxt, WORD: DEMAND_WORD };
+  };
+  const data = { ENCHANT, COND, NICHE, IDLE, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, GOOD, LIFE, DEMAND, FILLER };
   if (typeof module !== 'undefined' && module.exports) module.exports = data; else root.PoE2CraftData = data;
 })(typeof self !== 'undefined' ? self : this);

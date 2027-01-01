@@ -16,7 +16,7 @@ window.craftMount = function (ROOT, API) {
   }
   ROOT.addEventListener('error', e => { const x = e.target && e.target.closest && e.target.closest('.ico'); if (x) (x.parentNode.closest && x.parentNode.closest('svg.ico') || x).remove(); }, true);   // offline: the words carry it alone
 
-  const { EXAMPLE_SPECS, EXAMPLES, priceKit, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, NICHE, IDLE } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
+  const { EXAMPLE_SPECS, EXAMPLES, priceKit, wantKit, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, NICHE, IDLE } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
   let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null;
   let PLAN_EV = null, RR_PAYS = null, RR_FILL = null;   // what the best plan, and the best single reroll, earn on average: the two boxes have to agree on what to do
   const GROUP_LOADS = new Map();
@@ -2932,6 +2932,8 @@ window.craftMount = function (ROOT, API) {
     if (s) { askSave(s.dataset.asksave); return true; }
     return !!e.target.closest('.ask');
   }
+  const { kind: demandKind, want: demandWant, rank: demandRank, txt: wantTxt, WORD: DEMAND_WORD } = wantKit(() => WORN);   // in craft_data.js
+  const setDem = () => { DEM = { kind: demandKind, rank: demandRank, want: demandWant, worn: WORN }; };
   function bind() {
     $('#triage').addEventListener('click', askClick);
     $('#triage').addEventListener('click', e => { const b = e.target.closest('[data-use]'); if (!b || (S.use || '') === b.dataset.use) return; S.use = b.dataset.use; AUTO_FILL = true; persist(); refreshAll(false); });
@@ -3028,33 +3030,6 @@ window.craftMount = function (ROOT, API) {
       if (e.target.id === 'rv-bone') S.reveal.bone = e.target.value; if (e.target.id === 'rv-boss') S.reveal.boss = e.target.value || null; if (e.target.id === 'rv-side') S.reveal.side = e.target.value;
       refreshAll(false); persist();
     });
-    // what top players really wear, % of rare items of a kind with each mod (written by local/tools/worn.py)
-    /* The written score, moved toward what is worn. Seen a lot pulls it up most of the way (scaled by how many items there are to go on);
-       seen little pulls it down gently, never below "good", since a mod one build needs badly still sells. Never seen changes nothing: it may be new, or read differently. */
-    const wornMove = (w, t, kind) => { const s = ((WORN.share || {})[kind] || {})[t]; if (!s) return w; const n = WORN.n[kind], sure = ((WORN.eff || {})[kind] || n) / (((WORN.eff || {})[kind] || n) + 50), d = Math.min(1, 1.1 * Math.pow(s / 100, 0.4)); return d > w ? w + 0.7 * sure * (d - w) : Math.min(w, Math.max(GOOD, w + 0.35 * sure * (d - w))); };
-    const DEMAND_WORD = { ring: 'rings', amulet: 'amulets', belt: 'belts', gloves: 'gloves', boots: 'boots', helmet: 'helmets', body: 'body armours', attack: 'attack weapons', caster: 'caster weapons and foci', shield: 'shields', quiver: 'quivers', jewel: 'jewels', other: 'this kind of item' };
-    function demandKind(slug) {
-      const x = String(slug || '').toLowerCase();
-      if (/ring/.test(x)) return 'ring'; if (/amulet/.test(x)) return 'amulet'; if (/belt/.test(x)) return 'belt';
-      if (/glove/.test(x)) return 'gloves'; if (/boot/.test(x)) return 'boots'; if (/helmet/.test(x)) return 'helmet'; if (/body/.test(x)) return 'body';
-      if (/shield|buckler/.test(x)) return 'shield'; if (/quiver/.test(x)) return 'quiver';
-      if (/quartersta/.test(x)) return 'attack';   // before staves: a quarterstaff is a martial weapon
-      if (/wand|stave|staff|sceptre|foci|focus/.test(x)) return 'caster';
-      if (/jewel|diamond|emerald|ruby|sapphire/.test(x)) return 'jewel';
-      if (/sword|axe|mace|bow|crossbow|spear|flail|dagger|claw|quarterstaff|talisman/.test(x)) return 'attack';
-      return 'other';
-    }
-    /** How wanted a mod is on this kind of item, from its wording: 0 (junk) to 1. A two-line mod gets most of its better line and a little of the other. */
-    const WANT_M = new Map();
-    function wantTxt(raw, kind) {
-      const key = kind + '|' + raw; let v = WANT_M.get(key); if (v !== undefined) return v;
-      const L = (DEMAND[kind] || DEMAND.other).concat(FILLER), S1 = String(raw || '').toLowerCase().split(/;|\n/).map(t => t.replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean)
-        .map(t => { const h = L.find(([re]) => re.test(t)), w = h ? h[1] : 0, m = wornMove(w, t, kind); return LIFE.test(t) ? Math.max(w, m) : kind !== 'caster' && /^(to|increased) maximum mana$/.test(t) ? Math.min(w, 0.3) : m; }).sort((x, y) => y - x);   // the better line first. Life far outweighs mana, which is worn a lot because it rolls a lot
-      v = !S1.length ? 0 : S1.length === 1 ? S1[0] : 0.7 * S1[0] + 0.15 * S1[1]; WANT_M.set(key, v); return v;
-    }
-    const demandWant = (f, kind) => wantTxt((f.tiers[0] && f.tiers[0].txt) || '', kind);
-    /** The same as a rank (lower is better; Infinity = not worth crafting for): 1 / (1 + 0.22 x rank) gives the want back. */
-    function demandRank(f, kind) { const w = demandWant(f, kind); return w < GOOD ? Infinity : (1 - w) / w / 0.22; }
     /** Fill the targets for a freshly pasted item: keep the wanted mods it already has (at their tier), then add the two
         most wanted mods that still fit. Never replaces targets the player chose. */
     function autoFillTargets() {
@@ -3076,7 +3051,7 @@ window.craftMount = function (ROOT, API) {
       return 'Mods filled in for you. Change them as you like.';
     }
     ROOT.__crAutoFill = autoFillTargets;
-    DEM = { kind: demandKind, rank: demandRank, want: demandWant, worn: WORN };
+    setDem();
     DEM.off = f => offBase(f);
     ENG.setUse((m, slug) => wantTxt(m.txt, demandKind(slug)));   // what a missed reveal is still good for
     /** Mod ids worth having on this item, for the reroll advice: the targets, and the
@@ -3210,7 +3185,14 @@ window.craftMount = function (ROOT, API) {
       CHARS = API.chars(STATS);
     } catch (e) { ROOT.insertAdjacentHTML('afterbegin', '<div class="errbox">Could not load the mod data. Press Refresh on the home page.</div>'); return; }
     ENG = PoE2Craft.createEngine(BUNDLE.data, BUNDLE.prices); ENG.setModWorth(markValue);
+    if (API.worth) { S = {}; setDem(); return; }
     start(saved);
+  }
+  /** What a rare with these lines would sell for, as [divines, low end, high end], for a gear step of the plan (window.crWorth below); null when a line cannot be read or nobody shops for it. */
+  async function worthOf(base, lines) {
+    const t = `Rarity: Rare\nA\n${base}\n--------\nItem Level: 82\n--------\n${lines.join('\n')}`, slug = ENG.detectSlug(t); if (!slug) return null; await ensureGroup(slug);
+    try { S = JSON.parse(localStorage.getItem('poe2craft.v1')) || {}; } catch (e) { S = {}; }   // the prices he noted since
+    const info = ENG.parseItem(t), v = info.unparsed.length || info.mods.some(x => !x.m) ? 0 : rawWorth(ENG.stateFromInfo(info)) * priceShift(DEM.kind(slug)), D = DIV(); return v > 0 ? [v, rough(v / VAL.span * D), rough(v * 3 * D)] : null;   // the high end is wider than for a sale: a buyer pays what is asked, and how seldom all these lines meet is not in the model
   }
   /** Called by the dashboard when a character's analysis changes: used by "Craft this" on its upgrade list, and by nothing else here. */
   let STATS = null;
@@ -3246,6 +3228,7 @@ window.craftMount = function (ROOT, API) {
     if (S.targets.length) runPlan(false);
     return '';
   };
+  if (API.worth) return boot().then(() => ENG && worthOf);
   ROOT.classList.add('is-empty'); ROOT.innerHTML = MARKUP;
   boot();
 };
@@ -3291,6 +3274,13 @@ function crGroup(slug) {
     return b[slug];
   });
 }
+
+/** The estimate for the gear steps on Upgrades, from the crafting page's own model but without opening that page: it reads the prices the player noted and saves nothing. */
+let CR_WORTH = null;
+window.crWorth = (base, lines) => {
+  if (!CR_WORTH) CR_WORTH = window.craftMount(document.createElement('div'), { worth: true, data: crData, group: crGroup, chars: () => null }).then((f) => { if (!f) CR_WORTH = null; return f; });
+  return CR_WORTH.then((f) => (f ? f(base, lines) : null));
+};
 
 // ----- character targets, built from each character's own upgrade rows (no copy to keep in step) -----
 const CR_ALIAS = {

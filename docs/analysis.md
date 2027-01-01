@@ -175,8 +175,19 @@ A gear step was a two-line swap on the worn rare: it kept your four best lines, 
 - Not tested: a real copy from the game (above all a ring or amulet with a catalyst: the numbers are taken as the item reads them), a followed ring or weapon
   met by a whole item, a smart refresh, whether the trade search finds such items.
 - Not done: steps that close a resistance (`fix`, `cover`, `fixc`) are still one line changed on your piece. A corrupted item's extra socket is kept on the new
-  one. No price is known, so cheap, fair and strong say nothing of divines. What top players wear together is not used here (the ready-made crafting goals use
+  one. What top players wear together is not used here (the ready-made crafting goals use
   it). A magnitude line on a pasted item is taken as counted already.
+
+## Rough prices on gear steps (1 Jan 2027)
+A gear step measured as whole items says what such an item may cost: in the list on Upgrades, on the card, under Best buys and in the Ask box. Always a range, always called an estimate.
+- **Where it comes from:** the crafting page's own model (`rawWorth`, `docs/crafting.md`), corrected by the prices the player noted there. `window.crWorth(base, lines)` in `src/craft_app.js` asks it through a `craftMount` of its own
+  that opens no page, restores no craft and saves nothing. The item: the worn base at item level 82 with the lines the step was measured with, without runes, quality or anoint.
+- **The lines are read out of the row's words** (`piecesOf` in `src/guide.js`, written by `whole_words`), so it works on analyses already made and nothing under `analysis/` changed. `test_units.py` runs `whole_words` and has the page read it.
+- **The range is ours:** half the estimate to three times it. Wider upward than for a sale, as a buyer pays what is asked and the model does not count how seldom all these lines meet. Under 10 chaos at the top end it only says "under 10 c".
+- **It settles nothing:** `costOf` does not know it, so the plan, Best buys and every total stay as they were. A price typed under Best buys takes its place. The fold says so when the low end is over what the search stops at.
+- No estimate for: a line the crafting data cannot read, a piece with no line buyers look for, one line changed on your piece (`fix`, `cover`), a slot that was empty or plain, jewels, no trade.
+- `local/tools/known/test_rough.py` (a minute, real page) holds all of this, and that the crafting page says the same of the same item.
+- Not tested: against real listings. The level of the model is an assumption, so a whole kind of item can be off by more than the range until the player notes a few prices.
 
 ## Gear searches weigh the whole item (28 Dec 2026)
 A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best overall** first, then the old one as **These lines**.

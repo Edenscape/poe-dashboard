@@ -113,6 +113,38 @@ function rangeLine(d) {
   const say = (L) => L.filter(([v]) => Math.abs(v) >= 0.05).map(([v, w]) => signPct(v) + ' ' + w).join(', ') || 'no change', a = say(end(0)), b = say(end(1));
   return a !== b ? make('p', 'pg-note rng-l', 'Depends on the item: ' + a + ' for ' + RANGE_W[R.from] + ', ' + b + ' for ' + RANGE_W[R.to] + '.') : null;
 }
+// ----- Rough prices of a gear step (1 Jan 2027). Rares have no price list, so this is the crafting page's own estimate (crWorth in craft_app.js) for the pieces the step was
+// measured with, always as a range. It is only shown: costOf does not know it, so it orders nothing and leaves nothing out
+/** the pieces the row speaks of, {grade: [line]}, from the words whole_words in autoplan.py writes; those that gain nothing are left out */
+function piecesOf(d) {
+  const t = String(d.detail || ''), m = /^Measured as a whole new item in place of yours: (.+?)\. That one gives /.exec(t), W = { Cheap: 'cheap', Fair: 'fair', Strong: 'good' }, P = {}; if (!m) return null;
+  const cut = (s) => s.split(/, (?!Evasion|Energy Shield|Cold |Lightning |Chaos |and )/); t.replace(/ A (cheap|fair|strong) one \((.+?)\) gives /g, (_, g, l) => { P[W[g[0].toUpperCase() + g.slice(1)]] = cut(l); });
+  const main = /^Cheaper: /.test(d.upgrade) ? 'cheap' : /only a strong one beats/.test(d.why || '') ? 'good' : /^Even a cheap one beats yours\./.test(d.why || '') ? 'cheap' : 'fair', L = ['cheap', 'fair', 'good'], R = d.range || {}, a = R.from ? L.indexOf(R.from) : L.indexOf(main), b = R.to ? L.indexOf(R.to) : a;
+  P[main] = cut(m[1]); return { main, by: L.filter((g, i) => P[g] && (g === main || (i >= a && i <= b))).map((g) => [g, P[g]]) };
+}
+/** [divines, low, high] as words: '1 to 6 div', '12 c to 2 div'. Under 10 chaos the low end says nothing */
+const roughTxt = ([v, a, b]) => (v > 300 ? 'over 150 div' : / c$/.test(b) && parseFloat(b) <= 10 ? 'under 10 c' : a === b ? 'about ' + a : (a.split(' ')[1] === b.split(' ')[1] ? a.split(' ')[0] : a) + ' to ' + b), ROUGH = new Map(), roughKey = (d) => charKey() + '|' + d.upgrade + '|' + d.detail;
+async function roughOf(d) {
+  if (noTrade() || !isGearRow(d) || DONE_COST[d.cost] || !window.crWorth) return null; const P = piecesOf(d); if (!P) return null;
+  const k = roughKey(d), base = await slotBase(d.slot); if (!base) return null; const L = []; for (const [g, lines] of P.by) { const r = await window.crWorth(base, lines); if (r) L.push([g, r]); }
+  const main = (L.find(([g]) => g === P.main) || [])[1]; if (!main) return null; const out = { main: roughTxt(main), low: main[0] / 2, grade: P.main, L }; ROUGH.set(k, out); return out;
+}
+window.roughTold = (d) => (ROUGH.get(roughKey(d)) || {}).main || '';   // for the Ask box, once a card has worked it out
+/** for a row of a list: put(words) at once when it is known, and again when it comes out otherwise */
+window.roughPut = (d, put) => { const c = costOf(d); if (!c || c.real || c.find || !isGearRow(d)) return; const a = window.roughTold(d); if (a) put(a); roughOf(d).then((R) => { if (R && R.main !== a) put(R.main); }, () => {}); };
+/** the whole of it, for the fold; '' when it would only repeat the card */
+function roughLine(d, R) {
+  const c = costOf(d), cap = c && !c.real && c.div, ch = R.L.find(([g]) => g === 'cheap'), fits = R.grade !== 'cheap' && ch && ch[1][0] / 2 <= cap; if (R.L.length < 2 && !(cap && R.low > cap)) return '';
+  return 'Rough price' + (R.L.length > 1 ? 's, estimates and not listings: ' : ', an estimate and not a listing: ') + (new Set(R.L.map(([, r]) => roughTxt(r))).size > 1 || R.L.length < 2 ? R.L.map(([g, r]) => roughTxt(r) + ' for ' + RANGE_W[g]).join(', ') : R.main + ' for any of them') + '.' + (cap && R.low > cap ? ' The search stops at ' + fmtDiv(cap) + ' div, so ' + RANGE_W[R.grade] + ' may not be in it' + (fits ? ': look for a cheap one first.' : '.') : '');
+}
+async function roughDraw(d, card) {
+  const put = (R) => {
+    const c = costOf(d), t = card.querySelector('.gts .gt-cost'); if (!c || c.real || c.find || !R) return;   // a price typed or listed says more
+    if (t) { t.childNodes.forEach((n) => { if (n.nodeType === 3) n.textContent = 'Estimate ' + R.main; }); t.title = 'A rough guess for ' + RANGE_W[R.grade] + ', by how wanted its lines are and how high they roll. Not a listing.' + (c.div ? ' The search stops at ' + fmtDiv(c.div) + ' div.' : ''); }
+    const more = card.querySelector('.upc-more'), say = roughLine(d, R); if (!more || !say) return; let p = more.querySelector('.rough-l'); if (!p) { p = make('p', 'pg-note rough-l'); (more.querySelector('.rng-l') || more.children[0]).after(p); } p.textContent = say;
+  };
+  await null; put(ROUGH.get(roughKey(d))); try { put(await roughOf(d)); } catch (e) { /* no mod data: the row stays as it was */ }
+}
 // where the build stands after a step of the plan and every step before it. Not beside a gain measured another way (sorted by a gain, or a passive of another plan)
 function runLine(d) {
   const p = planPicked(planUnit()); if (!p || upGoal() || !(d.ord < 1000) || (isTreeUp(d) && passGoal() !== p.id)) return '';
@@ -123,6 +155,7 @@ function runLine(d) {
 window.guideCard = (d, card, gains, more) => {
   const s = sureOf(d), t = sureTag(d), no = guideA().basic ? '' : whyNot(d, planPicked(planUnit()), rowsOf('c_upgrades') || []); if (t) gains.append(t);
   const rg = rangeLine(d); if (rg) { const at = card.querySelector('.gts'); if (at) at.after(rg); }
+  if (isGearRow(d)) roughDraw(d, card);
   if (no) { const x = make('p', 'upc-l sure-l not-l'); x.append(make('b', null, 'Not in your plan: '), no); const at = card.querySelector('.upc-l'); if (at) at.before(x); }
   const l = card.querySelector('.upc-l:not(.upc-get, .sure-l)'), w = whyLine(d); if (l && w) { l.textContent = w; if (d.why && firstSentence(d.why) === String(d.why).trim()) { const p = make('p'); p.append(make('b', null, 'Why: '), d.why); more.append(p); } }
   const H = howTo(d); guideFold(d, s, H, more, more.children[1] || null); { const t = runLine(d); if (t) more.append(make('p', 'pg-note', t)); const v = movedLine(d); if (v) more.append(make('p', 'pg-note', v)); }
@@ -214,6 +247,7 @@ function buyRow(p, bud, best) {
   m.append(g);
   const L = [1, 2, 3].map((n) => ({ u: d['link' + n + '_url'], l: d['link' + n + '_label'] })).filter((x) => safeTradeUrl(x.u)), lines = L.map((x) => x.l).find((l) => l && !/^best .*overall/i.test(l));
   if (lines && !String(d.upgrade).includes(lines)) m.append(make('small', null, 'Look for: ' + lines));
+  { const e = make('small'); window.roughPut(d, (t) => { e.textContent = 'Estimate ' + t + ', not a listing'; m.append(e); }); }
   L.forEach((x, i) => { const b = make('a', 'pg-btn upc-link', L.length > 1 ? buyName(x.l, i) : 'Search trade'); b.prepend(sy('search')); b.href = capUrl(x.u); b.target = '_blank'; b.rel = 'noopener'; b.title = (x.l || 'Trade search') + ', up to ' + fmtDiv(urlCap(x.u)) + ' div'; a.append(b); });
   inp.type = 'number'; inp.min = '0'; inp.step = '0.1'; inp.inputMode = 'decimal'; inp.placeholder = c.real && !c.typed ? divTxt(c.div).replace(/ div$/, '') : 'max ' + fmtDiv(p.div); if (c.typed) inp.value = String(c.div);
   inp.setAttribute('aria-label', 'Price you found for ' + d.upgrade + ', in divines');

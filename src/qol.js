@@ -188,16 +188,20 @@ dash.onData(() => {
 // ----- "Craft this": open the crafting advisor on a white base of the slot's item with the upgrade's mods as targets
 const GEAR_SLOT = /^(helmet|body armour|gloves|boots|amulet|ring ?\d?|belt|weapon ?\d?.*|offhand|shield|quiver|focus)$/i;
 function isGearRow(d) { return d && (d.cost === 'Gear' || d.cost === 'Cheap') && GEAR_SLOT.test(String(d.slot || '').trim()); }
-async function craftThis(d) {
-  const M = metaRow();
-  if (!M) return;
-  let base = null, ilvl = null;
+/** the base worn in a slot, from the build code; null when it cannot be read */
+async function slotBase(slot) {
+  const M = metaRow(); if (!M) return null;
   try {
     let c = profileCache[M.id];
     if ((!c || !c.P || c.code !== M.code) && M.code) { const xml = await decodeBuild(M.code); c = profileCache[M.id] = { code: M.code, P: parseProfile(xml) }; }
-    const it = c && c.P && c.P.items[d.slot];
-    if (it) base = it.rarity === 'rare' || it.rarity === 'unique' ? it.base : it.name;
-  } catch (e) { base = null; }
+    const it = c && c.P && c.P.items[slot];
+    return it ? (it.rarity === 'rare' || it.rarity === 'unique' ? it.base : it.name) || null : null;
+  } catch (e) { return null; }
+}
+async function craftThis(d) {
+  const M = metaRow();
+  if (!M) return;
+  const base = await slotBase(d.slot), ilvl = null;
   showView('craft');
   let host = null;
   for (let i = 0; i < 60 && !(host && host.__crLoad); i++) { await new Promise((r) => setTimeout(r, 100)); host = document.querySelector('#craft .cr'); }
