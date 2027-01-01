@@ -14,7 +14,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 1 Jan 2027, after crafts follow themselves.
+Last updated: 1 Jan 2027, after a look at how the project is run.
 
 ## Released
 - Latest release: **2027.1.1.1** (tag on `6f5d797`, 1 Jan 2027): the redesign and everything on `main` up to that commit.
@@ -33,17 +33,23 @@ Last updated: 1 Jan 2027, after crafts follow themselves.
 ## In progress
 **The redesign** (`docs/page.md`, The frame of a page and The desk), from the owner's canvas "Exile Desk redesign" in his artifacts. Every page is built, on `main` and on the live dashboard. Titles stay short.
 - **Left:** a look at the live page itself, on a PC and at phone width (his Chrome was not connected when it was published; the same files ran clean in a test browser). It is released.
-- His own check (his skill `poe2-dashboard-verify`) still names the old pages: Home's cards are `.dk-c` (the first press picks, `[data-desk=build]` opens), Gear and Overview are one page, Build, and `strats.js` and `strats_maps.js` are stored short now, so its drift check cannot find them word for word.
 
 ## Next
-1. **A crafting rule to see in the game (waits for the owner to try it)** (`docs/crafting.md`, What a bone offers): whether a lich omen really makes all three offers that lich's, as the plans now count. The page asks for it under Unsure rules.
-2. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
+1 to 4 come before new features (the owner's choice, 1 Jan 2027): building goes faster than checking.
+1. **The crafting checks run by themselves:** of the 21 in `local/tools/known/`, GitHub runs only `test_items.js` (through `test_units.py`). Run them in `checks.yml` on every push, as a job of their own: 16 of the 17 `.js` ones took about 5 minutes one after
+   another (`test_smart.js` not timed: it is slow and wants memory, so alone); the four `.py` ones need a browser. First put `test_high.js` right: it fails since `42a05db` only because it looks for the words "The method", which the redesign took off the High-end page.
+2. **A shorter test list for the owner** (`docs/release-test.md`): 67 lines are open, 57 of them for what is released already. Keep the 10 that matter most, and park the rest in a list nobody is asked to go through.
+3. **The owner's own check knows the new pages** (his skill `poe2-dashboard-verify`; a chat proposes the change and he saves it): it still names the old ones. Home's cards are `.dk-c` (the first press picks, `[data-desk=build]` opens), Gear and Overview are one page, Build,
+   and `strats.js` and `strats_maps.js` are stored short now, so its drift check cannot find them word for word.
+4. **A fresh checker before each release:** one agent that did not build the change tries to break what is new since the last release, and its faults are dealt with before the owner gets his test list. Write it into the release steps in `CLAUDE.md`. No standing team of agents.
+5. **A crafting rule to see in the game (waits for the owner to try it)** (`docs/crafting.md`, What a bone offers): whether a lich omen really makes all three offers that lich's, as the plans now count. The page asks for it under Unsure rules.
+6. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
-3. **Rough prices on gear steps** (`docs/analysis.md`, Whole items): cheap, fair and strong have no divines. A range, clearly called an estimate, that never settles a close call.
-4. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
-5. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
+7. **Rough prices on gear steps** (`docs/analysis.md`, Whole items): cheap, fair and strong have no divines. A range, clearly called an estimate, that never settles a close call.
+8. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
+9. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
 
-1 and 2 wait for the owner, so "do the next item" means what is left of the redesign, then 3. After 5 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
+5 and 6 wait for the owner, so "do the next item" means 1 to 4 in turn, then 7. What is left of the redesign is done when his Chrome is connected. After 9 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 
