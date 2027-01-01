@@ -1,7 +1,7 @@
 # The page
 
 How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
-Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
+Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`, `docs/not-tried.md`. What was tested is in `git log`.
 
 ## Room (29 Dec 2026)
 A stored page file may be at most 256 KB; `build.py` says what is left, and `live_fold.py` what each file is as the live dashboard stores it. Measured 1 Jan 2027, room left: `craft_app.js` 6 KB, `strats.js` 6 KB (it carries `quick.js` and `guide.js`), `more.js` 12 KB, `strats.css` 13 KB (it carries `font.css` and

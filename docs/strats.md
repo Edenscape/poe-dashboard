@@ -1,7 +1,7 @@
 # Strats
 
 How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
-Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
+Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`, `docs/not-tried.md`. What was tested is in `git log`.
 
 ## One version of each page (29 Dec 2026)
 What to do is open; the reasons, the reports and the sources are closed sections under it (the rules: `docs/page.md`, One view).

@@ -1,7 +1,7 @@
 # Data and tests
 
 How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
-Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`. What was tested is in `git log`.
+Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`, `docs/not-tried.md`. What was tested is in `git log`.
 
 ## Reading poe.ninja's build codes
 Two things do: the good mods of this league (`read_worn.js`) and top players' passives (`analysis/references/top-trees.md`). Measured 27 Dec 2026: about 20 reads, then it refuses (429), and gives back
