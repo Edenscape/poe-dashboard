@@ -88,8 +88,37 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: window, path: window.png }
+  # The same file people download, in its own window, gone through like a player would (docs/app.md, The window, tried by GitHub). Its pictures are kept: artifact "pages"
+  window:
+    name: Every page in the window
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps: &window
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python -m pip install playwright==1.66.1 pillow==13.0.0 uv==0.14.0
+      - uses: actions/download-artifact@v4
+        with: { name: download }
+      - name: A screen the size of a player's
+        shell: pwsh
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force; Start-Sleep 2
+      - run: python -X utf8 local/tools/window_test.py Exile-Desk.exe --out shots ${{ github.job == 'analysis' && '--analyse' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ github.job == 'analysis' && 'analysis-pages' || 'pages' }}", path: shots }
+  # An analysis pressed in the window, a step of its plan taken, and the next. Only by hand (Run workflow), which comes before a release: a tag does not wait for it
+  analysis:
+    name: An analysis in the window
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 110
+    steps: *window
   release:
-    needs: windows
+    needs: [windows, window]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:

@@ -59,7 +59,8 @@ dash.onData(() => {
   const rs = rowsOf('settings');
   if (rs) {
     const saved = rs[0] || {};
-    LOCAL = LOCAL.filter((c) => !c.at || (Date.now() - c.at < 5000 && !isSame(applyPatch(readBack(saved), c.p), readBack(saved))));   // saved and come back, or written over on another device since
+    // saved and come back, or written over on another device since. Saves go out in order, so with one come back those before it are too: an Undo under a second Done was laid over it again
+    const at = LOCAL.map((c) => !!c.at && isSame(applyPatch(readBack(saved), c.p), readBack(saved))).lastIndexOf(true); LOCAL = LOCAL.filter((c, i) => !c.at || (i > at && Date.now() - c.at < 5000));
   }
   const free = (el) => document.activeElement !== el;
   const s = settingsNow();

@@ -115,7 +115,7 @@ function showView(v) {
   if (pg && pg.scrollIntoView) pg.scrollIntoView({ block: 'start' });
   applyTheme();
 }
-document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => showView(b.dataset.go)));
+document.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => { if (UP.step === 3) closeAdd(); showView(b.dataset.go); }));   // a character that was added is done with: Home is Home again
 
 // ----- the start page: the character on top and the cards (desk.js), then a row for a drop and the best farm (index.html, #home-start)
 function startChar() {   // the character used last, else the first one with a page of its own, else the first one
