@@ -815,7 +815,7 @@ selectTab(to);
 }
 function tourEnd(all) {
 const A = tourAt; if (!A) return; tourAt = null; clearInterval(A.tick); document.querySelectorAll('.tour, .tour-ring').forEach((x) => x.remove()); removeEventListener('resize', tourPlace); removeEventListener('scroll', tourPlace, true);
-if (all && A.from === 'home' && VIEW !== 'home') showView('home');   // skipped: back where it began, which on a first start is the page to begin on
+if (all && A.from === 'home' && VIEW !== 'home' && VIEW === TOUR[A.steps[A.i]][0]) showView('home');   // skipped, on a page it opened itself: back where it began, which on a first start is the page to begin on
 if (window.backHold) window.backHold(false);
 saveSettings({ tour: Object.assign({}, tourSeen(), all ? { home: 1, char: 1 } : A.done) }).catch(() => { /* it may show once more */ }); if (A.back && A.back.focus && A.back.getClientRects().length) A.back.focus({ preventScroll: true });
 }
