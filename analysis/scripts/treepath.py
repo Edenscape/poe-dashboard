@@ -167,9 +167,17 @@ def main_skill(x, group):
     for n in re.findall(r'<Gem [^>]*nameSpec="([^"]*)"', g):
         if skill_text(html.unescape(n)): return html.unescape(n)
     return ''
+_keeps = []
+def keeps():
+    """True when the Path of Building installed lets a locked passive connect others, as the game does (since 30 Dec 2026). The ones before dropped what only such a passive held, and those were put back here:
+    done for one that keeps them, they counted twice in every change and never in the build itself (1 Jan 2027: 7.9% more boss DPS on each row)"""
+    if not _keeps:
+        try: _keeps.append('isUnlockConstraintMet' in open(os.path.join(os.path.dirname(DATA()), 'Classes', 'PassiveSpec.lua'), encoding='utf-8', errors='replace').read())
+        except OSError: _keeps.append(False)
+    return _keeps[0]
 def uncounted(t, al, text, readd=True, names=()):
     """the lines of these passives (and anointed names) that Path of Building does not count, in words it can read"""
-    gone = set(t.hidden(al)) if readd else set(); out = []
+    gone = set(t.hidden(al)) if readd and not keeps() else set(); out = []
     for i in sorted(set(al) | {k for k, v in t.n.items() if names and str(v.get('name')).lower() in names and v.get('isNotable') and not v.get('ascendancyName')}):
         for s in t.n.get(i, {}).get('stats') or []:
             for l in str(s).split('\n'):
@@ -207,7 +215,7 @@ if __name__ == '__main__':   # treepath.py --build build.xml --tree tree.json [-
     ap = argparse.ArgumentParser(); ap.add_argument('--build', required=True); ap.add_argument('--tree', required=True); ap.add_argument('--group', default=''); ap.add_argument('--max', type=int, default=12)
     a = ap.parse_args(); x = open(a.build, encoding='utf-8', errors='replace').read(); t = Tree(a.tree); text = skill_text(main_skill(x, a.group))
     ids = lambda s: {int(i) for i in s.split(',') if i}; m = re.search(r'<Spec [^>]*? nodes="([^"]*)"', x); al = ids(m.group(1)) if m else set(); core = al - set().union(set(), *map(ids, re.findall(r'<WeaponSet\d[^>]*? nodes="([^"]*)"', x)))
-    nm = lambda L: [t.n[i].get('name') for i in L]; out = {'locked': [], 'unread': [], 'hidden': nm(t.hidden(al))}
+    nm = lambda L: [t.n[i].get('name') for i in L]; out = {'locked': [], 'unread': [], 'hidden': [] if keeps() else nm(t.hidden(al))}
     for i in sorted(t.lock):
         u = None if i in al or t.open(i, al) else t.unlock(core, i)
         if u and len(u['keep']) <= a.max: out['locked'].append({'id': i, 'name': t.n[i].get('name'), 'needs': nm(u['needs']), 'points': len(u['keep']), 'alloc': u['keep'], 'temp': u['temp'], 'temp_names': nm(u['temp']), 'stats': [l for j in u['needs'] + [i] for l in lines_for(t.n[j].get('stats'), text)]})
