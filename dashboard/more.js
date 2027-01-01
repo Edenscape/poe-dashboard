@@ -559,6 +559,9 @@ box.append(go); el.append(box);
 });
 });
 
+document.addEventListener('click', (e) => { if (DONE_CARDS.length && VIEW === 'char' && !(e.target.closest && e.target.closest('.dn-card')) && DONE_CARDS.some((c) => c.id === charKey())) doneClose(charKey()); });
+dash.onData(() => { const R = rowsOf('roster') || []; DONE_CARDS.filter((c) => R.some((r) => r.id === c.id && (r.running || r.requested))).forEach((c) => doneClose(c.id)); });
+
 const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;   // the open tab of a character
 function gnMark() { if (window.deskMark) window.deskMark(); }   // desk.js
 const SV_DRAWS = ['gear_cards', 'bd_step', 'bd_item', 'bd_rest', 'bd_money', 'bd_area', 'up_list', 'up_side', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off

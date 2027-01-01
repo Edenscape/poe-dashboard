@@ -1,7 +1,7 @@
 # The Windows app
 
 How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
-Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`, `docs/not-tried.md`. What was tested is in `git log`.
+Every page is opened in the Windows window before a release (`docs/app.md`, The window, tried by GitHub). Unless a part says otherwise, nobody has looked at it on a real phone or in the game: `docs/release-test.md`, `docs/not-tried.md`. What was tested is in `git log`.
 
 ## The name: Exile Desk (31 Dec 2026)
 It was PoE2 Dashboard (and Poe Dashboard in a few places). The repository keeps its address, as installed apps update from it.
@@ -33,7 +33,24 @@ which showed only once the app was opened again. A save that fails does not hold
 - **How are the analyses doing** (`deepList`, asked every 4 seconds) read and parsed every timing log and every waiting result each time. `kept` does it once per change of a file (time and size); one written in the last two seconds is always read. What it hands out is shared: copy before changing it (`eta` does).
   The walk through `poe2-analysis` and Path of Building's folder is kept for 10 seconds (`trees`): its time is only shown to 20. With 30 characters and 3,600 files: 1 ms in place of 63.
 - **A backup** goes back in side by side, each document in its own line; one that cannot be saved is said after the rest are in.
-- Not tested: on Windows, and an update from one version to the next in the app's own window.
+- Not tested: an update from one version to the next in the app's own window.
+
+## The window, tried by GitHub (2 Jan 2027)
+The owner does not test by hand. `local/tools/window_test.py` opens the built `Exile-Desk.exe` on a Windows runner with a screen of 1920 by 1080 and goes through it with real presses. Two jobs of `release.yml`:
+- **Every page in the window** (11 minutes, before every release and with Run workflow; a release waits for it): each page in the full window, at two thirds and at the smallest the app allows (900 by 600), closed sections shut and open, down to its foot; the first start; a code pasted; a backup made, and restored on a second empty folder; Back with the height it was left at;
+  Windows turned light and dark with the app open, its title bar too; Dark, Gold and Red; one of everything that is saved, then closed with the cross and opened again, with no pale flash; the same next step on Home, Build and Upgrades, and on Tree when it is a passive; Done and Undo; Ctrl+K; the clipboard.
+- **An analysis in the window** (13 minutes, only with Run workflow, so that a release does not wait for it): an analysis pressed on the page, the same next step everywhere, a passive step taken in the build code itself, analysed again, and What became of the last plan: that step done, a reason for each one dropped.
+- **On every page** (`LOOK`, `PALE`, `see`): words cut off by the window or a box, a button that something lies over, words over words or over a button, a part never drawn, a next to empty page, a picture that did not load, NaN and the like, a script error, words under 3 to 1 on a plain colour.
+- **Pictures** of every page are in the run's artifacts, `pages` and `analysis-pages`. Look at them: three of the faults below were seen there first, and became a check. Characters are made up (`sample.json`), as the artifacts are public.
+- **How the window is reached:** WebView2's debugging port, opened by a policy in the runner's registry (HKLM, `AdditionalBrowserArguments`, by the name of the file). HKCU is not read, and the variable Edge offers is one that the app sets itself. So the file tested is the file people download, and nothing in it can open that port.
+  Playwright holds a page it finds on light: `emulate_media(.. 'null')` lets it follow Windows again.
+- **To work on it** with no Windows: `go build` in `app/`, then `window_test.py <that file> --out shots --sizes full` (5 minutes, in a test browser; what only the window has is named as SKIP). Nothing else may hold port 47653, or the page's own storage is another one after a restart.
+- **It can fail:** on 2 Jan 2027 nine things were broken on purpose on a branch (`window-probe`, run 53173252069), and it named eight: a covered tick box, words cut off, another step on Home, Back that skips one, a title bar that stays pale, a pale flash on a dark start, a price that is not saved, a window without a smallest size. The ninth, an empty Skills page, it missed, and has a check since.
+- **What it found the first night:** Watch items I copy could not be ticked on Craft in a window of 1700 or wider (the title row lay over it); the farm beside the list on Strats was out of place and its Atlas button lay over Full setup (two parts shared the class names `fs-a` and `fs-r`); the trees' names on Atlas ran up over the zoom buttons when the page was scrolled; a first start went to Craft after six seconds and stayed there;
+  the Analysis done card stayed over the step's button and through the next analysis, and Save and analyse spoke of a Claude chat that the app does not open;
+  Done, Undo and Done again within five seconds showed the step as not done; Home kept showing Add a character after one was added; the quick result's figures lay over each other in a small window.
+- **Not seen by it:** the trade site, the game, the box over the game (the job before it tries that on Windows), a phone, an update from one version to the next, a slow PC, whether something is ugly or advice is good. A dropped step has a reason; whether you agree with it is not checked. Only one made-up build, a Spark Sorceress, goes through the window.
+- Not done: after the first step was ticked Done, Build still explains it under the plan (Your Intelligence, Why this comes first), as the figures are those of the last analysis.
 
 ## Seen while you play (2 Jan 2027)
 The owner does not test by hand, and asked that it be seen without him. `local/seen.js` (Windows app only) notes which parts worked and which went wrong, from what the app handles anyway. Settings > Seen while you play: closed, there only once something was seen, with one button that copies the list for a chat.
@@ -81,7 +98,6 @@ fix. `sampleOpen` in `local/app.js` saves it as the character `sample` when some
   true` on the document keeps it out of the crafting page's targets, price alerts and "your first character".
 - **To make it again** after a patch or when the analysis changes a lot: `live_run.py` on a document with the sample's code (5 minutes), then
   `local/tools/make_sample.py <request.json> <merge.json>`. It is never a real player's build: `test_units.py` lets only this one build ship (`SAMPLE`).
-- Not tested: the sample beside a real character, a backup with it in.
 - Not done: it ages (prices, league), and nothing reminds anyone to make it again. Its damage is low for a level 85 character.
 
 ## The loading screen is a skeleton (28 Dec 2026)

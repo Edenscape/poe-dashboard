@@ -4,23 +4,14 @@
 What was tested without those is in `git log` and the area's file. The ten that the owner is asked for are in `docs/release-test.md`.
 
 - **At the end of each line, who can see it:** `[seen: ..]` the app notes it by itself while the owner plays, by that name in its list (`docs/app.md`, Seen while you play; `DEF` in `local/seen.js`). Read that list before anything here: `docs/release-check.md`, What the app saw by itself.
-  `[window]` the test of the app's own window on GitHub is meant to cover it (`HANDOFF.md`, Next, The app's own window, until it is there). `[eye]` no program can tell: it takes someone who looks, at a picture, a phone or the game itself.
+  `[window]` the test of the app's own window on GitHub could see it and does not yet (`docs/app.md`, The window, tried by GitHub; nothing at the moment). What it does see is not in this list. `[eye]` no program can tell: it takes someone who looks, at a picture, a phone or the game itself.
 - **A new line** comes here when it does not beat one of those ten. It says at its end who can see it. Delete a line when the list has it as seen to work on a version since the part last changed, when the owner happens to say that it works, or when the part is gone.
 - **Names** in the older lines are from before the redesign: Overview and Gear & skills are Build and Skills now, Passive tree is Tree, Crafting is Craft.
 
 ## The page and the app window (`docs/page.md`, `docs/app.md`)
-- **App window:** on Home press another character's card, rename it with the pencil and paste a drop at the bottom (`docs/page.md`, The desk). [window]
-- **App window:** open a character: the big figure ends where its bar ends, nothing touches, and pressing the name switches character. Make the window narrower: the same. Then a phone, on the live dashboard. [eye, window]
-- **App window:** open a character, then Gear & skills and the Passive tree: class art, gems, passives and runes are sharp, and none is missing (`docs/page.md`, Pictures). [eye, window]
-- **App window, light:** open a character and look at Gear & skills, Passive tree and Crafting with an item: every word and picture can be made out. [eye, window]
-- **App window:** in Windows' settings turn apps to light (Personalisation, Colours): the dashboard and its title bar turn light while it is open. Close and open it: no dark flash. Then Settings > Light or dark > Dark: both turn dark and stay so after a restart. [window]
-- **App window:** open the app: your character is on top with its next step, the same one its Overview, Upgrades and tree name. Press Ctrl+K and type part of a passive: it goes there. [window]
-- **App window:** on Gear & skills press a few items: the card, the square's badge and What to change name the same step, and the card's tiers and needs are the game's. Then press a change on Passive tree: it flies there on the map. [window]
-- **App window:** press Open everything on the Overview and on a farm under Strats, and type a price under Best buys on Upgrades. Close the app and open it again: all three are as you left them. [window]
-- **App window:** on Upgrades mark the step at the top Done: the next one takes its place, and Undo brings the first back. The figures under After your plan on the Overview do not move. [window]
-- **App window:** copy on a crafting plan: what you paste elsewhere is the plan's next step. [window]
-- **App window:** open the sample character beside your own, make a backup, restore it: both are there. [window]
-- **App window:** pick another accent colour in Settings and look at each page once. [eye]
+- **App window:** open a character: the big figure ends where its bar ends. Then a phone, on the live dashboard. That no words lie over others, and that the name switches character, is tested. [eye]
+- **App window:** open a character, then Gear & skills and the Passive tree: class art, gems, passives and runes are sharp (`docs/page.md`, Pictures). That none fails to load is tested, and a chat looked at them on 2 Jan 2027. [eye]
+- **App window, light:** open a character and look at Gear & skills, Passive tree and Crafting with an item: every word and picture can be made out. Words on a plain colour are tested (3 to 1 at least); over a picture or glass they have to be looked at. [eye]
 - **App window:** start the app on a slow PC: the grey shapes give way to the page without a jump. [eye]
 
 ## An analysis (`docs/analysis.md`)

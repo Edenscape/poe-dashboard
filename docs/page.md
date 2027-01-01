@@ -1,7 +1,7 @@
 # The page
 
 How it works, the figures that are our own choice, what was not tested and what was not done. Read the part you change; put what a later change needs back in here.
-Unless a part says otherwise, nobody has looked at it in the Windows window, on a real phone or with a non-ivory accent: `docs/release-test.md`, `docs/not-tried.md`. What was tested is in `git log`.
+Every page is opened in the Windows window before a release (`docs/app.md`, The window, tried by GitHub). Unless a part says otherwise, nobody has looked at it on a real phone or in the game: `docs/release-test.md`, `docs/not-tried.md`. What was tested is in `git log`.
 
 ## Room (29 Dec 2026)
 A stored page file may be at most 256 KB; `build.py` says what is left, and `live_fold.py` what each file is as the live dashboard stores it. Measured 1 Jan 2027, room left: `craft_app.js` under 1 KB (shared parts go in `craft_data.js`, as `priceKit` and `wantKit` did), `strats.js` 1 KB (it carries `quick.js` and `guide.js`), `more.js` 12 KB, `strats.css` 13 KB (it carries `font.css` and
@@ -32,7 +32,7 @@ Settings > Look and feel > Light or dark: Match my device (the default), Light o
 - **The frost** in light is the same points made pale (`frPale` in `frost.js`) under thin veils; the sheet is thicker at its top, where it lies over the art. `frost.py` checks both looks.
 - A picture in a `url()` cannot be a pair: the arrows on selects have a `[data-look="light"]` rule at the end of `look.css`.
 - **The app:** `savedLook` and `windowsLight` choose the window's first colour, then the page tells it (`/api/look`).
-- Looked at on the live dashboard itself in Chrome, with the game's pictures (30 Dec 2026). Not tested: the app's own window, a real phone.
+- Looked at on the live dashboard itself in Chrome, with the game's pictures (30 Dec 2026), and in the app's own window (2 Jan 2027, `docs/app.md`, The window, tried by GitHub). Not tested: a real phone.
 - Not done: the box over the game stays dark, as it lies over the game.
 
 ## One view: one version of each page (29 Dec 2026)
@@ -111,7 +111,7 @@ Built from the owner's canvas (see The desk). On a PC (from 861 wide) a page is 
 - **What to do first** (`nextSteps`) has one rule more (`hitStep`): with nothing broken and no resistance short, a physical hit under 70% of its aim puts the step that raises it most first (1% or more, from `live.ups`; it needs a picked plan). The plan keeps its own numbers, so it can be step 8.
 - **Gains are plain, a loss is red** in every list. A new list uses `gainTag` and needs nothing more. The plan's gains were measured in its own order, so a step done early can give a little more or less than its row says.
 - **A character with no analysis** (`basic_view`, only the live dashboard has them): its gear in the column too.
-- Not tested: the app's own window, a phone in the hand, a non-ivory accent, Text size, a build whose worst hit is not physical.
+- Not tested: a phone in the hand, Text size, a build whose worst hit is not physical.
 
 ## Back (30 Dec 2026)
 The owner asked for one, on phones first and then on a computer. `src/back.js` (in `main.js`), `#nav-back`.
@@ -131,7 +131,8 @@ The owner asked for one, on phones first and then on a computer. `src/back.js` (
 - **What it points at** is a list: the second is taken only when the first has not come after 0.9 s. Pick something under half a screen high, so that the words fit under or over it (beside it on a computer).
 - **Where it lands is measured** (`tourPin`): the live dashboard's frames put what is pinned 16px lower than the app does, and Text size stretches it.
 - **Back:** the whole walk is one move (`window.backHold` in `back.js`).
-- Not tested: a real phone, a non-ivory accent.
+- **On the app's first page** (2 Jan 2027) it begins there (`first`): its two steps on Home had nothing to point at any more, so after six seconds it went to Craft, and Skip left a new player there. Skip now goes back to Home when it began there.
+- Not tested: a real phone.
 
 ## The loading screen (30 Dec 2026)
 `local/boot.html`, for the app and the live dashboard (`live_fold.py` puts its styles at the end of `page.css` and its shapes at the top of `index.html`). The owner asked for the logo first, then a skeleton that stays a little.
@@ -175,7 +176,7 @@ All in `src/record.js` (in `guide.js`); styles at the end of `look.css`. What it
 
 **Lines, pills and buttons** (29 Dec 2026, last block of `look.css`): the owner asked for less of what makes pages look machine-made. Rows are held together by space. A line only starts a new part of a page, or
 belongs to the game's item card and to tables. One filled button a page, the next step's: while it shows, Analyse beside it is outlined. A small action is an underlined link, a pill is for a choice or a
-form's button. No squeezed letter spacing. A new list follows this: give its rows no `border-top`. Not tested: a real phone, the app's window.
+form's button. No squeezed letter spacing. A new list follows this: give its rows no `border-top`. Not tested: a real phone.
 
 ## Guidance: where the build stands, how sure, how to do it (29 Dec 2026)
 Guidance comes first, for beginners and pros alike (the owner's word). It works on analyses that exist.

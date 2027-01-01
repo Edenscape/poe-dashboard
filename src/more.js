@@ -460,6 +460,10 @@ dash.draw('done_cards', (el) => {
   });
 });
 
+// it goes by itself once that character's page is used, as the result is on it then and the card lies over the step's button, and when the character is analysed again
+document.addEventListener('click', (e) => { if (DONE_CARDS.length && VIEW === 'char' && !(e.target.closest && e.target.closest('.dn-card')) && DONE_CARDS.some((c) => c.id === charKey())) doneClose(charKey()); });
+dash.onData(() => { const R = rowsOf('roster') || []; DONE_CARDS.filter((c) => R.some((r) => r.id === c.id && (r.running || r.requested))).forEach((c) => doneClose(c.id)); });
+
 const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;   // the open tab of a character
 // the main menu: which page is open. A character and its basic page belong to Characters
 function gnMark() { if (window.deskMark) window.deskMark(); }   // desk.js
