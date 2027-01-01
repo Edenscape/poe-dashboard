@@ -26,7 +26,7 @@ TOPICS = [r'minion', r'compan', r'totem', r'allies|ally', r'spell', r'\bcast', r
           r'flail', r'\bwand', r'\bstaves|\bstaff\b', r'talisman|shapeshift', r'projectile', r'trap|hazard', r'offering|corpse', r'plant', r'herald', r'warcr', r'banner', r'block|shield\b(?! )', r'energy shield', r'aura|presence', r'poison', r'bleed', r'ignite|flammab|burning',
           r'freez|chill', r'electrocut', r'impale', r'parr', r'channel', r'\bmeta\b|invocation', r'remnant', r'sorcer|elemental skill', r'unarmed', r'darkness|shades?\b', r'sand disk|fissure|fragment', r'ambush', r'idol|bonded']
 # lines a boss fight does not show, or that Path of Building does not count: asking what they are worth only costs time
-DULL = re.compile(r'flask|charm|thorns|\bpin\b|threshold|on kill|per enemy killed|movement speed|recoup|experience|rarity|quantity of gold|area of effect|mana regen|mana leech|maximum mana on|knockback|\bmeta\b|transforms|upgrades a|destroys all|guard\b|glory|slowing|debuffs on you|on you\b|dodge roll|sprint|'
+DULL = re.compile(r'flask|charm|thorns|\bpin\b|threshold|on kill|per enemy killed|movement speed|recoup|experience|rarity|quantity of gold|area of effect|mana regen|mana leech|maximum mana on|knockback|\bmeta\b|transforms|upgrades a|destroys all|guard\b|glory|slowing|debuffs on you|\bon you\b|dodge roll|sprint|'
                   r'recently|shapeshift|warcry (speed|cooldown)|cooldown recovery|duration|arcane surge|to intelligence|to dexterity|to strength|\+\d+% to (fire|cold|lightning) resistance|all elemental resistances|requirement|light radius|pierce|combo|corrupted item|corrupting|command skill|stun buildup|break .*armour|armour break', re.I)
 LOCAL = re.compile(r'damage|attack speed|critical|armour|evasion|energy shield|ward', re.I)
 def about(line, words):
@@ -93,6 +93,40 @@ def worn_runes(it, R):
                 ok = same(total(c, 'lines')); want = w2
                 if ok: return list(c)
     return None
+
+# ---------- the runes that turn a weapon's elements into one ----------
+ALDUR = {'Passion of Aldur': 'Fire', 'Breath of Aldur': 'Cold', 'Ire of Aldur': 'Lightning', 'Betrayal of Aldur': 'Chaos'}   # the game's own text: every mod of the other elements becomes the equivalent one
+def mod_texts(folder):
+    """{mod id: its text with ranges} of the ordinary mods Path of Building knows (ids without the "_" some carry at the end)"""
+    return {m[1].rstrip('_'): m[2] for m in re.finditer(r'\n\t\["(\w+)"\] = \{ type = "(?:Prefix|Suffix)", affix = "[^"]*", "([^"]+)", statOrder', open(os.path.join(folder, 'ModItem.lua'), encoding='utf-8', errors='replace').read())}
+def twin(i, to, mods):
+    """the id of the same mod, same tier, in another element, or None. Where the game keeps the Chaos ones apart they are called Converted..."""
+    m = re.search('Fire|Cold|Lightning', i); j = m and i.replace(m[0], to, 1)
+    return None if not m or m[0] == to else next((k for k in (['Converted' + j] if to == 'Chaos' else []) + [j] if k in mods), None)
+def within(text, tmpl):
+    """where between the lowest and the highest each number of a line sits in this mod's ranges, or None when it is not this mod"""
+    if shape(re.sub(r'\(\d[\d.]*-[\d.]+\)', '1', tmpl)) != shape(text): return None
+    R = [(float(a or c), float(b or c)) for a, b, c in re.findall(r'\(([\d.]+)-([\d.]+)\)|(\d+(?:\.\d+)?)', tmpl)]; V = nums(text)
+    return [(v - a) / (b - a) if b > a else .5 for v, (a, b) in zip(V, R)] if len(V) == len(R) and all(a <= v <= b for v, (a, b) in zip(V, R)) else None
+def converted(body, to, mods, two):
+    """the text of an item after one of those runes, and what changed: [(old line, new line)]. A mod keeps its tier and how high it rolled in it (our own reading: the
+    game's text only says "equivalent"). A line with no counterpart in the game's files stays as it is. two: a weapon for two hands, whose mods have their own tiers"""
+    swaps = []; n = body
+    for l in re.findall(r'\n([^\n]*)', body):
+        if re.search(r'\{(?:rune|enchant|implicit)\}', l) or not re.search(r'\b(Fire|Cold|Lightning)\b', clean(l)): continue
+        tmpl = re.search(r'\{range:([\d.,]+)\}', l) if '(' in clean(l) else None; best = None
+        for i, t in mods.items():
+            j = twin(i, to, mods)
+            if not j or i.startswith('Local') and ('TwoHand' in i) != two: continue
+            at = [float(tmpl[1].split(',')[0])] * 9 if tmpl and clean(l) == t else None if tmpl else within(clean(l), t)
+            if at: best = (i, j, at)   # the last one that fits is the higher tier
+        if not best:   # a lich's penetration: the same numbers for every element, Chaos included, under names that do not say so
+            if re.match(r'Hits with this Weapon Penetrate [^%]*% (Fire|Cold|Lightning) Resistance$', clean(l)) and to + ' Resistance' not in l: new = re.sub('Fire|Cold|Lightning', to, l); new = new.replace('Hits with', 'Attacks with') if to == 'Chaos' else new; n = n.replace('\n' + l, '\n' + new, 1); swaps.append((clean(l), clean(new)))
+            continue
+        i, j, at = best; k = iter(at); new = re.sub(r'\(([\d.]+)-([\d.]+)\)|\d+(?:\.\d+)?', lambda m: '%d' % round(float(m[1]) + (float(m[2]) - float(m[1])) * next(k)) if m[1] else (next(k), m[0])[1], mods[j])
+        line = re.sub(r'\{range:[^}]*\}', '', l[:len(l) - len(l.split('}')[-1])]); line = re.sub(r'\{tags:([^}]*)\}', lambda m: '{tags:%s}' % re.sub(r'\b(fire|cold|lightning)', to.lower(), m[1]), line) + new
+        n = n.replace('\n' + l, '\n' + line, 1); n = re.sub(r'((?:Prefix|Suffix): (?:\{[^}]*\})*)' + i + r'_*(?=\n)', lambda m: m[1] + j, n, count=1); swaps.append((mid(clean(l), float(tmpl[1].split(',')[0])) if tmpl else clean(l), new))
+    return n, swaps
 
 # ---------- jewels ----------
 JTAG = {'Ruby': 'strjewel', 'Emerald': 'dexjewel', 'Sapphire': 'intjewel'}

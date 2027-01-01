@@ -5,6 +5,7 @@ current patch, from RePoE's export of the game files. Run it after every patch, 
   - every ordinary and desecrated mod: its rolls, level, name and which bases it can roll on; mods the data was missing are added
   - the Bloodforged suffixes (Bloodmarks) with the Bloodvial that gives each, into cr_index.json as "blood"
   - the corruption enchantments and what an Orb of Sacrifice makes of each, into cr_index.json as "corrupt"
+  - the mods on which a catalyst's list and the game's own tags differ, into cr_index.json as "odd"
   - released bases the data was missing, and essences whose mod is known here (ESSENCES)
   - the Liquid Emotions, which do for a rare jewel what a Perfect Essence does for gear (EMOTIONS)
 --check changes nothing and exits 1 when something is out of date."""
@@ -131,6 +132,20 @@ if I.get('blood') != blood: log['Bloodforged suffixes'] = len(blood); I['blood']
 corrupt = [[[('' if w['weight'] else '!') + w['tag'] for w in q['spawn_weights'] if w['weight'] or w['tag'] != 'default'], clean(q['text']).replace('\n', '; '), clean(up['text']).replace('\n', '; ') if up else None, (q['groups'] or [i])[0]]
            for i, q in sorted(M.items()) if q['generation_type'] == 'corrupted' and q['domain'] in ('item', 'misc') and q.get('text') and any(w['weight'] for w in q['spawn_weights']) for up in [M.get(i.replace('Corruption', 'CorruptionUpgrade', 1))]]
 if I.get('corrupt') != corrupt: log['corruption enchantments'] = len(corrupt); I['corrupt'] = corrupt
+# catalysts: the engine lists which kinds of mod each one lifts (CATALYSTS), and a kind can hold mods of more than one sort. These are the mods where that list and the game's own tag differ,
+# above all the desecrated and essence ones nobody had listed (1 Jan 2027: a ring with two Lightning mods was told to take Tul's). "+4 to Level" mods have a rule of their own there.
+CATTAG = {'Flesh Catalyst': 'life', 'Neural Catalyst': 'mana', 'Carapace Catalyst': 'defences', 'Adaptive Catalyst': 'attribute', 'Reaver Catalyst': 'attack', 'Sibilant Catalyst': 'caster', 'Skittering Catalyst': 'speed',
+          'Necrotic Catalyst': 'minion', "Xoph's Catalyst": 'fire', "Tul's Catalyst": 'cold', "Esh's Catalyst": 'lightning', "Uul-Netol's Catalyst": 'physical', "Chayula's Catalyst": 'chaos'}
+_e = open(os.path.join(ROOT, 'dashboard', 'craft_engine.js'), encoding='utf-8').read(); CATS = json.JSONDecoder().raw_decode(_e[_e.index('const CATALYSTS = ') + len('const CATALYSTS = '):])[0]
+odd = {}
+for g, L in CATS.items():
+    for c, fams in L.items():
+        tg = CATTAG.get(c.replace('Refined ', ''))
+        if not tg: say.append('NO TAG KNOWN for ' + c); continue
+        ids = {m['id'] for F in FILES.values() for s_, q in F.items() for m in q['mods'] if (bool(re.search('Ruby|Emerald|Sapphire|Diamond', s_)) if g == 'jewel' else s_ in ('Rings', 'Amulets')) and m['id'] in M
+               and m['fam'] != 'IncreaseSocketedGemLevel' and (tg in (M[m['id']].get('implicit_tags') or [])) != (m['fam'] in fams)}
+        if ids: odd[c] = sorted(ids)
+if I.get('odd') != odd: log['mods a catalyst lifts'] = sum(map(len, odd.values())); I['odd'] = odd
 ver = VER or I['meta'].get('patch')
 # tier labels: new rolls, and mods they never had. mods: [side, pool, [lines], [[level, where it rolls, lo, hi, ...], ...]]
 tmpl = lambda t: [re.sub(r'\s+', ' ', re.sub(r'[+-]?\(([\d.]+)-([\d.]+)\)|[+-]?\d+(?:\.\d+)?', '#', x)).strip() for x in t.split('\n')]

@@ -209,7 +209,8 @@
    "what": "What each catalyst boosts",
    "where": [
     "dashboard/craft_engine.js#const CATALYSTS",
-    "dashboard/live.js#const GM_CAT "
+    "dashboard/live.js#const GM_CAT ",
+    "local/tools/game_data.py#CATTAG = "
    ],
    "when": [
     "text"
@@ -222,7 +223,27 @@
      "Catalysts"
     ]
    },
-   "how": "Read the changed catalyst against its list of mod families"
+   "how": "Read the changed catalyst against its list of mod families. Which single mods it lifts beyond that list comes from the game's own tags (CATTAG in game_data.py): a new catalyst needs its tag there"
+  },
+  {
+   "id": "craft-aldur",
+   "what": "The runes of Aldur: a weapon's elements turned into one",
+   "where": [
+    "dashboard/craft_engine.js#const ALDUR = ",
+    "analysis/scripts/gaps.py#ALDUR = "
+   ],
+   "when": [
+    "text"
+   ],
+   "watch": {
+    "item": [
+     "Passion of Aldur",
+     "Breath of Aldur",
+     "Ire of Aldur",
+     "Betrayal of Aldur"
+    ]
+   },
+   "how": "The text says which elements, that it is once and for good, and that later mods are not turned. That a mod keeps its tier and how high it rolled is our own reading of \"equivalent\". The Chaos mods are the game's own (Converted... in mods.json). Then test_units.py"
   },
   {
    "id": "roll-patches",

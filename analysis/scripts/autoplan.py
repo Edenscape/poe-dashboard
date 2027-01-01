@@ -698,6 +698,7 @@ def gem_at(n):
     if not l or l >= lv or not short: return '', ''
     a = max(short, key=lambda a: short[a] - (load_.get(a + '_total') or 0))
     return ' (gem level %d)' % l, 'Keep the gem at level %d: that needs %d %s and you have %d with your main weapons, where level %d needs %d. ' % (l, need_.get(a, 0), ATTR[a], load_.get(a + '_total') or 0, lv, short[a])
+TURN = {}   # key -> (slot, rune, which socket, the lines it changes)
 def rune_pool(slot):
     it = ITEMS[slot]; return [r for t in gaps.rune_types(it['type']) for r in RUNES.get(t, []) if r['level'] <= (LEVEL or 100) and (r['unique'] or it['rarity'] != 'UNIQUE') and (r['corrupted'] or not it['corrupted'])]
 RSLOTS = {s: gaps.worn_runes(ITEMS[s], [r for t in gaps.rune_types(ITEMS[s]['type']) for r in RUNES.get(t, [])]) for s in WORN if gaps.sockets(ITEMS[s])}
@@ -714,6 +715,13 @@ def runed(slot, rs):
     n = re.sub(r'\n[ \t]*Rune: [^\n]*', '', n)   # Path of Building would build the runes from these names again (an empty socket says "Rune: None") and drop the new lines
     n = re.sub(r'\s*<ModRange [^>]*/>', '', n)   # they go by line number, which this moves; every line says its own roll as well
     return [[b, n.replace(im.group(0), re.sub(r'\d+$', str(int(im.group(1)) - len(old) + len(new)), im.group(0)) + ''.join('\n' + l for l in new), 1)]]
+MODTX = gaps.mod_texts(POB) if any(ITEMS[s]['rarity'] == 'RARE' for s in ('Weapon 1', 'Weapon 2') if s in ITEMS) else {}
+def turned(slot, r, i):
+    """(the change to the build file, [(old line, new line)]) for a rune that turns the weapon's elements into one, in socket i or an empty one"""
+    w = RSLOTS[slot]; c = runed(slot, w + [r] if i is None else w[:i] + w[i + 1:] + [r])
+    if not c: return None, []
+    n, sw = gaps.converted(c[0][1], gaps.ALDUR[r['name']], MODTX, ITEMS[slot]['type'].lower() in TWOHAND); return ([[c[0][0], n]], sw) if sw else (None, [])
+TWOHAND = {'two hand sword', 'two hand axe', 'two hand mace', 'warstaff', 'quarterstaff', 'talisman', 'crossbow', 'staff', 'trap'}   # whose elemental mods have the two-handed tiers; a bow has the one-handed ones
 JSOCK = {int(n): i for i, n in re.findall(r'<Socket [^>]*itemId="(\d+)"[^>]*nodeId="(\d+)"', X)}
 CORR = gaps.corruptions(POB); LIMBS = gaps.limbs(POB); HEART = gaps.heart_mods(POB); AFF = gaps.affinities(POB); PSD = "Pale Sovereign's Demand"
 MNAME = gaps.attr(MGEM, 'nameSpec'); useful = lambda l: gaps.about(l, WORDS) and not gaps.DULL.search(l)
@@ -779,6 +787,14 @@ def gap_round():
             if r['local'] and len(w) < gaps.sockets(ITEMS[s]) or r['local'] and w:
                 c = runed(s, (w if len(w) < gaps.sockets(ITEMS[s]) else w[:-1]) + [r])
                 if c: ask.append({'key': 'rl_%s_%s' % (s, r['name']), 'sub': c})
+    for s in ('Weapon 1', 'Weapon 2'):   # no line of theirs can be added up: the whole weapon is measured after the change (1 Jan 2027)
+        if not RSLOTS.get(s) and RSLOTS.get(s) != [] or ITEMS[s]['rarity'] != 'RARE' or ITEMS[s]['corrupted']: continue
+        w = RSLOTS[s]; free = len(w) < gaps.sockets(ITEMS[s])
+        for r in rune_pool(s):
+            if r['name'] not in gaps.ALDUR or any(q['name'] in gaps.ALDUR for q in w) or PRICE(r['name']) is None or PRICE(r['name']) > max(.5, BUD * .15): continue
+            for i in [None] if free else range(len(w)):
+                c, sw = turned(s, r, i)
+                if c: ask.append({'key': 'rt_%s_%s_%s' % (s, r['name'], '' if i is None else i), 'sub': c}); TURN[ask[-1]['key']] = (s, r, i, sw)
     lv = int(gaps.attr(MGEM, 'level') or 20); have = {gaps.attr(gaps.gem(g[2]), 'nameSpec') for g in GROUPS}
     for n in gaps.buffs(GEMDB, SALE, have, WTYPE): ask += gem_ask('buff_', n, min(20, lv))
     own = [(g[0], gaps.attr(gaps.gem(g[2]), 'nameSpec'), g) for g in GROUPS if g[0] != G and 'source=' not in g[1] and 'enabled="false"' not in g[1] and (SALE.get(gaps.attr(gaps.gem(g[2]), 'nameSpec')) or {}).get('k') == 'spirit']
@@ -821,6 +837,12 @@ def gap_runes():
         for v, r, i in sorted(C, key=lambda t: -t[0])[:2]:
             c = runed(s, w + [r] if i is None else w[:i] + w[i + 1:] + [r])
             if c: add('rune_%s_%s' % (s.replace(' ', '_').lower(), re.sub(r'\W+', '_', r['name'].lower())), {'slot': s, 'sub': c}, kind='rune', slot=s, name=r['name'], old='' if i is None else w[i]['name'], lines=r['lines'], lost=[] if i is None else w[i]['lines'], price=PRICE(r['name']), flags=['charm slot'] if i is not None and any('Charm Slot' in l for l in w[i]['lines']) and any(q.startswith('Charm') for q in ITEMS) else []); n += 1
+    for s in {t_[0] for t_ in TURN.values()}:
+        L = sorted(((worth(k), k) for k in TURN if TURN[k][0] == s and k in VAL), reverse=True); tried += len({TURN[k][1]['name'] for _, k in L})
+        if RSLOTS.get(s) is None or not L or L[0][0] < .8: continue
+        _, r, i, sw = TURN[L[0][1]]; c, sw = turned(s, r, i); old = None if i is None else RSLOTS[s][i]
+        add('rune_%s_%s' % (s.replace(' ', '_').lower(), re.sub(r'\W+', '_', r['name'].lower())), {'slot': s, 'sub': c}, kind='rune', slot=s, name=r['name'], old=old['name'] if old else '', lines=r['lines'], lost=old['lines'] if old else [], price=PRICE(r['name']), turns=sw,
+            flags=['charm slot'] if old and any('Charm Slot' in l for l in old['lines']) and any(q.startswith('Charm') for q in ITEMS) else []); n += 1
     t = '%d runes and soul cores were tried on your %d item%s with sockets. Ones that only help while mapping, or that Path of Building cannot score, were left out.' % (tried, len(RSLOTS) - len(bad), '' if len(RSLOTS) - len(bad) == 1 else 's')
     checked('runes', 'none' if RSLOTS else 'skipped', (t if RSLOTS else 'Nothing you wear has a rune socket in your build code.') + (' The runes in your %s could not be read, so those were not checked.' % ' and '.join(bad) if bad else ''))
     if bad and len(bad) == len(RSLOTS): CHECK['runes'][0] = 'skipped'
@@ -1567,6 +1589,10 @@ def gap_row(o, m, r, st, brk):
         o.update(upgrade=('%s in place of %s' % (m['name'], m['old'])) if m['old'] else '%s in your empty socket' % m['name'], slot=m['slot'], cost='Cheap', cap=max(1, round(p * 1.3 + .4)), do_now=st, ladder='+ %s: %s' % (m['slot'], m['name']),
                  detail='%s: %s. About %s.' % ('; '.join(m['lines']), G_, cost_(p)), why='Of the runes and soul cores that fit your %s, this one does the most for you here.' % m['slot'].lower(),
                  tradeoff=('You lose %s, and the old rune is destroyed.' % '; '.join(m['lost']) if m['old'] else 'Nothing is lost: the socket is empty in your build code.') + ' If you replace the item, the rune goes with it.' + brk)
+        if m.get('turns'):
+            el = gaps.ALDUR[m['name']]; o.update(detail='Every %s mod on it becomes the %s one of the same tier: %s. %s. About %s.' % ('Fire, Cold and Lightning' if el == 'Chaos' else ' and '.join(x for x in ('Fire', 'Cold', 'Lightning') if x != el), el, '; '.join('%s for %s' % (b, a_) for a_, b in m['turns']), G_[0].upper() + G_[1:] if not G_.startswith('{') else G_, cost_(p)),
+                why='Your %s deals more than one element. This makes it all %s, which does more for you here.' % (m['slot'].lower(), el) if len(m['turns']) > 1 else 'The same mod does more for you as %s damage than as what it is now.' % el,
+                tradeoff=o['tradeoff'].replace('Nothing is lost: the socket is empty in your build code.', 'It takes your empty socket.') + ' It cannot be undone, and the rune never comes out. The new numbers are taken to sit as high in their tier as the old ones did: the game only says equivalent.')
     elif kd == 'catalyst':
         o.update(upgrade='%s Catalysts on %s' % (m['name'], m['slot'].lower().replace('amulet', 'your amulet').replace('ring', 'ring')), slot=m['slot'], cost='Cheap', cap=max(1, round(p * 1.3 + .4)), do_now=st, ladder='+ %s: %s Catalysts' % (m['slot'], m['name']),
                  detail='20%% quality of this kind: %s. About %s for ten of them.' % (G_, cost_(p)), why='Quality on jewellery makes every mod of one kind stronger, and this kind helps you most.', tradeoff='It replaces any other quality on the item. If you replace the item, the quality goes with it.' + brk)
