@@ -483,6 +483,17 @@
 "keyword:Warcries": "Warcries are skills which count enemy Power within their area and Empower your subsequent Melee Attacks, sometimes depending on the total Power of enemies counted."
 }
 },
+"craft-aldur": {
+"at": "2027-01-01",
+"league": "Conquerors of Wraeclast",
+"patch": "1.0.1.2.3",
+"text": {
+"item:Betrayal of Aldur": "Place into an empty Augment Socket in a Rare Weapon to apply its effect to that item. Transforms modifiers upon socketing, further added modifiers will not be transformed. Once socketed it cannot be retrieved or replaced.",
+"item:Breath of Aldur": "Place into an empty Augment Socket in a Rare Weapon to apply its effect to that item. Transforms modifiers upon socketing, further added modifiers will not be transformed. Once socketed it cannot be retrieved or replaced.",
+"item:Ire of Aldur": "Place into an empty Augment Socket in a Rare Weapon to apply its effect to that item. Transforms modifiers upon socketing, further added modifiers will not be transformed. Once socketed it cannot be retrieved or replaced.",
+"item:Passion of Aldur": "Place into an empty Augment Socket in a Rare Weapon to apply its effect to that item. Transforms modifiers upon socketing, further added modifiers will not be transformed. Once socketed it cannot be retrieved or replaced."
+}
+},
 "craft-astrid": {
 "at": "2026-12-30",
 "league": "Conquerors of Wraeclast",
