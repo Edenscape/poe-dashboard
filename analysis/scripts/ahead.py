@@ -4,7 +4,7 @@
 
   ahead.py --setup <state.json>              only get the tools ready (the "Get ready" button): engine.py
   ahead.py --request <analyses/<id>/request.json>
-                                             engine.py, main_skill.py, prep_build.py, conditions.py, dropped_nodes.py, changes.py (refresh), run_modules.py, lineage.py
+                                             engine.py, order.py, main_skill.py, prep_build.py, conditions.py, dropped_nodes.py, changes.py (refresh), run_modules.py, lineage.py
                                              With "by": "app" in the request, autoplan.py then chooses, measures and writes the result
                                              itself, and no Claude is needed at all.
   ahead.py --wait <analyses/<id>>            for Claude: waits until that is done (at most --max seconds, default 540; run it again if
@@ -170,13 +170,20 @@ def main():
         c_, did = marked(R['code'].strip(), TM); T_ = Tree(e['tree']); nm_ = lambda L: list(dict.fromkeys(T_.n[i].get('name') for i in L if i in T_.n and (T_.n[i].get('isNotable') or T_.n[i].get('isKeystone'))))
         if c_ != R['code'].strip(): save(code_raw=put('code_raw.txt', R['code'].strip()), tree_marks={'have': TM.get('have') or {}, 'gone': TM.get('gone') or [], 'attr': TM.get('attr') or {}, **did, 'names': nm_(did['add']), 'names_off': nm_(i for i in did['drop'] if i not in did['add'])}); code = put('code.txt', c_)
     if pc and prev.get('tree_marks'): pc = put('prev.txt', marked(prev['code_analysed'].strip(), obj(prev['tree_marks']))[0])
+    # Path of Building numbers the skill groups anew when a weapon gives a skill the build also has: the code goes on in that order, so a group's number means the same skill everywhere (order.py).
+    # Whoever compares codes (changes.py) gets it as it was.
+    plain, said = code, {}
+    try: said = last(subprocess.run([os.path.join(os.path.dirname(e['poe2']), 'python.exe' if os.name == 'nt' else 'python'), '-X', 'utf8', os.path.join(HERE, 'order.py'), '--code-file', code, '--out', os.path.join(D, 'code_order.txt')], capture_output=True, text=True, encoding='utf-8', errors='replace', timeout=300, **({'creationflags': 0x08000000} if os.name == 'nt' else {})).stdout)
+    except Exception as x: said = {'moved': False, 'left': 'order.py did not answer: ' + repr(x)[:200]}
+    if said.get('moved'): code = os.path.join(D, 'code_order.txt')
+    save(order=said, **({'code_raw': put('code_raw.txt', R['code'].strip())} if said.get('moved') else {}))
     cfg = R.get('config_json') or '{}'; cf = put('config.json', cfg); off = ','.join(R.get('buffs_off') or [])
     P, T = e['poe2'], e['tree']; py = os.path.join(os.path.dirname(P), 'python.exe' if os.name == 'nt' else 'python')
     save(stage='Checking the build'); progress('Checking the build', 1)
     opt = os.path.join(os.path.dirname(HERE), 'configopts.json')
     # the main skill: the player's choice, or every damage skill measured (main_skill.py)
     last_skill = R.get('main_skill_last') or ''   # the skill the saved plan was made for: from the plan itself when it says so
-    if pc and str((prev.get('plan') or {}).get('skill_group') or '').isdigit():
+    if pc and not (said.get('moved') and last_skill) and str((prev.get('plan') or {}).get('skill_group') or '').isdigit():   # not by its number when the numbers of this build's code are not Path of Building's
         try: last_skill = next((c['skill'] for c in candidates(dec(prev['code_analysed']))[0] if c['group'] == int(prev['plan']['skill_group'])), last_skill)
         except Exception: pass
     ms = last(run('Finding the main skill', ['main_skill.py', '--poe2', P, '--tree', T, '--configopts', opt, '--code-file', code, '--out', os.path.join(D, 'pick'), '--want', R.get('main_skill') or '',
@@ -301,7 +308,7 @@ def main():
     ch, sect, slots = {'sections': ['all'], 'full': True}, 'all', []
     if R.get('mode') == 'smart' and pc and prev.get('plan'):
         ks = json.dumps(sorted([k, v] for k, v in json.loads(cfg).items()), separators=(',', ':'), ensure_ascii=False)
-        c = ['changes.py', '--tree', T, '--code-file', code, '--prev-code-file', pc, '--config-hash', fnv(ks), '--prev-config-hash', prev.get('config_hash') or fnv('[]')]
+        c = ['changes.py', '--tree', T, '--code-file', plain, '--prev-code-file', pc, '--config-hash', fnv(ks), '--prev-config-hash', prev.get('config_hash') or fnv('[]')]
         if R.get('budget_div'): c += ['--budget', str(R['budget_div'])]
         if prev.get('budget_used'): c += ['--prev-budget', str(prev['budget_used'])]
         ch = last(run('Checking the build', c)); slots = ch.get('slots') or []

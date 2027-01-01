@@ -21,7 +21,7 @@ Last updated: 2 Jan 2027, with 2027.1.2.1 released.
 - Latest release: **2027.1.2.1** (tag on `1fb0845`, 2 Jan 2027): everything on `main` up to that commit. Both files are attached and it is the one the app offers.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one a chat reads
   what the app saw by itself (`docs/release-check.md`) and the owner does what is left of `docs/release-test.md` (what the changes can have touched), on the build from Actions.
-- **Not released yet:** nothing (only notes changed on `main` since). The next release is from 3 Jan 2027 on, one a day.
+- **Not released yet:** skills in Path of Building's order (`analysis/`, `docs/analysis.md`), so Deep analysis on Windows, the fresh check and Actions > Release are all due on it. The next release is from 3 Jan 2027 on, one a day.
 - The change to Rage and charges was also tried on the owner's saved data (2 Jan 2027, nothing written): nothing is switched off, so no new analysis is needed for it.
 - **The fresh check** is done up to `7124cdf` (2 Jan 2027, `docs/release-check.md`). It found one fault, in the sword rule (`docs/crafting.md`, Weapon mods that need something), put right with a check; a second chat went over that fix and found nothing.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 2 Jan 2027 (run 53192735824, on `7792f74`). A later change under `analysis/` needs it again.
@@ -38,9 +38,8 @@ Last updated: 2 Jan 2027, with 2027.1.2.1 released.
 ## Next
 1. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. The app holds the character's own tree against the plan by itself (`docs/levelling.md`, Was a plan followed?) once a build code is saved while it levels: read its list first. After a new league: a new `top_builds.json` (the plans go by what every top player in it takes),
    and the job on GitHub makes the plans again.
-2. **A spear build's conditions are read from another of its skills** (`docs/analysis.md`, Skills numbered another way): Path of Building numbers the skill groups differently when the weapon gives a skill (Spear Throw), on 4 of 41 public builds. The damage is of the right skill, but which Rage and charges count, and How to play it, can come from the one that has its number.
 
-1 waits for the owner, so "do the next item" means the first one after it that is still here. 2 was found in the night of 1 to 2 Jan 2027 and is not scheduled. What is left of the redesign is done when his Chrome is connected. After 2 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
+1 waits for the owner, and nothing is behind it: "do the next item" means asking him to pick from In progress, Optional, or a "Not done" in `docs/`. What is left of the redesign is done when his Chrome is connected.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 

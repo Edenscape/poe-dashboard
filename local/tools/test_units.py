@@ -1150,4 +1150,26 @@ if shutil.which('terser') or os.environ.get('TERSER'):
         must(all(sum(os.path.getsize(w['file_path']) for w in c) < 983040 for c in live_.publish(d_, [{'path': '/'.join(k), 'list': k[0], 'row': None, 'doc': v} for k, v in P_.items() if k[0] != 'datasets'])[1]), 'no call is bigger than the tool takes')
 else: print('skip  terser is not installed, so publishing was not tried')
 
+# ---- the build file in Path of Building's order (a spear gives Spear Throw, and every skill behind it got another number)
+try:
+    import order as OR, gaps
+    g_ = lambda n, a='', more='': '<Skill enabled="true"%s><Gem nameSpec="%s" skillId="%s"/>%s</Skill>' % (a, n, n.replace(' ', ''), more)
+    frost_ = '<Gem nameSpec="Frost Nexus" skillId="SupportFrostNexus"/>'; wrap_ = lambda main, G: '<P><Build level="90" mainSocketGroup="%d"></Build><Skills activeSkillSet="2"><SkillSet id="1"><Skill enabled="true"></Skill></SkillSet><SkillSet id="2">%s</SkillSet></Skills></P>' % (main, ''.join(G))
+    OX = wrap_(4, [g_('Spear Throw', ' label="mine"', frost_), g_('Rend'), g_('Spear Throw'), g_('Twister', ' label="main one"'), g_('Spear Throw', ' source="Item:4:A Spear" slot="Weapon 1"')])
+    def pob_(x):
+        """Path of Building, as far as this goes: a later copy of Spear Throw takes the support of the first, the first goes, and the weapon's own copy with it"""
+        G = [[a, b] for _, a, b, *_ in gaps.skill_groups(x)]; C = [q for q in G if 'nameSpec="Spear Throw"' in q[1] and 'source=' not in q[0]]
+        for q in C[:-1]: C[-1][1] += ''.join(re.findall(r'<Gem [^>]*Support[^>]*>', q[1])); G.remove(q)
+        if C: C[-1][0] = OR.attr(OR.attr(OR.attr(C[-1][0], 'source', 'Default Attack'), 'slot', 'Weapon 1'), 'set2', 'false'); G = [q for q in G if 'Item:4' not in q[0]]
+        if not any('Spear Stab' in q[1] for q in G): G.append([' enabled="true" source="Default Attack" slot="Weapon 1"', '<Gem nameSpec="Spear Stab" skillId="SpearStab"/>'])
+        return wrap_(1, ['<Skill %s>%s</Skill>' % tuple(q) for q in G])
+    oz_, os_ = OR.work(OX, pob_); og_ = gaps.skill_groups(oz_ or OX); on_ = [[gaps.attr(t, 'nameSpec') for t in OR.gems(b)] for _, a, b, *_ in og_]
+    must(os_ == {'moved': True, 'from': [2, 3, 4, 0]} and on_ == [['Rend'], ['Spear Throw', 'Frost Nexus'], ['Twister'], ['Spear Stab']], 'the skills stand in Path of Building\'s order, and a support it moves to the other copy moves along: %s %s' % (os_, on_))
+    must('mainSocketGroup="3"' in (oz_ or '') and 'label="main one"' in (oz_ or '') and OR.MARK not in (oz_ or OR.MARK) and 'source="' not in og_[1][1] and 'set2="false"' in og_[1][1] and '<SkillSet id="1"><Skill enabled="true"></Skill></SkillSet>' in (oz_ or ''), 'the selected skill is still selected, names stay, no mark is left, and a skill set that is not in use is not touched')
+    must(OR.work(oz_ or OX, pob_) == (None, {'moved': False}), 'a build in the right order is left alone')
+    ol_ = OR.work(OX, lambda x: pob_(x) if 'Frost' in x and x.count('Spear Throw') > 2 else pob_(x).replace('Frost Nexus', 'Gone').replace('SupportFrostNexus', 'Gone'))
+    must(ol_[0] is None and 'another build' in ol_[1].get('left', ''), 'an order from which Path of Building reads something else is not used: ' + str(ol_[1]))
+    oc_, _ = MS_.candidates(oz_ or OX); must([(c['group'], c['skill']) for c in oc_ if c['supports']] == [(2, 'Spear Throw')] and (3, 'Twister') in [(c['group'], c['skill']) for c in oc_], 'your own copy of a skill that the weapon gives can still be the main skill')
+except Exception as e: must(False, 'the order of the skills was tried: %r' % (e,))
+
 print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))

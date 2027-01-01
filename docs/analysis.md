@@ -437,10 +437,15 @@ The finding about the 90% bar now says the boss DPS that stands on the condition
 - Not done: how many charges a use gets (a low Engage gives one, not three: Path of Building counts them all); charges from other skills' chances; Rage from Eternal Rage alone, which is not counted at all, so a spear or crossbow build on it reads low;
   Rage that is partly up. A parry, Shock for Siphoning Strike and Combo are taken as something the player can set up.
 
-## Skills numbered another way (2 Jan 2027, not put right)
-- Path of Building drops or moves a skill group that the weapon gives as well (Spear Throw), and numbers the rest anew. `ahead.py` then finds the chosen skill by its name and measures the right one, but the build file keeps the old order, and everything that reads the file by that number
-  looks at another skill: `conditions.py`, `rotation.py`, `ragekept.py`, `banner.py`, and `main_skill.py` when it ranks them. Seen on 4 of 41 public builds, all with a spear (a Spear Throw got its charges judged by Rend).
-- To put it right: give those scripts the place in the file beside Path of Building's number, or write the file in Path of Building's order in `prep_build.py`. Not every one of the 4 was looked at whole.
+## Skills in Path of Building's order (2 Jan 2027)
+- Path of Building merges, or takes out and puts back at the end, a skill group that the gear gives as well (Spear Throw on a spear, Crushing Fear on gloves), and numbers the rest anew. Everything that reads the build file by that number (`conditions.py`, `rotation.py`, `ragekept.py`,
+  `banner.py`, `main_skill.py` when it ranks) looked at another skill, while the damage was of the right one. On 4 of 42 public builds: three with a spear in both weapon sets, one with a Talisman.
+- `order.py` runs first in `ahead.py` and writes the code in Path of Building's order (two loads at most). Each group of the player's carries a mark through Path of Building, so two Spear Throws stay two groups. The player's text is kept, with the weapon set and the merged supports
+  Path of Building gave it. The new file only counts when Path of Building reads the very same groups from it; else the code stays as it was and `order.left` in `ahead.json` says why (on none of the 42).
+- `changes.py` gets the code as it was, and the result keeps the code as pasted (`code_raw`). The search by name further on in `ahead.py` stays, for a build `order.py` leaves alone.
+- What it changed on the 4: the Rage or charges counted differ on three of them, for one skill or several (Oil Barrage was judged by Pounce and got 30 Rage it does not keep up; Whirling Slash did not get the Rage it does keep up).
+- A granted group with a single gem that moves among its like at the end of the list is left alone: nothing is measured on it.
+- Not tested: a smart refresh of such a build end to end, a build with three weapon sets that moves.
 
 ## Exposure that does not run out (27 Dec 2026)
 Aspect of the Sisters: `conditions.py` marks the Exposure rows `lasting`; `ahead.py` (`lasting`) turns them on once `shocked.py` says the hits hold Shock on a
