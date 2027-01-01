@@ -716,7 +716,7 @@ const put = (key, label, v, sub, tip) => { const c = make('div', 'ov-fig'), h = 
 const moved = (k) => { const v = L[k], w = L['was_' + k]; return n(v) && n(w) && v !== w ? (L.mode === 'estimate' ? '\u2248 ' : '') + signPct(pctChange(v, w)) + ' since the analysis' : ''; };   // you ticked something off or changed a setting
 const boss = basic ? null : L.dps || R.sus_dps, sheet = L.sheet || R.sheet_dps, ehp = L.ehp || R.ehp, life = R.life > 1 ? R.life : 0, pl = pools();   // a build on 1 life lives off its energy shield
 if (n(boss)) {
-const c = put('boss', 'Boss DPS', shortNum(boss), moved('dps'), fmtInt(boss)); if (n(sheet)) { const p = make('p'); p.append(termBtn('sheet', 'Sheet'), ' ' + shortNum(sheet)); c.append(p); }
+const c = put('boss', 'Boss DPS', shortNum(boss), moved('dps'), fmtInt(boss)); if (n(sheet)) { const p = make('p'); p.append(termBtn('sheet', 'Sheet'), ' ' + shortNum(sheet)); c.append(p); } if ((window.aqD().squire || {}).main) c.append(make('p', null, 'Without your Squire'));
 if (n(L.top) && L.top_vs >= 0.5) put('', 'After your plan', shortNum(L.top), signPct(L.top_vs) + ' boss DPS', fmtInt(L.top)).classList.add('ov-up');
 } else put('sheet', 'Sheet DPS', n(sheet) ? shortNum(sheet) : '\u2014', n(sheet) ? 'Path of Building\u2019s number' : 'Not in this build code', n(sheet) ? fmtInt(sheet) : '');
 if (n(ehp)) put('ehp', 'EHP', fmtInt(ehp), moved('ehp'));
@@ -1074,7 +1074,13 @@ return { name: d.skill, lvl: a ? a.level : m ? Number(m[1]) : '', q: a ? a.quali
 });
 const sig = (g) => g.active.map((x) => x.name).join('|') + '#' + g.supports.map((s) => s.name).join('|'), seen = new Map();
 G.forEach((g, j) => { if (used.has(j)) return; const k = sig(g); if (seen.has(k)) { seen.get(k).n++; return; } const a = g.active[0], o = { name: a ? a.name : g.label, lvl: a ? a.level : '', q: a ? a.quality : 0, cor: !!(a && a.cor), kind: g.active.length > 1 ? 'With ' + g.active.slice(1).map((x) => x.name).join(', ') : '', spirit: 0, now: 0, sups: g.supports.map((s) => s.name), pct: {}, note: '', verdict: '', n: 1 }; seen.set(k, o); L.push(o); });
+L.forEach((x) => { if (x.name === 'Summon Squire') squireSay(x, G); });
 return L;
+}
+function squireSay(x, G) {
+const g = G.find((y) => y.active[0] && y.active[0].name === 'Summon Squire'), use = g ? g.active.slice(1).map((a) => a.name) : [], S = window.aqD().squire || {}, and = use.length > 1 ? use.slice(0, -1).join(', ') + ' and ' + use[use.length - 1] : use[0];
+x.kind = use.length ? 'He uses ' + and : 'Nothing in his sockets'; x.verdict = '';
+x.note = (S.main ? 'This build looks made around him: ' + S.passives + ' of your ' + S.of + ' passives give something to companions, minions or allies. ' : '') + 'Path of Building has no damage for him and your build code does not hold his gear, so he is in none of the numbers here.';
 }
 const skMain = (L) => L.find((x) => /main/i.test(x.kind)) || L[0], skNow = (L) => L.find((x) => x.name === skHere().pick) || skMain(L);
 const skDraw = () => ['sk_side', 'sk_spirit', 'sk_fight', 'sk_rest'].forEach((n) => dash.draw(n));

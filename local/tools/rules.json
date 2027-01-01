@@ -675,6 +675,18 @@
     "patch"
    ],
    "how": "Read the lich mods in cr_g_weapons1 and cr_g_weapons2, and count both on top players' rare weapons (docs/crafting.md, Weapon mods that need something, and mods that add little)"
+  },
+  {
+   "id": "squire",
+   "what": "The Knight's Squire: that Path of Building has no damage for him and no place for his gear, and how he is told from the passives",
+   "where": [
+    "analysis/scripts/squire.py#SKILL = ",
+    "analysis/scripts/knobs.py#SQUIRE = "
+   ],
+   "when": [
+    "patch"
+   ],
+   "how": "Search Path of Building's newest source for SquireCompanionPlayer: once it has a minion behind it, or its importer reads his gear, measure him and take out what docs/analysis.md (A Knight's Squire) says instead"
   }
  ]
 }

@@ -32,6 +32,7 @@ Last updated: 1 Jan 2027, after the redesign went live.
   Analysis: every step of the last plan is measured again and reads done, still good or dropped, and why (`docs/analysis.md`, The last plan, measured again). The six test builds passed on Linux on 1 Jan 2027.
   Speed: what does not depend on each other is fetched together, Bases to buy and the app's page files are kept, long lists come a page at a time (`docs/page.md`, Nothing waits that need not; `docs/crafting.md`, Mod data and Bases to buy; `docs/app.md`, Files are read when they changed).
   Analysis: faults found by checking one result by hand: gem levels you can use, kills, jewel searches, the early numbers (`docs/analysis.md`, What one result checked by hand showed), and a protection that went with a change is named (A protection that went).
+  Analysis: a Knight made around his Squire is seen, and what feeds the Squire stays (`docs/analysis.md`, A Knight's Squire).
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 1 Jan 2027 (run 53009685438, on `452080c`). `analysis/` has changed since (the faults above), so it has to run again before the release.
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new

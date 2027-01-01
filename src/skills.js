@@ -13,7 +13,14 @@ function skList() {
   });
   const sig = (g) => g.active.map((x) => x.name).join('|') + '#' + g.supports.map((s) => s.name).join('|'), seen = new Map();
   G.forEach((g, j) => { if (used.has(j)) return; const k = sig(g); if (seen.has(k)) { seen.get(k).n++; return; } const a = g.active[0], o = { name: a ? a.name : g.label, lvl: a ? a.level : '', q: a ? a.quality : 0, cor: !!(a && a.cor), kind: g.active.length > 1 ? 'With ' + g.active.slice(1).map((x) => x.name).join(', ') : '', spirit: 0, now: 0, sups: g.supports.map((s) => s.name), pct: {}, note: '', verdict: '', n: 1 }; seen.set(k, o); L.push(o); });
+  L.forEach((x) => { if (x.name === 'Summon Squire') squireSay(x, G); });
   return L;
+}
+// A Knight's Squire (analysis/scripts/squire.py): what is in his sockets is his, and no number on the page holds what he does
+function squireSay(x, G) {
+  const g = G.find((y) => y.active[0] && y.active[0].name === 'Summon Squire'), use = g ? g.active.slice(1).map((a) => a.name) : [], S = window.aqD().squire || {}, and = use.length > 1 ? use.slice(0, -1).join(', ') + ' and ' + use[use.length - 1] : use[0];
+  x.kind = use.length ? 'He uses ' + and : 'Nothing in his sockets'; x.verdict = '';
+  x.note = (S.main ? 'This build looks made around him: ' + S.passives + ' of your ' + S.of + ' passives give something to companions, minions or allies. ' : '') + 'Path of Building has no damage for him and your build code does not hold his gear, so he is in none of the numbers here.';
 }
 const skMain = (L) => L.find((x) => /main/i.test(x.kind)) || L[0], skNow = (L) => L.find((x) => x.name === skHere().pick) || skMain(L);
 const skDraw = () => ['sk_side', 'sk_spirit', 'sk_fight', 'sk_rest'].forEach((n) => dash.draw(n));

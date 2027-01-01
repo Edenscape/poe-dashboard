@@ -363,6 +363,8 @@
       const d = Object.keys(MK.moved).filter((a) => MK.moved[a]).map((a) => (MK.moved[a] > 0 ? '+' : '') + MK.moved[a] + ' ' + ATTR_NAME[a]);
       summary.push('Your marks on the passive tree are counted in the passives and points' + (d.length ? ' and in your attributes (' + d.join(', ') + ')' : '') + '. DPS, life and resistances are still the ones in your build code: the deep analysis measures the marked tree.');
     }
+    const sq = X.groups.find((g) => g.enabled && g.gems[0].name === 'Summon Squire'), his = sq ? sq.gems.slice(1).filter((g) => g.enabled && !g.support).map((g) => g.name) : [];
+    if (his.length) summary.push('Your Squire uses ' + (his.length > 1 ? his.slice(0, -1).join(', ') + ' and ' + his[his.length - 1] : his[0]) + '. Path of Building has no damage for him and the build code does not hold his gear, so he is in none of these numbers.');
     if (!findings.length) findings.push('No caps or requirements are off.');
 
     const now = new Date().toISOString();

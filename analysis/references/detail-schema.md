@@ -9,6 +9,7 @@ Character doc (`data/users/<user id>/dashboard/characters/<id>`):
 - `built_at`, `basis` (one sentence on the setup the numbers use).
 - `summary[]`: 3 to 5 sentences. First is the headline, the page shows it large.
 - `kpis`: sheet_dps, sustainable_dps, inflation_pct, life, es, ehp, evade, deflect, armour, evasion, phys_reduction, move_pct, attacks_per_s, crit_chance, crit_multi, spirit_total, spirit_reserved, spirit_unreserved, mana_regen, mana_cost_per_s, points_allocated, points_expected.
+- `squire` (only with a Summon Squire): written by `squire.py`: `{skills[], supports[], hits[], passives, of, main, gets_strength}`. `main`: the build looks made around him.
 - `defence[]`: `{type, max_hit}` for Physical, Fire, Cold, Lightning, Chaos. The shortest is drawn red.
 - `ladder[]`: `{step, label, cost, dps, ehp, note}`; step 0 is the sheet, 1 the sustainable number, then each stacked upgrade in the order measured.
 - `checks[]`: `{check, area, value, target, unit, status: ok|warn|bad|info, note}`. Attribute checks also carry `weapon_set` (the tightest set) and `per_set: [{set, have, need}]`.

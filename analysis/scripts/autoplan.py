@@ -24,7 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); KIT = os.path.dirname(HERE); 
 if os.path.join(HERE, 'quick') not in os.environ.get('PYTHONPATH', ''): os.environ['PYTHONPATH'] = os.pathsep.join(p for p in (os.path.join(HERE, 'quick'), os.environ.get('PYTHONPATH')) if p)   # every poe2brain process this starts opens Path of Building the quick way (quick/sitecustomize.py)
 import treepath, unread
 import timelog, wsets
-import agree, gaps, defence, followed, hands, knobs, plans, sway
+import agree, gaps, defence, followed, hands, knobs, plans, squire, sway
 import whole as pieces   # 'whole' is a function of this file
 ap = argparse.ArgumentParser()
 for k in ('--ahead', '--request', '--out'): ap.add_argument(k, required=True)
@@ -144,6 +144,8 @@ KEEPLINE = re.compile(r'\bspirit\b|charm slot|attributes|strength|dexterity|inte
 try: ODDS = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'references', 'mod_odds.json'), encoding='utf-8'))   # local/tools/mod_odds.js
 except Exception: ODDS = {}
 MINION = load_.get('effective_dps_source') == 'minion'   # the damage comes from minions: their lines are the ones that count
+SQ = squire.look(X, TR); SQM = bool(SQ and SQ['main'])   # a build made around the Squire: Path of Building has no damage for him, so what feeds him reads as worth nothing. It stays (1 Jan 2027)
+if SQM: KEEPLINE = re.compile(KEEPLINE.pattern + '|' + squire.LINE.pattern, re.I)
 NEVER = re.compile(r'before life|recouped|light radius|requirement|surrounded|totem' + ('' if MINION else '|minion|allies'), re.I)
 
 def gear_line(slot, text):
@@ -422,7 +424,7 @@ liked = lambda ids: any(x and (agree.share(TOPS_, x[0], x[1]) or 0) >= agree.MOS
 # what makes or keeps a resource these numbers count as up: Path of Building would go on counting it after the passive is gone
 EXPOLINE = r'exposure[^;]*does not expire|(apply|applies|inflict)[^;]*exposure'
 FEEDS = [re.compile(t, re.I) for f, t in (('multiplierRage', r'gain \d+ rage|rage (on|when|per second)|rage decay|loss of rage|lose rage'), ('useFrenzyCharges', r'(gain|generate|chance)[^;]*frenzy charge|frenzy charge duration'), ('usePowerCharges', r'(gain|generate|chance)[^;]*power charge|power charge duration'),
-         ('useEnduranceCharges', r'(gain|generate|chance)[^;]*endurance charge|endurance charge duration'), ('conditionEnemyShocked', r'extra lightning damage|shock|elemental ailment|non-damaging ailments'), ('conditionEnemyFireExposure', EXPOLINE), ('conditionEnemyColdExposure', EXPOLINE), ('conditionEnemyLightningExposure', EXPOLINE), ('conditionSurrounded', r'(count|considered)[^;]*surrounded|require[^;]*surrounded')) if f in KEEP or CFG.get(f)]
+         ('useEnduranceCharges', r'(gain|generate|chance)[^;]*endurance charge|endurance charge duration'), ('conditionEnemyShocked', r'extra lightning damage|shock|elemental ailment|non-damaging ailments'), ('conditionEnemyFireExposure', EXPOLINE), ('conditionEnemyColdExposure', EXPOLINE), ('conditionEnemyLightningExposure', EXPOLINE), ('conditionSurrounded', r'(count|considered)[^;]*surrounded|require[^;]*surrounded')) if f in KEEP or CFG.get(f)] + ([squire.LINE] if SQM else [])
 feeds = lambda i: any(rx.search(' '.join(str(t).split())) for rx in FEEDS for t in node(i).get('stats') or [])
 plain = lambda i: not (nname(i) in ROOTS or feeds(i) or node(i).get('ascendancyName') or node(i).get('isFreeAllocate') or node(i).get('isJewelSocket') or node(i).get('classesStart') or node(i).get('isAscendancyStart') or node(i).get('isKeystone'))
 def reach(path):
@@ -1052,7 +1054,7 @@ def pay(m, taken=()):
         if ST0.cuts(ST0.apply({'alloc': m['ids'], 'dealloc': gone + ids[:need]})[0]): continue   # with the ones already given up it would cut the tree
         if set(ids) & (set(m['ids']) | set(taken)) or any(set(ids) & ADJ.get(i, set()) for i in list(m['ids']) + list(taken)): continue   # never pay with what a new path hangs from
         if score(RES[k]) < -6: continue
-        take = ids[:need]; gone += take; need -= len(take)
+        take = [i for i in ids if i not in gone][:need]; gone += take; need -= len(take)   # two ends can share their last passives: counted twice, the points came up short and the whole analysis stopped (1 Jan 2027)
     return gone if need <= 0 else None
 more = []
 for m in NEEDPAY:
@@ -1167,6 +1169,19 @@ for k_ in list(META):   # how many minions there are is not in the code, so what
     if ONEEACH and META[k_]['kind'] in ('passive', 'anoint', 'respec') and any(re.search(r'reduced (?:spirit )?reservation efficiency', str(t), re.I) for t in META[k_].get('stats') or []): META[k_]['flags'] = list(META[k_].get('flags') or []) + ['minion spirit']
 for k_ in list(META):
     if META[k_]['kind'] in ('unique', 'gear') and META[k_].get('slot') in KEPT: META[k_]['flags'] = list(META[k_].get('flags') or []) + ['kept unique']
+def his(m):
+    """what this change takes from the Squire, by name, or None: a rune, an anoint, a jewel or a worn item with a line for him"""
+    k = m['kind']; any_ = lambda L: any(squire.gives(l) for l in L or [])
+    if k == 'rune': return m.get('old') if any_(m.get('lost')) else None
+    if k == 'anoint': return m.get('old') if m.get('old') and any(nname(i) == m['old'] and any_(node(i).get('stats')) for i in TR) else None
+    if k in ('jewel', 'ujewel'): return next((m['had'] for i in JSOCK.values() for t in [html.unescape(bodies.get(i) or '')] if m.get('had') and m['had'] in t and any_(t.split('\n'))), None)
+    if k == 'unique' and m.get('slot') in ITEMS: return ITEMS[m['slot']]['name'] if any_(ITEMS[m['slot']]['lines']) else None
+OWNDMG = (H.get('main_skill_pick') or {}).get('how') != 'chosen by the player'
+for k_ in list(META) if SQM else []:
+    t_ = his(META[k_])
+    if t_: META[k_]['flags'] = list(META[k_].get('flags') or []) + ['squire']; META[k_]['his'] = t_
+    # what only raises the player's own damage is no step either, unless the player said which skill to measure for: it is not where the damage of the build comes from
+    elif k_ in RES and OWNDMG and WE * DEFP(RES[k_]) + WM * (RES[k_].get('move_d') or 0) < 1 <= score(RES[k_]): META[k_]['flags'] = list(META[k_].get('flags') or []) + ['own damage']
 # A support Path of Building sees nothing from, which most top players of this skill use: it does something the sheet cannot show. Swapping it out stays
 # an option (27 Dec 2026: Ice Bite II, on 92% of top Ice Shot builds, was the first step of the plan to go).
 BLINDSUP = {x.get('name') for x in SG.get('current_support_impacts') or [] if abs(x.get('dps_contribution_pct') or 0) < .05}

@@ -981,4 +981,18 @@ _st = []; [steps.run(open(os.path.join(steps.D, f), encoding='utf-8').read(), Fa
 must(not _st, 'gaps that are not a step (local/tools/steps.py --fix): %s' % _st[:4]); must([steps.step(v) for v in (1, 2, 3, 6, 10, 14, 20, 26, -31, 44, 90)] == [1, 2, 4, 8, 8, 16, 24, 24, -32, 48, 90], 'the nearest step')
 _px = set(re.findall(r'--fs-[\w]+: (\d+)px', open(os.path.join(steps.D, 'pics.css'), encoding='utf-8').read())); must(_px == {'12', '13', '14', '15', '16', '17', '20', '22', '28', '34'}, 'five text sizes on a phone and five on a computer: %s' % sorted(_px))
 
+# ---- a Knight's Squire (1 Jan 2027): what he uses, whether the build is made around him, and his skills are never the player's
+import squire, main_skill as ms_
+_sn = {str(i): {'name': 'p%d' % i, 'stats': ['Companions deal 12% increased Damage' if i <= 12 else '10% increased [Armour]']} for i in range(1, 101)}; _sn['12']['stats'] = ['[Companion|Companions] gain your [Strength|Strength]']
+_gm_ = lambda n, k, s='': '<Gem nameSpec="%s" skillId="%s" gemId="%s" enabled="true"/>' % (n, k, s)
+def _sx(n, own=True, src=' source="Tree:52006"', hit='Sunder'): return ('<Build level="90" mainSocketGroup="1"></Build><Skills activeSkillSet="1"><SkillSet id="1"><Skill enabled="true"%s>%s</Skill>%s</SkillSet></Skills><Tree activeSpec="1"><Spec nodes="%s"></Spec></Tree>'
+    % (src, _gm_('Summon Squire', squire.SKILL, 'Gems/SkillGemAscendancySquireCompanion') + _gm_(hit, 'X') + _gm_('Rage III', 'SupportRage', 'SupportGemRageThree'), '<Skill enabled="true">%s</Skill>' % _gm_('Leap Slam', 'LeapSlamPlayer') if own else '', ','.join(map(str, range(13 - n, 101)))))
+q_ = squire.look(_sx(12), _sn); must(q_ and q_['skills'] == ['Sunder'] and q_['supports'] == ['Rage III'] and q_['main'] and q_['passives'] == 12 and q_['gets_strength'], 'a build made around the Squire is seen: %s' % q_)
+must([squire.look(_sx(4), _sn)['main'], squire.look(_sx(12, hit="Sniper's Mark"), _sn)['main'], squire.look('<Skills></Skills>', _sn)] == [False, False, None], 'a Squire without the passives, or with nothing that hits, is not what a build is made around')
+must([[c['skill'] for c in ms_.candidates(_sx(12, src=s_))[0]] for s_ in (' source="Tree:52006"', '')] == [['Leap Slam'], ['Leap Slam']], 'what the Squire uses is never taken for your own skill')
+must([squire.gives(t) for t in ('Allies in your Presence deal 8% increased Damage', 'Minions have 15% increased Critical Damage Bonus', 'Increases and Reductions to Companion Damage also apply to you', '+15 to Strength')] == [True, True, False, False], 'which lines do something for him')
+_py = open(os.path.join(HERE, '..', '..', 'analysis', 'scripts', 'autoplan.py'), encoding='utf-8').read(); _py = _py[_py.index('def pay(m, taken=()):'):_py.index('more = []\nfor m in NEEDPAY')]
+_ns = {'drops': ['a', 'b', 'c'], 'META': {'a': {'ids': [1, 2, 3]}, 'b': {'ids': [4, 3]}, 'c': {'ids': [5]}}, 'ST0': type('S', (), {'cuts': staticmethod(lambda x: False), 'apply': staticmethod(lambda c: (c, None))}), 'ADJ': {}, 'score': lambda r: 0, 'RES': {'a': 0, 'b': 0, 'c': 0}}; exec(_py, _ns)
+must(_ns['pay']({'ids': [7, 8, 9, 10, 11]}) == [1, 2, 3, 4, 5], 'passives two ends share pay once')
+
 print('%d wrong' % len(bad) if bad else 'all known answers hold'); sys.exit(bool(bad))
