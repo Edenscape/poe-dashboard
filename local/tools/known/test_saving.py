@@ -28,7 +28,7 @@ try:
         put = lambda path, d: pg.evaluate("async ([p, d]) => { await (await claude.use('db')).doc(p).set(d); }", [path, d])
         disk = lambda path=SET: (pg.evaluate("fetch('/api/store').then(r => r.json())") or {}).get(path)
         refuse = lambda on: pg.evaluate("on => { window.__f = window.__f || window.fetch; window.fetch = on ? (u, o) => (String(u) === '/api/store' && o && o.method === 'POST' && (on === true || o.body.includes(on)) ? Promise.resolve(new Response('{\"error\":\"disk full\"}', { status: 400 })) : window.__f(u, o)) : window.__f; }", on)
-        toast = lambda: pg.evaluate("toastMsg"); ticks = lambda s: sorted((((s or {}).get('chars') or {}).get('tester') or {}).get('done') or {})
+        toast = lambda: pg.evaluate("toastMsg"); ticks = lambda s: sorted(k for k, v in ((((s or {}).get('chars') or {}).get('tester') or {}).get('done') or {}).items() if v)
         opened(); put(CHARS + 'tester', doc); pg.wait_for_timeout(800); pg.evaluate("openChar('tester'); selectTab('upgrades')"); pg.wait_for_timeout(2500)
         ups = pg.evaluate("rowsOf('c_upgrades').slice(0, 4).map(doneKey)"); tick = "n => setDone(rowsOf('c_upgrades')[n], true)"
         # ---- two devices
@@ -36,6 +36,7 @@ try:
         say(pg.evaluate("isDone(rowsOf('c_upgrades')[1])"), 'a tick made on another device shows here, after one made here')
         pg.evaluate(tick, 2); s = disk(); say(ticks(s) == sorted(ups[:3]) and s['chars'].get('other') == {'max_spirit': 120}, 'the next tick here keeps the ones made there', s)
         pg.evaluate("setDone(rowsOf('c_upgrades')[1], false)"); say(ticks(disk()) == sorted([ups[0], ups[2]]), 'a tick taken back is gone, the others stay', disk())
+        say(not pg.evaluate("isDone(rowsOf('c_upgrades')[1])") and pg.evaluate("!Object.values(doneMap()).includes(null)"), 'nor is it ticked on the page'); pg.evaluate("saveChar({ done: null }, 'nobody')"); opened(); pg.evaluate("openChar('tester'); selectTab('upgrades')"); pg.wait_for_timeout(2500); say(not pg.evaluate("isDone(rowsOf('c_upgrades')[1])") and pg.evaluate("isDone(rowsOf('c_upgrades')[0])"), 'also after opening it again')
         pg.evaluate("Promise.all([setDone(rowsOf('c_upgrades')[1], true), setDone(rowsOf('c_upgrades')[3], true), saveSettings({ large: true })])"); s = disk(); say(ticks(s) == sorted(ups) and s.get('large') is True, 'three saves at once all arrive', s)
         # ---- settings that could not be read are not written over
         pg.evaluate("async () => { const o = dash.data; dash.data = (id) => (id === 'settings' ? { status: 'error', data: [], message: 'no', columns: [] } : o(id)); try { await saveSettings({ listing: 'online' }); } finally { dash.data = o; } }"); s = disk()
@@ -51,6 +52,8 @@ try:
         pg.evaluate("async ([p, P]) => { const d = (await claude.use('db')).doc(p), v = (await d.get()).data; v.plans.b = P; await d.set(v); }", ['data/users/me/level_plans', plan])
         pg.evaluate("levelPlans.show('a')"); pg.wait_for_timeout(800); pg.evaluate("[...document.querySelectorAll('#view-level button')].find(b => /^Act 1 done$/.test(b.textContent)).click()"); pg.wait_for_timeout(500); v = disk('data/users/me/level_plans')['plans']
         say(sorted(v) == ['a', 'b'] and v['a']['act'] == 2, 'a levelling plan made on another device stays', {k: x.get('act') for k, x in v.items()})
+        opened(); pg.evaluate("showView('level')"); pg.wait_for_timeout(1200); pg.evaluate("levelPlans.show('b')"); pg.wait_for_timeout(800); pg.evaluate("[...document.querySelectorAll('#view-level button')].find(b => b.textContent === 'Remove this plan').click()"); pg.wait_for_timeout(600); opened(); pg.evaluate("showView('level')"); pg.wait_for_timeout(1200)
+        say(pg.evaluate("Object.keys(levelPlans.doc.plans)") == ['a'], 'a plan that was removed stays away', pg.evaluate("Object.keys(levelPlans.doc.plans)"))
         # ---- a backup holds the crafts, and a restore that fails says what did
         pg.evaluate("localStorage.setItem('poe2craft.v1', JSON.stringify({ book: [{ s: 'Rings', d: 3, at: 1 }] })); selectTab && showView('settings')"); pg.wait_for_timeout(1500)
         pg.evaluate("window.__b = null; localSave = (n, d) => { window.__b = d; }"); press = lambda t: pg.evaluate("t => [...document.querySelectorAll('button')].find(b => b.textContent === t).click()", t)

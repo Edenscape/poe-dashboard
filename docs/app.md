@@ -18,6 +18,7 @@ which showed only once the app was opened again. A save that fails does not hold
 ## Nothing saved is lost, and a save that failed says so (1 Jan 2027)
 `local/tools/known/test_saving.py` holds all of this, in the app's real page.
 - **Only what changed is saved** (`patchOf`, `savePatch` in `src/settings.js`; levelling plans too): the whole settings document went out each time, so a page that had been open on the PC wrote over ticks made on the phone. What is on its way is laid over what was read (`LOCAL`) until it has come back.
+  What was taken away is saved as `null` and left out on reading (`noNull`): on the live dashboard a page's `update()` only promises to merge, not to remove a key.
 - **`saveSettings` throws** when it was not saved, so nobody says Done after it. `quietly()` is for the places with nothing to say: Settings shows the reason itself. In the app a refused save is also taken back from memory (`writeDoc` in `local/runtime.js`).
 - **`update()` makes no new document**, as on the live dashboard: a late word from an analysis brought a deleted character back as a card with no name. The analysis of a character that is gone is stopped (`pollDeep`).
 - **A backup holds the crafts too** (`craft`, the crafting page's own storage in the window). Restoring them opens the page again, as the crafting page would write its memory back over them. A document that cannot be restored is named, and the rest are in.

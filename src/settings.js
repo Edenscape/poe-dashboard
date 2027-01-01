@@ -148,16 +148,18 @@ function settingsNow() {
 function readBack(row) {
   const out = {}, back = (v) => { if (typeof v === 'string' && /^[[{]/.test(v)) { try { return JSON.parse(v); } catch (e) { return v; } } return v; };
   Object.keys(row).forEach((k) => { if (k !== 'id') out[k] = back(row[k]); });
-  return out;
+  return noNull(out);
 }
 /* Only what changed is saved, never the whole document: a page on another device may have saved since this one read it, and its ticks were written over (1 Jan 2027).
-   patchOf: what turns a into b, as the store's update() takes it (it merges at every depth, and {__delete__: true} removes a key). applyPatch: the same, done here. */
-const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v), isSame = (a, b) => (isMap(a) && isMap(b) ? !Object.keys(patchOf(a, b)).length : JSON.stringify(a) === JSON.stringify(b));
+   patchOf: what turns a into b, as the store's update() takes it: it merges at every depth, and a page cannot take a key out with it, so what went is saved as null, and noNull leaves it out on reading. applyPatch: the same, done here. */
+function noNull(o) { const out = {}; Object.keys(o).forEach((k) => { if (o[k] != null) out[k] = isMap(o[k]) ? noNull(o[k]) : o[k]; }); return out; }
+function isMap(v) { return !!v && typeof v === 'object' && !Array.isArray(v); }   // functions, as onData above runs before this line is reached
+function isSame(a, b) { return !Object.keys(patchOf(a, b)).length; }
 function patchOf(a, b) {
   const out = {};
   new Set(Object.keys(a || {}).concat(Object.keys(b || {}))).forEach((k) => {
     const x = (a || {})[k], y = (b || {})[k];
-    if (y == null) { if (x != null) out[k] = { __delete__: true }; }
+    if (y == null) { if (x != null) out[k] = null; }
     else if (isMap(x) && isMap(y)) { const d = patchOf(x, y); if (Object.keys(d).length) out[k] = d; }
     else if (JSON.stringify(x) !== JSON.stringify(y)) out[k] = y;
   });
@@ -165,7 +167,7 @@ function patchOf(a, b) {
 }
 function applyPatch(o, p) {
   const out = Object.assign({}, o);
-  Object.keys(p).forEach((k) => { const v = p[k]; if (isMap(v) && v.__delete__ === true) delete out[k]; else out[k] = isMap(v) ? applyPatch(isMap(out[k]) ? out[k] : {}, v) : v; });
+  Object.keys(p).forEach((k) => { const v = p[k]; if (v == null) delete out[k]; else out[k] = isMap(v) ? applyPatch(isMap(out[k]) ? out[k] : {}, v) : v; });
   return out;
 }
 /** update() only works on a document that is there: the first save of all makes it. whole: what it then holds. */

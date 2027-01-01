@@ -12,7 +12,7 @@
   const draw = (own) => { const e = own !== false && typing(); if (e) e.blur(); ['level_view', 'level_cards'].forEach((d) => { try { dash.draw(d); } catch (e) { /* not on this page */ } }); };
   // what the live dashboard hands out is read-only, all the way down, and a change to it is dropped without a word (30 Dec 2026: a second plan, a tick and Remove all did nothing after a reload). So: work on a copy, save a copy
   const copy = (v) => (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
-  async function load() { try { const d = await (await ref()).get(), v = d && copy(typeof d.data === 'function' ? d.data() : d.data); D = v && typeof v === 'object' ? v : {}; BASE = copy(D); bad = ''; } catch (e) { bad = (e && e.message) || 'unknown error'; } if (D && !D.plans) D.plans = {}; draw(); if (app()) poll(); else fetched(); }
+  async function load() { try { const d = await (await ref()).get(), v = d && copy(typeof d.data === 'function' ? d.data() : d.data); D = v && typeof v === 'object' ? v : {}; [D, D.plans].concat(Object.values(D.plans || {}).map((p) => p && p.done)).forEach((o) => { if (o) Object.keys(o).forEach((k) => { if (o[k] == null) delete o[k]; }); }); BASE = copy(D); bad = ''; } catch (e) { bad = (e && e.message) || 'unknown error'; } if (D && !D.plans) D.plans = {}; draw(); if (app()) poll(); else fetched(); }
   /** on the live dashboard the ready plans are documents of their own (local/tools/live_fold.py), read once, when this page is first opened. It never asks again by itself: a read that failed at once,
       with a redraw that asked again, froze the whole page (30 Dec 2026). A document's address has an even number of parts there */
   let asked = false, lost = '';

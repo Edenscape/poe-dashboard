@@ -16,7 +16,7 @@ for f in os.listdir(src):
     if f not in ('pics.js', 'pics.css', 'font.css', 'look.css', 'craft_data.js', 'quick.js', 'guide.js', 'high.js', 'level.js'): shutil.copy(os.path.join(src, f), os.path.join(out, f))
 rd = lambda p: open(p, encoding='utf-8').read()
 def wr(name, text): open(os.path.join(out, name), 'w', encoding='utf-8').write(text)
-wr('asc_art.js', rd(os.path.join(src, 'asc_art.js')) + '\n;\n/* ===== pics_data.js (folded in by live_fold.py) ===== */\n' + rd(data))
+wr('asc_art.js', rd(os.path.join(src, 'asc_art.js')) + '\n;\n/* ===== pics_data.js (folded in by live_fold.py) ===== */\n' + re.sub(r'\nwindow\.DASH_LINK = [^\n]*;\n', '', rd(data)) + ('\nwindow.DASH_LINK = %s;\n' % json.dumps(link) if link else ''))   # with the picture links, which are not compared with main either (the verify skill)
 pj = rd(os.path.join(src, 'pics.js'))   # main.js is close to the 256 KB cap: pics.js goes in without its comment lines and indents
 if not any(l.count('`') % 2 for l in pj.split('\n')): pj = '\n'.join(l.lstrip() for l in pj.split('\n') if l.strip() and not l.lstrip().startswith('//'))
 ters = os.environ.get('TERSER') or shutil.which('terser')   # the same whitespace-only squeeze build.py gives main.js
@@ -27,7 +27,7 @@ if ters: pj = subprocess.run([ters, os.path.join(src, 'pics.js'), '--no-compress
 def short(name):   # main.js, more.js and craft_app.js the same way (27 Dec 2026: main.js had 895 bytes left). The Windows app keeps the long names
     p = os.path.join(src, name)
     return subprocess.run([ters, p, '--no-compress', '--mangle', '-f', 'beautify=false,comments=false,max_line_len=500'], capture_output=True, text=True, encoding='utf-8', check=True).stdout if ters else rd(p)
-wr('main.js', ('window.DASH_LINK = %s;\n' % json.dumps(link) if link else '') + '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + short('main.js'))
+wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + short('main.js'))
 wr('more.js', '/* ===== craft_data.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'craft_data.js')) + '\n;\n/* ===== more ===== */\n' + short('more.js'))
 wr('craft_app.js', short('craft_app.js'))   # 29 Dec 2026: it had 1 KB left
 m = re.search(r'window\.LEVEL_DATA = (\{.*\});\n', rd(os.path.join(src, 'level.js'))); LD = json.loads(m[1])   # the ready plans are too big for a page file: documents of their own, data/team/level/plans, plans_2 .. (src/level.js, team). The live page takes only addresses with an even number of parts
