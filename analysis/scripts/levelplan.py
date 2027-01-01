@@ -44,7 +44,7 @@ def patch_of(pob, src=None):
     kit = lambda: open(os.path.join(HERE, '..', 'references', 'engine.json'), encoding='utf-8').read()
     main = lambda: urllib.request.urlopen('https://raw.githubusercontent.com/Edenscape/poe-dashboard/main/analysis/references/engine.json', timeout=8).read().decode()
     for f in src or (kit, main):
-        try: d = json.loads(f())
+        try: d = json.loads(f()); d = (d.get('reads') or {}).get('2') or d   # as engine.py
         except Exception: continue
         if pob and d.get('patch') and d['pob'].startswith(pob): return d['patch']
     return ''

@@ -11,7 +11,7 @@ H = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(H, '..', '..');
 OUT = os.path.join(H, '..', 'data', 'level_plans.json'); a = sys.argv[1:]; rd = lambda p: json.load(open(p, encoding='utf-8')); TOP = rd(os.path.join(H, '..', 'data', 'top_builds.json')); PV = int(re.search(r'^PV = (\d+)', open(os.path.join(S, 'levelplan.py'), encoding='utf-8').read(), re.M)[1])
 # On poe.ninja's list of main skills, and played beside another one: a way to travel, exposure, a totem, armour break. Our own reading, 30 Dec 2026 (rules.json, levelling)
 BESIDE = {'Frost Bomb', 'Leap Slam', 'Whirling Blades', 'Orb of Storms', 'Armour Breaker', 'Forge Hammer', 'Tornado', 'Rending Dash', 'Shockwave Totem', 'Snipe', 'Lightning Warp', 'Disengage', 'Escape Shot', 'Oil Grenade', 'Toxic Growth', 'Glacial Lance'}
-PATCH = rd(os.path.join(R, 'analysis', 'references', 'engine.json'))['patch']; short = lambda v: v.split('.')[:3]   # the first plans did not keep theirs: 1.0.1 (as in src/level.js)
+PATCH = (lambda d: (d.get('reads') or {}).get('2') or d)(rd(os.path.join(R, 'analysis', 'references', 'engine.json')))['patch']; short = lambda v: v.split('.')[:3]   # the first plans did not keep theirs: 1.0.1 (as in src/level.js)
 MOST = 3   # builds of an Ascendancy
 D = rd(OUT) if os.path.exists(OUT) else {}
 def builds(skills):

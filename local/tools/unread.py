@@ -4,7 +4,7 @@
 The page shows them on every suggestion, also of an older analysis (build.py puts them in dashboard/guide.js), and the analysis falls back on the file where it cannot ask.
 Run it after pin.py has moved Path of Building and engine.py has installed it. --check: only says whether the file was made with the pinned version."""
 import json, os, sys
-H = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(H, '..', '..', 'analysis'); F = os.path.join(R, 'references', 'unread.json'); PIN = json.load(open(os.path.join(R, 'references', 'engine.json'), encoding='utf-8'))['pob']
+H = os.path.dirname(os.path.abspath(__file__)); R = os.path.join(H, '..', '..', 'analysis'); F = os.path.join(R, 'references', 'unread.json'); PIN = (lambda d: (d.get('reads') or {}).get('2') or d)(json.load(open(os.path.join(R, 'references', 'engine.json'), encoding='utf-8')))['pob']
 def main():
     if '--check' in sys.argv:
         got = json.load(open(F, encoding='utf-8'))['pob'] if os.path.exists(F) else ''; print('unread.json: ' + ('made with the pinned Path of Building' if got == PIN else 'made with %s, and %s is pinned: run engine.py, then local/tools/unread.py' % (got[:10] or 'nothing', PIN[:10]))); return got != PIN

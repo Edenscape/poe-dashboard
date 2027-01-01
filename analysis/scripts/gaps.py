@@ -132,9 +132,9 @@ def converted(body, to, mods, two):
 JTAG = {'Ruby': 'strjewel', 'Emerald': 'dexjewel', 'Sapphire': 'intjewel'}
 def jewel_mods(folder):
     t = open(os.path.join(folder, 'ModJewel.lua'), encoding='utf-8', errors='replace').read(); out = []
-    for m in re.finditer(r'\n\t\["(\w+)"\] = \{ type = "(Prefix|Suffix)", affix = "[^"]*", ((?:"(?:[^"\\]|\\.)*", )+)statOrder.*?group = "([^"]*)", weightKey = \{ ([^}]*)\}, weightVal = \{ ([^}]*)\}', t):
-        w = dict(zip(re.findall(r'"([^"]+)"', m[5]), re.findall(r'\d+', m[6]))); on = [b for b, k in JTAG.items() if int(w.get(k) or 0) > 0]
-        if on: out.append({'id': m[1], 'side': m[2], 'lines': re.findall(r'"((?:[^"\\]|\\.)*)"', m[3]), 'group': m[4], 'bases': on})
+    for m in re.finditer(r'\n\t\["(\w+)"\] = \{ type = "(Prefix|Suffix)", affix = "[^"]*", ((?:"(?:[^"\\]|\\.)*", )+)statOrder.*?group = "([^"]*)", (?:families = \{([^}]*)\}, )?weightKey = \{ ([^}]*)\}, weightVal = \{ ([^}]*)\}', t):   # families since 31 Dec 2026: what two mods of one jewel cannot share
+        w = dict(zip(re.findall(r'"([^"]+)"', m[6]), re.findall(r'\d+', m[7]))); on = [b for b, k in JTAG.items() if int(w.get(k) or 0) > 0]
+        if on: out.append({'id': m[1], 'side': m[2], 'lines': re.findall(r'"((?:[^"\\]|\\.)*)"', m[3]), 'group': (re.findall(r'"([^"]+)"', m[5] or '') or [m[4]])[0], 'bases': on})
     return out
 def best_jewel(mods, worth):
     """the rare jewel this build gains most from: two prefixes and two suffixes one base can really have"""

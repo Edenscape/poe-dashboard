@@ -27,7 +27,7 @@ def parse(l):
 keys, kix, G = [], {}, {}
 for fn, src in (('ModItem', ''), ('ModVeiled', 'd'), ('ModBloodmarked', 'b'), ('ModJewel', ''), ('ModCharm', ''), ('ModFlask', '')):
     for line in rd(os.path.join(D, fn + '.lua')).split('\n'):
-        m = re.match(r'\s*\["([^"]+)"\] = \{ type = "(Prefix|Suffix)", affix = "[^"]*", (.*?), statOrder = \{[^}]*\}, level = (\d+), group = "([^"]+)", weightKey = \{([^}]*)\}, weightVal = \{([^}]*)\}', line)
+        m = re.match(r'\s*\["([^"]+)"\] = \{ type = "(Prefix|Suffix)", affix = "[^"]*", (.*?), statOrder = \{[^}]*\}, level = (\d+), group = "([^"]+)", (?:families = \{[^}]*\}, )?weightKey = \{([^}]*)\}, weightVal = \{([^}]*)\}', line)
         if not m: continue
         txt = [re.sub(r'\\n', ' ', x) for x in re.findall(r'"((?:[^"\\]|\\.)*)"', m.group(3))]
         wk = re.findall(r'"([^"]+)"', m.group(6)); wv = [int(float(x)) for x in re.findall(r'[\d.]+', m.group(7))]

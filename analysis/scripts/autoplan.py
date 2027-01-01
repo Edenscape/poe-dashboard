@@ -848,6 +848,7 @@ def gap_runes():
     if bad and len(bad) == len(RSLOTS): CHECK['runes'][0] = 'skipped'
 def gap_jewels():
     best = gaps.best_jewel(JMODS, lambda m: worth(m['ask'])); mine = [i for i in main if node(i).get('isJewelSocket')]; full = {n for n, i in JSOCK.items() if i != '0'}
+    if not JMODS: checked('jewels', 'skipped', "Path of Building's list of jewel mods could not be read, so no rare jewel was tried."); return
     if not best or best[0] < .8: checked('jewels', 'none', '%d jewel mods were tried. No rare jewel would add 1%% or more.' % len(JMODS)); return
     text = gaps.jewel_text(best[1], best[2]); L = [gaps.mid(l) for m in best[2] for l in m['lines']]; base = dict(kind='jewel', name='%s jewel' % best[1], base=best[1], lines=L)
     for n in [i for i in mine if i not in full][:1]: add('jewel_%d' % n, {'jewel': {'node': n, 'text': text}, 'only': 'jewel_%d' % n}, ids=[], had='', **base)

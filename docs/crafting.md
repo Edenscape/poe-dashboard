@@ -183,6 +183,17 @@ From a read of the wiki's crafting pages.
 - Not tested: either in the game. Whether the item on the page has an empty socket is not looked at.
 - Not done: Serle's Triumph for picked goals of four suffixes, on a magic item, or before the crafting starts.
 
+## A weapon turned into one element, and what a catalyst lifts (1 Jan 2027)
+- **Runes of Aldur** (`ALDUR`, `elemTwin`, `turn` in `finish`, `craft_engine.js`; the row in `renderFinish`): Passion, Breath and Ire turn every Fire, Cold and Lightning mod of a rare weapon into Fire, Cold or Lightning, for 4 to 6 ex. The same tier of Fire
+  has the higher numbers (top two-handed: 167 on average, Cold 136, Lightning 158), so it is more damage for nearly nothing. Shown in Before you sell from 3% more of the weapon's whole damage, never more than Maybe: what buyers pay for an element is not known.
+  The same tier and as high a roll in it is our reading, the game only says "equivalent". It comes last, as mods added later are not turned.
+- **A weapon that was turned** has two mods of a kind no item could have: a plain copy left the second unknown, so it counted for nothing. Read now when the rune's line is on it (`ALDUR_ON`).
+- **Catalysts** (`odd` in `cr_index.json`, made by `game_data.py`; `ODD` in the engine): which mods each one lifts goes by the game's own tags. `CATALYSTS` lists kinds of mod, and left out nearly all desecrated ones and some essence ones, so a ring with two Lightning mods was told
+  to take Tul's. Plans with Omen of Catalysing Exaltation still go by the list: an Exalted Orb cannot add those mods.
+- Known answers in `test_units.py`. Tried on the real page.
+- Not tested: a rune used in the game, a real copy of a weapon that has one.
+- Not done: no picture for the runes. Caster weapons (the numbers are the same for every element, so there is no gain to show) and Betrayal of Aldur (Chaos: no mod in our data, so such a weapon still reads an unknown mod). The plans do not count on a rune, and a goal never asks for two elements to turn later.
+
 ## Vaal Infusers in Before you sell (31 Dec 2026)
 Quality past the maximum, as a step after Sanctify and before Corrupt. `infuseOdds(past)` and `INFUSE` in `craft_engine.js`, `F.infuse` in `renderFinish`.
 - **From the game's text:** four Infusers (armour, martial weapons, caster weapons, rings and amulets), up to 10 points past the item's own maximum, only at or above it, with a chance to corrupt. It changes no mod: the item only locks.

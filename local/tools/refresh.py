@@ -195,7 +195,7 @@ def ages(N):
     at = min(b['at'] for b in t['builds'].values())
     if L and t['league'] != L or days(at) > 30: out.append(['What top players use', '%s, read %s' % (t['league'], at), 'analysis/references/top-trees.md, the last section: read_top_builds.js in a browser that can run a script, then top_builds.py'])
     if L and w['league'] != L or days(w['at']) > 30: out.append(['What top players wear', '%s, read %s' % (w['league'], w['at']), 'read_worn.js, six or seven visits 45 minutes apart (the top of that file)'])
-    k = load(os.path.join(ROOT, 'analysis', 'references', 'engine.json'))
+    k = pinned()
     why = []; B = N.get('brain_news', [])
     F = N.get('pob_news', [])   # asked about its changes and not its age: 33 of them, one worth 3% boss DPS, went unsaid for the two weeks it was given (1 Jan 2027)
     if N.get('pob') and k['pob'] != N['pob'] and (F is None or len(F) >= POBFEW or short(N['patch']) != short(load(SEEN)['patch'])):
@@ -211,6 +211,7 @@ def ages(N):
 # ---------- the line on the page: the game has moved on since this was looked at ----------
 OURS = ('How often mods roll', 'Trade filters', 'Mod odds for the analysis', 'What top players wear')   # these move without the game: not a reason to say it did
 PINNED = os.path.join(ROOT, 'analysis', 'references', 'engine.json'); PRICES = os.path.join(ROOT, 'local', 'data', 'cr_prices.json')
+def pinned(): d = load(PINNED); return (d.get('reads') or {}).get('2') or d   # the versions today's scripts run on (engine.py)
 def behind(seen, R, patch, league, small=False):
     """what the page is told: {now, was, league, was_league, at, due, tools}. tools: the patch the analysis and the levelling planner run on (engine.json). due: "patch" (the first three numbers moved), "league", or "small" for a small update
     that did change something we rest on. It stays until every rule that a patch or a league makes old has been looked at (--ok) and the data is brought up to
@@ -221,7 +222,7 @@ def behind(seen, R, patch, league, small=False):
     if num(patch)[:3] > num(was)[:3]: due.append('patch')
     if old: due.append('league')
     if not due and small: due.append('small')
-    return {'now': patch, 'was': was, 'league': league or seen['league'], 'was_league': old or league or seen['league'], 'at': min([s['at'] for r, s in L if 'patch' in r['when']] or [seen['at']]), 'due': due, 'tools': load(PINNED).get('patch', '')}
+    return {'now': patch, 'was': was, 'league': league or seen['league'], 'was_league': old or league or seen['league'], 'at': min([s['at'] for r, s in L if 'patch' in r['when']] or [seen['at']]), 'due': due, 'tools': pinned().get('patch', '')}
 def moved(D, J, seen, N):
     """did a small update change something we rest on: the game's data, or the words under a rule nobody has looked at since"""
     S = seen.get('rules') or {}
@@ -272,7 +273,7 @@ def main():
         for what, cmd in (('build.py', ['build.py']), ('the unit checks', [os.path.join(TOOLS, 'test_units.py')])):
             r = subprocess.run([sys.executable, '-X', 'utf8'] + cmd, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
             if r.returncode: broke.append(what); print('\n%s FAILED after the update:\n%s' % (what, '\n'.join((r.stdout + r.stderr).strip().splitlines()[-12:])))
-    N['brain_news'] = brain_news(os.path.join(CACHE, 'poe2brain'), load(os.path.join(ROOT, 'analysis', 'references', 'engine.json'))['poe2brain']); N['pob_news'] = pob_news(os.path.join(CACHE, 'pob'), load(PINNED)['pob'], N['pob']) if N.get('pob') else []; old = ages(N)
+    N['brain_news'] = brain_news(os.path.join(CACHE, 'poe2brain'), pinned()['poe2brain']); N['pob_news'] = pob_news(os.path.join(CACHE, 'pob'), pinned()['pob'], N['pob']) if N.get('pob') else []; old = ages(N)
     try: W = words(lambda n: load(os.path.join(GAME, n + '.json')))
     except Exception as e: print('\nSTOPPED: the game files are not laid out as they were, so no rule was looked at: %s: %s. words() in this script reads them' % (type(e).__name__, e)); return 2
     J = [(r, judge(r, W, seen, N)) for r in R]; todo = [(r, w) for r, w in J if w]

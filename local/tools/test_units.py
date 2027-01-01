@@ -387,7 +387,7 @@ for v in (False, None, True): unread.reads = lambda l, v=v: v; got_.append(treep
 unread.reads = _r; must(got_ == ['Gain 10% of Damage as Extra Cold Damage'] * 2 + [None], 'a line put in by hand does not count twice once Path of Building reads it')
 _a = unread.ask; unread.ask = lambda L: {l: 'bad' not in l for l in map(lambda t: unread.clean(t).replace('\n', ' ').strip(), L)}
 must(unread.table({'1': {'stats': ['fine', 'bad [Shock|thing]']}, '2': {'stats': ['fine\nalso fine']}, '3': {'stats': ['good\nbad two']}, '4': {}}) == {1: ['bad thing'], 3: ['bad two']}, 'the lines it cannot read, by passive, a stat over two lines read line by line'); unread.ask = _a
-UR_ = json.load(open(os.path.join(S, '..', 'references', 'unread.json'), encoding='utf-8')); must(UR_['pob'] == json.load(open(os.path.join(S, '..', 'references', 'engine.json'), encoding='utf-8'))['pob'] and len(UR_['nodes']) > 300, 'the list of unread passives was made with the pinned Path of Building (local/tools/unread.py)')
+UR_ = json.load(open(os.path.join(S, '..', 'references', 'unread.json'), encoding='utf-8')); must(UR_['pob'] == json.load(open(os.path.join(S, '..', 'references', 'engine.json'), encoding='utf-8'))['reads']['2']['pob'] and len(UR_['nodes']) > 300, 'the list of unread passives was made with the pinned Path of Building (local/tools/unread.py)')
 
 # ---- what a check of a whole analysis by hand found wrong (1 Jan 2027)
 import gaps as GK_
@@ -847,6 +847,7 @@ must([agree.judge(got_[0][0], [('notables', i, 'x')], [])['state'] for i in (1, 
 newest_ = fn('engine.py', 'newest'); must([newest_(l) for l in (['0_5', '1_0', 'legion'], ['1_0', '1_1', '0_9'], ['1_9', '1_10'], [])] == ['1_0', '1_1', '1_10', '1_0'], 'the newest passive tree is found whatever its folder is called')
 PIN_ = fn('engine.py', 'pins'); PF_ = open(os.path.join(S, '..', 'references', 'engine.json'), encoding='utf-8').read()
 must(PIN_(PF_) and not PIN_('<html>') and not PIN_('{"poe2brain": "main", "pob": "dev"}') and not PIN_('[]'), 'the versions the analysis runs on are two whole commits, and a page that is no pin file counts as none')
+_pw = json.dumps({'poe2brain': 'a' * 40, 'pob': 'b' * 40, 'patch': '1', 'reads': {'2': {'poe2brain': 'c' * 40, 'pob': 'd' * 40, 'patch': '2'}}}); must(PIN_(_pw) == ('c' * 40, 'd' * 40) and PIN_(json.dumps({'poe2brain': 'a' * 40, 'pob': 'b' * 40})) == ('a' * 40, 'b' * 40) and fn('levelplan.py', 'patch_of')('d' * 10, [lambda: _pw]) == '2', 'scripts take the versions made for them, and a pin file without any gives its one pair')
 held_ = fn('finish.py', 'held'); must(held_('') == held_(None) == '' and 'the copy of poe2brain already' in held_('poe2brain') and 'poe2brain, the passive tree and Path of Building' in held_('poe2brain, tree, Path of Building'), 'an analysis on tools that could not be updated says so')
 
 # ---- a bad night at poe.ninja leaves the last prices (prices.py, 29 Dec 2026: 607 prices came down to 4, every unique was gone and the league read Standard)
@@ -943,7 +944,7 @@ SB_ = lambda a='1.0.1.2', b='A', data='1.0.1.2': {'patch': data, 'league': 'A', 
 bh_ = lambda s, *a: refresh.behind(s, RB_, *a)['due']
 must([bh_(SB_(), '1.0.1.2', 'A'), bh_(SB_(), '1.0.1.3', 'A'), bh_(SB_(), '1.0.1.3', 'A', True), bh_(SB_(), '1.0.2.1', 'A'), bh_(SB_(), '1.1.0', 'B'), bh_(SB_(), '1.0.1.2', '')] == [[], [], ['small'], ['patch'], ['patch', 'league'], []], 'the page is told of a patch and of a league, of a small update only when it changed something, and of nothing between two leagues')
 must([bh_(SB_('1.0.2.1'), '1.0.2.1', 'A'), bh_(SB_('1.0.2.1', data='1.0.2.1'), '1.0.2.1', 'A'), bh_(SB_('1.0.2.1', data='1.0.2.1'), '1.0.2.1', 'B')] == [['patch'], [], ['league']], 'it stays until the data and every rule have been looked at, and pictures or the sample do not keep it up')
-must(refresh.behind(SB_(), RB_, '1.0.2.1', 'A')['tools'] == json.loads(PF_)['patch'] and re.fullmatch(r'\d+(\.\d+){2,5}', json.loads(PF_)['patch']), 'and which patch the tools are on, for the saved levelling plans')
+must(refresh.behind(SB_(), RB_, '1.0.2.1', 'A')['tools'] == json.loads(PF_)['reads']['2']['patch'] and re.fullmatch(r'\d+(\.\d+){2,5}', json.loads(PF_)['reads']['2']['patch']), 'and which patch the tools are on, for the saved levelling plans')
 # a saved levelling plan from before a patch or from another league (src/level.js, 30 Dec 2026)
 PO_ = fn('levelplan.py', 'patch_of', {'HERE': S, 'urllib': __import__('urllib')}); src_ = lambda **k: (lambda: json.dumps(k))
 must([PO_('abc', (src_(pob='abcdef', patch='1.0.1.2'), src_(pob='fffff', patch='1.0.2'))), PO_('fff', (src_(pob='abcdef', patch='1.0.1.2'), src_(pob='fffff', patch='1.0.2'))), PO_('123', (src_(pob='abcdef', patch='1.0.1.2'), src_(pob='abc'))), PO_('', (src_(pob='abcdef', patch='1'),))] == ['1.0.1.2', '1.0.2', '', ''], 'a plan keeps the patch of the Path of Building it was measured on, and none when that is not known')
@@ -998,6 +999,10 @@ must(_ns['pay']({'ids': [7, 8, 9, 10, 11]}) == [1, 2, 3, 4, 5], 'passives two en
 # ---- what nobody looked at (1 Jan 2027): "Poison you inflict" is not "on you", and a rune of Aldur turns every element of a weapon into one, at the same tier
 import gaps as GA_
 must([bool(GA_.DULL.search(t)) for t in ('(8-12)% increased Magnitude of Poison you inflict', '50% reduced effect of Curses on you', 'Debuffs on you expire 8% faster')] == [False, True, True], 'poison you inflict is worth asking about, what is on you is not')
+with tempfile.TemporaryDirectory() as d_:   # Path of Building wrote its jewel mods another way from 31 Dec 2026, and the analysis read none of them without a word
+    _jl = lambda fam: '\n\t["JewelX%d"] = { type = "Prefix", affix = "A", "(6-9)%% increased Accuracy Rating", statOrder = { 1 }, level = 1, group = "G", %sweightKey = { "dexjewel", "jewel", }, weightVal = { 1, 0 }, modTags = { }, },'
+    open(os.path.join(d_, 'ModJewel.lua'), 'w').write('return {' + _jl('') % (1, '') + _jl('') % (2, 'families = { "F", }, ') + '\n}')
+    must([(m['id'], m['group'], m['bases']) for m in GA_.jewel_mods(d_)] == [('JewelX1', 'G', ['Emerald']), ('JewelX2', 'F', ['Emerald'])], "Path of Building's jewel mods are read, written the old way and the new")
 _am = {'LocalAddedFireDamageTwoHand10': 'Adds (123-143) to (187-216) Fire Damage', 'LocalAddedColdDamageTwoHand10': 'Adds (102-114) to (154-173) Cold Damage', 'LocalAddedColdDamage10': 'Adds (72-81) to (110-123) Cold Damage', 'LocalAddedFireDamage10': 'Adds (88-101) to (133-154) Fire Damage',
        'ConvertedLocalAddedChaosDamageTwoHand10': 'Adds (137-157) to (199-239) Chaos damage', 'GlobalColdSpellGemsLevelWeaponPrefix4': '+4 to Level of all Cold Spell Skills', 'GlobalChaosSpellGemsLevelWeaponPrefix4': '+4 to Level of all Chaos Spell Skills'}
 _ai = '\nPrefix: {range:0.5}LocalAddedColdDamageTwoHand10\nImplicits: 1\n{enchant}{rune}Gain 5% of Damage as Extra Cold Damage\n{tags:cold_damage,attack}{range:0.5}Adds (102-114) to (154-173) Cold Damage\n+4 to Level of all Cold Spell Skills\n12% increased Attack Speed\n'

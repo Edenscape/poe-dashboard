@@ -42,7 +42,7 @@ def manifest_commit():
 POBGIT, BRAINGIT = 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git', 'https://github.com/lifan-builds/poe2brain.git'
 def pins(t):
     """the two versions a pin file names, or None when it is not one"""
-    try: d = json.loads(t); v = (d['poe2brain'], d['pob'])
+    try: d = json.loads(t); d = (d.get('reads') or {}).get('2') or d; v = (d['poe2brain'], d['pob'])   # 2: what these scripts can read. Copies released before it take the ones on top
     except Exception: return None
     return v if all(isinstance(x, str) and re.fullmatch(r'[0-9a-f]{40}', x) for x in v) else None
 def wanted():
