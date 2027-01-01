@@ -15,7 +15,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | The owner's checks before a release (never more than ten) | `docs/release-test.md` |
 | What was never tried for real, for a chat to look up when something looks wrong; not offered to the owner | `docs/not-tried.md` |
 
-Last updated: 1 Jan 2027, after two items were put first under Next (publishing to the live dashboard, and what was never tried).
+Last updated: 1 Jan 2027, after the code review's faults and testing without the owner were put under Next.
 
 ## Released
 - Latest release: **2027.1.1.1** (tag on `6f5d797`, 1 Jan 2027): the redesign and everything on `main` up to that commit.
@@ -46,15 +46,21 @@ Last updated: 1 Jan 2027, after two items were put first under Next (publishing 
 ## Next
 1. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. After a new league: `top_builds.json` and the trees of the Ascendancies that say "Path of Building only"
    (`local/tools/level_trees.py`), and the job on GitHub makes the plans again.
-2. **One way to publish everything to the live dashboard, and a check that it matches `main`** (`README.md`, Publishing to the live dashboard). Today it is several steps by hand, and a forgotten one stays unseen (eight `cr_g_*` files were four days behind).
+2. **The sword rule can name a dear bone** (`docs/crafting.md`, Weapon mods that need something; found by the code review of 1 Jan 2027; **hold the release until it is right**). It counts Ancient bones and Omen of Abyssal Echoes as plain, and the cheap bone can be dropped before the rule runs: of 40 made-up swords, five were sent to a bone of 2 to 8.5 div and two still put the lich omen first. Make such swords tests.
+   With it, four small faults: the sword reroll list can name a 2 div orb as best; the box can show a goal as less likely than its own first step; flat and % armour both read "Armour" in the box; one Ask box sentence starts in lower case.
+3. **Saving** (same review): a tick on one device can wipe ticks made on another, or made before a restore; "Done" shows when the save failed; a failed restore says nothing; a damaged character file is set aside without a word.
+4. **Housekeeping of the repository** (same review): files that break the public rule in `CLAUDE.md`, and the Levelling plans job, which runs outside code with the right to write to `main`.
+5. **Boss DPS counts what the build cannot keep up** (same review; `docs/analysis.md`, conditions): full Rage from melee hits on bow and spell builds, and charges as always up at a small chance to gain them. Measure how far off it is. Then Deep analysis on Windows.
+6. **One way to publish everything to the live dashboard, and a check that it matches `main`** (`README.md`, Publishing to the live dashboard). Today it is several steps by hand, and a forgotten one stays unseen (eight `cr_g_*` files were four days behind).
    One command makes all of it (the page files, the stored guide, the levelling plans, the change log, the crafting and tree data) with a list of where each goes; a chat publishes from that list, as only it can reach the live dashboard. Then one check reads each part back and names what is behind.
    The verify skill already compares the page files: build on it (`docs/data.md`). Nothing is taken off the phone.
-3. **What was never tried, ticked off by playing** (`docs/not-tried.md`): the app notes by itself when a part there is seen to work, such as a step followed and its item copied. A list of what was seen, and what is still open, that the owner can hand to a chat.
-   Build on what crafting keeps already: the track record of the odds and Unsure rules (`src/learn.js`, `docs/crafting.md`). What an app cannot see (how something looks, a phone) stays on the list. Nothing is sent anywhere by itself.
-4. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
-5. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
+7. **The app's own window, tried by GitHub** (`docs/release-test.md` 1 to 3, `docs/not-tried.md`): the owner will not test by hand, so a job on a Windows runner opens the real app and goes through what those lists ask of its window, with pictures kept. What passes there comes off his list.
+8. **What was never tried, noticed while playing** (`docs/not-tried.md`, `docs/release-test.md` 5 to 7): the app notes by itself when a part is seen to work, or to go wrong, such as a step followed and its item copied. The owner does nothing but play. A list of what was seen and what is still open, that he can hand to a chat.
+   Build on what crafting keeps already: the track record of the odds and Unsure rules (`src/learn.js`, `docs/crafting.md`). What neither 7 nor this can see stays on the list, said plainly. Nothing is sent anywhere by itself.
+9. **Currency per hour at the player's own speed** (`docs/strats.md`, Currency per hour): their minutes a map in place of the reports' pace.
+10. **Levelling plans from every top player's tree** (`docs/levelling.md`): `read_top_builds.js` now gets all passives of a build from the heatmap (`tree`), which `level_trees.json` could hold for each ready plan. It makes them all again.
 
-1 waits for the owner, so "do the next item" means 2. What is left of the redesign is done when his Chrome is connected. After 5 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
+1 waits for the owner, so "do the next item" means the first one after it that is still here. 2 to 10 are scheduled, one chat each, for the night of 1 to 2 Jan 2027: look at `git log` before starting one by hand. What is left of the redesign is done when his Chrome is connected. After 10 nothing is next until the owner picks: In progress, Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 
