@@ -174,6 +174,36 @@ type toast struct {
 	art                          []image.Image
 }
 
+// boxCount: what became of the box, for the page's own list of what it saw work (local/seen.js). Counted since the app opened, kept nowhere else, and only what
+// Windows says of this one window: whether it lies over the game's own picture, or can be read there, cannot be known from here.
+type boxCount struct {
+	Shown  int `json:"shown"`  // an answer came up, whole and on the screen
+	Edge   int `json:"edge"`   // of those, copied so near an edge that the box had to move to fit
+	Big    int `json:"big"`    // of those, in the larger size
+	Late   int `json:"late"`   // a late line joined a box that was still up
+	Wrong  int `json:"wrong"`  // it should have come up and did not, or not whole
+	KeyOff int `json:"keyOff"` // its key took it away
+	KeyOn  int `json:"keyOn"`  // its key brought it back
+	KeyBad int `json:"keyBad"` // its key was pressed and the box did not follow
+}
+
+var boxSaw struct {
+	sync.Mutex
+	boxCount
+}
+
+func sawBox(f func(c *boxCount)) {
+	boxSaw.Lock()
+	defer boxSaw.Unlock()
+	f(&boxSaw.boxCount)
+}
+
+func boxCounts() boxCount {
+	boxSaw.Lock()
+	defer boxSaw.Unlock()
+	return boxSaw.boxCount
+}
+
 type pill struct{ Text, Tone string }
 
 func (t toast) clean() toast {

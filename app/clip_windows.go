@@ -32,6 +32,8 @@ var (
 	postMessage    = user32.NewProc("PostMessageW")
 	setTimer       = user32.NewProc("SetTimer")
 	killTimer      = user32.NewProc("KillTimer")
+	isVisible      = user32.NewProc("IsWindowVisible")
+	windowRect     = user32.NewProc("GetWindowRect")
 	setWindowPos   = user32.NewProc("SetWindowPos")
 	getMonitorInfo = user32.NewProc("GetMonitorInfoW")
 	selectObject   = gdi32.NewProc("SelectObject")
@@ -222,6 +224,9 @@ const (
 	boxReads = 12000  // ms, with a next step to read
 	boxWaits = 30000  // ms, while it is being worked out: the answer takes its place
 
+	showLate = 1 // why it is put up (wmShow): a late line, or its own key. 0: an answer
+	showKey  = 2
+
 	timerGone = 1 // its time is up
 	timerStep = 2 // one step of fading
 	timerPeek = 3 // is the pointer on it?
@@ -246,6 +251,8 @@ var box struct {
 	spot         point // where the item is, and how far from there still counts as on it
 	reach, pad   int
 	held         bool // the pointer is on the item or the box: once it moves off, the box goes
+	edge, whole  bool // the pointer was so near an edge that the box had to move; all of its card is on that screen
+	byKey        bool // its own key took it away: looked at once it has faded
 	fixed        bool // it stays for its time instead, wherever the pointer is
 }
 
@@ -273,7 +280,7 @@ func showToast(t toast) {
 	if w != 0 {
 		late := uintptr(0)
 		if t.Late {
-			late = 1
+			late = showLate
 		}
 		_, _, _ = postMessage.Call(w, wmShow, late, 0)
 	}
@@ -310,13 +317,14 @@ func boxLoop() {
 func boxProc(w, msg, wp, lp uintptr) uintptr {
 	switch {
 	case msg == wmShow:
-		if wp == 1 && (!box.up || box.leaving) { // the player has moved on: a late line does not bring the box back
+		if wp == showLate && (!box.up || box.leaving) { // the player has moved on: a late line does not bring the box back
 			return 0
 		}
 		box.mu.Lock()
 		t := box.now
 		box.mu.Unlock()
 		if !boxDraw(t) {
+			sawBox(func(c *boxCount) { c.Wrong++ })
 			return 0
 		}
 		stays := uintptr(boxStays)
@@ -328,18 +336,20 @@ func boxProc(w, msg, wp, lp uintptr) uintptr {
 		} else if t.Step != "" {
 			stays = boxReads
 		}
-		box.leaving, box.up = false, true
+		box.leaving, box.up, box.byKey = false, true, false
 		box.held = !box.fixed && boxHeld() // an answer that took so long that the pointer has left already stays up for its time
 		boxPeek()
-		boxPut(w)
+		drawn := boxPut(w)
 		_, _, _ = setWindowPos.Call(w, ^uintptr(0) /* HWND_TOPMOST */, 0, 0, 0, 0, 0x0001|0x0002|0x0010|0x0040 /* as it is, no focus, show */)
 		_, _, _ = setTimer.Call(w, timerGone, stays, 0)
 		_, _, _ = setTimer.Call(w, timerStep, 15, 0)
 		_, _, _ = setTimer.Call(w, timerPeek, 40, 0)
+		boxNote(w, t, wp, drawn)
 		return 0
 	case msg == wmKey:
 		if box.up && !box.leaving {
 			boxLeave(w)
+			box.byKey = true
 			return 0
 		}
 		box.mu.Lock()
@@ -347,7 +357,7 @@ func boxProc(w, msg, wp, lp uintptr) uintptr {
 		box.mu.Unlock()
 		if some {
 			markCopy()
-			_, _, _ = postMessage.Call(w, wmShow, 0, 0)
+			_, _, _ = postMessage.Call(w, wmShow, showKey, 0)
 		}
 		return 0
 	case msg == wmTimer && wp == timerGone:
@@ -381,12 +391,51 @@ func boxProc(w, msg, wp, lp uintptr) uintptr {
 			if box.leaving {
 				box.up = false
 				_, _, _ = showWindow.Call(w, 0)
+				if box.byKey {
+					box.byKey = false
+					on, _, _ := isVisible.Call(w)
+					sawBox(func(c *boxCount) {
+						if on == 0 {
+							c.KeyOff++
+						} else {
+							c.KeyBad++
+						}
+					})
+				}
 			}
 		}
 		return 0
 	}
 	r, _, _ := defWindowProc.Call(w, msg, wp, lp)
 	return r
+}
+
+// boxNote counts what Windows says of the box right after it was put up: seen, whole on its screen, by its own key. A box that says it is still working is not an answer.
+func boxNote(w uintptr, t toast, why uintptr, drawn bool) {
+	var r rect
+	on, _, _ := isVisible.Call(w)
+	ok, _, _ := windowRect.Call(w, uintptr(unsafe.Pointer(&r)))
+	up := drawn && box.whole && on != 0 && ok != 0 && r.L == box.pos.X && r.T == box.pos.Y && r.R-r.L == box.size.X && r.B-r.T == box.size.Y
+	sawBox(func(c *boxCount) {
+		switch {
+		case why == showKey && up:
+			c.KeyOn++
+		case why == showKey:
+			c.KeyBad++
+		case !up:
+			c.Wrong++
+		case why == showLate:
+			c.Late++
+		case t.Kind != "wait":
+			c.Shown++
+			if box.edge {
+				c.Edge++
+			}
+			if t.Big {
+				c.Big++
+			}
+		}
+	})
 }
 
 // boxLeave fades the box out.
@@ -471,14 +520,17 @@ func boxDraw(t toast) bool {
 	cw, ch := w-2*edge, h-2*edge
 	x, y := boxAt(int(at.X), int(at.Y), cw, ch, int(boxGap*s), int(mi.Monitor.L), int(mi.Monitor.T), int(mi.Monitor.R), int(mi.Monitor.B))
 	box.card = rect{int32(x), int32(y), int32(x + cw), int32(y + ch)}
+	c, s0, g := box.card, mi.Monitor, int32(boxGap*s)
+	box.whole, box.edge = c.L >= s0.L && c.T >= s0.T && c.R <= s0.R && c.B <= s0.B, at.X+g+int32(cw) > s0.R || at.Y+g+int32(ch) > s0.B
 	box.spot, box.reach, box.pad = at, int(boxReach*s), int(boxGap*s)+2
 	box.pos, box.size = point{int32(x - edge), int32(y - edge)}, point{int32(w), int32(h)}
 	return true
 }
 
 // boxPut puts what was drawn on the screen, as clear as it is at this moment.
-func boxPut(w uintptr) {
+func boxPut(w uintptr) bool {
 	blend := [4]byte{0, 0, byte(box.alpha), 1 /* see-through by pixel */}
 	var from point
-	_, _, _ = updateLayered.Call(w, 0, uintptr(unsafe.Pointer(&box.pos)), uintptr(unsafe.Pointer(&box.size)), box.dc, uintptr(unsafe.Pointer(&from)), 0, uintptr(unsafe.Pointer(&blend)), 2 /* ULW_ALPHA */)
+	ok, _, _ := updateLayered.Call(w, 0, uintptr(unsafe.Pointer(&box.pos)), uintptr(unsafe.Pointer(&box.size)), box.dc, uintptr(unsafe.Pointer(&from)), 0, uintptr(unsafe.Pointer(&blend)), 2 /* ULW_ALPHA */)
+	return ok != 0
 }

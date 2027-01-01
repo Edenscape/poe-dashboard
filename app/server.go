@@ -283,6 +283,8 @@ func (s *server) api(r *http.Request) (any, error) {
 		b.art = art.all(b.Pics, 1500*time.Millisecond)
 		showToast(b)
 		return M{"ok": true}, nil
+	case "GET /api/box": // did the box come up, and did its key work (clip.go)
+		return boxCounts(), nil
 	case "POST /api/look": // the page is light or dark now: the window's title bar follows
 		var b struct{ Light bool }
 		if err := read(&b); err != nil {

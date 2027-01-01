@@ -524,7 +524,7 @@ read: (S) => { const L = of(S, 'forgeSide').map((x) => x.v), no = L.filter((v) =
 { id: 'markOmen', q: 'Do lich omens work on a bone that takes the Mark?', now: 'Yes, says the wiki, and all three offers are that lich\u2019s. No plan does it yet.', how: 'If you ever try it: did the reveal offer that lich\u2019s mods?', ask: ['They work', 'They do not'],
 read: (S) => { const v = said(S, 'markOmen'); return v == null ? null : { st: v ? 'yes' : 'no', say: v ? 'You saw them work. The plans do not use it yet.' : 'You saw them do nothing, so it is right that no plan does it.' }; } },
 { id: 'twice', q: 'Can an item take a second bone once it was reforged?', now: 'The wiki and one guide say yes, which would give it two desecrated mods. The game\u2019s own text does not say so, and no plan counts on it.', how: 'On a junk rare with a desecrated mod and nothing fractured, put a Forgemark on another mod, reforge, then use a bone.', ask: ['It takes it', 'Refused'],
-read: (S) => { const v = said(S, 'twice'); return v == null ? null : { st: v ? 'yes' : 'no', say: v ? 'You saw it work. No plan uses it yet.' : 'You saw it refused, so it is right that no plan does it.' }; } },
+read: (S) => { const v = of(S, 'twice').some((x) => !x.said) ? true : said(S, 'twice'); return v == null ? null : { st: v ? 'yes' : 'no', say: v ? 'You saw it work. No plan uses it yet.' : 'You saw it refused, so it is right that no plan does it.' }; } },
 { id: 'markBeside', q: 'Is Essence of the Abyss refused beside a desecrated mod?', now: 'Yes, says the wiki. An old bug let it through and ruined the item.', how: 'Try one on a junk item with a desecrated mod: does the game refuse it?', ask: ['Refused', 'It goes on'],
 read: (S) => { const v = of(S, 'markBeside').some((x) => !x.said) ? false : said(S, 'markBeside'); return v == null ? null : { st: v ? 'yes' : 'wrong', say: v ? 'You saw it refused.' : 'You saw it go on. The plans still keep away from it, as no bone fits after.' }; } },
 { id: 'fluxTier', q: 'Which tier does Void Flux give?', now: 'T1 and T2 stay, T3 and T4 go up one, T5 to T8 up two. The wiki and poe2db agree.', how: 'Copy the item before and after a Void Flux.',
@@ -552,6 +552,7 @@ const a = E.stateFromInfo(ia), b = E.stateFromInfo(ib); if (!a || !b || a.ilvl !
 const L = box(S), was = L.seen.length + L.odd.length, on = ib.name || (ib.base && ib.base.n) || '', { gone, add } = diff(a, b), hid = E.isUnrevealed, mark = a.mods[E.markIdx(a)], op = step && step.op;
 if (!gone.length && !add.length) return 0;
 if (b.mods.some((x) => x.de) && E.markIdx(b) >= 0) put(S, 'markBeside', false, on);
+const two = (s) => (String(s).match(/^\s*\{[^}\n]*Desecrated[^}\n]*\}|^\s*Unrevealed Desecrated/gm) || []).length; if (two(after) > 1 && two(before) === 1) put(S, 'twice', true, on);   // two desecrated mods on one item: it took a second bone
 if (mark && gone.length === 1 && gone[0] === mark && add.length === 1 && add[0].de) {
 const x = add[0], told = (i) => (i.mods.find((y) => y.placeholder || y.de) || {}).side; if (!hid(x) || told(ib)) put(S, 'markSide', x.m.side === mark.m.side, on);
 if (!hid(x)) floor(E, S, a, x, on); else S.learn.mark = { on, key: key(ib) };
@@ -606,7 +607,7 @@ if (o) { const x = L.odd.find((y) => String(y.at) === o.dataset.lnodd); if (!x) 
 return false;
 }
 const line = (S, E) => { const c = count(S, E); return `<li><b>Unsure rules:</b> the plans rest on ${c.n} that nobody has proved. ${c.done ? 'Your items settled ' + c.done + '.' : 'Your copied items can settle them.'} See Unsure rules, further down.</li>`; };
-window.craftLearn = { see, apply, html, sub, click, line, RULES, state };
+window.craftLearn = { see, apply, cannot, html, sub, click, line, RULES, state };
 })();
 
 /* ===== src/gear.js ===== */
