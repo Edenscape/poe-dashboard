@@ -26,8 +26,8 @@ Unless a part says otherwise, nobody has looked at it in the Windows window, on 
 - **His skills are never the player's** (`main_skill.py`), also when a code has no source on them. With no damage of the player's own at all the analysis stops and says why.
 - **On the page:** his card on Skills, Without your Squire under Boss DPS on Build, a line in the quick result.
 - **Also fixed:** two ends of the tree that share passives counted them twice as payment (`pay`), and the whole analysis stopped. It was one of these builds, at level 100.
-- Whole runs on Linux: three top Knights from poe.ninja (not in the repository), two made around him and one not.
-- Not tested: Windows, a low level Knight, a Squire beside another minion the player's damage comes from, the stop with no damage.
+- Whole runs on Linux: three top Knights from poe.ninja (not in the repository), two made around him and one not, and one of them with its own skills taken out (it stops and says why).
+- Not tested: Windows, a low level Knight, a Squire beside another minion the player's damage comes from, the live page itself (the same file ran clean in a test browser).
 - Not done: his gear (poe.ninja's character page lists his six slots), anything about his damage, his skills' supports, or what would suit him better.
 
 ## Whole plans are compared, not sums (1 Jan 2027)
