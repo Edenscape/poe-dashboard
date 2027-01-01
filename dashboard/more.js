@@ -559,6 +559,9 @@ box.append(go); el.append(box);
 });
 });
 
+document.addEventListener('click', (e) => { if (DONE_CARDS.length && VIEW === 'char' && !(e.target.closest && e.target.closest('.dn-card')) && DONE_CARDS.some((c) => c.id === charKey())) doneClose(charKey()); });
+dash.onData(() => { const R = rowsOf('roster') || []; DONE_CARDS.filter((c) => R.some((r) => r.id === c.id && (r.running || r.requested))).forEach((c) => doneClose(c.id)); });
+
 const svOn = () => (TABS.find((b) => b.classList.contains('on')) || { dataset: {} }).dataset.tab;   // the open tab of a character
 function gnMark() { if (window.deskMark) window.deskMark(); }   // desk.js
 const SV_DRAWS = ['gear_cards', 'bd_step', 'bd_item', 'bd_rest', 'bd_money', 'bd_area', 'up_list', 'up_side', 'tm_plan_msg', 'sv_ups'];   // what names a step, drawn again when one is ticked off
@@ -780,6 +783,7 @@ xT = setTimeout(() => xShow(e, ev.clientX, ev.clientY), 380);
 document.addEventListener('scroll', xHide, { passive: true, capture: true }); document.documentElement.addEventListener('pointerleave', xHide);
 
 const TOUR = {
+first: ['home', ['#home-welcome form'], 'Start here', 'Paste a Path of Building code and you see what to do next. Try the sample shows it on an invented character.'],
 start: ['home', ['#home-start'], 'Start here', 'Paste a drop to see whether to craft, sell or vendor it. Beside it: what pays best to farm.'],
 mine: ['home', ['#home-hero .dk-l', '.dk-c:not(.dk-new)'], 'Your character', 'What to do next, best first. A card under it puts another character here.'],
 level: ['home', ['.lv-home'], 'Starting a new character?', 'Pick an Ascendancy and a skill. You get the skills, supports and passives for each act. This league’s top builds are in there too.'],
@@ -793,7 +797,7 @@ item: ['craft', ['#item-text'], 'Found something good?', 'Copy an item in game a
 goal: ['craft', [() => { const b = document.getElementById('btn-high'); return b && b.parentElement; }], 'More ways to craft', 'High-end shows what top players wear and how to make it. Bases lists what is worth making. Sort goes through a lot of drops at once.'],
 farm: ['strats', ['#view-strats .st-tabs'], 'What to farm', 'Farms are in order of Divine Orbs an hour. Press one for how to set it up. Atlas and League are beside it.'],
 budget: ['settings', ['#set-row-budget'], 'Your budget', 'Say how many divines you can spend. Your plan and every trade search stay within it. Show me around is on this page too.'],
-add: ['home', ['.nj-addcard'], 'Now add a character', 'Press here and paste a Path of Building code. It shows you where to get one.']
+add: ['home', ['#home-welcome form', '.dk-new'], 'Now add a character', 'A Path of Building code is all it takes.']
 };
 const TOUR_CHAR = ['over', 'ups', 'tryit', 'gear', 'tree', 'again'];
 let tourAt = null;
@@ -811,6 +815,7 @@ selectTab(to);
 }
 function tourEnd(all) {
 const A = tourAt; if (!A) return; tourAt = null; clearInterval(A.tick); document.querySelectorAll('.tour, .tour-ring').forEach((x) => x.remove()); removeEventListener('resize', tourPlace); removeEventListener('scroll', tourPlace, true);
+if (all && A.from === 'home' && VIEW !== 'home' && VIEW === TOUR[A.steps[A.i]][0]) showView('home');   // skipped, on a page it opened itself: back where it began, which on a first start is the page to begin on
 if (window.backHold) window.backHold(false);
 saveSettings({ tour: Object.assign({}, tourSeen(), all ? { home: 1, char: 1 } : A.done) }).catch(() => { /* it may show once more */ }); if (A.back && A.back.focus && A.back.getClientRects().length) A.back.focus({ preventScroll: true });
 }
@@ -852,9 +857,10 @@ box.append(make('h3', null, st[2]), make('p', null, st[3]), row); (document.quer
 function tourStart(k) {
 if (tourAt) return; const R = rowsOf('roster') || [], c = k === 'char' ? R.find((x) => x.id === (activeChar() || 'main')) : tourChar(), some = R.length;
 const ch = TOUR_CHAR.filter((x) => x !== 'again' || !(c && c.sample));   // the sample has no Analyse
-const steps = k === 'char' ? ch : ['start'].concat(some ? 'mine' : [], 'level', c ? ch : [], 'item', 'goal', 'farm', 'budget', some ? [] : 'add');
+const own = !some && !!tourEl(TOUR.first[1]);   // the app's first page, which has the way to a new character on it
+const steps = k === 'char' ? ch : [own ? 'first' : 'start'].concat(some ? 'mine' : [], own ? [] : 'level', c ? ch : [], 'item', 'goal', 'farm', 'budget', some ? [] : 'add');
 if (window.backHold) window.backHold(true);   // for the back button the whole walk is one step
-tourAt = { steps, i: 0, run: 0, el: null, done: k === 'char' ? { char: 1 } : c ? { home: 1, char: 1 } : { home: 1 }, back: document.activeElement }; addEventListener('resize', tourPlace); addEventListener('scroll', tourPlace, true); tourShow(1);
+tourAt = { steps, i: 0, run: 0, el: null, done: k === 'char' ? { char: 1 } : c ? { home: 1, char: 1 } : { home: 1 }, from: VIEW, back: document.activeElement }; addEventListener('resize', tourPlace); addEventListener('scroll', tourPlace, true); tourShow(1);
 }
 document.addEventListener('keydown', (e) => { if (tourAt && e.key === 'Escape') { e.stopPropagation(); tourEnd(true); } }, true);
 document.addEventListener('click', (e) => { if (tourAt && e.isTrusted && !(e.target.closest && e.target.closest('.tour'))) setTimeout(() => { if (tourAt && tourAt.el && !tourEl(TOUR[tourAt.steps[tourAt.i]][1])) { tourAt.back = null; tourEnd(false); } }, 200); });

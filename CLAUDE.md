@@ -30,7 +30,8 @@ Before saying it is done:
    for people who skip the details (Highlights and What's new show only those). Most entries have none.
 3. Update the notes in the same commit. `HANDOFF.md` stays one page (under 130 lines): take the finished item out, no story of how it was done.
    How the part works, figures that are our own choice, "Not tested" and "Not done" go in the area's file under `docs/`, in place of what they make out of date.
-   What only the owner can try (the app's window, the game, the trade site, a phone) gets a line in `docs/not-tried.md`, or in the ten of `docs/release-test.md` when it matters more than one of those (never more than ten).
+   What only the owner can try (the game, the trade site, a phone) gets a line in `docs/not-tried.md`, or in the ten of `docs/release-test.md` when it matters more than one of those (never more than ten).
+   A new page or button of the app's window goes into `local/tools/window_test.py` instead (`docs/app.md`, The window, tried by GitHub).
    Let the app see it by itself where it can (`local/seen.js`, `docs/app.md`, Seen while you play): he does not test by hand.
 4. Pull again, then push to `main`. After a change to crafting, wait for Checks on GitHub (7 minutes): the crafting checks run there.
 5. Publish to the existing live dashboard, never a new copy: `local/tools/publish.py` (the steps are at its top) makes every part and names what is behind; done when it says LEVEL. Say plainly what is live, what is only on `main` and what is released.
@@ -42,6 +43,7 @@ When the owner wants one, in this order:
    `docs/release-check.md`, and not what the builders think of their work.
 2. Its faults are put right, each with a check that would have caught it, or written down under Next with a reason. What was put right is tried once more.
 3. Set `local/version.json`. If `analysis/` changed, Deep analysis on Windows has to have passed on that commit (`HANDOFF.md`, Before a release).
-4. Give him 1 to 8 of `docs/release-test.md`, those the changes can have touched; he releases once they have passed.
+4. Actions > Release > Run workflow on that commit: both jobs in the app's window have to pass, and the chat looks at their pictures (`docs/app.md`, The window, tried by GitHub).
+5. Give him what is left of 4 to 8 of `docs/release-test.md`, those the changes can have touched; he releases once they have passed.
 
 This repository is public: no names, builds, budgets, private links or keys in any file, `HANDOFF.md` and `docs/` included.

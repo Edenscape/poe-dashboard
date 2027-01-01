@@ -176,7 +176,7 @@ document.querySelectorAll('#code-save').forEach((btn) => btn.addEventListener('c
     const patch = M.id === 'main' ? { code, code_at: now }
       : { code, code_at: now, cls: P.cls, asc: P.asc, level: P.level, main_skill: P.mainSkill, items: Object.keys(P.items).length, groups: P.groups.length };
     await writeCharDoc(M, patch);
-    codeMsg = 'Saved: level ' + (P.level || '?') + ' ' + (P.asc || P.cls) + '. Send the message in the Claude chat that opens to start the analysis.';
+    codeMsg = 'Saved: level ' + (P.level || '?') + ' ' + (P.asc || P.cls) + (window.LOCAL_RT ? '.' : '. Send the message in the Claude chat that opens to start the analysis.');
     document.querySelectorAll('#code-in').forEach((x) => { x.value = ''; });
   } catch (e) {
     codeMsg = 'Not saved: ' + (e && e.message ? e.message : 'that code could not be read');
@@ -200,12 +200,12 @@ async function analyseNow(M, btn, refresh) {
     const R = refresh || (typeof defaultRefresh === 'function' ? defaultRefresh(M) : { mode: 'full', sections: null, slots: null, preview: '' });
     await writeCharDoc(M, { analysis: { status: 'requested', requested_at: new Date().toISOString(), last_error: null, refresh: R } });
     codeMsg = 'Send the message in the Claude chat that opened (it is also copied). ' + (R.mode === 'full' ? 'A full analysis takes about 10 to 20 minutes' : 'A refresh takes a few minutes') + ', and this page fills in by itself.';
-    showChatLink = true;
+    showChatLink = true; if (window.LOCAL_RT) { codeMsg = ''; showChatLink = false; }   // the app opens no chat: it says under the bar what it is doing
   } catch (e) {
     codeMsg = 'Could not save the request: ' + (e && e.message ? e.message : 'unknown error');
   }
   if (btn) btn.disabled = false;
-  document.querySelectorAll('#sec-code').forEach((s) => { s.hidden = false; });
+  document.querySelectorAll('#sec-code').forEach((s) => { s.hidden = !codeMsg; });
   dash.draw('code_msg');
 }
 

@@ -71,7 +71,7 @@ browser version any more (the zip ended with 2026.12.22.4).
   release: apps are only offered the latest full release.
 - Release, at most once a day: set `local/version.json` (version, date, notes), add what is new to `local/data/changelog.json` (with a `short` line on the headline changes; dated just before
   the release: players see the entries newer than their last visit), push to `main`, then push a tag of the same version.
-  `release.yml` builds, opens the app on a Windows machine to check it, and publishes. Apps already out there offer the update.
+  `release.yml` builds, goes through every page of the app in its own window on a Windows machine (`tools/window_test.py`), and publishes only if that passes. Apps already out there offer the update.
 
 ## What the app adds to the page (`local/`)
 
