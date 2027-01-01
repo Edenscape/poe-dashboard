@@ -89,3 +89,10 @@ The page opens a chat with the request written, and shows it as asked for until 
 - A plan made while the tools could not be moved keeps no patch (`patch` is empty), and says nothing when a patch comes.
 - The planner does not use every top player's main tree yet (`main` in `top_builds.json`, all passives in what `read_top_builds.js` gives): it still goes by last league's builds where nobody read whole trees. Next in `HANDOFF.md`.
 - The page does not compare a pasted build with the plan: it only plans on from it.
+
+## Was a plan followed? (2 Jan 2027)
+Copied items cannot say it: a plan is passives, skills and supports, and none of those are copied. The character's own tree can. When a build code of the same Ascendancy is saved after a plan was begun, `levelled` in `local/seen.js` holds its passives against the steps due by its level (Windows app, no press needed).
+- **Followed** is at least 70% of five or more steps due by the end of an act: our own figures. Steps the plan was made with (`have`) do not count.
+- **What the plan got wrong** has to be read from the copied list: the steps not taken, and how many passives the plan does not have, for the last eight codes. Why a step was not taken, the skills and the supports it does not know.
+- It needs a code: the character saved in Path of Building, or pasted, while it levels. With none, nothing is seen.
+- Not tested: a real levelling character.

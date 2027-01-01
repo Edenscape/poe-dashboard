@@ -41,11 +41,13 @@ try:
         r = copy(pg, other)[-1]; c = grow(other, r); r = copy(pg, c)[-1]; copy(pg, by('ring: low mana')); copy(pg, grow(c, r)); say(n(pg, 'between') == 1 and n(pg, 'follow') == 3 and not n(pg, 'reopen'), 'another drop, then the craft goes on', (r, state(pg)))
         r = copy(pg, a)[-1]; pg.reload(); pg.wait_for_timeout(4000); run = pg.evaluate('APP_RUN'); pg.close(); pg = opened(); say(pg.evaluate('APP_RUN') > run, 'closed and opened is another run')
         copy(pg, grow(a, r)); say(n(pg, 'reopen') == 1, 'the craft goes on after the app was closed', (r, state(pg)))
+        say(pg.evaluate("document.querySelectorAll('#crafts-view .cl-row').length") == 2, 'Your crafts has both', pg.evaluate("document.querySelector('#crafts-view').textContent"))
         say(n(pg, 'same') > 0 and not state(pg)['bad'], 'the box and the page agree, and nothing is called a fault', state(pg)['bad'])
         # something that went wrong, and its place in the list
         pg.evaluate("setTimeout(() => { throw new Error('made up by the test'); })"); pg.wait_for_timeout(300); errs[:] = [e for e in errs if 'made up' not in e]
         L = [x['id'] for x in state(pg)['bad']]; say(L == ['script'], 'an error in the page is noted', L)
         pg.evaluate("document.querySelector('[data-go=settings]').click()"); pg.wait_for_timeout(600); head = pg.text_content('#sec-seen summary'); say(not pg.evaluate("document.getElementById('sec-seen').hidden || document.getElementById('sec-seen').open") and 'to look at' in head, 'one closed section in Settings', head)
+        for _ in range(3): pg.keyboard.press('Escape'); pg.wait_for_timeout(200)   # What's new, when there is something new
         pg.click('#sec-seen summary'); pg.wait_for_timeout(400); body = pg.text_content('#sec-seen'); say('Copy the list' in body and 'undefined' not in body and 'NaN' not in body, 'it opens', body)
         pg.click('#sec-seen button'); pg.wait_for_timeout(200); t = pg.evaluate('navigator.clipboard.readText()'); say(all(w in t for w in ('POSSIBLE FAULTS', 'SEEN TO WORK', 'NOT SEEN YET', '- between:', 'made up by the test')) and 'undefined' not in t, 'the copied list', t)
         if A.shots:

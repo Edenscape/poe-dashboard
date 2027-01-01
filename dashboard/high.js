@@ -39,7 +39,14 @@ function ground(r, o, c) {
 const D = [['Rusted Cuirass', 'normal'], ['Tasalian Focus', 'normal'], ['Massive Mitts', 'rare'], ['Wooden Club', 'normal'], ['Guardian Bow', 'magic'], ['Abyssal Cuirass', 'normal'], ['Prismatic Ring', 'magic'], ['Rawhide Boots', 'normal']], on = ([n, q]) => r.any && o[q] && (r.text.includes('"' + n + '"') || (n === 'Prismatic Ring' && o.jewel)); let lit = false;
 return `<h2>On the ground</h2><div class="gd">${D.map((d) => { const y = on(d), beam = y && !lit && o.beam; if (y) lit = true; return `<span class="gd-l gd-${d[1]}${y ? ' on' : ''}${beam ? ' gd-beam' : ''}">${c.esc(d[0])}</span>`; }).join('')}</div>`;
 }
-window.craftLists = { shop, drops, ground };
+/** Your crafts on the crafting page (renderCrafts in craft_app.js, which has no room left): what they cost against what the plans expected, and a row for each. */
+const crafts = (L, o) => {
+const { esc, money, divTxt, sgn, div } = o;
+const E = L.filter(c => c.done && c.exp > 0), a = E.reduce((s, c) => s + c.spent, 0), b = E.reduce((s, c) => s + c.exp, 0), k = b ? a / b : 1, sold = L.filter(c => c.sold > 0), got = sold.reduce((s, c) => s + c.sold * div, 0), cost = sold.reduce((s, c) => s + c.spent + (c.start || 0), 0);
+const sum = `${L.length} craft${L.length === 1 ? '' : 's'}, ${money(L.reduce((s, c) => s + c.spent, 0))} of currency.${E.length ? ` The ${E.length} finished cost ${money(a)}; the plans expected ${money(b)}. ${E.length < 5 ? 'Too few to judge yet.' : k > 1.5 ? 'Dearer than planned by more than luck usually explains, so treat the costs as too kind.' : k < 0.67 ? 'Cheaper than planned so far.' : 'In line with the plans.'}` : ''}${sold.length ? ` ${sold.length} sold for ${money(got)}: <b class="num ${got >= cost ? 'good-t' : 'bad-t'}">${sgn(got - cost)}</b> after currency and what the items were worth at the start.` : ''}`;
+return `<p class="note">${sum}</p>` + L.slice(0, o.n).map(c => `<div class="cl-row"><div class="d-main"><b>${esc(c.name)}</b><p class="note">${esc(c.goal)}</p><p class="note">${c.done ? 'Finished' : o.state(c.id)} after ${c.steps} step${c.steps === 1 ? '' : 's'}${c.items > 1 ? ', ' + c.items + ' items' : ''} · spent <span class="num">${money(c.spent)}</span>${c.exp > 0 ? ` (plan: about ${money(c.exp)})` : ''}${c.note ? ' · ' + esc(c.note) : ''}</p></div>${c.sold > 0 ? `<span class="shop-pay"><small>Sold</small><b class="num">${divTxt(c.sold)}</b></span>` : `<input type="text" class="cl-in" data-clin="${esc(c.id)}" autocomplete="off" placeholder="Sold for" aria-label="What ${esc(c.name)} sold for"><button class="btn small" type="button" data-clsold="${esc(c.id)}">Sold</button>`}<button class="btn small quiet" type="button" data-cldel="${esc(c.id)}" aria-label="Remove ${esc(c.name)} from the log">\u2715</button></div>`).join('') + o.more(L.length - o.n);
+};
+window.craftLists = { shop, drops, ground, crafts };
 /** What people wear beside these mods, best first: [{ fam, p: how many of those wearing it have both, of: the mod it goes with }]. */
 function goes(slug, fams) {
 const K = H.kinds[group(slug)], have = fams.map(ele), best = new Map(); if (!K) return [];

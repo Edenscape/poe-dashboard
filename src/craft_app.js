@@ -1080,7 +1080,7 @@ window.craftMount = function (ROOT, API) {
     const v = $('#crafts-view'); if (!v) return; const L = crafts().filter(c => c.lg === BUNDLE.prices.league), div = DIV();
     $('#crafts-n').textContent = L.length ? L.length + ' logged' : 'fills up as you follow plans';
     if (!L.length) { v.innerHTML = '<p class="note">Use a plan\u2019s step and copy the item again: the craft is logged here by itself, what it cost against what the plan expected, and what it sold for once you say.</p>'; return; }
-    v.innerHTML = window.craftLog ? window.craftLog(L, { esc, money, divTxt, sgn, div, n: CRAFT_N, more: k => moreBtn('cl', k), state: id => (TRK && TRK.id === id ? 'In progress' : shelf().some(x => x.trk.id === id) ? 'Waiting for its next copy' : 'Stopped') }) : '';
+    v.innerHTML = window.craftLists ? window.craftLists.crafts(L, { esc, money, divTxt, sgn, div, n: CRAFT_N, more: k => moreBtn('cl', k), state: id => (TRK && TRK.id === id ? 'In progress' : shelf().some(x => x.trk.id === id) ? 'Waiting for its next copy' : 'Stopped') }) : '';
   }
   async function craftClick(e) {
     const d = e.target.closest('[data-cldel]'), b = e.target.closest('[data-clsold]');

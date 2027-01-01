@@ -4,6 +4,16 @@ For the agent or chat that checks. Whoever built a change tests what they though
 
 **Checked so far:** everything up to `822b504` (1 Jan 2027, the sword rule, the folded builds and the rough prices with it), and the faults that came out of it. What put those right (sword rule, twice: `test_swords.py`, saving, Rage and charges, the jobs on GitHub) and the base tier pill came after, and no fresh eye has been over them. Start from the commit named here or from the last release's tag, whichever is newer, and write the new one here when done.
 
+## What the app saw by itself
+He does not test by hand, so nobody asks him to. The app notes while he plays which parts it saw work and which went wrong (`docs/app.md`, Seen while you play). Ask for one thing only: Settings > Seen while you play > Copy the list, pasted in the chat. No list yet, or a part that
+is not in it: say that it was not seen, and go on.
+- **POSSIBLE FAULTS** come first. Each has its name, what was expected and the item's text before and after. Make it again from that text (`local/tools/known/test_seen.js` and `test_learn.js` show how) before calling it a fault: he may have used another orb in between, or copied another seller's item. Real: put it right with a
+  check that holds the same text, or under Next. Not real: if the app could have known, make its rule in `local/seen.js` stricter.
+- **SEEN TO WORK** names the version it was last seen on. It counts for a part that has not changed since (`git log` from that version's tag): write "(seen on <version>)" behind its line in `docs/release-test.md`, or delete the line in `docs/not-tried.md`.
+- **SEEN, NOT OFTEN ENOUGH** and **NOT SEEN YET** prove nothing either way.
+- **LEVELLING PLANS** says how many of a plan's steps a character's own tree has, and which were not taken: that is where a plan went wrong, or where he chose otherwise (`docs/levelling.md`).
+- **UNSURE RULES OF CRAFTING** is what his items settled (`docs/crafting.md`, Unsure rules).
+
 ## What to do
 1. `git log` and `git diff <that commit>..HEAD` on `src/`, `dashboard/*.js` edited by hand, `local/*.js`, `app/` and `analysis/`. Read the code itself. Commit messages, the change log and `docs/` say what should be true: each of those sentences is something to try to prove wrong.
 2. Write down where it could break before running anything. What has gone wrong here before:
