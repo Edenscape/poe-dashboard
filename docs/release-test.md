@@ -1,10 +1,10 @@
 # The short test before a release
 
-For the owner. It holds the ten things that matter most and that a chat cannot try: the app's own window, the game, the trade site, a real phone. Tell Claude what passed and what did not; "the phone is fine" is enough.
+For the owner. It holds the nine things that matter most and that a chat cannot try: the app's own window, the game, the trade site, a real phone. Tell Claude what passed and what did not; "the phone is fine" is enough.
 
 **Get the build:** GitHub > Actions > Release > Run workflow, on `main`. When it is done, open that run > Artifacts > `download`. This makes no release.
 
-## The ten (1 Jan 2027)
+## The nine (1 Jan 2027)
 
 **In the app window**, with the new build
 1. **Every page.** Open it: your characters are all there. Go down the menu page by page and press a few things on each, then make the window about two thirds of the screen: nothing is cut off, covered or empty. Back goes where you came from (`docs/page.md`, The frame of a page).
@@ -20,9 +20,8 @@ For the owner. It holds the ten things that matter most and that a chat cannot t
 **On your phone**
 8. **The live dashboard.** Go through Home, Build, Skills, Tree, Craft, Strats and New character: everything reads well, nothing is off the side, and the bottom bar is clear of the home line.
 
-**When it comes up** (these two never hold up a release)
+**When it comes up** (this one never holds up a release)
 9. **The update button.** The next time the app offers a new version, press it: the version under Settings is the new one, your characters are there and nothing looks old (`docs/app.md`, Files are read when they changed).
-10. **A lich omen.** When you use one with a bone, count how many of the three mods to pick from are that lich's. Then press One is, or All three are, under Unsure rules on Craft (`docs/crafting.md`, What a bone offers).
 
 ## For a chat
 - He gets this list after the fresh check (`docs/release-check.md`), never before.

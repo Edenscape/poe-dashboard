@@ -225,10 +225,10 @@ A corrupted item was only priced. Atziri's orbs still work on it, so Before you 
 - Not done: uniques (Architect's Orb works on them), Sort drops does not name the orb (it does count the enchantment), Crystallised Corruption on gems.
 
 ## What a bone offers, and what is not known (31 Dec 2026)
-From a second look at how Desecration works. `RULE` in `craft_engine.js` has every choice; the one marked with a star is under Unsure rules, so the player's own items settle it.
+From a second look at how Desecration works. `RULE` in `craft_engine.js` has every choice.
 - **How many lich mods are among the three:** `EXCL`, 80% one, 15% two, 5% three. Two sources agree that one is usual, nobody has counted the rest: our own reading. The odds beside a lich's mod say "rough" for that.
 - **A side is drawn once for all three offers** (`boneSides`), by how much weight each open side has. Before, the odds mixed the sides.
-- **A lich omen\*** fills the three offers with that lich's mods as far as he has them for that side, and shuts the other two liches out (`RULE.lich`, 'all'). Fewer than three (a ring has two Kurgal prefixes): all of his, and
+- **A lich omen** fills the three offers with that lich's mods as far as he has them for that side, and shuts the other two liches out (`RULE.lich`, 'all'). Fewer than three (a ring has two Kurgal prefixes): all of his, and
   ordinary mods for the rest (the wiki too, in text the owner passed on 1 Jan 2027; the page itself could not be opened to check). None that fit, or item level under 65: the omen is used up for nothing. From the wiki's page of each omen; a ring reveal posted on the official forum (thread 3854927: Skill Speed, Life on Kill,
   Strength and Dexterity, all Ulaman's) would come up less than once in 500 if only one were promised. For one: two crafting tools, from the omen's wording. One report (thread 3958519, a ring prefix with no Kurgal mod at all) fits neither. For half a day on 31 Dec it was counted as one.
 - **Omen of Putrefaction** never gives a lich's mod, and an Ancient bone's level does not hold for all six (the wiki), so only the cheaper bones are tried with it. It counted both before.
@@ -239,7 +239,8 @@ From a second look at how Desecration works. `RULE` in `craft_engine.js` has eve
 - The chance to be offered a good mod is worked out exactly (`offerHit`), not tried out. `local/tools/known/test_reveal.js` holds it against 12,000 tries, also with Abyssal Echoes.
 - **Bones on a jewel** use the jewel's own list. **A catalyst past 20%** counts for more than it did (`catAt`: 5 times at 20%, 7.4 times at 40%): from the published formula up to 20%, our own straight line after it.
 - **Odds as ten dots** (`ten` in `craft_app.js`): the chance to finish and the chance of the next move, beside the number, always out of ten.
-- Not tested: a real reveal with a lich omen (in `docs/release-test.md`), a jewel with a bone.
+- The owner settled the lich omen on 1 Jan 2027: the wiki is trusted and nobody is asked to try it (`sure` in `RULES`). It was not seen in a reveal of his own. An answer of One is from before still counts and is listed.
+- Not tested: a jewel with a bone.
 
 ## Weapon mods that need something, and mods that add little (31 Dec 2026)
 Many of the lich-only weapon mods only work while something is true. The page counted Surrounded as a good mod like any other, and Ready Stance and Fully Broken Armour as junk.
@@ -265,12 +266,12 @@ Some rules rest on one player's test or on sources that disagree. `src/learn.js`
 - **Where a pair comes from** (`learnFrom` in `src/craft_app.js`): a step followed in Step by step (the orb is known), or any item copied twice (it is not: then only what no other orb can do counts, such as a
   lock that stays while the resistance changes). Lines picked by hand and examples are not read, nor a plain copy that fits more than one set of mods.
 - **What a finding does:** `rule` goes to `setRules` in `craft_engine.js`, which moves `RULE` (`markFloor`, `mark`, `fluxLock`) or `FLUX_TIER`. One counterexample is enough to change a rule. A rule that would hold by luck half
-  the time needs five in a row (`SURE`, our own choice). Three have two buttons: two only show in what the game refuses, and a lich omen's three offers cannot be copied.
+  the time needs five in a row (`SURE`, our own choice). Two have two buttons, as they only show in what the game refuses; the lich omen has them too, for an answer from before.
 - **Surprises** (`cannot`): after a followed step, 3,000 tries of the same orb on the same item. A result none of them gives, or a mod with no chance at all, is shown with the question whether just that orb was used. It
   changes nothing by itself: it is there so that a wrong rule nobody listed comes up.
 - Luck never moves the odds: the track record only says when they look off.
 - `S.learn` is kept in the browser with the rest of the crafting page (120 findings, 20 surprises). `local/tools/known/test_learn.js`: 369 honest steps give no surprise and no false finding.
-- A new unsure rule: a line in `RULES` there, read from `S.learn.seen`, and a name in `RULE` if the plans rest on it. One that was seen in the game gets `sure: 1`: it is only listed when an item shows otherwise.
+- A new unsure rule: a line in `RULES` there, read from `S.learn.seen`, and a name in `RULE` if the plans rest on it. One that was seen in the game, or that the owner trusts, gets `sure: 1`: it is only listed when an item shows otherwise.
 - Not tested: a real copy from the game after any of these steps.
 - **Read against the wiki on 31 Dec 2026** (omens, orbs, bones, essences, alloys, Fluxes, Forgemarks, Liquid Emotions, Infusers, corruption, sanctifying, quality, catalysts, runes; the Recombinator is gone from the game): what is not said elsewhere here agreed. Two things of the wiki's are not used. *A second bone after a reforge:* it says that a reforged Forgemark
   takes the place of "desecrated", so an item can then take another bone and hold two desecrated mods. Its page is marked unfinished and the game's text does not say so, though one guide agrees: a question under Unsure rules (`twice`). *An ordinary Forgemark only takes a suffix:* the game's own text says a modifier of your choice, for every tier.
