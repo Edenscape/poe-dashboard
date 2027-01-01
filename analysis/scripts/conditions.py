@@ -29,12 +29,12 @@ if A.prev:
     prev = ((d.get('analysis') or {}).get('detail') or {}).get('conditions') or []
 
 # ---- every line of text in the build, with where it comes from
-gem = {}
+gem, types = {}, {}   # types: what kind of skill it is, in the game's own words (Melee, Attack, Spell)
 for f in glob.glob(os.path.join(pob, 'Data', 'Skills', '*.lua')):
     if os.path.basename(f) in ('spectre.lua', 'minion.lua'): continue
     for b in re.split(r'\nskills\[', open(f, encoding='utf-8', errors='replace').read())[1:]:
         n = re.search(r'name = "([^"]*)"', b); t = re.search(r'description = "((?:[^"\\]|\\.)*)"', b)
-        if n and t: gem.setdefault(n[1], t[1])
+        if n and t and n[1] not in gem: gem[n[1]] = t[1]; types[n[1]] = set(re.findall(r'SkillType\.(\w+)\] = true', (re.search(r'skillTypes = \{([^}]*)\}', b) or ['', ''])[1]))
 src = []; main = ''; own, other = set(), set()   # own: gems in the main skill's group
 names = lambda s: [html.unescape(n) for n in re.findall(r'nameSpec="([^"]+)"', s)]
 sk = re.findall(r'(<Skill [^>]*?(?<!/)>)(.*?)</Skill>', x, re.S)
@@ -103,6 +103,11 @@ def add(var, val, state, why, by):
 def spends(t, kind):
     """does this skill or support use up that kind of charge for more damage? Not one that only skips a cooldown with it"""
     return any(re.search(r'(consum|expend|spend)[^.]*\b%s\b[^.]*charge' % kind, l, re.I) and not re.search(r'cooldown can be bypassed|supports? (any )?skills? that|prevents? it|(gain|grants?)( you)? an? (frenzy|power|endurance) charge', l, re.I) for l in (t or '').split('.'))
+def steady(lines):
+    """do these lines make charges often enough to count on in a boss fight? Not a Heavy Stun, which a boss takes now and then, nor a chance under LUCK in all: our own figure, as how often you hit is not known yet"""
+    L = [s for l in lines for s in re.split(r'(?<=\.)\s', l) if re.search('charge', s, re.I) and not re.search('heavy stun', s, re.I)]; odds = [re.search(r'(\d+)% chance', l, re.I) for l in L]
+    return any(not m for m in odds) or sum(int(m[1]) for m in odds if m) >= LUCK
+LUCK = 20
 EXPOSED = ('conditionEnemyFireExposure', 'conditionEnemyColdExposure', 'conditionEnemyLightningExposure')
 stays = next((n for n, _ in find('exposure you inflict does not expire')), '')   # Aspect of the Sisters
 for var, val, state, pat, no, why in RULES:
@@ -116,6 +121,7 @@ for var, val, state, pat, no, why in RULES:
     if kind_:   # a skill that spends charges is played with them: for any such skill, not only Eviscerate (27 Dec 2026: Falling Thunder read 180 thousand in place of 5 million)
         eats = [n for n, t in [(mainname, main)] + [(n, gem.get(n) or '') for n in sorted(own - {mainname})] if spends(t, kind_[1])]
         if var == 'useFrenzyCharges' and re.search('consumes your frenzy charges to teleport', main, re.I): st, why = 'on', mainname + ' spends Frenzy Charges, so it only strikes when you have them'
+        elif eats and st == 'sometimes' and not steady([l for _, l in boss]): why = '%s spends %s Charges, but yours hang on %s, so how often you have them in a boss fight is not certain' % (eats[0], kind_[1], 'a Heavy Stun' if any(re.search('heavy stun', l, re.I) for _, l in boss) else 'a small chance')
         elif eats and st == 'sometimes': st, why = 'on', '%s spends %s Charges, and your build makes them in a boss fight' % (eats[0], kind_[1])
         elif eats and st == 'mapping': why = '%s spends %s Charges, but yours only come from kills' % (eats[0], kind_[1])
     if var in EXPOSED and st == 'sometimes' and stays:   # ahead.py counts it once it has measured that the hits keep a boss Shocked
@@ -124,6 +130,8 @@ for var, val, state, pat, no, why in RULES:
         # hits by the main skill fill it, so it is counted at its maximum (ahead.py asks Path of Building for the exact one). A warcry, or Rage from a support on some other skill, does not keep it up by itself.
         # Path of Building counts 0 unless a number is set, and that used to be left to the player (26 Dec 2026)
         sure = [n for n, l in hit if re.search(r'\brage on (melee )?hit', l, re.I) and not re.search(r'\bkill|when hit by', l, re.I) and not (n in other and n not in own)]
+        kind = types.get(mainname) or set()   # melee hits fill it for a melee skill only, and hits for an attack: a bow with such gloves was counted at full Rage (1 Jan 2027). A skill Path of Building has no kind for stays as it was
+        if kind: sure = [n for n, l in hit if n in sure and ('Melee' in kind if re.search(r'melee', l, re.I) else 'Attack' in kind)]
         if sure: val = 30 + sum(int(m[1]) for _, l in src for m in [re.search(r'^\+(\d+) to Maximum Rage$', l, re.I)] if m); by = list(dict.fromkeys(sure))[:3]
         else: st, val, why = 'sometimes', 30, 'You gain Rage, but not from the hits of your main skill'
     add(var, val, st, why, by)

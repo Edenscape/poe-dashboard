@@ -39,6 +39,7 @@ try:
         card = pg.evaluate("() => { const c = document.querySelector('#sec-upside .upc') || document.querySelector('.up-first'); return [c.querySelector('.gt-cost').textContent, c.querySelector('.gt-cost').title, (c.querySelector('.rough-l') || {}).textContent]; }")
         say(card[0] == 'Estimate ' + R[k4]['main'] and 'Not a listing' in card[1] and 'estimates and not listings' in (card[2] or '') and ('for any of them' in card[2] or card[2].count(' for a') == len(R[k4]['L'])), 'the card says it is an estimate, and its fold speaks of each grade', card)
         if A.shots: pg.screenshot(path=os.path.join(A.shots, 'rough.png'))
+        t = pg.evaluate("k => (aqFollow('how much is it', { d: rowsOf('c_upgrades').find(x => Number(x.rank) === Number(k)) }) || {}).say", k4); say('an estimate and not a listing' in (t or '') and not re.search(r'[.] [a-z]', t), 'the Ask box says it in whole sentences', t)
         before = pg.evaluate(PLAN); pg.evaluate("window.crWorth = null"); say(pg.evaluate(PLAN) == before, 'Best buys has the same order and total without it', before)
         # the same item on the crafting page
         opened(); pg.evaluate("document.querySelector('[data-go=craft]').click()"); pg.wait_for_selector('#item-text'); pg.wait_for_timeout(1500); off = []

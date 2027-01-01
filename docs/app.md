@@ -15,6 +15,17 @@ It was PoE2 Dashboard (and Poe Dashboard in a few places). The repository keeps 
 `inTurn` in `local/runtime.js`: a save of a document waits for the one before it. Two sent at once travel side by side, and the older one could reach the disk last (46 times in 100 with a big document),
 which showed only once the app was opened again. A save that fails does not hold up the next, and other documents do not wait. Only the app: the live dashboard has its own store.
 
+## Nothing saved is lost, and a save that failed says so (1 Jan 2027)
+`local/tools/known/test_saving.py` holds all of this, in the app's real page.
+- **Only what changed is saved** (`patchOf`, `savePatch` in `src/settings.js`; levelling plans too): the whole settings document went out each time, so a page that had been open on the PC wrote over ticks made on the phone. What is on its way is laid over what was read (`LOCAL`) until it has come back.
+- **`saveSettings` throws** when it was not saved, so nobody says Done after it. `quietly()` is for the places with nothing to say: Settings shows the reason itself. In the app a refused save is also taken back from memory (`writeDoc` in `local/runtime.js`).
+- **`update()` makes no new document**, as on the live dashboard: a late word from an analysis brought a deleted character back as a card with no name. The analysis of a character that is gone is stopped (`pollDeep`).
+- **A backup holds the crafts too** (`craft`, the crafting page's own storage in the window). Restoring them opens the page again, as the crafting page would write its memory back over them. A document that cannot be restored is named, and the rest are in.
+- **A damaged file** is set aside as `.damaged`, as before, and now Home says which, and where (`/api/damaged`), until it is moved out of the folder.
+- **Crafting memory with a broken entry** is read without it; one that still stops the page is set aside (`poe2craft.bad`).
+- Not tested: two real devices on the live dashboard at once.
+- Not done: what is typed on Strats (temple, tablets) is in no backup. Budget and typed prices are still saved whole.
+
 ## Files are read when they changed (1 Jan 2027)
 `app/kept.go`.
 - **Page files** carry a mark of what is in them (`pageMark`, ETag) with `no-cache`: the window keeps them, asks each time, and gets a new file as soon as one differs, so an update shows at once. Opening again sends 1 MB in place of 5.5. `/api/` is still never kept.

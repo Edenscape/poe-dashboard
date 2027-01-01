@@ -1707,8 +1707,8 @@ window.craftMount = function (ROOT, API) {
       const e = planEnd(r.p, r.used), any = TARGETS.find(t => t.anyGood), end = r.A0 && r.A0.p > 0 ? pctf(r.A0.p) : '', names = any ? window.craftBest(goodOdds(m.good && m.good.mods[0] && m.good.mods[0].fam ? m.good : any, nx), f => nameOf(f, STATE.slug)) : e.done.length > 60 ? `${e.n} mod${e.n === 1 ? '' : 's'}` : e.done;
       // what does not change from one roll to the next stays in the box: the goal, the odds of getting there, when to stop
       return Object.assign(oneMove(m.use, om, { unit: m.unit, on: m.on, tip: m.tip && m.tip.n, say, odds, cost: m.free && !om.length ? (odds ? 'free' : 'Free') : cost == null ? '' : moneyLike(cost, costRef(r)) }),
-        // the odds of the goal only when the step's own do not say them; a craft the app steers says itself when to stop
-        { goal: [`Goal: ${names}${end && !odds.startsWith(end + ' to') ? ` (${end})` : ''}`, r.p.smart ? '' : /Chaos Orb/.test(e.stop) ? `Stop after ${CHAOS_CAP} Chaos` : 'Stop when full'].filter(Boolean) });
+        // the odds of the goal only when the step's own do not say them (any good mod: two simulations, so within three points they are one number); a craft the app steers says itself when to stop
+        { goal: [`Goal: ${names}${end && !odds.startsWith(end + ' to') && !(any && nx && r.A0.p < nx.hit + 0.03) ? ` (${end})` : ''}`, r.p.smart ? '' : /Chaos Orb/.test(e.stop) ? `Stop after ${CHAOS_CAP} Chaos` : 'Stop when full'].filter(Boolean) });
     } finally { TARGETS = T0; }
   }
   /** The first move of a single reroll. */
@@ -1742,7 +1742,7 @@ window.craftMount = function (ROOT, API) {
       return Object.assign(out('Craft, step ' + (TRK.log.length + 1), 'good', m, m.text), { mid: true });   // half made: not held against what you wear yet (yoursOf in local/app.js)
     }
     const chk = overLim(w, isEst()), orElse = sell ? ` Or ${chk ? 'check its price' : 'sell it'}: worth ${estTxt(w * DIV())}.` : ' Or vendor it.';
-    if (call === 'reroll') { const m = Object.assign(rrMove(RR_PAYS, []), { odds: `${pctf(RR_PAYS.p)} to hit \u00b7 ${money(RR_PAYS.cost)}` }), f = RR_PAYS.firm; return out(f ? 'Craft' : RR_PAYS.word, f ? 'good' : 'warn', m, [m.text, 'One go only.', f ? '' : RR_PAYS.why].filter(Boolean).join(' ') + (f ? '' : orElse), { g: 2, sort: RR_PAYS.gain }); }
+    if (call === 'reroll') { const m = Object.assign(rrMove(RR_PAYS, []), { odds: `${pctf(RR_PAYS.p)} to hit \u00b7 ${money(RR_PAYS.cost)}` }), f = RR_PAYS.firm; return out(f ? 'Craft' : RR_PAYS.word, f ? 'good' : 'warn', m, [m.text, 'One go only.', f || /^Only one good/.test(RR_PAYS.why) ? '' : RR_PAYS.why].filter(Boolean).join(' ') + (f ? '' : orElse), { g: 2, sort: RR_PAYS.gain }); }
     if (call === 'mine') { const m = PLAN_VERDICT === 'mine' && PLAN_TOP && nextMove(PLAN_TOP); return out('Improve it', 'good', m || null, m ? m.text : 'No plan improves it.', { g: 0 }); }
     if (call === 'done') return out('Done', 'good', null, `${niceSay()}${worth}`.trim());
     if (call === 'white') return out('Start from a white base', 'bad', null, `From white a finished one costs ${money(fallEx())}, less than saving this. Sell or vendor it.`, { g: 4 });
@@ -1909,7 +1909,7 @@ window.craftMount = function (ROOT, API) {
     return b === a ? L : [b].concat(L.filter(r => r !== b));
   }
   /** For sale, a lich omen that only makes sure of a mod few buyers can use (NICHE) gives up every better one: the cheapest plain bone goes before it (owner, 1 Jan 2027). */
-  const byLich = a => !!a && (a.omens || []).some(o => LICHES.includes(o)), plainBone = a => !!a && kindOf(a.op) === 'desecration_bone' && !byLich(a);
+  const byLich = a => !!a && (a.omens || []).some(o => LICHES.includes(o)), plainBone = a => !!a && kindOf(a.op) === 'desecration_bone' && !/^Ancient/.test(a.op) && !byLich(a) && !(a.omens || []).some(o => /Echoes/.test(o));   // never a dearer one
   const onlyNiche = (a, T) => { const t = byLich(a) && T.find(t => t.anyGood), H = t ? goodOdds(t, a).filter(x => x.p) : []; return H.length > 0 && H.every(x => NICHE.test(x.m.txt)); };
   function nicheLast(L) {
     if (!L[0] || !onlyNiche(L[0].first, L[0].targets || TARGETS)) return L;
@@ -2214,13 +2214,14 @@ window.craftMount = function (ROOT, API) {
     const last = R.options.filter(o => o.kind === 'putre' && o.net > 0.002).sort((a, b) => a.cost - b.cost).slice(0, 1).map(o => ({ o }));
     // as in the plans (nicheLast): the cheapest plain bone goes before a lich omen that only makes sure of a mod few buyers can use, and a dearer bone is named beside it
     const bone1 = !mineOn() && R.options.some(o => onlyNiche(o.steps[0], TARGETS)) && R.options.filter(o => o.kind === 'desec' && plainBone(o.steps[0]) && o.pGain >= FAIR_P).sort((a, b) => a.cost - b.cost)[0];
-    if (bone1) R.options = R.options.filter(o => !onlyNiche(o.steps[0], TARGETS));
+    const gone = bone1 ? R.options.filter(o => onlyNiche(o.steps[0], TARGETS)) : []; if (bone1) R.options = R.options.filter(o => !gone.includes(o));
     const by = new Map(); for (const o of R.options) { if (o.kind === 'putre' || (o.net <= 0.002 && o.kind !== 'four') || (o.vial && !o.picked)) continue; const k = o.kind + (o.vial || ''); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
     // a Bloodvial only gives its own suffixes: until some are ticked it is listed without odds
     const vials = [...new Set(R.options.filter(o => o.vial && !o.picked).map(o => o.vial))].map(v => ({ o: R.options.find(o => o.vial === v), plain: true }));
     // an open slot (or the one reforge) can only be spent once, so cheap long shots must not win on price alone: rank by what the
     // gain is worth minus what it costs
     const gainOf = o => o.dv - o.cost, sureOf = o => o.dv / 2 - o.cost, score = mineOn() ? o => o.cost / Math.max(0.01, o.pGain - 1.5 * o.pLoss) + (o.pGain <= 1.5 * o.pLoss ? 1e9 : 0) : o => -gainOf(o), weakRr = weakStart(), firmRr = o => sureOf(o) > 0 && !weakRr && o.pGain >= FAIR_P, says = o => (o.kind === 'putre' ? ['', 'a last resort'] : pays2(o)), pays2 = mineOn() ? o => (o.pLoss > 0.005 ? ['', 'can lose a good mod'] : ['good-t', 'nothing good at risk']) : o => payWord(gainOf(o), sureOf(o) > 0 && !weakRr);
+    const rank = o => (o === bone1 && score(o) < 0 ? Math.min(score(o), ...gone.map(score)) : score(o));   // the plain bone takes the place of the omen it goes before, also beside other orbs
     const rows = [...by.values()].map(L => {
       L.sort((a, b) => (b === bone1) - (a === bone1) || score(a) - score(b)); const top = L[0];
       const alt = L.filter(o => o !== top && o.pGain >= top.pGain + 0.08 && o.pLoss <= top.pLoss + 0.02);
@@ -2229,7 +2230,7 @@ window.craftMount = function (ROOT, API) {
       const many = o => !!(o.steps[0] && o.steps[0].marks && o.steps[0].marks.length > 1);
       const other = top.kind !== 'forge' ? null : L.find(o => o !== top && o !== within && o.steps[0] && top.steps[0] && o.steps[0].op === top.steps[0].op && many(o) !== many(top)) || null;
       return { o: top, alt: within, other };
-    }).sort((a, b) => (b.o.kind === 'reveal') - (a.o.kind === 'reveal') || score(a.o) - score(b.o));
+    }).sort((a, b) => (b.o.kind === 'reveal') - (a.o.kind === 'reveal') || rank(a.o) - rank(b.o));
     const scored = rows.length;
     // the two marks share the one reforge, so each says what the other would do here
     const markF = rows.find(r => r.o.kind === 'forge'), markB = rows.find(r => r.o.kind === 'blood'), landed = o => o.pool.filter(m => bloodPicks(STATE.slug).includes(m.id)).map(m => esc(m.txt.replace(/\n/g, ' ').replace(/(\d)-(\d)/g, '$1\u2013$2')));
@@ -3177,6 +3178,7 @@ window.craftMount = function (ROOT, API) {
   async function boot() {
     let saved = null;
     try { saved = JSON.parse(localStorage.getItem('poe2craft.v1') || 'null'); } catch (e) { saved = null; }
+    for (const k in saved) if (Array.isArray(saved[k])) saved[k] = saved[k].filter(x => x != null);   // one broken entry stopped the whole page
     if (saved && saved.itemText && saved.autoSig) API.group(String(saved.autoSig).split('|')[0]).catch(() => {});   // the item that is still in the box: its mods come with the rest, not after it
     try {
       const [idx, prices, trade, stats] = await Promise.all([API.data('cr_index'), API.data('cr_prices'), API.data('cr_trade'), API.data('cr_stats')]);
@@ -3186,7 +3188,7 @@ window.craftMount = function (ROOT, API) {
     } catch (e) { ROOT.insertAdjacentHTML('afterbegin', '<div class="errbox">Could not load the mod data. Press Refresh on the home page.</div>'); return; }
     ENG = PoE2Craft.createEngine(BUNDLE.data, BUNDLE.prices); ENG.setModWorth(markValue);
     if (API.worth) { S = {}; setDem(); return; }
-    start(saved);
+    try { await start(saved); } catch (e) { console.error(e); localStorage.setItem('poe2craft.bad', JSON.stringify(saved)); await start(null); }   // set aside, not lost
   }
   /** What a rare with these lines would sell for, as [divines, low end, high end], for a gear step of the plan (window.crWorth below); null when a line cannot be read or nobody shops for it. */
   async function worthOf(base, lines) {
@@ -3340,7 +3342,7 @@ function crChars(stats) {
     if (targets.length) list.push({ id: id, name: name, gain_word: 'boss DPS', targets: targets });
   };
   const md = dash.data('maindoc');
-  if (md.status === 'ok' && md.data && md.data[0]) add('main', md.data[0].name || 'Eviscerate Duelist', md.data[0].analysis);
+  if (md.status === 'ok' && md.data && md.data[0]) add('main', md.data[0].name || 'Main character', md.data[0].analysis);
   const up = dash.data('uploads');
   if (up.status === 'ok') (up.data || []).filter((u) => !u.sample).forEach((u) => add(u.id, u.name || 'Character', u.analysis));
   return { built_at: latest || null, characters: list };

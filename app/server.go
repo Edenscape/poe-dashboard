@@ -135,6 +135,8 @@ func (s *server) api(r *http.Request) (any, error) {
 	switch r.Method + " " + r.URL.Path {
 	case "GET /api/store":
 		return s.store.all(), nil
+	case "GET /api/damaged": // saved files that could not be read, set aside by openStore
+		return M{"dir": s.store.dir, "files": s.store.damaged}, nil
 	case "POST /api/store":
 		var b struct {
 			Path string
@@ -304,6 +306,8 @@ type store struct {
 	mu   sync.Mutex
 	dir  string
 	docs map[string]json.RawMessage
+	// files that could not be read and were set aside (.damaged), with the name in them if there is one. Told on Home until the player moves them away
+	damaged []M
 }
 
 func openStore(dir string) (*store, error) {
@@ -316,6 +320,9 @@ func openStore(dir string) (*store, error) {
 		return nil, err
 	}
 	for _, e := range ents {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".json.damaged") {
+			st.setAside(e.Name())
+		}
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
@@ -330,11 +337,30 @@ func openStore(dir string) (*store, error) {
 		}
 		if !json.Valid(b) {
 			_ = os.Rename(full, full+".damaged")
+			st.setAside(e.Name() + ".damaged")
 			continue
 		}
 		st.docs[p] = b
 	}
 	return st, nil
+}
+
+var nameIn = regexp.MustCompile(`"name"\s*:\s*"([^"\\]{1,60})"`)
+
+func (st *store) setAside(file string) {
+	for _, d := range st.damaged {
+		if d["file"] == file {
+			return
+		}
+	}
+	p, _ := url.QueryUnescape(strings.TrimSuffix(file, ".json.damaged"))
+	d := M{"file": file, "path": p, "name": ""}
+	if b, err := os.ReadFile(filepath.Join(st.dir, file)); err == nil {
+		if m := nameIn.FindSubmatch(b); m != nil {
+			d["name"] = string(m[1])
+		}
+	}
+	st.damaged = append(st.damaged, d)
 }
 
 func (st *store) all() map[string]json.RawMessage {

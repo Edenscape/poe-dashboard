@@ -408,6 +408,12 @@ The finding about the 90% bar now says the boss DPS that stands on the condition
 - Notes: more curses than Path of Building's `EnemyCurseLimit`.
 - A character shows the panel after its next analysis. Nothing was written into saved characters.
 
+## Rage and charges that are not kept up (1 Jan 2027)
+`conditions.py`, tried in `test_units.py` on made-up builds (`conds`). The boss numbers counted both as always up on builds that do not hold them.
+- **Rage from melee hits** counts for a melee main skill only, and Rage from any hit for an attack, by Path of Building's own kinds of skill (`types`). A bow or a spell shows it both ways. A skill it has no kind for stays as it was.
+- **Charges the main skill spends** count when the build makes them often (`steady`): not by a Heavy Stun alone, nor by chances that add up to less than 20% (`LUCK`, our own figure: how often the skill hits is not known yet when this is decided). Then they are shown both ways. What the player set stays.
+- Not done: charges made a second against charges spent, as Rage has. A low chance on a very fast skill can be enough, and then the boss number is too low rather than too high.
+
 ## Exposure that does not run out (27 Dec 2026)
 Aspect of the Sisters: `conditions.py` marks the Exposure rows `lasting`; `ahead.py` (`lasting`) turns them on once `shocked.py` says the hits hold Shock on a
 boss 90% of the time or more, and `autoplan.py` keeps them in the boss numbers.

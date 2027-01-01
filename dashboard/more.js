@@ -661,7 +661,7 @@ const r = p[k + 'R']; return r ? '+' + Math.round(r * 10) / 10 + ' a second' : k
 document.querySelectorAll('.nj-sw-any input').forEach((el) => {
 el.addEventListener('input', () => document.querySelectorAll('.pg').forEach((p) => setAccentVars(p, el.value)));
 el.addEventListener('change', async () => {
-if (el.parentElement.dataset.any === 'set') { await saveSettings({ accent: el.value }); dash.draw('home_cards'); } else await saveChar({ accent: el.value });
+if (el.parentElement.dataset.any === 'set') { await quietly(saveSettings({ accent: el.value })); dash.draw('home_cards'); } else await quietly(saveChar({ accent: el.value }));
 applyTheme();
 });
 });
@@ -1133,7 +1133,7 @@ if (!secs.length) { document.querySelectorAll('#an-msg').forEach((m) => { m.hidd
 R = { mode: 'custom', sections: secs, slots: null, preview: 'Refreshes ' + ['Overview'].concat(secs.map((s) => AN_WORD[s])).join(', ') + '.' };
 } else if (mode === 'smart' && canRefresh(M)) R = defaultRefresh(M);
 else R = { mode: 'full', sections: null, slots: null, preview: '' };
-openChat(M.id, M.name || (M.id === 'main' ? 'Eviscerate Duelist' : ''), R.mode);  // before any await, or the new tab may be blocked
+openChat(M.id, M.name || (M.id === 'main' ? 'Main character' : ''), R.mode);  // before any await, or the new tab may be blocked
 document.querySelectorAll('#sec-analyse').forEach((s) => { s.hidden = true; });
 await mainAskSave();
 await analyseNow(M, btn, R);
@@ -1166,7 +1166,7 @@ if (!M || !t || !t.value.trim() || M.status === "running") return;
 if (codeSeen.bad && codeSeen.t === t.value.trim()) return; // character.js says what is wrong with it
 if (!budgetReady()) { budFirst('Your code is saved. Enter how many divines you have, then press Start.'); return; }
 const mode = canRefresh(M) ? "smart" : "full";
-openChat(M.id, M.name || (M.id === "main" ? "Eviscerate Duelist" : ""), mode);
+openChat(M.id, M.name || (M.id === "main" ? "Main character" : ""), mode);
 const R = mode === "smart" ? {
 mode: "smart",
 sections: null,

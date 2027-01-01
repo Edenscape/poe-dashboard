@@ -485,7 +485,7 @@ return '<li><b>Track record, odds:</b> ' + (t.n ? t.n + (t.n === 1 ? ' step' : '
 /** What a step does. What its name or its odds already say goes. */
 window.craftShort = (t) => [[/^Adds one hidden mod\. One per item\.$/, ''], [/^Adds Adds /, 'Adds '], [/, guaranteed\.( The item turns rare\.)?$/, '.'], [/^You want one of these:$/, ''], [/ Once per item\./, '']].reduce((x, [a, b]) => x.replace(a, b), t);
 /** A mod's name as players say it: Fire Res, Flat Physical Damage. */
-const glMod = (name) => { const n = name.replace(/^\d+% /, '').replace(/#%? ?(to )?/g, '').replace(/\+ \+/g, '+ ').replace(/^Adds /, 'Flat ').replace(/^(maximum|increased) /, '').replace(/\bResistances?\b/g, 'Res').replace(/\s+/g, ' ').trim().replace(/^./, (c) => c.toUpperCase()); return n.length > 34 ? n.slice(0, 32).trim() + '\u2026' : n; };
+const glMod = (name) => { const n = name.replace(/^\d+% /, '').replace(/^\+?#(?!%) ?to (maximum )?(?=Armour|Evasion|Energy Shield|Runic Ward|Ward)/, 'Flat ').replace(/#%? ?(to )?/g, '').replace(/\+ \+/g, '+ ').replace(/^Adds /, 'Flat ').replace(/^(maximum|increased) /, '').replace(/\bResistances?\b/g, 'Res').replace(/\s+/g, ' ').trim().replace(/^./, (c) => c.toUpperCase()); return n.length > 34 ? n.slice(0, 32).trim() + '\u2026' : n; };
 /** What a plan for any mod buyers want is after: the best one it can land, at the best tier its item level allows. The odds are for all of them, so "or similar" when there are more. L: as from goodOdds, best first. */
 window.craftBest = (L, name) => {
 const can = L.some((x) => x.p) ? L.filter((x) => x.p) : L, m = (can[0] || {}).m; if (!m) return 'a mod buyers want';

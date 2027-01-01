@@ -80,6 +80,10 @@ async function buildRequest(id) {
     previous: (a.basic ? a.deep_prev : a) ? (function (d) { return { by: d.by || null, plan: d.plan || null, code_analysed: d.code_analysed || null, config_hash: d.config_hash || null, tree_marks: d.tree_marks || null, budget_used: d.budget_used || null, sections_at: d.sections_at || null, runs: d.runs || [], conditions: (d.detail || {}).conditions || [], track: d.track || [], followed: d.followed || [], focus: d.focus || null, safety: d.safety || null, made: (d.detail || {}).made || null, was: { done_at: d.done_at || null, kpis: (d.detail || {}).kpis || null, upgrades: ((d.detail || {}).upgrades || []).map(function (u) { return { rank: u.rank, upgrade: u.upgrade, slot: u.slot, cost: u.cost, gain_dps: u.gain_dps, gain_ehp: u.gain_ehp, nodes: u.nodes || null, range: u.range || null, step: /stacked in plan order/.test(u.evidence || ''), done: ticked(u) }; }) } }; })(a.basic ? a.deep_prev : a) : null,
   };
 }
+// what the crafting page keeps in the window's own storage: crafts under way, the log, sale prices noted
+const CRAFT_KEYS = ['poe2craft.v1'];
+function craftKept() { const o = {}; try { CRAFT_KEYS.forEach((k) => { const v = localStorage.getItem(k); if (v) o[k] = v; }); } catch (e) { /* no storage */ } return o; }
+window.addEventListener('load', () => { try { const t = sessionStorage.getItem('poe2app.said'); if (t) { sessionStorage.removeItem('poe2app.said'); LOCAL_STATE.backupMsg = t; toast(t); } } catch (e) { /* no storage */ } });
 async function importFile() {
   const f = await pickFile('.json,application/json');
   if (!f) return '';
@@ -91,7 +95,11 @@ async function importObject(j) {
   const db = await claude.use('db');
   if (j && j.kind === 'poe2-dashboard-backup') {
     await window.LOCAL_RT.importAll(j.docs || {}, false);
-    return 'Restored ' + Object.keys(j.docs || {}).filter((k) => /\/dashboard\/characters\//.test(k)).length + ' characters and your settings from the backup.';
+    const n = Object.keys(j.docs || {}).filter((k) => /\/dashboard\/characters\//.test(k)).length, said = 'Restored ' + n + (n === 1 ? ' character' : ' characters') + ' and your settings from the backup.';
+    if (!j.craft || typeof j.craft !== 'object') return said;
+    // the crafting page holds its memory while it is open and would write it back over this one, so the page starts again
+    try { CRAFT_KEYS.forEach((k) => { if (typeof j.craft[k] === 'string') localStorage.setItem(k, j.craft[k]); }); sessionStorage.setItem('poe2app.said', said); } catch (e) { return said + ' Your crafts could not be put back: ' + e.message + '.'; }
+    setTimeout(() => location.reload(), 50); return said;
   }
   if (!j || j.kind !== 'poe2-dashboard-analysis' || !j.analysis) return 'That file is not an analysis result. Pick the .poe2-analysis.json file Claude wrote.';
   const col = 'data/users/me/dashboard/characters';

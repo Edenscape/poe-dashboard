@@ -15,6 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - uses: actions/setup-go@v5
@@ -26,7 +27,7 @@ jobs:
       - run: python local/tools/weights.py || echo "roll weights not refreshed, using the committed copy"
       - run: node local/tools/mod_odds.js || echo "mod odds not refreshed, using the committed copy"
       - run: python local/tools/worn.py || echo "top players' gear not refreshed, using the committed copy"
-      - run: pip install pillow zstandard texture2ddecoder && python local/tools/skill_art.py local/skill_art || echo "no gem and passive pictures this time"
+      - run: pip install pillow==13.0.0 zstandard==0.26.0 texture2ddecoder==1.0.6 && python local/tools/skill_art.py local/skill_art || echo "no gem and passive pictures this time"
       - run: app/build.sh
       - run: python -X utf8 local/tools/test_units.py   # known answers for other classes, and nothing of the author's in the app: a wrong one stops the release
       - uses: actions/upload-artifact@v4
@@ -40,6 +41,7 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-go@v5
         with: { go-version: stable, cache-dependency-path: app/go.sum }
       - name: The clipboard and the answer box, on real Windows
@@ -95,7 +97,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with: { name: download }
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65   # v2, by its commit: a tag can be moved, and this step may write to the releases
         with:
           files: |
             Exile-Desk.exe

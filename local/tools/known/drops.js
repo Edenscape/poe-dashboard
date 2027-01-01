@@ -1,5 +1,6 @@
 /* Drops with the call a player should get, for test_advice.py. The calls come from the owner's rules (two good mods on a fair base before a plain
    Craft, thorns and low rolls are not good, a corrupted item is only priced, a low base is flagged, all low rolls is a vendor item, Omen of Putrefaction is never the advice), not from what the advisor said that day.
+   notpage: words the page may not have either. good: what the box's list of good mods has to say.
    call: the calls that are right, any of them: Craft, Gamble (Cheap gamble, Gamble, Long shot), Sell (also Check price, and Fill the slot, then sell),
    Vendor, Blank. same: drops with the same word are worth the same, so they get the same call and odds within 3 points. first: another item copied just before; the answer has to be the one it
    gets on its own. step, then: the first step, and the mod it puts on a magic item: copied again with it, the answer still has to be Craft. never: words the answer may not have. "@slug" is that type's best base, "@@slug" its second best.
@@ -7,6 +8,9 @@
 const it = (cls, base, mods, o = {}) => ({ text: ['Item Class: ' + cls, 'Rarity: ' + (o.rarity || 'Rare'), ...(o.rarity ? [] : ['%NAME%']), base, '--------', 'Item Level: ' + (o.ilvl || 82), ...(o.imp ? ['--------', o.imp + ' (implicit)'] : []), ...(mods.length ? ['--------', ...mods] : []), ...(o.corrupted ? ['--------', 'Corrupted'] : [])] });
 const ring = (mods, o) => it('Rings', 'Iron Ring', mods, Object.assign({ imp: 'Adds 2 to 4 Physical Damage to Attacks' }, o)), body = (mods, base = '@Body_Armours_str') => it('Body Armours', base, mods);
 const LIFE = '+115 to maximum Life', FIRE = '+38% to Fire Resistance', COLD = '+38% to Cold Resistance', LIGHT = '+38% to Lightning Resistance';
+// a rare sword to sell with a prefix free: the cheap bone leads, and neither a lich omen nor a dearer bone does
+const SUFFIXES = ['27% increased Attack Speed', '+4 to Level of all Melee Skills', '+18% to Critical Damage Bonus'];
+const sword = (name, cls, base, ilvl, suf, pre = ['174% increased Physical Damage', cls[0] === 'T' ? 'Adds 45 to 72 Physical Damage' : 'Adds 30 to 48 Physical Damage'], call = ['Craft'], says = /Preserved Jawbone/) => ({ name, ...it(cls, base, pre.concat(suf), { ilvl }), call, says, never: /Ancient Jawbone|Omen of (the (Sovereign|Liege|Blackblooded)|Abyssal Echoes)/ });
 module.exports = [
   // ---- good starts with room: craft
   { name: 'ring: high life, two high resistances, three slots free', ...ring([LIFE, FIRE, COLD]), call: ['Craft'] },
@@ -54,6 +58,15 @@ module.exports = [
   // ---- desecrated sword mods that need something (31 Dec 2026): Ready Stance and Surrounded are good mods, channelling and Buried Blades suit too few builds to be
   { name: 'sword: top physical lines, one prefix left', ...it('Two Hand Swords', 'Greatsword', ['174% increased Physical Damage', 'Adds 45 to 72 Physical Damage', '27% increased Attack Speed', '+4 to Level of all Melee Skills', '+18% to Critical Damage Bonus']), call: ['Craft'], says: /Jawbone/, never: /Omen of (the (Sovereign|Liege|Blackblooded)|Abyssal Echoes)/ },   // for sale the plain bone leads (1 Jan 2027)
   { name: 'one-hand sword: top physical lines, one prefix left', ...it('One Hand Swords', '@One_Hand_Swords', ['174% increased Physical Damage', 'Adds 30 to 48 Physical Damage', '27% increased Attack Speed', '+4 to Level of all Melee Skills', '+18% to Critical Damage Bonus']), call: ['Craft'], says: /Jawbone/, never: /Omen of (the (Sovereign|Liege|Blackblooded)|Abyssal Echoes)/ },
+  // ---- the same rule off the two swords above: on these the plain bone was not among the plans tried out, and a bone of 2 to 8.5 div or the lich omen led (the review of 1 Jan 2027)
+  ...[['two-hand', 'Two Hand Swords', 'Balanced Longsword', 82], ['two-hand', 'Two Hand Swords', 'Balanced Longsword', 70], ['two-hand', 'Two Hand Swords', 'Ancestral Sword', 70], ['one-hand', 'One Hand Swords', 'Temporal Blade', 70]].map(([h, cls, base, ilvl]) => sword(`sword, ${h}: ${base} ${ilvl}, one prefix left`, cls, base, ilvl, SUFFIXES)),
+  ...[['two-hand', 'Two Hand Swords', 'Balanced Longsword', 70], ['one-hand', 'One Hand Swords', 'Molten Shortsword', 70]].map(([h, cls, base, ilvl]) => sword(`sword, ${h}: ${base} ${ilvl}, a prefix and a suffix left`, cls, base, ilvl, SUFFIXES.slice(0, 2), undefined, ['Craft', 'Gamble', 'Sell'])),
+  sword('sword, two-hand: Balanced Longsword 82, one top line and low rolls', 'Two Hand Swords', 'Balanced Longsword', 82, ['+15 to Accuracy Rating', '+7 to Strength'], ['174% increased Physical Damage'], ['Gamble', 'Sell', 'Vendor'], null),
+  sword('sword, one-hand: Temporal Blade 82, two prefixes left', 'One Hand Swords', 'Temporal Blade', 82, ['+15 to Accuracy Rating', '+7 to Strength'], ['174% increased Physical Damage'], ['Gamble', 'Sell', 'Vendor'], null),
+  // under the plan, the best single reroll was a Perfect Exalted Orb of 2 div, as the omen's place did not go to the plain bone
+  { ...sword('sword, two-hand: Balanced Longsword 82, a top physical line and two prefixes left', 'Two Hand Swords', 'Balanced Longsword', 82, SUFFIXES, ['174% increased Physical Damage'], ['Craft', 'Gamble', 'Sell'], null), notpage: /Perfect Exalted/ },
+  // flat and increased Armour read the same in the box
+  { name: 'body armour: flat and increased Armour', ...body(['+300 to Armour', '101% increased Armour', '+230 to maximum Life', FIRE]), call: ['Craft', 'Sell'], good: /Flat Armour T\d', 'Armour T\d/ },
   { name: 'amulet: good mods, a suffix left', ...it('Amulets', 'Gold Amulet', [LIFE, '+50 to Spirit', '+60 to maximum Energy Shield', FIRE, '+35% to Critical Damage Bonus']), call: ['Craft', 'Sell'] },
   { name: 'sword: a Ready Stance mod and a top physical line', ...it('Two Hand Swords', 'Greatsword', ['174% increased Physical Damage', '95% increased Damage if you have used a skill from Ready Stance Recently']), call: ['Craft', 'Sell'] },
   { name: 'sword: only a Buried Blades mod', ...it('Two Hand Swords', 'Greatsword', ['95% increased Damage while at least 5 Buried Blades are in your Presence', '+7 to Strength']), call: ['Vendor'] },

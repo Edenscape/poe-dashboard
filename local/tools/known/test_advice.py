@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); A = argparse.ArgumentParser(); A.add_argument('--today', action='store_true'); A.add_argument('--show', action='store_true'); A.add_argument('--only', default=''); A.add_argument('--repo', default=os.path.join(HERE, '..', '..', '..')); A = A.parse_args()
 JS = """const D = require(process.argv[1]), C = require(process.argv[2]), f = require('fs'), J = n => JSON.parse(f.readFileSync(process.argv[3] + '/local/data/' + n + '.json', 'utf8')), T = {};
 for (const b of C.createEngine(J('cr_index'), J('cr_prices')).filterBases()) T[b.slug] = b; const rx = r => r ? r.source : null;
-console.log(JSON.stringify(D.map((d, i) => ({ name: d.name, call: d.call, never: rx(d.never), says: rx(d.says), step: rx(d.step), then: d.then, same: d.same, first: d.first && d.first.join('\\n'), text: d.text.map(l => l === '%NAME%' ? 'Known Drop ' + String.fromCharCode(65 + i) : l.replace(/^(@@?)(\\w+)$/, (_, a, s) => T[s][a === '@' ? 't1' : 't2'][0])).join('\\n') }))))"""
+console.log(JSON.stringify(D.map((d, i) => ({ name: d.name, call: d.call, never: rx(d.never), says: rx(d.says), notpage: rx(d.notpage), good: rx(d.good), step: rx(d.step), then: d.then, same: d.same, first: d.first && d.first.join('\\n'), text: d.text.map(l => l === '%NAME%' ? 'Known Drop ' + String.fromCharCode(65 + Math.floor(i / 26), 97 + i % 26) : l.replace(/^(@@?)(\\w+)$/, (_, a, s) => T[s][a === '@' ? 't1' : 't2'][0])).join('\\n') }))))"""
 def kind(title):   # the first words of the answer, as one of the calls in drops.js
     t = title.split(':')[0].lower()
     return next((k for w, k in (('gamble', 'Gamble'), ('long shot', 'Gamble'), ('maybe', 'Gamble'), ('worth a look', 'Gamble'), ('then sell', 'Sell'), ('check price', 'Sell'), ('sell', 'Sell'), ('vendor', 'Vendor'), ('blank', 'Blank'), ('worth it', 'Craft'), ('craft', 'Craft')) if w in t), title or 'no answer')
@@ -38,6 +38,11 @@ try:
             if kind(r.get('head', '').replace('Check its', 'Check').replace('Look up its', 'Check').replace('Craft it to sell', 'Craft')) != k: why.append('the page says "%s" and the box says "%s"' % (r.get('head'), r.get('title')))
             if r.get('first') and kind(r['first']) != k: why.append('the box first said "%s", then "%s"' % (r['first'], r.get('title')))
             if k in ('Vendor', 'Sell') and r.get('lead') == 'Do this' and 'Fill' not in r.get('title', ''): why.append('it says %s over a plan headed "Do this"' % k)
+            if d['notpage'] and re.search(d['notpage'], page): why.append('the page may not mention ' + d['notpage'])
+            if d['good'] and not re.search(d['good'], str(r.get('good') or '')): why.append('its good mods read "%s"' % r.get('good'))
+            # a goal of any good mod is met by the step that lands one, so it is never less likely than that step
+            m1, m2 = re.search(r'([\d.]+)% to hit', r.get('odds') or ''), re.search(r'or similar \(([\d.]+)%\)', str(r.get('goal') or ''))
+            if m1 and m2 and float(m2[1]) < float(m1[1]): why.append('the goal (%s%%) is less likely than its first step (%s%%)' % (m2[1], m1[1]))
             if 'Putrefaction' in all_ + page: why.append('it recommends Omen of Putrefaction')
             if 'good mod' in all_: why.append('the box says good mod and does not name it')
             if d['says'] and not re.search(d['says'], all_): why.append('it does not mention ' + d['says'].replace('\\', ''))

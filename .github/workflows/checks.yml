@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
       - uses: actions/setup-node@v4
@@ -41,6 +42,7 @@ jobs:
       matrix: { part: [engine, smart, page] }
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: '3.13' }
       - uses: actions/setup-node@v4
@@ -49,5 +51,5 @@ jobs:
         uses: actions/setup-go@v5
         with: { go-version: stable, cache-dependency-path: app/go.sum }
       - if: matrix.part == 'page'
-        run: npm install -g terser@5.51.4 && pip install playwright && playwright install --with-deps chromium
+        run: npm install -g terser@5.51.4 && pip install playwright==1.66.1 && playwright install --with-deps chromium
       - run: python -X utf8 local/tools/known/run.py ${{ matrix.part }}

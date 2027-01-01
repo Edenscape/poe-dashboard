@@ -74,6 +74,11 @@ there and in `README.md` together. The nightly price commit does not start it (G
 - A wrong one does not stop the live dashboard or a release by itself: look at the run before calling a crafting change done, and before a release.
 - Not done: only `test_items.js` is part of a release (through `test_units.py`), as roll weights are refreshed there and a close call that moved should not stop one. `local/tools/stress/` still runs by hand only.
 
+## What may be in this repository, and what its jobs may do (1 Jan 2027)
+- **Public:** the live dashboard's address is given to `live_fold.py` when publishing and is in no file. The notes on the owner's own character are on the live dashboard (`data/team/analysis_own`). `test_units.py` looks through every tracked file for such links, mail addresses and paths.
+- **Jobs** read only, except where one saves: installed apps read `main`, so what can write to it reaches players. The jobs that run other people's tools have no key to it, and what they install has a fixed version: move those by hand (`pip index versions <name>`), and the release action by its commit.
+- Still there: what older commits hold. Taking it out means rewriting the history, which is the owner's choice.
+
 ## Good mods count by players (28 Dec 2026)
 `local/tools/worn_weight.py`, used by `worn.py`. A build's weight is its ascendancy's share of players over its share of the builds read (mean 1). Master at
 Arms has 23% of the ladder, Abyssal Lich 0.2%; read four each, they counted the same.

@@ -8,7 +8,7 @@ const LISTING = [
 const LISTING_KEYS = LISTING.map((x) => x[0]);
 const DEFAULT_LISTING = 'available';
 const DEFAULT_SPIRIT = 100;
-let LOCAL = {}, setMsg = '', dataMsg = '', dataArm = null;
+let LOCAL = [], setMsg = '', dataMsg = '', dataArm = null;
 // ---------- Budget: price cap on trade links, and the best-buys table
 const DEFAULT_BUDGET = 6;
 let budMsg = '';
@@ -59,7 +59,7 @@ dash.onData(() => {
   const rs = rowsOf('settings');
   if (rs) {
     const saved = rs[0] || {};
-    Object.keys(LOCAL).forEach((k) => { const sv = saved[k]; if ((LOCAL[k] == null && sv == null) || sv === LOCAL[k]) delete LOCAL[k]; });
+    LOCAL = LOCAL.filter((c) => !c.at || (Date.now() - c.at < 5000 && !isSame(applyPatch(readBack(saved), c.p), readBack(saved))));   // saved and come back, or written over on another device since
   }
   const free = (el) => document.activeElement !== el;
   const s = settingsNow();
@@ -141,12 +141,40 @@ dash.draw('tiers_note', (el) => {
 // ================= Settings: kept per reader in data/users/me/settings =================
 // the saved settings document, with writes that have not come back yet laid over it
 function settingsNow() {
-  const r = rowsOf('settings'), out = {};
-  // saved objects (the per-character settings in chars) come back from the store as JSON text: read them back
-  const back = (v) => { if (typeof v === 'string' && /^[[{]/.test(v)) { try { return JSON.parse(v); } catch (e) { return v; } } return v; };
-  if (r && r[0]) Object.keys(r[0]).forEach((k) => { if (k !== 'id') out[k] = back(r[0][k]); });
-  Object.keys(LOCAL).forEach((k) => { if (LOCAL[k] == null) delete out[k]; else out[k] = LOCAL[k]; });
+  const r = rowsOf('settings');
+  return LOCAL.reduce((o, c) => applyPatch(o, c.p), readBack((r && r[0]) || {}));
+}
+// saved objects (the per-character settings in chars) come back from the store as JSON text: read them back
+function readBack(row) {
+  const out = {}, back = (v) => { if (typeof v === 'string' && /^[[{]/.test(v)) { try { return JSON.parse(v); } catch (e) { return v; } } return v; };
+  Object.keys(row).forEach((k) => { if (k !== 'id') out[k] = back(row[k]); });
   return out;
+}
+/* Only what changed is saved, never the whole document: a page on another device may have saved since this one read it, and its ticks were written over (1 Jan 2027).
+   patchOf: what turns a into b, as the store's update() takes it (it merges at every depth, and {__delete__: true} removes a key). applyPatch: the same, done here. */
+const isMap = (v) => !!v && typeof v === 'object' && !Array.isArray(v), isSame = (a, b) => (isMap(a) && isMap(b) ? !Object.keys(patchOf(a, b)).length : JSON.stringify(a) === JSON.stringify(b));
+function patchOf(a, b) {
+  const out = {};
+  new Set(Object.keys(a || {}).concat(Object.keys(b || {}))).forEach((k) => {
+    const x = (a || {})[k], y = (b || {})[k];
+    if (y == null) { if (x != null) out[k] = { __delete__: true }; }
+    else if (isMap(x) && isMap(y)) { const d = patchOf(x, y); if (Object.keys(d).length) out[k] = d; }
+    else if (JSON.stringify(x) !== JSON.stringify(y)) out[k] = y;
+  });
+  return out;
+}
+function applyPatch(o, p) {
+  const out = Object.assign({}, o);
+  Object.keys(p).forEach((k) => { const v = p[k]; if (isMap(v) && v.__delete__ === true) delete out[k]; else out[k] = isMap(v) ? applyPatch(isMap(out[k]) ? out[k] : {}, v) : v; });
+  return out;
+}
+/** update() only works on a document that is there: the first save of all makes it. whole: what it then holds. */
+async function savePatch(ref, patch, whole) {
+  try { await ref.update(patch); } catch (e) {
+    let s = null; try { s = await ref.get(); } catch (x) { /* the first error says it */ }
+    if (!s || s.exists) throw e;
+    await ref.set(whole());
+  }
 }
 function listingStatus() { const v = settingsNow().listing; return LISTING_KEYS.indexOf(v) >= 0 ? v : DEFAULT_LISTING; }
 // what the character is played for: map, boss or both
@@ -159,7 +187,7 @@ function noTrade(id) { return charSet(id).trade === 'none'; }
 function budgetReady() { return noTrade() || !!savedBudget(); }
 const TRADE_DRAWS = ['bud_ask', 'stale', 'code_status', 'bd_step', 'bd_item', 'bd_rest', 'bd_money', 'up_list', 'up_side', 'sv_ups', 'upg_body', 'plan_pick', 'gear_cards', 'buys', 'an_est'];
 async function setTrade(none) {
-  await saveChar({ trade: none ? 'none' : null });
+  try { await saveChar({ trade: none ? 'none' : null }); } catch (e) { notSaved(e); }
   TRADE_DRAWS.forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });
 }
 function hideDone() { return true; }   // what is done or skipped stays out of the lists; each list has its own fold for them (the setting went on 1 Jan 2027)
@@ -169,19 +197,25 @@ function maxSpirit() {
   const cr = rowsOf('c_run'); return (cr && cr[0] && Number(cr[0].max_spirit)) || DEFAULT_SPIRIT;
 }
 
+let saveLast = Promise.resolve();   // one save at a time
+/** Throws when it was not saved, so whoever says Done afterwards does not say it then. quietly() is for those with nothing to say: Settings shows the reason itself. */
 async function saveSettings(patch) {
-  const before = {};
-  Object.keys(patch).forEach((k) => { before[k] = Object.prototype.hasOwnProperty.call(LOCAL, k) ? LOCAL[k] : undefined; });
-  Object.assign(LOCAL, patch);
+  const now = settingsNow(), c = { p: patchOf(now, Object.assign({}, now, patch)) };
+  if (!Object.keys(c.p).length) return;
+  LOCAL.push(c);
+  const turn = saveLast.then(async () => savePatch(await userDoc('settings'), c.p, settingsNow));
+  saveLast = turn.catch(() => { /* said below */ });
   try {
-    await (await userDoc('settings')).set(settingsNow());
+    await turn; c.at = Date.now();
     setMsg = 'Saved.';
   } catch (e) {
-    Object.keys(patch).forEach((k) => { if (before[k] === undefined) delete LOCAL[k]; else LOCAL[k] = before[k]; });
+    LOCAL = LOCAL.filter((x) => x !== c);
     setMsg = 'Not saved: ' + (e && e.message ? e.message : 'unknown error');
-  }
-  dash.draw('set_msg');
+    throw e;
+  } finally { dash.draw('set_msg'); }
 }
+const quietly = (p) => p.catch(() => { /* under Settings */ });
+const notSaved = (e) => toast('Not saved: ' + ((e && e.message) || 'the dashboard refused the write'));
 
 async function saveChar(patch, id) {
   const key = id || charKey();
@@ -194,12 +228,12 @@ async function saveChar(patch, id) {
   dash.draw('home_cards');
 }
 
-document.querySelectorAll('#set-listing').forEach((el) => el.addEventListener('change', () => saveSettings({ listing: LISTING_KEYS.indexOf(el.value) >= 0 ? el.value : DEFAULT_LISTING })));
-document.querySelectorAll('#set-safety').forEach((el) => el.addEventListener('change', async () => { await saveChar({ safety: ['glass', 'tank'].indexOf(el.value) >= 0 ? el.value : null }); ['stale', 'code_status'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }));
+document.querySelectorAll('#set-listing').forEach((el) => el.addEventListener('change', () => quietly(saveSettings({ listing: LISTING_KEYS.indexOf(el.value) >= 0 ? el.value : DEFAULT_LISTING }))));
+document.querySelectorAll('#set-safety').forEach((el) => el.addEventListener('change', async () => { await quietly(saveChar({ safety: ['glass', 'tank'].indexOf(el.value) >= 0 ? el.value : null })); ['stale', 'code_status'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } }); }));
 document.querySelectorAll('#set-solo').forEach((el) => el.addEventListener('change', () => setTrade(el.value === 'none')));
-document.querySelectorAll('#set-large').forEach((el) => el.addEventListener('change', async () => { await saveSettings({ large: el.checked ? true : null }); applyTheme(); }));
-document.querySelectorAll('input[name="set-look"]').forEach((el) => el.addEventListener('change', () => { if (!el.checked) return; applyLook(el.value); saveSettings({ look: el.value || null }); }));
-document.querySelectorAll('input[name="set-theme"]').forEach((el) => el.addEventListener('change', async () => { if (!el.checked) return; await saveSettings({ accent: el.value === 'ivory' ? null : accentOf(el.value) }); applyTheme(); dash.draw('home_cards'); }));
+document.querySelectorAll('#set-large').forEach((el) => el.addEventListener('change', async () => { await quietly(saveSettings({ large: el.checked ? true : null })); applyTheme(); }));
+document.querySelectorAll('input[name="set-look"]').forEach((el) => el.addEventListener('change', () => { if (!el.checked) return; applyLook(el.value); quietly(saveSettings({ look: el.value || null })); }));
+document.querySelectorAll('input[name="set-theme"]').forEach((el) => el.addEventListener('change', async () => { if (!el.checked) return; await quietly(saveSettings({ accent: el.value === 'ivory' ? null : accentOf(el.value) })); applyTheme(); dash.draw('home_cards'); }));
 document.querySelectorAll('#set-spirit-save').forEach((btn) => btn.addEventListener('click', async () => {
   const inp = document.querySelector('#set-spirit');
   const raw = inp ? inp.value.trim() : '';
@@ -211,7 +245,7 @@ document.querySelectorAll('#set-spirit-save').forEach((btn) => btn.addEventListe
     return;
   }
   btn.disabled = true;
-  await saveChar({ max_spirit: raw === '' ? null : v });
+  await quietly(saveChar({ max_spirit: raw === '' ? null : v }));
   btn.disabled = false;
 }));
 dash.draw('set_msg', (el) => { el.textContent = setMsg || ''; });
@@ -254,7 +288,7 @@ dash.draw('data_buttons', (box) => {
   });
   mk('reset', 'Reset', 'Click again to reset both', false, async () => {
     await Promise.all(['settings', 'budget'].map(async (n) => (await userDoc(n)).delete()));
-    LOCAL = {};
+    LOCAL = [];
     setMsg = '';
     dataMsg = 'Budget and settings are back to their defaults (6 div, 100 Spirit).';
   });

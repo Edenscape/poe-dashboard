@@ -79,12 +79,13 @@
   }
   let idSeq = 0;
   const newId = () => Date.now().toString(36) + (idSeq++).toString(36) + Math.random().toString(36).slice(2, 8);
+  const putBack = (path, was) => { if (was === undefined) DOCS.delete(path); else DOCS.set(path, was); };
   async function writeDoc(path, data) {
     await storeReady;
-    path = norm(path);
+    path = norm(path); const was = DOCS.get(path);
     if (data === undefined) DOCS.delete(path); else DOCS.set(path, Object.assign(clone(data), { __updated: new Date().toISOString() }));
-    storeChanged(path);
-    await persist(path);
+    const mine = DOCS.get(path); storeChanged(path);
+    try { await persist(path); } catch (e) { if (DOCS.get(path) === mine) { putBack(path, was); storeChanged(path); } throw e; }   // not on disk, so not on the page either
   }
   const strip = (d) => { if (!d) return d; const o = Object.assign({}, d); delete o.__updated; return o; };
   const db = {
@@ -94,7 +95,7 @@
         id: path.split('/').pop(), path,
         async get() { await storeReady; const d = DOCS.get(path); return { id: path.split('/').pop(), exists: !!d, data: d ? strip(clone(d)) : null }; },
         async set(data) { await writeDoc(path, data || {}); return { id: path.split('/').pop(), path }; },
-        async update(patch) { await storeReady; await writeDoc(path, merge(strip(DOCS.get(path)) || {}, patch)); return { id: path.split('/').pop(), path }; },
+        async update(patch) { await storeReady; if (!DOCS.has(path)) throw new Error('it is not there any more'); await writeDoc(path, merge(strip(DOCS.get(path)) || {}, patch)); return { id: path.split('/').pop(), path }; },
         async delete() { await writeDoc(path, undefined); },
       };
     },
@@ -122,12 +123,13 @@
   async function importAll(docs, replace) {
     await storeReady;
     const next = new Map(Object.keys(docs || {}).map((k) => [norm(k), docs[k]])), gone = replace ? Array.from(DOCS.keys()).filter((k) => !next.has(k)) : [];
-    gone.forEach((k) => DOCS.delete(k)); next.forEach((v, k) => DOCS.set(k, v));
+    const was = new Map(DOCS), all = gone.concat(Array.from(next.keys())); gone.forEach((k) => DOCS.delete(k)); next.forEach((v, k) => DOCS.set(k, v));
     // all at once, each document in its own line (inTurn). Every one is waited for, so that one that fails does not hide what became of the rest
-    const bad = (await Promise.allSettled(gone.concat(Array.from(next.keys())).map(persist))).find((r) => r.status === 'rejected');
+    const bad = (await Promise.allSettled(all.map(persist))).map((r, i) => ({ k: all[i], e: r.reason })).filter((x) => x.e);
+    bad.forEach((x) => putBack(x.k, was.get(x.k)));
     Object.keys(SOURCES).forEach((id) => { if (SOURCES[id].kind === 'store') invalidate(id); });
     schedule();
-    if (bad) throw bad.reason;
+    if (bad.length) throw new Error(bad.map((x) => (docs[x.k] || {}).name || x.k.split('/').pop()).join(', ') + ' (' + (bad[0].e.message || 'no answer') + '). ' + (all.length > bad.length ? 'The other ' + (all.length - bad.length) + ' are back.' : 'Nothing was changed.'));
   }
 
   /* ---------------- datasets ---------------- */

@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""live_fold.py <dashboard dir> <pics_data.js> <out dir>
+"""live_fold.py <dashboard dir> <pics_data.js> <out dir> [the live dashboard's own address]
+The address goes into the chats that Analyse and New character open. It is private, so it is given here and is in no file of this repository.
 Makes the live dashboard's copy of the page. The live dashboard does not load page files that were added after it was
 first set up (a new pics.js gave "pic is not defined" on 22 Dec 2026), so the picture files are folded into files it
 already loads: pics_data.js at the end of asc_art.js, pics.js at the top of main.js, craft_data.js at the top of more.js (which loads before craft_engine.js), quick.js and guide.js at the end of strats.js (more.js has no room for them), pics.css at the end of page.css,
 font.css and look.css at the end of strats.css (which has room, and loads last), and their tags are taken out of index.html. The Windows app keeps loading them as separate files.
 Publish every file in <out dir>; each must stay under 256 KB as stored."""
 import json, os, re, shutil, subprocess, sys
-if len(sys.argv) != 4: sys.exit(__doc__)
-src, data, out = sys.argv[1:]
+if len(sys.argv) not in (4, 5): sys.exit(__doc__)
+src, data, out = sys.argv[1:4]; link = sys.argv[4] if len(sys.argv) > 4 else ''
+if link and not re.fullmatch(r'https://claude\.ai/[\w/-]+', link): sys.exit('that is not an address of a dashboard: ' + link)
+if not link: print('NO ADDRESS given: on these files the chats that Analyse opens do not say which dashboard is meant. Do not publish them')
 os.makedirs(out, exist_ok=True)
 for f in os.listdir(src):
     if f not in ('pics.js', 'pics.css', 'font.css', 'look.css', 'craft_data.js', 'quick.js', 'guide.js', 'high.js', 'level.js'): shutil.copy(os.path.join(src, f), os.path.join(out, f))
@@ -24,7 +27,7 @@ if ters: pj = subprocess.run([ters, os.path.join(src, 'pics.js'), '--no-compress
 def short(name):   # main.js, more.js and craft_app.js the same way (27 Dec 2026: main.js had 895 bytes left). The Windows app keeps the long names
     p = os.path.join(src, name)
     return subprocess.run([ters, p, '--no-compress', '--mangle', '-f', 'beautify=false,comments=false,max_line_len=500'], capture_output=True, text=True, encoding='utf-8', check=True).stdout if ters else rd(p)
-wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + short('main.js'))
+wr('main.js', ('window.DASH_LINK = %s;\n' % json.dumps(link) if link else '') + '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + short('main.js'))
 wr('more.js', '/* ===== craft_data.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'craft_data.js')) + '\n;\n/* ===== more ===== */\n' + short('more.js'))
 wr('craft_app.js', short('craft_app.js'))   # 29 Dec 2026: it had 1 KB left
 m = re.search(r'window\.LEVEL_DATA = (\{.*\});\n', rd(os.path.join(src, 'level.js'))); LD = json.loads(m[1])   # the ready plans are too big for a page file: documents of their own, data/team/level/plans, plans_2 .. (src/level.js, team). The live page takes only addresses with an even number of parts

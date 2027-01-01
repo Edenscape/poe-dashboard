@@ -24,7 +24,7 @@ Where the project stands and what is next: `HANDOFF.md`. How each part works and
 - `app/` and `local/` - the Windows app that shows the same page (below).
 
 **Publishing to the live dashboard:** it does not load page files added after it was first set up, so run
-`python3 local/tools/live_fold.py dashboard <pics_data.js> <out>` and publish `<out>` instead of `dashboard/`. It folds the
+`python3 local/tools/live_fold.py dashboard <pics_data.js> <out> <the live dashboard's address>` and publish `<out>` instead of `dashboard/`. It folds the
 picture files into `asc_art.js`, `main.js` and `page.css`, which the live dashboard loads (22 Dec 2026: a separate `pics.js`
 stopped the page with "pic is not defined").
 The live change log is a collection of its own, `data/team/changelog`: one document per entry of `local/data/changelog.json`, under the same id. New entries have to be added there too (39 from 23 to 27 Dec 2026 were only added on 30 Dec).

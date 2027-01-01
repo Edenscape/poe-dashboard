@@ -571,7 +571,7 @@ function poolSub(k, p) {
 document.querySelectorAll('.nj-sw-any input').forEach((el) => {
   el.addEventListener('input', () => document.querySelectorAll('.pg').forEach((p) => setAccentVars(p, el.value)));
   el.addEventListener('change', async () => {
-    if (el.parentElement.dataset.any === 'set') { await saveSettings({ accent: el.value }); dash.draw('home_cards'); } else await saveChar({ accent: el.value });
+    if (el.parentElement.dataset.any === 'set') { await quietly(saveSettings({ accent: el.value })); dash.draw('home_cards'); } else await quietly(saveChar({ accent: el.value }));
     applyTheme();
   });
 });

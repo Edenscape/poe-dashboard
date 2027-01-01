@@ -174,7 +174,7 @@ document.querySelectorAll('#changelog').forEach((d) => d.addEventListener('toggl
   if (!d.open) return;
   const r = typeof logRows === 'function' ? logRows() : null;
   const latest = r && r[0] ? String(r[0].at) : new Date().toISOString();
-  if (latest > lastLogSeen()) saveSettings({ log_seen: latest }).then(() => dash.draw('new_badge'));
+  if (latest > lastLogSeen()) quietly(saveSettings({ log_seen: latest })).then(() => dash.draw('new_badge'));
 }));
 // first visit: start counting from now, so the badge only ever shows what is new to you
 let qolSeeded = false;
@@ -182,7 +182,7 @@ dash.onData(() => {
   const st = dash.data('settings');
   if (st.status !== 'ok' || lastLogSeen() || qolSeeded) return;
   qolSeeded = true;
-  saveSettings({ log_seen: new Date().toISOString() });
+  quietly(saveSettings({ log_seen: new Date().toISOString() }));
 });
 
 // ----- "Craft this": open the crafting advisor on a white base of the slot's item with the upgrade's mods as targets

@@ -288,6 +288,24 @@ must(not spends('Gain a Frenzy Charge when you consume a Frenzy Charge.', 'Frenz
 must(not spends('Supports skills that consume Endurance Charges.', 'Endurance'), 'a support that only names such skills is not spending')
 must(not spends('', 'Power') and not spends(None, 'Power'), 'a skill with no text spends nothing')
 
+# ---- what the build does not keep up is not in the boss numbers: Rage from melee hits for a bow or a spell, charges that hang on luck or on a Heavy Stun (the review of 1 Jan 2027)
+def conds(gem, *lines, config='{}'):
+    with tempfile.TemporaryDirectory() as d:
+        f = lambda n: os.path.join(d, n); os.makedirs(f('Data/Skills')); T = lambda *t: '{ ' + ' '.join('[SkillType.%s] = true,' % x for x in t) + ' }'
+        open(f('Data/Skills/a.lua'), 'w').write(''.join('\nskills["%s"] = {\n\tname = "%s",\n\tdescription = "%s",\n\tskillTypes = %s,\n}' % x for x in (('a', 'Lightning Arrow', 'Fire a charged arrow with your bow.', T('Attack', 'RangedAttack')), ('b', 'Spark', 'Launch sparks.', T('Spell')),
+            ('c', 'Boneshatter', 'Attack enemies with a melee Strike.', T('Attack', 'Melee')), ('d', 'Falling Thunder', 'Slam the ground. Consumes your Power Charges to fire Projectiles.', T('Attack', 'Melee')))))
+        json.dump({'rows': [{'var': v, 'label': v} for v in ('multiplierRage', 'usePowerCharges')]}, open(f('o.json'), 'w')); json.dump({'nodes': {}}, open(f('t.json'), 'w'))
+        open(f('b.xml'), 'w').write('<PathOfBuilding2><Skills><Skill enabled="true"><Gem nameSpec="%s"/></Skill></Skills><Items><Item id="1">\nRarity: RARE\nDoom Grip\nGloves\n%s\n</Item><ItemSet id="1"><Slot name="Gloves" itemId="1"/></ItemSet></Items><Tree><Spec nodes=""/></Tree></PathOfBuilding2>' % (gem, '\n'.join(lines)))
+        subprocess.run([sys.executable, '-X', 'utf8', os.path.join(S, 'conditions.py'), '--build', f('b.xml'), '--tree', f('t.json'), '--group', '1', '--configopts', f('o.json'), '--config-json', config, '--pob', d, '--config-out', f('c.json'), '--out', f('r.json')], check=True, capture_output=True)
+        return {r['var']: r['state'] for r in json.load(open(f('r.json'), encoding='utf-8')) if r['var'] != 'enemyDistance'}, json.load(open(f('c.json')))
+MR, LOW, STUN, SURE = 'Gain 3 Rage on Melee Hit', '3% chance to gain a Power Charge on Critical Hit', 'Gain a Power Charge when you Heavy Stun a Rare or Unique Enemy', '25% chance to gain a Power Charge on Hit'
+must(conds('Boneshatter', MR)[1].get('multiplierRage') == 30, 'a melee skill keeps Rage from melee hits up')
+must(all(conds(g, MR)[0] == {'multiplierRage': 'sometimes'} and 'multiplierRage' not in conds(g, MR)[1] for g in ('Lightning Arrow', 'Spark')), 'a bow or a spell does not')
+must(conds('Lightning Arrow', 'Grants 2 Rage on Hit')[1].get('multiplierRage') == 30 and 'multiplierRage' not in conds('Spark', 'Grants 2 Rage on Hit')[1], 'Rage on any hit counts for an attack, not for a spell')
+must(conds('Falling Thunder', SURE)[1].get('usePowerCharges') is True and conds('Falling Thunder', LOW, SURE)[1].get('usePowerCharges') is True, 'charges a skill spends count when the build makes them often')
+must(all(conds('Falling Thunder', x)[0] == {'usePowerCharges': 'sometimes'} and 'usePowerCharges' not in conds('Falling Thunder', x)[1] for x in (LOW, STUN)), 'and are shown both ways when they hang on a small chance or a Heavy Stun')
+must(conds('Falling Thunder', LOW, config='{"usePowerCharges": true}')[1].get('usePowerCharges') is True, 'what the player set stays')
+
 # ---- a code with several gear sets is analysed on the one in use (a Titan with five item sets)
 ITEM = '<Item id="%d">\nRarity: RARE\n%s\nIron Ring\nItem Level: 60\nImplicits: 0\n+40 to maximum Life\n</Item>'
 XML = ('<?xml version="1.0" encoding="UTF-8"?><PathOfBuilding2><Build level="60" targetVersion="0_1" className="Warrior" ascendClassName="Titan" mainSocketGroup="1" viewMode="IMPORT"></Build>'
@@ -513,6 +531,14 @@ if os.path.isdir(WEB):
     must(not codes, 'no character of the author is built into the app' + (': ' + ', '.join(sorted(set(codes))) if codes else ''))
     must(not own, 'no name of the author or his friends is built into the app' + (': ' + ', '.join(sorted(set(own))) if own else ''))
 else: print('skip  app/web is not built, so the shared app was not looked through (python3 local/build_download.py)')
+
+# ---- this repository is public: no link to the live dashboard, no mail address, no notes on the owner's build in any file of it (1 Jan 2027: all but the second were)
+TR_ = subprocess.run(['git', 'ls-files', '-z'], cwd=os.path.join(HERE, '..', '..'), capture_output=True, text=True, encoding='utf-8')
+if TR_.returncode == 0 and TR_.stdout:
+    PRIV = re.compile(r"claude\.ai/(?:artifact|public|share|chat|code)/[\w-]{8,}|[\w.+-]+@(?:gmail|outlook|hotmail|icloud|xtra)\.|Builds/Unnamed[ ]build")
+    found_ = sorted({f_ + ': ' + m_[0][:30] for f_ in TR_.stdout.split('\0') if f_.endswith(('.py', '.js', '.md', '.json', '.html', '.css', '.yml', '.go', '.txt', '.sh')) and os.path.exists(os.path.join(HERE, '..', '..', f_)) for m_ in PRIV.finditer(open(os.path.join(HERE, '..', '..', f_), encoding='utf-8', errors='replace').read())})
+    must(not found_, 'no private link, address or path of the owner is in the repository' + (': ' + ', '.join(found_)[:400] if found_ else ''))
+else: print('skip  not a git checkout, so its files were not looked through for private details')
 
 # ---- catalyst quality and a magnitude line raise what a ring reads over what rolled (the numbers a player read off the game)
 try:

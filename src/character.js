@@ -188,7 +188,7 @@ document.querySelectorAll('#char-analyse').forEach((btn) => btn.addEventListener
   const M = metaRow();
   if (!M) return;
   if (M.code && typeof canRefresh === 'function' && canRefresh(M) && !(M.status === 'running' || M.status === 'requested')) { openAnalysePanel(); return; }
-  if (M.code) openChat(M.id, M.name || (M.id === 'main' ? 'Eviscerate Duelist' : ''), 'full');
+  if (M.code) openChat(M.id, M.name || (M.id === 'main' ? 'Main character' : ''), 'full');
   await analyseNow(M, btn, { mode: 'full', sections: null, slots: null, preview: '' });
 }));
 async function analyseNow(M, btn, refresh) {

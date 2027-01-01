@@ -186,7 +186,7 @@ const ADAPT = {
   run: (u) => {
     const A = u.analysis, D = A.detail, k = D.kpis || {};
     return [{
-      name: u.name || 'Eviscerate Duelist', main_skill: u.main_skill, class_line: [u.cls, u.asc, u.level ? 'level ' + u.level : '', u.main_skill].join(' \u00b7 '),
+      name: u.name || 'Main character', main_skill: u.main_skill, class_line: [u.cls, u.asc, u.level ? 'level ' + u.level : '', u.main_skill].join(' \u00b7 '),
       snapshot_at: A.done_at || u.added_at, file_modified: null, pob_data: A.engine || '', league: '', prev_dps_map: null, link_normal: null, link_lineage: null,
       life: k.life, ehp: k.ehp, es: k.es, armour: k.armour, evasion: k.evasion, evade: k.evade, deflect: k.deflect, phys_reduction: k.phys_reduction,
       sheet_dps: k.sheet_dps, sus_dps: k.sustainable_dps, inflation_pct: k.inflation_pct, crit_chance: k.crit_chance, crit_multi: k.crit_multi,

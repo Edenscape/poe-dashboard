@@ -10,7 +10,7 @@ async function setDone(d, on) {
   const cur = Object.assign({}, doneMap());
   if (on) cur[doneKey(d)] = new Date().toISOString(); else delete cur[doneKey(d)];
   const got = gotList().filter((k) => on || k !== gotKey(d));
-  await saveChar({ done: Object.keys(cur).length ? cur : null, got: got.length ? got : null });
+  try { await saveChar({ done: Object.keys(cur).length ? cur : null, got: got.length ? got : null }); } catch (e) { tickDraws(); notSaved(e); return; }
   tickDraws();
   // a slip of the thumb is one press to take back, without opening the done list
   if (on) toast('Done: ' + clip(d.upgrade, 60), { label: 'Undo', run: () => setDone(d, false) }); else toast('Back on the list: ' + clip(d.upgrade, 60));

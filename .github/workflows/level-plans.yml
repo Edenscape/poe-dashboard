@@ -10,13 +10,14 @@ on:
       all: { type: boolean, default: false, description: 'Make every plan again' }
 concurrency: { group: level-plans, cancel-in-progress: false }
 permissions:
-  contents: write
+  contents: read   # only save may write: the plans are made by tools from other people, and installed apps read main
 jobs:
   which:
     runs-on: ubuntu-latest
     outputs: { todo: "${{ steps.t.outputs.todo }}" }
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - id: t
@@ -33,9 +34,10 @@ jobs:
     name: ${{ matrix.b.asc }}, ${{ matrix.b.skill }}
     steps:
       - uses: actions/checkout@v4
+        with: { persist-credentials: false }
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
-      - run: python -m pip install uv
+      - run: python -m pip install uv==0.14.0
       - env: { ASC: "${{ matrix.b.asc }}", SKILL: "${{ matrix.b.skill }}", ID: "${{ matrix.b.id }}" }
         run: |
           mkdir out
@@ -44,6 +46,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: "plan-${{ matrix.b.id }}", path: out }
   save:   # a plan that fails its check stays out, and the last one of that build stays
+    permissions: { contents: write }
     needs: [which, plan]
     if: always() && needs.which.outputs.todo != '[]' && !cancelled()
     runs-on: ubuntu-latest

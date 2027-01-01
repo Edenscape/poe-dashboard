@@ -72,12 +72,12 @@ async function storePath() { await storeReady; return STORE_PATH; }
 let VIEW = 'home', basicId = null, removeArm = null;
 const profileCache = {};
 // Pressing Analyse saves the request and opens a new Claude chat with the message already written, so it only needs sending.
-const DASH_URL = 'https://claude.ai/artifact/Fa3Bx4ezu4ntCkEJmwDQeB';
+const DASH_URL = window.DASH_LINK || '', DASH_AT = DASH_URL ? ' (' + DASH_URL + ')' : '';   // the live dashboard's own address: live_fold.py puts it in, as this repository is public
 /* The message works on anyone's Claude: the analysis guide and its scripts are stored in this dashboard
    (data/team/analysis_kit), so nobody has to install a skill, and an update to the guide reaches everyone at once. */
 const MODE_WORD = { smart: 'a smart refresh (only what changed)', custom: 'a refresh of the sections I picked', full: 'a full analysis' };
 function analyseText(id, name, mode) {
-  return 'Analyse ' + (name || 'this character') + ' (id ' + id + ') in my PoE2 characters dashboard (' + DASH_URL + ')' + (MODE_WORD[mode] ? ', as ' + MODE_WORD[mode] : '') + '. ' +
+  return 'Analyse ' + (name || 'this character') + ' (id ' + id + ') in my PoE2 characters dashboard' + DASH_AT + (MODE_WORD[mode] ? ', as ' + MODE_WORD[mode] : '') + '. ' +
     'Follow the analysis guide kept in it: read its document data/team/analysis_kit, write its files to a folder and follow its SKILL.md.';
 }
 function chatUrl(id, name, mode) { return 'https://claude.ai/new?q=' + encodeURIComponent(analyseText(id, name, mode)); }

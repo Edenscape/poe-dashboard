@@ -15,7 +15,7 @@ and what was not done are in the file of its area. Read only the one you change:
 | The owner's checks before a release (never more than ten) | `docs/release-test.md` |
 | What was never tried for real, for a chat to look up when something looks wrong; not offered to the owner | `docs/not-tried.md` |
 
-Last updated: 1 Jan 2027, after rough prices on gear steps.
+Last updated: 1 Jan 2027, after the review of all code.
 
 ## Released
 - Latest release: **2027.1.1.1** (tag on `6f5d797`, 1 Jan 2027): the redesign and everything on `main` up to that commit.
@@ -32,8 +32,9 @@ Last updated: 1 Jan 2027, after rough prices on gear steps.
   Page: small faults on Tree, Try, Upgrades and Skills, and previous league builds folded on New character (the change log has them).
   Page: rough prices on gear steps (`docs/analysis.md`, Rough prices on gear steps).
   From the fresh check: two items copied quickly (`docs/crafting.md`, One copy at a time), and a unique's other variants no longer count as protection.
-- **The fresh check is done for these but three** (`docs/release-check.md`, which names the commit): the sword rule and the folded builds came in beside it, and the rough prices after it. They, and what comes after, are still to be checked before this release.
-- **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 1 Jan 2027 (run 53103852157, on `1a4e18e`, the newest Path of Building). Only `protect.py` changed since (a unique's other variants).
+  From the review of all code (1 Jan 2027): the sword rule on every sword (`docs/crafting.md`, Weapon mods that need something), saves that keep what another device saved and say when they fail (`docs/app.md`, Nothing saved is lost), and Rage and charges only when kept up (`docs/analysis.md`, Rage and charges that are not kept up).
+- **The fresh check** is done up to `822b504` (`docs/release-check.md` says what came after): the three above, and the base tier pill, are still to be checked before this release.
+- **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 1 Jan 2027 (run 53103852157, on `1a4e18e`, the newest Path of Building). Since then `protect.py` and `conditions.py` changed, so it has to pass again.
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
@@ -87,7 +88,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - What the live dashboard's database hands out is read-only all the way down, and a change to it is dropped without an error; the Windows app and a test page hand out ordinary objects. Copy it before changing it
   (`copy` in `src/level.js`; 30 Dec 2026: a second plan, a tick and Remove did nothing there). To test: freeze what is read. And `db.doc()` there refuses an address with an odd number of parts, at once:
   code that redraws and asks again after a failure freezes the page. A change that reads something new is opened on the live page itself before it is called done.
-- New page files do not load on the live dashboard: publish the output of `local/tools/live_fold.py`.
+- New page files do not load on the live dashboard: publish the output of `local/tools/live_fold.py`, and give it the dashboard's address (it is in no file here).
 - The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py --newest` (`docs/analysis.md`). Run it also when nothing newer is out: it notes the patch, and until then saved levelling plans say that the planner has not caught up.
 - The Levelling plans job on GitHub saves new plans on `main`: publish them to the live dashboard after it (`level_plans.json` and `level_plans_2.json` from `live_fold.py` to `data/team/level/plans` and `plans_2`, and `craft_engine.js`, which holds the list of builds).
 - After a change under `analysis/`, publish the stored guide too (`local/tools/live_kit.py`). `autoplan.py` is the biggest file in it: `autoplan_words.py` took its last part (1 Jan 2027), so the documents have room again.

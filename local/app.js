@@ -61,7 +61,7 @@ async function pollDeep() {
     const E = {}; analyses.forEach((d) => { if (d.eta) { const at = Date.now(); E[d.id] = { left: d.eta.left, at, run: d.eta.run }; } }); window.DEEP_ETA = E;
     for (const d of analyses) {
       const doc = await lcCharDoc(d.id);
-      if (!doc) continue; // removed from the dashboard since
+      if (!doc) { await appApi('deep/done', { id: d.id }); continue; } // removed from the dashboard since: it would go on using the PC, and hold up the next one
       if (d.result === 'ready') {
         const res = await appApi('deep/result?id=' + encodeURIComponent(d.id));
         if (res.kind !== 'poe2-dashboard-analysis' || !res.analysis || !res.analysis.detail) { appBad(d.id, 'The result is not complete.'); continue; }
@@ -593,14 +593,17 @@ dash.draw('app_panel', (el) => {
   const pr = dash.data('cr_prices');
   if (pr.status === 'ok' && pr.data && pr.data.fetchedAt) p('Item prices: ' + pr.data.league + ', from poe.ninja on ' + new Date(pr.data.fetchedAt).toLocaleDateString() + '.');
   el.append(make('h3', 'pg-h3', 'Backup'));
-  p('Characters are saved on this PC and survive updates. A backup file moves them to another PC, or brings in characters from the older browser version.');
+  p('Characters and crafts are saved on this PC and survive updates. A backup file moves them to another PC, or brings in characters from the older browser version.');
   const row = make('div', 'nj-setctl'), m = p(LOCAL_STATE.backupMsg || ''); m.setAttribute('aria-live', 'polite');
   const b1 = make('button', 'pg-btn', 'Save a backup'), b2 = make('button', 'pg-btn', 'Restore a backup'); b1.type = b2.type = 'button';
   b1.addEventListener('click', async () => {
-    localSave('exile-desk-backup-' + new Date().toISOString().slice(0, 10) + '.json', { kind: 'poe2-dashboard-backup', format: 1, version: LV.version, saved_at: new Date().toISOString(), docs: await window.LOCAL_RT.exportAll() });
+    localSave('exile-desk-backup-' + new Date().toISOString().slice(0, 10) + '.json', { kind: 'poe2-dashboard-backup', format: 1, version: LV.version, saved_at: new Date().toISOString(), docs: await window.LOCAL_RT.exportAll(), craft: craftKept() });
     m.textContent = LOCAL_STATE.backupMsg = 'Saved to your Downloads.';
   });
-  b2.addEventListener('click', async () => { m.textContent = LOCAL_STATE.backupMsg = await importFile(); });
+  b2.addEventListener('click', async () => {
+    b2.disabled = true; let t; try { t = await importFile(); } catch (e) { t = 'Not restored: ' + ((e && e.message) || 'unknown error'); }
+    b2.disabled = false; m.textContent = LOCAL_STATE.backupMsg = t;
+  });
   row.append(b1, b2); el.insertBefore(row, m);
 });
 checkUpdate();
@@ -609,7 +612,7 @@ checkUpdate();
    around before anything is installed. It is saved as the character "sample" when someone opens it and is theirs to remove; nothing analyses it. */
 const SAMPLE = 'data/users/me/dashboard/characters/sample';
 async function sampleTicks() {   // what was ticked off on it goes with it
-  const S = settingsNow(); if (S.chars && S.chars.sample) { const c = Object.assign({}, S.chars); delete c.sample; await saveSettings({ chars: c }); }
+  const S = settingsNow(); if (S.chars && S.chars.sample) { const c = Object.assign({}, S.chars); delete c.sample; await quietly(saveSettings({ chars: c })); }
 }
 async function sampleOpen() {
   const db = await claude.use('db'), has = await db.doc(SAMPLE).get();
@@ -650,3 +653,13 @@ dash.draw('welcome', (el) => {
   t.addEventListener('paste', () => setTimeout(() => { if (t.value.trim().length > 60) f.requestSubmit(); }, 0)); row.append(add, link('Pick a saved build', openAdd), smp); f.append(l, t, row);
   more.append(link('New character', () => window.levelPlans && window.levelPlans.show(null), 'pg-btn'), link('Just crafting', () => showView('craft'))); b.append(make('h1', null, 'Exile Desk'), f, more, make('p', 'pg-note', 'Your characters are saved on this PC only.')); el.append(art, b);
 });
+
+/* ---------- a saved file that could not be read: said on Home, as the character would only seem to be gone ---------- */
+appApi('damaged').then((d) => {
+  const m = document.querySelector('#home-msg'), L = d.files || []; if (!m || !L.length) return;
+  const w = make('section', 'nj-panel'), chars = L.filter((x) => /\/characters\//.test(x.path)).map((x) => x.name || 'a character'); w.id = 'home-damaged'; w.setAttribute('role', 'status');
+  w.append(make('h2', 'pg-h2', chars.length ? chars.join(', ') + ' could not be read' : 'A saved file could not be read'),
+    make('p', 'pg-sub', 'The file is damaged, so it was set aside. Everything else is here. ' + (chars.length ? 'Add the character again from its build code, or restore a backup.' : 'Restore a backup, or set it again in Settings.')),
+    make('p', 'pg-note', L.map((x) => x.file).join(', ') + ' in ' + d.dir + '. Move it out of that folder and this goes away.'));
+  m.before(w);
+}).catch(() => { /* an app without it */ });

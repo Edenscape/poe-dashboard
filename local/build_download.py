@@ -163,7 +163,7 @@ def main():
     shutil.copy(os.path.join(HERE, 'DEEP_ANALYSIS.md'), os.path.join(kit, 'DEEP_ANALYSIS.md'))
     # the owner's own Duelist setup (his PoB file path, quest nodes) stays out of a download others get
     sk = os.path.join(kit, 'SKILL.md'); t = open(sk, encoding='utf-8').read()
-    if "## The Duelist's setup" in t: t = t[:t.index("## The Duelist's setup")].rstrip() + '\n'
+    if "## The owner's own character" in t: t = t[:t.index("## The owner's own character")].rstrip() + '\n'
     open(sk, 'w', encoding='utf-8').write(t)
     for ds in ('lineage_prices', 'uniq_prices', 'cr_prices', 'configopts', 'gems_db', 'top_builds'):   # top_builds is for the kit alone: no page reads it
         shutil.copy(os.path.join(HERE, 'data', FILES.get(ds, ds) + '.json'), os.path.join(kit, ds + '.json'))
