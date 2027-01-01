@@ -508,7 +508,7 @@ async function clipLoop(run) {
     const n = ++seq, h = craftHost(); if (!h || !h.__crClip) return;
     let v = null, y = null;   // craft or vendor, and the line on your own gear: whichever is there first is shown, and neither waits for the other
     const put = (late) => {
-      const m = v.mid ? null : y; CLIP.say = v.title + (v.step ? '. Next: ' + v.step + (v.add ? '. ' + v.add : '') : '') + (m ? '. ' + m.yours + ': ' + m.gain : ''); clipDraw();
+      const m = v.mid ? null : y; CLIP.say = v.title + (v.step ? '. Next: ' + v.step + (v.add ? '. ' + v.add : '') + (v.odds ? '. ' + v.odds : '') : '') + (m ? '. ' + m.yours + ': ' + m.gain : ''); clipDraw();
       if (CLIP.over && !document.hasFocus()) { const t = Object.assign({}, v, m, { late, big: CLIP.big, stay: CLIP.stay }); CLIP.sent = CLIP.sent.then(() => (n === seq ? appApi('toast', t) : null)).catch(() => {}); }   // in order: pictures can hold one up
     };
     const show = (x) => { if (n !== seq || !x) return; v = x; put(false); };

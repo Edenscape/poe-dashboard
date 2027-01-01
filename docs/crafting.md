@@ -33,6 +33,15 @@ The box once called junk from a quick look (`judgeDrop`) before the full plan ra
 - Left: Sort drops still uses the quick look for items pasted there, and says so; opening one can change its call. An item copied while the one before is still
   being worked out takes its place, so the first gets no box.
 
+## What the box says (1 Jan 2027)
+Few words, more facts (the owner's wish). From top to bottom, each a field of its own on the answer (`gameAnswer`) and on `toast` in `app/clip.go`, so the drawing decides the lines:
+- **The item at a glance** (`boxFacts`, worded by `craftGlance` in `src/record.js`): `base` (Tier 1, Tier 2, or Low base in amber with the best one named; kinds without tiers, such as jewellery, have none), `facts` (item level, a weapon's DPS and how close to the
+  best of its type, free prefixes and suffixes of a rare) and `good` (the mods buyers want, with their tier, best first, four at most). `base` and `facts` are there at once, while it is being worked out (`glance`).
+- **The step**, then `odds` ("65% to hit, 0.4 c" with a dot between; Guaranteed for an essence), then `text` (only what the step's name does not say: `craftShort` takes the rest out), then `goal` (the goal with the odds of
+  getting there, left out when the step's own are the same, and when to stop). A craft that the app steers has no stop line: the box says Stop itself on the next copy.
+- The page keeps its own, fuller words. Sort keeps the step, odds and text as its reason.
+- Not tested: the taller box in the real window over the game.
+
 ## Better than yours? A line in the box over the game (30 Dec 2026)
 Windows app only. Under craft or vendor, which stays for profit only, one line when a copied drop is worth a look for the player's own character. `yoursOf`, `yoursSay`, `yoursChar` in `local/app.js`.
 - **Whose gear:** the character that is open, else the one opened last, else the first; analysed ones only, never the sample. The tick beside Watch items I copy names it and switches the line off. With none analysed the page says
@@ -325,9 +334,7 @@ The owner's rule. Every roll changes what comes after, so nothing past the next 
 - **Several marks at once** ("2 × Incurable Hide"): the box over the game says only which mods they go on, and to reforge before the next copy (the owner's rule, 30 Dec 2026): no odds,
   cost, goal or when to stop. The page and Copy name the mods first. `nowAt` matches a move by its `unit`, as its `use` starts with the number.
 - **Stays in view:** the goal (the line over the plans; with any good mod, "A hit is one of these" when the move lists none), the odds (the facts row; Step by
-  step's heading now has "to finish on this item"), Done when and Stop when. The box over the game says the three after its move (`keep` on `nextMove`, fitted
-  into the box's 260 characters by `fit` in `gameAnswer`: the goal's names go first when it is too long). "N% by the end" in the box went: "to get there" says
-  it.
+  step's heading now has "to finish on this item"), Done when and Stop when. The box over the game has the same after its move (`goal` on `nextMove`).
 - Not tested: Copy's text read back (the clipboard), a catalyst route and a reveal with Omen of Light on the page, `test_smart.js` and `test_nice.js` (the
   engine did not change).
 - Not done: a single reroll (What a single reroll could do) still lists its two steps where it has two (Annul and refill, +3 to +4): it is priced as one go. The

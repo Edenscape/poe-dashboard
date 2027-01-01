@@ -450,6 +450,19 @@ return '<li><b>Track record, odds:</b> ' + (t.n ? t.n + (t.n === 1 ? ' step' : '
 + (K.length > 1 || K.length && H[0].k ? '<li><b>By kind:</b> ' + K.map(([w, x]) => w + ' ' + x.got + ' of ' + x.n + ' (' + x.exp.toFixed(1) + ' expected)').join(', ') + '.' + (weak ? ' The weak spot is ' + weak[0] + ': ' + (weak[1].z < 0 ? 'fewer land than the odds say.' : 'more land than the odds say.') : '') + '</li>' : '');
 };
 ['progress', 'adv_rec', 'up_moved', 'felt_ask'].forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page */ } });   // main.js drew the progress box before this was here
+/** What a step does. What its name or its odds already say goes. */
+window.craftShort = (t) => [[/^Adds one hidden mod\. One per item\.$/, ''], [/^Adds Adds /, 'Adds '], [/, guaranteed\.( The item turns rare\.)?$/, '.'], [/^You want one of these:$/, ''], [/ Once per item\./, '']].reduce((x, [a, b]) => x.replace(a, b), t);
+/** A mod's name as players say it: Fire Res, Flat Physical Damage. */
+const glMod = (name) => { const n = name.replace(/^\d+% /, '').replace(/#%? ?(to )?/g, '').replace(/\+ \+/g, '+ ').replace(/^Adds /, 'Flat ').replace(/^(maximum|increased) /, '').replace(/\bResistances?\b/g, 'Res').replace(/\s+/g, ' ').trim().replace(/^./, (c) => c.toUpperCase()); return n.length > 34 ? n.slice(0, 32).trim() + '\u2026' : n; };
+/** The item at a glance: how good its base is, its level, a weapon's DPS, the room left (open: prefixes and suffixes), and its good mods with their tier. */
+window.craftGlance = ({ ilvl, b, W, open, good }) => {
+const L = [], n = (k, w) => (k > 0 ? k + ' ' + w + (k > 1 ? 'es' : '') : ''), o = open ? [n(open[0], 'prefix'), n(open[1], 'suffix')].filter(Boolean) : [];
+if (ilvl) L.push('Item level ' + ilvl);
+if (W) L.push(Math.round(W.p + W.e) + ' DPS, ' + Math.min(100, Math.round(100 * W.share)) + '% of the best');
+if (open) L.push(o.length ? o.join(', ') + ' open' : 'Full');
+const G = good.slice().sort((x, y) => x[1] - y[1]).map(([name, t]) => glMod(name) + ' T' + t);
+return { base: b && b.tier ? (b.low ? 'Low base' + (b.better.length ? ', best is ' + b.better[0] : '') : 'Tier ' + b.tier + ' base') : '', low: !!(b && b.low), facts: L, good: G.length > 4 ? G.slice(0, 3).concat(G.length - 3 + ' more') : G };
+};
 
 /* ===== src/learn.js ===== */
 (() => {

@@ -1657,10 +1657,16 @@ window.craftMount = function (ROOT, API) {
       so that one says to reforge first. pics: the pictures of what to use, the orb first. */
   function oneMove(use, omens, o) {
     o = o || {}; const cat = omens.map(n => PoE2Craft.CAT_USE.exec(n)).find(Boolean);
-    if (cat) { const c = ENG.price(cat[2]); return { step: cat[0], add: '', pics: pics([cat[2]]), text: `Brings quality to 20%. ${c == null ? '' : money(c * +cat[1]) + '.'}` }; }   // these go on first, by themselves
+    if (cat) { const c = ENG.price(cat[2]); return { step: cat[0], add: '', pics: pics([cat[2]]), odds: c == null ? '' : money(c * +cat[1]), text: 'To 20% quality.' }; }   // these go on first, by themselves
     const L = omens.length ? omens : o.tip ? [o.tip] : [], mark = /^forge/.test((ENG.OPS.get(o.unit || use) || {}).kind || '');
     return { step: use + (o.on ? ' ' + o.on : ''), add: L.length ? (omens.length ? 'With ' : 'Better with ') + L.join(' and ') : '', pics: pics([o.unit || use].concat(L)),
-      text: (o.say || []).concat(mark ? 'Reforge it at the bench before you copy it again.' : [], o.odds || o.cost ? [o.odds, o.cost].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()) + '.' : []).join(' ') };
+      odds: [o.odds, o.cost].filter(Boolean).join(' \u00b7 '), text: (o.say || []).concat(mark ? 'Reforge it, then copy it again.' : []).join(' ') };
+  }
+  /** The item at a glance, for the box over the game: worded by craftGlance in record.js. */
+  function boxFacts(info, st) {
+    if (!info || !info.slug || !info.base || !st || !window.craftGlance) return {};
+    const uniq = info.rarity === 'unique', rare = info.rarity === 'rare' && !info.corrupted, [mp, ms] = ENG.maxSlots(st, 'rare'), [pc, sc] = ENG.counts(st), ok = !uniq && GOOD_FOR && INFO && INFO.slug === info.slug && STATE && STATE.ilvl === st.ilvl && GOOD_FOR();
+    return window.craftGlance({ ilvl: info.ilvl, b: uniq ? null : ENG.baseInfo(info.slug, info.base.n), W: uniq ? null : weaponDps(st), open: rare ? [mp - pc, ms - sc] : null, good: ok ? st.mods.filter(x => x.m && !ENG.isUnrevealed(x) && ok.has(x.m.id)).map(x => [nameOf(x.m.fam, info.slug), x.m.tier]) : [] });
   }
   const pics = L => L.map(icoOf).filter(u => typeof u === 'string').slice(0, 3);
   /** What the box over the game told the player to use, by item: when that item is copied again, did it land? Counted only when what changed on
@@ -1691,23 +1697,24 @@ window.craftMount = function (ROOT, API) {
       const each = nx && nx.victimIdxs && nx.victimIdxs.length > 1;   // several marks: only which mods they go on (owner's rule, 30 Dec 2026)
       if (each) say.push('Put one on each: ' + nx.victimIdxs.map(k => plain(itemLine(k))).join(', ') + '.');
       else if (nx && nx.victim) say.push('Put it on ' + ((nx.victimIdx != null && plain(itemLine(nx.victimIdx))) || rangeTxt(nx.victim)) + '. ' + markWhy(nx, true));
-      else if (m.good && m.free) say.push('Take one of: ' + m.good.mods.slice(0, 3).map(modLine).join('; ') + (m.good.mods.length > 3 ? '; or another good one' : '') + '.');
-      else if (!m.good) say.push(m.gets.replace(', then adds ', ' and adds '));
+      else if (m.good && m.free) say.push('Take: ' + m.good.mods.slice(0, 3).map(modLine).join('; ') + (m.good.mods.length > 3 ? '; or another good one' : '') + '.');
+      else if (!m.good) say.push(window.craftShort(m.gets.replace(', then adds ', ' and adds ')));
       if (nx && nx.flux) say.push(fluxTake(nx, true));
       if (/^Risk:/.test(m.then || '')) say.push(m.then);
       if (nx) LAST_MOVE = { op: nx.op, omens: nx.omens || [], hit: nx.hit, goals: ENG.missingTargets(STATE, TARGETS) };
       if (each) return oneMove(m.use, om, { unit: m.unit, on: m.on, say });
-      const cost = nx && nx.cost != null ? nx.cost : m.cost, odds = nx && nx.flux ? pctf(nx.hit + nx.flux) + ' for one of them' : nx && nx.hit >= 0.0005 && nx.hit < 0.995 ? pctf(nx.hit) + ' to hit' : '';
-      const e = planEnd(r.p, r.used), any = TARGETS.some(t => t.anyGood);
+      const cost = nx && nx.cost != null ? nx.cost : m.cost, odds = nx && nx.flux ? pctf(nx.hit + nx.flux) + ' for either' : nx && nx.hit >= 0.0005 && nx.hit < 0.995 ? pctf(nx.hit) + ' to hit' : /, guaranteed\./.test(m.gets || '') ? 'Guaranteed' : '';
+      const e = planEnd(r.p, r.used), any = TARGETS.some(t => t.anyGood), end = r.A0 && r.A0.p > 0 ? pctf(r.A0.p) : '', names = any ? 'one more good mod' : e.done.length > 60 ? `${e.n} mod${e.n === 1 ? '' : 's'}` : e.done;
       // what does not change from one roll to the next stays in the box: the goal, the odds of getting there, when to stop
-      return Object.assign(oneMove(m.use, om, { unit: m.unit, on: m.on, tip: m.tip && m.tip.n, say, odds, cost: m.free && !om.length ? (odds ? 'free' : 'It is free') : cost == null ? '' : moneyLike(cost, costRef(r)) }),
-        { keep: [`Goal: ${any ? 'one more good mod' : e.done}.`, r.A0 && r.A0.p > 0 ? `${pctf(r.A0.p)} to get there.` : '', r.p.smart ? 'Take another item when the app says it is cheaper.' : `Stop when ${e.stop}.`] });
+      return Object.assign(oneMove(m.use, om, { unit: m.unit, on: m.on, tip: m.tip && m.tip.n, say, odds, cost: m.free && !om.length ? (odds ? 'free' : 'Free') : cost == null ? '' : moneyLike(cost, costRef(r)) }),
+        // the odds of the goal only when the step's own do not say them; a craft the app steers says itself when to stop
+        { goal: [`Goal: ${names}${end && !odds.startsWith(end + ' to') ? ` (${end})` : ''}`, r.p.smart ? '' : /Chaos Orb/.test(e.stop) ? `Stop after ${CHAOS_CAP} Chaos` : 'Stop when full'].filter(Boolean) });
     } finally { TARGETS = T0; }
   }
   /** The first move of a single reroll. */
   const rrMove = (x, say) => {
     const st = x.first, on = L => L.map(k => plain(itemLine(k))).join(', '), rest = st.blood ? st.marks.filter(k => k !== st.blood.i) : [];
-    if (st.blood) return oneMove(st.blood.vial, st.omens || [], { unit: st.blood.vial, say: [`Put it on ${on([st.blood.i])}${rest.length ? `, and ${rest.length > 1 ? rest.length + ' \u00d7 ' : ''}${st.op} on ${on(rest)}` : ''}. Reforge it once at the bench before you copy it again.`].concat(say) });
+    if (st.blood) return oneMove(st.blood.vial, st.omens || [], { unit: st.blood.vial, say: [`Put it on ${on([st.blood.i])}${rest.length ? `, and ${rest.length > 1 ? rest.length + ' \u00d7 ' : ''}${st.op} on ${on(rest)}` : ''}. Reforge it once, then copy it again.`].concat(say) });
     const n = (st.marks || []).length; return oneMove((n > 1 ? n + ' \u00d7 ' : '') + st.op, st.omens || [], { unit: st.cat || st.op, say: (n ? ['Put it on ' + on(st.marks) + '. ' + markWhy(st, true)] : []).concat(say) });
   };
   /** What the page says about its item right now, as the box over the game shows it. d: the same answer for the drops list. */
@@ -1716,44 +1723,42 @@ window.craftMount = function (ROOT, API) {
   function gameAnswer() {
     LAST_MOVE = null;
     const call = callNow(); if (!call || call === 'wait') return null;
-    // the box cuts its text at 260: the move comes first, and of what stays in view the goal's names go before its odds do
-    const fit = (text, k) => { if (!k || !text) return text; const f = L => [text].concat(L).filter(Boolean).join(' '); return [k, [k[0].length > 60 ? `Goal: ${TARGETS.length} mod${TARGETS.length === 1 ? '' : 's'}.` : k[0], k[1], k[2]], [k[1], k[2]], [k[1]]].map(f).find(t => t.length <= 258) || text; };
-    const w = worthNow() || 0, name = shortItem(), worth = w >= sellMinDiv() ? `Worth ${estTxt(w * DIV())} as it is.` : '', out = (title, kind, m, text, d) => (text = fit(text, m && m.keep), { title: title + ': ' + name, kind, step: m ? m.step : '', add: m ? m.add : '', pics: m ? m.pics : [], text, d: Object.assign({ sell: false, craft: false, sort: 0, why: [m ? 'Next: ' + m.step + (m.add ? ', ' + m.add.charAt(0).toLowerCase() + m.add.slice(1) : '') + '.' : '', text].filter(Boolean).join(' ') }, d) });
+    const w = worthNow() || 0, name = shortItem(), worth = w >= sellMinDiv() ? `Worth ${estTxt(w * DIV())}.` : '', out = (title, kind, m, text, d) => ({ title: title + ': ' + name, kind, step: m ? m.step : '', add: m ? m.add : '', pics: m ? m.pics : [], odds: m ? m.odds || '' : '', goal: m ? m.goal || [] : [], text, ...boxFacts(INFO, STATE), d: Object.assign({ sell: false, craft: false, sort: 0, why: [m ? 'Next: ' + m.step + (m.add ? ', ' + m.add.charAt(0).toLowerCase() + m.add.slice(1) : '') + '.' : '', m && m.odds ? m.odds + '.' : '', text].filter(Boolean).join(' ') }, d) });
     const bn = baseNow(), sell = w >= sellMinDiv(), src = isEst() ? estTxt(w * DIV()) : 'about ' + divTxt(w);
-    if (call === 'reveal') return out('Reveal its hidden mods', 'warn', null, 'Take it to the Well of Souls, pick the best of each three, then copy it again.', { g: 2 });
+    if (call === 'reveal') return out('Reveal its hidden mods', 'warn', null, 'At the Well of Souls. Then copy it again.', { g: 2 });
     if (noCraft()) {
-      const u = INFO.rarity === 'unique', at = u && isEst() ? `about ${divTxt(w)} on poe.ninja` : src;
-      if (call === 'sacrifice') { const y = corNow().yes; return out('Improve, then sell', 'good', oneMove(y.op, [], { unit: y.op, say: [] }), `Makes the enchantment ${y.to}${y.cost == null ? '' : ', for ' + money(y.cost)}. ${y.k ? pctf(y.lose) + ' to lose a good mod.' : 'None of its mods is a good one to lose.'}`, { g: 1, sort: w * DIV() }); }
-      return call === 'look' ? out('Check price', 'warn', null, 'It cannot be crafted, and there is no price for it on poe.ninja.', { g: 3 })
-        : call === 'check' ? out('Check price', 'warn', null, `It cannot be crafted. Worth ${at}, and it could be over ${limTxt()}.`, { g: 3, sort: w * DIV() })
-        : call === 'sell' ? out('Sell', 'good', null, `It cannot be crafted. Worth ${at}.`, { g: sellGroup(w), sell: true, sort: w * DIV() })
-        : out('Vendor', 'bad', null, worthNow() == null ? 'It cannot be crafted, and it has too few mods to sell.' : `It cannot be crafted, and it is worth under ${limTxt()}.`, { g: 4 });
+      const u = INFO.rarity === 'unique', no = u ? '' : ' Corrupted.', at = u && isEst() ? `about ${divTxt(w)} on poe.ninja` : src;
+      if (call === 'sacrifice') { const y = corNow().yes; return out('Improve, then sell', 'good', oneMove(y.op, [], { unit: y.op, say: [], cost: y.cost == null ? '' : money(y.cost) }), `Makes the enchantment ${y.to}.${y.k ? ' ' + pctf(y.lose) + ' to lose a good mod.' : ''}`, { g: 1, sort: w * DIV() }); }
+      return call === 'look' ? out('Check price', 'warn', null, 'No price on poe.ninja.', { g: 3 })
+        : call === 'check' ? out('Check price', 'warn', null, `Worth ${at}, maybe over ${limTxt()}.${no}`, { g: 3, sort: w * DIV() })
+        : call === 'sell' ? out('Sell', 'good', null, `Worth ${at}.${no}`, { g: sellGroup(w), sell: true, sort: w * DIV() })
+        : out('Vendor', 'bad', null, (worthNow() == null ? 'Too few mods to sell.' : `Worth under ${limTxt()}.`) + no, { g: 4 });
     }
     if (TRK) {   // following a plan: this copy was recorded as its step
-      if (call === 'done') return out('Done', 'good', null, `It has what you were after. ${niceSay()}${worth} Sell it, or press Stop in the app to plan another mod.`);
+      if (call === 'done') return out('Done', 'good', null, `${niceSay()}${worth} Sell it, or press Stop in the app to plan another mod.`.trim());
       if (lastResult && lastResult.startOver) return out(againTxt(), 'bad', null, plain(overTxt()));
       const r = trkRoute(), c = r && trkCall(r), m = r && nextMove(r);
       if (!r || !m || c.cls === 'bad') return out(c ? c.h : 'Stop here', 'bad', null, c ? plain(c.p) : 'No next move from here.');
       return Object.assign(out('Craft, step ' + (TRK.log.length + 1), 'good', m, m.text), { mid: true });   // half made: not held against what you wear yet (yoursOf in local/app.js)
     }
     const chk = overLim(w, isEst()), orElse = sell ? ` Or ${chk ? 'check its price' : 'sell it'}: worth ${estTxt(w * DIV())}.` : ' Or vendor it.';
-    if (call === 'reroll') { const m = rrMove(RR_PAYS, []), f = RR_PAYS.firm; return out(f ? 'Craft' : RR_PAYS.word, f ? 'good' : 'warn', m, [m.text, `${pctf(RR_PAYS.p)} to hit, ${money(RR_PAYS.cost)}. One go only.`, f ? '' : RR_PAYS.why].filter(Boolean).join(' ') + (f ? '' : orElse), { g: 2, sort: RR_PAYS.gain }); }
+    if (call === 'reroll') { const m = Object.assign(rrMove(RR_PAYS, []), { odds: `${pctf(RR_PAYS.p)} to hit \u00b7 ${money(RR_PAYS.cost)}` }), f = RR_PAYS.firm; return out(f ? 'Craft' : RR_PAYS.word, f ? 'good' : 'warn', m, [m.text, 'One go only.', f ? '' : RR_PAYS.why].filter(Boolean).join(' ') + (f ? '' : orElse), { g: 2, sort: RR_PAYS.gain }); }
     if (call === 'mine') { const m = PLAN_VERDICT === 'mine' && PLAN_TOP && nextMove(PLAN_TOP); return out('Improve it', 'good', m || null, m ? m.text : 'No plan improves it.', { g: 0 }); }
-    if (call === 'done') return out('Done', 'good', null, `It has what you were after. ${niceSay()}${worth}`);
-    if (call === 'white') return out('Start from a white base', 'bad', null, `Finishing this one takes more than the ${money(fallEx())} a finished one takes from white. Sell or vendor it.`, { g: 4 });
+    if (call === 'done') return out('Done', 'good', null, `${niceSay()}${worth}`.trim());
+    if (call === 'white') return out('Start from a white base', 'bad', null, `From white a finished one costs ${money(fallEx())}, less than saving this. Sell or vendor it.`, { g: 4 });
     if (call === 'aim') { const m = PLAN_VERDICT === 'aim' && PLAN_TOP && nextMove(PLAN_TOP); return out('Next step', m ? 'good' : 'warn', m || null, m ? m.text : neverWhy() ? 'This item cannot become your target.' : 'Your target is too unlikely from this item.', { g: 2 }); }
     if (call === 'craft' || call === 'maybe') {
-      const m = PLAN_TOP && nextMove(PLAN_TOP), sure = call === 'craft';
-      return out(sure ? 'Craft' : PLAN_WORD || 'Maybe craft', sure ? 'good' : 'warn', m || null, !m ? 'Open the app for the steps.' : sure ? `${m.text} It already has ${goodOn()} good mod${goodOn() === 1 ? '' : 's'}.` : `${m.text} ${PLAN_WHY}${orElse}`, { g: sure ? 1 : 2, craft: sure, sort: PLAN_EV || 0 });
+      const m = PLAN_TOP && nextMove(PLAN_TOP), sure = call === 'craft', why = /^(The base is weak|Nothing on it yet)/.test(PLAN_WHY) ? '' : PLAN_WHY.replace(' on it so far', '').replace(' on it yet', ' yet').replace('The profit is too small to be sure of', 'Small profit');   // the base is said above
+      return out(sure ? 'Craft' : PLAN_WORD || 'Maybe craft', sure ? 'good' : 'warn', m || null, !m ? 'Open the app for the steps.' : sure ? `${m.text} ${worth}`.trim() : [m.text, why, orElse.trim()].filter(Boolean).join(' '), { g: sure ? 1 : 2, craft: sure, sort: PLAN_EV || 0 });
     }
-    const no = PLAN_VERDICT ? ' No craft on it pays.' : ' No craft is planned for it.';
-    if (call === 'check') return out('Check price', 'warn', null, `${worth} It could be over ${limTxt()}.${no}`, { g: 3, sort: w * DIV() });
-    if (call === 'fill') return out('Fill the free ' + RR_FILL.slot + ', then sell', 'good', rrMove(RR_FILL, []), `${pctf(RR_FILL.p)} for a good mod, ${money(RR_FILL.cost)}. ${worth}`, { g: sellGroup(w), sell: true, sort: w * DIV() });
+    const no = PLAN_VERDICT ? ' No craft pays.' : ' No craft planned.';
+    if (call === 'check') return out('Check price', 'warn', null, `${worth} Maybe over ${limTxt()}.${no}`, { g: 3, sort: w * DIV() });
+    if (call === 'fill') return out('Fill the free ' + RR_FILL.slot + ', then sell', 'good', Object.assign(rrMove(RR_FILL, []), { odds: `${pctf(RR_FILL.p)} to hit \u00b7 ${money(RR_FILL.cost)}` }), worth, { g: sellGroup(w), sell: true, sort: w * DIV() });
     if (call === 'sell') return out('Sell', 'good', null, worth + no, { g: sellGroup(w), sell: true, sort: w * DIV() });
-    if (call === 'blank') return out('A blank', 'warn', PLAN_TOP && nextMove(PLAN_TOP) || null, 'Nothing on it yet. By estimate no craft on it pays, so only start one if you want the item.', { g: 2 });
-    if (call === 'item') return out('An item to craft on', 'warn', PLAN_VERDICT && PLAN_TOP && nextMove(PLAN_TOP) || null, 'There is no sale price to judge it by.', { g: 2 });
+    if (call === 'blank') return out('A blank', 'warn', PLAN_TOP && nextMove(PLAN_TOP) || null, 'No craft pays. Only start one if you want the item.', { g: 2 });
+    if (call === 'item') return out('An item to craft on', 'warn', PLAN_VERDICT && PLAN_TOP && nextMove(PLAN_TOP) || null, 'No sale price to judge it by.', { g: 2 });
     const bw = blank(STATE, bn);
-    return out('Vendor', 'bad', null, bw ? `Nothing on it yet, and ${bw}.` : bw === '' ? 'Nothing on it yet, and no craft on it clearly gets over ' + limTxt() + '.' : strict() ? `Worth under ${limTxt()}, and no craft on it clearly gets there.` : lowRolls() ? 'All low rolls: no good mod on it.' : 'No craft on it pays, and it is worth too little to sell.', { g: 4 });
+    return out('Vendor', 'bad', null, bw ? (bn && bn.low ? 'Nothing on it.' : 'Item level too low for the best rolls.') : lowRolls() ? 'No good mods.' : `No craft pays${bw === '' ? '' : `, and worth under ${limTxt()}`}.`, { g: 4 });
   }
   /** Put a copied item in Your item, as if it was pasted there, and wait for its answer. late(): a newer copy came in, which gets the page instead. */
   async function takeItem(text, late) {
@@ -1788,25 +1793,27 @@ window.craftMount = function (ROOT, API) {
     const a = await clipOne(text, say, late), e = BACK && !late() && $('#item-text').value.trim() === text.trim() && shelf().find(x => x.trk.id === BACK); if (e) takeUp(e);   // a craft for mods picked by hand comes back by itself: bases bought for it have to find it on the page
     return a;
   }
+  /** The facts of a copied item before it is in Your item. Its good mods come with the answer. */
+  const glance = text => { try { const i = ENG.parseItem(text); return boxFacts(i, ENG.stateFromInfo(i)); } catch (e) { return {}; } };
   async function clipOne(text, say, late) {
     for (let i = 0; i < 100 && !(ENG && CHARS && DEM); i++) await new Promise(r => setTimeout(r, 100)); if (!ENG || !DEM) return null;
     const ask = notePrice(text), first = (/^Rarity:.*\r?\n(.+)/m.exec(text) || [])[1] || 'Item';
     if (ask > 0) { const r = await logPrice(text, ask, 'listing', true); return r.title ? r : { title: r.err ? first : 'Price noted: ' + r.name, text: r.err || r.msg, kind: '' }; }
     if (!ENG.detectSlug(text) && !/^Rarity:\s*Unique/mi.test(text)) return null;   // currency, maps, gems: nothing to say
     if (follows(text)) return trackItem(text, '', late);
-    { const g = ENG.detectSlug(text); if (g) await ensureGroup(g).catch(() => {}); const e = shelfFor(text); if (e) { if (say) say({ title: 'Working it out: ' + first.trim(), text: 'Going on with its craft.', kind: 'wait' }); return await takeUp(e) ? trackItem(text, '', late) : null; } }
+    { const g = ENG.detectSlug(text); if (g) await ensureGroup(g).catch(() => {}); const e = shelfFor(text); if (e) { if (say) say({ title: 'Working it out: ' + first.trim(), text: '', kind: 'wait', ...glance(text) }); return await takeUp(e) ? trackItem(text, '', late) : null; } }
     let d = drops().find(x => x.text === text) || drops().find(x => dropKey(x.text) === dropKey(text));
     try { const s = ENG.detectSlug(text); if (s && !ENG.G[s].loaded) await ensureGroup(s); if (s && d && d.text !== text) learnFrom(d.text, text, null); if (s) moveDone(text); } catch (e) { console.error(e); }
     if (!d) { d = { text }; drops().push(d); S.drops = drops().slice(-60); } d.text = text; d.at = Date.now();
-    const wait = { title: 'Working it out: ' + first.trim(), text: 'Checking whether a craft on it pays.', kind: 'wait' }, early = say && ENG.detectSlug(text) && !/^(Rarity: Unique|Unidentified|(?:Twice )?Corrupted|Mirrored|Sanctified)\s*$/mi.test(text); if (early) say(wait);   // at once: the quick look takes a moment too
+    const wait = { title: 'Working it out: ' + first.trim(), text: '', kind: 'wait', ...glance(text) }, early = say && ENG.detectSlug(text) && !/^(Rarity: Unique|Unidentified|(?:Twice )?Corrupted|Mirrored|Sanctified)\s*$/mi.test(text); if (early) say(wait);   // at once: the quick look takes a moment too
     QUICK++; let v = null; try { v = await judgeDrop(text); } catch (e) { console.error(e); } finally { QUICK--; }
     if (!v) v = { g: 5, name: first, why: 'Could not check this one.' };
     const sure = !!v.sure && S.goal !== 'exact' && !mineOn(); delete v.sure; const keep = x => { delete d.sell; delete d.craft; Object.assign(d, x); persist(); renderDrops(); }; keep(v);
-    const tag = dropTag(d), quick = { title: tag[1] + ': ' + (/^Rarity:\s*Rare/mi.test(text) ? first.trim() : d.name), text: (d.flag ? d.flag + '. ' : '') + d.why, kind: d.g <= 1 || d.sell ? 'good' : d.g === 4 ? 'bad' : 'warn' };
+    const tag = dropTag(d), quick = { title: tag[1] + ': ' + (/^Rarity:\s*Rare/mi.test(text) ? first.trim() : d.name), text: sure ? 'No good mods.' : d.why, ...glance(text), kind: d.g <= 1 || d.sell ? 'good' : d.g === 4 ? 'bad' : 'warn' };
     const info = ENG.parseItem(text), plan = d.g !== 5 && info && info.slug && !info.corrupted && info.rarity !== 'unique';
-    if (!plan) { const a = await takeItem(text, late); if (!a) return !late() && $('#item-text').value.trim() === text.trim() ? quick : null; if (info && info.unsure && info.rarity !== 'unique') a.text = 'Copy it with Ctrl+Alt+C to be sure of its mods. ' + a.text; keep(a.d); delete a.d; return a; }
+    if (!plan) { const a = await takeItem(text, late); if (!a) return !late() && $('#item-text').value.trim() === text.trim() ? quick : null; if (info && info.unsure && info.rarity !== 'unique') a.text = 'Ctrl+Alt+C gives an exact read. ' + a.text; keep(a.d); delete a.d; return a; }
     if (say && (sure || !early)) say(sure ? quick : wait);
-    const a = await takeItem(text, late); if (a && info.unsure) a.text = 'Copy it with Ctrl+Alt+C to be sure of its mods. ' + a.text;   // a plain copy that fits more than one set of mods
+    const a = await takeItem(text, late); if (a && info.unsure) a.text = 'Ctrl+Alt+C gives an exact read. ' + a.text;   // a plain copy that fits more than one set of mods
     if (!a) return !late() && $('#item-text').value.trim() === text.trim() ? quick : null;
     if (LAST_MOVE && !(TRK && STATE)) { const key = itemKey(info); MOVES.delete(key); MOVES.set(key, Object.assign({ key, text }, LAST_MOVE)); if (MOVES.size > 20) MOVES.delete(MOVES.keys().next().value); }
     keep(a.d); delete a.d; return sure && d.g === 4 && say ? null : a;   // already said

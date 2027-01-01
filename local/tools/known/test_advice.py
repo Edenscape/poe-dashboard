@@ -31,7 +31,7 @@ try:
         opened(); same = {}
         for d in drops:
             if A.only.lower() not in d['name'].lower(): continue
-            r = pg.evaluate("async t => { let s = null; const a = await document.querySelector('#craft .cr').__crClip(t, x => { s = x; }); return Object.assign({ first: (s && s.kind !== 'wait' && s.title) || '', head: (document.querySelector('#craft .cr #triage h3') || {}).textContent || '', lead: (document.querySelector('#craft .cr #results .top1 .plan-t') || {}).textContent || '' }, a || s || {}); }", d['text']); k = kind(r.get('title', '')); page = pg.evaluate("['#triage','#verdict','#reroll .tri-head'].map(q => (document.querySelector('#craft .cr ' + q) || {}).textContent || '').join(' ')"); all_ = ' '.join(str(r.get(x) or '') for x in ('title', 'step', 'add', 'text')); why = []
+            r = pg.evaluate("async t => { let s = null; const a = await document.querySelector('#craft .cr').__crClip(t, x => { s = x; }); return Object.assign({ first: (s && s.kind !== 'wait' && s.title) || '', head: (document.querySelector('#craft .cr #triage h3') || {}).textContent || '', lead: (document.querySelector('#craft .cr #results .top1 .plan-t') || {}).textContent || '' }, a || s || {}); }", d['text']); k = kind(r.get('title', '')); page = pg.evaluate("['#triage','#verdict','#reroll .tri-head'].map(q => (document.querySelector('#craft .cr ' + q) || {}).textContent || '').join(' ')"); all_ = ' '.join([str(r.get(x) or '') for x in ('title', 'step', 'add', 'odds', 'text')] + (r.get('goal') or [])); why = []
             if k not in d['call']: why.append('says %s, and it should say %s' % (k, ' or '.join(d['call'])))
             if d['never'] and re.search(d['never'], all_): why.append('it may not mention ' + d['never'])
             # the box over the game and the page are one answer: the same call, never taken back once shown, and no "Do this" under a Vendor
@@ -59,7 +59,7 @@ try:
         by = lambda w: next(d['text'] for d in drops if d['name'].startswith(w)); clip = "async t => await document.querySelector('#craft .cr').__crClip(t, () => {}) || {}"
         if not A.only or A.only.lower() in 'while following':
             why = []; say = lambda t: pg.evaluate(clip, t); head = lambda: pg.evaluate("document.querySelector('#craft .cr #triage h3').textContent"); wait = lambda: pg.wait_for_function("!/^(|Working.*)$/.test((document.querySelector('#craft .cr #triage h3') || {}).textContent || '') && !document.querySelector('#craft .cr #btn-plan').disabled", timeout=60000)
-            opened(); r = say(by('boots, best base')); page = pg.evaluate("document.querySelector('#craft .cr #results .top1 .moves').textContent"); m = re.search(r'to hit, ([\d.]+ \w+)', r.get('text', ''))
+            opened(); r = say(by('boots, best base')); page = pg.evaluate("document.querySelector('#craft .cr #results .top1 .moves').textContent"); m = re.search(r'to hit \u00b7 ([\d.]+ \w+)', r.get('odds', ''))
             if not m or m.group(1) not in page: why.append('the box says the step costs %s, the page "%s"' % (m and m.group(1), page[-40:].strip()))
             ring = by('ring: high life and Fire'); one = ring + '\n+130 to maximum Mana'; two = one + '\n+9 to Dexterity'
             say(ring); first = say(one)

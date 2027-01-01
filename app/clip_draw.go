@@ -97,6 +97,30 @@ func wrapText(f font.Face, s string, w float64) []string {
 	return out
 }
 
+// wrapList puts the parts of a list on lines no wider than w, with a dot between two on one line. A part is only broken when it is wider than a line.
+func wrapList(f font.Face, parts []string, w float64) []string {
+	var out []string
+	line := ""
+	for _, p := range parts {
+		if p == "" {
+			continue
+		}
+		if next := line + " \u00b7 " + p; line != "" && textW(f, next) <= w {
+			line = next
+			continue
+		}
+		if line != "" {
+			out = append(out, line)
+		}
+		L := wrapText(f, p, w)
+		out, line = append(out, L[:len(L)-1]...), L[len(L)-1]
+	}
+	if line != "" {
+		out = append(out, line)
+	}
+	return out
+}
+
 // fitText cuts a text that is too wide for one line.
 func fitText(f font.Face, s string, w float64) string {
 	if textW(f, s) <= w {
@@ -181,10 +205,24 @@ func drawBox(t toast, s float64) *image.RGBA {
 		artW += 6 * s
 	}
 	// as wide as what it has to say, within limits
-	in := max(callW+textW(small, item), artW+max(textW(name, t.Step), textW(small, t.Add)), min(textW(small, t.Text), (boxMax-2*boxPad)*s), textW(bold, t.Yours), min(textW(small, t.Gain), (boxMax-2*boxPad)*s))
+	full := (boxMax - 2*boxPad) * s
+	wide := 0.0
+	for _, l := range append(append(wrapList(small, t.Facts, full), wrapList(bold, t.Good, full)...), wrapList(small, t.Goal, full)...) {
+		wide = max(wide, textW(bold, l))
+	}
+	in := max(callW+textW(small, item), wide, textW(bold, t.Base), textW(bold, t.Odds), artW+max(textW(name, t.Step), textW(small, t.Add)), min(textW(small, t.Text), (boxMax-2*boxPad)*s), textW(bold, t.Yours), min(textW(small, t.Gain), (boxMax-2*boxPad)*s))
 	in = math.Ceil(min((boxMax-2*boxPad)*s, max((boxMin-2*boxPad)*s, in)))
 
 	step, add, text := wrapText(name, t.Step, in-artW), wrapText(small, t.Add, in-artW), wrapText(small, t.Text, in)
+	facts, good, goal := wrapList(small, t.Facts, in), wrapList(bold, t.Good, in), wrapList(small, t.Goal, in)
+	var base, odds []string
+	if t.Base != "" {
+		base = wrapText(bold, t.Base, in)
+	}
+	if t.Odds != "" {
+		odds = wrapText(bold, t.Odds, in)
+	}
+	under := len(odds) + len(text) + len(goal) // the lines under the step
 	yours, gain := wrapText(bold, t.Yours, in), wrapText(small, t.Gain, in)
 	nameH := 21 * s
 	words := float64(len(step))*nameH + float64(len(add))*lh
@@ -193,11 +231,14 @@ func drawBox(t toast, s float64) *image.RGBA {
 		mid = max(mid, boxArt*s)
 	}
 	h := pad + 18*s
+	if n := len(base) + len(facts) + len(good); n > 0 {
+		h += 6*s + float64(n)*lh
+	}
 	if mid > 0 {
 		h += 13*s + mid
 	}
-	if len(text) > 0 {
-		h += 11*s + float64(len(text))*lh
+	if under > 0 {
+		h += 11*s + float64(under)*lh
 	}
 	if len(yours) > 0 {
 		h += 22*s + float64(len(yours)+len(gain))*lh // a rule above it, with room on both sides
@@ -226,6 +267,22 @@ func drawBox(t toast, s float64) *image.RGBA {
 		put(dst, bold, fitText(bold, item, in), x, y+13.5*s, inkMain)
 	}
 	y += 18 * s
+	lines := func(f font.Face, L []string, c color.NRGBA) {
+		for _, l := range L {
+			put(dst, f, l, x, y+13.5*s, c)
+			y += lh
+		}
+	}
+	if len(base)+len(facts)+len(good) > 0 {
+		y += 6 * s
+		c := inkMain
+		if t.Low {
+			c = boxTones["warn"]
+		}
+		lines(bold, base, c)
+		lines(small, facts, inkSoft)
+		lines(bold, good, inkMain)
+	}
 	if mid > 0 {
 		y += 13 * s
 		ax := x
@@ -246,12 +303,11 @@ func drawBox(t toast, s float64) *image.RGBA {
 		}
 		y += mid
 	}
-	if len(text) > 0 {
+	if under > 0 {
 		y += 11 * s
-		for _, l := range text {
-			put(dst, small, l, x, y+13.5*s, inkSoft)
-			y += lh
-		}
+		lines(bold, odds, inkMain)
+		lines(small, text, inkSoft)
+		lines(small, goal, inkSoft)
 	}
 	if len(yours) > 0 {
 		y += 12 * s

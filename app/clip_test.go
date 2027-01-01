@@ -116,15 +116,17 @@ func TestBoxLooks(t *testing.T) {
 		rib = art.all([]string{currency + "Abyss/PreservedRibs.png"}, 20*time.Second)
 	}
 	for name, b := range map[string]toast{
-		"craft":   {Title: "Craft: Dread Loop", Step: "Greater Exalted Orb", Add: "With Omen of Greater Exaltation", Text: "49% with this one, 79% by the end, 2.4 c. It already has 3 good mods.", Kind: "good", art: append(append([]image.Image{}, orb...), omen...)},
-		"gamble":  {Title: "Cheap gamble: Doom Shell of the Long Name", Step: "Preserved Collarbone", Text: "Adds one hidden mod. One per item. 21% with this one, 28% by the end, 5.3 c. The profit is too small to be sure of. Or sell it: worth under a divine.", Kind: "warn", art: rib},
-		"vendor":  {Title: "Vendor: Dread Loop", Text: "No craft on it pays, and it is worth too little to sell.", Kind: "bad"},
-		"wait":    {Title: "Working it out: Dread Loop", Text: "Checking whether a craft on it pays.", Kind: "wait"},
+		"craft":   {Title: "Craft: Dread Hide", Base: "Tier 1 base", Facts: []string{"Item level 82", "1 prefix, 2 suffixes open"}, Good: []string{"Life T1", "Armour T1", "Fire Res T2"}, Step: "Preserved Rib", Odds: "65% to hit \u00b7 0.4 c", Text: "Worth at least 4 c.", Goal: []string{"Goal: one more good mod (85%)", "Stop when full"}, Kind: "good", art: rib},
+		"omen":    {Title: "Craft: Dread Loop", Facts: []string{"Item level 82", "2 prefixes, 2 suffixes open"}, Good: []string{"Life T2", "Fire Res T2"}, Step: "Greater Exalted Orb", Add: "With Omen of Greater Exaltation", Odds: "63% to hit \u00b7 0.7 c", Text: "Worth at least 1 c.", Goal: []string{"Goal: one more good mod (91%)", "Stop after 2 Chaos"}, Kind: "good", art: append(append([]image.Image{}, orb...), omen...)},
+		"gamble":  {Title: "Cheap gamble: Doom Shell of the Long Name", Base: "Low base, best is Warlord Cuirass", Low: true, Facts: []string{"Item level 82", "2 prefixes, 1 suffix open"}, Good: []string{"Fire Res T2", "Cold Res T2"}, Step: "Preserved Rib", Odds: "63% to hit \u00b7 0.4 c", Text: "Or sell it: worth at least 1 c.", Goal: []string{"Goal: one more good mod (94%)", "Stop after 2 Chaos"}, Kind: "warn", art: rib},
+		"weapon":  {Title: "Craft: Dread Edge", Base: "Tier 1 base", Facts: []string{"Item level 82", "812 DPS, 68% of the best", "1 prefix open"}, Good: []string{"Physical Damage T1", "Flat Physical Damage T1", "Attack Speed T1", "2 more"}, Step: "Preserved Jawbone", Odds: "37% to hit \u00b7 0.2 c", Goal: []string{"Goal: one more good mod (38%)", "Stop when full"}, Kind: "good"},
+		"vendor":  {Title: "Vendor: Dread Shell", Base: "Tier 1 base", Facts: []string{"Item level 82", "2 prefixes, 1 suffix open"}, Text: "No good mods.", Kind: "bad"},
+		"wait":    {Title: "Working it out: Dread Shell", Base: "Tier 1 base", Facts: []string{"Item level 82", "2 prefixes, 1 suffix open"}, Kind: "wait"},
 		"price":   {Title: "Still there: Dread Loop, Iron Ring", Text: "5 days at 3 div. Try about 1.5 div.", Kind: "warn"},
 		"noart":   {Title: "Craft: Dread Loop", Step: "Omen of Sinistral Exaltation, then an Exalted Orb", Text: "12%, 3 c.", Kind: "good"},
-		"yours":   {Title: "Vendor: Dread Loop", Text: "No craft on it pays, and it is worth too little to sell.", Kind: "bad", Yours: "Better than your Ring 2", Gain: "+6.2% boss DPS, +2.1% EHP. Measured.", Tone: "good"},
-		"both":    {Title: "Craft: Dread Loop", Step: "Greater Exalted Orb", Add: "With Omen of Greater Exaltation", Text: "49% with this one, 2.4 c. It already has 3 good mods.", Kind: "good", Yours: "Stronger than your Ring 2, with a catch", Gain: "+16% boss DPS, \u22121.4% EHP. Fire resistance falls below 75%: 61%. Estimate, measuring it now.", Tone: "warn", art: orb},
-		"waiting": {Title: "Working it out: Dread Loop", Text: "Checking whether a craft on it pays.", Kind: "wait", Yours: "May be better than your Body Armour", Gain: "+12% EHP. Estimate.", Tone: "good"},
+		"yours":   {Title: "Vendor: Dread Loop", Text: "No craft pays, and worth under 1 c.", Kind: "bad", Yours: "Better than your Ring 2", Gain: "+6.2% boss DPS, +2.1% EHP. Measured.", Tone: "good"},
+		"both":    {Title: "Craft: Dread Loop", Facts: []string{"Item level 82", "1 prefix, 2 suffixes open"}, Good: []string{"Life T1", "Fire Res T2"}, Step: "Greater Exalted Orb", Add: "With Omen of Greater Exaltation", Odds: "49% to hit \u00b7 2.4 c", Goal: []string{"Goal: one more good mod (91%)", "Stop when full"}, Kind: "good", Yours: "Stronger than your Ring 2, with a catch", Gain: "+16% boss DPS, \u22121.4% EHP. Fire resistance falls below 75%: 61%. Estimate, measuring it now.", Tone: "warn", art: orb},
+		"waiting": {Title: "Working it out: Dread Loop", Kind: "wait", Yours: "May be better than your Body Armour", Gain: "+12% EHP. Estimate.", Tone: "good"},
 		"plain":   {Title: "Dread Loop"},
 		"nothing": {},
 	} {
@@ -149,6 +151,16 @@ func TestToastText(t *testing.T) {
 	x := toast{Title: strings.Repeat("a", 90), Step: " next\n step ", Text: " two\n lines ", Kind: "good"}.clean()
 	if len([]rune(x.Title)) != 60 || x.Step != "next step" || x.Text != "two lines" {
 		t.Error(x)
+	}
+}
+
+func TestWrapList(t *testing.T) {
+	f := face(false, 13)
+	if got := wrapList(f, []string{"Life T1", "Fire Res T2", "", "Cold Res T2"}, 130); len(got) != 2 || got[0] != "Life T1 \u00b7 Fire Res T2" || got[1] != "Cold Res T2" {
+		t.Errorf("%q", got)
+	}
+	if got := wrapList(f, nil, 100); got != nil {
+		t.Errorf("%q", got)
 	}
 }
 

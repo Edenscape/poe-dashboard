@@ -57,6 +57,7 @@ What was tested without those is in `git log` and the area's file. The ten that 
 - **In the game:** when a plan says Void Flux, use it and copy the item: the chaos resistance is in the range the step named. Best on an item under level 81, or with a resistance of T3 to T8 (`docs/crafting.md`, Void Flux).
 
 ## The box over the game (`docs/app.md`, `docs/crafting.md`)
+- **In the game, box over the game:** copy a body armour with a good mod: the base tier, item level and open slots show at once, the good mods with the answer, and the whole box stays on the screen near its edges.
 - **In the game, box over the game:** with an analysed character, tick Watch items I copy on Crafting, then copy a drop better than what you wear: under craft or vendor it says so, first as an estimate, and about 10 seconds later as measured if you keep the pointer on the item. Junk gets no such line, and the game does not stutter.
 - **In the game, box over the game:** when a step says 2 × a Forgemark (such as Incurable Hide), the box names the mods they go on and nothing about odds or cost.
 

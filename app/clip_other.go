@@ -5,6 +5,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 // Tests and development: the "clipboard" is the file named by POE2_DASHBOARD_CLIP, and answers are written beside it.
@@ -33,7 +34,7 @@ func showToast(t toast) {
 	if p := os.Getenv("POE2_DASHBOARD_CLIP"); p != "" {
 		t = t.clean()
 		if f, err := os.OpenFile(p+".toast", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644); err == nil {
-			_, _ = fmt.Fprintf(f, "%s | %s | %s | %s | %s | %d of %d pictures | %s | %s | %s | %v\n", t.Kind, t.Title, t.Step, t.Add, t.Text, len(t.art), len(t.Pics), t.Yours, t.Gain, t.Tone, t.Late)
+			_, _ = fmt.Fprintf(f, "%s | %s | %s | %s | %s | %d of %d pictures | %s | %s | %s | %v | %s | %s | %s | %s | %s\n", t.Kind, t.Title, t.Step, t.Add, t.Text, len(t.art), len(t.Pics), t.Yours, t.Gain, t.Tone, t.Late, t.Base, strings.Join(t.Facts, ", "), strings.Join(t.Good, ", "), t.Odds, strings.Join(t.Goal, ", "))
 			_ = f.Close()
 		}
 	}
