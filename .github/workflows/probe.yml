@@ -1,0 +1,31 @@
+name: Probe
+on: { push: { branches: [window-probe] } }
+permissions: { contents: read }
+jobs:
+  p:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/Edenscape/poe-dashboard/releases/latest/download/Exile-Desk.exe -OutFile Exile-Desk.exe
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          "screen: $([System.Windows.Forms.Screen]::PrimaryScreen.Bounds)"
+          try { Set-DisplayResolution -Width 1920 -Height 1080 -Force } catch { "res: $_" }
+          Start-Sleep 2
+          powershell -c "Add-Type -AssemblyName System.Windows.Forms; [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea"
+          foreach ($k in 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments','HKLM:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments') {
+            Remove-Item 'HKCU:\Software\Policies\Microsoft\Edge\WebView2','HKLM:\Software\Policies\Microsoft\Edge\WebView2' -Recurse -Force -ErrorAction SilentlyContinue
+            New-Item $k -Force | Out-Null; Set-ItemProperty $k 'Exile-Desk.exe' '--remote-debugging-port=9333'
+            $env:POE2_DASHBOARD_HOME = "$env:RUNNER_TEMP\h$($k.Substring(0,4))"
+            $p = Start-Process .\Exile-Desk.exe -PassThru; Start-Sleep 20
+            "== $k"; try { (Invoke-WebRequest http://127.0.0.1:9333/json -TimeoutSec 5).Content } catch { "no: $_" }
+            Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Select-Object -First 1 -Expand CommandLine
+            $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $img = New-Object System.Drawing.Bitmap 1920, 1080
+            [System.Drawing.Graphics]::FromImage($img).CopyFromScreen(0, 0, 0, 0, $img.Size); $img.Save("$pwd\probe-$($k.Substring(0,4)).png")
+            $p.CloseMainWindow(); Start-Sleep 5; "exited: $($p.HasExited)"; if (-not $p.HasExited) { Stop-Process $p }; Start-Sleep 3
+          }
+          python --version; python -c "import tkinter"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: probe, path: 'probe-*.png' }
