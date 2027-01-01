@@ -1,4 +1,5 @@
 # The quick checks, on every push: a fault stops here and not in a release, or in the live dashboard's Analyse, which runs what is on main.
+# The crafting checks (local/tools/known) are a job of their own, in three parts beside each other: a wrong one does not hide the others.
 # No Path of Building: the whole analysis is tested by analysis-windows.yml, by hand. The nightly price commit does not start this.
 name: Checks
 on:
@@ -31,3 +32,22 @@ jobs:
       - run: python -X utf8 local/tools/test_units.py
       - run: go vet ./... && go test ./...
         working-directory: app
+  crafting:
+    name: Crafting checks (${{ matrix.part }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: { part: [engine, smart, page] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - if: matrix.part == 'page'
+        uses: actions/setup-go@v5
+        with: { go-version: stable, cache-dependency-path: app/go.sum }
+      - if: matrix.part == 'page'
+        run: npm install -g terser@5.51.4 && pip install playwright && playwright install --with-deps chromium
+      - run: python -X utf8 local/tools/known/run.py ${{ matrix.part }}
