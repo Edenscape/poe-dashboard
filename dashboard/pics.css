@@ -572,7 +572,7 @@ body:has(.nj-nav .nj-tabbtn.on:not([data-tab="overview"])) #view-char .lc-deepmi
 .pg.pg .qk-n { flex: none; width: 14px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
 .pg.pg .qk-step b { font-weight: 600; } .pg.pg .qk-step p { margin: 4px 0 0; font-size: var(--fs-14, 14px); line-height: 1.5; color: var(--fg-2); max-width: 74ch; }
 .pg.pg .qk-ok { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0 0; font-size: var(--fs-14, 14px); line-height: 1.5; color: var(--fg-2); } .pg.pg .qk-ok .sy { flex: none; margin-top: 2px; }
-@media (min-width: 861px) { .pg.pg .qk .sv-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } .pg.pg .qk .sv-stat:nth-child(n) { border-top: 0; padding-top: 0; } }
+@media (min-width: 861px) { .pg.pg .qk .sv-stats { grid-template-columns: repeat(auto-fill, minmax(max(180px, 18%), 1fr)); gap: 16px 48px; } .pg.pg .qk .sv-stat:nth-child(n) { border-top: 0; padding-top: 0; } }
 .pg.pg .ob-pane .qk { margin: 16px 0; }
 
 /* the start page: four things to do, over the characters (28 Dec 2026). Away while a character is being added */

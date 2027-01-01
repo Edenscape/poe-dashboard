@@ -7,7 +7,7 @@
 Windows, as administrator, and a PC with nothing of a player on it: GitHub's (release.yml). It is the file people download, unchanged: the window is reached through WebView2's debugging port, which a
 policy in this machine's registry opens for the time of the test. Needs playwright (no browser of its own) and pillow. Characters are made up (local/data/sample.json).
 Elsewhere, to work on this script: <the app built for this system> opens without a window in a test browser. What only the window has is then left out and named as SKIP."""
-import argparse, base64, contextlib, ctypes, json, os, re, shutil, subprocess, sys, tempfile, threading, time, traceback, urllib.request, zlib
+import argparse, base64, contextlib, ctypes, json, os, re, shutil, subprocess, sys, tempfile, time, traceback, urllib.parse, urllib.request, zlib
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..', '..'); WIN = os.name == 'nt'
 A = argparse.ArgumentParser(); A.add_argument('exe'); A.add_argument('--out', default='shots'); A.add_argument('--analyse', action='store_true'); A.add_argument('--sizes', default='full,two-thirds,smallest'); A.add_argument('--port', type=int, default=9333); A = A.parse_args()
@@ -17,7 +17,7 @@ SIZES = {'full': None, 'two-thirds': (2 / 3, 1), 'smallest': (0, 0)}   # of the 
 def say(ok, what, more=''):
     global held
     if ok: held += 1; print('ok    ' + what, flush=True); return True
-    bad.append(what); print('WRONG ' + what + (': ' + str(more)[:900] if more not in ('', None) else ''), flush=True)
+    bad.append(what); print('WRONG ' + what + (': ' + str(more)[:2000] if more not in ('', None) else ''), flush=True)
     if os.environ.get('GITHUB_ACTIONS'): print('::error title=The window::' + (what + ': ' + str(more)[:400]).replace('%', '%25').replace('\n', ' '), flush=True)
     return False
 def skip(what): skipped.append(what); print('SKIP  ' + what, flush=True)
@@ -70,7 +70,7 @@ class App:
                 try: return any(x['type'] == 'page' and x['url'].startswith('http://127.0.0.1') for x in json.loads(urllib.request.urlopen('http://127.0.0.1:%d/json' % A.port, timeout=3).read()))
                 except OSError: return False
             assert until(there, 60), 'the page in the window cannot be reached'
-            self.b = self.P.chromium.connect_over_cdp('http://127.0.0.1:%d' % A.port); self.pg = next(p for c in self.b.contexts for p in c.pages if p.url.startswith('http://127.0.0.1')); U.SetForegroundWindow(self.h)
+            self.b = self.P.chromium.connect_over_cdp('http://127.0.0.1:%d' % A.port); self.pg = next(p for c in self.b.contexts for p in c.pages if p.url.startswith('http://127.0.0.1')); U.SetForegroundWindow(self.h); self.pg.emulate_media(color_scheme='null', reduced_motion='null', forced_colors='null', contrast='null')   # as Windows has it: playwright holds every page it finds on light
         else:
             self.p = subprocess.Popen([EXE, '--serve'], env=env, stdout=subprocess.PIPE, text=True); url = self.p.stdout.readline().strip()
             self.b = self.P.chromium.launch_persistent_context(os.path.join(self.home, 'browser'), viewport=dict(width=1904, height=993), color_scheme=self.scheme, accept_downloads=True); self.b.grant_permissions(['clipboard-read', 'clipboard-write']); self.pg = self.b.pages[0]; self.pg.goto(url)
@@ -129,12 +129,17 @@ LOOK = """() => { const o = [], W = document.documentElement.clientWidth, H = in
     if (!free && !lost && r.right > W + 2 && r.left < W + 400) lost = Math.round(r.right - W) + 'px past the window'; if (!free && lost) o.push('cut off: "' + nm(e) + '" ' + lost);
   }
   for (const b of document.querySelectorAll('.nj-view.on button, .nj-view.on input, .nj-view.on select, .nj-view.on summary, .nj-view.on a[href], #gn button')) {   // a button that something else lies over cannot be pressed
-    if (!seen(b) || getComputedStyle(b).pointerEvents === 'none') continue; let r = b.getClientRects()[0]; if (!r || r.width < 6 || r.height < 6) continue;
-    const w = [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (w) { const g = document.createRange(); g.selectNodeContents(w); const q = g.getClientRects()[0]; if (q && q.width > 2) r = q; }
+    if (!seen(b) || getComputedStyle(b).pointerEvents === 'none') continue; let r = b.getClientRects()[0]; if (!r) continue;
+    const w = [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (w) { const g = document.createRange(); g.selectNodeContents(w); const q = g.getClientRects()[0]; if (q && q.width > 2) r = q; } if (r.width < 6 || r.height < 6) continue;   // a button squeezed to nothing still shows its words
     for (const y of [r.top + 3, r.top + r.height / 2, r.bottom - 3]) { const x = r.left + r.width / 2; if (x < 1 || y < 1 || x > W - 1 || y > H - 1) continue;
       let p = b.parentElement, out = false; while (p && p !== document.body) { const s = getComputedStyle(p), q = p.getBoundingClientRect(); if (/auto|scroll|hidden|clip/.test(s.overflow) && (x < q.left || x > q.right || y < q.top || y > q.bottom)) { out = true; break; } p = p.parentElement; } if (out) continue;
       const t = document.elementFromPoint(x, y); if (!t || t === b || b.contains(t) || t.contains(b) || (t.closest('label') && t.closest('label').control === b) || (b.closest('label') && b.closest('label').contains(t)) || (fixed(t) && !fixed(b) && !(still && V.contains(t)))) continue;
       o.push('covered: "' + nm(b) + '" by ' + t.tagName.toLowerCase() + '.' + cls(t)); break; } }
+  { const T = []; for (const e of V.querySelectorAll('*')) { if (e.closest('svg') || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()) || !seen(e) || getComputedStyle(e).position === 'absolute' && e.getBoundingClientRect().width < 3) continue;   // words over other words: the letters, not the room a font keeps above and under them
+      for (const n of e.childNodes) if (n.nodeType === 3 && n.textContent.trim()) { const g = document.createRange(); g.selectNodeContents(n); for (const r of g.getClientRects()) if (r.width > 3 && r.top > 0 && r.bottom < H && r.right <= W) T.push([e, { left: r.left, right: r.right, top: r.top + r.height * .22, bottom: r.bottom - r.height * .22 }, fixed(e)]); } }
+    const B = [...V.querySelectorAll('button, .nj-btn, .pg-btn, input, select')].filter(b => seen(b) && !b.closest('svg') && b.type !== 'range').map(b => [b, b.getBoundingClientRect(), fixed(b)]);
+    for (const [e, p, x] of T) for (const [b, q, y] of B) if (x === y && !b.contains(e) && !e.contains(b) && !(e.closest('label') && e.closest('label').control === b) && Math.min(p.right, q.right) - Math.max(p.left, q.left) > 5 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 3) { const t = document.elementFromPoint((p.left + p.right) / 2, (p.top + p.bottom) / 2); if (t && V.contains(t) && fixed(t) === x) o.push('words over a button: "' + nm(e) + '" on "' + nm(b) + '"'); }
+    for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) { const [a, p, x] = T[i], [b, q, y] = T[j]; if (a === b || x !== y || Math.min(p.right, q.right) - Math.max(p.left, q.left) < 4 || Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) < 3) continue; const c = (r) => document.elementFromPoint((Math.max(p.left, q.left) + Math.min(p.right, q.right)) / 2, (r.top + r.bottom) / 2); if (!V.contains(c(p)) || fixed(c(p)) !== x) continue; o.push('words over words: "' + nm(a) + '" and "' + nm(b) + '"'); } }
   for (const e of V.querySelectorAll('[data-draw]')) if (seen(e) && e.textContent.trim() === '\\u2014') o.push('empty: ' + e.dataset.draw + ' was never drawn');
   for (const i of V.querySelectorAll('img')) if (seen(i) && i.complete && !i.naturalWidth) o.push('a picture is missing: ' + i.src.slice(-90));
   for (const b of V.querySelectorAll('button, a')) { const r = b.getBoundingClientRect(); if (r.width && seen(b) && !b.textContent.trim() && !b.getAttribute('aria-label') && !b.title && !b.querySelector('[aria-label],img[alt]')) o.push('a button with no name: ' + b.outerHTML.slice(0, 90)); }
@@ -301,14 +306,15 @@ def analyse(a, n):
     else: say(False, 'analysis %d finishes' % n, a.js("document.querySelector('.nj-view.on').innerText")[:600]); return None
     say(True, 'analysis %d finishes, after %d s' % (n, time.time() - t)); a.wait(2500); a.clear(); return d
 def analyse_part(P):
-    a = App(P, 'pc'); d = os.path.join(a.home, 'appdata', 'characters'); os.makedirs(d); doc = made_up('tester', 'Tester')[CHARS + 'tester']; doc.pop('analysis'); import urllib.parse; json.dump(dict(doc, __updated='2026-12-01T00:00:00.000Z'), open(os.path.join(d, urllib.parse.quote_plus(CHARS + 'tester') + '.json'), 'w', encoding='utf-8')); a.open()
+    r = None; a = App(P, 'pc'); d = os.path.join(a.home, 'appdata', 'characters'); os.makedirs(d); doc = made_up('tester', 'Tester')[CHARS + 'tester']; doc.pop('analysis'); json.dump(dict(doc, __updated='2026-12-01T00:00:00.000Z'), open(os.path.join(d, urllib.parse.quote_plus(CHARS + 'tester') + '.json'), 'w', encoding='utf-8')); a.open()
     with part(a, 'An analysis'):
-        a.js("saveSettings({ tour: { home: 1, char: 1 } })"); a.wait(500); a.press('.dk-c[data-char=tester]', 1500); a.at() == 'home' and a.press('.dk-c[data-char=tester]', 1500); a.shot('analysis-0-before')
+        a.js("saveSettings({ tour: { home: 1, char: 1 } })"); a.wait(500); a.menu('settings'); a.pg.fill('#bud-in', '50'); a.press('#bud-save'); a.menu('home'); a.press('.dk-c[data-char=tester]', 1500); a.at() == 'home' and a.press('.dk-c[data-char=tester]', 1500); a.shot('analysis-0-before')
         if not a.pg.locator('button:text-is("Run the deep analysis")').locator('visible=true').count(): a.press('#char-analyse, #b-analyse, button:text-is("Analyse")', 4000)
         r = analyse(a, 1)
         if not r: return
         first = one_step(a, 'tester', False)
         for k in ('home', 'build', 'skills', 'tree'): a.menu(k); see(a, 'analysed-' + k, 2)
+    if not r: a.close(); return
     with part(a, 'The plan after you follow it'):   # a passive step of the plan is taken, in the build code itself
         U = {u['rank']: u for u in r['detail']['upgrades']}; P3 = r['detail']['plans']; steps = next(p for p in P3['list'] if p['id'] == P3['default'])['steps']; u = next(U[s['rank']] for s in steps if (U[s['rank']].get('nodes') or {}).get('add') and not U[s['rank']]['nodes'].get('from_levels')); N = u['nodes']; x = decode(CODE)
         specs = re.findall(r'<Spec\b[^>]*\bnodes="([^"]*)"', x); ids = lambda L: [str(i['id'] if isinstance(i, dict) else i) for i in L or []]; take, drop = ids(N['add']), ids(N.get('drop')); have = max(specs, key=len).split(','); new = [i for i in have if i not in drop] + [i for i in take if i not in have]; say(len(new) != len(have) or set(new) != set(have), 'the step to take: %s, %d passives in, %d out' % (u['upgrade'], len(take), len(drop)))
