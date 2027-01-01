@@ -184,6 +184,19 @@ A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best o
   but are not called unsure. The full table under Details names the reason but keeps the rows in their places. Passives over a build with no trees read are not
   held to a higher gain.
 
+## What one result checked by hand showed (1 Jan 2027)
+- **Skill gems at a level you can use** (`gem_level` in `gaps.py`, `gem_ask` and `gem_at` in `autoplan.py`): curses, marks, other helping skills and Spirit buffs were tried at level 20 whatever they ask for. Now the highest
+  level the attributes of the main weapon set and the character's level allow, and the row names it. The formula and the levels are read from Path of Building, not typed in. Other main skills (`alt_`) are still tried as they are.
+- **Short already, and shorter still** (`breaks` in `stack_plan.py`): the need is the highest of all weapon sets, so a build whose second set asks for more read as short, and no change could break it any more. One that itself asks for more than there is does.
+- **Only while nothing hits you** (`unhit` in `gaps.py`): Path of Building counts you as not hit unless told. A notable that rests on that alone is never picked for a Megalomaniac, and elsewhere it is unsure.
+- **Kills** (`map_round` in `autoplan.py`): passives that grow with kills read 0% on a lone boss. Up to six are measured once more with 10 recent kills (`KILLS`, as `conditions.py` counts it). The row says what they give while mapping; one that gives
+  nothing on a boss is marked for mapping, is no clash with top players and no step. With the focus on maps a finding names the best per point, from 2% a point (ours). One more measurement, only for a build that has such a passive in reach.
+- **Unique jewels:** the search takes corrupted ones, as Megalomaniac and Prism of Belief only drop corrupted and the searches found nothing. It goes up to a tenth of the budget (`knobs.JEWEL`, ours): the usual price is for any of them, not the one with the right lines.
+- **The early numbers** come from the audit that strips Frenzy Charges, a Banner and the like. On a build that counts any of those they now wait for `autoplan.py`'s first measurement, which is the one the result uses.
+- **Damage taken from Mana before Life** on any passive or jewel: the row says that this part of the EHP only holds while there is Mana left. Not measured over a fight.
+- **A run that failed** in a folder with an earlier result: `live_run.py` read the old one and called it done. It clears the folder's results first now.
+- Not done: a protection lost with a piece of gear or a passive (Corrupted Blood, Poison) is not named when two analyses are compared.
+
 ## What Path of Building cannot read (31 Dec 2026)
 - **The list** is `analysis/references/unread.json`: 713 passives, each with the lines the pinned version does not read, asked of Path of Building itself (`local/tools/unread.py`; `--check` says whether it still holds). Run it, and `local/tools/build_ids.py`,
   after moving the versions (`pin.py` says so).

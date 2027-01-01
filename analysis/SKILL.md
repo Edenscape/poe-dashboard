@@ -65,7 +65,7 @@ Python on Windows, macOS or Linux: `python3 -X utf8 <script>` in the cloud (`/ho
 
 ## Progress (the dashboard draws a bar from `analysis.progress`)
 Three merges: start `{analysis: {status: "running", progress: {stage: "Reading the build", step: 1, steps: 4, started_at, updated_at, eta_s}}}` (`eta_s`: last run of the same mode in `analysis.runs`, else 900 full / 300 refresh), then `{stage: "poe2brain modules", step: 2}`, then `{stage: "Measuring the plan", step: 3}`. Keep each write's returned version. Note each stage's start time for `finish.py --stages`. If you stop early, set status back to `requested`.
-With the quick way, `<out>/progress.json` gets an `early` part: the build's own numbers in its first quarter, the settled plan at about 60%. Copy it as it stands into `analysis.progress.early` when each appears (two more merges): the page shows it under the bar.
+With the quick way, `<out>/progress.json` gets an `early` part: the build's own numbers in its first quarter (later on a build that counts charges, Rage or a Banner, as those have to be measured with them), the settled plan at about 60%. Copy it as it stands into `analysis.progress.early` when each appears (two more merges): the page shows it under the bar.
 
 ## Steps
 Time target: 10 minutes for a refresh, 12 for a full run. Send independent reads in one go, write `plan.json` once, and reuse top-tree counts read in the last 7 days (say so in `basis_extra`).

@@ -13,6 +13,7 @@ None of these is the game's. Each is a judgement, and sway.py says for every ana
            to boss DPS. Over that it is an option with the reason, not a step (autoplan.py)
   FIND     no trade: what still counts as common enough to find by playing, as its price in divines on the trade league (a price
            is the only figure there is for how rare a thing is)
+  JEWEL    how far the search for a unique jewel with the right random lines goes, as a share of the budget: its usual price is for any of them
   WHOLE    the whole rares a gear step is measured with (whole.py): on which tier each grade's lines are (0 is the best one the character
            can wear), how many of its six lines do something for the build, counting what has to stay, and the least it adds to that
   YOUNG    below this level a character is still in the campaign; its plan looks NEAR levels ahead, not to level 100
@@ -30,6 +31,7 @@ BAR = .9     # held for this share of a boss fight, a condition counts
 BACK = 10.0  # % of boss DPS, defence and the rest counted at the plan's weights. Most passive steps gain 2 to 5
 THIRST = 10.0  # % of what was spent, over the % of boss DPS gained
 FIND = 1.0   # divines
+JEWEL = .1   # of the budget
 WHOLE = {'cheap': {'tier': 3, 'lines': 3, 'more': 1}, 'fair': {'tier': 2, 'lines': 4, 'more': 2}, 'good': {'tier': 1, 'lines': 5, 'more': 3}}
 YOUNG, NEAR = 65, 10
 def young(level): return 0 < int(level or 0) < YOUNG

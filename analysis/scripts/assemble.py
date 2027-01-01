@@ -233,6 +233,7 @@ if pts: tree['rows'].insert(0, {'label': 'Points allocated', 'points': pts['in_c
 
 subprocess.run([sys.executable, '-X', 'utf8', os.path.join(here, 'extras_summary.py'), a.mods, os.path.join(a.mods, 'extra.json')], check=True)
 EX = json.load(open(os.path.join(a.mods, 'extra.json')))
+if SETS and attr_ok: EX['warnings'] = [w for w in EX.get('warnings') or [] if not re.search(r'Unmet Attribute|FAILS attribute', w)]   # each weapon set has what it needs: poe2brain sets one set's attributes against another's gem
 if not os.path.exists(os.path.join(a.mods, 'runes.json')):  # runes not run (socketed runes were stripped): drop rune stages too
     EX['runes'] = []
 EX['contributions'] = [c for c in EX.get('contributions', []) if c.get('kind') != 'node']

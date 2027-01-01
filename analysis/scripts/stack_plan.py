@@ -232,7 +232,8 @@ def clear(r, on):
     a, b = r.get('pack'), on.get('pack')
     return round(max(-60, min(60, (reach(a) / reach(b) - 1) * 100)), 1) if a and b and bool(a['area']) == bool(b['area']) else 0
 def breaks(r, base):
-    b = [k for k, (have, need) in r['attrs'].items() if have < need and base['attrs'][k][0] >= base['attrs'][k][1]]
+    # short already (often one weapon set's gem, as the need is the highest of all sets) still breaks when the change itself needs more than there is
+    b = [k for k, (have, need) in r['attrs'].items() if have < need and (base['attrs'][k][0] >= base['attrs'][k][1] or need > base['attrs'][k][1])]
     b += [k + ' res' for k in ('fire', 'cold', 'lightning') if r['res'][k] < 75 <= base['res'][k]]
     if r['spirit'][0] - r['spirit'][1] > max(0, base['spirit'][0] - base['spirit'][1]): b.append('spirit')
     if r.get('mana') and base.get('mana') and base['mana'][2] and not r['mana'][2]: b.append('mana')   # it held before and no longer does

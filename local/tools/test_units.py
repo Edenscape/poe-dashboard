@@ -389,6 +389,27 @@ _a = unread.ask; unread.ask = lambda L: {l: 'bad' not in l for l in map(lambda t
 must(unread.table({'1': {'stats': ['fine', 'bad [Shock|thing]']}, '2': {'stats': ['fine\nalso fine']}, '3': {'stats': ['good\nbad two']}, '4': {}}) == {1: ['bad thing'], 3: ['bad two']}, 'the lines it cannot read, by passive, a stat over two lines read line by line'); unread.ask = _a
 UR_ = json.load(open(os.path.join(S, '..', 'references', 'unread.json'), encoding='utf-8')); must(UR_['pob'] == json.load(open(os.path.join(S, '..', 'references', 'engine.json'), encoding='utf-8'))['pob'] and len(UR_['nodes']) > 300, 'the list of unread passives was made with the pinned Path of Building (local/tools/unread.py)')
 
+# ---- what a check of a whole analysis by hand found wrong (1 Jan 2027)
+import gaps as GK_
+with tempfile.TemporaryDirectory() as d_:
+    os.makedirs(os.path.join(d_, 'Data', 'Skills')); os.makedirs(os.path.join(d_, 'Modules')); D_ = os.path.join(d_, 'Data')
+    open(os.path.join(D_, 'Gems.lua'), 'w').write('return {\n\t["Metadata/Items/Gems/A"] = {\n\t\tname = "Weaken",\n\t\tvariantId = "W",\n\t\tgrantedEffectId = "WeakenPlayer",\n\t\treqStr = 0,\n\t\treqDex = 0,\n\t\treqInt = 100,\n\t\tTier = 3,\n\t},\n}')
+    open(os.path.join(D_, 'Skills', 'act_int.lua'), 'w').write('\nskills["WeakenPlayer"] = {\n\tlevels = {\n' + ''.join('\t\t[%d] = { levelRequirement = %d, cost = { Mana = 4, }, },\n' % (i + 1, l) for i, l in enumerate((0, 3, 6, 10, 14, 18, 22, 26, 31, 36, 41, 46, 52, 58, 64, 66, 72, 78, 84, 90))) + '\t},\n}')
+    open(os.path.join(d_, 'Modules', 'CalcTools.lua'), 'w').write('local req = round( ( 5 + ( level - 3 ) * 1.7 ) * ( multi / 100 ) ^ 0.9 ) + 4')
+    wk = GK_.gem_list(D_)['Weaken']; gs = GK_.gem_steps(D_); lv_ = lambda have, top=20, level=97: GK_.gem_level(wk, gs, have, top, level)
+    must(lv_({'int': 51}) == (8, {'int': 48}, {'int': 157}), 'a skill gem is tried at the highest level your attributes allow: %s' % (lv_({'int': 51}),))
+    must(lv_({'int': 200})[0] == 20 and lv_({'int': 200}, level=60)[0] == 14 and lv_({'int': 5})[0] == 1 and lv_({})[0] == 20 and GK_.gem_level(wk, ({}, None), {'int': 5}, 20)[0] == 20, 'enough of it, a low character level, next to none, and nothing known')
+br_ = fn('stack_plan.py', 'breaks'); R0_ = lambda need, have=51: {'attrs': {'int': [have, need]}, 'res': {'fire': 75, 'cold': 75, 'lightning': 75}, 'spirit': [0, 0]}
+must([br_(R0_(n), R0_(80)) for n in (80, 157)] == [[], ['int']] and br_(R0_(60), R0_(40)) == ['int'] and br_(R0_(40), R0_(40)) == [], 'a gem that needs more than there is breaks, also when another weapon set is short already')
+must([GK_.unhit(s) for s in (["30% reduced Evasion Rating if you have been Hit Recently", "100% increased Evasion Rating if you haven't been Hit Recently"], ["20% increased Armour and Evasion Rating", "40% increased Armour if you haven't been Hit Recently"],
+    ["100% increased Evasion Rating if you have been Hit Recently", "30% reduced Evasion Rating if you haven't been Hit Recently"], [], None)] == [True, False, False, False, False], 'a passive that only works while nothing hits you is told from one that does more')
+must('you have not been hit' in agree.doubt({'flags': ['unhit']}), 'and is unsure for that reason')
+must(', and fewer than 35% of' in agree.line(TA, ju([no_(9)], []), '-3.3% boss DPS', False), 'a loss that top players do not take either has no "but"')
+AP_ = open(os.path.join(S, 'autoplan.py'), encoding='utf-8').read()
+must("'corrupted': 'any'}]" in AP_ and "'any' if l['corrupted'] == 'any' else 'yes'" in AP_ and "if l.get('corrupted') is True: u" in AP_, 'the search for a unique jewel takes corrupted ones, as most only drop that way')
+KR_ = re.search(r'KILLS, KILLED, MAPS, ONMAP = 10, (re\.compile\(.*?re\.I\))', AP_); KR_ = eval(KR_[1])
+must([bool(KR_.search(s)) for s in ('2% increased Attack Speed with Swords per Enemy killed Recently, up to a maximum of 20%', "8% increased Attack Speed if you've killed Recently", '40% increased Spell Damage if a Minion has been killed Recently')] == [True, True, False], 'passives that grow with your kills are known by their text')
+
 # ---- unsure suggestions say why, and what is only hard to find is not one of them (agree.doubt, 29 Dec 2026)
 must([bool(agree.doubt({'flags': f, 'old': 'Ice Bite II'})) for f in (['distance'], ['conditional'], ['top support'], ['kept unique'], ['blind'], ['by text'], [], None, ['random mods'], ['must drop'], ['short of Spirit'], ['later'])] == [True] * 6 + [False] * 6, 'distance, a condition, or something Path of Building cannot judge makes a suggestion unsure; a rare drop does not')
 must(agree.doubt({'flags': ['must drop', 'top support', 'top support'], 'old': 'Ice Bite II'}) == 'Most top players keep Ice Bite II, and Path of Building cannot see what it does.', 'the reason is one sentence, said once')

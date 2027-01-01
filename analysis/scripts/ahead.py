@@ -292,7 +292,8 @@ def main():
         ch, sect, slots = {'sections': ['all'], 'full': True, 'reasons': {'all': 'the main skill is now %s (last time %s)' % (ms['skill'], last_skill)}}, 'all', []
     if AUTO and sect != 'all' and len(glob.glob(os.path.join(M, 'w_*.json'))) < 8: sect, slots = 'all', []   # nothing from an earlier run to choose from
     au_ = q.get('audit_after_swaps') or q.get('audit_first') or []   # the sheet, boss DPS, EHP: the build as it is measured from here on
-    if len(au_) > 2 and au_[1] and au_[2]: EARLY.update(skill=ms.get('skill') or '', dps=au_[1], ehp=au_[2], sheet=au_[0], counts=[r['label'] for r in (load(cond['file']) or [] if cond else []) if r.get('state') == 'on' and (r.get('value') is True or r['var'] == 'multiplierRage' and r.get('value'))][:6])
+    if len(au_) > 2 and au_[1] and au_[2]: EARLY.update(skill=ms.get('skill') or '', sheet=au_[0], counts=[r['label'] for r in (load(cond['file']) or [] if cond else []) if r.get('state') == 'on' and (r.get('value') is True or r['var'] == 'multiplierRage' and r.get('value'))][:6])
+    if EARLY and not EARLY['counts']: EARLY.update(dps=au_[1], ehp=au_[2])   # this audit strips what the analysis counts as up (Frenzy Charges, a Banner): with any of it, autoplan.py gives the numbers once they are measured that way
     progress('Measuring your build', 2)
     save(stage='Measuring', prep={k: q.get(k) for k in ('fixes', 'quest_keys_unread', 'drift_pct', 'skill_groups')}, dropped=drop, changes=ch)
     watch.update(since=time.time() - 1, mods=M)

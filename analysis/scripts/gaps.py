@@ -209,8 +209,34 @@ def gem_list(folder):
     t = open(os.path.join(folder, 'Gems.lua'), encoding='utf-8', errors='replace').read(); out = {}
     for m in re.finditer(r'\n\t\["(Metadata/Items/Gems/[^"]+)"\] = \{\s*name = "([^"]*)",(.*?)\n\t\}', t, re.S):
         f = lambda k: (re.search(r'%s = "([^"]*)"' % k, m[3]) or ['', ''])[1]
-        out.setdefault(m[2], {'id': m[1], 'tags': f('tagString'), 'weapons': f('weaponRequirements'), 'tier': int((re.search(r'Tier = (\d+)', m[3]) or [0, 0])[1]), 'var': f('variantId'), 'eff': f('grantedEffectId'), 'support': 'support = true' in m[3]})
+        out.setdefault(m[2], {'id': m[1], 'tags': f('tagString'), 'weapons': f('weaponRequirements'), 'tier': int((re.search(r'Tier = (\d+)', m[3]) or [0, 0])[1]), 'var': f('variantId'), 'eff': f('grantedEffectId'), 'support': 'support = true' in m[3],
+                              'needs': {a: int((re.search(r'req%s = (\d+)' % a.capitalize(), m[3]) or [0, 0])[1]) for a in ('str', 'dex', 'int')}})
     return out
+def gem_steps(folder):
+    """what a gem asks for at each level: ({skill id: [character level at gem level 1, 2, ...]}, Path of Building's formula for an attribute)"""
+    out = {}
+    for f in sorted(os.listdir(os.path.join(folder, 'Skills'))) if os.path.isdir(os.path.join(folder, 'Skills')) else []:
+        if f.startswith('act_') and f.endswith('.lua'):
+            for p in open(os.path.join(folder, 'Skills', f), encoding='utf-8', errors='replace').read().split('\nskills["')[1:]:
+                out[p[:p.index('"')]] = [int(n) for n in re.findall(r'\n\t\t\[\d+\] = \{[^\n]*?levelRequirement = (\d+)', p)]
+    try: t = open(os.path.join(folder, '..', 'Modules', 'CalcTools.lua'), encoding='utf-8', errors='replace').read()
+    except OSError: t = ''
+    m = re.search(r'\( *([\d.]+) \+ \( level - ([\d.]+) \) \* ([\d.]+) *\) \* \( multi / 100 \) \^ ([\d.]+) *\) \+ (\d+)', t)
+    return out, tuple(map(float, m.groups())) if m else None
+def gem_need(share, level, formula):
+    a, b, c, p, d = formula; n = int((a + (level - b) * c) * (share / 100) ** p + .5) + d if share else 0
+    return n if n >= 8 else 0
+def gem_level(g, steps, have, top, level=100):
+    """(the highest level of this gem up to `top` that these attributes and this character level can use, what it asks for there, what `top` asks for). Level 0: none"""
+    L, formula = steps[0].get(g['eff']) or [], steps[1]
+    if not L or not formula: return top, {}, {}
+    ask = lambda n: {a: gem_need(s, L[n - 1], formula) for a, s in g['needs'].items() if s}; top = min(top, len(L))
+    n = next((n for n in range(top, 0, -1) if L[n - 1] <= (level or 100) and all(v <= have.get(a, v) for a, v in ask(n).items())), 0)
+    return n, ask(n) if n else {}, ask(top)
+UNHIT = re.compile(r"(haven.t|have not|not) been hit", re.I)
+def unhit(stats):
+    """a passive that does its good only while nothing has hit you, which a boss does not allow: everything else it says is for after a hit"""
+    L = [str(s) for s in stats or []]; return any(UNHIT.search(s) and 'reduced' not in s for s in L) and all(UNHIT.search(s) or re.search(r'been hit recently', s, re.I) for s in L)
 def gem_xml(name, g, level, quality=0):
     return '<Gem corruptLevel="0" count="1" enableGlobal1="true" enableGlobal2="true" enabled="true" gemId="%s" level="%d" nameSpec="%s" quality="%d" skillId="%s" variantId="%s"/>' % (g['id'], level, html.escape(name, quote=True).replace('&#x27;', '&apos;'), quality, g['eff'], g['var'])
 NOT_BUFF = re.compile(r'minion|companion|undead|command|trigger|meta|invocation|remnant|travel|\bpack\b|curse|mark', re.I)

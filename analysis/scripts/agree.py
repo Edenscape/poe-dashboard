@@ -75,7 +75,7 @@ def says(T, j):
         out.append('%s of %s take %s' % ('only %d%%' % p if p else 'fewer than %d%%' % (FEW if k == 'notables' else LEAST), w(k, c), some([t[0] for t in L])))
     for n, p, k, c in j['gives'][:2]: out.append('%d%% of %s take %s, which this gives up' % (p, w(k, c), n))
     return ', and '.join(out)
-def line(T, j, pob): return 'Path of Building measures %s, but %s.' % (pob, says(T, j))
+def line(T, j, pob, gains=True): return 'Path of Building measures %s, %s %s.' % (pob, 'but' if gains else 'and', says(T, j))
 def backed(T, j):
     """top players' yes in words: '73% of the 15 top players compared take Heavy Ammunition'"""
     n, p, k, c = j['has'][0]; return '%d%% of %s take %s' % (p, who(T, k, c), n)
@@ -86,7 +86,8 @@ def why_thin(T, j):
 # ---- what else makes a suggestion unsure (29 Dec 2026): the number may not be what the player gets, whatever top players do. Such a row is shown
 # under the others with the reason and is never a step. Not here: what is hard to come by (a drop, a corruption, random mods) or leaves you short of
 # something. Those numbers hold once you have it, and the row says what it takes
-DOUBT = {'near': lambda m: 'it only works on enemies near you, and your skill hits from afar',
+DOUBT = {'unhit': lambda m: 'it only works while you have not been hit recently, and a boss will hit you',
+         'near': lambda m: 'it only works on enemies near you, and your skill hits from afar',
          'distance': lambda m: 'the gain depends on how far you stand from the enemy',
          'conditional': lambda m: 'the gain counts a condition as met that may not hold in your fights',
          'top support': lambda m: 'most top players keep %s, and Path of Building cannot see what it does' % (m.get('old') or 'the support it replaces'),

@@ -35,10 +35,12 @@ prev.update(runs=a.get('runs') or [], track=a.get('track') or [], made=det.get('
 W('request.json', {'kind': 'poe2-dashboard-request', 'format': 1, 'dashboard_version': 'live', 'made_at': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()), 'id': 'live-' + A.id, 'name': D.get('name'),
     'cls': D.get('cls'), 'asc': D.get('asc'), 'level': D.get('level'), 'main_skill': D.get('main_pick') or '', 'main_skill_last': D.get('main_skill') or '', 'code': D['code'], 'config_json': D.get('config_json'),
     'buffs_off': D.get('buffs_off') or [], 'tree_marks': D.get('tree_marks'), 'budget_div': float(A.budget) or None, 'focus': A.focus, 'safety': A.safety, 'trade': A.trade, 'mode': A.mode, 'by': 'app', 'previous': prev if a else None})
+for n_ in ('result.json', 'merge.json', 'progress.json', 'ahead.json'):   # what an earlier run left in the same folder: a run that failed was read as done, with the old result (1 Jan 2027)
+    if os.path.exists(os.path.join(A.out, n_)): os.remove(os.path.join(A.out, n_))
 uv = [sys.executable, '-X', 'utf8']
 r = subprocess.run(uv + [os.path.join(A.kit, 'scripts', 'ahead.py'), '--request', os.path.join(A.out, 'request.json')])
 f = os.path.join(A.out, 'result.json')
-if not os.path.exists(f): sys.exit('no result: read %s (%s)' % (os.path.join(A.out, 'ahead.json'), r.returncode))
+if not os.path.exists(f): sys.exit('no result, so there is nothing to write: read %s (%s)' % (os.path.join(A.out, 'ahead.json'), r.returncode))
 R = json.load(open(f, encoding='utf-8')); N = dict(R['analysis'], status='done', requested_at=None, progress=None, basic=False)
 def drop_old(new, was):   # the write merges, which keeps every old key the new result lacks: the last run's passives stayed on rows that are now gear (29 Dec 2026, as in finish.py)
     for k, v in was.items():
@@ -48,5 +50,5 @@ if isinstance(N.get('detail'), dict): drop_old(N['detail'], (D.get('analysis') o
 M = {'analysis': N}
 if R.get('main_skill'): M['main_skill'] = R['main_skill']
 if isinstance(R.get('config_json'), str) and R['config_json']: M['config_json'] = R['config_json']
-W('merge.json', M); n = len(json.dumps(dict(D, **M), ensure_ascii=False).encode())
+W('merge.json', M); n = len(json.dumps(dict(D, **M), ensure_ascii=False, separators=(',', ':')).encode())   # the limit is counted without white space
 print(json.dumps({'headline': N.get('headline'), 'rows': len(N['detail']['upgrades']), 'bytes_of_document': n, 'fits': n < 262144, 'merge': os.path.join(A.out, 'merge.json')}, ensure_ascii=False, indent=1))

@@ -73,6 +73,8 @@ if HELD:
     find.append('Advice you followed stands: %s. %s would undo some of it for less than %g%% by this plan\'s weights, so %s left out (the most was %.1f%%: %s).' % (', '.join(un_[:3]) + (' and %d more' % (len(un_) - 3) if len(un_) > 3 else ''),
         '1 measured change' if len(HELD) == 1 else '%d measured changes' % len(HELD), knobs.BACK, 'it is' if len(HELD) == 1 else 'they are', max(map(val, HELD)), hn_[0]))
 CL = [o for o in rows if o.get('clash')]
+MK = max((o for o in rows if o['key'] in MAPS and o['key'] not in steps and not META[o['key']].get('drop') and not META[o['key']].get('set')), key=lambda o: MAPS[o['key']][0] / len(META[o['key']]['ids']), default=None)
+if FOCUS == 'map' and LV and MK and MAPS[MK['key']][0] / len(META[MK['key']]['ids']) >= 2: find.append('For mapping, %s is the best use of your next level%s: %+.1f%% DPS with %d recent kills. The boss numbers count no kills, so it is no step of the plan.' % (META[MK['key']]['name'], 's' if len(META[MK['key']]['ids']) > 1 else '', MAPS[MK['key']][0], KILLS))
 if CL:
     cn_ = [META[o['key']]['name'].split(',')[0].strip() for o in CL]
     find.append('Path of Building and top players disagree on %s (%s). Each is shown with both sides, and none is in the plan.' % ('1 passive change' if len(CL) == 1 else '%d passive changes' % len(CL), ', '.join(cn_[:3]) + (' and %d more' % (len(cn_) - 3) if len(cn_) > 3 else '')))
@@ -143,7 +145,7 @@ for o in rows:   # a step shows what it adds on top of the steps before it and a
     s_ = next((s for s in steps if s in RES and s in ST and s in E and (plans.clash({'e': E[k], 'slot': E[k].get('slot') or ''}, {'e': E[s], 'slot': E[s].get('slot') or ''}) or m_['kind'] == 'gem' and E[k].get('gem_add') and E[s].get('gem_add')) and val(k) > score(ST[s]) and val(s) >= val(k)), None)
     if s_ and not (k in RIVAL and k in AFTER and seen_(AFTER[k]) < 0): o['tradeoff'] = ((o.get('tradeoff') or '') + ' The plan has %s there, which by itself gives more: %s. Its own row shows less because it counts on top of the steps before it.' % (next(r_['upgrade'] for r_ in rows if r_.get('key') == s_), both(RES[s_]))).strip()
 for o in rows:
-    if o.get('clash'): o['tradeoff'] = ('Not part of the plan, because top players do not back it. ' if o['clash'] == 'top' else 'Not part of the plan, because %s. Look at how top players build around it before you decide. ' % ('your build as it stands would lose by it' if min(RES[o['key']].get('dps_pct') or 0, RES[o['key']].get('ehp_pct') or 0) < -5 else 'Path of Building sees no gain in it')) + (o.get('tradeoff') or '')
+    if o.get('clash'): o['tradeoff'] = (('Not part of the plan, because top players do not back it. ' if gains_(RES[o['key']]) else 'Not part of the plan, because it loses on a boss and top players do not back it. ') if o['clash'] == 'top' else 'Not part of the plan, because %s. Look at how top players build around it before you decide. ' % ('your build as it stands would lose by it' if min(RES[o['key']].get('dps_pct') or 0, RES[o['key']].get('ehp_pct') or 0) < -5 else 'Path of Building sees no gain in it')) + (o.get('tradeoff') or '')
 for o in rows:   # what makes a suggestion unsure (agree.py): shown under the others with the reason. A clash has both sides in Why already
     m_ = META[o['key']]
     if o['key'] in steps or o.get('clash'): t_ = ''
@@ -155,7 +157,7 @@ if OLDTOP: find.insert(len(find) - 1, 'What top players use is still from %s, th
 if UN: find.insert(len(find) - 1, '%s marked Unsure, with the reason (%s). %s under the others and not in the plan.' % ('1 suggestion is' if len(UN) == 1 else '%d suggestions are' % len(UN), ', '.join(o['upgrade'].split(' (')[0] for o in UN[:3]) + (' and %d more' % (len(UN) - 3) if len(UN) > 3 else ''), 'It is' if len(UN) == 1 else 'They are'))   # before the closing line
 for o in rows:   # plans.py: what has to be in a plan with it, and what is no part of one (charms and flasks PoB cannot score)
     if META[o['key']].get('with'): o['needs'] = META[o['key']]['with']
-    if META[o['key']]['kind'] == 'util' or o.get('clash') or SHAKY(o['key']) and not META[o['key']].get('with'): o['plans'] = False
+    if META[o['key']]['kind'] == 'util' or o.get('clash') or o['key'] in ONMAP or SHAKY(o['key']) and not META[o['key']].get('with'): o['plans'] = False
 for o in rows:
     how = getting(o)
     if how: o['get'] = how
