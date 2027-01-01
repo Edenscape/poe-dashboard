@@ -197,7 +197,7 @@ def ages(N):
     if L and w['league'] != L or days(w['at']) > 30: out.append(['What top players wear', '%s, read %s' % (w['league'], w['at']), 'read_worn.js, six or seven visits 45 minutes apart (the top of that file)'])
     k = pinned()
     why = []; B = N.get('brain_news', [])
-    F = N.get('pob_news', [])   # asked about its changes and not its age: 33 of them, one worth 3% boss DPS, went unsaid for the two weeks it was given (1 Jan 2027)
+    F = N.get('pob_news', [])   # asked about its changes and not its age: 33 of them, one of which put passives back that it used to drop, went unsaid for the two weeks it was given (1 Jan 2027)
     if N.get('pob') and k['pob'] != N['pob'] and (F is None or len(F) >= POBFEW or short(N['patch']) != short(load(SEEN)['patch'])):
         why.append('Path of Building %s, pinned %s, and %s' % (k['pob'][:10], k['at'], 'there is a newer one' if not F else '%d of its changes since can move a number: %s%s' % (len(F), '; '.join(F[:6]), '; and %d more' % (len(F) - 6) if len(F) > 6 else '')))
     if short(k.get('patch')) != short(N['patch']): why.append('they are for patch %s and the game is on %s: also with nothing newer out, pin.py --newest notes that they were looked at, and saved levelling plans go by it' % (short(k.get('patch')), short(N['patch'])))

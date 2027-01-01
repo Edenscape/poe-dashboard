@@ -9,12 +9,25 @@ Unless a part says otherwise, nobody has looked at it in the Windows window, on 
 - **The copy on `main` counts first,** then the one that came with the app, so a move reaches every player without a release. `POE2_PINS=kit` reads only the one beside the scripts (testing a move),
   `POE2_PINS=newest` takes the newest of both. Apps from before this change go on taking the newest.
 - **Moving it** (after a patch, or when Path of Building fixes something we need): `local/tools/pin.py --newest`, then Actions > Deep analysis on Windows on that branch, or `test_auto.py` with
-  `POE2_PINS=kit`, then push to `main`. It also notes the game's patch (`patch`), so run it after every patch, also when nothing newer is out: saved levelling plans go by it (`docs/levelling.md`). `refresh.py` lists it when that patch is behind, or when there is a newer Path of Building and the game is on a new patch or the pin is over 14 days old (our own figure).
+  `POE2_PINS=kit`, then push to `main`. It also notes the game's patch (`patch`), so run it after every patch, also when nothing newer is out: saved levelling plans go by it (`docs/levelling.md`). `refresh.py` lists it when that patch is behind, or when five changes to Path of Building's sums, data or tree have come since (`POBUSE`, `POBFEW`: our own figure), with their titles.
+  It went by age before, and said nothing for two weeks.
   A newer poe2brain is listed at once, with the titles of its changes, but only when what we use of it changed (`BRAIN` in `refresh.py`: its code, data and requirements, not its README, docs, tests or packaging).
+- **Two pairs of versions** (1 Jan 2027): `reads.2` is for the scripts beside the file, the ones on top for copies released before 2 Jan 2027. Path of Building wrote its jewel mods another way from 31 Dec, and the old scripts read none of them without a word:
+  a move on top would have taken rare jewels away from every installed app. `pin.py` moves `reads.2`, and `--released` the ones on top. When no copy from before 2 Jan is in use any more, the top can follow.
+- **After a move, hold what we read against the version before:** the number of runes, jewel mods, gems, corruptions and the like (`gaps.py`). An empty list of jewel mods now reads "not checked", in place of "nothing better".
+- poe2brain stays on `2aa82d1608`: its next version (29 Dec 2026) threw most of its modules out, trade among them, so `--newest` would take away what we use. Move Path of Building alone: `pin.py --pob <commit>`.
 - **No GitHub:** on the pinned versions already, nothing is downloaded. When a move fails, the copy that is here goes on, put back as it was, and the analysis ends its findings with a sentence that says so
   (`held` in `finish.py`, from `engine.json` in the work folder). Only a part that is not there at all stops it.
 - Tested on Linux: a first install, moves there and back, no connection, a version that does not exist, and `test_spark` whole, once as pinned and once with GitHub away and other versions wanted.
 - Not tested: Windows, above all a Path of Building download that breaks off there.
+
+## What nobody had asked about (1 Jan 2027)
+From a look for missing information.
+- **Runes of Aldur** (`ALDUR`, `converted`, `mod_texts` in `gaps.py`; `turned`, `TURN` in `autoplan.py`): Passion, Breath, Ire and Betrayal turn a rare weapon's Fire, Cold and Lightning mods into one element (Betrayal: Chaos). Path of Building reads their line and does nothing with it, so they were
+  left out as "cannot score". The weapon is now written as the game would leave it and measured whole, for the main weapon set. The same tier, and as high in it, is our reading of "equivalent"; the Chaos ones are the game's own (`Converted...`). The row lists every number that changes.
+- **Poison:** the list of lines not worth asking about had "on you", which is also in "Poison you inflict". No poison build was offered that jewel mod or the Soul Core of Tacati.
+- Not tested: a rune used in the game, a caster weapon in a whole run.
+- Not done: weapons of the other sets, a weapon the plan buys (it is not turned), a mod no list of Path of Building has (it stays as it was).
 
 ## A Knight's Squire (1 Jan 2027)
 - **What can be known** (`squire.py`): the code has Summon Squire with his skills and supports (source `Tree:52006`). Path of Building, its newest version of 1 Jan 2027 too, works out no damage for him, and its import has no place for the gear he wears.
@@ -219,7 +232,7 @@ A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best o
 - Not tested: a code from the game with a Megalomaniac, the Windows app's own window.
 
 ## What Path of Building cannot read (31 Dec 2026)
-- **The list** is `analysis/references/unread.json`: 713 passives, each with the lines the pinned version does not read, asked of Path of Building itself (`local/tools/unread.py`; `--check` says whether it still holds). Run it, and `local/tools/build_ids.py`,
+- **The list** is `analysis/references/unread.json`: 702 passives, each with the lines the pinned version does not read, asked of Path of Building itself (`local/tools/unread.py`; `--check` says whether it still holds). Run it, and `local/tools/build_ids.py`,
   after moving the versions (`pin.py` says so).
 - **A step names the line** ("Path of Building can't read ..."), in place of a general warning. `rows[].unread` has what it takes and gives up.
 - **Nothing is given up unnoticed:** a passive that is taken and cannot be read counts as 3% for a notable and 0.5% for a small one (`hidden_worth`) when points are looked for, so what is known to be weaker goes first; what top players keep goes last, as before.

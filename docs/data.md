@@ -18,14 +18,14 @@ answer is too long to show; it is then saved to a file. Check its SHA-256.
 - **`local/tools/refresh.py`** (20 seconds, 2 to 4 minutes the first time): runs the 13 data scripts in order on a copy and compares. `--update` keeps what
   changed, builds, runs the unit checks. A step that fails, or leaves a file under 70% of its size, leaves nothing behind. `gems.py` and `explain.py` wait while
   poe2brain's database is older than the patch (1.0.0 today): they would bring old words back.
-- **`local/tools/rules.json`**: 26 things a person typed in, where they are, what makes them old (the game's own words, a patch, a league, a number of days) and
+- **`local/tools/rules.json`**: 38 things a person typed in, where they are, what makes them old (the game's own words, a patch, a league, a number of days) and
   how to check each. **`seen.json`**: the game's words at the last look, so a changed omen or passive is shown as was and is. A unit check fails when a rule is
   no longer where the list says.
 - **Found by the first run, and corrected:** Pounce was missing from the travel skills (`mapping.py`); Fully Broken Armour lasts 15 seconds, not 12
   (`conditions.py`); Shrouded Mail is a tier 2 base; Tornado Shot's wording. `bases.py` also wrote bases of equal worth in a random order.
 - **How well the 26 were looked at:** held against the game's words today: orbs and omens, the bench, conditions, caps, quests, travel, monsters, Waystones, the
   glossary, the Atlas. Taken from earlier work of 27 to 29 Dec: the Strats tabs, how to do it, hourly figures, our own weights, good mods, the sample. **Only
-  noted as they are, not judged:** which mod families each catalyst boosts, today's list of traded currency, the skills that are never the main one, 30 bases
+  noted as they are, not judged:** today's list of traded currency, the skills that are never the main one, 30 bases
   and uniques without a picture, 27 bases without tier labels.
 - **The league is named in one place**, `cr_prices.json` (`prices.py` finds it). `read_worn.js` and `read_top_builds.js` take it from the page they run in.
 - **Another league's top players** (`agree.now`): they still give ideas to measure, but neither back a passive nor rule one out; the row says that only Path of

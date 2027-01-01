@@ -9,6 +9,7 @@ For a chat: give the owner the list under Now, in plain words. A line that passe
 what a user would notice and no chat could try. After a release, what was not tried moves to Still to try. Keep Now under eight lines: take a few from Still to try when it is short.
 
 ## Now: changed since 2026.12.31.3
+- [ ] **In the game:** put a Passion, Breath or Ire of Aldur in a cheap rare weapon with Cold or Lightning damage, copying it before and after. Tell Claude both: is the new line the same tier, and about as high in it (`docs/crafting.md`, A weapon turned into one element)?
 - [ ] **App window:** analyse a character again: the headline, the numbers over the plan and the first step on Upgrades, the Overview and the tree are the same plan (`docs/analysis.md`, What very different builds broke).
 - [ ] **App window:** analyse a character again and open Passive tree: a passive says how many top players take it, or that weapon sets aren't counted, and nothing in the wording is odd (`docs/analysis.md`, Top players against Path of Building).
 - [ ] **In the game, box over the game:** copy a drop: the box is in the page's font and colours, sharp, and easy to read over the game (`docs/app.md`).
