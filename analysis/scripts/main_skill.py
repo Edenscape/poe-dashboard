@@ -36,6 +36,7 @@ def candidates(xml):
         act = [html.unescape(g['nameSpec']) for g in gems if 'Support' not in (g.get('skillId') or '') and 'SupportGem' not in (g.get('gemId') or '')]
         granted = a.get('source') or any('Ascendancy' in (g.get('gemId') or '') for g in gems[:1])
         inside = next((n for n in act[1:] if n not in no), None)
+        if act and act[0] == 'Summon Squire': continue   # what is inside is his: measured here it would be the player using it, with the player's weapon
         if a.get('enabled') != 'false' and not granted and act and act[0] in no and inside: HELD[i] = (act[0], inside)
         # a skill that Spellslinger, Cast on Critical or another trigger gem casts: measured like any other, with that skill selected in its group.
         # The trigger gem may come from a weapon or amulet (source Item:...). Path of Building scores some (27 Dec 2026: Comet through

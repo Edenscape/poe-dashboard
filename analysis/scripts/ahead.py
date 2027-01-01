@@ -197,6 +197,8 @@ def main():
         group = again[0]; save(skill_group=int(group)); q = prep(group, src)
     # no damage at all: every gain would be a share of nothing (and the run used to stop 15 minutes later, dividing by zero)
     if not ((q.get('audit_first') or [0])[0] or (q.get('load') or {}).get('combined_dps')):
+        import squire; sq_ = squire.look(x_, (load(T) or {}).get('nodes', {}))
+        if sq_ and sq_['main']: raise Stop('This build looks made around your Squire, who uses %s. Path of Building has no damage for him and reads none for %s either, so there is nothing to measure an upgrade against. If you have a damage skill of your own, choose it in the Analyse panel.' % (squire.names(sq_['hits']), ms.get('skill') or 'your own skills'))
         raise Stop('Path of Building reads no damage for %s, so nothing can be measured against it. Choose another main skill in the Analyse panel, or select the skill that does your damage in Path of Building and export the code again.' % (ms.get('skill') or 'the main skill'))
     if not q.get('stable'): raise Stop('the build is UNSTABLE in Path of Building (drift %s%%): bisect its items first (SKILL.md step 3)' % q.get('drift_pct'))
     def ask(script):   # one number about the build, straight from Path of Building

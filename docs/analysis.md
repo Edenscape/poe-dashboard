@@ -16,6 +16,20 @@ Unless a part says otherwise, nobody has looked at it in the Windows window, on 
 - Tested on Linux: a first install, moves there and back, no connection, a version that does not exist, and `test_spark` whole, once as pinned and once with GitHub away and other versions wanted.
 - Not tested: Windows, above all a Path of Building download that breaks off there.
 
+## A Knight's Squire (1 Jan 2027)
+- **What can be known** (`squire.py`): the code has Summon Squire with his skills and supports (source `Tree:52006`). Path of Building, its newest version of 1 Jan 2027 too, works out no damage for him, and its import has no place for the gear he wears.
+- **Having one says nothing** (99% of top Knights do), so a build counts as made around him by its passives: at least 5, and 8% of the tree, that give something to companions, minions or allies (`knobs.SQUIRE`, our own figures), and a skill of his that does damage. Of eight
+  top Knights, two with a hit skill of their own (Eviscerate) had 0 and 4 such passives, the other six 23 to 36.
+- **What it did before:** it took Resonating Shield at 7 thousand for the main skill of one such build and planned around that, and read what feeds the Squire as worth nothing.
+- **Made around him now** (`SQM` in `autoplan.py`): the headline says Without your Squire, the first finding why. Passives with a line for him never pay (`FEEDS`), gear lines for him stay (`KEEPLINE`), and a rune, anoint, jewel or unique that takes one away is Unsure (`his`). What only raises the
+  player's own damage is Unsure too (`own damage`), so the plan is defence and speed; not when the player picked the skill to measure for. Not made around him: one finding.
+- **His skills are never the player's** (`main_skill.py`), also when a code has no source on them. With no damage of the player's own at all the analysis stops and says why.
+- **On the page:** his card on Skills, Without your Squire under Boss DPS on Build, a line in the quick result.
+- **Also fixed:** two ends of the tree that share passives counted them twice as payment (`pay`), and the whole analysis stopped. It was one of these builds, at level 100.
+- Whole runs on Linux: three top Knights from poe.ninja (not in the repository), two made around him and one not, and one of them with its own skills taken out (it stops and says why).
+- Not tested: Windows, a low level Knight, a Squire beside another minion the player's damage comes from, the live page itself (the same file ran clean in a test browser).
+- Not done: his gear (poe.ninja's character page lists his six slots), anything about his damage, his skills' supports, or what would suit him better.
+
 ## Whole plans are compared, not sums (1 Jan 2027)
 Ten more kinds of builds (made up from the ready levelling plans, with fair rares: bow, staff, crossbow, blood, knives, poison, two-hander, Detonate Dead, shaman, oracle) went through whole analyses. They showed one fault in all of the choosing: it adds up what each idea does by itself.
 - **What it did:** a unique that takes all elemental resistance off the enemy stood beside an anoint and two passives that penetrate that resistance: +38% and +50% on paper, +4% and +6% together. A ring stood as a step at -0.5% boss DPS and five passives at +0.5%.

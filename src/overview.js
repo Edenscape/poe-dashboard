@@ -126,7 +126,7 @@ dash.draw('ov_figs', (box) => {
   const moved = (k) => { const v = L[k], w = L['was_' + k]; return n(v) && n(w) && v !== w ? (L.mode === 'estimate' ? '\u2248 ' : '') + signPct(pctChange(v, w)) + ' since the analysis' : ''; };   // you ticked something off or changed a setting
   const boss = basic ? null : L.dps || R.sus_dps, sheet = L.sheet || R.sheet_dps, ehp = L.ehp || R.ehp, life = R.life > 1 ? R.life : 0, pl = pools();   // a build on 1 life lives off its energy shield
   if (n(boss)) {
-    const c = put('boss', 'Boss DPS', shortNum(boss), moved('dps'), fmtInt(boss)); if (n(sheet)) { const p = make('p'); p.append(termBtn('sheet', 'Sheet'), ' ' + shortNum(sheet)); c.append(p); }
+    const c = put('boss', 'Boss DPS', shortNum(boss), moved('dps'), fmtInt(boss)); if (n(sheet)) { const p = make('p'); p.append(termBtn('sheet', 'Sheet'), ' ' + shortNum(sheet)); c.append(p); } if ((window.aqD().squire || {}).main) c.append(make('p', null, 'Without your Squire'));
     if (n(L.top) && L.top_vs >= 0.5) put('', 'After your plan', shortNum(L.top), signPct(L.top_vs) + ' boss DPS', fmtInt(L.top)).classList.add('ov-up');
   } else put('sheet', 'Sheet DPS', n(sheet) ? shortNum(sheet) : '\u2014', n(sheet) ? 'Path of Building\u2019s number' : 'Not in this build code', n(sheet) ? fmtInt(sheet) : '');
   if (n(ehp)) put('ehp', 'EHP', fmtInt(ehp), moved('ehp'));

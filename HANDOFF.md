@@ -14,33 +14,25 @@ and what was not done are in the file of its area. Read only the one you change:
 | What only the Windows app has | `docs/app.md` |
 | The owner's short test before a release | `docs/release-test.md` |
 
-Last updated: 1 Jan 2027, after the redesign went live.
+Last updated: 1 Jan 2027, after crafts follow themselves.
 
 ## Released
-- Latest release: **2026.12.31.3** (tag on `d104e95`, 31 Dec 2026): the new name, Exile Desk, and everything on `main` up to that commit.
+- Latest release: **2027.1.1.1** (tag on `6f5d797`, 1 Jan 2027): the redesign and everything on `main` up to that commit.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one the owner
   does the short test in `docs/release-test.md`, on the build from Actions.
-- **Not released yet:** `local/version.json` is set to **2027.1.1.1** for all of this: it waits for the owner's short test and his Publish. Without the redesign it is commit `491ceb1`: tag that one to release it first. The rule that a Forgemark keeps its side is no longer listed as unsure; passives checked against every top player (`docs/analysis.md`, Top players against Path of Building). Its data is already
-  in use by installed apps, whose old rules leave the new part aside (tried).
-  Crafting: a craft that is followed is judged as its first step was, so a Greater Essence no longer ends in Stop and vendor it (`docs/crafting.md`, No budget).
-  Crafting: a goal of five or six good mods gets a plan and a cost, and "cannot" is only said when a rule of the game forbids it (`docs/crafting.md`, The plan that adapts after every roll).
-  Crafting: every plan found is judged by its odds, and an answer no longer hangs on the item pasted before it (`docs/crafting.md`, No budget).
-  Crafting: weapon mods that need something say what, and mods that add little on a physical weapon are no hit (`docs/crafting.md`).
-  Analysis: one plan in the headline and on the page, a better choice of steps, and what minions, companions, Chaos Inoculation, a low level and Essence Drain broke (`docs/analysis.md`, What very different builds broke).
-  Look: the box over the game and the update notice are in the refined look (`docs/app.md`).
-  Analysis: finished plans are compared as a whole, ideas say what is left of them after the plan, and two-handers and what only works up close are read right, and a whole analysis takes about 40% less time (`docs/analysis.md`, Whole plans are compared, and A measurement in a third of the time).
-  Analysis: every step of the last plan is measured again and reads done, still good or dropped, and why (`docs/analysis.md`, The last plan, measured again). The six test builds passed on Linux on 1 Jan 2027.
-  Speed: what does not depend on each other is fetched together, Bases to buy and the app's page files are kept, long lists come a page at a time (`docs/page.md`, Nothing waits that need not; `docs/crafting.md`, Mod data and Bases to buy; `docs/app.md`, Files are read when they changed).
+- **Not released yet** (set `local/version.json` when the owner wants it; not before 2 Jan 2027, one release a day):
+  Crafting: crafts follow themselves and are kept by item, and the box over the game always gives the full answer (`docs/crafting.md`, Step by step fills itself in).
   Analysis: faults found by checking one result by hand: gem levels you can use, kills, jewel searches, the early numbers (`docs/analysis.md`, What one result checked by hand showed), and a protection that went with a change is named (A protection that went).
+  Analysis: a Knight made around his Squire is seen, and what feeds the Squire stays (`docs/analysis.md`, A Knight's Squire).
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 1 Jan 2027 (run 53009685438, on `452080c`). `analysis/` has changed since (the faults above), so it has to run again before the release.
   It does not run the levelling planner (`levelplan.py`).
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
-- The live dashboard has the whole redesign (1 Jan 2027: the files on it read back the same as `live_fold.py` makes of `main`) and the current stored analysis guide (whole plans compared). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
+- The live dashboard has the whole redesign (1 Jan 2027: the files on it read back the same as `live_fold.py` makes of `main`) and the current stored analysis guide (up to the Squire, 1 Jan 2027). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
 **The redesign** (`docs/page.md`, The frame of a page and The desk), from the owner's canvas "Exile Desk redesign" in his artifacts. Every page is built, on `main` and on the live dashboard. Titles stay short.
-- **Left:** a look at the live page itself, on a PC and at phone width (his Chrome was not connected when it was published; the same files ran clean in a test browser). Then the short test and his release.
+- **Left:** a look at the live page itself, on a PC and at phone width (his Chrome was not connected when it was published; the same files ran clean in a test browser). It is released.
 - His own check (his skill `poe2-dashboard-verify`) still names the old pages: Home's cards are `.dk-c` (the first press picks, `[data-desk=build]` opens), Gear and Overview are one page, Build, and `strats.js` and `strats_maps.js` are stored short now, so its drift check cannot find them word for word.
 
 ## Next

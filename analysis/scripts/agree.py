@@ -92,6 +92,8 @@ DOUBT = {'unhit': lambda m: 'it only works while you have not been hit recently,
          'conditional': lambda m: 'the gain counts a condition as met that may not hold in your fights',
          'top support': lambda m: 'most top players keep %s, and Path of Building cannot see what it does' % (m.get('old') or 'the support it replaces'),
          'kept unique': lambda m: 'it replaces a unique whose worth these numbers do not show',
+         'squire': lambda m: 'you give up %s, which does something for your Squire, and Path of Building has no damage for him' % (m.get('his') or 'something'),
+         'own damage': lambda m: 'it only raises your own damage, and this build looks made around your Squire',
          'blind': lambda m: 'you give up %s, and Path of Building cannot score what it does' % (m.get('old') or 'something'),
          'by text': lambda m: 'it was picked by its text, as Path of Building cannot measure it'}
 def doubt(m):

@@ -16,6 +16,8 @@ None of these is the game's. Each is a judgement, and sway.py says for every ana
   JEWEL    how far the search for a unique jewel with the right random lines goes, as a share of the budget: its usual price is for any of them
   WHOLE    the whole rares a gear step is measured with (whole.py): on which tier each grade's lines are (0 is the best one the character
            can wear), how many of its six lines do something for the build, counting what has to stay, and the least it adds to that
+  SQUIRE   from how many passives that give something to companions, minions or allies a Knight is taken to live off the Squire: at least so
+           many, and at least this share of the tree (squire.py)
   YOUNG    below this level a character is still in the campaign; its plan looks NEAR levels ahead, not to level 100
 
 POE2_KNOBS in the environment moves them for one run, as JSON: {"we": 2} doubles what defence is worth (wm and wc likewise, as a
@@ -33,6 +35,7 @@ THIRST = 10.0  # % of what was spent, over the % of boss DPS gained
 FIND = 1.0   # divines
 JEWEL = .1   # of the budget
 WHOLE = {'cheap': {'tier': 3, 'lines': 3, 'more': 1}, 'fair': {'tier': 2, 'lines': 4, 'more': 2}, 'good': {'tier': 1, 'lines': 5, 'more': 3}}
+SQUIRE = (5, .08)
 YOUNG, NEAR = 65, 10
 def young(level): return 0 < int(level or 0) < YOUNG
 ACTS = ((15, 0), (31, -10), (45, -20), (53, -30), (60, -40), (YOUNG - 1, -50))   # up to this level, the act a character is taken to be in takes this off its elemental resistances (levels: levelplan.py's ACTS; penalties: Path of Building's own list)
