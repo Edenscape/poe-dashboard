@@ -23,6 +23,7 @@ Last updated: 1 Jan 2027, after the small faults the owner's check found on the 
   does the short test in `docs/release-test.md` (what the changes can have touched), on the build from Actions.
 - **Not released yet** (set `local/version.json` when the owner wants it; not before 2 Jan 2027, one release a day):
   Crafting: crafts follow themselves and are kept by item, and the box over the game always gives the full answer (`docs/crafting.md`, Step by step fills itself in).
+  Crafting: on swords to sell a plain bone goes before a lich omen (`docs/crafting.md`, Weapon mods that need something).
   Analysis: faults found by checking one result by hand: gem levels you can use, kills, jewel searches, the early numbers (`docs/analysis.md`, What one result checked by hand showed), and a protection that went with a change is named (A protection that went).
   Analysis: a Knight made around his Squire is seen, and what feeds the Squire stays (`docs/analysis.md`, A Knight's Squire).
   Page: small faults on Tree, Try, Upgrades and Skills (the change log has them).
