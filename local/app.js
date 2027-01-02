@@ -47,7 +47,7 @@ async function appDeepStart(id, by) {
 async function appDeepStop(id, doc, why) {
   await appApi('deep/done', { id });
   const patch = { status: (doc.analysis || {}).done_at ? 'done' : 'cancelled', run_by: null, requested_at: null, progress: null };
-  if (why) patch.last_error = String(why).slice(0, 600);   // saved with the character: still there after the app is closed, and on its card
+  if (why) patch.last_error = String(why).slice(0, 1800);   // saved with the character: still there after the app is closed, and on its card
   await setAnalysis(id, patch);
   delete APP_STATE.deep[id]; delete APP_STATE.ahead[id]; localDeepDraw();
 }
@@ -106,8 +106,18 @@ function aheadLine(a) {
   const n = a.total ? ' (' + Math.min(a.done, a.total) + ' of ' + a.total + ')' : '';
   const t = a.state === 'running' ? 'Meanwhile, this app is already working: ' + a.stage.charAt(0).toLowerCase() + a.stage.slice(1) + n + '\u2026'
     : a.state === 'ready' ? 'Everything is measured. Claude only has to choose the upgrades and write them up.'
-      : 'This app could not measure the build by itself, so Claude will do that part, which takes longer.';
+      : 'This app could not measure the build by itself, so Claude will do that part, which takes longer.' + (a.error ? ' ' + a.error.split('\n')[0] : '');
   const p = make('p', a.state === 'ready' ? 'pg-good' : 'pg-note', t); if (a.error) p.title = a.error; return p;
+}
+// why the deep analysis stopped (app/why.go): what happened and what to do about it, then the details, a line each. One saved before 3 Jan 2027 is a single line
+let failOpen = '';   // the text whose details are open: the box is drawn again every few seconds
+function failBox(why) {
+  const [head, ...more] = String(why).split('\n').map((x) => x.trim()).filter(Boolean), old = !more.length && !/[.!?]$/.test(head);
+  const p = make('p', 'pg-bad', 'The deep analysis stopped before it was done. ' + (old ? 'Run it again; if it stops again, have Claude do it.' : head)); p.setAttribute('role', 'alert');
+  const list = old ? [head] : more; if (!list.length) return [p];
+  const d = make('details'); d.open = failOpen === why; const sum = make('summary', null, 'What went wrong'); sum.addEventListener('click', () => { failOpen = d.open ? '' : why; });   // on the press, not on toggle: that comes after the press has had the box drawn again
+  d.append(sum, ...list.map((x) => make('p', 'pg-note', x)));
+  return [p, d];
 }
 const workName = () => String((APP_STATE.setup || {}).work || '').split(/[\\/]/).pop() || 'Exile Desk';   // someone who had the app under its old name still has that folder
 function deepBox(id) {
@@ -126,7 +136,7 @@ function deepBox(id) {
   const lostNow = APP_STATE.lost >= 3 && (st === 'running' || st === 'requested');
   if (lostNow) { const p = make('p', 'pg-bad', 'This window has lost touch with the app, so progress here has stopped updating. The analysis may still be running. Close the app and open it again to see where it is.'); p.setAttribute('role', 'alert'); box.append(p); }
   const failWhy = APP_STATE.failed[id] || (st !== 'running' && st !== 'requested' && typeof (row.analysis || {}).last_error === 'string' ? row.analysis.last_error : '');
-  if (failWhy) { const p = make('p', 'pg-bad', 'The deep analysis stopped before it was done. Run it again; if it stops again, have Claude do it.'); const d = make('details'); d.append(make('summary', null, 'What went wrong'), make('p', 'pg-note', failWhy)); box.append(p, d); }
+  if (failWhy) box.append(...failBox(failWhy));
   if (APP_STATE.bad[id]) box.append(make('p', 'pg-bad', APP_STATE.bad[id] + ' Ask Claude, in the same chat, to check result.json and write it again. It loads here when it is fixed.'));
   const ah = APP_STATE.ahead[id], app = (row.analysis || {}).run_by === 'app';
   if (st === 'running' && app) {
@@ -255,7 +265,7 @@ function wtBox(id, A) {
     box.append(ul, make('p', 'pg-note', 'Each line is the whole plan chosen again with one weight moved, so other weights also looked for other things. The share of a boss fight a condition has to be held (90%) is not tried here: the findings say when one sits close to it.'));
   } else {
     box.append(make('p', 'pg-sub', 'The plan ranks upgrades by boss DPS plus defence, movement speed and clear, at weights this app chose. This chooses the whole plan again with each weight at half and at double, and with defence judged two other ways, and shows which steps hold. It takes a few minutes, longer on a big build or an analysis that is some days old. Your plan stays as it is.'));
-    if (st && st.state === 'failed') { const p = make('p', 'pg-bad', 'The check stopped before it was done. Try again; if it stops again, run the deep analysis again first.'); if (st.error) p.title = st.error; box.append(p); }
+    if (st && st.state === 'failed') { const p = make('p', 'pg-bad', 'The check stopped before it was done. ' + (st.error || 'Try again; if it stops again, run the deep analysis again first.')); box.append(p); }
   }
   const go = btn(W ? 'Check again' : 'Check the weights', async () => { wtOpen = true; await appApi('weights', { id }); APP_STATE.wt[id] = { state: 'running', done: 0, total: 0, stage: '' }; dash.draw('lc_deep'); });
   if (st && st.can === false) { go.disabled = true; if (!W) box.append(make('p', 'pg-note', 'Run the deep analysis again first: this one was made before the app kept what the check needs.')); }

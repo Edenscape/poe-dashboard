@@ -148,7 +148,7 @@ dash.draw('code_status', (el) => {
   else if (what.length) { el.append(make('span', 'nj-sep', ' \u00b7 '), make('b', 'nj-warn', 'Changed since the analysis: ' + what.join(', '))); }
 });
 let showChatLink = false;
-dash.draw('code_msg', (el) => { const M = metaRow(); el.textContent = codeMsg || (M && M.last_error && M.status !== 'running' ? 'Last analysis did not finish: ' + M.last_error : ''); if (showChatLink && lastChat) el.append(' ', chatLink()); });
+dash.draw('code_msg', (el) => { const M = metaRow(); el.textContent = codeMsg || (M && M.last_error && M.status !== 'running' ? 'Last analysis did not finish: ' + M.last_error.split('\n')[0] : ''); if (showChatLink && lastChat) el.append(' ', chatLink()); });
 document.querySelectorAll('#code-open').forEach((b) => b.addEventListener('click', () => {
   document.querySelectorAll('#sec-code').forEach((s) => { s.hidden = !s.hidden; });
   document.querySelectorAll('#code-in').forEach((t) => { t.value = ''; });

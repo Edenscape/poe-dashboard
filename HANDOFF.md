@@ -15,17 +15,17 @@ and what was not done are in the file of its area. Read only the one you change:
 | The owner's checks before a release (never more than ten) | `docs/release-test.md` |
 | What was never tried for real, for a chat to look up when something looks wrong; not offered to the owner | `docs/not-tried.md` |
 
-Last updated: 3 Jan 2027, with 2027.1.2.1 released.
+Last updated: 3 Jan 2027, with 2027.1.2.2 released.
 
 ## Released
-- Latest release: **2027.1.2.1** (tag on `1fb0845`, 2 Jan 2027): everything on `main` up to that commit. Both files are attached and it is the one the app offers.
+- Latest release: **2027.1.2.2** (tag on `9e87a44`, 2 Jan 2027).
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one a chat reads
   what the app saw by itself (`docs/release-check.md`) and the owner does what is left of `docs/release-test.md` (what the changes can have touched), on the build from Actions.
-- **Made ready, not released yet:** 2027.1.2.2, a second one on 2 Jan 2027 because the owner asked for it: everything on `main` (a plain bone before a lich omen on amulets and belts to sell, crafting by the item, what each step costs, skills in Path of Building's order, Stealth, small faults of the redesign). The newer Path of Building (`fcd1c180`) reaches installed apps from `main` without a release.
 - The change to Rage and charges was also tried on the owner's saved data (2 Jan 2027, nothing written): nothing is switched off, so no new analysis is needed for it.
-- **On `main` after the fresh check, not checked by another chat yet:** a followed craft keeps its plan from step to step (`docs/crafting.md`, Kept from step to step).
+- **On `main` after the fresh check, not checked by another chat yet:** a followed craft keeps its plan from step to step (`docs/crafting.md`, Kept from step to step); a plain bone before a lich omen on amulets and belts to sell; and the app says why an analysis stopped
+  (`docs/app.md`, Why a job stopped). That one changes `analysis/scripts/ahead.py`, so the next release needs Deep analysis on Windows again.
 - **The fresh check** is done up to `17703b8` (2 Jan 2027, `docs/release-check.md`), no fault found.
-- **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 2 Jan 2027 (run 53271749169, on `c07c71b`, which has all of `analysis/` as it is now). A later change under `analysis/` needs it again.
+- **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 2 Jan 2027 (run 53271749169, on `c07c71b`, which has all of `analysis/` but `ahead.py` of 3 Jan). A later change under `analysis/` needs it again.
   It does not run the levelling planner (`levelplan.py`).
 - **Before every release:** Actions > Release > Run workflow on the commit, which also goes through the app in its own window (15 minutes; `docs/app.md`, The window, tried by GitHub). Last passed on 2 Jan 2027 (run 53196394196, on `7124cdf`, and the release itself, 53199547333); a later commit needs it again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new

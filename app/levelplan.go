@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
-	"time"
 )
 
 /* A levelling plan for a character that is not made yet (claude-kit/scripts/levelplan.py): ten minutes or so of measuring in the
@@ -117,15 +116,18 @@ func (s *server) levelState() (any, error) {
 		return M{"state": "none"}, nil
 	}
 	var w struct {
-		State, Stage, At, Error, Asc, Skill string
-		Done, Total                         int
-		Result                              json.RawMessage
+		job
+		Asc, Skill string
+		Result     json.RawMessage
 	}
 	if json.Unmarshal(trimBOM(b), &w) != nil || w.State == "" {
 		return M{"state": "running", "stage": "Getting ready"}, nil
 	}
-	if t, err := time.Parse(time.RFC3339, w.At); w.State == "running" && (err != nil || time.Since(t) > 2*time.Minute) {
-		w.State, w.Error = "failed", "it stopped"
+	if w.died() {
+		w.State = "failed"
+	}
+	if w.State == "failed" {
+		w.Error = s.whyShort(levelJob, filepath.Join("levelling", "plan"), w.job)
 	}
 	out := M{"state": w.State, "stage": w.Stage, "done": w.Done, "total": w.Total, "error": w.Error, "asc": w.Asc, "skill": w.Skill}
 	if w.State == "ready" && json.Valid(w.Result) {

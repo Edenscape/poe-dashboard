@@ -30,6 +30,14 @@ func killTree(c *exec.Cmd)                           { _ = syscall.Kill(-c.Proce
 func installTool(string) error                       { return errors.New("only on Windows") }
 func startDetached(exe string, args ...string) error { return exec.Command(exe, args...).Start() }
 
+func freeSpace(dir string) (uint64, error) {
+	var st syscall.Statfs_t
+	if err := syscall.Statfs(dir, &st); err != nil {
+		return 0, err
+	}
+	return uint64(st.Bavail) * uint64(st.Bsize), nil
+}
+
 // With POE2_DASHBOARD_OPENED set, links are written to that file instead of opened (tests).
 func openURL(u string) error {
 	if p := os.Getenv("POE2_DASHBOARD_OPENED"); p != "" {

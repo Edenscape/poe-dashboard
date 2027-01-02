@@ -65,6 +65,15 @@ How a chat reads the list: `docs/release-check.md`. Which line of the two test l
 - Not tested: a real copy from the game. The tier the game names is held against the app's number for it; if the two count differently, that shows as up to five faults called `tier`. An update is only seen from the second one on, as the version before this one does not note that the button was pressed.
 - Not done: a reroll taken from the page's own list is only followed as an item copied twice, so its orb is not known there.
 
+## Why a job stopped (3 Jan 2027)
+A script that dies cannot always say why: with the drive full, its last state and its log do not fit on it either, and the page read "it stopped". So the app works it out (`app/why.go`) from the last state, the end of the log,
+how the process ended (`aheadEnd`) and the free space. The first line is what happened and what to do; the lines under it are the details (step, time, free space, exit code, error, log). `failBox` in `local/app.js` shows both.
+Levelling plans, measured items and the check of the weights get the first line.
+- In this order: drive full, memory, the script's own words for the player, a file Windows refuses, another error, silent but still there (also a PC that slept), closed by itself, the app was closed.
+- Our own figures: nothing starts with under 1 GB free (`lowRoom`: on the home folder's drive, the work folder's or the temporary one), a drive counts as full under 100 MB, a job is dead after two silent minutes.
+- `ahead.py`: a sign of life that cannot be written no longer ends the thread that writes them (`beats`), and the last word is tried for ten seconds (`last_word`).
+- Tested: `app/why_test.go`, `ahead.py` on a drive that was really full (Linux), the box in the page at two sizes. Not tested: a full drive on Windows, a PC that sleeps during a run (it is still stopped then, and says so).
+
 ## Known gaps
 - **The box over the game** (`app/clip_draw.go`) is in the refined look: TeX Gyre Heros from `app/font/` (taken out of `dashboard/font.css`: change both together), the page's dark colours typed in by hand (change them with
   `pics.css`), the call as a word in its colour, no tile behind a picture, and one line, above what it means for the player's own character. Always dark, as it lies over the game. `POE2_BOX_SHOTS=<folder> go test .` in `app/` draws every kind. Not tested: in the game.

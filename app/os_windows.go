@@ -256,6 +256,17 @@ func inBackground(c *exec.Cmd) {
 	c.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW | windows.BELOW_NORMAL_PRIORITY_CLASS}
 }
 
+// freeSpace: what this player may still write on the drive a folder is on.
+func freeSpace(dir string) (uint64, error) {
+	p, err := windows.UTF16PtrFromString(dir)
+	if err != nil {
+		return 0, err
+	}
+	var n uint64
+	err = windows.GetDiskFreeSpaceEx(p, &n, nil, nil)
+	return n, err
+}
+
 func killTree(c *exec.Cmd) {
 	k := exec.Command("taskkill", "/T", "/F", "/PID", strconv.Itoa(c.Process.Pid))
 	inBackground(k)

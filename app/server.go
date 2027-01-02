@@ -36,7 +36,9 @@ type server struct {
 	pob           pobCache
 	pobHome       string // tests: Path of Building\'s own folder
 	aheadMu       sync.Mutex
-	aheadRun      map[string]*exec.Cmd // the measuring the app does itself, per character ("" = getting the tools ready)
+	aheadEnd      map[string]int               // how one that ended by itself ended, for why.go
+	room          func(string) (uint64, error) // tests: the free space on a drive
+	aheadRun      map[string]*exec.Cmd         // the measuring the app does itself, per character ("" = getting the tools ready)
 	updateMu      sync.Mutex
 	etaMu         sync.Mutex // the time left (eta.go)
 	claudeAt      map[string]time.Time
@@ -465,6 +467,9 @@ func (s *server) deepStart(id, name string, req json.RawMessage) (any, error) {
 	if !json.Valid(req) {
 		return nil, errors.New("bad request")
 	}
+	if err := s.roomToStart(); err != nil {
+		return nil, err
+	}
 	if err := s.writeKit(); err != nil {
 		return nil, err
 	}
@@ -539,7 +544,7 @@ func (s *server) deepList() any {
 			row["progress"] = s.realProgress(dir, trimBOM(b))
 		}
 		if b, err := os.ReadFile(filepath.Join(dir, "ahead.json")); err == nil && row["result"] == "none" {
-			if a := aheadState(b); a != nil {
+			if a := s.aheadState(b, e.Name(), filepath.Join("analyses", e.Name(), "ahead")); a != nil {
 				row["ahead"] = a
 			}
 		}
@@ -635,6 +640,9 @@ func (s *server) startScript(id, name, script string, args ...string) error {
 	if uv == "" || !hasTool("git") || s.noAhead {
 		return errors.New("this needs Git and uv first")
 	}
+	if err := s.roomToStart(); err != nil {
+		return err
+	}
 	s.stopAhead(id)
 	log, err := os.Create(filepath.Join(s.work, name+".log"))
 	if err != nil {
@@ -661,6 +669,10 @@ func (s *server) startScript(id, name, script string, args ...string) error {
 		s.aheadMu.Lock()
 		if s.aheadRun[id] == c {
 			delete(s.aheadRun, id)
+			if s.aheadEnd == nil {
+				s.aheadEnd = map[string]int{}
+			}
+			s.aheadEnd[id] = c.ProcessState.ExitCode()
 		}
 		s.aheadMu.Unlock()
 	}()
@@ -671,6 +683,7 @@ func (s *server) stopAhead(id string) {
 	s.aheadMu.Lock()
 	c := s.aheadRun[id]
 	delete(s.aheadRun, id)
+	delete(s.aheadEnd, id)
 	s.aheadMu.Unlock()
 	if c != nil {
 		killTree(c)
@@ -736,15 +749,17 @@ func (s *server) weightsState(id string) (any, error) {
 		return out, nil
 	}
 	var w struct {
-		State, Stage, At, Error string
-		Done, Total             int
-		Result                  json.RawMessage
+		job
+		Result json.RawMessage
 	}
 	if json.Unmarshal(trimBOM(b), &w) != nil || w.State == "" {
 		return out, nil
 	}
-	if t, err := time.Parse(time.RFC3339, w.At); w.State == "running" && (err != nil || time.Since(t) > 2*time.Minute) {
-		w.State, w.Error = "failed", "it stopped"
+	if w.died() {
+		w.State = "failed"
+	}
+	if w.State == "failed" {
+		w.Error = s.whyShort("w:"+id, filepath.Join("analyses", id, "weights"), w.job)
 	}
 	out["state"], out["stage"], out["done"], out["total"], out["error"] = w.State, w.Stage, w.Done, w.Total, w.Error
 	if w.State == "ready" && json.Valid(w.Result) {
@@ -822,7 +837,10 @@ func (s *server) itemState(id string) (any, error) {
 		return out, nil
 	}
 	if t, err := time.Parse(time.RFC3339, w.At); w.State == "running" && (err != nil || time.Since(t) > 3*time.Minute) {
-		w.State, w.Error = "failed", "it stopped"
+		w.State = "failed"
+	}
+	if w.State == "failed" {
+		w.Error = s.whyShort("i:"+id, filepath.Join("analyses", id, "item"), job{State: w.State, At: w.At, Error: w.Error})
 	}
 	out["state"], out["key"], out["error"] = w.State, w.Key, w.Error
 	if w.State == "ready" && json.Valid(w.Slots) {
@@ -831,17 +849,17 @@ func (s *server) itemState(id string) (any, error) {
 	return out, nil
 }
 
-// aheadState: the few fields the page shows. A run that has written nothing for two minutes has died.
-func aheadState(b []byte) M {
-	var a struct {
-		State, Stage, At, Error string
-		Done, Total             int
-	}
+// aheadState: the few fields the page shows. id and name: as startScript was given them.
+func (s *server) aheadState(b []byte, id, name string) M {
+	var a job
 	if json.Unmarshal(trimBOM(b), &a) != nil || a.State == "" {
 		return nil
 	}
-	if t, err := time.Parse(time.RFC3339, a.At); a.State == "running" && (err != nil || time.Since(t) > 2*time.Minute) {
-		a.State, a.Error = "failed", "it stopped"
+	if a.died() {
+		a.State = "failed"
+	}
+	if a.State == "failed" {
+		a.Error = s.whyStopped(id, name, a)
 	}
 	return M{"state": a.State, "stage": a.Stage, "done": a.Done, "total": a.Total, "error": a.Error}
 }
@@ -849,7 +867,7 @@ func aheadState(b []byte) M {
 // toolsState: is poe2brain already here, or on its way?
 func (s *server) toolsState() any {
 	if b, err := os.ReadFile(filepath.Join(s.work, "setup.json")); err == nil {
-		if a := aheadState(b); a != nil && a["state"] != "ready" {
+		if a := s.aheadState(b, "", "setup"); a != nil && a["state"] != "ready" {
 			return a
 		}
 	}

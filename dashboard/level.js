@@ -47,7 +47,7 @@ toast('The request is copied, and written in the chat. If no chat opened, press 
 async function poll() {
 clearTimeout(timer); let s; try { s = await api(); } catch (e) { timer = setTimeout(poll, 8000); return; }
 if (s.state === 'ready' && s.result && D) { job = null; if (await arrived(s.result)) await api({ stop: true }).catch(() => {}); return; }
-const was = JSON.stringify(job); job = s.state === 'running' ? s : null; if (s.state === 'failed') { note = 'The last plan did not finish: ' + (s.error || 'it stopped') + '.'; api({ stop: true }).catch(() => {}); }
+const was = JSON.stringify(job); job = s.state === 'running' ? s : null; if (s.state === 'failed') { note = 'The last plan did not finish: ' + String(s.error || 'it stopped').replace(/\.$/, '') + '.'; api({ stop: true }).catch(() => {}); }
 if (was !== JSON.stringify(job) || s.state === 'failed') draw(false); if (job) timer = setTimeout(poll, 4000);
 }
 /** a plan made again: the acts behind the player stay as they were, the rest is the new one. What was ticked in the act it starts from is in the new plan's `have`, so it is planned round and no longer listed: its rows

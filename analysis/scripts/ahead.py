@@ -72,6 +72,17 @@ def beat():
             t = load(os.path.join(watch['mods'], '_total.json')); k['total'] = (t or {}).get('total', 0) if (t or {}).get('at', 0) >= watch['since'] else 0
         if S['state'] == 'running': save(**k)
         time.sleep(4)
+def beats():   # one look that fails (a full drive, a file gone in between) must not end the sign of life: the app takes two silent minutes for a dead run and stops it
+    while S['state'] == 'running':
+        try: beat()
+        except Exception as x:
+            try: print('no sign of life written: %r' % x, flush=True)
+            except Exception: pass
+            time.sleep(4)
+def last_word(**k):   # why it stopped, also when the drive is full: what the run held open is let go of in the next seconds
+    for i in range(5):
+        try: save(**k); return
+        except OSError: time.sleep(2)
 class Stop(Exception): pass
 STEP = {'engine.py': 'tools', 'main_skill.py': 'main skill', 'prep_build.py': 'build check', 'lineage.py': 'lineage gems'}   # run_modules.py logs itself
 def run(name, args, env=None, ok=(0,), label=None):
@@ -368,7 +379,7 @@ def behind(P, py, xml, T, group, cf, code, opt, D):
 
 if not (A.request or A.setup): sys.exit(__doc__)
 os.makedirs(os.path.dirname(OUT), exist_ok=True); save()
-threading.Thread(target=beat, daemon=True).start()
+threading.Thread(target=beats, daemon=True).start()
 def auto(more):
     '''the rest of the analysis without Claude; on a PC with room for it, the what-ifs that do not depend on the plan start beside it'''
     save(stage='Choosing upgrades'); side = None
@@ -380,9 +391,12 @@ try:
     save(state='ready', stage='Ready', took=round(time.time() - T0)); timelog.log(RUN, 'ready for Claude') if RUN and not AUTO else None
 except Exception as x:
     why = str(x) if isinstance(x, Stop) else '%s: %s' % (type(x).__name__, x)
-    save(state='failed', error=why[-900:], took=round(time.time() - T0))
-    if RUN: timelog.log(RUN, 'STOPPED', 0, re.sub(r'\s+', ' ', why)[-400:])
-    print(why, flush=True); sys.exit(1)   # the app keeps this as ahead.log
+    try: print(why, flush=True)
+    except OSError: pass
+    last_word(state='failed', error=why[-900:], took=round(time.time() - T0))
+    try: timelog.log(RUN, 'STOPPED', 0, re.sub(r'\s+', ' ', why)[-400:]) if RUN else None
+    except OSError: pass
+    sys.exit(1)   # the app keeps this as ahead.log
 if more:
     try: behind(*more)
     except Exception as x: print('head start: %s: %s' % (type(x).__name__, x), flush=True)   # only a head start: measure_all.py does it all then
