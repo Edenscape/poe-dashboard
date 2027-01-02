@@ -90,6 +90,7 @@ RULES = [
  ('buffUnholyMight', True, 'sometimes', GIVE + 'unholy might', 'while you have', 'It gives you Unholy Might'),
  ('buffChaoticMight', True, 'sometimes', GIVE + 'chaotic might', 'while you have', 'It gives you Chaotic Might'),
  ('multiplierTailwind', 10, 'sometimes', GIVE + 'tailwind', 'while you have', 'It gives you Tailwind'),
+ ('conditionInStealth', True, 'sometimes', r'\b(enters?|entering|grants? you) stealth\b|(behind \w+|you|disappear|vanish)[^.]* in stealth\b|as (being used|attacking) from stealth', r'(when|while|if|after) (you )?(enter|in|are in|entering) stealth', 'Only the attacks you make from Stealth are Ambushes, so not every hit on a boss is one'),
  ('conditionKilledRecently', True, 'mapping', r"if you've killed recently", None, 'It needs a kill in the last few seconds'),
  ('multiplierKilledRecently', 10, 'mapping', r'per enemy killed recently', None, 'It grows with each enemy killed'),
 ]

@@ -400,7 +400,10 @@ nname = lambda i: ' '.join((node(i).get('name') or str(i)).split())
 # passives with a line Path of Building cannot read (unread.py): it measures them as less than they are, so they look cheap to give up. {id: [lines]}
 UNREAD = {i: [l for l in L if not treepath.readable(l, TEXT)] for i, L in unread.table(TR).items()}; UNREAD = {i: L for i, L in UNREAD.items() if L}
 # what such a passive is taken to be worth on top of its measured loss when something has to be given up, in the plan's sum. Our own choice: a notable about what a fair one gives
-hidden_worth = lambda ids: sum(3 if node(i).get('isNotable') or node(i).get('isKeystone') else .5 for i in ids if i in UNREAD)
+hidden_worth = lambda ids: sum(3 if node(i).get('isNotable') or node(i).get('isKeystone') else .5 for i in ids if i in UNREAD or i in AMBUSH)
+# passives for Ambushing, in a build that can enter Stealth. Path of Building reads them since 1 Jan 2027, but at nothing while its Stealth switch is off, as it is for a boss: they would be the first to pay (2 Jan 2027)
+HIDES = any(c.get('var') == 'conditionInStealth' for c in COND) and not CFG.get('conditionInStealth')
+AMBUSH = {int(i): L for i, n in TR.items() if str(i).isdigit() and isinstance(n, dict) for L in [[str(t) for t in n.get('stats') or [] if re.search(r'\bambushing\b', str(t), re.I)]] if L} if HIDES else {}
 UNSEEN = re.compile(r'movement speed|area of effect|recover|stun|duration|decay', re.I)   # read, but in neither boss DPS nor EHP. Decay is what other skills feed on, such as Soul Extraction beside Essence Drain
 MINLIFE = re.compile(r'^(?:minions?|companions?)\b.*(maximum life|resistance|regenerate|recover)', re.I)   # how long your minions live: Path of Building has no number for it, and a plan for a minion build paid with it (31 Dec 2026)
 keepable = lambda ids: (sum(3 if node(i).get('isNotable') else 1 for i in ids if any(MINLIFE.search(str(t)) or ONEEACH and re.search(r'reservation efficiency|\bspirit\b', str(t), re.I) for t in node(i).get('stats') or [])) if MINION else 0) + (4 if any(re.search(r'charm slot', str(t), re.I) for i in ids for t in node(i).get('stats') or []) and any(s.startswith('Charm') for s in ITEMS) else 0) + (1.5 if any(UNSEEN.search(str(t)) for i in ids for t in node(i).get('stats') or []) else 0) + hidden_worth(ids)
@@ -408,7 +411,9 @@ def unread_of(ids): return [[nname(i), UNREAD[i]] for i in dict.fromkeys(ids or 
 def unread_say(ids, lead):
     """which lines are missing from a figure, by name: 'Path of Building cannot read "..." on Infusion Duration, so ...'"""
     L = unread_of(ids); w = lambda n, t: '%s (\u201c%s\u201d)' % (n, '; '.join(' '.join(x.split()) for x in t[:2]).rstrip('.'))
-    return ' Path of Building cannot read %s%s, %s.' % (' and '.join(w(n, t) for n, t in L[:2]), ' and %d more' % (len(L) - 2) if len(L) > 2 else '', lead) if L else ''
+    said = ' Path of Building cannot read %s%s, %s.' % (' and '.join(w(n, t) for n, t in L[:2]), ' and %d more' % (len(L) - 2) if len(L) > 2 else '', lead) if L else ''
+    A_ = [[nname(i), AMBUSH[i]] for i in dict.fromkeys(ids or []) if i in AMBUSH and i not in UNREAD]   # read, but only from Stealth
+    return said + (' %s%s only count%s when you attack from Stealth, %s.' % (' and '.join(w(n, t) for n, t in A_[:2]), ' and %d more' % (len(A_) - 2) if len(A_) > 2 else '', '' if len(A_) > 1 else 's', lead) if A_ else '')
 GONE = 'so that loss is not in the numbers: read it before you give it up'; GOT = 'so what that gives is not in the numbers'
 # what top players say about a passive (agree.py). Only the notable or keystone a change is about is judged, not what lies on the way to it
 def listed(i):
