@@ -36,10 +36,15 @@ Last updated: 2 Jan 2027, with 2027.1.2.1 released.
 - **Left:** a look at the live page itself, on a PC and at phone width (his Chrome was not connected when it was published; the same files ran clean in a test browser). It is released.
 
 ## Next
-1. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. The app holds the character's own tree against the plan by itself (`docs/levelling.md`, Was a plan followed?) once a build code is saved while it levels: read its list first. After a new league: a new `top_builds.json` (the plans go by what every top player in it takes),
+Mods worth what the item makes of them (the owner's order, 2 Jan 2027), one a chat. Each has a fixed score now, whatever else is on the item; `leanKit` in `craft_data.js` (`docs/crafting.md`, Deflection and armour against elements) is the pattern.
+1. **Armour pieces priced by their whole defence**, as weapons are by DPS (`weaponDps` in `src/craft_app.js`): base, flat and % Armour, Evasion and Energy Shield multiply, beside the best that slot can reach. It moves the estimate of most armour: compare a batch of items before and after.
+2. **Elements that match on wands and staves:** levels to one element's spells with % damage of another count as two good mods. Spell levels of any kind, and Gain as Extra damage, go with every element.
+3. **Critical Hit Chance and Critical Damage Bonus on weapons** lift each other, and the chance counts for more on a base with a high one (`BASE_STATS` in `live.js` has it).
+4. **Less damage from Deflected Hits** (desecrated, body armour) by the item's Evasion and whether it has Gain Deflection. Small: one more line in `LEANS`, and the second mod.
+5. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. The app holds the character's own tree against the plan by itself (`docs/levelling.md`, Was a plan followed?) once a build code is saved while it levels: read its list first. After a new league: a new `top_builds.json` (the plans go by what every top player in it takes),
    and the job on GitHub makes the plans again.
 
-1 waits for the owner, and nothing is behind it: "do the next item" means asking him to pick from In progress, Optional, or a "Not done" in `docs/`. What is left of the redesign is done when his Chrome is connected.
+5 waits for the owner. With 1 to 4 done, "do the next item" means asking him to pick from In progress, Optional, or a "Not done" in `docs/`. What is left of the redesign is done when his Chrome is connected.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 
