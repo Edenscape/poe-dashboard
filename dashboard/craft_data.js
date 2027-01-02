@@ -344,7 +344,27 @@ Unrevealed Prefix Modifier (desecrated)
   // maces: elemental damage on 3 of 9), and quarterstaves and talismans, which nobody read had and whose skills often turn physical into elemental.
   const IDLE = [[/^\S+ increased elemental damage with attacks$/i, /mace|quartersta|talisman/i], [/^\S+ to accuracy rating$/i, /spear/i]];
   /* How wanted a mod is on a kind of item, from DEMAND, FILLER and what top players wear. worn: gives WORN, or the fresher one that came with the nightly prices. */
-  const wantKit = worn => {
+  /* Deflection comes out of the item's own Evasion and "Armour also applies to Elemental Damage" out of its Armour (and the rest worn), so what the two are worth goes by how much of it the item has (the owner's choice, 2 Jan 2027).
+     1 is a good base of only that defence with no defence mods. More lifts the mod to at most 1.2 times, less (a hybrid, a low base) takes it to 0.7 at the least, and never below "good". The three figures are our own choice. */
+  const LEANS = [[DEFLECT, 1, /evasion/, 'dex'], [ARM_ELE, 0, /armour/, 'str']], bareLine = t => String(t || '').toLowerCase().split(/;|\n/)[0].replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const leanOf = txt => LEANS.find(([re]) => re.test(bareLine(txt))) || null;
+  /** stats: name of a base -> [armour, evasion, ...] or nothing; bases: ENG.filterBases. Gives how wanted a mod is (w) on this very item. */
+  const leanKit = (stats, bases) => {
+    const REF = new Map(), of = n => stats(String(n || '')) || stats(String(n || '').replace(/^(Runeforged|Runemastered) /, ''));
+    const ref = (slug, i, s) => { const own = /^(Body_Armours|Helmets|Gloves|Boots|Shields|Bucklers)/.exec(slug); if (!own) return 0; const shield = /^(Shields|Bucklers)$/.test(own[1]), key = shield ? (i ? 'Bucklers' : 'Shields_str') : own[1] + '_' + s;
+      if (!REF.has(key)) { const b = bases().find(x => x.slug === key), v = b ? b.t1.concat(b.t2).map(n => (of(n) || [])[i] || 0).filter(Boolean) : []; if (!v.length) return 0; REF.set(key, Math.min(...v)); } return REF.get(key); };
+    /** How much Armour (0) or Evasion (1) the item has beside a good bare base of only that. null: not known. */
+    const share = (st, [, i, word, s]) => {
+      const B = st && st.base && of(st.base.n), r = B && ref(st.slug, i, s); if (!r) return null; let flat = B[i] || 0, inc = 0;
+      for (const x of st.mods || []) for (const l of String((x.m && x.m.txt) || '').split(/;|\n/)) {
+        const t = l.trim().toLowerCase(), pc = /^\S+% increased (armour|evasion)[a-z, ]*$/.test(t); if (!word.test(t) || !(pc || /^\+\S+ to (armour|evasion rating)$/.test(t))) continue;
+        const n = /\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?)/.exec(t), v = n[3] ? +n[3] : +n[1] + (n[2] - n[1]) * (x.at == null ? 0.5 : x.at); if (pc) inc += v; else flat += v;
+      }
+      return flat * (1 + inc / 100) / r;
+    };
+    return (st, txt, w) => { const L = w >= GOOD && leanOf(txt), r = L ? share(st, L) : null; return r == null ? w : Math.min(1, Math.max(GOOD, w * (r >= 1 ? Math.min(1.2, 1 + 0.2 * (r - 1)) : Math.max(0.7, 1 - 0.35 * (1 - r))))); };
+  };
+  const wantKit = (worn, lean) => {
     let WORN;
     // what top players really wear, % of rare items of a kind with each mod (written by local/tools/worn.py)
     /* The written score, moved toward what is worn. Seen a lot pulls it up most of the way (scaled by how many items there are to go on);
@@ -370,13 +390,14 @@ Unrevealed Prefix Modifier (desecrated)
         .map(t => { const h = L.find(([re]) => re.test(t)), w = h ? h[1] : 0, m = wornMove(w, t, kind); return LIFE.test(t) ? Math.max(w, m) : kind !== 'caster' && /^(to|increased) maximum mana$/.test(t) ? Math.min(w, 0.3) : m; }).sort((x, y) => y - x);   // the better line first. Life far outweighs mana, which is worn a lot because it rolls a lot
       v = !S1.length ? 0 : S1.length === 1 ? S1[0] : 0.7 * S1[0] + 0.15 * S1[1]; WANT_M.set(key, v); return v;
     }
-    const demandWant = (f, kind) => wantTxt((f.tiers[0] && f.tiers[0].txt) || '', kind);
+    // st: the item it is for, when there is one (leanKit)
+    const demandWant = (f, kind, st) => { const t = (f.tiers[0] && f.tiers[0].txt) || '', w = wantTxt(t, kind); return st && lean ? lean(st, t, w) : w; };
     /** The same as a rank (lower is better; Infinity = not worth crafting for): 1 / (1 + 0.22 x rank) gives the want back. */
-    function demandRank(f, kind) { const w = demandWant(f, kind); return w < GOOD ? Infinity : (1 - w) / w / 0.22; }
+    function demandRank(f, kind, st) { const w = demandWant(f, kind, st); return w < GOOD ? Infinity : (1 - w) / w / 0.22; }
     return { kind: demandKind, want: demandWant, rank: demandRank, txt: wantTxt, WORD: DEMAND_WORD };
   };
   /* Stronger augments on an item that can only have one socket are no good mod, whatever top players wear: theirs came with two (the owner's rule, 2 Jan 2027). */
   const SOCKETED = /increased effect of socketed augment items/i;
-  const data = { ENCHANT, COND, NICHE, IDLE, SOCKETED, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, GOOD, LIFE, DEMAND, FILLER };
+  const data = { ENCHANT, COND, NICHE, IDLE, SOCKETED, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, leanKit, leanOf, GOOD, LIFE, DEMAND, FILLER };
   if (typeof module !== 'undefined' && module.exports) module.exports = data; else root.PoE2CraftData = data;
 })(typeof self !== 'undefined' ? self : this);

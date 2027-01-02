@@ -283,6 +283,15 @@ The owner's rule: "increased effect of Socketed Augment Items" (Essence of Horro
 - `local/tools/known/test_sockets.py` reads the whole page, closed sections too.
 - Not done: a socket that a Vaal Orb might add is not counted on, and the wish for a base that comes with two sockets is never a suggestion.
 
+## Deflection and armour against elements go by the item (2 Jan 2027)
+The owner's choice: "Gain Deflection Rating equal to % of Evasion Rating" and "% of Armour also applies to Elemental Damage" are wanted more on an item with much Evasion or Armour of its own, and less on a hybrid or a low base.
+- **How:** `leanKit` in `craft_data.js` works out the item's own Armour or Evasion (base, flat and increased mods, with their rolls) beside the lowest tier 1 or 2 base of only that defence. As much as that leaves the score as it was; twice as much gives 1.2 times, the most; less takes it down to 0.7 times at the least, never under "good" (0.4).
+  A body armour's Deflection goes from 0.77 to 0.92 on a strong evasion coat and 0.65 on a bare Armour and Evasion one. The 1.2, 0.7 and the slopes are our own figures, not measured from prices.
+- **Where it counts:** the estimate (`modValue`), the targets filled in, the ideas and quick plans, ready-made goals, Bases to buy. Since it reads the mods on the item, a defence mod that lands lifts the other. Which mods are good does not change.
+- Shields are held against tower shields for Armour and against bucklers for Evasion. A base without figures stays as it was. Quality and runes are not counted.
+- `local/tools/known/test_lean.py`.
+- Not done: what a missed reveal is still good for (`setUse`) and the order of the list a goal is picked from go by the kind of item only. The page does not say why the score moved.
+
 ## Unsure rules: checked against the player's own items (30 Dec 2026)
 Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.
 - **Where a pair comes from** (`learnFrom` in `src/craft_app.js`): a step followed in Step by step (the orb is known), or any item copied twice (it is not: then only what no other orb can do counts, such as a

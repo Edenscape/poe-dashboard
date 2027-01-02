@@ -16,7 +16,7 @@ window.craftMount = function (ROOT, API) {
   }
   ROOT.addEventListener('error', e => { const x = e.target && e.target.closest && e.target.closest('.ico'); if (x) (x.parentNode.closest && x.parentNode.closest('svg.ico') || x).remove(); }, true);   // offline: the words carry it alone
 
-  const { EXAMPLE_SPECS, EXAMPLES, priceKit, wantKit, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, NICHE, IDLE, SOCKETED } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
+  const { EXAMPLE_SPECS, EXAMPLES, priceKit, wantKit, leanKit, leanOf, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, NICHE, IDLE, SOCKETED } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
   let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null;
   let PLAN_EV = null, RR_PAYS = null, RR_FILL = null;   // what the best plan, and the best single reroll, earn on average: the two boxes have to agree on what to do
   const GROUP_LOADS = new Map();
@@ -875,7 +875,7 @@ window.craftMount = function (ROOT, API) {
   function bloodTick(slug, id, on) { const st = bloodStart(slug).includes(id); S.blood = ownList('blood').filter(x => x !== id).concat(on && !st ? [id] : []); S.bloodOff = ownList('bloodOff').filter(x => x !== id).concat(!on && st ? [id] : []); VAL_M = {}; persist(); }
   /** One ticked by hand that hardly anyone wears counts as the least a good mod does. */
   function bloodValue(st, m) { const k = bloodPicks(st.slug).includes(m.id) ? (VAL_K[DEM.kind(st.slug)] || 5.3) * Math.max(GOOD, bloodWant(st.slug, m)) : 0; return { k, t: 1, v: k, up: 0.18 * k, down: 0.18 * k, style: styleTxt(String(m.txt)), ms: false, dmg: null }; }
-  function modValue(st, m) { const v = modValue0(st, m); return v.v > 0 && idle(st, m) ? Object.assign({}, v, { k: 0, v: 0, up: 0, down: 0 }) : v; }
+  function modValue(st, m) { let v = modValue0(st, m); if (v.lean) { const q = LEAN(st, m.txt, v.w) / v.w; v = Object.assign({}, v, { k: v.k * q, v: v.v * q, up: v.up * q, down: v.down * q }); } return v.v > 0 && idle(st, m) ? Object.assign({}, v, { k: 0, v: 0, up: 0, down: 0 }) : v; }
   /** Stronger augments (SOCKETED) on an item that can only have one socket. */
   const lone = (st, m) => SOCKETED.test(String((m && m.txt) || '')) && ENG.oneSocket(st);
   /** A mod that does too little on this item to count, or to be suggested. One is lone; the other is elemental damage or plain accuracy on a physical weapon (IDLE): the weapon has a fair physical line and no fair elemental one. */
@@ -889,7 +889,7 @@ window.craftMount = function (ROOT, API) {
     const f = ENG.familyList(st.slug, st.ilvl).find(x => x.fam === m.fam), r = f ? DEM.rank(f, DEM.kind(st.slug)) : Infinity;
     const tier = m.also && Object.keys(m.also).length ? Math.min(...Object.values(m.also)) : m.tier;   // an essence's or desecrated mod counts as the ordinary tier it is as good as
     const want = f && r < Infinity ? DEM.want(f, DEM.kind(st.slug)) : 0, roll = VAL_TIER[tier] || 0;
-    const k = (VAL_K[DEM.kind(st.slug)] || 5.3) * want, out = { k, t: tier, v: k * roll, up: roll ? k * ((tier > 1 ? VAL_TIER[tier - 1] : 1.18) - roll) : 0, down: roll ? k * (roll - (VAL_TIER[tier + 1] || 0)) : 0, style: styleTxt(String(m.txt)), ms: /movement speed/i.test(String(m.txt)), dmg: dmgOf(m.txt) }; VAL_M.m.set(m.id, out); return out;
+    const k = (VAL_K[DEM.kind(st.slug)] || 5.3) * want, out = { k, t: tier, v: k * roll, up: roll ? k * ((tier > 1 ? VAL_TIER[tier - 1] : 1.18) - roll) : 0, down: roll ? k * (roll - (VAL_TIER[tier + 1] || 0)) : 0, style: styleTxt(String(m.txt)), ms: /movement speed/i.test(String(m.txt)), dmg: dmgOf(m.txt), w: want, lean: want > 0 && !!leanOf(m.txt) }; VAL_M.m.set(m.id, out); return out;
   }
   /** A roll moves a mod up to halfway to the next tier: a perfect T2 is nearly a low T1, a low T2 nearly a high T3. Not known (a mod still to come): the middle. */
   const rolled = (v, at) => (at == null || !v.v ? v.v : at >= 0.5 ? v.v + v.up * (at - 0.5) : v.v - v.down * (0.5 - at));
@@ -906,6 +906,7 @@ window.craftMount = function (ROOT, API) {
   // and perfect rolls on the best base came to 14.5, 18, 22 and 24.2 points: a straight line in the share of the best DPS), so only what
   // the sum got wrong moves. `floor` is about what a bare base has. The level itself is still an assumption, like VAL.
   const WDPS = { floor: 0.1, top: 24.2, q: 1.2, ele: 0.92, mix: 0.9 };   // ele: an elemental weapon against a physical one as close to its best, as the sum of lines had it. mix: both together, which fewer builds can use
+  const LEAN = leanKit(n => window.gearBase && window.gearBase(n), () => ENG.filterBases());
   const RUNED = /^(Runeforged|Runemastered) /;   // left out of the best a type can roll, as they are left out of the bases to buy
   const baseDmg = n => { const f = typeof window !== 'undefined' && window.gearBase, B = f ? f(String(n || '')) || f(String(n || '').replace(RUNED, '')) : null; return B && B.length === 5 && B[3] > 0 ? B : null; };
   /** What a mod's lines do to a weapon's own damage: [[kind, low, high]] with kind p (added physical, average), e (added elemental or chaos), i (% physical), s (% attack speed); null when nothing. */
@@ -1167,7 +1168,7 @@ window.craftMount = function (ROOT, API) {
     if (then) planStart(); const my = ++ID_SEQ, st = STATE; ID_THEN = !!then; const old = IDEAS && IDEAS.ideas || [], kind = DEM.kind(st.slug);
     IDEAS = { busy: true, f: 0, ideas: [] }; renderIdeas(); if (then) planLoad(0.02, 'Comparing versions of this item', true);
     let R = null;
-    try { R = await ENG.profitIdeas(st, f => (idle(st, f.tiers[0]) ? Infinity : DEM.rank(f, kind)), Object.assign(econOpts(), { learn: learned(), priceOf: l => { const b = bookOf(l); return b ? b.d * DIV() : null; }, knownSets: mine(FRESH).filter(b => b.s === st.slug && b.t.length > 1).sort((a, b) => b.d - a.d).map(b => b.t) }), f => { if (my === ID_SEQ && IDEAS) { IDEAS.f = f; if (then) planLoad(Math.max(0.02, f), 'Comparing versions of this item', true); const e = $('#id-prog'); if (e) e.textContent = Math.round(f * 100) + '%'; } }, () => my !== ID_SEQ); }
+    try { R = await ENG.profitIdeas(st, f => (idle(st, f.tiers[0]) ? Infinity : DEM.rank(f, kind, st)), Object.assign(econOpts(), { learn: learned(), priceOf: l => { const b = bookOf(l); return b ? b.d * DIV() : null; }, knownSets: mine(FRESH).filter(b => b.s === st.slug && b.t.length > 1).sort((a, b) => b.d - a.d).map(b => b.t) }), f => { if (my === ID_SEQ && IDEAS) { IDEAS.f = f; if (then) planLoad(Math.max(0.02, f), 'Comparing versions of this item', true); const e = $('#id-prog'); if (e) e.textContent = Math.round(f * 100) + '%'; } }, () => my !== ID_SEQ); }
     catch (e) { console.error(e); }
     if (my !== ID_SEQ) return; ID_THEN = false; if (!STATE) { IDEAS = null; planLoad(null); renderIdeas(); return; }   // the item was taken out while this ran
     if (PLAN_WAIT) queueReroll();
@@ -1216,7 +1217,7 @@ window.craftMount = function (ROOT, API) {
     const run = (r, n, seed) => { const rng = ENG.mulberry32(seed), two = omen != null && omen < ENG.price(r.ex); let v = 0, c = 0, hit = 0; for (let i = 0; i < n; i++) { const y = shopTry(st, r, rng, good, two), z = Math.min(top, w(y.st)); v += z; c += y.cost; if (z >= DIV() / 2) hit++; } return Object.assign({ v: v / n, c: c / n, hit: hit / n, two }, r); };
     const L = shopRecipes(x.s).map(r => run(r, 200, 7)).sort((a, b) => b.v / 2 - b.c - (a.v / 2 - a.c)).slice(0, 3); await new Promise(r => setTimeout(r, 0));
     const b = L.map(r => run(r, 1500, 99)).sort((a, b) => b.v / 2 - b.c - (a.v / 2 - a.c))[0]; if (!b) return null;
-    const kind = DEM.kind(x.s), want = ENG.familyList(x.s, SHOP_ILVL, st.base).filter(f => !f.any && !f.desecOnly && !idle(st, f.tiers[0]) && DEM.rank(f, kind) < Infinity).sort((a, b) => DEM.rank(a, kind) - DEM.rank(b, kind)).map(f => nameOf(f.fam, x.s).replace(/^[#%+\s]+(to |increased )?/, '').replace(/all (chaos|cold|fire|lightning|physical) spell/i, 'one element\u2019s Spell')).filter((n, i, A) => A.indexOf(n) === i).slice(0, 7);
+    const kind = DEM.kind(x.s), want = ENG.familyList(x.s, SHOP_ILVL, st.base).filter(f => !f.any && !f.desecOnly && !idle(st, f.tiers[0]) && DEM.rank(f, kind) < Infinity).sort((a, b) => DEM.rank(a, kind, st) - DEM.rank(b, kind, st)).map(f => nameOf(f.fam, x.s).replace(/^[#%+\s]+(to |increased )?/, '').replace(/all (chaos|cold|fire|lightning|physical) spell/i, 'one element\u2019s Spell')).filter((n, i, A) => A.indexOf(n) === i).slice(0, 7);
     return { s: x.s, b: x.b, also: x.also, r: b, want, score: b.v / 2 - b.c, pay: Math.min(b.v / 2, SHOP_CEIL * b.c) - b.c };
   }
   /** Everything the list is worked out from: prices (the nightly ones and typed ones), the player's own sales and marks, and the rules and code themselves. The same mark gives the same list (every try is seeded), so
@@ -1333,7 +1334,7 @@ window.craftMount = function (ROOT, API) {
     }
   }
   // Ready-made goals: Defence, Attack, Caster (readyGoals in craft_engine.js), from what top players wear together (worn in src/high.js). S.theme: the kind picked last, used for the next item too.
-  const themes = () => PoE2Craft.readyGoals(ENG.familyList(STATE.slug, STATE.ilvl, STATE.base), { kind: DEM.kind(STATE.slug), want: f => DEM.want(f, DEM.kind(STATE.slug)), good: GOOD, ilvl: STATE.ilvl, off: DEM.off, worn: HIGH() && HIGH().worn(STATE.slug), room: { prefix: STATE.base.mp != null ? STATE.base.mp : 3, suffix: STATE.base.ms != null ? STATE.base.ms : 3 } });
+  const themes = () => PoE2Craft.readyGoals(ENG.familyList(STATE.slug, STATE.ilvl, STATE.base), { kind: DEM.kind(STATE.slug), want: f => DEM.want(f, DEM.kind(STATE.slug), STATE), good: GOOD, ilvl: STATE.ilvl, off: DEM.off, worn: HIGH() && HIGH().worn(STATE.slug), room: { prefix: STATE.base.mp != null ? STATE.base.mp : 3, suffix: STATE.base.ms != null ? STATE.base.ms : 3 } });
   const themeSet = (g, v) => { S.targets = g.fams.map(fam => ({ fam, maxTier: 1 })); S.targets = verTargets(v); };
   const famSig = L => L.slice().sort().join();
   function themePick(id) { const g = madeOn() && themes().find(x => x.id === id); if (!g) return; S.theme = id; S.copy.v = S.copy.v || 'good'; themeSet(g, S.copy.v); S.autoTargets = false; goalEdit(); }
@@ -1626,7 +1627,7 @@ window.craftMount = function (ROOT, API) {
     const own = c.asIs != null ? `You priced one like it at ${divTxt(c.asIs)}. ` : '';
     let best = null;
     if (!info.corrupted) {
-      best = await ENG.quickIdea(state, f => (idle(state, f.tiers[0]) ? Infinity : DEM.rank(f, kind)), Object.assign(econOpts(), { currentValueDiv: c.asIs != null ? c.asIs : c.est, value: c.w, known: seenPrices(slug), learn: c.learn, priceOf: l => { const b = mine(FRESH).find(x => setKey(x.s, x.t) === setKey(slug, l)); return b ? b.d * DIV() : null; }, estOf: l => c.w(asItem(slug, l, state.base, state.ilvl, state.socks)), knownSets: mine(FRESH).filter(b => b.s === slug && b.t.length > 1).map(b => b.t) }), () => !SORTING && !QUICK);
+      best = await ENG.quickIdea(state, f => (idle(state, f.tiers[0]) ? Infinity : DEM.rank(f, kind, state)), Object.assign(econOpts(), { currentValueDiv: c.asIs != null ? c.asIs : c.est, value: c.w, known: seenPrices(slug), learn: c.learn, priceOf: l => { const b = mine(FRESH).find(x => setKey(x.s, x.t) === setKey(slug, l)); return b ? b.d * DIV() : null; }, estOf: l => c.w(asItem(slug, l, state.base, state.ilvl, state.socks)), knownSets: mine(FRESH).filter(b => b.s === slug && b.t.length > 1).map(b => b.t) }), () => !SORTING && !QUICK);
       if (best === undefined) return null;   // sorting was closed: look again next time
     }
     const say = o => onItem(info, state, () => o.targets.filter(t => !state.mods.some(x => x.m.fam === t.fam && x.m.tier <= t.maxTier)).map(t => goalName(t).replace(/ \(T.*$/, '')).join(' and '));
@@ -2084,7 +2085,7 @@ window.craftMount = function (ROOT, API) {
 
 
   // ---------- before you sell: the finishing touches, in the order to do them ----------
-  function famValue(fam) { const f = STATE && DEM ? ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === fam) : null; const k = f && !lone(STATE, f.tiers[0]) ? DEM.rank(f, DEM.kind(STATE.slug)) : Infinity; return k === Infinity ? 0.05 : 1 / (1 + k); }
+  function famValue(fam) { const f = STATE && DEM ? ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === fam) : null; const k = f && !lone(STATE, f.tiers[0]) ? DEM.rank(f, DEM.kind(STATE.slug), STATE) : Infinity; return k === Infinity ? 0.05 : 1 / (1 + k); }
   /** A closed section that holds the answer opens by itself, and shuts when it no longer does. In between it stays as the player left it. */
   const autoOpen = (d, on) => { if (d && d.auto !== on) { d.auto = on; d.classList.toggle('shut', !on); d.open = on || !!(window.allOpen && allOpen('craft')); } };
   const FIN_TAG = { yes: ['good', 'Do it'], no: ['', 'Skip'], maybe: ['warn', 'Maybe'], risk: ['bad', 'Gamble'], ok: ['good', 'Done'] };
@@ -2945,7 +2946,7 @@ window.craftMount = function (ROOT, API) {
     if (s) { askSave(s.dataset.asksave); return true; }
     return !!e.target.closest('.ask');
   }
-  const { kind: demandKind, want: demandWant, rank: demandRank, txt: wantTxt, WORD: DEMAND_WORD } = wantKit(() => WORN);   // in craft_data.js
+  const { kind: demandKind, want: demandWant, rank: demandRank, txt: wantTxt, WORD: DEMAND_WORD } = wantKit(() => WORN, LEAN);   // in craft_data.js
   const setDem = () => { DEM = { kind: demandKind, rank: demandRank, want: demandWant, worn: WORN }; };
   function bind() {
     $('#triage').addEventListener('click', askClick);
@@ -3118,10 +3119,10 @@ window.craftMount = function (ROOT, API) {
       const kind = demandKind(STATE.slug), clash = clashFor(every, kind, S.targets.map(t => t.fam));
       // of two mods wanted about as much, the one likelier to roll is the better aim (e.g. any elemental resistance over Chaos)
       const odds = f => (f.any ? every.filter(y => f.any.includes(y.fam)) : [f]).reduce((s, y) => s + y.tiers.filter(t => t.tier <= 2 && t.lvl <= STATE.ilvl).reduce((q, t) => q + (t.w || 0), 0), 0);
-      const wanted = open.filter(f => demandRank(f, kind) < Infinity && !offBase(f) && !clash(f) && !idle(STATE, f.tiers[0])).map(f => ({ f, s: demandWant(f, kind) + 0.05 * Math.log(Math.max(1, odds(f))) })).sort((a, b2) => b2.s - a.s || (b2.f.any || []).length - (a.f.any || []).length);
+      const wanted = open.filter(f => demandRank(f, kind) < Infinity && !offBase(f) && !clash(f) && !idle(STATE, f.tiers[0])).map(f => ({ f, s: demandWant(f, kind, STATE) + 0.05 * Math.log(Math.max(1, odds(f))) })).sort((a, b2) => b2.s - a.s || (b2.f.any || []).length - (a.f.any || []).length);
       if (wanted.length) return { f: wanted[0].f, tier: tierFor(wanted[0].f), why: 'one of the most wanted mods on ' + DEMAND_WORD[kind] };
       if (strict) return null;
-      const use = open.map(f => ({ f, w: demandWant(f, kind) })).filter(x => x.w > 0.05).sort((a, b2) => b2.w - a.w)[0];
+      const use = open.map(f => ({ f, w: demandWant(f, kind, STATE) })).filter(x => x.w > 0.05).sort((a, b2) => b2.w - a.w)[0];
       return use ? { f: use.f, tier: tierFor(use.f), why: 'nothing buyers pay much for is left, so the most useful of the rest' } : null;
     }
     $('#btn-keep').onclick = () => { if (!STATE) return; S.autoTargets = false; S.goal = 'exact'; S.targets = STATE.mods.filter(x => x.m && !x.de).map(x => ({ fam: x.m.fam, maxTier: x.m.tier })); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); };
