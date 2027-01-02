@@ -17,7 +17,7 @@ Every page is opened in the Windows window before a release (`docs/app.md`, The 
 - **Locked passives** (`keeps` in `treepath.py`): from 30 Dec 2026 Path of Building keeps what only a locked passive such as Aspect of the Sisters connects, as the game does. `fill` put those back by hand, so with the newer one they counted twice in every change and not in the build itself (7.9% on each row of `test_shock`).
   It now looks at which Path of Building is there.
 - **After a move, hold what we read against the version before:** the number of runes, jewel mods, gems, corruptions and the like (`gaps.py`). An empty list of jewel mods now reads "not checked", in place of "nothing better".
-- poe2brain stays on `2aa82d1608`: its next version (29 Dec 2026) threw most of its modules out, trade among them, so `--newest` would take away what we use. Move Path of Building alone: `pin.py --pob <commit>`.
+- poe2brain stays on `2aa82d1608`: its next version (29 Dec 2026) threw most of its modules out, trade and the Path of Building engine among them. `pin.py --newest` and `refresh.py` ask whether the newest still has the engine (`NEEDS` in `pin.py`) and leave it where it is until it does, so `--newest` moves Path of Building alone.
 - **No GitHub:** on the pinned versions already, nothing is downloaded. When a move fails, the copy that is here goes on, put back as it was, and the analysis ends its findings with a sentence that says so
   (`held` in `finish.py`, from `engine.json` in the work folder). Only a part that is not there at all stops it.
 - Tested on Linux: a first install, moves there and back, no connection, a version that does not exist, and `test_spark` whole, once as pinned and once with GitHub away and other versions wanted.
@@ -245,7 +245,7 @@ A gear step on a worn rare (`best`, `cheap`, `tank`) now has two links: **Best o
 - Not tested: a code from the game with a Megalomaniac, the Windows app's own window.
 
 ## What Path of Building cannot read (31 Dec 2026)
-- **The list** is `analysis/references/unread.json`: 702 passives, each with the lines the pinned version does not read, asked of Path of Building itself (`local/tools/unread.py`; `--check` says whether it still holds). Run it, and `local/tools/build_ids.py`,
+- **The list** is `analysis/references/unread.json`: 681 passives, each with the lines the pinned version does not read, asked of Path of Building itself (`local/tools/unread.py`; `--check` says whether it still holds). Run it, and `local/tools/build_ids.py`,
   after moving the versions (`pin.py` says so).
 - **A step names the line** ("Path of Building can't read ..."), in place of a general warning. `rows[].unread` has what it takes and gives up.
 - **Nothing is given up unnoticed:** a passive that is taken and cannot be read counts as 3% for a notable and 0.5% for a small one (`hidden_worth`) when points are looked for, so what is known to be weaker goes first; what top players keep goes last, as before.
@@ -407,6 +407,13 @@ The finding about the 90% bar now says the boss DPS that stands on the condition
   counted, and no second one is suggested. Not tested: a Tactician. Not done: an upgrade that slows the attacks is not checked against it.
 - Notes: more curses than Path of Building's `EnemyCurseLimit`.
 - A character shows the panel after its next analysis. Nothing was written into saved characters.
+
+## Stealth and Ambushing (2 Jan 2027)
+- **Why:** from `fcd1c180` Path of Building reads "with Ambushing Skills", but only while its switch Are you in Stealth is on. With it off those passives measure 0%, and as they were no longer unread, nothing kept them from being the first to pay for something else.
+- **Stealth is shown both ways** (`conditionInStealth` in `conditions.py`, state sometimes): a skill, support or item that puts you in Stealth, or makes an attack count as one from Stealth. Not one that only speaks of entering, breaking or being in it. It is never counted on a boss by itself, as only the attacks from Stealth are Ambushes; how many of them are is not worked out.
+- **In such a build** an Ambush passive counts as an unread one does when points are looked for (`AMBUSH` beside `hidden_worth` in `autoplan.py`), and the row says that its figure leaves it out. With the switch on, or no way into Stealth, Path of Building's figure stands.
+- A whole run on Linux, a made-up level 90 Assassin with Shadow Assault and Shroud: the switch is worth +19% boss DPS, From the Shadows (80% of top players, 0% here) says why, and the plan is the same as without this.
+- Not done: Ambush lines on gear and gems (measured at 0% with the switch off, as before), what one Ambush in a fight is worth, Movement Speed and Mana while in Stealth.
 
 ## Rage and charges that are not kept up (2 Jan 2027)
 `conditions.py` decides, `ragekept.py` and `ahead.py` (`spends`) settle Rage that is spent; tried in `test_units.py` (`conds`). What is not held is shown both ways, and what the player set stays.

@@ -11,15 +11,25 @@ of jewel mods). So today's scripts have versions of their own, under "reads"; th
 in engine.py and levelplan.py.
 `patch` is the game's patch the versions were taken on: run --newest after every patch, also when nothing newer is out, or saved levelling plans say that
 the planner has not caught up (src/level.js, aged)."""
-import datetime, json, os, re, subprocess, sys, urllib.request
+import datetime, json, os, re, subprocess, sys, urllib.error, urllib.request
 F = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'analysis', 'references', 'engine.json')
 REPO = {'poe2brain': ('https://github.com/lifan-builds/poe2brain.git', 'HEAD'), 'pob': ('https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git', 'refs/heads/dev')}
 READS = '2'   # what today's scripts can read (engine.py and levelplan.py name it too)
 def newest(k): return subprocess.run(['git', 'ls-remote', *REPO[k]], capture_output=True, text=True, check=True).stdout.split()[0]
+NEEDS = 'src/poe2brain/pob/bridge.py'   # the engine the analysis runs on. poe2brain threw it out on 29 Dec 2026, so --newest leaves poe2brain where it is for as long as its newest version has none
+def whole_(commit):
+    """does this version of poe2brain still have what the analysis runs on? An answer that is neither yes nor no stops the move"""
+    try: urllib.request.urlopen('https://raw.githubusercontent.com/lifan-builds/poe2brain/%s/%s' % (commit, NEEDS), timeout=60).close(); return True
+    except urllib.error.HTTPError as e:
+        if e.code == 404: return False
+        raise
 def patch(): return urllib.request.urlopen(urllib.request.Request('https://repoe-fork.github.io/poe2/version.txt', headers={'User-Agent': 'poe-dashboard'}), timeout=60).read().decode().strip()   # as refresh.py
 def main():
     A = sys.argv[1:]; whole = json.load(open(F, encoding='utf-8')); d = whole if '--released' in A else whole['reads'][READS]; was = {k: d[k] for k in REPO}
-    if '--newest' in A: d.update({k: newest(k) for k in REPO})
+    if '--newest' in A:
+        d['pob'] = newest('pob'); n = newest('poe2brain')
+        if whole_(n): d['poe2brain'] = n
+        else: print('poe2brain stays on %s: its newest version (%s) no longer has the engine the analysis runs on' % (d['poe2brain'][:10], n[:10]))
     for k in REPO:
         if '--' + k in A: d[k] = A[A.index('--' + k) + 1]
         if not re.fullmatch('[0-9a-f]{40}', d[k]): sys.exit('%s: a whole commit is wanted (40 letters and digits), not %s' % (k, d[k]))

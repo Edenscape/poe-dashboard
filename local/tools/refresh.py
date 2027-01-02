@@ -19,7 +19,7 @@ How a hand-written rule is known to be old (rules.json, "when"):
   <number>  that many days have gone by. For what players find out as a league goes on
 seen.json is what was true at the last look: written by this script only."""
 import collections, datetime, hashlib, json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
-HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); TOOLS = os.path.join('local', 'tools')
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); import pin; ROOT = os.path.dirname(os.path.dirname(HERE)); TOOLS = os.path.join('local', 'tools')
 RULES, SEEN = os.path.join(HERE, 'rules.json'), os.path.join(HERE, 'seen.json')
 CACHE = os.path.join(os.path.expanduser('~'), '.cache', 'poe-dashboard-refresh'); GAME = os.path.join(CACHE, 'game')
 SITE = 'https://repoe-fork.github.io/poe2/'; RAW = 'https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/'; POBGIT = 'https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2.git'
@@ -76,6 +76,9 @@ def brain_news(b, pin):
         return g('log', '--no-merges', '--date=short', '--format=%ad %s', pin + '..HEAD', '--', *BRAIN).splitlines() or ['an older or rewritten version']
     except (subprocess.CalledProcessError, OSError): return None
 
+def brain_cut(b):
+    """has the newest poe2brain (the clone b) lost the engine the analysis runs on? Then there is nothing to move to, whatever changed in it (since 29 Dec 2026)"""
+    return subprocess.run(['git', '-C', b, 'cat-file', '-e', 'HEAD:' + pin.NEEDS], capture_output=True).returncode != 0
 POBUSE = ['src/Modules', 'src/Data', 'src/Classes', 'src/TreeData']   # what moves a number: its looks, manifest and docs are left out
 def pob_news(b, pin, new):
     """the same for Path of Building, from a clone without files (b) that goes back to the pinned commit"""
@@ -273,10 +276,12 @@ def main():
         for what, cmd in (('build.py', ['build.py']), ('the unit checks', [os.path.join(TOOLS, 'test_units.py')])):
             r = subprocess.run([sys.executable, '-X', 'utf8'] + cmd, cwd=ROOT, capture_output=True, text=True, encoding='utf-8', errors='replace')
             if r.returncode: broke.append(what); print('\n%s FAILED after the update:\n%s' % (what, '\n'.join((r.stdout + r.stderr).strip().splitlines()[-12:])))
-    N['brain_news'] = brain_news(os.path.join(CACHE, 'poe2brain'), pinned()['poe2brain']); N['pob_news'] = pob_news(os.path.join(CACHE, 'pob'), pinned()['pob'], N['pob']) if N.get('pob') else []; old = ages(N)
+    cut = brain_cut(os.path.join(CACHE, 'poe2brain'))
+    N['brain_news'] = [] if cut else brain_news(os.path.join(CACHE, 'poe2brain'), pinned()['poe2brain']); N['pob_news'] = pob_news(os.path.join(CACHE, 'pob'), pinned()['pob'], N['pob']) if N.get('pob') else []; old = ages(N)
     try: W = words(lambda n: load(os.path.join(GAME, n + '.json')))
     except Exception as e: print('\nSTOPPED: the game files are not laid out as they were, so no rule was looked at: %s: %s. words() in this script reads them' % (type(e).__name__, e)); return 2
     J = [(r, judge(r, W, seen, N)) for r in R]; todo = [(r, w) for r, w in J if w]
+    if cut: print('\npoe2brain stays on %s: its newest version no longer has the engine the analysis runs on (docs/analysis.md)' % pinned()['poe2brain'][:10])
     if old:
         print('\nREAD BY HAND, AND OLD')
         for n, why, how in old: print('  %s (%s)\n      how: %s' % (n, why, how))

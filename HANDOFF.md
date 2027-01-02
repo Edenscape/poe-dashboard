@@ -77,7 +77,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
   (`copy` in `src/level.js`; 30 Dec 2026: a second plan, a tick and Remove did nothing there). To test: freeze what is read. And `db.doc()` there refuses an address with an odd number of parts, at once:
   code that redraws and asks again after a failure freezes the page. A change that reads something new is opened on the live page itself before it is called done.
 - New page files do not load on the live dashboard, and a part published by hand is a part forgotten: always `local/tools/publish.py` (`docs/data.md`, One way to publish), for all parts at once.
-- The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py --newest` (`docs/analysis.md`). Run it also when nothing newer is out: it notes the patch, and until then saved levelling plans say that the planner has not caught up.
+- The analysis runs on pinned versions of Path of Building and poe2brain. After a patch they have to be moved: `local/tools/pin.py --newest` (`docs/analysis.md`; poe2brain stays behind on purpose, and the tool sees to that). Run it also when nothing newer is out: it notes the patch, and until then saved levelling plans say that the planner has not caught up.
 - The Levelling plans job on GitHub saves new plans on `main`: publish after it (`publish.py` names them).
 - After a change under `analysis/` the stored guide is behind too. `autoplan.py` is the biggest file in it: `autoplan_words.py` took its last part (1 Jan 2027), so the documents have room again.
 - The live dashboard reads the crafting and tree data from uploaded copies: `publish.py` says which one to upload, then which dataset to point at it.

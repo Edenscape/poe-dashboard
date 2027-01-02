@@ -1030,7 +1030,9 @@ with tempfile.TemporaryDirectory() as d_:
         os.makedirs(os.path.dirname(os.path.join(d_, f)), exist_ok=True); open(os.path.join(d_, f), 'w').write(t); G_('add', '-A'); G_('commit', '-q', '-m', m); return G_('rev-parse', 'HEAD')
     G_('init', '-q'); p_ = C_('src/a.py', '1', 'start'); C_('README.md', 'x', 'docs'); C_('tests/t.py', 'x', 'tests'); n_ = [refresh.brain_news(d_, p_)]
     C_('src/a.py', '2', 'a fix'); n_.append([x[11:] for x in refresh.brain_news(d_, p_)]); C_('src/a.py', '1', 'taken back'); n_ += [refresh.brain_news(d_, p_), refresh.brain_news(d_, 'f' * 40)]
+    cut_ = [refresh.brain_cut(d_)]; C_(refresh.pin.NEEDS, 'x', 'the engine is back'); cut_.append(refresh.brain_cut(d_))
 must(n_ == [[], ['a fix'], [], None], 'only a change to what we use of poe2brain counts, one taken back does not, and what cannot be compared is not "nothing" (%s)' % (n_,))
+must(cut_ == [True, False], 'a poe2brain without the engine the analysis runs on is nothing to move to (%s)' % cut_)
 ag_ = lambda b: [w for n, w, h in refresh.ages({'patch': SN_['patch'], 'league': None, 'pob': None, 'brain_news': b}) if n == 'The tools the analysis runs on']
 must(ag_([]) == [] and 'changed 1 time since: a fix' in ag_(['a fix'])[0] and 'could not be compared' in ag_(None)[0], 'and the list says so (%s)' % (ag_(['a fix']),))
 
