@@ -759,6 +759,6 @@ html[data-look="dark"], [data-look="dark"] :is(body, .pg, .nj-portal) { color-sc
 /* On claude.ai: the strip its frame leaves round the page is taken back (gnFit in more.js measures it), so the menu's foot is on screen and a phone has its whole width; the map's corners stay clear of the buttons that float over the foot of the page */
 .pg.pg.on-claude { margin-top: calc(-1 * var(--gn-gap, 0px)); }
 @media (max-width: 860px) { .pg.pg.on-claude { margin-inline: calc(-1 * var(--gn-gx, 0px)); } }
-@media (min-width: 861px) { .pg.pg.on-claude .tm-stage > .tm-sets, .on-claude #view-char.tree-on .tm-zoom { bottom: 88px; } .on-claude #view-char.tree-on .tm-mini { bottom: 152px; } /* fit */ }
+@media (min-width: 861px) { .pg.pg.on-claude .tm-stage > .tm-sets, .on-claude #view-char.tree-on .tm-zoom { bottom: 88px; } .on-claude #view-char.tree-on .tm-mini { bottom: 152px; } .pg.pg.on-claude #strat-choices .st-seg { top: calc(var(--gn-h, 100vh) - 88px); } /* fit */ }
 /* Settings on a computer: a part's name stands level with its first row */
 @media (min-width: 861px) { .pg.pg .set-one > .nj-panel > .pg-h2 { display: flex; align-items: center; min-height: 56px; margin: 0; padding: 0; } .pg.pg #sec-help > .pg-h2 { min-height: 44px; margin-top: 8px; } }

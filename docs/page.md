@@ -36,10 +36,10 @@ Settings > Look and feel > Light or dark: Match my device (the default), Light o
 - Not done: the box over the game stays dark, as it lies over the game.
 
 ## On claude.ai: the frame (2 Jan 2027)
-The live page was looked at in his Chrome, every page, 1920 wide in dark and light and 568 wide in dark. What only shows there:
+The live page was looked at in his Chrome: every page at 1920 or 1400 wide in dark, the menu's pages and a character's in light too (not Strats), and the menu's and a character's pages at 568 wide in dark (not Try, nor the pages inside Craft and Strats). What only shows there:
 - **A strip round the page**, about 24px on every side, inside the box that scrolls. `gnFit` (`src/more.js`) measures it when `DASH_LINK` is set (only the live dashboard has it), and `.on-claude` (end of `look.css`) takes it back: on top everywhere, so the foot of the menu is on screen; at the sides up to 860 wide, so a phone has its whole width.
 - **The page is narrower than the window.** A width worked out from `100vw` runs off it: the gear picture did, on a phone. Use `--pw`, the page's own width.
-- **Claude's own buttons** float over the foot of the page (Ask Claude in the middle, a round one at the right). The map's weapon sets, small map and zoom stand 64px higher there. At phone width in a browser they lie over the bar at the bottom (Craft, or Try): not ours to move, and not known for the Claude app on a phone.
+- **Claude's own buttons** float over the foot of the page (Ask Claude in the middle, a round one at the right). The tree map's weapon sets, small map and zoom, and the row under the Atlas map, stand 64px higher there. At phone width in a browser they lie over the bar at the bottom (Craft, or Try): not ours to move, and not known for the Claude app on a phone.
 - **What is hidden is not drawn when data arrives:** an open farm kept the typed-in hourly figure until it was opened again. `dash.onData` at the end of `strats_maps.js` puts its header right.
 - To try it without the live page: put `.pg` in a box that scrolls, with 24px of padding on a box between the two, and set `DASH_LINK`.
 - Chrome there can be narrowed to 568, not to 390, and only when its window is not maximised.
