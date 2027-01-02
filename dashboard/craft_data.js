@@ -457,15 +457,26 @@ Unrevealed Prefix Modifier (desecrated)
   };
   /* Stronger augments on an item that can only have one socket are no good mod, whatever top players wear: theirs came with two (the owner's rule, 2 Jan 2027). */
   const SOCKETED = /increased effect of socketed augment items/i;
+  /* On a wand or staff, more damage of one element does nothing for levels to another element's spells, so the two are not two good mods (the owner's order, 2 Jan 2027). Levels to all spells and Gain as Extra damage go with every element.
+     Since patch 1.0 only Elemental Damage (from a bone, on wands) is left of these, beside Chaos or Physical levels; the single elements are read too, in case the game brings them back. */
+  const ONE_DMG = /^\S+ increased (?:spell )?(elemental|fire|cold|lightning|chaos|physical) damage$/i, ONE_LVL = /^\S+ to level of all (fire|cold|lightning|chaos|physical) spell skills$/i, oneOf = (re, t) => ((re.exec(String(t || '').trim()) || [])[1] || '').toLowerCase();
+  const apart = (d, l) => !!d && !!l && d !== l && !(d === 'elemental' && /fire|cold|lightning/.test(l));
   /* Mods that do too little on this very item to count, or to be suggested. lone: nothing at all there, whatever else is on it (stronger augments with one socket, crit on a base that cannot). idle: also elemental damage or plain accuracy on a physical
-     weapon (IDLE), which has a fair physical line and no fair elemental one. why: in words. eng, dem: the engine and the wanted lists; val: modValue0 of craft_app.js. */
+     weapon (IDLE), which has a fair physical line and no fair elemental one, and one element's damage beside another's spell levels (odd). why: in words. eng, dem: the engine and the wanted lists; val: modValue0 of craft_app.js. */
   const idleKit = ({ eng, dem, stats, val }) => {
     const txt = m => String((m && m.txt) || ''), one = (st, m) => SOCKETED.test(txt(m)) && eng().oneSocket(st), dry = (st, m) => critOf(txt(m)) >= 0 && !!st.base && noCrit(stats(String(st.base.n))), lone = (st, m) => one(st, m) || dry(st, m);
+    /** The mod on the item that this one does not go with, when this is the one that gives way: of two on it the lesser; one still to come, when the other is a fair roll (T3 or better). */
+    const odd = (st, m) => {
+      if (!/^(Wands|Staves)$/.test(st.slug)) return null; const d = oneOf(ONE_DMG, txt(m)), l = d ? '' : oneOf(ONE_LVL, txt(m)); if (!d && !l) return null;
+      const x = st.mods.find(y => y.m && (d ? apart(d, oneOf(ONE_LVL, y.m.txt)) : apart(oneOf(ONE_DMG, y.m.txt), l))); if (!x) return null;
+      const o = val(st, x.m), me = st.mods.find(y => y.m && y.m.id === m.id), v = me && val(st, me.m); return (me ? o.v > v.v || (o.v === v.v && !!d) : o.v > 0 && o.t <= 3) ? x.m : null;   // only ever asks for the worth of a mod on the item: one from the list of mods has no family, and val would keep the 0 it gets for it
+    };
+    const oddSay = (m, o) => { const l = oneOf(ONE_LVL, txt(m)) || oneOf(ONE_LVL, txt(o)), d = oneOf(ONE_DMG, txt(m)) || oneOf(ONE_DMG, txt(o)), up = t => t[0].toUpperCase() + t.slice(1); return `${up(d)} Damage does nothing for ${up(l)} spells, so only the better of the two counts.`; };
     const idle = (st, m) => {
-      if (lone(st, m)) return true; const t = txt(m), h = IDLE.find(([re]) => re.test(t)); if (!h || h[1].test(st.slug) || dem().kind(st.slug) !== 'attack') return false;
+      if (lone(st, m)) return true; if (odd(st, m)) return true; const t = txt(m), h = IDLE.find(([re]) => re.test(t)); if (!h || h[1].test(st.slug) || dem().kind(st.slug) !== 'attack') return false;
       const D = st.mods.flatMap(x => { if (!x.m || /^__/.test(x.m.fam)) return []; const v = val(st, x.m); return (v.v > 0 && v.dmg) || []; }); return D.some(d => d[0] === 'p' || d[0] === 'i') && !D.some(d => d[0] === 'e');
     };
-    return { lone, idle, why: (st, m) => (one(st, m) ? 'This item can only have one socket.' : dry(st, m) ? 'This base has no Critical Hit Chance to build on.' : 'It adds little on a physical weapon.') };
+    return { lone, idle, why: (st, m) => (one(st, m) ? 'This item can only have one socket.' : dry(st, m) ? 'This base has no Critical Hit Chance to build on.' : odd(st, m) ? oddSay(m, odd(st, m)) : 'It adds little on a physical weapon.') };
   };
   const data = { ENCHANT, COND, NICHE, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, leanKit, leanOf, idleKit, armourKit, armourSay, armourNote, GOOD, LIFE, DEMAND, FILLER };
   if (typeof module !== 'undefined' && module.exports) module.exports = data; else root.PoE2CraftData = data;

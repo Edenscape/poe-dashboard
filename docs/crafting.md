@@ -304,6 +304,16 @@ The owner's order. Since patch 1.0 Critical Hit Chance on a martial weapon is a 
 - Not done: wands, staves and foci (both lines add to what the build has, so they lift each other by 2 to 4% only). A crit line on the base itself (Warpick, Strife Pick), an old "+% to Critical Hit Chance" and the conditional crit mods are not counted in. The item card's Critical Hit Chance (`gearProps` in `live.js`) still
   adds up only "+% to Critical Hit Chance", so it leaves the new increase out.
 
+## Elements that match on wands and staves (2 Jan 2027)
+The owner's order: levels to one element's spells and % damage of another are not two good mods. Levels to all spells, and Gain as Extra damage, go with every element.
+- **What is left of it in the game:** patch 1.0 gave "% increased Fire, Cold, Lightning, Chaos and Spell Physical Damage" on wands, staves and foci a weight of 0 (read in RePoE's export, 2 Jan 2027), so those five no longer roll. The one pair that still clashes is `increased Elemental Damage` (from a bone, wands only) beside
+  levels to Chaos or Physical spells. The five are in the rule too, should they come back; an old item that has one reads as an unknown mod, as before.
+- **How:** `odd` in `idleKit` (`craft_data.js`). Of two on the item the lesser counts for nothing, with its roll: a +1 to levels gives way to the damage. One still to come is no hit beside a T3 or better of the other. The page says why under Not counted as good here.
+- **What moved:** 15 of 1,500 made-up wands, all with this pair, to between a quarter and a third of what they were. No stave, focus, sceptre, sword or bow.
+- `val` is only asked about a mod that is on the item: an entry of `familyList` has no `fam`, and `modValue0` keeps the 0 it gives for it under the mod's id.
+- `local/tools/known/test_elements.py`.
+- Not done: a goal of Chaos levels picked by hand does not stop Elemental Damage from counting as good until the levels are on the item. Gain as Extra Fire beside both makes some of the damage elemental, which is not counted. Elemental Infusions beside Chaos or Physical levels still count.
+
 ## Unsure rules: checked against the player's own items (30 Dec 2026)
 Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.
 - **Where a pair comes from** (`learnFrom` in `src/craft_app.js`): a step followed in Step by step (the orb is known), or any item copied twice (it is not: then only what no other orb can do counts, such as a
