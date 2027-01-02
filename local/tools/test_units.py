@@ -775,6 +775,9 @@ must(sway.check(st_, (1, .4, 0, 0))['tried'] == 6 and [x['key'] for x in sway.ch
 pk_ = lambda K, w, rec: ['a', 'b', 'c', 'f'] if K[1] < 1 else ['a', 'c', 'f', 'tank']   # the picking with defence counted double takes another piece for a slot
 sp_ = sway.check(st_, (1, .6, .3, .15), pk_, {'tank': 'Tank ring'})
 must([x['name'] for x in sp_['swaps']] == ['Tank ring'] and 'would be tried as a step' in sp_['swaps'][0]['why'] and 'more than 1% of boss DPS' in sp_['swaps'][0]['why'], 'what the picking would take in a step\'s place is named, with the weight from which it would')
+# an entry of the change log dated later than now is new at every visit, so What's new stands over the page each time (2 Jan 2027: it covered a button in test_pace.py)
+import datetime as dt_; late_ = [e['id'] for e in json.load(open(os.path.join(HERE, '..', 'data', 'changelog.json'), encoding='utf-8')) if dt_.datetime.fromisoformat(e['at'].replace('Z', '+00:00')) > dt_.datetime.now(dt_.timezone.utc)]
+must(not late_, 'no entry of the change log is dated in the future (%s)' % late_)
 # ---- the whole choosing again with each weight (reweigh.py, the app's "Check the weights"): a made-up autoplan.py, so no Path of Building
 import reweigh, tempfile
 must([reweigh.label(k, x) for k, x in reweigh.tries((1, .4, 0, 0))] == ['Defence counted half', 'Defence counted double', 'Defence judged on EHP alone', 'Defence judged mostly on your weakest hit', 'Life and energy shield recovery counted half', 'Life and energy shield recovery counted double']
