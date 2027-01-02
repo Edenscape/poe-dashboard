@@ -21,7 +21,7 @@ Last updated: 2 Jan 2027, with 2027.1.2.1 released.
 - Latest release: **2027.1.2.1** (tag on `1fb0845`, 2 Jan 2027): everything on `main` up to that commit. Both files are attached and it is the one the app offers.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one a chat reads
   what the app saw by itself (`docs/release-check.md`) and the owner does what is left of `docs/release-test.md` (what the changes can have touched), on the build from Actions.
-- **Not released yet:** stronger augments only with two sockets, Deflection, less damage from Deflected Hits and armour against elements by the item, armour priced by its whole defence, crit on weapons by the base, elements that match on wands, what each step costs and the sum at the end (all crafting, `docs/crafting.md`), and skills in Path of Building's order (`analysis/`, `docs/analysis.md`), so Deep analysis on Windows, the fresh check and Actions > Release are all due on it. The next release is from 3 Jan 2027 on, one a day.
+- **Not released yet:** stronger augments only with two sockets, Deflection, less damage from Deflected Hits and armour against elements by the item, armour priced by its whole defence, crit on weapons by the base, elements that match on wands, what each step costs and the sum at the end (all crafting, `docs/crafting.md`), small faults of the redesign on the live page (`docs/page.md`, On claude.ai: the frame), and skills in Path of Building's order (`analysis/`, `docs/analysis.md`), so Deep analysis on Windows, the fresh check and Actions > Release are all due on it. The next release is from 3 Jan 2027 on, one a day.
 - The change to Rage and charges was also tried on the owner's saved data (2 Jan 2027, nothing written): nothing is switched off, so no new analysis is needed for it.
 - **The fresh check** is done up to `7124cdf` (2 Jan 2027, `docs/release-check.md`). It found one fault, in the sword rule (`docs/crafting.md`, Weapon mods that need something), put right with a check; a second chat went over that fix and found nothing.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 2 Jan 2027 (run 53192735824, on `7792f74`). A later change under `analysis/` needs it again.
@@ -32,14 +32,13 @@ Last updated: 2 Jan 2027, with 2027.1.2.1 released.
 - The live dashboard is level with `main` (2 Jan 2027, every part read back by `local/tools/publish.py`). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
-**The redesign** (`docs/page.md`, The frame of a page and The desk), from the owner's canvas "Exile Desk redesign" in his artifacts. Every page is built, on `main` and on the live dashboard. Titles stay short.
-- **Left:** a look at the live page itself, on a PC and at phone width (his Chrome was not connected when it was published; the same files ran clean in a test browser). It is released.
+Nothing. The redesign is finished: looked at on the live page itself, on a PC (dark and light) and at phone width (2 Jan 2027, `docs/page.md`, On claude.ai: the frame).
 
 ## Next
 1. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. The app holds the character's own tree against the plan by itself (`docs/levelling.md`, Was a plan followed?) once a build code is saved while it levels: read its list first. After a new league: a new `top_builds.json` (the plans go by what every top player in it takes),
    and the job on GitHub makes the plans again.
 
-1 waits for the owner, so until he has played a plan "do the next item" means asking him to pick from In progress, Optional, or a "Not done" in `docs/`. What is left of the redesign is done when his Chrome is connected.
+1 waits for the owner, so until he has played a plan "do the next item" means asking him to pick from Optional, or a "Not done" in `docs/`.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 

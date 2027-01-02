@@ -592,7 +592,7 @@ dash.draw('app_panel', (el) => {
   else if (U) p('You have the latest version.');
   else p(LOCAL_STATE.updateErr ? 'Could not check for updates: ' + LOCAL_STATE.updateErr + '.' : 'Checking for updates\u2026');
   const pr = dash.data('cr_prices');
-  if (pr.status === 'ok' && pr.data && pr.data.fetchedAt) p('Item prices: ' + pr.data.league + ', from poe.ninja on ' + new Date(pr.data.fetchedAt).toLocaleDateString() + '.');
+  if (pr.status === 'ok' && pr.data && pr.data.fetchedAt) p('Item prices: ' + pr.data.league + ', from poe.ninja on ' + new Date(pr.data.fetchedAt).toLocaleDateString('en-NZ') + '.');
   el.append(make('h3', 'pg-h3', 'Backup'));
   p('Characters and crafts are saved on this PC and survive updates. A backup file moves them to another PC, or brings in characters from the older browser version.');
   const row = make('div', 'nj-setctl'), m = p(LOCAL_STATE.backupMsg || ''); m.setAttribute('aria-live', 'polite');

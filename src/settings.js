@@ -210,7 +210,7 @@ async function saveSettings(patch) {
   saveLast = turn.catch(() => { /* said below */ });
   try {
     await turn; c.at = Date.now();
-    setMsg = 'Saved.';
+    setMsg = document.querySelector('#view-settings.on, #view-char.on[data-at="charset"]') ? 'Saved.' : '';   // other pages save too, and nobody asked there
   } catch (e) {
     LOCAL = LOCAL.filter((x) => x !== c);
     setMsg = 'Not saved: ' + (e && e.message ? e.message : 'unknown error');
@@ -251,7 +251,8 @@ document.querySelectorAll('#set-spirit-save').forEach((btn) => btn.addEventListe
   await quietly(saveChar({ max_spirit: raw === '' ? null : v }));
   btn.disabled = false;
 }));
-dash.draw('set_msg', (el) => { el.textContent = setMsg || ''; });
+let setT = 0;
+dash.draw('set_msg', (el) => { el.textContent = setMsg || ''; clearTimeout(setT); if (setMsg === 'Saved.') setT = setTimeout(() => { if (setMsg === 'Saved.') { setMsg = ''; dash.draw('set_msg'); } }, 4000); });
 dash.draw('charset_name', (el) => { const r = rowsOf('roster') || []; const c = r.find((x) => x.id === charKey()); el.textContent = c ? c.name : 'this character'; });
 dash.draw('data_msg', (el) => { el.textContent = dataMsg || ''; });
 dash.draw('saved_sum', (el) => {

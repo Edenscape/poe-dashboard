@@ -154,7 +154,7 @@ function logRows() {
 }
 function logDay(iso) {
   const d = new Date(String(iso).length <= 10 ? iso + 'T12:00:00Z' : iso);
-  return isNaN(d) ? String(iso) : d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  return isNaN(d) ? String(iso) : d.toLocaleDateString('en-NZ', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 }
 function logTime(iso) {
   if (String(iso).length <= 10) return '';
@@ -290,7 +290,7 @@ dash.draw('progress', (box) => {
   const h = historyOf(charDoc());
   if (!h.length) { box.append(make('p', 'pg-note', 'Analyse this character to start tracking its progress.')); return; }
   if (h.length < 2) { box.append(make('p', 'pg-note', 'One analysis so far. After the next one, this shows how boss DPS, EHP and your biggest physical hit have moved.')); }
-  const when = (iso) => { try { return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
+  const when = (iso) => { try { return new Date(iso).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
   [['Boss DPS', 'sus_dps'], ['EHP', 'ehp'], ['Biggest physical hit', 'phys']].forEach(([label, key]) => {
     const pts = h.filter((p) => typeof p[key] === 'number');
     if (!pts.length) return;
@@ -327,6 +327,6 @@ function buildSummary() {
   if (res.length) lines.push('Res: ' + res.join(', '));
   const next = (openUpgrades() || []).slice(0, 3).map((d, i) => (i + 1) + ') ' + d.upgrade + (d.gain_map ? ' (' + signPct(d.gain_map) + ' DPS)' : d.gain_ehp ? ' (' + signPct(d.gain_ehp) + ' EHP)' : ''));
   if (next.length) lines.push('Next: ' + next.join('  '));
-  if (a.done_at) lines.push('Analysed ' + new Date(a.done_at).toLocaleDateString() + ' with poe2brain and Path of Building');
+  if (a.done_at) lines.push('Analysed ' + new Date(a.done_at).toLocaleDateString('en-NZ') + ' with poe2brain and Path of Building');
   return lines.join('\n');
 }

@@ -332,7 +332,7 @@ function pickRow(el) {
 }
 function fmtDate(iso) {
   const d = new Date(iso);
-  return isNaN(d) ? String(iso) : d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  return isNaN(d) ? String(iso) : d.toLocaleString('en-NZ', { dateStyle: 'medium', timeStyle: 'short' });
 }
 function ageText(iso) {
   const h = (Date.now() - new Date(iso).getTime()) / 36e5;

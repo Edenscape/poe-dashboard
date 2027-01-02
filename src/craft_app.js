@@ -1058,7 +1058,7 @@ window.craftMount = function (ROOT, API) {
     const med = Math.log(median(L.map(b => b.d)));
     return fam => { const x = L.filter(b => b.t.some(t => t.fam === fam)); if (!x.length) return 1; const m = x.reduce((s, b) => s + Math.log(b.d) - med, 0) / x.length; return Math.min(1.7, Math.max(0.6, Math.exp(0.5 * m * x.length / (x.length + 2)))); };
   }
-  const dayTxt = at => new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const dayTxt = at => new Date(at).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' });
   const PAGE = 20; let BOOK_N = PAGE, CRAFT_N = PAGE;   // how many rows of the two logs are on the page
   const moreBtn = (k, left) => (left > 0 ? `<button class="btn small quiet" type="button" data-${k}more="1">Show ${Math.min(left, PAGE)} more</button>` : '');
   function renderBook() {
@@ -1869,7 +1869,7 @@ window.craftMount = function (ROOT, API) {
     ppf: { label: 'profit per finished item', needsV: true, val: r => r.profitPerFinished == null ? null : -r.profitPerFinished, fmt: r => r.profitPerFinished == null ? null : sgn(r.profitPerFinished) + ' each' },
     cps: { label: 'cost per finished item', val: r => r.comb.expected, fmt: r => (r.comb.expected == null ? 'n/a' : money(r.comb.expected)) + ' each' },
     attempt: { label: 'spend per attempt', val: r => r.A0.meanCost, fmt: r => money(r.A0.meanCost) + ' per try' },
-    p95: { label: 'worst-case cost (95%)', val: r => r.comb.p95, fmt: r => r.comb.p95 == null ? FAR : '95% ≤ ' + money(r.comb.p95) }
+    p95: { label: 'worst-case cost (95%)', val: r => r.comb.p95, fmt: r => r.comb.p95 == null ? FAR : 'up to ' + money(r.comb.p95) }
   };
   function effectiveSort(V) { const k = (S && S.sort) || 'fit'; const s = SORTS[k]; return !s || (s.needsV && V == null) ? 'fit' : k; }
   function sortedRoutes(R, key) {
@@ -2051,12 +2051,12 @@ window.craftMount = function (ROOT, API) {
       try { if (r.first) first = ENG.nextStepDetail(STATE, r.first, TARGETS); } catch (e) { first = null; }
       const ev = r.evNet;
       const chips = (r.parts && r.parts.length ? r.parts : [{ op: r.title || r.name, omens: [], note: '' }]).map(x => `<li><span class="st">${ico(x.op, 'sm')}<span><b>${esc(x.op.replace(/^Desecrate: | on a junk mod$/g, ''))}</b>${x.omens.map(o => `<span class="om">${ico((PoE2Craft.CAT_USE.exec(o) || [])[2] || o, 'xs')}${esc(o)}</span>`).join('')}</span></span></li>`).join('');
-      const sortPill = sortKey !== 'fit' && !['p0', 'cps', 'ev'].includes(sortKey) && SORTS[sortKey].fmt(r) ? `<span class="pill key">${esc(SORTS[sortKey].fmt(r))}</span>` : '';
+      const sortPill = sortKey !== 'fit' && !['p0', 'cps', 'ev'].includes(sortKey) && SORTS[sortKey].fmt(r) ? SORTS[sortKey] : 0;
       const fact = (v, k, cls, dots) => (i ? `<span class="fact"><b class="num${cls ? ' ' + cls : ''}">${v}</b> ${k}</span>` : `<div class="fact"><small>${k || 'By estimate'}</small><b class="num${cls ? ' ' + cls : ''}">${v}</b>${dots || ''}</div>`);
       const line = (k, v) => `<tr><th scope="row">${k}</th><td>${v}</td></tr>`;
       h += `<article class="plan${i === 0 ? ' top1' : ''}">
         ${i === 0 ? `<details class="try${white || junk && S.goal !== 'exact' ? ' shut"' : '" open'}><summary><h3 class="plan-t">${junk ? 'If you try it anyway' : 'Do this'}</h3></summary>` : `<h3 class="plan-t">${i >= FIRST ? 'Route ' + (i + 1) : why(r)}</h3>`}
-        <div class="facts">${fact(pctf(a.p), 'success', '', ten(a.p))}${fact(r.noPrice || (aiming() && c.expected != null) ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${!fallEx() && 1 / a.p >= (r.p.smart ? 1.5 : 10) ? fact('about ' + Math.round(1 / a.p), 'items like it') : ''}${ev != null && !mineOn() && !(est && aiming()) ? (est ? (w => i === 0 && EST_CALL === 'craft' && w[1] !== 'likely pays' ? (ev > 0 ? '' : fact('costs about what it adds', '')) : fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill}</div>
+        <div class="facts">${fact(pctf(a.p), 'success', '', ten(a.p))}${fact(r.noPrice || (aiming() && c.expected != null) ? costTxt(c.expected, r.noPrice) : c.expected == null ? 'n/a' : moneyLike(c.expected, COST_REF), 'per finished item')}${!fallEx() && 1 / a.p >= (r.p.smart ? 1.5 : 10) ? fact('about ' + Math.round(1 / a.p), 'items like it') : ''}${ev != null && !mineOn() && !(est && aiming()) ? (est ? (w => i === 0 && EST_CALL === 'craft' && w[1] !== 'likely pays' ? (ev > 0 ? '' : fact('costs about what it adds', '')) : fact(w[1], '', w[0]))(payWord(ev, firmly(r, Sx) && !weakNow)) : fact(sgn(ev), 'profit', ev >= 0 ? 'good-t' : 'bad-t')) : ''}${sortPill ? fact(esc(sortPill.fmt(r)), sortPill.label) : ''}</div>
         ${i === 0 ? goalLine + (res.partial ? '' : whyMove(r, first, R[1])) : ''}
         ${i === 0 ? '<div>' : `<ol class="route" aria-label="What option ${i + 1} can use">${chips}</ol><details><summary>Next step</summary>`}
           ${movesHtml(r, first)}${i === 0 && !res.partial ? niceLine(a.wins) : ''}
@@ -2869,7 +2869,7 @@ window.craftMount = function (ROOT, API) {
     const el = $('#recent'); if (!el) return;
     const list = Array.isArray(S.recent) ? S.recent : [];
     if (!list.length) { el.innerHTML = ''; return; }
-    const when = iso => { try { return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
+    const when = iso => { try { return new Date(iso).toLocaleString('en-NZ', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return ''; } };
     el.innerHTML = '<select class="btn small quiet" id="recent-pick" aria-label="Recent items"><option value="">Recent items…</option>' +
       list.map((r, i) => `<option value="${i}">${esc(r.name)} · ${esc(when(r.at))}</option>`).join('') + '<option value="forget">Forget these</option></select>';
     $('#recent-pick').addEventListener('change', e => {
@@ -3179,7 +3179,7 @@ window.craftMount = function (ROOT, API) {
     for (const [n, v] of Object.entries(S.prices || {})) ENG.setPrice(n, v);
     $('#item-text').value = S.itemText; $('#comps-text').value = S.compsText || ''; applyEcon(); markMore(); renderRecent(); if (S.compsText) $('#p-market').open = true;
     const age = (Date.now() - Date.parse(BUNDLE.prices.fetchedAt)) / 36e5, stale = isFinite(age) && age > 36;
-    $('#meta').innerHTML = `<span${stale ? ' class="cr-stale"' : ''} title="${stale ? 'The nightly price refresh has not run for a while: prices may be off' : 'Read from poe.ninja'}">${esc(BUNDLE.prices.league)} prices, ${esc(new Date(BUNDLE.prices.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}${stale ? ` (${Math.round(age / 24)} day${Math.round(age / 24) === 1 ? '' : 's'} old)` : ''}</span>${WORN.cur < 50 ? ` · <span title="Good mods are judged from guides and top players' gear. Only ${WORN.cur} of ${WORN.builds} builds read are from this league so far: they count more as they come in">good mods: ${WORN.cur < 10 ? 'last' : 'mostly last'} league's top gear, ${dayTxt(Date.parse(WORN.at))}</span>` : ''}`;
+    $('#meta').innerHTML = `<span${stale ? ' class="cr-stale"' : ''} title="${stale ? 'The nightly price refresh has not run for a while: prices may be off' : 'Read from poe.ninja'}">${esc(BUNDLE.prices.league)} prices, ${esc(new Date(BUNDLE.prices.fetchedAt).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }))}${stale ? ` (${Math.round(age / 24)} day${Math.round(age / 24) === 1 ? '' : 's'} old)` : ''}</span>${WORN.cur < 50 ? ` · <span title="Good mods are judged from guides and top players' gear. Only ${WORN.cur} of ${WORN.builds} builds read are from this league so far: they count more as they come in">good mods: ${WORN.cur < 10 ? 'last' : 'mostly last'} league's top gear, ${dayTxt(Date.parse(WORN.at))}</span>` : ''}`;
     if (stale) $('#old').innerHTML = $('#meta').innerHTML;
     if (window.allWire) allWire($('.ov-all'));
     $('#foot').innerHTML = PoE2Craft.sources(ENG.DATA.meta && ENG.DATA.meta.patch);

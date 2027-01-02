@@ -35,6 +35,16 @@ Settings > Look and feel > Light or dark: Match my device (the default), Light o
 - Looked at on the live dashboard itself in Chrome, with the game's pictures (30 Dec 2026), and in the app's own window (2 Jan 2027, `docs/app.md`, The window, tried by GitHub). Not tested: a real phone.
 - Not done: the box over the game stays dark, as it lies over the game.
 
+## On claude.ai: the frame (2 Jan 2027)
+The live page was looked at in his Chrome, every page, 1920 wide in dark and light and 568 wide in dark. What only shows there:
+- **A strip round the page**, about 24px on every side, inside the box that scrolls. `gnFit` (`src/more.js`) measures it when `DASH_LINK` is set (only the live dashboard has it), and `.on-claude` (end of `look.css`) takes it back: on top everywhere, so the foot of the menu is on screen; at the sides up to 860 wide, so a phone has its whole width.
+- **The page is narrower than the window.** A width worked out from `100vw` runs off it: the gear picture did, on a phone. Use `--pw`, the page's own width.
+- **Claude's own buttons** float over the foot of the page (Ask Claude in the middle, a round one at the right). The map's weapon sets, small map and zoom stand 64px higher there. At phone width in a browser they lie over the bar at the bottom (Craft, or Try): not ours to move, and not known for the Claude app on a phone.
+- **What is hidden is not drawn when data arrives:** an open farm kept the typed-in hourly figure until it was opened again. `dash.onData` at the end of `strats_maps.js` puts its header right.
+- To try it without the live page: put `.pg` in a box that scrolls, with 24px of padding on a box between the two, and set `DASH_LINK`.
+- Chrome there can be narrowed to 568, not to 390, and only when its window is not maximised.
+- **Dates** are `en-NZ` everywhere (1 Jan): with no language given, his Chrome wrote Jan 1 beside it.
+
 ## One view: one version of each page (29 Dec 2026)
 Agreed with the owner on 29 Dec 2026: one version of each page, Simple's layout with the depth closed on the page. What only repeats something else is deleted,
 not folded, and a pro gets one button a page that opens every closed section (`.ov-all`, `data-all` is the tab; in `overview.js`; Strats has its own, `docs/strats.md`). Every page is done, and the

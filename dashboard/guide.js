@@ -318,7 +318,7 @@ UP_DRAWS.forEach((n) => { try { dash.draw(n); } catch (e) { /* not on this page 
 window.gameMoved = (g) => {
 const due = g && Array.isArray(g.due) ? g.due : [], v = (x) => String(x || '').split('.').slice(0, 3).join('.'), p = due.includes('patch'), l = due.includes('league');
 if (!due.length) return '';
-const day = new Date(String(g.at) + 'T12:00:00'), on = isNaN(day) ? '' : ' on ' + day.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+const day = new Date(String(g.at) + 'T12:00:00'), on = isNaN(day) ? '' : ' on ' + day.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' });
 return (l ? 'A new league is on: ' + g.league + (p ? ', with patch ' + v(g.now) : '') + '. The advice here was last checked in ' + g.was_league + '.'
 : p ? 'Path of Exile 2 is now on ' + v(g.now) + '. The advice here was last checked for ' + v(g.was) + '.'
 : 'A small update changed something this advice rests on. It was last checked' + on + '.')
@@ -358,7 +358,7 @@ return null;
 /* ===== src/record.js ===== */
 const RC_FEW = 5, RC_ROUGH = 10;   // our own choice: under five upgrades it is too few to judge, and a middle miss of more than 10% is worth a warning
 const rcAll = () => { const a = guideA(); return a.basic ? [] : (Array.isArray(a.track) ? a.track : []).filter((t) => t && Array.isArray(t.took) && t.took.length); };
-const rcDay = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
+const rcDay = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }); };
 const rcMiss = (said, got) => (said == null || got == null ? null : Math.abs((1 + got / 100) / (1 + said / 100) - 1) * 100);
 const rcMid = (L) => { const v = L.filter((x) => x != null).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
 /* What can be judged: every rare by itself (what that very piece gives, against what the plan said a fair one would), and whatever else was taken in one go
@@ -785,7 +785,7 @@ const OV_META = {
 mapping: (D) => { const M = D.mapping; if (!M || !(M.parts || []).length) return null; const low = M.parts.find((p) => p.key === M.weakest); return typeof M.score === 'number' ? M.score + ' of 100' + (low && low.score < 80 ? ', ' + low.label.toLowerCase() + ' holds it back' : '') : ''; },
 waystones: (D) => { const W = D.waystones, n = W && Array.isArray(W.avoid) ? W.avoid.length : null; return n == null ? null : n ? n + (n === 1 ? ' modifier is' : ' modifiers are') + ' dangerous for you' : 'none are dangerous for you'; },
 breaks: () => (window.breakTop ? window.breakTop() : null),
-progress: () => { const h = historyOf(charDoc()).filter((p) => typeof p.sus_dps === 'number'), a = h[0], b = h[h.length - 1]; if (!h.length) return null; return h.length < 2 || !a.sus_dps ? 'one analysis so far' : 'boss DPS ' + signPct(pctChange(b.sus_dps, a.sus_dps)) + ' since ' + new Date(a.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); },
+progress: () => { const h = historyOf(charDoc()).filter((p) => typeof p.sus_dps === 'number'), a = h[0], b = h[h.length - 1]; if (!h.length) return null; return h.length < 2 || !a.sus_dps ? 'one analysis so far' : 'boss DPS ' + signPct(pctChange(b.sus_dps, a.sus_dps)) + ' since ' + new Date(a.at).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }); },
 checks: () => { const C = rowsOf('c_checks'); if (!C || !C.length) return null; const n = C.filter((c) => c.status === 'warn' || c.status === 'bad').length + (rowsOf('c_risks') || []).filter((d) => !riskSaid(d)).length; return n ? n + ' to look at' : 'all pass'; },
 boss: () => { const x = extraRow(), B = (x && x.bosses) || []; if (!B.length && !(x && x.sustainable)) return null; const b = B.find((y) => y.slam_target); return b ? (B.every((y) => y.meets) ? 'you survive' : 'you do not survive') + ' the ' + fmtInt(b.slam_target) + ' ' + (b.slam_type || '') + ' slam' : ''; },
 stats: () => { const r = (rowsOf('c_run') || [])[0], C = rowsOf('c_checks'); if (!r || !C) return null; const n = (v) => typeof v === 'number' && v > 0, L = [n(r.armour) && 'armour ' + fmtInt(r.armour), n(r.evasion) && 'evasion ' + fmtInt(r.evasion), n(r.es) && 'energy shield ' + fmtInt(r.es)].filter(Boolean); return L.join(', ') || 'attributes, resistances, speed'; },

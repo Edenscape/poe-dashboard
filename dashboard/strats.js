@@ -702,7 +702,7 @@ dash.draw('strat_genesis', {
       q('.st-info .nj-pb').replaceChildren(mk('h2', 'st-h', g.name), mk('p', 'st-p', g.line), dl, mk('h3', 'st-h3', 'Trade-offs'), mk('p', 'st-p', g.trade));
       if (window.StratsKit && window.StratsKit.earnInto) window.StratsKit.earnInto(S('earn'), 'genesis', px);   // strats_maps.js holds the figures
       S('fam').hidden = id !== 'catalysts';
-      const day = px && px.fetchedAt ? new Date(px.fetchedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : '';
+      const day = px && px.fetchedAt ? new Date(px.fetchedAt).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }) : '';
       S('fam-few').textContent = c.known ? 'cheapest today: ' + and(c.fams.map((f) => f.low[0])) : '';
       S('famnote').textContent = 'The route above takes none of these three. If you do take one, it stops a single catalyst that you choose, so block the cheapest' + (c.known ? ' (exalted, from this dashboard\u2019s poe.ninja prices' + (day ? ', ' + day : '') + ').' : '. Prices have not loaded yet.');
       q('.st-bars').replaceChildren(...c.fams.map((f) => {

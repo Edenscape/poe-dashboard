@@ -1008,7 +1008,7 @@ dash.draw('strat_list', {
 
 // ---------- Prices: what rose or fell in the last week (30 Dec 2026). Worked out every night by local/tools/price_moves.py, which holds the rules; it comes with the prices (px.moves)
 const PM_TOP = 8, pmPct = (x) => (x >= 9 ? Math.round(x + 1) + '\u00d7' : (x < 0 ? '\u2212' : '+') + Math.round(Math.abs(x) * 100) + '%');
-const pmDay = (d) => { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
+const pmDay = (d) => { const [y, m, n] = d.split('-').map(Number); return new Date(y, m - 1, n).toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }); };
 const pmLine = (L) => {
   const at = L.map((v, i) => [i, v]).filter((p) => p[1] > 0), lo = Math.min(...at.map((p) => p[1])), hi = Math.max(...at.map((p) => p[1])), X = (i) => (3 + 90 * i / Math.max(1, L.length - 1)).toFixed(1), Y = (v) => (25 - 22 * (hi > lo ? (v - lo) / (hi - lo) : 0.5)).toFixed(1);
   const s = mk('span', 'pm-line'), e = at[at.length - 1]; s.setAttribute('aria-hidden', 'true');
@@ -1060,4 +1060,6 @@ VIEW_ST.addEventListener('click', (e) => {
 VIEW_ST.addEventListener('toggle', allMark, true);
 { let n = null; try { n = JSON.parse(localStorage.getItem('strats-nav')); } catch (e) { /* no storage */ }   // back where you were: the farm you run is what you reopen this for
   if (n && ['maps', 'choices', 'league', 'prices'].includes(n.tab)) go(n.tab, n.farm, n.part, true); else go('maps', null, null, true); }
+// an open farm's header follows the prices: the list that did it is hidden then, and the live dashboard does not draw what is hidden
+{ let was = ''; dash.onData(() => { const px = readPx(), k = JSON.stringify([px && px.fetchedAt, px && px.earn && px.earn.at]); if (k === was) return; was = k; const f = NAV.farm && FARMS.find((x) => x.id === NAV.farm); if (f) head(f, GUIDES[f.id]); }); }
 })();

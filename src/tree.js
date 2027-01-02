@@ -485,7 +485,7 @@ function selectTab(id) {
   TABS.forEach((b) => { const on = b.dataset.tab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); b.tabIndex = on ? 0 : -1; });
   document.querySelectorAll('.nj-tab').forEach((t) => { const on = t.dataset.tab === id; t.classList.toggle('on', on); t.hidden = !on; });
   const vc = document.getElementById('view-char'), was = vc && vc.classList.contains('tree-on'); if (vc) { vc.classList.toggle('tree-on', id === 'tree'); vc.dataset.at = id; }
-  if (!jump && vc && !vc.hidden && vc.getBoundingClientRect().top < -40) vc.scrollIntoView({ block: 'start' });
+  if (!jump && vc && !vc.hidden && vc.getBoundingClientRect().top < -40) (innerWidth <= 860 ? vc.closest('.pg') || vc : vc).scrollIntoView({ block: 'start' });   // on a phone the name stood under the Back button
   if (id === 'tree') { if (!was) TM.cmd = TM.cmd || 'fit'; tmDraw(); dash.draw('tm_find_msg'); }
   navShowOn(); if (window.deskMark) window.deskMark();
   if (jump) { const el = document.getElementById(jump); if (el && el.tagName === 'DETAILS') el.open = true; if (el && el.scrollIntoView) setTimeout(() => el.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }

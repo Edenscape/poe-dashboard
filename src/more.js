@@ -132,16 +132,16 @@ function passSplit(g) {
   return { steps, more, unsure, mine: !!p && p.id === cur.id, cur, est: !!(p && p.est) };
 }
 // the unsure ones, last in every list: a line that says what they are, then the cards with the reason on each
-function unsureCards(box, L, key, redraw, card) {
+function unsureCards(box, L, key, redraw, card, what) {
   if (!L.length) return;
-  const f = upFold(key, L.length + (L.length === 1 ? ' unsure idea' : ' unsure ideas'));
+  const f = upFold(key, L.length + ' unsure ' + (what || '') + (L.length === 1 ? 'idea' : 'ideas'));
   f.append(make('p', 'pg-note ps-or', L.every((d) => d.clash) ? 'Path of Building and top players disagree on these, so they are not in your plan.' : 'Not in your plan. Each says why.'));
   L.forEach((d) => f.append(card(d))); box.append(f);
 }
 // the same for gear and gems. o: key, redraw, more(a, d) for extra buttons
 function unsureBox(box, tree, o) {
   const L = (rowsOf('c_upgrades') || []).filter((d) => apart(d) && isTreeUp(d) === !!tree && !DONE_COST[d.cost] && !isDone(d) && !isGot(d)).sort(byRank).map((d) => Object.assign({}, d, { off: false, do_now: false }));
-  unsureCards(box, L, 'uns' + o.key + !!tree, o.redraw, (d) => upRow(upCard(d, '', { actions: (a) => { if (o.more) o.more(a, d); a.append(gotBtn(d)); } }), d));
+  unsureCards(box, L, 'uns' + o.key + !!tree, o.redraw, (d) => upRow(upCard(d, '', { actions: (a) => { if (o.more) o.more(a, d); a.append(gotBtn(d)); } }), d), tree ? 'passive ' : 'gear and gem ');
 }
 // o: key and show, how many of the others before Show more; redraw; card(d, number), how this list draws a card
 function passBox(box, o) {
@@ -314,7 +314,7 @@ dash.draw('then_now', (el) => {
   const now = h[h.length - 1], past = h.slice(0, -1);
   if (!thenAt || !past.some((p) => p.at === thenAt)) thenAt = past[0].at;
   const then = past.find((p) => p.at === thenAt);
-  const when = (iso) => { try { return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return String(iso).slice(0, 10); } };
+  const when = (iso) => { try { return new Date(iso).toLocaleString('en-NZ', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return String(iso).slice(0, 10); } };
   const lab = make('label', 'nj-tn-pick'); lab.append('Compare the latest analysis with ');
   const sel = make('select', 'nj-input'); sel.setAttribute('aria-label', 'Earlier analysis');
   past.slice().reverse().forEach((p) => { const o = make('option', null, when(p.at)); o.value = p.at; if (p.at === thenAt) o.selected = true; sel.append(o); });
@@ -471,7 +471,13 @@ const SV_DRAWS = ['gear_cards', 'bd_step', 'bd_item', 'bd_rest', 'bd_money', 'bd
 // on a computer the menu is as tall as what you can see of the page: the live dashboard has a bar of its own above it, which 100vh does not know about
 function gnFit() {
   document.querySelectorAll('.pg').forEach((pg) => {
-    let h = window.innerHeight; for (let p = pg.parentElement; p; p = p.parentElement) if (p.clientHeight > 300 && p.clientHeight < h && /auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowY)) h = p.clientHeight;
+    let h = window.innerHeight, box = null; for (let p = pg.parentElement; p; p = p.parentElement) if (p.clientHeight > 300 && p.clientHeight < h && /auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowY)) { h = p.clientHeight; box = p; }
+    if (window.DASH_LINK) {   // claude.ai leaves a strip round the page: the foot of the menu stood that much under the window, and a phone lost width. Its own buttons float over the foot of the map
+      let y = box ? 0 : window.scrollY; for (let p = pg.parentElement; p && p !== document.body; p = p.parentElement) { y += p.scrollTop; if (p === box) break; }
+      const r = pg.getBoundingClientRect(), o = box ? box.getBoundingClientRect() : { top: 0, left: 0 }, c = getComputedStyle(pg), w = box ? box.clientWidth : document.documentElement.clientWidth, m = (k) => parseFloat(c[k]) || 0, px = (v) => (v > 0 && v <= 40 ? Math.floor(v) : 0) + 'px';
+      pg.classList.add('on-claude'); pg.style.setProperty('--gn-gap', px(r.top + y - o.top - m('marginTop'))); pg.style.setProperty('--gn-gx', innerWidth > 860 ? '0px' : px(Math.min(r.left - o.left - m('marginLeft'), o.left + w - r.right - m('marginRight'))));
+    }
+    pg.style.setProperty('--pw', pg.clientWidth + 'px');   // the page's own width: on claude.ai it is narrower than the window, and the gear picture ran off it
     pg.style.setProperty('--gn-h', Math.round(h / (pg.classList.contains('nj-large') ? 1.1 : 1)) + 'px');
   });
 }

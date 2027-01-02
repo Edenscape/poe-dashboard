@@ -2,7 +2,7 @@
 // plan is not the one of last time. All of it is read from what track.py and moved.py wrote (analysis.track, detail.moved), and from the player's own taps =====
 const RC_FEW = 5, RC_ROUGH = 10;   // our own choice: under five upgrades it is too few to judge, and a middle miss of more than 10% is worth a warning
 const rcAll = () => { const a = guideA(); return a.basic ? [] : (Array.isArray(a.track) ? a.track : []).filter((t) => t && Array.isArray(t.took) && t.took.length); };
-const rcDay = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
+const rcDay = (iso) => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-NZ', { day: 'numeric', month: 'short' }); };
 const rcMiss = (said, got) => (said == null || got == null ? null : Math.abs((1 + got / 100) / (1 + said / 100) - 1) * 100);
 const rcMid = (L) => { const v = L.filter((x) => x != null).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
 /* What can be judged: every rare by itself (what that very piece gives, against what the plan said a fair one would), and whatever else was taken in one go
