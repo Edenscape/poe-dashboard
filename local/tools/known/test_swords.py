@@ -63,6 +63,33 @@ JEWELS = [   # class, base, item level, lines, and whether the lich omen is righ
     ('Belts', 'Heavy Belt', 82, ['+165 to maximum Life', '+27% to Chaos Resistance', COLD], False),
     ('Belts', 'Heavy Belt', 82, ['+165 to maximum Life', '+12 to Strength', '+20 to Stun Threshold'], False)]
 BONE = re.compile(r'Ancient Collarbone|Omen of (Abyssal Echoes|the (Sovereign|Liege|Blackblooded))')
+OTHERS = [   # class, base, item level, lines, and what is asked: weak, a lich omen does not lead; dear, no step of divines leads, as its extra odds are worth less than they cost; lich, the omen still leads, its mod is a good one
+    ('Rings', 'Gold Ring', 75, ['Adds 3 to 67 Lightning damage to Attacks', 'Adds 27 to 42 Fire damage to Attacks', 'Adds 13 to 23 Physical Damage to Attacks', 'Gain 3 Mana per enemy killed'], 'weak'),
+    ('Rings', 'Gold Ring', 82, ['Adds 27 to 42 Fire damage to Attacks', 'Adds 13 to 23 Physical Damage to Attacks', 'Adds 2 to 55 Lightning damage to Attacks'], 'weak'),
+    ('Rings', 'Gold Ring', 75, ['18% increased Rarity of Items found', '20% increased Cast Speed', '13% increased Rarity of Items found'], 'weak'),
+    ('Rings', 'Gold Ring', 82, ['Adds 3 to 67 Lightning damage to Attacks', '13% increased Rarity of Items found', '18% increased Rarity of Items found'], 'weak'),
+    ('Quivers', 'Visceral Quiver', 75, ['Adds 15 to 23 Cold damage to Attacks', 'Bow Attacks have +34% Surpassing chance to fire an additional Projectile'], 'weak'),
+    ('Quivers', 'Visceral Quiver', 79, ['Adds 16 to 28 Physical Damage to Attacks', 'Bow Attacks have +34% Surpassing chance to fire an additional Projectile', 'Adds 17 to 30 Fire damage to Attacks', '+11 to Dexterity', '+13% Surpassing chance to Pierce a target'], 'weak'),
+    ('Quivers', 'Visceral Quiver', 79, ['Adds 15 to 23 Cold damage to Attacks', 'Adds 13 to 23 Physical Damage to Attacks', '14% increased Projectile Speed'], 'weak'),
+    ('Quivers', 'Visceral Quiver', 79, ['32% increased Critical Hit Chance for Attacks', 'Adds 18 to 29 Cold damage to Attacks'], 'weak'),
+    ('Wands', 'Withered Wand', 79, ['23% more Spell Damage', '+40 to maximum Mana', '+4 to Level of all Cold Spell Skills', 'Gain 23% of Damage as Extra Fire Damage', '42% chance when you gain a Power Charge to gain an additional Power Charge', '+7 to Intelligence'], 'weak'),
+    ('Staves', 'Chiming Staff', 82, ['+4 to Level of all Lightning Spell Skills', '101% increased Critical Hit Chance for Spells', '46% increased Cast Speed', '95% more Spell Damage'], 'lich'),
+    ('Staves', 'Chiming Staff', 75, ['Gain 52% of Damage as Extra Cold Damage', '+4 to Level of all Cold Spell Skills', 'Gain 46% of Damage as Extra Fire Damage', '49% increased Critical Spell Damage Bonus'], 'lich'),
+    ('Bows', 'Fanatic Bow', 82, ['Adds 6 to 180 Lightning Damage', '+4 to Level of all Projectile Skills', '163% increased Physical Damage'], 'lich'),
+    ('Bows', 'Fanatic Bow', 82, ['+24% to Critical Damage Bonus', 'Adds 8 to 221 Lightning Damage', 'Adds 34 to 57 Physical Damage', 'Adds 76 to 118 Fire Damage'], 'lich'),
+    ('Bows', 'Fanatic Bow', 82, ['Bow Attacks have +190% Surpassing chance to fire an additional Projectile', '+4 to Level of all Projectile Skills', '15% increased Attack Speed', 'Adds 8 to 221 Lightning Damage'], 'dear'),
+    ('Crossbows', 'Siege Crossbow', 82, ['62% increased Critical Hit Chance', 'Loads 2 additional bolts', 'Adds 135 to 204 Fire Damage'], 'weak'),
+    ('Crossbows', 'Siege Crossbow', 79, ['111% increased Elemental Damage with Attacks', 'Loads an additional bolt', '12% increased Cooldown Recovery Rate for Grenade Skills'], 'weak'),
+    ('Crossbows', 'Siege Crossbow', 82, ['Loads 2 additional bolts', '111% increased Elemental Damage with Attacks', 'Grenade Skills Fire an additional Projectile'], 'weak'),
+    ('Crossbows', 'Siege Crossbow', 79, ['Adds 8 to 189 Lightning Damage', '111% increased Elemental Damage with Attacks', '15% increased Attack Speed', 'Adds 66 to 100 Cold Damage', 'Grenade Skills Fire an additional Projectile'], 'weak'),
+    ('Gloves', 'Massive Mitts', 82, ['87% increased Armour', 'Adds 27 to 42 Fire damage to Attacks', '12% increased Attack Speed', '+38% to Cold Resistance', 'Gain 3 Mana per enemy killed'], 'dear'),
+    ('Gloves', 'Massive Mitts', 75, ['+38% to Fire Resistance', '87% increased Armour', 'Adds 13 to 23 Physical Damage to Attacks', 'Adds 3 to 67 Lightning damage to Attacks', '+7 to Dexterity'], 'dear'),
+    ('Gloves', 'Massive Mitts', 82, ['27% increased Critical Hit Chance', '41% increased Armour', '+46 to maximum Life', '+22% to Chaos Resistance', 'Adds 13 to 23 Physical Damage to Attacks'], 'dear'),
+    ('Body Armours', 'Feathered Raiment', 82, ['+59 to Spirit', '41% increased Energy Shield', '+46 to maximum Life', '+43% to Lightning Resistance', '+43% to Fire Resistance'], 'dear'),
+    ('Talismans', 'Maji Talisman', 79, ['62% increased Critical Hit Chance', '27% increased Attack Speed', '+3 to Level of all Melee Skills', 'Adds 90 to 135 Cold Damage'], 'weak'),
+    ('Talismans', 'Maji Talisman', 82, ['Adds 109 to 166 Fire Damage', '175% increased Physical Damage', '+4 to Level of all Melee Skills', 'Adds 44 to 75 Physical Damage', '+7 to Intelligence'], 'weak'),
+    ('Talismans', 'Maji Talisman', 75, ['Adds 66 to 100 Cold Damage', '62% increased Critical Hit Chance', '26% increased bonuses gained from Shapeshifting forms'], 'weak'),
+    ('Talismans', 'Maji Talisman', 82, ['77% increased Physical Damage', '+190 to Accuracy Rating', '+21% to Critical Damage Bonus', 'Adds 109 to 166 Fire Damage', 'Gain 5 Life per enemy killed'], 'weak')]
 TWO = {'Greatsword', 'Khanda', 'Tyrant Blade', 'Ornate Longsword', 'Dread Longsword', 'Saw Blade'}
 DEAR = re.compile(r'Ancient Jawbone|Omen of (Abyssal Echoes|the (Sovereign|Liege|Blackblooded))|Perfect (Exalted|Chaos) Orb'); LICH = re.compile(r'Omen of the (Sovereign|Liege)')
 ASK = """async t => { const C = document.querySelector('#craft .cr'), a = await C.__crClip(t, () => {}) || {}, q = s => ((C.querySelector(s) || {}).textContent || '').replace(/\\s+/g, ' ').trim();
@@ -102,6 +129,16 @@ try:
                 if lich is None and 'Sovereign' in t and 'Dextral Necromancy' not in t: why.append('%s names the lich omen without the one for the suffix' % what)
                 if lich and ('Omen of the Sovereign' not in t or 'Echoes' in t): why.append('%s does not lead with the plain lich omen: %s' % (what, t))
                 if lich is False and BONE.search(t): why.append('%s names %s first' % (what, BONE.search(t).group(0)))
+            say(why, name, r)
+        # the other kinds (3 Jan 2027), found among 198 made-up rares
+        for i, (cls, base, lvl, L, ask) in enumerate(OTHERS):
+            name = '%s: %s, %s' % (ask, base, ', '.join(L))
+            if A.only.lower() not in name.lower(): continue
+            r = pg.evaluate(ASK, text(base, lvl, L, cls).replace('Known Sword', 'Known Other ' + chr(65 + i) + 'a')); why = []; lich = re.compile(r'Omen of the (Sovereign|Liege|Blackblooded)')
+            for what, t in (('the box', r['lead']), ('the page', r['first']), ('the best single reroll', r['head'].split('%')[0])):
+                if ask == 'weak' and lich.search(t): why.append('%s names %s first' % (what, lich.search(t).group(0)))
+                if ask == 'lich' and what == 'the page' and not lich.search(t): why.append('the omen for a good mod no longer leads: ' + t)
+            if ask == 'dear' and ' div' in r['odds']: why.append('the first step is ' + r['odds'])
             say(why, name, r)
         # a sword he will use: as before, the omen that makes sure of a mod leads
         for base, lvl, L in [s for s in SWORDS if s[2] in (['Adds 65 to 105 Fire Damage', '160% increased Physical Damage', '15% increased Light Radius', '+50 to Accuracy Rating'], ['Adds 5 to 180 Lightning Damage', '160% increased Physical Damage'])]:

@@ -342,7 +342,11 @@ Unrevealed Prefix Modifier (desecrated)
   const NICHE = /from ready stance recently$|damage while surrounded$/i;
   // On amulets and belts to sell the same goes for every lich mod but +1 to Level of all Skills (the owner's choice, 3 Jan 2027): of 89 top amulets this league none had Deflection Rating or Skill Speed and five a lich's double resistance.
   // p: how often it is offered. 50% where only a suffix can come, 25% with both sides free and no side omen: there it is mostly Deflection, so it does not count (our own line, 40%).
-  const JEWEL = /^(Amulets|Belts)$/, niche = (t, slug, p) => (JEWEL.test(slug) ? !/to level of all skills$/i.test(t) || p < 0.4 : NICHE.test(t)), boneSale = slug => JEWEL.test(slug) || /_Hand_Swords$/.test(slug);
+  // The same again on the kinds of a survey of 198 made-up rares (the owner's choice, 3 Jan 2027). Rings: Skill Speed on 1 of 142 top rings. The rest by what the mods do, as next to no top item of these kinds was read. Left alone: maces (Fully Broken Armour on 6 of 24 top ones), staves, bows.
+  const FEW = { Amulets: /^/, Belts: /^/, Rings: /^/, Quivers: /^/, Crossbows: /chain an additional time$/i, Talismans: /^skills which create fissures|^empowered attacks deal/i, Wands: /cast speed (while on full mana|for each different)/i },
+    niche = (t, slug, p) => (FEW[slug] ? FEW[slug].test(t) && !(/to level of all skills$/i.test(t) && !(p < 0.4)) : NICHE.test(t)), boneSale = slug => !!FEW[slug] || /_Hand_Swords$/.test(slug);
+  /* Divines for a little more odds (the owner's choice, 3 Jan 2027): a plan that costs a divine or more over another with fair odds only leads when it still earns more with every price half as high (evLo). The likeliest one left leads. */
+  const thrifty = (L, div, fair) => { for (let n = L.length; n > 0; n--) { const a = L[0], b = L.find(r => r.A0.p >= fair && r.evNet > 0 && a.A0.meanCost - r.A0.meanCost >= div && r.evLo > a.evLo); if (!b) break; L = [b].concat(L.filter(r => r !== b)); } return L; };
   // On a weapon with a fair physical line and no elemental one these two do next to nothing, so they are no hit there. [words, the kinds that keep them]: from what top players wear on physical weapons (spears: accuracy on 9 of 14;
   // maces: elemental damage on 3 of 9), and quarterstaves and talismans, which nobody read had and whose skills often turn physical into elemental.
   const IDLE = [[/^\S+ increased elemental damage with attacks$/i, /mace|quartersta|talisman/i], [/^\S+ to accuracy rating$/i, /spear/i]];
@@ -485,6 +489,6 @@ Unrevealed Prefix Modifier (desecrated)
     };
     return { lone, idle, why: (st, m) => (one(st, m) ? 'This item can only have one socket.' : dry(st, m) ? 'This base has no Critical Hit Chance to build on.' : odd(st, m) ? oddSay(m, odd(st, m)) : 'It adds little on a physical weapon.') };
   };
-  const data = { ENCHANT, COND, NICHE, niche, boneSale, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, leanKit, leanOf, idleKit, armourKit, armourSay, armourNote, GOOD, LIFE, DEMAND, FILLER };
+  const data = { ENCHANT, COND, NICHE, niche, boneSale, thrifty, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, leanKit, leanOf, idleKit, armourKit, armourSay, armourNote, GOOD, LIFE, DEMAND, FILLER };
   if (typeof module !== 'undefined' && module.exports) module.exports = data; else root.PoE2CraftData = data;
 })(typeof self !== 'undefined' ? self : this);
