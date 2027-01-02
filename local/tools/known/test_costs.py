@@ -18,10 +18,13 @@ with page(os.path.join(tmp, 'dash')) as pg:
     track = lambda: pg.evaluate("() => { const p = document.querySelector('#p-track'); return p.hidden ? '' : p.innerText; }"); rows = lambda: pg.evaluate("[...document.querySelectorAll('#trk .trk-cost li .num')].map(x => x.textContent)")
     # the sums by themselves: a free step, one without a price, another item, and a long craft
     S = pg.evaluate("""() => { const o = { esc: x => x, money: x => x + ' ex', like: x => x + ' ex', est: x => 'at least ' + x / 2, pay: (v, f) => ['', v > 0 ? f ? 'likely pays' : 'could go either way' : 'likely a loss'] }, d = h => { const e = document.createElement('div'); e.innerHTML = h; return [...e.querySelectorAll('li, .trk-total, .note')].map(x => x.textContent); }, x = (op, cost, omens) => ({ op, cost, omens: omens || [], what: 'copied the item \u2014 miss' }), C = window.craftLists;
-      return { a: d(C.steps([x('Bone', 3, ['Omen A']), x('Reveal', 0), x('New item', 5), x('Odd orb', null)], o, 'Total')), long: d(C.steps(Array(14).fill(0).map((_, i) => x(i % 2 ? 'Chaos Orb' : 'Exalted Orb', 2)), o, 'Total')), e: [[10, 2, 50], [10, 2, 13], [10, 2, 9]].map(([start, spent, now]) => d(C.ended({ log: [x('Bone', spent)], start, spent, exp: 4 }, now, o)).join(' | ')), own: d(C.ended({ log: [x('Bone', 2)], start: 1, spent: 2, exp: 4 }, null, o)).join(' | ') }; }""")
+      return { a: d(C.steps([x('Bone', 3, ['Omen A']), x('Reveal', 0), x('New item', 5), x('Odd orb', null)], o, 'Total')), long: d(C.steps(Array(14).fill(0).map((_, i) => x(i % 2 ? 'Chaos Orb' : 'Exalted Orb', 2)), o, 'Total')), e: [[10, 2, 50], [10, 2, 13], [10, 2, 9]].map(([start, spent, now]) => d(C.ended({ log: [x('Bone', spent)], start, spent, exp: 4 }, now, o)).join(' | ')), own: d(C.ended({ log: [x('Bone', 2)], start: 1, spent: 2, exp: 4 }, null, o)).join(' | '),
+        log: d(C.crafts([{ id: 'a', name: 'Ring', goal: 'Life', done: true, steps: 1, spent: 2, exp: 400 }], Object.assign({ money: o.money, sgn: o.money, divTxt: o.money, div: 1, n: 9, more: () => '', state: () => '' }, { esc: o.esc }))).join(' | ') }; }""")
     say(S['a'][:4] == ['Bone with Omen AMiss3 ex', 'RevealMissfree', 'Another itemMiss5 ex', 'Odd orbMissno price'] and S['a'][4] == 'Total8 ex + ?' and 'not in the total' in S['a'][5], 'every step has its cost, and one without a price is said', S['a'])
     say(S['long'] == ['Exalted Orb \u00d7 714 ex', 'Chaos Orb \u00d7 714 ex', 'Total28 ex'], 'a long craft is one row an orb', S['long'])
     say('likely paid' in S['e'][0] and 'either way' in S['e'][1] and 'likely a loss' in S['e'][2] and 'at least 25' in S['e'][0] and 'Worth' not in S['own'], 'what came of it, by the low end, and nothing about a sale for an item of your own', [S['e'], S['own']])
+    say(all('counting a new item if this one failsabout 4 ex' in x and 'plan expected' not in x for x in S['e'] + [S['own']]), 'the plan\'s figure says that it counts a new item, so it is not read as orbs to spend', [S['e'], S['own']])
+    say('the plans expected 400 ex, new items included.' in S['log'] and '(plan: about 400 ex, new items included)' in S['log'], 'and so does Your crafts', S['log'])
     # a craft to its end: four good mods on top of two, so nothing is left to add
     L = ['+110 to maximum Life', '+43% to Fire Resistance']; r = clip(item('Known Cost', L)); m = re.search(r'([\d.]+ \w+)$', r.get('odds') or ''); card = pg.evaluate("(document.querySelector('#results .top1 .mv-c') || {}).innerText || ''")
     say(m and 'This step' in card and m[1] in card, 'the step on the plan says what it costs, as the box does', [r.get('odds'), card])
@@ -30,10 +33,11 @@ with page(os.path.join(tmp, 'dash')) as pg:
         say(len(n) == k + 1 and ('Total so far' in t if k < 3 else True), 'after step %d there are %d costs and a total' % (k + 1, k + 1), [n, t[-300:]])
     say('What this craft cost' in t and 'Total' in t and 'so far' not in t and 'Worth now' in t and not pg.evaluate("document.querySelector('#trk-stop').offsetParent"), 'a full item ends it, summed up', t)
     say(re.search(r'Spent .+ in 4 steps\.', r.get('text') or ''), 'and the box says what it came to', r)
+    say(not re.search(r'plan expected|average', r.get('text') or ''), 'and holds it to no figure of the plan', r)
     say(pg.evaluate("document.querySelectorAll('#crafts-view .cl-steps li').length") == 4, 'Your crafts keeps the steps')
     clip(item('Known Other', ['+110 to maximum Life', '+43% to Fire Resistance'])); say('craft cost' not in track(), 'another item takes the summary away', track())
     # stopped halfway
-    clip(item('Known Other', ['+110 to maximum Life', '+43% to Fire Resistance', '15% increased Mana Regeneration Rate (desecrated)'])); pg.evaluate("document.querySelector('#trk-stop').click()"); t = track(); say('What this craft cost' in t and len(rows()) == 1 and 'plan expected' not in t, 'Stop sums up what was done, without holding it to the plan', t)
+    clip(item('Known Other', ['+110 to maximum Life', '+43% to Fire Resistance', '15% increased Mana Regeneration Rate (desecrated)'])); pg.evaluate("document.querySelector('#trk-stop').click()"); t = track(); say('What this craft cost' in t and len(rows()) == 1 and 'counting a new item' not in t, 'Stop sums up what was done, without holding it to the plan', t)
     # a full item that missed: Stop and sell it
     L = ['+110 to maximum Life', '+43% to Fire Resistance']; clip(item('Known Miss', L))
     for l in ('15% increased Mana Regeneration Rate (desecrated)', '+30 to Accuracy Rating', '+44% to Cold Resistance', '+22 to maximum Mana'): L = L + [l]; r = clip(item('Known Miss', L))
@@ -46,6 +50,6 @@ with page(os.path.join(tmp, 'dash')) as pg:
         m = re.search(r'Aiming for:\n(.+?)(?: \(T\d|\n| \u00b7)', track())
         if not m: break
         L = L + [re.sub(r'(Cold|Fire|Lightning) or \w+', r'\1', re.sub(r'(\d+)\u2013(\d+)', lambda x: str((int(x[1]) + int(x[2])) // 2), m[1])) + ('' if k else ' (desecrated)')]; r = clip(item('Known Exact', L))
-    t = track(); say('Done: ' in t and 'What this craft cost' in t and 'plan expected' in t and len(rows()) == len(L) - 2, 'an exact goal that is met is summed up, beside what the plan expected', [L, t[:900]])
+    t = track(); say('Done: ' in t and 'What this craft cost' in t and 'counting a new item if this one fails' in t and len(rows()) == len(L) - 2, 'an exact goal that is met is summed up, beside the plan\'s average', [L, t[:900]])
     say(not pg.errs, 'no script errors', pg.errs)
 print('%d wrong' % bad if bad else 'all hold'); sys.exit(bool(bad))

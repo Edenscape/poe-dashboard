@@ -400,8 +400,11 @@ The owner's rule. Every roll changes what comes after, so nothing past the next 
 Asked by the owner.
 - **The step on show** has its cost under This step, for the orb and its omens together, with each omen's own price beside its name. A step with no listed price says so. What later steps cost is not said, as only the next one is ever shown.
 - **While a craft is followed:** Spent so far, a row for each step with what it did and what it cost, and Total so far.
-- **When it is over** (`ended` in `src/high.js`): every step, the total, what the plan expected, what the item was worth before and now, and whether it likely paid. The worths go by the low end and no profit is given as a figure, as everywhere; the real one is under Your crafts once the sale is typed in. An item under I'll use it has costs only.
+- **When it is over** (`ended` in `src/high.js`): every step, the total, the plan's average, what the item was worth before and now, and whether it likely paid. The worths go by the low end and no profit is given as a figure, as everywhere; the real one is under Your crafts once the sale is typed in. An item under I'll use it has costs only.
   Over means: the goal is met, a good mod landed and no plan leads, the call is to stop, or Stop was pressed. After Stop, or a call to stop, the plan's figure is left out, as it is for a finished item. The box over the game says Spent, in how many steps.
+- **The plan's figure is not orbs to spend** (3 Jan 2027): it is the average for one finished item (`comb.expected`), so it also counts what a new item is worth each time one fails, and on a dear item that is most of it. The line says so, and
+  so does Your crafts ("new items included"). The orbs alone for one item are there too (`comb.c0`), but are not kept with a craft, and Total has a new item in it when the plan starts over, so they are not shown. The box gives no figure of the plan.
+  Not done: Your crafts still calls crafts cheaper or dearer than planned by that average; a run that lands on its first item comes out cheaper by what it did not lose.
 - It stays under its item until another one comes in (`ENDED`); it is not there after a reload. **Your crafts** keeps the last 40 steps of each craft, under What each step cost.
 - A craft of over 12 steps is one row an orb. Another item, when the plan starts over, is a row at what the item was worth.
 - `local/tools/known/test_costs.py`. Not tested: a craft over several items on the page.
