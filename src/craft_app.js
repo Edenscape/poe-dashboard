@@ -736,10 +736,10 @@ window.craftMount = function (ROOT, API) {
     try {
       const st = STATE, on = st.rarity !== 'rare' && S.goal !== 'exact' && GOOD_FOR, go = f => { if (my === runId) setProgress(Math.max(0.02, f)); }; if (on) o.onPartial = null;
       let res = on ? await thenAny(st, o, go) : null; if (planGone(my)) return;
-      if (!res) { smartOpts(o); res = await ENG.planAsync(st, TARGETS, o, go);
+      if (!res) { smartOpts(o); o.lean = !!TRK; res = await ENG.planAsync(st, TARGETS, o, go);
         // no way to a pasted target inside FAR_DIV: say what one costs, instead of only that there is none
-        if (my === runId && aiming() && !res.ranked.some(r => r.A0.p > 0)) res = await ENG.planAsync(st, TARGETS, Object.assign({}, o, { capDiv: o.budgetDiv * 10, onPartial: null }), go); }
-      if (planGone(my)) return; if (res.ranked[0] && res.ranked[0].targets) TARGETS = res.ranked[0].targets;
+        if (my === runId && aiming() && !res.startOver && !res.ranked.some(r => r.A0.p > 0)) res = await ENG.planAsync(st, TARGETS, Object.assign({}, o, { capDiv: o.budgetDiv * 10, onPartial: null }), go); }
+      if (planGone(my)) return; if (res.ranked[0] && res.ranked[0].targets) TARGETS = res.ranked[0].targets; if (TRK && TRK.from && res.adapt) { TRK.from.smart = res.adapt.smart; if (!res.lean) TRK.from.ceil = res.ceil; }
       lastResult = res; renderResults(res, o); setProgress(1); runBuy(res, o); runVers(res, o);
       $('#plan-note').textContent = `${res.evaluated} routes tried in ${((performance.now() - t0) / 1000).toFixed(1)} s`;
       if (fromUser === true && window.matchMedia('(max-width:980px)').matches) { try { $('#verdict').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* ignore */ } }
@@ -2508,7 +2508,7 @@ window.craftMount = function (ROOT, API) {
   /** Begin to follow a plan. old: the record it carries on, when a good mod landed and there is a next one to go for. */
   function startTrack(r, old) {
     MOVES.delete(itemKey(INFO));   // the record counts its hits itself
-    TRK = { id: Date.now().toString(36), exp: r.comb ? r.comb.expected : null, start: nowDiv() * DIV(), name: r.title || r.name, from: r.p.smart ? { state: STATE, text: HELD, redo: fallEx() ? 0 : nowDiv() * DIV(), bother: r.p.smart.bother, open: r.p.opener ? r.p.opener + '|' + (r.p.to || 0) : null } : null, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || Object.assign(TARGETS.slice(), { nice: niceT() }) };
+    TRK = { id: Date.now().toString(36), exp: r.comb ? r.comb.expected : null, start: nowDiv() * DIV(), name: r.title || r.name, from: r.p.smart ? { smart: r.p.smart, ceil: lastResult && lastResult.ceil, state: STATE, text: HELD, redo: fallEx() ? 0 : nowDiv() * DIV(), bother: r.p.smart.bother, open: r.p.opener ? r.p.opener + '|' + (r.p.to || 0) : null } : null, spent: 0, log: [], busy: false, orig: { t: likeThis() }, targets: r.targets || Object.assign(TARGETS.slice(), { nice: niceT() }) };
     if (old) Object.assign(TRK, { id: old.id, start: old.start, spent: old.spent, log: old.log, auto: old.auto, exp: old.exp == null || TRK.exp == null ? null : old.exp + TRK.exp });
     if (r.targets) TARGETS = r.targets;
     renderTrack(); renderTriage();
@@ -2524,7 +2524,7 @@ window.craftMount = function (ROOT, API) {
   function shelfPut() {
     if (!TRK || !STATE || TRK.busy || IS_EX || !TRK.targets) return; const nx = TRK.next, f = TRK.from;
     const e = { at: Date.now(), lg: BUNDLE.prices.league, text: HELD, goal: S.goal, targets: S.targets, copy: S.copy, use: S.use, reveal: S.reveal, val: $('#e-value').value, cur: $('#e-cur').value, next: nx ? { op: nx.op, omens: nx.omens } : null,
-      trk: Object.assign({}, TRK, { next: null, targets: packT(TRK.targets), from: f ? Object.assign({}, f, { state: null }) : null }) };
+      trk: Object.assign({}, TRK, { next: null, targets: packT(TRK.targets), from: f ? Object.assign({}, f, { state: null, smart: null }) : null }) };
     S.shelf = [JSON.parse(JSON.stringify(e))].concat(shelf().filter(x => x.trk.id !== TRK.id)).slice(0, SHELF_N); persist();
   }
   /** The craft this copy belongs to. A rare goes by its name; a white or magic one has none, so it is the same copy or what the next step makes of it. */
@@ -2677,8 +2677,8 @@ window.craftMount = function (ROOT, API) {
     } else if (call === 'done') {
       head = `<div class="tri-head good"><h3>Done: it has ${niceT().length ? 'every must-have' : 'what you were after'}</h3></div>`;
     } else if (call === 'track') {
-      const r = trkRoute(), c = r && trkCall(r), stop = !r || !r.first || c.cls === 'bad';
-      head = `<div class="tri-head ${stop ? 'bad' : 'good'}"><h3>${c && (stop || (c.cls === 'good' && TRK.log.length)) ? c.h : stop ? 'Stop here' : TRK.log.length ? 'Keep going' : 'Craft it, one step at a time'}</h3>${stop ? '' : `<p>Craft, step ${TRK.log.length + 1}.</p>`}</div>`;
+      const r = trkRoute(), c = r && trkCall(r), over = lastResult && lastResult.startOver, stop = over || !r || !r.first || c.cls === 'bad';
+      head = `<div class="tri-head ${stop ? 'bad' : 'good'}"><h3>${over ? againTxt() : c && (stop || (c.cls === 'good' && TRK.log.length)) ? c.h : stop ? 'Stop here' : TRK.log.length ? 'Keep going' : 'Craft it, one step at a time'}</h3>${stop ? '' : `<p>Craft, step ${TRK.log.length + 1}.</p>`}</div>`;
     } else if (call === 'white') {
       head = '<div class="tri-head warn"><h3>Start from a white base</h3></div>';
     } else if (call === 'aim') {
@@ -3001,7 +3001,7 @@ window.craftMount = function (ROOT, API) {
       const r = lastShown[+b.dataset.i]; if (!r) return;
       startTrack(r); seeTrack(true);
     });
-    $('#trk-stop').addEventListener('click', () => { if (TRK) { shelfDrop(TRK.id); TRK.exp = 0; endOf(TRK); } TRK = null; renderTrack(); renderTriage(); });
+    $('#trk-stop').addEventListener('click', () => { if (TRK) { shelfDrop(TRK.id); TRK.exp = 0; endOf(TRK); } TRK = null; renderTrack(); renderTriage(); if (lastResult && lastResult.lean) runPlan(); });   // lean: the other ways to make it were not looked at
     $('#trk').addEventListener('click', e => {
       const p = e.target.closest('[data-trkpick]'); if (p) { trkPick(p.dataset.trkpick); return; }
       if (e.target.id === 'trk-apply') { trkApply(); return; }

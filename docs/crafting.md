@@ -417,6 +417,11 @@ planned as before.
   our own choice; they steer it and are not in the prices shown.
 - `planSteps` tries it when `opts.adaptive` is set (`smartOpts` in `src/craft_app.js`). A number typed under Most Chaos Orbs keeps Chaos out of it. While
   following it, `TRK.from` is the item the craft began with, so starting over means one like that; `startOver` on the result is "take another".
+- **Kept from step to step** (3 Jan 2027): the plan holds every roll, so the one that is followed is used again and not worked out after each copy (`TRK.from.smart` in `src/craft_app.js`, `smartFrom.smart` in `planWhole`).
+  Used again only when all it rests on is the same (`smartKey`, `BASIS`, which goes up when a price, the mod data or a rule changes; `sameMoney`) and it knows the item (`knows`). Something new that the solver depends on goes into `smartKey`.
+  While following, only that plan is looked at (`opts.lean`): the other routes were not on show. Stop looks at them again. `TRK.from.ceil` keeps the cheapest way to make the item, which caps an estimated sale price.
+  On the page a step went from 2.2 to 2.6 s to about 0.5 s. `test_kept.js` holds it against planning afresh, `test_follow.py` follows a craft on the page. After the app was closed the first step is worked out once.
+  Not done: a craft for any good mod has no adaptive plan, so each step is planned as before; the first plan is as slow as it was. Both would gain from a worker beside the page (the prefix and the suffix run side by side took 1.3 s for 2.1 on a ring, same answer); not known whether claude.ai allows one.
 - It leads when nothing pays by estimate and it is the cheapest with the bother counted. Otherwise it is always among the first routes.
 - `local/tools/known/test_smart.js` (two minutes, not part of a release): six known goals, `--random N` for more. Every move legal, expected against played
   within 30%, no dearer than the set routes.

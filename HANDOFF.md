@@ -23,13 +23,14 @@ Last updated: 2 Jan 2027, with 2027.1.2.1 released.
   what the app saw by itself (`docs/release-check.md`) and the owner does what is left of `docs/release-test.md` (what the changes can have touched), on the build from Actions.
 - **Made ready, not released yet:** 2027.1.2.2, a second one on 2 Jan 2027 because the owner asked for it: everything on `main` (crafting by the item, what each step costs, skills in Path of Building's order, Stealth, small faults of the redesign). The newer Path of Building (`fcd1c180`) reaches installed apps from `main` without a release.
 - The change to Rage and charges was also tried on the owner's saved data (2 Jan 2027, nothing written): nothing is switched off, so no new analysis is needed for it.
+- **On `main` after the fresh check, not checked by another chat yet:** a followed craft keeps its plan from step to step (`docs/crafting.md`, Kept from step to step).
 - **The fresh check** is done up to `17703b8` (2 Jan 2027, `docs/release-check.md`), no fault found.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 2 Jan 2027 (run 53271749169, on `c07c71b`, which has all of `analysis/` as it is now). A later change under `analysis/` needs it again.
   It does not run the levelling planner (`levelplan.py`).
 - **Before every release:** Actions > Release > Run workflow on the commit, which also goes through the app in its own window (15 minutes; `docs/app.md`, The window, tried by GitHub). Last passed on 2 Jan 2027 (run 53196394196, on `7124cdf`, and the release itself, 53199547333); a later commit needs it again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
   release > tag `v` + the version in `local/version.json`, on `main` > Publish. A link to `releases/new` with `tag`, `target`, `title` and `body` filled in saves him the typing (Save draft is on that page).
-- The live dashboard is level with `main` (2 Jan 2027, every part read back by `local/tools/publish.py`). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
+- The live dashboard is level with `main` (3 Jan 2027, every part read back by `local/tools/publish.py`). In the owner's list it is still called PoE2 characters dashboard. Its prices copy (which carries the good mods and the price moves) follows `main` each morning.
 
 ## In progress
 Nothing. The redesign is finished: looked at on the live page itself, on a PC (dark and light) and at phone width (2 Jan 2027, `docs/page.md`, On claude.ai: the frame).
@@ -67,7 +68,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - claude.ai wraps the live page in elements with a look of their own (`color-scheme`, `data-mode`). What a browser test shows can differ there: look at the live page (his Chrome is signed in) before calling a change of colours done.
 - A colour written by hand is the dark one: `build.py` turns it into `light-dark(light, dark)`. In a script write the pair yourself, and on a canvas put it through `tone()` (`docs/page.md`, Light and dark).
 - A gap is 4, 8, 12, 16, 24, 32, 48 or 64px: `local/tools/steps.py` (`docs/page.md`, One set of steps).
-- A stored page file may be at most 256 KB. `build.py` says how much room is left. `craft_app.js` has 515 bytes as stored live: move something out of it before adding to it (drawing to `src/high.js`, rules to `craft_data.js`).
+- A stored page file may be at most 256 KB. `build.py` says how much room is left. `craft_app.js` has under 500 bytes as stored live: move something out of it before adding to it (drawing to `src/high.js`, rules to `craft_data.js`).
 - The live dashboard runs each script in a scope of its own. As far as it shows: a file can use the let, const and class of files
   loaded before it, not of files loaded after it, so `main.js` cannot read a variable of `more.js`. A plain browser test does not
   catch this; `local/tools/scope_check.js` does (run by `test_units.py` on the folded files, which a release waits for).
