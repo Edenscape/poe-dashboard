@@ -65,7 +65,7 @@ const baseOf = slug => { const A = [...E.G[slug].bases.values()].filter(b => !b.
 const out = { at: new Date().toISOString().slice(0, 10), league: PR.league, from: from.join(' and '), kinds: {}, sets: [] }, todo = [];
 for (const [g, T] of Object.entries(items)) {   // no jewels: this league no longer has a third of the mods on them
   if (T.length < 16 || /^(Time-Lost_)?(Sapphire|Emerald|Ruby|Diamond)$/.test(g)) continue; const W = T.reduce((s, t) => s + t.w, 0), slugs = {}; for (const t of T) slugs[t.slug] = (slugs[t.slug] || 0) + t.w; const slug = Object.keys(slugs).sort((a, b) => slugs[b] - slugs[a])[0], base = baseOf(slug); if (!base) continue;
-  const FL = new Map(E.familyList(slug, ILVL, base).map(f => [f.fam, f])), can = new Set(); for (const s in slugs) for (const f of baseOf(s) ? E.familyList(s, ILVL, baseOf(s)) : []) can.add(f.fam);   // no longer rolls: left out
+  const FL = new Map(E.familyList(slug, ILVL, base).map(f => [f.fam, f])), can = new Set(); for (const s in slugs) for (const f of baseOf(s) ? E.familyList(s, ILVL, baseOf(s)) : []) if (!/effect of Socketed Augment/i.test(f.tiers[0].txt) || !E.oneSocket({ slug: s })) can.add(f.fam);   // no longer rolls: left out
   const n = {}, w = {}; for (const t of T) for (const f of t.s) if (can.has(f)) { n[f] = (n[f] || 0) + 1; w[f] = (w[f] || 0) + t.w; }
   const F = Object.keys(n).filter(f => n[f] >= Math.max(5, 0.03 * T.length)).sort((a, b) => w[b] - w[a]), have = S => { const L = T.filter(t => S.every(f => t.s.has(f))); return { L, n: L.length, w: L.reduce((s, t) => s + t.w, 0), a: new Set(L.map(t => t.a)).size }; };
   // with: for each mod, the ones that come with it more often than on the kind as a whole: [mod, its share beside this one in percent, how many times the usual]

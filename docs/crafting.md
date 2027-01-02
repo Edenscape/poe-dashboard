@@ -275,6 +275,14 @@ Many of the lich-only weapon mods only work while something is true. The page co
 - Not tested: a real reveal in the game, on the live page with a hidden mod.
 - Not done: axes, claws and flails are in the game files but not in the game yet (1.0), so nobody wears one: look at them when they come out. Daggers came with 1.0 and only five rare ones were read (one physical, none with elemental damage with attacks), so there the rule goes by the swords. The box over the game does not say what a mod needs. The worth of conditional mods on wands and staves was not looked at, only what they need.
 
+## Stronger augments need two sockets (2 Jan 2027)
+The owner's rule: "increased effect of Socketed Augment Items" (Essence of Horror on gloves and boots, Sovereign Alloy on weapons) is never suggested on an item that can only have one socket.
+- **Which items:** `oneSocket` in `craft_engine.js`. Two sockets on body armour and two-handers, one on the rest (`socketCap`, also used by Before you sell). An item whose text shows two keeps them (`state.socks`), and there the mod counts as before. An item whose text shows no sockets goes by its kind.
+- **What it does:** `lone` in `src/craft_app.js`, asked by `idle`: no hit, no good mod, no target filled in, worth nothing in the estimate, not under Goes well with these, and left out of a copied goal (Copy every mod still takes it). On the item the page says Not counted as good here. Picked by hand from the list it still counts.
+- **High-end:** its four sets with the mod (gloves, boots, two spears) are out of `high.json`, and `local/tools/high.js` leaves the mod out for such items from now on. The gaps fill at its next run: gloves and boots have two sets until then, spears one.
+- `local/tools/known/test_sockets.py` reads the whole page, closed sections too.
+- Not done: a socket that a Vaal Orb might add is not counted on, and the wish for a base that comes with two sockets is never a suggestion.
+
 ## Unsure rules: checked against the player's own items (30 Dec 2026)
 Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.
 - **Where a pair comes from** (`learnFrom` in `src/craft_app.js`): a step followed in Step by step (the orb is known), or any item copied twice (it is not: then only what no other orb can do counts, such as a

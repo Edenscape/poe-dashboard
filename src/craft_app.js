@@ -16,7 +16,7 @@ window.craftMount = function (ROOT, API) {
   }
   ROOT.addEventListener('error', e => { const x = e.target && e.target.closest && e.target.closest('.ico'); if (x) (x.parentNode.closest && x.parentNode.closest('svg.ico') || x).remove(); }, true);   // offline: the words carry it alone
 
-  const { EXAMPLE_SPECS, EXAMPLES, priceKit, wantKit, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, NICHE, IDLE } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
+  const { EXAMPLE_SPECS, EXAMPLES, priceKit, wantKit, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, NICHE, IDLE, SOCKETED } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
   let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null;
   let PLAN_EV = null, RR_PAYS = null, RR_FILL = null;   // what the best plan, and the best single reroll, earn on average: the two boxes have to agree on what to do
   const GROUP_LOADS = new Map();
@@ -617,7 +617,7 @@ window.craftMount = function (ROOT, API) {
   /** What a mod needs before it does anything (COND): [words, short name, what it needs], undefined for one that always works. */
   const condOf = t => COND.find(([re]) => re.test(String(t || ''))), condSay = L => [...new Set(L)].map(c => `<p class="note slot-note"><b>${esc(c[1][0].toUpperCase() + c[1].slice(1))}</b> ${esc(c[2])}.</p>`).join('');
   /** The same for the mods on the item and the exact ones asked for. */
-  const condNote = () => condSay((STATE ? STATE.mods.map(x => x.m && condOf(x.m.txt)) : []).concat(TARGETS.filter(t => !t.anyGood).map(t => condOf((((ENG.familyList(STATE.slug, STATE.ilvl).find(f => f.fam === t.fam) || {}).tiers || [])[0] || {}).txt))).filter(Boolean)) + (STATE ? STATE.mods.filter(x => x.m && idle(STATE, x.m)).map(x => `<p class="note slot-note"><b>Not counted as good here:</b> ${esc(rangeTxt(x.m.txt))}. It adds little on a physical weapon.</p>`).join('') : '');
+  const condNote = () => condSay((STATE ? STATE.mods.map(x => x.m && condOf(x.m.txt)) : []).concat(TARGETS.filter(t => !t.anyGood).map(t => condOf((((ENG.familyList(STATE.slug, STATE.ilvl).find(f => f.fam === t.fam) || {}).tiers || [])[0] || {}).txt))).filter(Boolean)) + (STATE ? STATE.mods.filter(x => x.m && idle(STATE, x.m)).map(x => `<p class="note slot-note"><b>Not counted as good here:</b> ${esc(rangeTxt(x.m.txt))}. ${lone(STATE, x.m) ? 'This item can only have one socket.' : 'It adds little on a physical weapon.'}</p>`).join('') : '');
   /** Under the hits of a move: what the ones it can land need. When a lich omen makes sure of one of those and nothing else, also how likely the best mod that always works is without that omen, and what another lich would give. */
   const LICHES = Object.values(PoE2Craft.BOSS_OMEN);
   function condHits(L, nx) {
@@ -876,9 +876,11 @@ window.craftMount = function (ROOT, API) {
   /** One ticked by hand that hardly anyone wears counts as the least a good mod does. */
   function bloodValue(st, m) { const k = bloodPicks(st.slug).includes(m.id) ? (VAL_K[DEM.kind(st.slug)] || 5.3) * Math.max(GOOD, bloodWant(st.slug, m)) : 0; return { k, t: 1, v: k, up: 0.18 * k, down: 0.18 * k, style: styleTxt(String(m.txt)), ms: false, dmg: null }; }
   function modValue(st, m) { const v = modValue0(st, m); return v.v > 0 && idle(st, m) ? Object.assign({}, v, { k: 0, v: 0, up: 0, down: 0 }) : v; }
-  /** Elemental damage or plain accuracy on a physical weapon (IDLE): the weapon has a fair physical line and no fair elemental one. */
+  /** Stronger augments (SOCKETED) on an item that can only have one socket. */
+  const lone = (st, m) => SOCKETED.test(String((m && m.txt) || '')) && ENG.oneSocket(st);
+  /** A mod that does too little on this item to count, or to be suggested. One is lone; the other is elemental damage or plain accuracy on a physical weapon (IDLE): the weapon has a fair physical line and no fair elemental one. */
   function idle(st, m) {
-    const t = String((m && m.txt) || ''), h = IDLE.find(([re]) => re.test(t)); if (!h || h[1].test(st.slug) || DEM.kind(st.slug) !== 'attack') return false;
+    if (lone(st, m)) return true; const t = String((m && m.txt) || ''), h = IDLE.find(([re]) => re.test(t)); if (!h || h[1].test(st.slug) || DEM.kind(st.slug) !== 'attack') return false;
     const D = st.mods.flatMap(x => { if (!x.m || /^__/.test(x.m.fam)) return []; const v = modValue0(st, x.m); return (v.v > 0 && v.dmg) || []; }); return D.some(d => d[0] === 'p' || d[0] === 'i') && !D.some(d => d[0] === 'e');
   }
   function modValue0(st, m) {
@@ -966,10 +968,10 @@ window.craftMount = function (ROOT, API) {
     return Math.min(VAL.cap, Math.exp(VAL.a + VAL.b * (by[''] + by[s])) * (n < 2 ? 0.2 : 1) * (/^Boots/.test(st.slug) && !ms ? 0.35 : 1) * (st.lvl4 ? VAL.four : 1) * (st.sealed ? VAL.sealed : 1 + 0.06 * open) * (W ? 1 : b && b.k ? b.k * (b.low ? 0.6 : 1) : 1));   // W: the base is already in the weapon's DPS
   }
   /** A made-up item that carries exactly these targets, to price a finished craft or a remembered price. */
-  function asItem(slug, list, base, ilvl) {
+  function asItem(slug, list, base, ilvl, socks) {
     const g = ENG.G[slug]; if (!g || !g.loaded) return null; const mods = [];
     for (const t of list) { const r = ENG.resolveTarget(slug, t.fam, t.maxTier); let best = null; for (const id of r.ids) for (const m of g.byId.get(id) || []) if (!best || m.tier > best.tier) best = m; if (best) mods.push({ m: best }); }
-    return { slug, base: base || [...g.bases.values()][0], ilvl: ilvl || 82, rarity: 'rare', mods };
+    return { slug, base: base || [...g.bases.values()][0], ilvl: ilvl || 82, rarity: 'rare', mods, socks };
   }
   const rawOf = b => (b.raw > 0 ? b.raw : rawWorth(asItem(b.s, b.t)));
   const PRICES = priceKit({ mine: a => mine(a), book: () => book(), set: L => { S.book = L; }, key: setKey, rawOf, kind: s => DEM.kind(s), cpd: () => CPD(), nice: d => rough(d * DIV()), divTxt: d => divTxt(d).replace(/\.0+(?= )/, ''), median: a => median(a), esc, fam: f => plainFam(f), day: a => dayTxt(a) }), priceShift = PRICES.shift;   // in craft_data.js
@@ -1000,7 +1002,7 @@ window.craftMount = function (ROOT, API) {
   /** state => Exalted Orbs. Corrected by the typed price of this item, else by the player's recent prices for this kind. */
   function worthFn() {
     if (!STATE || !DEM) return () => 0;
-    const cur = divIn('#e-cur'), clamp = x => Math.min(20, Math.max(0.05, x)); let k = 1; const o = TRK && TRK.orig && asItem(STATE.slug, TRK.orig.t, STATE.base, STATE.ilvl), r0 = rawWorth(o || STATE);
+    const cur = divIn('#e-cur'), clamp = x => Math.min(20, Math.max(0.05, x)); let k = 1; const o = TRK && TRK.orig && asItem(STATE.slug, TRK.orig.t, STATE.base, STATE.ilvl, STATE.socks), r0 = rawWorth(o || STATE);
     if (cur > 0 && r0 > 0) k = clamp(cur / r0);
     else k = priceShift(DEM.kind(STATE.slug));
     const known = seenPrices(STATE.slug), memo = new Map(), D = DIV();
@@ -1112,7 +1114,7 @@ window.craftMount = function (ROOT, API) {
   /** Under the wanted mods: what top players wear beside them that this item can still take. */
   function withHtml() {
     if (!HIGH() || S.goal !== 'exact' || !S.targets.length || S.targets.length > 4 || TRK) return ''; const fl = ENG.familyList(STATE.slug, STATE.ilvl, STATE.base), of = f => fl.find(x => x.fam === f), on = S.targets.map(t => of(t.fam)).filter(Boolean), room = { prefix: STATE.base.mp != null ? STATE.base.mp : 3, suffix: STATE.base.ms != null ? STATE.base.ms : 3 };
-    const L = HIGH().goes(STATE.slug, S.targets.map(t => t.fam)).filter(x => { const f = of(x.fam); return f && on.filter(y => y.side === f.side).length < room[f.side] && !on.some(y => y.fam === f.fam || [...y.groups].some(g => f.groups.has(g))) && !(f.essOnly && on.some(y => y.essOnly)) && !(f.desecOnly && on.some(y => y.desecOnly)); }).slice(0, 3);
+    const L = HIGH().goes(STATE.slug, S.targets.map(t => t.fam)).filter(x => { const f = of(x.fam); return f && !lone(STATE, f.tiers[0]) && on.filter(y => y.side === f.side).length < room[f.side] && !on.some(y => y.fam === f.fam || [...y.groups].some(g => f.groups.has(g))) && !(f.essOnly && on.some(y => y.essOnly)) && !(f.desecOnly && on.some(y => y.desecOnly)); }).slice(0, 3);
     return L.length ? `<div class="goes"><p class="note"><b>Goes well with these</b> (top players wear them together)</p><div class="row">${L.map(x => `<button class="btn small" type="button" data-goes="${esc(x.fam)}" title="${x.p}% of those with ${esc(nameOf(x.of, STATE.slug))} also have it">+ ${esc(nameOf(x.fam, STATE.slug))} <span class="note num">${x.p}%</span></button>`).join('')}</div></div>` : '';
   }
   function goesAdd(fam) { const f = ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === fam); if (!f) return; S.autoTargets = false; S.goal = 'exact'; S.targets.push({ fam, maxTier: Math.min(Math.max(...S.targets.map(t => t.maxTier)), Math.max(...f.tiers.map(t => t.tier))) }); parseCurrent(); renderItem(); renderTargets(); renderExplore(); renderComps(); persist(); goalEdit(); }
@@ -1129,7 +1131,7 @@ window.craftMount = function (ROOT, API) {
   const LONG_SHOT = 0.1;
   const ideaRoute = (o, known) => o.routes.map(r => { const left = Math.min(missEx(r, known), ideaSale(o, known)); return { r, left, need: Math.max(0, (r.cost + nowDiv() * DIV() + lineEx() - (1 - r.p) * left) / r.p) }; }).sort((a, b) => a.need - b.need)[0];
   /** Average profit of one try at a sale price, on the route that earns most there. */
-  const ideaSale = (o, w) => { const v = parseAmt(o.price); return v > 0 ? v * DIV() : Math.min(w(asItem(STATE.slug, o.targets, STATE.base, STATE.ilvl)), 3 * (nowDiv() * DIV() + Math.min(...o.routes.map(r => r.cost / r.p)))); };
+  const ideaSale = (o, w) => { const v = parseAmt(o.price); return v > 0 ? v * DIV() : Math.min(w(asItem(STATE.slug, o.targets, STATE.base, STATE.ilvl, STATE.socks)), 3 * (nowDiv() * DIV() + Math.min(...o.routes.map(r => r.cost / r.p)))); };
   const ideaProfit = (o, w) => { const v = ideaSale(o, w), now = nowDiv() * DIV(); return Math.max(...o.routes.map(r => r.p * v + (1 - r.p) * Math.min(v, missEx(r, w)) - r.cost - now)); };
   const ideaOn = o => S.goal === 'exact' && tKey(mustOf(S.targets)) === tKey(o.targets);
   function renderIdeas() {
@@ -1214,7 +1216,7 @@ window.craftMount = function (ROOT, API) {
     const run = (r, n, seed) => { const rng = ENG.mulberry32(seed), two = omen != null && omen < ENG.price(r.ex); let v = 0, c = 0, hit = 0; for (let i = 0; i < n; i++) { const y = shopTry(st, r, rng, good, two), z = Math.min(top, w(y.st)); v += z; c += y.cost; if (z >= DIV() / 2) hit++; } return Object.assign({ v: v / n, c: c / n, hit: hit / n, two }, r); };
     const L = shopRecipes(x.s).map(r => run(r, 200, 7)).sort((a, b) => b.v / 2 - b.c - (a.v / 2 - a.c)).slice(0, 3); await new Promise(r => setTimeout(r, 0));
     const b = L.map(r => run(r, 1500, 99)).sort((a, b) => b.v / 2 - b.c - (a.v / 2 - a.c))[0]; if (!b) return null;
-    const kind = DEM.kind(x.s), want = ENG.familyList(x.s, SHOP_ILVL, st.base).filter(f => !f.any && !f.desecOnly && DEM.rank(f, kind) < Infinity).sort((a, b) => DEM.rank(a, kind) - DEM.rank(b, kind)).map(f => nameOf(f.fam, x.s).replace(/^[#%+\s]+(to |increased )?/, '').replace(/all (chaos|cold|fire|lightning|physical) spell/i, 'one element\u2019s Spell')).filter((n, i, A) => A.indexOf(n) === i).slice(0, 7);
+    const kind = DEM.kind(x.s), want = ENG.familyList(x.s, SHOP_ILVL, st.base).filter(f => !f.any && !f.desecOnly && !idle(st, f.tiers[0]) && DEM.rank(f, kind) < Infinity).sort((a, b) => DEM.rank(a, kind) - DEM.rank(b, kind)).map(f => nameOf(f.fam, x.s).replace(/^[#%+\s]+(to |increased )?/, '').replace(/all (chaos|cold|fire|lightning|physical) spell/i, 'one element\u2019s Spell')).filter((n, i, A) => A.indexOf(n) === i).slice(0, 7);
     return { s: x.s, b: x.b, also: x.also, r: b, want, score: b.v / 2 - b.c, pay: Math.min(b.v / 2, SHOP_CEIL * b.c) - b.c };
   }
   /** Everything the list is worked out from: prices (the nightly ones and typed ones), the player's own sales and marks, and the rules and code themselves. The same mark gives the same list (every try is seeded), so
@@ -1390,7 +1392,7 @@ window.craftMount = function (ROOT, API) {
     const fl = ENG.familyList(info.slug, lvl), kind = DEM.kind(info.slug);
     // an essence or alloy mod that only counts as one of the ordinary kind (+3 to all Attack Skills as a +3 to Melee Skills) stands for that one
     const as = x => { const a = (x.m && x.m.also) || {}; return fl.some(f => f.fam === (x.m || {}).fam) ? [x.m.fam, x.m.tier] : Object.entries(a).filter(([k, t]) => t < 99 && fl.some(f => f.fam === k)).sort((p, q) => p[1] - q[1])[0] || []; }, of = x => x.m && !x.unk && fl.find(f => f.fam === as(x)[0]);
-    const have = info.mods.filter(of), want = have.filter(x => DEM.rank(of(x), kind) < Infinity || of(x).essOnly), pick = all || !want.length ? have : want, targets = [];
+    const have = info.mods.filter(of), one = { slug: info.slug, socks: info.socks }, want = have.filter(x => !lone(one, x.m) && (DEM.rank(of(x), kind) < Infinity || of(x).essOnly)), pick = all || !want.length ? have : want, targets = [];
     for (const x of pick) { const [fam, maxTier] = as(x); if (!targets.some(t => t.fam === fam)) targets.push({ fam, maxTier }); }
     return { pick, targets, memo: { s: info.slug, b: info.base.n, n: info.rarity === 'rare' && info.name || info.base.n, left: info.mods.filter(x => !pick.includes(x)).map(x => noRange(x.text) || 'a hidden mod'), more: have.length > pick.length } };
   }
@@ -1624,7 +1626,7 @@ window.craftMount = function (ROOT, API) {
     const own = c.asIs != null ? `You priced one like it at ${divTxt(c.asIs)}. ` : '';
     let best = null;
     if (!info.corrupted) {
-      best = await ENG.quickIdea(state, f => (idle(state, f.tiers[0]) ? Infinity : DEM.rank(f, kind)), Object.assign(econOpts(), { currentValueDiv: c.asIs != null ? c.asIs : c.est, value: c.w, known: seenPrices(slug), learn: c.learn, priceOf: l => { const b = mine(FRESH).find(x => setKey(x.s, x.t) === setKey(slug, l)); return b ? b.d * DIV() : null; }, estOf: l => c.w(asItem(slug, l, state.base, state.ilvl)), knownSets: mine(FRESH).filter(b => b.s === slug && b.t.length > 1).map(b => b.t) }), () => !SORTING && !QUICK);
+      best = await ENG.quickIdea(state, f => (idle(state, f.tiers[0]) ? Infinity : DEM.rank(f, kind)), Object.assign(econOpts(), { currentValueDiv: c.asIs != null ? c.asIs : c.est, value: c.w, known: seenPrices(slug), learn: c.learn, priceOf: l => { const b = mine(FRESH).find(x => setKey(x.s, x.t) === setKey(slug, l)); return b ? b.d * DIV() : null; }, estOf: l => c.w(asItem(slug, l, state.base, state.ilvl, state.socks)), knownSets: mine(FRESH).filter(b => b.s === slug && b.t.length > 1).map(b => b.t) }), () => !SORTING && !QUICK);
       if (best === undefined) return null;   // sorting was closed: look again next time
     }
     const say = o => onItem(info, state, () => o.targets.filter(t => !state.mods.some(x => x.m.fam === t.fam && x.m.tier <= t.maxTier)).map(t => goalName(t).replace(/ \(T.*$/, '')).join(' and '));
@@ -2082,7 +2084,7 @@ window.craftMount = function (ROOT, API) {
 
 
   // ---------- before you sell: the finishing touches, in the order to do them ----------
-  function famValue(fam) { const f = STATE && DEM ? ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === fam) : null; const k = f ? DEM.rank(f, DEM.kind(STATE.slug)) : Infinity; return k === Infinity ? 0.05 : 1 / (1 + k); }
+  function famValue(fam) { const f = STATE && DEM ? ENG.familyList(STATE.slug, STATE.ilvl).find(x => x.fam === fam) : null; const k = f && !lone(STATE, f.tiers[0]) ? DEM.rank(f, DEM.kind(STATE.slug)) : Infinity; return k === Infinity ? 0.05 : 1 / (1 + k); }
   /** A closed section that holds the answer opens by itself, and shuts when it no longer does. In between it stays as the player left it. */
   const autoOpen = (d, on) => { if (d && d.auto !== on) { d.auto = on; d.classList.toggle('shut', !on); d.open = on || !!(window.allOpen && allOpen('craft')); } };
   const FIN_TAG = { yes: ['good', 'Do it'], no: ['', 'Skip'], maybe: ['warn', 'Maybe'], risk: ['bad', 'Gamble'], ok: ['good', 'Done'] };

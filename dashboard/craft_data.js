@@ -375,6 +375,8 @@ Unrevealed Prefix Modifier (desecrated)
     function demandRank(f, kind) { const w = demandWant(f, kind); return w < GOOD ? Infinity : (1 - w) / w / 0.22; }
     return { kind: demandKind, want: demandWant, rank: demandRank, txt: wantTxt, WORD: DEMAND_WORD };
   };
-  const data = { ENCHANT, COND, NICHE, IDLE, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, GOOD, LIFE, DEMAND, FILLER };
+  /* Stronger augments on an item that can only have one socket are no good mod, whatever top players wear: theirs came with two (the owner's rule, 2 Jan 2027). */
+  const SOCKETED = /increased effect of socketed augment items/i;
+  const data = { ENCHANT, COND, NICHE, IDLE, SOCKETED, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, GOOD, LIFE, DEMAND, FILLER };
   if (typeof module !== 'undefined' && module.exports) module.exports = data; else root.PoE2CraftData = data;
 })(typeof self !== 'undefined' ? self : this);
