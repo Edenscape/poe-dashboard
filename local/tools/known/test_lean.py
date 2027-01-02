@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test_lean.py: Deflection and "Armour also applies to Elemental Damage" count by how much Evasion or Armour the item itself has (the owner's choice, 2 Jan 2027). About a minute.
+"""test_lean.py: Deflection and "Armour also applies to Elemental Damage" count by how much Evasion or Armour the item itself has (the owner's choice, 2 Jan 2027), and less damage from Deflected Hits by its Evasion and its own Deflection. About a minute.
 
   python3 -X utf8 local/tools/known/test_lean.py [--show]
 
@@ -8,7 +8,7 @@ Prices are the copy in prices.json. Needs what test_advice.py needs. Works on a 
 import argparse, json, os, shutil, subprocess, sys, tempfile
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..', '..', '..'); A = argparse.ArgumentParser(); A.add_argument('--show', action='store_true'); A = A.parse_args()
-DEF, ARM, FIRE = 'Gain Deflection Rating equal to (24-26)% of Evasion Rating', '+(44-50)% of Armour also applies to Elemental Damage', '+(41-45)% to Fire Resistance'
+DEF, ARM, FIRE, PRE = 'Gain Deflection Rating equal to (24-26)% of Evasion Rating', '+(44-50)% of Armour also applies to Elemental Damage', '+(41-45)% to Fire Resistance', 'Prevent +(3-5)% of Damage from Deflected Hits'
 SCORE = """([slug, base, mods, txt, w]) => { const K = window.PoE2CraftData, E = window.__E; return K.leanKit(n => window.gearBase(n), () => E.filterBases())({ slug, base: { n: base }, mods: mods.map(t => ({ m: { txt: t } })) }, txt, w); }"""
 bad = 0; tmp = tempfile.mkdtemp(prefix='lean-'); srv = None
 def say(ok, name, more=''):
@@ -30,11 +30,21 @@ try:
         say(sc('Body_Armours_str_dex', 'Thane Mail', ['(101-110)% increased Armour'], DEF) == E[3], 'more Armour does nothing for Deflection')
         say(sc('Body_Armours_dex', 'Corsair Coat', [big], FIRE) == 0.77 and sc('Body_Armours_dex', 'Corsair Coat', [big], DEF, 0.2) == 0.2 and sc('Body_Armours_dex', 'No Such Coat', [big], DEF) == 0.77, 'other mods, filler and unknown bases stay as they were')
         say(sc('Bucklers', 'Desert Buckler', [], DEF, 0.5) >= 0.5 > sc('Shields_str_dex', 'Golden Targe', [], DEF, 0.5), 'a buckler is held against bucklers')
+        # less damage from Deflected Hits: by the item's Evasion and by its own Gain Deflection
+        P = lambda slug, base, mods, w=0.45: sc(slug, base, mods, PRE, w); dx, sd = ('Body_Armours_dex', 'Corsair Coat'), ('Body_Armours_str_dex', 'Thane Mail'); low = 'Gain Deflection Rating equal to (8-11)% of Evasion Rating'
+        D = [P(*dx, [big, '+(200-220) to Evasion Rating', DEF]), P(*dx, [big, '+(200-220) to Evasion Rating']), P(*dx, [DEF]), P(*dx, []), P(*sd, [DEF]), P(*sd, [])]
+        say(D[0] > D[1] > D[2] == 0.45 > D[3] >= 0.4 and D[2] > D[4] and D[5] == 0.4, 'less from Deflected Hits: strong evasion with and without Deflection, a bare base with and without, a hybrid with and without', D)
+        say(P(*dx, [big]) < P(*dx, [big, low]) < P(*dx, [big, DEF]), 'a low Deflection line lifts it less than a top one')
+        say(P('Body_Armours_dex', 'No Such Coat', [big, DEF]) == 0.45 and P(*sd, ['(101-110)% increased Armour', DEF]) == D[4] and sc(*dx, [big, PRE], DEF) == sc(*dx, [big], DEF), 'an unknown base stays as it was, Armour does nothing for it, and Gain Deflection is not moved by it')
+        h = lambda: P('Body_Armours_dex', 'Hardleather Coat', ['+(200-220) to Evasion Rating', '(60-70)% increased Evasion Rating']); own = h(); pg.evaluate("() => { const B = window.PoE2CraftData.BASE_IMPLICITS; for (const k in B) if (/^Gain Deflection/.test(k)) { window.__k = [k, B[k]]; delete B[k]; } }"); bare = h(); pg.evaluate("() => { const [k, v] = window.__k; window.PoE2CraftData.BASE_IMPLICITS[k] = v; }")
+        say(own > bare, "the Deflection on a Hardleather Coat's own base counts", [own, bare])
         # what an item is worth: the same lines, one with the mod and one with Fire Resistance, on a strong and on a weak item
         W = lambda base, lines: pg.evaluate("async ([b, l]) => (await crWorth(b, l))[0]", [base, lines]); life, d = '+120 to maximum Life', 'Gain Deflection Rating equal to 25% of Evasion Rating'; inc = {'Corsair Coat': '105% increased Evasion Rating', 'Thane Mail': '30% increased Armour and Evasion'}
         V = {n: [W(n, [l, life, x]) for x in (d, '+43% to Fire Resistance')] for n, l in inc.items()}; gain = {n: v[0] / v[1] for n, v in V.items()}
         say(gain['Corsair Coat'] > 1.1 and gain['Thane Mail'] < 1, 'Deflection is worth more than Fire Resistance on strong evasion, and less on a weak hybrid', [V, gain])
-        for base, cls, lines in (('Corsair Coat', 'Body Armours', [inc['Corsair Coat'], life, d]), ('Thane Mail', 'Body Armours', [inc['Thane Mail'], life, d]), ('Massive Mitts', 'Gloves', ['105% increased Armour', '+47% of Armour also applies to Elemental Damage'])):
+        pre = 'Prevent +4% of Damage from Deflected Hits'; V2 = {k: [W(b, L + [x]) for x in (pre, '+43% to Fire Resistance')] for k, (b, L) in dict(strong=('Corsair Coat', [inc['Corsair Coat'], life, d]), plain=('Corsair Coat', [inc['Corsair Coat'], life]), weak=('Thane Mail', [inc['Thane Mail'], life])).items()}; g2 = {k: v[0] / v[1] for k, v in V2.items()}
+        say(g2['strong'] > g2['plain'] > g2['weak'], 'less from Deflected Hits beside Fire Resistance: most on strong evasion with Deflection, least on a weak hybrid', [V2, g2])
+        for base, cls, lines in (('Corsair Coat', 'Body Armours', [inc['Corsair Coat'], life, d]), ('Thane Mail', 'Body Armours', [inc['Thane Mail'], life, d]), ('Massive Mitts', 'Gloves', ['105% increased Armour', '+47% of Armour also applies to Elemental Damage']), ('Corsair Coat', 'Body Armours', [inc['Corsair Coat'], life, d, pre])):
             t = '\n'.join(['Item Class: ' + cls, 'Rarity: Rare', 'Known Lean', base, '--------', 'Item Level: 82', '--------'] + lines); pg.evaluate("async t => { await document.querySelector('#craft .cr').__crClip(t, () => {}); }", t); pg.wait_for_timeout(2500)
             s = pg.evaluate("document.querySelector('#craft .cr').innerText"); say('Not counted as good here' not in s and 'NaN' not in s and 'undefined' not in s and len(s) > 300, 'the page opens on ' + base, s[:400])
         say(not errs, 'no script errors', errs); b.close()

@@ -345,8 +345,10 @@ Unrevealed Prefix Modifier (desecrated)
   const IDLE = [[/^\S+ increased elemental damage with attacks$/i, /mace|quartersta|talisman/i], [/^\S+ to accuracy rating$/i, /spear/i]];
   /* How wanted a mod is on a kind of item, from DEMAND, FILLER and what top players wear. worn: gives WORN, or the fresher one that came with the nightly prices. */
   /* Deflection comes out of the item's own Evasion and "Armour also applies to Elemental Damage" out of its Armour (and the rest worn), so what the two are worth goes by how much of it the item has (the owner's choice, 2 Jan 2027).
-     1 is a good base of only that defence with no defence mods. More lifts the mod to at most 1.2 times, less (a hybrid, a low base) takes it to 0.7 at the least, and never below "good". The three figures are our own choice. */
-  const LEANS = [[DEFLECT, 1, /evasion/, 'dex'], [ARM_ELE, 0, /armour/, 'str']], bareLine = t => String(t || '').toLowerCase().split(/;|\n/)[0].replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim();
+     1 is a good base of only that defence with no defence mods. More lifts the mod to at most 1.2 times, less (a hybrid, a low base) takes it to 0.7 at the least, and never below "good". The three figures are our own choice.
+     Less damage from Deflected Hits is worth as much as the build deflects, and that is its Evasion times all it turns into Deflection: 1 is a good bare Evasion base with a top Gain Deflection line. ELSE is what the rest of the build is taken to turn, in %, as much as one such line (our own figure). */
+  const ELSE = 25;
+  const LEANS = [[DEFLECT, 1, /evasion/, 'dex'], [ARM_ELE, 0, /armour/, 'str'], [/^prevent of damage from deflected hits$/, 1, /evasion/, 'dex', 1]], bareLine = t => String(t || '').toLowerCase().split(/;|\n/)[0].replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim();
   /* On a martial weapon both crit mods go by what they do to the damage of a crit build (the owner's order, 2 Jan 2027). Since patch 1.0 the chance is a local increase, so it multiplies the base's own: the same line gives a 15% dagger three times what it
      gives a 5% sword, and each of the two is worth more beside the other. CRITTER is what the rest of the build is taken to add: twice the chance and twice the Critical Damage Bonus (our own figure; the tree gives little chance since 1.0). */
   const CRITTER = { chance: 2, bonus: 2, base: 500 }, CRITS = [/^increased critical hit chance$/, /^to critical damage bonus$/], critOf = txt => CRITS.findIndex(re => re.test(bareLine(txt)));
@@ -375,7 +377,9 @@ Unrevealed Prefix Modifier (desecrated)
       }
       return flat * (1 + inc / 100) / r;
     };
-    return (st, txt, w) => { const L = w >= GOOD && leanOf(txt), r = !L ? null : L === CRITS ? critGain(st && st.base && of(st.base.n), st && st.mods, txt) : share(st, L); return r == null ? w : r === 0 && L === CRITS ? 0 : Math.min(1, Math.max(GOOD, w * (r >= 1 ? Math.min(1.2, 1 + 0.2 * (r - 1)) : Math.max(0.7, 1 - 0.35 * (1 - r))))); };
+    /** How much of its Evasion is turned into Deflection, by the item's own lines (the base's too) and the rest of the build, beside a top line and the rest. */
+    const turned = st => { const n = String(st.base.n), own = Object.keys(BASE_IMPLICITS).filter(t => DEFLECT.test(bareLine(t)) && BASE_IMPLICITS[t].split('|').includes(n)).map(t => [t]); for (const x of st.mods || []) if (x.m && DEFLECT.test(bareLine(x.m.txt))) own.push([x.m.txt, x.at]); return (ELSE + own.reduce((s, [t, at]) => s + rollIn(t, at), 0)) / (ELSE + 25); };
+    return (st, txt, w) => { const L = w >= GOOD && leanOf(txt), r0 = !L ? null : L === CRITS ? critGain(st && st.base && of(st.base.n), st && st.mods, txt) : share(st, L), r = r0 && L[4] ? r0 * turned(st) : r0; return r == null ? w : r === 0 && L === CRITS ? 0 : Math.min(1, Math.max(GOOD, w * (r >= 1 ? Math.min(1.2, 1 + 0.2 * (r - 1)) : Math.max(0.7, 1 - 0.35 * (1 - r))))); };
   };
   /* ---------- a piece of armour is priced by its whole defence (the owner's order, 2 Jan 2027) ----------
      Base, flat and % Armour, Evasion and Energy Shield multiply, so these lines are not added up one by one: the item's defence is worked out as the game does and set beside a good bare base of its type. What the lines give over that is counted in

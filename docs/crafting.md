@@ -287,10 +287,12 @@ The owner's rule: "increased effect of Socketed Augment Items" (Essence of Horro
 The owner's choice: "Gain Deflection Rating equal to % of Evasion Rating" and "% of Armour also applies to Elemental Damage" are wanted more on an item with much Evasion or Armour of its own, and less on a hybrid or a low base.
 - **How:** `leanKit` in `craft_data.js` works out the item's own Armour or Evasion (base, flat and increased mods, with their rolls) beside the lowest tier 1 or 2 base of only that defence. As much as that leaves the score as it was; twice as much gives 1.2 times, the most; less takes it down to 0.7 times at the least, never under "good" (0.4).
   A body armour's Deflection goes from 0.77 to 0.92 on a strong evasion coat and 0.65 on a bare Armour and Evasion one. The 1.2, 0.7 and the slopes are our own figures, not measured from prices.
+- **Less damage from Deflected Hits** (a bone's mod, body armour) is worth as much as the build deflects: the item's Evasion as above, times what is turned into Deflection (`turned`): its own Gain Deflection lines with their rolls, a Hardleather Coat's own line too, and 25% from the rest of the build (`ELSE`, our own figure).
+  Its 0.45 stays on a bare evasion base with a top Gain Deflection. Strong evasion gives 0.54 with that line and 0.50 without, a bare base without it 0.40, a bare hybrid 0.40. So it moves little: 0.45 is close to the floor for a good mod (0.4).
 - **Where it counts:** the estimate (`modValue`), the targets filled in, the ideas and quick plans, ready-made goals, Bases to buy. Since it reads the mods on the item, a defence mod that lands lifts the other. Which mods are good does not change.
 - Shields are held against tower shields for Armour and against bucklers for Evasion. A base without figures stays as it was. Quality and runes are not counted.
 - `local/tools/known/test_lean.py`.
-- Not done: what a missed reveal is still good for (`setUse`) and the order of the list a goal is picked from go by the kind of item only. The page does not say why the score moved.
+- Not done: it does not lift Gain Deflection in turn (about a tenth more prevented, 2% on the score), and the same line on spear bases is not read. What a missed reveal is still good for (`setUse`) and the order of the list a goal is picked from go by the kind of item only. The page does not say why the score moved.
 
 ## Crit on weapons goes by the base and by both lines (2 Jan 2027)
 The owner's order. Since patch 1.0 Critical Hit Chance on a martial weapon is a local increase ("57 to 66% increased"), so it multiplies the base's own chance: 5% on most types, 10% on quarterstaves, 15% and up on daggers.
