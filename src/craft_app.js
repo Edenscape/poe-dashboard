@@ -565,18 +565,18 @@ window.craftMount = function (ROOT, API) {
   }
   /** One move on the page. n = its number, first = the engine's look at the very next move (its odds and what it replaces). */
   function moveHtml(m, n, first, now) {
-    const cost = m.free && !m.omens.length ? 'free' : m.cost == null ? '' : moneyLike(m.cost, COST_REF);
+    const cost = m.free && !m.omens.length ? 'free' : m.cost == null ? 'no price' : moneyLike(m.cost, COST_REF), each = n => { const p = m.cost > 0 && m.omens.length ? ENG.price(n) : null; return p > 0 ? ` <span class="num">${moneyLike(p, COST_REF)}</span>` : ''; };
     const pic = ico(m.unit || m.use, 'orb');
     return `<li class="mv${now ? ' now' : ''}${pic ? ' pic' : ''}">${pic ? `<span class="mv-i">${pic}${n ? `<span class="mv-n" aria-hidden="true">${n}</span>` : ''}</span>` : `<span class="mv-n" aria-hidden="true">${n || '•'}</span>`}<div class="mv-b">
       ${m.when ? `<p class="mv-when">${esc(m.when)}</p>` : ''}
       <p class="mv-use"><b>${esc(m.use)}</b>${m.on ? ' ' + esc(m.on) : ''}${m.slot ? ' <span class="pill acc" title="' + (isJewel() ? 'A jewel holds one Liquid Emotion mod' : 'An item holds one essence or alloy mod, or two with Astrid\u2019s Creativity') + '">takes the ' + (isJewel() ? 'emotion' : 'essence') + ' slot</span>' : ''}</p>
-      ${m.omens.map(o => `<p class="mv-om">${ico((PoE2Craft.CAT_USE.exec(o.n) || [])[2] || o.n, 'sm')}<span><b>${o.alt ? 'With' : PoE2Craft.CAT_USE.test(o.n) ? 'First use' : 'First turn on'} ${esc(o.n)}</b> ${esc(o.fx)}</span></p>`).join('')}
+      ${m.omens.map(o => `<p class="mv-om">${ico((PoE2Craft.CAT_USE.exec(o.n) || [])[2] || o.n, 'sm')}<span><b>${o.alt ? 'With' : PoE2Craft.CAT_USE.test(o.n) ? 'First use' : 'First turn on'} ${esc(o.n)}</b>${each(o.n)} ${esc(o.fx)}</span></p>`).join('')}
       ${m.tip ? `<p class="mv-om mv-tip">${ico(m.tip.n, 'sm')}<span><b>Worth adding: ${esc(m.tip.n)}</b> ${esc(m.tip.t)}</span></p>` : ''}
       ${first && first.victimIdxs && first.victimIdxs.length > 1 ? `<p class="mv-gets">Put one on each: ${first.victimIdxs.map(i => `<b>${itemLine(i)}</b>`).join(', ')}.</p>` : ''}${m.gets ? `<p class="mv-gets">${esc(m.gets)}</p>` : ''}${m.good ? goodList(m.good, first) : ''}${m.after ? `<p class="mv-gets">${esc(m.after)}</p>` : ''}
       ${first && first.victim ? `<p class="mv-gets">Put it on <b>${first.victimIdx != null && itemLine(first.victimIdx) ? itemLine(first.victimIdx) : esc(rangeTxt(first.victim))}</b>. ${markWhy(first)}</p>` : ''}
       ${m.then ? `<p class="mv-then">${esc(m.then)}</p>` : ''}
       ${first && (first.hit >= 0.0005 || first.flux) || m.share < 0.95 ? `<p class="mv-share">${[first && first.hit >= 0.0005 ? `${ten(first.hit)}<b class="num">${pctf(first.hit)}</b> to hit` : '', first && first.flux ? `<b class="num">${pctf(first.flux)}</b> for one ${first.fluxTo.op} can turn` : '', m.share < 0.95 ? `needed in ${pctf(m.share, 0)} of tries` : ''].filter(Boolean).join(' · ')}</p>` : ''}
-    </div><span class="mv-c num">${cost}</span></li>`;
+    </div><span class="mv-c num"><small>This step</small>${cost}</span></li>`;
   }
   /** Put the engine's next move on the matching step (normally the first one). */
   function nowAt(M, first) { if (!first) return -1; const i = M.findIndex(m => (m.unit || m.use) === first.op || (first.op === PoE2Craft.REVEAL_OP && /^Reveal/.test(m.use))); return i; }
@@ -1080,14 +1080,14 @@ window.craftMount = function (ROOT, API) {
   function craftNote() {
     if (!TRK || !TRK.id || !TRK.log.length || IS_EX || !STATE || !INFO) return;
     const L = crafts(), i = L.findIndex(c => c.id === TRK.id), T = TRK.targets || TARGETS;
-    const e = Object.assign(i >= 0 ? L[i] : { at: Date.now() }, { id: TRK.id, lg: BUNDLE.prices.league, name: shortItem(), goal: T.some(t => t.anyGood) ? 'one more good mod' : T.map(shortGoal).join(', ').slice(0, 200), spent: TRK.spent, exp: TRK.exp, start: TRK.start, steps: TRK.log.length, items: 1 + TRK.log.filter(x => x.op === 'New item').length, done: !!(T.length && ENG.allSatisfied(STATE, T)), text: $('#item-text').value });
+    const e = Object.assign(i >= 0 ? L[i] : { at: Date.now() }, { id: TRK.id, lg: BUNDLE.prices.league, name: shortItem(), goal: T.some(t => t.anyGood) ? 'one more good mod' : T.map(shortGoal).join(', ').slice(0, 200), spent: TRK.spent, exp: TRK.exp, start: TRK.start, steps: TRK.log.length, log: TRK.log.slice(-40).map(x => Object.assign({}, x)), items: 1 + TRK.log.filter(x => x.op === 'New item').length, done: !!(T.length && ENG.allSatisfied(STATE, T)), text: $('#item-text').value });
     if (i < 0) L.unshift(e); S.crafts = L.slice(0, 60); persist(); renderCrafts();
   }
   function renderCrafts() {
     const v = $('#crafts-view'); if (!v) return; const L = crafts().filter(c => c.lg === BUNDLE.prices.league), div = DIV();
     $('#crafts-n').textContent = L.length ? L.length + ' logged' : 'fills up as you follow plans';
     if (!L.length) { v.innerHTML = '<p class="note">Use a plan\u2019s step and copy the item again: the craft is logged here by itself, what it cost against what the plan expected, and what it sold for once you say.</p>'; return; }
-    v.innerHTML = window.craftLists ? window.craftLists.crafts(L, { esc, money, divTxt, sgn, div, n: CRAFT_N, more: k => moreBtn('cl', k), state: id => (TRK && TRK.id === id ? 'In progress' : shelf().some(x => x.trk.id === id) ? 'Waiting for its next copy' : 'Stopped') }) : '';
+    v.innerHTML = window.craftLists ? window.craftLists.crafts(L, { esc, like: moneyLike, money, divTxt, sgn, div, n: CRAFT_N, more: k => moreBtn('cl', k), state: id => (TRK && TRK.id === id ? 'In progress' : shelf().some(x => x.trk.id === id) ? 'Waiting for its next copy' : 'Stopped') }) : '';
   }
   async function craftClick(e) {
     const d = e.target.closest('[data-cldel]'), b = e.target.closest('[data-clsold]');
@@ -1730,7 +1730,7 @@ window.craftMount = function (ROOT, API) {
   function gameAnswer() {
     LAST_MOVE = null;
     const call = callNow(); if (!call || call === 'wait') return null;
-    const w = worthNow() || 0, name = shortItem(), worth = w >= sellMinDiv() ? `Worth ${estTxt(w * DIV())}.` : '', out = (title, kind, m, text, d) => ({ title: title + ': ' + name, kind, step: m ? m.step : '', add: m ? m.add : '', pics: m ? m.pics : [], odds: m ? m.odds || '' : '', goal: m ? m.goal || [] : [], text, ...boxFacts(INFO, STATE), d: Object.assign({ sell: false, craft: false, sort: 0, why: [m ? 'Next: ' + m.step + (m.add ? ', ' + m.add.charAt(0).toLowerCase() + m.add.slice(1) : '') + '.' : '', m && m.odds ? m.odds + '.' : '', text].filter(Boolean).join(' ') }, d) });
+    const w = worthNow() || 0, name = shortItem(), worth = w >= sellMinDiv() ? `Worth ${estTxt(w * DIV())}.` : '', out = (title, kind, m, text, d) => ({ title: title + ': ' + name, kind, step: m ? m.step : '', add: m ? m.add : '', pics: m ? m.pics : [], odds: m ? m.odds || '' : '', goal: m ? m.goal || [] : [], text: text + spentSay(kind === 'bad' || call === 'done'), ...boxFacts(INFO, STATE), d: Object.assign({ sell: false, craft: false, sort: 0, why: [m ? 'Next: ' + m.step + (m.add ? ', ' + m.add.charAt(0).toLowerCase() + m.add.slice(1) : '') + '.' : '', m && m.odds ? m.odds + '.' : '', text].filter(Boolean).join(' ') }, d) });
     const bn = baseNow(), sell = w >= sellMinDiv(), src = isEst() ? estTxt(w * DIV()) : 'about ' + divTxt(w);
     if (call === 'reveal') return out('Reveal its hidden mods', 'warn', null, 'At the Well of Souls. Then copy it again.', { g: 2 });
     if (noCraft()) {
@@ -2376,6 +2376,10 @@ window.craftMount = function (ROOT, API) {
     const ref = c.p95 || c.p80 || c.p50, f = v => (v == null ? FAR : moneyLike(v, ref)), V = lastResult && lastResult.V, gain = V != null ? V - nowDiv() * DIV() : null, far = gain != null && !mineOn() && (c.p80 == null || c.p80 > gain);
     return `<div class="trk-odds" role="group" aria-label="What finishing can cost from here"><div><small>Typical</small><b class="num">${f(c.p50)}</b></div><div><small>Unlucky, 1 in 5</small><b class="num">${f(c.p80)}</b></div><div><small>Very unlucky, 1 in 20</small><b class="num">${f(c.p95)}</b></div></div><p class="note">Still to spend from here, replacements included.${far ? ` An unlucky run costs more than finishing adds (${money(Math.max(0, gain))}). This is worked out again after every step: stop when it says so.` : ''}</p>`;
   }
+  /** A craft that is over stays summed up under its item (ended in high.js) until another comes in. */
+  let ENDED = null; const endNow = () => (ENDED && !TRK && ENDED.text === $('#item-text').value ? ENDED : null), endOf = t => { ENDED = t.log.length ? Object.assign({}, t, { text: $('#item-text').value }) : null; };
+  const endHtml = t => (t.log.length && window.craftLists ? window.craftLists.ended(t, mineOn() ? null : nowDiv() * DIV(), { esc, money, like: moneyLike, est: estTxt, pay: payWord }) : '');
+  const spentSay = k => { const t = TRK ? k && TRK : endNow(), n = t ? t.log.length : 0; return n ? ` Spent ${money(t.spent)} in ${n} step${n > 1 ? 's' : ''}.` : ''; };   // the box over the game, once a craft is over
   function renderTrack() { trackDraw(); shelfPut(); }
   function trackDraw() {
     const box = $('#trk'), panel = $('#p-track'); if (!box || !panel) return;
@@ -2387,11 +2391,12 @@ window.craftMount = function (ROOT, API) {
       else if (res.nextElementSibling !== panel) res.parentNode.insertBefore(panel, res.nextElementSibling);
     }
     if (!TRK && GOING && STATE) return;   // what landed stays up while the next step is worked out
+    const over = STATE && endNow(); $('#trk-stop').hidden = !!over; if (over) { panel.hidden = false; $('#trk-sub').textContent = 'Over'; box.innerHTML = endHtml(over); return; }
     if (!TRK || !STATE) { panel.hidden = true; return; }
     panel.hidden = false;
     $('#trk-sub').textContent = TRK.log.length ? TRK.log.length + (TRK.log.length === 1 ? ' step' : ' steps') + ' · spent ' + money(TRK.spent) : 'Nothing spent yet';
-    const log = TRK.log.length ? '<ol class="trk-log">' + TRK.log.map(x => `<li>${esc(x.op)}${x.omens.length ? ' + ' + esc(x.omens.join(' + ')) : ''} · ${x.cost == null ? 'unpriced' : money(x.cost)} · ${esc(x.what)}</li>`).join('') + '</ol>' : '';
-    if (TARGETS.length && ENG.allSatisfied(STATE, TARGETS)) { box.innerHTML = `<div class="trk-call good"><h3>Done: ${TARGETS.some(t => t.anyGood) ? 'the good mod landed' : niceT().length ? 'every must-have is on the item' : 'every target is on the item'}</h3><p>${TRK.log.length} step${TRK.log.length === 1 ? '' : 's'}, about <b class="num">${money(TRK.spent)}</b> spent.</p>${niceLeft() || (roomOn(STATE) ? afterHtml([STATE], true) + nextBtn : '')}</div>${log}`; return; }
+    const CL = window.craftLists, log = TRK.log.length && CL ? '<h3 class="plan-t">Spent so far</h3>' + CL.steps(TRK.log, { esc, like: moneyLike }, 'Total so far') : '';
+    if (TARGETS.length && ENG.allSatisfied(STATE, TARGETS)) { box.innerHTML = `<div class="trk-call good"><h3>Done: ${TARGETS.some(t => t.anyGood) ? 'the good mod landed' : niceT().length ? 'every must-have is on the item' : 'every target is on the item'}</h3>${niceLeft() || (roomOn(STATE) ? afterHtml([STATE], true) + nextBtn : '')}</div>${endHtml(TRK)}`; return; }
     if (TRK.busy) { box.innerHTML = '<p class="note" role="status">Planning again from the new item…</p>' + log; return; }
     if (lastResult && lastResult.startOver) { box.innerHTML = `<div class="trk-call bad"><h3>${againTxt()}</h3><p>${overTxt()}</p></div><div class="trk-form trk-pastebox"><b>Have the next one? Paste it here to carry on</b><textarea id="trk-paste" spellcheck="false" style="min-height:90px" aria-label="The next item" placeholder="Paste the item"></textarea><div class="row"><button class="btn small primary" type="button" id="trk-pasteapply">Use this item</button><span class="note" id="trk-pmsg" role="status"></span></div></div>` + log; return; }
     const r = trkRoute(); if (!r || !r.first) { box.innerHTML = '<p class="note">Press Plan crafts to get a next move.</p>' + log; return; }
@@ -2436,7 +2441,7 @@ window.craftMount = function (ROOT, API) {
     const mv = theMove(r, nx);
     COST_REF = costRef(r); box.innerHTML = `<h3 class="plan-t">${call.cls === 'bad' ? 'If you carry on anyway' : 'Do this now'}</h3><ol class="moves">${moveHtml(mv, TRK.log.length + 1, nx, true)}</ol>${howMove(nx)}${whyMove(r, nx)}
       ${goalHtml(nx, !!mv.good)}
-      <div class="trk-call ${call.cls}"><h3>${call.h}</h3><p>${call.p}${TRK.spent ? ` You have spent ${money(TRK.spent)} so far; that is gone either way, so it does not count in this call.` : ''}</p>${call.cls === 'bad' ? '' : unluckyHtml(r)}</div>${form}${log}`;
+      <div class="trk-call ${call.cls}"><h3>${call.h}</h3><p>${call.p}${TRK.spent ? ` You have spent ${money(TRK.spent)} so far; that is gone either way, so it does not count in this call.` : ''}</p>${call.cls === 'bad' ? '' : unluckyHtml(r)}</div>${call.cls === 'bad' ? endHtml(Object.assign({}, TRK, { exp: 0 })) : ''}${form}${call.cls === 'bad' ? '' : log}`;
     if (nx.victimIdx != null && $('#trk-rem')) $('#trk-rem').value = String(nx.victimIdx);
     const sel = $('#trk-add'), line = $('#trk-line');
     if (sel && line) { line.value = sel.value; sel.onchange = () => { line.value = sel.value; }; }
@@ -2562,7 +2567,7 @@ window.craftMount = function (ROOT, API) {
     try {
       try { await refreshAll(false); } finally { PLAN_FIRST = false; } persist();
       if (!(await answered(text)) || TRK || !STATE) return;
-      GOING = false; if (planLeads()) startTrack(PLAN_TOP, old); else shelfDrop(old.id), $('#plan-note').textContent = `The good mod landed: ${old.log.length} step${old.log.length === 1 ? '' : 's'}, about ${money(old.spent)} spent.`;
+      GOING = false; if (planLeads()) startTrack(PLAN_TOP, old); else { shelfDrop(old.id); endOf(old); }
     } finally { GOING = false; if (!TRK) renderTrack(); }
   }
   async function trkCommit(newText, what) {
@@ -3002,7 +3007,7 @@ window.craftMount = function (ROOT, API) {
       const r = lastShown[+b.dataset.i]; if (!r) return;
       startTrack(r); seeTrack(true);
     });
-    $('#trk-stop').addEventListener('click', () => { if (TRK) shelfDrop(TRK.id); TRK = null; renderTrack(); renderTriage(); });
+    $('#trk-stop').addEventListener('click', () => { if (TRK) { shelfDrop(TRK.id); TRK.exp = 0; endOf(TRK); } TRK = null; renderTrack(); renderTriage(); });
     $('#trk').addEventListener('click', e => {
       const p = e.target.closest('[data-trkpick]'); if (p) { trkPick(p.dataset.trkpick); return; }
       if (e.target.id === 'trk-apply') { trkApply(); return; }

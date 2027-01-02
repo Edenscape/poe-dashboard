@@ -365,6 +365,17 @@ The owner's rule. Every roll changes what comes after, so nothing past the next 
   since only a followed craft knows what the first item cost. The numbered badge on the one move is always 1 outside Step by step (the verify skill reads the
   step by it).
 
+## What each step costs, and the sum at the end (2 Jan 2027)
+Asked by the owner.
+- **The step on show** has its cost under This step, for the orb and its omens together, with each omen's own price beside its name. A step with no listed price says so. What later steps cost is not said, as only the next one is ever shown.
+- **While a craft is followed:** Spent so far, a row for each step with what it did and what it cost, and Total so far.
+- **When it is over** (`ended` in `src/high.js`): every step, the total, what the plan expected, what the item was worth before and now, and whether it likely paid. The worths go by the low end and no profit is given as a figure, as everywhere; the real one is under Your crafts once the sale is typed in. An item under I'll use it has costs only.
+  Over means: the goal is met, a good mod landed and no plan leads, the call is to stop, or Stop was pressed. After Stop, or a call to stop, the plan's figure is left out, as it is for a finished item. The box over the game says Spent, in how many steps.
+- It stays under its item until another one comes in (`ENDED`); it is not there after a reload. **Your crafts** keeps the last 40 steps of each craft, under What each step cost.
+- A craft of over 12 steps is one row an orb. Another item, when the plan starts over, is a row at what the item was worth.
+- `local/tools/known/test_costs.py`. Not tested: a craft over several items on the page.
+- Not done: what a white base was bought for is not in the total, and neither are the gold and the trips to the bench. Crafts logged before this have no steps.
+
 ## The plan that adapts after every roll (28 Dec 2026)
 - **Goals that rarely land** (1 Jan 2027). Three faults together made five and six good mods look impossible, or twice as dear:
   - `START_MIN`: working out what starting over is worth stopped at 1 finished item in 2,000. Under that the plan never settled, threw every item away and finished none in 300,000. It is 1 in 100,000 now, and settles three times faster.
