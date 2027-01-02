@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""test_swords.py: made-up rare swords through the real crafting page, each held to the owner's rule on bones (nicheLast in src/craft_app.js). About three minutes.
+"""test_swords.py: made-up rare swords, amulets and belts through the real crafting page, each held to the owner's rule on bones (nicheLast in src/craft_app.js). About four minutes.
 
   python3 -X utf8 local/tools/known/test_swords.py [--show] [--only WORD] [--repo FOLDER]
 
 A sword to sell: the first step is never an Ancient bone, Omen of Abyssal Echoes or a lich omen, nor an orb of divines that the bone matches for a few Exalted; neither is the best single reroll; the
-dearer ones stay in the list. A sword to use: the lich omen leads as before. In the box a goal is never less likely than the step that reaches it. And two lines of armour have two names.
+dearer ones stay in the list. The same on amulets and belts (3 Jan 2027), but for the amulet that can still get +1 to Level of all Skills: there the omen leads, without Abyssal Echoes. A sword to use: the lich omen leads as before. In the box a goal is never less likely than the step that reaches it. And two lines of armour have two names.
 Of the first 30, 27 were wrong before the review of 1 Jan 2027 and 5 after it; the last two came out of the fresh check of 2 Jan 2027. Prices are the copy in prices.json. Needs what test_advice.py needs. Works on a copy."""
 import argparse, os, re, shutil, subprocess, sys, tempfile
 from playwright.sync_api import sync_playwright
@@ -43,6 +43,26 @@ SWORDS = [   # base, item level, lines
     # one good mod or none on a low base: by the estimate the plain bone loses a little and the omen gains a little, and the omen led the list again (2 Jan 2027)
     ('Dread Longsword', 78, ['Adds 27 to 54 Physical Damage', '13% increased Critical Hit Chance', '+10 to Maximum Rage']),
     ('Saw Blade', 75, ['Adds 40 to 75 Physical Damage', '91% increased Elemental Damage with Attacks', 'Causes 62% increased Stun Buildup', '23% increased Magnitude of Damaging Ailments you inflict', '+16 to Maximum Rage'])]
+LIFE, SPIRIT, ES, CRIT, MELEE, FIRE, COLD, LIGHT = '+145 to maximum Life', '+50 to Spirit', '+80 to maximum Energy Shield', '38% increased Critical Damage Bonus', '+3 to Level of all Melee Skills', '+41% to Fire Resistance', '+41% to Cold Resistance', '+41% to Lightning Resistance'
+JEWELS = [   # class, base, item level, lines, and whether the lich omen is right there: only with a suffix free and no levels on it yet
+    ('Amulets', 'Stellar Amulet', 82, [LIFE, MELEE], False),
+    ('Amulets', 'Stellar Amulet', 82, [LIFE, FIRE, CRIT, COLD], False),
+    ('Amulets', 'Stellar Amulet', 82, [SPIRIT, FIRE, CRIT, MELEE], False),
+    ('Amulets', 'Stellar Amulet', 82, [SPIRIT, LIFE, ES, MELEE], False),
+    ('Amulets', 'Gold Amulet', 82, [SPIRIT, LIFE, FIRE, '+3 to Level of all Spell Skills'], False),
+    ('Amulets', 'Gold Amulet', 79, [SPIRIT, LIFE, ES, '+3 to Level of all Projectile Skills', FIRE], False),
+    ('Amulets', 'Gold Amulet', 82, [SPIRIT, LIFE, FIRE, CRIT, COLD], False),
+    ('Amulets', 'Gold Amulet', 82, [SPIRIT, FIRE, CRIT, COLD], False),
+    ('Amulets', 'Gold Amulet', 82, [LIFE, SPIRIT, ES, FIRE, CRIT], True),
+    ('Amulets', 'Gold Amulet', 82, [SPIRIT, FIRE], None),   # both sides free: only with the omen for the suffix beside it
+    ('Belts', 'Heavy Belt', 82, ['+165 to maximum Life', FIRE, COLD], False),
+    ('Belts', 'Heavy Belt', 82, ['+165 to maximum Life', FIRE], False),
+    ('Belts', 'Heavy Belt', 82, [FIRE, COLD], False),
+    ('Belts', 'Heavy Belt', 82, ['+165 to maximum Life', '+290 to Armour', '30% increased Charm Charges gained', FIRE], False),
+    ('Belts', 'Heavy Belt', 75, ['+120 to maximum Life', '+35% to Fire Resistance', '+12 to Strength'], False),
+    ('Belts', 'Heavy Belt', 82, ['+165 to maximum Life', '+27% to Chaos Resistance', COLD], False),
+    ('Belts', 'Heavy Belt', 82, ['+165 to maximum Life', '+12 to Strength', '+20 to Stun Threshold'], False)]
+BONE = re.compile(r'Ancient Collarbone|Omen of (Abyssal Echoes|the (Sovereign|Liege|Blackblooded))')
 TWO = {'Greatsword', 'Khanda', 'Tyrant Blade', 'Ornate Longsword', 'Dread Longsword', 'Saw Blade'}
 DEAR = re.compile(r'Ancient Jawbone|Omen of (Abyssal Echoes|the (Sovereign|Liege|Blackblooded))|Perfect (Exalted|Chaos) Orb'); LICH = re.compile(r'Omen of the (Sovereign|Liege)')
 ASK = """async t => { const C = document.querySelector('#craft .cr'), a = await C.__crClip(t, () => {}) || {}, q = s => ((C.querySelector(s) || {}).textContent || '').replace(/\\s+/g, ' ').trim();
@@ -73,6 +93,16 @@ try:
             beside += bool(DEAR.search(r['all'])); led += 'Jawbone' in r['lead']; say(why, name, r)
         if not A.only:
             say([] if beside >= 15 and led >= 15 else ['dearer ones are listed on %d and a bone leads on %d' % (beside, led)], 'the plain bone leads and the dearer ones stay in the list')
+        # amulets and belts, each with a name of its own: the same name reads as the item coming back after a step
+        for i, (cls, base, lvl, L, lich) in enumerate(JEWELS):
+            name = 'to sell: %s, %s' % (base, ', '.join(L))
+            if A.only.lower() not in name.lower(): continue
+            r = pg.evaluate(ASK, text(base, lvl, L, cls).replace('Known Sword', 'Known Jewel ' + chr(65 + i) + 'a')); why = []
+            for what, t in (('the box', r['lead']), ('the page', r['first']), ('the best single reroll', r['head'].split('%')[0])):
+                if lich is None and 'Sovereign' in t and 'Dextral Necromancy' not in t: why.append('%s names the lich omen without the one for the suffix' % what)
+                if lich and ('Omen of the Sovereign' not in t or 'Echoes' in t): why.append('%s does not lead with the plain lich omen: %s' % (what, t))
+                if lich is False and BONE.search(t): why.append('%s names %s first' % (what, BONE.search(t).group(0)))
+            say(why, name, r)
         # a sword he will use: as before, the omen that makes sure of a mod leads
         for base, lvl, L in [s for s in SWORDS if s[2] in (['Adds 65 to 105 Fire Damage', '160% increased Physical Damage', '15% increased Light Radius', '+50 to Accuracy Rating'], ['Adds 5 to 180 Lightning Damage', '160% increased Physical Damage'])]:
             name = 'to use: ' + base + ', ' + ', '.join(L)

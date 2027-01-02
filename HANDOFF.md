@@ -15,13 +15,13 @@ and what was not done are in the file of its area. Read only the one you change:
 | The owner's checks before a release (never more than ten) | `docs/release-test.md` |
 | What was never tried for real, for a chat to look up when something looks wrong; not offered to the owner | `docs/not-tried.md` |
 
-Last updated: 2 Jan 2027, with 2027.1.2.1 released.
+Last updated: 3 Jan 2027, with 2027.1.2.1 released.
 
 ## Released
 - Latest release: **2027.1.2.1** (tag on `1fb0845`, 2 Jan 2027): everything on `main` up to that commit. Both files are attached and it is the one the app offers.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one a chat reads
   what the app saw by itself (`docs/release-check.md`) and the owner does what is left of `docs/release-test.md` (what the changes can have touched), on the build from Actions.
-- **Made ready, not released yet:** 2027.1.2.2, a second one on 2 Jan 2027 because the owner asked for it: everything on `main` (crafting by the item, what each step costs, skills in Path of Building's order, Stealth, small faults of the redesign). The newer Path of Building (`fcd1c180`) reaches installed apps from `main` without a release.
+- **Made ready, not released yet:** 2027.1.2.2, a second one on 2 Jan 2027 because the owner asked for it: everything on `main` (a plain bone before a lich omen on amulets and belts to sell, crafting by the item, what each step costs, skills in Path of Building's order, Stealth, small faults of the redesign). The newer Path of Building (`fcd1c180`) reaches installed apps from `main` without a release.
 - The change to Rage and charges was also tried on the owner's saved data (2 Jan 2027, nothing written): nothing is switched off, so no new analysis is needed for it.
 - **On `main` after the fresh check, not checked by another chat yet:** a followed craft keeps its plan from step to step (`docs/crafting.md`, Kept from step to step).
 - **The fresh check** is done up to `17703b8` (2 Jan 2027, `docs/release-check.md`), no fault found.

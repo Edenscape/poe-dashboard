@@ -340,6 +340,9 @@ Unrevealed Prefix Modifier (desecrated)
     [/with ambushing skills$/i, 'the Ambush bonus', 'only helps Ambushing skills'], [/spell damage with spells that cost life$/i, 'this spell damage', 'only helps spells that cost Life'], [/cast speed when on low life$/i, 'cast speed on Low Life', 'needs a build that stays on Low Life'], [/cast speed while on full mana$/i, 'cast speed on Full Mana', 'stops as soon as you spend Mana']];
   // Of those, the ones nobody among the top players wears (0 of 30 rare swords): still a good mod when offered, but a lich omen that gives nothing else does not lead when the item is for sale (1 Jan 2027).
   const NICHE = /from ready stance recently$|damage while surrounded$/i;
+  // On amulets and belts to sell the same goes for every lich mod but +1 to Level of all Skills (the owner's choice, 3 Jan 2027): of 89 top amulets this league none had Deflection Rating or Skill Speed and five a lich's double resistance.
+  // p: how often it is offered. 50% where only a suffix can come, 25% with both sides free and no side omen: there it is mostly Deflection, so it does not count (our own line, 40%).
+  const JEWEL = /^(Amulets|Belts)$/, niche = (t, slug, p) => (JEWEL.test(slug) ? !/to level of all skills$/i.test(t) || p < 0.4 : NICHE.test(t)), boneSale = slug => JEWEL.test(slug) || /_Hand_Swords$/.test(slug);
   // On a weapon with a fair physical line and no elemental one these two do next to nothing, so they are no hit there. [words, the kinds that keep them]: from what top players wear on physical weapons (spears: accuracy on 9 of 14;
   // maces: elemental damage on 3 of 9), and quarterstaves and talismans, which nobody read had and whose skills often turn physical into elemental.
   const IDLE = [[/^\S+ increased elemental damage with attacks$/i, /mace|quartersta|talisman/i], [/^\S+ to accuracy rating$/i, /spear/i]];
@@ -482,6 +485,6 @@ Unrevealed Prefix Modifier (desecrated)
     };
     return { lone, idle, why: (st, m) => (one(st, m) ? 'This item can only have one socket.' : dry(st, m) ? 'This base has no Critical Hit Chance to build on.' : odd(st, m) ? oddSay(m, odd(st, m)) : 'It adds little on a physical weapon.') };
   };
-  const data = { ENCHANT, COND, NICHE, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, leanKit, leanOf, idleKit, armourKit, armourSay, armourNote, GOOD, LIFE, DEMAND, FILLER };
+  const data = { ENCHANT, COND, NICHE, niche, boneSale, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, leanKit, leanOf, idleKit, armourKit, armourSay, armourNote, GOOD, LIFE, DEMAND, FILLER };
   if (typeof module !== 'undefined' && module.exports) module.exports = data; else root.PoE2CraftData = data;
 })(typeof self !== 'undefined' ? self : this);

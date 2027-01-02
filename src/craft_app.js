@@ -16,7 +16,7 @@ window.craftMount = function (ROOT, API) {
   }
   ROOT.addEventListener('error', e => { const x = e.target && e.target.closest && e.target.closest('.ico'); if (x) (x.parentNode.closest && x.parentNode.closest('svg.ico') || x).remove(); }, true);   // offline: the words carry it alone
 
-  const { EXAMPLE_SPECS, EXAMPLES, priceKit, wantKit, leanKit, leanOf, idleKit, armourKit, armourSay, armourNote, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, NICHE } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
+  const { EXAMPLE_SPECS, EXAMPLES, priceKit, wantKit, leanKit, leanOf, idleKit, armourKit, armourSay, armourNote, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, NICHE, niche, boneSale } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
   let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null;
   let PLAN_EV = null, RR_PAYS = null, RR_FILL = null;   // what the best plan, and the best single reroll, earn on average: the two boxes have to agree on what to do
   const GROUP_LOADS = new Map();
@@ -1913,11 +1913,11 @@ window.craftMount = function (ROOT, API) {
     const hid = STATE.mods.some(x => x.de), b = L.find(r => (hid || !!r.p.desec === !!w.p.desec) && near(r.evNet, a.evNet) && r.A0.p >= LONG_SHOT && wayOf(r.p) === wayOf(w.p)) || (hid ? a : L.find(r => !!r.p.desec === !!w.p.desec && near(r.evNet, a.evNet) && r.A0.p >= LONG_SHOT)) || a;
     return b === a ? L : [b].concat(L.filter(r => r !== b));
   }
-  /** Bones on a sword to sell (owner, 1 Jan 2027): the cheapest plain one leads. A lich omen that only makes sure of a mod few buyers can use (NICHE) gives up every better one, and most of what
+  /** Bones on a sword, amulet or belt to sell (owner, 1 and 3 Jan 2027): the cheapest plain one leads. A lich omen that only makes sure of a mod few buyers can use (NICHE) gives up every better one, and most of what
       an Ancient bone or Omen of Abyssal Echoes adds, for divines, is those same mods: both stay in the list behind it. docs/crafting.md, Weapon mods that need something. */
   const isBone = a => !!a && kindOf(a.op) === 'desecration_bone', byLich = a => !!a && (a.omens || []).some(o => LICHES.includes(o)), dearBone = a => isBone(a) && (/^Ancient /.test(a.op) || (a.omens || []).some(o => /Echoes/.test(o))), plainBone = a => isBone(a) && !byLich(a) && !dearBone(a);
-  const onlyNiche = (a, T) => { const t = byLich(a) && T.find(t => t.anyGood), H = t ? goodOdds(t, a).filter(x => x.p && x.m.boss) : []; return H.length > 0 && H.every(x => NICHE.test(x.m.txt)); };   // the lich's own: the other offers can be ordinary mods, at a few percent each
-  const swordSale = () => !!STATE && /_Hand_Swords$/.test(STATE.slug) && !mineOn() && TARGETS.some(t => t.anyGood);
+  const lichHits = (a, T) => { const t = byLich(a) && T.find(t => t.anyGood); return t ? goodOdds(t, a).filter(x => x.p && x.m.boss).map(x => niche(x.m.txt, STATE.slug, x.p)) : []; }, onlyNiche = (a, T) => { const H = lichHits(a, T); return H.length > 0 && !H.includes(false); };   // the lich's own: the other offers can be ordinary mods, at a few percent each
+  const swordSale = () => !!STATE && boneSale(STATE.slug) && !mineOn() && TARGETS.some(t => t.anyGood);
   function nicheLast(L) {
     if (!L[0] || !swordSale()) return L;
     const P = L.filter(r => plainBone(r.first)), b = P.filter(r => r.A0.p >= FAIR_P).sort((x, y) => x.A0.meanCost - y.A0.meanCost)[0];
@@ -2220,10 +2220,10 @@ window.craftMount = function (ROOT, API) {
     // the best value of each kind, then the strongest version of it when that is clearly better odds
     // Omen of Putrefaction wipes and corrupts the item: listed at the bottom, never the pick or the closest one (owner, 27 Dec 2026)
     const last = R.options.filter(o => o.kind === 'putre' && o.net > 0.002).sort((a, b) => a.cost - b.cost).slice(0, 1).map(o => ({ o }));
-    // as in the plans (nicheLast): on a sword to sell the cheapest plain bone goes before a lich omen that only makes sure of a mod few buyers can use, and a dearer bone is named beside it
+    // as in the plans (nicheLast): to sell (boneSale) the cheapest plain bone goes before a lich omen that only makes sure of a mod few buyers can use, and a dearer bone is named beside it
     const sale = swordSale(), dearO = o => sale && o.kind === 'desec' && dearBone(o.steps[o.steps.length - 1]);
-    const bone1 = sale && R.options.some(o => onlyNiche(o.steps[0], TARGETS)) && R.options.filter(o => plainBone(o.steps[0]) && (o.pGain >= FAIR_P || PLAN_TOP && plainBone(PLAN_TOP.first))).sort((a, b) => a.cost - b.cost)[0];
-    if (bone1) R.options = R.options.filter(o => !onlyNiche(o.steps[0], TARGETS));
+    let bone1 = sale && R.options.some(o => onlyNiche(o.steps[0], TARGETS)) && R.options.filter(o => plainBone(o.steps[0]) && (o.pGain >= FAIR_P || PLAN_TOP && plainBone(PLAN_TOP.first))).sort((a, b) => a.cost - b.cost)[0];
+    if (bone1) { R.options = R.options.filter(o => !onlyNiche(o.steps[0], TARGETS)); if (R.options.some(o => lichHits(o.steps[0], TARGETS).includes(false))) bone1 = null; }   // one that is worth it goes by its odds, as in the plans
     const by = new Map(); for (const o of R.options) { if (o.kind === 'putre' || (o.net <= 0.002 && o.kind !== 'four') || (o.vial && !o.picked)) continue; const k = o.kind + (o.vial || ''); if (!by.has(k)) by.set(k, []); by.get(k).push(o); }
     // a Bloodvial only gives its own suffixes: until some are ticked it is listed without odds
     const vials = [...new Set(R.options.filter(o => o.vial && !o.picked).map(o => o.vial))].map(v => ({ o: R.options.find(o => o.vial === v), plain: true }));
