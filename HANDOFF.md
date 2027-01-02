@@ -23,9 +23,9 @@ Last updated: 3 Jan 2027, with 2027.1.2.2 released.
   what the app saw by itself (`docs/release-check.md`) and the owner does what is left of `docs/release-test.md` (what the changes can have touched), on the build from Actions.
 - The change to Rage and charges was also tried on the owner's saved data (2 Jan 2027, nothing written): nothing is switched off, so no new analysis is needed for it.
 - **On `main` after the fresh check, not checked by another chat yet:** a followed craft keeps its plan from step to step (`docs/crafting.md`, Kept from step to step); a plain bone before a lich omen on amulets and belts to sell; and the app says why an analysis stopped
-  (`docs/app.md`, Why a job stopped). That one changes `analysis/scripts/ahead.py`, so the next release needs Deep analysis on Windows again.
+  (`docs/app.md`, Why a job stopped).
 - **The fresh check** is done up to `17703b8` (2 Jan 2027, `docs/release-check.md`), no fault found.
-- **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 2 Jan 2027 (run 53271749169, on `c07c71b`, which has all of `analysis/` but `ahead.py` of 3 Jan). A later change under `analysis/` needs it again.
+- **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 3 Jan 2027 (run 53298709779, on `76f5e6e`). A later change under `analysis/` needs it again.
   It does not run the levelling planner (`levelplan.py`).
 - **Before every release:** Actions > Release > Run workflow on the commit, which also goes through the app in its own window (15 minutes; `docs/app.md`, The window, tried by GitHub). Last passed on 2 Jan 2027 (run 53196394196, on `7124cdf`, and the release itself, 53199547333); a later commit needs it again.
 - A Claude chat cannot tag or release: pushing a tag and creating, drafting or publishing a release are all refused (pushes to `main` work). The owner does it: GitHub > Releases > Draft a new
