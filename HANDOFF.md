@@ -44,6 +44,9 @@ The aim behind all of it: advice the owner does not have to doubt. A suggestion 
 from one run to the next.
 
 Optional, when the owner asks for it:
+- **Other steps that lead too often, on items to sell** (a survey of 198 made-up rares, 3 Jan 2027; the owner has not chosen yet). (1) Divines for a little more odds: on 5 of them Abyssal Echoes, an Ancient bone or a Perfect Exalted Orb led for 2.5 to 5 div where a step of a few Exalted had 34 to 78%, and by the page's own lowest estimate
+  the extra odds were worth less than they cost. (2) A lich omen that is mostly weak there: quivers (crit damage within 2 metres, 7 of 9), talismans (Fissure, Empowered Attacks, 7 of 9), crossbows (an extra chain, 5 of 6), a wand suffix (cast speed on Full Mana), rings (Skill Speed, which 1 of 142 top rings had, 4 of 8).
+  (3) Less sure: maces (Fully Broken Armour, 17 of 17, but on 6 of 24 top maces) and Liege on a wand prefix. Right as they are: staves, bows. The place for it is `niche` and `boneSale` in `craft_data.js`.
 - **Two desecrated mods on one item** (`docs/crafting.md`, Unsure rules): the wiki says that an item can take another bone after its reforge. Try it on junk in the game first; if it holds, the plans can use it.
 - **For new players.** What would stop them (from a read of the code, no new player asked): a build only gets in as a Path of Building code, the unsigned app and Git and uv to install, a long analysis,
   crafting for profit only. A running analysis shows its numbers and plan early since 31 Dec 2026.
