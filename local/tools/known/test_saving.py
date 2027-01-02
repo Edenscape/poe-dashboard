@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""test_saving.py: nothing the player saved is lost, and a save that failed says so, through the real page of the app (src/settings.js, local/runtime.js, app/server.go). About a minute.
+"""test_saving.py: nothing the player saved is lost, and a save that failed says so, through the real page of the app (src/settings.js, local/runtime.js, app/server.go). About two minutes.
 
   python3 -X utf8 local/tools/known/test_saving.py
 
 Every case was a fault found by the review of 1 Jan 2027: a second device's ticks written over, "Done" over a save that was refused, a restore that failed without a word, a damaged
-character file that vanished, an analysis that went on for a deleted character, and crafts that were in no backup. Needs what test_advice.py needs. Works on a copy."""
+character file that vanished, an analysis that went on for a deleted character, and crafts that were in no backup. Since 3 Jan 2027 also what is typed on Strats. Needs what test_advice.py needs. Works on a copy."""
 import json, os, shutil, subprocess, sys, tempfile, urllib.parse
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.join(HERE, '..', '..', '..'); bad = 0
@@ -64,6 +64,35 @@ try:
         pg.evaluate(pick, B); refuse('characters%stester' % '/'); press('Restore a backup'); pg.wait_for_timeout(700); t = pg.evaluate(msg); say('disk full' in t and 'Tester' in t, 'a restore that fails says which character, and why', t); refuse(False)
         pg.evaluate("localStorage.removeItem('poe2craft.v1')"); pg.evaluate(pick, B); press('Restore a backup'); pg.wait_for_timeout(4000)
         say('Rings' in (pg.evaluate("localStorage.getItem('poe2craft.v1')") or ''), 'a restore brings the crafts back'); say('Restored' in (pg.evaluate("document.body.textContent") or ''), 'and says so')
+        # ---- what was typed on Strats goes with a backup (3 Jan 2027), and comes back while Strats, which holds it in memory, is open
+        KEYS = ['strats-maps', 'strats-genesis', 'strats-pace', 'strats-temple', 'strats-faction', 'strats-first']; strats = lambda: pg.evaluate("K => Object.fromEntries(K.map(k => [k, localStorage.getItem(k)]))", KEYS)
+        def typed(pace, n, pts):   # by hand, on the pages themselves: the nth board, faction, tick, goal and Atlas option
+            pg.evaluate("showView('strats'); StratsKit.tab('maps')"); pg.fill('#fm-pace', pace); pg.press('#fm-pace', 'Tab')
+            pg.evaluate("StratsKit.tab('temple')"); pg.locator('[data-draw=strat_temple] .st-goals button').nth(n).click(); pg.evaluate("StratsKit.tab('league')"); pg.locator('[data-draw=strat_league] .st-goals button').nth(n).click(); pg.locator('[data-draw=strat_league] .lg-c input').nth(n).click()
+            pg.evaluate("StratsKit.tab('genesis')"); pg.locator('[data-draw=strat_genesis] .st-goals button').nth(n).click(); pg.evaluate("v => { const r = document.querySelector('[data-draw=strat_genesis] .st-pts input'); r.value = v; r.dispatchEvent(new Event('input')); }", pts)
+            pg.evaluate("StratsKit.tab('choices')"); pg.evaluate("n => document.querySelectorAll('[data-draw=strat_choices] .st-card')[n].querySelector('button[aria-pressed]').click()", n); pg.wait_for_timeout(300)
+        def saved():
+            pg.evaluate("showView('settings')"); pg.wait_for_timeout(800); pg.evaluate("window.__b = null; localSave = (n, d) => { window.__b = d; }"); press('Save a backup'); pg.wait_for_timeout(500); return json.loads(json.dumps(pg.evaluate("window.__b")))
+        def restored(b):   # the page opens again when something went into the storage
+            pg.evaluate("showView('settings')"); pg.wait_for_function("[...document.querySelectorAll('button')].some(b => b.textContent === 'Restore a backup')"); pg.evaluate(pick, b); pg.evaluate("LOCAL_STATE.backupMsg = ''"); press('Restore a backup'); pg.wait_for_timeout(700); pg.wait_for_function("document.readyState === 'complete' && window.StratsKit && LOCAL_STATE.backupMsg"); pg.wait_for_timeout(400); return pg.evaluate("LOCAL_STATE.backupMsg")
+        opened(); typed('4.5', 1, 5); A = strats(); say(all(A.values()), 'everything typed on Strats is kept in the window', A); B = saved(); say((B.get('strats') or {}) == A, 'a backup holds what was typed on Strats', B.get('strats'))
+        typed('9', 2, 8); C = strats(); say(all(A[k] != C[k] for k in KEYS), 'then all of it is changed', C); t = restored(B); say(strats() == A, 'a restore brings all of it back', strats()); say('Restored' in t and 'Damaged' not in t, 'and says so', t)
+        pg.evaluate("showView('strats'); StratsKit.tab('maps')"); pg.wait_for_timeout(500); v = pg.input_value('#fm-pace'); pg.evaluate("StratsKit.tab('temple')"); pg.wait_for_timeout(500); say(v == '4.5' and pg.evaluate("document.querySelectorAll('[data-draw=strat_temple] .st-goals button')[1].getAttribute('aria-pressed')") == 'true', 'the pages show it', v); pg.evaluate("StratsKit.open('ritual'); StratsKit.tab('choices')"); say(json.loads(strats()['strats-maps'])['mine'] == json.loads(A['strats-maps'])['mine'], 'and using them afterwards keeps it', strats())
+        pg.evaluate("K => K.forEach(k => localStorage.removeItem(k))", KEYS); opened(); restored(B); say(strats() == A, 'also on a PC where nothing was typed yet', strats())
+        # a backup from before, with and without crafts
+        typed('9', 2, 8); C = strats(); old = {k: v for k, v in B.items() if k != 'strats'}; t = restored(old); say(strats() == C and 'Restored' in t, 'an older backup restores and leaves Strats alone', [t, strats()])
+        t = restored({k: v for k, v in old.items() if k != 'craft'}); say(strats() == C and 'Restored' in t, 'one from before the crafts too', [t, strats()])
+        t = restored({**B, 'strats': {'strats-pace': '7'}}); say(strats() == {**C, 'strats-pace': '7'}, 'an entry that the backup does not have stays as it is', strats())
+        # damaged: that entry stays as it is now and is named, the others come back, and the pages open
+        C = strats()
+        for k, name, wrong in [('strats-maps', 'Atlas', ['{"goal":"rit', '[1]', '{"goal":3}', '{"goal":"ritual","mine":[1]}', '{"goal":"ritual","mine":{"1":"x"}}', 'null']), ('strats-genesis', 'Genesis', ['{"g":', '{"g":"x","pts":"no"}', '{"g":"x","pts":{"cur":"a"}}', '7']), ('strats-pace', 'minutes', ['abc', '900', '', 4.5, None]), ('strats-temple', 'Temple', ['<b>', '', 3]), ('strats-faction', 'faction', ['{}', None]), ('strats-first', 'League', ['{"a":1}', '5', '["x"]', '[1'])]:
+            for w in wrong:
+                pg.evaluate("o => Object.entries(o).forEach(([k, v]) => localStorage.setItem(k, v))", C); errs.clear(); t = restored({**B, 'strats': {**A, k: w}}); now = strats()
+                say(now == {**A, k: C[k]} and 'Damaged' in t and name in t and 'Restored' in t, 'damaged %s (%s): named and left alone, the rest is back' % (k, w), [t, now])
+            pg.evaluate("showView('strats')"); [(pg.evaluate("k => StratsKit.tab(k)", x), pg.wait_for_timeout(200)) for x in ('maps', 'temple', 'league', 'genesis', 'choices')]; say(not errs and pg.locator('[data-draw=strat_league] .lg-c').count() == 6, 'and Strats opens', errs)
+        pg.evaluate("o => Object.entries(o).forEach(([k, v]) => localStorage.setItem(k, v))", C)
+        for w in ('x', [1], 5, None): t = restored({**B, 'strats': w}); say(strats() == C and 'Restored' in t, 'Strats in the backup is not a list of entries (%r): the rest is restored' % (w,), [t, strats()])
+        restored({**B, 'strats': {'strats-pace': '6', 'pd.lastChar': 'evil', 'strats-nav': 'x'}}); say(strats()['strats-pace'] == '6' and pg.evaluate("localStorage.getItem('pd.lastChar')") != 'evil' and pg.evaluate("localStorage.getItem('strats-nav')") != 'x', 'nothing else in the file gets into the storage')
         # ---- a character that was deleted
         pg.evaluate("window.__d = []; const f = window.fetch; window.fetch = (u, o) => { if (String(u).endsWith('/api/deep') && !(o && o.method)) return Promise.resolve(new Response(JSON.stringify({ analyses: [{ id: 'gone', result: 'none', ahead: { state: 'running', stage: 'x' }, progress: { stage: 'x' } }] }))); if (String(u).endsWith('/api/deep/done')) window.__d.push(JSON.parse(o.body).id); return f(u, o); }"); pg.wait_for_timeout(5000)
         say('gone' in pg.evaluate("window.__d"), 'an analysis of a deleted character is stopped', pg.evaluate("window.__d"))

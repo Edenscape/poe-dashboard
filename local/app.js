@@ -604,11 +604,11 @@ dash.draw('app_panel', (el) => {
   const pr = dash.data('cr_prices');
   if (pr.status === 'ok' && pr.data && pr.data.fetchedAt) p('Item prices: ' + pr.data.league + ', from poe.ninja on ' + new Date(pr.data.fetchedAt).toLocaleDateString('en-NZ') + '.');
   el.append(make('h3', 'pg-h3', 'Backup'));
-  p('Characters and crafts are saved on this PC and survive updates. A backup file moves them to another PC, or brings in characters from the older browser version.');
+  p('Characters, crafts and what you typed on Strats are saved on this PC and survive updates. A backup file moves them to another PC, or brings in characters from the older browser version.');
   const row = make('div', 'nj-setctl'), m = p(LOCAL_STATE.backupMsg || ''); m.setAttribute('aria-live', 'polite');
   const b1 = make('button', 'pg-btn', 'Save a backup'), b2 = make('button', 'pg-btn', 'Restore a backup'); b1.type = b2.type = 'button';
   b1.addEventListener('click', async () => {
-    localSave('exile-desk-backup-' + new Date().toISOString().slice(0, 10) + '.json', { kind: 'poe2-dashboard-backup', format: 1, version: LV.version, saved_at: new Date().toISOString(), docs: await window.LOCAL_RT.exportAll(), craft: craftKept() });
+    localSave('exile-desk-backup-' + new Date().toISOString().slice(0, 10) + '.json', { kind: 'poe2-dashboard-backup', format: 1, version: LV.version, saved_at: new Date().toISOString(), docs: await window.LOCAL_RT.exportAll(), craft: craftKept(), strats: stratsKept() });
     m.textContent = LOCAL_STATE.backupMsg = 'Saved to your Downloads.';
   });
   b2.addEventListener('click', async () => {

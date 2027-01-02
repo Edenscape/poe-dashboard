@@ -83,6 +83,26 @@ async function buildRequest(id) {
 // what the crafting page keeps in the window's own storage: crafts under way, the log, sale prices noted
 const CRAFT_KEYS = ['poe2craft.v1'];
 function craftKept() { const o = {}; try { CRAFT_KEYS.forEach((k) => { const v = localStorage.getItem(k); if (v) o[k] = v; }); } catch (e) { /* no storage */ } return o; }
+// what the player typed and chose on Strats (dashboard/strats.js, strats_maps.js): its name when it cannot be put back, and whether the page can read it. Not where Strats was left (strats-nav)
+// or what is open there. A new entry of Strats gets a line here, or it is in no backup
+const STRATS_KEYS = (() => {
+  const small = (n) => Number.isInteger(n) && n >= 0, each = (o, ok) => !!o && typeof o === 'object' && !Array.isArray(o) && Object.values(o).every(ok), word = (t) => /^[a-z]+$/.test(t); return {
+  'strats-maps': ['your farm and Atlas choices', (t) => { const o = JSON.parse(t); return typeof o.goal === 'string' && each(o.mine, small); }],
+  'strats-genesis': ['your Genesis tree points', (t) => { const o = JSON.parse(t); return typeof o.g === 'string' && each(o.pts, small); }],
+  'strats-pace': ['your minutes a map', (t) => /^\d+(\.\d)?$/.test(t) && +t >= 1 && +t <= 60],
+  'strats-temple': ['your Temple board', word], 'strats-faction': ['your faction', word],
+  'strats-first': ['the ticks on League', (t) => { const a = JSON.parse(t); return Array.isArray(a) && a.every(small); }],
+}; })();
+function stratsKept() { const o = {}; try { Object.keys(STRATS_KEYS).forEach((k) => { const v = localStorage.getItem(k); if (v) o[k] = v; }); } catch (e) { /* no storage */ } return o; }
+/** Puts the Strats entries of a backup back. One that is not in it, or that Strats could not read, stays as it is now. Hands out how many went in, and the names of the damaged ones. */
+function stratsBack(from) {
+  const r = { n: 0, bad: [] }; if (!from || typeof from !== 'object') return r;
+  Object.keys(STRATS_KEYS).filter((k) => k in from).forEach((k) => {
+    const [name, ok] = STRATS_KEYS[k], t = from[k]; let good = false; try { good = typeof t === 'string' && ok(t); } catch (e) { /* not JSON, or null */ }
+    if (good) { localStorage.setItem(k, t); r.n += 1; } else r.bad.push(name);
+  });
+  return r;
+}
 window.addEventListener('load', () => { try { const t = sessionStorage.getItem('poe2app.said'); if (t) { sessionStorage.removeItem('poe2app.said'); LOCAL_STATE.backupMsg = t; toast(t); } } catch (e) { /* no storage */ } });
 async function importFile() {
   const f = await pickFile('.json,application/json');
@@ -95,10 +115,13 @@ async function importObject(j) {
   const db = await claude.use('db');
   if (j && j.kind === 'poe2-dashboard-backup') {
     await window.LOCAL_RT.importAll(j.docs || {}, false);
-    const n = Object.keys(j.docs || {}).filter((k) => /\/dashboard\/characters\//.test(k)).length, said = 'Restored ' + n + (n === 1 ? ' character' : ' characters') + ' and your settings from the backup.';
-    if (!j.craft || typeof j.craft !== 'object') return said;
-    // the crafting page holds its memory while it is open and would write it back over this one, so the page starts again
-    try { CRAFT_KEYS.forEach((k) => { if (typeof j.craft[k] === 'string') localStorage.setItem(k, j.craft[k]); }); sessionStorage.setItem('poe2app.said', said); } catch (e) { return said + ' Your crafts could not be put back: ' + e.message + '.'; }
+    const n = Object.keys(j.docs || {}).filter((k) => /\/dashboard\/characters\//.test(k)).length; let said = 'Restored ' + n + (n === 1 ? ' character' : ' characters') + ' and your settings from the backup.';
+    let again = false;
+    try { const s = stratsBack(j.strats); again = s.n > 0; if (s.bad.length) said += ' Damaged in the file, so left as it is here: ' + s.bad.join(', ') + '.'; } catch (e) { again = true; said += ' What you typed on Strats could not be put back: ' + e.message + '.'; }
+    if (j.craft && typeof j.craft === 'object') try { CRAFT_KEYS.forEach((k) => { if (typeof j.craft[k] === 'string') localStorage.setItem(k, j.craft[k]); }); again = true; } catch (e) { said += ' Your crafts could not be put back: ' + e.message + '.'; }
+    if (!again) return said;
+    // the crafting page and Strats hold their memory while they are open and would write it back over this one, so the page starts again
+    try { sessionStorage.setItem('poe2app.said', said); } catch (e) { /* no storage: only the words are lost */ }
     setTimeout(() => location.reload(), 50); return said;
   }
   if (!j || j.kind !== 'poe2-dashboard-analysis' || !j.analysis) return 'That file is not an analysis result. Pick the .poe2-analysis.json file Claude wrote.';

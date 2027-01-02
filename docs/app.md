@@ -25,7 +25,9 @@ which showed only once the app was opened again. A save that fails does not hold
 - **A damaged file** is set aside as `.damaged`, as before, and now Home says which, and where (`/api/damaged`), until it is moved out of the folder.
 - **Crafting memory with a broken entry** is read without it; one that still stops the page is set aside (`poe2craft.bad`).
 - Not tested: two real devices on the live dashboard at once.
-- Not done: what is typed on Strats (temple, tablets) is in no backup. Budget and typed prices are still saved whole.
+- **And what is typed on Strats** (`strats`, 3 Jan 2027; `STRATS_KEYS` in `local/local.js`): farm and Atlas choices, Genesis points, minutes a map, Temple board, faction, the ticks on League. Not where Strats was left or what is open there. A new entry of Strats needs a line in that list.
+  The page opens again after it too. An entry that is not in the file (every backup from before) stays as it is here; a damaged one as well, and the message names it. Nothing is asked of the tablets on Strats: they are only shown, so there is nothing of them to keep.
+- Not done: Budget and typed prices are still saved whole. When a document cannot be restored, the crafts and Strats entries of that backup are not put back either: Restore again once it can be saved.
 
 ## Files are read when they changed (1 Jan 2027)
 `app/kept.go`.
