@@ -16,7 +16,7 @@ window.craftMount = function (ROOT, API) {
   }
   ROOT.addEventListener('error', e => { const x = e.target && e.target.closest && e.target.closest('.ico'); if (x) (x.parentNode.closest && x.parentNode.closest('svg.ico') || x).remove(); }, true);   // offline: the words carry it alone
 
-  const { EXAMPLE_SPECS, EXAMPLES, priceKit, wantKit, leanKit, leanOf, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, NICHE, IDLE, SOCKETED } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
+  const { EXAMPLE_SPECS, EXAMPLES, priceKit, wantKit, leanKit, leanOf, armourKit, armourSay, armourNote, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, NICHE, IDLE, SOCKETED } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
   let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null;
   let PLAN_EV = null, RR_PAYS = null, RR_FILL = null;   // what the best plan, and the best single reroll, earn on average: the two boxes have to agree on what to do
   const GROUP_LOADS = new Map();
@@ -222,7 +222,7 @@ window.craftMount = function (ROOT, API) {
     }
     const gd = anyGoal() && ENG.G[STATE.slug].loaded ? GOOD_FOR() : null, sat = x => (gd ? !!x.m && gd.has(x.m.id) : TARGETS.some(t => x.m && t.ids.has(x.m.id)));
     const cap = n => (INFO.rarity === 'magic' ? Math.min(1, n) : n);
-    let h = `<div class="it-head">${ico(INFO.base.n, 'base')}<div><b class="r-${esc(INFO.rarity || 'rare')}">${esc(INFO.name && INFO.rarity !== 'normal' ? INFO.name : INFO.base.n)}</b><span class="note">${INFO.name && INFO.rarity !== 'normal' && INFO.name !== INFO.base.n ? esc(INFO.base.n) + ' · ' : ''}item level ${INFO.ilvl}${INFO.locked ? ' · ' + esc(INFO.locked.toLowerCase()) : ''}</span>${dpsNote()}${(b => { const h = b && basePills(b); return h ? `<span class="b-pills">${h}</span>` : ''; })(baseNow())}</div></div>`;
+    let h = `<div class="it-head">${ico(INFO.base.n, 'base')}<div><b class="r-${esc(INFO.rarity || 'rare')}">${esc(INFO.name && INFO.rarity !== 'normal' ? INFO.name : INFO.base.n)}</b><span class="note">${INFO.name && INFO.rarity !== 'normal' && INFO.name !== INFO.base.n ? esc(INFO.base.n) + ' · ' : ''}item level ${INFO.ilvl}${INFO.locked ? ' · ' + esc(INFO.locked.toLowerCase()) : ''}</span>${dpsNote() || (STATE && INFO.rarity !== 'unique' ? armourNote(armourDef(STATE)) : '')}${(b => { const h = b && basePills(b); return h ? `<span class="b-pills">${h}</span>` : ''; })(baseNow())}</div></div>`;
     // a plain copy that fits more than one set of mods: say so first, with how to get an exact read, before any advice built on a guess
     if (INFO.unsure) h += `<div class="warnbox" role="status"><b>Copy this item with Ctrl+Alt+C for an exact read.</b> A plain copy does not name its mods, and more than one set fits these numbers. Shown: the likeliest (${Math.max(1, Math.round(INFO.unsure.p * 100))}%). It could also have ${INFO.unsure.alt.map(esc).join(', ') || 'one mod fewer'}.</div>`;
     const q = INFO.quality ? 1 + INFO.quality.pct / 100 : 0, rollTxt = x => { const a = x.m._cl ? ENG.rollOf(x.m, x.parts || [x.text], q, INFO.quality && INFO.quality.kind) : null; return a == null ? '' : ` <span class="note${a >= 0.8 ? ' good-t' : ''}" title="How high it rolled in its tier: 0% is the lowest, 100% the highest">${Math.round(100 * a)}%</span>`; };
@@ -907,6 +907,7 @@ window.craftMount = function (ROOT, API) {
   // the sum got wrong moves. `floor` is about what a bare base has. The level itself is still an assumption, like VAL.
   const WDPS = { floor: 0.1, top: 24.2, q: 1.2, ele: 0.92, mix: 0.9 };   // ele: an elemental weapon against a physical one as close to its best, as the sum of lines had it. mix: both together, which fewer builds can use
   const LEAN = leanKit(n => window.gearBase && window.gearBase(n), () => ENG.filterBases());
+  const armourDef = armourKit({ stats: n => window.gearBase && window.gearBase(n), eng: () => ENG, dem: () => DEM, k: VAL_K, tiers: VAL_TIER });   // the same for a piece of armour: craft_data.js
   const RUNED = /^(Runeforged|Runemastered) /;   // left out of the best a type can roll, as they are left out of the bases to buy
   const baseDmg = n => { const f = typeof window !== 'undefined' && window.gearBase, B = f ? f(String(n || '')) || f(String(n || '').replace(RUNED, '')) : null; return B && B.length === 5 && B[3] > 0 ? B : null; };
   /** What a mod's lines do to a weapon's own damage: [[kind, low, high]] with kind p (added physical, average), e (added elemental or chaos), i (% physical), s (% attack speed); null when nothing. */
@@ -954,19 +955,22 @@ window.craftMount = function (ROOT, API) {
   /** A corruption enchantment counts as a mod more: how wanted it is, and how much of a good roll it is (our own figures: as given about a T4, the better one about a T1; a whole level, charge or arrow counts for more). */
   const enWant = (slug, txt) => { const k = DEM.kind(slug), b = bareTxt(txt)[0] || '', h = ENCHANT.find(([re]) => re.test(b)); return Math.max(h ? h[1] : 0, DEM.want({ tiers: [{ txt }] }, k)); };
   const enPts = (slug, e) => { const w = enWant(slug, e.text), b = bareTxt(e.text)[0] || ''; return w < GOOD ? 0 : (VAL_K[DEM.kind(slug)] || 5.3) * w * (WHOLE.test(b) ? (e.up ? 1.2 : 0.7) : e.up ? 1 : 0.4); };
+  /** How much less a lower base sells for. On armour its defence says that already, so it fades as the defence mods make up for the base. */
+  const baseK = (b, A) => { const s = b.slow ? 0.65 : 1, k = b.k / s * (b.low ? 0.6 : 1); return s * (k + (1 - k) * (A && A.keep.size ? Math.min(1, Math.max(0, A.g)) : 0)); };
   /** Divines, before the player's own prices correct it. */
   function rawWorth(st) {
     if (!st || st.rarity !== 'rare' || !DEM || !ENG.G[st.slug] || !ENG.G[st.slug].loaded) return 0;
-    const by = { '': 0, spell: 0, attack: 0 }, cnt = { '': 0, spell: 0, attack: 0 }, W0 = weaponDps(st), W = W0 && W0.mods.size ? W0 : null; let ms = false;   // no damage line on it: judged as before
+    const by = { '': 0, spell: 0, attack: 0 }, cnt = { '': 0, spell: 0, attack: 0 }, W0 = weaponDps(st), W = W0 && W0.mods.size ? W0 : null, A = armourDef(st); let ms = false;   // no damage line on it: judged as before
     if (W && W.pts > 0) { by.attack += W.pts; cnt.attack += W.mods.size; }
+    if (A) { by[''] += A.pts; cnt[''] += A.n; }
     for (const x of st.mods) {
       if (!x.m || ENG.isUnrevealed(x) || x.m.fam === '__unknown' || (W && W.mods.has(x))) continue; const v = modValue(st, x.m); ms = ms || v.ms;
-      const y = rolled(v, x.at); if (y > 0) { by[v.style] += y; cnt[v.style]++; }
+      const y = rolled(v, x.at) * (A && A.keep.has(x) ? A.keep.get(x) : 1); if (y > 0) { by[v.style] += y; cnt[v.style]++; }
     }
     for (const e of st.en || []) { const y = enPts(st.slug, e); if (y > 0) { const k = styleTxt(e.text); by[k] += y; cnt[k]++; } }
     const s = by.spell > by.attack ? 'spell' : 'attack', n = cnt[''] + cnt[s]; if (!n) return 0;   // nobody shops for attack and spell mods together
     const b = ENG.baseInfo(st.slug, st.base.n), [mp, mx] = ENG.maxSlots(st, 'rare'), open = Math.max(0, mp + mx - st.mods.length);
-    return Math.min(VAL.cap, Math.exp(VAL.a + VAL.b * (by[''] + by[s])) * (n < 2 ? 0.2 : 1) * (/^Boots/.test(st.slug) && !ms ? 0.35 : 1) * (st.lvl4 ? VAL.four : 1) * (st.sealed ? VAL.sealed : 1 + 0.06 * open) * (W ? 1 : b && b.k ? b.k * (b.low ? 0.6 : 1) : 1));   // W: the base is already in the weapon's DPS
+    return Math.min(VAL.cap, Math.exp(VAL.a + VAL.b * (by[''] + by[s])) * (n < 2 ? 0.2 : 1) * (/^Boots/.test(st.slug) && !ms ? 0.35 : 1) * (st.lvl4 ? VAL.four : 1) * (st.sealed ? VAL.sealed : 1 + 0.06 * open) * (W || !b ? 1 : baseK(b, A)));   // W: the base is already in the weapon's DPS
   }
   /** A made-up item that carries exactly these targets, to price a finished craft or a remembered price. */
   function asItem(slug, list, base, ilvl, socks) {
@@ -1669,7 +1673,7 @@ window.craftMount = function (ROOT, API) {
   function boxFacts(info, st) {
     if (!info || !info.slug || !info.base || !st || !window.craftGlance) return {};
     const uniq = info.rarity === 'unique', rare = info.rarity === 'rare' && !info.corrupted, [mp, ms] = ENG.maxSlots(st, 'rare'), [pc, sc] = ENG.counts(st), ok = !uniq && GOOD_FOR && INFO && INFO.slug === info.slug && STATE && STATE.ilvl === st.ilvl && GOOD_FOR();
-    return window.craftGlance({ ilvl: info.ilvl, b: uniq ? null : ENG.baseInfo(info.slug, info.base.n), W: uniq ? null : weaponDps(st), open: rare ? [mp - pc, ms - sc] : null, good: ok ? st.mods.filter(x => x.m && !ENG.isUnrevealed(x) && ok.has(x.m.id)).map(x => [nameOf(x.m.fam, info.slug), x.m.tier]) : [] });
+    return window.craftGlance({ ilvl: info.ilvl, b: uniq ? null : ENG.baseInfo(info.slug, info.base.n), W: uniq ? null : weaponDps(st), D: uniq || !armourDef(st) ? '' : armourSay(armourDef(st)), open: rare ? [mp - pc, ms - sc] : null, good: ok ? st.mods.filter(x => x.m && !ENG.isUnrevealed(x) && ok.has(x.m.id)).map(x => [nameOf(x.m.fam, info.slug), x.m.tier]) : [] });
   }
   const pics = L => L.map(icoOf).filter(u => typeof u === 'string').slice(0, 3);
   /** What the box over the game told the player to use, by item: when that item is copied again, did it land? Counted only when what changed on

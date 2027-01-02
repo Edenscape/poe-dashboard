@@ -28,7 +28,7 @@ def short(name):   # main.js, more.js and craft_app.js the same way (27 Dec 2026
     p = os.path.join(src, name)
     return subprocess.run([ters, p, '--no-compress', '--mangle', '-f', 'beautify=false,comments=false,max_line_len=500'], capture_output=True, text=True, encoding='utf-8', check=True).stdout if ters else rd(p)
 wr('main.js', '/* ===== pics.js (folded in by live_fold.py) ===== */\n' + pj + '\n;\n/* ===== main ===== */\n' + short('main.js'))
-wr('more.js', '/* ===== craft_data.js (folded in by live_fold.py) ===== */\n' + rd(os.path.join(src, 'craft_data.js')) + '\n;\n/* ===== more ===== */\n' + short('more.js'))
+wr('more.js', '/* ===== craft_data.js (folded in by live_fold.py) ===== */\n' + short('craft_data.js') + '\n;\n/* ===== more ===== */\n' + short('more.js'))   # craft_data.js short too since 2 Jan 2027: it went over
 wr('craft_app.js', short('craft_app.js'))   # 29 Dec 2026: it had 1 KB left
 m = re.search(r'window\.LEVEL_DATA = (\{.*\});\n', rd(os.path.join(src, 'level.js'))); LD = json.loads(m[1])   # the ready plans are too big for a page file: documents of their own, data/team/level/plans, plans_2 .. (src/level.js, team). The live page takes only addresses with an even number of parts
 docs = [{'plans': [], 'texts': LD.pop('texts')}]

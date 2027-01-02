@@ -21,7 +21,7 @@ Last updated: 2 Jan 2027, with 2027.1.2.1 released.
 - Latest release: **2027.1.2.1** (tag on `1fb0845`, 2 Jan 2027): everything on `main` up to that commit. Both files are attached and it is the one the app offers.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one a chat reads
   what the app saw by itself (`docs/release-check.md`) and the owner does what is left of `docs/release-test.md` (what the changes can have touched), on the build from Actions.
-- **Not released yet:** stronger augments only with two sockets, Deflection and armour against elements by the item (both crafting, `docs/crafting.md`), and skills in Path of Building's order (`analysis/`, `docs/analysis.md`), so Deep analysis on Windows, the fresh check and Actions > Release are all due on it. The next release is from 3 Jan 2027 on, one a day.
+- **Not released yet:** stronger augments only with two sockets, Deflection and armour against elements by the item, armour priced by its whole defence (all crafting, `docs/crafting.md`), and skills in Path of Building's order (`analysis/`, `docs/analysis.md`), so Deep analysis on Windows, the fresh check and Actions > Release are all due on it. The next release is from 3 Jan 2027 on, one a day.
 - The change to Rage and charges was also tried on the owner's saved data (2 Jan 2027, nothing written): nothing is switched off, so no new analysis is needed for it.
 - **The fresh check** is done up to `7124cdf` (2 Jan 2027, `docs/release-check.md`). It found one fault, in the sword rule (`docs/crafting.md`, Weapon mods that need something), put right with a check; a second chat went over that fix and found nothing.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 2 Jan 2027 (run 53192735824, on `7792f74`). A later change under `analysis/` needs it again.
@@ -37,14 +37,13 @@ Last updated: 2 Jan 2027, with 2027.1.2.1 released.
 
 ## Next
 Mods worth what the item makes of them (the owner's order, 2 Jan 2027), one a chat. Each has a fixed score now, whatever else is on the item; `leanKit` in `craft_data.js` (`docs/crafting.md`, Deflection and armour against elements) is the pattern.
-1. **Armour pieces priced by their whole defence**, as weapons are by DPS (`weaponDps` in `src/craft_app.js`): base, flat and % Armour, Evasion and Energy Shield multiply, beside the best that slot can reach. It moves the estimate of most armour: compare a batch of items before and after.
-2. **Elements that match on wands and staves:** levels to one element's spells with % damage of another count as two good mods. Spell levels of any kind, and Gain as Extra damage, go with every element.
-3. **Critical Hit Chance and Critical Damage Bonus on weapons** lift each other, and the chance counts for more on a base with a high one (`BASE_STATS` in `live.js` has it).
-4. **Less damage from Deflected Hits** (desecrated, body armour) by the item's Evasion and whether it has Gain Deflection. Small: one more line in `LEANS`, and the second mod.
-5. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. The app holds the character's own tree against the plan by itself (`docs/levelling.md`, Was a plan followed?) once a build code is saved while it levels: read its list first. After a new league: a new `top_builds.json` (the plans go by what every top player in it takes),
+1. **Elements that match on wands and staves:** levels to one element's spells with % damage of another count as two good mods. Spell levels of any kind, and Gain as Extra damage, go with every element.
+2. **Critical Hit Chance and Critical Damage Bonus on weapons** lift each other, and the chance counts for more on a base with a high one (`BASE_STATS` in `live.js` has it).
+3. **Less damage from Deflected Hits** (desecrated, body armour) by the item's Evasion and whether it has Gain Deflection. Small: one more line in `LEANS`, and the second mod.
+4. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. The app holds the character's own tree against the plan by itself (`docs/levelling.md`, Was a plan followed?) once a build code is saved while it levels: read its list first. After a new league: a new `top_builds.json` (the plans go by what every top player in it takes),
    and the job on GitHub makes the plans again.
 
-5 waits for the owner. With 1 to 4 done, "do the next item" means asking him to pick from In progress, Optional, or a "Not done" in `docs/`. What is left of the redesign is done when his Chrome is connected.
+4 waits for the owner. With 1 to 3 done, "do the next item" means asking him to pick from In progress, Optional, or a "Not done" in `docs/`. What is left of the redesign is done when his Chrome is connected.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 

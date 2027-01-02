@@ -364,6 +364,52 @@ Unrevealed Prefix Modifier (desecrated)
     };
     return (st, txt, w) => { const L = w >= GOOD && leanOf(txt), r = L ? share(st, L) : null; return r == null ? w : Math.min(1, Math.max(GOOD, w * (r >= 1 ? Math.min(1.2, 1 + 0.2 * (r - 1)) : Math.max(0.7, 1 - 0.35 * (1 - r))))); };
   };
+  /* ---------- a piece of armour is priced by its whole defence (the owner's order, 2 Jan 2027) ----------
+     Base, flat and % Armour, Evasion and Energy Shield multiply, so these lines are not added up one by one: the item's defence is worked out as the game does and set beside a good bare base of its type. What the lines give over that is counted in
+     units of a top % line alone (gain). One unit is worth what that line was worth in the sum of lines, every defence line perfect what they were together, and it is straight in between, so the level did not move. Under FREE of a unit it is worth
+     nothing, as a low line was. Life, Mana or Stun Threshold on the same mod stays a line of its own. FREE is our own figure. Quality (buyers add it) lifts all items alike and is only in the figure shown. */
+  const FREE = 0.4, NAMES = ['Armour', 'Evasion', 'Energy Shield'], DEF_M = new Map();
+  /** What a mod's lines do to the item's own defences: { d: [[armour 0, evasion 1 or energy shield 2, is it a %, low, high]], rest: its other lines } or null. */
+  const defOf = txt => {
+    const key = String(txt || ''); let v = DEF_M.get(key); if (v !== undefined) return v; const d = [], rest = [];
+    for (const l of key.split(/;|\n/)) {
+      const t = l.trim(), h = /^\+?(?:\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?))(% increased| to) (?:maximum )?((?:armour|evasion rating|evasion|energy shield)(?:(?:, | and )(?:evasion rating|evasion|energy shield))*)$/i.exec(t);
+      if (!h) { if (t) rest.push(t); continue; } const lo = +(h[3] || h[1]), hi = +(h[3] || h[2]);
+      for (const n of h[5].toLowerCase().split(/, | and /)) d.push([n === 'armour' ? 0 : n[0] === 'e' && n[1] === 'v' ? 1 : 2, h[4][0] === '%', lo, hi]);
+    }
+    v = d.length ? { d, rest: rest.join('\n') } : null; DEF_M.set(key, v); return v;
+  };
+  /** stats: name of a base -> [armour, evasion, energy shield, ...]; eng, dem: the engine and the wanted lists; k, tiers: VAL_K and VAL_TIER. Gives the defence of an item, null when it is no armour, its base is not known or it has no defence line. */
+  const armourKit = ({ stats, eng, dem, k, tiers }) => {
+    const REF = new Map(), of = n => stats(String(n || '')) || stats(String(n || '').replace(/^(Runeforged|Runemastered) /, '')), mid = L => (L.sort((a, b) => a - b), L[(L.length - 1) >> 1]);
+    const all = (B, lines) => [0, 1, 2].map(i => { let f = B[i] || 0, inc = 0; for (const [d, at] of lines) for (const [j, pc, lo, hi] of d) if (j === i) { const v = lo + (hi - lo) * (at == null ? 0.5 : at); if (pc) inc += v; else f += v; } return f * (1 + inc / 100); });
+    const share = (V, R) => { let s = 0, n = 0; R.forEach((r, i) => { if (r) { s += V[i] / r; n++; } }); return n ? s / n : 0; };   // 1: a good bare base of this type. A hybrid's defences count alike
+    /** What a mod is wanted for besides its defence, as a part of the whole (wantTxt: 0.7 of the better line and 0.15 of the other). */
+    const keep = (txt, D, kind) => { if (!D.rest) return 0; const w = t => dem().want({ tiers: [{ txt: t }] }, kind), all = w(txt), r = w(D.rest), a = w(String(txt).split(/;|\n/).filter(l => l.trim() !== D.rest).join('\n')); return all > 0 ? Math.min(1, (r >= a ? 0.7 : 0.15) * r / all) : 0; };
+    function ref(slug) {
+      const had = REF.get(slug); if (had !== undefined) return had; if (!/^(Body_Armours|Helmets|Gloves|Boots|Shields|Bucklers)/.test(slug)) return null;
+      const E = eng(), g = E.G[slug], fb = E.filterBases().find(b => b.slug === slug), sum = B => B[0] + B[1] + B[2], sale = [...g.bases.values()].filter(b => !(b.tags || []).includes('not_for_sale') && !/^Rune/.test(b.n)).map(b => b.n);
+      let L = (fb && fb.t1.length ? fb.t1.concat(fb.t2) : sale).map(of).filter(B => B && B.length === 4 && sum(B) > 0); if (!L.length) return null;   // live.js, which has the figures, loads later: nothing is remembered until it has
+      if (!(fb && fb.t1.length)) L = [L.sort((a, b) => sum(b) - sum(a))[0]];
+      const R = [0, 1, 2].map(i => { const v = L.map(B => B[i]).filter(Boolean); return v.length ? mid(v) : 0; }), kind = dem().kind(slug), top = [];
+      const F = E.familyList(slug, 82).filter(f => f.side === 'prefix' && !f.desecOnly && f.tiers[0] && !f.tiers[0].desec && f.tiers[0].w > 0).map(f => { const t = f.tiers[0].txt, D = defOf(t); return D && { f, d: D.d, one: !D.rest && D.d.every(x => x[1]), w: dem().want(f, kind) * (1 - keep(t, D, kind)) }; }).filter(Boolean);
+      const mp = Math.max(1, ...[...g.bases.values()].map(b => b.mp || 0)), up = P => share(all(R, P.map(x => [x.d, 1])), R) - 1;
+      const go = (i, P) => { if (P.length === mp || i === F.length) { const u = up(P); if (!top.length || u > top[0]) { top[0] = u; top[1] = P; } return; } go(i + 1, P); if (!P.some(x => [...x.f.groups].some(y => F[i].f.groups.has(y)))) go(i + 1, P.concat(F[i])); };
+      go(0, []); const one = F.filter(x => x.one).sort((a, b) => up([b]) - up([a]))[0]; let out = null;
+      if (one) { const unit = up([one]), c = 1.18 * (k[kind] || 5.3), a = c * one.w, g2 = top[0] / unit, b = Math.max(a, c * top[1].reduce((s, x) => s + x.w, 0)); out = { R, unit, a, slope: g2 > 1 ? (b - a) / (g2 - 1) : 0, best: top[0] + 1 }; }
+      REF.set(slug, out); return out;
+    }
+    /** { v: [armour, evasion, energy shield] at 20% quality, r: how close to the best, g: the gain, pts, n: how many of its mods count as good, keep: mod -> the part of its worth that is not defence }. */
+    return st => {
+      if (!st || !st.base || !dem()) return null; const B = of(st.base.n), R = B && B.length === 4 && ref(st.slug); if (!R) return null; const kind = dem().kind(st.slug), left = new Map(), lines = []; let n = 0;
+      for (const x of st.mods) { if (!x.m || x.m.fam === '__unknown' || eng().isUnrevealed(x)) continue; const D = defOf(x.m.txt); if (!D) continue; lines.push([D.d, x.at]); left.set(x, keep(x.m.txt, D, kind)); const t = x.m.also && Object.keys(x.m.also).length ? Math.min(...Object.values(x.m.also)) : x.m.tier; if (!D.rest && tiers[t]) n++; }
+      const V = all(B, lines), u = Math.min(1.05 * R.best, share(V, R.R)), g = (u - 1) / R.unit, pts = left.size ? (g < 1 ? R.a * Math.max(0, g - FREE) / (1 - FREE) : R.a + R.slope * (g - 1)) : 0;
+      return { v: V.map(x => x * 1.2), r: u / R.best, g, pts, n: pts > 0 ? n : 0, keep: left };
+    };
+  };
+  /** In words: 1,250 Armour, 48% of the best. */
+  const armourSay = A => A.v.map((x, i) => (x >= 1 ? Math.round(x).toLocaleString('en-US') + ' ' + NAMES[i] : '')).filter(Boolean).join(' + ') + ' \u00b7 ' + Math.min(100, Math.round(100 * A.r)) + '% of the best';
+  const armourNote = A => (A ? `<span class="note it-dps" title="Armour, Evasion and Energy Shield from the base and the mods on it, at 20% quality, without runes. The best: perfect mods on a good base of this type. The price estimate reads the item by this, not by adding up its defence mods.">${armourSay(A)}</span>` : '');
   const wantKit = (worn, lean) => {
     let WORN;
     // what top players really wear, % of rare items of a kind with each mod (written by local/tools/worn.py)
@@ -398,6 +444,6 @@ Unrevealed Prefix Modifier (desecrated)
   };
   /* Stronger augments on an item that can only have one socket are no good mod, whatever top players wear: theirs came with two (the owner's rule, 2 Jan 2027). */
   const SOCKETED = /increased effect of socketed augment items/i;
-  const data = { ENCHANT, COND, NICHE, IDLE, SOCKETED, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, leanKit, leanOf, GOOD, LIFE, DEMAND, FILLER };
+  const data = { ENCHANT, COND, NICHE, IDLE, SOCKETED, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, leanKit, leanOf, armourKit, armourSay, armourNote, GOOD, LIFE, DEMAND, FILLER };
   if (typeof module !== 'undefined' && module.exports) module.exports = data; else root.PoE2CraftData = data;
 })(typeof self !== 'undefined' ? self : this);

@@ -572,7 +572,23 @@ its own damage are no longer points to add up.
   against the game), a talisman, a trap.
 - Not done: **`VAL`, `VAL_K` and `WDPS` are still assumptions**: no feed of rare prices exists, so only the player's own sales and listings move the level.
   Which mod to replace (`markValue`), the wanted lists and the targets still go line by line. Runes, the item's own quality, crit and a crossbow's reload time
-  are not in the DPS. Armour is still a sum of lines, not its defence figures.
+  are not in the DPS.
+
+## Armour is priced by its whole defence (2 Jan 2027)
+`armourKit` in `craft_data.js`, asked by `rawWorth` in `src/craft_app.js`. Body armours, helmets, gloves, boots, shields and bucklers; foci stay with the caster weapons, line by line.
+- **The defence:** (base + flat) x (1 + increased) for Armour, Evasion and Energy Shield, each by itself, with the rolls. Each is held against a good bare base of the same type (the middle one of its tier 1 and 2 bases), and the defences of a hybrid count alike. So a hybrid is set against hybrids, and a line for a
+  defence the base does not have gives nothing.
+- **Into points:** what that gives over the bare base is counted in units of one top % line alone. One unit is worth what that line was worth in the old sum, every defence prefix perfect what they were together, and it is straight in between, so the level did not move. Under 0.4 of a unit (`FREE`, our own figure) it is
+  worth nothing, as low lines were. At most 1.05 of the best, as for weapons.
+- **A mod with Life, Mana or Stun Threshold beside the defence** keeps that part as a line of its own (`keep`).
+- **The base tier factor** fades as the defence makes up for the base (`baseK`); the lower demand for evasion pieces stays. A piece with no defence line, or a base without figures, is priced as before.
+- **What moved**, on 300 made-up rares each of 13 types, before and after: the middle one between 1 and 1.3 times on every type. Up: flat beside %, and three lines together (a buckler with top flat Evasion 5 to 7 times: that line was not counted before, and it more than doubles a buckler). Down: one % line on a weak base,
+  and flat alone on a body armour.
+- **The page** says the defence at 20% quality and its share of the best under the item's name, as for weapons, and so does the box over the game.
+- `local/tools/known/test_armour.py`: nine types held to what must be true of any piece, and the defence worked out by hand.
+- Not tested: a real piece from the game, a Runeforged or Runemastered piece against its figures in the game.
+- Not done: targets and which mod to replace (`markValue`) still go line by line. Runes, Runic Ward and block chance are not in the defence. Ornate Ringmail stands in the tier 1 list (`BASE_TIERS`) with almost three times the defence of the others, and one site says that it only drops as a unique: if so, it should not be
+  named as a base to buy. A % line for a defence the base does not have still counts as a good mod, though it adds nothing (the data lets an armour shield roll one).
 
 ## Reading items (27 Dec 2026)
 - A detailed copy (Ctrl+Alt+C) is read by each mod's name; a real one with two hybrids, fractured and crafted mods read right.

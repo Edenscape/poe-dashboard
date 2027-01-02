@@ -492,10 +492,11 @@ const can = L.some((x) => x.p) ? L.filter((x) => x.p) : L, m = (can[0] || {}).m;
 return glMod(name(m.fam)) + ' T' + (can.length > 1 ? m.top + ' or similar' : m.tier + (m.tier > m.top ? ' or better' : ''));
 };
 /** The item at a glance: how good its base is, its level, a weapon's DPS, the room left (open: prefixes and suffixes), and its good mods with their tier. */
-window.craftGlance = ({ ilvl, b, W, open, good }) => {
+window.craftGlance = ({ ilvl, b, W, D, open, good }) => {
 const L = [], n = (k, w) => (k > 0 ? k + ' ' + w + (k > 1 ? 'es' : '') : ''), o = open ? [n(open[0], 'prefix'), n(open[1], 'suffix')].filter(Boolean) : [];
 if (ilvl) L.push('Item level ' + ilvl);
 if (W) L.push(Math.round(W.p + W.e) + ' DPS, ' + Math.min(100, Math.round(100 * W.share)) + '% of the best');
+if (D) L.push(D.replace(' \u00b7 ', ', '));
 if (open) L.push(o.length ? o.join(', ') + ' open' : 'Full');
 const G = good.slice().sort((x, y) => x[1] - y[1]).map(([name, t]) => glMod(name) + ' T' + t);
 const P = b ? [b.tier && { text: b.low ? 'Low base' : 'Tier ' + b.tier + ' base', tone: b.tier === 1 ? 'good' : b.low ? 'warn' : '' }, b.slow && { text: 'Less in demand', tone: '' }].filter(Boolean) : [];   // as on the page (basePills)
