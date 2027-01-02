@@ -292,6 +292,18 @@ The owner's choice: "Gain Deflection Rating equal to % of Evasion Rating" and "%
 - `local/tools/known/test_lean.py`.
 - Not done: what a missed reveal is still good for (`setUse`) and the order of the list a goal is picked from go by the kind of item only. The page does not say why the score moved.
 
+## Crit on weapons goes by the base and by both lines (2 Jan 2027)
+The owner's order. Since patch 1.0 Critical Hit Chance on a martial weapon is a local increase ("57 to 66% increased"), so it multiplies the base's own chance: 5% on most types, 10% on quarterstaves, 15% and up on daggers.
+- **How:** `critGain` in `craft_data.js`, asked by `leanKit`. What the mod adds to the damage of a crit build on this weapon, beside what the same mod adds alone on a 5% base. That leaves the score as it was; more lifts it, to 1.2 times at the most (the curve and the top of Deflection). Critical Damage Bonus goes by the base too, and each
+  of the two by the roll of the other. The rest of the build is taken to double the chance and the bonus (`CRITTER`, our own figure).
+- **A base that cannot crit** (`noCrit`: Smooth and Dreaming Quarterstaff, 0%; five sites agree): both mods are worth nothing there, are never suggested, and the page says why. Dreaming is a tier 1 base.
+- **`idleKit`** in `craft_data.js` now holds all of "does nothing on this very item" (`lone`, `idle`, and `why` in words); it moved out of `craft_app.js`, which was full.
+- **What moved**, on 400 made-up rares each of 8 types, before and after: one crit line on a 5% base not at all, both about 1.15 times; one line on a quarterstaff 1.3, on a dagger 1.4; both 1.9 to 2.1. On a base that cannot crit, about a quarter of what it was. Nothing else moved.
+- `local/tools/known/test_crit.py`.
+- Not tested: a real weapon from the game, or against what daggers and quarterstaves sell for: the lift there is from the sum, not from prices.
+- Not done: wands, staves and foci (both lines add to what the build has, so they lift each other by 2 to 4% only). A crit line on the base itself (Warpick, Strife Pick), an old "+% to Critical Hit Chance" and the conditional crit mods are not counted in. The item card's Critical Hit Chance (`gearProps` in `live.js`) still
+  adds up only "+% to Critical Hit Chance", so it leaves the new increase out.
+
 ## Unsure rules: checked against the player's own items (30 Dec 2026)
 Some rules rest on one player's test or on sources that disagree. `src/learn.js` (in `guide.js`) lists them under Unsure rules, near the end of the crafting page, and settles them from two copies of an item.
 - **Where a pair comes from** (`learnFrom` in `src/craft_app.js`): a step followed in Step by step (the orb is known), or any item copied twice (it is not: then only what no other orb can do counts, such as a

@@ -16,7 +16,7 @@ window.craftMount = function (ROOT, API) {
   }
   ROOT.addEventListener('error', e => { const x = e.target && e.target.closest && e.target.closest('.ico'); if (x) (x.parentNode.closest && x.parentNode.closest('svg.ico') || x).remove(); }, true);   // offline: the words carry it alone
 
-  const { EXAMPLE_SPECS, EXAMPLES, priceKit, wantKit, leanKit, leanOf, armourKit, armourSay, armourNote, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, NICHE, IDLE, SOCKETED } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
+  const { EXAMPLE_SPECS, EXAMPLES, priceKit, wantKit, leanKit, leanOf, idleKit, armourKit, armourSay, armourNote, GOOD, LIFE, DEMAND, FILLER, ENCHANT, WHOLE, COND, NICHE } = window.PoE2CraftData; let WORN = window.PoE2CraftData.WORN;   // craft_data.js; a fresher WORN comes with the nightly prices
   let ENG = null, BUNDLE = null, SNAP = null, TRADE_IDS = {}, CHARS = null, PLAN_VERDICT = null;
   let PLAN_EV = null, RR_PAYS = null, RR_FILL = null;   // what the best plan, and the best single reroll, earn on average: the two boxes have to agree on what to do
   const GROUP_LOADS = new Map();
@@ -617,7 +617,7 @@ window.craftMount = function (ROOT, API) {
   /** What a mod needs before it does anything (COND): [words, short name, what it needs], undefined for one that always works. */
   const condOf = t => COND.find(([re]) => re.test(String(t || ''))), condSay = L => [...new Set(L)].map(c => `<p class="note slot-note"><b>${esc(c[1][0].toUpperCase() + c[1].slice(1))}</b> ${esc(c[2])}.</p>`).join('');
   /** The same for the mods on the item and the exact ones asked for. */
-  const condNote = () => condSay((STATE ? STATE.mods.map(x => x.m && condOf(x.m.txt)) : []).concat(TARGETS.filter(t => !t.anyGood).map(t => condOf((((ENG.familyList(STATE.slug, STATE.ilvl).find(f => f.fam === t.fam) || {}).tiers || [])[0] || {}).txt))).filter(Boolean)) + (STATE ? STATE.mods.filter(x => x.m && idle(STATE, x.m)).map(x => `<p class="note slot-note"><b>Not counted as good here:</b> ${esc(rangeTxt(x.m.txt))}. ${lone(STATE, x.m) ? 'This item can only have one socket.' : 'It adds little on a physical weapon.'}</p>`).join('') : '');
+  const condNote = () => condSay((STATE ? STATE.mods.map(x => x.m && condOf(x.m.txt)) : []).concat(TARGETS.filter(t => !t.anyGood).map(t => condOf((((ENG.familyList(STATE.slug, STATE.ilvl).find(f => f.fam === t.fam) || {}).tiers || [])[0] || {}).txt))).filter(Boolean)) + (STATE ? STATE.mods.filter(x => x.m && idle(STATE, x.m)).map(x => `<p class="note slot-note"><b>Not counted as good here:</b> ${esc(rangeTxt(x.m.txt))}. ${idleWhy(STATE, x.m)}</p>`).join('') : '');
   /** Under the hits of a move: what the ones it can land need. When a lich omen makes sure of one of those and nothing else, also how likely the best mod that always works is without that omen, and what another lich would give. */
   const LICHES = Object.values(PoE2Craft.BOSS_OMEN);
   function condHits(L, nx) {
@@ -876,13 +876,7 @@ window.craftMount = function (ROOT, API) {
   /** One ticked by hand that hardly anyone wears counts as the least a good mod does. */
   function bloodValue(st, m) { const k = bloodPicks(st.slug).includes(m.id) ? (VAL_K[DEM.kind(st.slug)] || 5.3) * Math.max(GOOD, bloodWant(st.slug, m)) : 0; return { k, t: 1, v: k, up: 0.18 * k, down: 0.18 * k, style: styleTxt(String(m.txt)), ms: false, dmg: null }; }
   function modValue(st, m) { let v = modValue0(st, m); if (v.lean) { const q = LEAN(st, m.txt, v.w) / v.w; v = Object.assign({}, v, { k: v.k * q, v: v.v * q, up: v.up * q, down: v.down * q }); } return v.v > 0 && idle(st, m) ? Object.assign({}, v, { k: 0, v: 0, up: 0, down: 0 }) : v; }
-  /** Stronger augments (SOCKETED) on an item that can only have one socket. */
-  const lone = (st, m) => SOCKETED.test(String((m && m.txt) || '')) && ENG.oneSocket(st);
-  /** A mod that does too little on this item to count, or to be suggested. One is lone; the other is elemental damage or plain accuracy on a physical weapon (IDLE): the weapon has a fair physical line and no fair elemental one. */
-  function idle(st, m) {
-    if (lone(st, m)) return true; const t = String((m && m.txt) || ''), h = IDLE.find(([re]) => re.test(t)); if (!h || h[1].test(st.slug) || DEM.kind(st.slug) !== 'attack') return false;
-    const D = st.mods.flatMap(x => { if (!x.m || /^__/.test(x.m.fam)) return []; const v = modValue0(st, x.m); return (v.v > 0 && v.dmg) || []; }); return D.some(d => d[0] === 'p' || d[0] === 'i') && !D.some(d => d[0] === 'e');
-  }
+  const { lone, idle, why: idleWhy } = idleKit({ eng: () => ENG, dem: () => DEM, stats: n => window.gearBase && window.gearBase(n), val: (st, m) => modValue0(st, m) });   // mods that do nothing on this very item: craft_data.js
   function modValue0(st, m) {
     if (VAL_M.b !== st.base || VAL_M.i !== st.ilvl || VAL_M.s !== st.slug) VAL_M = { b: st.base, i: st.ilvl, s: st.slug, m: new Map() }; const had = VAL_M.m.get(m.id); if (had) return had;
     if (m.p === 'blood') { const b = bloodValue(st, m); VAL_M.m.set(m.id, b); return b; }
@@ -1397,7 +1391,7 @@ window.craftMount = function (ROOT, API) {
     const fl = ENG.familyList(info.slug, lvl), kind = DEM.kind(info.slug);
     // an essence or alloy mod that only counts as one of the ordinary kind (+3 to all Attack Skills as a +3 to Melee Skills) stands for that one
     const as = x => { const a = (x.m && x.m.also) || {}; return fl.some(f => f.fam === (x.m || {}).fam) ? [x.m.fam, x.m.tier] : Object.entries(a).filter(([k, t]) => t < 99 && fl.some(f => f.fam === k)).sort((p, q) => p[1] - q[1])[0] || []; }, of = x => x.m && !x.unk && fl.find(f => f.fam === as(x)[0]);
-    const have = info.mods.filter(of), one = { slug: info.slug, socks: info.socks }, want = have.filter(x => !lone(one, x.m) && (DEM.rank(of(x), kind) < Infinity || of(x).essOnly)), pick = all || !want.length ? have : want, targets = [];
+    const have = info.mods.filter(of), one = { slug: info.slug, base: info.base, socks: info.socks }, want = have.filter(x => !lone(one, x.m) && (DEM.rank(of(x), kind) < Infinity || of(x).essOnly)), pick = all || !want.length ? have : want, targets = [];
     for (const x of pick) { const [fam, maxTier] = as(x); if (!targets.some(t => t.fam === fam)) targets.push({ fam, maxTier }); }
     return { pick, targets, memo: { s: info.slug, b: info.base.n, n: info.rarity === 'rare' && info.name || info.base.n, left: info.mods.filter(x => !pick.includes(x)).map(x => noRange(x.text) || 'a hidden mod'), more: have.length > pick.length } };
   }

@@ -699,6 +699,17 @@
    "how": "Read the lich mods in cr_g_weapons1 and cr_g_weapons2, and count both on top players' rare weapons (docs/crafting.md, Weapon mods that need something, and mods that add little)"
   },
   {
+   "id": "weaponcrit",
+   "what": "Critical Hit Chance on a martial weapon is a local increase of the base's own chance, and how much of both crit mods the rest of a build is taken to have",
+   "where": [
+    "dashboard/craft_data.js#const CRITTER = "
+   ],
+   "when": [
+    "patch"
+   ],
+   "how": "Read the crit mods in cr_g_weapons1 and the patch notes: local or not, and how much chance the passive tree gives. Base chances come with base_stats.py (docs/crafting.md, Crit on weapons goes by the base and by both lines)"
+  },
+  {
    "id": "squire",
    "what": "The Knight's Squire: that Path of Building has no damage for him and no place for his gear, and how he is told from the passives",
    "where": [

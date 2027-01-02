@@ -347,7 +347,20 @@ Unrevealed Prefix Modifier (desecrated)
   /* Deflection comes out of the item's own Evasion and "Armour also applies to Elemental Damage" out of its Armour (and the rest worn), so what the two are worth goes by how much of it the item has (the owner's choice, 2 Jan 2027).
      1 is a good base of only that defence with no defence mods. More lifts the mod to at most 1.2 times, less (a hybrid, a low base) takes it to 0.7 at the least, and never below "good". The three figures are our own choice. */
   const LEANS = [[DEFLECT, 1, /evasion/, 'dex'], [ARM_ELE, 0, /armour/, 'str']], bareLine = t => String(t || '').toLowerCase().split(/;|\n/)[0].replace(/[()\d.+%-]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const leanOf = txt => LEANS.find(([re]) => re.test(bareLine(txt))) || null;
+  /* On a martial weapon both crit mods go by what they do to the damage of a crit build (the owner's order, 2 Jan 2027). Since patch 1.0 the chance is a local increase, so it multiplies the base's own: the same line gives a 15% dagger three times what it
+     gives a 5% sword, and each of the two is worth more beside the other. CRITTER is what the rest of the build is taken to add: twice the chance and twice the Critical Damage Bonus (our own figure; the tree gives little chance since 1.0). */
+  const CRITTER = { chance: 2, bonus: 2, base: 500 }, CRITS = [/^increased critical hit chance$/, /^to critical damage bonus$/], critOf = txt => CRITS.findIndex(re => re.test(bareLine(txt)));
+  const leanOf = txt => LEANS.find(([re]) => re.test(bareLine(txt))) || (critOf(txt) >= 0 ? CRITS : null);
+  /** The number in a mod's first line; at: how good the roll is, the middle when it is not known. */
+  const rollIn = (txt, at) => { const n = /\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?)/.exec(String(txt)); return !n ? 0 : n[3] ? +n[3] : +n[1] + (n[2] - n[1]) * (at == null ? 0.5 : at); };
+  const noCrit = B => !!B && B.length === 5 && B[3] > 0 && !B[2];   // Smooth and Dreaming Quarterstaff: an increase of nothing is nothing
+  /** How much more damage a crit mod gives on this weapon than alone on a 5% base; 0 on a base that cannot crit, null on anything but a martial weapon. */
+  const critGain = (B, mods, txt) => {
+    if (!B || B.length !== 5 || !(B[3] > 0)) return null; if (noCrit(B)) return 0; const i = critOf(txt), v = rollIn(txt), on = [0, 0];
+    for (const x of mods || []) { const j = x.m ? critOf(x.m.txt) : -1; if (j >= 0) on[j] += rollIn(x.m.txt, x.at); } on[i] = 0;   // the mod itself may be on it or still to come
+    const dmg = (b, c) => 1 + Math.min(1, b / 10000 * CRITTER.chance * (1 + c[0] / 100)) * CRITTER.bonus * (1 + c[1] / 100), up = (b, c) => { const w = c.slice(); w[i] = v; return Math.log(dmg(b, w) / dmg(b, c)); };
+    return up(B[2], on) / up(CRITTER.base, [0, 0]);
+  };
   /** stats: name of a base -> [armour, evasion, ...] or nothing; bases: ENG.filterBases. Gives how wanted a mod is (w) on this very item. */
   const leanKit = (stats, bases) => {
     const REF = new Map(), of = n => stats(String(n || '')) || stats(String(n || '').replace(/^(Runeforged|Runemastered) /, ''));
@@ -362,7 +375,7 @@ Unrevealed Prefix Modifier (desecrated)
       }
       return flat * (1 + inc / 100) / r;
     };
-    return (st, txt, w) => { const L = w >= GOOD && leanOf(txt), r = L ? share(st, L) : null; return r == null ? w : Math.min(1, Math.max(GOOD, w * (r >= 1 ? Math.min(1.2, 1 + 0.2 * (r - 1)) : Math.max(0.7, 1 - 0.35 * (1 - r))))); };
+    return (st, txt, w) => { const L = w >= GOOD && leanOf(txt), r = !L ? null : L === CRITS ? critGain(st && st.base && of(st.base.n), st && st.mods, txt) : share(st, L); return r == null ? w : r === 0 && L === CRITS ? 0 : Math.min(1, Math.max(GOOD, w * (r >= 1 ? Math.min(1.2, 1 + 0.2 * (r - 1)) : Math.max(0.7, 1 - 0.35 * (1 - r))))); };
   };
   /* ---------- a piece of armour is priced by its whole defence (the owner's order, 2 Jan 2027) ----------
      Base, flat and % Armour, Evasion and Energy Shield multiply, so these lines are not added up one by one: the item's defence is worked out as the game does and set beside a good bare base of its type. What the lines give over that is counted in
@@ -444,6 +457,16 @@ Unrevealed Prefix Modifier (desecrated)
   };
   /* Stronger augments on an item that can only have one socket are no good mod, whatever top players wear: theirs came with two (the owner's rule, 2 Jan 2027). */
   const SOCKETED = /increased effect of socketed augment items/i;
-  const data = { ENCHANT, COND, NICHE, IDLE, SOCKETED, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, leanKit, leanOf, armourKit, armourSay, armourNote, GOOD, LIFE, DEMAND, FILLER };
+  /* Mods that do too little on this very item to count, or to be suggested. lone: nothing at all there, whatever else is on it (stronger augments with one socket, crit on a base that cannot). idle: also elemental damage or plain accuracy on a physical
+     weapon (IDLE), which has a fair physical line and no fair elemental one. why: in words. eng, dem: the engine and the wanted lists; val: modValue0 of craft_app.js. */
+  const idleKit = ({ eng, dem, stats, val }) => {
+    const txt = m => String((m && m.txt) || ''), one = (st, m) => SOCKETED.test(txt(m)) && eng().oneSocket(st), dry = (st, m) => critOf(txt(m)) >= 0 && !!st.base && noCrit(stats(String(st.base.n))), lone = (st, m) => one(st, m) || dry(st, m);
+    const idle = (st, m) => {
+      if (lone(st, m)) return true; const t = txt(m), h = IDLE.find(([re]) => re.test(t)); if (!h || h[1].test(st.slug) || dem().kind(st.slug) !== 'attack') return false;
+      const D = st.mods.flatMap(x => { if (!x.m || /^__/.test(x.m.fam)) return []; const v = val(st, x.m); return (v.v > 0 && v.dmg) || []; }); return D.some(d => d[0] === 'p' || d[0] === 'i') && !D.some(d => d[0] === 'e');
+    };
+    return { lone, idle, why: (st, m) => (one(st, m) ? 'This item can only have one socket.' : dry(st, m) ? 'This base has no Critical Hit Chance to build on.' : 'It adds little on a physical weapon.') };
+  };
+  const data = { ENCHANT, COND, NICHE, WHOLE, WEIGHT_FIX, WEIGHT_GUESS, WEIGHT_SIMILAR, BASE_IMPLICITS, EXAMPLE_SPECS, EXAMPLES, WORN, MARKUP, priceKit, wantKit, leanKit, leanOf, idleKit, armourKit, armourSay, armourNote, GOOD, LIFE, DEMAND, FILLER };
   if (typeof module !== 'undefined' && module.exports) module.exports = data; else root.PoE2CraftData = data;
 })(typeof self !== 'undefined' ? self : this);

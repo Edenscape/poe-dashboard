@@ -9,11 +9,11 @@ import os, subprocess, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); REPO = os.path.abspath(os.path.join(HERE, '..', '..', '..')); sys.path.insert(0, os.path.join(HERE, '..', 'stress'))
 from page import page
 P, F, H, A = 'LocalPhysicalDamagePercent', 'PhysicalDamage', 'LocalIncreasedPhysicalDamagePercentAndAccuracyRating', 'IncreasedAttackSpeed'
-FI, CO, LI, CC, CD, LV = 'FireDamage', 'ColdDamage', 'LightningDamage', 'CriticalStrikeChanceIncrease', 'CriticalStrikeMultiplier', 'IncreaseSocketedGemLevel'
+FI, CO, LI, LV = 'FireDamage', 'ColdDamage', 'LightningDamage', 'IncreaseSocketedGemLevel'
 C = {   # [family, tier, roll from 0 to 1 (left out: the middle)]
     'perfect': [[P, 1, 1], [F, 1, 1], [H, 1, 1], [A, 1, 1]], 'full': [[P, 1], [F, 1], [H, 1], [A, 1]], 'full, no speed': [[P, 1], [F, 1], [H, 1]],
     'T2': [[P, 2], [F, 2], [H, 2], [A, 2]], 'T3': [[P, 3], [F, 3], [H, 3], [A, 3]], 'one line': [[P, 1, 1], ['Strength', 1]], 'two lines': [[P, 1], [A, 1]],
-    'elemental': [[FI, 1], [CO, 1], [LI, 1], [A, 1]], 'mixed': [[P, 1], [FI, 1], [CO, 1], [A, 1]], 'no damage': [[CC, 1], [CD, 1], [LV, 1]], 'bare': [],
+    'elemental': [[FI, 1], [CO, 1], [LI, 1], [A, 1]], 'mixed': [[P, 1], [FI, 1], [CO, 1], [A, 1]], 'no damage': [['Strength', 1], ['Dexterity', 1], [LV, 1]], 'bare': [],
 }
 # base: 'top' the strongest tier 1 or 2 base, 'weak' the weakest base of level 20 to 40
 JS = """async ([slug, C]) => { const E = __T.E; await __T.ensureGroup(slug); const g = E.G[slug], dps = b => { const B = window.gearBase(b.n); return B ? (B[0] + B[1]) / 2 * 1000 / B[3] : 0; }, all = [...g.bases.values()].filter(b => !b.tags.includes('not_for_sale') && !/^Rune/.test(b.n) && dps(b));

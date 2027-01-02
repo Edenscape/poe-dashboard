@@ -2952,6 +2952,12 @@
 "waystone:of the Unwavering": "Monsters have (70-79)% increased Stun Threshold Monsters have (70-79)% increased Ailment Threshold 10% more Waystones found in Area Monsters have 13% more Effectiveness",
 "waystone:of the Warlord": "15% increased Quantity of Items found in this Area"
 }
+},
+"weaponcrit": {
+"at": "2027-01-02",
+"league": "Conquerors of Wraeclast",
+"patch": "1.0.1.2.3",
+"text": {}
 }
 },
 "tree": "1_0"

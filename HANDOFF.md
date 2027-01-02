@@ -21,7 +21,7 @@ Last updated: 2 Jan 2027, with 2027.1.2.1 released.
 - Latest release: **2027.1.2.1** (tag on `1fb0845`, 2 Jan 2027): everything on `main` up to that commit. Both files are attached and it is the one the app offers.
 - **At most one release a day** (the owner's choice, 29 Dec 2026), sooner only for something broken. Changes still go to `main` and the live dashboard as they are finished. Before each one a chat reads
   what the app saw by itself (`docs/release-check.md`) and the owner does what is left of `docs/release-test.md` (what the changes can have touched), on the build from Actions.
-- **Not released yet:** stronger augments only with two sockets, Deflection and armour against elements by the item, armour priced by its whole defence, what each step costs and the sum at the end (all crafting, `docs/crafting.md`), and skills in Path of Building's order (`analysis/`, `docs/analysis.md`), so Deep analysis on Windows, the fresh check and Actions > Release are all due on it. The next release is from 3 Jan 2027 on, one a day.
+- **Not released yet:** stronger augments only with two sockets, Deflection and armour against elements by the item, armour priced by its whole defence, crit on weapons by the base, what each step costs and the sum at the end (all crafting, `docs/crafting.md`), and skills in Path of Building's order (`analysis/`, `docs/analysis.md`), so Deep analysis on Windows, the fresh check and Actions > Release are all due on it. The next release is from 3 Jan 2027 on, one a day.
 - The change to Rage and charges was also tried on the owner's saved data (2 Jan 2027, nothing written): nothing is switched off, so no new analysis is needed for it.
 - **The fresh check** is done up to `7124cdf` (2 Jan 2027, `docs/release-check.md`). It found one fault, in the sword rule (`docs/crafting.md`, Weapon mods that need something), put right with a check; a second chat went over that fix and found nothing.
 - **Before a release** that changes `analysis/`: Actions > Deep analysis on Windows, and wait for it (about 45 minutes; it can stand in a queue as long). Last passed whole on 2 Jan 2027 (run 53192735824, on `7792f74`). A later change under `analysis/` needs it again.
@@ -38,12 +38,11 @@ Last updated: 2 Jan 2027, with 2027.1.2.1 released.
 ## Next
 Mods worth what the item makes of them (the owner's order, 2 Jan 2027), one a chat. Each has a fixed score now, whatever else is on the item; `leanKit` in `craft_data.js` (`docs/crafting.md`, Deflection and armour against elements) is the pattern.
 1. **Elements that match on wands and staves:** levels to one element's spells with % damage of another count as two good mods. Spell levels of any kind, and Gain as Extra damage, go with every element.
-2. **Critical Hit Chance and Critical Damage Bonus on weapons** lift each other, and the chance counts for more on a base with a high one (`BASE_STATS` in `live.js` has it).
-3. **Less damage from Deflected Hits** (desecrated, body armour) by the item's Evasion and whether it has Gain Deflection. Small: one more line in `LEANS`, and the second mod.
-4. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. The app holds the character's own tree against the plan by itself (`docs/levelling.md`, Was a plan followed?) once a build code is saved while it levels: read its list first. After a new league: a new `top_builds.json` (the plans go by what every top player in it takes),
+2. **Less damage from Deflected Hits** (desecrated, body armour) by the item's Evasion and whether it has Gain Deflection. Small: one more line in `LEANS`, and the second mod.
+3. **Levelling plans, followed in the game (waits for the owner to play one)** (`docs/levelling.md`): one plan played through, and what it got wrong corrected. The app holds the character's own tree against the plan by itself (`docs/levelling.md`, Was a plan followed?) once a build code is saved while it levels: read its list first. After a new league: a new `top_builds.json` (the plans go by what every top player in it takes),
    and the job on GitHub makes the plans again.
 
-4 waits for the owner. With 1 to 3 done, "do the next item" means asking him to pick from In progress, Optional, or a "Not done" in `docs/`. What is left of the redesign is done when his Chrome is connected.
+3 waits for the owner. With 1 and 2 done, "do the next item" means asking him to pick from In progress, Optional, or a "Not done" in `docs/`. What is left of the redesign is done when his Chrome is connected.
 The aim behind all of it: advice the owner does not have to doubt. A suggestion is backed by top players and a measured Path of Building number, shows its reason and what it costs, and stays the same
 from one run to the next.
 
@@ -72,7 +71,7 @@ Dropped: character import (it needs a client ID from Grinding Gear Games).
 - claude.ai wraps the live page in elements with a look of their own (`color-scheme`, `data-mode`). What a browser test shows can differ there: look at the live page (his Chrome is signed in) before calling a change of colours done.
 - A colour written by hand is the dark one: `build.py` turns it into `light-dark(light, dark)`. In a script write the pair yourself, and on a canvas put it through `tone()` (`docs/page.md`, Light and dark).
 - A gap is 4, 8, 12, 16, 24, 32, 48 or 64px: `local/tools/steps.py` (`docs/page.md`, One set of steps).
-- A stored page file may be at most 256 KB. `build.py` says how much room is left. `craft_app.js` has 144 bytes as stored live: move something out of it before adding to it (drawing to `src/high.js`, rules to `craft_data.js`).
+- A stored page file may be at most 256 KB. `build.py` says how much room is left. `craft_app.js` has 515 bytes as stored live: move something out of it before adding to it (drawing to `src/high.js`, rules to `craft_data.js`).
 - The live dashboard runs each script in a scope of its own. As far as it shows: a file can use the let, const and class of files
   loaded before it, not of files loaded after it, so `main.js` cannot read a variable of `more.js`. A plain browser test does not
   catch this; `local/tools/scope_check.js` does (run by `test_units.py` on the folded files, which a release waits for).
